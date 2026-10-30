@@ -332,6 +332,11 @@
       var Q = pool(rows, 0).Q;            // FE Cochran Q (= metagen $Q)
       var Qresid = regF.sigma * regF.sigma * (k - 2);
       var Qsmall = Q - Qresid;
+      // Q.small is a nested-model RSS difference, >= 0 in exact arithmetic. At a perfect radial
+      // fit both terms are rounding noise and the difference can be a tiny negative (e.g. -8.9e-31),
+      // which chisqSF rightly refuses. Set only such a tiny negative to 0; a materially negative
+      // value is left unchanged and is still refused by chisqSF (P12 D6).
+      if (Qsmall < 0 && Qsmall >= -1e-10 * Math.max(1, Q)) Qsmall = 0;
       var Gsquared = regL.r_squared === null ? null : 1 - regL.r_squared;
 
       return {
