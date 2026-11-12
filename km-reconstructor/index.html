@@ -330,6 +330,8 @@
       } catch (e) {
         IPD = []; _lastKM = { _schema: "km-reconstructor-results-v1", refused: true, error: String(e && e.message || e) };
         if (errEl) { errEl.style.display = ""; errEl.textContent = "Not reconstructed: " + _lastKM.error; }
+        for (const id of ["c-n", "c-ev", "c-median"]) { const o = document.getElementById(id); if (o) o.textContent = "—"; }
+        const svgEl = document.getElementById("km-plot"); if (svgEl) svgEl.innerHTML = "";
         return;
       }
       IPD = ipd;
