@@ -152,6 +152,7 @@
   </main>
   <footer>
     Guyot P, Ades AE, Ouwens MJNM, Welton NJ. Enhanced secondary analysis of survival data: reconstructing the data from published Kaplan-Meier survival curves. BMC Med Res Methodol 2012;12:9. <strong>Validation:</strong> with the default Guyot method the reconstructed event and censoring times equal R <code>IPDfromKM</code> 0.1.10 <code>getIPD()</code> (tolerance 1e-9) on IPDfromKM's own examples and on probe and random configurations (<code>km-reconstructor/tests/guyot_parity.test.cjs</code>); the median follows <code>survival::survfit</code>. This is agreement between two implementations of one algorithm: the output is pseudo-IPD, never IPD-level data.
+    <br><strong>Licence of the Guyot component:</strong> the default Guyot method is <a href="../shared/km-guyot-v1.js"><code>shared/km-guyot-v1.js</code></a>, a JavaScript translation of R <code>IPDfromKM</code> 0.1.10 (Na Liu, J. Jack Lee, Yanhong Zhou; GPL-2). That file is licensed under the <a href="../shared/LICENSE-GPL-2.0-km-guyot">GNU General Public License version 2</a>, not MIT; it is served unminified, so the file your browser runs is its complete source. The rest of this page and of allmeta is MIT.
   </footer>
   <script src="../shared/km-fusion-v1.js"></script>
   <script src="../shared/km-guyot-v1.js"></script>
