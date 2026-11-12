@@ -1,0 +1,29 @@
+allmeta
+Copyright (c) 2026 Mahmood Ahmad
+
+allmeta is licensed under the MIT License (see LICENSE), with the exception
+listed below. The exception applies only to the file(s) named; it does not
+change the licence of any other file in this repository.
+
+----------------------------------------------------------------------------
+GPL-2.0-only component
+----------------------------------------------------------------------------
+
+File:     shared/km-guyot-v1.js
+Used by:  km-reconstructor/index.html (default "Guyot 2012" method)
+Licence:  GNU General Public License, version 2 (GPL-2.0-only)
+          Full text: shared/LICENSE-GPL-2.0-km-guyot
+
+This file is a line-by-line JavaScript translation of preprocess() and
+getIPD() from the R package
+
+  IPDfromKM: Map Digitized Survival Curves Back to Individual Patient Data
+  version 0.1.10 (2020-10-20), CRAN, licence GPL-2
+  Authors: Na Liu [aut, cre], J. Jack Lee [aut, ths], Yanhong Zhou [ctb]
+  https://CRAN.R-project.org/package=IPDfromKM
+
+Copyright (C) 2020 the IPDfromKM authors; translation and modifications
+Copyright (C) 2026 Mahmood Ahmad and allmeta contributors.
+
+The file is distributed in source form (served to browsers unminified, exactly
+as in this repository), which is its complete corresponding source.

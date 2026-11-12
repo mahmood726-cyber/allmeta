@@ -1,3 +1,25 @@
+/* SPDX-License-Identifier: GPL-2.0-only
+ *
+ * km-guyot-v1.js - part of allmeta (https://github.com/mahmood726-cyber/allmeta).
+ *
+ * LICENCE: THIS FILE IS LICENSED UNDER THE GNU GENERAL PUBLIC LICENSE, VERSION 2 (GPL-2.0-only), NOT under the
+ * MIT licence that covers the rest of allmeta. It is a derivative work of the R package IPDfromKM:
+ *
+ *   IPDfromKM: Map Digitized Survival Curves Back to Individual Patient Data, version 0.1.10 (2020-10-20),
+ *   by Na Liu [aut, cre], J. Jack Lee [aut, ths] and Yanhong Zhou [ctb]; https://CRAN.R-project.org/package=IPDfromKM
+ *   Copyright (C) 2020 the IPDfromKM authors (Na Liu, J. Jack Lee, Yanhong Zhou). Licensed under GPL-2.
+ *
+ * The functions preprocess() and getIPD() below are a line-by-line JavaScript translation of IPDfromKM's
+ * preprocess() and getIPD(). Translation and modifications (JavaScript port, input validation, refusals that
+ * clear the previous result): Copyright (C) 2026 Mahmood Ahmad and allmeta contributors.
+ *
+ * This program is free software; you can redistribute it and/or modify it under the terms of the GNU General
+ * Public License version 2 as published by the Free Software Foundation. This program is distributed in the hope
+ * that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details. A copy of the licence is
+ * in shared/LICENSE-GPL-2.0-km-guyot (next to this file); see also NOTICE at the repository root. This file is its
+ * own complete source: it is served to browsers unminified, exactly as it appears in the repository.
+ */
 /* km-guyot-v1.js - Guyot et al. (2012) IPD reconstruction from digitised Kaplan-Meier coordinates and an
  * at-risk table, ported line by line from R IPDfromKM 0.1.10 (preprocess() + getIPD(); GPL-2), so that the
  * browser and the R package give the same pseudo-IPD for the same inputs. Reconstructed data are pseudo-IPD:
