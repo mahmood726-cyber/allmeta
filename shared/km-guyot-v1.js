@@ -52,7 +52,9 @@
     });
     g = distinct(g);
     g = g.filter(r => r.surv >= 0 && r.surv <= 1 && r.time >= 0);          // already in time order (stable)
-    if (!g.length || g[0].time !== 0 || g[0].surv !== 1) g.unshift({ time: 0, surv: 1 });
+    // R: if (subdat[1, 1] != 0 | subdat[1, 2] != 1) on an empty data frame is NA -> error, so IPDfromKM refuses.
+    if (!g.length) need(NaN, 'no curve point inside the 0-1 survival scale');
+    if (g[0].time !== 0 || g[0].surv !== 1) g.unshift({ time: 0, surv: 1 });
     g.forEach((r, i) => { r.id = i + 1; });
     let tr, nr;
     if (nrisk != null && trisk != null) {
