@@ -737,6 +737,9 @@ function handleCSVImport(event) {
   reader.readAsText(file);
 }
 
+// A whole CSV cell that is a decimal number: optional sign, digits with an optional point (or a leading point),
+// optional exponent. Nothing else in the cell (no units, thousands separators or decimal commas).
+const NUM_CELL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 function parseCSVAndLoad(text, fileName) {
   // Detect delimiter (comma, tab, semicolon)
   const firstLine = text.split(/\r?\n/)[0];
@@ -815,21 +818,36 @@ function parseCSVAndLoad(text, fileName) {
     const skip = reason => excluded.push('line ' + kept[i].no + (trial ? ' (' + trial + ')' : '') + ': ' + reason);
     if (cells.length < 2) { skip('fewer than 2 cells'); continue; }
 
+    // A cell is read only if the WHOLE cell is a decimal number (parseInt/parseFloat read "12.7" as 12, "5abc" as 5,
+    // "1e2" as 1 and "2,5" as 2 without a word). Counts must also be whole numbers. Test: tests/csv_import.test.js I8-I11.
+    const why = [];
+    const num = (name, col, whole) => {
+      const raw = col === -1 ? '' : (cells[col] ?? '');
+      if (raw === '') { why.push(name + ' is empty'); return NaN; }
+      if (!NUM_CELL.test(raw)) { why.push(name + ' "' + raw + '" is not a number'); return NaN; }
+      const v = Number(raw);
+      if (!isFinite(v)) { why.push(name + ' "' + raw + '" is not a finite number'); return NaN; }
+      if (whole && !Number.isInteger(v)) { why.push(name + ' "' + raw + '" is not a whole number'); return NaN; }
+      return v;
+    };
     if (type === 'binary') {
-      const events = parseInt(cells[colEvents]);
-      const n = parseInt(cells[colN]);
-      if (isFinite(events) && isFinite(n) && n > 0) {
-        addRow({ trial: trial, events: events, n: n });
-        loaded++;
-      } else skip(!isFinite(events) ? 'events is not a number' : !isFinite(n) ? 'n is not a number' : 'n is not positive');
+      const events = num('events', colEvents, true);
+      const n = num('n', colN, true);
+      if (!why.length) {
+        if (!(n > 0)) why.push('n is not positive');
+        else if (events < 0) why.push('events is negative');
+        else if (events > n) why.push('events (' + events + ') is greater than n (' + n + ')');
+      }
+      if (!why.length) { addRow({ trial: trial, events: events, n: n }); loaded++; } else skip(why.join(', '));
     } else {
-      const mean = parseFloat(cells[colMean]);
-      const sd   = parseFloat(cells[colSD]);
-      const n    = parseInt(cells[colN]);
-      if (isFinite(mean) && isFinite(sd) && isFinite(n) && n > 0 && sd > 0) {
-        addRow({ trial: trial, mean: mean, sd: sd, n: n });
-        loaded++;
-      } else skip(!isFinite(mean) ? 'mean is not a number' : !isFinite(sd) ? 'sd is not a number' : !isFinite(n) ? 'n is not a number' : n <= 0 ? 'n is not positive' : 'sd is not positive');
+      const mean = num('mean', colMean, false);
+      const sd   = num('sd', colSD, false);
+      const n    = num('n', colN, true);
+      if (!why.length) {
+        if (!(n > 0)) why.push('n is not positive');
+        else if (!(sd > 0)) why.push('sd is not positive');
+      }
+      if (!why.length) { addRow({ trial: trial, mean: mean, sd: sd, n: n }); loaded++; } else skip(why.join(', '));
     }
   }
 
@@ -3431,7 +3449,8 @@ function runAutoConflictDetection() {
   }
 
   // Also check internal consistency using Cochran Q p-value
-  const qPval = 1 - chi2CDF(r.Q, r.k - 1);
+  // (k = 1: no Q test on 0 df; p = 1 as before, so the banner never shows NaN.)
+  const qPval = r.k > 1 ? chi2Upper(r.Q, r.k - 1) : 1;
 
   let severity, lightClass, msg;
   if (conflictingStudies.length === 0 && qPval >= 0.10) {
@@ -3462,14 +3481,41 @@ function runAutoConflictDetection() {
   banner.style.display = '';
 }
 
-// Chi-squared CDF approximation (Wilson-Hilferty)
+// Chi-squared upper tail, R pchisq(x, df, lower.tail = FALSE), as the regularized upper incomplete gamma Q(df/2, x/2)
+// (series for P when x < a + 1, Lentz continued fraction for Q otherwise; Lanczos log-gamma), the method of
+// shared/upper-tail.js gammaPQ, inlined because the P36 archive loader evaluates inline scripts only. It replaces a
+// Wilson-Hilferty normal approximation that put the banner's Cochran Q p at 0.079 for Q = 3 on 1 df (R 0.0833) and
+// was off by up to 39% relative (pchisq(25, 4, lower.tail = FALSE)). Test: tests/cochran_q_p.test.js.
+function chi2Upper(x, df) {
+  if (!(df > 0) || isNaN(x)) return NaN;
+  if (x <= 0) return 1;
+  if (x === Infinity) return 0;
+  const a = df / 2, h = x / 2, EPS = 1e-15, TINY = 1e-300, lim = 2000 + Math.ceil(20 * Math.sqrt(a));
+  const LC = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+    12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  const lgam = z => { if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgam(1 - z);
+    z -= 1; let s = LC[0]; for (let i = 1; i < 9; i++) s += LC[i] / (z + i);
+    const t = z + 7.5; return 0.9189385332046728 + (z + 0.5) * Math.log(t) - t + Math.log(s); };
+  const pre = Math.exp(-h + a * Math.log(h) - lgam(a));
+  if (h < a + 1) {
+    let ap = a, sum = 1 / a, del = sum;
+    for (let n = 0; n < lim; n++) { ap += 1; del *= h / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * EPS) return 1 - sum * pre; }
+    return NaN;
+  }
+  let b = h + 1 - a, c = 1 / TINY, d = 1 / b, f = d;
+  for (let i = 1; i < lim; i++) {
+    const an = -i * (i - a); b += 2;
+    d = an * d + b; if (Math.abs(d) < TINY) d = TINY;
+    c = b + an / c; if (Math.abs(c) < TINY) c = TINY;
+    d = 1 / d; const dl = d * c; f *= dl;
+    if (Math.abs(dl - 1) < EPS) return pre * f;
+  }
+  return NaN;
+}
+// Chi-squared lower-tail CDF (kept for any caller): 1 - the upper tail above.
 function chi2CDF(x, df) {
   if (df <= 0 || x <= 0) return 0;
-  // Wilson-Hilferty approximation
-  const z = Math.pow(x / df, 1 / 3) - (1 - 2 / (9 * df));
-  const denom = Math.sqrt(2 / (9 * df));
-  if (denom < 1e-15) return x >= df ? 1 : 0;
-  return normalCDF(z / denom);
+  return 1 - chi2Upper(x, df);
 }
 
 // Enhanced runPDC with multiple diagnostic measures
