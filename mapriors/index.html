@@ -92,6 +92,8 @@ table.dt input:focus { outline:none; background: var(--accent-light); }
 }
 .metric-card .val { font-size:1.3rem; font-weight:700; font-family: var(--mono); color: var(--accent); }
 .metric-card .lbl { font-size:0.78rem; color: var(--text-muted); margin-top:2px; }
+/* RBesT-model mode writes <p><table><p> into this grid (engineSummaryHTML): give each its own full-width row */
+.metrics-grid > :not(.metric-card) { grid-column: 1 / -1; }
 /* Plot */
 .plot-container {
   background: var(--bg-input); border:1px solid var(--border);
