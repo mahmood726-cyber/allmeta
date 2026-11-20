@@ -42,3 +42,21 @@ def test_adjusted_sizes_are_rounded_up():
     totals = [row[2] for row in rows]
     assert totals == ["169", "212", "242"], totals
     assert out["last"]["ris_total_n"] == 242
+
+
+def test_continuous_unequal_allocation_uses_the_two_sample_variance():
+    """Var(mean_T - mean_C) = SD^2 (1/n_T + 1/n_C); with ratio = n_T/n_C this is SD^2 (1 + 1/ratio) / n_C, so
+    n_control = (z_{1-a/2} + z_power)^2 (1 + 1/ratio) / (MD/SD)^2 and total = n_control (1 + ratio).
+    The page used the equal-allocation factor 2 for every ratio, so a 2:1 design was oversized (85 control, 253 total
+    instead of 64 and 190). Equal allocation (ratio 1) is unchanged."""
+    from statistics import NormalDist
+    z = NormalDist().inv_cdf
+    vals = {"outcome": "continuous", "alpha": 0.05, "power": 0.9, "ratio": 2, "i2": 0, "d2": 0, "md": 0.5, "sd-c": 1,
+            "p0": 0.15, "rrr": 0.2}
+    r = subprocess.run([NODE, "-e", RUN, str(APP / "index.html"), json.dumps(vals)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    n_c = (z(0.975) + z(0.9)) ** 2 * (1 + 1 / 2) / 0.5 ** 2
+    import math
+    assert out["last"]["single_study_n_per_arm"] == math.ceil(n_c) == 64
+    assert out["last"]["single_study_total_n"] == math.ceil(n_c * 3) == 190

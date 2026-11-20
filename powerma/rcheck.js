@@ -31,7 +31,7 @@
     L.push("# available in WebR, so the published formulas are written out below:");
     L.push("#   binary, arcsine (Cohen h):   n = (z_a + z_b)^2 / (2 asin sqrt(p1) - 2 asin sqrt(p0))^2 * (1 + 1/ratio)");
     L.push("#   binary, pooled variance (RTSA ris(), TSA program): n = (z_a + z_b)^2 pbar (1 - pbar) (1 + 1/ratio) / (p0 - p1)^2");
-    L.push("#   continuous:                  n = 2 (z_a + z_b)^2 / (MD / SD)^2");
+    L.push("#   continuous:                  n = (z_a + z_b)^2 (1 + 1/ratio) / (MD / SD)^2");
     L.push("#   n is per control arm; total = n (1 + ratio); sizes are rounded UP; adjusted rows = ceiling(row * 1 / (1 - I2 or D2)).");
     L.push("");
     L.push("## Inputs (as analysed by the page)");
@@ -60,7 +60,7 @@
     "  } else (za + zb)^2 / (2 * asin(sqrt(p1)) - 2 * asin(sqrt(p0)))^2 * (1 + 1 / ratio)",
     "  events <- floor(n * p0 + n * ratio * p1 + 0.5)   # expected events, rounded half up as displayed",
     "} else {",
-    "  n <- 2 * (za + zb)^2 / (md / sd)^2",
+    "  n <- (za + zb)^2 * (1 + 1 / ratio) / (md / sd)^2",
     "  events <- NA",
     "}",
     "base <- c(ceiling(n), ceiling(n * (1 + ratio)), if (is.na(events) || events == 0) NA else events)",
