@@ -60,3 +60,29 @@ def test_continuous_unequal_allocation_uses_the_two_sample_variance():
     import math
     assert out["last"]["single_study_n_per_arm"] == math.ceil(n_c) == 64
     assert out["last"]["single_study_total_n"] == math.ceil(n_c * 3) == 190
+
+
+RUN2 = RUN.replace("console.log(JSON.stringify({ body: els['tbl-body'].innerHTML, last: ctx.__almLastPowerMA() }));", r"""
+const first = { body: els['tbl-body'].innerHTML, last: ctx.__almLastPowerMA() };
+for (const [k, v] of Object.entries(JSON.parse(process.argv[3]))) el(k).value = String(v);
+L['btn-runclick']();
+console.log(JSON.stringify({ first, body: els['tbl-body'].innerHTML, plot: els['plot'].innerHTML, last: ctx.__almLastPowerMA() }));
+""")
+
+
+@pytest.mark.parametrize("bad", [{"sd-c": -1}, {"sd-c": 0}, {"ratio": 0}, {"ratio": -2}, {"alpha": 1.5}, {"alpha": 0},
+                                 {"power": 1}, {"power": 0.3}, {"i2": -10}, {"d2": 100}, {"md": "x"}])
+def test_inputs_outside_their_domain_are_refused_and_clear_the_previous_result(bad):
+    """LIM-P46 F10 + F11: a negative/zero SD, a non-positive allocation ratio, alpha or power outside (0, 1) (power
+    below 0.5 makes z_power negative), negative or >= 100% heterogeneity, or a non-numeric effect is not a design. The
+    page computed sizes from several of these (SD -1 gives the size of SD 1; I2 -10% deflates the size) and, where it
+    refused, left the previous table and export on screen. Requirement: no table, no plot, no exported result."""
+    vals = {"outcome": "continuous", "alpha": 0.05, "power": 0.9, "ratio": 1, "i2": 20, "d2": 30, "md": 0.5, "sd-c": 1,
+            "p0": 0.15, "rrr": 0.2}
+    r = subprocess.run([NODE, "-e", RUN2, str(APP / "index.html"), json.dumps(vals), json.dumps(bad)],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    assert out["first"]["last"]["single_study_total_n"] == 169      # the valid design was shown first
+    assert out["body"] == "" and out["last"] is None, (bad, out["body"])
+    assert "<path" not in out["plot"] and "<polyline" not in out["plot"], bad

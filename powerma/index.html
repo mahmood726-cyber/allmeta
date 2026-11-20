@@ -107,6 +107,7 @@
     </section>
     <section class="panel">
       <h2>Required information</h2>
+      <p id="input-status" role="status" aria-live="polite"></p>
       <table>
         <thead><tr><th>Scenario</th><th>N per arm</th><th>Total N</th><th>Event target (binary)</th></tr></thead>
         <tbody id="tbl-body"></tbody>
@@ -157,12 +158,16 @@
 
     function sampleSize(outcome, inputs) {
       const alpha = inputs.alpha, power = inputs.power, ratio = inputs.ratio;
+      // Inputs outside their domain are not a design (LIM-P46 F10): alpha and power in (0, 1) with power >= 0.5
+      // (below it z_power < 0 and the formula no longer gives the stated power), a positive finite allocation ratio.
+      if (![alpha, power, ratio].every(Number.isFinite) || !(alpha > 0 && alpha < 1) || !(power >= 0.5 && power < 1) || !(ratio > 0)) return null;
       const za = qnorm(1 - alpha / 2);
       const zb = qnorm(power);
       if (!Number.isFinite(za) || !Number.isFinite(zb)) return null;
       let nPerArm, totalN, eventsTarget;
       if (outcome === "binary") {
         const p0 = inputs.p0, rrr = inputs.rrr;
+        if (!Number.isFinite(p0) || !(p0 > 0 && p0 < 1) || !Number.isFinite(rrr)) return null;
         const p1 = p0 * (1 - rrr);
         if (p1 <= 0 || p1 >= 1) return null;
         if (inputs.binaryMethod === "pooled") {
@@ -186,6 +191,7 @@
         eventsTarget = Math.round(nPerArm * p0 + nPerArm * ratio * p1);
       } else {
         const md = inputs.md, sd = inputs.sdC;
+        if (!Number.isFinite(md) || !Number.isFinite(sd) || !(sd > 0)) return null;
         const d = md / sd;
         if (d === 0) return null;
         // Var(mean_T - mean_C) = SD^2 (1/n_T + 1/n_C) = SD^2 (1 + 1/ratio) / n_C with ratio = n_T/n_C.
@@ -193,6 +199,7 @@
         totalN = nPerArm * (1 + ratio);
         eventsTarget = null;
       }
+      if (![nPerArm, totalN].every(x => Number.isFinite(x) && x > 0 && x <= Number.MAX_SAFE_INTEGER)) return null;
       return {
         nPerArm: Math.ceil(nPerArm), totalN: Math.ceil(totalN), eventsTarget,
         nPerArmRaw: nPerArm, totalNRaw: totalN, za, zb,
@@ -204,7 +211,16 @@
       return sampleSize(outcome, inputs);
     };
 
+    // A run that gives no result, or an edit of any input, must not leave the previous table, plot or exported
+    // result on screen (LIM-P46 F11).
+    function clearResult(message) {
+      _lastPowerMA = null;
+      document.getElementById("tbl-body").innerHTML = "";
+      document.getElementById("plot").innerHTML = "";
+      document.getElementById("input-status").textContent = message;
+    }
     function run() {
+      clearResult("No valid sample size for these inputs: check the risks, effect, SD (> 0), allocation ratio (> 0), alpha and power (power 0.5 to < 1) and heterogeneity (0 to < 100%).");
       const outcome = document.getElementById("outcome").value;
       const alpha = parseFloat(document.getElementById("alpha").value);
       const power = parseFloat(document.getElementById("power").value);
@@ -220,8 +236,10 @@
       };
       const bm = document.getElementById("binary-method");
       if (outcome === "binary" && bm && bm.value === "pooled") inputs.binaryMethod = "pooled";
+      if (![i2, d2].every(x => Number.isFinite(x) && x >= 0 && x < 1)) return;
       const base = sampleSize(outcome, inputs);
       if (!base) return;
+      document.getElementById("input-status").textContent = "";
       const body = document.getElementById("tbl-body");
       const __bodyParts = [""];
       __bodyParts.push(`<tr><td><code>Single-study RCT</code></td><td>${base.nPerArm}</td><td>${base.totalN}</td><td>${base.eventsTarget || "—"}</td></tr>`);
@@ -296,6 +314,10 @@
 
     }
 
+    ["outcome", "p0", "rrr", "binary-method", "md", "sd-c", "alpha", "power", "ratio", "i2", "d2"].forEach(function (id) {
+      const e = document.getElementById(id);
+      if (e) e.addEventListener("input", function () { clearResult("Inputs changed: press Compute (or use the R buttons, which recompute first)."); });
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     // R user path: re-render from the current inputs, then hand R exactly those inputs and the table on screen.
     if (window.AlmPowerRCheck) AlmPowerRCheck.attach({ verifyBtn: "#btn-verify-in-r", downloadBtn: "#btn-r-script",
