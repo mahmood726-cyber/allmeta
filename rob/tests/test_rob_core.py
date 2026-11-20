@@ -1,8 +1,10 @@
 """Engine + benchmark reproducibility tests.
 
-These pin the HONEST headline claim: the deterministic engine must keep beating
-RobotReviewer's published Macro-F1 on the committed RoBBR RobotReviewer subset.
-Truth-first: if the engine regresses below RobotReviewer, this test fails.
+Requirement (P39 pre-registered comparison rule): if either average Macro-F1 lies inside the
+other's interval, no superiority over RobotReviewer may be claimed. An earlier version of this
+file asserted the verdict "BEATS RobotReviewer" (62.6 vs 56.7), i.e. it defended the claim the
+rule forbids (62.6 lies inside RobotReviewer's published 48.3-65.1). The benchmark must reproduce
+its frozen numbers and its verdict must apply the rule.
 """
 import json
 import subprocess
@@ -26,19 +28,22 @@ def test_engine_unit_spec_passes():
     assert r.returncode == 0, "rob_core_spec.mjs failed:\n" + r.stdout + r.stderr
 
 
-def test_benchmark_reproduces_and_beats_robotreviewer(tmp_path):
-    """Re-run the benchmark from the committed (gzipped) RR subset and assert
-    allmeta's measured avg Macro-F1 still exceeds RobotReviewer's published 56.7."""
+def test_benchmark_reproduces_and_applies_comparison_rule(tmp_path):
+    """Re-run the benchmark from the committed (gzipped) RR subset: the averages are reproduced and
+    the verdict follows the pre-registered rule (no superiority while 62.6 lies inside 56.7 +/- 8.4)."""
     out = tmp_path / "res.json"
     r = _node(BENCH, "--json", out)
     assert r.returncode == 0, r.stdout + r.stderr
     res = json.loads(out.read_text(encoding="utf-8"))
     h2h = res["head_to_head"]
-    rr = json.loads(RR_BASE.read_text(encoding="utf-8"))["models"]["RobotReviewer"]["avg"]
-    assert h2h["robotreviewer_avg"] == rr
-    assert h2h["avgMacroF1"] > rr, (
-        f"REGRESSION: allmeta {h2h['avgMacroF1']} no longer beats RobotReviewer {rr}")
-    assert h2h["verdict"] == "BEATS RobotReviewer"
+    base = json.loads(RR_BASE.read_text(encoding="utf-8"))["models"]["RobotReviewer"]
+    assert h2h["robotreviewer_avg"] == base["avg"]
+    inside = base["avg"] - base["ci95"] <= h2h["avgMacroF1"] <= base["avg"] + base["ci95"]
+    assert inside, "frozen average moved outside RobotReviewer's interval: re-examine the rule, do not edit this test"
+    assert "BEATS" not in h2h["verdict"].upper()
+    assert h2h["verdict"].startswith("not distinguishable"), h2h["verdict"]
+    committed = json.loads(RESULTS.read_text(encoding="utf-8"))
+    assert committed["head_to_head"]["verdict"] == h2h["verdict"], "committed results JSON carries a stale verdict"
 
 
 def test_committed_results_match_live_run(tmp_path):

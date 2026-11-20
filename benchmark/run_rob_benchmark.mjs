@@ -163,7 +163,15 @@ if (h2h) {
   const rrAvg = RR.RobotReviewer.avg, g4Avg = RR["GPT-4o"].avg, soAvg = RR["Claude-Sonnet-3.5"].avg;
   const dAvg = (h2h.avgMacroF1 - rrAvg).toFixed(1);
   console.log(pad("AVERAGE", 22) + pad("", 5) + pad(h2h.avgMacroF1, 10) + pad(rrAvg, 10) + pad(g4Avg, 9) + pad(soAvg, 10) + (dAvg >= 0 ? "+" : "") + dAvg);
-  const verdict = h2h.avgMacroF1 > rrAvg ? "BEATS RobotReviewer" : (h2h.avgMacroF1 >= rrAvg - RR.RobotReviewer.ci95 ? "within RobotReviewer's 95% CI" : "below RobotReviewer");
+  // P39 pre-registered comparison rule: if either average lies inside the other's interval, no
+  // superiority may be claimed. Only RobotReviewer's published interval is available here, so an
+  // allmeta average inside it is "not distinguishable"; above it, superiority still needs
+  // RobotReviewer's average to lie outside allmeta's bootstrap interval (not computed here).
+  const rrLo = rrAvg - RR.RobotReviewer.ci95, rrHi = rrAvg + RR.RobotReviewer.ci95;
+  const verdict = (h2h.avgMacroF1 >= rrLo && h2h.avgMacroF1 <= rrHi)
+    ? "not distinguishable from RobotReviewer (allmeta average inside RobotReviewer's published 95% interval; no superiority claim)"
+    : (h2h.avgMacroF1 > rrHi ? "above RobotReviewer's published 95% interval (superiority also needs RobotReviewer's average outside allmeta's bootstrap interval, not computed here)"
+      : "below RobotReviewer's published 95% interval");
   console.log("\nVERDICT (avg Macro-F1): allmeta " + h2h.avgMacroF1 + " vs RobotReviewer " + rrAvg + " (±" + RR.RobotReviewer.ci95 + ")  ->  " + verdict + ".");
   out.head_to_head = { ...h2h, robotreviewer_avg: rrAvg, verdict };
 }
