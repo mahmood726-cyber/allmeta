@@ -33,3 +33,17 @@ An in-page pass count counts only if it appeared after that control was pressed 
 than 0 quantities; a panel still busy when the wait runs out is a FAIL; a control that could not
 be pressed is a FAIL; exit 3 means no R control was exercised. bus-handoff.cjs fails a hand-over
 with a stale study in any row, and fails with 0 runs.
+
+Lane split637 (2026-11-20; the parts of PR #637 reviewed as sound, without its in-page scoring):
+`--entry <file>` opens `<base><app>/<file>` instead of the folder index; a built-in map opens
+`IPD-Meta-Pro/ipd-meta-pro.html` (its `index.html` is a landing page with no R control, so the
+folder run ended with exit 3). The entry is resolved with `new URL()` and must stay inside the
+app folder (encoded dots/slashes, schemes, absolute and UNC paths refused). After every page
+load, known onboarding overlays (HTA tutorial and welcome) are closed by their own close
+controls, never by removing DOM; generic close buttons are pressed only in dialog-like elements
+(role=dialog, aria-modal, modal/overlay/... ids or classes), never in a fixed full-screen app shell
+(recorded in `overlays.json` as `coveringNonDialog`). Any overlay left up is written to
+`overlays.json` and to `verdict.json` (`overlay: true`; a known one is a FAIL, an unknown dialog
+UNKNOWN); overlay entries are not counted as R controls. How a "Verify in R" result is scored
+is unchanged. Tests (browser tests skip without PLAYWRIGHT_CORE; Node 24 takes no bare directory):
+`node --test tools/userpath/tests/userpath.test.cjs tools/userpath/tests/rev637b-entry.test.cjs tools/userpath/tests/rev637b-overlay.test.cjs`

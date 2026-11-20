@@ -1,10 +1,13 @@
 // userpath.cjs — drive one allmeta app the way a user does, in system Chrome.
-// node userpath.cjs <app> <outdir> [--pasted <file> [--textarea <css>]] [--base <url>] [--steps <json>] [--skip-default 1]
+// node userpath.cjs <app> <outdir> [--pasted <file> [--textarea <css>]] [--base <url>] [--steps <json>] [--skip-default 1] [--entry <file>]
 // Exit 2 (verdict.json) when any R control fails on the user path: an alert instead
 // of a validator tab, a validator without "BROWSER VS R (MATCH)", an in-page panel
 // with a failed quantity or refusal, or an error. UNKNOWN verdicts need inspection.
 // An in-page result counts only if it is new after that control and checks >0 quantities;
 // a panel still busy when the wait runs out is a FAIL (blocked). Exit 3 = no R control exercised.
+// --entry <file> opens <base><app>/<file> (a file inside the app folder) instead of the folder index.
+// Known onboarding overlays are closed by their own close controls after every page load;
+// one that stays up is recorded in verdict.json (overlays.json has the detail).
 // Captures: displayed text after default run, every R-related control's result
 // (WebR output in page or new tab, downloaded .R scripts), console, failed requests.
 "use strict";
@@ -13,6 +16,24 @@ const app = process.argv[2], out = process.argv[3];
 const argv = process.argv.slice(4);
 const opt = (n, d) => { const i = argv.indexOf("--" + n); return i >= 0 ? argv[i + 1] : d; };
 const BASE = opt("base", "https://mahmood726-cyber.github.io/allmeta/");
+const ENTRY = opt("entry", null);
+// Apps whose folder index is not the app itself. IPD-Meta-Pro/index.html is a landing
+// page that only links to ipd-meta-pro.html, so opening the folder found no R control
+// and the run ended with exit 3 (2026-11-18).
+const ENTRY_MAP = { "IPD-Meta-Pro": "ipd-meta-pro.html" };
+function appUrl(base, appName, entry) {
+  const e = entry || ENTRY_MAP[appName] || "";
+  // The entry is a file inside the app folder, never another folder or site. Checked on the URL
+  // as the browser resolves it (so %2e%2e/ and .%2E/ dot segments cannot climb out), plus a
+  // refusal of any encoded dot/slash/backslash, schemes, and absolute or UNC-style paths.
+  const dir = new URL(appName + "/", base);
+  if (!e) return dir.href;
+  const bad = () => new Error("--entry must be a file inside the app folder: " + e);
+  if (/%(2e|2f|5c)/i.test(e) || /^[a-z][a-z0-9+.-]*:/i.test(e) || /^[\\/]/.test(e) || /(^|[\\/])\.\.?([\\/]|$)/.test(e)) throw bad();
+  const u = new URL(e, dir);
+  if (u.origin !== dir.origin || !u.pathname.startsWith(dir.pathname) || u.pathname === dir.pathname) throw bad();
+  return u.href;
+}
 const PASTED = opt("pasted", null);
 // The data box: an explicit --textarea selector, else the usual ids, else the tallest
 // textarea. (2026-11-12: "tallest" picked a secondary box on mh-peto, so the pasted
@@ -96,6 +117,107 @@ async function settle(p, maxMs, re) {
   return last;
 }
 
+// Onboarding overlays that cover an app on first visit. Each is closed by the control a user
+// would press; the harness never removes DOM itself. HTA (P43) opened with both of these over
+// the page, so every later click was intercepted and both R controls were "not visible"
+// (UP-P43, 18 Nov 2026).
+const KNOWN_OVERLAYS = [
+  { name: "HTA quick-start tutorial", root: "#tutorial-modal", close: ["#tutorial-modal .tutorial-close"] },
+  { name: "HTA welcome", root: "#welcome-modal.welcome-modal-overlay", close: ["#welcome-skip"] },
+];
+// Generic close controls tried, in a page-covering element no entry above knows about.
+const CLOSE_NAME = /^(skip( tutorial| tour)?|close|dismiss|got it|no,? thanks|maybe later|×|✕|x)$/i;
+
+async function coveringElements(p) {
+  // Visible fixed-position elements, stacked above the page, covering >= half the viewport,
+  // that are topmost at the viewport centre or at the element's own centre.
+  return p.evaluate(() => {
+    const out = [];
+    for (const e of document.querySelectorAll("body *")) {
+      const s = getComputedStyle(e);
+      if (s.position !== "fixed" || s.display === "none" || s.visibility === "hidden" || +s.opacity === 0 || s.pointerEvents === "none") continue;
+      const r = e.getBoundingClientRect();
+      if (r.width * r.height < 0.5 * innerWidth * innerHeight) continue;
+      const pts = [[innerWidth / 2, innerHeight / 2], [r.left + r.width / 2, r.top + r.height / 2]];
+      if (!pts.some(([x, y]) => { const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); })) continue;
+      if (out.some((o) => o.el.contains(e))) continue;
+      out.push({ el: e });
+    }
+    return out.map((o) => { const e = o.el;
+      const role = e.getAttribute("role");
+      const dialogish = role === "dialog" || role === "alertdialog" || e.getAttribute("aria-modal") === "true" || e.tagName === "DIALOG" ||
+        /modal|overlay|dialog|popup|lightbox|onboard|welcome|tutorial|tour|coachmark/i.test((e.id || "") + " " + String(e.className || ""));
+      return { id: e.id || null, dialogish, cls: String(e.className || "").slice(0, 80), name: (e.id ? "#" + e.id : e.tagName.toLowerCase() + (e.className ? "." + String(e.className).split(/\s+/)[0] : "")), text: (e.innerText || "").trim().slice(0, 120) }; });
+  }).catch(() => []);
+}
+async function overlayUp(p, sel) {
+  return p.evaluate((s) => {
+    const e = document.querySelector(s); if (!e) return false;
+    const st = getComputedStyle(e); if (st.display === "none" || st.visibility === "hidden" || +st.opacity === 0) return false;
+    const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0;
+  }, sel).catch(() => false);
+}
+async function waitGone(p, test, ms) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { if (!(await test())) return true; await p.waitForTimeout(250); }
+  return !(await test());
+}
+// Returns { dismissed: [{name, by}], remaining: [{name, known, text}], tried, coveringNonDialog? }.
+async function dismissOverlays(p, logf) {
+  const say = logf || (() => {});
+  const rep = { dismissed: [], remaining: [], tried: [] }; // tried: close attempts that did not work, and why
+  // Known overlays may appear after a delay (HTA's welcome opens 500 ms after load).
+  for (let round = 0; round < 3; round++) {
+    let acted = false;
+    for (const k of KNOWN_OVERLAYS) {
+      if (!(await overlayUp(p, k.root))) continue;
+      let by = null;
+      for (const sel of k.close) {
+        const h = await p.$(sel);
+        if (!h || !(await h.isVisible().catch(() => false))) continue;
+        try { await h.click({ timeout: 10000 }); } catch (e) { rep.tried.push({ name: k.name, sel, error: String(e.message || e).split("\n")[0].slice(0, 200) }); continue; }
+        if (await waitGone(p, () => overlayUp(p, k.root), 8000)) { by = sel; break; }
+        rep.tried.push({ name: k.name, sel, error: "clicked; overlay still up" });
+      }
+      if (by) { rep.dismissed.push({ name: k.name, by }); say(`overlay dismissed: ${k.name} via ${by}`); acted = true; }
+    }
+    // Page-covering elements no entry knows: try a close control a user would press.
+    for (const c of await coveringElements(p)) {
+      if (KNOWN_OVERLAYS.some((k) => c.id && k.root.startsWith("#" + c.id))) continue;
+      // Reviewer MINOR 4: press a close control only in something that looks like a dialog,
+      // never in a fixed full-screen app shell (its "Close" may close a panel or the app).
+      if (!c.dialogish) continue;
+      const root = c.id ? p.locator("#" + c.id) : null;
+      if (!root) continue;
+      const btn = root.getByRole("button", { name: CLOSE_NAME }).first();
+      if (!(await btn.count())) continue;
+      try { await btn.click({ timeout: 10000 }); } catch (e) { rep.tried.push({ name: c.name, error: String(e.message || e).split("\n")[0].slice(0, 200) }); continue; }
+      const gone = await waitGone(p, async () => (await coveringElements(p)).some((x) => x.name === c.name), 8000);
+      if (!gone) rep.tried.push({ name: c.name, error: "clicked a close control; element still covers the page" });
+      if (gone) { rep.dismissed.push({ name: c.name, by: "button " + CLOSE_NAME.source }); say(`overlay dismissed: ${c.name}`); acted = true; }
+    }
+    if (!acted) {
+      if (round === 0) { await p.waitForTimeout(1000); continue; } // let a delayed overlay open
+      break;
+    }
+  }
+  for (const k of KNOWN_OVERLAYS) if (await overlayUp(p, k.root)) rep.remaining.push({ name: k.name, known: true });
+  for (const c of await coveringElements(p)) {
+    if (KNOWN_OVERLAYS.some((k) => c.id && k.root.startsWith("#" + c.id))) continue;
+    if (c.dialogish) rep.remaining.push({ name: c.name, known: false, text: c.text });
+    else (rep.coveringNonDialog = rep.coveringNonDialog || []).push({ name: c.name, text: c.text }); // recorded only: never pressed, not a verdict
+  }
+  for (const x of rep.remaining) say(`overlay NOT dismissed: ${x.name}${x.known ? " (known onboarding overlay)" : " (page-covering element)"}`);
+  return rep;
+}
+// An overlay left up means later clicks may never have reached the page: never a clean run.
+// These entries carry overlay: true and are not counted as R controls.
+function overlayVerdicts(tag, rep) {
+  return (rep.remaining || []).map((x) => x.known
+    ? { tag, overlay: true, control: "overlay " + x.name, verdict: "FAIL", why: "onboarding overlay could not be dismissed; it covers the page" }
+    : { tag, overlay: true, control: "overlay " + x.name, verdict: "UNKNOWN", why: "a page-covering element stayed up after dismissal (inspect overlays.json)" });
+}
+
 async function main() {
   // loaded here so judge() can be required by tests without playwright installed
   const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright-core");
@@ -111,10 +233,19 @@ async function main() {
     p.on("response", (r) => { if (r.status() >= 400) failed.push(`[${tag}] HTTP ${r.status()} ${r.url()}`); });
   };
   const page = await ctx.newPage(); hook(page, "app");
-  const url = BASE + app + "/";
+  const url = appUrl(BASE, app, ENTRY);
   note("open " + url);
+  const overlayLog = [];
+  // After every page load: close onboarding overlays the way a user would, and record any left up.
+  async function clearOverlays(tag) {
+    const rep = await dismissOverlays(page, note);
+    overlayLog.push(Object.assign({ tag }, rep));
+    fs.writeFileSync(path.join(out, "overlays.json"), JSON.stringify(overlayLog, null, 1));
+    verdicts.push(...overlayVerdicts(tag, rep));
+  }
   await page.goto(url, { waitUntil: "load", timeout: 120000 });
   await page.waitForTimeout(4000);
+  await clearOverlays("default");
   const build = await page.evaluate(() => { const b = window.ALM_BUILD || window.AlmBuildInfo || null; return { b: b ? JSON.stringify(b).slice(0, 400) : null, footer: (document.querySelector("footer") || {}).innerText ? document.querySelector("footer").innerText.slice(0, 600) : null }; });
   fs.writeFileSync(path.join(out, "build.json"), JSON.stringify(build, null, 1));
 
@@ -212,7 +343,7 @@ async function main() {
   if (!opt("skip-default", null)) await exerciseR("default");
 
   if (PASTED) {
-    await page.goto(url, { waitUntil: "load" }); await page.waitForTimeout(3000);
+    await page.goto(url, { waitUntil: "load" }); await page.waitForTimeout(3000); await clearOverlays("pasted");
     const data = fs.readFileSync(PASTED, "utf8");
     const ok = await page.evaluate(([d, sel]) => { const ta = (sel && document.querySelector(sel)) || document.querySelector("textarea#src, textarea#f-data, textarea#data, textarea#f-input") || [...document.querySelectorAll("textarea")].sort((a, b) => b.clientHeight - a.clientHeight)[0]; if (!ta) return false; ta.value = d; ta.dispatchEvent(new Event("input", { bubbles: true })); ta.dispatchEvent(new Event("change", { bubbles: true })); return ta.id || true; }, [data, TEXTAREA]);
     note("pasted " + ok);
@@ -233,7 +364,7 @@ async function main() {
     const cfg = JSON.parse(fs.readFileSync(STEPS, "utf8"));
     for (const [ri, run] of cfg.entries()) {
       expectRows = run.expectRows || null;
-      await page.goto(url, { waitUntil: "load" }); await page.waitForTimeout(4000);
+      await page.goto(url, { waitUntil: "load" }); await page.waitForTimeout(4000); await clearOverlays(run.tag);
       for (const st of run.steps) {
         if (st.fill) {
           const data = st.file ? fs.readFileSync(st.file, "utf8") : st.value;
@@ -253,15 +384,16 @@ async function main() {
   }
   fs.writeFileSync(path.join(out, "verdict.json"), JSON.stringify(verdicts, null, 1));
   const failedV = verdicts.filter((v) => v.verdict === "FAIL");
-  note(`verdict: ${verdicts.filter((v) => v.verdict === "PASS").length}/${verdicts.length} R controls PASS` +
+  const rV = verdicts.filter((v) => !v.overlay); // overlay entries are not R controls
+  note(`verdict: ${rV.filter((v) => v.verdict === "PASS").length}/${rV.length} R controls PASS` +
     (failedV.length ? "; FAIL: " + failedV.map((v) => v.tag + "/" + v.control + " (" + v.why + ")").join("; ") : ""));
   // Exit 3: no R control was exercised at all, so nothing was verified.
-  process.exitCode = failedV.length ? 2 : verdicts.length ? 0 : 3;
-  if (!verdicts.length) note("no R control exercised: nothing verified (exit 3)");
+  process.exitCode = failedV.length ? 2 : rV.length ? 0 : 3;
+  if (!rV.length) note("no R control exercised: nothing verified (exit 3)");
   fs.writeFileSync(path.join(out, "console.txt"), consoleLog.join("\n"));
   fs.writeFileSync(path.join(out, "failed-requests.txt"), failed.join("\n"));
   await browser.close();
   note("done");
 }
-module.exports = { judge };
+module.exports = { judge, appUrl, dismissOverlays, overlayVerdicts };
 if (require.main === module) main().catch((e) => { note("FATAL " + (e.stack || e)); process.exit(1); });
