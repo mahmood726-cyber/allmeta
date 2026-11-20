@@ -4,7 +4,10 @@
  * modification path: fragility::frag.ma(method = "DL") (the R reference of paper 33,
  * fragility 2.0 / metafor 5.2-1). It prints each quantity next to the page's value, the
  * absolute difference and a final "MATCH n/n" or "MISMATCH" line. The fragility package is
- * not in the allmeta WebR bundle: in WebR the script says so and checks only the pooled part. Tolerance = half a unit of the page's displayed
+ * not in the allmeta WebR bundle; frag.ma itself needs only base R and metafor, so the script
+ * carries the R source of fragility 2.0's frag.ma (fragility/frag-ma-src.js, generated from the
+ * installed package and checked identical to it) and runs that copy when the package is not
+ * installed, saying so in its output. Tolerance = half a unit of the page's displayed
  * last decimal (never looser than what the page shows). The in-page check runs the SAME
  * script in WebR via the unchanged ../shared/webr-runner.js.
  */
@@ -34,6 +37,8 @@
 
   // state: { studies:[{e1,n1,e0,n0}], labels:[], measure, page:{est,lo,hi (display scale), sig, FI, FQ, dir, mods:[{study,arm,dir}]} }
   function buildScript(state) {
+    var FSRC = global.AlmFragilityRSrc;
+    if (!FSRC || typeof FSRC.code !== "string") throw new Error("fragility/frag-ma-src.js did not load");
     var S = state.studies, p = state.page, m = state.measure;
     var col = function (k) { return vec(S.map(function (s) { return s[k]; })); };
     var mods = p.mods || [];
@@ -65,32 +70,36 @@
       "chk(\"95% CI upper\", tx(fit$ci.ub), page$hi, 3)",
       "r_sig <- (fit$ci.lb > 0) || (fit$ci.ub < 0)",
       "chk(\"significant at 5% (1 = yes)\", as.numeric(r_sig), as.numeric(page$sig), 0)",
+      "## ---- fragility index: fragility::frag.ma, or the carried copy of its R source if the package is absent ----",
       "if (requireNamespace(\"fragility\", quietly = TRUE)) {",
-      "  cat(\"fragility\", as.character(packageVersion(\"fragility\")), \"\n\")",
-      "  dat <- data.frame(e0 = e0, n0 = n0, e1 = e1, n1 = n1)",
-      "  fm <- fragility::frag.ma(e0 = e0, n0 = n0, e1 = e1, n1 = n1, data = dat, measure = measure, method = \"DL\")",
-      "  print(fm)",
-      "  if (page$sig) {",
-      "    chk(\"fragility index\", fm$FI, page$FI, 0)",
-      "    chk(\"fragility quotient\", fm$FQ, page$FQ, 5)",
-      "    same_dir <- identical(fm$dir, page$dir)",
-      "    chk(\"direction (1 = same text)\", as.numeric(same_dir), 1, 0)",
-      "    if (!same_dir) cat(\"   R dir:\", fm$dir, \"| page dir:\", page$dir, \"\n\")",
-      "    r_path <- character(0)",
-      "    if (length(fm$sid.iter)) r_path <- paste0(fm$sid.iter, \":\", ifelse(fm$g0.mod.iter != 0, \"control\", \"treatment\"), \":\",",
-      "      ifelse(ifelse(fm$g0.mod.iter != 0, fm$g0.mod.iter, fm$g1.mod.iter) > 0, \"+1\", \"-1\"))",
-      "    same_path <- identical(r_path, page_path)",
-      "    chk(\"modification path (1 = identical)\", as.numeric(same_path), 1, 0)",
-      "    if (!same_path) { cat(\"   R path:   \", r_path, \"\n\"); cat(\"   page path:\", page_path, \"\n\") }",
-      "  } else cat(\"Page reports no FI for a non-significant result; R frag.ma FI =\", fm$FI, \"(\", fm$dir, \") -- not compared.\n\")",
-      "  verdict()",
+      "  frag_ma <- fragility::frag.ma",
+      "  cat(\"fragility\", as.character(packageVersion(\"fragility\")), \"(installed package)\n\")",
       "} else {",
-      "  cat(\"PACKAGE NOT AVAILABLE: 'fragility' is not installed in this R (it is not in the allmeta WebR bundle).\n\")",
-      "  cat(\"FI, FQ, direction and the modification path were NOT checked. Download the R script and run it in\n\")",
-      "  cat(\"desktop R after install.packages(\\\"fragility\\\") for the full check.\n\")",
-      "  if (.alm$ok == .alm$n) cat(sprintf(\"MATCH %d/%d (partial: pooled estimate only; FI/FQ NOT checked, package fragility unavailable)\n\", .alm$ok, .alm$n))",
-      "  else cat(sprintf(\"MISMATCH %d/%d agree (partial: package fragility unavailable)\n\", .alm$ok, .alm$n))",
-      "}"
+      "  cat(\"Package 'fragility' is not installed in this R (it is not in the allmeta WebR bundle):\n\")",
+      "  cat(\"running the R source of frag.ma from fragility " + FSRC.version + " carried below (deparsed from the package,\n\")",
+      "  cat(\"checked identical to it; it needs only base R and metafor).\n\")",
+      "  ## ---- R source of frag.ma / print.frag.ma, fragility " + FSRC.version + " (Lin, Xing, Tong, Chu; GPL (>= 2)) ----",
+      FSRC.code.replace(/\n$/, ""),
+      "  ## ---- end of fragility " + FSRC.version + " source ----",
+      "  frag_ma <- .alm_frag_ma; print.frag.ma <- .alm_print_frag_ma",
+      "}",
+      "dat <- data.frame(e0 = e0, n0 = n0, e1 = e1, n1 = n1)",
+      "fm <- frag_ma(e0 = e0, n0 = n0, e1 = e1, n1 = n1, data = dat, measure = measure, method = \"DL\")",
+      "print(fm)",
+      "if (page$sig) {",
+      "  chk(\"fragility index\", fm$FI, page$FI, 0)",
+      "  chk(\"fragility quotient\", fm$FQ, page$FQ, 5)",
+      "  same_dir <- identical(fm$dir, page$dir)",
+      "  chk(\"direction (1 = same text)\", as.numeric(same_dir), 1, 0)",
+      "  if (!same_dir) cat(\"   R dir:\", fm$dir, \"| page dir:\", page$dir, \"\n\")",
+      "  r_path <- character(0)",
+      "  if (length(fm$sid.iter)) r_path <- paste0(fm$sid.iter, \":\", ifelse(fm$g0.mod.iter != 0, \"control\", \"treatment\"), \":\",",
+      "    ifelse(ifelse(fm$g0.mod.iter != 0, fm$g0.mod.iter, fm$g1.mod.iter) > 0, \"+1\", \"-1\"))",
+      "  same_path <- identical(r_path, page_path)",
+      "  chk(\"modification path (1 = identical)\", as.numeric(same_path), 1, 0)",
+      "  if (!same_path) { cat(\"   R path:   \", r_path, \"\n\"); cat(\"   page path:\", page_path, \"\n\") }",
+      "} else cat(\"Page reports no FI for a non-significant result; R frag.ma FI =\", fm$FI, \"(\", fm$dir, \") -- not compared.\n\")",
+      "verdict()"
     ];
     return L.join("\n") + "\n";
   }

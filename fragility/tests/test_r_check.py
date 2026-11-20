@@ -112,3 +112,46 @@ def test_rscript_prints_match(driven, tmp_path, cid):
     m = re.fullmatch(r"MATCH (\d+)/(\d+)", lines[-1])
     expect = 4 if cid.startswith("nonsig") else 8
     assert m and m.group(1) == m.group(2) and int(m.group(2)) == expect, "\n".join(lines[-20:])
+
+
+# ---- FI / FQ in the in-page (WebR) check -------------------------------------------------------
+# Requirement (live sweep 2026-11-20): the in-page Verify in R must check the FI / FQ / direction /
+# path the page displays, not only the pooled estimate. The fragility package is not in the WebR
+# bundle, so the script carries fragility 2.0's own frag.ma source (frag-ma-src.js) and runs it when
+# the package is absent. These tests force that branch in desktop R (requireNamespace -> FALSE, the
+# only textual change) and check the carried source is the installed package's function.
+
+def _carried(script):
+    needle = 'if (requireNamespace("fragility", quietly = TRUE)) {'
+    assert script.count(needle) == 1
+    return script.replace(needle, "if (FALSE) {  # test: force the carried fragility source (as in WebR)")
+
+
+@pytest.mark.parametrize("cid", [c["id"] for c in CASES])
+def test_carried_frag_ma_source_prints_match(driven, tmp_path, cid):
+    lines = run_r(tmp_path, cid + "-carried", _carried(driven[cid]["script"]))
+    assert any("running the R source of frag.ma from fragility 2.0" in ln for ln in lines), "\n".join(lines[-30:])
+    m = re.fullmatch(r"MATCH (\d+)/(\d+)", lines[-1])
+    expect = 4 if cid.startswith("nonsig") else 8
+    assert m and m.group(1) == m.group(2) and int(m.group(2)) == expect, "\n".join(lines[-20:])
+
+
+def test_carried_source_is_the_installed_frag_ma(tmp_path):
+    js = (ROOT / APP / "frag-ma-src.js").resolve()
+    code = subprocess.run([NODE, "-e", "process.stdout.write(require(process.argv[1]).code)", str(js)],
+                          capture_output=True, text=True, timeout=60)
+    assert code.returncode == 0, code.stderr
+    src = tmp_path / "src.R"
+    src.write_text(code.stdout, encoding="utf-8")
+    chk = tmp_path / "chk.R"
+    chk.write_text(
+        'if (!requireNamespace("fragility", quietly = TRUE)) { cat("NO_FRAGILITY\n"); quit(status = 0) }\n'
+        'e <- new.env(); sys.source(' + json.dumps(src.as_posix()) + ', envir = e)\n'
+        'f <- fragility::frag.ma; p <- fragility:::print.frag.ma\n'
+        'cat(as.character(packageVersion("fragility")), identical(body(e$.alm_frag_ma), body(f)), identical(formals(e$.alm_frag_ma), formals(f)),\n'
+        '    identical(body(e$.alm_print_frag_ma), body(p)), identical(formals(e$.alm_print_frag_ma), formals(p)), "\n")\n', encoding="utf-8")
+    r = subprocess.run([RSCRIPT, "--vanilla", str(chk)], capture_output=True, text=True, timeout=120, env=r_env())
+    assert r.returncode == 0, r.stderr
+    if r.stdout.strip() == "NO_FRAGILITY":
+        pytest.skip("R package fragility not installed: cannot compare the carried source")
+    assert r.stdout.split() == ["2.0", "TRUE", "TRUE", "TRUE", "TRUE"], r.stdout
