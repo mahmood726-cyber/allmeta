@@ -51,10 +51,10 @@ def z_of(alpha):
 
 
 # ---------------------------------------------------------------- selection-bias E-values
-P = {"sp": {"RR_AUs|S=1", "RR_UsY|S=1"},
-     "": {"RR_UsY|A=1", "RR_SUs|A=1", "RR_UsY|A=0", "RR_SUs|A=0"},
-     "u": {"RR_UsY|A=1", "RR_UsY|A=0"}, "i": {"RR_UsY|A=1", "RR_SUs|A=1"}, "d": {"RR_UsY|A=0", "RR_SUs|A=0"},
-     "ui": {"RR_UsY|A=1"}, "ud": {"RR_UsY|A=0"}}
+P = {"sp": {"RR_AU|S=1", "RR_UY|S=1"},
+     "": {"RR_UY|A=1", "RR_SU|A=1", "RR_UY|A=0", "RR_SU|A=0"},
+     "u": {"RR_UY|A=1", "RR_UY|A=0"}, "i": {"RR_UY|A=1", "RR_SU|A=1"}, "d": {"RR_UY|A=0", "RR_SU|A=0"},
+     "ui": {"RR_UY|A=1"}, "ud": {"RR_UY|A=0"}}
 SETS = list(P)
 
 
@@ -131,10 +131,10 @@ def test_sel_ci_rule_boundaries():
     close(ci(est="2", lo="1.5", hi="2.4", true="3")["s_ci"], g((D(3) / D("2.4")).sqrt()))
 
 
-def test_sel_pop_overrides():
-    base = one("sel", measure="RR", est="2", sel_pop=True)["results"]
-    for extra in ({"s_eq_u": True}, {"risk_inc": True}, {"risk_dec": True, "s_eq_u": True}):
-        assert one("sel", measure="RR", est="2", sel_pop=True, **extra)["results"] == base
+def test_sel_pop_with_another_assumption_is_refused():      # coordinator ruling R1
+    for extra in ({"s_eq_u": True}, {"risk_inc": True}, {"risk_dec": True}, {"risk_dec": True, "s_eq_u": True}):
+        assert one("sel", measure="RR", est="2", sel_pop=True, **extra).get("refused"), extra
+    assert "refused" not in one("sel", measure="OR", est="2", sel_pop=True, rare=True)
 
 
 # ---------------------------------------------------------------- risk difference with alpha and grid
