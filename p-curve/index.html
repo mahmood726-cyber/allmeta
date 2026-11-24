@@ -100,13 +100,19 @@
         <span class="hint">Enter two-sided p-values separated by spaces or new lines. Only statistically significant p-values are used (0 &lt; p &lt; 0.05); other numbers are excluded and entries that are not plain numbers are listed below.</span>
       </label>
       <p id="input-note" class="hint" style="font-size:0.78rem;color:var(--muted);margin:0 0 0.6rem" aria-live="polite"></p>
+      <ul id="refusal-list" class="hint" style="font-size:0.78rem;color:var(--warn);margin:0 0 0.6rem;padding-left:1.1rem" hidden></ul>
       <label>
         <span>Test type (for effect size)</span>
         <select id="test" aria-label="Test">
           <option value="z" selected>z-test</option>
           <option value="t">t-test (equal df across studies)</option>
+          <option value="stat">Test statistics, one per line (z, t, r, F, chi2 or p; families may be mixed)</option>
         </select>
       </label>
+      <details id="stat-help" class="hint" style="font-size:0.78rem;color:var(--muted);margin:0 0 0.6rem">
+        <summary>Entering test statistics</summary>
+        One result per line: <code>z=2.4</code>, <code>t(40)=2.6</code>, <code>r(50)=.45</code> (df, not n), <code>F(1,30)=8.1&nbsp;+</code>, <code>chi2(1)=7.2&nbsp;-</code>, <code>p=.004&nbsp;+</code> (two-sided). A final <code>+</code> or <code>-</code>, after a space, gives the direction relative to the predicted one for F(1,df), chi2(1) and p; z, t and r carry their own sign. Degrees of freedom are whole numbers (a fractional Welch df is refused). Any line that cannot be read refuses the whole analysis. A <code>p=</code> line has no test family: its 33%-power and power calculations use the z family. One-sided tests cannot be entered; a halved p cannot be detected. The common df is ignored.
+      </details>
       <label>
         <span>Common df (if t)</span>
         <input id="df" type="number" step="1" min="1" value="100" aria-label="Df">
@@ -130,11 +136,21 @@
         <thead><tr><th>Test</th><th>Statistic</th><th>p</th><th>Verdict</th></tr></thead>
         <tbody id="tests-body"></tbody>
       </table>
+      <h2 style="margin-top:0.5rem">Binomial tests and power (p-curve)</h2>
+      <table>
+        <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+        <tbody id="binpow-body"></tbody>
+      </table>
       <h2 style="margin-top:0.5rem">p-uniform effect size</h2>
       <table>
         <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
         <tbody id="pu-body"></tbody>
       </table>
+      <div id="signed-panel" hidden>
+        <p id="signed-note" class="hint" style="font-size:0.78rem;color:var(--muted)"></p>
+        <table hidden><tbody id="sig-body"></tbody></table>
+        <table hidden><tbody id="star-body"></tbody></table>
+      </div>
       <h2 style="margin-top:0.5rem">p-curve distribution (significant p only)</h2>
       <svg id="plot" viewBox="0 0 600 250" role="img" aria-label="Observed and expected p-curve distribution"></svg>
     </section>
@@ -150,8 +166,10 @@
     </section>
   </main>
   <footer>
-    <abbr data-gloss="p-curve">p-curve</abbr>: Simonsohn U, Nelson LD, Simmons JP. p-curve: a key to the file-drawer. <em>J Exp Psychol Gen</em> 2014;143:534-547. Simonsohn U, Simmons JP, Nelson LD. Better p-curves. <em>J Exp Psychol Gen</em> 2015;144:1146-1152. <strong>Methods:</strong> inputs are two-sided <em>p</em>-values; 0&nbsp;&lt;&nbsp;<em>p</em>&nbsp;&lt;&nbsp;.05 are used. Right skew is tested by <abbr data-gloss="Fisher">Fisher's method</abbr> on pp&nbsp;=&nbsp;<em>p</em>/.05 (the 2014 paper) and by <abbr data-gloss="Stouffer">Stouffer's method</abbr> <code>Z = &Sigma;&Phi;&#8315;&sup1;(pp)/&radic;k</code> on pp&nbsp;=&nbsp;20<em>p</em> (full) and 40<em>p</em> (half, <em>p</em>&lt;.025), as in the p-curve app 4.x. Flatness is the 33%-power test of the app 4.x: the non-centrality giving 1/3 two-sided power at &alpha;=.05 (normal for <em>z</em>; non-central <em>t</em> at the common df), pp33 conditional on <em>p</em>&lt;.05 (full) or <em>p</em>&lt;.025 (half), combined by Stouffer; a small flatness <em>p</em> means the curve is <em>flatter</em> than 33% power. pp-values are bounded to [2.2&times;10&#8315;&sup1;&#8310;, 1&minus;2.2&times;10&#8315;&sup1;&#8310;] as in the app 4.x. Binomial tests and the power estimate of the app 4.x are not computed. <abbr data-gloss="p-uniform">p-uniform</abbr>: van Assen MALM, van Aert RCM, Wicherts JM. <em>Psychol Methods</em> 2015;20:293-309 &mdash; computed as puniform 0.2.8 <code>puniform(yi = z, vi = 1, side = "right", method = "P")</code> with z = &Phi;&#8315;&sup1;(1 &minus; <em>p</em>/2) (estimate, Irwin-Hall 95% CI, test of no effect; &delta; in z-units). Normal, <em>t</em> and non-central <em>t</em> distributions are ports of the R nmath algorithms. (A legacy binomial pp&le;0.5 screen is retained in the exported JSON only, for schema back-compat, and is not shown.)
+    <abbr data-gloss="p-curve">p-curve</abbr>: Simonsohn U, Nelson LD, Simmons JP. p-curve: a key to the file-drawer. <em>J Exp Psychol Gen</em> 2014;143:534-547. Simonsohn U, Simmons JP, Nelson LD. Better p-curves. <em>J Exp Psychol Gen</em> 2015;144:1146-1152. <strong>Methods:</strong> inputs are two-sided <em>p</em>-values; 0&nbsp;&lt;&nbsp;<em>p</em>&nbsp;&lt;&nbsp;.05 are used. Right skew is tested by <abbr data-gloss="Fisher">Fisher's method</abbr> on pp&nbsp;=&nbsp;<em>p</em>/.05 (the 2014 paper) and by <abbr data-gloss="Stouffer">Stouffer's method</abbr> <code>Z = &Sigma;&Phi;&#8315;&sup1;(pp)/&radic;k</code> on pp&nbsp;=&nbsp;20<em>p</em> (full) and 40<em>p</em> (half, <em>p</em>&lt;.025), as in the p-curve app 4.x. Flatness is the 33%-power test of the app 4.x: the non-centrality giving 1/3 two-sided power at &alpha;=.05 (normal for <em>z</em>; non-central <em>t</em> at the common df), pp33 conditional on <em>p</em>&lt;.05 (full) or <em>p</em>&lt;.025 (half), combined by Stouffer; a small flatness <em>p</em> means the curve is <em>flatter</em> than 33% power. pp-values are bounded to [2.2&times;10&#8315;&sup1;&#8310;, 1&minus;2.2&times;10&#8315;&sup1;&#8310;] as in the app 4.x. The binomial tests (results with <em>p</em>&lt;.025 against 1/2, and against the share expected under 33% power by the Poisson-binomial distribution) and the average power estimate (grid .05 to .99; the interval between the .05 and .95 percentiles, a 90% interval) are computed as the dmetar port of app 4.052. In the statistics mode every result keeps its own family and df: <em>t</em> and <em>r</em> are read as F(1,df), <em>z</em> and <em>p</em> as &chi;&sup2;(1), with non-central F and &chi;&sup2; distributions. <abbr data-gloss="p-uniform">p-uniform</abbr>: van Assen MALM, van Aert RCM, Wicherts JM. <em>Psychol Methods</em> 2015;20:293-309 &mdash; computed as puniform 0.2.8 <code>puniform(yi = z, vi = 1, side = "right", method = "P")</code> with z = &Phi;&#8315;&sup1;(1 &minus; <em>p</em>/2) (estimate, Irwin-Hall 95% CI, test of no effect; &delta; in z-units). Normal, <em>t</em> and non-central <em>t</em> distributions are ports of the R nmath algorithms. (A legacy binomial pp&le;0.5 screen is retained in the exported JSON only, for schema back-compat, and is not shown.)
   </footer>
+  <script src="pcurve-ext.js"></script>
+  <script src="pcurve-ext-ui.js"></script>
   <script>
     // =====================================================================
     // Numerical core. Ports of the R nmath algorithms the reference uses, so
@@ -640,6 +658,18 @@
     function run() {
       // A completed R verdict describes the analysis it was run on: every new analysis removes it (rcheck.js).
       if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
+      // Statistics mode, binomial tests and power: pcurve-ext.js / pcurve-ext-ui.js.
+      const XT = window.PCurveExt;
+      if (XT) XT.begin();
+      if (document.getElementById("test").value === "stat") {
+        _lastResults = null;
+        if (XT) { _lastResults = XT.runStat(document.getElementById("src").value, drawCurve); return; }
+        document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">The statistics mode did not load (pcurve-ext.js); nothing was analysed.</td></tr>`;
+        document.getElementById("pu-body").innerHTML = `<tr><td colspan="2">Not computed.</td></tr>`;
+        document.getElementById("plot").innerHTML = "";
+        document.getElementById("input-note").innerHTML = "";
+        return;
+      }
       const inp = readInput(document.getElementById("src").value);
       const raw = inp.used;
       const nSig = raw.length;
@@ -715,6 +745,7 @@
         <tr><td colspan="2" class="hint">&#948; is in z-units (not Cohen's d); a dash means puniform finds no root in its search interval.</td></tr>`;
 
       drawCurve(A);
+      if (XT) XT.legacy(_lastResults, raw, useT ? dfVal : null);   // appends new keys only
     }
 
     function drawCurve(A) {
@@ -754,18 +785,26 @@
     // ---- State helpers for reset-undo / url-state --
     window.__almSnapshot = function () {
       var ta = document.getElementById('src');
-      return { data: ta ? ta.value : '' };
+      var snap = { data: ta ? ta.value : '' };
+      if (document.getElementById('test').value === 'stat') snap.family = 'stat';
+      return snap;
     };
 
     window.__almRestore = function (snap) {
       var isEmpty = !snap || Object.keys(snap).length === 0;
       var ta = document.getElementById('src');
       if (ta) ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+      // Only the statistics mode is recorded in a snapshot; older snapshots hold p-values.
+      var sel = document.getElementById('test');
+      if (!isEmpty && snap.family === 'stat') sel.value = 'stat';
+      else if (!isEmpty && sel.value === 'stat') sel.value = 'z';
       run();
     };
 
     // Engine handle for tests and scripted use (no DOM).
     window.PCurveEngine = { readInput, analyze, puniformP, pnormR, qnormR, ptR, qtUpper, pntR, pchiUpper };
+    if (window.PCurveExtEngine) window.PCurveExtEngine.install(window.PCurveEngine);
+    if (window.PCurveExt) document.getElementById("test").addEventListener("change", window.PCurveExt.syncDf);
 
     document.getElementById("btn-run").addEventListener("click", run);
     run();
@@ -793,8 +832,13 @@
       var ta = document.getElementById('src');
       if (!ta) return;
       ta.value = lines.join('\n');
+      // The CSV holds p-values: leave the statistics mode, and say so.
+      var sel = document.getElementById('test'), wasStat = !!sel && sel.value === 'stat';
+      if (wasStat) sel.value = 'z';
       var btn = document.getElementById('btn-run');
       if (btn) btn.click();
+      var note = document.getElementById('input-note');
+      if (wasStat && note) note.innerHTML += ' The CSV file holds p-values, so the test type was switched from test statistics to z-test.';
     };
 
     // Return the last results as a flat object for results-export.

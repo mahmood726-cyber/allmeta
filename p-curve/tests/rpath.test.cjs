@@ -30,7 +30,7 @@ before(async () => {
     res.writeHead(200, { "content-type": MIME[path.extname(f)] || "application/octet-stream" });
     fs.createReadStream(f).pipe(res);
   });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise((r) => server.listen(Number(process.env.PCURVE_TEST_PORT || 0), "127.0.0.1", r));
   base = "http://127.0.0.1:" + server.address().port + "/";
   browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--headless=new"] });
 });
@@ -101,11 +101,27 @@ let HAVE_PU = false;
 if (READY) {
   try { HAVE_PU = /^TRUE/.test(execFileSync(RSCRIPT, ["--vanilla", "-e", "cat(requireNamespace('puniform', quietly=TRUE))"], { encoding: "utf8", env: process.env })); } catch (e) { HAVE_PU = false; }
 }
-test("pasted tiny p-values: p-uniform est/CI are finite in R and R prints MATCH 17/17", { skip: SKIP || (HAVE_PU ? false : "needs puniform in R_LIBS") }, async () => {
+test("pasted tiny p-values: p-uniform est/CI are finite in R and R prints MATCH 25/25", { skip: SKIP || (HAVE_PU ? false : "needs puniform in R_LIBS") }, async () => {
   const tiny = ["0.000325564", "0.0364664", "2.18074e-24", "3.0833e-21", "0.000598463", "0.0481541", "3.88081e-07", "0.00231883"];
   const { s } = await scriptFor(async (p) => { await p.fill("#src", tiny.join("\n")); await p.click("#btn-run"); });
   assert.match(s, /2\.18074e-24/);
   const out = runR(s);
   assert.match(out, /^pu_est\s+3\.66\d*\s+3\.66\d*\s+\S+\s+ok$/m, "p-uniform estimate not reproduced:\n" + out);
-  assert.match(out, /^MATCH 17\/17/m, out);
+  // 17 existing quantities + 8 binomial/power quantities now displayed (P25 addendum 2, H5)
+  assert.match(out, /^MATCH 25\/25/m, out);
+});
+
+// Statistics mode: mixed families with signs (24 quantities), and unsigned families with the p-uniform block refused (19).
+test("statistics mode, mixed signed families: R reproduces every displayed quantity", { skip: SKIP || (HAVE_PU ? false : "needs puniform in R_LIBS") }, async () => {
+  const { s } = await scriptFor(async (p) => {
+    await p.selectOption("#test", "stat");
+    await p.fill("#src", "F(1,45)=9.3 +\nt(38)=2.7\nr(61)=.41\nchi2(1)=6.9 +\nz=3.1\nt(17)=3.2\nF(1,72)=5.1 +\nz=-2.4\np=.31 -"); await p.click("#btn-run");
+  });
+  const out = runR(s); assertMatch(out); assert.match(out, /^MATCH 24\/24/m, out);
+  const bad = s.replace(/power_lb = ([0-9.]+)/, (m, v) => "power_lb = " + (parseFloat(v) + 0.01)); assert.notStrictEqual(bad, s);
+  assert.match(runR(bad), /^power_lb .* DIFFERS$/m);
+});
+test("statistics mode, F(df1>1) and chi2(df>1): p-curve block checked, p-uniform not part of the count", { skip: SKIP }, async () => {
+  const { s } = await scriptFor(async (p) => { await p.selectOption("#test", "stat"); await p.fill("#src", "F(4,33)=5.2\nF(2,18)=6.6\nchi2(5)=17\nchi2(3)=9.9"); await p.click("#btn-run"); });
+  const out = runR(s); assertMatch(out); assert.match(out, /^MATCH 19\/19/m, out);
 });

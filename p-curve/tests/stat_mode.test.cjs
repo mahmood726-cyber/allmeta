@@ -136,7 +136,8 @@ test('noncentral chi2 upper tail: df 1 and 3 closed forms; central df 2; central
 test('lambdaForPower: closed forms', () => {
   for (const d1 of [1, 2, 5, 50]) for (const w of [0.051, 1 / 3, 0.5, 0.99])
     nearRel(E().lambdaForPower({ kind: 'F', df1: d1, df2: 2 }, w), 2 * Math.log(0.95 / (1 - w)) / -Math.expm1(Math.log(0.95) / (d1 / 2)), w < 0.06 ? 5e-12 : 1e-12, `F(${d1},2) w=${w}`);
-  near(Math.sqrt(E().lambdaForPower({ kind: 'z' }, 0.99)), 1.959963984540054 + 2.3263478740408408, 1e-9);
+  const d = Math.sqrt(E().lambdaForPower({ kind: 'z' }, 0.99)), d0 = 1.959963984540054 + 2.3263478740408408;   // one tail; the far tail P(Z < -c-d0) shifts d by -tail/phi(2.326...)
+  near(d, d0 - E().pnormR(-1.959963984540054 - d0, true) / phi(2.3263478740408408), 1e-12);
   near(E().lambdaForPower({ kind: 'chi2', df1: 1 }, 0.4), E().lambdaForPower({ kind: 'p' }, 0.4), 1e-13);
   near(E().lambdaForPower({ kind: 't', df1: 1, df2: 2 }, 0.7), E().lambdaForPower({ kind: 'F', df1: 1, df2: 2 }, 0.7), 1e-14);
   assert.strictEqual(E().lambdaForPower({ kind: 'F', df1: 1000000, df2: 1 }, 0.99), null);   // above 1e9
@@ -295,8 +296,8 @@ test('without the extension scripts the statistics mode is refused, not analysed
   const bare = makePage({ noExt: true }); assert.strictEqual(bare.run('.01 .02 .03', 'stat'), null);
 });
 
-test('F12: 200000 legacy p-values still analysed; 5000 stat lines', () => {
-  const r = P().run(Array.from({ length: 200000 }, (_, i) => (0.0001 + (i % 400) * 0.0001).toPrecision(6)).join(' '), 'z'); assert.ok(r && r.k === 200000 && r.binom_flat_p !== null && r.power_hat !== null);
+test('F12: binomial and power of 200000 legacy p-values; 5000 stat lines', () => {
+  const r = P().ctx.PCurveExtEngine.analyzeLegacy(Array.from({ length: 200000 }, (_, i) => 0.0001 + (i % 400) * 0.0001), null); assert.ok(r.binom_pi33.length === 200000 && r.binom_flat_p !== null && r.power_hat !== null);   // engine only: the page itself spends ~1 min on its existing p-uniform at this size (covered by lim2_inputs)
   const s = P().run(Array.from({ length: 5000 }, (_, i) => 'z=' + (2 + (i % 100) / 50)).join('\n')); assert.strictEqual(s.n_entries, 5000);
 });
 
