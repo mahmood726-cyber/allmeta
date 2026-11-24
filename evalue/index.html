@@ -64,6 +64,7 @@
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/evalue.js"></script>
+  <script src="evalue-bias.js" defer></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -125,6 +126,85 @@
       <p id="rcheck-status" class="rcheck-hint" role="status" aria-live="polite"></p>
       <p id="rcheck-verdict" class="note rcheck-verdict" hidden></p>
       <pre id="rcheck-out" class="rcheck-out" hidden></pre>
+    </section>
+    <section class="panel" id="panel-sel" style="grid-column:1/-1">
+      <h2>Selection-bias E-value</h2>
+      <p class="rcheck-hint">How strong would selection bias alone have to be to move the estimate to the true value? Smith &amp; VanderWeele (2019). This panel has its own inputs, separate from the form above. An assumption that is not ticked is not made.</p>
+      <div class="row4">
+        <label><span class="lbl">Measure</span><select id="sel-measure"><option value="RR">Risk ratio (RR)</option><option value="OR">Odds ratio (OR)</option><option value="HR">Hazard ratio (HR)</option></select></label>
+        <label><span class="lbl">Estimate</span><input id="sel-est" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">CI lower</span><input id="sel-lo" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">CI upper</span><input id="sel-hi" type="text" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <label><span class="lbl">True value (optional)</span><input id="sel-true" type="text" inputmode="decimal" autocomplete="off" aria-describedby="sel-true-hint"><span class="hint" id="sel-true-hint">Blank = 1.</span></label>
+      <label class="check"><input id="sel-rare" type="checkbox"> Rare outcome (OR/HR used as a risk ratio)</label>
+      <label class="check"><input id="sel-sel-pop" type="checkbox"> Inference only about the selected population (not combined with the three assumptions below)</label>
+      <label class="check"><input id="sel-s-eq-u" type="checkbox"> Selection equals the unmeasured factor (S = U)</label>
+      <label class="check"><input id="sel-risk-inc" type="checkbox"> Selection increases the risk of the outcome in both exposure groups</label>
+      <label class="check"><input id="sel-risk-dec" type="checkbox"> Selection decreases the risk of the outcome in both exposure groups</label>
+      <button type="button" id="sel-run" class="primary">Compute selection-bias E-value</button>
+      <button type="button" id="sel-json" class="primary" disabled>Download JSON</button>
+      <p id="sel-refusal" role="status" aria-live="polite"></p>
+      <table>
+        <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+        <tbody id="sel-tbody"></tbody>
+      </table>
+    </section>
+    <section class="panel" id="panel-rdopt" style="grid-column:1/-1">
+      <h2>Risk-difference E-value: alpha and grid step</h2>
+      <p class="rcheck-hint">The bias-factor method for a 2&times;2 table, with a chosen alpha for the interval and a chosen grid step for the lower-limit search.</p>
+      <div class="row4">
+        <label><span class="lbl">Exposed, event</span><input id="rdopt-n11" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">Exposed, no event</span><input id="rdopt-n10" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">Unexposed, event</span><input id="rdopt-n01" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">Unexposed, no event</span><input id="rdopt-n00" type="text" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="row3">
+        <label><span class="lbl">True value (optional)</span><input id="rdopt-true" type="text" inputmode="decimal" autocomplete="off" aria-describedby="rdopt-true-hint"><span class="hint" id="rdopt-true-hint">Blank = 0.</span></label>
+        <label><span class="lbl">Alpha</span><input id="rdopt-alpha" type="text" inputmode="decimal" autocomplete="off" value="0.05" aria-describedby="rdopt-alpha-hint"><span class="hint" id="rdopt-alpha-hint">Blank = 0.05 (95% interval).</span></label>
+        <label><span class="lbl">Grid step</span><input id="rdopt-grid" type="text" inputmode="decimal" autocomplete="off" value="0.0001" aria-describedby="rdopt-grid-hint"><span class="hint" id="rdopt-grid-hint">Blank = 0.0001. The lower-limit E-value is taken at the first grid point that reaches the true value.</span></label>
+      </div>
+      <button type="button" id="rdopt-run" class="primary">Compute risk-difference E-value</button>
+      <button type="button" id="rdopt-json" class="primary" disabled>Download JSON</button>
+      <p id="rdopt-refusal" role="status" aria-live="polite"></p>
+      <table>
+        <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+        <tbody id="rdopt-tbody"></tbody>
+      </table>
+    </section>
+    <section class="panel" id="panel-rr22" style="grid-column:1/-1">
+      <h2>Risk ratio from a 2&times;2 table</h2>
+      <p class="rcheck-hint">Risk ratio with a Wald interval on the log scale, at any alpha.</p>
+      <div class="row4">
+        <label><span class="lbl">Exposed, event</span><input id="rr22-n11" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">Exposed, no event</span><input id="rr22-n10" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">Unexposed, event</span><input id="rr22-n01" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">Unexposed, no event</span><input id="rr22-n00" type="text" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <label><span class="lbl">Alpha</span><input id="rr22-alpha" type="text" inputmode="decimal" autocomplete="off" value="0.05" aria-describedby="rr22-alpha-hint"><span class="hint" id="rr22-alpha-hint">Blank = 0.05 (95% interval).</span></label>
+      <button type="button" id="rr22-run" class="primary">Compute risk ratio</button>
+      <button type="button" id="rr22-json" class="primary" disabled>Download JSON</button>
+      <p id="rr22-refusal" role="status" aria-live="polite"></p>
+      <table>
+        <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+        <tbody id="rr22-tbody"></tbody>
+      </table>
+    </section>
+    <section class="panel" id="panel-biasplot" style="grid-column:1/-1">
+      <h2>Bias-factor plot</h2>
+      <p class="rcheck-hint">The combinations of the two confounder associations that together could just explain away a risk ratio. The marked point, where both are equal, is the E-value.</p>
+      <div class="row3">
+        <label><span class="lbl">Risk ratio</span><input id="biasplot-rr" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label><span class="lbl">Largest x on the plot</span><input id="biasplot-xmax" type="text" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <button type="button" id="biasplot-run" class="primary">Draw plot</button>
+      <button type="button" id="biasplot-json" class="primary" disabled>Download JSON</button>
+      <p id="biasplot-refusal" role="status" aria-live="polite"></p>
+      <table>
+        <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+        <tbody id="biasplot-tbody"></tbody>
+      </table>
+      <svg id="biasplot-plot" viewBox="0 0 600 360" role="img" aria-label="Curve of the exposure-confounder and confounder-outcome risk ratios that together could explain away the risk ratio; the E-value is the point where they are equal"></svg>
     </section>
   </main>
   <footer>
