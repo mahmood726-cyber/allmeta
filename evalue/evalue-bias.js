@@ -152,7 +152,7 @@
     if (!(rr > 0)) refuse("the risk ratio must be greater than 0.");
     if (rr === 1) refuse("the curve is undefined for a risk ratio of 1.");
     var w = Math.max(rr, 1 / rr);
-    if (!(xmax > w)) refuse("the largest x must be greater than the risk ratio used (" + fmt(w) + ").");
+    if (!(xmax > w)) refuse("the largest x must be greater than the risk ratio used (" + fmtShort(w) + ").");
     for (i = 1; i <= CURVE_POINTS; i++) {
       var xi = w + (xmax - w) * i / CURVE_POINTS;
       x.push(xi);
@@ -201,8 +201,13 @@
     return ENGINE[panel](inputs || {});
   }
 
-  // The page's display rule: 4 decimals; 4 significant digits outside [1e-4, 1e6); dash for null.
+  // Display rule for results: exactly 4 decimals; 4 significant digits outside [1e-4, 1e6); dash for null.
   function fmt(x) {
+    var a = Math.abs(x);
+    return x != null && isFinite(x) && (x === 0 || (a >= 1e-4 && a < 1e6)) ? x.toFixed(4) : fmtShort(x);
+  }
+  // Axis tick labels and refusal text only: the same rule without trailing zeros.
+  function fmtShort(x) {
     if (x == null || !isFinite(x)) return "—";
     var a = Math.abs(x);
     if (x !== 0 && (a < 1e-4 || a >= 1e6)) return x.toExponential(3).replace(/\.?0+e/, "e");
@@ -260,8 +265,8 @@
       + "<line x1='" + l + "' y1='" + top + "' x2='" + l + "' y2='" + (top + ih) + "' stroke='var(--muted)'/>";
     [0, 0.25, 0.5, 0.75, 1].forEach(function (k) {
       var vx = 1 + k * (xHi - 1), vy = 1 + k * (yHi - 1);
-      s += "<text x='" + (l + X(vx)) + "' y='" + (top + ih + 16) + "' text-anchor='middle' font-size='11' fill='var(--muted)'>" + fmt(vx) + "</text>"
-        + "<text x='" + (l - 6) + "' y='" + (top + Y(vy) + 4) + "' text-anchor='end' font-size='11' fill='var(--muted)'>" + fmt(vy) + "</text>";
+      s += "<text x='" + (l + X(vx)) + "' y='" + (top + ih + 16) + "' text-anchor='middle' font-size='11' fill='var(--muted)'>" + fmtShort(vx) + "</text>"
+        + "<text x='" + (l - 6) + "' y='" + (top + Y(vy) + 4) + "' text-anchor='end' font-size='11' fill='var(--muted)'>" + fmtShort(vy) + "</text>";
     });
     s += "<text x='" + (l + iw / 2) + "' y='" + (H - 8) + "' text-anchor='middle' font-size='12' fill='var(--ink)'>RR_EU (exposure–confounder risk ratio)</text>"
       + "<text x='12' y='" + (top + ih / 2) + "' text-anchor='middle' font-size='12' fill='var(--ink)' transform='rotate(-90 12 " + (top + ih / 2) + ")'>RR_UD (confounder–outcome risk ratio)</text>";

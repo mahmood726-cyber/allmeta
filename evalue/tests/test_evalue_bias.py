@@ -278,3 +278,18 @@ def test_accepted_number_forms_and_baselines():
     assert all("refused" not in o for o in res), res
     assert all(o["results"]["rr_used"] == 2 for o in res[4:])
     assert "refused" not in one("rr22", n11="1e2", n10="100.", n01="5", n00="5")
+
+
+# ---------------------------------------------------------------- display rule (section 3)
+def test_fmt_fixed_four_decimals():
+    rng = random.Random(90105)
+    xs = [s * 10 ** rng.uniform(-3.99, 5.99) for s in (1, -1) for _ in range(300)] + [0, 1, 0.05, 1.5, -2, 1e-4, 999999]
+    out = [1e6, -1e6, 1e-5, 9.99e-5, 1234567, None]
+    js = ("const B=require(process.argv[1]);const a=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+          "process.stdout.write(JSON.stringify(a.map(x=>B.fmt(x))));")
+    r = subprocess.run([NODE, "-e", js, str(APP / "evalue-bias.js")], input=json.dumps(xs + out),
+                       capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    got = json.loads(r.stdout)
+    assert got[:len(xs)] == [f"{x:.4f}" for x in xs]
+    assert got[len(xs):] == ["1e+6", "-1e+6", "1e-5", "9.99e-5", "1.235e+6", "\u2014"]

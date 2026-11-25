@@ -25,6 +25,20 @@ PANELS = {
              {"n11": "30", "n10": "70", "n01": "10", "n00": "90"}, {"n01": "0"}),
     "biasplot": (["rr", "xmax"], ["rr_used", "e", "x", "y"], {"rr": "0.5", "xmax": "20"}, {"rr": "1"}),
 }
+# (panel, inputs) run only for their displayed text, after everything else
+EXTRA = [
+    ("sel", {"measure": "RR", "est": "2", "lo": "", "hi": "", "true": ""}),
+    ("sel", {"measure": "RR", "est": "1", "lo": "0.00001", "hi": "1234567", "true": "1"}),
+    ("rdopt", {"n11": "12", "n10": "88", "n01": "10", "n00": "90", "true": "", "alpha": "", "grid": ""}),
+    ("rdopt", {"n11": "30", "n10": "70", "n01": "10", "n00": "90", "true": "", "alpha": "0.05", "grid": "0.00005"}),
+    ("rdopt", {"n11": "30", "n10": "70", "n01": "10", "n00": "90", "true": "0.19", "alpha": "0.999999", "grid": "5"}),
+    ("rr22", {"n11": "5", "n10": "0", "n01": "7", "n00": "0", "alpha": ""}),
+    ("biasplot", {"rr": "1.125", "xmax": "20"}),
+    ("biasplot", {"rr": "2000000", "xmax": "10000000"}),
+]
+FMT = [1e-5, 0, 1, 0.05, 2.5, 1 / 3, -0.5, -1, 100, 1e-4, 1234567, 1e6, -1e-7, 999999, 0.00012345, -2500000, None]
+FIXED = ["1e-5", "0.0000", "1.0000", "0.0500", "2.5000", "0.3333", "-0.5000", "-1.0000", "100.0000", "0.0001", "1.235e+6", "1e+6",
+         "-1e-7", "999999.0000", "0.0001", "-2.5e+6", "\u2014"]
 PAGE = r"""
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const job=JSON.parse(fs.readFileSync(0,'utf8')),page=job.page,html=fs.readFileSync(page,'utf8'),els=new Map(),touched=[];
@@ -47,13 +61,15 @@ for(const [p,[ids,keys,good,bad]] of Object.entries(P)){
  const put=o=>{for(const [k,v] of Object.entries(o))els.get(p+'-'+k).value=v;};const click=()=>{touched.length=0;els.get(p+'-run').listeners.click.forEach(f=>f());return [...new Set(touched)];};
  const st=()=>({acc:ctx.__almLastEValueBias(p),tbody:els.get(p+'-tbody').innerHTML,ref:els.get(p+'-refusal').textContent,json:els.get(p+'-json').disabled,plot:els.has(p+'-plot')?els.get(p+'-plot').innerHTML:null});
  put(good);const t=click();out.runs[p]={good:st(),touched:t,handlers:els.get(p+'-run').listeners.click.length};put(bad);click();out.runs[p].bad=st();}
-out.oldAfter=old();out.inAfter=oldInputs();out.fmt=[1e-5,0,2.5,1/3,1234567,-1e-7,999999].map(x=>[ctx.fmt(x),ctx.AlmEValueBias.fmt(x)]);
+out.oldAfter=old();out.inAfter=oldInputs();out.fmt=job.fmt.map(x=>[ctx.fmt(x),ctx.AlmEValueBias.fmt(x)]);
+out.extra=job.extra.map(([p,o])=>{for(const [k,v] of Object.entries(o))els.get(p+'-'+k).value=v;els.get(p+'-run').listeners.click.forEach(f=>f());
+ return {acc:ctx.__almLastEValueBias(p),tbody:els.get(p+'-tbody').innerHTML,ref:els.get(p+'-refusal').textContent,plot:els.has(p+'-plot')?els.get(p+'-plot').innerHTML:null};});
 process.stdout.write(JSON.stringify(out));
 """
 
 
 def load(browser_order):
-    r = subprocess.run([NODE, "-e", PAGE], input=json.dumps({"page": str(APP / "index.html"), "panels": PANELS, "browserOrder": browser_order}),
+    r = subprocess.run([NODE, "-e", PAGE], input=json.dumps({"page": str(APP / "index.html"), "panels": PANELS, "extra": EXTRA, "fmt": FMT, "browserOrder": browser_order}),
                        capture_output=True, text=True, encoding="utf-8", timeout=300)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
@@ -100,9 +116,64 @@ def test_accept_then_refuse(page):
 def test_displayed_text(page):
     for p, (_ids, keys, *_r) in PANELS.items():
         assert sorted(cells(page["runs"][p]["good"]["tbody"])) == sorted(k for k in keys if k not in ("x", "y")), p
-    assert all(a == b for a, b in page["fmt"])
-    assert cells(page["runs"]["biasplot"]["good"]["tbody"]) == {"rr_used": "2", "e": "3.4142"}
+    assert cells(page["runs"]["biasplot"]["good"]["tbody"]) == {"rr_used": "2.0000", "e": "3.4142"}
     assert cells(page["runs"]["sel"]["good"]["tbody"])["s_point"] == "2.1796"  # sqrt(2) + sqrt(2 - sqrt(2)) = 2.179580
+
+
+def shown(v):
+    """The frozen display rule, section 3: 4 decimals in [1e-4, 1e6) and at 0, dash for null."""
+    if v is None:
+        return "\u2014"
+    if isinstance(v, list):
+        return ", ".join(v)
+    if v == 0 or 1e-4 <= abs(v) < 1e6:
+        return f"{v:.4f}"
+    return None  # outside the range: checked against literal text below
+
+
+def test_fixed_four_decimals_rule(page):
+    assert [b for _a, b in page["fmt"]] == FIXED
+    # the old form's own rule is unchanged: it still drops trailing zeros inside the range
+    assert [a for a, _b in page["fmt"]][:5] == ["1e-5", "0", "1", "0.05", "2.5"]
+
+
+def test_every_cell_and_e_label_show_four_decimals(page):
+    runs = [(p, page["runs"][p]["good"]) for p in PANELS] + [(p, r) for (p, _i), r in zip(EXTRA, page["extra"])]
+    checked = 0
+    for p, r in runs:
+        assert r["ref"] == "", (p, r["ref"])
+        got = cells(r["tbody"])
+        assert got, p
+        for k, text in got.items():
+            want = shown(r["acc"][k])
+            if want is not None:
+                assert text == want, (p, k, r["acc"][k])
+                checked += 1
+        if p == "biasplot" and shown(r["acc"]["e"]) is not None:
+            assert re.findall(r">E = ([^<]*)<", r["plot"]) == [shown(r["acc"]["e"])]
+            checked += 1
+    assert checked >= 50
+
+
+def test_display_literals(page):
+    x = [cells(r["tbody"]) for r in page["extra"]]
+    assert x[0]["rr"] == "2.0000" and x[0]["rr_lo"] == x[0]["rr_hi"] == x[0]["s_ci"] == "\u2014"
+    assert (x[1]["rr_lo"], x[1]["rr_hi"], x[1]["s_point"], x[1]["s_ci"]) == ("1e-5", "1.235e+6", "1.0000", "1.0000")
+    assert x[2]["rd"] == "0.0200" and x[2]["rd_lo"].startswith("-0.") and x[2]["e_lower"] == "1.0000"
+    assert x[2]["alpha"] == "0.0500" and x[2]["grid"] == "0.0001"
+    assert x[3]["grid"] == "5e-5"
+    assert x[4]["e_lower"] == "\u2014" and x[4]["grid"] == "5.0000"
+    assert x[5] == {"rr": "1.0000", "lo": "1.0000", "hi": "1.0000"}
+    assert x[6] == {"rr_used": "1.1250", "e": "1.5000"}
+    assert ">E = 1.5000<" in page["extra"][6]["plot"]
+    assert x[7] == {"rr_used": "2e+6", "e": "4e+6"} and ">E = 4e+6<" in page["extra"][7]["plot"]
+
+
+def test_axis_ticks_and_accessor_are_not_padded(page):
+    r = page["extra"][6]
+    ticks = re.findall(r"font-size='11'[^>]*>([^<]*)<", r["plot"])
+    assert ticks[0] == ticks[1] == "1" and ticks[8] == "20" and len(ticks) == 10
+    assert r["acc"]["rr_used"] == 1.125 and r["acc"]["e"] == 1.5
 
 
 def test_old_form_untouched(page):
