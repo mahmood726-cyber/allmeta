@@ -267,6 +267,10 @@ test('noncentral tails far out: never 0 or inaccurate where the value is a norma
     const r = Math.sqrt(x), d = Math.sqrt(l), N = E().pnormR; nearRel(E().ncChi2Upper(x, 3, l), N(r - d, false) + N(-r - d, true) + (phi(r - d) - phi(r + d)) / d, 1e-11);
   }
 });
+test('far tails of absurd arguments end, with 0 (the value is below the smallest double)', () => {
+  const run = code => vm.runInContext(code, P().ctx, { timeout: 5000 });       // a hang is a failure
+  for (const c of ['ncChi2Upper(1e20,2,1)', 'ncChi2Upper(1e300,3,1500)', 'ncChi2Upper(1e6,2,1e-3)', 'ncFUpper(1e300,2,1000000,1)', 'ncFUpper(1e20,3,5000,2000)']) assert.strictEqual(run('PCurveEngine.' + c), 0, c);
+});
 test('page path with subnormal p: finite, and the same as at the smallest normal p (clipped)', () => {
   for (const [a, b] of [['z=38', 'z=37'], ['chi2(3)=1440', 'chi2(3)=1400'], ['chi2(2)=1430', 'chi2(2)=1400'], ['p=5e-320', 'p=1e-300']]) {
     const A = P().run(`${a}\n${a}\nz=2.2`), B = P().run(`${b}\n${b}\nz=2.2`); assert.ok(A && B, a + ' refused');

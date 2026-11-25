@@ -153,7 +153,10 @@
     var one = Math.exp(SHIFT), lo = j0, step = 1, b = this.base(pt, j0, SHIFT), self = this;
     var small = function (j) { return self.base(pt, j)[0] < FAR && !(self.base(pt, j, SHIFT)[0] > 1e-280); };
     if (small(j0)) {
-      while (small(lo + step)) { lo += step; step *= 2; }
+      while (small(lo + step)) {
+        lo += step; step *= 2;
+        if (lo > mu && dpoisRaw(lo, mu) === 0) return [0, 0];       // all weights beyond are 0, all tails before negligible
+      }
       var hi = lo + step;
       while (hi - lo > 1) { var m = Math.floor(0.5 * (lo + hi)); if (small(m)) lo = m; else hi = m; }
       j0 = hi;
