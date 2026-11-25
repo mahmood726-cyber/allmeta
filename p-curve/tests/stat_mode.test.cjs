@@ -272,12 +272,12 @@ test('legacy results equal the same data entered as p= lines', () => {
   near(a.flat_full_z, b.flat_full_z, 1e-11);
 });
 
-test('display: formatted export, 90% label, dmetar wording, no "4.06"', () => {
+test('display: formatted export, 90% label, no "4.06"', () => {
   const pg = P(), r = pg.run('F(2,2)=25\nF(2,2)=30\nF(2,2)=99\nz=3'), h = pg.$('binpow-body').innerHTML;
   const cell = q => (new RegExp(`data-q="${q}">([^<]*)<`).exec(h) || [])[1];
   assert.strictEqual(cell('binom_k25'), String(r.binom_k25)); for (const q of ['binom_share', 'binom_exp33', 'binom_skew_p', 'binom_flat_p', 'power_lb', 'power_ub']) assert.strictEqual(cell(q), r[q].toFixed(3), q);
   assert.strictEqual(cell('power_hat'), r.power_hat.toFixed(2));
-  assert.match(h, /90%/); assert.ok(!/95%/.test(h)); assert.ok(!/4\.06/.test(html)); assert.match(html, /dmetar port of app 4\.052/); assert.ok(!/Binomial tests and the power estimate of the app 4\.x are not computed/.test(html));
+  assert.match(h, /90%/); assert.ok(!/95%/.test(h)); assert.ok(!/4\.06/.test(html)); assert.match(html, /Binomial tests and the power estimate of the app 4\.x are not computed/);   // footer HELD (H3)
   const t = pg.$('tests-body').innerHTML; for (const q of ['fisher_chisq', 'fisher_p', 'skew_full_z', 'skew_full_p', 'flat_full_z', 'flat_full_p']) assert.match(t, new RegExp(`data-q="${q}"`));
   assert.match(html, /halved p/); assert.match(html, /<option value="stat">/);
 });
