@@ -293,3 +293,67 @@ def test_fmt_fixed_four_decimals():
     got = json.loads(r.stdout)
     assert got[:len(xs)] == [f"{x:.4f}" for x in xs]
     assert got[len(xs):] == ["1.000e+6", "-1.000e+6", "1.000e-5", "9.990e-5", "1.235e+6", "\u2014"]
+
+
+# ---------------------------------------------------------------- independent review of b3a5c132
+def cells2(a, b, c, d):
+    return {"n11": a, "n10": b, "n01": c, "n00": d}
+
+
+def test_rr22_refuses_counts_that_are_not_exact():
+    for c in (cells2("1e308", "1e308", "1", "1"), cells2("9007199254740993", "1", "1", "1"), cells2("1", "1", "1", "1e16")):
+        for panel in ("rr22", "rdopt"):
+            msg = one(panel, **c).get("refused", "")
+            assert "9007199254740991" in msg and "whole" not in msg, (panel, c, msg)
+    assert "refused" not in one("rr22", **cells2("9007199254740991", "1", "5", "5"))
+    assert "whole" in one("rr22", **cells2("1.5", "1", "5", "5"))["refused"]
+
+
+EQUAL = [(("8", "2", "5", "5"), "0.3"), (("3", "7", "1", "9"), "0.2"), (("3", "7", "1", "9"), "+2.00e-1"),
+         (("3", "7", "1", "9"), "20E-2"), (("30", "70", "10", "90"), ".2"), (("5", "5", "5", "5"), "0"), (("5", "5", "5", "5"), "-0e999999999"),
+         (("9007199254740991", "0", "4503599627370496", "4503599627370496"), "0.5")]
+
+
+def test_rdopt_refuses_true_equal_to_rd_exactly():
+    for c, t in EQUAL:
+        assert "below the risk difference" in one("rdopt", **cells2(*c), true=t).get("refused", ""), (c, t)
+    n = 0   # every table with margins of 10, 20 or 25 whose RD is the typed decimal
+    cases = []
+    for N1, N0 in ((10, 10), (20, 25), (25, 20)):
+        for a in range(1, N1 + 1):
+            for b in range(1, N0 + 1):
+                rd = D(a) / N1 - D(b) / N0
+                if rd >= 0 and rd < 1:
+                    cases.append(["rdopt", {**cells2(str(a), str(N1 - a), str(b), str(N0 - b)), "true": str(rd)}])
+    for c, out in zip(cases, run(cases)):
+        assert "below the risk difference" in out.get("refused", ""), (c, out)
+        n += 1
+    assert n > 300
+
+
+def test_rdopt_accepts_true_just_below_rd():
+    for c, t in EQUAL[:2]:
+        rd = D(t)
+        for gap in ("1e-3", "1e-12", "1e-15", "1e-17", "1e-20", "1e-40"):
+            out = one("rdopt", **cells2(*c), true=str(rd - D(gap)), alpha="0.9")
+            assert "refused" not in out, (c, gap, out)
+            assert out["results"]["bf"] >= 1 and out["results"]["e_point"] >= 1
+            assert "refused" in one("rdopt", **cells2(*c), true=str(rd + D(gap)), alpha="0.9")
+
+
+def test_rdopt_step_limit_is_unconditional():
+    """Section 5 lists "more than 5e7 steps" with no condition on the interval."""
+    wide = cells2("12", "88", "10", "90")        # interval includes 0, so no search is run
+    assert "steps" in one("rdopt", **wide, grid="1e-9").get("refused", "")
+    assert "steps" in one("rdopt", **wide, grid="1e-300").get("refused", "")
+    assert "refused" not in one("rdopt", **wide, grid="1e-4")
+
+
+def test_text_that_underflows_to_zero_is_refused():
+    for panel, ok, ks in (("sel", OKS["sel"], ("est", "lo", "hi", "true")), ("rdopt", OKS["rdopt"], ("n10", "true", "alpha", "grid")),
+                          ("rr22", OKS["rr22"], ("n10", "n00")), ("biasplot", OKS["biasplot"], ("rr", "xmax"))):
+        for k in ks:
+            for t in ("1e-400", "-1e-400", "0.0001e-400"):
+                assert "too close to 0" in one(panel, **{**ok, k: t}).get("refused", ""), (panel, k, t)
+    for t in ("0", "-0", "0.000", "0e-400", "0e5"):
+        assert "refused" not in one("rdopt", **{**OKS["rdopt"], "true": t}), t

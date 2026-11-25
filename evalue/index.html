@@ -145,6 +145,7 @@
       <button type="button" id="sel-run" class="primary">Compute selection-bias E-value</button>
       <button type="button" id="sel-json" class="primary" disabled>Download JSON</button>
       <p id="sel-refusal" role="status" aria-live="polite"></p>
+      <p id="sel-status" role="status" aria-live="polite"></p>
       <table>
         <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
         <tbody id="sel-tbody"></tbody>
@@ -167,6 +168,7 @@
       <button type="button" id="rdopt-run" class="primary">Compute risk-difference E-value</button>
       <button type="button" id="rdopt-json" class="primary" disabled>Download JSON</button>
       <p id="rdopt-refusal" role="status" aria-live="polite"></p>
+      <p id="rdopt-status" role="status" aria-live="polite"></p>
       <table>
         <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
         <tbody id="rdopt-tbody"></tbody>
@@ -185,6 +187,7 @@
       <button type="button" id="rr22-run" class="primary">Compute risk ratio</button>
       <button type="button" id="rr22-json" class="primary" disabled>Download JSON</button>
       <p id="rr22-refusal" role="status" aria-live="polite"></p>
+      <p id="rr22-status" role="status" aria-live="polite"></p>
       <table>
         <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
         <tbody id="rr22-tbody"></tbody>
@@ -200,11 +203,12 @@
       <button type="button" id="biasplot-run" class="primary">Draw plot</button>
       <button type="button" id="biasplot-json" class="primary" disabled>Download JSON</button>
       <p id="biasplot-refusal" role="status" aria-live="polite"></p>
+      <p id="biasplot-status" role="status" aria-live="polite"></p>
       <table>
         <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
         <tbody id="biasplot-tbody"></tbody>
       </table>
-      <svg id="biasplot-plot" viewBox="0 0 600 360" role="img" aria-label="Curve of the exposure-confounder and confounder-outcome risk ratios that together could explain away the risk ratio; the E-value is the point where they are equal"></svg>
+      <svg id="biasplot-plot" viewBox="0 0 600 360" role="img" aria-label="No plot drawn yet"></svg>
     </section>
   </main>
   <footer>

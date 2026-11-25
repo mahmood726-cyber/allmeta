@@ -43,7 +43,7 @@ PAGE = r"""
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const job=JSON.parse(fs.readFileSync(0,'utf8')),page=job.page,html=fs.readFileSync(page,'utf8'),els=new Map(),touched=[];
 function element(id){return {id,value:'',checked:false,hidden:false,disabled:false,validity:{badInput:false},innerHTML:'',textContent:'',dataset:{},style:{},listeners:{},children:[],
- addEventListener(e,f){(this.listeners[e]=this.listeners[e]||[]).push(f);},replaceChildren(){this.innerHTML='';},setAttribute(){},removeAttribute(){},closest(){return null;},appendChild(e){this.children.push(e);},insertBefore(){},parentNode:{insertBefore(){}}};}
+ addEventListener(e,f){(this.listeners[e]=this.listeners[e]||[]).push(f);},replaceChildren(){this.innerHTML='';},setAttribute(k,v){(this.attrs=this.attrs||{})[k]=v;},removeAttribute(){},closest(){return null;},appendChild(e){this.children.push(e);},insertBefore(){},parentNode:{insertBefore(){}}};}
 for(const m of html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g)){const e=element(m[1]);const v=m[0].match(/\bvalue="([^"]*)"/);e.value=v?v[1]:'';e.disabled=/\sdisabled/.test(m[0]);els.set(e.id,e);}
 els.get('measure').value='RR';
 const document={readyState:'complete',getElementById(id){if(!els.has(id))throw Error('Unknown DOM id '+id);touched.push(id);return els.get(id);},
@@ -64,6 +64,20 @@ for(const [p,[ids,keys,good,bad]] of Object.entries(P)){
 out.oldAfter=old();out.inAfter=oldInputs();out.fmt=job.fmt.map(x=>[ctx.fmt(x),ctx.AlmEValueBias.fmt(x)]);
 out.extra=job.extra.map(([p,o])=>{for(const [k,v] of Object.entries(o))els.get(p+'-'+k).value=v;els.get(p+'-run').listeners.click.forEach(f=>f());
  return {acc:ctx.__almLastEValueBias(p),tbody:els.get(p+'-tbody').innerHTML,ref:els.get(p+'-refusal').textContent,plot:els.has(p+'-plot')?els.get(p+'-plot').innerHTML:null};});
+out.review={};
+{const R=out.review,ev=(id,t)=>(els.get(id).listeners[t]||[]).forEach(f=>f()),put=(id,v)=>{els.get(id).value=v;ev(id,'input');ev(id,'change');},run=p=>els.get(p+'-run').listeners.click.forEach(f=>f());
+ let saved=null;ctx.Blob=function(parts){saved=parts.join('');};ctx.URL={createObjectURL:()=>'x',revokeObjectURL(){}};ctx.setTimeout=()=>0;
+ document.body={appendChild(){}};document.createElement=()=>({click(){},remove(){}});
+ for(const [p,[ids,keys,good,bad]] of Object.entries(P)){const S=()=>els.has(p+'-status')?els.get(p+'-status').textContent:null;for(const [k,v] of Object.entries(good))els.get(p+'-'+k).value=v;
+  if(p==='sel')els.get('sel-true').value='';run(p);const r=R[p]={ok:S()};
+  const a=ctx.__almLastEValueBias(p),k0=keys[0],before=a[k0];a[k0]=-99;if(a.x)a.x[0]=-99;if(a.params)a.params.push('z');const b=ctx.__almLastEValueBias(p);
+  r.copy=b[k0]===before&&(!b.x||b.x[0]!==-99)&&(!b.params||!b.params.includes('z'));
+  const id=p+'-'+Object.keys(good).pop(),old=els.get(id).value;put(id,old+'1');r.stale=S();r.staleAcc=ctx.__almLastEValueBias(p)!==null;put(id,old);r.back=S();
+  if(p==='sel'){els.get('sel-rare').checked=true;ev('sel-rare','change');r.flag=S();els.get('sel-rare').checked=false;ev('sel-rare','change');}
+  for(const [k,v] of Object.entries(bad))put(p+'-'+k,v);run(p);r.refused=S();}
+ for(const p of ['rr22','rdopt']){for(const [k,v] of Object.entries(P[p][2]))els.get(p+'-'+k).value=v;els.get(p+'-alpha').value='';run(p);els.get(p+'-json').listeners.click.forEach(f=>f());R[p+'Json']=JSON.parse(saved);}
+ const plot=els.get('biasplot-plot'),bp=(rr,x)=>{els.get('biasplot-rr').value=rr;els.get('biasplot-xmax').value=x;run('biasplot');return {svg:plot.innerHTML,label:(plot.attrs||{})['aria-label']||''};};
+ R.in=bp('2','20');R.out=bp('2','3');R.edge=bp('2','3.5');R.empty=bp('1','20');}
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -175,6 +189,38 @@ def test_axis_ticks_and_accessor_are_not_padded(page):
     ticks = re.findall(r"font-size='11'[^>]*>([^<]*)<", r["plot"])
     assert ticks[0] == ticks[1] == "1" and ticks[8] == "20" and len(ticks) == 10
     assert r["acc"]["rr_used"] == 1.125 and r["acc"]["e"] == 1.5
+
+
+def test_status_line_success_and_out_of_date(page):
+    for p in PANELS:
+        r = page["review"][p]
+        assert r["ok"] == "Result updated.", p
+        assert r["stale"].startswith("Out of date:") and r["staleAcc"] is True, p    # section 3.4: the last accepted result is kept
+        assert r["back"] == "" and r["refused"] == "", p
+    assert page["review"]["sel"]["flag"].startswith("Out of date:")
+    for p in PANELS:
+        assert re.search(rf'<p id="{p}-status" role="status"', HTML) and HTML.count(f'id="{p}-status"') == 1
+
+
+def test_accessor_returns_a_copy(page):
+    assert all(page["review"][p]["copy"] for p in PANELS)
+
+
+def test_json_records_the_alpha_used(page):
+    for p in ("rr22", "rdopt"):
+        j = page["review"][p + "Json"]
+        assert j["inputs"]["alpha"] == 0.05
+        assert sorted(j["inputs"]) == sorted(PANELS[p][0]) and sorted(j["results"]) == sorted(PANELS[p][1])
+
+
+def test_plot_label_and_e_outside_the_range(page):
+    r = page["review"]
+    assert re.search(r'<svg id="biasplot-plot"[^>]*aria-label="No plot drawn yet"', HTML)
+    assert "E-value 3.4142" in r["in"]["label"] and "<circle" in r["in"]["svg"]
+    assert "<circle" not in r["out"]["svg"] and "E = 3.4142 is beyond the largest x plotted" in r["out"]["svg"]
+    assert "beyond the largest x" in r["out"]["label"]
+    assert re.search(r"text-anchor='end'[^>]*>E = 3\.4142<", r["edge"]["svg"])      # not cut off at the right edge
+    assert r["empty"] == {"svg": "", "label": "No plot drawn yet"}
 
 
 def test_old_form_untouched(page):
