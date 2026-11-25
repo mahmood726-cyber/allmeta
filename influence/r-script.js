@@ -124,7 +124,62 @@
     p('}');
     return L.join('\n') + '\n';
   }
-  var api = { build: build };
+  function buildParity(obj) {
+    if (!obj || obj.schema !== 'influence-parity-v1') throw new Error('Unsupported parity schema');
+    if (!Array.isArray(obj.input) || !obj.input.length) throw new Error('Non-empty input required');
+    obj.input.forEach(function (r) {
+      if (!r || !Number.isFinite(r.yi) || !Number.isFinite(r.sei)) throw new Error('Non-finite input cannot be exported to R');
+    });
+    var o = obj.options;
+    if (!o || !Array.isArray(o.panels) || !o.baujat) throw new Error('Invalid parity options');
+    var keys = ['rstudent', 'dffits', 'cook', 'covr', 'tau2del', 'qedel', 'hat', 'weight', 'dfbetas'];
+    if (o.panels.some(function (k) { return keys.indexOf(k) < 0; })) throw new Error('Unknown panel');
+    if (!Number.isInteger(o.digits) || o.digits < 0 || o.digits > 12) throw new Error('Invalid digits');
+    var b = o.baujat, symbols = { number: '"ids"', label: '"slab"', point: '19' };
+    if (!Object.prototype.hasOwnProperty.call(symbols, b.symbol)) throw new Error('Invalid Baujat symbol');
+    function bool(v) { return v ? 'TRUE' : 'FALSE'; }
+    var L = [], p = function (s) { L.push(s); };
+    p('# Influence parity batch 1');
+    p('suppressMessages(library(metafor))');
+    p('dat <- data.frame(study = ' + vec(obj.input, function (r) { return rstr(r.study); }) + ',');
+    p('  yi = ' + vec(obj.input.map(function (r) { return r.yi; })) + ',');
+    p('  sei = ' + vec(obj.input.map(function (r) { return r.sei; })) + ')');
+    p('dat$vi <- dat$sei^2');
+    p('# Archive REML policy: independent scalar-score starting value; threshold 1e-12*max(1, start).');
+    p('start_tau <- function(y, v) {');
+    p('  score <- function(t) {w <- 1/(v+t); mu <- sum(w*y)/sum(w); sum(w*w*(y-mu)^2) - sum(w) + sum(w*w)/sum(w)}');
+    p('  if (score(0) <= 0) return(0)');
+    p('  hi <- max(var(y), max(v), 1e-8); while (score(hi) > 0) hi <- hi*2');
+    p('  uniroot(score, c(0, hi), tol = 1e-14, maxiter = 1000)$root');
+    p('}');
+    p('fit <- function(y, v, slab) {');
+    p('  ctl <- list(threshold = 1e-12, maxiter = 10000, stepadj = 1)');
+    p('  ctl$tau2.init <- start_tau(y, v); ctl$threshold <- 1e-12*max(1, ctl$tau2.init)');
+    p('  rma(y, v, slab = slab, method = "REML", test = "z", control = ctl)');
+    p('}');
+    p('code <- "x$control$tau2.init <- start_tau(x$yi[-i], x$vi[-i]); x$control$threshold <- 1e-12*max(1, x$control$tau2.init)"');
+    p('res <- fit(dat$yi, dat$vi, dat$study)');
+    p('inf <- influence(res, code2 = code)');
+    p('print(inf, digits = ' + o.digits + ', infonly = ' + bool(o.infonly) + ')');
+    p('pdf("influence-parity-plots.pdf")');
+    var panels = keys.slice(0, 8).map(function (k, i) { return o.panels.indexOf(k) >= 0 ? i + 1 : null; }).filter(function (v) { return v !== null; });
+    p('plot(inf, plotinf = ' + (panels.length ? vec(panels) : 'FALSE') + ', plotdfbs = ' + bool(o.panels.indexOf('dfbetas') >= 0) + ', logcov = ' + bool(o.logcov) + ', slab.style = ' + (o.label === 'name' ? 2 : 1) + ')');
+    var args = ['res', 'code2 = code', 'symbol = ' + symbols[b.symbol]];
+    ['xlim', 'ylim'].forEach(function (k) {
+      if (b[k] !== null && b[k] !== undefined) {
+        var v = b[k];
+        if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite) || !(v[1] - v[0] > 1e-9 * Math.max(Math.abs(v[0]), Math.abs(v[1]))) || !Number.isFinite(v[1] - v[0])) throw new Error(k + ' limits invalid');
+        args.push(k + ' = ' + vec(v));
+      }
+    });
+    ['xlab', 'ylab'].forEach(function (k) { if (b[k]) args.push(k + ' = ' + rstr(b[k])); });
+    args.push('grid = ' + bool(b.grid));
+    p('baujat(' + args.join(', ') + ')');
+    p('invisible(dev.off())');
+    p('cat(sprintf("metafor %s, %s\\n", packageVersion("metafor"), R.version.string))');
+    return L.join('\n') + '\n';
+  }
+  var api = { build: build, buildParity: buildParity };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmInfluenceR = api;
 })(typeof window !== 'undefined' ? window : globalThis);
