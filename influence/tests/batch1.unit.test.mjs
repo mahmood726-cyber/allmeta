@@ -206,3 +206,8 @@ test('denormal limits or values cannot hang the axis (Codex review)', () => {
   assert.equal(r.inner.includes('NaN'), false);
   assert.equal((r.inner.match(/class="par-mark/g) || []).length, 5);
 });
+test('no panel selected: the R script does not call plot() (metafor stops on an empty selection)', () => {
+  const st = state(); st.options.panels = [];
+  const r = R.buildParity(O.exportObject(st));
+  assert.equal(r.includes('plot(inf'), false); assert.ok(r.includes('baujat(res'));
+});

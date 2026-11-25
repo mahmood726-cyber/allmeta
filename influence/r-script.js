@@ -163,7 +163,7 @@
     p('print(inf, digits = ' + o.digits + ', infonly = ' + bool(o.infonly) + ')');
     p('pdf("influence-parity-plots.pdf")');
     var panels = keys.slice(0, 8).map(function (k, i) { return o.panels.indexOf(k) >= 0 ? i + 1 : null; }).filter(function (v) { return v !== null; });
-    p('plot(inf, plotinf = ' + (panels.length ? vec(panels) : 'FALSE') + ', plotdfbs = ' + bool(o.panels.indexOf('dfbetas') >= 0) + ', logcov = ' + bool(o.logcov) + ', slab.style = ' + (o.label === 'name' ? 2 : 1) + ')');
+    if (o.panels.length) p('plot(inf, plotinf = ' + (panels.length ? vec(panels) : 'FALSE') + ', plotdfbs = ' + bool(o.panels.indexOf('dfbetas') >= 0) + ', logcov = ' + bool(o.logcov) + ', slab.style = ' + (o.label === 'name' ? 2 : 1) + ')');
     var args = ['res', 'code2 = code', 'symbol = ' + symbols[b.symbol]];
     ['xlim', 'ylim'].forEach(function (k) {
       if (b[k] !== null && b[k] !== undefined) {
