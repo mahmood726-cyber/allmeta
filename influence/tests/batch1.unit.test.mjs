@@ -200,3 +200,9 @@ test('R script is rebuilt from the JSON alone and carries the registered calls',
   x.input[1].yi = NaN; assert.throws(() => R.buildParity(x), /Non-finite/);
   assert.throws(() => R.buildParity({ ...x, schema: 'other' }), /schema/);
 });
+test('denormal limits or values cannot hang the axis (Codex review)', () => {
+  assert.throws(() => O.parseLimits('5e-324, 1e-323', 'x'), /x limits/i);
+  const r = O.renderPanel(O.panelModel('tau2del', diag().map((d, i) => ({ ...d, loo_tau2: i ? 5e-324 : 0 })), { ...full, tau2: 0 }, {}));
+  assert.equal(r.inner.includes('NaN'), false);
+  assert.equal((r.inner.match(/class="par-mark/g) || []).length, 5);
+});

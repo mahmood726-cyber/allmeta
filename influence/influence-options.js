@@ -26,8 +26,8 @@
     if (!a.length) return log ? [1, Math.E] : [0, 1];
     var lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), r = hi - lo;
     if (!Number.isFinite(r)) throw new Error('values too large to draw');
-    if (r <= 1e-9 * (log ? Math.max(1, Math.abs(lo), Math.abs(hi)) : Math.max(Math.abs(lo), Math.abs(hi)))) {
-      var v = lo / 2 + hi / 2, pad = v === 0 ? 1 : Math.max(0.05 * Math.abs(v), 1e-300);
+    if (r < 1e-290 || r <= 1e-9 * (log ? Math.max(1, Math.abs(lo), Math.abs(hi)) : Math.max(Math.abs(lo), Math.abs(hi)))) {
+      var v = lo / 2 + hi / 2, pad = v === 0 ? 1 : Math.max(0.05 * Math.abs(v), 1e-290);
       lo = v - pad; hi = v + pad;
     } else { lo -= r * 0.04; hi += r * 0.04; }
     return log ? [Math.exp(lo), Math.exp(hi)] : [lo, hi];
@@ -58,7 +58,8 @@
     } else {
       var raw = (hi - lo) / 5, power = Math.pow(10, Math.floor(Math.log10(raw))), ratio = raw / power;
       var step = (ratio <= 1 ? 1 : ratio <= 2 ? 2 : ratio <= 5 ? 5 : 10) * power;
-      for (var i = Math.ceil(lo / step); i <= Math.floor(hi / step) && out.length < 10; i++) {
+      if (!(step > 0) || !Number.isFinite(lo / step) || !Number.isFinite(hi / step)) return [lo, hi];
+      for (var i = Math.ceil(lo / step), n = 0; i <= Math.floor(hi / step) && n < 20; i++, n++) {
         v = Number((i * step).toPrecision(15)); if (v >= lo && v <= hi) out.push(v === 0 ? 0 : v);
       }
     }
@@ -133,7 +134,7 @@
     s = String(s).trim(); if (!s) return null;
     var parts = s.split(','), decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
     var a = parts.map(function (p) { return Number(p.trim()); }), span = a[1] - a[0];
-    if (parts.length !== 2 || !parts.every(function (p) { return decimal.test(p.trim()); }) || !a.every(Number.isFinite) || !Number.isFinite(span) || !(span > 1e-9 * Math.max(Math.abs(a[0]), Math.abs(a[1])))) throw new Error(axisName + ' limits must be finite decimal min, max with a meaningful positive span');
+    if (parts.length !== 2 || !parts.every(function (p) { return decimal.test(p.trim()); }) || !a.every(Number.isFinite) || !Number.isFinite(span) || !(span > 1e-290) || !(span > 1e-9 * Math.max(Math.abs(a[0]), Math.abs(a[1])))) throw new Error(axisName + ' limits must be finite decimal min, max with a meaningful positive span');
     return a;
   }
   function tableHtml(diag, options) {
