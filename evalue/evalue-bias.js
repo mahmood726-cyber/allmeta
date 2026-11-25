@@ -201,10 +201,11 @@
     return ENGINE[panel](inputs || {});
   }
 
-  // Display rule for results: exactly 4 decimals; 4 significant digits outside [1e-4, 1e6); dash for null.
+  // Display rule for results: exactly 4 decimals; exactly 4 significant digits outside [1e-4, 1e6); dash for null.
   function fmt(x) {
+    if (x == null || !isFinite(x)) return "—";
     var a = Math.abs(x);
-    return x != null && isFinite(x) && (x === 0 || (a >= 1e-4 && a < 1e6)) ? x.toFixed(4) : fmtShort(x);
+    return x !== 0 && (a < 1e-4 || a >= 1e6) ? x.toExponential(3) : x.toFixed(4);
   }
   // Axis tick labels and refusal text only: the same rule without trailing zeros.
   function fmtShort(x) {

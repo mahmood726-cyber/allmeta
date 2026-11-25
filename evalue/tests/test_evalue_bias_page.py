@@ -37,8 +37,8 @@ EXTRA = [
     ("biasplot", {"rr": "2000000", "xmax": "10000000"}),
 ]
 FMT = [1e-5, 0, 1, 0.05, 2.5, 1 / 3, -0.5, -1, 100, 1e-4, 1234567, 1e6, -1e-7, 999999, 0.00012345, -2500000, None]
-FIXED = ["1e-5", "0.0000", "1.0000", "0.0500", "2.5000", "0.3333", "-0.5000", "-1.0000", "100.0000", "0.0001", "1.235e+6", "1e+6",
-         "-1e-7", "999999.0000", "0.0001", "-2.5e+6", "\u2014"]
+FIXED = ["1.000e-5", "0.0000", "1.0000", "0.0500", "2.5000", "0.3333", "-0.5000", "-1.0000", "100.0000", "0.0001", "1.235e+6", "1.000e+6",
+         "-1.000e-7", "999999.0000", "0.0001", "-2.500e+6", "\u2014"]
 PAGE = r"""
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const job=JSON.parse(fs.readFileSync(0,'utf8')),page=job.page,html=fs.readFileSync(page,'utf8'),els=new Map(),touched=[];
@@ -121,14 +121,15 @@ def test_displayed_text(page):
 
 
 def shown(v):
-    """The frozen display rule, section 3: 4 decimals in [1e-4, 1e6) and at 0, dash for null."""
+    """The frozen display rule, section 3: 4 decimals in [1e-4, 1e6) and at 0, else 4 significant digits, dash for null."""
     if v is None:
         return "\u2014"
     if isinstance(v, list):
         return ", ".join(v)
     if v == 0 or 1e-4 <= abs(v) < 1e6:
         return f"{v:.4f}"
-    return None  # outside the range: checked against literal text below
+    m, e = f"{v:.3e}".split("e")
+    return f"{m}e{int(e):+d}"
 
 
 def test_fixed_four_decimals_rule(page):
@@ -158,15 +159,15 @@ def test_every_cell_and_e_label_show_four_decimals(page):
 def test_display_literals(page):
     x = [cells(r["tbody"]) for r in page["extra"]]
     assert x[0]["rr"] == "2.0000" and x[0]["rr_lo"] == x[0]["rr_hi"] == x[0]["s_ci"] == "\u2014"
-    assert (x[1]["rr_lo"], x[1]["rr_hi"], x[1]["s_point"], x[1]["s_ci"]) == ("1e-5", "1.235e+6", "1.0000", "1.0000")
+    assert (x[1]["rr_lo"], x[1]["rr_hi"], x[1]["s_point"], x[1]["s_ci"]) == ("1.000e-5", "1.235e+6", "1.0000", "1.0000")
     assert x[2]["rd"] == "0.0200" and x[2]["rd_lo"].startswith("-0.") and x[2]["e_lower"] == "1.0000"
     assert x[2]["alpha"] == "0.0500" and x[2]["grid"] == "0.0001"
-    assert x[3]["grid"] == "5e-5"
+    assert x[3]["grid"] == "5.000e-5"
     assert x[4]["e_lower"] == "\u2014" and x[4]["grid"] == "5.0000"
     assert x[5] == {"rr": "1.0000", "lo": "1.0000", "hi": "1.0000"}
     assert x[6] == {"rr_used": "1.1250", "e": "1.5000"}
     assert ">E = 1.5000<" in page["extra"][6]["plot"]
-    assert x[7] == {"rr_used": "2e+6", "e": "4e+6"} and ">E = 4e+6<" in page["extra"][7]["plot"]
+    assert x[7] == {"rr_used": "2.000e+6", "e": "4.000e+6"} and ">E = 4.000e+6<" in page["extra"][7]["plot"]
 
 
 def test_axis_ticks_and_accessor_are_not_padded(page):

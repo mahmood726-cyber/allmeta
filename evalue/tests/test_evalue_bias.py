@@ -292,4 +292,4 @@ def test_fmt_fixed_four_decimals():
     assert r.returncode == 0, r.stderr
     got = json.loads(r.stdout)
     assert got[:len(xs)] == [f"{x:.4f}" for x in xs]
-    assert got[len(xs):] == ["1e+6", "-1e+6", "1e-5", "9.99e-5", "1.235e+6", "\u2014"]
+    assert got[len(xs):] == ["1.000e+6", "-1.000e+6", "1.000e-5", "9.990e-5", "1.235e+6", "\u2014"]
