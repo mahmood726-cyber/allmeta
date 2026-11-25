@@ -10,6 +10,7 @@
  * DiDonato & Morris (1992) for the smaller beta tail and Legendre's (or the power series) for the gamma tails.
  * Noncentral upper tails: Poisson(lambda/2) mixture of central upper tails. The central tails obey
  *   U(j+1) = U(j) + increment(j), increments positive, so the whole sum is of positive terms (no cancellation).
+ *   Where the first central tail underflows the same recurrence runs on scaled tails (ncSumFar).
  * The argument of an F tail is carried as ln(df1 F/df2): no overflow, and no loss near 0 or 1.
  */
 (function (global) {
@@ -18,6 +19,7 @@
   var EPS_PP = 2.2e-16;                          // pp bound of the app; its complement as a double is 2^-52
   var Q_MIN = 1 - (1 - EPS_PP);                  // 2^-52
   var LAMBDA_MAX = 1e9, MAX_LINES = 5000, DF_MAX = 1000000, DF2_INF = 1e15;
+  var FAR = 1e-280, SHIFT = 600;                 // far tails: see ncSumFar
   var core = null;                               // { pnormR, qnormR, pchiUpper, puniformP } of the page
 
   // ---------------------------------------------------------------- Loader (2000) pieces
@@ -57,7 +59,7 @@
     return 1 / f;
   }
   // U = P(Beta(a,b) > x), L = P(Beta(a,b) <= x), T = x^a y^b / B(a,b)
-  function betaTails(a, b, lnr) {
+  function betaTails(a, b, lnr, shift) {
     if (lnr === -Infinity) return { U: 1, L: 0, T: 0 };
     if (lnr === Infinity) return { U: 0, L: 1, T: 0 };
     var r, x, y, lnx, lny, d;
@@ -70,17 +72,18 @@
     }
     var n = a + b, ln = Math.log(n);
     var lc = stirlerr(n) - stirlerr(a) - stirlerr(b) - bd0(a, n * x, -d, ln + lnx) - bd0(b, n * y, d, ln + lny);
-    var T = Math.sqrt(a / n * b) / SQRT_2PI * Math.exp(lc), v;
+    var T = Math.sqrt(a / n * b) / SQRT_2PI * Math.exp(shift ? lc + shift : lc), v;
     if (d > 0) { v = T * betaCF(b, a, y, d); return { U: v, L: 1 - v, T: T }; }
     v = T * betaCF(a, b, x, -d); return { U: 1 - v, L: v, T: T };
   }
   // ---------------------------------------------------------------- central gamma tail at h = x/2, shape s
   // U = Q(s,h), T = h^s e^-h / Gamma(s+1)
-  function dpoisRaw(j, mu) { return Math.exp(-stirlerr(j) - bd0(j, mu, j - mu, Math.log(mu))) / (SQRT_2PI * Math.sqrt(j)); }
-  function gammaTail(s, h) {
+  function dpoisRaw(j, mu, shift) { return Math.exp((shift || 0) - stirlerr(j) - bd0(j, mu, j - mu, Math.log(mu))) / (SQRT_2PI * Math.sqrt(j)); }
+  // shift: U and T times exp(shift) (far tails; only meaningful where U is the small tail)
+  function gammaTail(s, h, shift) {
     if (!(h > 0)) return { U: 1, T: 0 };
     if (h === Infinity) return { U: 0, T: 0 };
-    var T = dpoisRaw(s, h), i;
+    var T = dpoisRaw(s, h, shift), i;
     if (h > s) {
       var TINY = 1e-300, b = h - s + 1, f = b, C = b, D = 0;
       for (i = 1; i < 200000; i++) {
@@ -105,10 +108,10 @@
   }
   // A point of a cell is its argument: normal z; gamma h = x/2; beta lnr = ln(d1 F/d2). Lazily holds U(j) and its increments.
   Cell.prototype.point = function (v) { return { v: v, U: null, inc: null }; };
-  Cell.prototype.base = function (pt, j) {       // central upper tail at df1 + 2j, and the increment to j + 1
+  Cell.prototype.base = function (pt, j, shift) {       // central upper tail at df1 + 2j, and the increment to j + 1
     var t, a;
-    if (this.d2 === null) { a = this.d1 / 2 + j; t = gammaTail(a, pt.v); return [t.U, t.T]; }
-    a = this.d1 / 2 + j; t = betaTails(a, this.d2 / 2, pt.v); return [t.U, t.T / a];
+    if (this.d2 === null) { a = this.d1 / 2 + j; t = gammaTail(a, pt.v, shift); return [t.U, t.T]; }
+    a = this.d1 / 2 + j; t = betaTails(a, this.d2 / 2, pt.v, shift); return [t.U, t.T / a];
   };
   Cell.prototype.ratio = function (pt, j) {      // increment(j+1) / increment(j)
     var a = this.d1 / 2 + j;
@@ -124,9 +127,11 @@
     if (keep) {
       if (!pt.U) { b = this.base(pt, 0); pt.U = [b[0]]; pt.inc = [b[1]]; }
       w = Math.exp(-mu); u = pt.U[0]; inc = pt.inc[0];
+      if (u < FAR) return this.ncSumFar(pt, mu, 0);
     } else {
       j0 = Math.max(1, Math.floor(mu - 13 * Math.sqrt(mu) - 60));
       w = dpoisRaw(j0, mu); b = this.base(pt, j0); u = b[0]; inc = b[1];
+      if (u < FAR) return this.ncSumFar(pt, mu, j0);
     }
     var S = 0, D = 0, W = 0, j = j0;
     for (;;) {
@@ -140,6 +145,27 @@
       w *= mu / j;
     }
     return [S / W, D / W / 2];                   // W = 1 up to rounding: dividing removes the accumulated error of the weights
+  };
+  // The same sum when the first central tail U(j0) underflows (or nearly): a seed of 0 would keep every later U(j) at 0.
+  // U and its increments are carried times exp(SHIFT), from the first j whose scaled tail is a normal double; every
+  // omitted U(j) is below exp(-SHIFT - 640), far under the smallest double. No division by the weight total.
+  Cell.prototype.ncSumFar = function (pt, mu, j0) {
+    var one = Math.exp(SHIFT), lo = j0, step = 1, b = this.base(pt, j0, SHIFT), self = this;
+    var small = function (j) { return self.base(pt, j)[0] < FAR && !(self.base(pt, j, SHIFT)[0] > 1e-280); };
+    if (small(j0)) {
+      while (small(lo + step)) { lo += step; step *= 2; }
+      var hi = lo + step;
+      while (hi - lo > 1) { var m = Math.floor(0.5 * (lo + hi)); if (small(m)) lo = m; else hi = m; }
+      j0 = hi;
+      b = this.base(pt, j0); b = b[0] < FAR ? this.base(pt, j0, SHIFT) : [b[0] * one, b[1] * one];
+    }
+    var j = j0, u = b[0], inc = b[1], w = j0 ? dpoisRaw(j0, mu) : Math.exp(-mu), S = 0, D = 0;
+    for (;;) {
+      S += w * u; D += w * inc;
+      if (j > mu + 10 && (w === 0 || w * one < 1e-18 * S)) break;
+      u = Math.min(one, u + inc); inc *= this.ratio(pt, j); j += 1; w *= mu / j;
+    }
+    return [S / one, D / one / 2];
   };
   function phi(x) { return Math.exp(-0.5 * x * x) / SQRT_2PI; }
   function normalS(z, d) { return core.pnormR(z - d, false, false) + core.pnormR(-z - d, true, false); }

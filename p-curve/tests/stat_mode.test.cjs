@@ -31,7 +31,7 @@ function makePage(opts) {
   document.getElementById('test').value = 'z';
   document.getElementById('df').value = '100';
   if (!(opts && opts.noExt)) for (const f of ['pcurve-ext.js', 'pcurve-ext-ui.js']) vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
-  for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(m[1], ctx);
+  for (const m of ((opts && opts.html) || html).matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(m[1], ctx);
   vm.runInContext(fs.readFileSync(path.join(DIR, 'rcheck.js'), 'utf8'), ctx);
   const $ = id => document.getElementById(id);
   return { ctx, $, E: ctx.PCurveEngine,
@@ -230,6 +230,51 @@ test('signs: eligibility codes, counts, opposite direction; p-uniform on signed 
   r = pg.run('z=-2.5\nz=-3\nz=-2.2\nz=.4'); assert.strictEqual(r.n_sig_opposite, 3); assert.strictEqual(r.pu_status.code, 'KSIG_LT_3'); assert.strictEqual(r.k, 3);
 });
 
+test('footer: states what the page computes, and only that', () => {
+  // Requirement: a reader must be able to trust the Methods text. It once said the binomial tests and the power estimate were
+  // "not computed" while the page displayed them, so check the statements against the page's behaviour, not one spelling.
+  const foot = html.split(/\r?\n/).find(l => l.includes('a key to the file-drawer')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const r = P().run('z=2.5\nz=3\nz=2.2'), panel = P().$('binpow-body').innerHTML;
+  assert.ok(Number.isFinite(r.binom_skew_p) && Number.isFinite(r.power_hat)); assert.match(panel, /90%/);
+  assert.ok(!/(binomial tests|power estimate)[^.]*\bnot computed/i.test(foot.replace(/4\.x/g, '4x')), 'footer denies a displayed result');
+  for (const re of [/binomial tests/i, /average power estimate/i, /90% interval/i, /statistics input mode/i]) assert.match(foot, re);
+  assert.ok(!('star_est' in r) && !Object.keys(r).some(q => q.startsWith('ext_')));
+  assert.match(foot, /p-uniform\* and half-curve binomial results are not part of this page/);
+});
+
+// Far tails: the reference is the Poisson mixture summed in logarithms, central tails as finite sums (no engine code):
+//   chi2(2m): P(X > x) = P(Pois(x/2) <= m - 1);  F(2a, 2b): P(F > f) = sum_{i<a} y^b x^i (b)_i / i!, x = a f/(a f + b)
+const lse = v => { const m = Math.max(...v); return m + Math.log(v.reduce((s, q) => s + Math.exp(q - m), 0)); };
+function lnMix(lnU0, lnInc, lambda, n) {                             // ln sum_j Pois(j; lambda/2) U(j); ln U(j+1) = ln(U(j) + inc(j))
+  const mu = lambda / 2, out = []; let u = lnU0, w = -mu;
+  for (let j = 0; j < n; j++) { out.push(w + Math.min(0, u)); const d = lnInc(j); u = Math.max(u, d) + Math.log1p(Math.exp(-Math.abs(u - d))); w += Math.log(mu / (j + 1)); }
+  return lse(out);
+}
+const LF = [0]; for (let i = 1; i < 20000; i++) LF[i] = LF[i - 1] + Math.log(i);
+const lnChi2 = (x, df, l) => { const h = x / 2, m = df / 2, t = i => -h + i * Math.log(h) - LF[i]; return lnMix(lse(Array.from({ length: m }, (_, i) => t(i))), j => t(m + j), l, 8000); };
+const lnF = (f, d1, d2, l) => { const a = d1 / 2, b = d2 / 2, lx = -Math.log1p(b / (a * f)), ly = -Math.log1p(a * f / b), t = i => b * ly + i * lx + LF[b + i - 1] - LF[b - 1] - LF[i];
+  return lnMix(lse(Array.from({ length: a }, (_, i) => t(i))), j => t(a + j), l, 8000); };
+test('noncentral tails far out: never 0 or inaccurate where the value is a normal double', () => {
+  for (const [x, df, l] of [[5000, 2, 2000], [1500, 4, 1000], [1600, 2, 1000], [1600, 4, 1000.01], [3000, 2, 900], [1490, 2, 50], [1480, 2, 1000], [8000, 6, 4000], [1500, 2, 1], [1600, 2, 4], [6000, 100, 1500]]) {
+    const want = lnChi2(x, df, l), got = E().ncChi2Upper(x, df, l);
+    if (want > -708) assert.ok(Math.abs(Math.log(got) - want) < 1e-10, `chi2 ${x},${df},${l}: ${got} want exp(${want})`);
+  }
+  for (const [f, d1, d2, l] of [[900, 2, 4000, 1000], [1600, 2, 4000, 2500], [700, 4, 10000, 1100],[20, 2, 2000, 1000], [5, 2, 2000, 1500], [1.2, 2000, 20000, 100], [8, 4, 2000, 3000], [3, 2, 40, 10]]) {
+    const want = lnF(f, d1, d2, l), got = E().ncFUpper(f, d1, d2, l);
+    if (want > -708) assert.ok(Math.abs(Math.log(got) - want) < 1e-10, `F ${f},${d1},${d2},${l}: ${got} want exp(${want})`);
+  }
+  for (const [x, l] of [[1500, 1000], [1600, 1000], [1480, 1000]]) {   // chi2(3), closed form
+    const r = Math.sqrt(x), d = Math.sqrt(l), N = E().pnormR; nearRel(E().ncChi2Upper(x, 3, l), N(r - d, false) + N(-r - d, true) + (phi(r - d) - phi(r + d)) / d, 1e-11);
+  }
+});
+test('page path with subnormal p: finite, and the same as at the smallest normal p (clipped)', () => {
+  for (const [a, b] of [['z=38', 'z=37'], ['chi2(3)=1440', 'chi2(3)=1400'], ['chi2(2)=1430', 'chi2(2)=1400'], ['p=5e-320', 'p=1e-300']]) {
+    const A = P().run(`${a}\n${a}\nz=2.2`), B = P().run(`${b}\n${b}\nz=2.2`); assert.ok(A && B, a + ' refused');
+    assert.ok(A.entries[0].p > 0 && A.entries[0].p < 2.2250738585072014e-308, `${a} p=${A.entries[0].p}`);
+    for (const q of ['skew_full_z', 'flat_full_z', 'flat_full_p', 'flat_half_z', 'binom_flat_p', 'power_hat', 'power_lb', 'power_ub']) { assert.ok(Number.isFinite(A[q]) || B[q] === null, `${a} ${q} ${A[q]}`); if (B[q] !== null) near(A[q], B[q], 1e-12, `${a} ${q}`); }
+  }
+});
+
 test('hooks: publication-bias test and p-uniform* are not computed yet (null status, no keys)', () => {
   const r = P().run('z=2.5\nz=3\nz=2.2'); assert.strictEqual(r.pb_status, null); assert.strictEqual(r.star_status, null);
   assert.strictEqual(E().pubBiasP, undefined); assert.strictEqual(E().puniStarML, undefined); assert.ok(!('star_est' in r) && !('pb_p' in r));
@@ -251,6 +296,18 @@ test('half-curve binomial is an allmeta extension: only with the flag, labelled,
     r = pg.run('p=.03 +\np=.04 +\np=.045 +'); assert.strictEqual(r.ext_binom_half_skew_p, null); assert.strictEqual(r.ext_binom_half_flat_p, null); assert.strictEqual(r.ext_binom_kh, 0);
     r = pg.run('.01 .02 .03', 'z'); assert.strictEqual(r.ext_binom_kh, 2);
   } finally { delete pg.ctx.__almPcurveExt; }
+});
+
+// Frozen baseline of the G0 sample (default + 1,905 legacy configurations): sha256 of what the BASE page df30cf53 exports (float64
+// bits, keys, order) and displays, made by fixtures/make-g0-baseline.cjs from that commit. The comparison with noExt below runs today's
+// inline scripts on both sides, so it cannot see a change they share; this one can.
+test('G0: legacy exports and displays equal the frozen base page (df30cf53)', () => {
+  const g0 = require('./fixtures/make-g0-baseline.cjs'), want = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'g0-baseline.json'), 'utf8'));
+  const got = g0.capture(makePage(), want.keys); assert.strictEqual(got.n, 1906); assert.strictEqual(got.refused, want.refused);
+  const bad = Object.keys(want.each).filter(id => got.each[id] !== want.each[id]); assert.deepStrictEqual(bad.slice(0, 5), [], `${bad.length} configurations differ from base`);
+  assert.strictEqual(got.sha256, want.sha256);
+  const broken = html.replace('R.skew_half_p = kh ? pnormR(R.skew_half_z) : NaN', 'R.skew_half_p = kh ? pnormR(R.skew_half_z) * (1 + 4.5e-16) : NaN'); assert.notStrictEqual(broken, html);
+  assert.notStrictEqual(g0.capture(makePage({ html: broken }), want.keys, 40).each[g0.configs()[0].id], want.each[g0.configs()[0].id], 'a planted 2-ulp change must be seen');
 });
 
 test('legacy z and t: existing keys first and identical to the page without the extension; B and P appended', () => {
@@ -277,7 +334,7 @@ test('display: formatted export, 90% label, no "4.06"', () => {
   const cell = q => (new RegExp(`data-q="${q}">([^<]*)<`).exec(h) || [])[1];
   assert.strictEqual(cell('binom_k25'), String(r.binom_k25)); for (const q of ['binom_share', 'binom_exp33', 'binom_skew_p', 'binom_flat_p', 'power_lb', 'power_ub']) assert.strictEqual(cell(q), r[q].toFixed(3), q);
   assert.strictEqual(cell('power_hat'), r.power_hat.toFixed(2));
-  assert.match(h, /90%/); assert.ok(!/95%/.test(h)); assert.ok(!/4\.06/.test(html)); assert.match(html, /Binomial tests and the power estimate of the app 4\.x are not computed/);   // footer HELD (H3)
+  assert.match(h, /90%/); assert.ok(!/95%/.test(h)); assert.ok(!/4\.06/.test(html));
   const t = pg.$('tests-body').innerHTML; for (const q of ['fisher_chisq', 'fisher_p', 'skew_full_z', 'skew_full_p', 'flat_full_z', 'flat_full_p']) assert.match(t, new RegExp(`data-q="${q}"`));
   assert.match(html, /halved p/); assert.match(html, /<option value="stat">/);
 });
