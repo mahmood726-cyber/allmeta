@@ -70,16 +70,22 @@
     return { k: k, model: model, sampled: a.summary.sampled, n: rows.length, rows: rows, table: table, labels: studies.map(function (s) { return s.label; }) };
   }
 
+  function inputsKey() { return JSON.stringify(['src', 'model', 'n-sample'].map(function (id) { var n = el(id); return n ? n.value : null; })); }
   function capture() {
-    var snap = window.__almGoshValidationSnapshot(), a, refusal = '';
+    // The capture runs the lifecycle-wrapped page run(); keep its notices as the user last saw them.
+    var notices = ['analysis-status', 'analysis-stale'].map(function (id) { var n = el(id); return n ? [n, n.hidden] : null; }).filter(Boolean);
+    var snap = window.__almGoshValidationSnapshot(), a, refusal = '', key = inputsKey();
     try {
       window.alm.urlState.withoutWrites(function () {
         a = window.__almGoshValidationRun(el('src').value, el('model').value, el('n-sample').value);
         refusal = el('input-error').textContent || el('sample-error').textContent;
       });
-    } finally { window.__almGoshValidationRestore(snap); }
+    } finally {
+      window.__almGoshValidationRestore(snap);
+      notices.forEach(function (x) { x[0].hidden = x[1]; });
+    }
     if (!a || !a.summary) throw Error(refusal || 'Need 3 through 100 valid studies');
-    return derive(a);
+    var d = derive(a); d.key = key; return d;
   }
 
   function csvRes(s) {
@@ -138,8 +144,13 @@
   function refresh() { try { return render(capture()); } catch (e) { clear('Refused: ' + e.message); return null; } }
 
   el('sum-refresh').addEventListener('click', refresh);
-  el('sum-dl-res').addEventListener('click', function () { if (state) download('gosh-subsets-res.csv', csvRes(state)); });
-  el('sum-dl-incl').addEventListener('click', function () { if (state) download('gosh-subsets-incl.csv', csvIncl(state)); });
+  // Inputs can change without an input event (CSV import, bus load, undo, examples): re-check before export.
+  function current() { if (state && state.key !== inputsKey()) clear('Inputs changed. Refresh the summary before using it.'); return state; }
+  el('sum-dl-res').addEventListener('click', function () { if (current()) download('gosh-subsets-res.csv', csvRes(state)); });
+  el('sum-dl-incl').addEventListener('click', function () { if (current()) download('gosh-subsets-incl.csv', csvIncl(state)); });
+  // Any later page run (programmatic loads included) rewrites the summary cards; drop a summary whose inputs differ.
+  var cards = el('m-n');
+  if (cards && typeof MutationObserver === 'function') new MutationObserver(function () { current(); }).observe(cards, { childList: true, characterData: true, subtree: true });
   // A changed input invalidates the summary and its downloads: never export a stale result.
   ['src', 'model', 'n-sample'].forEach(function (id) {
     var node = el(id); if (!node) return;

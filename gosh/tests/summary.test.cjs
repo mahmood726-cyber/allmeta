@@ -23,7 +23,7 @@ function load(capture) {
   const context = { window, document: { getElementById: get, createElement: t => node(t), body: node('body') }, setTimeout };
   get('alm-summary');
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'summary.js'), 'utf8'), context, { filename: 'summary.js' });
-  return { S: window.AlmGoshSummary, nodes, get };
+  return { S: window.AlmGoshSummary, nodes, get, window };
 }
 // Brute-force subset fit (independent of the page): FE / DL.
 function fit(sub, model) {
@@ -115,4 +115,21 @@ test('refresh renders a 4-decimal table and enables downloads; an input change c
   assert.match(h.get('sum-fits').textContent, /^Model fits attempted: 31 /);
   h.get('src').listeners.input[0]();
   assert.equal(h.S.state, null); assert.equal(h.get('sum-dl-res').disabled, true); assert.equal(h.get('sum-table').hidden, true);
+});
+test('a programmatic input change (CSV import, bus, undo: no input event) refuses the stale download', () => {
+  const h = load(captured(HET, 'DL'));
+  h.get('src').value = 'a'; h.get('model').value = 'DL'; h.get('n-sample').value = '5000';
+  assert.ok(h.S.refresh());
+  h.get('src').value = 'b'; // assigned by code, no event
+  let downloads = 0; h.get('body').appendChild = () => { downloads++; };
+  h.get('sum-dl-res').listeners.click[0]();
+  assert.equal(downloads, 0); assert.equal(h.S.state, null); assert.match(h.get('sum-status').textContent, /Inputs changed/);
+});
+test('capture restores the analysis lifecycle notices it would otherwise overwrite', () => {
+  const h = load(captured(HET, 'FE'));
+  h.get('src').value = 'a'; h.get('model').value = 'FE'; h.get('n-sample').value = '5000';
+  h.get('analysis-status').hidden = true; h.get('analysis-stale').hidden = false;
+  h.window.__almGoshValidationRun = () => { h.get('analysis-status').hidden = false; h.get('analysis-stale').hidden = true; return captured(HET, 'FE'); };
+  assert.ok(h.S.refresh());
+  assert.equal(h.get('analysis-status').hidden, true); assert.equal(h.get('analysis-stale').hidden, false);
 });
