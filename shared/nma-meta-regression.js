@@ -91,7 +91,9 @@
   }
 
   // Symmetric complete-pivot elimination of X'X, with relative tolerance.
-  function checkRank(x, treatments) {
+  // names(j) labels column j in the refusal (default: the independent-slope layout, d's then slopes per treatment).
+  function checkRank(x, treatments, names) {
+    names = names || function (j) { return treatments[1 + j % (treatments.length - 1)]; };
     var a = cross(x, x), d = a.length, order = [], maxDiag = 0;
     var i, j, k, pivot, tmp;
     for (i = 0; i < d; i++) {
@@ -103,7 +105,7 @@
       for (i = k + 1; i < d; i++) if (a[i][i] > a[pivot][pivot]) pivot = i;
       if (!(a[pivot][pivot] > 1e-10 * maxDiag)) {
         throw new Error("interaction (or effect) for " +
-          treatments[1 + order[pivot] % (treatments.length - 1)] +
+          names(order[pivot]) +
           " not identifiable from these data");
       }
       tmp = a[k]; a[k] = a[pivot]; a[pivot] = tmp;
@@ -119,7 +121,10 @@
     }
   }
 
-  function prepare(rows, treatments) {
+  // spec: { umie: bool, common: bool }. Defaults (consistency, independent) keep the original code path.
+  function prepare(rows, treatments, spec) {
+    spec = spec || {};
+    var umie = !!spec.umie, common = !!spec.common;
     if (!Array.isArray(rows) || !rows.length) throw new Error("no rows");
     if (!Array.isArray(treatments) || treatments.length < 2) throw new Error("need >= 2 treatments");
     var index = Object.create(null), normalized = Object.create(null);
@@ -161,7 +166,8 @@
         else if (refValue !== r.covariate) varies = true;
       }
     }
-    if (!varies) throw new Error("Invalid reference treatment for interaction. " +
+    // netmetareg applies this check to consistency models only.
+    if (!umie && !varies) throw new Error("Invalid reference treatment for interaction. " +
       "Insufficient variation in observed covariate values for reference treatment.");
     for (i = 0; i < treatments.length; i++) {
       key = treatments[i].replace(/ /g, "_");
@@ -203,14 +209,17 @@
         seenPair[pk] = true;
       }
     }
-    var kept = [], blocks = [], xMean = 0;
+    var kept = [], blocks = [], offDiag = [], xMean = 0;
     for (i = 0; i < groups.length; i++) {
       g = groups[i];
       g.labels.sort(function (u, v) {
         u = u.replace(/ /g, "_"); v = v.replace(/ /g, "_");
         return u < v ? -1 : u > v ? 1 : 0;
       });
-      var baseline = g.labels.indexOf(treatments[0]) >= 0 ? treatments[0] : g.labels[g.labels.length - 1];
+      // UMIE (netmetareg mkIval, default directions): the study's first label has direction 0, so only its
+      // contrasts have a nonzero direction difference and are kept, oriented away from it.
+      var baseline = umie ? g.labels[0] :
+        g.labels.indexOf(treatments[0]) >= 0 ? treatments[0] : g.labels[g.labels.length - 1];
       var block = [];
       for (j = 0; j < g.rows.length; j++) {
         r = g.rows[j];
@@ -222,23 +231,87 @@
           xMean += r.covariate;
         }
       }
-      if (block.length) blocks.push(block);
+      if (block.length) {
+        blocks.push(block);
+        // Arm-level input: contrasts that share the baseline arm covary by that arm's sampling variance
+        // (netmetareg's calcV). Contrast-level rows carry no armVar: covariance 0, as before.
+        var off = 0, withVar = 0;
+        for (j = 0; j < block.length; j++) if (kept[block[j]].row.armVar) withVar++;
+        if (withVar && withVar !== block.length) throw new Error("Study '" + g.rows[0].studyId + "' mixes arm-level and contrast-level rows");
+        if (withVar && block.length > 1) {
+          off = kept[block[0]].row.armVar[baseline];
+          if (!finite(off) || off < 0) throw new Error("Study '" + g.rows[0].studyId + "': no sampling variance for its baseline arm " + baseline);
+        }
+        offDiag.push(off);
+      }
     }
     xMean /= kept.length;
-    var p = treatments.length - 1, x = zeros(kept.length, 2 * p), y = [], v = [];
+    var p = treatments.length - 1, x, y = [], v = [], names, slopeKeys = null, noSlope = [];
+    if (!umie && !common) {
+      x = zeros(kept.length, 2 * p);
+      for (i = 0; i < kept.length; i++) {
+        r = kept[i].row; a = index[r.trtA]; b = index[r.trtB];
+        var sign = kept[i].sign, xc = r.covariate - xMean;
+        if (a > 0) { x[i][a - 1] = -sign; x[i][p + a - 1] = -sign * xc; }
+        if (b > 0) { x[i][b - 1] = sign; x[i][p + b - 1] = sign * xc; }
+        y.push(sign * r.yi); v.push(r.sei * r.sei);
+      }
+      checkRank(x, treatments);
+      return { x: x, y: y, v: v, blocks: blocks, offDiag: offDiag, xMean: xMean, centre: xMean, droppedRows: dropped };
+    }
+    // Common slope (consistency): one interaction column, nonzero on contrasts with the reference (netmetareg
+    // nonref:covar). UMIE: covariate NOT centred (the model is not invariant to its origin); independent = one
+    // slope per comparison with >= 2 retained contrasts (max.ia = FALSE), common = one slope on every contrast.
+    var centre = umie ? 0 : xMean;
+    function compKey(k) {
+      var rr = kept[k].row;
+      return kept[k].sign === 1 ? rr.trtB + " vs " + rr.trtA : rr.trtA + " vs " + rr.trtB;
+    }
+    if (umie && !common) {
+      var count = Object.create(null), allComps = [];
+      for (i = 0; i < kept.length; i++) {
+        key = compKey(i);
+        if (count[key] === undefined) { count[key] = 0; allComps.push(key); }
+        count[key]++;
+      }
+      allComps.sort();
+      slopeKeys = allComps.filter(function (c) { return count[c] >= 2; });
+      noSlope = allComps.filter(function (c) { return count[c] < 2; });
+    } else slopeKeys = ["common"];
+    var q = slopeKeys.length, slopeIndex = Object.create(null);
+    for (i = 0; i < q; i++) slopeIndex[slopeKeys[i]] = i;
+    x = zeros(kept.length, p + q);
     for (i = 0; i < kept.length; i++) {
       r = kept[i].row; a = index[r.trtA]; b = index[r.trtB];
-      var sign = kept[i].sign, xc = r.covariate - xMean;
-      if (a > 0) { x[i][a - 1] = -sign; x[i][p + a - 1] = -sign * xc; }
-      if (b > 0) { x[i][b - 1] = sign; x[i][p + b - 1] = sign * xc; }
-      y.push(sign * r.yi); v.push(r.sei * r.sei);
+      var sgn = kept[i].sign, xc2 = r.covariate - centre, col;
+      if (a > 0) x[i][a - 1] = -sgn;
+      if (b > 0) x[i][b - 1] = sgn;
+      if (umie) col = common ? 0 : slopeIndex[compKey(i)];
+      else col = (a === 0 || b === 0) ? 0 : undefined;
+      if (col !== undefined) x[i][p + col] = xc2;
+      y.push(sgn * r.yi); v.push(r.sei * r.sei);
     }
-    checkRank(x, treatments);
-    return { x: x, y: y, v: v, blocks: blocks, xMean: xMean, droppedRows: dropped };
+    names = function (j) {
+      if (j < p) return treatments[j + 1];
+      return slopeKeys[j - p] === "common" ? "the common slope" : slopeKeys[j - p];
+    };
+    checkRank(x, treatments, names);
+    var comparisons = [], compPairs = Object.create(null);
+    for (i = 0; i < kept.length; i++) {
+      key = compKey(i);
+      if (compPairs[key] === undefined) {
+        comparisons.push(key);
+        r = kept[i].row;
+        compPairs[key] = kept[i].sign === 1 ? [r.trtB, r.trtA] : [r.trtA, r.trtB];
+      }
+    }
+    comparisons.sort();
+    return { x: x, y: y, v: v, blocks: blocks, offDiag: offDiag, xMean: xMean, centre: centre, droppedRows: dropped,
+      slopeKeys: slopeKeys, noSlope: noSlope, comparisons: comparisons, compPairs: compPairs };
   }
 
   // Block Cholesky solves; no full n-by-n covariance or projection inverse.
-  function evaluate(x, y, v, tau2, blocks, method) {
+  function evaluate(x, y, v, tau2, blocks, method, offDiag) {
     var n = y.length, d = x[0].length, wx = zeros(n, d), wy = [];
     var factors = [], logdet = 0, trWC = 0, trWCWC = 0, i, j, k, h, ids;
     for (h = 0; h < blocks.length; h++) {
@@ -247,7 +320,7 @@
       for (i = 0; i < m; i++) {
         for (j = 0; j < m; j++) {
           c[i][j] = i === j ? 1 : 0.5;
-          sigma[i][j] = tau2 * c[i][j] + (i === j ? v[ids[i]] : 0);
+          sigma[i][j] = tau2 * c[i][j] + (i === j ? v[ids[i]] : (offDiag ? offDiag[h] : 0));
         }
         for (j = 0; j < d; j++) rhs[i][j] = x[ids[i]][j];
         rhs[i][d] = y[ids[i]];
@@ -381,38 +454,187 @@
     var method = opts.method == null ? "REML" : opts.method;
     if (method !== "REML" && method !== "ML" && method !== "FE")
       throw new Error("method must be REML, ML, or FE");
-    var data = prepare(rows, treatments), p = treatments.length - 1;
-    function at(tau2) { return evaluate(data.x, data.y, data.v, tau2, data.blocks, method); }
+    var model = opts.model == null ? "consistency" : opts.model;
+    var assumption = opts.assumption == null ? "independent" : opts.assumption;
+    if (model !== "consistency" && model !== "umie") throw new Error("model must be consistency or umie");
+    if (assumption !== "independent" && assumption !== "common") throw new Error("assumption must be independent or common");
+    var umie = model === "umie", common = assumption === "common";
+    var data = prepare(rows, treatments, { umie: umie, common: common }), p = treatments.length - 1;
+    function at(tau2) { return evaluate(data.x, data.y, data.v, tau2, data.blocks, method, data.offDiag); }
     var fit0 = at(0);
     var result = method === "FE" ? { fit: fit0, converged: true, iterations: 0 } :
       optimize(at, fit0, data.v);
     var f = result.fit, betaSummary = Object.create(null), gammaSummary = Object.create(null);
-    for (var k = 0; k < p; k++) {
-      betaSummary[treatments[k + 1]] = summary(f.beta[k], f.cov[k][k]);
-      gammaSummary[treatments[k + 1]] = summary(f.beta[p + k], f.cov[p + k][p + k]);
-    }
     var predAt = Array.isArray(opts.predictAt) ? opts.predictAt : [data.xMean];
-    var predictions = predAt.map(function (x) {
-      if (!finite(x)) throw new Error("prediction covariates must be finite");
-      var xc = x - data.xMean, perTreatment = Object.create(null);
-      perTreatment[treatments[0]] = summary(0, 0);
-      for (var j = 0; j < p; j++) {
-        perTreatment[treatments[j + 1]] = summary(f.beta[j] + xc * f.beta[p + j],
-          f.cov[j][j] + xc * xc * f.cov[p + j][p + j] + 2 * xc * f.cov[j][p + j]);
+    if (!umie && !common) {
+      for (var k = 0; k < p; k++) {
+        betaSummary[treatments[k + 1]] = summary(f.beta[k], f.cov[k][k]);
+        gammaSummary[treatments[k + 1]] = summary(f.beta[p + k], f.cov[p + k][p + k]);
       }
-      return { x: x, perTreatment: perTreatment };
+      var predictions = predAt.map(function (x) {
+        if (!finite(x)) throw new Error("prediction covariates must be finite");
+        var xc = x - data.xMean, perTreatment = Object.create(null);
+        perTreatment[treatments[0]] = summary(0, 0);
+        for (var j = 0; j < p; j++) {
+          perTreatment[treatments[j + 1]] = summary(f.beta[j] + xc * f.beta[p + j],
+            f.cov[j][j] + xc * xc * f.cov[p + j][p + j] + 2 * xc * f.cov[j][p + j]);
+        }
+        return { x: x, perTreatment: perTreatment };
+      });
+      return {
+        ok: true, treatments: treatments, reference: treatments[0], method: method,
+        xMean: data.xMean, xRange: { min: Math.min.apply(null, predAt), max: Math.max.apply(null, predAt) },
+        beta_at_mean: betaSummary, gamma: gammaSummary, predictions: predictions, cov: f.cov,
+        tau2: f.tau2, Q: f.Q, QE: fit0.Q, QEdf: data.y.length - 2 * p,
+        n: data.y.length, p: 2 * p, studies: data.blocks.length, droppedRows: data.droppedRows,
+        loglik: f.loglik, converged: result.converged, iterations: result.iterations
+      };
+    }
+    // Linear combination c'b with variance c'Vc (c sparse: index -> weight).
+    function combo(c) {
+      var e = 0, s2 = 0, i, j, keys = Object.keys(c).map(Number);
+      for (i = 0; i < keys.length; i++) {
+        e += c[keys[i]] * f.beta[keys[i]];
+        for (j = 0; j < keys.length; j++) s2 += c[keys[i]] * c[keys[j]] * f.cov[keys[i]][keys[j]];
+      }
+      return summary(e, s2);
+    }
+    var tIndex = Object.create(null), q = data.slopeKeys.length, out, i2;
+    for (i2 = 0; i2 < treatments.length; i2++) tIndex[treatments[i2]] = i2;
+    for (i2 = 0; i2 < q; i2++) gammaSummary[data.slopeKeys[i2]] = summary(f.beta[p + i2], f.cov[p + i2][p + i2]);
+    var dSummary = Object.create(null);
+    for (i2 = 0; i2 < p; i2++) dSummary[treatments[i2 + 1]] = summary(f.beta[i2], f.cov[i2][i2]);
+    var preds = predAt.map(function (x) {
+      if (!finite(x)) throw new Error("prediction covariates must be finite");
+      var xc = x - data.centre, res = { x: x }, c, j;
+      if (!umie) {   // common slope: every treatment vs reference shares the slope
+        res.perTreatment = Object.create(null);
+        res.perTreatment[treatments[0]] = summary(0, 0);
+        for (j = 0; j < p; j++) { c = {}; c[j] = 1; c[p] = xc; res.perTreatment[treatments[j + 1]] = combo(c); }
+      } else {        // UMIE: effect of each slope-bearing comparison "t1 vs t2" at x
+        res.perComparison = Object.create(null);
+        (common ? data.comparisons : data.slopeKeys).forEach(function (key) {
+          var tt = data.compPairs[key], a1 = tIndex[tt[0]], a2 = tIndex[tt[1]];
+          c = {};
+          if (a1 > 0) c[a1 - 1] = 1;
+          if (a2 > 0) c[a2 - 1] = (c[a2 - 1] || 0) - 1;
+          c[p + (common ? 0 : data.slopeKeys.indexOf(key))] = xc;
+          res.perComparison[key] = combo(c);
+        });
+      }
+      return res;
     });
-    return {
-      ok: true, treatments: treatments, reference: treatments[0], method: method,
-      xMean: data.xMean, xRange: { min: Math.min.apply(null, predAt), max: Math.max.apply(null, predAt) },
-      beta_at_mean: betaSummary, gamma: gammaSummary, predictions: predictions, cov: f.cov,
-      tau2: f.tau2, Q: f.Q, QE: fit0.Q, QEdf: data.y.length - 2 * p,
-      n: data.y.length, p: 2 * p, studies: data.blocks.length, droppedRows: data.droppedRows,
+    out = {
+      ok: true, treatments: treatments, reference: treatments[0], method: method, model: model, assumption: assumption,
+      xMean: data.xMean, xCentre: data.centre,
+      xRange: { min: Math.min.apply(null, predAt), max: Math.max.apply(null, predAt) },
+      gamma: gammaSummary, predictions: preds, cov: f.cov,
+      tau2: f.tau2, Q: f.Q, QE: fit0.Q, QEdf: data.y.length - (p + q),
+      n: data.y.length, p: p + q, studies: data.blocks.length, droppedRows: data.droppedRows,
       loglik: f.loglik, converged: result.converged, iterations: result.iterations
     };
+    if (umie) { out.d0 = dSummary; out.noSlope = data.noSlope; out.comparisons = data.comparisons; }
+    else {
+      for (i2 = 0; i2 < p; i2++) { var cm = {}; cm[i2] = 1; betaSummary[treatments[i2 + 1]] = combo(cm); }
+      out.beta_at_mean = betaSummary;
+    }
+    return out;
   }
 
-  var api = { fit: fit, _fitGLS: _fitGLS };
+  // Arm-level rows -> all within-study pairwise contrasts, as meta 8.5-0 pairwise() with its defaults
+  // (incr = 0.5, method.incr = "only0" applied to every arm of a study with any zero cell, allstudies = FALSE;
+  // SMD as pairwise gives it: SD pooled over all arms of the study, var 1/n1 + 1/n2 + d^2 / (2 N_study)).
+  // Each row also carries armVar: the per-arm sampling variance netmetareg's calcV puts off the diagonal for
+  // contrasts sharing that arm. Arm i vs arm j (i before j in the study's input order) is R's treat1 = i,
+  // treat2 = j, TE = f(i) - f(j); here trtB = arm i, trtA = arm j, yi = TE.
+  function armsToContrasts(arms, opts) {
+    opts = opts || {};
+    var type = opts.type, sm = opts.sm;
+    var SMS = { binary: ["OR", "RR", "RD"], continuous: ["MD", "SMD"] };
+    if (!SMS[type] || SMS[type].indexOf(sm) < 0) throw new Error("summary measure " + sm + " is not available for " + type + " arm data");
+    if (!Array.isArray(arms) || !arms.length) throw new Error("no arm rows");
+    var studies = [], byStudy = Object.create(null), i, j, a, s;
+    for (i = 0; i < arms.length; i++) {
+      a = arms[i] || {};
+      var sid = String(a.studyId);
+      if (typeof a.treatment !== "string" || !a.treatment) throw new Error("arm " + (i + 1) + ": empty treatment label");
+      if (!finite(a.covariate)) throw new Error("study '" + sid + "': covariate is missing or not a number");
+      if (type === "binary") {
+        if (!finite(a.n) || a.n <= 0 || Math.floor(a.n) !== a.n) throw new Error("study '" + sid + "', " + a.treatment + ": n must be a positive whole number");
+        if (!finite(a.events) || a.events < 0 || a.events > a.n || Math.floor(a.events) !== a.events)
+          throw new Error("study '" + sid + "', " + a.treatment + ": events must be a whole number from 0 to n");
+      } else {
+        if (!finite(a.n) || a.n < 2 || Math.floor(a.n) !== a.n) throw new Error("study '" + sid + "', " + a.treatment + ": n must be a whole number >= 2");
+        if (!finite(a.mean)) throw new Error("study '" + sid + "', " + a.treatment + ": mean is missing or not a number");
+        if (!finite(a.sd) || a.sd <= 0) throw new Error("study '" + sid + "', " + a.treatment + ": sd must be positive");
+      }
+      if (byStudy[sid] === undefined) { byStudy[sid] = studies.length; studies.push({ id: a.studyId, arms: [] }); }
+      s = studies[byStudy[sid]];
+      for (j = 0; j < s.arms.length; j++) if (s.arms[j].treatment === a.treatment)
+        throw new Error("study '" + sid + "' gives treatment " + a.treatment + " twice");
+      if (s.arms.length && s.arms[0].covariate !== a.covariate)
+        throw new Error("study '" + sid + "': the covariate must be the same in every arm of a study (" + s.arms[0].covariate + " vs " + a.covariate + ")");
+      s.arms.push(a);
+    }
+    var rows = [], excluded = [];
+    for (i = 0; i < studies.length; i++) {
+      s = studies[i];
+      var m = s.arms.length;
+      if (m < 2) { excluded.push({ studyId: s.id, reason: "study has a single arm" }); continue; }
+      var armVar = Object.create(null), incr = 0, sp = 0, N = 0, df = 0, k;
+      if (type === "binary") {
+        for (k = 0; k < m; k++) if (s.arms[k].events === 0 || s.arms[k].events === s.arms[k].n) incr = 0.5;
+        for (k = 0; k < m; k++) {
+          var e = s.arms[k].events, n = s.arms[k].n, pk = (e + incr) / (n + 2 * incr), nk = n + 2 * incr;
+          armVar[s.arms[k].treatment] = sm === "OR" ? 1 / (e + incr) + 1 / (n - e + incr) :
+            sm === "RR" ? (1 - pk) / (nk * pk) : pk * (1 - pk) / nk;
+        }
+      } else {
+        for (k = 0; k < m; k++) {
+          N += s.arms[k].n; df += s.arms[k].n - 1; sp += (s.arms[k].n - 1) * s.arms[k].sd * s.arms[k].sd;
+          armVar[s.arms[k].treatment] = sm === "MD" ? s.arms[k].sd * s.arms[k].sd / s.arms[k].n : 1 / s.arms[k].n;
+        }
+        sp = Math.sqrt(sp / df);
+      }
+      var studyRows = [], bad = [];
+      for (j = 0; j < m; j++) for (k = j + 1; k < m; k++) {
+        var A1 = s.arms[j], A2 = s.arms[k], te, var2;
+        if (type === "binary") {
+          var e1 = A1.events, n1 = A1.n, e2 = A2.events, n2 = A2.n;
+          if (sm !== "RD" && ((e1 === 0 && e2 === 0) || (e1 === n1 && e2 === n2))) { bad.push(A1.treatment + " vs " + A2.treatment); continue; }
+          if (sm === "OR") {
+            te = Math.log((e1 + incr) * (n2 - e2 + incr) / ((n1 - e1 + incr) * (e2 + incr)));
+            var2 = 1 / (e1 + incr) + 1 / (n1 - e1 + incr) + 1 / (e2 + incr) + 1 / (n2 - e2 + incr);
+          } else if (sm === "RR") {
+            te = Math.log(((e1 + incr) / (n1 + incr)) / ((e2 + incr) / (n2 + incr)));
+            var2 = 1 / (e1 + incr) - 1 / (n1 + incr) + 1 / (e2 + incr) - 1 / (n2 + incr);
+          } else {
+            var q1 = (e1 + incr) / (n1 + 2 * incr), q2 = (e2 + incr) / (n2 + 2 * incr);
+            te = e1 / n1 - e2 / n2;
+            var2 = q1 * (1 - q1) / (n1 + 2 * incr) + q2 * (1 - q2) / (n2 + 2 * incr);
+          }
+        } else if (sm === "MD") {
+          te = A1.mean - A2.mean;
+          var2 = A1.sd * A1.sd / A1.n + A2.sd * A2.sd / A2.n;
+        } else {
+          te = (A1.mean - A2.mean) / sp;
+          var2 = 1 / A1.n + 1 / A2.n + te * te / (2 * N);
+        }
+        if (!finite(te) || !(var2 > 0) || !finite(var2)) { bad.push(A1.treatment + " vs " + A2.treatment); continue; }
+        studyRows.push({ studyId: s.id, trtA: A2.treatment, trtB: A1.treatment, yi: te, sei: Math.sqrt(var2),
+          covariate: A1.covariate, armVar: armVar });
+      }
+      if (bad.length && m > 2)
+        throw new Error("study '" + s.id + "': " + bad.join(", ") + " cannot be estimated with " + sm +
+          " (no events, or all events, in both arms); a multi-arm study needs every pair, so it is refused");
+      if (bad.length) { excluded.push({ studyId: s.id, reason: "both arms have no events (or all events): " + sm + " not estimable" }); continue; }
+      for (j = 0; j < studyRows.length; j++) rows.push(studyRows[j]);
+    }
+    if (!rows.length) throw new Error("no estimable contrasts in the arm data");
+    return { rows: rows, excluded: excluded };
+  }
+
+  var api = { fit: fit, _fitGLS: _fitGLS, armsToContrasts: armsToContrasts };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmNmaMetaReg = api;
 })(typeof window !== "undefined" ? window : (typeof global !== "undefined" ? global : this));
