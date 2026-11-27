@@ -122,6 +122,7 @@
   }
 
   // spec: { umie: bool, common: bool }. Defaults (consistency, independent) keep the original code path.
+  var NOT_ESTIMABLE = "not estimable (no events, or all events, in both arms)";
   function prepare(rows, treatments, spec) {
     spec = spec || {};
     var umie = !!spec.umie, common = !!spec.common;
@@ -129,7 +130,7 @@
     if (!Array.isArray(treatments) || treatments.length < 2) throw new Error("need >= 2 treatments");
     var index = Object.create(null), normalized = Object.create(null);
     var groups = [], groupIndex = Object.create(null), accepted = [], dropped = [];
-    var parent = [], i, j, r, a, b, reason, key, g;
+    var parent = [], i, j, r, a, b, reason, key, g, noOutcome = [];
     for (i = 0; i < treatments.length; i++) {
       if (typeof treatments[i] !== "string" || index[treatments[i]] !== undefined)
         throw new Error("treatments must be distinct string labels");
@@ -146,12 +147,18 @@
     for (i = 0; i < rows.length; i++) {
       r = rows[i] || {};
       a = index[r.trtA]; b = index[r.trtB]; reason = "";
-      if (!finite(r.yi) || !finite(r.sei) || !finite(r.covariate))
+      if (r.notEstimable) reason = NOT_ESTIMABLE;
+      else if (!finite(r.yi) || !finite(r.sei) || !finite(r.covariate))
         reason = "non-finite yi, sei, or covariate";
       else if (r.sei <= 0) reason = "sei must be positive";
       else if (a === undefined || b === undefined) reason = "unknown treatment";
       else if (a === b) reason = "trtA equals trtB";
-      if (reason) { drop(r, reason); continue; }
+      if (reason) {
+        drop(r, reason);
+        if (umie && a !== undefined && b !== undefined && a !== b && finite(r.covariate) && (!finite(r.yi) || !finite(r.sei)))
+          noOutcome.push(r);
+        continue;
+      }
       accepted.push(r);
       parent[root(a)] = root(b);
     }
@@ -166,6 +173,8 @@
         else if (refValue !== r.covariate) varies = true;
       }
     }
+    if (umie) for (i = 0; i < treatments.length; i++) if (treatments[i].indexOf(" vs ") >= 0)
+      throw new Error("treatment label '" + treatments[i] + "' contains ' vs ', which the UMIE comparison names use; rename it");
     // netmetareg applies this check to consistency models only.
     if (!umie && !varies) throw new Error("Invalid reference treatment for interaction. " +
       "Insufficient variation in observed covariate values for reference treatment.");
@@ -273,6 +282,16 @@
         key = compKey(i);
         if (count[key] === undefined) { count[key] = 0; allComps.push(key); }
         count[key]++;
+      }
+      // Rows without an outcome still count (netmetareg counts its data rows before rma.mv drops NA outcomes).
+      for (i = 0; i < noOutcome.length; i++) {
+        r = noOutcome[i];
+        var sl = [r.trtA, r.trtB], sk = r.studyId == null ? null : "study:" + String(r.studyId);
+        if (sk !== null && groupIndex[sk] !== undefined) sl = sl.concat(groups[groupIndex[sk]].labels);
+        sl.sort(function (u, v) { u = u.replace(/ /g, "_"); v = v.replace(/ /g, "_"); return u < v ? -1 : u > v ? 1 : 0; });
+        if (r.trtA !== sl[0] && r.trtB !== sl[0]) continue;
+        key = r.trtA === sl[0] ? r.trtB + " vs " + r.trtA : r.trtA + " vs " + r.trtB;
+        if (count[key] !== undefined) count[key]++;
       }
       allComps.sort();
       slopeKeys = allComps.filter(function (c) { return count[c] >= 2; });
@@ -627,10 +646,16 @@
       if (bad.length && m > 2)
         throw new Error("study '" + s.id + "': " + bad.join(", ") + " cannot be estimated with " + sm +
           " (no events, or all events, in both arms); a multi-arm study needs every pair, so it is refused");
-      if (bad.length) { excluded.push({ studyId: s.id, reason: "both arms have no events (or all events): " + sm + " not estimable" }); continue; }
+      if (bad.length) {
+        // Kept as a row without an outcome: netmetareg's data keep it (NA TE), and UMIE counts it per comparison.
+        excluded.push({ studyId: s.id, reason: "both arms have no events (or all events): " + sm + " not estimable" });
+        rows.push({ studyId: s.id, trtA: s.arms[1].treatment, trtB: s.arms[0].treatment, yi: NaN, sei: NaN,
+          covariate: s.arms[0].covariate, notEstimable: true });
+        continue;
+      }
       for (j = 0; j < studyRows.length; j++) rows.push(studyRows[j]);
     }
-    if (!rows.length) throw new Error("no estimable contrasts in the arm data");
+    if (!rows.some(function (r) { return !r.notEstimable; })) throw new Error("no estimable contrasts in the arm data");
     return { rows: rows, excluded: excluded };
   }
 

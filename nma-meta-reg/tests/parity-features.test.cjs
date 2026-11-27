@@ -140,7 +140,8 @@ test("F4 binary arms -> contrasts as pairwise(): OR/RR/RD values, study-wide 0.5
   near(row(or, "s1", "T03", "T01").yi, -2.474856313934499); near(row(or, "s1", "T03", "T01").sei, 1.494381546496590);
   near(row(or, "s1", "T01", "T02").yi, -0.689644550008743); near(row(or, "s1", "T01", "T02").sei, 0.586955907329346);
   near(row(or, "s5", "T03", "T01").yi, -1.911084525236254);
-  assert.ok(!row(or, "s4", "T01", "T03"), "OR: both arms zero -> not estimable, excluded");
+  // requirement: not estimable -> no outcome enters the fit (the row is kept without one, as netmetareg's data keep it)
+  assert.ok(!Number.isFinite((row(or, "s4", "T01", "T03") || {}).yi), "OR: both arms zero -> not estimable, no outcome");
   assert.strictEqual(or.excluded.length, 1);
   const rr = NMR.armsToContrasts(ARMS, { type: "binary", sm: "RR" });
   near(row(rr, "s1", "T03", "T01").yi, -2.349693170980493); near(row(rr, "s1", "T03", "T01").sei, 1.460683885044531);
@@ -192,4 +193,23 @@ test("Page offers the new options with labels; defaults select the existing mode
     assert.ok(new RegExp('<label[^>]*for="' + id + '"').test(html), id + " has a label");
     if (def) assert.ok(new RegExp('value="' + def + '" selected').test(m[0]), id + " default " + def);
   });
+});
+
+test("F2 UMIE independent counts non-estimable contrasts when deciding which comparisons get a slope (netmetareg counts its data rows, NA outcomes included)", () => {
+  // B vs A: one estimable contrast (s1) + one two-arm study with no events in either arm (OR not estimable).
+  const arms = [["s1", "A", 5, 40], ["s1", "B", 9, 41], ["s2", "A", 0, 30], ["s2", "B", 0, 30], ["s3", "A", 4, 50], ["s3", "C", 8, 50],
+    ["s4", "A", 6, 45], ["s4", "C", 3, 44], ["s5", "B", 7, 60], ["s5", "C", 9, 62], ["s6", "B", 5, 33], ["s6", "C", 12, 35]]
+    .map(([s, t, e, n]) => ({ studyId: s, treatment: t, events: e, n, covariate: +s.slice(1) }));
+  const conv = NMR.armsToContrasts(arms, { type: "binary", sm: "OR" });
+  assert.ok(conv.rows.some(r => r.studyId === "s2" && !Number.isFinite(r.yi)), "non-estimable pair kept as a row without an outcome");
+  const f = NMR.fit(conv.rows, ["A", "B", "C"], { method: "FE", model: "umie" });
+  assert.ok(Object.keys(f.gamma).includes("B vs A"), "B vs A has 2 data rows in netmetareg's count");
+  assert.strictEqual(f.n, 5);
+  const g = NMR.fit(conv.rows, ["A", "B", "C"], { method: "FE" });
+  assert.strictEqual(g.n, 5);
+});
+
+test("UMIE refuses treatment labels containing ' vs ' (comparison names would collide)", () => {
+  const rows = ROWS.map(r => Object.assign({}, r, { trtA: r.trtA === "D" ? "D vs X" : r.trtA, trtB: r.trtB === "D" ? "D vs X" : r.trtB }));
+  assert.throws(() => NMR.fit(rows, ["A", "B", "C", "D vs X"], { method: "FE", model: "umie" }), / vs /);
 });
