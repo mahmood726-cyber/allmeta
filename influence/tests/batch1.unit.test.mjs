@@ -235,3 +235,11 @@ test('p11fix P2: a very long study name is shortened where printed, kept in full
   assert.ok(s.includes('>A fairly long study name number 199</text>'));
   assert.ok(O.tableHtml(diag(), { digits: 4 }).includes('<th scope="row">S1</th>'));
 });
+test('p11fix P1: the R script checks for the metafor Fisher-scoring -Inf step before any fit, and stops with an explanation', () => {
+  const s = state(); s.diag = s.diag.slice(0, 3).map((d, i) => ({ ...d, te: [0.1, 0.5, 0.2][i], se: [1e150, 0.3, 0.2][i] }));
+  s.baujat = { x: [1, 2, 3], y: [1, 2, 3] }; s.lines = [1, 2, 3];
+  const r = R.buildParity(O.exportObject(s));
+  const g = r.indexOf('fs_hangs <- function'), chk = r.indexOf('hang <- '), fitAt = r.indexOf('res <- fit('), inf = r.indexOf('inf <- influence(');
+  assert.ok(g > 0 && chk > g && fitAt > chk && inf > fitAt, 'guard defined and evaluated before the first fit');
+  for (const t of ['adj == -Inf', 'sum(diag(PP))', 'start_tau(dat$yi[-i], dat$vi[-i])', 'stop(']) assert.ok(r.includes(t), t);
+});
