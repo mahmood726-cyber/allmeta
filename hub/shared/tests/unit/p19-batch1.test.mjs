@@ -75,3 +75,37 @@ test('defaults: random model, level 0.95, estimated tau, tests hidden', () => {
     'tau-preset': { value: '0' }, 'show-tests': { checked: true } }).readOptions()));
   assert.deepEqual(opts2, { model: 'common', level: 0.9, tauPreset: 0, showTests: true });
 });
+
+// Export state after a full run() through the page's own wiring (stub DOM, no browser).
+function pageRun(text, controls) {
+  const s = html.indexOf('    // Cycle 7.1'), e = html.indexOf('    document.getElementById("src").addEventListener');
+  assert.ok(s >= 0 && e > s, 'page wiring extraction markers');
+  const stub = () => ({ value: '', innerHTML: '', textContent: '', checked: false, hidden: false, children: [],
+    setAttribute() {}, replaceChildren() { this.children = []; }, appendChild(c) { this.children.push(c); } });
+  const els = new Map();
+  const document = { getElementById: id => { if (!els.has(id)) els.set(id, stub()); return els.get(id); },
+    createElement: stub };
+  const window = {};
+  const ctx = vm.createContext({ document, window });
+  vm.runInContext(html.slice(s, e), ctx);
+  for (const [id, v] of Object.entries(controls)) Object.assign(document.getElementById(id), v);
+  window.__almCnmaLoad(text);
+  document.getElementById('inactive').value = 'control';
+  return JSON.parse(JSON.stringify(window._almLastCnma()));
+}
+
+test('export: tau2 and tau follow tau.preset (R reports tau = tau.preset)', () => {
+  for (const c of REF.cases.filter(x => x.tau_preset !== null && x.reference.status === 'ok')) {
+    const r = pageRun(c.text, { model: { value: c.model }, level: { value: String(c.level) },
+      'tau-preset': { value: String(c.tau_preset) } });
+    near(r.tau, c.reference.tau, `${c.input} export tau`);
+    near(r.tau2, c.reference.tau2, `${c.input} export tau2`);
+  }
+});
+
+test('export: default tau2 is the DL estimate, unchanged key order', () => {
+  const c = REF.cases.find(x => x.input === 'heterogeneous' && x.setting === 'S1');
+  const r = pageRun(c.text, {});
+  near(r.tau2, c.reference.tau2, 'default tau2');
+  assert.deepEqual(Object.keys(r).slice(0, 7), ['inactive', 'comps', 'tau2', 'Q', 'df', 'components', 'combinations']);
+});
