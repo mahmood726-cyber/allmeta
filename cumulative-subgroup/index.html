@@ -1549,7 +1549,11 @@
   }
   // Upper tail P(T > t) of Student t, t >= 0.
   function tUpper(t, df) {
-    const t2 = t * t; return 0.5 * ibeta(df / 2, 0.5, df / (df + t2), t2 / (df + t2));
+    // x = df/(df+t^2) and 1-x from the ratio t/sqrt(df) or its inverse, so neither squares a huge number.
+    const s = t / Math.sqrt(df);
+    if (s < 1) { const s2 = s * s; return 0.5 * ibeta(df / 2, 0.5, 1 / (1 + s2), s2 / (1 + s2)); }
+    const r = 1 / s, r2 = r * r;
+    return 0.5 * ibeta(df / 2, 0.5, r2 / (1 + r2), 1 / (1 + r2));
   }
   // Upper quantile: t with P(T > t) = alpha, 0 < alpha < 0.5, by bisection to the last bit.
   function qtUpper(alpha, df) {
@@ -1602,7 +1606,7 @@
       if (seen.has(h)) throw Error("Duplicate column '" + h + "'.");
       seen.add(h);
     }
-    for (const need of ["est"].concat(FORMAT_COLS[fmt]))
+    for (const need of (fmt === "ci" ? [] : ["est"]).concat(FORMAT_COLS[fmt]))
       if (!seen.has(need)) throw Error("Missing column '" + need + "' for format " + fmt + ".");
     let level = null;
     if (fmt === "ci") {
@@ -1624,7 +1628,7 @@
       };
       let yi = number("est", fmt !== "ci"), vi, source = fmt;
       const df = number("df", false);
-      if (df !== null && !(df >= 1)) fail("df must be at least 1.");
+      if (df !== null && !(df >= 1 && df <= 1e6)) fail("df must be from 1 to 1000000 (omit df for a normal-based conversion).");
       if (fmt === "se") { const se = number("se", true); if (!(se > 0)) fail("se must be greater than 0."); vi = se * se; }
       else if (fmt === "vi") { vi = number("vi", true); if (!(vi > 0)) fail("vi must be greater than 0."); }
       else if (fmt === "ci") {
@@ -1709,6 +1713,11 @@
     }
     const table = parseTable(text, s), rows = table.rows;
     const keep = rows.map((r, i) => i).filter(i => !rows[i].excluded);
+    if (settings.view === "subgroup" && table.header.includes("group")) {
+      const recs = parseCsv(text).slice(1), gi = table.header.indexOf("group");
+      if (recs.some(r => r[gi] === "") && recs.some(r => r[gi] === "(ungrouped)"))
+        throw Error("Rows with an empty group and rows in a group named \"(ungrouped)\" would merge; rename that group.");
+    }
     if (keep.length < 2) throw Error("Fewer than 2 rows remain after exclusion.");
     const result = { schema: VERSION, app_version: global.AlmBuildInfo && typeof global.AlmBuildInfo.version === "string" ?
       global.AlmBuildInfo.version : "unknown", settings: settings, rows: rows, not_in_this_batch: NOT_IN_BATCH.slice() };
