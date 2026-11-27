@@ -111,13 +111,14 @@ test("pasted tiny p-values: p-uniform est/CI are finite in R and R prints MATCH 
   assert.match(out, /^MATCH 25\/25/m, out);
 });
 
-// Statistics mode: mixed families with signs (24 quantities), and unsigned families with the p-uniform block refused (19).
+// Statistics mode: mixed families with signs (24 quantities, + pu_ksig and the 12 fixed-effect / publication-bias rows of
+// lane pcx2 = 37; p-uniform* is reported NOT CHECKED), and unsigned families with the p-uniform block refused (19).
 test("statistics mode, mixed signed families: R reproduces every displayed quantity", { skip: SKIP || (HAVE_PU ? false : "needs puniform in R_LIBS") }, async () => {
   const { s } = await scriptFor(async (p) => {
     await p.selectOption("#test", "stat");
     await p.fill("#src", "F(1,45)=9.3 +\nt(38)=2.7\nr(61)=.41\nchi2(1)=6.9 +\nz=3.1\nt(17)=3.2\nF(1,72)=5.1 +\nz=-2.4\np=.31 -"); await p.click("#btn-run");
   });
-  const out = runR(s); assertMatch(out); assert.match(out, /^MATCH 24\/24/m, out);
+  const out = runR(s); assertMatch(out); assert.match(out, /^MATCH 37\/37/m, out); assert.match(out, /^NOT CHECKED: the 13 p-uniform\* quantities/m, out);
   const bad = s.replace(/power_lb = ([0-9.]+)/, (m, v) => "power_lb = " + (parseFloat(v) + 0.01)); assert.notStrictEqual(bad, s);
   assert.match(runR(bad), /^power_lb .* DIFFERS$/m);
 });
