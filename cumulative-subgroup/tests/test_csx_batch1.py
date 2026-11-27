@@ -146,5 +146,5 @@ def test_exclusion_and_subgroup_fits():
     ("", {}, "no data"),
 ])
 def test_refusals_name_the_reason(csv, settings, fragment):
-    res, = engine([dict(csv=csv, settings=dict(BASE, format="se", **settings))])
+    res, = engine([dict(csv=csv, settings=dict(BASE, **{"format": "se", **settings}))])
     assert "refused" in res and fragment in res["refused"].lower(), res

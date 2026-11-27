@@ -1106,7 +1106,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'cumulative-subgroup' });
+      // The module's default fields, minus the extended-analysis panel (#csx-panel): the saved draft stays what it was.
+      AlmAutosave.install({ appKey: 'cumulative-subgroup', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#csx-panel *)'; }) });
     }
   });
 })();
@@ -1380,6 +1382,492 @@
   }
   el("p14-json").addEventListener("click", () => download("json"));
   el("p14-csv").addEventListener("click", () => download("csv"));
+  });
+})();
+</script>
+<details id="csx-panel" class="panel" role="region" aria-label="Extended analysis"
+         style="margin:1.5rem clamp(1rem,3vw,3rem)">
+  <summary>Extended analysis: input formats, ordering, estimators, exclusion</summary>
+  <template id="csx-controls">
+  <p>Independent, opt-in analysis with its own inputs and exports; the views above are unchanged.
+    Paste a CSV with a header row. Required: <code>est</code> and, by format, <code>se</code>,
+    <code>vi</code>, <code>lower,upper</code> or <code>pval</code>. Optional: <code>label</code>,
+    <code>df</code> (t-based limits or p-values), <code>year</code>, <code>group</code>,
+    <code>order</code> (custom order key), <code>exclude</code> (1 leaves a row out without deleting it).
+    Effects on the analysis scale (log for ratios). Confidence intervals: normal (z), 95%.</p>
+  <label for="csx-format">Input format</label>
+  <select id="csx-format">
+    <option value="se">Estimate and standard error (se)</option>
+    <option value="vi">Estimate and sampling variance (vi)</option>
+    <option value="ci">Confidence limits (lower, upper; est optional)</option>
+    <option value="p">Estimate and two-sided p-value (pval)</option>
+  </select>
+  <label for="csx-level-ci">Level of the supplied confidence limits (0.5 to 0.999)</label>
+  <input type="text" id="csx-level-ci" value="0.95" inputmode="decimal" aria-describedby="csx-level-ci-note">
+  <p id="csx-level-ci-note">Used only with confidence-limit input.</p>
+  <label for="csx-data">Rows (CSV with header)</label>
+  <textarea id="csx-data" spellcheck="false"></textarea>
+  <label for="csx-view">View</label>
+  <select id="csx-view"><option value="cumulative">Cumulative</option><option value="subgroup">Subgroups</option></select>
+  <label for="csx-order">Cumulative order</label>
+  <select id="csx-order">
+    <option value="year">Year</option>
+    <option value="row">Row order</option>
+    <option value="vi">Precision (smallest variance first)</option>
+    <option value="effect">Effect size</option>
+    <option value="custom">Custom (order column)</option>
+  </select>
+  <label><input type="checkbox" id="csx-desc"> Descending order (ties keep row order)</label>
+  <label><input type="checkbox" id="csx-collapse"> Tied keys enter together (one step per distinct value)</label>
+  <label for="csx-method">Heterogeneity estimator</label>
+  <select id="csx-method">
+    <option value="PM">Paule-Mandel (PM)</option>
+    <option value="DL">DerSimonian-Laird (DL)</option>
+    <option value="HE">Hedges (HE)</option>
+    <option value="HS">Hunter-Schmidt (HS)</option>
+    <option value="HSk">Hunter-Schmidt, small-sample corrected (HSk)</option>
+    <option value="SJ">Sidik-Jonkman (SJ)</option>
+    <option value="EB">Empirical Bayes (EB)</option>
+    <option value="FE">Common effect (FE, tau squared = 0)</option>
+    <option value="FIXED">Fixed tau squared (value below)</option>
+  </select>
+  <label for="csx-tau2">Fixed tau squared (variance, 0 or more)</label>
+  <input type="text" id="csx-tau2" value="" inputmode="decimal" disabled>
+  <div class="actions">
+    <button type="button" id="csx-run">Run extended analysis</button>
+    <button type="button" id="csx-json" disabled>Download JSON</button>
+    <button type="button" id="csx-csv" disabled>Download CSV</button>
+    <button type="button" id="csx-r" disabled>Download R script</button>
+  </div>
+  <p id="csx-message" role="status" aria-live="polite">No extended analysis run.</p>
+  <div style="overflow-x:auto">
+    <table id="csx-steps" hidden>
+      <caption>Cumulative steps (analysis scale; 4 decimals; exports carry full precision)</caption>
+      <thead><tr><th scope="col">Step</th><th scope="col">Added</th><th scope="col">k</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">CI lower</th><th scope="col">CI upper</th><th scope="col">Tau squared</th><th scope="col">Tau</th><th scope="col">Q</th><th scope="col">Q df</th><th scope="col">Q p</th><th scope="col">Status</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <table id="csx-groups" hidden>
+      <caption>Subgroups and overall (analysis scale; 4 decimals; exports carry full precision)</caption>
+      <thead><tr><th scope="col">Group</th><th scope="col">Rows</th><th scope="col">k</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">CI lower</th><th scope="col">CI upper</th><th scope="col">Tau squared</th><th scope="col">Tau</th><th scope="col">Q</th><th scope="col">Q df</th><th scope="col">Q p</th><th scope="col">Status</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  </template>
+</details>
+<script id="csx-engine">
+(function (global) {
+  "use strict";
+  const VERSION = "cumsub-ext-v1";
+  const Z = 1.959963984540054;                       // qnorm(0.975), as the views above
+  const METHODS = ["FE", "DL", "PM", "HE", "HS", "HSk", "SJ", "EB", "FIXED"];
+  const FORMAT_COLS = { se: ["se"], vi: ["vi"], ci: ["lower", "upper"], p: ["pval"] };
+  const OPTIONAL = ["label", "df", "year", "group", "order", "exclude"];
+  const ORDERS = ["year", "row", "vi", "effect", "custom"];
+  const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  const NOT_IN_BATCH = ["se_tau2", "stat", "p", "pi_lo", "pi_hi", "pi_dist", "pi_df", "pi_reason", "hk_reason",
+    "fit_reason", "I2", "H2", "I2_Q", "I2_Q_lo", "I2_Q_hi", "H_Q", "H_Q_lo", "H_Q_hi", "Rb", "between", "common",
+    "pairs", "weights", "qprofile", "fit"];
+  const STAT_KEYS = ["id", "label", "members", "k", "tau2", "tau2_source", "tau", "est", "se", "ci_lo", "ci_hi",
+    "ci_rule", "dist", "Q", "Q_df", "Q_p", "status", "reason"];
+  const finite = x => typeof x === "number" && Number.isFinite(x);
+
+  // ---- special functions (page-inline; the shared core's approximate quantiles are not used) ----
+  const LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  function lgamma(x) {
+    if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+    x -= 1; let a = LANCZOS[0]; const t = x + 7.5;
+    for (let i = 1; i < 9; i++) a += LANCZOS[i] / (x + i);
+    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+  // Regularized upper incomplete gamma Q(a, x), computed directly in the upper tail.
+  function gammaQ(a, x) {
+    if (x <= 0) return 1;
+    const lead = -x + a * Math.log(x) - lgamma(a);
+    if (x < a + 1) {
+      let sum = 1 / a, term = sum, n = a;
+      for (let i = 0; i < 100000; i++) { n += 1; term *= x / n; sum += term; if (Math.abs(term) < Math.abs(sum) * 1e-17) break; }
+      return 1 - sum * Math.exp(lead);
+    }
+    const tiny = 1e-300; let b = x + 1 - a, c = 1 / tiny, d = 1 / b, h = d;
+    for (let i = 1; i < 100000; i++) {
+      const an = -i * (i - a); b += 2;
+      d = an * d + b; if (Math.abs(d) < tiny) d = tiny;
+      c = b + an / c; if (Math.abs(c) < tiny) c = tiny;
+      d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-16) break;
+    }
+    return Math.exp(lead) * h;
+  }
+  function chi2Upper(q, df) { return gammaQ(df / 2, q / 2); }
+  // Wichura AS 241 (PPND16): normal quantile, about 1e-16 relative.
+  function qnorm(p) {
+    if (!(p > 0 && p < 1)) return NaN;
+    const q = p - 0.5;
+    if (Math.abs(q) <= 0.425) {
+      const r = 0.180625 - q * q;
+      return q * (((((((r * 2509.0809287301226727 + 33430.575583588128105) * r + 67265.770927008700853) * r +
+        45921.953931549871457) * r + 13731.693765509461125) * r + 1971.5909503065514427) * r + 133.14166789178437745) * r +
+        3.387132872796366608) / (((((((r * 5226.495278852545925 + 28729.085735721942674) * r + 39307.89580009271061) * r +
+        21213.794301586595867) * r + 5394.1960214247511077) * r + 687.1870074920579083) * r + 42.313330701600911252) * r + 1);
+    }
+    let r = q < 0 ? p : 1 - p; r = Math.sqrt(-Math.log(r)); let v;
+    if (r <= 5) {
+      r -= 1.6;
+      v = (((((((r * 7.7454501427834140764e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r +
+        1.27045825245236838258) * r + 3.64784832476320460504) * r + 5.7694972214606914055) * r + 4.6303378461565452959) * r +
+        1.42343711074968357734) / (((((((r * 1.05075007164441684324e-9 + 5.475938084995344946e-4) * r +
+        0.0151986665636164571966) * r + 0.14810397642748007459) * r + 0.68976733498510000455) * r + 1.6763848301838038494) * r +
+        2.05319162663775882187) * r + 1);
+    } else {
+      r -= 5;
+      v = (((((((r * 2.01033439929228813265e-7 + 2.71155556874348757815e-5) * r + 0.0012426609473880784386) * r +
+        0.026532189526576123093) * r + 0.29656057182850489123) * r + 1.7848265399172913358) * r + 5.4637849111641143699) * r +
+        6.6579046435011037772) / (((((((r * 2.04426310338993978564e-15 + 1.4215117583164458887e-7) * r +
+        1.8463183175100546818e-5) * r + 7.868691311456132591e-4) * r + 0.0148753612908506148525) * r +
+        0.13692988092273580531) * r + 0.59983220655588793769) * r + 1);
+    }
+    return q < 0 ? -v : v;
+  }
+  // Regularized incomplete beta by Lentz's continued fraction (valid for x < (a+1)/(a+b+2)).
+  function betacf(a, b, x) {
+    const tiny = 1e-300; let c = 1, d = 1 - (a + b) * x / (a + 1); if (Math.abs(d) < tiny) d = tiny; d = 1 / d; let h = d;
+    for (let m = 1; m < 100000; m++) {
+      const m2 = 2 * m; let an = m * (b - m) * x / ((a + m2 - 1) * (a + m2));
+      d = 1 + an * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + an / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d; h *= d * c;
+      an = -(a + m) * (a + b + m) * x / ((a + m2) * (a + m2 + 1));
+      d = 1 + an * d; if (Math.abs(d) < tiny) d = tiny; c = 1 + an / c; if (Math.abs(c) < tiny) c = tiny; d = 1 / d;
+      const del = d * c; h *= del; if (Math.abs(del - 1) < 1e-16) break;
+    }
+    return h;
+  }
+  // I_x(a,b) given x and y = 1 - x computed separately (avoids cancellation).
+  function ibeta(a, b, x, y) {
+    if (x <= 0) return 0; if (y <= 0) return 1;
+    const lf = lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(y);
+    if (x < (a + 1) / (a + b + 2)) return Math.exp(lf) * betacf(a, b, x) / a;
+    return 1 - Math.exp(lf) * betacf(b, a, y) / b;
+  }
+  // Upper tail P(T > t) of Student t, t >= 0.
+  function tUpper(t, df) {
+    const t2 = t * t; return 0.5 * ibeta(df / 2, 0.5, df / (df + t2), t2 / (df + t2));
+  }
+  // Upper quantile: t with P(T > t) = alpha, 0 < alpha < 0.5, by bisection to the last bit.
+  function qtUpper(alpha, df) {
+    let lo = 0, hi = 1;
+    while (tUpper(hi, df) > alpha) { hi *= 2; if (hi > 1e300) return NaN; }
+    for (let i = 0; i < 2000; i++) { const m = (lo + hi) / 2; if (m <= lo || m >= hi) break; if (tUpper(m, df) > alpha) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  // Upper alpha quantile of the normal (df null) or t(df) distribution.
+  function upperQ(alpha, df) { return df == null ? -qnorm(alpha) : qtUpper(alpha, df); }
+
+  // ---- RFC 4180 CSV ----
+  function parseCsv(text) {
+    const recs = []; let rec = [], f = "", quoted = false, wasQuoted = false, i = 0;
+    const s = String(text == null ? "" : text);
+    const endField = () => { rec.push({ v: f, q: wasQuoted }); f = ""; wasQuoted = false; };
+    const endRec = () => { endField(); if (!(rec.length === 1 && !rec[0].q && rec[0].v === "")) recs.push(rec.map(x => x.v)); rec = []; };
+    while (i < s.length) {
+      const ch = s[i];
+      if (quoted) {
+        if (ch === '"') { if (s[i + 1] === '"') { f += '"'; i += 2; continue; } quoted = false; i++; continue; }
+        f += ch; i++; continue;
+      }
+      if (ch === '"') {
+        if (f !== "" || wasQuoted) throw Error("CSV: a quote may only start a field (record " + (recs.length + 1) + ").");
+        quoted = true; wasQuoted = true; i++; continue;
+      }
+      if (ch === ",") { endField(); i++; continue; }
+      if (ch === "\r" || ch === "\n") { endRec(); i += (ch === "\r" && s[i + 1] === "\n") ? 2 : 1; continue; }
+      if (wasQuoted) throw Error("CSV: text after a closing quote (record " + (recs.length + 1) + ").");
+      f += ch; i++;
+    }
+    if (quoted) throw Error("CSV: unterminated quoted field.");
+    if (f !== "" || wasQuoted || rec.length) endRec();
+    return recs;
+  }
+
+  function parse(text, settings) { return parseTable(text, settings).rows; }
+  function parseTable(text, settings) {
+    const fmt = settings.format;
+    if (!FORMAT_COLS[fmt]) throw Error("Unknown input format.");
+    const recs = parseCsv(text);
+    if (recs.length < 2) throw Error("No data: paste a header row and at least two rows.");
+    const header = recs[0].map(h => h.trim());
+    const allowed = ["est"].concat(FORMAT_COLS[fmt], OPTIONAL);
+    const seen = new Set();
+    for (const h of header) {
+      if (h === "weight") throw Error("The weight column is not in this batch of the extended analysis.");
+      if (!allowed.includes(h)) throw Error("Unknown column '" + h + "' for format " + fmt + ".");
+      if (seen.has(h)) throw Error("Duplicate column '" + h + "'.");
+      seen.add(h);
+    }
+    for (const need of ["est"].concat(FORMAT_COLS[fmt]))
+      if (!seen.has(need)) throw Error("Missing column '" + need + "' for format " + fmt + ".");
+    let level = null;
+    if (fmt === "ci") {
+      const t = String(settings.level_ci).trim();
+      level = NUM.test(t) ? Number(t) : NaN;
+      if (!(level >= 0.5 && level <= 0.999)) throw Error("The level of the supplied limits must be between 0.5 and 0.999.");
+    }
+    const col = name => header.indexOf(name);
+    const rows = recs.slice(1).map((rec, i) => {
+      const row = i + 1, fail = m => { throw Error("Row " + row + ": " + m); };
+      if (rec.length !== header.length) fail("expected " + header.length + " fields, found " + rec.length + ".");
+      const raw = name => col(name) < 0 ? "" : rec[col(name)];
+      const number = (name, required) => {
+        const t = raw(name).trim();
+        if (t === "") { if (required) fail(name + " is missing."); return null; }
+        const x = NUM.test(t) ? Number(t) : NaN;
+        if (!finite(x)) fail(name + " is not a finite number ('" + t + "').");
+        return x;
+      };
+      let yi = number("est", fmt !== "ci"), vi, source = fmt;
+      const df = number("df", false);
+      if (df !== null && !(df >= 1)) fail("df must be at least 1.");
+      if (fmt === "se") { const se = number("se", true); if (!(se > 0)) fail("se must be greater than 0."); vi = se * se; }
+      else if (fmt === "vi") { vi = number("vi", true); if (!(vi > 0)) fail("vi must be greater than 0."); }
+      else if (fmt === "ci") {
+        const L = number("lower", true), U = number("upper", true);
+        if (!(L < U)) fail("lower must be below upper.");
+        if (yi === null) { yi = (L + U) / 2; source = "ci_midpoint"; }
+        else if (yi < L || yi > U) fail("est lies outside its confidence limits.");
+        const se = (U - L) / (2 * upperQ((1 - level) / 2, df)); vi = se * se;
+      } else {
+        const p = number("pval", true);
+        if (!(p > 0 && p < 1)) fail("pval must lie strictly between 0 and 1.");
+        if (yi === 0) fail("est = 0 cannot be combined with a p-value.");
+        const se = Math.abs(yi) / upperQ(p / 2, df); vi = se * se;
+      }
+      if (!finite(vi) || !(vi > 0) || !finite(1 / vi)) fail("the sampling variance is outside the numeric range.");
+      const ex = raw("exclude").trim();
+      if (!["", "0", "1"].includes(ex)) fail("exclude must be 0, 1 or empty.");
+      const yt = raw("year").trim();
+      let year = null;
+      if (yt !== "") { if (!/^\d+$/.test(yt) || Number(yt) < 1 || Number(yt) > 9999) fail("year must be an integer from 1 to 9999."); year = Number(yt); }
+      const order = number("order", false);
+      const g = raw("group");
+      return { label: col("label") < 0 ? "Row " + row : raw("label"), yi: yi, vi: vi, year: year,
+        group: g === "" ? "(ungrouped)" : g, order: order, excluded: ex === "1", source: source };
+    });
+    return { header: header, rows: rows };
+  }
+
+  function hsk(yi, vi) {
+    const k = yi.length; let W = 0, Wy = 0;
+    for (let i = 0; i < k; i++) { W += 1 / vi[i]; Wy += yi[i] / vi[i]; }
+    const mu = Wy / W; let Q = 0; for (let i = 0; i < k; i++) Q += (yi[i] - mu) * (yi[i] - mu) / vi[i];
+    return Math.max(0, (Q * k / (k - 1) - k) / W);
+  }
+
+  function fit(rows, members, method, fixedTau2) {
+    const k = members.length, yi = members.map(m => rows[m].yi), vi = members.map(m => rows[m].vi);
+    const out = { k: k, members: members.slice(), tau2: null, tau2_source: null, tau: null, est: null, se: null,
+      ci_lo: null, ci_hi: null, ci_rule: k === 1 ? "z_k1" : "z", dist: "normal", Q: null, Q_df: k - 1, Q_p: null,
+      status: "OK", reason: null };
+    try {
+      const core = global.AlmMaCore;
+      let t2, src;
+      if (method === "FIXED") { t2 = fixedTau2; src = "fixed"; }
+      else if (method === "FE") { t2 = 0; src = "fixed"; }
+      else if (k === 1) { t2 = 0; src = "boundary_k1"; }
+      else {
+        src = "estimated";
+        t2 = method === "HSk" ? hsk(yi, vi) : method === "DL" ? core.tau2DL(yi, vi) :
+          (method === "PM" || method === "EB") ? core.tau2PM(yi, vi) : method === "HE" ? core.tau2HE(yi, vi) :
+          method === "HS" ? core.tau2HS(yi, vi) : core.tau2SJ(yi, vi);
+      }
+      if (!finite(t2) || t2 < 0) throw Error("invalid tau2");
+      let W = 0, Wy = 0, W0 = 0, W0y = 0;
+      for (let i = 0; i < k; i++) { const w = 1 / (vi[i] + t2); W += w; Wy += w * yi[i]; W0 += 1 / vi[i]; W0y += yi[i] / vi[i]; }
+      const est = Wy / W, se = Math.sqrt(1 / W), mu0 = W0y / W0;
+      let Q = 0; for (let i = 0; i < k; i++) Q += (yi[i] - mu0) * (yi[i] - mu0) / vi[i];
+      if (![est, se, Q].every(finite)) throw Error("non-finite fit");
+      Object.assign(out, { tau2: t2, tau2_source: src, tau: Math.sqrt(t2), est: est, se: se,
+        ci_lo: est - Z * se, ci_hi: est + Z * se, Q: Q, Q_p: k > 1 ? chi2Upper(Q, k - 1) : null });
+    } catch (error) {
+      Object.assign(out, { tau2: null, tau2_source: null, tau: null, est: null, se: null, ci_lo: null, ci_hi: null,
+        Q: null, Q_p: null, status: "UNDEFINED", reason: "FIT_FAILED" });
+    }
+    return out;
+  }
+
+  function stat(id, label, f) {
+    const o = { id: id, label: label }; for (const key of STAT_KEYS) if (!(key in o)) o[key] = f[key]; return o;
+  }
+
+  function analyze(text, s) {
+    s = s || {};
+    const settings = { format: s.format, level_ci: s.format === "ci" ? Number(String(s.level_ci).trim()) : null,
+      view: s.view, order: s.order, desc: !!s.desc, collapse: !!s.collapse, method: s.method, tau2: null };
+    if (!["cumulative", "subgroup"].includes(settings.view)) throw Error("Choose the cumulative or subgroup view.");
+    if (!METHODS.includes(settings.method)) throw Error("Choose a heterogeneity estimator.");
+    if (settings.method === "FIXED") {
+      const t = String(s.tau2 == null ? "" : s.tau2).trim(), v = NUM.test(t) ? Number(t) : NaN;
+      if (!(finite(v) && v >= 0)) throw Error("Fixed tau2 must be a number of 0 or more.");
+      settings.tau2 = v;
+    }
+    const table = parseTable(text, s), rows = table.rows;
+    const keep = rows.map((r, i) => i).filter(i => !rows[i].excluded);
+    if (keep.length < 2) throw Error("Fewer than 2 rows remain after exclusion.");
+    const result = { schema: VERSION, app_version: global.AlmBuildInfo && typeof global.AlmBuildInfo.version === "string" ?
+      global.AlmBuildInfo.version : "unknown", settings: settings, rows: rows, not_in_this_batch: NOT_IN_BATCH.slice() };
+    if (settings.view === "cumulative") {
+      if (!ORDERS.includes(settings.order)) throw Error("Choose a cumulative order.");
+      if (settings.collapse && settings.order === "row") throw Error("To collapse tied keys, choose an order key other than row order.");
+      if (settings.order === "custom" && !table.header.includes("order")) throw Error("Custom order needs an order column.");
+      const keyOf = i => settings.order === "row" ? i : settings.order === "vi" ? rows[i].vi :
+        settings.order === "effect" ? rows[i].yi : settings.order === "year" ? rows[i].year : rows[i].order;
+      for (const i of keep) if (keyOf(i) === null) throw Error("Row " + (i + 1) + ": no " + (settings.order === "custom" ? "order value" : "year") + " for the chosen order.");
+      const sorted = keep.slice().sort((a, b) => settings.desc ? keyOf(b) - keyOf(a) : keyOf(a) - keyOf(b));
+      const steps = [];
+      for (let j = 0; j < sorted.length; j++) {
+        if (settings.collapse && j + 1 < sorted.length && keyOf(sorted[j + 1]) === keyOf(sorted[j])) continue;
+        const members = sorted.slice(0, j + 1);
+        steps.push(stat("step" + (steps.length + 1), rows[sorted[j]].label, fit(rows, members, settings.method, settings.tau2)));
+      }
+      result.steps = steps;
+    } else {
+      const names = Array.from(new Set(keep.map(i => rows[i].group))).sort();
+      if (names.length < 2) throw Error("The subgroup view needs at least two groups among the retained rows.");
+      result.groups = names.map(g => stat(g, g, fit(rows, keep.filter(i => rows[i].group === g), settings.method, settings.tau2)));
+      result.overall = stat("overall", "Overall", fit(rows, keep, settings.method, settings.tau2));
+    }
+    result.excluded = rows.map((r, i) => i).filter(i => rows[i].excluded);
+    return result;
+  }
+
+  // Rectangular CSV: one line per step / group / overall; cells that a spreadsheet would run are neutralised.
+  function csv(result) {
+    const cols = ["schema", "view", "format", "method", "fixed_tau2", "order", "desc", "collapse", "scope"].concat(STAT_KEYS);
+    const cell = v => {
+      let t = v == null ? "" : Array.isArray(v) ? v.join(" ") : String(v);
+      if (/^[=+@\t\r]/.test(t)) t = "'" + t;
+      return '"' + t.replace(/"/g, '""') + '"';
+    };
+    const s = result.settings, base = [result.schema, s.view, s.format, s.method, s.tau2, s.order, s.desc, s.collapse];
+    const items = s.view === "cumulative" ? result.steps.map(x => ["step", x]) :
+      result.groups.map(x => ["group", x]).concat([["overall", result.overall]]);
+    return [cols.map(cell).join(",")].concat(items.map(([scope, x]) =>
+      base.concat([scope], STAT_KEYS.map(k => x[k])).map(cell).join(","))).join("\r\n") + "\r\n";
+  }
+
+  // R script that recomputes the analysis with metafor from the parsed rows (yi, vi as converted here).
+  function rscript(result) {
+    const s = result.settings, f = x => x === null ? "NA" : Number(x).toPrecision(17);
+    const str = x => '"' + String(x).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r") + '"';
+    const rows = result.rows;
+    const key = s.order === "row" ? rows.map((r, i) => i + 1) : s.order === "vi" ? rows.map(r => r.vi) :
+      s.order === "effect" ? rows.map(r => r.yi) : s.order === "year" ? rows.map(r => r.year) : rows.map(r => r.order);
+    const call = s.method === "FIXED" ? "rma(yi, vi, tau2 = " + f(s.tau2) + ")" : s.method === "FE" ? 'rma(yi, vi, method = "EE")' :
+      'if (length(yi) == 1) rma(yi, vi, method = "' + s.method + '") else rma(yi, vi, method = "' + s.method +
+      '", control = list(threshold = 1e-13, maxiter = 10000, stepadj = 0.5, tol = 1e-14, tau2.max = max(1, 100 * var(yi))))';
+    const L = ["# Extended analysis (" + result.schema + "), recomputed with metafor. Rows as parsed by the page:",
+      "# yi, vi are on the analysis scale; vi was derived from the supplied " + s.format + " column(s).",
+      "library(metafor)",
+      "d <- data.frame(label = c(" + rows.map(r => str(r.label)).join(", ") + "),",
+      "  yi = c(" + rows.map(r => f(r.yi)).join(", ") + "),",
+      "  vi = c(" + rows.map(r => f(r.vi)).join(", ") + "),",
+      "  key = c(" + key.map(f).join(", ") + "),",
+      "  group = c(" + rows.map(r => str(r.group)).join(", ") + "),",
+      "  excluded = c(" + rows.map(r => r.excluded ? "TRUE" : "FALSE").join(", ") + "), stringsAsFactors = FALSE)",
+      "d <- d[!d$excluded, ]",
+      "fit1 <- function(yi, vi) " + call,
+      "show <- function(id, f) cat(id, f$k, format(f$beta[1], digits = 10), format(f$se, digits = 10), format(f$ci.lb, digits = 10),",
+      "  format(f$ci.ub, digits = 10), format(f$tau2, digits = 10), format(f$QE, digits = 10), \"\\n\")"];
+    if (s.view === "cumulative") L.push(
+      "o <- order(" + (s.desc ? "-d$key" : "d$key") + ")   # ties keep row order",
+      "ends <- " + (s.collapse ? "which(c(diff(d$key[o]) != 0, TRUE))" : "seq_along(o)"),
+      "for (j in seq_along(ends)) { m <- o[seq_len(ends[j])]; show(paste0(\"step\", j), fit1(d$yi[m], d$vi[m])) }");
+    else L.push(
+      "for (g in sort(unique(d$group), method = \"radix\")) { m <- d$group == g; show(g, fit1(d$yi[m], d$vi[m])) }",
+      "show(\"overall\", fit1(d$yi, d$vi))");
+    return L.join("\n") + "\n";
+  }
+
+  global.AlmCsx = Object.freeze({ VERSION: VERSION, parse: parse, analyze: analyze, csv: csv, rscript: rscript,
+    _special: Object.freeze({ qnorm: qnorm, qtUpper: qtUpper, chi2Upper: chi2Upper }) });
+})(window);
+</script>
+<script id="csx-ui">
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const panel = el("csx-panel");
+  panel.addEventListener("toggle", function () {
+    if (!panel.open || panel.dataset.ready) return;
+    panel.dataset.ready = "1";
+    const template = el("csx-controls");
+    panel.appendChild(template.content.cloneNode(true));
+    template.remove();
+    const message = el("csx-message"), steps = el("csx-steps"), groups = el("csx-groups");
+    const method = el("csx-method"), tau2 = el("csx-tau2");
+    let result = null;
+    function invalidate() {
+      result = null;
+      el("csx-json").disabled = el("csx-csv").disabled = el("csx-r").disabled = true;
+      steps.tBodies[0].replaceChildren(); groups.tBodies[0].replaceChildren();
+      steps.hidden = groups.hidden = true;
+      message.textContent = "Inputs changed. Run the extended analysis to update results.";
+    }
+    function syncMethod() { tau2.disabled = method.value !== "FIXED"; }
+    panel.addEventListener("input", invalidate);
+    panel.addEventListener("change", invalidate);
+    method.addEventListener("change", syncMethod);
+    const show = x => x === null || x === undefined ? "not available" : x.toFixed(4);
+    function addRow(body, cells) {
+      const tr = document.createElement("tr");
+      for (const c of cells) { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); }
+      body.appendChild(tr);
+    }
+    function cells(x, first, added) {
+      return [first, added, String(x.k), show(x.est), show(x.se), show(x.ci_lo), show(x.ci_hi), show(x.tau2), show(x.tau),
+        show(x.Q), String(x.Q_df), show(x.Q_p), x.status === "OK" ? "computed" : "undefined (" + x.reason + ")"];
+    }
+    el("csx-run").addEventListener("click", function () {
+      invalidate();
+      try {
+        result = window.AlmCsx.analyze(el("csx-data").value, { format: el("csx-format").value,
+          level_ci: el("csx-level-ci").value, view: el("csx-view").value, order: el("csx-order").value,
+          desc: el("csx-desc").checked, collapse: el("csx-collapse").checked, method: method.value, tau2: tau2.value });
+        const s = result.settings;
+        if (s.view === "cumulative") {
+          let prev = 0;
+          for (const x of result.steps) {
+            const added = x.members.slice(prev).map(i => result.rows[i].label).join("; ");
+            prev = x.members.length; addRow(steps.tBodies[0], cells(x, x.id.replace("step", ""), added));
+          }
+          steps.hidden = false;
+        } else {
+          for (const x of result.groups) addRow(groups.tBodies[0], cells(x, x.label, String(x.members.length)));
+          addRow(groups.tBodies[0], cells(result.overall, "Overall", String(result.overall.members.length)));
+          groups.hidden = false;
+        }
+        const undef = (s.view === "cumulative" ? result.steps : result.groups.concat([result.overall]))
+          .filter(x => x.status !== "OK").length;
+        const ex = result.excluded.length ? " Excluded rows: " + result.excluded.map(i => (i + 1) + " (" + result.rows[i].label + ")").join(", ") + "." : "";
+        const mid = result.rows.some(r => r.source === "ci_midpoint") ? " Missing estimates were set to the midpoint of their limits." : "";
+        message.textContent = "Computed " + (s.view === "cumulative" ? result.steps.length + " cumulative steps" :
+          result.groups.length + " groups and the overall fit") + "; " + s.method + (s.method === "FIXED" ? " (tau2 = " + s.tau2 + ")" : "") +
+          ", z interval, 95%." + (undef ? " " + undef + " fit(s) undefined." : "") + ex + mid + " " + result.schema + ".";
+        el("csx-json").disabled = el("csx-csv").disabled = el("csx-r").disabled = false;
+      } catch (error) {
+        result = null;
+        message.textContent = "Extended analysis refused: " + error.message;
+      }
+    });
+    function download(kind) {
+      if (!result) return;
+      const text = kind === "json" ? JSON.stringify(result, null, 2) + "\n" : kind === "csv" ? window.AlmCsx.csv(result) : window.AlmCsx.rscript(result);
+      const type = kind === "json" ? "application/json" : kind === "csv" ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8";
+      const url = URL.createObjectURL(new Blob([text], { type: type })), link = document.createElement("a");
+      link.href = url; link.download = "cumsub-extended." + kind;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    el("csx-json").addEventListener("click", () => download("json"));
+    el("csx-csv").addEventListener("click", () => download("csv"));
+    el("csx-r").addEventListener("click", () => download("R"));
   });
 })();
 </script>
