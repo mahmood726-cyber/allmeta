@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 
 function node(id) {
-  const n = { id, textContent: '', innerHTML: '', hidden: false, disabled: false, dataset: {}, children: [], listeners: {},
+  const n = { id, style: {}, textContent: '', innerHTML: '', hidden: false, disabled: false, dataset: {}, children: [], listeners: {},
     append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; },
     addEventListener(e, f) { (this.listeners[e] = this.listeners[e] || []).push(f); }, click() {}, remove() {} };
   n.tHead = { replaceChildren(...c) { n.head = c; } };
@@ -64,7 +64,7 @@ for (const [name, studies] of [['homogeneous', HOMO], ['heterogeneous', HET]]) f
   test(`${name} ${model}: six statistics of every res column match brute force`, () => {
     const { S } = load(captured(studies, model)), s = S.derive(captured(studies, model));
     assert.equal(s.n, 2 ** studies.length - 1);
-    const keys = s.table.map(r => r.key);
+    const keys = [...s.table.map(r => r.key)];
     assert.deepEqual(keys, model === 'DL' ? ['k', 'QE', 'I2', 'H2', 'tau2', 'tau', 'estimate'] : ['k', 'QE', 'I2', 'H2', 'estimate']);
     const subs = captured(studies, model).points;
     const col = {
