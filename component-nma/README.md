@@ -27,13 +27,16 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 
 ## Statistical scope
 
-One additive random-effects model is fitted with a generalized DL moment
-estimator and normal 95% intervals. Only the whole label `control` denotes an
+An additive random-effects model (default) or common-effect model is fitted
+with a generalized DL moment estimator (or a preset tau) and normal intervals
+at a chosen level (default 95%). Only the whole label `control` denotes an
 empty intervention; `+` splits other labels into lowercase components. The
 component contrast design must have full column rank, even for disconnected
-treatment networks. There is no common-effect selector, p-value display,
-standard NMA comparison, or additivity-difference test. Q, its residual df,
-and tau-squared are exposed in data exports. Zero residual df gives null tau2
+treatment networks. Optional z statistics and two-sided p-values, the p-value of the additive Q
+and I-squared with its interval follow netmeta::discomb (common, level.ma,
+tau.preset). There is no standard NMA comparison or additivity-difference
+test. Q, its residual df, tau-squared, tau, I-squared and the test columns
+are exposed in data exports. Zero residual df gives null tau2
 and sampling-variance effect intervals. Failed inputs clear tables, plot and
 export state. JSON/CSV/Markdown and prose reports are generic results exports;
 this page does not supply a signed receipt or build-identity field.
