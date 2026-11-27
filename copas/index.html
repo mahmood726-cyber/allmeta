@@ -52,6 +52,15 @@
                padding-top: 0.75rem; border-top: 1px dashed var(--border); align-items: center; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+    input[type="text"], .par-select { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
+      background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
+    #par-more summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+    #par-more fieldset { border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.7rem; margin: 0.5rem 0 0; }
+    #par-more legend { font-size: 0.8rem; font-weight: 600; }
+    #conv-src { min-height: 6rem; }
+    #par-panel { grid-column: 1 / -1; }
+    #par-panel h3 { font-size: 0.8rem; margin: 0.75rem 0 0.35rem; color: var(--muted); }
+    #par-titles p { margin: 0 0 0.25rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <!-- Cycle 2.8 shared UX modules — wired per RETROFIT_AUDIT.md:
@@ -66,6 +75,7 @@
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/copas-core.js"></script>
+  <script src="../shared/copas-input.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
@@ -131,6 +141,39 @@
         <button type="button" id="btn-bus-save" style="flex:1" title="Save current studies to the shared ma-studies-v1 bus">Save to bus</button><button type="button" id="btn-verify-in-r" title="Push current studies to the shared bus and open WebR Validator pre-loaded with metafor — independent R verification in your browser." style="background:#2a6cae;color:#fff;border:1px solid #2a6cae;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">Verify in R</button><button type="button" id="btn-truthcert" title="Download an HMAC-signed TruthCert receipt of the current studies &mdash; re-verifiable offline with your signing key." style="background:#7c3aed;color:#fff;border:1px solid #7c3aed;border-radius:6px;padding:0.45rem 0.85rem;font-weight:600;cursor:pointer;">TruthCert receipt</button><button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit;">&#128273; Key</button>
       </div>
 
+      <details id="par-more" style="margin-top:0.75rem">
+        <summary>Study labels, titles and other input forms</summary>
+        <p style="font-size:0.8rem;color:var(--muted);margin:0.4rem 0">A study label is whatever follows the effect and its SE on a line (<code>0.25, 0.08, Smith 2001</code>); a line without one is labelled by its position, as R does.</p>
+        <label for="opt-title"><span>Title (<code>title</code>)</span>
+          <input id="opt-title" type="text" autocomplete="off" spellcheck="false"></label>
+        <label for="opt-complab"><span>Comparison label (<code>complab</code>)</span>
+          <input id="opt-complab" type="text" autocomplete="off" spellcheck="false"></label>
+        <label for="opt-outclab"><span>Outcome label (<code>outclab</code>)</span>
+          <input id="opt-outclab" type="text" autocomplete="off" spellcheck="false"></label>
+        <fieldset>
+          <legend>Convert study data to effect, SE</legend>
+          <label for="conv-mode"><span>Input form</span>
+            <select id="conv-mode" class="par-select">
+              <option value="binary" selected>2&times;2 table: events, n (experimental), events, n (control)</option>
+              <option value="continuous">Two-arm continuous: n, mean, SD (experimental), n, mean, SD (control)</option>
+              <option value="ci">Effect with confidence limits: effect, lower, upper</option>
+            </select></label>
+          <label for="conv-sm"><span>Effect measure</span>
+            <select id="conv-sm" class="par-select"></select></label>
+          <label for="conv-level"><span>Level of the confidence limits</span>
+            <input id="conv-level" type="number" value="0.95" min="0.5" max="0.999" step="0.01"></label>
+          <label for="conv-ratio"><input id="conv-ratio" type="checkbox"> Limits and effect are ratios (their logs are used)</label>
+          <label for="conv-src"><span>One study per line, fields separated by commas or tabs; an optional label last. Blank lines and lines starting with # are ignored.</span>
+            <textarea id="conv-src" spellcheck="false"></textarea></label>
+          <button type="button" id="btn-convert" style="width:100%">Convert into the study list and fit</button>
+          <div id="conv-msg" role="status" aria-live="polite" data-state="idle" style="font-size:0.8rem;margin-top:0.4rem"></div>
+          <table>
+            <thead><tr><th scope="col">Line</th><th scope="col">Result</th><th scope="col">Label</th><th scope="col">Effect</th><th scope="col">SE</th></tr></thead>
+            <tbody id="conv-out"></tbody>
+          </table>
+        </fieldset>
+      </details>
+
       <!-- axis-controls mount (y-axis) -->
       <div id="alm-axis-mount" style="margin-top:0.75rem"></div>
 
@@ -168,6 +211,25 @@
     
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
+    <section class="panel" id="par-panel" data-state="fitting" aria-labelledby="par-h">
+      <h2 id="par-h">More of the fit (as in metasens)</h2>
+      <div id="par-err" class="note" role="status" aria-live="polite" style="display:none"></div>
+      <div id="par-titles"></div>
+      <h3>Unadjusted random-effects estimate</h3>
+      <table><tbody id="par-unadj"></tbody></table>
+      <h3>Selection-model grid (<code>summary.copas</code>)</h3>
+      <table><tbody id="par-summary"></tbody></table>
+      <h3>Studies used</h3>
+      <div id="par-label-note" class="note" role="note" style="display:none"></div>
+      <table>
+        <thead><tr><th scope="col">#</th><th scope="col">Label</th><th scope="col">Effect</th><th scope="col">SE</th></tr></thead>
+        <tbody id="par-labels"></tbody>
+      </table>
+      <div class="actions">
+        <span style="font-size:0.8rem;color:var(--muted)">Export these:</span>
+        <div id="par-export-mount"></div>
+      </div>
+    </section>
   </main>
   <footer>
     Copas JB. What works?: Selectivity models and meta-analysis. <em>J R Stat Soc Ser A</em> 1999;162:95&#8211;109 (seminal selection-model paper); Copas JB, Shi JQ. Meta-analysis, funnel plots and sensitivity analysis. <em>Biostatistics</em> 2000;1:247&#8211;262 (extension). <strong>Implementation:</strong> <code>shared/copas-core.js</code> ports the whole of <code>metasens::copas()</code> (metasens 1.5-3) &#8212; the &#947; grids, the <code>ngrid</code>&#215;<code>ngrid</code> profile-MLE contour surface, R&#8217;s own <code>contourLines()</code> and <code>pretty()</code> machinery, the approximate orthogonal line with its per-contour regressions, the four-parameter residual-selection-bias fit (<code>pval.rsb</code>) and metasens&#8217;s <code>TE.adjust</code> selection rule. <strong>Where it differs:</strong> the box-constrained maximisation is a projected-gradient routine, not R&#8217;s <code>L-BFGS-B</code>; because <code>optim</code>&#8217;s default <code>factr</code> stops about 2&#215;10<sup>-9</sup> short in the objective, the two do not report bit-identical maximum-likelihood values. Stage 5 (the four-parameter residual-bias fit behind <code>pval.rsb</code>) differs the same way, and in a direction worth knowing: where this port converges further than metasens, <code>pval.rsb</code> comes out <em>smaller</em>, which can move the selected point down the orthogonal line or make the adjusted estimate be withheld where metasens reports one. <strong>What is checked, and where it falls short:</strong> the committed suite checks every deterministic stage against R to 1e-9 on one reference dataset (<code>metadat::dat.hackshaw1998</code>, k&nbsp;=&nbsp;37) in three configurations, and the profile MLE against a separate <code>metasens</code> oracle on a second dataset (<code>copas/tests/fixtures/copas-oracle.json</code>, driven in a browser by <code>hub/shared/tests/copas-parity.spec.mjs</code> and in Node by <code>copas/tests/copas-oracle.test.mjs</code>). The validation archive extends this to 46 inputs &#8212; and reports that the objective attained here is <em>worse</em> than metasens&#8217;s at 84 of 42,498 comparable grid points, in 16 of 138 configurations. That was a pre-registered requirement and the archive records it as <strong>not met</strong>; see its <code>DEVIATIONS.md</code>. Neither optimiser dominates the other. <strong>What it costs:</strong> a fit is <code>ngrid</code>&#215;<code>ngrid</code> profile maximum-likelihood maximisations on the main thread of this tab &#8212; 400 at the default. Measured under Node 24: about 3.7&nbsp;s for the ten studies this page loads with, and about 7.9&nbsp;s for <code>dat.hackshaw1998</code> (k&nbsp;=&nbsp;37); a browser is the same order. The elapsed time of each fit is reported above the results. Changing the y-axis range only redraws the chart; changing <code>ngrid</code>, the &#964;&sup2; method, <code>sign.rsb</code> or the CI level refits, and those controls are debounced. <strong>Small k:</strong> this app warns below k&nbsp;=&nbsp;15 and treats 3&nbsp;&#8804;&nbsp;k&nbsp;&lt;&nbsp;15 output as illustrative rather than refusing it; k&nbsp;&#8805;&nbsp;15 is this project&#8217;s own operating threshold, not a published one.
@@ -217,6 +279,9 @@
     // below and the CSV upload in __almCopasLoad -- use the same one, and so
     // that it can be tested without a browser. Do not re-implement it here.
     var num = CC.parseNumToken;
+    // shared/copas-input.js: optional. Without it the existing outputs are
+    // unaffected and only the parity panel reports that it cannot be shown.
+    var PI = window.AlmCopasInput || null;
 
     function parse(text) {
       return text.split(/\r?\n/).map(function (l) {
@@ -224,7 +289,10 @@
         if (toks.length < 2) return null;
         var te = num(toks[0]), se = num(toks[1]);
         if (!Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
-        return { te: te, se: se };
+        // P21: the study label is additive; which rows are accepted does not change.
+        // (window.*, not the PI alias: hub/shared/tests/hero-sweep-contract.cjs runs this
+        // function extracted, with only CC and num in scope.)
+        return { te: te, se: se, label: window.AlmCopasInput ? window.AlmCopasInput.lineLabel(l) : null };
       }).filter(Boolean);
     }
 
@@ -432,6 +500,7 @@
     // that is triggered by a user action goes through this; run() itself stays
     // synchronous so tests and the validation harness can call it directly.
     function runDeferred() {
+      parState('fitting');
       var o = readOpts();
       showStatus('Fitting the selection model: ' + o.ngrid + '×' + o.ngrid + ' = ' +
         (o.ngrid * o.ngrid) + ' profile maximum-likelihood fits. This runs in ' +
@@ -442,6 +511,7 @@
     }
 
     function runDebounced() {
+      parState('fitting');
       if (_debounceTimer) clearTimeout(_debounceTimer);
       _debounceTimer = setTimeout(function () {
         _debounceTimer = null;
@@ -526,6 +596,8 @@
         _sensResults = [];
         drawSens([]);
         showStatus('');
+        _parFit = null;
+        renderParity();
         return;
       }
 
@@ -641,6 +713,8 @@
 
       _sensResults = results;
       drawSens(results);
+      _parFit = { fit: fit, rows: rows, method: tauUsed };
+      renderParity();
 
       // The cost of what just happened, reported rather than left implicit.
       var t1 = (window.performance && performance.now) ? performance.now() : Date.now();
@@ -760,6 +834,184 @@
       svg.innerHTML = __svgParts.join('');
     }
 
+    // ==== P21 parity panel (lane p21par2) ====
+    // Outputs metasens gives that the page did not show: study labels, title /
+    // complab / outclab, summary.copas's grid block, the unadjusted random-
+    // effects CI and p-value; and the 2x2 / two-arm continuous / effect+CI
+    // input forms. Every value reaches the DOM through textContent, with the
+    // exact number in data-v (shortest round trip), and the same numbers in
+    // window.__almCopasParity(). Nothing here changes an existing output.
+    var _parFit = null, _parExport = null, _lastConversion = null;
+    var TEXT_MAX = 200;
+    function parEl(id) { return document.getElementById(id); }
+    function parState(st) { var p = parEl('par-panel'); if (p) p.setAttribute('data-state', st); }
+    function clearKids(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
+    function encNum(x) {
+      if (typeof x !== 'number') return x;
+      return Number.isNaN(x) ? 'NaN' : x === Infinity ? 'Inf' : x === -Infinity ? '-Inf' : x;
+    }
+    function showNum(x, d) {
+      if (!Number.isFinite(x)) return Number.isNaN(x) ? '\u2014' : (x > 0 ? '\u221e' : '\u2212\u221e');
+      return x.toFixed(d === undefined ? 4 : d);
+    }
+    function showP(p) { return !Number.isFinite(p) ? '\u2014' : (p < 0.0001 ? '<0.0001' : p.toFixed(4)); }
+    function valueCell(tr, x, key, shown) {
+      var td = document.createElement('td');
+      td.textContent = shown !== undefined ? shown : showNum(x);
+      td.setAttribute('data-k', key);
+      td.setAttribute('data-v', String(encNum(x)));
+      tr.appendChild(td);
+    }
+    function headRow(tbody, label) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.setAttribute('scope', 'row');
+      th.style.textTransform = 'none'; th.style.letterSpacing = '0';
+      th.textContent = label;
+      tr.appendChild(th); tbody.appendChild(tr);
+      return tr;
+    }
+    function parRefuse(why) {
+      var err = parEl('par-err');
+      if (err) { err.textContent = why; err.style.display = 'block'; }
+      _parExport = null;
+      parState('refused');
+    }
+    function renderParity() {
+      ['par-unadj', 'par-summary', 'par-labels', 'par-titles'].forEach(function (id) { clearKids(parEl(id)); });
+      var err = parEl('par-err'), note = parEl('par-label-note');
+      if (err) { err.textContent = ''; err.style.display = 'none'; }
+      if (note) { note.textContent = ''; note.style.display = 'none'; }
+      _parExport = null;
+      if (!PI) return parRefuse('Not shown: ../shared/copas-input.js did not load.');
+      if (!_parFit) return parRefuse('Not shown: there is no fit (see the message under "Adjusted estimate").');
+      var texts = {}, names = { title: 'Title', complab: 'Comparison label', outclab: 'Outcome label' };
+      for (var key in names) {
+        var el = parEl('opt-' + key), v = el ? el.value : '';
+        if (!PI.textOk(v, TEXT_MAX))
+          return parRefuse('Not shown: the ' + names[key].toLowerCase() + ' is ' + Array.from(v).length +
+                           ' characters long; at most ' + TEXT_MAX + ' are accepted.');
+        texts[key] = v;
+      }
+      var fit = _parFit.fit, rows = _parFit.rows;
+      var tbox = parEl('par-titles');
+      for (var tk in names) if (texts[tk]) {
+        var p = document.createElement('p');
+        var b = document.createElement('strong'); b.textContent = names[tk] + ': ';
+        var sp = document.createElement('span'); sp.setAttribute('data-k', tk); sp.textContent = texts[tk];
+        p.appendChild(b); p.appendChild(sp); tbox.appendChild(p);
+      }
+      var pct = fit.level_ma * 100;
+      var pctLabel = (pct === Math.round(pct) ? String(Math.round(pct)) : String(pct)) + '%';
+      var u = PI.unadjusted(fit), ut = parEl('par-unadj'), tr;
+      valueCell(headRow(ut, 'Pooled effect (\u03c4\u00b2 start: ' + _parFit.method + ')'), u.TE, 'TE_random');
+      valueCell(headRow(ut, 'Standard error'), u.seTE, 'seTE_random');
+      tr = headRow(ut, pctLabel + ' CI (z)');
+      valueCell(tr, u.lower, 'lower_random'); valueCell(tr, u.upper, 'upper_random');
+      valueCell(headRow(ut, 'z statistic'), u.statistic, 'statistic_random');
+      valueCell(headRow(ut, 'p-value'), u.p, 'pval_random', showP(u.p));
+      valueCell(headRow(ut, '\u03c4'), u.tau, 'tau');
+      var sb = PI.summaryBlock(fit), st = parEl('par-summary');
+      tr = headRow(st, 'Range of \u03b30 (min, max)');
+      valueCell(tr, sb.gamma0_range[0], 'gamma0_range.0'); valueCell(tr, sb.gamma0_range[1], 'gamma0_range.1');
+      tr = headRow(st, 'Range of \u03b31 (min, max)');
+      valueCell(tr, sb.gamma1_range[0], 'gamma1_range.0'); valueCell(tr, sb.gamma1_range[1], 'gamma1_range.1');
+      valueCell(headRow(st, 'Largest standard error'), sb.seTE_max, 'seTE_max');
+      tr = headRow(st, 'Range of the publication probability of the study with the largest SE (min, max)');
+      valueCell(tr, sb.publprob_range[0], 'publprob_range.0'); valueCell(tr, sb.publprob_range[1], 'publprob_range.1');
+      var lab = PI.studyLabels(rows.map(function (r) { return r.label; })), lt = parEl('par-labels');
+      rows.forEach(function (r, i) {
+        var row = document.createElement('tr');
+        var c0 = document.createElement('td'); c0.textContent = String(i + 1); row.appendChild(c0);
+        var c1 = document.createElement('td'); c1.setAttribute('data-k', 'label'); c1.textContent = lab.labels[i]; row.appendChild(c1);
+        valueCell(row, r.te, 'te'); valueCell(row, r.se, 'se');
+        lt.appendChild(row);
+      });
+      if (lab.cut.length && note) {
+        note.textContent = 'Label' + (lab.cut.length > 1 ? 's' : '') + ' of row' + (lab.cut.length > 1 ? 's ' : ' ') +
+          lab.cut.join(', ') + ' cut to ' + PI.LABEL_MAX + ' characters.';
+        note.style.display = 'block';
+      }
+      var srcNow = parEl('src') ? parEl('src').value : '';
+      _parExport = {
+        _schema: 'copas-parity-v1',
+        titles: texts,
+        labels: rows.map(function (r, i) { return { label: lab.labels[i], te: r.te, se: r.se }; }),
+        label_cut: lab.cut,
+        unadjusted: { method_tau: _parFit.method, level: u.level, TE: u.TE, seTE: u.seTE, lower: encNum(u.lower),
+                      upper: encNum(u.upper), statistic: encNum(u.statistic), p: encNum(u.p), tau: u.tau },
+        summary: { gamma0_range: sb.gamma0_range.map(encNum), gamma1_range: sb.gamma1_range.map(encNum),
+                   seTE_max: encNum(sb.seTE_max), publprob_range: sb.publprob_range.map(encNum) },
+        // Only while the study list is still exactly what the conversion wrote.
+        conversion: _lastConversion && _lastConversion.written === srcNow ? _lastConversion.record : null,
+        options: { ngrid: fit.ngrid, method_tau: _parFit.method, level_ma: fit.level_ma, sign_rsb: fit.sign_rsb }
+      };
+      parState('fitted');
+    }
+    window.__almCopasParity = function () { return _parExport ? JSON.parse(JSON.stringify(_parExport)) : null; };
+
+    function convSmOptions() {
+      var mode = parEl('conv-mode') ? parEl('conv-mode').value : 'binary';
+      var sel = parEl('conv-sm');
+      if (!sel || !PI) return;
+      clearKids(sel);
+      var names = { OR: 'Odds ratio (log)', RR: 'Risk ratio (log)', RD: 'Risk difference', ASD: 'Arcsine difference',
+                    MD: 'Mean difference', SMD: 'Standardised mean difference (Hedges g)', ROM: 'Ratio of means (log)', '': 'As given' };
+      PI.MEASURES[mode].forEach(function (m) {
+        var o = document.createElement('option'); o.value = m; o.textContent = names[m]; sel.appendChild(o);
+      });
+      sel.disabled = mode === 'ci';
+      var isCI = mode === 'ci';
+      if (parEl('conv-level')) parEl('conv-level').disabled = !isCI;
+      if (parEl('conv-ratio')) parEl('conv-ratio').disabled = !isCI;
+    }
+    function convMsg(text, st) {
+      var m = parEl('conv-msg');
+      if (m) { m.textContent = text; m.setAttribute('data-state', st); }
+    }
+    function doConvert() {
+      var out = parEl('conv-out');
+      clearKids(out);
+      if (!PI) return convMsg('Cannot convert: ../shared/copas-input.js did not load.', 'refused');
+      var mode = parEl('conv-mode').value, sm = parEl('conv-sm').value;
+      var level = num(parEl('conv-level').value), ratio = !!parEl('conv-ratio').checked;
+      if (mode === 'ci' && !(level > 0 && level < 1))
+        return convMsg('Not converted: the level of the confidence limits must be a number strictly between 0 and 1.', 'refused');
+      var res = PI.convert(parEl('conv-src').value, { mode: mode, sm: sm, level: level, ratio: ratio });
+      res.rows.forEach(function (r) {
+        var tr = document.createElement('tr');
+        tr.setAttribute('data-line', String(r.line)); tr.setAttribute('data-state', r.state);
+        tr.setAttribute('data-te', String(encNum(r.TE))); tr.setAttribute('data-se', String(encNum(r.seTE)));
+        var c = [String(r.line), r.state === 'ok' ? 'used' : r.state + ': ' + r.reason, r.label,
+                 r.state === 'refused' ? '' : showNum(r.TE, 6), r.state === 'refused' ? '' : showNum(r.seTE, 6)];
+        c.forEach(function (t) { var td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+        out.appendChild(tr);
+      });
+      if (res.refused) return convMsg('Not converted: ' + res.refused + '. The study list was not changed.', 'refused');
+      if (!res.lines.length) return convMsg('Not converted: no row gave a usable effect and SE. The study list was not changed.', 'refused');
+      if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
+      var written = res.lines.join('\n');
+      parEl('src').value = written;
+      var n = { ok: 0, excluded: 0, refused: 0 };
+      res.rows.forEach(function (r) { n[r.state]++; });
+      _lastConversion = { written: written, record: {
+        mode: mode, sm: mode === 'ci' ? null : sm, level: mode === 'ci' ? level : null, ratio: mode === 'ci' ? ratio : null,
+        rows: res.rows.map(function (r) { return { line: r.line, state: r.state, reason: r.reason, label: r.label,
+                                                   TE: encNum(r.TE), seTE: encNum(r.seTE) }; }) } };
+      convMsg('Converted ' + n.ok + ' row(s) into the study list' + (n.excluded ? ', ' + n.excluded + ' excluded' : '') +
+              (n.refused ? ', ' + n.refused + ' refused' : '') + '; fitting.', 'converted');
+      runDeferred();
+    }
+    if (parEl('conv-mode')) parEl('conv-mode').addEventListener('change', convSmOptions);
+    if (parEl('btn-convert')) parEl('btn-convert').addEventListener('click', doConvert);
+    ['opt-title', 'opt-complab', 'opt-outclab'].forEach(function (id) {
+      var el = parEl(id);
+      // Display only: never a refit. Redrawn from the stored fit.
+      if (el) el.addEventListener('input', function () { if (parEl('par-panel').getAttribute('data-state') !== 'fitting') renderParity(); });
+    });
+    convSmOptions();
+    // ==== end P21 parity panel ====
+
     // ---- snapshot/restore helpers for reset-undo ----
     function snapshot() {
       return {
@@ -871,6 +1123,12 @@
       target: '#alm-export-mount',
       basename: 'copas-results',
       getResults: function () { return window._almLastCopas ? window._almLastCopas() : {}; },
+    });
+
+    window.alm.resultsExport({
+      target: '#par-export-mount',
+      basename: 'copas-parity',
+      getResults: function () { return window.__almCopasParity() || {}; },
     });
 
     window.alm.urlState({ version: 1 });
