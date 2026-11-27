@@ -44,3 +44,18 @@ test('invalid confidence levels are refused', () => {
     assert.equal(r.status, 'refused', String(L)); assert.match(r.reason, /confidence level/i);
   }
 });
+test('negative-eigenvalue floor keeps a small positive eigenvalue beside a huge one (no cancellation)', () => {
+  const r = est._eigFloor([[1, 0], [0, 1e20]]);
+  assert.equal(r.neg, 0); near(r.P[0][0], 1, 1e-12, 'small eigenvalue kept'); near(r.P[1][1], 1e20, 1e-12, 'large');
+  const q = est._eigFloor([[2, 1], [1, 2]]); assert.deepEqual(q.P, [[2, 1], [1, 2]]);
+  const z = est._eigFloor([[-1, 0], [0, -2]]); assert.equal(z.neg, 2); near(z.P[0][0], Math.sqrt(2.220446049250313e-16), 1e-12, 'floored');
+});
+test('extreme but valid scales do not throw (2x2 inverse and determinant are scale-safe)', () => {
+  for (const s of [1e200, 1e-200]) {
+    const rs = [[1, 1, 2, 1, 0], [3, 1, 1, 1, 0], [2, 1, 5, 1, 0]].map(r => ({ y: [r[0] * Math.sqrt(s), r[2] * Math.sqrt(s)], v: [r[1] * s, r[3] * s], cov: r[4] * s }));
+    const f = { k: 3, mu: [2 * Math.sqrt(s), 2.6 * Math.sqrt(s)], G: [[0, 0], [0, 0]], muVcov: [[s / 3, 0], [0, s / 3]], logLik: 0 };
+    const r = est.compute(rs, f, 95);
+    assert.equal(r.status, 'ok', String(s));
+    for (const m of ['REML', 'MM', 'VC']) { assert.equal(r.estimators[m].status, 'ok', m + ' ' + s); assert.ok(r.estimators[m].blup.every(b => b.se.every(Number.isFinite)), m + ' blup se ' + s); }
+  });
+});
