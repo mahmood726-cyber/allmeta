@@ -161,6 +161,9 @@ A, D, -0.48, 0.14</textarea>
       <h3>Fixed-effect vs random-effects</h3>
       <div class="plus-table-wrap"><table class="plus-table" id="plus-cmp"><caption>The same tests under the three models (p-values; a dash means not estimable).</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Fixed-effect</th><th scope="col">DerSimonian-Laird</th><th scope="col">Paule-Mandel</th><th scope="col">Conclusion at 0.05</th></tr></thead><tbody id="plus-cmp-body"></tbody></table></div>
       <p id="plus-cmp-summary"></p>
+      <h3>Network estimates, direct evidence and Q decomposition</h3>
+      <p class="plus-sub">The same analysis as above, in netmeta's netsplit and decomp.design form: network estimates, the proportion of direct evidence and 95% confidence intervals per split comparison, heterogeneity with I², and the design-by-treatment Q split into within- and between-design parts.</p>
+      <div id="plus-ns-more" aria-live="polite"></div>
       <h3>Methods and Results text</h3>
       <div id="plus-methods-text"></div>
       <p><button type="button" class="plus-btn" id="plus-copy">Copy Methods + Results</button><button type="button" class="plus-btn" id="plus-r">Download R script (self-verifying)</button><button type="button" class="plus-btn" id="plus-r-loo">R script with leave-one-out refits</button></p>
@@ -961,6 +964,7 @@ A, D, -0.48, 0.14</textarea>
 <script src="plus-core.js"></script>
 <script src="plus-examples.js"></script>
 <script src="plus-ui.js"></script>
+<script src="plus-netsplit.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
