@@ -148,3 +148,19 @@ def test_exclusion_and_subgroup_fits():
 def test_refusals_name_the_reason(csv, settings, fragment):
     res, = engine([dict(csv=csv, settings=dict(BASE, **{"format": "se", **settings}))])
     assert "refused" in res and fragment in res["refused"].lower(), res
+
+
+def test_review_fixes_ci_without_est_column_tails_and_group_collision():
+    # Codex review (lane p14parapp1): an est column is optional for CI input; extreme t tails must not overflow;
+    # a literal "(ungrouped)" group may not silently merge with empty groups; df above 1e6 is refused.
+    out = engine([
+        dict(csv="label,lower,upper\na,0,.5\nb,.1,.8", settings=dict(BASE, format="ci")),
+        dict(csv="label,est,pval,df\na,1e150,1e-160,1\nb,.2,.3,", settings=dict(BASE, format="p")),
+        dict(csv="label,est,se,group\na,0,1,\nb,10,1,(ungrouped)\nc,1,1,A", settings=dict(BASE, format="se", view="subgroup")),
+        dict(csv="label,est,lower,upper,df\na,.1,0,.5,2e6\nb,.3,.1,.7,4", settings=dict(BASE, format="ci")),
+    ])
+    assert [r["yi"] for r in out[0]["rows"]] == [0.25, 0.45]
+    se = math.sqrt(out[1]["rows"][0]["vi"])          # Cauchy: q = tan(pi/2 - pi*5e-161)
+    assert close(se, 1e150 / (1 / math.tan(math.pi * 5e-161)), 1e-12), se
+    assert "refused" in out[2] and "(ungrouped)" in out[2]["refused"]
+    assert "refused" in out[3] and "df" in out[3]["refused"]
