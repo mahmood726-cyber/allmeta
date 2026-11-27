@@ -519,7 +519,8 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
         const tests = list => Object.fromEntries(list.map(r => [r.name, { lo: r.lo, hi: r.hi, z: finite(r.z), p: finite(r.p) }]));
         _lastCnma = {
           inactive: document.getElementById("inactive").value,
-          comps: f.comps, tau2: f.tau2, Q: f.Q, df: f.df,
+          comps: f.comps, // With a preset, netmeta reports tau = tau.preset; the default keeps the DL estimate.
+          tau2: res.tauPreset === null ? f.tau2 : res.tau2, Q: f.Q, df: f.df,
           components: Object.fromEntries(compRows.map(r => [r.name, { est: r.e, se: r.se }])),
           combinations: Object.fromEntries(intRows.map(r => [r.name, { est: r.e, se: r.se }])),
           model: res.model, level: res.level, tau_preset: res.tauPreset, tau: res.tau,
