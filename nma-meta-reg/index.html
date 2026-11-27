@@ -67,7 +67,7 @@
     <section class="panel">
       <h2>Contrast rows + study-level covariate</h2>
       <label>
-        <span>One row per contrast: <code>studyId, trtA, trtB, yi, sei, covariate</code></span>
+        <span id="src-format">One row per contrast: <code>studyId, trtA, trtB, yi, sei, covariate</code></span>
         <textarea id="src" aria-label="Contrast rows + study-level covariate">S01, A, B, -0.30, 0.10, 50
 S02, A, B, -0.25, 0.12, 55
 S03, A, B, -0.40, 0.11, 45
@@ -78,6 +78,38 @@ S07, A, C, -0.48, 0.11, 70
 S08, B, C, -0.15, 0.14, 55
 S09, B, C, -0.20, 0.13, 60
 S10, A, B, -0.32, 0.10, 70</textarea>
+      </label>
+      <label for="f-input">
+        <span>Input</span>
+        <select id="f-input">
+          <option value="contrast" selected>Contrast rows (yi, sei)</option>
+          <option value="arm-binary">Arm level: events, n</option>
+          <option value="arm-continuous">Arm level: mean, sd, n</option>
+        </select>
+      </label>
+      <label for="f-sm">
+        <span>Summary measure (arm-level input; contrast rows are used as entered)</span>
+        <select id="f-sm">
+          <option value="OR" selected>Odds ratio (log OR)</option>
+          <option value="RR">Risk ratio (log RR)</option>
+          <option value="RD">Risk difference</option>
+          <option value="MD">Mean difference</option>
+          <option value="SMD">Standardised mean difference</option>
+        </select>
+      </label>
+      <label for="f-model">
+        <span>Interaction model</span>
+        <select id="f-model">
+          <option value="consistency" selected>Consistency (interactions follow the network)</option>
+          <option value="umie">Unrelated mean interaction effects (UMIE)</option>
+        </select>
+      </label>
+      <label for="f-assumption">
+        <span>Slopes</span>
+        <select id="f-assumption">
+          <option value="independent" selected>Independent (one per treatment, or per comparison in UMIE)</option>
+          <option value="common">Common (one shared slope)</option>
+        </select>
       </label>
       <label>
         <span>Reference treatment</span>
@@ -103,10 +135,10 @@ S10, A, B, -0.32, 0.10, 70</textarea>
     <section class="panel">
       <h2>Fit</h2>
       <div id="summary" class="summary-grid"></div>
-      <h2 style="margin-top:1rem">β̂ at the mean covariate (x̄)</h2>
-      <table id="beta"><thead><tr><th>Treatment vs ref</th><th>β̂</th><th>SE</th><th>95% CI</th></tr></thead><tbody></tbody></table>
-      <h2 style="margin-top:1rem">γ̂ (treatment × covariate interaction)</h2>
-      <table id="gamma"><thead><tr><th>Treatment vs ref</th><th>γ̂</th><th>SE</th><th>95% CI</th></tr></thead><tbody></tbody></table>
+      <h2 id="beta-title" style="margin-top:1rem">β̂ at the mean covariate (x̄)</h2>
+      <table id="beta"><thead><tr><th id="beta-col">Treatment vs ref</th><th>β̂</th><th>SE</th><th>95% CI</th></tr></thead><tbody></tbody></table>
+      <h2 id="gamma-title" style="margin-top:1rem">γ̂ (treatment × covariate interaction)</h2>
+      <table id="gamma"><thead><tr><th id="gamma-col">Treatment vs ref</th><th>γ̂</th><th>SE</th><th>95% CI</th></tr></thead><tbody></tbody></table>
       <h2 style="margin-top:1rem">Predicted β̂(x)</h2>
       <table id="pred"><thead id="pred-head-host"><tr><th>Covariate</th></tr></thead><tbody></tbody></table>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 320" width="100%" role="img" aria-label="Predicted effect vs covariate"></svg></div>
@@ -115,7 +147,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/nma-meta-regression.js</code>. REML (default), ML, or FE as in <code>netmeta::netmetareg(consistency=TRUE, assumption="independent")</code>. Random effects have rho = 0.5 within multi-arm studies. A multi-arm study must supply all m(m−1)/2 pairwise contrasts, as netmeta requires (a study given only its baseline contrasts is refused with "wrong number of comparisons"); the fit then uses only the contrasts against the study baseline, as netmetareg, oriented relative to that baseline. Within-study sampling covariance is not modelled because input is contrast level. Single numeric study-level covariate per fit. A row <code>trtA, trtB, yi</code> means yi is the effect of trtB relative to trtA: in netmeta use <code>treat1 = trtB, treat2 = trtA, TE = yi</code>. Coefficients at covariate 0 and slopes then agree with netmetareg's within the tolerances of the paper-28 validation archive (netmeta 3.7-0, on its corpus); the beta table here is at the mean covariate xbar of retained rows. The Check in R panel below reruns netmetareg on the inputs of the last fit.
+    Engine: <code>shared/nma-meta-regression.js</code>. REML (default), ML, or FE as in <code>netmeta::netmetareg(consistency=TRUE, assumption="independent")</code>. Random effects have rho = 0.5 within multi-arm studies. A multi-arm study must supply all m(m−1)/2 pairwise contrasts, as netmeta requires (a study given only its baseline contrasts is refused with "wrong number of comparisons"); the fit then uses only the contrasts against the study baseline, as netmetareg, oriented relative to that baseline. Within-study sampling covariance is not modelled for contrast-level input; arm-level input (events/n with OR, RR, RD; mean/sd/n with MD, SMD) is converted as <code>meta::pairwise()</code> defaults do and adds netmetareg's covariance between contrasts sharing a study's baseline arm. Slopes may be common (<code>assumption = "common"</code>), and the UMIE model (<code>consistency = FALSE</code>, default treatment-order directions, comparisons with fewer than 2 contrasts get no slope) is available. Single numeric study-level covariate per fit. A row <code>trtA, trtB, yi</code> means yi is the effect of trtB relative to trtA: in netmeta use <code>treat1 = trtB, treat2 = trtA, TE = yi</code>. Coefficients at covariate 0 and slopes then agree with netmetareg's within the tolerances of the paper-28 validation archive (netmeta 3.7-0, on its corpus); the beta table here is at the mean covariate xbar of retained rows. The Check in R panel below reruns netmetareg on the inputs of the last fit.
   </footer>
   <script>
   (function () {
@@ -152,6 +184,36 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         bad.slice(0, 3).join("; ") + (bad.length > 3 ? "; ..." : "") + ". Enter studyId, trtA, trtB, yi, sei, covariate per row, without a header.");
       return rows;
     }
+    // Arm rows: studyId, treatment, events, n, covariate  |  studyId, treatment, mean, sd, n, covariate.
+    // Same refusal rules as contrast rows; a blank/NA value is refused here (pairwise() would drop the arm).
+    function parseArms(text, type) {
+      var nf = type === "arm-binary" ? 5 : 6, names = type === "arm-binary" ? ["events", "n", "covariate"] : ["mean", "sd", "n", "covariate"];
+      var arms = [], bad = [], lines = text.split(/\r?\n/);
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line || line.startsWith("#")) continue;
+        var parts = line.split(/\s*,\s*/), why = "", vals = null;
+        if (parts.length !== nf) why = "expected " + nf + " comma-separated fields, found " + parts.length;
+        else if (!parts[0] || !parts[1]) why = "empty study or treatment label";
+        else {
+          vals = parts.slice(2).map(function (t) { return NUM.test(t) ? Number(t) : undefined; });
+          var k = vals.indexOf(undefined);
+          if (k >= 0) why = names[k] + " '" + parts[2 + k] + "' is not a number";
+        }
+        if (why) { bad.push("line " + (i + 1) + ": " + why); continue; }
+        var a = { studyId: parts[0], treatment: parts[1] };
+        names.forEach(function (nm, j) { a[nm] = vals[j]; });
+        arms.push(a);
+      }
+      if (bad.length) throw new Error("input refused (" + bad.length + " malformed row" + (bad.length > 1 ? "s" : "") + "): " +
+        bad.slice(0, 3).join("; ") + (bad.length > 3 ? "; ..." : "") + ". Enter studyId, treatment, " + names.join(", ") + " per arm, without a header.");
+      return arms;
+    }
+    var FORMATS = {
+      "contrast": "One row per contrast: <code>studyId, trtA, trtB, yi, sei, covariate</code>",
+      "arm-binary": "One row per arm: <code>studyId, treatment, events, n, covariate</code> (covariate the same in every arm of a study)",
+      "arm-continuous": "One row per arm: <code>studyId, treatment, mean, sd, n, covariate</code> (covariate the same in every arm of a study)"
+    };
     function showFail(msg) {   // msg is escaped: it can quote user labels
       document.getElementById("summary").innerHTML =
         '<div class="card" style="grid-column:1/-1;color:var(--warn)">Fit failed: ' + esc(msg) + '</div>';
@@ -162,7 +224,11 @@ S10, A, B, -0.32, 0.10, 70</textarea>
     function esc(v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
-    function drawPredictionPlot(predictions, treatments, refTrt) {
+    // series: [{ key, label, get(prediction) -> summary }]; the default model plots each treatment vs the reference.
+    function drawPredictionPlot(predictions, treatments, refTrt, series) {
+      series = series || treatments.slice(1).map(function (t) {
+        return { label: t + " vs " + refTrt, get: function (p) { return p.perTreatment[t]; } };
+      });
       var svg = document.getElementById("plot-host");
       svg.innerHTML = "";
       if (!predictions.length) return;
@@ -170,8 +236,8 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       var xs = predictions.map(function (p) { return p.x; });
       var ys = [];
       for (var i = 0; i < predictions.length; i++) {
-        for (var k = 1; k < treatments.length; k++) {
-          var e = predictions[i].perTreatment[treatments[k]];
+        for (var k = 0; k < series.length; k++) {
+          var e = series[k].get(predictions[i]);
           ys.push(e.ci_lo); ys.push(e.ci_hi);
         }
       }
@@ -207,11 +273,11 @@ S10, A, B, -0.32, 0.10, 70</textarea>
           '<text x="' + (padL - 6) + '" y="' + (Y(yv) + 3) + '" text-anchor="end" font-size="11" fill="currentColor">' + yv.toFixed(2) + '</text>');
       }
       svg.insertAdjacentHTML("beforeend",
-        '<text x="20" y="' + ((padT + H - padB) / 2) + '" text-anchor="middle" font-size="12" fill="currentColor" transform="rotate(-90 20 ' + ((padT + H - padB) / 2) + ')">Effect (β̂ vs ' + esc(refTrt) + ')</text>');
+        '<text x="20" y="' + ((padT + H - padB) / 2) + '" text-anchor="middle" font-size="12" fill="currentColor" transform="rotate(-90 20 ' + ((padT + H - padB) / 2) + ')">' + (series.umie ? 'Effect (comparison)' : 'Effect (β̂ vs ' + esc(refTrt) + ')') + '</text>');
       // each non-reference treatment: a line + CI ribbon
-      for (var k = 1; k < treatments.length; k++) {
-        var col = colors[(k - 1) % colors.length];
-        var pts = predictions.map(function (p) { return { x: p.x, e: p.perTreatment[treatments[k]] }; });
+      for (var k = 1; k <= series.length; k++) {
+        var col = colors[(k - 1) % colors.length], sk = series[k - 1];
+        var pts = predictions.map(function (p) { return { x: p.x, e: sk.get(p) }; });
         var polyU = pts.map(function (p) { return X(p.x) + "," + Y(p.e.ci_hi); }).join(" ");
         var polyL = pts.slice().reverse().map(function (p) { return X(p.x) + "," + Y(p.e.ci_lo); }).join(" ");
         svg.insertAdjacentHTML("beforeend",
@@ -223,7 +289,7 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         var ly = padT + 14 + (k - 1) * 16;
         svg.insertAdjacentHTML("beforeend",
           '<rect x="' + (W - padR - 90) + '" y="' + (ly - 8) + '" width="10" height="10" fill="' + col + '"/>' +
-          '<text x="' + (W - padR - 75) + '" y="' + ly + '" font-size="11" fill="currentColor">' + esc(treatments[k]) + ' vs ' + esc(refTrt) + '</text>');
+          '<text x="' + (W - padR - 75) + '" y="' + ly + '" font-size="11" fill="currentColor">' + esc(sk.label) + '</text>');
       }
     }
 
@@ -234,8 +300,19 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         document.querySelector(selector).innerHTML = "";
       });
       document.getElementById("plot-host").innerHTML = "";
-      var rows;
-      try { rows = parse(document.getElementById("src").value); }
+      var rows, arms = null, conv = null;
+      var input = document.getElementById("f-input").value, sm = document.getElementById("f-sm").value;
+      var model = document.getElementById("f-model").value, assumption = document.getElementById("f-assumption").value;
+      try {
+        if (input === "contrast") rows = parse(document.getElementById("src").value);
+        else {
+          var okSm = input === "arm-binary" ? ["OR", "RR", "RD"] : ["MD", "SMD"];
+          if (okSm.indexOf(sm) < 0) throw new Error("summary measure " + sm + " does not apply to " + (input === "arm-binary" ? "events/n" : "mean/sd/n") + " arms: choose " + okSm.join(", ") + ".");
+          arms = parseArms(document.getElementById("src").value, input);
+          conv = AlmNmaMetaReg.armsToContrasts(arms, { type: input === "arm-binary" ? "binary" : "continuous", sm: sm });
+          rows = conv.rows;
+        }
+      }
       catch (e) { showFail(e.message); return; }
       var refTrt = (document.getElementById("f-ref").value || "").trim();
       // Every prediction token must be a plain number (an invalid token used to vanish, and an all-invalid
@@ -261,14 +338,26 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       }
       var fit;
       try {
-        fit = AlmNmaMetaReg.fit(rows, treatments, { method: document.getElementById("f-method").value, predictAt: predicts.length ? predicts : undefined });
+        var fopts = { method: document.getElementById("f-method").value, predictAt: predicts.length ? predicts : undefined };
+        // Options are passed only when not the defaults, so the default fit object is exactly as before.
+        if (model !== "consistency") fopts.model = model;
+        if (assumption !== "independent") fopts.assumption = assumption;
+        fit = AlmNmaMetaReg.fit(rows, treatments, fopts);
+        if (conv) fit.input = { type: input, sm: sm, arms: arms.length, studiesExcluded: conv.excluded };
       } catch (e) { showFail(e.message); return; }
       // The engine returns ok:true with converged:false when its tau^2 optimiser stops early, and extreme
       // prediction values can overflow to infinite intervals: neither is a result to display.
       if (fit.converged === false) { showFail("the " + fit.method + " estimate of tau² did not converge (" + fit.iterations + " iterations); no result is shown."); return; }
-      var allNums = [fit.tau2, fit.QE, fit.xMean];
-      treatments.slice(1).forEach(function (t) {
-        [fit.beta_at_mean[t], fit.gamma[t]].concat(fit.predictions.map(function (q) { return q.perTreatment[t]; }))
+      var allNums = [fit.tau2, fit.QE, fit.xMean], umie = fit.model === "umie";
+      var effects = umie ? fit.d0 : fit.beta_at_mean, effectKeys = treatments.slice(1), slopeKeys = Object.keys(fit.gamma);
+      var series = umie ? Object.keys(fit.predictions[0].perComparison).map(function (c) {
+        return { label: c, get: function (p) { return p.perComparison[c]; } };
+      }) : null;
+      if (series) series.umie = true;
+      effectKeys.forEach(function (t) { var e = effects[t]; allNums.push(e.estimate, e.se, e.ci_lo, e.ci_hi); });
+      slopeKeys.forEach(function (t) { var e = fit.gamma[t]; allNums.push(e.estimate, e.se, e.ci_lo, e.ci_hi); });
+      fit.predictions.forEach(function (q) {
+        (series ? series.map(function (sr) { return sr.get(q); }) : effectKeys.map(function (t) { return q.perTreatment[t]; }))
           .forEach(function (e) { allNums.push(e.estimate, e.se, e.ci_lo, e.ci_hi); });
       });
       if (!allNums.every(isFinite)) { showFail("the fit produced non-finite values (for example at an extreme prediction covariate); no result is shown."); return; }
@@ -284,7 +373,11 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         '<div class="card"><span class="k">n rows</span><span class="v">' + fit.n + '</span></div>' +
         '<div class="card"><span class="k">p (params)</span><span class="v">' + fit.p + '</span></div>' +
         '<div class="card"><span class="k">Reference</span><span class="v">' + esc(treatments[0]) + '</span></div>' +
-        '<div class="card"><span class="k">Treatments</span><span class="v">' + treatments.length + '</span></div>';
+        '<div class="card"><span class="k">Treatments</span><span class="v">' + treatments.length + '</span></div>' +
+        (fit.model ? '<div class="card"><span class="k">Model</span><span class="v">' + (umie ? "UMIE" : "Consistency") + ', ' + esc(fit.assumption) + ' slope' + (fit.assumption === "common" ? '' : 's') + '</span></div>' : '') +
+        (conv ? '<div class="card"><span class="k">Arm input</span><span class="v">' + esc(sm) + ', ' + arms.length + ' arms</span></div>' +
+          '<div class="card"><span class="k">Studies not estimable (excluded)</span><span class="v">' + conv.excluded.length + '</span></div>' : '') +
+        (umie && fit.noSlope.length ? '<div class="card" style="grid-column:1/-1">' + esc("No slope (fewer than 2 contrasts, as netmetareg max.ia = FALSE): " + fit.noSlope.join("; ")) + '</div>' : '');
       // Predictions beyond the covariate values of the analysed rows are extrapolations: say so.
       var obsX = rows.filter(function (r) { return isFinite(r.yi) && isFinite(r.sei) && r.sei > 0 && isFinite(r.covariate) && r.trtA !== r.trtB; })
         .map(function (r) { return r.covariate; });
@@ -296,24 +389,30 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       }
 
       // β table
+      document.getElementById("beta-title").textContent = umie ? "d̂ at covariate 0 (UMIE: effects are consistent at covariate 0)" : "β̂ at the mean covariate (x̄)";
+      document.getElementById("gamma-title").textContent = umie ? "γ̂ (comparison × covariate interaction, UMIE)" : "γ̂ (treatment × covariate interaction)";
+      document.getElementById("gamma-col").textContent = umie && fit.assumption !== "common" ? "Comparison" : "Treatment vs ref";
       var bHtml = "";
       for (var k = 1; k < treatments.length; k++) {
-        var b = fit.beta_at_mean[treatments[k]];
+        var b = effects[treatments[k]];
         bHtml += "<tr><td>" + esc(treatments[k]) + " vs " + esc(treatments[0]) + "</td><td>" + fmt(b.estimate, 4) + "</td><td>" + fmt(b.se, 4) + "</td><td>" + fmt(b.ci_lo, 3) + ", " + fmt(b.ci_hi, 3) + "</td></tr>";
       }
       document.querySelector("#beta tbody").innerHTML = bHtml;
 
       // γ table
       var gHtml = "";
-      for (var k2 = 1; k2 < treatments.length; k2++) {
-        var g = fit.gamma[treatments[k2]];
-        gHtml += "<tr><td>" + esc(treatments[k2]) + " vs " + esc(treatments[0]) + "</td><td>" + fmt(g.estimate, 4) + "</td><td>" + fmt(g.se, 4) + "</td><td>" + fmt(g.ci_lo, 3) + ", " + fmt(g.ci_hi, 3) + "</td></tr>";
-      }
+      slopeKeys.forEach(function (key) {
+        var g = fit.gamma[key];
+        var lab = key === "common" ? (umie ? "Common slope (every comparison)" : "Common slope (every treatment vs " + treatments[0] + ")") :
+          umie ? key : key + " vs " + treatments[0];
+        gHtml += "<tr><td>" + esc(lab) + "</td><td>" + fmt(g.estimate, 4) + "</td><td>" + fmt(g.se, 4) + "</td><td>" + fmt(g.ci_lo, 3) + ", " + fmt(g.ci_hi, 3) + "</td></tr>";
+      });
       document.querySelector("#gamma tbody").innerHTML = gHtml;
 
       // predictions
       var phead = "<tr><th>Covariate</th>";
-      for (var k3 = 1; k3 < treatments.length; k3++) phead += "<th>" + esc(treatments[k3]) + " vs " + esc(treatments[0]) + "</th>";
+      if (series) series.forEach(function (sr) { phead += "<th>" + esc(sr.label) + "</th>"; });
+      else for (var k3 = 1; k3 < treatments.length; k3++) phead += "<th>" + esc(treatments[k3]) + " vs " + esc(treatments[0]) + "</th>";
       phead += "</tr>";
       // Replace contents of #pred-head-host so the stable ID survives re-renders.
       document.getElementById("pred-head-host").innerHTML = phead;
@@ -321,17 +420,20 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       for (var i = 0; i < fit.predictions.length; i++) {
         var p = fit.predictions[i];
         pBody += "<tr><td>" + fmt(p.x, 2) + "</td>";
-        for (var k4 = 1; k4 < treatments.length; k4++) {
-          var e = p.perTreatment[treatments[k4]];
+        var cells = series ? series.map(function (sr) { return sr.get(p); }) : treatments.slice(1).map(function (t) { return p.perTreatment[t]; });
+        cells.forEach(function (e) {
           pBody += "<td>" + fmt(e.estimate, 3) + " (" + fmt(e.ci_lo, 3) + ", " + fmt(e.ci_hi, 3) + ")</td>";
-        }
+        });
         pBody += "</tr>";
       }
       document.querySelector("#pred tbody").innerHTML = pBody;
 
-      drawPredictionPlot(fit.predictions, treatments, treatments[0]);
+      drawPredictionPlot(fit.predictions, treatments, treatments[0], series || undefined);
       window.__almLastNmaMetaReg = function () { return fit; };
-      if (window.AlmRCheck) window.AlmRCheck.set({ rows: rows.slice(), treatments: treatments.slice(), method: fit.method, page: fit });
+      var rstate = { rows: rows.slice(), treatments: treatments.slice(), method: fit.method, page: fit };
+      if (fit.model) { rstate.model = fit.model; rstate.assumption = fit.assumption; }
+      if (conv) { rstate.arms = arms.slice(); rstate.input = input; rstate.sm = sm; }
+      if (window.AlmRCheck) window.AlmRCheck.set(rstate);
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
@@ -346,7 +448,10 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       document.getElementById("plot-host").innerHTML = "";
       document.getElementById("summary").innerHTML = '<div class="card" style="grid-column:1/-1">Inputs changed: press Fit network meta-regression.</div>';
     }
-    ["src", "f-ref", "f-method", "f-predict"].forEach(function (id) {
+    document.getElementById("f-input").addEventListener("change", function () {
+      document.getElementById("src-format").innerHTML = FORMATS[this.value];
+    });
+    ["src", "f-ref", "f-method", "f-predict", "f-input", "f-sm", "f-model", "f-assumption"].forEach(function (id) {
       var e = document.getElementById(id);
       e.addEventListener("input", inputsEdited); e.addEventListener("change", inputsEdited);
     });

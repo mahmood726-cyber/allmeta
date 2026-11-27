@@ -533,7 +533,7 @@
       n: data.y.length, p: p + q, studies: data.blocks.length, droppedRows: data.droppedRows,
       loglik: f.loglik, converged: result.converged, iterations: result.iterations
     };
-    if (umie) { out.d0 = dSummary; out.noSlope = data.noSlope; out.comparisons = data.comparisons; }
+    if (umie) { out.d0 = dSummary; out.noSlope = data.noSlope; out.comparisons = data.comparisons; out.comparisonPairs = data.compPairs; }
     else {
       for (i2 = 0; i2 < p; i2++) { var cm = {}; cm[i2] = 1; betaSummary[treatments[i2 + 1]] = combo(cm); }
       out.beta_at_mean = betaSummary;
