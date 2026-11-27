@@ -28,11 +28,15 @@
     throw new Error(name + " is not loaded");
   }
   // ---- 2x2 helpers ----
+  // Scale-safe 2x2 determinant and inverse: work on M / s, s = max |m_ij|, so neither overflows nor underflows.
+  function scl(M) { return Math.max(Math.abs(M[0][0]), Math.abs(M[0][1]), Math.abs(M[1][0]), Math.abs(M[1][1])); }
   function inv2(M) {
-    var d = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+    var s = scl(M); if (!(s > 0 && Number.isFinite(s))) return null;
+    var a = M[0][0] / s, b = M[0][1] / s, c = M[1][0] / s, e = M[1][1] / s, d = a * e - b * c;
     if (!(Number.isFinite(d) && d !== 0)) return null;
-    return [[M[1][1] / d, -M[0][1] / d], [-M[1][0] / d, M[0][0] / d]];
+    return [[e / d / s, -b / d / s], [-c / d / s, a / d / s]];
   }
+  function logdet2(M) { var s = scl(M), d = (M[0][0] / s) * (M[1][1] / s) - (M[0][1] / s) * (M[1][0] / s); return 2 * Math.log(s) + Math.log(d); }
   function mul(A, B) { return [[A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]], [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]]; }
   function add(A, B) { return [[A[0][0] + B[0][0], A[0][1] + B[0][1]], [A[1][0] + B[1][0], A[1][1] + B[1][1]]]; }
   function sub(A, B) { return [[A[0][0] - B[0][0], A[0][1] - B[0][1]], [A[1][0] - B[1][0], A[1][1] - B[1][1]]]; }
@@ -40,7 +44,7 @@
   function mv(A, x) { return [A[0][0] * x[0] + A[0][1] * x[1], A[1][0] * x[0] + A[1][1] * x[1]]; }
   function S_(r) { return [[r.v[0], r.cov], [r.cov, r.v[1]]]; }
   var I2 = [[1, 0], [0, 1]], Z2 = [[0, 0], [0, 0]];
-  function isPD(M) { return M[0][0] > 0 && M[0][0] * M[1][1] - M[0][1] * M[1][0] > 0; }
+  function isPD(M) { var s = scl(M); return M[0][0] > 0 && s > 0 && Number.isFinite(s) && (M[0][0] / s) * (M[1][1] / s) - (M[0][1] / s) * (M[1][0] / s) > 0; }
 
   // GLS of the two means given G. Returns null when some S_i + G is not positive definite.
   function gls(rows, G) {
@@ -48,7 +52,7 @@
     for (var i = 0; i < rows.length; i++) {
       var V = add(S_(rows[i]), G); if (!isPD(V)) return null;
       var W = inv2(V); if (!W) return null;
-      Ws.push(W); ld += Math.log(V[0][0] * V[1][1] - V[0][1] * V[1][0]);
+      Ws.push(W); ld += logdet2(V);
       var wy = mv(W, rows[i].y); sumWy[0] += wy[0]; sumWy[1] += wy[1]; sumW = add(sumW, W);
     }
     var C = inv2(sumW); if (!C) return null;
@@ -171,8 +175,10 @@
   }
   // ---- symmetric 2x2 eigen floor (mvmeta set.negeigen) ----
   function eigFloor(P) {
-    var a = P[0][0], b = P[0][1], d = P[1][1], m = 0.5 * (a + d), h = Math.sqrt(0.25 * (a - d) * (a - d) + b * b);
-    var l1 = m + h, l2 = m - h, neg = (l1 < 0 ? 1 : 0) + (l2 < 0 ? 1 : 0);
+    var a = P[0][0], b = P[0][1], d = P[1][1], m = 0.5 * (a + d), h = Math.hypot(0.5 * (a - d), b);
+    var l1 = m + h, l2 = m - h;
+    if (l1 > 0) l2 = (a / l1) * d - (b / l1) * b; // l1 * l2 = det: avoids cancellation in m - h when |l1| >> |l2|
+    var neg = (l1 < 0 ? 1 : 0) + (l2 < 0 ? 1 : 0);
     if (l1 >= SQEPS && l2 >= SQEPS) return { P: P, neg: neg };
     var v1;
     if (b !== 0) { v1 = [l1 - d, b]; } else v1 = a >= d ? [1, 0] : [0, 1];
@@ -229,13 +235,15 @@
   // ---- per-estimator summaries ----
   function block(rows, G, mu, C, zc, mvE) {
     var se = [Math.sqrt(C[0][0]), Math.sqrt(C[1][1])], t = [mvE.zTest(mu[0], se[0]), mvE.zTest(mu[1], se[1])];
-    var blup = [], ranef = [];
+    var blup = [], ranef = [], bad = false;
     rows.forEach(function (r) {
-      var W = inv2(add(S_(r), G)), e = [r.y[0] - mu[0], r.y[1] - mu[1]], GW = mul(G, W), dv = mv(GW, e);
+      var W = inv2(add(S_(r), G)); if (!W) { bad = true; return; }
+      var e = [r.y[0] - mu[0], r.y[1] - mu[1]], GW = mul(G, W), dv = mv(GW, e);
       var D = sub(G, mul(GW, G)), V = add(C, D), bs = [Math.sqrt(Math.max(0, V[0][0])), Math.sqrt(Math.max(0, V[1][1]))], b = [mu[0] + dv[0], mu[1] + dv[1]];
       blup.push({ blup: b, se: bs, cov: V[0][1], lo: [b[0] - zc * bs[0], b[1] - zc * bs[1]], hi: [b[0] + zc * bs[0], b[1] + zc * bs[1]] });
       ranef.push({ dev: dv, se: [Math.sqrt(Math.max(0, D[0][0])), Math.sqrt(Math.max(0, D[1][1]))] });
     });
+    if (bad) return { status: "refused", reason: "A study's total covariance S_i + G is not invertible." };
     var rho = G[0][0] > 0 && G[1][1] > 0 ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
     return { status: "ok", G: [G[0].slice(), G[1].slice()], rho: rho, mu: mu.slice(), se: se, cov: C[0][1], vcov: [C[0].slice(), C[1].slice()],
       z: t.map(function (x) { return x.status === "ok" ? x.z : null; }), p: t.map(function (x) { return x.status === "ok" ? x.p : null; }),
@@ -271,7 +279,8 @@
         [[D0[0], 0.9 * Math.sqrt(D0[0] * D0[1])], [0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], [[D0[0], -0.9 * Math.sqrt(D0[0] * D0[1])], [-0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], fit.G];
       ml = fitML(rows, starts); _mlCache = { key: key, value: ml };
     }
-    if (ml) { var gm = gls(rows, ml.G); out.estimators.ML = block(rows, ml.G, gm.mu, gm.C, zc, mvE); out.estimators.ML.logLik = ml.logLik; out.estimators.ML.boundary = ml.boundary; }
+    var gm = ml ? gls(rows, ml.G) : null;
+    if (ml && gm) { out.estimators.ML = block(rows, ml.G, gm.mu, gm.C, zc, mvE); out.estimators.ML.logLik = ml.logLik; out.estimators.ML.boundary = ml.boundary; }
     else out.estimators.ML = { status: "refused", reason: "ML fit did not produce finite results." };
     var mm = fitMM(rows);
     if (mm && mm.status === "ok") { out.estimators.MM = block(rows, mm.G, mm.mu, mm.C, zc, mvE); out.estimators.MM.negeigen = mm.negeigen; }
@@ -317,7 +326,7 @@
     ].join("\n");
   }
 
-  var api = { compute: compute, rScript: rScript, _fitML: fitML, _fitMM: fitMM, _fitVC: fitVC, _mlObj: mlObj };
+  var api = { compute: compute, rScript: rScript, _eigFloor: eigFloor, _fitML: fitML, _fitMM: fitMM, _fitVC: fitVC, _mlObj: mlObj };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMvEstimators = api;
 })(typeof window !== "undefined" ? window : globalThis);
