@@ -45,6 +45,7 @@
   <script src="../shared/multivariate-ma.js"></script>
   <script src="../shared/stats-qt.js"></script>
   <script src="inference.js"></script>
+  <script src="estimators.js"></script>
   <script src="plus.js"></script>
   <script src="../shared/build-info.js"></script>
 </head>
@@ -111,6 +112,22 @@
     <h3>Fit statistics (REML)</h3>
     <table><caption class="note">REML log-likelihood on metafor's scale; BIC and AICc use N &minus; p = 2k &minus; 2</caption><thead><tr><th scope="col">logLik</th><th scope="col">Deviance</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">AICc</th><th scope="col">Parameters</th><th scope="col">Residual df</th></tr></thead><tbody id="inf-fit-body"></tbody></table>
     <div class="toolbar"><button type="button" id="inf-dl-r">Download R script (this panel)</button><button type="button" id="inf-dl-json">Download these results (JSON)</button></div>
+  </section>
+  <section id="alm-est" class="panel" aria-labelledby="est-title">
+    <h2 id="est-title">Estimators, study-specific estimates (BLUPs) and residuals</h2>
+    <p class="note" id="est-note">The same studies refitted with other estimators of the between-study covariance: maximum likelihood (ML), the method of moments (multivariate DerSimonian-Laird, as mvmeta <code>method="mm"</code>) and variance components (mvmeta <code>method="vc"</code>, with its residual adjustment). The REML row is the page's fit above (unchanged). Negative eigenvalues of a moment or VC estimate are set to sqrt(machine epsilon), as mvmeta does. BLUPs are the shrunken study-specific true effects with normal prediction intervals; deviations are BLUP minus the pooled mean. Residuals are from the REML fit.</p>
+    <div class="modes"><label for="est-level">Confidence / prediction level (%)</label><input type="number" id="est-level" value="95" min="1" max="99.9" step="1" aria-describedby="est-note"></div>
+    <p id="est-status" class="note" role="status" aria-live="polite"></p>
+    <h3>Between-study covariance by estimator</h3>
+    <table><caption class="note">&tau;&sup2; per outcome, between-study covariance and correlation</caption><thead><tr><th scope="col">Estimator</th><th scope="col">&tau;&sup2; outcome 1</th><th scope="col">&tau;&sup2; outcome 2</th><th scope="col">Covariance</th><th scope="col">Correlation</th><th scope="col">Note</th></tr></thead><tbody id="est-g-body"></tbody></table>
+    <h3>Pooled means by estimator</h3>
+    <table><caption class="note"><span class="est-lv">95</span>% normal confidence intervals and Wald z tests</caption><thead><tr><th scope="col">Estimator: outcome</th><th scope="col">Mean [<span class="est-lv">95</span>% CI]</th><th scope="col">SE</th><th scope="col">z</th><th scope="col">p</th></tr></thead><tbody id="est-mu-body"></tbody></table>
+    <h3>Study-specific estimates (BLUPs) and random-effect deviations</h3>
+    <div class="modes"><label for="est-blup-method">Estimator</label><select id="est-blup-method"><option value="REML">REML (page fit)</option><option value="ML">ML</option><option value="MM">Method of moments</option><option value="VC">Variance components</option></select></div>
+    <table><caption class="note">BLUP (SE), <span class="est-lv">95</span>% prediction interval, deviation from the pooled mean (SE), and the covariance of the two BLUPs</caption><thead><tr><th scope="col">Study</th><th scope="col">Outcome 1 BLUP (SE)</th><th scope="col">Outcome 1 PI</th><th scope="col">Outcome 1 deviation (SE)</th><th scope="col">Outcome 2 BLUP (SE)</th><th scope="col">Outcome 2 PI</th><th scope="col">Outcome 2 deviation (SE)</th><th scope="col">BLUP covariance</th></tr></thead><tbody id="est-blup-body"></tbody></table>
+    <h3>Residuals (REML fit)</h3>
+    <table><caption class="note">Raw residual y &minus; &mu;, Pearson residual (divided by the marginal SD), standardized residual (divided by the SD of the residual) per outcome, and the per-study statistic X&sup2; = e&prime;Var(e)&minus;&sup1;e (2 df)</caption><thead><tr><th scope="col">Study</th><th scope="col">Outcome 1 raw</th><th scope="col">Outcome 1 Pearson</th><th scope="col">Outcome 1 standardized</th><th scope="col">Outcome 2 raw</th><th scope="col">Outcome 2 Pearson</th><th scope="col">Outcome 2 standardized</th><th scope="col">X&sup2;</th></tr></thead><tbody id="est-res-body"></tbody></table>
+    <div class="toolbar"><button type="button" id="est-dl-r">Download R script (this panel)</button><button type="button" id="est-dl-json">Download these results (JSON)</button></div>
   </section>
   <section id="alm-plus" class="panel" aria-labelledby="plus-title">
     <h2 id="plus-title">Comparison, tests and within-study correlation sensitivity</h2>
@@ -243,7 +260,7 @@
       var parsed = currentParsed(), o1 = parsed.outcomes[0], o2 = parsed.outcomes[1];
       var head = el("headline"), stats = el("stats");
       _parsed = parsed; clearOutputs(); renderDerived(parsed); renderOmitted(parsed);
-      var done = function (res) { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); if (window.AlmMvInferenceUI) window.AlmMvInferenceUI.update(parsed, _fit); };
+      var done = function (res) { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); if (window.AlmMvInferenceUI) window.AlmMvInferenceUI.update(parsed, _fit); if (window.AlmMvEstimatorsUI) window.AlmMvEstimatorsUI.update(parsed, _fit); };
       if (parsed.invalid) { head.textContent = "Refused: " + parsed.invalid; done({ status: "refused", reason: parsed.invalid, k: parsed.rows.length }); return; }
       if (parsed.rows.length < 2 || !window.AlmMultivariate) { head.textContent = "Enter ≥ 2 studies."; done({ status: "refused", reason: "At least two complete studies are required.", k: parsed.rows.length }); return; }
       var res = window.AlmMvPlus ? window.AlmMvPlus.compute(parsed) : null, f;
@@ -344,6 +361,7 @@
 </script>
 <script src="plus-ui.js"></script>
 <script src="inference-ui.js"></script>
+<script src="estimators-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-contract.js"></script>
