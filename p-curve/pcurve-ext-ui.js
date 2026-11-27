@@ -89,7 +89,7 @@
   function renderPu(A) {
     var r = function (label, q) { return "<tr><td>" + label + "</td>" + cell(q, fmt(A[q])) + "</tr>"; };
     $("pu-body").innerHTML = "<tr><td>Significant results (p-curve)</td>" + cell("k", String(A.k)) + "</tr>" +
-      "<tr><td>Results significant in the predicted direction (p-uniform)</td><td>" + A.pu_status.counts.ksig + "</td></tr>" +
+      "<tr><td>Results significant in the predicted direction (p-uniform)</td>" + cell("pu_ksig", String(A.pu_ksig)) + "</tr>" +
       r("p-uniform effect estimate (&#948;, z-units)", "pu_est") + r("95% CI lower bound", "pu_ci_lb") + r("95% CI upper bound", "pu_ci_ub") +
       r("Test of no effect (L.0, z)", "pu_L0") + r("Test of no effect (one-tailed p)", "pu_pval0") +
       '<tr><td colspan="2" class="hint">&#948; is in z-units (not Cohen\'s d), each result treated as a z of unit variance; a dash means no root in the search interval.</td></tr>';
@@ -124,7 +124,7 @@
     if (A.star_status && A.star_status.ok && global.PCurveExt.renderStar) global.PCurveExt.renderStar(A);
     var c = A.pu_status.counts;
     $("signed-note").innerHTML = /^S_/.test(A.pu_status.code || "")
-      ? "Signed analyses need a direction for every entered result. Without one: " + Object.keys(c).map(function (k) { return c[k] + " (" + k + ": " + BLOCK_TEXT[k] + ")"; }).join("; ") + ". Nothing was dropped."
+      ? "Signed analyses need a direction for every entered result. Without one: " + Object.keys(c).filter(function (k) { return c[k] > 0; }).map(function (k) { return c[k] + " (" + k + ": " + BLOCK_TEXT[k] + ")"; }).join("; ") + ". Nothing was dropped."
       : "Signed analyses use z with the sign of the statistic or the typed direction; + means the predicted direction.";
     if ($("signed-panel")) $("signed-panel").hidden = false;
     return A;

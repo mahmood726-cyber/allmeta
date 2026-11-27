@@ -148,8 +148,16 @@
       </table>
       <div id="signed-panel" hidden>
         <p id="signed-note" class="hint" style="font-size:0.78rem;color:var(--muted)"></p>
-        <table hidden><tbody id="sig-body"></tbody></table>
-        <table hidden><tbody id="star-body"></tbody></table>
+        <h2 style="margin-top:0.5rem">Fixed effect and publication-bias test (p-uniform)</h2>
+        <table>
+          <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+          <tbody id="sig-body"></tbody>
+        </table>
+        <h2 style="margin-top:0.5rem">p-uniform* (maximum likelihood)</h2>
+        <table>
+          <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
+          <tbody id="star-body"></tbody>
+        </table>
       </div>
       <h2 style="margin-top:0.5rem">p-curve distribution (significant p only)</h2>
       <svg id="plot" viewBox="0 0 600 250" role="img" aria-label="Observed and expected p-curve distribution"></svg>
@@ -809,6 +817,7 @@
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>
+  <script src="pcurve-signed.js"></script>
   <script>
   // =======================================================================
   // Cycle 2.5 shared UX modules. Wire-in per RETROFIT_AUDIT.md:

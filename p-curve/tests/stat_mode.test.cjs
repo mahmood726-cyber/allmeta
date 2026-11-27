@@ -32,6 +32,7 @@ function makePage(opts) {
   document.getElementById('df').value = '100';
   if (!(opts && opts.noExt)) for (const f of ['pcurve-ext.js', 'pcurve-ext-ui.js']) vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
   for (const m of ((opts && opts.html) || html).matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(m[1], ctx);
+  if (!(opts && opts.noExt)) vm.runInContext(fs.readFileSync(path.join(DIR, 'pcurve-signed.js'), 'utf8'), ctx, { filename: 'pcurve-signed.js' });   // after the inline script, as index.html loads it
   vm.runInContext(fs.readFileSync(path.join(DIR, 'rcheck.js'), 'utf8'), ctx);
   const $ = id => document.getElementById(id);
   return { ctx, $, E: ctx.PCurveEngine,
@@ -238,7 +239,9 @@ test('footer: states what the page computes, and only that', () => {
   assert.ok(Number.isFinite(r.binom_skew_p) && Number.isFinite(r.power_hat)); assert.match(panel, /90%/);
   assert.ok(!/(binomial tests|power estimate)[^.]*\bnot computed/i.test(foot.replace(/4\.x/g, '4x')), 'footer denies a displayed result');
   for (const re of [/binomial tests/i, /average power estimate/i, /90% interval/i, /statistics input mode/i]) assert.match(foot, re);
-  assert.ok(!('star_est' in r) && !Object.keys(r).some(q => q.startsWith('ext_')));
+  assert.ok(!Object.keys(r).some(q => q.startsWith('ext_')));
+  // HELD (H3, lane pcx2): the page now computes p-uniform* (pcurve-signed.js), so this held footer sentence is inaccurate about
+  // p-uniform*; its wording awaits Mahmood's decision and stays byte-identical until then.
   assert.match(foot, /p-uniform\* and half-curve binomial results are not part of this page/);
 });
 
@@ -279,9 +282,9 @@ test('page path with subnormal p: finite, and the same as at the smallest normal
   }
 });
 
-test('hooks: publication-bias test and p-uniform* are not computed yet (null status, no keys)', () => {
-  const r = P().run('z=2.5\nz=3\nz=2.2'); assert.strictEqual(r.pb_status, null); assert.strictEqual(r.star_status, null);
-  assert.strictEqual(E().pubBiasP, undefined); assert.strictEqual(E().puniStarML, undefined); assert.ok(!('star_est' in r) && !('pb_p' in r));
+test('hooks: publication-bias test and p-uniform* are computed by pcurve-signed.js (values: signed.test.cjs)', () => {
+  const r = P().run('z=2.5\nz=3\nz=2.2'); assert.strictEqual(r.pb_status.ok, true); assert.strictEqual(r.star_status.ok, true);
+  assert.strictEqual(typeof E().pubBiasP, 'function'); assert.strictEqual(typeof E().puniStarML, 'function'); assert.ok(Number.isFinite(r.star_est) && Number.isFinite(r.pb_p));
 });
 
 test('C8: order invariance', () => {

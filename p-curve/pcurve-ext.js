@@ -500,7 +500,7 @@
     var noDf = entries.filter(function (e) { return e.sign === null && (e.kind === "F" || e.kind === "chi2") && e.df1 > 1; }).length;
     var noDir = entries.filter(function (e) { return e.sign === null; }).length - noDf;
     var refused = function () {
-      var c = {}; if (noDf) c.S_NO_SIGN_DF = noDf; if (noDir) c.S_NO_DIR = noDir;
+      var c = { S_NO_SIGN_DF: noDf, S_NO_DIR: noDir };                  // both causes counted, zero included (AMENDMENT_1 F13)
       return { ok: false, code: noDf ? "S_NO_SIGN_DF" : "S_NO_DIR", counts: c };
     };
     var eligible = !noDf && !noDir, zAll = eligible ? entries.map(function (e) { return e.signed_z; }) : null;
@@ -508,7 +508,7 @@
     out.pu_status = !eligible ? refused() : { ok: zSig.length >= 3, code: zSig.length >= 3 ? null : "KSIG_LT_3", counts: { K: entries.length, ksig: zSig.length } };
     // Hooks of the next stage: engine.pubBiasP(z) / engine.puniStarML(z) -> { status, values }. Absent: status null, no keys.
     var hook = function (name) {
-      if (!eligible) return { status: refused(), values: {} };
+      if (!eligible) return { status: refused(), values: typeof global.PCurveEngine[name] === "function" ? global.PCurveEngine[name](null).values : {} };   // null keys
       return typeof global.PCurveEngine[name] === "function" ? global.PCurveEngine[name](zAll) : { status: null, values: {} };
     };
     var pb = hook("pubBiasP"), star = hook("puniStarML");
@@ -525,6 +525,7 @@
     var pu = out.pu_status.ok ? core.puniformP(zSig) : null, num = function (v) { return Number.isFinite(v) ? v : null; };
     out.pu_est = pu ? num(pu.est) : null; out.pu_ci_lb = pu ? num(pu.ci_lb) : null; out.pu_ci_ub = pu ? num(pu.ci_ub) : null;
     out.pu_L0 = pu ? num(pu.L0) : null; out.pu_pval0 = pu ? num(pu.pval0) : null; out.delta_puniform = out.pu_est;
+    out.pu_ksig = pu ? zSig.length : null;
     Object.assign(out, pb.values, star.values);
     return out;
   }
