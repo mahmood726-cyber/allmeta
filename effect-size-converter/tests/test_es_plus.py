@@ -176,3 +176,14 @@ def test_existing_table_untouched_by_panel(page):
     before = page.evaluate("JSON.stringify(window.__almResultRows)")
     _run(page, "MD", CURTIS4)
     assert page.evaluate("JSON.stringify(window.__almResultRows)") == before
+
+
+def test_editing_an_input_clears_the_shown_result(page):
+    # Self-review P1: a result must never sit beside inputs it was not computed from.
+    ok = _run(page, "OR", BCG1)
+    assert ok["q"]
+    page.fill("#esp-ai", "-1")
+    state = page.evaluate("""() => ({ rows: document.querySelectorAll('#esp-body tr').length,
+        result: window.__espResult, msg: document.getElementById('esp-msg').textContent })""")
+    assert state["rows"] == 0 and state["result"] is None, state
+    assert "Compute" in state["msg"], state

@@ -183,6 +183,13 @@
       renderFields(); el("esp-body").innerHTML = ""; window.__espResult = null;
       var msg = el("esp-msg"); msg.className = ""; msg.textContent = "";
     });
+    // A result is never left beside inputs it was not computed from (self-review P1).
+    el("esp-inputs").addEventListener("input", function () {
+      if (!window.__espResult && !el("esp-body").innerHTML) return;
+      el("esp-body").innerHTML = ""; window.__espResult = null;
+      var msg = el("esp-msg"); msg.className = "note";
+      msg.textContent = "Inputs changed: press Compute from study data to recompute.";
+    });
     el("btn-esp").addEventListener("click", run);
     renderFields();
   }
