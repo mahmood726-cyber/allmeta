@@ -301,8 +301,12 @@ S10, A, B, -0.32, 0.10, 70</textarea>
       });
       document.getElementById("plot-host").innerHTML = "";
       var rows, arms = null, conv = null;
+      // An empty or unknown selector value (e.g. a draft saved before these selectors existed) means the default.
       var input = document.getElementById("f-input").value, sm = document.getElementById("f-sm").value;
       var model = document.getElementById("f-model").value, assumption = document.getElementById("f-assumption").value;
+      if (input !== "arm-binary" && input !== "arm-continuous") input = "contrast";
+      if (model !== "umie") model = "consistency";
+      if (assumption !== "common") assumption = "independent";
       try {
         if (input === "contrast") rows = parse(document.getElementById("src").value);
         else {
