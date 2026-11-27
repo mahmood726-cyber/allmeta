@@ -211,3 +211,27 @@ test('no panel selected: the R script does not call plot() (metafor stops on an 
   const r = R.buildParity(O.exportObject(st));
   assert.equal(r.includes('plot(inf'), false); assert.ok(r.includes('baujat(res'));
 });
+// ---- p11fix (independent review, 27 Nov 2026) ----------------------------------------------
+const LONG = 'W'.repeat(3000);
+test('p11fix P2: a very long study name is shortened where printed, kept in full in title and data', () => {
+  const d = diag({ 0: { label: LONG } });
+  const r = O.renderPanel(O.panelModel('hat', d, full, { label: 'name' }));
+  const printed = [...r.inner.matchAll(/<g class="par-tick" data-axis="x"[^>]*>.*?<\/g>/g)].map(m => m[0])[0];
+  const shown = /<text[^>]*>([^<]*)<\/text>/.exec(printed)[1];
+  assert.ok(shown.length <= 60 && shown.endsWith('…') && LONG.startsWith(shown.slice(0, -1)), 'printed tick text is shortened');
+  assert.ok(printed.includes('<title>' + LONG + '</title>'), 'full name in a title');
+  assert.ok(r.height < 700, 'panel height bounded: ' + r.height);
+  assert.ok(r.inner.includes('data-label="' + LONG + '"'), 'mark data keeps the full name');
+  assert.ok(r.inner.includes('<title>' + LONG + ': '), 'mark title keeps the full name');
+  const t = O.tableHtml(d, { digits: 4 });
+  const th = /<th scope="row"[^>]*>.*?<\/th>/.exec(t)[0];
+  assert.ok(th.includes('title="' + LONG + '"') && th.includes('aria-label="' + LONG + '"'), 'table row header keeps the full name');
+  assert.ok(/>(W{59}…)<\/th>/.test(th), 'table row header shows the shortened name');
+  const b = O.renderBaujat(O.baujatModel({ x: [1, 2, 3, 4, 5], y: [1, 2, 3, 4, 5] }, d, { symbol: 'label' }));
+  const mk0 = /<g class="par-mark" data-i="0".*?<\/g>/.exec(b.inner)[0];
+  assert.ok(mk0.includes('<title>' + LONG + ': ') && /<text[^>]*>W{59}…<\/text>/.test(mk0), 'Baujat label shortened, title full');
+  // short names (the corpus and the k = 200 test) are untouched
+  const s = O.renderPanel(O.panelModel('hat', diag({ 0: { label: 'A fairly long study name number 199' } }), full, { label: 'name' })).inner;
+  assert.ok(s.includes('>A fairly long study name number 199</text>'));
+  assert.ok(O.tableHtml(diag(), { digits: 4 }).includes('<th scope="row">S1</th>'));
+});
