@@ -57,5 +57,5 @@ test('extreme but valid scales do not throw (2x2 inverse and determinant are sca
     const r = est.compute(rs, f, 95);
     assert.equal(r.status, 'ok', String(s));
     for (const m of ['REML', 'MM', 'VC']) { assert.equal(r.estimators[m].status, 'ok', m + ' ' + s); assert.ok(r.estimators[m].blup.every(b => b.se.every(Number.isFinite)), m + ' blup se ' + s); }
-  });
+  }
 });
