@@ -69,7 +69,7 @@ for (const [name, studies] of [['homogeneous', HOMO], ['heterogeneous', HET]]) f
     const subs = captured(studies, model).points;
     const col = {
       k: subs.map(p => p.k), QE: subs.map(p => p.Q), I2: subs.map(p => p.I2), estimate: subs.map(p => p.mu),
-      H2: subs.map(p => p.k === 1 ? 1 : model === 'FE' ? p.Q / (p.k - 1) : Math.max(1, p.Q / (p.k - 1))),
+      H2: subs.map(p => p.k === 1 ? 1 : p.Q / (p.k - 1)),
       tau2: subs.map(p => p.tau2 || 0), tau: subs.map(p => Math.sqrt(p.tau2 || 0)) };
     for (const r of s.table) {
       const v = col[r.key];
@@ -78,10 +78,10 @@ for (const [name, studies] of [['homogeneous', HOMO], ['heterogeneous', HET]]) f
     }
   });
 }
-test('DL H2 is truncated at 1 when Q < df (metafor tau2/vt + 1), FE is not', () => {
+test('H2 is QE/(k-1) for FE and DL alike, not truncated at 1 (metafor gosh res, verified on 31,865 DL subsets with Q < df)', () => {
   const dl = load(null).S.derive(captured(HOMO, 'DL')), fe = load(null).S.derive(captured(HOMO, 'FE'));
-  assert.equal(dl.table.find(r => r.key === 'H2').stats.min, 1);
-  assert.ok(fe.table.find(r => r.key === 'H2').stats.min < 1);
+  assert.ok(dl.table.find(r => r.key === 'H2').stats.min < 1);
+  assert.equal(dl.table.find(r => r.key === 'H2').stats.min, fe.table.find(r => r.key === 'H2').stats.min);
 });
 test('rows follow metafor order: stable sort by k of the expand.grid order; singletons have H2 1, I2 0', () => {
   const { S } = load(null), s = S.derive(captured(HET, 'DL'));

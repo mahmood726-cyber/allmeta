@@ -46,19 +46,11 @@
     return { mean: finite(mean(values)), min: s[0], q1: finite(q7(s, 0.25)), median: finite(q7(s, 0.5)), q3: finite(q7(s, 0.75)), max: s[s.length - 1] };
   }
 
-  // One subset as a metafor gosh res row. H2 follows rma.uni: FE Q/(k-1); DL tau2/vt + 1 with the typical
-  // within-study variance vt = (k-1)/(sum w - sum w^2/sum w); a single-study subset has Q 0, I2 0, H2 1, tau2 0.
-  function resRow(p, studies, model) {
-    var k = p.members.length, H2, tau2 = 0;
-    if (model === 'DL' && k > 1) tau2 = finite(p.tau2);
-    if (k === 1) H2 = 1;
-    else if (model === 'FE') H2 = finite(p.Q / (k - 1));
-    else {
-      var sw = 0, sw2 = 0;
-      p.members.forEach(function (i) { var w = 1 / (studies[i - 1].se * studies[i - 1].se); sw += w; sw2 += w * w; });
-      var vt = (k - 1) / (sw - sw2 / sw);
-      H2 = finite(tau2 / vt + 1);
-    }
+  // One subset as a metafor gosh res row. gosh's H2 is QE/(k-1) for FE and DL alike (not truncated at 1);
+  // a single-study subset has QE 0, I2 0, H2 1, tau2 0.
+  function resRow(p, model) {
+    var k = p.members.length, tau2 = (model === 'DL' && k > 1) ? finite(p.tau2) : 0;
+    var H2 = k === 1 ? 1 : finite(p.Q / (k - 1));
     return { members: p.members.slice(), k: k, QE: finite(p.Q), I2: finite(p.I2), H2: H2, tau2: tau2, tau: Math.sqrt(tau2), estimate: finite(p.mu) };
   }
 
@@ -68,7 +60,7 @@
     var rows = a.points.map(function (p) {
       if (!Array.isArray(p.members) || !p.members.length || p.k !== p.members.length ||
           p.members.some(function (i) { return !Number.isInteger(i) || i < 1 || i > k; }) || new Set(p.members).size !== p.members.length) throw Error('Invalid subset membership');
-      return resRow(p, studies, model);
+      return resRow(p, model);
     });
     if (!rows.length || (!a.summary.sampled && rows.length !== Math.pow(2, k) - 1)) throw Error('Missing subset coverage');
     // metafor order: stable sort by subset size of the generation order (Array sort is stable).
