@@ -134,3 +134,21 @@ test('export: requests through the page controls', () => {
   near(r.comparisons[2].p, c.reference.comparisons[2].p, 'export comparison p');
   assert.deepEqual([r.comparisons[2].treat1, r.comparisons[2].treat2], ['control', 'drug+education']);
 });
+
+// Review finding (agy, verified by execution): rescaling the standard-NMA weights by their maximum pushed pivots below
+// invert()'s absolute 1e-14 floor, so a connected network with a wide SE spread reported the standard Q as unavailable.
+// Expected values are closed form (not R): b-control has two rows with equal weight 1e-8 and effects 2 and 3, so the
+// standard-model residual Q is 2 * 1e-8 * 0.5^2 = 5e-9 on df 1; a tree (no repeated comparison) has Q.standard = 0, df 0.
+test('standard Q with a wide SE spread is computed, not reported as unavailable', () => {
+  const ctx = engine();
+  const wide = ctx.cnmaResults(ctx.parse('a | control | 1 | 0.0001\nb | control | 2 | 10000\nb | control | 3 | 10000\na+b | control | 4 | 10000'),
+    { inactive: 'control' });
+  assert.equal(wide.standardFailed, false);
+  near(wide.Q_standard, 5e-9, 'Q_standard closed form'); assert.equal(wide.df_Q_standard, 1);
+  near(wide.Q_diff, wide.Q - 5e-9, 'Q_diff = Q.additive - Q.standard'); assert.equal(wide.df_Q_diff, 1);
+  const tree = ctx.cnmaResults(ctx.parse('a | control | 1 | 0.0001\nb | control | 2 | 10000\na+b | control | 4 | 10000'),
+    { inactive: 'control' });
+  assert.equal(tree.standardFailed, false);
+  assert.equal(tree.Q_standard, 0); assert.equal(tree.df_Q_standard, 0); assert.equal(tree.pval_Q_standard, null);
+  near(tree.Q_diff, tree.Q, 'tree: Q_diff = Q.additive'); assert.equal(tree.df_Q_diff, 1);
+});
