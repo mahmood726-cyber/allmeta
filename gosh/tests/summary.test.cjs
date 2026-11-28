@@ -17,7 +17,7 @@ function node(id) {
 }
 function load(capture) {
   const nodes = {}, get = id => (nodes[id] = nodes[id] || node(id));
-  const window = { alm: { urlState: { withoutWrites: fn => { fn(); return Promise.resolve(); } } },
+  const window = { alm: { urlState: Object.assign(Object.create(null), { read: () => null, write: () => true, isSuspended: () => false, withoutWrites: fn => { fn(); return Promise.resolve(); } }) },
     __almGoshValidationSnapshot: () => ({}), __almGoshValidationRestore: () => {},
     __almGoshValidationRun: () => capture };
   const context = { window, document: { getElementById: get, createElement: t => node(t), body: node('body') }, setTimeout };
