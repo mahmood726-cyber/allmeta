@@ -132,6 +132,10 @@
         var tabbed = t.indexOf("\t") >= 0, f = tabbed ? t.split("\t") : csvFields(t);
         var y = num(f[0]), se = num(f[1]);
         var decComma = !tabbed && f.length > 3 && NUM.test(String(f[2]).trim()) && NUM.test(String(f[3]).trim());
+        // Exactly 3 comma fields with an unquoted number in the 3rd: "0,5, 0.3" (decimal-comma effect, point SE) was
+        // read as effect 0, SE 5, label "0.3". The page's rule is that a label made only of numbers must be quoted,
+        // so this shape is left out and named too ('0.5, 0.3, "2010"' is kept).
+        if (!tabbed && f.length === 3 && NUM.test(String(f[2]).trim()) && t.indexOf('"') < 0) decComma = true;
         if (decComma || !isFinite(y) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
         yi.push(y); vi.push(se * se);
       });
@@ -226,6 +230,7 @@
     function announceDetail(text) {
       if (text === null) { livePending = ""; }   // a run started: nothing to announce unless it ends with details
       else livePending = text;
+      if (typeof setTimeout !== "function") return;   // no timers (e.g. a headless DOM harness): nothing to announce
       if (liveTimer) clearTimeout(liveTimer);
       liveTimer = setTimeout(function () {
         liveTimer = null;
