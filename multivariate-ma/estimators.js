@@ -167,8 +167,13 @@
       var p = polish(rows, x, bc.mask, scale);
       if (p.f <= best.f + 1e-13 * Math.max(1, Math.abs(best.f)) && (p.f < best.f || bc.dim < dim)) { best = p; dim = bc.dim; }
     });
-    var f0 = obj([0, 0, 0]);
-    if (f0 <= best.f + 1e-13 * Math.max(1, Math.abs(best.f))) { best = { x: [0, 0, 0], f: f0 }; dim = 0; }
+    // G = 0 is taken when the ML covariance score there, sum(W_i - W_i r_i r_i' W_i) at the common-effect means,
+    // is positive semidefinite (no ascent direction into PSD G) and the objective is not worse (1e-12 relative),
+    // or when it is simply no worse than the best candidate (1e-13 relative).
+    var f0 = obj([0, 0, 0]), g0 = gls(rows, Z2), sc = [[0, 0], [0, 0]];
+    if (g0) rows.forEach(function (r, i) { var W = g0.Ws[i], u = mv(W, [r.y[0] - g0.mu[0], r.y[1] - g0.mu[1]]); sc = add(sc, sub(W, [[u[0] * u[0], u[0] * u[1]], [u[1] * u[0], u[1] * u[1]]])); });
+    var scorePSD = g0 && sc[0][0] >= 0 && sc[1][1] >= 0 && sc[0][0] * sc[1][1] - sc[0][1] * sc[1][0] >= 0;
+    if (f0 <= best.f + 1e-13 * Math.max(1, Math.abs(best.f)) || (scorePSD && f0 <= best.f + 1e-12 * Math.max(1, Math.abs(best.f)))) { best = { x: [0, 0, 0], f: f0 }; dim = 0; }
     if (!Number.isFinite(best.f)) return null;
     var G = fromX(best.x), gd = mlGradG(rows, G);
     return { G: G, logLik: -best.f - k * Math.log(2 * Math.PI), boundary: ["zero", "one variance zero", "rank one", "interior"][dim], gradG: gd };
