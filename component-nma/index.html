@@ -375,11 +375,20 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
 
     let _lastCnma = null;
 
+    // Static default table headers (the markup above); a failed fit must not keep the last run's level or z/p columns.
+    const DEFAULT_HEADS = {
+      "comp-head": "<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>",
+      "int-head": "<th>Intervention</th><th>Effect</th><th>95% CI</th>",
+    };
     function clearResults() {
       _lastCnma = null;
       for (const id of ["comp-body", "int-body", "forest", "het-summary"]) {
         const el = document.getElementById(id);
         if (el) el.innerHTML = "";
+      }
+      for (const [id, markup] of Object.entries(DEFAULT_HEADS)) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = markup;
       }
     }
     function escapeLabel(s) {
