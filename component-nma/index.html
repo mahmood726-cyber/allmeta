@@ -468,18 +468,19 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
           if (b > 0) x[b - 1] -= 1;
           return x;
         });
+        // Same inverse-variance weights and solver as fit() (no rescaling: invert() has an absolute pivot floor).
         const w = rows.map(r => checkedNumber(1 / checkedNumber(r.se * r.se, true), true));
-        const wMax = Math.max(...w);
-        const ws = w.map(x => x / wMax); // rescaled weights give the same WLS fit and better-conditioned pivots
-        const Xt = transpose(Xs);
-        const XtW = Xt.map(r => r.map((x, j) => x * ws[j]));
-        const beta = matVec(invert(matMul(XtW, Xs)), matVec(XtW, rows.map(r => r.te)));
         const dfs = m - (n - 1);
-        const resQ = rows.reduce((acc, r, i) => {
-          const e = checkedNumber(r.te - Xs[i].reduce((t, x, j) => checkedNumber(t + x * beta[j]), 0));
-          return checkedNumber(acc + w[i] * e * e);
-        }, 0);
-        const Qs = dfs === 0 ? 0 : resQ;
+        let Qs = 0; // a spanning tree (df 0) fits exactly: Q.standard = 0 without a solve
+        if (dfs > 0) {
+          const Xt = transpose(Xs);
+          const XtW = Xt.map(r => r.map((x, j) => x * w[j]));
+          const beta = matVec(invert(matMul(XtW, Xs)), matVec(XtW, rows.map(r => r.te)));
+          Qs = rows.reduce((acc, r, i) => {
+            const e = checkedNumber(r.te - Xs[i].reduce((t, x, j) => checkedNumber(t + x * beta[j]), 0));
+            return checkedNumber(acc + w[i] * e * e);
+          }, 0);
+        }
         let Qd = checkedNumber(f.Q - Qs);
         if (Math.abs(Qd) < EPS075) Qd = 0;
         const dfd = n - 1 - f.comps.length;
