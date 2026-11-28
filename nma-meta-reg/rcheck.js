@@ -157,8 +157,12 @@
         "  sei  = " + rvec(s.rows.map(function (r) { return r.sei; })) + ",",
         "  x    = " + rvec(s.rows.map(function (r) { return r.covariate; })) + ", stringsAsFactors = FALSE)",
         "input_n <- nrow(d)",
-        "d <- d[is.finite(d$yi) & is.finite(d$sei) & d$sei > 0 & is.finite(d$x) & d$trtA != d$trtB, , drop = FALSE]",
-        "lab <- unique(c(d$trtA, d$trtB))");
+        "valid_n <- sum(is.finite(d$yi) & is.finite(d$sei) & d$sei > 0 & is.finite(d$x) & d$trtA != d$trtB)",
+        "# rows without an outcome stay in as NA (netmeta keeps them in its data; UMIE counts them per comparison)",
+        "d <- d[is.finite(d$x) & d$trtA != d$trtB, , drop = FALSE]",
+        "ok_out <- is.finite(d$yi) & is.finite(d$sei) & d$sei > 0",
+        "d$yi[!ok_out] <- NA; d$sei[!ok_out] <- NA",
+        "lab <- unique(c(d$trtA[ok_out], d$trtB[ok_out]))");
     }
     body.push(
       "trts <- " + rvec(tr, rstr) + "   # page order, reference first",
@@ -181,7 +185,7 @@
         "  TE = d$yi, seTE = d$sei, covariate = d$x - shift, stringsAsFactors = FALSE)",
         "net <- netmeta(TE, seTE, treat1, treat2, studlab, data = dd, sm = \"MD\", reference.group = code[[ref]],",
         "  common = (method == \"FE\"), random = (method != \"FE\"))",
-        "input_ok <- nrow(d)");
+        "input_ok <- sum(ok_out)");
     }
     body.push(
       "res <- suppressWarnings(netmetareg(net, covar = covariate, method.tau = method, reference.group = code[[ref]], consistency = !umie, assumption = assumption))",
@@ -195,7 +199,7 @@
       "eff <- function(t, x) { w <- c(1, x - shift); names(w) <- c(code[[t]], slname(t)); lin(w) }",
       "chk(\"rows used n\", " + rnum(f.n) + ", res$k, 0)",
       s.arms ? "chk(\"studies not estimable (excluded)\", " + f.input.studiesExcluded.length + ", excluded_studies, 0)" :
-        "chk(\"invalid input rows excluded\", " + nInvalid + ", input_n - nrow(d), 0)",
+        "chk(\"invalid input rows excluded\", " + nInvalid + ", input_n - valid_n, 0)",
       "chk(\"dropped multi-arm contrasts\", " + nMulti + ", input_ok - res$k, 0)",
       "chk(\"parameters p\", " + rnum(f.p) + ", res$p, 0)",
       "chk(\"treatments\", " + tr.length + ", length(lab), 0)",

@@ -446,10 +446,11 @@
     return evaluate(x, y, v, tau2, blocks, method || "REML");
   }
 
-  function optimize(at, initial, v) {
+  function optimize(at, initial, v, relative) {
     var best = initial, scale = 0, i, trial, iterations = 0;
     for (i = 0; i < v.length; i++) scale += v[i];
     scale /= v.length;
+    var relScale = relative ? Math.min(1, scale) : 1;
     // Include zero and a broad coarse log grid before starting scoring.
     // Extend the upper tail if it is still climbing.
     for (i = -24; i <= 24; i += 2) {
@@ -468,9 +469,10 @@
     if (best.tau2 === 0) best = initial;
     var converged = false;
     for (iterations = 1; iterations <= 200; iterations++) {
-      // Relative to the data's own variance scale when that is below 1 (an absolute 1e-14 floor stopped data
-      // scaled by 1e-7 after one step); unchanged for scale >= 1.
-      var tolerance = 1e-14 * Math.max(Math.min(1, scale), best.tau2);
+      // relScale < 1 (new models / arm-level input only): relative to the data's own variance scale (an absolute
+      // 1e-14 floor stopped data scaled by 1e-7 after one step). The default model keeps the absolute floor, HELD:
+      // making it relative changes displayed values for tiny-scale input (lane p28par logs/tol-display.log).
+      var tolerance = 1e-14 * Math.max(relScale, best.tau2);
       // Fisher scoring first, then observed-Newton polishing.
       var curvature = iterations > 8 && best.hessian < 0 ? -best.hessian : best.information;
       if (!(curvature > 0)) break;
@@ -518,8 +520,10 @@
     var data = prepare(rows, treatments, { umie: umie, common: common }), p = treatments.length - 1;
     function at(tau2) { return evaluate(data.x, data.y, data.v, tau2, data.blocks, method, data.offDiag); }
     var fit0 = at(0);
+    var newPath = umie || common || data.offDiag.some(function (o) { return o !== 0; }) ||
+      rows.some(function (r) { return r && (r.armVar || r.notEstimable); });
     var result = method === "FE" ? { fit: fit0, converged: true, iterations: 0 } :
-      optimize(at, fit0, data.v);
+      optimize(at, fit0, data.v, newPath);
     var f = result.fit, betaSummary = Object.create(null), gammaSummary = Object.create(null);
     var predAt = Array.isArray(opts.predictAt) ? opts.predictAt : [data.xMean];
     if (!umie && !common) {

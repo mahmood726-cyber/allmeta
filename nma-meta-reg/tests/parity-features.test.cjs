@@ -242,15 +242,24 @@ test("Inconsistent multi-arm contrasts are refused, as netmeta refuses them (tol
   const ok = ROWS.map(r => (r.studyId === "s8" && r.trtA === "B" ? Object.assign({}, r, { yi: -0.52 + 0.33 }) : r));
   assert.ok(NMR.fit(ok, TRT, { method: "REML" }).converged);
 });
-test("tau2 estimation is invariant to the scale of the data (relative, not absolute, convergence tolerance)", () => {
+test("tau2 estimation is invariant to the scale of the data in the new models (relative convergence tolerance)", () => {
   const HET = ROWS.filter(r => r.studyId !== "s8").map((r, i) => Object.assign({}, r, { yi: r.yi + (i % 2 ? 0.35 : -0.3) }));
-  const ref = NMR.fit(HET, TRT, { method: "REML" });
-  assert.ok(ref.tau2 > 0.01, "heterogeneous fixture");
-  [1e-7, 1e-4, 1e3].forEach(c => {
-    const f = NMR.fit(HET.map(r => Object.assign({}, r, { yi: r.yi * c, sei: r.sei * c })), TRT, { method: "REML" });
-    near(f.tau2 / (c * c), ref.tau2, 1e-6);
-    near(f.gamma.B.estimate / c, ref.gamma.B.estimate, 1e-6);
+  [{ assumption: "common" }, { model: "umie" }].forEach(o => {
+    const ref = NMR.fit(HET, TRT, Object.assign({ method: "REML" }, o));
+    assert.ok(ref.tau2 > 0.01, "heterogeneous fixture");
+    [1e-7, 1e-4, 1e3].forEach(c => {
+      const f = NMR.fit(HET.map(r => Object.assign({}, r, { yi: r.yi * c, sei: r.sei * c })), TRT, Object.assign({ method: "REML" }, o));
+      near(f.tau2 / (c * c), ref.tau2, 1e-6);
+    });
   });
+});
+test("HELD: the default model keeps its absolute tau2 floor (the relative one changes displayed values for tiny-scale data)", () => {
+  // Fixing it is correct statistically but changes currently displayed numbers (lane p28par logs/tol-display.log:
+  // 21 of 960 archive fits at scale <= 1e-6 display differently), so it is held for the coordinator.
+  const HET = ROWS.filter(r => r.studyId !== "s8").map((r, i) => Object.assign({}, r, { yi: r.yi + (i % 2 ? 0.35 : -0.3) }));
+  const f = NMR.fit(HET.map(r => Object.assign({}, r, { yi: r.yi * 1e-7, sei: r.sei * 1e-7 })), TRT, { method: "REML" });
+  const ref = NMR.fit(HET, TRT, { method: "REML" });
+  assert.ok(Math.abs(f.tau2 / 1e-14 - ref.tau2) > 1e-3, "documents the held defect: still not scale invariant");
 });
 test("Page: a treatment that appears only in rows without an outcome is not a node (netmeta drops it and fits)", () => {
   const vm = require("node:vm");
@@ -268,4 +277,13 @@ test("Page: a treatment that appears only in rows without an outcome is not a no
   const f = ctx.__almLastNmaMetaReg();
   assert.ok(f, "fitted: " + node("summary").innerHTML);
   assert.strictEqual(JSON.stringify(f.treatments), JSON.stringify(["A", "B", "C", "D"]));   // other realm: compare as JSON
+});
+
+test("R check (UMIE, contrast input): rows without an outcome are passed to netmeta as NA, as the page counts them", () => {
+  const RC = require("../rcheck.js");
+  const rows = ROWS.filter(r => r.studyId !== "s8").concat([R("sNA", "B", "D", NaN, 0.2, 4)]);
+  const f = NMR.fit(rows, TRT, { method: "FE", model: "umie" });
+  const sc = RC.buildScript({ rows, treatments: TRT, method: "FE", page: f, model: "umie", assumption: "independent" });
+  assert.match(sc, /d\$yi\[!ok_out\] <- NA/);
+  assert.match(sc, /input_ok <- sum\(ok_out\)/);
 });
