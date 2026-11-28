@@ -287,3 +287,26 @@ test("R check (UMIE, contrast input): rows without an outcome are passed to netm
   assert.match(sc, /d\$yi\[!ok_out\] <- NA/);
   assert.match(sc, /input_ok <- sum\(ok_out\)/);
 });
+
+// ---- advantages over R (brief section 7B); R evidence: lane scratch r/advantage.R -> r/advantage.out ----
+const ADV = [R("s1", "A", "B", -0.3, 0.1, 0.1), R("s2", "A", "B", -0.2, 0.12, 0.1), R("s3", "A", "C", -0.4, 0.11, 0.1),
+  R("s4", "A", "C", -0.5, 0.1, 0.3), R("s5", "A", "C", -0.45, 0.13, 0.6)];
+test("ADVANTAGE: a UMIE slope that is not identifiable is refused NAMING the comparison (netmetareg drops it silently)", () => {
+  assert.throws(() => NMR.fit(ADV, ["A", "B", "C"], { method: "FE", model: "umie" }), /for B vs A not identifiable/);
+});
+test("ADVANTAGE: the page lists the comparisons that get no slope (fewer than 2 contrasts); netmetareg omits them silently", () => {
+  const vm = require("node:vm");
+  const nodes = Object.create(null);
+  function node(id) {
+    return nodes[id] || (nodes[id] = { value: "", innerHTML: "", textContent: "",
+      addEventListener(type, fn) { this[type] = fn; }, insertAdjacentHTML(_, t) { this.innerHTML += t; } });
+  }
+  const rows = ADV.slice(2).concat([R("s6", "B", "C", -0.1, 0.14, 0.2), R("s1", "A", "B", -0.3, 0.1, 0.1), R("s2", "A", "B", -0.2, 0.12, 0.4)]);
+  node("src").value = rows.map(r => [r.studyId, r.trtA, r.trtB, r.yi, r.sei, r.covariate].join(", ")).join("\n");
+  node("f-ref").value = "A"; node("f-predict").value = "0.1, 0.5"; node("f-method").value = "FE"; node("f-model").value = "umie";
+  const ctx = { AlmNmaMetaReg: NMR, document: { getElementById: node, querySelector: node } };
+  ctx.window = ctx;
+  vm.runInNewContext(html.match(/<script>\s*(\(function \(\) \{[\s\S]*?)<\/script>/)[1], ctx);
+  assert.ok(ctx.__almLastNmaMetaReg(), node("summary").innerHTML);
+  assert.match(node("summary").innerHTML, /No slope \(fewer than 2 contrasts, as netmetareg max\.ia = FALSE\): C vs B/);
+});
