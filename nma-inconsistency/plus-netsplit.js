@@ -39,7 +39,9 @@
     const toI2 = h => Math.max(0, (h * h - 1) / (h * h));
     const I2 = toI2(Math.max(1, H));
     if (se === null || !fin(se)) return { I2, lower: null, upper: null };
-    return { I2, lower: toI2(Math.max(1, Math.exp(Math.log(H) - z * se))), upper: toI2(Math.max(1, Math.exp(Math.log(H) + z * se))) };
+    // The interval is centred on log(max(1, H)): with Q <= df, H < 1 is truncated before the interval is formed.
+    const logH = Math.log(Math.max(1, H));
+    return { I2, lower: toI2(Math.max(1, Math.exp(logH - z * se))), upper: toI2(Math.max(1, Math.exp(logH + z * se))) };
   }
 
   function contrastOf(fit, a, b) {
