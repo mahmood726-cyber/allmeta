@@ -1,5 +1,6 @@
 /* Influence v2: build a standalone metafor script that reproduces the page's analysis and checks
- * every displayed number against R. The script embeds the app's values, refits with metafor using the
+ * the displayed model, leave-one-out and influence numbers against R (the Baujat and radial plots are redrawn by R
+ * for inspection only; their values are not compared). The script embeds the app's values, refits with metafor using the
  * archive's tightened REML policy, prints the R output, and ends with
  *   "ALL n/n app values reproduced"   (exit status 0)  or
  *   "FAIL m/n app values differ ..."  (exit status 1).
@@ -27,7 +28,8 @@
     p('# Generated ' + new Date().toISOString() + '. Tested with R 4.6.0 and metafor 5.2-1.');
     p('# Run with:  Rscript influence-analysis.R   (needs the metafor package).');
     p('# It refits the REML random-effects model, leave1out(), influence(), baujat() and radial(),');
-    p('# then compares every value shown by the app with R and exits with status 1 if any differ.');
+    p('# then compares the model, leave-one-out and influence values with R and exits with status 1 if any differ.');
+    p('# The Baujat and radial values are drawn by R for inspection only and are not compared.');
     p('suppressMessages(library(metafor))');
     p('dat <- data.frame(study = ' + vec(rows, function (r) { return rstr(r.label); }) + ',');
     p('  yi = ' + vec(rows.map(function (r) { return r.te; })) + ',');
