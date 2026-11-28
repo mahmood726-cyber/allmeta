@@ -96,6 +96,12 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       <input id="tau-preset" type="number" min="0" step="any" placeholder="blank: estimate" inputmode="decimal" aria-describedby="tau-preset-help">
       <p id="tau-preset-help" class="hint">Blank estimates τ² (generalized DerSimonian–Laird). A value ≥ 0 fixes τ in the random-effects weights (netmeta <code>tau.preset</code>).</p>
       <label style="display:flex;gap:0.45rem;align-items:center"><input type="checkbox" id="show-tests" style="width:auto;margin:0"> Show z statistics and p-values</label>
+      <label for="complex-src" style="margin-top:0.6rem">Combinations to estimate (optional)</label>
+      <textarea id="complex-src" rows="3" style="min-height:3.6rem" placeholder="drug+exercise+education" aria-describedby="complex-help"></textarea>
+      <p id="complex-help" class="hint">One combination per line, components separated by <code>+</code>: its effect versus the inactive treatment (netmeta <code>netcomplex</code>). Names must match fitted components (case-insensitive).</p>
+      <label for="compare-src">Comparisons (optional)</label>
+      <textarea id="compare-src" rows="3" style="min-height:3.6rem" placeholder="drug+exercise | education" aria-describedby="compare-help"></textarea>
+      <p id="compare-help" class="hint">One per line: <code>combination 1 | combination 2</code>, the effect of 1 versus 2 (netmeta <code>netcomparison</code>). The inactive label stands for no components.</p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit</button>
     </section>
     <section class="panel">
@@ -111,6 +117,23 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       </table>
       <h2 style="margin-top:0.6rem">Heterogeneity</h2>
       <p id="het-summary" style="margin:0 0 1rem;font-size:0.85rem"></p>
+      <h2 style="margin-top:0.6rem">Additivity and network</h2>
+      <p id="additivity-summary" style="margin:0 0 0.4rem;font-size:0.85rem"></p>
+      <p id="network-summary" style="margin:0 0 1rem;font-size:0.85rem"></p>
+      <div id="complex-block" hidden>
+        <h2 id="complex-heading" style="margin-top:0.6rem">Requested combinations</h2>
+        <table id="complex-tbl">
+          <thead><tr id="complex-head"><th>Combination</th><th>Effect</th><th>SE</th><th>95% CI</th></tr></thead>
+          <tbody id="complex-body"></tbody>
+        </table>
+      </div>
+      <div id="compare-block" hidden>
+        <h2 style="margin-top:0.6rem">Requested comparisons</h2>
+        <table id="compare-tbl">
+          <thead><tr id="compare-head"><th>Comparison</th><th>Effect</th><th>SE</th><th>95% CI</th></tr></thead>
+          <tbody id="compare-body"></tbody>
+        </table>
+      </div>
       <h2 style="margin-top:0.6rem">Forest</h2>
       <svg id="forest" viewBox="0 0 600 360" role="img" aria-label="Forest plot of component and intervention effects"></svg>
       <div class="note"><strong>Assumption:</strong> component effects are additive on the outcome scale you used. If interactions between components matter (synergy / antagonism), add interaction terms (e.g., include <code>drug&amp;exercise</code> as a separate component) or use a full interaction model.</div>
@@ -377,9 +400,13 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
 
     function clearResults() {
       _lastCnma = null;
-      for (const id of ["comp-body", "int-body", "forest", "het-summary"]) {
+      for (const id of ["comp-body", "int-body", "forest", "het-summary", "additivity-summary", "network-summary", "complex-body", "compare-body"]) {
         const el = document.getElementById(id);
         if (el) el.innerHTML = "";
+      }
+      for (const id of ["complex-block", "compare-block"]) {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
       }
     }
     function escapeLabel(s) {
@@ -414,6 +441,91 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       }
       const showTests = !!(el("show-tests") && el("show-tests").checked);
       return { model, level, tauPreset, showTests };
+    }
+    // Standard (full-interaction) NMA of the same contrasts and the network counts, as netmeta discomb reports them:
+    // Q.standard/df/p from the common-effect standard NMA (one subnetwork only, else NA), Q.diff = Q.additive - Q.standard
+    // (0 when |Q.diff| < eps^0.75), df.Q.diff = n - 1 - rank(X), p = NA when df.Q.diff = 0. A treatment is its component set.
+    var EPS075 = Math.pow(Number.EPSILON, 0.75);
+    function networkSummary(rows, f) {
+      const key = arm => arm.slice().sort().join("+");
+      const trts = [...new Set(rows.flatMap(r => [key(r.A), key(r.B)]))].sort();
+      const parent = new Map(trts.map(t => [t, t]));
+      const find = t => { while (parent.get(t) !== t) t = parent.get(t); return t; };
+      for (const r of rows) { const a = find(key(r.A)), b = find(key(r.B)); if (a !== b) parent.set(a, b); }
+      const s = new Set(trts.map(find)).size;
+      const designs = new Set(rows.map(r => JSON.stringify([key(r.A), key(r.B)].sort())));
+      const n = trts.length, m = rows.length;
+      const network = { k: m, m, n, d: designs.size, c: f.comps.length, s };
+      const out = { network, Q_standard: null, df_Q_standard: null, pval_Q_standard: null,
+        Q_diff: null, df_Q_diff: null, pval_Q_diff: null, standardFailed: false };
+      if (s !== 1) return out;
+      try {
+        const idx = new Map(trts.map((t, i) => [t, i]));
+        // Basic parameters: every treatment but the first; +1 for arm A, -1 for arm B.
+        const Xs = rows.map(r => {
+          const x = Array(n - 1).fill(0), a = idx.get(key(r.A)), b = idx.get(key(r.B));
+          if (a > 0) x[a - 1] += 1;
+          if (b > 0) x[b - 1] -= 1;
+          return x;
+        });
+        const w = rows.map(r => checkedNumber(1 / checkedNumber(r.se * r.se, true), true));
+        const wMax = Math.max(...w);
+        const ws = w.map(x => x / wMax); // rescaled weights give the same WLS fit and better-conditioned pivots
+        const Xt = transpose(Xs);
+        const XtW = Xt.map(r => r.map((x, j) => x * ws[j]));
+        const beta = matVec(invert(matMul(XtW, Xs)), matVec(XtW, rows.map(r => r.te)));
+        const dfs = m - (n - 1);
+        const resQ = rows.reduce((acc, r, i) => {
+          const e = checkedNumber(r.te - Xs[i].reduce((t, x, j) => checkedNumber(t + x * beta[j]), 0));
+          return checkedNumber(acc + w[i] * e * e);
+        }, 0);
+        const Qs = dfs === 0 ? 0 : resQ;
+        let Qd = checkedNumber(f.Q - Qs);
+        if (Math.abs(Qd) < EPS075) Qd = 0;
+        const dfd = n - 1 - f.comps.length;
+        Object.assign(out, { Q_standard: Qs, df_Q_standard: dfs, pval_Q_standard: dfs === 0 ? null : chisqUpper(Qs, dfs),
+          Q_diff: Qd, df_Q_diff: dfd, pval_Q_diff: dfd === 0 ? null : (Qd <= 0 ? 1 : chisqUpper(Qd, dfd)) });
+      } catch (_) {
+        out.standardFailed = true;
+      }
+      return out;
+    }
+    // Requested combinations and comparisons (netmeta netcomplex / netcomparison). Names must match a fitted component
+    // exactly, ignoring case (R also accepts unique prefixes; refused here). The inactive label means no components.
+    function parseCombinationText(text) {
+      return String(text || "").split(/\n/).map(l => l.trim()).filter(Boolean);
+    }
+    function parseComparisonText(text) {
+      return String(text || "").split(/\n/).map(l => l.trim()).filter(Boolean).map(l => {
+        const sides = l.split("|").map(x => x.trim());
+        if (sides.length !== 2 || sides.some(x => !x)) {
+          throw new Error("Each comparison needs exactly two sides: combination 1 | combination 2.");
+        }
+        return sides;
+      });
+    }
+    function requestVector(label, comps, inactive, allowEmpty) {
+      const names = String(label).trim().split(/\s*\+\s*/).map(c => c.trim().toLowerCase());
+      if (names.some(c => !c)) throw new Error("Empty component in requested combination \"" + label + "\".");
+      if (new Set(names).size !== names.length) throw new Error("Repeated component in requested combination \"" + label + "\".");
+      const off = String(inactive || "").toLowerCase();
+      const active = names.filter(c => !(off && c === off));
+      for (const c of active) {
+        if (!comps.includes(c)) {
+          throw new Error("Unknown component \"" + c + "\" in requested combination \"" + label + "\". Components: " + comps.join(", ") + ".");
+        }
+      }
+      if (!active.length && !allowEmpty) throw new Error("Requested combination \"" + label + "\" has no active component.");
+      return { name: active.length ? active.join("+") : String(inactive || ""), vec: comps.map(c => (active.includes(c) ? 1 : 0)) };
+    }
+    function linearRow(name, vec, beta, cov, zq) {
+      let est = 0, v = 0;
+      for (let i = 0; i < vec.length; i++) {
+        if (!vec[i]) continue;
+        est = checkedNumber(est + vec[i] * beta[i]);
+        for (let j = 0; j < vec.length; j++) if (vec[j]) v = checkedNumber(v + vec[i] * vec[j] * cov[i][j]);
+      }
+      return effectRow(name, est, Math.max(v, 0), zq);
     }
     // Fit plus every reported quantity for one model, level and preset tau (netmeta discomb).
     function cnmaResults(rows, options) {
@@ -455,11 +567,27 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       const estimable = f.df > 0;
       const i2 = estimable ? isquared(f.Q, f.df, zq) : null;
       const tau = tauPreset !== null ? tauPreset : (estimable ? Math.sqrt(f.tau2) : null);
+      const net = networkSummary(rows, f);
+      const complexRows = (opts.complex || []).map(label => {
+        const r = requestVector(label, f.comps, opts.inactive, false);
+        return linearRow(r.name, r.vec, beta, cov, zq);
+      });
+      const compareRows = (opts.compare || []).map(pair => {
+        const a = requestVector(pair[0], f.comps, opts.inactive, true), b = requestVector(pair[1], f.comps, opts.inactive, true);
+        const vec = a.vec.map((x, i) => x - b.vec[i]);
+        if (vec.every(x => x === 0)) {
+          throw new Error("Requested comparison \"" + pair[0] + " | " + pair[1] + "\": both sides have identical components.");
+        }
+        return Object.assign(linearRow(a.name + " vs " + b.name, vec, beta, cov, zq), { treat1: a.name, treat2: b.name });
+      });
       return {
         f, comps: f.comps, model, level, tauPreset, zq, compRows, intRows,
         Q: f.Q, df: f.df, pval_Q: estimable ? chisqUpper(f.Q, f.df) : null,
         tau, tau2: tau === null ? null : tau * tau,
         I2: i2 ? i2.I2 : null, I2_lower: i2 ? i2.lower : null, I2_upper: i2 ? i2.upper : null,
+        Q_standard: net.Q_standard, df_Q_standard: net.df_Q_standard, pval_Q_standard: net.pval_Q_standard,
+        Q_diff: net.Q_diff, df_Q_diff: net.df_Q_diff, pval_Q_diff: net.pval_Q_diff, standardFailed: net.standardFailed,
+        network: net.network, complexRows, compareRows,
       };
     }
     function fmtP(p) {
@@ -479,6 +607,18 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
         (tauText ? `${tauText}, τ² = ${fmt(res.tau2, 4)}` : `τ² = ${fmt(res.tau2, 4)}, τ = ${fmt(res.tau, 4)}`) +
         `; I² = ${fmtPct(res.I2)} (${levelLabel(res.level)} CI ${fmtPct(res.I2_lower)} to ${fmtPct(res.I2_upper)}).`;
     }
+    function additivityText(res) {
+      const s = res.network.s;
+      if (s > 1) return `Standard NMA Q and the additivity test are not available: the network has ${s} subnetworks (netmeta reports NA).`;
+      if (res.standardFailed) return "Standard NMA Q could not be computed (numerically singular weights).";
+      return `Standard NMA: Q = ${fmt(res.Q_standard)}, df = ${res.df_Q_standard}, p = ${fmtP(res.pval_Q_standard)}. ` +
+        `Additivity test (additive vs standard model): Q difference = ${fmt(res.Q_diff)}, df = ${res.df_Q_diff}, p = ${fmtP(res.pval_Q_diff)}.`;
+    }
+    function networkText(res) {
+      const n = res.network;
+      return `Network: k = ${n.k} studies, m = ${n.m} pairwise comparisons, n = ${n.n} treatments, d = ${n.d} designs, ` +
+        `c = ${n.c} components, s = ${n.s} subnetwork${n.s === 1 ? "" : "s"}.`;
+    }
     function run() {
       clearResults();
       let rows, f;
@@ -489,7 +629,9 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
           "Implied intervention effects vs " + (inactive || "no components");
         if (rows.length < 2) throw new Error("At least 2 valid contrasts are required.");
         const opts = readOptions();
-        const res = cnmaResults(rows, opts);
+        const requestText = id => { const node = document.getElementById(id); return node && node.value ? String(node.value) : ""; };
+        const res = cnmaResults(rows, Object.assign({}, opts, { inactive,
+          complex: parseCombinationText(requestText("complex-src")), compare: parseComparisonText(requestText("compare-src")) }));
         f = res.f;
         const compRows = res.compRows, intRows = res.intRows;
         const cBody = document.getElementById("comp-body");
@@ -513,6 +655,19 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
         }
         const het = document.getElementById("het-summary");
         if (het) het.textContent = heterogeneityText(res);
+        const additivity = document.getElementById("additivity-summary"), network = document.getElementById("network-summary");
+        if (additivity) additivity.textContent = additivityText(res);
+        if (network) network.textContent = networkText(res);
+        const requestRow = r => `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>${fmt(r.se)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td>${testCells(r)}</tr>`;
+        for (const [block, head, body, first, list] of [["complex-block", "complex-head", "complex-body", "Combination", res.complexRows],
+          ["compare-block", "compare-head", "compare-body", "Comparison", res.compareRows]]) {
+          const headEl = document.getElementById(head), bodyEl = document.getElementById(body), blockEl = document.getElementById(block);
+          if (headEl) headEl.innerHTML = `<th>${first}</th><th>Effect</th><th>SE</th><th>${ciHead}</th>${testHead}`;
+          if (bodyEl) bodyEl.innerHTML = list.map(requestRow).join("");
+          if (blockEl) blockEl.hidden = !list.length;
+        }
+        const complexHeading = document.getElementById("complex-heading");
+        if (complexHeading) complexHeading.textContent = "Requested combinations vs " + (inactive || "no components");
 
         // Engine-state exposure for R-parity tests (do-no-harm). Keys before "model" are unchanged.
         const finite = x => (Number.isFinite(x) ? x : null);
@@ -526,6 +681,11 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
           model: res.model, level: res.level, tau_preset: res.tauPreset, tau: res.tau,
           pval_Q: res.pval_Q, I2: res.I2, I2_lower: res.I2_lower, I2_upper: res.I2_upper,
           component_tests: tests(compRows), combination_tests: tests(intRows),
+          Q_standard: res.Q_standard, df_Q_standard: res.df_Q_standard, pval_Q_standard: res.pval_Q_standard,
+          Q_diff: res.Q_diff, df_Q_diff: res.df_Q_diff, pval_Q_diff: res.pval_Q_diff, network: res.network,
+          complex: res.complexRows.map(r => ({ name: r.name, est: r.e, se: r.se, lo: r.lo, hi: r.hi, z: finite(r.z), p: finite(r.p) })),
+          comparisons: res.compareRows.map(r => ({ treat1: r.treat1, treat2: r.treat2, est: r.e, se: r.se, lo: r.lo, hi: r.hi,
+            z: finite(r.z), p: finite(r.p) })),
         };
       } catch (e) {
         clearResults();
@@ -579,7 +739,7 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       document.getElementById("inactive-note").hidden = true;
       run();
     });
-    for (const id of ["model", "level", "tau-preset", "show-tests"]) {
+    for (const id of ["model", "level", "tau-preset", "show-tests", "complex-src", "compare-src"]) {
       const control = document.getElementById(id);
       if (control) control.addEventListener("change", run);
     }

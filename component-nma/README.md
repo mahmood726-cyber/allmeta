@@ -34,8 +34,14 @@ empty intervention; `+` splits other labels into lowercase components. The
 component contrast design must have full column rank, even for disconnected
 treatment networks. Optional z statistics and two-sided p-values, the p-value of the additive Q
 and I-squared with its interval follow netmeta::discomb (common, level.ma,
-tau.preset). There is no standard NMA comparison or additivity-difference
-test. Q, its residual df, tau-squared, tau, I-squared and the test columns
+tau.preset). The standard (full-interaction) NMA Q with its df and p, the
+additivity test (Q difference, df, p) and the network counts k, m, n, d, c, s
+follow netmeta::discomb; the standard Q and the test are reported only for a
+connected treatment network (netmeta gives NA otherwise). Optional requested
+combinations and comparisons follow netmeta::netcomplex and
+netmeta::netcomparison under the selected model and level; component names must
+match exactly (ignoring case), and requests R would return as 0 with SE 0
+(no active component, identical sides) are refused. Q, its residual df, tau-squared, tau, I-squared and the test columns
 are exposed in data exports. Zero residual df gives null tau2
 and sampling-variance effect intervals. Failed inputs clear tables, plot and
 export state. JSON/CSV/Markdown and prose reports are generic results exports;
