@@ -237,7 +237,8 @@
           group = parts[4] || null;
         }
         if (!Number.isFinite(est) || !Number.isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
+          // Only a header row (est is a column name, not a number or empty) is skipped silently.
+          if (studies.length === 0 && i < 3 && parts[1] !== "" && !Number.isFinite(parseFloat(parts[1])) && parts[2] !== "") continue;
           warnings.push("Line "+(i+1)+": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
@@ -271,6 +272,11 @@
                piLo: pi ? pi.lo : null, piHi: pi ? pi.hi : null };
     }
 
+    // Note when only some rows carry a year: the cumulative order is then the input order.
+    function cumulativeOrderNote(studies) {
+      const missing = studies.filter(s => s.year == null).length;
+      return missing > 0 && missing < studies.length ? missing + " of " + studies.length + " rows have no year, so the cumulative order is the input order." : null;
+    }
     // Cumulative: sort by year (or row order) and compute pooled estimate at each step
     function cumulative(studies) {
       const sorted = studies.slice();
@@ -622,6 +628,8 @@
         }
       } else {
         const cum = cumulative(parsed.studies);
+        const orderNote = cumulativeOrderNote(parsed.studies);
+        if (orderNote) extras.push(orderNote);
         const final = cum.series[cum.series.length-1];
         parts.push(statCard("Final pooled", fmt(final.mu)+" ["+fmt(final.lo)+", "+fmt(final.hi)+"]"));
         parts.push(statCard("Final τ²", fmt(final.tau2,4)));

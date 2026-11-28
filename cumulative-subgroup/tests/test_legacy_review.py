@@ -24,9 +24,9 @@ def run(fn_names, calls):
 
 
 def test_missing_value_on_the_first_data_row_is_named():
-    out = run(["parseStudies"], "[c.f.parseStudies('A, 0.1,\nB, 0.3, 0.1\nC, 0.2, 0.1'),"
-              "c.f.parseStudies('A, , 0.2\nB, 0.3, 0.1\nC, 0.2, 0.1'),"
-              "c.f.parseStudies('label, est, se\nA, 0.1, 0.2\nB, 0.3, 0.1')]")
+    texts = ["A, 0.1,\nB, 0.3, 0.1\nC, 0.2, 0.1", "A, , 0.2\nB, 0.3, 0.1\nC, 0.2, 0.1",
+             "label, est, se\nA, 0.1, 0.2\nB, 0.3, 0.1"]
+    out = run(["parseStudies"], json.dumps(texts) + ".map(t => c.f.parseStudies(t))")
     assert out[0]["warnings"] == ["Line 1: non-numeric est or SE"]
     assert out[1]["warnings"] == ["Line 1: non-numeric est or SE"]
     assert out[2]["warnings"] == [] and len(out[2]["studies"]) == 2   # a header row is still skipped silently
