@@ -1,6 +1,5 @@
 'use strict';
-// Cross-family review findings (agy, verified by lane p18par2): refused Wald test text, blank assumed rho_w,
-// unit-dependent covariance-boundary floor.
+// Cross-family review findings (agy, verified by lane p18par2): refused Wald test text, blank assumed rho_w.
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const engine = require('../../shared/multivariate-ma.js');
@@ -20,13 +19,8 @@ test('a refused Wald test is not reported as "p < 0.0001" in the Results text', 
   assert.match(t, /p not available/);
   assert.ok(ok.includes('p < 0.0001') || /p = 0\.\d{4}/.test(ok), 'valid tests still printed');
 });
-test('the covariance-boundary floor is unit-free: scaling y by c and S by c^2 does not create a boundary verdict', () => {
-  for (const c of [1e-5, 1e-3, 1, 1e3]) {
-    const f = engine.fit(raw.map(r => ({ y: [r[0] * c, r[2] * c], S: [[r[1] * c * c, r[4] * c * c], [r[4] * c * c, r[3] * c * c]] })));
-    assert.equal(f.diagnostic.verdict, 'interior maximum', 'c = ' + c);
-    assert.deepEqual(f.diagnostic.boundary.zeroVariances, [], 'c = ' + c);
-  }
-});
+// The unit-free boundary-floor test is HELD with its fix (lane p18par2 scratch HELD-boundary-floor-*): it changes the
+// exported diagnostic threshold and departs from the pre-registered oracle rule 1e-10*max(1, mean S_ii).
 test('a blank or non-numeric assumed rho_w is refused, not read as 0 (index.html parse path)', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const m = html.match(/var mode = getMode\(\), rw = ([^;]*);/);
