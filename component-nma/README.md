@@ -40,6 +40,6 @@ are exposed in data exports. With zero residual df, Q is 0 and its p-value and
 I-squared are null (heterogeneity is not estimable). Without a preset, tau and
 tau2 are then null and the intervals use sampling variances; with a preset tau,
 tau is the preset value and tau2 its square, as in netmeta, and the
-random-effects weights use it. Failed inputs clear tables, table headers, plot
-and export state. JSON/CSV/Markdown and prose reports are generic results exports;
+random-effects weights use it. Failed inputs clear tables, plot and export
+state and reset the table headers to their defaults. JSON/CSV/Markdown and prose reports are generic results exports;
 this page does not supply a signed receipt or build-identity field.
