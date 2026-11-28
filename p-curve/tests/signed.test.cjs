@@ -123,6 +123,19 @@ test('STAR_NO_CI: a missing bound is a dash, listed in star_codes, block still o
   assert.match(pg.$('star-body').innerHTML, /search box/);                 // AMENDMENT_1 M7: tau2 upper bound determined by the box edge
 });
 
+// Regression (page plant PD14, lane pcx2): with the nuisance d-range narrowed to [-2, 2] the estimate (2.83) lies outside it, so the
+// profile at tau = 0 must NOT be replaced by the joint maximum; Lhet must move to the reference's planted value (R, defaultbox mutation).
+test('PD14 sensitivity: narrowed nuisance box moves Lhet (no clamp to the joint maximum outside the nuisance range)', () => {
+  const src = fs.readFileSync(path.join(DIR, 'pcurve-signed.js'), 'utf8'), from = 'var NUIS = { dmin: box.dmin, dmax: box.dmax, T: box.T }, CI = { dlo: box.dmin, dhi: box.dmax, tlo: 0, thi: box.T };';
+  assert.strictEqual(src.split(from).length, 2, 'edit site');
+  const pg = makePage(), ctx = pg.ctx;
+  vm.runInContext(src.replace(from, 'var NUIS = { dmin: -2, dmax: 2, T: 2 }, CI = { dlo: est - 3, dhi: est + 3, tlo: tau - 3, thi: tau + 1 };'), ctx);
+  const r = pg.run(REF.configurations.find(c => c.id === 'stress::B_K005_d3_t0_none_r1').text);
+  assert.ok(Math.abs(r.star_Lhet - 1.7780910188292101) < 1e-6, 'planted Lhet ' + r.star_Lhet);
+  assert.ok(Math.abs(r.star_pval_het - 0.091191956574860344) < 1e-6, 'planted pval_het ' + r.star_pval_het);
+  assert.strictEqual(r.star_tau2_ub, null);
+});
+
 test('order invariance of the signed blocks (C8)', () => {
   const t = ['z=2.5', 'z=3.1', 'z=2.2', 'z=1.1', 'z=0.4', 'z=2.8', 'z=-0.3', 'z=2.05'], a = P().run(t.join('\n')), b = P().run(t.slice().reverse().join('\n'));
   for (const q of ['fe_est', 'fe_Q', 'pb_L', 'pb_p', 'star_est', 'star_tau2', 'star_ci_lb', 'star_ci_ub', 'star_L0', 'star_Lhet', 'star_tau2_ub', 'star_loglik']) {

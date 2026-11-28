@@ -205,7 +205,7 @@
     var NUIS = { dmin: box.dmin, dmax: box.dmax, T: box.T }, CI = { dlo: box.dmin, dhi: box.dmax, tlo: 0, thi: box.T };
     var Fd = function (x) { return -2 * (profD(M, x, NUIS) - ll) - CV95; }, Ft = function (t) { return -2 * (profT(M, t, NUIS) - ll) - CV95; };
     var p0 = profT(M, 0, NUIS);
-    if (tau === 0) p0 = Math.max(p0, ll);                     // at tau = 0 the d-profile maximum is the joint maximum itself
+    if (tau === 0 && est >= NUIS.dmin && est <= NUIS.dmax) p0 = Math.max(p0, ll);   // tau = 0, estimate inside the d-range: the profile maximum is the joint maximum
     var L0 = 2 * (ll - profD(M, 0, NUIS)), Lhet = 2 * (ll - p0);
     var cl = scanRoot(Fd, est, CI.dlo), cu = scanRoot(Fd, est, CI.dhi);
     var tl = -2 * (p0 - ll) - CV95 < 0 ? 0 : scanRoot(Ft, tau, CI.tlo), tu = scanRoot(Ft, tau, CI.thi);
