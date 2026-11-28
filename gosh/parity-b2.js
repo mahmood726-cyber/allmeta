@@ -1,171 +1,283 @@
-/* Independent explicit-break histograms; see PARITY_BATCH.md for scope and formulas. */
+/* GOSH marginal histograms (metafor plot.gosh.rma xhist / yhist / breaks / hh), batch 2.
+ * Drafted by Codex, rewritten and validated against R 4.6.0 / metafor 5.2.1 by lane p13v (see PARITY_BATCH.md).
+ * Bins follow graphics::hist.default exactly: breaks sorted, right-closed, lowest included, the 1e-7 "fuzz",
+ * density = counts / (n * diff(breaks)); computed breaks use base::pretty (R_pretty port) with n = nclass.Sturges
+ * or a user count, min.n = 1. Values come from the page's own subset fits (as the summary panel captures them).
+ */
 (function () {
   'use strict';
+  var EPS = 2.220446049250313e-16, DMIN = 2.2250738585072014e-308, DMAX = 1.7976931348623157e308, ROUND_EPS = 1e-10, MAX_F = 1.25;
+  var MAX_BINS = 10000;
+  var HH_DEFAULT = 0.3;
+  // R_pretty (R 4.6 src/appl/pretty.c), bounds = TRUE, eps.correct = 0 as pretty.default.
+  function prettyCore(lo, up, ndiv, minN, shrink, hu) {
+    var h = hu[0], h5 = hu[1], fmin = hu[2], dx = up - lo, cell, iSmall, U, unit, ns, nu, k, t, lo0 = lo, up0 = up;
+    if (dx === 0 && up === 0) { cell = 1; iSmall = true; }
+    else {
+      cell = Math.max(Math.abs(lo), Math.abs(up));
+      U = 1 + ((h5 >= 1.5 * h + 0.5) ? 1 / (1 + h) : 1.5 / (1 + h5));
+      U *= Math.max(1, ndiv) * EPS;
+      iSmall = dx < cell * U * 3;
+    }
+    if (iSmall) { if (cell > 10) cell = 9 + cell / 10; cell *= shrink; if (minN > 1) cell /= minN; }
+    else { cell = dx; if (ndiv > 1) cell /= ndiv; }
+    var subsmall = fmin * DMIN; if (subsmall === 0) subsmall = DMIN;
+    if (cell < subsmall) cell = subsmall; else if (cell > DMAX / MAX_F) cell = 0.1 * DMAX;
+    var base = Math.pow(10, Math.floor(Math.log10(cell)));
+    unit = base;
+    if ((t = 2 * base) - cell < h * (cell - unit)) { unit = t;
+      if ((t = 5 * base) - cell < h5 * (cell - unit)) { unit = t;
+        if ((t = 10 * base) - cell < h * (cell - unit)) unit = t; } }
+    ns = Math.floor(lo0 / unit + ROUND_EPS);
+    nu = Math.ceil(up0 / unit - ROUND_EPS);
+    while (ns * unit > lo + ROUND_EPS * unit) ns--;
+    while (nu * unit < up - ROUND_EPS * unit) nu++;
+    k = Math.trunc(0.5 + nu - ns);
+    if (k < minN) {
+      k = minN - k;
+      if (ns >= 0) { nu += Math.trunc(k / 2); ns -= Math.trunc(k / 2) + k % 2; } else { ns -= Math.trunc(k / 2); nu += Math.trunc(k / 2) + k % 2; }
+      ndiv = minN;
+    } else ndiv = k;
+    if (ns * unit < lo) lo = ns * unit;
+    if (nu * unit > up) up = nu * unit;
+    return { l: lo, u: up, n: ndiv };
+  }
+  // seq.int(from, to, length.out = n) as R's C code: ends exact, symmetric fill.
+  function seqLen(from, to, n) {
+    var a = new Array(n), i, by;
+    if (n > 0) a[0] = from; if (n > 1) a[n - 1] = to;
+    if (n > 2) { by = (to - from) / (n - 1); for (i = 1; i < n - 1; i++) a[i] = (i < n / 2) ? from + i * by : to - (n - 1 - i) * by; }
+    return a;
+  }
+  function range(a) { var lo = Infinity, hi = -Infinity; for (var i = 0; i < a.length; i++) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; } return [lo, hi]; }
+  // base::pretty.default(x, n, min.n) with the default shrink.sml, high.u.bias, u5.bias, f.min, bounds.
+  function pretty(x, n, minN) {
+    var r = range(x), z = prettyCore(r[0], r[1], n, minN, 0.75, [1.5, 0.5 + 1.5 * 1.5, Math.pow(2, -20)]);
+    if (z.n + 1 > MAX_BINS + 1) throw Error('These breakpoints would give ' + z.n.toLocaleString() + ' bins; at most ' + MAX_BINS.toLocaleString() + ' are drawn. Use fewer breaks.');
+    var s = seqLen(z.l, z.u, z.n + 1);
+    if (z.n) { var delta = Math.abs(z.u - z.l) / z.n; for (var i = 0; i < s.length; i++) if (Math.abs(s[i]) < 1e-14 * delta) s[i] = 0; }
+    return s;
+  }
   function values(a) {
-    if (!Array.isArray(a) || !a.length || a.some(x => typeof x !== 'number' || !Number.isFinite(x)))
+    if (!Array.isArray(a) || !a.length || a.some(function (x) { return typeof x !== 'number' || !Number.isFinite(x); }))
       throw Error('Empty or non-finite histogram values refused');
     return a;
   }
-  function edges(b) {
-    if (!Array.isArray(b) || b.length < 2 || b.length > 201 || b.some((x,i) =>
-      !Number.isFinite(x) || (i && (!(x > b[i-1]) || !Number.isFinite(x-b[i-1])))))
-      throw Error('Breakpoints must be 2 to 201 finite, strictly increasing numbers');
-    if (!Number.isFinite(b[b.length-1]-b[0])) throw Error('Breakpoint range is too large');
-    return b;
-  }
+  var NUM = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i;
+  // Breakpoint text as hist(breaks = ...): blank or "Sturges" = default; one number = suggested number of cells;
+  // two or more numbers = the breakpoints themselves (sorted, as hist does).
   function parseBreaks(text) {
-    const tokens=String(text).split(',');
-    if (tokens.some(t=>!/^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?\s*$/i.test(t)))
-      throw Error('Breakpoints must be complete numbers separated by commas');
-    return edges(tokens.map(Number));
-  }
-  function range(a) { let lo=Infinity,hi=-Infinity; for(const x of a){lo=Math.min(lo,x);hi=Math.max(hi,x);} return [lo,hi]; }
-  function defaultBreaks(a) {
-    values(a); let [lo,hi]=range(a);
-    if (lo===hi) { const pad=Math.max(0.5, Math.abs(lo)*0.05); lo-=pad;hi+=pad; }
-    const n=Math.min(50,Math.ceil(Math.log2(a.length)+1));
-    const b=Array.from({length:n+1},(_,i)=>lo+(hi-lo)*(i/n));b[n]=hi;
-    return edges(b);
-  }
-  function histogram(a,b) {
-    values(a);edges(b);
-    const widths=b.slice(1).map((x,i)=>x-b[i]), sorted=widths.slice().sort((a,b)=>a-b), n=sorted.length;
-    // hist.default documents a 1e-7 bin-width tolerance (small-bin cases use range/min width).
-    const med=n%2?sorted[(n-1)/2]:(sorted[n/2-1]/2+sorted[n/2]/2);
-    const [lo,hi]=range(a), fuzz=1e-7*(b.length>5?med:b.length<=3?hi-lo:sorted[0]);
-    const counts=widths.map(()=>0);let excluded=0;
-    for (const x of a) {
-      if(x < b[0]-fuzz || x > b[b.length-1]+fuzz){excluded++;continue;}
-      let l=1,r=b.length-1;
-      while(l<r){const mid=(l+r)>>1;if(x<=b[mid]+fuzz)r=mid;else l=mid+1;}
-      counts[l-1]++;
+    var t = String(text == null ? '' : text).trim();
+    if (t === '' || /^sturges$/i.test(t)) return { kind: 'Sturges' };
+    var tokens = t.split(',');
+    if (tokens.some(function (s) { return !NUM.test(s); })) throw Error('Breakpoints must be numbers separated by commas (or blank for Sturges)');
+    var nums = tokens.map(Number);
+    if (nums.some(function (v) { return !Number.isFinite(v); })) throw Error('Breakpoints must be finite numbers');
+    if (nums.length === 1) {
+      if (nums[0] < 1) throw Error('A single number is a suggested number of cells and must be at least 1');
+      return { kind: 'count', n: Math.min(Math.trunc(nums[0]), 1e6) };
     }
-    if(excluded)throw Error(`Breakpoints exclude ${excluded} of ${a.length} subset values; expand the first/last breakpoint. No partial histogram shown.`);
-    const density=counts.map((c,i)=>(c/a.length)/widths[i]);
-    if(density.some(x=>!Number.isFinite(x)))throw Error('Histogram density exceeds numerical range; use wider breaks');
-    return {breaks:b.slice(),counts,density,n:a.length};
+    if (nums.length > MAX_BINS + 1) throw Error('At most ' + MAX_BINS.toLocaleString() + ' bins are drawn; ' + (nums.length - 1).toLocaleString() + ' requested');
+    return { kind: 'edges', edges: nums };
   }
+  function resolveBreaks(a, spec) {
+    values(a);
+    if (spec.kind === 'edges') {
+      var b = spec.edges.slice().sort(function (x, y) { return x - y; });
+      for (var i = 1; i < b.length; i++) if (!(b[i] > b[i - 1])) throw Error('Breakpoints must not repeat (' + b[i] + ' appears twice)');
+      return { breaks: b, sorted: b.some(function (v, j) { return v !== spec.edges[j]; }) };
+    }
+    var n = spec.kind === 'count' ? spec.n : Math.ceil(Math.log2(a.length) + 1);
+    return { breaks: pretty(a, n, 1), sorted: false };
+  }
+  function fmtv(v) { return Number(v.toPrecision(6)).toString(); }
+  // hist.default(x, breaks, right = TRUE, include.lowest = TRUE, plot = FALSE) counts and density.
+  function histogram(a, b) {
+    values(a);
+    if (!Array.isArray(b) || b.length < 2) throw Error('At least two breakpoints are needed');
+    var nB = b.length, d = [], i, j;
+    for (i = 1; i < nB; i++) { d.push(b[i] - b[i - 1]); if (!(d[i - 1] > 0)) throw Error('Breakpoints must be strictly increasing'); }
+    var r = range(a), diddle;
+    if (nB > 5) { var s = d.slice().sort(function (x, y) { return x - y; }), m = s.length; diddle = m % 2 ? s[(m - 1) / 2] : (s[m / 2 - 1] + s[m / 2]) / 2; }
+    else if (nB <= 3) diddle = r[1] - r[0];
+    else diddle = Math.min.apply(null, d);
+    diddle *= 1e-7;
+    var fb = b.map(function (x, i) { return x + (i === 0 ? -diddle : diddle); });
+    var counts = d.map(function () { return 0; }), below = 0, above = 0;
+    for (i = 0; i < a.length; i++) {
+      var x = a[i];
+      if (x < fb[0]) { below++; continue; }
+      if (x > fb[nB - 1]) { above++; continue; }
+      var lo = 1, hi = nB - 1;
+      while (lo < hi) { j = (lo + hi) >> 1; if (x <= fb[j]) hi = j; else lo = j + 1; }
+      counts[lo - 1]++;
+    }
+    if (below || above) {
+      var e = Error('Breakpoints ' + fmtv(b[0]) + ' to ' + fmtv(b[nB - 1]) + ' leave out ' + (below + above).toLocaleString() + ' of ' + a.length.toLocaleString() +
+        ' subset values (' + below.toLocaleString() + ' below, ' + above.toLocaleString() + ' above; values range from ' + fmtv(r[0]) + ' to ' + fmtv(r[1]) + '). ' +
+        'Widen the first or last breakpoint to cover that range.');
+      e.uncovered = { below: below, above: above, n: a.length, min: r[0], max: r[1] };
+      throw e;
+    }
+    var n = a.length, density = counts.map(function (c, i) { return c / (n * d[i]); });
+    if (density.some(function (x) { return !Number.isFinite(x); })) throw Error('Histogram density exceeds the numerical range; use wider breaks');
+    return { breaks: b.slice(), counts: counts, density: density, n: n };
+  }
+  // hh as plot.gosh.rma: the share of the figure (height for xhist, width for yhist) given to the histogram.
   function height(x) {
-    if(String(x).trim()==='' || !Number.isFinite(Number(x)) || Number(x)<.1 || Number(x)>2)
-      throw Error('Histogram height must be a finite ratio from 0.1 to 2');
-    return Number(x);
+    var t = String(x == null ? '' : x).trim(), v = Number(t);
+    if (t === '' || !NUM.test(t) || !(v > 0 && v < 1)) throw Error('Histogram share hh must be a number greater than 0 and less than 1 (metafor default 0.3)');
+    return v;
   }
-  const api={histogram,defaultBreaks,parseBreaks,height};
-  if(typeof module==='object' && module.exports)module.exports=api;
-  if(typeof document==='undefined')return;
-  const el=id=>document.getElementById(id), panel=el('alm-parity-b2');if(!panel)return;
-  panel.className='panel';panel.style.gridColumn='1 / -1';panel.style.minWidth='0';
-  panel.innerHTML=`<h2>Marginal histograms</h2>
-    <p>Distributions of the existing preview subset fits. Bar area is probability; overlapping subsets are not independent observations. This panel does not alter the original scatter.</p>
-    <label><input id="b2-xhist" type="checkbox" checked> Show estimate histogram (xhist)</label>
-    <label><input id="b2-yhist" type="checkbox" checked> Show I² histogram (yhist)</label>
-    <label>Estimate breakpoints, comma separated <input id="b2-xbreaks" type="text" placeholder="Automatic explicit edges"></label>
-    <label>I² breakpoints, comma separated <input id="b2-ybreaks" type="text" placeholder="Automatic explicit edges"></label>
-    <p>Blank breaks use equal-width bins (Sturges count, capped at 50), not R's pretty rounding. Explicit breaks use right-closed intervals, including the lowest endpoint. At most 200 bins.</p>
-    <label>Histogram height / 400 px plot reference (hh) <input id="b2-height" type="number" min="0.1" max="2" step="0.05" value="0.25"></label>
-    <button id="b2-refresh" type="button">Refresh marginal histograms</button>
-    <p id="b2-status" role="status" aria-live="polite">Refresh to plot current inputs.</p>
-    <svg id="b2-x-plot" role="img" aria-label="Marginal density histogram of subset estimates"></svg>
-    <svg id="b2-y-plot" role="img" aria-label="Marginal density histogram of subset I squared"></svg>
-    <details><summary>Inspect bin counts and probability densities</summary><pre id="b2-bins" style="overflow:auto"></pre></details>
-    <p><button id="b2-json" type="button" disabled>Download reproducible histogram JSON</button>
-    <button id="b2-r" type="button" disabled>Download histogram R script</button></p>`;
-  let state=null;
-  const key=()=>JSON.stringify(['src','model','n-sample','b2-xbreaks','b2-ybreaks','b2-height'].map(id=>el(id).value)
-    .concat(['b2-xhist','b2-yhist'].map(id=>el(id).checked)));
-  function clear(message) {
-    state=null;el('b2-status').textContent=message;el('b2-bins').textContent='';
-    for(const axis of ['x','y'])el('b2-'+axis+'-plot').replaceChildren();
-    el('b2-json').disabled=true;el('b2-r').disabled=true;
+  // Exact double as an R hexadecimal literal (R parses it to the same double; decimal parsing in R is not guaranteed exact).
+  function hexDouble(v) {
+    if (v === 0) return Object.is(v, -0) ? '-0' : '0';
+    var dv = new DataView(new ArrayBuffer(8)); dv.setFloat64(0, Math.abs(v));
+    var hi = dv.getUint32(0), lo = dv.getUint32(4), e = (hi >>> 20) & 0x7ff;
+    var mant = ((hi & 0xfffff).toString(16).padStart(5, '0') + lo.toString(16).padStart(8, '0')).replace(/0+$/, '');
+    var lead = e === 0 ? '0' : '1', exp = e === 0 ? -1022 : e - 1023;
+    return (v < 0 ? '-' : '') + '0x' + lead + (mant ? '.' + mant : '') + 'p' + exp;
   }
-  function svgNode(tag,attrs,text) {
-    const n=document.createElementNS('http://www.w3.org/2000/svg',tag);
-    for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
-    if(text!==undefined)n.textContent=text;return n;
+  var api = { histogram: histogram, pretty: pretty, prettyCore: prettyCore, seqLen: seqLen, parseBreaks: parseBreaks, resolveBreaks: resolveBreaks, height: height, hexDouble: hexDouble, HH_DEFAULT: HH_DEFAULT, MAX_BINS: MAX_BINS };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (typeof document === 'undefined') return;
+
+  var el = function (id) { return document.getElementById(id); };
+  var panel = el('alm-parity-b2'); if (!panel) return;
+  panel.className = 'panel'; panel.style.gridColumn = '1 / -1'; panel.style.minWidth = '0';
+  panel.setAttribute('aria-labelledby', 'b2-title');
+  panel.innerHTML = '<h2 id="b2-title">Marginal histograms (as metafor plot.gosh.rma xhist / yhist)</h2>' +
+    '<p>Histograms of the estimate and I² over the same subset fits as the summary above, binned exactly as R <code>hist()</code> ' +
+    '(right-closed intervals, lowest value included, probability density). Subsets overlap, so bars are not independent observations. ' +
+    'Drawn as separate panels; the scatter above is unchanged.</p>' +
+    '<p><label><input id="b2-xhist" type="checkbox" checked> Estimate histogram (xhist)</label> ' +
+    '<label><input id="b2-yhist" type="checkbox" checked> I² histogram (yhist)</label></p>' +
+    '<p><label>Estimate breaks <input id="b2-xbreaks" type="text" placeholder="Sturges" aria-describedby="b2-breaks-help"></label> ' +
+    '<label>I² breaks <input id="b2-ybreaks" type="text" placeholder="Sturges" aria-describedby="b2-breaks-help"></label></p>' +
+    '<p id="b2-breaks-help" class="hint">As <code>breaks</code> in R: blank or Sturges = R’s default pretty breaks; one number = suggested number of cells; ' +
+    'two or more comma-separated numbers = the breakpoints (sorted, as R does). At most ' + MAX_BINS.toLocaleString() + ' bins.</p>' +
+    '<p><label>Histogram share hh <input id="b2-height" type="number" min="0.05" max="0.95" step="0.05" value="' + HH_DEFAULT + '"></label> ' +
+    '<span class="hint">share of the figure given to each histogram, as <code>hh</code> (metafor default ' + HH_DEFAULT + ').</span></p>' +
+    '<button id="b2-refresh" type="button">Refresh marginal histograms</button>' +
+    '<p id="b2-status" role="status" aria-live="polite">Refresh to plot the current inputs.</p>' +
+    '<p id="b2-error" role="alert"></p>' +
+    '<div style="overflow:auto"><svg id="b2-x-plot" role="img" aria-label="Histogram of subset estimates" hidden></svg>' +
+    '<svg id="b2-y-plot" role="img" aria-label="Histogram of subset I squared" hidden></svg></div>' +
+    '<details><summary>Bin edges, counts and densities</summary><pre id="b2-bins" style="overflow:auto"></pre></details>' +
+    '<p><button id="b2-json" type="button" disabled>Download reproducible histogram JSON</button> ' +
+    '<button id="b2-r" type="button" disabled>Download R script (reproduces and checks these bins)</button></p>';
+  var state = null, cache = null;
+  var IDS = ['src', 'model', 'n-sample', 'b2-xbreaks', 'b2-ybreaks', 'b2-height'];
+  function key() { return JSON.stringify(IDS.map(function (id) { return el(id) ? el(id).value : null; }).concat(['b2-xhist', 'b2-yhist'].map(function (id) { return el(id).checked; }))); }
+  function clear(message, isError) {
+    state = null;
+    el('b2-status').textContent = isError ? 'No histogram shown.' : (message || 'Refresh to plot the current inputs.');
+    el('b2-error').textContent = isError ? message : '';
+    el('b2-bins').textContent = '';
+    ['x', 'y'].forEach(function (axis) { var s = el('b2-' + axis + '-plot'); s.replaceChildren(); s.hidden = true; });
+    el('b2-json').disabled = true; el('b2-r').disabled = true;
   }
-  function draw(axis,h,label,hh,show) {
-    const svg=el('b2-'+axis+'-plot'), H=400*hh;
-    svg.replaceChildren();svg.hidden=!show;svg.style.height=H+'px';svg.setAttribute('height',H);
-    svg.setAttribute('viewBox',`0 0 640 ${H}`);svg.setAttribute('preserveAspectRatio','none');
-    if(!show)return;
-    const b=h.breaks,lo=b[0],span=b[b.length-1]-lo,max=Math.max(...h.density);
-    const px=x=>50+570*((x-lo)/span), baseline=H-20, room=Math.max(1,H-40);
-    h.counts.forEach((count,i)=>{
-      const bar=svgNode('rect',{x:px(b[i]),y:baseline-room*h.density[i]/max,
-        width:px(b[i+1])-px(b[i]),height:room*h.density[i]/max,fill:'var(--accent)',stroke:'var(--panel)'});
-      bar.append(svgNode('title',{},`${i===0?'[':'('}${b[i]}, ${b[i+1]}]: count ${count}; density ${h.density[i]}`));svg.append(bar);
+  function svgNode(tag, attrs, text) {
+    var n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined) n.textContent = text; return n;
+  }
+  // Figure sizes follow the plot.gosh.rma layout: histogram : scatter = hh : (1 - hh) of the 600 x 420 scatter figure.
+  function draw(axis, h, label, hh, show) {
+    var svg = el('b2-' + axis + '-plot'); svg.replaceChildren(); svg.hidden = !show; if (!show) return;
+    var ratio = hh / (1 - hh), W = axis === 'x' ? 600 : Math.max(40, Math.round(600 * ratio)), H = axis === 'x' ? Math.max(40, Math.round(420 * ratio)) : 420;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.dataset.hh = String(hh); svg.dataset.ratio = String(ratio);
+    var b = h.breaks, lo = b[0], span = b[b.length - 1] - lo, max = Math.max.apply(null, h.density) || 1, pad = 18;
+    h.counts.forEach(function (count, i) {
+      var f0 = (b[i] - lo) / span, f1 = (b[i + 1] - lo) / span, g = h.density[i] / max, at;
+      at = axis === 'x' ? { x: pad + (W - 2 * pad) * f0, width: Math.max(0, (W - 2 * pad) * (f1 - f0)), y: H - pad - (H - 2 * pad) * g, height: (H - 2 * pad) * g }
+        : { y: H - pad - (H - 2 * pad) * f1, height: Math.max(0, (H - 2 * pad) * (f1 - f0)), x: pad, width: (W - 2 * pad) * g };
+      at.fill = 'var(--accent, #4a7)'; at.stroke = 'var(--panel, #fff)'; at['data-count'] = count; at['data-density'] = h.density[i];
+      var bar = svgNode('rect', at);
+      bar.append(svgNode('title', {}, (i === 0 ? '[' : '(') + fmtv(b[i]) + ', ' + fmtv(b[i + 1]) + ']: ' + count + ' subsets; density ' + fmtv(h.density[i])));
+      svg.append(bar);
     });
-    svg.append(svgNode('text',{x:5,y:12,'font-size':11,fill:'currentColor'},label+' — density; peak '+max.toPrecision(4)),
-      svgNode('text',{x:50,y:H-3,'font-size':11,fill:'currentColor'},String(lo)),
-      svgNode('text',{x:620,y:H-3,'text-anchor':'end','font-size':11,fill:'currentColor'},String(b[b.length-1])));
+    svg.append(svgNode('text', { x: 4, y: 12, 'font-size': 11, fill: 'currentColor' }, label));
   }
   function refresh() {
     try {
-      const hh=height(el('b2-height').value);
-      const summary=window.AlmGoshSummary.refresh();
-      if(!summary)throw Error(el('sum-status').textContent || 'Current subset fits unavailable');
-      const xs=summary.rows.map(r=>r.estimate),ys=summary.rows.map(r=>r.I2);
-      const xb=el('b2-xbreaks').value.trim(),yb=el('b2-ybreaks').value.trim();
-      const x=histogram(xs,xb?parseBreaks(xb):defaultBreaks(xs)),y=histogram(ys,yb?parseBreaks(yb):defaultBreaks(ys));
-      state={x,y,key:key(),rows:summary.rows,inputs:{text:el('src').value,model:summary.model,draws:el('n-sample').value},
-        sampled:summary.sampled,settings:{hh,xhist:el('b2-xhist').checked,yhist:el('b2-yhist').checked,xbreaks:x.breaks,ybreaks:y.breaks}};
-      draw('x',x,'Estimate',hh,state.settings.xhist);draw('y',y,'I² (%)',hh,state.settings.yhist);
-      el('b2-bins').textContent=JSON.stringify({x,y},null,2);
-      el('b2-status').textContent=`${summary.n} subset fits. `+(summary.sampled
-        ? 'Sampled preview only: uniform subset sizes 2..k, fixed seed, repeated memberships retained; not metafor sampling or streamed exact results.'
-        : 'All non-empty subsets from the preview.')+' Both histograms integrate to 1. Exports preserve these exact bin edges and memberships.';
-      el('b2-json').disabled=false;el('b2-r').disabled=false;return state;
-    } catch(e){clear('Refused: '+e.message);return null;}
+      var hh = height(el('b2-height').value);
+      var xs = parseBreaks(el('b2-xbreaks').value), ys = parseBreaks(el('b2-ybreaks').value);
+      // The subset fits depend only on the page inputs: capture once per input set, re-bin for every setting.
+      var ik = window.AlmGoshSummary.inputsKey();
+      if (!cache || cache.key !== ik) { cache = null; cache = window.AlmGoshSummary.capture(); }
+      var s = cache;
+      var ex = s.rows.map(function (r) { return r.estimate; }), ei = s.rows.map(function (r) { return r.I2; });
+      var xr = resolveBreaks(ex, xs), yr = resolveBreaks(ei, ys);
+      var x = histogram(ex, xr.breaks), y = histogram(ei, yr.breaks);
+      var show = { x: el('b2-xhist').checked, y: el('b2-yhist').checked };
+      state = { key: key(), x: x, y: y, summary: s, settings: { hh: hh, xhist: show.x, yhist: show.y, xbreaks: xs, ybreaks: ys } };
+      draw('x', x, 'Estimate (density)', hh, show.x); draw('y', y, 'I² % (density)', hh, show.y);
+      el('b2-bins').textContent = JSON.stringify({ estimate: x, I2: y }, null, 1);
+      el('b2-error').textContent = '';
+      el('b2-status').textContent = s.n.toLocaleString() + ' subset fits' + (s.sampled
+        ? ' from the page’s random draws (not metafor’s draws, so not metafor’s histogram).'
+        : ' (all non-empty subsets, as metafor::gosh).') +
+        ' Estimate: ' + (x.breaks.length - 1) + ' bins; I²: ' + (y.breaks.length - 1) + ' bins.' +
+        (xr.sorted || yr.sorted ? ' Breakpoints were sorted into increasing order, as R does.' : '');
+      el('b2-json').disabled = false; el('b2-r').disabled = false;
+      return state;
+    } catch (e) { clear('Refused: ' + e.message, true); return null; }
   }
   function current() {
-    if(state && state.key!==key())clear('Inputs or settings changed. Refresh marginal histograms.');
-    if(!state)throw Error('Inputs or settings changed, or no current histogram. Refresh marginal histograms.');
+    if (state && state.key !== key()) clear('Inputs or settings changed. Refresh marginal histograms.');
     return state;
   }
+  function need() { var s = current(); if (!s) throw Error('Inputs or settings changed, or no current histogram. Refresh marginal histograms.'); return s; }
   function json() {
-    const s=current();return JSON.stringify({schema:'allmeta-gosh-marginals-v1',implementation:'parity-b2-v1',
-      reference:'metafor 5.2-1 (R oracle pending)',producedBy:window.almBuildInfo || null,
-      inputs:s.inputs,sampled:s.sampled,settings:s.settings,rows:s.rows,histograms:{x:s.x,y:s.y}},null,2);
+    var s = need();
+    return JSON.stringify({ schema: 'allmeta-gosh-marginals-v1', implementation: 'gosh parity-b2 (hist.default + pretty port)',
+      validatedAgainst: 'R 4.6.0, metafor 5.2.1, graphics::hist.default', userAgent: (typeof navigator === 'object' && navigator.userAgent) || null,
+      inputs: { model: s.summary.model, k: s.summary.k, yi: s.summary.studies.map(function (t) { return t.yi; }), sei: s.summary.studies.map(function (t) { return t.sei; }),
+        draws: el('n-sample').value, sampled: s.summary.sampled },
+      settings: s.settings, subsets: s.summary.rows.map(function (r) { return { members: r.members, estimate: r.estimate, I2: r.I2 }; }),
+      histograms: { estimate: s.x, I2: s.y } }, null, 1) + '\n';
   }
-  function histogramR(s) {
-    const lines=['# Explicit edges: hist() probability density, no pretty-break or KDE claim.',
-      `hh <- ${s.settings.hh}`,`xhist <- ${s.settings.xhist?'TRUE':'FALSE'}`,`yhist <- ${s.settings.yhist?'TRUE':'FALSE'}`,
-      '# Separate marginal panels; hh controls exported device height relative to 400 px.',
-      'pdf("gosh-marginals.pdf", width=8, height=max(1, 400*hh/72))'];
-    for(const [axis,col] of [['x','estimate'],['y','I2']]) {
-      lines.push(`${axis} <- c(${s.rows.map(r=>r[col]).join(',')})`,
-        `${axis}breaks <- c(${s[axis].breaks.join(',')})`,
-        `if (${axis}hist) hist(${axis}, breaks=${axis}breaks, right=TRUE, include.lowest=TRUE, freq=FALSE, main="GOSH ${col}", xlab="${col}")`);
-    }
-    lines.push('dev.off()');return lines.join('\n')+'\n';
-  }
+  function rBreaks(spec, h) { return spec.kind === 'edges' ? 'c(' + h.breaks.map(hexDouble).join(', ') + ')' : spec.kind === 'count' ? String(spec.n) : '"Sturges"'; }
+  // R script: refits the same subsets with metafor, bins them with hist(), stops if any bin differs, then draws plot.gosh.rma.
+  // No user text (labels) is written into it: numbers are exact hexadecimal literals.
   function rScript() {
-    const s=current();
-    // User text is never inserted in executable R. Numeric values and validated model only.
-    const data=s.inputs.text.split(/\r?\n/).map(l=>l.split(',')).filter(p=>p.length>=2 && p[0].trim() && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1])));
-    return '# Reproduce the captured memberships; RNG streams differ from metafor.\n'+
-      '# Reference metafor 5.2-1; inspect packageVersion("metafor") before comparison.\n'+
-      `yi <- c(${data.map(p=>Number(p[0])).join(',')})\nvi <- c(${data.map(p=>Number(p[1])**2).join(',')})\n`+
-      `members <- list(${s.rows.map(r=>'c('+r.members.join(',')+')').join(',')})\n`+
-      `fits <- lapply(members, function(m) metafor::rma(yi[m], vi[m], method="${s.inputs.model}"))\n`+
-      '# Below are the captured plotted values; fits above permit independent numerical comparison.\n'+histogramR(s);
+    var s = need(), m = s.summary, st = s.settings;
+    var L = ['# GOSH marginal histograms exported by allmeta gosh. Run in R with metafor installed.',
+      'library(metafor)', 'cat("metafor", as.character(packageVersion("metafor")), "\\n")',
+      'yi  <- c(' + m.studies.map(function (t) { return hexDouble(t.yi); }).join(', ') + ')',
+      'sei <- c(' + m.studies.map(function (t) { return hexDouble(t.sei); }).join(', ') + ')',
+      'res <- rma(yi, sei = sei, method = "' + (m.model === 'DL' ? 'DL' : 'FE') + '")'];
+    if (!m.sampled) {
+      L.push('g <- gosh(res, progbar = FALSE)  # all ' + m.n + ' non-empty subsets, as the page', 'est <- g$res$estimate; i2 <- g$res$I2');
+    } else {
+      L.push('# The page drew its own random subsets (not metafor\'s); refit exactly those memberships.',
+        'members <- list(' + m.rows.map(function (r) { return 'c(' + r.members.join(',') + ')'; }).join(', ') + ')',
+        'fits <- lapply(members, function(i) rma(yi[i], sei = sei[i], method = res$method))',
+        'est <- sapply(fits, function(f) c(f$beta)); i2 <- sapply(fits, function(f) f$I2)');
+    }
+    L.push('hx <- hist(est, breaks = ' + rBreaks(st.xbreaks, s.x) + ', plot = FALSE)',
+      'hy <- hist(i2, breaks = ' + rBreaks(st.ybreaks, s.y) + ', plot = FALSE)',
+      'stopifnot(identical(as.numeric(hx$counts), c(' + s.x.counts.join(', ') + ')), identical(as.numeric(hy$counts), c(' + s.y.counts.join(', ') + ')))',
+      'cat("bin counts match the page\\n")');
+    if (!m.sampled) L.push('plot(g, xhist = ' + (st.xhist ? 'TRUE' : 'FALSE') + ', yhist = ' + (st.yhist ? 'TRUE' : 'FALSE') + ', hh = ' + st.hh +
+      ', breaks = list(' + rBreaks(st.xbreaks, s.x) + ', ' + rBreaks(st.ybreaks, s.y) + '))');
+    return L.join('\n') + '\n';
   }
-  function download(name,text,type) {
-    const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');
-    a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0);
+  function download(name, text, type) {
+    var url = URL.createObjectURL(new Blob([text], { type: type })), a = document.createElement('a');
+    a.href = url; a.download = name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
   }
-  el('b2-refresh').addEventListener('click',refresh);
-  for(const axis of ['x','y'])el('b2-'+axis+'hist').addEventListener('change',refresh);
-  for(const id of ['src','model','n-sample','b2-xbreaks','b2-ybreaks','b2-height'])for(const ev of ['input','change'])
-    el(id).addEventListener(ev,()=>clear('Inputs or settings changed. Refresh marginal histograms.'));
-  for(const [id,fn,ext,type] of [['b2-json',json,'json','application/json'],['b2-r',rScript,'R','text/plain']])
-    el(id).addEventListener('click',()=>{try{download('gosh-marginals.'+ext,fn(),type);}catch(e){clear(e.message);}});
-  if(typeof MutationObserver==='function')new MutationObserver(()=>{if(state && state.key!==key())clear('Inputs changed. Refresh marginal histograms.');})
-    .observe(el('m-n'),{childList:true,characterData:true,subtree:true});
-  // Extend the existing validation R export only for a current, explicitly refreshed histogram.
-  const adapter=window.AlmGoshValidationAdapter;
-  if(adapter && adapter.live){const original=adapter.live.buildScript;adapter.live.buildScript=function(s){
-    const base=original.call(this,s);return base+(state && state.key===key()? '\n'+histogramR(state):'\n# Refresh marginal histograms to include their settings in this export.\n');
-  };}
-  window.AlmGoshParityB2={...api,refresh,clear,json,rScript,get state(){return state;}};
+  el('b2-refresh').addEventListener('click', refresh);
+  ['b2-xhist', 'b2-yhist'].forEach(function (id) { el(id).addEventListener('change', function () { if (state) refresh(); }); });
+  IDS.forEach(function (id) { var n = el(id); if (!n) return; ['input', 'change'].forEach(function (ev) { n.addEventListener(ev, function () { if (state) clear('Inputs or settings changed. Refresh marginal histograms.'); }); }); });
+  [['b2-json', json, 'gosh-marginals.json', 'application/json'], ['b2-r', rScript, 'gosh-marginals.R', 'text/plain']].forEach(function (d) {
+    el(d[0]).addEventListener('click', function () { var t; try { t = d[1](); } catch (e) { clear(e.message); return; } download(d[2], t, d[3]); });
+  });
+  var cards = el('m-n');
+  if (cards && typeof MutationObserver === 'function') new MutationObserver(function () { current(); }).observe(cards, { childList: true, characterData: true, subtree: true });
+  if (typeof setInterval === 'function') setInterval(function () { if (state) current(); }, 1000);
+  window.AlmGoshParityB2 = Object.assign({}, api, { refresh: refresh, clear: clear, json: json, rScript: rScript, get state() { return current(); } });
 })();

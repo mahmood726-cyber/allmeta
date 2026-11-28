@@ -86,7 +86,8 @@
     rows = rows.map(function (r, i) { return [r, i]; }).sort(function (x, y) { return x[0].k - y[0].k || x[1] - y[1]; }).map(function (x) { return x[0]; });
     var shown = ROWS.filter(function (r) { return model === 'DL' || (r[0] !== 'tau2' && r[0] !== 'tau'); });
     var table = shown.map(function (r) { return { key: r[0], label: r[1], stats: summarise(rows.map(function (x) { return x[r[0]]; })) }; });
-    return { k: k, model: model, sampled: a.summary.sampled, n: rows.length, rows: rows, table: table, labels: studies.map(function (s) { return s.label; }) };
+    return { k: k, model: model, sampled: a.summary.sampled, n: rows.length, rows: rows, table: table, labels: studies.map(function (s) { return s.label; }),
+      studies: studies.map(function (s) { return { yi: s.te, sei: s.se }; }) };
   }
 
   function inputsKey() { return JSON.stringify(['src', 'model', 'n-sample'].map(function (id) { var n = el(id); return n ? n.value : null; })); }
@@ -202,5 +203,5 @@
     var node = el(id); if (!node) return;
     ['input', 'change'].forEach(function (ev) { node.addEventListener(ev, function () { if (state) clear('Inputs changed. Refresh the summary before using it.'); }); });
   });
-  window.AlmGoshSummary = { derive: derive, csvRes: csvRes, csvIncl: csvIncl, csvBytes: csvBytes, formatFixed: formatFixed, refresh: refresh, clear: clear, STATS: STATS, RES_COLUMNS: RES_COLUMNS, get state() { return current(); } };
+  window.AlmGoshSummary = { derive: derive, csvRes: csvRes, csvIncl: csvIncl, csvBytes: csvBytes, formatFixed: formatFixed, capture: capture, inputsKey: inputsKey, refresh: refresh, clear: clear, STATS: STATS, RES_COLUMNS: RES_COLUMNS, get state() { return current(); } };
 })();
