@@ -136,3 +136,70 @@ test("non-default R script fits the selected model and checks the new quantities
   assert.match(r.script, /method = "REML"/); assert.match(r.script, /test = "knha"/);
   for (const q of ["REML tau^2", "Q-test p", "H^2", "PI lower", "PI upper"]) assert.ok(r.script.includes('chk("' + q), "script lacks check " + q);
 });
+
+// ---- review p29rev fixes (P1 through the page, P2 a-c) ----
+const MLREV = { yi: [-0.4202600328305788, -0.41357692261032225, -1.6477795888729232, 4.910049251161041, 0.9838680652734013],
+  vi: [0.0008659253987748974, 0.0019526756550746064, 0.20468828982431825, 1.5533626894920187, 4.3022121052313205] };
+test("P1 through the page: ML on the review's mlrev data reaches the global maximum (tau2 ~ 3.69, not 0)", { skip: SKIP }, async () => {
+  const ref = require("./fixtures/ml-global-ref.json").fits.mlrev;
+  const p = await open();
+  const data = MLREV.yi.map((y, i) => y + ", " + Math.sqrt(MLREV.vi[i])).join("\n");
+  const r = await setOpts(p, { data, method: "ML", test: "z" });
+  assert.deepStrictEqual(p.errors, []);
+  await p.close();
+  near(r.re.tau2, ref.grid_tau2, 1e-6, "mlrev ML tau2 (R grid + optimize)");
+  assert.match(r.out, /τ² = 3\.69/);
+});
+
+test("P2a: the exported ML script refits from several tau2.init values and keeps the highest logLik; others unchanged", { skip: SKIP }, async () => {
+  const p = await open();
+  const ml = await setOpts(p, { data: null, method: "ML", test: "knha", details: true });
+  const reml = await setOpts(p, { data: null, method: "REML", test: "knha", details: true });
+  await p.close();
+  assert.match(ml.script, /tau2\.init/); assert.match(ml.script, /logLik\(/);
+  assert.ok(!/tau2\.init/.test(reml.script), "REML script changed");
+});
+
+test("P2b: footer names the chosen estimator; with PM its text is byte-identical to main", { skip: SKIP }, async () => {
+  const MAIN = "Additive random-effects uses Paule-Mandel τ² from the audited shared/ma-core.js.";
+  const p = await open();
+  const foot = () => p.evaluate(() => document.querySelector("footer").textContent);
+  const f0 = await foot();
+  // origin/main footer text (normalised exactly as textContent reads it)
+  const mainFooter = "\n    Multiplicative / UWLS: point = inverse-variance fixed-effect estimate; φ = Q/(k−1); SE = SEFE·√φ; 95% CI uses tk−1 — identical to lm(yi ~ 1, weights = 1/vi). " + MAIN + " Multiplicative computation in shared/uwls.js, verified vs R lm to ~1e-8 (tests/test_uwls.py). References: Stanley TD, Doucouliagos H. Neither fixed nor random: weighted least squares meta-analysis. Stat Med. 2015;34(13):2116-2127. doi:10.1002/sim.6481. Computed client-side.\n  ";
+  assert.strictEqual(f0, mainFooter);
+  await setOpts(p, { method: "REML", test: "z" });
+  const f1 = await foot();
+  assert.ok(!f1.includes("Paule-Mandel"), "footer still says Paule-Mandel under REML"); assert.match(f1, /REML/);
+  await setOpts(p, { method: "ML", test: "z" });
+  assert.match(await foot(), /maximum-likelihood|ML/);
+  await setOpts(p, { method: "PM", test: "z" });
+  assert.strictEqual(await foot(), mainFooter);
+  await p.close();
+});
+
+test("P2c: the options summary keeps its disclosure marker; details are announced once per finished recompute", { skip: SKIP }, async () => {
+  const p = await open();
+  const disp = await p.evaluate(() => getComputedStyle(document.querySelector("#re-options > summary")).display);
+  assert.strictEqual(disp, "list-item");
+  await setOpts(p, { method: "REML", test: "z", details: true });
+  const r = await p.evaluate(async () => {
+    const det = document.getElementById("re-detail"), ta = document.getElementById("data");
+    const live = [...document.querySelectorAll("[aria-live]")].filter((e) => e.id !== "out" && e.id !== "interp" && !e.closest("#rcheck-panel"));
+    let n = 0; const obs = new MutationObserver(() => { n++; });
+    live.forEach((e) => obs.observe(e, { childList: true, characterData: true, subtree: true }));
+    const base = ta.value;
+    for (const s of ["\n0", "\n0.", "\n0.3", "\n0.3,", "\n0.3, 0", "\n0.3, 0.2"]) {
+      ta.value = base + s; ta.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+    obs.disconnect();
+    return { detLive: det.getAttribute("aria-live"), nLive: live.length, n, txt: live.map((e) => e.textContent).join("|"), det: det.textContent };
+  });
+  await p.close();
+  assert.strictEqual(r.detLive, null, "#re-detail itself must not be a live region (it re-announced on every keystroke)");
+  assert.strictEqual(r.nLive, 1, "one live region for the detail block");
+  assert.strictEqual(r.n, 1, "announced " + r.n + " times for one burst of typing");
+  assert.match(r.txt, /prediction interval/i); assert.match(r.det, /Q-test/);
+});
