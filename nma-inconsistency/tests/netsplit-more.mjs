@@ -71,6 +71,17 @@ test('multi-arm network: state ok, identities hold, contributions add up', () =>
   close(s.designs.reduce((a, x) => a + x.contribution, 0), s.decomp.between.Q, 1e-9, 'contributions');
   assert.ok(s.designs.some(x => x.design.length === 3), 'three-arm design listed');
 });
+// R values: netmeta 3.7-0 $I2/$lower.I2/$upper.I2 (p16par lane reference37.json; netmeta examples + seeded synthetic).
+// The Q <= df + 1 cases failed the first browser comparison (upper bound built on H = sqrt(Q/df) < 1 instead of max(1, H)).
+for (const [label, Q, df, I2, lo, hi] of [
+  ['smokingcessation full (Q > k)', 202.618871212978, 23, 0.886486387658215, 0.844033078583257, 0.917384147421545],
+  ['Woods2010 full (Q <= k)', 0.568837027106027, 2, 0, 0, 0.895979935249104],
+  ['synth2-16 (Q <= k)', 1.31628080374488, 7, 0, 0, 0.675780566278814],
+]) test(`I² and CI match netmeta: ${label}`, () => {
+  const { c } = page();
+  const r = c.AlmIncoNetsplit.i2(Q, df, c.Z975);
+  close(r.I2, I2, 1e-9, 'I2'); close(r.lower, lo, 1e-9, 'lower'); close(r.upper, hi, 1e-9, 'upper');
+});
 test('refused input shows no numbers', () => {
   const { els, load } = page();
   const s = load('A,B,0.1,0.2\nB,C,0.2,0.2');
