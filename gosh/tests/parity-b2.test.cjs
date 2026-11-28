@@ -21,10 +21,10 @@ test('hist.default: right-closed, lowest included, density = counts/(n*diff(brea
   const h = api().histogram([0, .5, 1, 2, 3], [0, 1, 3]);
   assert.deepEqual(h.counts, [3, 2]);
   assert.deepEqual(h.density, [3 / (5 * 1), 2 / (5 * 2)]);
-  // 5/(7*0.7) and (5/7)/0.7 differ in the last bit; R computes counts/(n*diff(breaks)).
-  const g = api().histogram([0.1, 0.5, 0.6, 0.65, 0.7, 0.75, 1.0], [0, 0.7, 1.4]);
-  assert.deepEqual(g.counts, [5, 2]);
-  assert.equal(g.density[0], 5 / (7 * 0.7)); assert.notEqual(5 / (7 * 0.7), (5 / 7) / 0.7);
+  // 1/(7*0.7) and (1/7)/0.7 differ in the last bit; R computes counts/(n*diff(breaks)).
+  const g = api().histogram([0.1, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3], [0, 0.7, 1.4]);
+  assert.deepEqual(g.counts, [1, 6]);
+  assert.equal(g.density[0], 1 / (7 * 0.7)); assert.notEqual(1 / (7 * 0.7), (1 / 7) / 0.7);
 });
 test('hist fuzz: 1e-7 x median width when more than 5 breaks, x range when at most 3, min width otherwise', () => {
   assert.deepEqual(api().histogram([1 + 1e-8, 1 + 1e-6], [0, 1, 2, 3, 4, 5]).counts, [1, 1, 0, 0, 0]);
@@ -109,9 +109,9 @@ test('UI: both histograms, R Sturges bins, hh figure ratio, toggles, one capture
   assert.ok(s, status(b));
   const x = b.get('b2-x-plot'), bars = x.children.filter(n => n.id === 'rect');
   assert.equal(bars.length, s.x.counts.length);
-  assert.deepEqual(s.x.breaks, api().pretty(cap().rows.map(r => r.estimate), 4, 1)); // nclass.Sturges(7) = 4
+  assert.deepEqual(JSON.parse(JSON.stringify(s.x.breaks)), api().pretty(cap().rows.map(r => r.estimate), 4, 1)); // nclass.Sturges(7) = 4
   assert.equal(Number(x.dataset.ratio), 0.3 / 0.7);
-  assert.deepEqual(bars.map(n => Number(n.attrs['data-count'])), s.x.counts);
+  assert.deepEqual(bars.map(n => Number(n.attrs['data-count'])), JSON.parse(JSON.stringify(s.x.counts)));
   b.get('b2-xbreaks').value = '0, 0.3, 1'; b.get('b2-xbreaks').fire('input'); assert.equal(b.P.state, null);
   assert.ok(b.P.refresh(), status(b)); assert.equal(b.captures(), 1, 'subset fits are captured once per input set');
   b.get('b2-xhist').checked = false; b.get('b2-xhist').fire('change');
