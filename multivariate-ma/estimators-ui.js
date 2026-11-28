@@ -26,9 +26,10 @@
   function render() {
     var status = el("est-status"); clear(); state.result = null;
     var parsed = state.parsed, f = state.fit;
-    if (!parsed || !f) { status.textContent = "No fitted model (enter at least two complete studies)."; return; }
-    var r = window.AlmMvEstimators.compute(parsed.rows, f, el("est-level").value);
-    if (r.status !== "ok") { status.textContent = "Refused: " + r.reason; return; }
+    if (!parsed || !f) { status.textContent = "No fitted model (enter at least two complete studies)."; el("est-level").removeAttribute("aria-invalid"); return; }
+    var inp = el("est-level"), r = window.AlmMvEstimators.compute(parsed.rows, f, inp.value);
+    if (r.status !== "ok") { status.textContent = "Refused: " + r.reason; if (/^Confidence level/.test(r.reason)) inp.setAttribute("aria-invalid", "true"); else inp.removeAttribute("aria-invalid"); return; }
+    inp.removeAttribute("aria-invalid");
     state.result = r;
     var o = parsed.outcomes, lv = String(r.level);
     status.textContent = "k = " + r.k + " studies; level " + lv + "%.";
@@ -57,7 +58,7 @@
   el("est-blup-method").addEventListener("change", render);
   el("est-dl-r").addEventListener("click", function () {
     if (!state.result || !state.parsed || !window.AlmMvPage) return;
-    window.AlmMvPage.download("multivariate-ma-estimators.R", new Blob([window.AlmMvEstimators.rScript(state.parsed.rows, state.result.level)], { type: "text/plain" }));
+    window.AlmMvPage.download("multivariate-ma-estimators.R", new Blob([window.AlmMvEstimators.rScript(state.parsed.rows, state.result.level, state.result)], { type: "text/plain" }));
   });
   el("est-dl-json").addEventListener("click", function () {
     if (!state.result || !window.AlmMvPage) return;

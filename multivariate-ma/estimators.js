@@ -265,13 +265,26 @@
     });
     return out;
   }
+  var LEVEL_MIN = 1, LEVEL_MAX = 99.9;
+  // The fit's GLS means and their covariance, re-derived from rows at the fit's G, must reproduce the fit
+  // (same rule as inference.js: a stale fit paired with other rows is refused).
+  function sameStudies(rows, fit) {
+    var g = gls(rows, fit.G); if (!g) return false;
+    for (var a = 0; a < 2; a++) {
+      var sa = Math.sqrt(Math.abs(fit.muVcov[a][a]));
+      if (!(Math.abs(g.mu[a] - fit.mu[a]) <= 1e-8 * Math.max(Math.abs(fit.mu[a]), sa))) return false;
+      for (var b = 0; b < 2; b++) if (!(Math.abs(g.C[a][b] - fit.muVcov[a][b]) <= 1e-8 * Math.sqrt(Math.abs(fit.muVcov[a][a] * fit.muVcov[b][b])))) return false;
+    }
+    return true;
+  }
   var _mlCache = { key: null, value: null };
   function compute(rows, fit, levelPct) {
     var mvE = req("AlmMultivariate", "../shared/multivariate-ma.js"), st = req("AlmStats", "../shared/stats-qt.js");
     var L = typeof levelPct === "string" && levelPct.trim() !== "" ? Number(levelPct) : levelPct;
-    if (typeof L !== "number" || !Number.isFinite(L) || !(L > 0 && L < 100)) return { status: "refused", reason: "Confidence level must be a number strictly between 0 and 100 (percent)." };
-    if (!Array.isArray(rows) || rows.length < 2 || !fit || !fit.mu || rows.length !== fit.k) return { status: "refused", reason: "At least two complete studies and a fitted model are required." };
-    for (var i = 0; i < rows.length; i++) if (!isPD(S_(rows[i]))) return { status: "refused", reason: "Within-study covariance must be positive definite." };
+    if (typeof L !== "number" || !Number.isFinite(L) || !(L >= LEVEL_MIN && L <= LEVEL_MAX)) return { status: "refused", reason: "Confidence level must be a number from " + LEVEL_MIN + " to " + LEVEL_MAX + " (percent)." };
+    if (!Array.isArray(rows) || rows.length < 2 || !fit || !fit.mu || !fit.muVcov || !fit.G || rows.length !== fit.k) return { status: "refused", reason: "At least two complete studies and a fitted model are required." };
+    for (var i = 0; i < rows.length; i++) if (!rows[i] || !rows[i].y || !rows[i].v || !isPD(S_(rows[i]))) return { status: "refused", reason: "Within-study covariance must be positive definite." };
+    if (!sameStudies(rows, fit)) return { status: "refused", reason: "These rows are not the studies this fit used (re-run the fit)." };
     var k = rows.length, zc = st.qnorm(1 - (1 - L / 100) / 2), out = { status: "ok", level: L, k: k, estimators: {} };
     out.estimators.REML = block(rows, fit.G, fit.mu, fit.muVcov, zc, mvE);
     out.estimators.REML.logLik = fit.logLik;
@@ -297,10 +310,16 @@
     return out;
   }
 
-  // R script reproducing every number of the panel (data literal; mvmeta, mixmeta, metafor).
-  function rScript(rows, level) {
+  // R script reproducing every number of the panel (data literal; mvmeta, mixmeta, metafor). The REML and ML
+  // between-study covariances are the page's estimates written as full-precision literals, so every REML/ML number
+  // is computed at exactly the page's optimum (re-fits are kept only as commented cross-checks). MM and VC are
+  // non-likelihood, deterministic algorithms and are re-run by mvmeta itself.
+  function rScript(rows, level, result) {
+    if (!result || !result.estimators || !result.estimators.REML || !result.estimators.REML.G) throw new Error("rScript needs the panel result (its G estimates).");
     function num(x) { return String(Number(x)); }
     function col(f) { return "c(" + rows.map(f).join(", ") + ")"; }
+    function lit(name, G) { return name + " <- matrix(c(" + [G[0][0], G[1][0], G[0][1], G[1][1]].map(num).join(", ") + "), 2, 2)"; }
+    var ml = result.estimators.ML && result.estimators.ML.status === "ok" ? result.estimators.ML.G : null;
     return [
       "# multivariate-ma: estimators (REML, ML, MM, VC), BLUPs, random-effect deviations and residuals",
       "# R >= 4.6 with mvmeta, mixmeta, metafor. Level " + num(level) + "%.",
@@ -311,20 +330,33 @@
       "k <- length(y1); level <- " + num(level),
       "Y <- cbind(o1 = y1, o2 = y2); Svech <- cbind(v1, cv, v2)",
       "S <- lapply(seq_len(k), function(i) matrix(c(v1[i], cv[i], cv[i], v2[i]), 2))",
-      "fits <- list(REML = mvmeta(Y ~ 1, S = S, method = \"reml\"), ML = mvmeta(Y ~ 1, S = S, method = \"ml\"),",
-      "             MM = mvmeta(Y ~ 1, S = S, method = \"mm\"), VC = mvmeta(Y ~ 1, S = S, method = \"vc\"))",
-      "# Note: REML and ML are optimised; if a log-likelihood differs from the page, refit from the page's G with",
-      "#   control = list(initPsi = <page G>), or hold it with bscov = \"fixed\", control = list(Psifix = <page G>).",
+      "# Between-study covariances: the page's REML and ML estimates, full precision (column-major).",
+      lit("G_REML", result.estimators.REML.G),
+      ml ? lit("G_ML", ml) : "G_ML <- NULL  # the page refused the ML fit",
+      "# Cross-check (optional): re-fit in R. At a covariance boundary the optimiser can stop slightly elsewhere.",
+      "# print(mvmeta(Y ~ 1, S = S, method = \"reml\")$Psi - G_REML); print(mvmeta(Y ~ 1, S = S, method = \"ml\")$Psi - G_ML)",
+      "# An mvmeta object at a given G: GLS means at S + G; blup() reads only Psi, coefficients and vcov from it.",
+      "at_G <- function(G) {",
+      "  fg <- mvmeta(Y ~ 1, S = lapply(S, function(s) s + G), method = \"fixed\")",
+      "  o <- mvmeta(Y ~ 1, S = S, method = \"mm\"); o$Psi <- G; o$coefficients[] <- as.numeric(coef(fg)); o$vcov[] <- unname(vcov(fg))",
+      "  list(means = fg, obj = o)",
+      "}",
+      "mlLogLik <- function(G) { mu <- as.numeric(coef(at_G(G)$means))",
+      "  sum(sapply(seq_len(k), function(i) { V <- S[[i]] + G; r <- Y[i, ] - mu; -0.5 * (log(det(V)) + drop(crossprod(r, solve(V, r)))) - log(2 * pi) })) }",
+      "fits <- list(REML = at_G(G_REML), ML = if (!is.null(G_ML)) at_G(G_ML),",
+      "             MM = list(obj = mvmeta(Y ~ 1, S = S, method = \"mm\")), VC = list(obj = mvmeta(Y ~ 1, S = S, method = \"vc\")))",
       "for (m in names(fits)) {",
-      "  f <- fits[[m]]; cat(\"\\n====\", m, \"\\n\"); print(f$Psi); print(summary(f, ci.level = level / 100)$coefficients)",
-      "  if (m %in% c(\"REML\", \"ML\")) print(logLik(f)); if (m %in% c(\"MM\", \"VC\")) print(c(negeigen = f$negeigen)); if (m == \"VC\") print(c(niter = f$niter, converged = f$converged))",
-      "  print(mvmeta::blup(f, se = TRUE, pi = TRUE, vcov = TRUE, pi.level = level / 100))",
-      "  mx <- mixmeta(Y, Svech, method = \"reml\", bscov = \"fixed\", control = list(Psifix = f$Psi))",
+      "  f <- fits[[m]]; if (is.null(f)) next; o <- f$obj; cat(\"\\n====\", m, \"\\n\"); print(o$Psi)",
+      "  print(summary(if (is.null(f$means)) o else f$means, ci.level = level / 100)$coefficients)",
+      "  if (m == \"ML\") print(c(ML.logLik = mlLogLik(G_ML)))",
+      "  if (m %in% c(\"MM\", \"VC\")) print(c(negeigen = o$negeigen)); if (m == \"VC\") print(c(niter = o$niter, converged = o$converged))",
+      "  print(mvmeta::blup(o, se = TRUE, pi = TRUE, vcov = TRUE, pi.level = level / 100))",
+      "  mx <- mixmeta(Y, Svech, method = \"reml\"); mx$Psi <- o$Psi; mx$coefficients[] <- as.numeric(coef(o))",
       "  print(mixmeta::blup(mx, type = \"residual\", se = TRUE))  # random-effect deviations",
       "}",
-      "G <- fits$REML$Psi; rho <- if (all(diag(G) > 0)) G[1, 2] / sqrt(prod(diag(G))) else 0",
+      "rho <- if (all(diag(G_REML) > 0)) max(-1, min(1, G_REML[1, 2] / sqrt(prod(diag(G_REML))))) else 0",
       "long <- data.frame(study = rep(seq_len(k), each = 2), outcome = factor(rep(c(\"o1\", \"o2\"), k)), yi = as.vector(t(Y)))",
-      "r1 <- rma.mv(yi, bldiag(S), mods = ~ outcome - 1, random = ~ outcome | study, struct = \"UN\", data = long, tau2 = diag(G), rho = rho)",
+      "r1 <- rma.mv(yi, bldiag(S), mods = ~ outcome - 1, random = ~ outcome | study, struct = \"UN\", data = long, tau2 = diag(G_REML), rho = rho)",
       "print(cbind(raw = residuals(r1, type = \"response\"), pearson = residuals(r1, type = \"pearson\")))",
       "print(rstandard(r1)); print(rstandard(r1, cluster = study)$cluster)  # standardized residuals, per-study X2",
       ""

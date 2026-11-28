@@ -53,7 +53,7 @@ test('negative-eigenvalue floor keeps a small positive eigenvalue beside a huge 
 test('extreme but valid scales do not throw (2x2 inverse and determinant are scale-safe)', () => {
   for (const s of [1e200, 1e-200]) {
     const rs = [[1, 1, 2, 1, 0], [3, 1, 1, 1, 0], [2, 1, 5, 1, 0]].map(r => ({ y: [r[0] * Math.sqrt(s), r[2] * Math.sqrt(s)], v: [r[1] * s, r[3] * s], cov: r[4] * s }));
-    const f = { k: 3, mu: [2 * Math.sqrt(s), 2.6 * Math.sqrt(s)], G: [[0, 0], [0, 0]], muVcov: [[s / 3, 0], [0, s / 3]], logLik: 0 };
+    const f = { k: 3, mu: [2 * Math.sqrt(s), 8 / 3 * Math.sqrt(s)], G: [[0, 0], [0, 0]], muVcov: [[s / 3, 0], [0, s / 3]], logLik: 0 };
     const r = est.compute(rs, f, 95);
     assert.equal(r.status, 'ok', String(s));
     for (const m of ['REML', 'MM', 'VC']) { assert.equal(r.estimators[m].status, 'ok', m + ' ' + s); assert.ok(r.estimators[m].blup.every(b => b.se.every(Number.isFinite)), m + ' blup se ' + s); }
@@ -73,7 +73,7 @@ const active = s => s.split('\n').filter(l => !/^\s*#/.test(l)).map(l => l.repla
 test('exported R script writes the page REML and ML G as full-precision literals (no active R re-fit of G)', () => {
   const r = est.compute(rows, fit, 95), s = est.rScript(rows, 95, r);
   for (const [name, G] of [['G_REML', r.estimators.REML.G], ['G_ML', r.estimators.ML.G]]) {
-    const m = s.match(new RegExp('^' + name + ' <- matrix\(c\(([^)]*)\), 2, 2\)', 'm')); assert.ok(m, name + ' literal');
+    const m = s.match(new RegExp('^' + name + ' <- matrix\\(c\\(([^)]*)\\), 2, 2\\)', 'm')); assert.ok(m, name + ' literal');
     assert.deepEqual(m[1].split(',').map(Number), [G[0][0], G[1][0], G[0][1], G[1][1]]);
   }
   const a = active(s);
