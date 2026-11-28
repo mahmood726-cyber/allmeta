@@ -100,3 +100,20 @@ test("ML edge inputs: k = 2, equal effects, refusals", () => {
   assert.throws(() => RE.tau2ML([0.1, NaN], [0.1, 0.1]), RangeError);
   assert.throws(() => RE.tau2ML([0.1, 0.2], [0.1, 0]), RangeError);
 });
+
+// Fix cycle 1 (Chrome capture): on five real large-k metadat sets the first build refused ("did not resolve"): near the
+// maximum the interval bound could never fall below best + 1e-11 because the rounding slack of ll (~1e-10 at k = 66)
+// exceeded it, so every interval was split down to adjacent doubles. Requirement: these resolve, quickly, at the
+// global maximum, matching metafor.
+test("large k (66 to 1653 studies, metadat): ML resolves at the global maximum and matches metafor", () => {
+  const L = require("./fixtures/ml-largek-cases.json").cases, bad = [];
+  for (const c of L) {
+    const t0 = Date.now(); let t;
+    try { t = RE.tau2ML(c.yi, c.vi); } catch (e) { bad.push(c.id + " refused: " + e.message); continue; }
+    const ms = Date.now() - t0, gm = gridMax(c.yi, c.vi), l = pll(c.yi, c.vi, t);
+    if (ms > 3000) bad.push(c.id + " took " + ms + " ms");
+    if (l < gm.ll - llTol(gm.ll)) bad.push(c.id + " below JS grid max");
+    if (Math.abs(t - c.metafor_ml_tau2) > 1e-6 * Math.max(1, c.metafor_ml_tau2)) bad.push(c.id + " tau2 " + t + " vs metafor " + c.metafor_ml_tau2);
+  }
+  assert.deepStrictEqual(bad, []);
+});
