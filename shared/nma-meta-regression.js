@@ -217,6 +217,33 @@
           " is given twice, so another of its " + (mArms * (mArms - 1) / 2) + " contrasts is missing");
         seenPair[pk] = true;
       }
+      // netmeta (chkmultiarm, tol.multiarm = 0.001) refuses a multi-arm study whose contrasts are not consistent:
+      // residual of the unweighted least-squares fit yi = theta[trtB] - theta[trtA] over the study's pairs. Without
+      // this the fit used only the baseline contrasts and so depended on the reference.
+      if (mArms > 2) {
+        var li = Object.create(null), q = mArms - 1, M = zeros(q, q), rhs2 = zeros(q, 1), rowsX = [];
+        for (j = 0; j < mArms; j++) li[g.labels[j]] = j - 1;   // first label fixed at 0
+        for (j = 0; j < g.rows.length; j++) {
+          r = g.rows[j];
+          var xr = []; for (var c2 = 0; c2 < q; c2++) xr[c2] = 0;
+          if (li[r.trtB] >= 0) xr[li[r.trtB]] += 1;
+          if (li[r.trtA] >= 0) xr[li[r.trtA]] -= 1;
+          rowsX.push(xr);
+          for (var u2 = 0; u2 < q; u2++) {
+            rhs2[u2][0] += xr[u2] * r.yi;
+            for (var v2 = 0; v2 < q; v2++) M[u2][v2] += xr[u2] * xr[v2];
+          }
+        }
+        var th = solve(cholesky(M), rhs2), worst = 0;
+        for (j = 0; j < g.rows.length; j++) {
+          var fitted = 0;
+          for (var w2 = 0; w2 < q; w2++) fitted += rowsX[j][w2] * th[w2][0];
+          worst = Math.max(worst, Math.abs(g.rows[j].yi - fitted));
+        }
+        if (worst > 0.001) throw new Error("Study '" + g.rows[0].studyId + "' has inconsistent treatment estimates: its " +
+          mArms + " arms' contrasts do not add up (largest discrepancy " + worst.toPrecision(3) +
+          "; netmeta refuses above 0.001). Check the multi-arm input.");
+      }
     }
     var kept = [], blocks = [], offDiag = [], xMean = 0;
     for (i = 0; i < groups.length; i++) {
