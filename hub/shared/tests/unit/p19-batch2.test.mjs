@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../../../../component-nma/index.html', import.meta.url), 'utf8');
+// P19_PAGE (optional) points the suite at a planted copy, used only to show that the advantage tests fail without the feature.
+const html = readFileSync(process.env.P19_PAGE || new URL('../../../../component-nma/index.html', import.meta.url), 'utf8');
 const start = html.indexOf('    // Cycle 7.1');
 const end = html.indexOf('    function run()');
 const REF = JSON.parse(readFileSync(new URL('./p19-batch2-reference.json', import.meta.url), 'utf8'));
@@ -151,4 +152,31 @@ test('standard Q with a wide SE spread is computed, not reported as unavailable'
   assert.equal(tree.standardFailed, false);
   assert.equal(tree.Q_standard, 0); assert.equal(tree.df_Q_standard, 0); assert.equal(tree.pval_Q_standard, null);
   near(tree.Q_diff, tree.Q, 'tree: Q_diff = Q.additive'); assert.equal(tree.df_Q_diff, 1);
+});
+
+// ADVANTAGE OVER R (section 7). Evidence: prereg/r_advantage.R run with netmeta 3.7.0 (ref/r_advantage.out).
+// A1: netmeta computes pval.Q.diff and pval.Q.additive as 1 - pchisq(Q, df), which is exactly 0 for strong evidence
+// (R printed pval.Q.diff = 0 and pval.Q.additive = 0 here); the page reports the upper tail itself, equal to R's
+// pchisq(Q, df, lower.tail = FALSE) = 2.381600164396332e-21 and 2.8625185805494346e-20.
+test('advantage A1: additivity-test and additive-Q p-values do not underflow to 0 (R returns 0)', () => {
+  const ctx = engine();
+  const r = ctx.cnmaResults(ctx.parse(['a | control | 0 | 0.1', 'b | control | 0 | 0.1', 'a+b | control | 1.5 | 0.1',
+    'a+b | control | 1.5 | 0.1'].join('\n')),
+    { inactive: 'control' });
+  assert.ok(r.pval_Q_diff > 0 && Math.abs(r.pval_Q_diff - 2.381600164396332e-21) / 2.381600164396332e-21 < 1e-9,
+    `pval_Q_diff ${r.pval_Q_diff}`);
+  assert.ok(r.pval_Q > 0 && Math.abs(r.pval_Q - 2.8625185805494346e-20) / 2.8625185805494346e-20 < 1e-9, `pval_Q ${r.pval_Q}`);
+  assert.equal(ctx.fmtP(r.pval_Q_diff), '< 0.0001');
+});
+// A2: R silently accepts degenerate requests: netcomplex("control") and netcomparison("a+b", "b+a") return 0 with SE 0 and
+// z, p NaN; netcomplex("a+a") silently equals "a"; netcomplex("dru") is silently matched to "drug". The page names the problem.
+test('advantage A2: degenerate requests get a specific message instead of a silent 0/NaN or a silent match', () => {
+  const ctx = engine();
+  const tiny = ctx.parse(REF.cases.find(x => x.input === 'tiny').text);
+  const ex = ctx.parse(REF.cases.find(x => x.input === 'example').text);
+  const base = { inactive: 'control', complex: [], compare: [] };
+  assert.throws(() => ctx.cnmaResults(tiny, { ...base, complex: ['control'] }), /has no active component/);
+  assert.throws(() => ctx.cnmaResults(tiny, { ...base, compare: [['a+b', 'b+a']] }), /both sides have identical components/);
+  assert.throws(() => ctx.cnmaResults(tiny, { ...base, complex: ['a+a'] }), /Repeated component/);
+  assert.throws(() => ctx.cnmaResults(ex, { ...base, complex: ['dru'] }), /Unknown component "dru".*Components: drug, education, exercise/);
 });

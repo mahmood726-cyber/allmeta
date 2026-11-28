@@ -46,3 +46,11 @@ are exposed in data exports. Zero residual df gives null tau2
 and sampling-variance effect intervals. Failed inputs clear tables, plot and
 export state. JSON/CSV/Markdown and prose reports are generic results exports;
 this page does not supply a signed receipt or build-identity field.
+
+## Beyond netmeta (tested)
+
+- The additive-Q and additivity-test p-values are computed as upper tails, so strong evidence is reported as a small
+  positive p (2.4e-21 in the unit test) where netmeta's `1 - pchisq()` returns exactly 0.
+- Requested combinations and comparisons are checked: a request with no active component, two identical sides, a repeated
+  component or an abbreviated name gets a specific message, where netmeta returns 0 with SE 0 and z NaN, silently counts
+  the repeat once, or silently matches the prefix (evidence: `hub/shared/tests/unit/p19-batch2-r-advantage.out`).
