@@ -1,5 +1,5 @@
 /* multiplicative-ma/re-options.js -- page-local helpers for the random-effects row options (P29 parity batch 1).
- * The tau2 estimators, Knapp-Hartung and its floored (ad hoc) variant and the prediction interval come from the
+ * ML tau2 is searched here to its global maximum (tau2ML below; review p29rev). The other tau2 estimators, Knapp-Hartung and its floored (ad hoc) variant and the prediction interval come from the
  * audited shared/ma-core.js (not modified here). This file adds what metafor reports beside them and the core does
  * not: the t-test interval (rma test = "t"), H2, and the Q-test p-value (rma $QEp, upper chi-square tail).
  * Verified against R metafor 5.2.1 through the page (lane p29par, multiplicative-ma/tests/re-options.test.cjs).
@@ -60,8 +60,129 @@
   }
   function fmtP(p) { return !isFinite(p) ? "—" : p < 0.0001 ? "< 0.0001" : p.toFixed(4); }
 
+  // ML tau2 at the GLOBAL maximum of the ML profile log-likelihood
+  //   ll(t) = -1/2 [ sum log(v_i + t) + sum (y_i - mu(t))^2 / (v_i + t) ],  mu(t) the 1/(v+t)-weighted mean.
+  // shared/ma-core.js tau2ML (fixed point + {PM, DL, 0} candidates) can stop at a local maximum (review p29rev: 32 of
+  // 20,000 adversarial datasets; worst tau2 = 0 against a global maximum at 3.69). ma-core.js is not modified: its value
+  // is a starting candidate here, returned bit-identically when the search below lands on the same maximum.
+  // Search range [0, range(y)^2]: the score is 1/2 sum w_i (w_i r_i^2 - 1), w_i = 1/(v_i + t), r_i = y_i - mu(t), and
+  // mu(t) is a weighted mean, so |r_i| <= range(y) and every term is negative for t >= range(y)^2.
+  // Certificate (branch and bound): with P(t) = W - W11'W/1'W1, P(t)y = W r, so the score is (A - B)/2 with
+  // A = y'P^2y and B = sum 1/(v+t); both decrease in t (dP/dt = -P^2). On [a, b] the score therefore lies in
+  // [(A(b) - B(a))/2, (A(a) - B(b))/2], which bounds ll on the interval; an interval is discarded only when that bound
+  // cannot exceed the best evaluated ll by more than tol = 1e-11 + rounding slack (64 eps (k+1) x the ll magnitude).
+  // The selected interior maximum is then located on the score (bisection to adjacent doubles), so tau2 is not limited
+  // by the flatness of ll near its maximum. Inputs are centred at the most precise study and scaled (units-free).
+  function tau2ML(yi, vi) {
+    var k = yi.length, i, imin = 0, vmax = 0;
+    if (!vi || vi.length !== k) throw new RangeError("ML needs equally sized yi and vi arrays");
+    for (i = 0; i < k; i++) {
+      if (typeof yi[i] !== "number" || !isFinite(yi[i]) || typeof vi[i] !== "number" || !isFinite(vi[i]) || !(vi[i] > 0))
+        throw new RangeError("ML needs finite effects and strictly positive finite variances");
+      if (vi[i] < vi[imin]) imin = i;
+      if (vi[i] > vmax) vmax = vi[i];
+    }
+    if (k < 2) return 0;
+    var scale = Math.sqrt(vmax), y = [], v = [], ymin = Infinity, ymax = -Infinity;
+    for (i = 0; i < k; i++) scale = Math.max(scale, Math.abs(yi[i] - yi[imin]));
+    for (i = 0; i < k; i++) {
+      y[i] = (yi[i] - yi[imin]) / scale; v[i] = (vi[i] / scale) / scale;
+      if (!isFinite(y[i]) || !(v[i] > 0)) throw new RangeError("ML input range exceeds floating-point precision");
+      if (y[i] < ymin) ymin = y[i];
+      if (y[i] > ymax) ymax = y[i];
+    }
+    var upper = (ymax - ymin) * (ymax - ymin);
+    if (!(upper > 0)) return 0;                     // all effects equal: ll decreases from t = 0
+    var core = global.AlmMaCore, legacy = (core && core.tau2ML) ? core.tau2ML(yi, vi) : NaN;
+    var lt = legacy / scale / scale, roundoff = 64 * Number.EPSILON * (k + 1), evaluations = 0, w = [];
+    function at(t) {
+      if (++evaluations > 200000) throw new RangeError("ML global likelihood search did not resolve");
+      var r = v[imin] + t, sw = 0, swy = 0, logdet = 0, mag = 0, j;
+      for (j = 0; j < k; j++) {
+        w[j] = r / (v[j] + t); sw += w[j]; swy += w[j] * y[j];
+        var lg = Math.log(v[j] + t); logdet += lg; mag += Math.abs(lg);
+      }
+      var mu = swy / sw, rss = 0, a = 0;
+      for (j = 0; j < k; j++) { var d = y[j] - mu; rss += w[j] * d * d; a += w[j] * w[j] * d * d; }
+      // in units of r = v_min + t: A = y'P^2y = a/r^2, B = sum 1/(v+t) = sw/r, score = (A - B)/2
+      var A = (a / r) / r, B = sw / r;
+      if (!isFinite(A) || !isFinite(B)) throw new RangeError("ML input range exceeds floating-point precision");
+      return { t: t, ll: -0.5 * (logdet + rss / r), mag: mag + rss / r, A: A, B: B, sign: a - sw * r };
+    }
+    var best = null;
+    function take(p) { if (best === null || p.ll > best.ll) best = p; }
+    function slack(p) { return roundoff * p.mag; }
+    function bisect(a, b) {                          // a.sign > 0 >= b.sign: bisect the score to adjacent doubles
+      for (var j = 0; j < 1100; j++) {
+        var m = a.t + (b.t - a.t) / 2;
+        if (m <= a.t || m >= b.t) break;
+        var pm = at(m);
+        if (pm.sign > 0) a = pm; else b = pm;
+      }
+      return a.ll >= b.ll ? a : b;
+    }
+    // Starting points (acceleration only; the bound is the guard): 0, a log grid on (0, upper], v_min and the
+    // shared estimator's value.
+    var ts = [0, upper, Math.min(v[imin], upper)];
+    for (i = 0; i < 24; i++) ts.push(upper * Math.pow(10, -12 + 12 * i / 24));
+    if (lt > 0 && lt < upper) ts.push(lt);
+    ts.sort(function (p, q) { return p - q; });
+    var pts = [], lp = null;
+    for (i = 0; i < ts.length; i++) if (i === 0 || ts[i] > ts[i - 1]) {
+      var p0 = at(ts[i]); if (ts[i] === lt) lp = p0; take(p0); pts.push(p0);
+    }
+    function prune(pa, pb) {
+      var width = pb.t - pa.t, sHi = 0.5 * (pa.A - pb.B), sLo = 0.5 * (pb.A - pa.B);
+      var sSl = roundoff * (pa.A + pb.B + pb.A + pa.B);
+      if (sLo - sSl > 0 || sHi + sSl < 0) return true;     // monotone on [a, b]: an evaluated endpoint is the max
+      var bound = Math.min(pa.ll + width * Math.max(0, sHi + sSl), pb.ll + width * Math.max(0, sSl - sLo))
+        + slack(pa) + slack(pb);
+      return bound <= best.ll + 1e-11 + slack(best);
+    }
+    // stack entries [a, b, rootTaken]: a bracket whose root was already bisected is not bisected again when split
+    var stack = [];
+    for (i = 0; i < pts.length - 1; i++) stack.push([pts[i], pts[i + 1], false]);
+    while (stack.length) {
+      var iv = stack.pop(), pa = iv[0], pb = iv[1], br = pa.sign > 0 && pb.sign <= 0;
+      if (prune(pa, pb)) continue;
+      if (br && !iv[2]) { take(bisect(pa, pb)); if (prune(pa, pb)) continue; }
+      var mid = (pa.t > 0 && pb.t > 4 * pa.t) ? Math.sqrt(pa.t) * Math.sqrt(pb.t) : pa.t + (pb.t - pa.t) / 2;
+      if (mid <= pa.t || mid >= pb.t) continue;            // adjacent doubles
+      var pm = at(mid); take(pm);
+      stack.push([pa, pm, br], [pm, pb, br]);
+    }
+    var tolEnd = 1e-11 + slack(best);
+    if (best.t > 0 && best.sign !== 0) {
+      // Locate the selected interior maximum on the score: grow a bracket from a relative 2^-40 to the sign change.
+      var lo = null, hi = null, dlt = best.t * Math.pow(2, -40), pr;
+      if (best.sign > 0) {
+        lo = best;
+        for (i = 0; i < 80 && hi === null; i++, dlt *= 2) { pr = at(Math.min(best.t + dlt, upper)); if (pr.sign <= 0) hi = pr; else lo = pr; if (pr.t === upper) break; }
+      } else {
+        hi = best;
+        for (i = 0; i < 80 && lo === null; i++, dlt *= 2) { pr = at(Math.max(best.t - dlt, 0)); if (pr.sign > 0) lo = pr; else hi = pr; if (pr.t === 0) break; }
+      }
+      if (lo !== null && hi !== null) { var root = bisect(lo, hi); if (root.ll >= best.ll - tolEnd) best = root; }
+    }
+    // The shared estimator on the selected maximum: keep its exact value (unchanged output wherever it was right).
+    if (legacy === 0 && best.t === 0) return 0;
+    if (lp !== null && legacy > 0 && best.t > 0 && Math.abs(lt - best.t) <= 1e-8 * best.t && lp.ll >= best.ll - tolEnd) return legacy;
+    var res = best.t * scale * scale;
+    if (!isFinite(res)) throw new RangeError("ML variance exceeds floating-point range");
+    return res;
+  }
+  // shared pool() for every estimator; ML passes the global-maximum tau2 above as pool()'s documented tau2 override.
+  function pool(yi, vi, opts) {
+    var core = global.AlmMaCore;
+    if (!opts || opts.method !== "ML") return core.pool(yi, vi, opts);
+    var o = {};
+    for (var key in opts) if (Object.prototype.hasOwnProperty.call(opts, key)) o[key] = opts[key];
+    o.tau2 = tau2ML(yi, vi);
+    return core.pool(yi, vi, o);
+  }
+
   var api = { METHODS: METHODS, TESTS: TESTS, TEST_NAME: TEST_NAME, lgamma: lgamma, gammaQ: gammaQ,
-    pchisqUpper: pchisqUpper, extend: extend, fmtP: fmtP };
+    pchisqUpper: pchisqUpper, extend: extend, fmtP: fmtP, tau2ML: tau2ML, pool: pool };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMmaRe = api;
 })(typeof window !== "undefined" ? window : globalThis);

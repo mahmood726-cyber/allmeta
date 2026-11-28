@@ -30,6 +30,7 @@
     .panel h2 { margin: 0 0 0.7rem; font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
     label .lbl { display: block; font-size: 0.85rem; margin-bottom: 0.15rem; font-weight: 500; }
     .hint { display: block; color: var(--muted); font-size: 0.74rem; margin-top: 0.15rem; }
+    summary.hint { display: list-item; }   /* keep the disclosure marker (display: block removes it) */
     textarea { width: 100%; min-height: 9rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: 0.85rem/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
     select { padding: 0.3rem 0.5rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
@@ -97,11 +98,12 @@
         <tbody id="out" aria-live="polite"></tbody>
       </table>
       <p id="interp" aria-live="polite"></p>
-      <div id="re-detail" aria-live="polite"></div>
+      <div id="re-detail"></div>
+      <p id="re-detail-live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></p>
     </section>
   </main>
   <footer>
-    Multiplicative / UWLS: point = inverse-variance fixed-effect estimate; φ = Q/(k−1); SE = SE<sub>FE</sub>·√φ; 95% CI uses t<sub>k−1</sub> — identical to <code>lm(yi ~ 1, weights = 1/vi)</code>. Additive random-effects uses Paule-Mandel τ² from the audited <code>shared/ma-core.js</code>. Multiplicative computation in <code>shared/uwls.js</code>, verified vs R <code>lm</code> to ~1e-8 (<code>tests/test_uwls.py</code>). References: Stanley TD, Doucouliagos H. Neither fixed nor random: weighted least squares meta-analysis. Stat Med. 2015;34(13):2116-2127. doi:10.1002/sim.6481. Computed client-side.
+    Multiplicative / UWLS: point = inverse-variance fixed-effect estimate; φ = Q/(k−1); SE = SE<sub>FE</sub>·√φ; 95% CI uses t<sub>k−1</sub> — identical to <code>lm(yi ~ 1, weights = 1/vi)</code>. <span id="re-foot">Additive random-effects uses Paule-Mandel τ² from the audited <code>shared/ma-core.js</code>.</span> Multiplicative computation in <code>shared/uwls.js</code>, verified vs R <code>lm</code> to ~1e-8 (<code>tests/test_uwls.py</code>). References: Stanley TD, Doucouliagos H. Neither fixed nor random: weighted least squares meta-analysis. Stat Med. 2015;34(13):2116-2127. doi:10.1002/sim.6481. Computed client-side.
   </footer>
   <script>
     var EXAMPLE = "0.10, 0.20\n0.30, 0.25\n0.50, 0.18\n0.20, 0.30\n0.90, 0.22\n0.40, 0.28\n1.10, 0.35\n0.05, 0.15";
@@ -144,6 +146,10 @@
       var RE = window.AlmMmaRe, elM = document.getElementById("tau2method"), elT = document.getElementById("retest"),
         elD = document.getElementById("re-details");
       var reMethod = (elM && elM.value) || "PM", reTest = (elT && elT.value) || "z", reDetails = !!(elD && elD.checked);
+      // The footer names the estimator actually used (PM: the validated text, unchanged).
+      var foot = document.getElementById("re-foot");
+      if (foot) foot.innerHTML = FOOT_RE[reMethod] || FOOT_RE.PM;
+      announceDetail(null);
       if (p.yi.length < 2) {
         out.innerHTML = "<tr><td colspan='4'>Enter ≥2 studies" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
         document.getElementById("interp").textContent = ""; return;
@@ -163,7 +169,7 @@
         if (reTest === "knha" || reTest === "adhoc") reOpts.knha = true;
         if (reTest === "adhoc") reOpts.knhaFloor = true;
         fe = window.AlmMaCore.pool(p.yi, p.vi, { method: "FE" });
-        re = window.AlmMaCore.pool(p.yi, p.vi, reOpts);
+        re = RE.pool(p.yi, p.vi, reOpts);   // = shared pool(); ML with its global-maximum tau2 (re-options.js)
         mult = window.AlmUWLS.uwls(p.yi, p.vi);
         rx = RE.extend(re, p.yi, p.vi, reTest, 0.95);
       } catch (e) {
@@ -201,7 +207,31 @@
           + "<tr><td>Q-test of homogeneity</td><td>Q = " + g(rx.Q, 3) + " on " + rx.df + " df, p " + (rx.Qp < 0.0001 ? "" : "= ") + RE.fmtP(rx.Qp) + "</td></tr>"
           + "<tr><td>95% prediction interval" + (ratio ? " (exponentiated)" : "") + "</td><td><code>" + f(rx.piLo) + "</code> to <code>" + f(rx.piHi) + "</code> (t, " + rx.df + " df)</td></tr>"
           + "</tbody></table>";
+        announceDetail("Random-effects details (" + reMethod + ", " + RE.TEST_NAME[reTest] + " interval): τ² " + g(rx.tau2, 4)
+          + ", I² " + g(rx.I2, 1) + "%, H² " + g(rx.H2, 2) + ", Q-test p " + RE.fmtP(rx.Qp) + ", 95% prediction interval "
+          + f(rx.piLo) + " to " + f(rx.piHi) + ".");
       }
+    }
+    var FOOT_RE = (function () {
+      var core = " τ² from the audited <code>shared/ma-core.js</code>.", t = {
+        PM: "Additive random-effects uses Paule-Mandel" + core,
+        ML: "Additive random-effects uses maximum-likelihood (ML) τ² at the global maximum of the likelihood (page-local <code>re-options.js</code>), pooled by the audited <code>shared/ma-core.js</code>." };
+      [["REML", "restricted maximum-likelihood (REML)"], ["DL", "DerSimonian-Laird"], ["EB", "Empirical Bayes"],
+       ["SJ", "Sidik-Jonkman"], ["HE", "Hedges"], ["HS", "Hunter-Schmidt"]].forEach(function (m) { t[m[0]] = "Additive random-effects uses " + m[1] + core; });
+      return t;
+    })();
+    // The detail block is not a live region (it re-announced on every keystroke): one polite summary is announced
+    // once the recomputing stops (700 ms after the last run), and only if it changed.
+    var liveTimer = null, livePending = "";
+    function announceDetail(text) {
+      if (text === null) { livePending = ""; }   // a run started: nothing to announce unless it ends with details
+      else livePending = text;
+      if (liveTimer) clearTimeout(liveTimer);
+      liveTimer = setTimeout(function () {
+        liveTimer = null;
+        var el = document.getElementById("re-detail-live");
+        if (el && livePending && el.textContent !== livePending) el.textContent = livePending;
+      }, 700);
     }
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("btn-example").addEventListener("click", function () { document.getElementById("data").value = EXAMPLE; run(); });

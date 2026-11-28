@@ -194,7 +194,16 @@
       "ctl <- list(tol = .Machine$double.eps^0.75, threshold = 1e-12, maxiter = 10000)",
       "re <- tryCatch(" + fit + "ctl),",
       "  error = function(e) tryCatch(" + fit + "c(ctl, list(stepadj = 0.5))),",
-      "    error = function(e) " + fit + "c(ctl, list(tau2.max = 1e8)))))",
+      "    error = function(e) " + fit + "c(ctl, list(tau2.max = 1e8)))))"
+    ].concat(M === "ML" ? [
+      // review p29rev: the ML likelihood can have several local maxima and rma's default start can stop at one of them
+      // (the page reports the global maximum), so the script refits from 17 starting values and keeps the best fit.
+      "# ML: the likelihood can have several local maxima; refit from several tau2.init values, keep the highest logLik.",
+      "for (.ti in diff(range(yi))^2 * 10^seq(-8, 0, length.out = 17)) {",
+      "  .r <- tryCatch(" + fit + "c(ctl, list(tau2.init = .ti))), error = function(e) NULL)",
+      "  if (!is.null(.r) && logLik(.r) > logLik(re) + 1e-10) re <- .r",
+      "}"
+    ] : [], [
       "uw <- summary(lm(yi ~ 1, weights = 1 / vi))",
       "u_mu <- uw$coefficients[1, 1]; u_se <- uw$coefficients[1, 2]; tq <- qt(0.975, k - 1)",
       "phi <- fe$QE / (k - 1)",
@@ -217,7 +226,7 @@
       "chk(\"UWLS CI upper\", " + rnum(p.uwls.ciHi) + ", u_mu + tq * u_se, 1e-9)",
       "chk(\"UWLS phi = Q/(k-1)\", " + rnum(p.uwls.phi) + ", phi, 1e-9)",
       "chk(\"UWLS df\", " + rnum(p.uwls.df) + ", k - 1, 0)"
-    ];
+    ]);
     if (s.opts.details) body.push(
       "chk(\"H^2\", " + rnum(r.H2) + ", re$H2, rt(" + tol + ", re$H2))",
       "chk(\"Q\", " + rnum(r.Q) + ", re$QE, rt(1e-9, re$QE))",
