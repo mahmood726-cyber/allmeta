@@ -70,7 +70,8 @@
   // Certificate (branch and bound): with P(t) = W - W11'W/1'W1, P(t)y = W r, so the score is (A - B)/2 with
   // A = y'P^2y and B = sum 1/(v+t); both decrease in t (dP/dt = -P^2). On [a, b] the score therefore lies in
   // [(A(b) - B(a))/2, (A(a) - B(b))/2], which bounds ll on the interval; an interval is discarded only when that bound
-  // cannot exceed the best evaluated ll by more than tol = 1e-11 + rounding slack (64 eps (k+1) x the ll magnitude).
+  // cannot exceed the best evaluated ll by more than tol = 1e-11 + the rounding noise of the ll evaluations compared
+  // (64 eps (k+1) x the ll magnitude each): maxima closer than that in ll are not distinguishable in double precision.
   // The selected interior maximum is then located on the score (bisection to adjacent doubles), so tau2 is not limited
   // by the flatness of ll near its maximum. Inputs are centred at the most precise study and scaled (units-free).
   function tau2ML(yi, vi) {
@@ -135,9 +136,11 @@
       var width = pb.t - pa.t, sHi = 0.5 * (pa.A - pb.B), sLo = 0.5 * (pb.A - pa.B);
       var sSl = roundoff * (pa.A + pb.B + pb.A + pa.B);
       if (sLo - sSl > 0 || sHi + sSl < 0) return true;     // monotone on [a, b]: an evaluated endpoint is the max
-      var bound = Math.min(pa.ll + width * Math.max(0, sHi + sSl), pb.ll + width * Math.max(0, sSl - sLo))
-        + slack(pa) + slack(pb);
-      return bound <= best.ll + 1e-11 + slack(best);
+      var bound = Math.min(pa.ll + width * Math.max(0, sHi + sSl), pb.ll + width * Math.max(0, sSl - sLo));
+      // Discard when no point of [a, b] can beat the best by more than 1e-11 + the rounding noise of the three ll
+      // evaluations involved. (Fix cycle 1: subtracting the endpoints' noise instead made the test unsatisfiable near
+      // the maximum once that noise exceeded 1e-11 -- about k >= 60 -- and the search split down to adjacent doubles.)
+      return bound <= best.ll + 1e-11 + slack(pa) + slack(pb) + slack(best);
     }
     // stack entries [a, b, rootTaken]: a bracket whose root was already bisected is not bisected again when split
     var stack = [];
