@@ -213,3 +213,59 @@ test("UMIE refuses treatment labels containing ' vs ' (comparison names would co
   const rows = ROWS.map(r => Object.assign({}, r, { trtA: r.trtA === "D" ? "D vs X" : r.trtA, trtB: r.trtB === "D" ? "D vs X" : r.trtB }));
   assert.throws(() => NMR.fit(rows, ["A", "B", "C", "D vs X"], { method: "FE", model: "umie" }), / vs /);
 });
+
+// ---- defects confirmed by the cross-family check (agyx FINDINGS P28 PROBE 2, 3/F15, 14) and the R corpus ----
+test("A multi-arm study whose pairs are ALL non-estimable is excluded, as netmeta drops every pair (baker2009 study 39)", () => {
+  const arms = ARMS.concat([["z9", "T01", 0, 30], ["z9", "T02", 0, 31], ["z9", "T03", 0, 29]]
+    .map(([s, t, e, n]) => ({ studyId: s, treatment: t, events: e, n, covariate: 9 })));
+  const conv = NMR.armsToContrasts(arms, { type: "binary", sm: "OR" });
+  assert.ok(conv.excluded.some(x => x.studyId === "z9"));
+  const f = NMR.fit(conv.rows, ["T01", "T02", "T03"], { method: "FE" });
+  assert.strictEqual(f.n, 7);
+  // a multi-arm study with only SOME pairs non-estimable is still refused (no R evidence that netmeta fits it)
+  const part = ARMS.concat([["z9", "T01", 0, 30], ["z9", "T02", 0, 31], ["z9", "T03", 4, 29]]
+    .map(([s, t, e, n]) => ({ studyId: s, treatment: t, events: e, n, covariate: 9 })));
+  assert.throws(() => NMR.armsToContrasts(part, { type: "binary", sm: "OR" }), /multi-arm study needs every pair/);
+});
+test("UMIE counts the non-estimable rows of a multi-arm study against the study's first treatment (mkIval over all its arms)", () => {
+  // study z: arms A, B, C all zero events; only contrasts with A (its first label) count: B vs A and C vs A
+  const arms = [["s1", "A", 5, 40], ["s1", "B", 9, 41], ["s3", "A", 4, 50], ["s3", "C", 8, 50], ["s4", "A", 6, 45], ["s4", "C", 3, 44],
+    ["s5", "B", 7, 60], ["s5", "C", 9, 62], ["s6", "B", 5, 33], ["s6", "C", 12, 35], ["z", "A", 0, 30], ["z", "B", 0, 30], ["z", "C", 0, 30]]
+    .map(([s, t, e, n]) => ({ studyId: s, treatment: t, events: e, n, covariate: s === "z" ? 7 : +s.slice(1) }));
+  const conv = NMR.armsToContrasts(arms, { type: "binary", sm: "OR" });
+  const f = NMR.fit(conv.rows, ["A", "B", "C"], { method: "FE", model: "umie" });
+  assert.deepStrictEqual(Object.keys(f.gamma).sort(), ["B vs A", "C vs A", "C vs B"]);
+});
+test("Inconsistent multi-arm contrasts are refused, as netmeta refuses them (tol.multiarm); consistent ones fit", () => {
+  const bad = ROWS.map(r => (r.studyId === "s8" && r.trtA === "B" ? Object.assign({}, r, { yi: 0.5 }) : r));
+  ["A", "B"].forEach(ref => assert.throws(() => NMR.fit(bad, [ref].concat(TRT.filter(t => t !== ref)), { method: "REML" }), /inconsistent/i));
+  const ok = ROWS.map(r => (r.studyId === "s8" && r.trtA === "B" ? Object.assign({}, r, { yi: -0.52 + 0.33 }) : r));
+  assert.ok(NMR.fit(ok, TRT, { method: "REML" }).converged);
+});
+test("tau2 estimation is invariant to the scale of the data (relative, not absolute, convergence tolerance)", () => {
+  const HET = ROWS.filter(r => r.studyId !== "s8").map((r, i) => Object.assign({}, r, { yi: r.yi + (i % 2 ? 0.35 : -0.3) }));
+  const ref = NMR.fit(HET, TRT, { method: "REML" });
+  assert.ok(ref.tau2 > 0.01, "heterogeneous fixture");
+  [1e-7, 1e-4, 1e3].forEach(c => {
+    const f = NMR.fit(HET.map(r => Object.assign({}, r, { yi: r.yi * c, sei: r.sei * c })), TRT, { method: "REML" });
+    near(f.tau2 / (c * c), ref.tau2, 1e-6);
+    near(f.gamma.B.estimate / c, ref.gamma.B.estimate, 1e-6);
+  });
+});
+test("Page: a treatment that appears only in rows without an outcome is not a node (netmeta drops it and fits)", () => {
+  const vm = require("node:vm");
+  const nodes = Object.create(null);
+  function node(id) {
+    return nodes[id] || (nodes[id] = { value: "", innerHTML: "", textContent: "",
+      addEventListener(type, fn) { this[type] = fn; }, insertAdjacentHTML(_, t) { this.innerHTML += t; } });
+  }
+  node("src").value = ROWS.filter(r => r.studyId !== "s8").map(r => [r.studyId, r.trtA, r.trtB, r.yi, r.sei, r.covariate].join(", ")).join("\n") +
+    "\nsNA, A, E, NA, 0.2, 3";
+  node("f-ref").value = "A"; node("f-predict").value = "1, 5"; node("f-method").value = "FE";
+  const ctx = { AlmNmaMetaReg: NMR, document: { getElementById: node, querySelector: node } };
+  ctx.window = ctx;
+  vm.runInNewContext(html.match(/<script>\s*(\(function \(\) \{[\s\S]*?)<\/script>/)[1], ctx);
+  const f = ctx.__almLastNmaMetaReg();
+  assert.ok(f, "fitted: " + node("summary").innerHTML);
+  assert.deepStrictEqual(f.treatments, ["A", "B", "C", "D"]);
+});
