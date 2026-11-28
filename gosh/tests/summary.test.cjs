@@ -15,12 +15,12 @@ function node(id) {
   n.tBodies = [{ children: [], append(c) { this.children.push(c); }, replaceChildren() { this.children = []; } }];
   return n;
 }
-function load(capture) {
+function load(capture, extra) {
   const nodes = {}, get = id => (nodes[id] = nodes[id] || node(id));
   const window = { alm: { urlState: Object.assign(Object.create(null), { read: () => null, write: () => true, isSuspended: () => false, withoutWrites: fn => { fn(); return Promise.resolve(); } }) },
     __almGoshValidationSnapshot: () => ({}), __almGoshValidationRestore: () => {},
     __almGoshValidationRun: () => capture };
-  const context = { window, document: { getElementById: get, createElement: t => node(t), body: node('body') }, setTimeout };
+  const context = { window, document: { getElementById: get, createElement: t => node(t), body: node('body') }, setTimeout, ...(extra || {}) };
   get('alm-summary');
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'summary.js'), 'utf8'), context, { filename: 'summary.js' });
   return { S: window.AlmGoshSummary, nodes, get, window };
@@ -132,4 +132,68 @@ test('capture restores the analysis lifecycle notices it would otherwise overwri
   h.window.__almGoshValidationRun = () => { h.get('analysis-status').hidden = false; h.get('analysis-stale').hidden = true; return captured(HET, 'FE'); };
   assert.ok(h.S.refresh());
   assert.equal(h.get('analysis-status').hidden, true); assert.equal(h.get('analysis-stale').hidden, false);
+});
+
+// ---- Batch-1 review P2 fixes (lane p13v, 28 Nov 2026) ----
+function sampledCapture(k, n, model) {
+  const studies = Array.from({ length: k }, (_, i) => ({ te: Math.sin(i + 1) / 2, se: 0.1 + (i % 5) / 20 }));
+  const points = [];
+  for (let d = 0; d < n; d++) {
+    const members = []; for (let i = 1; i <= k; i++) if ((i * 7 + d * 13) % 3 === 0 || i === 1 + (d % k)) members.push(i);
+    if (members.length < 2) members.push(members[0] === 1 ? 2 : 1);
+    members.sort((a, b) => a - b);
+    points.push(Object.assign({ members }, fit(members.map(i => studies[i - 1]), model)));
+  }
+  return { summary: { k, model, sampled: true, studies: studies.map((s, i) => ({ label: 'S' + (i + 1), te: s.te, se: s.se })) }, points };
+}
+const TIE = [{ te: 0.03125, se: 1 }, { te: 0.5, se: 1 }, { te: 0.25, se: 1 }];
+test('P2 rounding: exact decimal ties print as R formatC(format="f", digits=4) does (half-even on the exact binary value)', () => {
+  const h = load(captured(TIE, 'FE'));
+  h.get('src').value = 'x'; h.get('model').value = 'FE'; h.get('n-sample').value = '5000';
+  assert.ok(h.S.refresh());
+  const est = h.get('sum-table').tBodies[0].children.find(r => r.dataset.row === 'estimate');
+  const min = est.children.find(c => c.dataset.stat === 'min');
+  assert.equal(Number(min.dataset.value), 0.03125);
+  assert.equal(min.textContent, '0.0312'); // R 4.6.0 / metafor 5.2.1 print(gosh(...)) shows 0.0312; toFixed gives 0.0313
+  const F = h.S.formatFixed;
+  // R formatC(c(0.03125,-0.03125,0.00015,0.00025,1.00005,0.5,2.5e-5), format="f", digits=4), see p13v-work/r/ties.out
+  assert.deepEqual([0.03125, -0.03125, 0.00015, 0.00025, 1.00005, 0.5, 2.5e-5].map(v => F(v, 4)),
+    ['0.0312', '-0.0312', '0.0001', '0.0003', '1.0001', '0.5000', '0.0000']);
+});
+test('P2 text: the sampled-mode note says which panel (if any) enumerates every subset, and what it reports', () => {
+  for (const [k, re, notRe] of [[20, /16 to 30 studies/, /no panel/], [40, /more than 30 studies, no panel/, /summarises every subset/]]) {
+    const h = load(sampledCapture(k, 12, 'DL'));
+    h.get('src').value = 'x'; h.get('model').value = 'DL'; h.get('n-sample').value = '12';
+    assert.ok(h.S.refresh());
+    const t = h.get('sum-status').textContent;
+    assert.match(t, re, t); assert.doesNotMatch(t, notRe, t);
+    assert.doesNotMatch(t, /the exact-enumeration panel summarises every subset/);
+  }
+});
+test('P2 stale: a programmatic src.value change with no event and no run marks the table stale without a click', () => {
+  let tick = null;
+  const h = load(captured(HET, 'DL'), { setInterval: f => { tick = f; return 1; } });
+  h.get('src').value = 'a'; h.get('model').value = 'DL'; h.get('n-sample').value = '5000';
+  assert.ok(h.S.refresh());
+  assert.equal(typeof tick, 'function', 'a periodic input check is installed');
+  tick(); assert.equal(h.get('sum-table').hidden, false, 'unchanged inputs keep the table');
+  h.get('src').value = 'b'; // CSV import / bus / undo: no event
+  tick();
+  assert.equal(h.get('sum-table').hidden, true); assert.equal(h.get('sum-dl-res').disabled, true);
+  assert.match(h.get('sum-status').textContent, /Inputs changed/);
+  assert.equal(h.S.state, null, 'the state getter never hands out a stale summary');
+});
+test('P2 size: each download button states the exact CSV size before anything is generated', () => {
+  const h = load(captured(HET, 'FE'));
+  h.get('src').value = 'x'; h.get('model').value = 'FE'; h.get('n-sample').value = '5000';
+  assert.ok(h.S.refresh());
+  const s = h.S.state;
+  for (const [id, text] of [['sum-dl-res', h.S.csvRes(s)], ['sum-dl-incl', h.S.csvIncl(s)]]) {
+    assert.equal(Number(h.get(id).dataset.bytes), Buffer.byteLength(text, 'utf8'), id);
+    assert.match(h.get(id).textContent, /\(CSV, [\d.,]+ (bytes|kB|MB)\)$/, id);
+  }
+  const big = load(sampledCapture(100, 3, 'FE')); big.get('src').value = 'x'; big.get('model').value = 'FE'; big.get('n-sample').value = '3';
+  assert.ok(big.S.refresh());
+  assert.equal(Number(big.get('sum-dl-incl').dataset.bytes), Buffer.byteLength(big.S.csvIncl(big.S.state), 'utf8'));
+  assert.equal(big.S.csvBytes(big.S.state, 'incl'), Buffer.byteLength(big.S.csvIncl(big.S.state), 'utf8'));
 });
