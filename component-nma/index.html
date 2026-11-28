@@ -144,6 +144,8 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
     }
 
     let inactiveLabelsKey = null;
+    // The user's explicit Inactive treatment choice (change event); kept across data edits while that label exists.
+    let userInactive = null;
     function syncInactive() {
       const text = document.getElementById("src").value;
       const labels = [...new Set(text.split(/\n/).flatMap(line =>
@@ -162,9 +164,10 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
           option.textContent = label || "None (all components active)";
           select.appendChild(option);
         }
-        select.value = automatic;
+        const keep = userInactive !== null && ["", "control", ...labels].includes(userInactive);
+        select.value = keep ? userInactive : automatic;
         const note = document.getElementById("inactive-note");
-        note.hidden = automatic === "control";
+        note.hidden = keep || automatic === "control";
         note.textContent = note.hidden ? "" :
           'Detected placebo-like label "' + automatic + '" without control; pre-selected it as inactive. Review or change Inactive treatment before fitting.';
       }
@@ -585,6 +588,7 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       clearResults();
     });
     document.getElementById("inactive").addEventListener("change", function () {
+      userInactive = document.getElementById("inactive").value;
       document.getElementById("inactive-note").hidden = true;
       run();
     });
