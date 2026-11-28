@@ -243,3 +243,13 @@ test('p11fix P1: the R script checks for the metafor Fisher-scoring -Inf step be
   assert.ok(g > 0 && chk > g && fitAt > chk && inf > fitAt, 'guard defined and evaluated before the first fit');
   for (const t of ['adj == -Inf', 'sum(diag(PP))', 'start_tau(dat$yi[-i], dat$vi[-i])', 'stop(']) assert.ok(r.includes(t), t);
 });
+test('p11fix (agy check 1): the influence-analysis R script does not claim to compare the Baujat and radial values it does not compare', () => {
+  const rows = [0, 1, 2].map(i => ({ label: 'S' + (i + 1), te: 0.1 * i, se: 0.2 }));
+  const f = { mu: 0.1, seMu: 0.1, ciLo: 0, ciHi: 0.2, z: 1, p: 0.3, tau2: 0, I2: 0, H2: 1, Q: 1, Qp: 0.5, k: 3 };
+  const d = rows.map(r => ({ ...r, loo_mu: 0.1, loo_seMu: 0.1, loo_ciLo: 0, loo_ciHi: 0.2, loo_z: 1, loo_p: 0.3, loo_tau2: 0, loo_I2: 0, loo_H2: 1, loo_Q: 1, loo_Qp: 0.5,
+    resid: 0, dffits: 0, cooksD: 0, covRatio: 1, hat: 1 / 3, weight: 100 / 3, dfbetas: 0, influential: false }));
+  const s = R.build({ rows, full: f, diag: d, excluded: [], kept: null });
+  assert.equal(/compares every value shown/.test(s), false, 'no claim that every shown value is compared');
+  assert.ok(s.includes('Baujat and radial values are drawn by R for inspection only and are not compared'));
+  assert.equal(/baujat|radial/i.test(s.slice(s.indexOf('app <- list('))), false, 'indeed no Baujat or radial value is compared');
+});

@@ -172,3 +172,13 @@ test('p11fix P2: a 3000-character study name does not widen the page; the full n
   expect(j.input[0].study).toBe(long); expect(j.studies[0].study).toBe(long);
   expect(errors).toEqual([]);
 });
+test('p11fix (agy check 2): radial plot y range holds the +-2 band when the pooled effect is negative', async ({ page }) => {
+  const errors = await open(page);
+  for (const sign of [-1, 1]) {
+    await page.locator('#src').fill([1.0, 1.2, 0.8, 1.1].map((e, i) => `${sign * e}, 0.1, S${i + 1}`).join('\n')); await page.locator('#btn-run').click();
+    const ys = await page.locator('#radial-plot line').evaluateAll(ls => ls.flatMap(l => [Number(l.getAttribute('y1')), Number(l.getAttribute('y2'))]));
+    expect(ys.length).toBeGreaterThan(0);
+    for (const y of ys) { expect(y).toBeGreaterThanOrEqual(20 - 1e-9); expect(y).toBeLessThanOrEqual(258 + 1e-9); } // padT .. padT + ph
+  }
+  expect(errors).toEqual([]);
+});
