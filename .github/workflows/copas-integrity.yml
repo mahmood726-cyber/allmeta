@@ -20,6 +20,7 @@ on:
     paths:
       - 'copas/**'
       - 'shared/copas-core.js'
+      - 'shared/copas-input.js'
       - 'shared/ma-core.js'
       - 'hub/shared/tests/copas-parity.spec.mjs'
       - '.github/workflows/copas-integrity.yml'
@@ -59,4 +60,9 @@ jobs:
       # Page structure, the __almCopasProfileMLE <-> parity-spec contract, and
       # the claim guards (no private notes file cited, no "never worse" claim).
       - run: python -m pip install pytest
-      - run: python -m pytest copas/tests/test_structure.py -q
+      # Batch-1 parity additions: the input forms, labels and summaries against R (meta 8.5-0).
+      - run: node --test copas/tests/copas-input.test.mjs
+      - run: node --test copas/tests/copas-input-review.test.mjs
+      # Every hermetic python suite in copas/tests, so a new file cannot be left unwired
+      # (copas/tests/test_ci_wiring.py checks that this list stays complete).
+      - run: python -m pytest copas/tests -q
