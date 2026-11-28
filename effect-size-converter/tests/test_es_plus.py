@@ -48,7 +48,8 @@ def page():
                 pytest.skip(f"no Chromium available: {e}")
         pg = br.new_page()
         pg.set_default_timeout(8000)  # a missing control fails fast instead of waiting 30 s per test
-        pg.goto(f"http://127.0.0.1:{port}/{APP}/")
+        # Page load only (not a control or a result check): measured at 14.9 s under machine load on pc2.
+        pg.goto(f"http://127.0.0.1:{port}/{APP}/", timeout=60000)
         pg.wait_for_selector("#results-body tr")
         yield pg
         br.close()
