@@ -59,3 +59,11 @@ test('extreme but valid scales do not throw (2x2 inverse and determinant are sca
     for (const m of ['REML', 'MM', 'VC']) { assert.equal(r.estimators[m].status, 'ok', m + ' ' + s); assert.ok(r.estimators[m].blup.every(b => b.se.every(Number.isFinite)), m + ' blup se ' + s); }
   }
 });
+test('ML at the zero boundary is exact when the ML covariance score at G = 0 is PSD (mvmeta smoking yB+yC, k = 2)', () => {
+  const rs = [[0.3904271423816681, 1111.2169189453125, 0.39167171716690063, 1111.2081298828125, 1111.111083984375],
+    [1.8256609439849854, 1111.195556640625, 1.6739763021469116, 1111.2105712890625, 1111.111083984375]].map(r => ({ y: [r[0], r[2]], v: [r[1], r[3]], cov: r[4] }));
+  const f = engine.fit(rs.map(r => ({ y: r.y, S: [[r.v[0], r.cov], [r.cov, r.v[1]]] })));
+  const e = est.compute(rs, f, 95).estimators.ML;
+  assert.deepEqual(e.G, [[0, 0], [0, 0]]); near(e.logLik, -9.07547126444884, 1e-9, 'ML logLik at 0');
+  assert.deepEqual(e.ranef[0].se, [0, 0]);
+});
