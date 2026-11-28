@@ -67,3 +67,30 @@ test('ML at the zero boundary is exact when the ML covariance score at G = 0 is 
   assert.deepEqual(e.G, [[0, 0], [0, 0]]); near(e.logLik, -9.07547126444884, 1e-9, 'ML logLik at 0');
   assert.deepEqual(e.ranef[0].se, [0, 0]);
 });
+// ---- batch-1 review lessons applied to this panel (P2-1, P2-2, P2-4 analogues) ----
+const fs = require('node:fs'), path = require('node:path');
+const active = s => s.split('\n').filter(l => !/^\s*#/.test(l)).map(l => l.replace(/\s+#.*$/, ''));
+test('exported R script writes the page REML and ML G as full-precision literals (no active R re-fit of G)', () => {
+  const r = est.compute(rows, fit, 95), s = est.rScript(rows, 95, r);
+  for (const [name, G] of [['G_REML', r.estimators.REML.G], ['G_ML', r.estimators.ML.G]]) {
+    const m = s.match(new RegExp('^' + name + ' <- matrix\(c\(([^)]*)\), 2, 2\)', 'm')); assert.ok(m, name + ' literal');
+    assert.deepEqual(m[1].split(',').map(Number), [G[0][0], G[1][0], G[0][1], G[1][1]]);
+  }
+  const a = active(s);
+  assert.ok(!a.some(l => /method = "(reml|ml)"[^)]*\)\s*$/.test(l) && /fits|<- mvmeta\(Y ~ 1, S = S, method = "(reml|ml)"\)$/.test(l)), 'no active REML/ML refit used as an estimate');
+  assert.ok(!a.some(l => /\$Psi\s*$/.test(l) && /G_(REML|ML) <-/.test(l)));
+  assert.ok(a.filter(l => /rma\.mv\(/.test(l)).every(l => /tau2 = diag\(G_REML\), rho = rho/.test(l)), 'rma.mv fixes the REML G');
+  assert.throws(() => est.rScript(rows, 95), /result/);
+});
+test('level: UI range and compute agree (1 to 99.9, decimals allowed)', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const tag = html.match(/<input[^>]*id="est-level"[^>]*>/)[0];
+  assert.match(tag, /min="1"/); assert.match(tag, /max="99\.9"/); assert.match(tag, /step="any"/);
+  for (const L of [1, 99.9, 97.5, '92.5']) assert.equal(est.compute(rows, fit, L).status, 'ok', String(L));
+  for (const L of [0.5, 99.95, 1e-9]) { const r = est.compute(rows, fit, L); assert.equal(r.status, 'refused', String(L)); assert.match(r.reason, /from 1 to 99\.9/); }
+});
+test('compute refuses rows that are not the rows the fit used', () => {
+  const other = rows.map(r => ({ y: [r.y[0] + 1, r.y[1]], v: r.v, cov: r.cov }));
+  const r = est.compute(other, fit, 95); assert.equal(r.status, 'refused'); assert.match(r.reason, /not the studies this fit used/);
+  assert.equal(est.compute(rows.slice().reverse(), fit, 95).status, 'ok', 'same studies in another order');
+});
