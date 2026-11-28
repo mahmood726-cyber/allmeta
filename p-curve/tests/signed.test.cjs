@@ -136,6 +136,18 @@ test('PD14 sensitivity: narrowed nuisance box moves Lhet (no clamp to the joint 
   assert.strictEqual(r.star_tau2_ub, null);
 });
 
+// AMENDMENT_1 display set: k (a p-curve quantity shown in the p-uniform panel) must stay displayed when the p-uniform block is refused
+// and the p-curve is computed (S_ codes, KSIG_LT_3); it is absent only when the p-curve itself is refused.
+test('display set: k shown when p-uniform is refused but the p-curve is computed', () => {
+  const pg = P();
+  for (const [t, code] of [['z=2.5\nz=3\nt(30)=2.4\nF(3,40)=6', 'S_NO_SIGN_DF'], ['z=2.5\nz=3\nz=2.2\np=.2', 'S_NO_DIR'], ['z=-2.5\nz=-3\nz=-2.2\nz=.4', 'KSIG_LT_3']]) {
+    const r = pg.run(t), b = pg.$('pu-body').innerHTML;
+    assert.strictEqual(r.pu_status.code, code); assert.strictEqual(pg.$('pu-body').attrs['data-refused'], code);
+    assert.ok(b.includes(`data-q="k">${r.k}<`), code + ': k not displayed'); assert.ok(b.includes('Not computed (' + code + ')'), code + ': refusal text');
+  }
+  pg.run('z=2.5\nz=3\nz=1'); assert.ok(!/data-q/.test(pg.$('pu-body').innerHTML), 'K_LT_3: no k');
+});
+
 test('order invariance of the signed blocks (C8)', () => {
   const t = ['z=2.5', 'z=3.1', 'z=2.2', 'z=1.1', 'z=0.4', 'z=2.8', 'z=-0.3', 'z=2.05'], a = P().run(t.join('\n')), b = P().run(t.slice().reverse().join('\n'));
   for (const q of ['fe_est', 'fe_Q', 'pb_L', 'pb_p', 'star_est', 'star_tau2', 'star_ci_lb', 'star_ci_ub', 'star_L0', 'star_Lhet', 'star_tau2_ub', 'star_loglik']) {

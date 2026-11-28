@@ -118,7 +118,11 @@
     } else {
       refuseBlock("tests-body", A.pcurve_status.code, 4); refuseBlock("binpow-body", A.pcurve_status.code, 2); $("plot").innerHTML = "";
     }
-    if (A.pu_status.ok) renderPu(A); else refuseBlock("pu-body", A.pu_status.code, 2);
+    if (A.pu_status.ok) renderPu(A);
+    else {                                         // AMENDMENT_1 display set: k stays shown when only p-uniform is refused
+      refuseBlock("pu-body", A.pu_status.code, 2);
+      if (A.pcurve_status.ok) $("pu-body").innerHTML = "<tr><td>Significant results (p-curve)</td>" + cell("k", String(A.k)) + "</tr>" + $("pu-body").innerHTML;
+    }
     [["pb_status", "sig-body"], ["star_status", "star-body"]].forEach(function (s) { if (A[s[0]] && !A[s[0]].ok) refuseBlock(s[1], A[s[0]].code, 2); });
     if (A.pb_status && A.pb_status.ok && global.PCurveExt.renderSig) global.PCurveExt.renderSig(A);      // next-stage hooks
     if (A.star_status && A.star_status.ok && global.PCurveExt.renderStar) global.PCurveExt.renderStar(A);
