@@ -159,9 +159,8 @@ test('p11fix P2: a 3000-character study name does not widen the page; the full n
   const errors = await open(page); await openPanel(page);
   const long = 'W'.repeat(3000);
   await page.locator('#src').fill(`0.1, 0.2, ${long}\n0.5, 0.3, b\n0.2, 0.3, c`); await page.locator('#btn-run').click();
-  // The existing tables that print the name (#diag-table, #radial-summary; unchanged by this batch) already widen the page with
-  // such a name, on main too; they are hidden for the measurement so that only the new panel can widen the page.
-  await page.evaluate(() => { document.getElementById('diag-table').closest('.table-wrap').style.display = 'none'; document.getElementById('radial-summary').style.display = 'none'; });
+  // Measured on the whole page. Tables scroll inside their .table-wrap; the 37,702 px came from the interpretation
+  // sentence (#excl-sentence), which prints the name as one unbreakable word (on main too).
   for (const [lab, sym] of [['number', 'number'], ['name', 'label']]) {
     await page.locator('#par-idx-label').selectOption(lab); await page.locator('#par-baujat-symbol').selectOption(sym);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
