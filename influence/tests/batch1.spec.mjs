@@ -147,3 +147,28 @@ test('k = 200 with long names: every label printed, no console error, page does 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
+// ---- p11fix (independent review, 27 Nov 2026) ----
+test('p11fix P2: SE 1e-160 is refused without any console error (no plot built from the refused fit)', async ({ page }) => {
+  const errors = await open(page); await openPanel(page);
+  await page.locator('#src').fill('0.1, 1e-160\n0.5, 1\n0.2, 1'); await page.locator('#btn-run').click();
+  await expect(page.locator('#input-error')).toBeVisible();
+  expect(await page.locator('#par-panel g.par-mark, #par-infl-table tr[data-i]').count()).toBe(0);
+  expect(errors).toEqual([]);
+});
+test('p11fix P2: a 3000-character study name does not widen the page; the full name stays available', async ({ page }) => {
+  const errors = await open(page); await openPanel(page);
+  const long = 'W'.repeat(3000);
+  await page.locator('#src').fill(`0.1, 0.2, ${long}\n0.5, 0.3, b\n0.2, 0.3, c`); await page.locator('#btn-run').click();
+  // The existing tables that print the name (#diag-table, #radial-summary; unchanged by this batch) already widen the page with
+  // such a name, on main too; they are hidden for the measurement so that only the new panel can widen the page.
+  await page.evaluate(() => { document.getElementById('diag-table').closest('.table-wrap').style.display = 'none'; document.getElementById('radial-summary').style.display = 'none'; });
+  for (const [lab, sym] of [['number', 'number'], ['name', 'label']]) {
+    await page.locator('#par-idx-label').selectOption(lab); await page.locator('#par-baujat-symbol').selectOption(sym);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  expect(await page.locator('#par-infl-table th[scope=row]').first().getAttribute('title')).toBe(long);
+  expect(await page.locator('#par-idx-hat g.par-mark').first().getAttribute('data-label')).toBe(long);
+  const j = await page.evaluate(() => window.__almInfluenceParity());
+  expect(j.input[0].study).toBe(long); expect(j.studies[0].study).toBe(long);
+  expect(errors).toEqual([]);
+});
