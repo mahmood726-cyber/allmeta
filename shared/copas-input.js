@@ -138,7 +138,9 @@
       if (!m) { if (f === n - 1) { out.push(line.slice(pos)); pos = line.length + 1; } else return null; }
       else { out.push(line.slice(pos, pos + m.index)); pos = pos + m.index + 1; }
     }
-    var label = pos <= line.length ? trimR(line.slice(pos)) : '';
+    // Leading separators are dropped as the study list's own reader (lineLabel, [\s,]+) drops them, so the
+    // label recorded here is the label the written line will show.
+    var label = pos <= line.length ? trimR(line.slice(pos).replace(/^[\s,]+/, '')) : '';
     return { fields: out.map(trimR), label: label };
   }
 
@@ -173,11 +175,11 @@
         if (x[2] < 0 || x[5] < 0) { refuse('a standard deviation is negative'); continue; }
         r = convertContinuous(x[0], x[1], x[2], x[3], x[4], x[5], sm);
       } else {
-        if (ratio && ((x[0] !== null && !(x[0] > 0)) || !(x[1] > 0) || !(x[2] > 0))) { refuse('ratio-scale values must be positive'); continue; }
-        if (x[1] > x[2]) {
-          // R stops the whole analysis here (metagen: lower limit must be smaller).
+        // Checked first: R stops the whole analysis here (metagen: lower limit must be smaller), and a
+        // reversed row must not escape that by being refused alone for a non-positive ratio limit.
+        if (x[1] > x[2])
           return { refused: 'line ' + lineNo + ': lower limit above upper limit', rows: [], lines: [] };
-        }
+        if (ratio && ((x[0] !== null && !(x[0] > 0)) || !(x[1] > 0) || !(x[2] > 0))) { refuse('ratio-scale values must be positive'); continue; }
         r = convertCI(x[0], x[1], x[2], level, ratio);
       }
       rows.push({ line: lineNo, state: r.state, reason: r.reason, TE: r.TE, seTE: r.seTE, label: sp.label });
