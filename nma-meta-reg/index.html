@@ -328,8 +328,12 @@ S10, A, B, -0.32, 0.10, 70</textarea>
         predicts = toks.map(Number).sort(function (u, v) { return u - v; });
       }
 
+      // Nodes come from rows with an outcome (finite yi, sei > 0): netmeta drops a comparison with a missing
+      // TE/seTE, so a treatment seen only in such rows is not in the network (it used to be, and the page
+      // then refused the fit as "network is disconnected").
       var treatments = Array.from(new Set(rows.reduce(function (acc, r) {
-        acc.push(r.trtA); acc.push(r.trtB); return acc;
+        if (isFinite(r.yi) && isFinite(r.sei) && r.sei > 0) { acc.push(r.trtA); acc.push(r.trtB); }
+        return acc;
       }, []))).sort();
       // An entered reference must be an exact treatment label: an unknown one used to be ignored silently
       // (the first sorted label was fitted instead). A blank field still selects the first sorted label.

@@ -284,10 +284,18 @@
         count[key]++;
       }
       // Rows without an outcome still count (netmetareg counts its data rows before rma.mv drops NA outcomes).
+      var naLabels = Object.create(null);   // labels of a study's rows without an outcome (mkIval sees all its arms)
+      for (i = 0; i < noOutcome.length; i++) {
+        r = noOutcome[i];
+        if (r.studyId == null) continue;
+        key = "study:" + String(r.studyId);
+        naLabels[key] = (naLabels[key] || []).concat([r.trtA, r.trtB]);
+      }
       for (i = 0; i < noOutcome.length; i++) {
         r = noOutcome[i];
         var sl = [r.trtA, r.trtB], sk = r.studyId == null ? null : "study:" + String(r.studyId);
         if (sk !== null && groupIndex[sk] !== undefined) sl = sl.concat(groups[groupIndex[sk]].labels);
+        if (sk !== null && naLabels[sk]) sl = sl.concat(naLabels[sk]);
         sl.sort(function (u, v) { u = u.replace(/ /g, "_"); v = v.replace(/ /g, "_"); return u < v ? -1 : u > v ? 1 : 0; });
         if (r.trtA !== sl[0] && r.trtB !== sl[0]) continue;
         key = r.trtA === sl[0] ? r.trtB + " vs " + r.trtA : r.trtA + " vs " + r.trtB;
@@ -433,7 +441,9 @@
     if (best.tau2 === 0) best = initial;
     var converged = false;
     for (iterations = 1; iterations <= 200; iterations++) {
-      var tolerance = 1e-14 * Math.max(1, best.tau2);
+      // Relative to the data's own variance scale when that is below 1 (an absolute 1e-14 floor stopped data
+      // scaled by 1e-7 after one step); unchanged for scale >= 1.
+      var tolerance = 1e-14 * Math.max(Math.min(1, scale), best.tau2);
       // Fisher scoring first, then observed-Newton polishing.
       var curvature = iterations > 8 && best.hessian < 0 ? -best.hessian : best.information;
       if (!(curvature > 0)) break;
@@ -643,14 +653,16 @@
         studyRows.push({ studyId: s.id, trtA: A2.treatment, trtB: A1.treatment, yi: te, sei: Math.sqrt(var2),
           covariate: A1.covariate, armVar: armVar });
       }
-      if (bad.length && m > 2)
+      if (bad.length && m > 2 && bad.length < m * (m - 1) / 2)
         throw new Error("study '" + s.id + "': " + bad.join(", ") + " cannot be estimated with " + sm +
           " (no events, or all events, in both arms); a multi-arm study needs every pair, so it is refused");
       if (bad.length) {
         // Kept as a row without an outcome: netmetareg's data keep it (NA TE), and UMIE counts it per comparison.
         excluded.push({ studyId: s.id, reason: "both arms have no events (or all events): " + sm + " not estimable" });
-        rows.push({ studyId: s.id, trtA: s.arms[1].treatment, trtB: s.arms[0].treatment, yi: NaN, sei: NaN,
-          covariate: s.arms[0].covariate, notEstimable: true });
+        // (a multi-arm study is here only when EVERY pair is non-estimable: netmeta then drops all of them)
+        for (j = 0; j < m; j++) for (k = j + 1; k < m; k++)
+          rows.push({ studyId: s.id, trtA: s.arms[k].treatment, trtB: s.arms[j].treatment, yi: NaN, sei: NaN,
+            covariate: s.arms[0].covariate, notEstimable: true });
         continue;
       }
       for (j = 0; j < studyRows.length; j++) rows.push(studyRows[j]);

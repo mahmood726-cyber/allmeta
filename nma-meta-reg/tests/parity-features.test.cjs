@@ -267,5 +267,5 @@ test("Page: a treatment that appears only in rows without an outcome is not a no
   vm.runInNewContext(html.match(/<script>\s*(\(function \(\) \{[\s\S]*?)<\/script>/)[1], ctx);
   const f = ctx.__almLastNmaMetaReg();
   assert.ok(f, "fitted: " + node("summary").innerHTML);
-  assert.deepStrictEqual(f.treatments, ["A", "B", "C", "D"]);
+  assert.strictEqual(JSON.stringify(f.treatments), JSON.stringify(["A", "B", "C", "D"]));   // other realm: compare as JSON
 });
