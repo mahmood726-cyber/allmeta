@@ -306,7 +306,8 @@
     var lines = String(text).split(/\r\n|\n|\r/), cells = makeCells(), entries = [], bad = [], codes = [], idx = [], i;
     for (i = 0; i < lines.length; i++) if (!/^[ \t]*$/.test(lines[i])) idx.push(i);
     if (!idx.length) return { entries: null, refusal: { lines: [], codes: ["E_EMPTY"] } };
-    if (idx.length > MAX_LINES) return { entries: null, refusal: { lines: [], codes: ["E_MANY"] } };
+    // AMENDMENT_1 M9: physical lines (a final empty piece after a trailing line break is not a line)
+    if (lines.length - (lines.length > 1 && lines[lines.length - 1] === "" ? 1 : 0) > MAX_LINES) return { entries: null, refusal: { lines: [], codes: ["E_MANY"] } };
     idx.forEach(function (n) {
       var r = parseLine(lines[n], n + 1, cells);
       if (r.entry) { entries.push(r.entry); return; }
@@ -458,7 +459,8 @@
 
   var PC_KEYS = ["k", "k_half", "flat_family", "fisher_chisq", "fisher_df", "fisher_p", "pp_skew_full", "skew_full_z", "skew_full_p", "pp_skew_half",
     "skew_half_z", "skew_half_p", "ncp33", "pp_flat_full", "flat_full_z", "flat_full_p", "pp_flat_half", "flat_half_z", "flat_half_p", "plot_observed",
-    "plot_expected33", "flat_ncp33", "flat_full_k", "flat_full_stouffer_z", "flat_half_k", "flat_half_stouffer_z", "p_used", "p_values_used"];
+    "plot_expected33", "flat_ncp33", "flat_full_k", "flat_full_stouffer_z", "flat_half_k", "flat_half_stouffer_z", "p_used", "p_values_used",
+    "q_skew_full", "q_skew_half", "q_flat_full", "q_flat_half"];   // q_*: AMENDMENT_1 M2, retained tails 1 - pp
   function pcurveStats(sig) {
     var R = {}, k = sig.length, ps = sig.map(function (e) { return e.p; }), half = [], lay = layout(sig), w3 = 1 / 3, q = core.qnormR, Phi = core.pnormR;
     ps.forEach(function (p, i) { if (p < 0.025) half.push(i); });
@@ -470,6 +472,7 @@
     R.pp_skew_full = ps.map(function (p) { return pbound(20 * p); });
     R.skew_full_z = z(R.pp_skew_full); R.skew_full_p = Phi(R.skew_full_z);
     R.pp_skew_half = half.map(function (i) { return pbound(40 * ps[i]); });
+    R.q_skew_full = R.pp_skew_full.map(function (v) { return 1 - v; }); R.q_skew_half = R.pp_skew_half.map(function (v) { return 1 - v; });
     if (kh) { R.skew_half_z = z(R.pp_skew_half); R.skew_half_p = Phi(R.skew_half_z); }
     if (lay.uniq.every(function (u) { return u.cell.lambda(w3) !== null; })) {
       var S = function (a) { return function (u) { return u.cell.S(a === null ? u.pt : u.cell.critical(a), u.cell.lambda(w3)); }; };
@@ -478,6 +481,7 @@
       R.pp_flat_full = qf.map(function (v) { return pbound(1 - v); });
       R.flat_full_z = stoufferOf(qf.map(zOfTail)); R.flat_full_p = Phi(R.flat_full_z);
       R.pp_flat_half = qh.map(function (v) { return pbound(1 - v); });
+      R.q_flat_full = qf; R.q_flat_half = qh;
       if (kh) { R.flat_half_z = stoufferOf(qh.map(zOfTail)); R.flat_half_p = Phi(R.flat_half_z); }
       var g = [0.01, 0.02, 0.03, 0.04].map(function (a) { return lay.each(S(a)); }), ex = [0, 0, 0, 0, 0];
       for (var i = 0; i < k; i++) [g[0][i], g[1][i] - g[0][i], g[2][i] - g[1][i], g[3][i] - g[2][i], w3 - g[3][i]].forEach(function (v, j) { ex[j] += 3 * v; });

@@ -368,3 +368,21 @@ test('R script: legacy carries B and P rows; stat script carries the statistics'
   assert.match(s, /^kind <- c\("F", "t", "r", "chi2", "z", "p"\)/m); assert.match(s, /^df2 <- c\(30, 40, 50, NA, NA, NA\)/m); assert.match(s, /^stat <- c\(8\.1, 2\.6, 0\.45, 7\.2, -2\.9, 0\.5\)/m);
   pg.run('z=2.5'); assert.throws(() => pg.ctx.PCurveRCheck.buildScript(pg.ctx._almLastPcurve()), /at least 3/);
 });
+
+// AMENDMENT_1 (27 Nov 2026) M2: the retained tails q = 1 - pp are exported beside pp; M9: E_MANY counts physical lines.
+test('AMENDMENT_1 M2: q_* exported; Stouffer of the smaller tail of the exported pp/q reproduces flat_*_z', () => {
+  const pg = P(); const A = pg.run('F(1,30)=8.1 +\nt(40)=2.6\nr(50)=.45\nchi2(1)=7.2 +\nz=2.9\nt(25)=3.4\nF(1,60)=5.5 +\nz=2.2');
+  for (const h of ['skew_full', 'skew_half', 'flat_full', 'flat_half']) { assert.ok(Array.isArray(A['q_' + h]) && A['q_' + h].length === A['pp_' + h].length, h);
+    A['q_' + h].forEach((q, i) => near(q + A['pp_' + h][i], 1, 1e-15, h)); }
+  const qn = pg.ctx.PCurveEngine.qnormR;
+  for (const h of ['full', 'half']) { const pp = A['pp_flat_' + h], q = A['q_flat_' + h];
+    const z = pp.map((v, i) => q[i] <= v ? qn(Math.max(q[i], Math.pow(2, -52)), false) : qn(Math.max(v, 2.2e-16), true)).reduce((a, b) => a + b, 0) / Math.sqrt(pp.length);
+    assert.strictEqual(z, A['flat_' + h + '_z'], h); }
+});
+test('AMENDMENT_1 M9: more than 5,000 physical lines is E_MANY even when some are blank', () => {
+  // p=1 lines: if accepted they are non-significant, so the analysis stays cheap (a 5,000-result power search exhausted memory on the test machine)
+  // 5,001 physical lines of which 4,999 are non-blank (blank lines in the middle, so no final empty piece is dropped)
+  const pg = P(); const t = Array(4998).fill('p=1').concat(['', '', 'p=1']).join('\n');
+  assert.strictEqual(pg.run(t), null); assert.deepStrictEqual(Array.from(pg.ctx._almPcurveRefusal().codes), ['E_MANY']);
+  assert.ok(pg.run(Array(5000).fill('p=1').join('\n') + '\n'), 'a final newline is not a line');
+});
