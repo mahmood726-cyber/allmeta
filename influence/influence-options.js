@@ -13,6 +13,9 @@
   var PANELS = keys.map(function (key, i) { return { key: key, id: 'par-idx-' + key, title: names[i] + ' (index plot)', field: fields[i], ylab: names[i] }; });
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function attrs(o) { return Object.keys(o).map(function (k) { return ' ' + k + '="' + esc(o[k]) + '"'; }).join(''); }
+  // A printed study name longer than this is shortened with an ellipsis; the full name stays in a title (and in every data attribute and export).
+  var SHOW = 60;
+  function short(v) { var a = Array.from(String(v)); return a.length > SHOW ? a.slice(0, SHOW - 1).join('') + '…' : String(v); }
   function line(o) { return '<line' + attrs(o) + '/>'; }
   function text(s, o) { return '<text' + attrs(Object.assign({ fill: 'currentColor' }, o)) + '>' + esc(s) + '</text>'; }
   function linesFor(key, full, k) {
@@ -85,14 +88,15 @@
       s += line({ x1: x ? p : fixed, y1: x ? fixed : p, x2: x ? p : fixed - 5, y2: x ? fixed + 5 : p, stroke: 'currentColor' });
       var at = { x: x ? p : fixed - 8, y: x ? fixed + 18 : p, 'text-anchor': x ? 'middle' : 'end', 'dominant-baseline': 'central' };
       if (rotate) { at.transform = 'rotate(-90 ' + p + ' ' + (fixed + 10) + ')'; at.y = fixed + 10; at['text-anchor'] = 'end'; }
-      s += text(labels ? labels[i] : tickText(v), at) + '</g>';
+      var lab = labels ? String(labels[i]) : tickText(v), shown = short(lab);
+      s += (shown !== lab ? '<title>' + esc(lab) + '</title>' : '') + text(shown, at) + '</g>';
     });
     return s + '</g>';
   }
   function shape(infl) { return infl ? '<path d="M 0 -5 L 5 0 L 0 5 L -5 0 Z" fill="var(--flag)"/>' : '<circle cx="0" cy="0" r="4" fill="var(--accent)"/>'; }
   function note(missing, y) { return missing.length ? text('x: ' + missing.map(function (i) { return i + 1; }).join(', ') + ' undefined, not drawn', { class: 'par-note', x: 70, y: y }) : ''; }
   function renderPanel(m) {
-    var width = Math.max(600, 90 + 16 * m.k), bottom = m.label === 'name' ? Math.max(40, 16 + 7 * Math.max.apply(null, m.labels.map(function (s) { return s.length; }).concat([0]))) : 40;
+    var width = Math.max(600, 90 + 16 * m.k), bottom = m.label === 'name' ? Math.max(40, 16 + 7 * Math.max.apply(null, m.labels.map(function (s) { return short(s).length; }).concat([0]))) : 40;
     var height = 30 + 170 + bottom + 25, right = width - 20, y0 = 200, y1 = 30, log = m.scale === 'log';
     var xp = function (i) { return position(i + 1, 0.5, m.k + 0.5, 70, right, false); };
     var yp = function (v) { return position(v, m.lo, m.hi, y0, y1, log); };
@@ -126,7 +130,7 @@
       ticks(m.xlim[0], m.xlim[1], false).forEach(function (v) { s += line({ class: 'par-grid', x1: xp(v), x2: xp(v), y1: 30, y2: 260, stroke: 'currentColor', opacity: 0.2 }); });
       ticks(m.ylim[0], m.ylim[1], false).forEach(function (v) { s += line({ class: 'par-grid', x1: 70, x2: 580, y1: yp(v), y2: yp(v), stroke: 'currentColor', opacity: 0.2 }); });
     }
-    m.marks.forEach(function (d) { s += '<g class="par-mark"' + attrs({ 'data-i': d.i, 'data-x': d.x, 'data-y': d.y, 'data-value': d.y, 'data-label': d.label, 'data-influential': d.influential, transform: 'translate(' + xp(d.x) + ' ' + yp(d.y) + ')' }) + '><title>' + esc(d.name + ': ' + d.x + ', ' + d.y) + '</title>' + (m.symbol === 'point' ? shape(false) : text(d.label, { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central' })) + '</g>'; });
+    m.marks.forEach(function (d) { s += '<g class="par-mark"' + attrs({ 'data-i': d.i, 'data-x': d.x, 'data-y': d.y, 'data-value': d.y, 'data-label': d.label, 'data-influential': d.influential, transform: 'translate(' + xp(d.x) + ' ' + yp(d.y) + ')' }) + '><title>' + esc(d.name + ': ' + d.x + ', ' + d.y) + '</title>' + (m.symbol === 'point' ? shape(false) : text(short(d.label), { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central' })) + '</g>'; });
     return { viewBox: '0 0 600 320', width: 600, height: 320, inner: s + '</g>' + note(m.missing, 317) };
   }
   function parseDigits(s) { s = String(s).trim(); if (!/^\d+$/.test(s) || Number(s) > 12) throw new Error('digits must be an integer from 0 to 12'); return Number(s); }
@@ -140,7 +144,7 @@
   function tableHtml(diag, options) {
     options = options || {}; var digits = parseDigits(options.digits === undefined ? 4 : options.digits);
     var s = '<caption>Influence diagnostics' + (options.infonly ? ' (influential studies only)' : '') + '; * = influential</caption><thead><tr><th scope="col">Study</th>' + columns.concat(['influential']).map(function (c) { return '<th scope="col">' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>', count = 0;
-    diag.forEach(function (d, i) { if (options.infonly && !d.influential) return; count++; s += '<tr data-i="' + i + '"><th scope="row">' + esc(d.label) + '</th>'; fields.forEach(function (f, j) { var v = d[f], ok = Number.isFinite(v); s += '<td data-key="' + columns[j] + '" data-value="' + (ok ? String(v) : '') + '">' + (ok ? v.toFixed(digits) : '-') + '</td>'; }); s += '<td data-key="influential" data-value="' + !!d.influential + '">' + (d.influential ? '*' : '') + '</td></tr>'; });
+    diag.forEach(function (d, i) { if (options.infonly && !d.influential) return; count++; var name = String(d.label), shown = short(name); s += '<tr data-i="' + i + '"><th scope="row"' + (shown !== name ? attrs({ title: name, 'aria-label': name }) : '') + '>' + esc(shown) + '</th>'; fields.forEach(function (f, j) { var v = d[f], ok = Number.isFinite(v); s += '<td data-key="' + columns[j] + '" data-value="' + (ok ? String(v) : '') + '">' + (ok ? v.toFixed(digits) : '-') + '</td>'; }); s += '<td data-key="influential" data-value="' + !!d.influential + '">' + (d.influential ? '*' : '') + '</td></tr>'; });
     return s + (count ? '' : '<tr><td colspan="11">No influential studies</td></tr>') + '</tbody>';
   }
   function clean(v) { if (typeof v === 'number') return Number.isFinite(v) ? v : null; if (v === undefined) return null; if (Array.isArray(v)) return v.map(clean); if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { o[k] = clean(v[k]); }); return o; } return v; }

@@ -490,10 +490,12 @@
           </tr>`);
         });
         __bodyParts.push(`<tr style="background:var(--accent-soft); font-weight:700"><td></td><td>All ${k} studies pooled</td><td></td><td>100.00</td><td></td><td></td><td></td><td></td><td class="mc"></td><td></td><td>${fmt(full.mu)} (${fmt(full.seMu)})</td><td class="mc">${fmt(full.ciLo)} to ${fmt(full.ciHi)}</td><td class="mc">${fmtP(full.p)}</td><td class="mc">${fmtS(full.tau2)}</td><td class="mc">${fmt(full.I2, 1)}</td><td class="mc">${fmt(full.Q, 2)}</td><td class="mc">${fmtP(full.Qp)}</td><td></td></tr>`);
-        drawLOO(diag, full);
-        drawInfluence(diag);
+        // Baujat and radial first: their shared pool refuses out-of-range weights (RangeError), and nothing may be
+        // drawn from a fit that is then refused (review P2: SE 1e-160 drew NaN lines into the LOO and influence plots).
         drawBaujat(rows);
         drawRadial(rows);
+        drawLOO(diag, full);
+        drawInfluence(diag);
         body.innerHTML = __bodyParts.join("");
         updateExclusion();
         if (_par) _par.update();
