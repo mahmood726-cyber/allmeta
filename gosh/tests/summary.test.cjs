@@ -197,3 +197,11 @@ test('P2 size: each download button states the exact CSV size before anything is
   assert.equal(Number(big.get('sum-dl-incl').dataset.bytes), Buffer.byteLength(big.S.csvIncl(big.S.state), 'utf8'));
   assert.equal(big.S.csvBytes(big.S.state, 'incl'), Buffer.byteLength(big.S.csvIncl(big.S.state), 'utf8'));
 });
+test('batch 2 hook: capture() and inputsKey() give the derived subsets with the parsed yi/sei, without rendering', () => {
+  const h = load(captured(HET, 'DL'));
+  h.get('src').value = 'x'; h.get('model').value = 'DL'; h.get('n-sample').value = '5000';
+  const s = h.S.capture();
+  assert.equal(s.n, 31); assert.equal(s.key, h.S.inputsKey());
+  assert.deepEqual(s.studies, HET.map(t => ({ yi: t.te, sei: t.se })));
+  assert.equal(h.S.state, null, 'capture does not render or set the summary state');
+});
