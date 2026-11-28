@@ -265,20 +265,56 @@
     </section>
     <section class="panel results" id="esplus-panel" aria-labelledby="esplus-h" style="grid-column:1 / -1">
       <h2 id="esplus-h">From study data (one study, metafor escalc)</h2>
-      <p class="hint" style="margin:0 0 0.6rem">Effect size and sampling variance from one study's raw data, with metafor::escalc's defaults (vtype "LS"; 1/2 added to every cell of a table, or to both event counts, only when one is zero) and Wald 95% limits as in summary.escalc. Independent of the conversion table above.</p>
+      <p class="hint" style="margin:0 0 0.6rem">Effect size and sampling variance from one study's raw data, with metafor::escalc's defaults (vtype "LS"; correct = TRUE; 1/2 added to every cell of a table, or to the event counts, only when one is zero, except for AS, PHI, ZPHI, IRSD, PAS, PFT, IRS and IRFT, where escalc adds nothing) and Wald 95% limits as in summary.escalc. Independent of the conversion table above.</p>
       <label style="max-width:28rem">
         <span class="lbl">Measure</span>
         <select id="esp-measure" aria-label="Measure from study data">
+          <optgroup label="Two groups, 2&times;2 counts">
           <option value="OR">OR: log odds ratio (2&times;2 counts)</option>
           <option value="RR">RR: log risk ratio (2&times;2 counts)</option>
           <option value="RD">RD: risk difference (2&times;2 counts)</option>
           <option value="PETO">PETO: Peto log odds ratio (2&times;2 counts)</option>
+          <option value="AS">AS: arcsine square-root risk difference (2&times;2 counts)</option>
+          <option value="PHI">PHI: phi coefficient (2&times;2 counts)</option>
+          <option value="ZPHI">ZPHI: r-to-z transformed phi (2&times;2 counts)</option>
+          <option value="YUQ">YUQ: Yule's Q (2&times;2 counts)</option>
+          <option value="YUY">YUY: Yule's Y (2&times;2 counts)</option>
+          <option value="PBIT">PBIT: probit risk difference (2&times;2 counts)</option>
+          <option value="OR2DN">OR2DN: log OR to SMD, normal (2&times;2 counts)</option>
+          <option value="OR2DL">OR2DL: log OR to SMD, logistic (2&times;2 counts)</option>
+          </optgroup>
+          <optgroup label="Two groups, events and person-time">
           <option value="IRR">IRR: log incidence rate ratio (events, person-time)</option>
           <option value="IRD">IRD: incidence rate difference (events, person-time)</option>
+          <option value="IRSD">IRSD: square-root incidence rate difference (events, person-time)</option>
+          </optgroup>
+          <optgroup label="Two groups, means, SDs and n">
           <option value="MD">MD: mean difference, unequal variances (means, SDs, n)</option>
           <option value="ROM">ROM: log ratio of means (means, SDs, n)</option>
+          <option value="SMDH">SMDH: SMD, heteroscedastic (means, SDs, n)</option>
+          <option value="SMD1">SMD1: SMD standardised by the group 2 SD (means, SD 2, n)</option>
+          <option value="SMD1H">SMD1H: SMD1, heteroscedastic variance (means, SDs, n)</option>
+          <option value="VR">VR: log variability ratio (SDs, n)</option>
+          <option value="CVR">CVR: log coefficient-of-variation ratio (means, SDs, n)</option>
+          </optgroup>
+          <optgroup label="Correlation">
           <option value="COR">COR: Pearson correlation (r, n)</option>
           <option value="ZCOR">ZCOR: Fisher r-to-z (r, n)</option>
+          </optgroup>
+          <optgroup label="One group, events and n">
+          <option value="PR">PR: raw proportion (events, n)</option>
+          <option value="PLN">PLN: log proportion (events, n)</option>
+          <option value="PLO">PLO: logit proportion (events, n)</option>
+          <option value="PRZ">PRZ: probit proportion (events, n)</option>
+          <option value="PAS">PAS: arcsine square-root proportion (events, n)</option>
+          <option value="PFT">PFT: Freeman-Tukey double arcsine proportion (events, n)</option>
+          </optgroup>
+          <optgroup label="One group, events and person-time">
+          <option value="IR">IR: incidence rate (events, person-time)</option>
+          <option value="IRLN">IRLN: log incidence rate (events, person-time)</option>
+          <option value="IRS">IRS: square-root incidence rate (events, person-time)</option>
+          <option value="IRFT">IRFT: Freeman-Tukey incidence rate (events, person-time)</option>
+          </optgroup>
         </select>
       </label>
       <div id="esp-inputs" class="grid-2" style="max-width:40rem"></div>
