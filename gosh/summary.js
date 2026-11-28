@@ -41,6 +41,25 @@
     if (lo + 1 >= n) return sorted[n - 1];
     return sorted[lo] + (h - lo) * (sorted[lo + 1] - sorted[lo]);
   }
+  // Fixed-point text as R formatC(x, format = "f", digits = d) (C printf): the exact binary value rounded to d decimals,
+  // exact ties to even. Number#toFixed rounds exact ties up (0.03125 -> 0.0313 where R prints 0.0312).
+  function formatFixed(v, d) {
+    if (!Number.isFinite(v)) return String(v);
+    var neg = v < 0 || Object.is(v, -0), dv = new DataView(new ArrayBuffer(8));
+    dv.setFloat64(0, Math.abs(v));
+    var hi = dv.getUint32(0), bexp = (hi >>> 20) & 0x7ff;
+    var mant = (BigInt(hi & 0xfffff) << BigInt(32)) | BigInt(dv.getUint32(4)), e;
+    if (bexp === 0) e = -1074; else { mant = mant | (BigInt(1) << BigInt(52)); e = bexp - 1075; }
+    var n = mant * (BigInt(10) ** BigInt(d)), q, twice, den;
+    if (e >= 0) q = n << BigInt(e);
+    else {
+      den = BigInt(1) << BigInt(-e); q = n / den; twice = (n % den) * BigInt(2);
+      if (twice > den || (twice === den && (q & BigInt(1)) === BigInt(1))) q = q + BigInt(1);
+    }
+    var t = q.toString();
+    if (d > 0) { while (t.length <= d) t = '0' + t; t = t.slice(0, t.length - d) + '.' + t.slice(t.length - d); }
+    return (neg ? '-' : '') + t;
+  }
   function summarise(values) {
     var s = values.slice().sort(function (a, b) { return a - b; });
     return { mean: finite(mean(values)), min: s[0], q1: finite(q7(s, 0.25)), median: finite(q7(s, 0.5)), q3: finite(q7(s, 0.75)), max: s[s.length - 1] };
@@ -103,6 +122,27 @@
     });
     return lines.join('\n') + '\n';
   }
+  // Exact UTF-8 byte size of csvRes / csvIncl (ASCII only), computed without building the text.
+  function csvBytes(s, kind) {
+    var b = 0, i, j;
+    if (kind === 'res') {
+      b = ('row,' + RES_COLUMNS.join(',')).length + 1;
+      s.rows.forEach(function (r, i) { b += String(i + 1).length + RES_COLUMNS.length + 1; RES_COLUMNS.forEach(function (c) { b += String(r[c]).length; }); });
+      return b;
+    }
+    b = 3 + 1; for (j = 1; j <= s.k; j++) b += 1 + String(j).length;
+    for (i = 0; i < s.rows.length; i++) b += String(i + 1).length + 1 + s.k * 6 - s.rows[i].members.length;
+    return b;
+  }
+  function sizeText(b) {
+    return b < 1000 ? b.toLocaleString() + ' bytes' : b < 1e6 ? (b / 1e3).toFixed(1) + ' kB' : (b / 1e6).toFixed(1) + ' MB';
+  }
+  var DL_LABEL = { 'sum-dl-res': 'Download per-subset results (CSV', 'sum-dl-incl': 'Download study membership (CSV' };
+  function label(id, bytes) {
+    var b = el(id);
+    if (bytes === undefined) { b.textContent = DL_LABEL[id] + ')'; delete b.dataset.bytes; return; }
+    b.dataset.bytes = String(bytes); b.textContent = DL_LABEL[id] + ', ' + sizeText(bytes) + ')';
+  }
   function download(name, text) {
     var url = URL.createObjectURL(new Blob([text], { type: 'text/csv' })), a = document.createElement('a');
     a.href = url; a.download = name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
@@ -115,11 +155,14 @@
     el('sum-fits').textContent = '';
     el('sum-table').hidden = true; el('sum-table').tHead.replaceChildren(); el('sum-table').tBodies[0].replaceChildren();
     el('sum-dl-res').disabled = true; el('sum-dl-incl').disabled = true;
+    label('sum-dl-res'); label('sum-dl-incl');
   }
   function render(s) {
     state = s;
     el('sum-status').textContent = s.sampled
-      ? 'Over the page’s ' + s.n.toLocaleString() + ' random draws (sizes uniform from 2 to k, fixed seed, repeats kept). metafor draws differently, so these are not metafor’s numbers; the exact-enumeration panel summarises every subset.'
+      ? 'Over the page’s ' + s.n.toLocaleString() + ' random draws (sizes uniform from 2 to k, fixed seed, repeats kept). metafor draws differently, so these are not metafor’s numbers. ' +
+        (s.k <= 30 ? 'For 16 to 30 studies the exact-enumeration panel below can enumerate every subset; it reports summaries of the estimate, I² and Q (and τ² for DerSimonian-Laird), not this full table.'
+          : 'With more than 30 studies, no panel here enumerates every subset.')
       : 'All ' + s.n.toLocaleString() + ' non-empty subsets of ' + s.k + ' studies (' + (s.model === 'DL' ? 'DerSimonian-Laird' : 'fixed effect') + '), in metafor::gosh order.';
     el('sum-fits').textContent = 'Model fits attempted: ' + s.n.toLocaleString() + ' (all succeeded; the page refuses the analysis if any subset fit fails).' +
       (s.model === 'FE' ? ' τ² and τ are 0 in every fixed-effect subset and are listed only in the per-subset download.' : '');
@@ -133,12 +176,13 @@
       tr.dataset.row = row.key; th.scope = 'row'; th.textContent = row.label; tr.append(th);
       STATS.forEach(function (q) {
         var td = document.createElement('td'), v = row.stats[q];
-        td.dataset.stat = q; td.dataset.value = String(v); td.textContent = v.toFixed(4); tr.append(td);
+        td.dataset.stat = q; td.dataset.value = String(v); td.textContent = formatFixed(v, 4); tr.append(td);
       });
       body.append(tr);
     });
     t.hidden = false;
     el('sum-dl-res').disabled = false; el('sum-dl-incl').disabled = false;
+    label('sum-dl-res', csvBytes(s, 'res')); label('sum-dl-incl', csvBytes(s, 'incl'));
     return s;
   }
   function refresh() { try { return render(capture()); } catch (e) { clear('Refused: ' + e.message); return null; } }
@@ -148,6 +192,8 @@
   function current() { if (state && state.key !== inputsKey()) clear('Inputs changed. Refresh the summary before using it.'); return state; }
   el('sum-dl-res').addEventListener('click', function () { if (current()) download('gosh-subsets-res.csv', csvRes(state)); });
   el('sum-dl-incl').addEventListener('click', function () { if (current()) download('gosh-subsets-incl.csv', csvIncl(state)); });
+  // Inputs assigned by code with no event and no page run (e.g. src.value = ...): mark the table stale within a second.
+  if (typeof setInterval === 'function') setInterval(function () { if (state) current(); }, 1000);
   // Any later page run (programmatic loads included) rewrites the summary cards; drop a summary whose inputs differ.
   var cards = el('m-n');
   if (cards && typeof MutationObserver === 'function') new MutationObserver(function () { current(); }).observe(cards, { childList: true, characterData: true, subtree: true });
@@ -156,5 +202,5 @@
     var node = el(id); if (!node) return;
     ['input', 'change'].forEach(function (ev) { node.addEventListener(ev, function () { if (state) clear('Inputs changed. Refresh the summary before using it.'); }); });
   });
-  window.AlmGoshSummary = { derive: derive, csvRes: csvRes, csvIncl: csvIncl, refresh: refresh, clear: clear, STATS: STATS, RES_COLUMNS: RES_COLUMNS, get state() { return state; } };
+  window.AlmGoshSummary = { derive: derive, csvRes: csvRes, csvIncl: csvIncl, csvBytes: csvBytes, formatFixed: formatFixed, refresh: refresh, clear: clear, STATS: STATS, RES_COLUMNS: RES_COLUMNS, get state() { return current(); } };
 })();
