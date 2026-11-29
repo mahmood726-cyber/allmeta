@@ -150,7 +150,7 @@
       <button id="export-csv" type="button">Download all results CSV</button>
       <p id="workflow-status" class="foot" role="status" aria-live="polite" aria-atomic="true"></p>
       <p class="foot">Result downloads contain the computed design, all returned boundary and simulation fields, the inputs and settings used, app/build identity, and a SHA-256 checksum. CSV uses <code>path,json_value</code> rows so arrays, text and missing values retain their types. A checksum detects changes; it does not validate the statistics. A local build without a commit identity is labelled as such. Simulation results are included after Simulate succeeds and withdrawn when its inputs change. The R-script download above refits the boundary design; simulation draws are not reproduced in R.</p>
-      <p class="foot">Workflow advantages: line-specific CSV checks before any settings change, and one-click results with their provenance and checksum. Comparison with gsDesign 3.11.0 + rpact for these exact inputs: <strong>TO_CHECK_IN_R</strong>; the packages have not been run for this comparison.</p>
+      <p class="foot">Workflow advantages: line-specific CSV checks before any settings change, and one-click results with their provenance and checksum. In gsDesign 3.11.0 the design is set by arguments to <code>gsDesign(k, test.type, alpha, beta, timing, sfu, sfupar, ...)</code> in R code; its reference manual describes no settings-file import with line-level errors and no checksummed result bundle (read from the CRAN manual; gsDesign and rpact are not installed here, so neither was run for this comparison).</p>
     </section>
 
     <section class="panel full" aria-label="Adaptive simulation">
