@@ -128,16 +128,29 @@
     });
     const het = Object.assign({ Q: fit0.Q, df: fit0.df, p: fit0.df > 0 ? chiSqSF(fit0.Q, fit0.df) : null, tau2: t2, tau: Math.sqrt(t2) }, i2(fit0.Q, fit0.df, z));
     return {
-      status: 'ok', model: shown.model, tau2: t2, het, splits,
+      status: 'ok', model: shown.model, tau2: t2, het, splits, nTrts: fit.trts.length,
       decomp: {
         total: { Q: fit0.Q, df: fit0.df, p: fit0.df > 0 ? chiSqSF(fit0.Q, fit0.df) : null },
         within: { Q: within, df: dfWithin, p: dfWithin > 0 ? chiSqSF(within, dfWithin) : null },
-        between: { Q: between, df: g0.df, p: g0.df > 0 ? g0.p : null },
+        // Two treatments: one design, so there is nothing between designs (netmeta: Q.inconsistency NA).
+        between: { Q: fit.trts.length === 2 ? null : between, df: g0.df, p: g0.df > 0 ? g0.p : null },
       },
       designs,
     };
   }
 
+  // Designs that carry most of the between-designs Q (common effect): largest shares, until 80% of Q is named
+  // (at most three). decomp.design() returns these contributions only as an unsorted per-contrast vector.
+  function driversText(R) {
+    const b = R.decomp.between;
+    if (!(b.df > 0) || !(b.Q > 0)) return '';
+    const sorted = R.designs.map(d => ({ name: d.design.join(':'), c: d.contribution })).sort((x, y) => y.c - x.c);
+    const named = []; let cum = 0;
+    for (const d of sorted) { if (named.length >= 3 || (named.length > 0 && cum >= 0.8 * b.Q)) break; cum += d.c; named.push(d); }
+    const list = named.map(d => `${d.name} ${(100 * d.c / b.Q).toFixed(1)}%`).join(', ');
+    const head = b.p < 0.05 ? `The design-by-treatment test is significant at 0.05 (common effect, p = ${fp(b.p)}); the designs where direct evidence departs most from the rest of the network are` : 'Largest contributions to the between-designs Q (common effect):';
+    return `${head} ${list} of Q = ${f(b.Q, 2)}.`;
+  }
   const cell = c => c ? `${f(c.mean, 3)} [${f(c.lower, 3)}; ${f(c.upper, 3)}]` : '—';
   const pct = x => fin(x) ? (100 * x).toFixed(1) + '%' : '—';
   let current = { status: 'unavailable', reason: 'no accepted analysis' };
@@ -149,16 +162,20 @@
     const re = R.model !== 'FE', h = R.het;
     const splitRows = R.splits.map(s => `<tr><th scope="row">${esc(s.comparison)}</th><td>${esc(s.k)}</td><td>${f(s.prop, 3)}</td><td>${cell(s.network)}</td><td>${cell(s.direct)}</td><td>${cell(s.indirect)}</td><td>${cell(s.diff)}</td></tr>`).join('');
     const d = R.decomp;
-    const qRow = (label, q) => `<tr><th scope="row">${label}</th><td>${f(q.Q, 2)}</td><td>${esc(q.df)}</td><td>${fp(q.p)}</td></tr>`;
+    const qRow = (label, q) => `<tr><th scope="row">${label}</th><td>${q.Q === null ? 'not applicable' : f(q.Q, 2)}</td><td>${esc(q.df)}</td><td>${fp(q.p)}</td></tr>`;
+    const decompNote = R.nTrts === 2 ? ' Two treatments: there is one design, so the between-designs part is not applicable.'
+      : d.between.df === 0 ? ' The between-designs part has 0 df, so it is not testable.' : '';
+    const drivers = driversText(R);
     const desRows = R.designs.map(x => `<tr><th scope="row">${esc(x.design.join(':'))}</th><td>${esc(x.studies)}</td><td>${x.df > 0 ? f(x.Q, 2) : '—'}</td><td>${esc(x.df)}</td><td>${fp(x.p)}</td><td>${f(x.contribution, 2)}</td>${re ? `<td>${f(x.contributionModel, 2)}</td>` : ''}</tr>`).join('');
     box.innerHTML = `
       <p id="plus-ns-het">Heterogeneity (common-effect weights): Q = ${f(h.Q, 2)}, df = ${esc(h.df)}, p = ${fp(h.p)}; I² = ${pct(h.I2)}${h.lower !== null ? ` [95% CI ${pct(h.lower)}; ${pct(h.upper)}]` : ''}. ${re ? `Model τ² = ${f(h.tau2, 4)}, τ = ${f(h.tau, 4)} (${esc(R.model)}).` : 'Model: fixed effect (τ² = 0).'}</p>
       <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-table"><caption>Per split comparison: studies with direct evidence (k), proportion of direct evidence, and estimates with 95% confidence intervals [lower; upper]; difference is direct minus indirect. ${re ? 'Random-effects weights at the model τ².' : 'Fixed-effect weights.'}</caption>
         <thead><tr><th scope="col">Comparison</th><th scope="col">k</th><th scope="col">Direct proportion</th><th scope="col">Network</th><th scope="col">Direct</th><th scope="col">Indirect</th><th scope="col">Difference</th></tr></thead>
         <tbody>${splitRows || '<tr><td colspan="7">No comparison can be split.</td></tr>'}</tbody></table></div>
-      <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-decomp"><caption>Decomposition of Q at common-effect weights (as decomp.design).${d.between.df === 0 ? ' No closed loop: the between-designs part is not testable.' : ''}</caption>
+      <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-decomp"><caption>Decomposition of Q at common-effect weights (as decomp.design).${decompNote}</caption>
         <thead><tr><th scope="col">Source</th><th scope="col">Q</th><th scope="col">df</th><th scope="col">p</th></tr></thead>
         <tbody>${qRow('Total', d.total)}${qRow('Within designs', d.within)}${qRow('Between designs', d.between)}</tbody></table></div>
+      ${drivers ? `<p id="plus-ns-drivers">${esc(drivers)}</p>` : ''}
       <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-designs"><caption>Per design: within-design Q (common effect) and the design's contribution to the between-designs Q${re ? ', at common-effect weights and at the model τ²' : ''}. A dash means the design has one study.</caption>
         <thead><tr><th scope="col">Design</th><th scope="col">Studies</th><th scope="col">Within-design Q</th><th scope="col">df</th><th scope="col">p</th><th scope="col">Contribution (common)</th>${re ? '<th scope="col">Contribution (model τ²)</th>' : ''}</tr></thead>
         <tbody>${desRows}</tbody></table></div>`;
