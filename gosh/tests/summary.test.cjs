@@ -147,7 +147,7 @@ function sampledCapture(k, n, model) {
   return { summary: { k, model, sampled: true, studies: studies.map((s, i) => ({ label: 'S' + (i + 1), te: s.te, se: s.se })) }, points };
 }
 const TIE = [{ te: 0.03125, se: 1 }, { te: 0.5, se: 1 }, { te: 0.25, se: 1 }];
-test('P2 rounding: exact decimal ties print as R formatC(format="f", digits=4) does (half-even on the exact binary value)', () => {
+test('P2 rounding: exact decimal ties print as R formatC(format="f", digits=4) does (this R build: double product x*10^d rounded half-to-even)', () => {
   const h = load(captured(TIE, 'FE'));
   h.get('src').value = 'x'; h.get('model').value = 'FE'; h.get('n-sample').value = '5000';
   assert.ok(h.S.refresh());
@@ -156,9 +156,11 @@ test('P2 rounding: exact decimal ties print as R formatC(format="f", digits=4) d
   assert.equal(Number(min.dataset.value), 0.03125);
   assert.equal(min.textContent, '0.0312'); // R 4.6.0 / metafor 5.2.1 print(gosh(...)) shows 0.0312; toFixed gives 0.0313
   const F = h.S.formatFixed;
-  // R formatC(c(0.03125,-0.03125,0.00015,0.00025,1.00005,0.5,2.5e-5), format="f", digits=4), see p13v-work/r/ties.out
-  assert.deepEqual([0.03125, -0.03125, 0.00015, 0.00025, 1.00005, 0.5, 2.5e-5].map(v => F(v, 4)),
-    ['0.0312', '-0.0312', '0.0001', '0.0003', '1.0001', '0.5000', '0.0000']);
+  // R 4.6.0 formatC(c(0.03125,-0.03125,0.00015,0.00025,1.00005,-0,0.5,2.5e-5), format="f", digits=4), p13v-work/r/ties.out:
+  // 0.0312 -0.0312 0.0001 0.0002 1.0001 -0.0000 0.5000 0.0000. Note 0.00025 (binary value just above the tie) prints 0.0002:
+  // this R build rounds the double product x*10^4 half-to-even, not the exact binary value.
+  assert.deepEqual([0.03125, -0.03125, 0.00015, 0.00025, 1.00005, -0, 0.5, 2.5e-5].map(v => F(v, 4)),
+    ['0.0312', '-0.0312', '0.0001', '0.0002', '1.0001', '-0.0000', '0.5000', '0.0000']);
 });
 test('P2 text: the sampled-mode note says which panel (if any) enumerates every subset, and what it reports', () => {
   for (const [k, re, notRe] of [[20, /16 to 30 studies/, /no panel/], [40, /more than 30 studies, no panel/, /summarises every subset/]]) {

@@ -55,10 +55,13 @@ test('default Sturges breaks are R pretty(range(x), nclass.Sturges(x), min.n = 1
   // Codex's equal-width default over the range gave 0, 0.75, 1.5, 2.25, 3 for the first case.
   assert.notDeepEqual(P.resolveBreaks([0, .5, 1, 2, 3], { kind: 'Sturges' }).breaks, [0, 0.75, 1.5, 2.25, 3]);
 });
-test('hh is the plot.gosh.rma share of the figure (0 < hh < 1, default 0.3); invalid values refused', () => {
+test('hh is the plot.gosh.rma share of the figure: one value or two (x height, y width), 0 < hh < 1, default 0.3', () => {
   const P = api();
   assert.equal(P.HH_DEFAULT, 0.3);
-  assert.equal(P.height('0.3'), 0.3);
+  // metafor 5.2.1 source: if (length(hh) == 1L) hh <- c(hh, hh); layout heights c(hh[1], 1-hh[1]), widths c(1-hh[2], hh[2])
+  assert.deepEqual(JSON.parse(JSON.stringify(P.height('0.3'))), [0.3, 0.3]);
+  assert.deepEqual(JSON.parse(JSON.stringify(P.height('0.3, 0.2'))), [0.3, 0.2]);
+  assert.throws(() => P.height('0.3, 0.2, 0.1'), /hh/);
   for (const v of ['', '0', '1', '-0.1', '1.5', 'abc', 'Infinity']) assert.throws(() => P.height(v), /hh/, v);
 });
 test('hexDouble writes every double exactly as an R hex literal', () => {
@@ -111,6 +114,10 @@ test('UI: both histograms, R Sturges bins, hh figure ratio, toggles, one capture
   assert.equal(bars.length, s.x.counts.length);
   assert.deepEqual(JSON.parse(JSON.stringify(s.x.breaks)), api().pretty(cap().rows.map(r => r.estimate), 4, 1)); // nclass.Sturges(7) = 4
   assert.equal(Number(x.dataset.ratio), 0.3 / 0.7);
+  b.get('b2-height').value = '0.25, 0.4'; assert.ok(b.P.refresh(), status(b));
+  assert.equal(Number(b.get('b2-x-plot').dataset.ratio), 0.25 / 0.75); assert.equal(Number(b.get('b2-y-plot').dataset.ratio), 0.4 / 0.6);
+  assert.match(b.P.rScript(), /hh = c\(0\.25, 0\.4\)/);
+  b.get('b2-height').value = '0.3'; b.P.refresh();
   assert.deepEqual(bars.map(n => Number(n.attrs['data-count'])), JSON.parse(JSON.stringify(s.x.counts)));
   b.get('b2-xbreaks').value = '0, 0.3, 1'; b.get('b2-xbreaks').fire('input'); assert.equal(b.P.state, null);
   assert.ok(b.P.refresh(), status(b)); assert.equal(b.captures(), 1, 'subset fits are captured once per input set');
