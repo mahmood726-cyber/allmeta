@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
   <meta name="description" content="Robust Bayesian meta-analysis: model-averaging over effect and heterogeneity with inclusion Bayes factors, computed by deterministic quadrature.">
   <meta name="color-scheme" content="light dark">
@@ -30,6 +30,10 @@
     footer { padding:1rem clamp(1rem,3vw,3rem) 2rem; color:var(--muted); font-size:.8rem; border-top:1px solid var(--border); max-width:92ch; } a { color:var(--accent); }
   </style>
   <script src="../shared/robma.js"></script>
+  <script src="input.js"></script>
+  <script src="format.js"></script>
+  <script src="export.js"></script>
+  <script src="full-r.js"></script>
   <script src="../shared/build-info.js"></script>
 </head>
 <body>
@@ -37,7 +41,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;right:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif">← allmeta</a>
 <header>
   <h1>Robust Bayesian Meta-Analysis</h1>
-  <p>Bayesian model-averaging over the presence/absence of an <strong>effect</strong> and of <strong>heterogeneity</strong>, with inclusion Bayes factors and a model-averaged estimate — computed by deterministic quadrature (no MCMC). This is the effect×heterogeneity core of RoBMA; the full publication-bias ensemble is one click away in R.</p>
+  <p>Bayesian model-averaging over the presence/absence of an <strong>effect</strong> and of <strong>heterogeneity</strong>, with inclusion Bayes factors and a model-averaged estimate — computed by deterministic quadrature (no MCMC). This is the effect×heterogeneity core of RoBMA; the full publication-bias ensemble requires external R, RoBMA and JAGS using the downloadable script.</p>
 </header>
 <main id="main">
   <section class="panel">
@@ -46,12 +50,15 @@
       <textarea id="f-data" spellcheck="false" aria-label="Study data"></textarea>
     </label>
     <p class="note" style="margin-top:.5rem">Priors: effect μ ~ Normal(0, 1), heterogeneity τ ~ Half-Normal(0, 1); four equally-weighted models (effect × heterogeneity). Marginal likelihoods on the log scale: μ in closed form, τ by adaptive quadrature; verified vs R <code>integrate()</code>.</p>
+    <label for="r-measure">Effect scale for the full R script</label>
+    <select id="r-measure"><option value="">Select scale</option><option value="SMD">SMD</option><option value="OR">log odds ratio</option><option value="RR">log risk ratio</option><option value="HR">log hazard ratio</option><option value="ZCOR">Fisher z correlation</option></select>
     <button type="button" id="btn-r" style="margin-top:.6rem">⬇ Download full RoBMA R script</button>
-    <p class="note" id="r-note" style="margin-top:.4rem"></p>
+    <button type="button" id="btn-export">Download results JSON</button>
+    <p class="note" id="r-note" role="status" aria-live="polite" style="margin-top:.4rem"></p>
   </section>
   <section class="panel">
     <h2>Robust Bayesian evidence</h2>
-    <div id="headline" class="big"></div>
+    <div id="headline" role="status" aria-live="polite" aria-atomic="true" class="big"></div>
     <table><thead><tr><th>Model</th><th>posterior prob.</th><th>marginal lik.</th></tr></thead><tbody id="model-body"></tbody></table>
     <p class="note" style="margin-top:.6rem">Inclusion Bayes factor &gt; 3 = moderate, &gt; 10 = strong evidence (Jeffreys). The model-averaged estimate shrinks the effect toward 0 by the posterior probability that the effect is absent.</p>
   </section>
@@ -63,22 +70,7 @@
   (function () {
     "use strict";
     var EXAMPLE = "# label, yi (effect), SE\nStudy A, 0.10, 0.20\nStudy B, 0.30, 0.25\nStudy C, 0.50, 0.18\nStudy D, 0.20, 0.30\nStudy E, 0.90, 0.22\nStudy F, 0.40, 0.28\nStudy G, 1.10, 0.35\nStudy H, 0.05, 0.15";
-    function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
-    // a marginal likelihood given on the log scale, written like toExponential(3) (works beyond the double range)
-    function fmtExpLog(l) {
-      if (typeof l !== "number" || !isFinite(l)) return "—";
-      var l10 = l / Math.LN10, e = Math.floor(l10), m = Math.pow(10, l10 - e), s = m.toFixed(3);
-      if (s === "10.000") { e += 1; s = (m / 10).toFixed(3); }
-      return s + "e" + (e >= 0 ? "+" : "-") + Math.abs(e);
-    }
-    // a Bayes factor: 2 dp as before; toFixed returns the raw round-trip string from 1e21 up, so a finite BF that
-    // large is written from its log in the toExponential(3) form above (the value itself is unchanged)
-    // A BF whose 2-dp form would carry no information is written from its log instead: one that overflowed
-    // to Inf (finite log BF) and one below 0.005 (which toFixed(2) shows as "0.00"). Only a non-finite log BF is "-".
-    function fmtBF(bf, logBf) {
-      if (typeof logBf === "number" && isFinite(logBf) && !(typeof bf === "number" && isFinite(bf) && bf < 1e21 && fmt(bf, 2) !== "0.00")) return fmtExpLog(logBf);
-      return fmt(bf, 2);
-    }
+    var fmt = window.RobmaFormat.fmt, fmtExpLog = window.RobmaFormat.fmtExpLog, fmtBF = window.RobmaFormat.fmtBF;
     function bfWord(bf) { return bf > 100 ? "extreme" : bf > 10 ? "strong" : bf > 3 ? "moderate" : bf > 1 ? "weak" : "favours null"; }
     var _last = null, _yi = [], _sei = [];
     window._almLastRoBMA = function () { return _last; };
@@ -89,17 +81,9 @@
     // se^2 and the weight 1/se^2 must both be finite and positive (se = 1e-200 squares to 0, 1e200 to Inf,
     // and the analysis then gave NaN, or never returned).
     function parse(text) {
-      _yi = []; _sei = []; var range = [];
-      String(text || "").split(/\r?\n/).forEach(function (line, i) {
-        var t = line.trim(); if (!t || t.charAt(0) === "#") return;
-        var p = t.split(/\s*,\s*/); if (p.length < 3) return;
-        var se = parseFloat(p[p.length - 1]), y = parseFloat(p[p.length - 2]);
-        if (isFinite(y) && isFinite(se) && se > 0) {
-          var v = se * se; if (!(isFinite(v) && v > 0 && isFinite(1 / v))) { range.push(i + 1); return; }
-          _yi.push(y); _sei.push(se);
-        }
-      });
-      return range;
+      var parsed = window.RobmaInput.parse(text);
+      _yi = parsed.yi; _sei = parsed.sei;
+      return parsed.errors;
     }
     function allFinite(r) {
       var xs = [r.logBfEffect, r.logBfHetero, r.pInclEffect, r.pInclHetero, r.muMA];
@@ -110,7 +94,7 @@
     function run() {
       var range = parse(document.getElementById("f-data").value);
       var head = document.getElementById("headline"), body = document.getElementById("model-body");
-      if (range.length) { _yi = []; _sei = []; head.textContent = "Not analysed: the SE on line " + range.join(", ") + " is outside the supported numerical range (its square and 1/square must be finite and positive, roughly 1e-154 < SE < 1e154)."; body.innerHTML = ""; _last = null; return; }
+      if (range.length) { _yi = []; _sei = []; head.textContent = "Not analysed: " + range.map(function (e) { return "line " + e.line + (e.label ? " (" + e.label + ")" : "") + ": " + e.reason; }).join("; "); body.innerHTML = ""; _last = null; return; }
       if (_yi.length < 2) { head.textContent = "Enter at least 2 studies."; body.innerHTML = ""; _last = null; return; }
       var r = null; try { r = window.AlmRoBMA.analysis(_yi, _sei); } catch (e) { r = null; }
       // Never show, label or hand to the R check a result that did not compute ("favours null" for NaN).
@@ -125,14 +109,24 @@
       _last = { _schema: "robma-results-v1", k: r.k, bfEffect: r.bfEffect, bfHetero: r.bfHetero, pInclEffect: r.pInclEffect, pInclHetero: r.pInclHetero, muMA: r.muMA, marginal: r.marginal, logMarginal: r.logMarginal, logBfEffect: r.logBfEffect, logBfHetero: r.logBfHetero, postProb: r.postProb };
     }
 
+    window.__almRoBMAExport = function () {
+      return window.RobmaExport.serialize(document.getElementById("f-data").value, _last, window.AlmBuildInfo);
+    };
+    document.getElementById("btn-export").addEventListener("click", function () {
+      var text = window.__almRoBMAExport(); if (!text) return;
+      var a = document.createElement("a"); a.href = "data:application/json;charset=utf-8," + encodeURIComponent(text); a.download = "robma-results.json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    });
     document.getElementById("f-data").value = EXAMPLE;
     document.getElementById("f-data").addEventListener("input", run);
     document.getElementById("btn-r").addEventListener("click", function () {
-      if (_yi.length < 2) return;
-      var code = window.AlmRoBMA.buildRCode(_yi, _sei);
+      if (!_last) return;
+      var code;
+      try { code = window.RobmaFullR.build(_yi, _sei, document.getElementById("r-measure").value); }
+      catch (e) { document.getElementById("r-note").textContent = e.message; return; }
       var a = document.createElement("a"); a.href = "data:text/x-r;charset=utf-8," + encodeURIComponent(code); a.download = "robma-analysis.R";
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      document.getElementById("r-note").textContent = "Saved robma-analysis.R — run with the RoBMA package for the full publication-bias ensemble.";
+      document.getElementById("r-note").textContent = "Saved robma-analysis.R — requires external R, RoBMA 4.0.0 and JAGS. The browser does not fit the full publication-bias ensemble.";
     });
     run();
   })();
