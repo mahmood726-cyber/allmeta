@@ -245,11 +245,13 @@
           <button type="button" id="par-export-r">R script for these plots (.R)</button>
         </div>
         <div class="par-plot-mount"></div>
+        <details id="parity-b2-panel" class="card"></details>
       </details>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
   <p class="footer-note">Standard influence diagnostics for weighted linear meta-analysis. Influential (marked "Yes" and tinted): |DFFITS| &gt; 3/√(k−1), Cook's D &gt; median χ²(1), hat &gt; 3/k, or |DFBETAS| &gt; 1. Matches metafor::influence(); applied to a <abbr data-gloss="REML">REML</abbr> random-effects intercept-only model. <abbr data-gloss="Heterogeneity">Heterogeneity</abbr> quantified by <abbr data-gloss="tau2">τ²</abbr> and <abbr data-gloss="I2">I²</abbr>.</p>
+  <script src="parity-b2.js"></script>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
     // Cycle 7.1: exact qnorm(0.975) for 95% CIs (was 1.96; ~1.3e-5 drift vs metafor).

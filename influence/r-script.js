@@ -124,6 +124,7 @@
     p('} else {');
     p('  cat(sprintf("FAIL %d/%d app values differ beyond tolerance\\n", bad, n)); quit(status = 1)');
     p('}');
+    if (global.AlmInfluenceBatch2) p(global.AlmInfluenceBatch2.rCode());
     return L.join('\n') + '\n';
   }
   function buildParity(obj) {
@@ -199,6 +200,7 @@
     p('baujat(' + args.join(', ') + ')');
     p('invisible(dev.off())');
     p('cat(sprintf("metafor %s, %s\\n", packageVersion("metafor"), R.version.string))');
+    if (global.AlmInfluenceBatch2) p(global.AlmInfluenceBatch2.rCode());
     return L.join('\n') + '\n';
   }
   var api = { build: build, buildParity: buildParity };
