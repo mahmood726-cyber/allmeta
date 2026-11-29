@@ -65,3 +65,14 @@ notes, errors, _almLastGosh, lifecycle notices, validation R script 6/6; in-page
 | k > 15 uses the page's own sampling (sizes uniform 2..k, fixed seed), so histograms there are not metafor's | REMAINS (changing it changes displayed numbers; rows 19-22) |
 | Exact streamed mode (k 16-30) keeps no per-subset values, so no histogram/downloads there (row 34) | REMAINS (large) |
 | k < 3 and k > 100 refused; FE/DL only | REMAINS (rows 23-24, other estimators) |
+
+## Advantages over R (tested; R evidence in p13v-work/r/r3.out, R 4.6.0 / metafor 5.2.1)
+1. Uncovered breakpoints: R `plot(g, breaks=list(c(0.2,0.6),"Sturges"))` stops with "some 'x' not counted; maybe
+   'breaks' do not span range of 'x'". The page says how many subset values fall outside, how many below/above, and
+   the range to cover, clears the old histogram and disables exports (test "advantage over R: uncovered breaks...",
+   which failed on Codex's draft).
+2. hh at the boundary: R accepts hh = 0 or 1 and then fails mid-draw ("outer margins too large (figure region too
+   small)"); the page refuses before drawing with the allowed range (test "hh is the plot.gosh.rma share...").
+3. Reproducible, self-checking export: the downloaded R script refits the subsets, re-bins and stopifnot()s every
+   bin count; all 17 scripts downloaded through WebKit ran in R and printed "bin counts match the page" (17/17).
+R layout trace confirms hh: hh=0.3 -> widths c(0.7,0.3), heights c(0.3,0.7); hh=c(0.3,0.2) -> widths c(0.8,0.2).
