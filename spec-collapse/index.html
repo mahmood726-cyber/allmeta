@@ -79,7 +79,7 @@
       <h2>Studies</h2>
       <label><span class="lbl">One study per line: <code>effect, SE</code> (analysis scale, e.g. logOR)</span>
         <textarea id="data" spellcheck="false" aria-label="Study effect and SE, one per line"></textarea>
-        <span class="hint">Optional 3rd field = label. Lines starting with # are ignored. k ≥ 3 required.</span>
+        <span class="hint">Optional 3rd field = label (may contain commas; a label that is a number, e.g. 2010, must be "quoted", or the line is left out as a comma inside a number). Decimal point, not comma; no thousands separator. Lines starting with # are ignored. k ≥ 3 required.</span>
       </label>
       <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-top:0.5rem">
         <button type="button" id="btn-run" class="primary">Run 36-spec multiverse</button>
@@ -97,6 +97,7 @@
     <section class="panel">
       <h2>Verdict</h2>
       <div id="banner"></div>
+      <p class="hint" id="leftout" aria-live="polite" style="margin:0 0 0.4rem"></p>
       <div class="verdict-cards" id="cards"></div>
       <h2 style="margin-top:0.4rem">Specification curve <span id="curve-n" class="hint" style="display:inline"></span></h2>
       <div style="max-height:20rem;overflow:auto">
@@ -128,14 +129,43 @@
       "-0.30, 0.26, S5", "-0.05, 0.17, S6", "-0.45, 0.33, S7", "-0.12, 0.19, S8",
     ].join("\n");
 
+    // Whole-field decimal numbers only: parseFloat prefix-parsed "0.4oops" as 0.4.
+    var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+    function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
+    // Split on commas and tabs outside "double quotes" ("" inside quotes is one "); trailing empty fields are
+    // dropped ("S1," is "S1"). f.quoted[j]: field j was quoted; f.open: a quote was never closed.
+    function fields(t) {
+      var out = [], quoted = [], cur = "", q = false, wasQ = false;
+      for (var j = 0; j < t.length; j++) {
+        var c = t[j];
+        if (q) { if (c !== '"') cur += c; else if (t[j + 1] === '"') { cur += '"'; j++; } else q = false; }
+        else if (c === '"') { q = true; wasQ = true; }
+        else if (c === "," || c === "\t") { out.push(cur.trim()); quoted.push(wasQ); cur = ""; wasQ = false; }
+        else cur += c;
+      }
+      out.push(cur.trim()); quoted.push(wasQ);
+      while (out.length > 1 && out[out.length - 1] === "" && !quoted[out.length - 1]) { out.pop(); quoted.pop(); }
+      out.quoted = quoted; out.open = q;
+      return out;
+    }
+    // An unquoted number in the first non-empty field after the last numeric field means a comma inside a
+    // number: "0,4, 0,1", "0,4, 0.1", "1,200, 0.5" and "0.5, 1,200" all split into one number too many.
+    function strayNumber(f, from) {
+      for (var j = from; j < f.length; j++) if (f[j] !== "") return !f.quoted[j] && NUM.test(f[j]);
+      return false;
+    }
     function parse(text) {
       var studies = [], errs = [];
       text.split(/\r?\n/).forEach(function (line, i) {
         var t = line.trim(); if (!t || t[0] === "#") return;
-        var f = t.split(/[,\t]/).map(function (s) { return s.trim(); });
-        var est = parseFloat(f[0]), se = parseFloat(f[1]);
-        if (!isFinite(est) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
-        studies.push({ est: est, se: se, label: f[2] || ("S" + (studies.length + 1)) });
+        // Fields: effect, SE, then an optional label = everything after the SE ("Smith, 2010"; spacing normalised).
+        // A number where the label starts is a comma inside a number ("0,4, 0,1" was once read as effect 0,
+        // SE 4, label "0", with nothing said): the line is left out and named; an all-number label must be quoted.
+        var f = fields(t);
+        var est = num(f[0]), se = num(f[1]);
+        if (f.open || strayNumber(f, 2) || !isFinite(est) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
+        var label = f.slice(2).filter(function (s) { return s !== ""; }).map(function (s) { return s.replace(/\s+/g, " "); }).join(", ");
+        studies.push({ est: est, se: se, label: label || ("S" + (studies.length + 1)) });
       });
       return { studies: studies, errs: errs };
     }
@@ -152,6 +182,10 @@
       var p = parse(document.getElementById("data").value);
       var specsEl = document.getElementById("specs");
       var banner = document.getElementById("banner");
+      // Every line left out is named whatever happens next, not only when fewer than 3 remain (a dropped study
+      // changes every specification); the k < 3 message below still names them too, as before.
+      document.getElementById("leftout").textContent = p.errs.length && p.studies.length >= 3
+        ? "Left out (not effect, SE[, label]): " + p.errs.join(", ") + "; " + p.studies.length + " studies analysed." : "";
       if (p.studies.length < 3) {
         banner.className = "banner bad"; banner.textContent = "Need at least 3 studies (k ≥ 3)" + (p.errs.length ? " — check " + p.errs.join(", ") : "") + ".";
         document.getElementById("cards").innerHTML = ""; specsEl.innerHTML = ""; document.getElementById("curve-n").textContent = "";
@@ -195,6 +229,7 @@
       window.__lastSpec = null;
       var banner = document.getElementById("banner");
       banner.className = "banner bad"; banner.textContent = "The studies were edited: press Run to analyse the current input.";
+      document.getElementById("leftout").textContent = "";
       document.getElementById("cards").innerHTML = ""; document.getElementById("specs").innerHTML = ""; document.getElementById("curve-n").textContent = "";
     });
     document.getElementById("data").value = EXAMPLE;
