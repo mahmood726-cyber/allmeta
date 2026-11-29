@@ -76,7 +76,7 @@
       <label for="f-rhow" id="rhow-label">Assumed &rho;w</label>
       <input type="number" id="f-rhow" value="0.5" min="-0.99" max="0.99" step="0.05" aria-describedby="mode-help">
     </div>
-    <p class="note" id="mode-help">One row per study, with exactly the comma-separated columns shown for the selected mode. Use decimal points; quote fields containing commas. Quoted fields cannot span lines. Lines starting with # are comments. Variances must be positive; a within-study correlation must satisfy |r| &lt; 1. Rows with a missing or non-numeric value, a non-positive variance or invalid per-study r are omitted and listed below. In supplied-covariance mode, a non-positive-definite covariance refuses the main bivariate fit rather than omitting the study; separate univariate fits and replacement-correlation sweeps may still be available. At least two complete rows are required. Between-study correlation is undefined when a between-study variance is zero.</p>
+    <p class="note" id="mode-help">One row per study, exactly the columns of the selected mode, comma separated (decimal points; quote a field containing commas); # starts a comment. Variances must be positive and |r| &lt; 1; other rows are omitted and listed below. A non-positive-definite supplied covariance refuses the main fit. At least two complete rows are required; between-study correlation is undefined when a between-study variance is zero.</p>
     <label class="note" for="f-data">Study data</label>
     <textarea id="f-data" spellcheck="false" aria-describedby="mode-help"></textarea>
     <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.6rem">
