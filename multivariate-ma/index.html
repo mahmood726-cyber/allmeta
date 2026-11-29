@@ -46,6 +46,8 @@
   <script src="../shared/stats-qt.js"></script>
   <script src="inference.js"></script>
   <script src="plus.js"></script>
+  <script src="input.js"></script>
+  <script src="page-tools.js"></script>
   <script src="../shared/build-info.js"></script>
 </head>
 <body>
@@ -74,7 +76,7 @@
       <label for="f-rhow" id="rhow-label">Assumed &rho;w</label>
       <input type="number" id="f-rhow" value="0.5" min="-0.99" max="0.99" step="0.05" aria-describedby="mode-help">
     </div>
-    <p class="note" id="mode-help">One row per study, comma separated; lines starting with # are comments. Variances must be positive; a within-study correlation must satisfy |r| &lt; 1. Rows with a missing or non-numeric value, a non-positive variance or |r| &ge; 1 are omitted and listed below. At least two complete rows are required. Between-study correlation is undefined when a between-study variance is zero.</p>
+    <p class="note" id="mode-help">One row per study, with exactly the comma-separated columns shown for the selected mode. Use decimal points; quote fields containing commas. Quoted fields cannot span lines. Lines starting with # are comments. Variances must be positive; a within-study correlation must satisfy |r| &lt; 1. Rows with a missing or non-numeric value, a non-positive variance or invalid per-study r are omitted and listed below. In supplied-covariance mode, a non-positive-definite covariance refuses the main bivariate fit rather than omitting the study; separate univariate fits and replacement-correlation sweeps may still be available. At least two complete rows are required. Between-study correlation is undefined when a between-study variance is zero.</p>
     <label class="note" for="f-data">Study data</label>
     <textarea id="f-data" spellcheck="false" aria-describedby="mode-help"></textarea>
     <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.6rem">
@@ -183,40 +185,14 @@
     var _last = null, _parsed = null, _fit = null;
     window._almLastMultivariate = function () { return _last; };
 
-    function number(s) { return s.trim() ? Number(s) : NaN; }
-    // Mode-aware parser. Returns used rows and every omitted data row with its line and reason.
-    function parse(text, mode, rhoW) {
-      var rows = [], omitted = [], need = mode === "rhoW" ? 4 : 5, firstData = true;
-      String(text || "").split(/\r?\n/).forEach(function (line, idx) {
-        var t = line.trim(); if (!t || t.charAt(0) === "#") return;
-        var p = t.split(/\s*,\s*/), lineNo = idx + 1;
-        var label = p.length > need ? p.slice(0, p.length - need).join(", ") : "";
-        if (p.length < need + 1) { omitted.push({ line: lineNo, label: t.slice(0, 40), reason: "needs " + (need + 1) + " comma-separated fields (label + " + need + " numbers)" }); firstData = false; return; }
-        var nums = p.slice(p.length - need).map(number);
-        if (!nums.every(isFinite)) {
-          var fields = p.slice(p.length - need).map(function (s) { return s.trim().toLowerCase(); });
-          var header = ["y1", "v1", "y2", "v2"].concat(mode === "rhoW" ? [] : [mode === "cov" ? "cov" : "r"]);
-          if (firstData && fields.every(function (s, j) { return s === header[j]; })) { firstData = false; return; }
-          omitted.push({ line: lineNo, label: label, reason: "missing or non-numeric value" }); firstData = false; return;
-        }
-        firstData = false;
-        var y1 = nums[0], v1 = nums[1], y2 = nums[2], v2 = nums[3], cov, r;
-        if (!(v1 > 0) || !(v2 > 0)) { omitted.push({ line: lineNo, label: label, reason: "variance must be > 0" }); return; }
-        if (mode === "cov") { cov = nums[4]; r = cov / Math.sqrt(v1 * v2); }
-        else if (mode === "r") { r = nums[4]; if (!(Math.abs(r) < 1)) { omitted.push({ line: lineNo, label: label, reason: "within-study r must satisfy |r| < 1" }); return; } cov = window.AlmMultivariate.covFromR(v1, v2, r); }
-        else if (mode === "rhoW") { r = rhoW; cov = window.AlmMultivariate.covFromR(v1, v2, rhoW); }
-        else throw new Error("unknown input mode " + mode);
-        rows.push({ line: lineNo, label: label || ("Study " + (rows.length + 1)), y: [y1, y2], v: [v1, v2], cov: cov, r: r });
-      });
-      return { mode: mode, rhoW: mode === "rhoW" ? rhoW : null, rows: rows, omitted: omitted };
-    }
+    var parse = window.AlmMvInput.parse;
     // The mode is kept in a variable updated by the select's change event (select.value is
     // unreliable in some non-browser DOMs used for validation replays).
     var currentMode = "cov";
     function getMode() { return currentMode; }
     function setMode(v) { if (["cov", "r", "rhoW"].indexOf(v) < 0) throw new Error("unknown input mode " + v); currentMode = v; Array.prototype.forEach.call(el("f-mode").querySelectorAll("option"), function (o) { if (o.value === v) { o.setAttribute("selected", ""); o.selected = true; } else { o.removeAttribute("selected"); o.selected = false; } }); }
     function currentParsed() {
-      var mode = getMode(), rw = Number(el("f-rhow").value);
+      var mode = getMode(), rw = window.AlmMvInput.number(el("f-rhow").value);
       var parsed = parse(el("f-data").value, mode, rw);
       parsed.outcomes = [el("f-o1").value || "Outcome 1", el("f-o2").value || "Outcome 2"];
       if (mode === "rhoW" && !(Math.abs(rw) < 1)) { parsed.invalid = "Assumed within-study correlation must satisfy |ρw| < 1."; }
@@ -297,7 +273,7 @@
       p.push("<rect x='" + L + "' y='" + T + "' width='" + pw + "' height='" + ph + "' fill='none' stroke='" + grid + "'/>");
       ticks(xlo, xhi, 6).forEach(function (t) { var x = X(t.v); p.push("<line data-axis='x' x1='" + x + "' x2='" + x + "' y1='" + (T + ph) + "' y2='" + (T + ph + 5) + "' stroke='" + ink + "'/><text data-tick='x' x='" + x + "' y='" + (T + ph + 17) + "' text-anchor='middle' font-size='10' fill='" + ink + "'>" + t.label + "</text>"); });
       ticks(ylo, yhi, 6).forEach(function (t) { var y = Y(t.v); p.push("<line data-axis='y' x1='" + (L - 5) + "' x2='" + L + "' y1='" + y + "' y2='" + y + "' stroke='" + ink + "'/><text data-tick='y' x='" + (L - 7) + "' y='" + (y + 3) + "' text-anchor='end' font-size='10' fill='" + ink + "'>" + t.label + "</text>"); });
-      rows.forEach(function (s) { p.push("<circle cx='" + X(s.y[0]) + "' cy='" + Y(s.y[1]) + "' r='4' fill='#2c5e8a' fill-opacity='0.55' stroke='" + ink + "' stroke-width='0.6'/>"); });
+      rows.forEach(function (s) { p.push(window.AlmMvPageTools.studyMarker(s.label, X(s.y[0]), Y(s.y[1]), ink)); });
       var C = f.muVcov, L00 = Math.sqrt(C[0][0]), L10 = C[1][0] / L00, L11 = Math.sqrt(Math.max(0, C[1][1] - L10 * L10)), r = radius;
       var ell = [];
       for (var i = 0; i <= 80; i++) { var th = 2 * Math.PI * i / 80, a = r * Math.cos(th), b = r * Math.sin(th); ell.push(X(f.mu[0] + L00 * a) + "," + Y(f.mu[1] + L10 * a + L11 * b)); }
@@ -315,6 +291,7 @@
     var timer = null;
     function schedule() { if (timer) clearTimeout(timer); timer = setTimeout(function () { timer = null; run(); }, 250); }
     function now() { if (timer) { clearTimeout(timer); timer = null; } run(); }
+    function flush() { if (timer) now(); }
     function syncMode() { var a = getMode() === "rhoW"; el("f-rhow").disabled = !a; el("rhow-label").style.opacity = a ? "1" : ".55"; }
     function load(text, mode, o1, o2) { el("f-data").value = text; setMode(mode); el("f-o1").value = o1; el("f-o2").value = o2; syncMode(); now(); }
     ["f-data", "f-o1", "f-o2", "f-rhow"].forEach(function (id) { el(id).addEventListener("input", schedule); });
@@ -332,9 +309,9 @@
       img.onload = function () { var c = document.createElement("canvas"); c.width = img.width * 2; c.height = img.height * 2; var x = c.getContext("2d"); x.scale(2, 2); x.drawImage(img, 0, 0); URL.revokeObjectURL(url); c.toBlob(function (b) { if (b) download(name, b); }, "image/png"); };
       img.src = url;
     }
-    el("btn-plot-svg").addEventListener("click", function () { var s = el("plot-host").innerHTML; if (s) download("multivariate-ma-plot.svg", new Blob([s], { type: "image/svg+xml" })); });
-    el("btn-plot-png").addEventListener("click", function () { var s = el("plot-host").innerHTML; if (s) svgPng(s, "multivariate-ma-plot.png"); });
-    window.AlmMvPage = { setMode: setMode, getMode: getMode, run: now, parse: parse, current: function () { return { parsed: _parsed, fit: _fit }; }, load: load, download: download, svgPng: svgPng, EXAMPLE: EXAMPLE, EXAMPLE_HYP: EXAMPLE_HYP };
+    el("btn-plot-svg").addEventListener("click", function () { flush(); var s = el("plot-host").innerHTML; if (s) download("multivariate-ma-plot.svg", new Blob([s], { type: "image/svg+xml" })); });
+    el("btn-plot-png").addEventListener("click", function () { flush(); var s = el("plot-host").innerHTML; if (s) svgPng(s, "multivariate-ma-plot.png"); });
+    window.AlmMvPage = { setMode: setMode, getMode: getMode, run: now, flush: flush, parse: parse, current: function () { return { parsed: _parsed, fit: _fit }; }, load: load, download: download, svgPng: svgPng, EXAMPLE: EXAMPLE, EXAMPLE_HYP: EXAMPLE_HYP };
 
     el("f-data").value = EXAMPLE;
     el("f-o1").value = "PD"; el("f-o2").value = "AL";
