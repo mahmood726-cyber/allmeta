@@ -4,7 +4,7 @@ window.ALM_PARITY_LEDGER = {
   "specCount": 51,
   "pyCount": 18,
   "parityTestCount": 69,
-  "assertionCount": 228,
+  "assertionCount": 232,
   "pyAssertionCount": 67,
   "oracleCount": 42,
   "stataCount": 42,
@@ -598,8 +598,8 @@ window.ALM_PARITY_LEDGER = {
         "metafor::rma.glmm"
       ],
       "stata": "meta esize, exact / metan",
-      "tests": 5,
-      "asserts": 2,
+      "tests": 6,
+      "asserts": 6,
       "tightestDecimals": 6
     },
     {
