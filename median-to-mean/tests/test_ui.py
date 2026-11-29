@@ -9,7 +9,9 @@ import pytest
 def test_local_workflow():
     sync = pytest.importorskip('playwright.sync_api').sync_playwright
     root = Path(__file__).resolve().parents[2]
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(root)))
+    # Port 0: an OS-assigned free port, never a fixed one another lane or an orphan server may hold.
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(root)))
+    base = 'http://127.0.0.1:%d/' % server.server_address[1]
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         with sync() as p:
@@ -22,17 +24,19 @@ def test_local_workflow():
                     pytest.skip('No installed browser: ' + str(exc))
             try:
                 page = browser.new_page(accept_downloads=True)
-                page.route('**/*', lambda route: route.continue_() if route.request.url.startswith('http://127.0.0.1:8000/') else route.abort())
+                page.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
                 errors = []
                 page.on('pageerror', lambda e: errors.append(str(e)))
-                page.goto('http://127.0.0.1:8000/median-to-mean/')
+                page.goto(base + 'median-to-mean/')
                 page.wait_for_selector('#results-body tr')
                 before = page.locator('#results-body').inner_text()
                 page.fill('#q1', '')
                 page.click('#btn-run')
-                assert page.locator('#results-body tr').count() == 0
+                # flagged, not refused: the table and warning text stay as origin/main shows them (archive P18)
+                assert page.locator('#results-body tr').count() == 3
                 assert page.locator('#q1').get_attribute('aria-invalid') == 'true'
-                assert 'q1' in page.locator('#warn-slot').inner_text()
+                assert 'q1' in page.locator('#input-check').inner_text()
+                assert page.locator('#warn-slot').inner_text() == ''
                 page.fill('#q1', '3.5')
                 page.click('#btn-run')
                 assert page.locator('#results-body').inner_text() == before

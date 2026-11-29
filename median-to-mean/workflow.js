@@ -14,6 +14,14 @@ function validate(raw) {
  for(let i=1;i<keys.length;i++) if(number(raw[keys[i-1]])>number(raw[keys[i]])) return {error:keys[i-1]+' and '+keys[i]+': quantiles must be in increasing order (ties allowed).',fields:[keys[i-1],keys[i]]};
  return {warning:keys.some((key,i)=>i && number(raw[key])===number(raw[keys[i-1]]))?'Equal quantiles may reflect rounding or a concentrated distribution. Check the source; a zero SD does not establish absence of variation.':''};
 }
+// Field-level diagnostics for the manual form. Writes #input-check and aria-invalid; returns the check.
+let lastCheck={};
+function flag(raw) {
+ const check=validate(raw), box=el('input-check');
+ for(const key of check.fields||[])el(key).setAttribute('aria-invalid','true');
+ box.textContent=check.error?'Input check: '+check.error+' The estimates below use the values as entered; check the source.':check.warning||'';
+ lastCheck=check; return check;
+}
 function parseCSV(text) {
  const lines=String(text).replace(/^\uFEFF/,'').trim().split(/\r?\n/);
  if(lines.length!==2)throw Error('CSV: provide one header and one data row. Multiple studies are not combined.');
@@ -42,6 +50,7 @@ function parseCSV(text) {
 async function bundle() {
  const results=window.__almLastM2M(),inputs=window.__almM2MInputs();
  if(!results || results.refused)throw Error('Estimate valid inputs before exporting results.');
+ if(lastCheck.error)throw Error('Input check failed ('+lastCheck.error+') Correct the flagged field and press Estimate before exporting.');
  // Clone synchronously so an edit during hashing cannot mix two analyses.
  const payload=JSON.parse(JSON.stringify({schema:'median-to-mean-reproducibility-v1',appVersion:'p24-workflow-1',
   build:window.AlmBuildInfo || {version:'unknown'},referencePackage:{name:'metaBLUE',version:'1.0.0',verification:'TO_CHECK_IN_R'},
@@ -83,5 +92,5 @@ function wire() {
   catch(e){el('export-status').textContent=e.message;}
  });
 }
-window.M2MWorkflow={number,validate,parseCSV,bundle,csv,wire};
+window.M2MWorkflow={number,validate,flag,parseCSV,bundle,csv,wire};
 })();

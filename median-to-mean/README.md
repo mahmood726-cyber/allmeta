@@ -11,7 +11,9 @@ and optional `scenario`. Omit unused quantiles to infer C1/C2/C3. CSV uses a hea
 and one row; comma, tab and semicolon separators and quoted numeric cells are
 accepted. Decimal commas are refused with a message, never converted silently.
 Invalid CSV leaves the previous analysis intact and says so. Manual missing,
-non-finite or unordered required fields clear the table and plot.
+non-finite, unordered or tied required fields are flagged by field in a separate
+status line; the table, plot and warning text are exactly as before (the validation
+archive gates them), and a flagged analysis cannot be downloaded as a results file.
 
 Download analysis JSON/CSV includes all full-precision result rows, analysed
 inputs, settings, workflow version, available build metadata and SHA-256. The hash
@@ -23,9 +25,12 @@ be exported as results.
 
 The existing Download R script recomputes the published formulas in base R and
 calls `metaBLUE::Luo.mean` and `metaBLUE::Wan.std` when installed. Missing packages
-remain NOT CHECKED. No package installation is performed. The new CSV line/field
-checks, tied-quantile warning and complete export bundle are workflow advantages;
-the equivalent behavior in metaBLUE 1.0.0 is **TO_CHECK_IN_R**, not established here.
+remain NOT CHECKED. No package installation is performed. The metaBLUE 1.0.0 reference
+manual (CRAN, 2018-05-29) documents `Luo.mean(X, n, type)` and `Wan.std(X, n, type)`
+with X only as "a vector of ordered summary statistics", no Value section, and no
+input checks, file input or export (read from the manual; metaBLUE is not installed
+here, so this was not executed). The field flags, CSV line errors and checksummed
+export bundle are workflow additions over that documented interface.
 
 Boundaries retained: C1/C2/C3 summaries; no BLUE, tertiles/quintiles/deciles,
 Box-Cox, Shi log-normal or SE estimator. Shi's C3 SD repeats Wan; C2 has no separate

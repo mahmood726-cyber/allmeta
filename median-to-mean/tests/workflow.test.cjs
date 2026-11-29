@@ -19,7 +19,7 @@ for(const [field,value] of [['q1',''],['m','Infinity'],['b','9oops'],['q3','2']]
     assert.deepEqual(JSON.parse(JSON.stringify(p.ctx.__almLastM2M())),want.results);
     assert.equal(p.document.getElementById('warn-slot').innerHTML,want.warnHTML);
     assert.equal(p.document.getElementById(field).attrs['aria-invalid'],'true');
-    assert.match(p.document.getElementById('input-check').textContent,new RegExp('^Input check: '+field,'i'));
+    assert.match(p.document.getElementById('input-check').textContent,new RegExp('^Input check: (\\w+ and )?'+field+'\\b','i'));
     await assert.rejects(()=>p.ctx.M2MWorkflow.bundle(),/input check/i);
   });
 }

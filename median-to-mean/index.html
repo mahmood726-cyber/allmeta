@@ -95,7 +95,7 @@
           <label><span class="lbl">max (b)</span><input id="b" type="number" step="any" value="9.9" aria-label="max (b)"></label>
         </div>
       </fieldset>
-      <p id="input-help">Enter the fields required by the scenario. Ties are allowed with a warning; missing, non-finite and unordered values are refused.</p>
+      <p id="input-help">Enter the fields required by the scenario. Missing, non-finite, unordered and tied quantiles are flagged by field (the estimates are still shown, as before); a flagged analysis cannot be downloaded as a results file.</p>
       <details><summary>Paste or upload a CSV summary</summary>
         <p id="csv-help">One header and one data row. Fields: n,a,q1,m,q3,b; optional scenario (C1/C2/C3). Omit unused quantiles to detect the scenario. Comma, semicolon and tab separators are accepted. Use decimal points: decimal commas are refused, never guessed.</p>
         <label for="csv-input">CSV summary</label><textarea id="csv-input" aria-describedby="csv-help" spellcheck="false" placeholder="n,q1,m,q3&#10;50,3.5,4.8,6.1"></textarea>
@@ -109,13 +109,14 @@
     <section class="panel">
       <h2>Estimated mean and SD</h2>
       <div id="warn-slot" role="status" aria-live="polite" tabindex="-1"></div>
+      <p id="input-check" class="note" role="status" aria-live="polite"></p>
       <table id="results" aria-live="polite">
         <thead>
           <tr><th>Source</th><th>Formula</th><th>Mean</th><th>SD</th></tr>
         </thead>
         <tbody id="results-body"></tbody>
       </table>
-      <p>Workflow additions for metaBLUE users: field-specific input checks and CSV line errors; complete CSV/JSON exports with analysed inputs, settings, app version and a SHA-256 checksum. These are interface conveniences; comparative R behavior is TO_CHECK_IN_R.</p>
+      <p>Beyond metaBLUE 1.0.0: its reference manual documents Luo.mean(X, n, type) and Wan.std(X, n, type) with X only as "a vector of ordered summary statistics", and no input checks, CSV input or result export. This page flags missing, unordered and tied quantiles by field, reads a CSV summary with line-specific errors, and downloads all results with inputs, settings, version and a SHA-256 checksum.</p>
       <button type="button" id="export-json">Download analysis JSON</button>
       <button type="button" id="export-csv">Download analysis CSV</button>
       <p id="export-status" role="status" aria-live="polite">Exports describe the last estimated inputs, including all result rows. Press Estimate after editing. The checksum detects changes; it is not a signature or statistical validation.</p>
@@ -234,15 +235,15 @@
         const field = document.getElementById(key);
         raw[key] = field.value;
         field.removeAttribute('aria-invalid');
-        field.setAttribute('aria-describedby', 'input-help warn-slot');
+        field.setAttribute('aria-describedby', 'input-help input-check warn-slot');
       }
       const scenario = document.getElementById("scenario").value;
-      const n = M2MWorkflow.number(document.getElementById("n").value);
-      const a = M2MWorkflow.number(document.getElementById("a").value);
-      const q1 = M2MWorkflow.number(document.getElementById("q1").value);
-      const m = M2MWorkflow.number(document.getElementById("m").value);
-      const q3 = M2MWorkflow.number(document.getElementById("q3").value);
-      const b = M2MWorkflow.number(document.getElementById("b").value);
+      const n = parseFloat(document.getElementById("n").value);
+      const a = parseFloat(document.getElementById("a").value);
+      const q1 = parseFloat(document.getElementById("q1").value);
+      const m = parseFloat(document.getElementById("m").value);
+      const q3 = parseFloat(document.getElementById("q3").value);
+      const b = parseFloat(document.getElementById("b").value);
       // The inputs behind the table now shown; r-check.js writes its R script from these.
       _lastM2MInputs = { scenario: scenario, n: n, a: a, q1: q1, m: m, q3: q3, b: b };
       // A completed R verdict describes the analysis it was run on: every new analysis removes it (r-check.js).
@@ -251,14 +252,10 @@
       // Validation
       const warnSlot = document.getElementById("warn-slot");
       warnSlot.innerHTML = "";
-      const inputCheck = M2MWorkflow.validate(raw);
-      if (inputCheck.error) {
-        warnSlot.textContent = 'Input check: ' + inputCheck.error + ' No estimate is shown.';
-        for (const key of inputCheck.fields) document.getElementById(key).setAttribute('aria-invalid', 'true');
-        render([]);
-        _lastM2M = { _schema: "median-to-mean-results-v1", scenario, n: Number.isFinite(n) ? n : null, refused:true, estimates:[] };
-        return;
-      }
+      // Field-level diagnostics only: they never refuse, never touch warn-slot and never change an estimate (the
+      // validation archive gates the original outputs for tied, unordered and blank quantiles, probes P11-P19).
+      // A flagged analysis cannot be downloaded through the new result exports (workflow.js).
+      M2MWorkflow.flag(raw);
       // The estimators are defined for a sample size, a whole number >= 2; anything else is refused, not estimated.
       if (!Number.isFinite(n) || n < 2 || !Number.isInteger(n)) {
         warnSlot.innerHTML = `<div class="note"><strong>Input check:</strong> n must be a whole number of at least 2 (the sample size). No estimate is shown.</div>`;
@@ -279,9 +276,13 @@
       if (n < 5) {
         warnSlot.innerHTML = `<div class="note"><strong>Warning:</strong> sample size is very small (n &lt; 5). These estimators are known to be unreliable below ~15; Wan et al. recommend at least n=25.</div>`;
       }
-      if (inputCheck.warning) {
-        const note = document.createElement('p'); note.className = 'note'; note.textContent = inputCheck.warning;
-        warnSlot.appendChild(note);
+      let orderBad = false;
+      if (scenario === "C1") orderBad = (a > q1 || q1 > m || m > q3 || q3 > b);
+      else if (scenario === "C2") orderBad = (a > m || m > b);
+      else if (scenario === "C3") orderBad = (q1 > m || m > q3);
+      if (orderBad) {
+        const req = scenario === "C1" ? "a ≤ Q1 ≤ m ≤ Q3 ≤ b" : scenario === "C2" ? "a ≤ m ≤ b" : "Q1 ≤ m ≤ Q3";
+        warnSlot.innerHTML += `<div class="note"><strong>Input check:</strong> order must satisfy ${req}.</div>`;
       }
 
       const rows = [];
