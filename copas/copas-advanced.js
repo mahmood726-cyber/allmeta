@@ -65,8 +65,8 @@
     if (s !== '') {
       v = num(s);
       if (!(v > 0 && v <= 1))
-        return fail('rho_bound', 'enter a number greater than 0 and at most 1 (metasens stops with an unexplained ' +
-                    '"subscript out of bounds" for 0 or less, and an internal error above 1).');
+        return fail('rho_bound', 'enter a number greater than 0 and at most 1 (outside that range metasens stops ' +
+                    'with an internal error that does not name the argument).');
       out.rho_bound = v;
     }
     return { settings: out, error: null };
