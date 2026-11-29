@@ -461,9 +461,9 @@
         left: pick('left'), rho_bound: pick('rho_bound'), sign_rsb: o.sign_rsb,
         level_ma: o.level_ma
       });
-      if (o.levels === undefined && adv.levels) {
-        // metasens stops ("subscript out of bounds") when no supplied level crosses the surface.
-        var noLine = ADV.noContourReason(fit, { levels: adv.levels });
+      if (o.levels === undefined && o.nlevels === undefined && (adv.levels || adv.nlevels !== undefined)) {
+        // metasens stops ("subscript out of bounds") when no level crosses the surface.
+        var noLine = ADV.noContourReason(fit, { levels: adv.levels, nlevels: adv.nlevels });
         if (noLine) return { refused: 'levels-no-contour', k: te.length, message: noLine };
       }
       if (fit && !fit.refused) {

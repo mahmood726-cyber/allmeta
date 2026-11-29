@@ -84,13 +84,15 @@
 
   // metasens stops ("subscript out of bounds") when no supplied level crosses the surface. Says why.
   function noContourReason(fit, settings) {
-    if (!settings || !settings.levels || !fit || fit.refused || fit.n_contour_lines !== 0) return null;
+    // Only for levels or nlevels set here: a default fit is never refused on this ground (its display is unchanged).
+    if (!settings || (!settings.levels && settings.nlevels === undefined) || !fit || fit.refused ||
+        fit.n_contour_lines !== 0) return null;
     var lo = Infinity, hi = -Infinity;
     for (var i = 0; i < fit.TE_contour.length; i++) {
       var z = fit.TE_contour[i];
       if (Number.isFinite(z)) { if (z < lo) lo = z; if (z > hi) hi = z; }
     }
-    return 'no contour line at any of the levels entered: the fitted surface of pooled effects runs from ' +
+    return 'no contour line at any of the levels ' + (settings.levels ? 'entered' : 'that nlevels gives') + ': the fitted surface of pooled effects runs from ' +
       lo.toFixed(4) + ' to ' + hi.toFixed(4) + ', so there is no orthogonal line to build (metasens stops here with ' +
       'an unexplained "subscript out of bounds")';
   }
