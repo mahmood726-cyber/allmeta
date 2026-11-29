@@ -82,6 +82,21 @@ for (const [label, Q, df, I2, lo, hi] of [
   const r = c.AlmIncoNetsplit.i2(Q, df, c.Z975);
   close(r.I2, I2, 1e-9, 'I2'); close(r.lower, lo, 1e-9, 'lower'); close(r.upper, hi, 1e-9, 'upper');
 });
+// Advantage over R: netmeta 3.7-0 decomp.design() stops on a two-treatment network ("No decomposition possible for
+// network meta-analysis with only two treatments"; lane evidence adv2trt.txt). The page still reports the Q split:
+// all of Q is within the single design, the between-designs part is 0 on 0 df and is labelled not testable.
+const NETMETA_2TRT_Q = 1.06609808102345; // netmeta 3.7-0 $Q on this input (adv2trt.txt)
+test('two-treatment network: Q decomposition reported where decomp.design stops', () => {
+  const { els, load } = page();
+  const s = load('A,B,0.1,0.2,s1\nA,B,0.3,0.25,s2\nA,B,-0.1,0.3,s3', 'FE');
+  assert.equal(s.status, 'ok', s.reason);
+  assert.equal(s.splits.length, 0);
+  assert.equal(s.decomp.between.df, 0); assert.equal(s.decomp.between.p, null);
+  close(s.decomp.within.Q, s.decomp.total.Q, 1e-12, 'within = total');
+  assert.equal(s.designs.length, 1); assert.equal(s.designs[0].df, 2);
+  close(s.het.Q, NETMETA_2TRT_Q, 1e-9, 'Q = netmeta Q');
+  assert.match(els.get('plus-ns-more').innerHTML, /No closed loop: the between-designs part is not testable\./);
+});
 test('refused input shows no numbers', () => {
   const { els, load } = page();
   const s = load('A,B,0.1,0.2\nB,C,0.2,0.2');
