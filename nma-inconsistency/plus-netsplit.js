@@ -34,8 +34,10 @@
     if (!(df >= 1) || !fin(Q)) return { I2: null, lower: null, upper: null };
     const k = df + 1, H = Math.sqrt(Q / df);
     let se = null;
-    if (k > 2) se = Q > k ? 0.5 * (Math.log(Q) - Math.log(k - 1)) / (Math.sqrt(2 * Q) - Math.sqrt(2 * k - 3))
-      : Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) ** 2)));
+    // Q > k: large-Q formula for any k >= 2 (so df = 1 too); Q <= k: small-Q formula, which needs k > 2
+    // (at k = 2 there is no interval, as in netmeta/meta).
+    if (Q > k) se = 0.5 * (Math.log(Q) - Math.log(k - 1)) / (Math.sqrt(2 * Q) - Math.sqrt(2 * k - 3));
+    else if (k > 2) se = Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) ** 2)));
     const toI2 = h => Math.max(0, (h * h - 1) / (h * h));
     const I2 = toI2(Math.max(1, H));
     if (se === null || !fin(se)) return { I2, lower: null, upper: null };
