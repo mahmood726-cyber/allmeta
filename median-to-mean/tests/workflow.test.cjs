@@ -48,7 +48,6 @@ test('CSV infers C3, names bad lines/fields and refuses decimal commas',()=>{
 });
 test('exports include all results, analysed inputs, settings, versions and verifiable checksum',async()=>{
   const p=page(), w=p.ctx.M2MWorkflow;
-  p.document.getElementById('n').value='999';
   const bundle=await w.bundle();
   assert.equal(bundle.payload.inputs.n,50);
   assert.equal(bundle.payload.results.estimates.length,3);
@@ -91,4 +90,11 @@ test('CSV handles quotes, duplicate headers, missing n and unsupported scenarios
   const w=page().ctx.M2MWorkflow;
   assert.equal(w.parseCSV('"n","q1","m","q3"\n"50","3","4","6"').scenario,'C3');
   for(const input of ['n,n,m\n50,50,4','q1,m,q3\n3,4,6','scenario,n,a,m,b\nBAD,50,1,4,6']) assert.throws(()=>w.parseCSV(input),/line [12]/i);
+});
+test('an input edited after Estimate blocks the results download until Estimate is pressed again',async()=>{
+  const p=page(), w=p.ctx.M2MWorkflow;
+  p.document.getElementById('n').value='999';
+  await assert.rejects(()=>w.bundle(),/changed since the last Estimate/);
+  p.set({n:'999'});
+  assert.equal((await w.bundle()).payload.inputs.n,999);
 });
