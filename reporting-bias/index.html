@@ -103,6 +103,7 @@
         <h2>3 · Small-study asymmetry (Egger) — an input</h2>
         <label><span class="lbl">Study effects: <code>effect, SE</code> per line (analysis scale)</span><textarea id="eff" spellcheck="false" aria-label="Study effect and SE, one per line"></textarea></label>
         <div id="egger-out"></div>
+        <p class="hint" id="egger-leftout" aria-live="polite" style="margin:0.2rem 0"></p>
         <span class="hint">Egger's regression intercept ≠ 0 signals funnel asymmetry. Low power for k&lt;10; asymmetry has many causes besides reporting bias — it is one input to the judgement, never the verdict.</span>
       </section>
     </div>
@@ -173,9 +174,44 @@
 
     // Egger's regression for funnel asymmetry — delegated to the R-verified
     // shared/egger.js. One input to the judgement, never the verdict.
+    // Whole-field decimal numbers only: parseFloat prefix-parsed "0.4oops" as 0.4.
+    var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+    function fnum(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
+    // Split on commas and tabs outside "double quotes" ("" inside quotes is one "); trailing empty fields are
+    // dropped ("S1," is "S1"). f.quoted[j]: field j was quoted; f.open: a quote was never closed.
+    function fields(t) {
+      var out = [], quoted = [], cur = "", q = false, wasQ = false;
+      for (var j = 0; j < t.length; j++) {
+        var c = t[j];
+        if (q) { if (c !== '"') cur += c; else if (t[j + 1] === '"') { cur += '"'; j++; } else q = false; }
+        else if (c === '"') { q = true; wasQ = true; }
+        else if (c === "," || c === "\t") { out.push(cur.trim()); quoted.push(wasQ); cur = ""; wasQ = false; }
+        else cur += c;
+      }
+      out.push(cur.trim()); quoted.push(wasQ);
+      while (out.length > 1 && out[out.length - 1] === "" && !quoted[out.length - 1]) { out.pop(); quoted.pop(); }
+      out.quoted = quoted; out.open = q;
+      return out;
+    }
+    // An unquoted number in the first non-empty field after the last numeric field means a comma inside a
+    // number: "0,4, 0,1", "0,4, 0.1", "1,200, 0.5" and "0.5, 1,200" all split into one number too many.
+    function strayNumber(f, from) {
+      for (var j = from; j < f.length; j++) if (f[j] !== "") return !f.quoted[j] && NUM.test(f[j]);
+      return false;
+    }
     function renderEgger() {
-      var rows = document.getElementById("eff").value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; })
-        .map(function (l) { var f = l.split(/[,\t]/); return { y: parseFloat(f[0]), se: parseFloat(f[1]) }; });
+      // Fields: effect, SE, then optional text (ignored). A number right after the SE is a comma inside a number
+      // ("0,4, 0,1" once entered the regression as effect 0, SE 4, with nothing said); such lines, and every other
+      // line that is not effect, SE, are left out AND named (they used to be dropped silently).
+      var rows = [], errs = [];
+      document.getElementById("eff").value.split(/\r?\n/).forEach(function (l, i) {
+        var t = l.trim(); if (!t || t[0] === "#") return;
+        var f = fields(t), y = fnum(f[0]), se = fnum(f[1]);
+        if (f.open || strayNumber(f, 2) || !isFinite(y) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
+        rows.push({ y: y, se: se });
+      });
+      document.getElementById("egger-leftout").textContent = errs.length
+        ? "Left out (not effect, SE; use a decimal point, no thousands separator, and quote a label that is a number): " + errs.join(", ") + "; k = " + rows.length + " used." : "";
       var egger = window.AlmEgger.eggerTest(rows);
       var out;
       if (egger) {
