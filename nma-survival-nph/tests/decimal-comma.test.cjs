@@ -91,6 +91,9 @@ test("H03: trailing empty fields, spacing and quoted (\"\"-escaped) labels are r
   const q = await enter(p, EX.map((l) => l.replace(/^s1,/, '"s1, ""J""",')).join("\n"));
   assert.ok(q.ok, q.note);
   assert.strictEqual(q.rows[0][0], 's1, "J"');
+  // a quote inside (not opening) a label stays a literal character, as before (cf. test_r_userpath.py)
+  const m = await enter(p, EX.map((l) => l.replace(/^s1,/, 's1"); x,')).join("\n"));
+  assert.ok(m.ok, m.note); assert.strictEqual(m.rows[0][0], 's1"); x');
   await p.close();
 });
 

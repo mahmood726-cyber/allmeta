@@ -93,7 +93,7 @@ test("E03: every line left out of the regression is named (they used to be dropp
 test("E04: trailing empty fields, quoted labels (with \"\") and text labels are accepted; an unquoted number after the SE is not", { skip: SKIP }, async () => {
   const p = await open();
   const ref = await enter(p, FIVE.join("\n"));
-  const r = await enter(p, ["-0.42, 0.18,", "-0.31, 0.20,,", '-0.55, 0.25, "Smith, ""J"" 2010"', "-0.18, 0.15, Smith, 2010", '-0.62, 0.30, "2010"'].join("\n"));
+  const r = await enter(p, ["-0.42, 0.18,", "-0.31, 0.20,,", '-0.55, 0.25, "Smith, ""J"" 2010"', '-0.18, 0.15, Smith "J", 2010', '-0.62, 0.30, "2010"'].join("\n"));
   assert.doesNotMatch(r.text, /Left out/, r.text);
   assert.strictEqual(r.k, 5); assert.strictEqual(r.intercept, ref.intercept);
   const n = await enter(p, FIVE.concat(["0.5, 0.2, 2010"]).join("\n"));

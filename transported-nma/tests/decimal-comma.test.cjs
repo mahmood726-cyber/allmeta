@@ -106,6 +106,9 @@ test("T04: trailing empty fields, spacing and quoted (\"\"-escaped) labels are r
   const q = await enter(p, swap(C, 0, '"Smith, ""J"" 2010", A, B, 0.20, 0.10'), swap(V, 1, '"Smith, ""J"" 2010", 52'), "age=72");
   assert.ok(q.ok, q.msg); assert.strictEqual(q.c, ref.c);
   assert.strictEqual(q.rows[0][0], 'Smith, "J" 2010');
+  // a quote inside (not opening) a label stays a literal character, as before
+  const m = await enter(p, swap(C, 0, 'S1"x, A, B, 0.20, 0.10'), swap(V, 1, 'S1"x, 52'), "age=72");
+  assert.ok(m.ok, m.msg); assert.strictEqual(m.c, ref.c); assert.strictEqual(m.rows[0][0], 'S1"x');
   await p.close();
 });
 

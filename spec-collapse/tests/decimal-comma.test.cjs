@@ -93,6 +93,10 @@ test("D04: labels: trailing empty fields and spacing do not change a label; quot
     '0.6, 0.3, "Smith, ""J"" 2010"', "0.7, 0.3, Smith, 2010", '0.8, 0.3, "2010"'].join("\n"));
   assert.doesNotMatch(r.text, /Left out/, r.text);
   assert.deepStrictEqual(r.studies.map((s) => s.label), ["S1", "S1", "S1", "trial X", "S5", 'Smith, "J" 2010', "Smith, 2010", "2010"]);
+  // a quote opens quoting only at the start of a field; inside a label it stays a literal character, as before
+  const lit = await enter(p, FIVE.concat(['0.9, 0.3, A"); cat("x']).join("\n"));
+  assert.strictEqual(lit.studies.length, 6, lit.text);
+  assert.strictEqual(lit.studies[5].label, 'A"); cat("x');
   // an UNQUOTED all-number label is the same shape as a decimal-comma line, so it is left out and named
   const n = await enter(p, FIVE.concat(["0.5, 0.2, 2010"]).join("\n"));
   assert.strictEqual(n.studies.length, 5);

@@ -105,14 +105,15 @@
       // inside a number ("s1, A, 1, 40, 1,200" was once fitted with person-time 1, the "200" ignored, with nothing
       // said) and the row is refused. Fields split on commas and tabs outside "double quotes".
       var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-      // Split on commas and tabs outside "double quotes" ("" inside quotes is one "); trailing empty fields are
-      // dropped ("S1," is "S1"). f.quoted[j]: field j was quoted; f.open: a quote was never closed.
+      // Split on commas and tabs outside "double quotes" ("" inside quotes is one "); a quote opens quoting only at
+      // the START of a field, so a quote inside a label (A"B) stays a literal character, as before. Trailing empty
+      // fields are dropped ("S1," is "S1"). f.quoted[j]: field j was quoted; f.open: an opening quote never closed.
       function fields(t) {
         var out = [], quoted = [], cur = "", q = false, wasQ = false;
         for (var j = 0; j < t.length; j++) {
           var c = t[j];
           if (q) { if (c !== '"') cur += c; else if (t[j + 1] === '"') { cur += '"'; j++; } else q = false; }
-          else if (c === '"') { q = true; wasQ = true; }
+          else if (c === '"' && !wasQ && cur.trim() === "") { q = true; wasQ = true; cur = ""; }
           else if (c === "," || c === "\t") { out.push(cur.trim()); quoted.push(wasQ); cur = ""; wasQ = false; }
           else cur += c;
         }
