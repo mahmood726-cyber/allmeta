@@ -56,6 +56,9 @@ class MockPSAEngine {
 }
 
 global.HTAValidator = MockValidator;
+// The page loads src/ui/outputFormat.js before app.js (index.html), so app.js uses it as a global; provide the
+// real module the same way (it is presentation policy, not an engine, so it is not mocked).
+global.HTAOutputFormat = require('../../src/ui/outputFormat');
 global.MarkovEngine = MockMarkovEngine;
 global.PSAEngine = MockPSAEngine;
 global.Chart = jest.fn(() => ({
