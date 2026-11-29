@@ -92,6 +92,7 @@
       rare: document.getElementById("rare").checked, "true": tv,
       n11: measure === "RD" ? num("n11") : null, n10: measure === "RD" ? num("n10") : null,
       n01: measure === "RD" ? num("n01") : null, n00: measure === "RD" ? num("n00") : null,
+      grid: measure === "RD" && num("grid") !== null ? num("grid") : 1e-4,
     };
     if (measure === "OLS" && inp.delta === null) inp.delta = 1;  // the page's default for a blank contrast
     var q = pageQuantities(measure, tv, r);
@@ -112,7 +113,7 @@
     L.push("## ---- inputs the page analysed (blank fields are NA) ----");
     L.push("inp <- list(measure = " + rstr(inp.measure) + ", point = " + rnum(inp.point) + ", lo = " + rnum(inp.lo) + ", hi = " + rnum(inp.hi) +
       ", se = " + rnum(inp.se) + ",\n            sd = " + rnum(inp.sd) + ", delta = " + rnum(inp.delta) + ", rare = " + (inp.rare ? "TRUE" : "FALSE") +
-      ", true = " + rnum(inp["true"]) + ",\n            n11 = " + rnum(inp.n11) + ", n10 = " + rnum(inp.n10) + ", n01 = " + rnum(inp.n01) + ", n00 = " + rnum(inp.n00) + ")");
+      ", true = " + rnum(inp["true"]) + ",\n            n11 = " + rnum(inp.n11) + ", n10 = " + rnum(inp.n10) + ", n01 = " + rnum(inp.n01) + ", n00 = " + rnum(inp.n00) + ", grid = " + rnum(inp.grid) + ")");
     L.push("## ---- the page's results (full precision behind the displayed 4 decimals; NA = shown as a dash) ----");
     L.push("page <- list(" + q.map(function (x) { return "\n  " + x.key + " = " + rnum(x.value); }).join(",") + ")");
     L.push("labels <- c(" + q.map(function (x) { return "\n  " + x.key + " = " + rstr(x.label); }).join(",") + ")");
@@ -158,7 +159,7 @@
     L.push("              d = point * abs(delta) / sd, se_d = se * abs(delta) / sd,   # evalues.OLS's d (it recodes delta to |delta|)");
     L.push("              rr_true = q(EValue::evalues.MD(est = tv))[1, 1])");
     L.push("  } else if (measure == \"RD\") {");
-    L.push("    o <- q(EValue::evalues.RD(n11 = n11, n10 = n10, n01 = n01, n00 = n00, true = tv))");
+    L.push("    o <- q(EValue::evalues.RD(n11 = n11, n10 = n10, n01 = n01, n00 = n00, true = tv, grid = grid))");
     L.push("    # The risk difference, its Wald 95% CI and the bias factor are the quantities inside EValue's");
     L.push("    # evalues.RD (Ding & VanderWeele 2016), written out in base R because EValue does not return them.");
     L.push("    N1 <- n11 + n10; N0 <- n01 + n00; N <- N1 + N0; f <- N1 / N; p1 <- n11 / N1; p0 <- n01 / N0");
