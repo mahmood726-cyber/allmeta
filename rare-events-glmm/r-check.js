@@ -4,8 +4,8 @@
  * (the R reference of paper 30, metafor 5.2.1 with lme4); comparison row: metafor::rma(DL,
  * add 1/2 to studies with a zero cell, double-zero studies kept). It prints each quantity
  * next to the page's value, the absolute difference and a final "MATCH n/n" or "MISMATCH"
- * line. The page itself states that its UM.FS / CM.AL fits are NOT metafor's models, so a
- * MISMATCH here is a real, reported difference, not a failure of the check. Tolerance = half a unit of the page's displayed
+ * line. The page's UM.FS / CM.EL / CM.AL fits are written to reproduce metafor's models but agree
+ * numerically, not exactly, so a MISMATCH here is a real, reported difference, not a failure of the check. Tolerance = half a unit of the page's displayed
  * last decimal (never looser than what the page shows). The in-page check runs the SAME
  * script in WebR via the unchanged ../shared/webr-runner.js.
  */
@@ -34,9 +34,9 @@
   ].join("\n");
 
   var NOTE = {
-    "UM.FS": "page: 'Experimental unconditional fit (not default metafor UM.FS)': treatment-only random effects, fixed 10-point quadrature",
-    "CM.EL": "page: 'CM.EL: conditional likelihood; numerical parity unverified'",
-    "CM.AL": "page: 'Fixed-baseline approximation (not metafor CM.AL)'",
+    "UM.FS": "page: browser fit of rma.glmm UM.FS (fixed study effects, 7-point adaptive quadrature)",
+    "CM.EL": "page: browser fit of rma.glmm CM.EL (integrated noncentral hypergeometric likelihood)",
+    "CM.AL": "page: browser fit of rma.glmm CM.AL (conditional approximate likelihood, 7-point adaptive quadrature)",
     "UM.RS": "page: UM.RS is R-only (the page displays no GLMM numbers for it)"
   };
   // state: { rows:[{label,events_T,n_T,events_C,n_C}], model, page:null | {OR,OR_lo,OR_hi,theta,tau2,k,zero, iv:{OR,OR_lo,OR_hi,tau2}} }
