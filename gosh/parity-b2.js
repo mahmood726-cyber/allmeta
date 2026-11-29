@@ -42,11 +42,12 @@
     if (nu * unit > up) up = nu * unit;
     return { l: lo, u: up, n: ndiv };
   }
-  // seq.int(from, to, length.out = n) as R's C code: ends exact, symmetric fill.
+  // seq.int(from, to, length.out = n) as R 4.6.0 computes it for pretty(): from + i * by, last element exactly to
+  // (checked on 3,000 R pretty() calls, r/b2ref.json; a fill from the upper end differs in the last bit).
   function seqLen(from, to, n) {
     var a = new Array(n), i, by;
     if (n > 0) a[0] = from; if (n > 1) a[n - 1] = to;
-    if (n > 2) { by = (to - from) / (n - 1); for (i = 1; i < n - 1; i++) a[i] = (i < n / 2) ? from + i * by : to - (n - 1 - i) * by; }
+    if (n > 2) { by = (to - from) / (n - 1); for (i = 1; i < n - 1; i++) a[i] = from + i * by; }
     return a;
   }
   function range(a) { var lo = Infinity, hi = -Infinity; for (var i = 0; i < a.length; i++) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; } return [lo, hi]; }
