@@ -137,7 +137,7 @@ test('p20v: every displayed number carries its full-precision value (data-q / da
   const sens=cells(nodes['b3-sensitivity']);
   assert.equal(sens.length,5*4);
   const rows=api.sensitivity('MC',api.result.inputs,true);
-  assert.deepEqual(sens.filter(c=>c.dataset.q==='sens.vi').map(c=>[Number(c.dataset.r),Number(c.dataset.value)]),rows.map(x=>[x.ri,x.result.vi]));
+  assert.deepEqual(sens.filter(c=>c.dataset.q==='sens.vi').map(c=>[Number(c.dataset.r),Number(c.dataset.value)]),JSON.parse(JSON.stringify(rows.map(x=>[x.ri,x.result.vi]))));  // rows come from the vm realm
 });
 test('p20v: n = 1 is refused with a reason (an SD needs 2 observations; escalc computes a variance anyway)',()=>{
   assert.throws(()=>load().compute('MN',{mi:2,sdi:3,ni:1}),/at least 2 observations/);

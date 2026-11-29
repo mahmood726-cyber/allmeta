@@ -20,7 +20,9 @@
     });
     const n = v.ni, isPair = fields(measure) === paired;
     const standardized = measure === 'SMN' || measure === 'SMCC';
-    if (!Number.isSafeInteger(n) || n < 2) throw new RangeError('Sample size must be a safe whole number of at least 2.');
+    if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Sample size must be a safe whole number of at least 2.');
+    // escalc computes vi from ni = 1 regardless; one observation has no SD, so the page refuses and says why.
+    if (n < 2) throw new RangeError('Sample size must be a whole number of at least 2: a standard deviation needs at least 2 observations (escalc would still compute a variance for ni = 1).');
     if (standardized && correct && n < 3) throw new RangeError('Exact Hedges correction needs at least 3 observations or complete pairs.');
     let mean, sd;
     if (isPair) {
@@ -100,12 +102,16 @@
       });
       el('b3-correct').disabled=sel.value==='MN'||sel.value==='MC';
     }
-    function table(target, headers, rows) {
+    // keys: data-q of each column (full-precision data-value beside the shown text, as in es-plus.js); rowR: data-r per row.
+    function table(target, headers, rows, keys, rowR) {
       const wrap=document.createElement('div');wrap.style.overflowX='auto';
       const t=document.createElement('table'), head=document.createElement('thead'), body=document.createElement('tbody');
       const tr=document.createElement('tr');
       headers.forEach(h=>{const th=document.createElement('th');th.scope='col';th.textContent=h;tr.appendChild(th);});head.appendChild(tr);
-      rows.forEach(row=>{const tr=document.createElement('tr');row.forEach(value=>{const td=document.createElement('td');td.textContent=typeof value==='number'?value.toPrecision(8):value;tr.appendChild(td);});body.appendChild(tr);});
+      rows.forEach((row,i)=>{const tr=document.createElement('tr');if(rowR)tr.dataset.r=String(rowR[i]);
+        row.forEach((value,j)=>{const td=document.createElement('td');td.textContent=typeof value==='number'?value.toPrecision(8):value;
+          if(keys&&keys[j]&&typeof value==='number'){td.dataset.q=keys[j];td.dataset.value=String(value);if(rowR)td.dataset.r=String(rowR[i]);}
+          tr.appendChild(td);});body.appendChild(tr);});
       t.appendChild(head);t.appendChild(body);wrap.appendChild(t);target.appendChild(wrap);
     }
     sel.addEventListener('change',()=>{clear('Measure changed: enter data and compute.');renderFields();});
@@ -116,13 +122,14 @@
       try {
         const v={};fields(sel.value).forEach(k=>{const e=el('b3-'+k);v[k]=e.value.trim()===''||e.validity.badInput?NaN:Number(e.value);});
         const r=compute(sel.value,v,el('b3-correct').value==='true');api.result=r;
-        table(el('b3-output'),['Measure','Estimate yi','Variance vi','SE','95% lower','95% upper'],[[r.measure,r.yi,r.vi,r.sei,r.lb,r.ub]]);
+        table(el('b3-output'),['Measure','Estimate yi','Variance vi','SE','95% lower','95% upper'],[[r.measure,r.yi,r.vi,r.sei,r.lb,r.ub]],[null,'yi','vi','sei','ci.lb','ci.ub']);
         el('b3-message').textContent=r.warning||'Computed. Included in Download R script / Verify in R above.';
         const rows=sensitivity(r.measure,r.inputs,r.correct);
         if (rows.length) {
           const p=document.createElement('p');p.className='hint';p.textContent='Correlation sensitivity: assumed r = -0.5, 0, 0.5, 0.9 plus your input. These are scenarios, not estimated correlations. Other inputs are held fixed.';
           el('b3-sensitivity').appendChild(p);
-          table(el('b3-sensitivity'),['Assumed r','Estimate yi','Variance vi','95% lower','95% upper'],rows.map(x=>x.result?[x.ri,x.result.yi,x.result.vi,x.result.lb,x.result.ub]:[x.ri,x.error,'—','—','—']));
+          table(el('b3-sensitivity'),['Assumed r','Estimate yi','Variance vi','95% lower','95% upper'],rows.map(x=>x.result?[x.ri,x.result.yi,x.result.vi,x.result.lb,x.result.ub]:[x.ri,x.error,'—','—','—']),
+            [null,'sens.yi','sens.vi','sens.ci.lb','sens.ci.ub'],rows.map(x=>x.ri));
         }
       } catch(e) { if (!(e instanceof RangeError)) throw e;clear('Refused: '+e.message);el('b3-message').className='note err'; }
     });
