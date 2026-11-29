@@ -82,17 +82,68 @@ test("N02: every left-out line is named, not only when too few remain", { skip: 
   await p.close();
 });
 
-test("N03: valid lines are read as before; a label may contain commas or be a single number", { skip: SKIP }, async () => {
+// N03 extended after independent review (mnmarev): a numeric study label (netmeta ids: "..., 0.0763, 3") is kept when
+// the line has no decimal-comma reading; when it has one ("A, B, -1, 2, 3" = effect -1,2?) it is left out and named,
+// and quoting the numbers removes the other reading.
+test("N03: valid lines are read as before; a label may contain commas or be a number", { skip: SKIP }, async () => {
   const p = await open();
   const ex = await p.evaluate(() => window.AlmRCheck._state().rows.length);
   assert.strictEqual(ex, 5, "default example");
-  const r = await enter(p, FIVE.concat(["A, B, 0.5, 0.2, 2010", "A\tC\t0.6\t0.3\ttrial X", "A, B\t0.55\t0.25",
+  const r = await enter(p, FIVE.concat(['A, B, 0.5, 0.2, "2010"', "A\tC\t0.6\t0.3\ttrial X", "A, B\t0.55\t0.25",
     "B, C, 0.45, 0.31, Smith, 2010", 'B, C, 0.35, 0.29, "Jones, 2012"']).join("\n"));
   assert.strictEqual(rows(r), 10, r.text);
   assert.doesNotMatch(r.text, /Left out/);
+  const ids = await enter(p, FIVE.concat(["A, B, 0.5, 0.2, 2010", "A, C, -0.0796, 0.0763, 3", "B, C, 0, 0.3, 4"]).join("\n"));
+  assert.strictEqual(rows(ids), 8, ids.text);
+  assert.doesNotMatch(ids.text, /Left out/);
+  const amb = await enter(p, FIVE.concat(["A, B, -1, 2, 3", 'A, C, "-1", "2", 3']).join("\n"));
+  assert.strictEqual(rows(amb), 6, amb.text);
+  assert.match(amb.text, /Left out[^.]*line 6; 6 rows fitted/, amb.text);
   // labels with commas are whole labels: "Smith, 2010" and "Smith, 2012" are two studies, not one multi-arm study
   const two = await enter(p, FIVE.concat(["A, B, 0.5, 0.2, Smith, 2010", "A, C, 0.6, 0.2, Smith, 2012"]).join("\n"));
   assert.doesNotMatch(two.out, /multi-arm/, two.out);
   assert.strictEqual(rows(two), 7);
+  await p.close();
+});
+
+test("N04: trailing empty fields and spacing do not make a label (review P1-1)", { skip: SKIP }, async () => {
+  const p = await open();
+  // main fits this network; ",," must not become the shared label ", " and refuse it as multi-arm
+  const tri = await enter(p, "A, B, 0.5, 0.2,,\nA, C, 0.8, 0.25,,\nB, C, 0.4, 0.3,,");
+  assert.doesNotMatch(tri.out, /multi-arm/, tri.out);
+  assert.strictEqual(rows(tri), 3);
+  // "S1" and "S1," (and "Smith  2010" vs " Smith 2010 ") are the same study: a multi-arm study is still refused
+  const ma = await enter(p, FIVE.concat(["A, B, 0.3, 0.2, S1", "A, C, 0.3, 0.2, S1,"]).join("\n"));
+  assert.match(ma.out, /multi-arm study S1 \(2 contrasts\)/, ma.out);
+  const sp = await enter(p, FIVE.concat(["A, B, 0.3, 0.2, Smith  2010", "A, C, 0.3, 0.2,  Smith 2010 , "]).join("\n"));
+  assert.match(sp.out, /multi-arm study Smith 2010 \(2 contrasts\)/, sp.out);
+  await p.close();
+});
+
+test("N05: a decimal comma in the effect or the SE alone is left out and named (review P1-2)", { skip: SKIP }, async () => {
+  const p = await open();
+  for (const l of ["A, B, 0,4, 0.1", "A, B, 0,4, 1", "A, B, 0,4, 0.1, S1", "A, B, 1,200, 0.5", "A, B, 0.5, 1,200",
+    "A, B, 0.4, 0,1", "A, B, 0.4, 0,1, Smith", "A, B, -0,4, 0,1"]) {
+    const r = await enter(p, FIVE.concat([l]).join("\n"));
+    assert.strictEqual(rows(r), 5, l + " was fitted");
+    assert.match(r.text, /Left out[^.]*line 6; 5 rows fitted/, l + ": " + r.text);
+  }
+  await p.close();
+});
+
+test("N06: quotes: doubled quotes are a literal quote, quoted numbers are read, an unbalanced quote leaves the line out", { skip: SKIP }, async () => {
+  const p = await open();
+  const q = await enter(p, FIVE.concat(['"A", "B", "0.5", "0.2"']).join("\n"));
+  assert.strictEqual(rows(q), 6, q.text);
+  const dq = await enter(p, FIVE.concat(['A, B, 0.3, 0.2, "Smith ""J"" 2010"', 'A, C, 0.3, 0.2, "Smith ""J"" 2010"']).join("\n"));
+  assert.match(dq.out, /multi-arm study Smith "J" 2010 \(2 contrasts\)/, dq.out);
+  const ub = await enter(p, FIVE.concat(['A, B, 0.5, 0.2, "Smith']).join("\n"));
+  assert.strictEqual(rows(ub), 5);
+  assert.match(ub.text, /Left out[^.]*line 6; 5 rows fitted/, ub.text);
+  // documented consequence of whole labels: "Smith 2010, dose 1" / "dose 2" are two studies
+  const dose = await enter(p, FIVE.concat(["A, B, 0.3, 0.2, Smith 2010, dose 1", "A, C, 0.3, 0.2, Smith 2010, dose 2"]).join("\n"));
+  assert.strictEqual(rows(dose), 7, dose.text);
+  const hint = await p.evaluate(() => document.querySelector("label .hint").textContent);
+  assert.match(hint, /quoted/); assert.match(hint, /dose 1/);
   await p.close();
 });
