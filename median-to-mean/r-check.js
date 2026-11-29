@@ -105,8 +105,11 @@
     L.push("valid_n <- is.finite(inp$n) && inp$n >= 2 && inp$n == round(inp$n)  # the page refuses any other n,");
     L.push("valid_n <- valid_n && inp$n <= 2^53 - 1 &&                            # and one beyond exact integers or whose");
     L.push("  (inp$scenario == \"C3\" || is.finite(xi_range(inp$n)))                 # range divisor is not finite in double precision");
-    L.push("check(\"refuses the sample size (1 = yes)\", as.numeric(!valid_n), as.numeric(page_refused), est = FALSE)");
-    L.push("if (valid_n) with(inp, {");
+    L.push("check(\"refuses the sample size (1 = yes)\", as.numeric(!valid_n), as.numeric(!valid_n && page_refused), est = FALSE)");
+    L.push('X_required <- with(inp, switch(scenario, C1 = c(a,q1,m,q3,b), C2 = c(a,m,b), C3 = c(q1,m,q3), NA_real_))');
+    L.push('valid_quantiles <- all(is.finite(X_required)) && all(diff(X_required) >= 0)');
+    L.push('check("refuses invalid inputs (1 = yes)", as.numeric(!(valid_n && valid_quantiles)), as.numeric(page_refused), est = FALSE)');
+    L.push("if (valid_n && valid_quantiles) with(inp, {");
     L.push("  w <- wan(scenario, n, a, q1, m, q3, b); lm <- luo_mean(scenario, n, a, q1, m, q3, b); ss <- shi_sd(scenario, n, a, q1, m, q3, b)");
     L.push("  r <- data.frame(source = c(\"Wan 2014\", \"Luo 2018 mean + Wan SD\", if (!is.null(ss)) \"Luo 2018 mean + Shi 2020 SD\"),");
     L.push("                  mean = c(w$mean, lm, if (!is.null(ss)) lm), sd = c(w$sd, w$sd, ss), stringsAsFactors = FALSE)");

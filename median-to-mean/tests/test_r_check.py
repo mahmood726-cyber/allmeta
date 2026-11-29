@@ -35,7 +35,7 @@ pytestmark = pytest.mark.skipif(RSCRIPT is None, reason="Rscript not found")
 
 
 def _free_port():
-    for port in range(18600, 18700):
+    for port in range(8000, 8001):
         with socket.socket() as s:
             try:
                 s.bind(("127.0.0.1", port))
@@ -64,6 +64,7 @@ def page():
             except Exception as e:  # no browser: skip, never pass
                 pytest.skip(f"no Chromium available: {e}")
         pg = br.new_page()
+        pg.route('**/*', lambda route: route.continue_() if route.request.url.startswith(f'http://127.0.0.1:{port}/') else route.abort())
         pg.goto(f"http://127.0.0.1:{port}/{APP}/")
         pg.wait_for_selector("#results-body tr")
         yield pg
@@ -163,3 +164,12 @@ def test_largest_archived_sample_size_still_estimated(page, tmp_path):
     assert page.locator("#results-body tr").count() == 3
     lines = _run_r(page.evaluate("window.__almM2MRScript()"), tmp_path, "p04.R")
     assert re.match(r"^MATCH (\d+)/\1\b", lines[-1]), lines[-1]
+
+@pytest.mark.parametrize('fields', [{'q1': ''}, {'q3': '2'}])
+def test_invalid_quantiles_refused_in_page_and_r(page, tmp_path, fields):
+    page.reload(); page.wait_for_selector('#results-body tr')
+    _set(page, **fields)
+    assert page.locator('#results-body tr').count() == 0
+    lines = _run_r(page.evaluate('window.__almM2MRScript()'), tmp_path, 'quantiles.R')
+    assert any(l.startswith('refuses invalid inputs') and l.rstrip().endswith('ok') for l in lines), lines
+    assert lines[-1].startswith('NOT CHECKED'), lines[-1]
