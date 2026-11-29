@@ -103,12 +103,15 @@
   <script src="influence-extra.js"></script>
   <script src="r-script.js"></script>
   <script src="influence-options.js"></script>
+  <script src="influence-residuals.js"></script>
   <style data-parity>
     #par-panel { margin-top: 1rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; }
     #par-panel > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
     #par-panel .par-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.4rem 1rem; margin: 0.6rem 0; }
     #par-panel select, #par-panel input[type=text] { width: 100%; max-width: 100%; }
     #par-panel .par-fig { margin: 0 0 0.8rem; overflow-x: auto; max-width: 100%; }
+    #par-resid .par-resid-name { overflow-wrap: anywhere; max-width: 16rem; }
+    #par-resid .par-resid-warn { color: var(--danger, #b00020); }
   </style>
 </head>
 <body>
@@ -245,13 +248,27 @@
           <button type="button" id="par-export-r">R script for these plots (.R)</button>
         </div>
         <div class="par-plot-mount"></div>
-        <details id="parity-b2-panel" class="card"></details>
+        <section id="par-resid" aria-labelledby="par-resid-h">
+          <h2 id="par-resid-h" style="margin-top:0.6rem">Residuals and model matrices</h2>
+          <p class="hint">For the same REML model (z test). Deleted residuals use the fit without the study (metafor rstudent); standardized residuals use the full fit (rstandard); conditional residuals subtract the study's estimated random effect (rstandard, type "conditional"); raw and Pearson residuals are residuals(type "response" / "pearson"). The hat matrix and the weight matrix are shown 10 rows by 10 columns at a time from the chosen start; the JSON download holds them in full. Digits follow the setting above.</p>
+          <p id="par-resid-note" class="hint" role="status" aria-live="polite"></p>
+          <div id="par-resid-table"></div>
+          <div class="par-controls">
+            <label><span class="lbl">Matrix: first row shown</span><input type="number" id="par-matrix-row" value="1" min="1" step="1" autocomplete="off"></label>
+            <label><span class="lbl">Matrix: first column shown</span><input type="number" id="par-matrix-col" value="1" min="1" step="1" autocomplete="off"></label>
+          </div>
+          <div id="par-hat-matrix"></div>
+          <div id="par-weight-matrix"></div>
+          <div class="row-actions" role="group" aria-label="Export residuals and matrices">
+            <button type="button" id="par-resid-json" disabled>Residuals and full matrices (JSON)</button>
+            <button type="button" id="par-resid-r" disabled>R script that checks them (.R)</button>
+          </div>
+        </section>
       </details>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
   <p class="footer-note">Standard influence diagnostics for weighted linear meta-analysis. Influential (marked "Yes" and tinted): |DFFITS| &gt; 3/√(k−1), Cook's D &gt; median χ²(1), hat &gt; 3/k, or |DFBETAS| &gt; 1. Matches metafor::influence(); applied to a <abbr data-gloss="REML">REML</abbr> random-effects intercept-only model. <abbr data-gloss="Heterogeneity">Heterogeneity</abbr> quantified by <abbr data-gloss="tau2">τ²</abbr> and <abbr data-gloss="I2">I²</abbr>.</p>
-  <script src="parity-b2.js"></script>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
     // Cycle 7.1: exact qnorm(0.975) for 95% CIs (was 1.96; ~1.3e-5 drift vs metafor).
@@ -339,6 +356,7 @@
       let _lastFull = null;
       let _lastStudies = [];
       let _par = null; // index plots and Baujat options (influence-options.js): reads results, writes only into #par-panel
+      let _res = null; // residuals and model matrices (influence-residuals.js): reads results, writes only into #par-resid
       window._almLastInfluence = function () { return _lastFull; };
       window._almLastDiag      = function () { return _lastDiag; };
       window._almStudies       = function () { return _lastStudies; };
@@ -353,7 +371,7 @@
           autosave: localStorage.getItem('alm-autosave:influence'),
           lifecycle: run.snapshot(),
           diag: _lastDiag, full: _lastFull, studies: _lastStudies,
-          baujat: window.__almBaujat, radial: window.__almRadial, par: _par ? _par.saved() : null,
+          baujat: window.__almBaujat, radial: window.__almRadial, par: _par ? _par.saved() : null, res: _res ? _res.saved() : null,
           excluded: [..._excluded], exclusion: _lastExclusion,
           html: Object.fromEntries(SNAPSHOT_IDS.map(id => [id, document.getElementById(id).innerHTML])),
           hidden: Object.fromEntries(HIDDEN_IDS.map(id => [id, document.getElementById(id).hidden])),
@@ -373,6 +391,7 @@
         EXCL_BUTTONS.forEach((id, i) => { document.getElementById(id).disabled = state.disabled[i]; });
         run.restore(state.lifecycle);
         if (_par) _par.restore(state.par);
+        if (_res) _res.restore(state.res);
       };
 
     run = window.alm.analysisLifecycle(run, function (result) { return _lastStudies.length >= 3 && !!_lastFull; }, "#src");
@@ -397,6 +416,7 @@
         document.getElementById("excl-msg").textContent = "";
         document.querySelectorAll("#model-summary .excl-col").forEach(el => { el.hidden = true; });
         if (_par) _par.clear();
+        if (_res) _res.clear();
       }
 
       function run() {
@@ -501,6 +521,7 @@
         body.innerHTML = __bodyParts.join("");
         updateExclusion();
         if (_par) _par.update();
+        if (_res) _res.update();
       }
 
       function fmtP(p) {
@@ -810,6 +831,10 @@
       if (window.AlmInfluenceOptions) _par = window.AlmInfluenceOptions.attach({
         getFull: () => _lastFull, getDiag: () => _lastDiag, getRows: () => _lastStudies, getBaujat: () => window.__almBaujat,
         isLocked: pageLocked, csvCell, download, buildR: x => window.AlmInfluenceR.buildParity(x),
+        version: () => (window.AlmBuildInfo && window.AlmBuildInfo.version) || "" });
+      if (window.AlmInfluenceResiduals) _res = window.AlmInfluenceResiduals.attach(document, {
+        getFull: () => _lastFull, getDiag: () => _lastDiag, getRows: () => _lastStudies, isLocked: pageLocked, download,
+        digits: () => window.AlmInfluenceOptions.parseDigits(document.getElementById('par-digits').value),
         version: () => (window.AlmBuildInfo && window.AlmBuildInfo.version) || "" });
       window.__almInfluenceRedrawLOO = function () { if (_lastDiag && _lastFull) { drawLOO(_lastDiag, _lastFull); updateExclusion(); } };
       document.getElementById("btn-reset").addEventListener("click", function () {

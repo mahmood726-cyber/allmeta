@@ -81,7 +81,7 @@ test('missing or mismatched fit is refused', () => {
   const f = fixture();
   assert.throws(() => M.compute(f.rows, null, f.diag), /Run the analysis first/);
   assert.throws(() => M.compute(f.rows, f.full, f.diag.slice(1)), /Run the analysis first/);
-  assert.throws(() => M.compute(f.rows.slice(0, 2), f.full, f.diag.slice(0, 2)), /at least 3/);
+  assert.throws(() => M.compute(f.rows.slice(0, 2), Object.assign({}, f.full, { wRE: [1, 1], swRE: 2 }), f.diag.slice(0, 2)), /at least 3/);
 });
 test('table: exact values in data-value, text rounded to the chosen digits, labels escaped', () => {
   const f = fixture(); f.rows[0].label = '<img src=x onerror=alert(1)>&"';
@@ -154,7 +154,7 @@ test('UI lifecycle: shown after a run, cleared on input edit, exports refused wh
   let locked = false;
   const ui = M.attach(doc, { getRows: () => f.rows, getFull: () => f.full, getDiag: () => f.diag, isLocked: () => locked,
     version: () => 'v', download: (...a) => downloads.push(a), digits: () => 4 });
-  const N = doc.nodes;
+  const N = new Proxy(doc.nodes, { get: (t, id) => doc.getElementById(id) });
   assert.equal(N['par-resid-table'].innerHTML, '');
   ui.update();
   assert.match(N['par-resid-table'].innerHTML, /<table/); assert.match(N['par-hat-matrix'].innerHTML, /<table/); assert.match(N['par-weight-matrix'].innerHTML, /<table/);
@@ -170,4 +170,16 @@ test('UI lifecycle: shown after a run, cleared on input edit, exports refused wh
   locked = true; ui.update(); assert.equal(N['par-resid-table'].innerHTML, '');
   const saved = { src, }; locked = false; ui.restore(null); assert.equal(N['par-resid-table'].innerHTML, '');
   ui.restore(saved); assert.match(N['par-resid-table'].innerHTML, /<table/);
+});
+test('export above k = 200: full matrices replaced by their exact generators (common hat row, weight diagonal); the R script still checks every entry', () => {
+  const k = 201, rows = Array.from({ length: k }, (_, i) => ({ te: i / 100, se: 0.2 + i / 1000, label: 'S' + (i + 1) }));
+  const w = rows.map(r => 1 / (r.se * r.se)), S = w.reduce((a, b) => a + b, 0);
+  const m = M.compute(rows, { mu: 1, tau2: 0, wRE: w, swRE: S }, rows.map(() => ({ loo_mu: 1, loo_seMu: 1, loo_tau2: 0, resid: 0 })));
+  const o = M.exportObject(m, 'v');
+  assert.equal(o.hat_matrix, null); assert.equal(o.weight_matrix, null);
+  assert.deepEqual(o.hat_row, w.map(x => x / S)); assert.deepEqual(o.weight_diagonal, w);
+  const s = M.buildR(o);
+  assert.match(s, /rep\(hat_row, 201\)/); assert.ok(s.length < 200000, 'script size ' + s.length);
+  const small = M.exportObject(run(fixture()), 'v');
+  assert.deepEqual(small.hat_row, small.hat_matrix[0]); assert.deepEqual(small.weight_diagonal, [1, 1, 1]);
 });
