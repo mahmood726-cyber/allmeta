@@ -3,6 +3,9 @@
 const fields=['n','a','q1','m','q3','b'];
 const required={C1:['a','q1','m','q3','b'],C2:['a','m','b'],C3:['q1','m','q3']};
 const el=id=>document.getElementById(id);
+function syncFields(scenario) {
+ for(const key of fields)el(key).disabled=key!=='n' && !(required[scenario]||[]).includes(key);
+}
 function number(value) {
  const s=String(value).trim();
  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
@@ -47,6 +50,15 @@ function parseCSV(text) {
  if(!Number.isSafeInteger(n)||n<2)throw Error('CSV line 2, n: enter a whole number of at least 2 within exact integer precision.');
  return raw;
 }
+function exportResult() {
+ const results=window.__almLastM2M();
+ if(!results)return {};
+ const scenario=results.scenario;
+ return Object.assign({},results,{inputs:window.__almM2MInputs(),enteredInputs:lastRaw && Object.assign({},lastRaw),
+  diagnostics:Object.assign({},lastCheck),warningHTML:el('warn-slot').innerHTML,
+  build:window.AlmBuildInfo || {version:'unknown'},
+  formulas:(results.estimates||[]).map((r,i)=>({source:r.source,formula:scenario+' '+(['Wan mean + Wan SD','Luo mean + Wan SD',scenario==='C3'?'Luo mean + Wan SD (Shi-labelled alias)':'Luo mean + Shi SD'][i])}))});
+}
 async function bundle() {
  const results=window.__almLastM2M(),inputs=window.__almM2MInputs();
  if(!results || results.refused)throw Error('Estimate valid inputs before exporting results.');
@@ -55,7 +67,7 @@ async function bundle() {
  // Clone synchronously so an edit during hashing cannot mix two analyses.
  const payload=JSON.parse(JSON.stringify({schema:'median-to-mean-reproducibility-v1',appVersion:'p24-workflow-1',
   build:window.AlmBuildInfo || {version:'unknown'},referencePackage:{name:'metaBLUE',version:'1.0.0',verification:'reference manual only; package not executed for this export'},
-  inputs,settings:{scenario:inputs.scenario,displayDecimals:3,methods:results.estimates.map(r=>r.source)},results,warnings:el('warn-slot').textContent}));
+  inputs,enteredInputs:lastRaw,diagnostics:lastCheck,formulas:exportResult().formulas,settings:{scenario:inputs.scenario,displayDecimals:3,methods:results.estimates.map(r=>r.source)},results,warnings:el('warn-slot').textContent}));
  if(!window.crypto || !window.crypto.subtle)throw Error('SHA-256 is unavailable. Open this app on localhost or HTTPS to export a checksummed analysis.');
  const digest=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload)));
  return {payload,checksumAlgorithm:'SHA-256',checksum:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')};
@@ -93,5 +105,5 @@ function wire() {
   catch(e){el('export-status').textContent=e.message;}
  });
 }
-window.M2MWorkflow={number,validate,flag,parseCSV,bundle,csv,wire};
+window.M2MWorkflow={number,validate,flag,parseCSV,bundle,csv,wire,syncFields,exportResult};
 })();
