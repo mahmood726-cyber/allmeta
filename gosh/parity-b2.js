@@ -123,11 +123,13 @@
     if (density.some(function (x) { return !Number.isFinite(x); })) throw Error('Histogram density exceeds the numerical range; use wider breaks');
     return { breaks: b.slice(), counts: counts, density: density, n: n };
   }
-  // hh as plot.gosh.rma: the share of the figure (height for xhist, width for yhist) given to the histogram.
+  // hh as plot.gosh.rma: one value or two (x histogram height share, y histogram width share); one value is used for both.
+  // metafor accepts 0 and 1 but then cannot draw the plot; the page refuses them up front.
   function height(x) {
-    var t = String(x == null ? '' : x).trim(), v = Number(t);
-    if (t === '' || !NUM.test(t) || !(v > 0 && v < 1)) throw Error('Histogram share hh must be a number greater than 0 and less than 1 (metafor default 0.3)');
-    return v;
+    var parts = String(x == null ? '' : x).split(','), bad = 'Histogram share hh must be one or two comma-separated numbers, each greater than 0 and less than 1 (metafor default 0.3)';
+    if (parts.length > 2) throw Error(bad);
+    var v = parts.map(function (t) { t = t.trim(); var n = Number(t); if (t === '' || !NUM.test(t) || !(n > 0 && n < 1)) throw Error(bad); return n; });
+    return v.length === 1 ? [v[0], v[0]] : v;
   }
   // Exact double as an R hexadecimal literal (R parses it to the same double; decimal parsing in R is not guaranteed exact).
   function hexDouble(v) {
@@ -156,8 +158,8 @@
     '<label>I² breaks <input id="b2-ybreaks" type="text" placeholder="Sturges" aria-describedby="b2-breaks-help"></label></p>' +
     '<p id="b2-breaks-help" class="hint">As <code>breaks</code> in R: blank or Sturges = R’s default pretty breaks; one number = suggested number of cells; ' +
     'two or more comma-separated numbers = the breakpoints (sorted, as R does). At most ' + MAX_BINS.toLocaleString() + ' bins.</p>' +
-    '<p><label>Histogram share hh <input id="b2-height" type="number" min="0.05" max="0.95" step="0.05" value="' + HH_DEFAULT + '"></label> ' +
-    '<span class="hint">share of the figure given to each histogram, as <code>hh</code> (metafor default ' + HH_DEFAULT + ').</span></p>' +
+    '<p><label>Histogram share hh <input id="b2-height" type="text" inputmode="decimal" value="' + HH_DEFAULT + '"></label> ' +
+    '<span class="hint">share of the figure given to the histograms, as <code>hh</code>: one value, or two (estimate height, I² width); metafor default ' + HH_DEFAULT + '.</span></p>' +
     '<button id="b2-refresh" type="button">Refresh marginal histograms</button>' +
     '<p id="b2-status" role="status" aria-live="polite">Refresh to plot the current inputs.</p>' +
     '<p id="b2-error" role="alert"></p>' +
@@ -183,9 +185,9 @@
     if (text !== undefined) n.textContent = text; return n;
   }
   // Figure sizes follow the plot.gosh.rma layout: histogram : scatter = hh : (1 - hh) of the 600 x 420 scatter figure.
-  function draw(axis, h, label, hh, show) {
+  function draw(axis, h, label, hhs, show) {
     var svg = el('b2-' + axis + '-plot'); svg.replaceChildren(); svg.hidden = !show; if (!show) return;
-    var ratio = hh / (1 - hh), W = axis === 'x' ? 600 : Math.max(40, Math.round(600 * ratio)), H = axis === 'x' ? Math.max(40, Math.round(420 * ratio)) : 420;
+    var hh = axis === 'x' ? hhs[0] : hhs[1], ratio = hh / (1 - hh), W = axis === 'x' ? 600 : Math.max(40, Math.round(600 * ratio)), H = axis === 'x' ? Math.max(40, Math.round(420 * ratio)) : 420;
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W); svg.setAttribute('height', H);
     svg.dataset.hh = String(hh); svg.dataset.ratio = String(ratio);
     var b = h.breaks, lo = b[0], span = b[b.length - 1] - lo, max = Math.max.apply(null, h.density) || 1, pad = 18;
@@ -261,7 +263,7 @@
       'hy <- hist(i2, breaks = ' + rBreaks(st.ybreaks, s.y) + ', plot = FALSE)',
       'stopifnot(identical(as.numeric(hx$counts), c(' + s.x.counts.join(', ') + ')), identical(as.numeric(hy$counts), c(' + s.y.counts.join(', ') + ')))',
       'cat("bin counts match the page\\n")');
-    if (!m.sampled) L.push('plot(g, xhist = ' + (st.xhist ? 'TRUE' : 'FALSE') + ', yhist = ' + (st.yhist ? 'TRUE' : 'FALSE') + ', hh = ' + st.hh +
+    if (!m.sampled) L.push('plot(g, xhist = ' + (st.xhist ? 'TRUE' : 'FALSE') + ', yhist = ' + (st.yhist ? 'TRUE' : 'FALSE') + ', hh = ' + (st.hh[0] === st.hh[1] ? String(st.hh[0]) : 'c(' + st.hh[0] + ', ' + st.hh[1] + ')') +
       ', breaks = list(' + rBreaks(st.xbreaks, s.x) + ', ' + rBreaks(st.ybreaks, s.y) + '))');
     return L.join('\n') + '\n';
   }

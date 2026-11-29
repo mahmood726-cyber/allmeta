@@ -41,22 +41,14 @@
     if (lo + 1 >= n) return sorted[n - 1];
     return sorted[lo] + (h - lo) * (sorted[lo + 1] - sorted[lo]);
   }
-  // Fixed-point text as R formatC(x, format = "f", digits = d) (C printf): the exact binary value rounded to d decimals,
-  // exact ties to even. Number#toFixed rounds exact ties up (0.03125 -> 0.0313 where R prints 0.0312).
+  // Fixed-point text as R 4.6.0 formatC(x, format = "f", digits = d) prints it (as print.gosh.rma via fmtx): the double
+  // product |x| * 10^d rounded half-to-even, sign kept (also for -0). Measured on this R build (lane p13v r/ties.out,
+  // r/fmt.json): formatC(0.03125, digits=4) = 0.0312 (toFixed: 0.0313), formatC(0.00025, digits=4) = 0.0002.
   function formatFixed(v, d) {
     if (!Number.isFinite(v)) return String(v);
-    var neg = v < 0 || Object.is(v, -0), dv = new DataView(new ArrayBuffer(8));
-    dv.setFloat64(0, Math.abs(v));
-    var hi = dv.getUint32(0), bexp = (hi >>> 20) & 0x7ff;
-    var mant = (BigInt(hi & 0xfffff) << BigInt(32)) | BigInt(dv.getUint32(4)), e;
-    if (bexp === 0) e = -1074; else { mant = mant | (BigInt(1) << BigInt(52)); e = bexp - 1075; }
-    var n = mant * (BigInt(10) ** BigInt(d)), q, twice, den;
-    if (e >= 0) q = n << BigInt(e);
-    else {
-      den = BigInt(1) << BigInt(-e); q = n / den; twice = (n % den) * BigInt(2);
-      if (twice > den || (twice === den && (q & BigInt(1)) === BigInt(1))) q = q + BigInt(1);
-    }
-    var t = q.toString();
+    var neg = v < 0 || Object.is(v, -0), p = Math.abs(v) * Math.pow(10, d), f = Math.floor(p), r = p - f, q;
+    q = r > 0.5 ? f + 1 : r < 0.5 ? f : (f % 2 === 0 ? f : f + 1);
+    var t = BigInt(q).toString();
     if (d > 0) { while (t.length <= d) t = '0' + t; t = t.slice(0, t.length - d) + '.' + t.slice(t.length - d); }
     return (neg ? '-' : '') + t;
   }

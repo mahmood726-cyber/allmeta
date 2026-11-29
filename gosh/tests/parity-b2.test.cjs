@@ -145,7 +145,7 @@ test('R export: exact hex yi/sei from the parsed studies (never the textarea), m
 test('JSON snapshot: inputs as parsed, settings, memberships, bins; refused once inputs change silently', () => {
   const b = browser(); assert.ok(b.P.refresh(), status(b));
   const j = JSON.parse(b.P.json());
-  assert.equal(j.schema, 'allmeta-gosh-marginals-v1'); assert.deepEqual(j.inputs.yi, [0.1, 0.5, 0.9]); assert.equal(j.settings.hh, 0.3);
+  assert.equal(j.schema, 'allmeta-gosh-marginals-v1'); assert.deepEqual(j.inputs.yi, [0.1, 0.5, 0.9]); assert.deepEqual(j.settings.hh, [0.3, 0.3]);
   assert.deepEqual(j.subsets[6].members, [1, 2, 3]); assert.equal(j.histograms.estimate.counts.reduce((a, c) => a + c), 7);
   b.get('src').value = 'changed'; // no event
   b.tick();
