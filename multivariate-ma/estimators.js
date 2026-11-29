@@ -183,13 +183,13 @@
     var a = P[0][0], b = P[0][1], d = P[1][1], m = 0.5 * (a + d), h = Math.hypot(0.5 * (a - d), b);
     var l1 = m + h, l2 = m - h;
     if (l1 > 0) l2 = (a / l1) * d - (b / l1) * b; // l1 * l2 = det: avoids cancellation in m - h when |l1| >> |l2|
-    var neg = (l1 < 0 ? 1 : 0) + (l2 < 0 ? 1 : 0);
-    if (l1 >= SQEPS && l2 >= SQEPS) return { P: P, neg: neg };
+    var neg = (l1 < 0 ? 1 : 0) + (l2 < 0 ? 1 : 0), floored = (l1 < SQEPS ? 1 : 0) + (l2 < SQEPS ? 1 : 0);
+    if (!floored) return { P: P, neg: neg, floored: 0 };
     var v1;
     if (b !== 0) { v1 = [l1 - d, b]; } else v1 = a >= d ? [1, 0] : [0, 1];
     var n = Math.hypot(v1[0], v1[1]); v1 = [v1[0] / n, v1[1] / n]; var v2 = [-v1[1], v1[0]];
     var e1 = Math.max(l1, SQEPS), e2 = Math.max(l2, SQEPS);
-    return { P: [[e1 * v1[0] * v1[0] + e2 * v2[0] * v2[0], e1 * v1[0] * v1[1] + e2 * v2[0] * v2[1]], [e1 * v1[1] * v1[0] + e2 * v2[1] * v2[0], e1 * v1[1] * v1[1] + e2 * v2[1] * v2[1]]], neg: neg };
+    return { P: [[e1 * v1[0] * v1[0] + e2 * v2[0] * v2[0], e1 * v1[0] * v1[1] + e2 * v2[0] * v2[1]], [e1 * v1[1] * v1[0] + e2 * v2[1] * v2[0], e1 * v1[1] * v1[1] + e2 * v2[1] * v2[1]]], neg: neg, floored: floored };
   }
   // ---- MM (mvmeta.mm transcribed for X_i = I_2) ----
   function fitMM(rows) {
@@ -209,7 +209,7 @@
     if (!x) return { status: "refused", reason: "Method-of-moments linear system is singular." };
     var P1 = [[x[0], x[2]], [x[1], x[3]]], P = [[P1[0][0], 0.5 * (P1[0][1] + P1[1][0])], [0.5 * (P1[0][1] + P1[1][0]), P1[1][1]]];
     var fl = eigFloor(P), gf = gls(rows, fl.P); if (!gf) return { status: "refused", reason: "Method-of-moments fit is not finite." };
-    return { status: "ok", G: fl.P, mu: gf.mu, C: gf.C, negeigen: fl.neg };
+    return { status: "ok", G: fl.P, mu: gf.mu, C: gf.C, negeigen: fl.neg, floored: fl.floored };
   }
   // ---- VC (mvmeta.vc transcribed, vc.adj = TRUE) ----
   function invSqrt2(A) { // A^(-1/2) for a 2x2 matrix with real positive eigenvalues (I - C W_i)
@@ -221,7 +221,7 @@
     var m = 0.5 * t; return add(scal(I2, f(m)), scal(sub(A, scal(I2, m)), -0.5 * Math.pow(m, -1.5)));
   }
   function fitVC(rows) {
-    var k = rows.length, Psi = Z2, niter = 0, conv = false, g = null, neg = 0, reltol = SQEPS, sumS = [[0, 0], [0, 0]];
+    var k = rows.length, Psi = Z2, niter = 0, conv = false, g = null, neg = 0, floored = 0, reltol = SQEPS, sumS = [[0, 0], [0, 0]];
     rows.forEach(function (r) { sumS = add(sumS, S_(r)); });
     while (!conv && niter < 100) {
       var old = Psi; g = gls(rows, Psi); if (!g) return { status: "refused", reason: "Variance-components iteration is not finite." };
@@ -232,10 +232,10 @@
         var a = mv(R, e); M = add(M, [[a[0] * a[0], a[0] * a[1]], [a[1] * a[0], a[1] * a[1]]]);
       }
       var P = sub(scal(M, 1 / k), scal(sumS, 1 / k)); P = [[P[0][0], P[0][1]], [P[0][1], P[1][1]]];
-      var fl = eigFloor(P); Psi = fl.P; neg = fl.neg; niter++;
+      var fl = eigFloor(P); Psi = fl.P; neg = fl.neg; floored = fl.floored; niter++;
       conv = [0, 1].every(function (x) { return [0, 1].every(function (y) { return Math.abs(Psi[x][y] - old[x][y]) < reltol * Math.abs(Psi[x][y] + reltol); }); });
     }
-    return { status: "ok", G: Psi, mu: g.mu, C: g.C, negeigen: neg, niter: niter, converged: conv };
+    return { status: "ok", G: Psi, mu: g.mu, C: g.C, negeigen: neg, floored: floored, niter: niter, converged: conv };
   }
   // ---- per-estimator summaries ----
   function block(rows, G, mu, C, zc, mvE) {
@@ -255,9 +255,11 @@
       lo: [mu[0] - zc * se[0], mu[1] - zc * se[1]], hi: [mu[0] + zc * se[0], mu[1] + zc * se[1]], blup: blup, ranef: ranef };
   }
   function residuals(rows, G, mu, C) {
-    var tiny = 100 * EPS, out = { raw: [], pearson: [], std: [], stdSE: [], X2: [] };
+    // metafor zeroes |e| < 100*eps in absolute terms, which wipes out every residual of data on a tiny scale; the cut-off
+    // here is relative to the outcome's marginal SD, so residuals do not depend on the units of the outcomes.
+    var out = { raw: [], pearson: [], std: [], stdSE: [], X2: [] };
     rows.forEach(function (r) {
-      var e = [r.y[0] - mu[0], r.y[1] - mu[1]].map(function (x) { return Math.abs(x) < tiny ? 0 : x; }), M = add(S_(r), G), Ve = sub(M, C);
+      var M = add(S_(r), G), Ve = sub(M, C), e = [r.y[0] - mu[0], r.y[1] - mu[1]].map(function (x, j) { return Math.abs(x) < 100 * EPS * Math.sqrt(M[j][j]) ? 0 : x; });
       var se = [Math.sqrt(Ve[0][0]), Math.sqrt(Ve[1][1])], Vi = inv2(Ve);
       out.raw.push(e); out.pearson.push([e[0] / Math.sqrt(M[0][0]), e[1] / Math.sqrt(M[1][1])]);
       out.stdSE.push(se); out.std.push([e[0] / se[0], e[1] / se[1]]);
@@ -301,10 +303,10 @@
     if (ml && gm) { out.estimators.ML = block(rows, ml.G, gm.mu, gm.C, zc, mvE); out.estimators.ML.logLik = ml.logLik; out.estimators.ML.boundary = ml.boundary; }
     else out.estimators.ML = { status: "refused", reason: "ML fit did not produce finite results." };
     var mm = fitMM(rows);
-    if (mm && mm.status === "ok") { out.estimators.MM = block(rows, mm.G, mm.mu, mm.C, zc, mvE); out.estimators.MM.negeigen = mm.negeigen; }
+    if (mm && mm.status === "ok") { out.estimators.MM = block(rows, mm.G, mm.mu, mm.C, zc, mvE); out.estimators.MM.negeigen = mm.negeigen; out.estimators.MM.floored = mm.floored; }
     else out.estimators.MM = mm || { status: "refused", reason: "Method-of-moments fit is not finite." };
     var vc = fitVC(rows);
-    if (vc.status === "ok") { out.estimators.VC = block(rows, vc.G, vc.mu, vc.C, zc, mvE); out.estimators.VC.negeigen = vc.negeigen; out.estimators.VC.niter = vc.niter; out.estimators.VC.converged = vc.converged; }
+    if (vc.status === "ok") { out.estimators.VC = block(rows, vc.G, vc.mu, vc.C, zc, mvE); out.estimators.VC.negeigen = vc.negeigen; out.estimators.VC.floored = vc.floored; out.estimators.VC.niter = vc.niter; out.estimators.VC.converged = vc.converged; }
     else out.estimators.VC = vc;
     out.resid = residuals(rows, fit.G, fit.mu, fit.muVcov);
     return out;
@@ -363,13 +365,15 @@
     ].join("\n");
   }
 
-  // The "Note" cell of the estimator table. Unlike R's print/summary of mvmeta (which says nothing), it states when
-  // negative eigenvalues of a moment / VC estimate were raised to sqrt(eps) and whether VC converged.
+  // The "Note" cell of the estimator table. R's summary.mvmeta prints "Truncated estimate - N negative eigenvalues set
+  // to 0", counting only negative eigenvalues and naming 0, whereas mvmeta raises every eigenvalue below sqrt(eps)
+  // (negative or small positive) to sqrt(eps). This note states that count and the negative count, and for VC the
+  // iterations and convergence, which R's summary does not print.
   function fmt4(x) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(4) : "\u2014"; }
   function describe(m, e) {
     if (m === "REML") return e.logLik != null ? "logLik " + fmt4(e.logLik) : "";
     if (m === "ML") return "logLik " + fmt4(e.logLik);
-    var s = "negative eigenvalues set to sqrt(eps): " + e.negeigen;
+    var s = "eigenvalues raised to sqrt(eps): " + e.floored + " (negative: " + e.negeigen + ")";
     if (m === "VC") s += "; iterations " + e.niter + (e.converged ? ", converged" : ", NOT converged (maximum 100 reached)");
     return s;
   }

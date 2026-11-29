@@ -100,10 +100,12 @@
     el('plus-status').textContent = res && res.status === 'ok' ? 'Sweep not run for the current data.' : 'Sweep unavailable: ' + (res ? res.reason : 'no data');
     renderTexts();
   }
+  // A blank field is not a number (Number('') would be 0): it is refused by makeGrid like a non-numeric one.
+  function num(v) { return String(v).trim() === '' ? NaN : Number(v); }
   function runSweep() {
     clearSweep();
     if (!state.parsed) return null;
-    var g = P.makeGrid(Number(el('plus-from').value), Number(el('plus-to').value), Number(el('plus-step').value));
+    var g = P.makeGrid(num(el('plus-from').value), num(el('plus-to').value), num(el('plus-step').value));
     if (g.error) { el('plus-status').textContent = 'Refused: ' + g.error; return null; }
     if (state.parsed.rows.length < 2) { el('plus-status').textContent = 'Refused: at least two complete studies are required.'; return null; }
     state.grid = g.grid; state.sweep = P.sweep(state.parsed, g.grid);
@@ -119,7 +121,7 @@
       sweep: s.sweep && s.sweep.map(function (x) { return x.status === 'ok' ? { rhoW: x.rhoW, status: 'ok', mu: x.fit.mu, muSE: x.fit.muSE, muVcov: x.fit.muVcov, G: x.fit.G, rho: x.fit.rho, logLik: x.fit.logLik, z: x.tests.map(function (t) { return t.z; }), p: x.tests.map(function (t) { return t.p; }), boundary: x.boundary, diagnostic: x.fit.diagnostic } : x; }) || null };
   }
   function rScript() {
-    var g = state.grid || P.makeGrid(Number(el('plus-from').value), Number(el('plus-to').value), Number(el('plus-step').value)).grid;
+    var g = state.grid || P.makeGrid(num(el('plus-from').value), num(el('plus-to').value), num(el('plus-step').value)).grid;
     return P.rScript(state.parsed, g, { build: build() });
   }
   var page = window.AlmMvPage;

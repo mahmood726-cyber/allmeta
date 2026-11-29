@@ -129,7 +129,10 @@ test('P1-1 the note counts every eigenvalue raised to sqrt(eps), negative or sma
   assert.equal(b.estimators.MM.floored, 0); assert.equal(est.describe('MM', b.estimators.MM), 'eigenvalues raised to sqrt(eps): 0 (negative: 0)');
 });
 test('P2a residuals are scale-invariant: no absolute 100*eps cut-off (berkey98 x 1e-13)', () => {
-  const rs = scaled(1e-13), r = est.compute(rs, fitOf(rs), 95), base = est.compute(rows, fit, 95);
+  // the page fit rescaled exactly (G c^2, mu c, vcov c^2), so the test isolates the residual code from the optimiser
+  const c = 1e-13, rs = scaled(c), sq = M => M.map(row => row.map(x => x * c * c));
+  const fc = Object.assign({}, fit, { G: sq(fit.G), mu: fit.mu.map(x => x * c), muVcov: sq(fit.muVcov), muSE: fit.muSE.map(x => x * c) });
+  const r = est.compute(rs, fc, 95), base = est.compute(rows, fit, 95); assert.equal(r.status, 'ok');
   for (let i = 0; i < rows.length; i++) for (let j = 0; j < 2; j++) {
     assert.ok(r.resid.raw[i][j] !== 0, 'raw ' + i + j);
     near(r.resid.pearson[i][j], base.resid.pearson[i][j], 1e-6, 'pearson ' + i + j);
