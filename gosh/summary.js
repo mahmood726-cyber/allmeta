@@ -41,14 +41,23 @@
     if (lo + 1 >= n) return sorted[n - 1];
     return sorted[lo] + (h - lo) * (sorted[lo + 1] - sorted[lo]);
   }
-  // Fixed-point text as R 4.6.0 formatC(x, format = "f", digits = d) prints it (as print.gosh.rma via fmtx): the double
-  // product |x| * 10^d rounded half-to-even, sign kept (also for -0). Measured on this R build (lane p13v r/ties.out,
-  // r/fmt.json): formatC(0.03125, digits=4) = 0.0312 (toFixed: 0.0313), formatC(0.00025, digits=4) = 0.0002.
+  // Fixed-point text as R 4.6.0 formatC(x, format = "f", digits = d) prints it (print.gosh.rma via fmtx): the exact
+  // binary value, cut after 19 decimals, then rounded half-to-even; sign kept (also for -0). Measured on this R build
+  // (lane p13v r/fmt.json: 12,018 of 12,018 values x digits 2/3/4 match; cuts at 18-20 decimals all match, 17 or 21 do not).
+  // Number#toFixed differs on exact ties (0.03125 -> 0.0313; R 0.0312) and R prints 0.00025 as 0.0002.
+  var CUT = 19;
   function formatFixed(v, d) {
     if (!Number.isFinite(v)) return String(v);
-    var neg = v < 0 || Object.is(v, -0), p = Math.abs(v) * Math.pow(10, d), f = Math.floor(p), r = p - f, q;
-    q = r > 0.5 ? f + 1 : r < 0.5 ? f : (f % 2 === 0 ? f : f + 1);
-    var t = BigInt(q).toString();
+    var neg = v < 0 || Object.is(v, -0), dv = new DataView(new ArrayBuffer(8));
+    dv.setFloat64(0, Math.abs(v));
+    var hi = dv.getUint32(0), bexp = (hi >>> 20) & 0x7ff, ten = BigInt(10), two = BigInt(2), one = BigInt(1);
+    var mant = (BigInt(hi & 0xfffff) << BigInt(32)) | BigInt(dv.getUint32(4)), e;
+    if (bexp === 0) e = -1074; else { mant = mant | (one << BigInt(52)); e = bexp - 1075; }
+    var n = mant * (ten ** BigInt(CUT));
+    n = e >= 0 ? n << BigInt(e) : n / (one << BigInt(-e)); // floor(|x| * 10^CUT)
+    var sc = ten ** BigInt(CUT - d), q = n / sc, twice = (n % sc) * two;
+    if (twice > sc || (twice === sc && (q & one) === one)) q = q + one;
+    var t = q.toString();
     if (d > 0) { while (t.length <= d) t = '0' + t; t = t.slice(0, t.length - d) + '.' + t.slice(t.length - d); }
     return (neg ? '-' : '') + t;
   }
