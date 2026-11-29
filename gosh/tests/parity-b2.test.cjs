@@ -111,6 +111,7 @@ test('the validation panel R script export is not altered by this panel (existin
 test('UI: both histograms, R Sturges bins, hh figure ratio, toggles, one capture reused across settings', () => {
   const b = browser(); const s = b.P.refresh();
   assert.ok(s, status(b));
+  assert.equal(b.P.state, s, 'the public state getter returns the current histogram (not a value copied at load)');
   const x = b.get('b2-x-plot'), bars = x.children.filter(n => n.id === 'rect');
   assert.equal(bars.length, s.x.counts.length);
   assert.deepEqual(JSON.parse(JSON.stringify(s.x.breaks)), api().pretty(cap().rows.map(r => r.estimate), 4, 1)); // nclass.Sturges(7) = 4
