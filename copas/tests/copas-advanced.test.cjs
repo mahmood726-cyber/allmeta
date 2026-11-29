@@ -78,6 +78,9 @@ test('every refusal names its setting and the accepted range, and never echoes t
   assert.equal(e.field, 'rho_bound');
   assert.ok(!/</.test(e.message), 'the message must not carry the typed text (it reaches innerHTML)');
   assert.match(refuses({ rho_bound: '0' }, /rho\.bound/).message, /greater than 0 and at most 1/);
+  // R 1.5-3 (lane ref.log): 0 -> "object 'junk0' not found", -0.5 -> "subscript out of bounds": the message must not
+  // claim one error message for both.
+  assert.ok(!/"subscript out of bounds" for 0 or less/.test(refuses({ rho_bound: '0' }, /rho\.bound/).message));
 });
 
 test('engine: nlevels = 0 reaches pretty() as 0 (R) instead of becoming 10; the default stays 10', () => {
