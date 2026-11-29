@@ -844,7 +844,20 @@
     var _parFit = null, _parExport = null, _lastConversion = null;
     var TEXT_MAX = 200;
     function parEl(id) { return document.getElementById(id); }
-    function parState(st) { var p = parEl('par-panel'); if (p) p.setAttribute('data-state', st); }
+    var _convFitPending = false;
+    function parState(st) {
+      var p = parEl('par-panel'); if (p) p.setAttribute('data-state', st);
+      // A refit is pending: the previous fit's numbers must not stay downloadable (review of batch 1, P2c).
+      if (st === 'fitting') _parExport = null;
+      // The conversion message announced a fit; say how it ended (review of batch 1, P2d).
+      else if (_convFitPending) {
+        _convFitPending = false;
+        var m = parEl('conv-msg');
+        if (m && m.getAttribute('data-state') === 'converted')
+          m.textContent = m.textContent.replace(/; fitting\.$/, st === 'fitted' ? '; fitted.' :
+            '; the fit of the converted list was refused (see “Adjusted estimate”).');
+      }
+    }
     function clearKids(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
     function encNum(x) {
       if (typeof x !== 'number') return x;
@@ -968,6 +981,12 @@
     function convMsg(text, st) {
       var m = parEl('conv-msg');
       if (m) { m.textContent = text; m.setAttribute('data-state', st); }
+      if (st === 'refused') {
+        // The study list was not changed by THIS conversion, so no earlier record may describe it (review of
+        // batch 1, P2e).
+        _lastConversion = null; _convFitPending = false;
+        if (_parExport) _parExport.conversion = null;
+      }
     }
     function doConvert() {
       var out = parEl('conv-out');
@@ -1000,6 +1019,7 @@
                                                    TE: encNum(r.TE), seTE: encNum(r.seTE) }; }) } };
       convMsg('Converted ' + n.ok + ' row(s) into the study list' + (n.excluded ? ', ' + n.excluded + ' excluded' : '') +
               (n.refused ? ', ' + n.refused + ' refused' : '') + '; fitting.', 'converted');
+      _convFitPending = true;
       runDeferred();
     }
     if (parEl('conv-mode')) parEl('conv-mode').addEventListener('change', convSmOptions);
