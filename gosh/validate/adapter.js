@@ -166,7 +166,10 @@ function collectState(){
 }
 function currentState(){
  const rows=window.__almGoshParse(document.getElementById('src').value);
- if(rows.length>15&&document.getElementById('enum-mode').value!=='sample')throw Error('Live validation does not cover streamed exact results. Select Random sampling only, or use stored exact replay.');
+ // Refuse only when the result ON SCREEN is a streamed exact enumeration (live validation re-runs captured draws,
+ // so it would vouch for a different result); a sampled preview in Auto mode is what it checks (validate-gosh.spec).
+ const shown=window._almLastGosh&&window._almLastGosh();
+ if(rows.length>15&&shown&&shown.enumeration==='exact-streamed')throw Error('Live validation does not cover streamed exact results. Select Random sampling only, or use stored exact replay.');
  const snap=__almGoshValidationSnapshot();
  try {return collectState();}
  finally {__almGoshValidationRestore(snap);}
