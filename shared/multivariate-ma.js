@@ -399,9 +399,7 @@
   // Two-sided Wald test of mu = 0 using the normal distribution (as mvmeta and rma.mv with test="z").
   function zTest(mu, se) {
     if (!Number.isFinite(mu) || !Number.isFinite(se) || !(se > 0)) return { status: "refused", reason: "SE must be positive and finite" };
-    var z = mu / se;
-    if (!Number.isFinite(z)) return { status: "refused", reason: "Wald statistic overflow; rescale the inputs." };
-    var square = z * z;
+    var z = mu / se, square = z * z;
     // A finite normal statistic whose square overflows has a zero double tail.
     return { status: "ok", z: z, p: Number.isFinite(z) && square === Infinity ? 0 : chisqSF(square, 1) };
   }

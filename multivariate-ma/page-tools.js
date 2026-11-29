@@ -19,11 +19,7 @@
     try { if (clipboard && typeof clipboard.writeText === 'function') { await clipboard.writeText(text); return true; } } catch (error) { /* Try the selected-text fallback. */ }
     try { return fallback() === true; } catch (error) { return false; }
   }
-  function studyMarker(label, x, y, ink) {
-    var name = ('Study: ' + label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
-    return "<circle tabindex='0' role='img' aria-label='" + name + "' cx='" + x + "' cy='" + y + "' r='4' fill='#2c5e8a' fill-opacity='0.55' stroke='" + ink + "' stroke-width='0.6'><title>" + name + "</title></circle>";
-  }
-  var api = { studyMarker: studyMarker, copyText: copyText, copyStatus: copyStatus, sweepStatus: sweepStatus, buildIdentity: buildIdentity, exportResults: exportResults };
+  var api = { copyText: copyText, copyStatus: copyStatus, sweepStatus: sweepStatus, buildIdentity: buildIdentity, exportResults: exportResults };
   g.AlmMvPageTools = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

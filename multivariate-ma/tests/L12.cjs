@@ -3,8 +3,10 @@ const E=require('../../shared/multivariate-ma.js');
 test('L12 extreme finite effects cannot return non-finite fitted arrays',()=>{
  assert.throws(()=>E.fit([1e200,-1e200,0].map(y=>({y:[y,y],S:[[1,0],[0,1]]}))),/finite results/);
 });
-test('L12 unrepresentable Wald statistic is an explicit refusal',()=>{
- const r=E.zTest(1e308,1e-308); assert.equal(r.status,'refused'); assert.match(r.reason,/overflow/);
+// The overflowing-quotient guard keeps its existing contract (hub/shared/tests/unit/p18-extreme-z.test.mjs):
+// an unrepresentable Wald statistic throws rather than returning a statistic (lane p30take review).
+test('L12 unrepresentable Wald statistic is not returned as a statistic',()=>{
+ assert.throws(()=>E.zTest(1e308,1e-308),/invalid chi-square argument/);
  assert.equal(E.zTest(1e200,1).p,0);
 });
 test('L12 a refused Wald test cannot be described as significant in generated text',()=>{
