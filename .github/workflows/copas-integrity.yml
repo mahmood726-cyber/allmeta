@@ -63,6 +63,8 @@ jobs:
       # Batch-1 parity additions: the input forms, labels and summaries against R (meta 8.5-0).
       - run: node --test copas/tests/copas-input.test.mjs
       - run: node --test copas/tests/copas-input-review.test.mjs
+      # Batch-2 advanced settings (nlevels, levels, slope, left, rho.bound) and the R script of a fit.
+      - run: node --test copas/tests/copas-advanced.test.cjs
       # Every hermetic python suite in copas/tests, so a new file cannot be left unwired
       # (copas/tests/test_ci_wiring.py checks that this list stays complete).
       - run: python -m pytest copas/tests -q
