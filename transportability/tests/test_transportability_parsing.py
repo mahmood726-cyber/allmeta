@@ -26,6 +26,7 @@ const sb={document,console,Math,JSON,Number,String,isFinite,parseFloat};
 sb.window=sb;vm.createContext(sb);
 vm.runInContext(fs.readFileSync('shared/ma-core.js','utf8'),sb);
 vm.runInContext(fs.readFileSync('shared/transportability-v1.js','utf8'),sb);
+vm.runInContext(fs.readFileSync('transportability/page-plot.js','utf8'),sb);
 [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(m=>vm.runInContext(m[1],sb));
 const $=(id)=>document.getElementById(id);
 const DATA=["A, -0.889, 0.571, 44","B, -1.585, 0.441, 55","C, -1.348, 0.644, 42","D, -1.442, 0.141, 52","E, -0.218, 0.227, 13"].join("\n");
