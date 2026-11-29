@@ -112,13 +112,15 @@
     var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
     // Split on commas and tabs outside double quotes ("a, b" is one field; a doubled "" inside quotes is a literal
-    // quote). Each field records whether it was quoted. An unbalanced quote returns null: the line is left out.
+    // quote). A quote opens quoting only at the START of a field, so a quote inside a label or name (Smith 5" cohort)
+    // stays a literal character, as before the quote-aware parser. Each field records whether it was quoted. An
+    // opening quote that is never closed returns null: the line is left out.
     function fields(t) {
       var out = [], cur = "", q = false, quoted = false;
       for (var j = 0; j < t.length; j++) {
         var c = t[j];
         if (q) { if (c === '"') { if (t[j + 1] === '"') { cur += '"'; j++; } else q = false; } else cur += c; }
-        else if (c === '"') { q = true; quoted = true; }
+        else if (c === '"' && !quoted && cur.trim() === "") { q = true; quoted = true; cur = ""; }
         else if (c === "," || c === "\t") { out.push({ v: cur.trim(), q: quoted }); cur = ""; quoted = false; }
         else cur += c;
       }

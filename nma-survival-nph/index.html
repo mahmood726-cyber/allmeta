@@ -101,13 +101,40 @@
 
       // Every non-blank, non-comment line is an arm row. A malformed row is named and stops the fit; it is never
       // dropped while the remaining rows are pooled, and a numeric prefix ("12abc") is not read as a number
-      // (LIM-P49 L01/L02). Extra columns after the fifth are ignored, as before.
+      // (LIM-P49 L01/L02). Extra TEXT columns after the fifth are ignored, as before; a NUMBER there means a comma
+      // inside a number ("s1, A, 1, 40, 1,200" was once fitted with person-time 1, the "200" ignored, with nothing
+      // said) and the row is refused. Fields split on commas and tabs outside "double quotes".
       var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+      // Split on commas and tabs outside "double quotes" ("" inside quotes is one "); a quote opens quoting only at
+      // the START of a field, so a quote inside a label (A"B) stays a literal character, as before. Trailing empty
+      // fields are dropped ("S1," is "S1"). f.quoted[j]: field j was quoted; f.open: an opening quote never closed.
+      function fields(t) {
+        var out = [], quoted = [], cur = "", q = false, wasQ = false;
+        for (var j = 0; j < t.length; j++) {
+          var c = t[j];
+          if (q) { if (c !== '"') cur += c; else if (t[j + 1] === '"') { cur += '"'; j++; } else q = false; }
+          else if (c === '"' && !wasQ && cur.trim() === "") { q = true; wasQ = true; cur = ""; }
+          else if (c === "," || c === "\t") { out.push(cur.trim()); quoted.push(wasQ); cur = ""; wasQ = false; }
+          else cur += c;
+        }
+        out.push(cur.trim()); quoted.push(wasQ);
+        while (out.length > 1 && out[out.length - 1] === "" && !quoted[out.length - 1]) { out.pop(); quoted.pop(); }
+        out.quoted = quoted; out.open = q;
+        return out;
+      }
+      // An unquoted number in the first non-empty field after the last numeric field means a comma inside a
+      // number: "0,4, 0,1", "0,4, 0.1", "1,200, 0.5" and "0.5, 1,200" all split into one number too many.
+      function strayNumber(f, from) {
+        for (var j = from; j < f.length; j++) if (f[j] !== "") return !f.quoted[j] && NUM.test(f[j]);
+        return false;
+      }
       function parse(text) {
         var rows = [], errors = [];
         text.split(/\r?\n/).forEach(function (ln, i) {
           ln = ln.trim(); if (!ln || ln.charAt(0) === "#") return;
-          var p = ln.split(/[,\t]/).map(function (x) { return x.trim(); }), where = "Line " + (i + 1) + ": ";
+          var p = fields(ln), where = "Line " + (i + 1) + ": ";
+          if (p.open) { errors.push(where + "a double quote is not closed"); return; }
+          if (strayNumber(p, 5)) { errors.push(where + "a number after person-time: a comma inside a number (1,200 or 0,5)? Use a decimal point and no thousands separator; quote a label that contains a comma"); return; }
           if (p.length < 5) { errors.push(where + "needs 5 fields (study, treatment, interval, events, person-time)"); return; }
           if (!p[0] || !p[1] || !p[2]) { errors.push(where + "study, treatment and interval must not be empty"); return; }
           var ev = NUM.test(p[3]) ? Number(p[3]) : NaN, pt = NUM.test(p[4]) ? Number(p[4]) : NaN;
