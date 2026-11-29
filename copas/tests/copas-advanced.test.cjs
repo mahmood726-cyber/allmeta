@@ -104,6 +104,15 @@ test('advantage: supplied levels with no contour line are refused with the surfa
   assert.equal(ADV.noContourReason(CC.copas(Object.assign({ TE: E2.TE, seTE: E2.seTE, ngrid: 5 }, ADV.engineArgs(inRange))), inRange), null);
 });
 
+test('advantage: an nlevels whose pretty() levels give no contour line is refused too (R stops; default path unchanged)', () => {
+  // Lane corpus item K10 (seed 26113010): R 1.5-3 copas(nlevels = 0) stops with "subscript out of bounds";
+  // on the page's surface (0.1029 to 0.1932) pretty(n = 0) gives levels 0.1 and 0.2 and no contour line.
+  const fit = { refused: null, n_contour_lines: 0, TE_contour: [0.1029, 0.1931] };
+  assert.match(ADV.noContourReason(fit, { nlevels: 0 }) || '', /no contour line/);
+  assert.equal(ADV.noContourReason(fit, {}), null, 'a default fit is never refused here (displayed output unchanged)');
+  assert.equal(ADV.noContourReason(Object.assign({}, fit, { n_contour_lines: 2 }), { nlevels: 0 }), null);
+});
+
 function script(extra) {
   return ADV.rScript(Object.assign({
     TE: [0.1, -0.30000000000000004, 1e-7], seTE: [0.2, 0.3, 0.4],
