@@ -83,7 +83,7 @@
       "    chk(\"modification path (1 = identical)\", as.numeric(same_path), 1, 0)",
       "    if (!same_path) { cat(\"   R path:   \", r_path, \"\n\"); cat(\"   page path:\", page_path, \"\n\") }",
       "  } else cat(\"Page reports no FI for a non-significant result; R frag.ma FI =\", fm$FI, \"(\", fm$dir, \") -- not compared.\n\")",
-      "  verdict()",
+      "  if (page$sig) verdict() else { cat(\"partial: non-significant FI/FQ/path NOT checked\\n\"); verdict() }",
       "} else {",
       "  cat(\"PACKAGE NOT AVAILABLE: 'fragility' is not installed in this R (it is not in the allmeta WebR bundle).\n\")",
       "  cat(\"FI, FQ, direction and the modification path were NOT checked. Download the R script and run it in\n\")",
@@ -113,11 +113,12 @@
     if (!host) return false;
     var bs = "padding:.4rem .8rem;border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:inherit";
     host.innerHTML = '<h2 style="margin-top:1rem">Check in R</h2>' +
+      '<p class="hint">Checks stored unrounded values at half a displayed decimal unit, not rendered text; does not replay the archive gate. WebR checks the pooled estimate, interval and significance only. FI, FQ, direction and path need desktop R with fragility and metafor. Path comparison is strict and can differ after near-ties. Non-significant FI is not compared.</p>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap">' +
-      '<button type="button" id="rcheck-dl" style="' + bs + '" title="Download an R script that refits the current analysis with metafor + fragility::frag.ma and compares every displayed number">Download R script</button>' +
-      '<button type="button" id="rcheck-webr" style="' + bs + '" title="Run the same R script in your browser (WebR; first run downloads R, a few minutes)">Verify in R (WebR)</button></div>' +
+      '<button type="button" id="rcheck-dl" style="' + bs + '" title="Download an R script that refits the current analysis with metafor + fragility::frag.ma and compares stored values at display-scale tolerances">Download R script</button>' +
+      '<button type="button" id="rcheck-webr" style="' + bs + '" title="Run the same R script in your browser (WebR; first run downloads R, a few minutes)">WebR: pooled check only</button></div>' +
       '<div id="rcheck-status" class="note" role="status" style="margin-top:.4rem"></div>' +
-      '<pre id="rcheck-out" style="white-space:pre-wrap;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;max-height:28rem;overflow:auto;display:none"></pre>';
+      '<pre id="rcheck-out" tabindex="0" aria-label="R comparison output" style="white-space:pre-wrap;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;max-height:28rem;overflow:auto;display:none"></pre>';
     var status = host.querySelector("#rcheck-status"), out = host.querySelector("#rcheck-out");
     resets.push(function () { verifyGen++; status.textContent = ""; out.textContent = ""; out.style.display = "none"; host.querySelector("#rcheck-webr").disabled = false; });
     host.querySelector("#rcheck-dl").addEventListener("click", function () {
