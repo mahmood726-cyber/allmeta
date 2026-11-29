@@ -69,7 +69,7 @@
       <h2>Contrasts (two-arm trials)</h2>
       <label><span class="lbl">One contrast per line: <code>trtA, trtB, effect, SE</code> (effect = trtB vs trtA, analysis scale e.g. logOR)</span>
         <textarea id="data" spellcheck="false" aria-label="Network contrasts, one per line: trtA, trtB, effect, SE"></textarea>
-        <span class="hint">Optional 5th field = study label (may contain commas; a label made only of numbers and commas, e.g. 12, 3, must be "quoted" or the line is left out as decimal commas; a label on more than one contrast marks a multi-arm study, which is refused). Decimal point, not comma. Lines starting with # are ignored. The network must be connected; ≥ (treatments − 1) contrasts.</span>
+        <span class="hint">Optional 5th field = study label: everything after the SE, so it may contain commas (Smith 2010, dose 1 and Smith 2010, dose 2 are two studies: give every contrast of one trial the same label; a label on more than one contrast marks a multi-arm study, which is refused). Decimal point, not comma: a line that could also be read with a decimal or thousands comma (0,4, 0,1 or 0.5, 1,200) is left out; quote the numbers to be explicit. Fields may be quoted (a doubled "" is a literal quote; quoted numbers are read); a line with an unbalanced quote is left out. Lines starting with # are ignored. The network must be connected; ≥ (treatments − 1) contrasts.</span>
       </label>
       <div style="display:flex;gap:0.6rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap">
         <button type="button" id="btn-run" class="primary">Fit network</button>
@@ -111,30 +111,49 @@
     // Whole-field decimal numbers only: parseFloat prefix-parsed "0.5oops" as 0.5.
     var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
-    function fields(t) {   // split on commas and tabs, keeping "double-quoted, fields" together
-      var out = [], cur = "", q = false;
+    // Split on commas and tabs outside double quotes ("a, b" is one field; a doubled "" inside quotes is a literal
+    // quote). Each field records whether it was quoted. An unbalanced quote returns null: the line is left out.
+    function fields(t) {
+      var out = [], cur = "", q = false, quoted = false;
       for (var j = 0; j < t.length; j++) {
         var c = t[j];
-        if (c === '"') q = !q;
-        else if ((c === "," || c === "\t") && !q) { out.push(cur.trim()); cur = ""; }
+        if (q) { if (c === '"') { if (t[j + 1] === '"') { cur += '"'; j++; } else q = false; } else cur += c; }
+        else if (c === '"') { q = true; quoted = true; }
+        else if (c === "," || c === "\t") { out.push({ v: cur.trim(), q: quoted }); cur = ""; quoted = false; }
         else cur += c;
       }
-      out.push(cur.trim());
+      if (q) return null;
+      out.push({ v: cur.trim(), q: quoted });
       return out;
+    }
+    // A line is ambiguous when it can ALSO be read with a decimal (or thousands) comma inside the effect or the SE:
+    // two adjacent unquoted fields "integer" + "digits" merged into one number ("0,4", "1,200") giving a valid
+    // effect and a positive SE. "A, B, 0,4, 0,1", "A, B, 0,4, 0.1", "A, B, 0.4, 0,1", "A, B, 0.5, 1,200" were read
+    // silently as effect 0 / SE 4 / SE 0 / SE 1; they are left out and named. "A, B, 0.4, 0.1, 1" (study 1) has
+    // no such reading and is kept. Quoting the numbers ("-1", "2") removes the other reading.
+    function joined(x, y) {
+      return x && y && !x.q && !y.q && /^[+-]?\d+$/.test(x.v) && /^\d+$/.test(y.v) ? num(x.v + "." + y.v) : NaN;
+    }
+    function decimalCommaReading(F) {
+      var e = joined(F[2], F[3]);
+      if (isFinite(e)) { var s = joined(F[4], F[5]); if (!isFinite(s)) s = F[4] ? num(F[4].v) : NaN; if (s > 0) return true; }
+      var s2 = joined(F[3], F[4]);
+      return F[2] != null && isFinite(num(F[2].v)) && s2 > 0;
     }
     function parse(text) {
       var rows = [], order = [], seen = Object.create(null), errs = [];
       var perStudy = Object.create(null), studies = [];
       text.split(/\r?\n/).forEach(function (l, i) {
         var t = l.trim(); if (!t || t[0] === "#") return;
-        // Fields: trtA, trtB, effect, SE, then an optional study label = everything after the SE (it may contain
-        // commas, quoted or not: "Smith, 2010"). A line with more than 5 fields whose 5th AND 6th fields are
-        // numbers is not in that shape: decimal commas ("A, B, 0,4, 0,1", once read as effect 0, SE 4, study "0",
-        // with nothing said). It is left out and named; a label made only of numbers and commas must be quoted.
-        var f = fields(t);
-        var a = f[0], b = f[1], y = num(f[2]), se = num(f[3]), st = f.slice(4).join(", ");
-        var decComma = f.length > 5 && NUM.test(f[4]) && NUM.test(f[5]);
-        if (decComma || !a || !b || a === b || !isFinite(y) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
+        // Fields: trtA, trtB, effect, SE, then an optional study label = the non-empty fields after the SE, spacing
+        // normalised, joined by ", " (so "S1" = "S1," and "Smith, 2010" = "Smith,2010"; trailing ",," is no label).
+        var F = fields(t);
+        if (!F) { errs.push("line " + (i + 1)); return; }
+        var f = F.map(function (x) { return x.v; });
+        var a = f[0], b = f[1], y = num(f[2]), se = num(f[3]);
+        var st = F.slice(4).filter(function (x) { return x.v !== ""; })
+          .map(function (x) { return x.v.replace(/\s+/g, " "); }).join(", ");
+        if (decimalCommaReading(F) || !a || !b || a === b || !isFinite(y) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
         [a, b].forEach(function (tt) { if (!seen[tt]) { seen[tt] = 1; order.push(tt); } });
         if (st) { if (!perStudy[st]) { perStudy[st] = 0; studies.push(st); } perStudy[st]++; }
         rows.push({ trtA: a, trtB: b, yi: y, sei: se });
