@@ -99,7 +99,7 @@
         <button type="button" id="export-csv" class="ghost" disabled>Download results CSV</button>
         <button type="button" id="export-r" class="ghost" disabled>Download package R script</button>
       </div>
-      <p class="hint">The package script requires an existing poth 0.3-0 installation. Its uncentred formula can differ for off-centre scores; it prints the stored page result separately. The base-R check below reproduces the page formula. Package replay is TO_CHECK_IN_R on this validation machine.</p>
+      <p class="hint">The package script requires an existing poth 0.3-0 installation. Its uncentred formula can differ for off-centre scores; it prints the stored page result separately. The base-R check below reproduces the page formula. The poth 0.3-0 reference manual documents <code>poth(x, se = NULL, small.values, pooled, trts = NULL)</code> with no input checks for score range or missing values and no file import or result export; this page refuses out-of-range, malformed and duplicate entries by line (read from the CRAN manual; the package is not installed here, so the replay script was not run).</p>
       <p id="transfer-status" role="status" aria-live="polite"></p>
     </section>
   </main>
