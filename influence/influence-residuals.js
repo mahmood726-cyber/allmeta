@@ -133,7 +133,6 @@
     p('R <- list(rstudent_resid = rs$resid, rstudent_se = rs$se, rstudent_z = rs$z, rstandard_resid = st$resid, rstandard_se = st$se, rstandard_z = st$z,');
     p('  cond_resid = cd$resid, cond_se = cd$se, cond_z = cd$z, response = residuals(res, type = "response"), pearson = residuals(res, type = "pearson"),');
     p('  hat_matrix = c(t(hatvalues(res, type = "matrix"))), weight_matrix = c(t(weights(res, type = "matrix"))))');
-    p('A <- list(');
     var parts = FIELDS.map(function (f) { return '  ' + f + ' = ' + vec(o.studies.map(function (s) { return num(s[f]); })); });
     if (o.hat_matrix && o.weight_matrix) {
       parts.push('  hat_matrix = ' + vec([].concat.apply([], o.hat_matrix).map(num)));
@@ -142,7 +141,7 @@
       p('hat_row <- ' + vec(o.hat_row.map(num)) + '; weight_diagonal <- ' + vec(o.weight_diagonal.map(num)));
       parts.push('  hat_matrix = rep(hat_row, ' + o.input.length + ')', '  weight_matrix = c(diag(weight_diagonal))');
     }
-    p(parts.join(',\n') + ')');
+    p('A <- list(\n' + parts.join(',\n') + ')');
     p('bad <- 0; n <- 0; worst <- 0');
     p('for (q in names(A)) { a <- as.numeric(A[[q]]); r <- as.numeric(R[[q]]); stopifnot(length(a) == length(r))');
     p('  for (i in seq_along(a)) { n <- n + 1');

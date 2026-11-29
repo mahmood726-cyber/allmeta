@@ -179,7 +179,10 @@ test('export above k = 200: full matrices replaced by their exact generators (co
   assert.equal(o.hat_matrix, null); assert.equal(o.weight_matrix, null);
   assert.deepEqual(o.hat_row, w.map(x => x / S)); assert.deepEqual(o.weight_diagonal, w);
   const s = M.buildR(o);
-  assert.match(s, /rep\(hat_row, 201\)/); assert.ok(s.length < 200000, 'script size ' + s.length);
+  assert.match(s, /rep\(hat_row, 201\)/);
+  const iGen = s.indexOf('\nhat_row <- '), iList = s.indexOf('\nA <- list(');
+  assert.ok(iGen >= 0 && iList >= 0 && iGen < iList, 'generators must be assigned before A <- list( opens (Codex review P1)');
+  assert.ok(s.length < 200000, 'script size ' + s.length);
   const small = M.exportObject(run(fixture()), 'v');
   assert.deepEqual(small.hat_row, small.hat_matrix[0]); assert.deepEqual(small.weight_diagonal, [1, 1, 1]);
 });
