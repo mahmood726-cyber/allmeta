@@ -21,6 +21,7 @@ class MockMarkovEngine {
                 drug_a: {
                     total_costs: 50000,
                     total_qalys: 3.5,
+                    life_years: 4.2,   // the real MarkovEngine always returns it (src/engine/markov.js); the run now checks it is finite
                     computation_time_ms: 12,
                     trace: {
                         cycles: [0, 1, 2],
@@ -30,6 +31,7 @@ class MockMarkovEngine {
                 soc: {
                     total_costs: 20000,
                     total_qalys: 2.8,
+                    life_years: 3.6,
                     computation_time_ms: 10,
                     trace: {
                         cycles: [0, 1, 2],

@@ -2,7 +2,7 @@ const {test}=require('node:test'); const assert=require('node:assert/strict');
 const {harness,project}=require('./lane-harness.cjs');
 test('PSA rejects empty or fractional iteration counts',async()=>{
  const {PSAEngine}=harness();
- for(const iterations of [0,1,1.5]) await assert.rejects(new PSAEngine({iterations}).run(project()),/at least two iterations/);
+ for(const iterations of [0,1.5,-1]) await assert.rejects(new PSAEngine({iterations}).run(project()),/at least one/);  // 1 is allowed: tests/engine/psa.test.js 'single iteration does not crash'
 });
 test('EVPI refuses empty, unpaired and nonfinite draws',()=>{
  const {EVPICalculator}=harness(); const e=new EVPICalculator();

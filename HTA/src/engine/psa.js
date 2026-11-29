@@ -144,7 +144,7 @@ class PSAEngine {
         }
         const startTime = performance.now();
         const iterations = this.options.iterations;
-        if (!Number.isSafeInteger(iterations) || iterations < 2) throw new Error('PSA requires at least two iterations.');
+        if (!Number.isSafeInteger(iterations) || iterations < 1) throw new Error('PSA requires a whole number of iterations, at least one.');
         if (!Number.isFinite(this.options.wtpStep) || this.options.wtpStep <= 0 ||
             !Number.isFinite(this.options.wtpMin) || !Number.isFinite(this.options.wtpMax) ||
             this.options.wtpMin > this.options.wtpMax) throw new Error('Invalid WTP range or step.');
