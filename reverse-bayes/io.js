@@ -55,7 +55,7 @@
     ["rz","rtau","rint","rlim","rps","statement"].forEach(function (id) {displayed[id] = document.getElementById(id).textContent;});
     var payload = JSON.parse(JSON.stringify({
       app:"reverse-bayes", interfaceVersion:"P26-io-1", build:global.AlmBuildInfo || {version:"unknown"},
-      referencePackage:{name:"ReplicationSuccess", version:"1.3.3", verification:"TO_CHECK_IN_R"},
+      referencePackage:{name:"ReplicationSuccess", version:"1.3.3", verification:"reference manual only; package not executed for this export"},
       settings:{ciLevel:0.95, alternative:"two.sided", intrinsicType:"Held", alpha:snapshot.alpha},
       analysis:snapshot, displayed:displayed,
       provenance:"A zero build SHA denotes an unstamped checkout; checksum detects content changes, not authenticity."
