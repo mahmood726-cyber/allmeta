@@ -19,6 +19,17 @@
     if (!(out.alpha > 0 && out.alpha < 0.5)) fail("alpha", "must be greater than 0 and less than 0.5.");
     return out;
   }
+  function intervalWarning(values) {
+    var transform = values.scale === "ratio" ? Math.log : function (x) { return x; };
+    var lo = transform(values.lo), hi = transform(values.hi), est = transform(values.est);
+    var half = hi / 2 - lo / 2, midpoint = lo / 2 + hi / 2;
+    // Advisory threshold: displacement above 1% of the half-width, plus floating-point noise.
+    // This is a declared display heuristic, not a statistical test or a refusal.
+    var tolerance = Math.max(0.01 * half, 16 * Number.EPSILON * Math.max(Math.abs(lo), Math.abs(hi), Math.abs(est)));
+    return Math.abs(est - midpoint) > tolerance
+      ? "Estimate is not centred in its interval on the analysis scale. The normal symmetric-CI assumption may not hold; check the interval method or rounding. Results still use the full interval width."
+      : "";
+  }
   function parseCSV(text) {
     if (text.length > 65536) throw new Error("CSV exceeds the 64 KiB text limit.");
     var lines = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
@@ -78,7 +89,7 @@
     a.href=url; a.download=name; document.body.appendChild(a); a.click();
     setTimeout(function () {document.body.removeChild(a); URL.revokeObjectURL(url);}, 0);
   }
-  global.RevBayesIO = {validate:validate, parseCSV:parseCSV, receipt:receipt, toCSV:toCSV};
+  global.RevBayesIO = {intervalWarning:intervalWarning, validate:validate, parseCSV:parseCSV, receipt:receipt, toCSV:toCSV};
   global.RevBayesIO.bind = function () {
     var $ = function (id) {return document.getElementById(id);};
     function fail(error) {
