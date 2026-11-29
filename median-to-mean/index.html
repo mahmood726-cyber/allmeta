@@ -35,6 +35,10 @@
     label { display: block; font-size: 0.85rem; margin-bottom: 0.6rem; }
     label .lbl { display: block; margin-bottom: 0.15rem; }
     label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    textarea { width:100%; min-height:7rem; font:inherit; color:var(--ink); background:var(--input-bg); }
+    :focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    [aria-invalid="true"] { border:2px solid var(--warn); }
+    #input-check:empty { display:none; }
     input, select { width: 100%; padding: 0.38rem 0.55rem; border: 1px solid var(--border);
                     background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem 0.75rem; }
@@ -92,18 +96,31 @@
           <label><span class="lbl">max (b)</span><input id="b" type="number" step="any" value="9.9" aria-label="max (b)"></label>
         </div>
       </fieldset>
+      <p id="input-help">Enter the fields required by the scenario. Missing, non-finite, unordered and tied quantiles are flagged by field (the estimates are still shown, as before); a flagged analysis cannot be downloaded as a results file.</p>
+      <details><summary>Paste or upload a CSV summary</summary>
+        <p id="csv-help">One header and one data row. Fields: n,a,q1,m,q3,b; optional scenario (C1/C2/C3). Omit unused quantiles to detect the scenario. Comma, semicolon and tab separators are accepted. Use decimal points: decimal commas are refused, never guessed.</p>
+        <label for="csv-input">CSV summary</label><textarea id="csv-input" aria-describedby="csv-help" spellcheck="false" placeholder="n,q1,m,q3&#10;50,3.5,4.8,6.1"></textarea>
+        <button type="button" id="btn-import">Import pasted CSV</button>
+        <label for="csv-file">Upload CSV (up to 100 KB)</label><input id="csv-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" aria-describedby="csv-help">
+        <p id="import-status" role="status" aria-live="polite"></p>
+      </details>
       <button type="button" id="btn-run" class="primary" style="width:100%">Estimate</button>
     </section>
 
     <section class="panel">
       <h2>Estimated mean and SD</h2>
-      <div id="warn-slot" aria-live="polite"></div>
+      <div id="warn-slot" role="status" aria-live="polite" tabindex="-1"></div>
+      <p id="input-check" class="note" role="status" aria-live="polite"></p>
       <table id="results" aria-live="polite">
         <thead>
           <tr><th>Source</th><th>Formula</th><th>Mean</th><th>SD</th></tr>
         </thead>
         <tbody id="results-body"></tbody>
       </table>
+      <p>Beyond metaBLUE 1.0.0: its reference manual documents Luo.mean(X, n, type) and Wan.std(X, n, type) with X only as "a vector of ordered summary statistics", and no input checks, CSV input or result export. This page flags missing, unordered and tied quantiles by field, reads a CSV summary with line-specific errors, and downloads all results with inputs, settings, version and a SHA-256 checksum.</p>
+      <button type="button" id="export-json">Download analysis JSON</button>
+      <button type="button" id="export-csv">Download analysis CSV</button>
+      <p id="export-status" role="status" aria-live="polite">Exports describe the last estimated inputs, including all result rows. Press Estimate after editing. The checksum detects changes; it is not a signature or statistical validation.</p>
       <h2 style="margin-top:1rem">Estimate comparison</h2>
       <svg id="plot" viewBox="0 0 600 220" role="img" aria-label="Estimated mean (square) with a bar from mean minus SD to mean plus SD for each estimator; the bars show the estimated SD, not confidence intervals. The values are in the table above."></svg>
       <h2 style="margin-top:1rem">Check these numbers in R</h2>
@@ -120,6 +137,7 @@
   <footer>
     Formulas: Wan et al., BMC Med Res Methodol 2014 (for mean &amp; SD from C1/C2/C3). Luo et al., Stat Methods Med Res 2018 (refined mean for C1/C2/C3). Shi et al., Res Synth Methods 2020 (refined SD for C1; C3 uses Wan's SD). Use Luo-for-mean and Shi-for-SD as the modern default unless your MA software specifies otherwise. <strong>R-parity:</strong> all three estimators match the published equations evaluated with R&#8217;s exact <code>qnorm</code> (Wichura AS241) to 1e-6 across C1/C2/C3 (<code>hub/shared/tests/median-to-mean-parity.spec.mjs</code>).
   </footer>
+  <script src="workflow.js"></script>
   <script>
     // --- Inverse normal CDF (Φ⁻¹) via Abramowitz-Stegun 26.2.23 ---
     // Wichura (1988) AS241 — the algorithm R's qnorm() uses (~1e-15).
@@ -213,6 +231,13 @@
     }
 
     function runCalc() {
+      const raw = {};
+      for (const key of ['scenario','n','a','q1','m','q3','b']) {
+        const field = document.getElementById(key);
+        raw[key] = field.value;
+        field.removeAttribute('aria-invalid');
+        field.setAttribute('aria-describedby', 'input-help input-check warn-slot');
+      }
       const scenario = document.getElementById("scenario").value;
       const n = parseFloat(document.getElementById("n").value);
       const a = parseFloat(document.getElementById("a").value);
@@ -228,6 +253,10 @@
       // Validation
       const warnSlot = document.getElementById("warn-slot");
       warnSlot.innerHTML = "";
+      // Field-level diagnostics only: they never refuse, never touch warn-slot and never change an estimate (the
+      // validation archive gates the original outputs for tied, unordered and blank quantiles, probes P11-P19).
+      // A flagged analysis cannot be downloaded through the new result exports (workflow.js).
+      M2MWorkflow.flag(raw);
       // The estimators are defined for a sample size, a whole number >= 2; anything else is refused, not estimated.
       if (!Number.isFinite(n) || n < 2 || !Number.isInteger(n)) {
         warnSlot.innerHTML = `<div class="note"><strong>Input check:</strong> n must be a whole number of at least 2 (the sample size). No estimate is shown.</div>`;
@@ -359,6 +388,7 @@
     document.getElementById("btn-run").addEventListener("click", runCalc);
     document.getElementById("scenario").addEventListener("change", runCalc);
     runCalc();
+    M2MWorkflow.wire();
   </script>
 <script src="r-check.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
