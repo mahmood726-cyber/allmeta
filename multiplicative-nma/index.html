@@ -265,6 +265,7 @@
 
       forest.innerHTML = forestSVG(forestRows, tx, ratio);
 
+      if (res.prefer === "degenerate") { verdict.textContent = "No AIC comparison: the multiplicative likelihood is degenerate or outside the supported numerical range. The table retains the unfloored UWLS estimates and intervals."; return; }
       if (res.prefer === "not-estimable") {
         verdict.innerHTML = "<strong>φ not estimable</strong> (df = 0: as many basic parameters as contrasts, so no residual heterogeneity information). The table shows fixed-effect SEs with normal-quantile 95% CIs; no additive-vs-multiplicative AIC comparison is made.";
         return;
