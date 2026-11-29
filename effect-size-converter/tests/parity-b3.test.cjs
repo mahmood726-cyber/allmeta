@@ -81,7 +81,7 @@ test('R export accepts batch 3 as the sole result and tracks invalidation', () =
 function domLoad() {
   const nodes={};
   class Element {
-    constructor(tag) {this.tag=tag;this.children=[];this.events={};this.style={};this.value='';this.validity={badInput:false};this._text='';}
+    constructor(tag) {this.tag=tag;this.children=[];this.events={};this.style={};this.dataset={};this.className='';this.value='';this.validity={badInput:false};this._text='';}
     set id(id) {this._id=id;nodes[id]=this;} get id(){return this._id;}
     set textContent(s){this._text=String(s);this.children=[];} get textContent(){return this._text+this.children.map(c=>c.textContent).join(' ');}
     set innerHTML(s) {
@@ -123,4 +123,23 @@ test('UI shows paired sensitivity and warns about zero sampling variance',()=>{
 });
 test('large-df approximation is disclosed, not claimed exact',()=>{
   const r=load().compute('SMN',{mi:1,sdi:1,ni:100002});assert.match(r.warning,/approximation/);
+});
+
+// ---- lane p20v fixes (tests written before the fix) ----
+function cells(node, out=[]) { if (node.dataset && node.dataset.q) out.push(node); node.children.forEach(c=>cells(c,out)); return out; }
+test('p20v: every displayed number carries its full-precision value (data-q / data-value)',()=>{
+  const {api,nodes}=domLoad();nodes['b3-measure'].value='MC';nodes['b3-measure'].fire('change');
+  for(const [k,v] of Object.entries({m1i:8,m2i:5,sd1i:2,sd2i:3,ni:10,ri:.2}))nodes['b3-'+k].value=String(v);
+  nodes['b3-compute'].fire('click');
+  const main=cells(nodes['b3-output']);
+  assert.deepEqual(main.map(c=>c.dataset.q),['yi','vi','sei','ci.lb','ci.ub']);
+  assert.deepEqual(main.map(c=>Number(c.dataset.value)),[api.result.yi,api.result.vi,api.result.sei,api.result.lb,api.result.ub]);
+  const sens=cells(nodes['b3-sensitivity']);
+  assert.equal(sens.length,5*4);
+  const rows=api.sensitivity('MC',api.result.inputs,true);
+  assert.deepEqual(sens.filter(c=>c.dataset.q==='sens.vi').map(c=>[Number(c.dataset.r),Number(c.dataset.value)]),rows.map(x=>[x.ri,x.result.vi]));
+});
+test('p20v: n = 1 is refused with a reason (an SD needs 2 observations; escalc computes a variance anyway)',()=>{
+  assert.throws(()=>load().compute('MN',{mi:2,sdi:3,ni:1}),/at least 2 observations/);
+  assert.throws(()=>load().compute('MC',{m1i:8,m2i:5,sd1i:2,sd2i:3,ni:1,ri:.5}),/at least 2 observations/);
 });
