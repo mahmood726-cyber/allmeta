@@ -147,7 +147,7 @@ function sampledCapture(k, n, model) {
   return { summary: { k, model, sampled: true, studies: studies.map((s, i) => ({ label: 'S' + (i + 1), te: s.te, se: s.se })) }, points };
 }
 const TIE = [{ te: 0.03125, se: 1 }, { te: 0.5, se: 1 }, { te: 0.25, se: 1 }];
-test('P2 rounding: exact decimal ties print as R formatC(format="f", digits=4) does (this R build: double product x*10^d rounded half-to-even)', () => {
+test('P2 rounding: exact decimal ties print as R formatC(format="f", digits=4) does (this R build: exact value cut at 19 decimals, then half-to-even)', () => {
   const h = load(captured(TIE, 'FE'));
   h.get('src').value = 'x'; h.get('model').value = 'FE'; h.get('n-sample').value = '5000';
   assert.ok(h.S.refresh());
@@ -161,6 +161,9 @@ test('P2 rounding: exact decimal ties print as R formatC(format="f", digits=4) d
   // this R build rounds the double product x*10^4 half-to-even, not the exact binary value.
   assert.deepEqual([0.03125, -0.03125, 0.00015, 0.00025, 1.00005, -0, 0.5, 2.5e-5].map(v => F(v, 4)),
     ['0.0312', '-0.0312', '0.0001', '0.0002', '1.0001', '-0.0000', '0.5000', '0.0000']);
+  // R 4.6.0 formatC battery (p13v-work/r/fmt.json, 12,018 values x digits): 72.65355 -> 72.6535, 5.81715 -> 5.8171,
+  // 23.476050000000001 -> 23.4761, 0.00005 -> 0.0000, -0.00005 -> -0.0000 (a double-product rule fails the first three).
+  assert.deepEqual([72.65355, 5.81715, 23.476050000000001, 0.00005, -0.00005].map(v => F(v, 4)), ['72.6535', '5.8171', '23.4761', '0.0000', '-0.0000']);
 });
 test('P2 text: the sampled-mode note says which panel (if any) enumerates every subset, and what it reports', () => {
   for (const [k, re, notRe] of [[20, /16 to 30 studies/, /no panel/], [40, /more than 30 studies, no panel/, /summarises every subset/]]) {
