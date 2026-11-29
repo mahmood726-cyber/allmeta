@@ -147,3 +147,20 @@ test("N06: quotes: doubled quotes are a literal quote, quoted numbers are read, 
   assert.match(hint, /quoted/); assert.match(hint, /dose 1/);
   await p.close();
 });
+
+test("N07: a quote opens quoting only at the START of a field; inside a label or name it stays a literal character (as before the quote-aware parser)", { skip: SKIP }, async () => {
+  const p = await open();
+  // before lane mnmafix (#663) the line was split on every comma, so these labels were read literally; #663 made a
+  // mid-field quote open quoting, so `Smith 5" cohort` (unbalanced) was left out and `O"Brien "Jr"` lost its quotes
+  const lit = await enter(p, FIVE.concat(['A, B, 0.3, 0.2, Smith 5" cohort', 'A, C, 0.3, 0.2, Smith 5" cohort']).join("\n"));
+  // both lines are read, with the label literal, so they are recognised (and refused) as one multi-arm study
+  assert.doesNotMatch(lit.text, /Left out/, lit.text);
+  assert.match(lit.out, /multi-arm study Smith 5" cohort \(2 contrasts\)/, lit.out);
+  const one = await enter(p, FIVE.concat(['A, B, 0.3, 0.2, Smith 5" cohort']).join("\n"));
+  assert.doesNotMatch(one.text, /Left out/, one.text);
+  assert.strictEqual(rows(one), 6, one.text);
+  // an opening quote at the start of a field still quotes, and an unclosed OPENING quote still leaves the line out
+  const ub = await enter(p, FIVE.concat(['A, B, 0.5, 0.2, "Smith']).join("\n"));
+  assert.strictEqual(rows(ub), 5, ub.text);
+  await p.close();
+});
