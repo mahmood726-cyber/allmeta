@@ -17,8 +17,9 @@ sync_playwright = pytest.importorskip("playwright.sync_api").sync_playwright
 
 
 def _free_port():
-    for port in range(18500, 18600):
+    for port in (8000,):
         with socket.socket() as s:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(("127.0.0.1", port))
                 return port
@@ -48,6 +49,7 @@ def browser_ctx():
         yield br, f"http://127.0.0.1:{port}/{APP}/"
         br.close()
     srv.shutdown()
+    srv.server_close()
 @pytest.fixture(scope="module")
 def page(browser_ctx):
     br, url = browser_ctx
