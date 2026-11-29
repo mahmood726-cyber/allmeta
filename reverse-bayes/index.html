@@ -27,7 +27,7 @@
     header h1 { margin: 0 0 0.25rem; font-size: 1.6rem; letter-spacing: -0.01em; }
     header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 74ch; }
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
-           grid-template-columns: minmax(320px, 26rem) 1fr; align-items: start; }
+           grid-template-columns: minmax(0, 26rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
@@ -35,7 +35,7 @@
     label { display: block; font-size: 0.85rem; margin-bottom: 0.7rem; }
     label .lbl { display: block; margin-bottom: 0.15rem; font-weight: 500; }
     label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
-    input, select { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
+    input, select, textarea { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
@@ -56,9 +56,13 @@
     .note strong { color: var(--warn); }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; max-width: 90ch; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .panel { min-width: 0; }
+    textarea { min-height: 7rem; }
   </style>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/reverse-bayes.js"></script>
+  <script src="io.js"></script>
 </head>
 <body>
   <header>
@@ -76,13 +80,13 @@
         </select>
       </label>
       <div class="row3">
-        <label><span class="lbl">Estimate</span><input id="est" type="number" step="any" value="1.60" aria-label="Estimate"></label>
-        <label><span class="lbl">95% low</span><input id="lo" type="number" step="any" value="1.15" aria-label="95% low"></label>
-        <label><span class="lbl">95% high</span><input id="hi" type="number" step="any" value="2.23" aria-label="95% high"></label>
+        <label><span class="lbl">Estimate</span><input id="est" type="text" inputmode="decimal" value="1.60" aria-label="Estimate"></label>
+        <label><span class="lbl">95% low</span><input id="lo" type="text" inputmode="decimal" value="1.15" aria-label="95% low"></label>
+        <label><span class="lbl">95% high</span><input id="hi" type="text" inputmode="decimal" value="2.23" aria-label="95% high"></label>
       </div>
       <label>
         <span class="lbl">Significance level α (two-sided)</span>
-        <input id="alpha" type="number" step="any" min="0.0001" max="0.5" value="0.05" aria-label="Significance level α (two-sided)">
+        <input id="alpha" type="text" inputmode="decimal" value="0.05" aria-label="Significance level α (two-sided)">
       </label>
       <button class="primary" id="run" type="button">Analyse</button>
       <p class="hint" style="margin-top:.6rem">Enter the estimate on its natural scale (e.g. OR = 1.6, CI 1.15–2.23). For a ratio measure the log is taken automatically; the SE is recovered from the 95% interval as (log hi − log lo)/(2·1.96).</p>
@@ -90,7 +94,7 @@
 
     <section class="panel" aria-label="Results">
       <h2>Analysis of credibility</h2>
-      <div id="verdict" class="verdict">Enter an estimate and press <strong>Analyse</strong>.</div>
+      <div id="verdict" role="status" aria-live="polite" aria-atomic="true" class="verdict">Enter an estimate and press <strong>Analyse</strong>.</div>
       <p id="statement"></p>
       <table id="tbl" hidden>
         <tbody>
@@ -103,6 +107,28 @@
       </table>
       <div class="note" id="note" hidden></div>
     </section>
+    <section class="panel" aria-label="Import and export">
+      <h2>Import and reproducible export</h2>
+      <p id="csv-help">Paste or upload one result with headers <code>scale,est,lo,hi,alpha</code>. Comma, semicolon and tab delimiters are accepted; use decimal points. Decimal commas are refused with a line and field message. Maximum file size: 64 KiB. Example:</p>
+      <pre>scale,est,lo,hi,alpha
+ratio,1.60,1.15,2.23,0.05</pre>
+      <label for="csv-input">CSV text</label>
+      <textarea id="csv-input" aria-describedby="csv-help" spellcheck="false"></textarea>
+      <button id="import-csv" type="button">Import and analyse</button>
+      <label for="csv-file">Upload CSV / TSV</label>
+      <input id="csv-file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+      <p>Downloads describe the last analysed result shown, even if you have edited inputs since. Press Analyse to update it. JSON and CSV include all engine results, inputs, settings, displayed values, version metadata and a SHA-256 checksum. A zero build SHA means this checkout has not been stamped; the checksum is not a signature.</p>
+      <button id="export-json" type="button">Download results JSON</button>
+      <button id="export-csv" type="button">Download results CSV</button>
+      <p id="io-status" role="status" aria-live="polite"></p>
+    </section>
+    <section class="panel" aria-label="Scope and workflow advantages">
+      <h2>Scope and workflow advantages</h2>
+      <p><strong>Input checks:</strong> malformed numbers, decimal commas, invalid ratios and intervals receive visible field-specific messages; CSV messages identify the line. Previous results are cleared on refusal. ReplicationSuccess 1.3.3 behaviour on these same inputs: <code>TO_CHECK_IN_R</code>.</p>
+      <p><strong>Reproducible handoff:</strong> download the complete result receipt and an R script from the same analysed inputs. Package-only handling of equivalent export and provenance: <code>TO_CHECK_IN_R</code>. These are interface conveniences, not a claim of broader statistical coverage.</p>
+      <p><strong>Interpretation:</strong> supply an estimate and its normal-approximation 95% CI. Alpha changes the decision threshold, not the input CI level. The displayed sceptical p-value is Held intrinsic credibility for a single finding, not an original-plus-replication pSceptical test. Near the significance boundary the critical prior can be very wide; rounded endpoints can affect the verdict. A non-significant finding has no critical prior to report.</p>
+      <p>This app cannot assess the number of contributing studies or the quality of their evidence from a pooled interval. It uses closed forms; there is no iterative fit or convergence diagnostic. Other CI levels, one-sided alternatives, vectorised analysis, Matthews intrinsic credibility, replication design and harmonic-mean tests remain outside this interface.</p>
+    </section>
     <section class="panel" id="rcheck-panel" aria-label="Check in R">
       <h2>Check in R</h2>
       <p class="hint">Both controls use the inputs of the analysis shown above. The R script recomputes every displayed quantity from the published closed forms (Matthews 2018; Held 2019) in base R, prints each next to the page's value with an honest MATCH/MISMATCH line, and also cross-checks with ReplicationSuccess when it is installed. <em>Verify in R</em> runs the same script in this browser with WebR (ReplicationSuccess is not available there).</p>
@@ -113,7 +139,7 @@
     </section>
   </main>
   <footer>
-    <p><strong>Method.</strong> Sceptical prior N(0, τ<sub>s</sub>²) with τ<sub>s</sub>² = z<sub>α</sub>²s⁴/(θ̂² − z<sub>α</sub>²s²), defined when |θ̂| &gt; z<sub>α</sub>s (Matthews R, <em>R Soc Open Sci</em> 2018;5:171047). Intrinsic-credibility limit |z| ≥ √2·z<sub>α</sub> (two-sided p ≈ 0.0056 at α=0.05; Held L, <em>R Soc Open Sci</em> 2019;6:181534). Normal approximation on the analysis scale; all closed-form, fully offline. Engine: <code>shared/reverse-bayes.js</code> (node/pytest-verified).</p>
+    <p><strong>Method.</strong> Sceptical prior N(0, τ<sub>s</sub>²) with τ<sub>s</sub>² = z<sub>α</sub>²s⁴/(θ̂² − z<sub>α</sub>²s²), defined when |θ̂| &gt; z<sub>α</sub>s (Matthews R, <em>R Soc Open Sci</em> 2018;5:171047). Intrinsic-credibility limit |z| ≥ √2·z<sub>α</sub> (two-sided p ≈ 0.0056 at α=0.05; Held L, <em>R Soc Open Sci</em> 2019;6:181534). Normal approximation on the analysis scale; closed-form calculations run offline once local assets are loaded. Optional WebR verification downloads its runtime on first use. Engine: <code>shared/reverse-bayes.js</code> (node/pytest-verified).</p>
   </footer>
 
   <script>
@@ -125,14 +151,13 @@
       function run() {
         // A completed R verdict describes the analysis it was run on: every new analysis removes it (rcheck.js).
         if (window.RevBayesRCheck && typeof window.RevBayesRCheck.invalidate === "function") window.RevBayesRCheck.invalidate();
-        var scale = $("scale").value;
-        var est = parseFloat($("est").value), lo = parseFloat($("lo").value), hi = parseFloat($("hi").value);
-        var alpha = parseFloat($("alpha").value);
+        var values;
+        try {
+          values = window.RevBayesIO.validate({scale:$("scale").value, est:$("est").value, lo:$("lo").value, hi:$("hi").value, alpha:$("alpha").value});
+        } catch (error) { return refuse(error.message); }
+        var scale = values.scale, est = values.est, lo = values.lo, hi = values.hi, alpha = values.alpha;
         var note = $("note");
         note.hidden = true; note.textContent = "";
-        if (![est, lo, hi, alpha].every(isFinite) || !(hi > lo) || !(alpha > 0 && alpha < 0.5)) {
-          return refuse("Check inputs: need estimate, lo &lt; hi, and 0 &lt; α &lt; 0.5.");
-        }
         var theta, s;
         if (scale === "ratio") {
           if (!(est > 0 && lo > 0 && hi > 0)) return refuse("Ratio measures must be positive (log scale).");
@@ -178,6 +203,8 @@
       // Every refusal clears the previous analysis: no stale statement or table stays on screen.
       function refuse(html) {
         window._almLastRevBayes = null;
+        if (window.RevBayesRCheck) window.RevBayesRCheck.invalidate();
+        $("note").hidden = true; $("note").textContent = "";
         setVerdict("warn", html);
         $("tbl").hidden = true; $("statement").textContent = "";
       }
@@ -188,6 +215,8 @@
         v.innerHTML = html;
       }
 
+      window.RevBayesPage = {run: run, refuse: refuse};
+      window.RevBayesIO.bind();
       $("run").addEventListener("click", run);
       run();
     })();
