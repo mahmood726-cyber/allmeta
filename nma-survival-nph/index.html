@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Piecewise-exponential non-proportional-hazards network meta-analysis: interval-specific log-hazard-ratio relative effects across a treatment network, matching netmeta run per time interval.">
+  <meta name="description" content="Piecewise-exponential non-proportional-hazards network meta-analysis: interval-specific log-hazard-ratio relative effects across a treatment network, with netmeta for common effect/DL and full-covariance metafor for REML/ML as R comparators.">
   <meta name="color-scheme" content="light dark">
   <title>Non-PH Survival NMA — piecewise-exponential network meta-analysis</title>
   <style>
@@ -26,7 +26,7 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(300px, 25rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
+    .panel { min-width: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     label { display: block; font-size: 0.85rem; margin-bottom: 0.7rem; }
     label .lbl { display: block; margin-bottom: 0.15rem; font-weight: 500; }
@@ -34,6 +34,7 @@
     select, input { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    #out { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 0.3rem 0 1rem; }
     th, td { padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--border); text-align: right; }
     th:first-child, td:first-child { text-align: left; }
@@ -46,13 +47,14 @@
   <script src="../shared/build-info.js"></script>
   <script src="../shared/nma-multiarm-v1.js"></script>
   <script src="../shared/nma-survival-nph.js"></script>
+  <script src="page-local.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Non-PH Survival Network Meta-Analysis</h1>
-    <p>When the hazard ratio is not constant over time, split follow-up into intervals and fit a piecewise-exponential model: within each interval the arm log-hazard is log((events+cc)/person-time) and each interval becomes an independent contrast-based NMA, giving <strong>interval-specific</strong> relative effects (the non-PH signal). Delegates to the netmeta-verified GLS engine; an inverse-variance pool across intervals gives a time-averaged log-HR.</p>
+    <p>When the hazard ratio is not constant over time, split follow-up into intervals and fit a piecewise-exponential model: within each interval the arm log-hazard is log((events+cc)/person-time) and each interval becomes an independent contrast-based NMA, giving <strong>interval-specific</strong> relative effects (the non-PH signal). Uses interval-specific GLS, with netmeta for common effect/DL and full-covariance metafor for REML/ML as R comparators; an inverse-variance pool across intervals gives an average log-HR weighted by precision, not elapsed time. Treatments may use different subsets of available reference-compatible intervals.</p>
   </header>
   <main id="main">
     <section class="panel" aria-label="Arm-level survival data">
@@ -73,17 +75,19 @@
           <select id="cc-to" aria-label="Correction added to"><option value="all" selected>Every arm</option><option value="only0">Only studies with a zero count (meta/netmeta default)</option></select>
         </label>
       </div>
+      <label><span class="lbl">Reference treatment (blank: automatic)</span><input id="reference" type="text"></label>
       <button class="primary" id="run" type="button">Fit</button>
+      <button id="export-json" type="button">Download analysis JSON</button>
     </section>
 
     <section class="panel" aria-label="Interval-specific effects">
       <h2>Interval-specific relative effects (log-HR)</h2>
-      <div id="out"></div>
-      <div class="note" id="note" hidden></div>
+      <div id="out" tabindex="0" aria-live="polite" aria-label="Analysis results"></div>
+      <div class="note" id="note" role="status" aria-live="polite" hidden></div>
     </section>
   </main>
   <footer>
-    <p><strong>Method.</strong> Piecewise-exponential (Poisson) approximation: arm log-hazard = log((events+cc)/person-time), per-interval log-HR = difference (Var ≈ 1/(events+cc) summed over the two arms); cc is added to every arm by default, or only in a study-interval with a zero count (as <code>meta::pairwise(sm="IRR")</code>; checked against meta + netmeta ≤1e-6; in a multi-arm study it is then added to all of that study's arms). Each interval is an independent contrast-based NMA solved by <code>shared/nma-multiarm-v1.js</code> (verified vs <code>netmeta</code> ≤1e-6); random-effects τ² by DerSimonian-Laird (default), REML or ML, the last two maximising the likelihood with the full multi-arm sampling covariance (checked against <code>metafor::rma.mv</code>, and against <code>netmeta(method.tau=)</code> for two-arm trials, ≤1e-6; netmeta's REML/ML step uses a diagonal sampling covariance for multi-arm trials when given only TE/seTE); interval effects are pooled by inverse variance. Interval rows use an independent-interval approximation (within-arm temporal correlation not modeled). Engine <code>shared/nma-survival-nph.js</code>, verified vs <code>netmeta::netmeta()</code> per interval. Offline. Ported from advanced-nma-pooling.</p>
+    <p><strong>Method.</strong> Piecewise-exponential (Poisson) approximation: arm log-hazard = log((events+cc)/person-time), per-interval log-HR = difference (Var ≈ 1/(events+cc) summed over the two arms); cc is added to every arm by default, or only in a study-interval with a zero count (as <code>meta::pairwise(sm="IRR")</code>; checked against meta + netmeta ≤1e-6; in a multi-arm study it is then added to all of that study's arms). Each interval is an independent contrast-based NMA solved by <code>shared/nma-multiarm-v1.js</code> (verified vs <code>netmeta</code> ≤1e-6); random-effects τ² by DerSimonian-Laird (default), REML or ML, the last two maximising the likelihood with the full multi-arm sampling covariance (checked against <code>metafor::rma.mv</code>, and against <code>netmeta(method.tau=)</code> for two-arm trials, ≤1e-6; netmeta's REML/ML step uses a diagonal sampling covariance for multi-arm trials when given only TE/seTE); interval effects are pooled by inverse variance. Interval rows use an independent-interval approximation (within-arm temporal correlation not modeled). Engine <code>shared/nma-survival-nph.js</code>, verified vs <code>netmeta::netmeta()</code> per interval. Core calculations use local scripts. WebR additionally requires a served runtime and packages; a cold offline visit is not guaranteed to work. Ported from advanced-nma-pooling.</p>
   </footer>
 
   <script>
@@ -157,6 +161,7 @@
         var res;
         var tauMethod = $("tau-method") ? $("tau-method").value : "DL";
         var fitOpts = { model: $("model").value, cc: ccVal };
+        if ($("reference").value.trim()) fitOpts.ref = $("reference").value.trim();
         if (tauMethod && tauMethod !== "DL") fitOpts.method = tauMethod;   // DL: the default call, output unchanged
         if ($("cc-to") && $("cc-to").value === "only0") fitOpts.ccTo = "only0";
         try { res = window.AlmNmaSurvivalNPH.fit(rows, fitOpts); }
@@ -171,7 +176,7 @@
           out.appendChild(effTable(block.effects));
         });
         if (Object.keys(res.pooled).length) {
-          var hp = document.createElement("h3"); hp.textContent = "Pooled across intervals (IV, time-averaged log-HR)"; out.appendChild(hp);
+          var hp = document.createElement("h3"); hp.textContent = window.AlmNphPage.pooledHeading(res.globalRef); out.appendChild(hp);
           out.appendChild(effTable(res.pooled));
         }
         if (res.warnings && res.warnings.length) { note.hidden = false; note.textContent = res.warnings.join("  ·  "); }
@@ -179,7 +184,7 @@
 
       function effTable(effects) {
         var tbl = document.createElement("table");
-        tbl.innerHTML = "<thead><tr><th>Treatment</th><th>log-HR</th><th>SE</th><th>HR (95% CI)</th></tr></thead>";
+        tbl.innerHTML = "<thead><tr><th scope=\"col\">Treatment</th><th scope=\"col\">log-HR</th><th scope=\"col\">SE</th><th scope=\"col\">HR (95% CI)</th></tr></thead>";
         var tb = document.createElement("tbody");
         Object.keys(effects).sort().forEach(function (t) {
           var e = effects[t], tr = document.createElement("tr");
@@ -187,6 +192,8 @@
           var lo = Math.exp(e.logHR - 1.959963984540054 * e.se), hi = Math.exp(e.logHR + 1.959963984540054 * e.se);
           td(t); td(isFinite(e.logHR) ? e.logHR.toFixed(4) : "—"); td(isFinite(e.se) ? e.se.toFixed(4) : "—");
           td(isFinite(e.logHR) ? Math.exp(e.logHR).toFixed(3) + " (" + lo.toFixed(3) + ", " + hi.toFixed(3) + ")" : "—");
+          var rangeNote = window.AlmNphPage.hrWarning(e);
+          if (rangeNote) { var warning = document.createElement("span"); warning.textContent = " " + rangeNote; tr.children[3].appendChild(warning); }
           tb.appendChild(tr);
         });
         tbl.appendChild(tb); return tbl;
@@ -194,6 +201,16 @@
 
       $("data").value = EXAMPLE;
       $("run").addEventListener("click", run);
+      $("export-json").addEventListener("click", function () {
+        run();
+        try {
+          var json = window.AlmNphPage.snapshot($("data").value, window.__almNphLast);
+          var url = URL.createObjectURL(new Blob([json], { type: "application/json;charset=utf-8" }));
+          var a = document.createElement("a"); a.href = url; a.download = "nma-survival-nph-analysis.json";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        } catch (e) { $("note").hidden = false; $("note").textContent = e.message; }
+      });
       run();
     })();
   </script>
