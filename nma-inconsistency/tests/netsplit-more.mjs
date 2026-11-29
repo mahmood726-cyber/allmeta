@@ -77,10 +77,17 @@ for (const [label, Q, df, I2, lo, hi] of [
   ['smokingcessation full (Q > k)', 202.618871212978, 23, 0.886486387658215, 0.844033078583257, 0.917384147421545],
   ['Woods2010 full (Q <= k)', 0.568837027106027, 2, 0, 0, 0.895979935249104],
   ['synth2-16 (Q <= k)', 1.31628080374488, 7, 0, 0, 0.675780566278814],
+  // df = 1 (k = 2), review P1; netmeta 3.7-0 / meta 8.5-0 values from lane evid2.txt.
+  ['triangle df 1, Q > k', 21.3333333333333, 1, 0.953125, 0.861380783561143, 0.98414891036432],
+  ['two studies df 1, Q > k', 8, 1, 0.875, 0.513684666828433, 0.967870640849221],
+  ['two studies df 1, Q <= k (R: CI NA)', 1.5, 1, 0.333333333333333, null, null],
+  ['two studies df 1, Q < 1 (R: CI NA)', 0.125, 1, 0, null, null],
 ]) test(`I² and CI match netmeta: ${label}`, () => {
   const { c } = page();
   const r = c.AlmIncoNetsplit.i2(Q, df, c.Z975);
-  close(r.I2, I2, 1e-9, 'I2'); close(r.lower, lo, 1e-9, 'lower'); close(r.upper, hi, 1e-9, 'upper');
+  close(r.I2, I2, 1e-9, 'I2');
+  if (lo === null) { assert.equal(r.lower, null, 'lower NA as in R'); assert.equal(r.upper, null, 'upper NA as in R'); }
+  else { close(r.lower, lo, 1e-9, 'lower'); close(r.upper, hi, 1e-9, 'upper'); }
 });
 // Two-treatment network (review P2.5): netmeta sets Q.inconsistency to NA and decomp.design() returns nothing
 // (lane evidence adv2trt.txt / evid2.txt). The panel shows the between-designs part as "not applicable", never 0.00.
