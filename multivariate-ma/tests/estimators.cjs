@@ -97,15 +97,15 @@ test('compute refuses rows that are not the rows the fit used', () => {
 // ---- section 7: advantages over R (R 4.6.0 / mvmeta 1.0.3 output recorded in lane p18par2 evidence.log) ----
 const load5 = f => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')).map(r => ({ y: [r[0], r[2]], v: [r[1], r[3]], cov: r[4] }));
 const fitOf = rs => engine.fit(rs.map(r => ({ y: r.y, S: [[r.v[0], r.cov], [r.cov, r.v[1]]] })));
-test('advantage: the panel states the actual eigenvalue floor and VC iterations/convergence (R summary says "set to 0", shows no iterations)', () => {
+test('advantage: the panel states the actual eigenvalue floor and VC iterations/convergence (R summary counts only negative eigenvalues and says "set to 0", shows no iterations)', () => {
   // R summary(mvmeta(method="vc")) on fibrinogen b2+b3: "(Note: Truncated estimate - 2 negative eigenvalues set to 0)" with
   // SDs printed 0.0001 = sqrt(sqrt(eps)): the eigenvalues are set to sqrt(eps), not 0; niter and converged are not printed.
   const fib = load5('fixtures-fibrinogen-b2b3.json'), r = est.compute(fib, fitOf(fib), 95);
   assert.equal(r.estimators.MM.negeigen, 1); assert.equal(r.estimators.VC.negeigen, 2);
   near(r.estimators.VC.G[0][0], Math.sqrt(2.220446049250313e-16), 1e-12, 'VC floor is sqrt(eps), not 0');
-  assert.equal(est.describe('MM', r.estimators.MM), 'negative eigenvalues set to sqrt(eps): 1');
-  assert.equal(est.describe('VC', r.estimators.VC), 'negative eigenvalues set to sqrt(eps): 2; iterations 2, converged');
-  assert.equal(est.describe('VC', Object.assign({}, r.estimators.VC, { converged: false, niter: 100 })), 'negative eigenvalues set to sqrt(eps): 2; iterations 100, NOT converged (maximum 100 reached)');
+  assert.equal(est.describe('MM', r.estimators.MM), 'eigenvalues raised to sqrt(eps): ' + r.estimators.MM.floored + ' (negative: 1)'); assert.ok(r.estimators.MM.floored >= 1);
+  assert.equal(est.describe('VC', r.estimators.VC), 'eigenvalues raised to sqrt(eps): 2 (negative: 2); iterations 2, converged');
+  assert.equal(est.describe('VC', Object.assign({}, r.estimators.VC, { converged: false, niter: 100 })), 'eigenvalues raised to sqrt(eps): 2 (negative: 2); iterations 100, NOT converged (maximum 100 reached)');
   assert.match(est.describe('ML', r.estimators.ML), /^logLik -?\d+\.\d{4}$/);
 });
 test('advantage: ML reaches the maximum where default mvmeta(method="ml") stops short while reporting converged (fibrinogen b4+b5)', () => {
@@ -115,4 +115,29 @@ test('advantage: ML reaches the maximum where default mvmeta(method="ml") stops 
   near(e.logLik, -49.13991804, 1e-8, 'at the maximum');
   const b = est.compute(rows, fit, 95).estimators.ML; // berkey98: R default logLik 5.84065683417739, G11 0.00700440909083
   assert.ok(b.logLik > 5.84065683417739); near(b.G[0][0], 0.00700199850109247, 1e-6, 'berkey98 ML G11 at the maximum');
+});
+// ---- independent review p18rev2: P1-1 floor note, P2a scale-invariant residual cut-off, P2d blank sweep inputs ----
+const scaled = c => rows.map(r => ({ y: [r.y[0] * c, r.y[1] * c], v: [r.v[0] * c * c, r.v[1] * c * c], cov: r.cov * c * c }));
+test('P1-1 the note counts every eigenvalue raised to sqrt(eps), negative or small positive (berkey98 x 1e-8)', () => {
+  const rs = scaled(1e-8), r = est.compute(rs, fitOf(rs), 95);
+  for (const m of ['MM', 'VC']) {
+    const e = r.estimators[m];
+    near(e.G[0][0], Math.sqrt(2.220446049250313e-16), 1e-12, m + ' floored'); assert.equal(e.floored, 2, m); assert.equal(e.negeigen, 0, m);
+    assert.match(est.describe(m, e), /^eigenvalues raised to sqrt\(eps\): 2 \(negative: 0\)/, m);
+  }
+  const b = est.compute(rows, fit, 95);
+  assert.equal(b.estimators.MM.floored, 0); assert.equal(est.describe('MM', b.estimators.MM), 'eigenvalues raised to sqrt(eps): 0 (negative: 0)');
+});
+test('P2a residuals are scale-invariant: no absolute 100*eps cut-off (berkey98 x 1e-13)', () => {
+  const rs = scaled(1e-13), r = est.compute(rs, fitOf(rs), 95), base = est.compute(rows, fit, 95);
+  for (let i = 0; i < rows.length; i++) for (let j = 0; j < 2; j++) {
+    assert.ok(r.resid.raw[i][j] !== 0, 'raw ' + i + j);
+    near(r.resid.pearson[i][j], base.resid.pearson[i][j], 1e-6, 'pearson ' + i + j);
+    near(r.resid.std[i][j], base.resid.std[i][j], 1e-6, 'std ' + i + j);
+  }
+});
+test('P2d blank sweep from / to / step are refused, not read as 0 (plus-ui.js)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'plus-ui.js'), 'utf8');
+  assert.ok(!/makeGrid\(Number\(el\('plus-from'\)\.value\)/.test(src), 'Number("") is 0: blank must not become 0');
+  const P = require('../plus.js'); assert.match(P.makeGrid(NaN, 0.9, 0.1).error, /must be numbers/);
 });
