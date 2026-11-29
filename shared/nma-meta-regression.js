@@ -661,13 +661,17 @@
         var A1 = s.arms[j], A2 = s.arms[k], te, var2;
         if (type === "binary") {
           var e1 = A1.events, n1 = A1.n, e2 = A2.events, n2 = A2.n;
-          if (sm !== "RD" && ((e1 === 0 && e2 === 0) || (e1 === n1 && e2 === n2))) { bad.push(A1.treatment + " vs " + A2.treatment); continue; }
+          // OR: no events or all events in both arms is not estimable; RR only the former (metabin keeps all events);
+          // RD keeps both (allstudies = FALSE in meta 8.5-0 pairwise()).
+          var allev = e1 === n1 && e2 === n2;
+          if ((sm !== "RD" && e1 === 0 && e2 === 0) || (sm === "OR" && allev)) { bad.push(A1.treatment + " vs " + A2.treatment); continue; }
           if (sm === "OR") {
             te = Math.log((e1 + incr) * (n2 - e2 + incr) / ((n1 - e1 + incr) * (e2 + incr)));
             var2 = 1 / (e1 + incr) + 1 / (n1 - e1 + incr) + 1 / (e2 + incr) + 1 / (n2 - e2 + incr);
           } else if (sm === "RR") {
             te = Math.log(((e1 + incr) / (n1 + incr)) / ((e2 + incr) / (n2 + incr)));
-            var2 = 1 / (e1 + incr) - 1 / (n1 + incr) + 1 / (e2 + incr) - 1 / (n2 + incr);
+            // metabin: events are not incremented in the variance when both arms have all events
+            var2 = 1 / (e1 + (allev ? 0 : incr)) - 1 / (n1 + incr) + 1 / (e2 + (allev ? 0 : incr)) - 1 / (n2 + incr);
           } else {
             var q1 = (e1 + incr) / (n1 + 2 * incr), q2 = (e2 + incr) / (n2 + 2 * incr);
             te = e1 / n1 - e2 / n2;

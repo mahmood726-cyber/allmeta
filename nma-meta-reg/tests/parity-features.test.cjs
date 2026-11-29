@@ -310,3 +310,17 @@ test("ADVANTAGE: the page lists the comparisons that get no slope (fewer than 2 
   assert.ok(ctx.__almLastNmaMetaReg(), node("summary").innerHTML);
   assert.match(node("summary").innerHTML, /No slope \(fewer than 2 contrasts, as netmetareg max\.ia = FALSE\): C vs B/);
 });
+
+test("F4 RR keeps arms with all events (pairwise/metabin: TE 0, events not incremented in the variance)", () => {
+  // R: pairwise(sm = "RR") on these arms (lane scratch r/probe_allev.out)
+  const arms = [["39", "F", 6, 6], ["39", "S", 6, 6], ["39", "P", 6, 6], ["t2", "F", 6, 6], ["t2", "P", 6, 6], ["t3", "S", 3, 20], ["t3", "P", 1, 21]]
+    .map(([s, t, e, n]) => ({ studyId: s, treatment: t, events: e, n, covariate: 1 }));
+  const rr = NMR.armsToContrasts(arms, { type: "binary", sm: "RR" });
+  assert.strictEqual(rr.excluded.length, 0);
+  const g = (s, b, a) => rr.rows.find(r => r.studyId === s && r.trtB === b && r.trtA === a);
+  near(g("39", "F", "P").yi, 0); near(g("39", "F", "P").sei, 0.160128153805087);
+  near(g("t2", "F", "P").sei, 0.160128153805087);
+  near(g("t3", "S", "P").yi, 1.14740245283754); near(g("t3", "S", "P").sei, 1.111626864426317);
+  const or = NMR.armsToContrasts(arms, { type: "binary", sm: "OR" });
+  assert.deepStrictEqual(or.excluded.map(x => x.studyId), ["39", "t2"]);
+});
