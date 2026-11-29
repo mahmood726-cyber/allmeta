@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+test('L23 page and strict replay template disclose scope',()=>{for(const p of ['index.html','validate/adapter.js'])assert.ok(fs.readFileSync(path.join(__dirname,'..',p),'utf8').includes('the result is labelled. The built-in BCG demonstration uses rounded inputs; use the archived prepared inputs to reproduce the paper figures.'));});

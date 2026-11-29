@@ -1,0 +1,2 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+test('L22 page and strict replay template disclose scope',()=>{for(const p of ['index.html','validate/adapter.js'])assert.ok(fs.readFileSync(path.join(__dirname,'..',p),'utf8').includes('Enumerated or sampled subsets appear as dots; streamed exact results use a density grid. Patterns are exploratory, not tests of subgroup structure.'));});
