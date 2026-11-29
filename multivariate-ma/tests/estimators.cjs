@@ -94,3 +94,25 @@ test('compute refuses rows that are not the rows the fit used', () => {
   const r = est.compute(other, fit, 95); assert.equal(r.status, 'refused'); assert.match(r.reason, /not the studies this fit used/);
   assert.equal(est.compute(rows.slice().reverse(), fit, 95).status, 'ok', 'same studies in another order');
 });
+// ---- section 7: advantages over R (R 4.6.0 / mvmeta 1.0.3 output recorded in lane p18par2 evidence.log) ----
+const load5 = f => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')).map(r => ({ y: [r[0], r[2]], v: [r[1], r[3]], cov: r[4] }));
+const fitOf = rs => engine.fit(rs.map(r => ({ y: r.y, S: [[r.v[0], r.cov], [r.cov, r.v[1]]] })));
+test('advantage: the panel states the actual eigenvalue floor and VC iterations/convergence (R summary says "set to 0", shows no iterations)', () => {
+  // R summary(mvmeta(method="vc")) on fibrinogen b2+b3: "(Note: Truncated estimate - 2 negative eigenvalues set to 0)" with
+  // SDs printed 0.0001 = sqrt(sqrt(eps)): the eigenvalues are set to sqrt(eps), not 0; niter and converged are not printed.
+  const fib = load5('fixtures-fibrinogen-b2b3.json'), r = est.compute(fib, fitOf(fib), 95);
+  assert.equal(r.estimators.MM.negeigen, 1); assert.equal(r.estimators.VC.negeigen, 2);
+  near(r.estimators.VC.G[0][0], Math.sqrt(2.220446049250313e-16), 1e-12, 'VC floor is sqrt(eps), not 0');
+  assert.equal(est.describe('MM', r.estimators.MM), 'negative eigenvalues set to sqrt(eps): 1');
+  assert.equal(est.describe('VC', r.estimators.VC), 'negative eigenvalues set to sqrt(eps): 2; iterations 2, converged');
+  assert.equal(est.describe('VC', Object.assign({}, r.estimators.VC, { converged: false, niter: 100 })), 'negative eigenvalues set to sqrt(eps): 2; iterations 100, NOT converged (maximum 100 reached)');
+  assert.match(est.describe('ML', r.estimators.ML), /^logLik -?\d+\.\d{4}$/);
+});
+test('advantage: ML reaches the maximum where default mvmeta(method="ml") stops short while reporting converged (fibrinogen b4+b5)', () => {
+  // R default mvmeta(method="ml"): converged = TRUE, logLik -49.14003098; maximum (reference, multi-start + Newton) -49.13991804.
+  const fb = load5('fixtures-fibrinogen-b4b5.json'), e = est.compute(fb, fitOf(fb), 95).estimators.ML;
+  assert.ok(e.logLik > -49.14003098 + 1e-4, 'above the R default by > 1e-4: ' + e.logLik);
+  near(e.logLik, -49.13991804, 1e-8, 'at the maximum');
+  const b = est.compute(rows, fit, 95).estimators.ML; // berkey98: R default logLik 5.84065683417739, G11 0.00700440909083
+  assert.ok(b.logLik > 5.84065683417739); near(b.G[0][0], 0.00700199850109247, 1e-6, 'berkey98 ML G11 at the maximum');
+});
