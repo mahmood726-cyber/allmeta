@@ -48,8 +48,9 @@ test('default Sturges breaks are R pretty(range(x), nclass.Sturges(x), min.n = 1
   const P = api();
   // nclass.Sturges(5 values) = 4; pretty(c(0, 3), 4) = 0 1 2 3
   assert.deepEqual(P.resolveBreaks([0, .5, 1, 2, 3], { kind: 'Sturges' }).breaks, [0, 1, 2, 3]);
-  // pretty(c(0, 1), 5) = 0 .2 .4 .6 .8 1 (seq.int: ends exact, interior from the nearer end)
-  assert.deepEqual(P.pretty([0, 1], 5, 1), [0, 0.2, 0.4, 1 - 2 * 0.2, 1 - 0.2, 1]);
+  // pretty(c(0, 1), 5) = 0 .2 .4 .6 .8 1 as from + i*by, last exactly 1 (R 4.6.0 battery r/b2ref.json: 3,000 of 3,000 exact
+  // this way; a fill from the upper end missed 483 of them, e.g. pretty(c(-0.0373..., -0.0266...), 36)[20] = -0.027999999999999997)
+  assert.deepEqual(P.pretty([0, 1], 5, 1), [0, 0.2, 0.4, 3 * 0.2, 4 * 0.2, 1]);
   // pretty(c(1, 10)) = 0 2 4 6 8 10
   assert.deepEqual(P.pretty([1, 10], 5, 1), [0, 2, 4, 6, 8, 10]);
   // Codex's equal-width default over the range gave 0, 0.75, 1.5, 2.25, 3 for the first case.
