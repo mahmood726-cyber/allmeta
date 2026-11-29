@@ -282,5 +282,8 @@
   var cards = el('m-n');
   if (cards && typeof MutationObserver === 'function') new MutationObserver(function () { current(); }).observe(cards, { childList: true, characterData: true, subtree: true });
   if (typeof setInterval === 'function') setInterval(function () { if (state) current(); }, 1000);
-  window.AlmGoshParityB2 = Object.assign({}, api, { refresh: refresh, clear: clear, json: json, rScript: rScript, get state() { return current(); } });
+  // A getter must be defined on the exported object itself (Object.assign would copy its value once, at load).
+  var pub = Object.assign({}, api, { refresh: refresh, clear: clear, json: json, rScript: rScript });
+  Object.defineProperty(pub, 'state', { get: function () { return current(); }, enumerable: true });
+  window.AlmGoshParityB2 = pub;
 })();
