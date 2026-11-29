@@ -89,13 +89,14 @@ def _set(page, **fields):
     page.click("#btn-run")
 
 
+# L17: an absent optional package is partial coverage, not a full MATCH; retain exact equal-count assertions.
 def test_default_example_script_runs_and_matches(page, tmp_path):
     page.reload(); page.wait_for_selector("#results-body tr")
     script = page.evaluate("window.__almM2MRScript()")
     assert "scenario = \"C1\", n = 50, a = 2.1, q1 = 3.5, m = 4.8, q3 = 6.1, b = 9.9" in script
     lines = _run_r(script, tmp_path, "default.R")
-    assert re.match(r"^MATCH (\d+)/\1\b", lines[-1]), lines[-1]
-    assert int(re.match(r"^MATCH (\d+)", lines[-1]).group(1)) >= 8  # refusal + rows + 3 rows x (mean, SD)
+    assert re.match(r"^(?:PARTIAL MATCH|MATCH) (\d+)/\1\b", lines[-1]), lines[-1]
+    assert int(re.match(r"^(?:PARTIAL MATCH|MATCH) (\d+)", lines[-1]).group(1)) >= 8  # refusal + rows + 3 rows x (mean, SD)
     assert not any("DIFFERS" in l for l in lines)
 
 
@@ -107,7 +108,7 @@ def test_script_follows_user_input_and_matches(page, tmp_path):
     shown = page.locator("#results-body tr td:nth-child(3)").first.inner_text()
     assert shown == "43.333"  # Wan C3 mean (q1+m+q3)/3 as displayed
     lines = _run_r(script, tmp_path, "user.R")
-    assert re.match(r"^MATCH (\d+)/\1\b", lines[-1]), lines[-1]
+    assert re.match(r"^(?:PARTIAL MATCH|MATCH) (\d+)/\1\b", lines[-1]), lines[-1]
 
 
 def test_inputs_are_the_analysed_ones_not_unsubmitted_edits(page):
@@ -162,4 +163,4 @@ def test_largest_archived_sample_size_still_estimated(page, tmp_path):
     _set(page, scenario="C1", n="1000000000000", a="1", q1="3", m="5", q3="7", b="9")
     assert page.locator("#results-body tr").count() == 3
     lines = _run_r(page.evaluate("window.__almM2MRScript()"), tmp_path, "p04.R")
-    assert re.match(r"^MATCH (\d+)/\1\b", lines[-1]), lines[-1]
+    assert re.match(r"^(?:PARTIAL MATCH|MATCH) (\d+)/\1\b", lines[-1]), lines[-1]
