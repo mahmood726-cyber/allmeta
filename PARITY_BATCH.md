@@ -32,5 +32,36 @@ page's, then draws `plot.gosh.rma` with the same breaks and hh. Numbers are exac
    per input set without rendering.
 8. Its claims "79 pass, 1 TODO_R" were true of its own tests, but those tests encoded the wrong defaults above.
 
+## Batch-1 review P2s (summary.js)
+- Displayed text now equals R 4.6.0 `formatC(format="f", digits=4)`: exact value cut after 19 decimals, then
+  half-to-even (R battery 12,018/12,018; `toFixed` gave 0.0313 for 0.03125 where R prints 0.0312).
+- The sampled-mode note no longer claims the exact panel summarises every subset (it covers 16-30 studies and reports
+  estimate/I²/Q/τ² summaries only). A silent input change (code sets `src.value`, no event, no run) marks the table
+  stale within 1 s. Each download button states the exact CSV byte size before anything is generated.
+
+## Validation (prereg fead46b + deviation 3aca79b)
+Through the page, R 4.6.0 / metafor 5.2.1 references (r/b2ref.R, r/fmt.R), 82 corpus configurations x FE/DL plus a
+ties corpus; 210,317 checks per browser (summary statistic 6,192, displayed text 6,192, refusal agreement 1,640,
+number of bins 2,924, breaks 21,426 + exact 21,426, counts 18,502, density 18,502, drawn bars 2,924, pretty() breaks
+105,912 exact, hh 6, plot.gosh.rma traced bins 3, JSON/R downloads 17+17, table structure 172, subset count 1,462).
+Chrome 158.0.8127.88, Firefox 142.0.1 and WebKit 26.0: 210,317/210,317 each, 0 page errors. Largest difference 6.4e-14 (relative).
+Eight planted defects rejected in each browser. Existing outputs unchanged vs 030341fd (Chrome 158: cards, plot,
+notes, errors, _almLastGosh, lifecycle notices, validation R script 6/6; in-page replay 876,760/876,760 both).
+
 ## Limitations: before -> after
-See the final lane report; summarised in the table below.
+| Limitation | Verdict |
+|---|---|
+| No x/y marginal histograms (rows 35, 36) | REMOVED |
+| No histogram breaks (row 38) | REMOVED: Sturges, cell count, explicit edges, per axis |
+| No histogram height (row 40) | REMOVED: hh one or two values |
+| Summary text rounding differs from R on ties | REMOVED |
+| Summary note claimed exact panel summarises every subset | REMOVED (text corrected) |
+| Stale summary after silent input change | REMOVED |
+| Large CSV downloads without size | REMOVED |
+| Named "Scott"/"FD" breaks and function breaks | REMAINS: FD needs R `signif()`; no exact port yet |
+| Kernel density line / adjust (37), highlighted-study split (39), border/lwd (41) | REMAINS: next batch |
+| Histograms are separate panels, not R's composite layout aligned to the scatter | REMAINS by design (scatter must not change) |
+| At most 10,000 bins drawn | REMAINS (browser workload; R has no limit) |
+| k > 15 uses the page's own sampling (sizes uniform 2..k, fixed seed), so histograms there are not metafor's | REMAINS (changing it changes displayed numbers; rows 19-22) |
+| Exact streamed mode (k 16-30) keeps no per-subset values, so no histogram/downloads there (row 34) | REMAINS (large) |
+| k < 3 and k > 100 refused; FE/DL only | REMAINS (rows 23-24, other estimators) |
