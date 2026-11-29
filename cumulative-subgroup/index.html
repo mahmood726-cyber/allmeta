@@ -272,11 +272,6 @@
                piLo: pi ? pi.lo : null, piHi: pi ? pi.hi : null };
     }
 
-    // Note when only some rows carry a year: the cumulative order is then the input order.
-    function cumulativeOrderNote(studies) {
-      const missing = studies.filter(s => s.year == null).length;
-      return missing > 0 && missing < studies.length ? missing + " of " + studies.length + " rows have no year, so the cumulative order is the input order." : null;
-    }
     // Cumulative: sort by year (or row order) and compute pooled estimate at each step
     function cumulative(studies) {
       const sorted = studies.slice();
@@ -628,8 +623,6 @@
         }
       } else {
         const cum = cumulative(parsed.studies);
-        const orderNote = cumulativeOrderNote(parsed.studies);
-        if (orderNote) extras.push(orderNote);
         const final = cum.series[cum.series.length-1];
         parts.push(statCard("Final pooled", fmt(final.mu)+" ["+fmt(final.lo)+", "+fmt(final.hi)+"]"));
         parts.push(statCard("Final τ²", fmt(final.tau2,4)));

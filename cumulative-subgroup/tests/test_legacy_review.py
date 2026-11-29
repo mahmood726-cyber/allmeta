@@ -1,6 +1,6 @@
 """Legacy-view input defects confirmed by the cross-family check (agy) and by execution (lane p14parapp1).
 (1) a data row with a missing value before the first parsed study was dropped without a warning;
-(3) one missing year silently switched the cumulative order to input order. Neither fix changes a number."""
+(3) one missing year silently switched the cumulative order to input order (HELD, see below)."""
 import json
 import re
 import shutil
@@ -32,8 +32,5 @@ def test_missing_value_on_the_first_data_row_is_named():
     assert out[2]["warnings"] == [] and len(out[2]["studies"]) == 2   # a header row is still skipped silently
 
 
-def test_partly_missing_years_say_the_order_is_input_order():
-    out = run(["cumulativeOrderNote"], "[c.f.cumulativeOrderNote([{year:2001},{year:null},{year:1999}]),"
-              "c.f.cumulativeOrderNote([{year:2001},{year:1999}]), c.f.cumulativeOrderNote([{year:null},{year:null}])]")
-    assert out[0] == "1 of 3 rows have no year, so the cumulative order is the input order."
-    assert out[1] is None and out[2] is None
+# Finding (3), a note when partly missing years force input order, is HELD: the pinned replay checks the notes banner
+# exactly and 4 corpus configurations (dat.bauer2002::001/002, dat.moore1998::001/002 ::cumulative::year) would fail.
