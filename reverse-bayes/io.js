@@ -106,7 +106,11 @@
     ["json","csv"].forEach(function (format) {
       $("export-"+format).addEventListener("click", async function () {
         try {
-          var data = await receipt(global._almLastRevBayes);
+          var shown = global._almLastRevBayes, now;
+          try { now = validate({scale:$("scale").value, est:$("est").value, lo:$("lo").value, hi:$("hi").value, alpha:$("alpha").value}); } catch (e) { now = null; }
+          if (shown && (!now || fields.some(function (k) { return now[k] !== shown[k]; })))
+            throw new Error("Inputs changed since the last Analyse. Press Analyse, then download.");
+          var data = await receipt(shown);
           download(format === "json" ? JSON.stringify(data,null,2)+"\n" : toCSV(data), "reverse-bayes-results."+format, format === "json" ? "application/json" : "text/csv;charset=utf-8");
           $("io-status").textContent="Exported the displayed analysis with inputs, settings, versions and SHA-256.";
         } catch(error) {$("io-status").textContent=error.message;}

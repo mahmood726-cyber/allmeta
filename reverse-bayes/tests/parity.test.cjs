@@ -56,3 +56,12 @@ test('accessible import, file upload and download controls are wired', async () 
   assert.equal(typeof nodes['export-json'].handlers.click, 'function');
   assert.equal(typeof nodes['export-csv'].handlers.click, 'function');
 });
+test('an input edited after Analyse blocks the receipt download until Analyse is pressed again', async () => {
+  const {nodes} = page();
+  nodes.est.value = '1.80';
+  await nodes['export-json'].handlers.click();
+  assert.match(nodes['io-status'].textContent, /changed since the last Analyse/);
+  nodes.run.click();
+  await nodes['export-json'].handlers.click();
+  assert.match(nodes['io-status'].textContent, /^Exported/);
+});
