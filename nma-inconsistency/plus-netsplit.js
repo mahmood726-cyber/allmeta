@@ -156,7 +156,7 @@
       <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-table"><caption>Per split comparison: studies with direct evidence (k), proportion of direct evidence, and estimates with 95% confidence intervals [lower; upper]; difference is direct minus indirect. ${re ? 'Random-effects weights at the model τ².' : 'Fixed-effect weights.'}</caption>
         <thead><tr><th scope="col">Comparison</th><th scope="col">k</th><th scope="col">Direct proportion</th><th scope="col">Network</th><th scope="col">Direct</th><th scope="col">Indirect</th><th scope="col">Difference</th></tr></thead>
         <tbody>${splitRows || '<tr><td colspan="7">No comparison can be split.</td></tr>'}</tbody></table></div>
-      <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-decomp"><caption>Decomposition of Q at common-effect weights (as decomp.design).</caption>
+      <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-decomp"><caption>Decomposition of Q at common-effect weights (as decomp.design).${d.between.df === 0 ? ' No closed loop: the between-designs part is not testable.' : ''}</caption>
         <thead><tr><th scope="col">Source</th><th scope="col">Q</th><th scope="col">df</th><th scope="col">p</th></tr></thead>
         <tbody>${qRow('Total', d.total)}${qRow('Within designs', d.within)}${qRow('Between designs', d.between)}</tbody></table></div>
       <div class="plus-table-wrap"><table class="plus-table" id="plus-ns-designs"><caption>Per design: within-design Q (common effect) and the design's contribution to the between-designs Q${re ? ', at common-effect weights and at the model τ²' : ''}. A dash means the design has one study.</caption>
