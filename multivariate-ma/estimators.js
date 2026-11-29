@@ -363,7 +363,18 @@
     ].join("\n");
   }
 
-  var api = { compute: compute, rScript: rScript, _eigFloor: eigFloor, _fitML: fitML, _fitMM: fitMM, _fitVC: fitVC, _mlObj: mlObj };
+  // The "Note" cell of the estimator table. Unlike R's print/summary of mvmeta (which says nothing), it states when
+  // negative eigenvalues of a moment / VC estimate were raised to sqrt(eps) and whether VC converged.
+  function fmt4(x) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(4) : "\u2014"; }
+  function describe(m, e) {
+    if (m === "REML") return e.logLik != null ? "logLik " + fmt4(e.logLik) : "";
+    if (m === "ML") return "logLik " + fmt4(e.logLik);
+    var s = "negative eigenvalues set to sqrt(eps): " + e.negeigen;
+    if (m === "VC") s += "; iterations " + e.niter + (e.converged ? ", converged" : ", NOT converged (maximum 100 reached)");
+    return s;
+  }
+
+  var api = { compute: compute, rScript: rScript, describe: describe, _eigFloor: eigFloor, _fitML: fitML, _fitMM: fitMM, _fitVC: fitVC, _mlObj: mlObj };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMvEstimators = api;
 })(typeof window !== "undefined" ? window : globalThis);

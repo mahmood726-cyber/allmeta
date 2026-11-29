@@ -16,13 +16,7 @@
     body.appendChild(tr);
   }
   function clear() { ["est-g-body", "est-mu-body", "est-blup-body", "est-res-body"].forEach(function (id) { el(id).innerHTML = ""; }); }
-  function note(m, e) {
-    if (m === "REML") return e.logLik != null ? "logLik " + fmt(e.logLik, 4) : "";
-    if (m === "ML") return "logLik " + fmt(e.logLik, 4);
-    var s = "negative eigenvalues set to sqrt(eps): " + e.negeigen;
-    if (m === "VC") s += "; iterations " + e.niter + (e.converged ? ", converged" : ", NOT converged (maximum 100 reached)");
-    return s;
-  }
+  function note(m, e) { return window.AlmMvEstimators.describe(m, e); }
   function render() {
     var status = el("est-status"); clear(); state.result = null;
     var parsed = state.parsed, f = state.fit;
