@@ -4,7 +4,7 @@
  *
  *   ai=c(0,2,0,1,3,0,2,1), n1i=c(250,500,180,320,600,95,450,210), ci=c(1,5,3,4,7,2,6,3), n2i=c(248,510,182,325,605,98,445,215)
  *   UM.FS  theta=-1.2360147564  se=0.3797337239  tau2=0
- *   UM.RS  theta=-1.2363774940  se=0.3796570074  tau2=0  sigma2=0
+ *   UM.RS  theta=-1.2363774940  se=0.3796570074  tau2=0  sigma2=0   (not displayed: the page offers UM.RS as an R script)
  *   CM.AL  theta=-1.2270275015  se=0.3786465139  tau2=0
  *
  * The corpus-wide comparison (52 inputs x 4 models) is in the paper-30 validation archive
@@ -17,7 +17,6 @@ const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>/;
 
 const META = {
   'UM.FS': { theta: -1.2360147564, se: 0.3797337239 },
-  'UM.RS': { theta: -1.2363774940, se: 0.3796570074 },
   'CM.AL': { theta: -1.2270275015, se: 0.3786465139 },
 };
 
@@ -45,14 +44,17 @@ test('rare-events GLMM default model is UM.FS', async ({ page }) => {
   expect(await page.inputValue('#f-model')).toBe('UM.FS');
 });
 
-test('UM.RS also shows the equivalent metafor R script', async ({ page }) => {
+// The page does not fit UM.RS (R-only by design, as on the validated commit 8d78a49): it shows no UM.RS number and
+// hands over the populated metafor script instead (lane p30take: the p30z rewrite assumed an in-browser UM.RS fit).
+test('UM.RS is offered as the populated metafor R script, with no in-browser number', async ({ page }) => {
   await page.goto(URL, { waitUntil: 'load' });
   await page.selectOption('#f-model', 'UM.RS');
   await page.click('#btn-run');
   await page.waitForFunction(() => window.__almLastRareEventsGLMM && window.__almLastRareEventsGLMM().rcode, { timeout: 8000 });
   const out = await page.evaluate(() => window.__almLastRareEventsGLMM());
   expect(out.model).toBe('UM.RS');
-  expect(out.glmm.ok).toBe(true);
+  expect(out.deepLink).toBe(true);
+  expect(out.glmm).toBeUndefined();
   expect(out.rcode).toMatch(/rma\.glmm\(measure="OR", ai=ai, bi=bi, ci=ci, di=di, model="UM\.RS"\)/);
   expect(out.rcode).toMatch(/ai <- c\(0, 2, 0, 1, 3, 0, 2, 1\)/);
   expect(await page.locator('#umrs-code').count()).toBe(1);
@@ -83,8 +85,8 @@ test('complete separation is refused, not shown as a fit', async ({ page }) => {
   await page.goto(URL, { waitUntil: 'load' });
   await page.fill('#src', 'A, 0, 200, 5, 200\nB, 0, 150, 3, 148\nC, 0, 300, 8, 305');
   await page.click('#btn-run');
-  await page.waitForFunction(() => !!window.__almLastRareEventsGLMM, { timeout: 8000 });
-  const out = await page.evaluate(() => window.__almLastRareEventsGLMM().glmm);
-  expect(out.ok).toBe(false);
-  expect(out.error).toMatch(/separation/);
+  // a refused fit leaves no result object (nothing to export or check) and names the problem on screen
+  await expect(page.locator('#summary')).toContainText('separation', { timeout: 8000 });
+  expect(await page.evaluate(() => window.__almLastRareEventsGLMM)).toBeNull();
+  await expect(page.locator('#summary')).not.toContainText('OR (GLMM)');
 });
