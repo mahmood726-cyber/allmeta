@@ -5,7 +5,7 @@
 ## Dataset
 
 **RoBBR — Risk of Bias Benchmark** (Measuring Risk of Bias in Biomedical Reports).
-- Paper: Lou, Tao, et al. *Measuring Risk of Bias in Biomedical Reports: The RoBBR Benchmark.* EMNLP 2025 (main). arXiv:2411.18831. <https://aclanthology.org/2025.emnlp-main.160/>
+- Paper: Wang J, Cao W, Bao L, Zheng Y, Pasternak G, Wang K, Wang X, Paturi R, Bergen L. *Measuring Risk of Bias in Biomedical Reports: The RoBBR Benchmark.* EMNLP 2025 (main). arXiv:2411.18831. <https://aclanthology.org/2025.emnlp-main.160/>
 - Data: <https://huggingface.co/datasets/RoBBR-Benchmark/RoBBR> · Code: <https://github.com/RoBBR-Benchmark/RoBBR>
 - **License: CC-BY-NC 4.0** (dataset). Redistributed here for non-commercial research reproducibility, with attribution, per that licence. allmeta is a free/non-commercial open research toolkit.
 
