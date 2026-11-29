@@ -246,11 +246,11 @@
         var f = numList(raw, "Information fractions");
         if (!f.length || f.some(function (x) { return !Number.isFinite(x); }))
           throw new Error("Information fractions must be numbers separated by commas, or left blank for equal spacing.");
-        if (f.length !== K) throw new Error("Information fractions: " + f.length + " value" + (f.length === 1 ? "" : "s") + " entered but Looks (K) = " + K + "; enter one fraction per look.");
+        if (f.length !== K) throw new Error("Information fractions: " + f.length + " value" + (f.length === 1 ? "" : "s") + " entered but Looks (K) = " + K + "; enter one fraction per look." + W.hint(raw));
         f.forEach(function (v, i) {
-          if (!(v > (i ? f[i - 1] : 0))) throw new Error("Information fractions, value " + (i + 1) + ": must be above zero and greater than the preceding fraction.");
+          if (!(v > (i ? f[i - 1] : 0))) throw new Error("Information fractions, value " + (i + 1) + ": must be above zero and greater than the preceding fraction." + W.hint(raw));
         });
-        if (Math.abs(f[f.length - 1] - 1) > 1e-12) throw new Error("Information fractions, value " + f.length + ": the final fraction must be 1.");
+        if (Math.abs(f[f.length - 1] - 1) > 1e-12) throw new Error("Information fractions, value " + f.length + ": the final fraction must be 1." + W.hint(raw));
         return f;
       }
       function readRange(id, name) {

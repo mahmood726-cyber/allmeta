@@ -12,14 +12,21 @@
     return Number(s);
   }
   function list(raw, name) {
+    // Same tokens and numbers as origin/main's numList (split on [,;\s]+, empty cells dropped, Number()), so every
+    // list the page accepted before is accepted with identical values; only the refusal message is more specific.
     var out = [];
     String(raw).split(/\r?\n/).forEach(function (line, i) {
-      if (/\d,\d/.test(line) && /;|\t|\d\s+\d/.test(line))
-        throw new Error(name + ', line ' + (i + 1) + ': possible decimal-comma input is refused; use decimal points and commas between values.');
-      var parts = line.trim().split(/\s*[,;]\s*|\s+/);
-      parts.forEach(function (v, j) { out.push(number(v, name + ', line ' + (i + 1) + ', value ' + (j + 1))); });
+      line.split(/[,;\s]+/).filter(function (x) { return x !== ''; }).forEach(function (v, j) {
+        var x = Number(v);
+        if (!Number.isFinite(x)) throw new Error(name + ', line ' + (i + 1) + ', value ' + (j + 1) + ': "' + v.slice(0, 20) + '" is not a finite number.' + hint(raw));
+        out.push(x);
+      });
     });
     return out;
+  }
+  // Advisory only: appended to a refusal the page makes anyway, never a reason to refuse.
+  function hint(raw) {
+    return /\d,\d/.test(raw) && /;|\t/.test(raw) ? ' Commas and semicolons both separate values here; if you used decimal commas, use decimal points.' : '';
   }
   function validateField(id, raw) {
     var name = names[id];
@@ -131,7 +138,7 @@
       } catch (e) { status(e.message); }
     }); });
   }
-  var api = {version:VERSION,fields:fields,number:number,list:list,validateField:validateField,parseSettings:parseSettings,clone:clone,snapshot:snapshot,bundle:bundle,csv:csv,bind:bind};
+  var api = {version:VERSION,fields:fields,number:number,list:list,hint:hint,validateField:validateField,parseSettings:parseSettings,clone:clone,snapshot:snapshot,bundle:bundle,csv:csv,bind:bind};
   root.GSDWorkflow = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,8 +11,11 @@ test('default example: every existing input, output text and plotted coordinate 
 });
 test('strict list validation names the field, line and empty/bad value', () => {
   assert.throws(() => io().list('0, 1\n2, oops', 'Mean differences'), /Mean differences.*line 2.*value 2/);
-  assert.throws(() => io().list('0,,2', 'Mean differences'), /Mean differences.*line 1.*value 2/);
-  assert.throws(() => io().list('0;1,5', 'Mean differences'), /decimal.comma/i);
+  // origin/main's numList split on [,;\s]+ and dropped empty cells; every list it accepted must parse to the same numbers
+  assert.deepEqual(io().list('0,,2', 'Mean differences'), [0,2]);
+  assert.deepEqual(io().list('0;1,5', 'Mean differences'), [0,1,5]);
+  assert.deepEqual(io().list('0.25,0.5;0.75;1', 'Information fractions'), [0.25,0.5,0.75,1]);
+  assert.deepEqual(io().list(' 0 1	2, ', 'Mean differences'), [0,1,2]);
   assert.deepEqual(io().list('0, 1\n2, 3', 'Mean differences'), [0,1,2,3]);
 });
 test('settings CSV accepts quoted lists and refuses unknown, duplicate or malformed fields with line', () => {
@@ -62,7 +65,7 @@ test('file import uses the same parser and stale exports cannot be downloaded', 
 
 test('invalid simulation values are field-specific and cannot leave an old export', async () => {
   const p = open(); await p.els.simrun.click();
-  await p.set('alts', '0,,2'); await p.els.simrun.click();
+  await p.set('alts', '0, oops'); await p.els.simrun.click();
   assert.match(p.els.simtb.textContent, /Mean differences.*line 1.*value 2/);
   assert.equal(p.context._almGSDExport.results.simulation, null);
   await p.set('spend', 'hsd'); await p.set('param', '2junk'); await p.els.run.click();
@@ -111,7 +114,7 @@ test('warnings explain single-look and binding designs; simulation errors are an
   assert.match(p.els['design-warning'].textContent,/no interim/);
   await p.set('K','3'); await p.set('fut','hsd'); await p.set('fparam','-2'); await p.set('bind','1'); await p.els.run.click();
   assert.match(p.els['design-warning'].textContent,/Ignoring.*error control/);
-  await p.set('alts','0,,2'); await p.els.simrun.click();
+  await p.set('alts','0, oops'); await p.els.simrun.click();
   assert.match(p.els.simnote.textContent,/Mean differences.*value 2/);
   assert.equal(p.els.simnote.getAttribute('aria-live'),'polite');
 });
@@ -119,4 +122,13 @@ test('warnings explain single-look and binding designs; simulation errors are an
 test('CSV numeric syntax is normalized before assignment to native number inputs', () => {
   assert.deepEqual(io().parseSettings('field,value\nK,+4\nalpha,.025\npower,0.90\nsd,5.'),
     {K:'4',alpha:'0.025',power:'0.9',sd:'5'});
+});
+test('mixed separators that origin/main accepted give the same boundaries as comma-separated fractions', async () => {
+  const p = open(); await p.set('timing', '0.25, 0.5, 0.75, 1'); await p.els.run.click();
+  const want = p.els.tb.textContent;
+  assert.ok(want.length > 0);
+  await p.set('timing', '0.25,0.5;0.75;1'); await p.els.run.click();
+  assert.equal(p.els.tb.textContent, want);
+  await p.set('alts', '0,,2'); await p.els.simrun.click();
+  assert.equal(p.context._almGSDExport.results.simulation.rows.length, 2);
 });
