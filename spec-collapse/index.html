@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Spec-collapse: multiverse / many-analyst meta-analysis done right. Run one dataset across a 36-specification grid, then compare the anti-conservative naive IV-RE pool against a coverage-calibrated weighted-likelihood interval — and see how often 'robust' collapses to fragile.">
+  <meta name="description" content="Spec-collapse: multiverse / many-analyst meta-analysis done right. Run one dataset across a 36-specification grid, then compare the anti-conservative naive IV-RE pool against a descriptive weighted-likelihood interval — and see how often 'robust' collapses to fragile.">
   <meta name="color-scheme" content="light dark">
   <title>Spec-collapse — multiverse meta-analysis done right</title>
   <style>
@@ -73,7 +73,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Spec-collapse</h1>
-    <p>A multiverse meta-analysis runs many analytic specifications on <em>one</em> dataset. The usual way to summarise the spec-curve — inverse-variance pooling the specification estimates as if independent — shrinks the interval width by the square root of the number of identical specifications and manufactures robustness the data don't support. This tool runs your dataset across a 36-specification grid and compares that anti-conservative naive pool against a coverage-calibrated <strong>weighted-likelihood</strong> interval (quantiles of a mixture). Across 473 Cochrane reviews, 55% of "robust" conclusions collapsed to fragile under the correct method.</p>
+    <p>A multiverse meta-analysis runs many analytic specifications on <em>one</em> dataset. The usual way to summarise the spec-curve — inverse-variance pooling the specification estimates as if independent — shrinks the interval width by the square root of the number of identical specifications and manufactures robustness the data don't support. This tool runs your dataset across a 36-specification grid and compares that anti-conservative naive pool against a descriptive <strong>weighted-likelihood</strong> interval (quantiles of a mixture). Coverage depends on the grid; superiority over a pre-specified analysis has not been established.</p>
   </header>
   <main>
     <section class="panel">
@@ -94,7 +94,7 @@
         </label>
       </div>
       <p class="hint">WL weights affect only the mixture; the specification table, naive pool and concordance use the entire grid.</p>
-      <div class="note"><strong>The rule (advanced-stats):</strong> never IV-RE-pool many-analyst / multiverse results from one dataset — the CI collapses below truth. Under the null, the naive pool's Type-I error runs 70–81% (nominal 5%); the weighted-likelihood interval holds 94–99% coverage.</div>
+      <div class="note"><strong>The rule (advanced-stats):</strong> never IV-RE-pool many-analyst / multiverse results from one dataset — the CI collapses below truth. Re-analyses of one dataset are dependent; pooling them as independent exaggerates precision.</div>
     </section>
     <section class="panel">
       <h2>Verdict</h2>
@@ -125,7 +125,7 @@
     </section>
   </main>
   <footer>
-    Port of the Spec-Collapse Atlas weighted-likelihood aggregator (externally validated vs metafor across 473 Cochrane reviews; Pages: <code>mahmood726-cyber.github.io/spec-collapse-atlas</code>). Method after Wagenmakers-style likelihood combination; the IV-RE-collapse caution follows the project's <code>advanced-stats</code> rule. Per-spec pooling and trim-and-fill use the audited <code>shared/ma-core.js</code> and <code>shared/trimfill.js</code>; the aggregators are in <code>shared/spec-collapse.js</code> and cross-checked against the Python engine in <code>tests/test_spec_collapse.py</code>. Computed client-side; data stays in your browser.
+    Port of the Spec-Collapse Atlas weighted-likelihood aggregator (historical implementation; Pages: <code>mahmood726-cyber.github.io/spec-collapse-atlas</code>). Method after Wagenmakers-style likelihood combination; the IV-RE-collapse caution follows the project's <code>advanced-stats</code> rule. Per-spec pooling and trim-and-fill use the audited <code>shared/ma-core.js</code> and <code>shared/trimfill.js</code>; the aggregators are in <code>shared/spec-collapse.js</code> and cross-checked against the Python engine in <code>tests/test_spec_collapse.py</code>. Computed client-side; data stays in your browser.
   </footer>
   <script>
     var EXAMPLE = [
@@ -172,13 +172,13 @@
       // false-robustness banner
       if (naive.verdict === "robust" && wl.verdict === "fragile") {
         banner.className = "banner bad";
-        banner.innerHTML = "⚠ <strong>False robustness.</strong> The naive IV-RE pool calls this robust, but the coverage-calibrated weighted-likelihood interval is fragile — the apparent precision is an artefact of pooling re-analyses of one dataset.";
+        banner.innerHTML = "⚠ <strong>False robustness.</strong> The naive IV-RE pool calls this robust, but the descriptive weighted-likelihood interval is fragile — the apparent precision is an artefact of pooling re-analyses of one dataset.";
       } else if (wl.verdict === "robust") {
         banner.className = "banner ok";
-        banner.innerHTML = "✓ Robust under the correct (weighted-likelihood) interval as well as the naive pool.";
+        banner.innerHTML = "✓ The weighted-likelihood interval excludes zero. Compare the naive verdict separately.";
       } else {
         banner.className = "banner bad";
-        banner.innerHTML = "Fragile: the conclusion does not hold across the specification grid under the correct interval.";
+        banner.innerHTML = "Fragile: the conclusion does not hold across the specification grid under the weighted-likelihood interval.";
       }
 
       document.getElementById("cards").innerHTML =
