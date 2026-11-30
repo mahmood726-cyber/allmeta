@@ -356,6 +356,24 @@
   <label>RD grid step (optional; blank = 0.0001) <input id="parity-grid" type="number" step="any"></label>
   <button id="parity-run" type="button">Calculate optional result</button><pre id="parity-output" role="status" aria-live="polite"></pre>
 </details>
+<!-- selection-b2:start -->
+<details class="panel" style="margin:1.5rem" id="selection-panel" role="region" aria-label="Optional selection bias calculator">
+ <summary>Optional selection-bias E-values</summary>
+ <p>Independent of the confounding calculator above. Synthetic example inputs. Selection bounds follow Smith and VanderWeele (2019), as in EValue 4.1.4. These bounds assess selection bias alone.</p>
+ <label>Measure <select id="selection-measure"><option value="RR">RR</option><option value="OR">OR</option><option value="HR">HR</option></select></label>
+ <div class="row4"><label>Estimate <input id="selection-est" type="number" step="any" value="2"></label><label>Lower (optional) <input id="selection-lo" type="number" step="any"></label><label>Upper (optional) <input id="selection-hi" type="number" step="any"></label></div>
+ <label><input id="selection-rare" type="checkbox"> Rare outcome (OR/HR; unchecked uses common-outcome approximation)</label>
+ <label><input id="selection-sel_pop" type="checkbox"> Inference for selected population only (RR_UY|S=1 and RR_AU|S=1)</label>
+ <label><input id="selection-S_eq_U" type="checkbox"> S = U: selection defines the unmeasured factor (RR_UY in both exposure groups)</label>
+ <label><input id="selection-risk_inc" type="checkbox"> Selection increases outcome risk in both exposure groups (A=1 associations)</label>
+ <label><input id="selection-risk_dec" type="checkbox"> Selection decreases outcome risk in both exposure groups (A=0 associations)</label>
+ <label>True value on input measure scale (blank = 1) <input id="selection-true" type="number" step="any"></label>
+ <!-- selection-controls -->
+ <p>Point and nearest confidence-limit E-values are shown separately; null means no applicable limit, never evidence that the target is included. Infinity is unbounded. Copyable JSON preserves inputs and assumptions. General population bounds use four selection associations; stronger assumptions change which associations the bound describes.</p>
+ <button id="selection-run" type="button">Calculate selection-bias result</button><pre id="selection-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="parity-b2.js"></script>
+<!-- selection-b2:end -->
 <script src="../shared/stats-qt.js"></script><script src="parity-b1.js"></script><script src="parity-b1-ui.js"></script>
 <script src="r-check.js"></script>
 <script src="result-export.js"></script>
