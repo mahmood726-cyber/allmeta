@@ -38,7 +38,7 @@
     .stat .k{display:block;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
     .stat .v{display:block;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
     .verdict{padding:.55rem .8rem;border-radius:6px;font-size:.85rem;margin-bottom:.5rem}
-    .verdict.ok{background:var(--ok-soft)} .verdict.warn{background:var(--warn-soft)} .verdict.bad{background:var(--err-soft)}
+    .verdict.warn{background:var(--warn-soft)} .verdict.bad{background:var(--err-soft)}
     .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}
     .assum strong{color:var(--warn)}
     svg{max-width:100%;height:auto}
@@ -167,7 +167,7 @@
       $("btn-json").disabled = false;
       window.__lastSurrogate = r;
       window.__lastSurrogatePairs = pairs;   // read by r-verify.js (R script / WebR check)
-      var cls = r.adj_degenerate ? "bad" : (r.r2_adj >= 0.7 ? "ok" : "warn");
+      var cls = "warn";
       host.innerHTML = '<div class="verdict ' + cls + '">' + esc(r.verdict) + "</div>"
         + '<div class="stats">'
         + stat("Moment-corrected R²", r.r2_adj != null ? r.r2_adj.toFixed(2) : "refused")

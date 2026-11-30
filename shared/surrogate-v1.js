@@ -30,13 +30,15 @@
   // weighted OLS of f ~ 1 + s  (weights w); returns {a,b,cov,sigma2,wrss}
   function _wls(s, f, w) {
     if (allEqual(s)) return null;   // regression on a constant surrogate is undefined
-    var n = s.length, s00 = 0, s01 = 0, s11 = 0, t0 = 0, t1 = 0, i;
-    for (i = 0; i < n; i++) { s00 += w[i]; s01 += w[i] * s[i]; s11 += w[i] * s[i] * s[i]; t0 += w[i] * f[i]; t1 += w[i] * s[i] * f[i]; }
-    var det = s00 * s11 - s01 * s01;
-    if (!(Math.abs(det) > 0)) return null;
-    var inv = [[s11 / det, -s01 / det], [-s01 / det, s00 / det]];
-    var a = inv[0][0] * t0 + inv[0][1] * t1, b = inv[1][0] * t0 + inv[1][1] * t1;
-    var wrss = 0; for (i = 0; i < n; i++) { var e = f[i] - (a + b * s[i]); wrss += w[i] * e * e; }
+    var n = s.length, s00 = 0, sbar = 0, fbar = 0, i;
+    for (i = 0; i < n; i++) { s00 += w[i]; sbar += w[i] * s[i]; fbar += w[i] * f[i]; }
+    sbar /= s00; fbar /= s00;
+    var ss = 0, sf = 0;
+    for (i = 0; i < n; i++) { var ds = s[i] - sbar; ss += w[i] * ds * ds; sf += w[i] * ds * (f[i] - fbar); }
+    if (!(ss > 0)) return null;
+    var b = sf / ss, a = fbar - b * sbar;
+    var inv = [[1 / s00 + sbar * sbar / ss, -sbar / ss], [-sbar / ss, 1 / ss]];
+    var wrss = 0; for (i = 0; i < n; i++) { var e = (f[i] - fbar) - b * (s[i] - sbar); wrss += w[i] * e * e; }
     var sigma2 = n > 2 ? wrss / (n - 2) : 0;
     return { a: a, b: b, cov: inv, sigma2: sigma2, wrss: wrss };
   }
@@ -104,11 +106,10 @@
     var looMin = looVals.length ? Math.min.apply(null, looVals) : null;
     var looMax = looVals.length ? Math.max.apply(null, looVals) : null;
 
-    var strong = r2adj != null && r2adj >= 0.7;
     var verdict;
     if (degenerate) verdict = "Surrogacy is UNDETERMINED — the moment-corrected R² is withheld by its estimation guard (I² " + (i2 * 100).toFixed(0) + "%). Naive R² = " + (nv.r2 != null ? nv.r2.toFixed(2) : "—") + "; association alone does not validate a surrogate.";
-    else if (strong) verdict = "Adjusted trial-level R² = " + r2adj.toFixed(2) + " — reasonable trial-level surrogacy, but validate the slope is consistent (leave-one-out) and beware small k.";
-    else verdict = "Adjusted trial-level R² = " + r2adj.toFixed(2) + " — weak/uncertain surrogacy; the surrogate does not reliably predict the final-outcome effect.";
+    else verdict = "Adjusted trial-level R² = " + r2adj.toFixed(2) + " — descriptive association, not a clinical validation rule.";
+    verdict += " Signed association: signed slope = " + (nv.fit ? nv.fit.b.toFixed(3) : "undefined") + "; Pearson r = " + (pearson != null ? pearson.toFixed(2) : "undefined") + ". Squaring covariance hides direction; leave-one-out R² does not test slope stability.";
 
     return {
       ok: true, k: k,

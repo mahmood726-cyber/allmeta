@@ -1,11 +1,11 @@
-const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');
-const fs=require('node:fs'),path=require('node:path');const {example}=require('./helpers.cjs');
-const S=require('../../shared/surrogate-v1.js');
-test('accepted edits preserve every numeric engine field of the built-in teaching example', {skip:!process.env.BASELINE_ENGINE && 'Set BASELINE_ENGINE to the prior engine snapshot'}, ()=>{
- const source=process.env.BASELINE_ENGINE;
- const context={};vm.runInNewContext(fs.readFileSync(path.resolve(source),'utf8'),context);
- const a=context.AlmSurrogate.analyze({pairs:example()}),b=S.analyze({pairs:example()});
- function check(x,y,p) {if(typeof x==='number'||x===null||typeof x==='boolean') assert.equal(y,x,p);
-  else if(x && typeof x==='object') for(const key of Object.keys(x)) check(x[key],y[key],p+'.'+key);}
- check(a,b,'result');
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const {example}=require('./helpers.cjs');const S=require('../../shared/surrogate-v1.js');
+// F05 intentionally changes full-precision rounding: preserve the displayed summary,
+// not bit-for-bit results of the unstable uncentred normal equations.
+test('centred regression preserves the built-in teaching example rounded summary',()=>{
+ const r=S.analyze({pairs:example()});
+ assert.equal(r.r2_adj,null);assert.equal(r.adj_degenerate,true);
+ assert.deepEqual([r.r2_naive.toFixed(2),r.pearson.toFixed(2),(100*r.i2).toFixed(0),
+  r.slope.toFixed(3),r.ste.toFixed(2),r.loo_min.toFixed(2),r.loo_max.toFixed(2)],
+  ['0.44','0.70','0','0.013','9.37','0.02','0.70']);
 });
