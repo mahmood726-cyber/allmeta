@@ -143,6 +143,17 @@
   <footer>
     Formulas: Wan et al., BMC Med Res Methodol 2014 (for mean &amp; SD from C1/C2/C3). Luo et al., Stat Methods Med Res 2018 (refined mean for C1/C2/C3). Shi et al., Res Synth Methods 2020 (refined SD for C1; C3 uses Wan's SD). Choose the estimator according to the analysis protocol and distributional assumptions; formula agreement does not rank estimator accuracy. <strong>R-parity:</strong> all three estimators match the published equations evaluated with R&#8217;s exact <code>qnorm</code> (Wichura AS241) to 1e-6 across C1/C2/C3 (<code>hub/shared/tests/median-to-mean-parity.spec.mjs</code>).
   </footer>
+  <section id="bc-parity" aria-label="Optional Box-Cox method" style="margin:1rem clamp(1rem,3vw,3rem)">
+    <button type="button" id="bc-open" aria-expanded="false" aria-controls="bc-panel">Optional Box-Cox method</button>
+    <div id="bc-panel" class="panel" hidden>
+      <h2>Box-Cox mean and SD</h2>
+      <p>Uses the current input fields above, separately from the original estimates. McGrath et al. (2020): power-transform the quantiles, apply Luo/Wan, then invert the transformation. Nonnegative ordered quantiles and n from 3 to 1,000,000 are required; ties and fractional n follow the R interface.</p>
+      <p>Deterministic integration with symmetric tail trimming (estmeansd: avoid.mc=TRUE, preserve.tail=FALSE). A fitted power-normal distribution is an assumption, not a recovered sample. Below lambda 0.01 the inverse uses the reference log-normal approximation.</p>
+      <button type="button" id="bc-run">Run Box-Cox</button>
+      <button type="button" id="bc-download" disabled>Download Box-Cox JSON</button>
+      <pre id="bc-output" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+    </div>
+  </section>
   <script src="workflow.js"></script>
   <script>
     // --- Inverse normal CDF (Φ⁻¹) via Abramowitz-Stegun 26.2.23 ---
@@ -398,6 +409,7 @@
     M2MWorkflow.wire();
   </script>
 <script src="r-check.js"></script>
+<script src="parity-b1.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
