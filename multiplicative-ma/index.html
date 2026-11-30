@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="UWLS / multiplicative-heterogeneity meta-analysis (Stanley & Doucouliagos): inflate within-study variances by φ=Q/(k−1) instead of adding τ². Recommended as the primary estimator for observational meta-analyses, with inverse-variance random-effects as a sensitivity analysis.">
+  <meta name="description" content="UWLS / multiplicative-heterogeneity meta-analysis (Stanley & Doucouliagos): inflate within-study variances by φ=Q/(k−1) instead of adding τ². UWLS has been proposed as a primary estimator for observational evidence; this page compares estimators without assessing which assumptions or bias mechanisms apply to your data.">
   <meta name="color-scheme" content="light dark">
   <title>UWLS — multiplicative-heterogeneity meta-analysis</title>
   <style>
@@ -58,7 +58,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>UWLS — multiplicative heterogeneity</h1>
-    <p>Random-effects pooling <em>adds</em> a between-study variance τ²; the multiplicative model <em>inflates</em> the within-study variances by a single factor φ = Q/(k−1). The point estimate is the fixed-effect one; the SE is the fixed-effect SE × √φ. This unrestricted weighted least squares (UWLS) estimator is recommended as the <strong>primary</strong> analysis for observational meta-analyses — where inverse-variance random-effects weights amplify standard-error manipulation by primary modellers — with random effects kept as a sensitivity analysis.</p>
+    <p>Random-effects pooling <em>adds</em> a between-study variance τ²; the multiplicative model <em>inflates</em> the within-study variances by a single factor φ = Q/(k−1). The point estimate is the fixed-effect one; the SE is the fixed-effect SE × √φ. UWLS has been proposed as a primary estimator, notably for observational evidence (Stanley &amp; Doucouliagos 2015); this page compares the estimators and does not assess which assumptions or bias mechanisms apply to your data.</p>
   </header>
   <main>
     <section class="panel">
@@ -74,7 +74,7 @@
           <select id="scale"><option value="linear">as entered</option><option value="exp">exponentiate</option></select>
         </label>
       </div>
-      <div class="note"><strong>When to prefer which:</strong> for observational syntheses make UWLS (multiplicative) the primary estimate; for RCTs either is defensible — report both. φ ≈ 1 means the data are consistent with a common effect; φ ≫ 1 indicates over-dispersion (heterogeneity or small-study effects).</div>
+      <div class="note"><strong>When to prefer which:</strong> UWLS (multiplicative) has been proposed as the primary estimate for observational syntheses; for RCTs either is defensible — report both. φ ≈ 1 means the data are consistent with a common effect; φ ≫ 1 indicates over-dispersion (heterogeneity or small-study effects).</div>
     </section>
     <section class="panel">
       <h2>Estimators</h2>
@@ -163,7 +163,7 @@
         : mult.phi === 1
         ? "φ = 1.00: exactly the variation a common-effect model expects; the UWLS SE equals the fixed-effect SE (its interval uses t with k−1 df)."
         : "φ = " + mult.phi.toFixed(2) + " < 1: less variation than a common-effect model expects; the UWLS SE is smaller than the fixed-effect SE, but its interval uses t with k−1 df, so it need not be narrower (some implementations floor φ at 1 — here it follows lm exactly, unfloored).";
-      document.getElementById("interp").innerHTML = "<strong>Multiplicative (UWLS) is highlighted as the primary estimate.</strong> " + disp +
+      document.getElementById("interp").innerHTML = "<strong>Multiplicative (UWLS) is highlighted.</strong> " + disp +
         // Every line left out is named, not only when too few remain (a dropped study changes every estimate).
         (p.errs.length ? " Left out (not effect, SE[, label]): " + p.errs.join(", ") + "; " + p.yi.length + " rows fitted." : "");
     }
