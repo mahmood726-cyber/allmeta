@@ -16,7 +16,8 @@ test('a refused Wald test is not reported as "p < 0.0001" in the Results text', 
   res.tests = res.tests.map(() => ({ z: null, p: null, reason: 'SE must be positive and finite' }));
   const t = plus.texts(parsed, res, null).results;
   assert.ok(!/p < 0\.0001/.test(t), t);
-  assert.match(t, /p not available/);
+  // main fixed the same defect first (tests/L12.cjs: a refused test reads 'p = —'); one wording for both
+  assert.match(t, /p = —/);
   assert.ok(ok.includes('p < 0.0001') || /p = 0\.\d{4}/.test(ok), 'valid tests still printed');
 });
 // The unit-free boundary-floor test is HELD with its fix (lane p18par2 scratch HELD-boundary-floor-*): it changes the

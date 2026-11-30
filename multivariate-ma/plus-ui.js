@@ -5,18 +5,20 @@
   function el(id) { return document.getElementById(id); }
   var state = { parsed: null, res: null, sweep: null, grid: null };
   function td(tr, text, key, tag) { var c = document.createElement(tag || 'td'); c.textContent = text; if (key) c.setAttribute('data-q', key); tr.appendChild(c); return c; }
-  function build() { return window.AlmBuildInfo && window.AlmBuildInfo.sha ? String(window.AlmBuildInfo.sha).slice(0, 12) : ''; }
+  function build() { return window.AlmMvPageTools.buildIdentity(window.AlmBuildInfo && window.AlmBuildInfo.sha); }
 
   function renderComparison(parsed, res) {
     var body = el('plus-cmp-body'); body.replaceChildren();
-    if (!res || res.status !== 'ok') { var tr = document.createElement('tr'), c = td(tr, 'Not available: ' + (res ? res.reason : 'no data')); c.colSpan = 8; body.appendChild(tr); return; }
+    if (!res || res.status !== 'ok') { var tr = document.createElement('tr'), c = td(tr, 'Not available: ' + (res ? res.reason : 'no data')); c.colSpan = 8; body.appendChild(tr); if (!res || !res.univariate) return; }
     var f = res.fit;
     parsed.outcomes.forEach(function (o, j) {
+      if (f) {
       var a = document.createElement('tr');
       td(a, o, null, 'th').setAttribute('scope', 'row'); td(a, 'Multivariate (bivariate REML)');
       td(a, F.ci(f.mu[j], f.muSE[j]), 'mv.' + j + '.ci'); td(a, F.f4(f.muSE[j]), 'mv.' + j + '.se'); td(a, F.z(res.tests[j].z), 'mv.' + j + '.z'); td(a, F.p(res.tests[j].p), 'mv.' + j + '.p');
       td(a, F.sig4(f.G[j][j]), 'mv.' + j + '.tau2'); td(a, res.varRatio[j] === null ? '—' : F.f3(res.varRatio[j]), 'ratio.' + j);
       body.appendChild(a);
+      }
       var b = document.createElement('tr'), u = res.univariate[j];
       td(b, o, null, 'th').setAttribute('scope', 'row'); td(b, 'Univariate (REML, same studies)');
       if (u.status !== 'ok') { var c2 = td(b, 'Refused: ' + u.reason); c2.colSpan = 6; }
@@ -97,15 +99,14 @@
   function update(parsed, res) {
     state.parsed = parsed; state.res = res;
     clearSweep(); renderComparison(parsed, res);
-    el('plus-status').textContent = res && res.status === 'ok' ? 'Sweep not run for the current data.' : 'Sweep unavailable: ' + (res ? res.reason : 'no data');
+    el('plus-status').textContent = window.AlmMvPageTools.sweepStatus(parsed, res);
     renderTexts();
   }
-  // A blank field is not a number (Number('') would be 0): it is refused by makeGrid like a non-numeric one.
-  function num(v) { return String(v).trim() === '' ? NaN : Number(v); }
   function runSweep() {
+    page.flush();
     clearSweep();
     if (!state.parsed) return null;
-    var g = P.makeGrid(num(el('plus-from').value), num(el('plus-to').value), num(el('plus-step').value));
+    var g = P.makeGrid(window.AlmMvInput.number(el('plus-from').value), window.AlmMvInput.number(el('plus-to').value), window.AlmMvInput.number(el('plus-step').value));
     if (g.error) { el('plus-status').textContent = 'Refused: ' + g.error; return null; }
     if (state.parsed.rows.length < 2) { el('plus-status').textContent = 'Refused: at least two complete studies are required.'; return null; }
     state.grid = g.grid; state.sweep = P.sweep(state.parsed, g.grid);
@@ -115,24 +116,31 @@
     return state.sweep;
   }
   function resultsJSON() {
+    page.flush();
     var s = state, last = window._almLastMultivariate ? window._almLastMultivariate() : null;
-    return { _schema: 'multivariate-ma-plus-export-v1', build: build(), input: s.parsed && { mode: s.parsed.mode, rhoW: s.parsed.rhoW, outcomes: s.parsed.outcomes, rows: s.parsed.rows, omitted: s.parsed.omitted },
-      result: last, univariate: s.res && s.res.univariate || null, varRatio: s.res && s.res.varRatio || null,
-      sweep: s.sweep && s.sweep.map(function (x) { return x.status === 'ok' ? { rhoW: x.rhoW, status: 'ok', mu: x.fit.mu, muSE: x.fit.muSE, muVcov: x.fit.muVcov, G: x.fit.G, rho: x.fit.rho, logLik: x.fit.logLik, z: x.tests.map(function (t) { return t.z; }), p: x.tests.map(function (t) { return t.p; }), boundary: x.boundary, diagnostic: x.fit.diagnostic } : x; }) || null };
+    return window.AlmMvPageTools.exportResults(s, last, { build: build(), rawInput: el('f-data').value, methodsText: el('plus-methods').value, resultsText: el('plus-results').value });
   }
   function rScript() {
-    var g = state.grid || P.makeGrid(num(el('plus-from').value), num(el('plus-to').value), num(el('plus-step').value)).grid;
+    page.flush();
+    var g = state.grid || []; // Only export the sweep actually run for these inputs.
     return P.rScript(state.parsed, g, { build: build() });
   }
   var page = window.AlmMvPage;
-  function copy(id, btn) { var t = el(id); t.select(); var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = btn.dataset.label; }, 1200); }; btn.dataset.label = btn.dataset.label || btn.textContent; if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(done, function () { document.execCommand('copy'); done(); }); else { document.execCommand('copy'); done(); } }
+  function copy(id, btn) {
+    page.flush(); var t = el(id); t.select(); btn.dataset.label = btn.dataset.label || btn.textContent;
+    window.AlmMvPageTools.copyText(t.value, navigator.clipboard, function () { t.select(); return document.execCommand('copy'); }).then(function (ok) {
+      btn.textContent = window.AlmMvPageTools.copyStatus(ok);
+      if (ok) setTimeout(function () { btn.textContent = btn.dataset.label; }, 1200);
+    });
+  }
   el('plus-run').addEventListener('click', runSweep);
+  ['plus-from', 'plus-to', 'plus-step'].forEach(function (id) { el(id).addEventListener('input', function () { clearSweep(); el('plus-status').textContent = 'Sweep grid changed; run the sweep again.'; }); });
   el('plus-copy-methods').addEventListener('click', function (e) { copy('plus-methods', e.currentTarget); });
   el('plus-copy-results').addEventListener('click', function (e) { copy('plus-results', e.currentTarget); });
-  el('plus-dl-r').addEventListener('click', function () { if (state.parsed && state.parsed.rows.length >= 2) page.download('multivariate-ma-analysis.R', new Blob([rScript()], { type: 'text/plain' })); });
+  el('plus-dl-r').addEventListener('click', function () { page.flush(); if (state.parsed && state.parsed.rows.length >= 2) page.download('multivariate-ma-analysis.R', new Blob([rScript()], { type: 'text/plain' })); });
   el('plus-dl-json').addEventListener('click', function () { page.download('multivariate-ma-results.json', new Blob([JSON.stringify(resultsJSON(), null, 2)], { type: 'application/json' })); });
-  el('plus-dl-sweep-svg').addEventListener('click', function () { var s = el('plus-sweep-plot').innerHTML; if (s) page.download('multivariate-ma-sweep.svg', new Blob([s], { type: 'image/svg+xml' })); });
-  el('plus-dl-sweep-png').addEventListener('click', function () { var s = el('plus-sweep-plot').innerHTML; if (s) page.svgPng(s, 'multivariate-ma-sweep.png'); });
+  el('plus-dl-sweep-svg').addEventListener('click', function () { page.flush(); var s = el('plus-sweep-plot').innerHTML; if (s) page.download('multivariate-ma-sweep.svg', new Blob([s], { type: 'image/svg+xml' })); });
+  el('plus-dl-sweep-png').addEventListener('click', function () { page.flush(); var s = el('plus-sweep-plot').innerHTML; if (s) page.svgPng(s, 'multivariate-ma-sweep.png'); });
   // Render a given result/sweep into the panel tables (validation replay; no recomputation).
   function renderFor(parsed, res, sw) { state.parsed = parsed; state.res = res; state.sweep = sw; renderComparison(parsed, res); renderSweepTable(); }
   function snapshot() { return { parsed: state.parsed, res: state.res, sweep: state.sweep, grid: state.grid }; }
