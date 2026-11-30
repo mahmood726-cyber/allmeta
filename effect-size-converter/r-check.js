@@ -298,7 +298,7 @@
       var M = window.AlmEsPlus && window.AlmEsPlus.MEASURES[esp.measure];
       var args = Object.keys(esp.inputs).map(function (k) { return k + " = " + rnum(esp.inputs[k]); }).join(", ");
       L.push("");
-      L.push("## ---- From study data panel (metafor escalc defaults: vtype LS, add = 1/2, to = \"only0\"; summary.escalc Wald 95% CI) ----");
+      L.push("## ---- From study data panel (metafor escalc defaults; summary.escalc Wald 95% CI) ----");
       L.push("if (!requireNamespace(\"metafor\", quietly = TRUE)) not_checked(\"study data panel\", \"package metafor is not installed\") else {");
       L.push("  sd_e <- suppressWarnings(metafor::escalc(" + rstr(esp.measure) + ", " + args + "))");
       L.push("  sd_s <- summary(sd_e)");
@@ -308,7 +308,7 @@
         L.push("  check(" + rstr("study data: " + k + " (" + (M ? M.scale : esp.measure) + ")") + ", unname(sd_R[[\"" + k + "\"]]), unname(sd_page[[\"" + k + "\"]]), shown_half(unname(sd_page[[\"" + k + "\"]])))");
       });
       if (esp.bt && M) {
-        L.push("  sd_b <- summary(sd_e, transf = " + (M.bt === "exp" ? "exp" : "metafor::transf.ztor") + ")");
+        L.push("  sd_b <- summary(sd_e, transf = " + window.AlmEsPlus.rTransf(esp.measure, esp.inputs) + ")");
         L.push("  sd_bp <- c(point = " + rnum(esp.bt.yi) + ", ci.lb = " + rnum(esp.bt.lb) + ", ci.ub = " + rnum(esp.bt.ub) + ")");
         L.push("  sd_bR <- c(point = as.numeric(sd_b$yi), ci.lb = sd_b$ci.lb, ci.ub = sd_b$ci.ub)");
         ["point", "ci.lb", "ci.ub"].forEach(function (k) {
