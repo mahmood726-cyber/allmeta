@@ -935,9 +935,9 @@ class PSAEngine {
             wtp_thresholds: wtpThresholds,
             primary_wtp: primaryWtp,
             // Compatibility fields: treat the primary Oman threshold as the headline probability.
-            prob_ce_20k: primaryProb,
-            prob_ce_30k: primaryProb,
-            prob_ce_50k: primaryProb
+            prob_ce_20k: this.computeProbCE(incCosts, incQalys, 20000),
+            prob_ce_30k: this.computeProbCE(incCosts, incQalys, 30000),
+            prob_ce_50k: this.computeProbCE(incCosts, incQalys, 50000)
         };
     }
 
