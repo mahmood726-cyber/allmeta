@@ -7668,7 +7668,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function computeAICc(aic, n, k) {
     if (!Number.isFinite(aic)) return NaN;
-    if (n <= k + 1) return aic;
+    if (n <= k + 1) return NaN; // AICc is undefined without these residual observations.
     return aic + (2 * k * (k + 1)) / (n - k - 1);
   }
 
@@ -7769,7 +7769,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       treatment: ["treatment", "arm", "drug", "tx"],
       dose: ["dose", "dosage"],
       effect: ["effect", "response", "outcome", "y"],
-      se: ["se", "stderr", "std_err", "std_error", "sd", "sigma"],
+      se: ["se", "stderr", "std_err", "std_error"],
       covariate: ["covariate", "moderator", "mod", "x", "z", "cov"]
     };
 
@@ -7835,7 +7835,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         uniqueTreatments.add(treatment);
         uniqueStudies.add(study);
 
-        const baseWeight = Number.isFinite(se) && se > 0 ? 1 / (se * se) : 1;
+        // A reference anchor (effect exactly 0 with an empty SE, as the ma-comparisons-v1 bus writes the lowest-dose arm)
+        // keeps the weight it had before F03, so bus imports are unchanged; every other row needs a positive finite SE.
+        const anchor = map.se !== -1 && String(row[map.se] == null ? "" : row[map.se]).trim() === "" && effect === 0;
+        if (!anchor && (!(se > 0) || !Number.isFinite(1 / (se * se)))) throw new AnalysisError("CSV row " + (i + 1) + ": positive finite SE required (not SD).", ERROR_CODES.DATA_ERROR);
+        const baseWeight = anchor ? 1 : 1 / (se * se);
         data.push({
           study,
           treatment,
@@ -8350,7 +8354,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     });
 
     const computePauleMandel = (vars, resids, df) => {
-      if (df <= 0 || !vars.length) return 0;
+      if (!(df > 0) || !vars.length) return NaN;
       const qAt = tau2 => {
         let sum = 0;
         for (let i = 0; i < vars.length; i += 1) {
@@ -8360,16 +8364,17 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         return sum;
       };
       const q0 = qAt(0);
-      if (!Number.isFinite(q0)) return 0;
+      if (!Number.isFinite(q0)) return NaN;
       if (q0 <= df) return 0;
       let low = 0;
       let high = 1;
-      while (qAt(high) > df && high < 1e6) {
+      while (qAt(high) > df && high < 1e300) {
         high *= 2;
       }
-      if (qAt(high) > df) return high;
-      for (let i = 0; i < 40; i += 1) {
-        const mid = (low + high) / 2;
+      if (!(qAt(high) <= df)) return NaN;
+      for (let i = 0; i < 1100; i += 1) {
+        const mid = low + (high - low) / 2;
+        if (mid === low || mid === high) break;
         if (qAt(mid) > df) {
           low = mid;
         } else {
@@ -8406,6 +8411,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         if (info.notEstimable) { tau2NotEstimable.push(treatment); if (!Number.isFinite(tau2)) tau2 = 0; }   // fixed-effect weights
       } else if (tau2Method === "pm") {
         tau2 = computePauleMandel(entry.vars, entry.resids, df);
+        if (!Number.isFinite(tau2)) { tau2NotEstimable.push(treatment); tau2 = 0; }
       } else {
         const c = wsum - (wsum2 / (wsum || 1));
         tau2 = c > 0 ? Math.max(0, (q - df) / c) : 0;
@@ -8545,6 +8551,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         Object.keys(joint.fits).forEach(t => {
           const pts = adjusted.filter(r => r.treatment === t);
           fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
+          candidateFits[t] = [fits[t]]; // The selected fixed model is now the joint solution.
         });
       }
     }
@@ -9315,7 +9322,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const k = Number.isFinite(fit.k) ? fit.k : (kMap[model] || 2);
     const stats = computeWeightedStats(points, dose => predictModel({ ...fit, model }, dose), k);
     if (!Number.isFinite(stats.sse)) return null;
-    return { ...fit, ...stats, model, modelLabel: MODEL_LABELS[model] || model };
+    return { ...fit, ...stats, k, model, modelLabel: MODEL_LABELS[model] || model };
   }
 
   /**
@@ -9347,7 +9354,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       : [modelChoice];
     const fits = candidates
       .map(model => fitModel(points, model))
-      .filter(Boolean);
+      .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
     if (!fits.length) return null;
     if (modelChoice !== "auto") return fits[0];
     return fits.reduce((best, current) => {
@@ -9371,7 +9378,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         : [modelChoice];
       const fitList = modelList
         .map(model => fitModel(points, model))
-        .filter(Boolean);
+        .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
       if (!fitList.length) return;
       let fit = fitList[0];
       if (modelChoice === "auto") {
@@ -9782,7 +9789,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pbest = bootstrap?.pBest?.[treatment];
       const tau2 = Number.isFinite(state.tau2ByTreatment[treatment]) ? state.tau2ByTreatment[treatment] : 0;
       const residualVar = Number.isFinite(fit.df) && fit.df > 0 ? fit.sse / fit.df : fit.rmse * fit.rmse;
-      const piRadius = Number.isFinite(residualVar) ? getCriticalZ(0.95) * Math.sqrt(Math.max(0, residualVar + tau2)) : NaN;
+      // No validated target-estimation variance or reference covariance is available.
+      const piRadius = NaN;
       const piLow = Number.isFinite(piRadius) ? target - piRadius : NaN;
       const piHigh = Number.isFinite(piRadius) ? target + piRadius : NaN;
 
@@ -9804,6 +9812,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         dispersion: fit.df ? fit.sse / fit.df : NaN,
         logLik: fit.logLik,
         tau2,
+        tau2Estimator: ["emax", "hill"].includes(fit.model)
+          ? (state.tau2Method === "pm" ? "pm_fixed_residuals" : "moment") : state.tau2Method,
         rmse: fit.rmse,
         r2: fit.r2,
         auc,
@@ -10409,12 +10419,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function computeDataSignature(rawData) {
-    let sum = 0;
-    rawData.forEach(row => {
-      const covariate = Number.isFinite(row.covariate) ? row.covariate : 0;
-      sum += row.dose * 0.01 + row.effect * 0.1 + row.weight * 0.001 + covariate * 0.05;
-    });
-    return `${rawData.length}-${sum.toFixed(3)}`;
+    return JSON.stringify(rawData.map(row => [row.study, row.treatment, row.dose,
+      row.effect, row.se, row.covariate, row.baseWeight]));
   }
 
   function computeBootstrapKey() {
@@ -11042,6 +11048,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       state.validation.warnings.push(`Reference ${state.reference} not fitted; showing absolute effects.`);
     }
     renderDataQuality(state.validation);
+    const nextBootstrapKey = computeBootstrapKey();
+    if (state.bootstrapResult && state.bootstrapKey !== nextBootstrapKey) {
+      clearBootstrap("Bootstrap cleared due to setting changes.");
+    }
     const curves = buildCurves(state.fits, state.range, referenceFit);
     const stats = computeStats(state.fits, state.range, state.targetDose, referenceFit);
     state.lastCurves = curves;
@@ -11053,11 +11063,6 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     } else if (dom.rankTitle) {
       dom.rankTitle.textContent = "";
     }
-    const nextBootstrapKey = computeBootstrapKey();
-    if (state.bootstrapResult && state.bootstrapKey !== nextBootstrapKey) {
-      clearBootstrap("Bootstrap cleared due to setting changes.");
-    }
-
     updateSummary(stats);
     updateDiagnostics(stats);
     updateCharts(stats, curves);
@@ -11140,6 +11145,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         );
         const fits = networkResult.fits;
         const referenceFit = state.reference ? fits[state.reference] : null;
+        // Relative intervals cannot include absolute predictions from a missing reference.
+        if (referenceExcluded && !referenceFit) continue;
         let hasAnyFit = false;
 
         treatments.forEach(treatment => {
@@ -11396,7 +11403,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       item.dispersion,
       chiSquarePValue(item.q, item.df),
       item.tau2,
-      state.tau2Method,
+      ["emax", "hill"].includes(item.model)
+        ? (state.tau2Method === "pm" ? "pm_fixed_residuals" : "moment")
+        : state.tau2Method,
       item.piLow,
       item.piHigh,
       item.rmse,
@@ -11889,7 +11898,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       dom.exportLatex.addEventListener("click", () => {
         try {
           if (!state.lastStats || state.lastStats.length === 0) {
-            showNotification("No data to export. Run an analysis first.", "error");
+            showNotification(state.rawData && state.rawData.length ? "Nothing to export: no treatment has an eligible fitted model for these data." : "No data to export. Run an analysis first.", "error");
             return;
           }
           const data = {
@@ -11920,7 +11929,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       dom.exportDocx.addEventListener("click", async () => {
         try {
           if (!state.lastStats || state.lastStats.length === 0) {
-            showNotification("No data to export. Run an analysis first.", "error");
+            showNotification(state.rawData && state.rawData.length ? "Nothing to export: no treatment has an eligible fitted model for these data." : "No data to export. Run an analysis first.", "error");
             return;
           }
           if (typeof exportDocx === "undefined") {

@@ -91,14 +91,17 @@ test('WebR card: Retry after a blocked webR never hangs', async ({ page }) => {
   for (let click = 1; click <= 3; click++) {
     await page.evaluate(() => document.getElementById('webrRunBtn').click());
     await expect(page.locator('#webrRunBtn'), `click ${click} finishes`).toBeEnabled({ timeout: 30_000 });
-    await expect(page.locator('#webrRunBtn')).toHaveText('Retry Validation');
+    await expect(page.locator('#webrRunBtn')).toHaveText('Retry DL comparison');  // P61 F30 (30 Nov): the card is a DL comparison, not a validation
     await expect(page.locator('#webrResults')).toContainText('WebR Error');
   }
 });
 
-test('WebR card refuses rows without a positive SE instead of substituting 0.1', async ({ page }) => {
+test('rows without a positive SE are refused, never sent to R with a substituted SE', async ({ page }) => {
+  // Requirement: no row reaches R with an invented SE (formerly 0.1). Since P61 F03 (30 Nov) the CSV reader itself
+  // refuses such rows (and names the row), so nothing is loaded and nothing is sent; before F03 the rows loaded and the
+  // WebR card refused them. The requirement is unchanged; it is now enforced at input.
   await open(page);
-  // the runner is stubbed: this check is about what the card would SEND to R
+  // the runner is stubbed: this check is about what would be SENT to R
   await page.evaluate(() => {
     window.__sent = [];
     window.AlmWebR = { runR: async o => { window.__sent.push(o.script); return { ok: false, error: 'stub runner' }; } };
@@ -107,12 +110,12 @@ test('WebR card refuses rows without a positive SE instead of substituting 0.1',
   await page.locator('#csvInput').fill('study,treatment,dose,effect,se\n' +
     'S1,Placebo,0,0,0.12\nS1,DrugA,5,0.28,\nS2,Placebo,0,0,0.11\nS2,DrugA,10,0.56,0\nS3,Placebo,0,0,0.10\nS3,DrugA,20,0.82,0.16');
   await page.locator('#runAnalysis').click();
-  await expect.poll(() => page.evaluate(() => window._nmaState.rawData.length)).toBe(6);
+  await expect(page.locator('body')).toContainText('positive finite SE required');
+  expect(await page.evaluate(() => (window._nmaState.rawData || []).length), 'no rows loaded').toBe(0);
   await page.waitForSelector('#webrRunBtn', { state: 'attached', timeout: 30_000 });
   await page.evaluate(() => document.getElementById('webrRunBtn').click());
-  await expect(page.locator('#webrResults')).toContainText('Not run: 2 row(s) have no positive standard error (S1 DrugA, S2 DrugA)');
+  await expect(page.locator('#webrRunBtn')).toBeEnabled({ timeout: 30_000 });
   expect(await page.evaluate(() => window.__sent.length), 'nothing was sent to R').toBe(0);
-  await expect(page.locator('#webrRunBtn')).toBeEnabled();
 });
 
 // Re-review lane rrev61 (F1-F3), fixed in lane nmaexp2 (2026-11-14): "Export LaTeX (.tex)" printed I²
@@ -177,7 +180,11 @@ for (const data of ['heterogeneous, random effects', 'default sample']) {
 // agy review of #565 (MAJOR): when no treatment has residual df, the panel summed Q = 0 on df = 0 and
 // showed "0.000 / 0.000 / 0.0%", and the export printed "Global Q ...: 0.000 (df = 0)", "I^2: 0.0%",
 // "tau^2: 0.000" -- numbers for a heterogeneity that was never estimable. Both must now say not computed.
-test('no residual df: Diagnostics and the LaTeX export say heterogeneity was not computed', async ({ page }) => {
+test('no residual df: Diagnostics and the LaTeX export never print heterogeneity numbers', async ({ page }) => {
+  // Requirement: heterogeneity that was never estimable is never shown as numbers. Since P61's held fixes (30 Nov) the
+  // default (auto) model refuses to fit a treatment with no eligible model, so on these data nothing is fitted:
+  // Diagnostics shows '-', the export writes no file and says why (before, it fitted at 0 df and the export said
+  // "not computed"). The old refusal text "Run an analysis first" was wrong after a run, so it is pinned as absent.
   await open(page);
   await tabOf(page, 'csvInput');
   await page.locator('#csvInput').fill('study,treatment,dose,effect,se\nS1,Placebo,0,0,0.1\nS1,A,10,0.3,0.1\nS2,Placebo,0,0,0.1\nS2,B,10,0.5,0.1');
@@ -185,9 +192,13 @@ test('no residual df: Diagnostics and the LaTeX export say heterogeneity was not
   await page.locator('#runAnalysis').click();
   await expect.poll(() => page.evaluate(() => window._nmaState.rawData.length)).toBe(4);
   for (const id of ['diagQ', 'diagDf', 'diagQp', 'diagI2']) await expect(page.locator('#' + id), id).toHaveText('-');
-  const { text } = await download(page, 'exportLatex');
-  const sec = text.slice(text.indexOf('\\section{Heterogeneity}'), text.indexOf('\\end{document}'));
-  expect(sec).toContain('Heterogeneity was not computed: no treatment has residual degrees of freedom');
-  expect(sec).not.toContain('\\item');
-  expect(sec).not.toMatch(/0\.000|0\.0\\%/);
+  expect(await page.evaluate(() => (window._nmaState.lastStats || []).length), 'no fitted treatment').toBe(0);
+  await tabOf(page, 'exportLatex');
+  let downloaded = false;
+  page.on('download', () => { downloaded = true; });
+  await page.locator('#exportLatex').click();
+  await expect(page.locator('body')).toContainText('no treatment has an eligible fitted model');
+  await expect(page.locator('body')).not.toContainText('Run an analysis first');
+  await page.waitForTimeout(1000);
+  expect(downloaded, 'no LaTeX file with invented heterogeneity').toBe(false);
 });
