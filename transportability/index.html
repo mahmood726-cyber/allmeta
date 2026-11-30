@@ -130,10 +130,10 @@
       String(text || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var c = ln.split(",").map(function (s) { return s.trim(); });
-        if (c.length < 4) return;
+        if (c.length !== 4) { bad.push(i + 1); return; }
         var est = num(c[1]), se = num(c[2]), x = num(c[3]);
         if (!isFinite(est) || !isFinite(se) || !isFinite(x)) { bad.push(i + 1); return; }
-        if (se > 0) rows.push({ label: c[0], est: est, se: se, x: x });
+        if (se > 0) rows.push({ label: c[0], est: est, se: se, x: x }); else bad.push(i + 1);
       });
       rows.bad = bad;
       return rows;
@@ -156,7 +156,7 @@
       var log = $("f-log").checked;
       var modname = ($("f-modname").value || "modifier").trim();
       var host = $("result");
-      if (rows.bad.length) { host.innerHTML = '<p class="badge flag">Not a number on line ' + rows.bad.join(", ") + ' (effect, SE and modifier must each be a plain number).</p>'; $("plot").innerHTML = ""; return; }
+      if (rows.bad.length) { host.innerHTML = '<p class="badge flag">Invalid row on line ' + rows.bad.join(", ") + ' (use exactly label, effect, SE, modifier; numbers must be finite and SE positive).</p>'; $("plot").innerHTML = ""; return; }
       if (rows.length < 3) { host.innerHTML = '<p class="badge flag">Need ≥3 trials with a modifier value.</p>'; $("plot").innerHTML = ""; return; }
       if (!isFinite(target)) { host.innerHTML = '<p class="badge flag">Enter the target modifier value (x*).</p>'; return; }
       var r = window.AlmTransport.transport({ studies: rows, target: target });

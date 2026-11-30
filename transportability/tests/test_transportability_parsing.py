@@ -3,7 +3,7 @@
 parseFloat reads a number prefix, so "-0.889oops" in the effect column was used as -0.889 and a target of
 "31abc" was used as 31, with no message: a typo changed the analysis silently. Requirement: a field that is not
 a whole decimal number is refused with the line named; clean input gives exactly the result it gave before.
-(A row whose SE is 0 is still dropped, as before; that behaviour is pinned by the P58 archive probe probe_se0.)
+F01 changes the former zero-SE omission contract: invalid rows must be refused, with their line named.
 """
 import json
 import shutil
@@ -59,6 +59,7 @@ def test_target_with_trailing_junk_is_refused():
     assert not o[0]["ok"] and not o[1]["ok"]
 
 
-def test_se_zero_row_still_dropped_not_refused():
+# The old assertion pinned a defect (silent zero-SE omission); require explicit refusal.
+def test_se_zero_row_is_refused_naming_the_line():
     o = _run("console.log(JSON.stringify(go(DATA.replace('0.571','0'),'30')));")
-    assert o["ok"] and o["k"] == 4
+    assert not o["ok"] and "line 1" in o["msg"]
