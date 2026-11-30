@@ -30,6 +30,7 @@
     .panel h2 { margin: 0 0 0.7rem; font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
     label .lbl { display: block; font-size: 0.85rem; margin-bottom: 0.15rem; font-weight: 500; }
     .hint { display: block; color: var(--muted); font-size: 0.74rem; margin-top: 0.15rem; }
+    summary.hint { display: list-item; }   /* keep the disclosure marker (display: block removes it) */
     textarea { width: 100%; min-height: 9rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: 0.85rem/1.5 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
     select { padding: 0.3rem 0.5rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
@@ -50,6 +51,7 @@
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/uwls.js"></script>
+  <script src="re-options.js"></script>
 
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
@@ -74,6 +76,19 @@
           <select id="scale"><option value="linear">as entered</option><option value="exp">exponentiate</option></select>
         </label>
       </div>
+      <details id="re-options" style="margin-top:0.6rem">
+        <summary class="hint" style="cursor:pointer">Random-effects options</summary>
+        <div style="display:flex;gap:0.4rem 1rem;align-items:center;margin-top:0.4rem;flex-wrap:wrap">
+          <label class="hint">τ² estimator
+            <select id="tau2method"><option value="PM">Paule-Mandel (PM)</option><option value="REML">REML</option><option value="ML">ML</option><option value="DL">DerSimonian-Laird (DL)</option><option value="EB">Empirical Bayes (EB)</option><option value="SJ">Sidik-Jonkman (SJ)</option><option value="HE">Hedges (HE)</option><option value="HS">Hunter-Schmidt (HS)</option></select>
+          </label>
+          <label class="hint">Interval
+            <select id="retest"><option value="z">z (normal)</option><option value="t">t (k−1 df)</option><option value="knha">Knapp-Hartung</option><option value="adhoc">Knapp-Hartung, floored (ad hoc)</option></select>
+          </label>
+          <label class="hint"><input type="checkbox" id="re-details"> Q-test p-value, H² and prediction interval</label>
+        </div>
+        <span class="hint">These change only the random-effects row; the defaults (PM, z) are the validated configuration. As metafor <code>rma(method=, test=)</code>. The prediction interval is estimate ± t<sub>k−1</sub>·√(τ² + SE²) with the SE of the chosen interval (Cochrane Handbook v6.5); metafor's <code>predict()</code> uses z instead when test = "z".</span>
+      </details>
       <div class="note"><strong>When to prefer which:</strong> UWLS (multiplicative) has been proposed as the primary estimate for observational syntheses; for RCTs either is defensible — report both. φ ≈ 1 means the data are consistent with a common effect; φ ≫ 1 indicates over-dispersion (heterogeneity or small-study effects).</div>
     </section>
     <section class="panel">
@@ -83,10 +98,12 @@
         <tbody id="out" aria-live="polite"></tbody>
       </table>
       <p id="interp" aria-live="polite"></p>
+      <div id="re-detail"></div>
+      <p id="re-detail-live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></p>
     </section>
   </main>
   <footer>
-    Multiplicative / UWLS: point = inverse-variance fixed-effect estimate; φ = Q/(k−1); SE = SE<sub>FE</sub>·√φ; 95% CI uses t<sub>k−1</sub> — identical to <code>lm(yi ~ 1, weights = 1/vi)</code>. Additive random-effects uses Paule-Mandel τ² from the audited <code>shared/ma-core.js</code>. Multiplicative computation in <code>shared/uwls.js</code>, verified vs R <code>lm</code> to ~1e-8 (<code>tests/test_uwls.py</code>). References: Stanley TD, Doucouliagos H. Neither fixed nor random: weighted least squares meta-analysis. Stat Med. 2015;34(13):2116-2127. doi:10.1002/sim.6481. Computed client-side.
+    Multiplicative / UWLS: point = inverse-variance fixed-effect estimate; φ = Q/(k−1); SE = SE<sub>FE</sub>·√φ; 95% CI uses t<sub>k−1</sub> — identical to <code>lm(yi ~ 1, weights = 1/vi)</code>. <span id="re-foot">Additive random-effects uses Paule-Mandel τ² from the audited <code>shared/ma-core.js</code>.</span> Multiplicative computation in <code>shared/uwls.js</code>, verified vs R <code>lm</code> to ~1e-8 (<code>tests/test_uwls.py</code>). References: Stanley TD, Doucouliagos H. Neither fixed nor random: weighted least squares meta-analysis. Stat Med. 2015;34(13):2116-2127. doi:10.1002/sim.6481. Computed client-side.
   </footer>
   <script>
     var EXAMPLE = "0.10, 0.20\n0.30, 0.25\n0.50, 0.18\n0.20, 0.30\n0.90, 0.22\n0.40, 0.28\n1.10, 0.35\n0.05, 0.15";
@@ -115,6 +132,10 @@
         var tabbed = t.indexOf("\t") >= 0, f = tabbed ? t.split("\t") : csvFields(t);
         var y = num(f[0]), se = num(f[1]);
         var decComma = !tabbed && f.length > 3 && NUM.test(String(f[2]).trim()) && NUM.test(String(f[3]).trim());
+        // Exactly 3 comma fields with an unquoted number in the 3rd: "0,5, 0.3" (decimal-comma effect, point SE) was
+        // read as effect 0, SE 5, label "0.3". The page's rule is that a label made only of numbers must be quoted,
+        // so this shape is left out and named too ('0.5, 0.3, "2010"' is kept).
+        if (!tabbed && f.length === 3 && NUM.test(String(f[2]).trim()) && t.indexOf('"') < 0) decComma = true;
         if (decComma || !isFinite(y) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
         yi.push(y); vi.push(se * se);
       });
@@ -124,6 +145,15 @@
       var p = parse(document.getElementById("data").value);
       var out = document.getElementById("out");
       if (window.AlmRCheck) window.AlmRCheck.set(null);
+      // Random-effects row options (defaults PM and z: the validated configuration, called exactly as before).
+      var det = document.getElementById("re-detail"); if (det) det.innerHTML = "";
+      var RE = window.AlmMmaRe, elM = document.getElementById("tau2method"), elT = document.getElementById("retest"),
+        elD = document.getElementById("re-details");
+      var reMethod = (elM && elM.value) || "PM", reTest = (elT && elT.value) || "z", reDetails = !!(elD && elD.checked);
+      // The footer names the estimator actually used (PM: the validated text, unchanged).
+      var foot = document.getElementById("re-foot");
+      if (foot) foot.innerHTML = FOOT_RE[reMethod] || FOOT_RE.PM;
+      announceDetail(null);
       if (p.yi.length < 2) {
         out.innerHTML = "<tr><td colspan='4'>Enter ≥2 studies" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
         document.getElementById("interp").textContent = ""; return;
@@ -136,11 +166,16 @@
       document.querySelector("thead th:nth-child(3)").textContent = ratio ? "SE (analysis scale)" : "SE";
       // The engines throw on inputs outside their numerical range (e.g. SEs whose squares underflow to 0):
       // report it and clear the earlier table rather than leaving another analysis's results on screen.
-      var fe, re, mult;
+      var fe, re, mult, rx;
       try {
+        if (!RE || RE.METHODS.indexOf(reMethod) < 0 || RE.TESTS.indexOf(reTest) < 0) throw new Error("unknown random-effects option");
+        var reOpts = { method: reMethod };
+        if (reTest === "knha" || reTest === "adhoc") reOpts.knha = true;
+        if (reTest === "adhoc") reOpts.knhaFloor = true;
         fe = window.AlmMaCore.pool(p.yi, p.vi, { method: "FE" });
-        re = window.AlmMaCore.pool(p.yi, p.vi, { method: "PM" });
+        re = RE.pool(p.yi, p.vi, reOpts);   // = shared pool(); ML with its global-maximum tau2 (re-options.js)
         mult = window.AlmUWLS.uwls(p.yi, p.vi);
+        rx = RE.extend(re, p.yi, p.vi, reTest, 0.95);
       } catch (e) {
         out.innerHTML = "";
         var tr = document.createElement("tr"), td = document.createElement("td"); td.colSpan = 4;
@@ -148,13 +183,13 @@
         document.getElementById("interp").textContent = ""; return;
       }
       if (window.AlmRCheck) window.AlmRCheck.set({ yi: p.yi.slice(), sei: p.vi.map(Math.sqrt), exp: ratio,
-        rawInput: document.getElementById("data").value, omittedLines: p.errs.slice(), page: { fe: fe, pm: re, uwls: mult } });
+        rawInput: document.getElementById("data").value, omittedLines: p.errs.slice(), page: { fe: fe, pm: re, uwls: mult }, re: rx, opts: { method: reMethod, test: reTest, details: reDetails } });
       var row = function (name, est, lo, hi, se, het, primary) {
         return "<tr" + (primary ? " class='primary'" : "") + "><td>" + name + "</td><td><code>" + f(est) + "</code> (" + f(lo) + ", " + f(hi) + ")</td><td>" + (se == null ? "—" : se.toFixed(4)) + "</td><td>" + het + "</td></tr>";
       };
       out.innerHTML =
         row("Fixed-effect (IV)", fe.mu, fe.ciLo, fe.ciHi, fe.se, "—", false)
-        + row("Random-effects (PM, additive)", re.mu, re.ciLo, re.ciHi, re.se, "τ² = " + re.tau2.toFixed(4) + ", I² = " + re.I2.toFixed(0) + "%", false)
+        + row("Random-effects (" + reMethod + ", additive" + (reTest === "z" ? "" : ", " + RE.TEST_NAME[reTest]) + ")", rx.mu, rx.ciLo, rx.ciHi, rx.se, "τ² = " + re.tau2.toFixed(4) + ", I² = " + re.I2.toFixed(0) + "%", false)
         + row("Multiplicative (UWLS)", mult.mu, mult.ciLo, mult.ciHi, mult.se, "φ = " + mult.phi.toFixed(3) + " (Q/" + mult.df + ")", true);
       // phi > 1 keeps its sentence. phi = 1 used to be printed "> 1"; and for phi < 1 the UWLS SE is smaller
       // but its t(k-1) interval need not be narrower than the fixed-effect normal interval.
@@ -166,11 +201,48 @@
       document.getElementById("interp").innerHTML = "<strong>Multiplicative (UWLS) is highlighted.</strong> " + disp +
         // Every line left out is named, not only when too few remain (a dropped study changes every estimate).
         (p.errs.length ? " Left out (not effect, SE[, label]): " + p.errs.join(", ") + "; " + p.yi.length + " rows fitted." : "");
+      if (reDetails && det) {
+        // Numbers only (no user text) go into this markup.
+        var g = function (v, d) { return (v == null || !isFinite(v)) ? "—" : v.toFixed(d); };
+        det.innerHTML = "<table aria-label='Random-effects details'><thead><tr><th colspan='2'>Random-effects details ("
+          + reMethod + ", " + RE.TEST_NAME[reTest] + " interval)</th></tr></thead><tbody>"
+          + "<tr><td>τ² (τ)</td><td>" + g(rx.tau2, 4) + " (" + g(Math.sqrt(rx.tau2), 4) + ")</td></tr>"
+          + "<tr><td>I², H²</td><td>" + g(rx.I2, 1) + "%, " + g(rx.H2, 2) + "</td></tr>"
+          + "<tr><td>Q-test of homogeneity</td><td>Q = " + g(rx.Q, 3) + " on " + rx.df + " df, p " + (rx.Qp < 0.0001 ? "" : "= ") + RE.fmtP(rx.Qp) + "</td></tr>"
+          + "<tr><td>95% prediction interval" + (ratio ? " (exponentiated)" : "") + "</td><td><code>" + f(rx.piLo) + "</code> to <code>" + f(rx.piHi) + "</code> (t, " + rx.df + " df)</td></tr>"
+          + "</tbody></table>";
+        announceDetail("Random-effects details (" + reMethod + ", " + RE.TEST_NAME[reTest] + " interval): τ² " + g(rx.tau2, 4)
+          + ", I² " + g(rx.I2, 1) + "%, H² " + g(rx.H2, 2) + ", Q-test p " + RE.fmtP(rx.Qp) + ", 95% prediction interval "
+          + f(rx.piLo) + " to " + f(rx.piHi) + ".");
+      }
+    }
+    var FOOT_RE = (function () {
+      var core = " τ² from the audited <code>shared/ma-core.js</code>.", t = {
+        PM: "Additive random-effects uses Paule-Mandel" + core,
+        ML: "Additive random-effects uses maximum-likelihood (ML) τ² at the global maximum of the likelihood (page-local <code>re-options.js</code>), pooled by the audited <code>shared/ma-core.js</code>." };
+      [["REML", "restricted maximum-likelihood (REML)"], ["DL", "DerSimonian-Laird"], ["EB", "Empirical Bayes"],
+       ["SJ", "Sidik-Jonkman"], ["HE", "Hedges"], ["HS", "Hunter-Schmidt"]].forEach(function (m) { t[m[0]] = "Additive random-effects uses " + m[1] + core; });
+      return t;
+    })();
+    // The detail block is not a live region (it re-announced on every keystroke): one polite summary is announced
+    // once the recomputing stops (700 ms after the last run), and only if it changed.
+    var liveTimer = null, livePending = "";
+    function announceDetail(text) {
+      if (text === null) { livePending = ""; }   // a run started: nothing to announce unless it ends with details
+      else livePending = text;
+      if (typeof setTimeout !== "function") return;   // no timers (e.g. a headless DOM harness): nothing to announce
+      if (liveTimer) clearTimeout(liveTimer);
+      liveTimer = setTimeout(function () {
+        liveTimer = null;
+        var el = document.getElementById("re-detail-live");
+        if (el && livePending && el.textContent !== livePending) el.textContent = livePending;
+      }, 700);
     }
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("btn-example").addEventListener("click", function () { document.getElementById("data").value = EXAMPLE; run(); });
     document.getElementById("data").addEventListener("input", run);
     document.getElementById("scale").addEventListener("change", run);
+    ["tau2method", "retest", "re-details"].forEach(function (id) { var e = document.getElementById(id); if (e) e.addEventListener("change", run); });
     document.getElementById("data").value = EXAMPLE;
     run();
   </script>

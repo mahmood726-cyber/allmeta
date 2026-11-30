@@ -10,7 +10,7 @@ function page() {
   const ctx = { document: { readyState: 'loading', addEventListener() {}, createElement: el, getElementById: id => id === 'rcheck-panel' ? null : el(id), querySelector: el }, console };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const f of ['shared/ma-core.js', 'shared/uwls.js', 'shared/build-info.js', 'multiplicative-ma/rcheck.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx);
+  for (const f of ['shared/ma-core.js', 'shared/uwls.js', 'multiplicative-ma/re-options.js', 'shared/build-info.js', 'multiplicative-ma/rcheck.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx);
   const html = fs.readFileSync(path.join(root, 'multiplicative-ma/index.html'), 'utf8');
   vm.runInContext(html.match(/<script>\s*([\s\S]*?)<\/script>/)[1], ctx);
   return { ctx, el };

@@ -130,3 +130,19 @@ test("F17: results, errors and the R verdict are announced", { skip: SKIP }, asy
   assert.ok(a.out, "result table not in a live region");
   assert.strictEqual(a.verdict, "polite");
 });
+
+// Coordinator cross-check (p29fix): a decimal-comma effect with a decimal-point SE splits into THREE comma fields
+// ("0,5, 0.3" -> 0 | 5 | 0.3) and used to be fitted as effect 0, SE 5 with the label "0.3". Requirement (the page's own
+// rule: a label made only of numbers must be quoted): an unquoted 3-field comma line whose 3rd field is a number is
+// left out and named; the same line with a quoted label, a text label, or tab separation is kept.
+test("F02b: a 3-field decimal-comma line is left out and named, never fitted as effect 0 / SE 5", { skip: SKIP }, async () => {
+  const p = await open();
+  const r = await enter(p, SIX.concat(["0,5, 0.3"]).join("\n"));
+  assert.strictEqual(r.snap.yi.length, 6, "3-field decimal-comma line was fitted (as yi=0, SE=5)");
+  assert.match(r.interp, /Left out.*line 7;.*6 rows fitted/, r.interp);
+  const kept = await enter(p, SIX.concat(['0.5, 0.3, "0.3"', "0.5, 0.3, Smith", "0.5\t0.3\t12"]).join("\n"));
+  assert.strictEqual(kept.snap.yi.length, 9, "a labelled 3-field line was dropped");
+  assert.doesNotMatch(kept.interp, /Left out/);
+  assert.deepStrictEqual(p.errors, []);
+  await p.close();
+});
