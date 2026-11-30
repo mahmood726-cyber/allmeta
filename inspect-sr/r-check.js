@@ -5,7 +5,7 @@
  * page's CURRENT trials (effect, SE and the overall judgement the page uses for each trial) and the numbers
  * the table displays. It forms the three sets with the page's handling rule (written out below), and
  * refits each with metafor::rma(method = "PM") (k >= 2; metafor's tau^2-based I^2, as the page reports).
- * For k = 1 the page shows the trial's own estimate +/- z_{0.975} x SE and I^2 = 0: that closed form is
+ * For k = 1 the page shows the trial's own estimate +/- z_{0.975} x SE and no estimable I^2: that closed form is
  * written in base R. No R package implements the INSPECT-SR judgements themselves, so the judgements are
  * inputs here, not checked (paper 50 checks them against its pre-registered reading of the guidance).
  * It prints each quantity next to the page's value, the absolute difference and a final "MATCH n/n" or
@@ -87,7 +87,7 @@
       "  chk(\"  pooled (PM)\", tx(r$mu), pg$mu, 3)",
       "  chk(\"  95% CI lower\", tx(r$lo), pg$lo, 3)",
       "  chk(\"  95% CI upper\", tx(r$hi), pg$hi, 3)",
-      "  chk(\"  I^2 (%)\", r$I2, pg$I2, 0)",
+      "  if (r$k >= 2) chk(\"  I^2 (%)\", r$I2, pg$I2, 0) else cat(\"  I^2: not estimable with one trial (page shows none)\\n\")",
       "}",
       "verdict()"
     );

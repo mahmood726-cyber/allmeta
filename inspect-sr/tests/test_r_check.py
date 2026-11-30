@@ -70,8 +70,9 @@ FIVE = [["Alpha", "-0.40", "0.15", "no"], ["Beta", "-0.25", "0.20", "some"], ["G
 CASES = [
     dict(id="default", trials=[], exp=False, expect=None),          # the page opens with one empty trial: no table numbers
     dict(id="five-linear", trials=FIVE, exp=False, expect=15),       # sets of k = 5, 3, 2: 5 checks each
-    # k = 2, 1, 1 on the ratio scale; T3 has no effect, so it is in no pooled set
-    dict(id="three-exp", trials=[["T1", "0.2", "0.1", "no"], ["T2", "0.5", "0.2", "serious"], ["T3", "", "", "some"]], exp=True, expect=15),
+    # k = 2, 1, 1: one-trial I^2 is not estimable, so compare 5 + 4 + 4 numbers.
+    # L05 removes two misleading I^2=0 comparisons; T3 has no effect and is in no pooled set.
+    dict(id="three-exp", trials=[["T1", "0.2", "0.1", "no"], ["T2", "0.5", "0.2", "serious"], ["T3", "", "", "some"]], exp=True, expect=13),
     dict(id="none-in-sets", trials=[["U1", "0.1", "0.2", ""], ["U2", "0.3", "0.25", "serious"]], exp=False, expect=7),  # k = 2, 0, 0
 ]
 
