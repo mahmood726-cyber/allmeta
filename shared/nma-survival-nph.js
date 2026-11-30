@@ -136,6 +136,7 @@
     intervalIds.forEach(function (iv) {
       var res = global.AlmNmaMultiarm.fit(perInterval[iv], { model: model, ref: globalRef, method: method });
       if (!res.ok) { warnings.push("interval " + iv + ": " + res.error); return; }
+      if (model === "re" && !(res.df > 0)) warnings.push("interval " + iv + ": heterogeneity not estimable without residual information");
       var poolThis = res.refTreat === globalRef;
       if (!poolThis) warnings.push("interval " + iv + ": reference " + globalRef + " absent (effects vs " + res.refTreat + "); not pooled");
       var eff = {};

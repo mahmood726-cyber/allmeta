@@ -22,7 +22,10 @@
   function webRUnavailable(protocol) {
     return protocol === "file:" ? "WebR needs an HTTP(S) server with its runtime and packages; use Download R script for local files." : "";
   }
-  var api = { pooledHeading: pooledHeading, hrWarning: hrWarning, snapshot: snapshot, createRevision: createRevision, webRUnavailable: webRUnavailable };
+  function intervalHeading(iv, block, opts) {
+    return "Interval " + iv + " — vs " + block.refTreat + (opts.model === "re" ? " (" + (opts.method || "DL") + ", τ²=" + block.tau2.toFixed(4) + ")" : "");
+  }
+  var api = { intervalHeading: intervalHeading, pooledHeading: pooledHeading, hrWarning: hrWarning, snapshot: snapshot, createRevision: createRevision, webRUnavailable: webRUnavailable };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmNphPage = api;
 })(typeof window !== "undefined" ? window : globalThis);
