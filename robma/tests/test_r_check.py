@@ -138,12 +138,24 @@ def fmt_exp_log(l):
     return s + "e" + ("+" if e >= 0 else "-") + str(abs(e))
 
 
+def fmt_bf(log_bf):
+    """The page's fmtBF (robma/format.js), applied to R's log BF: 2 decimals below 1e5, otherwise the
+    toExponential(3)-style form written from the log (P56 recheck R1: no long digit strings). Mirrors the page's
+    documented display rule; the R value it formats is unchanged."""
+    if log_bf is None or not math.isfinite(log_bf):
+        return "—"
+    bf = math.exp(log_bf) if log_bf < 709 else math.inf
+    if math.isfinite(bf) and bf < 1e5 and fmt(bf, 2) != "0.00":
+        return fmt(bf, 2)
+    return fmt_exp_log(log_bf)
+
+
 def DOM_CHECK(dom, R):
     """Headline Bayes factors / probabilities / averaged effect and the model table vs R."""
     bad, n = [], 0
     head = dom["head"]
-    want = ["BF10 = " + fmt(math.exp(R["log BF10 (effect)"]), 2), "P(effect) = " + fmt(R["P(effect)"], 3),
-            "BF = " + fmt(math.exp(R["log BF (heterogeneity)"]), 2), "P(τ>0) = " + fmt(R["P(tau > 0)"], 3),
+    want = ["BF10 = " + fmt_bf(R["log BF10 (effect)"]), "P(effect) = " + fmt(R["P(effect)"], 3),
+            "BF = " + fmt_bf(R["log BF (heterogeneity)"]), "P(τ>0) = " + fmt(R["P(tau > 0)"], 3),
             "Model-averaged effect = " + fmt(R["model-averaged effect"], 4)]
     for w in want:
         n += 1

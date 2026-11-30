@@ -51,6 +51,8 @@
     .note strong { color: var(--warn); }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+    #transfer-status { overflow-wrap: anywhere; }
+    #csv-file { max-width: 100%; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
@@ -58,6 +60,7 @@
 
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
+  <script src="transfer.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -77,16 +80,37 @@
         <button type="button" id="btn-example" class="ghost">Example</button>
       </div>
       <div class="note"><strong>Subsets:</strong> to get POTH for, say, the top 3 treatments, paste the SUCRAs <em>recomputed within that subset</em> (re-ranked among those treatments) — not a slice of the full-network SUCRAs.</div>
+      <details>
+        <summary>Import CSV</summary>
+        <p id="csv-help" class="hint">Use two columns: score,treatment, with an optional header. Quote names containing commas. Use decimal points; decimal commas and multiline fields are refused. Scores still pass all the checks above.</p>
+        <label for="csv-paste">Paste CSV</label>
+        <textarea id="csv-paste" aria-describedby="csv-help" spellcheck="false"></textarea>
+        <button type="button" id="btn-import" class="ghost">Import pasted CSV</button>
+        <label for="csv-file">Or choose a UTF-8 CSV file</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv" aria-describedby="csv-help">
+      </details>
     </section>
     <section class="panel">
       <h2>Result</h2>
       <div id="out" role="status" aria-live="polite"><p class="hint">Enter SUCRA values to compute POTH.</p></div>
+      <p class="hint">Keep a reproducible record: downloads include full-precision results, input scores, settings, versions and a SHA-256 checksum. The CSV is a field / JSON-value record so nested data retain their types.</p>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="button" id="export-json" class="ghost" disabled>Download JSON</button>
+        <button type="button" id="export-csv" class="ghost" disabled>Download results CSV</button>
+        <button type="button" id="export-r" class="ghost" disabled>Download package R script</button>
+      </div>
+      <p class="hint">The package script requires an existing poth 0.3-0 installation. Its uncentred formula can differ for off-centre scores; it prints the stored page result separately. The base-R check below reproduces the page formula. The poth 0.3-0 reference manual documents <code>poth(x, se = NULL, small.values, pooled, trts = NULL)</code> with no input checks for score range or missing values and no file import or result export; this page refuses out-of-range, malformed and duplicate entries by line (read from the CRAN manual; the package is not installed here, so the replay script was not run).</p>
+      <p id="transfer-status" role="status" aria-live="polite"></p>
     </section>
   </main>
   <footer>
     POTH = S²(n) / S²max(n) = [12(n−1)/(n+1)] · (1/n) Σ (SUCRAᵢ − 0.5)², with S²max(n) = (n+1)/[12(n−1)]; range 0–1. Median ≈ 0.671 across 267 published networks. Reference: Wigle A, Béliveau A, Salanti G, Rücker G, Schwarzer G, Mavridis D, Nikolakopoulou A. Precision of Treatment Hierarchy: a metric for quantifying certainty in treatment hierarchies from network meta-analysis. Stat Med. 2025;44:e70176. doi:10.1002/sim.70176. Closed-form computation in <code>shared/poth.js</code>, checked against the CRAN <code>poth</code> package 0.3-0 (within 10⁻⁹ on every <code>netmeta</code> example network that netmeta can rank; for rounded input whose mean is off 0.5 the page's centred formula can differ slightly from poth's uncentred one). P-scores from the allmeta <a href="../nma/">NMA app</a> can be pasted here. Computed client-side.
   </footer>
   <script>
+    var exportState = null, sourceCSV = null, transferGeneration = 0;
+    function refreshExport() {
+      ["json", "csv", "r"].forEach(function (format) { document.getElementById("export-" + format).disabled = !exportState; });
+    }
     var EXAMPLE = "0.92, Drug A\n0.74, Drug B\n0.55, Drug C\n0.41, Drug D\n0.23, Drug E\n0.15, Drug F";
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
@@ -165,6 +189,9 @@
     }
 
     function run() {
+      transferGeneration++;
+      exportState = null; refreshExport();
+      document.getElementById("transfer-status").textContent = "";
       var p = parse(document.getElementById("data").value);
       var out = document.getElementById("out");
       if (window.AlmRCheck) window.AlmRCheck.set(null);
@@ -178,6 +205,8 @@
         return;
       }
       var r = window.AlmPOTH.poth(p.rows.map(function (x) { return x.v; }));
+      exportState = {raw:document.getElementById("data").value, parsed:p, results:r, sourceCSV:sourceCSV};
+      refreshExport();
       if (window.AlmRCheck) window.AlmRCheck.set({ tok: p.rows.map(function (x) { return x.tok; }), labels: p.rows.map(function (x) { return x.label; }),
         page: { n: r.n, pct: p.pct, meanSucra: r.meanSucra, poth: r.poth, sucra: p.rows.map(function (x) { return x.v; }) } });
       var b = band(r.poth);
@@ -201,8 +230,56 @@
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
-    document.getElementById("btn-example").addEventListener("click", function () { document.getElementById("data").value = EXAMPLE; run(); });
-    document.getElementById("data").addEventListener("input", run);
+    document.getElementById("btn-example").addEventListener("click", function () { sourceCSV = null; document.getElementById("data").value = EXAMPLE; run(); });
+    document.getElementById("data").addEventListener("input", function () { sourceCSV = null; run(); });
+    function importText(text) {
+      try {
+        var normalized = window.PothTransfer.importCSV(text);
+        sourceCSV = text;
+        document.getElementById("data").value = normalized;
+        run();
+        document.getElementById("transfer-status").textContent = exportState ? "CSV imported and checked locally." : "CSV read; correct the score errors above. Line numbers refer to the normalized score list.";
+      } catch (error) {
+        transferGeneration++; exportState = null; refreshExport();
+        if (window.AlmRCheck) window.AlmRCheck.set(null);
+        document.getElementById("out").textContent = "CSV not imported. Correct the file or paste and retry.";
+        document.getElementById("transfer-status").textContent = error.message;
+      }
+    }
+    document.getElementById("btn-import").addEventListener("click", function () { importText(document.getElementById("csv-paste").value); });
+    document.getElementById("csv-file").addEventListener("change", async function (event) {
+      var file = event.target.files[0]; if (!file) return;
+      var generation = ++transferGeneration;
+      exportState = null; refreshExport();
+      if (window.AlmRCheck) window.AlmRCheck.set(null);
+      document.getElementById("out").textContent = "Reading CSV; previous results cleared.";
+      document.getElementById("transfer-status").textContent = "Reading file locally...";
+      try {
+        var text = new TextDecoder("utf-8", {fatal:true}).decode(await file.arrayBuffer());
+        if (generation !== transferGeneration) return;
+        importText(text);
+      } catch (error) {
+        if (generation === transferGeneration) document.getElementById("transfer-status").textContent = "File could not be read: " + error.message;
+      } finally { event.target.value = ""; }
+    });
+    ["json", "csv", "r"].forEach(function (format) {
+      document.getElementById("export-" + format).addEventListener("click", async function () {
+        var state = exportState, generation = transferGeneration;
+        if (!state) return;
+        try {
+          var record = await window.PothTransfer.bundle(state.raw, state.parsed, state.results, state.sourceCSV);
+          if (generation !== transferGeneration) return;
+          var text = format === "json" ? JSON.stringify(record, null, 2) : format === "csv" ? window.PothTransfer.csv(record) : window.PothTransfer.rScript(record);
+          var url = URL.createObjectURL(new Blob([text], {type:"text/plain;charset=utf-8"}));
+          var anchor = document.createElement("a"); anchor.href = url; anchor.download = "poth-results." + (format === "r" ? "R" : format);
+          document.body.appendChild(anchor); anchor.click(); anchor.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          document.getElementById("transfer-status").textContent = "Downloaded " + anchor.download + ". SHA-256: " + record.checksum;
+        } catch (error) {
+          if (generation === transferGeneration) document.getElementById("transfer-status").textContent = "Export failed: " + error.message;
+        }
+      });
+    });
     document.getElementById("data").value = EXAMPLE;
     run();
   </script>

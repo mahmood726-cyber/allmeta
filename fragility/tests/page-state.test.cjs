@@ -1,6 +1,7 @@
 // fragility: what the page shows must always describe the current input.
 //   ALM_PLAYWRIGHT_CORE=<dir of playwright-core> node --test fragility/tests/page-state.test.cjs
 //
+// L13: edits invalidate; explicitly Compute to exercise the calculation failure contract.
 // L04 (LIM-P33): if the engine throws, the result is replaced by an error; before, run() had
 //   no catch, so the previous analysis's table stayed beside the new input (modifications
 //   were already cleared). The engine is stubbed to throw: shared/fragility.js is in
@@ -41,7 +42,7 @@ test("L04: an engine exception replaces the previous result", { skip }, async ()
     const real = window.AlmFragility.fragility;
     window.AlmFragility.fragility = () => { throw new Error("stub failure"); };
     const ta = document.getElementById("data"); ta.value = "1, 10, 5, 10\n2, 10, 6, 10";
-    let threw = false; try { ta.dispatchEvent(new Event("input")); } catch (e) { threw = true; }
+    let threw = false; try { ta.dispatchEvent(new Event("input")); document.getElementById("btn-run").click(); } catch (e) { threw = true; }
     window.AlmFragility.fragility = real;
     return { before, after: document.getElementById("tbody").innerText, state: window.__almFragilityRState(), threw };
   }));

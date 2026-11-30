@@ -10,11 +10,11 @@
   <title>Fragility index — meta-analysis</title>
   <style>
     :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
-            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
+            --button-ink:#fff; --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
             --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
     @media (prefers-color-scheme:dark) {
       :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
-              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
+              --button-ink:#141618; --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
               --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; }
     }
     * { box-sizing: border-box; }
@@ -37,7 +37,7 @@
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: 0.85rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
     select { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
-    button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
+    button.primary { background: var(--accent); color: var(--button-ink); border: none; padding: 0.5rem 1rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
     button.ghost { background: var(--panel); color: var(--accent); border: 1px solid var(--border);
                    padding: 0.45rem 0.8rem; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
@@ -52,11 +52,19 @@
     #mods { font-size: 0.82rem; color: var(--muted); max-height: 11rem; overflow: auto; margin: 0; padding-left: 1.1rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+    #mods, #rcheck-out { overflow-wrap: anywhere; }
+    @media (forced-colors: active) {
+      button.primary, button.ghost, #rcheck-mount button {
+        background: ButtonFace !important; color: ButtonText !important;
+        border: 1px solid ButtonText !important;
+      }
+    }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/fragility.js"></script>
+  <script src="page-policy.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -86,10 +94,10 @@
     <section class="panel">
       <h2>Result</h2>
       <table>
-        <tbody id="tbody"></tbody>
+        <tbody id="tbody" aria-live="polite" aria-atomic="true"></tbody>
       </table>
       <h2 style="margin-top:0.5rem">Modifications applied</h2>
-      <ol id="mods"></ol>
+      <ol id="mods" tabindex="0" aria-label="Applied event modifications"></ol>
       <div id="rcheck-mount"></div>
       <div class="note"><strong>Read with care:</strong> the fragility index is a transparency metric, not a significance test. It is defined for a statistically significant pooled result (a non-significant result reports no FI here). Greedy event changes are a worst-case device — they do not represent a plausible data-generating process.</div>
     </section>
@@ -159,6 +167,8 @@
       var tbody = document.getElementById("tbody");
       var modsEl = document.getElementById("mods");
       modsEl.innerHTML = "";
+      var inputError = FragilityPagePolicy.inputError(p.errs);
+      if (inputError) { tbody.innerHTML = "<tr><td>" + esc(inputError) + "</td></tr>"; return; }
       if (!p.studies.length) {
         tbody.innerHTML = "<tr><td>Paste at least one valid 2×2 study" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
         return;
@@ -202,8 +212,14 @@
     document.getElementById("btn-example").addEventListener("click", function () {
       document.getElementById("data").value = EXAMPLE; run();
     });
-    document.getElementById("data").addEventListener("input", run);
-    document.getElementById("measure").addEventListener("change", run);
+    function invalidateInput() {
+      _rstate = null;
+      if (window.AlmFragilityRCheck) AlmFragilityRCheck.invalidate();
+      document.getElementById("tbody").innerHTML = "<tr><td>Input changed. Press Compute fragility index.</td></tr>";
+      document.getElementById("mods").innerHTML = "";
+    }
+    document.getElementById("data").addEventListener("input", invalidateInput);
+    document.getElementById("measure").addEventListener("change", invalidateInput);
     document.getElementById("data").value = EXAMPLE;
     run();
   </script>

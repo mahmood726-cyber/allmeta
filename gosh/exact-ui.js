@@ -17,7 +17,7 @@
   panel.innerHTML = '<style>#alm-exact table{border-collapse:collapse;font-size:.85rem}#alm-exact th,#alm-exact td{padding:.35rem .6rem;border-bottom:1px solid var(--border);white-space:nowrap;text-align:right}#alm-exact th:first-child{text-align:left}#alm-exact caption{text-align:left;padding:.5rem 0}#exact-progress{width:100%}</style>' +
     '<h2>Exact all-subsets enumeration (k &gt; 15)</h2>' +
     '<p id="exact-status" role="status" aria-live="polite">Applies when more than 15 studies are entered.</p>' +
-    '<progress id="exact-progress" max="1" value="0" hidden></progress>' +
+    '<progress aria-label="Exact enumeration progress" id="exact-progress" max="1" value="0" hidden></progress>' +
     '<p><button type="button" id="exact-run">Run exact enumeration</button> <button type="button" id="exact-cancel" hidden>Cancel</button></p>' +
     '<div style="overflow:auto"><table id="exact-summary"><caption>Exact summaries over every non-empty subset</caption><tbody></tbody></table></div>' +
     '<div style="overflow:auto"><table id="exact-perstudy"><caption>Per-study inclusion: mean over all subsets with and without each study (exact)</caption><thead></thead><tbody></tbody></table></div>';
@@ -25,6 +25,13 @@
   var worker = null, current = null, cache = null, seq = 0;
   function key(rows, model) { return JSON.stringify([model, rows.map(function (r) { return [r.te, r.se]; })]); }
   function fmt(x, d) { return Number.isFinite(x) ? x.toFixed(d) : '—'; }
+  function yTickLabels(values) {
+    for (var d = 0; d <= 12; d++) {
+      var labels = values.map(function (v) { return v.toFixed(d); });
+      if (new Set(labels).size === new Set(values).size) return labels;
+    }
+    return values.map(function (v) { return String(v); });
+  }
   function estimateSeconds(k, model) { return Math.pow(2, k) * NS_PER_SUBSET[model] / 1e9; }
   function mode() { var m = el('enum-mode'); return m ? m.value : 'auto'; }
 
@@ -79,7 +86,8 @@
     var parts = ['<defs><clipPath id="exact-clip"><rect x="60" y="20" width="520" height="350"/></clipPath></defs>'];
     parts.push('<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="currentColor" opacity="0.5"/>');
     parts.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="currentColor" opacity="0.5"/>');
-    [0, 0.25, 0.5, 0.75, 1].forEach(function (f) { var v = yMin + f * (yMax - yMin); parts.push('<line x1="' + padL + '" y1="' + Y(v) + '" x2="' + (padL + plotW) + '" y2="' + Y(v) + '" stroke="currentColor" opacity="0.07"/><text x="' + (padL - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="currentColor" opacity="0.7">' + v.toFixed(0) + '%</text>'); });
+    var yLabels = yTickLabels([0, 0.25, 0.5, 0.75, 1].map(function (f) { return yMin + f * (yMax - yMin); }));
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (f, i) { var v = yMin + f * (yMax - yMin); parts.push('<line x1="' + padL + '" y1="' + Y(v) + '" x2="' + (padL + plotW) + '" y2="' + Y(v) + '" stroke="currentColor" opacity="0.07"/><text x="' + (padL - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="11" fill="currentColor" opacity="0.7">' + yLabels[i] + '%</text>'); });
     var xTicks = [xMin, (xMin + xMax) / 2, xMax], xLabels = window.__almGoshTickLabels(xTicks, 2);
     xTicks.forEach(function (v, i) { parts.push('<line x1="' + X(v) + '" y1="' + (padT + plotH) + '" x2="' + X(v) + '" y2="' + (padT + plotH + 5) + '" stroke="currentColor" opacity="0.5"/><text x="' + X(v) + '" y="' + (padT + plotH + 18) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + xLabels[i] + '</text>'); });
     parts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8">Pooled effect</text>');

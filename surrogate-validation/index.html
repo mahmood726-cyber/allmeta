@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Trial-level surrogate validation: is a treatment's effect on a surrogate outcome a valid stand-in for its effect on the final outcome? Estimation-error-adjusted R² (Daniels-Hughes), leave-one-out, surrogate threshold effect, with a degeneracy guard. Free, offline.">
+  <meta name="description" content="Trial-level surrogate validation: is a treatment's effect on a surrogate outcome a valid stand-in for its effect on the final outcome? Moment-corrected R², leave-one-out, fitted null crossing, with a degeneracy guard. Free; browser arithmetic uses available local assets. WebR requires additional resources.">
   <meta name="color-scheme" content="light dark">
   <title>Surrogate validation — trial-level surrogacy R²</title>
   <style>
@@ -22,7 +22,8 @@
     header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}
     header p{margin:0;color:var(--muted);font-size:.9rem;max-width:84ch}
     .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
-    .layout{display:grid;grid-template-columns:minmax(300px,26rem) 1fr;gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout>*{min-width:0}
     @media (max-width:1000px){.layout{grid-template-columns:1fr}}
     .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
     .panel h2{margin:0 0 .6rem;font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
@@ -37,7 +38,7 @@
     .stat .k{display:block;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
     .stat .v{display:block;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
     .verdict{padding:.55rem .8rem;border-radius:6px;font-size:.85rem;margin-bottom:.5rem}
-    .verdict.ok{background:var(--ok-soft)} .verdict.warn{background:var(--warn-soft)} .verdict.bad{background:var(--err-soft)}
+    .verdict.warn{background:var(--warn-soft)} .verdict.bad{background:var(--err-soft)}
     .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}
     .assum strong{color:var(--warn)}
     svg{max-width:100%;height:auto}
@@ -45,26 +46,28 @@
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/surrogate-v1.js"></script>
+  <script src="view.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
 
   <header>
     <h1>Surrogate validation <span style="font-size:.8rem;color:var(--muted);font-weight:400">· trial-level surrogacy</span></h1>
-    <p>Is a treatment's effect on a <strong>surrogate</strong> outcome (weight loss, HbA1c, LDL…) a valid stand-in for its effect on the <strong>final</strong> outcome (MACE, mortality)? Trial-level surrogacy regresses the final-outcome effects on the surrogate effects across trials. This reports the naive R², the <strong>estimation-error-adjusted R²</strong> (Daniels-Hughes — strips the within-trial noise off the final side), leave-one-out robustness, and a surrogate threshold effect — and <strong>refuses</strong> the adjusted R² when the final effects don't vary enough to estimate it (the trap a naive R² hides).</p>
+    <p>Is a treatment's effect on a <strong>surrogate</strong> outcome (weight loss, HbA1c, LDL…) a valid stand-in for its effect on the <strong>final</strong> outcome (MACE, mortality)? Trial-level surrogacy regresses the final-outcome effects on the surrogate effects across trials. This reports the naive R², the <strong>moment-corrected R²</strong> (subtracts sampling variance on the final side only), leave-one-out robustness, and a fitted null crossing — and <strong>refuses</strong> the adjusted R² when the final effects don't vary enough to estimate it (the trap a naive R² hides).</p>
   </header>
 
   <div class="toolbar">
     <button type="button" id="btn-run" class="primary">Validate</button>
     <button type="button" id="btn-example">Load example</button>
+    <button type="button" id="btn-json" disabled>Download analysis JSON</button>
   </div>
 
   <main class="layout">
     <aside aria-label="Inputs">
       <section class="panel">
         <h2>Trials</h2>
-        <label class="hint" style="display:block;margin:0 0 .3rem">One per line: <code>label, surrogate effect, final effect (e.g. log HR), SE(final)</code></label>
-        <textarea id="f-data" aria-label="Trial surrogate/final pairs"></textarea>
+        <label for="f-data" id="input-format" class="hint" style="display:block;margin:0 0 .3rem">One per line: <code>label, surrogate effect, final effect (e.g. log HR), SE(final)</code></label>
+        <textarea aria-describedby="input-format" id="f-data" aria-label="Trial surrogate/final pairs"></textarea>
         <p id="input-issues" class="hint" role="status" style="margin:.4rem 0 0;color:var(--warn)"></p>
         <p class="hint" style="margin:.4rem 0 0">Use the same effect metric per column across trials. Final effect on the analysis scale (log for ratios).</p>
       </section>
@@ -81,12 +84,12 @@
       </section>
       <section class="panel">
         <h2>Caveats</h2>
-        <div class="assum"><strong>Trial-level surrogacy ≠ individual-level surrogacy, and a high R² is necessary but not sufficient.</strong> It needs enough trials with real between-trial variation in BOTH effects; with small k or clustered final effects the adjusted R² is unstable (flagged here). The surrogate threshold effect is a point estimate (predicted-null crossing), not a licensing threshold. Validate the slope is stable (leave-one-out) and confirm biological plausibility before treating a surrogate as a substitute endpoint.</div>
+        <div class="assum"><strong>Trial-level surrogacy ≠ individual-level surrogacy, and a high R² is necessary but not sufficient.</strong> It needs enough trials with real between-trial variation in BOTH effects; with small k or clustered final effects the adjusted R² can be unstable. There is no separate sample-size adequacy test. With three trials, defined leave-one-out R² values come from two-point fits and can be mechanically perfect. The fitted null crossing is a point estimate (predicted-null crossing), not a licensing threshold. Leave-one-out R² does not test slope stability. Inspect direction and confirm biological plausibility; association alone does not establish clinical validity.</div>
       </section>
     </section>
   </main>
 
-  <p class="footer-note">Weighted regression of the final effects on the surrogate effects (weights 1/SE²); naive R² = weighted R². Adjusted R² (Daniels-Hughes / van&nbsp;Houwelingen) = cov(s,f)² / (var(s)·(var(f)−mean SE²)), clipped to 1, and refused when Q≤k−1 or the adjusted final variance ≤ 25% of observed (too little signal). I²(final) shows the between-trial signal; STE = −intercept/slope. Checked against a numpy re-implementation in the page’s tests, and against R on a pre-registered corpus: slope, intercept, Q, df and I² against metafor; naive and leave-one-out R² against Surrogate::TrialLevelMA (weights 1/SE²); Pearson r against base R. Adjusted R² and STE (−intercept/slope, as defined here) were checked only against the printed definitions above, with no package oracle. Idea integrated from the glp1-obesity-mbnma surrogate arm. Everything runs on your device.</p>
+  <p class="footer-note">Weighted regression of the final effects on the surrogate effects (weights 1/SE²); naive R² = weighted R². Moment-corrected R² = cov(s,f)² / (var(s)·(var(f)−mean SE²)), clipped to 1, and refused when Q≤k−1 or the adjusted final variance ≤ 25% of observed (too little signal). I²(final) shows the between-trial signal; STE = −intercept/slope. This fitted null crossing is withheld when absolute slope ≤ 1e-12 (a unit-dependent cutoff) and may lie outside the observed surrogate range; it is not a prediction-limit threshold. Checked against a numpy re-implementation in the page’s tests, and against R on a pre-registered corpus: slope, intercept, Q, df and I² against metafor; naive and leave-one-out R² against Surrogate::TrialLevelMA (weights 1/SE²); Pearson r against base R. Adjusted R² and STE (−intercept/slope, as defined here) were checked only against the printed definitions above, with no package oracle. Idea integrated from the glp1-obesity-mbnma surrogate arm. This moment correction does not fit the Daniels-Hughes or van Houwelingen models. Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -141,31 +144,9 @@
     }
     function stat(k, v) { return '<div class="stat"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + "</span></div>"; }
 
-    function drawScatter(pairs, r) {
-      var W = 520, H = 300, m = { l: 48, r: 14, t: 12, b: 36 };
-      var xs = pairs.map(function (p) { return p.s; }), ys = pairs.map(function (p) { return p.f; });
-      var xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs), ymin = Math.min.apply(null, ys), ymax = Math.max.apply(null, ys);
-      var px = (xmax - xmin) || 1, py = (ymax - ymin) || 1; xmin -= px * 0.08; xmax += px * 0.08; ymin -= py * 0.12; ymax += py * 0.12;
-      if (ymin > 0) ymin = 0; if (ymax < 0) ymax = 0;
-      function X(v) { return m.l + (v - xmin) / (xmax - xmin) * (W - m.l - m.r); }
-      function Y(v) { return H - m.b - (v - ymin) / (ymax - ymin) * (H - m.t - m.b); }
-      var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Surrogate vs final-outcome effect with regression line">';
-      svg += '<line x1="' + m.l + '" y1="' + Y(0) + '" x2="' + (W - m.r) + '" y2="' + Y(0) + '" stroke="var(--border-strong)" stroke-dasharray="3 3"/>';
-      svg += '<line x1="' + m.l + '" y1="' + m.t + '" x2="' + m.l + '" y2="' + (H - m.b) + '" stroke="var(--border)"/>';
-      svg += '<line x1="' + m.l + '" y1="' + (H - m.b) + '" x2="' + (W - m.r) + '" y2="' + (H - m.b) + '" stroke="var(--border)"/>';
-      if (r.slope != null) {
-        var x1 = xmin, x2 = xmax, fy1 = r.intercept + r.slope * x1, fy2 = r.intercept + r.slope * x2;
-        svg += '<line x1="' + X(x1) + '" y1="' + Y(fy1) + '" x2="' + X(x2) + '" y2="' + Y(fy2) + '" stroke="var(--accent)" stroke-width="2"/>';
-      }
-      pairs.forEach(function (p) {
-        var rr = Math.max(3, Math.min(10, 1.0 / p.seF));
-        svg += '<circle cx="' + X(p.s).toFixed(1) + '" cy="' + Y(p.f).toFixed(1) + '" r="' + rr.toFixed(1) + '" fill="var(--accent-soft)" stroke="var(--accent)"/>';
-      });
-      svg += '<text x="' + (m.l) + '" y="' + (H - 6) + '" font-size="11" fill="var(--muted)">surrogate effect → ; final effect ↑</text></svg>';
-      return svg;
-    }
 
     function run() {
+      $("btn-json").disabled = true;
       window.__lastSurrogate = null; window.__lastSurrogatePairs = null;   // no stale input for r-verify.js
       var pairs = parse($("f-data").value);
       $("input-issues").textContent = lastIssues.length ? "Not analysed — " + lastIssues.join("; ") + "." : "";
@@ -183,22 +164,24 @@
         host.innerHTML = '<p class="hint">Not computed: numerical range exceeded (' + esc(bad.join(", ")) + " not finite). Check for extremely small or large SEs or effects, or rescale.</p>";
         $("plot").innerHTML = ""; return;
       }
+      $("btn-json").disabled = false;
       window.__lastSurrogate = r;
       window.__lastSurrogatePairs = pairs;   // read by r-verify.js (R script / WebR check)
-      var cls = r.adj_degenerate ? "bad" : (r.r2_adj >= 0.7 ? "ok" : "warn");
+      var cls = "warn";
       host.innerHTML = '<div class="verdict ' + cls + '">' + esc(r.verdict) + "</div>"
         + '<div class="stats">'
-        + stat("Adjusted R²", r.r2_adj != null ? r.r2_adj.toFixed(2) : "refused")
+        + stat("Moment-corrected R²", r.r2_adj != null ? r.r2_adj.toFixed(2) : "refused")
         + stat("Naive R²", r.r2_naive != null ? r.r2_naive.toFixed(2) : "—")
         + stat("Pearson r", r.pearson != null ? r.pearson.toFixed(2) : "—")
         + stat("I² (final)", (r.i2 * 100).toFixed(0) + "%")
         + stat("Slope", r.slope != null ? r.slope.toFixed(3) : "—")
-        + stat("STE", r.ste != null ? r.ste.toFixed(2) : "—")
+        + stat("Fitted null crossing", r.ste != null ? r.ste.toFixed(2) : "—")
         + "</div>"
         + '<p class="hint">Leave-one-out naive R²: ' + (r.loo_min != null ? r.loo_min.toFixed(2) + "–" + r.loo_max.toFixed(2) : "—") + " (k=" + r.k + ")"
         + looCoverage(r)
         + (r.adj_reason ? '<br><span style="color:var(--warn)">' + esc(r.adj_reason) + "</span>" : "") + "</p>";
-      $("plot").innerHTML = drawScatter(pairs, r);
+      host.innerHTML += AlmSurrogateView.details(r);
+      $("plot").innerHTML = AlmSurrogateView.drawScatter(pairs, r);
     }
 
     function loadExample() {
@@ -216,6 +199,14 @@
       toast("Illustrative example (synthetic data) — shows how trial-level surrogacy is computed; not evidence of a validated surrogate.");
     }
 
+    $("btn-json").addEventListener("click", function () {
+      if (!window.__lastSurrogate) return;
+      var blob = new Blob([AlmSurrogateView.exportJSON(window.__lastSurrogatePairs, window.__lastSurrogate)], { type: "application/json;charset=utf-8" });
+      var url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "surrogate-validation-analysis.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    });
     $("btn-run").addEventListener("click", run);
     $("btn-example").addEventListener("click", loadExample);
     $("f-data").addEventListener("input", run);

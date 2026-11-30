@@ -89,9 +89,8 @@ def test_script_runs_in_fresh_r_and_matches(case):
     assert int(last[-1].split()[1].split("/")[0]) >= MIN_CHECKS
 
 
-# Entropy balancing that cannot converge: with a constant or a collinear covariate the Hessian is exactly
-# singular, the page stops at the uniform weights (converged=false) and still shows a full result, so the
-# R script must reproduce that result, not abort in solve() before printing any check (review of PR #628).
+# F25: the former test pinned a defect (a full result after balancing failed).
+# Require refusal instead; a rejected analysis has no valid R export to reproduce.
 GEN_SINGULAR = GEN.split("const out = {")[0] + r"""
 const con = [["S1","A","B",0.20,0.10],["S2","A","C",0.55,0.12],["S3","B","C",0.30,0.11],["S4","A","C",0.62,0.13],["S5","B","C",0.18,0.12],["S6","A","B",0.34,0.10]];
 const res = {
@@ -99,24 +98,15 @@ const res = {
   collinear: mk(con, [["study","age","age2"],["S1",52,104],["S2",55,110],["S3",58,116],["S4",71,142],["S5",74,148],["S6",76,152]], { age: 65, age2: 130 }, ["B","A","C"], true),
 };
 const out = {};
-for (const k in res) { if (!res[k].result.ok || res[k].result.transport.converged) throw new Error(k + ": expected a page result that did not converge"); out[k] = R.buildScript(res[k]); }
+for (const k in res) out[k] = res[k].result;
 console.log(JSON.stringify(out));
 """
 
 
-@pytest.mark.skipif(not HAVE_R, reason="Rscript not found (set RSCRIPT)")
 @pytest.mark.parametrize("case", ["constant", "collinear"])
-def test_singular_entropy_balancing_reproduces_the_page_instead_of_crashing(case):
-    if not _has_metafor():
-        pytest.skip("metafor not installed for this Rscript (set R_LIBS)")
+def test_singular_entropy_balancing_is_refused(case):
     r = subprocess.run([NODE, "-e", GEN_SINGULAR], capture_output=True, text=True, timeout=60, cwd=str(ROOT))
     assert r.returncode == 0, r.stdout + r.stderr
-    s = json.loads(r.stdout.strip().splitlines()[-1])[case]
-    with tempfile.TemporaryDirectory() as d:
-        f = Path(d) / "check.R"
-        f.write_text(s, encoding="utf-8")
-        rr = subprocess.run([RSCRIPT, "--vanilla", str(f)], capture_output=True, text=True, timeout=300)
-    assert rr.returncode == 0, rr.stdout + rr.stderr
-    assert "entropy balancing converged: FALSE" in rr.stdout
-    last = [l for l in rr.stdout.splitlines() if l.startswith(("MATCH", "MISMATCH"))]
-    assert last and re.fullmatch(r"MATCH (\d+)/\1", last[-1]), rr.stdout
+    result = json.loads(r.stdout.strip().splitlines()[-1])[case]
+    assert result["ok"] is False
+    assert "did not converge" in result["error"]
