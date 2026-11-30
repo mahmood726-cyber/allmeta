@@ -24,6 +24,21 @@ metafor 5.2-1 and meta 8.5-0. The synthetic examples are software fixtures, not
 clinical evidence. These tests cover the added formulas and selected fits, not
 universal engine parity or browser/pixel certification.
 
+The separate **Optional study corrections** panel offers a correction amount and
+metafor's `only0`, `all`, `if0all`, and `none` policies. It shows the amount applied
+to each row, retains excluded rows with reasons, and marks undefined effects or
+variances as NA. Fractional counts and NA/blank counts are supported here. This
+study-output calculator does not change the GLMM fit or batch-1 tools. Enter a
+matching fitted pooled log OR to add intercept-only response residuals; the panel
+does not estimate that coefficient. These are not standardized residuals.
+
+Batch-2 reference data are in `tests/fixtures/parity-b2-oracle.json`; regenerate
+with `Rscript --vanilla tests/parity-b2-oracle.R <output.json>` from this app's
+directory, using metafor 5.2-1 and meta 8.5-0. Correction and residual comparisons
+use `abs(app-R)/max(1,abs(R)) <= 1e-6`. The oracle includes negative corrections,
+undefined variances, and refused configurations. No forest, funnel, L'Abbe,
+radial, or convergence display is added by this batch; UM.RS remains R-only.
+
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/rare-events-glmm/
