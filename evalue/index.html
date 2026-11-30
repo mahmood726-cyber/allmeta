@@ -374,6 +374,22 @@
 </details>
 <script src="parity-b2.js"></script>
 <!-- selection-b2:end -->
+<!-- multi-b3:start -->
+<details class="panel" style="margin:1.5rem" id="multi-panel" role="region" aria-label="Optional multiple bias calculator">
+ <summary>Optional multiple-bias E-values</summary>
+ <p>Independent calculation using equal-strength confounding and selection bounds. Example inputs are synthetic. General selection uses two bias-factor terms; confounding adds one. Selected-population selection with confounding uses one joint term. No misclassification or other selection assumptions are offered here.</p>
+<label>Measure <select id="multi-measure"><option>RR</option><option>OR</option><option>HR</option></select></label>
+<label>Bias set <select id="multi-set"><option value="combined">Confounding + general selection</option><option value="confounding">Confounding only</option><option value="general">General selection only</option><option value="selected">Selected-population selection</option><option value="joint">Confounding + selected-population selection (joint)</option></select></label>
+<label>Estimate <input id="multi-est" type="number" step="any" value="2"></label>
+<label>Lower limit (optional) <input id="multi-lo" type="number" step="any"></label>
+<label>Upper limit (optional) <input id="multi-hi" type="number" step="any"></label>
+<label>True value (blank = 1) <input id="multi-true" type="number" step="any"></label>
+<label><input id="multi-rare" type="checkbox"> Rare outcome (OR/HR); otherwise approximate on the RR scale</label>
+<p>Null output means the relevant confidence limit is absent or undefined. The result records the inputs and bias set. Press Calculate to update.</p>
+<button id="multi-run" type="button">Calculate multiple-bias result</button><pre id="multi-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="parity-b3.js"></script>
+<!-- multi-b3:end -->
 <script src="../shared/stats-qt.js"></script><script src="parity-b1.js"></script><script src="parity-b1-ui.js"></script>
 <script src="r-check.js"></script>
 <script src="result-export.js"></script>
