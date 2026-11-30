@@ -83,10 +83,11 @@ const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application
     return t;
   }
   try {
+    // F30: the verdict certifies only compared DL arithmetic, never the dose-response fit.
     const ctl = await race(false);
-    check('(1) control: unchanged data -> the verdict is shown', /VALIDATED/.test(ctl), ctl.slice(0, 200));
+    check('(1) control: unchanged data -> the verdict is shown', /Compared DL arithmetic agrees within tolerance/.test(ctl), ctl.slice(0, 200));
     const st = await race(true);
-    check('(1) data changed while R ran -> no verdict for the old data', !/VALIDATED|Some metrics differ/.test(st), st.slice(0, 200));
+    check('(1) data changed while R ran -> no verdict for the old data', !/Compared DL arithmetic agrees|Comparison incomplete or mismatched/.test(st), st.slice(0, 200));
     check('(1) ... and the card says the result was discarded', /discarded/i.test(st), st.slice(0, 200));
   } finally { await browser.close(); server.close(); }
 })().then(() => { console.log(failed ? failed + ' FAILED' : 'ALL PASS'); process.exitCode = failed ? 1 : 0; },
