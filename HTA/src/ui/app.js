@@ -914,8 +914,9 @@ class HTAApp {
             HTAOutputFormat.hasSummaryValue(s.ci_lower_icer) ? `${this.currencyCode()} ${Math.round(s.ci_lower_icer).toLocaleString()}` : '-';
         document.getElementById('psa-ci-upper').textContent =
             HTAOutputFormat.hasSummaryValue(s.ci_upper_icer) ? `${this.currencyCode()} ${Math.round(s.ci_upper_icer).toLocaleString()}` : '-';
+        document.getElementById('psa-prob-ce-label').textContent = 'Probability CE at ' + r.primary_wtp + ' ' + this.currencyCode() + '/QALY';
         document.getElementById('psa-prob-ce').textContent =
-            HTAOutputFormat.hasSummaryValue(s.prob_ce_30k) ? `${(s.prob_ce_30k * 100).toFixed(1)}%` : '-';
+            HTAOutputFormat.hasSummaryValue(s.prob_ce?.[r.primary_wtp]) ? `${(s.prob_ce[r.primary_wtp] * 100).toFixed(1)}%` : '-';
 
         this.renderCEPlane();
         this.renderCEAC();
@@ -948,8 +949,8 @@ class HTAApp {
         // WTP line at £30k
         const maxQ = Math.max(...r.scatter.incremental_qalys.map(Math.abs)) * 1.2;
         const wtpLine = [
-            { x: -maxQ, y: -maxQ * 30000 },
-            { x: maxQ, y: maxQ * 30000 }
+            { x: -maxQ, y: -maxQ * r.primary_wtp },
+            { x: maxQ, y: maxQ * r.primary_wtp }
         ];
 
         this.charts.cePlane = new Chart(ctx, {
@@ -964,7 +965,7 @@ class HTAApp {
                         pointRadius: 2
                     },
                     {
-                        label: 'WTP ' + this.currencyCode() + ' 30,000',
+                        label: 'WTP ' + this.currencyCode() + ' ' + r.primary_wtp,
                         data: wtpLine,
                         type: 'line',
                         borderColor: '#dc2626',
