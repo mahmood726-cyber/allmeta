@@ -111,6 +111,9 @@ try {
   vm.createContext(sandbox);
   // index.html loads ../shared/upper-tail.js (window.AlmTail) before app.js; do the same here.
   vm.runInContext(fs.readFileSync('../shared/upper-tail.js', 'utf8'), sandbox, { filename: 'upper-tail.js' });
+  // ...and the page-local scripts it loads before app.js (P61).
+  for (const local of ['csv-record.js', 'ui-policy.js', 'keyboard-policy.js'])
+    vm.runInContext(fs.readFileSync(local, 'utf8'), sandbox, { filename: local });
   vm.runInContext(appCode, sandbox, {
     timeout: 10000,
     importModuleDynamically: async (specifier) => import(specifier)

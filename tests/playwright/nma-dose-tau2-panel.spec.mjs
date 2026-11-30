@@ -301,10 +301,14 @@ test('the disabled controls are exactly the refused ones (no refused control lef
   await open(page, dialogs);
   const marked = await page.evaluate(() => [...document.querySelectorAll('[aria-disabled="true"]')]
     .filter(el => el.getAttribute('aria-describedby') === `${el.id}-refusal`).map(el => el.id).sort());
-  const expected = [...REFUSED, ...REFUSED_MORE, ['runBMA', 'bmaStatus']].map(([id]) => id)
+  // P61 F19/F21/F28 (lane p30take): controls with no implementation behind them, refused through the same
+  // UNVALIDATED_CONTROLS mechanism (nma-dose-response-app/ui-policy.js -> app.js markUnvalidatedControls).
+  const POLICY = ['covariateColumns', 'detectCovariatesButton', 'exportAll', 'exportArchive', 'runExactCI',
+    'showPredictionInterval', 'useKnappHartung'].map((id) => [id]);
+  const expected = [...REFUSED, ...REFUSED_MORE, ['runBMA', 'bmaStatus'], ...POLICY].map(([id]) => id)
     .filter((id, i, a) => a.indexOf(id) === i).sort();
   expect(marked).toEqual(expected);
-  expect(marked.length).toBe(71);
+  expect(marked.length).toBe(78);
   expect(dialogs).toEqual([]);
 });
 
