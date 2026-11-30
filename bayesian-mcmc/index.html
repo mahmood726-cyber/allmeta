@@ -109,7 +109,7 @@
 </section>
   </main>
   <footer>
-    Gibbs sampler: alternating conditional draws on μ | θ, τ, y; τ² via Metropolis-Hastings with normal proposal; θ_i | μ, τ, y_i. Convergence diagnostics: R-hat (Gelman-Rubin split chains) and ESS (effective sample size via autocorrelation). Chains are reproducible from a seed (mulberry32 PRNG; independent per-chain seeds). <strong>R-parity:</strong> seeded summaries are bitwise-reproducible and the posterior for μ and τ matches R <code>bayesmeta</code>'s exact (deterministic) posterior within Monte-Carlo error, with R-hat≈1 and healthy ESS (<code>hub/shared/tests/bayesian-mcmc-parity.spec.mjs</code>). For serious Bayesian meta-analysis use <code>bayesmeta</code>, <code>RoBMA</code>, or Stan directly.
+    Gibbs sampler: alternating conditional draws on μ | θ, τ, y; τ² via Metropolis-Hastings with normal proposal; θ_i | μ, τ, y_i. Convergence diagnostics: R-hat (Gelman-Rubin split chains) and ESS (effective sample size via autocorrelation). Chains are reproducible from a seed (mulberry32 PRNG; independent per-chain seeds). <strong>R-parity:</strong> seeded summaries are bitwise-reproducible and the posterior for μ and τ matches R <code>bayesmeta</code>'s exact (deterministic) posterior within Monte-Carlo error when the run has converged (R-hat≈1, adequate ESS), as in the parity test (<code>hub/shared/tests/bayesian-mcmc-parity.spec.mjs</code>). A short run, including the default one, can be labelled Not converged: increase the iterations before using its summaries. For serious Bayesian meta-analysis use <code>bayesmeta</code>, <code>RoBMA</code>, or Stan directly.
   </footer>
   <script>
     function parse(text) {
