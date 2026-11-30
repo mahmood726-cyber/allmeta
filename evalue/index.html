@@ -390,6 +390,19 @@
 </details>
 <script src="parity-b3.js"></script>
 <!-- multi-b3:end -->
+<!-- bias-set-b4:start -->
+<details class="panel" style="margin:1.5rem" id="bias-set-panel" role="region" aria-label="Optional bias-set specifications">
+<summary>Bias-set specifications (optional)</summary>
+<p>Describe one bias component and its named parameters. This panel does not calculate a bias bound or combine components. Existing calculators above are separate.</p>
+<label>Component <select id="bias-set-mode"><option value="general">General selection</option><option value="selected">Selected-population selection</option><option value="S = U">Selection: S = U</option><option value="increased risk">Selection: increased risk</option><option value="decreased risk">Selection: decreased risk</option><option value="outcome">Outcome misclassification</option><option value="exposure">Exposure misclassification</option></select></label>
+<label><input id="bias-set-su" type="checkbox"> Also assume S = U (general-population selection only)</label>
+<label><input id="bias-set-rare-outcome" type="checkbox"> Rare outcome (required for exposure misclassification)</label>
+<label><input id="bias-set-rare-exposure" type="checkbox"> Rare exposure (exposure misclassification only)</label>
+<p>n and d describe the equal-strength polynomial x^n / (2x - 1)^d. The JSON records the assumptions and parameter names; it is a model specification, not a research result.</p>
+<button id="bias-set-run" type="button">Describe bias set</button><pre id="bias-set-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="parity-b4.js"></script>
+<!-- bias-set-b4:end -->
 <script src="../shared/stats-qt.js"></script><script src="parity-b1.js"></script><script src="parity-b1-ui.js"></script>
 <script src="r-check.js"></script>
 <script src="result-export.js"></script>
