@@ -403,12 +403,12 @@
           lastSets.push({ name: s.name, k: null, error: String(err && err.message || err) });
           return "<tr><td>" + esc(s.name) + "</td><td>—</td><td colspan='2'>could not be computed: " + esc(err && err.message || err) + "</td></tr>";
         }
-        rRows.push(r ? { k: r.k, mu: tx(r.mu), lo: tx(r.ciLo), hi: tx(r.ciHi), I2: r.I2 } : { k: 0, mu: null, lo: null, hi: null, I2: null });
+        rRows.push(r ? { k: r.k, mu: tx(r.mu), lo: tx(r.ciLo), hi: tx(r.ciHi), I2: r.k === 1 ? null : r.I2 } : { k: 0, mu: null, lo: null, hi: null, I2: null });
         lastSets.push({ name: s.name, k: r ? r.k : 0, mu: r ? r.mu : null, ciLo: r ? r.ciLo : null, ciHi: r ? r.ciHi : null,
           tau2: r && r.k > 1 ? r.tau2 : null, I2: r ? r.I2 : null,
           trials: s.arr.filter(function (t) { return !unusable(t); }).map(function (t) { return t.label; }) });
         if (!r) return "<tr><td>" + esc(s.name) + "</td><td>0</td><td>—</td><td>—</td></tr>";
-        return "<tr><td>" + esc(s.name) + "</td><td>" + r.k + "</td><td><code>" + f(r.mu) + "</code> (" + f(r.ciLo) + ", " + f(r.ciHi) + ")</td><td>" + (isFinite(r.I2) ? r.I2.toFixed(0) + "%" : "—") + "</td></tr>";
+        return "<tr><td>" + esc(s.name) + "</td><td>" + r.k + "</td><td><code>" + f(r.mu) + "</code> (" + f(r.ciLo) + ", " + f(r.ciHi) + ")</td><td>" + (r.k === 1 ? "— (1 trial: not estimable)" : isFinite(r.I2) ? r.I2.toFixed(0) + "%" : "—") + "</td></tr>";
       }).join("");
       if (!failed && rRows[0].k > 0) rState = { exp: ratio, page: rRows,
         trials: all.map(function (t, i) { var e = numOf(t.est), s = numOf(t.se);
