@@ -1,0 +1,111 @@
+✔ F1 common slope: one shared interaction, only on contrasts against the reference (netmetareg nonref:covar) (8.4172ms)
+✔ F1 common slope refuses when the covariate does not vary on contrasts with the reference (0.8241ms)
+✔ F2 UMIE independent: slope per comparison with >= 2 retained contrasts, uncentred, d at covariate 0 (3.5867ms)
+✔ F3 UMIE common: one slope on every retained contrast (1.579ms)
+✔ F1-F3 REML: tau2 maximises the restricted likelihood (score ~ 0 or tau2 = 0) (29.8574ms)
+✔ Defaults are unchanged: no options equals consistency + independent, contrast input (4.82ms)
+✔ F4 binary arms -> contrasts as pairwise(): OR/RR/RD values, study-wide 0.5 increment, double zero (1.3068ms)
+✔ F4 baseline-arm covariance: retained multi-arm contrasts share netmetareg's calcV off-diagonal (0.9233ms)
+✔ F4 continuous arms -> MD and SMD as pairwise() (SMD: study-pooled SD over all arms) (0.3902ms)
+✔ F4 arm input refusals: covariate must be constant within a study; one arm per treatment per study (0.5668ms)
+✔ Page offers the new options with labels; defaults select the existing model (0.6124ms)
+✔ F2 UMIE independent counts non-estimable contrasts when deciding which comparisons get a slope (netmetareg counts its data rows, NA outcomes included) (0.7597ms)
+✔ UMIE refuses treatment labels containing ' vs ' (comparison names would collide) (0.3471ms)
+✖ A multi-arm study whose pairs are ALL non-estimable is excluded, as netmeta drops every pair (baker2009 study 39) (0.5374ms)
+✖ UMIE counts the non-estimable rows of a multi-arm study against the study's first treatment (mkIval over all its arms) (0.3208ms)
+✖ Inconsistent multi-arm contrasts are refused, as netmeta refuses them (tol.multiarm); consistent ones fit (4.8548ms)
+✖ tau2 estimation is invariant to the scale of the data (relative, not absolute, convergence tolerance) (7.2664ms)
+✖ Page: a treatment that appears only in rows without an outcome is not a node (netmeta drops it and fits) (3.856ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 13
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 627.3724
+
+✖ failing tests:
+
+test at nma-meta-reg\tests\parity-features.test.cjs:218:1
+✖ A multi-arm study whose pairs are ALL non-estimable is excluded, as netmeta drops every pair (baker2009 study 39) (0.5374ms)
+  Error: study 'z9': T01 vs T02, T01 vs T03, T02 vs T03 cannot be estimated with OR (no events, or all events, in both arms); a multi-arm study needs every pair, so it is refused
+      at Object.armsToContrasts (F:\claude-temp\wt\p28app1\shared\nma-meta-regression.js:647:15)
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:221:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
+
+test at nma-meta-reg\tests\parity-features.test.cjs:230:1
+✖ UMIE counts the non-estimable rows of a multi-arm study against the study's first treatment (mkIval over all its arms) (0.3208ms)
+  Error: study 'z': A vs B, A vs C, B vs C cannot be estimated with OR (no events, or all events, in both arms); a multi-arm study needs every pair, so it is refused
+      at Object.armsToContrasts (F:\claude-temp\wt\p28app1\shared\nma-meta-regression.js:647:15)
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:235:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
+
+test at nma-meta-reg\tests\parity-features.test.cjs:239:1
+✖ Inconsistent multi-arm contrasts are refused, as netmeta refuses them (tol.multiarm); consistent ones fit (4.8548ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:241:36
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:241:14)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /inconsistent/i,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at nma-meta-reg\tests\parity-features.test.cjs:245:1
+✖ tau2 estimation is invariant to the scale of the data (relative, not absolute, convergence tolerance) (7.2664ms)
+  AssertionError [ERR_ASSERTION]: 0.09341818181818182 differs from 0.09884693543503788
+      at near (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:17:10)
+      at F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:251:5
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:249:21)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at nma-meta-reg\tests\parity-features.test.cjs:255:1
+✖ Page: a treatment that appears only in rows without an outcome is not a node (netmeta drops it and fits) (3.856ms)
+  AssertionError [ERR_ASSERTION]: fitted: <div class="card" style="grid-column:1/-1;color:var(--warn)">Fit failed: network is disconnected: 2 sub-networks</div>
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:269:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

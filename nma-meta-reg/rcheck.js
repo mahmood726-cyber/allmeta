@@ -46,7 +46,7 @@
     sec.className = "panel"; sec.id = "rcheck-panel"; sec.style.gridColumn = "1 / -1";
     sec.setAttribute("aria-label", "Check this result in R");
     sec.innerHTML = '<h2>Check in R</h2>' +
-      '<p class="hint" style="margin:0 0 0.5rem">Both buttons use the same R script, generated from the inputs this page last analysed. It recomputes the counts, Q<sub>E</sub>, x&#772;, &tau;&sup2;, effects, slopes and predictions shown for that analysis with ' + PKG_NOTE + ' (consistency model, independent slopes), prints each next to the page\'s value and the absolute difference, and ends with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>' +
+      '<p class="hint" style="margin:0 0 0.5rem">Both buttons use the same R script, generated from the inputs this page last analysed. It recomputes the counts, Q<sub>E</sub>, x&#772;, &tau;&sup2;, effects, slopes and predictions shown for that analysis with ' + PKG_NOTE + ' (the model and input the page fitted), prints each next to the page\'s value and the absolute difference, and ends with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>' +
       '<div style="display:flex;gap:0.5rem;flex-wrap:wrap">' +
       '<button type="button" id="btn-rscript" class="ghost">Download R script</button>' +
       '<button type="button" id="btn-verify-r" class="ghost">Verify in R (WebR)</button></div>' +
@@ -122,8 +122,129 @@
     } finally { busy = false; refresh(); }
   }
 
+  // Models other than the default (common slope, UMIE) and arm-level input: same check pattern, written in
+  // terms of netmetareg's own coefficients (names "T02", "T02:covariate", "nonref:covariate", "Ival:covariate",
+  // ".comp_T01_vs_T02:Ival:covariate"); every displayed effect, slope and prediction is c'b with SE sqrt(c'Vc).
+  function buildScriptExt(s) {
+    var f = s.page, tr = s.treatments, m = s.method, umie = f.model === "umie", assumption = f.assumption || "independent";
+    var MULTI = "multi-arm contrast not involving study baseline";
+    var nMulti = f.droppedRows.filter(function (r) { return r.reason === MULTI; }).length;
+    var nInvalid = f.droppedRows.length - nMulti;
+    function tl(dp) { return m === "FE" ? "1e-9" : String(0.5 * Math.pow(10, -dp)); }
+    var body = [
+      "suppressPackageStartupMessages(library(netmeta))",
+      "cat(\"netmeta\", as.character(packageVersion(\"netmeta\")), \"(the pack validates against 3.7-0)\n\")",
+      "Sys.setlocale(\"LC_COLLATE\", \"C\")"
+    ];
+    if (s.arms) {
+      var bin = s.input === "arm-binary";
+      body.push("# Arm rows as entered on the page; converted with pairwise() defaults, as the page converts them.",
+        "a <- data.frame(",
+        "  studyId = " + rvec(s.arms.map(function (r) { return r.studyId; }), rstr) + ",",
+        "  treatment = " + rvec(s.arms.map(function (r) { return r.treatment; }), rstr) + ",",
+        bin ? "  events = " + rvec(s.arms.map(function (r) { return r.events; })) + "," :
+          "  mean = " + rvec(s.arms.map(function (r) { return r.mean; })) + ",\n  sd = " + rvec(s.arms.map(function (r) { return r.sd; })) + ",",
+        "  n = " + rvec(s.arms.map(function (r) { return r.n; })) + ",",
+        "  x = " + rvec(s.arms.map(function (r) { return r.covariate; })) + ", stringsAsFactors = FALSE)",
+        "lab <- unique(c(" + rvec(s.rows.map(function (r) { return r.trtA; }), rstr) + ", " + rvec(s.rows.map(function (r) { return r.trtB; }), rstr) + "))");
+    } else {
+      body.push("# Contrast rows as analysed by the page: yi = effect of trtB relative to trtA, so treat1 = trtB, treat2 = trtA.",
+        "d <- data.frame(",
+        "  studlab = " + rvec(s.rows.map(function (r) { return r.studyId; }), rstr) + ",",
+        "  trtA = " + rvec(s.rows.map(function (r) { return r.trtA; }), rstr) + ",",
+        "  trtB = " + rvec(s.rows.map(function (r) { return r.trtB; }), rstr) + ",",
+        "  yi   = " + rvec(s.rows.map(function (r) { return r.yi; })) + ",",
+        "  sei  = " + rvec(s.rows.map(function (r) { return r.sei; })) + ",",
+        "  x    = " + rvec(s.rows.map(function (r) { return r.covariate; })) + ", stringsAsFactors = FALSE)",
+        "input_n <- nrow(d)",
+        "valid_n <- sum(is.finite(d$yi) & is.finite(d$sei) & d$sei > 0 & is.finite(d$x) & d$trtA != d$trtB)",
+        "# rows without an outcome stay in as NA (netmeta keeps them in its data; UMIE counts them per comparison)",
+        "d <- d[is.finite(d$x) & d$trtA != d$trtB, , drop = FALSE]",
+        "ok_out <- is.finite(d$yi) & is.finite(d$sei) & d$sei > 0",
+        "d$yi[!ok_out] <- NA; d$sei[!ok_out] <- NA",
+        "lab <- unique(c(d$trtA[ok_out], d$trtB[ok_out]))");
+    }
+    body.push(
+      "trts <- " + rvec(tr, rstr) + "   # page order, reference first",
+      "ref <- trts[1]; method <- " + rstr(m) + "; umie <- " + (umie ? "TRUE" : "FALSE") + "; assumption <- " + rstr(assumption),
+      "# Order-preserving codes T01, T02, ... (pack PREREG A2); consistency models shift the covariate by round(mean(x)) (A5),",
+      "# UMIE does not (the UMIE model is not invariant to the covariate origin).",
+      "ord <- lab[order(gsub(\" \", \"_\", lab, fixed = TRUE), method = \"radix\")]",
+      "code <- setNames(paste0(\"T\", formatC(seq_along(ord), width = max(2, nchar(length(ord))), flag = \"0\")), ord)");
+    if (s.arms) {
+      body.push("shift <- if (umie) 0 else round(mean(a$x))",
+        "a$treatment <- unname(code[a$treatment])",
+        "pw <- pairwise(treat = treatment, " + (bin ? "event = events" : "mean = mean, sd = sd") + ", n = n, studlab = studyId, data = a, sm = " + rstr(s.sm) + ")",
+        "net <- suppressWarnings(netmeta(pw, reference.group = code[[ref]], common = (method == \"FE\"), random = (method != \"FE\")))",
+        "sc <- tapply(a$x, a$studyId, function(z) z[1]); net$data$covariate <- unname(sc[as.character(net$data$.studlab)]) - shift",
+        "okp <- is.finite(pw$TE) & is.finite(pw$seTE); input_ok <- sum(okp)",
+        "excluded_studies <- length(setdiff(unique(as.character(pw$studlab)), unique(as.character(pw$studlab[okp]))))");
+    } else {
+      body.push("shift <- if (umie) 0 else round(mean(d$x))",
+        "dd <- data.frame(studlab = d$studlab, treat1 = unname(code[d$trtB]), treat2 = unname(code[d$trtA]),",
+        "  TE = d$yi, seTE = d$sei, covariate = d$x - shift, stringsAsFactors = FALSE)",
+        "net <- netmeta(TE, seTE, treat1, treat2, studlab, data = dd, sm = \"MD\", reference.group = code[[ref]],",
+        "  common = (method == \"FE\"), random = (method != \"FE\"))",
+        "input_ok <- sum(ok_out)");
+    }
+    body.push(
+      "res <- suppressWarnings(netmetareg(net, covar = covariate, method.tau = method, reference.group = code[[ref]], consistency = !umie, assumption = assumption))",
+      "print(res)",
+      "b <- coef(res); names(b) <- gsub(\"`\", \"\", names(b)); V <- vcov(res); dimnames(V) <- list(names(b), names(b)); z <- qnorm(0.975)",
+      "xbar <- mean(res$data$covariate[res$not.na]) + shift",
+      "lin <- function(w) { nm <- names(w); e <- sum(w * b[nm]); se <- sqrt(drop(t(w) %*% V[nm, nm, drop = FALSE] %*% w)); c(e, se, e - z * se, e + z * se) }",
+      "slname <- function(t) if (assumption == \"common\") grep(\"^(nonref|Ival):\", names(b), value = TRUE) else paste0(code[[t]], \":covariate\")",
+      "slpair <- function(p) { tt <- unname(code[p]); paste0(\".comp_\", min(tt), \"_vs_\", max(tt), \":Ival:covariate\") }",
+      "w2 <- function(t1, t2, sl, x) { w <- c(); c1 <- code[[t1]]; c2 <- code[[t2]]; if (c1 %in% names(b)) w[c1] <- 1; if (c2 %in% names(b)) w[c2] <- -1; w[sl] <- x; w }",
+      "eff <- function(t, x) { w <- c(1, x - shift); names(w) <- c(code[[t]], slname(t)); lin(w) }",
+      "chk(\"rows used n\", " + rnum(f.n) + ", res$k, 0)",
+      s.arms ? "chk(\"studies not estimable (excluded)\", " + f.input.studiesExcluded.length + ", excluded_studies, 0)" :
+        "chk(\"invalid input rows excluded\", " + nInvalid + ", input_n - valid_n, 0)",
+      "chk(\"dropped multi-arm contrasts\", " + nMulti + ", input_ok - res$k, 0)",
+      "chk(\"parameters p\", " + rnum(f.p) + ", res$p, 0)",
+      "chk(\"treatments\", " + tr.length + ", length(lab), 0)",
+      "chk(\"QE\", " + rnum(f.QE) + ", res$QE, 1e-9)",
+      "chk(\"QE df\", " + rnum(f.QEdf) + ", res$k - res$p, 0)",
+      "chk(\"x-bar (covariate mean)\", " + rnum(f.xMean) + ", xbar, 1e-9)",
+      "chk(\"tau^2\", " + rnum(f.tau2) + ", if (method == \"FE\") 0 else res$tau2, " + tl(4) + ")");
+    var Q = ["estimate", "SE", "CI lower", "CI upper"], K = ["estimate", "se", "ci_lo", "ci_hi"];
+    function four(prefix, obj, rexpr, dps) {
+      body.push("r <- " + rexpr);
+      K.forEach(function (k, j) { body.push("chk(" + rstr(prefix + " " + Q[j]) + ", " + rnum(obj[k]) + ", r[" + (j + 1) + "], " + tl(dps[j]) + ")"); });
+    }
+    function pairExpr(key) { var pp = f.comparisonPairs[key]; return "c(" + rstr(pp[0]) + ", " + rstr(pp[1]) + ")"; }
+    function slopeExpr(key) {
+      if (key === "common") return "grep(\"^(nonref|Ival):\", names(b), value = TRUE)";
+      return umie ? "slpair(" + pairExpr(key) + ")" : "slname(" + rstr(key) + ")";
+    }
+    tr.slice(1).forEach(function (t) {
+      if (umie) four("d at covariate 0 " + t + " vs " + tr[0], f.d0[t], "lin(setNames(1, code[[" + rstr(t) + "]]))", [4, 4, 3, 3]);
+      else four("beta at x-bar " + t + " vs " + tr[0], f.beta_at_mean[t], "eff(" + rstr(t) + ", xbar)", [4, 4, 3, 3]);
+    });
+    Object.keys(f.gamma).forEach(function (key) {
+      four("gamma " + key, f.gamma[key], "lin(setNames(1, " + slopeExpr(key) + "))", [4, 4, 3, 3]);
+    });
+    f.predictions.forEach(function (q, i) {
+      if (umie) Object.keys(q.perComparison).forEach(function (key) {
+        var pp = f.comparisonPairs[key];
+        four("prediction x=" + q.x + " " + key, q.perComparison[key],
+          "lin(w2(" + rstr(pp[0]) + ", " + rstr(pp[1]) + ", " + slopeExpr(assumption === "common" ? "common" : key) + ", " + rnum(q.x) + "))", [3, 4, 3, 3]);
+      });
+      else tr.slice(1).forEach(function (t) {
+        four("prediction x=" + q.x + " " + t + " vs " + tr[0], q.perTreatment[t], "eff(" + rstr(t) + ", " + rnum(q.x) + ")", [3, 4, 3, 3]);
+      });
+    });
+    return wrap([
+      "# allmeta nma-meta-reg page: R check of the numbers the page displayed.",
+      "# Generated by nma-meta-reg/rcheck.js from the page's current inputs; model netmeta::netmetareg(consistency = " +
+        (umie ? "FALSE" : "TRUE") + ", assumption = \"" + assumption + "\")" + (s.arms ? ", arm-level input (" + s.sm + ")" : "") + ".",
+      "# Run: Rscript --vanilla " + FILENAME + "   (needs netmeta)"
+    ], body);
+  }
+
   // state: { rows: [{studyId,trtA,trtB,yi,sei,covariate}] as parsed, treatments: [ref first], method, page: <AlmNmaMetaReg.fit result> }
   function buildScript(s) {
+    if (s.model || s.arms) return buildScriptExt(s);
     var f = s.page, tr = s.treatments, m = s.method;
     var MULTI = "multi-arm contrast not involving study baseline";
     var nMulti = f.droppedRows.filter(function (r) { return r.reason === MULTI; }).length;
