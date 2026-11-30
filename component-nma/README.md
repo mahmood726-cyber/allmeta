@@ -34,8 +34,14 @@ empty intervention; `+` splits other labels into lowercase components. The
 component contrast design must have full column rank, even for disconnected
 treatment networks. Optional z statistics and two-sided p-values, the p-value of the additive Q
 and I-squared with its interval follow netmeta::discomb (common, level.ma,
-tau.preset). There is no standard NMA comparison or additivity-difference
-test. Q, its residual df, tau-squared, tau, I-squared and the test columns
+tau.preset). The standard (full-interaction) NMA Q with its df and p, the
+additivity test (Q difference, df, p) and the network counts k, m, n, d, c, s
+follow netmeta::discomb; the standard Q and the test are reported only for a
+connected treatment network (netmeta gives NA otherwise). Optional requested
+combinations and comparisons follow netmeta::netcomplex and
+netmeta::netcomparison under the selected model and level; component names must
+match exactly (ignoring case), and requests R would return as 0 with SE 0
+(no active component, identical sides) are refused. Q, its residual df, tau-squared, tau, I-squared and the test columns
 are exposed in data exports. With zero residual df, Q is 0 and its p-value and
 I-squared are null (heterogeneity is not estimable). Without a preset, tau and
 tau2 are then null and the intervals use sampling variances; with a preset tau,
@@ -43,3 +49,11 @@ tau is the preset value and tau2 its square, as in netmeta, and the
 random-effects weights use it. Failed inputs clear tables, plot and export
 state and reset the table headers to their defaults. JSON/CSV/Markdown and prose reports are generic results exports;
 this page does not supply a signed receipt or build-identity field.
+
+## Beyond netmeta (tested)
+
+- The additive-Q and additivity-test p-values are computed as upper tails, so strong evidence is reported as a small
+  positive p (2.4e-21 in the unit test) where netmeta's `1 - pchisq()` returns exactly 0.
+- Requested combinations and comparisons are checked: a request with no active component, two identical sides, a repeated
+  component or an abbreviated name gets a specific message, where netmeta returns 0 with SE 0 and z NaN, silently counts
+  the repeat once, or silently matches the prefix (evidence: `hub/shared/tests/unit/p19-batch2-r-advantage.out`).
