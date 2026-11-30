@@ -34,7 +34,10 @@
     L.push("# Spec-collapse multiverse (36 specifications) - independent R check of the allmeta spec-collapse page.");
     L.push("# Generated from the page's CURRENT studies and weight scheme. Needs: metafor.");
     L.push("TOL <- 1e-6   # absolute; the page displays 3 decimals (half a unit = 5e-4), so this is tighter");
+    L.push("cat(R.version.string, \"\\n\")");
+    L.push("tryCatch({");
     L.push("suppressPackageStartupMessages(library(metafor))");
+    L.push("cat(R.version.string, \"| metafor\", as.character(packageVersion(\"metafor\")), \"\\n\")");
     L.push("");
     L.push("dat <- data.frame(label = " + vec(S, function (s) { return rstr(s.label); }) + ",");
     L.push("  yi = " + vec(S, function (s) { return rnum(s.est); }) + ",");
@@ -57,6 +60,7 @@
     L.push("page_wl <- c(theta = " + rnum(out.weighted.theta) + ", lo = " + rnum(out.weighted.ciLo) + ", hi = " + rnum(out.weighted.ciHi) + ")");
     L.push("page_verdicts <- c(conc = " + rstr(out.concordance.verdict) + ", naive = " + rstr(out.naive.verdict) + ", wl = " + rstr(out.weighted.verdict) + ")");
     L.push(R_BODY);
+    L.push("}, error = function(e) cat(\"NOT CHECKABLE: \", conditionMessage(e), \"\\n\", sep = \"\"))");
     return L.join("\n") + "\n";
   }
 
@@ -94,7 +98,10 @@
     "for (m in c(\"DL\", \"PM\", \"REML\")) for (hk in c(FALSE, TRUE)) for (rule in c(\"none\", \"drop-resid\", \"drop-imprecise\")) {",
     "  d <- subset_rule(dat, rule); yi <- d$yi; vi <- d$sei^2",
     "  rows[[length(rows) + 1]] <- c(spec(yi, vi, m, hk), tf = 0)",
-    "  tf <- trimfill(rma(yi, vi, method = m, control = ctl))     # Duval & Tweedie L0, side by metafor's rule",
+    "  # Equal variances cannot identify the side: use the page's explicit convention.",
+    "  side <- if (all(vi == vi[1])) \"left\" else NULL",
+    "  if (!is.null(side)) cat(\"NOTE: equal sampling variances; using explicit left side convention\\n\")",
+    "  tf <- trimfill(rma(yi, vi, method = m, control = ctl), side = side)",
     "  rows[[length(rows) + 1]] <- c(spec(tf$yi, tf$vi, m, hk), tf = 1)",
     "}",
     "R <- as.data.frame(do.call(rbind, rows))",
@@ -168,7 +175,7 @@
       var blob = new Blob([buildScript(s)], { type: "text/plain" }), url = URL.createObjectURL(blob);
       var a = doc.createElement("a"); a.href = url; a.download = "spec-collapse-check.R"; doc.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);   // a download can start seconds after click()
-      status.textContent = "Downloaded spec-collapse-check.R - run it with Rscript (needs metafor); it ends with MATCH n/n or MISMATCH.";
+      status.textContent = "Downloaded spec-collapse-check.R - run it with Rscript (needs metafor); it ends with MATCH n/n, MISMATCH, or NOT CHECKABLE on a reference error.";
     });
     $("btn-webr").addEventListener("click", function () {
       var s = snapshot(), btn = $("btn-webr"), my = ++verifyGen, run = global.__lastSpec;   // run() replaces it on every analysis
@@ -182,7 +189,7 @@
         if (my !== verifyGen || global.__lastSpec !== run) { out.hidden = true; out.textContent = ""; status.textContent = STALE; return; }
         if (!r.ok) { status.textContent = "WebR could not run the check: " + r.error + " - use Download R script."; return; }
         out.textContent = r.stdout; out.hidden = false;
-        var last = r.stdout.split(/\r?\n/).filter(function (l) { return /^(MATCH|MISMATCH)/.test(l); }).pop() || "no MATCH/MISMATCH line in R output";
+        var last = r.stdout.split(/\r?\n/).filter(function (l) { return /^(MATCH|MISMATCH|NOT CHECKABLE)/.test(l); }).pop() || "no comparison verdict in R output";
         status.textContent = last + "  (R in WebR: " + r.versions.R + ", webR " + r.versions.webR + ", metafor " + r.versions.metafor + "; " + ((Date.now() - t0) / 1000).toFixed(0) + " s)";
         global.__lastRVerify = { line: last, stdout: r.stdout, versions: r.versions };
         shownFor = run;

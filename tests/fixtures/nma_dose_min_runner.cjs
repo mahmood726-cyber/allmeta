@@ -56,6 +56,10 @@ function safe(fn) {
 }
 function run(file) {
   const ctx = context({ AlmMaCore: MC, AlmTail: TAIL });
+  // The page-local scripts index.html / index.prod.html load before app.js (P61, lane p30take): app.js uses their
+  // globals at init (NmaUiPolicy etc.), so they are run into the same context first, in page order.
+  for (const local of ["csv-record.js", "ui-policy.js", "keyboard-policy.js"])
+    vm.runInContext(fs.readFileSync(P("nma-dose-response-app/" + local), "utf8"), ctx, { filename: local });
   let loadErr = null;
   try { vm.runInContext(fs.readFileSync(P(file), "utf8"), ctx, { filename: path.basename(file) }); }
   catch (e) { loadErr = String((e && e.message) || e); /* DOM wiring only */ }

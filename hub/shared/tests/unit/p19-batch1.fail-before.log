@@ -1,0 +1,532 @@
+✔ reference fixture covers every setting and input (2.6872ms)
+✖ tiny S1 (random, level 0.95, tau.preset none) matches discomb (3.2863ms)
+✖ tiny S2 (common, level 0.95, tau.preset none) matches discomb (1.3089ms)
+✖ tiny S3 (random, level 0.9, tau.preset none) matches discomb (1.3015ms)
+✖ tiny S4 (random, level 0.95, tau.preset 0.2) matches discomb (1.3472ms)
+✖ tiny S5 (common, level 0.99, tau.preset none) matches discomb (2.876ms)
+✖ heterogeneous S1 (random, level 0.95, tau.preset none) matches discomb (1.3394ms)
+✖ heterogeneous S2 (common, level 0.95, tau.preset none) matches discomb (1.294ms)
+✖ heterogeneous S3 (random, level 0.9, tau.preset none) matches discomb (1.3725ms)
+✖ heterogeneous S4 (random, level 0.95, tau.preset 0.2) matches discomb (1.4537ms)
+✖ heterogeneous S5 (common, level 0.99, tau.preset none) matches discomb (11.9219ms)
+✖ example S1 (random, level 0.95, tau.preset none) matches discomb (1.1472ms)
+✖ example S2 (common, level 0.95, tau.preset none) matches discomb (1.1282ms)
+✖ example S3 (random, level 0.9, tau.preset none) matches discomb (1.1352ms)
+✖ example S4 (random, level 0.95, tau.preset 0.2) matches discomb (1.2058ms)
+✖ example S5 (common, level 0.99, tau.preset none) matches discomb (1.0649ms)
+✖ saturated S1 (random, level 0.95, tau.preset none) matches discomb (1.3462ms)
+✖ saturated S2 (common, level 0.95, tau.preset none) matches discomb (1.1488ms)
+✖ saturated S3 (random, level 0.9, tau.preset none) matches discomb (11.8316ms)
+✖ saturated S4 (random, level 0.95, tau.preset 0.2) matches discomb (1.4221ms)
+✖ saturated S5 (common, level 0.99, tau.preset none) matches discomb (1.077ms)
+✖ refusals: invalid confidence level and preset tau (2.6379ms)
+✖ defaults: random model, level 0.95, estimated tau, tests hidden (1.4214ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 1
+ℹ fail 22
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2070.536
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ tiny S1 (random, level 0.95, tau.preset none) matches discomb (3.2863ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ tiny S2 (common, level 0.95, tau.preset none) matches discomb (1.3089ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ tiny S3 (random, level 0.9, tau.preset none) matches discomb (1.3015ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ tiny S4 (random, level 0.95, tau.preset 0.2) matches discomb (1.3472ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ tiny S5 (common, level 0.99, tau.preset none) matches discomb (2.876ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ heterogeneous S1 (random, level 0.95, tau.preset none) matches discomb (1.3394ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ heterogeneous S2 (common, level 0.95, tau.preset none) matches discomb (1.294ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ heterogeneous S3 (random, level 0.9, tau.preset none) matches discomb (1.3725ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ heterogeneous S4 (random, level 0.95, tau.preset 0.2) matches discomb (1.4537ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ heterogeneous S5 (common, level 0.99, tau.preset none) matches discomb (11.9219ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ example S1 (random, level 0.95, tau.preset none) matches discomb (1.1472ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ example S2 (common, level 0.95, tau.preset none) matches discomb (1.1282ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ example S3 (random, level 0.9, tau.preset none) matches discomb (1.1352ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ example S4 (random, level 0.95, tau.preset 0.2) matches discomb (1.2058ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ example S5 (common, level 0.99, tau.preset none) matches discomb (1.0649ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ saturated S1 (random, level 0.95, tau.preset none) matches discomb (1.3462ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ saturated S2 (common, level 0.95, tau.preset none) matches discomb (1.1488ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ saturated S3 (random, level 0.9, tau.preset none) matches discomb (11.8316ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ saturated S4 (random, level 0.95, tau.preset 0.2) matches discomb (1.4221ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:37:3
+✖ saturated S5 (common, level 0.99, tau.preset none) matches discomb (1.077ms)
+  AssertionError [ERR_ASSERTION]: cnmaResults(rows, options) exists
+  + actual - expected
+  
+  + 'undefined'
+  - 'function'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:39:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:58:1
+✖ refusals: invalid confidence level and preset tau (2.6379ms)
+  AssertionError [ERR_ASSERTION]: level 0
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:62:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: ctx.readOptions is not a function
+        at file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:62:29
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:62:12)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1201:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+        at Test.postRun (node:internal/test_runner/test:1330:19)
+        at Test.run (node:internal/test_runner/test:1258:12)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:831:7),
+    expected: /Confidence level/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1.test.mjs:71:1
+✖ defaults: random model, level 0.95, estimated tau, tests hidden (1.4214ms)
+  TypeError: engine(...).readOptions is not a function
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1.test.mjs:72:51)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)

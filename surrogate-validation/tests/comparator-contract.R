@@ -1,0 +1,8 @@
+args <- commandArgs(trailingOnly=TRUE)
+s <- readLines(args[1], warn=FALSE)
+expr <- parse(text=grep("^\\.ok", s, value=TRUE))
+.p <- c(6, 5, 1, .25, NA_real_); .r <- c(6+1e-8, 5+1e-8, 1+1e-8, .25+1e-8, NA_real_)
+.e <- c(FALSE, FALSE, FALSE, TRUE, TRUE); .d <- abs(.p-.r)
+eval(expr)
+stopifnot(identical(.ok, c(FALSE,FALSE,FALSE,TRUE,TRUE)))
+cat("PASS: counts and flags reject tiny differences; estimates retain tolerance; explicit undefined estimates can agree.\n")

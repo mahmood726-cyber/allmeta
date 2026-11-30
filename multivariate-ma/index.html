@@ -43,7 +43,11 @@
     footer{padding:1rem clamp(1rem,3vw,3rem) 2rem;color:var(--muted);font-size:.8rem;border-top:1px solid var(--border);max-width:92ch}
   </style>
   <script src="../shared/multivariate-ma.js"></script>
+  <script src="../shared/stats-qt.js"></script>
+  <script src="inference.js"></script>
   <script src="plus.js"></script>
+  <script src="input.js"></script>
+  <script src="page-tools.js"></script>
   <script src="../shared/build-info.js"></script>
 </head>
 <body>
@@ -72,7 +76,7 @@
       <label for="f-rhow" id="rhow-label">Assumed &rho;w</label>
       <input type="number" id="f-rhow" value="0.5" min="-0.99" max="0.99" step="0.05" aria-describedby="mode-help">
     </div>
-    <p class="note" id="mode-help">One row per study, comma separated; lines starting with # are comments. Variances must be positive; a within-study correlation must satisfy |r| &lt; 1. Rows with a missing or non-numeric value, a non-positive variance or |r| &ge; 1 are omitted and listed below. At least two complete rows are required. Between-study correlation is undefined when a between-study variance is zero.</p>
+    <p class="note" id="mode-help">One row per study, exactly the columns of the selected mode, comma separated (decimal points; quote a field containing commas); # starts a comment. Variances must be positive and |r| &lt; 1; other rows are omitted and listed below. A non-positive-definite supplied covariance refuses the main fit. At least two complete rows are required; between-study correlation is undefined when a between-study variance is zero.</p>
     <label class="note" for="f-data">Study data</label>
     <textarea id="f-data" spellcheck="false" aria-describedby="mode-help"></textarea>
     <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:.6rem">
@@ -92,6 +96,23 @@
     <h2 style="margin-top:1rem">Joint outcome plot</h2>
     <div id="plot-host"></div>
     <div class="toolbar"><button type="button" id="btn-plot-svg">Download plot (SVG)</button><button type="button" id="btn-plot-png">Download plot (PNG)</button></div>
+  </section>
+  <section id="alm-inf" class="panel" aria-labelledby="inf-title">
+    <h2 id="inf-title">Heterogeneity, fit statistics and further inference</h2>
+    <p class="note" id="inf-note">Computed from the same studies and the same bivariate REML fit as above (the 95% intervals above do not change). Cochran Q is evaluated at the common-effect (fixed) means, as in mvmeta's <code>qtest</code>; I&sup2; = max(0, (Q &minus; df)/Q). Fit statistics follow metafor's <code>fitstats</code> for the REML fit (5 parameters: 2 means and 3 between-study covariance parameters). Prediction intervals use t with k &minus; 1 degrees of freedom; all other tests and intervals are normal (z).</p>
+    <div class="modes"><label for="inf-level">Confidence level (%)</label><input type="number" id="inf-level" value="95" min="1" max="99.9" step="any" aria-describedby="inf-note"></div>
+    <p id="inf-status" class="note" role="status" aria-live="polite"></p>
+    <h3>Heterogeneity (Cochran Q and I&sup2;)</h3>
+    <table><caption class="note">Q, degrees of freedom, p (chi-square) and I&sup2;, overall and per outcome</caption><thead><tr><th scope="col">Test</th><th scope="col">Q</th><th scope="col">df</th><th scope="col">p</th><th scope="col">I&sup2;</th></tr></thead><tbody id="inf-het-body"></tbody></table>
+    <h3>Common-effect (fixed) fit</h3>
+    <table><caption class="note">Between-study covariance set to zero; <span class="inf-lv">95</span>% normal confidence intervals</caption><thead><tr><th scope="col">Outcome</th><th scope="col">Mean [<span class="inf-lv">95</span>% CI]</th><th scope="col">SE</th><th scope="col">z</th><th scope="col">p</th></tr></thead><tbody id="inf-fe-body"></tbody></table>
+    <h3>Random-effects means at the chosen level and prediction intervals</h3>
+    <table><caption class="note">Bivariate REML means; prediction interval for the true effect in a new study (t, k &minus; 1 df)</caption><thead><tr><th scope="col">Outcome</th><th scope="col">Mean [<span class="inf-lv">95</span>% CI]</th><th scope="col"><span class="inf-lv">95</span>% prediction interval</th></tr></thead><tbody id="inf-re-body"></tbody></table>
+    <h3>Joint tests and contrast</h3>
+    <table><caption class="note">Wald tests from the random-effects fit</caption><thead><tr><th scope="col">Quantity</th><th scope="col">Result</th></tr></thead><tbody id="inf-joint-body"></tbody></table>
+    <h3>Fit statistics (REML)</h3>
+    <table><caption class="note">REML log-likelihood on metafor's scale; BIC and AICc use N &minus; p = 2k &minus; 2</caption><thead><tr><th scope="col">logLik</th><th scope="col">Deviance</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">AICc</th><th scope="col">Parameters</th><th scope="col">Residual df</th></tr></thead><tbody id="inf-fit-body"></tbody></table>
+    <div class="toolbar"><button type="button" id="inf-dl-r">Download R script (this panel)</button><button type="button" id="inf-dl-json">Download these results (JSON)</button></div>
   </section>
   <section id="alm-plus" class="panel" aria-labelledby="plus-title">
     <h2 id="plus-title">Comparison, tests and within-study correlation sensitivity</h2>
@@ -164,40 +185,14 @@
     var _last = null, _parsed = null, _fit = null;
     window._almLastMultivariate = function () { return _last; };
 
-    function number(s) { return s.trim() ? Number(s) : NaN; }
-    // Mode-aware parser. Returns used rows and every omitted data row with its line and reason.
-    function parse(text, mode, rhoW) {
-      var rows = [], omitted = [], need = mode === "rhoW" ? 4 : 5, firstData = true;
-      String(text || "").split(/\r?\n/).forEach(function (line, idx) {
-        var t = line.trim(); if (!t || t.charAt(0) === "#") return;
-        var p = t.split(/\s*,\s*/), lineNo = idx + 1;
-        var label = p.length > need ? p.slice(0, p.length - need).join(", ") : "";
-        if (p.length < need + 1) { omitted.push({ line: lineNo, label: t.slice(0, 40), reason: "needs " + (need + 1) + " comma-separated fields (label + " + need + " numbers)" }); firstData = false; return; }
-        var nums = p.slice(p.length - need).map(number);
-        if (!nums.every(isFinite)) {
-          var fields = p.slice(p.length - need).map(function (s) { return s.trim().toLowerCase(); });
-          var header = ["y1", "v1", "y2", "v2"].concat(mode === "rhoW" ? [] : [mode === "cov" ? "cov" : "r"]);
-          if (firstData && fields.every(function (s, j) { return s === header[j]; })) { firstData = false; return; }
-          omitted.push({ line: lineNo, label: label, reason: "missing or non-numeric value" }); firstData = false; return;
-        }
-        firstData = false;
-        var y1 = nums[0], v1 = nums[1], y2 = nums[2], v2 = nums[3], cov, r;
-        if (!(v1 > 0) || !(v2 > 0)) { omitted.push({ line: lineNo, label: label, reason: "variance must be > 0" }); return; }
-        if (mode === "cov") { cov = nums[4]; r = cov / Math.sqrt(v1 * v2); }
-        else if (mode === "r") { r = nums[4]; if (!(Math.abs(r) < 1)) { omitted.push({ line: lineNo, label: label, reason: "within-study r must satisfy |r| < 1" }); return; } cov = window.AlmMultivariate.covFromR(v1, v2, r); }
-        else if (mode === "rhoW") { r = rhoW; cov = window.AlmMultivariate.covFromR(v1, v2, rhoW); }
-        else throw new Error("unknown input mode " + mode);
-        rows.push({ line: lineNo, label: label || ("Study " + (rows.length + 1)), y: [y1, y2], v: [v1, v2], cov: cov, r: r });
-      });
-      return { mode: mode, rhoW: mode === "rhoW" ? rhoW : null, rows: rows, omitted: omitted };
-    }
+    var parse = window.AlmMvInput.parse;
     // The mode is kept in a variable updated by the select's change event (select.value is
     // unreliable in some non-browser DOMs used for validation replays).
     var currentMode = "cov";
     function getMode() { return currentMode; }
     function setMode(v) { if (["cov", "r", "rhoW"].indexOf(v) < 0) throw new Error("unknown input mode " + v); currentMode = v; Array.prototype.forEach.call(el("f-mode").querySelectorAll("option"), function (o) { if (o.value === v) { o.setAttribute("selected", ""); o.selected = true; } else { o.removeAttribute("selected"); o.selected = false; } }); }
     function currentParsed() {
-      var mode = getMode(), rw = Number(el("f-rhow").value);
+      var mode = getMode(), rw = window.AlmMvInput.number(el("f-rhow").value);
       var parsed = parse(el("f-data").value, mode, rw);
       parsed.outcomes = [el("f-o1").value || "Outcome 1", el("f-o2").value || "Outcome 2"];
       if (mode === "rhoW" && !(Math.abs(rw) < 1)) { parsed.invalid = "Assumed within-study correlation must satisfy |ρw| < 1."; }
@@ -224,7 +219,7 @@
       var parsed = currentParsed(), o1 = parsed.outcomes[0], o2 = parsed.outcomes[1];
       var head = el("headline"), stats = el("stats");
       _parsed = parsed; clearOutputs(); renderDerived(parsed); renderOmitted(parsed);
-      var done = function (res) { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); };
+      var done = function (res) { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); if (window.AlmMvInferenceUI) window.AlmMvInferenceUI.update(parsed, _fit); };
       if (parsed.invalid) { head.textContent = "Refused: " + parsed.invalid; done({ status: "refused", reason: parsed.invalid, k: parsed.rows.length }); return; }
       if (parsed.rows.length < 2 || !window.AlmMultivariate) { head.textContent = "Enter ≥ 2 studies."; done({ status: "refused", reason: "At least two complete studies are required.", k: parsed.rows.length }); return; }
       var res = window.AlmMvPlus ? window.AlmMvPlus.compute(parsed) : null, f;
@@ -233,7 +228,7 @@
         head.textContent = "Refused: " + res.reason + (bad.length ? " (|r| ≥ 1 on line" + (bad.length > 1 ? "s " : " ") + bad.join(", ") + ")" : "");
         done(res); return;
       }
-      if (res) f = res.fit; else { try { f = window.AlmMultivariate.fit(parsed.rows.map(function (r) { return { y: r.y, S: [[r.v[0], r.cov], [r.cov, r.v[1]]] }; })); } catch (error) { head.textContent = error.message; return; } }
+      if (res) f = res.fit; else { try { f = window.AlmMultivariate.fit(parsed.rows.map(function (r) { return { y: r.y, S: [[r.v[0], r.cov], [r.cov, r.v[1]]] }; })); } catch (error) { head.textContent = error.message; done({ status: "refused", reason: error.message, k: parsed.rows.length }); return; } }
       _fit = f;
       var diagnosticNote = el("likelihood-diagnostic"), verdict = f.diagnostic.verdict;
       diagnosticNote.textContent = verdict === "boundary maximum" ?
@@ -296,6 +291,7 @@
     var timer = null;
     function schedule() { if (timer) clearTimeout(timer); timer = setTimeout(function () { timer = null; run(); }, 250); }
     function now() { if (timer) { clearTimeout(timer); timer = null; } run(); }
+    function flush() { if (timer) now(); }
     function syncMode() { var a = getMode() === "rhoW"; el("f-rhow").disabled = !a; el("rhow-label").style.opacity = a ? "1" : ".55"; }
     function load(text, mode, o1, o2) { el("f-data").value = text; setMode(mode); el("f-o1").value = o1; el("f-o2").value = o2; syncMode(); now(); }
     ["f-data", "f-o1", "f-o2", "f-rhow"].forEach(function (id) { el(id).addEventListener("input", schedule); });
@@ -313,9 +309,9 @@
       img.onload = function () { var c = document.createElement("canvas"); c.width = img.width * 2; c.height = img.height * 2; var x = c.getContext("2d"); x.scale(2, 2); x.drawImage(img, 0, 0); URL.revokeObjectURL(url); c.toBlob(function (b) { if (b) download(name, b); }, "image/png"); };
       img.src = url;
     }
-    el("btn-plot-svg").addEventListener("click", function () { var s = el("plot-host").innerHTML; if (s) download("multivariate-ma-plot.svg", new Blob([s], { type: "image/svg+xml" })); });
-    el("btn-plot-png").addEventListener("click", function () { var s = el("plot-host").innerHTML; if (s) svgPng(s, "multivariate-ma-plot.png"); });
-    window.AlmMvPage = { setMode: setMode, getMode: getMode, run: now, parse: parse, current: function () { return { parsed: _parsed, fit: _fit }; }, load: load, download: download, svgPng: svgPng, EXAMPLE: EXAMPLE, EXAMPLE_HYP: EXAMPLE_HYP };
+    el("btn-plot-svg").addEventListener("click", function () { flush(); var s = el("plot-host").innerHTML; if (s) download("multivariate-ma-plot.svg", new Blob([s], { type: "image/svg+xml" })); });
+    el("btn-plot-png").addEventListener("click", function () { flush(); var s = el("plot-host").innerHTML; if (s) svgPng(s, "multivariate-ma-plot.png"); });
+    window.AlmMvPage = { setMode: setMode, getMode: getMode, run: now, flush: flush, parse: parse, current: function () { return { parsed: _parsed, fit: _fit }; }, load: load, download: download, svgPng: svgPng, EXAMPLE: EXAMPLE, EXAMPLE_HYP: EXAMPLE_HYP };
 
     el("f-data").value = EXAMPLE;
     el("f-o1").value = "PD"; el("f-o2").value = "AL";
@@ -324,6 +320,7 @@
   })();
 </script>
 <script src="plus-ui.js"></script>
+<script src="inference-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-contract.js"></script>
