@@ -1,0 +1,8 @@
+stopifnot(as.character(packageVersion("fragility")) == "2.0")
+cat("fragility", as.character(packageVersion("fragility")), "\n")
+d <- data.frame(e1=c(8, NA, 5, NA), n1=c(100,90,90,60), e0=c(18,14,14,9), n0=c(100,95,95,62))
+rownames(d) <- c("line 2", "line 3", "line 4", "line 5")
+out <- capture.output(tryCatch(fragility::frag.ma(e0=e0,n0=n0,e1=e1,n1=n1,data=d), error=function(e) cat("ERROR:",conditionMessage(e),"\n")))
+cat(out,sep="\n")
+stopifnot(!any(grepl("line 3|line 5",out)))
+cat("\nDefault R diagnostic does not identify the two original paste line numbers.\n")

@@ -1,3 +1,4 @@
+// L01: partial analysis was a defect; require refusal of the whole input when any row is invalid.
 // spec-collapse input limits: decimal/thousands commas and left-out lines (lane dcfix). Each test states the REQUIREMENT.
 //   node --test spec-collapse/tests/decimal-comma.test.cjs
 // Needs a browser and playwright-core (PLAYWRIGHT_CORE=<dir> or resolvable); SKIPPED (not run, never passed)
@@ -59,8 +60,8 @@ test("D01: a decimal-comma line is never analysed as different data; it is left 
   for (const bad of ["0,4, 0,1", "0,4, 0,1, S9", "0,4\t0,1", "0,4,0,1"]) {
     // "0,4, 0,1" used to be read as effect 0, SE 4, label "0", with nothing said.
     const r = await enter(p, FIVE.concat([bad]).join("\n"));
-    assert.strictEqual(r.studies.length, 5, JSON.stringify(bad) + " was analysed: " + JSON.stringify(est(r)));
-    assert.match(r.text, /Left out[^.]*line 6/, JSON.stringify(bad) + ": " + r.text);
+    assert.strictEqual(r.studies.length, 0, JSON.stringify(bad) + " was analysed: " + JSON.stringify(est(r)));
+    assert.match(r.text, /check line 6/, JSON.stringify(bad) + ": " + r.text);
   }
   assert.deepStrictEqual(p.errors, []);
   await p.close();
@@ -71,8 +72,8 @@ test("D02: a decimal or thousands comma in ONE numeric field is not read silentl
   // effect only, SE only, thousands in either; with and without spaces and labels
   for (const bad of ["0,4, 0.1", "1,200, 0.5", "0.5, 1,200", "0.5, 0,2", "0,4,0.1", "0.5,1,200", "0,4, 0.1, S9", "0.5, 0,2, S9"]) {
     const r = await enter(p, FIVE.concat([bad]).join("\n"));
-    assert.strictEqual(r.studies.length, 5, JSON.stringify(bad) + " was analysed: " + JSON.stringify(est(r)));
-    assert.match(r.text, /Left out[^.]*line 6/, JSON.stringify(bad) + ": " + r.text);
+    assert.strictEqual(r.studies.length, 0, JSON.stringify(bad) + " was analysed: " + JSON.stringify(est(r)));
+    assert.match(r.text, /check line 6/, JSON.stringify(bad) + ": " + r.text);
   }
   await p.close();
 });
@@ -80,8 +81,8 @@ test("D02: a decimal or thousands comma in ONE numeric field is not read silentl
 test("D03: every left-out line is named, not only when fewer than 3 remain", { skip: SKIP }, async () => {
   const p = await open();
   const r = await enter(p, FIVE.concat(["0.4oops, 0.2", "0.3, -0.1"]).join("\n"));
-  assert.strictEqual(r.studies.length, 5);
-  assert.match(r.text, /Left out[^.]*line 6, line 7; 5 studies analysed/, r.text);
+  assert.strictEqual(r.studies.length, 0);
+  assert.match(r.text, /check line 6, line 7/, r.text);
   const clean = await enter(p, FIVE.join("\n"));
   assert.doesNotMatch(clean.text, /Left out/);
   await p.close();
@@ -99,8 +100,8 @@ test("D04: labels: trailing empty fields and spacing do not change a label; quot
   assert.strictEqual(lit.studies[5].label, 'A"); cat("x');
   // an UNQUOTED all-number label is the same shape as a decimal-comma line, so it is left out and named
   const n = await enter(p, FIVE.concat(["0.5, 0.2, 2010"]).join("\n"));
-  assert.strictEqual(n.studies.length, 5);
-  assert.match(n.text, /Left out[^.]*line 6/, n.text);
+  assert.strictEqual(n.studies.length, 0);
+  assert.match(n.text, /check line 6/, n.text);
   await p.close();
 });
 

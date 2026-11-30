@@ -1,8 +1,8 @@
 /* reverse-bayes/rcheck.js — "Download R script" and "Verify in R (WebR)".
  *
  * One R script, generated from the inputs of the LAST analysis shown on the page
- * (window._almLastRevBayes, set by run() in index.html), recomputes every
- * displayed quantity and prints it next to the page's value with |difference|,
+ * (window._almLastRevBayes, set by run() in index.html), recomputes selected
+ * stored numerical results and prints it next to the page's value with |difference|,
  * then an honest `MATCH n/n` or `MISMATCH m/n` line. Tolerance per quantity =
  * half a unit of the page's displayed precision (toFixed(d) -> 0.5e-d;
  * toPrecision(3) -> half a unit in the 3rd significant digit; verdicts exact).
@@ -15,22 +15,43 @@
  */
 (function (global) {
   "use strict";
-  function rnum(x) { return (typeof x === "number" && Number.isFinite(x)) ? String(x) : "NA"; }
+  function rnum(x) {
+    if (x === null) return "NA"; // Only explicit absence, never a failed calculation.
+    if (x === Infinity) return "Inf";
+    if (x === -Infinity) return "-Inf";
+    if (typeof x !== "number" || Number.isNaN(x)) throw new Error("Unresolved R-check number.");
+    return String(x);
+  }
   function rstr(x) { return JSON.stringify(String(x)); }
-  function tolFixed(d) { return 0.5 * Math.pow(10, -d); }
+  function tolFixed(d, x) {
+    var tolerance = 0.5 * Math.pow(10, -d);
+    // Scientific formatting for a nonzero value that fixed decimals would hide: tighten, never loosen.
+    return Number.isFinite(x) && x !== 0 && +x.toFixed(d) === 0 ? Math.min(tolerance, tolPrec3(x)) : tolerance;
+  }
   function tolPrec3(x) { return (typeof x === "number" && x !== 0 && isFinite(x)) ? 0.5 * Math.pow(10, Math.floor(Math.log10(Math.abs(x))) - 2) : 0; }
 
   function buildScript(S) {
     if (!S || !S.r) throw new Error("Run the analysis first (the page shows no result to check).");
     var r = S.r, sc = r.sceptical, ex = !!(sc && sc.exists), ratio = S.scale === "ratio";
-    var iv = ex ? sc.priorInterval95 : [NaN, NaN];
+    function finite(name, value) {
+      if (!Number.isFinite(value)) throw new Error("R check refused: " + name + " is not finite.");
+    }
+    ["est", "lo", "hi", "alpha"].forEach(function (key) { finite(key, S[key]); });
+    ["z", "pObs", "za"].forEach(function (key) { finite(key, r[key]); });
+    ["zLimit", "pLimit", "scepticalP"].forEach(function (key) { finite(key, r.intrinsic[key]); });
+    if (ex) {
+      ["priorSD", "priorVar", "priorSDoverEffect"].forEach(function (key) { finite(key, sc[key]); });
+      finite("prior95_lo", sc.priorInterval95[0]); finite("prior95_hi", sc.priorInterval95[1]);
+      finite("tau_s_pct", sc.priorSDoverEffect * 100);
+    }
+    var iv = ex ? sc.priorInterval95 : [null, null];
     var page = [
-      ["z", r.z, tolFixed(3)], ["p_obs", r.pObs, tolPrec3(r.pObs)],
+      ["z", r.z, tolFixed(3, r.z)], ["p_obs", r.pObs, tolPrec3(r.pObs)],
       ["significant", r.significant ? 1 : 0, 0],
-      ["tau_s", ex ? sc.priorSD : NaN, tolFixed(4)],
-      ["tau_s_pct", ex ? sc.priorSDoverEffect * 100 : NaN, tolFixed(0)],
-      ["prior95_lo", ex ? (ratio ? Math.exp(iv[0]) : iv[0]) : NaN, ratio ? tolFixed(2) : tolFixed(3)],
-      ["prior95_hi", ex ? (ratio ? Math.exp(iv[1]) : iv[1]) : NaN, ratio ? tolFixed(2) : tolFixed(3)],
+      ["tau_s", ex ? sc.priorSD : null, tolFixed(4, ex ? sc.priorSD : null)],
+      ["tau_s_pct", ex ? sc.priorSDoverEffect * 100 : null, tolFixed(0, ex ? sc.priorSDoverEffect * 100 : null)],
+      ["prior95_lo", ex ? (ratio ? Math.exp(iv[0]) : iv[0]) : null, ratio ? tolFixed(2, ex ? Math.exp(iv[0]) : null) : tolFixed(3, iv[0])],
+      ["prior95_hi", ex ? (ratio ? Math.exp(iv[1]) : iv[1]) : null, ratio ? tolFixed(2, ex ? Math.exp(iv[1]) : null) : tolFixed(3, iv[1])],
       ["z_limit", r.intrinsic.zLimit, tolFixed(3)], ["p_limit", r.intrinsic.pLimit, tolPrec3(r.intrinsic.pLimit)],
       ["p_sceptical", r.intrinsic.scepticalP, tolPrec3(r.intrinsic.scepticalP)],
       ["credible", r.intrinsic.credible ? 1 : 0, 0]
@@ -47,7 +68,7 @@
     L.push("est <- " + rnum(S.est) + "; lo <- " + rnum(S.lo) + "; hi <- " + rnum(S.hi) + "   # estimate and its 95% interval as entered");
     L.push("alpha <- " + rnum(S.alpha) + "   # two-sided significance level");
     L.push("");
-    L.push("# Values the page displayed (full precision), and display tolerances (verdicts: 1 = yes, 0 = no)");
+    L.push("# Stored numerical results (full precision; not a DOM-text check), and display tolerances (verdicts: 1 = yes, 0 = no)");
     L.push("page <- c(" + page.map(function (q) { return q[0] + " = " + rnum(q[1]); }).join(",\n          ") + ")");
     L.push("tol  <- c(" + page.map(function (q) { return q[0] + " = " + String(q[2]); }).join(", ") + ")");
     L.push("");
@@ -78,7 +99,8 @@
     L.push("cat(sprintf(\"%-15s %20s %20s %10s  %s\\n\", \"quantity\", \"page\", \"R\", \"|diff|\", \"\"))");
     L.push("for (q in names(page)) {");
     L.push("  a <- page[[q]]; b <- r[[q]]");
-    L.push("  good <- if (is.na(a) || is.na(b)) (is.na(a) && is.na(b)) else abs(a - b) <= tol[[q]]");
+    L.push("  absent_prior <- q %in% c(\"tau_s\", \"tau_s_pct\", \"prior95_lo\", \"prior95_hi\") && page[[\"significant\"]] == 0 && r[[\"significant\"]] == 0");
+    L.push("  good <- if (is.nan(a) || is.nan(b)) FALSE else if (is.na(a) || is.na(b)) (absent_prior && is.na(a) && is.na(b)) else if (is.infinite(a) || is.infinite(b)) identical(a, b) else abs(a - b) <= tol[[q]]");
     L.push("  ok[q] <- good");
     L.push("  cat(sprintf(\"%-15s %20.12g %20.12g %10.3g  %s\\n\", q, a, b, if (is.na(a) || is.na(b)) NA else abs(a - b), if (good) \"ok\" else \"DIFFERS\"))");
     L.push("}");
@@ -108,6 +130,10 @@
     var out = document.getElementById("rcheck-out"), st = document.getElementById("rcheck-status");
     var btn = document.getElementById("btn-rverify");
     var set = function (t) { if (st) st.textContent = t; };
+    if (global.location && global.location.protocol === "file:") {
+      set("WebR verification is not supported on file: pages. Use Download R script, or serve this page over HTTP(S).");
+      return;
+    }
     var script, snap = current();
     try { script = buildScript(snap); } catch (e) { set(e.message); return; }
     var my = ++verifyGen;   // a later Verify, or a re-run of the analysis, makes this run's answer stale

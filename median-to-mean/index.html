@@ -27,7 +27,7 @@
     main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
            grid-template-columns: minmax(320px, 28rem) 1fr; align-items: start; }
     @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
+    .panel { min-width:0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; }
     .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem 0.5rem; margin: 0 0 1rem; }
@@ -45,6 +45,10 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.75rem; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    @media (prefers-color-scheme:dark) { button.primary { color:#141618; } }
+    @media (forced-colors:active) { button.primary { background:ButtonFace; color:ButtonText; border:1px solid ButtonText; } }
+    .table-scroll { overflow-x:auto; }
+    @media (max-width:480px) { .grid-3 { grid-template-columns:minmax(0, 1fr); } }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { padding: 0.4rem 0.55rem; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -111,12 +115,14 @@
       <h2>Estimated mean and SD</h2>
       <div id="warn-slot" role="status" aria-live="polite" tabindex="-1"></div>
       <p id="input-check" class="note" role="status" aria-live="polite"></p>
+      <div class="table-scroll" role="region" aria-label="Estimated results table" tabindex="0">
       <table id="results" aria-live="polite">
         <thead>
           <tr><th>Source</th><th>Formula</th><th>Mean</th><th>SD</th></tr>
         </thead>
         <tbody id="results-body"></tbody>
       </table>
+      </div>
       <p>Beyond metaBLUE 1.0.0: its reference manual documents Luo.mean(X, n, type) and Wan.std(X, n, type) with X only as "a vector of ordered summary statistics", and no input checks, CSV input or result export. This page flags missing, unordered and tied quantiles by field, reads a CSV summary with line-specific errors, and downloads all results with inputs, settings, version and a SHA-256 checksum.</p>
       <button type="button" id="export-json">Download analysis JSON</button>
       <button type="button" id="export-csv">Download analysis CSV</button>
@@ -124,7 +130,7 @@
       <h2 style="margin-top:1rem">Estimate comparison</h2>
       <svg id="plot" viewBox="0 0 600 220" role="img" aria-label="Estimated mean (square) with a bar from mean minus SD to mean plus SD for each estimator; the bars show the estimated SD, not confidence intervals. The values are in the table above."></svg>
       <h2 style="margin-top:1rem">Check these numbers in R</h2>
-      <p class="rcheck-hint">One R script, written from the inputs behind the table above, recomputes every mean and SD shown (published Wan/Luo/Shi formulas in base R; metaBLUE when installed) and ends with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
+      <p class="rcheck-hint">One R script compares stored full-precision estimates using published Wan/Luo/Shi formulas in base R and metaBLUE when installed. It checks numerical agreement, not display strings, plot coordinates, warnings or estimator accuracy. Tolerance: |R - page| &le; min(5e-4, 1e-9 &times; max(1, |page|)). Refusals and missing estimates are NOT CHECKED. A PARTIAL MATCH means the compared quantities agree but some checks were skipped; it is not a package pass. The script records the installed metaBLUE version.</p>
       <div class="rcheck-row">
         <button type="button" id="btn-verify-r" class="primary">Verify in R</button>
         <button type="button" id="btn-download-r" class="primary">Download R script</button>
@@ -135,7 +141,7 @@
     </section>
   </main>
   <footer>
-    Formulas: Wan et al., BMC Med Res Methodol 2014 (for mean &amp; SD from C1/C2/C3). Luo et al., Stat Methods Med Res 2018 (refined mean for C1/C2/C3). Shi et al., Res Synth Methods 2020 (refined SD for C1; C3 uses Wan's SD). Use Luo-for-mean and Shi-for-SD as the modern default unless your MA software specifies otherwise. <strong>R-parity:</strong> all three estimators match the published equations evaluated with R&#8217;s exact <code>qnorm</code> (Wichura AS241) to 1e-6 across C1/C2/C3 (<code>hub/shared/tests/median-to-mean-parity.spec.mjs</code>).
+    Formulas: Wan et al., BMC Med Res Methodol 2014 (for mean &amp; SD from C1/C2/C3). Luo et al., Stat Methods Med Res 2018 (refined mean for C1/C2/C3). Shi et al., Res Synth Methods 2020 (refined SD for C1; C3 uses Wan's SD). Choose the estimator according to the analysis protocol and distributional assumptions; formula agreement does not rank estimator accuracy. <strong>R-parity:</strong> all three estimators match the published equations evaluated with R&#8217;s exact <code>qnorm</code> (Wichura AS241) to 1e-6 across C1/C2/C3 (<code>hub/shared/tests/median-to-mean-parity.spec.mjs</code>).
   </footer>
   <script src="workflow.js"></script>
   <script>
@@ -196,7 +202,7 @@
     }
 
     function luoMean(scenario, n, a, q1, m, q3, b) {
-      // Luo 2018 refined mean estimators (strictly improve Wan's mean).
+      // Luo 2018 mean estimators; formula agreement does not establish estimator accuracy.
       if (scenario === "C1") {
         const w1 = 2.2 / (2.2 + Math.pow(n, 0.75));
         const w2 = 0.7 - 0.72 / Math.pow(n, 0.55);
@@ -231,6 +237,7 @@
     }
 
     function runCalc() {
+      M2MWorkflow.syncFields(document.getElementById('scenario').value);
       const raw = {};
       for (const key of ['scenario','n','a','q1','m','q3','b']) {
         const field = document.getElementById(key);
@@ -275,7 +282,7 @@
         return;
       }
       if (n < 5) {
-        warnSlot.innerHTML = `<div class="note"><strong>Warning:</strong> sample size is very small (n &lt; 5). These estimators are known to be unreliable below ~15; Wan et al. recommend at least n=25.</div>`;
+        warnSlot.innerHTML = `<div class="note"><strong>Warning:</strong> sample size is very small (n &lt; 5). Formula agreement with R does not establish estimator accuracy or a universal minimum sample size.</div>`;
       }
       let orderBad = false;
       if (scenario === "C1") orderBad = (a > q1 || q1 > m || m > q3 || q3 > b);
@@ -394,6 +401,6 @@
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
 <script src="../hub/shared/chart-export-auto.js"></script>
-<script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"median-to-mean",getResults:function(){var f=window.__almLastM2M;var r=f&&f();return r||{};}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
+<script>(function(){function b(){if(!(window.alm&&window.alm.resultsExport))return setTimeout(b,200);if(document.getElementById("alm-export-mount"))return;var m=document.createElement("div");m.id="alm-export-mount";m.style.margin="1rem clamp(1rem,3vw,3rem)";var ft=document.querySelector("footer"),mn=document.querySelector("main")||document.body;if(ft&&ft.parentNode)ft.parentNode.insertBefore(m,ft);else mn.appendChild(m);window.alm.resultsExport({target:m,basename:"median-to-mean",getResults:function(){return M2MWorkflow.exportResult();}});}if(document.readyState!=="loading")b();else document.addEventListener("DOMContentLoaded",b);})();</script>
 </body>
 </html>

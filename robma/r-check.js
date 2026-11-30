@@ -1,6 +1,6 @@
 /* robma/r-check.js -- "Download R script" + in-page "Verify in R (WebR)" for this page (lane pa8).
  * Recomputes the four-model sub-ensemble the page displays with the deterministic base-R reference
- * the P56 pack validates it against; prints R next to each page value and MATCH n/n or MISMATCH. */
+ * with the stated priors; prints R next to each page value and MATCH n/n or MISMATCH. */
 (function () {
   "use strict";
   // ---- R check (app-local; lane pa8). A downloadable R script that recomputes every
@@ -44,10 +44,11 @@
     box.className = "alm-rcheck";
     box.style.cssText = "margin-top:0.6rem;display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center";
     box.innerHTML =
-      '<button type="button" id="btn-r-script" title="Download an R script that recomputes every number shown here from the inputs this page analysed and prints MATCH or MISMATCH.">Download R script</button>' +
+      '<button type="button" id="btn-r-script" title="Download an R script that compares stored numerical results from the inputs this page analysed and prints MATCH or MISMATCH.">Download R script</button>' +
       '<button type="button" id="btn-r-webr" title="Run the same R script in this browser with WebR (downloads R on first use) and show its output.">Verify this analysis in R (WebR)</button>' +
+      '<span class="note">MATCH compares stored numerical results; it does not verify rendered text, input parsing or model suitability. WebR needs a compatible browser and a deployed runtime; download the script for offline R.</span>' +
       '<span id="r-check-status" role="status" aria-live="polite" style="font-size:0.85rem"></span>' +
-      '<pre id="r-check-out" hidden style="flex-basis:100%;max-height:28rem;overflow:auto;font-size:0.75rem;white-space:pre-wrap;border:1px solid #ccc;border-radius:6px;padding:0.5rem;margin:0"></pre>';
+      '<pre id="r-check-out" tabindex="0" aria-label="R verification output" hidden style="flex-basis:100%;max-height:28rem;overflow:auto;font-size:0.75rem;white-space:pre-wrap;border:1px solid #ccc;border-radius:6px;padding:0.5rem;margin:0"></pre>';
     mount.parentNode.insertBefore(box, mount.nextSibling);
     var st = box.querySelector("#r-check-status"), out = box.querySelector("#r-check-out");
     // A COMPLETED verdict belongs to the analysis it was computed for. When an edit re-runs the analysis
@@ -101,7 +102,7 @@
     });
   }
 
-  // The deterministic reference the P56 pack validates this page against, in base R: the four
+  // A deterministic base-R reference for the four
   // effect x heterogeneity models (mu ~ N(0, 1), tau ~ Half-Normal(0, 1), prior 1/4 each), log
   // marginal likelihoods with mu integrated in closed form and tau by integrate() split at the mode.
   // Base R only, so the same script runs in WebR. (The separate "Download full RoBMA R script"
@@ -155,14 +156,14 @@
 
   function buildScript(c) {
     var p = c.page, L = [];
-    L.push("## allmeta robma -- R check of the numbers this page displayed (four-model sub-ensemble)");
+    L.push("## allmeta robma -- R check of stored numerical results (four-model sub-ensemble)");
     L.push("## Generated " + new Date().toISOString() + " from the inputs the page analysed (k = " + c.yi.length + ").");
     L.push("## Run: Rscript robma-check.R   (base R only; no packages needed)");
     L.push("");
     L.push(R_HELPERS);
     L.push("yi  <- " + rVec(c.yi));
     L.push("sei <- " + rVec(c.sei));
-    L.push("## values the page displayed (full precision; marginal likelihoods and Bayes factors on the log scale)");
+    L.push("## stored numerical results (not rendered text; full precision; marginal likelihoods and Bayes factors on the log scale)");
     L.push("page <- list(logml = " + rVec([p.logMarginal.H0FE, p.logMarginal.H1FE, p.logMarginal.H0RE, p.logMarginal.H1RE]) +
            ", post = " + rVec([p.postProb.H0FE, p.postProb.H1FE, p.postProb.H0RE, p.postProb.H1RE]) +
            ", logBFe = " + rNum(p.logBfEffect) + ", logBFh = " + rNum(p.logBfHetero) +
@@ -181,7 +182,7 @@
     L.push("chk(\"P(effect)\", post[[\"H1FE\"]] + post[[\"H1RE\"]], page$pEff)");
     L.push("chk(\"P(tau > 0)\", post[[\"H0RE\"]] + post[[\"H1RE\"]], page$pHet)");
     L.push("chk(\"model-averaged effect\", post[[\"H1FE\"]] * mH1FE + post[[\"H1RE\"]] * mH1RE, page$muMA, half = 5e-5)   # shown to 4 decimals");
-    L.push("cat(sprintf(\"BF10 = %.2f, BF(heterogeneity) = %.2f (as displayed: exp of the log BFs)\\n\", exp(logBFe), exp(logBFh)))");
+    L.push("cat(sprintf(\"BF10 = %.2f, BF(heterogeneity) = %.2f (exp of the log BFs; numeric summary, not a rendered-string check)\\n\", exp(logBFe), exp(logBFh)))");
     L.push("cat(\"R:\", R.version.string, \"\\n\")");
     L.push("finish()");
     return L.join("\n") + "\n";

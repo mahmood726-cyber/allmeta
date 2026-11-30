@@ -67,24 +67,25 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/trimfill.js"></script>
   <script src="../shared/spec-collapse.js"></script>
+  <script src="input.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Spec-collapse</h1>
-    <p>A multiverse meta-analysis runs many analytic specifications on <em>one</em> dataset. The usual way to summarise the spec-curve — inverse-variance pooling the specification estimates as if independent — collapses the confidence interval by roughly the number of specs and manufactures robustness the data don't support. This tool runs your dataset across a 36-specification grid and compares that anti-conservative naive pool against a coverage-calibrated <strong>weighted-likelihood</strong> interval (never narrower than a single spec). Across 473 Cochrane reviews, 55% of "robust" conclusions collapsed to fragile under the correct method.</p>
+    <p>A multiverse meta-analysis runs many analytic specifications on <em>one</em> dataset. The usual way to summarise the spec-curve — inverse-variance pooling the specification estimates as if independent — shrinks the interval width by the square root of the number of identical specifications and manufactures robustness the data don't support. This tool runs your dataset across a 36-specification grid and compares that anti-conservative naive pool against a coverage-calibrated <strong>weighted-likelihood</strong> interval (quantiles of a mixture). Across 473 Cochrane reviews, 55% of "robust" conclusions collapsed to fragile under the correct method.</p>
   </header>
   <main>
     <section class="panel">
       <h2>Studies</h2>
       <label><span class="lbl">One study per line: <code>effect, SE</code> (analysis scale, e.g. logOR)</span>
         <textarea id="data" spellcheck="false" aria-label="Study effect and SE, one per line"></textarea>
-        <span class="hint">Optional 3rd field = label (may contain commas; a label that is a number, e.g. 2010, must be "quoted", or the line is left out as a comma inside a number). Decimal point, not comma; no thousands separator. Lines starting with # are ignored. k ≥ 3 required.</span>
+        <span class="hint">Optional 3rd field = label (may contain commas; a label that is a number, e.g. 2010, must be "quoted", or the input is refused as a comma inside a number). Decimal point, not comma; no thousands separator. Any invalid row prevents analysis and is named below. Lines starting with # are ignored. k ≥ 3 required.</span>
       </label>
       <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-top:0.5rem">
         <button type="button" id="btn-run" class="primary">Run 36-spec multiverse</button>
         <button type="button" id="btn-example" class="ghost">Example</button>
-        <label class="hint">Weights
+        <label class="hint">WL weights
           <select id="scheme">
             <option value="uniform">uniform</option>
             <option value="reml_only">REML only</option>
@@ -92,28 +93,32 @@
           </select>
         </label>
       </div>
+      <p class="hint">WL weights affect only the mixture; the specification table, naive pool and concordance use the entire grid.</p>
       <div class="note"><strong>The rule (advanced-stats):</strong> never IV-RE-pool many-analyst / multiverse results from one dataset — the CI collapses below truth. Under the null, the naive pool's Type-I error runs 70–81% (nominal 5%); the weighted-likelihood interval holds 94–99% coverage.</div>
     </section>
     <section class="panel">
       <h2>Verdict</h2>
-      <div id="banner"></div>
+      <div id="banner" role="status" aria-live="polite"></div>
       <p class="hint" id="leftout" aria-live="polite" style="margin:0 0 0.4rem"></p>
       <div class="verdict-cards" id="cards"></div>
+      <button type="button" id="btn-json" class="ghost">Download results JSON</button>
+      <p class="hint" id="export-status" role="status"></p>
       <h2 style="margin-top:0.4rem">Specification curve <span id="curve-n" class="hint" style="display:inline"></span></h2>
-      <div style="max-height:20rem;overflow:auto">
+      <div tabindex="0" role="region" aria-label="Specification results" style="max-height:20rem;overflow:auto">
         <table>
-          <thead><tr><th>τ²</th><th>CI</th><th>Outlier rule</th><th>TF</th><th>k</th><th>Effect (95% CI)</th><th>Sig?</th></tr></thead>
+          <caption>Specification estimates; TF = trim-and-fill; k includes imputed studies.</caption>
+          <thead><tr><th scope="col">τ²</th><th scope="col">CI</th><th scope="col">Outlier rule</th><th scope="col">TF</th><th scope="col">k</th><th scope="col">Effect (95% CI)</th><th scope="col">Sig?</th></tr></thead>
           <tbody id="specs"></tbody>
         </table>
       </div>
       <details>
         <summary>Method</summary>
-        <p>Each of the 36 specs (3 τ² estimators × 2 CI methods × 3 outlier rules × {raw, trim-and-fill}) yields a pooled effect θ̂ₛ and variance Vₛ via the audited <code>ma-core</code> / <code>trimfill</code>. The <strong>naive IV-RE pool</strong> takes variance 1/Σ(1/Vₛ) — collapsing by ~S. The <strong>weighted-likelihood</strong> summary is the mixture Σ pₛ · t-density(θ̂ₛ, Vₛ, kₛ−1); by the law of total variance its variance is mean-within + between-spec, so it is never narrower than the average single spec. Interval via numeric quantile inversion of the mixture CDF.</p>
+        <p>Each of the 36 specs (3 τ² estimators × 2 CI methods × 3 outlier rules × {raw, trim-and-fill}) yields a pooled effect θ̂ₛ and variance Vₛ via the audited <code>ma-core</code> / <code>trimfill</code>. The <strong>naive IV-RE pool</strong> takes variance 1/Σ(1/Vₛ) — collapsing by ~S. The <strong>weighted-likelihood</strong> summary is the mixture Σ pₛ · t-density(θ̂ₛ, Vₛ, kₛ−1); when finite, its variance is mean-within + between-spec. This identity does not guarantee interval width or coverage. Interval via numeric quantile inversion of the mixture CDF.</p>
       </details>
     </section>
     <section class="panel" id="r-panel" aria-label="Check in R">
         <h2>Check in R</h2>
-        <p class="hint">Recompute every number shown above in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
+        <p class="hint">Recompute every number shown above in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>; reference errors end with <code>NOT CHECKABLE</code>.</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="btn-rscript">Download R script</button><button type="button" id="btn-webr">Verify in R (WebR)</button></div>
         <p id="r-status" class="hint" role="status" aria-live="polite"></p>
         <pre id="r-out" hidden style="max-height:24rem;overflow:auto;white-space:pre;font-size:.72rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;margin:0"></pre>
@@ -129,47 +134,7 @@
       "-0.30, 0.26, S5", "-0.05, 0.17, S6", "-0.45, 0.33, S7", "-0.12, 0.19, S8",
     ].join("\n");
 
-    // Whole-field decimal numbers only: parseFloat prefix-parsed "0.4oops" as 0.4.
-    var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-    function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
-    // Split on commas and tabs outside "double quotes" ("" inside quotes is one "); a quote opens quoting only at
-    // the START of a field, so a quote inside a label (A"B) stays a literal character, as before. Trailing empty
-    // fields are dropped ("S1," is "S1"). f.quoted[j]: field j was quoted; f.open: an opening quote never closed.
-    function fields(t) {
-      var out = [], quoted = [], cur = "", q = false, wasQ = false;
-      for (var j = 0; j < t.length; j++) {
-        var c = t[j];
-        if (q) { if (c !== '"') cur += c; else if (t[j + 1] === '"') { cur += '"'; j++; } else q = false; }
-        else if (c === '"' && !wasQ && cur.trim() === "") { q = true; wasQ = true; cur = ""; }
-        else if (c === "," || c === "\t") { out.push(cur.trim()); quoted.push(wasQ); cur = ""; wasQ = false; }
-        else cur += c;
-      }
-      out.push(cur.trim()); quoted.push(wasQ);
-      while (out.length > 1 && out[out.length - 1] === "" && !quoted[out.length - 1]) { out.pop(); quoted.pop(); }
-      out.quoted = quoted; out.open = q;
-      return out;
-    }
-    // An unquoted number in the first non-empty field after the last numeric field means a comma inside a
-    // number: "0,4, 0,1", "0,4, 0.1", "1,200, 0.5" and "0.5, 1,200" all split into one number too many.
-    function strayNumber(f, from) {
-      for (var j = from; j < f.length; j++) if (f[j] !== "") return !f.quoted[j] && NUM.test(f[j]);
-      return false;
-    }
-    function parse(text) {
-      var studies = [], errs = [];
-      text.split(/\r?\n/).forEach(function (line, i) {
-        var t = line.trim(); if (!t || t[0] === "#") return;
-        // Fields: effect, SE, then an optional label = everything after the SE ("Smith, 2010"; spacing normalised).
-        // A number where the label starts is a comma inside a number ("0,4, 0,1" was once read as effect 0,
-        // SE 4, label "0", with nothing said): the line is left out and named; an all-number label must be quoted.
-        var f = fields(t);
-        var est = num(f[0]), se = num(f[1]);
-        if (f.open || strayNumber(f, 2) || !isFinite(est) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
-        var label = f.slice(2).filter(function (s) { return s !== ""; }).map(function (s) { return s.replace(/\s+/g, " "); }).join(", ");
-        studies.push({ est: est, se: se, label: label || ("S" + (studies.length + 1)) });
-      });
-      return { studies: studies, errs: errs };
-    }
+    var parse = window.AlmSpecInput.parse;
     function f3(x) { return (x == null || !isFinite(x)) ? "—" : x.toFixed(3); }
     function vCard(title, r) {
       var v = r.verdict;
@@ -193,7 +158,14 @@
         return;
       }
       var scheme = document.getElementById("scheme").value;
-      var out = window.AlmSpecCollapse.analyze(p.studies, { scheme: scheme });
+      var out;
+      try {
+        out = window.AlmSpecInput.validateResult(window.AlmSpecCollapse.analyze(p.studies, { scheme: scheme }));
+      } catch (e) {
+        banner.className = "banner bad"; banner.textContent = "Numerical analysis refused: " + e.message;
+        document.getElementById("cards").innerHTML = ""; specsEl.innerHTML = ""; document.getElementById("curve-n").textContent = "";
+        return;
+      }
       window.__lastSpec = { input: { studies: p.studies, scheme: scheme }, result: out };   // read by the R check
       var conc = out.concordance, naive = out.naive, wl = out.weighted;
 
@@ -215,7 +187,7 @@
       document.getElementById("curve-n").textContent = "(" + out.specs.length + " specs)";
       specsEl.innerHTML = out.specs.map(function (s) {
         return "<tr><td>" + s.estimator + "</td><td>" + s.ci_method + "</td><td>" + s.outlier + "</td><td>"
-          + (s.trimfill ? "✓" : "·") + "</td><td>" + s.k + "</td><td><code>" + f3(s.theta) + "</code> (" + f3(s.ciLo) + ", " + f3(s.ciHi) + ")</td>"
+          + (s.trimfill ? "yes" : "no") + "</td><td>" + s.k + "</td><td><code>" + f3(s.theta) + "</code> (" + f3(s.ciLo) + ", " + f3(s.ciHi) + ")</td>"
           + "<td class='" + (s.significant ? "sig" : "nsig") + "'>" + (s.significant ? "yes" : "no") + "</td></tr>";
       }).join("");
     }
@@ -238,6 +210,7 @@
   </script>
   <script src="../shared/webr-runner.js"></script>
   <script src="r-verify.js"></script>
+  <script src="results-export.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

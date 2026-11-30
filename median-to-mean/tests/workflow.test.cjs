@@ -57,10 +57,13 @@ test('exports include all results, analysed inputs, settings, versions and verif
   const csv=w.csv(bundle);
   assert.match(csv,/sha256/); assert.match(csv,/Wan 2014/); assert.match(csv,/Shi 2020/);
 });
-test('generated R script is byte-identical to origin/main for the default and a flagged input',()=>{
+// The old whole-script equality asserted missing-NA agreement and ambiguous package coverage.
+// Keep the exact input/estimator contract; L16/L17/L24 test the corrected reporting separately.
+test('generated R inputs and estimator definitions remain byte-identical to origin/main',()=>{
+  const core=s=>s.slice(s.indexOf('## ---- inputs the page analysed'),s.indexOf('## ---- recompute and compare'));
   const want=main();
-  assert.equal(page().ctx.__almM2MRScript(),want.rscriptDefault);
-  const p=page(); p.set({q1:''}); assert.equal(p.ctx.__almM2MRScript(),want.q1.rscript);
+  assert.equal(core(page().ctx.__almM2MRScript()),core(want.rscriptDefault));
+  const p=page(); p.set({q1:''}); assert.equal(core(p.ctx.__almM2MRScript()),core(want.q1.rscript));
 });
 
 test('CSV import button uses parser and failures retain the last analysis',()=>{

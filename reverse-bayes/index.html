@@ -63,6 +63,7 @@
   <script src="../shared/build-info.js"></script>
   <script src="../shared/reverse-bayes.js"></script>
   <script src="io.js"></script>
+  <script src="presentation.js"></script>
 </head>
 <body>
   <header>
@@ -88,21 +89,24 @@
         <span class="lbl">Significance level α (two-sided)</span>
         <input id="alpha" type="text" inputmode="decimal" value="0.05" aria-label="Significance level α (two-sided)">
       </label>
+      <p class="hint">The prior interval remains 95% at every α; the posterior interval uses the selected significance level α.</p>
       <button class="primary" id="run" type="button">Analyse</button>
       <p class="hint" style="margin-top:.6rem">Enter the estimate on its natural scale (e.g. OR = 1.6, CI 1.15–2.23). For a ratio measure the log is taken automatically; the SE is recovered from the 95% interval as (log hi − log lo)/(2·1.96).</p>
     </section>
 
-    <section class="panel" aria-label="Results">
+    <section class="panel" aria-label="Results" aria-live="polite" aria-atomic="true">
       <h2>Analysis of credibility</h2>
-      <div id="verdict" role="status" aria-live="polite" aria-atomic="true" class="verdict">Enter an estimate and press <strong>Analyse</strong>.</div>
+      <div id="verdict" role="status" class="verdict">Enter an estimate and press <strong>Analyse</strong>.</div>
       <p id="statement"></p>
+      <p id="interval-warning" class="hint"></p>
+      <p class="hint">This analysis uses a normal prior family. Prior SD and narrative widths are on the analysis scale (log scale for ratios); ratio interval bounds in the table are exponentiated unless labelled otherwise.</p>
       <table id="tbl" hidden>
         <tbody>
-          <tr><th>Observed z (two-sided p)</th><td id="rz"></td></tr>
-          <tr><th>Sceptical prior SD (τ<sub>s</sub>)</th><td id="rtau"></td></tr>
-          <tr><th>Critical prior 95% interval</th><td id="rint" class="big"></td></tr>
-          <tr><th>Intrinsic-credibility limit</th><td id="rlim"></td></tr>
-          <tr><th>Sceptical p-value</th><td id="rps"></td></tr>
+          <tr><th scope="row">Observed z (two-sided p)</th><td id="rz"></td></tr>
+          <tr><th scope="row">Sceptical prior SD (τ<sub>s</sub>)</th><td id="rtau"></td></tr>
+          <tr><th scope="row">Critical prior 95% interval</th><td id="rint" class="big"></td></tr>
+          <tr><th scope="row">Intrinsic-credibility limit</th><td id="rlim"></td></tr>
+          <tr><th scope="row">Sceptical p-value</th><td id="rps"></td></tr>
         </tbody>
       </table>
       <div class="note" id="note" hidden></div>
@@ -131,7 +135,7 @@ ratio,1.60,1.15,2.23,0.05</pre>
     </section>
     <section class="panel" id="rcheck-panel" aria-label="Check in R">
       <h2>Check in R</h2>
-      <p class="hint">Both controls use the inputs of the analysis shown above. The R script recomputes every displayed quantity from the published closed forms (Matthews 2018; Held 2019) in base R, prints each next to the page's value with an honest MATCH/MISMATCH line, and also cross-checks with ReplicationSuccess when it is installed. <em>Verify in R</em> runs the same script in this browser with WebR (ReplicationSuccess is not available there).</p>
+      <p class="hint">Both controls use the inputs of the analysis shown above. The R script compares stored numerical results with published closed forms (Matthews 2018; Held 2019) in base R at reporting tolerances. It does not test displayed text, refusals or the pooled model, and is separate from the archived validation. The optional ReplicationSuccess check covers only Held's intrinsic p-value; installed versions are reported, not enforced. <em>Verify in R</em> runs the same script in this browser with WebR (ReplicationSuccess is not available there).</p>
       <button type="button" id="btn-rscript">Download R script</button>
       <button type="button" id="btn-rverify">Verify in R (WebR)</button>
       <p id="rcheck-status" class="hint" aria-live="polite"></p>
@@ -146,7 +150,7 @@ ratio,1.60,1.15,2.23,0.05</pre>
     (function () {
       "use strict";
       var $ = function (id) { return document.getElementById(id); };
-      function fmt(x, d) { return (x == null || !isFinite(x)) ? "—" : (+x).toFixed(d == null ? 3 : d); }
+      var fmt = window.RevBayesPresentation.fixed, pFmt = window.RevBayesPresentation.probability;
 
       function run() {
         // A completed R verdict describes the analysis it was run on: every new analysis removes it (rcheck.js).
@@ -170,17 +174,19 @@ ratio,1.60,1.15,2.23,0.05</pre>
         if (!(est >= lo && est <= hi)) return refuse("The estimate must lie inside its 95% interval (low &le; estimate &le; high).");
         var r = window.AlmReverseBayes.analyze(theta, s, { alpha: alpha });
         if (r.error) return refuse(r.error);
+        r.statement = window.RevBayesPresentation.statement(r);
         // Inputs and result of the analysis now on screen, for the R check (rcheck.js).
         window._almLastRevBayes = { scale: scale, est: est, lo: lo, hi: hi, alpha: alpha, theta: theta, s: s, r: r };
 
+        $("interval-warning").textContent = window.RevBayesIO.intervalWarning(values);
         $("tbl").hidden = false;
-        $("rz").textContent = fmt(r.z, 3) + "  (p = " + r.pObs.toPrecision(3) + ")";
+        $("rz").textContent = fmt(r.z, 3) + "  (p = " + pFmt(r.pObs) + ")";
 
         if (r.sceptical.exists) {
           $("rtau").textContent = fmt(r.sceptical.priorSD, 4) + "  (" + fmt(r.sceptical.priorSDoverEffect * 100, 0) + "% of |θ̂|)";
           var iv = r.sceptical.priorInterval95;
           if (scale === "ratio") {
-            $("rint").textContent = "×[" + fmt(Math.exp(iv[0]), 2) + ", " + fmt(Math.exp(iv[1]), 2) + "] around 1";
+            $("rint").textContent = window.RevBayesPresentation.ratioInterval(iv);
           } else {
             $("rint").textContent = "[" + fmt(iv[0], 3) + ", " + fmt(iv[1], 3) + "] around 0";
           }
@@ -189,8 +195,8 @@ ratio,1.60,1.15,2.23,0.05</pre>
           note.hidden = false;
           note.innerHTML = "<strong>Not significant.</strong> " + r.sceptical.message + ".";
         }
-        $("rlim").textContent = "|z| ≥ " + fmt(r.intrinsic.zLimit, 3) + "  (two-sided p ≤ " + r.intrinsic.pLimit.toPrecision(3) + ")";
-        $("rps").textContent = r.intrinsic.scepticalP.toPrecision(3);
+        $("rlim").textContent = "|z| ≥ " + fmt(r.intrinsic.zLimit, 3) + "  (two-sided p ≤ " + pFmt(r.intrinsic.pLimit) + ")";
+        $("rps").textContent = pFmt(r.intrinsic.scepticalP);
 
         var cls = r.intrinsic.credible ? "good" : (r.significant ? "" : "warn");
         var head = r.intrinsic.credible
@@ -203,6 +209,7 @@ ratio,1.60,1.15,2.23,0.05</pre>
       // Every refusal clears the previous analysis: no stale statement or table stays on screen.
       function refuse(html) {
         window._almLastRevBayes = null;
+        $("interval-warning").textContent = "";
         if (window.RevBayesRCheck) window.RevBayesRCheck.invalidate();
         $("note").hidden = true; $("note").textContent = "";
         setVerdict("warn", html);

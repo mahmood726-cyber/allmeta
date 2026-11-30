@@ -79,7 +79,19 @@
   async function bundle(value) {
     if (!value) throw new Error('Compute valid boundaries before exporting.');
     if (!root.crypto || !root.crypto.subtle) throw new Error('SHA-256 is unavailable here. Open the app on localhost or HTTPS to export checksummed results.');
-    var payload = clone(value), bytes = new TextEncoder().encode(JSON.stringify(payload));
+    var payload = clone(value), nonFinite = [];
+    // Scan only results: user-entered text that happens to say "NaN" is not a result.
+    // Values are already encoded by clone(); paths use JSON Pointer escaping.
+    function visit(v, path) {
+      if (v && typeof v === 'object') Object.keys(v).forEach(function (k) {
+        visit(v[k], path + '/' + k.replace(/~/g,'~0').replace(/\//g,'~1'));
+      });
+      else if (v === 'NaN' || v === 'Infinity' || v === '-Infinity') nonFinite.push({path:path,value:v});
+    }
+    visit(payload.results, '/results');
+    payload.diagnostics = {nonFiniteResults:nonFinite,
+      note:'Encoded non-finite result values, located by JSON Pointer. These may represent absent bounds or undefined conditional summaries; this list does not assess statistical validity.'};
+    var bytes = new TextEncoder().encode(JSON.stringify(payload));
     var hash = await root.crypto.subtle.digest('SHA-256', bytes);
     return {payload:payload,checksum:{algorithm:'SHA-256',serialization:'UTF-8 JSON.stringify(payload), no whitespace',
       value:Array.from(new Uint8Array(hash)).map(function (v) { return v.toString(16).padStart(2,'0'); }).join('')}};
