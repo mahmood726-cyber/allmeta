@@ -51,13 +51,15 @@
     L.push("crit_id   <- " + vec(C, function (c) { return rstr(c.id); }));
     L.push("crit_type <- " + vec(C, function (c) { return rstr(c.type); }));
     L.push("crit_w    <- " + vec(C, function (c) { return rnum(c.weight); }));
+    L.push("crit_worst <- " + vec(C, function (c) { return rnum(c.worst); }));
+    L.push("crit_best <- " + vec(C, function (c) { return rnum(c.best); }));
     L.push("trt       <- " + vec(T, function (t) { return rstr(t.name || t.id); }));
     L.push("# performance matrices: rows = treatments (as entered), cols = criteria; SE NA = no uncertainty");
     L.push("perf_mean <- matrix(" + vec([].concat.apply([], T.map(function (t) { return C.map(function (c) { return (t.perf[c.id] || {}).mean; }); })), rnum)
       + ", nrow = " + T.length + ", byrow = TRUE)");
     L.push("perf_se   <- matrix(" + vec([].concat.apply([], T.map(function (t) { return C.map(function (c) { var p = t.perf[c.id] || {}; return (Number.isFinite(p.se) && p.se > 0) ? p.se : NaN; }); })), rnum)
       + ", nrow = " + T.length + ", byrow = TRUE)");
-    L.push("iters <- " + rnum(inp.iterations) + "; seed <- " + rnum(inp.seed));
+    L.push("iters <- " + rnum(res.iterations) + "; seed <- " + rnum(res.seed));
     L.push("");
     L.push("# page values (full precision, as computed by the page)");
     L.push("page_det_value <- " + vec(T, function (t) { var d = res.deterministic.filter(function (x) { return x.id === t.id; })[0]; return rnum(d ? d.value : NaN); }));
@@ -82,6 +84,7 @@
     "# criterion ranges from the treatments' means",
     "worst <- best <- numeric(C)",
     "for (j in 1:C) {",
+    "  if (is.finite(crit_worst[j]) && is.finite(crit_best[j])) { worst[j] <- crit_worst[j]; best[j] <- crit_best[j]; next }",
     "  lo <- min(perf_mean[, j]); hi <- max(perf_mean[, j])",
     "  if (lo == hi) { lo <- lo - 0.5; hi <- hi + 0.5 }",
     "  if (crit_type[j] == \"harm\") { worst[j] <- hi; best[j] <- lo } else { worst[j] <- lo; best[j] <- hi }",

@@ -59,6 +59,8 @@ window.getCriticalZ = getCriticalZ;
       container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:10000;max-width:400px;';
       document.body.appendChild(container);
     }
+    container.setAttribute('role', 'status');
+    container.setAttribute('aria-live', 'polite');
 
     const notification = document.createElement('div');
     const colors = {
@@ -7149,7 +7151,9 @@ S4,DrugC,35,1.02,0.16`;
     },
 
     sanitizeNumber(value, min = CONFIG.MIN_NUMERIC_VALUE, max = CONFIG.MAX_NUMERIC_VALUE) {
-      const num = Number.parseFloat(value);
+      const text = String(value ?? "").trim();
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)) return NaN;
+      const num = Number(text);
       if (!Number.isFinite(num)) return NaN;
       if (num < min || num > max) return NaN;
       return num;
@@ -7720,53 +7724,37 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   function detectDelimiter(text) {
     const line = text.split(/\r?\n/).find(l => l.trim().length);
     if (!line) return ",";
-    const comma = (line.match(/,/g) || []).length;
-    const tab = (line.match(/\t/g) || []).length;
-    return tab > comma ? "\t" : ",";
+    const delimiters = [",", "\t", ";"];
+    return delimiters.reduce((best, candidate) =>
+      line.split(candidate).length > line.split(best).length ? candidate : best, ",");
   }
 
   function parseRows(text, delimiter) {
     const rows = [];
-    let row = [];
-    let field = "";
-    let inQuotes = false;
-
+    let row = [], field = "", inQuotes = false, closedQuote = false;
+    const invalid = message => { throw new AnalysisError("CSV row " + (rows.length + 1) + ": " + message, ERROR_CODES.DATA_ERROR); };
+    const endField = () => { row.push(field); field = ""; closedQuote = false; };
     for (let i = 0; i < text.length; i += 1) {
       const char = text[i];
       if (inQuotes) {
         if (char === '"') {
-          if (text[i + 1] === '"') {
-            field += '"';
-            i += 1;
-          } else {
-            inQuotes = false;
-          }
-        } else {
-          field += char;
-        }
+          if (text[i + 1] === '"') { field += '"'; i += 1; }
+          else { inQuotes = false; closedQuote = true; }
+        } else field += char;
+      } else if (char === delimiter) endField();
+      else if (char === "\n" || char === "\r") {
+        endField(); rows.push(row); row = [];
+        if (char === "\r" && text[i + 1] === "\n") i += 1;
+      } else if (char === '"') {
+        if (field.length || closedQuote) invalid("unexpected quote");
+        inQuotes = true;
       } else {
-        if (char === '"') {
-          inQuotes = true;
-        } else if (char === delimiter) {
-          row.push(field);
-          field = "";
-        } else if (char === "\n") {
-          row.push(field);
-          rows.push(row);
-          row = [];
-          field = "";
-        } else if (char === "\r") {
-          // skip
-        } else {
-          field += char;
-        }
+        if (closedQuote) invalid("characters after closing quote");
+        field += char;
       }
     }
-
-    if (field.length || row.length) {
-      row.push(field);
-      rows.push(row);
-    }
+    if (inQuotes) invalid("unclosed quote");
+    if (field.length || row.length || closedQuote) { endField(); rows.push(row); }
     return rows;
   }
 
@@ -7788,6 +7776,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     headers.forEach((header, index) => {
       Object.keys(alias).forEach(key => {
         if (alias[key].includes(header)) {
+          if (map[key] !== -1) throw new AnalysisError("Ambiguous CSV column: " + key, ERROR_CODES.DATA_ERROR);
           map[key] = index;
         }
       });
@@ -7809,14 +7798,16 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       const headers = rows[0].map(normalizeHeader);
       const map = mapHeaders(headers);
-      if (map.treatment === -1 || map.dose === -1 || map.effect === -1) return [];
+      if (map.study === -1 || map.treatment === -1 || map.dose === -1 || map.effect === -1) throw new AnalysisError("Required columns: study, treatment, dose, effect.", ERROR_CODES.DATA_ERROR);
 
       const data = [];
       const uniqueTreatments = new Set();
       const uniqueStudies = new Set();
+      const inputRows = new Set();
 
       for (let i = 1; i < rows.length; i += 1) {
         const row = rows[i];
+        if (row.length !== headers.length) throw new AnalysisError("CSV row " + (i + 1) + ": wrong number of fields.", ERROR_CODES.DATA_ERROR);
         // Sanitize string inputs to prevent XSS
         const treatment = Validator.sanitizeString(row[map.treatment] || "");
         const study = map.study !== -1
@@ -7829,8 +7820,18 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const se = map.se !== -1 ? Validator.sanitizeNumber(row[map.se], 0, CONFIG.MAX_NUMERIC_VALUE) : NaN;
         const covariate = map.covariate !== -1 ? Validator.sanitizeNumber(row[map.covariate]) : NaN;
 
-        if (!treatment || !Number.isFinite(dose) || !Number.isFinite(effect)) continue;
+        if (!treatment || !Number.isFinite(dose) || !Number.isFinite(effect) ||
+            (map.se !== -1 && String(row[map.se]).trim() && !Number.isFinite(se)) ||
+            (map.covariate !== -1 && String(row[map.covariate]).trim() && !Number.isFinite(covariate))) {
+          throw new AnalysisError("Invalid CSV row " + (i + 1) + ": check treatment, finite numbers and nonnegative dose.", ERROR_CODES.DATA_ERROR);
+        }
 
+        if (!study || study !== String(row[map.study]).trim() || treatment !== String(row[map.treatment]).trim()) {
+          throw new AnalysisError("CSV row " + (i + 1) + ": identifiers must be nonempty and unchanged by sanitization.", ERROR_CODES.DATA_ERROR);
+        }
+        const inputKey = JSON.stringify([study, treatment, dose]);
+        if (inputRows.has(inputKey)) throw new AnalysisError("Duplicate study/treatment/dose at CSV row " + (i + 1), ERROR_CODES.DATA_ERROR);
+        inputRows.add(inputKey);
         uniqueTreatments.add(treatment);
         uniqueStudies.add(study);
 
@@ -7854,6 +7855,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       return data;
     } catch (error) {
+      state.rawData = []; state.data = []; state.fits = {}; state.treatments = [];
+      state.lastStats = []; state.lastCurves = []; state.tau2ByTreatment = {};
+      state.globalTau2 = state.globalI2 = state.globalH2 = NaN;
+      state.validation = { summary: {}, warnings: [error.message] };
+      renderDataQuality(state.validation);
+      clearBootstrap("Input refused; bootstrap cleared.");
+      if (dom.summaryBody) dom.summaryBody.innerHTML = "";
+      updateDiagnostics([]);
+      updateCharts([], []);
       handleError(error, "parseCSV");
       return [];
     }
@@ -11102,7 +11112,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // The seed input must govern the study resampling (and the random starts of the nonlinear
       // fits inside each replicate); a clock seed is used only when no seed is given.
       const hasSeed = Boolean(seedVal && !isNaN(seedVal));
-      const rng = makeRng(hasSeed ? seedVal : Math.floor(Date.now() % 2147483647));
+      const effectiveSeed = hasSeed ? seedVal : Math.floor(Date.now() % 2147483647);
+      const rng = makeRng(effectiveSeed);
       if (hasSeed && typeof seedNmaRng === "function") seedNmaRng(seedVal);
       let validIterations = 0;
       let validRankIterations = 0;
@@ -11217,6 +11228,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       });
 
       state.bootstrapResult = {
+        seed: effectiveSeed,
         iterations,
         validIterations,
         validRankIterations,
@@ -11259,7 +11271,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       rankMetric: state.rankMetric,
       higherIsBetter: state.higherIsBetter,
       showBands: state.showBands,
-      bootstrapIterations: state.bootstrap.iterations
+      bootstrapIterations: state.bootstrap.iterations,
+      bootstrapSeed: dom.bootstrapSeed?.value || ""
     };
   }
 
@@ -11295,6 +11308,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (Number.isFinite(settings.targetDose)) {
       syncTargetInputs(settings.targetDose);
     }
+    if (typeof settings.bootstrapSeed === "string" && dom.bootstrapSeed) dom.bootstrapSeed.value = settings.bootstrapSeed;
     if (Number.isFinite(settings.bootstrapIterations)) {
       dom.bootstrapIter.value = settings.bootstrapIterations;
       state.bootstrap.iterations = settings.bootstrapIterations;
@@ -11428,6 +11442,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       rawData: state.rawData,
       analysisData: state.data,
       diagnostics: {
+        tau2NotEstimable: state.tau2NotEstimable,
         tau2ByTreatment: state.tau2ByTreatment,
         globalTau2: state.globalTau2,
         globalI2: state.globalI2,
@@ -11540,6 +11555,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // access repaired; lane nmaparsed, 2026-11-13: dat.bcg for the pairwise methods, the default
   // sample for the network methods) are refused visibly instead of printing a number.
   const UNVALIDATED_CONTROLS = {
+    ...NmaUiPolicy.unavailableControls(),
     runCopas: "the Copas selection model does not reproduce metasens::copas (dat.bcg: adjusted -0.680 against -0.711; gamma0 and gamma1 stay at 1.00)",
     copasSensitivity: "the Copas selection model does not reproduce metasens::copas",
     runPUniformStar: "p-uniform* does not reproduce puniform::puni_star (dat.bcg: effect 0.500, outside the range of the data)",
