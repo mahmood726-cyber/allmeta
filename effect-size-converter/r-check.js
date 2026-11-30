@@ -201,7 +201,8 @@
     var a = typeof window.__escAnalysed === "function" ? window.__escAnalysed() : null;
     var rows = (window.__almResultRows || []).slice();
     var ev = evState();
-    if ((!a || !rows.length) && !ev) throw new Error("The page shows no converted value or E-value for these inputs, so there is nothing to check in R.");
+    var esp = window.__espResult || null;
+    if ((!a || !rows.length) && !ev && !esp) throw new Error("The page shows no converted value or E-value for these inputs, so there is nothing to check in R.");
     var prov = a && rows.length ? provenance(a) : null;
     var build = window.AlmBuildInfo ? (window.AlmBuildInfo.version + " " + (window.AlmBuildInfo.shortSha || "")) : "unknown";
     var L = [];
@@ -292,6 +293,30 @@
       L.push("})");
     }
     if (!ev) L.push("not_checked(\"E-value widget\", \"the page refused the E-value inputs, so it shows no E-value\")");
+    if (esp) {
+      // The "From study data" panel (es-plus.js): escalc with its defaults, summary.escalc Wald 95% limits.
+      var M = window.AlmEsPlus && window.AlmEsPlus.MEASURES[esp.measure];
+      var args = Object.keys(esp.inputs).map(function (k) { return k + " = " + rnum(esp.inputs[k]); }).join(", ");
+      L.push("");
+      L.push("## ---- From study data panel (metafor escalc defaults; summary.escalc Wald 95% CI) ----");
+      L.push("if (!requireNamespace(\"metafor\", quietly = TRUE)) not_checked(\"study data panel\", \"package metafor is not installed\") else {");
+      L.push("  sd_e <- suppressWarnings(metafor::escalc(" + rstr(esp.measure) + ", " + args + "))");
+      L.push("  sd_s <- summary(sd_e)");
+      L.push("  sd_page <- c(yi = " + rnum(esp.yi) + ", vi = " + rnum(esp.vi) + ", sei = " + rnum(esp.sei) + ", ci.lb = " + rnum(esp.lb) + ", ci.ub = " + rnum(esp.ub) + ")");
+      L.push("  sd_R <- c(yi = as.numeric(sd_e$yi), vi = as.numeric(sd_e$vi), sei = sd_s$sei, ci.lb = sd_s$ci.lb, ci.ub = sd_s$ci.ub)");
+      ["yi", "vi", "sei", "ci.lb", "ci.ub"].forEach(function (k) {
+        L.push("  check(" + rstr("study data: " + k + " (" + (M ? M.scale : esp.measure) + ")") + ", unname(sd_R[[\"" + k + "\"]]), unname(sd_page[[\"" + k + "\"]]), shown_half(unname(sd_page[[\"" + k + "\"]])))");
+      });
+      if (esp.bt && M) {
+        L.push("  sd_b <- summary(sd_e, transf = " + window.AlmEsPlus.rTransf(esp.measure, esp.inputs) + ")");
+        L.push("  sd_bp <- c(point = " + rnum(esp.bt.yi) + ", ci.lb = " + rnum(esp.bt.lb) + ", ci.ub = " + rnum(esp.bt.ub) + ")");
+        L.push("  sd_bR <- c(point = as.numeric(sd_b$yi), ci.lb = sd_b$ci.lb, ci.ub = sd_b$ci.ub)");
+        ["point", "ci.lb", "ci.ub"].forEach(function (k) {
+          L.push("  check(" + rstr("study data: " + k + " (" + M.btScale + ")") + ", unname(sd_bR[[\"" + k + "\"]]), unname(sd_bp[[\"" + k + "\"]]), shown_half(unname(sd_bp[[\"" + k + "\"]])))");
+        });
+      }
+      L.push("}");
+    }
     L.push("finish()");
     return L.join("\n") + "\n";
   }
@@ -338,7 +363,7 @@
   // Identity of what the script was built from: run/render replace these objects on every new analysis.
   function snapshot() {
     return [typeof window.__escAnalysed === "function" ? window.__escAnalysed() : null, window.__almResultRows,
-      typeof window.__almLastEValue === "function" ? window.__almLastEValue() : null];
+      typeof window.__almLastEValue === "function" ? window.__almLastEValue() : null, window.__espResult || null];
   }
   function sameSnapshot(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
   var STALE = "R result discarded: the analysis on the page changed while R was running, so the verdict R returned (for the earlier analysis) is not shown. Press Verify in R again.";

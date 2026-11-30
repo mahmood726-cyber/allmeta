@@ -84,7 +84,8 @@ test("default state is unchanged: table, interpretation and the default R script
   await p.close();
   // origin/main df30cf53 captured in Chrome 158 (results_base_main.json, lane p29par)
   assert.strictEqual(d.out, "<tr><td>Fixed-effect (IV)</td><td><code>0.354</code> (0.203, 0.505)</td><td>0.0769</td><td>—</td></tr><tr><td>Random-effects (PM, additive)</td><td><code>0.406</code> (0.157, 0.656)</td><td>0.1273</td><td>τ² = 0.0741, I² = 60%</td></tr><tr class=\"primary\"><td>Multiplicative (UWLS)</td><td><code>0.354</code> (0.067, 0.641)</td><td>0.1213</td><td>φ = 2.488 (Q/7)</td></tr>");
-  assert.match(d.interp, /^<strong>Multiplicative \(UWLS\) is highlighted as the primary estimate\.<\/strong> φ = 2\.49 &gt; 1/);
+  // main's wording since the P29 limitations fix (UWLS is highlighted, not asserted to be 'the primary estimate')
+  assert.match(d.interp, /^<strong>Multiplicative \(UWLS\) is highlighted\.<\/strong> φ = 2\.49 &gt; 1/);
   assert.strictEqual(d.detail, "");
   assert.strictEqual(crypto.createHash("sha256").update(d.script).digest("hex"), "234fc05be64f1f9bbd626be98a017ab2e88e804b659a30d458e5830632a079bc");
 });
