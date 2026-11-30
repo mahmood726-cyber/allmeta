@@ -1,0 +1,6 @@
+stopifnot(as.character(packageVersion("EValue")) == "4.1.4")
+x <- EValue::twoXtwoRR(40,60,0,100)
+print(x)
+stopifnot(is.numeric(x), is.infinite(x[[1]]), is.nan(x[[3]]))
+stopifnot(is.null(attr(x,"inputs")),is.null(attr(x,"oracleVersion")))
+cat("PASS: default R result does not carry its inputs or explicit portable nonfinite tags.\n")
