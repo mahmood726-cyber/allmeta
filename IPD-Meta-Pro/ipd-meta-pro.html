@@ -645,7 +645,7 @@
 
                                 <option value="FE">Fixed Effect (Inverse Variance)</option>
 
-                                <option value="REML">REML (Restricted Maximum Likelihood)</option>
+                                <option value="REML" selected>REML (Restricted Maximum Likelihood)</option>
 
                                 <option value="DL">DerSimonian-Laird</option>
 
@@ -74405,6 +74405,18 @@ function runClusteredIPDAnalysis() {
     const clusterVar = document.getElementById('ipdClusterVar').value;
 
     const method = document.getElementById('ipdMethod').value;
+    // These runners fit Gaussian outcomes; binary and survival endpoints are unsupported.
+    const cfgNow = ipdFormAnalysisConfig();
+    const outVals = APP.currentData.map(r => r[outcomeVar])
+        .filter(v => v != null && String(v).trim() !== '').map(Number).filter(Number.isFinite);
+    const binaryOutcome = outVals.length > 0 && outVals.every(v => v === 0 || v === 1);
+    const survivalPart = cfgNow.outcomeType === 'survival' && (outcomeVar === cfgNow.eventVar || outcomeVar === cfgNow.timeVar);
+    if (binaryOutcome || survivalPart) {
+        document.getElementById('clusteredIPDResults').innerHTML = '<p style="color:var(--accent-danger);">The Clustered IPD dialog fits continuous-outcome (Gaussian) models only. ' + (binaryOutcome ? 'The outcome "' + escapeHTML(outcomeVar) + '" is a 0/1 variable' : 'The outcome is part of a time-to-event outcome') + '; it is not analysed here.</p>';
+        document.getElementById('clusteredIPDDiagnostics').style.display = 'none';
+        return;
+    }
+
 
 
 
@@ -77593,7 +77605,7 @@ function displayValidationResults(results) {
         : (overallPassCount + '/' + overallTotalCount + ' PASS' +
            (overallNotCheckedCount > 0 ? ', ' + overallNotCheckedCount + ' NOT CHECKED' : '') +
            (overallSkipCount  > 0 ? ', ' + overallSkipCount  + ' skipped'  : '') +
-           (overallROnlyCount > 0 ? ' (' + (overallTotalCount - overallROnlyCount) + ' verified, ' + overallROnlyCount + ' R-only)' : ''));
+           (overallROnlyCount > 0 ? '; ' + overallROnlyCount + ' R-only quantit' + (overallROnlyCount === 1 ? 'y' : 'ies') + ' not compared' : ''));
 
       var summaryColor = (overallTotalCount > 0 && overallPassCount === overallTotalCount)
         ? 'var(--accent-success,#2e7d32)'
@@ -77656,7 +77668,7 @@ function displayValidationResults(results) {
       if (webrProgressText) webrProgressText.textContent = 'Done — ' + overallText;
       if (webrStatusBadge) {
         var allPass = overallTotalCount > 0 && overallPassCount === overallTotalCount;
-        webrStatusBadge.textContent = allPass ? 'All PASS' : overallText;
+        webrStatusBadge.textContent = (allPass && overallSkipCount === 0 && overallNotCheckedCount === 0) ? 'All PASS' : overallText;
         webrStatusBadge.style.background = allPass
           ? 'var(--accent-success,#2e7d32)'
           : 'var(--accent-danger,#c62828)';
