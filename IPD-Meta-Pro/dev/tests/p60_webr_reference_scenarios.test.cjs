@@ -51,8 +51,11 @@ function runScenarios(list, tag) {
     for (const [k, v] of Object.entries(rOut[sc.id] || {})) r[k] = Array.isArray(v) && v.length === 1 ? v[0] : v;
     const rows = internals.compareResults(sc.getJSValues(), r, sc.tolerances || {}, sc.transform || null);
     const cmp = rows.filter((x) => x.pass !== null);
-    const bad = cmp.filter((x) => x.pass !== true).map((x) => x.label + ' js ' + x.js + ' R ' + JSON.stringify(x.r));
-    check(tag + sc.label + ' (' + cmp.length + ' compared)', bad.length === 0, bad.join('; '));
+    // L28: built-in required metrics must actually be computed and compared.
+    // Missing required metrics remain failures (also covered by L28.test.cjs).
+    const bad = rows.filter(x => x.pass === false || (Object.hasOwn(sc.tolerances || {}, x.label) && x.pass !== true)).map(x => x.label + ' js ' + x.js + ' R ' + JSON.stringify(x.r));
+    check(tag + sc.label + ' all required metrics (' + cmp.length + ' checked)', rows.length > 0 && bad.length === 0, bad.join('; '));
+
   }
 }
 const ref = internals.getScenarios().filter((s) => s.source === 'reference' && s.tier === 'A');

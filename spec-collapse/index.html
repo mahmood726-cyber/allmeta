@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Spec-collapse: multiverse / many-analyst meta-analysis done right. Run one dataset across a 36-specification grid, then compare the anti-conservative naive IV-RE pool against a coverage-calibrated weighted-likelihood interval — and see how often 'robust' collapses to fragile.">
+  <meta name="description" content="Spec-collapse: multiverse / many-analyst meta-analysis done right. Run one dataset across a 36-specification grid, then compare the anti-conservative naive IV-RE pool against a descriptive weighted-likelihood interval — and see how often 'robust' collapses to fragile.">
   <meta name="color-scheme" content="light dark">
   <title>Spec-collapse — multiverse meta-analysis done right</title>
   <style>
@@ -67,24 +67,25 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/trimfill.js"></script>
   <script src="../shared/spec-collapse.js"></script>
+  <script src="input.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Spec-collapse</h1>
-    <p>A multiverse meta-analysis runs many analytic specifications on <em>one</em> dataset. The usual way to summarise the spec-curve — inverse-variance pooling the specification estimates as if independent — collapses the confidence interval by roughly the number of specs and manufactures robustness the data don't support. This tool runs your dataset across a 36-specification grid and compares that anti-conservative naive pool against a coverage-calibrated <strong>weighted-likelihood</strong> interval (never narrower than a single spec). Across 473 Cochrane reviews, 55% of "robust" conclusions collapsed to fragile under the correct method.</p>
+    <p>A multiverse meta-analysis runs many analytic specifications on <em>one</em> dataset. The usual way to summarise the spec-curve — inverse-variance pooling the specification estimates as if independent — shrinks the interval width by the square root of the number of identical specifications and manufactures robustness the data don't support. This tool runs your dataset across a 36-specification grid and compares that anti-conservative naive pool against a descriptive <strong>weighted-likelihood</strong> interval (quantiles of a mixture). Coverage depends on the grid; superiority over a pre-specified analysis has not been established.</p>
   </header>
   <main>
     <section class="panel">
       <h2>Studies</h2>
       <label><span class="lbl">One study per line: <code>effect, SE</code> (analysis scale, e.g. logOR)</span>
         <textarea id="data" spellcheck="false" aria-label="Study effect and SE, one per line"></textarea>
-        <span class="hint">Optional 3rd field = label. Lines starting with # are ignored. k ≥ 3 required.</span>
+        <span class="hint">Optional 3rd field = label (may contain commas; a label that is a number, e.g. 2010, must be "quoted", or the input is refused as a comma inside a number). Decimal point, not comma; no thousands separator. Any invalid row prevents analysis and is named below. Lines starting with # are ignored. k ≥ 3 required.</span>
       </label>
       <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-top:0.5rem">
         <button type="button" id="btn-run" class="primary">Run 36-spec multiverse</button>
         <button type="button" id="btn-example" class="ghost">Example</button>
-        <label class="hint">Weights
+        <label class="hint">WL weights
           <select id="scheme">
             <option value="uniform">uniform</option>
             <option value="reml_only">REML only</option>
@@ -92,34 +93,39 @@
           </select>
         </label>
       </div>
-      <div class="note"><strong>The rule (advanced-stats):</strong> never IV-RE-pool many-analyst / multiverse results from one dataset — the CI collapses below truth. Under the null, the naive pool's Type-I error runs 70–81% (nominal 5%); the weighted-likelihood interval holds 94–99% coverage.</div>
+      <p class="hint">WL weights affect only the mixture; the specification table, naive pool and concordance use the entire grid.</p>
+      <div class="note"><strong>The rule (advanced-stats):</strong> never IV-RE-pool many-analyst / multiverse results from one dataset — the CI collapses below truth. Re-analyses of one dataset are dependent; pooling them as independent exaggerates precision.</div>
     </section>
     <section class="panel">
       <h2>Verdict</h2>
-      <div id="banner"></div>
+      <div id="banner" role="status" aria-live="polite"></div>
+      <p class="hint" id="leftout" aria-live="polite" style="margin:0 0 0.4rem"></p>
       <div class="verdict-cards" id="cards"></div>
+      <button type="button" id="btn-json" class="ghost">Download results JSON</button>
+      <p class="hint" id="export-status" role="status"></p>
       <h2 style="margin-top:0.4rem">Specification curve <span id="curve-n" class="hint" style="display:inline"></span></h2>
-      <div style="max-height:20rem;overflow:auto">
+      <div tabindex="0" role="region" aria-label="Specification results" style="max-height:20rem;overflow:auto">
         <table>
-          <thead><tr><th>τ²</th><th>CI</th><th>Outlier rule</th><th>TF</th><th>k</th><th>Effect (95% CI)</th><th>Sig?</th></tr></thead>
+          <caption>Specification estimates; TF = trim-and-fill; k includes imputed studies.</caption>
+          <thead><tr><th scope="col">τ²</th><th scope="col">CI</th><th scope="col">Outlier rule</th><th scope="col">TF</th><th scope="col">k</th><th scope="col">Effect (95% CI)</th><th scope="col">Sig?</th></tr></thead>
           <tbody id="specs"></tbody>
         </table>
       </div>
       <details>
         <summary>Method</summary>
-        <p>Each of the 36 specs (3 τ² estimators × 2 CI methods × 3 outlier rules × {raw, trim-and-fill}) yields a pooled effect θ̂ₛ and variance Vₛ via the audited <code>ma-core</code> / <code>trimfill</code>. The <strong>naive IV-RE pool</strong> takes variance 1/Σ(1/Vₛ) — collapsing by ~S. The <strong>weighted-likelihood</strong> summary is the mixture Σ pₛ · t-density(θ̂ₛ, Vₛ, kₛ−1); by the law of total variance its variance is mean-within + between-spec, so it is never narrower than the average single spec. Interval via numeric quantile inversion of the mixture CDF.</p>
+        <p>Each of the 36 specs (3 τ² estimators × 2 CI methods × 3 outlier rules × {raw, trim-and-fill}) yields a pooled effect θ̂ₛ and variance Vₛ via the audited <code>ma-core</code> / <code>trimfill</code>. The <strong>naive IV-RE pool</strong> takes variance 1/Σ(1/Vₛ) — collapsing by ~S. The <strong>weighted-likelihood</strong> summary is the mixture Σ pₛ · t-density(θ̂ₛ, Vₛ, kₛ−1); when finite, its variance is mean-within + between-spec. This identity does not guarantee interval width or coverage. Interval via numeric quantile inversion of the mixture CDF.</p>
       </details>
     </section>
     <section class="panel" id="r-panel" aria-label="Check in R">
         <h2>Check in R</h2>
-        <p class="hint">Recompute every number shown above in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
+        <p class="hint">Recompute every number shown above in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>; reference errors end with <code>NOT CHECKABLE</code>.</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="btn-rscript">Download R script</button><button type="button" id="btn-webr">Verify in R (WebR)</button></div>
         <p id="r-status" class="hint" role="status" aria-live="polite"></p>
         <pre id="r-out" hidden style="max-height:24rem;overflow:auto;white-space:pre;font-size:.72rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;margin:0"></pre>
     </section>
   </main>
   <footer>
-    Port of the Spec-Collapse Atlas weighted-likelihood aggregator (externally validated vs metafor across 473 Cochrane reviews; Pages: <code>mahmood726-cyber.github.io/spec-collapse-atlas</code>). Method after Wagenmakers-style likelihood combination; the IV-RE-collapse caution follows the project's <code>advanced-stats</code> rule. Per-spec pooling and trim-and-fill use the audited <code>shared/ma-core.js</code> and <code>shared/trimfill.js</code>; the aggregators are in <code>shared/spec-collapse.js</code> and cross-checked against the Python engine in <code>tests/test_spec_collapse.py</code>. Computed client-side; data stays in your browser.
+    Port of the Spec-Collapse Atlas weighted-likelihood aggregator (historical implementation; Pages: <code>mahmood726-cyber.github.io/spec-collapse-atlas</code>). Method after Wagenmakers-style likelihood combination; the IV-RE-collapse caution follows the project's <code>advanced-stats</code> rule. Per-spec pooling and trim-and-fill use the audited <code>shared/ma-core.js</code> and <code>shared/trimfill.js</code>; the aggregators are in <code>shared/spec-collapse.js</code> and cross-checked against the Python engine in <code>tests/test_spec_collapse.py</code>. Computed client-side; data stays in your browser.
   </footer>
   <script>
     var EXAMPLE = [
@@ -128,17 +134,7 @@
       "-0.30, 0.26, S5", "-0.05, 0.17, S6", "-0.45, 0.33, S7", "-0.12, 0.19, S8",
     ].join("\n");
 
-    function parse(text) {
-      var studies = [], errs = [];
-      text.split(/\r?\n/).forEach(function (line, i) {
-        var t = line.trim(); if (!t || t[0] === "#") return;
-        var f = t.split(/[,\t]/).map(function (s) { return s.trim(); });
-        var est = parseFloat(f[0]), se = parseFloat(f[1]);
-        if (!isFinite(est) || !isFinite(se) || se <= 0) { errs.push("line " + (i + 1)); return; }
-        studies.push({ est: est, se: se, label: f[2] || ("S" + (studies.length + 1)) });
-      });
-      return { studies: studies, errs: errs };
-    }
+    var parse = window.AlmSpecInput.parse;
     function f3(x) { return (x == null || !isFinite(x)) ? "—" : x.toFixed(3); }
     function vCard(title, r) {
       var v = r.verdict;
@@ -152,26 +148,37 @@
       var p = parse(document.getElementById("data").value);
       var specsEl = document.getElementById("specs");
       var banner = document.getElementById("banner");
+      // Every line left out is named whatever happens next, not only when fewer than 3 remain (a dropped study
+      // changes every specification); the k < 3 message below still names them too, as before.
+      document.getElementById("leftout").textContent = p.errs.length && p.studies.length >= 3
+        ? "Left out (not effect, SE[, label]): " + p.errs.join(", ") + "; " + p.studies.length + " studies analysed." : "";
       if (p.studies.length < 3) {
         banner.className = "banner bad"; banner.textContent = "Need at least 3 studies (k ≥ 3)" + (p.errs.length ? " — check " + p.errs.join(", ") : "") + ".";
         document.getElementById("cards").innerHTML = ""; specsEl.innerHTML = ""; document.getElementById("curve-n").textContent = "";
         return;
       }
       var scheme = document.getElementById("scheme").value;
-      var out = window.AlmSpecCollapse.analyze(p.studies, { scheme: scheme });
+      var out;
+      try {
+        out = window.AlmSpecInput.validateResult(window.AlmSpecCollapse.analyze(p.studies, { scheme: scheme }));
+      } catch (e) {
+        banner.className = "banner bad"; banner.textContent = "Numerical analysis refused: " + e.message;
+        document.getElementById("cards").innerHTML = ""; specsEl.innerHTML = ""; document.getElementById("curve-n").textContent = "";
+        return;
+      }
       window.__lastSpec = { input: { studies: p.studies, scheme: scheme }, result: out };   // read by the R check
       var conc = out.concordance, naive = out.naive, wl = out.weighted;
 
       // false-robustness banner
       if (naive.verdict === "robust" && wl.verdict === "fragile") {
         banner.className = "banner bad";
-        banner.innerHTML = "⚠ <strong>False robustness.</strong> The naive IV-RE pool calls this robust, but the coverage-calibrated weighted-likelihood interval is fragile — the apparent precision is an artefact of pooling re-analyses of one dataset.";
+        banner.innerHTML = "⚠ <strong>False robustness.</strong> The naive IV-RE pool calls this robust, but the descriptive weighted-likelihood interval is fragile — the apparent precision is an artefact of pooling re-analyses of one dataset.";
       } else if (wl.verdict === "robust") {
         banner.className = "banner ok";
-        banner.innerHTML = "✓ Robust under the correct (weighted-likelihood) interval as well as the naive pool.";
+        banner.innerHTML = "✓ The weighted-likelihood interval excludes zero. Compare the naive verdict separately.";
       } else {
         banner.className = "banner bad";
-        banner.innerHTML = "Fragile: the conclusion does not hold across the specification grid under the correct interval.";
+        banner.innerHTML = "Fragile: the conclusion does not hold across the specification grid under the weighted-likelihood interval.";
       }
 
       document.getElementById("cards").innerHTML =
@@ -180,7 +187,7 @@
       document.getElementById("curve-n").textContent = "(" + out.specs.length + " specs)";
       specsEl.innerHTML = out.specs.map(function (s) {
         return "<tr><td>" + s.estimator + "</td><td>" + s.ci_method + "</td><td>" + s.outlier + "</td><td>"
-          + (s.trimfill ? "✓" : "·") + "</td><td>" + s.k + "</td><td><code>" + f3(s.theta) + "</code> (" + f3(s.ciLo) + ", " + f3(s.ciHi) + ")</td>"
+          + (s.trimfill ? "yes" : "no") + "</td><td>" + s.k + "</td><td><code>" + f3(s.theta) + "</code> (" + f3(s.ciLo) + ", " + f3(s.ciHi) + ")</td>"
           + "<td class='" + (s.significant ? "sig" : "nsig") + "'>" + (s.significant ? "yes" : "no") + "</td></tr>";
       }).join("");
     }
@@ -195,6 +202,7 @@
       window.__lastSpec = null;
       var banner = document.getElementById("banner");
       banner.className = "banner bad"; banner.textContent = "The studies were edited: press Run to analyse the current input.";
+      document.getElementById("leftout").textContent = "";
       document.getElementById("cards").innerHTML = ""; document.getElementById("specs").innerHTML = ""; document.getElementById("curve-n").textContent = "";
     });
     document.getElementById("data").value = EXAMPLE;
@@ -202,6 +210,7 @@
   </script>
   <script src="../shared/webr-runner.js"></script>
   <script src="r-verify.js"></script>
+  <script src="results-export.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>
