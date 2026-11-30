@@ -344,6 +344,19 @@
     });
     run();
   </script>
+<details class="panel" style="margin:1.5rem" id="parity-panel" role="region" aria-label="Optional interval calculator">
+  <summary>Optional interval calculator (EValue 4.1.4 parity)</summary>
+  <p>Separate calculation: accepts either confidence limit alone, including zero. Omitted relevant limits are reported as null, not as evidence of no confounding. The main form and its exports above are independent.</p>
+  <label>Function <select id="parity-function"><option value="evalues.RR">RR E-value</option><option value="evalues.OR">OR E-value</option><option value="evalues.HR">HR E-value</option><option value="evalues.RD">RD E-value from counts</option><option value="twoXtwoRR">RR and Wald CI from counts</option></select></label>
+  <div class="row4"><label>Estimate <input id="parity-est" type="number" step="any" value="2"></label><label>Lower (optional) <input id="parity-lo" type="number" step="any"></label><label>Upper (optional) <input id="parity-hi" type="number" step="any"></label><label>True value (optional) <input id="parity-true" type="number" step="any"></label></div>
+  <label><input id="parity-rare" type="checkbox"> Rare outcome (OR/HR)</label>
+  <p>Count methods use the four cells and alpha; RD also uses true value and grid. Ratio E-values use estimate and limits. Blank alpha = 0.05. RR count output order: point, upper, lower. Undefined results appear as NaN; unbounded results as Infinity. Counts below are synthetic examples.</p>
+  <div class="row4"><label>n11: exposed, outcome <input id="parity-n11" type="number" step="any" value="40"></label><label>n10: exposed, no outcome <input id="parity-n10" type="number" step="any" value="60"></label><label>n01: unexposed, outcome <input id="parity-n01" type="number" step="any" value="20"></label><label>n00: unexposed, no outcome <input id="parity-n00" type="number" step="any" value="80"></label></div>
+  <label>Alpha (optional) <input id="parity-alpha" type="number" step="any"></label>
+  <label>RD grid step (optional; blank = 0.0001) <input id="parity-grid" type="number" step="any"></label>
+  <button id="parity-run" type="button">Calculate optional result</button><pre id="parity-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="../shared/stats-qt.js"></script><script src="parity-b1.js"></script><script src="parity-b1-ui.js"></script>
 <script src="r-check.js"></script>
 <script src="result-export.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
