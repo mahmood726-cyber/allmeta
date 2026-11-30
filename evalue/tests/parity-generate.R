@@ -25,7 +25,7 @@ for (alpha in c(.01,.05,.1,.5,0,1)) for (a in list(list(n11=40,n10=60,n01=20,n00
 for (alpha in c(-.1,1.5,2,2.1)) add("counts-rr","twoXtwoRR",list(n11=40,n10=60,n01=20,n00=80,alpha=alpha))
 for (n11 in c(-1,0)) add("counts-rr","twoXtwoRR",list(n11=n11,n10=0,n01=20,n00=80))
 for (alpha in c(-.1,2.1)) add("rd-alpha","evalues.RD",list(n11=40,n10=60,n01=20,n00=80,alpha=alpha))
-write_json(list(version=as.character(packageVersion("EValue")),cases=cases),"_cx/parity-oracle.json",auto_unbox=TRUE,digits=17,na="string",pretty=TRUE)
+write_json(list(version=as.character(packageVersion("EValue")),cases=cases),"evalue/tests/fixtures/parity-oracle.json",auto_unbox=TRUE,digits=17,na="string",pretty=TRUE)
 cat("EValue",as.character(packageVersion("EValue")),"cases",length(cases),"\n")
 print(twoXtwoRR(40,60,20,80))
 print(evalues.RD(40,60,20,80,alpha=.1))

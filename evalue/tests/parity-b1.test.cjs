@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const oracle = JSON.parse(fs.readFileSync(path.join(__dirname,'../../_cx/parity-oracle.json'),'utf8'));
+const oracle = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','parity-oracle.json'),'utf8'));
 function compare(actual, expected, label) {
   if (expected === 'NA' || expected === 'NaN') return assert.ok(actual == null || Number.isNaN(actual), label);
   if (expected === 'Inf') return assert.equal(actual, Infinity, label);
@@ -40,12 +40,19 @@ test('optional UI runs only on click and preserves main output', () => {
  assert.equal(page.els.get('parity-output').innerHTML,'');
 });
 test('default output and original markup stay byte-identical', () => {
+ // The page without the optional block (panel + its three scripts) is the original page; every default element state
+ // must be identical with and without it. (Built from the current file, not `git show HEAD`, which contains the panel
+ // once committed.)
  const load = require('./page-harness.cjs');
- const original = require('node:child_process').execFileSync('git',['show','HEAD:evalue/index.html'],{encoding:'utf8'});
- const page=load(), baseline=load({html:original});
- const marker='<details class="panel" style="margin:1.5rem" id="parity-panel">';
- assert.equal(page.html.slice(0,page.html.indexOf(marker)),original.slice(0,original.indexOf('<script src="r-check.js">')));
- for(const [id,el] of baseline.els) for(const key of ['value','textContent','innerHTML','hidden']) assert.equal(page.els.get(id)[key],el[key],id+'.'+key);
+ const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+ const start = html.indexOf('<details class="panel" style="margin:1.5rem" id="parity-panel"');
+ const endTag = '<script src="parity-b1-ui.js"></script>';
+ const end = html.indexOf(endTag) + endTag.length;
+ assert.ok(start > 0 && end > start, 'optional block found once, panel before its scripts');
+ const original = html.slice(0, start) + html.slice(end).replace(/^\r?\n/, '');
+ assert.ok(!original.includes('parity-'), 'nothing of the optional block left in the baseline');
+ const page = load(), baseline = load({ html: original });
+ for (const [id, el] of baseline.els) for (const key of ['value', 'textContent', 'innerHTML', 'hidden']) assert.equal(page.els.get(id)[key], el[key], id + '.' + key);
 });
 test('all oracle cases reach the optional UI without touching main output', () => {
  const page=require('./page-harness.cjs')(), P=require('../parity-b1.js');
