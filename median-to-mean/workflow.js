@@ -22,7 +22,7 @@ let lastCheck={}, lastRaw=null;
 function flag(raw) {
  const check=validate(raw), box=el('input-check');
  for(const key of check.fields||[])el(key).setAttribute('aria-invalid','true');
- box.textContent=check.error?'Input check: '+check.error+' The estimates below use the values as entered; check the source.':check.warning||'';
+ box.textContent=check.error?'Input check: '+check.error+' No estimate is shown; check the source.':check.warning||'';
  lastCheck=check; lastRaw=Object.assign({},raw); return check;
 }
 function parseCSV(text) {

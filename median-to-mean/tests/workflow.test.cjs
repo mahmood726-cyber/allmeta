@@ -6,21 +6,20 @@ const path=require('node:path');
 test('default inputs, all table numbers and plot coordinates remain exactly unchanged',()=>{
   assert.deepEqual(page().snapshot(),JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/default-page.json'),'utf8')));
 });
-// Archive probes P11-P19 (packwork/P24/arch/corpus/probes.csv) are gated on the page showing estimates and the
-// ORIGINAL warning text for tied, unordered and blank quantiles. The input check therefore must not refuse or alter
-// warn-slot: it flags fields in a separate #input-check status and blocks only the new result exports.
+// L01/L02 supersede the archived defective behavior: invalid required quantiles must be refused.
+// Retain the original fixture for unchanged valid inputs and ordered ties.
 const main=()=>{ // main's behaviour on the same input, computed from origin/main's runCalc copied into the fixture
   return JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/main-invalid-quantiles.json'),'utf8'));
 };
 for(const [field,value] of [['q1',''],['m','Infinity'],['b','9oops'],['q3','2']]) {
-  test(`bad ${field}: estimates and warning text exactly as origin/main, field flagged separately, export blocked`,async()=>{
+  test(`bad ${field}: invalid required quantile refused, field flagged, export blocked`,async()=>{
     const p=page(); p.set({[field]:value});
-    const want=main()[field];
-    assert.deepEqual(JSON.parse(JSON.stringify(p.ctx.__almLastM2M())),want.results);
-    assert.equal(p.document.getElementById('warn-slot').innerHTML,want.warnHTML);
+    assert.equal(p.ctx.__almLastM2M().refused,true);
+    assert.equal(p.ctx.__almLastM2M().estimates.length,0);
+    assert.match(p.document.getElementById('warn-slot').innerHTML,/No estimate is shown/);
     assert.equal(p.document.getElementById(field).attrs['aria-invalid'],'true');
     assert.match(p.document.getElementById('input-check').textContent,new RegExp('^Input check: (\\w+ and )?'+field+'\\b','i'));
-    await assert.rejects(()=>p.ctx.M2MWorkflow.bundle(),/input check/i);
+    await assert.rejects(()=>p.ctx.M2MWorkflow.bundle(),/valid inputs/i);
   });
 }
 test('equal quantiles: tie note in #input-check, warn-slot and estimates unchanged',()=>{
@@ -33,7 +32,7 @@ test('equal quantiles: tie note in #input-check, warn-slot and estimates unchang
 for(const scenario of ['C1','C2','C3']) test(scenario+' blank m is flagged, then the flag clears on recovery',()=>{
   const p=page(); p.set({scenario,m:''});
   assert.equal(p.document.getElementById('m').attrs['aria-invalid'],'true');
-  assert.notEqual(p.ctx.__almLastM2M().refused,true);
+  assert.equal(p.ctx.__almLastM2M().refused,true);
   p.set({m:'4.8'});
   assert.equal(p.ctx.__almLastM2M().estimates.length,scenario==='C2'?2:3);
   assert.equal(p.document.getElementById('m').attrs['aria-invalid'],undefined);
@@ -63,7 +62,8 @@ test('generated R inputs and estimator definitions remain byte-identical to orig
   const core=s=>s.slice(s.indexOf('## ---- inputs the page analysed'),s.indexOf('## ---- recompute and compare'));
   const want=main();
   assert.equal(core(page().ctx.__almM2MRScript()),core(want.rscriptDefault));
-  const p=page(); p.set({q1:''}); assert.equal(core(p.ctx.__almM2MRScript()),core(want.q1.rscript));
+  // L01 removes invalid result rows and sets page_refused; valid definitions above stay fixed.
+  const p=page(); p.set({q1:''}); assert.match(p.ctx.__almM2MRScript(),/page_refused <- TRUE/);
 });
 
 test('CSV import button uses parser and failures retain the last analysis',()=>{

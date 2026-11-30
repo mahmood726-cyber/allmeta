@@ -100,7 +100,7 @@
           <label><span class="lbl">max (b)</span><input id="b" type="number" step="any" value="9.9" aria-label="max (b)"></label>
         </div>
       </fieldset>
-      <p id="input-help">Enter the fields required by the scenario. Missing, non-finite, unordered and tied quantiles are flagged by field (the estimates are still shown, as before); a flagged analysis cannot be downloaded as a results file.</p>
+      <p id="input-help">Enter the fields required by the scenario. Missing, non-finite or unordered required quantiles are refused; non-finite estimates are also refused. Tied quantiles are flagged but still estimated. A refused analysis cannot be downloaded as a results file.</p>
       <details><summary>Paste or upload a CSV summary</summary>
         <p id="csv-help">One header and one data row. Fields: n,a,q1,m,q3,b; optional scenario (C1/C2/C3). Omit unused quantiles to detect the scenario. Comma, semicolon and tab separators are accepted. Use decimal points: decimal commas are refused, never guessed.</p>
         <label for="csv-input">CSV summary</label><textarea id="csv-input" aria-describedby="csv-help" spellcheck="false" placeholder="n,q1,m,q3&#10;50,3.5,4.8,6.1"></textarea>
@@ -247,11 +247,12 @@
       }
       const scenario = document.getElementById("scenario").value;
       const n = parseFloat(document.getElementById("n").value);
-      const a = parseFloat(document.getElementById("a").value);
-      const q1 = parseFloat(document.getElementById("q1").value);
-      const m = parseFloat(document.getElementById("m").value);
-      const q3 = parseFloat(document.getElementById("q3").value);
-      const b = parseFloat(document.getElementById("b").value);
+      const quantile = value => value.trim() === "" ? NaN : Number(value);
+      const a = quantile(document.getElementById("a").value);
+      const q1 = quantile(document.getElementById("q1").value);
+      const m = quantile(document.getElementById("m").value);
+      const q3 = quantile(document.getElementById("q3").value);
+      const b = quantile(document.getElementById("b").value);
       // The inputs behind the table now shown; r-check.js writes its R script from these.
       _lastM2MInputs = { scenario: scenario, n: n, a: a, q1: q1, m: m, q3: q3, b: b };
       // A completed R verdict describes the analysis it was run on: every new analysis removes it (r-check.js).
@@ -260,9 +261,7 @@
       // Validation
       const warnSlot = document.getElementById("warn-slot");
       warnSlot.innerHTML = "";
-      // Field-level diagnostics only: they never refuse, never touch warn-slot and never change an estimate (the
-      // validation archive gates the original outputs for tied, unordered and blank quantiles, probes P11-P19).
-      // A flagged analysis cannot be downloaded through the new result exports (workflow.js).
+      // Keep field diagnostics alongside the refusal checks; ordered ties remain estimated.
       M2MWorkflow.flag(raw);
       // The estimators are defined for a sample size, a whole number >= 2; anything else is refused, not estimated.
       if (!Number.isFinite(n) || n < 2 || !Number.isInteger(n)) {
@@ -284,13 +283,22 @@
       if (n < 5) {
         warnSlot.innerHTML = `<div class="note"><strong>Warning:</strong> sample size is very small (n &lt; 5). Formula agreement with R does not establish estimator accuracy or a universal minimum sample size.</div>`;
       }
+      const refuse = (why) => {
+        warnSlot.innerHTML += `<div class="note"><strong>Input check:</strong> ${why} No estimate is shown.</div>`;
+        render([]);
+        _lastM2M = { _schema: "median-to-mean-results-v1", scenario: scenario, n: n, refused: true, estimates: [] };
+      };
+      const need = scenario === "C1" ? [["min", a], ["Q1", q1], ["median", m], ["Q3", q3], ["max", b]]
+        : scenario === "C2" ? [["min", a], ["median", m], ["max", b]] : [["Q1", q1], ["median", m], ["Q3", q3]];
+      const missing = need.filter(x => !Number.isFinite(x[1])).map(x => x[0]);
+      if (missing.length) return refuse(`${missing.join(", ")} must be a number for summary ${scenario}.`);
       let orderBad = false;
       if (scenario === "C1") orderBad = (a > q1 || q1 > m || m > q3 || q3 > b);
       else if (scenario === "C2") orderBad = (a > m || m > b);
       else if (scenario === "C3") orderBad = (q1 > m || m > q3);
       if (orderBad) {
         const req = scenario === "C1" ? "a ≤ Q1 ≤ m ≤ Q3 ≤ b" : scenario === "C2" ? "a ≤ m ≤ b" : "Q1 ≤ m ≤ Q3";
-        warnSlot.innerHTML += `<div class="note"><strong>Input check:</strong> order must satisfy ${req}.</div>`;
+        return refuse(`order must satisfy ${req}.`);
       }
 
       const rows = [];
@@ -303,6 +311,7 @@
         rows.push({ source: "Luo 2018 mean + Shi 2020 SD", formula: scenario + " (modern default)", mean: luoM, sd: shiS });
       }
 
+      if (rows.some(r => !Number.isFinite(r.mean) || !Number.isFinite(r.sd))) return refuse("an estimate is not finite in double precision (check units and magnitudes).");
       render(rows);
       _lastM2M = { _schema: "median-to-mean-results-v1", scenario: scenario, n: n,
         estimates: rows.map(r => ({ source: r.source, mean: r.mean, sd: r.sd })) };

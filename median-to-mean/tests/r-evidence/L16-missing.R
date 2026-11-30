@@ -35,10 +35,10 @@ finish <- function() {
 ## ---- inputs the page analysed (blank fields are NA) ----
 inp <- list(scenario = "C1", n = 50, a = 2.1, q1 = 3.5, m = NA, q3 = 6.1, b = 9.9)
 ## ---- the page's results (full precision behind the displayed 3 decimals) ----
-page_refused <- FALSE
-page <- data.frame(source = c("Wan 2014", "Luo 2018 mean + Wan SD", "Luo 2018 mean + Shi 2020 SD"),
-                   mean = c(NA, NA, NA),
-                   sd = c(1.8615399250676452, 1.8615399250676452, 1.8424952567488655), stringsAsFactors = FALSE)
+page_refused <- TRUE
+page <- data.frame(source = c(),
+                   mean = c(),
+                   sd = c(), stringsAsFactors = FALSE)
 
 ## ---- the published estimators (base R) ----
 xi_range <- function(n) 2 * qnorm((n - 0.375) / (n + 0.25))     # Wan 2014: expected range / sigma
@@ -61,8 +61,11 @@ cat(sprintf("R %s; scenario %s, n = %s\n", getRversion(), inp$scenario, fmtv(inp
 valid_n <- is.finite(inp$n) && inp$n >= 2 && inp$n == round(inp$n)  # the page refuses any other n,
 valid_n <- valid_n && inp$n <= 2^53 - 1 &&                            # and one beyond exact integers or whose
   (inp$scenario == "C3" || is.finite(xi_range(inp$n)))                 # range divisor is not finite in double precision
-check("refuses the sample size (1 = yes)", as.numeric(!valid_n), as.numeric(page_refused), est = FALSE)
-if (valid_n) with(inp, {
+X0 <- with(inp, switch(scenario, C1 = c(a, q1, m, q3, b), C2 = c(a, m, b), C3 = c(q1, m, q3)))
+valid_x <- all(is.finite(X0)) && !is.unsorted(X0)
+valid_r <- valid_n && valid_x && with(inp, all(is.finite(c(unlist(wan(scenario, n, a, q1, m, q3, b)), luo_mean(scenario, n, a, q1, m, q3, b), shi_sd(scenario, n, a, q1, m, q3, b)))))
+check("refuses the input (1 = yes)", as.numeric(!valid_r), as.numeric(page_refused), est = FALSE)
+if (valid_r) with(inp, {
   w <- wan(scenario, n, a, q1, m, q3, b); lm <- luo_mean(scenario, n, a, q1, m, q3, b); ss <- shi_sd(scenario, n, a, q1, m, q3, b)
   r <- data.frame(source = c("Wan 2014", "Luo 2018 mean + Wan SD", if (!is.null(ss)) "Luo 2018 mean + Shi 2020 SD"),
                   mean = c(w$mean, lm, if (!is.null(ss)) lm), sd = c(w$sd, w$sd, ss), stringsAsFactors = FALSE)
