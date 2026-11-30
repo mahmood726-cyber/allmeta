@@ -11895,7 +11895,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       dom.exportLatex.addEventListener("click", () => {
         try {
           if (!state.lastStats || state.lastStats.length === 0) {
-            showNotification("No data to export. Run an analysis first.", "error");
+            showNotification(state.rawData && state.rawData.length ? "Nothing to export: no treatment has an eligible fitted model for these data." : "No data to export. Run an analysis first.", "error");
             return;
           }
           const data = {
@@ -11926,7 +11926,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       dom.exportDocx.addEventListener("click", async () => {
         try {
           if (!state.lastStats || state.lastStats.length === 0) {
-            showNotification("No data to export. Run an analysis first.", "error");
+            showNotification(state.rawData && state.rawData.length ? "Nothing to export: no treatment has an eligible fitted model for these data." : "No data to export. Run an analysis first.", "error");
             return;
           }
           if (typeof exportDocx === "undefined") {
