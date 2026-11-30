@@ -14,6 +14,9 @@ test('all built-in example numeric cells, heterogeneity and estimates unchanged 
     for(const p of [old,current]) {p.nodes.model.value=model;p.nodes['tau-method'].value=method;p.nodes['cc-to'].value=ccTo;p.nodes.cc.value=cc;p.nodes.run.click();}
     assert.deepEqual(numerical(current),numerical(old),[model,method,ccTo,cc].join('/'));
     const tau=p=>[...p.render().matchAll(/τ²=([\d.]+)/g)].map(m=>m[1]);
-    assert.deepEqual(tau(current),tau(old));
+    // L13: the old display hid a valid zero tau; require every random interval's fitted tau, including zero.
+    const result=current.ctx.__almNphLast.res;
+    const expected=model==='re'?Array.from(result.intervalIds,iv=>result.intervals[iv].tau2.toFixed(4)):[];
+    assert.deepEqual(tau(current),expected);
   }
 });
