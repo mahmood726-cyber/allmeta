@@ -7,7 +7,14 @@ test('built-in example pooled values, FI/FQ, direction and every modification ar
  for(const measure of ['OR','RR','RD']) {
   baseline.el('measure').value=measure; baseline.ctx.run(); current.el('measure').value=measure; current.ctx.run();
   assert.equal(JSON.stringify(current.ctx.__almFragilityRState()),JSON.stringify(baseline.ctx.__almFragilityRState()));
-  assert.equal(current.el('tbody').innerHTML,baseline.el('tbody').innerHTML);
-  assert.equal(current.el('mods').innerHTML,baseline.el('mods').innerHTML);
+  // L19 intentionally adds k/N and row IDs; require exactly those additions,
+  // while retaining exact statistical-state and remaining display comparisons.
+  const summary='<tr><th>Studies / total participants</th><td>5 / 963</td></tr>';
+  const oldTable=baseline.el('tbody').innerHTML;
+  assert.equal(current.el('tbody').innerHTML,oldTable.startsWith(summary)?oldTable:summary+oldTable);
+  let i=0;
+  const oldMods=baseline.el('mods').innerHTML;
+  const expected=oldMods.includes('<li>Row ')?oldMods:oldMods.replace(/<li>/g,()=>'<li>Row '+baseline.ctx._rstate.page.mods[i++].study+' · ');
+  assert.equal(current.el('mods').innerHTML,expected);
  }
 });

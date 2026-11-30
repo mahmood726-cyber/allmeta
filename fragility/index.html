@@ -65,6 +65,7 @@
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/fragility.js"></script>
   <script src="page-policy.js"></script>
+  <script src="result-export.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -88,6 +89,7 @@
       </label>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
         <button type="button" id="btn-run" class="primary">Compute fragility index</button>
+        <button type="button" id="btn-export" class="ghost" disabled>Download result JSON</button>
         <button type="button" id="btn-example" class="ghost">Load example</button>
       </div>
     </section>
@@ -160,6 +162,7 @@
     window.__almFragilityRState = function () { return _rstate; };
     function run() {
       _rstate = null;
+      document.getElementById("btn-export").disabled = true;
       // any re-run makes a displayed R verdict describe an earlier analysis
       if (window.AlmFragilityRCheck && AlmFragilityRCheck.invalidate) AlmFragilityRCheck.invalidate();
       var measure = document.getElementById("measure").value;
@@ -186,6 +189,7 @@
       if (r.pooled && r.pooled.est != null && p.studies.length >= 2) _rstate = { measure: measure, studies: p.studies, labels: p.labels,
         page: { est: tx(r.pooled.est), lo: tx(r.pooled.lo), hi: tx(r.pooled.hi), sig: (r.pooled.hi < 0) || (r.pooled.lo > 0),
                 FI: Number.isFinite(r.FI) ? r.FI : null, FQ: Number.isFinite(r.FQ) ? r.FQ : null, dir: r.dir, mods: r.modifications || [] } };
+      document.getElementById("btn-export").disabled = !_rstate;
       var pooled = r.pooled
         ? "<code>" + fmt(tx(r.pooled.est)) + "</code> (95% CI <code>" + fmt(tx(r.pooled.lo)) + "</code>–<code>" + fmt(tx(r.pooled.hi)) + "</code>)"
         : "—";
@@ -193,6 +197,7 @@
         ? "<td class='big'>" + r.FI + "</td>"
         : "<td>n/a</td>";
       tbody.innerHTML =
+        "<tr><th>Studies / total participants</th><td>" + p.studies.length + " / " + p.studies.reduce(function(n,s) { return n+s.n1+s.n0; },0) + "</td></tr>" +
         "<tr><th>Pooled " + measure + " (DL)</th><td>" + pooled + "</td></tr>"
         + "<tr><th>Fragility index</th>" + fiCell + "</tr>"
         + "<tr><th>Fragility quotient (FI ÷ N)</th><td>" + (Number.isFinite(r.FQ) ? fmt(r.FQ, 5) : "n/a") + "</td></tr>"
@@ -201,19 +206,28 @@
       if (r.modifications && r.modifications.length) {
         modsEl.innerHTML = r.modifications.map(function (m) {
           var lbl = p.labels[m.study - 1] || ("Study " + m.study);
-          return "<li>" + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
+          return "<li>Row " + m.study + " · " + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
         }).join("");
       } else {
         modsEl.innerHTML = "<li>(none — result is not significant or cannot be flipped)</li>";
       }
     }
 
+    document.getElementById("btn-export").addEventListener("click", function () {
+      if (!_rstate) return;
+      var record = FragilityExport.build(_rstate, document.getElementById("data").value);
+      var url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], {type:"application/json;charset=utf-8"}));
+      var a = document.createElement("a"); a.href=url; a.download="fragility-result.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("btn-example").addEventListener("click", function () {
       document.getElementById("data").value = EXAMPLE; run();
     });
     function invalidateInput() {
       _rstate = null;
+      document.getElementById("btn-export").disabled = true;
       if (window.AlmFragilityRCheck) AlmFragilityRCheck.invalidate();
       document.getElementById("tbody").innerHTML = "<tr><td>Input changed. Press Compute fragility index.</td></tr>";
       document.getElementById("mods").innerHTML = "";
