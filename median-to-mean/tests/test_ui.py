@@ -32,11 +32,11 @@ def test_local_workflow():
                 before = page.locator('#results-body').inner_text()
                 page.fill('#q1', '')
                 page.click('#btn-run')
-                # flagged, not refused: the table and warning text stay as origin/main shows them (archive P18)
-                assert page.locator('#results-body tr').count() == 3
+                # L01 replaces defective archive P18: missing required quantiles clear the table.
+                assert page.locator('#results-body tr').count() == 0
                 assert page.locator('#q1').get_attribute('aria-invalid') == 'true'
                 assert 'q1' in page.locator('#input-check').inner_text()
-                assert page.locator('#warn-slot').inner_text() == ''
+                assert 'No estimate is shown' in page.locator('#warn-slot').inner_text()
                 page.fill('#q1', '3.5')
                 page.click('#btn-run')
                 assert page.locator('#results-body').inner_text() == before

@@ -124,7 +124,8 @@ def test_refused_sample_size_is_checked_as_a_refusal(page, tmp_path):
     assert "page_refused <- TRUE" in script
     lines = _run_r(script, tmp_path, "refused.R")
     # R must agree that the input is refused (that line is "ok") ...
-    assert any(l.startswith("refuses the sample size (1 = yes)") and l.rstrip().endswith("ok") for l in lines), lines
+    # L01/L02/L04 generalize the refusal check beyond sample size.
+    assert any(l.startswith("refuses the input (1 = yes)") and l.rstrip().endswith("ok") for l in lines), lines
     # ... but agreeing on a refusal compares no estimate, so the verdict is NOT CHECKED, never MATCH.
     # (This assertion used to require "MATCH 1/1", i.e. it defended a MATCH computed from a refusal alone.)
     assert lines[-1].startswith("NOT CHECKED"), lines[-1]
@@ -154,7 +155,8 @@ def test_unrepresentable_sample_size_is_refused(page, tmp_path, scenario, nval):
     script = page.evaluate("window.__almM2MRScript()")
     assert "page_refused <- TRUE" in script
     lines = _run_r(script, tmp_path, "huge.R")
-    assert any(l.startswith("refuses the sample size (1 = yes)") and l.rstrip().endswith("ok") for l in lines), lines
+    # L01/L02/L04 generalize the refusal check beyond sample size.
+    assert any(l.startswith("refuses the input (1 = yes)") and l.rstrip().endswith("ok") for l in lines), lines
     assert lines[-1].startswith("NOT CHECKED"), lines[-1]
 
 

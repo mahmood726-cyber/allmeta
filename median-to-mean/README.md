@@ -11,9 +11,9 @@ and optional `scenario`. Omit unused quantiles to infer C1/C2/C3. CSV uses a hea
 and one row; comma, tab and semicolon separators and quoted numeric cells are
 accepted. Decimal commas are refused with a message, never converted silently.
 Invalid CSV leaves the previous analysis intact and says so. Manual missing,
-non-finite, unordered or tied required fields are flagged by field in a separate
-status line; the table, plot and warning text are exactly as before (the validation
-archive gates them), and a flagged analysis cannot be downloaded as a results file.
+non-finite or unordered required fields are flagged and refused, clearing the table
+and plot. Non-finite computed estimates are also refused. Ordered ties retain their
+diagnostic and estimates. Refused analyses cannot be downloaded as results files.
 
 Download analysis JSON/CSV includes all full-precision result rows, analysed
 inputs, settings, workflow version, available build metadata and SHA-256. The hash

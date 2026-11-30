@@ -32,7 +32,7 @@ async function launch(kind) {
   return pw[kind].launch({ headless: true });
 }
 for (const kind of KINDS) {
-  test(`${kind}: default unchanged; flagged input keeps estimates; CSV paste/upload; checksummed downloads`, async (t) => {
+  test(`${kind}: default unchanged; invalid input clears estimates; CSV paste/upload; checksummed downloads`, async (t) => {
     if (!pw) return t.skip("playwright-core not resolvable (set PLAYWRIGHT_CORE)");
     let browser;
     try { browser = await launch(kind); } catch (e) { return t.skip(`${kind} not launchable: ${e.message.split("\n")[0]}`); }
@@ -47,14 +47,14 @@ for (const kind of KINDS) {
       const expected = await page.evaluate(rows => rows.map(h => { const t = document.createElement("tbody"); t.innerHTML = "<tr>" + h + "</tr>"; return t.textContent; }), FIX.table);
       const before = await rowsText();
       assert.deepEqual(before, expected, "default table differs from the pre-change fixture");
-      // flagged, not refused (archive probe P18: blank q1)
+      // L01 replaces the defective archived P18 behavior: blank q1 must clear the estimates.
       await page.fill("#q1", ""); await page.click("#btn-run");
-      assert.equal((await rowsText()).length, 3);
+      assert.equal((await rowsText()).length, 0);
       assert.equal(await page.getAttribute("#q1", "aria-invalid"), "true");
       assert.match(await page.textContent("#input-check"), /q1/);
-      assert.equal(await page.textContent("#warn-slot"), "");
+      assert.match(await page.textContent("#warn-slot"), /No estimate is shown/);
       await page.click("#export-json");
-      await page.waitForFunction(() => /Input check failed/.test(document.getElementById("export-status").textContent));
+      await page.waitForFunction(() => /Estimate valid inputs/.test(document.getElementById("export-status").textContent));
       await page.fill("#q1", "3.5"); await page.click("#btn-run");
       assert.deepEqual(await rowsText(), before);
       assert.equal(await page.getAttribute("#q1", "aria-invalid"), null);
