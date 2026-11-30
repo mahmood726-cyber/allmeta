@@ -1,7 +1,13 @@
 """Local browser integration: no external requests or package installation."""
 import json
 from pathlib import Path
-from poth.tests.test_lim_fixes import browser_ctx
+
+import pytest
+
+# Skip (never pass) without Playwright, BEFORE importing the shared fixture: test_lim_fixes skips at import time, so a
+# plain `from ... import` there raised ImportError in CI's playwright-less pytest job (PR 661) instead of skipping.
+pytest.importorskip("playwright.sync_api", exc_type=ImportError)
+from poth.tests.test_lim_fixes import browser_ctx  # noqa: E402
 
 
 def test_csv_upload_and_reproducible_downloads(browser_ctx):
