@@ -37,12 +37,19 @@
     // can fit negative/non-finite events, non-positive/non-finite person-time, empty labels or an invalid correction.
     if (typeof cc !== "number" || !isFinite(cc) || cc < 0) throw new Error("nma-survival-nph: the continuity correction must be a finite number >= 0");
     if (!Array.isArray(rows)) throw new Error("nma-survival-nph: rows must be an array");
+    var seen = new Map();
     rows.forEach(function (r, i) {
       var where = "nma-survival-nph: row " + (i + 1) + ": ";
       if (!r || ["study", "treatment", "interval"].some(function (k) { return r[k] == null || String(r[k]).trim() === ""; }))
         throw new Error(where + "study, treatment and interval must not be empty");
       if (typeof r.events !== "number" || !isFinite(r.events) || r.events < 0) throw new Error(where + "events must be a finite number >= 0");
       if (typeof r.ptime !== "number" || !isFinite(r.ptime) || !(r.ptime > 0)) throw new Error(where + "person-time must be a finite number > 0");
+    });
+    rows.forEach(function (r, i) {
+      var key = JSON.stringify([String(r.study), String(r.interval), String(r.treatment)]);
+      if (seen.has(key)) throw new Error("nma-survival-nph: row " + (i + 1) + ": duplicate arm of row " + seen.get(key) +
+        " (study " + r.study + ", treatment " + r.treatment + ", interval " + r.interval + "); aggregate repeated arm records before fitting");
+      seen.set(key, i + 1);
     });
     var only0 = ccTo === "only0";
     // group by study -> interval -> [{treatment, events, ptime}]
@@ -94,23 +101,42 @@
     if (typeof global.AlmNmaMultiarm === "undefined") throw new Error("nma-survival-nph: AlmNmaMultiarm not loaded");
     if (opts.ccTo != null && opts.ccTo !== "all" && opts.ccTo !== "only0") throw new Error("nma-survival-nph: ccTo must be 'all' or 'only0'");
     var perInterval = buildContrasts(rows, cc, opts.ccTo);
+    var omissions = [], groups = new Map();
+    rows.forEach(function (r) {
+      var key = JSON.stringify([String(r.study), String(r.interval)]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
+    });
+    groups.forEach(function (arms) {
+      if (arms.length !== 1) return;
+      var r = arms[0], iv = String(r.interval);
+      omissions.push("study " + r.study + ", interval " + iv + ": single arm " + r.treatment + " omitted (no within-study comparison)");
+      if (!Object.prototype.hasOwnProperty.call(perInterval, iv)) perInterval[iv] = [];
+    });
     // Time order: numeric labels sort numerically ("2" before "10"); otherwise the string order as before.
-    var NUM = /^\s*-?\d+(\.\d+)?\s*$/;
+    var NUM = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/;
     // Numeric labels first, in numeric order; then the others in string order (a total order).
     var intervalIds = Object.keys(perInterval).sort(function (a, b) {
-      var na = NUM.test(a), nb = NUM.test(b);
+      var na = NUM.test(a) && isFinite(+a), nb = NUM.test(b) && isFinite(+b);
       if (na !== nb) return na ? -1 : 1;
       if (na && +a !== +b) return +a - +b;
       return a < b ? -1 : a > b ? 1 : 0;
     });
-    var intervals = {}, warnings = [];
+    var intervals = {}, warnings = omissions.slice();
     var pool = {}; // treatment -> {sw, swy}
     // Network-wide reference: the pooled table averages log-HRs across intervals, which is only
     // meaningful against ONE comparator. An interval without it is reported but not pooled.
-    var globalRef = rows.map(function (r) { return String(r.treatment); }).sort()[0];
+    var participating = [];
+    intervalIds.forEach(function (iv) { perInterval[iv].forEach(function (c) { participating.push(c.t1, c.t2); }); });
+    var globalRef = participating.sort()[0];
+    if (opts.ref != null && String(opts.ref) !== "") {
+      if (participating.indexOf(String(opts.ref)) < 0) throw new Error("reference must participate in a within-study comparison");
+      globalRef = String(opts.ref);
+    }
     intervalIds.forEach(function (iv) {
       var res = global.AlmNmaMultiarm.fit(perInterval[iv], { model: model, ref: globalRef, method: method });
       if (!res.ok) { warnings.push("interval " + iv + ": " + res.error); return; }
+      if (model === "re" && !(res.df > 0)) warnings.push("interval " + iv + ": heterogeneity not estimable without residual information");
       var poolThis = res.refTreat === globalRef;
       if (!poolThis) warnings.push("interval " + iv + ": reference " + globalRef + " absent (effects vs " + res.refTreat + "); not pooled");
       var eff = {};
@@ -129,7 +155,7 @@
     Object.keys(pool).forEach(function (t) {
       if (pool[t].sw > 0) pooled[t] = { logHR: pool[t].swy / pool[t].sw, se: Math.sqrt(1 / pool[t].sw) };
     });
-    var out = { intervalIds: intervalIds, intervals: intervals, pooled: pooled, warnings: warnings };
+    var out = { intervalIds: intervalIds, intervals: intervals, pooled: pooled, warnings: warnings, globalRef: globalRef };
     if (opts.method != null) out.method = String(method).toUpperCase();   // only when requested: default output unchanged
     return out;
   }
