@@ -16,6 +16,8 @@
   function sig4(x) { return finite(x) ? (x === 0 ? '0' : x.toPrecision(4)) : '\u2014'; }
   function fz(x) { return finite(x) ? x.toFixed(2) : '\u2014'; }
   function fp(p) { return finite(p) ? (p < 0.0001 ? '<0.0001' : p.toFixed(4)) : '\u2014'; }
+  // 'p < 0.0001' / 'p = 0.1234' for a finite p; a refused test (p null) is 'p not available', never '< 0.0001'.
+  function pText(p) { return finite(p) && p < 0.0001 ? '< 0.0001' : '= ' + fp(p); }   // a refused or non-finite p reads 'p = —' (main's L12 requirement)
   function ci(mu, se) { return f3(mu) + ' [' + f3(mu - Z * se) + ', ' + f3(mu + Z * se) + ']'; }
   var fmt = { f3: f3, f4: f4, sig4: sig4, z: fz, p: fp, ci: ci };
 
@@ -135,7 +137,7 @@
     var bs = res.boundary === 'zero' ? 'Both between-study variances were estimated as zero; the between-study correlation is undefined.' :
       res.boundary === 'undefined-rho' ? 'The between-study variance of ' + (f.G[0][0] === 0 ? o[0] : o[1]) + ' was estimated as zero; the between-study correlation is undefined.' :
       'The between-study SDs were ' + f4(Math.sqrt(f.G[0][0])) + ' (' + o[0] + ') and ' + f4(Math.sqrt(f.G[1][1])) + ' (' + o[1] + '), with between-study correlation ' + f3(f.rho) + (res.boundary === 'rho-boundary' ? ' (at the boundary; rank-deficient between-study covariance)' : '') + '.';
-    results = 'Across k = ' + k + ' studies, the pooled ' + o[0] + ' was ' + f3(f.mu[0]) + ' (95% CI ' + f3(f.mu[0] - Z * f.muSE[0]) + ' to ' + f3(f.mu[0] + Z * f.muSE[0]) + '; z = ' + fz(res.tests[0].z) + ', p ' + (finite(res.tests[0].p) && res.tests[0].p < 0.0001 ? '< 0.0001' : '= ' + fp(res.tests[0].p)) + ') and the pooled ' + o[1] + ' was ' + f3(f.mu[1]) + ' (95% CI ' + f3(f.mu[1] - Z * f.muSE[1]) + ' to ' + f3(f.mu[1] + Z * f.muSE[1]) + '; z = ' + fz(res.tests[1].z) + ', p ' + (finite(res.tests[1].p) && res.tests[1].p < 0.0001 ? '< 0.0001' : '= ' + fp(res.tests[1].p)) + '). ' + bs +
+    results = 'Across k = ' + k + ' studies, the pooled ' + o[0] + ' was ' + f3(f.mu[0]) + ' (95% CI ' + f3(f.mu[0] - Z * f.muSE[0]) + ' to ' + f3(f.mu[0] + Z * f.muSE[0]) + '; z = ' + fz(res.tests[0].z) + ', p ' + pText(res.tests[0].p) + ') and the pooled ' + o[1] + ' was ' + f3(f.mu[1]) + ' (95% CI ' + f3(f.mu[1] - Z * f.muSE[1]) + ' to ' + f3(f.mu[1] + Z * f.muSE[1]) + '; z = ' + fz(res.tests[1].z) + ', p ' + pText(res.tests[1].p) + '). ' + bs +
       ' REML log-likelihood ' + f3(f.logLik) + '.' + (k === 2 ? ' With two studies, between-study estimates are not interpretable.' : '') + (ss ? ' ' + ss : '');
     return { interpretation: interp.join(' '), methods: methods, results: results };
   }
