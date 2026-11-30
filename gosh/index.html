@@ -671,6 +671,7 @@
 
 
     window.__almGoshParse = function (text) { return parse(text); };
+    window.__almGoshParityFit = function (rows, model) { return pool(rows, model); };
 
     // Validation observes calls to the unchanged parser and pooling engine.
     window.__almGoshValidationRun = function(text, model, draws, axes) {
@@ -886,5 +887,6 @@
 <script src="exact-enum.js"></script>
 <script src="validate/exact/compare.js"></script>
 <script src="exact-ui.js"></script>
+<div id="alm-parity-p30" role="region" aria-label="Optional metafor-distribution sampling"></div><script src="parity-p30.js"></script>
 </body>
 </html>
