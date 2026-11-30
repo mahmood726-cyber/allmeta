@@ -1,0 +1,15 @@
+/* Loaded after the shared theme: local layout and system-palette corrections. */
+#hub-back { left: auto !important; right: 12px; }
+header h1 { padding-right: 7rem; }
+@media (max-width: 600px) {
+  .row3, .row4 { grid-template-columns: 1fr; }
+  main { min-width: 0; }
+  .panel, input, select { min-width: 0; }
+}
+@media (forced-colors: active) {
+  :root { --bg: Canvas; --panel: Canvas; --input-bg: Field;
+    --accent-soft: Canvas; --warn-soft: Canvas; --ink: CanvasText;
+    --muted: CanvasText; --border: CanvasText; --accent: LinkText; --warn: CanvasText; }
+  button.primary { background: ButtonFace !important; color: ButtonText !important; border: 1px solid ButtonText !important; }
+  #hub-back { background: Canvas !important; color: LinkText !important; box-shadow: none !important; opacity: 1 !important; }
+}

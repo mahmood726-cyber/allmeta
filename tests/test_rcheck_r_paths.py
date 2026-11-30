@@ -293,7 +293,10 @@ def test_nmr_r_check_uses_the_rows_the_page_analysed(browser, tmp_path):
     br, base = browser
     if not r_has("netmeta"):
         pytest.skip("R package netmeta not installed")
-    data = RACE_DATA["nma-meta-reg"] + "\nBAD, A, B, -0.2, 0.1, missing"
+    # The missing covariate is written NA (R's spelling): the page's parser accepts it and the ENGINE rejects the row,
+    # which is what this test is about. The literal token "missing" is now refused at input as a malformed row (L01),
+    # so it no longer reached the engine and the test went stale (APP_BUGS_RECHECK27, 29 Nov).
+    data = RACE_DATA["nma-meta-reg"] + "\nBAD, A, B, -0.2, 0.1, NA"
     pg, script = page_script(br, base, "nma-meta-reg", data)
     try:
         st = pg.evaluate("() => { const p = window.AlmRCheck._state().page; return { n: p.n, dropped: p.droppedRows.map(r => r.reason) }; }")

@@ -77,13 +77,23 @@
 
   function transport(input) {
     input = input || {};
-    var rows = (input.studies || []).filter(function (s) { return s && isFinite(s.est) && isFinite(s.se) && s.se > 0 && isFinite(s.x); });
+    var rows = input.studies;
+    if (!Array.isArray(rows)) return { ok: false, error: "studies must be an array" };
+    for (var ri = 0; ri < rows.length; ri++) {
+      var study = rows[ri];
+      if (!study) return { ok: false, error: "study " + (ri + 1) + " is missing; no rows were dropped" };
+      for (var fi = 0; fi < 3; fi++) {
+        var field = ["est", "se", "x"][fi];
+        if (!Number.isFinite(study[field]) || (field === "se" && !(study.se > 0)))
+          return { ok: false, error: "study " + (ri + 1) + ": " + field + " must be a finite number" + (field === "se" ? " greater than zero" : "") + "; no rows were dropped" };
+      }
+    }
     var k = rows.length;
     if (k < 3) return { ok: false, error: "transport needs ≥3 studies with a modifier value" };
     var xs = rows.map(function (s) { return s.x; });
     if (Math.max.apply(null, xs) === Math.min.apply(null, xs)) return { ok: false, error: "the modifier is constant across studies — effect modification is not identifiable" };
     var target = input.target;
-    if (!isFinite(target)) return { ok: false, error: "target modifier value (x*) is required" };
+    if (!Number.isFinite(target)) return { ok: false, error: "target modifier value (x*) is required" };
 
     var y = rows.map(function (s) { return s.est; });
     var se2 = rows.map(function (s) { return s.se * s.se; });
