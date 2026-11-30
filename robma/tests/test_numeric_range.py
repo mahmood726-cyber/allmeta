@@ -27,6 +27,8 @@ const document={getElementById:(id)=>els[id]||(els[id]=mk(id)),querySelector:()=
 const sb={document,console,Math,JSON,Number,String,isFinite,parseFloat};
 sb.window=sb;vm.createContext(sb);
 vm.runInContext(fs.readFileSync('shared/robma.js','utf8'),sb);
+vm.runInContext(fs.readFileSync('robma/input.js','utf8'),sb);
+vm.runInContext(fs.readFileSync('robma/format.js','utf8'),sb);
 [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(m=>vm.runInContext(m[1],sb));
 const $=(id)=>document.getElementById(id);
 """

@@ -14,7 +14,11 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  function rnum(x) { return (x == null || !isFinite(x)) ? "NA" : String(Number(x)); }   // shortest round-trip decimal (exact)
+  function rnum(x) {
+    if (x === null) return "NA";
+    if (typeof x !== "number" || !Number.isFinite(x)) throw new Error("R export requires finite numeric results (or explicit null for undefined estimates). No script was made.");
+    return String(x);
+  }   // shortest round-trip decimal (exact)
   function rstr(s) { return JSON.stringify(String(s)); }
   function rvecN(a) { return a.length ? "c(" + a.map(rnum).join(", ") + ")" : "numeric(0)"; }   // c() would be NULL
   function rvecS(a) { return a.length ? "c(" + a.map(rstr).join(", ") + ")" : "character(0)"; }
@@ -50,6 +54,7 @@
     ".add(\"LOO R2 max\", page$loo_max, if (all(is.na(loo))) NA_real_ else max(loo, na.rm = TRUE))",
     ".d <- abs(.p - .r)",
     ".ok <- (!is.na(.d) & .d <= 1e-6 * pmax(1, abs(.p))) | (is.na(.p) & is.na(.r))",
+    ".ok[!.e] <- !is.na(.p[!.e]) & !is.na(.r[!.e]) & (.p[!.e] == .r[!.e])",
     "for (i in seq_along(.q)) cat(sprintf(\"%-30s page=%15.10f  R=%15.10f  |diff|=%9.2e  %s\\n\", .q[i], .p[i], .r[i], .d[i], if (.ok[i]) \"ok\" else \"DIFFERENT\"))",
     "cat(R.version.string, \"| metafor\", as.character(packageVersion(\"metafor\")), \"\\n\")",
     ".nEst <- sum(.e & !is.na(.p) & !is.na(.r))   # estimates computed on BOTH sides and compared",
@@ -65,7 +70,7 @@
     L.push("# Data = the trials the page analysed when this script was made; page values are copied at full precision.");
     L.push("# metafor::rma(FE) for slope/intercept/Q/I2; base-R weighted lm for naive and leave-one-out R2 (the pack's oracle,");
     L.push("# Surrogate::TrialLevelMA with weights 1/SE^2, gives the same weighted R2 but is not available in WebR);");
-    L.push("# adjusted R2 (Daniels-Hughes / van Houwelingen as printed on the page), its refusal rule and STE are the page's");
+    L.push("# moment-corrected R2 (final-side variance subtraction as printed on the page), its refusal rule and STE are the page's");
     L.push("# printed formulas written in base R -- there is no package oracle for them.");
     L.push("d <- data.frame(");
     L.push("  label = " + rvecS(pairs.map(function (p) { return p.label; })) + ",");
@@ -83,13 +88,18 @@
     return L.join("\n") + "\n";
   }
 
+  function webRUnavailable(protocol) {
+    return protocol === "file:" ? "WebR requires an HTTP(S) served origin and its local bundle. Use Download R script for local-file use." : null;
+  }
+
   function mount() {
     var anchor = $("result") && $("result").closest("section.panel");
     if (!anchor || $("rv-panel")) return;
     var sec = document.createElement("section");
     sec.className = "panel"; sec.id = "rv-panel"; sec.setAttribute("aria-label", "Verify in R");
     sec.innerHTML = '<h2>Check these numbers in R</h2>' +
-      '<p class="hint" style="margin:0 0 .5rem">The R script recomputes every number above from the trials analysed (metafor for slope, intercept, Q and I²; base R for the R² values, Pearson r and the printed adjusted-R² and STE formulas) and prints each next to the page\'s value, ending in <code>MATCH n/n</code> or <code>MISMATCH</code>. "Verify in R" runs the same script here in WebR (first run downloads R, a few minutes).</p>' +
+      '<p class="hint" style="margin:0 0 .5rem">The R script recomputes every number above from the trials analysed (metafor for slope, intercept, Q and I²; base R for the R² values, Pearson r and the printed adjusted-R² and STE formulas) and prints each next to the page\'s value, ending in <code>MATCH n/n</code> or <code>MISMATCH</code>. "Verify in R" runs the same script here in WebR (first run downloads R, a few minutes; it needs the page served over http(s), so use Download R script for a page opened from a file).</p>' +
+      '<p class="hint">What it checks: R² by base-R weighted lm (Surrogate::TrialLevelMA gives the same weighted R² but is not available in WebR); numbers to 1e-6 × max(1, |page value|), counts and flags exactly; full-precision values, not the rounded display or the plot. It prints the R version it used.</p>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="rv-download">Download R script</button>' +
       '<button type="button" id="rv-run">Verify in R (WebR)</button></div>' +
       '<p id="rv-status" role="status" aria-live="polite" style="margin:.5rem 0 0"></p>' +
@@ -118,6 +128,8 @@
       var btn = $("rv-run"), out = $("rv-out"), status = $("rv-status"), script;
       out.hidden = true; out.textContent = "";   // never leave an earlier verdict on screen
       try { revalidate(); script = buildScript(); } catch (e) { status.textContent = e.message; return; }
+      var unavailable = webRUnavailable(location.protocol);
+      if (unavailable) { status.textContent = unavailable; return; }
       var my = ++gen, checked = window.__lastSurrogate;
       if (!window.AlmWebR || !AlmWebR.runR) { status.textContent = "WebR runner (../shared/webr-runner.js) did not load; use Download R script instead."; return; }
       btn.disabled = true; out.hidden = true; status.textContent = "Starting WebR...";
@@ -134,6 +146,6 @@
       finally { btn.disabled = false; }
     });
   }
-  window.AlmSurrogateRVerify = { buildScript: buildScript };
+  window.AlmSurrogateRVerify = { buildScript: buildScript, webRUnavailable: webRUnavailable };
   if (document.readyState !== "loading") mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();

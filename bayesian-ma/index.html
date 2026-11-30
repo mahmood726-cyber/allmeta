@@ -81,7 +81,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Bayesian Meta-Analysis</h1>
-    <p>Conjugate normal-normal posterior — paste studies, set a prior, get a closed-form posterior for the pooled effect with credible intervals and posterior-probability summaries. No MCMC, no stan; deterministic, reproducible, fully offline.</p>
+    <p>Conjugate normal-normal posterior — paste studies, set a prior, get a closed-form posterior for the pooled effect with credible intervals and posterior-probability summaries. No MCMC, no stan; deterministic and reproducible. The closed-form calculation runs locally; browser R requires runtime assets to be available.</p>
   </header>
 
   <main class="layout">
@@ -92,7 +92,7 @@
         <legend>Data</legend>
         <label>
           <span class="lbl">CSV: <code>label, estimate, SE</code></span>
-          <textarea id="f-data" spellcheck="false" aria-label="Studies &amp;amp; prior"></textarea>
+          <textarea id="f-data" spellcheck="false" aria-label="Studies: label, estimate, SE"></textarea>
         <div id="alm-hero-mount" aria-label="Load a famous benchmark dataset"></div>
         <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 
@@ -148,7 +148,7 @@
         </label>
       </fieldset>
 
-      <div id="stats-wrap"></div>
+      <div id="stats-wrap" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
 
       <div class="actions">
@@ -175,6 +175,9 @@
 
   <p class="footer-note">Conjugate model: y<sub>i</sub> ∼ N(θ, v<sub>i</sub>+τ²), θ ∼ N(μ₀, τ₀²). Posterior: θ | data ∼ N(μ*, τ*²) with τ*² = (1/τ₀² + Σ 1/(v<sub>i</sub>+τ²))<sup>−1</sup>. Posterior probabilities come from the Gaussian CDF (West 2009, ~1e-15). τ² option uses the canonical Paule-Mandel root (Σwᵢ(yᵢ−μ̄)²=k−1). <strong>R-parity:</strong> posterior mean/SD/CrI and tail/ROPE probabilities match the exact analytic conjugate posterior, and PM τ² the canonical root, to 1e-9 (<code>hub/shared/tests/bayesian-ma-parity.spec.mjs</code>). Deterministic closed-form — no MCMC, so R̂/ESS are inapplicable.</p>
 
+  <script src="input-checks.js"></script>
+  <script src="plot.js"></script>
+  <script src="ui-contracts.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
@@ -204,26 +207,7 @@
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
-    function parseStudies(text) {
-      const studies=[], warnings=[];
-      const lines = String(text||"").split(/\r?\n/);
-      for (let i=0;i<lines.length;i++) {
-        const raw = lines[i].trim();
-        if (!raw || raw.startsWith("#")) continue;
-        const parts = raw.split(/\s*[,\t]\s*/);
-        if (parts.length < 3) { warnings.push("Line "+(i+1)+": <3 cols"); continue; }
-        const est = parseFloat(parts[parts.length-2]);
-        const se = parseFloat(parts[parts.length-1]);
-        if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
-          warnings.push("Line "+(i+1)+": non-numeric"); continue;
-        }
-        if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
-        const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
-        studies.push({ label, est, se, v: se*se });
-      }
-      return { studies, warnings };
-    }
+    function parseStudies(text) { return window.BayesInput.parseStudies(text); }
 
     // ---- PM τ² (same as forest-plot / heterogeneity) ----
     function wsum(studies, tau2) {
@@ -284,99 +268,8 @@
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?3:d); }
-    function niceTicks(lo,hi,n) {
-      if (!(hi>lo)) return [lo];
-      const r=hi-lo, s0=r/Math.max(1,n);
-      const m=Math.pow(10,Math.floor(Math.log10(s0))), nm=s0/m;
-      let step = nm<1.5?m:(nm<3?2*m:(nm<7?5*m:10*m));
-      const start=Math.ceil(lo/step)*step; const t=[];
-      for (let v=start;v<=hi+1e-9;v+=step) t.push(v);
-      return t;
-    }
-
-    function normalPdf(x, mu, sd) { const z = (x-mu)/sd; return Math.exp(-0.5*z*z) / (sd * Math.sqrt(2*Math.PI)); }
-
-    function buildSvg(state, studies, post, mu0, tau0) {
-      const W=720, H=480, L=70, R=30, T=40, B=80;
-      const plotW=W-L-R, plotH=H-T-B;
-      const threshold = parseFloat(state.threshold);
-      const rope = parseFloat(state.rope);
-
-      // Domain: cover both prior and posterior 4-sigma ranges
-      const priorLo = mu0 - 4*tau0, priorHi = mu0 + 4*tau0;
-      const postLo = post.mu - 4*post.sd, postHi = post.mu + 4*post.sd;
-      let xLo = Math.min(priorLo, postLo), xHi = Math.max(priorHi, postHi);
-      if (isFinite(threshold)) { xLo = Math.min(xLo, threshold); xHi = Math.max(xHi, threshold); }
-      if (isFinite(rope) && rope > 0) { xLo = Math.min(xLo, -rope*1.2); xHi = Math.max(xHi, rope*1.2); }
-      // Add padding
-      const pad = (xHi-xLo)*0.05; xLo -= pad; xHi += pad;
-
-      // Sample densities
-      const N = 240;
-      const xs = [];
-      for (let i=0;i<=N;i++) xs.push(xLo + (i/N)*(xHi-xLo));
-      const priorY = xs.map(x => normalPdf(x, mu0, tau0));
-      const postY = xs.map(x => normalPdf(x, post.mu, post.sd));
-      const yMax = Math.max(...priorY, ...postY) * 1.05;
-
-      function x(v) { return L + (v - xLo)/(xHi - xLo) * plotW; }
-      function y(v) { return T + plotH - (v/yMax) * plotH; }
-
-      const p = [];
-      p.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-      p.push("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 "+W+" "+H+"\" width=\""+W+"\" height=\""+H+"\" font-family=\"system-ui, sans-serif\">");
-      p.push("<rect x=\"0\" y=\"0\" width=\""+W+"\" height=\""+H+"\" fill=\"#fff\"/>");
-      p.push("<text x=\""+(W/2)+"\" y=\"26\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"700\" fill=\"#15181d\">Prior &amp; Posterior — effect θ</text>");
-
-      // Frame
-      p.push("<rect x=\""+L+"\" y=\""+T+"\" width=\""+plotW+"\" height=\""+plotH+"\" fill=\"#fbfaf6\" stroke=\"#d9d5cc\"/>");
-
-      // ROPE band
-      if (isFinite(rope) && rope > 0) {
-        p.push("<rect x=\""+x(-rope)+"\" y=\""+T+"\" width=\""+(x(rope)-x(-rope))+"\" height=\""+plotH+"\" fill=\"#e8f0f7\" stroke=\"none\"/>");
-      }
-
-      // Threshold line
-      if (isFinite(threshold)) {
-        p.push("<line x1=\""+x(threshold)+"\" y1=\""+T+"\" x2=\""+x(threshold)+"\" y2=\""+(T+plotH)+"\" stroke=\"#7a8294\" stroke-dasharray=\"3 3\"/>");
-        p.push("<text x=\""+x(threshold)+"\" y=\""+(T-6)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">c = "+fmt(threshold,2)+"</text>");
-      }
-
-      // Prior (orange, thinner)
-      const priorPath = xs.map((x_, i) => x(x_)+","+y(priorY[i])).join(" ");
-      p.push("<polyline points=\""+priorPath+"\" fill=\"none\" stroke=\"#b05a1c\" stroke-width=\"1.4\" stroke-opacity=\"0.7\"/>");
-
-      // Posterior (blue, filled)
-      const postPath = xs.map((x_, i) => x(x_)+","+y(postY[i])).join(" ");
-      const postFillPath = "M" + x(xs[0]) + "," + y(0) + " L" + postPath.replace(/ /g, " L") + " L" + x(xs[xs.length-1]) + "," + y(0) + " Z";
-      p.push("<path d=\""+postFillPath+"\" fill=\"#2c5e8a\" fill-opacity=\"0.22\" stroke=\"none\"/>");
-      p.push("<polyline points=\""+postPath+"\" fill=\"none\" stroke=\"#2c5e8a\" stroke-width=\"2\"/>");
-
-      // 95% CrI marks on posterior
-      p.push("<line x1=\""+x(post.lo)+"\" y1=\""+y(0)+"\" x2=\""+x(post.lo)+"\" y2=\""+y(normalPdf(post.lo, post.mu, post.sd))+"\" stroke=\"#2c5e8a\" stroke-dasharray=\"2 2\"/>");
-      p.push("<line x1=\""+x(post.hi)+"\" y1=\""+y(0)+"\" x2=\""+x(post.hi)+"\" y2=\""+y(normalPdf(post.hi, post.mu, post.sd))+"\" stroke=\"#2c5e8a\" stroke-dasharray=\"2 2\"/>");
-      p.push("<line x1=\""+x(post.mu)+"\" y1=\""+y(0)+"\" x2=\""+x(post.mu)+"\" y2=\""+y(normalPdf(post.mu, post.mu, post.sd))+"\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"/>");
-
-      // X-axis
-      const axisY = T+plotH;
-      p.push("<line x1=\""+L+"\" y1=\""+axisY+"\" x2=\""+(L+plotW)+"\" y2=\""+axisY+"\" stroke=\"#15181d\"/>");
-      const ticks = niceTicks(xLo, xHi, 6);
-      for (const t of ticks) {
-        p.push("<line x1=\""+x(t)+"\" y1=\""+axisY+"\" x2=\""+x(t)+"\" y2=\""+(axisY+4)+"\" stroke=\"#15181d\"/>");
-        p.push("<text x=\""+x(t)+"\" y=\""+(axisY+16)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">"+fmt(t,2)+"</text>");
-      }
-      p.push("<text x=\""+(L+plotW/2)+"\" y=\""+(axisY+36)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">Effect θ</text>");
-
-      // Legend
-      p.push("<rect x=\""+(L+plotW-148)+"\" y=\""+(T+4)+"\" width=\"142\" height=\"36\" fill=\"#fff\" stroke=\"#d9d5cc\"/>");
-      p.push("<line x1=\""+(L+plotW-140)+"\" y1=\""+(T+14)+"\" x2=\""+(L+plotW-120)+"\" y2=\""+(T+14)+"\" stroke=\"#b05a1c\" stroke-width=\"1.4\" stroke-opacity=\"0.7\"/>");
-      p.push("<text x=\""+(L+plotW-114)+"\" y=\""+(T+17)+"\" font-size=\"10\" fill=\"#15181d\">Prior N("+fmt(mu0,2)+", "+fmt(tau0,2)+"²)</text>");
-      p.push("<line x1=\""+(L+plotW-140)+"\" y1=\""+(T+30)+"\" x2=\""+(L+plotW-120)+"\" y2=\""+(T+30)+"\" stroke=\"#2c5e8a\" stroke-width=\"2\"/>");
-      p.push("<text x=\""+(L+plotW-114)+"\" y=\""+(T+33)+"\" font-size=\"10\" fill=\"#15181d\">Posterior N("+fmt(post.mu,2)+", "+fmt(post.sd,2)+"²)</text>");
-
-      p.push("</svg>");
-      return p.join("");
-    }
+    function niceTicks(lo,hi,n) { return window.BayesPlot.niceTicks(lo,hi,n); }
+    function buildSvg(state,studies,post,mu0,tau0) { return window.BayesPlot.buildSvg(state,studies,post,mu0,tau0); }
 
     function statCard(k,v) { return "<div class=\"stat\"><span class=\"k\">"+escapeXml(k)+"</span><span class=\"v\">"+escapeXml(v)+"</span></div>"; }
 
@@ -397,11 +290,21 @@
       // Clear first: if this render fails (e.g. the Paule-Mandel tau^2 cannot be bracketed and throws),
       // the R check must not be offered the previous analysis as if it were the current one.
       _lastPost = null; _rcheck = null;
+      window.dispatchEvent(new Event("bayesian-ma:analysis-change"));
       const state = readState();
+      const slider = window.BayesUI.priorSlider(state.tau0);
+      document.getElementById("f-slider").value = slider.value;
+      document.getElementById("slider-val").textContent = slider.text;
       const parsed = parseStudies(state.data);
+      const targetError = window.BayesInput.targetError(state.threshold, state.rope);
+      if (targetError) parsed.warnings.push(targetError);
       const mu0 = parseFloat(state.mu0);
       const tau0 = parseFloat(state.tau0);
-      const t = resolveTau2(state, parsed.studies);
+      let t = {tau2: NaN, label: "invalid"};
+      try {
+        if (!Number.isFinite(1/(tau0*tau0)) || !(1/(tau0*tau0)>0) || !Number.isFinite(mu0/(tau0*tau0))) throw new Error("Prior outside supported numerical range.");
+        if (!parsed.warnings.length) t = resolveTau2(state, parsed.studies);
+      } catch (e) { parsed.warnings.push(e.message); }
 
       const parts = [];
       parts.push(statCard("k", String(parsed.studies.length)));
@@ -409,9 +312,14 @@
       parts.push(statCard("τ² strategy", t.label + " = " + fmt(t.tau2, 4)));
 
       let svg = "";
-      if (parsed.studies.length && isFinite(mu0) && isFinite(tau0) && tau0 > 0 && Number.isFinite(t.tau2)) {
+      if (!parsed.warnings.length && parsed.studies.length && isFinite(mu0) && isFinite(tau0) && tau0 > 0 && Number.isFinite(t.tau2)) {
         const post = posterior(parsed.studies, mu0, tau0, t.tau2);
-        _lastPost = { mu: post.mu, lo: post.lo, hi: post.hi, k: parsed.studies.length };
+        if (!post || !Object.values(post).every(Number.isFinite) || !(post.sd>0) || !(post.hi>post.lo)) {
+          statsWrap.innerHTML = ""; svgHost.innerHTML = "";
+          warnEl.textContent = "Posterior outside supported numerical range.";
+          warnEl.classList.add("is-visible"); return;
+        }
+        _lastPost = { mu: post.mu, lo: post.lo, hi: post.hi, k: parsed.studies.length, model: window.BayesUI.gradeModel(state.tauMethod) };
         // What the R check (r-check.js) recomputes: the inputs analysed and every displayed number.
         _rcheck = { studies: parsed.studies.map(x => ({ label: x.label, est: x.est, se: x.se })),
           mu0, tau0, tauMethod: state.tauMethod, tau2Manual: parseFloat(state.tau2Manual),
@@ -419,8 +327,8 @@
           page: { k: parsed.studies.length, tau2: t.tau2, mu: post.mu, lo: post.lo, hi: post.hi, pLess: null, pInside: null } };
         parts.push(statCard("Posterior mean", fmt(post.mu, 3)));
         parts.push(statCard("95% CrI (τ²-conditional)", "[" + fmt(post.lo, 3) + ", " + fmt(post.hi, 3) + "]"));
-        if (parsed.studies.length < 10 && t.tau2 > 0) {
-          parts.push(statCard("⚠ caveat", "Plug-in τ² is treated as known; CrI may be 5-30% narrower than fully Bayesian for k<10. See footer."));
+        {
+          parts.push(statCard("⚠ caveat", "Selected τ² is treated as known; uncertainty in heterogeneity is not integrated. With one study, PM sets τ² to zero rather than estimating it."));
         }
         const threshold = parseFloat(state.threshold);
         if (isFinite(threshold)) {
@@ -429,14 +337,15 @@
           parts.push(statCard("P(θ < " + fmt(threshold, 2) + ")", fmt(pLess, 3)));
         }
         const rope = parseFloat(state.rope);
-        if (isFinite(rope) && rope > 0) {
-          const pInside = normCDF((rope - post.mu) / post.sd) - normCDF((-rope - post.mu) / post.sd);
+        if (isFinite(rope) && rope >= 0) {
+          const pInside = window.BayesInput.intervalMass((-rope - post.mu) / post.sd, (rope - post.mu) / post.sd, normCDF);
           _rcheck.page.pInside = pInside;
           parts.push(statCard("P(|θ| < " + fmt(rope, 2) + ")", fmt(pInside, 3)));
         }
         svg = buildSvg(state, parsed.studies, post, mu0, tau0);
       } else {
         _lastPost = null; _rcheck = null;
+      window.dispatchEvent(new Event("bayesian-ma:analysis-change"));
         svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">Need studies, a valid prior (τ₀ > 0) and a valid τ².</text></svg>";
       }
 
@@ -475,14 +384,10 @@
     }
     function slugify(t,f) { const s=String(t||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""); return s||f; }
     function currentSvg() {
-      const state = readState();
-      const parsed = parseStudies(state.data);
-      const mu0 = parseFloat(state.mu0), tau0 = parseFloat(state.tau0);
-      if (!parsed.studies.length || !isFinite(mu0) || !isFinite(tau0) || tau0 <= 0) return null;
-      const t = resolveTau2(state, parsed.studies);
-      const post = posterior(parsed.studies, mu0, tau0, t.tau2);
-      return { state, svg: buildSvg(state, parsed.studies, post, mu0, tau0) };
+      render();
+      return _rcheck ? {state: readState(), svg: svgHost.innerHTML} : null;
     }
+
     function onDownloadSvg() {
       const r = currentSvg(); if (!r) return Toast.show("Need valid inputs.", "warn");
       downloadBlob(new Blob([r.svg],{type:"image/svg+xml;charset=utf-8"}), "bayes-ma.svg");
@@ -507,7 +412,9 @@
     }
     function onDownloadJson() {
       const state = readState();
-      const out = Object.assign({_schema:"bayesian-ma-v1", _savedAt:new Date().toISOString()}, state);
+      render();
+      const out = window.BayesUI.analysisExport(state, _rcheck, window.AlmBuildInfo || null);
+      out._savedAt = new Date().toISOString();
       downloadBlob(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}), "bayes-ma-state.json");
     }
     function onImportJson(file) {
@@ -541,14 +448,15 @@
       try {
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
-        document.getElementById("f-data").value = lines.join("\n");
+        const text = window.BayesUI.sharedInput(studies);
+        document.getElementById("f-data").value = text;
         render();
+        Toast.show("Imported label, effect and SE only. Confirm a common effect scale; other metadata and prior settings are not transferred.", "warn");
       } catch (e) { Toast.show("Could not load: " + e.message, "warn"); }
     }
     function onBusSave() {
       const parsed = parseStudies(document.getElementById("f-data").value);
-      if (!parsed.studies.length) { Toast.show("Nothing to save.", "warn"); return; }
+      if (parsed.warnings.length || !parsed.studies.length) { Toast.show("No complete valid dataset to save.", "warn"); return; }
       if (!window.MaStudies) { Toast.show("Bus helper not loaded.", "error"); return; }
       const ok = MaStudies.write(parsed.studies);
       if (ok) Toast.show("Saved " + parsed.studies.length + " studies to shared bus.", "warn");
@@ -558,7 +466,8 @@
     // What the TruthCert receipt signs (lane rcpt): the studies this page's own parser reads
     // from the input, the same rows its analysis pools.
     window.__almReceiptStudies = function () {
-      return parseStudies(document.getElementById("f-data").value).studies;
+      const parsed = parseStudies(document.getElementById("f-data").value);
+      return parsed.warnings.length ? [] : parsed.studies;
     };
     // What the WebR validator re-fits (lane rc5, RC5): the studies on screen, never the
     // saved shared bus ("Verify in R" used to read the bus: a new user got only an alert, a
@@ -602,8 +511,7 @@
       if (opts.threshold != null)
         out.pLess = normCDF((+opts.threshold - post.mu) / post.sd);
       if (opts.rope != null)
-        out.pInside = normCDF((+opts.rope - post.mu) / post.sd)
-                    - normCDF((-+opts.rope - post.mu) / post.sd);
+        out.pInside = window.BayesInput.intervalMass((-+opts.rope - post.mu) / post.sd, (+opts.rope - post.mu) / post.sd, normCDF);
       return out;
     };
 
@@ -702,7 +610,7 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'bayesian-ma' });
+      AlmAutosave.install({ appKey: 'bayesian-ma', selectors: ['textarea', 'select', 'input[type=number]'] });
     }
   });
 })();
@@ -716,7 +624,7 @@
         getPooled: function () {
           // Bayesian posterior mean + 95% credible interval (normal-normal).
           var p = window._almLastBayes && window._almLastBayes();
-          return p && typeof p.mu === "number" ? { mu: p.mu, lo: p.lo, hi: p.hi, k: p.k, model: "random" } : null;
+          return p && typeof p.mu === "number" ? { mu: p.mu, lo: p.lo, hi: p.hi, k: p.k, model: p.model } : null;
         },
       });
     }

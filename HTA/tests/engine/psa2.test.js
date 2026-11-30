@@ -277,10 +277,11 @@ describe('PSAEngine - sampleDistribution edge cases for coverage', () => {
     let engine;
     beforeEach(() => { engine = new PSAEngine({ seed: 42 }); });
 
-    test('beta with invalid alpha/beta from mean/se returns mean', () => {
+    test('beta with invalid alpha/beta from mean/se is refused', () => {
         // mean=0.5, se=10 -> variance=100, alpha = 0.5*(0.5*0.5/100-1) < 0
-        const val = engine.sampleDistribution({ type: 'beta', mean: 0.5, se: 10 }, 0.5);
-        expect(val).toBe(0.5);  // falls back to mean
+        // Requirement (P43 F10, lane p30take): an invalid or unknown distribution is refused, never silently replaced by
+        // the point value (the old assertion here defended that silent fallback).
+        expect(() => engine.sampleDistribution({ type: 'beta', mean: 0.5, se: 10 }, 0.5)).toThrow(/Invalid beta moments/);
     });
 
     test('gamma with explicit shape and scale', () => {
@@ -661,9 +662,10 @@ describe('PSAEngine - sampleDistribution additional branches', () => {
         }
     });
 
-    test('unknown distribution type returns base value', () => {
-        const val = engine.sampleDistribution({ type: 'weibull' }, 42);
-        expect(val).toBe(42);
+    test('unknown distribution type is refused', () => {
+        // Requirement (P43 F10, lane p30take): an invalid or unknown distribution is refused, never silently replaced by
+        // the point value (the old assertion here defended that silent fallback).
+        expect(() => engine.sampleDistribution({ type: 'weibull' }, 42)).toThrow(/Unsupported distribution type: weibull/);
     });
 
     test('beta from mean/se (method of moments)', () => {

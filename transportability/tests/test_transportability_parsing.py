@@ -3,7 +3,7 @@
 parseFloat reads a number prefix, so "-0.889oops" in the effect column was used as -0.889 and a target of
 "31abc" was used as 31, with no message: a typo changed the analysis silently. Requirement: a field that is not
 a whole decimal number is refused with the line named; clean input gives exactly the result it gave before.
-(A row whose SE is 0 is still dropped, as before; that behaviour is pinned by the P58 archive probe probe_se0.)
+F01 changes the former zero-SE omission contract: invalid rows must be refused, with their line named.
 """
 import json
 import shutil
@@ -26,6 +26,7 @@ const sb={document,console,Math,JSON,Number,String,isFinite,parseFloat};
 sb.window=sb;vm.createContext(sb);
 vm.runInContext(fs.readFileSync('shared/ma-core.js','utf8'),sb);
 vm.runInContext(fs.readFileSync('shared/transportability-v1.js','utf8'),sb);
+vm.runInContext(fs.readFileSync('transportability/page-plot.js','utf8'),sb);
 [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(m=>vm.runInContext(m[1],sb));
 const $=(id)=>document.getElementById(id);
 const DATA=["A, -0.889, 0.571, 44","B, -1.585, 0.441, 55","C, -1.348, 0.644, 42","D, -1.442, 0.141, 52","E, -0.218, 0.227, 13"].join("\n");
@@ -58,6 +59,7 @@ def test_target_with_trailing_junk_is_refused():
     assert not o[0]["ok"] and not o[1]["ok"]
 
 
-def test_se_zero_row_still_dropped_not_refused():
+# The old assertion pinned a defect (silent zero-SE omission); require explicit refusal.
+def test_se_zero_row_is_refused_naming_the_line():
     o = _run("console.log(JSON.stringify(go(DATA.replace('0.571','0'),'30')));")
-    assert o["ok"] and o["k"] == 4
+    assert not o["ok"] and "line 1" in o["msg"]

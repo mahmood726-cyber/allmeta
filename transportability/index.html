@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Transport a meta-analytic effect to YOUR target population via effect-modifier standardisation: random-effects meta-regression (Paule-Mandel τ², Knapp-Hartung CIs) predicting the mean effect at the target's modifier value, with an unmeasured-modifier sensitivity. Free, offline, in-browser.">
+  <meta name="description" content="Transport a meta-analytic effect to YOUR target population via effect-modifier standardisation: random-effects meta-regression (Paule-Mandel τ², Knapp-Hartung CIs) predicting the mean effect at the target's modifier value, with an unmeasured-modifier sensitivity. Free, local JavaScript analysis in-browser.">
   <meta name="color-scheme" content="light dark">
   <title>Transportability — generalise an effect to your population</title>
   <style>
@@ -63,6 +63,8 @@
   <div class="toolbar">
     <button type="button" id="btn-run" class="primary">Transport</button>
     <button type="button" id="btn-example">Load example</button>
+    <button type="button" id="btn-json">Download result JSON</button>
+    <span id="export-status" class="hint" role="status"></span>
     <span style="flex:1"></span>
     <span class="hint">Effects on the analysis scale; for ratios use log(effect) and tick “log-scale”.</span>
   </div>
@@ -102,7 +104,7 @@
       </section>
       <section class="panel" id="r-panel" aria-label="Check in R">
         <h2>Check in R</h2>
-        <p class="hint">Recompute every number shown above in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
+        <p class="hint">Recompute every number shown above in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R; runtime version is checked and package archives are SHA-256 checked; offline availability depends on deployment and browser storage). Needs the metafor package. Both print each value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="btn-rscript">Download R script</button><button type="button" id="btn-webr">Verify in R (WebR)</button></div>
         <p id="r-status" class="hint" role="status" aria-live="polite"></p>
         <pre id="r-out" hidden style="max-height:24rem;overflow:auto;white-space:pre;font-size:.72rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;margin:0"></pre>
@@ -110,9 +112,10 @@
     </section>
   </main>
 
-  <p class="footer-note">Method: random-effects meta-regression (Paule-Mandel τ²; Knapp-Hartung t<sub>k−2</sub> with the HKSJ <code>q = max(1, RSS/(k−2))</code> floor) fitted on the modifier, then the mean effect predicted at the target modifier value with the regression covariance. Cross-language validated against SciPy (<code>transportability/tests/</code>). This is an aggregate, IPD-free transport — the one-covariate sibling of ML-NMR / one-step network meta-regression; population-mean transport (the prediction-interval variant for a single new trial adds τ² and is wider). Everything runs on your device.</p>
+  <p class="footer-note">Method: random-effects meta-regression (Paule-Mandel τ²; Knapp-Hartung t<sub>k−2</sub> with the HKSJ <code>q = max(1, RSS/(k−2))</code> floor) fitted on the modifier, then the mean effect predicted at the target modifier value with the regression covariance. Cross-language validated against SciPy (<code>transportability/tests/</code>). This is an aggregate, IPD-free transport — the one-covariate sibling of ML-NMR / one-step network meta-regression; population-mean transport provides a mean-effect confidence interval, not a new-study prediction interval. JavaScript analysis runs locally on your device. Browser R requires the served runtime and packages; desktop R requires an installed metafor package.</p>
 
   <script src="../shared/toast.js"></script>
+  <script src="page-plot.js"></script>
   <script>
   (function () {
     "use strict";
@@ -127,10 +130,10 @@
       String(text || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var c = ln.split(",").map(function (s) { return s.trim(); });
-        if (c.length < 4) return;
+        if (c.length !== 4) { bad.push(i + 1); return; }
         var est = num(c[1]), se = num(c[2]), x = num(c[3]);
         if (!isFinite(est) || !isFinite(se) || !isFinite(x)) { bad.push(i + 1); return; }
-        if (se > 0) rows.push({ label: c[0], est: est, se: se, x: x });
+        if (se > 0) rows.push({ label: c[0], est: est, se: se, x: x }); else bad.push(i + 1);
       });
       rows.bad = bad;
       return rows;
@@ -145,6 +148,7 @@
     function fmtP(p) { return p < 0.0005 ? "&lt;0.001" : p.toFixed(3); }   // (written into innerHTML)
 
     function run() {
+      window.__lastRVerify = null;
       window.__lastTransport = null; window.__lastTransportInput = null;   // cleared unless this run succeeds (test hook + R check read them)
       $("plot").innerHTML = "";   // every refusal path must leave no plot of an earlier analysis
       var rows = parseData($("f-data").value);
@@ -152,7 +156,7 @@
       var log = $("f-log").checked;
       var modname = ($("f-modname").value || "modifier").trim();
       var host = $("result");
-      if (rows.bad.length) { host.innerHTML = '<p class="badge flag">Not a number on line ' + rows.bad.join(", ") + ' (effect, SE and modifier must each be a plain number).</p>'; $("plot").innerHTML = ""; return; }
+      if (rows.bad.length) { host.innerHTML = '<p class="badge flag">Invalid row on line ' + rows.bad.join(", ") + ' (use exactly label, effect, SE, modifier; numbers must be finite and SE positive).</p>'; $("plot").innerHTML = ""; return; }
       if (rows.length < 3) { host.innerHTML = '<p class="badge flag">Need ≥3 trials with a modifier value.</p>'; $("plot").innerHTML = ""; return; }
       if (!isFinite(target)) { host.innerHTML = '<p class="badge flag">Enter the target modifier value (x*).</p>'; return; }
       var r = window.AlmTransport.transport({ studies: rows, target: target });
@@ -214,9 +218,9 @@
       s += '<line x1="' + X(target) + '" y1="' + m.t + '" x2="' + X(target) + '" y2="' + (H - m.b) + '" stroke="var(--warn)" stroke-dasharray="4 3"/>';
       s += '<line x1="' + X(target) + '" y1="' + Y(r.transported.ciLo) + '" x2="' + X(target) + '" y2="' + Y(r.transported.ciHi) + '" stroke="var(--warn)" stroke-width="3"/>';
       s += '<circle cx="' + X(target) + '" cy="' + Y(r.transported.est) + '" r="5" fill="var(--warn)"/>';
-      s += '<text x="' + (m.l) + '" y="' + (H - 6) + '" font-size="11" fill="var(--muted)">' + esc(modname) + ' → (target ' + target + ' in orange)</text>';
+      s += '<text x="' + (m.l) + '" y="' + (H - 6) + '" font-size="11" fill="var(--muted)">' + esc(modname) + ' → (target ' + target + '; vertical dashed line)</text>';
       s += "</svg>";
-      $("plot").innerHTML = s;
+      $("plot").innerHTML = s + window.AlmTransportPlot.table(rows, log, modname);
     }
 
     function loadExample() {
@@ -250,6 +254,7 @@
   </script>
   <script src="../shared/webr-runner.js"></script>
   <script src="r-verify.js"></script>
+  <script src="page-export.js"></script>
   <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>
