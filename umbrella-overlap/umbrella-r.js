@@ -112,13 +112,16 @@
     L.push("chk(\"groove\", page$groove, groove, page$groove == groove)");
     L.push("chk(\"review labels\", paste(page$labels, collapse = \" | \"), paste(labels, collapse = \" | \"), identical(page$labels, labels))");
     L.push("if (identical(dim(page$matrix), dim(M))) {");
-    L.push("  for (i in seq_len(cc)) for (j in seq_len(cc)) if (j >= i)");
+    L.push("  for (i in seq_len(cc)) for (j in seq_len(cc))   # every cell the page displays, both triangles");
     L.push("    chk(sprintf(\"shared studies [%d,%d]\", i, j), page$matrix[i, j], M[i, j], page$matrix[i, j] == M[i, j], abs(page$matrix[i, j] - M[i, j]))");
     L.push("} else chk(\"pairwise matrix size\", paste(dim(page$matrix), collapse = \"x\"), paste(dim(M), collapse = \"x\"), FALSE)");
     L.push("# most-shared list: page shows up to 10 multiply-cited studies, most-cited first");
     L.push("chk(\"most-shared: number shown\", length(page$most_shared_ids), min(10L, length(shared)), length(page$most_shared_ids) == min(10L, length(shared)))");
     L.push("for (k in seq_along(page$most_shared_ids)) { id <- page$most_shared_ids[k]; rv <- if (id %in% names(freq)) freq[[id]] else NA");
     L.push("  chk(paste0(\"citations of study \", id), page$most_shared_freq[k], rv, isTRUE(page$most_shared_freq[k] == rv), abs(page$most_shared_freq[k] - rv)) }");
+    L.push("chk(\"most-shared: distinct, each cited by >1 review\", length(page$most_shared_ids), length(unique(page$most_shared_ids)),");
+    L.push("    !anyDuplicated(page$most_shared_ids) && all(page$most_shared_ids %in% names(shared)))");
+    L.push("chk(\"most-shared: most-cited first\", paste(page$most_shared_freq, collapse = \" \"), \"non-increasing\", !is.unsorted(rev(page$most_shared_freq)))");
     L.push("unshown <- shared[!(names(shared) %in% page$most_shared_ids)]");
     L.push("chk(\"most-shared: no unshown study cited more\", if (length(page$most_shared_freq)) min(page$most_shared_freq) else NA, if (length(unshown)) max(unshown) else NA,");
     L.push("    !length(unshown) || (length(page$most_shared_freq) && min(page$most_shared_freq) >= max(unshown)))");
