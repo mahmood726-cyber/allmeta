@@ -366,6 +366,11 @@
     // for balanced data, so ½log|X'X| = (m/2)·log(k).
     var N = k * m, p = m;
     var logLik = -opt.f - 0.5 * (N - p) * Math.log(2 * Math.PI) + 0.5 * m * Math.log(k);
+    if (!pr.mu.every(Number.isFinite) || !muSE.every(function (x) { return Number.isFinite(x) && x > 0; }) ||
+        !G.every(function (row) { return row.every(Number.isFinite); }) ||
+        !pr.sumWinv.every(function (row) { return row.every(Number.isFinite); }) || !Number.isFinite(logLik)) {
+      throw new Error("REML fit did not produce finite results; check input scale.");
+    }
     var rho = (m === 2 && G[0][0] > 0 && G[1][1] > 0) ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
     if (boundary === "two-study-exact" && G.every(function (row) { return row.every(function (v) { return v === 0; }); })) boundary = "two-study-exact-zero";
     return { mu: pr.mu, muSE: muSE, muVcov: pr.sumWinv, G: G, rho: rho, logLik: logLik, m: m, k: k, optimizer: { boundary: boundary, polish: polish },

@@ -46,7 +46,7 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
-  <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="../hub/app-style.css"><link rel="stylesheet" href="buttons.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/uwls.js"></script>
@@ -148,7 +148,7 @@
         document.getElementById("interp").textContent = ""; return;
       }
       if (window.AlmRCheck) window.AlmRCheck.set({ yi: p.yi.slice(), sei: p.vi.map(Math.sqrt), exp: ratio,
-        page: { fe: fe, pm: re, uwls: mult } });
+        rawInput: document.getElementById("data").value, omittedLines: p.errs.slice(), page: { fe: fe, pm: re, uwls: mult } });
       var row = function (name, est, lo, hi, se, het, primary) {
         return "<tr" + (primary ? " class='primary'" : "") + "><td>" + name + "</td><td><code>" + f(est) + "</code> (" + f(lo) + ", " + f(hi) + ")</td><td>" + (se == null ? "—" : se.toFixed(4)) + "</td><td>" + het + "</td></tr>";
       };

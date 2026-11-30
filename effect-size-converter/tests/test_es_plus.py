@@ -48,7 +48,8 @@ def page():
                 pytest.skip(f"no Chromium available: {e}")
         pg = br.new_page()
         pg.set_default_timeout(8000)  # a missing control fails fast instead of waiting 30 s per test
-        pg.goto(f"http://127.0.0.1:{port}/{APP}/")
+        # Page load only (not a control or a result check): measured at 14.9 s under machine load on pc2.
+        pg.goto(f"http://127.0.0.1:{port}/{APP}/", timeout=60000)
         pg.wait_for_selector("#results-body tr")
         yield pg
         br.close()
@@ -187,3 +188,16 @@ def test_editing_an_input_clears_the_shown_result(page):
         result: window.__espResult, msg: document.getElementById('esp-msg').textContent })""")
     assert state["rows"] == 0 and state["result"] is None, state
     assert "Compute" in state["msg"], state
+
+
+def test_editing_an_input_after_a_refusal_clears_the_refusal(page):
+    # Review P2 (es-plus.js:188): after a refusal the early return left "Refused: ..." beside the edited inputs.
+    bad = _run(page, "OR", [-1, 10, 3, 7])
+    assert bad["refused"], bad
+    page.fill("#esp-ai", "4")
+    state = page.evaluate("""() => { const m = document.getElementById('esp-msg');
+        return { cls: m.className, msg: m.textContent, rows: document.querySelectorAll('#esp-body tr').length,
+                 result: window.__espResult }; }""")
+    assert "Refused" not in state["msg"] and "err" not in state["cls"].split(), state
+    assert "Compute" in state["msg"], state
+    assert state["rows"] == 0 and state["result"] is None, state

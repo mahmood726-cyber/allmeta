@@ -27,6 +27,8 @@ const document={getElementById:(id)=>els[id]||(els[id]=mk(id)),querySelector:()=
 const sb={document,console,Math,JSON,Number,String,isFinite,parseFloat};
 sb.window=sb;vm.createContext(sb);
 vm.runInContext(fs.readFileSync('shared/robma.js','utf8'),sb);
+vm.runInContext(fs.readFileSync('robma/input.js','utf8'),sb);
+vm.runInContext(fs.readFileSync('robma/format.js','utf8'),sb);
 [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(m=>vm.runInContext(m[1],sb));
 const $=(id)=>document.getElementById(id);
 """
@@ -78,9 +80,10 @@ def test_ordinary_bfs_unchanged_two_decimals():
     assert het_bf(r["headline"]) == "2.70"
 
 
-def test_bf_just_below_1e21_keeps_two_decimals():
-    r = page(BCG, {"bfHetero": 9.99e20, "logBfHetero": 48.33})
-    assert het_bf(r["headline"]) == (9.99e20).__format__(".2f")
+# R1: the old assertion defended long digit strings; require consistent four-significant-digit display.
+def test_bf_just_below_1e21_uses_exponent_notation():
+    r = page(BCG, {"bfHetero": 9.99e20, "logBfHetero": __import__("math").log(9.99e20)})
+    assert het_bf(r["headline"]) == "9.990e+20"
 
 
 # Rewritten 2026-11-20 (limitation sweep P56 F12, lane lim8). This test used to assert that a BF which
