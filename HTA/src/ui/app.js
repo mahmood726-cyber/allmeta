@@ -117,13 +117,31 @@ class HTAApp {
         });
     }
 
+    clearAnalysisResults() {
+        this.results = this.psaResults = this.dsaResults = this.evpiResults = null;
+        for (const chart of Object.values(this.charts || {})) chart?.destroy?.();
+        this.charts = {};
+        for (const id of ['result-icer', 'result-costs-int', 'result-costs-comp', 'result-qalys-int', 'result-qalys-comp',
+            'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
+            const node = document.getElementById(id); if (node) node.textContent = '-';
+        }
+        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body']) {
+            const node = document.getElementById(id); if (node) node.textContent = '';
+        }
+        for (const id of ['evpi-results', 'convergence-panel']) {
+            const node = document.getElementById(id); if (node) node.style.display = 'none';
+        }
+        document.querySelectorAll('[data-hta-chart-table]').forEach(node => node.remove());
+    }
+
     async loadFile(file) {
         this.showLoading('Loading file...');
 
         try {
             if (file.name.endsWith('.json')) {
                 const text = await file.text();
-                const project = JSON.parse(text);
+                const parsed = JSON.parse(text);
+                const project = parsed.project || parsed;
                 await this.loadProject(project);
             } else if (file.name.endsWith('.zip') || file.name.endsWith('.hta.zip')) {
                 const arrayBuffer = await file.arrayBuffer();
@@ -144,6 +162,7 @@ class HTAApp {
         this.validationResults = await this.validator.validateZip(arrayBuffer);
 
         if (this.validationResults.project) {
+            this.clearAnalysisResults();
             this.project = this.validationResults.project;
             this.hideLoading();
             this.showMainContent();
@@ -165,6 +184,7 @@ class HTAApp {
     async loadProject(project) {
         this.showLoading('Validating model...');
 
+        this.clearAnalysisResults();
         this.project = project;
         this.validationResults = this.validator._validateProjectObject(project);
 
@@ -647,6 +667,13 @@ class HTAApp {
             return;
         }
 
+        this.validationResults = this.validator._validateProjectObject(this.project);
+        if (!this.validationResults.valid) {
+            this.populateValidation();
+            this.showToast('Correct model validation errors before running an analysis.', 'error');
+            return;
+        }
+
         const modelType = this.project.model?.type;
         if (!modelType) {
             this.showToast('Model type not specified in project', 'error');
@@ -664,7 +691,16 @@ class HTAApp {
         this.log(`Starting deterministic simulation for ${modelType}...`);
 
         try {
-            this.results = engine.runAllStrategies(this.project);
+            const candidate = engine.runAllStrategies(this.project);
+            for (const result of Object.values(candidate.strategies || {})) {
+                if (![result.total_costs, result.total_qalys, result.life_years].every(Number.isFinite)) {
+                    throw new Error('Model produced non-finite outcomes; review expressions and inputs.');
+                }
+            }
+            this.results = candidate;
+            const warnings = Object.values(candidate.strategies || {}).flatMap(r => r.warnings || []);
+            const notice = document.getElementById('model-runtime-warnings');
+            if (notice) notice.textContent = warnings.map(w => w.message).join('\n');
 
             const firstStrategyResult = this.results.strategies[Object.keys(this.results.strategies)[0]];
             this.log(`Simulation complete in ${firstStrategyResult?.computation_time_ms || 0}ms`);
@@ -678,6 +714,10 @@ class HTAApp {
             this.log(`Error: ${e.message}`);
             this.showToast(`Error: ${e.message}`, 'error');
         }
+    }
+
+    currencyCode() {
+        return HTAOutputFormat.currencyCode(this.project?.settings);
     }
 
     displayResults() {
@@ -700,8 +740,8 @@ class HTAApp {
         const compResults = r.strategies[compId];
 
         // Display base case results
-        document.getElementById('result-costs-int').textContent = `£${Math.round(intResults?.total_costs || 0).toLocaleString()}`;
-        document.getElementById('result-costs-comp').textContent = `£${Math.round(compResults?.total_costs || 0).toLocaleString()}`;
+        document.getElementById('result-costs-int').textContent = `${this.currencyCode()} ${Math.round(intResults?.total_costs || 0).toLocaleString()}`;
+        document.getElementById('result-costs-comp').textContent = `${this.currencyCode()} ${Math.round(compResults?.total_costs || 0).toLocaleString()}`;
         document.getElementById('result-qalys-int').textContent = (intResults?.total_qalys || 0).toFixed(3);
         document.getElementById('result-qalys-comp').textContent = (compResults?.total_qalys || 0).toFixed(3);
 
@@ -709,7 +749,7 @@ class HTAApp {
         if (r.incremental && r.incremental.comparisons.length > 0) {
             const comp = r.incremental.comparisons[0];
             if (typeof comp.icer === 'number') {
-                document.getElementById('result-icer').textContent = `£${Math.round(comp.icer).toLocaleString()}`;
+                document.getElementById('result-icer').textContent = `${this.currencyCode()} ${Math.round(comp.icer).toLocaleString()}`;
             } else {
                 document.getElementById('result-icer').textContent = comp.dominance || comp.icer;
             }
@@ -720,6 +760,22 @@ class HTAApp {
 
         // Navigate to results
         this.navigateToSection('deterministic');
+    }
+
+    chartDataTable(canvasId, headers, rows) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        document.getElementById(canvasId + '-data')?.remove();
+        const details = document.createElement('details');
+        details.id = canvasId + '-data'; details.setAttribute('data-hta-chart-table', '');
+        const summary = document.createElement('summary'); summary.textContent = 'View chart values as a table';
+        details.appendChild(summary);
+        canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', headers.join(', ') + '; values available in the adjacent table');
+        details.addEventListener('toggle', () => {
+            if (!details.open || details.querySelector('table')) return;
+            details.insertAdjacentHTML('beforeend', HTAOutputFormat.chartTableHTML(headers, rows));
+        });
+        canvas.parentElement.insertAdjacentElement('afterend', details);
     }
 
     renderTraceChart(results) {
@@ -734,6 +790,8 @@ class HTAApp {
         }
 
         const trace = results.trace;
+        const stateIds = Object.keys(trace.states);
+        this.chartDataTable('trace-chart', ['Cycle', ...stateIds], trace.cycles.map((cycle, i) => [cycle, ...stateIds.map(id => trace.states[id][i])]));
         const datasets = [];
         const colors = ['#2563eb', '#16a34a', '#dc2626', '#d97706', '#7c3aed'];
 
@@ -782,9 +840,22 @@ class HTAApp {
             return;
         }
 
+        this.validationResults = this.validator._validateProjectObject(this.project);
+        if (!this.validationResults.valid) {
+            this.populateValidation();
+            this.showToast('Correct model validation errors before running an analysis.', 'error');
+            return;
+        }
+
         const iterations = parseInt(document.getElementById('psa-iterations')?.value || '1000');
         const seed = parseInt(document.getElementById('engine-seed')?.value || '12345');
 
+        const strategyList = Object.values(this.project.strategies || {});
+        if (this.project.model?.type !== 'markov_cohort' || strategyList.length !== 2 ||
+            strategyList.filter(s => s.is_comparator).length !== 1) {
+            this.showToast('PSA requires a Markov cohort model with one comparator and one intervention.', 'error');
+            return;
+        }
         this.showLoading('Running PSA...');
         document.getElementById('psa-progress').style.display = 'block';
 
@@ -812,7 +883,12 @@ class HTAApp {
                 }
             }
 
-            this.psaResults = await engine.run(this.project, intOverrides, compOverrides);
+            const projectSnapshot = this.project;
+            const psaCandidate = await engine.run(projectSnapshot, intOverrides, compOverrides);
+            if (this.project !== projectSnapshot) throw new Error('Model changed during PSA; result discarded.');
+            this.psaResults = psaCandidate;
+            this.evpiResults = null;
+            document.getElementById('evpi-results').style.display = 'none';
 
             this.displayPSAResults();
             this.hideLoading();
@@ -833,13 +909,13 @@ class HTAApp {
         const s = r.summary;
 
         document.getElementById('psa-mean-icer').textContent =
-            s.mean_icer ? `£${Math.round(s.mean_icer).toLocaleString()}` : '-';
+            HTAOutputFormat.hasSummaryValue(s.mean_icer) ? `${this.currencyCode()} ${Math.round(s.mean_icer).toLocaleString()}` : '-';
         document.getElementById('psa-ci-lower').textContent =
-            s.ci_lower_icer ? `£${Math.round(s.ci_lower_icer).toLocaleString()}` : '-';
+            HTAOutputFormat.hasSummaryValue(s.ci_lower_icer) ? `${this.currencyCode()} ${Math.round(s.ci_lower_icer).toLocaleString()}` : '-';
         document.getElementById('psa-ci-upper').textContent =
-            s.ci_upper_icer ? `£${Math.round(s.ci_upper_icer).toLocaleString()}` : '-';
+            HTAOutputFormat.hasSummaryValue(s.ci_upper_icer) ? `${this.currencyCode()} ${Math.round(s.ci_upper_icer).toLocaleString()}` : '-';
         document.getElementById('psa-prob-ce').textContent =
-            s.prob_ce_30k ? `${(s.prob_ce_30k * 100).toFixed(1)}%` : '-';
+            HTAOutputFormat.hasSummaryValue(s.prob_ce_30k) ? `${(s.prob_ce_30k * 100).toFixed(1)}%` : '-';
 
         this.renderCEPlane();
         this.renderCEAC();
@@ -852,6 +928,7 @@ class HTAApp {
         const r = this.psaResults;
         if (!r?.scatter) return;
 
+        this.chartDataTable('ce-plane-chart', ['Incremental QALYs', 'Incremental costs'], r.scatter.incremental_qalys.map((q, i) => [q, r.scatter.incremental_costs[i]]));
         const ctx = document.getElementById('ce-plane-chart');
         if (!ctx) return;
 
@@ -887,7 +964,7 @@ class HTAApp {
                         pointRadius: 2
                     },
                     {
-                        label: 'WTP £30k',
+                        label: 'WTP ' + this.currencyCode() + ' 30,000',
                         data: wtpLine,
                         type: 'line',
                         borderColor: '#dc2626',
@@ -905,7 +982,7 @@ class HTAApp {
                         title: { display: true, text: 'Incremental QALYs' }
                     },
                     y: {
-                        title: { display: true, text: 'Incremental Costs (£)' }
+                        title: { display: true, text: 'Incremental Costs (' + this.currencyCode() + ')' }
                     }
                 },
                 plugins: {
@@ -919,6 +996,7 @@ class HTAApp {
         const r = this.psaResults;
         if (!r?.ceac) return;
 
+        this.chartDataTable('ceac-chart', ['Willingness to pay', 'Probability cost-effective'], r.ceac.map(p => [p.wtp, p.probability]));
         const ctx = document.getElementById('ceac-chart');
         if (!ctx) return;
 
@@ -929,7 +1007,7 @@ class HTAApp {
         this.charts.ceac = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: r.ceac.map(p => `£${(p.wtp / 1000).toFixed(0)}k`),
+                labels: r.ceac.map(p => `${this.currencyCode()} ${(p.wtp / 1000).toFixed(0)}k`),
                 datasets: [{
                     label: 'Probability Cost-Effective',
                     data: r.ceac.map(p => p.probability),
@@ -972,7 +1050,7 @@ class HTAApp {
         document.getElementById('conv-status').textContent = conv.converged ? 'Converged' : 'Not Converged';
         document.getElementById('conv-status').style.color = conv.converged ? 'var(--success)' : 'var(--error)';
 
-        document.getElementById('conv-cost-se').textContent = conv.costSE ? `£${conv.costSE.toFixed(2)}` : '-';
+        document.getElementById('conv-cost-se').textContent = conv.costSE ? `${this.currencyCode()} ${conv.costSE.toFixed(2)}` : '-';
         document.getElementById('conv-qaly-se').textContent = conv.qalySE ? conv.qalySE.toFixed(6) : '-';
 
         const warningEl = document.getElementById('conv-warning');
@@ -1179,12 +1257,12 @@ class HTAApp {
 
         document.getElementById('evpi-results').style.display = 'block';
 
-        document.getElementById('evpi-per-patient').textContent = `£${r.evpiPerPatient?.toFixed(2) || '-'}`;
-        document.getElementById('evpi-population-value').textContent = r.populationEVPI ?
-            `£${(r.populationEVPI / 1e6).toFixed(2)}M` : '-';
-        document.getElementById('evpi-prob-wrong').textContent = r.probWrongDecision ?
+        document.getElementById('evpi-per-patient').textContent = `${this.currencyCode()} ${r.evpiPerPatient?.toFixed(2) || '-'}`;
+        document.getElementById('evpi-population-value').textContent = HTAOutputFormat.hasSummaryValue(r.populationEVPI) ?
+            `${this.currencyCode()} ${(r.populationEVPI / 1e6).toFixed(2)}M` : '-';
+        document.getElementById('evpi-prob-wrong').textContent = HTAOutputFormat.hasSummaryValue(r.probWrongDecision) ?
             `${(r.probWrongDecision * 100).toFixed(1)}%` : '-';
-        document.getElementById('evpi-optimal').textContent = r.optimalStrategy || '-';
+        document.getElementById('evpi-optimal').textContent = HTAOutputFormat.evpiDecision(r);
     }
 
     // ============ VALIDATION ============
@@ -1203,6 +1281,8 @@ class HTAApp {
             project: this.project,
             results: this.results,
             psa: this.psaResults,
+            evpi: this.evpiResults,
+            dsa: this.dsaResults,
             validation: this.validationResults
         };
 
@@ -1326,7 +1406,7 @@ ${v?.warnings?.length > 0 ? '\nWarnings:\n' + v.warnings.map(w => `  [${w.code}]
 Strategy Outcomes:
 ${strategies.map(([id, s]) => `
   ${s.label || id}:
-    Total Costs: £${s.total_costs?.toFixed(2) || '-'}
+    Total Costs: ${this.currencyCode()} ${s.total_costs?.toFixed(2) || '-'}
     Total QALYs: ${s.total_qalys?.toFixed(4) || '-'}
     Life Years: ${s.life_years?.toFixed(4) || '-'}
 `).join('')}
@@ -1335,9 +1415,9 @@ ${strategies.map(([id, s]) => `
                 const comp = r.incremental.comparisons[0];
                 report += `
 Incremental Analysis:
-  Incremental Costs: £${comp.incremental_costs?.toFixed(2) || '-'}
+  Incremental Costs: ${this.currencyCode()} ${comp.incremental_costs?.toFixed(2) || '-'}
   Incremental QALYs: ${comp.incremental_qalys?.toFixed(4) || '-'}
-  ICER: ${typeof comp.icer === 'number' ? `£${comp.icer.toFixed(2)}` : comp.icer || '-'}
+  ICER: ${typeof comp.icer === 'number' ? `${this.currencyCode()} ${comp.icer.toFixed(2)}` : comp.icer || '-'}
 `;
             }
         } else {
@@ -1359,22 +1439,22 @@ PSA Configuration:
   Convergence Status: ${psa.convergence?.converged ? 'Converged' : 'Not Converged'}
 
 PSA Results:
-  Mean Incremental Costs: £${s.mean_incremental_costs?.toFixed(2) || '-'}
+  Mean Incremental Costs: ${this.currencyCode()} ${s.mean_incremental_costs?.toFixed(2) || '-'}
   Mean Incremental QALYs: ${s.mean_incremental_qalys?.toFixed(4) || '-'}
-  Mean ICER: £${s.mean_icer?.toFixed(2) || '-'}
+  Mean ICER: ${this.currencyCode()} ${s.mean_icer?.toFixed(2) || '-'}
 
 95% Credible Intervals:
-  ICER Lower: £${s.ci_lower_icer?.toFixed(2) || '-'}
-  ICER Upper: £${s.ci_upper_icer?.toFixed(2) || '-'}
+  ICER Lower: ${this.currencyCode()} ${s.ci_lower_icer?.toFixed(2) || '-'}
+  ICER Upper: ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
 
 Cost-Effectiveness Probabilities:
-  P(CE) at £20,000/QALY: ${s.prob_ce_20k ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
-  P(CE) at £30,000/QALY: ${s.prob_ce_30k ? (s.prob_ce_30k * 100).toFixed(1) + '%' : '-'}
+  P(CE) at ${this.currencyCode()} 20,000/QALY: ${s.prob_ce_20k ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
+  P(CE) at ${this.currencyCode()} 30,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_30k) ? (s.prob_ce_30k * 100).toFixed(1) + '%' : '-'}
 `;
             if (psa.convergence) {
                 report += `
 Convergence Diagnostics:
-  Cost Standard Error: £${psa.convergence.costSE?.toFixed(2) || '-'}
+  Cost Standard Error: ${this.currencyCode()} ${psa.convergence.costSE?.toFixed(2) || '-'}
   QALY Standard Error: ${psa.convergence.qalySE?.toFixed(6) || '-'}
   Cost CV: ${(psa.convergence.costCV * 100)?.toFixed(2) || '-'}%
   QALY CV: ${(psa.convergence.qalyCV * 100)?.toFixed(2) || '-'}%
@@ -1393,11 +1473,11 @@ Convergence Diagnostics:
         if (evpi) {
             report += `
 EVPI Analysis:
-  Willingness-to-Pay: £${evpi.wtp?.toLocaleString() || '-'}/QALY
-  EVPI per Patient: £${evpi.evpiPerPatient?.toFixed(2) || '-'}
+  Willingness-to-Pay: ${this.currencyCode()} ${evpi.wtp?.toLocaleString() || '-'}/QALY
+  EVPI per Patient: ${this.currencyCode()} ${evpi.evpiPerPatient?.toFixed(2) || '-'}
   Population Size: ${evpi.population?.toLocaleString() || '-'}
   Time Horizon: ${evpi.years || '-'} years
-  Population EVPI: £${evpi.populationEVPI?.toLocaleString() || '-'}
+  Population EVPI: ${this.currencyCode()} ${evpi.populationEVPI?.toLocaleString() || '-'}
   Probability of Wrong Decision: ${evpi.probWrongDecision ? (evpi.probWrongDecision * 100).toFixed(1) + '%' : '-'}
   Optimal Strategy (current info): ${evpi.optimalStrategy || '-'}
 `;
@@ -1481,6 +1561,11 @@ Parameter Overrides: ${summary.parameterChanges}
                 psa: this.psaResults
             }, null, 2));
         }
+
+        // Preserve these analyses even if no deterministic run has been made.
+        if (this.psaResults) zip.file('psa.json', JSON.stringify(this.psaResults, null, 2));
+        if (this.evpiResults) zip.file('evpi.json', JSON.stringify(this.evpiResults, null, 2));
+        if (this.dsaResults) zip.file('dsa.json', JSON.stringify(this.dsaResults, null, 2));
 
         // Generate manifest
         const manifest = {

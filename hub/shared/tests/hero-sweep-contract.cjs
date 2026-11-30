@@ -6,7 +6,7 @@ const D = require('../../../shared/canonical-datasets.js');
 const H = require('../../../shared/hero-examples.js');
 // Parser citations and precise static proofs are in the lane's SWEEP.md.
 const cases = [
-  {app:'bayesian-ma', result:'#svg-host svg', kind:'effect'},
+  {app:'bayesian-ma', result:'#svg-host svg', kind:'effect', files:['bayesian-ma/input-checks.js']},
   {app:'bma-tau-priors', result:'#per-model tr', run:true, kind:'variance'},
   {app:'copas', result:'#body tr', run:true, kind:'effect', deps:['CC', 'num']},
   {app:'cross-design', result:'#results tbody tr', run:true, kind:'variance'},
@@ -74,8 +74,11 @@ function contract(c, suppliedText) {
   const parser = html.match(/^([ \t]*)function (parseStudies|parseTESE|parseTable|parse)\(text\) \{[\s\S]*?^\1\}/m)[0].trim();
   const name = parser.match(/^function (\w+)/)[1];
   const deps = (c.deps || []).map(d => declaration(html, d));
-  const parsed = vm.runInNewContext([...deps, parser, name].join('\n'),
-    { window: { AlmCopasCore: require('../../../shared/copas-core.js') } })(text);
+  // Page-local scripts the page loads before its parser (c.files, e.g. bayesian-ma/input-checks.js, whose
+  // parseStudies the page's wrapper calls) run into the same window first, as in the browser.
+  const sandbox = vm.createContext({ window: { AlmCopasCore: require('../../../shared/copas-core.js') } });
+  for (const f of c.files || []) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sandbox);
+  const parsed = vm.runInContext([...deps, parser, name].join('\n'), sandbox)(text);
   const rows = parsed.studies || parsed.rows || parsed;
   let actual, expected;
   if (c.kind === 'effect') {
