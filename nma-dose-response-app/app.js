@@ -7835,8 +7835,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         uniqueTreatments.add(treatment);
         uniqueStudies.add(study);
 
-        if (!(se > 0) || !Number.isFinite(1 / (se * se))) throw new AnalysisError("CSV row " + (i + 1) + ": positive finite SE required (not SD).", ERROR_CODES.DATA_ERROR);
-        const baseWeight = 1 / (se * se);
+        // A reference anchor (effect exactly 0 with an empty SE, as the ma-comparisons-v1 bus writes the lowest-dose arm)
+        // keeps the weight it had before F03, so bus imports are unchanged; every other row needs a positive finite SE.
+        const anchor = map.se !== -1 && String(row[map.se] == null ? "" : row[map.se]).trim() === "" && effect === 0;
+        if (!anchor && (!(se > 0) || !Number.isFinite(1 / (se * se)))) throw new AnalysisError("CSV row " + (i + 1) + ": positive finite SE required (not SD).", ERROR_CODES.DATA_ERROR);
+        const baseWeight = anchor ? 1 : 1 / (se * se);
         data.push({
           study,
           treatment,
