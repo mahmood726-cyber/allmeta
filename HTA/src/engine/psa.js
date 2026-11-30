@@ -1086,8 +1086,8 @@ class PSAEngine {
         const pCE2 = this.computeProbCE(secondHalfCosts, secondHalfQalys, wtp);
 
         // Calculate relative changes
-        const costChange = meanCost1 !== 0 ? Math.abs((meanCost2 - meanCost1) / meanCost1) : 0;
-        const qalyChange = meanQaly1 !== 0 ? Math.abs((meanQaly2 - meanQaly1) / meanQaly1) : 0;
+        const costChange = meanCost1 !== 0 ? Math.abs((meanCost2 - meanCost1) / meanCost1) : (meanCost2 === 0 ? 0 : Infinity);
+        const qalyChange = meanQaly1 !== 0 ? Math.abs((meanQaly2 - meanQaly1) / meanQaly1) : (meanQaly2 === 0 ? 0 : Infinity);
         const pCEChange = Math.abs(pCE2 - pCE1);
 
         const converged = costChange < threshold &&

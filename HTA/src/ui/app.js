@@ -1051,13 +1051,13 @@ class HTAApp {
         document.getElementById('conv-status').textContent = conv.converged ? 'Converged' : 'Not Converged';
         document.getElementById('conv-status').style.color = conv.converged ? 'var(--success)' : 'var(--error)';
 
-        document.getElementById('conv-cost-se').textContent = conv.costSE ? `${this.currencyCode()} ${conv.costSE.toFixed(2)}` : '-';
-        document.getElementById('conv-qaly-se').textContent = conv.qalySE ? conv.qalySE.toFixed(6) : '-';
+        document.getElementById('conv-cost-se').textContent = Number.isFinite(conv.monte_carlo_se?.costs) ? `${this.currencyCode()} ${conv.monte_carlo_se?.costs.toFixed(2)}` : '-';
+        document.getElementById('conv-qaly-se').textContent = Number.isFinite(conv.monte_carlo_se?.qalys) ? conv.monte_carlo_se?.qalys.toFixed(6) : '-';
 
         const warningEl = document.getElementById('conv-warning');
         if (!conv.converged) {
             warningEl.style.display = 'block';
-            warningEl.textContent = `Warning: PSA may not have converged. Consider running more iterations. Cost CV: ${(conv.costCV * 100).toFixed(2)}%, QALY CV: ${(conv.qalyCV * 100).toFixed(2)}%`;
+            warningEl.textContent = conv.recommendation || 'PSA stability has not been established.';
         } else {
             warningEl.style.display = 'none';
         }
@@ -1349,6 +1349,7 @@ class HTAApp {
         const r = this.results;
         const psa = this.psaResults;
         const evpi = this.evpiResults;
+        const settings = this.engines?.[p.model?.type]?.getSettings?.(p) || p.settings || {};
 
         let report = `
 ================================================================================
@@ -1367,13 +1368,13 @@ Author: ${p.metadata?.author || '-'}
 ================================================================================
 
 Model Type: ${p.model?.type || 'Unknown'}
-Time Horizon: ${p.settings?.time_horizon || '-'} years
-Cycle Length: ${p.settings?.cycle_length || '-'} years
-Starting Age: ${p.settings?.starting_age || '-'} years
-Discount Rate (Costs): ${((p.settings?.discount_rate_costs || 0) * 100).toFixed(1)}%
-Discount Rate (QALYs): ${((p.settings?.discount_rate_qalys || 0) * 100).toFixed(1)}%
-Half-Cycle Correction: ${describeWithinCycle(p.settings?.half_cycle_correction)}
-Perspective: NHS & PSS (assumed)
+Time Horizon: ${settings.time_horizon || '-'} years
+Cycle Length: ${settings.cycle_length || '-'} years
+Starting Age: ${settings.starting_age ?? '-'} years
+Discount Rate (Costs): ${((settings.discount_rate_costs || 0) * 100).toFixed(1)}%
+Discount Rate (QALYs): ${((settings.discount_rate_qalys || 0) * 100).toFixed(1)}%
+Half-Cycle Correction: ${describeWithinCycle(settings.half_cycle_correction)}
+Perspective: ${p.settings?.perspective || 'Not specified'}
 
 Health States: ${Object.keys(p.states || {}).length}
 ${Object.entries(p.states || {}).map(([id, s]) => `  - ${id}: ${s.label} (${s.type})`).join('\n')}
@@ -1455,10 +1456,8 @@ Cost-Effectiveness Probabilities:
             if (psa.convergence) {
                 report += `
 Convergence Diagnostics:
-  Cost Standard Error: ${this.currencyCode()} ${psa.convergence.costSE?.toFixed(2) || '-'}
-  QALY Standard Error: ${psa.convergence.qalySE?.toFixed(6) || '-'}
-  Cost CV: ${(psa.convergence.costCV * 100)?.toFixed(2) || '-'}%
-  QALY CV: ${(psa.convergence.qalyCV * 100)?.toFixed(2) || '-'}%
+  Cost Standard Error: ${this.currencyCode()} ${psa.convergence.monte_carlo_se?.costs?.toFixed(2) || '-'}
+  QALY Standard Error: ${psa.convergence.monte_carlo_se?.qalys?.toFixed(6) || '-'}
 `;
             }
         } else {
@@ -1477,10 +1476,10 @@ EVPI Analysis:
   Willingness-to-Pay: ${this.currencyCode()} ${evpi.wtp?.toLocaleString() || '-'}/QALY
   EVPI per Patient: ${this.currencyCode()} ${evpi.evpiPerPatient?.toFixed(2) || '-'}
   Population Size: ${evpi.population?.toLocaleString() || '-'}
-  Time Horizon: ${evpi.years || '-'} years
+  Time Horizon: ${evpi.timeHorizon ?? '-'} years
   Population EVPI: ${this.currencyCode()} ${evpi.populationEVPI?.toLocaleString() || '-'}
   Probability of Wrong Decision: ${evpi.probWrongDecision ? (evpi.probWrongDecision * 100).toFixed(1) + '%' : '-'}
-  Optimal Strategy (current info): ${evpi.optimalStrategy || '-'}
+  Optimal Strategy (current info): ${HTAOutputFormat.evpiDecision(evpi)}
 `;
         } else {
             report += '\n  [No EVPI analysis available - run EVPI calculation first]\n';
@@ -1488,14 +1487,14 @@ EVPI Analysis:
 
         report += `
 ================================================================================
-6. NICE REFERENCE CASE COMPLIANCE
+6. CONFIGURED SETTINGS (not a compliance assessment)
 ================================================================================
 
-Discount Rate Costs: ${p.settings?.discount_rate_costs === 0.035 ? 'COMPLIANT (3.5%)' : `NON-COMPLIANT (${(p.settings?.discount_rate_costs * 100).toFixed(1)}%)`}
-Discount Rate QALYs: ${p.settings?.discount_rate_qalys === 0.035 ? 'COMPLIANT (3.5%)' : `NON-COMPLIANT (${(p.settings?.discount_rate_qalys * 100).toFixed(1)}%)`}
-Half-Cycle Correction: ${describeWithinCycle(p.settings?.half_cycle_correction)}
-PSA Iterations: ${psa?.iterations >= 10000 ? `COMPLIANT (${psa.iterations})` : `${psa?.iterations || 'N/A'} (minimum 10,000 recommended)`}
-Time Horizon: ${p.settings?.time_horizon >= 20 ? 'ADEQUATE' : 'May be insufficient for lifetime analysis'}
+Discount Rate Costs: ${(settings.discount_rate_costs * 100).toFixed(1)}%
+Discount Rate QALYs: ${(settings.discount_rate_qalys * 100).toFixed(1)}%
+Within-cycle convention: ${describeWithinCycle(settings.half_cycle_correction)}
+PSA Iterations: ${psa?.iterations || 'N/A'}
+These settings alone do not establish appraisal suitability.
 
 ================================================================================
 7. AUDIT TRAIL
