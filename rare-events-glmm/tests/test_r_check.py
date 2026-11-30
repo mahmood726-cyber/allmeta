@@ -111,9 +111,9 @@ def test_rscript_prints_match(driven, tmp_path, cid):
     assert m and m.group(1) == m.group(2) and int(m.group(2)) == 11, "\n".join(lines[-20:])
 
 
-@pytest.mark.xfail(strict=True, reason="REQUIREMENT: the page's k and log-OR must equal metafor rma.glmm, which drops "
-                   "double-zero studies (k 5, log-OR -0.9935); the page keeps the double-zero study (k 6, log-OR -0.9942). "
-                   "The fix is held because it changes displayed numbers (lane pa4 report).")
+# REQUIREMENT: the page's k and log-OR must equal metafor rma.glmm, which drops double-zero studies (k 5,
+# log-OR -0.9935). Until lane p30z the page kept the double-zero study (k 6, log-OR -0.9942) and this test was a
+# strict xfail (lane pa4); the engine now applies drop00 and names the removed study.
 def test_rscript_double_zero_study(driven, tmp_path):
     lines = run_r(tmp_path, "pasted00-UMFS", driven["pasted00-UMFS"]["script"])
     m = re.fullmatch(r"MATCH (\d+)/(\d+)", lines[-1])

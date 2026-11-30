@@ -115,7 +115,11 @@ def test_interval_with_single_arm_is_skipped():
         {"study": "s9", "treatment": "A", "interval": "2", "events": 5, "ptime": 300},  # lone arm
     ]
     r = _run(f"S.fit({json.dumps(rows)}, {{model:'fe'}})")
-    assert r["intervalIds"] == ["1"]  # interval 2 (single arm) dropped
+    # L05: the old assertion encoded silent omission. Keep the interval as an explicit refusal.
+    assert r["intervalIds"] == ["1", "2"]
+    assert "2" not in r["intervals"]
+    assert any("interval 2: no contrasts" in warning for warning in r["warnings"])
+    assert any("single arm" in warning and "interval 2" in warning for warning in r["warnings"])
 
 
 def test_numeric_interval_labels_sort_numerically():

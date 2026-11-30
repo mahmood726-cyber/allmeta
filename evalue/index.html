@@ -62,6 +62,7 @@
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="layout.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/evalue.js"></script>
 </head>
@@ -101,6 +102,7 @@
         <label><span class="lbl">Unexposed, event</span><input id="n01" type="number" step="any" min="0"></label>
         <label><span class="lbl">Unexposed, no event</span><input id="n00" type="number" step="any" min="0"></label>
       </div>
+      <label id="grp-grid" hidden><span class="lbl">RD grid step (optional)</span><input id="grid" type="number" step="any" min="0" placeholder="0.0001"><span class="hint">Blank = 0.0001; positive finite step. The browser search cap still applies.</span></label>
       <label id="grp-true"><span class="lbl">True value (optional)</span><input id="truev" type="number" step="any" aria-describedby="true-hint"><span class="hint" id="true-hint">Blank = the null (1 for ratios, 0 for d or a risk difference). A non-null value gives the E-value to move the estimate and CI to it, as EValue's <code>true</code> argument; for a regression coefficient it is on the standardised-difference (d) scale, as in <code>evalues.OLS</code>.</span></label>
       <label class="check"><input id="rare" type="checkbox"> Rare outcome (&lt;~15%) — affects OR/HR → RR mapping</label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.6rem">Compute E-value</button>
@@ -116,6 +118,8 @@
       <p id="refusal-status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></p>
       <h2 style="margin-top:0.7rem">On the risk-ratio scale</h2>
       <svg id="plot" viewBox="0 0 600 150" role="img" aria-label="Observed risk ratio (its reciprocal, 1/RR, for a protective effect) and E-value on a log scale"></svg>
+      <div class="rcheck-row"><button type="button" id="btn-download-json" class="primary">Download result JSON</button><button type="button" id="btn-download-svg" class="primary">Download plot SVG</button></div>
+      <p id="export-status" class="rcheck-hint" role="status" aria-live="polite"></p>
       <h2 style="margin-top:1rem">Check these numbers in R</h2>
       <p class="rcheck-hint">One R script, written from the inputs above, recomputes every number in the table with the R package EValue and ends with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
       <div class="rcheck-row">
@@ -164,7 +168,7 @@
       var rd = measure === "RD", ols = measure === "OLS", smd = measure === "SMD";
       show("grp-point", !rd); show("grp-lo", !rd && !ols); show("grp-hi", !rd && !ols);
       show("grp-reg", smd || ols); show("grp-se", smd || ols); show("grp-sd", ols); show("grp-delta", ols);
-      show("grp-rd", rd);
+      show("grp-rd", rd); show("grp-grid", rd);
     }
 
     // Non-null true value, SMD with a standard error, regression coefficient and
@@ -183,7 +187,10 @@
             throw new RangeError("cell counts must be whole numbers of 0 or more.");
           if (tv !== null && !(tv > -1 && tv < 1))
             throw new RangeError("a risk-difference true value must lie between -1 and 1 (exclusive).");
-          r = E.eValuesRD(c[0], c[1], c[2], c[3], { "true": tv });
+          var grid = num("grid");
+          if (grid !== null && !(Number.isFinite(grid) && grid > 0))
+            throw new RangeError("the RD grid step must be a positive finite number.");
+          r = E.eValuesRD(c[0], c[1], c[2], c[3], { "true": tv, grid: grid });
           rows = "<tr><td>Risk difference (95% CI)</td><td><code>" + fmt(r.rd) + "</code> (CI <code>" + fmt(r.rdLo) + "</code>&ndash;<code>" + fmt(r.rdHi) + "</code>)</td></tr>"
             + "<tr><td>Bias factor to reach the true value</td><td><code>" + fmt(r.biasFactor) + "</code></td></tr>";
           what = "risk difference";
@@ -331,13 +338,14 @@
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
-    ["measure", "point", "lo", "hi", "rare", "se", "sd", "delta", "truev", "n11", "n10", "n01", "n00"].forEach(function (id) {
+    ["measure", "point", "lo", "hi", "rare", "se", "sd", "delta", "truev", "n11", "n10", "n01", "n00", "grid"].forEach(function (id) {
       document.getElementById(id).addEventListener("input", run);
       document.getElementById(id).addEventListener("change", run);
     });
     run();
   </script>
 <script src="r-check.js"></script>
+<script src="result-export.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

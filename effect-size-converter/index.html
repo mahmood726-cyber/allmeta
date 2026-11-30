@@ -263,6 +263,32 @@
       <div id="alm-export-mount" style="margin-top:0.5rem;"></div>
       <div id="ai-host"></div>
     </section>
+    <section class="panel results" id="esplus-panel" aria-labelledby="esplus-h" style="grid-column:1 / -1">
+      <h2 id="esplus-h">From study data (one study, metafor escalc)</h2>
+      <p class="hint" style="margin:0 0 0.6rem">Effect size and sampling variance from one study's raw data, with metafor::escalc's defaults (vtype "LS"; 1/2 added to every cell of a table, or to both event counts, only when one is zero) and Wald 95% limits as in summary.escalc. Independent of the conversion table above.</p>
+      <label style="max-width:28rem">
+        <span class="lbl">Measure (from study data)</span>
+        <select id="esp-measure" aria-label="Measure (from study data)">
+          <option value="OR">OR: log odds ratio (2&times;2 counts)</option>
+          <option value="RR">RR: log risk ratio (2&times;2 counts)</option>
+          <option value="RD">RD: risk difference (2&times;2 counts)</option>
+          <option value="PETO">PETO: Peto log odds ratio (2&times;2 counts)</option>
+          <option value="IRR">IRR: log incidence rate ratio (events, person-time)</option>
+          <option value="IRD">IRD: incidence rate difference (events, person-time)</option>
+          <option value="MD">MD: mean difference, unequal variances (means, SDs, n)</option>
+          <option value="ROM">ROM: log ratio of means (means, SDs, n)</option>
+          <option value="COR">COR: Pearson correlation (r, n)</option>
+          <option value="ZCOR">ZCOR: Fisher r-to-z (r, n)</option>
+        </select>
+      </label>
+      <div id="esp-inputs" class="grid-2" style="max-width:40rem"></div>
+      <button type="button" id="btn-esp" class="primary">Compute from study data</button>
+      <div id="esp-msg" role="status" aria-live="polite" style="margin-top:0.6rem"></div>
+      <table aria-label="Effect size from study data">
+        <thead><tr><th scope="col">Scale</th><th scope="col">Estimate (yi)</th><th scope="col">SE</th><th scope="col">Variance (vi)</th><th scope="col">95% CI</th></tr></thead>
+        <tbody id="esp-body"></tbody>
+      </table>
+    </section>
   </main>
   <footer>
     References: Borenstein et al., <em>Introduction to Meta-Analysis</em> (2009); Hedges (1981); <a href="https://wviechtb.github.io/metafor/reference/escalc.html">metafor::escalc(SMD, vtype="LS")</a> and <a href="https://wviechtb.github.io/metafor/reference/cmicalc.html">metafor::cmicalc(exact)</a>. The logit constant <code>√3/π ≈ 0.5513</code> (Hasselblad &amp; Hedges, 1995) relates OR and a latent continuous SMD under distributional assumptions. There is <strong>no general HR/IRR-to-OR conversion</strong>. SE is on the log scale for ratios.
@@ -1020,6 +1046,7 @@
     }
   })();
   </script>
+<script src="es-plus.js"></script>
 <script src="r-check.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 

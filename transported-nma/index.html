@@ -135,15 +135,43 @@
     // Whole-field decimal numbers only: parseFloat prefix-parsed "-0.889oops" as -0.889 and "31abc" as 31.
     var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function num(s) { s = (s == null ? "" : String(s)).trim(); return NUM.test(s) ? Number(s) : NaN; }
+    // Split on commas and tabs outside "double quotes" ("" inside quotes is one "); a quote opens quoting only at
+    // the START of a field, so a quote inside a label (A"B) stays a literal character, as before. Trailing empty
+    // fields are dropped ("S1," is "S1"). f.quoted[j]: field j was quoted; f.open: an opening quote never closed.
+    function fields(t) {
+      var out = [], quoted = [], cur = "", q = false, wasQ = false;
+      for (var j = 0; j < t.length; j++) {
+        var c = t[j];
+        if (q) { if (c !== '"') cur += c; else if (t[j + 1] === '"') { cur += '"'; j++; } else q = false; }
+        else if (c === '"' && !wasQ && cur.trim() === "") { q = true; wasQ = true; cur = ""; }
+        else if (c === "," || c === "\t") { out.push(cur.trim()); quoted.push(wasQ); cur = ""; wasQ = false; }
+        else cur += c;
+      }
+      out.push(cur.trim()); quoted.push(wasQ);
+      while (out.length > 1 && out[out.length - 1] === "" && !quoted[out.length - 1]) { out.pop(); quoted.pop(); }
+      out.quoted = quoted; out.open = q;
+      return out;
+    }
+    // An unquoted number in the first non-empty field after the last numeric field means a comma inside a
+    // number: "0,4, 0,1", "0,4, 0.1", "1,200, 0.5" and "0.5, 1,200" all split into one number too many.
+    function strayNumber(f, from) {
+      for (var j = from; j < f.length; j++) if (f[j] !== "") return !f.quoted[j] && NUM.test(f[j]);
+      return false;
+    }
+    var COMMA_NUM = "a number after the last column: a comma inside a number (0,55 or 1,200)? Use a decimal point and no thousands separator";
     function parseContrasts(text) {
       var rows = [], labels = [], idx = Object.create(null), trtSet = Object.create(null), errs = [];
       String(text || "").split(/\r?\n/).forEach(function (l, i) {
         var t = l.trim(); if (!t || t[0] === "#") return;
-        var f = t.split(/[,\t]/).map(function (s) { return s.trim(); });
+        var f = fields(t);
+        if (f.open) { errs.push("line " + (i + 1) + ": a double quote is not closed"); return; }
         if (f.length < 5) { errs.push("line " + (i + 1) + ": need study, trtA, trtB, effect, SE"); return; }
         var study = f[0], a = f[1], b = f[2], yi = num(f[3]), sei = num(f[4]);
         if (!study || !a || !b) { errs.push("line " + (i + 1) + ": missing label"); return; }
         if (!Number.isFinite(yi) || !Number.isFinite(sei) || sei <= 0) { errs.push("line " + (i + 1) + ": bad effect/SE"); return; }
+        // "S1, A, B, 0,4, 0,1" was once fitted as effect 0, SE 4 (the rest ignored), with nothing said. Text
+        // after the SE is still ignored; a number there is refused.
+        if (strayNumber(f, 5)) { errs.push("line " + (i + 1) + ": " + COMMA_NUM); return; }
         if (idx[study] == null) { idx[study] = labels.length; labels.push(study); }
         trtSet[a] = trtSet[b] = true;
         rows.push({ trtA: a, trtB: b, yi: yi, sei: sei, study: idx[study], _label: study });
@@ -154,13 +182,16 @@
     function parseCov(text, idx) {
       var lines = String(text || "").split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s && s[0] !== "#"; });
       if (lines.length < 2) return { studies: null, errors: ["covariates: need a header row and ≥1 study row"], names: [] };
-      var head = lines[0].split(/[,\t]/).map(function (s) { return s.trim(); });
+      var head = fields(lines[0]);
       var names = head.slice(1);
       var studies = [], errs = [];
       var byLabel = Object.create(null);
       for (var i = 1; i < lines.length; i++) {
-        var f = lines[i].split(/[,\t]/).map(function (s) { return s.trim(); });
+        var f = fields(lines[i]);
         var lab = f[0], cov = {};
+        // "S1, 55, 0,5" under "study, age, female" was once read as female = 0 (the "5" ignored), with nothing said.
+        if (f.open) errs.push("study '" + lab + "': a double quote is not closed");
+        else if (strayNumber(f, names.length + 1)) errs.push("study '" + lab + "': " + COMMA_NUM);
         for (var j = 0; j < names.length; j++) {
           var raw = f[j + 1] == null ? "" : f[j + 1], v = num(raw);
           if (Number.isFinite(v)) cov[names[j]] = v;
@@ -181,6 +212,7 @@
       var t = {};
       String(text || "").split(/[,;]/).forEach(function (p) {
         var m = p.split(/[=:]/); if (m.length === 2) { var k = m[0].trim(), v = num(m[1]); if (k && Number.isFinite(v)) t[k] = v; else if (k) bad.push(k); }
+        else if (p.trim()) bad.push(p.trim());   // "female=0,55" splits off "55": a comma inside a number, never dropped
       });
       return t;
     }
@@ -204,7 +236,7 @@
       var pcov = parseCov($("f-cov").value, pc.idx);
       if (!pcov.studies || pcov.errors.length) { host.innerHTML = '<p class="hint">' + (pcov.errors || ["covariate error"]).map(esc).join("<br>") + "</p>"; return; }
       var badTarget = [], target = parseTarget($("f-target").value, badTarget);
-      if (badTarget.length) { host.innerHTML = '<p class="hint">Target: ' + badTarget.map(esc).join(", ") + ' is not a plain number.</p>'; return; }
+      if (badTarget.length) { host.innerHTML = '<p class="hint">Target: ' + badTarget.map(esc).join(", ") + ' is not a plain number (name=value; decimal point, no comma inside a number).</p>'; return; }
       if (!Object.keys(target).length) { host.innerHTML = '<p class="hint">Enter a target profile, e.g. <code>age=72</code>.</p>'; return; }
 
       // order treatments with the chosen reference first
