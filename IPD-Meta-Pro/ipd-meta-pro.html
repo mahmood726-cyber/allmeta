@@ -645,7 +645,7 @@
 
                                 <option value="FE">Fixed Effect (Inverse Variance)</option>
 
-                                <option value="REML">REML (Restricted Maximum Likelihood)</option>
+                                <option value="REML" selected>REML (Restricted Maximum Likelihood)</option>
 
                                 <option value="DL">DerSimonian-Laird</option>
 
@@ -38047,6 +38047,51 @@ function ipdReadAnalysisFormSettings() {
  return out;
 }
 
+// L07: refuse malformed events before fitting; report input row numbers and mapped fields.
+// One-stage input contract: never turn absent numeric cells into zero or recode an unknown arm.
+function ipdOneStageInputIssues(data, outcomeVar, treatmentVar, studyVar, covariates, binary) {
+ const issues = [];
+ const numeric = v => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v));
+ const arm = v => {
+  if (v === true || v === false) return true;
+  if (numeric(v) && (Number(v) === 0 || Number(v) === 1)) return true;
+  return typeof v === 'string' && /^(treatment|treated|tx|active|control|placebo)$/i.test(v.trim());
+ };
+ (data || []).forEach((row, i) => {
+  const bad = (field, reason) => issues.push('row ' + (i + 1) + ', ' + field + ': ' + reason);
+  if (binary ? ![0, 1, '0', '1', true, false].includes(row[outcomeVar]) : !numeric(row[outcomeVar])) bad(outcomeVar, binary ? 'expected binary 0/1' : 'expected a finite number');
+  if (!arm(row[treatmentVar])) bad(treatmentVar, 'unsupported treatment code');
+  const sid = row[studyVar];
+  if (sid == null || (typeof sid === 'string' && !sid.trim())) bad(studyVar, 'missing study label');
+  (covariates || []).forEach(field => { if (!numeric(row[field])) bad(field, 'expected a finite number'); });
+ });
+ if (!issues.length && data && data.length) {
+  if (new Set(data.map(row => String(row[studyVar]))).size < 2) issues.push('At least 2 studies required');
+  if (new Set(data.map(row => parseBinary(row[treatmentVar]))).size < 2) issues.push('Both treatment arms are required');
+ }
+ return issues;
+}
+
+function ipdMainInputIssues(rows, cfg) {
+ const issues = [];
+ rows.forEach((row, i) => {
+  [cfg.studyVar, cfg.treatmentVar].forEach(field => {
+   const value = row[field];
+   if (value == null || (typeof value === 'string' && !value.trim())) {
+    issues.push('row ' + (i + 1) + ', ' + field + ': missing study or treatment label');
+   }
+  });
+  if (cfg.outcomeType === 'continuous' && !Number.isFinite(row[cfg.eventVar])) {
+   issues.push('row ' + (i + 1) + ' (' + String(row[cfg.studyVar]) + '), ' + cfg.eventVar + ': expected a finite numeric outcome');
+  }
+  if ((cfg.outcomeType === 'binary' || cfg.outcomeType === 'survival') &&
+      row[cfg.eventVar] !== 0 && row[cfg.eventVar] !== 1) {
+   issues.push('row ' + (i + 1) + ' (' + String(row[cfg.studyVar]) + '), ' + cfg.eventVar + ': expected numeric 0 or 1');
+  }
+ });
+ return issues;
+}
+
 function runAnalysis() {
 
  // Prevent concurrent analysis requests
@@ -38207,6 +38252,13 @@ function runAnalysis() {
  return;
  }
 
+ // Refuse input before changing settings belonging to the last successful fit.
+ const inputIssues = ipdMainInputIssues(APP.data, ipdFormAnalysisConfig());
+ if (inputIssues.length) {
+ showNotification('Analysis refused: ' + inputIssues.join('; '), 'error');
+ return;
+ }
+
  // Save config values
 
  APP.config.studyVar = document.getElementById('varStudy').value;
@@ -38276,6 +38328,7 @@ function runAnalysis() {
  const studies = [...new Set(APP.data.map(d => d[APP.config.studyVar]))];
 
  const studyResults = [];
+ const excludedStudies = [];
 
 
 
@@ -38292,6 +38345,10 @@ function runAnalysis() {
 
 
  let effect, variance, se;
+ if (APP.config.outcomeType === 'continuous' && (treat1.length < 2 || treat0.length < 2)) {
+  excludedStudies.push({ study: studyId, n: studyData.length, reason: 'continuous analysis requires at least 2 observations in each arm (treatment: ' + treat1.length + ', control: ' + treat0.length + ')' });
+  return;
+ }
  const est = ipdStudyEstimate(studyData, APP.config, armMapping);
 
  effect = est.effect;
@@ -38334,6 +38391,12 @@ function runAnalysis() {
 
 
 
+ if (excludedStudies.length) showNotification('Excluded from fit: ' + excludedStudies.map(s => String(s.study) + ': ' + s.reason).join('; '), 'warning');
+ if (studyResults.length < 2) {
+  showNotification('Analysis refused: fewer than 2 studies remain after exclusions.', 'error');
+  return;
+ }
+
  const effects = studyResults.map(s => s.effect);
 
  const variances = studyResults.map(s => s.variance);
@@ -38364,7 +38427,7 @@ function runAnalysis() {
 
  // Edge case: Check for extreme/invalid variances with explicit study reporting
 
- const invalidStudies = studyResults.filter(s => s.variance == null || isNaN(s.variance) || s.variance <= 0 || !isFinite(s.variance));
+ const invalidStudies = studyResults.filter(s => !Number.isFinite(s.effect) || !Number.isFinite(s.variance) || s.variance < MetaAnalysis.MIN_VARIANCE);
 
  if (invalidStudies.length > 0) {
 
@@ -38380,7 +38443,8 @@ function runAnalysis() {
 
  });
 
- showNotification('⚠️ ' + invalidStudies.length + ' studies have invalid/zero variance (' + studyNames + ') and will use fallback estimation', 'warning');
+ showNotification('Analysis refused: invalid effect or variance below the supported floor (' + studyNames + '). Check data or rescale the outcome.', 'error');
+ return;
 
  }
 
@@ -38438,10 +38502,11 @@ function runAnalysis() {
  APP.results = normalizeResultsSchema({
 
  studies: studyResults,
+ excludedStudies: excludedStudies,
 
  pooled: result,
 
- pi: MetaAnalysis.predictionInterval(result, APP.config.confLevel)
+ pi: selectedMethod === 'FE' ? null : MetaAnalysis.predictionInterval(result, APP.config.confLevel)
 
  });
  APP.lastResults = APP.results;
@@ -39084,6 +39149,7 @@ function updateResults() {
  </tr>`;
 
  }).join('');
+ tbody.innerHTML += (r.excludedStudies || []).map(s => `<tr><td>${escapeHTML(String(s.study))}</td><td>${s.n}</td><td colspan="5">Excluded: ${escapeHTML(s.reason)}</td></tr>`).join('');
 
 
 
@@ -39942,6 +40008,8 @@ function exportPDF() {
  ' | ' + (Number.isFinite(weight) ? ((weight * 100).toFixed(1) + '%') : 'NA');
  writeWrapped(row, { fontSize: 8, lineGap: 4.5 });
  });
+
+ (APP.results.excludedStudies || []).forEach(s => writeWrapped(String(s.study) + ' | Excluded: ' + s.reason, { fontSize: 8, lineGap: 4.5 }));
 
  writeSection('Reporting Completeness and Governance');
  const completenessRows = [
@@ -40848,6 +40916,8 @@ function generateReport() {
  }).join('')}
  </tbody>
  </table>
+
+ ${(APP.results.excludedStudies || []).map(s => '<p>' + esc(String(s.study)) + ': Excluded: ' + esc(s.reason) + '</p>').join('')}
 
  <h2>Heterogeneity</h2>
  <p>Q = ${reportingFormatNumber(pooled.Q, 2)}, df = ${Number.isFinite(Number(pooled.df)) ? Number(pooled.df) : 'NA'}, p = ${reportingFormatNumber(pooled.pQ, 4)}</p>
@@ -72985,6 +73055,8 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
 
     try {
         covariates = covariates || [];
+        const inputIssues = ipdOneStageInputIssues(data, outcomeVar, treatmentVar, clusterVar, covariates, false);
+        if (inputIssues.length) return { error: 'One-stage IPD refused: ' + inputIssues.join('; ') };
 
         function invert2x2(mat) {
             var a = Number(mat && mat[0] && mat[0][0]);
@@ -74333,6 +74405,18 @@ function runClusteredIPDAnalysis() {
     const clusterVar = document.getElementById('ipdClusterVar').value;
 
     const method = document.getElementById('ipdMethod').value;
+    // These runners fit Gaussian outcomes; binary and survival endpoints are unsupported.
+    const cfgNow = ipdFormAnalysisConfig();
+    const outVals = APP.currentData.map(r => r[outcomeVar])
+        .filter(v => v != null && String(v).trim() !== '').map(Number).filter(Number.isFinite);
+    const binaryOutcome = outVals.length > 0 && outVals.every(v => v === 0 || v === 1);
+    const survivalPart = cfgNow.outcomeType === 'survival' && (outcomeVar === cfgNow.eventVar || outcomeVar === cfgNow.timeVar);
+    if (binaryOutcome || survivalPart) {
+        document.getElementById('clusteredIPDResults').innerHTML = '<p style="color:var(--accent-danger);">The Clustered IPD dialog fits continuous-outcome (Gaussian) models only. ' + (binaryOutcome ? 'The outcome "' + escapeHTML(outcomeVar) + '" is a 0/1 variable' : 'The outcome is part of a time-to-event outcome') + '; it is not analysed here.</p>';
+        document.getElementById('clusteredIPDDiagnostics').style.display = 'none';
+        return;
+    }
+
 
 
 
@@ -77443,15 +77527,14 @@ function displayValidationResults(results) {
             continue;
           }
 
-          // Check data edge cases (k < 3 for prediction interval scenarios)
+          // Check data edge cases (k < 2 for prediction interval scenarios)
           if (sc.id && (sc.id === 'ref_pi' || sc.id === 'cur_pi')) {
-            var kStudies = (typeof APP !== 'undefined' && APP && APP.results && APP.results.studies)
-              ? APP.results.studies.length : (mode === 'reference' ? 13 : 0);
-            if (kStudies < 3) {
+            var kStudies = rCheckPiStudies(sc);
+            if (kStudies < 2) {
               tierResults.push({
                 scenario:   sc,
                 status:     'skip',
-                skipReason: 'Need k≥3 for prediction interval.'
+                skipReason: 'Need k≥2 for prediction interval.'
               });
               overallSkipCount++;
               continue;
@@ -77522,7 +77605,7 @@ function displayValidationResults(results) {
         : (overallPassCount + '/' + overallTotalCount + ' PASS' +
            (overallNotCheckedCount > 0 ? ', ' + overallNotCheckedCount + ' NOT CHECKED' : '') +
            (overallSkipCount  > 0 ? ', ' + overallSkipCount  + ' skipped'  : '') +
-           (overallROnlyCount > 0 ? ' (' + (overallTotalCount - overallROnlyCount) + ' verified, ' + overallROnlyCount + ' R-only)' : ''));
+           (overallROnlyCount > 0 ? '; ' + overallROnlyCount + ' R-only quantit' + (overallROnlyCount === 1 ? 'y' : 'ies') + ' not compared' : ''));
 
       var summaryColor = (overallTotalCount > 0 && overallPassCount === overallTotalCount)
         ? 'var(--accent-success,#2e7d32)'
@@ -77585,7 +77668,7 @@ function displayValidationResults(results) {
       if (webrProgressText) webrProgressText.textContent = 'Done — ' + overallText;
       if (webrStatusBadge) {
         var allPass = overallTotalCount > 0 && overallPassCount === overallTotalCount;
-        webrStatusBadge.textContent = allPass ? 'All PASS' : overallText;
+        webrStatusBadge.textContent = (allPass && overallSkipCount === 0 && overallNotCheckedCount === 0) ? 'All PASS' : overallText;
         webrStatusBadge.style.background = allPass
           ? 'var(--accent-success,#2e7d32)'
           : 'var(--accent-danger,#c62828)';
@@ -78096,8 +78179,8 @@ function displayValidationResults(results) {
           ? 'No R code generated: no prediction interval under a common-effect (FE) model.'
           : 'No R code generated (data not available or insufficient studies).';
       }
-      else if ((sc.id === 'ref_pi' || sc.id === 'cur_pi') && rCheckPiStudies(sc) < 3) why = 'Need k>=3 for prediction interval.';
-      if (!why && sc.source === 'current' && rCheckCurrentUnknownWhy) why = 'Not checked: ' + rCheckCurrentUnknownWhy + '.';
+      else if ((sc.id === 'ref_pi' || sc.id === 'cur_pi') && rCheckPiStudies(sc) < 2) why = 'Need k>=2 for prediction interval.';
+      if (sc.source === 'current' && rCheckCurrentUnknownWhy) why = 'Not checked: ' + rCheckCurrentUnknownWhy + '.';
       var jsErr = null;
       if (!why) {
         try { js = sc.getJSValues ? sc.getJSValues() : null; } catch (e) { jsErr = (e && e.message) || String(e); }
@@ -78672,7 +78755,8 @@ function displayValidationResults(results) {
           se:     exp.se,
           tau2:   exp.tau2,
           i2:     exp.I2,
-          Q:      exp.Q
+          Q:      exp.Q,
+          pQ:     AlmTail.pchisqUpper(exp.Q, BENCHMARK_DATASETS.bcg.studies.length - 1)
         };
       },
       getRCode: function() {
@@ -79091,7 +79175,7 @@ function displayValidationResults(results) {
           '# leaveOneOutAnalysis() pools by DerSimonian-Laird whatever method is selected, so R uses DL',
           'res  <- rma(yi=yi, vi=vi, method="DL", level=' + conf + ')',
           'loo  <- leave1out(res)',
-          'list(loo_count=nrow(loo), loo_first_est=as.numeric(loo$estimate[1]))'
+          'list(loo_count=length(loo$estimate), loo_first_est=as.numeric(loo$estimate[1]))'
         ].join('\n');
       },
       tolerances: { loo_count: 0, loo_first_est: 0.001 }
@@ -79195,7 +79279,7 @@ function displayValidationResults(results) {
         var pi = APP.results.pi;
         if (!pi) {
           var studies = APP.results.studies;
-          if (!studies || studies.length < 3) return null;
+          if (!studies || studies.length < 2) return null;
           var effects = studies.map(function(s) { return studyYi(s); });
           var variances = studies.map(function(s) { return studyVi(s); });
           var method = (APP.config && APP.config.reMethod) ? APP.config.reMethod : 'REML';
@@ -79215,7 +79299,7 @@ function displayValidationResults(results) {
       getRCode: function() {
         if (typeof APP === 'undefined' || !APP || !APP.results || !APP.results.studies) return null;
         var studies = APP.results.studies;
-        if (studies.length < 3) return null;
+        if (studies.length < 2) return null;
         var conf = safeConfLevel();
         var method = (APP.config && APP.config.reMethod) ? APP.config.reMethod : 'REML';
         if (method === 'FE') return null; // no prediction interval under a common-effect model
@@ -79470,6 +79554,8 @@ function displayValidationResults(results) {
    */
   function compareResults(jsValues, rValues, tolerances, transform) {
     var rows = [];
+    const finite = value => typeof value === 'number' && Number.isFinite(value);
+    const hasComparison = jsValues != null && Object.keys(tolerances || {}).some(key => finite(jsValues[key]) && finite((rValues || {})[key]));
     var keys = Object.keys(tolerances || {}).concat(
       Object.keys(rValues || {}).filter(function(k) {
         return !tolerances || !(k in tolerances);
@@ -79485,7 +79571,7 @@ function displayValidationResults(results) {
       var tol   = (tolerances && key in tolerances) ? tolerances[key] : null;
 
       // R-only row
-      if (jsValues === null || jsVal === null) {
+      if (jsValues == null || (!finite(jsVal) && !hasComparison)) {
         var dispR = (rVal != null && isFinite(rVal)) ? rVal.toFixed(4) : String(rVal);
         if (transform === 'exp' && rVal != null && isFinite(rVal)) {
           dispR = Math.exp(rVal).toFixed(4) + ' (exp)';
@@ -79494,10 +79580,10 @@ function displayValidationResults(results) {
         return;
       }
 
-      var diff = (jsVal != null && rVal != null && isFinite(jsVal) && isFinite(rVal))
+      var diff = (finite(jsVal) && finite(rVal))
         ? Math.abs(jsVal - rVal)
         : null;
-      var pass = (tol != null && diff != null) ? (diff <= tol) : null;
+      var pass = (tol != null && diff != null) ? (diff <= tol) : (tol != null && hasComparison ? false : null);
 
       var fmt = function(x) {
         if (x == null || !isFinite(x)) return String(x);
@@ -79678,6 +79764,21 @@ function displayValidationResults(results) {
   window.getWebRScenarioCount   = function() { return WEBR_SCENARIOS.length; };
 
   // ─── Internal exports for subsequent task modules ─────────────────────────
+  // L26: live checks and script exports must use the same saved-fit contract.
+  // Getters are synchronous: restore mutable form configuration before awaiting R.
+  WEBR_SCENARIOS.filter(sc => sc.source === 'current').forEach(sc => {
+    ['getRCode', 'getJSValues'].forEach(key => {
+      const getter = sc[key];
+      if (typeof getter !== 'function') return;
+      sc[key] = function() {
+        if (!APP.analysisSettings || APP.lastResults !== APP.results) return null;
+        const formConfig = APP.config;
+        APP.config = Object.assign({}, APP.analysisSettings);
+        try { return getter.call(sc); } finally { APP.config = formConfig; }
+      };
+    });
+  });
+
   window._webrInternals = {
     initWebR:       initWebR,
     extractRValues: extractRValues,
@@ -96503,6 +96604,8 @@ var OneStageGLMM = (function() {
         fitBinary: function(data, outcomeVar, treatmentVar, studyVar, covariates, options) {
             covariates = covariates || [];
             options = options || {};
+            const inputIssues = ipdOneStageInputIssues(data, outcomeVar, treatmentVar, studyVar, covariates, true);
+            if (inputIssues.length) return { error: 'Binary one-stage refused: ' + inputIssues.join('; ') };
 
             // Clean and structure data
             var cleaned = [];
@@ -96510,7 +96613,7 @@ var OneStageGLMM = (function() {
                 var yRaw = d[outcomeVar];
                 var y = (yRaw === 1 || yRaw === '1' || yRaw === true) ? 1 : (yRaw === 0 || yRaw === '0' || yRaw === false) ? 0 : null;
                 if (y === null) return;
-                var t = (d[treatmentVar] === 1 || d[treatmentVar] === '1' || d[treatmentVar] === true) ? 1 : 0;
+                var t = parseBinary(d[treatmentVar]);
                 var sid = d[studyVar];
                 if (sid === null || sid === undefined || sid === '') return;
 
@@ -100429,6 +100532,12 @@ function exportResults(format) {
  ]);
 
  }));
+
+ if ((APP.results.excludedStudies || []).length) {
+  rows[0] += ',Status,Reason';
+  for (let i = 1; i < rows.length; i++) rows[i] += ',Included,';
+  rows.push(...APP.results.excludedStudies.map(s => buildCSVRow([s.study, s.n, '', '', '', '', '', '', '', 'Excluded', s.reason])));
+ }
 
  const csv = rows.join(NL);
 

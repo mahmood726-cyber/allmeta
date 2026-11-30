@@ -2,15 +2,15 @@
  * information for a network/pairwise evidence set.
  *
  * Integrated idea from the glp1-obesity-mbnma workbook's benefit-risk arm,
- * generalised to the standard ISPOR / Tervonen-SMAA framework:
+ * implemented as fixed-weight MCDA with independent normal measurements:
  *   1. Partial value functions map each criterion (benefit or harm) onto [0,1].
  *   2. Deterministic MCDA: total value = Σ weight_c · value_c(performance).
  *   3. SMAA: propagate each treatment×criterion uncertainty (mean,SE) by Monte
  *      Carlo → rank-acceptability (P(best), full rank distribution).
  *   4. EVPI: E[max_t V_t] − max_t E[V_t] — the value of resolving the decision
- *      uncertainty (is more research worth it?).
+ *      uncertainty conditional on this value model.
  *
- * No mainstream SR tool ships benefit-risk MCDA + VOI. Weights are value
+ * Weights are value
  * judgements, the value functions are linear, and EVPI is on the value scale —
  * the app must surface those caveats. Deterministic (seeded PRNG) so runs
  * reproduce. Pure + dual-mode. Browser global: window.AlmBenefitRisk.
@@ -78,12 +78,22 @@
     input = input || {};
     var criteria = input.criteria || [];
     var treatments = input.treatments || [];
-    var iters = (input.iterations != null && input.iterations >= 1) ? input.iterations : 10000;
+    var iters = input.iterations != null ? input.iterations : 10000;
     var seed = input.seed != null ? input.seed : 12345;
     if (criteria.length < 1 || treatments.length < 2) return { ok: false, error: "need ≥1 criterion and ≥2 treatments" };
 
-    var ranges = _ranges(criteria, treatments);
-    var weights = _normWeights(criteria);
+    if (!Number.isSafeInteger(iters) || iters < 1 || !Number.isInteger(seed) || seed < 0 || seed > 4294967295)
+      return { ok: false, error: "invalid integer iterations or unsigned seed" };
+    var weightSum = 0;
+    for (var ci = 0; ci < criteria.length; ci++) {
+      var criterion = criteria[ci];
+      if (!Number.isFinite(criterion.weight)) return { ok: false, error: "nonfinite weight for criterion " + criterion.id };
+      weightSum += Math.max(0, criterion.weight);
+      if ((criterion.worst !== undefined || criterion.best !== undefined) &&
+          (!Number.isFinite(criterion.worst) || !Number.isFinite(criterion.best)))
+        return { ok: false, error: "invalid endpoints for criterion " + criterion.id };
+    }
+    if (!Number.isFinite(weightSum)) return { ok: false, error: "weight sum overflow" };
 
     // Every treatment must have a finite mean for every criterion — a missing
     // cell would otherwise flow undefined NaN into totalValue, the SMAA argmax,
@@ -91,10 +101,19 @@
     for (var ti = 0; ti < treatments.length; ti++) {
       for (var cj = 0; cj < criteria.length; cj++) {
         var cell = treatments[ti].perf ? treatments[ti].perf[criteria[cj].id] : null;
-        if (!(cell && isFinite(cell.mean))) {
+        if (!(cell && Number.isFinite(cell.mean))) {
           return { ok: false, error: "treatment " + (treatments[ti].name || treatments[ti].id) + " missing performance for criterion " + criteria[cj].id };
         }
+        if (cell.se !== undefined && (!Number.isFinite(cell.se) || cell.se < 0))
+          return { ok: false, error: "invalid SE for treatment " + (treatments[ti].name || treatments[ti].id) + ", criterion " + criteria[cj].id };
       }
+    }
+    var ranges = _ranges(criteria, treatments);
+    var weights = _normWeights(criteria);
+    for (var ri = 0; ri < ranges.length; ri++) {
+      if (!Number.isFinite(ranges[ri].best - ranges[ri].worst) || treatments.some(function (t) {
+        return !Number.isFinite(t.perf[criteria[ri].id].mean - ranges[ri].worst);
+      })) return { ok: false, error: "range arithmetic overflow for criterion " + criteria[ri].id };
     }
 
     // deterministic MCDA (at the mean performance)
@@ -118,7 +137,10 @@
         for (var c = 0; c < criteria.length; c++) {
           var perf = treatments[k].perf[criteria[c].id] || {};
           var m = perf.mean, se = perf.se;
-          sp[criteria[c].id] = { mean: isFinite(se) && se > 0 ? m + se * normal(rng) : m };
+          var sampled = isFinite(se) && se > 0 ? m + se * normal(rng) : m;
+          if (!Number.isFinite(sampled) || !Number.isFinite(sampled - ranges[c].worst))
+            return { ok: false, error: "sample arithmetic overflow for treatment " + (treatments[k].name || treatments[k].id) + ", criterion " + criteria[c].id };
+          sp[criteria[c].id] = { mean: sampled };
         }
         vals[k] = totalValue(treatments[k], criteria, ranges, weights, sp);
         var dlt = vals[k] - (it > 0 ? sumV[k] / it : 0);

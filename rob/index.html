@@ -83,7 +83,8 @@
     .sq .q { font-size:0.8rem; margin:0.35rem 0; }
     .sq .q .opts { display:flex; gap:0.25rem; flex-wrap:wrap; margin-top:0.15rem; }
     .sq .q .opts label { font-size:0.72rem; padding:0.1rem 0.4rem; border:1px solid var(--border); border-radius:4px; cursor:pointer; background:var(--input-bg); }
-    .sq .q .opts input { position:absolute; opacity:0; pointer-events:none; }
+    .sq .q .opts input { position:static; opacity:1; margin-right:0.2rem; }
+    .sq .q .opts input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .sq .q .opts input:checked + span { color:var(--accent); font-weight:700; }
     table.rob { width:100%; border-collapse:collapse; font-size:0.82rem; }
     table.rob th, table.rob td { border:1px solid var(--border); padding:0.3rem 0.4rem; text-align:center; }
@@ -105,7 +106,7 @@
   <header>
     <h1>Risk of Bias &mdash; automated suggestions</h1>
     <p>Paste each study's abstract / methods (or pull from <strong>Extract</strong>). The free in-browser engine reads Cochrane signalling-question cues and <strong>suggests</strong> a per-domain judgment with the <strong>sentence it keyed on</strong> &mdash; for <strong>RoB&nbsp;2</strong> (randomized trials) and <strong>ROBINS-I</strong> (non-randomized). Every suggestion is <em>yours to confirm or override</em>; nothing is finalised automatically.</p>
-    <span class="bench" id="bench-badge">RoB&nbsp;1 phrase benchmark: 62.6 vs RobotReviewer 56.7 Macro-F1 (RoBBR, measured; not distinguishable) &mdash; see footer</span>
+    <span class="bench" id="bench-badge">RoB&nbsp;1 phrase benchmark: 62.6 vs RobotReviewer 56.7 Macro-F1 (RoBBR, measured; no superiority claimed) &mdash; see footer</span>
   </header>
   <main id="main">
     <section class="panel" id="intake">
@@ -132,22 +133,12 @@
 
       <details style="margin-top:1rem">
         <summary style="cursor:pointer;font-weight:600;font-size:0.85rem;color:var(--muted)">AI assist (optional &mdash; the core works fully offline)</summary>
-        <p class="hint">The deterministic engine needs no AI. For harder full-text judgments you can hand off to your own agent (Claude&nbsp;Code / Codex / Gemini CLI) or local Ollama, then re-import &mdash; nothing leaves your device on this path.</p>
+        <p class="hint">The deterministic engine needs no AI. For harder full-text judgments you can hand off to your own agent (Claude&nbsp;Code / Codex / Gemini CLI) or local Ollama, then re-import &mdash; the exported file contains study text; check your agent's data-processing settings.</p>
         <div class="row">
           <button id="btn-ai-export">Export RoB task</button>
           <button id="btn-ai-import">Import AI judgments</button>
         </div>
-        <details style="margin-top:0.5rem">
-          <summary style="cursor:pointer;font-size:0.8rem;color:var(--muted)">Bring your own key (fallback)</summary>
-          <label class="field" for="ai-provider">Provider</label>
-          <select id="ai-provider"><option value="anthropic">Anthropic</option><option value="openai">OpenAI</option><option value="ollama">Ollama (local)</option></select>
-          <label class="field" for="ai-model">Model</label>
-          <input type="text" id="ai-model" placeholder="claude-haiku-4-5-20251001" autocomplete="off">
-          <label class="field" for="ai-key">API key (stored only on this device)</label>
-          <input type="text" id="ai-key" placeholder="sk-..." autocomplete="off">
-          <div class="row" style="margin-top:0.4rem"><button id="btn-ai-run">Suggest with my key</button></div>
-          <p class="hint">The key is saved to this browser's localStorage only and is never included in any export.</p>
-        </details>
+        <p class="hint">File handoff only; live model calls are not implemented. Your chosen agent determines where exported study text is processed. Previously saved keys can be removed through browser site-data settings.</p>
       </details>
     </section>
 
@@ -163,6 +154,7 @@
         <svg id="traffic" role="img" aria-label="Traffic-light plot of risk-of-bias judgments across studies"></svg>
         <div class="row" style="margin-top:0.7rem">
           <button id="btn-export-csv">Export CSV</button>
+          <button id="btn-export-record">Export assessment record (JSON)</button>
           <button id="btn-export-svg">Download figure (SVG)</button>
           <button id="btn-push-tl">Send to RoB traffic-light app</button>
           <button id="btn-push-synth" class="primary">Push to synthesis</button>
@@ -177,6 +169,18 @@
   </footer>
 
   <script src="../shared/rob-core.js"></script>
+  <script src="RobQuestions.js"></script>
+  <script src="RobPlot.js"></script>
+  <script src="RobBus.js"></script>
+  <script src="RobSignals.js"></script>
+  <script src="RobIntake.js"></script>
+  <script src="RobText.js"></script>
+  <script src="RobRecord.js"></script>
+  <script src="RobTraffic.js"></script>
+  <script src="RobReview.js"></script>
+  <script src="RobEdit.js"></script>
+  <script src="RobEvidence.js"></script>
+  <script src="RobAi.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script>
   (function () {
@@ -215,7 +219,7 @@
         st.suggestion = RC.suggestRobinsI(text);
         st.domains = RC.ROBINSI_DOMAINS.map(function (d) { return { id: d.id, name: d.name }; });
       } else {
-        st.suggestion = RC.suggestRoB2(text);
+        st.suggestion = RobEvidence.combine(RC.suggestRoB2(text));
         st.domains = RC.ROB2_DOMAINS.map(function (d) { return { id: d.id, name: d.name }; });
         // ensure editable answers seeded from suggestion (once)
         if (!st.answers) st.answers = JSON.parse(JSON.stringify(st.suggestion.answers));
@@ -244,6 +248,11 @@
     // ---- rendering --------------------------------------------------------
     function render() {
       var host = document.getElementById("cards");
+      var openPanels = {};
+      host.querySelectorAll("details[data-panel]").forEach(function (el) { openPanels[el.getAttribute("data-panel")] = el.open; });
+      var active = document.activeElement;
+      var focusAttrs = ["data-act", "data-i", "data-d", "data-q", "value"];
+      var focusKey = active && host.contains(active) ? focusAttrs.map(function (key) { return active.getAttribute(key); }) : null;
       host.innerHTML = "";
       document.getElementById("empty-note").style.display = state.studies.length ? "none" : "block";
       document.getElementById("outputs").style.display = state.studies.length ? "block" : "none";
@@ -254,6 +263,7 @@
       state.studies.forEach(function (st, idx) {
         var det = document.createElement("details");
         det.className = "study-card";
+        det.setAttribute("data-panel", st.id);
         det.open = idx === state.studies.length - 1 || state.studies.length <= 2;
         var ov = overallVerdict(st);
         var head = document.createElement("summary");
@@ -268,10 +278,19 @@
           body.appendChild(domRow(st, idx, d));
         });
 
+        var editor = document.createElement("label");
+        editor.className = "field";
+        editor.textContent = "Study text (updating resets this study's decisions)";
+        var textInput = document.createElement("textarea");
+        textInput.setAttribute("data-text-i", idx);
+        textInput.value = st.text || "";
+        editor.appendChild(textInput);
+        body.appendChild(editor);
         var actions = document.createElement("div");
         actions.className = "row";
         actions.style.marginTop = "0.5rem";
-        actions.innerHTML = "<button data-act='confirm-all' data-i='" + idx + "'>Confirm all suggestions</button>"
+        actions.innerHTML = "<button data-act='update-text' data-i='" + idx + "'>Update text and re-suggest</button>"
+          + "<button data-act='confirm-all' data-i='" + idx + "'>Confirm all suggestions</button>"
           + "<button class='ghost' data-act='remove' data-i='" + idx + "'>Remove study</button>";
         body.appendChild(actions);
         det.appendChild(body);
@@ -281,6 +300,16 @@
       renderTable();
       renderTraffic();
       bindCardEvents();
+      host.querySelectorAll("details[data-panel]").forEach(function (el) {
+        var key = el.getAttribute("data-panel");
+        if (Object.prototype.hasOwnProperty.call(openPanels, key)) el.open = openPanels[key];
+      });
+      if (focusKey && focusKey[0]) {
+        var target = Array.from(host.querySelectorAll("[data-act]")).find(function (el) {
+          return focusAttrs.every(function (key, i) { return el.getAttribute(key) === focusKey[i]; });
+        });
+        if (target) target.focus();
+      }
       updateConfirmStatus();
       save();
     }
@@ -304,8 +333,8 @@
         : "<span class='state-tag suggested'>suggested &mdash; confirm</span>";
 
       var supHtml = support
-        ? "<div class='support'><span class='cue'>" + esc(cue || "cue") + ":</span> &ldquo;" + esc(support.slice(0, 320)) + (support.length > 320 ? "&hellip;" : "") + "&rdquo;</div>"
-        : "<div class='support'><span class='none'>No clear cue found in the text &mdash; defaulting to <em>" + (NAMES[sug] || sug) + "</em> (low confidence). Add more methods text or judge manually.</span></div>";
+        ? "<div class='support'><span class='cue'>" + esc(cue || "cue") + ":</span> &ldquo;" + esc(RobEvidence.supportText(support)) + "&rdquo;</div>"
+        : "<div class='support'><span class='none'>No source excerpt attached to this suggestion: <em>" + (NAMES[sug] || sug) + "</em>. Add more methods text or judge manually.</span></div>";
 
       var optHtml = opts.map(function (o) {
         var seld = (overridden ? st.override[d.id] : sug) === o[0] ? " selected" : "";
@@ -316,8 +345,9 @@
         "<div class='dom-top'>"
         + "<span class='dom-name'>" + esc(d.name) + "</span>"
         + "<span><span class='sugg " + sug + "'>suggested: " + (NAMES[sug] || sug) + "</span>"
-        + (typeof conf === "number" ? "<span class='conf'>" + Math.round(conf * 100) + "%</span>" : "") + "</span>"
+        + (typeof conf === "number" ? "<span class='conf' title='Heuristic cue score; not a probability'>cue score: " + Math.round(conf * 100) + "%</span>" : "") + "</span>"
         + "</div>"
+        + (overridden ? "<p class='hint'>Reviewer decision; excerpts below describe the original suggestion, not an override rationale.</p>" : "")
         + supHtml
         + "<div class='dom-controls'>"
         + stateTag
@@ -329,20 +359,7 @@
       return wrap;
     }
 
-    function sqHtml(st, idx, d) {
-      var domDef = RC.ROB2_DOMAINS.filter(function (x) { return x.id === d.id; })[0];
-      if (!domDef) return "";
-      var ans = st.answers[d.id] || {};
-      var qs = domDef.q.map(function (qid) {
-        var prompt = domDef.questions[qid];
-        var opts = SQ_OPTS.map(function (v) {
-          var ck = ans[qid] === v ? " checked" : "";
-          return "<label><input type='radio' name='" + st.id + "-" + d.id + "-" + qid + "' value='" + v + "' data-act='sq' data-i='" + idx + "' data-d='" + d.id + "' data-q='" + qid + "'" + ck + "><span>" + v + "</span></label>";
-        }).join("");
-        return "<div class='q'><span>" + esc(qid + " " + prompt) + "</span><div class='opts'>" + opts + "</div></div>";
-      }).join("");
-      return "<details class='sq'><summary>Signalling questions (auto-filled &mdash; edit to refine)</summary>" + qs + "</details>";
-    }
+    function sqHtml(st, idx, d) { return RobQuestions.render(st, idx, d, RC, esc); }
 
     function bindCardEvents() {
       var host = document.getElementById("cards");
@@ -370,20 +387,21 @@
           render();
         });
       });
+      host.querySelectorAll("[data-act='update-text']").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var i = +b.getAttribute("data-i");
+          if (!confirm("Re-suggest from updated text and reset this study's decisions?")) return;
+          state.studies[i] = RobText.update(state.studies[i], host.querySelector("[data-text-i='" + i + "']").value, RC, RobEvidence);
+          render();
+        });
+      });
       host.querySelectorAll("[data-act='remove']").forEach(function (b) {
         b.addEventListener("click", function () { state.studies.splice(+b.getAttribute("data-i"), 1); render(); });
       });
       host.querySelectorAll("[data-act='sq']").forEach(function (r) {
         r.addEventListener("change", function () {
           var st = state.studies[+r.getAttribute("data-i")], id = r.getAttribute("data-d"), q = r.getAttribute("data-q");
-          st.answers[id][q] = r.value;
-          // re-run the Sterne judge for that domain from edited answers
-          var domDef = RC.ROB2_DOMAINS.filter(function (x) { return x.id === id; })[0];
-          st.suggestion.verdicts[id] = domDef.judge(st.answers[id]);
-          st.suggestion.verdicts.overall = RC.overallRoB2(st.suggestion.verdicts);
-          // editing signalling answers clears any prior override so the new suggestion shows
-          if (st.override) delete st.override[id];
-          if (st.confirmed) st.confirmed[id] = false;
+          RobEdit.answer(st, id, q, r.value, RC);
           render();
         });
       });
@@ -401,11 +419,11 @@
         var cells = st.domains.map(function (d) {
           var v = domVerdict(st, d.id);
           var sg = (st.confirmed && st.confirmed[d.id]) ? "" : "<span class='sg'>?</span>";
-          return "<td><span class='chip " + ovClass(v) + "' title='" + esc(d.name) + "'>" + sym(v) + "</span>" + sg + "</td>";
+          return "<td><span class='chip " + ovClass(v) + "' title='" + esc(st.framework + " " + d.id + ": " + d.name) + "'>" + esc(NAMES[v] || v) + "</span>" + sg + "</td>";
         }).join("");
         for (var k = st.domains.length; k < maxDoms; k++) cells += "<td>&mdash;</td>";
         var ov = overallVerdict(st);
-        return "<tr><td class='lbl' title='" + esc(st.label) + "'>" + esc(st.label) + "</td>" + cells + "<td><span class='chip " + ovClass(ov) + "'>" + (NAMES[ov] || ov) + "</span></td></tr>";
+        return "<tr><td class='lbl' title='" + esc(st.label) + "'>" + esc(st.label) + " (" + esc(st.framework) + ")</td>" + cells + "<td><span class='chip " + ovClass(ov) + "'>" + (NAMES[ov] || ov) + "</span></td></tr>";
       }).join("");
       tbl.innerHTML = head + rows;
     }
@@ -415,42 +433,9 @@
 
     function renderTraffic() {
       var svg = document.getElementById("traffic");
-      if (!state.studies.length) { svg.innerHTML = ""; return; }
-      var maxDoms = 0; state.studies.forEach(function (s) { maxDoms = Math.max(maxDoms, s.domains.length); });
-      var nCols = maxDoms + 1;
-      var padL = 150, padT = 34, cellW = 44, cellH = 30, r = 11;
-      var W = padL + nCols * cellW + 20;
-      var H = padT + state.studies.length * cellH + 60;
-      var parts = [];
-      // column headers
-      for (var c = 0; c < maxDoms; c++) {
-        var cx = padL + c * cellW + cellW / 2;
-        parts.push("<text x='" + cx + "' y='" + (padT - 12) + "' text-anchor='middle' font-size='11' fill='currentColor'>D" + (c + 1) + "</text>");
-      }
-      parts.push("<text x='" + (padL + maxDoms * cellW + cellW / 2) + "' y='" + (padT - 12) + "' text-anchor='middle' font-size='11' fill='currentColor' font-weight='700'>Ov</text>");
-      // rows
-      state.studies.forEach(function (st, ri) {
-        var y = padT + ri * cellH + cellH / 2;
-        parts.push("<text x='" + (padL - 10) + "' y='" + (y + 4) + "' text-anchor='end' font-size='11' fill='currentColor'>" + esc((st.label || "Study " + (ri + 1)).slice(0, 22)) + "</text>");
-        st.domains.forEach(function (d, ci) {
-          var v = domVerdict(st, d.id);
-          var cx = padL + ci * cellW + cellW / 2;
-          parts.push("<circle cx='" + cx + "' cy='" + y + "' r='" + r + "' fill='" + colorVar(v) + "' opacity='0.9'/>");
-          parts.push("<text x='" + cx + "' y='" + (y + 4) + "' text-anchor='middle' font-size='12' fill='#fff' font-weight='700'>" + sym(v).replace("&minus;", "−").replace("&times;", "×") + "</text>");
-        });
-        var ov = overallVerdict(st), ocx = padL + maxDoms * cellW + cellW / 2;
-        parts.push("<circle cx='" + ocx + "' cy='" + y + "' r='" + r + "' fill='" + colorVar(ov) + "' opacity='0.95' stroke='currentColor' stroke-width='1'/>");
-        parts.push("<text x='" + ocx + "' y='" + (y + 4) + "' text-anchor='middle' font-size='12' fill='#fff' font-weight='700'>" + sym(ov).replace("&minus;", "−").replace("&times;", "×") + "</text>");
-      });
-      // legend
-      var ly = padT + state.studies.length * cellH + 24, lx = padL;
-      [["low", "Low"], ["some", "Some/Moderate"], ["high", "High/Serious"], ["crit", "Critical"]].forEach(function (kv) {
-        parts.push("<circle cx='" + (lx + 7) + "' cy='" + ly + "' r='7' fill='" + colorVar(kv[0]) + "' opacity='0.9'/>");
-        parts.push("<text x='" + (lx + 20) + "' y='" + (ly + 4) + "' font-size='11' fill='currentColor'>" + kv[1] + "</text>");
-        lx += 130;
-      });
-      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-      svg.innerHTML = parts.join("");
+      var plot = RobPlot.render(state.studies, {domVerdict:domVerdict,overallVerdict:overallVerdict,esc:esc,sym:sym,colorVar:colorVar});
+      svg.setAttribute("viewBox", "0 0 " + plot.width + " " + plot.height);
+      svg.innerHTML = plot.markup;
     }
 
     function updateConfirmStatus() {
@@ -497,46 +482,31 @@
       var recs;
       try { var p = JSON.parse(localStorage.getItem(EXTRACT_KEY)); recs = (p && p._schema === EXTRACT_KEY && Array.isArray(p.records)) ? p.records : null; } catch (e) {}
       if (!recs || !recs.length) { toast("No Extract data found. Open the Extract app and extract studies first."); return; }
-      var added = 0;
-      recs.forEach(function (r) {
-        var pico = r.pico || {};
-        var seed = [r.title, pico.population, pico.intervention, pico.comparator, pico.outcome, r.design].filter(Boolean).join(". ");
-        var fw = /non-?random|cohort|observational|case-control|registry/i.test(r.design || "") ? "ROBINS-I" : "RoB2";
-        var st = { id: uid(), label: r.title ? String(r.title).slice(0, 60) : ("Extract " + (added + 1)), text: seed, framework: fw, doi: r.doi || "" };
-        recompute(st);
-        applyExtractSignals(st, r.rob || {});
-        state.studies.push(st); added++;
+      var intake = RobIntake.records(recs, state.studies);
+      intake.accepted.forEach(function (r) {
+        var st = {id:uid(),label:r.label,text:r.text,framework:r.framework,doi:r.doi};
+        recompute(st); applyExtractSignals(st, r.rob); state.studies.push(st);
       });
       render();
-      toast("Loaded " + added + " study(ies) from Extract. Paste fuller methods text to strengthen suggestions.");
+      toast("Loaded " + intake.accepted.length + " study(ies) from Extract. Summary fields only; add methods text. " + intake.refused.join("; "));
     });
 
     // Map Extract's structured rob signals into RoB2 suggested verdicts (pre-fill, still overridable).
-    function applyExtractSignals(st, rob) {
-      if (st.framework !== "RoB2" || !rob) return;
-      var s = st.suggestion;
-      if (rob.allocationConcealment === true || rob.randomized === true) {
-        if (rob.allocationConcealment === true) { s.answers.D1["1.2"] = "PY"; }
-        if (rob.randomized === true) { s.answers.D1["1.1"] = "PY"; }
-        s.verdicts.D1 = RC.ROB2_DOMAINS[0].judge(s.answers.D1);
-        s.cues.D1 = "Extract signal"; s.confidence.D1 = Math.max(s.confidence.D1, 0.6);
-      }
-      if (rob.blinding && /double|triple/i.test(rob.blinding)) { s.verdicts.D2 = "low"; s.verdicts.D4 = "low"; s.cues.D2 = "Extract: " + rob.blinding + " blinding"; s.cues.D4 = "Extract: " + rob.blinding + " blinding"; }
-      else if (rob.blinding && /open|none|no/i.test(rob.blinding)) { s.verdicts.D2 = "some"; }
-      if (rob.intentionToTreat === true) { s.answers.D2["2.5"] = "PY"; s.verdicts.D2 = RC.ROB2_DOMAINS[1].judge(s.answers.D2); }
-      st.answers = JSON.parse(JSON.stringify(s.answers));
-      s.verdicts.overall = RC.overallRoB2(s.verdicts);
-    }
+    function applyExtractSignals(st, rob) { RobSignals.apply(st, rob, RC); }
 
     document.getElementById("btn-from-bus").addEventListener("click", function () {
       var studies = (window.MaStudies && MaStudies.read()) || [];
       if (!studies.length) { toast("No studies in the ma-studies-v1 bus."); return; }
-      studies.forEach(function (s) { addStudyQuiet(s.label || "Study", "", "RoB2"); });
+      var intake = RobBus.labels(studies, state.studies, document.getElementById("add-framework").value);
+      intake.accepted.forEach(function (s) { addStudyQuiet(s.label, "", s.framework); });
       render();
-      toast("Loaded " + studies.length + " labels from the bus. Add methods text per study to get suggestions.");
+      toast("Loaded " + intake.accepted.length + " labels from the bus. Labels only; add methods text. " + intake.refused.join("; "));
     });
     function addStudyQuiet(label, text, fw) { var st = { id: uid(), label: label, text: text, framework: fw }; recompute(st); state.studies.push(st); }
 
+    document.getElementById("btn-export-record").addEventListener("click", function () {
+      downloadBlob(JSON.stringify(RobRecord.snapshot(state.studies, RC.VERSION), null, 2), "rob-record.json", "application/json");
+    });
     // ---- exports ----------------------------------------------------------
     function downloadBlob(content, name, type) {
       var blob = new Blob([content], { type: type || "text/plain" });
@@ -552,19 +522,28 @@
         st.domains.forEach(function (d) {
           rows.push([st.label, st.framework, d.id, d.name, domVerdict(st, d.id), (st.confirmed && st.confirmed[d.id]) ? "yes" : "no (suggested)", (st.suggestion.support[d.id] || "").replace(/\s+/g, " "), st.suggestion.cues[d.id] || ""]);
         });
-        rows.push([st.label, st.framework, "overall", "Overall", overallVerdict(st), "", "", ""]);
+        rows.push([st.label, st.framework, "overall", "Overall", overallVerdict(st), RobReview.allConfirmed(st) ? "yes" : "no (suggested)", "", ""]);
       });
       var csv = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n");
       downloadBlob(csv, "rob-assessment.csv", "text/csv");
     });
 
+    function requireConfirmed() {
+      var pending = RobReview.pending(state.studies);
+      if (pending.length) { toast("Confirm before exporting: " + pending.join("; ")); return false; }
+      return true;
+    }
     document.getElementById("btn-export-svg").addEventListener("click", function () {
+      if (!requireConfirmed()) return;
       var svg = document.getElementById("traffic").outerHTML;
       downloadBlob('<?xml version="1.0" encoding="UTF-8"?>\n' + svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" '), "rob-traffic-light.svg", "image/svg+xml");
     });
 
     // Push pre-rated rows to the RoB traffic-light app's bus.
     document.getElementById("btn-push-tl").addEventListener("click", function () {
+      if (!requireConfirmed()) return;
+      var refused = RobTraffic.validate(state.studies);
+      if (refused.length) { toast("Traffic handoff refused: " + refused.join("; ")); return; }
       var mapV = function (v) { return v === "moderate" ? "some" : (v === "serious" || v === "critical" ? "high" : v); };
       var headerDoms = state.studies.length ? state.studies[0].domains.map(function (d) { return d.name; }) : [];
       var rows = state.studies.map(function (st) {
@@ -583,15 +562,15 @@
       var unconf = 0;
       var assessments = state.studies.map(function (st) {
         var doms = {};
-        st.domains.forEach(function (d) { var v = domVerdict(st, d.id); doms[d.id] = { name: d.name, judgment: v, confirmed: !!(st.confirmed && st.confirmed[d.id]), cue: st.suggestion.cues[d.id] || "" }; if (!(st.confirmed && st.confirmed[d.id])) unconf++; });
-        return { label: st.label, framework: st.framework, doi: st.doi || "", domains: doms, overall: overallVerdict(st) };
+        st.domains.forEach(function (d) { var v = domVerdict(st, d.id); doms[d.id] = { name: d.name, judgment: v, confirmed: !!(st.confirmed && st.confirmed[d.id]), cue: st.suggestion.cues[d.id] || "", support: st.suggestion.support[d.id] || "" }; if (!(st.confirmed && st.confirmed[d.id])) unconf++; });
+        return { id: st.id, label: st.label, framework: st.framework, doi: st.doi || "", domains: doms, overall: overallVerdict(st), confirmed: RobReview.allConfirmed(st) };
       });
       var env = { _schema: "rob-assessments-v1", _savedAt: new Date().toISOString(), tool: "allmeta/rob", studies: assessments };
       try {
         localStorage.setItem("rob-assessments-v1", JSON.stringify(env));
-        downloadBlob(JSON.stringify(env, null, 2), "rob-assessments-v1.json", "application/json");
         toast("Pushed RoB envelope (" + assessments.length + " studies)." + (unconf ? " Note: " + unconf + " domain(s) still unconfirmed (suggested only)." : ""));
-      } catch (e) { toast("Could not write the RoB envelope."); }
+      } catch (e) { toast("Could not write the RoB envelope; downloading a copy."); }
+      downloadBlob(JSON.stringify(env, null, 2), "rob-assessments-v1.json", "application/json");
     });
 
     // ---- optional AI: handoff export / import -----------------------------
@@ -624,31 +603,7 @@
       input.click();
     });
 
-    function applyAi(arr) {
-      arr.forEach(function (o) {
-        var st = state.studies.filter(function (s) { return s.id === o.id || s.label === o.label; })[0];
-        if (!st || !o.domains) return;
-        Object.keys(o.domains).forEach(function (id) {
-          var j = o.domains[id]; if (!j || !j.judgment) return;
-          if (!st.suggestion.verdicts.hasOwnProperty(id)) return;
-          st.suggestion.verdicts[id] = j.judgment;
-          if (j.sentence) st.suggestion.support[id] = j.sentence;
-          st.suggestion.cues[id] = "AI suggestion";
-          if (st.confirmed) st.confirmed[id] = false; // AI is a suggestion, not final
-        });
-        st.suggestion.verdicts.overall = st.framework === "RoB2" ? RC.overallRoB2(st.suggestion.verdicts) : st.suggestion.verdicts.overall;
-      });
-      render();
-    }
-
-    // BYO-key (optional). Minimal; deterministic core does not need this.
-    // guarded: an unguarded read here threw when storage is denied and stopped the rest of the page script
-    try { document.getElementById("ai-key").value = localStorage.getItem("rob-ai-key") || ""; } catch (e) {}
-    document.getElementById("btn-ai-run").addEventListener("click", function () {
-      var key = document.getElementById("ai-key").value.trim();
-      if (key) { try { localStorage.setItem("rob-ai-key", key); } catch (e) { toast("Key not saved: browser storage is blocked."); return; } }
-      toast("BYO-key live calls are a thin wrapper — for reliability, prefer the handoff export/import above. (Key saved locally.)");
-    });
+    function applyAi(arr) { state.studies = RobAi.applyAi(state.studies, arr, RC); render(); }
 
     // ---- toast ------------------------------------------------------------
     function toast(msg) {

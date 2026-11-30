@@ -42,9 +42,12 @@ combinations and comparisons follow netmeta::netcomplex and
 netmeta::netcomparison under the selected model and level; component names must
 match exactly (ignoring case), and requests R would return as 0 with SE 0
 (no active component, identical sides) are refused. Q, its residual df, tau-squared, tau, I-squared and the test columns
-are exposed in data exports. Zero residual df gives null tau2
-and sampling-variance effect intervals. Failed inputs clear tables, plot and
-export state. JSON/CSV/Markdown and prose reports are generic results exports;
+are exposed in data exports. With zero residual df, Q is 0 and its p-value and
+I-squared are null (heterogeneity is not estimable). Without a preset, tau and
+tau2 are then null and the intervals use sampling variances; with a preset tau,
+tau is the preset value and tau2 its square, as in netmeta, and the
+random-effects weights use it. Failed inputs clear tables, plot and export
+state and reset the table headers to their defaults. JSON/CSV/Markdown and prose reports are generic results exports;
 this page does not supply a signed receipt or build-identity field.
 
 ## Beyond netmeta (tested)
