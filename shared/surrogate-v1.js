@@ -51,7 +51,14 @@
 
   function analyze(input) {
     input = input || {};
-    var pairs = (input.pairs || []).filter(function (p) { return p && isFinite(p.s) && isFinite(p.f) && isFinite(p.seF) && p.seF > 0; });
+    var pairs = input.pairs || [];
+    if (!Array.isArray(pairs)) return { ok: false, error: "pairs must be an array" };
+    for (var row = 0; row < pairs.length; row++) {
+      var p = pairs[row], invalid = ["s", "f", "seF"].filter(function (key) {
+        return !p || typeof p[key] !== "number" || !Number.isFinite(p[key]) || (key === "seF" && p[key] <= 0);
+      });
+      if (invalid.length) return { ok: false, error: "Invalid row " + (row + 1) + " (" + (p && p.label || "unlabelled") + "): " + invalid.join(", ") + " must be finite numbers; seF must be positive. No rows analysed." };
+    }
     var k = pairs.length;
     if (k < 3) return { ok: false, error: "trial-level surrogacy needs ≥3 trials with (surrogate, final, SE)" };
     var s = pairs.map(function (p) { return p.s; });
@@ -74,7 +81,11 @@
     var degenerate = (Q <= dfQ) || (varFadj <= 0.25 * varFobs) || allEqual(s) || (varS(s) <= 0);
     var r2adj = null, adjReason = null;
     if (degenerate) {
-      adjReason = "after removing within-trial sampling variance, the between-trial variance of the TRUE final effect is ~0 — too little signal (or k too small) to estimate a stable adjusted R²; it would explode/clip at 1.0 and is not interpretable.";
+      var reasons = [];
+      if (Q <= dfQ) reasons.push("Q does not exceed its degrees of freedom");
+      if (varFadj <= 0.25 * varFobs) reasons.push("adjusted final variance is no more than a quarter of observed variance");
+      if (allEqual(s) || varS(s) <= 0) reasons.push("surrogate effects are constant or have no positive variance");
+      adjReason = "Moment-corrected R² withheld: " + reasons.join("; ") + ". These are estimation guards, not proof that true final-effect variance is zero.";
     } else {
       var covSF = cov(s, f);
       r2adj = Math.min(covSF * covSF / (varS(s) * varFadj), 1.0);
@@ -95,7 +106,7 @@
 
     var strong = r2adj != null && r2adj >= 0.7;
     var verdict;
-    if (degenerate) verdict = "Surrogacy is UNDETERMINED — the final-outcome effects barely vary across trials (I² " + (i2 * 100).toFixed(0) + "%), so a trial-level R² cannot be estimated. A naive R² of " + (nv.r2 != null ? nv.r2.toFixed(2) : "—") + " here is an artefact, not evidence of surrogacy.";
+    if (degenerate) verdict = "Surrogacy is UNDETERMINED — the moment-corrected R² is withheld by its estimation guard (I² " + (i2 * 100).toFixed(0) + "%). Naive R² = " + (nv.r2 != null ? nv.r2.toFixed(2) : "—") + "; association alone does not validate a surrogate.";
     else if (strong) verdict = "Adjusted trial-level R² = " + r2adj.toFixed(2) + " — reasonable trial-level surrogacy, but validate the slope is consistent (leave-one-out) and beware small k.";
     else verdict = "Adjusted trial-level R² = " + r2adj.toFixed(2) + " — weak/uncertain surrogacy; the surrogate does not reliably predict the final-outcome effect.";
 
