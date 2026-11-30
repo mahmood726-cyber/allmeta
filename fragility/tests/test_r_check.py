@@ -42,7 +42,8 @@ const srv = http.createServer((q, r) => {
       const p = await b.newPage();
       await p.goto('http://127.0.0.1:' + srv.address().port + '/' + app + '/', { waitUntil: 'load' });
       if (c.text != null) { await p.fill(c.ta, c.text); await p.dispatchEvent(c.ta, 'input'); if (await p.$('#btn-run')) await p.click('#btn-run'); }
-      if (c.select) await p.selectOption(c.sel, c.select);
+      // L13: a measure edit invalidates; explicitly compute the new analysis.
+      if (c.select) { await p.selectOption(c.sel, c.select); await p.click('#btn-run'); }
       await p.waitForTimeout(300);
       out.push(await p.evaluate((c) => { const st = window[c.state](); return { state: st, script: st ? window[c.api].buildScript(st) : null,
         buttons: [!!document.getElementById('rcheck-dl'), !!document.getElementById('rcheck-webr')], runner: !!(window.AlmWebR && window.AlmWebR.runR) }; }, c));

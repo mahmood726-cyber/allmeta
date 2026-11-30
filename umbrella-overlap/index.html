@@ -22,7 +22,7 @@
     header h1{margin:0 0 .2rem;font-size:1.4rem;letter-spacing:-.01em}
     header p{margin:0;color:var(--muted);font-size:.9rem;max-width:84ch}
     .toolbar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;padding:.6rem clamp(1rem,3vw,3rem);background:var(--panel);border-bottom:1px solid var(--border)}
-    .layout{display:grid;grid-template-columns:minmax(300px,27rem) 1fr;gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
+    .layout{display:grid;grid-template-columns:minmax(300px,27rem) minmax(0,1fr);gap:1.25rem;padding:1.25rem clamp(1rem,3vw,3rem);align-items:start}
     @media (max-width:1000px){.layout{grid-template-columns:1fr}}
     .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1rem}
     .panel h2{margin:0 0 .6rem;font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
@@ -39,14 +39,23 @@
     .g-High{background:var(--warn-soft);color:var(--warn)} .g-Very{background:var(--err-soft);color:var(--err)}
     .verdict{padding:.55rem .8rem;border-radius:6px;font-size:.85rem;margin-bottom:.5rem}
     table{border-collapse:collapse;font-size:.78rem;margin-top:.3rem} td,th{padding:.25rem .45rem;text-align:center;border:1px solid var(--border)}
+    #matrix{overflow:auto;max-width:100%}
+    #matrix:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     th{color:var(--muted);font-size:.66rem}
     .assum{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.6rem .8rem;border-radius:4px;font-size:.82rem}
     .assum strong{color:var(--warn)}
     .footer-note{margin:0;color:var(--muted);font-size:.76rem;padding:0 clamp(1rem,3vw,3rem) 2rem;max-width:92ch}
+    @media (forced-colors:active) {
+      button, button.primary { forced-color-adjust:auto; background:ButtonFace; color:ButtonText; border-color:ButtonText; }
+      button:hover { filter:none; }
+      button:focus-visible { outline-color:Highlight; }
+    }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/umbrella-overlap-v1.js"></script>
   <script src="umbrella-r.js"></script>
+  <script src="matrix-view.js"></script>
+  <script src="results-export.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">← allmeta</a>
@@ -59,6 +68,7 @@
   <div class="toolbar">
     <button type="button" id="btn-run" class="primary">Compute CCA</button>
     <button type="button" id="btn-example">Load example</button>
+    <button type="button" id="btn-export" disabled>Download results JSON</button>
     <button type="button" id="btn-r-script" disabled title="Download a base-R script that re-parses your current input and recomputes every number shown (closed-form Pieper 2014 CCA); it prints MATCH n/n or MISMATCH.">Download R script</button>
     <button type="button" id="btn-verify-r" disabled title="Run the same R script here in your browser with WebR (local bundle, about 30 MB on first use).">Verify in R</button>
   </div>
@@ -67,8 +77,8 @@
     <aside aria-label="Inputs">
       <section class="panel">
         <h2>Reviews × primary studies</h2>
-        <label class="hint" style="display:block;margin:0 0 .3rem">One review per line: <code>Review label: studyId, studyId, …</code> (study ids: PMIDs, NCTs, DOIs or labels such as <code>Smith 2010</code>, shared across reviews; separate them with commas or semicolons; only if no line uses a comma or semicolon are ids split on spaces).</label>
-        <textarea id="f-data" aria-label="Reviews and their cited studies"></textarea>
+        <label for="f-data" id="input-help" class="hint" style="display:block;margin:0 0 .3rem">One review per line: <code>Review label: studyId, studyId, …</code> (study ids: PMIDs, NCTs, DOIs or labels such as <code>Smith 2010</code>, shared across reviews; separate them with commas or semicolons; only if no line uses a comma or semicolon are ids split on spaces).</label>
+        <textarea id="f-data" aria-describedby="input-help" aria-label="Reviews and their cited studies"></textarea>
       </section>
     </aside>
 
@@ -79,7 +89,7 @@
       </section>
       <section class="panel">
         <h2>Pairwise shared studies</h2>
-        <div id="matrix"></div>
+        <div id="matrix" tabindex="0" role="region" aria-label="Pairwise shared studies matrix"></div>
       </section>
       <section class="panel" id="r-panel" hidden>
         <h2>R check</h2>
@@ -122,15 +132,7 @@
         + '<div class="verdict">' + esc(r.verdict) + "</div>"
         + (r.mostShared.length ? '<p class="hint">Most-shared studies: ' + r.mostShared.map(function (id) { return esc(id) + " (" + r.frequency[id] + ")"; }).join(", ") + "</p>" : "");
       // pairwise matrix
-      var head = "<tr><th></th>" + r.labels.map(function (l, i) { return "<th>" + (i + 1) + "</th>"; }).join("") + "</tr>";
-      var rows = r.matrix.map(function (row, i) {
-        return "<tr><th style=\"text-align:left\">" + (i + 1) + ". " + esc(r.labels[i].slice(0, 22)) + "</th>"
-          + row.map(function (v, j) {
-            var bg = i === j ? "var(--accent-soft)" : (v > 0 ? "rgba(176,90,28," + Math.min(0.5, v / 6) + ")" : "transparent");
-            return '<td style="background:' + bg + '">' + v + "</td>";
-          }).join("") + "</tr>";
-      }).join("");
-      $("matrix").innerHTML = "<table>" + head + rows + "</table><p class=\"hint\">Diagonal = studies per review; off-diagonal = studies shared between the two reviews.</p>";
+      $("matrix").innerHTML = window.AlmUmbrellaMatrix.render(r);
     }
 
     function loadExample() {
@@ -149,10 +151,17 @@
     function rScript() { return window.AlmUmbrellaR.buildScript($("f-data").value, window.__lastUmbrella); }
     function syncR() {
       var ready = !!(window.__lastUmbrella && window.__lastUmbrella.ok);
+      $("btn-export").disabled = !ready;
       $("btn-r-script").disabled = !ready; $("btn-verify-r").disabled = !ready;
       rToken++;  // any input change makes a running/finished R check stale
       if (!$("r-panel").hidden) { $("r-status").textContent = "Input changed since the last R check — press Verify in R again."; $("r-output").textContent = ""; }
     }
+    $("btn-export").addEventListener("click", function () {
+      if (!(window.__lastUmbrella && window.__lastUmbrella.ok)) return;
+      var url = URL.createObjectURL(new Blob([window.AlmUmbrellaExport.serialize($("f-data").value)], { type: "application/json" }));
+      var a = document.createElement("a"); a.href = url; a.download = "umbrella-overlap.json";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+    });
     $("btn-r-script").addEventListener("click", function () {
       if (!(window.__lastUmbrella && window.__lastUmbrella.ok)) return;
       var url = URL.createObjectURL(new Blob([rScript()], { type: "text/plain" }));

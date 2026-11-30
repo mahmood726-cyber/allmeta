@@ -6,7 +6,7 @@
  *                          of the click; the page is re-fitted first so script and display agree).
  *   "Verify in R (WebR)" — runs the SAME script in the browser through the unchanged
  *                          ../shared/webr-runner.js (pinned, SHA-checked webR bundle).
- * The script recomputes every number the page displays (per-interval log-HR and SE for each
+ * The script recomputes selected underlying estimates (per-interval log-HR and SE for each
  * treatment, tau^2 per interval under random effects, and the inverse-variance pooled log-HR and
  * SE) from the arm-level rows, with netmeta (common effect, DerSimonian-Laird) or metafor::rma.mv
  * (REML / ML with the full multi-arm sampling covariance, rho = 0.5 — the model the page fits),
@@ -40,11 +40,14 @@
     var method = o.method || "DL";
     var model = o.model === "re" ? "re" : "fe";
     var ccTo = o.ccTo === "only0" ? "only0" : "all";
-    var globalRef = rows.map(function (r) { return String(r.treatment); }).sort()[0];
+    var globalRef = res.globalRef == null ? "" : res.globalRef;
     var build = window.AlmBuildInfo ? (window.AlmBuildInfo.version + " " + window.AlmBuildInfo.shortSha) : "unknown build";
     var L = [];
     L.push("# R check of the allmeta Non-PH Survival NMA page (nma-survival-nph).");
     L.push("# Generated " + new Date().toISOString() + " from " + location.href.split("#")[0] + " (" + build + ").");
+    L.push("# Requires installed netmeta and metafor; installed package versions are not pinned.");
+    L.push("# Tolerance: 1e-6 * max(1, abs(page)); not a replay of the version-pinned paper archive (1e-9).");
+    L.push("# The build label is not verified source provenance; retain the source separately.");
     L.push("# Data = the arm-level rows the page analysed when this script was made; page values are copied at full precision.");
     L.push("# Method (as the page): arm log-hazard log((events+cc)/person-time), Var 1/(events+cc); every within-study pair of arms");
     L.push("# is a contrast; each interval is its own NMA. Common effect and DerSimonian-Laird: netmeta::netmeta().");
@@ -163,12 +166,28 @@
     var sec = document.createElement("section");
     sec.className = "panel"; sec.id = "rv-panel"; sec.setAttribute("aria-label", "Verify in R");
     sec.innerHTML = '<h2>Check these numbers in R</h2>' +
-      '<p class="note" style="margin:0 0 .5rem">The R script refits the rows above with netmeta (common effect, DerSimonian-Laird) or metafor::rma.mv (REML/ML) and prints every displayed value next to R\'s, ending in <code>MATCH n/n</code> or <code>MISMATCH</code>. "Verify in R" runs the same script here in WebR (first run downloads R, a few minutes).</p>' +
+      '<p class="note" style="margin:0 0 .5rem">The R script refits the rows above with netmeta (common effect, DerSimonian-Laird) or metafor::rma.mv (REML/ML) and prints selected underlying log-HRs, SEs and random-effects heterogeneity next to R\'s, ending in <code>MATCH n/n</code> or <code>MISMATCH</code>. This does not check rendered HR/CI strings, warning text or input-row completeness. "Verify in R" runs the same script here in WebR (first run downloads R, a few minutes).</p>' +
+      '<p class="note">This check needs netmeta and metafor; installed package versions are not pinned. Its tolerance differs from the paper archive. The build label is not verified source provenance.</p>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="rv-download">Download R script</button>' +
       '<button type="button" id="rv-run">Verify in R (WebR)</button></div>' +
       '<p id="rv-status" role="status" aria-live="polite" style="margin:.5rem 0 0"></p>' +
       '<pre id="rv-out" style="white-space:pre-wrap;font-size:.75rem;max-height:28rem;overflow:auto" hidden></pre>';
     host.parentNode.insertBefore(sec, host.nextSibling);
+    var fileReason = window.AlmNphPage.webRUnavailable(location.protocol);
+    if (fileReason) { $("rv-run").disabled = true; $("rv-run").title = fileReason; $("rv-status").textContent = fileReason; }
+    var revision = window.AlmNphPage.createRevision();
+    function invalidate() {
+      revision.invalidate();
+      $("rv-out").hidden = true; $("rv-out").textContent = "";
+      $("rv-status").textContent = fileReason || "Analysis changed; rerun the R check.";
+    }
+    ["data", "model", "cc", "cc-to", "tau-method", "reference"].forEach(function (id) {
+      if (!$(id)) return;
+      $(id).addEventListener("input", invalidate);
+      $(id).addEventListener("change", invalidate);
+    });
+    $("run").addEventListener("click", invalidate);
+    $("export-json").addEventListener("click", invalidate);
     function refit() { var b = $("run"); if (b) b.click(); }
     $("rv-download").addEventListener("click", function () {
       try {
@@ -181,20 +200,23 @@
       } catch (e) { $("rv-status").textContent = e.message; }
     });
     $("rv-run").addEventListener("click", async function () {
+      if (fileReason) { $("rv-status").textContent = fileReason; return; }
       var btn = $("rv-run"), out = $("rv-out"), status = $("rv-status");
       out.hidden = true; out.textContent = "";   // never leave an earlier verdict on screen
       var script;
       try { refit(); script = buildScript(); } catch (e) { status.textContent = e.message; return; }
       if (!window.AlmWebR || !AlmWebR.runR) { status.textContent = "WebR runner (../shared/webr-runner.js) did not load; use Download R script instead."; return; }
+      var token = revision.current();
       btn.disabled = true; out.hidden = true; status.textContent = "Starting WebR...";
       try {
-        var r = await AlmWebR.runR({ packages: ["netmeta", "metafor"], script: script, onStatus: function (s) { status.textContent = s; } });
+        var r = await AlmWebR.runR({ packages: ["netmeta", "metafor"], script: script, onStatus: function (s) { if (revision.isCurrent(token)) status.textContent = s; } });
+        if (!revision.isCurrent(token)) return;
         if (!r.ok) { status.textContent = "WebR could not run the check: " + r.error + " (the downloadable R script remains the check)."; return; }
         out.textContent = r.stdout; out.hidden = false;
         var lines = r.stdout.trim().split(/\r?\n/), last = lines[lines.length - 1] || "";
         var ver = Object.keys(r.versions).map(function (k) { return k + " " + r.versions[k]; }).join("; ");
         status.textContent = (/^(MATCH|MISMATCH|NOT CHECKED)\b/.test(last) ? last : "No MATCH/MISMATCH/NOT CHECKED line in R output") + "  —  " + ver;
-      } catch (e) { status.textContent = "WebR error: " + (e.message || e); }
+      } catch (e) { if (revision.isCurrent(token)) status.textContent = "WebR error: " + (e.message || e); }
       finally { btn.disabled = false; }
     });
   }

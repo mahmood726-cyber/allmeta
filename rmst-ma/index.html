@@ -28,6 +28,7 @@
     footer { padding:1rem clamp(1rem,3vw,3rem) 2rem; color:var(--muted); font-size:.8rem; border-top:1px solid var(--border); max-width:92ch; } a { color:var(--accent); }
   </style>
   <script src="../shared/ma-core.js"></script>
+  <script src="qnorm-as241.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../hub/shared/chart-export-auto.js"></script>
 </head>
@@ -135,6 +136,15 @@
       return rows;
     }
 
+    // Pooled Wald limits with R's normal quantile (rmst-ma/qnorm-as241.js, AS 241). shared/ma-core.js keeps its
+    // Acklam quantile (qnorm(0.975) 1.58e-9 high; it is a dependency of emailed papers), so the page recomputes
+    // the displayed 95% CI from ma-core's mu and se: it then equals R's mu +/- qnorm(0.975) * se (P37).
+    function pooledLimits(r) {
+      var lim = window.AlmRmstQnorm.waldLimits(r.mu, r.se, 0.95);
+      r.ciLo = lim.lo; r.ciHi = lim.hi;
+      return r;
+    }
+
     function run() {
       // Clear first: if this run fails (e.g. the pooling throws), neither the R check nor the export may
       // offer the previous analysis as if it were the current one.
@@ -147,7 +157,7 @@
       var head = document.getElementById("headline"), body = document.getElementById("res-body");
       if (rows.length < 2) { head.textContent = "Enter at least 2 trials."; body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; _rstate = null; return; }
       var r;
-      try { r = window.AlmMaCore.pool(rows.map(function (s) { return s.diff; }), rows.map(function (s) { return s.v; }), { method: method, pi: true }); }
+      try { r = pooledLimits(window.AlmMaCore.pool(rows.map(function (s) { return s.diff; }), rows.map(function (s) { return s.v; }), { method: method, pi: true })); }
       catch (e) {
         // A failed fit must not leave the PREVIOUS analysis on screen as if it were this one.
         head.textContent = "Pooling failed for these inputs: " + (e && e.message || String(e)); body.innerHTML = ""; document.getElementById("forest-host").innerHTML = "";

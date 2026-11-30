@@ -8,7 +8,7 @@
   "use strict";
   var FILENAME = "multiplicative-ma-check.R", PKGS = ["metafor"], PKG_NOTE = "R metafor (rma FE and PM) and lm (UWLS)";
   // ---- shared by this page's two R paths (download + in-page WebR); app-local copy ----
-  var state = null, busy = false, gen = 0;   // gen: bumped on every set(), so a late R result can be recognised as stale
+  var state = null, busy = false, gen = 0, rResult = null;   // gen: bumped on every set(), so a late R result can be recognised as stale
   function rnum(x) { return typeof x !== "number" || isNaN(x) ? "NA" : isFinite(x) ? String(x) : (x > 0 ? "Inf" : "-Inf"); }
   function rstr(s) { return JSON.stringify(String(s)); }
   function rvec(a, f) { return "c(" + a.map(f || rnum).join(", ") + ")"; }
@@ -46,25 +46,26 @@
     sec.className = "panel"; sec.id = "rcheck-panel"; sec.style.gridColumn = "1 / -1";
     sec.setAttribute("aria-label", "Check this result in R");
     sec.innerHTML = '<h2>Check in R</h2>' +
-      '<p class="hint" style="margin:0 0 0.5rem">Both buttons use the same R script, generated from the inputs this page last analysed. From the rows the page accepted, it recomputes the estimates, SEs, confidence limits and heterogeneity values shown with ' + PKG_NOTE + ' (it does not check which lines were left out, labels or the rounded text), prints each next to the page\'s value and the absolute difference, and ends with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>' +
+      '<p class="hint" style="margin:0 0 0.5rem">The R buttons use the same R script, generated from the inputs this page last analysed. From the rows the page accepted, it recomputes the estimates, SEs, confidence limits and heterogeneity values shown with ' + PKG_NOTE + ' (it does not check which lines were left out, labels or the rounded text), prints each next to the page\'s value and the absolute difference, and ends with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>' +
       '<div style="display:flex;gap:0.5rem;flex-wrap:wrap">' +
       '<button type="button" id="btn-rscript" class="ghost">Download R script</button>' +
-      '<button type="button" id="btn-verify-r" class="ghost">Verify in R (WebR)</button></div>' +
+      '<button type="button" id="btn-verify-r" class="ghost">Verify in R (WebR)</button><button type="button" id="btn-json" class="ghost">Download results JSON</button></div>' +
       '<p id="rcheck-status" class="hint" role="status" aria-live="polite" style="margin:0.5rem 0 0"></p>' +
       '<p id="rcheck-verdict" aria-live="polite" style="margin:0.4rem 0 0;font-weight:600"></p>' +
       '<pre id="rcheck-out" style="display:none;max-height:28rem;overflow:auto;font-size:0.78rem;white-space:pre;background:var(--accent-soft,#eef3f8);padding:0.6rem;border-radius:4px"></pre>';
     host.parentNode.insertBefore(sec, host.nextSibling);
     el("btn-rscript").addEventListener("click", download);
     el("btn-verify-r").addEventListener("click", verify);
+    el("btn-json").addEventListener("click", downloadRecord);
     refresh();
   }
   function refresh() {
     var ok = !!state;
-    ["btn-rscript", "btn-verify-r"].forEach(function (id) { var b = el(id); if (b) b.disabled = !ok || (id === "btn-verify-r" && busy); });
+    ["btn-rscript", "btn-verify-r", "btn-json"].forEach(function (id) { var b = el(id); if (b) b.disabled = !ok || (id === "btn-verify-r" && busy); });
     if (!ok) setStatus("Run an analysis first: there is nothing to check in R yet.");
   }
   function set(s) {
-    state = s || null; gen++;
+    state = s || null; gen++; rResult = null;
     if (typeof document === "undefined") return;
     var o = el("rcheck-out"), v = el("rcheck-verdict");
     if (o) { o.style.display = "none"; o.textContent = ""; }
@@ -74,6 +75,21 @@
     refresh();
   }
   function current() { return state ? buildScript(state) : null; }
+  // Preserve the original text as well as accepted numbers: an R fit alone cannot recover refused lines.
+  function buildRecord(s, r, build) {
+    if (!s) return null;
+    return JSON.parse(JSON.stringify({ schemaVersion: 1, app: "multiplicative-ma",
+      rawInput: s.rawInput == null ? null : s.rawInput, omittedLines: s.omittedLines || [],
+      analysis: s, build: build || null, rCheck: r || null }));
+  }
+  function record() { return state ? JSON.stringify(buildRecord(state, rResult, global.AlmBuildInfo), null, 2) + "\n" : null; }
+  function downloadRecord() {
+    var txt = record(); if (!txt) return;
+    var url = URL.createObjectURL(new Blob([txt], { type: "application/json;charset=utf-8" }));
+    var a = document.createElement("a"); a.href = url; a.download = "multiplicative-ma-results.json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 0);
+  }
   function download() {
     var txt = current(); if (!txt) return;
     var blob = new Blob([txt], { type: "text/x-r;charset=utf-8" });
@@ -90,7 +106,7 @@
       v.textContent = "WebR could not be loaded on this page, so R was not run. Use Download R script instead.";
       return;
     }
-    busy = true; refresh(); v.textContent = ""; o.style.display = "none";
+    busy = true; rResult = null; refresh(); v.textContent = ""; o.style.display = "none";
     var g0 = gen, stale = function () { return gen !== g0; };
     try {
       var r = await global.AlmWebR.runR({ script: txt, packages: PKGS, onStatus: function (t) { if (!stale()) setStatus(t); } });
@@ -113,6 +129,7 @@
       o.style.display = "block";
       var line = r.stdout.split(/\r?\n/).filter(function (l) { return /^(MATCH|MISMATCH) /.test(l); }).pop();
       v.textContent = line ? "R (WebR): " + line : "R (WebR) printed no MATCH/MISMATCH line: the check did not complete.";
+      rResult = { stdout: r.stdout, versions: r.versions || {}, verdict: line || null };
       setStatus("R finished (" + vers + ").");
     } catch (e) {
       // XREV-631 A3: an error from a run the user has since superseded belongs to the earlier analysis too
@@ -174,7 +191,7 @@
     ], body);
   }
 
-  var api = { set: set, buildScript: buildScript, script: current, mount: mount, _state: function () { return state; } };
+  var api = { set: set, buildScript: buildScript, script: current, mount: mount, record: record, buildRecord: buildRecord, _state: function () { return state; } };
   global.AlmRCheck = api;
   if (typeof document !== "undefined") {
     if (document.readyState !== "loading") mount("main > section.panel:last-of-type");

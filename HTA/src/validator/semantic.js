@@ -729,7 +729,7 @@ class SemanticValidator {
         }
 
         // Check if starting age + time horizon exceeds realistic lifespan
-        const startingAge = settings.starting_age || 50;
+        const startingAge = settings.starting_age ?? 50;
         if (startingAge + timeHorizon > 110) {
             this.addIssue(
                 Severity.WARNING,
