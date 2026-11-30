@@ -66,6 +66,9 @@ impls["multivariate-ma univariate REML"] = (y, v) => MV.fitUnivariate(y, v).tau2
 
 {
   const ctx = context({ AlmMaCore: MC, AlmTail: TAIL });
+  // Page-local scripts index.html loads before app.js (P61): app.js uses their globals at init.
+  for (const local of ["csv-record.js", "ui-policy.js", "keyboard-policy.js"])
+    vm.runInContext(read("nma-dose-response-app/" + local), ctx, { filename: local });
   try { vm.runInContext(read("nma-dose-response-app/app.js"), ctx, { filename: "app.js" }); } catch (e) { /* DOM wiring only */ }
   impls["nma-dose-response-app REMLEstimator"] = (y, v) => new ctx.REMLEstimator(y, v).estimate().tau2;
   impls["nma-dose-response-app SidikJonkmanEstimator"] = (y, v) => new ctx.SidikJonkmanEstimator(y, v).estimate().tau2;

@@ -41,7 +41,7 @@
 
   var STALE = "R result discarded: the analysis on the page changed while R was running, so the verdict R returned (for the earlier analysis) is not shown. Press Verify in R again.";
   function attachRCheck(cfg) {
-    var verifyGen = 0;   // a later Verify, or a re-run of the analysis, makes an earlier run's answer stale
+    var guard = window.BayesUI.revisionGuard();   // a later Verify, or a re-run of the analysis, makes an earlier run's answer stale
     var mount = document.querySelector(cfg.mount);
     if (!mount) return;
     var box = document.createElement("div");
@@ -54,6 +54,12 @@
       '<pre id="r-check-out" hidden style="flex-basis:100%;max-height:28rem;overflow:auto;font-size:0.75rem;white-space:pre-wrap;border:1px solid #ccc;border-radius:6px;padding:0.5rem;margin:0"></pre>';
     mount.parentNode.insertBefore(box, mount.nextSibling);
     var st = box.querySelector("#r-check-status"), out = box.querySelector("#r-check-out");
+    window.addEventListener("bayesian-ma:analysis-change", function () {
+      guard.invalidate();
+      window.__almRCheckLast = null;
+      st.textContent = "Analysis changed; verify again.";
+      out.textContent = ""; out.hidden = true;
+    });
     function current() {
       var inp = cfg.getInputs();
       if (!inp) { st.textContent = cfg.refuse || "Nothing to check: the page shows no result for the current input."; return null; }
@@ -72,14 +78,14 @@
       var inp = current(); if (!inp) return;
       if (!window.AlmWebR || typeof window.AlmWebR.runR !== "function") { st.textContent = "WebR runner (shared/webr-runner.js) did not load; use Download R script."; return; }
       var btn = this; btn.disabled = true; out.hidden = false;
-      var my = ++verifyGen, snap = inp.page;   // the page's result object: replaced on every new analysis
+      var my = guard.invalidate(), snap = inp.page;   // the page's result object: replaced on every new analysis
       out.textContent = (cfg.webrNote ? cfg.webrNote(inp) + "\n" : "") + "Starting WebR...\n";
       var pk = cfg.packages(inp);
-      var res = await window.AlmWebR.runR({ script: cfg.buildScript(inp), packages: pk, onStatus: function (s) { st.textContent = s; out.textContent += s + "\n"; } });
+      var res = await window.AlmWebR.runR({ script: cfg.buildScript(inp), packages: pk, onStatus: function (s) { if (guard.current(my)) { st.textContent = s; out.textContent += s + "\n"; } } });
       btn.disabled = false;
       // R answered for the analysis it was given; if the page has moved on, never show that answer beside the new one.
       var now = cfg.getInputs();
-      if (my !== verifyGen || !now || now.page !== snap) { st.textContent = STALE; out.textContent = STALE + "\n"; return; }
+      if (!guard.current(my) || !now || now.page !== snap) { st.textContent = STALE; out.textContent = STALE + "\n"; return; }
       if (!res.ok) { st.textContent = "R did not run: " + res.error; out.textContent += "R did not run: " + res.error + "\n"; return; }
       var v = res.versions || {};
       out.textContent += "---- R output (verbatim) ----\n" + res.stdout + "\n---- versions: " + Object.keys(v).map(function (k) { return k + " " + v[k]; }).join("; ") + "\n";
@@ -136,7 +142,7 @@
     L.push("chk(\"95% CrI lower\", post_mu - z * post_sd, page$lo, scale = S)");
     L.push("chk(\"95% CrI upper\", post_mu + z * post_sd, page$hi, scale = S)");
     L.push("if (is.finite(threshold)) chk(sprintf(\"P(theta < %g)\", threshold), pnorm((threshold - post_mu) / post_sd), page$pLess)");
-    L.push("if (is.finite(rope) && rope > 0) chk(sprintf(\"P(|theta| < %g)\", rope), pnorm((rope - post_mu) / post_sd) - pnorm((-rope - post_mu) / post_sd), page$pInside)");
+    L.push("if (is.finite(rope) && rope >= 0) chk(sprintf(\"P(|theta| < %g)\", rope), if ((-rope - post_mu) > 0) pnorm((post_mu + rope) / post_sd) - pnorm((post_mu - rope) / post_sd) else pnorm((rope - post_mu) / post_sd) - pnorm((-rope - post_mu) / post_sd), page$pInside)");
     L.push("cat(\"R:\", R.version.string, if (tau_method == \"PM\" && k >= 2) paste(\"| metafor\", packageVersion(\"metafor\")) else \"\", \"\\n\")");
     L.push("finish()");
     return L.join("\n") + "\n";

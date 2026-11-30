@@ -22,6 +22,9 @@ sandbox.window = sandbox; sandbox.self = sandbox; sandbox.globalThis = sandbox;
 const ctx = vm.createContext(sandbox);
 const tail = path.join(root, '..', 'shared', 'upper-tail.js');
 vm.runInContext(fs.readFileSync(tail, 'utf8'), ctx, { filename: tail });
+// index.html also loads these page-local scripts before app.js (P61), whose globals app.js uses at init.
+for (const local of ['csv-record.js', 'ui-policy.js', 'keyboard-policy.js'])
+  vm.runInContext(fs.readFileSync(path.join(root, local), 'utf8'), ctx, { filename: local });
 vm.runInContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), ctx, { filename: 'app.js' });
 const W = sandbox;
 const out = {};

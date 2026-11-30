@@ -129,7 +129,7 @@
 
     function digitsOf(text) {
         const s = String(text == null ? '' : text).trim();
-        const neg = /^[-−]|^£\s*[-−]/.test(s) || /^-?£?-/.test(s);
+        const neg = /[-−]/.test(s);
         const d = s.replace(/[^0-9]/g, '');
         return d ? (neg ? -1 : 1) * Number(d) : null;
     }
@@ -326,7 +326,7 @@
   .ctx <<- new.env(parent = emptyenv())
   cl <- settings$cycle_length
   assign("cycle", cycle, .ctx); assign("time", cycle * cl, .ctx)
-  age0 <- if (settings$starting_age == 0) 50 else settings$starting_age
+  age0 <- settings$starting_age
   assign("age", age0 + cycle * cl, .ctx)
   ov <- strategy$overrides
   base_str <- list()

@@ -187,13 +187,18 @@
       // and the multiplicative log-likelihood diverges: neither dispersion parameter is estimable, so no verdict.
       var llAdd = null, llMult = null, aicAdd = null, aicMult = null, dAIC = null, prefer = "not-estimable";
       var phiML = n > 0 ? fe.Q / n : 1;          // ML overdispersion for the likelihood
-      if (df > 0) {
+      if (df > 0 && phiML > 0 && Number.isFinite(phiML)) {
         llAdd = _logLik(d.X, d.y, d.v, re.beta, function (i) { return d.v[i] + tau2; });
         llMult = _logLik(d.X, d.y, d.v, fe.beta, function (i) { return phiML * d.v[i]; });
         aicAdd = -2 * llAdd + 2 * (p + 1);
         aicMult = -2 * llMult + 2 * (p + 1);
         dAIC = aicAdd - aicMult;                 // >0 => multiplicative preferred
         prefer = dAIC >= 2 ? "multiplicative" : (dAIC <= -2 ? "additive" : "comparable");
+      }
+      // A zero ML scale has no finite Gaussian likelihood, even with positive residual df.
+      if (df > 0 && (!Number.isFinite(dAIC) || dAIC === null)) {
+        llAdd = llMult = aicAdd = aicMult = dAIC = null;
+        prefer = "degenerate";
       }
 
       return {

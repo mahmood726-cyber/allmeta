@@ -17,11 +17,11 @@ function exportLatexTables(stats) {
   let latex = '\\begin{table}[htbp]\n\\centering\n';
   latex += '\\caption{Model Summary}\n\\label{tab:model-summary}\n';
   latex += '\\begin{tabular}{lcccccc}\n\\hline\n';
-  latex += 'Treatment & Model & Emax & ED50 & AICc & SUCRA & P(best) \\\\\n\\hline\n';
+  latex += 'Treatment & Model & Emax / slope & ED50 & AICc & SUCRA & P(best) \\\\\n\\hline\n';
 
   stats.forEach(item => {
     const t = escapeLatex(item.treatment || '');
-    const m = escapeLatex(item.modelDetail || 'N/A');
+    const m = escapeLatex(item.modelDetail || item.modelLabel || 'N/A');
     const emax = formatLatexNumber(item.emax);
     const ed50 = formatLatexNumber(item.ed50);
     const aicc = formatLatexNumber(item.aicc);
@@ -103,7 +103,7 @@ async function exportDocx(data) {
       children: [
         new TableCell({ children: [new Paragraph('Treatment')] }),
         new TableCell({ children: [new Paragraph('Model')] }),
-        new TableCell({ children: [new Paragraph('Emax')] }),
+        new TableCell({ children: [new Paragraph('Emax / slope')] }),
         new TableCell({ children: [new Paragraph('ED50')] }),
         new TableCell({ children: [new Paragraph('AICc')] }),
         new TableCell({ children: [new Paragraph('SUCRA')] }),
@@ -117,7 +117,7 @@ async function exportDocx(data) {
       new TableRow({
         children: [
           new TableCell({ children: [new Paragraph(item.treatment || '')] }),
-          new TableCell({ children: [new Paragraph(item.modelDetail || 'N/A')] }),
+          new TableCell({ children: [new Paragraph(item.modelDetail || item.modelLabel || 'N/A')] }),
           new TableCell({ children: [new Paragraph(formatNumber(item.emax))] }),
           new TableCell({ children: [new Paragraph(formatNumber(item.ed50))] }),
           new TableCell({ children: [new Paragraph(formatNumber(item.aicc))] }),
