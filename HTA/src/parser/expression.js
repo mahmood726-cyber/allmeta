@@ -125,7 +125,10 @@ class Tokenizer {
                 num += this.advance();
             }
         }
-        return { type: TokenType.NUMBER, value: parseFloat(num) };
+        if (!/^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(num) || !Number.isFinite(Number(num))) {
+            throw new Error('Invalid numeric literal: ' + num);
+        }
+        return { type: TokenType.NUMBER, value: Number(num) };
     }
 
     readIdentifier() {

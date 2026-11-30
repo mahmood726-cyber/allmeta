@@ -57,6 +57,13 @@ function resolvePrimaryWtp(settings) {
     return thresholds[0];
 }
 
+function validateWtpRange(min, max, step) {
+    if (![min, max, step].every(Number.isFinite) || min < 0 || max < min ||
+        step <= 0 || min + step <= min || (max - min) / step > 1000000) {
+        throw new Error('Invalid WTP range or step (maximum 1000001 grid points).');
+    }
+}
+
 function resolveWtpRange(settings, options) {
     const thresholds = resolveWtpThresholds(settings);
     const maxThreshold = Math.max(...thresholds);
@@ -132,8 +139,15 @@ class PSAEngine {
      * @returns {Object} PSA results
      */
     async run(project, interventionOverrides = {}, comparatorOverrides = {}) {
+        if (this.options.correlationMatrix) {
+            throw new Error('Correlated sampling is not supported by this PSA run path.');
+        }
         const startTime = performance.now();
         const iterations = this.options.iterations;
+        if (!Number.isSafeInteger(iterations) || iterations < 1) throw new Error('PSA requires a whole number of iterations, at least one.');
+        if (!Number.isFinite(this.options.wtpStep) || this.options.wtpStep <= 0 ||
+            !Number.isFinite(this.options.wtpMin) || !Number.isFinite(this.options.wtpMax) ||
+            this.options.wtpMin > this.options.wtpMax) throw new Error('Invalid WTP range or step.');
         const settings = project.settings || {};
         const wtpInfo = resolveWtpRange(settings, this.options);
         const primaryWtp = resolvePrimaryWtp(settings);
@@ -166,6 +180,12 @@ class PSAEngine {
             const intResult = this.markovEngine.run(project, intOverrides);
             const compResult = this.markovEngine.run(project, compOverrides);
 
+            if (![intResult.total_costs, intResult.total_qalys, compResult.total_costs, compResult.total_qalys].every(Number.isFinite)) {
+                throw new Error('PSA produced non-finite outcomes at draw ' + (i + 1));
+            }
+            if (intResult.warnings.length || compResult.warnings.length) {
+                throw new Error('PSA draw required input repair: ' + [...intResult.warnings, ...compResult.warnings].map(w => w.message).join('; '));
+            }
             // Store results (direct assignment instead of push)
             intCosts[i] = intResult.total_costs;
             intQalys[i] = intResult.total_qalys;
@@ -781,7 +801,33 @@ class PSAEngine {
      * Sample from a distribution
      */
     sampleDistribution(dist, baseValue) {
-        switch (dist.type.toLowerCase()) {
+        if (!dist || typeof dist.type !== 'string') throw new Error('Distribution type is required.');
+        const nonnegative = v => Number.isFinite(v) && v >= 0;
+        const positive = v => Number.isFinite(v) && v > 0;
+        const type = dist.type.toLowerCase();
+        if (['normal', 'gaussian'].includes(type) &&
+            (!Number.isFinite(dist.mean ?? baseValue) || !nonnegative(dist.sd ?? dist.se ?? 0))) throw new Error('Invalid normal distribution.');
+        if (type === 'lognormal' && (dist.meanlog !== undefined || dist.sdlog !== undefined) &&
+            (!Number.isFinite(dist.meanlog) || !nonnegative(dist.sdlog))) throw new Error('Invalid lognormal parameters.');
+        if (type === 'lognormal' && dist.meanlog === undefined &&
+            (!positive(dist.mean ?? baseValue) || !nonnegative(dist.sd ?? dist.se ?? (dist.mean ?? baseValue) * 0.1))) throw new Error('Invalid lognormal moments.');
+        if (type === 'beta' && (dist.alpha !== undefined || dist.beta !== undefined) &&
+            (!positive(dist.alpha) || !positive(dist.beta))) throw new Error('Invalid beta shape parameters.');
+        if (type === 'beta' && dist.alpha === undefined) {
+            const mean = dist.mean ?? baseValue, se = dist.se ?? dist.sd ?? mean * 0.1;
+            if (!(mean > 0 && mean < 1) || !positive(se) || !(se * se < mean * (1 - mean))) throw new Error('Invalid beta moments; use a fixed parameter for a point mass.');
+        }
+        if (type === 'gamma') {
+            if (dist.shape !== undefined) {
+                if (!positive(dist.shape) || !positive(dist.scale ?? (1 / dist.rate))) throw new Error('Invalid gamma shape/scale.');
+            } else if (!positive(dist.mean ?? baseValue) || !positive(dist.se ?? dist.sd ?? (dist.mean ?? baseValue) * 0.1)) throw new Error('Invalid gamma moments.');
+        }
+        if (type === 'uniform' && (!Number.isFinite(dist.min ?? 0) || !Number.isFinite(dist.max ?? 1) || (dist.max ?? 1) < (dist.min ?? 0))) throw new Error('Invalid uniform bounds.');
+        if (type === 'triangular') {
+            const lo = dist.min ?? baseValue * 0.8, mode = dist.mode ?? baseValue, hi = dist.max ?? baseValue * 1.2;
+            if (![lo, mode, hi].every(Number.isFinite) || !(lo <= mode && mode <= hi && lo < hi)) throw new Error('Invalid triangular bounds.');
+        }
+        switch (type) {
             case 'fixed':
             case 'constant':
                 return baseValue;
@@ -844,8 +890,7 @@ class PSAEngine {
                 );
 
             default:
-                // Unknown distribution type, returning base value
-                return baseValue;
+                throw new Error('Unsupported distribution type: ' + dist.type);
         }
     }
 
@@ -918,6 +963,7 @@ class PSAEngine {
     computeCEAC(incCosts, incQalys, settings = {}, wtpInfo = null) {
         const ceac = [];
         const info = wtpInfo || resolveWtpRange(settings, this.options);
+        validateWtpRange(info.wtpMin, info.wtpMax, info.wtpStep);
 
         const wtpPoints = [];
         for (let wtp = info.wtpMin; wtp <= info.wtpMax; wtp += info.wtpStep) {
@@ -1510,10 +1556,13 @@ class EVPICalculator {
     calculate(psaResults, wtp, population = 10000, timeHorizon = 10) {
         const settings = psaResults?.settings_snapshot || {};
         const resolvedWtp = Number.isFinite(wtp) ? wtp : (psaResults?.primary_wtp || resolvePrimaryWtp(settings));
+        if (!Number.isFinite(resolvedWtp) || resolvedWtp < 0 || !Number.isFinite(population) || population < 0 ||
+            !Number.isFinite(timeHorizon) || timeHorizon <= 0) throw new Error('Invalid EVPI threshold, annual population or horizon.');
         const { scatter } = psaResults;
         const incCosts = scatter.incremental_costs;
         const incQalys = scatter.incremental_qalys;
         const n = incCosts.length;
+        if (!n || incQalys.length !== n || !incCosts.every(Number.isFinite) || !incQalys.every(Number.isFinite)) throw new Error('EVPI requires paired finite PSA draws.');
 
         // Calculate NMB for each iteration
         const nmbs = [];
@@ -1578,6 +1627,7 @@ class EVPICalculator {
         const max = Number.isFinite(wtpMax) ? wtpMax : derivedMax;
         const step = Number.isFinite(wtpStep) ? wtpStep : Math.max(1000, Math.round(max / 20));
 
+        validateWtpRange(min, max, step);
         const curve = [];
         const wtpPoints = [];
         for (let wtp = min; wtp <= max; wtp += step) {
