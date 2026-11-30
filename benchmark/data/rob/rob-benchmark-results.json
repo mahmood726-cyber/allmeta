@@ -55,7 +55,7 @@
     "avgMacroF1": 62.6,
     "n": 99,
     "robotreviewer_avg": 56.7,
-    "verdict": "BEATS RobotReviewer"
+    "verdict": "Descriptive comparison; no superiority claim"
   },
   "full_test": {
     "perDomain": {

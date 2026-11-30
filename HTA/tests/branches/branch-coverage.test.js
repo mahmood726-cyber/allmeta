@@ -684,10 +684,11 @@ describe('PSAEngine branches', () => {
         expect(psa.sampleDistribution({ type: 'constant' }, 7)).toBe(7);
     });
 
-    test('sampleDistribution unknown type returns base value (default branch)', () => {
+    test('sampleDistribution unknown type is refused (default branch)', () => {
         const psa = new PSAEngine({ iterations: 10, seed: 42 });
-        const result = psa.sampleDistribution({ type: 'unknown_dist_xyz' }, 99);
-        expect(result).toBe(99);
+        // Requirement (P43 F10, lane p30take): an invalid or unknown distribution is refused, never silently replaced by
+    // the point value (the old assertion here defended that silent fallback).
+    expect(() => psa.sampleDistribution({ type: 'unknown_dist_xyz' }, 99)).toThrow(/Unsupported distribution type/);
     });
 
     test('sampleDistribution normal with mean/sd', () => {
@@ -728,11 +729,12 @@ describe('PSAEngine branches', () => {
         expect(v).toBeLessThanOrEqual(1);
     });
 
-    test('sampleDistribution beta method of moments returns mean when alpha/beta <= 0', () => {
+    test('sampleDistribution beta method of moments is refused when alpha/beta <= 0', () => {
         const psa = new PSAEngine({ seed: 42 });
         // Variance much larger than mean*(1-mean) leads to negative alpha/beta
-        const v = psa.sampleDistribution({ type: 'beta', mean: 0.5, se: 100 }, 0.5);
-        expect(v).toBe(0.5);
+        // Requirement (P43 F10, lane p30take): an invalid or unknown distribution is refused, never silently replaced by
+    // the point value (the old assertion here defended that silent fallback).
+    expect(() => psa.sampleDistribution({ type: 'beta', mean: 0.5, se: 100 }, 0.5)).toThrow(/Invalid beta moments/);
     });
 
     test('sampleDistribution gamma with shape/scale', () => {

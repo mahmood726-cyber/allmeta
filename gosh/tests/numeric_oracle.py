@@ -71,6 +71,10 @@ def expected(case):
 def export_expected(case, fields, payload):
     values=fixture(case['k'])
     studies=[dict(label=f'Distinct_{i+11}',est=v,se=se,moderator=None,group=None,year=None) for i,(v,se) in enumerate(values)]
+    # L04: the old expectation signed/saved refused input, which is the defect.
+    # Strict handoff requires a current successful analysis. Keep all numeric tolerances.
+    if payload is None:
+        studies=[]
     return dict(chart_matches_display=True,results=payload,receipt=None if payload is None else dict(studies=[],method='GOSH all-subsets meta-analysis stability',label='gosh-plot',results=payload),input_receipt=studies,bus=[dict(s,measure=None) for s in studies])
 
 

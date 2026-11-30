@@ -35,6 +35,16 @@ def pg():
     errs = []
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.errs = errs
+    # Since L22 (lane p30take) an edit no longer re-runs the 10,000-iteration simulation on every keystroke: it
+    # marks the results stale and the user presses "Run analysis". These tests state requirements about the
+    # analysis of the entered data, so entering data here means typing it AND pressing Run.
+    _fill = page.fill
+
+    def fill_and_run(selector, value):
+        _fill(selector, value)
+        page.click("#btn-run")
+
+    page.fill = fill_and_run
     page.goto(f"http://127.0.0.1:{srv.server_address[1]}/benefit-risk/", wait_until="load", timeout=120000)
     yield page
     br.close()

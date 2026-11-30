@@ -57,8 +57,10 @@ internals.setLastResults({ mode: 'reference' });
 setAnalysis({ studies: ANALYSIS.studies.slice(0, 2), pooled: ANALYSIS.pooled });
 s = gen();
 check('(minor) ref_pi is checked with a 2-study analysis loaded', /why  = NULL,/.test(block(s, 'ref_pi')), (/why  = (.*),/.exec(block(s, 'ref_pi')) || [])[1]);
-check('(minor) control: the 2-study analysis\' own PI (cur_pi) is still refused for k<3',
-  /why  = "(No R code generated[^"]*|Need k>=3 for prediction interval\.)",/.test(block(s, 'cur_pi')), (/why  = (.*),/.exec(block(s, 'cur_pi')) || [])[1]);
+// L30: two-study random-effects PI is defined by the existing t(k-1) engine;
+// the former k<3 refusal asserted the defective scenario gate.
+check('(minor) the 2-study random-effects PI is checked',
+  /why  = NULL,/.test(block(s, 'cur_pi')), (/why  = (.*),/.exec(block(s, 'cur_pi')) || [])[1]);
 
 // APP.results without the settings it was computed under (undo / loaded session): the current
 // analysis is listed, but every current quantity is NOT CHECKED rather than paired with guessed settings
@@ -82,3 +84,11 @@ check('control: no panel run -> reference + current scenarios', refIds.concat(cu
 
 if (failed) { console.log(failed + ' FAILED'); process.exit(1); }
 console.log('all passed');
+
+// L28: exported built-in checks must include real required metrics, not excuses.
+setAnalysis(ANALYSIS);
+s = gen();
+check('BCG DL exports computed pQ', /`pQ` = [0-9.eE+-]+/.test(block(s, 'ref_dl')));
+check('leave-one-out exports computed JS count', /`loo_count` = 4/.test(block(s, 'cur_loo')));
+check('leave-one-out R count uses estimate vector', /loo_count=length\(loo\$estimate\)/.test(block(s, 'cur_loo')));
+if (failed) process.exit(1);

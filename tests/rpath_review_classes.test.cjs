@@ -145,7 +145,10 @@ test("class 2, rmst-ma: a failed fit leaves nothing for the R check (no stale an
   assert.ok(await page.evaluate(() => !!window.__almRmstRState()), "default analysis not recorded");
   await page.evaluate(set("#f-data", "A, 1, 1e-200\nB, 2, 1e-200"));
   await page.waitForTimeout(300);
-  assert.ok(errs.length >= 1, "expected the pooling to fail for these inputs");
+  // Since 111fd0d1 the page refuses SE 1e-200 at input instead of throwing in the pooling; either way the run
+  // fails, which is this test's precondition (APP_BUGS_RECHECK27, 29 Nov: the old precondition went stale).
+  const head = await page.evaluate(() => document.getElementById("headline").textContent);
+  assert.ok(errs.length >= 1 || /Enter at least|failed|refus|not used/i.test(head), "expected this run to fail or be refused: " + head);
   assert.strictEqual(await page.evaluate(() => window.__almRmstRState()), null, "the previous analysis is still offered to the R check");
   await page.evaluate(click("#rcheck-dl"));
   assert.match(await page.evaluate(() => document.getElementById("rcheck-status").textContent), /Nothing to check/);

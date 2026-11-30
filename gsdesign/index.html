@@ -33,8 +33,10 @@
                 text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
     label { display: block; font-size: 0.85rem; margin-bottom: 0.7rem; }
     label .lbl { display: block; margin-bottom: 0.15rem; font-weight: 500; }
-    input, select { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
+    input, select, textarea { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    textarea { min-height: 8rem; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
@@ -52,11 +54,12 @@
   </style>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/gsdesign.js"></script>
+  <script src="workflow.js"></script>
 </head>
 <body>
   <header>
     <h1>Group-Sequential Design</h1>
-    <p>Efficacy and optional β-spending futility boundaries for a K-look group-sequential trial, computed with the same numerical method as the R package <code>gsDesign</code> (Jennison–Turnbull recursive integration), and Monte Carlo operating characteristics of the design, with optional sample-size re-estimation, following the R package <code>rpact</code>. Unlike the meta-analysis monitoring tools (<a href="../tsa/">TSA</a>, <a href="../sequential-ma/">sequential-MA</a>), these are trial-design boundaries. Runs offline; nothing leaves the browser.</p>
+    <p>Efficacy and optional β-spending futility boundaries for a K-look group-sequential trial, computed with the same numerical method as the R package <code>gsDesign</code> (Jennison–Turnbull recursive integration), and Monte Carlo operating characteristics of the design, with optional sample-size re-estimation, following the R package <code>rpact</code>. Unlike the meta-analysis monitoring tools (<a href="../tsa/">TSA</a>, <a href="../sequential-ma/">sequential-MA</a>), these are trial-design boundaries. Design and simulation run locally. The optional WebR control may download its runtime; it does not currently verify this design in the browser.</p>
   </header>
   <main>
     <section class="panel" aria-label="Design inputs">
@@ -121,6 +124,7 @@
       <div class="tblwrap" style="overflow-x:auto"><table id="tbl"><thead><tr><th>Look</th><th>Info frac</th><th>Z efficacy</th><th>Nominal p</th><th>Cum α</th><th>Z futility</th><th>P(efficacy | H1)</th></tr></thead><tbody id="tb"></tbody></table></div>
       <svg id="plot" viewBox="0 0 640 300" role="img" aria-label="Boundary plot"></svg>
       <p class="foot" id="note"></p>
+      <p class="foot" id="design-warning" aria-live="polite"></p>
     </section>
 
     <section class="panel full" id="rcheck-panel" aria-label="Check in R">
@@ -130,6 +134,23 @@
       <button type="button" id="btn-rverify">Verify in R (WebR)</button>
       <p id="rcheck-status" class="foot" aria-live="polite"></p>
       <pre id="rcheck-out" style="white-space:pre-wrap;font-size:0.75rem;overflow-x:auto"></pre>
+    </section>
+
+    <section class="panel full" aria-label="Import settings and export results">
+      <h2>Import settings and export results</h2>
+      <p class="foot">Paste or upload a settings CSV with header <code>field,value</code>. Download the current settings as a template. Each row updates one field; omitted fields keep their current values. Quote lists containing commas. Import checks every row before changing any field, then withdraws previous results until you recompute.</p>
+      <label for="settings-paste">Settings CSV (one field per line)</label>
+      <textarea id="settings-paste" spellcheck="false" aria-describedby="csv-help" placeholder='field,value&#10;K,3&#10;timing,"0.3, 0.6, 1"'></textarea>
+      <p id="csv-help" class="foot">Use decimal points. Decimal-comma scalar cells and mixed semicolon/decimal-comma lists are refused, with the field and line named. In comma-separated lists, commas always separate values; a comma alone cannot identify the intended decimal separator. Empty list cells are refused. This imports design settings, not participant data. Quoted multiline CSV cells are not supported.</p>
+      <button id="settings-apply" type="button">Apply pasted settings</button>
+      <label for="settings-file">Upload settings CSV (maximum 64 KiB)</label>
+      <input id="settings-file" type="file" accept=".csv,text/csv" aria-describedby="csv-help">
+      <button id="settings-save" type="button">Download settings CSV</button>
+      <button id="export-json" type="button">Download all results JSON</button>
+      <button id="export-csv" type="button">Download all results CSV</button>
+      <p id="workflow-status" class="foot" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p class="foot">Result downloads contain the computed design, all returned boundary and simulation fields, the inputs and settings used, app/build identity, and a SHA-256 checksum. CSV uses <code>path,json_value</code> rows so arrays, text and missing values retain their types. A checksum detects changes; it does not validate the statistics. A local build without a commit identity is labelled as such. Simulation results are included after Simulate succeeds and withdrawn when its inputs change. The R-script download above refits the boundary design; simulation draws are not reproduced in R.</p>
+      <p class="foot">Workflow advantages: line-specific CSV checks before any settings change, and one-click results with their provenance and checksum. In gsDesign 3.11.0 the design is set by arguments to <code>gsDesign(k, test.type, alpha, beta, timing, sfu, sfupar, ...)</code> in R code; its reference manual describes no settings-file import with line-level errors and no checksummed result bundle (read from the CRAN manual; gsDesign and rpact are not installed here, so neither was run for this comparison).</p>
     </section>
 
     <section class="panel full" aria-label="Adaptive simulation">
@@ -160,10 +181,13 @@
     (function () {
       "use strict";
       var $ = function (id) { return document.getElementById(id); };
-      var G = window.AlmGSDesign;
+      var G = window.AlmGSDesign, W = window.GSDWorkflow;
       var FIELDS = ["alpha", "K", "timing", "spend", "param", "sided", "fut", "fparam", "bind", "power",
         "sd", "nmax", "alts", "comb", "ssr", "cp", "smin", "smax", "th1", "iter", "seed"];
       var current = null;
+      function readInputs() {
+        var values = {}; FIELDS.forEach(function (id) { values[id] = $(id).value; }); return values;
+      }
       function needsParam(v) { return v === "landemets" || v === "hsd"; }
       function sync() {
         $("paramWrap").hidden = !needsParam($("spend").value);
@@ -201,12 +225,10 @@
         try { history.replaceState(null, "", "#" + parts.join("&")); return true; }
         catch (e) { return false; }   // e.g. a browser that refuses history updates for local files
       }
-      function numList(s) {
-        return s.split(/[,;\s]+/).filter(function (x) { return x !== ""; }).map(Number);
-      }
+      function numList(s, name) { return W.list(s, name); }
       function fmtP(p) { return p < 1e-4 ? p.toExponential(2) : p.toFixed(4); }
       function showDesignError(msg) {
-        current = null; window._almLastGSD = null; $("tb").textContent = "";
+        current = null; window._almLastGSD = null; window._almGSDExport = null; $("design-warning").textContent = ""; $("tb").textContent = "";
         $("summary").innerHTML = ""; var s = document.createElement("span"); s.className = "err";
         s.textContent = msg; $("summary").appendChild(s);
         $("note").textContent = ""; draw([], false);
@@ -221,10 +243,14 @@
         // Explicit fractions must number exactly K (they cannot bypass K or its limit) and be finite.
         var raw = $("timing").value.trim();
         if (!raw) { var eq = []; for (var i = 1; i <= K; i++) eq.push(i / K); return eq; }
-        var f = numList(raw);
+        var f = numList(raw, "Information fractions");
         if (!f.length || f.some(function (x) { return !Number.isFinite(x); }))
           throw new Error("Information fractions must be numbers separated by commas, or left blank for equal spacing.");
-        if (f.length !== K) throw new Error("Information fractions: " + f.length + " value" + (f.length === 1 ? "" : "s") + " entered but Looks (K) = " + K + "; enter one fraction per look.");
+        if (f.length !== K) throw new Error("Information fractions: " + f.length + " value" + (f.length === 1 ? "" : "s") + " entered but Looks (K) = " + K + "; enter one fraction per look." + W.hint(raw));
+        f.forEach(function (v, i) {
+          if (!(v > (i ? f[i - 1] : 0))) throw new Error("Information fractions, value " + (i + 1) + ": must be above zero and greater than the preceding fraction." + W.hint(raw));
+        });
+        if (Math.abs(f[f.length - 1] - 1) > 1e-12) throw new Error("Information fractions, value " + f.length + ": the final fraction must be 1." + W.hint(raw));
         return f;
       }
       function readRange(id, name) {
@@ -237,6 +263,9 @@
         clearSim(); clearR();   // earlier simulation/R output belong to the earlier design
         var K, frac, alpha, power;
         try {
+          ["spend", "sided", "fut", "bind"].forEach(function (id) { W.validateField(id, $(id).value); });
+          if (needsParam($("spend").value)) W.number($("param").value, "Efficacy spending parameter");
+          if ($("sided").value !== "2" && needsParam($("fut").value)) W.number($("fparam").value, "Futility spending parameter");
           K = readK(); frac = readFracs(K);
           alpha = readRange("alpha", $("sided").value === "2" ? "Two-sided α" : "One-sided α");
           power = readRange("power", "Power");
@@ -275,6 +304,11 @@
         $("note").textContent = "Final-look Z = " + last.z_eff.toFixed(4) + "; total α spent = " + last.cumAlpha.toFixed(5) +
           (two ? " (two-sided)" : "") + "; design as gsDesign test.type " + d.testType + ".";
         if (!writeHash(false)) $("note").textContent += " The browser refused to update the address, so these settings are not saved in the link.";
+        $("design-warning").textContent = K === 1 ? "A single look has no interim stopping opportunity." :
+          (fut && opts.binding ? "Binding futility assumes you stop when the futility boundary is crossed. Ignoring that stopping rule can invalidate the design's error control." : "Nominal p-values at each look are boundary thresholds, not repeated fixed-design testing cutoffs. Follow the planned stopping rule.");
+        var usedInputs = {}; FIELDS.slice(0, 10).forEach(function (id) { usedInputs[id] = $(id).value; });
+        window._almGSDExport = W.snapshot(usedInputs, opts, b, window.AlmBuildInfo);
+        window._almGSDExport.display = {summary: $("summary").textContent, note: $("note").textContent, warning: $("design-warning").textContent};
       }
       function draw(b, twoSided) {
         var svg = $("plot"); while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -313,11 +347,18 @@
         return t !== "" && Number.isInteger(v) && v >= Number(el.min) && v <= Number(el.max) ? v : null;
       }
       function simulate() {
+        clearSim();
         var tb = $("simtb"), th = $("simth"); tb.textContent = ""; th.textContent = "";
-        function fail(msg) { var tr = document.createElement("tr"), c = document.createElement("td"); c.className = "err"; c.textContent = msg; tr.appendChild(c); tb.appendChild(tr); }
+        function fail(msg) { $("simnote").textContent = msg; var tr = document.createElement("tr"), c = document.createElement("td"); c.className = "err"; c.textContent = msg; tr.appendChild(c); tb.appendChild(tr); }
         if (!current) { fail("Compute a valid design first."); return; }
         var dsg;
         try { dsg = G.simDesignFrom(current); } catch (e) { fail("Simulation is available for one-sided designs only."); return; }
+        var alternatives;
+        try {
+          ["comb", "ssr", "sd", "nmax"].forEach(function (id) { W.validateField(id, $(id).value); });
+          alternatives = numList($("alts").value, "Mean differences");
+          if ($("ssr").value === "1") ["cp", "smin", "smax", "th1"].forEach(function (id) { W.validateField(id, $(id).value); });
+        } catch (e) { fail("Check inputs: " + e.message); return; }
         dsg.method = $("comb").value;
         var K = current.k, N = parseFloat($("nmax").value), ssr = $("ssr").value === "1";
         var planned = current.timing.map(function (t) { return N * t; });
@@ -325,7 +366,7 @@
         for (var k = 1; k < K; k++) { mins.push(parseFloat($("smin").value)); maxs.push(parseFloat($("smax").value)); }
         var th1 = $("th1").value.trim();
         var opts = {
-          alternative: numList($("alts").value), stDev: parseFloat($("sd").value), plannedSubjects: planned,
+          alternative: alternatives, stDev: parseFloat($("sd").value), plannedSubjects: planned,
           conditionalPower: ssr ? Number($("cp").value.trim() || NaN) : NaN,
           minNumberOfSubjectsPerStage: mins, maxNumberOfSubjectsPerStage: maxs,
           thetaH1: th1 === "" ? NaN : Number(th1),
@@ -368,15 +409,23 @@
           // inverse-normal combination test; the pooled statistic after data-driven re-estimation is not calibrated.
           (ssr && dsg.method === "groupSequential" ? " Warning: with sample-size re-estimation the pooled-data statistic is not calibrated to these bounds, so type I error is not controlled at α; read the rejection rate at mean difference 0 as the actual type I error, or use the inverse normal combination test." : "");
         if (!writeHash(true)) $("simnote").textContent += " The browser refused to update the address, so these settings are not saved in the link.";
+        var saved = W.clone(window._almGSDExport), simInputs = {};
+        FIELDS.slice(10).forEach(function (id) { simInputs[id] = $(id).value; });
+        saved.results.simulation = W.clone({inputs:simInputs,design:dsg,settings:opts,rows:res,note:$("simnote").textContent});
+        window._almGSDExport = saved;
       }
       ["spend", "fut", "sided"].forEach(function (id) { $(id).addEventListener("change", sync); });
       // Results depend on the inputs that produced them: editing a design input withdraws the boundaries,
       // the simulation and any R output (so neither Simulate nor the R check can use a design the inputs
       // no longer describe, and no link is written for one); editing a simulation input withdraws the simulation.
       var DESIGN_FIELDS = FIELDS.slice(0, FIELDS.indexOf("power") + 1), SIM_NOTE = $("simnote").textContent;
-      function clearSim() { $("simtb").textContent = ""; $("simth").textContent = ""; $("simnote").textContent = SIM_NOTE; }
+      function clearSim() {
+        $("simtb").textContent = ""; $("simth").textContent = ""; $("simnote").textContent = SIM_NOTE;
+        if (window._almGSDExport) { var saved = W.clone(window._almGSDExport); saved.results.simulation = null; window._almGSDExport = saved; }
+      }
       function clearR() { $("rcheck-out").textContent = ""; $("rcheck-status").textContent = ""; }
       function designEdited() {
+        window._almGSDExport = null; $("design-warning").textContent = "";
         if (current || $("tb").childNodes.length) {
           current = null; window._almLastGSD = null; $("tb").textContent = ""; $("note").textContent = ""; draw([], false);
           $("summary").textContent = "Inputs changed: press Compute boundaries.";
@@ -389,6 +438,10 @@
       });
       $("run").addEventListener("click", run);
       $("simrun").addEventListener("click", simulate);
+      W.bind(readInputs, function (values) {
+        Object.keys(values).forEach(function (id) { $(id).value = values[id]; });
+        sync(); designEdited();
+      });
       var h = readHash();
       sync(); run();
       if (h && h.bad) {

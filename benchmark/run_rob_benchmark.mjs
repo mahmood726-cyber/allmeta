@@ -163,8 +163,8 @@ if (h2h) {
   const rrAvg = RR.RobotReviewer.avg, g4Avg = RR["GPT-4o"].avg, soAvg = RR["Claude-Sonnet-3.5"].avg;
   const dAvg = (h2h.avgMacroF1 - rrAvg).toFixed(1);
   console.log(pad("AVERAGE", 22) + pad("", 5) + pad(h2h.avgMacroF1, 10) + pad(rrAvg, 10) + pad(g4Avg, 9) + pad(soAvg, 10) + (dAvg >= 0 ? "+" : "") + dAvg);
-  const verdict = h2h.avgMacroF1 > rrAvg ? "BEATS RobotReviewer" : (h2h.avgMacroF1 >= rrAvg - RR.RobotReviewer.ci95 ? "within RobotReviewer's 95% CI" : "below RobotReviewer");
-  console.log("\nVERDICT (avg Macro-F1): allmeta " + h2h.avgMacroF1 + " vs RobotReviewer " + rrAvg + " (±" + RR.RobotReviewer.ci95 + ")  ->  " + verdict + ".");
+  const verdict = "Descriptive comparison; no superiority claim";
+  console.log("\nCOMPARISON (avg Macro-F1): allmeta " + h2h.avgMacroF1 + " vs RobotReviewer " + rrAvg + " (±" + RR.RobotReviewer.ci95 + ").");
   out.head_to_head = { ...h2h, robotreviewer_avg: rrAvg, verdict };
 }
 

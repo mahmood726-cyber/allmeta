@@ -27,6 +27,7 @@ const sb={document,console,Math,JSON,Number,String,isFinite,parseFloat};
 sb.window=sb;vm.createContext(sb);
 vm.runInContext(fs.readFileSync('shared/ma-core.js','utf8'),sb);
 vm.runInContext(fs.readFileSync('shared/transportability-v1.js','utf8'),sb);
+vm.runInContext(fs.readFileSync('transportability/page-plot.js','utf8'),sb);
 [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(m=>vm.runInContext(m[1],sb));
 const $=(id)=>document.getElementById(id);
 function go(data,target,log){$('f-data').value=data;$('f-target').value=target;$('f-modname').value='x';$('f-log').checked=!!log;
