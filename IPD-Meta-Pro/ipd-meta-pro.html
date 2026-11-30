@@ -38081,6 +38081,9 @@ function ipdMainInputIssues(rows, cfg) {
     issues.push('row ' + (i + 1) + ', ' + field + ': missing study or treatment label');
    }
   });
+  if (cfg.outcomeType === 'continuous' && !Number.isFinite(row[cfg.eventVar])) {
+   issues.push('row ' + (i + 1) + ' (' + String(row[cfg.studyVar]) + '), ' + cfg.eventVar + ': expected a finite numeric outcome');
+  }
   if ((cfg.outcomeType === 'binary' || cfg.outcomeType === 'survival') &&
       row[cfg.eventVar] !== 0 && row[cfg.eventVar] !== 1) {
    issues.push('row ' + (i + 1) + ' (' + String(row[cfg.studyVar]) + '), ' + cfg.eventVar + ': expected numeric 0 or 1');
@@ -38325,6 +38328,7 @@ function runAnalysis() {
  const studies = [...new Set(APP.data.map(d => d[APP.config.studyVar]))];
 
  const studyResults = [];
+ const excludedStudies = [];
 
 
 
@@ -38341,6 +38345,10 @@ function runAnalysis() {
 
 
  let effect, variance, se;
+ if (APP.config.outcomeType === 'continuous' && (treat1.length < 2 || treat0.length < 2)) {
+  excludedStudies.push({ study: studyId, n: studyData.length, reason: 'continuous analysis requires at least 2 observations in each arm (treatment: ' + treat1.length + ', control: ' + treat0.length + ')' });
+  return;
+ }
  const est = ipdStudyEstimate(studyData, APP.config, armMapping);
 
  effect = est.effect;
@@ -38382,6 +38390,12 @@ function runAnalysis() {
  });
 
 
+
+ if (excludedStudies.length) showNotification('Excluded from fit: ' + excludedStudies.map(s => String(s.study) + ': ' + s.reason).join('; '), 'warning');
+ if (studyResults.length < 2) {
+  showNotification('Analysis refused: fewer than 2 studies remain after exclusions.', 'error');
+  return;
+ }
 
  const effects = studyResults.map(s => s.effect);
 
@@ -38488,10 +38502,11 @@ function runAnalysis() {
  APP.results = normalizeResultsSchema({
 
  studies: studyResults,
+ excludedStudies: excludedStudies,
 
  pooled: result,
 
- pi: MetaAnalysis.predictionInterval(result, APP.config.confLevel)
+ pi: selectedMethod === 'FE' ? null : MetaAnalysis.predictionInterval(result, APP.config.confLevel)
 
  });
  APP.lastResults = APP.results;
@@ -39134,6 +39149,7 @@ function updateResults() {
  </tr>`;
 
  }).join('');
+ tbody.innerHTML += (r.excludedStudies || []).map(s => `<tr><td>${escapeHTML(String(s.study))}</td><td>${s.n}</td><td colspan="5">Excluded: ${escapeHTML(s.reason)}</td></tr>`).join('');
 
 
 
@@ -39992,6 +40008,8 @@ function exportPDF() {
  ' | ' + (Number.isFinite(weight) ? ((weight * 100).toFixed(1) + '%') : 'NA');
  writeWrapped(row, { fontSize: 8, lineGap: 4.5 });
  });
+
+ (APP.results.excludedStudies || []).forEach(s => writeWrapped(String(s.study) + ' | Excluded: ' + s.reason, { fontSize: 8, lineGap: 4.5 }));
 
  writeSection('Reporting Completeness and Governance');
  const completenessRows = [
@@ -40898,6 +40916,8 @@ function generateReport() {
  }).join('')}
  </tbody>
  </table>
+
+ ${(APP.results.excludedStudies || []).map(s => '<p>' + esc(String(s.study)) + ': Excluded: ' + esc(s.reason) + '</p>').join('')}
 
  <h2>Heterogeneity</h2>
  <p>Q = ${reportingFormatNumber(pooled.Q, 2)}, df = ${Number.isFinite(Number(pooled.df)) ? Number(pooled.df) : 'NA'}, p = ${reportingFormatNumber(pooled.pQ, 4)}</p>
@@ -77495,15 +77515,14 @@ function displayValidationResults(results) {
             continue;
           }
 
-          // Check data edge cases (k < 3 for prediction interval scenarios)
+          // Check data edge cases (k < 2 for prediction interval scenarios)
           if (sc.id && (sc.id === 'ref_pi' || sc.id === 'cur_pi')) {
-            var kStudies = (typeof APP !== 'undefined' && APP && APP.results && APP.results.studies)
-              ? APP.results.studies.length : (mode === 'reference' ? 13 : 0);
-            if (kStudies < 3) {
+            var kStudies = rCheckPiStudies(sc);
+            if (kStudies < 2) {
               tierResults.push({
                 scenario:   sc,
                 status:     'skip',
-                skipReason: 'Need k≥3 for prediction interval.'
+                skipReason: 'Need k≥2 for prediction interval.'
               });
               overallSkipCount++;
               continue;
@@ -78148,7 +78167,7 @@ function displayValidationResults(results) {
           ? 'No R code generated: no prediction interval under a common-effect (FE) model.'
           : 'No R code generated (data not available or insufficient studies).';
       }
-      else if ((sc.id === 'ref_pi' || sc.id === 'cur_pi') && rCheckPiStudies(sc) < 3) why = 'Need k>=3 for prediction interval.';
+      else if ((sc.id === 'ref_pi' || sc.id === 'cur_pi') && rCheckPiStudies(sc) < 2) why = 'Need k>=2 for prediction interval.';
       if (sc.source === 'current' && rCheckCurrentUnknownWhy) why = 'Not checked: ' + rCheckCurrentUnknownWhy + '.';
       var jsErr = null;
       if (!why) {
@@ -78724,7 +78743,8 @@ function displayValidationResults(results) {
           se:     exp.se,
           tau2:   exp.tau2,
           i2:     exp.I2,
-          Q:      exp.Q
+          Q:      exp.Q,
+          pQ:     AlmTail.pchisqUpper(exp.Q, BENCHMARK_DATASETS.bcg.studies.length - 1)
         };
       },
       getRCode: function() {
@@ -79143,7 +79163,7 @@ function displayValidationResults(results) {
           '# leaveOneOutAnalysis() pools by DerSimonian-Laird whatever method is selected, so R uses DL',
           'res  <- rma(yi=yi, vi=vi, method="DL", level=' + conf + ')',
           'loo  <- leave1out(res)',
-          'list(loo_count=nrow(loo), loo_first_est=as.numeric(loo$estimate[1]))'
+          'list(loo_count=length(loo$estimate), loo_first_est=as.numeric(loo$estimate[1]))'
         ].join('\n');
       },
       tolerances: { loo_count: 0, loo_first_est: 0.001 }
@@ -79247,7 +79267,7 @@ function displayValidationResults(results) {
         var pi = APP.results.pi;
         if (!pi) {
           var studies = APP.results.studies;
-          if (!studies || studies.length < 3) return null;
+          if (!studies || studies.length < 2) return null;
           var effects = studies.map(function(s) { return studyYi(s); });
           var variances = studies.map(function(s) { return studyVi(s); });
           var method = (APP.config && APP.config.reMethod) ? APP.config.reMethod : 'REML';
@@ -79267,7 +79287,7 @@ function displayValidationResults(results) {
       getRCode: function() {
         if (typeof APP === 'undefined' || !APP || !APP.results || !APP.results.studies) return null;
         var studies = APP.results.studies;
-        if (studies.length < 3) return null;
+        if (studies.length < 2) return null;
         var conf = safeConfLevel();
         var method = (APP.config && APP.config.reMethod) ? APP.config.reMethod : 'REML';
         if (method === 'FE') return null; // no prediction interval under a common-effect model
@@ -79522,6 +79542,8 @@ function displayValidationResults(results) {
    */
   function compareResults(jsValues, rValues, tolerances, transform) {
     var rows = [];
+    const finite = value => typeof value === 'number' && Number.isFinite(value);
+    const hasComparison = jsValues != null && Object.keys(tolerances || {}).some(key => finite(jsValues[key]) && finite((rValues || {})[key]));
     var keys = Object.keys(tolerances || {}).concat(
       Object.keys(rValues || {}).filter(function(k) {
         return !tolerances || !(k in tolerances);
@@ -79537,7 +79559,7 @@ function displayValidationResults(results) {
       var tol   = (tolerances && key in tolerances) ? tolerances[key] : null;
 
       // R-only row
-      if (jsValues === null || jsVal === null) {
+      if (jsValues == null || (!finite(jsVal) && !hasComparison)) {
         var dispR = (rVal != null && isFinite(rVal)) ? rVal.toFixed(4) : String(rVal);
         if (transform === 'exp' && rVal != null && isFinite(rVal)) {
           dispR = Math.exp(rVal).toFixed(4) + ' (exp)';
@@ -79546,10 +79568,10 @@ function displayValidationResults(results) {
         return;
       }
 
-      var diff = (jsVal != null && rVal != null && isFinite(jsVal) && isFinite(rVal))
+      var diff = (finite(jsVal) && finite(rVal))
         ? Math.abs(jsVal - rVal)
         : null;
-      var pass = (tol != null && diff != null) ? (diff <= tol) : null;
+      var pass = (tol != null && diff != null) ? (diff <= tol) : (tol != null && hasComparison ? false : null);
 
       var fmt = function(x) {
         if (x == null || !isFinite(x)) return String(x);
@@ -100498,6 +100520,12 @@ function exportResults(format) {
  ]);
 
  }));
+
+ if ((APP.results.excludedStudies || []).length) {
+  rows[0] += ',Status,Reason';
+  for (let i = 1; i < rows.length; i++) rows[i] += ',Included,';
+  rows.push(...APP.results.excludedStudies.map(s => buildCSVRow([s.study, s.n, '', '', '', '', '', '', '', 'Excluded', s.reason])));
+ }
 
  const csv = rows.join(NL);
 
