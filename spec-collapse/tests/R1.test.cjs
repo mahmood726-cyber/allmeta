@@ -12,7 +12,7 @@ test('R1/L15 advantage: equal-SE convention completes a check where default trim
   'stopifnot(inherits(d,"error")); cat("DEFAULT_ERROR:",conditionMessage(d),"\\n")\n';
  const f=path.join(__dirname,'equal-se-check.R'); fs.writeFileSync(f,probe+script);
  const r=cp.spawnSync(process.env.RSCRIPT,['--vanilla',f],{encoding:'utf8',timeout:180000});
- fs.writeFileSync(path.join(__dirname,'../../_cx/equal-se-R.txt'),r.stdout+r.stderr);
+ fs.writeFileSync(path.join(require('node:os').tmpdir(),'spec-collapse-equal-se-R.txt'),r.stdout+r.stderr);  // log copy only (was the uncommitted _cx scratch folder)
  assert.equal(r.status,0,r.stdout+r.stderr);
  assert.match(r.stdout,/equal sampling variances.*left/);
  assert.match(r.stdout,/^MATCH 190\/190$/m);

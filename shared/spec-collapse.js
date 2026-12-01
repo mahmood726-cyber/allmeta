@@ -10,8 +10,8 @@
  * an interval-width or coverage guarantee.
  *
  * Faithful JS port of spec-collapse-atlas/spec_collapse/aggregators.py (the
- * weighted-likelihood aggregator externally validated vs metafor across 473
- * Cochrane reviews). Per-spec pooling and trim-and-fill delegate to the audited
+ * weighted-likelihood aggregator; no external validation corpus is claimed here,
+ * see the P64 pack's evidential boundary). Per-spec pooling and trim-and-fill delegate to the audited
  * shared/ma-core.js and shared/trimfill.js. Cross-checked against the Python
  * engine in tests/test_spec_collapse.py.
  *
