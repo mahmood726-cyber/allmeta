@@ -10,9 +10,10 @@ test('R1/L15 advantage: equal-SE convention completes a check where default trim
  const probe='suppressPackageStartupMessages(library(metafor))\n'+
   'd <- tryCatch(trimfill(rma(c(-.45,-.12,.03,.26,.61), vi=rep(.04,5), method="DL")),error=function(e)e)\n'+
   'stopifnot(inherits(d,"error")); cat("DEFAULT_ERROR:",conditionMessage(d),"\\n")\n';
- const f=path.join(__dirname,'equal-se-check.R'); fs.writeFileSync(f,probe+script);
+ const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'spec-equal-se-'));
+ const f=path.join(dir,'equal-se-check.R'); fs.writeFileSync(f,probe+script);
  const r=cp.spawnSync(process.env.RSCRIPT,['--vanilla',f],{encoding:'utf8',timeout:180000});
- fs.writeFileSync(path.join(require('node:os').tmpdir(),'spec-collapse-equal-se-R.txt'),r.stdout+r.stderr);  // log copy only (was the uncommitted _cx scratch folder)
+ fs.writeFileSync(path.join(dir,'equal-se-R.txt'),r.stdout+r.stderr);
  assert.equal(r.status,0,r.stdout+r.stderr);
  assert.match(r.stdout,/equal sampling variances.*left/);
  assert.match(r.stdout,/^MATCH 190\/190$/m);
