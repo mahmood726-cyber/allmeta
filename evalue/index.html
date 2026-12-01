@@ -403,6 +403,29 @@
 </details>
 <script src="parity-b4.js"></script>
 <!-- bias-set-b4:end -->
+<!-- interaction-b5:start -->
+<details class="panel" style="margin:1.5rem" id="ic-b5-panel" role="region" aria-label="Optional additive interaction sensitivity">
+<summary>Optional additive interaction E-value</summary>
+<p>Difference of risk differences: stratum 1 minus stratum 0. Recode strata if negative. Inputs below are illustrative, not study data. Probabilities may be covariate-adjusted. The bound field is the absolute solver residual; null means no additional bias is needed. Bias-corrected RD inference is not offered here.</p>
+<div class="row4"><label>Stratum 1, treated probability <input id="ic-b5-p1_1" type="number" step="any" value="0.3"></label><label>Stratum 1, untreated probability <input id="ic-b5-p1_0" type="number" step="any" value="0.1"></label><label>Stratum 1, treated n <input id="ic-b5-n1_1" type="number" step="any" value="1000"></label><label>Stratum 1, untreated n <input id="ic-b5-n1_0" type="number" step="any" value="1000"></label></div>
+<label>Stratum 1, exposure prevalence <input id="ic-b5-f1" type="number" step="any" value="0.5"></label>
+<div class="row4"><label>Stratum 0, treated probability <input id="ic-b5-p0_1" type="number" step="any" value="0.15"></label><label>Stratum 0, untreated probability <input id="ic-b5-p0_0" type="number" step="any" value="0.1"></label><label>Stratum 0, treated n <input id="ic-b5-n0_1" type="number" step="any" value="1000"></label><label>Stratum 0, untreated n <input id="ic-b5-n0_0" type="number" step="any" value="1000"></label></div>
+<label>Stratum 0, exposure prevalence <input id="ic-b5-f0" type="number" step="any" value="0.5"></label>
+<label>Statistic <select id="ic-b5-stat"><option value="est">Point estimate</option><option value="CI">Lower confidence limit</option></select></label>
+<label>Bias direction <select id="ic-b5-direction"><option value="multi">Potentially multidirectional</option><option value="positive">Unidirectional positive</option><option value="negative">Unidirectional negative</option><option value="unknown">Unidirectional, direction unknown (both candidates)</option></select></label>
+<label>Target true interaction contrast <input id="ic-b5-true" type="number" step="any" value="0"></label>
+<label>Alpha <input id="ic-b5-alpha" type="number" step="any" value="0.05"></label>
+<button id="ic-b5-run" type="button">Calculate interaction sensitivity</button>
+<pre id="ic-b5-output" role="status" aria-live="polite"></pre>
+</details>
+<details class="panel" style="margin:1.5rem" id="ic-b5-prop-panel" role="region" aria-label="Optional parametric meta-analysis sensitivity">
+<summary>Optional meta-analysis proportion beyond a threshold</summary>
+<p>Parametric point estimate with homogeneous bias (sigB = 0), correcting bias away from the null. All effect inputs are on the log-RR scale; t2 is tau squared. Tail defaults to above when yr is positive and below when negative. Intended for meta-analyses with at least 10 studies and positive heterogeneity. No inference, Tmin or Gmin is offered here. Inputs are illustrative, not study data.</p>
+<div class="row4"><label>Pooled log-RR (yr) <input id="ic-b5-yr" type="number" step="any" value="0.4"></label><label>Heterogeneity (t2) <input id="ic-b5-t2" type="number" step="any" value="0.1"></label><label>Log-RR threshold (q) <input id="ic-b5-q" type="number" step="any" value="0.1"></label><label>Mean log-bias (muB) <input id="ic-b5-muB" type="number" step="any" value="0.2"></label></div>
+<button id="ic-b5-prop-run" type="button">Calculate proportion</button><pre id="ic-b5-prop-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="parity-b5.js"></script>
+<!-- interaction-b5:end -->
 <script src="../shared/stats-qt.js"></script><script src="parity-b1.js"></script><script src="parity-b1-ui.js"></script>
 <script src="r-check.js"></script>
 <script src="result-export.js"></script>
