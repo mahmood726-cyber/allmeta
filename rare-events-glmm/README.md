@@ -60,8 +60,34 @@ metafor 5.2.1 and meta 8.5.0. Tests compare actual R plot coordinates and captur
 forest confidence segments at `abs(app-R)/max(1,abs(R)) <= 1e-6`, with R
 coefficients supplied to isolate plotting from fitting. Fixtures are synthetic
 software examples. No new claim of numerical GLMM estimator parity is made.
-Convergence diagnostics and leave-one-out remain unavailable in this panel;
+Convergence diagnostics and leave-one-out remain unavailable in the batch-3 panel;
 UM.RS remains R-only. Browser/pixel review is separate from offline DOM tests.
+
+## Optional batch-4 tools
+
+`parity-b4.js` adds a collapsed rank-correlation panel and a separate diagnostic
+display at the end of the page. Rank correlation uses the Begg-Mazumdar
+standardized fixed-effect residuals and corrected study variances, with exact
+Kendall inference by default when there are no ties, including above 50 studies.
+Ties use the tie-adjusted normal approximation; users may also explicitly select
+normal approximation. Undefined results are reported as null, including the
+two-study normal approximation returned by R. Fractional and missing counts are
+supported; excluded studies retain their row numbers, labels, and reasons.
+
+Run a batch-1 optional analysis, then click **Show latest batch-1 diagnostics**
+to display engine iterations, boundary status, and SE method. Editing or rerunning
+batch-1 invalidates the displayed diagnostics. Counts describe this page's solver;
+they are not R iteration counts. Engine success is never presented as a certified
+gradient check, and unavailable metadata is not inferred.
+
+The reproducible oracle is `tests/parity-b4-oracle.R`, with committed fixtures in
+`tests/fixtures/parity-b4-oracle.json` (metafor 5.2.1, meta 8.5.0). Synthetic test
+inputs are software fixtures, not research findings. Tests use
+`abs(app-R)/max(1,abs(R)) <= 1e-6` for rank tests and `<= 1e-4` for the diagnostic
+reference fit. This adds no claim of general numerical solver parity.
+Leave-one-out and cumulative GLMM sensitivity are not offered: the existing
+engine does not cover R's accepted fractional-count and one-study inputs.
+UM.RS remains R-only. Default results and earlier plots are unchanged.
 
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
