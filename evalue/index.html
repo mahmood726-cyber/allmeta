@@ -426,6 +426,28 @@
 </details>
 <script src="parity-b5.js"></script>
 <!-- interaction-b5:end -->
+<!-- meta-b6:start -->
+<section class="panel" style="margin:1.5rem" aria-label="Optional expanded parametric sensitivity">
+<details id="meta-b6-panel"><summary>Optional meta-analysis Tmin and Gmin</summary>
+<p>Log-RR inputs; illustrative values, not study data. Normal population effects assumed; intended for at least 10 studies and positive heterogeneity. Blank muB omits Prop; blank r omits Tmin/Gmin. Results include the input record for reproducibility. NA means unavailable; Inf and NaN preserve R boundary results.</p>
+<label>Pooled log-RR (yr) <input id="meta-b6-yr" type="number" step="any" value="0.4"></label>
+<label>Heterogeneity (t2) <input id="meta-b6-t2" type="number" step="any" value="0.1"></label>
+<label>Threshold log-RR (q) <input id="meta-b6-q" type="number" step="any" value="0.1"></label>
+<label>Mean log-bias (muB, optional) <input id="meta-b6-muB" type="number" step="any" value="0.2"></label>
+<label>Target proportion (r, optional) <input id="meta-b6-r" type="number" step="any" value="0.2"></label>
+<p>SE and Wald intervals follow EValue 4.1.4, clipped to [0, 1] for Prop and bounded below by 1 for Tmin/Gmin. Blank either variance to request points only. In R, give.CI does not suppress parametric inference when both variances are supplied.</p>
+<label>Variance of pooled log-RR (vyr, optional) <input id="meta-b6-vyr" type="number" step="any" value=""></label>
+<label>Variance of t2 (vt2, optional) <input id="meta-b6-vt2" type="number" step="any" value=""></label>
+<label>Confidence level <input id="meta-b6-CI.level" type="number" step="any" value="0.95"></label>
+<label>SD of log-bias (sigB) <input id="meta-b6-sigB" type="number" step="any" value="0"></label>
+<label>Tail <select id="meta-b6-tail"><option value="">Default (above for positive yr; below for negative yr)</option><option value="above">Above q</option><option value="below">Below q</option></select></label>
+<label><input id="meta-b6-toward" type="checkbox"> Bias shifted estimates toward the null (Prop only)</label>
+<p>Tmin/Gmin use the direction required by the chosen tail, independently of this checkbox. The output flags Prop intervals whose R-compatible SE uses a different bias direction from the point correction.</p>
+<button id="meta-b6-run" type="button">Calculate meta-analysis sensitivity</button>
+<pre id="meta-b6-output" role="status" aria-live="polite"></pre>
+</details></section>
+<script src="parity-b6.js"></script>
+<!-- meta-b6:end -->
 <script src="../shared/stats-qt.js"></script><script src="parity-b1.js"></script><script src="parity-b1-ui.js"></script>
 <script src="r-check.js"></script>
 <script src="result-export.js"></script>

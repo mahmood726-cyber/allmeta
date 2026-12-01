@@ -1,0 +1,1695 @@
+{
+  "version": "4.1.4",
+  "cases": [
+    {
+      "id": "r-0",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": "Inf",
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": "NaN",
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "r-0.01",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.01,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 2.8169529629484815,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 5.0793125790386711,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "r-0.2",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "r-0.5",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.5,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.3498588075760032,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.037070560105386,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "r-0.9",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.90000000000000002,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n"
+      ]
+    },
+    {
+      "id": "r-1",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 1,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n"
+      ]
+    },
+    {
+      "id": "r--0.1",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": -0.10000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": {
+        "error": "r must be between 0 and 1"
+      },
+      "messages": []
+    },
+    {
+      "id": "r-1.1",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 1.1000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": {
+        "error": "r must be between 0 and 1"
+      },
+      "messages": []
+    },
+    {
+      "id": "no-muB",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": "NA",
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": "NA",
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "zero-yr",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": {
+        "error": "object 'yr.corr' not found"
+      },
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = below because it wasn't specified"
+      ]
+    },
+    {
+      "id": "negative-muB",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": -0.10000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": {
+        "error": "Must have muB > 0. Use the muB.toward.null argument instead if you want to consider bias away from the null. See Details."
+      },
+      "messages": []
+    },
+    {
+      "id": "missing-r",
+      "group": "min",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": "NA",
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": "NA",
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": "NA",
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute Tmin or Gmin without r. Returning only prop.\n",
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-12",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.38307350727732103,
+          "CI.hi": 0.86509685867682973
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": 1.3597108983349142,
+          "CI.hi": 2.1632125960622939
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": 2.0802569426858204,
+          "CI.hi": 3.7589443758467871
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-13",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": 0.002,
+        "CI.level": 0.80000000000000004
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.46649611871677965,
+          "CI.hi": 0.78167424723737111
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": 1.4987709868676393,
+          "CI.hi": 2.0241525075295685
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": 2.3707833021625868,
+          "CI.hi": 3.4684180163700207
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-14",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": 0.002,
+        "CI.level": 0
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.62408518297707538,
+          "CI.hi": 0.62408518297707538
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": 1.761461747198604,
+          "CI.hi": 1.761461747198604
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": 2.9196006592663037,
+          "CI.hi": 2.9196006592663037
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-15",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": 0.002,
+        "CI.level": 1
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0,
+          "CI.hi": 1
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": 1,
+          "CI.hi": "Inf"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": 1,
+          "CI.hi": "Inf"
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-16",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": 0.002,
+        "CI.level": -0.10000000000000001
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.63953743210773306,
+          "CI.hi": 0.6086329338464177
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": 1.7872196453878546,
+          "CI.hi": 1.7357038490093535
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": 2.9734144347906528,
+          "CI.hi": 2.8657868837419547
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-17",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": 0.002,
+        "CI.level": 1.1000000000000001
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": "NaN",
+          "CI.hi": "NaN"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": "NaN",
+          "CI.hi": "NaN"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": "NaN",
+          "CI.hi": "NaN"
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified",
+        "NaNs produced",
+        "NaNs produced",
+        "NaNs produced",
+        "NaNs produced",
+        "NaNs produced",
+        "NaNs produced"
+      ]
+    },
+    {
+      "id": "ci-18",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0,
+        "vt2": 0
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0,
+          "CI.lo": 0.62408518297707538,
+          "CI.hi": 0.62408518297707538
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0,
+          "CI.lo": 1.761461747198604,
+          "CI.hi": 1.761461747198604
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0,
+          "CI.lo": 2.9196006592663037,
+          "CI.hi": 2.9196006592663037
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-19",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": -0.10000000000000001,
+        "vt2": 0.002
+      },
+      "expected": {
+        "error": "Variance of point estimate cannot be negative"
+      },
+      "messages": []
+    },
+    {
+      "id": "ci-20",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": -0.10000000000000001
+      },
+      "expected": {
+        "error": "Variance of heterogeneity cannot be negative"
+      },
+      "messages": []
+    },
+    {
+      "id": "ci-21",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.90000000000000002,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.38307350727732103,
+          "CI.hi": 0.86509685867682973
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n"
+      ]
+    },
+    {
+      "id": "ci-22",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.38307350727732103,
+          "CI.hi": 0.86509685867682973
+        },
+        {
+          "Value": "Tmin",
+          "Est": "Inf",
+          "SE": "Inf",
+          "CI.lo": "NaN",
+          "CI.hi": "Inf"
+        },
+        {
+          "Value": "Gmin",
+          "Est": "NaN",
+          "SE": "NaN",
+          "CI.lo": "NaN",
+          "CI.hi": "NaN"
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-23",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "vyr": "NA",
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "ci-24",
+      "group": "ci",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.38307350727732103,
+          "CI.hi": 0.86509685867682973
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": 1.3597108983349142,
+          "CI.hi": 2.1632125960622939
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": 2.0802569426858204,
+          "CI.hi": 3.7589443758467871
+        }
+      ],
+      "messages": [
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "sigB-0",
+      "group": "heterogeneous",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "sigB-0.1",
+      "group": "heterogeneous",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0.10000000000000001,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.63055865981823644,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.7375678882574173,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.869634263540211,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "sigB-0.3",
+      "group": "heterogeneous",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0.29999999999999999,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.84134474606854281,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.4683834816453847,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.2977004099204787,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = above because it wasn't specified"
+      ]
+    },
+    {
+      "id": "sigB-0.316227766016838",
+      "group": "heterogeneous",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0.31622776601683794,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": {
+        "error": "Must have t2 > sigB^2"
+      },
+      "messages": []
+    },
+    {
+      "id": "sigB-0.4",
+      "group": "heterogeneous",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0.40000000000000002,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": {
+        "error": "Must have t2 > sigB^2"
+      },
+      "messages": []
+    },
+    {
+      "id": "sigB--0.1",
+      "group": "heterogeneous",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": -0.10000000000000001,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": {
+        "error": "Bias factor standard deviation cannot be negative"
+      },
+      "messages": []
+    },
+    {
+      "id": "-0.4 above",
+      "group": "tail",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": -0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "above"
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.17139085557395561,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n"
+      ]
+    },
+    {
+      "id": "-0.4 below",
+      "group": "tail",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": -0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "below"
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.82860914442604439,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 2.1514542364220066,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 3.7253986747667005,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n"
+      ]
+    },
+    {
+      "id": "0.4 above",
+      "group": "tail",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "above"
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n"
+      ]
+    },
+    {
+      "id": "0.4 below",
+      "group": "tail",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "below"
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.37591481702292462,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n"
+      ]
+    },
+    {
+      "id": "bad-tail",
+      "group": "tail",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "bad"
+      },
+      "expected": {
+        "error": "object 'Tmin' not found"
+      },
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n"
+      ]
+    },
+    {
+      "id": "protective-default",
+      "group": "tail",
+      "input": {
+        "method": "parametric",
+        "q": -0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": -0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.62408518297707538,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Cannot compute inference without variances of point estimate and of heterogeneity estimate. Returning only point estimates.\n",
+        "Assuming you want tail = below because it wasn't specified"
+      ]
+    },
+    {
+      "id": "-0.4 above FALSE",
+      "group": "toward",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": -0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "above",
+        "muB.toward.null": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.013428347753762226,
+          "SE": 0.020220790641918576,
+          "CI.lo": 0,
+          "CI.hi": 0.053060369150847185
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Prop is close to 0 or 1. We recommend choosing method = \"calibrated\" or alternatively using bias-corrected and accelerated bootstrapping to estimate all inference in this case.",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n",
+        "You chose to consider bias that has on average shifted studies' estimates toward the null, rather than away from the null. This specification was applied when estimating Prop. However, because Tmin and Gmin by definition consider the amount of bias required to reduce to less than r the proportion of studies with true causal effect sizes more extreme than q, that bias may be toward or away from the null as required to make the shift.\n"
+      ]
+    },
+    {
+      "id": "-0.4 above TRUE",
+      "group": "toward",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": -0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "tail": "above",
+        "muB.toward.null": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.013428347753762226,
+          "SE": 0.020220790641918576,
+          "CI.lo": 0,
+          "CI.hi": 0.053060369150847185
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Prop is close to 0 or 1. We recommend choosing method = \"calibrated\" or alternatively using bias-corrected and accelerated bootstrapping to estimate all inference in this case.",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n",
+        "You chose to consider bias that has on average shifted studies' estimates toward the null, rather than away from the null. This specification was applied when estimating Prop. However, because Tmin and Gmin by definition consider the amount of bias required to reduce to less than r the proportion of studies with true causal effect sizes more extreme than q, that bias may be toward or away from the null as required to make the shift.\n"
+      ]
+    },
+    {
+      "id": "-0.4 below FALSE",
+      "group": "toward",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": -0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "below",
+        "muB.toward.null": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.98657165224623777,
+          "SE": 0.096863810597877117,
+          "CI.lo": 0.79672207206908952,
+          "CI.hi": 1
+        },
+        {
+          "Value": "Tmin",
+          "Est": 2.1514542364220066,
+          "SE": 0.25036153662305843,
+          "CI.lo": 1.6607546415267065,
+          "CI.hi": 2.642153831317307
+        },
+        {
+          "Value": "Gmin",
+          "Est": 3.7253986747667005,
+          "SE": 0.51305227094663264,
+          "CI.lo": 2.7198347015248152,
+          "CI.hi": 4.7309626480085853
+        }
+      ],
+      "messages": [
+        "Prop is close to 0 or 1. We recommend choosing method = \"calibrated\" or alternatively using bias-corrected and accelerated bootstrapping to estimate all inference in this case.",
+        "You chose to consider bias that has on average shifted studies' estimates toward the null, rather than away from the null. This specification was applied when estimating Prop. However, because Tmin and Gmin by definition consider the amount of bias required to reduce to less than r the proportion of studies with true causal effect sizes more extreme than q, that bias may be toward or away from the null as required to make the shift.\n"
+      ]
+    },
+    {
+      "id": "-0.4 below TRUE",
+      "group": "toward",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": -0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "tail": "below",
+        "muB.toward.null": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.98657165224623777,
+          "SE": 0.096863810597877117,
+          "CI.lo": 0.79672207206908952,
+          "CI.hi": 1
+        },
+        {
+          "Value": "Tmin",
+          "Est": 2.1514542364220066,
+          "SE": 0.25036153662305843,
+          "CI.lo": 1.6607546415267065,
+          "CI.hi": 2.642153831317307
+        },
+        {
+          "Value": "Gmin",
+          "Est": 3.7253986747667005,
+          "SE": 0.51305227094663264,
+          "CI.lo": 2.7198347015248152,
+          "CI.hi": 4.7309626480085853
+        }
+      ],
+      "messages": [
+        "Prop is close to 0 or 1. We recommend choosing method = \"calibrated\" or alternatively using bias-corrected and accelerated bootstrapping to estimate all inference in this case.",
+        "You chose to consider bias that has on average shifted studies' estimates toward the null, rather than away from the null. This specification was applied when estimating Prop. However, because Tmin and Gmin by definition consider the amount of bias required to reduce to less than r the proportion of studies with true causal effect sizes more extreme than q, that bias may be toward or away from the null as required to make the shift.\n"
+      ]
+    },
+    {
+      "id": "0.4 above FALSE",
+      "group": "toward",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "above",
+        "muB.toward.null": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.94307685099667105,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.7020651752969167,
+          "CI.hi": 1
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": 1.3597108983349142,
+          "CI.hi": 2.1632125960622939
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": 2.0802569426858204,
+          "CI.hi": 3.7589443758467871
+        }
+      ],
+      "messages": [
+        "Prop is close to 0 or 1. We recommend choosing method = \"calibrated\" or alternatively using bias-corrected and accelerated bootstrapping to estimate all inference in this case.",
+        "You chose to consider bias that has on average shifted studies' estimates toward the null, rather than away from the null. This specification was applied when estimating Prop. However, because Tmin and Gmin by definition consider the amount of bias required to reduce to less than r the proportion of studies with true causal effect sizes more extreme than q, that bias may be toward or away from the null as required to make the shift.\n"
+      ]
+    },
+    {
+      "id": "0.4 above TRUE",
+      "group": "toward",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "tail": "above",
+        "muB.toward.null": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.94307685099667105,
+          "SE": 0.12296740021797532,
+          "CI.lo": 0.7020651752969167,
+          "CI.hi": 1
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1.761461747198604,
+          "SE": 0.20497868942115738,
+          "CI.lo": 1.3597108983349142,
+          "CI.hi": 2.1632125960622939
+        },
+        {
+          "Value": "Gmin",
+          "Est": 2.9196006592663037,
+          "SE": 0.42824445918451559,
+          "CI.lo": 2.0802569426858204,
+          "CI.hi": 3.7589443758467871
+        }
+      ],
+      "messages": [
+        "Prop is close to 0 or 1. We recommend choosing method = \"calibrated\" or alternatively using bias-corrected and accelerated bootstrapping to estimate all inference in this case.",
+        "You chose to consider bias that has on average shifted studies' estimates toward the null, rather than away from the null. This specification was applied when estimating Prop. However, because Tmin and Gmin by definition consider the amount of bias required to reduce to less than r the proportion of studies with true causal effect sizes more extreme than q, that bias may be toward or away from the null as required to make the shift.\n"
+      ]
+    },
+    {
+      "id": "0.4 below FALSE",
+      "group": "toward",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": false,
+        "tail": "below",
+        "muB.toward.null": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.056923149003328996,
+          "SE": 0.054216717800454388,
+          "CI.lo": 0,
+          "CI.hi": 0.16318596325219123
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Prop is close to 0 or 1. We recommend choosing method = \"calibrated\" or alternatively using bias-corrected and accelerated bootstrapping to estimate all inference in this case.",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n",
+        "You chose to consider bias that has on average shifted studies' estimates toward the null, rather than away from the null. This specification was applied when estimating Prop. However, because Tmin and Gmin by definition consider the amount of bias required to reduce to less than r the proportion of studies with true causal effect sizes more extreme than q, that bias may be toward or away from the null as required to make the shift.\n"
+      ]
+    },
+    {
+      "id": "0.4 below TRUE",
+      "group": "toward",
+      "input": {
+        "method": "parametric",
+        "q": 0.10000000000000001,
+        "r": 0.20000000000000001,
+        "muB": 0.20000000000000001,
+        "sigB": 0,
+        "yr": 0.40000000000000002,
+        "t2": 0.10000000000000001,
+        "give.CI": true,
+        "tail": "below",
+        "muB.toward.null": true,
+        "vyr": 0.01,
+        "vt2": 0.002
+      },
+      "expected": [
+        {
+          "Value": "Prop",
+          "Est": 0.056923149003328996,
+          "SE": 0.054216717800454388,
+          "CI.lo": 0,
+          "CI.hi": 0.16318596325219123
+        },
+        {
+          "Value": "Tmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        },
+        {
+          "Value": "Gmin",
+          "Est": 1,
+          "SE": "NA",
+          "CI.lo": "NA",
+          "CI.hi": "NA"
+        }
+      ],
+      "messages": [
+        "Prop is close to 0 or 1. We recommend choosing method = \"calibrated\" or alternatively using bias-corrected and accelerated bootstrapping to estimate all inference in this case.",
+        "Prop is already less than or equal to r even with no confounding, so Tmin and Gmin are simply equal to 1. No confounding at all is required to make the specified shift.\n",
+        "You chose to consider bias that has on average shifted studies' estimates toward the null, rather than away from the null. This specification was applied when estimating Prop. However, because Tmin and Gmin by definition consider the amount of bias required to reduce to less than r the proportion of studies with true causal effect sizes more extreme than q, that bias may be toward or away from the null as required to make the shift.\n"
+      ]
+    }
+  ]
+}
