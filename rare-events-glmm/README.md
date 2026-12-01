@@ -39,6 +39,30 @@ use `abs(app-R)/max(1,abs(R)) <= 1e-6`. The oracle includes negative corrections
 undefined variances, and refused configurations. No forest, funnel, L'Abbe,
 radial, or convergence display is added by this batch; UM.RS remains R-only.
 
+Batch 3 adds a separate collapsed **Optional forest, funnel, L’Abbe and radial
+plots** panel. It draws equal-size symbols (no GLMM weights), study and pooled
+normal confidence limits on a log-OR forest axis (OR values in tooltips), funnel
+SE/variance axes with pseudo confidence contours, L’Abbe logit-risk axes with
+arm-specific zero-cell corrections, and centered/uncentered radial coordinates
+scaled by `sqrt(vi + tau²)`. The radial view has no effect-size arc. An exact-value
+table and explicit omission reasons accompany each SVG. These are selected plot
+options, not the entire R plotting interface.
+
+Use **Use batch-1 fit and studies** after a successful optional fit, or enter
+matching R coefficients manually. Fractional/missing count plotting is supported;
+this does not expand the existing integer-only fit engine. Editing batch-1 inputs
+invalidates its transferable fit. Batch-2 residuals also offer **Use matching
+batch-1 fit for residuals**, requiring identical selected rows and labels; the
+typed coefficient option remains. Original results and plots are unchanged.
+
+`tests/parity-b3-oracle.R` generates `tests/fixtures/parity-b3-oracle.json` using
+metafor 5.2.1 and meta 8.5.0. Tests compare actual R plot coordinates and captured
+forest confidence segments at `abs(app-R)/max(1,abs(R)) <= 1e-6`, with R
+coefficients supplied to isolate plotting from fitting. Fixtures are synthetic
+software examples. No new claim of numerical GLMM estimator parity is made.
+Convergence diagnostics and leave-one-out remain unavailable in this panel;
+UM.RS remains R-only. Browser/pixel review is separate from offline DOM tests.
+
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/rare-events-glmm/
