@@ -119,3 +119,25 @@ Checks affected: per-study sHR coefficient and every pooled check. The original 
 still run and reported unchanged (same tolerances); failures there are classed "R default convergence" only if the
 tight-refit check passes with tolerance 1e-8 (sHR coef, per-study) and the section-4 tolerances (pooled). No engine
 change was made between the first run and this amendment.
+### A2 (after the A1 rerun, before any engine change)
+
+Reason: with `gtol = 1e-12` the tight `crr` refit often reports `converged = FALSE` because the scaled-score criterion
+cannot be met in double precision, although the estimate is at the root. The A1 oracle excluded those refits, which
+made the tight comparison drop studies. Change: a tight refit is used when its score satisfies |score| < 1e-6 (the
+score is recorded in the oracle as `score` and the decision as `at_root`); the `converged` flag is still recorded.
+Checks affected: per-study tight sHR checks and the pooled `loghr_sd_tight` checks only. No engine change.
+
+### A3 (after the A2 rerun, before any engine change)
+
+Reason: after A2, six per-study tight `crr` refits still differed from the app by 2e-8 to 1.1e-7 in log sHR. Evaluating
+`crr`'s own score at both estimates (`crr(..., init = b, maxiter = 0)$score`) gave 2e-15 to 6e-15 at the app's estimate
+and 2.8e-7 to 1.6e-6 at R's tight estimate: `crr`'s backtracking line search stops when the log-likelihood no longer
+changes in double precision, before the score is zero. The exact reference for the sHR point estimate is therefore
+`crr`'s estimating equation itself. Added: `tests/export-app-shr.cjs` writes the app's per-study log sHR to
+`fixtures/app-shr.json`; `tests/oracle-root.R` evaluates `crr`'s score and sandwich SE at those values and pools
+(b_app, crr SE at b_app) with tight `rma` (`fixtures/oracle-root.json`). New checks: per study |crr score at b_app| <
+1e-8 and |app SE - crr SE at b_app| < 1e-8; per set, pooled sHR FE (1e-8), REML (section-4 tolerance), HKSJ and PI
+bounds (5e-5) against that pooling. Failed checks against `crr` defaults or the A1 tight refit are classed "R default
+convergence" when the root checks for the same study (or every study of the set, for pooled sHR checks) pass. The
+A1 "pooled-tight" checks for the `loghr_sd` key (which mixed the app's estimates with default-`crr` estimates) are
+removed; the `loghr_sd_tight` and root checks replace them. No engine change.

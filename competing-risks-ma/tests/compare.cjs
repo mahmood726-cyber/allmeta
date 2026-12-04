@@ -3,6 +3,7 @@
 "use strict";
 const path = require("path");
 const oracle = require(path.join(__dirname, "fixtures", "oracle.json"));
+const root = require(path.join(__dirname, "fixtures", "oracle-root.json"));   // amendment A3
 
 const TOL = { cif: 1e-10, km: 1e-10, cox: 1e-6, crr: 1e-5, fe: 1e-8, knha: 5e-5, pi: 5e-5 };
 const remlTol = (r) => Math.max(5e-5, 1e-3 * Math.abs(r));
@@ -47,6 +48,16 @@ function compare(api, opts) {
         if (ps.crr.converged === true) {
           add(id0 + "/sd-coef", "per-study", app.sd.ok && near(app.sd.yi, ps.crr.coef, TOL.crr), `app ${app.sd.yi} R ${ps.crr.coef}`);
           add(id0 + "/sd-se", "per-study", app.sd.ok && near(app.sd.se, ps.crr.se, TOL.crr), `app ${app.sd.se} R ${ps.crr.se}`);
+          const rr = root.rows.find((x) => x.set === set.id && x.label === ps.label);   // amendment A3
+          if (!opts.noRoot) {
+            add(id0 + "/sd-root-score", "per-study-root", rr && app.sd.ok && Math.abs(rr.b_app - app.sd.yi) < 1e-12 && Math.abs(rr.score_at_app) < 1e-8,
+              rr ? `crr score at app b ${rr.score_at_app}` : "no root row");
+            add(id0 + "/sd-root-se", "per-study-root", rr && app.sd.ok && Math.abs(rr.b_app - app.sd.yi) < 1e-12 && near(app.sd.se, rr.se_crr_at_app, 1e-8),
+              rr ? `app ${app.sd.se} crr ${rr.se_crr_at_app}` : "no root row");
+          }
+          const tg = ps.crr.tight;   // amendment A1
+          add(id0 + "/sd-coef-tight", "per-study-tight", tg && tg.at_root === true && app.sd.ok && near(app.sd.yi, tg.coef, 1e-8), `app ${app.sd.yi} R(tight) ${tg && tg.coef}`);
+          add(id0 + "/sd-se-tight", "per-study-tight", tg && app.sd.ok && near(app.sd.se, tg.se, TOL.crr), `app ${app.sd.se} R(tight) ${tg && tg.se}`);
         } else {
           add(id0 + "/sd-crr-nonconverged", "r-limitation", false, "crr did not converge with events in both arms (unexpected)");
         }
@@ -58,7 +69,7 @@ function compare(api, opts) {
     for (const key of Object.keys(set.pooled)) {
       const R = set.pooled[key];
       const [est, hs] = key.split("@");
-      const map = { loghr_cs: "cs", loghr_sd: "sd", rd: "rd", logrr: "logrr" };
+      const map = { loghr_cs: "cs", loghr_sd: "sd", loghr_sd_tight: "sd", rd: "rd", logrr: "logrr" };
       const res = api.run(studies, { estimand: map[est], horizon: hs != null ? Number(hs) : null });
       const id = set.id + "/pooled/" + key;
       const rl = [].concat(R.labels || []);
@@ -80,9 +91,60 @@ function compare(api, opts) {
       } else {
         add(id + "/pi-undefined", "refusal", p.pi == null, "k = 1: prediction interval undefined");
       }
+      const T = R.tight;   // amendment A1: tight REML refit
+      if (key === "loghr_sd" && !opts.noRoot) {   // amendment A3: pooled sHR against crr at the app root
+        const P = root.pooled[set.id], rid = id + "/root";
+        if (P) {
+          add(rid + "/studies", "pooled-root", JSON.stringify(al) === JSON.stringify([].concat(P.labels)), `app [${al}] R [${[].concat(P.labels)}]`);
+          add(rid + "/fe-mu", "pooled-root", near(p.fe.mu, P.fe.mu, TOL.fe), `app ${p.fe.mu} R ${P.fe.mu}`);
+          add(rid + "/fe-se", "pooled-root", near(p.fe.se, P.fe.se, TOL.fe), `app ${p.fe.se} R ${P.fe.se}`);
+          add(rid + "/reml-mu", "pooled-root", near(p.reml.mu, P.reml.mu, remlTol(P.reml.mu)), `app ${p.reml.mu} R ${P.reml.mu}`);
+          add(rid + "/reml-se", "pooled-root", near(p.reml.se, P.reml.se, remlTol(P.reml.se)), `app ${p.reml.se} R ${P.reml.se}`);
+          add(rid + "/reml-tau2", "pooled-root", near(p.reml.tau2, P.reml.tau2 ?? 0, remlTol(P.reml.tau2 ?? 0)), `app ${p.reml.tau2} R ${P.reml.tau2}`);
+          if (P.k >= 2) {
+            add(rid + "/knha-lb", "pooled-root", near(p.knha.ci_lb, P.knha.ci_lb, TOL.knha), "");
+            add(rid + "/knha-ub", "pooled-root", near(p.knha.ci_ub, P.knha.ci_ub, TOL.knha), "");
+            add(rid + "/pi-lb", "pooled-root", p.pi && near(p.pi.lb, P.pi_t.lb, TOL.pi), `app ${p.pi && p.pi.lb} R ${P.pi_t.lb}`);
+            add(rid + "/pi-ub", "pooled-root", p.pi && near(p.pi.ub, P.pi_t.ub, TOL.pi), `app ${p.pi && p.pi.ub} R ${P.pi_t.ub}`);
+          }
+        }
+      }
+      if (T && T.reml && key !== "loghr_sd") {
+        const tid = id + "/tight";
+        add(tid + "/reml-mu", "pooled-tight", near(p.reml.mu, T.reml.mu, remlTol(T.reml.mu)), `app ${p.reml.mu} R ${T.reml.mu}`);
+        add(tid + "/reml-se", "pooled-tight", near(p.reml.se, T.reml.se, remlTol(T.reml.se)), `app ${p.reml.se} R ${T.reml.se}`);
+        add(tid + "/reml-tau2", "pooled-tight", near(p.reml.tau2, T.reml.tau2 ?? 0, remlTol(T.reml.tau2 ?? 0)), `app ${p.reml.tau2} R ${T.reml.tau2}`);
+        if (R.k >= 2) {
+          add(tid + "/knha-lb", "pooled-tight", near(p.knha.ci_lb, T.knha.ci_lb, TOL.knha), `app ${p.knha.ci_lb} R ${T.knha.ci_lb}`);
+          add(tid + "/knha-ub", "pooled-tight", near(p.knha.ci_ub, T.knha.ci_ub, TOL.knha), `app ${p.knha.ci_ub} R ${T.knha.ci_ub}`);
+          add(tid + "/pi-lb", "pooled-tight", p.pi && near(p.pi.lb, T.pi_t.lb, TOL.pi), `app ${p.pi && p.pi.lb} R ${T.pi_t.lb}`);
+          add(tid + "/pi-ub", "pooled-tight", p.pi && near(p.pi.ub, T.pi_t.ub, TOL.pi), `app ${p.pi && p.pi.ub} R ${T.pi_t.ub}`);
+        }
+      }
     }
   }
-  return checks;
+  // A1/A3 classification: a failed check against R's default (or A1 tight) crr/rma result is
+  // "r-default-convergence" when the exact reference for the same quantity passes.
+  const byId = new Map(checks.map((c) => [c.id, c]));
+  const rootOk = (prefix) => {   // every root check under a set (or a study) passes
+    const rs = checks.filter((c) => c.kind === "per-study-root" && c.id.startsWith(prefix));
+    return rs.length > 0 && rs.every((c) => c.pass);
+  };
+  for (const c of checks) {
+    if (c.pass || !["per-study", "pooled", "per-study-tight", "pooled-tight"].includes(c.kind)) continue;
+    let ok = false;
+    if (/\/sd-(coef|se)(-tight)?$/.test(c.id)) ok = rootOk(c.id.replace(/\/sd-(coef|se)(-tight)?$/, "/sd-root"));
+    else if (/\/pooled\/loghr_sd(_tight)?\//.test(c.id)) {
+      const setId = c.id.split("/pooled/")[0];
+      const leaf = c.id.split("/").pop();
+      const tw = byId.get(setId + "/pooled/loghr_sd/root/" + leaf);
+      ok = rootOk(setId + "/") && (!tw || tw.pass);
+    } else if (/\/pooled\//.test(c.id) && c.kind === "pooled") {
+      const parts = c.id.split("/"); const leaf = parts.pop();
+      const tw = byId.get(parts.join("/") + "/tight/" + leaf); ok = !!(tw && tw.pass);
+    }
+    if (ok) c.kind = "r-default-convergence";
+  }  return checks;
 }
 
 function summarise(checks) {

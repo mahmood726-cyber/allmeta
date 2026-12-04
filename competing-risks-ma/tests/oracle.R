@@ -37,7 +37,12 @@ fit_cox <- function(time, status, arm) {
 fit_crr <- function(time, status, arm) {
   f <- tryCatch(crr(time, status, cov1 = cbind(arm = arm), failcode = 1, cencode = 0), error = function(e) e)
   if (inherits(f, "error")) return(list(error = conditionMessage(f)))
-  list(coef = num(f$coef[1]), se = num(sqrt(f$var[1, 1])), converged = f$converged)
+  r <- list(coef = num(f$coef[1]), se = num(sqrt(f$var[1, 1])), converged = f$converged)
+  # Amendment A1: tight refit from the same start
+  g <- tryCatch(crr(time, status, cov1 = cbind(arm = arm), failcode = 1, cencode = 0, gtol = 1e-12, maxiter = 100), error = function(e) e)
+  if (!inherits(g, "error")) r$tight <- list(coef = num(g$coef[1]), se = num(sqrt(g$var[1, 1])), converged = g$converged,
+    score = num(g$score[1]), at_root = isTRUE(abs(g$score[1]) < 1e-6))   # A2: use the score, not the flag
+  r
 }
 
 pool <- function(yi, vi, labels) {
@@ -57,6 +62,18 @@ pool <- function(yi, vi, labels) {
     p <- predict(re)
     r$pi_metafor_default <- list(lb = num(p$pi.lb), ub = num(p$pi.ub), ci_lb = num(p$ci.lb), ci_ub = num(p$ci.ub))
   }
+  # Amendment A1: tight REML refit
+  ctl <- list(threshold = 1e-12, maxiter = 1000)
+  rt <- tryCatch(rma(yi, vi, method = "REML", control = ctl), error = function(e) e)
+  if (!inherits(rt, "error")) {
+    r$tight <- list(reml = list(mu = num(rt$b[1]), se = num(rt$se), tau2 = num(rt$tau2), ci_lb = num(rt$ci.lb), ci_ub = num(rt$ci.ub)))
+    if (k >= 2) {
+      kt <- rma(yi, vi, method = "REML", test = "knha", control = ctl)
+      r$tight$knha <- list(mu = num(kt$b[1]), se = num(kt$se), ci_lb = num(kt$ci.lb), ci_ub = num(kt$ci.ub))
+      q <- qt(0.975, k - 1); s <- sqrt(rt$tau2 + rt$se^2)
+      r$tight$pi_t <- list(lb = num(rt$b[1] - q * s), ub = num(rt$b[1] + q * s))
+    }
+  }
   r
 }
 
@@ -72,13 +89,14 @@ analyse_set <- function(id, studies, horizons, note) {
   pooled <- list()
   # pre-registered inclusion rule (protocol section 4 / app rule)
   ok_hr <- function(e) all(e$n_cause1 > 0)
-  for (est in c("loghr_cs", "loghr_sd")) {
+  for (est in c("loghr_cs", "loghr_sd", "loghr_sd_tight")) {
     yi <- c(); vi <- c(); lab <- c()
     for (e in per) {
       if (!ok_hr(e)) next
-      f <- if (est == "loghr_cs") e$cox else e$crr
+      f <- if (est == "loghr_cs") e$cox else if (est == "loghr_sd") e$crr else e$crr$tight
       if (!is.null(f$error) || is.null(f$coef) || is.null(f$se)) next
       if (est == "loghr_sd" && !isTRUE(f$converged)) next
+      if (est == "loghr_sd_tight" && !isTRUE(f$at_root)) next
       yi <- c(yi, f$coef); vi <- c(vi, f$se^2); lab <- c(lab, e$label)
     }
     pooled[[est]] <- pool(yi, vi, lab)
