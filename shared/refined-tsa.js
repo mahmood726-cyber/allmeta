@@ -365,7 +365,7 @@
   }
 
   // ------------------------------------------------------------------ recursive integration
-  var R_MESH = 48;
+  var R_MESH = 96;   // Jennison-Turnbull mesh; 48 left errors up to 3e-6 in z at looks spending < 1e-20
   function _gridPts(mu, lo, hi, r) {
     var pts = [], n = 6 * r - 1, j, x;
     if (!(hi > lo)) return [];
@@ -680,9 +680,19 @@
     if (mc === null) throw RefusalError("give the minimal relevant effect (mc or RRR)");
     if ((outcome === "RR" || outcome === "OR") && !(mc > 0)) throw RefusalError("the minimal relevant ratio must be positive");
     var rows = rowsIn.map(function (r, i) { var o = Object.assign({}, r); o._i = i; return o; });
-    if (rows.every(function (r) { return r.order != null; })) rows.sort(function (a, b) { return a.order - b.order || a._i - b._i; });
+    var notes0 = [];
+    if (rows.every(function (r) { return r.order != null; })) {
+      if (profile === "rtsa") {
+        // RTSA 0.2.2 does data[sort(data$order), ]: sort() returns the sorted VALUES, so when order is a permutation of
+        // 1..k the rows stay in data order and the order column has no effect. The RTSA profile reproduces this.
+        var ord = rows.map(function (r) { return r.order; }).sort(function (a, b) { return a - b; });
+        if (ord.some(function (v) { return !(Number.isInteger(v) && v >= 1 && v <= rows.length); })) throw RefusalError("order must be a permutation of 1..k (RTSA indexes rows by it)");
+        rows = ord.map(function (v) { return rows[v - 1]; });
+        if (rows.some(function (r, i) { return r.order !== i + 1; })) notes0.push("RTSA conventions: the order column is not applied (RTSA 0.2.2 keeps the rows in data order); the allmeta conventions sort by it.");
+      } else rows.sort(function (a, b) { return a.order - b.order || a._i - b._i; });
+    }
     var prep = metaPrepare(rows, { outcome: outcome, zeroAdj: opts.zeroAdj });
-    var notes = [];
+    var notes = notes0;
     if (prep.removed.length) notes.push("Removed (no events in both arms or all events): " + prep.removed.map(function (x) { return rows[x.index].study ?? ("study " + (x.index + 1)); }).join(", "));
     var syn = synthesize(prep, { re: re, profile: profile, conf: opts.conf });
     // participants: RTSA uses the original rows, minus the double-zero rows when some were removed

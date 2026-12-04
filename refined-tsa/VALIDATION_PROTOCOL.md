@@ -115,3 +115,24 @@ reference values and contributes no check, and it is listed by name as not compa
 (c) The mvtnorm self-check uses pnorm for the first look (pmvnorm's Miwa algorithm rejects a 1 x 1 correlation
 matrix). Checks affected: corpus references (all, via storage type; values change only where integers overflowed),
 the RTSA-error rule, the first-look self-checks.
+
+A4 (4 Dec 2026, POST HOC: made after the first comparison run had been seen). The REML prediction-interval reference
+is metafor refitted with `control = list(threshold = 1e-13)` (`tests/oracle-pi.R`, `tests/fixtures/oracle-pi.json`).
+Why: in the first run 168 of the 201 REML PI checks failed; on dat.bcg at k = 3 the page's tau^2 was 0.0872068 and
+metafor's 0.0872012. metafor's default REML stopping rule (threshold 1e-5 on the change in tau^2) leaves tau^2 errors
+of that size, larger than the pre-registered 1e-8 PI tolerance. oracle-pi.json also records the REML score at both
+fits so the more accurate one can be seen. Checks affected: the REML PI checks only. The DL + HKSJ PI reference
+(closed form, no iteration) is unchanged. The first-run counts are reported alongside the final ones.
+
+A5 (4 Dec 2026, POST HOC: comparison-code corrections after the first and second runs were seen). (a) The last
+boundary of an RTSA analysis sits at the design root R (RTSA appends it); its information fraction is the root, so it
+is compared with the root tolerance (2e-4), not 1e-9. (b) The corpus "vs exact" check recomputes the page's
+boundaries at RTSA's information fractions (RTSA's root), because the exact reference was computed there; comparing
+the page's boundary at its own root (which differs from RTSA's by up to about 1e-6, within the root tolerance) with
+the reference at RTSA's root confounded the two and, at boundaries near z = 15-20, produced differences of up to
+1e-5. (c) A1(b) applies R1 to "the TSA-adjusted CI"; the code had applied it to the fixed-effect CI only, and now
+applies it to the random-effects CI as well. Checks affected: final-look information fractions; corpus "vs exact"
+checks and the R1 rule that depends on them; random-effects TSA-adjusted CIs at looks covered by R1.
+Engine changes made after the comparison runs (these are corrections of the page, not of the protocol): the RTSA
+profile now reproduces RTSA's handling of the order column (see beats-r-order.test.cjs), and the integration mesh was
+raised from r = 48 to r = 96 (r = 48 left z errors up to 3e-6 at looks spending below 1e-20).

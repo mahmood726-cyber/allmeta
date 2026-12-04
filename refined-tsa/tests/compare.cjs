@@ -29,7 +29,8 @@ const isRtsaStop = (msg) => RTSA_STOPS.some((p) => String(msg).startsWith(p));
 function runComparison(T, O, notCompared) {
   notCompared = notCompared || [];
   const checks = [];
-  const add = (c) => { c.pass = !!c.pass; checks.push(c); return c; };
+  const only = process.env.COMPARE_ONLY ? new RegExp(process.env.COMPARE_ONLY) : null;   // debugging filter on check ids
+  const add = (c) => { if (only && !only.test(c.id)) return c; c.pass = !!c.pass; checks.push(c); return c; };
 
   // ------------------------------------------------------------ corpus (RTSA() analyses)
   for (const name of Object.keys(O.corpus)) {
@@ -37,6 +38,7 @@ function runComparison(T, O, notCompared) {
     const rows = ds.rows.map((r) => ({ study: r.study, eI: r.eI, nI: r.nI, eC: r.eC, nC: r.nC, order: r.order }));
     for (const cid of Object.keys(O.configs)) {
       const cf = O.configs[cid], rt = ds.runs[cid], id = name + "/" + cid;
+      if (only && !only.test(id)) continue;
       const sclass = cf.futility === "binding" ? "S2" : null;
       const opts = { outcome: "RR", mc: cf.mc, alpha: cf.alpha, beta: cf.beta, side: cf.side, futility: cf.futility,
         fixed: cf.fixed, randomAdj: cf.random_adj, re: cf.re_method, esAlpha: cf.es_alpha, esBeta: cf.es_beta || "esOF",
@@ -83,17 +85,22 @@ function runComparison(T, O, notCompared) {
       const bRows = [];
       for (let r = 0; r < nrow; r++) if (df.upper[r] != null) bRows.push(r);
       C("number of boundary looks", res.bounds.length, bRows.length, res.bounds.length === bRows.length);
+      // Amendment A5: the page's boundaries recomputed at RTSA's information fractions (RTSA's root), so the check
+      // against the exact reference (computed at those fractions) is not confounded by the root difference.
+      const exAt = rt.exact_upper ? T.analysisBounds({ u: arr(rt.bounds.inf_frac), R: rt.root, alpha: cf.alpha, beta: cf.beta, side: cf.side,
+        futility: "none", esAlpha: cf.es_alpha, convention: "per-side" }).upper : null;
       bRows.forEach((r, j) => {
         const bd = res.bounds[j]; if (!bd) return;
-        const tOk = relOk(bd.u, df.sma_timing[r], TOL.rel);
+        // the appended final look sits at the design root R (amendment A5): root tolerance there
+        const tOk = bd.index === null ? absOk(bd.u, df.sma_timing[r], TOL.root) : relOk(bd.u, df.sma_timing[r], TOL.rel);
         C("bound " + (j + 1) + " timing", bd.u, df.sma_timing[r], tOk);
         const ru = rtsaBound(df.upper[r]), au = appBound(bd.upper);
         const tiny = bd.alphaCumSide <= 1e-8 || res.bounds.slice(0, j).some((b) => b.alphaCumSide <= 1e-8);
         const exU = rt.exact_upper ? arr(rt.exact_upper)[j] : undefined;
-        const exOk = exU === undefined ? undefined : absOk(au, exU, TOL.effExact);
+        const exOk = exU === undefined || !exAt ? undefined : absOk(appBound(exAt[j]), exU, TOL.effExact);
         C("bound " + (j + 1) + " upper", au, ru, (ru === null && au === null) || absOk(au, ru, cf.futility === "binding" ? TOL.bind : TOL.eff),
           Object.assign(sclass ? { scls: "S2" } : {}, tiny ? { rule: "R1", exactOk: exOk } : {}));
-        if (exU !== undefined) C("bound " + (j + 1) + " upper vs exact", au, exU, exOk);
+        if (exU !== undefined && exAt) C("bound " + (j + 1) + " upper vs exact (at RTSA fractions)", exAt[j], exU, exOk);
         if (cf.futility !== "none") {
           const rf = rtsaBound(cf.side === 2 ? df.fut_upper[r] : df.fut_lower[r]), af = appBound(bd.futUpper);
           C("bound " + (j + 1) + " futility", af, rf, (rf === null && af === null) || absOk(af, rf, cf.futility === "binding" ? TOL.bind : TOL.fut), sclass ? { scls: "S2" } : null);
@@ -108,14 +115,15 @@ function runComparison(T, O, notCompared) {
         const tol = TOL.ciFactor * L.seFixed + 1e-9;
         const ok = isNum(L.tsaFixed[0]) ? absOk(L.tsaFixed[0], Math.log(lo), tol) && absOk(L.tsaFixed[1], Math.log(hi), tol) : false;
         const tinyB = res.bounds.slice(0, j + 1).some((b) => b.alphaCumSide <= 1e-8);
-        const exB = rt.exact_upper ? arr(rt.exact_upper)[j] : undefined;
+        const exB = rt.exact_upper && exAt ? arr(rt.exact_upper)[j] : undefined;
         C("TSA-adjusted CI fixed, look " + (r + 1), L.tsaFixed, [lo, hi], ok, Object.assign(sclass ? { scls: "S4" } : {},
-          tinyB ? { rule: "R1", exactOk: exB === undefined ? undefined : absOk(appBound(bd.upper), exB, TOL.effExact) } : {}));
+          tinyB ? { rule: "R1", exactOk: exB === undefined ? undefined : absOk(appBound(exAt[j]), exB, TOL.effExact) } : {}));
         const lr = df.TSAadjCIrandom_lower[r], hr = df.TSAadjCIrandom_upper[r];
         if (!res.fixed && lr != null && hr != null && L.tsaRandom) {
           const tolR = TOL.ciFactor * L.seRandom + 1e-9;
           C("TSA-adjusted CI random, look " + (r + 1), L.tsaRandom, [lr, hr],
-            absOk(L.tsaRandom[0], Math.log(lr), tolR) && absOk(L.tsaRandom[1], Math.log(hr), tolR), sclass ? { scls: "S4" } : null);
+            absOk(L.tsaRandom[0], Math.log(lr), tolR) && absOk(L.tsaRandom[1], Math.log(hr), tolR), Object.assign(sclass ? { scls: "S4" } : {},
+            tinyB ? { rule: "R1", exactOk: exB === undefined ? undefined : absOk(appBound(exAt[j]), exB, TOL.effExact) } : {}));
         }
       });
       // decision
@@ -131,8 +139,8 @@ function runComparison(T, O, notCompared) {
       C("decision", appDec, refDec, appDec === refDec, sclass ? { scls: "S4" } : null);
     }
     // prediction intervals (metafor), rtsa profile (DL + HKSJ) and allmeta profile (REML)
-    const rows = ds.rows.map((r) => ({ study: r.study, eI: r.eI, nI: r.nI, eC: r.eC, nC: r.nC, order: r.order }));
-    const sorted = rows.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.study - b.study);
+    const rowsP = ds.rows.map((r) => ({ study: r.study, eI: r.eI, nI: r.nI, eC: r.eC, nC: r.nC, order: r.order }));
+    const sorted = rowsP.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.study - b.study);
     const prep = T.metaPrepare(sorted, { outcome: "RR" });
     for (const p of ds.pi) {
       const sub = T.metaPrepare(prep.data.slice(0, p.k).map((d) => ({ eI: d.eI, nI: d.nI, eC: d.eC, nC: d.nC })), { outcome: "RR" });
@@ -142,10 +150,13 @@ function runComparison(T, O, notCompared) {
         add({ kind: "pi", id, what: "PI (DL, HKSJ, t k-1) vs metafor knha", app: s.pi && [s.pi.lo, s.pi.hi], ref: [p.dl_knha.pi_lb, p.dl_knha.pi_ub],
           pass: !!s.pi && absOk(s.pi.lo, p.dl_knha.pi_lb, TOL.pi) && absOk(s.pi.hi, p.dl_knha.pi_ub, TOL.pi) });
       }
-      if (p.reml && !p.reml.error) {
+      // Amendment A4: the REML reference is metafor refitted with threshold 1e-13 (oracle-pi.json) when present.
+      const strict = O.piStrict && O.piStrict.corpus[name] ? O.piStrict.corpus[name].find((x) => x.k === p.k) : null;
+      const remlRef = strict && !strict.error ? strict : (p.reml && !p.reml.error ? p.reml : null);
+      if (remlRef) {
         const s = T.synthesize(sub, { re: "REML", profile: "allmeta" });
-        add({ kind: "pi", id, what: "PI (REML, t k-1) vs metafor", app: s.pi && [s.pi.lo, s.pi.hi], ref: [p.reml.pi_lb, p.reml.pi_ub],
-          pass: !!s.pi && absOk(s.pi.lo, p.reml.pi_lb, TOL.pi) && absOk(s.pi.hi, p.reml.pi_ub, TOL.pi) });
+        add({ kind: "pi", id, what: "PI (REML, t k-1) vs metafor" + (strict ? " (strict)" : ""), app: s.pi && [s.pi.lo, s.pi.hi], ref: [remlRef.pi_lb, remlRef.pi_ub],
+          pass: !!s.pi && absOk(s.pi.lo, remlRef.pi_lb, TOL.pi) && absOk(s.pi.hi, remlRef.pi_ub, TOL.pi) });
       }
     }
   }
@@ -153,6 +164,7 @@ function runComparison(T, O, notCompared) {
   // ------------------------------------------------------------ design probes
   for (const pr of O.probes) {
     const p = pr.spec, id = pr.id, binding = p.futility === "binding";
+    if (only && !only.test(id)) continue;
     let d = null, err = null;
     try {
       d = T.design({ timing: arr(p.timing), alpha: p.alpha, beta: p.beta, side: p.side, futility: p.futility,

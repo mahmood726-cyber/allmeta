@@ -7,6 +7,8 @@ const T = require(path.join(__dirname, "..", "..", "shared", "refined-tsa.js"));
 const { runComparison, summarise } = require("./compare.cjs");
 
 const O = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "oracle.json"), "utf8"));
+const piFile = path.join(__dirname, "fixtures", "oracle-pi.json");
+if (fs.existsSync(piFile)) O.piStrict = JSON.parse(fs.readFileSync(piFile, "utf8"));
 const t0 = Date.now();
 const notCompared = [];
 const checks = runComparison(T, O, notCompared);
