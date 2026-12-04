@@ -1,0 +1,89 @@
+# Validation protocol: refined TSA page (`refined-tsa/`, engine `shared/refined-tsa.js`)
+
+Pre-registered before any comparison of the page engine with R. The commit that adds this file is the
+pre-registration. Later changes go under "Amendments" (A1, A2, ...) with the reason and the checks affected; the
+text above that heading is not edited.
+
+Written 4 Dec 2026. Before this file was committed, two reference-only calibration runs were made on
+desktop-iljmsi3 (no page engine involved): `RTSA()` on the 12 corpus datasets under configuration A1 below (to see which
+datasets RTSA refuses; laopaiboon2015 is refused with "less than 1% information"), and `ris(tau2 = 0)` (RTSA returns
+minTrial 0 and a NaN total). No tolerance below was tuned on a comparison with the page.
+
+## 1. References and versions
+- RTSA 0.2.2 (CRAN; R source read from the installed package), R 4.6.0, on desktop-iljmsi3.
+- metafor 5.2.1 (prediction intervals), metadat 1.6.0 (data), mvtnorm (version recorded by the oracle; Miwa algorithm).
+- Independent exact reference: recursive numerical integration written in R inside `tests/oracle.R` (Jennison-Turnbull
+  grid, mesh r = 96, Simpson rule, `uniroot` to 1e-14), separate from the page's JavaScript. It is checked against
+  mvtnorm (Miwa, 4096 steps) on the first 6 looks of every efficacy-only probe.
+- The oracle records every version in `tests/fixtures/oracle.json`; the comparison asserts RTSA 0.2.2.
+
+## 2. Corpus (open data)
+Twelve binary-outcome datasets from metadat 1.6.0 (GPL-2): dat.bcg, dat.egger2001, dat.li2007, dat.lee2004,
+dat.nielweise2007, dat.lau1992, dat.anand1999, dat.laopaiboon2015, dat.hahn2001, dat.graves2010, dat.damico2009,
+dat.hine1989. Ordered by publication year where the dataset has a year, else by row. Outcome: risk ratio.
+
+Ten analysis configurations (RTSA `RTSA(type = "analysis")`, retrospective, no design object):
+A1 mc 0.8, alpha 0.05, beta 0.1, two-sided, no futility, random_adj tau2, DL_HKSJ (RTSA defaults);
+A2 as A1 with D2; A3 with I2; A4 fixed = TRUE; A5 re_method DL; A6 D2 with non-binding beta-spending futility (esOF);
+A7 D2 with binding futility; A8 one-sided alpha 0.025 (D2); A9 mc 0.7, beta 0.2 (D2); A10 esPoc alpha spending (D2).
+120 dataset-configurations.
+
+Boundary probes: 26 design probes (`boundaries(type = "design")`: 2 to 20 looks, alpha 0.05/0.01/0.001, one- and
+two-sided, O'Brien-Fleming and Pocock, none / non-binding / binding futility), 4 analysis probes
+(`boundaries(type = "analysis")` with the design root), 12 `ris()` probes (prospective sizes with tau2, D2, I2; tau2 = 0;
+tau2 chosen so the trial-count root is an integer or within 1e-7 or 1e-6 of one), one design-based analysis probe.
+
+## 3. Quantities compared and tolerances
+The page engine runs in Node.js (`require('shared/refined-tsa.js')`) with profile "rtsa" and the "per-side" spending
+convention for every RTSA comparison.
+- Integers (NF_full, NR_D2_full, NR_I2_full, NR_tau_full, the RIS used, minTrial, participants per trial, totals):
+  exact.
+- Meta-analysis quantities per look (tau2, I2, D2, fixed and random estimate on the log scale, z_fixed, z_random, naive
+  CIs, information fraction): within 1e-9 x max(1, |reference|).
+- Design root (inflation factor R): within 2e-4 of RTSA, 1e-6 of the exact reference.
+- Efficacy boundaries (no futility, non-binding futility): within 2e-5 of RTSA, 1e-6 of the exact reference.
+- Futility boundaries (non-binding): within 1e-3 of RTSA, 1e-5 of the exact reference.
+- Binding futility designs: efficacy and futility boundaries within 1e-3 of RTSA, 1e-5 of the exact reference.
+- TSA-adjusted CI (log scale): within 2e-5 x SE + 1e-9 of RTSA (the boundary tolerance carried through).
+- Decisions at each look (efficacy crossed, futility crossed, continue): exact.
+- Prediction intervals (not in RTSA): within 1e-8 of metafor (`rma(method = "DL", test = "knha")` + `predict` for the
+  RTSA profile; `rma(method = "REML")` with mu +/- qt(.975, k-1) sqrt(tau2 + se^2) for the allmeta profile).
+- RTSA errors: the page must refuse (throw a refusal) the same dataset-configuration; a refusal is one check.
+- The mvtnorm cross-check of the exact reference: crossing probabilities within 1e-8 absolute of the target increments
+  (reference self-check; involves no page).
+
+## 4. Failure classes (assigned mechanically)
+- **R limitation** only by one of these rules: (R1) an efficacy boundary at or after a look whose cumulative per-side
+  alpha spent is at most 1e-8, where the page is within 1e-6 of the exact reference and RTSA is not within its
+  tolerance (RTSA stops its search at 1e-9 absolute and sets the boundary to 20 below a 1e-9 spend); (R2) an integer
+  from RTSA's `ceiling(uniroot(...))` where the exact root is within 1e-3 of an integer and the page equals the integer
+  computed from the exact root; (R3) RTSA returns NaN, Inf or a negative participant count where the page's value is
+  finite and solves the defining equation exactly.
+- **Specification ambiguity** only for these pre-listed conventions: (S1) binding futility, two-sided designs
+  (RTSA's efficacy recursion uses the upper continuation region only and stops its iteration at |tIe - alpha| < 1e-6;
+  the page solves the binding equations on the full two-sided region to 1e-10); (S2) binding futility in analyses
+  (RTSA makes a single pass, the page iterates to the fixed point); (S3) RTSA sets a futility boundary to 0 when a
+  whole beta is spent at one look; (S4) a check that depends only on one of S1-S3 upstream (e.g. a decision or CI at a
+  look whose boundary is S1). Any S-class failure must also show the page within tolerance of the exact reference
+  where one exists.
+- **App defect**: every other failure.
+
+## 5. Planted defects (tests/planted-defects.test.cjs)
+Each is applied to the engine source in memory and must lower the number of passing checks:
+P1 the prediction interval uses the normal quantile instead of t(k-1); P2 the RIS formula drops the factor 2 for
+two arms; P3 the per-side convention spends alpha in total (alpha/2 replaced by alpha / 2 of the total function);
+P4 the D2-adjusted RIS uses I2; P5 the futility drift uses z(1 - alpha) for two-sided designs; P6 the binding
+efficacy recursion ignores the futility region.
+
+## 6. What counts as "beats R"
+Only a claim with a test in `refined-tsa/tests/beats-r-*.test.cjs` that passes against the committed fixture:
+an input where RTSA errors, returns NaN/negative/an inaccurate value and the page is correct against the exact
+reference or a closed form; or a quantity RTSA does not report (the t(k-1) prediction interval) checked against
+metafor. Where the page is not better, the README and PR say so.
+
+## 7. Reporting
+Pass counts as n_pass / n_checks with the denominator enumerated by kind (corpus checks, refusals, boundary-probe
+checks, ris-probe checks, PI checks, reference self-checks), failures listed by class.
+
+## Amendments
+(none yet)
