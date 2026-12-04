@@ -61,6 +61,8 @@ const LAYOUTS = {
   'tab': yi.map((y, i) => `${y}\t${sei[i]}`).join('\n'),
   'space': yi.map((y, i) => `${y} ${sei[i]}`).join('\n'),
   'semicolon, decimal comma': yi.map((y, i) => `${String(y).replace('.', ',')};${String(sei[i]).replace('.', ',')}`).join('\n'),
+  // A comment line may hold commas; it must not switch space-separated data to comma reading (Codex review of #787).
+  'space, with a "# effect, SE" comment line': '# effect, SE\n' + yi.map((y, i) => `${y} ${sei[i]}`).join('\n'),
   'comma with quoted label': yi.map((y, i) => `${y}, ${sei[i]}, "Study ${i + 1}, ${2000 + i}"`).join('\n'),
 };
 const f3 = x => x.toFixed(3);
