@@ -8,9 +8,9 @@
 //     tau posterior far above 10 x the prior scale);
 //  2. no input hangs: EVERY analysis here runs in a child Node process with an external timeout, so a hang fails the
 //     test instead of freezing the suite, and the child must exit 0 (an exception is a failure, not a pass);
-//  3. no silent truncation: a tau posterior far out (effects of +-1e60, tau ~ 1e60) is integrated to where it is
-//     negligible; where that cannot be done in double precision the result is NaN (refused by the page), never a
-//     truncated finite value.
+//  3. no silent truncation: a tau posterior far beyond the prior scale is integrated to where it is negligible (case
+//     'far', tau mode ~32, checked against R integrating to Inf); where double precision cannot resolve the
+//     integral (effects of +-1e60, tau mode ~1e30) the result is NaN, refused by the page, never a finite value.
 const { test } = require('node:test'), a = require('node:assert/strict'), path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const R = require(path.join(__dirname, 'A11-oracle.json'));
@@ -35,6 +35,7 @@ const INPUT = { // inputs typed here exactly (the JSON copy of sei is rounded to
   ordinary: ['[0.2, 0.5, -0.1, 0.35]', '[0.1, 0.2, 0.15, 0.12]'], k1: ['[0.3]', '[0.2]'], wide: ['[0.5, -0.4]', '[2, 3]'],
   null_tight: ['[0, 0]', '[1e-5, 1e-5]'],
   raw_scale: ['[-120, 150, 80, -90, 200, -140, 110, 30]', '[5, 5, 5, 5, 5, 5, 5, 5]'],   // N1: tau mode ~18
+  far: ['[-1000, 1000]', '[1, 1]'],   // tau mode ~ sqrt(1000) ~ 32, R integrates to Inf: a truncated integral fails
 };
 const TOL = 1e-9;
 const close = (app, ref, what) => {
@@ -70,11 +71,10 @@ for (const [name, yiExpr, seiExpr] of [
     a.ok(c.ok, `${name}: ${c.why}`);
   });
 }
-test('no truncation far out: effects of +-1e60 (tau ~ 1e60) give finite marginals and decisive heterogeneity', () => {
-  // A truncated integral (the 10 x prior-scale cut, or any fixed cap below tau ~ 1e60) gives -Infinity or a far
-  // smaller H0RE/H1RE; integrated properly, both are finite and heterogeneity is overwhelming (log BF >> 100).
+test('fail closed: effects of +-1e60 (tau mode ~1e30; double precision cannot resolve the integral) give NaN, not a finite value', () => {
+  // The log integrand there is ~1e60 in size, so its rounding noise alone exceeds any usable tolerance; the only
+  // honest output is a refusal. (A truncated or unconverged finite value is what the page must never show.)
   const c = inChild('[-1e60, 1e60]', '[1, 1]', 60000);
   a.ok(c.ok, c.why);
-  for (const m of ['H0RE', 'H1RE']) a.ok(Number.isFinite(num(c.r.logMarginal[m])), `logMarginal ${m} = ${c.r.logMarginal[m]}`);
-  a.ok(num(c.r.logBfHetero) > 100, `logBfHetero = ${c.r.logBfHetero}`);
+  for (const m of ['H0RE', 'H1RE']) a.ok(Number.isNaN(num(c.r.logMarginal[m])), `logMarginal ${m} = ${c.r.logMarginal[m]}: must be NaN`);
 });

@@ -115,6 +115,13 @@
     // Rounding noise of exp(G - M): G is a sum of k terms of size ~|M|, so its absolute error is ~64 eps |M|; no
     // tolerance below that relative level can be met, and asking for one only burns the evaluation budget.
     var noise = Math.max(1e-13, 64 * 2.220446049250313e-16 * Math.abs(M));
+    // Fail closed when double precision cannot resolve the integral (review round 3): if the rounding noise of G
+    // already exceeds a relative 1e-8, or the posterior is narrower in u than the spacing of doubles at the mode, no
+    // quadrature result would be trustworthy, so the result is NaN (the page refuses it) instead of a finite number.
+    if (noise > 1e-8) return h ? { log: NaN, mean: NaN } : { log: NaN };
+    var curv0 = (G(mode + 1e-3) - 2 * M + G(mode - 1e-3)) / 1e-6;
+    if (curv0 < 0 && isFinite(curv0) && 1 / Math.sqrt(-curv0) < 64 * 2.220446049250313e-16 * Math.max(1, Math.abs(mode)))
+      return h ? { log: NaN, mean: NaN } : { log: NaN };
     // Adaptive Simpson for these O(1) pieces. Unlike _adaptiveSimpson (kept unchanged: it is exported and validated),
     // the tolerance never falls below the rounding noise of the integrand (1e-13 of the piece), depth is at most 40
     // and each integral may use at most 200,000 evaluations: with large k, G carries noise of ~1e-13 of |G|, and a
@@ -123,6 +130,7 @@
     function piece(fn, a, b, tol, budget) {
       function simp(fa, fm, fb, x, y) { return (y - x) / 6 * (fa + 4 * fm + fb); }
       function rec(x, y, fx, fm, fy, whole, t, depth) {
+        if (budget.n > budget.max) { budget.failed = true; return whole; }   // budget spent: stop evaluating at once
         var m = (x + y) / 2, lm = (x + m) / 2, rm = (m + y) / 2, flm = fn(lm), frm = fn(rm);
         budget.n += 2;
         var left = simp(fx, flm, fm, x, m), right = simp(fm, frm, fy, m, y), s = left + right;
@@ -139,7 +147,7 @@
     var failed = false;
     function integ(fn) {
       var s = 0, budget = { n: 0, max: 200000, failed: false };
-      for (var i = 0; i + 1 < br.length; i++) if (br[i + 1] > br[i]) s += piece(fn, br[i], br[i + 1], 1e-13, budget);
+      for (var i = 0; i + 1 < br.length && !budget.failed; i++) if (br[i + 1] > br[i]) s += piece(fn, br[i], br[i + 1], 1e-13, budget);
       if (budget.failed) failed = true;
       return s;
     }
