@@ -1,0 +1,223 @@
+{
+  "generated_by": "pubbias-tests/validate/b3-double-zero.R",
+  "r_version": "R version 4.6.0 (2026-04-24 ucrt)",
+  "metafor": "5.2.1",
+  "meta": "8.5.0",
+  "rule": "Exclude studies with no events in either group or events in every participant of both groups, before every test (meta::metabin default allstudies=FALSE; metafor escalc drop00=TRUE).",
+  "datasets": {
+    "two_double_zero": {
+      "input": [
+        {
+          "e1": 12,
+          "n1": 150,
+          "e2": 18,
+          "n2": 150
+        },
+        {
+          "e1": 8,
+          "n1": 90,
+          "e2": 14,
+          "n2": 90
+        },
+        {
+          "e1": 20,
+          "n1": 220,
+          "e2": 35,
+          "n2": 220
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e2": 10,
+          "n2": 60
+        },
+        {
+          "e1": 15,
+          "n1": 180,
+          "e2": 22,
+          "n2": 180
+        },
+        {
+          "e1": 3,
+          "n1": 40,
+          "e2": 9,
+          "n2": 40
+        },
+        {
+          "e1": 25,
+          "n1": 300,
+          "e2": 32,
+          "n2": 300
+        },
+        {
+          "e1": 0,
+          "n1": 50,
+          "e2": 0,
+          "n2": 50
+        },
+        {
+          "e1": 0,
+          "n1": 30,
+          "e2": 0,
+          "n2": 35
+        }
+      ],
+      "k_input": 9,
+      "k_used": 7,
+      "excluded_lines": [8, 9],
+      "yi": [-0.449916870678998, -0.635601694913345, -0.637577329405134, -0.78845736036427, -0.42634269312972, -1.27554299682719, -0.272644195087241],
+      "vi": [0.153711023276241, 0.221781588116633, 0.088976833976834, 0.338181818181818, 0.124510932105869, 0.503729535987601, 0.0786177069199457],
+      "egger": {
+        "statistic": -2.76704524745636,
+        "p": 0.0395033617260519,
+        "k": 7,
+        "source": "meta::metabias(metabin(), method.bias='Egger') == metafor::regtest(rma(escalc(drop00=TRUE)), model='lm')"
+      },
+      "begg": {
+        "tau": -0.714285714285714,
+        "p": 0.0301587301587302,
+        "k": 7,
+        "source": "metafor::ranktest(yi, vi) on escalc(drop00=TRUE)"
+      },
+      "trimfill": {
+        "k0": 2,
+        "est": -0.461593060994909,
+        "se": 0.137504496849827,
+        "k": 7,
+        "source": "metafor::trimfill(rma(REML), estimator='L0')"
+      },
+      "thompson": {
+        "statistic": -1.21534578131401,
+        "p": 0.224234237730279,
+        "k": 7,
+        "source": "metafor::regtest(rma(REML), model='rma', predictor='sei')"
+      },
+      "peters": {
+        "statistic": -3.63806032677296,
+        "p": 0.0149338029244336,
+        "k": 7,
+        "source": "meta::metabias(metabin(), method.bias='Peters')"
+      },
+      "harbord": {
+        "statistic": -2.48720862637825,
+        "p": 0.0553499893979861,
+        "k": 7,
+        "source": "meta::metabias(metabin(), method.bias='Harbord')"
+      },
+      "contrast_allstudies_true": {
+        "k": 9,
+        "egger_statistic": -0.537562154826391,
+        "egger_p": 0.607537158216658,
+        "peters_statistic": -3.63806032677296,
+        "peters_p": 0.0149338029244336
+      }
+    },
+    "mixed": {
+      "input": [
+        {
+          "e1": 12,
+          "n1": 150,
+          "e2": 18,
+          "n2": 150
+        },
+        {
+          "e1": 8,
+          "n1": 90,
+          "e2": 14,
+          "n2": 90
+        },
+        {
+          "e1": 0,
+          "n1": 45,
+          "e2": 0,
+          "n2": 45
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e2": 10,
+          "n2": 60
+        },
+        {
+          "e1": 15,
+          "n1": 180,
+          "e2": 22,
+          "n2": 180
+        },
+        {
+          "e1": 40,
+          "n1": 40,
+          "e2": 40,
+          "n2": 40
+        },
+        {
+          "e1": 25,
+          "n1": 300,
+          "e2": 32,
+          "n2": 300
+        },
+        {
+          "e1": 0,
+          "n1": 70,
+          "e2": 4,
+          "n2": 70
+        },
+        {
+          "e1": 30,
+          "n1": 210,
+          "e2": 41,
+          "n2": 205
+        }
+      ],
+      "k_input": 9,
+      "k_used": 7,
+      "excluded_lines": [3, 6],
+      "yi": [-0.449916870678998, -0.635601694913345, -0.78845736036427, -0.42634269312972, -0.272644195087241, -2.25563533949263, -0.405465108108164],
+      "vi": [0.153711023276241, 0.221781588116633, 0.338181818181818, 0.124510932105869, 0.0786177069199457, 2.25144421337031, 0.0693766937669377],
+      "egger": {
+        "statistic": -7.25548435278279,
+        "p": 0.000776974430802351,
+        "k": 7,
+        "source": "meta::metabias(metabin(), method.bias='Egger') == metafor::regtest(rma(escalc(drop00=TRUE)), model='lm')"
+      },
+      "begg": {
+        "tau": -0.904761904761905,
+        "p": 0.00277777777777778,
+        "k": 7,
+        "source": "metafor::ranktest(yi, vi) on escalc(drop00=TRUE)"
+      },
+      "trimfill": {
+        "k0": 3,
+        "est": -0.375886266364475,
+        "se": 0.131887525497641,
+        "k": 7,
+        "source": "metafor::trimfill(rma(REML), estimator='L0')"
+      },
+      "thompson": {
+        "statistic": -1.4715949672059,
+        "p": 0.141130285440435,
+        "k": 7,
+        "source": "metafor::regtest(rma(REML), model='rma', predictor='sei')"
+      },
+      "peters": {
+        "statistic": -2.26753678395762,
+        "p": 0.0726625406685422,
+        "k": 7,
+        "source": "meta::metabias(metabin(), method.bias='Peters')"
+      },
+      "harbord": {
+        "statistic": -6.00873979575264,
+        "p": 0.00183414995447785,
+        "k": 7,
+        "source": "meta::metabias(metabin(), method.bias='Harbord')"
+      },
+      "contrast_allstudies_true": {
+        "k": 9,
+        "egger_statistic": -1.37208815513471,
+        "egger_p": 0.212388061670256,
+        "peters_statistic": -2.26753678395762,
+        "peters_p": 0.0726625406685422
+      }
+    }
+  }
+}
