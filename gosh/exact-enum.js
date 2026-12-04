@@ -18,7 +18,7 @@
  *
  * Numerics. y is centred at the plain mean of the inputs before tabulating, so Q = sum w*yc^2 - (sum w*yc)^2/sum w
  * usually suffers less cancellation. If the moment subtraction or mean reconstruction is ill-conditioned, use
- * original selected effects, centred on one selected study, and sum weighted squared residuals in a second pass.
+ * original selected effects, centred on the highest-weight selected study, and sum weighted squared residuals in a second pass.
  * Singletons use their original effect and Q = 0. I2 = 100*(Q-df)/Q when Q > df,
  * else 0 (for DL this equals metafor's I2). DL tau2 = max(0, (Q - df)/(sum w - sum w^2/sum w)).
  *
@@ -127,7 +127,13 @@
       var local = (swy2 > 0 && Q <= 1e-4 * swy2) ||
         Math.abs(est) < 1e-4 * (Math.abs(c) + Math.abs(muc));
       if (local) {
-        centre = y[L ? 31 - Math.clz32(L & -L) : m + 31 - Math.clz32(H & -H)];
+        // Centre on the highest-weight selected study: a negligible-weight remote
+        // centre would put the same cancellation back into centre + muc.
+        var wMax = -1;
+        bits = L;
+        while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); if (elems[j].w > wMax) { wMax = elems[j].w; centre = y[j]; } bits ^= t; }
+        bits = H;
+        while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); if (elems[j].w > wMax) { wMax = elems[j].w; centre = y[j]; } bits ^= t; }
         var aFE = 0;
         bits = L;
         while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); aFE += elems[j].w * (y[j] - centre); bits ^= t; }

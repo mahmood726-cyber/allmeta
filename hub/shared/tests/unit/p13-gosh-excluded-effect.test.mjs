@@ -74,6 +74,24 @@ for (const model of ['FE', 'DL']) {
   });
 }
 
+// Review regression: the local fallback must not centre on a selected study with negligible
+// weight. Selected y=(1e10, 1, -1), se=(1e8, 1, 1); excluded studies 1e10-scale and 4.
+// Exact rational arithmetic gives FE mu=5e-7, Q=10002, DL tau2=1e4, DL mu=0.0050004999999925.
+// (metafor is not the reference here: with a 1e16 variance ratio it reports Q=14615.95.)
+const lowWeightFirst = { te: [1e10, 1, -1, -1e10, 4], se: [1e8, 1, 1, 1, 1], mask: 7 };
+const lowWeightExpected = {
+  FE: [5e-7, 99.98000399920016, 10002, 0],
+  DL: [0.005000499999992498, 99.98000399920016, 10002, 9999.999999999998]
+};
+for (const model of ['FE', 'DL']) {
+  test(`P13-R1 plant ${model}: low-weight first study does not anchor the fallback`, () => {
+    const actual = fit(lowWeightFirst, model), expected = lowWeightExpected[model];
+    assert.ok(Math.abs(actual[0] - expected[0]) <= TOL * Math.abs(expected[0]),
+      `estimate relative error: ${actual[0]} vs ${expected[0]}`);
+    sameFit(actual, expected, 'low-weight first');
+  });
+}
+
 const reference = JSON.parse(readFileSync(new URL('../fixtures/p13-gosh-reference.json', import.meta.url), 'utf8'));
 for (const row of reference.cases) {
   test(`P13-R1 R parity ${row.name}`, () => {
