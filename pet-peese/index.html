@@ -152,8 +152,11 @@
       var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r\n|\n|\r/), data = [];
       // A tab-delimited line keeps its leading/trailing TABS: they separate empty cells (lane adjud 2026-11-13).
       for (var i = 0; i < lines.length; i++) { var t = lines[i].trim(); if (t && t.charAt(0) !== "#") data.push({ n: i + 1, t: t, r: lines[i].replace(/^[ \u00a0]+|[ \u00a0]+$/g, "") }); }
-      var d = data.some(function (x) { return x.t.indexOf("\t") >= 0 || /^\t|\t$/.test(x.r); }) ? "\t"
-        : (!(opts && opts.semicolon === false) && data.length && data.slice(data.length > 1 ? 1 : 0).every(function (x) { return x.t.indexOf(";") >= 0; }) ? ";" : ",");
+      // The delimiter is chosen from text outside quotes: '"A; cohort"' is a label, not a ";"
+      // delimiter (Codex review of #787). bare() blanks each quoted span, quotes included.
+      var bare = function (s) { return s.replace(/"(?:[^"]|"")*"?/g, ""); };
+      var d = data.some(function (x) { return bare(x.t).indexOf("\t") >= 0 || /^\t|\t$/.test(x.r); }) ? "\t"
+        : (!(opts && opts.semicolon === false) && data.length && data.slice(data.length > 1 ? 1 : 0).every(function (x) { return bare(x.t).indexOf(";") >= 0; }) ? ";" : ",");
       if (d === "\t") data.forEach(function (x) { x.t = x.r; });
       // out.quoted[i]: field i was quoted. out.junk: text followed a closing quote ('"0.2"3'),
       // which is malformed and refused (it used to be glued on: '"0.2"3' read as 0.23).
