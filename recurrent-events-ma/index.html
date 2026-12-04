@@ -132,7 +132,7 @@
   (function () {
     "use strict";
     var A = window.AlmRecurrentEventsMA;
-    var EXAMPLE = "label, events_T, time_T, n_T, events_C, time_C, n_C, phi\n__EXAMPLE__";
+    var EXAMPLE = "label, events_T, time_T, n_T, events_C, time_C, n_C, phi\nAmsterdam, 3, 7.25, 9, 6, 8.13, 10, 0.476\nCopenhagen, 0, 0.54, 1, 1, 1.66, 3, 0.476\nHarvard Medical Sch, 0, 0.80, 1, 0, 1.84, 3, 0.476\nL.A. Children\'s Hosp, 1, 2.43, 4, 4, 2.38, 4, 0.476\nMott Children\'s Hosp, 2, 4.42, 5, 9, 3.62, 4, 0.476\nMt. Sinai Medical Ctr, 0, 1.30, 2, 1, 1.73, 2, 0.476\nNIH, 6, 13.24, 15, 10, 9.37, 11, 0.476\nScripps Institute, 6, 7.56, 8, 14, 6.61, 8, 0.476\nTexas Children\'s Hosp, 0, 2.88, 4, 3, 3.39, 4, 0.476\nUniv. of Minnesota, 1, 1.53, 2, 3, 3.76, 4, 0.476\nUniv. of Utah, 0, 2.95, 3, 1, 1.00, 1, 0.476\nUniv. of Washington, 0, 1.24, 2, 0, 0.50, 2, 0.476\nUniv. of Zurich, 1, 5.75, 7, 4, 6.73, 9, 0.476";
     var $ = function (id) { return document.getElementById(id); };
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
     function rr(x) { return fmt(Math.exp(x), 3); }

@@ -35,16 +35,24 @@
   var GH_N = 40;
 
   // ---------- special functions ----------
+  // log Gamma: Lanczos approximation, g = 607/128, 15 terms (Godfrey), relative error ~1e-15.
+  var LG = [0.99999999999999709182, 57.156235665862923517, -59.597960355475491248, 14.136097974741747174,
+    -0.49191381609762019978, 0.33994649984811888699e-4, 0.46523628927048575665e-4, -0.98374475304879564677e-4,
+    0.15808870322491248884e-3, -0.21026444172410488319e-3, 0.21743961811521264320e-3, -0.16431810653676389022e-3,
+    0.84418223983852743293e-4, -0.26190838401581408670e-4, 0.36899182659531622704e-5];
   function lgamma(x) {
     if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
-    // Lanczos (g = 7, n = 9) for double precision
-    var g = 7, p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
-      -176.61503916999185, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-    x -= 1; var a = p[0], t = x + g + 0.5;
-    for (var i = 1; i < 9; i++) a += p[i] / (x + i);
+    if (x === 1 || x === 2) return 0;
+    x -= 1; var a = LG[0], t = x + 607 / 128 + 0.5;
+    for (var i = 1; i < 15; i++) a += LG[i] / (x + i);
     return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
   }
-  function betacf(a, b, x) {
+  // log n! for whole n: cumulative sum of logs (exact to rounding) below 1000, lgamma above.
+  var LF = [0];
+  function lfact(n) {
+    if (n < 1000) { while (LF.length <= n) LF.push(LF[LF.length - 1] + Math.log(LF.length)); return LF[n]; }
+    return lgamma(n + 1);
+  }  function betacf(a, b, x) {
     var MAXIT = 500, EPS = 1e-16, FPMIN = 1e-300;
     var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
     if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; var h = d;
@@ -78,7 +86,7 @@
   }
   function plogis(e) { return e >= 0 ? 1 / (1 + Math.exp(-e)) : Math.exp(e) / (1 + Math.exp(e)); }
   function log1pexp(x) { return x > 0 ? x + Math.log1p(Math.exp(-x)) : Math.log1p(Math.exp(x)); }
-  function lchoose(n, k) { return lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1); }
+  function lchoose(n, k) { return lfact(n) - lfact(k) - lfact(n - k); }
   // log dbinom(x; m, plogis(eta)) computed on the logit scale (stable for extreme eta)
   function ldbinomLogit(x, m, eta) { return lchoose(m, x) + x * eta - m * log1pexp(eta); }
 

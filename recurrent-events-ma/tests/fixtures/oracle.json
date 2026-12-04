@@ -8,7 +8,7 @@
     "frailtypack": "3.8.2",
     "lme4": "2.0.6",
     "jsonlite": "2.0.0",
-    "generated": "2026-12-04 16:03:20 GMT",
+    "generated": "2026-12-04 16:29:05 GMT",
     "host": "DESKTOP-ILJMSI3"
   },
   "datasets": [
@@ -455,52 +455,66 @@
         "strata": [
           {
             "label": "Hospital Amsterdam",
-            "pois_logrr": -0.578685778499717,
-            "pois_se": 0.707106696409901,
-            "nb_logrr": -0.583650275124738,
-            "nb_se": 0.773984630081641
+            "pois_logrr": -0.578685778499775,
+            "pois_se": 0.707106781186534,
+            "nb_logrr": -0.583650264224187,
+            "nb_se": 0.773985183203787,
+            "pois_se_default_control": 0.707106696409901,
+            "nb_se_default_control": 0.773984630081641
           },
           {
             "label": "Hospital L.A. Children's Hosp",
             "pois_logrr": -1.41019988197344,
             "pois_se": 1.11803397723557,
-            "nb_logrr": -1.4395933684143,
-            "nb_se": 1.214643302681
+            "nb_logrr": -1.43959266413527,
+            "nb_se": 1.21464889392147,
+            "pois_se_default_control": 1.11803397723557,
+            "nb_se_default_control": 1.214643302681
           },
           {
             "label": "Hospital Mott Children's Hosp",
-            "pois_logrr": -1.70227131078649,
-            "pois_se": 0.781735874141823,
-            "nb_logrr": -1.74079346846275,
-            "nb_se": 0.913484857479942
+            "pois_logrr": -1.70227131078653,
+            "pois_se": 0.78173595997056,
+            "nb_logrr": -1.74079451830608,
+            "nb_se": 0.913466201799626,
+            "pois_se_default_control": 0.781735874141823,
+            "nb_se_default_control": 0.913484857479942
           },
           {
             "label": "Hospital NIH",
             "pois_logrr": -0.856189393123199,
             "pois_se": 0.516397772072516,
-            "nb_logrr": -0.843301884822498,
-            "nb_se": 0.583755576597421
+            "nb_logrr": -0.843302275703954,
+            "nb_se": 0.583759200333634,
+            "pois_se_default_control": 0.516397772072516,
+            "nb_se_default_control": 0.583755576597421
           },
           {
             "label": "Hospital Scripps Institute",
-            "pois_logrr": -0.981967786341287,
-            "pois_se": 0.487923632615159,
-            "nb_logrr": -0.902995639419894,
-            "nb_se": 0.609373005685265
+            "pois_logrr": -0.981967792698964,
+            "pois_se": 0.48795003493029,
+            "nb_logrr": -0.902996213013318,
+            "nb_se": 0.609374013231379,
+            "pois_se_default_control": 0.487923632615159,
+            "nb_se_default_control": 0.609373005685265
           },
           {
             "label": "Hospital Univ. of Minnesota",
-            "pois_logrr": -0.19676224119051,
-            "pois_se": 1.1546968539073,
-            "nb_logrr": -0.213092766749741,
-            "nb_se": 1.30643779695177
+            "pois_logrr": -0.196762240948749,
+            "pois_se": 1.15470053834396,
+            "nb_logrr": -0.213092756490355,
+            "nb_se": 1.30643814804965,
+            "pois_se_default_control": 1.1546968539073,
+            "nb_se_default_control": 1.30643779695177
           },
           {
             "label": "Hospital Univ. of Zurich",
-            "pois_logrr": -1.2294288703421,
-            "pois_se": 1.11803378821557,
-            "nb_logrr": -1.23232396991213,
-            "nb_se": 1.17536372199793
+            "pois_logrr": -1.2294288703406,
+            "pois_se": 1.11803398874973,
+            "nb_logrr": -1.23232399258779,
+            "nb_se": 1.17536210731893,
+            "pois_se_default_control": 1.11803378821557,
+            "nb_se_default_control": 1.17536372199793
           }
         ],
         "excluded": [],
@@ -550,8 +564,10 @@
             "label": "Bladder 1",
             "pois_logrr": -0.403339523136182,
             "pois_se": 0.183620460384022,
-            "nb_logrr": -0.297779258611473,
-            "nb_se": 0.294121190278684
+            "nb_logrr": -0.297778974372739,
+            "nb_se": 0.294120866822232,
+            "pois_se_default_control": 0.183620460384022,
+            "nb_se_default_control": 0.294121190278684
           }
         ],
         "excluded": [],
@@ -665,24 +681,30 @@
         "strata": [
           {
             "label": "Dukes A-B",
-            "pois_logrr": -0.185173585002004,
-            "pois_se": 0.174242606104795,
-            "nb_logrr": -0.222088831415107,
-            "nb_se": 0.265893443912444
+            "pois_logrr": -0.185173585008463,
+            "pois_se": 0.174242736747408,
+            "nb_logrr": -0.222086223580806,
+            "nb_se": 0.265887769522073,
+            "pois_se_default_control": 0.174242606104795,
+            "nb_se_default_control": 0.265893443912444
           },
           {
             "label": "Dukes C",
-            "pois_logrr": 0.0343039078354537,
-            "pois_se": 0.169202632022373,
-            "nb_logrr": -0.00956128971748647,
-            "nb_se": 0.286521756459501
+            "pois_logrr": 0.0343039078357287,
+            "pois_se": 0.169202650455451,
+            "nb_logrr": -0.0095514789691537,
+            "nb_se": 0.28652232780906,
+            "pois_se_default_control": 0.169202632022373,
+            "nb_se_default_control": 0.286521756459501
           },
           {
             "label": "Dukes D",
             "pois_logrr": -0.316833053344093,
             "pois_se": 0.19571431288767,
-            "nb_logrr": -0.16587510352803,
-            "nb_se": 0.370843057375394
+            "nb_logrr": -0.165871518652374,
+            "nb_se": 0.370841776060738,
+            "pois_se_default_control": 0.19571431288767,
+            "nb_se_default_control": 0.370843057375394
           }
         ],
         "excluded": [],
