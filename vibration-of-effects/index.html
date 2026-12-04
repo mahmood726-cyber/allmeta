@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Vibration of effects for meta-analysis: pool every combination of inclusion criteria and analytic choices and report how far the pooled result moves (ROR, RP, Janus effect), after Patel, Burford and Ioannidis (2015) and Palpacuer et al. (2019).">
+  <meta name="color-scheme" content="light dark">
+  <title>Vibration of effects</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
+            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c; --warn-soft:#fbeedd;
+            --border:#d9d5cc; --input-bg:#fbfaf6; --red:#b03a2e; --red-soft:#f7e2df; --green:#2e7d52; }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
+              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268; --warn-soft:#3a2d1c;
+              --border:#2f343a; --input-bg:#23272c; --red:#e08a7d; --red-soft:#36211e; --green:#6cc596; } }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5; }
+    header { padding: 2rem clamp(1rem, 3vw, 3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.55rem; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
+    main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
+           grid-template-columns: minmax(300px, 27rem) minmax(0, 1fr); align-items: start; }
+    @media (max-width: 1050px) { main { grid-template-columns: minmax(0, 1fr); } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; min-width: 0; }
+    .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    label .lbl, .lbl { display: block; font-size: 0.85rem; margin: 0.6rem 0 0.15rem; font-weight: 500; }
+    .hint { display: block; color: var(--muted); font-size: 0.74rem; margin-top: 0.15rem; }
+    textarea { width: 100%; min-height: 10rem; padding: 0.5rem 0.6rem; border: 1px solid var(--border);
+      background: var(--input-bg); color: var(--ink); border-radius: 6px; font: 0.8rem/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+    textarea#factors { min-height: 4.5rem; }
+    input[type=number], select { padding: 0.25rem 0.4rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 5px; font: inherit; width: 7rem; }
+    fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0.6rem 0 0; padding: 0.35rem 0.6rem 0.5rem; }
+    legend { font-size: 0.8rem; font-weight: 600; padding: 0 0.3rem; }
+    fieldset label { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 0.7rem; font-size: 0.82rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: end; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+    button.primary { background: var(--accent); color: #fff; border: none; padding: 0.55rem 1.2rem;
+                     border-radius: 6px; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+    button.ghost { background: var(--panel); color: var(--accent); border: 1px solid var(--border);
+                   padding: 0.45rem 0.8rem; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem; }
+    .card { background: var(--accent-soft); border-radius: 6px; padding: 0.5rem 0.7rem; }
+    .card .k { display: block; font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .card .v { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .card .s { font-size: 0.75rem; color: var(--muted); }
+    .banner { padding: 0.7rem 0.9rem; border-radius: 8px; font-size: 0.9rem; margin-bottom: 1rem; font-weight: 500; }
+    .banner.bad { background: var(--red-soft); border-left: 3px solid var(--red); }
+    .note { background: var(--warn-soft); border-left: 3px solid var(--warn); padding: 0.55rem 0.8rem;
+            border-radius: 4px; font-size: 0.84rem; margin: 0.85rem 0; }
+    .note strong { color: var(--warn); }
+    .plain { font-size: 0.9rem; margin: 0.6rem 0; }
+    .scroll { overflow-x: auto; max-width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 0.3rem 0.45rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    h3 { font-size: 0.95rem; margin: 1.2rem 0 0.4rem; }
+    #plot svg { width: 100%; height: auto; max-width: 760px; display: block; }
+    #plot svg text { fill: var(--ink); font: 11px system-ui, sans-serif; }
+    .legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.78rem; margin-top: 0.3rem; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.3rem; vertical-align: middle; }
+    details { margin-top: 0.8rem; font-size: 0.84rem; } summary { cursor: pointer; color: var(--accent); }
+    footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    code { background: var(--accent-soft); padding: 0.05rem 0.3rem; border-radius: 3px; font-size: 0.78rem; }
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
+  <script src="../shared/vibration-of-effects.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">&larr; allmeta</a>
+<header>
+  <h1>Vibration of effects</h1>
+  <p>How much does the pooled result depend on the decisions taken along the way? This page pools every combination of
+  study-inclusion criteria and analytic choices, then reports how far the estimate and its p-value move:
+  the 1st, 50th and 99th percentiles, the ratio of the 99th to the 1st percentile (ROR, the RHR of Patel, Burford and
+  Ioannidis 2015), the range of &minus;log<sub>10</sub>&nbsp;p (RP), and whether the result shows a <em>Janus effect</em>
+  (estimates on both sides of no effect). Meta-analysis application after Palpacuer et al. (2019).</p>
+</header>
+<main>
+  <section class="panel" aria-labelledby="in-h">
+    <h2 id="in-h">Studies and decisions</h2>
+    <label for="data"><span class="lbl">Studies (CSV with a header)</span></label>
+    <textarea id="data" spellcheck="false"></textarea>
+    <span class="hint">Binary: <code>study,ai,n1i,ci,n2i</code>. Effect sizes: <code>study,yi,vi</code> (or <code>sei</code>).
+      Every other column is a study-level tag (empty or NA = missing).</span>
+    <label for="scale"><span class="lbl">Scale of yi (effect-size input)</span></label>
+    <select id="scale" style="width:auto">
+      <option value="ratio">log ratio (OR, RR, HR)</option>
+      <option value="difference">difference (MD, SMD)</option>
+    </select>
+    <label for="factors"><span class="lbl">Inclusion criteria (one tag column per line)</span></label>
+    <textarea id="factors" spellcheck="false"></textarea>
+    <span class="hint"><code>column: all | exclude v1,v2 | only v</code>. <em>exclude</em> keeps studies with a missing tag;
+      <em>only</em> drops them.</span>
+    <fieldset id="fs-measure"><legend>Effect measure (binary)</legend>
+      <label><input type="checkbox" name="measure" value="OR" checked> OR</label>
+      <label><input type="checkbox" name="measure" value="RR" checked> RR</label></fieldset>
+    <fieldset id="fs-cc"><legend>Continuity correction (studies with a zero cell only)</legend>
+      <label><input type="checkbox" name="cc" value="0.5" checked> 0.5</label>
+      <label><input type="checkbox" name="cc" value="0.25"> 0.25</label>
+      <label><input type="checkbox" name="cc" value="0.1"> 0.1</label>
+      <label><input type="checkbox" name="cc" value="drop" checked> drop those studies</label></fieldset>
+    <fieldset><legend>Model</legend>
+      <label><input type="checkbox" name="model" value="FE" checked> fixed effect</label>
+      <label><input type="checkbox" name="model" value="RE" checked> random effects</label></fieldset>
+    <fieldset><legend>&tau;&sup2; estimator (random effects)</legend>
+      <label><input type="checkbox" name="tau2" value="REML" checked> REML</label>
+      <label><input type="checkbox" name="tau2" value="PM" checked> PM</label>
+      <label><input type="checkbox" name="tau2" value="DL"> DL</label>
+      <label><input type="checkbox" name="tau2" value="ML"> ML</label>
+      <label><input type="checkbox" name="tau2" value="SJ"> SJ</label>
+      <label><input type="checkbox" name="tau2" value="HE"> HE</label></fieldset>
+    <fieldset><legend>CI method (random effects)</legend>
+      <label><input type="checkbox" name="ci" value="wald" checked> Wald (z)</label>
+      <label><input type="checkbox" name="ci" value="hksj-floor" checked> HKSJ, floor q&ge;1</label>
+      <label><input type="checkbox" name="ci" value="hksj"> HKSJ, no floor</label></fieldset>
+    <div class="row" style="margin-top:0.6rem">
+      <label><span class="lbl">Minimum studies</span><input type="number" id="kmin" value="2" min="2" step="1"></label>
+      <label><span class="lbl">&alpha;</span><input type="number" id="alpha" value="0.05" min="0.0001" max="0.5" step="0.01"></label>
+      <label><span class="lbl">Enumeration limit</span><input type="number" id="limit" value="20000" min="1" step="1"></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="dosample"> sample above the limit</label>
+      <label><span class="lbl">Sample size</span><input type="number" id="sn" value="5000" min="1" step="1"></label>
+      <label><span class="lbl">Seed</span><input type="number" id="seed" value="20151" min="0" step="1"></label>
+    </div>
+    <div class="buttons">
+      <button class="primary" id="btn-run" type="button">Run</button>
+      <button class="ghost" id="btn-example" type="button">Example: magnesium (zero cell)</button>
+      <button class="ghost" id="btn-example2" type="button">Example: BCG</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="out-h" aria-live="polite">
+    <h2 id="out-h">Vibration of effects</h2>
+    <div id="result"><p class="plain">Load an example or paste studies, then press Run.</p></div>
+    <div id="plot"></div>
+    <div id="detail"></div>
+    <div class="note"><strong>The specifications are not independent.</strong> They re-use the same studies, so their
+      estimates must never be pooled or averaged as if they were separate studies: inverse-variance pooling of
+      specifications shrinks the interval by roughly the square root of the number of near-identical specifications and
+      manufactures robustness (see the spec-collapse page). Every number here describes the spread of results across
+      reasonable analyses; none of them is a new pooled estimate, and none is a hypothesis test.</div>
+  </section>
+</main>
+<footer>
+  <p>Method: Patel CJ, Burford B, Ioannidis JPA. Assessment of vibration of effects due to model specification can
+  demonstrate the instability of observational associations. <em>J Clin Epidemiol</em> 2015;68:1046&ndash;1058.
+  Palpacuer C, et al. Vibration of effects from diverse inclusion/exclusion criteria and analytical choices: 9216
+  different ways to perform an indirect comparison meta-analysis. <em>BMC Med</em> 2019;17:174.
+  Percentiles use R's <code>quantile(type = 7)</code>, as in the authors' code (github.com/chiragjp/voe); RP is reported
+  both as in the authors' code (percentiles of p) and as in the paper's text (percentiles of &minus;log<sub>10</sub>&nbsp;p).
+  Pooling: <code>shared/ma-core.js</code>. Validated against metafor 5.2.1; see <code>vibration-of-effects/VALIDATION_PROTOCOL.md</code>.</p>
+</footer>
+<script>
+(function () {
+  "use strict";
+  var V = window.AlmVoE;
+  var EX_MG = [
+    "study,ai,n1i,ci,n2i,size,era",
+    "Morton,1,40,2,36,small,pre1990", "Rasmussen,9,135,23,135,small,pre1990", "Smith,2,200,7,200,small,pre1990",
+    "Abraham,1,48,1,46,small,pre1990", "Feldstedt,10,150,8,148,small,pre1990", "Shechter 1989,1,59,9,56,small,pre1990",
+    "Ceremuzynski,1,25,3,23,small,pre1990", "Bertschat,0,22,1,21,small,pre1990", "Singh,6,76,11,75,small,later",
+    "Pereira,1,27,7,27,small,later", "Shechter 1991,2,89,12,80,small,later", "Golf,5,23,13,33,small,later",
+    "Thogersen,4,130,8,122,small,later", "LIMIT-2,90,1159,118,1157,large,later", "Shechter 1995,4,107,17,108,small,later",
+    "ISIS-4,2216,29011,2103,29039,large,later"].join("\n");
+  var EX_MG_F = "size: all | exclude large\nera: all | exclude pre1990";
+  var EX_BCG = [
+    "study,ai,n1i,ci,n2i,alloc,era,latitude",
+    "Aronson 1948,4,123,11,139,random,pre1950,high", "Ferguson 1949,6,306,29,303,random,pre1950,high",
+    "Rosenthal 1960,3,231,11,220,random,later,high", "Hart 1977,62,13598,248,12867,random,later,high",
+    "Frimodt-Moller 1973,33,5069,47,5808,alternate,later,low", "Stein 1953,180,1541,372,1451,alternate,later,high",
+    "Vandiviere 1973,8,2545,10,629,random,later,low", "TPT Madras 1980,505,88391,499,88391,random,later,low",
+    "Coetzee 1968,29,7499,45,7277,random,later,low", "Rosenthal 1961,17,1716,65,1665,systematic,later,high",
+    "Comstock 1974,186,50634,141,27338,systematic,later,low", "Comstock 1969,5,2498,3,2341,systematic,later,high",
+    "Comstock 1976,27,16913,29,17854,systematic,later,high"].join("\n");
+  var EX_BCG_F = "alloc: all | only random | exclude systematic\nera: all | exclude pre1950\nlatitude: all | exclude low";
+  var PALETTE = ["#2c7bb6", "#d7191c", "#1a9641", "#e66101", "#7b3294", "#008837", "#a6611a", "#5e3c99"];
+  var last = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function checked(name) { return Array.prototype.slice.call(document.querySelectorAll('input[name="' + name + '"]:checked')).map(function (x) { return x.value; }); }
+  function f(x, d) { return x == null || !isFinite(x) ? "&ndash;" : Number(x).toFixed(d == null ? 3 : d); }
+  function pct(x) { return x == null ? "&ndash;" : (100 * x).toFixed(1) + "%"; }
+  function numVal(id, dflt) { var v = Number($(id).value); return isFinite(v) ? v : dflt; }
+
+  function clearOut(msg, bad) {
+    $("result").innerHTML = msg ? '<div class="banner' + (bad ? ' bad' : '') + '" role="alert">' + esc(msg) + '</div>' : "";
+    $("plot").innerHTML = ""; $("detail").innerHTML = "";
+  }
+
+  function config(data) {
+    return {
+      scale: $("scale").value, inclusion: V.parseFactors($("factors").value),
+      measures: checked("measure"), cc: checked("cc"), models: checked("model"), tau2: checked("tau2"), ci: checked("ci"),
+      kMin: Math.max(2, Math.floor(numVal("kmin", 2))), alpha: numVal("alpha", 0.05), limit: Math.max(1, Math.floor(numVal("limit", 20000))),
+      sample: $("dosample").checked ? { n: Math.max(1, Math.floor(numVal("sn", 5000))), seed: Math.floor(numVal("seed", 20151)) } : null,
+    };
+  }
+
+  function run() {
+    last = null;
+    var data, cfg, r;
+    try {
+      data = V.parseTable($("data").value);
+      cfg = config(data);
+      if (data.type === "binary" && cfg.measures.length === 0) throw new Error("Choose at least one effect measure.");
+      if (cfg.models.indexOf("RE") >= 0 && (cfg.tau2.length === 0 || cfg.ci.length === 0)) throw new Error("Random effects needs at least one tau2 estimator and one CI method.");
+      r = V.run(data, cfg);
+    } catch (e) { clearOut("Refused: " + e.message, true); return { ok: false, reason: e.message }; }
+    if (!r.ok) { clearOut("Refused: " + r.reason, true); return r; }
+    last = r; render(r);
+    return r;
+  }
+
+  function render(r) {
+    var S = r.summary, ratio = r.scale === "ratio", eff = ratio ? "ratio" : "difference";
+    var h = [];
+    h.push('<div class="cards">');
+    h.push(card("Specifications", r.nSpecs + (r.sampled ? " sampled" : ""), r.nFit + " fitted, " + r.nRefused + " refused" + (r.sampled ? "; " + r.sampled.n + " of " + r.sampled.of + ", seed " + r.sampled.seed : "")));
+    h.push(card("Median estimate", f(S.P50bt), "1st " + f(S.P1bt) + ", 99th " + f(S.P99bt)));
+    h.push(card(ratio ? "ROR (99th / 1st)" : "Range (99th - 1st)", ratio ? f(S.ROR) : f(S.range), ratio ? "RHR in Patel et al." : "difference scale"));
+    h.push(card("RP", f(S.RP, 2), "text definition " + f(S.RP_text, 2)));
+    h.push(card("Janus effect", S.janus ? "yes" : "no", "1st and 99th percentiles " + (S.janus ? "on opposite sides" : "on the same side") + " of no effect"));
+    h.push(card("p < " + r.alpha, pct(S.shareSig), pct(S.shareSigBelow) + " below, " + pct(S.shareSigAbove) + " above no effect"));
+    h.push(card("Direction", pct(S.shareBelow) + " below", pct(S.shareAbove) + " above" + (S.shareAt ? ", " + pct(S.shareAt) + " at" : "") + " no effect"));
+    h.push('</div>');
+    var msgs = r.notes.slice();
+    if (r.nRefused) msgs.unshift("Refused specifications (kept in the denominator): " + Object.keys(r.refusalReasons).map(function (k) { return r.refusalReasons[k] + " x " + k; }).join("; ") + ".");
+    if (r.nDLsmallK) msgs.push(r.nDLsmallK + " fitted specifications use DerSimonian-Laird with fewer than 10 studies, where it underestimates tau2.");
+    msgs.forEach(function (m) { h.push('<p class="hint">' + esc(m) + '</p>'); });
+    var nul = ratio ? "1" : "0";
+    h.push('<p class="plain" id="plain">Across ' + r.nFit + ' analyses that could each have been reported, the pooled ' + eff + ' ranged from ' +
+      f(S.P1bt) + ' (1st percentile) to ' + f(S.P99bt) + ' (99th percentile), median ' + f(S.P50bt) + '. ' +
+      pct(S.shareSig) + ' of them reached p &lt; ' + r.alpha + '. ' +
+      (S.janus ? 'The direction itself depends on the choices (a Janus effect): some analyses point below ' + nul + ', others above.'
+               : 'All but the extreme 1% at each end point the same way.') + '</p>');
+    $("result").innerHTML = h.join("");
+    drawPlot(r);
+    renderDetail(r);
+  }
+  function card(k, v, s) { return '<div class="card"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span><div class="s">' + s + '</div></div>'; }
+
+  function colorFactors(r) {
+    var out = r.contributions.map(function (c) { return c.factor; });
+    return out;
+  }
+  function levelOf(s, name) {
+    if (name === "model") return s.model;
+    if (name === "tau2") return s.model === "RE" ? s.tau2Method : "FE";
+    if (name === "ci") return s.model === "RE" ? s.ciMethod : "FE";
+    return s.spec[name];
+  }
+
+  function drawPlot(r, by) {
+    var fits = r.specs.filter(function (s) { return s.status === "fit"; });
+    var S = r.summary, ratio = r.scale === "ratio";
+    var facs = colorFactors(r);
+    by = by || (facs.length ? facs[0] : null);
+    var W = 680, H = 420, L = 56, R = 16, T = 16, B = 46;
+    var xs = fits.map(function (s) { return s.estimate; }), ys = fits.map(function (s) { return s.mlog10p; });
+    var xmin = Math.min(0, Math.min.apply(null, xs)), xmax = Math.max(0, Math.max.apply(null, xs));
+    var pad = (xmax - xmin) * 0.06 || 0.1; xmin -= pad; xmax += pad;
+    var ymax = Math.max(Math.max.apply(null, ys), -Math.log10(r.alpha)) * 1.06 || 1;
+    function X(v) { return L + (v - xmin) / (xmax - xmin) * (W - L - R); }
+    function Y(v) { return H - B - v / ymax * (H - T - B); }
+    var levels = [], col = {};
+    if (by) fits.forEach(function (s) { var l = levelOf(s, by); if (levels.indexOf(l) < 0) levels.push(l); });
+    levels.forEach(function (l, i) { col[l] = PALETTE[i % PALETTE.length]; });
+    var g = [];
+    g.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Vibration of effects plot: pooled estimate against minus log10 p for every fitted specification">');
+    g.push('<rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '" fill="none" stroke="currentColor" stroke-opacity="0.3"/>');
+    // ticks
+    for (var i = 0; i <= 5; i++) {
+      var xv = xmin + (xmax - xmin) * i / 5, yv = ymax * i / 5;
+      g.push('<text x="' + X(xv) + '" y="' + (H - B + 16) + '" text-anchor="middle">' + (ratio ? Math.exp(xv).toFixed(2) : xv.toFixed(2)) + '</text>');
+      g.push('<text x="' + (L - 6) + '" y="' + (Y(yv) + 4) + '" text-anchor="end">' + yv.toFixed(1) + '</text>');
+    }
+    g.push('<text x="' + ((L + W - R) / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + (ratio ? "pooled ratio (log axis)" : "pooled difference") + '</text>');
+    g.push('<text transform="translate(14,' + ((T + H - B) / 2) + ') rotate(-90)" text-anchor="middle">&#8722;log10 p</text>');
+    // reference lines
+    g.push('<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="currentColor" stroke-dasharray="5 4" stroke-opacity="0.7"/>');
+    var ya = Y(-Math.log10(r.alpha));
+    g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + ya + '" y2="' + ya + '" stroke="#b03a2e" stroke-dasharray="5 4" stroke-opacity="0.8"/>');
+    g.push('<text x="' + (W - R - 4) + '" y="' + (ya - 4) + '" text-anchor="end">p = ' + r.alpha + '</text>');
+    [S.P1, S.P50, S.P99].forEach(function (v) { g.push('<line x1="' + X(v) + '" x2="' + X(v) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="currentColor" stroke-dasharray="1 3" stroke-opacity="0.8"/>'); });
+    [S.mlog10p_P1, S.mlog10p_P50, S.mlog10p_P99].forEach(function (v) { g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="currentColor" stroke-dasharray="1 3" stroke-opacity="0.8"/>'); });
+    var rad = fits.length > 2000 ? 1.6 : 2.8;
+    fits.forEach(function (s) {
+      g.push('<circle cx="' + X(s.estimate).toFixed(1) + '" cy="' + Y(s.mlog10p).toFixed(1) + '" r="' + rad + '" fill="' + (by ? col[levelOf(s, by)] : PALETTE[0]) + '" fill-opacity="0.55"/>');
+    });
+    g.push('</svg>');
+    var sel = facs.length ? '<label class="hint">Colour by <select id="colorby" style="width:auto">' + facs.map(function (x) { return '<option' + (x === by ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join("") + '</select></label>' : "";
+    var leg = '<div class="legend">' + levels.map(function (l) { return '<span><i style="background:' + col[l] + '"></i>' + esc(l) + '</span>'; }).join("") + '</div>';
+    $("plot").innerHTML = '<h3>VoE plot</h3>' + sel + g.join("") + leg +
+      '<p class="hint">Each point is one specification. Dashed: no effect and p = ' + r.alpha + '. Dotted: 1st, 50th and 99th percentiles of the estimate and of &minus;log10 p.</p>';
+    var cb = $("colorby"); if (cb) cb.addEventListener("change", function () { drawPlot(last, cb.value); });
+  }
+
+  function renderDetail(r) {
+    var ratio = r.scale === "ratio", h = [];
+    h.push('<h3>Per-factor contributions</h3><p class="hint">Median, 1st and 99th percentiles of the pooled ' + (ratio ? "ratio" : "difference") +
+      ' among the specifications that share each level. Spread = largest minus smallest level median' + (ratio ? " (shown as a ratio)" : "") + '. Descriptive only.</p>');
+    h.push('<div class="scroll"><table id="contrib"><thead><tr><th>Factor</th><th>Level</th><th>Specs</th><th>Fitted</th><th>Median</th><th>1st</th><th>99th</th><th>p &lt; ' + r.alpha + '</th><th>Below no effect</th><th>Spread</th></tr></thead><tbody>');
+    r.contributions.forEach(function (c) {
+      c.levels.forEach(function (l, j) {
+        var bt = function (v) { return v == null ? null : (ratio ? Math.exp(v) : v); };
+        h.push('<tr><td>' + (j === 0 ? esc(c.factor) + (c.note ? ' <span class="hint">(' + esc(c.note) + ')</span>' : '') : '') + '</td><td>' + esc(l.level) + '</td><td>' + l.n + '</td><td>' + l.nFit +
+          '</td><td>' + f(bt(l.median)) + '</td><td>' + f(bt(l.P1)) + '</td><td>' + f(bt(l.P99)) + '</td><td>' + pct(l.shareSig) + '</td><td>' + pct(l.shareBelow) +
+          '</td><td>' + (j === 0 ? f(ratio ? c.spreadRatio : c.spread) : '') + '</td></tr>');
+      });
+    });
+    h.push('</tbody></table></div>');
+    var names = r.grid.factors.map(function (x) { return x.name; });
+    var show = r.specs.slice(0, 500);
+    h.push('<details><summary>All specifications (' + r.nSpecs + (r.nSpecs > 500 ? ", first 500 shown; download for all" : "") + ')</summary><div class="scroll"><table id="spectable"><thead><tr><th>#</th>' +
+      names.map(function (n) { return '<th>' + esc(n) + '</th>'; }).join("") + '<th>k</th><th>Estimate</th><th>95% CI</th><th>&tau;&sup2;</th><th>p</th><th>Status</th></tr></thead><tbody>');
+    show.forEach(function (s) {
+      var bt = function (v) { return ratio ? Math.exp(v) : v; };
+      h.push('<tr><td>' + s.index + '</td>' + names.map(function (n) { return '<td>' + esc(s.spec[n]) + '</td>'; }).join("") + '<td>' + s.k + '</td>' +
+        (s.status === "fit" ? '<td>' + f(bt(s.estimate)) + '</td><td>' + f(bt(s.ciLo)) + ' to ' + f(bt(s.ciHi)) + '</td><td>' + f(s.tau2, 4) + '</td><td>' + (s.p < 1e-4 ? s.p.toExponential(2) : s.p.toFixed(4)) + '</td><td>fitted</td>'
+          : '<td colspan="4"></td><td>refused: ' + esc(s.reason) + '</td>') + '</tr>');
+    });
+    h.push('</tbody></table></div></details>');
+    h.push('<div class="buttons"><button class="ghost" id="btn-csv" type="button">Download specifications (CSV)</button>' +
+      '<button class="ghost" id="btn-r" type="button">Verify in R (script)</button></div><p class="hint" id="export-msg"></p>');
+    $("detail").innerHTML = h.join("");
+    $("btn-csv").addEventListener("click", downloadCsv);
+    $("btn-r").addEventListener("click", downloadR);
+  }
+
+  function save(name, text, type) {
+    var blob = new Blob([text], { type: type }), url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function csvCell(v) { var s = v == null ? "" : String(v); if (/^[=+@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function downloadCsv() {
+    if (!last) return;
+    var names = last.grid.factors.map(function (x) { return x.name; });
+    var rows = [["index"].concat(names, ["k", "status", "reason", "estimate", "se", "ci_lb", "ci_ub", "tau2", "p", "mlog10p"])];
+    last.specs.forEach(function (s) { rows.push([s.index].concat(names.map(function (n) { return s.spec[n]; }), [s.k, s.status, s.reason, s.estimate, s.se, s.ciLo, s.ciHi, s.tau2, s.p, s.mlog10p])); });
+    save("vibration-of-effects.csv", rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n") + "\n", "text/csv");
+  }
+  // R script: the page's own data and grid, plus voe-oracle-core.R (our independent metafor reimplementation).
+  function downloadR() {
+    if (!last) return;
+    var msg = $("export-msg");
+    if (last.sampled) { msg.textContent = "The R script enumerates the full grid; with sampling on, compare the sampled indices in the CSV."; }
+    var data = V.parseTable($("data").value), cfg = config(data);
+    var rowsObj = data.rows.map(function (r) {
+      var o = { study: r.study };
+      if (data.type === "binary") { o.ai = r.ai; o.n1i = r.n1i; o.ci = r.ci; o.n2i = r.n2i; } else { o.yi = r.yi; o.vi = r.vi; }
+      data.tagColumns.forEach(function (t) { o[t] = r.tags[t]; });
+      return o;
+    });
+    var caseJson = JSON.stringify({ type: data.type, scale: last.scale, rows: rowsObj,
+      cfg: { inclusion: cfg.inclusion, measures: cfg.measures, cc: cfg.cc, models: cfg.models, tau2: cfg.tau2, ci: cfg.ci, kMin: cfg.kMin, alpha: cfg.alpha } });
+    fetch("voe-oracle-core.R").then(function (resp) { if (!resp.ok) throw new Error("HTTP " + resp.status); return resp.text(); }).then(function (core) {
+      var s = "# Vibration of effects: R check generated by the allmeta page.\n# Needs metafor and jsonlite. The grid has " + last.grid.size + " specifications.\n" +
+        "library(metafor); library(jsonlite)\n" + core + "\n\n" +
+        "case <- fromJSON(" + JSON.stringify(caseJson) + ", simplifyVector = FALSE)\n" +
+        "case$rows <- do.call(rbind, lapply(case$rows, function(r) as.data.frame(lapply(r, function(x) if (is.null(x)) NA else x), stringsAsFactors = FALSE)))\n" +
+        "res <- voe_run(case)\nstr(res$summary)\n" +
+        "spec <- do.call(rbind, lapply(res$specs, function(s) data.frame(index = s$index, k = s$k, status = s$status,\n" +
+        "  estimate = if (is.null(s$estimate)) NA else s$estimate, p = if (is.null(s$p)) NA else s$p)))\nprint(head(spec, 20))\n";
+      save("vibration-of-effects-check.R", s, "text/plain");
+      msg.textContent = "R script downloaded.";
+    }).catch(function (e) { msg.textContent = "Could not load voe-oracle-core.R (" + e.message + "); serve the page over http to export the R check."; });
+  }
+
+  function load(d, fct) { $("data").value = d; $("factors").value = fct; clearOut(""); $("result").innerHTML = '<p class="plain">Example loaded. Press Run.</p>'; }
+  $("btn-run").addEventListener("click", run);
+  $("btn-example").addEventListener("click", function () { load(EX_MG, EX_MG_F); });
+  $("btn-example2").addEventListener("click", function () { load(EX_BCG, EX_BCG_F); });
+  function stale() { if (last) { last = null; clearOut("Inputs changed: press Run to update.", false); } }
+  Array.prototype.forEach.call(document.querySelectorAll("#in-h ~ textarea, #in-h ~ select, #in-h ~ fieldset input, #in-h ~ .row input"), function (el) {
+    el.addEventListener("input", stale); el.addEventListener("change", stale);
+  });
+  load(EX_MG, EX_MG_F);
+  window.__almVoE = { run: run, last: function () { return last; } };
+  document.body.setAttribute("data-ready", "1");
+})();
+</script>
+</body>
+</html>
