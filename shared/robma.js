@@ -14,9 +14,10 @@
  *
  * Everything is computed on the LOG scale (log marginal likelihoods are returned as
  * logMarginal; the natural-scale `marginal` under/overflows for large k or precise studies).
- * τ integrals: the log integrand is located at its mode, shifted so the peak is 1, and
- * integrated by adaptive Simpson on [0, mode] and [mode, 10·τ-scale], so the quadrature
- * tolerance is relative to the peak and the peak is always a quadrature node.
+ * τ integrals: integrated in u = log τ (integrand exp(g(e^u) + u)) up to 10·τ-scale; the log integrand
+ * is located at its mode, shifted so the peak is 1, cut at every unit of u and around the mode, and
+ * integrated by adaptive Simpson, so the tolerance is relative to the integral even when a study's
+ * se is ~1e-9 (A11).
  *
  * NOTE: this is RoBMA's effect/heterogeneity sub-model averaging, NOT the full RoBMA
  * package (which adds publication-bias weight-function/PET-PEESE models and uses MCMC).
@@ -56,30 +57,49 @@
     var s = 0; for (var j = 0; j < a.length; j++) s += Math.exp(a[j] - m); return m + Math.log(s); }
 
   // log ∫_0^upper exp(g(t)) dt, and optionally ∫ h(t) exp(g(t)) dt / ∫ exp(g(t)) dt.
-  // The mode of g is located (grid dense near 0, then golden-section), the integrand is
-  // shifted by g(mode) and integrated on [0, mode] and [mode, upper].
-  function _logIntTau(g, upper, h) {
-    var N = 400, best = -Infinity, jb = 0, ts = [];
-    for (var j = 0; j <= N; j++) { var t = upper * (j / N) * (j / N); ts.push(t); var v = g(t); if (v > best) { best = v; jb = j; } }
-    var lo = ts[Math.max(0, jb - 1)], hi = ts[Math.min(N, jb + 1)], mode = ts[jb];
-    if (hi > lo) {                                   // golden-section refinement of the mode
-      var gr = (Math.sqrt(5) - 1) / 2, c = hi - gr * (hi - lo), d = lo + gr * (hi - lo), gc = g(c), gd = g(d);
-      for (var it = 0; it < 100 && (hi - lo) > 1e-12 * (1 + hi); it++) {
-        if (gc > gd) { hi = d; d = c; gd = gc; c = hi - gr * (hi - lo); gc = g(c); }
-        else { lo = c; c = d; gc = gd; d = lo + gr * (hi - lo); gd = g(d); }
+  // Integrated in u = log t (integrand exp(g(e^u) + u)), as the R oracles do (robma/tests/F15-oracle.R,
+  // A11-oracle.R). On the t scale a study with se ~ 1e-9 makes the integrand a spike of width ~se at t = 0
+  // plus a ~se/t tail over ten decades, so the integral is ~1e-8 of the peak and a tolerance relative to the
+  // peak was loose (A11: H1RE 0.1583051 against R 0.1583012 for yi = (1, 1), se = 2^-30). On the u scale both
+  // parts are smooth and of unit width, so after shifting the peak to 1 the integral is O(1) to O(60) and the
+  // absolute tolerance is effectively relative. `small` is the smallest structural scale (the smallest se):
+  // the u range starts 40 units below min(small, 1e-6), where the remaining mass (added in closed form for a
+  // flat g) is negligible, and is cut at every unit and around the located mode.
+  function _logIntTau(g, upper, h, small) {
+    var u0 = Math.log(Math.min(small > 0 && isFinite(small) ? small : 1e-6, 1e-6)) - 40, u1 = Math.log(upper);
+    var G = function (u) { var v = g(Math.exp(u)) + u; return v === v ? v : -Infinity; };   // NaN counts as no mass
+    var N = 1200, best = -Infinity, jb = 0, us = [];
+    for (var j = 0; j <= N; j++) { var u = u0 + (u1 - u0) * j / N; us.push(u); var v = G(u); if (v > best) { best = v; jb = j; } }
+    var lo = us[Math.max(0, jb - 1)], hi = us[Math.min(N, jb + 1)], mode = us[jb];
+    if (hi > lo && isFinite(best)) {                 // golden-section refinement of the mode
+      var gr = (Math.sqrt(5) - 1) / 2, c = hi - gr * (hi - lo), d = lo + gr * (hi - lo), gc = G(c), gd = G(d);
+      for (var it = 0; it < 100 && (hi - lo) > 1e-12; it++) {
+        if (gc > gd) { hi = d; d = c; gd = gc; c = hi - gr * (hi - lo); gc = G(c); }
+        else { lo = c; c = d; gc = gd; d = lo + gr * (hi - lo); gd = G(d); }
       }
-      var tm = (lo + hi) / 2, gm = g(tm); if (gm > best) { best = gm; mode = tm; }
+      var um = (lo + hi) / 2, gm = G(um); if (gm > best) { best = gm; mode = um; }
     }
     var M = best;
     // No finite integrand value anywhere (e.g. a variance that overflowed to Inf): exp(g - M) would be
     // exp(-Inf - -Inf) = NaN, which adaptive Simpson never accepts, recursing to depth 50 per panel (a hang).
     if (!isFinite(M)) return h ? { log: M, mean: NaN } : { log: M };
-    var f = function (t) { return Math.exp(g(t) - M); };
-    var I = (mode > 0 ? _adaptiveSimpson(f, 0, mode) : 0) + (mode < upper ? _adaptiveSimpson(f, mode, upper) : 0);
+    var br = [];
+    for (var b = Math.ceil(u0); b < u1; b++) br.push(b);
+    [-0.3, -0.1, -0.03, -0.01, 0, 0.01, 0.03, 0.1, 0.3].forEach(function (o) { br.push(mode + o); });
+    br.push(u0, u1);
+    br = br.filter(function (x) { return x >= u0 && x <= u1; }).sort(function (x, y) { return x - y; });
+    var f = function (u) { return Math.exp(G(u) - M); };
+    function integ(fn) {
+      var s = 0;
+      for (var i = 0; i + 1 < br.length; i++) if (br[i + 1] > br[i]) s += _adaptiveSimpson(fn, br[i], br[i + 1], 1e-13, 4);
+      return s;
+    }
+    var tail0 = Math.exp(G(u0) - M);                 // ∫_{-∞}^{u0} for a flat g: exp(g(e^u0) + u0 - M)
+    var I = integ(f) + tail0;
     var out = { log: M + Math.log(I) };
     if (h) {
-      var fh = function (t) { return h(t) * Math.exp(g(t) - M); };
-      var J = (mode > 0 ? _adaptiveSimpson(fh, 0, mode) : 0) + (mode < upper ? _adaptiveSimpson(fh, mode, upper) : 0);
+      var hu = function (u) { var x = h(Math.exp(u)); return isFinite(x) ? x : 0; };
+      var J = integ(function (u) { return hu(u) * f(u); }) + hu(u0) * tail0;
       out.mean = J / I;
     }
     return out;
@@ -119,8 +139,9 @@
 
     var lH0FE = logLik0(0);
     var fe = logLikMu(0), lH1FE = fe.l, emuH1FE = fe.m;
-    var lH0RE = _logIntTau(function (t) { return logLik0(t * t) + logPriorTau(t); }, TAU).log;
-    var re = _logIntTau(function (t) { return logLikMu(t * t).l + logPriorTau(t); }, TAU, function (t) { return logLikMu(t * t).m; });
+    var SMALL = Math.min.apply(null, sei.map(Math.abs));   // smallest structural scale of the tau integrand
+    var lH0RE = _logIntTau(function (t) { return logLik0(t * t) + logPriorTau(t); }, TAU, null, SMALL).log;
+    var re = _logIntTau(function (t) { return logLikMu(t * t).l + logPriorTau(t); }, TAU, function (t) { return logLikMu(t * t).m; }, SMALL);
     var lH1RE = re.log, emuH1RE = re.mean;
 
     var pri = opts.priors || [0.25, 0.25, 0.25, 0.25]; // [H0FE, H1FE, H0RE, H1RE]

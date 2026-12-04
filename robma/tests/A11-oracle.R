@@ -1,0 +1,52 @@
+## A11 oracle: reference log marginal likelihoods, inclusion Bayes factors and model-averaged effects for the
+## robma page, for inputs with very small (and mixed) standard errors, computed in R independently of the page.
+## Usage: Rscript robma/tests/A11-oracle.R > robma/tests/A11-oracle.json
+## The tau integrals are done in u = log(tau) with integrate() at relative tolerance 1e-12 (as F15-oracle.R),
+## where a study with se ~ 1e-9 is smooth and of unit width. Priors as the page: mu ~ N(0, 1), tau ~ Half-N(0, 1).
+S0 <- 1; TAUSD <- 1
+lse <- function(x) { m <- max(x); if (!is.finite(m)) return(m); m + log(sum(exp(x - m))) }
+l0 <- function(y, v, t2) sum(dnorm(y, 0, sqrt(v + t2), log = TRUE))
+lC <- function(y, v, t2) { w <- 1 / (v + t2); r <- which.max(w); yr <- y[r]; A <- sum(w) + 1 / S0^2
+  d <- (sum(w * (y - yr)) + (0 - yr) / S0^2) / A; sd <- sqrt(v + t2)
+  q <- sum((((y - yr) - d) / sd)^2) + (((0 - yr) - d) / S0)^2
+  c(l = -sum(log(sd)) - 0.5 * length(y) * log(2 * pi) - 0.5 * log(S0^2 * A) - 0.5 * q, m = yr + d) }
+lprior_tau <- function(tau) log(2) + dnorm(tau, 0, TAUSD, log = TRUE)
+int_tau <- function(g, sei, rel = 1e-12) {
+  h <- function(u) vapply(u, function(x) g(exp(x)) + x, 0)
+  u0 <- log(min(sei, 1e-6)) - 40; u1 <- log(10 * TAUSD) + 3
+  ug <- seq(u0, u1, length.out = 1201); hg <- h(ug)
+  if (all(!is.finite(hg))) return(-Inf)
+  j <- which.max(hg); M <- hg[j]; md <- ug[j]
+  o <- optimize(h, ug[c(max(1, j - 1), min(length(ug), j + 1))], maximum = TRUE, tol = 1e-12)
+  if (is.finite(o$objective) && o$objective > M) { M <- o$objective; md <- o$maximum }
+  f <- function(u) exp(h(u) - M)
+  br <- sort(unique(c(-Inf, seq(u0, u1, by = 1), md + c(-0.3, -0.1, -0.03, -0.01, 0, 0.01, 0.03, 0.1, 0.3), Inf)))
+  s <- 0; for (i in seq_len(length(br) - 1))
+    s <- s + integrate(f, br[i], br[i + 1], rel.tol = rel, abs.tol = 0, subdivisions = 5000L)$value
+  M + log(s) }
+one <- function(yi, sei) {
+  v <- sei^2
+  lml <- c(H0FE = l0(yi, v, 0), H1FE = lC(yi, v, 0)[["l"]],
+           H0RE = int_tau(function(t) l0(yi, v, t^2) + lprior_tau(t), sei),
+           H1RE = int_tau(function(t) lC(yi, v, t^2)[["l"]] + lprior_tau(t), sei))
+  lpos <- int_tau(function(t) { z <- lC(yi, v, t^2); z[["l"]] + lprior_tau(t) + log(max(z[["m"]], 0)) }, sei)
+  lneg <- int_tau(function(t) { z <- lC(yi, v, t^2); z[["l"]] + lprior_tau(t) + log(max(-z[["m"]], 0)) }, sei)
+  mH1RE <- (if (is.finite(lpos)) exp(lpos - lml[["H1RE"]]) else 0) - (if (is.finite(lneg)) exp(lneg - lml[["H1RE"]]) else 0)
+  lp <- lml + log(0.25); post <- exp(lp - lse(lp))
+  list(yi = yi, sei = sei, logMarginal = as.list(lml),
+       logBfEffect = lse(lml[c("H1FE", "H1RE")]) - lse(lml[c("H0FE", "H0RE")]),
+       logBfHetero = lse(lml[c("H0RE", "H1RE")]) - lse(lml[c("H0FE", "H1FE")]),
+       muH1RE = mH1RE, muMA = post[["H1FE"]] * lC(yi, v, 0)[["m"]] + post[["H1RE"]] * mH1RE)
+}
+cases <- list(
+  a11        = list(c(1, 1), rep(2^-30, 2)),          # KNOWN_BUGS A11: H1RE 0.1583051 shown vs 0.1583012
+  tiny_1e9   = list(c(0.4, 0.5), c(1e-9, 2e-9)),
+  tiny_diff  = list(c(0.1, 0.9), c(1e-8, 1e-8)),      # tiny SEs, real heterogeneity
+  mixed      = list(c(0.2, 0.25, 0.6), c(1e-7, 0.1, 0.3)),
+  tiny_1e6   = list(c(1, 1, 1), rep(1e-6, 3)),
+  ordinary   = list(c(0.2, 0.5, -0.1, 0.35), c(0.1, 0.2, 0.15, 0.12)),
+  k1         = list(c(0.3), c(0.2)),
+  wide       = list(c(0.5, -0.4), c(2, 3)),
+  null_tight = list(c(0, 0), c(1e-5, 1e-5)))
+out <- lapply(cases, function(c) one(c[[1]], c[[2]]))
+cat(jsonlite::toJSON(out, auto_unbox = TRUE, digits = NA, pretty = TRUE), "\n")
