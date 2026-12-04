@@ -135,3 +135,63 @@ test('E7 R: the generated script runs, every comparison MATCHes, and R\'s PI equ
   assert.ok(Math.abs(Number(lb[2]) - pi.upper) <= 1e-6, `PI upper page ${pi.upper} R ${lb[2]}`);
   assert.match(txt, /metafor version used by this run:\s*\d/);
 });
+
+// Review of PR #794 (Codex), blocker 1: SessionManager.applySession() replaces APP.results and APP.config but not
+// APP.analysisSettings, so restored results were labelled and recomputed with the settings of a different run.
+// The saved settings belong to APP.results only while APP.lastResults === APP.results (runAnalysis sets both);
+// otherwise the script must say the last analysis is not checked, and compare none of it.
+test('E7 review: results restored from a session are not checked with another run\'s settings', () => {
+  const p = page();
+  p.analyse(hetRows());
+  p.document.getElementById('reMethod').value = 'FE'; p.run('runAnalysis()');
+  p.run('window.__feSession = {data: APP.data, config: Object.assign({}, APP.config), results: APP.results}');
+  p.document.getElementById('reMethod').value = 'REML'; p.document.getElementById('useHKSJ').checked = true; p.run('runAnalysis()');
+  p.run('SessionManager.applySession(window.__feSession)');
+  assert.equal(p.run('APP.results.pooled.tau2'), 0, 'the restored results are the FE ones');
+  const s = handedOut(p);
+  const sec = s.slice(s.indexOf('== 2.'));
+  assert.doesNotMatch(sec, /REML/, 'restored FE results labelled or fitted as REML');
+  assert.doesNotMatch(sec, /cmp\("Analysis/, 'restored results compared under settings that are not theirs');
+  assert.match(sec, /not recorded/i, 'script must say the settings of the restored results are not recorded');
+  assert.match(sec, /does not (check|compare)/i, 'script must say it does not check the restored analysis');
+});
+
+// Blocker 2: runAnalysis() applies HKSJ whenever it is selected, fixed effect included (page SE 0.50671 on this
+// data = metafor rma(method = "FE", test = "knha") SE), but the exporter dropped HKSJ for FE and compared the
+// page's adjusted SE with the unadjusted R SE 0.33092: a guaranteed false MISMATCH.
+function feHksj() {
+  const p = page();
+  p.analyse(hetRows());
+  p.document.getElementById('reMethod').value = 'FE'; p.document.getElementById('useHKSJ').checked = true; p.run('runAnalysis()');
+  return p;
+}
+test('E7 review: a fixed-effect analysis run with HKSJ is exported with the HKSJ adjustment the page applied', () => {
+  const p = feHksj();
+  const o = p.run('({se: APP.results.pooled.se, seU: APP.results.pooled.seUnadjusted})');
+  assert.ok(o.se > o.seU, 'the page applied HKSJ to FE (adjusted SE > unadjusted)');
+  const s = handedOut(p);
+  const sec = s.slice(s.indexOf('== 2.'));
+  assert.match(sec, /method FE \+ HKSJ/, 'section 2 must name the HKSJ adjustment the page applied');
+  assert.match(sec, /max\(1,/, 'section 2 must apply the page\'s HKSJ scaling to the R SE');
+});
+test('E7 review R: fixed effect + HKSJ: every comparison MATCHes and R\'s SE is metafor\'s knha SE', { skip: R_SKIP }, () => {
+  const p = feHksj();
+  const se = p.run('APP.results.pooled.se');
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'e7fe-')), 'help_r_code.R');
+  fs.writeFileSync(f, handedOut(p));
+  const out = spawnSync(RSCRIPT, ['--vanilla', f], { encoding: 'utf8', timeout: 600000 });
+  const txt = (out.stdout || '') + (out.stderr || '');
+  assert.equal(out.status, 0, 'Rscript exit ' + out.status + '\n' + txt.slice(-3000));
+  const lines = txt.split(/\r?\n/).filter(l => /\b(MATCH|MISMATCH)\s*$/.test(l));
+  assert.deepEqual(lines.filter(l => /MISMATCH\s*$/.test(l)), [], 'mismatches');
+  assert.ok(lines.some(l => /^Analysis SE\b.*MATCH\s*$/.test(l)), 'Analysis SE compared');
+  // independent of the script: metafor's own Knapp-Hartung SE for the same FE fit
+  const st = p.run('APP.results.studies.map(function(s){return [s.effect, s.variance];})');
+  const g = path.join(path.dirname(f), 'knha.R');
+  fs.writeFileSync(g, `suppressPackageStartupMessages(library(metafor))
+cat(sprintf("%.15g\n", rma(yi = c(${st.map(s => s[0]).join(',')}), vi = c(${st.map(s => s[1]).join(',')}), method = "FE", test = "knha")$se))
+`);
+  const k = spawnSync(RSCRIPT, ['--vanilla', g], { encoding: 'utf8', timeout: 600000 });
+  const knha = Number((k.stdout || '').trim());
+  assert.ok(Math.abs(knha - se) <= 1e-12, `page FE+HKSJ SE ${se} vs metafor knha ${knha}`);
+});
