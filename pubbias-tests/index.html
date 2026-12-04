@@ -132,6 +132,7 @@
     </section>
     <section class="panel">
       <h2>Results</h2>
+      <p id="study-set" role="status" hidden></p>
       <table>
         <thead><tr><th>Test</th><th>Statistic</th><th>p-value</th><th>Applicable to</th><th>Verdict</th></tr></thead>
         <tbody id="body"></tbody>
@@ -340,6 +341,30 @@
       });
     }
 
+    // [B17] One study set for every test in two-by-two mode. A study with no events in either group
+    // (double zero) or with events in every participant of both groups carries no information on the
+    // odds ratio; after the 0.5 correction it would enter as log OR 0 with a finite SE. Rule as
+    // meta::metabin's default (allstudies = FALSE) and metafor::escalc(drop00 = TRUE): exclude it
+    // before EVERY test (Egger, Begg, trim-and-fill, Peters, Harbord, Thompson-Sharp, selection model,
+    // funnel), and report which input lines were excluded. Previously only Peters and Harbord dropped
+    // them, so the tests silently analysed different data.
+    function binaryStudySet(rows) {
+      var kept = [], excluded = [];
+      rows.forEach(function (r, i) {
+        var reason = r.e1 + r.e2 === 0 ? 'no events in either group'
+          : (r.e1 === r.n1 && r.e2 === r.n2) ? 'events in every participant of both groups' : null;
+        if (reason) excluded.push({ line: i + 1, reason: reason });
+        else kept.push(r);
+      });
+      return { rows: kept, excluded: excluded, kInput: rows.length };
+    }
+
+    // The rows every test on the page analyses: the parsed input, with the binary study-set rule applied.
+    function analysisSet(binary, text) {
+      if (!binary) { var te = parseTESE(text); return { rows: te, excluded: [], kInput: te.length }; }
+      return binaryStudySet(parseBinary(text));
+    }
+
     function wls(xs, ys, ws) {
       var sw = 0, swx = 0, swy = 0, swxx = 0, swxy = 0;
       for (var i = 0; i < xs.length; i++) {
@@ -366,7 +391,7 @@
       var ws = rows.map(function () { return 1; });
       var r = wls(xs, ys, ws);
       var z = r.b0 / r.seB0;
-      return { statistic: z, p: pt2(z, rows.length - 2), name: 'Egger (generic)', applicable: 'any effect scale', b0: r.b0, seB0: r.seB0 };
+      return { statistic: z, p: pt2(z, rows.length - 2), name: 'Egger (generic)', applicable: 'any effect scale', b0: r.b0, seB0: r.seB0, k: rows.length };
     }
 
     function beggMazumdar(rows) {
@@ -466,7 +491,7 @@
         var tail=0, bound=Math.min(concordant,discordant);
         for(var ii=0;ii<=bound;ii++)tail+=dist[ii];p=Math.min(1,2*tail);
       }
-      return { statistic: tau, p: p, name: 'Begg-Mazumdar', applicable: 'rank correlation', tau: tau };
+      return { statistic: tau, p: p, name: 'Begg-Mazumdar', applicable: 'rank correlation', tau: tau, k: n };
     }
 
     // REML slope sign of the meta-regression yi ~ 1 + mod (mod = sqrt(vi)).
@@ -552,7 +577,7 @@
       }
       var fin = remlPool(augY.map(function (t, i) {
         return { te: t, se: Math.sqrt(augV[i]) }; }));
-      return { k0: k0, est: fin.est, se: fin.se, tau2: fin.tau2 };
+      return { k0: k0, est: fin.est, se: fin.se, tau2: fin.tau2, k: k };
     }
 
     function feMean(rows) {
@@ -610,7 +635,7 @@
       });
       var r = wls(xs, ys, ws);
       var z = r.b1 / r.seB1;
-      return { statistic: z, p: pt2(z, rows.length - 2), name: 'Peters (binary)', applicable: 'log-OR, binary outcomes' };
+      return { statistic: z, p: pt2(z, rows.length - 2), name: 'Peters (binary)', applicable: 'log-OR, binary outcomes', k: rows.length };
     }
 
     function harbordTest(rows) {
@@ -635,7 +660,7 @@
       var ws = stats.map(function () { return 1; });
       var r = wls(xs, ys, ws);
       var z = r.b0 / r.seB0;
-      return { statistic: z, p: pt2(z, rows.length - 2), name: 'Harbord (binary)', applicable: 'log-OR with score-test bias correction' };
+      return { statistic: z, p: pt2(z, rows.length - 2), name: 'Harbord (binary)', applicable: 'log-OR with score-test bias correction', k: rows.length };
     }
 
     function thompsonSharp(rows) {
@@ -697,7 +722,7 @@
       if (reml(0) - reml(tau2) > Math.pow(Number.EPSILON, 0.25) && tau2 > 1e-5) tau2 = 0;
       var wf = v.map(function (vi) { return 1 / (vi + tau2); }), fin = fit(wf, y);
       var z = fin.b1 / Math.sqrt(fin.A[2]);
-      return { statistic: z, p: pz(z), b0: fin.b1, limit: fin.b0, tau2: tau2, name: 'Thompson-Sharp', applicable: 'REML meta-regression on SE (z test)' };
+      return { statistic: z, p: pz(z), b0: fin.b1, limit: fin.b0, tau2: tau2, name: 'Thompson-Sharp', applicable: 'REML meta-regression on SE (z test)', k: k };
     }
 
     // ---- axis state ----
@@ -724,12 +749,23 @@
       var fmt_ = document.getElementById('format').value;
       var text = document.getElementById('src').value;
       document.getElementById('funnel').innerHTML = '';
-      var rows = fmt_ === 'te-se' ? parseTESE(text) : parseBinary(text);
+      var setNote = document.getElementById('study-set');
+      setNote.textContent = ''; setNote.hidden = true;
+      var set = analysisSet(fmt_ === 'binary', text), rows = set.rows;
       document.getElementById('src').setAttribute('aria-invalid', 'false');
+      if (fmt_ === 'binary') {
+        setNote.textContent = 'Two-by-two input: every test below uses the same ' + rows.length + ' of ' + set.kInput + ' studies'
+          + (set.excluded.length
+            ? '; ' + set.excluded.length + ' excluded because a study with no events in either group, or events in every participant of both groups, has no information on the odds ratio ('
+              + set.excluded.map(function (e) { return 'line ' + e.line + ': ' + e.reason; }).join('; ')
+              + '). Rule as meta::metabin\u2019s default (allstudies = FALSE).'
+            : '.');
+        setNote.hidden = false;
+      }
       var body = document.getElementById('body');
       body.innerHTML = '';
       if (rows.length < 5) {
-        body.innerHTML = '<tr><td colspan="5">Pub-bias tests have very low power below k=10. Current k = ' + rows.length + '.</td></tr>';
+        body.innerHTML = '<tr><td colspan="5">Pub-bias tests have very low power below k=10. Current k = ' + rows.length + (set.excluded.length ? ' after excluding ' + set.excluded.length + ' (see above)' : '') + '; at least 5 studies are needed.</td></tr>';
         _lastResults = null; // do not leave a stale result exportable
         return;
       }
@@ -738,13 +774,14 @@
       var begg  = beggMazumdar(rows);
       var tf    = trimFill(rows);
 
-      var tests = [egger, begg];
+      var tests = [egger, begg], peters = null, harbord = null, thompson;
       if (fmt_ === 'binary') {
-        tests.push(petersTest(rows));
-        tests.push(harbordTest(rows));
+        tests.push(peters = petersTest(rows));
+        tests.push(harbord = harbordTest(rows));
       }
-      try { tests.push(thompsonSharp(rows)); }
-      catch (error) { tests.push({ statistic: NaN, p: NaN, refused: error.message, name: 'Thompson-Sharp', applicable: 'REML meta-regression on SE (z test)' }); }
+      try { thompson = thompsonSharp(rows); }
+      catch (error) { thompson = { statistic: NaN, p: NaN, refused: error.message, name: 'Thompson-Sharp', applicable: 'REML meta-regression on SE (z test)' }; }
+      tests.push(thompson);
 
       for (var ii = 0; ii < tests.length; ii++) {
         var t = tests[ii];
@@ -779,6 +816,11 @@
       _lastResults = {
         _schema:    'pubbias-tests-results-v1',
         k:          rows.length,
+        k_input:    set.kInput,
+        excluded_studies: set.excluded,
+        tests_k:    fmt_ === 'binary'
+          ? { egger: egger.k, begg: begg.k, trimfill: tf.k, peters: peters && peters.k, harbord: harbord && harbord.k, thompson: thompson.refused ? null : thompson.k }
+          : { egger: egger.k, begg: begg.k, trimfill: tf.k, thompson: thompson.refused ? null : thompson.k },
         format:     fmt_,
         egger_t:    egger.statistic,
         egger_z:    egger.statistic, // Deprecated compatibility alias; this is a t statistic.
@@ -790,6 +832,12 @@
         tf_k0:      tf.k0,
         tf_est:     tf.est,
         tf_se:      tf.se,
+        peters_t:   peters ? peters.statistic : null,
+        peters_p:   peters ? peters.p : null,
+        harbord_t:  harbord ? harbord.statistic : null,
+        harbord_p:  harbord ? harbord.p : null,
+        thompson_z: thompson.refused ? null : thompson.statistic,
+        thompson_p: thompson.refused ? null : thompson.p,
         sel_mu:     sel ? sel.mu : null,
         sel_se:     sel ? sel.se : null,
         sel_delta2: sel ? sel.delta[1] : null,
@@ -879,8 +927,7 @@
     // unreadable input so the button reports it instead of sending stale studies.
     window.__almPubbiasBusStudies = function () {
       var binary = document.getElementById('format').value === 'binary';
-      var text = document.getElementById('src').value;
-      var rows = binary ? parseBinary(text) : parseTESE(text);
+      var rows = analysisSet(binary, document.getElementById('src').value).rows;
       return rows.map(function (r, i) {
         return { label: 'Study ' + (i + 1), est: r.te, se: r.se, measure: binary ? 'OR' : null };
       });
@@ -893,7 +940,7 @@
     window.__almValidatorStudies = function () {
       try {
         var binary = document.getElementById('format').value === 'binary';
-        var rows = binary ? parseBinary(document.getElementById('src').value) : parseTESE(document.getElementById('src').value);
+        var rows = analysisSet(binary, document.getElementById('src').value).rows;
         if (rows.length < 5) return [];
         eggerGeneric(rows); beggMazumdar(rows); trimFill(rows);
         if (binary) { petersTest(rows); harbordTest(rows); }
@@ -911,7 +958,7 @@
     // Expose the test engine for R-parity tests (parseBinary + each test).
     window.__almPubBiasEngine = {
       parseTESE: parseTESE, trimFill: trimFill, remlSlopeNeg: remlSlopeNeg, wls: wls,
-      parseBinary: parseBinary, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
+      parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
       petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp,
     };
 
