@@ -412,7 +412,7 @@
       return lp + _logLikWF(yi, vi, sei, idx, thr, wf.sides, mu, tau2, logOm);
     };
     return {
-      x0: x0, outerIdx: h ? (e ? 1 : 0) : (e ? -1 : 0), logf: wfLogf,
+      x0: x0, outerIdx: h ? (e ? 1 : 0) : (e ? 1 : 0), logf: wfLogf,
       moments: function (x) { var mu = e ? pr.muSD * x[0] : 0; return [mu, mu * mu]; }
     };
   }
@@ -423,8 +423,25 @@
   // other parameters by AGHQ (or in closed form). The outer step h starts at the curvature scale and is
   // halved until two successive rules agree within OUTER_TOL on the log scale (at most OUTER_HALVINGS times).
   // Error estimate = |log T_h - log T_{h/2}| (last halving) + the inner coarse-vs-fine difference at the centre.
-  var OUTER_TOL = 1e-5, OUTER_HALVINGS = 4, OUTER_DROP = 22;
+  var OUTER_TOL = 1e-4, OUTER_HALVINGS = 4, OUTER_DROP = 18;
+  var NEST_MAX_INNER = 2;            // inner remainders of up to 2 dimensions are themselves nested trapezoids
   var INNER_LEVELS = { 1: [21, 41], 2: [9, 13], 3: [7, 11], 4: [7, 9] };
+  // 1-D Newton ascent with central differences and step halving (cheaper than maximize() for the many inner calls).
+  function _max1d(f, x0) {
+    var x = x0[0], fx = f([x]), h = 1e-4, it;
+    if (!isFinite(fx)) { var o = maximize(f, x0); return o; }
+    for (it = 0; it < 100; it++) {
+      var fp = f([x + h]), fm = f([x - h]), g = (fp - fm) / (2 * h), H = (fp - 2 * fx + fm) / (h * h);
+      var step = (H < 0 && isFinite(H)) ? -g / H : (g > 0 ? 1 : -1);
+      if (step > 2) step = 2; if (step < -2) step = -2;
+      var fn = f([x + step]), tries = 0;
+      while (!(fn >= fx) && tries++ < 40) { step /= 2; fn = f([x + step]); }
+      if (!(fn >= fx)) break;
+      x += step; fx = fn;
+      if (Math.abs(step) < 1e-9) break;
+    }
+    return { x: [x], f: fx, ok: true };
+  }
   function integrateModel(spec, levels) {
     var inLv = (levels && levels.inner) || INNER_LEVELS;
     return _nested(spec.logf, spec.x0, spec.moments, spec.outerIdx, (levels && levels[spec.x0.length]) || null, inLv);
@@ -436,14 +453,14 @@
     if (d === 0 || oi < 0) return integrate(logf, x0, moments, lv);
     var dIn = d - 1;
     function full(z, xr) { var x = xr.slice(0, oi); x.push(z); return x.concat(xr.slice(oi)); }
-    var jm = maximize(logf, x0);
+    var jm = d === 1 ? _max1d(logf, x0) : maximize(logf, x0);
     if (!isFinite(jm.f)) return { ok: false, reason: "posterior mode not found" };
     var warm = jm.x.filter(function (_, j) { return j !== oi; }), z0 = jm.x[oi];
     function inner(z, single) {
       var lf = function (xr) { return logf(full(z, xr)); };
       var mo = moments ? function (xr) { return moments(full(z, xr)); } : null, r;
       if (dIn === 0) { var v = lf([]); r = { log: v, err: 0, moments: mo ? mo([]) : null, ok: v === v, mode: [] }; if (v === -Infinity) r.ok = true; }
-      else if (dIn === 1) r = _nested(lf, warm, mo, 0, null, inLv);
+      else if (dIn <= NEST_MAX_INNER) r = _nested(lf, warm, mo, 0, null, inLv);
       else r = integrate(lf, warm, mo, inLv[dIn] || null, single);
       if (r.ok && r.mode && r.mode.length && r.log > -Infinity) warm = r.mode;
       return r.ok ? r : { log: -Infinity, moments: null, ok: false, reason: r.reason };
@@ -475,7 +492,9 @@
   }
   /* ---------------------------------------------------------------- the ensemble */
   var MAX_ERR = 0.05;
-  function psma(yi, sei, opts) {
+  // psmaStart / psmaStep / psmaFinish compute the ensemble one model at a time (the page uses them to stay
+  // responsive and to cancel when the data change); psma() runs the three in one go. Results are identical.
+  function psmaStart(yi, sei, opts) {
     opts = opts || {};
     if (!Array.isArray(yi) || !Array.isArray(sei) || yi.length !== sei.length) throw new Error("yi and sei must be arrays of equal length");
     var k = yi.length;
@@ -486,18 +505,26 @@
       var v = sei[i] * sei[i]; if (!(isFinite(v) && v > 0 && isFinite(1 / v))) throw new Error("SE " + (i + 1) + " is outside the supported numerical range");
     }
     var pr = {}; Object.keys(DEFAULT_PRIORS).forEach(function (key) { pr[key] = opts[key] != null ? opts[key] : DEFAULT_PRIORS[key]; });
-    var vi = sei.map(function (s) { return s * s; });
-    var models = buildModels(), failed = [];
-    models.forEach(function (mdl) {
-      var spec = _modelIntegrand(mdl, yi, sei, vi, pr);
-      var t0 = Date.now(), r = integrateModel(spec, opts.levels || null); mdl.ms = Date.now() - t0;
-      mdl.dim = spec.x0.length;
-      if (!r.ok) { mdl.logML = NaN; mdl.err = NaN; failed.push(mdl.bias + "/effect " + mdl.effect + "/hetero " + mdl.hetero + ": " + (r.reason || "non-finite")); return; }
+    return { yi: yi.slice(), sei: sei.slice(), vi: sei.map(function (s) { return s * s; }), k: k, pr: pr, opts: opts,
+      models: buildModels(), next: 0, failed: [] };
+  }
+  function psmaStep(st) {
+    var mdl = st.models[st.next++];
+    var spec = _modelIntegrand(mdl, st.yi, st.sei, st.vi, st.pr);
+    var nEval = 0, lf0 = spec.logf; spec.logf = function (x) { nEval++; return lf0(x); };
+    var t0 = Date.now(), r = integrateModel(spec, st.opts.levels || null); mdl.ms = Date.now() - t0; mdl.evals = nEval;
+    mdl.dim = spec.x0.length;
+    if (!r.ok) { mdl.logML = NaN; mdl.err = NaN; st.failed.push(mdl.bias + "/effect " + mdl.effect + "/hetero " + mdl.hetero + ": " + (r.reason || "non-finite")); }
+    else {
       mdl.logML = r.log; mdl.err = r.err; mdl.nodes = r.nodes || 0; mdl.muMean = r.moments ? r.moments[0] : 0; mdl.muSecond = r.moments ? r.moments[1] : 0;
-      if (r.err > MAX_ERR) failed.push(mdl.bias + "/effect " + mdl.effect + "/hetero " + mdl.hetero + ": quadrature error estimate " + r.err.toExponential(2) + " exceeds " + MAX_ERR);
-    });
-    if (failed.length) { var er = new Error("not computed: " + failed.join("; ")); er.models = models; throw er; }
-    var lp = models.map(function (m) { return m.logML + Math.log(m.prior); }), lZ = _lse(lp);
+      if (r.err > MAX_ERR) st.failed.push(mdl.bias + "/effect " + mdl.effect + "/hetero " + mdl.hetero + ": quadrature error estimate " + r.err.toExponential(2) + " exceeds " + MAX_ERR);
+    }
+    return st.next < st.models.length;
+  }
+  function psmaFinish(st) {
+    var models = st.models, k = st.k, pr = st.pr;
+    if (st.next < models.length) throw new Error("ensemble not complete");
+    if (st.failed.length) { var er = new Error("not computed: " + st.failed.join("; ")); er.models = models; throw er; }    var lp = models.map(function (m) { return m.logML + Math.log(m.prior); }), lZ = _lse(lp);
     models.forEach(function (m, j) { m.postProb = Math.exp(lp[j] - lZ); m.logPost = lp[j] - lZ; });
     function inclusion(pred) {
       var a = [], b = [], pa = 0, pb = 0;
@@ -521,6 +548,11 @@
       muCond: pe > 0 ? c1 / pe : NaN, muCondSD: pe > 0 ? Math.sqrt(Math.max(0, c2 / pe - (c1 / pe) * (c1 / pe))) : NaN,
       maxErr: maxErr, logBfErrBound: 2 * maxErr
     };
+  }
+  function psma(yi, sei, opts) {
+    var st = psmaStart(yi, sei, opts);
+    while (psmaStep(st)) { /* next model */ }
+    return psmaFinish(st);
   }
 
   /* ---------------------------------------------------------------- frequentist ML checks */
@@ -561,7 +593,7 @@
   }
 
   var api = {
-    psma: psma, stepML: stepML, regML: regML, logLikWF: logLikWF, buildModels: buildModels,
+    psma: psma, psmaStart: psmaStart, psmaStep: psmaStep, psmaFinish: psmaFinish, stepML: stepML, regML: regML, logLikWF: logLikWF, buildModels: buildModels,
     intervalCounts: intervalCounts, intervalIndex: intervalIndex,
     WEIGHT_FUNCTIONS: WEIGHT_FUNCTIONS, DEFAULT_PRIORS: DEFAULT_PRIORS, LEVELS: LEVELS, MAX_ERR: MAX_ERR,
     _pnorm: pnorm, _logPhi: logPhi, _qnorm: qnorm, _gaussHermite: gaussHermite, _integrate: integrate,

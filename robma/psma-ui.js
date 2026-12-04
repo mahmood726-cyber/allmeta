@@ -2,7 +2,7 @@
  * The default 4-model view is untouched; this panel runs only when the user selects the 36-model ensemble. */
 (function (g) {
   "use strict";
-  var state = { getData: null, last: null };
+  var state = { getData: null, last: null, job: 0 };
   function el(id) { return g.document.getElementById(id); }
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
   function fmtBF(bf, logBf) { return g.RobmaFormat ? g.RobmaFormat.fmtBF(bf, logBf) : fmt(bf, 2); }
@@ -10,7 +10,7 @@
   function word(bf) { return bf > 100 ? "extreme" : bf > 10 ? "strong" : bf > 3 ? "moderate" : bf > 1 ? "weak" : bf > 1 / 3 ? "weak, favours absence" : "favours absence"; }
 
   function clear(msg) {
-    state.last = null;
+    state.last = null; state.job++;          // cancels a computation in progress
     el("psma-headline").innerHTML = ""; el("psma-body").innerHTML = ""; el("ml-body").innerHTML = "";
     if (msg != null) el("psma-status").textContent = msg;
   }
@@ -26,8 +26,23 @@
     if (!d || !d.ok) { clear("Not analysed: the study data above are not valid (see the message above)."); return null; }
     var scale = el("psma-scale").value === "logOR" ? "logOR" : "SMD", f = scale === "logOR" ? Math.sqrt(3) / Math.PI : 1;
     var y = d.yi.map(function (v) { return v * f; }), s = d.sei.map(function (v) { return v * f; });
-    var t0 = Date.now(), r;
-    try { r = E.psma(y, s); } catch (e) { clear("Not analysed: " + e.message); return null; }
+    var t0 = Date.now(), st, job = ++state.job;
+    try { st = E.psmaStart(y, s); } catch (e) { clear("Not analysed: " + e.message); return null; }
+    function step() {
+      if (job !== state.job) return;          // the data or the selection changed: abandon this computation
+      var more;
+      try { more = E.psmaStep(st); } catch (e) { clear("Not analysed: " + e.message); return; }
+      if (more) { el("psma-status").textContent = "Computing model " + (st.next + 1) + " of 36…"; g.setTimeout(step, 0); return; }
+      var r;
+      try { r = E.psmaFinish(st); } catch (e) { clear("Not analysed: " + e.message); return; }
+      render(r, y, s, f, scale, t0);
+    }
+    step();
+    return null;
+  }
+
+  function render(r, y, s, f, scale, t0) {
+    var E = g.AlmRoBMAPSMA;
     var ml = E.WEIGHT_FUNCTIONS.map(function (wf) { var m = E.stepML(y, s, wf); m.id = wf.id; m.label = wf.label; return m; });
     var I = r.inclusion, unit = scale === "logOR" ? " (log OR)" : " (d)";
     el("psma-headline").innerHTML =
@@ -54,13 +69,13 @@
       models: r.models.map(function (m) { return { effect: m.effect, hetero: m.hetero, bias: m.bias, prior: m.prior, postProb: m.postProb, logML: m.logML, err: m.err, muMean: m.muMean / f }; }),
       ml: ml
     };
+    el("btn-psma").disabled = el("ens-mode").value !== "psma";
     return state.last;
   }
 
   function run() {
-    var btn = el("btn-psma");
-    clear("Computing 36 models…"); btn.disabled = true;
-    g.setTimeout(function () { compute(); btn.disabled = el("ens-mode").value !== "psma"; }, 20);
+    clear("Computing model 1 of 36…");
+    g.setTimeout(compute, 20);
   }
 
   function init(getData) {
