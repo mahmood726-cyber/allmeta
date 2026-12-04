@@ -117,3 +117,29 @@ test("(d) controls: identical titles still merge; a shared DOI with missing titl
   ], 0.85, 0, "no").length, 1);
 });
 
+// --- (e) comma-separated author lists -------------------------------------------------------------------------------
+test("(e) 'INGRAM O, PELL V' gives surname 'ingram'", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("INGRAM O, PELL V"), "ingram");
+  assert.strictEqual(s("Ingram O, Pell V, Smith J"), "ingram");
+});
+
+test("(e) duplicates written 'INGRAM O, PELL V' and 'Ingram O; Pell V' merge with surname matching on", () => {
+  const p = loadPage({});
+  const groups = vm.runInContext("dedup", p.ctx)([
+    { id: "a", title: "Effect of drug X on outcome Y", authors: "INGRAM O, PELL V", year: "2019", doi: "" },
+    { id: "b", title: "Effect of drug X on outcome Y", authors: "Ingram O; Pell V", year: "2019", doi: "" },
+  ], 0.85, 0, "yes");
+  assert.strictEqual(groups.length, 1);
+});
+
+test("(e) controls: 'Smith, John A' and 'Smith JA' and 'J Smith' all give 'smith'; different surnames still differ", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("Smith, John A; Doe, Jane"), "smith");
+  assert.strictEqual(s("Smith JA; Doe A"), "smith");
+  assert.strictEqual(s("J Smith & A Doe"), "smith");
+  assert.strictEqual(s("Müller, K"), "müller");
+  assert.notStrictEqual(s("Ingram O, Pell V"), s("Pell V, Ingram O"));
+});
