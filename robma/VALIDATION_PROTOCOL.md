@@ -149,3 +149,12 @@ an app miss: the recheck reference (7.2921670, relative error 6e-6) is stable an
 against the original fixture), and the registered beats-R claim "every error estimate covers its actual error"
 is NOT MET and NOT MADE. The engine was not re-tuned on corpus data to change this. Determinism (identical bits on
 repeat runs) is kept as an ordinary test, not as a beats-R claim, because RoBMA (the MCMC competitor) was not run.
+
+A7 (correction to A3, recorded after the fact). Between the A3 commit and the first corpus comparison the engine
+settings were changed again, on development data only (a synthetic k = 80 case generated in JS with a fixed seed,
+no corpus data): models with an effect and no heterogeneity also use the outer trapezoid rule over their first
+weight coordinate; inner remainders of up to two dimensions are nested trapezoid rules (AGHQ only for 3-dimensional
+inners); outer tolerance 1e-4, truncation at 18 log units below the maximum; a cheaper 1-D Newton mode search; and
+one model per call (`psmaStart/psmaStep/psmaFinish`) for the page. The fixture was committed (8c1bd041) before the
+first comparison run against it, with these settings in place. A3's description of the settings is therefore
+incomplete; the code at 8c1bd041 is the registered engine for the first run.
