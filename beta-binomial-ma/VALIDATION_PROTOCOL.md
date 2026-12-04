@@ -106,4 +106,20 @@ Pass counts as n_pass / n_checks with the denominator enumerated by kind (fits x
 failures listed by class. Browsers: chromium, firefox, webkit (Playwright), counts per engine.
 
 ## Amendments
-(none yet)
+A1 (4 Dec 2026, after the first oracle run; affects the IND reference on the rho = 0 boundary cases hine1989,
+gurusamy2011, syn_k2, syn_boundary, syn_sparse_ci). Root cause: in the first run IND's `optimize` refinement used
+the bracket [0, grid point 2], so it could return rho in (0, 1e-6) (it returned 1e-11 to 1e-9). At such rho the
+lbeta form subtracts two numbers of order 1e9 to 1e11 and its rounding error (about 1e-6 in the log-likelihood)
+exceeded the true log-likelihood gain, so IND reported a spurious interior maximum with a log-likelihood about
+1e-6 above the true (binomial, closed-form) maximum, and its SE (optimHess with a step of rho/10) was meaningless
+(0.043 instead of 0.553 on gurusamy2011). The app was at the closed-form binomial MLE in all five cases
+(checked: identical to logit(sum y_T / sum (n_T - y_T)) - logit(...) to 1e-12). Change: the refinement bracket
+is clipped at 1e-6 (the lower end of the pre-registered grid; rho = 0 is still evaluated exactly with dbinom),
+and the boundary SE formula is used when rho is exactly 0. The app engine was not changed for this.
+A2 (4 Dec 2026; affects only how failed parity checks are labelled in `tests/compare-lib.cjs`, not any number):
+the first implementation labelled a parity failure "R limitation" only when R's log-likelihood fell short of IND's.
+Section 5 defines it per quantity (R differs from IND beyond the parity tolerance while the app agrees with IND);
+the labelling now follows section 5. Example: aod's SE of b1 on nissen_death (0.3655 vs IND 0.3776) with aod's
+log-likelihood within 2e-6 of IND.
+A3 (4 Dec 2026): metafor's CM.EL contrast needs the BiasedUrn package, which is not installed on the node; the
+contrast reports UM.FS only. CM.EL was a contrast, not a check, so no pass count changes.

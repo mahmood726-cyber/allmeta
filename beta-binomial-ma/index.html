@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Beta-binomial meta-analysis of rare events: common-rho beta-binomial model (Kuss 2015) fitted by maximum likelihood in the browser from 2x2 counts, double-zero studies included, with Wald and profile-likelihood confidence intervals.">
+  <meta name="color-scheme" content="light dark">
+  <title>Beta-binomial meta-analysis</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
+            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c; --bad:#a3261b;
+            --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
+              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268; --bad:#ff8a7a;
+              --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5; }
+    header { padding: 2rem clamp(1rem, 3vw, 3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.55rem; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 72ch; }
+    main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
+           grid-template-columns: minmax(300px, 26rem) 1fr; align-items: start; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; min-width: 0; }
+    .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    textarea { width: 100%; min-height: 14rem; padding: 0.5rem 0.65rem;
+               border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
+               border-radius: 6px; font: 0.84rem/1.4 "SF Mono", Consolas, monospace; }
+    button { font: inherit; }
+    button.primary { background: var(--accent); color: #fff; border: none; padding: 0.55rem 1.2rem;
+                     border-radius: 6px; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+    button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent);
+                       padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+    .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0.5rem; margin-bottom:0.75rem; }
+    .summary-grid .card { background:var(--accent-soft); border-radius:6px; padding:0.5rem 0.7rem; }
+    .summary-grid .k { display:block; font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+    .summary-grid .v { display:block; font-size:1.0rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    .refused { grid-column: 1 / -1; color: var(--bad); }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; border-bottom: 1px solid var(--border); padding: 0.4rem 0.55rem; font-size: 0.88rem; }
+    .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
+    pre { white-space: pre-wrap; word-break: break-word; background: var(--input-bg); border: 1px solid var(--border);
+          border-radius: 6px; padding: 0.6rem; font-size: 0.78rem; overflow-x: auto; }
+    footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/beta-binomial-ma.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);opacity:.85">&larr; allmeta</a>
+  <header>
+    <h1>Beta-binomial meta-analysis</h1>
+    <p>Odds-ratio meta-analysis of rare events with the common-rho beta-binomial model (Kuss 2015): each arm's event count is beta-binomial with a logit-linear mean and one overdispersion parameter &rho;. Studies with no events in either arm are <strong>kept</strong> (they inform the baseline risk and &rho;). Fitted by maximum likelihood in your browser, with a Wald and a profile-likelihood confidence interval. Compared with aod::betabin and glmmTMB on a pre-registered corpus.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Studies</h2>
+      <label style="display:block">
+        <span style="font-size:0.85rem">One row per study: <code>label, events_T, n_T, events_C, n_C</code>. Counts are used as they are: no continuity correction, no study is dropped.</span>
+        <textarea id="src" aria-label="Studies" spellcheck="false"></textarea>
+      </label>
+      <div class="row">
+        <button type="button" id="btn-run" class="primary">Fit beta-binomial</button>
+        <button type="button" id="btn-example" class="secondary">Example: rosiglitazone CV death</button>
+        <button type="button" id="btn-example-dz" class="secondary">Example: double-zero studies</button>
+      </div>
+      <div class="note">
+        <strong>When to consider:</strong> meta-analyses of rare binary events where some studies have no events in one or both arms. The beta-binomial model needs no continuity correction and uses double-zero studies. It treats the two arms of a study as independent observations (no study effect), so it does not use the within-study randomised comparison directly (Felsch et al. 2022); read it beside a binomial-normal GLMM (the Rare-events GLMM app), not as a replacement.
+        References: Kuss O. Stat Med 2015;34:1097-1116. Bakbergenuly I, Kulinskaya E. Stat Med 2017;36:1715-1734. Felsch M, et al. BMC Med Res Methodol 2022;22:319.
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Fit</h2>
+      <div id="summary" class="summary-grid" role="status" aria-live="polite"></div>
+      <table id="results" aria-label="Results">
+        <thead><tr><th>Quantity</th><th>Estimate</th><th>95% CI</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="plain" style="font-size:0.88rem"></p>
+      <h2 style="margin-top:1rem">Verify in R</h2>
+      <pre id="rscript" aria-label="R script"></pre>
+      <button type="button" id="btn-copy-r" class="secondary">Copy R script</button>
+    </section>
+  </main>
+  <footer>
+    Engine: <code>shared/beta-binomial-ma.js</code>. Validation: <code>beta-binomial-ma/VALIDATION_PROTOCOL.md</code> and <code>beta-binomial-ma/tests/</code>.
+  </footer>
+  <script>
+  (function () {
+    "use strict";
+    var E = window.AlmBetaBinomialMA;
+    var EX_NISSEN = [
+      "# dat.nissen2007 (metadat): rosiglitazone vs control, cardiovascular death",
+      "label, events_T, n_T, events_C, n_C",
+      "S1, 1, 357, 0, 176", "S2, 0, 391, 0, 207", "S3, 0, 774, 0, 185", "S4, 0, 213, 0, 109", "S5, 1, 232, 0, 116",
+      "S6, 0, 43, 0, 47", "S7, 0, 121, 0, 124", "S8, 3, 110, 2, 114", "S9, 0, 382, 0, 384", "S10, 0, 284, 0, 135",
+      "S11, 2, 294, 1, 302", "S12, 0, 563, 0, 142", "S13, 0, 278, 1, 279", "S14, 0, 418, 0, 212", "S15, 2, 395, 0, 198",
+      "S16, 1, 203, 1, 106", "S17, 0, 104, 0, 99", "S18, 1, 212, 0, 107", "S19, 1, 138, 0, 139", "S20, 1, 196, 0, 96",
+      "S21, 0, 122, 0, 120", "S22, 0, 175, 0, 173", "S23, 0, 56, 0, 58", "S24, 0, 39, 0, 38", "S25, 1, 561, 0, 276",
+      "S26, 2, 116, 1, 111", "S27, 2, 148, 0, 143", "S28, 1, 231, 0, 242", "S29, 0, 89, 0, 88", "S30, 1, 168, 0, 172",
+      "S31, 0, 116, 0, 61", "S32, 1, 1172, 0, 377", "S33, 1, 706, 0, 325", "S34, 0, 204, 1, 185", "S35, 1, 288, 0, 280",
+      "S36, 0, 254, 0, 272", "S37, 0, 314, 0, 154", "S38, 0, 162, 0, 160", "S39, 1, 442, 0, 112", "S40, 1, 394, 0, 124",
+      "S41, 12, 2635, 10, 2634", "S42, 2, 1456, 5, 2895"
+    ].join("\n");
+    var EX_DZ = [
+      "# synthetic: 6 studies, 3 with no events in either arm",
+      "Study A, 2, 50, 4, 50", "Study B, 1, 40, 3, 42", "Study C, 0, 30, 0, 30",
+      "Study D, 0, 25, 0, 26", "Study E, 0, 60, 0, 58", "Study F, 3, 80, 5, 78"
+    ].join("\n");
+
+    // Every non-comment row must be "label, events_T, n_T, events_C, n_C". A count field that is not a number is
+    // reported by line and blocks the fit; numbers are passed through unchanged so the engine can refuse a
+    // non-integer, negative or impossible count with its own reason (nothing is rounded, padded or dropped).
+    function parse(text) {
+      var rows = [], errors = [], seenData = false, lines = text.split(/\r\n|\r|\n/);
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line || line.charAt(0) === "#") continue;
+        var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
+        if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return !/\d/.test(s); })) { seenData = true; continue; }
+        seenData = true;
+        if (parts.length !== 5) { errors.push(where + ": expected 5 comma-separated fields (label, events_T, n_T, events_C, n_C), found " + parts.length); continue; }
+        var c = parts.slice(1).map(function (s) { return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN; });
+        if (c.some(function (v) { return !isFinite(v); })) { errors.push(where + ": the four counts must be numbers (got " + parts.slice(1).join(", ") + ")"); continue; }
+        rows.push({ label: parts[0], events_T: c[0], n_T: c[1], events_C: c[2], n_C: c[3] });
+      }
+      return { rows: rows, errors: errors };
+    }
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function f3(x) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(3) : (x === Infinity ? "&infin;" : (x === -Infinity ? "-&infin;" : "&mdash;")); }
+    function orv(x) { return x === Infinity ? "&infin;" : (x === 0 ? "0" : f3(x)); }
+    function card(k, v) { return '<div class="card"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; }
+
+    function clear(msg) {
+      window.__almLastBetaBinomial = null;
+      document.querySelector("#results tbody").innerHTML = "";
+      document.getElementById("plain").textContent = "";
+      document.getElementById("rscript").textContent = "";
+      document.getElementById("summary").innerHTML = msg ? '<div class="card" style="grid-column:1/-1">' + msg + '</div>' : "";
+    }
+    function refuse(lines) {
+      clear();
+      document.getElementById("summary").innerHTML = '<div class="card refused" data-refused="1"><strong>Not fitted.</strong><br>' + lines.map(esc).join("<br>") + '</div>';
+      return { ok: false, error: lines.join("; ") };
+    }
+    function run() {
+      clear();
+      var parsed = parse(document.getElementById("src").value);
+      if (parsed.errors.length) return refuse(parsed.errors);
+      var f = E.fit(parsed.rows);
+      if (!f.ok) return refuse([f.error]);
+      window.__almLastBetaBinomial = f;
+      var pr = f.profile;
+      document.getElementById("summary").innerHTML =
+        card("Odds ratio", f3(f.OR)) +
+        card("Profile 95% CI", orv(pr.OR_lo) + " to " + orv(pr.OR_hi)) +
+        card("&rho; (overdispersion)", f.boundary ? "0 (boundary)" : f3(f.rho)) +
+        card("Studies", f.k + " (" + f.double_zero + " double-zero, kept)");
+      var tb = document.querySelector("#results tbody"), rowsHtml = [];
+      rowsHtml.push("<tr><td>Odds ratio, Wald CI</td><td>" + f3(f.OR) + "</td><td>" + f3(f.wald.OR_lo) + " to " + f3(f.wald.OR_hi) + "</td></tr>");
+      rowsHtml.push("<tr><td>Odds ratio, profile-likelihood CI</td><td>" + f3(f.OR) + "</td><td>" + orv(pr.OR_lo) + " to " + orv(pr.OR_hi) + "</td></tr>");
+      rowsHtml.push("<tr><td>log OR (SE)</td><td>" + f3(f.theta) + " (" + f3(f.se_theta) + ")</td><td>" + f3(f.wald.lo) + " to " + f3(f.wald.hi) + " (Wald)</td></tr>");
+      rowsHtml.push("<tr><td>&rho; (intra-arm correlation)</td><td>" + (f.boundary ? "0 (boundary)" : f3(f.rho)) + "</td><td>" + (f.boundary ? "SE not defined at the boundary" : "SE " + f3(f.se_rho)) + "</td></tr>");
+      rowsHtml.push("<tr><td>p-value for OR = 1</td><td>Wald " + f.p_wald.toPrecision(3) + "</td><td>likelihood ratio " + pr.p_lr.toPrecision(3) + "</td></tr>");
+      rowsHtml.push("<tr><td>Control-arm risk (b0)</td><td>" + f3(1 / (1 + Math.exp(-f.b0))) + "</td><td>log-likelihood " + f.loglik.toFixed(4) + "</td></tr>");
+      if (f.binomial) rowsHtml.push("<tr><td>Contrast: &rho; fixed at 0 (pooled binomial)</td><td>" + f3(f.binomial.OR) + "</td><td>" + f3(f.binomial.OR_lo) + " to " + f3(f.binomial.OR_hi) + "</td></tr>");
+      tb.innerHTML = rowsHtml.join("");
+      var open = pr.lo_open || pr.hi_open;
+      document.getElementById("plain").innerHTML =
+        "Across " + f.k + " studies (" + f.double_zero + " with no events in either arm, all kept), the summary odds ratio is " + f3(f.OR) +
+        " (profile 95% CI " + orv(pr.OR_lo) + " to " + orv(pr.OR_hi) + ")." +
+        (open ? " <strong>The profile likelihood does not close on one side:</strong> the data do not bound the odds ratio in that direction, and the symmetric Wald interval should not be used." : "") +
+        (f.boundary ? " The overdispersion &rho; is estimated at 0, so the fit equals the pooled binomial model." : "") +
+        " The model ignores the pairing of arms within a study.";
+      document.getElementById("rscript").textContent = E.rScript(parsed.rows);
+      return f;
+    }
+    document.getElementById("btn-run").addEventListener("click", run);
+    document.getElementById("btn-example").addEventListener("click", function () { document.getElementById("src").value = EX_NISSEN; run(); });
+    document.getElementById("btn-example-dz").addEventListener("click", function () { document.getElementById("src").value = EX_DZ; run(); });
+    document.getElementById("src").addEventListener("input", function () { clear("Inputs changed: press <strong>Fit beta-binomial</strong> to analyse them."); });
+    document.getElementById("btn-copy-r").addEventListener("click", function () {
+      var t = document.getElementById("rscript").textContent;
+      if (t && navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {});
+    });
+    window.__almBetaBinomial = { run: run, parse: parse };
+    document.getElementById("src").value = EX_DZ;
+    run();
+  })();
+  </script>
+</body>
+</html>
