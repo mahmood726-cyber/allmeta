@@ -64741,102 +64741,44 @@ const IndividualRiskPredictor = {
 
 
 
-        const baselineEffect = results.pooled.pooled;
-
-        const tau2 = results.pooled.tau2;
-
-
-
-        // Get meta-regression coefficients if available
-
-        const modifiers = this.getEffectModifiers(patientData, results, config);
-
-
-
-        // Calculate predicted effect for this patient
-
-        let predictedEffect = baselineEffect;
-
-        let additionalVariance = 0;
-
-
-
-        for (const mod of modifiers) {
-
-            predictedEffect += mod.coefficient * mod.patientValue;
-
-            additionalVariance += mod.variance;
-
-        }
-
-
-
-        // Prediction interval (accounts for heterogeneity)
-
-        const predictionSE = Math.sqrt(results.pooled.se * results.pooled.se + tau2 + additionalVariance);
-
-
-
+        // KNOWN_BUGS A6 (B5): this module built its own interval with z around an invented variance and called it
+        // the "95% Prediction Interval", and shifted the effect by an invented age interaction. It now reports the
+        // page's own prediction interval (APP.results.pi: t with k - 1 df, MetaAnalysis.predictionInterval) and the
+        // pooled effect; no effect-modifier model is estimated here, so patient characteristics are not used.
+        const pooled = results.pooled;
+        const mu = pooled.pooled;
+        const modifiers = this.getEffectModifiers(patientData, results, config);   // always [] (see there)
         const isLogScale = config.outcomeType === 'survival' ||
-
             (config.outcomeType === 'binary' && config.effectMeasure !== 'RD');
-
-
-
-        const effect = isLogScale ? Math.exp(predictedEffect) : predictedEffect;
-
-        const lower = isLogScale ? Math.exp(predictedEffect - getConfZ() *predictionSE) : predictedEffect - getConfZ() *predictionSE;
-
-        const upper = isLogScale ? Math.exp(predictedEffect + getConfZ() *predictionSE) : predictedEffect + getConfZ() *predictionSE;
-
-
-
-        // Calculate benefit probability
-
-        const benefitThreshold = isLogScale ? 0 : 0; // log(1) = 0 for ratios
-
-        const probBenefit = this.pnorm(-predictedEffect / predictionSE); // P(effect < 0) for HR
-
-
-
-        // NNT/NNH calculation for binary/survival
-
+        const back = (x) => isLogScale ? Math.exp(x) : x;
+        const effect = back(mu);
+        const pi = results.pi && Number.isFinite(results.pi.lower) && Number.isFinite(results.pi.upper) ? results.pi : null;
+        const predictionInterval = pi ? { lower: back(pi.lower), upper: back(pi.upper) } : null;
+        // Probability of an effect below 0 in a new setting: the predictive t distribution with k - 1 df that the
+        // interval uses; without a prediction interval (fixed effect, or k < 2), the normal distribution of the
+        // pooled estimate.
+        const tau2 = Number.isFinite(pooled.tau2) ? pooled.tau2 : 0;
+        const predSE = Math.sqrt(pooled.se * pooled.se + (pi ? tau2 : 0));
+        const pLess = pi && pooled.df >= 1 ? MathUtils.tCDF(-mu / predSE, pooled.df) : 1 - AlmTail.pnormUpper(-mu / predSE);
+        const probBenefit = pLess; // P(effect < 0), benefit for a ratio below 1
         let nnt = null;
-
         if (config.outcomeType === 'binary' || config.outcomeType === 'survival') {
-
             const baselineRisk = patientData.baselineRisk || 0.2;
-
             const treatedRisk = baselineRisk * effect;
-
             const ard = Math.abs(baselineRisk - treatedRisk);
-
             nnt = ard > 0 ? Math.ceil(1 / ard) : null;
-
         }
-
-
-
         return {
-
             predictedEffect: effect,
-
-            ci_lower: lower,
-
-            ci_upper: upper,
-
-            predictionInterval: { lower, upper },
-
-            probabilityOfBenefit: isLogScale ? probBenefit : AlmTail.pnormUpper(-predictedEffect / predictionSE),
-
+            ci_lower: predictionInterval ? predictionInterval.lower : NaN,
+            ci_upper: predictionInterval ? predictionInterval.upper : NaN,
+            predictionInterval: predictionInterval,
+            confLevel: Number(config.confLevel) || 0.95,
+            probabilityOfBenefit: isLogScale ? probBenefit : 1 - pLess,
             nnt: nnt,
-
             riskCategory: this.categorizeRisk(effect, isLogScale),
-
             recommendation: this.generateRecommendation(effect, probBenefit, isLogScale, config),
-
             modifiers: modifiers
-
         };
 
     },
@@ -64844,40 +64786,10 @@ const IndividualRiskPredictor = {
 
 
     getEffectModifiers: function(patientData, results, config) {
-
-        // Simplified - would use actual meta-regression coefficients
-
-        const modifiers = [];
-
-
-
-        // Age modifier (example)
-
-        if (patientData.age !== undefined) {
-
-            const meanAge = 60;
-
-            const ageEffect = (patientData.age - meanAge) * 0.005; // Small age interaction
-
-            modifiers.push({
-
-                variable: 'Age',
-
-                patientValue: patientData.age - meanAge,
-
-                coefficient: 0.005,
-
-                variance: 0.001,
-
-                contribution: ageEffect
-
-            });
-
-        }
-
-
-
-        return modifiers;
+        // No effect-modifier model is estimated by this module. The previous body returned an invented age
+        // interaction (coefficient 0.005 per year from age 60, variance 0.001) that no analysis had estimated
+        // (KNOWN_BUGS A6). Effect modification belongs to the meta-regression / interaction analyses.
+        return [];
 
     },
 
@@ -65183,7 +65095,10 @@ function runRiskPrediction() {
 
             <div style="background:rgba(255,255,255,0.1);padding:0.75rem;border-radius:8px;">
 
-                <strong>95% Prediction Interval:</strong> ${result.ci_lower.toFixed(2)} - ${result.ci_upper.toFixed(2)}
+                ${result.predictionInterval
+                    ? `<strong>${Math.round(result.confLevel * 100)}% prediction interval</strong> (t, k&nbsp;&minus;&nbsp;1 df, as in the main analysis): ${result.predictionInterval.lower.toFixed(2)} to ${result.predictionInterval.upper.toFixed(2)}`
+                    : `<strong>No prediction interval:</strong> the analysis is fixed-effect or has fewer than 2 studies.`}
+                <div style="font-size:0.8rem;opacity:0.85;margin-top:0.35rem;">Age, sex and stage are not used: this module estimates no effect modification, so the predicted effect is the pooled effect for every patient. Use the meta-regression or interaction analyses for effect modifiers.</div>
 
             </div>
 
