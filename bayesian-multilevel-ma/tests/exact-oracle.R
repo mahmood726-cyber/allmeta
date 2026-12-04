@@ -47,7 +47,9 @@ refFit <- function(rows, pr) {
       if (!is.finite(sb) || !is.finite(sw)) return(rep(0, fDim))
       cr <- core(sb, sw); f <- exp(cr$ll + lprior(pr, sb) + lprior(pr, sw) - L0) * jac(u[1], cb) * jac(u[2], cw)
       if (!is.finite(f) || f == 0) return(rep(0, fDim))
-      f * fun(sb, sw, cr) }, lowerLimit = lowB, upperLimit = upB, fDim = fDim, tol = tol, maxEval = 2e6, norm = "INDIVIDUAL")
+      o <- f * fun(sb, sw, cr)
+      if (!all(is.finite(o))) { if (f < 1e-10) return(rep(0, fDim)) else stop(sprintf("non-finite integrand at sb=%g sw=%g f=%g", sb, sw, f)) }
+      o }, lowerLimit = lowB, upperLimit = upB, fDim = fDim, tol = tol, maxEval = 2e6, norm = "INDIVIDUAL")
     h
   }
   t0 <- Sys.time()
@@ -61,19 +63,26 @@ refFit <- function(rows, pr) {
   sdNewApprox <- sqrt(out$mu_sd^2 + E[6] + E[7])
   x <- sapply(targets, function(t) if (t[2] == 0) out$mu_mean + qnorm(t[1]) * out$mu_sd else out$mu_mean + qnorm(t[1]) * sdNewApprox)
   mixMS <- function(sb, sw, cr, kind) switch(kind + 1, c(cr$mMu, sqrt(cr$vMu)), c(cr$mMu, sqrt(cr$vMu + sb^2 + sw^2)), c(cr$mC, sqrt(cr$vC + sw^2)))
-  res <- NULL
-  for (it in 1:8) {
+  res <- NULL; p <- sapply(targets, `[`, 1)
+  sdG <- ifelse(sapply(targets, `[`, 2) == 0, out$mu_sd, sdNewApprox)
+  blo <- x - 12 * sdG; bhi <- x + 12 * sdG
+  for (it in 1:40) {
     h <- integ(function(sb, sw, cr) { o <- numeric(14); for (j in seq_along(targets)) { ms <- mixMS(sb, sw, cr, targets[[j]][2]); z <- (x[j] - ms[1]) / ms[2]; o[j] <- pnorm(z); o[7 + j] <- dnorm(z) / ms[2] }; o }, 14)
     Fx <- h$integral[1:7] / Zn; fx <- h$integral[8:14] / Zn
-    p <- sapply(targets, `[`, 1); res <- Fx - p
-    x <- x - res / fx
-    if (max(abs(res / fx)) < 1e-9) break
+    res <- Fx - p
+    blo <- ifelse(res < 0, x, blo); bhi <- ifelse(res > 0, x, bhi)
+    step <- res / fx; xn <- x - step
+    bad <- !is.finite(xn) | xn <= blo | xn >= bhi
+    xn[bad] <- (blo[bad] + bhi[bad]) / 2
+    done <- max(abs(xn - x)) < 1e-10
+    x <- xn
+    if (done) break
   }
   for (j in seq_along(targets)) out[[names(targets)[j]]] <- unname(x[j])
-  out$mix_newton_iter <- it; out$mix_max_step <- max(abs(res / fx))
+  out$mix_newton_iter <- it; out$mix_max_step <- max(abs(step))
   # SD quantiles: CDF over [0, q] x [0, inf), density by 1-D integral; Newton in s
   sdQ <- function(dim, p, start) {
-    q <- start
+    q <- start; blo <- 0; bhi <- Inf
     for (it in 1:30) {
       uq <- q / ((if (dim == "b") cb else cw) + q)
       lo <- if (dim == "b") c(0, 0) else c(0, 0); up <- if (dim == "b") c(uq, 1) else c(1, uq)
@@ -81,8 +90,9 @@ refFit <- function(rows, pr) {
       dens <- hcubature(function(u) { s2 <- map(u, if (dim == "b") cw else cb); if (!is.finite(s2)) return(0)
         sb <- if (dim == "b") q else s2; sw <- if (dim == "b") s2 else q
         exp(lpost(sb, sw) - L0) * jac(u, if (dim == "b") cw else cb) }, 0, 1, tol = 1e-11, maxEval = 2e5)$integral / Zn
+      if (Fq < p) blo <- q else bhi <- q
       step <- (Fq - p) / dens; qn <- q - step
-      if (!is.finite(qn) || qn <= 0) qn <- q / 2
+      if (!is.finite(qn) || qn <= blo || qn >= bhi) qn <- if (is.finite(bhi)) (blo + bhi) / 2 else 2 * q
       q <- qn
       if (abs(step) < 1e-10 * max(1, q)) break
     }

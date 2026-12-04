@@ -1,4 +1,4 @@
-﻿# Validation protocol: Bayesian three-level meta-analysis (`bayesian-multilevel-ma`)
+# Validation protocol: Bayesian three-level meta-analysis (`bayesian-multilevel-ma`)
 
 Pre-registered before any comparison run. The commit that first adds this file is the pre-registration.
 Later changes go in the "Amendments" section at the end (A1, A2, ...) with a reason and the checks they affect;
