@@ -1,0 +1,25 @@
+{
+  "default_example": {
+    "mu": 0.296361973086444,
+    "se": 0.0579708434151609,
+    "ciLo": 0.182741207839318,
+    "ciHi": 0.40998273833357,
+    "sigma2Between": 0.0136834564512014,
+    "sigma2Within": 3.14310105366361e-12,
+    "logLik": 8.4316269164321
+  },
+  "semicolon_decimal_comma": {
+    "mu": 0.235616121131589,
+    "se": 0.0642490686044415,
+    "ciLo": 0.109690260626641,
+    "ciHi": 0.361541981636538,
+    "sigma2Between": 0.0044035678001835,
+    "sigma2Within": 6.58474305138756e-12,
+    "logLik": 3.43654176750739
+  },
+  "provenance": {
+    "R": "R version 4.6.0 (2026-04-24 ucrt)",
+    "metafor": "5.2.1",
+    "call": "rma.mv(yi, vi, random = ~ 1 | cluster/id, method = \"REML\", control = list(rel.tol = 1e-10))"
+  }
+} 
