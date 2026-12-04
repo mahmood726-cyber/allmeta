@@ -28,7 +28,9 @@ RTSA_SECS <- 300; EXACT_SECS <- 900
 
 # ---------------------------------------------------------------- corpus
 mk <- function(eI, nI, eC, nC, yr = NULL) {
-  d <- data.frame(eI = eI, nI = nI, eC = eC, nC = nC)
+  # Amendment A3: counts are stored as double. RTSA's Mantel-Haenszel variance multiplies counts and overflows R's
+  # 32-bit integer arithmetic for large trials when they are stored as integers (see int_runs below).
+  d <- data.frame(eI = as.numeric(eI), nI = as.numeric(nI), eC = as.numeric(eC), nC = as.numeric(nC))
   if (!is.null(yr)) d$order <- rank(yr, ties.method = "first")
   d$study <- seq_len(nrow(d)); d
 }
@@ -204,6 +206,7 @@ mvt_cross <- function(I, b, side, kmax = 6) {
   K <- min(length(I), kmax); out <- numeric(K)
   for (k in 1:K) {
     if (!is.finite(b[k])) { out[k] <- 0; next }
+    if (k == 1) { out[k] <- pnorm(b[1], lower.tail = FALSE); next }
     S <- outer(I[1:k], I[1:k], function(a, c) sqrt(pmin(a, c) / pmax(a, c)))
     lo <- if (side == 2) c(-b[seq_len(k - 1)], b[k]) else c(rep(-Inf, k - 1), b[k])
     hi <- c(b[seq_len(k - 1)], Inf)
@@ -333,7 +336,12 @@ res <- list(
   probes = lapply(names(probes), function(n) { cat("probe", n, "\n"); c(list(id = n), run_probe(probes[[n]])) }),
   aprobes = lapply(names(aprobes), function(n) c(list(id = n), run_aprobe(aprobes[[n]]))),
   ris = lapply(names(risp), function(n) c(list(id = n), run_ris(risp[[n]]))),
-  design_probe = design_probe()
+  design_probe = design_probe(),
+  # Amendment A3: the same dataset with integer storage (as metadat ships it), RTSA defaults (A1) and fixed = TRUE (A4)
+  int_runs = list(
+    bcg_A1 = run_rtsa(with(dat.bcg, { d <- data.frame(eI = tpos, nI = tpos + tneg, eC = cpos, nC = cpos + cneg); d$order <- rank(year, ties.method = "first"); d$study <- seq_len(nrow(d)); d }), configs$A1),
+    bcg_A4 = run_rtsa(with(dat.bcg, { d <- data.frame(eI = tpos, nI = tpos + tneg, eC = cpos, nC = cpos + cneg); d$order <- rank(year, ties.method = "first"); d$study <- seq_len(nrow(d)); d }), configs$A4),
+    storage = typeof(dat.bcg$tpos))
 )
 names(res$corpus) <- names(corpus)
 writeLines(toJSON(res, auto_unbox = TRUE, digits = NA, null = "null", na = "null"), out_file)

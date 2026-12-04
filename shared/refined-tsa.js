@@ -530,7 +530,11 @@
     }
     return NaN;
   }
-  function _findRoot(g) {
+  function _findRoot(g, hint) {
+    if (fin(hint)) {                                   // try a narrow bracket around a previous root first
+      var lo = hint - 0.005, hi = hint + 0.005, glo = g(lo), ghi = g(hi);
+      if (fin(glo) && fin(ghi) && (glo > 0) !== (ghi > 0)) return _bisect(g, lo, hi, 1e-12);
+    }
     var R = _scanRoot(g, 0.9, 3, 0.05);
     if (!fin(R)) R = _scanRoot(g, 0.9, 0.2, -0.05);
     if (!fin(R)) R = _scanRoot(g, 3, 12, 0.25);
@@ -556,30 +560,34 @@
     if (fut === "none") {
       R = _bisect(function (Rx) { return power(Rx, b, null, false) - (1 - beta); }, 0.2, 20, 1e-13);
     } else {
-      var futDesign = function (bb) {
+      var futDesign = function (bb, hint) {
         var gfun = function (rmx) { return function (Rx) { var I = t.map(function (x) { return x * Rx; }); var za = betaBounds(I, t, bb, beta, esB, delta, rmx, pB); return bb[K - 1] - za[K - 1]; }; };
-        var Rx = _findRoot(gfun(0)), rmx = 0;
+        var Rx = _findRoot(gfun(0), hint ? hint.R0 : null), rmx = 0, R0 = Rx;
         if (!fin(Rx)) throw RefusalError("the futility design could not be solved (no information inflation factor found)");
         var za = betaBounds(t.map(function (x) { return x * Rx; }), t, bb, beta, esB, delta, 0, pB);
         if (side === 2) {
           rmx = za.filter(function (x) { return x < 0; }).length;
           if (rmx > 0) {
             if (rmx >= K) throw RefusalError("no look can carry a positive futility boundary");
-            Rx = _findRoot(gfun(rmx));
+            Rx = _findRoot(gfun(rmx), hint && hint.rm === rmx ? hint.R : null);
             if (!fin(Rx)) throw RefusalError("the futility design could not be solved after dropping negative futility looks");
             za = betaBounds(t.map(function (x) { return x * Rx; }), t, bb, beta, esB, delta, rmx, pB);
           }
         }
-        return { R: Rx, za: za, rm: rmx };
+        return { R: Rx, za: za, rm: rmx, R0: R0 };
       };
       var fd = futDesign(b);
+      // RTSA 0.2.2 refuses a two-sided binding design when every look but the last has a negative futility bound
+      // ("It is not possible to compute the design with futility."); the RTSA profile does the same.
+      if (fut === "binding" && side === 2 && (opts.profile || "allmeta") === "rtsa" && fd.rm === K - 1)
+        throw RefusalError("It is not possible to compute the design with futility.");
       if (fut === "binding") {
         // Fixed point: efficacy accounts for the binding futility region; futility and R depend on efficacy.
         for (var it = 0; it < 200; it++) {
           var lb = fd.za.map(function (x) { return fin(x) ? x : null; });
           var bNew = efficacyBounds(t, inc, side, lb);
           if (!fin(bNew[K - 1])) bNew[K - 1] = fd.za[K - 1];
-          var fdNew = futDesign(bNew);
+          var fdNew = futDesign(bNew, fd);
           var diff = Math.abs(fdNew.R - fd.R);
           for (var kk = 0; kk < K; kk++) { if (fin(bNew[kk]) && fin(b[kk])) diff = Math.max(diff, Math.abs(bNew[kk] - b[kk])); }
           b = bNew; fd = fdNew;
@@ -714,7 +722,7 @@
     }
     if (!(RIS > 0) || !fin(RIS)) throw RefusalError("the required information size is not a positive finite number");
     var common = { alpha: alpha, beta: beta, side: side, futility: opts.futility || "none", esAlpha: opts.esAlpha || "esOF",
-      esBeta: opts.esBeta || "esOF", convention: conv, gammaA: opts.gammaA, rhoA: opts.rhoA, gammaB: opts.gammaB, rhoB: opts.rhoB };
+      esBeta: opts.esBeta || "esOF", convention: conv, gammaA: opts.gammaA, rhoA: opts.rhoA, gammaB: opts.gammaB, rhoB: opts.rhoB, profile: profile };
     var timing = subjects.map(function (n) { return n / RIS; });
     var R = opts.R, des = null;
     if (R == null) {

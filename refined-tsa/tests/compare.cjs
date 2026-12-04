@@ -15,7 +15,19 @@ const arr = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 const rtsaBound = (x) => (x == null || !isNum(x) || Math.abs(x) >= 20 ? null : x);
 const appBound = (x) => (x == null || !isNum(x) ? null : x);
 
-function runComparison(T, O) {
+// Messages of the stop() calls in RTSA 0.2.2's R source (amendment A3): an error starting with one of these is an RTSA
+// refusal; any other error is an RTSA internal error.
+const RTSA_STOPS = ["`alpha` must", "`beta` must", "`cont_vartype` must", "`data` must have", "`es_alpha` must", "`es_beta` must",
+  "`futility` must", "`outcome` must", "`re_method` must", "`side` must", "`tau_ci_method` must", "`weights` must",
+  "A data.frame containing", "A metaanalysis object is required", "Argument fixed is set to FALSE", "For binary outcome",
+  "For continuous outcomes", "For outcome risk ratio", "For outcomes such as risk ratios", "It is not possible to compute the design with futility",
+  "Missing data in data.frame", "No futility boundaries were found", "No value for heterogeneity", "Non-binding futility boundaries could not be computed",
+  "Not enough information in data", "Outcome metric (outcome) must", "Provide `data`", "Provide expected `timing`", "Root is needed",
+  "The required information size is reached already", "There is less than 1% information", "Timings must be such", "Set spending function for beta spending"];
+const isRtsaStop = (msg) => RTSA_STOPS.some((p) => String(msg).startsWith(p));
+
+function runComparison(T, O, notCompared) {
+  notCompared = notCompared || [];
   const checks = [];
   const add = (c) => { c.pass = !!c.pass; checks.push(c); return c; };
 
@@ -32,7 +44,8 @@ function runComparison(T, O) {
       let res = null, err = null;
       try { res = T.analyse(rows, opts); } catch (e) { err = e; }
       if (rt.error) {
-        add({ kind: "refusal", id, what: "RTSA error: " + rt.error, pass: !!err && !!err.refusal, app: err ? err.message : "returned a result" });
+        if (!isRtsaStop(rt.error)) { notCompared.push({ id, reason: (/^TIMEOUT/.test(rt.error) ? "RTSA timeout: " : "RTSA internal error: ") + rt.error }); continue; }
+        add({ kind: "refusal", id, what: "RTSA refusal: " + rt.error, pass: !!err && !!err.refusal, app: err ? err.message : "returned a result" });
         continue;
       }
       if (!res) { add({ kind: "corpus", id, what: "analysis ran", pass: false, app: err && err.message, cls: "app" }); continue; }
@@ -143,9 +156,12 @@ function runComparison(T, O) {
     let d = null, err = null;
     try {
       d = T.design({ timing: arr(p.timing), alpha: p.alpha, beta: p.beta, side: p.side, futility: p.futility,
-        esAlpha: p.es_alpha, esBeta: p.es_beta || "esOF", convention: "per-side" });
+        esAlpha: p.es_alpha, esBeta: p.es_beta || "esOF", convention: "per-side", profile: "rtsa" });
     } catch (e) { err = e; }
-    if (pr.rtsa.error) { add({ kind: "probe", id, what: "RTSA error: " + pr.rtsa.error, pass: !!err, app: err ? err.message : "returned" }); continue; }
+    if (pr.rtsa.error) {
+      if (!isRtsaStop(pr.rtsa.error)) { notCompared.push({ id, reason: "RTSA internal error or timeout: " + pr.rtsa.error }); continue; }
+      add({ kind: "probe", id, what: "RTSA refusal: " + pr.rtsa.error, pass: !!err, app: err ? err.message : "returned" }); continue;
+    }
     if (!d) { add({ kind: "probe", id, what: "design ran", pass: false, app: err && err.message }); continue; }
     const P = (what, a, b, ok, extra) => add(Object.assign({ kind: "probe", id, what, app: a, ref: b, pass: ok }, extra || {}));
     const ex = pr.exact && !pr.exact.error ? pr.exact : null;
@@ -247,4 +263,4 @@ function summarise(checks) {
   return { n: page.length, pass: page.filter((c) => c.pass).length, byKind: by, byClass: cls };
 }
 
-module.exports = { runComparison, summarise, TOL };
+module.exports = { runComparison, summarise, TOL, isRtsaStop };

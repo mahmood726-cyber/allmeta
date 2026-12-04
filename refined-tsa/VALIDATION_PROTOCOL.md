@@ -101,3 +101,17 @@ completed; the configuration was not logged). Every RTSA call is now limited to 
 design to 900 s; a call that hits the limit is recorded as "TIMEOUT". A timed-out RTSA dataset-configuration or probe
 has no reference values, so it contributes no comparison check; it is listed by name in the report as not compared.
 Checks affected: only those dataset-configurations or probes that time out.
+
+A3 (4 Dec 2026, before any comparison of the page with R; made after reading the reference-only log of the A2 run).
+(a) In that run RTSA stopped on 11 dataset-configurations with base-R messages ("missing value where TRUE/FALSE
+needed", "non-numeric argument to binary operator"). Traced on dat.bcg: RTSA's Mantel-Haenszel risk-ratio variance
+multiplies counts that metadat stores as integers, R's 32-bit integer arithmetic overflows to NA ("NAs produced by
+integer overflow"), and the analysis stops. The corpus counts are therefore passed to RTSA as doubles, and the
+integer-storage runs for dat.bcg (A1, A4) are kept separately (`int_runs`) as evidence for a beats-R test.
+(b) RTSA errors are split mechanically: an error whose message is one of the messages in RTSA's own `stop()` calls
+(listed in tests/compare.cjs from the 0.2.2 source) is an RTSA refusal, and the page (RTSA profile) must refuse the
+same dataset-configuration (one check); any other error is an RTSA internal error, the dataset-configuration has no
+reference values and contributes no check, and it is listed by name as not compared.
+(c) The mvtnorm self-check uses pnorm for the first look (pmvnorm's Miwa algorithm rejects a 1 x 1 correlation
+matrix). Checks affected: corpus references (all, via storage type; values change only where integers overflowed),
+the RTSA-error rule, the first-look self-checks.
