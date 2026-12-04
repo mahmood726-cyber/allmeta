@@ -119,4 +119,34 @@ separately). Failures are listed by class. Browser runs (Chromium, Firefox, WebK
 
 ## Amendments
 
-(none yet)
+(The original text above is unchanged since the pre-registration commit 9af9b844.)
+
+- **A1 (C2, C3 construction).** In `dat.craft2003`, studies 6 and 17 report a subset of the six correlations, so
+  `rcalc()` cannot give some within-study covariances (they are NA). On the first oracle run metafor omitted those
+  3 rows ("rows with NAs omitted"), mvmeta received the NAs as zeros, and the app refused the input naming study 17.
+  The references therefore saw different data. The oracle now removes, within each study, the outcomes whose row of
+  the `rcalc` V has a missing entry among that study's reported outcomes (exactly the rows metafor omits), so all
+  three see the same data. Affects all C2 and C3 checks. No app result had been compared before this change (the
+  app refused).
+- **A2 (beats-R 1).** metafor's default `predict()` on an `rma.mv(struct = "UN")` fit returns no prediction interval
+  at all (pi.lb is NA) unless the outcome is named with `tau2.levels`. The oracle now also records
+  `predict(res, newmods = diag(p), tau2.levels = outcomes)`, the PI a metafor user can obtain; it is z-based.
+  Affects beats-R claim 1 only.
+- **A3 (R1 standard errors).** metamisc::riley reports SEs from the inverse of the numerical Hessian of its REML
+  criterion over (beta, psi, rhoT) jointly; the app (like rma.mv and mvmeta) reports the GLS variance
+  (sum A_i' V_i^-1 A_i)^-1 at the estimate. Checked on the node (R 4.6.0, metamisc 0.4.0, dat.berkey1998): the GLS
+  SE at metamisc's own estimates is 0.05809 / 0.08650, equal to the inverse of the beta-only block of metamisc's
+  Hessian and to the app (0.05810 / 0.08650), while metamisc prints 0.05944 / 0.08672. The 4 R1 SE checks are
+  therefore classed "specification ambiguity" and reported, not counted as app defects. metamisc's log-likelihood
+  uses (n - 2) log(2 pi) with n the number of studies instead of (N - 2) log(2 pi) with N the number of
+  observations, so its log-likelihood is not compared.
+- **A4 (mvmeta log-likelihood).** mvmeta's REML log-likelihood uses a different constant from metafor's (C1 REML:
+  -29.355 vs -26.236 at the same estimate); the mvmeta log-likelihood is compared for ML only, where the constants
+  agree. Affects the mvmeta denominator.
+- **A5 (edge cases).** E3 is scored as a designed refusal (1 check) and E4's correlation between outcomes 1 and 3
+  as "not identified" plus a PSD check (2 checks) rather than by parity; E1, E2 and the identified parts of E4 are
+  scored by parity with metafor. On E1 and E2 metafor and mvmeta converged to the same boundary optimum as the app,
+  so beats-R claim 4 is NOT made for E1/E2; it is made only for E4, where metafor returns a between-study covariance
+  with a negative eigenvalue and mvmeta errors.
+- **A6 (not done).** The profile-likelihood CI for between-study correlations (optional in the task) is not
+  implemented; no claim.
