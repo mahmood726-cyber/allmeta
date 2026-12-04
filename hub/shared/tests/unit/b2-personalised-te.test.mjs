@@ -126,7 +126,7 @@ test('D6: with one subgroup the new-subgroup prediction interval is not estimabl
   const r = runWith('S1, g1, 0.30, 0.020\nS2, g1, 0.20, 0.025\nS3, g1, 0.25, 0.022', 'other');
   assert.equal(r.acc.prediction.pi_lo, null); assert.equal(r.acc.prediction.pi_hi, null);
   assert.match(r.pred, /not estimable/i, r.pred);
-  assert.doesNotMatch(r.pred, /95% CI/, r.pred);
+  assert.doesNotMatch(r.pred, /\d \(95% CI/, 'the CI of the mean is not given as the interval for the estimate: ' + r.pred);
 });
 
 test('D6: header and engine do not describe the shrinkage as "inversely proportional" to precision', () => {
