@@ -94,6 +94,7 @@ Rscript oracle-root.R                          # writes fixtures/oracle-root.jso
 `fixtures/oracle.json`.
 
 Browser tests: `tests/playwright/competing-risks-ma.spec.mjs` with `competing-risks-ma.config.mjs` (chromium,
-firefox, webkit).
+firefox, webkit). On 4 Dec 2026, on the shared pc2 machine, each engine passed 3 / 3. Chromium and Firefox each
+needed one rerun: on the first run, test 1 timed out (Chromium while launching the browser, Firefox on a click).
 
 Hub listing is pending (integration PR).
