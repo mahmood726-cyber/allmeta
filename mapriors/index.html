@@ -355,6 +355,7 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
       </table>
     </div>
     <div id="tableNotice" role="status" style="display:none;margin:8px 0;padding:8px 12px;border-left:3px solid var(--warning);background:var(--bg-input);font-size:.9rem"></div>
+    <div id="csvImportNotice" role="status" style="display:none;margin:8px 0;padding:8px 12px;border-left:3px solid var(--warning);background:var(--bg-input);font-size:.9rem"></div>
     <div class="tbl-ctrl">
       <button onclick="addRow()">+ Add Study</button>
       <button onclick="addRows(3)">+ Add 3</button>
@@ -726,7 +727,8 @@ function addRow(d) {
   sync();
 }
 function addRows(n) { for(let i=0;i<n;i++) addRow(); }
-function clearAll() { document.getElementById('dataBody').innerHTML=''; rowNum=0; studies=[]; sync(); }
+function clearCsvImportNotice() { const el = document.getElementById('csvImportNotice'); if (el) { el.textContent = ''; el.style.display = 'none'; } }
+function clearAll() { document.getElementById('dataBody').innerHTML=''; rowNum=0; studies=[]; clearCsvImportNotice(); sync(); }
 
 // ---- CSV Import with auto-detection ----
 function handleCSVImport(event) {
@@ -741,7 +743,33 @@ function handleCSVImport(event) {
 // A whole cell that is a decimal number: optional sign, digits with an optional point (or a leading point), optional
 // exponent. Nothing else in the cell (no units, thousands separators or decimal commas).
 const NUM_CELL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+// [B6 review 2] Read one cell. A count is accepted only if the decimal WRITTEN in the cell is exactly a non-negative
+// whole number, decided from its digits and exponent (not from the double: Number("9007199254740993") rounds to
+// ...992 and Number("1e-400") to 0, both of which look whole), and only if it is a safe integer. "1.0" and "1e2" are
+// whole (1 and 100, as R's as.numeric reads them). A non-count is Number(cell), but a written non-zero value that
+// underflows to 0 or overflows to Infinity is refused. Returns { v } or { why }. R oracle: tests/strict_cells.R.
+function readCell(raw, count) {
+  if (raw === '') return { why: 'is empty' };
+  if (!NUM_CELL.test(raw)) return { why: '"' + raw + '" is not a number' };
+  const m = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(raw);
+  const frac = m[3] || '';
+  const core = (m[2] + frac).replace(/^0+/, '');            // significant digits; '' means the written value is 0
+  const v = Number(raw);
+  if (!count) {
+    if (!isFinite(v)) return { why: '"' + raw + '" is not a finite number' };
+    if (v === 0 && core !== '') return { why: '"' + raw + '" is too small to store (it would read as 0)' };
+    return { v: v };
+  }
+  if (core === '') return { v: 0 };
+  const sig = core.replace(/0+$/, '');
+  const e2 = Number(m[4] || '0') - frac.length + (core.length - sig.length);  // written value = sig * 10^e2, exactly
+  if (!(e2 >= 0)) return { why: '"' + raw + '" is not a whole number' };
+  if (m[1] === '-') return { why: '"' + raw + '" is negative' };
+  if (sig.length + e2 > 16 || !Number.isSafeInteger(v)) return { why: '"' + raw + '" is too large to be an exact count' };
+  return { v: v };
+}
 function parseCSVAndLoad(text, fileName) {
+  clearCsvImportNotice();
   // Detect delimiter (comma, tab, semicolon)
   const firstLine = text.split(/\r?\n/)[0];
   const delim = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ',';
@@ -815,13 +843,9 @@ function parseCSVAndLoad(text, fileName) {
     // A row that is not loaded is named in the status line (it used to vanish). Test: tests/strict_cells.test.js.
     const why = [];
     const num = (name, col, whole) => {
-      const raw = col === -1 ? '' : (cells[col] ?? '');
-      if (raw === '') { why.push(name + ' is empty'); return NaN; }
-      if (!NUM_CELL.test(raw)) { why.push(name + ' "' + raw + '" is not a number'); return NaN; }
-      const v = Number(raw);
-      if (!isFinite(v)) { why.push(name + ' "' + raw + '" is not a finite number'); return NaN; }
-      if (whole && !Number.isInteger(v)) { why.push(name + ' "' + raw + '" is not a whole number'); return NaN; }
-      return v;
+      const r = readCell(col === -1 ? '' : (cells[col] ?? ''), whole);
+      if (r.why) { why.push(name + ' ' + r.why); return NaN; }
+      return r.v;
     };
     const skip = () => excluded.push('line ' + (i + 1) + (colTrial !== -1 && cells[colTrial] ? ' (' + cells[colTrial] + ')' : '') + ': ' + why.join(', '));
     if (type === 'binary') {
@@ -849,8 +873,9 @@ function parseCSVAndLoad(text, fileName) {
   const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV')
     + (excluded.length ? '; ' + excluded.length + ' row' + (excluded.length === 1 ? ' was' : 's were') + ' not loaded: ' + excluded.join('; ') : '');
   if (status) status.textContent = msg;
-  // textContent only: trial names come from the file.
-  const notice = document.getElementById('tableNotice');
+  // textContent only: trial names come from the file. Its own element, because sync() rewrites #tableNotice from the
+  // table, and a row that was not loaded is not in the table; cleared at the next import or by clearAll().
+  const notice = document.getElementById('csvImportNotice');
   if (notice && excluded.length) { notice.textContent = msg + '.'; notice.style.display = ''; }
   sync();
 }
@@ -872,16 +897,16 @@ function sync() {
     const whole = { events: true, n: true };
     const why = [], bad = [];
     const num = f => {
-      const raw = g(f);
-      if (raw === '') { why.push(f + ' is empty'); bad.push(f); return NaN; }
-      if (!NUM_CELL.test(raw)) { why.push(f + ' "' + raw + '" is not a number'); bad.push(f); return NaN; }
-      const v = Number(raw);
-      if (!isFinite(v)) { why.push(f + ' "' + raw + '" is not a finite number'); bad.push(f); return NaN; }
-      if (whole[f] && !Number.isInteger(v)) { why.push(f + ' "' + raw + '" is not a whole number'); bad.push(f); return NaN; }
-      return v;
+      const r = readCell(g(f), !!whole[f]);
+      if (r.why) { why.push(f + ' ' + r.why); bad.push(f); return NaN; }
+      return r.v;
     };
     tr.querySelectorAll('input[data-f]').forEach(el => el.removeAttribute('aria-invalid'));
-    if (fields.every(f => g(f) === '')) return; // a blank row (e.g. from "+ Add 3") is not data
+    if (fields.every(f => g(f) === '')) { // a blank row (e.g. from "+ Add 3") is not data; clear a stale rate
+      const rateCell = tr.querySelector('[data-f="rate"]');
+      if (rateCell && rateCell.tagName !== 'INPUT') rateCell.textContent = '—';
+      return;
+    }
     const label = g('trial');
     if (type === 'binary') {
       const events = num('events');

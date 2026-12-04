@@ -3,8 +3,9 @@
 // decimal number, and events and n only if they are whole numbers; a row that is not used is named, not dropped or
 // truncated in silence. Defect on main (KNOWN_BUGS_FOR_ALLMETA_LANE "Added 3 Dec", mapriors/index.html:808-848):
 // parseInt/parseFloat read the numeric PREFIX, so events "23.7" was used as 23, n "1e2" as 1, "5abc" as 5.
-// The expected reading of each cell is R's: as.numeric() of the whole cell, then a whole-number check for counts
-// (strict_cells.R prints the same accept/refuse decisions for the cells below).
+// The expected reading of each cell is R's: strict_cells.R decides every cell (as.numeric of the whole cell; for counts,
+// exact wholeness from the written digits and exponent, and a safe integer) and writes strict_cells.json, which the R1/R2
+// checks below replay through the typed table and the CSV import.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const page = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -75,6 +76,68 @@ ok('S6 control: a blank row is ignored without a notice; a valid row is used', r
 r = csv('binary', 'trial;events;n\nA;23.7;100\nB;12;100\nC;1;1e2\nD;5;2,5\n');
 ok('S7 CSV: B and C (n = 100) load; A (23.7) and D (n "2,5") do not', JSON.stringify(r.studies.map(s => [s.trial, s.n])) === JSON.stringify([['B', 100], ['C', 100]]), r);
 ok('S8 CSV: the status names the two rows not loaded', /2 rows were not loaded/.test(r.status) && /\(A\)/.test(r.status) && /\(D\)/.test(r.status), r);
+
+// ---- [B6 review 2] R is the oracle: every cell in strict_cells.json (written by strict_cells.R) is put into the typed
+// table AND a CSV file, alone in a row whose other cells are valid, and the page must accept exactly the cells R
+// accepts, with R's value. Regenerate the JSON with: Rscript mapriors/tests/strict_cells.R
+const oracle = JSON.parse(fs.readFileSync(path.join(__dirname, 'strict_cells.json'), 'utf8'));
+const MAXS = '9007199254740991';
+const ctx = {   // the row each field is tested in: the other cells valid and never the reason for a refusal
+  events: raw => ({ type: 'binary', row: { trial: 'X', events: raw, n: MAXS }, csv: 'trial;events;n\nX;' + raw + ';' + MAXS + '\n' }),
+  n: raw => ({ type: 'binary', row: { trial: 'X', events: '0', n: raw }, csv: 'trial;events;n\nX;0;' + raw + '\n' }),
+  mean: raw => ({ type: 'continuous', row: { trial: 'X', mean: raw, sd: '1', n: '10' }, csv: 'trial;mean;sd;n\nX;' + raw + ';1;10\n' }),
+  sd: raw => ({ type: 'continuous', row: { trial: 'X', mean: '0', sd: raw, n: '10' }, csv: 'trial;mean;sd;n\nX;0;' + raw + ';10\n' }) };
+let agreeTyped = 0, agreeCsv = 0;
+const disagree = [];
+for (const c of oracle.cells) {
+  const k = ctx[c.field](c.raw);
+  for (const [how, res] of [['typed', typed(k.type, [k.row])], ['csv', csv(k.type, k.csv)]]) {
+    const accepted = res.studies.length === 1;
+    const value = accepted ? res.studies[0][c.field] : null;
+    const same = accepted === c.accept && (!accepted || value === c.value);
+    if (same) { if (how === 'typed') agreeTyped++; else agreeCsv++; }
+    else disagree.push({ how, field: c.field, raw: c.raw, R: [c.accept, c.value], page: [accepted, value] });
+  }
+}
+ok('R1 typed table: the page accepts/refuses every oracle cell as R does, with R\'s value (' + agreeTyped + '/' + oracle.cells.length + ')',
+  agreeTyped === oracle.cells.length && oracle.cells.length >= 18, disagree.filter(d => d.how === 'typed'));
+ok('R2 CSV import: the page accepts/refuses every oracle cell as R does, with R\'s value (' + agreeCsv + '/' + oracle.cells.length + ')',
+  agreeCsv === oracle.cells.length && oracle.cells.length >= 18, disagree.filter(d => d.how === 'csv'));
+const need = ['23.7', '12', '1e2', '5abc', '-1.25', '.5', '0.5x', '50.5', '2,5', '9007199254740993', '1e-400', '1e400', '-3', '', ' 7 ', '+5', '1.0', '1e309'];
+ok('R3 the oracle covers every cell the review listed', need.every(x => oracle.cells.some(c => c.raw === x)), need.filter(x => !oracle.cells.some(c => c.raw === x)));
+
+// the review's counter-examples, as whole rows
+r = typed('binary', [{ trial: 'P', events: '9007199254740993', n: '9007199254740992' }]);
+ok('B1 typed events 9007199254740993 / n 9007199254740992 (equal after rounding) is not used, and is named', r.studies.length === 0 && /row 1 \(P\)/.test(r.notice), r);
+r = csv('binary', 'trial;events;n\nP;9007199254740993;9007199254740992\n');
+ok('B2 CSV events 9007199254740993 / n 9007199254740992 is not loaded', r.studies.length === 0 && /\(P\)/.test(r.status), r);
+r = typed('binary', [{ trial: 'U', events: '1e-400', n: '10' }]);
+ok('B3 typed events "1e-400" (Number() reads 0) is not used', r.studies.length === 0 && /1e-400/.test(r.notice), r);
+r = typed('binary', [{ trial: 'G1', events: '11', n: '10' }, { trial: 'G2', events: '-3', n: '10' }]);
+ok('B4 typed events > n and negative events are not used, each named', r.studies.length === 0 && /row 1 \(G1\)/.test(r.notice) && /greater than n/.test(r.notice) && /row 2 \(G2\)/.test(r.notice), r);
+r = csv('binary', 'trial;events;n\nG1;11;10\nG2;-3;10\nOK;3;10\n');
+ok('B5 CSV events > n and negative events are not loaded, each named; the valid row loads', r.studies.length === 1 && r.studies[0].trial === 'OK' && /\(G1\)/.test(r.status) && /greater than n/.test(r.status) && /\(G2\)/.test(r.status), r);
+r = csv('continuous', 'trial;mean;sd;n\nE;-1.25;.5;40\nF;0.5x;1;40\nG;2;1;50.5\nH;1;-1;10\nI;1e400;1;10\n');
+ok('B6 CSV continuous: E loads (mean -1.25, sd 0.5); F, G, H, I are not loaded and are named', r.studies.length === 1 && r.studies[0].mean === -1.25 && r.studies[0].sd === 0.5
+  && ['F', 'G', 'H', 'I'].every(t => r.status.includes('(' + t + ')')), r);
+
+// the CSV notice survives sync() (it used to be written to #tableNotice, which sync() rewrites from the table)
+r = csv('binary', 'trial;events;n\nA;23.7;100\nB;12;100\n');
+run('sync();');
+const csvNotice = getById('csvImportNotice');
+ok('N1 after import and a further sync(), #csvImportNotice still names the row not loaded and is shown',
+  /\(A\)/.test(csvNotice.textContent) && /23\.7/.test(csvNotice.textContent) && csvNotice.style.display !== 'none', { text: csvNotice.textContent, display: csvNotice.style.display });
+csv('binary', 'trial;events;n\nB;12;100\n');
+ok('N2 the next (clean) import clears #csvImportNotice', csvNotice.textContent === '' && csvNotice.style.display === 'none', { text: csvNotice.textContent });
+csv('binary', 'trial;events;n\nA;23.7;100\n'); run('clearAll();');
+ok('N3 clearAll() clears #csvImportNotice', csvNotice.textContent === '' && csvNotice.style.display === 'none', { text: csvNotice.textContent });
+
+// a row whose numeric cells are all cleared must not keep its old rate
+typed('binary', [{ trial: 'Z', events: '12', n: '100' }]);
+const rate0 = run('document.getElementById("dataBody").children[0].querySelector(\'[data-f="rate"]\').textContent');
+run('(() => { const tr = document.getElementById("dataBody").children[0]; tr.querySelector(\'[data-f="events"]\').value = ""; tr.querySelector(\'[data-f="n"]\').value = ""; sync(); })()');
+const rate1 = run('document.getElementById("dataBody").children[0].querySelector(\'[data-f="rate"]\').textContent');
+ok('Z1 a row whose events and n are cleared shows no rate ("—"), not the stale ' + rate0, rate0 === '12.0%' && rate1 === '—', { rate0, rate1 });
 const passed = checks.filter(Boolean).length;
 console.log(passed + '/' + checks.length + ' passed');
 process.exit(passed === checks.length ? 0 : 1);
