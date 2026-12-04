@@ -3450,7 +3450,8 @@ function chi2Tails(x, df) {
   const lgam = z => { if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgam(1 - z);
     z -= 1; let s = LC[0]; for (let i = 1; i < 9; i++) s += LC[i] / (z + i);
     const t = z + 7.5; return 0.9189385332046728 + (z + 0.5) * Math.log(t) - t + Math.log(s); };
-  const pre = Math.exp(-h + a * Math.log(h) - lgam(a));
+  // log(h) from log(x), so that a subnormal x (Number.MIN_VALUE / 2 underflows to 0) keeps its tiny lower tail
+  const pre = Math.exp(-h + a * (Math.log(x) - Math.LN2) - lgam(a));
   if (h < a + 1) {
     let ap = a, sum = 1 / a, del = sum;
     for (let n = 0; n < lim; n++) { ap += 1; del *= h / ap; sum += del;

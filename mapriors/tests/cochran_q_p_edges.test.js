@@ -38,10 +38,16 @@ const sb = { document: { getElementById: el, querySelector: () => stub, querySel
   console, Math, JSON, Date, parseInt, parseFloat, isFinite, isNaN, Array, Object, Number, String, Boolean, Infinity, NaN, undefined, Proxy, Symbol, Promise, Error, Map, Set, URL, Event: function () {} };
 sb.window = sb; sb.globalThis = sb; sb.navigator = { userAgent: 'node' }; sb.location = { href: '' };
 vm.createContext(sb);
+const initErrors = [];
 for (const m of fs.readFileSync(page, 'utf8').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
   if (/\bsrc\s*=/i.test(m[1])) continue;
-  try { vm.runInContext(m[2].replace(/^(renderHeader|autoLoadDemo)\(\);[ \t]*\r?$/gm, '//$&'), sb); } catch (e) { /* page-only setup */ }
+  try { vm.runInContext(m[2].replace(/^(renderHeader|autoLoadDemo)\(\);[ \t]*\r?$/gm, '//$&'), sb); } catch (e) { initErrors.push(String(e && e.message || e).slice(0, 120)); }
 }
+// Initialisation must have defined what this test drives. Script blocks that need a real DOM may throw in the stub;
+// they are listed, and a regression that removes the p-value or the banner fails here instead of being swallowed.
+for (const fn of ['chi2Upper', 'chi2CDF', 'runAutoConflictDetection'])
+  ok('E0 page initialised: ' + fn + ' is defined', vm.runInContext('typeof ' + fn, sb) === 'function', 'script errors: ' + JSON.stringify(initErrors));
+if (initErrors.length) console.log('note: ' + initErrors.length + ' script block(s) threw in the DOM stub: ' + JSON.stringify(initErrors));
 const want = p => p >= 0.10 ? 'green' : p >= 0.01 ? 'yellow' : 'red';
 const bannerClass = (Q, k) => {
   vm.runInContext('studies = ' + JSON.stringify(Array.from({ length: k }, (_, i) => ({ trial: 'S' + i }))) + '; mapResult = { type: "binary", Q: ' + Q + ', k: ' + k

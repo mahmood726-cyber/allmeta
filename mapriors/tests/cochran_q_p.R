@@ -10,6 +10,6 @@ for (df in dfs) {
   for (q in qs) grid[[length(grid) + 1]] <- list(Q = q, df = df, p = pchisq(q, df, lower.tail = FALSE), p_lower = pchisq(q, df))
 }
 ## Tiny and huge Q (lower tail must keep tiny probabilities; review round 2: chi2CDF(1e-20, 2) gave 0)
-for (c in list(c(1e-20, 2), c(1e-12, 1), c(1e-8, 5), c(1e3, 3), c(5e3, 399)))
+for (c in list(c(.Machine$double.xmin * 2^-52, 1), c(1e-300, 2), c(1e-20, 2), c(1e-12, 1), c(1e-8, 5), c(1e3, 3), c(5e3, 399)))
   grid[[length(grid) + 1]] <- list(Q = c[1], df = c[2], p = pchisq(c[1], c[2], lower.tail = FALSE), p_lower = pchisq(c[1], c[2]))
 cat(jsonlite::toJSON(list(R = R.version.string, cases = grid), auto_unbox = TRUE, digits = I(17)), "\n")
