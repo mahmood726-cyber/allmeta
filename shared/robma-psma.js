@@ -134,7 +134,8 @@
     var t = _thresholds(wf);
     return yi.map(function (y, i) {
       var z = y / sei[i]; if (wf.sides === 2) z = Math.abs(z);
-      var j = 0; while (j < t.length && !(z > t[j])) j++;
+      // p <= cut-point  <=>  z >= threshold: a p-value exactly at a cut-point belongs to (lo, hi], as in metafor
+      var j = 0; while (j < t.length && !(z >= t[j])) j++;
       return j;
     });
   }

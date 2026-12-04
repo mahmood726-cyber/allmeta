@@ -14,7 +14,7 @@
 args <- commandArgs(TRUE)
 out <- if (length(args) >= 1) args[1] else "oracle-psma.json"
 mode <- if (length(args) >= 2) args[2] else "corpus"
-only <- if (length(args) >= 3) strsplit(args[3], ",")[[1]] else NULL   # amendment A2: run a subset of datasets per process
+only <- if (length(args) >= 3 && mode != "recheck") strsplit(args[3], ",")[[1]] else NULL   # amendment A2: run a subset of datasets per process
 suppressPackageStartupMessages({ library(metafor); library(cubature); library(jsonlite) })
 REL_TOL <- 1e-6; MAX_EVAL <- 3e6   # amendment A1
 
@@ -161,6 +161,25 @@ if (mode == "dev") {
     if (pnorm(yi / si, lower.tail = FALSE) < .025) { y <- c(y, yi); s <- c(s, si) } }
   add("S5-all-significant", "synthetic, only one-sided p < .025 kept", y, s)
   add("S6-k3", "synthetic minimal", c(.2, .5, .1), c(.15, .2, .25))
+}
+
+# recheck mode (amendment A5): recompute named models of corpus datasets at a tighter tolerance
+#   Rscript --vanilla oracle-psma.R out.json recheck name@j,name@j,... relTol      (j = 1-based model index)
+if (mode == "recheck") {
+  REL_TOL <- as.numeric(args[4]); MAX_EVAL <- 5e7
+  models <- list(); for (e in 0:1) for (h in 0:1) for (b in BIAS) models[[length(models) + 1]] <- list(effect = e, hetero = h, bias = b)
+  req <- strsplit(strsplit(args[3], ",")[[1]], "@")
+  res <- lapply(req, function(q) {
+    D <- Filter(function(D) D$name == q[1], ds)[[1]]; j <- as.integer(q[2]); t0 <- proc.time()[[3]]
+    m <- marginal(models[[j]], D$yi, D$sei)
+    cat(q[1], j, sprintf("%.10f", m$logML), m$cubErr, m$evals, "\n")
+    list(name = q[1], model = j, effect = models[[j]]$effect, hetero = models[[j]]$hetero, bias = models[[j]]$bias$id,
+         logML = m$logML, muMean = m$muMean, muSecond = m$muSecond, cubRelErr = m$cubErr, evals = m$evals, ok = m$ok,
+         relTol = REL_TOL, seconds = proc.time()[[3]] - t0)
+  })
+  writeLines(toJSON(list(meta = list(R = R.version.string, cubature = as.character(packageVersion("cubature")),
+    relTol = REL_TOL, maxEval = MAX_EVAL, mode = mode), rechecks = res), auto_unbox = TRUE, digits = NA), out)
+  quit(save = "no")
 }
 
 # check the weight construction: v_m^(1/(J-m)) stick map vs order statistics of J-1 uniforms (E[omega_{m+1}] = (J-m)/J)

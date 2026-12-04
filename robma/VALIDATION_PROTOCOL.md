@@ -119,3 +119,21 @@ without heterogeneity and without an effect use the same outer rule over their f
 remaining models use AGHQ. Every prior is mapped to a standard normal (theta = F^-1(Phi(z))). Development-set
 result: worst per-model |log ML difference| 5.2e-4 (dev-synthetic), every per-model error estimate covering its
 actual error. Effect: none on the registered checks.
+
+A4 (after the first corpus run, 4 Dec 2026). First run against the committed fixture: Bayesian 828/847, ML
+261/289, error-estimate coverage 371/396. Every Bayesian failure and 25 of the 28 ML failures were in the two
+weight functions with a .5 cut-point on lehmann2018 and bangertdrowns2004. Root cause: each dataset has one
+study with yi = 0, i.e. a one-sided p-value of exactly .5; the engine put it in (.5, 1] (strict z > threshold)
+while metafor, the reference and the page's own interval labels use (lo, hi]. Class: app defect. Fix: z >=
+threshold (`intervalIndex`), with a regression test (`robma/tests/psma-engine.test.cjs`). No other code changed.
+Second run (after the fix): Bayesian 847/847, ML 286/289 (3 failures: metafor errors "Optimizer (optim) did not
+achieve convergence", class R limitation), coverage 387/396. Both runs are reported.
+
+A5 (after the second run). The 9 models whose app error estimate did not cover |app - ref| are recomputed by
+the reference at a tighter cubature tolerance (`oracle-psma.R ... recheck`, relTol 1e-9 for the 2-3 dimensional
+models, 1e-7 for the 5-dimensional one; maxEval 5e7), because for 7 of them (PET/PEESE) a third, independent
+computation (mu integrated numerically by nested trapezoid rules in JS) agreed with the app to 1e-8 and
+disagreed with the reference by up to 1.7e-4, beyond the reference's own error estimate (~1e-6). The rechecked
+values are stored in `robma/tests/fixtures/oracle-psma-recheck.json`; the original fixture is not edited. Both
+coverage figures (against the original and the rechecked reference) are reported; the registered 100% criterion
+is judged on the rechecked reference and this is stated as a post-run amendment.
