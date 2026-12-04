@@ -153,3 +153,15 @@ parity block:
    sigma_w^2 + SE^2) computed from the app's REML fit (parity with rma.mv shown in Part 1), the app's t(k-1) REML
    interval, and the app's Bayesian predictive interval with default priors. R3 is claimed only if the Wilson 95% upper
    limit of the z-interval coverage is below 0.95 and the Wilson 95% interval of the Bayesian coverage contains 0.95.
+
+### A3 (4 Dec 2026, before Part 2 was scored)
+Reason: runtime. The `hcubature` version of the exact reference (A1.4) needed more than 25 minutes for the first real
+fit (K_P1) without finishing, against an estimated 14-fit total far beyond the deadline, and an earlier attempt stopped
+on a divergent Newton step. Change: the exact reference evaluates the full-matrix posterior on a fixed tensor
+Gauss-Legendre panel rule over the compactified square (32 panels x 16 nodes per dimension; Golub-Welsch nodes), with
+mixture quantiles by bisection on the exact normal-mixture CDF and SD quantiles by bisection on the marginal CDF
+(integrated inside the cut panel through its Legendre expansion). The same rule at 24 x 12 is evaluated as well and
+|fine - coarse| is recorded per quantity as `grid_error`. Independence from the app is unchanged in the likelihood
+(full multivariate normal via Cholesky, generic Gaussian conditioning) and differs in the integration rule (fixed
+Gauss-Legendre panels versus adaptive Gauss-Kronrod). Quantities, fits and the 1e-5 tolerance of Part 2 are unchanged.
+A two-fit smoke run (S2_P1, K_P1) was made to check runtime before this amendment; it is superseded by the full run.
