@@ -46,11 +46,28 @@ say so in the README and PR. Parity first: the app must also agree with R where 
   JSON. Node tests compare against the committed fixture with stated tolerances.
 - Browser: `tests/playwright/<slug>.spec.mjs` plus `tests/playwright/<slug>.config.mjs` with THREE projects
   (chromium, firefox, webkit, via `devices[...]` from @playwright/test, NOT `channel: "chrome"`), webServer
-  `npx http-server ../.. -p <PORT> -c-1 --silent`. Your port is given in your task. node_modules: make a junction
-  `cmd /c mklink /J tests\playwright\node_modules F:\allmeta\tests\playwright\node_modules` (read-only use; confirm
-  `git status` does not show it). Run one project at a time:
-  `npx playwright test -c <slug>.config.mjs --project=firefox` with `$env:ALM_BASE_URL="http://127.0.0.1:<PORT>"`.
-  pc2 has the bundled chromium-1217, firefox-1511, webkit-2272.
+  `npx http-server ../.. -p <PORT> -c-1 --silent` (for CI). Your port is given in your task.
+  LOCAL RUNS ON pc2 (tested by the orchestrator, 4 Dec): do NOT create node_modules inside your worktree (it is not
+  gitignored) and do NOT use npx (it may download into the full C: cache). A shared junction
+  `F:\claude-temp\wt\node_modules` already exists; module resolution finds it by walking up from your worktree.
+  Browsers MUST come from F: — the copies under C:\Users\mahmo\AppData\Local\ms-playwright fail (Firefox: "side-by-side
+  configuration is incorrect", an ACL problem on that path). Recipe:
+  ```powershell
+  $nm='F:\claude-temp\wt\node_modules'; $env:PLAYWRIGHT_BROWSERS_PATH='F:\claude-temp\pw-browsers'
+  $env:ALM_BASE_URL='http://127.0.0.1:<PORT>'; $env:ALM_REUSE_SERVER='1'
+  $srv = Start-Process node -ArgumentList "$nm\http-server\bin\http-server","<your worktree root>","-p","<PORT>","-c-1","--silent" -PassThru -WindowStyle Hidden
+  cd <worktree>\tests\playwright
+  node "$nm\@playwright\test\cli.js" test -c <slug>.config.mjs --project=chromium   # then firefox, then webkit, one at a time
+  Stop-Process $srv.Id
+  ```
+  This machine is slow (F: HDD, several lanes): in your config use timeout ~300 s per test, navigationTimeout ~240 s,
+  actionTimeout ~120 s and `launchOptions: { timeout: 300_000 }`; wait for a ready signal from the page rather than
+  fixed sleeps. Report each engine's pass count separately.
+  Console-error filters must accept every engine's wording of the CSP meta warning (Chromium: "delivered via a <meta>
+  element"; WebKit: "delivered via an HTML meta element"), e.g.
+  `/frame-ancestors'? is ignored when delivered via (a <meta>|an HTML meta)/`. Better: do not put frame-ancestors in a
+  meta CSP on a new page. (The existing `hub/shared/tests/rare-events-glmm-parity.spec.mjs` has the Chromium-only
+  filter and fails on WebKit for that reason alone; that is reported separately, do not fix it in your PR.)
 - README: `<slug>/README.md` with method, citation, what it does not do, how to regenerate the oracle.
 
 ## Validation (pre-registered)
