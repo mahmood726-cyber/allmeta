@@ -72,3 +72,19 @@ test('REML panel PI uses t(k-1) and is wider than the normal-quantile PI', () =>
   assert.equal(r.piDf, 5);
   assert.ok(r.piLo < r.piZLo && r.piHi > r.piZHi);
 });
+
+test('cluster ids are grouped after stripping a byte-order mark and surrounding spaces', () => {
+  const rows = corpus.S2.map((r, i) => ({ ...r, cluster: (i === 0 ? '\uFEFF' : '') + ' ' + r.cluster + ' ' }));
+  const a = B.fit(rows), b = B.fit(corpus.S2);
+  assert.equal(a.nClusters, b.nClusters);
+  assert.equal(a.mu.mean, b.mu.mean);
+});
+
+test('the page example is exactly dat.konstantopoulos2011 (corpus K), with no stray bytes', () => {
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(!/\uFEFF|\u00EF\u00BB\u00BF/.test(html), 'BOM or mojibake BOM in page');
+  const t = html.split('aria-label="Effect sizes: cluster, yi, vi">')[1].split('</textarea>')[0];
+  const rows = t.trim().split(/\r?\n/).map((l) => { const p = l.split(/\s*,\s*/); return { cluster: p[0], y: +p[1], v: +p[2] }; });
+  assert.deepEqual(rows, corpus.K.map((r) => ({ cluster: r.cluster, y: r.y, v: r.v })));
+});

@@ -69,7 +69,7 @@
     <section class="panel" aria-label="Input">
       <h2>Effect sizes</h2>
       <label for="src" style="font-size:0.85rem">One row per effect: <code>cluster, yi, vi</code> (sampling variance, or SE if selected below). Example: Konstantopoulos (2011) school-calendar SMDs, 56 schools in 11 districts.</label>
-      <textarea id="src" aria-label="Effect sizes: cluster, yi, vi">ï»¿11, -0.18, 0.118
+      <textarea id="src" aria-label="Effect sizes: cluster, yi, vi">11, -0.18, 0.118
 11, -0.22, 0.118
 11, 0.23, 0.144
 11, -0.3, 0.144
@@ -197,7 +197,7 @@
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
     function parse(text, col3) {
-      var rows = [], lines = text.split(/\r?\n/), first = true;
+      var rows = [], lines = text.replace(/\uFEFF/g, "").split(/\r?\n/), first = true;
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.charAt(0) === "#") continue;

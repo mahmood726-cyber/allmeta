@@ -99,7 +99,7 @@
 
   function groupRows(rows) {
     var map = {}, order = [];
-    rows.forEach(function (r) { var c = String(r.cluster); if (!map[c]) { map[c] = []; order.push(c); } map[c].push(r); });
+    rows.forEach(function (r) { var c = String(r.cluster).replace(/\uFEFF/g, "").trim(); if (!map[c]) { map[c] = []; order.push(c); } map[c].push(r); });
     return { names: order, groups: order.map(function (c) { return map[c]; }) };
   }
 
@@ -327,7 +327,7 @@
     var sdNew = SDm.map(function (s, i) { return Math.sqrt(s * s + SB[i] * SB[i] + SW[i] * SW[i]); });
     var newCluster = { mean: muMean, lo: mixQuantile(W, M, sdNew, pl), hi: mixQuantile(W, M, sdNew, ph) };
     // new effect in an existing cluster c: mu + u_c | y, s is normal with mean (s2b*Sy_c + m)/denom_c
-    var cIdx = opts.existingCluster === undefined ? 0 : G.names.indexOf(String(opts.existingCluster));
+    var cIdx = opts.existingCluster === undefined ? 0 : G.names.indexOf(String(opts.existingCluster).replace(/\uFEFF/g, "").trim());
     var existing = null;
     if (cIdx >= 0) {
       var mE = [], sE = [], mC = [];
