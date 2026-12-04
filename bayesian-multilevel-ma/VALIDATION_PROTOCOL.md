@@ -107,3 +107,35 @@ dropped, and the PR says so, if the data do not show it):
   an informative posterior (95% upper limit > 0) instead of a point at the boundary.
 - R5 Unidentified levels: on S3 (single cluster) brms returns a posterior for sigma_b that is its prior (quantiles within
   4 MCSE of the half-normal(0.5) quantiles) without a warning; the app refuses with a reason.
+
+## Amendments
+
+### A1 (4 Dec 2026, before any Part 1-3 comparison was scored)
+Reason: brms 2.23.0 is installed on baseimage but cannot compile any Stan model there: there is no C++ toolchain
+(Rtools absent; `make` not found) and the node has 1.2 GB of free disk, too little for Rtools. No node has rstan/brms
+plus a toolchain, and the brief forbids installing system software. A smoke run of `tests/brms-oracle.R` failed at
+compilation (log kept in the PR description). Changes:
+1. Part 3 Monte Carlo reference: MCMCglmm 2.36 (CRAN binary, user library on desktop-iljmsi3, R 4.6.0; posterior 1.8.0
+   for Rhat/ESS/MCSE) replaces brms. MCMCglmm is a Gibbs sampler (no divergences exist, so candidate claim R2 is dropped).
+   Model: `MCMCglmm(y ~ 1, random = ~ cluster + esrow, mev = v)`, residual variance fixed at 1e-8.
+2. MCMCglmm cannot express a half-normal prior. Its parameter-expanded prior (V = 1, nu, alpha.mu = 0, alpha.V = A^2)
+   should put a half-t(nu, A) prior on each SD (Gelman 2006), but a prior-only diagnostic run (sampling variances 1e6,
+   200,000 iterations) gave SD quartiles 0.87 / 1.48 / 3.03 for nu = 1, A = 0.5, against 0.21 / 0.50 / 1.21 for
+   half-Cauchy(0.5). The correspondence could not be confirmed, so P2 and P3 cannot be matched in MCMCglmm. Its plain
+   inverse-Wishart prior on a single variance is inverse-gamma(nu/2, nu V/2); a prior-only run with V = 0.025, nu = 4 gave
+   SD quartiles 0.1362 / 0.1720 / 0.2273 against 0.1363 / 0.1726 / 0.2281 for inverse-gamma(2, 0.05), so it matches.
+   The app therefore gains an inverse-gamma(shape, scale) prior option on each variance, and a new configuration
+   P4: mu ~ N(0, 10^2); sigma_b^2, sigma_w^2 ~ inverse-gamma(2, 0.05) each, applied to K, A, B, C.
+3. Part 3 becomes: 4 fits (K, A, B, C under P4) x 19 quantities = 76 checks, same tolerance (4 x MCSE + 1e-6) and gate
+   (Rhat <= 1.01, bulk/tail ESS >= 400 for mu and both SDs). Long run: 4 chains (seeds 1-4), nitt 1,010,000, burnin
+   10,000, thin 25 (160,000 draws). MCMCglmm P2/P3 runs are recorded in the fixture but not scored (reference prior not
+   verified: specification ambiguity). P1 fits have no Monte Carlo reference (R limitation) and are scored in Part 2 only.
+4. Part 2 adds P4 on K, A, B, C: 14 fits x 19 = 266 checks. The exact reference integrates with `cubature::hcubature`
+   (Genz-Malik, tol 1e-9 per component) instead of nested `stats::integrate`, because the 19 quantities need a
+   vector-valued integrand; quantiles use safeguarded Newton on the reference's own CDF from a moment-matched start.
+   A smoke run of this script on S2_P1 was made before this amendment to confirm that it runs; its values are
+   superseded by the full run.
+5. Part 1 is unchanged (42 checks). Part 4 unchanged (3 checks). New total: 42 + 266 + 76 + 3 = 387.
+6. R1 is evaluated with MCMCglmm at its defaults (nitt 13000, burnin 3000, thin 10: 1000 draws, one chain), 5 seeds,
+   on K and A under P4. R5 is evaluated with MCMCglmm on S3 under P4: its 2.5% and 50% quantiles of sigma_b are compared
+   with the inverse-gamma(2, 0.05) prior quantiles of the SD (within 4 MCSE), and any warning it raises is recorded.
