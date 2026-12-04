@@ -18,26 +18,31 @@ const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 const URL0 = base.replace(/\/+$/, '') + '/km-reconstructor/index.html';
 fs.mkdirSync(outDir, { recursive: true });
 
-async function enter(page, { curve, risk, tot, method, source }) {
+async function enter(page, { curve, risk, tot, method, source, anchors }) {
   await page.selectOption('#km-method', method || 'guyot');
   await page.selectOption('#curve-source', source || 'digitized');
   await page.fill('#curve', curve);
+  await page.evaluate((a) => { const el = document.getElementById('anchors'); if (el) el.value = a; }, anchors || '');
   await page.fill('#risk', risk);
   await page.fill('#tot-events', tot || '');
   await page.click('#btn-run');
   return page.evaluate(() => ({ last: window.__almLastKM(), st: window.__almKmLast,
     shown: { n: document.getElementById('c-n').textContent, ev: document.getElementById('c-ev').textContent,
-      med: document.getElementById('c-median').textContent } }));
+      med: document.getElementById('c-median').textContent }, err: (document.getElementById('km-error') || {}).textContent || '' }));
 }
 
 (async () => {
-  let bad = 0;
+  let bad = 0, ran = 0;
+  const KNOWN = ['chrome', 'firefox', 'webkit'];
+  const want = process.env.ENGINES ? process.env.ENGINES.split(',') : KNOWN;
+  if (want.some(e => !KNOWN.includes(e))) { console.error('unknown engine in ENGINES: ' + want.join(',')); process.exit(2); }
   for (const [name, bt, opts] of [
     ['chrome', chromium, { executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' }],
     ['firefox', firefox, {}], ['webkit', webkit, {}]]) {
     const res = { engine: name, checks: 0, pass: 0, fails: [] };
     const ok = (cond, what) => { res.checks++; if (cond) res.pass++; else res.fails.push(what); };
-    if (process.env.ENGINES && !process.env.ENGINES.split(',').includes(name)) continue;
+    if (!want.includes(name)) continue;
+    ran++;
     const browser = await bt.launch({ headless: true, timeout: 900000, ...opts });
     res.version = browser.version();
     const page = await browser.newPage();
@@ -64,10 +69,19 @@ async function enter(page, { curve, risk, tot, method, source }) {
       risk: ['0, 100', '6, 40', '12, 5', '18, 0'].join('\n'), tot: '95', method: 'heuristic' });
     ok(z.shown.n === '100' && z.shown.ev === '95', 'heuristic zero+total shows ' + JSON.stringify(z.shown));
     fs.writeFileSync(path.join(outDir, name + '-heuristic-zero95.R'), await page.evaluate(() => AlmKmRVerify.buildScript()));
+    // B5 review round 2: invalid at-risk counts and a discarded registry anchor are refused (b5_input_refusals.test.cjs)
+    const STEEP = ['0, 1', '1, 0.99', '2, 0.98', '3, 0.5', '4, 0.1', '5, 0.09', '6, 0.08', '7, 0.07', '8, 0.06'].join('\n');
+    const neg = await enter(page, { curve: STEEP, risk: ['0, 100', '4, -5'].join('\n') });
+    ok(neg.last && neg.last.refused && /at-risk/i.test(neg.err) && neg.shown.n === '—', 'negative at-risk not refused: ' + JSON.stringify(neg.shown) + ' ' + neg.err);
+    const reg = await enter(page, { curve: '', anchors: STEEP, risk: '0, 100', source: 'registry' });
+    ok(reg.last && reg.last.refused && /anchor/i.test(reg.err) && /\b3\b/.test(reg.err), 'discarded anchor not refused: ' + JSON.stringify(reg.shown) + ' ' + reg.err);
+    const dig = await enter(page, { curve: STEEP, risk: '0, 100' });
+    ok(dig.last && !dig.last.refused && dig.shown.n === '100', 'digitised steep curve: ' + JSON.stringify(dig.shown) + ' ' + dig.err);
     ok(errs.length === 0, 'page errors: ' + errs.join('; '));
     await browser.close();
     if (res.fails.length) bad++;
     console.log(JSON.stringify(res));
   }
+  if (!ran) { console.error('no engine ran'); process.exit(2); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
