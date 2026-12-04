@@ -300,8 +300,9 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
           if (feats[i].doi && feats[i].doi === feats[j].doi) {
             const bothTitled = feats[i].titleN && feats[j].titleN;
             dup = !bothTitled || jaccard(feats[i].trig, feats[j].trig) >= Math.min(0.30, threshold);
-          } else {
-            // title similarity check
+          } else if (feats[i].titleN && feats[j].titleN) {
+            // title similarity check -- only when BOTH records have a title. trigrams("") is {""},
+            // so two empty titles would otherwise score Jaccard 1 and merge (KNOWN_BUGS B25 d).
             const sim = jaccard(feats[i].trig, feats[j].trig);
             if (sim >= threshold) {
               let ok = true;

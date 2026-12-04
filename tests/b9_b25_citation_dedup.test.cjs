@@ -85,3 +85,35 @@ test("(b) control: threshold 0.85 keeps unrelated titles apart", () => {
   assert.strictEqual(p.run().groups.length, 2);
 });
 
+// --- (d) empty titles ----------------------------------------------------------------------------------------------
+test("(d) two records with no title, DOI or author are NOT merged", () => {
+  const p = loadPage({});
+  const groups = vm.runInContext("dedup", p.ctx)([
+    { id: "a", title: "", authors: "", year: "", journal: "", doi: "" },
+    { id: "b", title: "", authors: "", year: "", journal: "", doi: "" },
+  ], 0.85, 0, "no");
+  assert.strictEqual(groups.length, 2, "empty titles must not score as identical");
+});
+
+test("(d) a title made only of stopwords/punctuation counts as no title", () => {
+  const p = loadPage({});
+  const groups = vm.runInContext("dedup", p.ctx)([
+    { id: "a", title: "The", authors: "Lee K", year: "2020", journal: "", doi: "" },
+    { id: "b", title: "Of the", authors: "Lee K", year: "2020", journal: "", doi: "" },
+  ], 0.85, 0, "yes");
+  assert.strictEqual(groups.length, 2);
+});
+
+test("(d) controls: identical titles still merge; a shared DOI with missing titles still merges", () => {
+  const p = loadPage({});
+  const dedup = vm.runInContext("dedup", p.ctx);
+  assert.strictEqual(dedup([
+    { id: "a", title: "Cardiovascular outcomes with empagliflozin", authors: "Zannad F", year: "2020", doi: "" },
+    { id: "b", title: "Cardiovascular outcomes with empagliflozin", authors: "Zannad F", year: "2020", doi: "" },
+  ], 0.85, 0, "yes").length, 1);
+  assert.strictEqual(dedup([
+    { id: "a", title: "", authors: "", year: "", doi: "10.1/x" },
+    { id: "b", title: "", authors: "", year: "", doi: "https://doi.org/10.1/X" },
+  ], 0.85, 0, "no").length, 1);
+});
+
