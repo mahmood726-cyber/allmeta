@@ -21,7 +21,8 @@ ORACLE = json.loads((Path(__file__).parent / "A11-oracle.json").read_text(encodi
 INPUT = {"a11": [[1, 1], ["2 ** -30", "2 ** -30"]], "tiny_1e9": [[0.4, 0.5], [1e-9, 2e-9]],
          "tiny_diff": [[0.1, 0.9], [1e-8, 1e-8]], "mixed": [[0.2, 0.25, 0.6], [1e-7, 0.1, 0.3]],
          "tiny_1e6": [[1, 1, 1], [1e-6, 1e-6, 1e-6]], "ordinary": [[0.2, 0.5, -0.1, 0.35], [0.1, 0.2, 0.15, 0.12]],
-         "k1": [[0.3], [0.2]], "wide": [[0.5, -0.4], [2, 3]], "null_tight": [[0, 0], [1e-5, 1e-5]]}
+         "k1": [[0.3], [0.2]], "wide": [[0.5, -0.4], [2, 3]], "null_tight": [[0, 0], [1e-5, 1e-5]],
+         "raw_scale": [[-120, 150, 80, -90, 200, -140, 110, 30], [5, 5, 5, 5, 5, 5, 5, 5]]}
 TOL = 1e-9
 pw = pytest.importorskip("playwright.sync_api")
 
@@ -50,8 +51,11 @@ def test_a11_in_browser(engine, served_root):
         kind, kw = BROWSERS[engine]
         try:
             browser = getattr(p, kind).launch(**kw)
-        except Exception as e:  # browser build not installed
-            pytest.skip("%s not available: %s" % (engine, str(e).splitlines()[0]))
+        except Exception as e:  # skip only when the browser is genuinely not installed; any other launch error fails
+            msg = str(e)
+            if "Executable doesn't exist" in msg or "is not found at" in msg or "distribution" in msg and "not found" in msg:
+                pytest.skip("%s not installed: %s" % (engine, msg.splitlines()[0]))
+            raise
         with contextlib.closing(browser):
             page = browser.new_page()
             errors = []

@@ -61,13 +61,22 @@
   // A11-oracle.R). On the t scale a study with se ~ 1e-9 makes the integrand a spike of width ~se at t = 0
   // plus a ~se/t tail over ten decades, so the integral is ~1e-8 of the peak and a tolerance relative to the
   // peak was loose (A11: H1RE 0.1583051 against R 0.1583012 for yi = (1, 1), se = 2^-30). On the u scale both
-  // parts are smooth and of unit width, so after shifting the peak to 1 the integral is O(1) to O(60) and the
-  // absolute tolerance is effectively relative. `small` is the smallest structural scale (the smallest se):
+  // parts are smooth and of unit width in the cases tested (robma/tests/A11.test.cjs), so after shifting the peak
+  // to 1 the integral is O(1) to O(60) and the absolute tolerance acts as a relative one there; a posterior that is
+  // narrow even on the u scale (very large k with near-identical SEs) is cut around its mode, which bounds but
+  // does not remove that risk. `small` is the smallest structural scale (the smallest se):
   // the u range starts 40 units below min(small, 1e-6), where the remaining mass (added in closed form for a
   // flat g) is negligible, and is cut at every unit and around the located mode.
   function _logIntTau(g, upper, h, small) {
     var u0 = Math.log(Math.min(small > 0 && isFinite(small) ? small : 1e-6, 1e-6)) - 40, u1 = Math.log(upper);
     var G = function (u) { var v = g(Math.exp(u)) + u; return v === v ? v : -Infinity; };   // NaN counts as no mass
+    // The upper end is not fixed at `upper` (10 x the prior scale): when the data put the posterior of tau above it
+    // (effects on a raw scale, e.g. a mode at tau = 18 with tau ~ Half-N(0, 1)), a fixed cut drops most of the mass
+    // and BF10 was 4.18 instead of 1.20 (review round 2, finding N1). Extend u1 one unit at a time while the
+    // integrand there is still within e^-40 of the largest value seen, up to 60 units.
+    var gmax = -Infinity;
+    for (var uu = u0; uu <= u1; uu += 0.25) { var gv = G(uu); if (gv > gmax) gmax = gv; }
+    for (var ext = 0; ext < 60; ext++) { var g1 = G(u1); if (g1 > gmax) gmax = g1; if (!(g1 > gmax - 40)) break; u1 += 1; }
     var N = 1200, best = -Infinity, jb = 0, us = [];
     for (var j = 0; j <= N; j++) { var u = u0 + (u1 - u0) * j / N; us.push(u); var v = G(u); if (v > best) { best = v; jb = j; } }
     var lo = us[Math.max(0, jb - 1)], hi = us[Math.min(N, jb + 1)], mode = us[jb];
@@ -86,12 +95,40 @@
     var br = [];
     for (var b = Math.ceil(u0); b < u1; b++) br.push(b);
     [-0.3, -0.1, -0.03, -0.01, 0, 0.01, 0.03, 0.1, 0.3].forEach(function (o) { br.push(mode + o); });
+    // With many studies the posterior of tau is narrow even on the u scale (width ~ 1/sqrt(k)); cut around the mode
+    // in units of that width too, estimated from the curvature of G at the mode.
+    var dd = 1e-3, curv = (G(mode + dd) - 2 * M + G(mode - dd)) / (dd * dd);
+    if (curv < 0 && isFinite(curv)) {
+      var sw = 1 / Math.sqrt(-curv);
+      [0.25, 0.5, 1, 2, 4, 8, 16].forEach(function (m) { br.push(mode - m * sw, mode + m * sw); });
+    }
     br.push(u0, u1);
     br = br.filter(function (x) { return x >= u0 && x <= u1; }).sort(function (x, y) { return x - y; });
     var f = function (u) { return Math.exp(G(u) - M); };
+    // Rounding noise of exp(G - M): G is a sum of k terms of size ~|M|, so its absolute error is ~64 eps |M|; no
+    // tolerance below that relative level can be met, and asking for one only burns the evaluation budget.
+    var noise = Math.max(1e-13, 64 * 2.220446049250313e-16 * Math.abs(M));
+    // Adaptive Simpson for these O(1) pieces. Unlike _adaptiveSimpson (kept unchanged: it is exported and validated),
+    // the tolerance never falls below the rounding noise of the integrand (1e-13 of the piece), depth is at most 40
+    // and each integral may use at most 200,000 evaluations: with large k, G carries noise of ~1e-13 of |G|, and a
+    // tolerance that keeps halving below it can never be met, which recursed to the depth limit everywhere (review
+    // round 2: k = 2000 took over 5 minutes). Test: robma/tests/A11.test.cjs ("large k").
+    function piece(fn, a, b, tol, budget) {
+      function simp(fa, fm, fb, x, y) { return (y - x) / 6 * (fa + 4 * fm + fb); }
+      function rec(x, y, fx, fm, fy, whole, t, depth) {
+        var m = (x + y) / 2, lm = (x + m) / 2, rm = (m + y) / 2, flm = fn(lm), frm = fn(rm);
+        budget.n += 2;
+        var left = simp(fx, flm, fm, x, m), right = simp(fm, frm, fy, m, y), s = left + right;
+        if (depth <= 0 || budget.n > budget.max || Math.abs(s - whole) <= 15 * Math.max(t, noise * Math.abs(s)))
+          return s + (s - whole) / 15;
+        return rec(x, m, fx, flm, fm, left, t / 2, depth - 1) + rec(m, y, fm, frm, fy, right, t / 2, depth - 1);
+      }
+      var fa = fn(a), fb = fn(b), fm = fn((a + b) / 2); budget.n += 3;
+      return rec(a, b, fa, fm, fb, simp(fa, fm, fb, a, b), tol, 40);
+    }
     function integ(fn) {
-      var s = 0;
-      for (var i = 0; i + 1 < br.length; i++) if (br[i + 1] > br[i]) s += _adaptiveSimpson(fn, br[i], br[i + 1], 1e-13, 4);
+      var s = 0, budget = { n: 0, max: 200000 };
+      for (var i = 0; i + 1 < br.length; i++) if (br[i + 1] > br[i]) s += piece(fn, br[i], br[i + 1], 1e-13, budget);
       return s;
     }
     var tail0 = Math.exp(G(u0) - M);                 // ∫_{-∞}^{u0} for a flat g: exp(g(e^u0) + u0 - M)
@@ -139,7 +176,8 @@
 
     var lH0FE = logLik0(0);
     var fe = logLikMu(0), lH1FE = fe.l, emuH1FE = fe.m;
-    var SMALL = Math.min.apply(null, sei.map(Math.abs));   // smallest structural scale of the tau integrand
+    // smallest structural scale of the tau integrand (a loop: Math.min.apply has an engine argument-count limit)
+    var SMALL = Infinity; for (var si = 0; si < k; si++) { var sa = Math.abs(sei[si]); if (sa < SMALL) SMALL = sa; }
     var lH0RE = _logIntTau(function (t) { return logLik0(t * t) + logPriorTau(t); }, TAU, null, SMALL).log;
     var re = _logIntTau(function (t) { return logLikMu(t * t).l + logPriorTau(t); }, TAU, function (t) { return logLikMu(t * t).m; }, SMALL);
     var lH1RE = re.log, emuH1RE = re.mean;

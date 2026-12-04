@@ -47,6 +47,7 @@ cases <- list(
   ordinary   = list(c(0.2, 0.5, -0.1, 0.35), c(0.1, 0.2, 0.15, 0.12)),
   k1         = list(c(0.3), c(0.2)),
   wide       = list(c(0.5, -0.4), c(2, 3)),
-  null_tight = list(c(0, 0), c(1e-5, 1e-5)))
+  null_tight = list(c(0, 0), c(1e-5, 1e-5)),
+  raw_scale  = list(c(-120, 150, 80, -90, 200, -140, 110, 30), rep(5, 8)))   # review N1: tau mode ~18, beyond 10 x prior scale
 out <- lapply(cases, function(c) one(c[[1]], c[[2]]))
 cat(jsonlite::toJSON(out, auto_unbox = TRUE, digits = NA, pretty = TRUE), "\n")
