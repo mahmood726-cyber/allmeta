@@ -115,9 +115,13 @@
       const k = upper[i] - lower[i] + 1;
       let c = new Array(k).fill(0);
       if (ncen > 0) {
-        const cnt = ncen >= 1 ? Math.floor(ncen) : 1;        // R: 1:ncen
+        // R: 1:ncen. R's colon has floor(|to - from| + 1 + FLT_EPSILON) elements (so 1:5.999999999999999 has 6)
+        // and counts DOWN from 1 when ncen < 1 (1:1e-9 is c(1, 0)).
+        const FLT_EPSILON = 1.1920928955078125e-7;
+        const cnt = Math.floor(Math.abs(ncen - 1) + 1 + FLT_EPSILON);
+        const step = ncen >= 1 ? 1 : -1;
         const ct = [];
-        for (let j = 1; j <= cnt; j++) ct.push(TT[lower[i]] + j * (TT[upper[i]] - TT[lower[i]]) / (ncen + 1));
+        for (let m = 0; m < cnt; m++) { const j = 1 + step * m; ct.push(TT[lower[i]] + j * (TT[upper[i]] - TT[lower[i]]) / (ncen + 1)); }
         let m = 0;
         for (let j = lower[i]; j <= upper[i]; j++) {
           if (j + 1 > total) c[m] = ct.filter(x => TT[j] <= x).length;
