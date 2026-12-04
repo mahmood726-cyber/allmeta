@@ -97,6 +97,19 @@ test.describe('[B3] csv-upload parser refusals', () => {
     expect(r.warnings.join(' ')).toMatch(/CSV rejected: row 1 has more cells than the header/);
   });
 
+  test('B10 with a trailing-comma header: the empty column does not absorb the shifted cell', async ({ page }) => {
+    // Found by the independent review of #785: 'study,yi,sei,' let 'Smith, 2001,0.2,0.1' through as yi = 2001.
+    const parse = await parser(page);
+    const r = await parse('study,yi,sei,\nJones 1999,0.1,0.2,\nSmith, 2001,0.2,0.1', COLS_YI_SEI);
+    expect(r.rows).toEqual([]);
+    expect(r.warnings.join(' ')).toMatch(/CSV rejected: row 2 has more cells than the header \(4 vs 3\)/);
+  });
+
+  test('a near miss that names no other quantity still maps (es -> yi), as on main', async ({ page }) => {
+    const parse = await parser(page);
+    expect((await parse('study,es,sei\nA,0.2,0.1', COLS_YI_SEI)).rows).toEqual([{ study: 'A', yi: 0.2, sei: 0.1 }]);
+  });
+
   test('B10 controls: a quoted label and a trailing comma are still read', async ({ page }) => {
     const parse = await parser(page);
     const q = await parse('study,p\n"Smith, 2001",0.01', COLS_P);

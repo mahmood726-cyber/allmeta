@@ -31,6 +31,16 @@
     ['v', 'vi', 'var', 'variance'],
     ['y', 'yi', 'te', 'est', 'estimate', 'effect'],
   ];
+  // Headers that name a definite quantity of their own. Only these are refused when they are a
+  // near miss of a different number column ("vi" for "sei", "p" for "yi", "sd" for "se"); any
+  // other near miss ("es" for "yi", "yr" for "year", "tot" for "total") keeps the fuzzy map
+  // with its warning, as before.
+  var _KNOWN = ['p', 'pval', 'pvalue', 'sd', 'sdi', 'n', 'ni', 'df', 'z', 't', 'w', 'wi', 'weight',
+    'lo', 'hi', 'lower', 'upper', 'lcl', 'ucl', 'cilb', 'ciub', 'ci', 'year', 'k', 'tau', 'tau2', 'i2', 'q'];
+  function _knownQuantity(h) {
+    h = _norm(h);
+    return _KNOWN.indexOf(h) >= 0 || _SAME.some(function (g) { return g.indexOf(h) >= 0; });
+  }
   function _sameQuantity(a, b) {
     a = _norm(a); b = _norm(b);
     if (a === b) return true;
@@ -160,10 +170,11 @@
       if (bestCol && bestDist <= 2) {
         // A number column is only matched by its own name (give or take case and anything
         // that is not a letter or digit: "SEI", "se_i") or another name of the same quantity ("se" for "sei").
-        // Any other near miss is a different quantity as often as a typo: "vi" (variances) is
-        // 2 edits from "sei" (standard errors), "p" from "yi", and mapping them analysed the
-        // wrong numbers behind a one-line warning. Refuse the file and say what to rename.
-        if ((bestCol.type === 'float' || bestCol.type === 'int') && !_sameQuantity(h, bestCol.name)) {
+        // A near miss that names a different known quantity is refused: "vi" (variances) is
+        // 2 edits from "sei" (standard errors), "p" from "yi", "sd" from "se", and mapping them
+        // analysed the wrong numbers behind a one-line warning. Other near misses ("es" for
+        // "yi", "yr" for "year") keep the fuzzy map and its warning.
+        if ((bestCol.type === 'float' || bestCol.type === 'int') && !_sameQuantity(h, bestCol.name) && _knownQuantity(h)) {
           warnings.push('CSV rejected: header "' + h + '" is not the "' + bestCol.name + '" column this page reads. ' +
             _scaleHint(h, bestCol.name) + 'Rename the header to "' + bestCol.name + '" only if the column holds ' +
             bestCol.name + '; nothing was loaded.');
@@ -194,11 +205,15 @@
     // would shift every later cell left (yi=2001, vi=0.04). Refuse the whole
     // file, like a duplicate header, rather than silently dropping the excess.
     // A trailing empty cell (trailing comma) is not data and stays accepted.
+    // Trailing empty headers (a trailing comma) are not columns: without this, the empty
+    // column absorbed the extra cell of "Smith, 2001,0.2,0.1" and the shifted row passed.
+    var width = rawHeaders.length;
+    while (width > 0 && rawHeaders[width - 1] === '') width--;
     for (var rr = 1; rr < matrix.length; rr++) {
-      var extra = matrix[rr].slice(rawHeaders.length);
+      var extra = matrix[rr].slice(width);
       if (extra.some(function (c) { return String(c).trim() !== ''; })) {
         warnings.push('CSV rejected: row ' + rr + ' has more cells than the header (' +
-          matrix[rr].length + ' vs ' + rawHeaders.length + '). Quote text that contains commas ' +
+          matrix[rr].length + ' vs ' + width + '). Quote text that contains commas ' +
           '("Smith, 2001"), use commas between fields and "." as the decimal point.');
         return { headers: rawHeaders, rows: [], warnings: warnings };
       }
