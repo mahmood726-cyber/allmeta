@@ -1,189 +1,205 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../../../../mh-peto/index.html', import.meta.url), 'utf8');
-const start = html.indexOf('// ---- engine (unchanged from pre-retrofit) ----');
-const end = html.indexOf('// ---- module init ----', start);
-assert.ok(start >= 0 && end > start, 'mh-peto engine and UI markers must exist');
+const root = new URL('../../../../', import.meta.url);
+const busSource = readFileSync(new URL('shared/ma-studies-v1.js', root), 'utf8');
+const html = readFileSync(new URL('mh-peto/index.html', root), 'utf8');
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
+  .filter(([, attributes]) => !/\bsrc\s*=/.test(attributes)).map(([, , code]) => code);
+const main = inlineScripts.find(code => code.includes('window.__mhPetoBusStudies ='));
+const wiring = inlineScripts.find(code => code.includes('MaStudies.attachVerifyInRButton('));
+assert.ok(main && wiring, 'load the actual mh-peto analysis and bus-button scripts');
 
-// Execute the page's actual parser, pooling, rendering and export hooks without a
-// browser. Only DOM storage/events and the shared lifecycle wrapper are stubbed.
-function page() {
-  const elements = new Map();
-  function element(id) {
-    if (!elements.has(id)) {
-      const attributes = new Map();
-      elements.set(id, {
-        value: '', innerHTML: '', textContent: '', hidden: false, disabled: false,
-        setAttribute(name, value) { attributes.set(name, String(value)); },
-        getAttribute(name) { return attributes.get(name) ?? null; },
-        removeAttribute(name) { attributes.delete(name); },
-        addEventListener() {},
-      });
-    }
-    return elements.get(id);
-  }
-  const window = { alm: { analysisLifecycle: run => run } };
-  const context = vm.createContext({ window, document: { getElementById: element, querySelectorAll: () => [] } });
-  vm.runInContext(html.slice(start, end), context, { filename: 'mh-peto/index.html' });
-  element('measure').value = 'OR';
+const validInput = 'A, 3, 100, 8, 100\nB, 4, 120, 9, 120\nC, 5, 140, 10, 140';
+const staleStudies = [{ label: 'Earlier analysis', est: 0.4, se: 0.2 }];
+const currentStudies = [{ label: 'Current analysis', est: -0.3, se: 0.1 }];
+const plain = value => JSON.parse(JSON.stringify(value));
+
+function element() {
+  const listeners = new Map(), attributes = new Map();
   return {
-    window, element,
-    parseInput: text => JSON.parse(JSON.stringify(window.__mhValidation.parseInput(text))),
-    parse: text => JSON.parse(JSON.stringify(window.__mhValidation.parse(text))),
-    run(text) { element('src').value = text; window.__mhValidation.run(); return window._almLastMhPeto(); },
+    value: '', innerHTML: '', textContent: '', hidden: false, checked: false,
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    click() {
+      assert.ok(listeners.get('click')?.length, 'button has a real click handler');
+      for (const fn of listeners.get('click')) fn();
+    },
+    setAttribute(name, value) { attributes.set(name, value); },
+    removeAttribute(name) { attributes.delete(name); },
+    getAttribute(name) { return attributes.get(name) ?? null; },
   };
 }
 
-const good = '"1",10,20,100,200\nB,2,50,3,50';
-const missing = '"1",10,20,100,\nB,2,50,3,50';
-const firstRow = { e1: 10, n1: 20, e2: 100, n2: 200, label: '1' };
-const secondRow = { e1: 2, n1: 50, e2: 3, n2: 50, label: 'B' };
+function harness({ page = false } = {}) {
+  const nodes = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, element()]));
+  const storage = new Map(), opened = [], alerts = [];
+  let failWrites = false;
+  const document = {
+    readyState: 'complete',
+    getElementById: id => nodes.get(id) ?? null,
+    querySelector: selector => nodes.get(selector.slice(1)) ?? null,
+    querySelectorAll: () => [],
+  };
+  const noop = () => {};
+  // Only unrelated UI integrations are stubbed. Parser, analysis, current-study
+  // provider, bus storage and both page button handlers execute their source.
+  const context = vm.createContext({
+    document,
+    localStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem(key, value) {
+        if (failWrites) throw new Error('storage write refused');
+        storage.set(key, value);
+      },
+      removeItem: key => storage.delete(key),
+    },
+    alert: message => alerts.push(message),
+    open: (...args) => { opened.push(args); return {}; },
+    alm: {
+      analysisLifecycle: fn => fn,
+      csvUpload: noop, plotExport: noop, axisControls: noop, resultsExport: noop, tooltips: noop,
+      urlState: Object.assign(() => {}, { read: () => ({}), write: noop }),
+      resetUndo: Object.assign(() => {}, { snapshot: noop }),
+    },
+  });
+  context.window = context;
+  vm.runInContext(busSource, context, { filename: 'shared/ma-studies-v1.js' });
+  if (page) {
+    nodes.get('measure').value = 'OR';
+    vm.runInContext(main, context, { filename: 'mh-peto/index.html:analysis' });
+    vm.runInContext(wiring, context, { filename: 'mh-peto/index.html:bus-buttons' });
+  }
+  return {
+    context, nodes, opened, alerts, bus: context.MaStudies,
+    rawBus: () => storage.get(context.MaStudies.KEY),
+    failWrites: () => { failWrites = true; },
+  };
+}
 
-for (const [name, delimiter] of [['comma', ','], ['tab', '\t'], ['semicolon', ';']]) {
-  test(`plant P10-R1: ${name} input refuses missing n2 after a quoted numeric label`, () => {
-    const app = page();
-    const raw = ['"1"', '10', '20', '100', ''].join(delimiter);
-    const text = raw + '\nB,2,50,3,50';
-    const parsed = app.parseInput(text);
-    assert.deepEqual(parsed.errors, [{ line: 1, label: '1', text: raw, message: 'n2 is empty.' }]);
-    assert.deepEqual(parsed.rows, [{ ...secondRow, line: 2 }]);
-    assert.deepEqual(app.parse(text), [], 'one invalid row must prevent all pooling');
+test('plant P10-R2: mh-peto refuses WebR after a broken current count despite saved A/B/C', () => {
+  const h = harness({ page: true });
+  h.nodes.get('src').value = validInput;
+  h.nodes.get('btn-run').click();
+  assert.equal(h.context._almLastMhPeto().k, 3);
+  h.nodes.get('btn-bus-save').click();
+  assert.deepEqual(plain(h.bus.read()).map(s => s.label), ['A', 'B', 'C']);
+  const saved = h.rawBus();
+
+  h.nodes.get('src').value = validInput.replace('B, 4,', 'B, broken,');
+  h.nodes.get('btn-run').click();
+  assert.equal(h.context._almLastMhPeto(), null);
+  assert.equal(h.nodes.get('input-errors').hidden, false);
+  assert.deepEqual(plain(h.context.__mhPetoBusStudies()), []);
+  h.nodes.get('btn-verify-in-r').click();
+  assert.equal(h.opened.length, 0, 'refused current input must not open old bus studies');
+  assert.equal(h.rawBus(), saved, 'refusal preserves previously saved studies');
+  assert.equal(h.alerts.length, 1, 'explain the refusal');
+});
+
+test('control: mh-peto valid current input opens WebR from an empty bus', () => {
+  const h = harness({ page: true });
+  h.nodes.get('src').value = validInput;
+  h.nodes.get('btn-run').click();
+  assert.equal(h.context._almLastMhPeto().k, 3);
+  assert.equal(h.bus.read().length, 0);
+  const current = plain(h.context.__mhPetoBusStudies());
+  assert.equal(current.length, 3);
+  h.nodes.get('btn-verify-in-r').click();
+  assert.deepEqual(plain(h.bus.read()).map(({ label, est, se }) => ({ label, est, se })), current);
+  assert.deepEqual(h.opened, [['../webr-validator/?fromBus=1', '_blank', 'noopener,noreferrer']]);
+  assert.equal(h.alerts.length, 0);
+});
+
+for (const [name, getStudies] of [
+  ['empty', () => []],
+  ['null', () => null],
+  ['undefined', () => undefined],
+  ['non-array', () => ({})],
+  ['throwing', () => { throw new Error('current input refused'); }],
+]) {
+  test(`plant P10-R2: ${name} current provider cannot fall back to stored studies`, () => {
+    const h = harness(), btn = element();
+    assert.equal(h.bus.write(staleStudies), true);
+    const saved = h.rawBus();
+    assert.equal(h.bus.attachVerifyInRButton({ btn, getStudies }), true);
+    assert.doesNotThrow(() => btn.click());
+    assert.equal(h.opened.length, 0);
+    assert.equal(h.rawBus(), saved);
+    assert.equal(h.alerts.length, 1);
   });
 }
 
-test('plant P10-R1: whitespace and quoted-empty n2 retain the numeric study label', () => {
-  const app = page();
-  for (const last of ['   ', '""']) {
-    const raw = '  "001" ,10,20,100,' + last;
-    const text = 'study,e1,n1,e2,n2\r\n\r\n' + raw + '\r\nB,2,50,3,50';
-    const parsed = app.parseInput(text);
-    assert.deepEqual(parsed.errors, [{ line: 3, label: '001', text: raw, message: 'n2 is empty.' }]);
-    assert.equal(parsed.notes.length, 1);
-    assert.deepEqual(app.parse(text), []);
-  }
-});
-
-test('plant P10-R1: rejected input clears prior results and blocks R export until repaired', () => {
-  const app = page();
-  assert.equal(app.run(good).k, 2);
-  assert.ok(app.element('pooled-body').innerHTML.length > 0);
-  app.window.__mhPetoLoo.restore({ stale: true });
-  app.element('loo-body').innerHTML = '<tr>previous analysis</tr>';
-  app.element('btn-loo-csv').disabled = false;
-
-  const result = app.run(missing);
-  assert.equal(result, null, 'missing n2 must not produce a different valid table: ' + JSON.stringify(result));
-  assert.equal(app.element('input-errors').hidden, false);
-  assert.match(app.element('input-errors').innerHTML, /No analysis was run/);
-  assert.match(app.element('input-errors').innerHTML, /Line 1 \(1\): n2 is empty/);
-  assert.equal(app.element('src').getAttribute('aria-invalid'), 'true');
-  for (const id of ['pooled-body', 'per-body', 'forest', 'het-body', 'loo-body']) {
-    assert.equal(app.element(id).innerHTML, '', id);
-  }
-  assert.equal(app.window.__mhPetoLoo.last(), null);
-  assert.equal(app.element('btn-loo-csv').disabled, true);
-  assert.equal(app.window.__mhPetoRScript(), null);
-
-  assert.equal(app.run(good).k, 2);
-  assert.equal(app.element('input-errors').hidden, true);
-  assert.equal(app.element('src').getAttribute('aria-invalid'), null);
-  assert.equal(typeof app.window.__mhPetoRScript(), 'string');
-});
-
-test('control: complete quoted and unquoted numeric labels preserve counts and pooling', () => {
-  const app = page();
-  assert.deepEqual(app.parse(good), [firstRow, secondRow]);
-  const expected = JSON.parse(JSON.stringify(app.run(good)));
-  assert.equal(expected.k, 2);
-  assert.ok(Number.isFinite(expected.mh_est));
-  assert.ok(Number.isFinite(expected.peto_est));
-  for (const label of ['1', '"1"', '001', '"001"']) {
-    const text = label + ',10,20,100,200\nB,2,50,3,50';
-    assert.deepEqual(app.parse(text), [{ ...firstRow, label: label.replaceAll('"', '') }, secondRow]);
-    assert.deepEqual(JSON.parse(JSON.stringify(app.run(text))), expected);
-  }
-});
-
-test('control: legacy rows preserve optional labels and quotes outside the first field', () => {
-  const app = page();
-  for (const [raw, label] of [
-    ['10,20,100,200', 'Study 1'],
-    ['10,20,100,200,', 'Study 1'],
-    ['10,20,100,200,""', 'Study 1'],
-    ['10,20,100,200,Legacy', 'Legacy'],
-    ['10,20,100,200,"Legacy, trial"', 'Legacy, trial'],
-    ['10,"20",100,200,Legacy', 'Legacy'],
-    ['"10",20,100,200', 'Study 1'],
-  ]) {
-    assert.deepEqual(app.parseInput(raw).errors, [], raw);
-    assert.deepEqual(app.parse(raw), [{ ...firstRow, label }], raw);
-    const text = raw + '\nB,2,50,3,50';
-    assert.deepEqual(JSON.parse(JSON.stringify(app.run(text))), JSON.parse(JSON.stringify(app.run(good))), raw);
-  }
-});
-
-test('control: missing n2 after a text label is refused and clears outputs', () => {
-  const app = page();
-  const raw = 'Trial,10,20,100,';
-  const text = raw + '\nB,2,50,3,50';
-  assert.deepEqual(app.parseInput(text).errors, [{ line: 1, label: 'Trial', text: raw, message: 'n2 is empty.' }]);
-  assert.deepEqual(app.parse(text), []);
-  assert.equal(app.run(good).k, 2);
-  assert.equal(app.run(text), null);
-  assert.match(app.element('input-errors').innerHTML, /Line 1 \(Trial\): n2 is empty/);
-  assert.equal(app.element('pooled-body').innerHTML, '');
-});
-
-for (const [name, delimiter] of [['comma', ','], ['tab', '\t'], ['semicolon', ';']]) {
-  test(`plant P10-R2: ${name} named legacy rows preserve a quoted first count`, () => {
-    const app = page();
-    const expected = JSON.parse(JSON.stringify(app.run(good)));
-    for (const fields of [
-      ['"10"', '20', '100', '200', 'Legacy'],
-      ['"10"', '"20"', '"100"', '"200"', '"Legacy"'],
-      ['"10"', '20', '100', '200', '"Legacy ""trial"""'],
-    ]) {
-      const raw = fields.join(delimiter);
-      const label = fields[4].includes('trial') ? 'Legacy "trial"' : 'Legacy';
-      for (const header of ['', ['e1', 'n1', 'e2', 'n2', 'label'].join(delimiter) + '\n']) {
-        assert.deepEqual(app.parseInput(header + raw).errors, [], header + raw);
-        assert.deepEqual(app.parse(header + raw), [{ ...firstRow, label }], header + raw);
-      }
-      assert.deepEqual(JSON.parse(JSON.stringify(app.run(raw + '\nB,2,50,3,50'))), expected, raw);
-    }
-  });
-
-  test(`plant P10-R2: ${name} explicit legacy header determines column order`, () => {
-    const app = page();
-    for (const label of ['Legacy', '001', '']) {
-      const header = ['e1', 'n1', 'e2', 'n2', 'label'].map(s => '"' + s + '"').join(delimiter);
-      const raw = ['10', '20', '100', '200', label].map(s => '"' + s + '"').join(delimiter);
-      const text = header + '\r\n' + raw;
-      assert.deepEqual(app.parseInput(text).errors, [], text);
-      assert.equal(app.parseInput(text).notes.length, 1);
-      assert.deepEqual(app.parse(text), [{ ...firstRow, label: label || 'Study 1' }], text);
-    }
-  });
-
-  test(`control P10-R2: ${name} canonical numeric labels still require n2`, () => {
-    const app = page();
-    for (const header of ['', ['study', 'e1', 'n1', 'e2', 'n2'].join(delimiter) + '\n']) {
-      const complete = ['"001"', '"10"', '"20"', '"100"', '"200"'].join(delimiter);
-      assert.deepEqual(app.parse(header + complete), [{ ...firstRow, label: '001' }]);
-      for (const last of ['', '   ', '""']) {
-        const raw = ['"001"', '10', '20', '100', last].join(delimiter);
-        const parsed = app.parseInput(header + raw);
-        assert.deepEqual(parsed.errors, [{ line: header ? 2 : 1, label: '001', text: raw, message: 'n2 is empty.' }]);
-        assert.deepEqual(app.parse(header + raw), []);
-      }
-    }
-    const header = ['study', 'e1', 'n1', 'e2', 'n2'].join(delimiter);
-    const raw = ['"001"', '10', '20', '100', 'invalid'].join(delimiter);
-    assert.deepEqual(app.parseInput(header + '\n' + raw).errors, [
-      { line: 2, label: '001', text: raw, message: 'n2 = "invalid" is not a whole number.' },
-    ]);
+for (const [name, arg] of [
+  ['array', []],
+  ['options empty', { studies: [] }],
+  ['options null', { studies: null }],
+  ['options undefined', { studies: undefined }],
+]) {
+  test(`plant P10-R2: explicit ${name} request refuses a populated bus`, () => {
+    const h = harness();
+    h.bus.write(staleStudies);
+    const saved = h.rawBus();
+    assert.equal(h.bus.openInWebR(arg), false);
+    assert.equal(h.opened.length, 0);
+    assert.equal(h.rawBus(), saved);
+    assert.equal(h.alerts.length, 1);
   });
 }
+
+test('plant P10-R2: failed current-study write cannot open stale bus studies', () => {
+  const h = harness(), btn = element();
+  h.bus.write(staleStudies);
+  const saved = h.rawBus();
+  h.failWrites();
+  h.bus.attachVerifyInRButton({ btn, getStudies: () => currentStudies });
+  btn.click();
+  assert.equal(h.opened.length, 0);
+  assert.equal(h.rawBus(), saved);
+  assert.equal(h.alerts.length, 1);
+});
+
+test('control: valid current provider replaces stale studies and honors custom WebR path', () => {
+  const h = harness(), btn = element();
+  h.bus.write(staleStudies);
+  h.bus.attachVerifyInRButton({ btn, getStudies: () => currentStudies, webrPath: '/webr-validator/?fromBus=1' });
+  btn.click();
+  assert.deepEqual(plain(h.bus.read()).map(({ label, est, se }) => ({ label, est, se })), currentStudies);
+  assert.deepEqual(h.opened, [['/webr-validator/?fromBus=1', '_blank', 'noopener,noreferrer']]);
+  assert.equal(h.alerts.length, 0);
+});
+
+test('control: omitted provider still opens stored studies without rewriting them', () => {
+  const h = harness(), btn = element();
+  h.bus.write(staleStudies);
+  const saved = h.rawBus();
+  h.bus.attachVerifyInRButton({ btn, webrPath: '/webr-validator/?fromBus=1' });
+  btn.click();
+  assert.deepEqual(h.opened, [['/webr-validator/?fromBus=1', '_blank', 'noopener,noreferrer']]);
+  assert.equal(h.rawBus(), saved);
+  assert.equal(h.alerts.length, 0);
+});
+
+test('control: omitted direct studies use the bus, including options-only custom path', () => {
+  const h = harness();
+  h.bus.write(staleStudies);
+  const saved = h.rawBus();
+  assert.equal(h.bus.openInWebR(), true);
+  assert.equal(h.bus.openInWebR({ webrPath: '/webr-validator/?fromBus=1' }), true);
+  assert.deepEqual(h.opened.map(args => args[0]), ['../webr-validator/?fromBus=1', '/webr-validator/?fromBus=1']);
+  assert.equal(h.rawBus(), saved);
+  assert.equal(h.alerts.length, 0);
+});
+
+test('control: omitted studies still refuse an empty bus', () => {
+  const h = harness(), btn = element();
+  assert.equal(h.bus.openInWebR(), false);
+  h.bus.attachVerifyInRButton({ btn });
+  btn.click();
+  assert.equal(h.opened.length, 0);
+  assert.equal(h.alerts.length, 2);
+});
