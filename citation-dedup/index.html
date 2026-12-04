@@ -208,13 +208,15 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
     function firstAuthorSurname(authors) {
       if (!authors) return "";
-      // authors: semicolon- or ampersand-separated; take first; surname = token
-      // before comma, else the longest alphabetic token (>=2) so initials-first
-      // ("Smith JA") and initials-last ("J Smith") both yield the surname
-      const first = authors.split(/[;&]/)[0].trim();
-      if (!first) return "";
-      if (first.includes(",")) return first.split(",")[0].trim().toLowerCase();
-      const toks = first.toLowerCase().match(/[a-z]{2,}/g) || [];
+      // authors: semicolon- or ampersand-separated; take first. A comma is either
+      // "Surname, Given" or a Vancouver author separator ("INGRAM O, PELL V"), so
+      // keep only the text before it, then take the longest letter token (>=2) so
+      // initials-first ("Smith JA"), initials-last ("J Smith"), "Smith, John" and
+      // "INGRAM O, PELL V" all yield the surname. (The text before the comma used
+      // to be returned whole: "ingram o"; KNOWN_BUGS B25 e.)
+      let first = authors.split(/[;&]/)[0].trim();
+      if (first.includes(",")) first = first.split(",")[0];
+      const toks = first.toLowerCase().match(/\p{L}{2,}/gu) || [];
       return toks.reduce((b, t) => (t.length > b.length ? t : b), "");
     }
 
