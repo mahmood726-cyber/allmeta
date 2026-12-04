@@ -446,7 +446,10 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     document.getElementById("btn-run").addEventListener("click", () => {
       const text = document.getElementById("input").value;
       const format = document.getElementById("format").value;
-      const threshold = parseFloat(document.getElementById("threshold").value) || 0.85;
+      // A typed 0 is a valid threshold: only an empty/non-numeric field falls back to the 0.85 default
+      // (`|| 0.85` turned 0 into 0.85 silently; KNOWN_BUGS B25 b).
+      const thrRaw = parseFloat(document.getElementById("threshold").value);
+      const threshold = Number.isFinite(thrRaw) ? thrRaw : 0.85;
       const yearTol = parseInt(document.getElementById("year-tol").value, 10) || 0;
       const requireAuthor = document.getElementById("req-author").value;
       const records = parseInput(text, format);
