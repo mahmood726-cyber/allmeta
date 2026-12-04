@@ -1013,11 +1013,12 @@ function deriveMAPBinary(w, confLevel) {
   // yi = logit(rate_i), vi = 1/(events_i * (1 - rate_i/n_i)) approximately
   const yi = [], vi = [];
   for (const s of studies) {
-    // Add 0.5 continuity correction if needed
-    const e = s.events === 0 ? 0.5 : (s.events === s.n ? s.n - 0.5 : s.events);
-    const p = e / s.n;
-    const logitP = Math.log(p / (1 - p));
-    const v = 1 / (s.n * p * (1 - p));
+    // metafor escalc("PLO") defaults (add = 1/2, to = "only0"): a study with 0 or all events gets 0.5 added
+    // to its events AND its non-events (n + 1); other studies are not corrected.
+    const a = (s.events === 0 || s.events === s.n) ? 0.5 : 0;
+    const xi = s.events + a, ni = s.n + 2 * a;
+    const logitP = Math.log(xi / (ni - xi));
+    const v = 1 / xi + 1 / (ni - xi);
     yi.push(logitP);
     vi.push(v);
   }
@@ -2633,7 +2634,7 @@ function exportRCode() {
   L.push('# Generated: ' + new Date().toISOString());
   L.push('# Recomputes the numbers this page displays in "Quick normal approximation" mode from the same studies');
   L.push('# and settings, and prints each next to the page value. The pool is metafor rma(method = "REML") on');
-  L.push('# ' + (isBin ? 'logit event rates (0.5 added to the events of a study with 0 or all events)' : 'study means with variance sd^2 / n') + ';');
+  L.push('# ' + (isBin ? 'escalc("PLO") logit event rates (its default: 0.5 added to events and non-events of a study with 0 or all events)' : 'study means with variance sd^2 / n') + ';');
   L.push('# the predictive variance (tau^2 + SE^2), the ESS and the robust-mixture (Morita-type) ESS are the page\'s');
   L.push('# published formulas, written here in base R. For the RBesT-model prior switch Method to "RBesT model"');
   L.push('# and export again (that script needs RBesT).');
@@ -2642,8 +2643,7 @@ function exportRCode() {
   if (isBin) {
     L.push('r <- ' + vec(S.map(s => s.events)) + '   # events');
     L.push('n <- ' + vec(S.map(s => s.n)) + '   # patients');
-    L.push('e <- ifelse(r == 0, 0.5, ifelse(r == n, n - 0.5, r)); p <- e / n');
-    L.push('yi <- log(p / (1 - p)); vi <- 1 / (n * p * (1 - p))');
+    L.push('es <- escalc("PLO", xi = r, ni = n); yi <- as.numeric(es$yi); vi <- as.numeric(es$vi)');
   } else {
     L.push('m  <- ' + vec(S.map(s => s.mean)) + '   # means');
     L.push('sd <- ' + vec(S.map(s => s.sd)) + '   # SDs');
