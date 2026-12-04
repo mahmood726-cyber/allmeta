@@ -155,16 +155,20 @@
       var d = data.some(function (x) { return x.t.indexOf("\t") >= 0 || /^\t|\t$/.test(x.r); }) ? "\t"
         : (!(opts && opts.semicolon === false) && data.length && data.slice(data.length > 1 ? 1 : 0).every(function (x) { return x.t.indexOf(";") >= 0; }) ? ";" : ",");
       if (d === "\t") data.forEach(function (x) { x.t = x.r; });
+      // out.quoted[i]: field i was quoted. out.junk: text followed a closing quote ('"0.2"3'),
+      // which is malformed and refused (it used to be glued on: '"0.2"3' read as 0.23).
       function split(s) {
-        var out = [], f = "", q = false;
+        var out = [], f = "", q = false, wasQ = false;
+        out.quoted = []; out.junk = false;
+        function push() { out.push(f.trim()); out.quoted.push(wasQ); f = ""; wasQ = false; }
         for (var k = 0; k < s.length; k++) {
           var c = s.charAt(k);
-          if (q) { if (c === '"' && s.charAt(k + 1) === '"') { f += '"'; k++; } else if (c === '"') q = false; else f += c; }
-          else if (c === '"' && f.trim() === "") { f = ""; q = true; }
-          else if (c === d) { out.push(f.trim()); f = ""; }
-          else f += c;
+          if (q) { if (c === '"' && s.charAt(k + 1) === '"') { f += '"'; k++; } else if (c === '"') { q = false; wasQ = true; } else f += c; }
+          else if (c === '"' && !wasQ && f.trim() === "") { f = ""; q = true; }
+          else if (c === d) push();
+          else { if (wasQ && c.trim() !== "") out.junk = true; f += c; }
         }
-        out.push(f.trim()); return out;
+        push(); return out;
       }
       function num(s) {
         var v = String(s == null ? "" : s).trim();
@@ -188,6 +192,9 @@
           // ...and none of them starts like a number or is a missing-value code: "0.2junk" or "N/A" on line 1 is an
           // unreadable DATA row and is refused with its line, not dropped as a header (lane adjud 2026-11-13).
           cols.every(function (cl, m) { return !cl.num || (!/^[+-]?\.?\d/.test(c[m] || "") && !/^(NA|N\/A|NaN|\.)$/i.test(c[m] || "")); })) return;
+        if (c.junk) { errors.push("Line " + x.n + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); return; }
+        // A quoted last field is taken as written: '"2020, cohort A"' is a label, not a shifted row.
+        var lastQuoted = c.quoted[cols.length - 1] === true && c.length === cols.length;
         var last = cols[cols.length - 1];
         if (c.length > cols.length && last.rest && !isFinite(num(c[cols.length - 1]))) c = c.slice(0, cols.length - 1).concat([c.slice(cols.length - 1).join(d === "," ? ", " : d)]);
         if (c.length > cols.length) {
@@ -200,7 +207,7 @@
           if (!cl.num) {
             r[cl.name] = v;
             if (!v && !cl.opt) bad.push(cl.name + " is empty");
-            if (cl.rest && /[.,]/.test(v) && isFinite(num(v.split(/\s*,\s*/)[0]))) bad.push(cl.name + " \"" + v.slice(0, 20) + "\" is a number: a decimal comma or an extra column shifted this row");
+            if (cl.rest && !(lastQuoted && m === cols.length - 1) && /[.,]/.test(v) && isFinite(num(v.split(/\s*,\s*/)[0]))) bad.push(cl.name + " \"" + v.slice(0, 20) + "\" is a number: a decimal comma or an extra column shifted this row");
             return;
           }
           if (v === "" || /^(NA|NaN|\.)$/i.test(v)) { r[cl.name] = NaN; if (!cl.opt) bad.push(cl.name + " is missing"); return; }
