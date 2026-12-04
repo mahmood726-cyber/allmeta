@@ -132,4 +132,20 @@ Not claimed: the HKSJ floor (metafor has it as `test="adhoc"`; this is parity).
 
 ## Amendments
 
-(none yet)
+- A1 (4 Dec 2026, after the first oracle run). The first run used `rma()` with default control. 536 of 749 fitted
+  specifications agreed on every per-specification check (5308 / 6025 checks); every disagreeing specification was a REML, ML or PM fit, with tau2 differing by up to 4.6e-3 (relative),
+  which pushed estimates, SEs and -log10 p past 1e-6. Root cause: metafor's default convergence settings. PM uses
+  `uniroot(tol = .Machine$double.eps^0.25)` (about 1.2e-4) and REML/ML use Fisher scoring with `threshold = 1e-5`.
+  Independent check on dat.bcg (OR, all 13 trials, PM): the default fit gives tau2 = 0.341176212155, which leaves the PM
+  estimating equation (generalised Q - (k-1)) at 7.5e-4. `uniroot(tol = 1e-15)` gives 0.341205102178, and so does
+  `control = list(tol = 1e-12)`; the app gives 0.3412051021778679. The oracle's reference fit now uses
+  `control = list(tol = 1e-12, threshold = 1e-12, maxiter = 1000)`. The default-control fit is still recorded for each
+  specification (`naive`). Affects the per-specification estimate, se, ci, tau2 and -log10 p checks, and through them
+  the metrics. Tolerances unchanged.
+- A2 (4 Dec 2026, added after seeing the A1 result, so post hoc rather than pre-registered). New beats-R candidate
+  B4: with default control, metafor's REML/ML/PM tau2 is off the root of its own estimating equation by more than the
+  1e-6 / 1e-5 relative tolerance in some specifications, while the app solves the equation to machine precision.
+  Shown by evaluating the estimating equations (PM: generalised Q = k - 1; REML/ML: score = 0) directly in the test,
+  which does not depend on either implementation.
+- A3 (4 Dec 2026). B2 (R errors or non-convergence) was not observed: with either control setting, `rma()` returned
+  a fit for every specification with k >= 2 in the corpus (0 r_error). B2 is reported as not shown.
