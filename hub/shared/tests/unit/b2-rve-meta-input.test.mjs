@@ -132,6 +132,9 @@ test('#419 plant: a leading "# comment" line is refused at line 1, and a later b
 test('#419 control: ordinary leading text is refused the same way', () => {
   assert.throws(() => E.parseStudies('comment\n' + csv(ordinary)), error =>
     error.userFacing === true && /^Line 1: needs at least 3/.test(error.message));
+});
+
+test('#419 plant: a lone "# note" is refused at line 1, not reported as "no data rows"', () => {
   assert.throws(() => E.parseStudies('# note'), error =>
     error.message === 'Line 1: needs at least 3 comma-separated columns (cluster, yi, vi); found 1.');
 });
@@ -184,7 +187,8 @@ for (const [name, d] of [['tab', '\t'], ['comma', ','], ['semicolon', ';']]) {
     assert.equal(parsed.delimiter, name);
     assert.deepEqual(parsed.rows, two('Study 12" follow-up'));
   });
-  test(`#424 control: ${name} field-start quotes, escapes and outer whitespace`, () => {
+  // A quoted tab in the label: a plant for comma/semicolon, a control for tab.
+  test(`#424 ${name === 'tab' ? 'control' : 'plant'}: ${name} field-start quotes, escapes and outer whitespace`, () => {
     const parsed = E.parseStudies(twoInput('  "Study ""12""\tfollow-up"  ', d));
     assert.equal(parsed.delimiter, name);
     assert.deepEqual(parsed.rows, two('Study "12"\tfollow-up'));

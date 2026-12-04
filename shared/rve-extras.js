@@ -29,15 +29,30 @@
   // ----- Parsing -------------------------------------------------------------
 
   function sniffDelimiter(line) {
-    if (line.indexOf("\t") >= 0) return "\t";
-    // Count delimiters outside double quotes.
-    var inQ = false, semi = 0, comma = 0;
-    for (var i = 0; i < line.length; i++) {
-      var ch = line.charAt(i);
-      if (ch === '"') inQ = !inQ;
-      else if (!inQ && ch === ";") semi++;
-      else if (!inQ && ch === ",") comma++;
+    // Count each candidate delimiter outside quoted fields, using splitLine's
+    // rules for that delimiter (a quote opens a field only at the field start;
+    // "" is an escaped quote). A tab inside a quoted CSV label therefore does
+    // not make the line look like TSV, and a literal quote inside an unquoted
+    // TSV label does not hide the tabs after it (B21, from draft PR #424).
+    function count(delim) {
+      var n = 0, inQ = false, quoted = false, atStart = true;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line.charAt(i);
+        if (inQ) {
+          if (ch === '"') {
+            if (line.charAt(i + 1) === '"') { i++; continue; }
+            inQ = false;
+          }
+          continue;
+        }
+        if (ch === '"' && !quoted && atStart) { inQ = true; quoted = true; continue; }
+        if (ch === delim) { n++; quoted = false; atStart = true; continue; }
+        if (ch.trim() !== "") atStart = false;
+      }
+      return n;
     }
+    var tab = count("\t"), semi = count(";"), comma = count(",");
+    if (tab > 0) return "\t";
     if (semi > 0 && semi >= comma) return ";";
     return ",";
   }
@@ -122,10 +137,41 @@
     var data = [];
     for (var i = 0; i < lines.length; i++) {
       var raw = lines[i];
-      if (!raw.trim() || raw.trim().charAt(0) === "#") continue;
+      // A line starting with "#" is data (a cluster label may start with "#"),
+      // exactly as R's read.csv (comment.char = "") reads it. Every non-blank
+      // line reaches validation: it is read, or the input is refused (B21).
+      if (!raw.trim()) continue;
       data.push({ no: i + 1, text: raw });
     }
     if (!data.length) throw UserError("No data rows. Paste one row per effect: cluster, yi, vi, then any predictors.");
+    // Leading lines with fewer than 3 fields (for example "# comment") refuse
+    // the input. Name each one, and also report the first error in the table
+    // that follows, so a note line cannot hide a malformed observation below
+    // it. No rows are returned when any error is found (from draft PR #419).
+    var errors = [], start = 0;
+    for (; start < data.length; start++) {
+      var leading = data[start], leadingDelim = sniffDelimiter(leading.text), fields;
+      try { fields = splitLine(leading.text, leadingDelim, leading.no); }
+      catch (e) {
+        if (!e.userFacing) throw e;
+        break; // parseStudyTable reports this quoting error below.
+      }
+      if (fields.length >= 3) break;
+      var leadingName = leadingDelim === "\t" ? "tab" : (leadingDelim === ";" ? "semicolon" : "comma");
+      errors.push("Line " + leading.no + ": needs at least 3 " + leadingName + "-separated columns (cluster, yi, vi); found " + fields.length + ".");
+    }
+    if (!errors.length) return parseStudyTable(data);
+    if (start < data.length) {
+      try { parseStudyTable(data.slice(start)); }
+      catch (e) {
+        if (!e.userFacing) throw e;
+        errors.push(e.message);
+      }
+    }
+    throw UserError(errors.join("\n"));
+  }
+
+  function parseStudyTable(data) {
     var delim = sniffDelimiter(data[0].text);
     var delimName = delim === "\t" ? "tab" : (delim === ";" ? "semicolon" : "comma");
     var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no) }; });
@@ -393,7 +439,9 @@
   function csvCell(v) {
     var s = (v == null) ? "" : String(v);
     if (CSV_DANGEROUS.test(s)) s = "'" + s;
-    if (/[",\n\r;]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    // Quote boundary whitespace too: splitLine trims it from unquoted cells, so
+    // " A" and "A" would merge into one cluster on re-import (B21, draft PR #420).
+    if (/[",\n\r;]|^\s|\s$/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
     return s;
   }
 
