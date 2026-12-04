@@ -238,7 +238,7 @@
     var wIV = v.map(function (x) { return 1 / x; }), vIV = k > 1 ? 1 / sum(wIV) : v[0];
     // fixed effect: Mantel-Haenszel (RTSA weights = "MH")
     var fEst = ratio ? Math.log(prep.mhPe) : prep.mhPe, fVar = prep.mhVar;
-    var fixed = { est: fEst, var: fVar, se: Math.sqrt(fVar), z: fEst / Math.sqrt(fVar), lo: fEst - zc * Math.sqrt(fVar), hi: fEst + zc * Math.sqrt(fVar) };
+    var fixed = { est: fEst, var: fVar, se: Math.sqrt(fVar), z: fEst / Math.sqrt(fVar), lo: fEst - zc * Math.sqrt(fVar), hi: fEst + zc * Math.sqrt(fVar), seRtsaCI: Math.sqrt(fVar) };
     var out = { k: k, outcome: outcome, fixed: fixed, vIV: vIV, tau2: 0, Q: 0, I2: 0, D2: 0, D2rtsa: 0, random: null, pi: null, re: re };
     if (df === 0) return out;
     var dl = tau2DL(y, v);
@@ -259,6 +259,7 @@
     var tq = qt(1 - (1 - conf) / 2, df), half = tq * Math.sqrt(tau2 + vR);
     out.pi = { lo: mu - half, hi: mu + half, df: df, tcrit: tq, mu: mu, se: Math.sqrt(vR) };
     if (!(tau2 > 0)) return out;                         // RTSA: no random-effects block when tau^2 = 0
+    if (re === "DL" || re === "DL_HKSJ") fixed.seRtsaCI = Math.sqrt(vIV);   // RTSA overwrites its stored fixed variance here
     out.random = { est: mu, var: vR, se: Math.sqrt(vR), z: mu / Math.sqrt(vR), lo: mu - crit * Math.sqrt(vR), hi: mu + crit * Math.sqrt(vR), varDL: vDL };
     out.D2rtsa = 1 - vIV / vR;                              // RTSA: 1 - v_fixed(IV) / v_random(as used, HKSJ if chosen)
     out.D2 = Math.max(0, 1 - vIV / vDL);                    // Wetterslev 2009: variances of the pooled estimates
@@ -769,8 +770,13 @@
         upper: null, lower: null, futUpper: null, futLower: null, tsaFixed: null, tsaRandom: null, decision: null };
     });
     // attach boundaries to the looks they belong to
+    // RTSA: the final boundary (at R) is applied to the first trial whose information reaches R, if there is one.
+    var firstPast = -1;
+    for (var q = 0; q < timing.length; q++) if (timing[q] >= R) { firstPast = q; break; }
     var bounds = u.map(function (x, k) {
-      return { u: x, index: uIdx[k], upper: ab.upper[k], lower: ab.lower ? ab.lower[k] : null,
+      var final = uIdx[k] === null;
+      return { u: x, index: final ? (firstPast >= 0 && firstPast < looks.length ? firstPast : null) : uIdx[k], final: final,
+        upper: ab.upper[k], lower: ab.lower ? ab.lower[k] : null,
         futUpper: ab.futUpper ? ab.futUpper[k] : null, futLower: ab.futLower ? ab.futLower[k] : null, alphaCumSide: ab.alphaCumSide[k] };
     });
     var decided = null;
@@ -779,7 +785,9 @@
       var L = looks[bd.index];
       L.upper = bd.upper; L.lower = bd.lower; L.futUpper = bd.futUpper; L.futLower = bd.futLower;
       var tsa = function (est, se) { return fin(bd.upper) ? [est - bd.upper * se, est + bd.upper * se] : [-Infinity, Infinity]; };
-      L.tsaFixed = tsa(L.estFixed, L.seFixed);
+      // RTSA profile: RTSA 0.2.2's fixed-effect TSA-adjusted CI uses the inverse-variance SE (not the Mantel-Haenszel
+      // SE of the estimate it is centred on) whenever tau^2 > 0 at that look; reproduced for parity only.
+      L.tsaFixed = tsa(L.estFixed, profile === "rtsa" ? cum[bd.index].fixed.seRtsaCI : L.seFixed);
       L.tsaRandom = (cum[bd.index].random) ? tsa(L.estRandom, L.seRandom) : null;
       var d = "continue";
       if (decided) d = "after-stop";

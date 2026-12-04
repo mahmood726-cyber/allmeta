@@ -89,17 +89,19 @@ function runComparison(T, O, notCompared) {
       // against the exact reference (computed at those fractions) is not confounded by the root difference.
       const exAt = rt.exact_upper ? T.analysisBounds({ u: arr(rt.bounds.inf_frac), R: rt.root, alpha: cf.alpha, beta: cf.beta, side: cf.side,
         futility: "none", esAlpha: cf.es_alpha, convention: "per-side" }).upper : null;
+      const boundPass = [];
       bRows.forEach((r, j) => {
         const bd = res.bounds[j]; if (!bd) return;
         // the appended final look sits at the design root R (amendment A5): root tolerance there
-        const tOk = bd.index === null ? absOk(bd.u, df.sma_timing[r], TOL.root) : relOk(bd.u, df.sma_timing[r], TOL.rel);
-        C("bound " + (j + 1) + " timing", bd.u, df.sma_timing[r], tOk);
+        const tOk = bd.final ? absOk(bd.u, df.sma_timing[r], TOL.root) : relOk(bd.u, df.sma_timing[r], TOL.rel);
+        C("bound " + (j + 1) + " timing", bd.u, df.sma_timing[r], tOk, bd.final && sclass ? { scls: "S4" } : null);
         const ru = rtsaBound(df.upper[r]), au = appBound(bd.upper);
         const tiny = bd.alphaCumSide <= 1e-8 || res.bounds.slice(0, j).some((b) => b.alphaCumSide <= 1e-8);
         const exU = rt.exact_upper ? arr(rt.exact_upper)[j] : undefined;
         const exOk = exU === undefined || !exAt ? undefined : absOk(appBound(exAt[j]), exU, TOL.effExact);
-        C("bound " + (j + 1) + " upper", au, ru, (ru === null && au === null) || absOk(au, ru, cf.futility === "binding" ? TOL.bind : TOL.eff),
+        const upC = C("bound " + (j + 1) + " upper", au, ru, (ru === null && au === null) || absOk(au, ru, cf.futility === "binding" ? TOL.bind : TOL.eff),
           Object.assign(sclass ? { scls: "S2" } : {}, tiny ? { rule: "R1", exactOk: exOk } : {}));
+        boundPass[j] = upC.pass;
         if (exU !== undefined && exAt) C("bound " + (j + 1) + " upper vs exact (at RTSA fractions)", exAt[j], exU, exOk);
         if (cf.futility !== "none") {
           const rf = rtsaBound(cf.side === 2 ? df.fut_upper[r] : df.fut_lower[r]), af = appBound(bd.futUpper);
@@ -114,7 +116,8 @@ function runComparison(T, O, notCompared) {
         if (lo == null || hi == null || !L) return;
         const tol = TOL.ciFactor * L.seFixed + 1e-9;
         const ok = isNum(L.tsaFixed[0]) ? absOk(L.tsaFixed[0], Math.log(lo), tol) && absOk(L.tsaFixed[1], Math.log(hi), tol) : false;
-        const tinyB = res.bounds.slice(0, j + 1).some((b) => b.alphaCumSide <= 1e-8);
+        // amendment A6: R1 covers a CI only when the boundary at that look itself failed against RTSA
+        const tinyB = res.bounds.slice(0, j + 1).some((b) => b.alphaCumSide <= 1e-8) && boundPass[j] === false;
         const exB = rt.exact_upper && exAt ? arr(rt.exact_upper)[j] : undefined;
         C("TSA-adjusted CI fixed, look " + (r + 1), L.tsaFixed, [lo, hi], ok, Object.assign(sclass ? { scls: "S4" } : {},
           tinyB ? { rule: "R1", exactOk: exB === undefined ? undefined : absOk(appBound(exAt[j]), exB, TOL.effExact) } : {}));
@@ -136,7 +139,11 @@ function runComparison(T, O, notCompared) {
         refDec = (sd === "fut" ? "futility" : sd === "ul" ? "efficacy-upper" : "efficacy-lower") + "@" + look;
       }
       const appDec = res.decision ? res.decision.decision + (res.decision.decision === "efficacy" ? (res.looks[res.decision.look].z > 0 ? "-upper" : "-lower") : "") + "@" + res.decision.look : "none";
-      C("decision", appDec, refDec, appDec === refDec, sclass ? { scls: "S4" } : null);
+      // amendment A6: a decision that differs only where a boundary covered by R1 differs is R1 as well
+      const decLooks = [appDec, refDec].map((d) => (d === "none" ? Infinity : Number(d.split("@")[1])));
+      const lastLook = Math.max(...decLooks.map((x) => (Number.isFinite(x) ? x : -1)));
+      const r1Before = res.bounds.some((b, j) => b.index !== null && b.index <= lastLook && boundPass[j] === false && checks.some((c) => c.id === id && c.what === "bound " + (j + 1) + " upper" && c.rule === "R1" && c.exactOk === true));
+      C("decision", appDec, refDec, appDec === refDec, Object.assign(sclass ? { scls: "S4" } : {}, r1Before ? { rule: "R1", exactOk: true } : {}));
     }
     // prediction intervals (metafor), rtsa profile (DL + HKSJ) and allmeta profile (REML)
     const rowsP = ds.rows.map((r) => ({ study: r.study, eI: r.eI, nI: r.nI, eC: r.eC, nC: r.nC, order: r.order }));

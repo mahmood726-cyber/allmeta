@@ -136,3 +136,17 @@ checks and the R1 rule that depends on them; random-effects TSA-adjusted CIs at 
 Engine changes made after the comparison runs (these are corrections of the page, not of the protocol): the RTSA
 profile now reproduces RTSA's handling of the order column (see beats-r-order.test.cjs), and the integration mesh was
 raised from r = 48 to r = 96 (r = 48 left z errors up to 3e-6 at looks spending below 1e-20).
+
+A6 (4 Dec 2026, POST HOC: after the third full run, 14,200 of 16,060 checks, 78 classed app defect). (a) Rule R1 is
+narrowed for TSA-adjusted CIs: it now applies only when the boundary at that look itself failed against RTSA (as
+written, A1(b) also excused a CI at any later look, which could hide a CI difference with another cause; it did:
+see the engine changes below). (b) Rule R1 is extended to the decision check when the two decisions differ and a
+boundary at or before the later of the two decision looks failed against RTSA and is itself classed R1 (in the third
+run RTSA's boundary was 20 where the exact boundary is about 10.8, so the page stopped for efficacy at an earlier
+look than RTSA). (c) The final boundary's information-fraction check in binding-futility analyses is S4 (it is the
+root, which is S1). Checks affected: TSA-adjusted CIs at looks after a tiny spend; decisions; one timing check.
+Engine changes after the third run (corrections of the page's RTSA profile, found by the comparison): (i) RTSA applies
+its final boundary (at R) to the first trial whose information reaches R; the page had left that trial without a
+boundary. (ii) RTSA's fixed-effect TSA-adjusted CI uses the inverse-variance SE whenever tau^2 > 0 at the look
+(its stored fixed-effect variance is overwritten by the inverse-variance one), not the Mantel-Haenszel SE of the
+estimate it is centred on; the RTSA profile now reproduces this, the allmeta profile keeps the Mantel-Haenszel SE.

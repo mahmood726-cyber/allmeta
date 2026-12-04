@@ -31,6 +31,13 @@ const PLANTS = {
   P6_binding_ignores_futility: mutate("var bNew = efficacyBounds(t, inc, side, lb);", "var bNew = efficacyBounds(t, inc, side, null);"),
 };
 
+const piFile = path.join(__dirname, "fixtures", "oracle-pi.json");
+if (fs.existsSync(piFile)) O.piStrict = JSON.parse(fs.readFileSync(piFile, "utf8"));
+// The full comparison takes tens of minutes per run; the plants are scored on a fixed subset of the pre-registered
+// checks that contains at least one check each plant can reach (named here, chosen before running the plants):
+// lee2004 under A1 (tau2), A2 (D2) and A6 (non-binding futility), lee2004 prediction intervals, design probes B04
+// (two-sided O'Brien-Fleming), B16 (two-sided non-binding futility), B20 (one-sided binding), ris probe R01.
+process.env.COMPARE_ONLY = "^(lee2004/(A1|A2|A6)|lee2004/PI.*|B04|B16|B20|R01)$";
 const baseline = summarise(runComparison(load(SRC), O)).pass;
 
 for (const [name, src] of Object.entries(PLANTS)) {
