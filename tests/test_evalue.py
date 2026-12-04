@@ -111,6 +111,23 @@ def test_a4_control_crossing_ci_is_still_one(expr):
     assert _run(expr)["ci"] == 1
 
 
+@pytest.mark.parametrize("expr", [
+    "E.eValues('RR',1,0.5,null)",             # estimate AT the null, lower limit only
+    "E.eValues('RR',1,null,2)",               # estimate AT the null, upper limit only
+    "E.eValues('RR',1,0.5,2)",                # estimate AT the null, both limits
+    "E.eValues('OR',1,null,1.8,{rare:false})",
+    "E.eValues('SMD',0,null,0.4)",
+])
+def test_a4_estimate_at_null_with_any_limit_is_one(expr):
+    # EValue::evalues.RR: `if (est == true) { E[1] = 1 }` whenever either limit is given
+    # (port: evaluesRR, `est === trueRR`). A4 must not turn this into NA.
+    assert _run(expr)["ci"] == 1
+
+
+def test_a4_estimate_at_null_without_ci_is_na():
+    assert _run("E.eValues('RR',1,null,null)")["ci"] is None
+
+
 def test_a4_control_near_limit_only_still_computed():
     o = _run("E.eValues('RR',2.0,1.5,null)")
     assert math.isclose(o["ci"], 2.366025404, abs_tol=1e-6)

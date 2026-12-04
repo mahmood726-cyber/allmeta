@@ -72,7 +72,9 @@
     var rrHi = (hi != null && isFinite(hi)) ? approxRR(measure, hi, rare) : null;
     var ePoint = _e(rr);
     var eCI = null;
-    if (rr >= 1) { // effect above null → the lower CI bound is nearest the null
+    if (rr === 1) {  // estimate at the null: EValue gives 1 when either limit is supplied
+      if (rrLo != null || rrHi != null) eCI = 1;
+    } else if (rr > 1) { // effect above null → the lower CI bound is nearest the null
       if (rrLo != null) eCI = (rrLo <= 1) ? 1 : _e(rrLo);
     } else {       // effect below null → the upper CI bound is nearest the null
       if (rrHi != null) eCI = (rrHi >= 1) ? 1 : _e(rrHi);
