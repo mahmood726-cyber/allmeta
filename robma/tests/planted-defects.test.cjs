@@ -13,7 +13,7 @@ function failures(E) {
   let n = 0;
   for (const D of DATA) {
     try { n += C.bayesChecks(E, D).checks.filter(c => !c.pass).length; } catch (e) { n += 1; }
-    n += C.mlChecks(E, D).filter(c => !c.pass).length;
+    n += C.mlChecks(E, D).filter(c => !c.pass && c.cls !== "R limitation").length;
   }
   return n;
 }

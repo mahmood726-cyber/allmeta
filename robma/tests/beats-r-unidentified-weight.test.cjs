@@ -1,6 +1,7 @@
 // Beats-R claim: where a selection weight is not identified (an interval with no observed p-value), the app refuses
 // the ML step-function fit with the reason, while metafor::selmodel (5.2.1) returns numbers. The numbers metafor
-// returns are not a maximum of the likelihood: with an empty interval j the weight delta_j enters only the
+// returns are not a maximum of the likelihood (cases where metafor itself stopped with an error, e.g. k = 3, are not
+// counted here): with an empty interval j the weight delta_j enters only the
 // normalising constants A_i (increasing in delta_j), so halving metafor's delta_j strictly raises the likelihood.
 "use strict";
 const { test } = require("node:test"), assert = require("node:assert/strict");
@@ -11,7 +12,7 @@ const fx = C.loadFixture();
 const cases = [];
 for (const D of fx.datasets) C.asArray(D.ml).forEach((R, i) => {
   const counts = C.asArray(R.counts);
-  if (counts.some(c => c === 0)) cases.push({ D, R, wf: E.WEIGHT_FUNCTIONS[i], empty: counts.map((c, j) => c === 0 ? j : -1).filter(j => j >= 0) });
+  if (counts.some(c => c === 0) && !R.error) cases.push({ D, R, wf: E.WEIGHT_FUNCTIONS[i], empty: counts.map((c, j) => c === 0 ? j : -1).filter(j => j >= 0) });
 });
 
 test("the corpus contains empty-interval cases (the claim is shown on real fixture data, not assumed)", () => {

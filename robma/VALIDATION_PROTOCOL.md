@@ -137,3 +137,15 @@ disagreed with the reference by up to 1.7e-4, beyond the reference's own error e
 values are stored in `robma/tests/fixtures/oracle-psma-recheck.json`; the original fixture is not edited. Both
 coverage figures (against the original and the rechecked reference) are reported; the registered 100% criterion
 is judged on the rechecked reference and this is stated as a post-run amendment.
+
+A6 (after A5). The tighter cubature recheck moved the reference onto the app for 5 of the 9 models (lehmann2018 and
+bangertdrowns2004 e1h1 PET, hackshaw1998 e1h0 PEESE, S4 e1h0 PET; all within 3e-9 of the app afterwards). For the
+other models R's nested `integrate()` over the original parameters (`oracle-psma-nested.R`, fixture
+`oracle-psma-nested.json`) was added as a fourth computation: hackshaw1998 e1h0 PET, S6 e1h0 PET, S6 e1h1 PET and
+S5 e0h0 one-sided (.025, .05) agree with the app within 2e-9 to 6e-8 and disagree with both cubature runs (class
+R limitation: hcubature under-reported its error). hackshaw1998 e1h1 one-sided (.025, .05, .5) (5-dimensional) is
+an app miss: the recheck reference (7.2921670, relative error 6e-6) is stable and the app (7.2888059) is off by
+3.36e-3 against its own estimate of 3.32e-3. Coverage is therefore 395/396 against the best references (387/396
+against the original fixture), and the registered beats-R claim "every error estimate covers its actual error"
+is NOT MET and NOT MADE. The engine was not re-tuned on corpus data to change this. Determinism (identical bits on
+repeat runs) is kept as an ordinary test, not as a beats-R claim, because RoBMA (the MCMC competitor) was not run.

@@ -17,6 +17,19 @@ test("fixture is the corpus run, records versions, and states that RoBMA was not
   for (const v of C.asArray(fx.meta.stickCheckMaxAbs)) assert.ok(v < 1e-8, String(v));
 });
 
+test("repeat runs give bit-identical marginal likelihoods, probabilities and Bayes factors (no Monte Carlo error)", () => {
+  for (const name of ["S6-k3", "S2-selection"]) {
+    const D = fx.datasets.find(d => d.name === name);
+    const a = E.psma(D.yi, D.sei), b = E.psma(D.yi, D.sei);
+    a.models.forEach((m, j) => {
+      assert.ok(Object.is(m.logML, b.models[j].logML), `${name} model ${j} logML`);
+      assert.ok(Object.is(m.postProb, b.models[j].postProb), `${name} model ${j} postProb`);
+      assert.ok(Object.is(m.err, b.models[j].err), `${name} model ${j} err`);
+    });
+    for (const x of ["effect", "hetero", "bias"]) assert.ok(Object.is(a.inclusion[x].logBf, b.inclusion[x].logBf));
+  }
+});
+
 for (const D of fx.datasets) {
   test(`Bayesian ensemble agrees with the exact reference: ${D.name} (k = ${D.yi.length}, 77 checks)`, () => {
     const { checks } = C.bayesChecks(E, D);
@@ -27,6 +40,9 @@ for (const D of fx.datasets) {
   test(`ML step-function fits agree with metafor::selmodel or refuse an empty interval: ${D.name}`, () => {
     const checks = C.mlChecks(E, D);
     assert.ok(checks.length >= 6);
-    assert.deepEqual(checks.filter(c => !c.pass).map(c => `${c.what}: app ${c.app} ref ${c.ref} diff ${c.diff}`), []);
+    // metafor errors (class "R limitation") have nothing to compare with; the app result there must still be a
+    // refusal or a finite converged fit
+    for (const c of checks.filter(c => c.cls === "R limitation")) assert.match(String(c.app), /^refused: |converged true$/);
+    assert.deepEqual(checks.filter(c => !c.pass && c.cls !== "R limitation").map(c => `${c.what}: app ${c.app} ref ${c.ref} diff ${c.diff}`), []);
   });
 }

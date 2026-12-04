@@ -18,7 +18,7 @@ function bayesChecks(E, D, opts) {
     const id = `e${m.effect}h${m.hetero}:${m.bias}`, d = Math.abs(m.logML - R.logML);
     checks.push({ dataset: D.name, what: "logML " + id, app: m.logML, ref: R.logML, diff: d, tol: TOL.logML, pass: d <= TOL.logML, refErr: R.cubRelErr });
     checks.push({ dataset: D.name, what: "postProb " + id, app: m.postProb, ref: R.postProb, diff: Math.abs(m.postProb - R.postProb), tol: TOL.postProb, pass: Math.abs(m.postProb - R.postProb) <= TOL.postProb });
-    coverage.push({ dataset: D.name, model: id, diff: d, appErr: m.err, refErr: R.cubRelErr, covered: d <= m.err + 1e-6 });
+    coverage.push({ dataset: D.name, model: id, appLogML: m.logML, refLogML: R.logML, diff: d, appErr: m.err, refErr: R.cubRelErr, covered: d <= m.err + 1e-6 });
   });
   for (const x of ["effect", "hetero", "bias"]) {
     const d = Math.abs(r.inclusion[x].logBf - ref.logBf[x]);
@@ -39,10 +39,14 @@ function mlChecks(E, D) {
     if (wf.id !== R.id) throw new Error("weight-function order differs");
     const counts = asArray(R.counts), app = E.stepML(D.yi, D.sei, wf), tag = `${D.name} ${wf.id}`;
     if (counts.some(c => c === 0)) {
-      checks.push({ dataset: D.name, what: `ML ${wf.id} refuses (empty interval)`, pass: app.refused === true, app: app.refused ? "refused" : "estimate", ref: R.error ? "error" : "estimate", refWarnings: asArray(R.warnings) });
+      checks.push({ dataset: D.name, what: `ML ${wf.id} refuses (empty interval)`, pass: app.refused === true, app: app.refused ? "refused" : "estimate", ref: R.error ? "error: " + R.error : "estimate", refWarnings: asArray(R.warnings) });
       return;
     }
-    if (R.error) { checks.push({ dataset: D.name, what: `ML ${wf.id}: metafor error`, pass: false, cls: "R limitation", ref: R.error }); return; }
+    if (R.error) {                       // nothing to compare with: class "R limitation", reported, not counted as an app check
+      checks.push({ dataset: D.name, what: `ML ${wf.id}: metafor error`, pass: false, cls: "R limitation", ref: R.error,
+        app: app.refused ? "refused: " + app.reason : `mu ${app.mu} tau2 ${app.tau2} delta ${app.delta} logLik ${app.logLik} converged ${app.converged}` });
+      return;
+    }
     const delta = asArray(R.delta), llAt = E.logLikWF(D.yi, D.sei, wf, R.mu, R.tau2, delta);
     checks.push({ dataset: D.name, what: `ML ${wf.id} logLik at metafor MLE`, app: llAt, ref: R.logLik, diff: Math.abs(llAt - R.logLik), tol: TOL.mlLogLik, pass: Math.abs(llAt - R.logLik) <= TOL.mlLogLik });
     if (app.refused) { checks.push({ dataset: D.name, what: `ML ${wf.id} fit`, pass: false, app: "refused: " + app.reason }); return; }
