@@ -3434,11 +3434,17 @@ function runAutoConflictDetection() {
 // shared/upper-tail.js gammaPQ, inlined because the P36 archive loader evaluates inline scripts only. It replaces a
 // Wilson-Hilferty normal approximation that put the banner's Cochran Q p at 0.079 for Q = 3 on 1 df (R 0.0833) and
 // was off by up to 39% relative (pchisq(25, 4, lower.tail = FALSE)). Test: tests/cochran_q_p.test.js.
-function chi2Upper(x, df) {
-  if (!(df > 0) || isNaN(x)) return NaN;
-  if (x <= 0) return 1;
-  if (x === Infinity) return 0;
-  const a = df / 2, h = x / 2, EPS = 1e-15, TINY = 1e-300, lim = 2000 + Math.ceil(20 * Math.sqrt(a));
+// Both tails come from one routine (chi2Tails), so the lower tail of a tiny x is the series value itself, not
+// 1 - upper (which rounds to 0: chi2CDF(1e-20, 2) must be about 5e-21). Non-finite or absurd df (> 1e7; the banner's
+// df is k - 1) return NaN at once, and every loop is bounded, so no input can hang the page (review round 2:
+// chi2Upper(1, Infinity) never returned). Tests: tests/cochran_q_p.test.js, tests/cochran_q_p_grid.test.js.
+function chi2Upper(x, df) { return chi2Tails(x, df).q; }
+function chi2Tails(x, df) {
+  const NA = { p: NaN, q: NaN };
+  if (typeof df !== 'number' || !isFinite(df) || !(df > 0) || df > 1e7 || typeof x !== 'number' || isNaN(x)) return NA;
+  if (x <= 0) return { p: 0, q: 1 };
+  if (x === Infinity) return { p: 1, q: 0 };
+  const a = df / 2, h = x / 2, EPS = 1e-15, TINY = 1e-300, lim = Math.min(100000, 2000 + Math.ceil(20 * Math.sqrt(a)));
   const LC = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
     12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
   const lgam = z => { if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - lgam(1 - z);
@@ -3447,8 +3453,9 @@ function chi2Upper(x, df) {
   const pre = Math.exp(-h + a * Math.log(h) - lgam(a));
   if (h < a + 1) {
     let ap = a, sum = 1 / a, del = sum;
-    for (let n = 0; n < lim; n++) { ap += 1; del *= h / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * EPS) return 1 - sum * pre; }
-    return NaN;
+    for (let n = 0; n < lim; n++) { ap += 1; del *= h / ap; sum += del;
+      if (Math.abs(del) <= Math.abs(sum) * EPS) { const p = sum * pre; return { p: p, q: 1 - p }; } }
+    return NA;
   }
   let b = h + 1 - a, c = 1 / TINY, d = 1 / b, f = d;
   for (let i = 1; i < lim; i++) {
@@ -3456,15 +3463,12 @@ function chi2Upper(x, df) {
     d = an * d + b; if (Math.abs(d) < TINY) d = TINY;
     c = b + an / c; if (Math.abs(c) < TINY) c = TINY;
     d = 1 / d; const dl = d * c; f *= dl;
-    if (Math.abs(dl - 1) < EPS) return pre * f;
+    if (Math.abs(dl - 1) < EPS) { const q = pre * f; return { p: 1 - q, q: q }; }
   }
-  return NaN;
+  return NA;
 }
-// Chi-squared lower-tail CDF (kept for any caller): 1 - the upper tail above.
-function chi2CDF(x, df) {
-  if (df <= 0 || x <= 0) return 0;
-  return 1 - chi2Upper(x, df);
-}
+// Chi-squared lower-tail CDF, R pchisq(x, df) (kept for any caller).
+function chi2CDF(x, df) { return chi2Tails(x, df).p; }
 
 // Enhanced runPDC with multiple diagnostic measures
 const _origRunPDC = runPDC;

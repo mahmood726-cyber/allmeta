@@ -38,8 +38,11 @@ def test_cochran_q_p_in_browser(name, served_root):
     with pw.sync_playwright() as p:
         try:
             browser = getattr(p, kind).launch(**kw)
-        except Exception as e:
-            pytest.skip("%s not available: %s" % (name, str(e).splitlines()[0]))
+        except Exception as e:  # skip only when the browser is genuinely not installed; any other launch error fails
+            msg = str(e)
+            if "Executable doesn't exist" in msg or "is not found at" in msg or "distribution" in msg and "not found" in msg:
+                pytest.skip("%s not installed: %s" % (name, msg.splitlines()[0]))
+            raise
         with contextlib.closing(browser):
             page = browser.new_page()
             errors = []

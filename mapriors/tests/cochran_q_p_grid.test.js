@@ -31,11 +31,16 @@ for (const m of fs.readFileSync(page, 'utf8').matchAll(/<script\b([^>]*)>([\s\S]
 }
 // The p-value exactly as the banner computes it (runAutoConflictDetection): chi2Upper after the fix, 1 - chi2CDF before.
 const pPage = (x, df) => vm.runInContext('typeof chi2Upper === "function" ? chi2Upper(' + x + ',' + df + ') : 1 - chi2CDF(' + x + ',' + df + ')', sandbox);
-let fail = 0, worst = 0, worstAt = null;
+// Lower tail as the page computes it (chi2CDF), compared where R's value is above the double-precision floor.
+const pLower = (x, df) => vm.runInContext('chi2CDF(' + x + ',' + df + ')', sandbox);
+let fail = 0, worst = 0, worstAt = null, failL = 0, worstL = 0;
 for (const c of R.cases) {
   const a = pPage(c.Q, c.df), rel = Math.abs(a - c.p) / Math.max(c.p, 1e-300);
   if (!(rel <= 1e-9)) fail++;
   if (!(rel <= worst)) { worst = rel; worstAt = c; }
+  if (c.p_lower > 1e-300) { const b = pLower(c.Q, c.df), rl = Math.abs(b - c.p_lower) / c.p_lower; if (!(rl <= 1e-9)) failL++; if (!(rl <= worstL)) worstL = rl; }
 }
+console.log(`lower tail (chi2CDF): ${failL} grid points differ from R pchisq(Q, df) by more than 1e-9 relative; worst ${worstL.toExponential(2)}`);
 console.log(`${R.cases.length - fail}/${R.cases.length} grid points within 1e-9 relative of R (${R.R}); worst ${worst.toExponential(2)} at Q=${worstAt.Q}, df=${worstAt.df}`);
 assert.strictEqual(fail, 0, `${fail} grid points differ from R pchisq by more than 1e-9 relative`);
+assert.strictEqual(failL, 0, `${failL} grid points: chi2CDF differs from R pchisq(Q, df) by more than 1e-9 relative`);
