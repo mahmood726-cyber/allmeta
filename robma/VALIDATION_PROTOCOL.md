@@ -1,0 +1,104 @@
+# Validation protocol: RoBMA-PSMA publication-bias ensemble (`shared/robma-psma.js`)
+
+Pre-registration. The commit that first adds this file is the registration. Later changes go in
+"Amendments" (A1, A2, ...) with the reason and the checks they affect; the text above it is not edited.
+
+## What is validated
+
+The 36-model RoBMA-PSMA ensemble added to `robma/index.html` as an option, with the published default
+priors on the Cohen's d scale (Bartos, Maier, Quintana & Wagenmakers 2022, AMPPS 5(3),
+doi:10.1177/25152459221109259; Maier, Bartos & Wagenmakers 2023, Psychol Methods 28(1):107-122,
+doi:10.1037/met0000405; RoBMA-PSMA specification as printed by the RoBMA tutorial vignette, which states the
+3.6.1 defaults on the d scale): mu ~ N(0, 1); tau ~ InvGamma(1, 0.15); six weight functions (two-sided .05;
+two-sided .05/.10; one-sided .05; one-sided .025/.05; one-sided .05/.5; one-sided .025/.05/.5) with cumulative
+unit-Dirichlet priors on the weights; PET b ~ Cauchy+(0, 1); PEESE g ~ Cauchy+(0, 5); prior probability 1/2 for
+effect, 1/2 for heterogeneity, 1/2 for bias split 1/4 over the weight functions and 1/4 over PET/PEESE.
+
+The existing 4-model effect x heterogeneity core (`shared/robma.js`) is NOT changed and stays the page default;
+its existing tests are run before and after and their counts reported.
+
+## References (no RoBMA run)
+
+RoBMA itself needs a system JAGS install, which is not available on any node and is not installed. RoBMA is
+therefore NOT run and no claim is made about agreement with, or advantage over, RoBMA. References:
+
+- (a) EXACT REFERENCE, `robma/tests/oracle-psma.R` (R 4.6.0, cubature 2.1.4.1 on desktop-iljmsi3): written
+  independently of the JS engine. Every model's marginal likelihood is written as the integral of the likelihood
+  over the unit cube by the prior-quantile map theta = F^-1(v) (qnorm, the InvGamma(1, b) quantile
+  b / -log(v), the half-Cauchy quantile s tan(pi v / 2), the cumulative-Dirichlet weights by u_m = v^(1/(J-m))),
+  so no truncation is involved. The cube is split at the posterior mode +/- 8 posterior SDs (found by R's own
+  `optim`/`optimHess`) into up to 3^d boxes and each box is integrated by `cubature::hcubature` (relTol 1e-8).
+  mu is integrated numerically in every model (the engine integrates it in closed form where it can).
+  Per-model posterior means of mu by the same integration.
+- (b) `metafor::selmodel(type = "stepfun")` (metafor 5.2.1), ML fits of the six step functions (one-sided:
+  `alternative = "greater"`; two-sided: `alternative = "two.sided"`), as a likelihood-correctness check.
+- (c) The existing `pet-peese` page's weighted-least-squares `wls()` for the PET / PEESE regressions.
+
+## Corpus
+
+Real (metadat 1.6.0, GPL >= 2; data values embedded in the fixture with source named):
+1. `dat.lehmann2018` (yi, vi; SMD; k = 81)
+2. `dat.bangertdrowns2004` (yi, vi; SMD; k = 48)
+3. `dat.baskerville2012` (smd, se; SMD; k = 23)
+4. `dat.raudenbush1985` (yi, vi; SMD; k = 19)
+5. `dat.hackshaw1998` (yi = log OR, vi; converted to the d scale by sqrt(3)/pi for effects and SEs; k = 37)
+
+Synthetic (generated in `oracle-psma.R` with `set.seed(20261204)`; values stored in the fixture):
+6. S1 no selection: mu = 0.3, tau = 0.1, k = 20, se ~ U(0.08, 0.4)
+7. S2 planted one-sided selection: mu = 0, tau = 0.1, k = 30, non-significant (one-sided p > .05) studies kept
+   with probability 0.2
+8. S3 null and homogeneous, no selection: k = 15
+9. S4 planted small-study effect: y = 0.1 + 1.5 se + N(0, se^2), k = 25
+10. S5 every study significant (planted empty intervals): k = 12
+11. S6 minimal: k = 3
+
+Development set (used for engine tuning; NOT counted in any validation figure): the page's default example
+(k = 8) and one synthetic dev case (seed 1). Engine numerical settings (quadrature levels, parameterisation)
+may be tuned only on the development set before the corpus run.
+
+## Quantities, tolerances, denominators
+
+Per corpus dataset (11 datasets):
+- 36 per-model log marginal likelihoods: |app - ref| <= 0.01.
+- 36 posterior model probabilities: |app - ref| <= 0.005.
+- 3 inclusion log Bayes factors (effect, heterogeneity, bias): |app - ref| <= 0.02.
+- model-averaged mu (all 36 models) and conditional mu (effect-present models): |app - ref| <= 0.005.
+=> 77 checks per dataset, 847 Bayesian checks in total.
+
+Error-estimate coverage (reported separately, the basis of a beats-R claim): for each of the 396 models,
+whether |app - ref| <= app's reported error estimate + 1e-6.
+
+ML step-function checks, per dataset and weight function (66 fits): if metafor's data have an interval with no
+p-value the app must refuse (1 check); otherwise (i) app log-likelihood evaluated at metafor's MLE equals
+metafor's logLik within 1e-6, (ii) app MLE logLik >= metafor logLik - 1e-6, (iii) |mu| and |tau2| differences
+<= 1e-3, (iv) each weight within 1e-2 relative.
+PET/PEESE: fixed-effect intercept and slope from the engine's likelihood maximisation vs `wls()` of the
+pet-peese page, |difference| <= 1e-6, 4 checks per dataset (44).
+
+## Failure classes
+
+- app defect: the engine disagrees with a reference that is right.
+- R limitation: the reference errors, is non-finite, or returns an estimate where no finite MLE exists.
+- specification ambiguity: the published specification admits two readings and the two codes chose different
+  ones (each such case named).
+
+## Planted defects (`robma/tests/planted-defects.test.cjs`)
+
+Applied in memory to the engine source; each must make the fixture comparison fail:
+1. one-sided p-values computed two-sided (sides flag ignored),
+2. selection normalising constant A_i dropped,
+3. PEESE prior scale 5 replaced by 1,
+4. PET regressor se replaced by se^2,
+5. heterogeneity prior scale 0.15 replaced by 0.075,
+6. bias prior split 1/24 and 1/8 replaced by equal 1/36 model weights.
+
+## What counts as "beats R"
+
+Only claims with a `robma/tests/beats-r-*.test.cjs`:
+- deterministic marginal likelihoods: identical bits on repeat runs, each with an error estimate that covers the
+  actual error against the exact reference (coverage counted as above; claimed only if coverage is 100%);
+- refusal where a weight is unidentified (an interval with no observed p-value) where `metafor::selmodel` returns
+  a number, shown on the corpus cases where that happens.
+No claim against RoBMA (not run).
+
+## Amendments
