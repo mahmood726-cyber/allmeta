@@ -104,7 +104,12 @@ function zBasedPredict(s) {
       return { se: APP.results.pooled.se, seU: APP.results.pooled.seUnadjusted };
     }, [method, hksj]);
     const openRCode = async () => {
-      await page.click('#helpDropdown .dropdown-toggle');
+      // the Help toggle flips the menu; in Firefox the second opening found the item "not visible" for 900 s
+      // after one press, so press it until the item shows (at most 3 presses)
+      for (let i = 0; i < 3 && !(await page.isVisible('#helpMenuVerifyInR')); i++) {
+        await page.click('#helpDropdown .dropdown-toggle');
+        await page.waitForTimeout(300);
+      }
       await page.click('#helpMenuVerifyInR');
       await page.click('#helpTabs .inner-tab:has-text("R Validation Code")');
       return page.evaluate(() => document.getElementById('rValidationCode').textContent);
