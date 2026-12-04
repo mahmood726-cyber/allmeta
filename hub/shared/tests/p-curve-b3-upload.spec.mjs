@@ -15,7 +15,6 @@ const P = E15.text.split('\n');
 
 async function upload(page, csv) {
   await page.goto(ALM_BASE_URL + '/p-curve/', { waitUntil: 'domcontentloaded' });
-  await page.locator('#test').selectOption('z');
   const mount = page.locator('#alm-csv-mount');
   await mount.locator('textarea').fill(csv);
   await mount.locator('[data-action="parse-paste"]').click();

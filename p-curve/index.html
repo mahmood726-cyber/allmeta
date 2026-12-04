@@ -784,16 +784,40 @@
 
     // Load rows from csv-upload (format: [{study, p}, ...]) into the
     // textarea using the app's native "one p per line" format, then trigger run().
+    // Every row must hold a p-value (0 < p <= 1); otherwise the whole upload is refused with
+    // the rows named and nothing is computed. This loader used to keep only 0 < p < .05 and
+    // drop the rest without a word, so a row shifted by a comma in its label ("Smith, 2001,0.01"
+    // under study,p,n gives p = 2001), a decimal comma ("0,01") or an empty cell vanished and
+    // the analysis ran on the remainder. Valid p-values of .05 or more are passed on, and the
+    // page reports them as excluded, exactly as for typed input.
     window.__almLoad = function (rows) {
-      var lines = rows.filter(function (r) {
-        return isFinite(r.p) && r.p > 0 && r.p < 0.05;
-      }).map(function (r) {
-        return r.p;
-      });
       var ta = document.getElementById('src');
       if (!ta) return;
-      ta.value = lines.join('\n');
+      rows = rows || [];
+      var bad = [], lines = [];
+      rows.forEach(function (r, i) {
+        var p = r.p;
+        if (typeof p !== 'number' || !Number.isFinite(p)) bad.push('row ' + (i + 1) + ': p is missing or not a number');
+        else if (!(p > 0 && p <= 1)) bad.push('row ' + (i + 1) + ': p = ' + p + ' is not a p-value' +
+          (p > 1 ? ' (a comma inside an unquoted study label shifts the row; quote such labels)' : ''));
+        else lines.push(String(p));
+      });
+      if (!rows.length) bad.push('the upload has no rows that could be read');
       var btn = document.getElementById('btn-run');
+      if (bad.length) {
+        // Clear the input and any earlier result through the page's own refusal path, then say why.
+        ta.value = '';
+        if (btn) btn.click();
+        var note = document.getElementById('input-note');
+        if (note) {
+          var esc = function (s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+          note.setAttribute('role', 'alert');
+          note.innerHTML = '<strong>Upload refused, nothing was computed:</strong> ' +
+            esc(bad.slice(0, 5).join('; ') + (bad.length > 5 ? '; and ' + (bad.length - 5) + ' more' : '')) + '.';
+        }
+        return;
+      }
+      ta.value = lines.join('\n');
       if (btn) btn.click();
     };
 
