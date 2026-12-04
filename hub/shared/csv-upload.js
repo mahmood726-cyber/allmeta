@@ -20,6 +20,17 @@
     return prev[lb];
   }
 
+  // Header comparison that ignores only case and separators.
+  function _norm(s) { return String(s).toLowerCase().replace(/[\s_.\-]+/g, ''); }
+  // Variances and standard errors are the commonest near-miss pair (vi/sei, var/se).
+  function _scaleHint(h, target) {
+    var isVar = function (s) { return /^(v|vi|var|vari|variance|v_i)$/i.test(_norm(s)); };
+    var isSE = function (s) { return /^(se|sei|sete|stderr|standarderror)$/i.test(_norm(s)); };
+    if (isVar(h) && isSE(target)) return '"' + h + '" usually holds variances and "' + target + '" standard errors (SE = square root of the variance). ';
+    if (isSE(h) && isVar(target)) return '"' + h + '" usually holds standard errors and "' + target + '" variances (variance = SE squared). ';
+    return '';
+  }
+
   // RFC-4180 parser. Handles quoted fields (embedded commas, newlines,
   // doubled-quote escapes). Returns array of arrays of strings.
   function _splitCSV(text) {
@@ -115,6 +126,16 @@
         if (d < bestDist) { bestDist = d; bestCol = columns[ci]; }
       }
       if (bestCol && bestDist <= 2) {
+        // A number column is only ever matched by its own name, give or take case, spaces,
+        // "_", "." and "-" ("SEI", "se_i"). A near miss is a different quantity as often as a
+        // typo: "vi" (variances) is 2 edits from "sei" (standard errors), so mapping it pooled
+        // variances as SEs behind a one-line warning. Refuse the file and say what to rename.
+        if ((bestCol.type === 'float' || bestCol.type === 'int') && _norm(h) !== _norm(bestCol.name)) {
+          warnings.push('CSV rejected: header "' + h + '" is not the "' + bestCol.name + '" column this page reads. ' +
+            _scaleHint(h, bestCol.name) + 'Rename the header to "' + bestCol.name + '" only if the column holds ' +
+            bestCol.name + '; nothing was loaded.');
+          return { headers: rawHeaders, rows: [], warnings: warnings };
+        }
         headerMap[h] = bestCol; claimed[bestCol.name] = true;
         warnings.push('Header "' + h + '" mapped to "' + bestCol.name + '" (Levenshtein ' + bestDist + ')');
       } else {
@@ -133,6 +154,21 @@
         return { headers: rawHeaders, rows: [], warnings: warnings };
       }
       destinations.add(destination);
+    }
+
+    // A row with more non-empty cells than the header cannot be assigned to
+    // columns: an unquoted comma in a label ("Smith et al., 2001,0.04,0.0361")
+    // would shift every later cell left (yi=2001, vi=0.04). Refuse the whole
+    // file, like a duplicate header, rather than silently dropping the excess.
+    // A trailing empty cell (trailing comma) is not data and stays accepted.
+    for (var rr = 1; rr < matrix.length; rr++) {
+      var extra = matrix[rr].slice(rawHeaders.length);
+      if (extra.some(function (c) { return String(c).trim() !== ''; })) {
+        warnings.push('CSV rejected: row ' + rr + ' has more cells than the header (' +
+          matrix[rr].length + ' vs ' + rawHeaders.length + '). Quote text that contains commas ' +
+          '("Smith, 2001"), use commas between fields and "." as the decimal point.');
+        return { headers: rawHeaders, rows: [], warnings: warnings };
+      }
     }
 
     var rows = [];
