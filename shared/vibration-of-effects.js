@@ -266,7 +266,8 @@
     var es;
     if (data.type === "binary") es = effectSizes(rows, spec.measure, spec.correction != null ? spec.correction : "0.5");
     else es = { yi: rows.map(function (r) { return r.yi; }), vi: rows.map(function (r) { return r.vi; }), studies: rows.map(function (r) { return r.study; }) };
-    var res = { levels: levelIdx.slice(), spec: spec, k: es.yi.length, model: an.model, tau2Method: an.tau2, ciMethod: an.ci };
+    var res = { levels: levelIdx.slice(), spec: spec, k: es.yi.length, model: an.model, tau2Method: an.tau2, ciMethod: an.ci,
+      yi: es.yi, vi: es.vi, studies: es.studies };
     var kMin = Math.max(2, cfg.kMin || 2);
     if (res.k < kMin) { res.status = "refused"; res.reason = "k = " + res.k + " < " + kMin + " studies"; return res; }
     var fit;

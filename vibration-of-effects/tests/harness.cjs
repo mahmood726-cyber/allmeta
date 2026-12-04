@@ -35,7 +35,7 @@ function caseInput(c) {
 // Load the engine from source text (optionally mutated) as a fresh module.
 function loadEngine(mutate) {
   const Module = require("module");
-  let src = fs.readFileSync(ENGINE, "utf8");
+  let src = fs.readFileSync(ENGINE, "utf8").replace(/\r\n/g, "\n");
   if (mutate) {
     const out = mutate(src);
     if (out === src) throw new Error("mutation did not change the engine source");
