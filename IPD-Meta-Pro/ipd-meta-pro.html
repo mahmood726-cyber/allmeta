@@ -64759,7 +64759,10 @@ const IndividualRiskPredictor = {
         // pooled estimate.
         const tau2 = Number.isFinite(pooled.tau2) ? pooled.tau2 : 0;
         const predSE = Math.sqrt(pooled.se * pooled.se + (pi ? tau2 : 0));
-        const pLess = pi && pooled.df >= 1 ? MathUtils.tCDF(-mu / predSE, pooled.df) : 1 - AlmTail.pnormUpper(-mu / predSE);
+        // both tails computed directly, never as 1 - CDF (dev/tests/upper_tails.test.cjs); by symmetry of t and normal
+        const useT = pi && pooled.df >= 1;
+        const pLess = useT ? MathUtils.tCDF(-mu / predSE, pooled.df) : AlmTail.pnormUpper(mu / predSE);
+        const pGreater = useT ? MathUtils.tCDF(mu / predSE, pooled.df) : AlmTail.pnormUpper(-mu / predSE);
         const probBenefit = pLess; // P(effect < 0), benefit for a ratio below 1
         let nnt = null;
         if (config.outcomeType === 'binary' || config.outcomeType === 'survival') {
@@ -64774,7 +64777,7 @@ const IndividualRiskPredictor = {
             ci_upper: predictionInterval ? predictionInterval.upper : NaN,
             predictionInterval: predictionInterval,
             confLevel: Number(config.confLevel) || 0.95,
-            probabilityOfBenefit: isLogScale ? probBenefit : 1 - pLess,
+            probabilityOfBenefit: isLogScale ? probBenefit : pGreater,
             nnt: nnt,
             riskCategory: this.categorizeRisk(effect, isLogScale),
             recommendation: this.generateRecommendation(effect, probBenefit, isLogScale, config),
