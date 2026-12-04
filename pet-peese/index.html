@@ -218,7 +218,12 @@
     function parseTable(text) {
       // "effect, SE[, label]" (the bus writes est, se, label); space-separated pairs are still read.
       let t = String(text);
-      if (!/[,;\t]/.test(t)) t = t.split(/\r?\n/).map(l => l.trim().replace(/\s+/g, "\t")).join("\n");
+      // The delimiter is decided on data lines only: a "# effect, SE" comment must not turn
+      // space-separated data into one comma field per line (Codex review of #787).
+      const isData = l => l.trim() !== "" && l.trim().charAt(0) !== "#";
+      if (!/[,;\t]/.test(t.split(/\r?\n/).filter(isData).join("\n"))) {
+        t = t.split(/\r?\n/).map(l => isData(l) ? l.trim().replace(/\s+/g, "\t") : l).join("\n");
+      }
       const r = csvRows(t, [{ name: "te", num: 1 }, { name: "se", num: 1 }, { name: "label", opt: 1, rest: 1 }]);
       r.rows.forEach(x => { if (!(x.se > 0)) r.errors.push("Line " + x.line + ": SE must be greater than 0"); });
       if (r.errors.length) csvRefuse(r.errors);
