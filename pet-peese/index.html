@@ -421,7 +421,7 @@
         return refuseRun(alphaText === ""
           ? "The PET significance threshold is empty or not a number. Type a proportion above 0 and at most 0.5, e.g. 0.10. Nothing was computed."
           : (alpha > 0.5 && alpha < 100
-            ? `A PET significance threshold of ${alphaText} is not a proportion. For ${alphaText}% type ${alpha / 100} (5% is 0.05). Nothing was computed.`
+            ? `A PET significance threshold of ${alphaText} is not a proportion. For ${alphaText}% type ${alpha / 100}. Nothing was computed.`
             : `The PET significance threshold must be above 0 and at most 0.5 (you typed ${alphaText}), e.g. 0.10. Nothing was computed.`));
       }
       // Rows that cannot be read (a decimal comma under comma delimiters, a shifted label, an
