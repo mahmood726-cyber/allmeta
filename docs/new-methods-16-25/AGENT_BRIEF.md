@@ -23,6 +23,8 @@ say so in the README and PR. Parity first: the app must also agree with R where 
   git checkout new/<slug>
   ```
   `2161cd4b` is origin/main at the time of the brief. Do not run `git fetch` (concurrent lanes; F: is slow).
+- Scratch files (PR body, logs, oracle outputs in transit) go ONLY in your own `F:\claude-temp\<slug>-tmp\`. The
+  session scratchpad is shared by all lanes and files there get overwritten.
 - Use the PowerShell tool. The Bash tool has been hanging in this session.
 - Disk: C: has 0.3 GB free. Write NOTHING to C: (no npm install, no R library installs, no Playwright downloads on pc2).
   TEMP is already F:\claude-temp. F: has ~11 GB; keep your worktree sparse.
