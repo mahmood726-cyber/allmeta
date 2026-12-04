@@ -19,7 +19,8 @@ const root = new URL('../../../../', import.meta.url);
 const ref = JSON.parse(readFileSync(new URL('tests/fixtures/b4-nma-inconsistency-reference.json', root), 'utf8'));
 const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(b));
 const TOL = 1e-9;
-const RSCRIPT = process.env.RSCRIPT || 'Rscript';
+// Native-R check of the exported script: opt-in, set RSCRIPT to the Rscript executable (about 1 min).
+const RSCRIPT = process.env.RSCRIPT;
 const near = (a, b, what) => assert.ok(Number.isFinite(a) && rel(a, b) <= TOL, `${what}: page ${a}, reference ${b}`);
 const nearP = (a, b, what) => assert.ok(Number.isFinite(a) && Math.abs(a - b) <= TOL, `${what}: page ${a}, reference ${b}`);
 // (b) uses the same network with plain names (same code-unit order, same reference treatment), so
@@ -127,7 +128,7 @@ test('(a) netsplit panel is computed (not refused as ambiguous) and matches netm
   }
 });
 
-test('(a) exported self-verifying R script passes in R for " vs " names', { skip: spawnSync(RSCRIPT, ['--version']).error ? 'Rscript not found (set RSCRIPT)' : false }, () => {
+test('(a) exported self-verifying R script passes in R for " vs " names', { skip: RSCRIPT ? false : 'set RSCRIPT=<path to Rscript> to run the exported script in R' }, () => {
   for (const model of ['FE', 'DL']) {
     const { c } = load(model, 1);
     const P = c.AlmIncoPlusCore, rows = c.parse(text(1));
@@ -180,3 +181,17 @@ for (const model of ['FE', 'DL']) for (const scale of [100, 0.01, 3e7]) {
     near(N.het.I2, refCase(1, model).heterogeneity.I2, 'I2 equals netmeta');
   });
 }
+
+// ---------------------------------------------------------------- label rule (added with the fix)
+test('(a) one label per pair: engine and plus-core agree, and labels are distinct for awkward names', () => {
+  const { c } = harness();
+  const names = ['A', 'B', 'A vs B', 'B vs C', 'C', 'X vs', 'vs Y', '"Q"', 'Q', 'back\slash vs', 'quote" vs', 'Z v', 's Z'];
+  const seen = new Map();
+  for (const a of names) for (const b of names) if (a < b) {
+    const l = c.comparisonLabel(a, b);
+    assert.equal(c.AlmIncoPlusCore.comparisonLabel(a, b), l, `plus-core label for ${a} / ${b}`);
+    assert.ok(!seen.has(l), `label ${l} names both ${JSON.stringify(seen.get(l))} and ${JSON.stringify([a, b])}`);
+    seen.set(l, [a, b]);
+  }
+  assert.equal(c.comparisonLabel('A', 'B'), 'A vs B', 'plain names are unchanged');
+});

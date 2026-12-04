@@ -113,7 +113,7 @@
     // Recover each split's ordered pair from its label (pairs are code-unit sorted, as in nodeSplit).
     const pairOf = new Map();
     for (const a of fit.trts) for (const b of fit.trts) if (a < b) {
-      const label = `${a} vs ${b}`;
+      const label = comparisonLabel(a, b);   // the engine's label (index.html), one label per pair
       pairOf.set(label, pairOf.has(label) ? null : [a, b]);
     }
     if (ns.some(r => !pairOf.get(r.comparison))) return { status: 'unavailable', reason: 'treatment labels make a comparison ambiguous' };
