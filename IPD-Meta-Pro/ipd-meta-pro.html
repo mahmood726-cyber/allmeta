@@ -61197,14 +61197,22 @@ function ipdBuildRValidationScript() {
 
     // 2. The last analysis run on this page (two-stage inverse-variance pooling of its per-study estimates).
     var res = (typeof APP !== 'undefined' && APP) ? APP.results : null;
-    var set = (typeof APP !== 'undefined' && APP && (APP.analysisSettings || APP.config)) || {};
+    // Review of PR #794: the saved settings belong to APP.results only while APP.lastResults === APP.results
+    // (runAnalysis sets both). A loaded session, undo/redo or the batch workflow replaces APP.results (and
+    // APP.config) without them, so those results are not checked rather than refitted with another run's settings
+    // (same rule as the WebR panel's generateRScript). APP.config is never used here: it can hold refused settings.
+    var tied = !!(res && typeof APP !== 'undefined' && APP.analysisSettings && typeof APP.analysisSettings === 'object' &&
+        APP.lastResults === res);
+    var set = tied ? APP.analysisSettings : {};
     var st = res && Array.isArray(res.studies) ? res.studies : [];
     var method = String(set.reMethod || 'REML');
     var known = { FE: 1, DL: 1, REML: 1, PM: 1, SJ: 1, HE: 1, ML: 1 };
-    var ok = res && res.pooled && Number.isFinite(res.pooled.pooled) && st.length >= 2 && !!known[method] &&
+    var ok = tied && res.pooled && Number.isFinite(res.pooled.pooled) && st.length >= 2 && !!known[method] &&
         st.every(function (s) { return Number.isFinite(s.effect) && Number.isFinite(s.variance); });
     if (ok) {
-        var hksj = !!set.useHKSJ && method !== 'FE';
+        // the adjustment the page applied: runAnalysis() applies HKSJ whenever selected, fixed effect included
+        // (MetaAnalysis.applyHKSJ records seHKSJ on the result)
+        var hksj = Number.isFinite(res.pooled.seHKSJ) || !!set.useHKSJ;
         var level = Number(set.confLevel);
         if (!(level > 0 && level < 1)) level = 0.95;
         var p = res.pooled;
@@ -61221,6 +61229,10 @@ function ipdBuildRValidationScript() {
             L.push('# HKSJ as on the page: SE scaled by sqrt(max(1, q)), q = sum(w * (y - mu)^2) / (k - 1), w = 1 / (v + tau2)');
             L.push('cur_w <- 1 / (cur_vi + cur_fit$tau2)');
             L.push('cur_se <- cur_se * sqrt(max(1, sum(cur_w * (cur_yi - cur_mu)^2) / (cur_k - 1)))');
+            L.push('cur_adhoc <- rma(yi = cur_yi, vi = cur_vi, method = "' + method + '", test = "adhoc"' +
+                ((method === 'REML' || method === 'ML') ? ', control = ctrl' : (method === 'PM' ? ', control = ctrl_pm' : '')) +
+                ')   # metafor\'s own Knapp-Hartung SE with the same max(1, q) floor');
+            L.push('cmp("Analysis SE, metafor adhoc", ' + num(res.pooled.se) + ', cur_adhoc$se)');
         }
         L.push('cmp("Analysis pooled", ' + num(p.pooled) + ', cur_mu)');
         L.push('cmp("Analysis SE", ' + num(p.se) + ', cur_se)');
@@ -61239,6 +61251,10 @@ function ipdBuildRValidationScript() {
             L.push('cat("The page reports no prediction interval for this analysis (fixed effect), so none is compared.\\n")');
         }
         L.push('');
+    } else if (res && res.pooled && !tied) {
+        L.push('cat("== 2. The settings the page\'s current results were computed under are not recorded (restored from a\\n")');
+        L.push('cat("   saved session, by undo/redo, or after the batch workflow), so this script does not check them;\\n")');
+        L.push('cat("   run the analysis on the page and reopen Help > R Validation Code to include it ==\\n\\n")');
     } else if (res && res.pooled) {
         L.push('cat("== 2. The page\'s last analysis is not a two-stage pooling of per-study estimates this script can\\n")');
         L.push('cat("   recompute (method ' + method.replace(/[^A-Za-z0-9+ -]/g, '') + '), so this script does not compare it ==\\n\\n")');

@@ -91,6 +91,41 @@ function zBasedPredict(s) {
     ok(m && Math.abs(Number(m[1]) - out.pi.lower) <= 1e-6 && Math.abs(Number(m[2]) - out.pi.upper) <= 1e-6, 'R PI equals page PI to 1e-6');
     res.rResult = (txt.match(/RESULT:[^\n]*/) || [''])[0]; res.metafor = (txt.match(/metafor version used by this run:\s*(\S+)/) || [])[1];
     res.pagePI = [out.pi.lower, out.pi.upper]; res.rPI = m ? [Number(m[1]), Number(m[2])] : null;
+
+    // Review of PR #794. (a) fixed effect + HKSJ: the page applies HKSJ to FE; the script must export that
+    // adjustment and every comparison must MATCH in R. (b) the FE results restored by SessionManager.applySession()
+    // after a REML + HKSJ run must not be checked with the REML + HKSJ settings.
+    const rerun = (method, hksj) => page.evaluate(async ([method, hksj]) => {
+      document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+      document.getElementById('reMethod').value = method; document.getElementById('useHKSJ').checked = hksj;
+      await runAnalysis();
+      for (let i = 0; i < 600 && APP.analysisRunning; i++) await new Promise(r => setTimeout(r, 100));
+      document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+      return { se: APP.results.pooled.se, seU: APP.results.pooled.seUnadjusted };
+    }, [method, hksj]);
+    const openRCode = async () => {
+      await page.click('#helpDropdown .dropdown-toggle');
+      await page.click('#helpMenuVerifyInR');
+      await page.click('#helpTabs .inner-tab:has-text("R Validation Code")');
+      return page.evaluate(() => document.getElementById('rValidationCode').textContent);
+    };
+    const fe = await rerun('FE', true);
+    await page.evaluate(() => { window.__feSession = { data: APP.data, config: Object.assign({}, APP.config), results: APP.results }; });
+    const sFe = await openRCode();
+    ok(fe.se > fe.seU && /method FE \+ HKSJ/.test(sFe), 'FE + HKSJ exported with the adjustment the page applied');
+    const fFe = path.join(path.dirname(f), 'help_r_code_fe_hksj.R');
+    fs.writeFileSync(fFe, sFe);
+    const rFe = spawnSync(RSCRIPT, ['--vanilla', fFe], { encoding: 'utf8', timeout: 600000 });
+    const tFe = (rFe.stdout || '') + (rFe.stderr || '');
+    const cFe = tFe.split(/\r?\n/).filter(l => /\b(MATCH|MISMATCH)\s*$/.test(l));
+    ok(rFe.status === 0 && cFe.some(l => /^Analysis SE\b/.test(l)) && !cFe.some(l => /MISMATCH\s*$/.test(l)), 'FE + HKSJ: Rscript all MATCH (' + cFe.length + ', exit ' + rFe.status + ')');
+    res.feHksj = { pageSE: fe.se, rResult: (tFe.match(/RESULT:[^\n]*/) || [''])[0].trim() };
+    await rerun('REML', true);
+    await page.evaluate(() => { document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active')); SessionManager.applySession(window.__feSession);
+      document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active')); });
+    const sRe = await openRCode();
+    const sec = sRe.slice(sRe.indexOf('== 2.'));
+    ok(/not recorded/i.test(sec) && !/REML/.test(sec) && !/cmp\("Analysis/.test(sec), 'restored session results not checked with another run\'s settings');
     await browser.close();
     if (res.fails.length) bad++;
     console.log(JSON.stringify(res));
