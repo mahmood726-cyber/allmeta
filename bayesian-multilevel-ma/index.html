@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Bayesian three-level meta-analysis for dependent effect sizes, computed by deterministic quadrature (no Monte Carlo error).">
+  <meta name="color-scheme" content="light dark">
+  <title>Bayesian three-level meta-analysis</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
+            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
+            --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; --bad:#a3262a; }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
+              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
+              --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; --bad:#ef8a8d; }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5; }
+    header { padding: 2rem clamp(1rem, 3vw, 3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.55rem; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
+    main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
+           grid-template-columns: minmax(300px, 27rem) 1fr; align-items: start; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; min-width: 0; }
+    .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    textarea { width: 100%; min-height: 12rem; padding: 0.5rem 0.65rem;
+               border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
+               border-radius: 6px; font: 0.84rem/1.4 "SF Mono", Consolas, monospace; }
+    select, input[type=number] { padding: 0.3rem 0.45rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; font-size: 0.85rem; }
+    input[type=number] { width: 5.5rem; }
+    fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0.7rem 0 0; padding: 0.5rem 0.7rem; }
+    legend { font-size: 0.82rem; color: var(--muted); padding: 0 0.3rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; font-size: 0.84rem; }
+    button.primary { background: var(--accent); color: #fff; border: none; padding: 0.55rem 1.2rem;
+                     border-radius: 6px; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-top: 0.8rem; }
+    button.secondary { padding: .4rem .8rem; border: 1px solid var(--border); background: var(--panel); color: var(--ink); border-radius: 6px; cursor: pointer; }
+    .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0.5rem; margin-bottom:0.75rem; }
+    .summary-grid .card { background:var(--accent-soft); border-radius:6px; padding:0.5rem 0.7rem; }
+    .summary-grid .k { display:block; font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+    .summary-grid .v { display:block; font-size:1.0rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; border-bottom: 1px solid var(--border); padding: 0.35rem 0.5rem; }
+    .tablewrap { overflow-x: auto; }
+    .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
+    .refusal { background:var(--warn-soft); border-left:3px solid var(--bad); padding:0.7rem 0.9rem; border-radius:4px; font-size:0.9rem; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+    svg text { fill: var(--muted); font-size: 11px; }
+    footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/stats-qt.js"></script>
+  <script src="../shared/multilevel-reml.js"></script>
+  <script src="../shared/bayesian-multilevel-ma.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">&larr; allmeta</a>
+  <header>
+    <h1>Bayesian three-level meta-analysis</h1>
+    <p>For studies that report several dependent effect sizes. Effects are nested in clusters (studies, labs, districts): <em>y<sub>ij</sub> = &mu; + u<sub>i</sub> + w<sub>ij</sub> + e<sub>ij</sub></em>, with a between-cluster SD &sigma;<sub>b</sub> and a within-cluster SD &sigma;<sub>w</sub> (Konstantopoulos 2011). The posterior is computed by deterministic quadrature: &mu; is integrated exactly and the two SDs by adaptive 2-D Gauss&ndash;Kronrod cubature, so there is no Monte Carlo error, no burn-in and no convergence diagnostics to check.</p>
+  </header>
+  <main>
+    <section class="panel" aria-label="Input">
+      <h2>Effect sizes</h2>
+      <label for="src" style="font-size:0.85rem">One row per effect: <code>cluster, yi, vi</code> (sampling variance, or SE if selected below). Example: Konstantopoulos (2011) school-calendar SMDs, 56 schools in 11 districts.</label>
+      <textarea id="src" aria-label="Effect sizes: cluster, yi, vi">ï»¿11, -0.18, 0.118
+11, -0.22, 0.118
+11, 0.23, 0.144
+11, -0.3, 0.144
+12, 0.13, 0.014
+12, -0.26, 0.014
+12, 0.19, 0.015
+12, 0.32, 0.024
+18, 0.45, 0.023
+18, 0.38, 0.043
+18, 0.29, 0.012
+27, 0.16, 0.02
+27, 0.65, 0.004
+27, 0.36, 0.004
+27, 0.6, 0.007
+56, 0.08, 0.019
+56, 0.04, 0.007
+56, 0.19, 0.005
+56, -0.06, 0.004
+58, -0.18, 0.02
+58, 0, 0.018
+58, 0, 0.019
+58, -0.28, 0.022
+58, -0.04, 0.02
+58, -0.3, 0.021
+58, 0.07, 0.006
+58, 0, 0.007
+58, 0.05, 0.007
+58, -0.08, 0.007
+58, -0.09, 0.007
+71, 0.3, 0.015
+71, 0.98, 0.011
+71, 1.19, 0.01
+86, -0.07, 0.001
+86, -0.05, 0.001
+86, -0.01, 0.001
+86, 0.02, 0.001
+86, -0.03, 0.001
+86, 0, 0.001
+86, 0.01, 0.001
+86, -0.1, 0.001
+91, 0.5, 0.01
+91, 0.66, 0.011
+91, 0.2, 0.01
+91, 0, 0.009
+91, 0.05, 0.013
+91, 0.07, 0.013
+108, -0.52, 0.031
+108, 0.7, 0.031
+108, -0.03, 0.03
+108, 0.27, 0.03
+108, -0.34, 0.03
+644, 0.12, 0.087
+644, 0.61, 0.082
+644, 0.04, 0.067
+644, -0.05, 0.067</textarea>
+      <div class="row" style="margin-top:0.4rem">
+        <label>Third column is <select id="f-col3" aria-label="Third column"><option value="v" selected>sampling variance</option><option value="se">standard error</option></select></label>
+      </div>
+      <fieldset>
+        <legend>Prior on &mu; (overall mean)</legend>
+        <div class="row">
+          <select id="f-mu-type" aria-label="Prior type for mu"><option value="normal" selected>Normal</option><option value="flat">Flat (improper)</option></select>
+          <label>mean <input type="number" id="f-mu-mean" value="0" step="any" aria-label="Prior mean of mu"></label>
+          <label>SD <input type="number" id="f-mu-sd" value="10" step="any" min="0" aria-label="Prior SD of mu"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Prior on &sigma;<sub>b</sub> (between clusters)</legend>
+        <div class="row">
+          <select id="f-sb-type" aria-label="Prior type for between-cluster SD"><option value="halfnormal" selected>half-normal</option><option value="halfcauchy">half-Cauchy</option><option value="halft">half-Student-t</option><option value="invgamma">inverse-gamma on &sigma;&sup2;</option></select>
+          <label>scale <input type="number" id="f-sb-scale" value="0.5" step="any" min="0" aria-label="Between-cluster prior scale"></label>
+          <label>df / shape <input type="number" id="f-sb-df" value="3" step="any" min="0" aria-label="Between-cluster prior df or shape"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Prior on &sigma;<sub>w</sub> (within clusters)</legend>
+        <div class="row">
+          <select id="f-sw-type" aria-label="Prior type for within-cluster SD"><option value="halfnormal" selected>half-normal</option><option value="halfcauchy">half-Cauchy</option><option value="halft">half-Student-t</option><option value="invgamma">inverse-gamma on &sigma;&sup2;</option></select>
+          <label>scale <input type="number" id="f-sw-scale" value="0.5" step="any" min="0" aria-label="Within-cluster prior scale"></label>
+          <label>df / shape <input type="number" id="f-sw-df" value="3" step="any" min="0" aria-label="Within-cluster prior df or shape"></label>
+        </div>
+      </fieldset>
+      <p class="muted">Default: &mu; ~ N(0, 10&sup2;); each SD ~ half-normal(0.5), the weakly informative choice Röver et al. (2021, Res Synth Methods 12:448&ndash;474) suggest for heterogeneity on log-ratio scales. The scale is in effect-size units: change it for other metrics. "df / shape" is used only by half-t (df) and inverse-gamma (shape; scale is then the inverse-gamma scale of the variance).</p>
+      <div class="row"><label>Predict a new effect in existing cluster <select id="f-cluster" aria-label="Existing cluster for prediction"></select></label></div>
+      <button type="button" id="btn-run" class="primary" style="width:100%">Compute posterior</button>
+      <div class="note"><strong>When to use:</strong> several effect sizes per study (multiple outcomes, samples or time points) where treating them as independent would understate uncertainty. It needs at least 2 clusters and at least one cluster with 2+ effects; with few clusters the between-cluster SD is driven by its prior and the page says so.</div>
+    </section>
+    <section class="panel" aria-label="Results" aria-live="polite">
+      <h2>Posterior</h2>
+      <div id="status" class="muted"></div>
+      <div id="refusal" class="refusal" hidden></div>
+      <div id="results" hidden>
+        <div id="summary" class="summary-grid"></div>
+        <div id="warnings"></div>
+        <div class="tablewrap"><table id="post-table" aria-label="Posterior summaries">
+          <thead><tr><th>Parameter</th><th>Mean</th><th>SD</th><th>Median</th><th>95% credible interval</th></tr></thead><tbody></tbody></table></div>
+        <h2 style="margin-top:1rem">Posterior of &mu;</h2>
+        <div id="mu-plot" role="img" aria-label="Posterior density of mu"></div>
+        <h2 style="margin-top:1rem">Prediction</h2>
+        <div class="tablewrap"><table id="pred-table" aria-label="Posterior predictive intervals">
+          <thead><tr><th>New effect</th><th>Mean</th><th>95% predictive interval</th></tr></thead><tbody></tbody></table></div>
+        <h2 style="margin-top:1rem">Heterogeneity split</h2>
+        <div class="tablewrap"><table id="het-table" aria-label="Heterogeneity split">
+          <thead><tr><th>Share of total variance</th><th>Posterior mean</th><th>Median</th><th>95% interval</th></tr></thead><tbody></tbody></table></div>
+        <p class="muted">I&sup2; uses Cheung's (2014) typical sampling variance. Means are exact; medians and intervals for these ratios are read off the weighted quadrature nodes (accurate to about 10<sup>-3</sup>).</p>
+        <h2 style="margin-top:1rem">Frequentist parity: REML (metafor <code>rma.mv</code>)</h2>
+        <div class="tablewrap"><table id="reml-table" aria-label="REML panel"><tbody></tbody></table></div>
+        <p id="plain" class="note"></p>
+        <p id="quad" class="muted"></p>
+        <h2 style="margin-top:1rem">Verify in R</h2>
+        <textarea id="rcode" readonly rows="10" aria-label="R script to check this analysis" style="min-height:8rem"></textarea>
+        <div class="row" style="margin-top:.4rem"><button type="button" id="btn-copy" class="secondary">Copy R script</button><button type="button" id="btn-dl" class="secondary">Download .R</button></div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    Engine: <code>shared/bayesian-multilevel-ma.js</code> (deterministic quadrature; validated against an independent exact reference and an MCMC sampler, see <code>bayesian-multilevel-ma/VALIDATION_PROTOCOL.md</code>). REML panel: <code>shared/multilevel-reml.js</code>. Model: Konstantopoulos S (2011) Res Synth Methods 2:61&ndash;76. Heterogeneity split: Cheung MWL (2014) Psychol Methods 19:211&ndash;229.
+  </footer>
+  <script>
+  (function () {
+    "use strict";
+    var B = window.AlmBayesMultilevel, last = null;
+    function $(id) { return document.getElementById(id); }
+    function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d ?? 3) : "—"; }
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    function parse(text, col3) {
+      var rows = [], lines = text.split(/\r?\n/), first = true;
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line || line.charAt(0) === "#") continue;
+        var p = line.split(/\s*[,;\t]\s*/);
+        if (p.length < 3) return { error: "Line " + (i + 1) + ": expected 3 fields (cluster, yi, " + col3 + ")." };
+        var y = Number(p[1]), x = Number(p[2]);
+        if (first && !isFinite(parseFloat(p[1]))) { first = false; continue; } // header
+        first = false;
+        if (p[1] === "" || !isFinite(y)) return { error: "Line " + (i + 1) + ": effect size '" + p[1] + "' is not a number." };
+        if (p[2] === "" || !isFinite(x) || !(x > 0)) return { error: "Line " + (i + 1) + ": " + (col3 === "se" ? "standard error" : "variance") + " must be a positive number." };
+        rows.push({ cluster: p[0], y: y, v: col3 === "se" ? x * x : x });
+      }
+      return { rows: rows };
+    }
+    function sdPrior(prefix) {
+      var t = $(prefix + "-type").value, sc = Number($(prefix + "-scale").value), df = Number($(prefix + "-df").value);
+      if (t === "halft") return { type: t, scale: sc, df: df };
+      if (t === "invgamma") return { type: t, scale: sc, shape: df };
+      return { type: t, scale: sc };
+    }
+    function opts() {
+      var mt = $("f-mu-type").value;
+      return { muPrior: mt === "flat" ? { type: "flat" } : { type: "normal", mean: Number($("f-mu-mean").value), sd: Number($("f-mu-sd").value) },
+        sbPrior: sdPrior("f-sb"), swPrior: sdPrior("f-sw"), existingCluster: $("f-cluster").value || undefined };
+    }
+    function refreshClusters(rows) {
+      var sel = $("f-cluster"), cur = sel.value, seen = {}, html = "";
+      rows.forEach(function (r) { var c = String(r.cluster); if (!seen[c]) { seen[c] = 1; html += '<option value="' + esc(c) + '">' + esc(c) + "</option>"; } });
+      sel.innerHTML = html;
+      if (cur && seen[cur]) sel.value = cur;
+    }
+    function clear(msg) {
+      last = null; $("results").hidden = true; $("refusal").hidden = !msg;
+      $("refusal").innerHTML = msg ? "<strong>Not computed.</strong> " + esc(msg) : "";
+      $("status").textContent = "";
+    }
+    function muPlot(res) {
+      var m = res.mu, lo = m.mean - 4.5 * m.sd, hi = m.mean + 4.5 * m.sd, n = 160, xs = [], i;
+      for (i = 0; i <= n; i++) xs.push(lo + (hi - lo) * i / n);
+      var ys = B.muDensity(res, xs), ymax = Math.max.apply(null, ys), W = 560, H = 150, pad = 24;
+      var X = function (x) { return pad + (x - lo) / (hi - lo) * (W - 2 * pad); }, Y = function (y) { return H - pad - y / ymax * (H - 2 * pad); };
+      var path = xs.map(function (x, j) { return (j ? "L" : "M") + X(x).toFixed(1) + "," + Y(ys[j]).toFixed(1); }).join("");
+      var band = "M" + X(m.lo).toFixed(1) + "," + (H - pad) + "L" + X(m.lo).toFixed(1) + "," + pad + "L" + X(m.hi).toFixed(1) + "," + pad + "L" + X(m.hi).toFixed(1) + "," + (H - pad) + "Z";
+      var zero = (0 > lo && 0 < hi) ? '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + pad + '" y2="' + (H - pad) + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.5"/>' : "";
+      $("mu-plot").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" style="max-width:' + W + 'px;color:var(--ink)">' +
+        '<path d="' + band + '" fill="var(--accent-soft)"/>' + zero + '<path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="2"/>' +
+        '<line x1="' + pad + '" x2="' + (W - pad) + '" y1="' + (H - pad) + '" y2="' + (H - pad) + '" stroke="currentColor" opacity="0.4"/>' +
+        '<text x="' + X(lo) + '" y="' + (H - 6) + '">' + fmt(lo, 2) + '</text><text x="' + (X(hi) - 30) + '" y="' + (H - 6) + '">' + fmt(hi, 2) + '</text>' +
+        '<text x="' + (X(m.mean) - 20) + '" y="' + (pad - 8) + '">mean ' + fmt(m.mean, 3) + "</text></svg>";
+    }
+    function render(res, rows, o) {
+      var m = res.mu, sb = res.sigmaBetween, sw = res.sigmaWithin;
+      $("summary").innerHTML =
+        '<div class="card"><span class="k">&mu; posterior mean</span><span class="v">' + fmt(m.mean, 4) + "</span></div>" +
+        '<div class="card"><span class="k">95% CrI for &mu;</span><span class="v">' + fmt(m.lo, 3) + ", " + fmt(m.hi, 3) + "</span></div>" +
+        '<div class="card"><span class="k">Pr(&mu; &gt; 0)</span><span class="v">' + fmt(m.prPositive, 4) + "</span></div>" +
+        '<div class="card"><span class="k">&sigma;<sub>b</sub> median</span><span class="v">' + fmt(sb.median, 3) + "</span></div>" +
+        '<div class="card"><span class="k">&sigma;<sub>w</sub> median</span><span class="v">' + fmt(sw.median, 3) + "</span></div>" +
+        '<div class="card"><span class="k">k effects / clusters</span><span class="v">' + res.k + " / " + res.nClusters + "</span></div>";
+      $("warnings").innerHTML = res.warnings.map(function (w) { return '<div class="note">' + esc(w) + "</div>"; }).join("");
+      function row(name, s, isSd) {
+        return "<tr><td>" + name + "</td><td>" + fmt(s.mean, 4) + "</td><td>" + fmt(s.sd, 4) + "</td><td>" + fmt(s.median, 4) + "</td><td>[" + fmt(s.lo, 4) + ", " + fmt(s.hi, 4) + "]</td></tr>";
+      }
+      function sq(s) { return { mean: s.varianceMean, sd: NaN, median: s.median * s.median, lo: s.lo * s.lo, hi: s.hi * s.hi }; }
+      $("post-table").querySelector("tbody").innerHTML =
+        row("&mu; (overall mean)", m) + row("&sigma;<sub>b</sub> (between-cluster SD)", sb) + row("&sigma;<sub>w</sub> (within-cluster SD)", sw) +
+        row("&sigma;&sup2;<sub>b</sub>", sq(sb)) + row("&sigma;&sup2;<sub>w</sub>", sq(sw));
+      var pn = res.predictive.newCluster, pe = res.predictive.existingCluster;
+      $("pred-table").querySelector("tbody").innerHTML =
+        "<tr><td>in a new cluster</td><td>" + fmt(pn.mean, 4) + "</td><td>[" + fmt(pn.lo, 4) + ", " + fmt(pn.hi, 4) + "]</td></tr>" +
+        (pe ? "<tr><td>in existing cluster " + esc(pe.cluster) + "</td><td>" + fmt(pe.mean, 4) + "</td><td>[" + fmt(pe.lo, 4) + ", " + fmt(pe.hi, 4) + "]</td></tr>" : "");
+      function hrow(name, s) { return "<tr><td>" + name + "</td><td>" + fmt(s.mean, 3) + "</td><td>" + fmt(s.median, 3) + "</td><td>[" + fmt(s.lo, 3) + ", " + fmt(s.hi, 3) + "]</td></tr>"; }
+      $("het-table").querySelector("tbody").innerHTML = hrow("I&sup2; between clusters (level 3)", res.i2Between) + hrow("I&sup2; within clusters (level 2)", res.i2Within) + hrow("ICC = &sigma;&sup2;<sub>b</sub> / (&sigma;&sup2;<sub>b</sub> + &sigma;&sup2;<sub>w</sub>)", res.icc);
+      var r = res.reml;
+      $("reml-table").querySelector("tbody").innerHTML =
+        "<tr><td>&mu; (SE)</td><td>" + fmt(r.mu, 4) + " (" + fmt(r.se, 4) + ")</td></tr>" +
+        "<tr><td>95% CI (normal, metafor default)</td><td>[" + fmt(r.ciLo, 4) + ", " + fmt(r.ciHi, 4) + "]</td></tr>" +
+        "<tr><td>&sigma;&sup2;<sub>b</sub>, &sigma;&sup2;<sub>w</sub></td><td>" + fmt(r.sigma2Between, 5) + ", " + fmt(r.sigma2Within, 5) + (r.boundaryBetween || r.boundaryWithin ? " <strong>(estimate at the boundary 0)</strong>" : "") + "</td></tr>" +
+        "<tr><td>REML log-likelihood</td><td>" + fmt(r.logLik, 4) + "</td></tr>" +
+        "<tr><td>95% prediction interval, t(k&minus;1 = " + r.piDf + ")</td><td>[" + fmt(r.piLo, 4) + ", " + fmt(r.piHi, 4) + "]</td></tr>" +
+        "<tr><td>metafor <code>predict()</code> default (normal quantile)</td><td>[" + fmt(r.piZLo, 4) + ", " + fmt(r.piZHi, 4) + "]</td></tr>";
+      $("plain").innerHTML = "<strong>In plain language:</strong> the average effect is estimated at " + fmt(m.mean, 3) + " (95% credible interval " + fmt(m.lo, 3) + " to " + fmt(m.hi, 3) +
+        "); the probability that it is above zero is " + fmt(m.prPositive, 3) + ". True effects vary between clusters with a typical SD of about " + fmt(sb.median, 3) +
+        " and within clusters with a typical SD of about " + fmt(sw.median, 3) + ". A new effect from a new cluster would be expected between " + fmt(pn.lo, 3) + " and " + fmt(pn.hi, 3) + " (95%).";
+      var q = res.quadrature;
+      $("quad").textContent = "Quadrature: " + q.cells + " cells, " + q.evaluations + " likelihood evaluations, estimated relative error " + q.relErrEstimate.toExponential(1) + (q.converged ? " (converged)." : " (NOT converged to tolerance: treat the last digits with caution).");
+      $("rcode").value = B.rScript(rows, o);
+      muPlot(res);
+      $("refusal").hidden = true; $("results").hidden = false;
+    }
+    function run() {
+      var o, parsed = parse($("src").value, $("f-col3").value);
+      if (parsed.error) { clear(parsed.error); return; }
+      refreshClusters(parsed.rows);
+      o = opts();
+      clear(null); $("status").textContent = "Computing posterior...";
+      setTimeout(function () {
+        var t0 = Date.now(), res;
+        try { res = B.fit(parsed.rows, o); } catch (e) { res = { ok: false, reason: "Computation failed: " + e.message }; }
+        if (!res.ok) { clear(res.reason); window.__almBML = function () { return { ok: false, reason: res.reason }; }; return; }
+        last = res; render(res, parsed.rows, o);
+        $("status").textContent = "Computed in " + ((Date.now() - t0) / 1000).toFixed(1) + " s.";
+        window.__almBML = function () { var c = Object.assign({}, last); delete c._nodes; return c; };
+      }, 30);
+    }
+    $("btn-run").addEventListener("click", run);
+    $("btn-copy").addEventListener("click", function () { var ta = $("rcode"); ta.select(); try { navigator.clipboard.writeText(ta.value); $("btn-copy").textContent = "Copied"; } catch (e) { $("btn-copy").textContent = "Select + copy"; } });
+    $("btn-dl").addEventListener("click", function () {
+      var blob = new Blob([$("rcode").value], { type: "text/plain" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "bayesian-multilevel-ma.R"; document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 0);
+    });
+    run();
+  })();
+  </script>
+<script src="../hub/shared/a11y-landmarks.js"></script>
+</body>
+</html>

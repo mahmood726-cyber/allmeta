@@ -139,3 +139,17 @@ compilation (log kept in the PR description). Changes:
 6. R1 is evaluated with MCMCglmm at its defaults (nitt 13000, burnin 3000, thin 10: 1000 draws, one chain), 5 seeds,
    on K and A under P4. R5 is evaluated with MCMCglmm on S3 under P4: its 2.5% and 50% quantiles of sigma_b are compared
    with the inverse-gamma(2, 0.05) prior quantiles of the SD (within 4 MCSE), and any warning it raises is recorded.
+
+### A2 (4 Dec 2026, before Parts 1-3 were scored)
+Reason: R3 as written relied on S1 having both variance components at 0; S1 has only sigma_w^2 at 0 (REML
+sigma_b^2 = 0.134), so the "PI equals CI" form of R3 cannot be shown on this corpus. Replacement, plus one supplementary
+parity block:
+1. Supplementary parity (12 checks, reported separately from the 387): the app's REML-panel t(k-1) prediction interval
+   against `predict()` of `rma.mv(..., method = "REML", test = "t")` (metafor 5.2.1, which uses k - 1 df), lower and
+   upper limit, K, A, B, C, S1, S2; tolerance 1e-4 as in Part 1. Script `tests/t-pi-oracle.R` (seconds; run on pc2).
+2. R3 is restated as a coverage claim: 400 replicates (seed 20261205, JS mulberry32 + Box-Muller) of a design with
+   4 clusters x 3 effects, mu = 0, sigma_b = 0.3, sigma_w = 0.2, v = 0.04; target = a new effect in a new cluster drawn
+   from N(0, sigma_b^2 + sigma_w^2). Intervals: metafor's default `predict()` formula mu +/- 1.96 sqrt(sigma_b^2 +
+   sigma_w^2 + SE^2) computed from the app's REML fit (parity with rma.mv shown in Part 1), the app's t(k-1) REML
+   interval, and the app's Bayesian predictive interval with default priors. R3 is claimed only if the Wilson 95% upper
+   limit of the z-interval coverage is below 0.95 and the Wilson 95% interval of the Bayesian coverage contains 0.95.
