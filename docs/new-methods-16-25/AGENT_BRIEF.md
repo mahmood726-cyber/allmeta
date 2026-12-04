@@ -43,7 +43,8 @@ say so in the README and PR. Parity first: the app must also agree with R where 
 - Page: `<slug>/index.html`, same header/back-link/panel/dark-mode look as `rare-events-glmm/index.html`; built-in
   example; input textarea; Run button; results table; plain-language note; a "Verify in R" script export if cheap.
   Refuse with a stated reason rather than show a wrong number; clear stale results when a fit fails.
-- Node tests: `<slug>/tests/*.test.cjs`, run with `node --test <slug>/tests/`.
+- Node tests: `<slug>/tests/*.test.cjs`, run with `node --test "<slug>/tests/*.test.cjs"` (Node 24 treats a bare
+  folder argument as a file, so `node --test <slug>/tests/` fails).
 - R oracle: `<slug>/tests/oracle.R` writes `<slug>/tests/fixtures/oracle.json`, recording R and package versions in the
   JSON. Node tests compare against the committed fixture with stated tolerances.
 - Browser: `tests/playwright/<slug>.spec.mjs` plus `tests/playwright/<slug>.config.mjs` with THREE projects
