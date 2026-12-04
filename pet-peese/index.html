@@ -410,15 +410,23 @@
       svg.innerHTML += `<text x="15" y="${padT + plotH / 2}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7" transform="rotate(-90 15 ${padT + plotH / 2})">SE</text>`;
       // zero line
       svg.innerHTML += `<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.35"/>`;
-      // PET / PEESE regression lines
-      function drawLine(b0, b1, color, dash) {
-        if (!Number.isFinite(b1) || b1 === 0) return;
-        const s1 = 0, s2 = seMax;
-        const e1 = b0 + b1 * s1, e2 = b0 + b1 * s2;
-        svg.innerHTML += `<line x1="${X(e1)}" y1="${Y(s1)}" x2="${X(e2)}" y2="${Y(s2)}" stroke="${color}" stroke-width="1.5" opacity="0.8" stroke-dasharray="${dash || ''}"/>`;
+      // PET / PEESE fitted curves, effect = b0 + b1 * SE^pow over SE in [0, seMax].
+      // PET is fitted on SE (pow 1, a straight line); PEESE on SE^2 = vi (pow 2, a parabola),
+      // so it is drawn as a curve: the straight segment b0 + b1 * SE showed a different model
+      // (far end wrong for every input; off the plot on the built-in example). Both are clipped
+      // to the plot area, where a steep curve leaves the effect range.
+      svg.innerHTML += `<defs><clipPath id="pp-plot-area"><rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}"/></clipPath></defs>`;
+      function drawFit(fit, pow, color, dash) {
+        if (!fit.identified || !Number.isFinite(fit.b0) || !Number.isFinite(fit.b1)) return;
+        const n = pow === 1 ? 1 : 64, pts = [];
+        for (let i = 0; i <= n; i++) {
+          const s = seMax * i / n;
+          pts.push(`${X(fit.b0 + fit.b1 * Math.pow(s, pow))},${Y(s)}`);
+        }
+        svg.innerHTML += `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.8" stroke-dasharray="${dash || ''}" clip-path="url(#pp-plot-area)"/>`;
       }
-      drawLine(pet.b0, pet.b1, "var(--accent)", "");
-      drawLine(peese.b0, peese.b1, "var(--warn)", "4 2");
+      drawFit(pet, 1, "var(--accent)", "");
+      drawFit(peese, 2, "var(--warn)", "4 2");
       // observed studies
       for (const r of rows) {
         svg.innerHTML += `<circle cx="${X(r.te)}" cy="${Y(r.se)}" r="4.5" fill="var(--accent)" opacity="0.85"/>`;
@@ -431,6 +439,9 @@
       const lyB = padT + 12;
       svg.innerHTML += `<rect x="${padL + plotW - 140}" y="${lyB - 9}" width="8" height="8" fill="var(--accent)"/><text x="${padL + plotW - 128}" y="${lyB - 2}" font-size="10" fill="currentColor">observed</text>`;
       svg.innerHTML += `<rect x="${padL + plotW - 70}" y="${lyB - 9}" width="8" height="8" fill="none" stroke="var(--imputed)" stroke-width="1.5"/><text x="${padL + plotW - 58}" y="${lyB - 2}" font-size="10" fill="currentColor">imputed</text>`;
+      const lyC = lyB + 14;
+      svg.innerHTML += `<line class="pp-legend" x1="${padL + plotW - 142}" y1="${lyC - 5}" x2="${padL + plotW - 130}" y2="${lyC - 5}" stroke="var(--accent)" stroke-width="1.5"/><text x="${padL + plotW - 128}" y="${lyC - 2}" font-size="10" fill="currentColor">PET (SE)</text>`;
+      svg.innerHTML += `<line class="pp-legend" x1="${padL + plotW - 72}" y1="${lyC - 5}" x2="${padL + plotW - 60}" y2="${lyC - 5}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 2"/><text x="${padL + plotW - 58}" y="${lyC - 2}" font-size="10" fill="currentColor">PEESE (SE²)</text>`;
     }
 
     // What the WebR validator re-fits (lane rc5, RC5): the studies on screen, never the
