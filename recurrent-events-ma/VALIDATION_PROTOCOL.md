@@ -115,3 +115,13 @@ Applied to the engine source in memory; the comparison must fail for each:
 Reported as detected / planted.
 
 ## Amendments
+
+### A1 (4 Dec 2026, after the first comparison run)
+First run: 338/342 checks passed. Two P7 failures: the app's Poisson SE differed from R's IPD Poisson `glm` SE by
+5.4e-5 and 3.2e-6 (relative; tolerance 1e-6) for two cgd hospitals. Root cause is the reference, not the app: for a
+two-group Poisson model with offsets the MLE SE is exactly sqrt(1/E_T + 1/E_C), and `glm` stops IRLS at its default
+`epsilon = 1e-8` on the deviance. Change: the IPD reference fits (Poisson and negative-binomial per stratum) now use
+`glm.control(epsilon = 1e-14, maxit = 200)`; the default-control SEs are kept in the fixture
+(`*_default_control`). Affects P7 only. Classified as R limitation (iteration tolerance), not app defect.
+The other two failures (C4 P1 yi/vi) were a harness defect: jsonlite writes a length-1 vector as a scalar and
+`compare.cjs` indexed it as an array; fixed in the harness, no protocol change.

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Recurrent-event meta-analysis: rate ratios for repeated hospitalisations or disease episodes from events and person-time, with Poisson and overdispersion-corrected (negative-binomial) variances and a one-stage Poisson-normal GLMM.">
+  <meta name="color-scheme" content="light dark">
+  <title>Recurrent-events meta-analysis</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
+            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
+            --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
+              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
+              --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5; }
+    header { padding: 2rem clamp(1rem, 3vw, 3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.55rem; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
+    main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
+           grid-template-columns: minmax(300px, 28rem) 1fr; align-items: start; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; min-width: 0; }
+    .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    textarea { width: 100%; min-height: 14rem; padding: 0.5rem 0.65rem;
+               border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
+               border-radius: 6px; font: 0.82rem/1.4 "SF Mono", Consolas, monospace; }
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #fff; border: none; padding: 0.55rem 1.2rem;
+                     border-radius: 6px; font-weight: 600; font-size: 0.9rem; margin-top: 0.6rem; }
+    button.secondary { background: var(--accent-soft); color: var(--ink); border: 1px solid var(--border);
+                       padding: 0.45rem 0.9rem; border-radius: 6px; font-size: 0.85rem; margin-top: 0.6rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; border-bottom: 1px solid var(--border); padding: 0.35rem 0.5rem; vertical-align: top; }
+    th { font-weight: 600; color: var(--muted); }
+    .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.84rem; margin-top:0.75rem; }
+    .info { background:var(--accent-soft); border-radius:6px; padding:0.55rem 0.8rem; font-size:0.84rem; margin-top:0.75rem; }
+    .error { color: var(--warn); font-weight: 600; }
+    footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    code { font-size: 0.85em; }
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/recurrent-events-ma.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">&larr; allmeta</a>
+  <header>
+    <h1>Recurrent-events meta-analysis</h1>
+    <p>Pool rate ratios for events that can happen more than once to the same patient (hospital readmissions,
+      exacerbations, infections, relapses) from each study's event counts and person-time. The page shows the
+      usual Poisson analysis next to an overdispersion-corrected (negative-binomial) one, because the Poisson
+      standard error is too small when the same patients have many events, and a one-stage Poisson-normal GLMM.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Studies</h2>
+      <label for="src" style="display:block;font-size:0.85rem">
+        One row per study: <code>label, events_T, time_T, n_T, events_C, time_C, n_C [, phi [, rr, lower, upper]]</code>.
+        Events are the total number of events in the arm (all patients, all episodes); time is the total
+        person-time (any unit, the same in both arms); n is the number of patients. <code>phi</code> is the
+        negative-binomial dispersion (variance = &mu; + phi&middot;&mu;&sup2; per patient; 1/theta in R's
+        <code>glm.nb</code>). A reported negative-binomial rate ratio with its 95% CI can be given instead in the last
+        three fields (leave phi blank). Write NA or leave a field empty when it is not reported.
+      </label>
+      <textarea id="src" spellcheck="false"></textarea>
+      <div>
+        <button type="button" id="btn-run" class="primary">Run</button>
+        <button type="button" id="btn-example" class="secondary">Load example</button>
+        <button type="button" id="btn-rscript" class="secondary">Verify in R</button>
+      </div>
+      <div class="info" id="example-note">Example: recurrent serious infections in chronic granulomatous disease
+        (gamma interferon vs placebo), aggregated by enrolling hospital from <code>survival::cgd</code> (LGPL);
+        phi is from one patient-level negative-binomial fit to the whole trial.</div>
+      <div class="note">
+        <strong>Why two standard errors?</strong> The Poisson variance of a log rate ratio, 1/events<sub>T</sub> +
+        1/events<sub>C</sub>, treats every event as independent. Recurrent events are not: a few frail patients
+        contribute many of them, so the counts vary far more than a Poisson count. With dispersion phi the
+        variance becomes 1/events + phi/patients in each arm: when phi &gt; 0 the information is limited by the
+        number of patients, not the number of events. Ignoring this gives confidence intervals that are too narrow
+        and weights that favour studies with many repeat events (Keene et al. 2007, Pharm Stat 6:89-97; Zhu &amp;
+        Lakkis 2014, Stat Med 33:376-387). With unequal follow-up the correction is still a lower bound.
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Pooled rate ratio (treatment vs control)</h2>
+      <div id="status" role="status" aria-live="polite" data-state="idle">Enter studies and press Run.</div>
+      <div class="table-wrap">
+        <table id="pooled">
+          <thead><tr><th>Analysis</th><th>k</th><th>Rate ratio</th><th>95% CI</th><th>95% prediction interval</th><th>&tau;&sup2;</th><th>SE(log RR)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="messages"></div>
+      <h2 style="margin-top:1.2rem">Studies</h2>
+      <div class="table-wrap">
+        <table id="per-study">
+          <thead><tr><th>Study</th><th>Rate T</th><th>Rate C</th><th>Rate ratio</th><th>SE Poisson</th><th>SE overdispersion-corrected</th><th>Source</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="info">
+        <strong>Methods.</strong> Two-stage: log rate ratios pooled with REML &tau;&sup2; (as metafor
+        <code>rma</code>), Wald 95% CI, and a 95% prediction interval with a t distribution on k&minus;1 degrees of
+        freedom (Cochrane Handbook v6.5; undefined for k &lt; 2). 0.5 is added to both counts only when one arm has no
+        events; a study with no events in either arm is removed and named. One-stage: the Poisson-normal GLMM
+        conditional on each study's total events (metafor <code>rma.glmm(measure="IRR", model="CM.EL")</code>;
+        Stijnen, Hamza &amp; Ozdemir 2010, Stat Med 29:3046-3067; Bagos &amp; Nikolopoulos 2009, Int J Biostat 5:21),
+        fitted by maximum likelihood with high-order adaptive quadrature. Like the Poisson two-stage analysis it
+        does not account for within-patient clustering.
+      </div>
+      <div id="rscript-wrap" hidden>
+        <h2 style="margin-top:1.2rem">R script</h2>
+        <textarea id="rscript" readonly aria-label="R script that reproduces these analyses" style="min-height:16rem"></textarea>
+      </div>
+    </section>
+  </main>
+  <footer>
+    Engine: <code>shared/recurrent-events-ma.js</code>. Validated against metafor 5.2.1 and patient-level
+    negative-binomial fits (MASS 7.3-65); see <code>recurrent-events-ma/README.md</code> and
+    <code>VALIDATION_PROTOCOL.md</code>.
+  </footer>
+  <script>
+  (function () {
+    "use strict";
+    var A = window.AlmRecurrentEventsMA;
+    var EXAMPLE = "label, events_T, time_T, n_T, events_C, time_C, n_C, phi\n__EXAMPLE__";
+    var $ = function (id) { return document.getElementById(id); };
+    function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
+    function rr(x) { return fmt(Math.exp(x), 3); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function clear() {
+      $("pooled").querySelector("tbody").innerHTML = "";
+      $("per-study").querySelector("tbody").innerHTML = "";
+      $("messages").innerHTML = "";
+      $("rscript-wrap").hidden = true;
+    }
+    function row(name, p) {
+      if (!p) return "";
+      if (!p.ok) return "<tr><td>" + esc(name) + "</td><td colspan=\"6\" class=\"error\">Not estimated: " + esc(p.error) + "</td></tr>";
+      return "<tr><td>" + esc(name) + "</td><td>" + p.k + "</td><td>" + rr(p.mu) + "</td><td>" + rr(p.ci_lb) + " to " + rr(p.ci_ub) +
+        "</td><td>" + rr(p.pi_lb) + " to " + rr(p.pi_ub) + " (t, " + p.pi_df + " df)</td><td>" + fmt(p.tau2, 4) + "</td><td>" + fmt(p.se, 4) + "</td></tr>";
+    }
+    var last = null;
+    function run() {
+      clear(); last = null;
+      var st = $("status");
+      var parsed = A.parseText($("src").value);
+      if (parsed.errors.length) { st.dataset.state = "error"; st.innerHTML = "<span class=\"error\">Input refused:</span> " + parsed.errors.map(esc).join("; "); return; }
+      var r = A.analyse(parsed.rows);
+      if (!r.ok) { st.dataset.state = "error"; st.innerHTML = "<span class=\"error\">Input refused:</span> " + r.errors.map(esc).join("; "); return; }
+      last = parsed.rows;
+      var body = row("Two-stage, Poisson variance", r.poisson) +
+                 (r.nb ? row("Two-stage, overdispersion-corrected variance", r.nb) : "") +
+                 row("One-stage Poisson-normal GLMM (CM.EL)", r.cmel);
+      $("pooled").querySelector("tbody").innerHTML = body;
+      var msgs = [];
+      if (r.dropped00.length) msgs.push("Removed (no events in either arm): " + r.dropped00.map(esc).join(", ") + ".");
+      if (!r.nb) msgs.push("No study gave phi or a reported negative-binomial CI, so only Poisson-based analyses are shown. For recurrent events their confidence intervals are too narrow.");
+      else if (r.nbPoissonOnly.length) msgs.push("Overdispersion-corrected analysis: no phi or reported CI for " + r.nbPoissonOnly.map(esc).join(", ") + "; those studies keep the Poisson variance (too small).");
+      if (r.poisson.ok && r.nb && r.nb.ok) msgs.push("The overdispersion-corrected SE of the pooled log rate ratio is " + fmt(r.nb.se / r.poisson.se, 2) + " times the Poisson SE.");
+      if (r.poisson.ok && r.poisson.tau2 === 0) msgs.push("&tau;&sup2; = 0: the prediction interval is still wider than the CI because it uses t(k−1), not z.");
+      $("messages").innerHTML = msgs.map(function (m) { return "<div class=\"note\">" + m + "</div>"; }).join("");
+      $("per-study").querySelector("tbody").innerHTML = r.studies.map(function (s) {
+        var src = s.nbSource === "ci" ? "reported NB CI" : s.nbSource === "phi" ? "phi" : "Poisson only";
+        return "<tr><td>" + esc(s.label) + (s.corrected ? " (+0.5)" : "") + "</td><td>" + fmt(s.rateT, 4) + "</td><td>" + fmt(s.rateC, 4) +
+          "</td><td>" + rr(s.y) + "</td><td>" + fmt(Math.sqrt(s.vP), 4) + "</td><td>" + fmt(Math.sqrt(s.vNB), 4) + "</td><td>" + src + "</td></tr>";
+      }).join("");
+      st.dataset.state = "done";
+      st.textContent = "Done: " + r.k + " of " + r.k_entered + " studies used.";
+    }
+    function num(v) { return v === null || v === undefined ? "NA" : String(v); }
+    function rScript() {
+      if (!last) { run(); }
+      if (!last) return;
+      var rows = last, L = [];
+      L.push("library(metafor)");
+      L.push("d <- data.frame(label = c(" + rows.map(function (r) { return JSON.stringify(r.label); }).join(", ") + "),");
+      ["eT", "tT", "nT", "eC", "tC", "nC", "phi"].forEach(function (f, i, a) {
+        L.push("  " + f + " = c(" + rows.map(function (r) { return num(r[f]); }).join(", ") + ")" + (i < a.length - 1 ? "," : ")"));
+      });
+      L.push("# two-stage, Poisson variance (studies with no events in both arms dropped)");
+      L.push("es <- escalc(measure = \"IRR\", x1i = eT, t1i = tT, x2i = eC, t2i = tC, data = d, drop00 = TRUE)");
+      L.push("f <- rma(yi, vi, data = es, method = \"REML\"); print(f)");
+      L.push("k <- f$k; pi_t <- c(f$beta) + c(-1, 1) * qt(0.975, k - 1) * sqrt(f$tau2 + f$se^2)");
+      L.push("print(exp(pi_t))   # predict(f) uses z, not t(k-1)");
+      L.push("# two-stage, overdispersion-corrected variance 1/eT + phi/nT + 1/eC + phi/nC (0.5 added when one arm is 0)");
+      L.push("z <- (d$eT == 0 | d$eC == 0) * 0.5; a <- d$eT + z; b <- d$eC + z");
+      L.push("vnb <- 1/a + 1/b + ifelse(is.na(d$phi), 0, d$phi/d$nT + d$phi/d$nC)");
+      L.push("keep <- !(d$eT == 0 & d$eC == 0)");
+      L.push("print(rma(log(a/d$tT) - log(b/d$tC), vnb, subset = keep, method = \"REML\"))");
+      L.push("# one-stage conditional Poisson-normal GLMM");
+      L.push("print(rma.glmm(measure = \"IRR\", model = \"CM.EL\", x1i = eT, t1i = tT, x2i = eC, t2i = tC, data = d))");
+      $("rscript").value = L.join("\n");
+      $("rscript-wrap").hidden = false;
+    }
+    $("btn-run").addEventListener("click", run);
+    $("btn-example").addEventListener("click", function () { $("src").value = EXAMPLE; run(); });
+    $("btn-rscript").addEventListener("click", rScript);
+    $("src").addEventListener("input", function () { clear(); $("status").dataset.state = "idle"; $("status").textContent = "Input changed: press Run."; });
+    $("src").value = EXAMPLE;
+    run();
+    document.documentElement.dataset.ready = "1";
+  })();
+  </script>
+</body>
+</html>

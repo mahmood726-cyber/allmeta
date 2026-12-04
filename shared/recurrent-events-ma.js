@@ -1,0 +1,348 @@
+/* shared/recurrent-events-ma.js - meta-analysis of recurrent-event counts (repeated hospitalisations, exacerbations,
+ * infections, disease episodes) from aggregate data: events and person-time per arm.
+ *
+ * Methods
+ *   Per study: log incidence rate ratio y = log(eT/tT) - log(eC/tC) (treatment vs control). 0.5 is added to both
+ *   counts only when one arm has zero events (metafor escalc add = 1/2, to = "only0"); a study with zero events in
+ *   both arms carries no information on the ratio and is dropped and named (escalc drop00 = TRUE).
+ *   Two variances for y:
+ *     Poisson           v_P  = 1/eT + 1/eC                       (Cochrane Handbook v6.5, 6.7.1; escalc "IRR")
+ *     negative binomial v_NB = 1/eT + phi/nT + 1/eC + phi/nC     (per-patient variance mu + phi*mu^2; Keene et al.
+ *                       2007 Pharm Stat 6:89-97; Zhu & Lakkis 2014 Stat Med 33:376-387, per group (1/mu+k)/n)
+ *     or, when a study reports a rate ratio with 95% CI from a negative-binomial model, y = log(rr) and
+ *     v = ((log hi - log lo) / (2 * 1.959964))^2.
+ *   Why v_P is too small for recurrent events: the Poisson variance assumes every event is independent. When the
+ *   same patients account for many events (frail patients are readmitted again and again), the count's variance
+ *   is mu + phi*mu^2, not mu, so the information is closer to the number of PATIENTS than to the number of EVENTS.
+ *   v_NB adds that patient-level term back; with unequal follow-up the exact term is phi*sum(t_i^2)/T^2 >= phi/n,
+ *   so v_NB is still a lower bound.
+ *   Two-stage pooling: REML tau^2 by metafor's Fisher scoring (Hedges start, threshold 1e-5, step halving, the
+ *   ll0 check), Wald CI, and a prediction interval mu +/- qt(.975, k-1) * sqrt(tau^2 + se^2) (undefined for k < 2).
+ *   One-stage Poisson-normal GLMM conditional on the study totals (metafor rma.glmm measure "IRR", model "CM.EL";
+ *   Stijnen, Hamza & Ozdemir 2010 Stat Med 29:3046-3067; Bagos & Nikolopoulos 2009 Int J Biostat 5(1):21):
+ *     eT | eT + eC ~ Binomial(eT + eC, p_i), logit p_i = theta_i + log(tT/tC), theta_i ~ N(mu, tau^2),
+ *   maximum likelihood with the integral over theta_i by 40-point adaptive Gauss-Hermite quadrature (exact to
+ *   rounding for these log-concave integrands), profile over tau (grid then golden section) with Newton steps for mu.
+ *   Like every Poisson model it ignores within-patient clustering: its SE is a Poisson SE.
+ *
+ * Rows: { label, eT, tT, nT, eC, tC, nC, phi, rr, lo, hi } (nT, nC, phi, rr, lo, hi may be null).
+ */
+(function (global) {
+  "use strict";
+
+  var Z975 = 1.959963984540054;
+  var REML_THRESHOLD = 1e-5, REML_MAXITER = 100, LL0_TOL = Math.pow(2.220446049250313e-16, 0.25);
+  var GH_N = 40;
+
+  // ---------- special functions ----------
+  function lgamma(x) {
+    if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+    // Lanczos (g = 7, n = 9) for double precision
+    var g = 7, p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+      -176.61503916999185, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    x -= 1; var a = p[0], t = x + g + 0.5;
+    for (var i = 1; i < 9; i++) a += p[i] / (x + i);
+    return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+  function betacf(a, b, x) {
+    var MAXIT = 500, EPS = 1e-16, FPMIN = 1e-300;
+    var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; var h = d;
+    for (var m = 1; m <= MAXIT; m++) {
+      var m2 = 2 * m, aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d; var del = d * c; h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+  function ibeta(a, b, x) {        // regularised incomplete beta I_x(a, b)
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    var bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+  function pt(t, df) {             // P(T <= t)
+    var x = df / (df + t * t), tail = 0.5 * ibeta(df / 2, 0.5, x);
+    return t > 0 ? 1 - tail : tail;
+  }
+  function qt(p, df) {
+    if (!(df > 0) || !(p > 0 && p < 1)) return NaN;
+    if (df === 1) return Math.tan(Math.PI * (p - 0.5));
+    if (df === 2) { var a = 2 * p - 1; return a * Math.sqrt(2 / (1 - a * a)); }
+    var lo = -1e4, hi = 1e4;
+    for (var i = 0; i < 300; i++) { var mid = 0.5 * (lo + hi); if (pt(mid, df) < p) lo = mid; else hi = mid; if (hi - lo < 1e-14 * Math.max(1, Math.abs(mid))) break; }
+    return 0.5 * (lo + hi);
+  }
+  function plogis(e) { return e >= 0 ? 1 / (1 + Math.exp(-e)) : Math.exp(e) / (1 + Math.exp(e)); }
+  function log1pexp(x) { return x > 0 ? x + Math.log1p(Math.exp(-x)) : Math.log1p(Math.exp(x)); }
+  function lchoose(n, k) { return lgamma(n + 1) - lgamma(k + 1) - lgamma(n - k + 1); }
+  // log dbinom(x; m, plogis(eta)) computed on the logit scale (stable for extreme eta)
+  function ldbinomLogit(x, m, eta) { return lchoose(m, x) + x * eta - m * log1pexp(eta); }
+
+  // Gauss-Hermite nodes/weights for integrals against exp(-x^2) (Numerical Recipes gauher).
+  function gaussHermite(n) {
+    var x = new Array(n), w = new Array(n), m = (n + 1) >> 1, z = 0, pp = 0, PIM4 = 0.7511255444649425;
+    for (var i = 0; i < m; i++) {
+      if (i === 0) z = Math.sqrt(2 * n + 1) - 1.85575 * Math.pow(2 * n + 1, -0.16667);
+      else if (i === 1) z -= 1.14 * Math.pow(n, 0.426) / z;
+      else if (i === 2) z = 1.86 * z - 0.86 * x[0];
+      else if (i === 3) z = 1.91 * z - 0.91 * x[1];
+      else z = 2 * z - x[i - 2];
+      for (var it = 0; it < 100; it++) {
+        var p1 = PIM4, p2 = 0;
+        for (var j = 0; j < n; j++) { var p3 = p2; p2 = p1; p1 = z * Math.sqrt(2 / (j + 1)) * p2 - Math.sqrt(j / (j + 1)) * p3; }
+        pp = Math.sqrt(2 * n) * p2; var z1 = z; z = z1 - p1 / pp;
+        if (Math.abs(z - z1) <= 1e-15) break;
+      }
+      x[i] = z; x[n - 1 - i] = -z; w[i] = 2 / (pp * pp); w[n - 1 - i] = w[i];
+    }
+    return { x: x, w: w };
+  }
+  var GH = gaussHermite(GH_N);
+
+  // ---------- input validation ----------
+  function isNum(v) { return typeof v === "number" && isFinite(v); }
+  function isCount(v) { return isNum(v) && Math.floor(v) === v && v >= 0; }
+  function blank(v) { return v === null || v === undefined || (typeof v === "number" && isNaN(v)); }
+
+  function validate(rowsIn) {
+    var errors = [], rows = [];
+    if (!Array.isArray(rowsIn) || rowsIn.length === 0) return { rows: [], errors: ["no studies entered"] };
+    rowsIn.forEach(function (r, i) {
+      var lab = (r && r.label != null && String(r.label).trim() !== "") ? String(r.label) : "row " + (i + 1);
+      var e = [];
+      if (!isCount(r.eT) || !isCount(r.eC)) e.push("event counts must be whole numbers >= 0");
+      if (!isNum(r.tT) || !isNum(r.tC) || r.tT <= 0 || r.tC <= 0) e.push("person-time must be a number above 0 in both arms");
+      var nT = blank(r.nT) ? null : r.nT, nC = blank(r.nC) ? null : r.nC;
+      if ((nT !== null && !(isCount(nT) && nT >= 1)) || (nC !== null && !(isCount(nC) && nC >= 1))) e.push("patient numbers must be whole numbers >= 1");
+      var phi = blank(r.phi) ? null : r.phi;
+      if (phi !== null) {
+        if (!isNum(phi) || phi < 0) e.push("the overdispersion phi must be a number >= 0");
+        else if (nT === null || nC === null) e.push("phi needs the number of patients in both arms");
+      }
+      var rr = blank(r.rr) ? null : r.rr, lo = blank(r.lo) ? null : r.lo, hi = blank(r.hi) ? null : r.hi;
+      var nci = (rr !== null) + (lo !== null) + (hi !== null);
+      if (nci !== 0 && nci !== 3) e.push("a reported rate ratio needs all three of rr, lower and upper limit");
+      else if (nci === 3 && !(isNum(rr) && isNum(lo) && isNum(hi) && lo > 0 && lo < rr && rr < hi)) e.push("a reported rate ratio needs 0 < lower < rr < upper");
+      if (e.length) errors.push(lab + ": " + e.join("; "));
+      else rows.push({ label: lab, eT: r.eT, tT: r.tT, nT: nT, eC: r.eC, tC: r.tC, nC: nC, phi: phi, rr: rr, lo: lo, hi: hi });
+    });
+    return { rows: rows, errors: errors };
+  }
+
+  // ---------- per-study effects ----------
+  function perStudy(rows) {
+    var out = [], dropped = [];
+    rows.forEach(function (r) {
+      if (r.eT === 0 && r.eC === 0) { dropped.push(r.label); return; }
+      var corr = (r.eT === 0 || r.eC === 0), a = r.eT + (corr ? 0.5 : 0), c = r.eC + (corr ? 0.5 : 0);
+      var y = Math.log(a / r.tT) - Math.log(c / r.tC);
+      var vP = 1 / a + 1 / c;
+      var yNB = y, vNB = vP, src = "poisson";
+      if (r.rr !== null) {
+        yNB = Math.log(r.rr); var s = (Math.log(r.hi) - Math.log(r.lo)) / (2 * Z975); vNB = s * s; src = "ci";
+      } else if (r.phi !== null) {
+        vNB = 1 / a + r.phi / r.nT + 1 / c + r.phi / r.nC; src = "phi";
+      }
+      out.push({ label: r.label, y: y, vP: vP, yNB: yNB, vNB: vNB, nbSource: src, corrected: corr,
+                 rateT: r.eT / r.tT, rateC: r.eC / r.tC });
+    });
+    return { studies: out, dropped00: dropped };
+  }
+
+  // ---------- two-stage REML (metafor rma.uni algorithm) ----------
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+  function remlLL(y, v, tau2) {
+    var w = v.map(function (vi) { return 1 / (vi + tau2); }), sw = sum(w);
+    var mu = sum(w.map(function (wi, i) { return wi * y[i]; })) / sw;
+    var rss = sum(w.map(function (wi, i) { return wi * (y[i] - mu) * (y[i] - mu); }));
+    return -0.5 * (y.length - 1) * Math.log(2 * Math.PI) - 0.5 * sum(v.map(function (vi) { return Math.log(vi + tau2); })) - 0.5 * Math.log(sw) - 0.5 * rss;
+  }
+  function remlTau2(y, v) {
+    var k = y.length, ybar = sum(y) / k;
+    var rss = sum(y.map(function (yi) { return (yi - ybar) * (yi - ybar); }));
+    var tau2 = Math.max(0, (rss - (sum(v) - sum(v) / k)) / (k - 1));   // Hedges (HE) start
+    var change = REML_THRESHOLD + 1, iter = 0, conv = true;
+    while (change > REML_THRESHOLD) {
+      iter++; var old = tau2;
+      var w = v.map(function (vi) { return 1 / (vi + tau2); }), sw = sum(w);
+      var mu = sum(w.map(function (wi, i) { return wi * y[i]; })) / sw;
+      var sw2 = sum(w.map(function (wi) { return wi * wi; })), sw3 = sum(w.map(function (wi) { return wi * wi * wi; }));
+      var yPPy = sum(w.map(function (wi, i) { return wi * wi * (y[i] - mu) * (y[i] - mu); }));
+      var trP = sw - sw2 / sw, trPP = sw2 - 2 * sw3 / sw + (sw2 * sw2) / (sw * sw);
+      var adj = (yPPy - trP) / trPP;
+      if (!isFinite(adj)) adj = 0;
+      while (tau2 + adj < 0) adj /= 2;
+      tau2 = tau2 + adj; change = Math.abs(old - tau2);
+      if (iter > REML_MAXITER) { conv = false; break; }
+    }
+    if (conv && tau2 > REML_THRESHOLD && remlLL(y, v, 0) - remlLL(y, v, tau2) > LL0_TOL) tau2 = 0;
+    return { tau2: tau2, iterations: iter, converged: conv };
+  }
+
+  function pool(y, v) {
+    var k = y.length;
+    if (k < 2) return { ok: false, k: k, error: "random-effects pooling needs at least 2 studies (" + k + " left after dropping studies with no events)" };
+    var t = remlTau2(y, v);
+    if (!t.converged) return { ok: false, k: k, error: "the REML iteration did not converge in " + REML_MAXITER + " steps" };
+    var w = v.map(function (vi) { return 1 / (vi + t.tau2); }), sw = sum(w);
+    var mu = sum(w.map(function (wi, i) { return wi * y[i]; })) / sw, se = Math.sqrt(1 / sw);
+    var w0 = v.map(function (vi) { return 1 / vi; }), sw0 = sum(w0);
+    var mu0 = sum(w0.map(function (wi, i) { return wi * y[i]; })) / sw0;
+    var Q = sum(w0.map(function (wi, i) { return wi * (y[i] - mu0) * (y[i] - mu0); }));
+    var vtyp = (k - 1) * sw0 / (sw0 * sw0 - sum(w0.map(function (wi) { return wi * wi; })));
+    var I2 = 100 * t.tau2 / (t.tau2 + vtyp);
+    var tq = qt(0.975, k - 1), sp = Math.sqrt(t.tau2 + se * se);
+    return { ok: true, k: k, mu: mu, se: se, tau2: t.tau2, ci_lb: mu - Z975 * se, ci_ub: mu + Z975 * se,
+             pi_lb: mu - tq * sp, pi_ub: mu + tq * sp, pi_df: k - 1, Q: Q, I2: I2, iterations: t.iterations,
+             z: mu / se };
+  }
+
+  // ---------- one-stage conditional Poisson-normal GLMM (CM.EL) ----------
+  // Per-study log marginal likelihood and its first two derivatives in mu (posterior moments of the score).
+  function studyCMEL(x, m, off, mu, tau) {
+    if (tau === 0) {
+      var eta = mu + off, p = plogis(eta);
+      return { ll: ldbinomLogit(x, m, eta), d1: x - m * p, d2: -m * p * (1 - p) };
+    }
+    var z = 0;
+    for (var it = 0; it < 100; it++) {       // mode of g(z) = log f(x | mu + tau z) + log phi(z)
+      var pz = plogis(mu + tau * z + off), g1 = tau * (x - m * pz) - z, g2 = -tau * tau * m * pz * (1 - pz) - 1;
+      var step = g1 / g2; z -= step; if (Math.abs(step) < 1e-12) break;
+    }
+    var pm = plogis(mu + tau * z + off), s = 1 / Math.sqrt(tau * tau * m * pm * (1 - pm) + 1);
+    var lv = new Array(GH_N), sc = new Array(GH_N), info = new Array(GH_N), mx = -Infinity;
+    for (var i = 0; i < GH_N; i++) {
+      var zi = z + Math.SQRT2 * s * GH.x[i], e = mu + tau * zi + off, p = plogis(e);
+      lv[i] = Math.log(GH.w[i]) + GH.x[i] * GH.x[i] + ldbinomLogit(x, m, e) - 0.5 * zi * zi;
+      sc[i] = x - m * p; info[i] = m * p * (1 - p);
+      if (lv[i] > mx) mx = lv[i];
+    }
+    var S = 0, S1 = 0, S2 = 0, SI = 0;
+    for (var j = 0; j < GH_N; j++) { var wj = Math.exp(lv[j] - mx); S += wj; S1 += wj * sc[j]; S2 += wj * sc[j] * sc[j]; SI += wj * info[j]; }
+    var E1 = S1 / S, E2 = S2 / S, EI = SI / S;
+    return { ll: mx + Math.log(S) + Math.log(Math.SQRT2 * s) - 0.5 * Math.log(2 * Math.PI), d1: E1, d2: -EI + (E2 - E1 * E1) };
+  }
+  function cmelLL(d, mu, tau) {
+    var ll = 0, d1 = 0, d2 = 0;
+    for (var i = 0; i < d.length; i++) { var r = studyCMEL(d[i].x, d[i].m, d[i].off, mu, tau); ll += r.ll; d1 += r.d1; d2 += r.d2; }
+    return { ll: ll, d1: d1, d2: d2 };
+  }
+  function profileMu(d, tau, mu0) {
+    var mu = mu0, r = cmelLL(d, mu, tau);
+    for (var it = 0; it < 200; it++) {
+      var step = -r.d1 / r.d2, lim = 2;
+      if (!isFinite(step)) break;
+      if (Math.abs(step) > lim) step = step > 0 ? lim : -lim;
+      var mu1 = mu + step, r1 = cmelLL(d, mu1, tau), h = 0;
+      while (r1.ll < r.ll - 1e-12 && h < 40) { step /= 2; mu1 = mu + step; r1 = cmelLL(d, mu1, tau); h++; }
+      mu = mu1; r = r1;
+      if (Math.abs(step) < 1e-11) break;
+    }
+    return { mu: mu, ll: r.ll, d2: r.d2 };
+  }
+
+  function fitCMEL(rows) {
+    var d = [], dropped = [];
+    rows.forEach(function (r) {
+      if (r.eT + r.eC === 0) { dropped.push(r.label); return; }
+      d.push({ label: r.label, x: r.eT, m: r.eT + r.eC, off: Math.log(r.tT / r.tC) });
+    });
+    if (d.length < 2) return { ok: false, error: "the one-stage model needs at least 2 studies with events (" + d.length + " left)", dropped00: dropped };
+    if (d.every(function (s) { return s.x === 0; }) || d.every(function (s) { return s.x === s.m; })) {
+      return { ok: false, dropped00: dropped, error: "every study has zero events in the " +
+        (d.every(function (s) { return s.x === 0; }) ? "treatment" : "control") +
+        " arm, so the maximum-likelihood rate ratio is " + (d.every(function (s) { return s.x === 0; }) ? "0" : "infinite") +
+        " (separation): no finite estimate exists. The two-stage analyses above use the 0.5 correction instead." };
+    }
+    // start: pooled conditional (tau = 0) estimate
+    var start = Math.log(sum(d.map(function (s) { return s.x; })) / sum(d.map(function (s) { return s.m - s.x; }))) -
+                Math.log(sum(d.map(function (s) { return Math.exp(s.off); })) / d.length);
+    if (!isFinite(start)) start = 0;
+    var p0 = profileMu(d, 0, start), best = { tau: 0, mu: p0.mu, ll: p0.ll }, prev = p0.mu;
+    var grid = [], TMAX = 6, STEP = 0.05;
+    for (var t = STEP; t <= TMAX + 1e-12; t += STEP) grid.push(t);
+    var prof = [{ tau: 0, mu: p0.mu, ll: p0.ll }];
+    grid.forEach(function (tau) { var p = profileMu(d, tau, prev); prev = p.mu; prof.push({ tau: tau, mu: p.mu, ll: p.ll }); if (p.ll > best.ll) best = { tau: tau, mu: p.mu, ll: p.ll }; });
+    if (best.tau >= TMAX - 1e-9) return { ok: false, dropped00: dropped, error: "the between-study SD is not identified (the likelihood still rises at tau = " + TMAX + ")" };
+    if (best.tau > 0) {               // golden section on [tau - STEP, tau + STEP]
+      var a = best.tau - STEP, b = best.tau + STEP, gr = (Math.sqrt(5) - 1) / 2, mguess = best.mu;
+      var f = function (tt) { var p = profileMu(d, tt, mguess); return p; };
+      var c1 = b - gr * (b - a), c2 = a + gr * (b - a), f1 = f(c1), f2 = f(c2);
+      while (b - a > 1e-9) {
+        if (f1.ll > f2.ll) { b = c2; c2 = c1; f2 = f1; c1 = b - gr * (b - a); f1 = f(c1); }
+        else { a = c1; c1 = c2; f1 = f2; c2 = a + gr * (b - a); f2 = f(c2); }
+      }
+      var tt = 0.5 * (a + b), pf = f(tt);
+      if (pf.ll >= best.ll) best = { tau: tt, mu: pf.mu, ll: pf.ll };
+      if (p0.ll >= best.ll) best = { tau: 0, mu: p0.mu, ll: p0.ll };
+    }
+    // SE of mu: inverse of the observed information in (mu, tau) when tau > 0, else conditional on tau = 0
+    var se, seMethod;
+    var h = 1e-4 * Math.max(1, best.tau);
+    if (best.tau > 2 * h) {
+      var L = function (mu, tau) { return cmelLL(d, mu, tau).ll; };
+      var hm = 1e-4;
+      var Hmm = cmelLL(d, best.mu, best.tau).d2;
+      var Htt = (L(best.mu, best.tau + h) - 2 * best.ll + L(best.mu, best.tau - h)) / (h * h);
+      var Hmt = (L(best.mu + hm, best.tau + h) - L(best.mu + hm, best.tau - h) - L(best.mu - hm, best.tau + h) + L(best.mu - hm, best.tau - h)) / (4 * hm * h);
+      var det = Hmm * Htt - Hmt * Hmt;
+      se = Math.sqrt(-Htt / det); seMethod = "observed information in (mu, tau)";
+      if (!(det > 0 && isFinite(se))) { se = Math.sqrt(-1 / Hmm); seMethod = "conditional on tau"; }
+    } else { se = Math.sqrt(-1 / cmelLL(d, best.mu, 0).d2); seMethod = "conditional on tau = 0 (boundary)"; }
+    var k = d.length, tau2 = best.tau * best.tau, tq = qt(0.975, k - 1), sp = Math.sqrt(tau2 + se * se);
+    return { ok: true, k: k, dropped00: dropped, mu: best.mu, se: se, tau2: tau2, loglik: best.ll,
+             ci_lb: best.mu - Z975 * se, ci_ub: best.mu + Z975 * se, pi_lb: best.mu - tq * sp, pi_ub: best.mu + tq * sp,
+             pi_df: k - 1, boundary: best.tau === 0, se_method: seMethod, profile: prof };
+  }
+
+  // ---------- whole analysis ----------
+  function analyse(rowsIn) {
+    var v = validate(rowsIn);
+    if (v.errors.length) return { ok: false, errors: v.errors };
+    var ps = perStudy(v.rows), st = ps.studies;
+    var res = { ok: true, studies: st, dropped00: ps.dropped00, k_entered: v.rows.length, k: st.length };
+    res.poisson = pool(st.map(function (s) { return s.y; }), st.map(function (s) { return s.vP; }));
+    var anyNB = st.some(function (s) { return s.nbSource !== "poisson"; });
+    if (anyNB) {
+      res.nb = pool(st.map(function (s) { return s.yNB; }), st.map(function (s) { return s.vNB; }));
+      res.nbPoissonOnly = st.filter(function (s) { return s.nbSource === "poisson"; }).map(function (s) { return s.label; });
+    } else res.nb = null;
+    res.cmel = fitCMEL(v.rows);
+    return res;
+  }
+
+  // ---------- text input ----------
+  // label, events_T, time_T, n_T, events_C, time_C, n_C [, phi [, rr, lower, upper]]; blank or NA for missing.
+  function parseText(text) {
+    var rows = [], errors = [], lines = String(text).split(/\r\n|\r|\n/), seen = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim(); if (!line || line.charAt(0) === "#") continue;
+      var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
+      if (!seen && parts.length >= 7 && parts.slice(1).every(function (s) { return !/\d/.test(s); })) { seen = true; continue; }
+      seen = true;
+      if (!(parts.length === 7 || parts.length === 8 || parts.length === 11)) {
+        errors.push(where + ": expected 7, 8 or 11 comma-separated fields (label, events_T, time_T, n_T, events_C, time_C, n_C [, phi [, rr, lower, upper]]), found " + parts.length); continue;
+      }
+      var bad = false, num = parts.slice(1).map(function (s) {
+        if (s === "" || /^na$/i.test(s)) return null;
+        if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) { bad = true; return null; }
+        return Number(s);
+      });
+      if (bad) { errors.push(where + ": fields after the label must be numbers, or blank / NA where optional"); continue; }
+      if (num[0] === null || num[1] === null || num[3] === null || num[4] === null) { errors.push(where + ": events and person-time are required in both arms"); continue; }
+      rows.push({ label: parts[0], eT: num[0], tT: num[1], nT: num[2], eC: num[3], tC: num[4], nC: num[5],
+                  phi: parts.length >= 8 ? num[6] : null, rr: parts.length === 11 ? num[7] : null,
+                  lo: parts.length === 11 ? num[8] : null, hi: parts.length === 11 ? num[9] : null });
+    }
+    return { rows: rows, errors: errors };
+  }
+
+  var api = { analyse: analyse, validate: validate, perStudy: perStudy, pool: pool, remlTau2: remlTau2,
+              fitCMEL: fitCMEL, parseText: parseText, qt: qt, pt: pt, _studyCMEL: studyCMEL, _cmelLL: cmelLL };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  global.AlmRecurrentEventsMA = api;
+})(typeof window !== "undefined" ? window : globalThis);
