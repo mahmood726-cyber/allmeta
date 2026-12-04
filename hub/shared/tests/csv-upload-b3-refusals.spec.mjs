@@ -48,6 +48,28 @@ test.describe('[B3] csv-upload parser refusals', () => {
     expect(r.rows).toEqual([{ study: 'A', yi: 0.2, sei: 0.1 }]);
   });
 
+  test('another name of the same quantity is still read (se, SE -> sei; te -> yi)', async ({ page }) => {
+    const parse = await parser(page);
+    expect((await parse('study,te,se\nA,0.2,0.1', COLS_YI_SEI)).rows).toEqual([{ study: 'A', yi: 0.2, sei: 0.1 }]);
+    expect((await parse('study,yi,SE\nA,0.2,0.1', COLS_YI_SEI)).rows).toEqual([{ study: 'A', yi: 0.2, sei: 0.1 }]);
+  });
+
+  test('"est" is read as the estimate, never as "SE" (cumulative-subgroup columns)', async ({ page }) => {
+    // On main "est" (2 edits from "SE") took the SE column, so estimates were analysed as SEs.
+    const parse = await parser(page);
+    const COLS_CS = [{ name: 'label', type: 'string' }, { name: 'estimate', type: 'float' }, { name: 'SE', type: 'float' },
+      { name: 'year', type: 'int' }, { name: 'group', type: 'string' }];
+    const r = await parse('label,est,se\na,0.1,0.2\nb,0.3,0.4', COLS_CS);
+    expect(r.rows.map(x => [x.estimate, x.SE])).toEqual([[0.1, 0.2], [0.3, 0.4]]);
+  });
+
+  test('a p column is refused for yi, not analysed as effects', async ({ page }) => {
+    const parse = await parser(page);
+    const r = await parse('study,p\nA,0.01\nB,0.02', COLS_YI_SEI);
+    expect(r.rows).toEqual([]);
+    expect(r.warnings.join(' ')).toMatch(/CSV rejected: header "p" is not the "yi" column/);
+  });
+
   test('a text column still takes a typo (stody -> study)', async ({ page }) => {
     const parse = await parser(page);
     const r = await parse('stody,yi,sei\nA,0.2,0.1', COLS_YI_SEI);
