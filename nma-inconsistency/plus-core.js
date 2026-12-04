@@ -112,11 +112,15 @@
     for (let i = 0; i < plan.n; i++) drops.push(looDrop(E, plan, i));
     return looFinish(plan, drops);
   }
+  // The page engine's label of a compared pair (index.html comparisonLabel, same rule): a name
+  // containing " vs" or starting with a double quote is quoted, so one label names one pair.
+  const trtLabel = t => t.includes(' vs') || t.startsWith('"') ? '"' + t.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"' : t;
+  const comparisonLabel = (a, b) => trtLabel(a) + ' vs ' + trtLabel(b);
   // D: network graph edges. One edge per directly compared pair; k = number of studies,
   // p = node-split p of that pair (null when the pair cannot be split).
   function graphEdges(base, rows) {
     const m = new Map();
-    for (const r of rows) { const [a, b] = [r.A, r.B].sort(), c = a + ' vs ' + b; if (!m.has(c)) m.set(c, { comparison: c, a, b, k: 0 }); m.get(c).k++; }
+    for (const r of rows) { const [a, b] = [r.A, r.B].sort(), c = comparisonLabel(a, b); if (!m.has(c)) m.set(c, { comparison: c, a, b, k: 0 }); m.get(c).k++; }
     const sp = new Map(base.nodeSplit.map(x => [x.comparison, x.p]));
     return [...m.values()].sort(byLabel).map(e => Object.assign(e, { p: sp.has(e.comparison) ? sp.get(e.comparison) : null }));
   }
@@ -227,6 +231,9 @@
   // oriented treat1 < treat2 first, as netmeta() does).
   const R_FIT_MA = `fit <- function(d, model) {
   A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
+  # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
+  dq <- '"'; bs <- intToUtf8(92L)
+  lab1 <- function(x) if (grepl(" vs", x, fixed = TRUE) || startsWith(x, dq)) paste0(dq, gsub(dq, paste0(bs, dq), gsub(bs, paste0(bs, bs), x, fixed = TRUE), fixed = TRUE), dq) else x
   tr <- sort(unique(c(A, B)), method = "radix")
   reached <- tr[1]
   repeat { nxt <- unique(c(reached, B[A %in% reached], A[B %in% reached])); if (length(nxt) == length(reached)) break; reached <- nxt }
@@ -264,7 +271,7 @@
   for (j in seq_len(nrow(cmp))) {
     pair <- strsplit(cmp$comparison[j], " ~~ ", fixed = TRUE)[[1]]; ord <- sort(pair, method = "radix"); sgn <- if (pair[1] == ord[1]) 1 else -1
     if (!is.finite(direct$TE[j]) || !is.finite(indirect$TE[j])) next
-    name <- paste(ord, collapse = " vs ")
+    name <- paste(lab1(ord[1]), lab1(ord[2]), sep = " vs ")
     splits[[name]] <- list(direct = sgn * direct$TE[j], direct.se = direct$seTE[j], indirect = sgn * indirect$TE[j], indirect.se = indirect$seTE[j],
                            diff = sgn * cmp$TE[j], diff.se = cmp$seTE[j], z = sgn * cmp$statistic[j], p = cmp$p[j])
   }
@@ -279,6 +286,9 @@
   function rVector(xs, f) { return 'c(' + xs.map(f).join(', ') + ')'; }
   const R_FIT = `fit <- function(d, model) {
   A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
+  # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
+  dq <- '"'; bs <- intToUtf8(92L)
+  lab1 <- function(x) if (grepl(" vs", x, fixed = TRUE) || startsWith(x, dq)) paste0(dq, gsub(dq, paste0(bs, dq), gsub(bs, paste0(bs, bs), x, fixed = TRUE), fixed = TRUE), dq) else x
   tr <- sort(unique(c(A, B)), method = "radix")
   reached <- tr[1]
   repeat { nxt <- unique(c(reached, B[A %in% reached], A[B %in% reached])); if (length(nxt) == length(reached)) break; reached <- nxt }
@@ -314,7 +324,7 @@
   for (j in seq_len(nrow(cmp))) {
     pair <- strsplit(cmp$comparison[j], " ~~ ", fixed = TRUE)[[1]]; ord <- sort(pair, method = "radix"); sgn <- if (pair[1] == ord[1]) 1 else -1
     if (!is.finite(direct$TE[j]) || !path(ord[1], ord[2])) next
-    name <- paste(ord, collapse = " vs ")
+    name <- paste(lab1(ord[1]), lab1(ord[2]), sep = " vs ")
     splits[[name]] <- list(direct = sgn * direct$TE[j], direct.se = direct$seTE[j], indirect = sgn * indirect$TE[j], indirect.se = indirect$seTE[j],
                            diff = sgn * cmp$TE[j], diff.se = cmp$seTE[j], z = sgn * cmp$statistic[j], p = cmp$p[j])
   }
@@ -404,5 +414,5 @@ if (n_ok != n_checks) { cat("Mismatches:\\n", paste(bad, collapse = "\\n"), "\\n
 `;
   }
 
-  return { ALPHA, MODELS, MODEL_NAME, SINGULAR, fmt, fmtP, fmtSigned, sig, fitAll, graphEdges, normalizeFit, summarizeDrop, compareFits, looPlan, looDrop, looFinish, loo, looSummary, compare3, compareSummary, interpret, methodsText, buildRScript };
+  return { ALPHA, MODELS, MODEL_NAME, SINGULAR, fmt, fmtP, fmtSigned, sig, fitAll, graphEdges, comparisonLabel, normalizeFit, summarizeDrop, compareFits, looPlan, looDrop, looFinish, loo, looSummary, compare3, compareSummary, interpret, methodsText, buildRScript };
 });

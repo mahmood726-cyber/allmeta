@@ -57,7 +57,8 @@ for(j in seq_len(nrow(cmp))) {
  pair<-strsplit(cmp$comparison[j],sep,fixed=TRUE)[[1]]; ord<-pair[order(match(pair,tr))];sign<-if(pair[1]==ord[1])1 else -1
  if(!is.finite(direct$TE[j]) || !path(ord[1],ord[2]))next
  stopifnot(is.finite(cmp$TE[j]))
- name<-paste(ord,collapse=' vs ')
+ dq<-'"';bs<-intToUtf8(92L);lab1<-function(x)if(grepl(' vs',x,fixed=TRUE)||startsWith(x,dq))paste0(dq,gsub(dq,paste0(bs,dq),gsub(bs,paste0(bs,bs),x,fixed=TRUE),fixed=TRUE),dq)else x
+ name<-paste(lab1(ord[1]),lab1(ord[2]),sep=' vs ')
  splits[[name]]<-list(comparison=name,direct=list(mean=sign*direct$TE[j],se=direct$seTE[j]),indirect=list(mean=sign*indirect$TE[j],se=indirect$seTE[j]),diff=sign*cmp$TE[j],seDiff=cmp$seTE[j],z=sign*cmp$statistic[j],p=cmp$p[j])
 }
 # Order is supplied only for emission; membership must match independently.

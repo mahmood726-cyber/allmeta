@@ -305,6 +305,15 @@ A, D, -0.48, 0.14</textarea>
       return x >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
     }
     function pz(z) { return chiSqSF(z * z, 1); }
+    // Display label and identity of a compared pair (a < b). Joining " vs " is
+    // ambiguous when a name contains " vs" ("A" + "B vs C" and "A vs B" + "C"),
+    // so such names, and names starting with a double quote, are written as a
+    // quoted string with backslash and quote escaped: one label, one pair.
+    // Plain names are unchanged. Mirrored in plus-core.js (graph, R export).
+    function trtLabel(t) {
+      return t.includes(" vs") || t.startsWith('"') ? '"' + t.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"' : t;
+    }
+    function comparisonLabel(a, b) { return `${trtLabel(a)} vs ${trtLabel(b)}`; }
 
     // Inverse-variance pool of a set of rows. tau2 ≥ 0 enables RE weights;
     // default (omitted) is FE (τ²=0).
@@ -376,7 +385,10 @@ A, D, -0.48, 0.14</textarea>
       for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) trCW2 = finiteNumber(trCW2 + cov[a][b] * XtW2X[b][a]);
       const sumW = finiteNumber(w.reduce((s, x) => s + x, 0));
       const denom = finiteNumber(sumW - trCW2);
-      if (denom <= 1e-12) return 0;
+      // C is in the units of the weights (1 / effect units squared): an absolute
+      // cutoff made tau2 depend on the measurement units. Zero only when C is
+      // zero to rounding relative to sum(W); netmeta has no cutoff at all.
+      if (denom <= Number.EPSILON * sumW) return 0;
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     function tau2_PM(rows) {
@@ -616,7 +628,8 @@ A, D, -0.48, 0.14</textarea>
         for (let b = 0; b < m; b++) { const mba = M(b, a); if (mba !== 0) denom -= G(a, b) * w[b] * mba * w[a]; }
       }
       denom = finiteNumber(denom);
-      if (denom <= 1e-12) return 0;
+      // Relative to sum(W), as in tau2_DL: no dependence on the measurement units.
+      if (denom <= Number.EPSILON * w.reduce((s, x) => s + x, 0)) return 0;
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     // netsplit(method = "Back-calculation") semantics. Direct: inverse-variance
@@ -651,7 +664,7 @@ A, D, -0.48, 0.14</textarea>
         const seDiff = positiveNumber(Math.sqrt(dirPool.se * dirPool.se + ind.se * ind.se));
         const z = finiteNumber(diff / seDiff);
         const p = validProbability(pz(z));
-        const result = { comparison: `${a} vs ${b}`, direct: dirPool, indirect: ind, diff, seDiff, z, p,
+        const result = { comparison: comparisonLabel(a, b), direct: dirPool, indirect: ind, diff, seDiff, z, p,
           kDirect: direct.length, kIndirect: rows.length - direct.length };
         validateSplit(result);
         results.push(result);
@@ -739,7 +752,7 @@ A, D, -0.48, 0.14</textarea>
         finiteNumber(z * z);
         const p = validProbability(pz(z));
         const result = {
-          comparison: `${a} vs ${b}`,
+          comparison: comparisonLabel(a, b),
           direct: dirPool,
           indirect: ind,
           diff, seDiff, z, p,

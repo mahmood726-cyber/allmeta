@@ -10,6 +10,9 @@ import { readFileSync } from 'node:fs';
 
 const ref = JSON.parse(readFileSync(new URL('../fixtures/b4-nma-inconsistency-reference.json', import.meta.url), 'utf8'));
 const BENIGN = /frame-ancestors' is ignored when delivered via/;
+// Each test runs the page's full plus panel (FE/DL/PM fits and every leave-one-out refit); a cold WebKit
+// start on a loaded machine took 58 s, above the shared config's 45 s, so allow more here.
+test.describe.configure({ timeout: 120_000 });
 const PLAIN = { 'A': 'A', 'A vs B combo': 'B', 'B combo vs C': 'C', 'C': 'D' };
 const text = (s, plain = false) => ref.rows.map(r =>
   [plain ? PLAIN[r.A] : r.A, plain ? PLAIN[r.B] : r.B, r.te * s, r.se * s, r.study].join(',')).join('\n');
