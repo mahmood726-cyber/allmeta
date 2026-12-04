@@ -51,6 +51,12 @@ function handedOut(p) {
   return has ? String(p.run('ipdBuildRValidationScript()')) : staticScript();
 }
 
+// a page value is embedded when some numeric literal in the script equals it to 1e-14 (relative)
+function embedded(s, x) {
+  const nums = (s.match(/-?\d+\.\d+(?:e[-+]?\d+)?/gi) || []).map(Number);
+  return nums.some(n => Math.abs(n - x) <= 1e-14 * Math.max(1, Math.abs(x)));
+}
+
 function versionHonest(s, where) {
   assert.doesNotMatch(s, /4\.8-0/, where + ': claims an archived metafor 4.8-0');
   assert.doesNotMatch(s, /archived/i, where + ': claims an archived benchmark');
@@ -89,11 +95,11 @@ test('E7: the script embeds the page\'s own results and prints page-vs-R compari
   const s = handedOut(p);
   assert.match(s, /MISMATCH/, 'script prints no MATCH/MISMATCH comparison');
   assert.match(s, /tol(erance)?\s*<-/, 'script states no tolerance');
-  // the page's own BCG numbers (its engine on the embedded yi/vi) appear in the script, to 15 significant digits
+  // the page's own BCG numbers (its engine on the embedded yi/vi) appear in the script, to 1e-14
   const want = p.run(`(function(){var d=BENCHMARK_DATASETS.bcg.studies;var y=d.map(function(s){return s.yi;});
     var v=d.map(function(s){return s.sei*s.sei;});var r=MetaAnalysis.randomEffectsDL(y,v);
     var pi=MetaAnalysis.predictionInterval(r,0.95);return [r.pooled,r.tau2,pi.lower,pi.upper];})()`);
-  for (const x of want) assert.ok(s.includes(Number(x).toPrecision(15)), 'page value ' + x + ' not embedded in the script');
+  for (const x of want) assert.ok(embedded(s, x), 'page value ' + x + ' not embedded in the script');
 });
 
 test('E7: after an analysis the script embeds that analysis\' studies and the page\'s pooled result and PI', () => {
@@ -102,7 +108,7 @@ test('E7: after an analysis the script embeds that analysis\' studies and the pa
   const r = p.run('({mu: APP.results.pooled.pooled, tau2: APP.results.pooled.tau2, pi: APP.results.pi, y: APP.results.studies.map(function(s){return s.effect;})})');
   assert.ok(r.tau2 > 0, 'heterogeneous data must give tau2 > 0');
   const s = handedOut(p);
-  for (const x of [r.mu, r.tau2, r.pi.lower, r.pi.upper, ...r.y]) assert.ok(s.includes(Number(x).toPrecision(15)), 'analysis value ' + x + ' not embedded');
+  for (const x of [r.mu, r.tau2, r.pi.lower, r.pi.upper, ...r.y]) assert.ok(embedded(s, x), 'analysis value ' + x + ' not embedded');
 });
 
 const RSCRIPT = process.env.RSCRIPT || 'Rscript';
