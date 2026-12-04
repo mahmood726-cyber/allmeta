@@ -106,4 +106,16 @@ truncation, or one-stage models (the app does not do them; R does some of them).
 
 ## Amendments
 
-(none yet)
+### A1 (after the first comparison run, before any engine change)
+
+Reason: the first run (3,059 / 3,138 checks) agreed exactly on every per-arm CIF, variance, 1 - KM, Cox estimate and
+crr SE, but 10 per-study log sHR differed from `crr` by up to 1.6e-5 (pre-registered tolerance 1e-5) and 8 pooled
+HKSJ/PI bounds differed by up to 4.3e-4 where REML tau2 differed by about 2e-6. Both differences are in the direction
+expected from R's stopping rules (`crr` gtol = 1e-6 on the score scaled by the log-likelihood; `rma` threshold = 1e-5
+on the tau2 change), not from the estimators. To separate the two, the oracle additionally records (i) `crr` refitted
+with `gtol = 1e-12, maxiter = 100` from the same start, and (ii) every pooled fit refitted with
+`control = list(threshold = 1e-12, maxiter = 1000)`, with the downstream sHR pooling done on the tight crr estimates.
+Checks affected: per-study sHR coefficient and every pooled check. The original checks against R's defaults are
+still run and reported unchanged (same tolerances); failures there are classed "R default convergence" only if the
+tight-refit check passes with tolerance 1e-8 (sHR coef, per-study) and the section-4 tolerances (pooled). No engine
+change was made between the first run and this amendment.
