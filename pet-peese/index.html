@@ -168,7 +168,7 @@
           else if (c === d) push();
           else { if (wasQ && c.trim() !== "") out.junk = true; f += c; }
         }
-        push(); return out;
+        push(); out.open = q; return out;
       }
       function num(s) {
         var v = String(s == null ? "" : s).trim();
@@ -192,6 +192,9 @@
           // ...and none of them starts like a number or is a missing-value code: "0.2junk" or "N/A" on line 1 is an
           // unreadable DATA row and is refused with its line, not dropped as a header (lane adjud 2026-11-13).
           cols.every(function (cl, m) { return !cl.num || (!/^[+-]?\.?\d/.test(c[m] || "") && !/^(NA|N\/A|NaN|\.)$/i.test(c[m] || "")); })) return;
+        // Rows are physical lines: a quote left open at the end of a line (a label running over
+        // two lines) is refused, so the continuation can never be read as a study of its own.
+        if (c.open) { errors.push("Line " + x.n + ": a quote is not closed on this line; put each study on one line"); return; }
         if (c.junk) { errors.push("Line " + x.n + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); return; }
         // A quoted last field is taken as written: '"2020, cohort A"' is a label, not a shifted row.
         var lastQuoted = c.quoted[cols.length - 1] === true && c.length === cols.length;
