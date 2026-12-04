@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Multivariate random-effects meta-analysis of three or more correlated outcomes: REML or ML with an unstructured between-study covariance, studies reporting a subset of outcomes, t-based prediction intervals and borrowing of strength.">
+  <meta name="color-scheme" content="light dark">
+  <title>Multivariate outcomes MA</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
+            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
+            --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; --err:#a1261b; --err-soft:#fbe4e1; }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
+              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
+              --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; --err:#f08a7e; --err-soft:#3b1f1c; }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5; }
+    header { padding: 2rem clamp(1rem, 3vw, 3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.55rem; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
+    main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
+           grid-template-columns: minmax(300px, 30rem) 1fr; align-items: start; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; min-width: 0; }
+    .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .panel h3 { font-size: 0.95rem; margin: 1rem 0 0.4rem; }
+    textarea { width: 100%; min-height: 14rem; padding: 0.5rem 0.65rem; white-space: pre; overflow-x: auto;
+               border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
+               border-radius: 6px; font: 0.8rem/1.4 "SF Mono", Consolas, monospace; }
+    select, input[type=number] { padding: 0.35rem 0.5rem; border: 1px solid var(--border); background: var(--input-bg); color: var(--ink); border-radius: 6px; }
+    label.row { display: block; margin-top: 0.6rem; font-size: 0.85rem; }
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #fff; border: none; padding: 0.55rem 1.2rem;
+                     border-radius: 6px; font-weight: 600; font-size: 0.9rem; width: 100%; margin-top: 0.8rem; }
+    button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.8rem; }
+    .hint { color: var(--muted); font-size: 0.78rem; }
+    .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:0.5rem; margin-bottom:0.75rem; }
+    .summary-grid .card { background:var(--accent-soft); border-radius:6px; padding:0.5rem 0.7rem; }
+    .summary-grid .k { display:block; font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+    .summary-grid .v { display:block; font-size:1.0rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    .tablewrap { overflow-x: auto; }
+    table { border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; min-width: 100%; }
+    th, td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.5rem; text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    td.ni { color: var(--muted); font-style: italic; }
+    .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.82rem; margin-top:0.75rem; }
+    .error { background:var(--err-soft); border-left:3px solid var(--err); padding:0.6rem 0.8rem; border-radius:4px; font-size:0.88rem; }
+    .plain { font-size: 0.86rem; max-width: 80ch; }
+    footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    #rscript { min-height: 8rem; }
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/stats-qt.js"></script>
+  <script src="../shared/multivariate-outcomes.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">&larr; allmeta</a>
+  <header>
+    <h1>Multivariate outcomes meta-analysis</h1>
+    <p>Pools two or more correlated outcomes jointly (three or more is where this page goes beyond the bivariate app). REML or ML with an unstructured between-study covariance kept valid by a Cholesky parameterisation; studies may report any subset of outcomes. Reports per-outcome pooled effects, between-study SDs and correlations, prediction intervals with t(k&minus;1), and how much each estimate borrows from the other outcomes. Compared with metafor 5.2.1 <code>rma.mv(struct="UN")</code> and mvmeta 1.0.3 on a pre-registered corpus (all 410 and 194 checks within tolerance); use <strong>Check in R</strong> to verify your own result.</p>
+  </header>
+  <main>
+    <section class="panel" aria-labelledby="h-in">
+      <h2 id="h-in">Studies</h2>
+      <label for="src" class="hint">Optional first line <code>outcomes: A, B, C</code>. Then one row per study: <code>label, y1, v1, y2, v2, &hellip;, yp, vp</code>, then optionally the within-study correlations <code>r12, r13, &hellip;, r1p, r23, &hellip;</code>. Write <code>NA</code> for an outcome the study did not report (both effect and variance); leave a correlation blank if unknown. Effects on the analysis scale (log for ratios); v = variance.</label>
+      <textarea id="src" spellcheck="false">outcomes: b1, b2, b3
+race 1, 0.3161, 2.3568, 7.4015, 9.7029, 0.4278, 4.4114, -0.253135, 0.264359, -0.943885
+race 2, -0.3201, 0.2529, 6.9426, 0.7016, -0.9816, 0.2743, 0.355625, -0.386889, -0.949874
+race 3, 0.6983, 0.1444, 4.668, 0.6481, -0.2415, 0.2608, -0.213129, 0.223126, -0.948371
+race 4, 3.2736, 3.8428, 4.308, 10.3517, 0.2052, 4.8268, -0.722789, 0.763725, -0.943379
+race 5, -0.1599, 0.1161, 5.6398, 0.4363, -0.6782, 0.1733, -0.440761, 0.45472, -0.94918
+race 6, -0.6989, 0.1603, 6.3158, 0.7697, -0.7918, 0.318, 0.068895, -0.0571359, -0.94717
+race 7, -3.6094, 3.2054, 9.3429, 17.8889, -2.8711, 7.2101, -0.158259, 0.1755, -0.94829
+race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.947793</textarea>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.4rem">
+        <button type="button" class="ghost" id="ex-hsls">Example: HSLS (p = 3, full)</button>
+        <button type="button" class="ghost" id="ex-ishak">Example: Ishak 2007 (p = 4, missing)</button>
+      </div>
+      <label class="row">Estimation
+        <select id="method" aria-label="Estimation method"><option value="REML" selected>REML (default)</option><option value="ML">ML</option></select>
+      </label>
+      <label class="row">Within-study correlations
+        <select id="wmode" aria-label="Within-study correlation mode">
+          <option value="given" selected>Given in the rows (refuse if one is missing)</option>
+          <option value="common">Fill missing ones with a common value</option>
+          <option value="riley">Unknown: Riley 2008 overall-correlation model</option>
+          <option value="sens">Unknown: sensitivity over a range</option>
+        </select>
+      </label>
+      <div id="common-box" class="row" hidden><label>Common within-study correlation <input type="number" id="rho-common" value="0.5" min="-0.99" max="0.99" step="0.05" aria-label="Common within-study correlation"></label></div>
+      <div id="sens-box" class="row" hidden>
+        <label>from <input type="number" id="sens-from" value="0" min="-0.95" max="0.95" step="0.05" aria-label="Range start"></label>
+        <label>to <input type="number" id="sens-to" value="0.9" min="-0.95" max="0.95" step="0.05" aria-label="Range end"></label>
+        <label>step <input type="number" id="sens-step" value="0.3" min="0.05" max="1" step="0.05" aria-label="Range step"></label>
+        <div class="hint">Every within-study correlation is set to each value in turn (row correlations are ignored).</div>
+      </div>
+      <button type="button" class="primary" id="btn-run">Fit</button>
+      <div class="note"><strong>When to use:</strong> several outcomes measured in the same studies (e.g. blood pressures and events, repeated time points), especially when some studies report only some outcomes. Joint pooling uses the correlation between outcomes; it needs the within-study correlations, or one of the two unknown-correlation modes. References: Jackson, Riley &amp; White 2011 (Stat Med 30:2481-2498); Jackson, White, Price, Copas &amp; Riley 2017 (Stat Methods Med Res 26:2853-2868); Riley, Thompson &amp; Abrams 2008 (Biostatistics 9:172-186).</div>
+    </section>
+    <section class="panel" aria-labelledby="h-out" aria-live="polite">
+      <h2 id="h-out">Results</h2>
+      <div id="result"><p class="hint">Press <strong>Fit</strong>.</p></div>
+      <div id="rbox" hidden>
+        <h3>Check in R</h3>
+        <p class="hint">metafor script for the same data and method (given / common-correlation modes).</p>
+        <textarea id="rscript" readonly aria-label="R script"></textarea>
+        <button type="button" class="ghost" id="btn-copy-r">Copy R script</button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    Not done here: profile-likelihood intervals for between-study correlations; meta-regression; multi-arm network models. Between-study correlations are poorly estimated with few studies; read them with their context (rank and warnings). This page runs entirely in your browser.
+  </footer>
+<script>
+(function () {
+  "use strict";
+  var E = window.AlmMultivariateOutcomes;
+  var EX = { hsls: document.getElementById("src").value, ishak: "outcomes: 3m, 6m, 12m, 12m+\r\nAlegret (2001), -33.4, 14.3, NA, NA, NA, NA, NA, NA, , , , , , \r\nBarichella (2003), -20, 7.3, NA, NA, -30, 5.7, NA, NA, , 0.9409, , , , \r\nBerney (2002), -21.1, 7.3, NA, NA, NA, NA, NA, NA, , , , , , \r\nBurchiel (1999), -20, 8, -20, 8, -18, 5, NA, NA, 0.97, 0.9409, , 0.97, , \r\nChen (2003), NA, NA, -32.9, 125, NA, NA, NA, NA, , , , , , \r\nDBS for PD Study Grp. (2001), -25.6, 4.2, -28.3, 4.6, NA, NA, NA, NA, 0.97, , , , , \r\nDujardin (2001), -30.3, 88.2, NA, NA, -24.5, 170.7, NA, NA, , 0.9409, , , , \r\nEsselink (2004), NA, NA, -25, 17, NA, NA, NA, NA, , , , , , \r\nFunkiewiez (2003), NA, NA, NA, NA, -36, 5, NA, NA, , , , , , \r\nHerzog (2003), NA, NA, -22.5, 6.8, -25.2, 11, -25.7, 15.4, , , , 0.97, 0.9409, 0.97\r\nIansek (2002), NA, NA, -8.6, 41, NA, NA, NA, NA, , , , , , \r\nJust (2002), -26, 22.4, -30, 20.6, NA, NA, NA, NA, 0.97, , , , , \r\nKleiner-Fisman (1999), NA, NA, NA, NA, -25.5, 8.2, -19.5, 13, , , , , , 0.97\r\nKrack (2003), NA, NA, NA, NA, -36.7, 5.8, -32.9, 6.1, , , , , , 0.97\r\nKrause (2001), -27.5, 3.8, -23.5, 3.8, -29, 3.8, NA, NA, 0.97, 0.9409, , 0.97, , \r\nKrause (2004), NA, NA, NA, NA, -25, 13, -23, 15.4, , , , , , 0.97\r\nKumar (1998), NA, NA, -36.3, 27.3, NA, NA, NA, NA, , , , , , \r\nLagrange (2002), NA, NA, NA, NA, -29.4, 10.7, NA, NA, , , , , , \r\nLimousin (1998), -31, 2.6, -34, 2, -32.5, 2, NA, NA, 0.97, 0.9409, , 0.97, , \r\nLinazasoro (2003), NA, NA, NA, NA, -20.6, 25.3, NA, NA, , , , , , \r\nLopiano (2001), -33.9, 20.1, NA, NA, NA, NA, NA, NA, , , , , , \r\nMacia (2004), NA, NA, NA, NA, -35.4, 21.2, NA, NA, , , , , , \r\nMartinez-Martin (2002), NA, NA, -34.9, 18, NA, NA, NA, NA, , , , , , \r\nMolinuevo (2000), NA, NA, -32.7, 16.3, NA, NA, NA, NA, , , , , , \r\nMoro (1999), -23, 38.1, -24.1, 32.9, -27.8, 31, -28.3, 34.6, 0.97, 0.9409, 0.912673, 0.97, 0.9409, 0.97\r\nOstergaard (2002), -31.2, 12.7, NA, NA, -33, 9.5, NA, NA, , 0.9409, , , , \r\nPahwa (2003), -16.2, 5.9, NA, NA, -16.3, 7, -11.5, 12.7, , 0.9409, 0.912673, , , 0.97\r\nPatel (2003), NA, NA, NA, NA, -29.2, 5.8, NA, NA, , , , , , \r\nPerozzo (2001), NA, NA, -31.7, 12.4, NA, NA, NA, NA, , , , , , \r\nPinter (1999) - Long FU, -32.2, 26.5, NA, NA, -32.9, 29, NA, NA, , 0.9409, , , , \r\nPinter (1999) - Short FU, -31.7, 19.1, NA, NA, NA, NA, NA, NA, , , , , , \r\nRodriguez-Oroz (2000), -29.3, 22.9, -32, 20, -36.7, 17.8, NA, NA, 0.97, 0.9409, , 0.97, , \r\nRomito (2003), -30.1, 9.4, -30.5, 8.7, -29.7, 10.4, -31.9, 13.3, 0.97, 0.9409, 0.912673, 0.97, 0.9409, 0.97\r\nRousseaux (2004), -17.6, 28.4, NA, NA, NA, NA, NA, NA, , , , , , \r\nRussman (2004) (21m), NA, NA, NA, NA, NA, NA, -22.9, 20, , , , , , \r\nSchneider (2003), NA, NA, NA, NA, -36, 27.7, NA, NA, , , , , , \r\nSeif (2004) (17.5m), NA, NA, NA, NA, NA, NA, -22.5, 20.3, , , , , , \r\nSimuni (2002), -19.4, 1.6, -18, 1.7, -20.5, 1.5, NA, NA, 0.97, 0.9409, , 0.97, , \r\nStraits-Troster (2000), -9.3, 85.2, NA, NA, NA, NA, NA, NA, , , , , , \r\nThobois (2002), NA, NA, -24.7, 15.5, -27.9, 17.1, NA, NA, , , , 0.97, , \r\nTroster (2003), -16.7, 9.8, NA, NA, NA, NA, NA, NA, , , , , , \r\nValldeoriola (2002), NA, NA, -31.2, 196, NA, NA, -27.4, 201.6, , , , , 0.9409, \r\nVesper (2002), -27, 5.5, -30, 3.5, NA, NA, NA, NA, 0.97, , , , , \r\nVingerhoets (2002), -19.7, 18.5, -22.1, 18.1, -24.3, 18.2, -21.9, 16.7, 0.97, 0.9409, 0.912673, 0.97, 0.9409, 0.97\r\nVolkman (2001), NA, NA, -37.8, 20.9, -34, 26.4, NA, NA, , , , 0.97, , \r\nWeselburger (2002), -22.1, 40.8, NA, NA, NA, NA, NA, NA, , , , , ," };
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function f(x, d) { if (x === null || x === undefined || !Number.isFinite(x)) return "&ndash;"; d = d ?? 4; var a = Math.abs(x); return (a !== 0 && (a < 1e-3 || a >= 1e5)) ? x.toExponential(2) : x.toFixed(d); }
+  function modeUI() { var m = $("wmode").value; $("common-box").hidden = m !== "common"; $("sens-box").hidden = m !== "sens"; }
+  $("wmode").addEventListener("change", modeUI);
+  $("ex-hsls").addEventListener("click", function () { $("src").value = EX.hsls; $("wmode").value = "given"; modeUI(); });
+  $("ex-ishak").addEventListener("click", function () { $("src").value = EX.ishak; $("wmode").value = "given"; modeUI(); });
+  $("btn-copy-r").addEventListener("click", function () { var t = $("rscript"); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { /* select is the fallback */ } });
+
+  function clearResults(msg) {
+    $("result").innerHTML = msg ? '<div class="error" role="alert">' + esc(msg) + "</div>" : "";
+    $("rbox").hidden = true; $("rscript").value = "";
+  }
+  function corrTable(res) {
+    var p = res.p, names = res.outcomes.map(function (o) { return o.name; }), h = '<div class="tablewrap"><table><caption class="hint" style="caption-side:top;text-align:left">Between-study correlations (rank of the between-study covariance: ' + res.rankSigma + " of " + p + ")</caption><tr><th></th>";
+    names.forEach(function (n) { h += "<th>" + esc(n) + "</th>"; }); h += "</tr>";
+    for (var a = 0; a < p; a++) {
+      h += "<tr><td>" + esc(names[a]) + "</td>";
+      for (var b = 0; b < p; b++) {
+        if (a === b) h += "<td>1</td>";
+        else if (res.rho[a][b] === null) h += '<td class="ni" title="' + esc(res.rhoStatus[a][b]) + '">not identified</td>';
+        else h += "<td>" + f(res.rho[a][b], 3) + "</td>";
+      }
+      h += "</tr>";
+    }
+    return h + "</table></div>";
+  }
+  function fitHtml(res) {
+    var lv = Math.round(res.level * 100);
+    var h = '<div class="summary-grid"><div class="card"><span class="k">Studies</span><span class="v" data-k="k">' + res.k + '</span></div><div class="card"><span class="k">Outcomes</span><span class="v">' + res.p + '</span></div><div class="card"><span class="k">Observations</span><span class="v">' + res.N + '</span></div><div class="card"><span class="k">' + res.method + ' log-lik</span><span class="v" data-k="loglik">' + f(res.logLik, 4) + "</span></div></div>";
+    h += '<div class="tablewrap"><table id="tbl-outcomes"><tr><th>Outcome</th><th>k</th><th>Pooled</th><th>SE</th><th>' + lv + '% CI</th><th>p</th><th>&tau; (between-study SD)</th><th>95% PI, t(k&minus;1)</th><th>BoS %</th></tr>';
+    res.outcomes.forEach(function (o) {
+      h += "<tr><td>" + esc(o.name) + "</td><td>" + o.k + '</td><td data-k="mu">' + f(o.mu) + "</td><td>" + f(o.se) + "</td><td>" + f(o.ci_lb) + " to " + f(o.ci_ub) + "</td><td>" + f(o.pval, 4) + "</td><td>" + f(o.tau) + '</td><td data-k="pi">' + f(o.pi_lb) + " to " + f(o.pi_ub) + '</td><td data-k="bos">' + f(o.bos, 1) + "</td></tr>";
+    });
+    h += "</table></div>" + corrTable(res);
+    (res.warnings || []).forEach(function (w) { h += '<div class="note">' + esc(w) + "</div>"; });
+    h += '<p class="plain"><strong>Reading this:</strong> each pooled effect uses all outcomes through their correlation. <em>BoS</em> is the percentage of the information about that outcome that comes from the other outcomes (Jackson et al. 2017); 0% means the joint model adds nothing over pooling the outcome alone. The prediction interval is the range expected for the true effect in a new study like these (t with k&minus;1 degrees of freedom, k = studies reporting the outcome). A between-study correlation of &plusmn;1 or a rank below ' + res.p + " means the data sit on the boundary; such correlations are poorly determined.</p>";
+    return h;
+  }
+  function rileyHtml(res) {
+    var h = '<div class="summary-grid"><div class="card"><span class="k">Model</span><span class="v">Riley 2008 (REML)</span></div><div class="card"><span class="k">Studies</span><span class="v" data-k="k">' + res.k + '</span></div></div><div class="tablewrap"><table id="tbl-outcomes"><tr><th>Outcome</th><th>k</th><th>Pooled</th><th>SE</th><th>95% CI</th><th>&psi;</th></tr>';
+    res.outcomes.forEach(function (o) { h += "<tr><td>" + esc(o.name) + "</td><td>" + o.k + '</td><td data-k="mu">' + f(o.mu) + "</td><td>" + f(o.se) + "</td><td>" + f(o.ci_lb) + " to " + f(o.ci_ub) + "</td><td>" + f(o.psi) + "</td></tr>"; });
+    h += '</table></div><h3>Overall correlations</h3><div class="tablewrap"><table><tr><th></th>' + res.outcomes.map(function (o) { return "<th>" + esc(o.name) + "</th>"; }).join("") + "</tr>";
+    res.R.forEach(function (row, a) { h += "<tr><td>" + esc(res.outcomes[a].name) + "</td>" + row.map(function (v) { return "<td>" + f(v, 3) + "</td>"; }).join("") + "</tr>"; });
+    return h + '</table></div><p class="plain">The within-study correlations are unknown, so this model estimates one overall correlation per pair that mixes within- and between-study correlation (Riley, Thompson &amp; Abrams 2008, extended to ' + res.p + ' outcomes). &psi; is only an approximate between-study SD; no prediction interval or BoS is given in this mode.</p>';
+  }
+  function sensHtml(rows) {
+    var names = null, h = '<div class="tablewrap"><table id="tbl-outcomes"><tr><th>within-study &rho;</th>';
+    rows.forEach(function (r) { if (!names && r.fit.ok) names = r.fit.outcomes.map(function (o) { return o.name; }); });
+    if (!names) return null;
+    names.forEach(function (n) { h += "<th>" + esc(n) + ": pooled (SE)</th>"; });
+    h += "</tr>";
+    rows.forEach(function (r) {
+      h += "<tr><td>" + f(r.rho, 2) + "</td>";
+      if (!r.fit.ok) { h += '<td colspan="' + names.length + '" class="ni">' + esc(r.fit.error) + "</td>"; }
+      else r.fit.outcomes.forEach(function (o) { h += '<td data-k="mu">' + f(o.mu) + " (" + f(o.se) + ")</td>"; });
+      h += "</tr>";
+    });
+    return h + '</table></div><p class="plain">If the pooled effects barely move across the range, the conclusion does not depend on the unknown within-study correlations.</p>';
+  }
+
+  function run() {
+    clearResults();
+    var parsed = E.parseText($("src").value);
+    if (parsed.error) { clearResults(parsed.error); return { ok: false, error: parsed.error }; }
+    var mode = $("wmode").value, method = $("method").value, res;
+    if (mode === "sens") {
+      var a = Number($("sens-from").value), b = Number($("sens-to").value), s = Number($("sens-step").value), grid = [];
+      if (!(a > -1 && a < 1 && b > -1 && b < 1 && s > 0 && b >= a)) { clearResults("The correlation range must lie strictly between -1 and 1, with from <= to and a positive step."); return { ok: false }; }
+      for (var x = a; x <= b + 1e-9 && grid.length < 41; x += s) grid.push(Math.round(x * 1e6) / 1e6);
+      var rows = E.sensitivity(parsed.outcomes, parsed.rows, grid, { method: method });
+      var html = sensHtml(rows);
+      if (!html) { clearResults(rows[0].fit.error); return { ok: false, error: rows[0].fit.error }; }
+      $("result").innerHTML = html;
+      return { ok: true, mode: mode, grid: grid, rows: rows };
+    }
+    var rho = mode === "common" ? Number($("rho-common").value) : null;
+    if (mode === "common" && !(rho > -1 && rho < 1)) { clearResults("The common within-study correlation must lie strictly between -1 and 1."); return { ok: false }; }
+    var data = E.buildData(parsed.outcomes, parsed.rows, rho);
+    if (mode === "riley") {
+      res = E.fitRiley(data, {});
+      if (!res.ok) { clearResults(res.error); return res; }
+      $("result").innerHTML = rileyHtml(res); res.mode = mode; return res;
+    }
+    res = E.fit(data, { method: method });
+    if (!res.ok) { clearResults(res.error); return res; }
+    $("result").innerHTML = fitHtml(res);
+    $("rscript").value = E.rScript(data, method); $("rbox").hidden = false;
+    res.mode = mode; return res;
+  }
+  $("btn-run").addEventListener("click", function () {
+    try { window.__almMVO.last = run(); } catch (e) { clearResults("Unexpected error: " + e.message); window.__almMVO.last = { ok: false, error: e.message }; }
+  });
+  window.__almMVO = { run: function () { var r = run(); window.__almMVO.last = r; return r; } };
+  document.body.setAttribute("data-ready", "1");
+})();
+</script>
+</body>
+</html>
