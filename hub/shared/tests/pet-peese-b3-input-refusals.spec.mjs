@@ -29,6 +29,12 @@ test.describe('[B3] pet-peese refuses misread input', () => {
     expect(await page.evaluate(() => window.__almValidatorStudies().length)).toBe(0);
   });
 
+  test('text after a closing quote ("0.2"3) is refused, never read as 0.23', async ({ page }) => {
+    await runWith(page, yi.map((y, i) => `${y}, ${sei[i]}`).join('\n') + '\n"0.2"3, 0.10');
+    await expect(page.locator('#warn-slot')).toContainText('text after a closing quote');
+    await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+  });
+
   test('B12: a threshold of 5 (a percentage) is refused, not used as alpha = 5', async ({ page }) => {
     await runWith(page, yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'), '5');
     await expect(page.locator('#warn-slot')).toContainText('0.05');
@@ -63,6 +69,8 @@ const LAYOUTS = {
   'semicolon, decimal comma': yi.map((y, i) => `${String(y).replace('.', ',')};${String(sei[i]).replace('.', ',')}`).join('\n'),
   // A comment line may hold commas; it must not switch space-separated data to comma reading (Codex review of #787).
   'space, with a "# effect, SE" comment line': '# effect, SE\n' + yi.map((y, i) => `${y} ${sei[i]}`).join('\n'),
+  // A quoted label that starts with a number is a label, not a shifted row (Codex review of #787).
+  'comma with quoted label starting with a number': yi.map((y, i) => `${y},${sei[i]},"${2000 + i}, cohort ${i + 1}"`).join('\n'),
   'comma with quoted label': yi.map((y, i) => `${y}, ${sei[i]}, "Study ${i + 1}, ${2000 + i}"`).join('\n'),
 };
 const f3 = x => x.toFixed(3);
