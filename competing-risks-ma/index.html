@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'">
+  <meta name="description" content="Competing-risks meta-analysis: per-study cumulative incidence (Aalen-Johansen), cause-specific and Fine-Gray subdistribution hazard ratios, pooled by REML with a t(k-1) prediction interval.">
+  <meta name="color-scheme" content="light dark">
+  <title>Competing-risks meta-analysis</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
+            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
+            --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; --bad:#a8322d; }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
+              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
+              --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; --bad:#f08a84; }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5; }
+    header { padding: 2rem clamp(1rem, 3vw, 3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.55rem; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
+    main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
+           grid-template-columns: minmax(300px, 27rem) 1fr; align-items: start; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; min-width: 0; }
+    .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    label { display: block; margin-top: 0.6rem; font-size: 0.85rem; }
+    textarea { width: 100%; min-height: 13rem; padding: 0.5rem 0.65rem;
+               border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
+               border-radius: 6px; font: 0.82rem/1.4 "SF Mono", Consolas, monospace; }
+    select, input[type=number] { width: 100%; padding: 0.4rem 0.55rem; border: 1px solid var(--border);
+               background: var(--input-bg); color: var(--ink); border-radius: 6px; font-size: 0.88rem; }
+    button { font-size: 0.85rem; padding: 0.4rem 0.8rem; border-radius: 6px; border: 1px solid var(--border);
+             background: var(--input-bg); color: var(--ink); cursor: pointer; }
+    button.primary { background: var(--accent); color: #fff; border: none; padding: 0.55rem 1.2rem; font-weight: 600; font-size: 0.9rem; width: 100%; margin-top: 0.9rem; }
+    .row { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; }
+    .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.5rem; margin-bottom:0.75rem; }
+    .summary-grid .card { background:var(--accent-soft); border-radius:6px; padding:0.5rem 0.7rem; }
+    .summary-grid .k { display:block; font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+    .summary-grid .v { display:block; font-size:1.0rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.84rem; margin-top:0.75rem; }
+    .error { color: var(--bad); font-weight: 600; }
+    .tablewrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    th, td { border-bottom: 1px solid var(--border); padding: 0.3rem 0.45rem; text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child, td.reason { text-align: left; }
+    td.reason { white-space: normal; color: var(--muted); min-width: 14rem; }
+    .hint { color: var(--muted); font-size: 0.78rem; display: block; margin-top: 0.2rem; }
+    footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    .hidden { display: none; }
+  </style>
+  <script src="../shared/stats-qt.js"></script>
+  <script src="../shared/competing-risks-ma.js"></script>
+  <script src="example-data.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em">&larr; allmeta</a>
+  <header>
+    <h1>Competing-risks meta-analysis</h1>
+    <p>Two-stage synthesis of an event that competing events (such as death) can prevent. Inside each study the page
+      estimates the cumulative incidence of the event of interest at a horizon <em>t</em> (Aalen-Johansen, with the
+      variance used by R's <code>cmprsk::cuminc</code>), the cause-specific hazard ratio (Cox, Efron ties) and the
+      Fine-Gray subdistribution hazard ratio (Fine &amp; Gray 1999, sandwich SE as <code>cmprsk::crr</code>); the
+      per-study estimates are then pooled by REML with a HKSJ interval and a prediction interval using t with k&minus;1
+      degrees of freedom. Studies that cannot give a finite estimate are refused by name with the reason.</p>
+  </header>
+  <main>
+    <section class="panel" aria-labelledby="h-in">
+      <h2 id="h-in">Data</h2>
+      <label>Input type
+        <select id="f-mode" aria-label="Input type">
+          <option value="ipd" selected>Individual records: study, time, event, arm</option>
+          <option value="effects">Aggregate: study, estimate, SE (one estimand, stated scale)</option>
+          <option value="arms">Aggregate: study, CIF arm 1, SE, CIF arm 0, SE (at the same t)</option>
+        </select>
+      </label>
+      <div class="row" id="examples">
+        <button type="button" id="ex-mgus2">Example: MGUS (5 periods)</button>
+        <button type="button" id="ex-pbc">Example: PBC trial by stage</button>
+        <button type="button" id="ex-sep">Example: separated study</button>
+      </div>
+      <label for="src"><span id="src-hint">One row per participant: <code>study, time, event, arm</code>. Event 0 = censored, 1 = event of interest, 2 (or any other positive code) = competing event; arm 1 is compared with arm 0; time &gt; 0.</span></label>
+      <textarea id="src" aria-label="Data rows"></textarea>
+      <label>Estimand
+        <select id="f-est" aria-label="Estimand">
+          <option value="sd" selected>Subdistribution HR (Fine-Gray), log scale</option>
+          <option value="cs">Cause-specific HR (Cox), log scale</option>
+          <option value="rd">CIF difference at t (arm 1 &minus; arm 0)</option>
+          <option value="logrr">CIF ratio at t, log scale</option>
+        </select>
+        <span class="hint">sHR: effect on the cumulative incidence of the event; csHR: effect on its rate among those still event-free. They answer different questions and can differ in sign.</span>
+      </label>
+      <label>Horizon t (same unit as time)
+        <input type="number" id="f-h" min="0" step="any" value="120" aria-label="Horizon t">
+        <span class="hint">Used for the CIF estimands and the CIF / 1&minus;KM columns. A study whose shorter arm is followed for less than t is refused for the CIF estimands.</span>
+      </label>
+      <label>Pooling
+        <select id="f-method" aria-label="Pooling method">
+          <option value="reml" selected>Random effects, REML</option>
+          <option value="fe">Fixed effect (inverse variance)</option>
+        </select>
+      </label>
+      <button type="button" id="btn-run" class="primary">Run</button>
+      <div class="note"><strong>Why not 1 &minus; Kaplan-Meier?</strong> Treating competing events as censoring assumes
+        those people could still have the event later, so 1 &minus; KM <em>overestimates</em> the cumulative incidence
+        whenever competing events occur. The study table shows 1 &minus; KM next to the cumulative incidence so the size
+        of the overestimate is visible; only the cumulative incidence is pooled.</div>
+    </section>
+    <section class="panel" aria-labelledby="h-out" aria-live="polite">
+      <h2 id="h-out">Results</h2>
+      <div id="status" role="status">Load an example or paste data, then Run.</div>
+      <div id="result" class="hidden">
+        <div class="summary-grid" id="cards"></div>
+        <p id="plain" style="font-size:0.9rem"></p>
+        <div id="excluded"></div>
+        <h2 style="margin-top:1rem">Studies</h2>
+        <div class="tablewrap"><table id="tbl" aria-label="Per-study estimates"></table></div>
+        <div class="row" style="margin-top:0.8rem">
+          <button type="button" id="btn-r">Verify in R (script)</button>
+        </div>
+        <textarea id="rscript" class="hidden" aria-label="R script" readonly style="min-height:10rem;margin-top:0.5rem"></textarea>
+      </div>
+    </section>
+  </main>
+  <footer>
+    Methods: Fine JP, Gray RJ (1999) A proportional hazards model for the subdistribution of a competing risk. JASA 94:496-509.
+    Aalen-Johansen cumulative incidence with the variance of R package cmprsk (Gray). Two-stage IPD meta-analysis: Burke DL, Ensor J, Riley RD (2017) Stat Med 36:855-875.
+    Prediction interval: Cochrane Handbook v6.5 (t with k&minus;1 df). Validated against cmprsk 2.2-12, survival 3.8-6 and metafor 5.0-1 (see README).
+    Example data: R package survival (mgus2, pbc), LGPL.
+  </footer>
+<script>
+(function () {
+  "use strict";
+  var E = window.AlmCompetingRisks, $ = function (id) { return document.getElementById(id); };
+  var last = null;
+  var HINTS = {
+    ipd: "One row per participant: <code>study, time, event, arm</code>. Event 0 = censored, 1 = event of interest, 2 (or any other positive code) = competing event; arm 1 is compared with arm 0; time &gt; 0.",
+    effects: "One row per study: <code>study, estimate, SE</code> on the scale of the chosen estimand (log sHR, log csHR, CIF difference or log CIF ratio).",
+    arms: "One row per study: <code>study, CIF arm 1, SE, CIF arm 0, SE</code> at the same horizon t (for example from <code>cmprsk::timepoints</code>). Choose the CIF difference or CIF ratio estimand."
+  };
+  function fmt(x, d) { return x == null || !isFinite(x) ? "&ndash;" : Number(x).toFixed(d == null ? 4 : d); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function clear(msg, isErr) {
+    last = null;
+    $("result").classList.add("hidden");
+    $("cards").innerHTML = ""; $("tbl").innerHTML = ""; $("excluded").innerHTML = ""; $("plain").textContent = "";
+    $("rscript").value = ""; $("rscript").classList.add("hidden");
+    $("status").innerHTML = isErr ? '<span class="error">' + esc(msg) + "</span>" : esc(msg);
+  }
+  function load(key) {
+    var ex = window.CRMA_EXAMPLES[key];
+    $("f-mode").value = "ipd"; $("src-hint").innerHTML = HINTS.ipd;
+    $("src").value = ex.text; $("f-h").value = ex.horizon;
+    clear("Example loaded. Press Run.");
+  }
+  function run() {
+    var mode = $("f-mode").value, est = $("f-est").value, method = $("f-method").value;
+    var hRaw = $("f-h").value.trim(), h = hRaw === "" ? null : parseFloat(hRaw);
+    var ratio = E.ESTIMANDS[est].ratio, out;
+    if (h != null && !(h > 0)) { clear("Horizon t must be a number > 0.", true); return { ok: false, error: "horizon" }; }
+    if (mode === "ipd") {
+      var p = E.parseIPD($("src").value);
+      if (!p.ok) { clear("Input refused: " + p.error, true); return p; }
+      out = E.run(p.studies, { estimand: est, horizon: h });
+      out.studiesIn = p.studies;
+    } else {
+      if (mode === "arms" && !(est === "rd" || est === "logrr")) { clear("Per-arm CIF input supports only the CIF difference or CIF ratio estimand.", true); return { ok: false }; }
+      var a = E.parseAggregate($("src").value, mode);
+      if (!a.ok) { clear("Input refused: " + a.error, true); return a; }
+      out = E.runAggregate(a.rows, { kind: mode, estimand: est });
+    }
+    if (!out.ok) {
+      clear("No pooled result: " + out.error + ".", true);
+      if (out.excluded && out.excluded.length) $("status").innerHTML += "<br>" + out.excluded.map(function (x) { return esc(x.label) + ": " + esc(x.reason); }).join("<br>");
+      return out;
+    }
+    var P = out.pooled, fit = method === "fe" ? { mu: P.fe.mu, se: P.fe.se, ci_lb: P.fe.mu - 1.959963984540054 * P.fe.se, ci_ub: P.fe.mu + 1.959963984540054 * P.fe.se } : P.reml;
+    var tr = function (x) { return ratio ? Math.exp(x) : x; };
+    var lab = { sd: "sHR", cs: "csHR", rd: "CIF difference", logrr: "CIF ratio" }[est];
+    var cards = [
+      [lab + (method === "fe" ? " (fixed effect)" : " (REML)"), fmt(tr(fit.mu))],
+      ["95% CI", fmt(tr(fit.ci_lb)) + " to " + fmt(tr(fit.ci_ub))],
+      ["Studies pooled (k)", String(P.k)]
+    ];
+    if (method !== "fe") {
+      cards.push(["tau² (" + (ratio ? "log scale" : "risk scale") + ")", fmt(P.reml.tau2, 5)]);
+      cards.push(["HKSJ 95% CI", P.knha ? fmt(tr(P.knha.ci_lb)) + " to " + fmt(tr(P.knha.ci_ub)) : "k < 2"]);
+      cards.push(["95% prediction interval", P.pi ? fmt(tr(P.pi.lb)) + " to " + fmt(tr(P.pi.ub)) : "undefined (k < 2)"]);
+    }
+    $("cards").innerHTML = cards.map(function (c) { return '<div class="card"><span class="k">' + esc(c[0]) + '</span><span class="v">' + c[1] + "</span></div>"; }).join("");
+    var plain = ratio
+      ? "Arm 1 vs arm 0: pooled " + lab + " " + fmt(tr(fit.mu), 2) + " (95% CI " + fmt(tr(fit.ci_lb), 2) + " to " + fmt(tr(fit.ci_ub), 2) + "). A value below 1 favours fewer events of interest in arm 1."
+      : "Arm 1 minus arm 0: the cumulative incidence at t differs by " + fmt(100 * fit.mu, 1) + " percentage points (95% CI " + fmt(100 * fit.ci_lb, 1) + " to " + fmt(100 * fit.ci_ub, 1) + ").";
+    if (method !== "fe" && P.pi) plain += " The prediction interval (t with " + P.pi.df + " df) is where the effect in a new, similar study is expected to lie.";
+    if (method !== "fe" && P.knha && P.knha.narrower_than_wald) plain += " Note: the HKSJ interval is narrower than the Wald interval here (observed dispersion below its expectation); prefer the wider one.";
+    if (est === "sd" || est === "cs") plain += est === "sd" ? " The sHR describes the effect on the cumulative incidence (people who had a competing event stay in the risk set)." : " The csHR describes the effect on the event rate among people still free of any event.";
+    $("plain").textContent = plain;
+    $("excluded").innerHTML = out.excluded && out.excluded.length
+      ? '<div class="note"><strong>Not pooled (' + out.excluded.length + "):</strong><br>" + out.excluded.map(function (x) { return esc(x.label) + ": " + esc(x.reason); }).join("<br>") + "</div>" : "";
+    var rows = [];
+    if (mode === "ipd") {
+      rows.push("<tr><th>Study</th><th>n (0/1)</th><th>events (0/1)</th><th>competing (0/1)</th><th>CIF arm 0</th><th>1&minus;KM arm 0</th><th>CIF arm 1</th><th>1&minus;KM arm 1</th><th>estimate</th><th>SE</th><th>status</th></tr>");
+      out.studies.forEach(function (s) {
+        var e = s[est], c = s.cif;
+        rows.push("<tr><td>" + esc(s.label) + "</td><td>" + s.n_arm.join("/") + "</td><td>" + s.n_cause1.join("/") + "</td><td>" + s.n_cause2.join("/") + "</td>" +
+          "<td>" + (c && c.arm0.ok ? fmt(c.arm0.est) : "&ndash;") + "</td><td>" + (c ? fmt(c.km1_arm0) : "&ndash;") + "</td>" +
+          "<td>" + (c && c.arm1.ok ? fmt(c.arm1.est) : "&ndash;") + "</td><td>" + (c ? fmt(c.km1_arm1) : "&ndash;") + "</td>" +
+          "<td>" + (e && e.ok ? fmt(e.yi) : "&ndash;") + "</td><td>" + (e && e.ok ? fmt(Math.sqrt(e.vi)) : "&ndash;") + "</td>" +
+          '<td class="reason">' + (e && e.ok ? "pooled" : esc(e ? e.reason : "")) + "</td></tr>");
+      });
+    } else {
+      rows.push("<tr><th>Study</th><th>estimate</th><th>SE</th></tr>");
+      P.labels.forEach(function (l, i) { rows.push("<tr><td>" + esc(l) + "</td><td>" + fmt(P.yi[i]) + "</td><td>" + fmt(Math.sqrt(P.vi[i])) + "</td></tr>"); });
+    }
+    $("tbl").innerHTML = rows.join("");
+    $("btn-r").disabled = mode !== "ipd";
+    $("result").classList.remove("hidden");
+    $("status").textContent = "Done: " + P.k + " studies pooled" + (out.excluded && out.excluded.length ? ", " + out.excluded.length + " not pooled (reasons below)." : ".");
+    last = out; last.mode = mode; last.method = method;
+    return out;
+  }
+  $("f-mode").addEventListener("change", function () { $("src-hint").innerHTML = HINTS[$("f-mode").value]; clear("Input type changed. Paste data, then Run."); });
+  ["f-est", "f-h", "f-method"].forEach(function (id) { $(id).addEventListener("change", function () { if (last) clear("Settings changed. Press Run."); }); });
+  $("src").addEventListener("input", function () { if (last) clear("Data changed. Press Run."); });
+  $("ex-mgus2").addEventListener("click", function () { load("mgus2"); });
+  $("ex-pbc").addEventListener("click", function () { load("pbc"); });
+  $("ex-sep").addEventListener("click", function () { load("sep"); $("f-est").value = "sd"; });
+  $("btn-run").addEventListener("click", run);
+  $("btn-r").addEventListener("click", function () {
+    if (!last || last.mode !== "ipd") return;
+    $("rscript").value = E.rScript(last.studiesIn, { horizon: last.horizon, estimand: last.estimand, keep: last.pooled.labels });
+    $("rscript").classList.remove("hidden");
+  });
+  load("mgus2");
+  window.__almCRMA = { run: run, load: load, last: function () { return last; } };
+})();
+</script>
+</body>
+</html>
