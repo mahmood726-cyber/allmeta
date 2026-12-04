@@ -1,0 +1,84 @@
+// [B3] pet-peese B11/B12: input that the page misread without a message.
+//  - Decimal commas: "0,20 0,10" was split on commas and spaces, so the line became effect 0, SE 20
+//    and a full analysis was shown.
+//  - The PET significance threshold: 5 (a percentage typed as a number) was used as alpha = 5,
+//    and 0 or an empty box silently became 0.10.
+// Requirement: such input is refused with a message and nothing is computed; readable input in
+// every accepted layout gives R's numbers (lm(yi ~ sei | vi, weights = 1/vi), confint(lm), fixed
+// effect rma). R reference: pet-peese/validate/b3-input.R -> b3-input-r.json.
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
+const REF = JSON.parse(readFileSync(fileURLToPath(new URL('../../../pet-peese/validate/b3-input-r.json', import.meta.url)), 'utf-8'));
+const yi = REF.yi, sei = REF.sei;
+
+async function runWith(page, src, alpha) {
+  await page.goto(ALM_BASE_URL + '/pet-peese/');
+  await page.locator('#src').fill(src);
+  if (alpha !== undefined) await page.locator('#alpha').fill(alpha);
+  await page.locator('#btn-run').click();
+}
+const rowText = async (page, name) => (await page.locator('#res-body tr', { hasText: name }).first().innerText()).replace(/\s+/g, ' ');
+
+test.describe('[B3] pet-peese refuses misread input', () => {
+  test('B12: decimal-comma lines "0,20 0,10" are refused, never read as effect 0, SE 20', async ({ page }) => {
+    await runWith(page, yi.map((y, i) => `${String(y).replace('.', ',')} ${String(sei[i]).replace('.', ',')}`).join('\n'));
+    await expect(page.locator('#warn-slot')).toContainText('Refused');
+    await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+    expect(await page.evaluate(() => window.__almValidatorStudies().length)).toBe(0);
+  });
+
+  test('B12: a threshold of 5 (a percentage) is refused, not used as alpha = 5', async ({ page }) => {
+    await runWith(page, yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'), '5');
+    await expect(page.locator('#warn-slot')).toContainText('0.05');
+    await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+    await expect(page.locator('#warn-slot')).not.toContainText('p < 5');
+  });
+
+  for (const bad of ['0', '']) {
+    test(`B12: a threshold of "${bad}" is refused, not silently replaced by 0.10`, async ({ page }) => {
+      await runWith(page, yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'), bad);
+      await expect(page.locator('#warn-slot')).toContainText('threshold');
+      await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+    });
+  }
+
+  test('a refusal after a good run leaves no earlier result on the page', async ({ page }) => {
+    await runWith(page, yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'));
+    await expect(page.locator('#res-body')).toContainText('PET intercept');
+    await page.locator('#src').fill('0,20 0,10\n0,30 0,12\n0,25 0,09');
+    await page.locator('#btn-run').click();
+    await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+    await expect(page.locator('#funnel circle')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__almResults().k)).toBe(0);
+  });
+});
+
+// Readable layouts give R's numbers: comma, tab, space, and semicolon with decimal commas.
+const LAYOUTS = {
+  'comma': yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'),
+  'tab': yi.map((y, i) => `${y}\t${sei[i]}`).join('\n'),
+  'space': yi.map((y, i) => `${y} ${sei[i]}`).join('\n'),
+  'semicolon, decimal comma': yi.map((y, i) => `${String(y).replace('.', ',')};${String(sei[i]).replace('.', ',')}`).join('\n'),
+  'comma with quoted label': yi.map((y, i) => `${y}, ${sei[i]}, "Study ${i + 1}, ${2000 + i}"`).join('\n'),
+};
+const f3 = x => x.toFixed(3);
+test.describe('[B3] pet-peese readable input matches R', () => {
+  for (const [name, src] of Object.entries(LAYOUTS)) {
+    test(`${name}: PET, PEESE and FE rows equal R to the displayed 3 decimals; conditional rule at alpha 0.10`, async ({ page }) => {
+      await runWith(page, src, '0.10');
+      const pet = await rowText(page, 'PET intercept'), peese = await rowText(page, 'PEESE intercept'), fe = await rowText(page, 'FE meta-analysis');
+      expect(pet).toContain(`${f3(REF.pet.est)} ${f3(REF.pet.se)} [${f3(REF.pet.lo)}, ${f3(REF.pet.hi)}]`);
+      expect(peese).toContain(`${f3(REF.peese.est)} ${f3(REF.peese.se)} [${f3(REF.peese.lo)}, ${f3(REF.peese.hi)}]`);
+      expect(fe).toContain(`${f3(REF.fe.est)} ${f3(REF.fe.se)} [${f3(REF.fe.lo)}, ${f3(REF.fe.hi)}]`);
+      // Full precision through the export object (same numbers the table rounds).
+      const res = await page.evaluate(() => ({ pet: window._almLastPET(), peese: window._almLastPEESE(), fe: window._almLastFE() }));
+      expect(Math.abs(res.pet.b0 - REF.pet.est)).toBeLessThan(1e-10);
+      expect(Math.abs(res.pet.seB0 - REF.pet.se)).toBeLessThan(1e-10);
+      expect(Math.abs(res.peese.b0 - REF.peese.est)).toBeLessThan(1e-10);
+      expect(Math.abs(res.fe.mean - REF.fe.est)).toBeLessThan(1e-10);
+      await expect(page.locator('#warn-slot')).toContainText(REF.conditional_at_0_10);
+    });
+  }
+});
