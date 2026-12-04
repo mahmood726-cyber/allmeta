@@ -61,6 +61,59 @@ def test_banner_names_the_live_control_only_for_apps_that_have_it():
     assert "HAS_LIVE_R_CHECK.has(from)" in PAGE[max(0, i - 400):i]
 
 
+def _own_r_check():
+    """{app: visible button label} from the validator's APP_OWN_R_CHECK map."""
+    m = re.search(r"const APP_OWN_R_CHECK = \{(.*?)\n    \};", PAGE, re.S)
+    assert m, "APP_OWN_R_CHECK is not declared in the validator"
+    out = dict(re.findall(r'"([a-z0-9-]+)":\s*"([^"]+)"', m.group(1)))
+    assert out, "APP_OWN_R_CHECK is empty"
+    return out
+
+
+def _page_r_check_label(app, html):
+    """The label of the WebR button the page's own r-check.js adds, or None if it loads none."""
+    if not re.search(r'<script src="r-check\.js"></script>', html):
+        return None
+    js = (ROOT / app / "r-check.js").read_text(encoding="utf-8")
+    # bayesian-ma, bayesian-mcmc, bma-tau-priors: id="btn-r-webr"; tsa: id="rcheck-webr"
+    m = re.search(r'<button type="button" id="(?:btn-r-webr|rcheck-webr)"[^>]*>([^<]+)</button>', js)
+    assert m, (app, "r-check.js is loaded but its WebR button was not found")
+    return m.group(1)
+
+
+def test_banner_names_the_apps_own_r_check_control_by_its_real_label():
+    # KNOWN_BUGS E2: bayesian-ma and bayesian-mcmc have had their own in-page R check
+    # (r-check.js, "Verify this analysis in R (WebR)") since d3953c83, but the banner told a
+    # user arriving from them that the app "has no in-browser R check of its own model".
+    # Requirement: an app whose page loads its own r-check.js is named with that control's
+    # visible label (read from the page's source); an app whose page loads none is never
+    # told it has one; and the "no in-browser R check" sentence is said only for an app in
+    # neither HAS_LIVE_R_CHECK nor APP_OWN_R_CHECK.
+    live = _js_set("HAS_LIVE_R_CHECK")
+    own = _own_r_check()
+    assert not (set(own) & live), set(own) & live
+    assert set(own) <= _not_iv_pool_keys(), set(own) - _not_iv_pool_keys()
+    checked = 0
+    for app in sorted(_not_iv_pool_keys()):
+        html = _app(app)
+        if html is None:
+            continue  # sparse checkout; CI has every page
+        checked += 1
+        label = _page_r_check_label(app, html)
+        if label is None:
+            assert app not in own, (app, "APP_OWN_R_CHECK names a control the page does not load")
+        else:
+            assert own.get(app) == label, (app, own.get(app), label)
+    assert checked > 0
+    for app in ("bayesian-ma", "bayesian-mcmc"):
+        assert own.get(app) == "Verify this analysis in R (WebR)", (app, own.get(app))
+    # The banner uses the map's label, and the "none" sentence sits behind both checks.
+    i = PAGE.index("has no in-browser R check of its own model")
+    guard = PAGE[max(0, i - 600):i]
+    assert "HAS_LIVE_R_CHECK.has(from)" in guard and "APP_OWN_R_CHECK" in guard, guard
+    assert re.search(r'use \\"" \+ APP_OWN_R_CHECK\[from\] \+ "\\" on that page', PAGE), "banner does not name the label"
+
+
 HARNESS = (ROOT / "hub" / "shared" / "tests" / "_validator_handoff.mjs").read_text(encoding="utf-8")
 SPEC = (ROOT / "hub" / "shared" / "tests" / "estimator-handoff.spec.mjs").read_text(encoding="utf-8")
 
