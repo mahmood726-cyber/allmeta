@@ -46,7 +46,19 @@ Regenerate the reference: `Rscript --vanilla refined-tsa/tests/oracle.R refined-
 `node refined-tsa/tests/run-comparison.cjs --write`. Tests: `node --test refined-tsa/tests/`.
 
 ## Where it is better than R (each with a test)
-See `tests/beats-r-*.test.cjs` and the PR table. Only claims with a passing test are made.
+| Claim | Test |
+|---|---|
+| Boundaries are exact where RTSA's are not: at looks that spend <= 1e-8 of alpha RTSA reports 20 or stops its search at 1e-9; the page matches an independent exact reference (R recursive integration, checked against mvtnorm) to 1e-6. | `tests/beats-r-tiny-spend.test.cjs` |
+| RTSA overflows 32-bit integer arithmetic in its Mantel-Haenszel variance when counts are stored as integers (as metadat ships dat.bcg): fixed-effect z-values silently become NA, and with `fixed = TRUE` it stops. The page gives RTSA's own double-precision answer. | `tests/beats-r-integer-overflow.test.cjs` |
+| When the tau^2 trial-count root is an integer (including tau^2 = 0), RTSA's first column (the one `RTSA()` uses as the RIS) is Inf/NaN; the page uses the smallest integer above the root (finite, meets the requirement) and refuses tau^2 = 0 with a reason. | `tests/beats-r-tau2-root.test.cjs` |
+| RTSA asks for an `order` column but `data[sort(data$order), ]` leaves the rows in data order, so the requested order has no effect; the page (allmeta conventions) applies it. | `tests/beats-r-order.test.cjs` |
+| A prediction interval with t(k-1) at every look, equal to metafor's to 1e-8; RTSA reports none. | `tests/beats-r-pi.test.cjs` |
+
+Where it is NOT better: two-sided binding futility differs from RTSA by up to a few 1e-3 in z (a different but
+documented solution of the binding equations, not shown to be more correct against RTSA's own definition); RTSA's
+stage-wise inference after stopping is not implemented; the page is slower (binding designs take seconds).
+In its RTSA profile the page reproduces two RTSA behaviours it does not endorse, for parity: the ignored `order`
+column and the fixed-effect TSA-adjusted CI that uses the inverse-variance SE around the Mantel-Haenszel estimate.
 
 ## What it does not do
 - No stage-wise (median-unbiased) estimate, p-value or confidence interval after a boundary is crossed (RTSA's

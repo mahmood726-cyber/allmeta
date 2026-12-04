@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const T = require(path.join(__dirname, "..", "..", "shared", "refined-tsa.js"));
 const O = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "oracle.json"), "utf8"));
+const PS = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "oracle-pi.json"), "utf8"));
 
 test("RTSA reports no prediction interval", () => {
   const run = O.corpus.lee2004.runs.A1;
@@ -30,9 +31,11 @@ test("page PI (t with k-1 df) equals metafor at every cumulative look of every c
         assert.ok(Math.abs(s.pi.lo - p.dl_knha.pi_lb) <= 1e-8 && Math.abs(s.pi.hi - p.dl_knha.pi_ub) <= 1e-8, name + " k=" + p.k);
         n++;
       }
-      if (p.reml && !p.reml.error) {
+      // REML reference: metafor refitted with threshold 1e-13 (amendment A4; the default 1e-5 stop is too loose for 1e-8)
+      const st = PS.corpus[name] && PS.corpus[name].find((x) => x.k === p.k);
+      if (p.reml && !p.reml.error && st && !st.error) {
         const s = T.synthesize(sub, { re: "REML", profile: "allmeta" });
-        assert.ok(Math.abs(s.pi.lo - p.reml.pi_lb) <= 1e-8 && Math.abs(s.pi.hi - p.reml.pi_ub) <= 1e-8, name + " k=" + p.k + " REML");
+        assert.ok(Math.abs(s.pi.lo - st.pi_lb) <= 1e-8 && Math.abs(s.pi.hi - st.pi_ub) <= 1e-8, name + " k=" + p.k + " REML");
         // metafor's default (test = "z") predict() would use qnorm: the page must NOT equal it when k is small
         if (p.k <= 5) assert.ok(Math.abs(s.pi.lo - p.reml.pi_z_lb) > 1e-6, "page PI is not the z-based PI");
         n++;
