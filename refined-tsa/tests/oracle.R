@@ -57,6 +57,14 @@ run_rtsa <- function(d, cf) {
   if (!r$ok) return(list(error = r$error))
   x <- r$value; rd <- x$results$results_df; sy <- x$results$metaanalysis$synthesize
   nt <- x$ris$NR_tau
+  # Amendment A1: exact reference for the analysis efficacy boundaries (no binding futility), per-side spending at
+  # u / max(u) as RTSA's analysis boundaries.
+  ex_up <- NULL
+  if (cf$futility != "binding") {
+    u <- x$bounds$inf_frac; tau <- if (max(u) > 1) u / max(u) else u
+    inc <- pmax(0, diff(c(0, sapply(tau, function(t) side_spend(cf$es_alpha, cf$alpha, t, cf$side, "per-side")))))
+    ex_up <- tryCatch(num(ref_eff(u, inc, cf$side)), error = function(e) NULL)
+  }
   list(
     RIS = num(x$results$RIS), HARIS = num(x$results$HARIS), SMA_RIS = num(x$results$SMA_RIS), SMA_HARIS = num(x$results$SMA_HARIS),
     root = num(x$bounds$root), fixed_used = isTRUE(x$settings$fixed),
@@ -65,6 +73,7 @@ run_rtsa <- function(d, cf) {
     war_het = x$ris$war_het,
     tau2 = num(sy$U[1]), I2 = num(sy$U[3]), D2 = num(sy$U[4]),
     df = lapply(as.list(rd), num),
+    exact_upper = ex_up,
     bounds = list(inf_frac = num(x$bounds$inf_frac), upper = num(x$bounds$alpha_ubound), lower = num(x$bounds$alpha_lbound),
                   fut_upper = num(x$bounds$beta_ubound), fut_lower = num(x$bounds$beta_lbound)),
     seq_inf = list(stop_time = num(x$results$seq_inf$stop_time), stop_direction = x$results$seq_inf$stop_direction),

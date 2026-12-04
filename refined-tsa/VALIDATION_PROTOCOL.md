@@ -86,4 +86,11 @@ Pass counts as n_pass / n_checks with the denominator enumerated by kind (corpus
 checks, ris-probe checks, PI checks, reference self-checks), failures listed by class.
 
 ## Amendments
-(none yet)
+A1 (4 Dec 2026, before any comparison of the page with R). (a) The oracle also computes the exact reference for the
+efficacy boundaries of every corpus analysis without binding futility (per-side spending at u / max(u), as RTSA's
+analysis boundaries), and each such boundary is checked against it (tolerance 1e-6, as for the probes). Why: rule R1
+requires the page to be within 1e-6 of the exact reference, and the original text gave an exact reference only for
+the probes, so R1 could never apply to a corpus boundary. (b) Rule R1 also covers the TSA-adjusted CI at a look
+whose boundary is covered by R1 (the CI is estimate +/- boundary x SE), on the same condition (the page's boundary
+within 1e-6 of the exact reference). Checks affected: corpus boundaries and TSA-adjusted CIs at looks after a spend of
+at most 1e-8; adds one "vs exact" check per corpus boundary.
