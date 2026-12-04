@@ -79,3 +79,52 @@ def test_fresh_pinned_evalue_source_reference():
                 assert actual['rr'][field] is None
             else:
                 assert actual['rr'][field] == pytest.approx(expected, abs=1e-6, rel=0)
+
+
+# ---- A4 (KNOWN_BUGS): a missing near-null CI limit is NA, not 1 -------------------------------
+# EValue::evalues.RR returns NA for the CI E-value when the limit nearest the null is not
+# supplied (no CI at all, or only the far limit). 1 means "the CI crosses the null", which is a
+# different statement; reporting 1 for a missing limit claims the result is explained away.
+
+@pytest.mark.parametrize("expr", [
+    "E.eValues('RR',2.0,null,null)",          # no CI
+    "E.eValues('RR',2.0,null,2.7)",           # far (upper) limit only, estimate above null
+    "E.eValues('RR',0.6,null,null)",          # no CI, estimate below null
+    "E.eValues('RR',0.6,0.4,null)",           # far (lower) limit only, estimate below null
+    "E.eValues('OR',2.0,null,null,{rare:false})",
+    "E.eValues('HR',1.6,null,null,{rare:true})",
+    "E.eValues('SMD',0.3,null,0.6)",
+])
+def test_a4_missing_near_null_limit_is_na_not_one(expr):
+    o = _run(expr)
+    assert o["ci"] is None, f"{expr}: CI E-value must be NA (null) when the near-null limit is missing, got {o['ci']}"
+    assert math.isfinite(o["point"]) and o["point"] > 1
+
+
+@pytest.mark.parametrize("expr", [
+    "E.eValues('RR',2.0,0.8,2.7)",            # CI crosses the null -> 1 (EValue)
+    "E.eValues('RR',2.0,0.8,null)",           # near limit only, crossing -> 1
+    "E.eValues('RR',0.6,0.4,1.2)",
+    "E.eValues('RR',2.0,1.0,2.7)",            # touches the null -> 1
+])
+def test_a4_control_crossing_ci_is_still_one(expr):
+    assert _run(expr)["ci"] == 1
+
+
+def test_a4_control_near_limit_only_still_computed():
+    o = _run("E.eValues('RR',2.0,1.5,null)")
+    assert math.isclose(o["ci"], 2.366025404, abs_tol=1e-6)
+
+
+def test_a4_integrity_panel_reports_missing_ci_limit_not_null_crossing():
+    # The integrity panel read ci <= 1 as "the CI already includes the null".
+    r = subprocess.run([NODE, "-e",
+                        "global.AlmEValue = require('./shared/evalue.js');"
+                        "const P = require('./shared/integrity-panel-v1.js');"
+                        "console.log(JSON.stringify(P.eValueCheck({measure:'RR', pointEstimate:2.0})));"],
+                       capture_output=True, text=True, timeout=20, cwd=str(ROOT))
+    assert r.returncode == 0, r.stderr
+    c = json.loads(r.stdout.strip().splitlines()[-1])
+    assert c["status"] == "ok", c
+    assert "includes the null" not in c.get("detail", ""), c
+    assert "not available" in c["verdict"], c

@@ -6,7 +6,8 @@
  * or to shift the CI bound closest to the null to 1.
  *
  * E-value(RR) = RR + √(RR·(RR−1)) for RR ≥ 1 (use 1/RR for RR < 1). The CI E-value uses
- * the bound nearest the null (lower if RR>1, upper if RR<1); = 1 if that bound crosses 1.
+ * the bound nearest the null (lower if RR>1, upper if RR<1); = 1 if that bound crosses 1;
+ * null (EValue's NA) if that bound was not supplied.
  * Non-RR measures are mapped to an approximate RR (VanderWeele-Ding / Chinn):
  *   OR  → √OR (common outcome) or OR (rare);
  *   HR  → (1−0.5^√HR)/(1−0.5^√(1/HR)) (common) or HR (rare);
@@ -41,7 +42,8 @@
   }
 
   // eValues(measure, point, lo, hi, {rare}) → { rr:{point,lo,hi}, point, ci }.
-  // `ci` is the E-value for the CI bound nearest the null (1 if the CI crosses the null).
+  // `ci` is the E-value for the CI bound nearest the null (1 if the CI crosses the null;
+  // null, as EValue's NA, if that bound is missing: a missing limit is not a crossing one).
   // Impossible complete intervals throw RangeError before any scale conversion.
   function eValues(measure, point, lo, hi, opts) {
     opts = opts || {};
@@ -69,7 +71,7 @@
     var rrLo = (lo != null && isFinite(lo)) ? approxRR(measure, lo, rare) : null;
     var rrHi = (hi != null && isFinite(hi)) ? approxRR(measure, hi, rare) : null;
     var ePoint = _e(rr);
-    var eCI = 1;
+    var eCI = null;
     if (rr >= 1) { // effect above null → the lower CI bound is nearest the null
       if (rrLo != null) eCI = (rrLo <= 1) ? 1 : _e(rrLo);
     } else {       // effect below null → the upper CI bound is nearest the null
