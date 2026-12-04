@@ -14,8 +14,9 @@
 args <- commandArgs(TRUE)
 out <- if (length(args) >= 1) args[1] else "oracle-psma.json"
 mode <- if (length(args) >= 2) args[2] else "corpus"
+only <- if (length(args) >= 3) strsplit(args[3], ",")[[1]] else NULL   # amendment A2: run a subset of datasets per process
 suppressPackageStartupMessages({ library(metafor); library(cubature); library(jsonlite) })
-REL_TOL <- 1e-7; MAX_EVAL <- 4e6
+REL_TOL <- 1e-6; MAX_EVAL <- 3e6   # amendment A1
 
 WF <- list(
   list(id = "wf2s.05", sides = 2, steps = c(.05)),
@@ -163,6 +164,7 @@ if (mode == "dev") {
 }
 
 # check the weight construction: v_m^(1/(J-m)) stick map vs order statistics of J-1 uniforms (E[omega_{m+1}] = (J-m)/J)
+if (!is.null(only)) ds <- Filter(function(D) D$name %in% only, ds)
 stick_check <- sapply(2:4, function(J) {
   f <- function(V) { V <- matrix(V, nrow = J - 1); om <- matrix(1, ncol(V), J)
     for (m in 1:(J - 1)) om[, m + 1] <- om[, m] * V[m, ]^(1 / (J - m)); t(om[, -1, drop = FALSE]) }
@@ -174,7 +176,7 @@ result <- list(
   meta = list(R = R.version.string, metafor = as.character(packageVersion("metafor")),
               cubature = as.character(packageVersion("cubature")),
               metadat = if (requireNamespace("metadat", quietly = TRUE)) as.character(packageVersion("metadat")) else NA,
-              relTol = REL_TOL, maxEval = MAX_EVAL, mode = mode, stickCheckMaxAbs = stick_check,
+              relTol = REL_TOL, maxEval = MAX_EVAL, mode = mode, only = only, stickCheckMaxAbs = stick_check,
               note = "RoBMA not run: needs a system JAGS install (not available)."),
   datasets = lapply(ds, function(D) {
     cat(D$name, "k =", length(D$yi), "\n")

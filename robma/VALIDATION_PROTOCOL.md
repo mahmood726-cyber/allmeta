@@ -102,3 +102,20 @@ Only claims with a `robma/tests/beats-r-*.test.cjs`:
 No claim against RoBMA (not run).
 
 ## Amendments
+
+A1 (before the corpus run). The reference's cubature settings are relTol 1e-6 and maxEval 3e6 per box
+(registered text: relTol 1e-8). Reason: on the development set the 5-dimensional models took up to 100 s at
+k = 8 and the corpus has k up to 81. Effect: only the reference's own accuracy; its per-model cubature
+error estimate is recorded in the fixture (`cubRelErr`), and a check whose reference error estimate exceeds
+a tenth of the check's tolerance is to be reported as such rather than silently passed or failed.
+
+A2 (before the corpus run). `oracle-psma.R` takes an optional third argument (comma-separated dataset names) so
+the corpus can be split over parallel R processes; the parts are merged into one fixture without change to any
+value. Effect: none on any check.
+
+A3 (before the corpus run). Engine settings fixed on the development set (no corpus data seen): models with
+heterogeneity are integrated by an outer trapezoid rule over the normal score of tau with inner AGHQ; models
+without heterogeneity and without an effect use the same outer rule over their first bias coordinate; the
+remaining models use AGHQ. Every prior is mapped to a standard normal (theta = F^-1(Phi(z))). Development-set
+result: worst per-model |log ML difference| 5.2e-4 (dev-synthetic), every per-model error estimate covering its
+actual error. Effect: none on the registered checks.
