@@ -105,6 +105,14 @@ test.describe('[B3] csv-upload parser refusals', () => {
     expect(r.warnings.join(' ')).toMatch(/CSV rejected: row 2 has more cells than the header \(4 vs 3\)/);
   });
 
+  test('column order does not matter: "vi" next to a real "se" is not refused (Codex review)', async ({ page }) => {
+    const parse = await parser(page);
+    for (const t of ['study,yi,vi,se\nA,0.2,0.04,0.2', 'study,yi,se,vi\nA,0.2,0.2,0.04']) {
+      const r = await parse(t, COLS_YI_SEI);
+      expect(r.rows.map(x => [x.yi, x.sei])).toEqual([[0.2, 0.2]]);
+    }
+  });
+
   test('a near miss that names no other quantity still maps (es -> yi), as on main', async ({ page }) => {
     const parse = await parser(page);
     expect((await parse('study,es,sei\nA,0.2,0.1', COLS_YI_SEI)).rows).toEqual([{ study: 'A', yi: 0.2, sei: 0.1 }]);

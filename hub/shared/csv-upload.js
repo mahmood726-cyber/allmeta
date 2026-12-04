@@ -139,28 +139,34 @@
         if (he === columns[ci].name && !claimed[columns[ci].name]) { headerMap[he] = columns[ci]; claimed[columns[ci].name] = true; break; }
       }
     }
+    // Pass 1b, over ALL headers before any edit-distance guess: empty headers and other names
+    // of a declared quantity. Doing this per header inside the fuzzy pass made the result
+    // depend on column order: in "study,yi,vi,se" the "vi" header met the still-unclaimed
+    // "sei" (and was refused) before "se" could claim it (Codex review of #785).
     for (hi = 0; hi < rawHeaders.length; hi++) {
-      var h = rawHeaders[hi];
-      if (headerMap[h]) continue;                     // already claimed exactly
+      var hs = rawHeaders[hi];
+      if (headerMap[hs]) continue;                    // already claimed exactly
       // An empty header (a trailing comma) names no column. It was fuzzy-matched like any
       // other ("" is 2 edits from "vi"), so its empty cells landed in a number column.
-      if (h === '') {
-        headerMap[h] = { name: '' };
+      if (hs === '') {
+        headerMap[hs] = { name: '' };
         warnings.push('Header "" (an empty column, e.g. a trailing comma) ignored');
         continue;
       }
-      // Another name of the same quantity ("est" for "estimate", "se" for "SE") is taken
-      // before any edit-distance guess, so it can never lose to a different quantity
-      // ("est" is also 2 edits from "SE").
+      // Another name of the same quantity ("est" for "estimate", "se" for "SE"); it can never
+      // lose to a different quantity ("est" is also 2 edits from "SE").
       var synCol = null;
       for (ci = 0; ci < columns.length && !synCol; ci++) {
-        if (!claimed[columns[ci].name] && _sameQuantity(h, columns[ci].name)) synCol = columns[ci];
+        if (!claimed[columns[ci].name] && _sameQuantity(hs, columns[ci].name)) synCol = columns[ci];
       }
       if (synCol) {
-        headerMap[h] = synCol; claimed[synCol.name] = true;
-        warnings.push('Header "' + h + '" mapped to "' + synCol.name + '" (Levenshtein ' + _lev(h, synCol.name, 99) + '), the same quantity');
-        continue;
+        headerMap[hs] = synCol; claimed[synCol.name] = true;
+        warnings.push('Header "' + hs + '" mapped to "' + synCol.name + '" (Levenshtein ' + _lev(hs, synCol.name, 99) + '), the same quantity');
       }
+    }
+    for (hi = 0; hi < rawHeaders.length; hi++) {
+      var h = rawHeaders[hi];
+      if (headerMap[h]) continue;                     // claimed exactly, by a synonym, or empty
       var bestCol = null, bestDist = Infinity;
       for (ci = 0; ci < columns.length; ci++) {
         if (claimed[columns[ci].name]) continue;      // don't hijack a claimed column
