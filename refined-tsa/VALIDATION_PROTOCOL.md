@@ -94,3 +94,10 @@ the probes, so R1 could never apply to a corpus boundary. (b) Rule R1 also cover
 whose boundary is covered by R1 (the CI is estimate +/- boundary x SE), on the same condition (the page's boundary
 within 1e-6 of the exact reference). Checks affected: corpus boundaries and TSA-adjusted CIs at looks after a spend of
 at most 1e-8; adds one "vs exact" check per corpus boundary.
+
+A2 (4 Dec 2026, before any comparison of the page with R). The first full oracle run did not finish: an RTSA()
+call on dat.anand1999 ran for more than 45 minutes and was stopped (the earlier configurations of that dataset had
+completed; the configuration was not logged). Every RTSA call is now limited to 300 s elapsed and every exact-reference
+design to 900 s; a call that hits the limit is recorded as "TIMEOUT". A timed-out RTSA dataset-configuration or probe
+has no reference values, so it contributes no comparison check; it is listed by name in the report as not compared.
+Checks affected: only those dataset-configurations or probes that time out.

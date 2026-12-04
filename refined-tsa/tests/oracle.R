@@ -16,6 +16,15 @@ out_file <- if (length(args)) args[1] else "refined-tsa/tests/fixtures/oracle.js
 
 num <- function(x) { if (is.null(x)) return(NULL); x <- as.numeric(x); x[is.nan(x)] <- NA; x }
 safe <- function(expr) tryCatch(list(ok = TRUE, value = suppressWarnings(expr)), error = function(e) list(ok = FALSE, error = conditionMessage(e)))
+# Amendment A2: every RTSA call and every exact-reference design is limited in elapsed time; a timeout is recorded
+# as such (error text starts "TIMEOUT").
+timed <- function(expr, secs) {
+  setTimeLimit(elapsed = secs, transient = TRUE); on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  r <- safe(expr)
+  if (!r$ok && grepl("elapsed time limit", r$error)) r$error <- paste0("TIMEOUT after ", secs, " s")
+  r
+}
+RTSA_SECS <- 300; EXACT_SECS <- 900
 
 # ---------------------------------------------------------------- corpus
 mk <- function(eI, nI, eC, nC, yr = NULL) {
@@ -51,9 +60,9 @@ configs <- list(
 )
 
 run_rtsa <- function(d, cf) {
-  r <- safe(RTSA(type = "analysis", data = d, outcome = "RR", mc = cf$mc, side = cf$side, alpha = cf$alpha, beta = cf$beta,
+  r <- timed(RTSA(type = "analysis", data = d, outcome = "RR", mc = cf$mc, side = cf$side, alpha = cf$alpha, beta = cf$beta,
                  futility = cf$futility, es_alpha = cf$es_alpha, es_beta = cf$es_beta, fixed = cf$fixed,
-                 random_adj = cf$random_adj, re_method = cf$re_method))
+                 random_adj = cf$random_adj, re_method = cf$re_method), RTSA_SECS)
   if (!r$ok) return(list(error = r$error))
   x <- r$value; rd <- x$results$results_df; sy <- x$results$metaanalysis$synthesize
   nt <- x$ris$NR_tau
@@ -234,12 +243,12 @@ probes <- list(
   B26 = list(timing = eq(4),  alpha = 0.05, beta = 0.1, side = 2, futility = "non-binding", es_alpha = "esPoc", es_beta = "esPoc")
 )
 run_probe <- function(p) {
-  r <- safe(boundaries(timing = p$timing, alpha = p$alpha, beta = p$beta, side = p$side, futility = p$futility,
-                       es_alpha = p$es_alpha, es_beta = p$es_beta, type = "design"))
+  r <- timed(boundaries(timing = p$timing, alpha = p$alpha, beta = p$beta, side = p$side, futility = p$futility,
+                       es_alpha = p$es_alpha, es_beta = p$es_beta, type = "design"), RTSA_SECS)
   rt <- if (r$ok) list(inf_frac = num(r$value$inf_frac), upper = num(r$value$alpha_ubound), fut_upper = num(r$value$beta_ubound),
                        fut_lower = num(r$value$beta_lbound), root = num(r$value$root), tIe = num(r$value$tIe[[2]]), pwr = num(r$value$pwr[[2]])) else list(error = r$error)
   t0 <- Sys.time()
-  ex <- safe(ref_design(p$timing, p$alpha, p$beta, p$side, p$futility, p$es_alpha, if (is.null(p$es_beta)) "esOF" else p$es_beta))
+  ex <- timed(ref_design(p$timing, p$alpha, p$beta, p$side, p$futility, p$es_alpha, if (is.null(p$es_beta)) "esOF" else p$es_beta), EXACT_SECS)
   exl <- if (ex$ok) list(upper = num(ex$value$upper), root = num(ex$value$root), fut = num(ex$value$fut)) else list(error = ex$error)
   mv <- NULL
   if (ex$ok && p$futility != "binding") {
@@ -319,7 +328,7 @@ res <- list(
   corpus = lapply(names(corpus), function(n) {
     d <- corpus[[n]]
     cat("dataset", n, "\n")
-    list(name = n, rows = d, pi = pi_looks(d), runs = lapply(configs, function(cf) run_rtsa(d, cf)))
+    list(name = n, rows = d, pi = pi_looks(d), runs = lapply(names(configs), function(cn) { t0 <- Sys.time(); x <- run_rtsa(d, configs[[cn]]); cat("  ", cn, round(as.numeric(Sys.time() - t0, units = "secs"), 1), "s", if (!is.null(x$error)) x$error, "\n"); flush(stdout()); x }) |> setNames(names(configs)))
   }),
   probes = lapply(names(probes), function(n) { cat("probe", n, "\n"); c(list(id = n), run_probe(probes[[n]])) }),
   aprobes = lapply(names(aprobes), function(n) c(list(id = n), run_aprobe(aprobes[[n]]))),

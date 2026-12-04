@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'">
+  <link rel="stylesheet" href="../shared/forced-colors.css">
+  <meta name="description" content="Refined trial sequential analysis in the browser: heterogeneity-adjusted required information size (tau-squared, D-squared, I-squared), binding and non-binding futility, TSA-adjusted confidence intervals and living updates, following RTSA 0.2.2.">
+  <meta name="color-scheme" content="light dark">
+  <title>Refined TSA</title>
+  <style>
+    :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
+            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
+            --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; --ok:#2f7a3d; --bad:#a3302a; }
+    @media (prefers-color-scheme:dark) {
+      :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
+              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
+              --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; --ok:#7cc48a; --bad:#f08a80; }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+           background: var(--bg); color: var(--ink); min-height: 100vh; line-height: 1.5; }
+    header { padding: 2rem clamp(1rem, 3vw, 3rem) 1rem; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header h1 { margin: 0 0 0.25rem; font-size: 1.55rem; letter-spacing: -0.01em; }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
+    main { padding: 1.5rem clamp(1rem, 3vw, 3rem); display: grid; gap: 1.5rem;
+           grid-template-columns: minmax(300px, 27rem) 1fr; align-items: start; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.25rem; min-width: 0; }
+    .panel h2 { margin: 0 0 0.75rem; font-size: 0.85rem; font-weight: 600;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    label { display: block; margin-top: 0.5rem; font-size: 0.85rem; }
+    textarea, input, select { width: 100%; padding: 0.4rem 0.55rem; border: 1px solid var(--border); background: var(--input-bg);
+               color: var(--ink); border-radius: 6px; font: inherit; font-size: 0.85rem; }
+    textarea { min-height: 13rem; font: 0.82rem/1.4 "SF Mono", Consolas, monospace; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    button { background: var(--accent); color: #fff; border: none; padding: 0.55rem 1.1rem;
+             border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; margin-top: 0.75rem; }
+    button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0.5rem; margin-bottom:0.75rem; }
+    .summary-grid .card { background:var(--accent-soft); border-radius:6px; padding:0.5rem 0.7rem; }
+    .summary-grid .k { display:block; font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+    .summary-grid .v { display:block; font-size:1.0rem; font-weight:700; font-variant-numeric:tabular-nums; }
+    .note { background:var(--warn-soft); border-left:3px solid var(--warn); padding:0.55rem 0.8rem; border-radius:4px; font-size:0.84rem; margin-top:0.75rem; }
+    .tablewrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 0.3rem 0.45rem; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .err { color: var(--bad); font-weight: 600; }
+    .dec-efficacy { color: var(--ok); font-weight: 700; }
+    .dec-futility { color: var(--warn); font-weight: 700; }
+    svg text { fill: var(--muted); font-size: 11px; }
+    footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    details { margin-top: 0.75rem; font-size: 0.85rem; }
+  </style>
+  <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/refined-tsa.js"></script>
+</head>
+<body>
+<a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">&larr; allmeta</a>
+  <header>
+    <h1>Refined TSA</h1>
+    <p>Trial sequential analysis following the R package RTSA 0.2.2: a required information size adjusted for heterogeneity
+      (by tau&sup2;, diversity D&sup2; or I&sup2;), alpha-spending efficacy boundaries, beta-spending futility boundaries that are
+      binding or non-binding, the sequential-design inflation of the information size, TSA-adjusted confidence intervals,
+      a t(k&minus;1) prediction interval at each look, and a living update that keeps earlier looks fixed. Boundaries are
+      computed by exact recursive integration. Compared with RTSA on an open-data corpus; see the README for where it agrees
+      and where it does not.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <h2>Trials (in the order they were published)</h2>
+      <label><span>One row per trial: <code>label, events_T, n_T, events_C, n_C</code>. Example: acupoint stimulation and postoperative nausea (Lee &amp; Done 2004, metadat <code>dat.lee2004</code>).</span>
+        <textarea id="src" aria-label="Trials">Dundee 1986, 3, 25, 12, 25
+Gieron 1993, 11, 30, 19, 30
+Allen 1994, 9, 23, 10, 23
+Andrzejowski 1996, 11, 18, 12, 18
+Ferrera-Love 1996, 1, 30, 1, 30
+Ho 1996, 1, 30, 13, 30
+Duggal 1998, 69, 122, 80, 122
+Alkaissi 1999, 9, 20, 7, 20
+Harmon 1999, 7, 44, 16, 39
+Agarwal 2000, 18, 100, 20, 100
+Harmon 2000, 4, 47, 6, 47
+Zarate 2001, 28, 110, 25, 111
+Agarwal 2002, 5, 50, 18, 50
+Alkaissi 2002, 32, 135, 31, 139
+Rusy 2002, 24, 40, 71, 80
+Wang 2002, 16, 50, 53, 88</textarea>
+      </label>
+      <div class="row2">
+        <label>Effect measure
+          <select id="f-outcome"><option value="RR" selected>Risk ratio</option><option value="OR">Odds ratio</option><option value="RD">Risk difference</option></select></label>
+        <label>Minimal relevant effect
+          <input id="f-mc" type="number" step="any" value="0.8" aria-describedby="mc-help"></label>
+      </div>
+      <div id="mc-help" style="font-size:0.75rem;color:var(--muted)">For RR/OR the ratio (0.8 = 20% relative reduction); for RD the difference.</div>
+      <div class="row2">
+        <label>Control-group risk (blank = observed)
+          <input id="f-pc" type="number" step="any" min="0" max="1" placeholder="observed"></label>
+        <label>Two-sided alpha / one-sided alpha
+          <input id="f-alpha" type="number" step="any" value="0.05"></label>
+      </div>
+      <div class="row2">
+        <label>Beta (1 &minus; power)
+          <input id="f-beta" type="number" step="any" value="0.1"></label>
+        <label>Sides
+          <select id="f-side"><option value="2" selected>Two-sided</option><option value="1">One-sided</option></select></label>
+      </div>
+      <div class="row2">
+        <label>Alpha spending
+          <select id="f-esa"><option value="esOF" selected>O'Brien-Fleming</option><option value="esPoc">Pocock</option></select></label>
+        <label>Two-sided spending convention
+          <select id="f-conv"><option value="total" selected>Total (Lan-DeMets; allmeta default)</option><option value="per-side">Per side (RTSA, ldbounds)</option></select></label>
+      </div>
+      <div class="row2">
+        <label>Futility
+          <select id="f-fut"><option value="none" selected>None</option><option value="non-binding">Non-binding (beta-spending)</option><option value="binding">Binding (beta-spending)</option></select></label>
+        <label>Beta spending
+          <select id="f-esb"><option value="esOF" selected>O'Brien-Fleming</option><option value="esPoc">Pocock</option></select></label>
+      </div>
+      <div class="row2">
+        <label>Information size adjusted by
+          <select id="f-adj"><option value="tau2" selected>tau&sup2; (RTSA default)</option><option value="D2">Diversity D&sup2;</option><option value="I2">I&sup2;</option><option value="fixed">None (fixed effect)</option></select></label>
+        <label>Conventions
+          <select id="f-profile"><option value="allmeta" selected>allmeta (REML, corrected D&sup2;)</option><option value="rtsa">RTSA 0.2.2 (DL + HKSJ)</option></select></label>
+      </div>
+      <button id="btn-run" type="button">Run analysis</button>
+      <details>
+        <summary>Living update</summary>
+        <p>Lock the design at the current analysis (information size and inflation factor), then add trials one at a time.
+          Each new trial adds a look; boundaries at earlier looks stay as they were.</p>
+        <button id="btn-lock" type="button" class="secondary">Lock design from current analysis</button>
+        <label>New trial (<code>label, events_T, n_T, events_C, n_C</code>)
+          <input id="f-new" type="text" placeholder="New 2003, 10, 60, 18, 60"></label>
+        <button id="btn-add" type="button" class="secondary">Add trial and update</button>
+        <div id="living-status" role="status" style="font-size:0.82rem;margin-top:0.4rem"></div>
+      </details>
+    </section>
+    <section class="panel" aria-live="polite">
+      <h2>Results</h2>
+      <div id="status" role="status"></div>
+      <div id="summary" class="summary-grid"></div>
+      <div id="plot"></div>
+      <div class="tablewrap"><table id="looks"><thead></thead><tbody></tbody></table></div>
+      <div id="ris-detail"></div>
+      <div id="notes"></div>
+      <button id="btn-r" type="button" class="secondary">Verify in R (RTSA script)</button>
+      <div class="note">How to read this: the cumulative z-statistic is compared with the efficacy boundary at each look.
+        Crossing it means the evidence is firm at the chosen alpha even though the meta-analysis was looked at repeatedly.
+        Falling inside the futility region means the minimal relevant effect is unlikely. The TSA-adjusted interval widens
+        the usual interval to the boundary instead of 1.96. The prediction interval shows where the effect of a new trial
+        is expected to fall (t with k&minus;1 degrees of freedom); it is not a test.</div>
+    </section>
+  </main>
+  <footer>Method: Wetterslev J, Thorlund K, Brok J, Gluud C. J Clin Epidemiol 2008;61:64-75; diversity: Wetterslev et al.
+    BMC Med Res Methodol 2009;9:86; reference software: RTSA 0.2.2 (Soerensen AL, Olsen MH, Lange T, Gluud C; CRAN).
+    Boundaries: Lan &amp; DeMets 1983; Jennison &amp; Turnbull 2000. Hub listing pending.</footer>
+<script>
+(function () {
+  "use strict";
+  var T = window.AlmRefinedTSA, $ = function (id) { return document.getElementById(id); };
+  var living = null, lastOpts = null, lastRows = null;
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function parseLine(line, i) {
+    var p = line.split(",").map(function (x) { return x.trim(); });
+    if (p.length < 5) throw new Error("row " + (i + 1) + ": expected label, events_T, n_T, events_C, n_C");
+    var nums = p.slice(p.length - 4).map(Number);
+    if (nums.some(function (x) { return !isFinite(x); })) throw new Error("row " + (i + 1) + ": counts must be numbers");
+    return { study: p.slice(0, p.length - 4).join(","), eI: nums[0], nI: nums[1], eC: nums[2], nC: nums[3] };
+  }
+  function parse(text) {
+    return text.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; }).map(parseLine);
+  }
+  function opts() {
+    var adj = $("f-adj").value, profile = $("f-profile").value, pc = $("f-pc").value.trim();
+    var o = { outcome: $("f-outcome").value, mc: Number($("f-mc").value), alpha: Number($("f-alpha").value), beta: Number($("f-beta").value),
+      side: Number($("f-side").value), esAlpha: $("f-esa").value, esBeta: $("f-esb").value, convention: $("f-conv").value,
+      futility: $("f-fut").value, fixed: adj === "fixed", randomAdj: adj === "fixed" ? "tau2" : adj, profile: profile,
+      re: profile === "rtsa" ? "DL_HKSJ" : "REML" };
+    if (pc !== "") o.pC = Number(pc);
+    if (!(o.alpha > 0 && o.alpha < 0.5)) throw new Error("alpha must be between 0 and 0.5");
+    if (!(o.beta > 0 && o.beta < 0.5)) throw new Error("beta must be between 0 and 0.5");
+    return o;
+  }
+  function fmt(x, d) { return x === null || x === undefined || !isFinite(x) ? "&ndash;" : Number(x).toFixed(d ?? 3); }
+  function eff(x, ratio) { return !isFinite(x) ? (x > 0 ? "&infin;" : (ratio ? "0" : "&minus;&infin;")) : (ratio ? Math.exp(x) : x).toFixed(3); }
+  function clear() {
+    $("summary").innerHTML = ""; $("plot").innerHTML = ""; $("looks").querySelector("thead").innerHTML = "";
+    $("looks").querySelector("tbody").innerHTML = ""; $("ris-detail").innerHTML = ""; $("notes").innerHTML = "";
+    window.__refinedTsaLast = null;
+  }
+  function card(k, v) { return '<div class="card"><span class="k">' + k + '</span><span class="v">' + v + "</span></div>"; }
+  function plot(res) {
+    var W = 640, H = 260, m = { l: 44, r: 12, t: 12, b: 30 };
+    var xs = res.looks.map(function (L) { return L.timing; }).concat(res.bounds.map(function (b) { return b.u; }));
+    var xmax = Math.max.apply(null, xs.concat([1])) * 1.05;
+    var ys = [];
+    res.looks.forEach(function (L) { if (isFinite(L.z)) ys.push(Math.abs(L.z)); });
+    res.bounds.forEach(function (b) { if (isFinite(b.upper)) ys.push(b.upper); });
+    var ymax = Math.min(12, Math.max.apply(null, ys.concat([3])) * 1.1);
+    var X = function (x) { return m.l + (W - m.l - m.r) * x / xmax; }, Y = function (y) { return m.t + (H - m.t - m.b) * (ymax - y) / (2 * ymax); };
+    var path = function (pts) { return pts.filter(function (p) { return isFinite(p[1]) && Math.abs(p[1]) <= ymax; }).map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(" "); };
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cumulative z-statistic and monitoring boundaries" style="width:100%;max-width:' + W + 'px">';
+    s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="currentColor" stroke-opacity="0.3"/>';
+    [1.96, -1.96].forEach(function (c) { s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(c) + '" y2="' + Y(c) + '" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="3 3"/>'; });
+    s += '<path d="' + path(res.bounds.map(function (b) { return [b.u, b.upper]; })) + '" fill="none" stroke="#c0392b" stroke-width="2"/>';
+    if (res.bounds[0] && res.bounds[0].lower !== null) s += '<path d="' + path(res.bounds.map(function (b) { return [b.u, b.lower]; })) + '" fill="none" stroke="#c0392b" stroke-width="2"/>';
+    if (res.bounds.some(function (b) { return b.futUpper !== null; })) {
+      s += '<path d="' + path(res.bounds.filter(function (b) { return b.futUpper !== null; }).map(function (b) { return [b.u, b.futUpper]; })) + '" fill="none" stroke="#d68910" stroke-width="1.5" stroke-dasharray="5 3"/>';
+      if (res.bounds[0].futLower !== null || res.bounds.some(function (b) { return b.futLower !== null; }))
+        s += '<path d="' + path(res.bounds.filter(function (b) { return b.futLower !== null; }).map(function (b) { return [b.u, b.futLower]; })) + '" fill="none" stroke="#d68910" stroke-width="1.5" stroke-dasharray="5 3"/>';
+    }
+    s += '<path d="' + path(res.looks.map(function (L) { return [L.timing, L.z]; })) + '" fill="none" stroke="#2c5e8a" stroke-width="2"/>';
+    res.looks.forEach(function (L) { if (isFinite(L.z) && Math.abs(L.z) <= ymax) s += '<circle cx="' + X(L.timing).toFixed(1) + '" cy="' + Y(L.z).toFixed(1) + '" r="3" fill="#2c5e8a"/>'; });
+    s += '<line x1="' + X(1) + '" x2="' + X(1) + '" y1="' + m.t + '" y2="' + (H - m.b) + '" stroke="currentColor" stroke-opacity="0.35"/>';
+    s += '<text x="' + (X(1) + 3) + '" y="' + (m.t + 10) + '">RIS</text>';
+    s += '<text x="' + m.l + '" y="' + (H - 8) + '">information fraction (participants / RIS)</text>';
+    s += '<text x="4" y="' + (Y(0) + 4) + '">z = 0</text></svg>';
+    $("plot").innerHTML = s;
+  }
+  function render(res, livingNote) {
+    clear();
+    var ratio = res.outcome !== "RD", name = res.outcome;
+    var dec = res.decision ? (res.decision.decision === "efficacy" ? "Efficacy boundary crossed at look " + (res.decision.look + 1) : "Futility boundary crossed at look " + (res.decision.look + 1)) : "No boundary crossed";
+    var last = res.looks[res.looks.length - 1];
+    $("summary").innerHTML = card("RIS used (" + res.risUsed + ")", res.RIS.toLocaleString()) + card("Sequential inflation R", res.root.toFixed(4)) +
+      card("Inflated RIS (RIS &times; R)", Math.ceil(res.SMA_RIS).toLocaleString()) + card("Participants so far", last.n.toLocaleString()) +
+      card("Information fraction", (last.timing * 100).toFixed(1) + "%") + card("Decision", dec);
+    var head = "<tr><th>Look / trial</th><th>n (cum.)</th><th>Info frac.</th><th>z</th><th>Efficacy bound</th>" +
+      (res.bounds.some(function (b) { return b.futUpper !== null; }) ? "<th>Futility bound</th>" : "") +
+      "<th>" + name + "</th><th>Naive 95% CI</th><th>TSA-adjusted CI</th><th>Prediction interval</th><th>Decision</th></tr>";
+    $("looks").querySelector("thead").innerHTML = head;
+    var hasFut = res.bounds.some(function (b) { return b.futUpper !== null; });
+    var body = res.looks.map(function (L, j) {
+      var useR = !res.fixed && L.seRandom !== null;
+      var naive = useR ? (L.naiveRandom) : L.naiveFixed, tsa = useR ? L.tsaRandom : L.tsaFixed;
+      var pi = L.pi ? "[" + eff(L.pi.lo, ratio) + ", " + eff(L.pi.hi, ratio) + "]" : "&ndash;";
+      var cls = L.decision === "efficacy" ? "dec-efficacy" : L.decision === "futility" ? "dec-futility" : "";
+      return "<tr><td>" + (j + 1) + ". " + esc(L.study ?? "") + "</td><td>" + L.n + "</td><td>" + fmt(L.timing, 3) + "</td><td>" + fmt(L.z, 3) +
+        "</td><td>" + (L.upper === null ? "(no look)" : fmt(L.upper, 3)) + "</td>" + (hasFut ? "<td>" + (L.futUpper === null ? "&ndash;" : fmt(L.futUpper, 3)) + "</td>" : "") +
+        "<td>" + eff(L.est, ratio) + "</td><td>[" + eff(naive[0], ratio) + ", " + eff(naive[1], ratio) + "]</td><td>" +
+        (tsa ? "[" + eff(tsa[0], ratio) + ", " + eff(tsa[1], ratio) + "]" : "&ndash;") + "</td><td>" + pi + '</td><td class="' + cls + '">' + (L.decision ?? "") + "</td></tr>";
+    }).join("");
+    $("looks").querySelector("tbody").innerHTML = body;
+    var r = res.ris, d = "<details open><summary>Required information size</summary><ul>";
+    if (r.NF_full != null) d += "<li>Fixed-effect RIS: " + r.NF_full.toLocaleString() + " participants (control risk " + fmt(res.pC, 4) + ", minimal relevant " + name + " " + res.mc + ")</li>";
+    if (r.NR_D2_full != null) d += "<li>Diversity-adjusted (D&sup2; = " + fmt(r.D2, 3) + "): " + r.NR_D2_full.toLocaleString() + "</li>";
+    if (r.NR_I2_full != null) d += "<li>I&sup2;-adjusted (I&sup2; = " + fmt(res.meta.I2, 3) + "): " + r.NR_I2_full.toLocaleString() + "</li>";
+    if (r.minTrial) {
+      if (r.minTrial.refused) d += "<li>tau&sup2;-adjusted: not computed &mdash; " + esc(r.minTrial.refused) + "</li>";
+      else d += "<li>tau&sup2;-adjusted (tau&sup2; = " + fmt(res.meta.tau2, 4) + "): at least " + r.minTrial.minTrial + " further trial(s) of " + r.minTrial.perTrial[0].toLocaleString() +
+        " participants; total RIS " + (r.NR_tau_full ?? 0).toLocaleString() + "</li>";
+    }
+    if (res.meta.pi) d += "<li>Prediction interval (all trials, t with " + res.meta.pi.df + " df): [" + eff(res.meta.pi.lo, ratio) + ", " + eff(res.meta.pi.hi, ratio) + "]</li>";
+    d += "</ul></details>";
+    $("ris-detail").innerHTML = d;
+    var notes = res.notes.slice();
+    if (livingNote) notes.push(livingNote);
+    notes.push("Spending convention: " + (res.convention === "per-side" ? "per side (RTSA)" : "total over both sides (Lan-DeMets)") + "; conventions: " + res.profile + "; random effects: " + res.re + ".");
+    $("notes").innerHTML = notes.map(function (n) { return '<div class="note">' + esc(n) + "</div>"; }).join("");
+    plot(res);
+    window.__refinedTsaLast = res;
+  }
+  function run() {
+    $("status").textContent = "Computing…";
+    clear();
+    setTimeout(function () {
+      try {
+        var rows = parse($("src").value), o = opts();
+        var res = T.analyse(rows, o);
+        lastOpts = o; lastRows = rows; living = null; $("living-status").textContent = "";
+        render(res);
+        $("status").textContent = "";
+      } catch (e) {
+        clear();
+        $("status").innerHTML = '<span class="err">Not computed: ' + esc(e.message) + "</span>";
+      }
+      document.body.dataset.ready = "1";
+    }, 10);
+  }
+  $("btn-run").addEventListener("click", run);
+  $("btn-lock").addEventListener("click", function () {
+    try {
+      var rows = parse($("src").value), o = opts();
+      living = T.livingStart(rows, o);
+      render(living.result, "Design locked: RIS " + living.opts.RIS + ", R " + living.opts.R.toFixed(4) + ".");
+      $("living-status").textContent = "Design locked at " + rows.length + " trials.";
+    } catch (e) { living = null; $("living-status").innerHTML = '<span class="err">' + esc(e.message) + "</span>"; }
+  });
+  $("btn-add").addEventListener("click", function () {
+    if (!living) { $("living-status").innerHTML = '<span class="err">Lock the design first.</span>'; return; }
+    try {
+      var row = parseLine($("f-new").value, living.rows.length);
+      living = T.livingAdd(living, row);
+      $("src").value = $("src").value.replace(/\s*$/, "") + "\n" + $("f-new").value.trim();
+      render(living.result, "Living update: " + living.rows.length + " trials; design locked (RIS " + living.opts.RIS + ", R " + living.opts.R.toFixed(4) + "); earlier looks kept" +
+        (living.frozenOverrides.length ? " (recomputation differed at looks " + living.frozenOverrides.map(function (i) { return i + 1; }).join(", ") + "; the earlier values are shown)" : "") + ".");
+      $("living-status").textContent = "Added " + row.study + ".";
+      $("f-new").value = "";
+    } catch (e) { $("living-status").innerHTML = '<span class="err">' + esc(e.message) + "</span>"; }
+  });
+  $("btn-r").addEventListener("click", function () {
+    try {
+      var rows = parse($("src").value), o = opts();
+      var lines = ["# R check of the Refined TSA page (RTSA 0.2.2). install.packages(\"RTSA\") if needed.", "library(RTSA)",
+        "d <- data.frame(eI = c(" + rows.map(function (r) { return r.eI; }).join(", ") + "),",
+        "  nI = c(" + rows.map(function (r) { return r.nI; }).join(", ") + "),",
+        "  eC = c(" + rows.map(function (r) { return r.eC; }).join(", ") + "),",
+        "  nC = c(" + rows.map(function (r) { return r.nC; }).join(", ") + "))",
+        "d$order <- seq_len(nrow(d)); d$study <- seq_len(nrow(d))",
+        "r <- RTSA(type = \"analysis\", data = d, outcome = \"" + o.outcome + "\", mc = " + o.mc + ", side = " + o.side + ", alpha = " + o.alpha +
+          ", beta = " + o.beta + ", futility = \"" + o.futility + "\", es_alpha = \"" + o.esAlpha + "\"" + (o.futility !== "none" ? ", es_beta = \"" + o.esBeta + "\"" : "") +
+          ", fixed = " + (o.fixed ? "TRUE" : "FALSE") + ", random_adj = \"" + o.randomAdj + "\"" + (o.pC != null ? ", pC = " + o.pC : "") + ")",
+        "print(r)", "r$results$results_df",
+        "# Matches the page when the page uses 'RTSA 0.2.2' conventions and the 'per side' spending convention."];
+      var blob = new Blob([lines.join("\n") + "\n"], { type: "text/plain" }), a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "refined-tsa-check.R"; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } catch (e) { $("status").innerHTML = '<span class="err">' + esc(e.message) + "</span>"; }
+  });
+  run();
+})();
+</script>
+</body>
+</html>
