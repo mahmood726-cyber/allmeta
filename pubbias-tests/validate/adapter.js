@@ -28,7 +28,7 @@
   }
   function state() {
     const E=window.__almPubBiasEngine, binary=document.getElementById('format').value==='binary';
-    const rows=(binary?E.parseBinary:E.parseTESE)(document.getElementById('src').value);
+    const rows=E.analysisSet(binary,document.getElementById('src').value).rows; // [B17] the page's study set
     if(rows.length<5 || rows.some(r=>!Number.isFinite(r.te)||!Number.isFinite(r.se)||r.se<=0)) throw new Error('Need at least five finite studies with positive standard errors.');
     return {rows,binary,note};
   }
