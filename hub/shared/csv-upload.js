@@ -132,6 +132,13 @@
     for (hi = 0; hi < rawHeaders.length; hi++) {
       var h = rawHeaders[hi];
       if (headerMap[h]) continue;                     // already claimed exactly
+      // An empty header (a trailing comma) names no column. It was fuzzy-matched like any
+      // other ("" is 2 edits from "vi"), so its empty cells landed in a number column.
+      if (h === '') {
+        headerMap[h] = { name: '' };
+        warnings.push('Header "" (an empty column, e.g. a trailing comma) ignored');
+        continue;
+      }
       // Another name of the same quantity ("est" for "estimate", "se" for "SE") is taken
       // before any edit-distance guess, so it can never lose to a different quantity
       // ("est" is also 2 edits from "SE").
