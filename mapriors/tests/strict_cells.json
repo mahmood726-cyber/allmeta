@@ -38,5 +38,11 @@
   {"name": "doubled quotes", "sep": ",", "text": "trial,events,n\n\"He said \"\"x\"\"\",1,5\n", "refused": false, "rows": [["He said \"x\"", 1, 5]]},
   {"name": "tab, delimiter inside quotes", "sep": "\t", "text": "trial\tevents\tn\n\"T\t1\"\t4\t20\n", "refused": false, "rows": [["T\t1", 4, 20]]},
   {"name": "quoted numbers and plain row", "sep": ";", "text": "trial;events;n\n\"Q\";\"6\";\"60\"\nR;7;70\n", "refused": false, "rows": [["Q", 6, 60], ["R", 7, 70]]},
-  {"name": "unterminated quote", "sep": ",", "text": "trial,events,n\n\"Bad,1,5\n", "refused": true, "rows": []}
+  {"name": "unterminated quote", "sep": ",", "text": "trial,events,n\n\"Bad,1,5\n", "refused": true, "rows": []},
+  {"name": "quoted newline hides a fake row", "sep": ",", "text": "trial,events,n\n\"Start\nFake,2,10\nEnd\",3,40\nC,1,9\n", "refused": false, "rows": [["C", 1, 9]]},
+  {"name": "quoted CRLF inside a CRLF file", "sep": ",", "text": "trial,events,n\r\n\"X\r\nY\",1,5\r\nC,2,20\r\n", "refused": false, "rows": [["C", 2, 20]]},
+  {"name": "more fields than the header", "sep": ",", "text": "trial,events,n\nA,2,5,100\nB,3,30\n", "refused": false, "rows": [["B", 3, 30]]},
+  {"name": "fewer fields than the header", "sep": ",", "text": "trial,events,n\nA,2\nB,3,30\n", "refused": false, "rows": [["B", 3, 30]]},
+  {"name": "single-field row", "sep": ",", "text": "trial,events,n\nlonely\nB,3,30\n", "refused": false, "rows": [["B", 3, 30]]},
+  {"name": "unterminated quote after good rows", "sep": ";", "text": "trial;events;n\nA;1;10\n\"B;2;20\nC;3;30\n", "refused": true, "rows": []}
 ]}

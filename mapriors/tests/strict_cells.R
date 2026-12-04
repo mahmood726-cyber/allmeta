@@ -62,7 +62,7 @@ cells <- list(
   c("sd", "-1.25"), c("mean", "0"), c("events", "0"), c("events", "0e5"), c("n", "9007199254740991"),
   c("events", "120e-1"), c("mean", "5e-324"), c("events", "1.2e1"), c("events", "120e-2"))
 
-esc <- function(x) gsub("\n", "\\\\n", gsub("\t", "\\\\t", gsub("([\"\\\\])", "\\\\\\1", x)))
+esc <- function(x) gsub("\r", "\\\\r", gsub("\n", "\\\\n", gsub("\t", "\\\\t", gsub("([\"\\\\])", "\\\\\\1", x))))
 num <- function(x) if (is.null(x) || is.na(x)) "null" else if (!is.finite(x)) sprintf("\"%s\"", format(x)) else sprintf("%.17g", x)
 rows <- character(0)
 for (cl in cells) {
@@ -83,20 +83,39 @@ csv_cases <- list(
   list(name = "doubled quotes", sep = ",", text = "trial,events,n\n\"He said \"\"x\"\"\",1,5\n"),
   list(name = "tab, delimiter inside quotes", sep = "\t", text = "trial\tevents\tn\n\"T\t1\"\t4\t20\n"),
   list(name = "quoted numbers and plain row", sep = ";", text = "trial;events;n\n\"Q\";\"6\";\"60\"\nR;7;70\n"),
-  list(name = "unterminated quote", sep = ",", text = "trial,events,n\n\"Bad,1,5\n"))
+  list(name = "unterminated quote", sep = ",", text = "trial,events,n\n\"Bad,1,5\n"),
+  ## [B6 review 4] records, not lines: a quoted field may hold newlines (LF or CRLF), and R keeps them inside the field
+  list(name = "quoted newline hides a fake row", sep = ",", text = "trial,events,n\n\"Start\nFake,2,10\nEnd\",3,40\nC,1,9\n"),
+  list(name = "quoted CRLF inside a CRLF file", sep = ",", text = "trial,events,n\r\n\"X\r\nY\",1,5\r\nC,2,20\r\n"),
+  list(name = "more fields than the header", sep = ",", text = "trial,events,n\nA,2,5,100\nB,3,30\n"),
+  list(name = "fewer fields than the header", sep = ",", text = "trial,events,n\nA,2\nB,3,30\n"),
+  list(name = "single-field row", sep = ",", text = "trial,events,n\nlonely\nB,3,30\n"),
+  list(name = "unterminated quote after good rows", sep = ";", text = "trial;events;n\nA;1;10\n\"B;2;20\nC;3;30\n"))
+## The page's rule, applied to R's records: a record is loaded only if R counts as many fields in it as in the header
+## (count.fields: one count per record, NA on the continuation lines of a quoted newline) and none of its fields holds a
+## newline (the page refuses such a record rather than put a newline into a one-line input; it never splits it). An
+## unclosed quote (R: "EOF within quoted string") refuses the whole import.
 csv_rows <- character(0)
 for (cc in csv_cases) {
   warned <- FALSE
   quote_trouble <- "EOF within quoted string|incomplete final line"
-  d <- tryCatch(withCallingHandlers(
-    read.csv(text = cc$text, sep = cc$sep, quote = "\"", colClasses = "character", na.strings = character(0),
-             strip.white = FALSE, check.names = FALSE),
+  rd <- function(expr) tryCatch(withCallingHandlers(expr,
     warning = function(w) { if (grepl(quote_trouble, conditionMessage(w))) warned <<- TRUE
                             invokeRestart("muffleWarning") }),
     error = function(e) { if (!grepl(quote_trouble, conditionMessage(e))) stop(e)  # only the quote may stop R reading
                           warned <<- TRUE; NULL })
-  rows_json <- if (warned) "[]" else paste0("[", paste(apply(d, 1, function(r) sprintf("[\"%s\", %s, %s]", esc(r[["trial"]]),
-    num(as.numeric(r[["events"]])), num(as.numeric(r[["n"]])))), collapse = ", "), "]")
+  counts <- rd(count.fields(textConnection(cc$text), sep = cc$sep, quote = "\"", blank.lines.skip = TRUE))
+  counts <- counts[!is.na(counts)]
+  d <- if (warned) NULL else rd(read.csv(text = cc$text, header = FALSE, sep = cc$sep, quote = "\"", fill = TRUE,
+    col.names = paste0("V", seq_len(max(counts))), colClasses = "character", na.strings = character(0), strip.white = FALSE))
+  rows_json <- "[]"
+  if (!warned) {
+    stopifnot(nrow(d) == length(counts))
+    hdr <- unlist(d[1, seq_len(counts[1])]); col <- function(nm) match(nm, hdr)
+    keep <- which(seq_len(nrow(d)) > 1 & counts == counts[1] & !apply(d, 1, function(r) any(grepl("\n", r))))
+    rows_json <- paste0("[", paste(vapply(keep, function(k) sprintf("[\"%s\", %s, %s]", esc(d[k, col("trial")]),
+      num(as.numeric(d[k, col("events")])), num(as.numeric(d[k, col("n")]))), ""), collapse = ", "), "]")
+  }
   cat(sprintf("csv %-38s refused: %-5s rows: %s\n", cc$name, warned, rows_json))
   csv_rows <- c(csv_rows, sprintf("  {\"name\": \"%s\", \"sep\": \"%s\", \"text\": \"%s\", \"refused\": %s, \"rows\": %s}",
                                   cc$name, esc(cc$sep), esc(cc$text), if (warned) "true" else "false", rows_json))

@@ -135,17 +135,46 @@ ok('N3 clearAll() clears #csvImportNotice', csvNotice.textContent === '' && csvN
 // ---- [B6 review 3] a CSV line splits into fields as R's read.csv splits it (RFC 4180 quotes): a quoted field may hold
 // the delimiter or doubled quotes; split(delim) shifted the columns ('"A;1";2;10' loaded as trial A, events 1, n 2).
 // strict_cells.R records R's fields for each text in strict_cells.json (csv_cases).
+// [B6 review 4] records, not lines: the whole text is tokenised, so a quoted newline stays inside its field; a record
+// with the wrong number of fields, or a field holding a newline, is refused and named; an unclosed quote refuses the
+// import. R's expected loads per text are in csv_cases (count.fields + read.csv).
 for (const cc of oracle.csv_cases || []) {
+  run('clearAll();');                       // a refused import leaves the table as it was
   const res = csv('binary', cc.text);
   const page = res.studies.map(s => [s.trial, s.events, s.n]);
-  const same = JSON.stringify(page) === JSON.stringify(cc.rows) && (!cc.refused || /line 2/.test(res.status));
-  ok('Q ' + cc.name + ': the page loads R\'s fields ' + JSON.stringify(cc.rows) + (cc.refused ? ' and names line 2' : ''), same, { page, status: res.status });
+  const same = JSON.stringify(page) === JSON.stringify(cc.rows) && (!cc.refused || /not closed/.test(res.status));
+  ok('Q ' + cc.name + ': the page loads R\'s records ' + JSON.stringify(cc.rows) + (cc.refused ? ' and refuses the import' : ''), same, { page, status: res.status });
 }
-ok('Q0 the oracle has the quoted-field cases (semicolon, comma, tab, doubled quotes, unterminated)',
-  (oracle.csv_cases || []).length >= 5 && (oracle.csv_cases || []).some(c => c.refused), (oracle.csv_cases || []).length);
-r = csv('binary', 'trial,events,n\n"Bad,1,5\nOK,2,10\n');
-ok('Q9 page: a line with an unterminated quote is refused and named; the next line still loads',
-  JSON.stringify(r.studies.map(s => [s.trial, s.events, s.n])) === JSON.stringify([['OK', 2, 10]]) && /line 2/.test(r.status) && /quote/.test(r.status), r);
+ok('Q0 the oracle has the quoted-field and record cases', (oracle.csv_cases || []).length >= 12 && (oracle.csv_cases || []).filter(c => c.refused).length >= 2,
+  (oracle.csv_cases || []).length);
+
+// explicit expectations next to the oracle, so the oracle is not the only check
+r = csv('binary', 'trial,events,n\n"Start\nFake,2,10\nEnd",3,40\nC,1,9\n');
+ok('M1 a quoted newline never becomes a study: no "Fake" row; the multi-line record is named from line 2; C loads',
+  JSON.stringify(r.studies.map(s => s.trial)) === '["C"]' && /line 2: .*spans lines/.test(r.status), r);
+r = csv('binary', 'trial,events,n\nA,2,5,100\nB,3,30\n');
+ok('M2 a row with more fields than the header is refused and named (was: events 2, n 5)',
+  JSON.stringify(r.studies.map(s => s.trial)) === '["B"]' && /line 2 \(A\): 4 fields, header has 3/.test(r.status), r);
+r = csv('binary', 'trial,events,n\nA,2\nB,3,30\n');
+ok('M3 a row with fewer fields than the header is refused and named', JSON.stringify(r.studies.map(s => s.trial)) === '["B"]' && /line 2 \(A\): 2 fields, header has 3/.test(r.status), r);
+r = csv('binary', 'trial,events,n\nlonely\nB,3,30\n');
+ok('M4 a non-empty single-field row is named, not skipped in silence', /line 2 \(lonely\): 1 field, header has 3/.test(r.status), r);
+typed('binary', [{ trial: 'KEEP', events: '1', n: '10' }]);
+r = csv('binary', 'trial;events;n\nA;1;10\n"B;2;20\nC;3;30\n');
+ok('M5 an unclosed quote refuses the whole import, names where it opened, and leaves the table as it was',
+  JSON.stringify(r.studies.map(s => s.trial)) === '["KEEP"]' && /line 3/.test(r.status) && /not closed/.test(r.status)
+  && /not closed/.test(getById('csvImportNotice').textContent), { r, notice: getById('csvImportNotice').textContent });
+r = csv('binary', 'trial,events,n\r\n"X\r\nY",1,5\r\nC,2,20\r\n\r\n# a comment\r\nD,3,30\r\n');
+ok('M6 CRLF file: a quoted CRLF stays in its field (record refused); blank and # lines skipped; C and D load',
+  JSON.stringify(r.studies.map(s => s.trial)) === '["C","D"]' && /line 2: .*spans lines/.test(r.status), r);
+
+// explicit count boundaries (the R oracle decides the same cells; these pin them independently of the JSON)
+const one = (events, n) => typed('binary', [{ trial: 'E', events, n }]).studies;
+ok('E1 events = n = 9007199254740991 (MAX_SAFE_INTEGER) is used', one('9007199254740991', '9007199254740991').length === 1);
+ok('E2 n 9007199254740992 is refused', one('1', '9007199254740992').length === 0);
+ok('E3 events 1e-400 is refused', one('1e-400', '10').length === 0);
+ok('E4 events 1.2e1 is used as 12', JSON.stringify(one('1.2e1', '100').map(s => s.events)) === '[12]');
+ok('E5 events 120e-2 (1.2) is refused', one('120e-2', '100').length === 0);
 
 // a row whose numeric cells are all cleared must not keep its old rate
 typed('binary', [{ trial: 'Z', events: '12', n: '100' }]);

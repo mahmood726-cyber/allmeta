@@ -129,12 +129,14 @@ def test_strict_cells_in_browser(name, served_root):
             assert "(A)" in csv_notice and "(D)" in csv_notice, (name, csv_notice)
             page.evaluate("() => clearAll()")
             assert not page.is_visible("#csvImportNotice"), (name, "csv notice not cleared by clearAll")
-            # (3) quoted CSV fields split as R's read.csv splits them (strict_cells.json csv_cases)
+            # (3) CSV records and quoted fields as R reads them (strict_cells.json csv_cases: quoted delimiters, quoted
+            #     newlines, field counts, unclosed quotes)
             for cc in ORACLE["csv_cases"]:
-                got = page.evaluate("(t) => { parseCSVAndLoad(t, 't.csv'); return studies.map(s => [s.trial, s.events, s.n]); }", cc["text"])
+                # a refused import leaves the table as it was, so start each text from an empty table
+                got = page.evaluate("(t) => { clearAll(); parseCSVAndLoad(t, 't.csv'); return studies.map(s => [s.trial, s.events, s.n]); }", cc["text"])
                 assert got == cc["rows"], (name, cc["name"], got)
                 if cc["refused"]:
-                    assert "line 2" in page.inner_text("#csvImportNotice"), (name, cc["name"])
+                    assert "not closed" in page.inner_text("#csvImportNotice"), (name, cc["name"])
             # (4) R ORACLE CELLS via addRow(values) and parseCSVAndLoad (not typed key by key; that is (1)): the page
             #     decides every cell as R does, with R's value
             res = page.evaluate(ORACLE_JS, ORACLE["cells"])
