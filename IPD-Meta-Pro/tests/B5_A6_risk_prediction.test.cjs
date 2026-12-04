@@ -26,20 +26,21 @@ const { page, rows } = require('./lane-harness.cjs');
 const near = (a, b, tol = 1e-12) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
 
 // Heterogeneous binary IPD: 5 studies whose odds ratios differ, so tau^2 > 0 under REML.
-function hetRows() {
+// flip = true swaps the arms, so every per-study log OR (and the pooled one) changes sign: pooled OR > 1 (harm).
+function hetRows(flip) {
   const spec = { A: [0.15, 0.45], B: [0.30, 0.30], C: [0.10, 0.50], D: [0.40, 0.25], E: [0.20, 0.40] };
   const out = [];
   for (const [study, [p1, p0]] of Object.entries(spec)) {
     for (let i = 0; i < 40; i++) {
       const treatment = i % 2, j = Math.floor(i / 2), prob = treatment ? p1 : p0;
-      out.push({ study, treatment, event: j < Math.round(prob * 20) ? 1 : 0, time: 1 + i, cov: i / 10 });
+      out.push({ study, treatment: flip ? 1 - treatment : treatment, event: j < Math.round(prob * 20) ? 1 : 0, time: 1 + i, cov: i / 10 });
     }
   }
   return out;
 }
-function analysed(method, het) {
+function analysed(method, het, flip) {
   const p = page();
-  p.analyse(het ? hetRows() : rows());
+  p.analyse(het ? hetRows(flip) : rows());
   if (method) { p.document.getElementById('reMethod').value = method; p.run('runAnalysis()'); }
   return p;
 }
@@ -78,6 +79,37 @@ test('A6: probability of benefit uses the predictive t distribution with k - 1 d
   const o = p.run('({mu: APP.results.pooled.pooled, v: APP.results.pooled.variance, t2: APP.results.pooled.tau2, df: APP.results.pooled.df})');
   const want = p.run(`MathUtils.tCDF(${-o.mu} / Math.sqrt(${o.v} + ${o.t2}), ${o.df})`);
   assert.ok(near(predict(p, 60).probabilityOfBenefit, want), 'P(benefit)');
+});
+
+// The test above uses data whose pooled log OR is 0, where P(benefit) = 0.5 under any symmetric distribution, any
+// df and either sign. These two cases have a nonzero pooled effect (benefit, and its mirror: harm) with tau2 > 0.
+// Expected values from R 4.6.0 / metafor 5.2.1 on the page's own per-study log ORs and SEs (hetRows(false)):
+//   fit <- rma(yi, sei = sei, method = "REML", test = "t", control = list(REMLf = TRUE, threshold = 1e-12))
+//   predSE <- sqrt(fit$tau2 + fit$se^2); pt(-fit$beta / predSE, df = fit$k - 1)
+//   benefit set: mu = -0.733248594082563, tau2 = 0.747593462182687, predSE = 1.0041999044274, P = 0.747128229063922
+//   mirror (yi -> -yi):  mu = 0.733248594082563, P = 0.252871770936078
+//   (pnorm(-mu / predSE) would give 0.767360497599689 and 0.23263950240031)
+// The live-R test further down recomputes these from the page's estimates when Rscript/metafor is available.
+const R_PBEN = { benefit: 0.747128229063922, harm: 0.252871770936078 };
+for (const [label, flip] of [['benefit', false], ['harm', true]]) test('A6: probability of benefit with a nonzero pooled effect (' + label + ', tau2 > 0) equals R pt(-mu/predSE, k - 1)', () => {
+  const p = analysed(null, true, flip);
+  const o = p.run('({mu: APP.results.pooled.pooled, se: APP.results.pooled.se, t2: APP.results.pooled.tau2, k: APP.results.studies.length})');
+  assert.ok(o.t2 > 0, 'tau2 > 0');
+  assert.ok(flip ? o.mu > 0.5 : o.mu < -0.5, 'pooled log OR is clearly nonzero in the ' + label + ' direction: ' + o.mu);
+  const got = predict(p, 60).probabilityOfBenefit, want = R_PBEN[label];
+  // REML is iterative on both sides: 1e-6 relative, the P60 tolerance tier for iterative quantities
+  assert.ok(near(got, want, 1e-6), `P(benefit) page ${got} R ${want}`);
+  // The tolerance must exclude the plausible wrong implementations, or the comparison proves nothing.
+  const z = -o.mu / Math.sqrt(o.se * o.se + o.t2);
+  const wrong = {
+    'normal CDF': p.run(`1 - AlmTail.pnormUpper(${z})`),
+    'reversed sign': p.run(`MathUtils.tCDF(${-z}, ${o.k - 1})`),
+    'df = k - 2': p.run(`MathUtils.tCDF(${z}, ${o.k - 2})`),
+    'df = k': p.run(`MathUtils.tCDF(${z}, ${o.k})`),
+    'without tau2': p.run(`MathUtils.tCDF(${-o.mu / o.se}, ${o.k - 1})`),
+    'constant 0.5': 0.5
+  };
+  for (const [name, v] of Object.entries(wrong)) assert.ok(Math.abs(v - want) > 1e-3, `${name} (${v}) is not distinguishable from R ${want}`);
 });
 
 test('A6: the panel labels the interval by its level and says patient characteristics are not used', () => {
@@ -119,4 +151,22 @@ cat(sprintf("%.15g %.15g %s\\n", exp(pr$pi.lb), exp(pr$pi.ub), as.character(pack
   // REML is iterative on both sides: 1e-6 relative, the P60 tolerance tier for iterative quantities
   assert.ok(near(r.predictionInterval.lower, lb, 1e-6), `lower page ${r.predictionInterval.lower} R ${lb}`);
   assert.ok(near(r.predictionInterval.upper, ub, 1e-6), `upper page ${r.predictionInterval.upper} R ${ub}`);
+});
+
+for (const [label, flip] of [['benefit', false], ['harm', true]]) test('A6 R comparison (' + label + ', tau2 > 0): P(benefit) equals live R pt(-mu/predSE, k - 1), and the hardcoded value', { skip: R_SKIP }, () => {
+  const p = analysed(null, true, flip);
+  const st = p.run('APP.results.studies.map(function(s){return [s.effect, s.se];})');
+  const got = predict(p, 60).probabilityOfBenefit;
+  const yi = st.map(s => s[0]).join(', '), sei = st.map(s => s[1]).join(', ');
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'a6p-')), 'pben.R');
+  fs.writeFileSync(f, `suppressPackageStartupMessages(library(metafor))
+fit <- rma(yi = c(${yi}), sei = c(${sei}), method = "REML", test = "t", control = list(REMLf = TRUE, threshold = 1e-12, maxiter = 1000))
+predSE <- sqrt(fit$tau2 + fit$se^2)
+cat(sprintf("%.15g\\n", pt(-as.numeric(fit$beta) / predSE, df = fit$k - 1)))
+`);
+  const out = spawnSync(RSCRIPT, ['--vanilla', f], { encoding: 'utf8', timeout: 300000 });
+  const want = Number((out.stdout || '').trim());
+  assert.ok(Number.isFinite(want), 'R failed: ' + out.stderr);
+  assert.ok(near(got, want, 1e-6), `P(benefit) page ${got} live R ${want}`);
+  assert.ok(near(want, R_PBEN[label], 1e-9), `live R ${want} vs hardcoded ${R_PBEN[label]}`);
 });

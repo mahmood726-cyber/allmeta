@@ -22,12 +22,23 @@ function hetRows() {
   return out;
 }
 
+// ENGINES=chrome,firefox,webkit (any subset; default all). An unknown name, or a filter that leaves nothing to run,
+// exits 2: a run in which no engine executed must not report success.
+const KNOWN = ['chrome', 'firefox', 'webkit'];
+const wanted = process.env.ENGINES ? process.env.ENGINES.split(',').map(s => s.trim()).filter(Boolean) : KNOWN;
+const unknown = wanted.filter(n => !KNOWN.includes(n));
+if (unknown.length || !wanted.length) {
+  console.error('ENGINES: unknown or empty engine list ' + JSON.stringify(process.env.ENGINES) + '; known: ' + KNOWN.join(','));
+  process.exit(2);
+}
+
 (async () => {
-  let bad = 0;
+  let bad = 0, ran = 0;
   for (const [name, bt, opts] of [
     ['chrome', chromium, { executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' }],
     ['firefox', firefox, {}], ['webkit', webkit, {}]]) {
-    if (process.env.ENGINES && !process.env.ENGINES.split(',').includes(name)) continue;
+    if (!wanted.includes(name)) continue;
+    ran++;
     const browser = await bt.launch({ headless: true, timeout: 900000, ...opts });
     const res = { engine: name, version: browser.version(), checks: 0, pass: 0, fails: [] };
     const ok = (c, w) => { res.checks++; if (c) res.pass++; else res.fails.push(w); };
@@ -73,5 +84,6 @@ function hetRows() {
     if (res.fails.length) bad++;
     console.log(JSON.stringify(res));
   }
+  if (!ran) { console.error('no engine ran'); process.exit(2); }
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
