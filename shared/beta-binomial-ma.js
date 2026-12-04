@@ -198,14 +198,27 @@
         if (!d) lam = lam === 0 ? 1e-8 : lam * 10;
       }
       if (!d) return null;
+      // A Newton step that would take gamma below 0: move gamma to the bound (keeping b) when that does not lower
+      // the likelihood, and re-solve with gamma held at 0 on the next pass (projected Newton with an active set).
+      // Backtracking along the unprojected direction instead shrinks the step to nothing before b converges.
+      var gi = F.indexOf(2);
+      if (gi >= 0 && p[2] > 0 && p[2] + d[gi] <= 0) {
+        var e0 = evalAll(arms, p[0], p[1], 0);
+        if (isFinite(e0.ll) && e0.ll >= e.ll - 1e-12 * Math.max(1, Math.abs(e.ll))) { p = [p[0], p[1], 0]; e = e0; continue; }
+      }
       var t = 1, improved = false, q, e2;
+      // Predicted gain of the full Newton step. Once it is below the rounding noise of the log-likelihood sum, a
+      // line search on ll can no longer tell better from worse: take the (undamped) Newton step as it is.
+      var pred = 0;
+      for (i = 0; i < F.length; i++) pred += 0.5 * gF[i] * d[i];
+      var inNoise = lam === 0 && pred < 1e-11 * Math.max(1, Math.abs(e.ll));
       for (var bt = 0; bt < 60; bt++) {
         q = p.slice();
         for (i = 0; i < F.length; i++) q[F[i]] += t * d[i];
         if (q[2] < 0) q[2] = 0;
         if (q[2] > GAMMA_MAX * 10) q[2] = GAMMA_MAX * 10;
         e2 = evalAll(arms, q[0], q[1], q[2]);
-        if (isFinite(e2.ll) && e2.ll >= e.ll - 1e-15 * Math.abs(e.ll)) { improved = true; break; }
+        if (isFinite(e2.ll) && (e2.ll >= e.ll - 1e-15 * Math.abs(e.ll) || (inNoise && t === 1 && e2.ll >= e.ll - 1e-10 * Math.max(1, Math.abs(e.ll))))) { improved = true; break; }
         t /= 2;
       }
       if (!improved) break;

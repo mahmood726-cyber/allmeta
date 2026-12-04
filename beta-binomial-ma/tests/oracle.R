@@ -151,7 +151,12 @@ run_rma <- function(rows) {
 out <- list(meta = list(R = R.version.string, aod = as.character(packageVersion("aod")),
                         glmmTMB = as.character(packageVersion("glmmTMB")), metafor = as.character(packageVersion("metafor")),
                         metadat = as.character(packageVersion("metadat")), date = format(Sys.time(), "%Y-%m-%d %H:%M"),
-                        host = Sys.info()[["nodename"]], gurusamy_omitted = gur_omitted),
+                        host = Sys.info()[["nodename"]], gurusamy_omitted = gur_omitted,
+                        # does aod 1.3.3 offer a profile-likelihood CI for betabin fits (class glimML)?
+                        aod_profile_method = existsMethod("profile", "glimML") || !is.null(getS3method("profile", "glimML", optional = TRUE)),
+                        aod_confint_equals_wald = local({ D <- long(cases$syn_dz); f <- betabin(cbind(y, n - y) ~ trt, ~ 1, data = D)
+                          ci <- suppressMessages(confint(f)); w <- coef(f)[2] + c(-1, 1) * qnorm(0.975) * sqrt(vcov(f)[2, 2])
+                          isTRUE(all.equal(unname(ci[2, ]), unname(w), tolerance = 1e-8)) })),
             cases = cases[c(fit_names, ref_names)], fits = list(), refusals = list())
 for (nm in fit_names) {
   t0 <- Sys.time()

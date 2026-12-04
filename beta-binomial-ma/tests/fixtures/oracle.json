@@ -5,9 +5,11 @@
     "glmmTMB": "1.1.15.2",
     "metafor": "5.2.1",
     "metadat": "1.6.0",
-    "date": "2026-12-04 14:55",
+    "date": "2026-12-04 15:03",
     "host": "DESKTOP-ILJMSI3",
-    "gurusamy_omitted": ["Dalmau 2004", "Ickx 2006", "Boylan 1996", "Dalmau 2000", "Kaspar 1997", "Baudo 1992", "Lodge 2005", "Planinsic 2005", "Pugliese 2007", "Williamson 1999"]
+    "gurusamy_omitted": ["Dalmau 2004", "Ickx 2006", "Boylan 1996", "Dalmau 2000", "Kaspar 1997", "Baudo 1992", "Lodge 2005", "Planinsic 2005", "Pugliese 2007", "Williamson 1999"],
+    "aod_profile_method": false,
+    "aod_confint_equals_wald": true
   },
   "cases": {
     "nissen_mi": [
