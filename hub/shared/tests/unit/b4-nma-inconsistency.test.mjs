@@ -6,8 +6,8 @@
 //      two comparisons with two labels, in the node-split table and in every panel joined by label.
 //  (b) Unit changes, same network with plain names A-D (effects and SEs times 100, 0.01, 3e7): DL tau2 must scale by the factor squared,
 //      estimates by the factor, and z, p, Q, I2 and every verdict must not change.
-// Note: at x1e8 the page refuses these data as a singular fit (absolute 1e-14 pivot in invert());
-// that is a separate unit dependence, outside B22, and is not tested here.
+// Note: x1e8, formerly refused as a singular fit (absolute 1e-14 pivot in invert()), is covered
+// by b4-nma-inconsistency-pivot.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

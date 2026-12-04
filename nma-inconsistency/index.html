@@ -231,14 +231,17 @@ A, D, -0.48, 0.14</textarea>
       }
       if ([...studies.values()].some(group => group.length > 1 && new Set(group.flatMap(r => [r.A, r.B])).size <= 2))
         return "Repeated study IDs are unsupported: enter one independent contrast per study.";
+      if (!connected(rows)) return "The treatment network is disconnected.";
+      return null;
+    }
+    function connected(rows) {
       const all = new Set(rows.flatMap(r => [r.A, r.B]));
       const seen = new Set([rows[0].A]);
       for (let old = -1; old !== seen.size;) {
         old = seen.size;
         for (const r of rows) if (seen.has(r.A) || seen.has(r.B)) { seen.add(r.A); seen.add(r.B); }
       }
-      if (seen.size !== all.size) return "The treatment network is disconnected.";
-      return null;
+      return seen.size === all.size;
     }
 
     // --- math utils (shared) ---
@@ -285,12 +288,19 @@ A, D, -0.48, 0.14</textarea>
     function invert(M) {
       const n = M.length;
       const A = M.map((r, i) => [...r.map(finiteNumber), ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+      // Pivot tolerance relative to the scale of its own column (n * machine epsilon * the
+      // column's largest |entry| in M). The matrices inverted here are in the units of the
+      // weights, 1 / (effect units)^2, so the former absolute 1e-14 refused well-conditioned
+      // fits as singular once effects and SEs were in large units (x1e8), in the fixed-effect
+      // model too, and accepted a rounding-error pivot of a singular matrix in ordinary units.
+      const tols = Array.from({ length: n }, (_, j) => n * Number.EPSILON * Math.max(...A.map(r => Math.abs(r[j]))));
       for (let i = 0; i < n; i++) {
+        const tol = tols[i];
         let piv = A[i][i];
-        if (Math.abs(piv) < 1e-14) {
-          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > 1e-14) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
+        if (!(Math.abs(piv) > tol)) {
+          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > tol) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
         }
-        if (Math.abs(piv) < 1e-14) throw new Error("singular");
+        if (!(Math.abs(piv) > tol)) throw new Error("singular");
         for (let j = 0; j < 2 * n; j++) A[i][j] = finiteNumber(A[i][j] / piv);
         for (let k = 0; k < n; k++) if (k !== i) {
           const f = A[k][i]; for (let j = 0; j < 2 * n; j++) A[k][j] = finiteNumber(A[k][j] - f * A[i][j]);
@@ -330,6 +340,9 @@ A, D, -0.48, 0.14</textarea>
     function fitNMA(rows, refTrt, tau2) {
       // V9-06 RE option: callers may pass tau2 ≥ 0 to inflate weights to
       // w_i = 1/(SE² + τ²). Defaults to tau2=0 (FE) for backward compat.
+      // A disconnected design is singular exactly; refuse it here rather than rely on a
+      // pivot test, which sees only rounding error (defence behind inputIssue's gate).
+      if (!rows.length || !connected(rows)) throw new Error("singular");
       if (hasMultiArm(rows)) return fitNMAMultiArm(rows, refTrt, tau2);
       const t2 = validTau2(tau2);
       const trtSet = new Set();
@@ -562,11 +575,19 @@ A, D, -0.48, 0.14</textarea>
       const nObs = studies.reduce((a, s) => a + s.trts.length - 1, 0);
       return { trts, idx, nBasic, refTrt, beta: g.beta, cov: g.cov, Q: g.Q, df: Math.max(0, nObs - nBasic), blocks: g.blocks, tau2: t2, nObs, multiArm: true };
     }
-    // netmeta invmat(): solve(X - J/n) + J/n (pseudo-inverse of a Laplacian).
+    // Pseudo-inverse of a symmetric matrix whose null space is the ones vector (a Laplacian):
+    // solve(X - s J/n) + J/(s n), for any s > 0. netmeta invmat() uses s = 1, which mixes a
+    // unit-free 1/n into a matrix in weight (or variance) units: with effects and SEs in large
+    // or small units the 1/n swamps the Laplacian and the result loses its digits. s = the
+    // largest |entry| of X keeps both parts on the same scale; at any s the result is the same
+    // matrix, so this agrees with netmeta wherever netmeta's own arithmetic is accurate.
     function maInvmat(X) {
       const n = X.length;
-      const inv = invert(X.map(r => r.map(x => x - 1 / n)));
-      return inv.map(r => r.map(x => x + 1 / n));
+      let s = 0;
+      for (const r of X) for (const x of r) s = Math.max(s, Math.abs(finiteNumber(x)));
+      if (!(s > 0)) throw new Error("singular");
+      const inv = invert(X.map(r => r.map(x => x - s / n)));
+      return inv.map(r => r.map(x => x + 1 / (s * n)));
     }
     // Graph-theoretical fit (netmeta nma_ruecker() with prepare()/multiarm()).
     function maRuecker(rows, refTrt, t2) {
