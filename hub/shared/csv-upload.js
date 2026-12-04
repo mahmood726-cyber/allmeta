@@ -20,12 +20,25 @@
     return prev[lb];
   }
 
-  // Header comparison that ignores only case and separators.
-  function _norm(s) { return String(s).toLowerCase().replace(/[\s_.\-]+/g, ''); }
-  // Variances and standard errors are the commonest near-miss pair (vi/sei, var/se).
+  // Header comparison that ignores case and everything but letters and digits
+  // ("SE_i", "se i" and a stray quote in 'se"' all read as "sei" / "se").
+  function _norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  // Names that mean the same quantity. A number column accepts a near-miss header only
+  // when both are names of one quantity ("se" or "SE" for "sei", "y" or "te" for "yi");
+  // "vi" for "sei" is a different quantity (variance, not SE) and is refused.
+  var _SAME = [
+    ['se', 'sei', 'sete', 'stderr', 'standarderror'],
+    ['v', 'vi', 'var', 'variance'],
+    ['y', 'yi', 'te', 'est', 'estimate', 'effect'],
+  ];
+  function _sameQuantity(a, b) {
+    a = _norm(a); b = _norm(b);
+    if (a === b) return true;
+    return _SAME.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; });
+  }
   function _scaleHint(h, target) {
-    var isVar = function (s) { return /^(v|vi|var|vari|variance|v_i)$/i.test(_norm(s)); };
-    var isSE = function (s) { return /^(se|sei|sete|stderr|standarderror)$/i.test(_norm(s)); };
+    var isVar = function (s) { return _SAME[1].indexOf(_norm(s)) >= 0; };
+    var isSE = function (s) { return _SAME[0].indexOf(_norm(s)) >= 0; };
     if (isVar(h) && isSE(target)) return '"' + h + '" usually holds variances and "' + target + '" standard errors (SE = square root of the variance). ';
     if (isSE(h) && isVar(target)) return '"' + h + '" usually holds standard errors and "' + target + '" variances (variance = SE squared). ';
     return '';
@@ -119,6 +132,18 @@
     for (hi = 0; hi < rawHeaders.length; hi++) {
       var h = rawHeaders[hi];
       if (headerMap[h]) continue;                     // already claimed exactly
+      // Another name of the same quantity ("est" for "estimate", "se" for "SE") is taken
+      // before any edit-distance guess, so it can never lose to a different quantity
+      // ("est" is also 2 edits from "SE").
+      var synCol = null;
+      for (ci = 0; ci < columns.length && !synCol; ci++) {
+        if (!claimed[columns[ci].name] && _sameQuantity(h, columns[ci].name)) synCol = columns[ci];
+      }
+      if (synCol) {
+        headerMap[h] = synCol; claimed[synCol.name] = true;
+        warnings.push('Header "' + h + '" mapped to "' + synCol.name + '" (Levenshtein ' + _lev(h, synCol.name, 99) + '), the same quantity');
+        continue;
+      }
       var bestCol = null, bestDist = Infinity;
       for (ci = 0; ci < columns.length; ci++) {
         if (claimed[columns[ci].name]) continue;      // don't hijack a claimed column
@@ -126,11 +151,12 @@
         if (d < bestDist) { bestDist = d; bestCol = columns[ci]; }
       }
       if (bestCol && bestDist <= 2) {
-        // A number column is only ever matched by its own name, give or take case, spaces,
-        // "_", "." and "-" ("SEI", "se_i"). A near miss is a different quantity as often as a
-        // typo: "vi" (variances) is 2 edits from "sei" (standard errors), so mapping it pooled
-        // variances as SEs behind a one-line warning. Refuse the file and say what to rename.
-        if ((bestCol.type === 'float' || bestCol.type === 'int') && _norm(h) !== _norm(bestCol.name)) {
+        // A number column is only matched by its own name (give or take case and anything
+        // that is not a letter or digit: "SEI", "se_i") or another name of the same quantity ("se" for "sei").
+        // Any other near miss is a different quantity as often as a typo: "vi" (variances) is
+        // 2 edits from "sei" (standard errors), "p" from "yi", and mapping them analysed the
+        // wrong numbers behind a one-line warning. Refuse the file and say what to rename.
+        if ((bestCol.type === 'float' || bestCol.type === 'int') && !_sameQuantity(h, bestCol.name)) {
           warnings.push('CSV rejected: header "' + h + '" is not the "' + bestCol.name + '" column this page reads. ' +
             _scaleHint(h, bestCol.name) + 'Rename the header to "' + bestCol.name + '" only if the column holds ' +
             bestCol.name + '; nothing was loaded.');
