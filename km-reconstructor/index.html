@@ -323,12 +323,28 @@
       let ipd, raw = null, maxy = null;
       try {
         if (risk.length < 1) throw new Error("an at-risk table (or at least the number at time 0) is required");
+        // IPDfromKM accepts these and returns, e.g., 103 subjects from a cohort of 100 (nrisk 100, -5); refuse instead
+        for (let i = 0; i < risk.length; i++) {
+          if (!(risk[i].n >= 0)) throw new Error("at-risk numbers must be 0 or more (time " + risk[i].t + ": " + risk[i].n + ")");
+          if (i > 0 && risk[i].n > risk[i - 1].n) throw new Error("at-risk numbers must not rise over time (time " + risk[i].t + ": " + risk[i].n + " after " + risk[i - 1].n + ")");
+        }
         if (method === "heuristic") {
           if (curve.length < 2) throw new Error("at least 2 curve points are required");
           ipd = reconstruct(curve, risk, Number.isFinite(te) ? te : NaN).ipd;
         } else {
           raw = eff.src === "digitized" ? parsePairsRaw(document.getElementById("curve").value) : curve;
           maxy = eff.src === "digitized" ? curveScale(raw) : 1;
+          if (eff.src !== "digitized") {
+            // IPDfromKM's preprocess cleans DIGITISED points (it drops interquartile-range outliers in the drops);
+            // registry and fusion anchors are exact, so the page refuses rather than lose one silently
+            const pts = raw.map(p => ({ time: p.t, surv: p.s }));
+            const prep = risk.length > 1 ? AlmKmGuyot.preprocess(pts, risk.map(r => r.t), risk.map(r => r.n), null, maxy)
+                                         : AlmKmGuyot.preprocess(pts, null, null, risk[0].n, maxy);
+            const anchors = window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [];
+            const lost = anchors.filter(a => !prep.dat.some(d => d.time === a.t && Math.abs(d.surv - a.s) < 1e-12));
+            if (lost.length) throw new Error("the IPDfromKM clean-up of digitised points would discard the exact anchor point(s) at time " +
+              lost.map(a => a.t).join(", ") + "; anchors are not changed silently. Check the anchors, or choose the heuristic method.");
+          }
           ipd = AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, maxy).ipd;
         }
       } catch (e) {
