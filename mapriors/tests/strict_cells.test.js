@@ -132,6 +132,21 @@ ok('N2 the next (clean) import clears #csvImportNotice', csvNotice.textContent =
 csv('binary', 'trial;events;n\nA;23.7;100\n'); run('clearAll();');
 ok('N3 clearAll() clears #csvImportNotice', csvNotice.textContent === '' && csvNotice.style.display === 'none', { text: csvNotice.textContent });
 
+// ---- [B6 review 3] a CSV line splits into fields as R's read.csv splits it (RFC 4180 quotes): a quoted field may hold
+// the delimiter or doubled quotes; split(delim) shifted the columns ('"A;1";2;10' loaded as trial A, events 1, n 2).
+// strict_cells.R records R's fields for each text in strict_cells.json (csv_cases).
+for (const cc of oracle.csv_cases || []) {
+  const res = csv('binary', cc.text);
+  const page = res.studies.map(s => [s.trial, s.events, s.n]);
+  const same = JSON.stringify(page) === JSON.stringify(cc.rows) && (!cc.refused || /line 2/.test(res.status));
+  ok('Q ' + cc.name + ': the page loads R\'s fields ' + JSON.stringify(cc.rows) + (cc.refused ? ' and names line 2' : ''), same, { page, status: res.status });
+}
+ok('Q0 the oracle has the quoted-field cases (semicolon, comma, tab, doubled quotes, unterminated)',
+  (oracle.csv_cases || []).length >= 5 && (oracle.csv_cases || []).some(c => c.refused), (oracle.csv_cases || []).length);
+r = csv('binary', 'trial,events,n\n"Bad,1,5\nOK,2,10\n');
+ok('Q9 page: a line with an unterminated quote is refused and named; the next line still loads',
+  JSON.stringify(r.studies.map(s => [s.trial, s.events, s.n])) === JSON.stringify([['OK', 2, 10]]) && /line 2/.test(r.status) && /quote/.test(r.status), r);
+
 // a row whose numeric cells are all cleared must not keep its old rate
 typed('binary', [{ trial: 'Z', events: '12', n: '100' }]);
 const rate0 = run('document.getElementById("dataBody").children[0].querySelector(\'[data-f="rate"]\').textContent');

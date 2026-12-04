@@ -768,6 +768,43 @@ function readCell(raw, count) {
   if (sig.length + e2 > 16 || !Number.isSafeInteger(v)) return { why: '"' + raw + '" is too large to be an exact count' };
   return { v: v };
 }
+// [B6 review 3] Split one CSV line into fields, RFC 4180 style: a field wrapped in double quotes may hold the delimiter
+// and doubled quotes (""), which stand for one quote; the surrounding quotes are removed and the content kept as written.
+// An unquoted field is trimmed. Returns null when a quote is not closed on the line (the row is then refused and named;
+// a quoted field spanning lines is not supported). line.split(delim) shifted the columns: '"A;1";2;10' loaded as
+// trial A, events 1, n 2. R oracle: tests/strict_cells.R (read.csv of the same texts).
+function splitCSVLine(line, delim) {
+  const out = [];
+  let i = 0;
+  for (;;) {
+    while (i < line.length && (line[i] === ' ' || (line[i] === '\t' && delim !== '\t'))) i++;
+    if (line[i] === '"') {
+      let v = '';
+      i++;
+      for (;;) {
+        if (i >= line.length) return null;                  // unterminated quote
+        if (line[i] === '"') {
+          if (line[i + 1] === '"') { v += '"'; i += 2; continue; }
+          i++; break;
+        }
+        v += line[i++];
+      }
+      while (i < line.length && line[i] !== delim) {
+        if (line[i] !== ' ' && line[i] !== '\t') return null; // text after a closing quote: malformed
+        i++;
+      }
+      out.push(v);
+    } else {
+      const j = line.indexOf(delim, i);
+      const end = j === -1 ? line.length : j;
+      out.push(line.slice(i, end).trim());
+      i = end;
+    }
+    if (i >= line.length) return out;
+    i++;                                                    // skip the delimiter
+    if (i === line.length) { out.push(''); return out; }
+  }
+}
 function parseCSVAndLoad(text, fileName) {
   clearCsvImportNotice();
   // Detect delimiter (comma, tab, semicolon)
@@ -777,7 +814,9 @@ function parseCSVAndLoad(text, fileName) {
   if (lines.length < 2) { alert('CSV must have at least a header row and one data row.'); return; }
 
   // Parse header with fuzzy matching
-  const rawHeaders = lines[0].split(delim).map(h => h.trim().replace(/^["']|["']$/g, '').toLowerCase());
+  const headerCells = splitCSVLine(lines[0], delim);
+  if (!headerCells) { alert('The CSV header row has a quote that is not closed.'); return; }
+  const rawHeaders = headerCells.map(h => h.trim().toLowerCase());
 
   // Auto-detect column mapping
   const COL_MAP = {
@@ -833,7 +872,8 @@ function parseCSVAndLoad(text, fileName) {
   const excluded = [];
 
   for (let i = 1; i < lines.length; i++) {
-    const cells = lines[i].split(delim).map(c => c.trim().replace(/^["']|["']$/g, ''));
+    const cells = splitCSVLine(lines[i], delim);
+    if (!cells) { excluded.push('line ' + (i + 1) + ': a quote is not closed'); continue; }
     if (cells.length < 2) continue;
 
     const trial = colTrial !== -1 ? cells[colTrial] : ('Study ' + i);
@@ -843,7 +883,7 @@ function parseCSVAndLoad(text, fileName) {
     // A row that is not loaded is named in the status line (it used to vanish). Test: tests/strict_cells.test.js.
     const why = [];
     const num = (name, col, whole) => {
-      const r = readCell(col === -1 ? '' : (cells[col] ?? ''), whole);
+      const r = readCell(col === -1 ? '' : (cells[col] ?? '').trim(), whole);
       if (r.why) { why.push(name + ' ' + r.why); return NaN; }
       return r.v;
     };

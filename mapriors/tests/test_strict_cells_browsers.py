@@ -97,15 +97,18 @@ def test_strict_cells_in_browser(name, served_root):
             page.goto(served_root + "/mapriors/index.html")
             page.wait_for_function("typeof addRow === 'function' && typeof sync === 'function'")
             page.select_option("#endpointType", "binary")
-            page.evaluate("() => { clearAll(); addRow(); addRow(); addRow(); addRow(); }")
+            # (1) REAL TYPING: empty rows are added, then every value is typed into the input with .fill(), which fires
+            #     the page's own input events. Includes "1.2e1" (= 12, a whole count) and "9007199254740993" (not safe).
+            page.evaluate("() => { clearAll(); addRow(); addRow(); addRow(); addRow(); addRow(); }")
             rows = page.locator("#dataBody tr")
-            typed = [("A", "23.7", "100"), ("B", "12", "100"), ("C", "1", "1e2"), ("P", "9007199254740993", "9007199254740992")]
+            typed = [("A", "23.7", "100"), ("B", "12", "100"), ("C", "1", "1e2"), ("P", "9007199254740993", "9007199254740992"),
+                     ("E", "1.2e1", "100")]
             for i, (t, e, n) in enumerate(typed):
                 rows.nth(i).locator('[data-f="trial"]').fill(t)
                 rows.nth(i).locator('[data-f="events"]').fill(e)
                 rows.nth(i).locator('[data-f="n"]').fill(n)
             got = page.evaluate("() => studies.map(s => [s.trial, s.events, s.n])")
-            assert got == [["B", 12, 100], ["C", 1, 100]], (name, "typed", got)
+            assert got == [["B", 12, 100], ["C", 1, 100], ["E", 12, 100]], (name, "typed", got)
             notice = page.inner_text("#tableNotice")
             assert "row 1 (A)" in notice and "23.7" in notice and "row 4 (P)" in notice, (name, notice)
             assert rows.nth(0).locator('[data-f="events"]').get_attribute("aria-invalid") == "true", name
@@ -114,7 +117,7 @@ def test_strict_cells_in_browser(name, served_root):
             rows.nth(1).locator('[data-f="events"]').fill("")
             rows.nth(1).locator('[data-f="n"]').fill("")
             assert rows.nth(1).locator('[data-f="rate"]').inner_text() == "—", (name, "stale rate")
-            # CSV: same cells; the rows not loaded stay named after a further sync()
+            # (2) CSV IMPORT through parseCSVAndLoad: same cells; the rows not loaded stay named after a further sync()
             page.evaluate("() => parseCSVAndLoad('trial;events;n\\nA;23.7;100\\nB;12;100\\nC;1;1e2\\nD;5;2,5\\n', 't.csv')")
             got = page.evaluate("() => studies.map(s => [s.trial, s.n])")
             assert got == [["B", 100], ["C", 100]], (name, "csv", got)
@@ -126,7 +129,14 @@ def test_strict_cells_in_browser(name, served_root):
             assert "(A)" in csv_notice and "(D)" in csv_notice, (name, csv_notice)
             page.evaluate("() => clearAll()")
             assert not page.is_visible("#csvImportNotice"), (name, "csv notice not cleared by clearAll")
-            # every R oracle cell, typed and imported: the page decides as R does, with R's value
+            # (3) quoted CSV fields split as R's read.csv splits them (strict_cells.json csv_cases)
+            for cc in ORACLE["csv_cases"]:
+                got = page.evaluate("(t) => { parseCSVAndLoad(t, 't.csv'); return studies.map(s => [s.trial, s.events, s.n]); }", cc["text"])
+                assert got == cc["rows"], (name, cc["name"], got)
+                if cc["refused"]:
+                    assert "line 2" in page.inner_text("#csvImportNotice"), (name, cc["name"])
+            # (4) R ORACLE CELLS via addRow(values) and parseCSVAndLoad (not typed key by key; that is (1)): the page
+            #     decides every cell as R does, with R's value
             res = page.evaluate(ORACLE_JS, ORACLE["cells"])
             bad = [r for r in res if r["typed"] != r["R"] or r["csv"] != r["R"]]
             assert len(res) == len(ORACLE["cells"]) and not bad, (name, bad)

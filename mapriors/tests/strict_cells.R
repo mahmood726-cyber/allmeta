@@ -13,6 +13,8 @@
 ##    with a decimal point if every digit after it is 0); "23.7" and "1e-400" are not (as.numeric reads "1e-400" as 0,
 ##    which would wrongly look whole); "9007199254740993" is whole but not safe (as.numeric reads it as
 ##    9007199254740992). n must also be >= 1.
+##    Wholeness is decided AFTER applying the exponent: the written value is (all digits) * 10^(exponent - digits after
+##    the point), so "1.2e1" is the whole number 12 (accepted) while "120e-2" is 1.2 (refused).
 ##  - a non-count (mean, sd) is accepted if as.numeric gives a finite value, except that a written NON-ZERO value that
 ##    reads as 0 (underflow, "1e-400") is refused, and one that reads as Inf ("1e400", "1e309") is refused. sd > 0.
 args <- commandArgs(trailingOnly = FALSE)
@@ -58,9 +60,9 @@ cells <- list(
   c("events", "1e-400"), c("mean", "1e-400"), c("mean", "1e400"), c("n", "1e400"), c("events", "-3"), c("n", "-3"),
   c("events", ""), c("n", " 7 "), c("events", "+5"), c("events", "1.0"), c("mean", "1e309"), c("n", "1e309"),
   c("sd", "-1.25"), c("mean", "0"), c("events", "0"), c("events", "0e5"), c("n", "9007199254740991"),
-  c("events", "120e-1"), c("mean", "5e-324"))
+  c("events", "120e-1"), c("mean", "5e-324"), c("events", "1.2e1"), c("events", "120e-2"))
 
-esc <- function(x) gsub("([\"\\\\])", "\\\\\\1", x)
+esc <- function(x) gsub("\n", "\\\\n", gsub("\t", "\\\\t", gsub("([\"\\\\])", "\\\\\\1", x)))
 num <- function(x) if (is.null(x) || is.na(x)) "null" else if (!is.finite(x)) sprintf("\"%s\"", format(x)) else sprintf("%.17g", x)
 rows <- character(0)
 for (cl in cells) {
@@ -71,12 +73,44 @@ for (cl in cells) {
                           cl[1], esc(cl[2]), num(d$r_value), if (d$accept) "true" else "false",
                           if (d$accept) num(d$value) else "null", d$why))
 }
+## [B6 review 3] R is also the oracle for how a CSV line splits into fields (RFC 4180 quoting: a double-quoted field may
+## hold the delimiter and doubled quotes ""). read.csv reads each text with the page's delimiter; its fields are what
+## the page must load. A text R can only read with "EOF within quoted string" (an unterminated quote) is recorded as
+## refused: the page must load none of its rows and name the line.
+csv_cases <- list(
+  list(name = "semicolon, delimiter inside quotes", sep = ";", text = "trial;events;n\n\"A;1\";2;10\n"),
+  list(name = "comma, delimiter inside quotes", sep = ",", text = "trial,events,n\n\"Smith, 2001\",3,40\n"),
+  list(name = "doubled quotes", sep = ",", text = "trial,events,n\n\"He said \"\"x\"\"\",1,5\n"),
+  list(name = "tab, delimiter inside quotes", sep = "\t", text = "trial\tevents\tn\n\"T\t1\"\t4\t20\n"),
+  list(name = "quoted numbers and plain row", sep = ";", text = "trial;events;n\n\"Q\";\"6\";\"60\"\nR;7;70\n"),
+  list(name = "unterminated quote", sep = ",", text = "trial,events,n\n\"Bad,1,5\n"))
+csv_rows <- character(0)
+for (cc in csv_cases) {
+  warned <- FALSE
+  quote_trouble <- "EOF within quoted string|incomplete final line"
+  d <- tryCatch(withCallingHandlers(
+    read.csv(text = cc$text, sep = cc$sep, quote = "\"", colClasses = "character", na.strings = character(0),
+             strip.white = FALSE, check.names = FALSE),
+    warning = function(w) { if (grepl(quote_trouble, conditionMessage(w))) warned <<- TRUE
+                            invokeRestart("muffleWarning") }),
+    error = function(e) { if (!grepl(quote_trouble, conditionMessage(e))) stop(e)  # only the quote may stop R reading
+                          warned <<- TRUE; NULL })
+  rows_json <- if (warned) "[]" else paste0("[", paste(apply(d, 1, function(r) sprintf("[\"%s\", %s, %s]", esc(r[["trial"]]),
+    num(as.numeric(r[["events"]])), num(as.numeric(r[["n"]])))), collapse = ", "), "]")
+  cat(sprintf("csv %-38s refused: %-5s rows: %s\n", cc$name, warned, rows_json))
+  csv_rows <- c(csv_rows, sprintf("  {\"name\": \"%s\", \"sep\": \"%s\", \"text\": \"%s\", \"refused\": %s, \"rows\": %s}",
+                                  cc$name, esc(cc$sep), esc(cc$text), if (warned) "true" else "false", rows_json))
+}
+if (!any(grepl("\"refused\": true", csv_rows))) { cat("R read the unterminated quote without complaint\n"); quit(status = 1) }
+
 out <- file.path(here, "strict_cells.json")
 writeLines(c("{\"generated_by\": \"mapriors/tests/strict_cells.R\", \"r_version\": \"", R.version.string,
-             "\", \"cells\": [\n", paste(rows, collapse = ",\n"), "\n]}\n"), out, sep = "")
+             "\", \"cells\": [\n", paste(rows, collapse = ",\n"), "\n],\n\"csv_cases\": [\n",
+             paste(csv_rows, collapse = ",\n"), "\n]}\n"), out, sep = "")
 ## R-side sanity: the cases named in the review must come out as the review requires.
 must <- list(c("events", "9007199254740993", FALSE), c("n", "9007199254740992", FALSE), c("events", "1e-400", FALSE),
              c("events", "1.0", TRUE), c("n", " 7 ", TRUE), c("mean", "1e-400", FALSE), c("mean", "1e400", FALSE),
-             c("events", "-3", FALSE), c("n", "1e2", TRUE), c("events", "23.7", FALSE))
+             c("events", "-3", FALSE), c("n", "1e2", TRUE), c("events", "23.7", FALSE), c("events", "1.2e1", TRUE),
+             c("events", "120e-2", FALSE))
 for (k in must) if (decide(k[1], k[2])$accept != as.logical(k[3])) { cat("R rule broken for", k[2], "\n"); quit(status = 1) }
 cat(sprintf("wrote %s (%d cells)\n", out, length(cells)))

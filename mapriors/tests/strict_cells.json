@@ -28,5 +28,15 @@
   {"field": "events", "raw": "0e5", "r_as_numeric": 0, "accept": true, "value": 0, "why": ""},
   {"field": "n", "raw": "9007199254740991", "r_as_numeric": 9007199254740991, "accept": true, "value": 9007199254740991, "why": ""},
   {"field": "events", "raw": "120e-1", "r_as_numeric": 12, "accept": true, "value": 12, "why": ""},
-  {"field": "mean", "raw": "5e-324", "r_as_numeric": 4.9406564584124654e-324, "accept": true, "value": 4.9406564584124654e-324, "why": ""}
+  {"field": "mean", "raw": "5e-324", "r_as_numeric": 4.9406564584124654e-324, "accept": true, "value": 4.9406564584124654e-324, "why": ""},
+  {"field": "events", "raw": "1.2e1", "r_as_numeric": 12, "accept": true, "value": 12, "why": ""},
+  {"field": "events", "raw": "120e-2", "r_as_numeric": 1.2, "accept": false, "value": null, "why": "not a whole number"}
+],
+"csv_cases": [
+  {"name": "semicolon, delimiter inside quotes", "sep": ";", "text": "trial;events;n\n\"A;1\";2;10\n", "refused": false, "rows": [["A;1", 2, 10]]},
+  {"name": "comma, delimiter inside quotes", "sep": ",", "text": "trial,events,n\n\"Smith, 2001\",3,40\n", "refused": false, "rows": [["Smith, 2001", 3, 40]]},
+  {"name": "doubled quotes", "sep": ",", "text": "trial,events,n\n\"He said \"\"x\"\"\",1,5\n", "refused": false, "rows": [["He said \"x\"", 1, 5]]},
+  {"name": "tab, delimiter inside quotes", "sep": "\t", "text": "trial\tevents\tn\n\"T\t1\"\t4\t20\n", "refused": false, "rows": [["T\t1", 4, 20]]},
+  {"name": "quoted numbers and plain row", "sep": ";", "text": "trial;events;n\n\"Q\";\"6\";\"60\"\nR;7;70\n", "refused": false, "rows": [["Q", 6, 60], ["R", 7, 70]]},
+  {"name": "unterminated quote", "sep": ",", "text": "trial,events,n\n\"Bad,1,5\n", "refused": true, "rows": []}
 ]}
