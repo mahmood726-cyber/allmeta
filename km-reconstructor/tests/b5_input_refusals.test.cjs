@@ -58,6 +58,11 @@ for (const method of ['guyot', 'heuristic']) {
     assert.strictEqual(r.ipd.length, 0);
     assert.match(r.err, /at-risk/i);
   });
+  test(`${method}: a small negative at-risk count is refused before rounding (-0.1 must not become 0)`, () => {
+    const r = runWith({ curve: CURVE, risk: lines('0, 100', '4, -0.1'), method });
+    assert.ok(r.last && r.last.refused, 'expected a refusal, got ' + JSON.stringify(r.last && { n: r.last.n_reconstructed }));
+    assert.match(r.err, /at-risk/i);
+  });
   test(`${method}: an at-risk count that rises over time is refused`, () => {
     const r = runWith({ curve: CURVE, risk: lines('0, 100', '4, 120'), method });
     assert.ok(r.last && r.last.refused, 'expected a refusal, got ' + JSON.stringify(r.last && { n: r.last.n_reconstructed }));
