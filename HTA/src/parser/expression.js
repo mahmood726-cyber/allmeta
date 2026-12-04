@@ -9,6 +9,8 @@
  * - Comparison: <, <=, >, >=, ==, !=
  * - Logical: and, or, not
  * - Functions: exp, ln, log, sqrt, abs, min, max, floor, ceil, round
+ *   log(x) is the natural log and log(x, base) takes a base, as in R; log10(x) is base 10
+ * - Unary minus binds looser than ^, as in R: -2^2 = -4, 2^-1 = 0.5
  * - Special: if(cond, true, false), rate_to_prob, prob_to_rate, clamp
  * - Variables: parameter references, cycle, time, age
  */
@@ -43,7 +45,11 @@ const FUNCTIONS = {
     // Math functions
     exp: (x) => Math.exp(x),
     ln: (x) => Math.log(x),
-    log: (x) => Math.log10(x),
+    log: (...a) => {
+        if (a.length === 1) return Math.log(a[0]);
+        if (a.length === 2) return Math.log(a[0]) / Math.log(a[1]);
+        throw new Error('Function log expects 1 or 2 arguments');
+    },
     log10: (x) => Math.log10(x),
     sqrt: (x) => Math.sqrt(x),
     abs: (x) => Math.abs(x),
@@ -293,7 +299,8 @@ class Parser {
         // Unary operators
         if (token.type === TokenType.OPERATOR && (token.value === '-' || token.value === 'not')) {
             this.advance();
-            const operand = this.parsePrimary();
+            // As in R, ^ binds tighter than unary minus: -2^2 = -(2^2) = -4.
+            const operand = token.value === '-' ? this.parseExpression(PRECEDENCE['^']) : this.parsePrimary();
             return new UnaryOpNode(token.value, operand);
         }
 
