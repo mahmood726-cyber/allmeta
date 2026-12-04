@@ -243,8 +243,11 @@
       // N0=200 produced ~111k patients). totEvents is clamped to [0, N0].
       if (Number.isFinite(totEvents)) {
         const tgt = Math.min(Math.max(0, Math.round(totEvents)), N0); // events cannot exceed the cohort
-        let need = tgt - C.reduce((s, p) => s + p.d, 0);
+        // An interval after survival has reached 0 is 0/0 (NaN) and holds no subjects: leave it out of the
+        // total and never re-split it, or the NaN spreads to `need` and wipes every defined interval (N 0).
+        let need = tgt - C.reduce((s, p) => s + (Number.isFinite(p.d) ? p.d : 0), 0);
         for (let k = 1; k < C.length && need !== 0; k++) {
+          if (!Number.isFinite(C[k].d) || !Number.isFinite(C[k].c)) continue;
           if (need > 0) {            // need more events -> reclassify censored as events
             const x = Math.min(need, C[k].c);
             C[k].d += x; C[k].c -= x; need -= x;
@@ -317,15 +320,15 @@
       const errEl = document.getElementById("km-error");
       if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
       const method = ((document.getElementById("km-method") || {}).value) || "guyot";
-      let ipd;
+      let ipd, raw = null, maxy = null;
       try {
         if (risk.length < 1) throw new Error("an at-risk table (or at least the number at time 0) is required");
         if (method === "heuristic") {
           if (curve.length < 2) throw new Error("at least 2 curve points are required");
           ipd = reconstruct(curve, risk, Number.isFinite(te) ? te : NaN).ipd;
         } else {
-          const raw = eff.src === "digitized" ? parsePairsRaw(document.getElementById("curve").value) : curve;
-          const maxy = eff.src === "digitized" ? curveScale(raw) : 1;
+          raw = eff.src === "digitized" ? parsePairsRaw(document.getElementById("curve").value) : curve;
+          maxy = eff.src === "digitized" ? curveScale(raw) : 1;
           ipd = AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, maxy).ipd;
         }
       } catch (e) {
@@ -339,7 +342,9 @@
       // read by r-verify.js (R script / WebR check): the parsed inputs this reconstruction used, and its outputs
       window.__almKmLast = { source: eff.src, digitized: parseCurve(document.getElementById("curve").value),
         anchors: window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [],
-        risk: risk, totEvents: Number.isFinite(te) ? te : null, ipd: ipd.slice(),
+        risk: risk, totEvents: Number.isFinite(te) ? te : null, ipd: ipd.slice(), method: method,
+        // Guyot method only: the exact points and scale handed to AlmKmGuyot.reconstruct (IPDfromKM preprocess input)
+        guyotPoints: raw ? raw.map(p => ({ t: p.t, s: p.s })) : null, guyotMaxy: maxy,
         n: ipd.length, events: ipd.filter(r => r.event === 1).length, median: null };
       document.getElementById("c-n").textContent = ipd.length;
       document.getElementById("c-ev").textContent = ipd.filter(r => r.event === 1).length;
