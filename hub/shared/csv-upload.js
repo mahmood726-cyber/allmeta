@@ -30,6 +30,12 @@
     ['se', 'sei', 'sete', 'stderr', 'standarderror'],
     ['v', 'vi', 'var', 'variance'],
     ['y', 'yi', 'te', 'est', 'estimate', 'effect'],
+    ['n', 'ni', 'size', 'samplesize'],
+    ['sd', 'sdi'],
+    ['p', 'pval', 'pvalue'],
+    ['w', 'wi', 'weight'],
+    ['lo', 'lower', 'lcl', 'cilb'],
+    ['hi', 'upper', 'ucl', 'ciub'],
   ];
   // Headers that name a definite quantity of their own. Only these are refused when they are a
   // near miss of a different number column ("vi" for "sei", "p" for "yi", "sd" for "se"); any
