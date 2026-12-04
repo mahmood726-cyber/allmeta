@@ -17,7 +17,7 @@ function load() {
   const els = new Map();
   const el = (id) => ({ id, value: '', innerHTML: '', textContent: '', style: {}, dataset: {},
     classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, setAttribute() {}, getAttribute() { return null; },
-    appendChild() {}, querySelector() { return null; }, querySelectorAll() { return []; } });
+    appendChild() {}, closest() { return null; }, nextElementSibling: null, querySelector() { return null; }, querySelectorAll() { return []; } });
   const document = { readyState: 'complete', body: el('body'), addEventListener() {}, createElement: el,
     querySelector() { return null; }, querySelectorAll() { return []; },
     getElementById(id) { if (!ids.has(id)) return null; if (!els.has(id)) els.set(id, el(id)); return els.get(id); } };
