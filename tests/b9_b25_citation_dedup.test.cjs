@@ -1,0 +1,87 @@
+// citation-dedup B25 (KNOWN_BUGS B25; P59): three silent wrong results in the deduplication page.
+//   node --test tests/b9_b25_citation_dedup.test.cjs
+// The page's inline <script> is run as-is in a Node vm with a permissive DOM stub, so these tests exercise the
+// shipped code (the real Run-button handler and the real dedup()), not a copy of it. No browser is needed.
+// Requirements:
+//  (b) a title-similarity threshold typed as 0 is honoured (not silently replaced by the 0.85 default);
+//      an empty or non-numeric field still falls back to 0.85.
+//  (d) two records whose titles are empty are never matched on title similarity (empty vs empty is not "identical").
+//  (e) a comma-separated author list ("INGRAM O, PELL V") yields the first author's surname ("ingram"), not
+//      "ingram o", so the "Require first-author surname" rule does not miss duplicates; "Smith, John" still gives
+//      "smith".
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
+
+const HTML = fs.readFileSync(path.resolve(__dirname, "..", "citation-dedup", "index.html"), "utf8");
+
+function inlineScript() {
+  const m = HTML.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(m, "inline <script> not found in citation-dedup/index.html");
+  return m[1];
+}
+
+// A permissive element stub: any unknown property is a no-op function or a nested stub.
+function makeElement(id) {
+  const listeners = {};
+  const target = {
+    id, value: "", textContent: "", innerHTML: "", style: {}, children: [],
+    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+    click() { (listeners.click || []).forEach(fn => fn({})); },
+    appendChild(c) { this.children.push(c); return c; },
+    setAttribute() {}, remove() {}, querySelector() { return makeElement(); }, querySelectorAll() { return []; },
+    classList: { add() {}, remove() {}, toggle() {} },
+  };
+  return target;
+}
+
+function loadPage(values) {
+  const els = new Map();
+  const document = {
+    getElementById(id) {
+      if (!els.has(id)) {
+        const e = makeElement(id);
+        if (values && id in values) e.value = values[id];
+        els.set(id, e);
+      }
+      return els.get(id);
+    },
+    createElement() { return makeElement(); },
+    body: makeElement("body"),
+    addEventListener() {},
+  };
+  const window = {};
+  const ctx = vm.createContext({
+    document, window, console, setTimeout, clearTimeout, URL: { createObjectURL() { return ""; }, revokeObjectURL() {} },
+    Blob: function () {},
+  });
+  vm.runInContext(inlineScript(), ctx);
+  return { ctx, els, window, run: () => vm.runInContext("LAST_STATE", ctx) };
+}
+
+// --- (b) threshold 0 ---------------------------------------------------------------------------------------------
+const TWO_UNRELATED = [
+  "R1,Effect of SGLT2 inhibitors in heart failure,Smith J,,,",
+  "R2,Ethnographic review of museum curation practices,Smith J,,,",
+].join("\n");
+
+test("(b) a threshold typed as 0 is honoured by the Run button (everything title-matches)", () => {
+  const p = loadPage({ input: TWO_UNRELATED, format: "csv", threshold: "0", "year-tol": "0", "req-author": "no" });
+  p.els.get("btn-run").click();
+  const { groups } = p.run();
+  assert.strictEqual(groups.length, 1, "at threshold 0 any two titled records have similarity >= 0, so 1 cluster; got " + groups.length);
+});
+
+test("(b) control: an empty threshold field still uses the 0.85 default (unrelated titles stay apart)", () => {
+  const p = loadPage({ input: TWO_UNRELATED, format: "csv", threshold: "", "year-tol": "0", "req-author": "no" });
+  p.els.get("btn-run").click();
+  assert.strictEqual(p.run().groups.length, 2);
+});
+
+test("(b) control: threshold 0.85 keeps unrelated titles apart", () => {
+  const p = loadPage({ input: TWO_UNRELATED, format: "csv", threshold: "0.85", "year-tol": "0", "req-author": "no" });
+  p.els.get("btn-run").click();
+  assert.strictEqual(p.run().groups.length, 2);
+});
+
