@@ -1,0 +1,42 @@
+{
+ "generated": "parity.test.cjs",
+ "parts": {
+  "1": {
+   "checks": 42,
+   "pass": 42,
+   "fail": 0,
+   "notEvaluable": 0
+  },
+  "2": {
+   "checks": 266,
+   "pass": 266,
+   "fail": 0,
+   "notEvaluable": 0
+  },
+  "3": {
+   "checks": 76,
+   "pass": 76,
+   "fail": 0,
+   "notEvaluable": 0
+  },
+  "4": {
+   "checks": 3,
+   "pass": 3,
+   "fail": 0,
+   "notEvaluable": 0
+  },
+  "A2": {
+   "checks": 12,
+   "pass": 12,
+   "fail": 0,
+   "notEvaluable": 0
+  }
+ },
+ "maxDiff": {
+  "1": 8.973783283128256e-8,
+  "2": 4.6128372233056325e-9,
+  "3": 2.5731533539156137,
+  "A2": 9.097118847112284e-8
+ },
+ "failures": []
+}
