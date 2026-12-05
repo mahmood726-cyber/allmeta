@@ -8,11 +8,7 @@ the ORIGINAL failing release, so a corrected page stamped v1.8.0 looks like the 
 CITATION.cff and build-info.js agreeing with each other is checked in test_release_consistency.py.
 """
 import re
-import shutil
-import subprocess
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,13 +37,8 @@ def test_build_stamp_is_not_older_than_the_newest_release():
     assert _key(_cff()) >= (1, 10, 0), _cff()
 
 
-def test_build_stamp_is_not_older_than_any_local_release_tag():
-    git = shutil.which("git")
-    if git is None:
-        pytest.skip("git not available")
-    r = subprocess.run([git, "tag", "-l", "v*"], capture_output=True, text=True, cwd=str(ROOT))
-    tags = [t for t in r.stdout.split() if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
-    if r.returncode != 0 or not tags:
-        pytest.skip("no release tags in this checkout (shallow CI clone)")
-    newest = max(tags, key=_key)
-    assert _key(_stamp()) >= _key(newest), f"stamp {_stamp()} is older than tag {newest}"
+def test_build_stamp_names_the_citation_cff_release():
+    # The stamp must be exactly the release CITATION.cff declares. Compared with the file in the
+    # same commit, not with git tags: a tag-based check would fail a correct v1.10.0 commit as soon
+    # as a newer tag (v1.11.0) exists, and skips in a tagless CI clone.
+    assert _stamp() == _cff(), f"build stamp {_stamp()} != CITATION.cff version {_cff()}"
