@@ -34,12 +34,13 @@
     ['sd', 'sdi'],
     ['p', 'pval', 'pvalue'],
     ['w', 'wi', 'weight'],
-    ['lo', 'lower', 'lcl', 'cilb'],
-    ['hi', 'upper', 'ucl', 'ciub'],
+    ['lo', 'lower', 'lcl', 'cilb', 'cilo', 'cilower', 'cil'],
+    ['hi', 'upper', 'ucl', 'ciub', 'cihi', 'ciupper', 'ciu'],
   ];
-  // Headers that name a definite quantity of their own. Only these are refused when they are a
-  // near miss of a different number column ("vi" for "sei", "p" for "yi", "sd" for "se"); any
-  // other near miss ("es" for "yi", "yr" for "year", "tot" for "total") keeps the fuzzy map
+  // Headers that name a definite quantity of their own. As a near miss of a different number
+  // column they are never fuzzy-mapped: refused when a plausible stand-in (_substitute: "vi" for
+  // "sei", "p" for "yi", "sd" for "se"), otherwise kept as an extra column ("p" next to "ni").
+  // Any other near miss ("es" for "yi", "yr" for "year", "tot" for "total") keeps the fuzzy map
   // with its warning, as before.
   var _KNOWN = ['p', 'pval', 'pvalue', 'sd', 'sdi', 'n', 'ni', 'df', 'z', 't', 'w', 'wi', 'weight',
     'lo', 'hi', 'lower', 'upper', 'lcl', 'ucl', 'cilb', 'ciub', 'ci', 'year', 'k', 'tau', 'tau2', 'i2', 'q'];
@@ -51,6 +52,36 @@
     a = _norm(a); b = _norm(b);
     if (a === b) return true;
     return _SAME.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; });
+  }
+  // Two names that differ only by case, separators or a plural "s" ("YI" / "yi", "se_i" / "sei",
+  // "year" / "years") are the same column name.
+  function _sameName(a, b) {
+    a = _norm(a); b = _norm(b);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    return (a.length >= 3 && a + 's' === b) || (b.length >= 3 && b + 's' === a);
+  }
+  // The quantities a page analyses as effects, their SEs or variances, and the headers that are
+  // plausibly offered in their place. Only these are refused as a near miss: a variance or SE
+  // name for an effect/SE/variance column of the other family ("vi" for "sei"), a p value for an
+  // effect or SE ("p" for "yi"), an SD for an SE or variance ("sd" for "se"). Mapping them
+  // analysed the wrong numbers behind a one-line warning.
+  function _family(h) {
+    h = _norm(h);
+    if (_SAME[0].indexOf(h) >= 0) return 'se';
+    if (_SAME[1].indexOf(h) >= 0) return 'var';
+    if (_SAME[2].indexOf(h) >= 0) return 'eff';
+    if (_SAME[5].indexOf(h) >= 0) return 'p';
+    if (_SAME[4].indexOf(h) >= 0) return 'sd';
+    return null;
+  }
+  function _substitute(h, target) {
+    var fh = _family(h), ft = _family(target);
+    if (!fh || !ft || fh === ft) return false;
+    if (fh === 'se' || fh === 'var') return ft === 'eff' || ft === 'se' || ft === 'var';
+    if (fh === 'p') return ft === 'eff' || ft === 'se';
+    if (fh === 'sd') return ft === 'se' || ft === 'var';
+    return false;
   }
   function _scaleHint(h, target) {
     var isVar = function (s) { return _SAME[1].indexOf(_norm(s)) >= 0; };
@@ -145,6 +176,24 @@
         if (he === columns[ci].name && !claimed[columns[ci].name]) { headerMap[he] = columns[ci]; claimed[columns[ci].name] = true; break; }
       }
     }
+    // Pass 1a, over ALL headers before any synonym: the declared name after normalising case,
+    // separators and a plural "s" ("YI", "se_i", "years"). An exact name must always win over a
+    // synonym: in "Study,Effect,YI,SEI" the synonym "Effect" claimed yi first and the real "YI"
+    // column was dropped (agy review of #785). Same-name-without-plural first, then plurals.
+    for (var pass = 0; pass < 2; pass++) {
+      for (hi = 0; hi < rawHeaders.length; hi++) {
+        var hn = rawHeaders[hi];
+        if (headerMap[hn] || hn === '') continue;
+        for (ci = 0; ci < columns.length; ci++) {
+          if (claimed[columns[ci].name]) continue;
+          if (pass === 0 ? _norm(hn) === _norm(columns[ci].name) : _sameName(hn, columns[ci].name)) {
+            headerMap[hn] = columns[ci]; claimed[columns[ci].name] = true;
+            warnings.push('Header "' + hn + '" mapped to "' + columns[ci].name + '" (Levenshtein ' + _lev(hn, columns[ci].name, 99) + ')');
+            break;
+          }
+        }
+      }
+    }
     // Pass 1b, over ALL headers before any edit-distance guess: empty headers and other names
     // of a declared quantity. Doing this per header inside the fuzzy pass made the result
     // depend on column order: in "study,yi,vi,se" the "vi" header met the still-unclaimed
@@ -187,10 +236,17 @@
         // analysed the wrong numbers behind a one-line warning. Other near misses ("es" for
         // "yi", "yr" for "year") keep the fuzzy map and its warning.
         if ((bestCol.type === 'float' || bestCol.type === 'int') && !_sameQuantity(h, bestCol.name) && _knownQuantity(h)) {
-          warnings.push('CSV rejected: header "' + h + '" is not the "' + bestCol.name + '" column this page reads. ' +
-            _scaleHint(h, bestCol.name) + 'Rename the header to "' + bestCol.name + '" only if the column holds ' +
-            bestCol.name + '; nothing was loaded.');
-          return { headers: rawHeaders, rows: [], warnings: warnings };
+          if (_substitute(h, bestCol.name)) {
+            warnings.push('CSV rejected: header "' + h + '" is not the "' + bestCol.name + '" column this page reads. ' +
+              _scaleHint(h, bestCol.name) + 'Rename the header to "' + bestCol.name + '" only if the column holds ' +
+              bestCol.name + '; nothing was loaded.');
+            return { headers: rawHeaders, rows: [], warnings: warnings };
+          }
+          // A different known quantity that is no plausible stand-in ("p", "z", "df" next to an
+          // unclaimed "vi" or "ni"): an extra column of its own, never mapped and never a refusal.
+          headerMap[h] = { name: h };
+          warnings.push('Header "' + h + '" not mapped to "' + bestCol.name + '": it names a different quantity; kept as an extra column');
+          continue;
         }
         headerMap[h] = bestCol; claimed[bestCol.name] = true;
         warnings.push('Header "' + h + '" mapped to "' + bestCol.name + '" (Levenshtein ' + bestDist + ')');
@@ -219,16 +275,31 @@
     // A trailing empty cell (trailing comma) is not data and stays accepted.
     // Trailing empty headers (a trailing comma) are not columns: without this, the empty
     // column absorbed the extra cell of "Smith, 2001,0.2,0.1" and the shifted row passed.
+    //
+    // Cells under trailing empty headers: a column the file did not name (notes) is read as before
+    // and ignored, but only when it cannot be a shifted row. It is a shifted row when that column
+    // is filled in some rows and empty in others ("Jones 1999,0.1,0.2," then "Smith, 2001,0.2,0.1"),
+    // or when it holds a number (every row shifted pushes the last number column into it).
     var width = rawHeaders.length;
     while (width > 0 && rawHeaders[width - 1] === '') width--;
-    for (var rr = 1; rr < matrix.length; rr++) {
-      var extra = matrix[rr].slice(width);
-      if (extra.some(function (c) { return String(c).trim() !== ''; })) {
-        warnings.push('CSV rejected: row ' + rr + ' has more cells than the header (' +
-          matrix[rr].length + ' vs ' + width + '). Quote text that contains commas ' +
-          '("Smith, 2001"), use commas between fields and "." as the decimal point.');
-        return { headers: rawHeaders, rows: [], warnings: warnings };
-      }
+    var full = rawHeaders.length;
+    var _filled = function (c) { return String(c).trim() !== ''; };
+    var _refuseRow = function (r0) {
+      warnings.push('CSV rejected: row ' + r0 + ' has more cells than the header (' +
+        matrix[r0].length + ' vs ' + width + '). Quote text that contains commas ' +
+        '("Smith, 2001"), use commas between fields and "." as the decimal point.');
+      return { headers: rawHeaders, rows: [], warnings: warnings };
+    };
+    var tailFilled = [], anyEmptyTail = false, rr;
+    for (rr = 1; rr < matrix.length; rr++) {
+      if (matrix[rr].slice(full).some(_filled)) return _refuseRow(rr);   // beyond every header
+      if (matrix[rr].slice(width, full).some(_filled)) tailFilled.push(rr); else anyEmptyTail = true;
+    }
+    for (var tf = 0; tf < tailFilled.length; tf++) {
+      var numericTail = matrix[tailFilled[tf]].slice(width, full).some(function (c) {
+        return _filled(c) && Number.isFinite(Number(String(c).trim()));
+      });
+      if (anyEmptyTail || numericTail) return _refuseRow(tailFilled[tf]);
     }
 
     var rows = [];
