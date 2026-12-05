@@ -81,6 +81,20 @@ test.describe('[B3] pet-peese refuses misread input', () => {
     expect([rows[0].te, rows[0].se]).toEqual([0, 1]);
   });
 
+  // A quote problem on a header-like first line is refused, not skipped: '"Study label' with no
+  // closing quote would otherwise let the quoted continuation be read as studies (Codex review).
+  test('an unclosed quote on the first line is refused, not skipped as a header', async ({ page }) => {
+    await runWith(page, '"Study label\n' + yi.map((y, i) => `${y} ${sei[i]}`).join('\n'));
+    await expect(page.locator('#warn-slot')).toContainText('a quote is not closed');
+    await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+  });
+
+  test('a quoted decimal-comma SE after a space (0,20 "0,10") is refused, never read as effect 0, SE 20', async ({ page }) => {
+    await runWith(page, yi.map((y, i) => `${String(y).replace('.', ',')} "${String(sei[i]).replace('.', ',')}"`).join('\n'));
+    await expect(page.locator('#warn-slot')).toContainText('mixes decimal commas and spaces');
+    await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+  });
+
   test('the PET -> PEESE switch rule, and how other pages differ, is stated next to the threshold', async ({ page }) => {
     await page.goto(ALM_BASE_URL + '/pet-peese/', { waitUntil: 'domcontentloaded' });
     const note = page.locator('#pet-switch-rule');
@@ -107,6 +121,9 @@ const LAYOUTS = {
   'space with unquoted ";" in the label': yi.map((y, i) => `${y} ${sei[i]} Smith; Jones ${2000 + i}`).join('\n'),
   'space with a tab in the label': yi.map((y, i) => `${y} ${sei[i]} Smith\t${2000 + i}`).join('\n'),
   'comma with unquoted ";" in the label': yi.map((y, i) => `${y},${sei[i]},Smith; Jones ${2000 + i}`).join('\n'),
+  'non-breaking space with unquoted ";" in the label': yi.map((y, i) => `${y} ${sei[i]} Smith; Jones ${2000 + i}`).join('\n'),
+  // '0,20<TAB>"0,10"' is tab-separated with decimal commas, never effect 0, SE 20 (Codex review of #787).
+  'tab, decimal comma, quoted SE': yi.map((y, i) => `${String(y).replace('.', ',')}\t"${String(sei[i]).replace('.', ',')}"`).join('\n'),
 };
 const f3 = x => x.toFixed(3);
 test.describe('[B3] pet-peese readable input matches R', () => {
