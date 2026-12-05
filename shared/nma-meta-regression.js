@@ -95,7 +95,7 @@
   // covariate units) with the effect columns (+-1), so a covariate x 1e-6 or x 1e6 made an identifiable slope
   // (or effect) "not identifiable" [B4 C15]. noise[j] is the norm column j would have if every entry were the
   // magnitude it was computed from (|covariate| + |centre| for a slope column, 0 for an effect column): a column
-  // within 1e-12 of that is centring rounding (a covariate constant up to 1 ulp) and counts as zero, because
+  // within 1e-14 (~45 ulp) of that is rounding (a covariate constant up to 1 ulp) and counts as zero, because
   // equilibration would otherwise scale the rounding to unit norm and pass it as identifiable.
   // The equilibrated elimination decides WHETHER to refuse. Which column the refusal names is still taken from the
   // unequilibrated elimination whenever that refuses too, so that every refusal at ordinary scale keeps the text it
@@ -129,7 +129,7 @@
     names = names || function (j) { return treatments[1 + j % (treatments.length - 1)]; };
     var raw = cross(x, x), d = raw.length, eq = zeros(d, d), s = [], i, j;
     for (i = 0; i < d; i++)
-      s[i] = raw[i][i] > 0 && Math.sqrt(raw[i][i]) > 1e-12 * (noise ? noise[i] : 0) ? Math.sqrt(raw[i][i]) : 0;
+      s[i] = raw[i][i] > 0 && Math.sqrt(raw[i][i]) > 1e-14 * (noise ? noise[i] : 0) ? Math.sqrt(raw[i][i]) : 0;
     for (i = 0; i < d; i++)
       for (j = 0; j < d; j++) eq[i][j] = s[i] > 0 && s[j] > 0 ? raw[i][j] / (s[i] * s[j]) : 0;
     var bad = firstDependent(eq);

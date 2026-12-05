@@ -45,3 +45,23 @@ for (const c of Object.values(ref.cases)) {
     }
   });
 }
+
+// Review of PR #829 (Codex): the centring-rounding guard must not refuse a covariate whose variation is small
+// relative to its origin but exactly representable. Translation: covariate + 1e12 is the same model.
+test('a covariate far from 0 with exactly representable variation is fitted (1e12 -+ 1), not refused', () => {
+  const rows = [[1e12 - 1, -0.2], [1e12 + 1, 0.3], [1e12 - 1, -0.1], [1e12 + 1, 0.4]].map(([covariate, yi], i) =>
+    ({ studyId: 'S' + i, trtA: 'A', trtB: 'B', covariate, yi, sei: 0.1 }));
+  const f = NMR.fit(rows, ['A', 'B'], { method: 'FE' });
+  assert.ok(Math.abs(f.gamma.B.estimate - 0.25) < 1e-12, `slope ${f.gamma.B.estimate}`);
+});
+for (const method of ['REML', 'ML', 'FE']) {
+  test(`${method}: covariate + 1e12 (translation) leaves slopes, SEs and tau2 unchanged`, () => {
+    const rows = s => D.yi.map((yi, i) => ({ studyId: D.study[i], trtA: D.trtA[i], trtB: D.trtB[i], yi, sei: D.sei[i], covariate: D.x[i] + s }));
+    const a = NMR.fit(rows(0), ['A', 'B', 'C'], { method }), b = NMR.fit(rows(1e12), ['A', 'B', 'C'], { method });
+    if (a.tau2 === 0) assert.equal(b.tau2, 0); else assert.ok(rel(b.tau2, a.tau2) < 1e-6, `tau2 ${b.tau2} vs ${a.tau2}`);
+    for (const t of ['B', 'C']) {
+      assert.ok(rel(b.gamma[t].estimate, a.gamma[t].estimate) < 1e-6, 'slope ' + t);
+      assert.ok(rel(b.gamma[t].se, a.gamma[t].se) < 1e-6, 'slope SE ' + t);
+    }
+  });
+}
