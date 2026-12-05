@@ -9119,11 +9119,18 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return state.wasm.predict_emax(dose, fit.e0, fit.emax, fit.ed50);
   }
 
+  // [B4] d^h / (ED50^h + d^h) written as 1 / (1 + (ED50 / d)^h): it depends only on ED50 / d, so it is the same in
+  // every dose unit. The d^h form overflows (Infinity / Infinity) or underflows (0 / 0) once d^h leaves the double
+  // range, which happens at ordinary Hill coefficients in a small or large dose unit (e.g. (1e-6)^60 = 0).
+  function hillFrac(dose, ed50, hill) {
+    if (dose > 0 && ed50 > 0) return 1 / (1 + Math.pow(ed50 / dose, hill));
+    const pow = Math.pow(dose, hill);
+    const denom = Math.pow(ed50, hill) + pow;
+    return Number.isFinite(denom) && denom !== 0 ? pow / denom : 0;
+  }
+
   function predictHill(fit, dose) {
-    const pow = Math.pow(dose, fit.hill);
-    const denom = Math.pow(fit.ed50, fit.hill) + pow;
-    if (!Number.isFinite(denom) || denom === 0) return fit.e0;
-    return fit.e0 + fit.emax * (pow / denom);
+    return fit.e0 + fit.emax * hillFrac(dose, fit.ed50, fit.hill);
   }
 
   function predictLogLinear(fit, dose) {
@@ -9148,7 +9155,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function fitHill(points, options) {
-    const doses = points.map(p => p.dose);
+    // [B4] The search below has absolute constants in dose units (ED50 start floor 0.001, random-walk floor 1e-4,
+    // Nelder-Mead step 0.1 * (|log ED50| + 1)). With doses in a small unit (x1e-5) every ED50 start sat above the
+    // largest dose and the fit stopped at a worse minimum (one set: SSE +120%). Fit in dose / (smallest positive
+    // dose), where those constants are relative to the data, and convert ED50 (the only parameter in dose units)
+    // back on return. The model itself is evaluated through hillFrac(), which depends only on ED50 / dose.
+    const rawMinPos = Math.min(...points.map(p => p.dose).filter(d => d > 0));
+    const doseScale = Number.isFinite(rawMinPos) && rawMinPos > 0 ? rawMinPos : 1;
+    const doses = points.map(p => p.dose / doseScale);
     const values = points.map(p => p.value);
     const weights = points.map(p => p.weight);
     const n = points.length;
@@ -9179,10 +9193,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (ed50 <= 0 || hill <= 0) return Number.POSITIVE_INFINITY;
       let sse = 0;
       for (let i = 0; i < n; i += 1) {
-        const dose = doses[i];
-        const pow = Math.pow(dose, hill);
-        const denom = Math.pow(ed50, hill) + pow;
-        const pred = denom ? e0 + emax * (pow / denom) : e0;
+        const pred = e0 + emax * hillFrac(doses[i], ed50, hill);
         const resid = values[i] - pred;
         sse += weights[i] * resid * resid;
       }
@@ -9258,7 +9269,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const ed50 = Math.pow(10, logMin + (logMax - logMin) * i / 40);
       for (let j = 0; j <= 40; j += 1) {
         const hill = hillMin + (hillMax - hillMin) * j / 40;
-        const g = doses.map(d => { const pw = Math.pow(d, hill); const dn = Math.pow(ed50, hill) + pw; return dn ? pw / dn : 0; });
+        const g = doses.map(d => hillFrac(d, ed50, hill));
         let e0 = 0; let emax = 0;
         if (fb) {
           const mg = g.reduce((a, x, q) => a + weights[q] * x, 0) / sw0; const my = values.reduce((a, x, q) => a + weights[q] * x, 0) / sw0;
@@ -9275,7 +9286,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (gridBest.sse < best.sse) best = { ...gridBest };
     [best, gridBest, ...topStarts].filter(st => Number.isFinite(st.sse)).forEach(st => { const r = polish(st); if (r.sse < best.sse) best = r; });
 
-    return { ...best, n };
+    return { ...best, ed50: best.ed50 * doseScale, n };
   }
 
   function fitLogLinear(points, options) {
