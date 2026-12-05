@@ -65,7 +65,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18)">&larr; allmeta</a>
   <header>
     <h1>Multivariate outcomes meta-analysis</h1>
-    <p>Pools two or more correlated outcomes jointly (three or more is where this page goes beyond the bivariate app). REML or ML with an unstructured between-study covariance kept valid by a Cholesky parameterisation; studies may report any subset of outcomes. Reports per-outcome pooled effects, between-study SDs and correlations, prediction intervals with t(k&minus;1), and how much each estimate borrows from the other outcomes. Compared with metafor 5.2.1 <code>rma.mv(struct="UN")</code> and mvmeta 1.0.3 on a pre-registered corpus (all 410 and 194 checks within tolerance); use <strong>Check in R</strong> to verify your own result.</p>
+    <p>Pools two or more correlated outcomes jointly (three or more is where this page goes beyond the bivariate app). REML or ML with an unstructured between-study covariance kept valid by a Cholesky parameterisation; studies may report any subset of outcomes. Reports per-outcome pooled effects, between-study SDs and correlations, prediction intervals with t(k&minus;1), how much each estimate borrows from the other outcomes, and profile-likelihood CIs for the between-study SDs and correlations. Compared with metafor 5.2.1 <code>rma.mv(struct="UN")</code> and mvmeta 1.0.3 on a pre-registered corpus (all 410 and 194 checks within tolerance); use <strong>Check in R</strong> to verify your own result.</p>
   </header>
   <main>
     <section class="panel" aria-labelledby="h-in">
@@ -117,7 +117,7 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     </section>
   </main>
   <footer>
-    Not done here: profile-likelihood intervals for between-study correlations; meta-regression; multi-arm network models. Between-study correlations are poorly estimated with few studies; read them with their context (rank and warnings). This page runs entirely in your browser.
+    Not done here: profile-likelihood intervals for the pooled effects (they are z-based, as in R); meta-regression; multi-arm network models. Between-study correlations are poorly estimated with few studies; read them with their context (rank and warnings). This page runs entirely in your browser.
   </footer>
 <script>
 (function () {
@@ -134,6 +134,7 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
   $("btn-copy-r").addEventListener("click", function () { var t = $("rscript"); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { /* select is the fallback */ } });
 
   function clearResults(msg) {
+    profToken++;
     $("result").innerHTML = msg ? '<div class="error" role="alert">' + esc(msg) + "</div>" : "";
     $("rbox").hidden = true; $("rscript").value = "";
   }
@@ -154,11 +155,11 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
   function fitHtml(res) {
     var lv = Math.round(res.level * 100);
     var h = '<div class="summary-grid"><div class="card"><span class="k">Studies</span><span class="v" data-k="k">' + res.k + '</span></div><div class="card"><span class="k">Outcomes</span><span class="v">' + res.p + '</span></div><div class="card"><span class="k">Observations</span><span class="v">' + res.N + '</span></div><div class="card"><span class="k">' + res.method + ' log-lik</span><span class="v" data-k="loglik">' + f(res.logLik, 4) + "</span></div></div>";
-    h += '<div class="tablewrap"><table id="tbl-outcomes"><tr><th>Outcome</th><th>k</th><th>Pooled</th><th>SE</th><th>' + lv + '% CI</th><th>p</th><th>&tau; (between-study SD)</th><th>95% PI, t(k&minus;1)</th><th>BoS %</th></tr>';
+    h += '<div class="tablewrap"><table id="tbl-outcomes"><tr><th>Outcome</th><th>k</th><th>Pooled</th><th>SE</th><th>' + lv + '% CI</th><th>p</th><th>&tau; (between-study SD)</th><th>&tau; 95% profile CI</th><th>95% PI, t(k&minus;1)</th><th>BoS %</th></tr>';
     res.outcomes.forEach(function (o) {
-      h += "<tr><td>" + esc(o.name) + "</td><td>" + o.k + '</td><td data-k="mu">' + f(o.mu) + "</td><td>" + f(o.se) + "</td><td>" + f(o.ci_lb) + " to " + f(o.ci_ub) + "</td><td>" + f(o.pval, 4) + "</td><td>" + f(o.tau) + '</td><td data-k="pi">' + f(o.pi_lb) + " to " + f(o.pi_ub) + '</td><td data-k="bos">' + f(o.bos, 1) + "</td></tr>";
+      h += "<tr><td>" + esc(o.name) + "</td><td>" + o.k + '</td><td data-k="mu">' + f(o.mu) + "</td><td>" + f(o.se) + "</td><td>" + f(o.ci_lb) + " to " + f(o.ci_ub) + "</td><td>" + f(o.pval, 4) + "</td><td>" + f(o.tau) + '</td><td data-k="tau-ci" class="pending">pending</td><td data-k="pi">' + f(o.pi_lb) + " to " + f(o.pi_ub) + '</td><td data-k="bos">' + f(o.bos, 1) + "</td></tr>";
     });
-    h += "</table></div>" + corrTable(res);
+    h += "</table></div>" + corrTable(res) + '<div id="prof-box"><p class="hint" id="prof-status">Computing profile-likelihood CIs for the between-study SDs and correlations&hellip;</p></div>';
     (res.warnings || []).forEach(function (w) { h += '<div class="note">' + esc(w) + "</div>"; });
     h += '<p class="plain"><strong>Reading this:</strong> each pooled effect uses all outcomes through their correlation. <em>BoS</em> is the percentage of the information about that outcome that comes from the other outcomes (Jackson et al. 2017); 0% means the joint model adds nothing over pooling the outcome alone. The prediction interval is the range expected for the true effect in a new study like these (t with k&minus;1 degrees of freedom, k = studies reporting the outcome). A between-study correlation of &plusmn;1 or a rank below ' + res.p + " means the data sit on the boundary; such correlations are poorly determined.</p>";
     return h;
@@ -185,6 +186,30 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     return h + '</table></div><p class="plain">If the pooled effects barely move across the range, the conclusion does not depend on the unknown within-study correlations.</p>';
   }
 
+  var profToken = 0;
+  function bnd(b, lim) {
+    if (!b) return "&ndash;";
+    if (b.value === null || b.value === undefined) return esc(b.note || "not found");
+    return b.boundary ? f(b.value, 3) + " (boundary)" : f(b.value, 4);
+  }
+  function renderProfile(data, res) {
+    var prof;
+    try { prof = E.profileCI(data, { method: res.method, fit: res }); } catch (e) { prof = { ok: false, error: e.message }; }
+    window.__almMVO.lastProfile = prof;
+    var box = $("prof-box"); if (!box) return;
+    if (!prof.ok) { box.innerHTML = '<div class="note">Profile-likelihood CIs not computed: ' + esc(prof.error) + "</div>"; $("result").setAttribute("data-profile", "error"); return; }
+    var cells = document.querySelectorAll('#tbl-outcomes td[data-k="tau-ci"]');
+    prof.tau.forEach(function (t, j) { if (cells[j]) { cells[j].className = ""; cells[j].innerHTML = bnd(t.lb) + " to " + bnd(t.ub); } });
+    var h = '<h3>Profile-likelihood 95% CIs for the between-study correlations</h3><div class="tablewrap"><table id="tbl-rho-ci"><tr><th>Pair</th><th>&rho; (between-study)</th><th>95% profile CI</th></tr>';
+    prof.rho.forEach(function (r) {
+      var nm = esc(r.names[0]) + " &ndash; " + esc(r.names[1]);
+      if (r.lb === null) h += "<tr><td>" + nm + '</td><td class="ni" colspan="2" data-k="rho-ci" title="' + esc(r.status) + '">' + esc(r.status) + " (no interval)</td></tr>";
+      else h += "<tr><td>" + nm + "</td><td>" + f(r.est, 3) + '</td><td data-k="rho-ci">' + bnd(r.lb) + " to " + bnd(r.ub) + "</td></tr>";
+    });
+    h += '</table></div><p class="plain">Each interval holds every value at which the ' + esc(prof.method) + ' log-likelihood, re-maximised over all the other between-study parameters, is within 3.841/2 of its maximum (chi-square with 1 df). &ldquo;Boundary&rdquo; means the interval reaches the limit (SD 0, correlation &minus;1 or +1) without crossing the cut-off: the data cannot exclude that value. Wide or boundary intervals are common with few studies.</p>';
+    box.innerHTML = h;
+    $("result").setAttribute("data-profile", "done");
+  }
   function run() {
     clearResults();
     var parsed = E.parseText($("src").value);
@@ -211,6 +236,9 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     res = E.fit(data, { method: method });
     if (!res.ok) { clearResults(res.error); return res; }
     $("result").innerHTML = fitHtml(res);
+    $("result").removeAttribute("data-profile");
+    var token = ++profToken;
+    setTimeout(function () { if (token === profToken) renderProfile(data, res); }, 30);
     $("rscript").value = E.rScript(data, method); $("rbox").hidden = false;
     res.mode = mode; return res;
   }
