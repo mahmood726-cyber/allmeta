@@ -140,107 +140,113 @@
     var Z975 = 1.959963984540054;
 
     // --- parse input ---
-    // Delimited-row reader (lane csv2, 2026-11-12; same rules as the shared parsers fixed in bfb5e220).
-    // One delimiter for the whole input: tab if any line has a tab, else ";" if every data line has
-    // one (a header line may differ), else ",". RFC-4180 quotes, so "Smith, 2001" stays one field. A number must be a complete
-    // token (parseFloat read "2001" out of a shifted label and "-0" out of "-0,22"); a decimal comma
-    // is read only when the delimiter is not a comma. A row that cannot be read is reported by line
-    // number and never skipped or shifted. cols: [{ name, num, opt, rest }]; a last text column with
-    // rest takes any extra fields back (an unquoted "Smith, 2001" label), unless they start with a
-    // number, which is a shifted row. opts.semicolon === false keeps ";" inside a field.
-    function csvRows(text, cols, opts) {
-      var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r\n|\n|\r/), data = [];
-      // A tab-delimited line keeps its leading/trailing TABS: they separate empty cells (lane adjud 2026-11-13).
-      for (var i = 0; i < lines.length; i++) { var t = lines[i].trim(); if (t && t.charAt(0) !== "#") data.push({ n: i + 1, t: t, r: lines[i].replace(/^[ \u00a0]+|[ \u00a0]+$/g, "") }); }
-      // The delimiter is chosen from text outside quotes: '"A; cohort"' is a label, not a ";"
-      // delimiter (Codex review of #787). bare() blanks each quoted span, quotes included.
-      var bare = function (s) { return s.replace(/"(?:[^"]|"")*"?/g, ""); };
-      var d = data.some(function (x) { return bare(x.t).indexOf("\t") >= 0 || /^\t|\t$/.test(x.r); }) ? "\t"
-        : (!(opts && opts.semicolon === false) && data.length && data.slice(data.length > 1 ? 1 : 0).every(function (x) { return bare(x.t).indexOf(";") >= 0; }) ? ";" : ",");
-      if (d === "\t") data.forEach(function (x) { x.t = x.r; });
-      // out.quoted[i]: field i was quoted. out.junk: text followed a closing quote ('"0.2"3'),
-      // which is malformed and refused (it used to be glued on: '"0.2"3' read as 0.23).
-      function split(s) {
-        var out = [], f = "", q = false, wasQ = false;
-        out.quoted = []; out.junk = false;
-        function push() { out.push(f.trim()); out.quoted.push(wasQ); f = ""; wasQ = false; }
-        for (var k = 0; k < s.length; k++) {
-          var c = s.charAt(k);
-          if (q) { if (c === '"' && s.charAt(k + 1) === '"') { f += '"'; k++; } else if (c === '"') { q = false; wasQ = true; } else f += c; }
-          else if (c === '"' && !wasQ && f.trim() === "") { f = ""; q = true; }
-          else if (c === d) push();
-          else { if (wasQ && c.trim() !== "") out.junk = true; f += c; }
-        }
-        push(); out.open = q; return out;
-      }
-      function num(s) {
-        var v = String(s == null ? "" : s).trim();
-        if (d !== "," && /^[+-]?\d*,\d+([eE][+-]?\d+)?$/.test(v)) v = v.replace(",", ".");
-        return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(v) ? Number(v) : NaN;
-      }
-      var rows = [], errors = [], header = null, names = cols.map(function (c) { return c.name; }).join(", ");
-      data.forEach(function (x, j) {
-        var c = split(x.t);
-        // opts.header: the first data line always names the columns; opts.columns(header) may set cols.
-        if (j === 0 && opts && opts.header) {
-          header = c;
-          if (opts.columns) { cols = opts.columns(c); names = cols.map(function (cc) { return cc.name; }).join(", "); }
-          return;
-        }
-        while (c.length > cols.length && c[c.length - 1] === "") c.pop();
-        // A header is the first data line when none of its number columns holds a number and at least
-        // one holds text that is not a missing-value code (an all-NA first row is data, not a header).
-        if (j === 0 && cols.every(function (cl, m) { return !cl.num || !isFinite(num(c[m])); }) &&
-          cols.some(function (cl, m) { return cl.num && /[A-Za-z]/.test(c[m] || "") && !/^(NA|NaN)$/i.test(c[m]); }) &&
-          // ...and none of them starts like a number or is a missing-value code: "0.2junk" or "N/A" on line 1 is an
-          // unreadable DATA row and is refused with its line, not dropped as a header (lane adjud 2026-11-13).
-          cols.every(function (cl, m) { return !cl.num || (!/^[+-]?\.?\d/.test(c[m] || "") && !/^(NA|N\/A|NaN|\.)$/i.test(c[m] || "")); })) return;
-        // Rows are physical lines: a quote left open at the end of a line (a label running over
-        // two lines) is refused, so the continuation can never be read as a study of its own.
-        if (c.open) { errors.push("Line " + x.n + ": a quote is not closed on this line; put each study on one line"); return; }
-        if (c.junk) { errors.push("Line " + x.n + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); return; }
-        // A quoted last field is taken as written: '"2020, cohort A"' is a label, not a shifted row.
-        var lastQuoted = c.quoted[cols.length - 1] === true && c.length === cols.length;
-        var last = cols[cols.length - 1];
-        if (c.length > cols.length && last.rest && !isFinite(num(c[cols.length - 1]))) c = c.slice(0, cols.length - 1).concat([c.slice(cols.length - 1).join(d === "," ? ", " : d)]);
-        if (c.length > cols.length) {
-          errors.push("Line " + x.n + ": " + c.length + " fields, expected " + cols.length + " (" + names + "); quote text that contains the delimiter, e.g. \"Smith, 2001\"");
-          return;
-        }
-        var r = {}, bad = [];
-        cols.forEach(function (cl, m) {
-          var v = m < c.length ? c[m] : "";
-          if (!cl.num) {
-            r[cl.name] = v;
-            if (!v && !cl.opt) bad.push(cl.name + " is empty");
-            if (cl.rest && !(lastQuoted && m === cols.length - 1) && /[.,]/.test(v) && isFinite(num(v.split(/\s*,\s*/)[0]))) bad.push(cl.name + " \"" + v.slice(0, 20) + "\" is a number: a decimal comma or an extra column shifted this row");
-            return;
-          }
-          if (v === "" || /^(NA|NaN|\.)$/i.test(v)) { r[cl.name] = NaN; if (!cl.opt) bad.push(cl.name + " is missing"); return; }
-          r[cl.name] = num(v);
-          if (!isFinite(r[cl.name])) bad.push(cl.name + " \"" + v.slice(0, 20) + "\" is not a number");
-        });
-        if (bad.length) errors.push("Line " + x.n + ": " + bad.join("; ")); else { r.line = x.n; r.nf = c.length; rows.push(r); }
-      });
-      return { rows: rows, errors: errors, delim: d, header: header };
-    }
+    // Line reader, one fixed rule (replaces the delimited-row reader of #787, whose
+    // whole-input delimiter choice kept producing edge cases). Each line is read on its own:
+    //  - one study per non-empty line; a line starting with # is a comment; the FIRST data line
+    //    is a header (skipped) when it holds letters and neither of its first two fields is or
+    //    starts like a number (an all-NA first line is data, refused as missing);
+    //  - fields: effect, SE, then an optional label that is the rest of the line;
+    //  - separator, chosen per line from text outside quotes: a tab if the line has one, else
+    //    ";" if it has one, else commas and/or runs of spaces ("0.2, 0.1", "0.2 0.1", "0.2,0.1");
+    //  - a field may be quoted ("Smith, 2001"); a quoted field may hold any separator; text after
+    //    a closing quote, or a quote left open, refuses the line (a label cannot run on to the
+    //    next line, so its continuation can never be read as a study);
+    //  - a decimal comma is read only under ";" or a tab ("0,20;0,10"); under commas/spaces it is
+    //    ambiguous ("0,20 0,10" was read as effect 0, SE 20) and the line is refused;
+    //  - a number is a complete token (no "2001" out of a label), and SE must be > 0.
+    // Any unreadable line refuses the whole run, naming the lines; nothing is skipped.
     function csvRefuse(errors) {
       var e = new Error("Input refused, nothing was computed. " + errors.slice(0, 6).join(" | ") + (errors.length > 6 ? " | and " + (errors.length - 6) + " more" : ""));
       e.csvErrors = errors; throw e;
     }
-    function parseTable(text) {
-      // "effect, SE[, label]" (the bus writes est, se, label); space-separated pairs are still read.
-      let t = String(text);
-      // The delimiter is decided on data lines only: a "# effect, SE" comment must not turn
-      // space-separated data into one comma field per line (Codex review of #787).
-      const isData = l => l.trim() !== "" && l.trim().charAt(0) !== "#";
-      if (!/[,;\t]/.test(t.split(/\r?\n/).filter(isData).join("\n"))) {
-        t = t.split(/\r?\n/).map(l => isData(l) ? l.trim().replace(/\s+/g, "\t") : l).join("\n");
+    // One line -> { sep, fields, starts, quoted, open, junk }. sep: "\t", ";" or "," (commas and/or spaces).
+    function splitLine(line) {
+      const bare = line.replace(/"(?:[^"]|"")*("|$)/g, "");
+      const sep = bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ",");
+      const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
+      const out = { sep, fields: [], starts: [], quoted: [], open: false, junk: false };
+      let k = 0;
+      const n = line.length;
+      const skipSpace = () => { while (k < n && line.charAt(k) !== sep && /\s/.test(line.charAt(k))) k++; };
+      skipSpace();
+      while (true) {
+        const start = k;
+        let f = "", q = false;
+        if (line.charAt(k) === '"') {
+          q = true; k++;
+          let closed = false;
+          while (k < n) {
+            const c = line.charAt(k);
+            if (c === '"' && line.charAt(k + 1) === '"') { f += '"'; k += 2; }
+            else if (c === '"') { k++; closed = true; break; }
+            else { f += c; k++; }
+          }
+          if (!closed) { out.open = true; }
+          // Under commas/spaces a space after the closing quote is itself a separator.
+          if (sep !== ",") skipSpace();
+          if (k < n && !isSep(line.charAt(k))) { out.junk = true; while (k < n && !isSep(line.charAt(k))) k++; }
+        } else {
+          while (k < n && !isSep(line.charAt(k))) { f += line.charAt(k); k++; }
+          if (sep !== ",") f = f.replace(/\s+$/, "");
+        }
+        out.fields.push(f); out.starts.push(start); out.quoted.push(q);
+        if (k >= n) break;
+        // consume one separator: under "," a run of spaces with at most one comma in it.
+        if (sep === ",") { while (k < n && /\s/.test(line.charAt(k))) k++; if (line.charAt(k) === ",") { k++; } while (k < n && /\s/.test(line.charAt(k))) k++; }
+        else { k++; skipSpace(); }
+        if (k >= n) { out.fields.push(""); out.starts.push(k); out.quoted.push(false); break; }
       }
-      const r = csvRows(t, [{ name: "te", num: 1 }, { name: "se", num: 1 }, { name: "label", opt: 1, rest: 1 }]);
-      r.rows.forEach(x => { if (!(x.se > 0)) r.errors.push("Line " + x.line + ": SE must be greater than 0"); });
-      if (r.errors.length) csvRefuse(r.errors);
-      return r.rows.map(x => ({ te: x.te, se: x.se }));
+      return out;
+    }
+    function parseTable(text) {
+      // "effect, SE[, label]" (the bus writes est, se, label).
+      const lines = String(text == null ? "" : text).replace(/^﻿/, "").split(/\r\n|\n|\r/);
+      const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, DEC_COMMA = /^[+-]?\d*,\d+([eE][+-]?\d+)?$/;
+      const MISSING = /^(NA|N\/A|NaN|\.)$/i;
+      const rows = [], errors = [];
+      let first = true;
+      lines.forEach((raw, i) => {
+        const ln = i + 1, line = raw.replace(/^[  ]+|[  \t]+$/g, "");
+        if (line.trim() === "" || line.trim().charAt(0) === "#") return;
+        const s = splitLine(line);
+        const num = v => {
+          v = String(v).trim();
+          if (s.sep !== "," && DEC_COMMA.test(v)) v = v.replace(",", ".");
+          return NUM.test(v) ? Number(v) : NaN;
+        };
+        if (first) {
+          first = false;
+          const f2 = s.fields.slice(0, 2);
+          if (/[A-Za-z]/.test(line) && f2.every(v => !/^[+-]?[.,]?\d/.test(v.trim()) && !isFinite(num(v)))
+            && !f2.every(v => MISSING.test(v.trim()))) return;
+        }
+        if (s.open) { errors.push("Line " + ln + ": a quote is not closed on this line; put each study on one line"); return; }
+        if (s.junk) { errors.push("Line " + ln + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); return; }
+        const fs = s.fields;
+        // "0,20 0,10": a decimal comma between numbers separated by spaces cannot be told
+        // apart from a comma separator (it was read as effect 0, SE 20).
+        if (s.sep === "," && /\s/.test(line.trim()) && DEC_COMMA.test(line.trim().split(/\s+/)[0])) {
+          errors.push("Line " + ln + ": \"" + line.trim().slice(0, 20) + "\" mixes decimal commas and spaces; use points (0.20 0.10) or separate with semicolons (0,20;0,10)");
+          return;
+        }
+        const te = num(fs[0] || ""), se = num(fs[1] || ""), bad = [];
+        if (!(fs[0] || "").trim() || MISSING.test((fs[0] || "").trim())) bad.push("effect is missing");
+        else if (!isFinite(te)) bad.push("effect \"" + fs[0].trim().slice(0, 20) + "\" is not a number");
+        if (fs.length < 2 || !(fs[1] || "").trim() || MISSING.test((fs[1] || "").trim())) bad.push("SE is missing");
+        else if (!isFinite(se)) bad.push("SE \"" + fs[1].trim().slice(0, 20) + "\" is not a number");
+        else if (!(se > 0)) bad.push("SE must be greater than 0");
+        // "0,18,0,12" under commas: effect 0, SE 18 and a label "0,12" that starts with a
+        // number. A whole number before a numeric unquoted label is a decimal comma read as a
+        // separator, so it is refused rather than guessed ("0.18, 0.12, 2001" is read).
+        if (!bad.length && s.sep === "," && fs.length > 2 && !s.quoted[2] && /^[+-]?\.?\d/.test(fs[2].trim())
+          && (!/[.eE]/.test(fs[0]) || !/[.eE]/.test(fs[1]))) {
+          bad.push("a whole number followed by a number in the label looks like a decimal comma; use points (0.18, 0.12), separate with semicolons (0,18;0,12), or quote the label");
+        }
+        if (bad.length) errors.push("Line " + ln + ": " + bad.join("; "));
+        else rows.push({ te, se });
+      });
+      if (errors.length) csvRefuse(errors);
+      return rows;
     }
 
     // --- fixed-effect (inverse-variance) mean ---
