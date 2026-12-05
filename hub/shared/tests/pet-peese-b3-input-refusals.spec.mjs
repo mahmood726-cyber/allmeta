@@ -71,6 +71,16 @@ test.describe('[B3] pet-peese refuses misread input', () => {
     });
   }
 
+  // "0,1<TAB>Smith": no number follows the tab, so the comma can only separate effect 0 and SE 1
+  // (as main read it, and as "0,1 Smith" is read); the label's tab must not become the separator.
+  test('"0,1<TAB>Smith" is read as effect 0, SE 1, not refused', async ({ page }) => {
+    await runWith(page, '0,1\tSmith\n' + yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'));
+    await expect(page.locator('#res-body')).toContainText('PET intercept');
+    const rows = await page.evaluate(() => window._almLastRows());
+    expect(rows.length).toBe(yi.length + 1);
+    expect([rows[0].te, rows[0].se]).toEqual([0, 1]);
+  });
+
   test('the PET -> PEESE switch rule, and how other pages differ, is stated next to the threshold', async ({ page }) => {
     await page.goto(ALM_BASE_URL + '/pet-peese/', { waitUntil: 'domcontentloaded' });
     const note = page.locator('#pet-switch-rule');
