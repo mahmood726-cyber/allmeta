@@ -123,7 +123,8 @@ test('C2: fewer than three valid rows clears results, plot and exports, and says
   h.run('A, 0.3, 0.1, x\nB, 0.4, 0.1, y');
   assert.equal(h.results, null, 'no exported results');
   assert.equal(h.reml, null);
-  assert.equal(h.els.get('summary').innerHTML, '', 'summary cleared');
+  assert.doesNotMatch(h.els.get('summary').innerHTML, /<table/, 'no results table left in the summary');
+  assert.match(h.els.get('summary').innerHTML, /at least 3/i, 'the reason is shown where the results were');
   assert.equal(h.els.get('forest').innerHTML, '', 'forest cleared');
   assert.equal(h.els.get('body').innerHTML, '', 'table cleared');
   assert.equal(h.captured.plot.getReceiptInput(), null, 'no receipt for stale results');

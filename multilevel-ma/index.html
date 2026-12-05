@@ -161,7 +161,8 @@
         var study = parts[0], eff = parts[1] || '', seTxt = parts[2] || '';
         if (semi) { eff = eff.replace(',', '.'); seTxt = seTxt.replace(',', '.'); }
         var te = strictNum(eff), se = strictNum(seTxt), why = null;
-        if (!study) why = 'no study label';
+        if (parts.length < 3) why = 'needs at least 3 columns (study, effect, SE)';
+        else if (!study) why = 'no study label';
         else if (!semi && parts.length >= 4 && /^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3]))
           why = 'looks like a decimal comma or a comma inside the study name (use "." for decimals, or separate fields with ";")';
         else if (!Number.isFinite(te)) why = 'effect is not a number';
@@ -336,9 +337,11 @@
       el.hidden = !msg;
     }
     // B2/C2: a refused or failed run never leaves an earlier result on screen or in the exports.
-    function clearOutputs() {
+    function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); }
+    // The reason for a refusal is shown where the results were, so it cannot be missed.
+    function clearOutputs(reason) {
       _lastResults = null; _lastReml = null;
-      document.getElementById('summary').innerHTML = '';
+      document.getElementById('summary').innerHTML = reason ? '<p class="refusal" role="alert">' + escHtml(reason) + '</p>' : '';
       document.getElementById('body').innerHTML = '';
       document.getElementById('forest').innerHTML = '';
     }
@@ -349,15 +352,18 @@
       var notes = parsed.refused.map(function (r) { return 'line ' + r.line + ': ' + r.why; });
       var refusedMsg = notes.length ? notes.length + ' line(s) not used — ' + notes.slice(0, 5).join('; ') + (notes.length > 5 ? '; …' : '') : '';
       if (rows.length < 3) {
-        clearOutputs();
-        showParseMsg('Need at least 3 valid rows (' + rows.length + ' read); no result is shown. ' + refusedMsg);
+        var why = !parsed.refused.length && !rows.length
+          ? 'Nothing entered: enter at least 3 rows (study, effect, SE).'
+          : 'Need at least 3 valid rows (' + rows.length + ' read); no result is shown. ' + refusedMsg;
+        clearOutputs(why);
+        showParseMsg(why);
         return;
       }
       // B2/A2: the headline (diamond, pooled row, exports) is the REML fit validated against
       // metafor::rma.mv. The method-of-moments fit is shown for comparison only.
       var reml = window.AlmMultilevelREML ? window.AlmMultilevelREML.fit(rows.map(function (r) { return { cluster: r.study, y: r.te, v: r.se * r.se }; })) : null;
       if (!reml || !Number.isFinite(reml.mu) || !Number.isFinite(reml.se) || !Number.isFinite(reml.ciLo) || !Number.isFinite(reml.ciHi)) {
-        clearOutputs();
+        clearOutputs('The REML fit failed for these data; no result is shown. ' + refusedMsg);
         showParseMsg('The REML fit failed for these data; no result is shown. ' + refusedMsg);
         return;
       }
@@ -366,7 +372,11 @@
 
       var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
 
+      // B2/A2: lead with the validated REML result; tables keep their order (the replay adapter reads them by index).
       document.getElementById('summary').innerHTML =
+        '<p class="headline"><strong>Headline: REML</strong> (validated against metafor::rma.mv) &mdash; pooled estimate ' + fmt(reml.mu) +
+        ' [' + fmt(reml.ciLo) + ', ' + fmt(reml.ciHi) + ']. The forest-plot diamond and the exports use this fit.</p>' +
+        (refusedMsg ? '<p class="parse-note" role="status">' + escHtml(refusedMsg) + '</p>' : '') +
         '<table><caption>Method of moments (MoM) &mdash; for comparison only: not validated against R, and its SE treats effect sizes as independent</caption><tbody>' +
         '<tr><td><strong>Pooled estimate</strong></td><td><strong>' + fmt(f.mu) + '</strong></td><td>SE = ' + fmt(f.seMu) + '</td></tr>' +
         '<tr><td>95% CI (z)</td><td colspan="2">[' + fmt(f.mu - Z975 * f.seMu) + ', ' + fmt(f.mu + Z975 * f.seMu) + ']</td></tr>' +
