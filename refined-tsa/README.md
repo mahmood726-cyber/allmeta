@@ -39,11 +39,11 @@ root, tau^2 = 0 refused with a reason). The page defaults to allmeta and the "to
 ## Validation
 Protocol: `VALIDATION_PROTOCOL.md` (pre-registered in commit 7e5425c3, amendments A1-A3 before any comparison).
 Reference: RTSA 0.2.2, metafor 5.2.1, mvtnorm, R 4.6.0 (desktop-iljmsi3), and an independent exact reference written in
-R (`tests/oracle.R`). Results: `tests/fixtures/comparison-summary.json`; see the PR for the table.
+R (`tests/oracle.R`). Results: `tests/fixtures/comparison-summary.json`: 14,551 of 16,110 page checks pass; the 1,559 failures are 1,505 R limitations and 54 specification ambiguities, none classed as app defect (plus 91 of 91 reference self-checks). Amendments A4-A6 were made after results were seen and are labelled post hoc.
 
 Regenerate the reference: `Rscript --vanilla refined-tsa/tests/oracle.R refined-tsa/tests/fixtures/oracle.json`
 (needs RTSA, metafor, metadat, mvtnorm, jsonlite; about 20 minutes). Re-run the comparison:
-`node refined-tsa/tests/run-comparison.cjs --write`. Tests: `node --test refined-tsa/tests/`.
+`node refined-tsa/tests/run-comparison.cjs --write`. Tests: `node --test "refined-tsa/tests/*.test.cjs"` (the planted-defect test takes about an hour on a slow machine).
 
 ## Where it is better than R (each with a test)
 | Claim | Test |
