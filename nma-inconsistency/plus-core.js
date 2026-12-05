@@ -367,7 +367,8 @@ pm_tau2 <- function(q, te, se) {
     const multi = multiArmCount(rows) > 0;
     const relTol = model === 'PM' || multi ? '1e-6' : '1e-9';
     const lines = [];
-    // unit: the floor of a relative check, in the quantity's own units (see check() in the script).
+    // unit: the floor of a relative check, in the quantity's own units (see check() in the script);
+    // check() caps it at 1, so it only ever tightens the former max(1, |R|) rule.
     const add = (label, kind, app, rexpr, unit) => lines.push(`check(${str(label)}, ${str(kind)}, ${app === null ? 'NA_real_' : typeof app === 'string' ? str(app) : typeof app === 'boolean' ? (app ? 'TRUE' : 'FALSE') : num(app)}, ${rexpr}${unit ? ', ' + unit : ''})`);
     function fitChecks(prefix, f, rx) {
       add(prefix + 'tau2', 'rel', f.tau2, `${rx}$tau2`, 'unit^2');
@@ -409,7 +410,8 @@ pm_tau2 <- function(q, te, se) {
 # SEs, Q, z and tau2 ${relTol} relative to |R|, floored in each quantity's own
 # units so that the check does not depend on the measurement units: the root-
 # mean-square SE (unit) for estimates and SEs, unit^2 for tau2, 1 for the unit-
-# free Q and z; p-values 1e-9 absolute; df, comparison sets and refusal reasons exact.
+# free Q and z, and never above 1, so the check is never looser than relative to
+# max(1, |R|); p-values 1e-9 absolute; df, comparison sets and refusal reasons exact.
 suppressPackageStartupMessages({ library(netmeta); library(metafor) })
 for (p in c("netmeta", "metafor")) cat(p, as.character(packageVersion(p)), "\\n")
 if (packageVersion("netmeta") != "3.7.0" || packageVersion("metafor") != "5.2.1")
@@ -434,7 +436,7 @@ check <- function(label, kind, app, r, scale = 1) {
   ok <- if (kind == "exact") identical(as.character(app), as.character(r))
     else if (is.na(app) || is.null(r) || is.na(r)) is.na(app) && !is.null(r) && is.na(r)
     else if (kind == "abs") abs(app - r) <= 1e-9
-    else abs(app - r) <= ${relTol} * max(abs(r), scale)
+    else abs(app - r) <= ${relTol} * min(max(abs(r), scale), max(abs(r), 1))
   if (isTRUE(ok)) n_ok <<- n_ok + 1 else bad <<- c(bad, sprintf("%s: app %s, R %s", label, format(app, digits = 17), format(r, digits = 17)))
 }
 ${lines.join('\n')}
