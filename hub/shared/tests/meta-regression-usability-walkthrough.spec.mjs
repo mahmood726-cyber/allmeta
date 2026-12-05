@@ -90,8 +90,8 @@ test.describe(`${APP} usability`, () => {
     { name: 'negative SE', text: 'A, -0.28, 0.12, 32\nB, -0.22, -0.09, 35\nC, -0.15, 0.11, 42\nD, -0.10, 0.13, 48\nE, 0.04, 0.15, 55', want: /Line 2: SE≤0/ },
     { name: 'k = 1', text: 'A, -0.28, 0.12, 32', want: /k = 1 .*needs k ≥ 4/ },
     { name: 'empty', text: '', want: /Need ≥3 studies/ },
-    { name: 'mismatched columns (too few and too many)', text: 'A, -0.28, 0.12\nB, -0.22, 0.09, 35, 9\nC, -0.15, 0.11, 42\nD, -0.10, 0.13, 48\nE, 0.04, 0.15, 55\nF, -0.05, 0.14, 51', want: /Line 1.*Line 2/s,
-      known: 'ISSUE: a five-column line "B, -0.22, 0.09, 35, 9" is read from the LAST three fields (estimate 0.09, SE 35, moderator 9) with label "B, -0.22", silently; only the short line is reported.' },
+    { name: 'mismatched columns (too few and too many)', text: 'A, -0.28, 0.12\nB, -0.22, 0.09, 35, 9\nC, -0.15, 0.11, 42\nD, -0.10, 0.13, 48\nE, 0.04, 0.15, 55\nF, -0.05, 0.14, 51', want: /Line 1.*Line 2/s },
+      // B2/B5 fixed: the five-column line is refused with a note (it was read from its last three fields, silently).
   ];
   for (const c of CASES) {
     test(`4 input error: ${c.name}`, async ({ page }, info) => {
