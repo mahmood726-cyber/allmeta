@@ -192,7 +192,9 @@ test('CSV: same rows as the JSON, the page\'s formula guard is applied', () => {
 test('R script is rebuilt from the JSON alone and carries the registered calls', () => {
   const x = JSON.parse(JSON.stringify(O.exportObject(state())));
   const r = R.buildParity(x);
-  for (const s of ['influence(res', 'plotinf = c(1, 2, 3, 4, 5, 6, 7, 8)', 'logcov = TRUE', 'slab.style = 1', 'plotdfbs = FALSE', 'infonly = FALSE', 'digits = 4', 'baujat(res', 'symbol = "ids"', 'ylim = c(0, 1)', 'method = "REML"', 'test = "z"']) assert.ok(r.includes(s), s);
+  for (const s of ['influence(res', 'plotinf = c(1, 2, 3, 4, 5, 6, 7, 8)', 'logcov = TRUE', 'slab.style = 1', 'plotdfbs = FALSE', 'infonly = FALSE', 'digits = 4', 'baujat(res', 'symbol = "ids"', 'ylim = c(0, 1)']) assert.ok(r.includes(s), s);
+  // The fitter is shared with build() (global REML selection); require REML and the z test, not one spacing.
+  assert.match(r, /method ?= ?"REML"/); assert.match(r, /test ?= ?"z"/);
   x.options.panels = ['dfbetas']; x.options.label = 'name'; x.options.logcov = false; x.options.infonly = true; x.options.baujat.symbol = 'label';
   x.input[0].study = 'a"b\\c\n';
   const q = R.buildParity(x);
