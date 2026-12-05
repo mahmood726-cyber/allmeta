@@ -29,6 +29,6 @@ function page() {
     if(!src && !m[2].includes('var EXAMPLE')) continue;
     vm.runInContext(src?fs.readFileSync(path.join(app,src[1]),'utf8'):m[2],ctx);
   }
-  return {w:window,d:document,navigator,pending};
+  return {w:window,d:document,navigator,pending,ctx};
 }
 module.exports={page,clone:x=>JSON.parse(JSON.stringify(x))};
