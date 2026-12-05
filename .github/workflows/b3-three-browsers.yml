@@ -54,7 +54,7 @@ jobs:
           echo "specs: $files"
       - name: Run them
         if: steps.specs.outputs.files != ''
-        run: npx playwright test -c playwright.three-browsers.config.mjs --project ${{ matrix.project }} ${{ steps.specs.outputs.files }}
+        run: npx playwright test -c playwright.three-browsers.config.mjs --project=${{ matrix.project }} ${{ steps.specs.outputs.files }}
         env:
           CI: "true"
       - if: always()
