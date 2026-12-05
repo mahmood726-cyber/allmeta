@@ -13,7 +13,10 @@
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 const URL = ALM_BASE_URL + '/rare-events-glmm/index.html';
-const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>/;
+// The page's meta CSP carries frame-ancestors, which every engine ignores in a meta element and reports as a console
+// error in its own words. Chromium: "...'frame-ancestors' is ignored when delivered via a <meta> element."
+// WebKit: "...'frame-ancestors' is ignored when delivered via an HTML meta element." Only that warning is filtered.
+const BENIGN = /frame-ancestors'? is ignored when delivered via (a <meta>|an HTML meta)/;
 
 const META = {
   'UM.FS': { theta: -1.2360147564, se: 0.3797337239 },
