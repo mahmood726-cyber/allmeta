@@ -131,6 +131,21 @@ function zBasedPredict(s) {
     const sRe = await openRCode();
     const sec = sRe.slice(sRe.indexOf('== 2.'));
     ok(/not recorded/i.test(sec) && !/REML/.test(sec) && !/cmp\("Analysis/.test(sec), 'restored session results not checked with another run\'s settings');
+
+    // B5 (B5_E7_rscript_stale_on_error.test.cjs): when the build throws, the previous script must not stay on display
+    // or be copyable. The page's engine is made to fail inside the build, then mended.
+    await page.evaluate(() => { window.__realSJ = MetaAnalysis.randomEffectsSJ;
+      MetaAnalysis.randomEffectsSJ = function () { throw new Error('engine failure (engines test)'); }; });
+    const sErr = await openRCode();
+    const errBtnDisabled = await page.isDisabled('#copyRValidationCodeBtn');
+    ok(sErr !== sRe && /not generated/i.test(sErr) && /engine failure \(engines test\)/.test(sErr) && !/cmp\(|cur_yi <-|bcg_yi <-/.test(sErr) &&
+      /^\s*stop\(/m.test(sErr), 'failed build: previous script replaced by the error notice');
+    ok(errBtnDisabled, 'failed build: Copy R Code disabled');
+    await page.evaluate(() => { MetaAnalysis.randomEffectsSJ = window.__realSJ; });
+    const sBack = await openRCode();
+    ok(/bcg_yi <- c\(/.test(sBack) && !/not generated/i.test(sBack) && !(await page.isDisabled('#copyRValidationCodeBtn')),
+      'after the engine recovers: script shown again and Copy R Code enabled');
+    res.staleOnError = { noticeShown: /not generated/i.test(sErr), buttonDisabled: errBtnDisabled };
     await browser.close();
     if (res.fails.length) bad++;
     console.log(JSON.stringify(res));
