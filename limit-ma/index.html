@@ -163,6 +163,10 @@
       <label for="plus-alpha">Conditional PET&ndash;PEESE two-sided alpha</label>
       <input id="plus-alpha" type="number" min="0.001" max="0.999" step="0.01" value="0.10" aria-describedby="plus-alpha-note">
       <p id="plus-alpha-note">Select PEESE when the PET intercept p-value is below alpha, otherwise PET. Differences below 1e-8 are refused as ties.</p>
+      <label for="plus-direction">3PSM selection direction (which effects are favourable)</label>
+      <select id="plus-direction" aria-describedby="plus-direction-note"><option value="greater" selected>Positive effects favourable (selection for significantly positive effects)</option><option value="less">Negative effects favourable, e.g. log RR or log OR below 0 (selection for significantly negative effects)</option></select>
+      <p id="plus-direction-note">The 3PSM step at one-sided p = 0.025 is taken in this direction, as metafor <code>selmodel(..., alternative="greater"|"less")</code>. Choose the direction in which significant results would have been published.</p>
+      <p id="plus-direction-warning" role="alert" hidden></p>
       <details><summary>Optional binary arm counts for Peters</summary>
         <label for="plus-binary-measure">Binary effect scale</label>
         <select id="plus-binary-measure"><option value="">Generic effects (Peters unavailable)</option><option value="OR">Log odds ratio</option><option value="RR">Log risk ratio</option></select>
