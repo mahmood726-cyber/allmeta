@@ -189,7 +189,10 @@
           && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4])
             && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)))
           // An explicit ";" after the leading pair ("0,20 ; 0,10") keeps semicolon splitting (agy review).
-          && !(lead[2].indexOf(",") >= 0 && /^\s*;/.test(line.slice(lead.index + lead[0].length)));
+          && !(lead[2].indexOf(",") >= 0 && /^\s*;/.test(line.slice(lead.index + lead[0].length)))
+          // A tab between the pair with ",<digit>" right after it ("0.20\t1,10") is a tab-separated
+          // line with a decimal comma in the second field: keep tab splitting (Codex review).
+          && !(lead[2].indexOf("\t") >= 0 && /^,\d/.test(line.slice(lead.index + lead[0].length)));
         const sep = numLead ? ","
           : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
         const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
