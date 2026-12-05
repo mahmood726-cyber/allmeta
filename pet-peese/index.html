@@ -250,8 +250,10 @@
           // present, is not a missing code and does not read as a number, and one holds
           // letters. "NA,,Study A" or "yi,,study" is a data line with values missing and is
           // refused, not skipped.
+          // At least two fields: a lone word ("oops", "Studies") names no columns and is refused
+          // as an unreadable line, not skipped (Codex review).
           const f2 = s.fields.slice(0, 2).map(v => v.trim());
-          if (f2.some(v => /[A-Za-z]/.test(v))
+          if (f2.length >= 2 && f2.some(v => /[A-Za-z]/.test(v))
             && f2.every(v => v !== "" && !MISSING.test(v) && !/^[+-]?[.,]?\d/.test(v) && !isFinite(num(v)))) return;
         }
         const fs = s.fields;
