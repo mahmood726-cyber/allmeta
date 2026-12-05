@@ -83,7 +83,7 @@
       <h2>Input</h2>
       <label>
         <span>Studies — one per line: <code>effect, SE</code></span>
-        <span class="hint" id="pet-input-rule">Fields are separated by a comma, a semicolon, a tab or spaces; an optional label follows the SE. Use a point as the decimal mark (0.20). A decimal comma is read only between two digits with no space (0,20) and only when the fields are separated by semicolons or tabs (0,20;0,10). A comma followed by a space always separates fields. A line that cannot be read stops the analysis and is named.</span>
+        <span class="hint" id="pet-input-rule">Fields are separated by a comma, a semicolon, a tab or spaces; an optional label follows the SE. Use a point as the decimal mark (0.20). A decimal comma is read only between two digits with no space (0,20) and only when the fields are separated by semicolons or tabs (0,20;0,10). A comma followed by a space always separates fields; whole numbers joined by a bare comma (0,20) with comma or space separation are refused, since they may be decimal commas. A line that cannot be read stops the analysis and is named.</span>
         <textarea id="src" aria-label="Input">0.18, 0.12
 0.22, 0.08
 0.30, 0.14
@@ -227,7 +227,7 @@
       }
       // "effect, SE[, label]" (the bus writes est, se, label).
       const lines = String(text == null ? "" : text).replace(/^﻿/, "").split(/\r\n|\n|\r/);
-      const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, DEC_COMMA = /^[+-]?\d*,\d+([eE][+-]?\d+)?$/;
+      const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, DEC_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;  // a digit on both sides (",20" is not a number)
       const MISSING = /^(NA|N\/A|NaN|\.)$/i;
       const rows = [], errors = [];
       let first = true;
