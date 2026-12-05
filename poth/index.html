@@ -122,6 +122,17 @@
       var rows = [], errs = [], anyPct = false, marked = 0, why = [], warn = [], dc = 0;
       text.split(/\r?\n/).forEach(function (line, i) {
         var t = line.trim(); if (!t || t[0] === "#") return;
+        // KNOWN_BUGS B14: "0,92<TAB>A" (the tab-separated form the CSV import writes) would split at
+        // the comma into the value 0 and the name "92<TAB>A". A value field before a tab that is
+        // digits, comma, digits (optionally %) is a decimal comma, never a value plus a numbered
+        // treatment, so the line is refused by number (as the CSV import refuses decimal commas)
+        // rather than guessed at; nothing is computed.
+        var tab = t.indexOf("\t"), head = tab < 0 ? "" : t.slice(0, tab).trim();
+        if (tab > 0 && /^\d+,\d+\s*%?$/.test(head)) {
+          errs.push("line " + (i + 1));
+          why.push("line " + (i + 1) + " has a decimal comma (" + head + "); write " + head.replace(",", ".") + " with a decimal point");
+          return;
+        }
         // LIM-P23 F01: the value is the first field; the name is EVERYTHING after the first
         // separator (a name may contain commas), never just the second field.
         var sep = t.search(/[,\t]/);
