@@ -93,34 +93,46 @@
   // Build the contrast incidence design and fit weighted least squares at a
   // given between-study variance tau2 (tau2=0 => fixed/common effect).
   // rows: [{ trtA, trtB, yi, sei }]; treatments[0] is the reference.
-  // Every basic parameter must be linked to the reference through contrasts that actually carry weight. A
-  // disconnected design is singular EXACTLY, so it is refused structurally rather than by a pivot test, which sees
-  // only rounding error (the absolute 1e-14 pivot accepted some disconnected networks at ordinary scale).
-  // A row links its treatments only if its weight is positive and finite AND survives in the computed diagonal of
-  // X'WX for at least one of its basic parameters: a weight rounded away next to the others' (a bridge with SE
-  // 1e152 beside SEs of 1e-8: weight 1e-304 added to ~1e16) leaves X'WX exactly as if the row were absent, so the
-  // matrix is singular however the elimination's rounding noise looks (agy review of PR #827, B2). The test is an
-  // exact floating-point fact (s + w !== s), not a tolerance, so it does not depend on the units.
+  // Every basic parameter must be linked to the reference in the matrix that is actually inverted. A disconnected
+  // design is singular EXACTLY, so it is refused structurally rather than by a pivot test, which sees only rounding
+  // error (the absolute 1e-14 pivot accepted some disconnected networks at ordinary scale).
+  // Links between basic parameters are the off-diagonal entries (nonzero whenever a positive weight joins them).
+  // The link to the reference is the row's "ground" term: in exact arithmetic X'WX[j][j] equals the weights of j's
+  // non-reference links plus g_j, the summed weight of j's contrasts against the reference. The computed diagonal
+  // carries g_j only if g_j is not swamped by that diagonal's own rounding error e_j = computed - exact sum. If
+  // |e_j| >= g_j (a bridge of weight 1e-304 beside weights of 1e16, or rows of weight 1 each rounded away after a
+  // weight of 2^54) the computed block is, to its last bit, as if the bridge were absent, and is refused (agy review
+  // B2). Both g_j and e_j are measured, not assumed: e_j by replaying X'WX's own summation order against a
+  // compensated (Neumaier) sum, so weights that survive only collectively still count (Codex review round 2), and
+  // no tolerance or unit enters the test.
+  function _sumNeumaier(xs) {
+    var s = 0, c = 0;
+    for (var i = 0; i < xs.length; i++) {
+      var t = s + xs[i];
+      c += Math.abs(s) >= Math.abs(xs[i]) ? (s - t) + xs[i] : (xs[i] - t) + s;
+      s = t;
+    }
+    return { hi: s, lo: c };
+  }
   function _connected(X, w) {
-    var n = X.length, p = X[0].length, parent = new Array(p + 1), i, j, r;
+    var n = X.length, p = X[0].length, parent = new Array(p + 1), i, j, k;
     for (i = 0; i <= p; i++) parent[i] = i;                 // node p = the reference treatment
     function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
-    function survives(i) {
-      if (!(w[i] > 0 && w[i] < Infinity)) return false;
-      for (var jj = 0; jj < p; jj++) {
-        if (X[i][jj] === 0) continue;
-        var s = 0;
-        for (r = 0; r < n; r++) if (r !== i) s += X[r][jj] * w[r] * X[r][jj];
-        if (s + X[i][jj] * w[i] * X[i][jj] !== s) return true;
+    for (j = 0; j < p; j++) {
+      var terms = [], ground = [], diag = 0;
+      for (i = 0; i < n; i++) {
+        if (X[i][j] === 0) continue;
+        var wi = X[i][j] * w[i] * X[i][j];                  // the exact term X'WX accumulates (X is +-1)
+        diag += wi; terms.push(wi);
+        var other = -1;
+        for (k = 0; k < p; k++) if (k !== j && X[i][k] !== 0) other = k;
+        if (other < 0) ground.push(wi);                     // a contrast against the reference
+        else parent[find(other)] = find(j);                 // a link between basic parameters
       }
-      return false;
-    }
-    for (i = 0; i < n; i++) {
-      if (!survives(i)) continue;
-      var nz = [];
-      for (j = 0; j < p; j++) if (X[i][j] !== 0) nz.push(j);
-      if (nz.length === 1) nz.push(p);                        // a contrast against the reference
-      for (j = 1; j < nz.length; j++) parent[find(nz[j])] = find(nz[0]);
+      if (!ground.length) continue;
+      var ex = _sumNeumaier(terms), g = _sumNeumaier(ground);
+      var err = (diag - ex.hi) - ex.lo, gv = g.hi + g.lo;
+      if (Math.abs(err) < gv) parent[find(j)] = find(p);
     }
     for (i = 0; i < p; i++) if (find(i) !== find(p)) return false;
     return true;
