@@ -329,6 +329,13 @@
             throw new Error("at-risk numbers must be 0 or more (time " + risk[i].t + ": " + (risk[i].raw != null ? risk[i].raw : risk[i].n) + ")");
           if (i > 0 && risk[i].n > risk[i - 1].n) throw new Error("at-risk numbers must not rise over time (time " + risk[i].t + ": " + risk[i].n + " after " + risk[i - 1].n + ")");
         }
+        // Guyot (IPDfromKM): a cohort of 0 at the first at-risk time has no one to reconstruct; without this the page
+        // showed an empty result (N 0) as if it were one. R IPDfromKM 0.1.10 (R 4.6.0) stops with an error on the same
+        // input: preprocess(nrisk = c(0, 0)) "missing value where TRUE/FALSE needed"; totalpts = 0, getIPD() "data set
+        // has no non-missing observations". Checked after rounding, so "0.4" (shown as 0) is refused too. The
+        // heuristic method keeps its N 0, which its R check reports as NOT CHECKED (test_r_userpath.py).
+        if (method !== "heuristic" && !(risk[0].n >= 1)) throw new Error("the at-risk number at the first time (time " + risk[0].t + ": " +
+          (risk[0].raw != null ? risk[0].raw : risk[0].n) + ") is 0, so there is no cohort to reconstruct; enter the number at risk at time 0");
         if (method === "heuristic") {
           if (curve.length < 2) throw new Error("at least 2 curve points are required");
           ipd = reconstruct(curve, risk, Number.isFinite(te) ? te : NaN).ipd;

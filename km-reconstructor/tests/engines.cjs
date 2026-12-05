@@ -81,6 +81,13 @@ async function enter(page, { curve, risk, tot, method, source, anchors }) {
     const infl = await enter(page, { curve: ['0, 1', '1, 0.95', '2, 0.73', '3, 0.44', '4, 0.41', '5, 0.38', '6, 0.38', '7, 0.38'].join('\n'),
       risk: ['0, 29', '3, 7', '6, 0'].join('\n') });
     ok(infl.last && infl.last.refused && /29/.test(infl.err), 'cohort inflation not refused: ' + JSON.stringify(infl.shown) + ' ' + infl.err);
+    // B5 follow-up: a cohort of 0 at time 0 is refused, not shown as N 0 (b5_cohort_zero.test.cjs; R IPDfromKM errors)
+    for (const risk of [['0, 0', '4, 0'].join('\n'), '0, 0']) {
+      const method = 'guyot';
+      const z0 = await enter(page, { curve: STEEP, risk, method });
+      ok(z0.last && z0.last.refused && /at-risk/i.test(z0.err) && z0.shown.n === '—' && z0.st == null,
+        method + ': cohort 0 not refused: ' + JSON.stringify(z0.shown) + ' ' + z0.err);
+    }
     ok(errs.length === 0, 'page errors: ' + errs.join('; '));
     await browser.close();
     if (res.fails.length) bad++;
