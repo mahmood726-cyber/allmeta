@@ -283,7 +283,7 @@
         // Four whole numbers separated by commas ("0, 20, 0, 10") are two decimal-comma values
         // as plausibly as effect 0, SE 20 and a label "0, 10": refused, not guessed (Codex review).
         const intField = m => m < fs.length && !s.quoted[m] && INT.test(fs[m].trim());
-        if (!bad.length && s.sep === "," && ((fs.length === 4 && [0, 1, 2, 3].every(intField))
+        if (!bad.length && s.sep === "," && ((fs.length >= 4 && [0, 1, 2, 3].every(intField))
           || (fs.length === 3 && [0, 1].every(intField) && !s.quoted[2] && /^[+-]?\d+\s*,\s*[+-]?\d+$/.test(fs[2].trim())))) {
           bad.push("four whole numbers separated by commas may be decimal commas; use points (0.20, 0.10), separate with semicolons (0,20;0,10), or quote the label");
         }
