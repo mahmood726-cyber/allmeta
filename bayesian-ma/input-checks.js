@@ -14,6 +14,11 @@
       first=false;
       const label=parts.slice(0,-2).join(", ") || parts[0] || "unnamed";
       const fail=reason => warnings.push("Line "+(i+1)+" ("+label+"): "+reason);
+      // [B6] N4: a comma written with no space between an integer and a run of digits
+      // ("-0,12", "1,200") is a decimal comma or a thousands separator, not a field break.
+      // Splitting there read "Trial A, -0,12, 0.20" as estimate 12, so the row is refused.
+      const dc=commaInNumber(raw);
+      if (dc) { warnings.push("Line "+(i+1)+" ("+parts[0]+"): \""+dc+"\" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator"); continue; }
       if (parts.length<3) { fail("expected label, estimate, SE"); continue; }
       const tokens=parts.slice(-2);
       const est=Number(tokens[0]), se=Number(tokens[1]);
@@ -23,6 +28,11 @@
       studies.push({label,est,se,v:se*se});
     }
     return {studies,warnings};
+  }
+  // A delimiter (start, comma or tab), then an integer, a bare comma and digits, then a delimiter or the end.
+  function commaInNumber(line) {
+    const m=/(?:^|[,\t])[ \t]*([+-]?\d+,\d+)[ \t]*(?=[,\t]|$)/.exec(line);
+    return m ? m[1] : "";
   }
   function targetError(threshold, rope) {
     for (const [name, raw] of [["Threshold", threshold], ["ROPE", rope]]) {
@@ -34,5 +44,5 @@
   function intervalMass(lo, hi, cdf) {
     return lo>0 ? cdf(-lo)-cdf(-hi) : cdf(hi)-cdf(lo);
   }
-  root.BayesInput = {parseStudies, targetError, intervalMass};
+  root.BayesInput = {parseStudies, targetError, intervalMass, commaInNumber};
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,0 +1,63 @@
+// [B6] N5, N6: a row that is not read exactly is refused by line number, and a blank, zero,
+// negative or non-numeric tau prior scale is refused; in both cases no result is shown.
+// Point-decimal input is read as before. Runs the page's own inline script in a small DOM stub.
+// B6_PAGE=<path> runs it on another copy of index.html (used to show the tests fail on main).
+const {test}=require('node:test'); const assert=require('node:assert/strict');
+const fs=require('node:fs'); const path=require('node:path'); const vm=require('node:vm');
+const root=path.resolve(__dirname,'..');
+async function load() {
+  const html=fs.readFileSync(process.env.B6_PAGE || path.join(root,'index.html'),'utf8');
+  const nodes=new Map();
+  const el=id => { if(!nodes.has(id)) nodes.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,style:{},
+    addEventListener(t,f){this['on'+t]=f;}, setAttribute(){}, removeAttribute(){},
+    closest(){ return {nextElementSibling:{setAttribute(){},removeAttribute(){}}}; }}); return nodes.get(id); };
+  const c={console,Math,Number,JSON,Date,Array,Object,String,parseInt,parseFloat,isFinite,Promise,setTimeout,clearTimeout,
+    document:{readyState:'complete',getElementById:el,querySelector:()=>null,addEventListener(){}}};
+  c.window=c; vm.createContext(c);
+  el('src').value=html.match(/<textarea id="src"[^>]*>([\s\S]*?)<\/textarea>/)[1];
+  for (const [id,v] of [['iter','2000'],['burn','500'],['tau-prior','1'],['chains','2']]) el(id).value=v;
+  const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('function parse(text)'));
+  vm.runInContext(script,c);
+  const h={c,el,html,async run(text,tau){ if(text!=null) el('src').value=text; if(tau!=null) el('tau-prior').value=tau; await c.run(); }};
+  // The page runs once on load: wait for that run's own state (button re-enabled) before driving run().
+  for (let i=0; i<6000 && el('btn-run').disabled; i++) await new Promise(r=>setTimeout(r,10));
+  await new Promise(r=>setTimeout(r,50));
+  for (let i=0; i<6000 && el('btn-run').disabled; i++) await new Promise(r=>setTimeout(r,10));
+  return h;
+}
+const EX='0.25, 0.08, Smith\n0.18, 0.10, Jones\n0.40, 0.15, Khan\n0.30, 0.09, Lee\n0.12, 0.07, Park\n0.22, 0.08, Chen\n0.32, 0.12, Garcia\n0.45, 0.17, Ahmed\n0.28, 0.10, Brown';
+async function refused(h, text, tau, mustShow) {
+  await h.run(EX,'1'); assert.ok(h.c.__almLastMCMC(), 'baseline run shows a result');
+  await h.run(text,tau);
+  const st=h.el('status').textContent;
+  for (const s of mustShow) assert.ok(st.includes(s), JSON.stringify([text.split('\n')[0],tau])+' status: '+st);
+  assert.equal(h.el('body').innerHTML, '', 'no posterior table');
+  for (const id of ['mu-density','tau-density','trace']) assert.equal(h.el(id).innerHTML, '', id);
+  assert.equal(h.c.__almLastMCMC(), null);
+  assert.equal(h.c.__almRCheckInputs(), null);
+  assert.equal(h.c.__almValidatorStudies().length, 0);
+}
+test('N5: a decimal comma is refused by line, not read as effect 0, SE 25', async () => {
+  const h=await load();
+  await refused(h, EX.replace('0.25, 0.08, Smith','0,25, 0,08, Smith'), '1', ['line 1','0,25','decimal comma']);
+  await refused(h, EX.replace('0.40, 0.15, Khan','0.40, 0,15, Khan'), '1', ['line 3','0,15']);
+  await refused(h, EX.replace('0.30, 0.09, Lee','0.30x, 0.09, Lee'), '1', ['line 4','whole decimal number']);
+  await refused(h, EX.replace('0.12, 0.07, Park','0.12, 0, Park'), '1', ['line 5','SE must be positive']);
+});
+test('N6: a blank, zero, negative or non-numeric tau prior scale is refused with no result', async () => {
+  const h=await load();
+  for (const tau of ['', '0', '-1', 'abc', 'Infinity']) await refused(h, EX, tau, ['τ prior scale']);
+});
+test('valid point-decimal input is read exactly as before and still gives a result', async () => {
+  const h=await load();
+  const norm=r => JSON.parse(JSON.stringify(Array.isArray(r) ? r : r.rows));
+  assert.deepEqual(norm(h.c.parse(EX)), EX.split('\n').map(l => { const p=l.split(', '); return {te:Number(p[0]),se:Number(p[1]),label:p[2]}; }));
+  assert.deepEqual(norm(h.c.parse('-0.3, 0.1\n0.2, 0.15, Smith, 2010\n.5, 2e-1')),
+    [{te:-0.3,se:0.1,label:'Study 1'},{te:0.2,se:0.15,label:'Smith'},{te:0.5,se:0.2,label:'Study 3'}]);
+  for (const tau of ['1','0.5','2.5']) {
+    await h.run(EX, tau);
+    assert.ok(h.c.__almLastMCMC(), tau); assert.match(h.el('body').innerHTML, /<code>μ<\/code>/);
+    assert.equal(h.c.__almRCheckInputs().tauPrior, Number(tau));
+    assert.equal(h.c.__almRCheckInputs().rows.length, 9);
+  }
+});

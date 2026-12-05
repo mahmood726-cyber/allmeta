@@ -108,24 +108,43 @@ Trial 5, -0.38, 0.022</textarea>
   (function () {
     "use strict";
 
+    // [B6] N2/N3: yi and vi must each be a whole decimal number (point decimal; the same token rule
+    // as bayesian-ma/input-checks.js and robma/input.js). parseFloat and a silent `continue` read
+    // "Trial 1, -0,42, 0,012" as yi 0, vi 42, read "-0.42x" as -0.42, and dropped a vi = 0 row
+    // with no message. A row that is not read exactly is now refused by line number, and run()
+    // analyses nothing while any row is refused.
+    var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    // An integer, a bare comma and digits, between delimiters ("-0,42", "1,200"): a decimal comma
+    // or a thousands separator, never a field break.
+    var COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+)[ \t]*(?=[,\t]|$)/;
+    var HEADER = /^(?:(?:label|study|name|trial)\s*,\s*)?(?:yi|y|est|estimate|effect)\s*,\s*(?:vi|v|var|variance)$/i;
     function parse(text) {
-      var out = [];
-      var lines = text.split(/\r?\n/);
+      var out = [], errors = [], first = true;
+      var lines = String(text == null ? "" : text).split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.charAt(0) === "#") continue;
+        if (first && HEADER.test(line)) { first = false; continue; }
+        first = false;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 2) continue;
-        var yi, vi, label;
-        if (parts.length === 2) {
-          yi = parseFloat(parts[0]); vi = parseFloat(parts[1]); label = "Study " + (out.length + 1);
-        } else {
-          label = parts[0]; yi = parseFloat(parts[1]); vi = parseFloat(parts[2]);
-        }
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
-        out.push({ label: label, yi: yi, vi: vi });
+        var dc = COMMA_IN_NUMBER.exec(line), reason = "";
+        var yiTok = parts.length === 2 ? parts[0] : parts[1], viTok = parts.length === 2 ? parts[1] : parts[2];
+        if (dc) reason = '"' + dc[1] + '" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator';
+        else if (parts.length !== 2 && parts.length !== 3) reason = "expected label, yi, vi (or yi, vi): found " + parts.length + " fields";
+        else if (!STRICT_NUMBER.test(yiTok) || !STRICT_NUMBER.test(viTok) || !isFinite(Number(yiTok)) || !isFinite(Number(viTok)))
+          reason = "yi and vi must each be a whole decimal number (for example -0.42, 0.012)";
+        else if (!(Number(viTok) > 0)) reason = "vi (the variance) must be positive";
+        if (reason) { errors.push({ line: i + 1, reason: reason }); continue; }
+        out.push({ label: parts.length === 2 ? "Study " + (out.length + 1) : parts[0], yi: Number(yiTok), vi: Number(viTok) });
       }
-      return out;
+      return { rows: out, errors: errors };
+    }
+
+    // Messages hold only fixed text, line numbers and digit/comma/sign tokens, so they are safe as HTML.
+    function clearOutputs(message) {
+      document.getElementById("summary-card").innerHTML =
+        '<div class="card" role="alert" style="grid-column:1/-1;color:var(--warn,#b05a1c)">' + message + '</div>';
+      document.getElementById("per-model").innerHTML = "";
     }
 
     var _rcheck = null;
@@ -135,7 +154,14 @@ Trial 5, -0.38, 0.022</textarea>
 
     function run() {
       window.__almLastBMA = function () { return null; }; _rcheck = null;
-      var rows = parse(document.getElementById("src").value);
+      var parsed = parse(document.getElementById("src").value);
+      if (parsed.errors.length) {
+        clearOutputs("Refused, nothing analysed: " + parsed.errors.map(function (e) {
+          return "line " + e.line + ": " + e.reason;
+        }).join("; ") + ".");
+        return;
+      }
+      var rows = parsed.rows;
       if (rows.length < 2) {
         document.getElementById("summary-card").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--warn,#b05a1c)">Need ≥ 2 studies.</div>';
@@ -149,6 +175,8 @@ Trial 5, -0.38, 0.022</textarea>
         document.getElementById("summary-card").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--warn,#b05a1c)">BMA failed: ' +
           (result.error || "unknown") + '</div>';
+        // [B6] L3: the per-prior table kept the previous run's rows beside this failure.
+        document.getElementById("per-model").innerHTML = "";
         return;
       }
       document.getElementById("summary-card").innerHTML =
@@ -206,7 +234,9 @@ Trial 5, -0.38, 0.022</textarea>
     // (symmetric to the se² → vi conversion on load above).
     document.getElementById("btn-bus-save").addEventListener("click", function () {
       if (!window.MaStudies) { alert("Bus helper not loaded"); return; }
-      var rows = parse(document.getElementById("src").value);
+      var parsed = parse(document.getElementById("src").value);
+      if (parsed.errors.length) { alert("Not saved: line " + parsed.errors[0].line + ": " + parsed.errors[0].reason + "."); return; }
+      var rows = parsed.rows;
       if (rows.length < 1) { alert("Nothing to save — paste label, yi, vi rows first."); return; }
       var studies = rows.map(function (r) {
         return { label: r.label, est: r.yi, se: Math.sqrt(r.vi) };

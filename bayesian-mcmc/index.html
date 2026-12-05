@@ -112,13 +112,35 @@
     Gibbs sampler: alternating conditional draws on μ | θ, τ, y; τ² via Metropolis-Hastings with normal proposal; θ_i | μ, τ, y_i. Convergence diagnostics: R-hat (Gelman-Rubin split chains) and ESS (effective sample size via autocorrelation). Chains are reproducible from a seed (mulberry32 PRNG; independent per-chain seeds). <strong>R-parity:</strong> seeded summaries are bitwise-reproducible and the posterior for μ and τ matches R <code>bayesmeta</code>'s exact (deterministic) posterior within Monte-Carlo error when the run has converged (R-hat≈1, adequate ESS), as in the parity test (<code>hub/shared/tests/bayesian-mcmc-parity.spec.mjs</code>). A short run, including the default one, can be labelled Not converged: increase the iterations before using its summaries. For serious Bayesian meta-analysis use <code>bayesmeta</code>, <code>RoBMA</code>, or Stan directly.
   </footer>
   <script>
+    // [B6] N5: each of effect and SE must be a whole decimal number (point decimal; the same token
+    // rule as bayesian-ma/input-checks.js and robma/input.js). parseFloat read "0,25, 0,08, Smith"
+    // as effect 0, SE 25, and dropped any other unreadable row without a word. A row that is not
+    // read exactly is now refused by line number, and run() analyses nothing while any is refused.
+    const STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    // An integer, a bare comma and digits, between delimiters ("0,25", "1,200"): a decimal comma or
+    // a thousands separator, never a field break.
+    const COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+)[ \t]*(?=[,\t]|$)/;
     function parse(text) {
-      return text.trim().split(/\n/).map((l, i) => {
+      const src = String(text == null ? "" : text);
+      const lead = (src.match(/^\s*/)[0].match(/\n/g) || []).length;  // line numbers count leading blank lines
+      const rows = [], errors = [];
+      let first = true;
+      src.trim().split(/\n/).forEach((l, i) => {
+        const t = l.trim();
+        if (!t || t.charAt(0) === "#") return;
         const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[0]), se = parseFloat(parts[1]);
-        if (!Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
-        return { te, se, label: parts[2] || `Study ${i + 1}` };
-      }).filter(Boolean);
+        if (first && /^(effect|est|estimate|te|yi)$/i.test(parts[0]) && /^(se|sei)$/i.test(parts[1] || "")) { first = false; return; }
+        first = false;
+        const line = i + 1 + lead, dc = COMMA_IN_NUMBER.exec(t);
+        let reason = "";
+        if (dc) reason = `"${dc[1]}" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator`;
+        else if (parts.length < 2 || !STRICT_NUMBER.test(parts[0]) || !STRICT_NUMBER.test(parts[1]) || !Number.isFinite(Number(parts[0])) || !Number.isFinite(Number(parts[1])))
+          reason = "effect and SE must each be a whole decimal number (for example -0.25, 0.08)";
+        else if (!(Number(parts[1]) > 0)) reason = "SE must be positive";
+        if (reason) { errors.push({ line, reason }); return; }
+        rows.push({ te: Number(parts[0]), se: Number(parts[1]), label: parts[2] || `Study ${i + 1}` });
+      });
+      return { rows, errors };
     }
 
     // Seeded PRNG (mulberry32) so a given `seed` yields reproducible
@@ -257,20 +279,36 @@
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
     async function run() {
-      const rows = parse(document.getElementById("src").value);
+      const parsed = parse(document.getElementById("src").value);
+      const rows = parsed.rows;
       const iter = parseInt(document.getElementById("iter").value, 10);
       const burn = parseInt(document.getElementById("burn").value, 10);
-      const tauPrior = parseFloat(document.getElementById("tau-prior").value);
+      // [B6] N6: a blank, zero, negative or non-finite scale gave the half-normal a NaN or
+      // degenerate density, so no tau proposal was ever accepted and tau stayed at its start
+      // value (CrI [0.100, 0.100]). Such a scale is refused, never sampled.
+      const tauRaw = String(document.getElementById("tau-prior").value == null ? "" : document.getElementById("tau-prior").value).trim();
+      const tauPrior = Number(tauRaw);
       const chainsN = parseInt(document.getElementById("chains").value, 10);
       const status = document.getElementById("status");
-      if (rows.length < 3) {
-        status.textContent = "Need at least 3 valid studies (est,se per line) to sample.";
+      const refuse = (msg) => {
+        status.textContent = msg;
         document.getElementById("body").innerHTML = "";
         ["mu-density", "tau-density", "trace"].forEach(id => {
           const s = document.getElementById(id);
           if (s) s.innerHTML = "";
         });
         _lastMCMC = null; _rcheck = null;
+      };
+      if (parsed.errors.length) {
+        refuse("Refused, nothing analysed: " + parsed.errors.map(e => `line ${e.line}: ${e.reason}`).join("; ") + ".");
+        return;
+      }
+      if (!tauRaw || !Number.isFinite(tauPrior) || !(tauPrior > 0)) {
+        refuse("Refused, nothing analysed: the τ prior scale must be a positive number (it is blank, zero, negative or not a number).");
+        return;
+      }
+      if (rows.length < 3) {
+        refuse("Need at least 3 valid studies (est,se per line) to sample.");
         return;
       }
 
