@@ -88,6 +88,41 @@ test('E7 stale: once a build succeeds again the fresh script is shown, the butto
   assert.equal(copied[0], shown(p), 'copy hands out the script that is shown');
 });
 
+// Codex review round 1: the clipboard fallback (document.execCommand('copy') after writeText rejects) read the <pre>
+// when the promise settled, so a build that failed in between got its notice copied with "copied to clipboard!".
+test('E7 stale: a clipboard fallback that runs after the build has failed copies nothing and claims no copy', async () => {
+  const { p } = setup();
+  let reject;
+  p.sandbox.navigator.clipboard = { writeText: () => new Promise((res, rej) => { reject = rej; }) };
+  const viaFallback = [];
+  const made = [];
+  p.document.createElement = () => { const o = { value: '', style: {}, select() {} }; made.push(o); return o; };
+  p.document.execCommand = (cmd) => { if (cmd === 'copy') viaFallback.push(made.length ? made[made.length - 1].value : ''); return true; };
+  p.run('__notes = []; copyValidationCode()');
+  assert.ok(reject, 'writeText was called for the good script');
+  breakEngine(p);
+  p.run('ipdRefreshRValidationCode()');
+  assert.match(shown(p), /not generated/i, 'precondition: the build has failed');
+  reject(new Error('clipboard denied (test)'));
+  await flush(); await flush();
+  assert.deepEqual(viaFallback, [], 'the fallback copied after the build failed: ' + String(viaFallback[0]).slice(0, 120));
+  const notes = p.run('__notes');
+  assert.ok(!notes.some(([, t]) => t === 'success'), 'claimed a copy: ' + JSON.stringify(notes));
+});
+
+test('E7 stale: after recovery the shown script is built from the analysis run since (not a cached one)', () => {
+  const { p } = setup();
+  p.run('ipdRefreshRValidationCode()');
+  assert.match(shown(p), /method REML/);
+  breakEngine(p);
+  p.run('ipdRefreshRValidationCode()');
+  mendEngine(p);
+  p.document.getElementById('reMethod').value = 'DL'; p.run('runAnalysis()');
+  p.run('ipdRefreshRValidationCode()');
+  assert.match(shown(p), /method DL/, 'the rebuilt script is for the DL analysis');
+  assert.doesNotMatch(shown(p), /method REML/);
+});
+
 const RSCRIPT = process.env.RSCRIPT || 'Rscript';
 const probe = spawnSync(RSCRIPT, ['-e', 'cat(requireNamespace("metafor", quietly = TRUE))'], { encoding: 'utf8', timeout: 300000 });
 const R_SKIP = probe.status === 0 && /TRUE/.test(probe.stdout || '') ? false : 'Rscript with metafor not available';
