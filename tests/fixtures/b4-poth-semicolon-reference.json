@@ -1,0 +1,41 @@
+{
+  "source": "base R closed form; poth package not installed",
+  "r_version": "4.6.0",
+  "jsonlite_version": "2.0.0",
+  "formula": "POTH = [12(n-1)/(n+1)] * (1/n) * sum((SUCRA_i - 0.5)^2)",
+  "cases": [
+    {
+      "id": "pct3",
+      "text": "92,5;A\n50,0;B\n7,5;C",
+      "labels": ["A", "B", "C"],
+      "n": 3,
+      "intended": [0.925, 0.5, 0.075],
+      "poth": 0.7225,
+      "display": "0.723",
+      "misread": [0.92, 0.5, 0.07],
+      "poth_misread": 0.7226
+    },
+    {
+      "id": "pct4",
+      "text": "88,9;Drug A\n61,3;Drug B\n38,7;Drug C\n11,1;Drug D",
+      "labels": ["Drug A", "Drug B", "Drug C", "Drug D"],
+      "n": 4,
+      "intended": [0.889, 0.613, 0.387, 0.111],
+      "poth": 0.590724,
+      "display": "0.591",
+      "misread": [0.88, 0.61, 0.38, 0.11],
+      "poth_misread": 0.5814
+    },
+    {
+      "id": "frac6",
+      "text": "0,92;Drug A\n0,74;Drug B\n0,55;Drug C\n0,41;Drug D\n0,23;Drug E\n0,15;Drug F",
+      "labels": ["Drug A", "Drug B", "Drug C", "Drug D", "Drug E", "Drug F"],
+      "n": 6,
+      "intended": [0.92, 0.74, 0.55, 0.41, 0.23, 0.15],
+      "poth": 0.628571428571428,
+      "display": "0.629",
+      "misread": [0, 0, 0, 0, 0, 0],
+      "poth_misread": 2.14285714285714
+    }
+  ]
+}
