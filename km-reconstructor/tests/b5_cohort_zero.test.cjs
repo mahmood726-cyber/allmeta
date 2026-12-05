@@ -58,7 +58,7 @@ for (const method of ['guyot']) {
       assert.match(r.err, /^Not reconstructed: /);
       assert.match(r.err, /at-risk/i);
       assert.match(r.err, /\b0\b/);
-      assert.notStrictEqual(r.n, '0', 'the N box must not read 0');
+      assert.strictEqual(String(r.n), '—', 'the N box must read a dash, not 0 (got ' + JSON.stringify(r.n) + ')');
       assert.strictEqual(vm.runInContext('window.__almKmLast', r.ctx), null, 'no snapshot for the R check');
     });
   }
