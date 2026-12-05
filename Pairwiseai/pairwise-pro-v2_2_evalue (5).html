@@ -19361,16 +19361,6 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
     }
     
     /**
-     * Helper: Format effect based on measure
-     */
-    function formatEffect(value, measure) {
-      if (measure === 'RD') {
-        return (value * 100).toFixed(1) + '%';
-      }
-      return value.toFixed(2);
-    }
-    
-    /**
      * Helper: Get tau² method full name
      */
     function getMethodFullName(method) {
