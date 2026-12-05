@@ -30,6 +30,13 @@
 
   // ---- Common: DL τ² + IV pool helpers ---------------------------------
 
+  // shared/ma-core.js (prediction interval): the page loads it first; in node it is required.
+  function _core() {
+    if (global.AlmMaCore) return global.AlmMaCore;
+    if (typeof require === "function") { try { return require("./ma-core.js"); } catch (e) { return null; } }
+    return null;
+  }
+
   function _tau2_DL(yi, vi) {
     var k = yi.length;
     if (k < 2) return 0;
@@ -76,10 +83,15 @@
         tau2: tau2, k_rct: k_rct, k_obs: k_obs, warning: p.warning,
       };
     }
+    // 95% prediction interval of the naive RE pool: mu +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane Handbook v6.5),
+    // via shared/ma-core.js; null for k < 2 or when ma-core is not loaded.
+    var core = _core();
+    var pi = core ? core.predictionInterval({ mu: p.mu, se: p.se, tau2: tau2, k: yi.length }, 0.95) : null;
     return {
       method: "NAIVE_POOL",
       mu: p.mu, sePost: p.se,
       ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,
+      pi_lo: pi ? pi.lo : null, pi_hi: pi ? pi.hi : null,
       tau2: tau2, k_rct: k_rct, k_obs: k_obs,
     };
   }

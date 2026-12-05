@@ -76,8 +76,10 @@
         if (isFinite(e) && isFinite(se) && se > 0) { yi.push(e); vi.push(se * se); }
       });
       if (yi.length < 1) return { q: q, est: null, se: null, k: 0 };
-      var p = global.AlmMaCore.pool(yi, vi, { method: "DL" });
-      return { q: q, est: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: yi.length };
+      // pi: 95% prediction interval, mu +/- t_{k-1} sqrt(tau2 + SE^2); null for k < 2 (Cochrane Handbook v6.5).
+      var p = global.AlmMaCore.pool(yi, vi, { method: "DL", pi: true });
+      return { q: q, est: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: yi.length,
+        piLo: p.piLo != null ? p.piLo : null, piHi: p.piHi != null ? p.piHi : null };
     });
 
     var usable = profile.filter(function (r) { return r.est != null && isFinite(r.se) && r.se > 0; });

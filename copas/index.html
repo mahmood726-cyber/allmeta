@@ -467,6 +467,10 @@
         if (noLine) return { refused: 'levels-no-contour', k: te.length, message: noLine };
       }
       if (fit && !fit.refused) {
+        // 95% prediction interval of the unadjusted random-effects pool: mu +/- t_{k-1} sqrt(tau2 + SE^2)
+        // (Cochrane Handbook v6.5), from the start pool shown as "Unadjusted random-effects pooled effect".
+        var piU = MaCore.predictionInterval({ mu: sv.TE_random, se: sv.seTE_random, tau2: sv.tau2, k: te.length }, 0.95);
+        fit.piLo = piU ? piU.lo : null; fit.piHi = piU ? piU.hi : null;
         fit.advanced_settings = {};
         ['nlevels', 'levels', 'slope', 'left', 'rho_bound'].forEach(function (key) {
           if (o[key] === undefined && adv[key] !== undefined) fit.advanced_settings[key] = adv[key];
@@ -733,6 +737,9 @@
         };
         row('Unadjusted random-effects pooled effect',
             fmt(fit.TE_random) + ' (SE ' + fmt(fit.seTE_random) + ', τ ' + fmt(fit.tau) + ')');
+        row('Unadjusted random-effects 95% prediction interval',
+            Number.isFinite(fit.piLo) ? fmt(fit.piLo) + ' to ' + fmt(fit.piHi) + ' (t, k&#8722;1 df)'
+                                      : '&#8212; (needs at least 2 studies)');
         if (fit.warning === 'orthogonal-line.empty') {
           // The approximate orthogonal line is the (10, 0) no-selection anchor
           // alone. metasens reports the profile MLE there as TE.adjust (when its

@@ -59,7 +59,7 @@ async function setOpts(p, o) {
 }
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), what + ": page " + a + " vs R " + b);
 
-test("controls: tau2 estimator, inference and detail toggle exist, labelled, defaults PM / z / off", { skip: SKIP }, async () => {
+test("controls: tau2 estimator, inference and detail toggle exist, labelled, defaults PM / z / details on", { skip: SKIP }, async () => {
   const p = await open();
   const c = await p.evaluate(() => {
     const opts = (id) => { const e = document.getElementById(id); return e ? [...e.options].map((o) => o.value) : null; };
@@ -72,15 +72,23 @@ test("controls: tau2 estimator, inference and detail toggle exist, labelled, def
   assert.deepStrictEqual(c.m && c.m.slice().sort(), ["DL", "EB", "HE", "HS", "ML", "PM", "REML", "SJ"]);
   assert.strictEqual(c.m[0], "PM");
   assert.deepStrictEqual(c.t, ["z", "t", "knha", "adhoc"]);
-  assert.strictEqual(c.mv, "PM"); assert.strictEqual(c.tv, "z"); assert.strictEqual(c.d, false);
+  // The detail block (Q-test p, H2, t(k-1) prediction interval) is ON by default since new/pi-fixes: the prediction
+  // interval is shown on every random-effects page by default (docs/pi-audit). PM and z stay the defaults.
+  assert.strictEqual(c.mv, "PM"); assert.strictEqual(c.tv, "z"); assert.strictEqual(c.d, true);
   assert.deepStrictEqual(c.labs, [true, true, true]);
 });
 
-test("default state is unchanged: table, interpretation and the default R script (pack: MATCH 17/17)", { skip: SKIP }, async () => {
+test("default state: table and interpretation unchanged, PI shown; with details off the validated R script (pack: MATCH 17/17)", { skip: SKIP }, async () => {
   const p = await open();
   const d = await p.evaluate(() => ({ out: document.getElementById("out").innerHTML, interp: document.getElementById("interp").innerHTML,
-    detail: (document.getElementById("re-detail") || { textContent: "" }).textContent,
-    script: window.AlmRCheck.buildScript(window.AlmRCheck._state()) }));
+    detail: (document.getElementById("re-detail") || { textContent: "" }).textContent }));
+  // Default view: the t(k-1) prediction interval of the PM / z row (R: -0.304339079254, 1.11656742134).
+  assert.match(d.detail, /95% prediction interval/); assert.match(d.detail, /-0\.304/); assert.match(d.detail, /1\.117/); assert.match(d.detail, /\(t, 7 df\)/);
+  // Switching the detail block off restores the validated default state byte for byte.
+  const off = await setOpts(p, { details: false });
+  d.detail = off.detail;
+  d.script = off.script;
+  assert.deepStrictEqual(p.errors, []);
   await p.close();
   // origin/main df30cf53 captured in Chrome 158 (results_base_main.json, lane p29par)
   assert.strictEqual(d.out, "<tr><td>Fixed-effect (IV)</td><td><code>0.354</code> (0.203, 0.505)</td><td>0.0769</td><td>—</td></tr><tr><td>Random-effects (PM, additive)</td><td><code>0.406</code> (0.157, 0.656)</td><td>0.1273</td><td>τ² = 0.0741, I² = 60%</td></tr><tr class=\"primary\"><td>Multiplicative (UWLS)</td><td><code>0.354</code> (0.067, 0.641)</td><td>0.1213</td><td>φ = 2.488 (Q/7)</td></tr>");

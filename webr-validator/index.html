@@ -185,7 +185,7 @@
         <label>
           <span class="lbl">R console output</span>
           <textarea id="f-r-output" spellcheck="false" placeholder="Paste the full output of rma(...) here" aria-label="R console output"></textarea>
-          <span class="hint">The parser looks for <code>estimate</code>, <code>se</code>, <code>ci.lb</code>, <code>ci.ub</code>, <code>tau^2</code>, <code>I^2</code>, and <code>QE</code>.</span>
+          <span class="hint">The parser looks for <code>estimate</code>, <code>se</code>, <code>ci.lb</code>, <code>ci.ub</code>, <code>tau^2</code>, <code>I^2</code>, <code>QE</code>, and (random effects, k ≥ 2) the 95% prediction interval <code>pi.lb</code>, <code>pi.ub</code> (t with k−1 df).</span>
         </label>
         <div class="actions" style="margin-top:0.5rem;border-top:none;padding-top:0">
           <button type="button" id="btn-parse-r">Parse &amp; compare</button>
@@ -297,8 +297,12 @@
       // (the q* >= 1 rule forest-plot's headline uses); offered so an app that uses it
       // is re-fitted with its own model. "knha" stays the raw, unfloored statistic.
       const knha = test === "knha" || test === "adhoc";
-      const f = AlmMaCore.pool(yi, vi, { method, knha, knhaFloor: test === "adhoc" });
-      return { estimate: f.mu, se: f.se, ci_lb: f.ciLo, ci_ub: f.ciHi, tau2: f.tau2, I2: f.I2, QE: f.Q, k: f.k };
+      // pi: the 95% prediction interval mu +/- t_{k-1} sqrt(tau2 + SE^2) with the model's own SE (Cochrane
+      // Handbook v6.5); none for FE or k < 2. predict() on a default test = "z" fit uses z instead, so the R
+      // script prints this formula rather than predict().
+      const f = AlmMaCore.pool(yi, vi, { method, knha, knhaFloor: test === "adhoc", pi: true });
+      return { estimate: f.mu, se: f.se, ci_lb: f.ciLo, ci_ub: f.ciHi, tau2: f.tau2, I2: f.I2, QE: f.Q, k: f.k,
+        pi_lb: f.piLo != null ? f.piLo : null, pi_ub: f.piHi != null ? f.piHi : null };
     }
     window.__almValidatorFit = browserFit; // test hook (reml-validator-parity.spec.mjs)
 
@@ -326,8 +330,16 @@
         "            as.numeric(res$b), as.numeric(res$se), as.numeric(res$ci.lb),",
         "            as.numeric(res$ci.ub), as.numeric(res$tau2), as.numeric(res$I2),",
         "            as.numeric(res$QE)))",
+      ].concat(method === "FE" ? [] : [
+        "# 95% prediction interval, t with k-1 df (Cochrane Handbook v6.5), with the model's SE as the browser",
+        "# uses it; predict(res) on a test = \"z\" fit would use z.",
+        "if (res$k >= 2) {",
+        "  pi.t <- as.numeric(res$b) + c(-1, 1) * qt(0.975, res$k - 1) * sqrt(res$tau2 + as.numeric(res$se)^2)",
+        "  cat(sprintf(\"pi.lb=%.10f\\npi.ub=%.10f\\n\", pi.t[1], pi.t[2]))",
+        "}",
+      ]).concat([
         'cat("R:", R.version.string, "| metafor", as.character(packageVersion("metafor")), "\\n")'
-      ].join("\n");
+      ]).join("\n");
     }
 
     // ---- R output parser ----
@@ -340,7 +352,9 @@
         ci_ub: /ci\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
         tau2: /tau\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
         I2: /I\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        QE: /\bQE?\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
+        QE: /\bQE?\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
+        pi_lb: /pi\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
+        pi_ub: /pi\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
       };
       for (const [k, rx] of Object.entries(patterns)) {
         const m = text.match(rx);
@@ -352,7 +366,7 @@
     // ---- Compare ----
     function compare(browser, r, tol) {
       if (!tol) tol = 1e-4;
-      const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
+      const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE", "pi_lb", "pi_ub"];
       const rows = [];
       let allMatch = true;
       for (const k of KEYS) {
@@ -378,7 +392,7 @@
       if (!r) {
         const rows = ["<div class=\"compare-grid\">",
           "<div class=\"head\">Quantity</div><div class=\"head\">Browser</div><div class=\"head\">R</div><div class=\"head\">Check</div>"];
-        for (const k of ["estimate","se","ci_lb","ci_ub","tau2","I2","QE"]) {
+        for (const k of ["estimate","se","ci_lb","ci_ub","tau2","I2","QE","pi_lb","pi_ub"]) {
           rows.push("<div>"+k+"</div><div class=\"val\">"+fmt(browser[k])+"</div><div class=\"val\" style=\"color:var(--muted)\">—</div><div>—</div>");
         }
         rows.push("</div>");

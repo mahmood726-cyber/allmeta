@@ -7916,7 +7916,7 @@
      * 
      * df choice is debated in literature:
      * - k-1: Only θ estimated for prediction (IntHout et al. 2016 argue for this)
-     * - k-2: Both θ and τ² estimated (default, Higgins et al. 2009)
+     * - k-2: Both θ and τ² estimated (Higgins et al. 2009; no longer the default)
      * - Satterthwaite: Approximate df accounting for τ² estimation (Partlett & Riley 2017)
      * 
      * Current consensus: k-2 is conventional but may be liberal with small k.
@@ -7930,15 +7930,18 @@
      * @param {number} tau2 - Between-study variance
      * @param {number} k - Number of studies
      * @param {number} alpha - Significance level
-     * @param {string} df_method - 'k-2' (default), 'k-1', or 'conservative'
+     * @param {string} df_method - 'k-1' (default, Cochrane Handbook v6.5), 'k-2', or 'conservative'
      */
-    function predictionInterval_Standard(theta, se, tau2, k, alpha = 0.05, df_method = 'k-2') {
+    function predictionInterval_Standard(theta, se, tau2, k, alpha = 0.05, df_method = 'k-1') {
+      // t with k-1 df (Cochrane Handbook v6.5; the repo convention). It defaulted to k-2. Undefined for k < 2.
+      if (!(k >= 2)) return { lower: NaN, upper: NaN, se: NaN, df: 0, df_method, df_note: 'PI undefined for k < 2', t_critical: NaN, method: 'HTS', warning: 'k < 2: PI not defined' };
       let df;
       let df_note;
       
       switch (df_method) {
         case 'k-1':
-          df = Math.max(1, k - 1);
+        default:
+          df = k - 1;
           df_note = 'df = k-1 (only θ estimated)';
           break;
         case 'conservative':
@@ -7947,9 +7950,8 @@
           df_note = 'Conservative df (80% of k-2)';
           break;
         case 'k-2':
-        default:
           df = Math.max(1, k - 2);
-          df_note = 'df = k-2 (Higgins et al. 2009)';
+          df_note = 'df = k-2 (Higgins et al. 2009; not the default)';
       }
       
       const t_crit = qt(1 - alpha / 2, df);
@@ -12582,9 +12584,9 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       
       // Prediction interval
       const se_pooled = 1 / Math.sqrt(sumW);
-      // Use t-distribution with df = k-2, but need df >= 1
-      const df_pi = Math.max(1, k - 2);
-      const pi_halfwidth = qt(0.975, df_pi) * Math.sqrt(tau2 + se_pooled * se_pooled);
+      // t with k-1 df (Cochrane Handbook v6.5; was k-2); undefined for k < 2
+      const df_pi = k - 1;
+      const pi_halfwidth = (df_pi >= 1 ? qt(0.975, df_pi) * Math.sqrt(tau2 + se_pooled * se_pooled) : NaN);
       const pi_lower = pooled.theta - pi_halfwidth;
       const pi_upper = pooled.theta + pi_halfwidth;
       
@@ -17049,7 +17051,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                   <td>${formatEffect(r.pi.standard.lower, r.measure)}</td>
                   <td>${formatEffect(r.pi.standard.upper, r.measure)}</td>
                   <td>${r.measure === 'RD' || r.measure === 'MD' || r.measure === 'SMD' ? (r.pi.standard.upper - r.pi.standard.lower).toFixed(3) : (Math.exp(r.pi.standard.upper) - Math.exp(r.pi.standard.lower)).toFixed(3)}</td>
-                  <td class="text-secondary">df = k-2</td>
+                  <td class="text-secondary">df = ${r.pi.standard.df}</td>
                 </tr>
                 ${r.pi.noma ? `
                 <tr>

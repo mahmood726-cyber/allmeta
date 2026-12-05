@@ -123,10 +123,13 @@
     // Reduces to sqrt(1/Σw) when all bias equal.
     var se = Math.sqrt(sww2) / sw;
     var Z975 = 1.959963984540054;
+    // 95% prediction interval: mu +/- t_{k-1} sqrt(tau2 + SE^2) with the SE reported above (Cochrane Handbook v6.5).
+    var pi = global.AlmMaCore.predictionInterval({ mu: mu, se: se, tau2: tau2, k: prepared.length }, 0.95);
     return {
       date: asOf,
       mu: mu, se: se,
       ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,
+      pi_lo: pi ? pi.lo : null, pi_hi: pi ? pi.hi : null,
       tau2: tau2,
       k: prepared.length,
       k_eligible: eligible.length,

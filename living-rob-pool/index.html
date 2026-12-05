@@ -83,7 +83,7 @@
     </section>
     <section class="panel">
       <h2>Snapshot series</h2>
-      <table id="series"><thead><tr><th>Date</th><th>k</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>τ²</th><th>Δ vs prev</th></tr></thead><tbody></tbody></table>
+      <table id="series"><thead><tr><th>Date</th><th>k</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>95% PI</th><th>τ²</th><th>Δ vs prev</th></tr></thead><tbody></tbody></table>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 340" width="100%" role="img" aria-label="Pooled effect over snapshot dates"></svg></div>
     </section>
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
@@ -179,7 +179,7 @@
       var rows = parse(document.getElementById("src").value);
       if (rows.length < 2) {
         document.querySelector("#series tbody").innerHTML =
-          '<tr><td colspan="7" style="color:var(--warn)">Need ≥ 2 studies.</td></tr>';
+          '<tr><td colspan="8" style="color:var(--warn)">Need ≥ 2 studies.</td></tr>';
         return;
       }
       var snapInput = (document.getElementById("f-snaps").value || "").trim();
@@ -191,7 +191,7 @@
       }
       if (!snaps.length) {
         document.querySelector("#series tbody").innerHTML =
-          '<tr><td colspan="7" style="color:var(--warn)">No snapshot dates derivable from data.</td></tr>';
+          '<tr><td colspan="8" style="color:var(--warn)">No snapshot dates derivable from data.</td></tr>';
         return;
       }
       var series = AlmLivingRoB.poolOverTime(rows, snaps);
@@ -204,6 +204,8 @@
           "<td>" + fmt(s.mu, 4) + "</td>" +
           "<td>" + fmt(s.se, 4) + "</td>" +
           "<td>" + ci + "</td>" +
+          // 95% prediction interval (t, k-1 df); none when fewer than 2 studies remain.
+          "<td>" + (s.pi_lo != null && isFinite(s.pi_lo) ? fmt(s.pi_lo, 3) + ", " + fmt(s.pi_hi, 3) : "<small>— (k &lt; 2)</small>") + "</td>" +
           "<td>" + fmt(s.tau2, 4) + "</td>" +
           "<td>" + (i === 0 ? "—" : fmt(s.drift_vs_prev, 4)) + (s.warning ? '<br><span style="color:var(--warn);font-size:0.8em">' + s.warning + '</span>' : "") + "</td></tr>";
       }
