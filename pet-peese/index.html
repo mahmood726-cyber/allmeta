@@ -36,7 +36,8 @@
                border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
                border-radius: 6px; font: 0.86rem/1.4 "SF Mono", Consolas, monospace; }
     label { display: block; font-size: 0.85rem; margin-bottom: 0.55rem; }
-    label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    label .hint, p.hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    p.hint { margin: -0.3rem 0 0.55rem; }
     select, input[type="number"] { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
@@ -82,6 +83,7 @@
       <h2>Input</h2>
       <label>
         <span>Studies — one per line: <code>effect, SE</code></span>
+        <span class="hint" id="pet-input-rule">Fields are separated by a comma, a semicolon, a tab or spaces; an optional label follows the SE. Use a point as the decimal mark (0.20). A decimal comma is read only between two digits with no space (0,20) and only when the fields are separated by semicolons or tabs (0,20;0,10). A comma followed by a space always separates fields; whole numbers joined by a bare comma (0,20) with comma or space separation are refused, since they may be decimal commas. A line that cannot be read stops the analysis and is named.</span>
         <textarea id="src" aria-label="Input">0.18, 0.12
 0.22, 0.08
 0.30, 0.14
@@ -103,6 +105,7 @@
         <input id="alpha" type="number" step="0.01" min="0.01" max="0.5" value="0.10" aria-label="PET significance threshold">
         <span class="hint">Stanley &amp; Doucouliagos (2014): use PEESE when PET rejects H₀: β₀ = 0; the paper fixes no level or tailedness. The one-sided t(k−2) test in the direction of the pooled effect, at this level (default 0.10), is this page's choice.</span>
       </label>
+      <p class="hint" id="pet-switch-rule">PEESE is chosen when the PET intercept's one-sided p-value, in the direction of the fixed-effect estimate (t with k−2 df), is below this threshold (default 0.10); otherwise PET. Other allmeta pages use different rules: the publication-bias tests page uses the two-sided p-value at a fixed 0.05, and the limit meta-analysis page the two-sided p-value at a threshold the user sets (default 0.10); so the pages can choose differently on the same data.</p>
       <label>
         <span>Trim-and-fill estimator</span>
         <select id="tf-est" aria-label="Tf est">
@@ -140,12 +143,193 @@
     var Z975 = 1.959963984540054;
 
     // --- parse input ---
+    // Line reader, one fixed rule (replaces the delimited-row reader of #787, whose
+    // whole-input delimiter choice kept producing edge cases). Each line is read on its own:
+    //  - one study per non-empty line; a line starting with # is a comment; the FIRST data line
+    //    is a header (skipped) when one of its first two fields holds letters and neither is
+    //    empty, a missing code (NA, N/A, NaN, .) or starts like a number ("NA,,Study A" is data,
+    //    refused as missing);
+    //  - fields: effect, SE, then an optional label that is the rest of the line;
+    //  - separator, chosen per line from text outside quotes: commas and/or runs of spaces when
+    //    the line starts with two numbers separated by spaces or a comma ("0.2 0.1 Smith; Jones",
+    //    "0.2,0.1,Smith; Jones"); else a
+    //    tab if the line has one, else ";" if it has one, else commas and/or runs of spaces
+    //    ("0.2, 0.1", "0.2 0.1", "0.2,0.1");
+    //  - a field may be quoted ("Smith, 2001"); a quoted field may hold any separator; text after
+    //    a closing quote, or a quote left open, refuses the line (a label cannot run on to the
+    //    next line, so its continuation can never be read as a study);
+    //  - a decimal comma is read only under ";" or a tab ("0,20;0,10"); under commas/spaces it is
+    //    ambiguous ("0,20 0,10" was read as effect 0, SE 20) and the line is refused;
+    //  - a number is a complete token (no "2001" out of a label), and SE must be > 0.
+    // Any unreadable line refuses the whole run, naming the lines; nothing is skipped.
     function parseTable(text) {
-      return text.trim().split(/\n/).map(l => {
-        const parts = l.split(/[\s,]+/).map(x => parseFloat(x));
-        if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1]) || parts[1] <= 0) return null;
-        return { te: parts[0], se: parts[1] };
-      }).filter(Boolean);
+      // Helpers live inside parseTable so the function is self-contained (hero-sweep-contract.cjs extracts it alone).
+      function csvRefuse(errors) {
+        var e = new Error("Input refused, nothing was computed. " + errors.slice(0, 6).join(" | ") + (errors.length > 6 ? " | and " + (errors.length - 6) + " more" : ""));
+        e.csvErrors = errors; throw e;
+      }
+      // One line -> { sep, fields, starts, quoted, open, junk }. sep: "\t", ";" or "," (commas and/or spaces).
+      function splitLine(line) {
+        const bare = line.replace(/"(?:[^"]|"")*("|$)/g, "");
+        // The separator is chosen from the part of the line before the label: a line that starts
+        // with two complete numbers separated by white space and/or a comma ("0.2 0.1 Smith; Jones",
+        // "0.2\t0.1 Smith", "0.2,0.1,Smith; Jones") is read with commas/spaces whatever the label
+        // holds; a tab or ";" is used only otherwise. Two whole numbers joined by a comma and
+        // followed by white space and another number ("0,2\t0,1") may be decimal commas, so they
+        // do not count here; followed by a word ("0,1\tSmith") they can only be effect 0, SE 1.
+        // Either number may be quoted ('"0.2","0.1",Smith; Jones').
+        const lead = /^\s*"?([^\s;,"]+)"?(\s*,\s*|\s+)"?([^\s;,"]+)"?(?=([\s,]|$))/.exec(line);
+        const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, WHOLE = /^[+-]?\d+$/;
+        // Two tabs between the leading numbers are an empty column ("0.2\t\t2001": no SE, label
+        // 2001), not one separator; such a line is split on tabs and refused (Codex review).
+        // Likewise a tab before the first number is an empty first column ("\t0.2\t0.1": no
+        // effect), so that line is split on tabs and refused, not read as 0.2, 0.1.
+        const numLead = !!lead && PLAIN.test(lead[1]) && PLAIN.test(lead[3])
+          && (lead[2].match(/\t/g) || []).length < 2 && !/^[^\S\t]*\t/.test(line)
+          && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4])
+            && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)))
+          // An explicit ";" after the leading pair ("0,20 ; 0,10") keeps semicolon splitting (agy review).
+          && !(lead[2].indexOf(",") >= 0 && /^\s*;/.test(line.slice(lead.index + lead[0].length)))
+          // A tab between the pair with ",<digit>" right after it ("0.20\t1,10") is a tab-separated
+          // line with a decimal comma in the second field: keep tab splitting (Codex review).
+          && !(lead[2].indexOf("\t") >= 0 && /^,\d/.test(line.slice(lead.index + lead[0].length)));
+        // First valid reading wins (review rounds): ";" and then tab are tried first, and are used
+        // when the line's first two fields under that separator are complete numbers (a decimal
+        // comma allowed: "0,20;0,10;Smith\tJones", "0,20e-1\t0.10", "1,5e-2\t0.10"). Only then do
+        // the comma/space rules and their decimal-comma guards apply.
+        const NUMDC = /^[+-]?(\d+(\.\d*)?|\.\d+|\d+,\d+)([eE][+-]?\d+)?$/;
+        const strip = v => v.trim().replace(/^"(.*)"$/, "$1").trim();
+        const fits = c => { const f = line.split(c); return f.length >= 2 && NUMDC.test(strip(f[0])) && NUMDC.test(strip(f[1])); };
+        const sep = (bare.indexOf(";") >= 0 && fits(";")) ? ";"
+          : (bare.indexOf("\t") >= 0 && fits("\t")) ? "\t"
+          : numLead ? ","
+          : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
+        const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
+        const out = { sep, fields: [], starts: [], quoted: [], open: false, junk: false };
+        let k = 0;
+        const n = line.length;
+        const skipSpace = () => { while (k < n && line.charAt(k) !== sep && /\s/.test(line.charAt(k))) k++; };
+        skipSpace();
+        while (true) {
+          const start = k;
+          let f = "", q = false;
+          if (line.charAt(k) === '"') {
+            q = true; k++;
+            let closed = false;
+            while (k < n) {
+              const c = line.charAt(k);
+              if (c === '"' && line.charAt(k + 1) === '"') { f += '"'; k += 2; }
+              else if (c === '"') { k++; closed = true; break; }
+              else { f += c; k++; }
+            }
+            if (!closed) { out.open = true; }
+            // Under commas/spaces a space after the closing quote is itself a separator.
+            if (sep !== ",") skipSpace();
+            if (k < n && !isSep(line.charAt(k))) { out.junk = true; while (k < n && !isSep(line.charAt(k))) k++; }
+          } else {
+            while (k < n && !isSep(line.charAt(k))) { f += line.charAt(k); k++; }
+            if (sep !== ",") f = f.replace(/\s+$/, "");
+          }
+          out.fields.push(f); out.starts.push(start); out.quoted.push(q);
+          if (k >= n) break;
+          // consume one separator: under "," a run of spaces with at most one comma in it.
+          if (sep === ",") { while (k < n && /\s/.test(line.charAt(k))) k++; if (line.charAt(k) === ",") { k++; } while (k < n && /\s/.test(line.charAt(k))) k++; }
+          else { k++; skipSpace(); }
+          if (k >= n) { out.fields.push(""); out.starts.push(k); out.quoted.push(false); break; }
+        }
+        return out;
+      }
+      // "effect, SE[, label]" (the bus writes est, se, label).
+      const lines = String(text == null ? "" : text).replace(/^﻿/, "").split(/\r\n|\n|\r/);
+      const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, DEC_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;  // a digit on both sides (",20" is not a number)
+      const MISSING = /^(NA|N\/A|NaN|\.)$/i;
+      const rows = [], errors = [];
+      let first = true;
+      lines.forEach((raw, i) => {
+        const ln = i + 1, line = raw.replace(/^[  ]+|[  \t]+$/g, "");
+        if (line.trim() === "" || line.trim().charAt(0) === "#") return;
+        const s = splitLine(line);
+        const num = v => {
+          v = String(v).trim();
+          if (s.sep !== "," && DEC_COMMA.test(v)) v = v.replace(",", ".");
+          return NUM.test(v) ? Number(v) : NaN;
+        };
+        // Quote errors first, also on a header-like first line: '"Study label' with no closing
+        // quote must not be skipped as a header while its continuation is read as studies.
+        if (s.open) { errors.push("Line " + ln + ": a quote is not closed on this line; put each study on one line"); first = false; return; }
+        if (s.junk) { errors.push("Line " + ln + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); first = false; return; }
+        if (first) {
+          first = false;
+          // A header only when each of its first two fields (one, if the line has one) is
+          // present, is not a missing code and does not read as a number, and one holds
+          // letters. "NA,,Study A" or "yi,,study" is a data line with values missing and is
+          // refused, not skipped.
+          // At least two fields: a lone word ("oops", "Studies") names no columns and is refused
+          // as an unreadable line, not skipped (Codex review).
+          const f2 = s.fields.slice(0, 2).map(v => v.trim());
+          if (f2.length >= 2 && f2.some(v => /[A-Za-z]/.test(v))
+            && f2.every(v => v !== "" && !MISSING.test(v) && !/^[+-]?[.,]?\d/.test(v) && !isFinite(num(v)))) return;
+        }
+        const fs = s.fields;
+        // "0,20 0,10": a decimal comma between numbers separated by spaces cannot be told
+        // apart from a comma separator (it was read as effect 0, SE 20). "0,1 Smith" (no second
+        // number after the space) can only be effect 0, SE 1 and is read. A quoted second
+        // number ('0,20 "0,10"') is still a number.
+        const ws = line.trim().split(/\s+/);
+        if (s.sep === "," && ws.length > 1 && DEC_COMMA.test(ws[0]) && /^"?[+-]?[.,]?\d/.test(ws[1])) {
+          errors.push("Line " + ln + ": \"" + line.trim().slice(0, 20) + "\" mixes decimal commas and spaces; use points (0.20 0.10) or separate with semicolons (0,20;0,10)");
+          return;
+        }
+        const te = num(fs[0] || ""), se = num(fs[1] || ""), bad = [];
+        if (!(fs[0] || "").trim() || MISSING.test((fs[0] || "").trim())) bad.push("effect is missing");
+        else if (!isFinite(te)) bad.push("effect \"" + fs[0].trim().slice(0, 20) + "\" is not a number");
+        if (fs.length < 2 || !(fs[1] || "").trim() || MISSING.test((fs[1] || "").trim())) bad.push("SE is missing");
+        else if (!isFinite(se)) bad.push("SE \"" + fs[1].trim().slice(0, 20) + "\" is not a number");
+        else if (!(se > 0)) bad.push("SE must be greater than 0");
+        // "0,18,0,12" under commas: effect 0, SE 18 and a label "0,12" that starts with a
+        // number. A whole number before a numeric unquoted label is a decimal comma read as a
+        // separator, so it is refused rather than guessed: two whole numbers joined by a bare
+        // comma ("0,18", "1,5") among the first three fields, with a numeric label. "0.18, 0.12,
+        // 2001", "1 0.1 2001" and "1,0.1,2001" are read.
+        const INT = /^[+-]?\d+$/;
+        const glued = m => line.charAt(s.starts[m] - 1) === "," && INT.test(fs[m - 1].trim()) && INT.test(fs[m].trim());
+        if (!bad.length && s.sep === "," && fs.length > 2 && !s.quoted[2] && /^[+-]?\.?\d/.test(fs[2].trim())
+          && (glued(1) || glued(2))) {
+          bad.push("whole numbers joined by a comma before a number look like a decimal comma; use points (0.18, 0.12), separate with semicolons (0,18;0,12), or quote the label");
+        }
+        // General form (agy review): a bare comma right after a whole number, followed by a
+        // number with no decimal point ("1,5e-2", "1,10;note"), may be a decimal comma inside
+        // the effect or SE; refused. "1,0.1" cannot be one number and stays a separator.
+        if (!bad.length && s.sep === ",") {
+          for (let m = 1; m < Math.min(fs.length, 3); m++) {
+            if (s.quoted[m] || s.quoted[m - 1] || line.charAt(s.starts[m] - 1) !== ",") continue;
+            const right = (fs[m].trim().match(/^[+-]?[\d.]+([eE][+-]?\d+)?/) || [""])[0];
+            if (INT.test(fs[m - 1].trim()) && right && /^[+-]?\d/.test(right) && right.indexOf(".") < 0) {
+              bad.push("\"" + fs[m - 1].trim() + "," + fs[m].trim().slice(0, 12) + "\" may be a decimal comma; use points, semicolons between fields, or a comma and a space");
+              break;
+            }
+          }
+        }
+        // Four whole numbers separated by commas ("0, 20, 0, 10") are two decimal-comma values
+        // as plausibly as effect 0, SE 20 and a label "0, 10": refused, not guessed (Codex review).
+        const intField = m => m < fs.length && !s.quoted[m] && INT.test(fs[m].trim());
+        // Only real commas between the fields count ("1 2 2001 2020" is effect 1, SE 2 and a label).
+        // Only a bare comma (no space) can be a decimal comma; "0, 20" is two fields by the stated grammar.
+        const commaBefore = m => { const t = line.slice(s.starts[m - 1], s.starts[m]); const i = t.lastIndexOf(","); return i >= 0 && !/\s/.test(t.slice(i)); };
+        if (!bad.length && s.sep === "," && ((fs.length >= 4 && [0, 1, 2, 3].every(intField) && [1, 2, 3].every(commaBefore))
+          || (fs.length === 3 && [0, 1].every(intField) && [1, 2].every(commaBefore) && !s.quoted[2] && /^[+-]?\d+\s*,\s*[+-]?\d+$/.test(fs[2].trim())))) {
+          bad.push("four whole numbers separated by commas may be decimal commas; use points (0.20, 0.10), separate with semicolons (0,20;0,10), or quote the label");
+        }
+        // The stated rule in full: an effect and SE that are whole numbers joined by a bare comma
+        // ("0,20") are refused under comma or space separation, whatever follows (Codex review).
+        if (!bad.length && s.sep === "," && fs.length >= 2 && [0, 1].every(intField) && commaBefore(1)) {
+          bad.push("\"" + fs[0].trim() + "," + fs[1].trim() + "\" may be a decimal comma; use points (0.20), separate with semicolons (0,20;0,10), or a comma and a space (0, 20)");
+        }
+        if (bad.length) errors.push("Line " + ln + ": " + bad.join("; "));
+        else rows.push({ te, se });
+      });
+      if (errors.length) csvRefuse(errors);
+      return rows;
     }
 
     // --- fixed-effect (inverse-variance) mean ---
@@ -326,11 +510,37 @@
 
     function run() {
       const text = document.getElementById("src").value;
-      const alpha = parseFloat(document.getElementById("alpha").value) || 0.10;
       const tfEst = document.getElementById("tf-est").value;
-      const rows = parseTable(text);
-      _lastRows = rows;
       const warnSlot = document.getElementById("warn-slot");
+      // A refusal computes nothing and leaves no earlier result, plot, export or validator rows behind.
+      const refuseRun = (msg) => {
+        const esc = String(msg).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        warnSlot.innerHTML = `<div class="note" role="alert"><strong>Refused:</strong> ${esc}</div>`;
+        document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Correct the input above and run again.</td></tr>`;
+        document.getElementById("funnel").innerHTML = "";
+        _lastRows = []; _lastPET = null; _lastPEESE = null; _lastFE = null; _validatorStudies = null;
+      };
+      // PET significance threshold, read strictly. It was parseFloat(...) || 0.10: 5 (a
+      // percentage typed as a number) ran as alpha = 5, and 0 or an empty box became 0.10.
+      const alphaText = String(document.getElementById("alpha").value).trim();
+      // Exponent notation (1e-1) is a complete number too; main accepted it (Codex review).
+      const alpha = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(alphaText) ? Number(alphaText) : NaN;
+      if (!(alpha > 0 && alpha <= 0.5)) {
+        return refuseRun(alphaText === ""
+          ? "The PET significance threshold is empty or not a number. Type a proportion above 0 and at most 0.5, e.g. 0.10. Nothing was computed."
+          : (alpha > 0.5 && alpha < 100
+            ? `A PET significance threshold of ${alphaText} is not a proportion. For ${alphaText}% type ${alpha / 100}. Nothing was computed.`
+            : `The PET significance threshold must be above 0 and at most 0.5 (you typed ${alphaText}), e.g. 0.10. Nothing was computed.`));
+      }
+      // Rows that cannot be read (a decimal comma under comma delimiters, a shifted label, an
+      // SE of 0) refuse the run with their line numbers; they were split on commas and spaces
+      // and "0,20 0,10" became effect 0, SE 20.
+      let rows;
+      try { rows = parseTable(text); } catch (e) {
+        if (!e.csvErrors) throw e;
+        return refuseRun(e.message);
+      }
+      _lastRows = rows;
       warnSlot.innerHTML = "";
       if (rows.length < 5) {
         warnSlot.innerHTML = `<div class="note" role="note"><strong>Note:</strong> publication-bias diagnostics have very low power with k &lt; 10.</div>`;
