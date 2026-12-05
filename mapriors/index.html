@@ -676,6 +676,44 @@ function normalQuantile(p) {
   q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
 }
 
+// Student-t quantile qt(p, df) for p in (0.5, 1), integer or real df > 0. Closed forms for df = 1, 2; otherwise the
+// upper tail P(T > x) = I_{df/(df+x^2)}(df/2, 1/2) / 2 (MAPEngine's incomplete beta) is solved by safeguarded Newton.
+function studentTQuantile(p, df) {
+  if (!(df > 0) || !(p > 0 && p < 1)) return NaN;
+  if (p < 0.5) return -studentTQuantile(1 - p, df);
+  if (p === 0.5) return 0;
+  if (df === 1) return Math.tan(Math.PI * (p - 0.5));
+  if (df === 2) return (2 * p - 1) / Math.sqrt(2 * p * (1 - p));
+  const E = MAPEngine, a = 1 - p;
+  const upper = x => E.incompleteBeta(df / (df + x * x), df / 2, 0.5) / 2;
+  const logc = E.logGamma((df + 1) / 2) - E.logGamma(df / 2) - 0.5 * Math.log(df * Math.PI);
+  const dens = x => Math.exp(logc - (df + 1) / 2 * Math.log1p(x * x / df));
+  let lo = 0, hi = Math.max(1, E.normalQuantile(p));
+  while (upper(hi) > a) { lo = hi; hi *= 2; if (hi > 1e12) return Infinity; }
+  let x = (lo + hi) / 2;
+  for (let i = 0; i < 200; i++) {
+    const f = upper(x) - a;                      // decreasing in x
+    if (f > 0) lo = x; else hi = x;
+    let y = x + f / dens(x);                      // Newton step on upper(x) = a
+    if (!(y > lo && y < hi)) y = (lo + hi) / 2;
+    if (Math.abs(y - x) <= 1e-15 * Math.max(1, Math.abs(x))) return y;
+    x = y;
+  }
+  return x;
+}
+
+// Frequentist prediction interval for a new study's true effect from a random-effects pool:
+// mu +/- qt(1 - (1 - level)/2, k - 1) * sqrt(tau2 + SE(mu)^2) (Higgins, Thompson & Spiegelhalter 2009;
+// Cochrane Handbook v6.5, 10.10.4.3). Undefined (null) for k < 2. This is what metafor
+// predict(rma(..., test = "t")) returns.
+function freqPredictionInterval(mu, se, tau2, k, level) {
+  if (!(k >= 2) || ![mu, se, tau2, level].every(Number.isFinite) || se < 0 || tau2 < 0 || !(level > 0 && level < 1)) return null;
+  const df = k - 1;
+  const crit = studentTQuantile(1 - (1 - level) / 2, df);
+  const half = crit * Math.sqrt(tau2 + se * se);
+  return { lower: mu - half, upper: mu + half, df, crit };
+}
+
 function escapeHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }
@@ -2944,7 +2982,8 @@ yi <- c(${yiStr})
 vi <- c(${viStr})
 res_reml <- rma(yi, vi, method="REML", control=list(threshold=1e-10, maxiter=1000))  # to convergence, like the page (default threshold 1e-5 stops short)
 res_dl <- rma(yi, vi, method="DL")
-pred <- predict(res_reml, level=${100 * confLevel})
+res_t <- rma(yi, vi, method="REML", test="t", control=list(threshold=1e-10, maxiter=1000))  # same REML fit; test="t" makes predict() use qt(k-1)
+pred <- predict(res_t, level=${100 * confLevel})
 pi_lb <- if (!is.null(pred$pi.lb)) pred$pi.lb else pred$cr.lb
 pi_ub <- if (!is.null(pred$pi.ub)) pred$pi.ub else pred$cr.ub
 cat(paste(
@@ -2971,11 +3010,13 @@ cat(paste(
       const rDL = { mu: vals[4], tau2: vals[5], se_mu: vals[6], I2: vals[7] };
       const rPred = { lower: vals[8], upper: vals[9] };
 
-      // Frequentist predictive interval of the REML pool: mu +/- z*sqrt(tau2 + se^2), the same z-based
-      // interval metafor predict() returns for a default (test="z") fit, at the same level.
-      const z = normalQuantile(1 - (1 - confLevel) / 2);
-      const jsPredLower = pool.mu - z * pool.map_se;
-      const jsPredUpper = pool.mu + z * pool.map_se;
+      // Frequentist prediction interval of the REML pool: mu +/- qt(k-1)*sqrt(tau2 + se^2), the interval metafor
+      // predict() returns for a test="t" fit (R code above), at the same level. (A z-based interval here equals the
+      // confidence interval whenever tau2 = 0, and is far too narrow for small k.)
+      const jsPred = freqPredictionInterval(pool.mu, pool.se_mu, pool.tau2, pool.yi.length, confLevel);
+      if (!jsPred) throw new Error('prediction interval undefined (needs k >= 2 and finite pool estimates)');
+      const jsPredLower = jsPred.lower;
+      const jsPredUpper = jsPred.upper;
 
       // Build comparisons
       const comparisons = [];
@@ -2988,9 +3029,10 @@ cat(paste(
       // The page's I2 is Q-based, 100*max(0,(Q-(k-1))/Q) (0 when Q <= k-1), which is metafor's DL I2 (not its REML I2).
       comparisons.push({ label: 'I2 (Q-based, = DL)', js: pool.I2, r: rDL.I2, tol: 0.1 });
 
-      // REML-pool predictive interval vs R predict() prediction interval, same level
-      comparisons.push({ label: 'REML pred lower' + scaleLabel, js: jsPredLower, r: rPred.lower, tol: 0.05 });
-      comparisons.push({ label: 'REML pred upper' + scaleLabel, js: jsPredUpper, r: rPred.upper, tol: 0.05 });
+      // REML-pool prediction interval (t, k-1 df) vs R predict(test="t"), same level. Same formula on both sides, so
+      // the tolerance is that of mu/SE (the former 0.05 could not tell a z interval from a t interval at k = 8).
+      comparisons.push({ label: 'REML pred lower, t(k-1)' + scaleLabel, js: jsPredLower, r: rPred.lower, tol: 1e-4 });
+      comparisons.push({ label: 'REML pred upper, t(k-1)' + scaleLabel, js: jsPredUpper, r: rPred.upper, tol: 1e-4 });
 
       // DL cross-check (informational)
       // Compute JS DL for comparison
@@ -3037,7 +3079,8 @@ cat(paste(
       const allMatch = matchCount === totalCount;
       html += `<div class="webr-summary ${allMatch ? 'pass' : 'fail'}">
         ${allMatch ? 'PASS' : 'DISCREPANCIES'}: ${matchCount}/${totalCount} frequentist-pool metrics match R metafor${posteriorMode ? ' (the RBesT-model posterior is not part of this check)' : ''}
-        (tolerance: 1e-4 for mu/SE, 1e-3 for tau2, 0.1 for I2, 0.05 for predictive CI)
+        (tolerance: 1e-4 for mu/SE and the prediction interval, 1e-3 for tau2, 0.1 for I2).
+        Prediction interval: mu &plusmn; t<sub>${jsPred.df}</sub> &times; &radic;(&tau;&sup2; + SE&sup2;), t quantile ${jsPred.crit.toFixed(4)} with k &minus; 1 = ${jsPred.df} df
       </div>`;
 
       results.innerHTML = html;
