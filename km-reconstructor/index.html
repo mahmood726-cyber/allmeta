@@ -347,6 +347,10 @@
               lost.map(a => a.t).join(", ") + "; anchors are not changed silently. Check the anchors, or choose the heuristic method.");
           }
           ipd = AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, maxy).ipd;
+          // IPDfromKM can return more subjects than the cohort at time 0 (R: 32 from 29 on some steep curves);
+          // that is impossible, so the page refuses rather than show it
+          if (ipd.length > risk[0].n) throw new Error("the reconstruction gives " + ipd.length + " subjects from a cohort of " +
+            risk[0].n + " at time " + risk[0].t + " (R IPDfromKM gives the same); check the curve and the at-risk table");
         }
       } catch (e) {
         IPD = []; _lastKM = { _schema: "km-reconstructor-results-v1", refused: true, error: String(e && e.message || e) };
