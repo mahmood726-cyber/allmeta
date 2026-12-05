@@ -2499,7 +2499,7 @@ cat("This static copy does not compare anything with the page's results.
 
                     </div>
 
-                    <button class="btn btn-primary" onclick="copyValidationCode()" style="margin-top: 1rem;">
+                    <button class="btn btn-primary" id="copyRValidationCodeBtn" onclick="copyValidationCode()" style="margin-top: 1rem;">
 
                         Copy R Code
 
@@ -61268,14 +61268,33 @@ function ipdBuildRValidationScript() {
     return L.join('\n') + '\n';
 }
 
+// null after a successful build; the error message after a failed one (Copy R Code then copies nothing)
+var ipdRValidationError = null;
+
 function ipdRefreshRValidationCode() {
     var codeBlock = document.getElementById('rValidationCode');
     if (!codeBlock) return null;
+    var btn = document.getElementById('copyRValidationCodeBtn');
     try {
         codeBlock.textContent = ipdBuildRValidationScript();
+        ipdRValidationError = null;
+        if (btn) { btn.disabled = false; btn.removeAttribute('aria-disabled'); btn.title = ''; }
     } catch (e) {
-        // keep the static copy, which says it compares nothing, rather than show a half-built script
+        // B5: the catch used to keep whatever the <pre> held, which after one successful build is the PREVIOUS
+        // analysis's script, so a script that does not match the current analysis could be copied. Replace it with a
+        // notice that holds no numbers and no comparisons, and stops if it is run in R anyway; disable Copy R Code.
+        var msg = String((e && e.message) || e || 'unknown error').replace(/[\r\n]+/g, ' ').slice(0, 300);
+        ipdRValidationError = msg;
         if (typeof console !== 'undefined') console.error('R validation script not generated:', e);
+        codeBlock.textContent = [
+            '# IPD Meta-Analysis Pro: the R check script was NOT generated for the current state of the page.',
+            '# Error: ' + msg,
+            '# No script is shown, so nothing here can be taken for a check of the current results. Rerun the',
+            '# analysis and reopen Help > R Validation Code; if this notice stays, please report the error above.',
+            'stop("IPD Meta-Analysis Pro: the R check script was not generated (see the error in the comments above)")',
+            ''
+        ].join('\n');
+        if (btn) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); btn.title = 'The R check script was not generated: ' + msg; }
     }
     return codeBlock;
 }
@@ -61283,6 +61302,11 @@ function ipdRefreshRValidationCode() {
 function copyValidationCode() {
 
     const codeBlock = ipdRefreshRValidationCode();
+
+    if (codeBlock && ipdRValidationError !== null) {
+        showNotification('R validation code not copied: the script was not generated (' + ipdRValidationError + ')', 'error');
+        return;
+    }
 
     if (codeBlock) {
 
