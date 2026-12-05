@@ -219,6 +219,25 @@ test('(5) links that survive only collectively are links; links rounded away are
   assert.equal(bad.length, 0, bad.join('\n'));
 });
 
+// Codex review round 3 of PR #827: the diagonal's rounding error need not come from the reference link. A-B (weight 1),
+// B-C (weight 2^52) and four B-C rows of weight 0.25: the 0.25s round away from the B and C diagonals AND from the B-C
+// off-diagonal, so the computed block is [[2^52 + 1, -2^52], [-2^52, 2^52]] with determinant 2^52 and its reference
+// link (1) intact. Comparing the diagonal's total rounding error (-1) with the reference weight (1) refused it. Main fits
+// it exactly: B = C = 0, D = 1.25, Q = 0.125.
+test('(5) rounding lost from non-reference links does not cut the reference link (Codex round 3)', () => {
+  const rows = [{ trtA: 'A', trtB: 'B', yi: 0, sei: 1 }, { trtA: 'B', trtB: 'C', yi: 0, sei: 2 ** -26 }]
+    .concat(Array.from({ length: 4 }, () => ({ trtA: 'B', trtB: 'C', yi: 0, sei: 2 })))
+    .concat([{ trtA: 'A', trtB: 'D', yi: 1, sei: 1 }, { trtA: 'A', trtB: 'D', yi: 1.5, sei: 1 }]);
+  const bad = [];
+  for (const s of [1e-8, 2 ** -26, 1, 2 ** 26, 1e8]) {
+    const f = N.AlmMultiplicativeNMA.fit(rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), ['A', 'B', 'C', 'D']);
+    if (!f.ok) { bad.push(`x${s} refused: ${f.error}`); continue; }
+    if (s === 1e-8 || s === 1e8) continue;   // exact answer asserted where scaling is exact
+    [['B', 0], ['C', 0], ['D', 1.25]].forEach(([t, v]) => { if (Math.abs(f.effects[t].estimate / s - v) > 1e-12) bad.push(`x${s} ${t} = ${f.effects[t].estimate / s}`); });
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
+
 // agy review of PR #827 (B2): a bridge whose weight is 0 (SE 1e160: SE^2 overflows) or is rounded away next to the other
 // weights (SE 1e152 at x1e-8: weight 1e-304) leaves an EXACTLY singular X'WX; the structural connectivity check counted the
 // row anyway and rounding noise passed the pivot test (inv[0][0] ~ 5.6e14). Must be refused at x1e-8, x1, x1e8.
