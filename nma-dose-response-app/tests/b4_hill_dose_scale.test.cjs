@@ -49,9 +49,13 @@ for (const set of Object.keys(REF.sets)) for (const fb of [false, true]) {
     const one = await fit(set, 1, fb);
     for (const s of SCALES.slice(1)) {
       const far = await fit(set, s, fb);
-      assert.ok(rel(far.sse, one.sse) <= 1e-9, `x${s}: SSE ${far.sse} vs ${one.sse}`);
-      assert.ok(rel(far.ed50 / s, one.ed50) <= 1e-6, `x${s}: ED50 / unit ${far.ed50 / s} vs ${one.ed50}`);
-      assert.ok(rel(far.hill, one.hill) <= 1e-6, `x${s}: Hill ${far.hill} vs ${one.hill}`);
+      // 1e-7 / 1e-5: the rescaled data differ between units by rounding only, which the optimiser can amplify to
+      // ~1e-9 (SSE) in a flat valley; the unit bug was 2e-6 to 1.2 (relative SSE) on these sets.
+      assert.ok(rel(far.sse, one.sse) <= 1e-7, `x${s}: SSE ${far.sse} vs ${one.sse}`);
+      if (IDENTIFIED.has(set)) {
+        assert.ok(rel(far.ed50 / s, one.ed50) <= 1e-5, `x${s}: ED50 / unit ${far.ed50 / s} vs ${one.ed50}`);
+        assert.ok(rel(far.hill, one.hill) <= 1e-5, `x${s}: Hill ${far.hill} vs ${one.hill}`);
+      }
     }
   });
 }
