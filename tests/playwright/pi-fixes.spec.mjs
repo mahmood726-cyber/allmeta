@@ -107,8 +107,8 @@ for (const f of PAIRWISE) {
     expect(r, "predictionInterval_Standard not found in the page").not.toBeNull();
     expect(r.df10).toBe(9);
     // The PI uses t with k-1 df and the page's own t quantile. qt(.975, 9) = 2.2621571627982; -optimized and
-    // pairwise-pro-v2_2 carry an older qt() that returns 2.4906 here (24.006 for df = 1): a separate defect of those
-    // two builds, reported as a follow-up and recorded here rather than asserted away.
+    // pairwise-pro-v2_2 returned 2.4906 here (24.006 for df = 1) until fix/pairwise-pro-qt (Pairwiseai/QT_FIX_PROTOCOL.md;
+    // tests/playwright/pairwise-qt.spec.mjs asserts the corrected value against R).
     expect(Math.abs(r.q - r.pageQt9)).toBeLessThan(1e-9);
     console.log(`${f}: df ${r.df10}, page qt(.975, 9) = ${r.pageQt9}${Math.abs(r.pageQt9 - 2.2621571627982) > 1e-6 ? ' (WRONG: R gives 2.2621571627982)' : ''}`);
     expect(r.finite1).toBe(false);
