@@ -122,7 +122,7 @@ optim_best <- function(fn, starts) {
   }
   best
 }
-indep_profile <- function(d, method, Ghat) {
+indep_profile <- function(d, method, Ghat, at = NULL) {
   reml <- method == "REML"; P0 <- mkP(d); p <- P0$p
   perm <- function(ord) { P <- P0; P$st <- lapply(P0$st, function(s) { o2 <- match(s$o, ord); list(o = o2, y = s$y, S = s$S) }); P }
   # global minimum (own optimiser; starts from metafor's G projected to PSD and from a diagonal)
@@ -149,6 +149,13 @@ indep_profile <- function(d, method, Ghat) {
     starts <- c(starts, extra_starts)
     r <- optim_best(fn, starts)
     list(D = r$value - Fhat, par = r$par)
+  }
+  if (!is.null(at)) {                                       # A7 arbiter: profile deviance at given values
+    return(lapply(at, function(it) {
+      if (it$kind == "tau") { j <- it$j + 1; ord <- c(j, setdiff(1:p, j)); mode <- "tau" }
+      else { a <- it$a + 1; b <- it$b + 1; ord <- c(a, b, setdiff(1:p, c(a, b))); mode <- "rho" }
+      c(it, list(D = prof(ord, mode, it$x, list())$D))
+    }))
   }
   solve_bound <- function(ord, mode, lo, hi) {            # D(x) - CUT changes sign on [lo, hi]
     warm <- list()
@@ -184,6 +191,17 @@ out <- list(meta = list(R = R.version.string, metafor = as.character(packageVers
                         jsonlite = as.character(packageVersion("jsonlite")), cut = CUT,
                         generated = format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z"), source_fixture = basename(in_path)),
             datasets = list(), edges = list())
+arb <- Sys.getenv("MVO_ARBITER", "")                         # JSON file: [{grp, id, method, kind, j | a, b, x, label}]
+if (nzchar(arb)) {
+  items <- fromJSON(arb, simplifyVector = FALSE); res <- list()
+  for (it in items) {
+    d <- as_ds(O[[it$grp]][[it$id]]); L <- long_of(d)
+    G <- rma.mv(yi, L$V, mods = ~ 0 + outcome, random = ~ outcome | study, struct = "UN", method = it$method, data = L$dat)$G
+    res[[length(res) + 1]] <- indep_profile(d, it$method, G, at = list(it))[[1]]
+  }
+  writeLines(toJSON(list(meta = out$meta, arbiter = res), auto_unbox = TRUE, digits = NA, na = "null", null = "null"), out_path)
+  quit(save = "no")
+}
 only <- Sys.getenv("MVO_ONLY", "")
 for (grp in c("datasets", "edges")) {
   for (nm in names(O[[grp]])) {
@@ -197,6 +215,8 @@ for (grp in c("datasets", "edges")) {
       Ghat <- if (mf$ok) { L <- long_of(d); rma.mv(yi, L$V, mods = ~ 0 + outcome, random = ~ outcome | study, struct = "UN", method = m, data = L$dat)$G } else diag(0.01, length(d$outcomes))
       ip <- tryCatch(indep_profile(d, m, Ghat), error = function(e) list(ok = FALSE, error = conditionMessage(e)))
       out[[grp]][[nm]][[m]] <- list(metafor = mf, independent = ip)
+      # write after every fit so a long run leaves usable partial output
+      writeLines(toJSON(out, auto_unbox = TRUE, digits = NA, na = "null", null = "null", pretty = FALSE), out_path)
     }
   }
 }
