@@ -65,3 +65,14 @@ for (const method of ['REML', 'ML', 'FE']) {
     }
   });
 }
+
+// Review round 2 of PR #829 (Codex): at 1e14 -+ 1 the variation is 64 ulp, so any ulp-ratio guard refuses it at
+// some offset. Requirement: nothing main fitted is newly refused. Main fitted this (X'X = diag(4, 4)).
+for (const method of ['FE', 'REML', 'ML']) {
+  test(`${method}: covariates 1e14 + [-1,-1,1,1] (fitted by main) are still fitted`, () => {
+    const rows = [[-1, -2], [-1, 2], [1, -2], [1, 2]].map(([dx, yi], i) =>
+      ({ studyId: 'S' + i, trtA: 'A', trtB: 'B', covariate: 1e14 + dx, yi, sei: 1 }));
+    const f = NMR.fit(rows, ['A', 'B'], { method });
+    assert.ok(Math.abs(f.gamma.B.estimate) < 1e-9, `slope ${f.gamma.B.estimate}`);
+  });
+}
