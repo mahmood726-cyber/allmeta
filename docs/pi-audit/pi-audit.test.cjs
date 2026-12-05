@@ -12,6 +12,8 @@ const AU = require('./audit.cjs');
 const { auditFolder } = require('./run-audit.cjs');
 
 // Recorded at the audit run on base 2161cd4b (see RESULTS.md). cls = folder class; flags as named.
+// `was` = the class at 2161cd4b for folders whose PI was fixed afterwards (branch new/pi-fixes); cls is the
+// class now. The classifier, fixtures and planted defects are unchanged by those fixes.
 const EXPECTED = {
   // A1
   'heterogeneity': { cls: 'T_K1' }, 'workbench': { cls: 'T_K1' }, 'correlation-ma': { cls: 'T_K1' }, 'rmst-ma': { cls: 'T_K1' },
@@ -26,7 +28,7 @@ const EXPECTED = {
   // A2 at pre-registration, moved out of scope by amendment A2 (RE fit not displayed as a pooled mean); still recorded
   'gosh': { cls: 'MISSING' }, 'mh-peto': { cls: 'MISSING' },
   // H
-  'HTA': { cls: 'T_K1', k2Missing: true }, 'Pairwiseai': { cls: 'T_K2' }, 'Truthcert1': { cls: 'T_K1' },
+  'HTA': { cls: 'T_K1', k2Missing: true }, 'Pairwiseai': { cls: 'T_K1', was: 'T_K2' }, 'Truthcert1': { cls: 'T_K1' },
   'IPD-Meta-Pro': { cls: 'T_K1' }, 'living-meta': { cls: 'MISSING' },
 };
 
