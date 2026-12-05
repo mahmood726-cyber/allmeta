@@ -96,15 +96,14 @@
   // Every basic parameter must be linked to the reference in the matrix that is actually inverted. A disconnected
   // design is singular EXACTLY, so it is refused structurally rather than by a pivot test, which sees only rounding
   // error (the absolute 1e-14 pivot accepted some disconnected networks at ordinary scale).
-  // Links between basic parameters are the off-diagonal entries (nonzero whenever a positive weight joins them).
-  // The link to the reference is the row's "ground" term: in exact arithmetic X'WX[j][j] equals the weights of j's
-  // non-reference links plus g_j, the summed weight of j's contrasts against the reference. The computed diagonal
-  // carries g_j only if g_j is not swamped by that diagonal's own rounding error e_j = computed - exact sum. If
-  // |e_j| >= g_j (a bridge of weight 1e-304 beside weights of 1e16, or rows of weight 1 each rounded away after a
-  // weight of 2^54) the computed block is, to its last bit, as if the bridge were absent, and is refused (agy review
-  // B2). Both g_j and e_j are measured, not assumed: e_j by replaying X'WX's own summation order against a
-  // compensated (Neumaier) sum, so weights that survive only collectively still count (Codex review round 2), and
-  // no tolerance or unit enters the test.
+  // A = the computed X'WX. Links between basic parameters are its nonzero off-diagonal entries. The link to the
+  // reference is each row's ground term: in exact arithmetic the row sum of A, r_j = A[j][j] + sum_k A[j][k], equals
+  // g_j, the summed weight of j's contrasts against the reference. The COMPUTED row sum r_j (summed exactly enough by
+  // a compensated sum) is the ground the inverted matrix actually carries, whatever rounding did to the diagonal and
+  // the off-diagonals together. j is linked to the reference iff that carried ground is g_j to within less than g_j:
+  // |r_j - g_j| < g_j. A bridge rounded away (weight 1e-304 beside ~1e16, or weight-1 rows added after a weight of
+  // 2^54) leaves r_j as pure rounding residue and is refused (agy review B2); losses shared by the diagonal and an
+  // off-diagonal cancel in r_j and do not cut a surviving link (Codex review rounds 2 and 3). No tolerance or unit.
   function _sumNeumaier(xs) {
     var s = 0, c = 0;
     for (var i = 0; i < xs.length; i++) {
@@ -112,27 +111,24 @@
       c += Math.abs(s) >= Math.abs(xs[i]) ? (s - t) + xs[i] : (xs[i] - t) + s;
       s = t;
     }
-    return { hi: s, lo: c };
+    return s + c;
   }
-  function _connected(X, w) {
-    var n = X.length, p = X[0].length, parent = new Array(p + 1), i, j, k;
+  function _connected(A, X, w) {
+    var n = X.length, p = A.length, parent = new Array(p + 1), i, j, k;
     for (i = 0; i <= p; i++) parent[i] = i;                 // node p = the reference treatment
     function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+    for (j = 0; j < p; j++) for (k = j + 1; k < p; k++) if (A[j][k] !== 0) parent[find(k)] = find(j);
     for (j = 0; j < p; j++) {
-      var terms = [], ground = [], diag = 0;
+      var ground = [];
       for (i = 0; i < n; i++) {
         if (X[i][j] === 0) continue;
-        var wi = X[i][j] * w[i] * X[i][j];                  // the exact term X'WX accumulates (X is +-1)
-        diag += wi; terms.push(wi);
-        var other = -1;
-        for (k = 0; k < p; k++) if (k !== j && X[i][k] !== 0) other = k;
-        if (other < 0) ground.push(wi);                     // a contrast against the reference
-        else parent[find(other)] = find(j);                 // a link between basic parameters
+        var nz = 0;
+        for (k = 0; k < p; k++) if (X[i][k] !== 0) nz++;
+        if (nz === 1) ground.push(w[i]);                     // a contrast against the reference
       }
       if (!ground.length) continue;
-      var ex = _sumNeumaier(terms), g = _sumNeumaier(ground);
-      var err = (diag - ex.hi) - ex.lo, gv = g.hi + g.lo;
-      if (Math.abs(err) < gv) parent[find(j)] = find(p);
+      var g = _sumNeumaier(ground), r = _sumNeumaier(A[j]);
+      if (Math.abs(r - g) < g) parent[find(j)] = find(p);
     }
     for (i = 0; i < p; i++) if (find(i) !== find(p)) return false;
     return true;
@@ -149,12 +145,12 @@
         throw new Error("contrast " + (i + 1) + ": sampling variance " + v[i] + (tau2 ? " + tau2 " + tau2 : "") +
           " is outside the double-precision range (weight " + w[i] + "); rescale the effects and SEs");
     }
-    if (!_connected(X, w)) throw new Error("singular network design (is the network connected?)");
     var XtWX = zeros(p, p), XtWy = new Array(p).fill(0);
     for (i = 0; i < n; i++) for (j = 0; j < p; j++) {
       XtWy[j] += X[i][j] * w[i] * y[i];
       for (k = 0; k < p; k++) XtWX[j][k] += X[i][j] * w[i] * X[i][k];
     }
+    if (!_connected(XtWX, X, w)) throw new Error("singular network design (is the network connected?)");
     var cov = inverse(XtWX);
     var beta = matVec(cov, XtWy);
     var Q = 0;
