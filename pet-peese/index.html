@@ -237,8 +237,10 @@
         else if (!(se > 0)) bad.push("SE must be greater than 0");
         // "0,18,0,12" under commas: effect 0, SE 18 and a label "0,12" that starts with a
         // number. A whole number before a numeric unquoted label is a decimal comma read as a
-        // separator, so it is refused rather than guessed ("0.18, 0.12, 2001" is read).
+        // separator, so it is refused rather than guessed. Only a comma glued between digits
+        // (outside quotes) can be a decimal comma: "0.18, 0.12, 2001" and "1 0.1 2001" are read.
         if (!bad.length && s.sep === "," && fs.length > 2 && !s.quoted[2] && /^[+-]?\.?\d/.test(fs[2].trim())
+          && /\d,\d/.test(line.replace(/"(?:[^"]|"")*("|$)/g, ""))
           && (!/[.eE]/.test(fs[0]) || !/[.eE]/.test(fs[1]))) {
           bad.push("a whole number followed by a number in the label looks like a decimal comma; use points (0.18, 0.12), separate with semicolons (0,18;0,12), or quote the label");
         }
