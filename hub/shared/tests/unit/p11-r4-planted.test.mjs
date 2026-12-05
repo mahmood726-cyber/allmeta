@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build, cases, stateFor } from './p11-r4-cases.mjs';
-import { definitions, runR } from './p11-r4-review-support.mjs';
+import { definitions, rSkip, runR } from './p11-r4-review-support.mjs';
 
 function localOptimizer(script) {
   // Plant a single-start local search at the boundary, not an unavailable
@@ -25,7 +25,7 @@ for (const [id, field] of [
   ['shallow-interior-beats-boundary', 'full.tau2'],
   ['shallow-interior-beats-boundary-deletion-exclusion', 'excl.tau2']
 ]) {
-  test(`P11-R4 mode plant: local optimizer fails ${id} app-value assertions`, () => {
+  test(`P11-R4 mode plant: local optimizer fails ${id} app-value assertions`, { skip: rSkip }, () => {
     const c = cases.find(c => c.id === id);
     const run = runR(localOptimizer(build(stateFor(c))));
     assert.equal(run.status, 1, run.output);
@@ -34,14 +34,14 @@ for (const [id, field] of [
   });
 }
 
-test('P11-R4 mode control: local optimizer still reproduces the ordinary case', () => {
+test('P11-R4 mode control: local optimizer still reproduces the ordinary case', { skip: rSkip }, () => {
   const c = cases.find(c => c.id === 'ordinary');
   const run = runR(localOptimizer(build(stateFor(c))));
   assert.equal(run.status, 0, run.output);
   assert.match(run.output, /ALL 176\/176 app values reproduced/);
 });
 
-test('P11-R4 metadata plant: returning the uncorrected fixed-tau2 object fails the parameter-count assertion', () => {
+test('P11-R4 metadata plant: returning the uncorrected fixed-tau2 object fails the parameter-count assertion', { skip: rSkip }, () => {
   const c = cases.find(c => c.id === 'ordinary');
   const script = definitions(build(stateFor(c)));
   const start = script.indexOf('  model <- do.call(metafor::rma.uni, args)\n');

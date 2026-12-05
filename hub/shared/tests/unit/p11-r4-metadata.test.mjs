@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { build, cases, stateFor } from './p11-r4-cases.mjs';
-import { definitions, runR } from './p11-r4-review-support.mjs';
+import { definitions, rSkip, runR } from './p11-r4-review-support.mjs';
 
 const fixture = new URL('./p11-r4-metadata-reference.json', import.meta.url);
 const reference = () => JSON.parse(readFileSync(fixture, 'utf8'));
@@ -20,7 +20,7 @@ test('P11-R4 metadata control: native estimated-model reference records inputs a
 });
 
 for (const c of cases) {
-  test(`P11-R4 metadata plant: ${c.id} counts estimated tau2 in full and subset models`, () => {
+  test(`P11-R4 metadata plant: ${c.id} counts estimated tau2 in full and subset models`, { skip: rSkip }, () => {
     const script = definitions(build(stateFor(c))) + `
 check <- function(y, v, slab) {
   selected <- fit(y, v, slab)
@@ -45,7 +45,7 @@ for (i in seq_along(dat$yi)) check(dat$yi[-i], dat$vi[-i], dat$study[-i])
 }
 
 for (const id of ['ordinary', 'three-study', 'ties', 'zero']) {
-  test(`P11-R4 criteria plant: ${id} full and excluded model criteria match native estimated fits`, () => {
+  test(`P11-R4 criteria plant: ${id} full and excluded model criteria match native estimated fits`, { skip: rSkip }, () => {
     const c = cases.find(c => c.id === id);
     const ex = c.excluded.length ? `c(${c.excluded.map(i => i+1).join(',')})` : 'integer(0)';
     const run = runR(definitions(build(stateFor(c))) + `

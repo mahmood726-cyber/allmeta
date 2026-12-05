@@ -4,7 +4,13 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-function rscript() {
+// Native R runs the exported scripts. Locate it like hub/shared/tests/_cumsub_rscript.mjs:
+// RSCRIPT, then PATH, then the standard Windows installation. A host without R
+// (the ubuntu all-node-unit-tests job) registers these tests as visibly SKIPPED
+// with this reason, never as passes; R without metafor still fails.
+export function findRscript() {
+  const env = process.env.RSCRIPT;
+  if (env && existsSync(env)) return env;
   const probe = spawnSync('Rscript', ['--version'], { encoding: 'utf8', windowsHide: true });
   if (!probe.error && probe.status === 0) return 'Rscript';
   const directory = 'C:/Program Files/R';
@@ -14,11 +20,14 @@ function rscript() {
       if (existsSync(exe)) return exe;
     }
   }
-  throw new Error('Native Rscript with metafor is required');
+  return null;
 }
-const executable = rscript();
+export const executable = findRscript();
+export const rSkip = executable ? false
+  : 'native Rscript not found (set RSCRIPT); the exported R script was NOT executed on this host';
 
 export function runR(script) {
+  assert.ok(executable, rSkip);
   const dir = mkdtempSync(join(tmpdir(), 'p11-r4-review-'));
   const path = join(dir, 'analysis.R');
   writeFileSync(path, script);
