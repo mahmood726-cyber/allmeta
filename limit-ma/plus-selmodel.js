@@ -7,7 +7,7 @@
  * its one-sided p-value.
  *
  * Step-function likelihood (one-sided, alternative="greater"; matches metafor::selmodel
- * type="stepfun"): for study i with effect yᵢ, sampling variance vᵢ, the test p-value is
+ * type="stepfun"; opts.alternative="less" fits the mirror image, see fit): for study i with effect yᵢ, sampling variance vᵢ, the test p-value is
  * pᵢ = 1 − Φ(yᵢ/√vᵢ). With cutpoints `steps` (ascending p), interval j carries weight δⱼ
  * (δ₁ = 1 for the most-significant interval). With ηᵢ² = vᵢ + τ²:
  *     ℓᵢ = log δ_{j(i)} + log φ(yᵢ; μ, ηᵢ²) − log Aᵢ,
@@ -115,13 +115,24 @@
   // ML fit; opts.method controls starting values only. opts.start/optimize
   // permit an independently validated parent and deterministic optimizer.
   // Fit. opts: { steps:[0.025], method:'ML' (τ² estimator for the unadjusted ref) }.
-  // Returns { mu, se, tau2, delta:[1,...], LRT, LRTdf, LRTp, unadjusted:{mu,tau2} }.
+  // Returns { mu, se, tau2, delta:[1,...], LRT, LRTdf, LRTp, unadjusted:{mu,tau2}, alternative }.
+  // opts.alternative: "greater" (default; selection for significantly POSITIVE effects,
+  // p = 1 − Φ(y/√v)) or "less" (selection for significantly NEGATIVE effects,
+  // p = Φ(y/√v)), as metafor::selmodel(alternative=). "less" on y is exactly
+  // "greater" on −y with μ negated (τ², δ, logLik, SE and LRT unchanged), so the
+  // "less" fit runs the same validated likelihood on the mirrored effects.
   function fit(yi, vi, opts) {
     opts = opts || {};
+    var alternative = opts.alternative === undefined ? "greater" : opts.alternative;
+    if (alternative !== "greater" && alternative !== "less") throw Error("invalid-selection-alternative");
+    var sign = alternative === "less" ? -1 : 1;
+    if (sign < 0) yi = yi.map(function (y) { return -y; });
     var steps = (opts.steps || [0.025]).slice().sort(function (a, b) { return a - b; });
     var nInt = steps.length + 1, nDelta = nInt - 1; // δ_2..δ_nInt estimated
     // Unadjusted ML start (μ, τ²) via ma-core REML/ML pool (use ML-ish: PM≈ML start ok).
-    var start = opts.start || (global.AlmMaCore ? global.AlmMaCore.pool(yi, vi, { method: opts.method || "ML" })
+    // A caller-supplied start is on the entered scale; mirror its μ with the effects.
+    var start = opts.start ? { mu: sign * opts.start.mu, tau2: opts.start.tau2 }
+      : (global.AlmMaCore ? global.AlmMaCore.pool(yi, vi, { method: opts.method || "ML" })
       : { mu: yi.reduce(function (a, b) { return a + b; }, 0) / yi.length, tau2: 0 });
     var mu0 = start.mu, t20 = opts.optimize ? start.tau2 + .001 : Math.max(1e-6, start.tau2);
     // Parameterise: [μ, log τ², log δ_2 ...]. Objective in that space.
@@ -155,9 +166,9 @@
     var unadj = _fitUnadjusted(yi, vi, mu0, t20);
     var LRT = 2 * (llSel - unadj.ll);
     return {
-      mu: u.mu, se: se, tau2: u.tau2, delta: u.delta, logLik: llSel,
+      mu: sign * u.mu, se: se, tau2: u.tau2, delta: u.delta, logLik: llSel,
       LRT: LRT, LRTdf: nDelta, LRTp: 1 - _chi2cdf(Math.max(0, LRT), nDelta),
-      unadjusted: { mu: unadj.mu, tau2: unadj.tau2 },
+      unadjusted: { mu: sign * unadj.mu, tau2: unadj.tau2 }, alternative: alternative,
     };
   }
 
