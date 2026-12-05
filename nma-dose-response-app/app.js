@@ -8280,13 +8280,24 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // root searches double the upper bound until the sign changes (y'P(t)y and the REML score fall to 0 and
     // below as t grows, so a bracket exists for finite data); without a sign change there is no estimate
     const noRoot = () => { if (info) info.notEstimable = 'no root bracketed'; return NaN; };
+    // [B4] Bisection to a RELATIVE width. tau2 carries the squared unit of the outcome, so an absolute stop
+    // (hi - lo <= 1e-16 * max(1, hi)) returned a tau2 below ~1e-14 with few or no correct digits (effects in
+    // units x1e-8 gave 2.8e-17 for a root of 5.3e-19). The root is > 0 here (the function is positive at 0),
+    // so halving from [0, hi] reaches it in about log2(hi / root) steps; then 52 more fix every bit.
+    const bisect = (above, lo, hi) => {
+      for (let it = 0; it < 2200 && hi - lo > 4 * Number.EPSILON * hi; it += 1) {
+        const mid = lo + (hi - lo) / 2;
+        if (mid <= lo || mid >= hi) break;
+        if (above(mid)) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    };
     const rootQ = () => {            // PM / EB: y'P(t2)y = k - p
       if (rss(0) <= k - p) return 0;
-      let lo = 0; let hi = 1;
+      let hi = 1;
       while (rss(hi) > k - p && hi < 1e300) hi *= 2;
       if (!(rss(hi) <= k - p)) return noRoot();
-      for (let it = 0; it < 400 && hi - lo > 1e-16 * Math.max(1, hi); it += 1) { const mid = (lo + hi) / 2; if (rss(mid) > k - p) lo = mid; else hi = mid; }
-      return (lo + hi) / 2;
+      return bisect(t => rss(t) > k - p, 0, hi);
     };
     if (method === "dl") return dl();
     if (method === "pm" || method === "eb") return rootQ();
@@ -8299,11 +8310,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (method === "reml") {      // root of the restricted-likelihood score y'PPy - tr(P); 0 if the score is negative at 0
       const score = t2 => { const { P, Py } = projQ(t2); return Py.reduce((a, b) => a + b * b, 0) - trace(P); };
       if (score(0) <= 0) return 0;
-      let lo = 0; let hi = 1;
+      let hi = 1;
       while (score(hi) > 0 && hi < 1e300) hi *= 2;
       if (!(score(hi) <= 0)) return noRoot();
-      for (let it = 0; it < 400 && hi - lo > 1e-16 * Math.max(1, hi); it += 1) { const mid = (lo + hi) / 2; if (score(mid) > 0) lo = mid; else hi = mid; }
-      return (lo + hi) / 2;
+      return bisect(t => score(t) > 0, 0, hi);
     }
     return dl();
   }
