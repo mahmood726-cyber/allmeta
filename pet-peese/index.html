@@ -178,7 +178,10 @@
         // do not count here; followed by a word ("0,1\tSmith") they can only be effect 0, SE 1.
         const lead = /^\s*([^\s;,"]+)(\s*,\s*|\s+)([^\s;,"]+)(?=([\s,]|$))/.exec(line);
         const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, WHOLE = /^[+-]?\d+$/;
+        // Two tabs between the leading numbers are an empty column ("0.2\t\t2001": no SE, label
+        // 2001), not one separator; such a line is split on tabs and refused (Codex review).
         const numLead = !!lead && PLAIN.test(lead[1]) && PLAIN.test(lead[3])
+          && (lead[2].match(/\t/g) || []).length < 2
           && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4])
             && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)));
         const sep = numLead ? ","
