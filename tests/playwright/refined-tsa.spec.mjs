@@ -14,10 +14,15 @@ async function rerun(page) {
   await ready(page);
 }
 
-test("example runs, RTSA conventions give RTSA's information size, refusal clears results, living update", async ({ page }) => {
+function watch(page) {
   const errors = [];
   page.on("console", (m) => { if (m.type() === "error" && !IGNORABLE.some((r) => r.test(m.text()))) errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(String(e)));
+  return errors;
+}
+
+test("example runs; RTSA conventions give RTSA's information size; a refused input clears the results", async ({ page }) => {
+  const errors = watch(page);
   await page.goto("/refined-tsa/index.html");
   await ready(page);
   await expect(page.locator("#looks tbody tr")).toHaveCount(16);
@@ -38,6 +43,14 @@ test("example runs, RTSA conventions give RTSA's information size, refusal clear
   await expect(page.locator("#status")).toContainText("Not computed");
   await expect(page.locator("#looks tbody tr")).toHaveCount(0);
   expect(await page.evaluate(() => window.__refinedTsaLast)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test("living update: adding a trial keeps earlier boundaries", async ({ page }) => {
+  test.setTimeout(900_000);   // the lock and the update each recompute the analysis on the main thread
+  const errors = watch(page);
+  await page.goto("/refined-tsa/index.html");
+  await ready(page);
 
   // living update: lock at 10 trials, add one, earlier boundaries unchanged
   await page.fill("#src", [
