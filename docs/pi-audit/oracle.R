@@ -29,10 +29,11 @@ for (nm in names(fixtures)) {
   entry <- list(k = k, yi = f$yi, vi = f$vi, fits = list())
   if (k >= 2) {
     for (m in c("DL", "REML", "PM")) {
-      fit <- rma(yi = f$yi, vi = f$vi, method = m, test = "z")
+      ctl <- list(threshold = 1e-12, maxiter = 10000, tol = 1e-12)  # tight convergence (defaults stop near 1e-5)
+      fit <- rma(yi = f$yi, vi = f$vi, method = m, test = "z", control = ctl)
       mu <- num(fit$beta[1]); se <- num(fit$se); t2 <- num(fit$tau2)
       sp <- sqrt(t2 + se^2)
-      fitk <- rma(yi = f$yi, vi = f$vi, method = m, test = "t")
+      fitk <- rma(yi = f$yi, vi = f$vi, method = m, test = "t", control = ctl)
       pk <- predict(fitk)
       pz <- predict(fit)
       entry$fits[[m]] <- list(

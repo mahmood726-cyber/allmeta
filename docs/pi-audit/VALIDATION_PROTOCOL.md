@@ -142,4 +142,24 @@ folders listed by kind with their count, so the 127 add up. Observations on C/D/
 show a PI (df or quantile) are reported as notes, not classified.
 
 ## Amendments
-(none yet)
+
+**A1 (reference).** The R on pc2 reports metafor **5.2.1** (not 5.0.1 as written in 4.2); the
+version is recorded in `fixtures/reference.json`. At first run the REML and PM references differed
+from every page by up to 3e-4 on F2 because metafor's default convergence threshold stops near
+1e-5; `oracle.R` now fits with `control = list(threshold = 1e-12, maxiter = 10000, tol = 1e-12)`.
+Affects only the secondary R comparison (4.3), never the class.
+
+**A2 (kinds, after the functional probe).** (a) `dosehtml` (Dose Response Pro) is a dose-response
+app: H -> E. (b) `nma-dose-response-app` (NMA Dose Response Studio) is a network dose-response app:
+H -> F. (c) `gosh` and `mh-peto` fit a univariate RE model but never display its pooled mean (gosh
+shows the distribution of subset estimates; mh-peto uses a DL model only inside its fragility
+index): A2 -> new kind **I** (RE fit internal, pooled mean not displayed), out of scope. Their
+functional runs are still recorded in the test. In-scope denominator: 33 -> **29**
+(A1 18, A2 6, H 5). The 127 still add up: N stays 58.
+
+**A3 (class rule).** A page that returns the t_{k-1} PI on every k >= 3 fixture but withholds it at
+k = 2 is classed `T_K1` with the flag `k2Missing` (a conservative display choice, not a wrong
+interval); without this rule `MISSING` on F2 alone would outrank it. Affects proportion-ma and HTA.
+
+**A4 (reporting).** A PI that exists only behind an option that is off by default is classed by
+that option's output and flagged `opt-in` in the table (multiplicative-ma, rare-events-glmm).
