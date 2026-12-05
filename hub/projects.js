@@ -80,6 +80,18 @@ window.HTML_APPS_PROJECTS = [
     tags: ["sequential", "tsa", "alpha-spending", "obrien-fleming", "pocock", "futility"]
   },
   {
+    name: "Refined TSA",
+    folder: "allmeta/refined-tsa",
+    path: "./refined-tsa/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Trial Sequential Analysis",
+    summary: "Refined trial sequential analysis following RTSA 0.2.2: heterogeneity-adjusted required information size estimated from the data (τ², D², I²), binding and non-binding β-spending futility, the TSA-adjusted confidence interval, a t(k−1) prediction interval at every cumulative look, and a living-update workflow (design locked; each new trial adds a look, earlier boundaries kept). A separate page: tsa/ and sequential-ma/ are unchanged.",
+    note: "Compared against RTSA 0.2.2 (metafor 5.2.1, R 4.6.0) and an exact reference written in R, under the pre-registered protocol in refined-tsa/VALIDATION_PROTOCOL.md. References: Wetterslev et al. 2008 (J Clin Epidemiol 61:64-75); Wetterslev et al. 2009 (BMC Med Res Methodol 9:86) on D²; Lan & DeMets 1983.",
+    tags: ["tsa", "rtsa", "required-information-size", "diversity", "futility", "alpha-spending", "living-meta-analysis", "prediction-interval"]
+  },
+  {
     name: "Personalised TE (subgroup shrinkage)",
     featured: true,
     folder: "allmeta/personalised-te",
@@ -104,6 +116,18 @@ window.HTML_APPS_PROJECTS = [
     summary: "Binomial-normal random-effects logistic regression for rare-event meta-analysis. Avoids the +0.5 continuity correction that biases OR pooling toward the null. Both conditional (CM.AL, fast) and unconditional (UM.FS, full-likelihood) variants — 10-point Gauss-Hermite quadrature + damped Newton-Raphson on (θ, log τ).",
     note: "Reference: Stijnen, Hamza, Ozdemir 2010 (Stat Med 29:3046-3067). UM.FS matches metafor::rma.glmm(model='UM.FS') within Hermite precision.",
     tags: ["glmm", "rare-events", "binomial", "stijnen", "zero-cells", "logistic-re"]
+  },
+  {
+    name: "Beta-binomial MA",
+    folder: "allmeta/beta-binomial-ma",
+    path: "./beta-binomial-ma/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Pairwise MA",
+    summary: "Odds-ratio meta-analysis of rare events with the common-ρ beta-binomial model (Kuss 2015), fitted by maximum likelihood in the browser from 2×2 counts. Double-zero studies are kept and no continuity correction is used; Wald and profile-likelihood confidence intervals, ρ = 0 handled as an explicit boundary, and refusals with a reason (no events, separation, invalid counts, k < 2).",
+    note: "Compared against aod 1.3.3, glmmTMB 1.1.15.2 and an independent base-R likelihood maximiser (R 4.6.0) under the pre-registered protocol in beta-binomial-ma/VALIDATION_PROTOCOL.md. References: Kuss 2015 (Stat Med 34:1097-1116); Felsch et al. 2022 (BMC Med Res Methodol 22:319).",
+    tags: ["beta-binomial", "rare-events", "binomial", "zero-cells", "double-zero", "overdispersion", "profile-likelihood"]
   },
   {
     name: "Living RoB pool",
@@ -444,6 +468,19 @@ window.HTML_APPS_PROJECTS = [
     tags: ["multi-level", "three-level", "nested", "rma.mv"]
   },
   {
+    name: "Bayesian three-level MA",
+    subcategory: "Pooling",
+    folder: "allmeta/bayesian-multilevel-ma",
+    path: "./bayesian-multilevel-ma/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Evidence Synthesis",
+    summary: "Bayesian three-level meta-analysis for dependent effect sizes nested in clusters (Konstantopoulos 2011), computed by deterministic quadrature with no Monte Carlo error: μ integrated in closed form, the two SDs by adaptive 2-D cubature. Posterior of μ, both SDs, I² split and ICC, predictive intervals for a new effect in a new or existing cluster, and a REML panel (rma.mv parity) with a t(k−1) prediction interval. Refuses with a reason when the levels are not identified.",
+    note: "Frequentist panel reuses shared/multilevel-reml.js (metafor::rma.mv); the Monte Carlo reference is MCMCglmm 2.36 because brms could not compile Stan models on the available machines. Pre-registered protocol in bayesian-multilevel-ma/VALIDATION_PROTOCOL.md.",
+    tags: ["bayesian", "multi-level", "three-level", "dependent-effects", "quadrature", "rma.mv", "brms", "prediction-interval"]
+  },
+  {
     name: "Pub-bias Tests",
     subcategory: "Publication bias",
     course: "https://mahmood726-cyber.github.io/synthesis-courses/publication-bias-detective.html",
@@ -733,6 +770,18 @@ window.HTML_APPS_PROJECTS = [
     summary: "Multiverse / many-analyst meta-analysis done right: run one dataset across a 36-specification grid (3 τ² × 2 CI × 3 outlier × raw/trim-fill) and compare the anti-conservative naive IV-RE pool against a coverage-calibrated weighted-likelihood interval. Flags 'false robustness' when the naive pool's significance is an artefact of pooling re-analyses of one dataset.",
     note: "Port of the Spec-Collapse Atlas aggregator (validated vs metafor across 473 Cochrane reviews); JS engine cross-checked to the Python to 1e-6. Never IV-RE-pool multiverse results.",
     tags: ["multiverse", "spec-curve", "many-analyst", "robustness", "weighted-likelihood", "false-robustness"]
+  },
+  {
+    name: "Vibration of effects",
+    folder: "allmeta/vibration-of-effects",
+    path: "./vibration-of-effects/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Sensitivity",
+    summary: "How far does the pooled result move under every combination of inclusion criteria and analytic choices (effect measure, continuity correction, fixed vs random effects, τ² estimator, CI method)? Pools each specification with shared/ma-core.js and reports the vibration-of-effects metrics of Patel, Burford & Ioannidis 2015 and Palpacuer et al. 2019: 1st/50th/99th percentiles, ROR, RP, the Janus effect, per-factor spread and a VoE plot. The specifications are not independent and are never pooled.",
+    note: "Percentiles follow the authors' R code (chiragjp/voe, summary_vibration); compared against metafor 5.2.1 under the pre-registered protocol in vibration-of-effects/VALIDATION_PROTOCOL.md. Differs from Spec-collapse, which is a weighted-likelihood multiverse interval.",
+    tags: ["vibration-of-effects", "multiverse", "robustness", "janus-effect", "sensitivity", "specification"]
   },
   {
     name: "Reverse-Bayes (Analysis of Credibility)",
@@ -1603,6 +1652,30 @@ window.HTML_APPS_PROJECTS = [
     tags: ["rmst", "survival", "non-ph", "pooling"]
   },
   {
+    name: "Competing-risks MA",
+    folder: "allmeta/competing-risks-ma",
+    path: "./competing-risks-ma/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Two-stage synthesis of an outcome that competing events can prevent. From individual records per study: Aalen-Johansen cumulative incidence (difference or log ratio at a horizon), cause-specific Cox HR and Fine-Gray subdistribution HR; then REML (or fixed-effect) pooling with HKSJ and a t(k−1) prediction interval. Aggregate per-study estimates are also accepted. Shows 1 − KM beside the CIF with a warning that it overestimates incidence when competing events occur.",
+    note: "Estimators written from their definitions and compared against cmprsk 2.2.12, survival 3.8.6 and metafor 5.0.1 (R 4.6.0) under the pre-registered protocol in competing-risks-ma/VALIDATION_PROTOCOL.md. References: Fine & Gray 1999 (JASA 94:496-509); Burke, Ensor & Riley 2017 (Stat Med 36:855-875).",
+    tags: ["competing-risks", "cumulative-incidence", "fine-gray", "cause-specific-hazard", "survival", "ipd", "two-stage", "pooling"]
+  },
+  {
+    name: "Recurrent-events MA",
+    folder: "allmeta/recurrent-events-ma",
+    path: "./recurrent-events-ma/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Rate ratios for events that can happen more than once to the same patient (readmissions, exacerbations, relapses) from events and person-time per arm: two-stage pooling with the Poisson variance and with an overdispersion-corrected (negative-binomial) variance shown side by side, plus a one-stage Poisson-normal GLMM. Every analysis has a t(k−1) prediction interval; invalid input is refused with a reason.",
+    note: "Compared against metafor 5.2.1 (escalc IRR, rma, rma.glmm CM.EL) and IPD references (survival, MASS, frailtypack, lme4; R 4.6.0) under the pre-registered protocol in recurrent-events-ma/VALIDATION_PROTOCOL.md. References: Keene et al. 2007 (Pharm Stat 6:89-97); Stijnen, Hamza & Ozdemir 2010 (Stat Med 29:3046-3067).",
+    tags: ["recurrent-events", "rate-ratio", "irr", "poisson", "negative-binomial", "overdispersion", "glmm", "pooling"]
+  },
+  {
     name: "RoBMA",
     folder: "allmeta/robma",
     path: "./robma/index.html",
@@ -1610,8 +1683,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Publication bias",
-    summary: "Robust Bayesian model-averaging over presence/absence of effect and heterogeneity (4 models), giving inclusion Bayes factors for effect and for heterogeneity via adaptive-Simpson marginal likelihoods. Core BFs verified against R integrate(); one-click deep-link to the full RoBMA R package for the publication-bias-adjusted ensemble.",
-    tags: ["bayesian", "model-averaging", "bayes-factor", "publication-bias"]
+    summary: "Robust Bayesian model-averaging over presence/absence of effect and heterogeneity (4 models), giving inclusion Bayes factors for effect and for heterogeneity via adaptive-Simpson marginal likelihoods. Core BFs verified against R integrate(). Optional 36-model RoBMA-PSMA publication-bias ensemble (six weight functions, PET, PEESE; Bartoš et al. 2022) computed deterministically in the browser, with inclusion Bayes factors for effect, heterogeneity and publication bias; not compared against the RoBMA R package, which needs JAGS. One-click deep-link to that package.",
+    tags: ["bayesian", "model-averaging", "bayes-factor", "publication-bias", "robma-psma", "selection-model", "pet-peese"]
   },
   {
     name: "Project Workspace",
@@ -1658,6 +1731,18 @@ window.HTML_APPS_PROJECTS = [
     category: "Pooling",
     summary: "Multivariate / multiple-outcome meta-analysis (mvmeta): jointly pool two correlated outcomes using each study's within-study covariance, with an unstructured between-study covariance estimated by REML (μ by GLS; G by Cholesky-parameterised Nelder-Mead). Reports both pooled means with CIs, between-study SDs, the between-study correlation, and a joint-outcome plot with a 95% confidence ellipse. Pure-JS, matches metafor::rma.mv on Berkey 1998 to ~1e-7.",
     tags: ["multivariate", "multiple-outcome", "mvmeta", "rma.mv", "pooling"]
+  },
+  {
+    name: "Multivariate outcomes MA",
+    folder: "allmeta/multivariate-outcomes",
+    path: "./multivariate-outcomes/index.html",
+    added: "2026-12-05",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Random-effects multivariate meta-analysis of three or more correlated outcomes (two also works), REML or ML, with an unstructured between-study covariance (Cholesky-parameterised, so boundary estimates are reached and reported), studies reporting any subset of outcomes, per-outcome t-based prediction intervals, the Jackson et al. 2017 borrowing-of-strength statistic, and two options for unknown within-study correlations (Riley overall-correlation model, sensitivity range).",
+    note: "Compared against metafor 5.2.1, mvmeta 1.0.3 and metamisc 0.4.0 (R 4.6.0) under the pre-registered protocol in multivariate-outcomes/VALIDATION_PROTOCOL.md. References: Jackson, Riley & White 2011 (Stat Med 30:2481-2498); Jackson et al. 2017 (Stat Methods Med Res 26:2853-2868).",
+    tags: ["multivariate", "multiple-outcome", "mvmeta", "rma.mv", "borrowing-of-strength", "missing-outcomes", "pooling"]
   },
   {
     name: "Parity Ledger",
