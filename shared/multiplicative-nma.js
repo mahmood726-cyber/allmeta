@@ -51,25 +51,25 @@
     for (var i = 0; i < n; i++) I[i][i] = 1;
     return I;
   }
-  // Gauss-Jordan inverse with partial pivoting. The pivot tolerance is relative to the scale of its own
-  // column (n * machine epsilon * the column's largest |entry| in A). X'WX is in weight units,
-  // 1 / (effect units)^2, so the former ABSOLUTE 1e-14 refused well-conditioned networks as "singular" once
-  // effects and SEs were in large units (x1e8: every entry ~1e-16), and accepted a rounding-error pivot of a
-  // genuinely singular matrix in ordinary units. Column scale, not whole-matrix scale, so one very precise
-  // study does not make the pivots of the other columns look like zero.
+  // Gauss-Jordan inverse with partial pivoting. The former ABSOLUTE 1e-14 pivot cutoff was in weight units,
+  // 1 / (effect units)^2: it refused well-conditioned networks as "singular" once effects and SEs were in large
+  // units (x1e8: every entry ~1e-16), and accepted a rounding-error pivot of a disconnected design in ordinary
+  // units. Singularity is now decided STRUCTURALLY before this is called (_fitWLS -> _connected): a connected
+  // contrast design has a positive-definite X'WX in exact arithmetic. So the pivot test here is only a guard
+  // against arithmetic breakdown, and refuses exactly that: a pivot that is 0 or not finite. That rule is
+  // invariant to any common scale of the weights. No tolerance can do better: a relative one (n * EPS * column
+  // max) refused an exactly representable connected input whose pivot is exactly 1 next to a weight of 2^52
+  // (PR #827 review), and on 3000 random ill-conditioned connected networks every cutoff tried (1e-14, column
+  // relative, smallest-diagonal relative) still passed inaccurate fits, i.e. a cutoff does not measure accuracy.
   // Test: hub/shared/tests/unit/b4-multiplicative-nma-pivot.test.mjs.
   function inverse(A) {
-    var n = A.length, M = new Array(n), i, tol = new Array(n);
+    var n = A.length, M = new Array(n), i;
     for (i = 0; i < n; i++) M[i] = A[i].slice().concat(identity(n)[i]);
-    for (var cc = 0; cc < n; cc++) {
-      var cmax = 0;
-      for (i = 0; i < n; i++) cmax = Math.max(cmax, Math.abs(A[i][cc]));
-      tol[cc] = n * Number.EPSILON * cmax;
-    }
     for (var c = 0; c < n; c++) {
       var pivRow = c;
       for (var r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[pivRow][c])) pivRow = r;
-      if (!(Math.abs(M[pivRow][c]) > tol[c])) throw new Error("singular network design (is the network connected?)");
+      var pv = Math.abs(M[pivRow][c]);
+      if (!(pv > 0 && pv < Infinity)) throw new Error("singular network design (is the network connected?)");
       if (pivRow !== c) { var tmp = M[c]; M[c] = M[pivRow]; M[pivRow] = tmp; }
       var piv = M[c][c];
       for (var j = 0; j < 2 * n; j++) M[c][j] /= piv;
@@ -93,14 +93,30 @@
   // Build the contrast incidence design and fit weighted least squares at a
   // given between-study variance tau2 (tau2=0 => fixed/common effect).
   // rows: [{ trtA, trtB, yi, sei }]; treatments[0] is the reference.
-  // Every basic parameter must be linked to the reference through the contrasts. A disconnected design is
-  // singular EXACTLY, so refuse it structurally instead of relying on the pivot test, which sees only
-  // rounding error (the absolute 1e-14 pivot accepted some disconnected networks at ordinary scale).
-  function _connected(X) {
-    var p = X[0].length, parent = new Array(p + 1), i, j;
+  // Every basic parameter must be linked to the reference through contrasts that actually carry weight. A
+  // disconnected design is singular EXACTLY, so it is refused structurally rather than by a pivot test, which sees
+  // only rounding error (the absolute 1e-14 pivot accepted some disconnected networks at ordinary scale).
+  // A row links its treatments only if its weight is positive and finite AND survives in the computed diagonal of
+  // X'WX for at least one of its basic parameters: a weight rounded away next to the others' (a bridge with SE
+  // 1e152 beside SEs of 1e-8: weight 1e-304 added to ~1e16) leaves X'WX exactly as if the row were absent, so the
+  // matrix is singular however the elimination's rounding noise looks (agy review of PR #827, B2). The test is an
+  // exact floating-point fact (s + w !== s), not a tolerance, so it does not depend on the units.
+  function _connected(X, w) {
+    var n = X.length, p = X[0].length, parent = new Array(p + 1), i, j, r;
     for (i = 0; i <= p; i++) parent[i] = i;                 // node p = the reference treatment
     function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
-    for (i = 0; i < X.length; i++) {
+    function survives(i) {
+      if (!(w[i] > 0 && w[i] < Infinity)) return false;
+      for (var jj = 0; jj < p; jj++) {
+        if (X[i][jj] === 0) continue;
+        var s = 0;
+        for (r = 0; r < n; r++) if (r !== i) s += X[r][jj] * w[r] * X[r][jj];
+        if (s + X[i][jj] * w[i] * X[i][jj] !== s) return true;
+      }
+      return false;
+    }
+    for (i = 0; i < n; i++) {
+      if (!survives(i)) continue;
       var nz = [];
       for (j = 0; j < p; j++) if (X[i][j] !== 0) nz.push(j);
       if (nz.length === 1) nz.push(p);                        // a contrast against the reference
@@ -112,9 +128,16 @@
 
   function _fitWLS(X, y, v, tau2) {
     var n = y.length, p = X[0].length, i, j, k;
-    if (!_connected(X)) throw new Error("singular network design (is the network connected?)");
     var w = new Array(n);
-    for (i = 0; i < n; i++) w[i] = 1 / (v[i] + tau2);
+    for (i = 0; i < n; i++) {
+      w[i] = 1 / (v[i] + tau2);
+      // A weight of 0 or Infinity is not a contrast the model can use (the variance overflowed or underflowed):
+      // refuse it by name rather than let it count as a link or drop it silently.
+      if (!(w[i] > 0 && w[i] < Infinity))
+        throw new Error("contrast " + (i + 1) + ": sampling variance " + v[i] + (tau2 ? " + tau2 " + tau2 : "") +
+          " is outside the double-precision range (weight " + w[i] + "); rescale the effects and SEs");
+    }
+    if (!_connected(X, w)) throw new Error("singular network design (is the network connected?)");
     var XtWX = zeros(p, p), XtWy = new Array(p).fill(0);
     for (i = 0; i < n; i++) for (j = 0; j < p; j++) {
       XtWy[j] += X[i][j] * w[i] * y[i];
@@ -185,7 +208,10 @@
       var row = new Array(p).fill(0);
       if (iA > 0) row[iA - 1] = -1;   // standard contrast incidence: −1 ref-side
       if (iB > 0) row[iB - 1] = +1;   //                              +1 active-side
-      X.push(row); y.push(r.yi); v.push(r.sei * r.sei); used.push(r);
+      var vi = r.sei * r.sei;   // a finite SE whose square overflows (>= 1.34e154) or underflows has no usable weight
+      if (!(vi > 0 && vi < Infinity))
+        throw new Error("contrast " + r.trtA + " vs " + r.trtB + ": SE " + r.sei + " squared is outside the double-precision range; rescale the effects and SEs");
+      X.push(row); y.push(r.yi); v.push(vi); used.push(r);
     }
     return { X: X, y: y, v: v, used: used, p: p, idx: idx };
   }
