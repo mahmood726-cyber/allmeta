@@ -61310,15 +61310,23 @@ function copyValidationCode() {
 
     if (codeBlock) {
 
-        navigator.clipboard.writeText(codeBlock.textContent).then(() => {
+        // the script as built now; the fallback below runs later, when the build may have failed in between
+        const script = codeBlock.textContent;
+
+        navigator.clipboard.writeText(script).then(() => {
 
             showNotification('R validation code copied to clipboard!', 'success');
 
         }).catch(() => {
 
+            if (ipdRValidationError !== null || codeBlock.textContent !== script) {
+                showNotification('R validation code not copied: the script changed or was not generated since Copy was pressed; press Copy R Code again', 'error');
+                return;
+            }
+
             const textarea = document.createElement('textarea');
 
-            textarea.value = codeBlock.textContent;
+            textarea.value = script;
 
             document.body.appendChild(textarea);
 
