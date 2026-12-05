@@ -95,7 +95,7 @@ for (const id of ['numbered_semicolon', 'dose_space']) {
     assert.deepEqual([...r.parsed.rows.map((x) => x.label)], c.point.labels);
     assert.match(r.out, new RegExp("<div class='big [a-z]+'>" + c.point.display.replace('.', '\\.') + '</div>'));
   });
-  test(`${id}, Auto: not refused; the message gives both readings and asks for Point or Comma`, () => {
+  test(`${id}, Auto: no error is recorded; nothing is computed until Point or Comma is chosen, and the message gives both readings`, () => {
     const r = compute(c.text);
     assert.equal(r.state, null);
     assert.deepEqual([...r.parsed.errs], [], 'an ambiguous line is not an error');
@@ -146,4 +146,17 @@ test('Comma accepts decimal points too, and "1, 3" keeps its numbered treatment'
   assert.equal(JSON.stringify(a.parsed.rows.map((x) => [x.v, x.label])), JSON.stringify([[0.92, 'A'], [0.74, 'B'], [0.55, 'C']]));
   const b = compute('1, 3\n0.2, 4', 'comma');
   assert.equal(JSON.stringify(b.parsed.rows.map((x) => [x.v, x.label])), JSON.stringify([[1, '3'], [0.2, '4']]));
+});
+test('Auto with an ambiguous line: the list-wide "92,1" judgement waits for the choice (agy review of #825)', () => {
+  // Before: the bare lines 2-3 alone were judged "every line reads as the same value 0" beside the prompt.
+  const r = compute('0,92; Drug A\n0,74\n0,55');
+  assert.equal(r.state, null);
+  assert.match(r.out, /ambiguous/i);
+  assert.doesNotMatch(r.out, /Also check/);
+  assert.deepEqual([...r.parsed.errs], []);
+  // Point: today's reading (the bare lines read as 0 with numbered names; nothing refused beyond today)
+  const p = compute('0,92; Drug A\n0,74\n0,55', 'point');
+  assert.equal(JSON.stringify(p.parsed.rows.map((x) => [x.v, x.label])), JSON.stringify([[0, '92; Drug A'], [0, '74'], [0, '55']]));
+  const c = compute('0,92; Drug A\n0,74\n0,55', 'comma');
+  assert.equal(JSON.stringify(c.parsed.rows.map((x) => [x.v, x.label])), JSON.stringify([[0.92, 'Drug A'], [0.74, 'T2'], [0.55, 'T3']]));
 });
