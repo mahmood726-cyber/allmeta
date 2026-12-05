@@ -253,13 +253,18 @@ test("tau2 estimation is invariant to the scale of the data in the new models (r
     });
   });
 });
-test("HELD: the default model keeps its absolute tau2 floor (the relative one changes displayed values for tiny-scale data)", () => {
-  // Fixing it is correct statistically but changes currently displayed numbers (lane p28par logs/tol-display.log:
-  // 21 of 960 archive fits at scale <= 1e-6 display differently), so it is held for the coordinator.
+test("tau2 estimation is invariant to the scale of the data in the default model too [B4 C15]", () => {
+  // Formerly a HELD test that asserted the defect (an absolute 1e-14 stop-rule floor: at scale 1e-7 REML stopped at
+  // the coarse grid). The requirement is equivariance: effects and SEs x c -> tau2 x c^2. Fixed on Mahmood's order
+  // to fix all open B4 bugs; the tiny-scale displayed values change (they were wrong), ordinary scale does not.
   const HET = ROWS.filter(r => r.studyId !== "s8").map((r, i) => Object.assign({}, r, { yi: r.yi + (i % 2 ? 0.35 : -0.3) }));
-  const f = NMR.fit(HET.map(r => Object.assign({}, r, { yi: r.yi * 1e-7, sei: r.sei * 1e-7 })), TRT, { method: "REML" });
   const ref = NMR.fit(HET, TRT, { method: "REML" });
-  assert.ok(Math.abs(f.tau2 / 1e-14 - ref.tau2) > 1e-3, "documents the held defect: still not scale invariant");
+  assert.ok(ref.tau2 > 0.01, "heterogeneous fixture");
+  [1e-8, 1e-7, 1e-6, 1e-4, 1e3].forEach(c => {
+    const f = NMR.fit(HET.map(r => Object.assign({}, r, { yi: r.yi * c, sei: r.sei * c })), TRT, { method: "REML" });
+    assert.equal(f.converged, true);
+    near(f.tau2 / (c * c), ref.tau2, 1e-6);
+  });
 });
 test("Page: a treatment that appears only in rows without an outcome is not a node (netmeta drops it and fits)", () => {
   const vm = require("node:vm");
