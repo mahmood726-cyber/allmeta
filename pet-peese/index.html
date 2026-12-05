@@ -178,7 +178,7 @@
       const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, WHOLE = /^[+-]?\d+$/;
       const numLead = !!lead && PLAIN.test(lead[1]) && PLAIN.test(lead[3])
         && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4])
-          && /^\s+[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)));
+          && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)));
       const sep = numLead ? ","
         : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
       const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
@@ -232,6 +232,10 @@
           if (s.sep !== "," && DEC_COMMA.test(v)) v = v.replace(",", ".");
           return NUM.test(v) ? Number(v) : NaN;
         };
+        // Quote errors first, also on a header-like first line: '"Study label' with no closing
+        // quote must not be skipped as a header while its continuation is read as studies.
+        if (s.open) { errors.push("Line " + ln + ": a quote is not closed on this line; put each study on one line"); first = false; return; }
+        if (s.junk) { errors.push("Line " + ln + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); first = false; return; }
         if (first) {
           first = false;
           // A header only when each of its first two fields (one, if the line has one) is
@@ -242,14 +246,13 @@
           if (f2.some(v => /[A-Za-z]/.test(v))
             && f2.every(v => v !== "" && !MISSING.test(v) && !/^[+-]?[.,]?\d/.test(v) && !isFinite(num(v)))) return;
         }
-        if (s.open) { errors.push("Line " + ln + ": a quote is not closed on this line; put each study on one line"); return; }
-        if (s.junk) { errors.push("Line " + ln + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); return; }
         const fs = s.fields;
         // "0,20 0,10": a decimal comma between numbers separated by spaces cannot be told
         // apart from a comma separator (it was read as effect 0, SE 20). "0,1 Smith" (no second
-        // number after the space) can only be effect 0, SE 1 and is read.
+        // number after the space) can only be effect 0, SE 1 and is read. A quoted second
+        // number ('0,20 "0,10"') is still a number.
         const ws = line.trim().split(/\s+/);
-        if (s.sep === "," && ws.length > 1 && DEC_COMMA.test(ws[0]) && /^[+-]?[.,]?\d/.test(ws[1])) {
+        if (s.sep === "," && ws.length > 1 && DEC_COMMA.test(ws[0]) && /^"?[+-]?[.,]?\d/.test(ws[1])) {
           errors.push("Line " + ln + ": \"" + line.trim().slice(0, 20) + "\" mixes decimal commas and spaces; use points (0.20 0.10) or separate with semicolons (0,20;0,10)");
           return;
         }
