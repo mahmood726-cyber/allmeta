@@ -18,7 +18,7 @@
     ".chk <- data.frame(quantity = character(), page = numeric(), R = numeric(), tol = numeric(), unit = numeric(), stringsAsFactors = FALSE)",
     "# chk(): one displayed quantity -- the page's full-precision value, R's value, the tolerance and the quantity's unit.",
     "# Agreement: |page - R| <= tol * min(max(|R|, unit), 1): relative to |R|, floored at the quantity's own unit",
-    "# (root-mean-square SE for effects, SEs and limits, its square for tau^2, that over the covariate's RMS spread",
+    "# (median SE for effects, SEs and limits -- the median, so one practically unweighted study cannot inflate it -- its square for tau^2, that over the covariate's RMS spread",
     "# for slopes, the covariate's RMS for x-bar, 1 for counts and Q), and never looser than the former absolute",
     "# tolerance (the cap at 1). An absolute tolerance alone is vacuous for data in small units (B4 C15).",
     "chk <- function(quantity, page, r, tol, unit = 1) {",
@@ -193,7 +193,7 @@
     }
     body.push(
       "# units of the compared quantities (see chk()): effects, slopes (effect per covariate unit), covariate",
-      s.arms ? "us <- sqrt(mean(pw$seTE[okp]^2)); xs <- a$x" : "us <- sqrt(mean(d$sei[ok_out]^2)); xs <- d$x[ok_out]",
+      s.arms ? "us <- median(pw$seTE[okp]); xs <- a$x" : "us <- median(d$sei[ok_out]); xs <- d$x[ok_out]",
       "ug <- us / sqrt(mean((xs - mean(xs))^2)); if (!is.finite(ug)) ug <- us; ux <- sqrt(mean(xs^2))",
       "res <- suppressWarnings(netmetareg(net, covar = covariate, method.tau = method, reference.group = code[[ref]], consistency = !umie, assumption = assumption))",
       "print(res)",
@@ -278,7 +278,7 @@
       "d <- d[is.finite(d$yi) & is.finite(d$sei) & d$sei > 0 & is.finite(d$x) & d$trtA != d$trtB, , drop = FALSE]",
       "cat(\"Invalid input rows excluded by the page and R:\", input_n - nrow(d), \"\\n\")",
       "# units of the compared quantities (see chk()): effects, slopes (effect per covariate unit), covariate",
-      "us <- sqrt(mean(d$sei^2)); ug <- us / sqrt(mean((d$x - mean(d$x))^2)); if (!is.finite(ug)) ug <- us; ux <- sqrt(mean(d$x^2))",
+      "us <- median(d$sei); ug <- us / sqrt(mean((d$x - mean(d$x))^2)); if (!is.finite(ug)) ug <- us; ux <- sqrt(mean(d$x^2))",
       "trts <- " + rvec(tr, rstr) + "   # page order, reference first",
       "ref <- trts[1]; method <- " + rstr(m),
       "xpred <- " + rvec(f.predictions.map(function (q) { return q.x; })),

@@ -97,9 +97,11 @@
   // magnitude it was computed from (|covariate| + |centre| for a slope column, 0 for an effect column): a column
   // within 1e-14 (~45 ulp) of that is rounding (a covariate constant up to 1 ulp) and counts as zero, because
   // equilibration would otherwise scale the rounding to unit norm and pass it as identifiable.
-  // The equilibrated elimination decides WHETHER to refuse. Which column the refusal names is still taken from the
-  // unequilibrated elimination whenever that refuses too, so that every refusal at ordinary scale keeps the text it
-  // had (equilibration changes the pivot order; P28 archive: 279/279 refusal messages unchanged this way).
+  // A design is refused only when BOTH eliminations refuse: the equilibrated one can only rescue a design the
+  // unequilibrated one refused for units, never refuse one it fitted (no ulp-ratio guard separates representable
+  // variation such as 1e14 -+ 1 from rounding at every offset, so the guard may only ever act on a design that was
+  // already refused). The refusal names the column the unequilibrated elimination found, so every refusal keeps
+  // the text it had (P28 archive: 279/279 refusal messages unchanged).
   // Test: hub/shared/tests/unit/nma-meta-regression-scale.test.mjs.
   // names(j) labels column j in the refusal (default: the independent-slope layout, d's then slopes per treatment).
   function firstDependent(a) {   // complete-pivot elimination in place; index of the first dependent column, or -1
@@ -132,10 +134,10 @@
       s[i] = raw[i][i] > 0 && Math.sqrt(raw[i][i]) > 1e-14 * (noise ? noise[i] : 0) ? Math.sqrt(raw[i][i]) : 0;
     for (i = 0; i < d; i++)
       for (j = 0; j < d; j++) eq[i][j] = s[i] > 0 && s[j] > 0 ? raw[i][j] / (s[i] * s[j]) : 0;
-    var bad = firstDependent(eq);
-    if (bad < 0) return;
-    var former = firstDependent(raw);
-    throw new Error("interaction (or effect) for " + names(former >= 0 ? former : bad) + " not identifiable from these data");
+    var former = firstDependent(raw);   // the unequilibrated check (main's); raw is consumed here, eq is a copy
+    if (former < 0) return;             // nothing main fitted is refused (#829 review: 1e14 -+ 1 is 64 ulp)
+    if (firstDependent(eq) < 0) return;
+    throw new Error("interaction (or effect) for " + names(former) + " not identifiable from these data");
   }
 
   // spec: { umie: bool, common: bool }. Defaults (consistency, independent) keep the original code path.
