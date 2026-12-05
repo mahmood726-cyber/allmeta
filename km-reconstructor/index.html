@@ -312,6 +312,12 @@
     }
     function run() {
       window.__almKmLast = null;
+      // an R-check verdict on screen belongs to the inputs it was run on: clear it on every Reconstruct, and count
+      // reconstructions so that a check still running (r-verify.js) can see its inputs have changed
+      window.__almKmRunGen = (window.__almKmRunGen || 0) + 1;
+      const rvStatus = document.getElementById("rv-status"), rvOut = document.getElementById("rv-out");
+      if (rvStatus) rvStatus.textContent = "";
+      if (rvOut) { rvOut.hidden = true; rvOut.textContent = ""; }
       const eff = effectiveCurve();
       const curve = eff.curve.map(p => ({ t: p.t, s: p.s }));
       const risk = parseRisk(document.getElementById("risk").value);

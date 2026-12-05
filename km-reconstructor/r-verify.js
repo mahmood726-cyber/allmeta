@@ -187,10 +187,15 @@
       out.hidden = true; out.textContent = "";   // never leave an earlier verdict on screen
       try { rerun(); script = buildScript(); } catch (e) { status.textContent = e.message; return; }
       if (!window.AlmWebR || !AlmWebR.runR) { status.textContent = "WebR runner (../shared/webr-runner.js) did not load; use Download R script instead."; return; }
+      // index.html run() counts reconstructions; if another one happens while R runs, this check's verdict is for
+      // inputs no longer on the page and is not shown
+      var gen = window.__almKmRunGen;
+      var stale = function () { return window.__almKmRunGen !== gen; };
       btn.disabled = true; out.hidden = true; status.textContent = "Starting WebR...";
       try {
         // survival is not in the pinned WebR repository, so no package is requested; the script says so itself.
-        var r = await AlmWebR.runR({ packages: [], script: script, onStatus: function (s) { status.textContent = s; } });
+        var r = await AlmWebR.runR({ packages: [], script: script, onStatus: function (s) { if (!stale()) status.textContent = s; } });
+        if (stale()) { out.hidden = true; out.textContent = ""; status.textContent = "The inputs were reconstructed again while R was running, so that check was discarded: press Verify in R again."; return; }
         if (!r.ok) { status.textContent = "WebR could not run the check: " + r.error + " (the downloadable R script remains the check)."; return; }
         out.textContent = r.stdout; out.hidden = false;
         var lines = r.stdout.trim().split(/\r?\n/), last = lines[lines.length - 1] || "";
