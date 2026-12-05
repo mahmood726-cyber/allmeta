@@ -145,7 +145,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         "<td>" + fmt(result.sePost, 4) + "</td>" +
         "<td>" + fmt(result.ci_lo, 3) + ", " + fmt(result.ci_hi, 3) + "</td>" +
         // 95% prediction interval (t, k-1 df) for the naive RE pool; the bias-adjusted methods do not define one here.
-        "<td>" + (result.method !== "NAIVE_POOL" ? "<small>not defined for this method</small>" : (result.pi_lo != null && isFinite(result.pi_lo)) ? fmt(result.pi_lo, 3) + ", " + fmt(result.pi_hi, 3) : "<small>— (needs ≥ 2 studies)</small>") + "</td>" +
+        "<td>" + (result.method !== "NAIVE_POOL" ? "<small>not defined for this method</small>" : (result.pi_lo != null && isFinite(result.pi_lo)) ? fmt(result.pi_lo, 3) + ", " + fmt(result.pi_hi, 3) : (result.k_rct + result.k_obs) < 2 ? "<small>— (needs ≥ 2 studies)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
         "<td>" + fmt(result.tau2, 4) + "</td>" +
         "<td>" + (result.deltaObs != null ? fmt(result.deltaObs, 3) : "—") + "</td>" +
         "<td><span class='badge rct'>" + result.k_rct + " rct</span> <span class='badge obs'>" + result.k_obs + " obs</span></td></tr>";

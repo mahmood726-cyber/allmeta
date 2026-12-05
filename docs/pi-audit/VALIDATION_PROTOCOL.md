@@ -163,3 +163,36 @@ interval); without this rule `MISSING` on F2 alone would outrank it. Affects pro
 
 **A4 (reporting).** A PI that exists only behind an option that is off by default is classed by
 that option's output and flagged `opt-in` in the table (multiplicative-ma, rare-events-glmm).
+
+
+### Amendments made when the PIs were fixed (branch `new/pi-fixes`, after the audit)
+
+These change no class rule in 4.3, no fixture and no planted defect; planted detection stays 5 / 5.
+The classes recorded at 2161cd4b are kept in `pi-audit.test.cjs` as `was:`.
+
+**A5 (adapter input, personalised-te).** The page's "overall pooled effect" is a random-effects pool
+of the G subgroup estimates, so its PI uses t with G - 1 df. With the original input (two subgroups
+alternating) a correct PI would be classed against the fixture's k and read `OTHER`. The input is now
+one study per subgroup (G = k), under which the overall pool is the fixture's PM pool and is compared
+with R (`method: 'PM'`). At 2161cd4b the page returned no PI under either input.
+
+**A6 (k of the fit, pubbias-tests).** The pooled estimate on that page is the trim-and-fill fit on
+k + k0 studies (observed + imputed), as `metafor::trimfill` refits it. An adapter may now report
+`kFit`, the number of studies in the fit whose PI is shown; the run is classified against that k
+(only if kFit >= the fixture's k). pubbias-tests sets kFit = k + the page's own displayed `tf_k0`
+and refuses the run if the engine's count differs. `oracle.R` now records qt(.975, 1..20) (was
+1..12; k + k0 reaches 14), regenerated with the same R 4.6.0 / metafor 5.2.1: every fixture value
+is byte-identical, only the new quantiles and the `generated` stamp differ. Checked separately
+against `trimfill(rma(yi, vi, method = "REML"))` with the PI computed as
+`b +/- qt(.975, k - 1) * sqrt(tau2 + se^2)` on F3, F4, F5: agreement to 1e-10.
+
+**A7 (R tolerance, copas).** copas's unadjusted REML pool stops where metafor's default Fisher
+scoring stops (metasens starts its optimiser from that point), so its tau2 differs from the
+tight-convergence reference by up to 4e-7 and its PI by up to 2e-6. Its secondary PI comparison
+with R uses 1e-5 (adapter field `rPiTol`); the mu / tau2 comparison stays at 1e-6.
+
+**A8 (A4 revisited).** multiplicative-ma and rare-events-glmm now show the PI by default. Their
+adapters report `piByDefault` from the page's own state (multiplicative-ma: the `re-details` box's
+default read from the page markup, which the DOM stub does not parse, and the `details` option the
+page passes to its R check; rare-events-glmm: the PI card in the main summary, which must equal the
+optional panel's PI to 1e-9), and the test asserts it for those two folders.

@@ -98,7 +98,38 @@ mapriors (its R-check panel computes a **z-based** "frequentist predictive inter
 pool to match a default `predict()`; the MAP prior itself is Bayesian); dta-sroc and hsroc
 (prediction regions); bayesian-mcmc (posterior predictive).
 
-## Follow-ups (not fixed here)
+## After the fixes (branch `new/pi-fixes`)
+
+The follow-ups below were fixed on `new/pi-fixes`; `pi-audit.test.cjs` now expects the new classes
+and keeps the 2161cd4b class of each fixed folder as `was:`. Classifier, fixtures and planted defects
+are unchanged (amendments A5-A8 in `VALIDATION_PROTOCOL.md` cover adapter inputs, the k of a
+trim-and-fill fit, one R tolerance and the by-default check). Denominator 29 in-scope folders.
+
+| Class | 2161cd4b | new/pi-fixes |
+|---|---|---|
+| PI correct, t with k-1 df (`T_K1`) | 13 | **29** |
+| PI with k-2 df (`T_K2`) | 1 | 0 |
+| PI missing (`MISSING`) | 15 | 0 |
+| PI with z or another quantile | 0 | 0 |
+| PI shown for k < 2 | 0 | 0 |
+| PI only behind an option that is off by default (opt-in) | 2 | 0 |
+
+`k2Missing` (PI from k = 3 only, by design) still applies to proportion-ma and HTA. Out-of-scope
+folders gosh and mh-peto (kind I) are unchanged (MISSING; their RE pooled mean is not displayed).
+Shared engines: `quantile-ma-v1 analyze()`, `registry-pubbias-v1 assess()`, `cross-design
+fitAll().naive` and `cross-network-synthesis fit()` now return the t(k-1) PI (`ma-core` unchanged).
+Where a page uses the HKSJ SE (spec-collapse's HKSJ specifications), the PI uses that SE, as
+forest-plot does. pubbias-tests shows the PI of its trim-and-fill fit, on k + k0 studies as
+`trimfill()` refits them (matches metafor 5.2.1 to 1e-10 on F3-F5). personalised-te's overall
+pool is a pool of G subgroups, so its PI (for a new subgroup) uses t with G - 1 df.
+
+Still open: the mapriors R-check panel's z-based "frequentist predictive interval" (needs a t
+quantile on the page and a matching R line; not a one-place change); cumulative-subgroup's running
+series (each step's PI is computed but only the final step's is displayed); the Pairwise Pro copies
+under `Pairwiseai/e156-submission/` and `Pairwiseai/_archive/` (submission record / archives, not
+edited, although `Pairwiseai/index.html` links the e156-submission pages).
+
+## Follow-ups as recorded at 2161cd4b (fixed on new/pi-fixes except as listed above)
 No engine was changed: the only wrong PI (Pairwiseai) is in an app bundle with many inlined copies,
 not a shared engine (protocol section 7).
 1. Pairwiseai: change the `predictionInterval_Standard` default to `"k-1"` and the ensemble call,

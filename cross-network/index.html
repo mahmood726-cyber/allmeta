@@ -121,7 +121,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
         html += "<tr><td>" + c + "</td>" +
           "<td>" + fmt(x.mu_anchor, 4) + " (SE " + fmt(x.se_anchor, 3) + ")</td>" +
           // 95% prediction interval of the RCT anchor, t with k_rct - 1 df; none for fewer than 2 RCTs.
-          "<td>" + (x.pi_lo != null && isFinite(x.pi_lo) ? fmt(x.pi_lo, 3) + ", " + fmt(x.pi_hi, 3) : "<small>— (needs ≥ 2 RCTs)</small>") + "</td>" +
+          "<td>" + (x.pi_lo != null && isFinite(x.pi_lo) ? fmt(x.pi_lo, 3) + ", " + fmt(x.pi_hi, 3) : x.k_rct < 2 ? "<small>— (needs ≥ 2 RCTs)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
           "<td><strong>" + fmt(x.mu_synthesis, 4) + "</strong> (SE " + fmt(x.se_synthesis, 3) + ")</td>" +
           "<td>" + fmt(x.ci_lo, 3) + ", " + fmt(x.ci_hi, 3) + "</td>" +
           "<td>" + fmt(x.delta_obs, 3) + (x.sigma2_obs > 0 ? " (σ²=" + fmt(x.sigma2_obs, 3) + ")" : "") + "</td>" +

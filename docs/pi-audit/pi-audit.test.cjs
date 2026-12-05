@@ -17,19 +17,20 @@ const { auditFolder } = require('./run-audit.cjs');
 const EXPECTED = {
   // A1
   'heterogeneity': { cls: 'T_K1' }, 'workbench': { cls: 'T_K1' }, 'correlation-ma': { cls: 'T_K1' }, 'rmst-ma': { cls: 'T_K1' },
-  'forest-plot': { cls: 'T_K1' }, 'cumulative-subgroup': { cls: 'T_K1' }, 'multiplicative-ma': { cls: 'T_K1' },
-  'rare-events-glmm': { cls: 'T_K1' }, 'review-project': { cls: 'T_K1' }, 'proportion-ma': { cls: 'T_K1', k2Missing: true },
-  'cross-design': { cls: 'MISSING' }, 'cross-network': { cls: 'MISSING' }, 'inspect-sr': { cls: 'MISSING' },
-  'living-rob-pool': { cls: 'MISSING' }, 'personalised-te': { cls: 'MISSING' }, 'quantile-ma': { cls: 'MISSING' },
-  'registry-pubbias': { cls: 'MISSING' }, 'webr-validator': { cls: 'MISSING' },
+  // byDefault: the PI is displayed without the user switching anything on (was opt-in at 2161cd4b)
+  'forest-plot': { cls: 'T_K1' }, 'cumulative-subgroup': { cls: 'T_K1' }, 'multiplicative-ma': { cls: 'T_K1', byDefault: true },
+  'rare-events-glmm': { cls: 'T_K1', byDefault: true }, 'review-project': { cls: 'T_K1' }, 'proportion-ma': { cls: 'T_K1', k2Missing: true },
+  'cross-design': { cls: 'T_K1', was: 'MISSING' }, 'cross-network': { cls: 'T_K1', was: 'MISSING' }, 'inspect-sr': { cls: 'T_K1', was: 'MISSING' },
+  'living-rob-pool': { cls: 'T_K1', was: 'MISSING' }, 'personalised-te': { cls: 'T_K1', was: 'MISSING' }, 'quantile-ma': { cls: 'T_K1', was: 'MISSING' },
+  'registry-pubbias': { cls: 'T_K1', was: 'MISSING' }, 'webr-validator': { cls: 'T_K1', was: 'MISSING' },
   // A2
-  'copas': { cls: 'MISSING' }, 'fragility': { cls: 'MISSING' }, 'influence': { cls: 'MISSING' }, 'limit-ma': { cls: 'MISSING' },
-  'pubbias-tests': { cls: 'MISSING' }, 'spec-collapse': { cls: 'MISSING' },
+  'copas': { cls: 'T_K1', was: 'MISSING' }, 'fragility': { cls: 'T_K1', was: 'MISSING' }, 'influence': { cls: 'T_K1', was: 'MISSING' },
+  'limit-ma': { cls: 'T_K1', was: 'MISSING' }, 'pubbias-tests': { cls: 'T_K1', was: 'MISSING' }, 'spec-collapse': { cls: 'T_K1', was: 'MISSING' },
   // A2 at pre-registration, moved out of scope by amendment A2 (RE fit not displayed as a pooled mean); still recorded
   'gosh': { cls: 'MISSING' }, 'mh-peto': { cls: 'MISSING' },
   // H
   'HTA': { cls: 'T_K1', k2Missing: true }, 'Pairwiseai': { cls: 'T_K1', was: 'T_K2' }, 'Truthcert1': { cls: 'T_K1' },
-  'IPD-Meta-Pro': { cls: 'T_K1' }, 'living-meta': { cls: 'MISSING' },
+  'IPD-Meta-Pro': { cls: 'T_K1' }, 'living-meta': { cls: 'T_K1', was: 'MISSING' },
 };
 
 const present = (app) => fs.existsSync(path.join(AU.H.ROOT, app));
@@ -65,11 +66,16 @@ for (const [app, exp] of Object.entries(EXPECTED)) {
     assert.equal(!!r.k2Missing, !!exp.k2Missing);
     // every k >= 3 fixture actually ran (no silent NOT_RUN shrinking the evidence)
     for (const n of ['F3_k10_het', 'F4_k10_hom', 'F5_bcg_k13']) assert.notEqual(r.runs[n].cls, 'NOT_RUN', n + ': ' + r.runs[n].note);
+    // the PI is on screen in the page's default state (adapter reports how the page itself was configured)
+    if (exp.byDefault) for (const n of ['F3_k10_het', 'F4_k10_hom', 'F5_bcg_k13']) assert.equal(r.raw[n].piByDefault, true, n + ': PI not shown by default');
     // where the page's estimator matches the reference, its numbers match R
     for (const [n, d] of Object.entries(r.rcheck || {})) {
       if (d == null) continue;
       assert.ok(d.fit < 1e-6, `${n}: |page - R| for mu/tau2 = ${d.fit}`);
-      if (exp.cls === 'T_K1' && d.pi != null) assert.ok(d.pi < 1e-6, `${n}: |page PI - R t_{k-1} PI| = ${d.pi}`);
+      // Amendment A7: an adapter may state a wider PI tolerance when its fit stops short of the optimum by design
+      // (copas only, 1e-5); the mu/tau2 check above stays at 1e-6.
+      const piTol = (AU.A[app] && AU.A[app].rPiTol) || 1e-6;
+      if (exp.cls === 'T_K1' && d.pi != null) assert.ok(d.pi < piTol, `${n}: |page PI - R t_{k-1} PI| = ${d.pi}`);
       if (exp.cls === 'T_K2' && d.pi != null && n !== 'F2_k2') assert.ok(d.pi > 1e-3, `${n}: a k-2 PI should differ from the k-1 reference`);
     }
   });
@@ -77,8 +83,9 @@ for (const [app, exp] of Object.entries(EXPECTED)) {
 
 const ENGINE_EXPECTED = {
   'ma-core pool() default': 'MISSING', 'ma-core pool({ pi: true })': 'T_K1', 'ma-core predictionInterval()': 'T_K1',
-  'cross-design fitAll().naive': 'MISSING', 'cross-network-synthesis fit()': 'MISSING',
-  'quantile-ma-v1 analyze()': 'MISSING', 'registry-pubbias-v1 assess()': 'MISSING',
+  'cross-design fitAll().naive': 'T_K1', 'cross-network-synthesis fit()': 'T_K1',
+  // MISSING at 2161cd4b; t(k-1) PI since new/pi-fixes
+  'quantile-ma-v1 analyze()': 'T_K1', 'registry-pubbias-v1 assess()': 'T_K1',
 };
 for (const [name, cls] of Object.entries(ENGINE_EXPECTED)) {
   test(`engine ${name}: ${cls}`, () => { const r = AU.auditEngine(name); assert.equal(r.cls, cls, JSON.stringify(r.runs)); assert.equal(r.kLt2, false); });
