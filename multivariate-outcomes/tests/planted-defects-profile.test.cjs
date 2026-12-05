@@ -12,6 +12,9 @@ const SHARED = path.join(__dirname, "..", "..", "shared");
 const SRC = fs.readFileSync(path.join(SHARED, "multivariate-outcomes.js"), "utf8");
 const Stats = require(path.join(SHARED, "stats-qt.js"));
 const ONLY = ["C1", "C3", "C5", "C6", "E1", "E2", "E4"];
+// Detection counts failures against the independent R profile and the design checks only: the six app-vs-metafor
+// disagreements on these fits are classed "R limitation" (profile-ci.test.cjs) and would make every mutant look detected.
+const counted = (c) => c.ref === "independent" || c.design === true || c.id === "crash";
 
 function load(src) {
   const mod = { exports: {} };
@@ -34,7 +37,7 @@ const MUTATIONS = [
 
 test("unmutated engine loaded the same way passes every scored profile check on the subset (control)", () => {
   const ch = runProfileComparison(load(SRC), { only: ONLY });
-  assert.deepEqual(ch.filter((c) => c.pass === false).map((c) => c.id), []);
+  assert.deepEqual(ch.filter((c) => c.pass === false && counted(c)).map((c) => c.id), []);
   assert.ok(ch.filter((c) => c.pass === true).length > 50);
 });
 
@@ -43,7 +46,7 @@ for (const [name, from, to] of MUTATIONS) {
   test(`${name} is detected`, () => {
     let ch;
     try { ch = runProfileComparison(load(mutate(from, to)), { only: ONLY }); } catch (e) { ch = [{ pass: false, id: "crash", note: e.message }]; }
-    const fails = ch.filter((c) => c.pass === false);
+    const fails = ch.filter((c) => c.pass === false && counted(c));
     assert.ok(fails.length > 0, "mutation survived");
     detected++;
   });
