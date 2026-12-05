@@ -150,7 +150,8 @@
     //    refused as missing);
     //  - fields: effect, SE, then an optional label that is the rest of the line;
     //  - separator, chosen per line from text outside quotes: commas and/or runs of spaces when
-    //    the line starts with two numbers separated by spaces ("0.2 0.1 Smith; Jones"); else a
+    //    the line starts with two numbers separated by spaces or a comma ("0.2 0.1 Smith; Jones",
+    //    "0.2,0.1,Smith; Jones"); else a
     //    tab if the line has one, else ";" if it has one, else commas and/or runs of spaces
     //    ("0.2, 0.1", "0.2 0.1", "0.2,0.1");
     //  - a field may be quoted ("Smith, 2001"); a quoted field may hold any separator; text after
@@ -168,11 +169,15 @@
     function splitLine(line) {
       const bare = line.replace(/"(?:[^"]|"")*("|$)/g, "");
       // The separator is chosen from the part of the line before the label: a line that starts
-      // with two complete numbers separated by white space ("0.2 0.1 Smith; Jones", "0.2\t0.1 Smith")
-      // is read as space-separated whatever the label holds; a tab or ";" is used only otherwise.
-      const lead = /^\s*([^\s;"]+)[ \t]+([^\s;"]+)(?=\s|$)/.exec(line);
-      const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-      const sep = lead && PLAIN.test(lead[1]) && PLAIN.test(lead[2]) ? ","
+      // with two complete numbers separated by white space and/or a comma ("0.2 0.1 Smith; Jones",
+      // "0.2\t0.1 Smith", "0.2,0.1,Smith; Jones") is read with commas/spaces whatever the label
+      // holds; a tab or ";" is used only otherwise. Two whole numbers joined by a comma and
+      // followed by white space ("0,2\t0,1") may be decimal commas, so they do not count here.
+      const lead = /^\s*([^\s;,"]+)(\s*,\s*|[ \t]+)([^\s;,"]+)(?=([\s,]|$))/.exec(line);
+      const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, WHOLE = /^[+-]?\d+$/;
+      const numLead = !!lead && PLAIN.test(lead[1]) && PLAIN.test(lead[3])
+        && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4]));
+      const sep = numLead ? ","
         : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
       const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
       const out = { sep, fields: [], starts: [], quoted: [], open: false, junk: false };

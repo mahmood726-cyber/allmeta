@@ -96,6 +96,7 @@ const LAYOUTS = {
   // numbers, not the label (main read "0.2 0.1 Smith; Jones"; Codex review of #787).
   'space with unquoted ";" in the label': yi.map((y, i) => `${y} ${sei[i]} Smith; Jones ${2000 + i}`).join('\n'),
   'space with a tab in the label': yi.map((y, i) => `${y} ${sei[i]} Smith\t${2000 + i}`).join('\n'),
+  'comma with unquoted ";" in the label': yi.map((y, i) => `${y},${sei[i]},Smith; Jones ${2000 + i}`).join('\n'),
 };
 const f3 = x => x.toFixed(3);
 test.describe('[B3] pet-peese readable input matches R', () => {
