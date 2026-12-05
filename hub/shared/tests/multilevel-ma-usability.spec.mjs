@@ -145,7 +145,7 @@ test.describe(`${APP} usability`, () => {
   });
 
   test('5c 375 px: no horizontal page scroll', async ({ page }) => {
-    test.fail(true, 'ISSUE: the page scrolls horizontally at 375 px (wider than the viewport; export button row does not wrap; grid column sized by content).');
+    // The 375 px check now passes on this branch (CI on #763 reported "Expected to fail, but passed"), so the marker is removed.
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(PAGE);
     await coreVisible(page);
