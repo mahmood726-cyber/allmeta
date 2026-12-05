@@ -1,0 +1,157 @@
+// [B4] multiplicative-nma: scale-relative pivot. inverse() in shared/multiplicative-nma.js refused any pivot
+// below an ABSOLUTE 1e-14. X'WX is in weight units, 1 / (effect units)^2, so the same network with effects and
+// SEs multiplied by 1e8 (every entry ~1e-16) was refused as a "singular network design" - on the
+// multiplicative-NMA page (AlmMultiplicativeNMA.fit) and on the transported-NMA page, whose source and
+// transported random-effects NMA use the same _fitWLS. The same absolute cutoff accepted a rounding-error pivot
+// of a genuinely singular matrix: a disconnected network was fitted at ordinary scale and returned numbers.
+// Runs the shared engines in node:vm, as the pages load them (ma-core.js, multiplicative-nma.js,
+// transported-nma-v1.js).
+//  (1) multiplicative fit at x1e-8 .. x1e8 matches netmeta at x1 under the exact unit transformation
+//      (tests/fixtures/b4-multiplicative-nma-pivot-reference.R -> .json; netmeta common effect, sqrt(phi)
+//      inflation, base-R Paule-Mandel tau2), 1e-9 relative; the AIC verdict is unit-free;
+//  (2) transported NMA at x1e8 matches the R reference at x1 (b4-transported-nma-pm-reference.json, metafor);
+//  (3) a genuinely singular design is refused at every scale: disconnected networks (including one the old
+//      pivot accepted at x1), a treatment with no contrast, and a connected design whose X'WX is singular in
+//      double precision (condition number ~1e22);
+//  (4) a valid but badly scaled design (one study 1e5 times more precise) is fitted, not refused.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const root = new URL('../../../../', import.meta.url);
+const ref = JSON.parse(readFileSync(new URL('tests/fixtures/b4-multiplicative-nma-pivot-reference.json', root), 'utf8'));
+const tref = JSON.parse(readFileSync(new URL('tests/fixtures/b4-transported-nma-pm-reference.json', root), 'utf8'));
+const SCALES = [1e-8, 1e-4, 1, 1e4, 1e8];
+const SING_SCALES = [1e-150, 1e-8, 1e-4, 1, 1e4, 1e8, 1e150];
+const TOL = 1e-9;
+
+function engines() {
+  const ctx = { console };
+  ctx.window = ctx; ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  for (const f of ['shared/ma-core.js', 'shared/multiplicative-nma.js', 'shared/transported-nma-v1.js'])
+    vm.runInContext(readFileSync(new URL(f, root), 'utf8'), ctx, { filename: f });
+  return ctx;
+}
+const N = engines();
+const rel = (a, b) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
+function compare(bad, what, page, expected, tol = TOL) {
+  if (!(Number.isFinite(page) && (expected === 0 ? Math.abs(page) <= tol : rel(page, expected) <= tol)))
+    bad.push(`${what}: page ${page}, expected ${expected}`);
+}
+// jsonlite writes each data frame as an array of rows {A, B, te, se}; effect = B vs A
+const rowsOf = (net, s) => net.map(r => ({ trtA: r.A, trtB: r.B, yi: r.te * s, sei: r.se * s }));
+const refCase = (name, s) => ref.cases.find(c => c.network_name === name && c.scale === s);
+
+// ---------------------------------------------------------------- (1) multiplicative fit vs netmeta
+for (const name of ['four', 'three']) {
+  const R = refCase(name, 1);
+  const x1 = N.AlmMultiplicativeNMA.fit(rowsOf(ref.networks[name], 1), R.treatments);
+  for (const s of SCALES) {
+    test(`(1) ${name}-treatment network x${s}: multiplicative fit matches netmeta at x1 under the unit transformation`, () => {
+      const f = N.AlmMultiplicativeNMA.fit(rowsOf(ref.networks[name], s), R.treatments), bad = [];
+      assert.equal(f.ok, true, `x${s} refused: ${f.error}`);
+      assert.equal(f.df, R.df, 'df');
+      compare(bad, 'Q', f.Q, R.Q);
+      compare(bad, 'phi', f.phi, R.phi);
+      compare(bad, 'additive PM tau2 / s^2', f.additive.tau2 / (s * s), R.tau2_pm);
+      R.treatments.forEach((t, i) => {
+        if (i === 0) return;
+        compare(bad, `${t} estimate / s`, f.effects[t].estimate / s, R.estimate[i]);
+        compare(bad, `${t} SE (fixed) / s`, f.effects[t].seFE / s, R.se_fe[i]);
+        compare(bad, `${t} SE (multiplicative) / s`, f.effects[t].se / s, R.se_mult[i]);
+      });
+      // the AIC difference is unit-free (the log(s^2) terms cancel); the verdict must not move with the units
+      assert.ok(Math.abs(f.aicDiff - x1.aicDiff) <= 1e-8 * Math.max(1, Math.abs(x1.aicDiff)), `dAIC ${f.aicDiff} vs x1 ${x1.aicDiff}`);
+      assert.equal(f.prefer, x1.prefer, 'AIC verdict');
+      assert.equal(bad.length, 0, `x${s}: ${bad.length} quantities differ from netmeta:\n  ` + bad.join('\n  '));
+    });
+  }
+}
+
+// ---------------------------------------------------------------- (2) transported NMA at x1e8
+test('(2) transported NMA at x1e8 matches the R reference at x1 (metafor) under the unit transformation', () => {
+  const s = 1e8, bad = [];
+  const rows = tref.rows.map((r, i) => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi * s, sei: r.sei * s, study: i, _label: r.study }));
+  const studies = tref.rows.map(r => ({ label: r.study, cov: { age: r.age } }));
+  const r = N.AlmTransportedNMA.run({ studies, rows, treatments: tref.treatments, target: tref.target, higherIsBetter: true });
+  assert.equal(r.ok, true, `x1e8 refused: ${r.error}`);
+  compare(bad, 'ESS', r.transport.ess, tref.ess);
+  for (const part of ['source', 'transported']) {
+    const a = r[part], R = tref[part];
+    compare(bad, `${part} tau2 / s^2`, a.tau2 / (s * s), R.tau2);
+    tref.treatments.forEach((t, i) => {
+      compare(bad, `${part} P-score ${t}`, a.pScore[t], R.pScore[i]);
+      if (i === 0) return;
+      compare(bad, `${part} ${t} estimate / s`, a.effects[t].estimate / s, R.estimate[i]);
+      compare(bad, `${part} ${t} SE / s`, a.effects[t].se / s, R.se[i]);
+      compare(bad, `${part} ${t} CI lower / s`, a.effects[t].ciLo / s, R.ciLo[i]);
+      compare(bad, `${part} ${t} CI upper / s`, a.effects[t].ciHi / s, R.ciHi[i]);
+    });
+  }
+  assert.equal(bad.length, 0, `${bad.length} quantities differ from R:\n  ` + bad.join('\n  '));
+});
+
+// ---------------------------------------------------------------- (3) singular designs refused at every scale
+// netmeta refuses the disconnected network at every factor ("Network consists of 2 separate sub-networks").
+const SINGULAR = {
+  'disconnected {A,B} | {C,D} (netmeta reference network)': {
+    rows: rowsOf(ref.networks.disconnected, 1), trts: ['A', 'B', 'C', 'D'] },
+  // the reference component {A,B} and a five-edge component {C,D,E,F}; the absolute 1e-14 pivot ACCEPTED this
+  // design at x1 (a rounding-error pivot ~1e-14) and returned effects for C..F that the data cannot identify
+  'disconnected {A,B} | {C,D,E,F}, accepted at x1 by the absolute pivot': {
+    rows: [
+      { trtA: 'A', trtB: 'B', yi: 0.852044086368775, sei: 0.14148788000060614 },
+      { trtA: 'C', trtB: 'D', yi: 0.45599723395705094, sei: 0.3336533348465586 },
+      { trtA: 'D', trtB: 'E', yi: 0.20532922037193982, sei: 0.34046203735771685 },
+      { trtA: 'C', trtB: 'E', yi: 0.6515395704896839, sei: 0.17766836603529207 },
+      { trtA: 'E', trtB: 'F', yi: 0.4074265171808314, sei: 0.2352422774700645 },
+      { trtA: 'C', trtB: 'F', yi: 0.889858131245644, sei: 0.3036835536610724 }],
+    trts: ['A', 'B', 'C', 'D', 'E', 'F'] },
+  'treatment D listed but in no contrast': {
+    rows: rowsOf(ref.networks.three, 1), trts: ['A', 'B', 'C', 'D'] },
+  // connected, but X'WX = [[1e24 + 100, -1e24], [-1e24, 1e24]] (x 1/s^2): 1e24 + 100 rounds to 1e24, so the
+  // matrix is singular in double precision and the second pivot is exactly 0 at every scale
+  'connected, singular in double precision (SE ratio 1e11)': {
+    rows: [{ trtA: 'A', trtB: 'B', yi: 0.3, sei: 0.1 }, { trtA: 'B', trtB: 'C', yi: 0.2, sei: 1e-12 },
+           { trtA: 'A', trtB: 'B', yi: 0.25, sei: 0.1 }],
+    trts: ['A', 'B', 'C'],
+    scales: SCALES },   // at x1e-150 the 1e-12 SE squared underflows to 0: a different defect, not this one
+};
+for (const [name, c] of Object.entries(SINGULAR)) {
+  test(`(3) refused at every scale: ${name}`, () => {
+    const bad = [];
+    for (const s of c.scales || SING_SCALES) {
+      const f = N.AlmMultiplicativeNMA.fit(c.rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), c.trts);
+      if (f.ok || !/singular/.test(f.error)) bad.push(`x${s}: ${f.ok ? 'FITTED, effects ' + JSON.stringify(f.effects) : f.error}`);
+    }
+    assert.equal(bad.length, 0, `not refused as singular:\n  ` + bad.join('\n  '));
+  });
+}
+test('(3) transported NMA refuses the disconnected network at every scale', () => {
+  const c = SINGULAR['disconnected {A,B} | {C,D,E,F}, accepted at x1 by the absolute pivot'], bad = [];
+  // two more contrasts so the residual df is positive in each component, and an age covariate per study
+  const base = c.rows.concat([{ trtA: 'A', trtB: 'B', yi: 0.5, sei: 0.2 }, { trtA: 'C', trtB: 'D', yi: 0.3, sei: 0.2 }]);
+  const studies = base.map((r, i) => ({ label: 'S' + i, cov: { age: 50 + 3 * i } }));
+  for (const s of SING_SCALES) {
+    const rows = base.map((r, i) => ({ ...r, yi: r.yi * s, sei: r.sei * s, study: i, _label: 'S' + i }));
+    const r = N.AlmTransportedNMA.run({ studies, rows, treatments: c.trts, target: { age: 60 }, higherIsBetter: true });
+    if (r.ok || !/singular/.test(r.error)) bad.push(`x${s}: ${r.ok ? 'FITTED' : r.error}`);
+  }
+  assert.equal(bad.length, 0, `not refused as singular:\n  ` + bad.join('\n  '));
+});
+
+// ---------------------------------------------------------------- (4) badly scaled but valid
+test('(4) one study 1e5 times more precise than the rest: fitted at every scale, estimates scale with the units', () => {
+  const net = ref.networks.four, trts = refCase('four', 1).treatments;
+  const rows0 = rowsOf(net, 1); rows0[0].sei = 1.2e-6;
+  const f1 = N.AlmMultiplicativeNMA.fit(rows0, trts), bad = [];
+  assert.equal(f1.ok, true, `x1 refused: ${f1.error}`);
+  for (const s of SCALES) {
+    const f = N.AlmMultiplicativeNMA.fit(rows0.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), trts);
+    if (!f.ok) { bad.push(`x${s} refused: ${f.error}`); continue; }
+    for (const t of trts.slice(1)) compare(bad, `x${s} ${t} estimate / s`, f.effects[t].estimate / s, f1.effects[t].estimate, 1e-8);
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
