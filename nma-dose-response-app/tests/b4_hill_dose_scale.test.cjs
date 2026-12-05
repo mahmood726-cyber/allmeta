@@ -37,11 +37,17 @@ for (const set of Object.keys(REF.sets)) for (const fb of [false, true]) {
       const f = await fit(set, s, fb);
       assert.ok(f && Number.isFinite(f.sse), 'fit must exist');
       assert.ok(f.sse <= rMin * (1 + 1e-6), `SSE ${f.sse} vs R ${rMin} (+${((f.sse / rMin - 1) * 100).toPrecision(3)}%)`);
+      // the reported SSE is the SSE of the reported curve (a falsely low SSE would pass the check above)
+      const S = REF.sets[set];
+      const api = (await page()).ctx.__p61;
+      const sse = S.dose.reduce((a, d, i) => a + S.weight[i] * (S.effect[i] - api.predictModel({ ...f, model: 'hill' }, d * s)) ** 2, 0);
+      assert.ok(rel(sse, f.sse) <= 1e-9, `SSE recomputed from the curve ${sse} vs reported ${f.sse}`);
       if (IDENTIFIED.has(set)) {
         const r = cases.find(c => c.s === 1);
         assert.ok(rel(f.ed50 / s, r.ed50) <= 1e-6, `ED50 / unit ${f.ed50 / s} vs R ${r.ed50}`);
         assert.ok(rel(f.hill, r.hill) <= 1e-6, `Hill ${f.hill} vs R ${r.hill}`);
         assert.ok(rel(f.emax, r.emax) <= 1e-6, `Emax ${f.emax} vs R ${r.emax}`);
+        assert.ok(Math.abs(f.e0 - r.e0) <= 1e-6 * Math.abs(r.emax), `E0 ${f.e0} vs R ${r.e0}`);
       }
     });
   }
@@ -59,3 +65,31 @@ for (const set of Object.keys(REF.sets)) for (const fb of [false, true]) {
     }
   });
 }
+
+// Review of #828: the curve must not overflow in the ratio itself, nor the fit in its rescaled doses.
+test('Hill curve: d^h / (ED50^h + d^h) at d = 1e-200, ED50 = 1e200, h = 0.001 (and reversed); h -> 0 gives 1/2', async () => {
+  const api = (await page()).ctx.__p61;
+  const direct = (d, e, h) => Math.pow(d, h) / (Math.pow(e, h) + Math.pow(d, h)); // finite powers here
+  for (const [d, e] of [[1e-200, 1e200], [1e200, 1e-200], [3, 7]]) {
+    const got = api.predictModel({ model: 'hill', e0: 0, emax: 1, ed50: e, hill: 0.001 }, d);
+    assert.ok(Math.abs(got - direct(d, e, 0.001)) <= 1e-12, `d ${d}, ED50 ${e}: ${got} vs ${direct(d, e, 0.001)}`);
+  }
+  const half = api.predictModel({ model: 'hill', e0: 0, emax: 1, ed50: 1e200, hill: 1e-15 }, 1e-200);
+  assert.ok(Math.abs(half - 0.5) <= 1e-9, `h -> 0: ${half}`);
+});
+
+test('Hill fit over doses 1e-200 .. 1e200: finite parameters and a curve whose SSE is the reported SSE', async () => {
+  const pg = await page();
+  pg.ctx.seedNmaRng(42);
+  const api = pg.ctx.__p61;
+  api.state.freeBaseline = true;
+  const dose = [1e-200, 1e-120, 1e-40, 1e40, 1e120, 1e200];
+  const y = [0.03, 0.12, 0.41, 0.77, 0.95, 1.01];
+  const w = [30, 40, 50, 50, 40, 30];
+  const f = api.fitModel(dose.map((d, i) => ({ dose: d, value: y[i], weight: w[i] })), 'hill');
+  for (const k of ['e0', 'emax', 'ed50', 'hill', 'sse']) assert.ok(Number.isFinite(f[k]), `${k} = ${f[k]}`);
+  const sse = dose.reduce((a, d, i) => a + w[i] * (y[i] - api.predictModel({ ...f, model: 'hill' }, d)) ** 2, 0);
+  assert.ok(rel(sse, f.sse) <= 1e-9, `SSE recomputed ${sse} vs reported ${f.sse}`);
+  // a logistic in log dose fits this set closely; the old code returned non-finite doses to its search
+  assert.ok(f.sse < 0.5, `SSE ${f.sse}`);
+});
