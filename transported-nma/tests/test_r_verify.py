@@ -171,3 +171,36 @@ def test_planted_error_of_1e3_relative_is_caught_at_small_scale(scale, plant, la
     assert out.strip().splitlines()[-1].startswith("MISMATCH 1 of"), out
     if scale == "1e-8":   # the former absolute 1e-6 would have passed it
         assert float(re.search(r"\|diff\|=(\S+)", line).group(1)) < 1e-6, line
+
+
+# agy review of PR #827 (B3): tau2_pm passed uniroot tol = 4 * eps * hi with hi the INITIAL bracket. When hi >> tau2
+# (very precise and very imprecise studies together, or a near-zero balancing weight inflating a transported SE),
+# uniroot stopped with an absolute error far above tol_in(S_EFF^2), so R's tau2 (and everything after it) was wrong
+# and the check reported a MISMATCH against a correct page. The root must be found relative to the ROOT.
+GEN_AGY = GEN.split("const out = {")[0] + r"""
+const out = {
+  sparse_weight: mk([["S1","A","B",0,0.1],["S2","A","B",1,0.1],["S3","A","B",0.5,0.1],["S4","A","B",0.5,0.1]],
+    [["study","age"],["S1",0],["S2",0],["S3",1],["S4",10]], { age: 0.01 }, ["A","B"], true),
+  mixed_precision: mk([["S1","A","B",0,1e-6],["S2","A","B",1,1e-6],["S3","A","B",0.5,1.0]],
+    [["study","age"],["S1",0],["S2",1],["S3",2]], { age: 1 }, ["A","B"], true),
+};
+for (const k in out) { if (!out[k].result.ok) throw new Error(k + " refused: " + out[k].result.error); out[k] = R.buildScript(out[k]); }
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(not HAVE_R, reason="Rscript not found (set RSCRIPT)")
+@pytest.mark.parametrize("case", ["sparse_weight", "mixed_precision"])
+def test_r_tau2_root_is_relative_to_the_root_not_the_bracket(case):
+    if not _has_metafor():
+        pytest.skip("metafor not installed for this Rscript (set R_LIBS)")
+    r = subprocess.run([NODE, "-e", GEN_AGY], capture_output=True, text=True, timeout=60, cwd=str(ROOT))
+    assert r.returncode == 0, r.stdout + r.stderr
+    s = json.loads(r.stdout.strip().splitlines()[-1])[case]
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "check.R"
+        f.write_text(s, encoding="utf-8")
+        rr = subprocess.run([RSCRIPT, "--vanilla", str(f)], capture_output=True, text=True, timeout=300)
+    assert rr.returncode == 0, rr.stdout + rr.stderr
+    last = [l for l in rr.stdout.splitlines() if l.startswith(("MATCH", "MISMATCH"))]
+    assert last and re.fullmatch(r"MATCH (\d+)/\1", last[-1]), rr.stdout

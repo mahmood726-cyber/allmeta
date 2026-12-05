@@ -147,12 +147,12 @@ test('(3) transported NMA refuses the disconnected network at every scale', () =
 // exact, and elimination gives a pivot of exactly 1. Main (absolute 1e-14) fits it exactly; a column-relative
 // tolerance (3 * EPS * 2^52 = 3) refused it as "singular". Analytical answer: B = C = 0, D = 1.25, Q = 0.125.
 // Scaled by powers of two only, so every weight stays exact and the exact answer is the same at every factor.
-test('(5) connected design with a pivot of exactly 1 next to a weight of 2^52: fitted exactly at every 2^k scale', () => {
+test('(5) connected design with a pivot of exactly 1 next to a weight of 2^52: fitted exactly at 2^k, x1e-8 and x1e8', () => {
   const base = [{ trtA: 'A', trtB: 'B', yi: 0, sei: 1 }, { trtA: 'B', trtB: 'C', yi: 0, sei: 2 ** -26 },
     { trtA: 'A', trtB: 'D', yi: 1, sei: 1 }, { trtA: 'A', trtB: 'D', yi: 1.5, sei: 1 }];
   const bad = [];
-  for (const k of [-26, -13, 0, 13, 26]) {
-    const s = 2 ** k;
+  for (const s of [1e-8, 2 ** -26, 2 ** -13, 1, 2 ** 13, 2 ** 26, 1e8]) {
+    const k = Math.log2(s).toFixed(1);
     const f = N.AlmMultiplicativeNMA.fit(base.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), ['A', 'B', 'C', 'D']);
     if (!f.ok) { bad.push(`x2^${k} refused: ${f.error}`); continue; }
     const got = [f.effects.B.estimate / s, f.effects.C.estimate / s, f.effects.D.estimate / s, f.Q];
@@ -160,6 +160,52 @@ test('(5) connected design with a pivot of exactly 1 next to a weight of 2^52: f
     got.forEach((g, i) => { if (Math.abs(g - want[i]) > 1e-12) bad.push(`x2^${k} ${['B', 'C', 'D', 'Q'][i]} = ${g}, exact ${want[i]}`); });
   }
   assert.equal(bad.length, 0, bad.join('\n'));
+});
+
+// agy review of PR #827: the same defect with p = 2 and p = 20 (n * EPS * column max > 1 while the exact pivot is 1).
+// Answers are exact (df = 0, the fit interpolates). netmeta 3.6.1 refuses both ("system is computationally singular",
+// its own rcond check), so the reference is exact rational arithmetic: the inputs are identified exactly.
+const AGY = {
+  'p = 2 (A-B SE 1, B-C SE 2e-8)': {
+    rows: [{ trtA: 'A', trtB: 'B', yi: 0.5, sei: 1 }, { trtA: 'B', trtB: 'C', yi: 0, sei: 2e-8 }],
+    trts: ['A', 'B', 'C'], want: { B: 0.5, C: 0.5 } },
+  'p = 20 (T1-T2 SE 6e-8)': {
+    rows: [{ trtA: 'T0', trtB: 'T1', yi: 0.5, sei: 1 }, { trtA: 'T1', trtB: 'T2', yi: 0, sei: 6e-8 }]
+      .concat(Array.from({ length: 18 }, (_, i) => ({ trtA: 'T0', trtB: 'T' + (i + 3), yi: (i + 3) / 10, sei: 1 }))),
+    trts: Array.from({ length: 21 }, (_, i) => 'T' + i),
+    want: Object.fromEntries([['T1', 0.5], ['T2', 0.5]].concat(Array.from({ length: 18 }, (_, i) => ['T' + (i + 3), (i + 3) / 10]))) },
+};
+for (const [name, c] of Object.entries(AGY)) {
+  // Refusal must not depend on the units: fitted at x1e-8, x1 and x1e8. The exact answer is asserted where scaling is
+  // exact (powers of two). At x1e-8 / x1e8 the rounded SE^2 leaves the identifying information in the last bits of
+  // X'WX and the normal-equations solve is off by up to ~10% here (condition number ~1e15): a limitation of the
+  // solver that origin/main shares (it refuses these at x1e8 and fits other such designs inaccurately at x1),
+  // recorded, not hidden, and outside what a pivot rule can decide.
+  test(`(5) ill-conditioned but identified, ${name}: fitted at x1e-8, x1, x1e8; exact at 2^k`, () => {
+    const bad = [];
+    for (const s of [1e-8, 2 ** -26, 1, 2 ** 26, 1e8]) {
+      const f = N.AlmMultiplicativeNMA.fit(c.rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), c.trts);
+      if (!f.ok) { bad.push(`x${s} refused: ${f.error}`); continue; }
+      if (s === 1e-8 || s === 1e8) continue;
+      for (const [t, v] of Object.entries(c.want)) compare(bad, `x${s} ${t} estimate / s`, f.effects[t].estimate / s, v, 1e-9);
+    }
+    assert.equal(bad.length, 0, bad.join('\n'));
+  });
+}
+
+// agy review of PR #827 (B2): a bridge whose weight is 0 (SE 1e160: SE^2 overflows) or is rounded away next to the other
+// weights (SE 1e152 at x1e-8: weight 1e-304) leaves an EXACTLY singular X'WX; the structural connectivity check counted the
+// row anyway and rounding noise passed the pivot test (inv[0][0] ~ 5.6e14). Must be refused at x1e-8, x1, x1e8.
+test('(3) a bridge with zero or rounded-away weight is refused at every scale (agy B2)', () => {
+  const rows = [{ trtA: 'A', trtB: 'B', yi: 0.1, sei: 1e160 }, { trtA: 'B', trtB: 'C', yi: 0.2, sei: 0.7 },
+    { trtA: 'C', trtB: 'D', yi: 0.3, sei: 0.9 }, { trtA: 'D', trtB: 'E', yi: 0.4, sei: 1.1 },
+    { trtA: 'B', trtB: 'E', yi: 0.5, sei: 1.3 }, { trtA: 'B', trtB: 'D', yi: 0.6, sei: 0.7 }];
+  const bad = [];
+  for (const s of [1e-8, 1, 1e8]) {
+    const f = N.AlmMultiplicativeNMA.fit(rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), ['A', 'B', 'C', 'D', 'E']);
+    if (f.ok) bad.push(`x${s}: FITTED, B = ${f.effects.B.estimate}, SE ${f.effects.B.seFE}`);
+  }
+  assert.equal(bad.length, 0, 'not refused:\n  ' + bad.join('\n  '));
 });
 
 // ---------------------------------------------------------------- (4) badly scaled but valid
