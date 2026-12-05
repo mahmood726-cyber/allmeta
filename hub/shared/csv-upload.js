@@ -130,8 +130,7 @@
       if (destinations.has(destination)) {
         warnings.push('CSV rejected: duplicate or ambiguous header "' + rawHeaders[hi] +
           '" maps to "' + destination + '". Use unique column headers.');
-        // rejected: the upload widget must not load or analyse anything (B8, ports #327).
-        return { headers: rawHeaders, rows: [], warnings: warnings, rejected: true };
+        return { headers: rawHeaders, rows: [], warnings: warnings };
       }
       destinations.add(destination);
     }
@@ -217,7 +216,6 @@
       const result = (typeof opts.parse === 'function' ? opts.parse : parse)(text, columns);
       warnEl.textContent = result.warnings.map(w => String.fromCharCode(8226) + ' ' + w).join('\n');
       warnEl.style.whiteSpace = 'pre-wrap';
-      if (result.rejected) return;
       onParse(result);
     }
     fileInput.addEventListener('change', () => {

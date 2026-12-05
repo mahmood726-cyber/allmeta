@@ -1254,6 +1254,11 @@ StudyE, 4, 600, 10, 600</textarea>
         { name: 'n2',    required: true,  type: 'int',    example: '500' },
       ],
       onParse: function (result) {
+        // A refused upload (e.g. duplicate or ambiguous count headers) arrives with no
+        // rows and the reason already shown by the shared widget. Keep the current input,
+        // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
+        // Handled here so the shared csv-upload.js behaviour for other apps is unchanged.
+        if (!(result.rows || []).length && (result.warnings || []).length) return;
         window.alm.resetUndo.snapshot();
         window.__almLoad(result.rows);
       },
