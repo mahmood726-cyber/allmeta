@@ -62,7 +62,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Kaplan-Meier IPD Reconstructor</h1>
-    <p>Reconstruct approximate individual patient data (event times + censoring indicators) from a digitized K-M curve plus at-risk table. Implements a simplified Guyot-style heuristic — events are placed at curve-point midpoints, not the full iterative product-limit reconciliation of the original Guyot et al. <em>BMC Med Res Methodol</em> 2012;12:9. <strong>Always verify total events / median / log-rank p match the published trial</strong>; never claim IPD-level accuracy from reconstructed data.</p>
+    <p>Reconstruct approximate individual patient data (event times + censoring indicators) from a digitized K-M curve plus at-risk table. Default method: the Guyot et al. algorithm (<em>BMC Med Res Methodol</em> 2012;12:9) as implemented in R <code>IPDfromKM</code> 0.1.10 (<code>preprocess</code> + <code>getIPD</code>), ported line by line so the page and the R package give the same pseudo-IPD for the same inputs. The earlier simplified midpoint heuristic remains selectable. <strong>Always verify total events / median / log-rank p match the published trial</strong>; never claim IPD-level accuracy from reconstructed data.</p>
   </header>
   <main id="main">
     <section class="panel">
@@ -112,9 +112,25 @@
         <span class="hint">From the bottom of the published K-M figure.</span>
       </label>
       <label>
+        <span>Survival scale</span>
+        <select id="surv-scale" aria-label="Survival scale">
+          <option value="auto">Auto (percent if any value &gt; 1)</option>
+          <option value="1">Proportion 0..1</option>
+          <option value="100">Percent 0..100</option>
+        </select>
+        <span class="hint">The whole column is on one scale (IPDfromKM <code>maxy</code>); values are never rescaled point by point.</span>
+      </label>
+      <label>
+        <span>Method</span>
+        <select id="km-method" aria-label="Reconstruction method">
+          <option value="guyot">Guyot 2012 (identical to R IPDfromKM 0.1.10)</option>
+          <option value="heuristic">Simplified midpoint heuristic (earlier versions)</option>
+        </select>
+      </label>
+      <label>
         <span>Total events reported (optional)</span>
-        <input id="tot-events" type="number" step="1" placeholder="e.g. 145" aria-label="Forces the reconstructed tail to match reported events.">
-        <span class="hint">Forces the reconstructed tail to match reported events.</span>
+        <input id="tot-events" type="number" step="1" placeholder="e.g. 145" aria-label="Reported total events (IPDfromKM tot.events).">
+        <span class="hint">Used as IPDfromKM <code>tot.events</code>: it sets the censoring in the last at-risk interval; the reconstructed total is not forced to equal it (the earlier heuristic method does force it).</span>
       </label>
       <div style="display:flex; gap:0.5rem; margin-top:0.4rem">
         <button type="button" id="btn-run" class="primary">Reconstruct</button>
@@ -130,30 +146,43 @@
       </div>
       <h2 style="margin-top:0.2rem">K-M overlay: digitized vs reconstructed</h2>
       <svg id="km-plot" viewBox="0 0 600 320" role="img" aria-label="Kaplan-Meier overlay comparing digitized curve and reconstructed IPD fit"></svg>
-      <div class="note"><strong>How it works:</strong> Between each pair of adjacent digitized points this tool estimates events from the survival drop (d &asymp; n&middot;(1 &minus; S<sub>k</sub>/S<sub>k&minus;1</sub>)) and assigns the residual decrease in the at-risk count to censoring, so the reconstructed K-M tracks the digitized curve and the at-risk totals approximately follow the table. This is a <strong>simplified heuristic</strong>, not Guyot et al.'s full iterative product-limit reconciliation. The output is one row per subject (event time + event/censor indicator); always verify total events / median / log-rank p against the published trial.</div>
+      <div id="km-error" class="note" style="display:none"></div>
+      <div class="note"><strong>How it works (Guyot method):</strong> the digitised coordinates are cleaned exactly as IPDfromKM's <code>preprocess</code> does (sorting, removal of isolated jumps, monotone survival, first/last point per time, (0, 1) prepended); then, interval by interval of the at-risk table, the number censored is iterated until the reconstructed number at risk at the next table time matches the table, with censoring spread evenly inside the interval and events taken from the survival drops. Inputs IPDfromKM refuses (fewer than 5 points, an inconsistent table) are refused here too. <strong>Earlier heuristic:</strong> Between each pair of adjacent digitized points this tool estimates events from the survival drop (d &asymp; n&middot;(1 &minus; S<sub>k</sub>/S<sub>k&minus;1</sub>)) and assigns the residual decrease in the at-risk count to censoring, so the reconstructed K-M tracks the digitized curve and the at-risk totals approximately follow the table. This is a <strong>simplified heuristic</strong>, not Guyot et al.'s full iterative product-limit reconciliation. The output is one row per subject (event time + event/censor indicator); always verify total events / median / log-rank p against the published trial.</div>
     </section>
   </main>
   <footer>
-    Guyot P, Ades AE, Ouwens MJNM, Welton NJ. Enhanced secondary analysis of survival data: reconstructing the data from published Kaplan-Meier survival curves. BMC Med Res Methodol 2012;12:9. <strong>Validation:</strong> the reconstructed K-M tracks the digitized input to &lt;0.02 survival; total events hits the reported value; median &amp; events fall within a documented heuristic band of R <code>IPDfromKM</code>'s full Guyot reconstruction — explicitly NOT IPD-level parity (<code>hub/shared/tests/km-reconstructor-parity.spec.mjs</code>).
+    Guyot P, Ades AE, Ouwens MJNM, Welton NJ. Enhanced secondary analysis of survival data: reconstructing the data from published Kaplan-Meier survival curves. BMC Med Res Methodol 2012;12:9. <strong>Validation:</strong> with the default Guyot method the reconstructed event and censoring times equal R <code>IPDfromKM</code> 0.1.10 <code>getIPD()</code> (tolerance 1e-9) on IPDfromKM's own examples and on probe and random configurations (<code>km-reconstructor/tests/guyot_parity.test.cjs</code>); the median follows <code>survival::survfit</code>. This is agreement between two implementations of one algorithm: the output is pseudo-IPD, never IPD-level data.
+    <br><strong>Licence of the Guyot component:</strong> the default Guyot method is <a href="../shared/km-guyot-v1.js"><code>shared/km-guyot-v1.js</code></a>, a JavaScript translation of R <code>IPDfromKM</code> 0.1.10 (Na Liu, J. Jack Lee, Yanhong Zhou; GPL-2). That file is licensed under the <a href="../shared/LICENSE-GPL-2.0-km-guyot">GNU General Public License version 2</a>, not MIT; it is served unminified, so the file your browser runs is its complete source. The rest of this page and of allmeta is MIT.
   </footer>
   <script src="../shared/km-fusion-v1.js"></script>
+  <script src="../shared/km-guyot-v1.js"></script>
   <script>
     let IPD = [];
 
-    function parseCurve(text) {
+    // Raw (time, survival) pairs in input order; survival on the input scale.
+    function parsePairsRaw(text) {
       return text.trim().split(/\n/).map(l => {
         const p = l.split(/[,\s]+/).filter(Boolean).map(parseFloat);
         if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
-        let s = p[1];
-        if (s > 1) s = s / 100;
-        return { t: p[0], s };
-      }).filter(Boolean).sort((a, b) => a.t - b.t);
+        return { t: p[0], s: p[1] };
+      }).filter(Boolean);
+    }
+    // One scale for the whole column (IPDfromKM maxy): percent if any value > 1, unless set explicitly.
+    function curveScale(raw) {
+      const sel = ((document.getElementById("surv-scale") || {}).value) || "auto";
+      if (sel === "1") return 1;
+      if (sel === "100") return 100;
+      return raw.some(p => p.s > 1) ? 100 : 1;
+    }
+    function parseCurve(text) {
+      const raw = parsePairsRaw(text), maxy = curveScale(raw);
+      return raw.map(p => ({ t: p.t, s: maxy === 100 ? p.s / 100 : p.s })).sort((a, b) => a.t - b.t);
     }
     function parseRisk(text) {
       return text.trim().split(/\n/).map(l => {
         const p = l.split(/[,\s]+/).filter(Boolean).map(parseFloat);
         if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
-        return { t: p[0], n: Math.round(p[1]) };
+        return { t: p[0], n: Math.round(p[1]), raw: p[1] };   // raw: checked before rounding (-0.1 must not become 0)
       }).filter(Boolean).sort((a, b) => a.t - b.t);
     }
 
@@ -214,8 +243,11 @@
       // N0=200 produced ~111k patients). totEvents is clamped to [0, N0].
       if (Number.isFinite(totEvents)) {
         const tgt = Math.min(Math.max(0, Math.round(totEvents)), N0); // events cannot exceed the cohort
-        let need = tgt - C.reduce((s, p) => s + p.d, 0);
+        // An interval after survival has reached 0 is 0/0 (NaN) and holds no subjects: leave it out of the
+        // total and never re-split it, or the NaN spreads to `need` and wipes every defined interval (N 0).
+        let need = tgt - C.reduce((s, p) => s + (Number.isFinite(p.d) ? p.d : 0), 0);
         for (let k = 1; k < C.length && need !== 0; k++) {
+          if (!Number.isFinite(C[k].d) || !Number.isFinite(C[k].c)) continue;
           if (need > 0) {            // need more events -> reclassify censored as events
             const x = Math.min(need, C[k].c);
             C[k].d += x; C[k].c -= x; need -= x;
@@ -256,11 +288,9 @@
       return out;
     }
 
+    // Median as survival::survfit reports it (midpoint rule when S is exactly 0.5 on a plateau).
     function medianSurvival(kmCurve) {
-      for (let i = 0; i < kmCurve.length; i++) {
-        if (kmCurve[i].s <= 0.5) return kmCurve[i].t;
-      }
-      return NaN;
+      return AlmKmGuyot.medianKM(kmCurve);
     }
 
     // Resolve the curve per the selected source: digitized figure, exact
@@ -287,13 +317,55 @@
       const risk = parseRisk(document.getElementById("risk").value);
       const te = parseInt(document.getElementById("tot-events").value, 10);
       renderTier(eff.src, risk.length >= 2);
-      if (curve.length < 2 || risk.length < 1) return;
-      const { ipd, stages } = reconstruct(curve, risk, Number.isFinite(te) ? te : NaN);
+      const errEl = document.getElementById("km-error");
+      if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+      const method = ((document.getElementById("km-method") || {}).value) || "guyot";
+      let ipd, raw = null, maxy = null;
+      try {
+        if (risk.length < 1) throw new Error("an at-risk table (or at least the number at time 0) is required");
+        // IPDfromKM accepts these and returns, e.g., 103 subjects from a cohort of 100 (nrisk 100, -5); refuse instead
+        for (let i = 0; i < risk.length; i++) {
+          if (!(risk[i].n >= 0) || (risk[i].raw != null && !(risk[i].raw >= 0)))
+            throw new Error("at-risk numbers must be 0 or more (time " + risk[i].t + ": " + (risk[i].raw != null ? risk[i].raw : risk[i].n) + ")");
+          if (i > 0 && risk[i].n > risk[i - 1].n) throw new Error("at-risk numbers must not rise over time (time " + risk[i].t + ": " + risk[i].n + " after " + risk[i - 1].n + ")");
+        }
+        if (method === "heuristic") {
+          if (curve.length < 2) throw new Error("at least 2 curve points are required");
+          ipd = reconstruct(curve, risk, Number.isFinite(te) ? te : NaN).ipd;
+        } else {
+          raw = eff.src === "digitized" ? parsePairsRaw(document.getElementById("curve").value) : curve;
+          maxy = eff.src === "digitized" ? curveScale(raw) : 1;
+          if (eff.src !== "digitized") {
+            // IPDfromKM's preprocess cleans DIGITISED points (it drops interquartile-range outliers in the drops);
+            // registry and fusion anchors are exact, so the page refuses rather than lose one silently
+            const pts = raw.map(p => ({ time: p.t, surv: p.s }));
+            const prep = risk.length > 1 ? AlmKmGuyot.preprocess(pts, risk.map(r => r.t), risk.map(r => r.n), null, maxy)
+                                         : AlmKmGuyot.preprocess(pts, null, null, risk[0].n, maxy);
+            const anchors = window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [];
+            const lost = anchors.filter(a => !prep.dat.some(d => d.time === a.t && Math.abs(d.surv - a.s) < 1e-12));
+            if (lost.length) throw new Error("the IPDfromKM clean-up of digitised points would discard the exact anchor point(s) at time " +
+              lost.map(a => a.t).join(", ") + "; anchors are not changed silently. Check the anchors, or choose the heuristic method.");
+          }
+          ipd = AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, maxy).ipd;
+          // IPDfromKM can return more subjects than the cohort at time 0 (R: 32 from 29 on some steep curves);
+          // that is impossible, so the page refuses rather than show it
+          if (ipd.length > risk[0].n) throw new Error("the reconstruction gives " + ipd.length + " subjects from a cohort of " +
+            risk[0].n + " at time " + risk[0].t + " (R IPDfromKM gives the same); check the curve and the at-risk table");
+        }
+      } catch (e) {
+        IPD = []; _lastKM = { _schema: "km-reconstructor-results-v1", refused: true, error: String(e && e.message || e) };
+        if (errEl) { errEl.style.display = ""; errEl.textContent = "Not reconstructed: " + _lastKM.error; }
+        for (const id of ["c-n", "c-ev", "c-median"]) { const o = document.getElementById(id); if (o) o.textContent = "—"; }
+        const svgEl = document.getElementById("km-plot"); if (svgEl) svgEl.innerHTML = "";
+        return;
+      }
       IPD = ipd;
       // read by r-verify.js (R script / WebR check): the parsed inputs this reconstruction used, and its outputs
       window.__almKmLast = { source: eff.src, digitized: parseCurve(document.getElementById("curve").value),
         anchors: window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [],
-        risk: risk, totEvents: Number.isFinite(te) ? te : null, ipd: ipd.slice(),
+        risk: risk, totEvents: Number.isFinite(te) ? te : null, ipd: ipd.slice(), method: method,
+        // Guyot method only: the exact points and scale handed to AlmKmGuyot.reconstruct (IPDfromKM preprocess input)
+        guyotPoints: raw ? raw.map(p => ({ t: p.t, s: p.s })) : null, guyotMaxy: maxy,
         n: ipd.length, events: ipd.filter(r => r.event === 1).length, median: null };
       document.getElementById("c-n").textContent = ipd.length;
       document.getElementById("c-ev").textContent = ipd.filter(r => r.event === 1).length;
@@ -305,7 +377,7 @@
       _lastKM = { _schema: "km-reconstructor-results-v1", n_reconstructed: ipd.length,
         n_events: ipd.filter(r => r.event === 1).length,
         median_survival: medianSurvival(km), n_risk_intervals: risk.length,
-        curve_source: eff.src, reconstruction_tier: tierInfo ? tierInfo.tier : null };
+        curve_source: eff.src, reconstruction_tier: tierInfo ? tierInfo.tier : null, method: method };
     }
     var _lastKM = null;
     window.__almLastKM = function () { return _lastKM; };
@@ -365,11 +437,14 @@
     // full-Guyot reference (IPDfromKM) within a documented band, NOT
     // bitwise IPD parity (per advanced-stats.md: never claim IPD-level
     // accuracy from reconstructed data).
-    window.__almKM = function (curveText, riskText, totEvents) {
+    // method: "guyot" (default, the page's default) or "heuristic"
+    window.__almKM = function (curveText, riskText, totEvents, method) {
       const curve = parseCurve(curveText);
       const risk = parseRisk(riskText);
       const te = parseInt(totEvents, 10);
-      const { ipd } = reconstruct(curve, risk, Number.isFinite(te) ? te : NaN);
+      const raw = parsePairsRaw(curveText);
+      const { ipd } = method === "heuristic" ? reconstruct(curve, risk, Number.isFinite(te) ? te : NaN)
+        : AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, curveScale(raw));
       const km = kmFromIPD(ipd);
       // Reconstructed survival at each digitized curve time (step function).
       const reconAt = curve.map(p => {
@@ -391,6 +466,8 @@
       run();
     });
     document.getElementById("anchors").addEventListener("input", run);
+    document.getElementById("km-method").addEventListener("change", run);
+    document.getElementById("surv-scale").addEventListener("change", run);
     document.getElementById("btn-export").addEventListener("click", () => {
       const csv = ["time,event", ...IPD.map(r => `${r.time},${r.event}`)].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
