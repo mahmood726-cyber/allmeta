@@ -111,12 +111,12 @@ function assertCurrent(h) {
   const last = h.w._almLastMultivariate();
   assert.ok(last, 'results of the current run exist');
   assert.equal(last.k, 2);
-  assert.deepEqual(last.labels, ['Current A', 'Current B']);
+  assert.equal(JSON.stringify(last.labels), JSON.stringify(['Current A', 'Current B']));
   const st = h.w.AlmMvPlusUI.state();
   assert.equal(st.parsed.rows.length, 2, 'report/export inputs are the current rows');
   assert.equal(st.res.status, 'ok');
   const exported = h.w.AlmMvPlusUI.resultsJSON();
-  assert.equal(exported.result, last);
+  assert.equal(JSON.stringify(exported.result), JSON.stringify(last));
   assert.doesNotMatch(h.w.AlmMvPlusUI.rScript(), /Trial 1/);
   assert.doesNotMatch(h.d.getElementById('plus-results').value, /k = 5/);
 }

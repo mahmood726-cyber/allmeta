@@ -154,19 +154,38 @@
 
   // Allocation-free REML objective for two outcomes (same value as _objG up to rounding).
   // Returns Infinity when some S_i + G or the summed weight matrix is not positive definite.
+  // At extreme scales (variances near 1e+-150 and beyond) a*d - b*b over- or underflows although the
+  // matrix is a valid positive-definite covariance; each axis is then rescaled by an exact power of two
+  // (draft PR #437's method). A finite normal determinant keeps the original operation order exactly.
+  var _NORMAL_MIN = 2.2250738585072014e-308;
+  function _pow2half(x) { return Math.pow(2, Math.floor(Math.log2(x) / 2)); }
   function _obj2(studies, g00, g01, g11) {
     var k = studies.length, i, ld = 0, s00 = 0, s01 = 0, s11 = 0, t0 = 0, t1 = 0, W = new Float64Array(3 * k);
     for (i = 0; i < k; i++) {
-      var S = studies[i].S, a = S[0][0] + g00, b = S[0][1] + g01, d = S[1][1] + g11, det = a * d - b * b;
-      if (!(a > 0) || !(det > 0)) return Infinity;
-      var w00 = d / det, w01 = -b / det, w11 = a / det, y = studies[i].y;
-      W[3 * i] = w00; W[3 * i + 1] = w01; W[3 * i + 2] = w11; ld += Math.log(det);
+      var S = studies[i].S, a = S[0][0] + g00, b = S[0][1] + g01, d = S[1][1] + g11, det = a * d - b * b, w00, w01, w11, y = studies[i].y;
+      if (!(a > 0) || !(d > 0) || !isFinite(a) || !isFinite(d)) return Infinity;
+      if (det >= _NORMAL_MIN && isFinite(det)) { w00 = d / det; w01 = -b / det; w11 = a / det; ld += Math.log(det); }
+      else {
+        var sa = _pow2half(a), sd2 = _pow2half(d), aa = a / sa / sa, bb = b / sa / sd2, dd = d / sd2 / sd2;
+        det = aa * dd - bb * bb; if (!(det > 0)) return Infinity;
+        w00 = (dd / det) / sa / sa; w01 = (-bb / det) / sa / sd2; w11 = (aa / det) / sd2 / sd2;
+        ld += 2 * Math.log(sa) + 2 * Math.log(sd2) + Math.log(det);
+      }
+      W[3 * i] = w00; W[3 * i + 1] = w01; W[3 * i + 2] = w11;
       s00 += w00; s01 += w01; s11 += w11; t0 += w00 * y[0] + w01 * y[1]; t1 += w01 * y[0] + w11 * y[1];
     }
-    var sd = s00 * s11 - s01 * s01; if (!(s00 > 0) || !(sd > 0)) return Infinity;
-    var m0 = (s11 * t0 - s01 * t1) / sd, m1 = (s00 * t1 - s01 * t0) / sd, q = 0;
+    if (!(s00 > 0) || !(s11 > 0) || !isFinite(s00) || !isFinite(s11)) return Infinity;
+    var sd = s00 * s11 - s01 * s01, n0 = s11 * t0 - s01 * t1, n1 = s00 * t1 - s01 * t0, m0, m1, logSum, q = 0;
+    if (sd >= _NORMAL_MIN && isFinite(sd) && isFinite(n0) && isFinite(n1)) { m0 = n0 / sd; m1 = n1 / sd; logSum = Math.log(sd); }
+    else {
+      var ss0 = _pow2half(s00), ss1 = _pow2half(s11), a0 = s00 / ss0 / ss0, b0 = s01 / ss0 / ss1, d0 = s11 / ss1 / ss1;
+      sd = a0 * d0 - b0 * b0; if (!(sd > 0)) return Infinity;
+      var u0 = t0 / ss0, u1 = t1 / ss1;
+      m0 = ((d0 * u0 - b0 * u1) / sd) / ss0; m1 = ((a0 * u1 - b0 * u0) / sd) / ss1;
+      logSum = 2 * Math.log(ss0) + 2 * Math.log(ss1) + Math.log(sd);
+    }
     for (i = 0; i < k; i++) { var r0 = studies[i].y[0] - m0, r1 = studies[i].y[1] - m1; q += W[3 * i] * r0 * r0 + 2 * W[3 * i + 1] * r0 * r1 + W[3 * i + 2] * r1 * r1; }
-    return 0.5 * (ld + Math.log(sd) + q);
+    return 0.5 * (ld + logSum + q);
   }
 
   // Observational only: this never changes the selected fitted G.
@@ -211,6 +230,41 @@
       interpretation: 'Candidates within the logLik tolerance are distinct if a between-study SD differs by more than distinctEstimates relative to the larger SD, or a correlation by more than distinctEstimates absolutely; this does not depend on outcome units. Finite multistart searches give numerical evidence, not proof of a global maximum, and "interior maximum" does not claim uniqueness.' };
   }
 
+  // Unit standardisation (C11/#437). The optimizer's start, step sizes and stopping rules are in absolute
+  // units, and the likelihood's determinants over/underflow, so at extreme scales the unscaled fit is wrong
+  // or refused although the likelihood is finite. Outcome j is divided by c_j, an exact power of two near the
+  // geometric-mean within-study SD, and the fit is back-transformed exactly: mu_j*c_j, G_ab*c_a*c_b,
+  // Var(mu)_ab*c_a*c_b, logLik - (k-1)*sum_j log c_j (REML equivariance). Only applied when some c_j lies
+  // outside [2^-20, 2^20] (typical variance outside about [9.1e-13, 1.1e12]); inside that band the fit is
+  // bit-for-bit the previous one (the published corpus spans variances 0.0008-4194).
+  var _UNIT_BAND = 20;
+  function _unitScale(studies, m) {
+    var c = [], any = false;
+    for (var j = 0; j < m; j++) {
+      var s = 0; for (var i = 0; i < studies.length; i++) s += Math.log2(studies[i].S[j][j]);
+      var e = Math.round(s / studies.length / 2);
+      if (!isFinite(e)) return null;
+      if (Math.abs(e) > _UNIT_BAND) any = true;
+      c.push(e);
+    }
+    return any ? c.map(function (e) { return Math.pow(2, e); }) : null;
+  }
+  function _fitStandardised(studies, opts, c, m) {
+    var z = studies.map(function (s) { return { y: s.y.map(function (v, a) { return v / c[a]; }), S: s.S.map(function (row, a) { return row.map(function (v, b) { return v / c[a] / c[b]; }); }) }; });
+    if (!z.every(function (s) { return s.y.every(isFinite) && s.S.every(function (r) { return r.every(isFinite); }); })) throw new Error("REML fit did not produce finite results; check input scale.");
+    var o = {}; for (var key in opts) o[key] = opts[key]; o._standardised = true;
+    var f = fit(z, o), scaleM = function (M) { return M.map(function (row, a) { return row.map(function (v, b) { return v * c[a] * c[b]; }); }); };
+    var logC = c.reduce(function (t, x) { return t + Math.log(x); }, 0);
+    var out = { mu: f.mu.map(function (v, a) { return v * c[a]; }), muSE: f.muSE.map(function (v, a) { return v * c[a]; }), muVcov: scaleM(f.muVcov), G: scaleM(f.G),
+      rho: f.rho, logLik: f.logLik - (f.k - 1) * logC, m: f.m, k: f.k, optimizer: { boundary: f.optimizer.boundary, polish: f.optimizer.polish, unitScale: c.slice() }, diagnostic: f.diagnostic };
+    var zv = f.diagnostic.boundary.zeroVariances.map(function (zz) { return { component: zz.component, variance: zz.variance * c[zz.component] * c[zz.component], threshold: zz.threshold * c[zz.component] * c[zz.component] }; });
+    out.diagnostic = Object.assign({}, f.diagnostic, { boundary: { zeroVariances: zv, correlations: f.diagnostic.boundary.correlations }, unitScale: c.slice() });
+    var finite = function (v) { return isFinite(v); };
+    if (!out.mu.every(finite) || !out.muSE.every(function (x) { return isFinite(x) && x > 0; }) || !out.G.every(function (r) { return r.every(finite); }) ||
+        !out.muVcov.every(function (r) { return r.every(finite); }) || !isFinite(out.logLik)) throw new Error("REML fit did not produce finite results; check input scale.");
+    return out;
+  }
+
   function fit(studies, opts) {
     opts = opts || {};
     // Fail closed: with k<2 the between-study covariance G is unidentifiable
@@ -222,6 +276,10 @@
     }
     var k = studies.length, m = studies[0].y && studies[0].y.length, i, a, b;
     if (!m) throw new Error("Outcomes must be finite and covariance matrices conformable.");
+    if (!opts._standardised) {
+      var unit = _unitScale(studies, m);
+      if (unit) return _fitStandardised(studies, opts, unit, m);
+    }
     studies.forEach(function (s) {
       if (!Array.isArray(s.y) || s.y.length !== m || !s.y.every(Number.isFinite) || !Array.isArray(s.S) || s.S.length !== m || !s.S.every(function (r) { return Array.isArray(r) && r.length === m && r.every(Number.isFinite); })) throw new Error("Outcomes must be finite and covariance matrices conformable.");
       var L = s.S.map(function (r) { return r.slice(); });
@@ -311,6 +369,7 @@
         var v = [Math.sqrt(G[0][0]), G[0][1] / Math.sqrt(G[0][0])];
         function rankGradient(v) {
           var g = v.map(function (a) { return v.map(function (b) { return a * b; }); }), p = _profile(studies, g), sc = [[0, 0], [0, 0]];
+          if (!p) return null;
           studies.forEach(function (s, i) {
             var w = p.Ws[i], dr = s.y.map(function (y, j) { return y - p.mu[j]; }), wr = _matVec(w, dr);
             for (var a = 0; a < 2; a++) for (var b = 0; b < 2; b++) {
@@ -323,18 +382,21 @@
         }
         for (var iter = 0; iter < 12; iter++) {
           var grad = rankGradient(v), h = [[], []];
+          if (!grad) break;
           if (Math.max(Math.abs(grad[0]), Math.abs(grad[1])) < 1e-10) break;
           for (var j = 0; j < 2; j++) {
             var left = v.slice(), right = v.slice(), step = 1e-4 * Math.max(1, Math.abs(v[j]));
             left[j] -= step; right[j] += step;
             var gl = rankGradient(left), gr = rankGradient(right);
+            if (!gl || !gr) break;
             for (var i = 0; i < 2; i++) h[i][j] = (gr[i] - gl[i]) / (2 * step);
           }
+          if (j < 2) break;
           if (!(h[0][0] > 0 && h[1][1] > 0 && h[0][0] * h[1][1] > h[0][1] * h[1][0])) break;
           var delta = _matVec(_matInv(h), grad), accepted = false;
           for (var rate = 1; rate >= 1 / 1024; rate /= 2) {
             var next = v.map(function (x, j) { return x - rate * delta[j]; }), val = obj([next[0], next[1], 0]), ng = rankGradient(next);
-            if (val <= opt.f + 1e-12 * Math.max(1, Math.abs(opt.f)) && Math.hypot(ng[0], ng[1]) < Math.hypot(grad[0], grad[1])) { v = next; opt.f = val; accepted = true; break; }
+            if (ng && val <= opt.f + 1e-12 * Math.max(1, Math.abs(opt.f)) && Math.hypot(ng[0], ng[1]) < Math.hypot(grad[0], grad[1])) { v = next; opt.f = val; accepted = true; break; }
           }
           if (!accepted) break;
         }
@@ -412,7 +474,23 @@
   }
 
   // ---- within-study correlation helpers ----
-  function covFromR(v1, v2, r) { return r * Math.sqrt(v1 * v2); }
+  // r*sqrt(v1*v2), except where v1*v2 over- or underflows (B23/#434): split roots, and for a subnormal
+  // scale lift both variances by an exact power of two so precision is kept until the final rounding.
+  var _LIFT = Math.pow(2, 1022);
+  function covFromR(v1, v2, r) {
+    var product = v1 * v2;
+    if (product >= _NORMAL_MIN && isFinite(product)) return r * Math.sqrt(product);
+    var scale = Math.sqrt(v1) * Math.sqrt(v2);
+    if (scale > 0 && scale < _NORMAL_MIN) return (r * Math.sqrt((v1 * _LIFT) * (v2 * _LIFT))) * _NORMAL_MIN;
+    return r * scale;
+  }
+  function rFromCov(v1, v2, cov) {
+    var product = v1 * v2;
+    if (product >= _NORMAL_MIN && isFinite(product)) return cov / Math.sqrt(product);
+    var scale = Math.sqrt(v1) * Math.sqrt(v2);
+    if (scale > 0 && scale < _NORMAL_MIN) return (cov * _LIFT) / Math.sqrt((v1 * _LIFT) * (v2 * _LIFT));
+    return cov / scale;
+  }
   // rows: [{ y:[y1,y2], v:[v1,v2] }]; grid: within-study correlations, each |rho_w| < 1.
   // Every study receives the SAME assumed within-study correlation rho_w (supplied
   // covariances, if any, are replaced). Pure: no DOM, no state.
@@ -427,7 +505,7 @@
     });
   }
 
-  var api = { fit: fit, fitUnivariate: fitUnivariate, sweepRho: sweepRho, zTest: zTest, chisqSF: chisqSF, covFromR: covFromR, _objG: _objG, _obj2: _obj2, _scoreInfo: _scoreInfo, _diagnostic: _diagnostic };
+  var api = { fit: fit, fitUnivariate: fitUnivariate, sweepRho: sweepRho, zTest: zTest, chisqSF: chisqSF, covFromR: covFromR, rFromCov: rFromCov, _objG: _objG, _obj2: _obj2, _scoreInfo: _scoreInfo, _diagnostic: _diagnostic };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMultivariate = api;
 })(typeof window !== "undefined" ? window : globalThis);
