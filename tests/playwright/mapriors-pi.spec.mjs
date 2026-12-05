@@ -30,7 +30,7 @@ test("built-in example: R-check panel shows the t(k-1) prediction interval, no c
   expect(Math.abs(Number(hi[1]) - fx.pi_ub)).toBeLessThan(5e-6);
   // Not the z interval (which, with tau2 = 0, is the confidence interval of mu).
   expect(Math.abs(Number(lo[1]) - fx.pi_lb_z)).toBeGreaterThan(1e-3);
-  await expect(page.locator("#webrResults .webr-summary")).toContainText("k − 1 = 7 df");
+  await expect(page.locator("#webrResults .webr-summary.pass")).toContainText("k − 1 = 7 df");
   const rcode = await page.evaluate(() => (window.__rcode ?? []).join("\n"));
   expect(rcode).toMatch(/res_t <- rma\(yi, vi, method="REML", test="t"/);
   expect(errors, errors.join("\n")).toEqual([]);
