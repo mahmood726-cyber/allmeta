@@ -24,7 +24,11 @@
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
 const URL = ALM_BASE_URL + '/rare-events-glmm/index.html';
-const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>|ERR_CONNECTION_REFUSED/;
+// The page's meta CSP carries frame-ancestors, which every engine ignores in a meta element and reports as a console
+// error in its own words. Chromium: "...'frame-ancestors' is ignored when delivered via a <meta> element."
+// WebKit: "...'frame-ancestors' is ignored when delivered via an HTML meta element." Only that warning is filtered
+// (plus ERR_CONNECTION_REFUSED, as before).
+const BENIGN = /frame-ancestors'? is ignored when delivered via (a <meta>|an HTML meta)|ERR_CONNECTION_REFUSED/;
 
 function rowsOf(d) { return d.ai.map((a, i) => ({ events_T: a, n_T: d.n1i[i], events_C: d.ci[i], n_C: d.n2i[i] })); }
 const DS_B = { ai: [3,8,1,12,0,5,2,9], n1i: [120,200,90,300,60,150,110,250], ci: [7,5,4,6,3,11,1,4], n2i: [118,205,92,295,62,148,108,255] };
