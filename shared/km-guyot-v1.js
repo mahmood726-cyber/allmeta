@@ -121,7 +121,8 @@
         const cnt = Math.floor(Math.abs(ncen - 1) + 1 + FLT_EPSILON);
         const step = ncen >= 1 ? 1 : -1;
         const ct = [];
-        for (let m = 0; m < cnt; m++) { const j = 1 + step * m; ct.push(TT[lower[i]] + j * (TT[upper[i]] - TT[lower[i]]) / (ncen + 1)); }
+        // IPDfromKM assigns cen.t[j]; in R an index of 0 or below assigns nothing, so only j >= 1 adds a censoring
+        for (let m = 0; m < cnt; m++) { const j = 1 + step * m; if (j < 1) continue; ct.push(TT[lower[i]] + j * (TT[upper[i]] - TT[lower[i]]) / (ncen + 1)); }
         let m = 0;
         for (let j = lower[i]; j <= upper[i]; j++) {
           if (j + 1 > total) c[m] = ct.filter(x => TT[j] <= x).length;
