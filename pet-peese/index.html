@@ -36,7 +36,8 @@
                border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
                border-radius: 6px; font: 0.86rem/1.4 "SF Mono", Consolas, monospace; }
     label { display: block; font-size: 0.85rem; margin-bottom: 0.55rem; }
-    label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    label .hint, p.hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    p.hint { margin: -0.3rem 0 0.55rem; }
     select, input[type="number"] { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
@@ -103,6 +104,7 @@
         <input id="alpha" type="number" step="0.01" min="0.01" max="0.5" value="0.10" aria-label="PET significance threshold">
         <span class="hint">Stanley &amp; Doucouliagos (2014): use PEESE when PET rejects H₀: β₀ = 0; the paper fixes no level or tailedness. The one-sided t(k−2) test in the direction of the pooled effect, at this level (default 0.10), is this page's choice.</span>
       </label>
+      <p class="hint" id="pet-switch-rule">PEESE is chosen when the PET intercept's one-sided p-value, in the direction of the fixed-effect estimate (t with k−2 df), is below this threshold (default 0.10); otherwise PET. Other allmeta pages use different rules: the publication-bias tests page uses the two-sided p-value at a fixed 0.05, and the limit meta-analysis page the two-sided p-value at a threshold the user sets (default 0.10); so the pages can choose differently on the same data.</p>
       <label>
         <span>Trim-and-fill estimator</span>
         <select id="tf-est" aria-label="Tf est">
@@ -143,11 +145,14 @@
     // Line reader, one fixed rule (replaces the delimited-row reader of #787, whose
     // whole-input delimiter choice kept producing edge cases). Each line is read on its own:
     //  - one study per non-empty line; a line starting with # is a comment; the FIRST data line
-    //    is a header (skipped) when it holds letters and neither of its first two fields is or
-    //    starts like a number (an all-NA first line is data, refused as missing);
+    //    is a header (skipped) when one of its first two fields holds letters and neither is
+    //    empty, a missing code (NA, N/A, NaN, .) or starts like a number ("NA,,Study A" is data,
+    //    refused as missing);
     //  - fields: effect, SE, then an optional label that is the rest of the line;
-    //  - separator, chosen per line from text outside quotes: a tab if the line has one, else
-    //    ";" if it has one, else commas and/or runs of spaces ("0.2, 0.1", "0.2 0.1", "0.2,0.1");
+    //  - separator, chosen per line from text outside quotes: commas and/or runs of spaces when
+    //    the line starts with two numbers separated by spaces ("0.2 0.1 Smith; Jones"); else a
+    //    tab if the line has one, else ";" if it has one, else commas and/or runs of spaces
+    //    ("0.2, 0.1", "0.2 0.1", "0.2,0.1");
     //  - a field may be quoted ("Smith, 2001"); a quoted field may hold any separator; text after
     //    a closing quote, or a quote left open, refuses the line (a label cannot run on to the
     //    next line, so its continuation can never be read as a study);
@@ -162,7 +167,13 @@
     // One line -> { sep, fields, starts, quoted, open, junk }. sep: "\t", ";" or "," (commas and/or spaces).
     function splitLine(line) {
       const bare = line.replace(/"(?:[^"]|"")*("|$)/g, "");
-      const sep = bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ",");
+      // The separator is chosen from the part of the line before the label: a line that starts
+      // with two complete numbers separated by white space ("0.2 0.1 Smith; Jones", "0.2\t0.1 Smith")
+      // is read as space-separated whatever the label holds; a tab or ";" is used only otherwise.
+      const lead = /^\s*([^\s;"]+)[ \t]+([^\s;"]+)(?=\s|$)/.exec(line);
+      const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+      const sep = lead && PLAIN.test(lead[1]) && PLAIN.test(lead[2]) ? ","
+        : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
       const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
       const out = { sep, fields: [], starts: [], quoted: [], open: false, junk: false };
       let k = 0;
@@ -216,9 +227,13 @@
         };
         if (first) {
           first = false;
-          const f2 = s.fields.slice(0, 2);
-          if (/[A-Za-z]/.test(line) && f2.every(v => !/^[+-]?[.,]?\d/.test(v.trim()) && !isFinite(num(v)))
-            && !f2.every(v => MISSING.test(v.trim()))) return;
+          // A header only when each of its first two fields (one, if the line has one) is
+          // present, is not a missing code and does not read as a number, and one holds
+          // letters. "NA,,Study A" or "yi,,study" is a data line with values missing and is
+          // refused, not skipped.
+          const f2 = s.fields.slice(0, 2).map(v => v.trim());
+          if (f2.some(v => /[A-Za-z]/.test(v))
+            && f2.every(v => v !== "" && !MISSING.test(v) && !/^[+-]?[.,]?\d/.test(v) && !isFinite(num(v)))) return;
         }
         if (s.open) { errors.push("Line " + ln + ": a quote is not closed on this line; put each study on one line"); return; }
         if (s.junk) { errors.push("Line " + ln + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); return; }

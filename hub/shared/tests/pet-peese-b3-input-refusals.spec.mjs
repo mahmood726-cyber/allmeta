@@ -14,7 +14,7 @@ const REF = JSON.parse(readFileSync(fileURLToPath(new URL('../../../pet-peese/va
 const yi = REF.yi, sei = REF.sei;
 
 async function runWith(page, src, alpha) {
-  await page.goto(ALM_BASE_URL + '/pet-peese/');
+  await page.goto(ALM_BASE_URL + '/pet-peese/', { waitUntil: 'domcontentloaded' });
   await page.locator('#src').fill(src);
   if (alpha !== undefined) await page.locator('#alpha').fill(alpha);
   await page.locator('#btn-run').click();
@@ -59,6 +59,26 @@ test.describe('[B3] pet-peese refuses misread input', () => {
     await expect(page.locator('#funnel circle')).toHaveCount(0);
     expect(await page.evaluate(() => window.__almResults().k)).toBe(0);
   });
+
+  // A first line with an empty or missing effect/SE is a data line, not a header: "NA,,Study A"
+  // was skipped as a header and the run went on with the other studies (Codex review of #787).
+  for (const first of ['NA,,Study A', ',NA,Study A', 'yi,,study']) {
+    test(`a first line "${first}" is refused as data with values missing, never skipped as a header`, async ({ page }) => {
+      await runWith(page, first + '\n' + yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'));
+      await expect(page.locator('#warn-slot')).toContainText('Line 1');
+      await expect(page.locator('#warn-slot')).toContainText('missing');
+      await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+    });
+  }
+
+  test('the PET -> PEESE switch rule, and how other pages differ, is stated next to the threshold', async ({ page }) => {
+    await page.goto(ALM_BASE_URL + '/pet-peese/', { waitUntil: 'domcontentloaded' });
+    const note = page.locator('#pet-switch-rule');
+    await expect(note).toContainText("PEESE is chosen when the PET intercept's one-sided p-value");
+    await expect(note).toContainText('t with k−2 df');
+    await expect(note).toContainText('two-sided p-value at a fixed 0.05');
+    await expect(note).toContainText('the pages can choose differently on the same data');
+  });
 });
 
 // Readable layouts give R's numbers: comma, tab, space, and semicolon with decimal commas.
@@ -72,6 +92,10 @@ const LAYOUTS = {
   // A quoted label that starts with a number is a label, not a shifted row (Codex review of #787).
   'comma with quoted label starting with a number': yi.map((y, i) => `${y},${sei[i]},"${2000 + i}, cohort ${i + 1}"`).join('\n'),
   'comma with quoted label': yi.map((y, i) => `${y}, ${sei[i]}, "Study ${i + 1}, ${2000 + i}"`).join('\n'),
+  // A label after space-separated numbers may hold ";" or a tab; the separator comes from the
+  // numbers, not the label (main read "0.2 0.1 Smith; Jones"; Codex review of #787).
+  'space with unquoted ";" in the label': yi.map((y, i) => `${y} ${sei[i]} Smith; Jones ${2000 + i}`).join('\n'),
+  'space with a tab in the label': yi.map((y, i) => `${y} ${sei[i]} Smith\t${2000 + i}`).join('\n'),
 };
 const f3 = x => x.toFixed(3);
 test.describe('[B3] pet-peese readable input matches R', () => {
