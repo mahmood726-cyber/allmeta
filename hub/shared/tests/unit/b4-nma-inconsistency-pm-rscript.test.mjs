@@ -17,7 +17,10 @@
 //      are off by ~1e-5 relative, at x1e8 they drift, as recorded in b4-nma-inconsistency.test.mjs at x3e7), so
 //      there the script need only be consistent: exit 0 exactly when it prints "N/N quantities match";
 //  (3) native R: a planted 1e-4 relative error in the embedded app tau2 or in a node-split estimate at x0.01
-//      makes the script exit 1 and name the quantity.
+//      makes the script exit 1 and name the quantity;
+//  (4) the unit floor never loosens the old check: check() keeps max(|R|, 1) as a ceiling (structure), and at
+//      x10 (RMS SE 1.48 > 1) a planted 1.2e-6 on a zero node-split estimate and a 1.8e-6 tau2 error, both
+//      rejected by the old max(1, |R|) check, are still rejected (native R).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -122,3 +125,31 @@ test('(3) two PM x0.01: a planted 1e-4 relative error in tau2 or a node-split es
     assert.ok(named, `mismatch names ${label}\n${summary(r)}`);
   }
 });
+
+// ---------------------------------------------------------------- (4) never looser than the old check
+// The unit floor must not loosen the check at large units: whatever max(1, |R|) rejected must still be rejected.
+// Reviewer's mutation (PR #809): two-arm network x10 (RMS SE 1.48), "B vs D: direct" is exactly 0; an embedded
+// app value of 1.2e-6 failed the old check (threshold 1e-6) but passed a floor of 1.48e-6. Same for tau2 at x10
+// (tau2 = 1.539, unit^2 = 2.19): an absolute error of 1.8e-6 failed the old check (1.539e-6) but passed 2.19e-6.
+test('(4) structure: check() keeps max(|R|, 1) as a ceiling on its floor', () => {
+  for (const net of NETWORKS) for (const s of SCALES) {
+    const ck = checkFn(exported(net, s).script);
+    assert.ok(/min\(\s*max\(abs\(r\), scale\)\s*,\s*max\(abs\(r\), 1\)\s*\)/.test(ck), `${net} x${s}: check() floor has no max(|R|, 1) ceiling:\n${ck}`);
+  }
+});
+for (const which of ['B vs D: direct', 'tau2']) {
+  test(`(4) two PM x10: a mismatch in ${which} that the old max(1, |R|) check rejected is still rejected`, { skip: RSKIP }, () => {
+    const { script, base } = exported('two', 10);
+    const num = x => x.toPrecision(17);
+    const bd = base.nodeSplit.find(x => x.comparison === 'B vs D');
+    assert.ok(bd && bd.direct.mean === 0, `B vs D direct is exactly 0 at x10: ${bd && bd.direct.mean}`);
+    assert.ok(base.tau2 > 1, `tau2 at x10 is above 1: ${base.tau2}`);
+    if (which === 'tau2') { const clean = runR(script); assert.equal(clean.status, 0, `unplanted x10 script must pass\n${summary(clean)}`); }
+    const [value, planted] = which === 'tau2' ? [base.tau2, base.tau2 + 1.8e-6] : [0, 1.2e-6];
+    const line = script.split('\n').find(l => l.startsWith(`check(${JSON.stringify(which)}, "rel", ${num(value)},`));
+    assert.ok(line, `check line for ${which}`);
+    const r = runR(script.replace(line, line.replace(num(value), num(planted))));
+    assert.equal(r.status, 1, `planted ${which} = ${planted} (R ${value}) passed the self-check\n${summary(r)}`);
+    assert.ok(r.stdout.split('\n').some(l => l.trim().startsWith(which + ': app ')), `mismatch names ${which}\n${summary(r)}`);
+  });
+}
