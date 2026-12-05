@@ -40,8 +40,18 @@ if(model=='PM') {
  X <- sapply(tr[-1],function(t)as.numeric(A==t)-as.numeric(B==t))
  if(length(te)>ncol(as.matrix(X))) {
   qe <- get('.QE.func',asNamespace('metafor'))
-  f <- function(t2)qe(t2,Y=as.matrix(te),vi=se^2,X=as.matrix(X),k=length(te),objective=length(te)-ncol(as.matrix(X)))
-  if(f(0)>0) {upper<-max(1,var(te));while(f(upper)>0)upper<-upper*2;tau<-sqrt(uniroot(f,c(0,upper),tol=.Machine$double.eps^0.75,maxiter=1000)$root)}
+  # Unit-free root of Q(tau2) = df (as the page's tau2_PM and the exported script): solved on the data divided by
+  # u = 2^k nearest the RMS SE (exact rescaling), bracket from the mean within-study variance by doubling or halving,
+  # uniroot on tau2/upper (relative tolerance); an unbracketable root stops by name instead of returning a bound.
+  u <- 2^round(log2(sqrt(mean(se^2)))); g <- function(t2) qe(t2,Y=as.matrix(te/u),vi=(se/u)^2,X=as.matrix(X),k=length(te),objective=length(te)-ncol(as.matrix(X)))
+  pmfail <- function(why) stop(paste0('Paule-Mandel tau2 could not be bracketed: ',why),call.=FALSE)
+  g0 <- g(0); if(!is.finite(g0)) pmfail('Q(0) is not finite.')
+  if(g0>0) {
+   upper<-mean((se/u)^2); n<-0
+   repeat {gu<-g(upper); if(!is.finite(gu)) pmfail('Q(tau2) is not finite.'); if(gu<=0) break; n<-n+1; upper<-upper*2; if(n>200||!is.finite(upper)) pmfail('Q(tau2) stays above its degrees of freedom.')}
+   n<-0; while(n<200 && isTRUE(g(upper/2)<=0)) {upper<-upper/2; n<-n+1}
+   tau<-sqrt(u^2*upper*uniroot(function(x)g(x*upper),c(0,1),tol=1e-15,maxiter=1000)$root)
+  }
  }
 }
 sep <- ' ~~ '
