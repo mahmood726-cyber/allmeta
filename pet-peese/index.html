@@ -161,62 +161,63 @@
     //    ambiguous ("0,20 0,10" was read as effect 0, SE 20) and the line is refused;
     //  - a number is a complete token (no "2001" out of a label), and SE must be > 0.
     // Any unreadable line refuses the whole run, naming the lines; nothing is skipped.
-    function csvRefuse(errors) {
-      var e = new Error("Input refused, nothing was computed. " + errors.slice(0, 6).join(" | ") + (errors.length > 6 ? " | and " + (errors.length - 6) + " more" : ""));
-      e.csvErrors = errors; throw e;
-    }
-    // One line -> { sep, fields, starts, quoted, open, junk }. sep: "\t", ";" or "," (commas and/or spaces).
-    function splitLine(line) {
-      const bare = line.replace(/"(?:[^"]|"")*("|$)/g, "");
-      // The separator is chosen from the part of the line before the label: a line that starts
-      // with two complete numbers separated by white space and/or a comma ("0.2 0.1 Smith; Jones",
-      // "0.2\t0.1 Smith", "0.2,0.1,Smith; Jones") is read with commas/spaces whatever the label
-      // holds; a tab or ";" is used only otherwise. Two whole numbers joined by a comma and
-      // followed by white space and another number ("0,2\t0,1") may be decimal commas, so they
-      // do not count here; followed by a word ("0,1\tSmith") they can only be effect 0, SE 1.
-      const lead = /^\s*([^\s;,"]+)(\s*,\s*|\s+)([^\s;,"]+)(?=([\s,]|$))/.exec(line);
-      const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, WHOLE = /^[+-]?\d+$/;
-      const numLead = !!lead && PLAIN.test(lead[1]) && PLAIN.test(lead[3])
-        && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4])
-          && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)));
-      const sep = numLead ? ","
-        : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
-      const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
-      const out = { sep, fields: [], starts: [], quoted: [], open: false, junk: false };
-      let k = 0;
-      const n = line.length;
-      const skipSpace = () => { while (k < n && line.charAt(k) !== sep && /\s/.test(line.charAt(k))) k++; };
-      skipSpace();
-      while (true) {
-        const start = k;
-        let f = "", q = false;
-        if (line.charAt(k) === '"') {
-          q = true; k++;
-          let closed = false;
-          while (k < n) {
-            const c = line.charAt(k);
-            if (c === '"' && line.charAt(k + 1) === '"') { f += '"'; k += 2; }
-            else if (c === '"') { k++; closed = true; break; }
-            else { f += c; k++; }
-          }
-          if (!closed) { out.open = true; }
-          // Under commas/spaces a space after the closing quote is itself a separator.
-          if (sep !== ",") skipSpace();
-          if (k < n && !isSep(line.charAt(k))) { out.junk = true; while (k < n && !isSep(line.charAt(k))) k++; }
-        } else {
-          while (k < n && !isSep(line.charAt(k))) { f += line.charAt(k); k++; }
-          if (sep !== ",") f = f.replace(/\s+$/, "");
-        }
-        out.fields.push(f); out.starts.push(start); out.quoted.push(q);
-        if (k >= n) break;
-        // consume one separator: under "," a run of spaces with at most one comma in it.
-        if (sep === ",") { while (k < n && /\s/.test(line.charAt(k))) k++; if (line.charAt(k) === ",") { k++; } while (k < n && /\s/.test(line.charAt(k))) k++; }
-        else { k++; skipSpace(); }
-        if (k >= n) { out.fields.push(""); out.starts.push(k); out.quoted.push(false); break; }
-      }
-      return out;
-    }
     function parseTable(text) {
+      // Helpers live inside parseTable so the function is self-contained (hero-sweep-contract.cjs extracts it alone).
+      function csvRefuse(errors) {
+        var e = new Error("Input refused, nothing was computed. " + errors.slice(0, 6).join(" | ") + (errors.length > 6 ? " | and " + (errors.length - 6) + " more" : ""));
+        e.csvErrors = errors; throw e;
+      }
+      // One line -> { sep, fields, starts, quoted, open, junk }. sep: "\t", ";" or "," (commas and/or spaces).
+      function splitLine(line) {
+        const bare = line.replace(/"(?:[^"]|"")*("|$)/g, "");
+        // The separator is chosen from the part of the line before the label: a line that starts
+        // with two complete numbers separated by white space and/or a comma ("0.2 0.1 Smith; Jones",
+        // "0.2\t0.1 Smith", "0.2,0.1,Smith; Jones") is read with commas/spaces whatever the label
+        // holds; a tab or ";" is used only otherwise. Two whole numbers joined by a comma and
+        // followed by white space and another number ("0,2\t0,1") may be decimal commas, so they
+        // do not count here; followed by a word ("0,1\tSmith") they can only be effect 0, SE 1.
+        const lead = /^\s*([^\s;,"]+)(\s*,\s*|\s+)([^\s;,"]+)(?=([\s,]|$))/.exec(line);
+        const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, WHOLE = /^[+-]?\d+$/;
+        const numLead = !!lead && PLAIN.test(lead[1]) && PLAIN.test(lead[3])
+          && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4])
+            && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)));
+        const sep = numLead ? ","
+          : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
+        const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
+        const out = { sep, fields: [], starts: [], quoted: [], open: false, junk: false };
+        let k = 0;
+        const n = line.length;
+        const skipSpace = () => { while (k < n && line.charAt(k) !== sep && /\s/.test(line.charAt(k))) k++; };
+        skipSpace();
+        while (true) {
+          const start = k;
+          let f = "", q = false;
+          if (line.charAt(k) === '"') {
+            q = true; k++;
+            let closed = false;
+            while (k < n) {
+              const c = line.charAt(k);
+              if (c === '"' && line.charAt(k + 1) === '"') { f += '"'; k += 2; }
+              else if (c === '"') { k++; closed = true; break; }
+              else { f += c; k++; }
+            }
+            if (!closed) { out.open = true; }
+            // Under commas/spaces a space after the closing quote is itself a separator.
+            if (sep !== ",") skipSpace();
+            if (k < n && !isSep(line.charAt(k))) { out.junk = true; while (k < n && !isSep(line.charAt(k))) k++; }
+          } else {
+            while (k < n && !isSep(line.charAt(k))) { f += line.charAt(k); k++; }
+            if (sep !== ",") f = f.replace(/\s+$/, "");
+          }
+          out.fields.push(f); out.starts.push(start); out.quoted.push(q);
+          if (k >= n) break;
+          // consume one separator: under "," a run of spaces with at most one comma in it.
+          if (sep === ",") { while (k < n && /\s/.test(line.charAt(k))) k++; if (line.charAt(k) === ",") { k++; } while (k < n && /\s/.test(line.charAt(k))) k++; }
+          else { k++; skipSpace(); }
+          if (k >= n) { out.fields.push(""); out.starts.push(k); out.quoted.push(false); break; }
+        }
+        return out;
+      }
       // "effect, SE[, label]" (the bus writes est, se, label).
       const lines = String(text == null ? "" : text).replace(/^﻿/, "").split(/\r\n|\n|\r/);
       const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, DEC_COMMA = /^[+-]?\d*,\d+([eE][+-]?\d+)?$/;
