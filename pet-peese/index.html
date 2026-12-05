@@ -291,6 +291,11 @@
           || (fs.length === 3 && [0, 1].every(intField) && [1, 2].every(commaBefore) && !s.quoted[2] && /^[+-]?\d+\s*,\s*[+-]?\d+$/.test(fs[2].trim())))) {
           bad.push("four whole numbers separated by commas may be decimal commas; use points (0.20, 0.10), separate with semicolons (0,20;0,10), or quote the label");
         }
+        // The stated rule in full: an effect and SE that are whole numbers joined by a bare comma
+        // ("0,20") are refused under comma or space separation, whatever follows (Codex review).
+        if (!bad.length && s.sep === "," && fs.length >= 2 && [0, 1].every(intField) && commaBefore(1)) {
+          bad.push("\"" + fs[0].trim() + "," + fs[1].trim() + "\" may be a decimal comma; use points (0.20), separate with semicolons (0,20;0,10), or a comma and a space (0, 20)");
+        }
         if (bad.length) errors.push("Line " + ln + ": " + bad.join("; "));
         else rows.push({ te, se });
       });
