@@ -78,12 +78,12 @@ test('Hill curve: d^h / (ED50^h + d^h) at d = 1e-200, ED50 = 1e200, h = 0.001 (a
   assert.ok(Math.abs(half - 0.5) <= 1e-9, `h -> 0: ${half}`);
 });
 
-test('Hill fit over doses 1e-200 .. 1e200: finite parameters and a curve whose SSE is the reported SSE', async () => {
+for (const dose of [[1e-200, 1e-120, 1e-40, 1e40, 1e120, 1e200], [1, 1e60, 1e120, 1e180, 1e240, 1e308]]) test(`Hill fit over doses ${dose[0]} .. ${dose[5]}: finite parameters and a curve whose SSE is the reported SSE`, async () => {
+  // second set (review of #828, Codex): every dose / min dose is finite, but 2 * max dose overflowed the search range
   const pg = await page();
   pg.ctx.seedNmaRng(42);
   const api = pg.ctx.__p61;
   api.state.freeBaseline = true;
-  const dose = [1e-200, 1e-120, 1e-40, 1e40, 1e120, 1e200];
   const y = [0.03, 0.12, 0.41, 0.77, 0.95, 1.01];
   const w = [30, 40, 50, 50, 40, 30];
   const f = api.fitModel(dose.map((d, i) => ({ dose: d, value: y[i], weight: w[i] })), 'hill');
