@@ -13,7 +13,7 @@ module.exports = function (ctx) {
     try { action(); } finally { mc.pool = orig; }
     return calls;
   };
-  // These pages base64-encode URL state; the harness defines no btoa/atob.
+  // These pages base64-encode URL state; kept as a fallback if the harness lacks btoa/atob.
   const b64 = (p) => { if (!p.g.btoa) { p.g.btoa = (s) => Buffer.from(String(s), 'binary').toString('base64'); p.g.atob = (s) => Buffer.from(String(s), 'base64').toString('binary'); } };
   return {
     'copas': { kind: 'A2', input: 'effect, SE, label', method: 'REML',
