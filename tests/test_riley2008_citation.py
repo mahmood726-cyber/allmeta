@@ -34,7 +34,8 @@ def _files_citing_riley_2008():
                          cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8")
     assert out.returncode in (0, 1), out.stderr
     files = [f for f in out.stdout.splitlines() if f]
-    return [f for f in files if not any(m in "/" + f for m in FROZEN)]
+    this = Path(__file__).resolve().relative_to(ROOT).as_posix()  # quotes the wrong citation on purpose
+    return [f for f in files if f != this and not any(m in "/" + f for m in FROZEN)]
 
 
 def test_scan_finds_the_known_citing_files():
