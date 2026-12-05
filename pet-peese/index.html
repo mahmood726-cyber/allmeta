@@ -193,7 +193,16 @@
           // A tab between the pair with ",<digit>" right after it ("0.20\t1,10") is a tab-separated
           // line with a decimal comma in the second field: keep tab splitting (Codex review).
           && !(lead[2].indexOf("\t") >= 0 && /^,\d/.test(line.slice(lead.index + lead[0].length)));
-        const sep = numLead ? ","
+        // First valid reading wins (review rounds): ";" and then tab are tried first, and are used
+        // when the line's first two fields under that separator are complete numbers (a decimal
+        // comma allowed: "0,20;0,10;Smith\tJones", "0,20e-1\t0.10", "1,5e-2\t0.10"). Only then do
+        // the comma/space rules and their decimal-comma guards apply.
+        const NUMDC = /^[+-]?(\d+(\.\d*)?|\.\d+|\d+,\d+)([eE][+-]?\d+)?$/;
+        const strip = v => v.trim().replace(/^"(.*)"$/, "$1").trim();
+        const fits = c => { const f = line.split(c); return f.length >= 2 && NUMDC.test(strip(f[0])) && NUMDC.test(strip(f[1])); };
+        const sep = (bare.indexOf(";") >= 0 && fits(";")) ? ";"
+          : (bare.indexOf("\t") >= 0 && fits("\t")) ? "\t"
+          : numLead ? ","
           : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
         const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
         const out = { sep, fields: [], starts: [], quoted: [], open: false, junk: false };
