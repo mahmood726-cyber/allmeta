@@ -93,3 +93,14 @@ test('valid at-risk tables with equal consecutive counts are accepted', () => {
   const r = runWith({ curve: CURVE, risk: lines('0, 100', '4, 100', '8, 90'), method: 'guyot' });
   assert.ok(r.last && !r.last.refused, 'should reconstruct: ' + r.err);
 });
+
+// Codex review round 4: R IPDfromKM 0.1.10 itself returns 32 subjects (4 events) from a cohort of 29 for this
+// digitised curve (times 0-7, S 1, .95, .73, .44, .41, .38, .38, .38; at risk 29, 7, 0 at 0, 3, 6; R 4.6.0,
+// 5 Dec 2026). A reconstruction larger than the cohort at time 0 is impossible, so the page refuses it.
+test('guyot: a reconstruction with more subjects than the cohort at time 0 is refused (R gives 32 from 29)', () => {
+  const r = runWith({ curve: lines('0, 1', '1, 0.95', '2, 0.73', '3, 0.44', '4, 0.41', '5, 0.38', '6, 0.38', '7, 0.38'),
+    risk: lines('0, 29', '3, 7', '6, 0'), method: 'guyot' });
+  assert.ok(r.last && r.last.refused, 'expected a refusal, got ' + JSON.stringify(r.last && { n: r.last.n_reconstructed, ev: r.last.n_events }));
+  assert.strictEqual(r.ipd.length, 0);
+  assert.match(r.err, /29/);
+});
