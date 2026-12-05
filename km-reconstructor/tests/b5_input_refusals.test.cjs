@@ -104,3 +104,18 @@ test('guyot: a reconstruction with more subjects than the cohort at time 0 is re
   assert.strictEqual(r.ipd.length, 0);
   assert.match(r.err, /29/);
 });
+
+// Codex review round 5 claimed a refusal leaves the previous snapshot for the R check. Requirement: after a refused
+// rerun there is no current result and the R script cannot be built from the previous inputs.
+test('after a refused rerun the R check has no snapshot and refuses to build a script', () => {
+  const { ctx, document } = load();
+  document.getElementById('curve').value = CURVE;
+  document.getElementById('risk').value = '0, 100';
+  vm.runInContext('run()', ctx);
+  assert.ok(vm.runInContext('window.__almKmLast', ctx), 'first run should leave a snapshot');
+  document.getElementById('risk').value = lines('0, 100', '4, -5');
+  vm.runInContext('run()', ctx);
+  assert.ok(vm.runInContext('_lastKM', ctx).refused, 'second run should refuse');
+  assert.strictEqual(vm.runInContext('window.__almKmLast', ctx), null);
+  assert.throws(() => vm.runInContext('AlmKmRVerify.buildScript()', ctx), /No current result/);
+});
