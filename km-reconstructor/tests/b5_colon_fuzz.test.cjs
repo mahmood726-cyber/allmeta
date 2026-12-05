@@ -27,3 +27,16 @@ test('censoring count follows R 1:ncen (FLT_EPSILON fuzz): 0.275 kept, as IPDfro
   assert.strictEqual(r.ipd.filter(x => x.event === 1).length, 0);
   times.forEach((t, i) => assert.ok(Math.abs(t - want[i]) <= 1e-12, `time ${i}: ${t} vs R ${want[i]}`));
 });
+
+// Codex review round 3: when 0 < ncen < 1, R's 1:ncen is c(1, 0) and IPDfromKM assigns cen.t[0], which in R does
+// nothing; the port must not add a censoring for j = 0. R 4.6.0 / IPDfromKM 0.1.10: times 0, .2, .4, .6, .8, 1,
+// 1.00000001, survival 1, risk 100 at 0 and 99 at 1 -> 100 subjects, 0 events, 1 at 0.5 and 99 at 1.00000001.
+test('censoring count for 0 < ncen < 1 follows R: index 0 assigns nothing (as IPDfromKM)', () => {
+  ctx.__pts = [0, 0.2, 0.4, 0.6, 0.8, 1, 1.00000001].map(t => ({ t, s: 1 }));
+  const r = vm.runInContext('AlmKmGuyot.reconstruct(__pts, [{ t: 0, n: 100 }, { t: 1, n: 99 }], NaN, 1)', ctx);
+  const times = r.ipd.map(x => x.time).sort((a, b) => a - b);
+  assert.strictEqual(times.length, 100);
+  assert.strictEqual(r.ipd.filter(x => x.event === 1).length, 0);
+  const want = [0.5, ...Array(99).fill(1.00000001)];
+  times.forEach((t, i) => assert.ok(Math.abs(t - want[i]) <= 1e-12, `time ${i}: ${t} vs R ${want[i]}`));
+});
