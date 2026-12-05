@@ -433,12 +433,14 @@
     // full-Guyot reference (IPDfromKM) within a documented band, NOT
     // bitwise IPD parity (per advanced-stats.md: never claim IPD-level
     // accuracy from reconstructed data).
-    window.__almKM = function (curveText, riskText, totEvents) {
+    // method: "guyot" (default, the page's default) or "heuristic"
+    window.__almKM = function (curveText, riskText, totEvents, method) {
       const curve = parseCurve(curveText);
       const risk = parseRisk(riskText);
       const te = parseInt(totEvents, 10);
       const raw = parsePairsRaw(curveText);
-      const { ipd } = AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, curveScale(raw));
+      const { ipd } = method === "heuristic" ? reconstruct(curve, risk, Number.isFinite(te) ? te : NaN)
+        : AlmKmGuyot.reconstruct(raw, risk, Number.isFinite(te) ? te : NaN, curveScale(raw));
       const km = kmFromIPD(ipd);
       // Reconstructed survival at each digitized curve time (step function).
       const reconAt = curve.map(p => {
