@@ -405,19 +405,30 @@ A, D, -0.48, 0.14</textarea>
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     function tau2_PM(rows) {
-      // Iterative Paule-Mandel: find τ² s.t. weighted Q(τ²) = df. Bracket via
-      // monotone bisection (Q is monotone-decreasing in τ²).
+      // Generalized Paule-Mandel: the τ² at which the weighted Q(τ²) equals df
+      // (Q is monotone decreasing in τ²), by bracketing and bisection.
+      // τ² is in effect units squared, so every constant here is relative to the
+      // data: the bracket starts at the DerSimonian-Laird estimate or the mean
+      // within-study variance, grows by doubling, and bisection stops on a width
+      // relative to the bracket. (The former hi = max(0.001, Q/df) and absolute
+      // 1e-13 stop returned τ²/s² = 271 instead of 0.0154 when effects and SEs
+      // were multiplied by 1e-8, and a bracket that never closed was returned
+      // as if it were the root.)
       const fit0 = fitNMA(rows, null, 0);
       if (fit0.df <= 0) return 0;
-      const Qat = (t2) => fitNMA(rows, null, t2).Q;
-      if (Qat(0) <= fit0.df) return 0;
-      let lo = 0, hi = Math.max(0.001, fit0.Q / fit0.df);
-      // expand until Q(hi) ≤ df
-      for (let g = 0; g < 50 && Qat(hi) > fit0.df; g++) hi *= 2;
-      for (let i = 0; i < 100; i++) {
+      const df = fit0.df, Qat = (t2) => fitNMA(rows, null, t2).Q;
+      if (fit0.Q <= df) return 0;
+      const meanV = rows.reduce((a, r) => a + r.se * r.se, 0) / rows.length;
+      let lo = 0, hi = Math.max(tau2_DL(rows), meanV);
+      if (!(hi > 0 && Number.isFinite(hi))) throw new Error("Paule-Mandel τ² has no finite positive starting scale.");
+      for (let g = 0; Qat(hi) > df; g++) {
+        if (g >= 200 || !Number.isFinite(2 * hi))
+          throw new Error("Paule-Mandel τ² could not be bracketed: Q(τ²) stays above its degrees of freedom.");
+        lo = hi; hi *= 2;
+      }
+      for (let i = 0; i < 200 && hi - lo > 4 * Number.EPSILON * hi; i++) {
         const mid = 0.5 * (lo + hi);
-        if (Qat(mid) > fit0.df) lo = mid; else hi = mid;
-        if (hi - lo < 1e-13 * Math.max(1, mid)) break;
+        if (Qat(mid) > df) lo = mid; else hi = mid;
       }
       return 0.5 * (lo + hi);
     }
@@ -899,7 +910,7 @@ A, D, -0.48, 0.14</textarea>
         g = dbt(rows, tau2);
         validateGlobal(g);
       }
-      catch (_) { refuse("Network fit is singular or numerically invalid."); return; }
+      catch (e) { refuse(e && /^Paule-Mandel/.test(e.message) ? e.message : "Network fit is singular or numerically invalid."); return; }
       const body = document.getElementById("ns-body");
       const __bodyParts = [""];
       for (const r of ns) {
