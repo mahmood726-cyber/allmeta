@@ -15,17 +15,21 @@
   var HEAD = [
     "options(warn = 1, width = 250)",
     "cat(R.version.string, \"\n\")",
-    ".chk <- data.frame(quantity = character(), page = numeric(), R = numeric(), tol = numeric(), stringsAsFactors = FALSE)",
-    "# chk(): one displayed quantity -- the page's full-precision value, R's value, and the absolute tolerance.",
-    "chk <- function(quantity, page, r, tol) {",
+    ".chk <- data.frame(quantity = character(), page = numeric(), R = numeric(), tol = numeric(), unit = numeric(), stringsAsFactors = FALSE)",
+    "# chk(): one displayed quantity -- the page's full-precision value, R's value, the tolerance and the quantity's unit.",
+    "# Agreement: |page - R| <= tol * min(max(|R|, unit), 1): relative to |R|, floored at the quantity's own unit",
+    "# (root-mean-square SE for effects, SEs and limits, its square for tau^2, that over the covariate's RMS spread",
+    "# for slopes, the covariate's RMS for x-bar, 1 for counts and Q), and never looser than the former absolute",
+    "# tolerance (the cap at 1). An absolute tolerance alone is vacuous for data in small units (B4 C15).",
+    "chk <- function(quantity, page, r, tol, unit = 1) {",
     "  r <- if (length(r) == 1 && is.numeric(r)) as.numeric(r) else NA_real_",
-    "  .chk[nrow(.chk) + 1, ] <<- list(quantity, as.numeric(page), r, tol)",
+    "  .chk[nrow(.chk) + 1, ] <<- list(quantity, as.numeric(page), r, tol, unit)",
     "}"
   ];
   var FOOT = [
     "# identical infinities (e.g. a log-likelihood at Q = 0) agree; anything else infinite does not",
     ".chk$abs_diff <- ifelse(is.infinite(.chk$page) & .chk$page == .chk$R & !is.na(.chk$R), 0, abs(.chk$page - .chk$R))",
-    ".chk$ok <- !is.na(.chk$abs_diff) & .chk$abs_diff <= .chk$tol",
+    ".chk$ok <- !is.na(.chk$abs_diff) & .chk$abs_diff <= .chk$tol * pmin(pmax(ifelse(is.na(.chk$R), 0, abs(.chk$R)), .chk$unit), 1)",
     "print(.chk, digits = 10, row.names = FALSE)",
     ".n <- nrow(.chk); .m <- sum(.chk$ok)",
     "# Honest verdict: MATCH only when R ran to the end AND every compared quantity is within its tolerance.",
@@ -188,6 +192,9 @@
         "input_ok <- sum(ok_out)");
     }
     body.push(
+      "# units of the compared quantities (see chk()): effects, slopes (effect per covariate unit), covariate",
+      s.arms ? "us <- sqrt(mean(pw$seTE[okp]^2)); xs <- a$x" : "us <- sqrt(mean(d$sei[ok_out]^2)); xs <- d$x[ok_out]",
+      "ug <- us / sqrt(mean((xs - mean(xs))^2)); if (!is.finite(ug)) ug <- us; ux <- sqrt(mean(xs^2))",
       "res <- suppressWarnings(netmetareg(net, covar = covariate, method.tau = method, reference.group = code[[ref]], consistency = !umie, assumption = assumption))",
       "print(res)",
       "b <- coef(res); names(b) <- gsub(\"`\", \"\", names(b)); V <- vcov(res); dimnames(V) <- list(names(b), names(b)); z <- qnorm(0.975)",
@@ -205,12 +212,12 @@
       "chk(\"treatments\", " + tr.length + ", length(lab), 0)",
       "chk(\"QE\", " + rnum(f.QE) + ", res$QE, 1e-9)",
       "chk(\"QE df\", " + rnum(f.QEdf) + ", res$k - res$p, 0)",
-      "chk(\"x-bar (covariate mean)\", " + rnum(f.xMean) + ", xbar, 1e-9)",
-      "chk(\"tau^2\", " + rnum(f.tau2) + ", if (method == \"FE\") 0 else res$tau2, " + tl(4) + ")");
+      "chk(\"x-bar (covariate mean)\", " + rnum(f.xMean) + ", xbar, 1e-9, ux)",
+      "chk(\"tau^2\", " + rnum(f.tau2) + ", if (method == \"FE\") 0 else res$tau2, " + tl(4) + ", us^2)");
     var Q = ["estimate", "SE", "CI lower", "CI upper"], K = ["estimate", "se", "ci_lo", "ci_hi"];
-    function four(prefix, obj, rexpr, dps) {
+    function four(prefix, obj, rexpr, dps, unit) {
       body.push("r <- " + rexpr);
-      K.forEach(function (k, j) { body.push("chk(" + rstr(prefix + " " + Q[j]) + ", " + rnum(obj[k]) + ", r[" + (j + 1) + "], " + tl(dps[j]) + ")"); });
+      K.forEach(function (k, j) { body.push("chk(" + rstr(prefix + " " + Q[j]) + ", " + rnum(obj[k]) + ", r[" + (j + 1) + "], " + tl(dps[j]) + ", " + (unit || "us") + ")"); });
     }
     function pairExpr(key) { var pp = f.comparisonPairs[key]; return "c(" + rstr(pp[0]) + ", " + rstr(pp[1]) + ")"; }
     function slopeExpr(key) {
@@ -222,7 +229,7 @@
       else four("beta at x-bar " + t + " vs " + tr[0], f.beta_at_mean[t], "eff(" + rstr(t) + ", xbar)", [4, 4, 3, 3]);
     });
     Object.keys(f.gamma).forEach(function (key) {
-      four("gamma " + key, f.gamma[key], "lin(setNames(1, " + slopeExpr(key) + "))", [4, 4, 3, 3]);
+      four("gamma " + key, f.gamma[key], "lin(setNames(1, " + slopeExpr(key) + "))", [4, 4, 3, 3], "ug");
     });
     f.predictions.forEach(function (q, i) {
       if (umie) Object.keys(q.perComparison).forEach(function (key) {
@@ -251,7 +258,8 @@
     var nInvalid = f.droppedRows.length - nMulti;
     // FE is closed form: 1e-9. REML/ML tau^2 comes from two different optimisers on a likelihood that can be
     // flat to 1e-10, so each quantity is compared at half a unit of the last digit the page displays
-    // (4 dp: 5e-5, 3 dp: 5e-4); the printed abs_diff shows the actual agreement.
+    // (4 dp: 5e-5, 3 dp: 5e-4); the printed abs_diff shows the actual agreement. Each tolerance is applied
+    // relative to |R| floored at the quantity's unit and capped at the former absolute value (chk(), B4 C15).
     function tl(dp) { return m === "FE" ? "1e-9" : String(0.5 * Math.pow(10, -dp)); }
     var body = [
       "suppressPackageStartupMessages(library(netmeta))",
@@ -269,6 +277,8 @@
       "input_n <- nrow(d)",
       "d <- d[is.finite(d$yi) & is.finite(d$sei) & d$sei > 0 & is.finite(d$x) & d$trtA != d$trtB, , drop = FALSE]",
       "cat(\"Invalid input rows excluded by the page and R:\", input_n - nrow(d), \"\\n\")",
+      "# units of the compared quantities (see chk()): effects, slopes (effect per covariate unit), covariate",
+      "us <- sqrt(mean(d$sei^2)); ug <- us / sqrt(mean((d$x - mean(d$x))^2)); if (!is.finite(ug)) ug <- us; ux <- sqrt(mean(d$x^2))",
       "trts <- " + rvec(tr, rstr) + "   # page order, reference first",
       "ref <- trts[1]; method <- " + rstr(m),
       "xpred <- " + rvec(f.predictions.map(function (q) { return q.x; })),
@@ -300,17 +310,17 @@
       "chk(\"treatments\", " + tr.length + ", length(unique(c(d$trtA, d$trtB))), 0)",
       "chk(\"QE\", " + rnum(f.QE) + ", res$QE, 1e-9)",
       "chk(\"QE df\", " + rnum(f.QEdf) + ", res$k - res$p, 0)",
-      "chk(\"x-bar (covariate mean)\", " + rnum(f.xMean) + ", xbar, 1e-9)",
-      "chk(\"tau^2\", " + rnum(f.tau2) + ", if (method == \"FE\") 0 else res$tau2, " + tl(4) + ")"
+      "chk(\"x-bar (covariate mean)\", " + rnum(f.xMean) + ", xbar, 1e-9, ux)",
+      "chk(\"tau^2\", " + rnum(f.tau2) + ", if (method == \"FE\") 0 else res$tau2, " + tl(4) + ", us^2)"
     ];
     var Q = ["estimate", "SE", "CI lower", "CI upper"], K = ["estimate", "se", "ci_lo", "ci_hi"];
-    function four(prefix, obj, rexpr, dps) {
+    function four(prefix, obj, rexpr, dps, unit) {
       body.push("r <- " + rexpr);
-      K.forEach(function (k, j) { body.push("chk(" + rstr(prefix + " " + Q[j]) + ", " + rnum(obj[k]) + ", r[" + (j + 1) + "], " + tl(dps[j]) + ")"); });
+      K.forEach(function (k, j) { body.push("chk(" + rstr(prefix + " " + Q[j]) + ", " + rnum(obj[k]) + ", r[" + (j + 1) + "], " + tl(dps[j]) + ", " + (unit || "us") + ")"); });
     }
     tr.slice(1).forEach(function (t) {
       four("beta at x-bar " + t + " vs " + tr[0], f.beta_at_mean[t], "at(" + rstr(t) + ", xbar)", [4, 4, 3, 3]);
-      four("gamma " + t + " vs " + tr[0], f.gamma[t], "slope(" + rstr(t) + ")", [4, 4, 3, 3]);
+      four("gamma " + t + " vs " + tr[0], f.gamma[t], "slope(" + rstr(t) + ")", [4, 4, 3, 3], "ug");
     });
     f.predictions.forEach(function (q, i) {
       tr.slice(1).forEach(function (t) {

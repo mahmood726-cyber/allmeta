@@ -90,12 +90,20 @@
     return x;
   }
 
-  // Symmetric complete-pivot elimination of X'X, with relative tolerance.
+  // Symmetric complete-pivot elimination of X'X, with relative tolerance, on the column-equilibrated matrix
+  // D^-1/2 X'X D^-1/2 (unit diagonal). Without equilibration the 1e-10 test compared the slope columns (in
+  // covariate units) with the effect columns (+-1), so a covariate x 1e-6 or x 1e6 made an identifiable slope
+  // (or effect) "not identifiable" [B4 C15]. noise[j] is the norm column j would have if every entry were the
+  // magnitude it was computed from (|covariate| + |centre| for a slope column, 0 for an effect column): a column
+  // within 1e-12 of that is centring rounding (a covariate constant up to 1 ulp) and counts as zero, because
+  // equilibration would otherwise scale the rounding to unit norm and pass it as identifiable.
+  // The equilibrated elimination decides WHETHER to refuse. Which column the refusal names is still taken from the
+  // unequilibrated elimination whenever that refuses too, so that every refusal at ordinary scale keeps the text it
+  // had (equilibration changes the pivot order; P28 archive: 279/279 refusal messages unchanged this way).
+  // Test: hub/shared/tests/unit/nma-meta-regression-scale.test.mjs.
   // names(j) labels column j in the refusal (default: the independent-slope layout, d's then slopes per treatment).
-  function checkRank(x, treatments, names) {
-    names = names || function (j) { return treatments[1 + j % (treatments.length - 1)]; };
-    var a = cross(x, x), d = a.length, order = [], maxDiag = 0;
-    var i, j, k, pivot, tmp;
+  function firstDependent(a) {   // complete-pivot elimination in place; index of the first dependent column, or -1
+    var d = a.length, order = [], maxDiag = 0, i, j, k, pivot, tmp;
     for (i = 0; i < d; i++) {
       order[i] = i;
       maxDiag = Math.max(maxDiag, a[i][i]);
@@ -103,11 +111,7 @@
     for (k = 0; k < d; k++) {
       pivot = k;
       for (i = k + 1; i < d; i++) if (a[i][i] > a[pivot][pivot]) pivot = i;
-      if (!(a[pivot][pivot] > 1e-10 * maxDiag)) {
-        throw new Error("interaction (or effect) for " +
-          names(order[pivot]) +
-          " not identifiable from these data");
-      }
+      if (!(a[pivot][pivot] > 1e-10 * maxDiag)) return order[pivot];
       tmp = a[k]; a[k] = a[pivot]; a[pivot] = tmp;
       for (i = 0; i < d; i++) {
         tmp = a[i][k]; a[i][k] = a[i][pivot]; a[i][pivot] = tmp;
@@ -119,6 +123,19 @@
           a[i][j] = a[j][i];
         }
     }
+    return -1;
+  }
+  function checkRank(x, treatments, names, noise) {
+    names = names || function (j) { return treatments[1 + j % (treatments.length - 1)]; };
+    var raw = cross(x, x), d = raw.length, eq = zeros(d, d), s = [], i, j;
+    for (i = 0; i < d; i++)
+      s[i] = raw[i][i] > 0 && Math.sqrt(raw[i][i]) > 1e-12 * (noise ? noise[i] : 0) ? Math.sqrt(raw[i][i]) : 0;
+    for (i = 0; i < d; i++)
+      for (j = 0; j < d; j++) eq[i][j] = s[i] > 0 && s[j] > 0 ? raw[i][j] / (s[i] * s[j]) : 0;
+    var bad = firstDependent(eq);
+    if (bad < 0) return;
+    var former = firstDependent(raw);
+    throw new Error("interaction (or effect) for " + names(former >= 0 ? former : bad) + " not identifiable from these data");
   }
 
   // spec: { umie: bool, common: bool }. Defaults (consistency, independent) keep the original code path.
@@ -282,17 +299,20 @@
       }
     }
     xMean /= kept.length;
-    var p = treatments.length - 1, x, y = [], v = [], names, slopeKeys = null, noSlope = [];
+    var p = treatments.length - 1, x, y = [], v = [], names, slopeKeys = null, noSlope = [], noise = [];
+    // noise: see checkRank (sum of squared magnitudes per column; square-rooted before the check)
+    function noiseNorms() { return noise.map(Math.sqrt); }
     if (!umie && !common) {
       x = zeros(kept.length, 2 * p);
+      for (i = 0; i < 2 * p; i++) noise[i] = 0;
       for (i = 0; i < kept.length; i++) {
         r = kept[i].row; a = index[r.trtA]; b = index[r.trtB];
-        var sign = kept[i].sign, xc = r.covariate - xMean;
-        if (a > 0) { x[i][a - 1] = -sign; x[i][p + a - 1] = -sign * xc; }
-        if (b > 0) { x[i][b - 1] = sign; x[i][p + b - 1] = sign * xc; }
+        var sign = kept[i].sign, xc = r.covariate - xMean, mag = Math.abs(r.covariate) + Math.abs(xMean);
+        if (a > 0) { x[i][a - 1] = -sign; x[i][p + a - 1] = -sign * xc; noise[p + a - 1] += mag * mag; }
+        if (b > 0) { x[i][b - 1] = sign; x[i][p + b - 1] = sign * xc; noise[p + b - 1] += mag * mag; }
         y.push(sign * r.yi); v.push(r.sei * r.sei);
       }
-      checkRank(x, treatments);
+      checkRank(x, treatments, null, noiseNorms());
       return { x: x, y: y, v: v, blocks: blocks, offDiag: offDiag, xMean: xMean, centre: xMean, droppedRows: dropped };
     }
     // Common slope (consistency): one interaction column, nonzero on contrasts with the reference (netmetareg
@@ -335,21 +355,22 @@
     var q = slopeKeys.length, slopeIndex = Object.create(null);
     for (i = 0; i < q; i++) slopeIndex[slopeKeys[i]] = i;
     x = zeros(kept.length, p + q);
+    for (i = 0; i < p + q; i++) noise[i] = 0;
     for (i = 0; i < kept.length; i++) {
       r = kept[i].row; a = index[r.trtA]; b = index[r.trtB];
-      var sgn = kept[i].sign, xc2 = r.covariate - centre, col;
+      var sgn = kept[i].sign, xc2 = r.covariate - centre, col, mag2 = Math.abs(r.covariate) + Math.abs(centre);
       if (a > 0) x[i][a - 1] = -sgn;
       if (b > 0) x[i][b - 1] = sgn;
       if (umie) col = common ? 0 : slopeIndex[compKey(i)];
       else col = (a === 0 || b === 0) ? 0 : undefined;
-      if (col !== undefined) x[i][p + col] = xc2;
+      if (col !== undefined) { x[i][p + col] = xc2; noise[p + col] += mag2 * mag2; }
       y.push(sgn * r.yi); v.push(r.sei * r.sei);
     }
     names = function (j) {
       if (j < p) return treatments[j + 1];
       return slopeKeys[j - p] === "common" ? "the common slope" : slopeKeys[j - p];
     };
-    checkRank(x, treatments, names);
+    checkRank(x, treatments, names, noiseNorms());
     var comparisons = [], compPairs = Object.create(null);
     for (i = 0; i < kept.length; i++) {
       key = compKey(i);
@@ -446,11 +467,17 @@
     return evaluate(x, y, v, tau2, blocks, method || "REML");
   }
 
-  function optimize(at, initial, v, relative) {
-    var best = initial, scale = 0, i, trial, iterations = 0;
-    for (i = 0; i < v.length; i++) scale += v[i];
+  function optimize(at, initial, v) {
+    var best = initial, scale = 0, minVariance = Infinity, i, trial, iterations = 0;
+    for (i = 0; i < v.length; i++) {
+      scale += v[i];
+      minVariance = Math.min(minVariance, v[i]);
+    }
     scale /= v.length;
-    var relScale = relative ? Math.min(1, scale) : 1;
+    // Floor of the stop rule, in the data's own variance units and never above the former absolute floor of 1.
+    // The SMALLEST sampling variance, not the mean: one practically unweighted study (sei 1e8) would raise the
+    // mean, and with it the tolerance, until REML/ML "converged" at tau2 = 0 (review of #583, XREV-1).
+    var relScale = Math.min(1, minVariance);
     // Include zero and a broad coarse log grid before starting scoring.
     // Extend the upper tail if it is still climbing.
     for (i = -24; i <= 24; i += 2) {
@@ -469,9 +496,10 @@
     if (best.tau2 === 0) best = initial;
     var converged = false;
     for (iterations = 1; iterations <= 200; iterations++) {
-      // relScale < 1 (new models / arm-level input only): relative to the data's own variance scale (an absolute
-      // 1e-14 floor stopped data scaled by 1e-7 after one step). The default model keeps the absolute floor, HELD:
-      // making it relative changes displayed values for tiny-scale input (lane p28par logs/tol-display.log).
+      // Relative to the data's own variance scale for every model [B4 C15]: the former absolute floor
+      // 1e-14 * max(1, tau2) exceeded tau2 itself for effects in units of 1e-6, so the default REML model stopped
+      // at the coarse grid and reported convergence with tau2 70% off and slope SEs 7% off.
+      // Test: hub/shared/tests/unit/nma-meta-regression-scale.test.mjs.
       var tolerance = 1e-14 * Math.max(relScale, best.tau2);
       // Fisher scoring first, then observed-Newton polishing.
       var curvature = iterations > 8 && best.hessian < 0 ? -best.hessian : best.information;
@@ -520,10 +548,8 @@
     var data = prepare(rows, treatments, { umie: umie, common: common }), p = treatments.length - 1;
     function at(tau2) { return evaluate(data.x, data.y, data.v, tau2, data.blocks, method, data.offDiag); }
     var fit0 = at(0);
-    var newPath = umie || common || data.offDiag.some(function (o) { return o !== 0; }) ||
-      rows.some(function (r) { return r && (r.armVar || r.notEstimable); });
     var result = method === "FE" ? { fit: fit0, converged: true, iterations: 0 } :
-      optimize(at, fit0, data.v, newPath);
+      optimize(at, fit0, data.v);
     var f = result.fit, betaSummary = Object.create(null), gammaSummary = Object.create(null);
     var predAt = Array.isArray(opts.predictAt) ? opts.predictAt : [data.xMean];
     if (!umie && !common) {
