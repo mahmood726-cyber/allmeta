@@ -187,7 +187,9 @@
         const numLead = !!lead && PLAIN.test(lead[1]) && PLAIN.test(lead[3])
           && (lead[2].match(/\t/g) || []).length < 2 && !/^[^\S\t]*\t/.test(line)
           && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4])
-            && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)));
+            && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)))
+          // An explicit ";" after the leading pair ("0,20 ; 0,10") keeps semicolon splitting (agy review).
+          && !(lead[2].indexOf(",") >= 0 && /^\s*;/.test(line.slice(lead.index + lead[0].length)));
         const sep = numLead ? ","
           : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
         const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
@@ -282,6 +284,19 @@
         if (!bad.length && s.sep === "," && fs.length > 2 && !s.quoted[2] && /^[+-]?\.?\d/.test(fs[2].trim())
           && (glued(1) || glued(2))) {
           bad.push("whole numbers joined by a comma before a number look like a decimal comma; use points (0.18, 0.12), separate with semicolons (0,18;0,12), or quote the label");
+        }
+        // General form (agy review): a bare comma right after a whole number, followed by a
+        // number with no decimal point ("1,5e-2", "1,10;note"), may be a decimal comma inside
+        // the effect or SE; refused. "1,0.1" cannot be one number and stays a separator.
+        if (!bad.length && s.sep === ",") {
+          for (let m = 1; m < Math.min(fs.length, 3); m++) {
+            if (s.quoted[m] || s.quoted[m - 1] || line.charAt(s.starts[m] - 1) !== ",") continue;
+            const right = (fs[m].trim().match(/^[+-]?[\d.]+([eE][+-]?\d+)?/) || [""])[0];
+            if (INT.test(fs[m - 1].trim()) && right && /^[+-]?\d/.test(right) && right.indexOf(".") < 0) {
+              bad.push("\"" + fs[m - 1].trim() + "," + fs[m].trim().slice(0, 12) + "\" may be a decimal comma; use points, semicolons between fields, or a comma and a space");
+              break;
+            }
+          }
         }
         // Four whole numbers separated by commas ("0, 20, 0, 10") are two decimal-comma values
         // as plausibly as effect 0, SE 20 and a label "0, 10": refused, not guessed (Codex review).
