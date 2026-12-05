@@ -9168,12 +9168,16 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const rawPos = points.map(p => p.dose).filter(d => d > 0);
     const rawMinPos = Math.min(...rawPos);
     let doseScale = Number.isFinite(rawMinPos) && rawMinPos > 0 ? rawMinPos : 1;
-    // a positive-dose range over 1e150 (1e-200 .. 1e200, or 1 .. 1e308): dividing by the smallest dose would leave the
+    // A positive-dose range over 1e150 (1e-200 .. 1e200, or 1 .. 1e308): dividing by the smallest dose would leave the
     // search arithmetic (2 * max dose, the ED50 grid) outside the double range. Use the geometric centre of the
-    // positive doses instead, which keeps every rescaled positive dose within sqrt(max / min) <= 1.4e154 of 1.
+    // positive doses instead, which keeps every rescaled positive dose within sqrt(max / min) of 1 (<= 1e300 below).
+    // A range over 1e600 cannot be rescaled into the double range at all (1e-320 .. 1e308): no fit (null, as for any
+    // failed fit), rather than a curve with ED50 = NaN.
     const rawMaxPos = Math.max(...rawPos.filter(Number.isFinite));
-    if (Number.isFinite(rawMinPos) && Number.isFinite(rawMaxPos) && Math.log(rawMaxPos) - Math.log(rawMinPos) > Math.log(1e150)) {
-      doseScale = Math.sqrt(rawMinPos) * Math.sqrt(rawMaxPos);
+    if (Number.isFinite(rawMinPos) && Number.isFinite(rawMaxPos)) {
+      const logSpan = Math.log(rawMaxPos) - Math.log(rawMinPos);
+      if (logSpan > 600 * Math.LN10) return null;
+      if (logSpan > Math.log(1e150)) doseScale = Math.sqrt(rawMinPos) * Math.sqrt(rawMaxPos);
     }
     const doses = points.map(p => p.dose / doseScale);
     const values = points.map(p => p.value);
@@ -9369,7 +9373,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
    */
   function fitModel(points, model) {
     if (model === "hill") {
-      return finalizeFit(points, fitHill(points, { freeBaseline: state.freeBaseline }), "hill");
+      // [B4] a Hill fit with a NaN parameter is a failed fit, not a result (an infinite ED50 is still a flat curve)
+      const fit = fitHill(points, { freeBaseline: state.freeBaseline });
+      return fit && ["e0", "emax", "ed50", "hill"].every(key => !Number.isNaN(fit[key])) ? finalizeFit(points, fit, "hill") : null;
     }
     if (model === "log_linear") {
       return finalizeFit(points, fitLogLinear(points, { freeBaseline: state.freeBaseline }), "log_linear");
