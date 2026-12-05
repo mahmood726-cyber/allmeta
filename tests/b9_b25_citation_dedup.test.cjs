@@ -143,3 +143,30 @@ test("(e) controls: 'Smith, John A' and 'Smith JA' and 'J Smith' all give 'smith
   assert.strictEqual(s("Müller, K"), "müller");
   assert.notStrictEqual(s("Ingram O, Pell V"), s("Pell V, Ingram O"));
 });
+
+test("(e) compound surnames keep the whole surname: hyphenated and particle names before a comma", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  // "Surname, Given": the surname is everything before the comma (as on main).
+  assert.strictEqual(s("Smith-Jones, A"), "smith-jones");
+  assert.strictEqual(s("van der Berg, J"), "van der berg");
+  assert.strictEqual(s("De La Cruz, Maria"), "de la cruz");
+  // Vancouver lists: trailing initials are dropped, the compound surname is kept.
+  assert.strictEqual(s("Smith-Jones A, Pell V"), "smith-jones");
+  assert.strictEqual(s("van der Berg J, Pell V"), "van der berg");
+  assert.strictEqual(s("INGRAM OP, PELL V"), "ingram");
+  assert.strictEqual(s("Li X, Wang Y"), "li");
+  assert.strictEqual(s("Ng, A"), "ng");
+  // A hyphenated surname must not collapse onto one of its parts.
+  assert.notStrictEqual(s("Smith-Jones, A"), s("Smith, B"));
+  assert.notStrictEqual(s("van der Berg, J"), s("Berg, J"));
+});
+
+test("(e) 'Smith-Jones, A' and 'Smith, B' with the same title stay apart when surname matching is on", () => {
+  const p = loadPage({});
+  const groups = vm.runInContext("dedup", p.ctx)([
+    { id: "a", title: "Effect of drug X on outcome Y", authors: "Smith-Jones, A", year: "2019", doi: "" },
+    { id: "b", title: "Effect of drug X on outcome Y", authors: "Smith, B", year: "2019", doi: "" },
+  ], 0.85, 0, "yes");
+  assert.strictEqual(groups.length, 2);
+});
