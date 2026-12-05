@@ -134,3 +134,57 @@ console.log(JSON.stringify({ s: R.buildScript(snap) }));
     assert re.search(r"^  CI upper .* ok", rr.stdout, re.M), rr.stdout          # analysis scale: within 1e-6
     assert re.search(r"exp\(  CI upper\) .*MISMATCH", rr.stdout), rr.stdout
     assert rr.stdout.strip().splitlines()[-1].startswith("MISMATCH 1 of"), rr.stdout
+
+
+# [B4] The tolerance was an absolute 1e-6, so it was vacuous below unit scale: with effects and SEs x1e-8 every
+# effect-scale value is ~1e-8 and ANY error in it passed. It is now relative to each quantity's unit (effect units:
+# the largest |effect| or SE; tau^2: its square), never looser than 1e-6. metafor's PM iteration (absolute
+# tolerances) is run on the effects in those units and scaled back, so R itself is right at x1e-8.
+# Mutation test: an error of 1e-3 of the planted value is flagged at x1e-8 (as at x1), and the absolute 1e-6
+# would have missed it (its |diff| is far below 1e-6). The unplanted script must still match.
+GEN_SCALED = GEN.split("const out = {")[0] + r"""
+const S = Number(process.argv[1]), PLANT = process.argv[2];
+const snap = mk([["STEP-1 semaglutide",-12.4,0.6,37.9],["STEP-3 semaglutide",-10.3,0.9,38.0],["SURMOUNT-1 tirzepatide",-17.8,0.7,38.0],
+  ["SCALE liraglutide",-5.4,0.5,38.3],["PIONEER oral-sema",-4.2,0.6,32.9],["AWARD dulaglutide",-3.0,0.7,33.5],["Pilot low-BMI cohort",-2.1,1.0,30.5],
+  ["Trial high-dose",-15.0,1.1,41.0]].map(([l, e, se, x]) => [l, e * S, se * S, x]), 31, false, "baseline BMI");
+snap.result = JSON.parse(JSON.stringify(snap.result));
+if (PLANT === "est") snap.result.transported.est *= 1 + 1e-3;
+if (PLANT === "tau2") snap.result.tau2 *= 1 + 1e-3;
+console.log(JSON.stringify({ s: R.buildScript(snap) }));
+"""
+
+
+def _run_scaled(scale, plant):
+    r = subprocess.run([NODE, "-e", GEN_SCALED, str(scale), plant], capture_output=True, text=True, timeout=60, cwd=str(ROOT))
+    assert r.returncode == 0, r.stdout + r.stderr
+    s = json.loads(r.stdout.strip().splitlines()[-1])["s"]
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "check.R"
+        f.write_text(s, encoding="utf-8")
+        rr = subprocess.run([RSCRIPT, "--vanilla", str(f)], capture_output=True, text=True, timeout=300)
+    assert rr.returncode == 0, rr.stdout + rr.stderr
+    return rr.stdout
+
+
+@pytest.mark.skipif(not HAVE_R, reason="Rscript not found (set RSCRIPT)")
+@pytest.mark.parametrize("scale", ["1e-8", "1e-4", "1"])
+def test_unplanted_script_matches_at_every_small_scale(scale):
+    if not _has_metafor():
+        pytest.skip("metafor not installed for this Rscript (set R_LIBS)")
+    out = _run_scaled(scale, "none")
+    last = [l for l in out.splitlines() if l.startswith(("MATCH", "MISMATCH"))]
+    assert last and re.fullmatch(r"MATCH (\d+)/\1", last[-1]), out
+
+
+@pytest.mark.skipif(not HAVE_R, reason="Rscript not found (set RSCRIPT)")
+@pytest.mark.parametrize("scale", ["1e-8", "1"])
+@pytest.mark.parametrize("plant,label", [("est", r"transported effect "), ("tau2", r"residual tau\^2 \(Paule-Mandel\)")])
+def test_planted_error_of_1e3_relative_is_caught_at_small_scale(scale, plant, label):
+    if not _has_metafor():
+        pytest.skip("metafor not installed for this Rscript (set R_LIBS)")
+    out = _run_scaled(scale, plant)
+    line = next((l for l in out.splitlines() if re.match(label, l)), None)
+    assert line is not None and line.rstrip().endswith("MISMATCH"), out
+    assert out.strip().splitlines()[-1].startswith("MISMATCH 1 of"), out
+    if scale == "1e-8":   # the former absolute 1e-6 would have passed it
+        assert float(re.search(r"\|diff\|=(\S+)", line).group(1)) < 1e-6, line
