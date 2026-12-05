@@ -446,7 +446,8 @@
       // PET significance threshold, read strictly. It was parseFloat(...) || 0.10: 5 (a
       // percentage typed as a number) ran as alpha = 5, and 0 or an empty box became 0.10.
       const alphaText = String(document.getElementById("alpha").value).trim();
-      const alpha = /^(\d+\.?\d*|\.\d+)$/.test(alphaText) ? Number(alphaText) : NaN;
+      // Exponent notation (1e-1) is a complete number too; main accepted it (Codex review).
+      const alpha = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(alphaText) ? Number(alphaText) : NaN;
       if (!(alpha > 0 && alpha <= 0.5)) {
         return refuseRun(alphaText === ""
           ? "The PET significance threshold is empty or not a number. Type a proportion above 0 and at most 0.5, e.g. 0.10. Nothing was computed."
