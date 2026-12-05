@@ -206,7 +206,9 @@
       // equal and not the centre 0.5 / 50%, e.g. 0,92 / 0,74 / 0,55 -> all 0), and the decimal
       // reading is a valid list. If every line has that form but the list reading is possible,
       // the list is accepted with a note.
-      if (rows.length >= 2 && dc === rows.length) {
+      // [B4] Skipped while Auto holds ambiguous lines: those lines are not in rows, so the list-wide
+      // judgement would be made on part of the list; it runs once Point or Comma is chosen.
+      if (rows.length >= 2 && dc === rows.length && !ambig.length) {
         var c = rows[0].v, allEq = rows.every(function (r) { return r.v === c; });
         var dec = rows.map(function (r) { return Number(r.tok + "." + r.label); });
         var decOk = dec.every(function (x) { return isFinite(x) && x >= 0 && x <= 100; }) &&
@@ -259,7 +261,7 @@
       // [B4] Auto found lines with two readings: compute nothing, show both, and ask for Point or Comma.
       if (p.ambig.length) {
         var q = function (s) { return "“" + esc(s) + "”"; };
-        var one = function (r) { return r.name ? r.tok + " for treatment " + q(r.name) : r.tok + " with no treatment name"; };
+        var one = function (r) { return esc(r.tok) + (r.name ? " for treatment " + q(r.name) : " with no treatment name"); };
         out.innerHTML = "<p class='hint'>Not computed: the decimal mark is ambiguous. " +
           p.ambig.map(function (a) {
             return "line " + a.line + " " + q(a.text) + " reads as " + one(a.point) + " with a decimal point (Point), or as " +
