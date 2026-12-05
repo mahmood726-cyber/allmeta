@@ -42,6 +42,7 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/cross-network-synthesis.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/canonical-datasets.js"></script>
@@ -81,8 +82,8 @@ A_vs_C, -0.62, 0.014, obs</textarea>
     <section class="panel">
       <h2>Per-contrast synthesis</h2>
       <table id="results">
-        <thead><tr><th>Contrast</th><th>Anchor (RCT)</th><th>Synthesis</th><th>95% CI</th><th>δ_obs</th><th>δ_ipd</th><th>k (rct/ipd/obs)</th></tr></thead>
-        <tbody><tr><td colspan="7" style="color:var(--muted)">Run to populate.</td></tr></tbody>
+        <thead><tr><th>Contrast</th><th>Anchor (RCT)</th><th>Anchor 95% PI</th><th>Synthesis</th><th>95% CI</th><th>δ_obs</th><th>δ_ipd</th><th>k (rct/ipd/obs)</th></tr></thead>
+        <tbody><tr><td colspan="8" style="color:var(--muted)">Run to populate.</td></tr></tbody>
       </table>
       <div id="warnings" style="margin-top:0.75rem;font-size:0.83rem;color:var(--warn)"></div>
     
@@ -112,13 +113,15 @@ A_vs_C, -0.62, 0.014, obs</textarea>
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
     function run() {
       var rows = parse(document.getElementById("src").value);
-      if (!rows.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">No valid rows.</td></tr>'; return; }
+      if (!rows.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">No valid rows.</td></tr>'; return; }
       var r = AlmCrossNetwork.fit(rows);
       var html = "";
       for (var c in r.contrasts) {
         var x = r.contrasts[c];
         html += "<tr><td>" + c + "</td>" +
           "<td>" + fmt(x.mu_anchor, 4) + " (SE " + fmt(x.se_anchor, 3) + ")</td>" +
+          // 95% prediction interval of the RCT anchor, t with k_rct - 1 df; none for fewer than 2 RCTs.
+          "<td>" + (x.pi_lo != null && isFinite(x.pi_lo) ? fmt(x.pi_lo, 3) + ", " + fmt(x.pi_hi, 3) : "<small>— (needs ≥ 2 RCTs)</small>") + "</td>" +
           "<td><strong>" + fmt(x.mu_synthesis, 4) + "</strong> (SE " + fmt(x.se_synthesis, 3) + ")</td>" +
           "<td>" + fmt(x.ci_lo, 3) + ", " + fmt(x.ci_hi, 3) + "</td>" +
           "<td>" + fmt(x.delta_obs, 3) + (x.sigma2_obs > 0 ? " (σ²=" + fmt(x.sigma2_obs, 3) + ")" : "") + "</td>" +

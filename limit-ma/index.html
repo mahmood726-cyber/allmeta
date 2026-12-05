@@ -69,6 +69,7 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+<script src="../shared/ma-core.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -395,6 +396,9 @@
       var lim;
       try { lim = limitMA(rows); }
       catch (error) { refuse(error.message); return; }
+      // 95% prediction interval of the DL random-effects pool: mu +/- t_{k-1} sqrt(tau2 + SE^2)
+      // (Cochrane Handbook v6.5, shared/ma-core.js); k >= 3 here. Optional: without ma-core it is null, never a refusal.
+      var rePi = window.AlmMaCore ? window.AlmMaCore.predictionInterval({ mu: re.mean, se: re.seMean, tau2: d.tau2, k: rows.length }, 0.95) : null;
 
       _lastResults = {
         k:         rows.length,
@@ -406,6 +410,8 @@
         re_se:     re.seMean,
         re_ci_lo:  re.mean - Z975 * re.seMean,
         re_ci_hi:  re.mean + Z975 * re.seMean,
+        re_pi_lo:  rePi && Number.isFinite(rePi.lo) ? rePi.lo : null,
+        re_pi_hi:  rePi && Number.isFinite(rePi.hi) ? rePi.hi : null,
         tau2_dl:   d.tau2,
         tau_dl:    Math.sqrt(d.tau2),
         limit_est: lim.limit,
@@ -427,7 +433,7 @@
       // Diagnostics can be undefined without invalidating the fitted model.
       var diagnosticKeys = ['Q', 'Q_small', 'Q_resid', 'G_squared'];
       var valid = Object.keys(_lastResults).every(function (key) {
-        if (key === '_schema' || diagnosticKeys.indexOf(key) !== -1) return true;
+        if (key === '_schema' || key === 're_pi_lo' || key === 're_pi_hi' || diagnosticKeys.indexOf(key) !== -1) return true;
         var values = Array.isArray(_lastResults[key]) ? _lastResults[key] : [_lastResults[key]];
         return values.every(Number.isFinite);
       });
@@ -447,6 +453,7 @@
       var __bodyParts = [''];
       __bodyParts.push('<tr><td><code>Fixed effect</code></td><td>' + fmt(fe.mean) + '</td><td>' + fmt(fe.seMean) + '</td><td>[' + fmt(fe.mean - Z975 * fe.seMean) + ', ' + fmt(fe.mean + Z975 * fe.seMean) + ']</td></tr>');
       __bodyParts.push('<tr><td><code>Random effects (DL)</code></td><td>' + fmt(re.mean) + '</td><td>' + fmt(re.seMean) + '</td><td>[' + fmt(re.mean - Z975 * re.seMean) + ', ' + fmt(re.mean + Z975 * re.seMean) + ']</td></tr>');
+      __bodyParts.push('<tr><td><code>RE 95% prediction interval</code> <span class="hint">(t, k&#8722;1 df)</span></td><td colspan="3">[' + fmt(_lastResults.re_pi_lo) + ', ' + fmt(_lastResults.re_pi_hi) + ']</td></tr>');
       __bodyParts.push('<tr style="background:var(--accent-soft); font-weight:600"><td><code>Limit (Rücker)</code></td><td>' + fmt(lim.limit) + '</td><td>' + fmt(lim.seLimit) + '</td><td>[' + fmt(lim.limit - Z975 * lim.seLimit) + ', ' + fmt(lim.limit + Z975 * lim.seLimit) + ']</td></tr>');
       body.innerHTML = __bodyParts.join('');
 

@@ -501,7 +501,7 @@
       remlPool(rows);
       var yi0 = rows.map(function (r) { return r.te; });
       var vi0 = rows.map(function (r) { return r.se * r.se; });
-      if (k < 3) { var p = remlPool(rows); return { k0: 0, est: p.est, se: p.se, tau2: p.tau2 }; }
+      if (k < 3) { var p = remlPool(rows); return withTfPi({ k0: 0, est: p.est, se: p.se, tau2: p.tau2 }, k); }
 
       var side = remlSlopeNeg(yi0, vi0, vi0.map(Math.sqrt)) ? 'right' : 'left';
       var s = side === 'right' ? -1 : 1;
@@ -543,7 +543,14 @@
       }
       var fin = remlPool(augY.map(function (t, i) {
         return { te: t, se: Math.sqrt(augV[i]) }; }));
-      return { k0: k0, est: fin.est, se: fin.se, tau2: fin.tau2 };
+      return withTfPi({ k0: k0, est: fin.est, se: fin.se, tau2: fin.tau2 }, augY.length);
+    }
+    // 95% prediction interval of the (augmented) REML fit: est +/- t_{n-1} sqrt(tau2 + SE^2), n = studies in that
+    // fit (observed + imputed, as predict() on metafor's trimfill object counts them); Cochrane Handbook v6.5.
+    function withTfPi(o, n) {
+      var pi = window.AlmMaCore ? window.AlmMaCore.predictionInterval({ mu: o.est, se: o.se, tau2: o.tau2, k: n }, 0.95) : null;
+      o.kFit = n; o.piLo = pi ? pi.lo : null; o.piHi = pi ? pi.hi : null;
+      return o;
     }
 
     function feMean(rows) {
@@ -753,7 +760,7 @@
         body.innerHTML += '<tr><td colspan="5" style="color:var(--warn);font-size:0.82rem;border-top:1px dashed var(--border)"><strong>&#9888; Egger unreliable for binary outcomes:</strong> with log-OR effects the standardised effect and its precision are intrinsically correlated, inflating Egger\'s false-positive rate. Use <strong>Peters\'</strong> test (or Harbord\'s) for binary outcomes instead.</td></tr>';
       }
       // Trim-and-fill summary row
-      body.innerHTML += '<tr><td><code>Trim-and-fill</code></td><td>k0=' + tf.k0 + '</td><td>&#8212;</td><td>adjusted est=' + fmt(tf.est, 3) + '</td><td><span class="chip ' + (tf.k0 > 0 ? 'bad' : 'ok') + '">' + (tf.k0 > 0 ? 'imputed ' + tf.k0 + ' studies' : 'symmetric') + '</span></td></tr>';
+      body.innerHTML += '<tr><td><code>Trim-and-fill</code></td><td>k0=' + tf.k0 + '</td><td>&#8212;</td><td>adjusted est=' + fmt(tf.est, 3) + '<br>95% PI ' + (tf.piLo != null && isFinite(tf.piLo) ? '[' + fmt(tf.piLo, 3) + ', ' + fmt(tf.piHi, 3) + '] <span class="hint">(t, ' + (tf.kFit - 1) + ' df)</span>' : '&#8212; (needs &#8805; 2 studies)') + '</td><td><span class="chip ' + (tf.k0 > 0 ? 'bad' : 'ok') + '">' + (tf.k0 > 0 ? 'imputed ' + tf.k0 + ' studies' : 'symmetric') + '</span></td></tr>';
 
       // Vevea-Hedges step-function selection model (publication-bias-adjusted mean).
       var sel = (window.AlmSelModel && rows.length >= 4)

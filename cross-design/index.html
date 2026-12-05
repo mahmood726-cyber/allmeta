@@ -49,6 +49,7 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/cross-design.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
@@ -98,8 +99,8 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     <section class="panel">
       <h2>Comparison</h2>
       <table id="results">
-        <thead><tr><th>Method</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>τ²</th><th>δ_obs</th><th>k</th></tr></thead>
-        <tbody><tr><td colspan="7" style="color:var(--muted)">Click "Run all three" to compare.</td></tr></tbody>
+        <thead><tr><th>Method</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>95% PI</th><th>τ²</th><th>δ_obs</th><th>k</th></tr></thead>
+        <tbody><tr><td colspan="8" style="color:var(--muted)">Click "Run all three" to compare.</td></tr></tbody>
       </table>
       <h2 style="margin-top:1rem">Forest preview</h2>
       <div class="forest" id="forest-host"></div>
@@ -143,6 +144,8 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         "<td>" + fmt(result.mu, 4) + "</td>" +
         "<td>" + fmt(result.sePost, 4) + "</td>" +
         "<td>" + fmt(result.ci_lo, 3) + ", " + fmt(result.ci_hi, 3) + "</td>" +
+        // 95% prediction interval (t, k-1 df) for the naive RE pool; the bias-adjusted methods do not define one here.
+        "<td>" + (result.method !== "NAIVE_POOL" ? "<small>not defined for this method</small>" : (result.pi_lo != null && isFinite(result.pi_lo)) ? fmt(result.pi_lo, 3) + ", " + fmt(result.pi_hi, 3) : "<small>— (needs ≥ 2 studies)</small>") + "</td>" +
         "<td>" + fmt(result.tau2, 4) + "</td>" +
         "<td>" + (result.deltaObs != null ? fmt(result.deltaObs, 3) : "—") + "</td>" +
         "<td><span class='badge rct'>" + result.k_rct + " rct</span> <span class='badge obs'>" + result.k_obs + " obs</span></td></tr>";
@@ -206,7 +209,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     function run() {
       var rows = parse(document.getElementById("src").value);
       if (rows.length < 2) {
-        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">Need ≥ 2 studies (mix RCT + obs ideally).</td></tr>';
+        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">Need ≥ 2 studies (mix RCT + obs ideally).</td></tr>';
         document.getElementById("forest-host").innerHTML = "";
         return;
       }
