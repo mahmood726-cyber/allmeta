@@ -1,0 +1,57 @@
+'use strict';
+// [B4] Hill (sigmoid Emax) fit: the fit must not depend on the dose unit. fitHill() started its ED50 search at
+// log10(max(0.2 * min positive dose, 0.001)), floored the ED50 random walk at 1e-4 and stepped Nelder-Mead by
+// 0.1 * (|log ED50| + 1): absolute constants in dose units. With doses x1e-5 / x1e-8 every ED50 start sat above
+// the largest dose, and on the "plateau" set the free-baseline fit stopped 120% above the x1 fit.
+// R reference: tests/fixtures/b4-dose-response-hill-scale-reference.{R,json}
+//   (R 4.6.0: multi-start optim over (log ED50, log h) with E0 / Emax profiled out, nls port where it converges).
+// "noisy" and "plateau" have a step-function optimum (h -> infinity): the SSE infimum is well defined but ED50
+// and h are not, so only their SSE is compared with R; "sigm" is identified and its parameters are compared too.
+// Run: node --test nma-dose-response-app/tests/
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadPage } = require('./p61_page.cjs');
+const PAGE = path.resolve(__dirname, '..');
+const REF = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', 'tests', 'fixtures', 'b4-dose-response-hill-scale-reference.json'), 'utf8'));
+const IDENTIFIED = new Set(['sigm']);
+const SCALES = [1, 1e-5, 1e-8];
+const rel = (a, b) => Math.abs(a - b) / Math.abs(b);
+let pagePromise = null;
+const page = () => (pagePromise ||= loadPage(PAGE));
+async function fit(set, s, fb) {
+  const pg = await page();
+  pg.ctx.seedNmaRng(42); // the page reseeds before every analysis (updateAnalysis)
+  const api = pg.ctx.__p61;
+  api.state.freeBaseline = fb;
+  const S = REF.sets[set];
+  return api.fitModel(S.dose.map((d, i) => ({ dose: d * s, value: S.effect[i], weight: S.weight[i] })), 'hill');
+}
+
+for (const set of Object.keys(REF.sets)) for (const fb of [false, true]) {
+  const cases = REF.cases.filter(c => c.set === set && c.freeBaseline === fb);
+  const rMin = Math.min(...cases.map(c => c.sse)); // the R minimum over its own three dose units
+  for (const s of SCALES) {
+    test(`Hill ${set} (${fb ? 'free baseline' : 'no baseline'}), doses x${s}: reaches the R minimum SSE`, async () => {
+      const f = await fit(set, s, fb);
+      assert.ok(f && Number.isFinite(f.sse), 'fit must exist');
+      assert.ok(f.sse <= rMin * (1 + 1e-6), `SSE ${f.sse} vs R ${rMin} (+${((f.sse / rMin - 1) * 100).toPrecision(3)}%)`);
+      if (IDENTIFIED.has(set)) {
+        const r = cases.find(c => c.s === 1);
+        assert.ok(rel(f.ed50 / s, r.ed50) <= 1e-6, `ED50 / unit ${f.ed50 / s} vs R ${r.ed50}`);
+        assert.ok(rel(f.hill, r.hill) <= 1e-6, `Hill ${f.hill} vs R ${r.hill}`);
+        assert.ok(rel(f.emax, r.emax) <= 1e-6, `Emax ${f.emax} vs R ${r.emax}`);
+      }
+    });
+  }
+  test(`Hill ${set} (${fb ? 'free baseline' : 'no baseline'}): x1e-5 and x1e-8 give the same SSE and ED50 / unit as x1`, async () => {
+    const one = await fit(set, 1, fb);
+    for (const s of SCALES.slice(1)) {
+      const far = await fit(set, s, fb);
+      assert.ok(rel(far.sse, one.sse) <= 1e-9, `x${s}: SSE ${far.sse} vs ${one.sse}`);
+      assert.ok(rel(far.ed50 / s, one.ed50) <= 1e-6, `x${s}: ED50 / unit ${far.ed50 / s} vs ${one.ed50}`);
+      assert.ok(rel(far.hill, one.hill) <= 1e-6, `x${s}: Hill ${far.hill} vs ${one.hill}`);
+    }
+  });
+}
