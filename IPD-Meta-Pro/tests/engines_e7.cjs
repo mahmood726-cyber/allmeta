@@ -134,6 +134,9 @@ function zBasedPredict(s) {
 
     // B5 (B5_E7_rscript_stale_on_error.test.cjs): when the build throws, the previous script must not stay on display
     // or be copyable. The page's engine is made to fail inside the build, then mended.
+    // the Help modal is still open from the check above and covers the Help menu: close it first (as rerun() does)
+    const closeModals = () => page.evaluate(() => document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active')));
+    await closeModals();
     await page.evaluate(() => { window.__realSJ = MetaAnalysis.randomEffectsSJ;
       MetaAnalysis.randomEffectsSJ = function () { throw new Error('engine failure (engines test)'); }; });
     const sErr = await openRCode();
@@ -142,7 +145,10 @@ function zBasedPredict(s) {
       /^\s*stop\(/m.test(sErr), 'failed build: previous script replaced by the error notice');
     ok(errBtnDisabled, 'failed build: Copy R Code disabled');
     await page.evaluate(() => { MetaAnalysis.randomEffectsSJ = window.__realSJ; });
-    const sBack = await openRCode();
+    // Help is still open on the R tab: go to another Help tab and back (opening the R tab rebuilds the script)
+    await page.click('#helpTabs .inner-tab:not(:has-text("R Validation Code")) >> nth=0');
+    await page.click('#helpTabs .inner-tab:has-text("R Validation Code")');
+    const sBack = await page.evaluate(() => document.getElementById('rValidationCode').textContent);
     ok(/bcg_yi <- c\(/.test(sBack) && !/not generated/i.test(sBack) && !(await page.isDisabled('#copyRValidationCodeBtn')),
       'after the engine recovers: script shown again and Copy R Code enabled');
     res.staleOnError = { noticeShown: /not generated/i.test(sErr), buttonDisabled: errBtnDisabled };
