@@ -282,7 +282,7 @@
     p('cat(sprintf("metafor %s, %s\\n", packageVersion("metafor"), R.version.string))');
     return L.join('\n') + '\n';
   }
-  var api = { build: build, buildParity: buildParity };
+  var api = { build: build, buildParity: buildParity, remlFitter: remlFitter };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmInfluenceR = api;
 })(typeof window !== 'undefined' ? window : globalThis);
