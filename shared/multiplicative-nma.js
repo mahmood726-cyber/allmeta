@@ -51,13 +51,25 @@
     for (var i = 0; i < n; i++) I[i][i] = 1;
     return I;
   }
+  // Gauss-Jordan inverse with partial pivoting. The pivot tolerance is relative to the scale of its own
+  // column (n * machine epsilon * the column's largest |entry| in A). X'WX is in weight units,
+  // 1 / (effect units)^2, so the former ABSOLUTE 1e-14 refused well-conditioned networks as "singular" once
+  // effects and SEs were in large units (x1e8: every entry ~1e-16), and accepted a rounding-error pivot of a
+  // genuinely singular matrix in ordinary units. Column scale, not whole-matrix scale, so one very precise
+  // study does not make the pivots of the other columns look like zero.
+  // Test: hub/shared/tests/unit/b4-multiplicative-nma-pivot.test.mjs.
   function inverse(A) {
-    var n = A.length, M = new Array(n), i;
+    var n = A.length, M = new Array(n), i, tol = new Array(n);
     for (i = 0; i < n; i++) M[i] = A[i].slice().concat(identity(n)[i]);
+    for (var cc = 0; cc < n; cc++) {
+      var cmax = 0;
+      for (i = 0; i < n; i++) cmax = Math.max(cmax, Math.abs(A[i][cc]));
+      tol[cc] = n * Number.EPSILON * cmax;
+    }
     for (var c = 0; c < n; c++) {
       var pivRow = c;
       for (var r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[pivRow][c])) pivRow = r;
-      if (Math.abs(M[pivRow][c]) < 1e-14) throw new Error("singular network design (is the network connected?)");
+      if (!(Math.abs(M[pivRow][c]) > tol[c])) throw new Error("singular network design (is the network connected?)");
       if (pivRow !== c) { var tmp = M[c]; M[c] = M[pivRow]; M[pivRow] = tmp; }
       var piv = M[c][c];
       for (var j = 0; j < 2 * n; j++) M[c][j] /= piv;
@@ -81,8 +93,26 @@
   // Build the contrast incidence design and fit weighted least squares at a
   // given between-study variance tau2 (tau2=0 => fixed/common effect).
   // rows: [{ trtA, trtB, yi, sei }]; treatments[0] is the reference.
+  // Every basic parameter must be linked to the reference through the contrasts. A disconnected design is
+  // singular EXACTLY, so refuse it structurally instead of relying on the pivot test, which sees only
+  // rounding error (the absolute 1e-14 pivot accepted some disconnected networks at ordinary scale).
+  function _connected(X) {
+    var p = X[0].length, parent = new Array(p + 1), i, j;
+    for (i = 0; i <= p; i++) parent[i] = i;                 // node p = the reference treatment
+    function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+    for (i = 0; i < X.length; i++) {
+      var nz = [];
+      for (j = 0; j < p; j++) if (X[i][j] !== 0) nz.push(j);
+      if (nz.length === 1) nz.push(p);                        // a contrast against the reference
+      for (j = 1; j < nz.length; j++) parent[find(nz[j])] = find(nz[0]);
+    }
+    for (i = 0; i < p; i++) if (find(i) !== find(p)) return false;
+    return true;
+  }
+
   function _fitWLS(X, y, v, tau2) {
     var n = y.length, p = X[0].length, i, j, k;
+    if (!_connected(X)) throw new Error("singular network design (is the network connected?)");
     var w = new Array(n);
     for (i = 0; i < n; i++) w[i] = 1 / (v[i] + tau2);
     var XtWX = zeros(p, p), XtWy = new Array(p).fill(0);

@@ -12,7 +12,8 @@
 //      (tests/fixtures/b4-transported-nma-pm-reference.R -> .json; metafor 5.2.1, PM root by uniroot);
 //  (3) the root is a root: Q(tau2) = df to 1e-9 relative at every factor;
 //  (4) the bracket starts at the data's own scale: SEs of 1e-40 with tau2 ~ 0.1 are fitted, not refused.
-// x1e8 is refused by a separate root cause (an absolute 1e-14 pivot in inverse()); it is not tested here.
+// x1e8 was refused by a separate root cause (an absolute 1e-14 pivot in inverse()), fixed and tested in
+// b4-multiplicative-nma-pivot.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
