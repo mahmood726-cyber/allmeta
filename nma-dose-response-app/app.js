@@ -9168,9 +9168,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const rawPos = points.map(p => p.dose).filter(d => d > 0);
     const rawMinPos = Math.min(...rawPos);
     let doseScale = Number.isFinite(rawMinPos) && rawMinPos > 0 ? rawMinPos : 1;
-    // a dose range beyond the double range after dividing by the smallest dose (1e-200 .. 1e200): use the geometric
-    // centre of the positive doses instead, which keeps every rescaled dose within sqrt(max / min) of 1
-    if (!points.every(p => !Number.isFinite(p.dose) || Number.isFinite(p.dose / doseScale))) doseScale = Math.sqrt(rawMinPos) * Math.sqrt(Math.max(...rawPos));
+    // a positive-dose range over 1e150 (1e-200 .. 1e200, or 1 .. 1e308): dividing by the smallest dose would leave the
+    // search arithmetic (2 * max dose, the ED50 grid) outside the double range. Use the geometric centre of the
+    // positive doses instead, which keeps every rescaled positive dose within sqrt(max / min) <= 1.4e154 of 1.
+    const rawMaxPos = Math.max(...rawPos.filter(Number.isFinite));
+    if (Number.isFinite(rawMinPos) && Number.isFinite(rawMaxPos) && Math.log(rawMaxPos) - Math.log(rawMinPos) > Math.log(1e150)) {
+      doseScale = Math.sqrt(rawMinPos) * Math.sqrt(rawMaxPos);
+    }
     const doses = points.map(p => p.dose / doseScale);
     const values = points.map(p => p.value);
     const weights = points.map(p => p.weight);
