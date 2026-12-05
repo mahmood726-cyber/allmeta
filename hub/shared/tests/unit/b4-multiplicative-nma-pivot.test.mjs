@@ -142,6 +142,26 @@ test('(3) transported NMA refuses the disconnected network at every scale', () =
   assert.equal(bad.length, 0, `not refused as singular:\n  ` + bad.join('\n  '));
 });
 
+// ---------------------------------------------------------------- (5) review of PR #827: exact ill-conditioned input
+// Codex review: B-C has SE 2^-26, so weight 2^52; X'WX has the block [[2^52 + 1, -2^52], [-2^52, 2^52]], every entry
+// exact, and elimination gives a pivot of exactly 1. Main (absolute 1e-14) fits it exactly; a column-relative
+// tolerance (3 * EPS * 2^52 = 3) refused it as "singular". Analytical answer: B = C = 0, D = 1.25, Q = 0.125.
+// Scaled by powers of two only, so every weight stays exact and the exact answer is the same at every factor.
+test('(5) connected design with a pivot of exactly 1 next to a weight of 2^52: fitted exactly at every 2^k scale', () => {
+  const base = [{ trtA: 'A', trtB: 'B', yi: 0, sei: 1 }, { trtA: 'B', trtB: 'C', yi: 0, sei: 2 ** -26 },
+    { trtA: 'A', trtB: 'D', yi: 1, sei: 1 }, { trtA: 'A', trtB: 'D', yi: 1.5, sei: 1 }];
+  const bad = [];
+  for (const k of [-26, -13, 0, 13, 26]) {
+    const s = 2 ** k;
+    const f = N.AlmMultiplicativeNMA.fit(base.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), ['A', 'B', 'C', 'D']);
+    if (!f.ok) { bad.push(`x2^${k} refused: ${f.error}`); continue; }
+    const got = [f.effects.B.estimate / s, f.effects.C.estimate / s, f.effects.D.estimate / s, f.Q];
+    const want = [0, 0, 1.25, 0.125];
+    got.forEach((g, i) => { if (Math.abs(g - want[i]) > 1e-12) bad.push(`x2^${k} ${['B', 'C', 'D', 'Q'][i]} = ${g}, exact ${want[i]}`); });
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
+
 // ---------------------------------------------------------------- (4) badly scaled but valid
 test('(4) one study 1e5 times more precise than the rest: fitted at every scale, estimates scale with the units', () => {
   const net = ref.networks.four, trts = refCase('four', 1).treatments;
