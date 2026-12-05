@@ -1,0 +1,462 @@
+/* shared/multivariate-outcomes.js - random-effects multivariate meta-analysis of p >= 2 correlated outcomes.
+ *
+ * Model (Jackson, Riley & White 2011, Stat Med 30:2481-2498):
+ *   y_i (outcomes reported by study i) ~ N( A_i mu , S_i + A_i Sigma A_i' )
+ * S_i: known within-study covariance of the reported outcomes; A_i: rows of the p x p identity for those outcomes
+ * (studies may report any non-empty subset); mu: p pooled effects; Sigma: unstructured between-study covariance,
+ * parameterised as Sigma = L L' with L lower triangular and unconstrained, so every candidate is positive
+ * semi-definite and a rank-deficient (boundary) Sigma can be reached. Estimation by REML (default) or ML:
+ *   -2 l_R = sum_i log|V_i| + log|sum_i A_i' W_i A_i| + sum_i r_i' W_i r_i  (+ constants), W_i = V_i^-1,
+ * minimised by BFGS with the analytic gradient and a damped Newton polish, from several starts.
+ * Log-likelihoods are reported with metafor's constants (rma.mv, REMLf = TRUE).
+ *
+ * Reported per outcome j: mu_j, SE, z CI, between-study SD tau_j, the t(k_j - 1) prediction interval
+ * mu_j +/- qt(.975, k_j - 1) sqrt(tau_j^2 + SE_j^2) (k_j = studies reporting j), and the borrowing-of-strength
+ * statistic BoS_j = 100 (1 - Var_mv(mu_j) / Var_uv(mu_j)) with Var_uv = 1 / sum_{i reports j} 1/(S_i,jj + Sigma_jj)
+ * (Jackson, White, Price, Copas & Riley 2017, Stat Methods Med Res 26:2853-2868, eq. 5). Per pair: the
+ * between-study correlation, or "not identified" when no study reports both outcomes or a between-study SD is ~0.
+ *
+ * Unknown within-study correlations:
+ *   - fitRiley: the overall-correlation model of Riley, Thompson & Abrams 2008 (Biostatistics 9:172-186),
+ *     extended to p outcomes: Cov(y_ij, y_il) = R_jl sqrt((s_ij^2 + psi_j^2)(s_il^2 + psi_l^2)), R a correlation
+ *     matrix (unit-diagonal Cholesky rows), REML.
+ *   - sensitivity: refit with a common within-study correlation over a user-supplied grid.
+ *
+ * Refusals (with a reason, never a number): p < 2; an outcome reported by fewer than 2 studies; a study whose
+ * within-study covariance is not positive definite or has a missing entry; non-finite input.
+ */
+(function (global) {
+  "use strict";
+
+  var Stats = (typeof module !== "undefined" && module.exports && typeof require === "function")
+    ? require("./stats-qt.js") : global.AlmStats;
+  var Z975 = 1.959963984540054;
+  var LOG2PI = Math.log(2 * Math.PI);
+
+  // ---------------- small dense linear algebra ----------------
+  function zeros(n, m) { var A = []; for (var i = 0; i < n; i++) { A.push(new Array(m === undefined ? n : m).fill(0)); } return A; }
+  function chol(M) {                       // lower Cholesky; null if not PD
+    var n = M.length, L = zeros(n), i, j, k, s;
+    for (j = 0; j < n; j++) {
+      s = M[j][j]; for (k = 0; k < j; k++) s -= L[j][k] * L[j][k];
+      if (!(s > 0) || !Number.isFinite(s)) return null;
+      L[j][j] = Math.sqrt(s);
+      for (i = j + 1; i < n; i++) { s = M[i][j]; for (k = 0; k < j; k++) s -= L[i][k] * L[j][k]; L[i][j] = s / L[j][j]; }
+    }
+    return L;
+  }
+  function cholInv(L) {                    // (L L')^-1
+    var n = L.length, Li = zeros(n), i, j, k, s, R = zeros(n);
+    for (i = 0; i < n; i++) {
+      Li[i][i] = 1 / L[i][i];
+      for (j = 0; j < i; j++) { s = 0; for (k = j; k < i; k++) s -= L[i][k] * Li[k][j]; Li[i][j] = s / L[i][i]; }
+    }
+    for (i = 0; i < n; i++) for (j = 0; j <= i; j++) { s = 0; for (k = i; k < n; k++) s += Li[k][i] * Li[k][j]; R[i][j] = s; R[j][i] = s; }
+    return R;
+  }
+  function logdetChol(L) { var s = 0; for (var i = 0; i < L.length; i++) s += 2 * Math.log(L[i][i]); return s; }
+  function jacobiEigen(M) {                // symmetric eigenvalues (descending) and vectors (columns)
+    var n = M.length, A = M.map(function (r) { return r.slice(); }), V = zeros(n), i, j, p, q, it;
+    for (i = 0; i < n; i++) V[i][i] = 1;
+    for (it = 0; it < 100; it++) {
+      var off = 0; for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
+      if (off < 1e-30) break;
+      for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) {
+        if (Math.abs(A[p][q]) < 1e-300) continue;
+        var th = (A[q][q] - A[p][p]) / (2 * A[p][q]);
+        var t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (i = 0; i < n; i++) { var aip = A[i][p], aiq = A[i][q]; A[i][p] = c * aip - s * aiq; A[i][q] = s * aip + c * aiq; }
+        for (i = 0; i < n; i++) { var api_ = A[p][i], aqi = A[q][i]; A[p][i] = c * api_ - s * aqi; A[q][i] = s * api_ + c * aqi; }
+        for (i = 0; i < n; i++) { var vip = V[i][p], viq = V[i][q]; V[i][p] = c * vip - s * viq; V[i][q] = s * vip + c * viq; }
+      }
+    }
+    var idx = []; for (i = 0; i < n; i++) idx.push(i);
+    idx.sort(function (a, b) { return A[b][b] - A[a][a]; });
+    return { values: idx.map(function (k) { return A[k][k]; }), vectors: V.map(function (row) { return idx.map(function (k) { return row[k]; }); }) };
+  }
+
+  // ---------------- data validation ----------------
+  function prepare(data) {
+    if (!data || !Array.isArray(data.studies)) return { error: "No studies supplied." };
+    var p = Array.isArray(data.outcomes) ? data.outcomes.length : 0;
+    var names = p ? data.outcomes.map(String) : [];
+    if (p < 2) return { error: "At least 2 outcomes are needed for a multivariate meta-analysis (use a univariate meta-analysis for one outcome)." };
+    var studies = [], kj = new Array(p).fill(0), co = zeros(p), N = 0;
+    for (var i = 0; i < data.studies.length; i++) {
+      var s = data.studies[i], label = s.label != null ? String(s.label) : "study " + (i + 1);
+      if (!Array.isArray(s.y) || s.y.length !== p) return { error: "Study \"" + label + "\" does not give " + p + " outcome entries." };
+      var obs = [];
+      for (var j = 0; j < p; j++) {
+        var v = s.y[j];
+        if (v === null || v === undefined || (typeof v === "number" && Number.isNaN(v))) continue;
+        if (typeof v !== "number" || !Number.isFinite(v)) return { error: "Study \"" + label + "\", outcome " + names[j] + ": the effect is not a finite number." };
+        obs.push(j);
+      }
+      if (!obs.length) continue;                       // a study reporting nothing contributes nothing
+      if (!Array.isArray(s.S) || s.S.length !== p) return { error: "Study \"" + label + "\": the within-study covariance must be " + p + " x " + p + "." };
+      var Sobs = obs.map(function (a) { return obs.map(function (b) { var row = s.S[a]; return Array.isArray(row) ? row[b] : NaN; }); });
+      for (var a = 0; a < obs.length; a++) for (var b = 0; b < obs.length; b++) {
+        if (typeof Sobs[a][b] !== "number" || !Number.isFinite(Sobs[a][b])) return { error: "Study \"" + label + "\": the within-study covariance between " + names[obs[a]] + " and " + names[obs[b]] + " is missing; supply it or use an unknown-correlation mode." };
+      }
+      for (a = 0; a < obs.length; a++) for (b = 0; b < a; b++) {
+        if (Math.abs(Sobs[a][b] - Sobs[b][a]) > 1e-10 * Math.max(1, Math.abs(Sobs[a][b]))) return { error: "Study \"" + label + "\": the within-study covariance is not symmetric." };
+        Sobs[a][b] = Sobs[b][a] = 0.5 * (Sobs[a][b] + Sobs[b][a]);
+      }
+      if (!chol(Sobs)) return { error: "Study \"" + label + "\": the within-study covariance of its reported outcomes is not positive definite (check the variances and correlations)." };
+      obs.forEach(function (x) { kj[x]++; obs.forEach(function (z) { co[x][z]++; }); });
+      N += obs.length;
+      studies.push({ label: label, obs: obs, y: obs.map(function (x) { return s.y[x]; }), S: Sobs });
+    }
+    for (j = 0; j < p; j++) if (kj[j] < 2) {
+      return { error: "Outcome " + names[j] + " is reported by " + kj[j] + " stud" + (kj[j] === 1 ? "y" : "ies") + "; at least 2 are needed to estimate its between-study variance and its prediction interval. Remove the outcome or add studies.", refused: "outcome_k_lt_2", outcome: names[j] };
+    }
+    return { p: p, names: names, studies: studies, k: studies.length, kj: kj, co: co, N: N };
+  }
+
+  // ---------------- likelihood ----------------
+  // Evaluate -2 l (without constants) for Sigma, plus GLS quantities. reml: boolean. wantGrad: dF/dSigma.
+  function evaluate(P, Sigma, reml, wantGrad) {
+    var p = P.p, M = zeros(p), bvec = new Array(p).fill(0), F = 0, cache = [];
+    for (var i = 0; i < P.studies.length; i++) {
+      var s = P.studies[i], o = s.obs, m = o.length;
+      var V = o.map(function (a, x) { return o.map(function (b, y) { return s.S[x][y] + Sigma[a][b]; }); });
+      var L = chol(V); if (!L) return null;
+      var W = cholInv(L); F += logdetChol(L);
+      for (var x = 0; x < m; x++) for (var y = 0; y < m; y++) { M[o[x]][o[y]] += W[x][y]; bvec[o[x]] += W[x][y] * s.y[y]; }
+      cache.push(W);
+    }
+    var LM = chol(M); if (!LM) return null;
+    var C = cholInv(LM), mu = C.map(function (row) { return row.reduce(function (t, v, j) { return t + v * bvec[j]; }, 0); });
+    if (reml) F += logdetChol(LM);
+    var G = wantGrad ? zeros(p) : null;
+    for (i = 0; i < P.studies.length; i++) {
+      s = P.studies[i]; o = s.obs; m = o.length; W = cache[i];
+      var r = o.map(function (a, x) { return s.y[x] - mu[a]; });
+      var u = W.map(function (row) { return row.reduce(function (t, v, j) { return t + v * r[j]; }, 0); });
+      F += r.reduce(function (t, v, j) { return t + v * u[j]; }, 0);
+      if (wantGrad) {
+        var WAC = null;
+        if (reml) {   // W_i A_i C A_i' W_i restricted to observed block
+          var CW = o.map(function (a) { return o.map(function (_, y) { var t = 0; for (var z = 0; z < m; z++) t += C[a][o[z]] * W[z][y]; return t; }); });
+          WAC = W.map(function (row) { return o.map(function (_, y) { var t = 0; for (var z = 0; z < m; z++) t += row[z] * CW[z][y]; return t; }); });
+        }
+        for (x = 0; x < m; x++) for (y = 0; y < m; y++) G[o[x]][o[y]] += W[x][y] - (WAC ? WAC[x][y] : 0) - u[x] * u[y];
+      }
+    }
+    return { F: F, mu: mu, C: C, G: G };
+  }
+  function logLikOf(P, F, reml) {
+    if (!reml) return -0.5 * (P.N * LOG2PI + F);
+    var ldXX = P.kj.reduce(function (t, k) { return t + Math.log(k); }, 0);
+    return -0.5 * ((P.N - P.p) * LOG2PI - ldXX + F);
+  }
+
+  // ---------------- optimiser over the Cholesky factor ----------------
+  function thetaToL(th, p) { var L = zeros(p), c = 0; for (var i = 0; i < p; i++) for (var j = 0; j <= i; j++) L[i][j] = th[c++]; return L; }
+  function LToTheta(L) { var th = []; for (var i = 0; i < L.length; i++) for (var j = 0; j <= i; j++) th.push(L[i][j]); return th; }
+  function LLt(L) { var p = L.length, S = zeros(p); for (var i = 0; i < p; i++) for (var j = 0; j <= i; j++) { var t = 0; for (var k = 0; k <= j; k++) t += L[i][k] * L[j][k]; S[i][j] = S[j][i] = t; } return S; }
+  function objGrad(P, reml) {
+    return function (th, wantGrad) {
+      var L = thetaToL(th, P.p), ev = evaluate(P, LLt(L), reml, wantGrad);
+      if (!ev) return { f: Infinity };
+      if (!wantGrad) return { f: ev.F };
+      var p = P.p, g = [];
+      for (var i = 0; i < p; i++) for (var j = 0; j <= i; j++) { var t = 0; for (var k = 0; k < p; k++) t += ev.G[i][k] * L[k][j]; g.push(2 * t); }
+      return { f: ev.F, g: g };
+    };
+  }
+  function bfgs(fg, x0, maxit, gtol) {
+    var n = x0.length, x = x0.slice(), cur = fg(x, true);
+    if (!Number.isFinite(cur.f)) return { x: x, f: Infinity, it: 0 };
+    var H = zeros(n); for (var i = 0; i < n; i++) H[i][i] = 1;
+    var scale0 = Math.max(1e-8, Math.sqrt(cur.g.reduce(function (t, v) { return t + v * v; }, 0)));
+    for (i = 0; i < n; i++) H[i][i] = 1 / scale0;
+    for (var it = 0; it < maxit; it++) {
+      var gn = Math.sqrt(cur.g.reduce(function (t, v) { return t + v * v; }, 0));
+      if (gn < gtol) return { x: x, f: cur.f, it: it, g: cur.g };
+      var d = H.map(function (row) { return -row.reduce(function (t, v, j) { return t + v * cur.g[j]; }, 0); });
+      var slope = d.reduce(function (t, v, j) { return t + v * cur.g[j]; }, 0);
+      if (!(slope < 0)) { for (i = 0; i < n; i++) { H[i].fill(0); H[i][i] = 1 / Math.max(gn, 1e-8); } d = cur.g.map(function (v) { return -v / Math.max(gn, 1e-8); }); slope = -gn; }
+      var step = 1, nx, nf, tries = 0;
+      while (true) {
+        nx = x.map(function (v, j) { return v + step * d[j]; }); nf = fg(nx, false).f;
+        if (Number.isFinite(nf) && nf <= cur.f + 1e-4 * step * slope) break;
+        step *= 0.5; if (++tries > 60) return { x: x, f: cur.f, it: it, g: cur.g, stalled: true };
+      }
+      var nxt = fg(nx, true), sv = nx.map(function (v, j) { return v - x[j]; }), yv = nxt.g.map(function (v, j) { return v - cur.g[j]; });
+      var sy = sv.reduce(function (t, v, j) { return t + v * yv[j]; }, 0);
+      if (sy > 1e-14) {
+        var Hy = H.map(function (row) { return row.reduce(function (t, v, j) { return t + v * yv[j]; }, 0); });
+        var yHy = yv.reduce(function (t, v, j) { return t + v * Hy[j]; }, 0), rho = 1 / sy;
+        for (i = 0; i < n; i++) for (var j = 0; j < n; j++) H[i][j] += -rho * (Hy[i] * sv[j] + sv[i] * Hy[j]) + (rho * rho * yHy + rho) * sv[i] * sv[j];
+      }
+      x = nx; cur = nxt;
+      if (Math.abs(sv.reduce(function (t, v) { return Math.max(t, Math.abs(v)); }, 0)) < 1e-14) return { x: x, f: cur.f, it: it, g: cur.g };
+    }
+    return { x: x, f: cur.f, it: maxit, g: cur.g, maxit: true };
+  }
+  function solveSym(A, b) {               // A x = b via eigen-regularised solve (A symmetric)
+    var e = jacobiEigen(A), n = b.length, x = new Array(n).fill(0), lmax = Math.max.apply(null, e.values.map(Math.abs));
+    for (var k = 0; k < n; k++) {
+      var lam = e.values[k]; if (!(lam > 1e-10 * lmax)) continue;
+      var c = 0; for (var i = 0; i < n; i++) c += e.vectors[i][k] * b[i];
+      for (i = 0; i < n; i++) x[i] += e.vectors[i][k] * c / lam;
+    }
+    return x;
+  }
+  function newtonPolish(fg, x0, iters) {
+    var x = x0.slice(), cur = fg(x, true), n = x.length;
+    for (var it = 0; it < iters; it++) {
+      var H = zeros(n), h;
+      for (var j = 0; j < n; j++) {
+        h = 1e-5 * Math.max(1, Math.abs(x[j]));
+        var xp = x.slice(), xm = x.slice(); xp[j] += h; xm[j] -= h;
+        var gp = fg(xp, true).g, gm = fg(xm, true).g;
+        if (!gp || !gm) return { x: x, f: cur.f };
+        for (var i = 0; i < n; i++) H[i][j] = (gp[i] - gm[i]) / (2 * h);
+      }
+      for (i = 0; i < n; i++) for (j = 0; j < i; j++) H[i][j] = H[j][i] = 0.5 * (H[i][j] + H[j][i]);
+      var d = solveSym(H, cur.g.map(function (v) { return -v; })), step = 1, ok = false;
+      for (var t = 0; t < 30; t++) {
+        var nx = x.map(function (v, k) { return v + step * d[k]; }), nf = fg(nx, true);
+        if (Number.isFinite(nf.f) && nf.f <= cur.f + 1e-13 * Math.max(1, Math.abs(cur.f))) { x = nx; cur = nf; ok = true; break; }
+        step *= 0.5;
+      }
+      if (!ok) break;
+    }
+    return { x: x, f: cur.f, g: cur.g };
+  }
+
+  function startSigmas(P) {
+    var p = P.p, tau2 = [], msd = [];
+    for (var j = 0; j < p; j++) {
+      var ys = [], vs = [];
+      P.studies.forEach(function (s) { var x = s.obs.indexOf(j); if (x >= 0) { ys.push(s.y[x]); vs.push(s.S[x][x]); } });
+      var mean = ys.reduce(function (t, v) { return t + v; }, 0) / ys.length;
+      var vy = ys.reduce(function (t, v) { return t + (v - mean) * (v - mean); }, 0) / Math.max(1, ys.length - 1);
+      var mv = vs.reduce(function (t, v) { return t + v; }, 0) / vs.length;
+      msd.push(Math.sqrt(mv)); tau2.push(Math.max(vy - mv, 0.05 * mv));
+    }
+    var out = [];
+    [1, 0.1, 4].forEach(function (f) { out.push(tau2.map(function (t, a) { return tau2.map(function (_, b) { return a === b ? f * t : 0; }); })); });
+    [0.5, -0.5].forEach(function (r) { out.push(tau2.map(function (t, a) { return tau2.map(function (t2, b) { return a === b ? t : r * Math.sqrt(t * t2); }); })); });
+    return { list: out, msd: msd };
+  }
+
+  function fitSigma(P, reml) {
+    var fg = objGrad(P, reml), st = startSigmas(P), best = null, runs = [];
+    st.list.forEach(function (S0) {
+      var L0 = chol(S0) || chol(S0.map(function (r, a) { return r.map(function (v, b) { return a === b ? v + 1e-6 : v; }); }));
+      if (!L0) return;
+      var r = bfgs(fg, LToTheta(L0), 800, 1e-9);
+      runs.push(r.f);
+      if (Number.isFinite(r.f) && (!best || r.f < best.f)) best = r;
+    });
+    if (!best) return null;
+    var pol = newtonPolish(fg, best.x, 8);
+    if (pol.f <= best.f) best = { x: pol.x, f: pol.f, g: pol.g };
+    // second BFGS pass from the polished point (handles boundary directions the Newton step skipped)
+    var r2 = bfgs(fg, best.x, 400, 1e-11); if (r2.f < best.f) best = r2;
+    return { Sigma: LLt(thetaToL(best.x, P.p)), F: best.f, starts: runs.length, msd: st.msd,
+      gradNorm: best.g ? Math.sqrt(best.g.reduce(function (t, v) { return t + v * v; }, 0)) : NaN };
+  }
+
+  function qt975(df) { return Stats.qt(0.975, df); }
+
+  function summarise(P, Sigma, F, reml, level, extra) {
+    var ev = evaluate(P, Sigma, reml, false);
+    var p = P.p, z = Stats.qnorm(1 - (1 - level) / 2);
+    var se = ev.C.map(function (r, j) { return Math.sqrt(r[j]); });
+    var tau2 = Sigma.map(function (r, j) { return Math.max(r[j], 0); }), tau = tau2.map(Math.sqrt);
+    var eig = jacobiEigen(Sigma).values;
+    var scale = Math.max.apply(null, P.studies.map(function (s) { return Math.max.apply(null, s.S.map(function (r, x) { return r[x]; })); }));
+    var tol = 1e-8 * Math.max(eig[0], scale);
+    var rank = eig.filter(function (v) { return v > tol; }).length;
+    var tiny = tau.map(function (t, j) { return t <= 1e-3 * (extra.msd ? extra.msd[j] : Math.sqrt(scale)); });
+    var rho = zeros(p), rhoStatus = zeros(p);
+    for (var a = 0; a < p; a++) for (var b = 0; b < p; b++) {
+      if (a === b) { rho[a][b] = 1; rhoStatus[a][b] = "diagonal"; continue; }
+      if (P.co[a][b] === 0) { rho[a][b] = null; rhoStatus[a][b] = "not identified: no study reports both outcomes"; continue; }
+      if (tiny[a] || tiny[b]) { rho[a][b] = null; rhoStatus[a][b] = "not identified: a between-study SD is ~0"; continue; }
+      rho[a][b] = Math.max(-1, Math.min(1, Sigma[a][b] / (tau[a] * tau[b]))); rhoStatus[a][b] = "estimated";
+    }
+    var outcomes = P.names.map(function (nm, j) {
+      var df = P.kj[j] - 1, q = qt975(df), half = q * Math.sqrt(tau2[j] + se[j] * se[j]);
+      var vuv = 0; P.studies.forEach(function (s) { var x = s.obs.indexOf(j); if (x >= 0) vuv += 1 / (s.S[x][x] + tau2[j]); });
+      vuv = 1 / vuv;
+      return { name: nm, k: P.kj[j], mu: ev.mu[j], se: se[j], ci_lb: ev.mu[j] - z * se[j], ci_ub: ev.mu[j] + z * se[j],
+        z: ev.mu[j] / se[j], pval: 2 * (1 - normCdf(Math.abs(ev.mu[j] / se[j]))), tau: tau[j], tau2: tau2[j],
+        pi_lb: ev.mu[j] - half, pi_ub: ev.mu[j] + half, pi_df: df, pi_q: q,
+        bos: 100 * (1 - se[j] * se[j] / vuv), var_uv: vuv };
+    });
+    return { ok: true, method: reml ? "REML" : "ML", p: p, k: P.k, N: P.N, outcomes: outcomes, mu: ev.mu, vcov: ev.C,
+      Sigma: Sigma, rho: rho, rhoStatus: rhoStatus, eigenSigma: eig, rankSigma: rank, boundary: rank < p,
+      logLik: logLikOf(P, F, reml), kj: P.kj.slice(), coReported: P.co, level: level,
+      notIdentifiedPairs: pairsWhere(rhoStatus, p, /^not identified/), starts: extra.starts, gradNorm: extra.gradNorm };
+  }
+  function pairsWhere(st, p, re) { var out = []; for (var a = 0; a < p; a++) for (var b = a + 1; b < p; b++) if (re.test(st[a][b])) out.push([a, b]); return out; }
+  function normCdf(x) { // Numerical Recipes erfcc (Chebyshev fit, |error| < 1.2e-7), used only for the displayed p-value
+    var t = 1 / (1 + 0.5 * Math.abs(x) / Math.SQRT2);
+    var y = t * Math.exp(-x * x / 2 - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? 1 - y / 2 : y / 2;
+  }
+
+  function fit(data, opts) {
+    opts = opts || {};
+    var reml = (opts.method || "REML").toUpperCase() !== "ML", level = opts.level ?? 0.95;
+    var P = prepare(data);
+    if (P.error) return { ok: false, error: P.error, refused: P.refused || "invalid_input", outcome: P.outcome };
+    if (P.N - P.p <= 0) return { ok: false, error: "Too few observations to estimate the model.", refused: "too_few" };
+    var fs = fitSigma(P, reml);
+    if (!fs) return { ok: false, error: "The likelihood could not be evaluated at any starting value (check the within-study covariances).", refused: "no_start" };
+    var res = summarise(P, fs.Sigma, fs.F, reml, level, fs);
+    var nPar = P.p + P.p * (P.p + 1) / 2;
+    res.warnings = [];
+    if (P.N < nPar) res.warnings.push("Fewer observations (" + P.N + ") than parameters (" + nPar + "): the between-study covariance is weakly identified.");
+    if (res.boundary) res.warnings.push("The estimated between-study covariance is rank " + res.rankSigma + " of " + P.p + " (boundary): some between-study correlations are +/-1 or some between-study SDs are 0.");
+    if (res.notIdentifiedPairs.length) res.warnings.push("Between-study correlation not identified for: " + res.notIdentifiedPairs.map(function (pr) { return P.names[pr[0]] + "-" + P.names[pr[1]]; }).join(", ") + ".");
+    return res;
+  }
+
+  // ---------------- Riley (2008) overall-correlation model, p outcomes ----------------
+  function fitRiley(data, opts) {
+    opts = opts || {};
+    var level = opts.level ?? 0.95;
+    // variances only are used; build a dummy diagonal S so prepare() can validate.
+    var d2 = { outcomes: data.outcomes, studies: data.studies.map(function (s) {
+      var p = s.y.length, S = zeros(p);
+      for (var j = 0; j < p; j++) S[j][j] = Array.isArray(s.S) && Array.isArray(s.S[j]) ? s.S[j][j] : (s.v ? s.v[j] : NaN);
+      return { label: s.label, y: s.y, S: S }; }) };
+    var P = prepare(d2);
+    if (P.error) return { ok: false, error: P.error, refused: P.refused || "invalid_input" };
+    var p = P.p, nOff = p * (p - 1) / 2;
+    function build(th) {
+      var psi2 = th.slice(0, p).map(function (v) { return v * v; });
+      var K = zeros(p), c = p; for (var i = 0; i < p; i++) { K[i][i] = 1; for (var j = 0; j < i; j++) K[i][j] = th[c++]; }
+      var nr = K.map(function (row) { return Math.sqrt(row.reduce(function (t, v) { return t + v * v; }, 0)); });
+      var R = zeros(p); for (i = 0; i < p; i++) for (j = 0; j < p; j++) { var t = 0; for (var k = 0; k < p; k++) t += K[i][k] * K[j][k]; R[i][j] = t / (nr[i] * nr[j]); }
+      return { psi2: psi2, R: R };
+    }
+    function Fof(th) {
+      var b = build(th), M = zeros(p), bv = new Array(p).fill(0), F = 0, cache = [];
+      for (var i = 0; i < P.studies.length; i++) {
+        var s = P.studies[i], o = s.obs;
+        var V = o.map(function (a, x) { return o.map(function (c, y) { return b.R[a][c] * Math.sqrt((s.S[x][x] + b.psi2[a]) * (s.S[y][y] + b.psi2[c])); }); });
+        var L = chol(V); if (!L) return { f: Infinity };
+        var W = cholInv(L); F += logdetChol(L); cache.push(W);
+        for (var x = 0; x < o.length; x++) for (var y = 0; y < o.length; y++) { M[o[x]][o[y]] += W[x][y]; bv[o[x]] += W[x][y] * s.y[y]; }
+      }
+      var LM = chol(M); if (!LM) return { f: Infinity };
+      var C = cholInv(LM), mu = C.map(function (row) { return row.reduce(function (t, v, j) { return t + v * bv[j]; }, 0); });
+      F += logdetChol(LM);
+      P.studies.forEach(function (s, ii) { var W = cache[ii], r = s.obs.map(function (a, x) { return s.y[x] - mu[a]; });
+        for (var x = 0; x < r.length; x++) for (var y = 0; y < r.length; y++) F += r[x] * W[x][y] * r[y]; });
+      return { f: F, mu: mu, C: C, b: b };
+    }
+    var fg = function (th, wantGrad) {
+      var f0 = Fof(th).f; if (!wantGrad || !Number.isFinite(f0)) return { f: f0 };
+      var g = th.map(function (v, j) { var h = 1e-6 * Math.max(1, Math.abs(v)), a = th.slice(), c = th.slice(); a[j] += h; c[j] -= h; return (Fof(a).f - Fof(c).f) / (2 * h); });
+      return { f: f0, g: g };
+    };
+    var st = startSigmas(P), best = null;
+    [[1, 0], [1, 0.5], [1, -0.5], [0.1, 0], [4, 0]].forEach(function (fr) {
+      var th = st.list[0].map(function (row, j) { return Math.sqrt(fr[0] * row[j]); });
+      for (var i = 0; i < nOff; i++) th.push(fr[1]);
+      var r = bfgs(fg, th, 600, 1e-7); if (Number.isFinite(r.f) && (!best || r.f < best.f)) best = r; });
+    if (!best) return { ok: false, error: "The Riley model could not be evaluated.", refused: "no_start" };
+    var pol = newtonPolish(fg, best.x, 6); if (pol.f <= best.f) best = pol;
+    var e = Fof(best.x), z = Stats.qnorm(1 - (1 - level) / 2);
+    var ldXX = P.kj.reduce(function (t, k) { return t + Math.log(k); }, 0);
+    return { ok: true, method: "Riley2008-REML", p: p, k: P.k, N: P.N,
+      outcomes: P.names.map(function (nm, j) { var se = Math.sqrt(e.C[j][j]);
+        return { name: nm, k: P.kj[j], mu: e.mu[j], se: se, ci_lb: e.mu[j] - z * se, ci_ub: e.mu[j] + z * se, psi: Math.sqrt(e.b.psi2[j]) }; }),
+      R: e.b.R, logLik: -0.5 * ((P.N - p) * LOG2PI - ldXX + best.f), vcov: e.C,
+      note: "Riley 2008 overall-correlation model: R mixes within- and between-study correlation; psi is the between-study SD only approximately." };
+  }
+
+  // ---------------- data builders and sensitivity ----------------
+  // rows: [{label, y:[..], v:[..] (variances), r: p x p within-study correlations or null}]; rhoCommon used when r missing.
+  function buildData(outcomes, rows, rhoCommon) {
+    var p = outcomes.length;
+    return { outcomes: outcomes.slice(), studies: rows.map(function (row) {
+      var S = zeros(p);
+      for (var a = 0; a < p; a++) for (var b = 0; b < p; b++) {
+        var va = row.v[a], vb = row.v[b];
+        if (a === b) { S[a][b] = va; continue; }
+        var r = row.r && row.r[a] && row.r[a][b] != null && Number.isFinite(row.r[a][b]) ? row.r[a][b] : (rhoCommon ?? NaN);
+        S[a][b] = r * Math.sqrt(va * vb);
+      }
+      return { label: row.label, y: row.y.slice(), S: S }; }) };
+  }
+  function sensitivity(outcomes, rows, grid, opts) {
+    return grid.map(function (rho) {
+      var f = fit(buildData(outcomes, rows.map(function (r) { return { label: r.label, y: r.y, v: r.v, r: null }; }), rho), opts);
+      return { rho: rho, fit: f };
+    });
+  }
+
+  // ---------------- text input ----------------
+  // Lines: "label, y1, v1, y2, v2, ..., yp, vp[, r12, r13, ..., r(p-1)p]"; NA or empty = missing. Optional first
+  // line "outcomes: A, B, C" names the outcomes (else O1..Op inferred from the first data row's width).
+  function parseText(text, pHint) {
+    var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; });
+    if (!lines.length) return { error: "No data rows." };
+    var names = null;
+    if (/^outcomes\s*:/i.test(lines[0])) { names = lines.shift().replace(/^outcomes\s*:/i, "").split(",").map(function (s) { return s.trim(); }).filter(Boolean); }
+    var rows = [], p = names ? names.length : pHint;
+    for (var i = 0; i < lines.length; i++) {
+      var f = lines[i].split(",").map(function (s) { return s.trim(); });
+      var label = f.shift(), nums = f.map(function (s) { if (s === "" || /^na$/i.test(s)) return null; var x = Number(s); return Number.isFinite(x) ? x : "bad:" + s; });
+      if (!p) {
+        // infer p: 2p + p(p-1)/2 or 2p columns
+        for (var q = 2; q <= 12; q++) if (nums.length === 2 * q || nums.length === 2 * q + q * (q - 1) / 2) { p = q; break; }
+        if (!p) return { error: "Row " + (i + 1) + " (\"" + label + "\"): cannot infer the number of outcomes from " + nums.length + " values; add an \"outcomes:\" line." };
+      }
+      var nc = p * (p - 1) / 2;
+      if (nums.length !== 2 * p && nums.length !== 2 * p + nc) return { error: "Row " + (i + 1) + " (\"" + label + "\"): expected " + (2 * p) + " values (effect, variance per outcome) or " + (2 * p + nc) + " with within-study correlations; found " + nums.length + "." };
+      for (var b = 0; b < nums.length; b++) if (typeof nums[b] === "string") return { error: "Row " + (i + 1) + " (\"" + label + "\"): \"" + nums[b].slice(4) + "\" is not a number." };
+      var y = [], v = [];
+      for (var j = 0; j < p; j++) {
+        var yy = nums[2 * j], vv = nums[2 * j + 1];
+        if ((yy === null) !== (vv === null)) return { error: "Row " + (i + 1) + " (\"" + label + "\"), outcome " + (j + 1) + ": give both the effect and its variance, or NA for both." };
+        if (vv !== null && !(vv > 0)) return { error: "Row " + (i + 1) + " (\"" + label + "\"), outcome " + (j + 1) + ": the variance must be positive." };
+        y.push(yy); v.push(vv);
+      }
+      var r = null;
+      if (nums.length > 2 * p) {
+        r = zeros(p); var c = 2 * p;
+        for (var a = 0; a < p; a++) { r[a][a] = 1; }
+        for (a = 0; a < p; a++) for (var bb = a + 1; bb < p; bb++) {
+          var rv = nums[c++];
+          if (rv !== null && !(rv > -1 && rv < 1)) return { error: "Row " + (i + 1) + " (\"" + label + "\"): within-study correlations must lie strictly between -1 and 1." };
+          r[a][bb] = r[bb][a] = rv;
+        }
+      }
+      rows.push({ label: label, y: y, v: v, r: r });
+    }
+    if (!names) { names = []; for (j = 0; j < p; j++) names.push("O" + (j + 1)); }
+    return { outcomes: names, rows: rows, p: p };
+  }
+
+  // ---------------- R script export ----------------
+  function rScript(data, method) {
+    var lines = ["# Check in R: metafor rma.mv with an unstructured between-study covariance", "library(metafor); library(Matrix)",
+      "dat <- data.frame(study = integer(0), outcome = character(0), yi = numeric(0))", "Vb <- list()"];
+    data.studies.forEach(function (s, i) {
+      var o = []; s.y.forEach(function (v, j) { if (v !== null && v !== undefined && Number.isFinite(v)) o.push(j); });
+      if (!o.length) return;
+      lines.push("dat <- rbind(dat, data.frame(study = " + (i + 1) + ", outcome = c(" + o.map(function (j) { return JSON.stringify(data.outcomes[j]); }).join(", ") + "), yi = c(" + o.map(function (j) { return s.y[j]; }).join(", ") + ")))");
+      lines.push("Vb[[length(Vb) + 1]] <- matrix(c(" + o.map(function (a) { return o.map(function (b) { return s.S[a][b]; }).join(", "); }).join(", ") + "), " + o.length + ", " + o.length + ")");
+    });
+    lines.push("dat$outcome <- factor(dat$outcome, levels = c(" + data.outcomes.map(function (n) { return JSON.stringify(n); }).join(", ") + "))");
+    lines.push("V <- as.matrix(bdiag(Vb))");
+    lines.push("res <- rma.mv(yi, V, mods = ~ 0 + outcome, random = ~ outcome | study, struct = \"UN\", method = \"" + (method || "REML") + "\", data = dat)");
+    lines.push("print(res); print(res$G); logLik(res)");
+    return lines.join("\n") + "\n";
+  }
+
+  var api = { fit: fit, fitRiley: fitRiley, sensitivity: sensitivity, buildData: buildData, parseText: parseText,
+    rScript: rScript, prepare: prepare, _evaluate: evaluate, _logLikOf: logLikOf, _jacobiEigen: jacobiEigen, _chol: chol };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  global.AlmMultivariateOutcomes = api;
+})(typeof window !== "undefined" ? window : globalThis);

@@ -1,0 +1,83 @@
+// New: multivariate meta-analysis of p >= 3 correlated outcomes (multivariate-outcomes).
+import { test, expect } from "@playwright/test";
+
+const CSP_META = /frame-ancestors'? is ignored when delivered via (a <meta>|an HTML meta)/;
+
+async function open(page, errors) {
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error" && !CSP_META.test(m.text())) errors.push(m.text()); });
+  await page.goto("/multivariate-outcomes/index.html");
+  await expect(page.locator("body[data-ready='1']")).toHaveCount(1);
+}
+
+test("HSLS example (p = 3) matches metafor and shows PI, BoS, correlations and the R script", async ({ page }) => {
+  const errors = []; await open(page, errors);
+  await page.click("#btn-run");
+  const rows = page.locator("#tbl-outcomes tr");
+  await expect(rows).toHaveCount(4);
+  const r = await page.evaluate(() => window.__almMVO.last);
+  expect(r.ok).toBe(true);
+  // metafor 5.2.1 REML on mvmeta hsls: -0.0347, 6.1780, -0.6885
+  expect(r.mu[0]).toBeCloseTo(-0.0347, 3); expect(r.mu[1]).toBeCloseTo(6.1780, 3); expect(r.mu[2]).toBeCloseTo(-0.6885, 3);
+  expect(r.outcomes[0].pi_df).toBe(7);
+  await expect(page.locator("#tbl-outcomes td[data-k='bos']").first()).not.toHaveText("");
+  await expect(page.locator("#rscript")).toHaveValue(/rma\.mv\(yi, V, mods = ~ 0 \+ outcome/);
+  await expect(page.locator("#result")).toContainText("rank of the between-study covariance: 2 of 3");
+  expect(errors).toEqual([]);
+});
+
+test("Ishak example (p = 4, studies report subsets) fits; ML switch changes the estimate", async ({ page }) => {
+  const errors = []; await open(page, errors);
+  await page.click("#ex-ishak");
+  await page.click("#btn-run");
+  await expect(page.locator("#tbl-outcomes tr")).toHaveCount(5);
+  let r = await page.evaluate(() => window.__almMVO.last);
+  expect(r.kj).toEqual([24, 22, 25, 11]);
+  expect(r.mu[3]).toBeCloseTo(-26.9919, 2);
+  await page.selectOption("#method", "ML");
+  await page.click("#btn-run");
+  r = await page.evaluate(() => window.__almMVO.last);
+  expect(r.method).toBe("ML");
+  expect(r.mu[3]).toBeCloseTo(-26.9815, 2);
+  expect(errors).toEqual([]);
+});
+
+test("refusal clears stale results; not-identified correlation is labelled", async ({ page }) => {
+  const errors = []; await open(page, errors);
+  await page.click("#btn-run");
+  await expect(page.locator("#tbl-outcomes")).toHaveCount(1);
+  // outcome C reported by one study only
+  await page.fill("#src", "outcomes: A, B, C\ns1, 0.1, 0.04, 0.2, 0.05, 0.3, 0.05, 0.3, 0.3, 0.3\ns2, 0.2, 0.03, 0.1, 0.04, NA, NA, 0.3, ,\ns3, 0.0, 0.05, 0.3, 0.06, NA, NA, 0.3, ,\ns4, 0.3, 0.02, 0.4, 0.03, NA, NA, 0.3, ,");
+  await page.click("#btn-run");
+  await expect(page.locator("#result .error")).toContainText("Outcome C is reported by 1 study");
+  await expect(page.locator("#tbl-outcomes")).toHaveCount(0);
+  await expect(page.locator("#rbox")).toBeHidden();
+  // A and C never reported together
+  const lines = ["outcomes: A, B, C"];
+  const ys = [[0.1, 0.4, null], [0.3, 0.6, null], [0.0, 0.2, null], [0.25, 0.5, null], [null, 0.3, -0.1], [null, 0.5, 0.1], [null, 0.2, -0.3], [null, 0.6, 0.2]];
+  ys.forEach((y, i) => {
+    const f = y.map((v) => (v === null ? "NA, NA" : `${v}, 0.04`)).join(", ");
+    const r12 = y[0] !== null && y[1] !== null ? "0.3" : "", r23 = y[1] !== null && y[2] !== null ? "0.3" : "";
+    lines.push(`s${i + 1}, ${f}, ${r12}, , ${r23}`);
+  });
+  await page.fill("#src", lines.join("\n"));
+  await page.click("#btn-run");
+  await expect(page.locator("td.ni").first()).toHaveText("not identified");
+  expect(errors).toEqual([]);
+});
+
+test("unknown within-study correlations: Riley mode and sensitivity range", async ({ page }) => {
+  const errors = []; await open(page, errors);
+  await page.selectOption("#wmode", "riley");
+  await page.click("#btn-run");
+  await expect(page.locator("#result")).toContainText("Overall correlations");
+  let r = await page.evaluate(() => window.__almMVO.last);
+  expect(r.ok).toBe(true); expect(r.method).toBe("Riley2008-REML");
+  await page.selectOption("#wmode", "sens");
+  await page.fill("#sens-from", "0"); await page.fill("#sens-to", "0.6"); await page.fill("#sens-step", "0.3");
+  await page.click("#btn-run");
+  await expect(page.locator("#tbl-outcomes tr")).toHaveCount(4);
+  r = await page.evaluate(() => window.__almMVO.last);
+  expect(r.grid).toEqual([0, 0.3, 0.6]);
+  expect(errors).toEqual([]);
+});
