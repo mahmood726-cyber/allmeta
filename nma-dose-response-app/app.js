@@ -9042,7 +9042,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const best = {
         e0: options.freeBaseline ? result.x[0] : 0,
         emax: result.x[1],
-        ed50: Math.max(0.0001, result.x[2]),
+        // [B4] no absolute floor: ED50 is in dose units and the optimiser keeps it inside [0.01 * min positive dose,
+        // 5 * max dose]; Math.max(0.0001, .) put ED50 = 1e-4 beside the Emax/SSE of the true optimum for small dose units.
+        ed50: result.x[2] > 0 ? result.x[2] : bounds[2].min,
         sse: result.fx,
         converged: result.converged || false
       };
