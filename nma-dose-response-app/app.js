@@ -9119,11 +9119,16 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return state.wasm.predict_emax(dose, fit.e0, fit.emax, fit.ed50);
   }
 
-  // [B4] d^h / (ED50^h + d^h) written as 1 / (1 + (ED50 / d)^h): it depends only on ED50 / d, so it is the same in
-  // every dose unit. The d^h form overflows (Infinity / Infinity) or underflows (0 / 0) once d^h leaves the double
-  // range, which happens at ordinary Hill coefficients in a small or large dose unit (e.g. (1e-6)^60 = 0).
+  // [B4] d^h / (ED50^h + d^h) written as the logistic of t = h * (log ED50 - log d): it depends only on ED50 / d, so it
+  // is the same in every dose unit. The d^h form overflows (Infinity / Infinity) or underflows (0 / 0) once d^h leaves
+  // the double range, which happens at ordinary Hill coefficients in a small or large dose unit (e.g. (1e-6)^60 = 0);
+  // the logs also keep ED50 / d itself from overflowing (d = 1e-200, ED50 = 1e200).
   function hillFrac(dose, ed50, hill) {
-    if (dose > 0 && ed50 > 0) return 1 / (1 + Math.pow(ed50 / dose, hill));
+    if (dose > 0 && ed50 > 0) {
+      const t = hill * (Math.log(ed50) - Math.log(dose));
+      if (t > 0) { const e = Math.exp(-t); return e / (1 + e); }
+      return 1 / (1 + Math.exp(t));
+    }
     const pow = Math.pow(dose, hill);
     const denom = Math.pow(ed50, hill) + pow;
     return Number.isFinite(denom) && denom !== 0 ? pow / denom : 0;
@@ -9160,8 +9165,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // largest dose and the fit stopped at a worse minimum (one set: SSE +120%). Fit in dose / (smallest positive
     // dose), where those constants are relative to the data, and convert ED50 (the only parameter in dose units)
     // back on return. The model itself is evaluated through hillFrac(), which depends only on ED50 / dose.
-    const rawMinPos = Math.min(...points.map(p => p.dose).filter(d => d > 0));
-    const doseScale = Number.isFinite(rawMinPos) && rawMinPos > 0 ? rawMinPos : 1;
+    const rawPos = points.map(p => p.dose).filter(d => d > 0);
+    const rawMinPos = Math.min(...rawPos);
+    let doseScale = Number.isFinite(rawMinPos) && rawMinPos > 0 ? rawMinPos : 1;
+    // a dose range beyond the double range after dividing by the smallest dose (1e-200 .. 1e200): use the geometric
+    // centre of the positive doses instead, which keeps every rescaled dose within sqrt(max / min) of 1
+    if (!points.every(p => !Number.isFinite(p.dose) || Number.isFinite(p.dose / doseScale))) doseScale = Math.sqrt(rawMinPos) * Math.sqrt(Math.max(...rawPos));
     const doses = points.map(p => p.dose / doseScale);
     const values = points.map(p => p.value);
     const weights = points.map(p => p.weight);
