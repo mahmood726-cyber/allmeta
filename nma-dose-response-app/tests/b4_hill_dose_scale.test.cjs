@@ -97,3 +97,15 @@ for (const dose of [[1e-200, 1e-120, 1e-40, 1e40, 1e120, 1e200], [1, 1e60, 1e120
   const flat = y.reduce((a, v, i) => a + w[i] * (v - my) ** 2, 0);
   assert.ok(f.sse <= flat * (1 + 1e-12), `SSE ${f.sse} above the flat-line SSE ${flat}`);
 });
+
+test('Hill fit over doses 1e-320 .. 1e308 (span beyond the double range) is refused, not returned with ED50 = NaN', async () => {
+  // second re-review of #828 (Codex): the geometric-centre scale itself cannot hold this range
+  const pg = await page();
+  pg.ctx.seedNmaRng(42);
+  const api = pg.ctx.__p61;
+  api.state.freeBaseline = true;
+  const dose = [1e-320, 1e-200, 1e-80, 1e40, 1e160, 1e308];
+  const y = [0.03, 0.12, 0.41, 0.77, 0.95, 1.01];
+  const f = api.fitModel(dose.map((d, i) => ({ dose: d, value: y[i], weight: 30 })), 'hill');
+  assert.ok(f === null || ['e0', 'emax', 'ed50', 'hill', 'sse'].every(k => Number.isFinite(f[k])), `returned ${f && JSON.stringify({ ed50: f.ed50, hill: f.hill, sse: f.sse })}`);
+});
