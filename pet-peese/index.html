@@ -224,8 +224,10 @@
         if (s.junk) { errors.push("Line " + ln + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); return; }
         const fs = s.fields;
         // "0,20 0,10": a decimal comma between numbers separated by spaces cannot be told
-        // apart from a comma separator (it was read as effect 0, SE 20).
-        if (s.sep === "," && /\s/.test(line.trim()) && DEC_COMMA.test(line.trim().split(/\s+/)[0])) {
+        // apart from a comma separator (it was read as effect 0, SE 20). "0,1 Smith" (no second
+        // number after the space) can only be effect 0, SE 1 and is read.
+        const ws = line.trim().split(/\s+/);
+        if (s.sep === "," && ws.length > 1 && DEC_COMMA.test(ws[0]) && /^[+-]?[.,]?\d/.test(ws[1])) {
           errors.push("Line " + ln + ": \"" + line.trim().slice(0, 20) + "\" mixes decimal commas and spaces; use points (0.20 0.10) or separate with semicolons (0,20;0,10)");
           return;
         }
