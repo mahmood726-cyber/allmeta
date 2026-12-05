@@ -193,6 +193,32 @@ for (const [name, c] of Object.entries(AGY)) {
   });
 }
 
+// Codex review round 2 of PR #827: four parallel A-B rows (weight 1 each) summed BEFORE a B-C weight of 2^54 give a computed
+// B diagonal of exactly 2^54 + 4, so the link to the reference survives collectively; a per-row leave-one-out survival
+// test rejected each A-B row and refused the network. Main fits it exactly: B = C = 0, D = 1.25, Q = 0.125.
+// Collective survival across DIFFERENT edges too: B linked to A (weight 1) and to E (weight 1, E-A weight 1) beside two B-C
+// rows of 2^52: the computed B diagonal 2^53 + 2 is exact, though leaving out either weight-1 row rounds it to 2^53 (a regression check;
+// the per-row test happened to pass it through E). And the same A-B rows placed AFTER the 2^54 row are each rounded away
+// (B diagonal exactly 2^54): that computed block is exactly singular and must be refused (main's pivot is 0 there too).
+test('(5) links that survive only collectively are links; links rounded away are not (Codex round 2)', () => {
+  const AB = { trtA: 'A', trtB: 'B', yi: 0, sei: 1 }, BC = { trtA: 'B', trtB: 'C', yi: 0, sei: 2 ** -27 };
+  const AD = [{ trtA: 'A', trtB: 'D', yi: 1, sei: 1 }, { trtA: 'A', trtB: 'D', yi: 1.5, sei: 1 }];
+  const bad = [];
+  for (const s of [2 ** -26, 1, 2 ** 26]) {
+    const sc = rows => rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s }));
+    const f = N.AlmMultiplicativeNMA.fit(sc([AB, AB, AB, AB, BC, ...AD]), ['A', 'B', 'C', 'D']);
+    if (!f.ok) bad.push(`x${s} four A-B rows first: refused: ${f.error}`);
+    else [['B', 0], ['C', 0], ['D', 1.25]].forEach(([t, v]) => { if (Math.abs(f.effects[t].estimate / s - v) > 1e-12) bad.push(`x${s} ${t} = ${f.effects[t].estimate / s}`); });
+    const g = N.AlmMultiplicativeNMA.fit(sc([{ trtA: 'A', trtB: 'B', yi: 0, sei: 1 }, { trtA: 'B', trtB: 'E', yi: 0, sei: 1 },
+      { trtA: 'A', trtB: 'E', yi: 0, sei: 1 }, { trtA: 'B', trtB: 'C', yi: 0, sei: 2 ** -26 },
+      { trtA: 'B', trtB: 'C', yi: 0, sei: 2 ** -26 }, ...AD]), ['A', 'B', 'C', 'D', 'E']);
+    if (!g.ok) bad.push(`x${s} collective across edges: refused: ${g.error}`);
+    const h = N.AlmMultiplicativeNMA.fit(sc([BC, AB, AB, AB, AB, ...AD]), ['A', 'B', 'C', 'D']);
+    if (h.ok) bad.push(`x${s} A-B rows after the 2^54 row (each rounded away): FITTED`);
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
+
 // agy review of PR #827 (B2): a bridge whose weight is 0 (SE 1e160: SE^2 overflows) or is rounded away next to the other
 // weights (SE 1e152 at x1e-8: weight 1e-304) leaves an EXACTLY singular X'WX; the structural connectivity check counted the
 // row anyway and rounding noise passed the pivot test (inv[0][0] ~ 5.6e14). Must be refused at x1e-8, x1, x1e8.
