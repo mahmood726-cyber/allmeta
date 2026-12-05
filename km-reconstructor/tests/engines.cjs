@@ -77,6 +77,10 @@ async function enter(page, { curve, risk, tot, method, source, anchors }) {
     ok(reg.last && reg.last.refused && /anchor/i.test(reg.err) && /\b3\b/.test(reg.err), 'discarded anchor not refused: ' + JSON.stringify(reg.shown) + ' ' + reg.err);
     const dig = await enter(page, { curve: STEEP, risk: '0, 100' });
     ok(dig.last && !dig.last.refused && dig.shown.n === '100', 'digitised steep curve: ' + JSON.stringify(dig.shown) + ' ' + dig.err);
+    // review round 4: a reconstruction larger than the cohort at time 0 is refused (R IPDfromKM gives 32 from 29)
+    const infl = await enter(page, { curve: ['0, 1', '1, 0.95', '2, 0.73', '3, 0.44', '4, 0.41', '5, 0.38', '6, 0.38', '7, 0.38'].join('\n'),
+      risk: ['0, 29', '3, 7', '6, 0'].join('\n') });
+    ok(infl.last && infl.last.refused && /29/.test(infl.err), 'cohort inflation not refused: ' + JSON.stringify(infl.shown) + ' ' + infl.err);
     ok(errs.length === 0, 'page errors: ' + errs.join('; '));
     await browser.close();
     if (res.fails.length) bad++;
