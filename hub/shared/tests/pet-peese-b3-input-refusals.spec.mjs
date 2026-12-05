@@ -71,10 +71,14 @@ test.describe('[B3] pet-peese refuses misread input', () => {
     });
   }
 
-  // "0,1<TAB>Smith": no number follows the tab, so the comma can only separate effect 0 and SE 1
-  // (as main read it, and as "0,1 Smith" is read); the label's tab must not become the separator.
-  test('"0,1<TAB>Smith" is read as effect 0, SE 1, not refused', async ({ page }) => {
+  // "0,1<TAB>Smith": whole numbers joined by a bare comma under comma or space separation may be a
+  // decimal comma; the page's stated input rule (#pet-input-rule) refuses them and names the line.
+  // "0, 1<TAB>Smith" (comma and a space) is the unambiguous way to write effect 0, SE 1.
+  test('"0,1<TAB>Smith" is refused as a possible decimal comma; "0, 1<TAB>Smith" is read', async ({ page }) => {
     await runWith(page, '0,1\tSmith\n' + yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'));
+    await expect(page.locator('#warn-slot')).toContainText('Line 1');
+    await expect(page.locator('#res-body')).not.toContainText('PET intercept');
+    await runWith(page, '0, 1\tSmith\n' + yi.map((y, i) => `${y}, ${sei[i]}`).join('\n'));
     await expect(page.locator('#res-body')).toContainText('PET intercept');
     const rows = await page.evaluate(() => window._almLastRows());
     expect(rows.length).toBe(yi.length + 1);
