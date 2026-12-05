@@ -101,16 +101,30 @@
   }
 
   // Paule–Mandel τ² for the additive RE comparison: solve Q(τ²) = df.
+  // τ² is in effect units squared, so every constant is relative to the data: the bracket starts at the
+  // mean sampling variance times the unitless Q/df, grows by doubling, and bisection stops on a width
+  // relative to the bracket. (The former hi = max(0.01, Q/df) and absolute hi - lo < 1e-12 stop returned
+  // τ²/s² = 3008 instead of 0.124 when effects and SEs were multiplied by 1e-8, and a bracket that never
+  // closed after 60 doublings was returned as if it were the root.)
+  // Test: hub/shared/tests/unit/b4-transported-nma-pm.test.mjs.
   function _tau2_PM(X, y, v) {
     var n = y.length, p = X[0].length, df = Math.max(1, n - p);
     var Qat = function (t2) { return _fitWLS(X, y, v, t2).Q; };
-    if (Qat(0) <= df) return 0;
-    var lo = 0, hi = Math.max(0.01, Qat(0) / df);
-    for (var g = 0; g < 60 && Qat(hi) > df; g++) hi *= 2;
-    for (var it = 0; it < 80; it++) {
+    var q0 = Qat(0);
+    if (q0 <= df) return 0;
+    var meanV = 0, i;
+    for (i = 0; i < n; i++) meanV += v[i];
+    meanV /= n;
+    var lo = 0, hi = meanV * q0 / df;
+    if (!(hi > 0 && isFinite(hi))) throw new Error("Paule-Mandel tau2 has no finite positive starting scale");
+    for (var g = 0; Qat(hi) > df; g++) {
+      if (g >= 200 || !isFinite(2 * hi))
+        throw new Error("Paule-Mandel tau2 could not be bracketed: Q(tau2) stays above its degrees of freedom");
+      lo = hi; hi *= 2;
+    }
+    for (var it = 0; it < 200 && hi - lo > 4 * Number.EPSILON * hi; it++) {
       var mid = 0.5 * (lo + hi);
       if (Qat(mid) > df) lo = mid; else hi = mid;
-      if (hi - lo < 1e-12) break;
     }
     return 0.5 * (lo + hi);
   }
