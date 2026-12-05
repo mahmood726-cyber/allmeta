@@ -74,11 +74,13 @@ function profileChecks(tag, d, Rfit, prof, Rp, ref) {
   return out;
 }
 
-function runProfileComparison(E) {
+function runProfileComparison(E, opts) {
+  const only = opts && opts.only ? new Set(opts.only) : null;   // dataset ids (planted-defect runs use a fast subset)
   const checks = [];
   const groups = [["datasets", ["REML", "ML"], "corpus"], ["edges", ["REML"], "edge"]];
   for (const [grp, methods, label] of groups) {
     for (const [id, byM] of Object.entries(PROF[grp])) {
+      if (only && !only.has(id)) continue;
       const d = ORACLE[grp][id];
       for (const m of methods) {
         if (!byM[m]) continue;

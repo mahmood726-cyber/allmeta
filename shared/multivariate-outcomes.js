@@ -318,6 +318,162 @@
     return res;
   }
 
+  // ---------------- profile-likelihood CIs (protocol Amendment A7) ----------------
+  // A bound is the x where 2 (l(hat) - max l | parameter = x) = qchisq(.95, 1), every other between-study parameter
+  // re-optimised at each x (mu profiled out by GLS). The target is fixed through a constrained Cholesky factor of the
+  // permuted Sigma (target outcome(s) first): tau_j = t -> row 1 of L is (t, 0, ...); rho_jl = r -> rows 1, 2 are
+  // (|a|), (|b| r, |b| sqrt(1 - r^2)). Every PSD Sigma with that property has such a factor, so the constrained
+  // maximum is over the whole PSD cone, boundary included. A bound whose limit (tau = 0, rho = -1 / +1) is still
+  // inside the cut-off is reported as a boundary, not as a number.
+  var PROFILE_CUT = 3.841458820694124;     // qchisq(0.95, 1) on the deviance scale (log-likelihood drop 1.9207)
+  function permuteP(P, ord) {
+    var inv = []; ord.forEach(function (o, k) { inv[o] = k; });
+    return { p: P.p, studies: P.studies.map(function (s) { return { obs: s.obs.map(function (o) { return inv[o]; }), y: s.y, S: s.S }; }) };
+  }
+  function cholPSD(S) {                    // lower factor of a PSD matrix, zero pivots allowed
+    var n = S.length, L = zeros(n), i, j, k, v;
+    for (j = 0; j < n; j++) {
+      v = S[j][j]; for (k = 0; k < j; k++) v -= L[j][k] * L[j][k];
+      L[j][j] = v > 1e-14 * Math.max(1, Math.abs(S[j][j])) ? Math.sqrt(v) : 0;
+      for (i = j + 1; i < n; i++) {
+        if (!(L[j][j] > 0)) { L[i][j] = 0; continue; }
+        v = S[i][j]; for (k = 0; k < j; k++) v -= L[i][k] * L[j][k]; L[i][j] = v / L[j][j];
+      }
+    }
+    return L;
+  }
+  function psdProject(S) {
+    var e = jacobiEigen(S), n = S.length, top = Math.max(1, e.values[0]), R = zeros(n);
+    for (var k = 0; k < n; k++) { var lam = Math.max(e.values[k], 1e-10 * top);
+      for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) R[i][j] += lam * e.vectors[i][k] * e.vectors[j][k]; }
+    return R;
+  }
+  function profBuildL(th, p, mode, x) {
+    var L = zeros(p), c = 0, from = 1;
+    if (mode === "tau") { L[0][0] = x; }
+    else { L[0][0] = Math.abs(th[0]); var b = Math.abs(th[1]); L[1][0] = b * x; L[1][1] = b * Math.sqrt(Math.max(0, 1 - x * x)); c = 2; from = 2; }
+    for (var i = from; i < p; i++) for (var j = 0; j <= i; j++) L[i][j] = th[c++];
+    return L;
+  }
+  function profTheta(L, mode) {
+    var p = L.length, th = [], from = 1;
+    if (mode === "rho") { th.push(L[0][0], Math.sqrt(L[1][0] * L[1][0] + L[1][1] * L[1][1])); from = 2; }
+    for (var i = from; i < p; i++) for (var j = 0; j <= i; j++) th.push(L[i][j]);
+    return th;
+  }
+  function profObj(Pp, reml, mode, x) {
+    var p = Pp.p;
+    return function (th, wantGrad) {
+      var L = profBuildL(th, p, mode, x), ev = evaluate(Pp, LLt(L), reml, wantGrad);
+      if (!ev) return { f: Infinity };
+      if (!wantGrad) return { f: ev.F };
+      var GL = zeros(p);
+      for (var i = 0; i < p; i++) for (var j = 0; j < p; j++) { var t = 0; for (var k = 0; k < p; k++) t += ev.G[i][k] * L[k][j]; GL[i][j] = 2 * t; }
+      var g = [], from = 1;
+      if (mode === "rho") {
+        g.push((th[0] >= 0 ? 1 : -1) * GL[0][0]);
+        g.push((th[1] >= 0 ? 1 : -1) * (GL[1][0] * x + GL[1][1] * Math.sqrt(Math.max(0, 1 - x * x))));
+        from = 2;
+      }
+      for (i = from; i < p; i++) for (j = 0; j <= i; j++) g.push(GL[i][j]);
+      return { f: ev.F, g: g };
+    };
+  }
+  // starting factors for the constrained problem at x, from the full estimate Sh (already permuted)
+  function profStarts(Sh, mode, x) {
+    var p = Sh.length, s1 = Sh.map(function (r) { return r.slice(); }), s2 = zeros(p), j;
+    for (j = 0; j < p; j++) s2[j][j] = Math.max(Sh[j][j], 1e-6 * Math.max(1e-12, Sh.reduce(function (t, r, k) { return Math.max(t, r[k]); }, 0)));
+    if (mode === "tau") {
+      var t0 = Math.sqrt(Math.max(Sh[0][0], 0)), sc = t0 > 0 ? x / t0 : 0;
+      for (j = 0; j < p; j++) { s1[0][j] *= sc; s1[j][0] *= sc; }
+      if (!(t0 > 0)) s1[0][0] = x * x;
+      s2[0][0] = x * x;
+      return [profTheta(cholPSD(psdProject(s1)), "tau"), profTheta(cholPSD(s2), "tau")];
+    }
+    var ta = Math.sqrt(Math.max(Sh[0][0], 1e-12)), tb = Math.sqrt(Math.max(Sh[1][1], 1e-12));
+    s1[0][1] = s1[1][0] = x * ta * tb;
+    var th1 = profTheta(cholPSD(psdProject(s1)), "rho"); th1[0] = ta; th1[1] = tb;
+    return [th1, profTheta(cholPSD(s2), "rho")];
+  }
+  function profileMin(Pp, reml, mode, x, Sh, warm, reoptimise) {
+    var fg = profObj(Pp, reml, mode, x), starts = profStarts(Sh, mode, x), best = null;
+    if (warm) starts.push(warm);
+    if (!reoptimise) { var f0 = fg(starts[0], false).f; return { f: f0, x: starts[0] }; }
+    starts.forEach(function (s0) {
+      var r = bfgs(fg, s0, 1000, 1e-10);
+      if (Number.isFinite(r.f) && (!best || r.f < best.f)) best = r;
+    });
+    if (!best) return { f: Infinity, x: starts[0] };
+    var r2 = bfgs(fg, best.x, 400, 1e-12); if (r2.f < best.f) best = r2;
+    return { f: best.f, x: best.x };
+  }
+  function brent(g, a, b, fa, fb, tol) {   // zeroin; fa, fb of opposite sign
+    var c = a, fc = fa, d = b - a, e = d;
+    for (var it = 0; it < 100; it++) {
+      if ((fb > 0) === (fc > 0)) { c = a; fc = fa; d = e = b - a; }
+      if (Math.abs(fc) < Math.abs(fb)) { a = b; b = c; c = a; fa = fb; fb = fc; fc = fa; }
+      var tol1 = 2 * 1e-16 * Math.abs(b) + 0.5 * tol, xm = 0.5 * (c - b);
+      if (Math.abs(xm) <= tol1 || fb === 0) return b;
+      if (Math.abs(e) >= tol1 && Math.abs(fa) > Math.abs(fb)) {
+        var s = fb / fa, pp, q, r;
+        if (a === c) { pp = 2 * xm * s; q = 1 - s; }
+        else { q = fa / fc; r = fb / fc; pp = s * (2 * xm * q * (q - r) - (b - a) * (r - 1)); q = (q - 1) * (r - 1) * (s - 1); }
+        if (pp > 0) q = -q; pp = Math.abs(pp);
+        if (2 * pp < Math.min(3 * xm * q - Math.abs(tol1 * q), Math.abs(e * q))) { e = d; d = pp / q; } else { d = xm; e = d; }
+      } else { d = xm; e = d; }
+      a = b; fa = fb;
+      b += Math.abs(d) > tol1 ? d : (xm > 0 ? tol1 : -tol1);
+      fb = g(b);
+    }
+    return b;
+  }
+  function profileCI(data, opts) {
+    opts = opts || {};
+    var fitRes = opts.fit || fit(data, opts);
+    if (!fitRes || !fitRes.ok) return { ok: false, error: (fitRes && fitRes.error) || "The model could not be fitted, so no profile CI." };
+    var remlP = fitRes.method === "REML";
+    var reopt = opts._reoptimise !== false;
+    var P = prepare(data); if (P.error) return { ok: false, error: P.error };
+    var p = P.p, Sig = fitRes.Sigma, cut = PROFILE_CUT;
+    var F0 = evaluate(P, Sig, remlP, false); if (!F0) return { ok: false, error: "The likelihood could not be evaluated at the estimate." };
+    var Fhat = F0.F;
+    function solveSide(Pp, mode, Sh, lo, hi, Dlo, Dhi, warmRef) {
+      var g = function (x) { var z = profileMin(Pp, remlP, mode, x, Sh, warmRef.th, reopt); warmRef.th = z.x; return z.f - Fhat - cut; };
+      var span = Math.abs(hi - lo);
+      return brent(g, lo, hi, Dlo - cut, Dhi - cut, 1e-10 * Math.max(1, span));
+    }
+    function permSigma(ord) { return ord.map(function (a) { return ord.map(function (b) { return Sig[a][b]; }); }); }
+    var tauOut = [], rhoOut = [], j;
+    for (j = 0; j < p; j++) {
+      var ord = [j]; for (var q = 0; q < p; q++) if (q !== j) ord.push(q);
+      var Pp = permuteP(P, ord), Sh = permSigma(ord), th = Math.sqrt(Math.max(Sig[j][j], 0));
+      var msd = Math.sqrt(median(P.studies.filter(function (s) { return s.obs.indexOf(j) >= 0; }).map(function (s) { var x = s.obs.indexOf(j); return s.S[x][x]; })));
+      var dAt = function (x) { return profileMin(Pp, remlP, "tau", x, Sh, null, reopt).f - Fhat; };
+      var D0 = dAt(0), lb, ub;
+      if (D0 < cut) lb = { value: 0, boundary: true, devAtLimit: D0 };
+      else lb = { value: solveSide(Pp, "tau", Sh, 0, th, D0, Math.min(0, dAt(th)), { th: null }), boundary: false };
+      var hi = th + Math.max(th, msd), Dh = dAt(hi), it = 0;
+      while (Dh < cut && it < 40) { hi *= 2; Dh = dAt(hi); it++; }
+      if (Dh < cut) ub = { value: null, boundary: false, note: "upper bound beyond the search range" };
+      else ub = { value: solveSide(Pp, "tau", Sh, th, hi, Math.min(0, dAt(th)), Dh, { th: null }), boundary: false };
+      tauOut.push({ j: j, name: P.names[j], est: th, lb: lb, ub: ub, status: "estimated" });
+    }
+    for (var a = 0; a < p; a++) for (var b = a + 1; b < p; b++) {
+      var st = fitRes.rhoStatus[a][b];
+      if (!/^estimated/.test(st)) { rhoOut.push({ a: a, b: b, names: [P.names[a], P.names[b]], est: null, lb: null, ub: null, status: st }); continue; }
+      var ordr = [a, b]; for (q = 0; q < p; q++) if (q !== a && q !== b) ordr.push(q);
+      var Pr = permuteP(P, ordr), Sr = permSigma(ordr), est = fitRes.rho[a][b];
+      var dR = function (x) { return profileMin(Pr, remlP, "rho", x, Sr, null, reopt).f - Fhat; };
+      var Dm = dR(-1), Dp = dR(1), De = Math.min(0, dR(est)), rlb, rub;
+      rlb = Dm < cut ? { value: -1, boundary: true, devAtLimit: Dm } : { value: solveSide(Pr, "rho", Sr, -1, est, Dm, De, { th: null }), boundary: false };
+      rub = Dp < cut ? { value: 1, boundary: true, devAtLimit: Dp } : { value: solveSide(Pr, "rho", Sr, est, 1, De, Dp, { th: null }), boundary: false };
+      rhoOut.push({ a: a, b: b, names: [P.names[a], P.names[b]], est: est, lb: rlb, ub: rub, status: "estimated" });
+    }
+    return { ok: true, method: fitRes.method, level: 0.95, cut: cut, tau: tauOut, rho: rhoOut,
+      note: "95% profile-likelihood CIs (chi-square(1) cut-off 3.841 on the deviance scale), every other between-study parameter re-optimised at each value." };
+  }
+  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length; return n % 2 ? s[(n - 1) / 2] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
+
   // ---------------- Riley (2008) overall-correlation model, p outcomes ----------------
   function fitRiley(data, opts) {
     opts = opts || {};
@@ -456,7 +612,7 @@
   }
 
   var api = { fit: fit, fitRiley: fitRiley, sensitivity: sensitivity, buildData: buildData, parseText: parseText,
-    rScript: rScript, prepare: prepare, _evaluate: evaluate, _logLikOf: logLikOf, _jacobiEigen: jacobiEigen, _chol: chol };
+    rScript: rScript, prepare: prepare, profileCI: profileCI, PROFILE_CUT: PROFILE_CUT, _evaluate: evaluate, _logLikOf: logLikOf, _jacobiEigen: jacobiEigen, _chol: chol };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMultivariateOutcomes = api;
 })(typeof window !== "undefined" ? window : globalThis);
