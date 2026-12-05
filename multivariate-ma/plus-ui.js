@@ -57,7 +57,9 @@
   function niceTicks(lo, hi, n) {
     var span = hi - lo || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; });
     var out = []; for (var v = Math.ceil(lo / st) * st; v <= hi + st * 1e-9; v += st) out.push(Math.abs(v) < st * 1e-9 ? 0 : v);
-    var d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)); return out.map(function (x) { return { v: x, label: x.toFixed(d) }; });
+    var d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
+    // Beyond 20 decimals (and toFixed's 100-digit limit) label in exponent notation, as the joint plot does.
+    return out.map(function (x) { return { v: x, label: d > 20 ? (x === 0 ? '0' : x.toExponential(2)) : x.toFixed(d) }; });
   }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;'); }
   function sweepSVG(parsed, sw) {
@@ -112,7 +114,9 @@
     state.grid = g.grid; state.sweep = P.sweep(state.parsed, g.grid);
     var ok = state.sweep.filter(function (s) { return s.status === 'ok'; }).length;
     el('plus-status').textContent = 'Sweep complete: ' + ok + ' of ' + g.grid.length + ' ρw values fitted' + (ok < g.grid.length ? '; ' + (g.grid.length - ok) + ' refused (see table).' : '.');
-    el('plus-sweep-plot').innerHTML = sweepSVG(state.parsed, state.sweep); renderSweepTable(); renderTexts();
+    try { el('plus-sweep-plot').innerHTML = sweepSVG(state.parsed, state.sweep); }
+    catch (plotError) { el('plus-sweep-plot').innerHTML = ''; el('plus-sweep-plot').textContent = 'The sweep plot could not be drawn: ' + plotError.message; }
+    renderSweepTable(); renderTexts();
     return state.sweep;
   }
   function resultsJSON() {

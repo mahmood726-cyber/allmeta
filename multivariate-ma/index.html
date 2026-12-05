@@ -262,7 +262,9 @@
         card("Between-study SD " + o1, fmt(Math.sqrt(f.G[0][0]), 4)) +
         card("Between-study SD " + o2, fmt(Math.sqrt(f.G[1][1]), 4)) +
         card("Between-study ρ", fmt(f.rho, 3));
-      el("plot-host").innerHTML = plot(parsed.rows, f, o1, o2);
+      // A plot failure must not abort the run: the report and exports below still describe THIS fit.
+      try { el("plot-host").innerHTML = plot(parsed.rows, f, o1, o2); }
+      catch (plotError) { el("plot-host").innerHTML = ""; el("plot-host").textContent = "The joint plot could not be drawn: " + plotError.message; }
       var tests = res ? res.tests : [null, null];
       _last = { _schema: "multivariate-ma-results-v2", k: f.k, mu: f.mu, muSE: f.muSE, G: f.G, rho: f.rho, logLik: f.logLik,
         muVcov: f.muVcov, z: tests.map(function (t) { return t ? t.z : null; }), p: tests.map(function (t) { return t ? t.p : null; }),
@@ -273,7 +275,9 @@
     function ticks(lo, hi, n) {
       var span = hi - lo, raw = span / (n || 5), mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; }) || 10 * mag;
       var out = [], v = Math.ceil(lo / st) * st; for (; v <= hi + st * 1e-9; v += st) out.push(Math.abs(v) < st * 1e-9 ? 0 : v);
-      var d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)); return out.map(function (x) { return { v: x, label: x.toFixed(d + (st / mag === 2.5 ? 1 : 0)) }; });
+      var d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)) + (st / mag === 2.5 ? 1 : 0);
+      // Beyond 20 decimals (and toFixed's 100-digit limit) label in exponent notation.
+      return out.map(function (x) { return { v: x, label: d > 20 ? (x === 0 ? "0" : x.toExponential(2)) : x.toFixed(d) }; });
     }
     function plot(rows, f, o1, o2) {
       var W = 560, H = 380, L = 64, R = 20, T = 40, B = 50, pw = W - L - R, ph = H - T - B;
