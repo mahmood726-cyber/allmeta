@@ -283,8 +283,10 @@
         // Four whole numbers separated by commas ("0, 20, 0, 10") are two decimal-comma values
         // as plausibly as effect 0, SE 20 and a label "0, 10": refused, not guessed (Codex review).
         const intField = m => m < fs.length && !s.quoted[m] && INT.test(fs[m].trim());
-        if (!bad.length && s.sep === "," && ((fs.length >= 4 && [0, 1, 2, 3].every(intField))
-          || (fs.length === 3 && [0, 1].every(intField) && !s.quoted[2] && /^[+-]?\d+\s*,\s*[+-]?\d+$/.test(fs[2].trim())))) {
+        // Only real commas between the fields count ("1 2 2001 2020" is effect 1, SE 2 and a label).
+        const commaBefore = m => line.slice(s.starts[m - 1], s.starts[m]).indexOf(",") >= 0;
+        if (!bad.length && s.sep === "," && ((fs.length >= 4 && [0, 1, 2, 3].every(intField) && [1, 2, 3].every(commaBefore))
+          || (fs.length === 3 && [0, 1].every(intField) && [1, 2].every(commaBefore) && !s.quoted[2] && /^[+-]?\d+\s*,\s*[+-]?\d+$/.test(fs[2].trim())))) {
           bad.push("four whole numbers separated by commas may be decimal commas; use points (0.20, 0.10), separate with semicolons (0,20;0,10), or quote the label");
         }
         if (bad.length) errors.push("Line " + ln + ": " + bad.join("; "));
