@@ -52,7 +52,7 @@
     return I;
   }
   // Gauss-Jordan inverse with partial pivoting. The pivot cutoff is origin/main's 1e-14 expressed in the units of the
-  // weights: tol = 1e-14 * s, with s the weight-unit scale from _weightScale (an exact power of four, 1 whenever the
+  // weights: tol = 1e-14 * s, with s the weight-unit scale from _weightScaleExp (an exact power of four, 1 whenever the
   // smallest sampling weight is in [0.5, 2)). The former absolute 1e-14 was in weight units, 1 / (effect units)^2, so
   // the same network was fitted at x1 and refused as "singular" at x1e8 (every entry ~1e-16): the page was not unit-
   // invariant. With tol scaled by s, inputs whose smallest weight is in [0.5, 2) behave exactly as on main (same
@@ -87,17 +87,23 @@
   // as main used its constant 1e-14, so an input whose smallest sampling weight is in [0.5, 2) is decided and computed
   // exactly as on main, and any input is decided as main decides it after rescaling effects and SEs by the power of
   // two that brings that weight into [0.5, 2). Exact: the exponent is found by comparison with exact powers of two, so
-  // scaling effects and SEs by 2^k scales s by exactly 4^-k.
-  function _weightScale(v) {
+  // scaling effects and SEs by 2^k scales s by exactly 4^-k. Returned as its base-2 exponent 2k, because 4^k itself
+  // overflows for a smallest weight >= 2^1023 (Codex final review); apply it with _mul2.
+  function _weightScaleExp(v) {
     var vmax = 0;
     for (var i = 0; i < v.length; i++) if (v[i] > vmax) vmax = v[i];
     var wmin = 1 / vmax;
-    if (!(wmin > 0 && wmin < Infinity)) return 1;
+    if (!(wmin > 0 && wmin < Infinity)) return 0;
     var e = Math.floor(Math.log2(wmin));
     if (Math.pow(2, e) > wmin) e--;
     if (Math.pow(2, e + 1) <= wmin) e++;
     var k = Math.floor((e + 1) / 2);                       // wmin in [2^(2k-1), 2^(2k+1))
-    return Math.pow(4, k);
+    return 2 * k;
+  }
+  // x * 2^e in two exact steps, so neither factor overflows or underflows on its own.
+  function _mul2(x, e) {
+    var h = Math.trunc(e / 2);
+    return x * Math.pow(2, h) * Math.pow(2, e - h);
   }
   function matVec(A, v) {
     var n = A.length, m = v.length, out = new Array(n);
@@ -141,16 +147,16 @@
     // [0.5, 2). If that rescaled input is not representable (a sampling weight would overflow: the SEs span more than
     // the double-precision range, e.g. a bridge with SE 1e152 beside SEs of 1e-8), there is no main behaviour to
     // reproduce and the input is refused by name rather than fitted on rounding residue.
-    var s = _weightScale(v);
-    for (i = 0; i < n; i++) if (!((1 / v[i]) / s < Infinity))
+    var se2 = _weightScaleExp(v);                          // s = 2^se2
+    for (i = 0; i < n; i++) if (!(_mul2(1 / v[i], -se2) < Infinity))
       throw new Error("contrast " + (i + 1) + ": sampling variance " + v[i] + " is too small beside the largest (" +
-        (1 / s) + "): the SEs span more than the double-precision range; check the SEs");
+        _mul2(1, -se2) + "): the SEs span more than the double-precision range; check the SEs");
     var XtWX = zeros(p, p), XtWy = new Array(p).fill(0);
     for (i = 0; i < n; i++) for (j = 0; j < p; j++) {
       XtWy[j] += X[i][j] * w[i] * y[i];
       for (k = 0; k < p; k++) XtWX[j][k] += X[i][j] * w[i] * X[i][k];
     }
-    var cov = inverse(XtWX, 1e-14 * s);
+    var cov = inverse(XtWX, _mul2(1e-14, se2));
     var beta = matVec(cov, XtWy);
     var Q = 0;
     for (i = 0; i < n; i++) {
