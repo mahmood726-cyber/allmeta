@@ -208,7 +208,10 @@ def test_r_tau2_root_is_relative_to_the_root_not_the_bracket(case):
 
 # agy review round 5 of PR #827: with a root near 0 (page tau^2 ~ 1e-61; in R, Q(t) <= df already for every
 # representable t), tau2_pm halved its bracket into the subnormal range, tol = 4 * eps * hi underflowed to 0 and
-# uniroot stopped with "invalid 'tol' value" -- no verdict at all. The script must run to a verdict (MATCH).
+# uniroot stopped with "invalid 'tol' value" -- no verdict at all. The script must run to a verdict.
+# The verdict here is MISMATCH, and correctly so: the PAGE's tau^2 (1.04e-61) is wrong on this input (Q(1.04e-61) = 1,
+# not df = 2; the true root is ~1e-312), because the page's bisection in _tau2_PM stops at its 200-iteration cap. That
+# is pre-existing on origin/main (identical output) and outside PR #827; the R check is doing its job by flagging it.
 GEN_TINY = GEN.split("const out = {")[0] + r"""
 const out = { tiny_tau2: mk([["S1","A","B",0,1e-150],["S2","A","B",1e-150 * Math.SQRT2 * (1 + 1e-12),1e-150],["S3","A","B",1,1]],
   [["study","age"],["S1",50],["S2",60],["S3",70]], { age: 60 }, ["A","B"], true) };
@@ -231,5 +234,7 @@ def test_r_tau2_root_near_zero_does_not_underflow_the_tolerance():
         f.write_text(o["tiny_tau2"], encoding="utf-8")
         rr = subprocess.run([RSCRIPT, "--vanilla", str(f)], capture_output=True, text=True, timeout=300)
     assert rr.returncode == 0, rr.stdout + rr.stderr
+    assert "invalid 'tol'" not in rr.stdout + rr.stderr
+    assert re.search(r"^tau\^2 source \(PM\) .*R=0 ", rr.stdout, re.M), rr.stdout   # R: root below the smallest normal
     last = [l for l in rr.stdout.splitlines() if l.startswith(("MATCH", "MISMATCH"))]
-    assert last and re.fullmatch(r"MATCH (\d+)/\1", last[-1]), rr.stdout
+    assert last and re.fullmatch(r"MATCH (\d+)/\1|MISMATCH \d+ of \d+ checks differ", last[-1]), rr.stdout

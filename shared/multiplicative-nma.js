@@ -51,25 +51,23 @@
     for (var i = 0; i < n; i++) I[i][i] = 1;
     return I;
   }
-  // Gauss-Jordan inverse with partial pivoting. The former ABSOLUTE 1e-14 pivot cutoff was in weight units,
-  // 1 / (effect units)^2: it refused well-conditioned networks as "singular" once effects and SEs were in large
-  // units (x1e8: every entry ~1e-16), and accepted a rounding-error pivot of a disconnected design in ordinary
-  // units. Singularity is now decided STRUCTURALLY before this is called (_fitWLS -> _connected): a connected
-  // contrast design has a positive-definite X'WX in exact arithmetic. So the pivot test here is only a guard
-  // against arithmetic breakdown, and refuses exactly that: a pivot that is 0 or not finite. That rule is
-  // invariant to any common scale of the weights. No tolerance can do better: a relative one (n * EPS * column
-  // max) refused an exactly representable connected input whose pivot is exactly 1 next to a weight of 2^52
-  // (PR #827 review), and on 3000 random ill-conditioned connected networks every cutoff tried (1e-14, column
-  // relative, smallest-diagonal relative) still passed inaccurate fits, i.e. a cutoff does not measure accuracy.
+  // Gauss-Jordan inverse with partial pivoting. The pivot cutoff is origin/main's 1e-14 expressed in the units of the
+  // weights: tol = 1e-14 * s, with s the weight-unit scale from _weightScale (an exact power of four, 1 whenever the
+  // smallest sampling weight is in [0.5, 2)). The former absolute 1e-14 was in weight units, 1 / (effect units)^2, so
+  // the same network was fitted at x1 and refused as "singular" at x1e8 (every entry ~1e-16): the page was not unit-
+  // invariant. With tol scaled by s, inputs whose smallest weight is in [0.5, 2) behave exactly as on main (same
+  // cutoff, same arithmetic), and scaling effects and SEs by 2^k scales s by exactly 4^-k, so fit/refuse decisions
+  // and outputs scale exactly. s comes from the SMALLEST weight so that one very precise study cannot inflate the
+  // cutoff. Ill-conditioning beyond main's behaviour at x1 is out of scope here.
   // Test: hub/shared/tests/unit/b4-multiplicative-nma-pivot.test.mjs.
-  function inverse(A) {
+  function inverse(A, tol) {
     var n = A.length, M = new Array(n), i;
+    if (!(tol > 0)) tol = 1e-14;
     for (i = 0; i < n; i++) M[i] = A[i].slice().concat(identity(n)[i]);
     for (var c = 0; c < n; c++) {
       var pivRow = c;
       for (var r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[pivRow][c])) pivRow = r;
-      var pv = Math.abs(M[pivRow][c]);
-      if (!(pv > 0 && pv < Infinity)) throw new Error("singular network design (is the network connected?)");
+      if (Math.abs(M[pivRow][c]) < tol) throw new Error("singular network design (is the network connected?)");
       if (pivRow !== c) { var tmp = M[c]; M[c] = M[pivRow]; M[pivRow] = tmp; }
       var piv = M[c][c];
       for (var j = 0; j < 2 * n; j++) M[c][j] /= piv;
@@ -84,6 +82,23 @@
     for (var ii = 0; ii < n; ii++) for (var jj = 0; jj < n; jj++) inv[ii][jj] = M[ii][n + jj];
     return inv;
   }
+  // Weight-unit scale of a DATASET: 4^k such that its smallest sampling weight 1/max(v) lies in [4^k / 2, 2 * 4^k).
+  // Every fit of one dataset (fixed effect and each tau2 the Paule-Mandel search tries) uses this one cutoff, exactly
+  // as main used its constant 1e-14, so an input whose smallest sampling weight is in [0.5, 2) is decided and computed
+  // exactly as on main, and any input is decided as main decides it after rescaling effects and SEs by the power of
+  // two that brings that weight into [0.5, 2). Exact: the exponent is found by comparison with exact powers of two, so
+  // scaling effects and SEs by 2^k scales s by exactly 4^-k.
+  function _weightScale(v) {
+    var vmax = 0;
+    for (var i = 0; i < v.length; i++) if (v[i] > vmax) vmax = v[i];
+    var wmin = 1 / vmax;
+    if (!(wmin > 0 && wmin < Infinity)) return 1;
+    var e = Math.floor(Math.log2(wmin));
+    if (Math.pow(2, e) > wmin) e--;
+    if (Math.pow(2, e + 1) <= wmin) e++;
+    var k = Math.floor((e + 1) / 2);                       // wmin in [2^(2k-1), 2^(2k+1))
+    return Math.pow(4, k);
+  }
   function matVec(A, v) {
     var n = A.length, m = v.length, out = new Array(n);
     for (var i = 0; i < n; i++) { var s = 0; for (var j = 0; j < m; j++) s += A[i][j] * v[j]; out[i] = s; }
@@ -93,64 +108,20 @@
   // Build the contrast incidence design and fit weighted least squares at a
   // given between-study variance tau2 (tau2=0 => fixed/common effect).
   // rows: [{ trtA, trtB, yi, sei }]; treatments[0] is the reference.
-  // Every basic parameter must be linked to the reference in the matrix that is actually inverted. A disconnected
-  // design is singular EXACTLY, so it is refused structurally rather than by a pivot test, which sees only rounding
-  // error (the absolute 1e-14 pivot accepted some disconnected networks at ordinary scale).
-  // A = the computed X'WX. Links between basic parameters are its nonzero off-diagonal entries; they split the
-  // parameters into components. A component's link to the reference is its total ground: for the constant vector 1_C
-  // on component C, 1_C' A 1_C = R_C, the sum of A's rows over C. In exact arithmetic R_C = G_C, the summed weight of
-  // C's contrasts against the reference, and R_C is exactly the curvature of the computed matrix in the direction a
-  // disconnected C would leave flat. C is linked iff the computed R_C (compensated sum) carries G_C to within less
-  // than G_C: |R_C - G_C| < G_C. A bridge rounded away (weight 1e-304 beside ~1e16, or weight-1 rows added after a
-  // weight of 2^54) leaves R_C as residue and is refused (agy review B2). Losses shared by a diagonal and an
-  // off-diagonal cancel in the row sums, and rounding that moves ground between parameters of one component
-  // cancels in R_C, so neither cuts a surviving link (Codex review rounds 2-4). No tolerance or unit enters.
-  function _sumNeumaier(xs) {
-    var s = 0, c = 0;
-    for (var i = 0; i < xs.length; i++) {
-      var t = s + xs[i];
-      c += Math.abs(s) >= Math.abs(xs[i]) ? (s - t) + xs[i] : (xs[i] - t) + s;
-      s = t;
-    }
-    return s + c;
-  }
-  // x * 2^e for each x, in steps that stay within the exponent range (exact unless a term underflows, which only a
-  // term below 2^-1022 times the largest can, and such a term cannot change a compensated double sum).
-  function _scale2(xs, e) {
-    var out = xs.slice();
-    while (e !== 0) {
-      var step = Math.max(-1000, Math.min(1000, e)), f = Math.pow(2, step);
-      for (var i = 0; i < out.length; i++) out[i] *= f;
-      e -= step;
-    }
-    return out;
-  }
-  function _connected(A, X, w) {
-    var n = X.length, p = A.length, parent = new Array(p), i, j, k;
-    for (i = 0; i < p; i++) parent[i] = i;
+  // Every basic parameter must be linked to the reference through contrasts. A disconnected design is singular
+  // EXACTLY, so it is refused structurally (main's absolute pivot accepted some disconnected networks at ordinary
+  // scale through a rounding-error pivot). Every row reaching here has a finite, positive weight (_fitWLS refuses others).
+  function _connected(X) {
+    var p = X[0].length, parent = new Array(p + 1), i, j;
+    for (i = 0; i <= p; i++) parent[i] = i;                 // node p = the reference treatment
     function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
-    for (j = 0; j < p; j++) for (k = j + 1; k < p; k++) if (A[j][k] !== 0) parent[find(k)] = find(j);
-    var rowTerms = {}, groundTerms = {};
-    for (j = 0; j < p; j++) {
-      var c = find(j);
-      rowTerms[c] = (rowTerms[c] || []).concat(A[j]);
-      if (!groundTerms[c]) groundTerms[c] = [];
-    }
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < X.length; i++) {
       var nz = [];
-      for (k = 0; k < p; k++) if (X[i][k] !== 0) nz.push(k);
-      if (nz.length === 1) groundTerms[find(nz[0])].push(w[i]);   // a contrast against the reference
+      for (j = 0; j < p; j++) if (X[i][j] !== 0) nz.push(j);
+      if (nz.length === 1) nz.push(p);                        // a contrast against the reference
+      for (j = 1; j < nz.length; j++) parent[find(nz[j])] = find(nz[0]);
     }
-    for (var key in rowTerms) {
-      // Scale both sums by one power of two (exact) so that a component of weights near 1e308 cannot overflow; the
-      // test |R - G| < G is invariant to a common positive factor.
-      var m = 0, q;
-      for (q = 0; q < rowTerms[key].length; q++) m = Math.max(m, Math.abs(rowTerms[key][q]));
-      for (q = 0; q < groundTerms[key].length; q++) m = Math.max(m, Math.abs(groundTerms[key][q]));
-      var e = m > 0 ? Math.ceil(Math.log2(m)) : 0;
-      var G = _sumNeumaier(_scale2(groundTerms[key], -e)), R = _sumNeumaier(_scale2(rowTerms[key], -e));
-      if (!(G > 0 && Math.abs(R - G) < G)) return false;
-    }
+    for (i = 0; i < p; i++) if (find(i) !== find(p)) return false;
     return true;
   }
 
@@ -165,13 +136,21 @@
         throw new Error("contrast " + (i + 1) + ": sampling variance " + v[i] + (tau2 ? " + tau2 " + tau2 : "") +
           " is outside the double-precision range (weight " + w[i] + "); rescale the effects and SEs");
     }
+    if (!_connected(X)) throw new Error("singular network design (is the network connected?)");
+    // The cutoff below is main's 1e-14 applied to the input rescaled so that its smallest sampling weight is in
+    // [0.5, 2). If that rescaled input is not representable (a sampling weight would overflow: the SEs span more than
+    // the double-precision range, e.g. a bridge with SE 1e152 beside SEs of 1e-8), there is no main behaviour to
+    // reproduce and the input is refused by name rather than fitted on rounding residue.
+    var s = _weightScale(v);
+    for (i = 0; i < n; i++) if (!((1 / v[i]) / s < Infinity))
+      throw new Error("contrast " + (i + 1) + ": sampling variance " + v[i] + " is too small beside the largest (" +
+        (1 / s) + "): the SEs span more than the double-precision range; check the SEs");
     var XtWX = zeros(p, p), XtWy = new Array(p).fill(0);
     for (i = 0; i < n; i++) for (j = 0; j < p; j++) {
       XtWy[j] += X[i][j] * w[i] * y[i];
       for (k = 0; k < p; k++) XtWX[j][k] += X[i][j] * w[i] * X[i][k];
     }
-    if (!_connected(XtWX, X, w)) throw new Error("singular network design (is the network connected?)");
-    var cov = inverse(XtWX);
+    var cov = inverse(XtWX, 1e-14 * s);
     var beta = matVec(cov, XtWy);
     var Q = 0;
     for (i = 0; i < n; i++) {
