@@ -238,6 +238,24 @@ test('(5) rounding lost from non-reference links does not cut the reference link
   assert.equal(bad.length, 0, bad.join('\n'));
 });
 
+// Codex review round 4 of PR #827: rounding can MOVE the ground between basic parameters of one component. Rows
+// B-C 2^-26, A-C 1, B-C 1, B-C 2^-26, A-B 1, A-D 1, A-D 1.5 give the computed block [[L, -L], [-L, L + 2]] (L = 2^53,
+// determinant 2L): row sums [0, 2] against reference weights [1, 1]. Per parameter both looked cut; the component's
+// total ground (2) is carried exactly. Main fits it exactly: B = C = 0, D = 1.25, Q = 0.125.
+test('(5) the reference link is a property of a component, not of one parameter (Codex round 4)', () => {
+  const rows = [{ trtA: 'B', trtB: 'C', yi: 0, sei: 2 ** -26 }, { trtA: 'A', trtB: 'C', yi: 0, sei: 1 },
+    { trtA: 'B', trtB: 'C', yi: 0, sei: 1 }, { trtA: 'B', trtB: 'C', yi: 0, sei: 2 ** -26 }, { trtA: 'A', trtB: 'B', yi: 0, sei: 1 },
+    { trtA: 'A', trtB: 'D', yi: 1, sei: 1 }, { trtA: 'A', trtB: 'D', yi: 1.5, sei: 1 }];
+  const bad = [];
+  for (const s of [1e-8, 2 ** -26, 1, 2 ** 26, 1e8]) {
+    const f = N.AlmMultiplicativeNMA.fit(rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), ['A', 'B', 'C', 'D']);
+    if (!f.ok) { bad.push(`x${s} refused: ${f.error}`); continue; }
+    if (s === 1e-8 || s === 1e8) continue;   // exact answer asserted where scaling is exact
+    [['B', 0], ['C', 0], ['D', 1.25]].forEach(([t, v]) => { if (Math.abs(f.effects[t].estimate / s - v) > 1e-12) bad.push(`x${s} ${t} = ${f.effects[t].estimate / s}`); });
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
+
 // agy review of PR #827 (B2): a bridge whose weight is 0 (SE 1e160: SE^2 overflows) or is rounded away next to the other
 // weights (SE 1e152 at x1e-8: weight 1e-304) leaves an EXACTLY singular X'WX; the structural connectivity check counted the
 // row anyway and rounding noise passed the pivot test (inv[0][0] ~ 5.6e14). Must be refused at x1e-8, x1, x1e8.
