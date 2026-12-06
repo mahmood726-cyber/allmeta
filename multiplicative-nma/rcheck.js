@@ -27,6 +27,8 @@
     "  r <- if (length(r) == 1 && is.numeric(r)) as.numeric(r) else NA_real_",
     "  fl <- .u^k",
     "  if (is.null(tol)) tol <- if (rel == 0) 0 else rel * (if (is.finite(fl) && fl > 0) min(max(abs(r), fl), max(1, fl)) else abs(r))",
+    "  # an infinite R value (e.g. tau^2 overflowing a double) is matched only by the same infinity, never within Inf",
+    "  if (!is.finite(tol)) tol <- 0",
     "  .chk[nrow(.chk) + 1, ] <<- list(quantity, as.numeric(page), r, tol)",
     "}"
   ];

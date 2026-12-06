@@ -208,3 +208,20 @@ test('(6) MATCH for tau^2 = 0 and df = 0 networks at x1e-8, x1, x1e8, and the ma
   }
   assert.deepEqual(bad, []);
 });
+
+// Review follow-up (Codex round 2): at x1e160 R's tau^2 = tau2n * .u * .u overflows to Inf. An infinite R value
+// must be matched only by the same infinity: a finite page tau^2 must fail its row (it passed with tol = Inf).
+test('(7) x1e160: an overflowing R tau^2 matches only Inf; a finite page tau^2 fails', { skip: RSKIP }, () => {
+  const s = 1e160, page = pageAt(s);
+  assert.equal(page.additive.tau2, Infinity, 'the page tau^2 at x1e160 overflows too');
+  const clean = runR(script(state(s, false, page)));
+  assert.ok(clean.verdict && /^MATCH (\d+)\/\1$/.test(clean.verdict), clean.out);
+  for (const wrong of [0, 1e300]) {
+    const bad = structuredClone(page);
+    bad.additive.tau2 = wrong;
+    const r = runR(script(state(s, false, bad)));
+    assert.ok(r.verdict && r.verdict.startsWith('MISMATCH '), `page tau^2 ${wrong}: ${r.verdict}`);
+    assert.equal(r.rows['additive PM tau^2'].okRaw, 'FALSE', `page tau^2 ${wrong} passed (tol ${r.rows['additive PM tau^2'].tol})`);
+    assert.ok(Number.isFinite(r.rows['additive PM tau^2'].tol), 'tolerance is finite');
+  }
+});
