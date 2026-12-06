@@ -405,3 +405,18 @@ test('(6iv) extreme weight scales: the cutoff does not overflow (Codex final rev
   }
   assert.equal(bad.length, 0, bad.join('\n'));
 });
+
+// agy final review of PR #827: at effects and SEs x 2^511 (variance 4.5e307, a normal double) the fit is exact but the
+// log-likelihood's log(2 pi v) overflowed (2 pi v > MAX_VALUE), so the AIC comparison came out "degenerate" while it
+// is "multiplicative" (dAIC 6.78) at every other scale. The AIC verdict must be unit-invariant too.
+test('(6v) AIC verdict at the top of the double range (agy final review)', () => {
+  const rows = s => [{ trtA: 'A', trtB: 'B', yi: 0.1 * s, sei: s }, { trtA: 'A', trtB: 'C', yi: 0.8 * s, sei: s },
+    { trtA: 'B', trtB: 'C', yi: 0.1 * s, sei: s }];
+  const f1 = N.AlmMultiplicativeNMA.fit(rows(1), ['A', 'B', 'C']), bad = [];
+  assert.equal(f1.prefer, 'multiplicative');
+  for (const k of [-511, -300, 300, 510, 511]) {
+    const f = N.AlmMultiplicativeNMA.fit(rows(2 ** k), ['A', 'B', 'C']);
+    if (!f.ok || f.prefer !== f1.prefer || !(Math.abs(f.aicDiff - f1.aicDiff) <= 1e-9)) bad.push(`x2^${k}: ok ${f.ok}, prefer ${f.prefer}, aicDiff ${f.aicDiff}`);
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
