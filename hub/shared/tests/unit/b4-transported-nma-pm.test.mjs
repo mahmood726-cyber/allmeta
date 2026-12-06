@@ -12,7 +12,8 @@
 //      (tests/fixtures/b4-transported-nma-pm-reference.R -> .json; metafor 5.2.1, PM root by uniroot);
 //  (3) the root is a root: Q(tau2) = df to 1e-9 relative at every factor;
 //  (4) the bracket starts at the data's own scale: SEs of 1e-40 with tau2 ~ 0.1 are fitted, not refused.
-// x1e8 is refused by a separate root cause (an absolute 1e-14 pivot in inverse()); it is not tested here.
+// x1e8 was refused by a separate root cause (an absolute 1e-14 pivot in inverse()), fixed and tested in
+// b4-multiplicative-nma-pivot.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -101,15 +102,20 @@ test('(3) the Paule-Mandel tau2 solves Q(tau2) = df at every factor', () => {
 });
 
 // ---------------------------------------------------------------- (4) the bracket starts at the data's scale
+// SEs of 1e-6 with effects of order 1: tau2 ~ 1e-1 is 1e11 times the mean sampling variance, so a bracket that grows from
+// the mean variance needs ~37 doublings; one that started at max(0.01, Q/df) mis-scaled it.
+// (Until PR #827 this test used SEs of 1e-40, tau2 / v ~ 1e79. The page now decides singularity as main decides the input
+// rescaled so that its smallest sampling weight is in [0.5, 2) (unit invariance, b4-multiplicative-nma-pivot.test.mjs).
+// Rescaled, that input has random-effects weights ~1e-79, below main's 1e-14 pivot cutoff, so it is refused at every
+// scale, as main refuses it at that scale; it is asserted below as refused, not silently dropped.)
 test('(4) very precise studies with large heterogeneity: the bracket starts at the data scale, the root is found', () => {
-  // SEs of 1e-40 with effects of order 1: tau2 is ~1e-1, 2^260 times the mean sampling variance. A bracket that
-  // grows from the mean variance alone would need 260 doublings; one that started at max(0.01, Q/df) = 1e79
-  // made every weight ~1e-79 and the absolute pivot refused the design as "singular".
   const N = engines().AlmMultiplicativeNMA;
-  const d = N._buildDesign(ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-40 })), ref.treatments);
+  const d = N._buildDesign(ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-6 })), ref.treatments);
   let t2, err;
   try { t2 = N._tau2_PM(d.X, d.y, d.v); } catch (e) { err = e; }
   assert.ok(!err, `refused: ${err && err.message}`);
   const Q = N._fitWLS(d.X, d.y, d.v, t2).Q, df = d.y.length - d.p;
   assert.ok(t2 > 0 && Math.abs(Q - df) <= TOL * df, `tau2 ${t2}, Q(tau2) = ${Q}, df = ${df}`);
+  const d40 = N._buildDesign(ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-40 })), ref.treatments);
+  assert.throws(() => N._tau2_PM(d40.X, d40.y, d40.v), /singular/, 'SEs 1e-40 with tau2 ~ 0.1: refused, as main refuses it rescaled');
 });
