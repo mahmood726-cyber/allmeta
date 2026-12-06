@@ -256,6 +256,22 @@ test('(5) the reference link is a property of a component, not of one parameter 
   assert.equal(bad.length, 0, bad.join('\n'));
 });
 
+// Codex review round 5 of PR #827: weights near the top of the double range (SE 1e-154: weight 1e308) are finite and
+// the matrix [[1e308, -1], [-1, 1e308]] is well-conditioned, but summing a component's rows overflowed to Infinity and
+// NaN, which refused it as "singular". Main fits it (B = C = 0, Q = 0). Same with SEs 1e-146, 1e-146, 1e8 at x1e-8.
+test('(5) weights near the top of the double range: the connectivity sums do not overflow (Codex round 5)', () => {
+  const bad = [];
+  const cases = [[[1e-154, 1e-154, 1], [1]], [[1e-146, 1e-146, 1e8], [1e-8, 1, 1e8]]];
+  for (const [ses, scales] of cases) for (const s of scales) {
+    const rows = [{ trtA: 'A', trtB: 'B', yi: 0, sei: ses[0] * s }, { trtA: 'A', trtB: 'C', yi: 0, sei: ses[1] * s },
+      { trtA: 'B', trtB: 'C', yi: 0, sei: ses[2] * s }];
+    const f = N.AlmMultiplicativeNMA.fit(rows, ['A', 'B', 'C']);
+    if (!f.ok) { bad.push(`SEs ${ses} x${s} refused: ${f.error}`); continue; }
+    if (f.effects.B.estimate !== 0 || f.effects.C.estimate !== 0) bad.push(`SEs ${ses} x${s}: B ${f.effects.B.estimate}, C ${f.effects.C.estimate}`);
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
+
 // agy review of PR #827 (B2): a bridge whose weight is 0 (SE 1e160: SE^2 overflows) or is rounded away next to the other
 // weights (SE 1e152 at x1e-8: weight 1e-304) leaves an EXACTLY singular X'WX; the structural connectivity check counted the
 // row anyway and rounding noise passed the pivot test (inv[0][0] ~ 5.6e14). Must be refused at x1e-8, x1, x1e8.
