@@ -390,3 +390,18 @@ test('(6iii) agy round 5 #1 (heavy pairs C-D, E-F hung off B): refused at every 
   }
   assert.equal(bad.length, 0, bad.join('\n'));
 });
+
+// Codex final review of PR #827: the weight scale s = 4^k overflowed to Infinity when the smallest weight is >= 2^1023
+// (one contrast, SE 1e-154: weight 1e308), so the cutoff was Infinity and a scalar design main fits was refused. The
+// cutoff must be formed without overflow (and without underflow at the other end of the range).
+test('(6iv) extreme weight scales: the cutoff does not overflow (Codex final review)', { skip: mainSkip }, () => {
+  const bad = [];
+  for (const [yi, sei] of [[1e-154, 1e-154], [1e153, 1e153], [2 ** -511, 2 ** -511], [2 ** 511, 2 ** 511]]) {
+    const rows = [{ trtA: 'A', trtB: 'B', yi, sei }];
+    const h = N.AlmMultiplicativeNMA.fit(rows, ['A', 'B']), m = MAIN.fit(rows, ['A', 'B']);
+    if (!h.ok) bad.push(`SE ${sei}: refused: ${h.error}`);
+    else if (h.effects.B.estimate !== yi || h.effects.B.seFE !== sei) bad.push(`SE ${sei}: estimate ${h.effects.B.estimate}, seFE ${h.effects.B.seFE}`);
+    if (sei === 1e-154 && !m.ok) bad.push('main refuses the SE 1e-154 case (test premise)');
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
