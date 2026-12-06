@@ -114,6 +114,17 @@
     }
     return s + c;
   }
+  // x * 2^e for each x, in steps that stay within the exponent range (exact unless a term underflows, which only a
+  // term below 2^-1022 times the largest can, and such a term cannot change a compensated double sum).
+  function _scale2(xs, e) {
+    var out = xs.slice();
+    while (e !== 0) {
+      var step = Math.max(-1000, Math.min(1000, e)), f = Math.pow(2, step);
+      for (var i = 0; i < out.length; i++) out[i] *= f;
+      e -= step;
+    }
+    return out;
+  }
   function _connected(A, X, w) {
     var n = X.length, p = A.length, parent = new Array(p), i, j, k;
     for (i = 0; i < p; i++) parent[i] = i;
@@ -131,7 +142,13 @@
       if (nz.length === 1) groundTerms[find(nz[0])].push(w[i]);   // a contrast against the reference
     }
     for (var key in rowTerms) {
-      var G = _sumNeumaier(groundTerms[key]), R = _sumNeumaier(rowTerms[key]);
+      // Scale both sums by one power of two (exact) so that a component of weights near 1e308 cannot overflow; the
+      // test |R - G| < G is invariant to a common positive factor.
+      var m = 0, q;
+      for (q = 0; q < rowTerms[key].length; q++) m = Math.max(m, Math.abs(rowTerms[key][q]));
+      for (q = 0; q < groundTerms[key].length; q++) m = Math.max(m, Math.abs(groundTerms[key][q]));
+      var e = m > 0 ? Math.ceil(Math.log2(m)) : 0;
+      var G = _sumNeumaier(_scale2(groundTerms[key], -e)), R = _sumNeumaier(_scale2(rowTerms[key], -e));
       if (!(G > 0 && Math.abs(R - G) < G)) return false;
     }
     return true;
