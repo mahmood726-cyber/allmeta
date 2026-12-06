@@ -420,3 +420,35 @@ test('(6v) AIC verdict at the top of the double range (agy final review)', () =>
   }
   assert.equal(bad.length, 0, bad.join('\n'));
 });
+
+// Codex final review round 2 of PR #827: every weight finite (7.99e307 each: three A-B contrasts, SE 0.75 x 2^-511) but
+// their SUM in X'WX overflowed, and the page returned estimate 0, SE 0 with ok: true. Main fits the rescaled input
+// (smallest weight 1.78) exactly: estimate 0.5, SE 0.433, Q 0.222. Arithmetic must happen on the rescaled input.
+// Sweep: three networks at every 2^k with representable weights must give the x1 decision and the x1 outputs scaled
+// (relative 1e-12: values that land in the subnormal range lose their last bits).
+test('(6vi) whole double range: the x1 decision and outputs at every 2^k (Codex final review round 2)', () => {
+  const nets = [
+    [['A', 'B', 0.25, 0.75], ['A', 'B', 0.5, 0.75], ['A', 'B', 0.75, 0.75]],
+    [['A', 'B', 0.1, 1], ['A', 'C', 0.8, 1], ['B', 'C', 0.1, 1]],
+    [['A', 'B', 0.05, 0.1], ['A', 'C', 0.95, 0.12], ['B', 'C', 0.6, 0.1], ['A', 'C', 0.3, 0.13], ['B', 'C', 0.7, 0.12]],
+  ];
+  const close = (a, b) => (a === b) || Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b));
+  const bad = [];
+  for (const net of nets) {
+    const trts = [...new Set(net.flatMap(r => [r[0], r[1]]))].sort();
+    const fitAt = s => N.AlmMultiplicativeNMA.fit(net.map(([a, b, y, se]) => ({ trtA: a, trtB: b, yi: y * s, sei: se * s })), trts);
+    const f1 = fitAt(1);
+    assert.equal(f1.ok, true);
+    for (let k = -537; k <= 511; k += 2) {
+      const s = 2 ** k;
+      if (!net.every(r => { const w = 1 / ((r[3] * s) * (r[3] * s)); return w > 0 && w < Infinity; })) continue;
+      const f = fitAt(s);
+      const ok = f.ok && f.prefer === f1.prefer && close(f.Q, f1.Q) && close(f.phi, f1.phi) &&
+        (f1.aicDiff === null ? f.aicDiff === null : Math.abs(f.aicDiff - f1.aicDiff) <= 1e-9) &&
+        close(f.additive.tau2 / s / s, f1.additive.tau2) &&
+        trts.slice(1).every(t => close(f.effects[t].estimate / s, f1.effects[t].estimate) && close(f.effects[t].seFE / s, f1.effects[t].seFE));
+      if (!ok && bad.length < 8) bad.push(`${trts.length - 1}p x2^${k}: ${f.ok ? `prefer ${f.prefer}, Q ${f.Q}, est ${f.effects[trts[1]].estimate / s}` : f.error}`);
+    }
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
