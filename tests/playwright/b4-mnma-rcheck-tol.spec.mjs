@@ -42,9 +42,10 @@ test('the R script for x1 and x1e-8 is unit-free and checks every row relatively
     const t = r.script;
     expect(t, `x${s}: absolute uniroot tolerance`).not.toMatch(/tol\s*=\s*1e-14/);
     expect(t, `x${s}: bracket floor in effect units squared`).not.toMatch(/max\(0\.01/);
-    expect(t, `x${s}: data unit`).toContain('.u <- 2^round(log2(sqrt(mean(d$sei^2))))');
+    expect(t, `x${s}: data unit`).toContain('.u <- local({ m <- max(d$sei); 2^round(log2(m) + 0.5 * log2(mean((d$sei / m)^2))) })');
     expect(t, `x${s}: netmeta on the data in its own unit`).toContain('netmeta(TE = dn$yi, seTE = dn$sei');
-    expect(t, `x${s}: tau^2 solved on log scale`).toContain('uniroot(function(lt) Qat(exp(lt)) - dfpm');
+    expect(t, `x${s}: tau^2 solved on log scale`).toContain('fpm <- function(lt) Qat(exp(lt)) - dfpm');
+    expect(t, `x${s}: uniroot on the checked log end points`).toContain('uniroot(fpm, c(llo, lhi), tol = 1e-13');
     for (const tr of ['B', 'C']) for (const q of [`${tr} vs A estimate`, `${tr} SE (fixed)`, `${tr} SE (mult.)`, `${tr} CI lower`, `${tr} CI upper`])
       expect(t, `x${s}: ${q} checked relative to the effect unit`).toMatch(new RegExp(`chk\\("${q.replace(/[().^]/g, '\\$&')}", [^,]+, \\w+, 1e-9, 1\\)`));
     expect(t, `x${s}: tau^2 checked relative to its square unit`).toMatch(/chk\("additive PM tau\^2", [^,]+, tau2, 1e-6, 2\)/);

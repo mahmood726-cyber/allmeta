@@ -46,16 +46,17 @@ const ctx = load();
 const base = ctx.AlmMultiplicativeNMA.fit(ref.rows.map(r => ({ ...r })), ref.treatments);
 
 // The page's fit at x s: effects, SEs and bounds x s, tau^2 x s^2, AIC + 2 n log(s), unit-free numbers unchanged.
-function pageAt(s) {
-  const p = structuredClone(base), shift = 2 * p.n * Math.log(s);
+function pageAt(s, fit = base) {
+  const p = structuredClone(fit), shift = 2 * p.n * Math.log(s);
   for (const t of Object.keys(p.effects)) for (const k of ['estimate', 'seFE', 'se', 'ciLo', 'ciHi']) p.effects[t][k] *= s;
   p.additive.tau2 *= s * s;
-  p.additive.aic += shift; p.multiplicative.aic += shift;
+  if (p.additive.aic !== null) p.additive.aic += shift;
+  if (p.multiplicative.aic !== null) p.multiplicative.aic += shift;
   return p;
 }
-function state(s, exp = false, page = pageAt(s)) {
-  return { rows: ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi * s, sei: r.sei * s })),
-    treatments: ref.treatments.slice(), exp, page };
+function state(s, exp = false, page = pageAt(s), rows = ref.rows, treatments = ref.treatments) {
+  return { rows: rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi * s, sei: r.sei * s })),
+    treatments: treatments.slice(), exp, page };
 }
 const script = (st) => ctx.AlmRCheck.buildScript(st);
 
@@ -73,7 +74,7 @@ function runR(txt) {
     const rows = {};
     for (const l of lines) if (l.startsWith('ROW\t')) {
       const [, q, page, R, tol, ok] = l.split('\t');
-      rows[q] = { page: +page, R: +R, tol: +tol, ok: ok === 'TRUE' };
+      rows[q] = { page: +page, R: +R, tol: +tol, ok: ok === 'TRUE', okRaw: ok };
     }
     return { verdict, rows, out: (r.stdout || '').slice(-4000) + (r.stderr || '').slice(-1000) };
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -158,6 +159,8 @@ test('(4) a planted 1e-3 relative error in any displayed value is caught at x1e-
     const r = runR(script(state(s, false, page)));
     for (const [q] of PLANTS) {
       if (!r.rows[q]) bad.push(`x${s} ${q}: no row (${r.verdict})`);
+      else if (!(Number.isFinite(r.rows[q].R) && Number.isFinite(r.rows[q].tol) && r.rows[q].okRaw === 'FALSE'))
+        bad.push(`x${s} ${q}: not a finite comparison that failed (R ${r.rows[q].R}, tol ${r.rows[q].tol}, ok ${r.rows[q].okRaw})`);
       else if (r.rows[q].ok) bad.push(`x${s} ${q}: off by 1e-3 relative and passed (page ${r.rows[q].page}, R ${r.rows[q].R}, tol ${r.rows[q].tol})`);
     }
     const one = pageAt(s);
@@ -176,6 +179,32 @@ test('(5) at x1 no row is looser than the former absolute tolerance', { skip: RS
   for (const [q, old] of Object.entries(OLD)) {
     if (!r.rows[q]) bad.push(`${q}: no row`);
     else if (!(r.rows[q].tol <= old)) bad.push(`${q}: tol ${r.rows[q].tol} > former ${old}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+// Review follow-up (Codex): other networks and far scales. tau^2 = 0 (no root to solve), df = 0 (n = p: no AIC
+// comparison, z intervals from netmeta), and the 7-contrast network at x1e-150 and x1e150, where the SE unit is
+// computed without squaring a raw SE.
+const HOMOG = [['A', 'B', 0.3, 0.2], ['A', 'C', 0.6, 0.2], ['B', 'C', 0.2, 0.3], ['A', 'B', 0.4, 0.25]]
+  .map(([trtA, trtB, yi, sei]) => ({ trtA, trtB, yi, sei }));
+const TREE = [['A', 'B', 0.3, 0.2], ['A', 'C', 0.6, 0.25]].map(([trtA, trtB, yi, sei]) => ({ trtA, trtB, yi, sei }));
+test('(6) MATCH for tau^2 = 0 and df = 0 networks at x1e-8, x1, x1e8, and the main network at x1e-150 and x1e150', { skip: RSKIP }, () => {
+  const bad = [], cases = [];
+  for (const [name, rows] of [['tau2 = 0', HOMOG], ['df = 0', TREE]]) {
+    const fit = ctx.AlmMultiplicativeNMA.fit(rows.map(r => ({ ...r })), ['A', 'B', 'C']);
+    assert.notEqual(fit.ok, false, fit.error);
+    if (name === 'tau2 = 0') assert.equal(fit.additive.tau2, 0);
+    else assert.equal(fit.df, 0);
+    for (const s of SCALES) cases.push([`${name} x${s}`, state(s, false, pageAt(s, fit), rows, ['A', 'B', 'C'])]);
+  }
+  for (const s of [1e-150, 1e150]) cases.push([`7 contrasts x${s}`, state(s)]);
+  for (const [name, st] of cases) {
+    const r = runR(script(st));
+    if (!(r.verdict && /^MATCH (\d+)\/\1$/.test(r.verdict))) {
+      const failed = Object.entries(r.rows).filter(([, x]) => !x.ok).map(([q, x]) => `${q} (page ${x.page}, R ${x.R}, tol ${x.tol})`);
+      bad.push(`${name}: ${r.verdict}; failed rows: ${failed.join('; ') || r.out}`);
+    }
   }
   assert.deepEqual(bad, []);
 });
