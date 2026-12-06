@@ -18,6 +18,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const root = new URL('../../../../', import.meta.url);
 const ref = JSON.parse(readFileSync(new URL('tests/fixtures/b4-multiplicative-nma-pivot-reference.json', root), 'utf8'));
@@ -256,19 +258,20 @@ test('(5) the reference link is a property of a component, not of one parameter 
   assert.equal(bad.length, 0, bad.join('\n'));
 });
 
-// Codex review round 5 of PR #827: weights near the top of the double range (SE 1e-154: weight 1e308) are finite and
-// the matrix [[1e308, -1], [-1, 1e308]] is well-conditioned, but summing a component's rows overflowed to Infinity and
-// NaN, which refused it as "singular". Main fits it (B = C = 0, Q = 0). Same with SEs 1e-146, 1e-146, 1e8 at x1e-8.
-test('(5) weights near the top of the double range: the connectivity sums do not overflow (Codex round 5)', () => {
+// Codex review round 5 of PR #827: weights near the top of the double range (SE 1e-154: weight 1e308). Main fits
+// [[1e308, -1], [-1, 1e308]] at x1 (B = C = 0, Q = 0); so does the page, and at x2^-k while the weights stay finite.
+// An input that cannot be rescaled to smallest weight in [0.5, 2) without a weight overflowing (SEs 1e-146 beside 1e8)
+// has no main behaviour to reproduce: it is refused BY NAME (SE range), never as "singular" and never fitted.
+test('(5) weights near the top of the double range (Codex round 5)', () => {
   const bad = [];
-  const cases = [[[1e-154, 1e-154, 1], [1]], [[1e-146, 1e-146, 1e8], [1e-8, 1, 1e8]]];
-  for (const [ses, scales] of cases) for (const s of scales) {
-    const rows = [{ trtA: 'A', trtB: 'B', yi: 0, sei: ses[0] * s }, { trtA: 'A', trtB: 'C', yi: 0, sei: ses[1] * s },
-      { trtA: 'B', trtB: 'C', yi: 0, sei: ses[2] * s }];
-    const f = N.AlmMultiplicativeNMA.fit(rows, ['A', 'B', 'C']);
-    if (!f.ok) { bad.push(`SEs ${ses} x${s} refused: ${f.error}`); continue; }
-    if (f.effects.B.estimate !== 0 || f.effects.C.estimate !== 0) bad.push(`SEs ${ses} x${s}: B ${f.effects.B.estimate}, C ${f.effects.C.estimate}`);
+  const tri = (a, b, c) => [{ trtA: 'A', trtB: 'B', yi: 0, sei: a }, { trtA: 'A', trtB: 'C', yi: 0, sei: b }, { trtA: 'B', trtB: 'C', yi: 0, sei: c }];
+  for (const k of [0, 1, 2, 8]) {
+    const s = 2 ** k, f = N.AlmMultiplicativeNMA.fit(tri(1e-154 * s, 1e-154 * s, s), ['A', 'B', 'C']);
+    if (!f.ok) bad.push(`x2^${k} refused: ${f.error}`);
+    else if (f.effects.B.estimate !== 0 || f.effects.C.estimate !== 0 || f.Q !== 0) bad.push(`x2^${k}: B ${f.effects.B.estimate}, C ${f.effects.C.estimate}`);
   }
+  const g = N.AlmMultiplicativeNMA.fit(tri(1e-146, 1e-146, 1e8), ['A', 'B', 'C']);
+  if (g.ok || !/double-precision range/.test(g.error)) bad.push(`SEs 1e-146, 1e-146, 1e8: ${g.ok ? 'FITTED' : g.error}`);
   assert.equal(bad.length, 0, bad.join('\n'));
 });
 
@@ -297,6 +300,93 @@ test('(4) one study 1e5 times more precise than the rest: fitted at every scale,
     const f = N.AlmMultiplicativeNMA.fit(rows0.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), trts);
     if (!f.ok) { bad.push(`x${s} refused: ${f.error}`); continue; }
     for (const t of trts.slice(1)) compare(bad, `x${s} ${t} estimate / s`, f.effects[t].estimate / s, f1.effects[t].estimate, 1e-8);
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
+
+// ---------------------------------------------------------------- (6) unit invariance: the PR #827 scope
+// The bug is that the page was not unit-invariant (fitted at x1, refused at x1e8). The fix target is: behave at every scale
+// exactly as origin/main behaves on the input rescaled (by a power of two) so that its smallest sampling weight is in
+// [0.5, 2). Ill-conditioning beyond main's own behaviour there is out of scope (main fits some such inputs inaccurately).
+//  (i)  inputs whose smallest sampling weight is in [0.5, 2): fit/refuse and EVERY output identical to main (e3263d40);
+//  (ii) the same inputs with effects and SEs x 2^k: the same decision, and every output exactly the x1 output scaled;
+//  (iii) agy round 5 #1 (heavy pairs C-D and E-F hung off B; main refuses it at x1): refused at every scale.
+const MAIN_SHA = 'e3263d40';
+let MAIN = null, mainSkip = false;
+try {
+  const src = execFileSync('git', ['show', `${MAIN_SHA}:shared/multiplicative-nma.js`], { cwd: fileURLToPath(root), encoding: 'utf8' });
+  const ctx = { console }; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
+  vm.runInContext(readFileSync(new URL('shared/ma-core.js', root), 'utf8'), ctx);
+  vm.runInContext(src, ctx);
+  MAIN = ctx.AlmMultiplicativeNMA;
+} catch (e) { mainSkip = `origin/main ${MAIN_SHA} not readable with git show (needs full history): ${e.message}`; }
+
+function corpus(nWanted) {
+  let seed = 4242; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const T = ['A', 'B', 'C', 'D', 'E'], out = [];
+  while (out.length < nWanted) {
+    const spread = [0, 4, 10, 20, 34][Math.floor(rnd() * 5)];
+    const se = () => Math.pow(2, -Math.floor(rnd() * (spread + 1))) * (0.71 + rnd() * 0.7);
+    const perm = T.slice().sort(() => rnd() - 0.5), rows = [], chain = rnd() < 0.9;
+    for (let i = 1; i < perm.length; i++) if (chain || rnd() < 0.7) rows.push({ trtA: perm[i - 1], trtB: perm[i], yi: Math.round(rnd() * 100) / 100, sei: se() });
+    for (let e = 0; e < Math.floor(rnd() * 5); e++) { const a = T[Math.floor(rnd() * 5)], b = T[Math.floor(rnd() * 5)]; if (a !== b) rows.push({ trtA: a, trtB: b, yi: Math.round(rnd() * 100) / 100, sei: se() }); }
+    const wmin = Math.min(...rows.map(r => 1 / (r.sei * r.sei)));
+    if (rows.length && wmin >= 0.5 && wmin < 2) out.push({ rows, trts: T });
+  }
+  return out;
+}
+const CORPUS = corpus(1500);   // ill-conditioned (SE spread up to 2^34) and some disconnected networks
+
+test('(6i) smallest sampling weight in [0.5, 2): every decision and every output identical to origin/main', { skip: mainSkip }, () => {
+  const bad = [];
+  const nets = CORPUS.concat(['four', 'three'].map(name => ({ rows: rowsOf(ref.networks[name], 1), trts: refCase(name, 1).treatments })));
+  let fitted = 0;
+  for (const c of nets) {
+    const h = N.AlmMultiplicativeNMA.fit(c.rows, c.trts), m = MAIN.fit(c.rows, c.trts);
+    if (h.ok && m.ok) fitted++;
+    // disconnected networks are refused structurally; main's rounding-error pivot fitted some of them (meaningless output)
+    if (!h.ok && /singular/.test(h.error) && m.ok && !connectedRows(c.rows, c.trts)) continue;
+    if (JSON.stringify(h) !== JSON.stringify(m)) bad.push(JSON.stringify(c.rows).slice(0, 160));
+  }
+  assert.ok(fitted > 500, `only ${fitted} of ${nets.length} fitted`);
+  assert.equal(bad.length, 0, `${bad.length} of ${nets.length} differ from main:\n  ` + bad.slice(0, 5).join('\n  '));
+});
+
+function connectedRows(rows, trts) {
+  const parent = Object.fromEntries(trts.map(t => [t, t]));
+  const find = a => (parent[a] === a ? a : (parent[a] = find(parent[a])));
+  for (const r of rows) parent[find(r.trtA)] = find(r.trtB);
+  return trts.every(t => find(t) === find(trts[0]));
+}
+
+test('(6ii) effects and SEs x 2^k: the same decision and exactly the x1 outputs scaled', () => {
+  const bad = [];
+  const same = (a, b, what) => { if (!Object.is(a, b)) bad.push(`${what}: ${a} vs ${b}`); };
+  for (const c of CORPUS.slice(0, 600)) {
+    const f1 = N.AlmMultiplicativeNMA.fit(c.rows, c.trts);
+    for (const k of [-20, -3, 3, 20]) {
+      const s = 2 ** k, fk = N.AlmMultiplicativeNMA.fit(c.rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), c.trts);
+      if (f1.ok !== fk.ok) { bad.push(`x2^${k}: ok ${fk.ok} vs x1 ${f1.ok}`); continue; }
+      if (!f1.ok) { same(fk.error, f1.error, 'error'); continue; }
+      for (const t of c.trts) for (const q of ['estimate', 'se', 'seFE', 'ciLo', 'ciHi']) same(fk.effects[t][q] / s, f1.effects[t][q], `x2^${k} ${t} ${q}`);
+      for (const q of ['Q', 'df', 'phi', 'I2', 'prefer']) same(fk[q], f1[q], `x2^${k} ${q}`);
+      same(fk.additive.tau2 / (s * s), f1.additive.tau2, `x2^${k} tau2`);
+      if (f1.aicDiff !== null && !(Math.abs(fk.aicDiff - f1.aicDiff) <= 1e-9 * Math.max(1, Math.abs(f1.aicDiff)))) bad.push(`x2^${k} aicDiff ${fk.aicDiff} vs ${f1.aicDiff}`);
+    }
+  }
+  assert.equal(bad.length, 0, `${bad.length} differences:\n  ` + bad.slice(0, 8).join('\n  '));
+});
+
+test('(6iii) agy round 5 #1 (heavy pairs C-D, E-F hung off B): refused at every scale, as main refuses it at x1', { skip: mainSkip }, () => {
+  const rows = [{ trtA: 'A', trtB: 'B', yi: 0.1, sei: 0.3 }, { trtA: 'C', trtB: 'D', yi: 0.2, sei: 1e-10 },
+    { trtA: 'B', trtB: 'C', yi: 0.3, sei: 0.9 }, { trtA: 'B', trtB: 'D', yi: 0.4, sei: 1.1 },
+    { trtA: 'E', trtB: 'F', yi: 0.5, sei: 1.1e-10 }, { trtA: 'B', trtB: 'E', yi: 0.6, sei: 0.9 }, { trtA: 'B', trtB: 'F', yi: 0.7, sei: 1.1 }];
+  const T = ['A', 'B', 'C', 'D', 'E', 'F'];
+  assert.equal(MAIN.fit(rows, T).ok, false, 'main refuses it at x1');
+  const bad = [];
+  for (const s of [1e-8, 2 ** -26, 1, 2 ** 26, 1e8]) {
+    const f = N.AlmMultiplicativeNMA.fit(rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), T);
+    if (f.ok) bad.push(`x${s}: FITTED (Q ${f.Q})`);
   }
   assert.equal(bad.length, 0, bad.join('\n'));
 });

@@ -204,3 +204,32 @@ def test_r_tau2_root_is_relative_to_the_root_not_the_bracket(case):
     assert rr.returncode == 0, rr.stdout + rr.stderr
     last = [l for l in rr.stdout.splitlines() if l.startswith(("MATCH", "MISMATCH"))]
     assert last and re.fullmatch(r"MATCH (\d+)/\1", last[-1]), rr.stdout
+
+
+# agy review round 5 of PR #827: with a root near 0 (page tau^2 ~ 1e-61; in R, Q(t) <= df already for every
+# representable t), tau2_pm halved its bracket into the subnormal range, tol = 4 * eps * hi underflowed to 0 and
+# uniroot stopped with "invalid 'tol' value" -- no verdict at all. The script must run to a verdict (MATCH).
+GEN_TINY = GEN.split("const out = {")[0] + r"""
+const out = { tiny_tau2: mk([["S1","A","B",0,1e-150],["S2","A","B",1e-150 * Math.SQRT2 * (1 + 1e-12),1e-150],["S3","A","B",1,1]],
+  [["study","age"],["S1",50],["S2",60],["S3",70]], { age: 60 }, ["A","B"], true) };
+if (!out.tiny_tau2.result.ok) throw new Error("refused: " + out.tiny_tau2.result.error);
+out.tau2 = out.tiny_tau2.result.source.tau2; out.tiny_tau2 = R.buildScript(out.tiny_tau2);
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(not HAVE_R, reason="Rscript not found (set RSCRIPT)")
+def test_r_tau2_root_near_zero_does_not_underflow_the_tolerance():
+    if not _has_metafor():
+        pytest.skip("metafor not installed for this Rscript (set R_LIBS)")
+    r = subprocess.run([NODE, "-e", GEN_TINY], capture_output=True, text=True, timeout=60, cwd=str(ROOT))
+    assert r.returncode == 0, r.stdout + r.stderr
+    o = json.loads(r.stdout.strip().splitlines()[-1])
+    assert 0 < o["tau2"] < 1e-50, o["tau2"]
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "check.R"
+        f.write_text(o["tiny_tau2"], encoding="utf-8")
+        rr = subprocess.run([RSCRIPT, "--vanilla", str(f)], capture_output=True, text=True, timeout=300)
+    assert rr.returncode == 0, rr.stdout + rr.stderr
+    last = [l for l in rr.stdout.splitlines() if l.startswith(("MATCH", "MISMATCH"))]
+    assert last and re.fullmatch(r"MATCH (\d+)/\1", last[-1]), rr.stdout
