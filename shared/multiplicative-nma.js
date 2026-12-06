@@ -96,14 +96,15 @@
   // Every basic parameter must be linked to the reference in the matrix that is actually inverted. A disconnected
   // design is singular EXACTLY, so it is refused structurally rather than by a pivot test, which sees only rounding
   // error (the absolute 1e-14 pivot accepted some disconnected networks at ordinary scale).
-  // A = the computed X'WX. Links between basic parameters are its nonzero off-diagonal entries. The link to the
-  // reference is each row's ground term: in exact arithmetic the row sum of A, r_j = A[j][j] + sum_k A[j][k], equals
-  // g_j, the summed weight of j's contrasts against the reference. The COMPUTED row sum r_j (summed exactly enough by
-  // a compensated sum) is the ground the inverted matrix actually carries, whatever rounding did to the diagonal and
-  // the off-diagonals together. j is linked to the reference iff that carried ground is g_j to within less than g_j:
-  // |r_j - g_j| < g_j. A bridge rounded away (weight 1e-304 beside ~1e16, or weight-1 rows added after a weight of
-  // 2^54) leaves r_j as pure rounding residue and is refused (agy review B2); losses shared by the diagonal and an
-  // off-diagonal cancel in r_j and do not cut a surviving link (Codex review rounds 2 and 3). No tolerance or unit.
+  // A = the computed X'WX. Links between basic parameters are its nonzero off-diagonal entries; they split the
+  // parameters into components. A component's link to the reference is its total ground: for the constant vector 1_C
+  // on component C, 1_C' A 1_C = R_C, the sum of A's rows over C. In exact arithmetic R_C = G_C, the summed weight of
+  // C's contrasts against the reference, and R_C is exactly the curvature of the computed matrix in the direction a
+  // disconnected C would leave flat. C is linked iff the computed R_C (compensated sum) carries G_C to within less
+  // than G_C: |R_C - G_C| < G_C. A bridge rounded away (weight 1e-304 beside ~1e16, or weight-1 rows added after a
+  // weight of 2^54) leaves R_C as residue and is refused (agy review B2). Losses shared by a diagonal and an
+  // off-diagonal cancel in the row sums, and rounding that moves ground between parameters of one component
+  // cancels in R_C, so neither cuts a surviving link (Codex review rounds 2-4). No tolerance or unit enters.
   function _sumNeumaier(xs) {
     var s = 0, c = 0;
     for (var i = 0; i < xs.length; i++) {
@@ -114,23 +115,25 @@
     return s + c;
   }
   function _connected(A, X, w) {
-    var n = X.length, p = A.length, parent = new Array(p + 1), i, j, k;
-    for (i = 0; i <= p; i++) parent[i] = i;                 // node p = the reference treatment
+    var n = X.length, p = A.length, parent = new Array(p), i, j, k;
+    for (i = 0; i < p; i++) parent[i] = i;
     function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
     for (j = 0; j < p; j++) for (k = j + 1; k < p; k++) if (A[j][k] !== 0) parent[find(k)] = find(j);
+    var rowTerms = {}, groundTerms = {};
     for (j = 0; j < p; j++) {
-      var ground = [];
-      for (i = 0; i < n; i++) {
-        if (X[i][j] === 0) continue;
-        var nz = 0;
-        for (k = 0; k < p; k++) if (X[i][k] !== 0) nz++;
-        if (nz === 1) ground.push(w[i]);                     // a contrast against the reference
-      }
-      if (!ground.length) continue;
-      var g = _sumNeumaier(ground), r = _sumNeumaier(A[j]);
-      if (Math.abs(r - g) < g) parent[find(j)] = find(p);
+      var c = find(j);
+      rowTerms[c] = (rowTerms[c] || []).concat(A[j]);
+      if (!groundTerms[c]) groundTerms[c] = [];
     }
-    for (i = 0; i < p; i++) if (find(i) !== find(p)) return false;
+    for (i = 0; i < n; i++) {
+      var nz = [];
+      for (k = 0; k < p; k++) if (X[i][k] !== 0) nz.push(k);
+      if (nz.length === 1) groundTerms[find(nz[0])].push(w[i]);   // a contrast against the reference
+    }
+    for (var key in rowTerms) {
+      var G = _sumNeumaier(groundTerms[key]), R = _sumNeumaier(rowTerms[key]);
+      if (!(G > 0 && Math.abs(R - G) < G)) return false;
+    }
     return true;
   }
 
