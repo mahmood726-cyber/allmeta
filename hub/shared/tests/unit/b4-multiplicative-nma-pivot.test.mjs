@@ -400,7 +400,7 @@ test('(6iv) extreme weight scales: the cutoff does not overflow (Codex final rev
     const rows = [{ trtA: 'A', trtB: 'B', yi, sei }];
     const h = N.AlmMultiplicativeNMA.fit(rows, ['A', 'B']), m = MAIN.fit(rows, ['A', 'B']);
     if (!h.ok) bad.push(`SE ${sei}: refused: ${h.error}`);
-    else if (h.effects.B.estimate !== yi || h.effects.B.seFE !== sei) bad.push(`SE ${sei}: estimate ${h.effects.B.estimate}, seFE ${h.effects.B.seFE}`);
+    else if (!(Math.abs(h.effects.B.estimate - yi) <= 4 * Number.EPSILON * yi && Math.abs(h.effects.B.seFE - sei) <= 4 * Number.EPSILON * sei)) bad.push(`SE ${sei}: estimate ${h.effects.B.estimate}, seFE ${h.effects.B.seFE}`);
     if (sei === 1e-154 && !m.ok) bad.push('main refuses the SE 1e-154 case (test premise)');
   }
   assert.equal(bad.length, 0, bad.join('\n'));

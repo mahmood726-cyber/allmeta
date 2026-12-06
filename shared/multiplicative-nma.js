@@ -51,18 +51,11 @@
     for (var i = 0; i < n; i++) I[i][i] = 1;
     return I;
   }
-  // Gauss-Jordan inverse with partial pivoting. The pivot cutoff is origin/main's 1e-14 expressed in the units of the
-  // weights: tol = 1e-14 * s, with s the weight-unit scale from _weightScaleExp (an exact power of four, 1 whenever the
-  // smallest sampling weight is in [0.5, 2)). The former absolute 1e-14 was in weight units, 1 / (effect units)^2, so
-  // the same network was fitted at x1 and refused as "singular" at x1e8 (every entry ~1e-16): the page was not unit-
-  // invariant. With tol scaled by s, inputs whose smallest weight is in [0.5, 2) behave exactly as on main (same
-  // cutoff, same arithmetic), and scaling effects and SEs by 2^k scales s by exactly 4^-k, so fit/refuse decisions
-  // and outputs scale exactly. s comes from the SMALLEST weight so that one very precise study cannot inflate the
-  // cutoff. Ill-conditioning beyond main's behaviour at x1 is out of scope here.
+  // Gauss-Jordan inverse with partial pivoting, origin/main's absolute 1e-14 pivot cutoff. It is only ever applied to
+  // a RESCALED problem (see _rescaleExp below), which is what makes the page unit-invariant.
   // Test: hub/shared/tests/unit/b4-multiplicative-nma-pivot.test.mjs.
-  function inverse(A, tol) {
-    var n = A.length, M = new Array(n), i;
-    if (!(tol > 0)) tol = 1e-14;
+  function inverse(A) {
+    var n = A.length, M = new Array(n), i, tol = 1e-14;
     for (i = 0; i < n; i++) M[i] = A[i].slice().concat(identity(n)[i]);
     for (var c = 0; c < n; c++) {
       var pivRow = c;
@@ -82,14 +75,16 @@
     for (var ii = 0; ii < n; ii++) for (var jj = 0; jj < n; jj++) inv[ii][jj] = M[ii][n + jj];
     return inv;
   }
-  // Weight-unit scale of a DATASET: 4^k such that its smallest sampling weight 1/max(v) lies in [4^k / 2, 2 * 4^k).
-  // Every fit of one dataset (fixed effect and each tau2 the Paule-Mandel search tries) uses this one cutoff, exactly
-  // as main used its constant 1e-14, so an input whose smallest sampling weight is in [0.5, 2) is decided and computed
-  // exactly as on main, and any input is decided as main decides it after rescaling effects and SEs by the power of
-  // two that brings that weight into [0.5, 2). Exact: the exponent is found by comparison with exact powers of two, so
-  // scaling effects and SEs by 2^k scales s by exactly 4^-k. Returned as its base-2 exponent 2k, because 4^k itself
-  // overflows for a smallest weight >= 2^1023 (Codex final review); apply it with _mul2.
-  function _weightScaleExp(v) {
+  // Unit invariance (PR #827). origin/main's arithmetic -- the 1e-14 pivot cutoff above in particular -- is in the units
+  // of the data: the same network was fitted at x1 and refused as "singular" at x1e8. The page now computes every fit
+  // of a dataset on the dataset RESCALED by the power of two that brings its smallest sampling weight 1/max(v) into
+  // [0.5, 2): sampling variances (and tau2) x 2^e2, effects x 2^(e2/2), with e2 even. That is exactly main's arithmetic
+  // when the smallest weight is already in [0.5, 2) (e2 = 0: every product is by 1), and every result is scaled back by
+  // an exact power of two, so effects and SEs x 2^k give exactly the x1 results scaled (up to the last bits of values
+  // that land in the subnormal range). Rescaling also keeps X'WX, the log-likelihood and the tau2 search inside the
+  // double range at extreme units (weights near 1e308 whose sum overflowed). Ill-conditioning beyond main's behaviour
+  // on the rescaled input is out of scope. Returns e2 (0 when the variances are not usable).
+  function _rescaleExp(v) {
     var vmax = 0;
     for (var i = 0; i < v.length; i++) if (v[i] > vmax) vmax = v[i];
     var wmin = 1 / vmax;
@@ -98,7 +93,7 @@
     if (Math.pow(2, e) > wmin) e--;
     if (Math.pow(2, e + 1) <= wmin) e++;
     var k = Math.floor((e + 1) / 2);                       // wmin in [2^(2k-1), 2^(2k+1))
-    return 2 * k;
+    return 2 * k;                                           // v x 2^(2k) puts wmin in [0.5, 2)
   }
   // x * 2^e in two exact steps, so neither factor overflows or underflows on its own.
   function _mul2(x, e) {
@@ -132,31 +127,35 @@
   }
 
   function _fitWLS(X, y, v, tau2) {
+    var e2 = _rescaleExp(v);
+    if (e2 === 0) return _fitWLSmain(X, y, v, tau2);
+    var h = e2 / 2, vN = v.map(function (x) { return _mul2(x, e2); }), yN = y.map(function (x) { return _mul2(x, h); });
+    var r = _fitWLSmain(X, yN, vN, _mul2(tau2, e2));
+    return {
+      beta: r.beta.map(function (x) { return _mul2(x, -h); }),
+      cov: r.cov.map(function (row) { return row.map(function (x) { return _mul2(x, -e2); }); }),
+      Q: r.Q, w: r.w.map(function (x) { return _mul2(x, e2); }), n: r.n, p: r.p,
+    };
+  }
+  // origin/main's weighted least squares, applied to the rescaled problem.
+  function _fitWLSmain(X, y, v, tau2) {
     var n = y.length, p = X[0].length, i, j, k;
     var w = new Array(n);
     for (i = 0; i < n; i++) {
       w[i] = 1 / (v[i] + tau2);
-      // A weight of 0 or Infinity is not a contrast the model can use (the variance overflowed or underflowed):
-      // refuse it by name rather than let it count as a link or drop it silently.
+      // A weight of 0 or Infinity in the rescaled problem: the SEs span more than the double-precision range (or a
+      // variance over/underflowed). Refuse it by name rather than let it count as a link or drop it silently.
       if (!(w[i] > 0 && w[i] < Infinity))
-        throw new Error("contrast " + (i + 1) + ": sampling variance " + v[i] + (tau2 ? " + tau2 " + tau2 : "") +
-          " is outside the double-precision range (weight " + w[i] + "); rescale the effects and SEs");
+        throw new Error("contrast " + (i + 1) + ": its sampling variance is outside the double-precision range beside the others" +
+          " (the SEs span more than ~1e154); check the SEs");
     }
     if (!_connected(X)) throw new Error("singular network design (is the network connected?)");
-    // The cutoff below is main's 1e-14 applied to the input rescaled so that its smallest sampling weight is in
-    // [0.5, 2). If that rescaled input is not representable (a sampling weight would overflow: the SEs span more than
-    // the double-precision range, e.g. a bridge with SE 1e152 beside SEs of 1e-8), there is no main behaviour to
-    // reproduce and the input is refused by name rather than fitted on rounding residue.
-    var se2 = _weightScaleExp(v);                          // s = 2^se2
-    for (i = 0; i < n; i++) if (!(_mul2(1 / v[i], -se2) < Infinity))
-      throw new Error("contrast " + (i + 1) + ": sampling variance " + v[i] + " is too small beside the largest (" +
-        _mul2(1, -se2) + "): the SEs span more than the double-precision range; check the SEs");
     var XtWX = zeros(p, p), XtWy = new Array(p).fill(0);
     for (i = 0; i < n; i++) for (j = 0; j < p; j++) {
       XtWy[j] += X[i][j] * w[i] * y[i];
       for (k = 0; k < p; k++) XtWX[j][k] += X[i][j] * w[i] * X[i][k];
     }
-    var cov = inverse(XtWX, _mul2(1e-14, se2));
+    var cov = inverse(XtWX);
     var beta = matVec(cov, XtWy);
     var Q = 0;
     for (i = 0; i < n; i++) {
@@ -174,6 +173,12 @@
   // closed after 60 doublings was returned as if it were the root.)
   // Test: hub/shared/tests/unit/b4-transported-nma-pm.test.mjs.
   function _tau2_PM(X, y, v) {
+    var e2 = _rescaleExp(v);                                // solved on the rescaled problem (see _rescaleExp)
+    if (e2 === 0) return _tau2_PMmain(X, y, v);
+    var h = e2 / 2;
+    return _mul2(_tau2_PMmain(X, y.map(function (x) { return _mul2(x, h); }), v.map(function (x) { return _mul2(x, e2); })), -e2);
+  }
+  function _tau2_PMmain(X, y, v) {
     var n = y.length, p = X[0].length, df = Math.max(1, n - p);
     var Qat = function (t2) { return _fitWLS(X, y, v, t2).Q; };
     var q0 = Qat(0);
@@ -204,7 +209,9 @@
     for (i = 0; i < n; i++) {
       var fit = 0; for (j = 0; j < p; j++) fit += X[i][j] * beta[j];
       var vi = varOf(i);
-      ll += -0.5 * (Math.log(TWO_PI * vi) + (y[i] - fit) * (y[i] - fit) / vi);
+      // log(2 pi v), split only when the product would overflow (v > MAX_VALUE / 2 pi): bit-identical to main otherwise
+      var tpv = TWO_PI * vi, lg = tpv < Infinity ? Math.log(tpv) : Math.log(TWO_PI) + Math.log(vi);
+      ll += -0.5 * (lg + (y[i] - fit) * (y[i] - fit) / vi);
     }
     return ll;
   }
