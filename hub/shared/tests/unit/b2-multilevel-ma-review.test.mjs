@@ -112,3 +112,20 @@ test('CSV upload: an effect of exactly 0 and a quoted study name with a comma ar
   assert.doesNotMatch(h.els.get('body').innerHTML, /null/, 'a missing label is blank, not "null"');
 });
 
+// ---------------- 5. R gaps: prediction interval, Q_E, I2 by level ----------------
+for (const name of ['konstantopoulos2011', 'default_example']) {
+  test(`REML extras match metafor (${name}): predict() PI, Q_E test, I2 by level`, () => {
+    const h = harness(CASES[name]), r = h.results, ref = R[name];
+    assert.equal(r.k, ref.k); assert.equal(r.J, ref.J);
+    close(r.mu, ref.mu, 'mu'); close(r.seMu, ref.se, 'se');
+    close(r.pi_lb_z, ref.piLo, 'pi_lb (z, metafor predict)'); close(r.pi_ub_z, ref.piHi, 'pi_ub (z)');
+    close(r.pi_lb_t, ref.piLoT, 'pi_lb (t, J-1 df)'); close(r.pi_ub_t, ref.piHiT, 'pi_ub (t)');
+    close(r.QE, ref.QE, 'QE'); assert.equal(r.QE_df, ref.QEdf);
+    assert.ok(Math.abs(r.QE_p - ref.QEp) <= 1e-9 + 1e-6 * ref.QEp, `QE_p: app ${r.QE_p} vs R ${ref.QEp}`);
+    close(r.reml_I2_between, ref.I2Between, 'I2 between'); close(r.reml_I2_within, ref.I2Within, 'I2 within');
+    close(r.reml_I2_total, ref.I2Total, 'I2 total');
+    const s = h.els.get('summary').innerHTML;
+    assert.match(s, /prediction interval/i); assert.match(s, /Q<sub>E<\/sub>|Q_E|QE/);
+    assert.ok(s.includes(r.pi_lb_z.toFixed(3)) && s.includes(r.QE.toFixed(2)), 'shown in the REML table');
+  });
+}
