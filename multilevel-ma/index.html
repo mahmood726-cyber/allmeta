@@ -148,7 +148,8 @@
 
     // B2/B1: strict parsing. A number must be the whole field ("0.4abc" is refused, not read as 0.4).
     // Comma-separated rows are refused when they look like a decimal comma (or a comma inside the
-    // study name): an integer effect followed by a numeric fourth field. Rows separated by ";" or a
+    // study name): an integer effect followed by a numeric fourth field, or an integer SE followed
+    // by a fourth field of digits only ("1, 0.5, 1,25" is not SE = 1 with label "25"). Rows separated by ";" or a
     // tab may use a decimal comma. Every refused line is reported by number, never dropped silently.
     var STRICT_NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
     function strictNum(s) { return STRICT_NUM.test(s) ? Number(s) : NaN; }
@@ -163,7 +164,8 @@
         var te = strictNum(eff), se = strictNum(seTxt), why = null;
         if (parts.length < 3) why = 'needs at least 3 columns (study, effect, SE)';
         else if (!study) why = 'no study label';
-        else if (!semi && parts.length >= 4 && /^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3]))
+        else if (!semi && parts.length >= 4 && ((/^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3])) ||
+            (/^\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))))
           why = 'looks like a decimal comma or a comma inside the study name (use "." for decimals, or separate fields with ";")';
         else if (!Number.isFinite(te)) why = 'effect is not a number';
         else if (!Number.isFinite(se) || se <= 0) why = 'SE is not a positive number';
