@@ -79,7 +79,7 @@
       </label>
       <div class="grid-2">
         <label><span>Iterations</span><input id="iter" type="number" step="1000" min="1000" value="10000" aria-label="Burn-in"></label>
-        <label><span>Burn-in</span><input id="burn" type="number" step="500" min="100" value="2000" aria-label="Burn"></label>
+        <label><span>Burn-in</span><input id="burn" type="number" step="500" min="500" value="2000" aria-label="Burn"></label>
       </div>
       <div class="grid-2">
         <label><span>τ prior scale</span><input id="tau-prior" type="number" step="0.1" min="0.01" value="1" aria-label="Chains"><span class="hint">Half-normal SD.</span></label>
@@ -256,6 +256,20 @@
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
+    // [B6] Settings are read exactly or refused. parseInt read a blank burn-in as NaN (no draw kept,
+    // yet "Done." over a table of dashes that the export carried), threw on blank or 0 chains, read
+    // "2.5" chains as 2 and accepted a negative burn-in. gibbs() adapts the τ step size during its
+    // first 500 iterations, so a burn-in below 500 would keep draws from a changing kernel.
+    function settingsError() {
+      const whole = id => { const t = String(document.getElementById(id).value == null ? "" : document.getElementById(id).value).trim();
+        return /^\d+$/.test(t) ? Number(t) : NaN; };
+      const iter = whole("iter"), burn = whole("burn"), chains = whole("chains");
+      if (!(iter >= 1000)) return "Iterations must be a whole number of at least 1000.";
+      if (!(burn >= 500)) return "Burn-in must be a whole number of at least 500 (the τ step size adapts during the first 500 iterations, and those draws are discarded).";
+      if (!(chains >= 1 && chains <= 4)) return "Chains must be a whole number from 1 to 4.";
+      return "";
+    }
+
     async function run() {
       const rows = parse(document.getElementById("src").value);
       const iter = parseInt(document.getElementById("iter").value, 10);
@@ -276,6 +290,14 @@
 
       const btnRun = document.getElementById("btn-run");
       const resultsPanel = btnRun.closest(".panel").nextElementSibling;
+      const badSetting = settingsError();
+      if (badSetting) {
+        status.textContent = "Refused, nothing analysed: " + badSetting;
+        document.getElementById("body").innerHTML = "";
+        ["mu-density", "tau-density", "trace"].forEach(id => { const s = document.getElementById(id); if (s) s.innerHTML = ""; });
+        _lastMCMC = null; _rcheck = null;
+        return;
+      }
       btnRun.disabled = true;
       if (resultsPanel) resultsPanel.setAttribute("aria-busy", "true");
       status.textContent = "Sampling…";
