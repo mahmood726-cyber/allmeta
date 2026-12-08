@@ -25,10 +25,16 @@
     if (typeof require === "function") return require(path);
     throw new Error(name + " is not loaded");
   }
+  // 2x2 inverse. When the determinant over- or underflows (entries near 1e+-150 and beyond, which the fit now
+  // handles) it is formed on M / s, s = max |m_ij|; a finite normal determinant keeps the original operations.
   function inv2(M) {
     var d = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+    if (Number.isFinite(d) && Math.abs(d) >= 2.2250738585072014e-308) return [[M[1][1] / d, -M[0][1] / d], [-M[1][0] / d, M[0][0] / d]];
+    var s = Math.max(Math.abs(M[0][0]), Math.abs(M[0][1]), Math.abs(M[1][0]), Math.abs(M[1][1]));
+    if (!(s > 0 && Number.isFinite(s))) return null;
+    var a = M[0][0] / s, b = M[0][1] / s, c = M[1][0] / s, e = M[1][1] / s; d = a * e - b * c;
     if (!(Number.isFinite(d) && d !== 0)) return null;
-    return [[M[1][1] / d, -M[0][1] / d], [-M[1][0] / d, M[0][0] / d]];
+    return [[e / d / s, -b / d / s], [-c / d / s, a / d / s]];
   }
   function quad(a, M, b) { return a[0] * (M[0][0] * b[0] + M[0][1] * b[1]) + a[1] * (M[1][0] * b[0] + M[1][1] * b[1]); }
 
@@ -48,7 +54,7 @@
     for (var a = 0; a < 2; a++) {
       var sa = Math.sqrt(Math.abs(fit.muVcov[a][a]));
       if (!(Math.abs(mu[a] - fit.mu[a]) <= tol * Math.max(Math.abs(fit.mu[a]), sa))) return false;
-      for (var b = 0; b < 2; b++) if (!(Math.abs(V[a][b] - fit.muVcov[a][b]) <= tol * Math.sqrt(Math.abs(fit.muVcov[a][a] * fit.muVcov[b][b])))) return false;
+      for (var b = 0; b < 2; b++) if (!(Math.abs(V[a][b] - fit.muVcov[a][b]) <= tol * Math.sqrt(Math.abs(fit.muVcov[a][a])) * Math.sqrt(Math.abs(fit.muVcov[b][b])))) return false;
     }
     return true;
   }

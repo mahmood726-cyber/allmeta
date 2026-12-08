@@ -275,7 +275,8 @@
     for (var a = 0; a < 2; a++) {
       var sa = Math.sqrt(Math.abs(fit.muVcov[a][a]));
       if (!(Math.abs(g.mu[a] - fit.mu[a]) <= 1e-8 * Math.max(Math.abs(fit.mu[a]), sa))) return false;
-      for (var b = 0; b < 2; b++) if (!(Math.abs(g.C[a][b] - fit.muVcov[a][b]) <= 1e-8 * Math.sqrt(Math.abs(fit.muVcov[a][a] * fit.muVcov[b][b])))) return false;
+      // split roots: the product of two variances near 1e-160 underflows to a zero tolerance
+      for (var b = 0; b < 2; b++) if (!(Math.abs(g.C[a][b] - fit.muVcov[a][b]) <= 1e-8 * Math.sqrt(Math.abs(fit.muVcov[a][a])) * Math.sqrt(Math.abs(fit.muVcov[b][b])))) return false;
     }
     return true;
   }
