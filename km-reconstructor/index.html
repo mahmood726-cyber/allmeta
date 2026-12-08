@@ -150,6 +150,18 @@
       <div id="km-error" class="note" style="display:none"></div>
       <div class="note"><strong>How it works (Guyot method):</strong> the digitised coordinates are cleaned exactly as IPDfromKM's <code>preprocess</code> does (sorting, removal of isolated jumps, monotone survival, first/last point per time, (0, 1) prepended); then, interval by interval of the at-risk table, the number censored is iterated until the reconstructed number at risk at the next table time matches the table, with censoring spread evenly inside the interval and events taken from the survival drops. Inputs IPDfromKM refuses (fewer than 5 points, an inconsistent table) are refused here too. <strong>Earlier heuristic:</strong> Between each pair of adjacent digitized points this tool estimates events from the survival drop (d &asymp; n&middot;(1 &minus; S<sub>k</sub>/S<sub>k&minus;1</sub>)) and assigns the residual decrease in the at-risk count to censoring, so the reconstructed K-M tracks the digitized curve and the at-risk totals approximately follow the table. This is a <strong>simplified heuristic</strong>, not Guyot et al.'s full iterative product-limit reconciliation. The output is one row per subject (event time + event/censor indicator); always verify total events / median / log-rank p against the published trial.</div>
     </section>
+    <section class="panel" id="cmp-panel" aria-label="Two-arm comparison">
+      <h2>Two-arm comparison (as IPDfromKM <code>survreport</code>)</h2>
+      <div class="note" style="margin:0 0 .5rem">Reconstruct one arm and press <em>Set as arm 1</em>; enter the other arm's curve and at-risk table, Reconstruct, and press <em>Set as arm 2</em>. The page then reports what R <code>IPDfromKM::survreport(ipd1, ipd2, arms = 2)</code> reports, from the two reconstructed IPDs: the Cox hazard ratio of arm 2 versus arm 1 (<code>survival::coxph</code>, Efron ties) with its 95% CI and log HR (SE), the score test survreport prints as its "Logrank test p-value", and the <code>survival::survdiff</code> log-rank test. A stored arm stays until it is replaced or cleared; later reconstructions do not change it.</div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button type="button" id="cmp-set1" class="secondary">Set as arm 1</button>
+        <button type="button" id="cmp-set2" class="secondary">Set as arm 2</button>
+        <button type="button" id="cmp-clear" class="secondary">Clear arms</button>
+        <button type="button" id="cmp-export" class="secondary">Download two-arm IPD CSV</button>
+      </div>
+      <p id="cmp-arms" style="margin:.5rem 0 0">Arm 1: not set. Arm 2: not set.</p>
+      <div id="cmp-out" role="status" aria-live="polite" style="margin:.4rem 0 0"></div>
+    </section>
   </main>
   <footer>
     Guyot P, Ades AE, Ouwens MJNM, Welton NJ. Enhanced secondary analysis of survival data: reconstructing the data from published Kaplan-Meier survival curves. BMC Med Res Methodol 2012;12:9. <strong>Validation:</strong> with the default Guyot method the reconstructed event and censoring times equal R <code>IPDfromKM</code> 0.1.10 <code>getIPD()</code> (tolerance 1e-9) on IPDfromKM's own examples and on probe and random configurations (<code>km-reconstructor/tests/guyot_parity.test.cjs</code>); the median follows <code>survival::survfit</code>. This is agreement between two implementations of one algorithm: the output is pseudo-IPD, never IPD-level data.
@@ -157,6 +169,7 @@
   </footer>
   <script src="../shared/km-fusion-v1.js"></script>
   <script src="../shared/km-guyot-v1.js"></script>
+  <script src="km-compare.js"></script>
   <script>
     let IPD = [];
 
@@ -429,7 +442,44 @@
         curve_source: eff.src, reconstruction_tier: tierInfo ? tierInfo.tier : null, method: method };
     }
     var _lastKM = null;
-    window.__almLastKM = function () { return _lastKM; };
+    // results export: the current reconstruction, plus the two-arm comparison when both arms are set
+    window.__almLastKM = function () { return (_lastKM && CMP.result) ? Object.assign({}, _lastKM, { two_arm: CMP.result }) : _lastKM; };
+
+    // Two-arm comparison (IPDfromKM survreport, arms = 2): snapshots of two reconstructions, compared with km-compare.js
+    const CMP = { arms: [null, null], result: null };
+    function armLabel(a) { return a ? ("N " + a.ipd.length + ", " + a.events + " events, median " + fmt(a.median, 1) + " (" + a.method + ")") : "not set"; }
+    function setArm(k) {
+      const out = document.getElementById("cmp-out");
+      if (!_lastKM || _lastKM.refused || !IPD.length) {
+        if (out) out.textContent = "No current reconstruction to store as arm " + (k + 1) + ": fix the inputs and press Reconstruct.";
+        return;
+      }
+      CMP.arms[k] = { ipd: IPD.map(r => ({ time: r.time, event: r.event })), events: _lastKM.n_events, median: _lastKM.median_survival, method: _lastKM.method };
+      renderCompare();
+    }
+    function clearArms() { CMP.arms = [null, null]; renderCompare(); }
+    function p4(x) { return !Number.isFinite(x) ? "—" : (x < 1e-4 ? x.toExponential(2) : x.toFixed(4)); }
+    function renderCompare() {
+      const armsEl = document.getElementById("cmp-arms"), out = document.getElementById("cmp-out");
+      if (armsEl) armsEl.textContent = "Arm 1: " + armLabel(CMP.arms[0]) + ". Arm 2: " + armLabel(CMP.arms[1]) + ".";
+      CMP.result = null; window.__almKmCompare = null;
+      if (!CMP.arms[0] || !CMP.arms[1]) { if (out) out.textContent = ""; return; }
+      const r = AlmKmCompare.compare(CMP.arms[0].ipd, CMP.arms[1].ipd), c = r.cox, lr = r.logrank;
+      CMP.result = { n_arm1: r.n[0], n_arm2: r.n[1], estimable: c.estimable,
+        log_hr: c.estimable ? c.beta : null, se_log_hr: c.estimable ? c.se : null, hr: c.estimable ? c.hr : null,
+        hr_ci_lower: c.estimable ? c.lo : null, hr_ci_upper: c.estimable ? c.hi : null, wald_p: c.estimable ? c.waldP : null,
+        score_chisq: c.scoreChisq, score_p: c.scoreP, logrank_chisq: lr.chisq, logrank_p: lr.p,
+        observed: lr.observed, expected: lr.expected };
+      window.__almKmCompare = CMP.result;
+      if (!out) return;
+      out.textContent = (c.estimable
+        ? "Hazard ratio, arm 2 vs arm 1: " + c.hr.toFixed(3) + " (95% CI " + c.lo.toFixed(3) + " to " + c.hi.toFixed(3) + "); log HR " +
+          c.beta.toFixed(3) + " (SE " + c.se.toFixed(3) + "), Wald p " + p4(c.waldP) + ". "
+        : "Hazard ratio not estimable: one arm has no events (coxph's coefficient is infinite). ") +
+        "Score test (survreport's \"Logrank test p-value\"): p " + p4(c.scoreP) + ". Log-rank (survdiff): chi-square " +
+        (Number.isFinite(lr.chisq) ? lr.chisq.toFixed(3) : "—") + " on 1 df, p " + p4(lr.p) + "; observed / expected events " +
+        lr.observed[0] + " / " + lr.expected[0].toFixed(1) + " (arm 1), " + lr.observed[1] + " / " + lr.expected[1].toFixed(1) + " (arm 2).";
+    }
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
@@ -517,6 +567,19 @@
     document.getElementById("anchors").addEventListener("input", run);
     document.getElementById("km-method").addEventListener("change", run);
     document.getElementById("surv-scale").addEventListener("change", run);
+    document.getElementById("cmp-set1").addEventListener("click", () => setArm(0));
+    document.getElementById("cmp-set2").addEventListener("click", () => setArm(1));
+    document.getElementById("cmp-clear").addEventListener("click", clearArms);
+    document.getElementById("cmp-export").addEventListener("click", () => {
+      const out = document.getElementById("cmp-out");
+      if (!CMP.arms[0] || !CMP.arms[1]) { if (out) out.textContent = "Set both arms first."; return; }
+      const rows = [1, 2].flatMap(a => CMP.arms[a - 1].ipd.map(r => `${r.time},${r.event},${a}`));
+      const blob = new Blob([["time,status,treat", ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = "reconstructed_ipd_two_arms.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    });
     document.getElementById("btn-export").addEventListener("click", () => {
       const csv = ["time,event", ...IPD.map(r => `${r.time},${r.event}`)].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
