@@ -280,6 +280,14 @@
     }
     return true;
   }
+  // Unit standardisation of the ML fit (as the engine's REML fit): outside the engine's band ML runs on rows divided
+  // by exact powers of two c_j and is carried back exactly (G_ab*c_a*c_b, logLik - k*sum log c_j). Its simplex and
+  // Newton tolerances are absolute, so otherwise G moved by 1.7e-6 relative at variances near 1e300. Inside the band
+  // (every R parity fixture) c is null and nothing changes. MM and VC are deliberately NOT rescaled: they keep
+  // mvmeta's absolute eigenvalue floor sqrt(eps), as R does (tests/estimators.cjs P1-1).
+  function unitScale(mvE, rows) { return mvE._unitScale ? mvE._unitScale(rows.map(function (r) { return { S: S_(r) }; }), 2) : null; }
+  function scaleRows(rows, c) { return rows.map(function (r) { return { y: [r.y[0] / c[0], r.y[1] / c[1]], v: [r.v[0] / c[0] / c[0], r.v[1] / c[1] / c[1]], cov: r.cov / c[0] / c[1] }; }); }
+  function scaleG(G, c, up) { return G.map(function (row, a) { return row.map(function (v, b) { return up ? v * c[a] * c[b] : v / c[a] / c[b]; }); }); }
   var _mlCache = { key: null, value: null };
   function compute(rows, fit, levelPct) {
     var mvE = req("AlmMultivariate", "../shared/multivariate-ma.js"), st = req("AlmStats", "../shared/stats-qt.js");
@@ -293,12 +301,16 @@
     out.estimators.REML.logLik = fit.logLik;
     // ML (cached on the rows: it does not depend on the level)
     var key = JSON.stringify(rows.map(function (r) { return [r.y, r.v, r.cov]; })), ml;
+    var c = unitScale(mvE, rows), rz = c ? scaleRows(rows, c) : rows;
     if (_mlCache.key === key) ml = _mlCache.value;
     else {
-      var D0 = [0, 1].map(function (j) { var m = 0, vbar = 0; rows.forEach(function (r) { m += r.y[j] / k; vbar += r.v[j] / k; }); var s = 0; rows.forEach(function (r) { s += (r.y[j] - m) * (r.y[j] - m) / (k - 1); }); return Math.max(s - vbar, 0.01 * vbar); });
+      var D0 = [0, 1].map(function (j) { var m = 0, vbar = 0; rz.forEach(function (r) { m += r.y[j] / k; vbar += r.v[j] / k; }); var s = 0; rz.forEach(function (r) { s += (r.y[j] - m) * (r.y[j] - m) / (k - 1); }); return Math.max(s - vbar, 0.01 * vbar); });
       var starts = [[[D0[0], 0], [0, D0[1]]], [[0.1 * D0[0], 0], [0, 0.1 * D0[1]]], [[10 * D0[0], 0], [0, 10 * D0[1]]],
-        [[D0[0], 0.9 * Math.sqrt(D0[0] * D0[1])], [0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], [[D0[0], -0.9 * Math.sqrt(D0[0] * D0[1])], [-0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], fit.G];
-      ml = fitML(rows, starts); _mlCache = { key: key, value: ml };
+        [[D0[0], 0.9 * Math.sqrt(D0[0] * D0[1])], [0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], [[D0[0], -0.9 * Math.sqrt(D0[0] * D0[1])], [-0.9 * Math.sqrt(D0[0] * D0[1]), D0[1]]], c ? scaleG(fit.G, c, false) : fit.G];
+      ml = fitML(rz, starts);
+      if (ml && c) ml = { G: scaleG(ml.G, c, true), logLik: ml.logLik - k * (Math.log(c[0]) + Math.log(c[1])), boundary: ml.boundary,
+        gradG: ml.gradG ? [ml.gradG[0] / c[0] / c[0], ml.gradG[1] / c[0] / c[1], ml.gradG[2] / c[1] / c[1]] : ml.gradG, unitScale: c.slice() };
+      _mlCache = { key: key, value: ml };
     }
     var gm = ml ? gls(rows, ml.G) : null;
     if (ml && gm) { out.estimators.ML = block(rows, ml.G, gm.mu, gm.C, zc, mvE); out.estimators.ML.logLik = ml.logLik; out.estimators.ML.boundary = ml.boundary; }
@@ -310,6 +322,7 @@
     if (vc.status === "ok") { out.estimators.VC = block(rows, vc.G, vc.mu, vc.C, zc, mvE); out.estimators.VC.negeigen = vc.negeigen; out.estimators.VC.floored = vc.floored; out.estimators.VC.niter = vc.niter; out.estimators.VC.converged = vc.converged; }
     else out.estimators.VC = vc;
     out.resid = residuals(rows, fit.G, fit.mu, fit.muVcov);
+    if (c) out.unitScale = c.slice();
     return out;
   }
 
@@ -348,6 +361,8 @@
       "  sum(sapply(seq_len(k), function(i) { V <- S[[i]] + G; r <- Y[i, ] - mu; -0.5 * (log(det(V)) + drop(crossprod(r, solve(V, r)))) - log(2 * pi) })) }",
       "fits <- list(REML = at_G(G_REML), ML = if (!is.null(G_ML)) at_G(G_ML),",
       "             MM = list(obj = mvmeta(Y ~ 1, S = S, method = \"mm\")), VC = list(obj = mvmeta(Y ~ 1, S = S, method = \"vc\")))",
+      result.unitScale ? "# NOTE: at this data scale the page fitted ML with outcome j divided by c_j = " + result.unitScale.map(num).join(", ") +
+        " (exact powers of two) and carried G back;\n# MM and VC are run as mvmeta runs them (absolute eigenvalue floor sqrt(.Machine$double.eps))." : null,
       "for (m in names(fits)) {",
       "  f <- fits[[m]]; if (is.null(f)) next; o <- f$obj; cat(\"\\n====\", m, \"\\n\"); print(o$Psi)",
       "  print(summary(if (is.null(f$means)) o else f$means, ci.level = level / 100)$coefficients)",
@@ -363,7 +378,7 @@
       "print(cbind(raw = residuals(r1, type = \"response\"), pearson = residuals(r1, type = \"pearson\")))",
       "print(rstandard(r1)); print(rstandard(r1, cluster = study)$cluster)  # standardized residuals, per-study X2",
       ""
-    ].join("\n");
+    ].filter(function (line) { return line !== null; }).join("\n");
   }
 
   // The "Note" cell of the estimator table. R's summary.mvmeta prints "Truncated estimate - N negative eigenvalues set
