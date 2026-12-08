@@ -181,7 +181,11 @@
     // Remove a header only when all required roles have recognized names.
     // Otherwise validate the first row as data, including any malformed values.
     var c = first.map(canon);
-    function find(list) { for (var a = 0; a < c.length; a++) if (list.indexOf(c[a]) >= 0) return a; return -1; }
+    // Several columns can match one role ("id" and "study"; "g" and "yi"). Take
+    // the best name in the role's list (most specific first), not the leftmost
+    // column: otherwise an effect-size id becomes the cluster, or a moderator
+    // named "g" becomes the effect size, and the intended column a slope.
+    function find(list) { for (var n = 0; n < list.length; n++) { var a = c.indexOf(list[n]); if (a >= 0) return a; } return -1; }
     var fc = find(NAMES.cluster), fy = find(NAMES.yi), fv = find(NAMES.vi), fs = find(NAMES.se);
     if (fc >= 0 && fy >= 0 && (fv >= 0 || fs >= 0)) {
       header = first.map(function (h) { return String(h).trim(); });
