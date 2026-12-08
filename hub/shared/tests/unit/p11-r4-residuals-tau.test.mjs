@@ -30,7 +30,7 @@ test('P11-R4 residuals script: fitter text is build()\'s global REML selection, 
     assert.equal(block(residuals, from, to), block(analysis, from, to), from);
   }
   assert.equal(/tau2\.init <- start_tau/.test(residuals), false, 'no local tau2 start in the residuals fitter');
-  assert.match(residuals, /rstudent\(res, code2 = code\)/, 'deleted residuals refit each subset with the global selection');
+  assert.match(residuals, /with_code\(rstudent, res\)/, 'deleted residuals refit each subset with the global selection');
 });
 
 for (const id of ids) {

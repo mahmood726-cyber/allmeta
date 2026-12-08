@@ -130,7 +130,7 @@
     p('dat$vi <- dat$sei^2');
     reml().remlFitter(p); // the app's global REML selection (r-script.js), never a local Fisher-scoring start
     p('res <- fit(dat$yi, dat$vi, dat$study)');
-    p('rs <- rstudent(res, code2 = code); st <- rstandard(res); cd <- rstandard(res, type = "conditional")');
+    p('rs <- with_code(rstudent, res); st <- rstandard(res); cd <- rstandard(res, type = "conditional")');
     p('R <- list(rstudent_resid = rs$resid, rstudent_se = rs$se, rstudent_z = rs$z, rstandard_resid = st$resid, rstandard_se = st$se, rstandard_z = st$z,');
     p('  cond_resid = cd$resid, cond_se = cd$se, cond_z = cd$z, response = residuals(res, type = "response"), pearson = residuals(res, type = "pearson"),');
     p('  hat_matrix = c(t(hatvalues(res, type = "matrix"))), weight_matrix = c(t(weights(res, type = "matrix"))))');
