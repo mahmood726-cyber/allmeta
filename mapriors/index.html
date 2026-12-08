@@ -3448,7 +3448,7 @@ function runPDC() {
   const obsRaw = parseFloat(document.getElementById('pdcObserved').value);
   if (!isFinite(obsRaw)) return;
 
-  const newN = parseInt(document.getElementById('pdcNewN').value) || 50;
+  const newN = Math.max(1, parseInt(document.getElementById('pdcNewN').value) || 50);   // N < 1 would make the predictive variance negative
 
   let obs_logit, obs_display;
   if (isBin) {
@@ -3460,28 +3460,9 @@ function runPDC() {
     obs_display = obsRaw.toFixed(3);
   }
 
-  // ---- Diagnostic 1: Tail probability ----
-  const dev = Math.abs(obs_logit - r.map_mu);
-  const tailProb = 2 * (1 - normalCDF(dev / r.map_se));
-
-  // ---- Diagnostic 2: Box's conflict measure ----
-  // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)]
-  // For normal priors: difference in log-likelihoods
-  const logLik_MAP = -0.5 * Math.log(2 * Math.PI * r.map_var) - 0.5 * (obs_logit - r.map_mu) ** 2 / r.map_var;
-  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
-  const logLik_vague = -0.5 * Math.log(2 * Math.PI * vague_var) - 0.5 * (obs_logit - r.vague_mu) ** 2 / vague_var;
-  const boxMeasure = -2 * (logLik_MAP - logLik_vague);
-  // Positive Box measure = MAP fits worse than vague -> conflict
-
-  // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
-  // P(|T(y_rep)| >= |T(y_obs)|) where T = standardized residual
-  const standardizedResid = (obs_logit - r.map_mu) / r.map_se;
-  const bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
-
-  // ---- Diagnostic 4: Posterior borrowing weight ----
-  // Under a mixture model: what posterior weight would the MAP component get?
-  // P(MAP | data) proportional to w * N(obs | MAP_mu, MAP_var + se_new^2)
-  // P(vague | data) proportional to (1-w) * N(obs | vague_mu, vague_var + se_new^2)
+  // The observed value comes from a new trial of newN patients, so under the MAP prior it is distributed as the
+  // prior predictive (Box 1980): y ~ N(map_mu, map_var + se_new^2) (RBesT preddist(map, n = newN); exact for a
+  // normal MAP). Diagnostics 1-3 used map_var alone and ignored newN, so any realistic trial looked like a conflict.
   let se_new_sq;
   if (isBin) {
     const p = Math.max(0.01, Math.min(0.99, obsRaw));
@@ -3490,6 +3471,29 @@ function runPDC() {
     const avg_sd = Math.sqrt(studies.reduce((s, st) => s + st.sd * st.sd, 0) / r.k);
     se_new_sq = (avg_sd * avg_sd) / newN;
   }
+  const pred_var = r.map_var + se_new_sq, pred_se = Math.sqrt(pred_var);
+
+  // ---- Diagnostic 1: Tail probability of the prior predictive ----
+  const dev = Math.abs(obs_logit - r.map_mu);
+  const tailProb = 2 * (1 - normalCDF(dev / pred_se));
+
+  // ---- Diagnostic 2: Box's conflict measure ----
+  // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)], p(y_new | .) the prior predictive densities
+  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
+  const logLik_MAP = -0.5 * Math.log(2 * Math.PI * pred_var) - 0.5 * (obs_logit - r.map_mu) ** 2 / pred_var;
+  const logLik_vague = -0.5 * Math.log(2 * Math.PI * (vague_var + se_new_sq)) - 0.5 * (obs_logit - r.vague_mu) ** 2 / (vague_var + se_new_sq);
+  const boxMeasure = -2 * (logLik_MAP - logLik_vague);
+  // Positive Box measure = MAP fits worse than vague -> conflict
+
+  // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
+  // P(|T(y_rep)| >= |T(y_obs)|) where T = standardized residual under the prior predictive
+  const standardizedResid = (obs_logit - r.map_mu) / pred_se;
+  const bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
+
+  // ---- Diagnostic 4: Posterior borrowing weight ----
+  // Under a mixture model: what posterior weight would the MAP component get?
+  // P(MAP | data) proportional to w * N(obs | MAP_mu, MAP_var + se_new^2)
+  // P(vague | data) proportional to (1-w) * N(obs | vague_mu, vague_var + se_new^2)
   const lik_map = normalPDF(obs_logit, r.map_mu, Math.sqrt(r.map_var + se_new_sq));
   const lik_vague = normalPDF(obs_logit, r.vague_mu, Math.sqrt(vague_var + se_new_sq));
   const postW_map = (r.w * lik_map) / (r.w * lik_map + (1 - r.w) * lik_vague);
@@ -3544,8 +3548,9 @@ function runPDC() {
   const pW = W - margin.left - margin.right;
   const pH_plot = H_plot - margin.top - margin.bottom;
 
-  const xMin = Math.min(r.map_mu - 4 * r.map_se, obs_logit - r.map_se);
-  const xMax = Math.max(r.map_mu + 4 * r.map_se, obs_logit + r.map_se);
+  // The prior predictive density of the observed value, so the shaded area is the tail probability shown above
+  const xMin = Math.min(r.map_mu - 4 * pred_se, obs_logit - pred_se);
+  const xMax = Math.max(r.map_mu + 4 * pred_se, obs_logit + pred_se);
   const nPts = 150;
   const dx = (xMax - xMin) / nPts;
   const xs = [], dens = [];
@@ -3553,7 +3558,7 @@ function runPDC() {
   for (let i = 0; i <= nPts; i++) {
     const x = xMin + i * dx;
     xs.push(x);
-    const d = normalPDF(x, r.map_mu, r.map_se);
+    const d = normalPDF(x, r.map_mu, pred_se);
     dens.push(d);
     if (d > yMaxD) yMaxD = d;
   }
