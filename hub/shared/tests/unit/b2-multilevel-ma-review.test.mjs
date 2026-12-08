@@ -129,3 +129,44 @@ for (const name of ['konstantopoulos2011', 'default_example']) {
     assert.ok(s.includes(r.pi_lb_z.toFixed(3)) && s.includes(r.QE.toFixed(2)), 'shown in the REML table');
   });
 }
+
+// ---------------- 6. extras parser agrees with the page parser ----------------
+// The extras (#alm-plus) read the same Effect sizes box with their own parser, which split on ","
+// only: a decimal-comma row the page refuses ("1, 0,35, 0,12") was analysed by the extras as
+// effect 0 and SE 35, and ";"/tab input the page reads was refused by the extras.
+function plusRows(text) {
+  const ids = new Map();
+  class Node0 {
+    constructor() { this.children = []; this.style = {}; this.dataset = {}; this.text = ''; }
+    set id(v) { ids.set(v, this); }
+    set textContent(v) { this.text = String(v); } get textContent() { return this.text; }
+    append(c) { this.children.push(c); } replaceChildren() { this.children = []; }
+    setAttribute() {} addEventListener() {}
+  }
+  const document = { getElementById: id => ids.get(id), createElement: () => new Node0(), createElementNS: () => new Node0() };
+  document.createElement('section').id = 'alm-plus';
+  const src = document.createElement('textarea'); src.id = 'src'; src.value = text;
+  const c = vm.createContext({ document, setInterval() {}, setTimeout(fn) { fn(); } });
+  c.window = c;
+  vm.runInContext(read('multilevel-ma/plus-ui.js'), c, { filename: 'multilevel-ma/plus-ui.js' });
+  try { return { rows: JSON.parse(JSON.stringify(c.AlmMultilevelPlus.rows())) }; } catch (e) { return { reason: e.message }; }
+}
+
+test('extras parser: refuses the decimal-comma rows the page refuses, and reads ";"/tab rows as the page does', () => {
+  const page = harness(CASES.default_example);
+  for (const bad of ['1, 0,35, 0,12\nA, 0.2, 0.1\nB, 0.3, 0.1', 'S1, 0.5, 1,25\nA, 0.2, 0.1\nB, 0.3, 0.1',
+    'Smith, 2010, 0.3, 0.1\nA, 0.2, 0.1\nB, 0.3, 0.1']) {
+    assert.equal(page.parse(bad).length, 2, 'the page refuses line 1');
+    const out = plusRows(bad);
+    assert.ok(out.reason && /^Row 1: /.test(out.reason), `extras refuse line 1 of ${JSON.stringify(bad)}: ${JSON.stringify(out)}`);
+  }
+  const semi = '1; 0,25; 0,10; a\n1; 0,31; 0,12; b\n2; 0,12; 0,09; a';
+  for (const text of [semi, semi.replace(/; /g, '\t')]) {
+    const out = plusRows(text);
+    assert.ok(out.rows, `extras read ${JSON.stringify(text)}: ${out.reason}`);
+    assert.deepEqual(out.rows.map(r => [r.cluster, r.y, +r.v.toFixed(12)]),
+      page.parse(text).map(r => [r.study, r.te, +(r.se * r.se).toFixed(12)]));
+  }
+  assert.equal(plusRows('A,0x1F,0.1\nA,2,0.1\nB,3,0.1').reason,
+    'Row 1: need a study label, a finite effect and a positive standard error', 'existing refusal text unchanged');
+});
