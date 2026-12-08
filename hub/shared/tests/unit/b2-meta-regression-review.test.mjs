@@ -124,3 +124,15 @@ test('Bubble sizes follow metafor::regplot: scaled from sqrt of the random-effec
   }
   assert.deepEqual(bad, []);
 });
+
+// ---------------- axis tick labels ----------------
+test('Axis tick labels are distinct for small-valued moderators and effects (not all "0.0")', () => {
+  const ticks = (svg, anchor) => [...svg.matchAll(new RegExp('<text [^>]*text-anchor="' + anchor + '" font-size="10" fill="#5c6470">([^<]+)</text>', 'g'))].map(m => m[1]);
+  const xs = harness(); xs.run('A, 0.1, 0.1, 0.001\nB, 0.2, 0.1, 0.002\nC, 0.3, 0.12, 0.003\nD, 0.25, 0.11, 0.004');
+  const ys = harness(); ys.run('A, 0.001, 0.0001, 1\nB, 0.002, 0.0001, 2\nC, 0.003, 0.00012, 3\nD, 0.0025, 0.00011, 4');
+  for (const [name, h, anchor] of [['x ticks, moderator 0.001..0.004', xs, 'middle'], ['y ticks, effects 0.001..0.003', ys, 'end']]) {
+    const t = ticks(h.svg, anchor);
+    assert.ok(t.length >= 4, `${name}: ${t.length} ticks`);
+    assert.equal(new Set(t).size, t.length, `${name}: duplicate tick labels ${t.join(' | ')}`);
+  }
+});
