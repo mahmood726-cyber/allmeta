@@ -114,7 +114,7 @@
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
-            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). A multi-arm study needs a row for every pair of its arms.</span>
+            <span class="hint">Each row is one pairwise contrast. Effect is <code>treatment2 − treatment1</code> on the analysis scale (e.g. log OR). A multi-arm study needs a row for every pair of its arms. Output pasted from netmeta's <code>pairwise()</code> with its header (<code>studlab,treat1,treat2,TE,seTE</code>) is recognised: its TE is treat1 − treat2, so the page reverses it and says so.</span>
 
           <label>
             <span class="lbl">Example data (datasets shipped with the R package netmeta)</span>
@@ -276,7 +276,10 @@
     }
 
     function parseContrasts(text) {
-      const rows=[], warnings=[];
+      const rows=[], warnings=[], notes=[];
+      // netmeta's pairwise() writes TE as treat1 minus treat2; this page's estimate is treatment2 minus treatment1.
+      // When the header is netmeta's own (treat1, treat2, TE), each estimate is reversed and the reader is told.
+      let netmetaOrder = false;
       const numberToken = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       const lines = String(text||"").split(/\r?\n/);
       let first = true;
@@ -295,7 +298,10 @@
         const isHeader = first && header && header.length === 5 &&
           HEADER_NAMES.every((pattern, j) => pattern.test(header[j]));
         first = false;
-        if (isHeader) continue;
+        if (isHeader) {
+          netmetaOrder = header[1] === "treat1" && header[2] === "treat2" && header[3] === "te";
+          continue;
+        }
         const where = "Row " + (i+1) + (parts && parts[0] ? ' (study "' + parts[0] + '")' : "");
         if (!parts) { warnings.push(where + ": invalid CSV quoting in study, treatment or numeric field."); continue; }
         if (parts.length !== 5) {
@@ -308,13 +314,14 @@
         const bad = ["estimate", "SE"].filter((field, j) =>
           !numberToken.test(parts[j+3]) || !Number.isFinite(Number(parts[j+3])));
         if (bad.length) { warnings.push(where + ": " + bad.join(", ") + " must be a finite number (complete numeric token required)."); continue; }
-        const est = Number(parts[3]), se = Number(parts[4]);
+        const est = netmetaOrder ? -Number(parts[3]) : Number(parts[3]), se = Number(parts[4]);
         if (se <= 0) { warnings.push(where + ": SE must be greater than 0."); continue; }
         if (t1 === t2) { warnings.push(where + ": treatment2 must differ from treatment1."); continue; }
         rows.push({ study, t1, t2, est, se, v: se*se });
       }
+      if (netmetaOrder && rows.length) notes.push("Read as netmeta pairwise() output: its TE is treat1 minus treat2, so every estimate was reversed to this page's direction (treatment2 minus treatment1).");
       // Never expose a reduced network to any caller.
-      return { rows: warnings.length ? [] : rows, warnings };
+      return { rows: warnings.length ? [] : rows, warnings, notes: warnings.length ? [] : notes };
     }
 
     function clearResults() {
@@ -581,7 +588,7 @@
       populateRef(treatments, _pendingRef || state.ref); _pendingRef = null;
       const refTreat = document.getElementById("f-ref").value || treatments[0] || "";
 
-      const extras = [...parsed.warnings];
+      const extras = [...parsed.warnings, ...(parsed.notes || [])];
       let connected = true;
       if (treatments.length >= 2) connected = isConnected(treatments, rows);
       if (!connected) extras.push("Network is DISCONNECTED — NMA cannot run. Check that every treatment is linked via at least one path of direct comparisons.");
@@ -613,7 +620,7 @@
           // heterogeneity and inconsistency
           const h = ["<table class=\"het\"><tbody>"];
           h.push("<tr><th scope=\"row\">τ² (DerSimonian–Laird), τ</th><td>" + (a.tau2 === null ? "not estimable" : fmt(a.tau2, 4) + ", " + fmt(a.tau, 4)) + "</td></tr>");
-          h.push("<tr><th scope=\"row\">I² (95% CI)</th><td>" + (a.I2 === null ? "not estimable" : fmt(100 * a.I2, 1) + "% (" + fmt(100 * a.lowerI2, 1) + "% to " + fmt(100 * a.upperI2, 1) + "%)") + "</td></tr>");
+          h.push("<tr><th scope=\"row\">I² (95% CI)</th><td>" + (a.I2 === null ? "not estimable" : fmt(100 * a.I2, 1) + "% " + (a.lowerI2 === null || a.upperI2 === null || !isFinite(a.lowerI2) || !isFinite(a.upperI2) ? "(95% CI not estimable)" : "(" + fmt(100 * a.lowerI2, 1) + "% to " + fmt(100 * a.upperI2, 1) + "%)")) + "</td></tr>");
           const qrow = (lab, q, d, p) => "<tr><th scope=\"row\">" + lab + "</th><td>Q = " + fmt(q, 2) + ", df = " + d + ", p " + (p === null ? "--" : (p < 0.0001 ? "< 0.0001" : "= " + fmt(p, 4))) + "</td></tr>";
           h.push(qrow("Total", a.Q, a.df, a.pvalQ));
           if (a.decomp) { h.push(qrow("Within designs (heterogeneity)", a.decomp.Q[1], a.decomp.df[1], a.decomp.pval[1])); h.push(qrow("Between designs (inconsistency)", a.decomp.Q[2], a.decomp.df[2], a.decomp.pval[2])); }
@@ -779,8 +786,12 @@
       // est convention here is treatment2 − treatment1; toContrasts te is
       // (treatment1 − treatment2), so swap the labels to keep est = t2 − t1.
       const lines = ["# study, treatment1, treatment2, est, SE  (from extraction bus, " + (env.effectMeasure || "?") + " log-scale)"];
+      // The text is re-parsed by parseContrasts, so it must round-trip exactly. Labels are always quoted (embedded
+      // quotes doubled): a comma, tab or quote in an ID stays data, and a leading "#" is not read as a comment.
+      // Numbers are written in full (shortest exact form, e.g. 4e-7), never rounded to a fixed number of decimals.
+      const label = (s) => '"' + String(s).replace(/"/g, '""') + '"';
       for (const r of rows) {
-        lines.push([r.study, r.treatment2, r.treatment1, r.te.toFixed(6), r.se.toFixed(6)].join(", "));
+        lines.push([label(r.study), label(r.treatment2), label(r.treatment1), String(r.te), String(r.se)].join(", "));
       }
       return { text: lines.join("\n"), measure: env.effectMeasure, n: rows.length };
     }

@@ -49,7 +49,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Personalised TE synthesis (subgroup shrinkage)</h1>
-    <p>Empirical Bayes shrinkage of subgroup-specific effect estimates. Each subgroup's pooled effect is pulled toward the overall mean by an amount inversely proportional to its precision; rare or noisy subgroups get heavy shrinkage. Personalised prediction: given a patient's subgroup label, return the EB posterior estimate (or fall back to the overall pooled effect when the subgroup wasn't observed).</p>
+    <p>Empirical Bayes shrinkage of subgroup-specific effect estimates. Each subgroup's pooled effect keeps weight w = σ²_between / (σ²_between + SE²) and is pulled toward the overall mean with weight 1 − w, so the less precise a subgroup is relative to the between-subgroup variance, the more it is shrunk; rare or noisy subgroups get heavy shrinkage. Personalised prediction: given a patient's subgroup label, return the EB posterior estimate; for a subgroup that was not observed, return the overall mean with a 95% prediction interval for a new subgroup.</p>
   </header>
   <main>
     <section class="panel">
@@ -88,7 +88,7 @@ S2, biomarker+, -0.70, 0.028</textarea>
 </section>
   </main>
   <footer>
-    Engine: <code>shared/personalised-te.js</code> — Paule-Mandel τ² (<code>shared/ma-core.js</code>) within each subgroup and across subgroup pools, then empirical-Bayes (BLUP) shrinkage. Shrunk estimates, SEs and 95% intervals equal <code>metafor::blup</code> of <code>rma(method="PM")</code> fitted to the subgroup pools (lane audit7, R 4.6.0 / metafor 5.2.1). The interval treats σ²_between as known, so with few subgroups it is optimistic. References: Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45); Brand &amp; Kragh Andersen 1992 (Stat Med 11:1879-1894).
+    Engine: <code>shared/personalised-te.js</code> — Paule-Mandel τ² (<code>shared/ma-core.js</code>) within each subgroup and across subgroup pools, then empirical-Bayes (BLUP) shrinkage. Shrunk estimates, SEs and 95% intervals equal <code>metafor::blup</code> of <code>rma(method="PM")</code> fitted to the subgroup pools (lane audit7, R 4.6.0 / metafor 5.2.1). The interval treats σ²_between as known, so with few subgroups it is optimistic. For a subgroup label that was not observed the page shows the 95% prediction interval for a new subgroup, μ̂ ± t<sub>k−1</sub> · √(σ²_between + SE(μ̂)²) with k subgroups (Cochrane Handbook v6.5); this equals <code>predict()</code> of <code>rma(method="PM", test="t")</code> on the subgroup pools (a default <code>test="z"</code> fit uses the normal quantile and gives a narrower interval). References: Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45); Brand &amp; Kragh Andersen 1992 (Stat Med 11:1879-1894).
   </footer>
   <script>
   (function () {
@@ -109,11 +109,19 @@ S2, biomarker+, -0.70, 0.028</textarea>
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
     function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    // A refused or failed run clears every output and the export, and says why (B2 C4): nothing from a
+    // previous fit may stay on screen or be exported next to the warning.
+    function refuse(msg) {
+      document.getElementById("overall").innerHTML = '<div class="card" style="grid-column:1/-1;color:var(--warn)">' + esc(msg) + ' Previous results cleared.</div>';
+      document.querySelector("#subgroups tbody").innerHTML = "";
+      document.getElementById("pred").innerHTML = "No prediction: no model was fitted.";
+      window.__almLastPersonalised = function () { return null; };
+    }
     function run() {
       var rows = parse(document.getElementById("src").value);
-      if (rows.length < 2) { document.getElementById("overall").innerHTML = '<div class="card" style="grid-column:1/-1;color:var(--warn)">Need ≥ 2 rows.</div>'; return; }
+      if (rows.length < 2) { refuse("Need at least 2 valid rows (study, subgroup, yi, vi with vi > 0); " + rows.length + " valid row" + (rows.length === 1 ? "" : "s") + " read."); return; }
       var r = AlmPersonalisedTE.fit(rows);
-      if (!r.ok) { document.getElementById("overall").innerHTML = '<div class="card" style="grid-column:1/-1;color:var(--warn)">' + r.error + '</div>'; return; }
+      if (!r || !r.ok) { refuse("Fit refused: " + ((r && r.error) || "unknown error") + " (rows with an empty study or subgroup are not used)."); return; }
       document.getElementById("overall").innerHTML =
         '<div class="card"><span class="k">μ̂ overall</span><span class="v">' + fmt(r.overall.mu, 4) + '</span></div>' +
         '<div class="card"><span class="k">SE</span><span class="v">' + fmt(r.overall.se, 4) + '</span></div>' +
@@ -134,9 +142,20 @@ S2, biomarker+, -0.70, 0.028</textarea>
       document.querySelector("#subgroups tbody").innerHTML = html;
       var predLabel = (document.getElementById("f-predict").value || "").trim();
       var p = AlmPersonalisedTE.predict(r, predLabel);
+      var interval;
+      if (p.basis === "overall-fallback") {
+        // Not observed: a new subgroup's effect is a draw from N(mu, sigma2_between), so the interval is a
+        // PREDICTION interval, mu +/- t_{k-1} * sqrt(sigma2_between + SE(mu)^2) (B2 D6), not the CI of the mean.
+        interval = (p.pi_lo === null || p.pi_hi === null)
+          ? " (95% prediction interval not estimable with " + r.n_subgroups + " subgroup" + (r.n_subgroups === 1 ? "" : "s") + ")"
+          : " (95% prediction interval " + fmt(p.pi_lo, 3) + ", " + fmt(p.pi_hi, 3) + "; t, " + p.pi_df + " df)";
+        interval += " — subgroup not observed; overall mean. 95% CI of the mean " + fmt(p.ci_lo, 3) + ", " + fmt(p.ci_hi, 3) + " (not an interval for a new subgroup)";
+      } else {
+        interval = " (95% CI " + fmt(p.ci_lo, 3) + ", " + fmt(p.ci_hi, 3) + ")";
+      }
       document.getElementById("pred").innerHTML =
         "For patient subgroup <code>" + esc(predLabel) + "</code>: " +
-        "<strong>" + fmt(p.estimate, 4) + "</strong> (95% CI " + fmt(p.ci_lo, 3) + ", " + fmt(p.ci_hi, 3) + ") — basis: <em>" + p.basis + "</em>" +
+        "<strong>" + fmt(p.estimate, 4) + "</strong>" + interval + " — basis: <em>" + p.basis + "</em>" +
         (p.shrinkage_weight ? " (shrinkage weight " + fmt(p.shrinkage_weight, 2) + ")" : "");
       window.__almLastPersonalised = function () { return { fit: r, prediction: p }; };
     }

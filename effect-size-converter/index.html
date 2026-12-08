@@ -696,7 +696,16 @@
     document.getElementById("in-type").addEventListener("change", runConvert);
     document.getElementById("in-smd-kind").addEventListener("change", runConvert);
 
+    // C12: the share link follows every conversion, not only a Convert click. Derive, a type or
+    // estimator change, Undo and Clear all re-run the conversion, and the link used to keep the
+    // previous calculation. __almCommitShare is defined by the URL-state adapter below (optional).
     function runConvert() {
+      const ok = runConvertCore();
+      if (typeof window.__almCommitShare === "function") window.__almCommitShare();
+      return ok;
+    }
+
+    function runConvertCore() {
       const type = document.getElementById("in-type").value;
       document.getElementById("smd-kind-field").hidden = type !== "SMD";
       const est = parseFloat(document.getElementById("in-est").value);
@@ -877,6 +886,7 @@
       ['ev-measure', 'ev-point', 'ev-lo', 'ev-hi', 'ev-rare'].forEach(function (id) {
         var el = document.getElementById(id); if (el) el.addEventListener('input', evRender);
       });
+      window.__almEvRender = evRender;   // C12: Clear all and Undo re-render the widget through this
       if (document.readyState !== 'loading') evRender(); else document.addEventListener('DOMContentLoaded', evRender);
     })();
   </script>
@@ -909,6 +919,17 @@
       return snap;
     };
 
+    // C12: the E-value widget is part of "Clear all", so Undo must be able to bring it back. Its
+    // fields go into Undo snapshots only; the share link keeps the conversion fields above.
+    var EV_IDS = ['ev-measure', 'ev-point', 'ev-lo', 'ev-hi'];
+    function evSnapshot() {
+      var snap = {};
+      EV_IDS.forEach(function (id) { var el = document.getElementById(id); if (el) snap[id] = el.value; });
+      var rare = document.getElementById('ev-rare');
+      if (rare) snap['ev-rare'] = rare.checked ? '1' : '';
+      return snap;
+    }
+
     // Restore: apply snapshot back to form controls and re-render.
     window.__almRestore = function (snap) {
       var isEmpty = !snap || Object.keys(snap).length === 0;
@@ -925,6 +946,18 @@
           if (snap[id] != null) el.value = snap[id];
         }
       });
+      // E-value widget: Clear all empties it; an Undo snapshot carrying its fields restores them. A
+      // share link or saved draft has no E-value fields and leaves the widget as it is.
+      var evTouched = isEmpty;
+      EV_IDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (isEmpty) el.value = el.tagName === 'SELECT' ? el.options[0].value : '';
+        else if (snap[id] != null) { el.value = snap[id]; evTouched = true; }
+      });
+      var rare = document.getElementById('ev-rare');
+      if (rare && (isEmpty || snap['ev-rare'] != null)) { rare.checked = !isEmpty && snap['ev-rare'] === '1'; evTouched = true; }
+      if (evTouched && typeof window.__almEvRender === 'function') window.__almEvRender();
       if (typeof runConvert === 'function') runConvert();
     };
 
@@ -1000,9 +1033,7 @@
         ['der-t','der-f','der-f-sign','der-p','der-lo','der-hi'].forEach(function (id) {
           var el = document.getElementById(id); if (el) el.value = '';
         });
-        var converted = runConvert();
-        if (window.alm && window.alm.urlState)
-          window.alm.urlState.write(window.__almSnapshot());
+        var converted = runConvert();   // also commits the share link (C12)
         if (converted) setWarn('Imported metafor-compatible Hedges g and LS variance from the first means/SDs CSV row (n1=' +
           r.n1 + ', n2=' + r.n2 + ', df=' + stat.df + '). No additional J correction applied.' +
           (rows.length > 1 ? ' This single-estimate tool imported only the first of ' + rows.length + ' rows.' : ''));
@@ -1060,7 +1091,7 @@
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
-      snapshot: function () { return window.__almSnapshot(); },
+      snapshot: function () { return Object.assign(window.__almSnapshot(), evSnapshot()); },
       restore:  function (snap) { return window.__almRestore(snap); },
       capacity: 20,
     });
@@ -1070,17 +1101,13 @@
       glossaryUrl: '../hub/shared/glossary.json',
     });
 
-    // Update URL state after every conversion so the link stays shareable.
-    var _origRunConvert = (typeof runConvert === 'function') ? runConvert : null;
-    // Intercept the Convert button to snapshot + write URL after each run.
-    var btnConvert = document.getElementById('btn-convert');
-    if (btnConvert) {
-      btnConvert.addEventListener('click', function () {
-        if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
-        }
-      });
-    }
+    // Update URL state after every conversion (runConvert calls this), so the link reproduces the
+    // conversion on screen and not the previous one.
+    window.__almCommitShare = function () {
+      if (window.alm && window.alm.urlState && window.__almSnapshot) {
+        window.alm.urlState.write(window.__almSnapshot());
+      }
+    };
   })();
   </script>
 <script src="parity-b3.js"></script>

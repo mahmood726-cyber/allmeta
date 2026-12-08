@@ -28,26 +28,40 @@ async function displayedNumbers(page) {
   const ts = row(/^τ²_study/)[1].match(/^(\S+) — share (\S+)%$/), tw = row(/^τ²_within/)[1].match(/^(\S+) — share (\S+)%$/);
   const samp = row(/^σ²_typical/)[1].match(/^share (\S+)%/);
   return [
-    { key: 'mu', text: est[1], digits: 3 }, { key: 'seMu', text: est[2].replace('SE = ', ''), digits: 3 },
-    { key: 'ci_lb_z', text: z[0], digits: 3 }, { key: 'ci_ub_z', text: z[1], digits: 3 },
-    { key: 'ci_lb_hk', text: hk[0], digits: 3 }, { key: 'ci_ub_hk', text: hk[1], digits: 3 },
-    { key: 'pi_lb', text: pi[0], digits: 3 }, { key: 'pi_ub', text: pi[1], digits: 3 },
+    { key: 'mom_mu', text: est[1], digits: 3 }, { key: 'mom_seMu', text: est[2].replace('SE = ', ''), digits: 3 },
+    { key: 'mom_ci_lb_z', text: z[0], digits: 3 }, { key: 'mom_ci_ub_z', text: z[1], digits: 3 },
+    { key: 'mom_ci_lb_hk', text: hk[0], digits: 3 }, { key: 'mom_ci_ub_hk', text: hk[1], digits: 3 },
+    { key: 'mom_pi_lb', text: pi[0], digits: 3 }, { key: 'mom_pi_ub', text: pi[1], digits: 3 },
     { key: 'tau2_study', text: ts[1], digits: 4 }, { key: 'I2_study', text: ts[2], digits: 1, scale: 100 },
     { key: 'tau2_within', text: tw[1], digits: 4 }, { key: 'I2_within', text: tw[2], digits: 1, scale: 100 },
     { key: 'I2_sampling', text: samp[1], digits: 1, scale: 100 },
   ];
 }
 
-test('multilevel CSV export: header and every value equal the page results and the MoM table', async ({ page }) => {
+// B2/A2: the REML table is the headline; its numbers bind to the unprefixed export keys.
+async function remlDisplayed(page) {
+  const rows = await page.locator('#summary table').nth(1).locator('tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(c => c.textContent.trim())));
+  const row = p => rows.find(r => p.test(r[0])) || fail('no REML row ' + p);
+  const pair = s => (s.match(/^\[(\S+), (\S+)\]$/) || fail('bad interval ' + s)).slice(1);
+  const est = row(/^Pooled estimate/), z = pair(row(/^95% CI \(z\)/)[1]);
+  return [{ key: 'mu', text: est[1], digits: 3 }, { key: 'seMu', text: est[2].replace('SE = ', ''), digits: 3 },
+    { key: 'ci_lb_z', text: z[0], digits: 3 }, { key: 'ci_ub_z', text: z[1], digits: 3 }];
+}
+
+test('multilevel CSV export: header and every value equal the page results, the REML table (headline) and the MoM table', async ({ page }) => {
   await load(page, null);
   const { name, text } = await downloadCsv(page);
   expect(name).toBe('mlma-results.csv');
   const results = await page.evaluate(() => window._almLastMlma());
-  const shown = await displayedNumbers(page);
-  expect(shown.length).toBe(13);
+  const shown = [...await displayedNumbers(page), ...await remlDisplayed(page)];
+  expect(shown.length).toBe(17);
   checkCsvAgainstPage(text, results, shown);
+  const reml = await page.evaluate(() => window.__almReml());
+  expect(results.estimator).toBe('REML');
+  expect(Math.abs(results.mu - reml.mu)).toBeLessThan(1e-15); // headline = REML
+  expect(Math.abs(results.mu - results.mom_mu)).toBeGreaterThan(1e-4); // and not the MoM fit
   expect(() => checkCsvAgainstPage(text.replace(/^key,value/, 'k,value'), results, shown)).toThrow(/header/);
-  expect(() => checkCsvAgainstPage(text.replace('ci_ub_hk,' + results.ci_ub_hk, 'ci_ub_hk,' + (results.ci_ub_hk + 0.01)), results, shown)).toThrow(/ci_ub_hk/);
+  expect(() => checkCsvAgainstPage(text.replace('mom_ci_ub_hk,' + results.mom_ci_ub_hk, 'mom_ci_ub_hk,' + (results.mom_ci_ub_hk + 0.01)), results, shown)).toThrow(/mom_ci_ub_hk/);
   expect(() => checkCsvAgainstPage(text, results, shown.map(d => d.key === 'mu' ? { ...d, text: (Number(d.text) + 0.001).toFixed(3) } : d))).toThrow(/mu=/);
 });
 
@@ -94,21 +108,22 @@ function checkForest(svg, rows, mom) {
   return { centre, lo, hi };
 }
 
-test('forest plot groups effects by cluster and the pooled diamond is the MoM estimate and z CI shown in the table', async ({ page }) => {
+test('forest plot groups effects by cluster and the pooled diamond is the REML estimate and z CI shown in the REML table (B2/A2)', async ({ page }) => {
   await load(page, null);
   const src = await page.locator('#src').inputValue();
   const rows = src.trim().split('\n').map(l => { const p = l.split(',').map(s => s.trim()); return { study: p[0], te: Number(p[1]), se: Number(p[2]), label: p[3] }; });
   const svg = await page.locator('#forest').innerHTML();
-  const mom = await page.evaluate(() => window._almLastMlma());
-  const reml = await page.evaluate(() => window.__almReml());
-  const d = checkForest(svg, rows, mom);
-  // Diamond equals what the table prints (3 dp) ...
-  const shown = await displayedNumbers(page);
+  const res = await page.evaluate(() => window._almLastMlma());
+  const r = await page.evaluate(() => window.__almReml());
+  const reml = { mu: r.mu, seMu: r.se }, mom = reml; // planted negatives below move the REML diamond
+  const d = checkForest(svg, rows, reml);
+  // Diamond equals what the REML table prints (3 dp) ...
+  const shown = await remlDisplayed(page);
   const txt = k => shown.find(s => s.key === k).text;
   expect(d.centre.toFixed(3)).toBe(txt('mu')); expect(d.lo.toFixed(3)).toBe(txt('ci_lb_z')); expect(d.hi.toFixed(3)).toBe(txt('ci_ub_z'));
-  // ... and it is NOT the REML estimate/CI (the paper: "The pooled diamond is the method-of-moments estimate").
-  expect(Math.abs(d.centre - reml.mu)).toBeGreaterThan(1e-4);
-  expect(() => checkForest(svg, rows, { mu: reml.mu, seMu: reml.se })).toThrow(/diamond/);
+  // ... and it is NOT the method-of-moments estimate/CI, whose SE treats effect sizes as independent (KNOWN_BUGS A2).
+  expect(Math.abs(d.centre - res.mom_mu)).toBeGreaterThan(1e-4);
+  expect(() => checkForest(svg, rows, { mu: res.mom_mu, seMu: res.mom_seMu })).toThrow(/diamond/);
   // Planted negatives: a misplaced effect, a dropped square, a moved diamond.
   const swapped = rows.map(r => ({ ...r })); [swapped[0].study, swapped[3].study] = [swapped[3].study, swapped[0].study];
   expect(() => checkForest(svg, swapped, mom)).toThrow();
@@ -117,19 +132,19 @@ test('forest plot groups effects by cluster and the pooled diamond is the MoM es
 });
 
 // ---- Export receipt method label (paper fault 2) ----------------------------------------------------
-function checkReceipt(svgText, mom, reml) {
+function checkReceipt(svgText, res, reml) {
   const m = svgText.match(/<metadata id="truthcert">([\s\S]*?)<\/metadata>/);
   if (!m) fail('exported SVG has no receipt');
   const json = JSON.parse(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
   const payload = json.extra || (json.payload && json.payload.extra) || fail('receipt has no extra block');
-  if (!/method-of-moments/i.test(payload.method)) fail('receipt method label is "' + payload.method + '"');
-  if (/REML|restricted maximum/i.test(payload.method)) fail('receipt method label names REML: ' + payload.method);
-  if (Math.abs(payload.results.mu - mom.mu) > 1e-12) fail('receipt results.mu ' + payload.results.mu + ' is not the MoM mu ' + mom.mu);
-  if (Math.abs(payload.results.mu - reml.mu) < 1e-6) fail('receipt results equal the REML fit');
+  if (!/REML/.test(payload.method)) fail('receipt method label is "' + payload.method + '"');
+  if (/method-of-moments/i.test(payload.method)) fail('receipt method label names method-of-moments: ' + payload.method);
+  if (Math.abs(payload.results.mu - reml.mu) > 1e-12) fail('receipt results.mu ' + payload.results.mu + ' is not the REML mu ' + reml.mu);
+  if (Math.abs(payload.results.mu - res.mom_mu) < 1e-6) fail('receipt results equal the MoM fit');
   return payload;
 }
 
-test('exported plot receipt names the method actually fitted for the results it carries (MoM, not REML)', async ({ page }) => {
+test('exported plot receipt names the method actually fitted for the results it carries (REML, not MoM; B2/A2)', async ({ page }) => {
   await load(page, null);
   const panel = page.getByRole('group', { name: 'Download plots', exact: true });
   await panel.getByLabel('Format', { exact: true }).selectOption('svg');
@@ -137,19 +152,20 @@ test('exported plot receipt names the method actually fitted for the results it 
   const svg = readFileSync(await file.path(), 'utf8');
   const mom = await page.evaluate(() => window._almLastMlma()), reml = await page.evaluate(() => window.__almReml());
   const payload = checkReceipt(svg, mom, reml);
-  expect(payload.method).toBe('Three-level (multilevel) method-of-moments meta-analysis');
-  // The page labels the same numbers as MoM, and the REML table separately.
-  await expect(page.locator('#summary caption').first()).toHaveText('Method of moments (MoM)');
+  expect(payload.method).toBe('Three-level (multilevel) REML meta-analysis (metafor rma.mv parity)');
+  // The MoM table is labelled as a non-validated comparison; the REML table is separate.
+  await expect(page.locator('#summary caption').first()).toContainText('Method of moments (MoM)');
+  await expect(page.locator('#summary caption').first()).toContainText('not validated');
   await expect(page.locator('#summary caption').nth(1)).toContainText('REML');
   // Planted negatives: the pre-fix label, REML numbers under a MoM label, no receipt.
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const meta = svg.match(/<metadata id="truthcert">([\s\S]*?)<\/metadata>/)[1];
   const parsed = JSON.parse(meta.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
   const swap = obj => svg.replace(meta, esc(JSON.stringify(obj)));
-  const relabel = JSON.parse(JSON.stringify(parsed)); (relabel.extra || relabel.payload.extra).method = 'Three-level REML meta-analysis';
+  const relabel = JSON.parse(JSON.stringify(parsed)); (relabel.extra || relabel.payload.extra).method = 'Three-level (multilevel) method-of-moments meta-analysis';
   expect(() => checkReceipt(swap(relabel), mom, reml)).toThrow(/method label/);
-  const remlNums = JSON.parse(JSON.stringify(parsed)); (remlNums.extra || remlNums.payload.extra).results.mu = reml.mu;
-  expect(() => checkReceipt(swap(remlNums), mom, reml)).toThrow(/not the MoM mu/);
+  const momNums = JSON.parse(JSON.stringify(parsed)); (momNums.extra || momNums.payload.extra).results.mu = mom.mom_mu;
+  expect(() => checkReceipt(swap(momNums), mom, reml)).toThrow(/not the REML mu/);
   expect(() => checkReceipt(svg.replace(/<metadata id="truthcert">[\s\S]*?<\/metadata>/, ''), mom, reml)).toThrow(/no receipt/);
 });
 
@@ -200,7 +216,8 @@ test('page shows the same MoM interval as the engine run in Node (3 corpus confi
   for (const cfg of MOM.configs.filter(c => c.rows.length <= 60).slice(0, 3)) {
     const rows = toRows(cfg);
     await load(page, rows.map(r => `${r.study}, ${r.te}, ${r.se}, e`).join('\n'));
-    const shown = await page.evaluate(() => window._almLastMlma());
+    const r = await page.evaluate(() => window._almLastMlma());
+    const shown = Object.fromEntries(KEYS.map(k => [k, r[k.startsWith('tau2_') ? k : 'mom_' + k]])); // B2/A2: MoM values are mom_*
     const node = appValues(rows);
     for (const k of KEYS) {
       expect(Math.abs(shown[k] - node[k]), cfg.id + ' ' + k).toBeLessThan(1e-12 * Math.max(1, Math.abs(node[k])));
