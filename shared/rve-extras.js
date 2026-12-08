@@ -58,8 +58,10 @@
   }
 
   // Quote-aware split. Fields may be wrapped in double quotes; "" inside quotes is
-  // a literal quote. Surrounding whitespace is trimmed outside quotes.
-  function splitLine(line, delim, lineNo) {
+  // a literal quote. Surrounding whitespace is trimmed outside quotes, unless
+  // keepSpace is set: then a field keeps it, as R's read.csv (strip.white =
+  // FALSE) does, including whitespace before an opening or after a closing quote.
+  function splitLine(line, delim, lineNo, keepSpace) {
     var out = [], cur = "", inQ = false, quoted = false, i = 0;
     while (i < line.length) {
       var ch = line.charAt(i);
@@ -70,16 +72,17 @@
         }
         cur += ch; i++; continue;
       }
-      if (ch === '"' && !quoted && cur.trim() === "") { inQ = true; quoted = true; cur = ""; i++; continue; }
-      if (ch === delim) { out.push(quoted ? cur : cur.trim()); cur = ""; quoted = false; i++; continue; }
+      if (ch === '"' && !quoted && cur.trim() === "") { inQ = true; quoted = true; if (!keepSpace) cur = ""; i++; continue; }
+      if (ch === delim) { out.push(quoted || keepSpace ? cur : cur.trim()); cur = ""; quoted = false; i++; continue; }
       if (quoted) {
         if (ch.trim() !== "") throw UserError("Line " + lineNo + ": text after a closing quote; check the quoting of this row.");
-        i++; continue; // Whitespace outside the closing quote is not field content.
+        if (keepSpace) cur += ch;
+        i++; continue; // Whitespace outside the closing quote is field content only with keepSpace.
       }
       cur += ch; i++;
     }
     if (inQ) throw UserError("Line " + lineNo + ": unclosed double quote.");
-    out.push(quoted ? cur : cur.trim());
+    out.push(quoted || keepSpace ? cur : cur.trim());
     return out;
   }
 
@@ -130,8 +133,33 @@
     return true;
   }
 
+  // Text cluster labels that differ only by surrounding whitespace or letter
+  // case ("A " and "A"; "B" and "b") are different labels to read.csv, so they
+  // stay separate clusters, as in robumeta. Name each such group of labels, in
+  // order of first appearance, so a typo cannot split a study silently.
+  function similarLabelNotes(rows) {
+    var groups = {}, order = [];
+    rows.forEach(function (r) {
+      var label = String(r.cluster), key = label.trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(groups, key)) { groups[key] = []; order.push(key); }
+      if (groups[key].indexOf(label) < 0) groups[key].push(label);
+    });
+    var notes = [];
+    order.forEach(function (key) {
+      var labels = groups[key];
+      if (labels.length < 2) return;
+      var trimmed = labels.map(function (l) { return l.trim(); });
+      var space = trimmed.some(function (t, i) { return t !== labels[i]; });
+      var kase = trimmed.some(function (t) { return t !== trimmed[0]; });
+      var how = space && kase ? "surrounding whitespace and letter case" : (space ? "surrounding whitespace" : "letter case");
+      notes.push("Cluster labels " + labels.map(function (l) { return JSON.stringify(l); }).join(", ") + " differ only by " + how +
+        ". R's read.csv reads them as different labels, so they are kept as separate clusters, as robumeta and clubSandwich would. If they are the same study, make the labels identical.");
+    });
+    return notes;
+  }
+
   // Returns { rows, predictorNames (from header or null), header, delimiter,
-  //           seColumn, columnLabels }
+  //           seColumn, roleNotes, clusterLabelNotes, nPredictors }
   function parseStudies(text) {
     var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
     var data = [];
@@ -174,7 +202,9 @@
   function parseStudyTable(data) {
     var delim = sniffDelimiter(data[0].text);
     var delimName = delim === "\t" ? "tab" : (delim === ";" ? "semicolon" : "comma");
-    var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no) }; });
+    // Cluster labels keep their surrounding whitespace (raw), as read.csv keeps
+    // it: "A " and "A" are two clusters in robumeta (owner decision, B2).
+    var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no), raw: splitLine(d.text, delim, d.no, true) }; });
 
     var header = null, colCluster = 0, colY = 1, colV = 2, colSE = -1, predCols = null;
     var roleNotes = [];
@@ -228,7 +258,7 @@
         var hint = (delim === "," && f.length > width) ? " If a cluster label contains a comma, wrap it in double quotes." : "";
         throw UserError("Line " + r.no + ": inconsistent number of columns (" + f.length + ", expected " + width + ")." + hint);
       }
-      var cluster = f[colCluster];
+      var cluster = r.raw[colCluster];
       if (!cluster || !String(cluster).trim()) throw UserError("Line " + r.no + ": empty cluster label.");
       if (/[\u0000]/.test(cluster)) throw UserError("Line " + r.no + ": cluster label contains a NUL character.");
       var ys = f[colY];
@@ -260,6 +290,7 @@
     });
     var clusterNumeric = typeClusters(rows, lineNos);
     return {
+      clusterLabelNotes: clusterNumeric ? [] : similarLabelNotes(rows),
       rows: rows,
       clusterNumeric: clusterNumeric,
       predictorNames: header ? predCols.map(function (cc) { return header[cc]; }) : null,

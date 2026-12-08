@@ -159,7 +159,7 @@ test('P0 DOM: "A " and "A" fit as robumeta fits them after read.csv; report carr
   assert.match(h.el('meta-row').textContent, new RegExp(`m = ${c.m} clusters`));
   const res = h.c.__almLastRVE();
   assert.equal(res.model.m_clusters, c.m);
-  assert.deepEqual(res.inputs.rows.map(r => r.cluster), c.clusters);
+  assert.deepEqual(Array.from(res.inputs.rows, r => r.cluster), c.clusters);
   for (let j = 0; j < c.beta.length; j++) {
     assert.ok(Math.abs(res.coefficients[j].estimate - c.beta[j]) <= 1e-9 * Math.max(1, Math.abs(c.beta[j])), `beta[${j}]`);
     assert.ok(Math.abs(res.coefficients[j].se - c.se[j]) <= 1e-9 * Math.max(1, Math.abs(c.se[j])), `CR2 SE[${j}]`);

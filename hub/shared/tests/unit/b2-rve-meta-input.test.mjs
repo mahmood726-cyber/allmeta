@@ -69,6 +69,8 @@ for (const [name, delimiter] of [['comma', ','], ['semicolon', ';'], ['tab', '\t
       const expected = ordinary.map((row, i) => ({ ...row, cluster: i === position ? '#A' : row.cluster }));
       const lines = expected.map(r => [r.cluster, r.yi, r.vi].join(delimiter));
       lines[position] = '  ' + lines[position] + '  ';
+      // Owner decision (B2): the label keeps its leading spaces, as read.csv does.
+      expected[position] = { ...expected[position], cluster: '  #A' };
       if (header) lines.unshift(['cluster', 'yi', 'vi'].join(delimiter));
       const parsed = E.parseStudies('\r\n' + lines.join('\r\n\r\n') + '\r\n');
       assert.deepEqual(parsed.rows, expected, `header=${header}, position=${position}`);
@@ -188,10 +190,12 @@ for (const [name, d] of [['tab', '\t'], ['comma', ','], ['semicolon', ';']]) {
     assert.deepEqual(parsed.rows, two('Study 12" follow-up'));
   });
   // A quoted tab in the label: a plant for comma/semicolon, a control for tab.
+  // Owner decision (B2): the whitespace outside the quotes is kept, as
+  // read.table(sep = d, quote = '"') keeps it (checked in R 4.3.3).
   test(`#424 ${name === 'tab' ? 'control' : 'plant'}: ${name} field-start quotes, escapes and outer whitespace`, () => {
     const parsed = E.parseStudies(twoInput('  "Study ""12""\tfollow-up"  ', d));
     assert.equal(parsed.delimiter, name);
-    assert.deepEqual(parsed.rows, two('Study "12"\tfollow-up'));
+    assert.deepEqual(parsed.rows, two('  Study "12"\tfollow-up  '));
   });
 }
 test('#424 plant: CSV counts commas after a semicolon and a literal quote', () => {
