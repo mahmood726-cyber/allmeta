@@ -375,6 +375,60 @@
       return reml;
     }
 
+    // ---- REML companions that metafor reports (prediction interval, Q_E, I2 by level) ----
+    // log-gamma (Lanczos, g = 7) and the upper regularised incomplete gamma Q(a, x), computed
+    // directly (not as 1 - P) so that very small p-values keep their relative precision.
+    function lgamma(z) {
+      var c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+        12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+      if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lgamma(1 - z);
+      z -= 1; var x = c[0]; for (var i = 1; i < 9; i++) x += c[i] / (z + i);
+      var t = z + 7.5; return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+    }
+    function gammaQ(a, x) {
+      if (!(x > 0)) return 1;
+      var lead = -x + a * Math.log(x) - lgamma(a), n;
+      if (x < a + 1) { // series for P, Q = 1 - P (P is not close to 1 here)
+        var ap = a, del = 1 / a, sum = del;
+        for (n = 0; n < 10000; n++) { ap += 1; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-16) break; }
+        return 1 - sum * Math.exp(lead);
+      }
+      var b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d; // Lentz continued fraction for Q
+      for (n = 1; n < 10000; n++) {
+        var an = -n * (n - a); b += 2;
+        d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+        c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+        d = 1 / d; var del2 = d * c; h *= del2; if (Math.abs(del2 - 1) < 1e-16) break;
+      }
+      return Math.exp(lead) * h;
+    }
+    function chisqUpper(q, df) { return gammaQ(df / 2, q / 2); }
+    // "Typical" within-study sampling variance (Higgins-Thompson 2002; Cheung 2014):
+    // (k - 1) / (sum w - sum w^2 / sum w), w = 1 / v, summed pairwise to avoid cancellation.
+    function typicalVariance(rows) {
+      var w = rows.map(function (r) { return 1 / (r.se * r.se); });
+      var maxW = Math.max.apply(null, w), sum = 0, pairs = 0;
+      w.forEach(function (wi) { var x = wi / maxW; pairs += 2 * x * sum; sum += x; });
+      return pairs > 0 ? (rows.length - 1) / (maxW * (pairs / sum)) : NaN;
+    }
+    // Prediction interval (z, as metafor's predict.rma.mv, and t on J - 1 cluster df), the
+    // residual heterogeneity test Q_E with df = k - 1 (as rma.mv), and I2 per level.
+    function remlExtras(rows, reml, J) {
+      var s2 = reml.sigma2Between + reml.sigma2Within, sePred = Math.sqrt(reml.se * reml.se + s2);
+      var tq = J >= 2 && window.AlmStats && AlmStats.qt ? AlmStats.qt(0.975, J - 1) : NaN;
+      var sw = 0, swy = 0;
+      rows.forEach(function (r) { var w = 1 / (r.se * r.se); sw += w; swy += w * r.te; });
+      var muFE = swy / sw, QE = 0;
+      rows.forEach(function (r) { QE += (r.te - muFE) * (r.te - muFE) / (r.se * r.se); });
+      var df = rows.length - 1, typ = typicalVariance(rows), den = s2 + typ;
+      return { piLoZ: reml.mu - Z975 * sePred, piHiZ: reml.mu + Z975 * sePred,
+        piLoT: Number.isFinite(tq) ? reml.mu - tq * sePred : null, piHiT: Number.isFinite(tq) ? reml.mu + tq * sePred : null,
+        piDfT: Number.isFinite(tq) ? J - 1 : null,
+        QE: QE, QEdf: df, QEp: chisqUpper(QE, df),
+        I2Between: reml.sigma2Between / den, I2Within: reml.sigma2Within / den, I2Total: s2 / den };
+    }
+    function fmtP(p) { return !Number.isFinite(p) ? '—' : p < 1e-4 ? '&lt; 0.0001' : p.toFixed(4); }
+
     function run() {
       var parsed = parseDetailed(document.getElementById('src').value);
       var rows = parsed.rows;
@@ -398,6 +452,7 @@
       }
       showParseMsg(refusedMsg);
       var f = fit(rows);
+      var rx = remlExtras(rows, reml, f.J);
 
       var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
 
@@ -426,6 +481,10 @@
           '<tr><td>&sigma;&sup2;_study (between)</td><td colspan="2">' + fmt(reml.sigma2Between, 4) + '</td></tr>' +
           '<tr><td>&sigma;&sup2;_within</td><td colspan="2">' + fmt(reml.sigma2Within, 4) + '</td></tr>' +
           '<tr><td>REML log-likelihood</td><td colspan="2">' + fmt(reml.logLik, 3) + '</td></tr>' +
+          '<tr><td>95% prediction interval (z, as metafor predict)</td><td colspan="2">[' + fmt(rx.piLoZ) + ', ' + fmt(rx.piHiZ) + ']</td></tr>' +
+          (rx.piLoT != null ? '<tr><td>95% prediction interval (t<sub>' + rx.piDfT + '</sub>, clusters &minus; 1)</td><td colspan="2">[' + fmt(rx.piLoT) + ', ' + fmt(rx.piHiT) + ']</td></tr>' : '') +
+          '<tr><td>Q<sub>E</sub> (residual heterogeneity)</td><td colspan="2">' + fmt(rx.QE, 2) + ' on ' + rx.QEdf + ' df, p ' + (rx.QEp < 1e-4 ? '' : '= ') + fmtP(rx.QEp) + '</td></tr>' +
+          '<tr><td>I&sup2; by level (REML)</td><td colspan="2">between ' + (100 * rx.I2Between).toFixed(1) + '%, within ' + (100 * rx.I2Within).toFixed(1) + '%, total ' + (100 * rx.I2Total).toFixed(1) + '%</td></tr>' +
           '</tbody></table>' +
           (reml.splitNotIdentified ? '<p class="fit-note">Every study contributes one effect, so the between-study and within-study variances cannot be separated: only their sum (' + fmt(reml.sigma2Between + reml.sigma2Within, 4) + ') is identified. The even split shown is the one metafor::rma.mv reports; the pooled estimate, SE and CI do not depend on it.</p>' : '') +
           (reml.betweenFixed ? '<p class="fit-note">All rows come from one study, so the between-study variance cannot be estimated; it is fixed at 0, as metafor::rma.mv does for a single-level factor.</p>' : '');
@@ -458,6 +517,17 @@
         sigma2_within: reml.sigma2Within,
         sigma2_between_fixed: !!reml.betweenFixed,
         variance_split_identified: !reml.splitNotIdentified,
+        pi_lb_z: rx.piLoZ,
+        pi_ub_z: rx.piHiZ,
+        pi_lb_t: rx.piLoT,
+        pi_ub_t: rx.piHiT,
+        pi_df_t: rx.piDfT,
+        QE: rx.QE,
+        QE_df: rx.QEdf,
+        QE_p: rx.QEp,
+        reml_I2_between: rx.I2Between,
+        reml_I2_within: rx.I2Within,
+        reml_I2_total: rx.I2Total,
         logLik: reml.logLik,
         shares_estimator: 'MoM',
         tau2_study: f.tau2_study,
