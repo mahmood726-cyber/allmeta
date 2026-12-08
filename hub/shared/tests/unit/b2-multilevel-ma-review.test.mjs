@@ -73,3 +73,14 @@ test('one study: between-study variance is fixed at 0 as in metafor, and the hea
   assert.match(h.els.get('summary').innerHTML, /one study|single study/i, 'the page says why the between-study variance is 0');
 });
 
+// ---------------- 2. one effect per study ----------------
+test('one effect per study: the page says the variance split is not identified; the total and headline match R', () => {
+  const h = harness(CASES.one_effect_per_study), r = h.results, ref = R.one_effect_per_study;
+  close(r.mu, ref.mu, 'mu'); close(r.seMu, ref.se, 'se');
+  close(r.sigma2_between + r.sigma2_within, ref.sigma2Total, 'sigma2 total');
+  assert.equal(r.variance_split_identified, false);
+  assert.match(h.els.get('summary').innerHTML, /not identified|cannot be separated/i);
+  const ok = harness(CASES.default_example).results;
+  assert.equal(ok.variance_split_identified, true, 'identified when some study has two or more effects');
+});
+
