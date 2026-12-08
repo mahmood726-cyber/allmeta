@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import time
@@ -157,9 +158,12 @@ def main() -> int:
             rc, out = "TIMEOUT", (e.stdout or "") if isinstance(e.stdout, str) else ""
         dt = time.time() - t0
         last = next((l for l in reversed(out.strip().splitlines()) if l.strip()), "") if out else ""
-        status = "PASS" if rc == 0 else "FAIL"
+        # pytest exit 5 = no test ran. When every test in the folder was skipped on purpose (for example a
+        # browser test without Playwright on this runner), that is SKIP, not FAIL; an empty folder still fails.
+        all_skipped = rc == 5 and re.search(r"\b\d+ skipped\b", last or "") and not re.search(r"\b(passed|failed|error)", last or "")
+        status = "PASS" if rc == 0 else "SKIP" if all_skipped else "FAIL"
         print(f"{status} rc={rc} {dt:6.1f}s {r} :: {last}", flush=True)
-        if rc != 0:
+        if rc != 0 and not all_skipped:
             failures.append(r)
             print("----- output -----")
             print(out[-6000:])
