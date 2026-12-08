@@ -86,3 +86,17 @@ for (const [what, curve, risk, re] of [
     });
   }
 }
+
+// A count of patients is a whole number. With ';' or a tab between the columns a comma is a decimal comma, so a
+// thousands separator ("0;1,234") is read as 1.234; the page rounded it to an at-risk count of 1 and reconstructed a
+// cohort of 1. Any at-risk number that is not whole is refused (IPDfromKM itself accepts fractional nrisk).
+for (const method of ['guyot', 'heuristic']) {
+  for (const risk of ['0;1,234', '0\t1,234', lines('0, 200', '6, 164.5')]) {
+    test(`${method}: an at-risk number that is not whole (${JSON.stringify(risk)}) is refused`, () => {
+      const r = runWith({ curve: T.map((t, i) => t + ', ' + S[i]).join('\n'), risk, method });
+      assert.ok(r.last && r.last.refused, 'expected a refusal, got N ' + r.n + ', events ' + r.ev);
+      assert.deepStrictEqual([r.n, r.ev, r.med], ['—', '—', '—']);
+      assert.match(r.err, /whole/);
+    });
+  }
+}
