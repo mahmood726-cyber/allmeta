@@ -7,7 +7,7 @@ const H = require('../../../shared/hero-examples.js');
 // Parser citations and precise static proofs are in the lane's SWEEP.md.
 const cases = [
   {app:'bayesian-ma', result:'#svg-host svg', kind:'effect', files:['bayesian-ma/input-checks.js']},
-  {app:'bma-tau-priors', result:'#per-model tr', run:true, kind:'variance'},
+  {app:'bma-tau-priors', result:'#per-model tr', run:true, kind:'variance', deps:['STRICT_NUMBER','COMMA_IN_NUMBER','HEADER']},
   {app:'copas', result:'#body tr', run:true, kind:'effect', deps:['CC', 'num']},
   {app:'cross-design', result:'#results tbody tr', run:true, kind:'variance'},
   {app:'cross-network', result:'#results tbody tr', run:true, kind:'network'},
