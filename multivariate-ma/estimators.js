@@ -249,7 +249,7 @@
       ranef.push({ dev: dv, se: [Math.sqrt(Math.max(0, D[0][0])), Math.sqrt(Math.max(0, D[1][1]))] });
     });
     if (bad) return { status: "refused", reason: "A study's total covariance S_i + G is not invertible." };
-    var rho = G[0][0] > 0 && G[1][1] > 0 ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
+    var rho = G[0][0] > 0 && G[1][1] > 0 ? Math.max(-1, Math.min(1, G[0][1] / (Math.sqrt(G[0][0]) * Math.sqrt(G[1][1])))) : null; // split roots: G11*G22 over/underflows at extreme scales
     return { status: "ok", G: [G[0].slice(), G[1].slice()], rho: rho, mu: mu.slice(), se: se, cov: C[0][1], vcov: [C[0].slice(), C[1].slice()],
       z: t.map(function (x) { return x.status === "ok" ? x.z : null; }), p: t.map(function (x) { return x.status === "ok" ? x.p : null; }),
       lo: [mu[0] - zc * se[0], mu[1] - zc * se[1]], hi: [mu[0] + zc * se[0], mu[1] + zc * se[1]], blup: blup, ranef: ranef };
