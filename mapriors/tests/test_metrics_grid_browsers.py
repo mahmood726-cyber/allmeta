@@ -13,7 +13,6 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-pw = pytest.importorskip("playwright.sync_api")
 BROWSERS = {"chrome": ("chromium", {"channel": "chrome"}), "msedge": ("chromium", {"channel": "msedge"}),
             "webkit": ("webkit", {"executable_path": os.environ["PW_WEBKIT"]} if os.environ.get("PW_WEBKIT") else {})}
 VIEWS = [(1400, 1000), (1280, 900), (390, 844)]
@@ -22,6 +21,14 @@ OVERLAPS = """() => { const kids = [...document.getElementById('metricsGrid').ch
     const a = kids[i], b = kids[j];
     if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) out.push([i, j]); }
   return { n: kids.length, out }; }"""
+
+
+@pytest.fixture(scope="module")
+def pw():
+    # Imported here, not at module level: a module-level importorskip skips the whole file at collection, so a
+    # folder whose only test file this is collects nothing and pytest exits 5 (run_pytest_folders.py fails).
+    # Here every browser test is collected and reported as skipped when Playwright for Python is not installed.
+    return pytest.importorskip("playwright.sync_api")
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +42,7 @@ def served_root():
 
 
 @pytest.mark.parametrize("name", list(BROWSERS))
-def test_metrics_grid_has_no_overlap(name, served_root):
+def test_metrics_grid_has_no_overlap(name, pw, served_root):
     kind, kw = BROWSERS[name]
     with pw.sync_playwright() as p:
         try:
