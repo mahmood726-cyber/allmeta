@@ -375,6 +375,11 @@
         for (let i = 0; i < risk.length; i++) {
           if (!(risk[i].n >= 0) || (risk[i].raw != null && !(risk[i].raw >= 0)))
             throw new Error("at-risk numbers must be 0 or more (time " + risk[i].t + ": " + (risk[i].raw != null ? risk[i].raw : risk[i].n) + ")");
+          // a number of patients is whole; with ';' or a tab between columns "1,234" is a decimal comma (1.234), and it was
+          // rounded to a cohort of 1 without a message (b5_decimal_comma.test.cjs)
+          if (risk[i].raw != null && !Number.isInteger(risk[i].raw))
+            throw new Error("at-risk numbers must be whole numbers of patients (time " + risk[i].t + ": " + risk[i].raw + "); with \";\" " +
+              "or a tab between the columns a comma is read as a decimal comma, so write counts without thousands separators");
           if (i > 0 && risk[i].n > risk[i - 1].n) throw new Error("at-risk numbers must not rise over time (time " + risk[i].t + ": " + risk[i].n + " after " + risk[i - 1].n + ")");
         }
         // Guyot: an impossible reported total is refused. IPDfromKM accepts it and returns, e.g., 45 events for
