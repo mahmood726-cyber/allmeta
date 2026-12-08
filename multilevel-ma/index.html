@@ -157,8 +157,11 @@
       var rows = [], refused = [];
       String(text).split(/\r?\n/).forEach(function (line, i) {
         if (!line.trim()) return;
-        var semi = /[;\t]/.test(line);
-        var parts = line.split(semi ? /[;\t]/ : /,/).map(function (s) { return s.trim(); });
+        // A tab-separated line is split on tabs only (so a ";" or "," inside a label or study name is
+        // kept); otherwise ";" if present, else ",".
+        var sep = line.indexOf('\t') >= 0 ? '\t' : line.indexOf(';') >= 0 ? ';' : ',';
+        var semi = sep !== ',';
+        var parts = line.split(sep).map(function (s) { return s.trim(); });
         var study = parts[0], eff = parts[1] || '', seTxt = parts[2] || '';
         if (semi) { eff = eff.replace(',', '.'); seTxt = seTxt.replace(',', '.'); }
         var te = strictNum(eff), se = strictNum(seTxt), why = null;
@@ -170,7 +173,7 @@
         else if (!Number.isFinite(te)) why = 'effect is not a number';
         else if (!Number.isFinite(se) || se <= 0) why = 'SE is not a positive number';
         if (why) { refused.push({ line: i + 1, why: why }); return; }
-        rows.push({ study: study, te: te, se: se, label: parts.slice(3).join(semi ? '; ' : ', ') });
+        rows.push({ study: study, te: te, se: se, label: parts.slice(3).join(sep === ',' ? ', ' : sep === ';' ? '; ' : ' ') });
       });
       return { rows: rows, refused: refused };
     }
@@ -568,9 +571,14 @@
     }
 
     // ---- load CSV rows into textarea ----
+    // Each CSV row becomes one line. A value of 0 is kept (not read as missing). A row whose fields
+    // contain "," or ";" (a quoted study name or label) is written tab-separated, so the parser
+    // reads each field whole; other rows keep the "study, effect, SE, label" form.
     window.__almLoad = function (rows) {
+      var val = function (a, b) { var x = a != null && a !== '' ? a : b; return x == null ? '' : String(x).replace(/[\t\r\n]+/g, ' ').trim(); };
       var lines = rows.map(function (r) {
-        return [r.study || '', r.effect || r.te || '', r.SE || r.se || '', r.label || ''].join(', ');
+        var f = [val(r.study), val(r.effect, r.te), val(r.SE, r.se), val(r.label)];
+        return f.some(function (x) { return /[,;]/.test(x); }) ? f.join('\t') : f.join(', ');
       });
       document.getElementById('src').value = lines.join('\n');
       run();
