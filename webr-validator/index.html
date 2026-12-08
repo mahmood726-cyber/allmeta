@@ -242,6 +242,13 @@
     let webR = null;  // Lazy-loaded WebR instance
     let lastBrowser = null;
     let lastR = null;
+    // The R script (studies, estimator, test) lastR was computed for. An R result describes those inputs only:
+    // once the inputs change, it is cleared, never compared with a fit of other inputs (stale "Match"/"Mismatch").
+    let lastRFor = null;
+    function currentScript() {
+      const state = readState(), parsed = parseStudies(state.data);
+      return parsed.studies.length ? rScript(parsed.studies, state.method, state.test) : null;
+    }
     let lastVersions = null;  // R / webR / metafor versions of the last WebR run
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value||""; } if (o.method === "FE") o.test = "z"; return o; }
@@ -485,7 +492,13 @@
           } finally { await shelter.purge(); }
         }
         const r = parseROutput(allOutput);
-        lastR = r;
+        // R answered for the inputs it was given; if they changed while R ran, its answer is not shown.
+        if (currentScript() !== script) {
+          log("R result discarded: the studies, estimator or test changed while R was running. Run in WebR again.");
+          setStatus("idle", "R result discarded (inputs changed)");
+          return;
+        }
+        lastR = r; lastRFor = script;
         renderCompare(lastBrowser, r);
       } catch (e) {
         setStatus("error", "Failed");
@@ -499,7 +512,7 @@
       const text = document.getElementById("f-r-output").value;
       if (!text.trim()) { Toast.show("Paste the R output first.", "warn"); return; }
       const r = parseROutput(text);
-      lastR = r;
+      lastR = r; lastRFor = currentScript();   // pasted output is taken to be for the inputs shown now
       if (!Object.values(r).some(v => v != null)) {
         Toast.show("Could not find any expected fields in the pasted output.", "error");
         setStatus("error", "Parse failed");
@@ -668,10 +681,15 @@
       const parsed = parseStudies(state.data);
       if (parsed.studies.length) {
         lastBrowser = browserFit(parsed.studies, state.method, state.test);
-        rscriptHost.textContent = rScript(parsed.studies, state.method, state.test);
+        const script = rScript(parsed.studies, state.method, state.test);
+        rscriptHost.textContent = script;
+        if (lastR && script !== lastRFor) {
+          lastR = null; lastRFor = null;
+          setStatus("idle", "Inputs changed: run R again");
+        }
         renderCompare(lastBrowser, lastR);
       } else {
-        lastBrowser = null; lastR = null;
+        lastBrowser = null; lastR = null; lastRFor = null;
         rscriptHost.textContent = "Enter studies to generate the metafor script.";
         compareHost.innerHTML = "<p style=\"color:var(--muted);\">Enter studies first.</p>";
       }
