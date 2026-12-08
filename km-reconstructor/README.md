@@ -2,6 +2,19 @@
 
 Reconstructs individual participant data from published Kaplan-Meier curves using the Guyot algorithm for survival meta-analysis.
 
+## What it reports, and how it is checked against R
+
+- **Reconstructed IPD** (default Guyot method): equal to R `IPDfromKM` 0.1.10 `preprocess()` + `getIPD()` row by row
+  (times within 1e-9) on IPDfromKM's own examples, fixtures and random configurations (`tests/guyot_parity.test.cjs`).
+- **N, events, median and its 95% CI**: as `survival::survfit` prints them (log CI, Greenwood variance;
+  `tests/b5_median_ci.test.cjs`). "Check this reconstruction in R" re-runs all of it in R and ends `MATCH n/n`.
+- **Two arms** (Set as arm 1 / arm 2): what `IPDfromKM::survreport(arms = 2)` reports, Cox HR of arm 2 vs arm 1
+  (`coxph`, Efron ties) with 95% CI, log HR (SE), Wald p, the coxph score test, and the `survdiff` log-rank test, equal
+  to R to about 1e-13 (`km-compare.js`, MIT; `tests/b5_two_arm.test.cjs`).
+- Inputs are read as R users read them (decimal point, or `;` / tab with a decimal comma); a line that is not two
+  numbers, an at-risk count that is negative, not whole or rising, a cohort of 0, or a reported total of events outside
+  0..cohort is refused with a message rather than reconstructed.
+
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/km-reconstructor/
