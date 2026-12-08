@@ -2483,6 +2483,11 @@
 
                     </p>
 
+                    <div style="margin-bottom: 1rem; padding: 0.6rem 0.8rem; border: 1px solid var(--accent-warning); border-radius: 8px;">
+                        <label for="rValidationIncludeIPD" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600; cursor: pointer;"><input type="checkbox" id="rValidationIncludeIPD" checked onchange="ipdRefreshRValidationCode()" style="width: 1.1rem; height: 1.1rem;">Include patient data so R can recheck each study's estimate</label>
+                        <div style="margin-top: 0.35rem; font-size: 0.85rem; color: var(--text-secondary);">Checked, the script embeds the patient-level rows of the last analysis, so R recomputes each study's estimate (Cox log hazard ratio, log odds ratio or mean difference) and its SE from them. Share such a script only where that data may be shared. Unchecked, R rechecks only the pooling of the page's per-study estimates.</div>
+                    </div>
+
                     <div class="code-block" style="max-height: 400px; overflow: auto;">
 
 <pre id="rValidationCode" style="margin: 0; white-space: pre-wrap;">#!/usr/bin/env Rscript
@@ -37517,7 +37522,7 @@ function ipdStudyEstimate(studyData, cfg, armMapping) {
 
 
 
- let effect, variance, se;
+ let effect, variance, se, est_fallback = null;
 
 
 
@@ -37564,6 +37569,8 @@ function ipdStudyEstimate(studyData, cfg, armMapping) {
  variance = 1 / lr.V;
 
  se = Math.sqrt(variance);
+
+ est_fallback = 'log-rank';
 
  }
 
@@ -37618,7 +37625,30 @@ function ipdStudyEstimate(studyData, cfg, armMapping) {
 
 
 
- return { effect: effect, variance: variance, se: se, n1: treat1.length, n0: treat0.length };
+ return { effect: effect, variance: variance, se: se, n1: treat1.length, n0: treat0.length, fallback: est_fallback };
+}
+
+// E7 (owner decision on PR #794): the patient-level rows behind each per-study estimate of a runAnalysis() result,
+// kept with that exact results object (a WeakMap, so nothing is added to saved sessions and a restored or replaced
+// result has none), for Help > R Validation Code to recompute every study's estimate in R. Rows are recorded as
+// ipdStudyEstimate() uses them: s = index of the study in results.studies (from 1); trt = 1 for the arm the page
+// took as treatment; time and y (event 0/1, or the continuous outcome).
+var ipdAnalysedIPD = (typeof WeakMap === 'function') ? new WeakMap() : null;
+function ipdCollectStudyIPD(acc, studyIndex, studyData, cfg, armMapping) {
+ studyData.forEach(d => {
+  const tok = ipdNormalizeArmToken(d[cfg.treatmentVar]);
+  const trt = tok === armMapping.treatmentToken ? 1 : (tok === armMapping.controlToken ? 0 : null);
+  if (cfg.outcomeType === 'survival') {
+   // coxPH takes every row of the study, treatment 1 for the treatment token and 0 otherwise
+   acc.s.push(studyIndex); acc.trt.push(trt === 1 ? 1 : 0); acc.time.push(Number(d[cfg.timeVar])); acc.y.push(d[cfg.eventVar] === 1 ? 1 : 0);
+  } else if (trt !== null) {
+   if (cfg.outcomeType === 'binary') { acc.s.push(studyIndex); acc.trt.push(trt); acc.y.push(d[cfg.eventVar] === 1 ? 1 : 0); }
+   else {
+    const v = d[cfg.eventVar] ?? d.outcome;
+    if (v != null && Number.isFinite(v)) { acc.s.push(studyIndex); acc.trt.push(trt); acc.y.push(v); }
+   }
+  }
+ });
 }
 
 // IPD-Left2 / IPD-Fix3: numeric columns derived from the configured outcome, which must not be used as patient
@@ -38199,6 +38229,9 @@ function runAnalysis() {
 
  const studyResults = [];
  const excludedStudies = [];
+ // E7: the patient-level rows behind each per-study estimate (Help > R Validation Code recomputes them in R)
+ const analysedIPD = { outcomeType: APP.config.outcomeType, s: [], trt: [], time: [], y: [], fallback: [],
+  treatmentLabel: armMapping.treatmentLabel, controlLabel: armMapping.controlLabel };
 
 
 
@@ -38228,6 +38261,9 @@ function runAnalysis() {
  se = est.se;
 
 
+
+ ipdCollectStudyIPD(analysedIPD, studyResults.length + 1, studyData, APP.config, armMapping);
+ if (est.fallback) analysedIPD.fallback.push(studyResults.length + 1);
 
  const ci = MetaAnalysis.confidenceInterval(effect, se, APP.config.confLevel);
 
@@ -38382,6 +38418,7 @@ function runAnalysis() {
  APP.lastResults = APP.results;
  APP.analysisSettings = { ...APP.config };
  APP.lastRunRefused = false;
+ if (ipdAnalysedIPD) ipdAnalysedIPD.set(APP.results, analysedIPD);
  APP.analysisFormSnapshot = ipdReadAnalysisFormSettings();
 
  APP.lastAnalysisDataFingerprint = analysisDataFingerprint;
@@ -61124,9 +61161,41 @@ document.addEventListener('DOMContentLoaded', function() {
 // engine on the BCG benchmark data, and the last analysis run on this page when there is one -- recomputes them with
 // whatever metafor is installed (and says which version), and prints page vs R with a stated tolerance and
 // MATCH / MISMATCH. Every prediction interval in it is t with k - 1 df.
-function ipdBuildRValidationScript() {
+// opts.includeData: embed the analysed patient-level rows so R recomputes each study's estimate (default: the
+// Help > R Code checkbox #rValidationIncludeIPD, checked by default; true when the page has no such checkbox).
+function ipdBuildRValidationScript(opts) {
     var num = function (x) { return (typeof x === 'number' && isFinite(x)) ? x.toPrecision(17) : 'NA'; };
     var vec = function (a) { return 'c(' + a.map(num).join(', ') + ')'; };
+    // shortest round-trip decimal (JS String) for the patient rows, 20 values per line
+    var short = function (x) { return (typeof x === 'number' && isFinite(x)) ? String(x) : 'NA'; };
+    var wrapVec = function (a, f) {
+        var parts = [];
+        for (var i = 0; i < a.length; i += 20) parts.push(a.slice(i, i + 20).map(f).join(', '));
+        return 'c(' + parts.join(',\n    ') + ')';
+    };
+    // an R string literal for any JS string: printable ASCII as is (\\ and \" escaped), everything else as \n, \t or
+    // \U{hex}, so a label with quotes, backslashes, newlines or non-ASCII characters can neither end the string nor
+    // depend on the encoding R reads the file in; NUL (not allowed in R strings) becomes U+FFFD
+    var rstr = function (v) {
+        var out = '"';
+        for (var ch of String(v)) {
+            var c = ch.codePointAt(0);
+            if (ch === '"' || ch === '\\') out += '\\' + ch;
+            else if (c >= 32 && c < 127) out += ch;
+            else if (ch === '\n') out += '\\n';
+            else if (ch === '\r') out += '\\r';
+            else if (ch === '\t') out += '\\t';
+            else out += '\\U{' + (c === 0 ? 0xFFFD : c).toString(16) + '}';
+        }
+        return out + '"';
+    };
+    var includeData = true;
+    if (opts && typeof opts === 'object' && 'includeData' in opts) includeData = !!opts.includeData;
+    else if (typeof document !== 'undefined' && document.getElementById) {
+        var box = document.getElementById('rValidationIncludeIPD');
+        if (box) includeData = !!box.checked;
+    }
+    var ipdWarn = null;
     var L = [];
     L.push('#!/usr/bin/env Rscript');
     L.push('# IPD Meta-Analysis Pro: page results vs R metafor.');
@@ -61257,6 +61326,7 @@ function ipdBuildRValidationScript() {
             L.push('cat("The page reports no prediction interval for this analysis (fixed effect), so none is compared.\\n")');
         }
         L.push('');
+        ipdWarn = ipdRScriptStudySection(L, res, st, includeData, { num: num, vec: vec, short: short, wrapVec: wrapVec, rstr: rstr });
     } else if (res && res.pooled && !tied) {
         L.push('cat("== 2. The settings the page\'s current results were computed under are not recorded (restored from a\\n")');
         L.push('cat("   saved session, by undo/redo, or after the batch workflow), so this script does not check them;\\n")');
@@ -61271,7 +61341,86 @@ function ipdBuildRValidationScript() {
     L.push('cat(sprintf("\\nRESULT: %d of %d comparisons MATCH (tolerance %g)%s\\n", n_cmp - n_bad, n_cmp, tol,');
     L.push('    if (n_bad > 0) sprintf("; %d MISMATCH", n_bad) else ""))');
     L.push('if (n_bad > 0) quit(status = 1)');
+    if (ipdWarn) L.splice(1, 0,
+        '# ---------------------------------------------------------------------------------------------------------',
+        '# CONTAINS PATIENT-LEVEL DATA: this script embeds the ' + ipdWarn.n + ' patient records (' + ipdWarn.k + ' studies) the page',
+        '# analysed, so that R can recompute each study\'s estimate. Share it only where that patient-level data may be',
+        '# shared. For a script without them, untick "Include patient data so R can recheck each study\'s estimate"',
+        '# in Help > R Validation Code.',
+        '# ---------------------------------------------------------------------------------------------------------');
     return L.join('\n') + '\n';
+}
+
+// Section 2b of the Help R script: each study's estimate and SE recomputed in R from the patient-level rows the page
+// analysed (recorded with the results object by runAnalysis, ipdAnalysedIPD), compared with the page's per-study yi
+// and SE at the scale of the analysis (cur_s = sqrt(mean(cur_vi))). Returns { n, k } when patient rows were
+// embedded (the script then says so at the top), otherwise null.
+function ipdRScriptStudySection(L, res, st, includeData, f) {
+    var ipd = (typeof ipdAnalysedIPD !== 'undefined' && ipdAnalysedIPD) ? ipdAnalysedIPD.get(res) : null;
+    if (!includeData) return null;   // unchecked: the pooling-only script, as before
+    var type = ipd && ipd.outcomeType;
+    var kinds = { survival: 'log hazard ratio (Cox, Efron ties)', binary: 'log odds ratio', continuous: 'mean difference' };
+    if (!ipd || !kinds[type] || !ipd.s.length || ipd.s[ipd.s.length - 1] !== st.length) {
+        L.push('cat("== 2b. Per-study estimates: not rechecked (the patient-level rows behind these results are not on the page,\\n")');
+        L.push('cat("   e.g. results restored from a saved session; run the analysis to include them) ==\\n\\n")');
+        return null;
+    }
+    var surv = type === 'survival';
+    L.push('cat("== 2b. Each study\'s ' + kinds[type] + ' and SE recomputed in R from the patient-level data the page analysed ==\\n")');
+    if (surv) L.push('suppressPackageStartupMessages(library(survival))');
+    L.push('# study labels; s in the rows below is the position of the study here (the order of cur_yi)');
+    L.push('ipd_study <- c(' + st.map(function (x) { return f.rstr(x.study); }).join(', ') + ')');
+    L.push('ipd_lab <- gsub("[[:cntrl:]]", " ", ipd_study)   # for the printed lines only');
+    L.push('# trt = 1: the arm the page took as treatment (' + 'ipd_arms["treatment"]), 0: control (ipd_arms["control"])');
+    L.push('ipd_arms <- c(treatment = ' + f.rstr(ipd.treatmentLabel) + ', control = ' + f.rstr(ipd.controlLabel) + ')');
+    L.push('# the page\'s per-study SE (sqrt of cur_vi, as the page reports it)');
+    L.push('cur_sei <- ' + f.vec(st.map(function (x) { return x.se; })));
+    L.push('# one row per patient, as the page analysed them' + (surv ? ' (time, y = event 0/1)' : type === 'binary' ? ' (y = event 0/1)' : ' (y = outcome)'));
+    L.push('ipd <- data.frame(');
+    L.push('  s = ' + f.wrapVec(ipd.s, String) + ',');
+    L.push('  trt = ' + f.wrapVec(ipd.trt, String) + ',');
+    if (surv) L.push('  time = ' + f.wrapVec(ipd.time, f.short) + ',');
+    L.push('  y = ' + f.wrapVec(ipd.y, f.short) + ')');
+    if (surv && ipd.fallback.length) {
+        L.push('cat("Note: for study ' + ipd.fallback.join(', ') + ' (position in ipd_study) the page\'s Cox fit failed and it used the\\n")');
+        L.push('cat("   log-rank (O - E) / V estimate instead; R below fits the Cox model, so those studies may differ.\\n")');
+    }
+    L.push('for (j in seq_along(ipd_study)) {');
+    L.push('  d <- ipd[ipd$s == j, ]');
+    if (surv) {
+        L.push('  # No finite Cox estimate exists when the partial likelihood is monotone in the treatment coefficient: every');
+        L.push('  # event is in the treated arm whenever both arms are at risk, or every one in the control arm (e.g. no events');
+        L.push('  # in one arm). Any number for such a study is where the iterations stopped, so it is shown but not compared.');
+        L.push('  ev <- which(d$y == 1)');
+        L.push('  mono <- all(vapply(ev, function(i) d$trt[i] >= max(d$trt[d$time >= d$time[i]]), TRUE)) ||');
+        L.push('    all(vapply(ev, function(i) d$trt[i] <= min(d$trt[d$time >= d$time[i]]), TRUE))');
+        L.push('  if (mono) {');
+        L.push('    cat(sprintf("%-34s page %18.12g   SE %12.6g   no finite Cox estimate (monotone partial likelihood,\\n   e.g. no events in one arm): not compared\\n", paste0("Study ", ipd_lab[j], " log HR"), cur_yi[j], cur_sei[j]))');
+        L.push('    next');
+        L.push('  }');
+        L.push('  # Cox model with Efron ties, as the page (SurvivalAnalysis.coxPH, converged to |step| < 1e-12)');
+        L.push('  r <- tryCatch({');
+        L.push('    fit <- coxph(Surv(time, y) ~ trt, data = d, ties = "efron", control = coxph.control(eps = 1e-12, iter.max = 100))');
+        L.push('    c(unname(coef(fit))[1], sqrt(fit$var[1, 1]))');
+        L.push('  }, error = function(e) c(NA_real_, NA_real_))');
+        L.push('  what <- "log HR"');
+    } else if (type === 'binary') {
+        L.push('  # log odds ratio; 0.5 added to all four cells only when one of them is zero (as the page, metafor escalc default)');
+        L.push('  a <- sum(d$trt == 1 & d$y == 1); b <- sum(d$trt == 1) - a; c0 <- sum(d$trt == 0 & d$y == 1); d0 <- sum(d$trt == 0) - c0');
+        L.push('  cc <- if (min(a, b, c0, d0) == 0) 0.5 else 0');
+        L.push('  r <- c(log((a + cc) * (d0 + cc) / ((b + cc) * (c0 + cc))), sqrt(1 / (a + cc) + 1 / (b + cc) + 1 / (c0 + cc) + 1 / (d0 + cc)))');
+        L.push('  what <- "log OR"');
+    } else {
+        L.push('  # mean difference (treatment - control); SE = sqrt(sd1^2 / n1 + sd0^2 / n0), sample SDs (n - 1), as the page');
+        L.push('  y1 <- d$y[d$trt == 1]; y0 <- d$y[d$trt == 0]');
+        L.push('  r <- c(mean(y1) - mean(y0), sqrt(var(y1) / length(y1) + var(y0) / length(y0)))');
+        L.push('  what <- "MD"');
+    }
+    L.push('  cmp(paste0("Study ", ipd_lab[j], " ", what, " estimate"), cur_yi[j], r[1], cur_s)');
+    L.push('  cmp(paste0("Study ", ipd_lab[j], " SE"), cur_sei[j], r[2], cur_s)');
+    L.push('}');
+    L.push('');
+    return { n: ipd.s.length, k: st.length };
 }
 
 // null after a successful build; the error message after a failed one (Copy R Code then copies nothing)
