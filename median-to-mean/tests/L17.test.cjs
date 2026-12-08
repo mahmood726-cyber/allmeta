@@ -4,7 +4,8 @@ const {page}=require('./page-harness.cjs');
 const run=require('./r-run.cjs');
 test('absent optional packages produce PARTIAL MATCH, with unchanged counts',()=>{
  const out=run('requireNamespace <- function(...) FALSE\n'+page().ctx.__almM2MRScript(),'L17-no-package');
- assert.match(out,/^PARTIAL MATCH 8\/8.*2 more NOT CHECKED/m);
+ // B8: the conv.fivenum skewness/log-normal block adds one NOT CHECKED line when metafor is absent.
+ assert.match(out,/^PARTIAL MATCH 8\/8.*3 more NOT CHECKED/m);
 });
 test('installed package version is emitted by the script',()=>{
  assert.match(page().ctx.__almM2MRScript(),/packageVersion\("metaBLUE"\)/);

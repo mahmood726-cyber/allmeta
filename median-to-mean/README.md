@@ -43,8 +43,14 @@ lambda. These parameters are also shown in the optional panel. Editing inputs
 invalidates that result.
 The original table, plot, exports, and default calculations are unchanged.
 
-Boundaries retained: no BLUE, tertiles/quintiles/deciles,
-Shi log-normal or SE estimator. Shi's C3 SD repeats Wan; C2 has no separate
+Under the table (B8): the Shi et al. (2023) skewness test that metafor::conv.fivenum runs
+before estimating (T, critical value; when significant the page says that conv.fivenum's
+default would not estimate the study), and the log-normal mean and SD of Shi et al. (2020b),
+as conv.fivenum(dist = "lnorm"). Both need n >= 5, as in conv.fivenum; the log-normal
+model needs positive quantiles. Both are in the exports and the R script checks them
+against metafor::conv.fivenum when metafor is installed.
+
+Boundaries retained: no BLUE, tertiles/quintiles/deciles or SE estimator. Shi's C3 SD repeats Wan; C2 has no separate
 Shi row. Estimates depend on distributional assumptions; summary data cannot
 recover an arbitrary underlying distribution. Tied quantiles can reflect rounding.
 The plot shows mean +/- SD, not confidence intervals. The optional Box-Cox outputs are separate from that plot. See `../PARITY_BATCH.md` for the limitation audit and test results.

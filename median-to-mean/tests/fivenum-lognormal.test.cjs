@@ -35,3 +35,15 @@ test('log-normal estimates are refused for a non-positive quantile, as conv.five
  assert.match(r.lnormRefusal,/non-positive|positive/);
  assert.match(p.document.getElementById('fivenum-check').textContent,/Log-normal model.*not estimated.*positive/i);
 });
+
+test('the page R script checks the skewness test and log-normal values against metafor::conv.fivenum',{skip:require('node:child_process').spawnSync('Rscript',['-e','quit(status = if (requireNamespace("metafor", quietly = TRUE)) 0 else 1)']).status===0?false:'Rscript with metafor not available'},()=>{
+ const cp=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+ for(const c of oracle.cases.filter(x=>['C1-skewed','C2-skewed','C3-skewed'].includes(x.id))){
+  const p=page(); set(p,c);
+  const f=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'m2m-')),'check.R'); fs.writeFileSync(f,p.ctx.__almM2MRScript());
+  const out=cp.spawnSync('Rscript',['--vanilla',f],{encoding:'utf8'}).stdout;
+  for(const label of ['skewness T','skewness critical value','log-normal mean','log-normal SD','log-scale skewness T'])
+   assert.match(out,new RegExp('conv\\.fivenum '+label+'\\s+R .* ok\\n'),label);
+  assert.doesNotMatch(out,/DIFFERS|MISMATCH/);
+ }
+});
