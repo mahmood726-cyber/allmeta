@@ -11,6 +11,7 @@
  * - Functions: exp, ln, log, sqrt, abs, min, max, floor, ceil, round
  *   log(x) is the natural log and log(x, base) takes a base, as in R; log10(x) is base 10
  * - Unary minus binds looser than ^, as in R: -2^2 = -4, 2^-1 = 0.5
+ * - not binds looser than comparison, as R's !: not x > 5 = not (x > 5)
  * - Special: if(cond, true, false), rate_to_prob, prob_to_rate, clamp
  * - Variables: parameter references, cycle, time, age
  */
@@ -47,7 +48,8 @@ const FUNCTIONS = {
     ln: (x) => Math.log(x),
     log: (...a) => {
         if (a.length === 1) return Math.log(a[0]);
-        if (a.length === 2) return Math.log(a[0]) / Math.log(a[1]);
+        // R's logbase(): bases 10 and 2 use log10/log2, so log(1000, 10) is exactly 3 as in R.
+        if (a.length === 2) return a[1] === 10 ? Math.log10(a[0]) : a[1] === 2 ? Math.log2(a[0]) : Math.log(a[0]) / Math.log(a[1]);
         throw new Error('Function log expects 1 or 2 arguments');
     },
     log10: (x) => Math.log10(x),
@@ -300,7 +302,8 @@ class Parser {
         if (token.type === TokenType.OPERATOR && (token.value === '-' || token.value === 'not')) {
             this.advance();
             // As in R, ^ binds tighter than unary minus: -2^2 = -(2^2) = -4.
-            const operand = token.value === '-' ? this.parseExpression(PRECEDENCE['^']) : this.parsePrimary();
+            // As in R (and Python), 'not' binds looser than comparison and arithmetic: not x > 5 = not (x > 5).
+            const operand = this.parseExpression(token.value === '-' ? PRECEDENCE['^'] : PRECEDENCE['==']);
             return new UnaryOpNode(token.value, operand);
         }
 
@@ -625,6 +628,32 @@ const ExpressionParser = {
      * @param {string} input - Expression string
      * @returns {Object} { valid, error }
      */
+    /**
+     * Constructs whose meaning changed to follow R (B7 K2): one-argument log() (was base 10),
+     * unary minus over ^ (-2^2 was 4) and 'not' over arithmetic or a comparison (not x > 5 was (not x) > 5).
+     * @param {string} input - Expression string
+     * @returns {string[]} One message per construct found (empty when the expression is unaffected)
+     */
+    changedMeaning(input) {
+        const found = new Set();
+        const walk = (n) => {
+            if (!n || typeof n !== 'object') return;
+            if (n.type === 'FunctionCall' && n.name === 'log' && n.args.length === 1) {
+                found.add('log() is now the natural log, as in R (it was base 10; write log10() for base 10)');
+            }
+            if (n.type === 'UnaryOp' && n.op === '-' && n.operand.type === 'BinaryOp' && n.operand.op === '^') {
+                found.add('-a^b is now -(a^b), as in R (it was (-a)^b; write (-a)^b to keep that)');
+            }
+            if (n.type === 'UnaryOp' && n.op === 'not' && n.operand.type === 'BinaryOp' && !['and', 'or'].includes(n.operand.op)) {
+                found.add('not a > b is now not (a > b), as in R (it was (not a) > b)');
+            }
+            for (const k of ['left', 'right', 'operand']) walk(n[k]);
+            if (Array.isArray(n.args)) n.args.forEach(walk);
+        };
+        walk(this.parse(input));
+        return [...found];
+    },
+
     validate(input) {
         try {
             this.parse(input);

@@ -44,6 +44,7 @@ const ValidationCodes = {
     IMPLAUSIBLE_ICER: 'W012',
     MISSING_DISTRIBUTIONS: 'W013',
     UNREALISTIC_LIFE_YEARS: 'W014',
+    EXPRESSION_MEANING_CHANGED: 'W015',
 
     // Info (I0xx)
     BEST_PRACTICE: 'I001',
@@ -345,6 +346,18 @@ class SemanticValidator {
         for (const [path, expr] of Object.entries(expressions)) {
             try {
                 const result = ExpressionParser.validate(expr);
+                if (result.valid && typeof ExpressionParser.changedMeaning === 'function') {
+                    for (const msg of ExpressionParser.changedMeaning(expr)) {
+                        this.addIssue(
+                            Severity.WARNING,
+                            ValidationCodes.EXPRESSION_MEANING_CHANGED,
+                            path,
+                            `Expression meaning changed to follow R: ${msg}`,
+                            'If this project was saved before log() became natural, check this expression gives the value you intend',
+                            { expression: expr }
+                        );
+                    }
+                }
                 if (!result.valid) {
                     this.addIssue(
                         Severity.ERROR,
