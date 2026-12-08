@@ -105,3 +105,31 @@ test('line numbering is linear in the input size', () => {
   assert.equal(r.studies.length, 20000);
   assert.ok(ms < 2000, 'parse of 20000 rows took ' + Math.round(ms) + ' ms');
 });
+// Claude review of #768: a comma in EVERY label leaves no row wider than the others.
+test('every row with an unquoted "Author, Year" label is refused, not pooled as est 2020', () => {
+  const r = parse('Smith, 2020, 0.22, 0.11\nJones, 2019, -0.31, 0.14\nTrial, 2018, 0.04, 0.19');
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 1: the year column holds 0\.11/);
+  assert.match(r.warnings.join(' '), /Line 2:.*Line 3:/);
+  assert.match(r.warnings.join(' '), /quote the label/);
+});
+test('every row split with year and group columns is refused too', () => {
+  const r = parse('Smith, 2020, 0.22, 0.11, G1\nJones, 2019, -0.31, 0.14, G2\nTrial, 2018, 0.04, 0.19, G1');
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Line 1: the year column holds 0\.11/);
+});
+test('every row with an unquoted "Author, Initial" label warns per line, none skipped silently as a header', () => {
+  const r = parse('Smith, J, 0.22, 0.11\nJones, K, -0.31, 0.14\nLee, M, 0.04, 0.19');
+  assert.deepEqual(r.studies, []);
+  assert.equal(r.warnings.length, 3);
+  assert.deepEqual(r.warnings.map(w => w.match(/^Line (\d+)/)[1]), ['1', '2', '3']);
+});
+test('whole-number order and fractional calendar years in the year column stay accepted', () => {
+  assert.deepEqual(parse('A,0.1,0.1,1,G1\nB,0.2,0.2,2,G2\nC,0.3,0.15,3,G1').warnings, []);
+  assert.deepEqual(parse('A,0.1,0.1,1992.5\nB,0.2,0.2,2010.1\nC,0.3,0.15,2011.25').warnings, []);
+});
+test('a fractional order column with ordinary estimates stays accepted (dat.assink2016 "year" 4.5)', () => {
+  const r = parse('S1, 0.9066, 0.1, 4.5, \nS2, 0.4295, 0.12, 4.5, \nS3, 0.2679, 0.2, 7.25, ');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies).map(x => x[3]), [4.5, 4.5, 7.25]);
+});

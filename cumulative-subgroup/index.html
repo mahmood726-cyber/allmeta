@@ -257,7 +257,21 @@
         const parts = rows[i];
         if (!parts) continue;
         if (parts.length < 3) { warnings.push("Line "+lineNo[i]+": <3 columns"); continue; }
-        if (filled(parts) > width && isNum(parts[2]) && isNum(parts[3]) && !(Number.isInteger(Number(parts[3])) && Math.abs(Number(parts[3])) >= 1000)) {
+        // A row whose "est" is a whole calendar year and whose "year" is a fraction outside 1000-2100
+        // ("Smith, 2020, 0.22, 0.11" read as est 2020, se 0.22, year 0.11) is the shape every row takes when
+        // ALL labels carry an unquoted "Author, Year" comma: no row is wider than the others, so the width
+        // test cannot see it (Claude review of #768). Any other order column stays accepted: whole numbers,
+        // fractional calendar years (1992.5) and fractional orders with an ordinary estimate
+        // (dat.assink2016 "year" 4.5 in the metafor-validated corpus).
+        const yearTok = parts.length >= 5 ? parts[3] : parts.length === 4 && parts[3].length >= 4 ? parts[3] : "";
+        const yearNum = Number(yearTok), estNum = Number(parts[1]);
+        const shiftedYear = isNum(yearTok) && isNum(parts[1]) && isNum(parts[2]) && Number.isInteger(estNum) && estNum >= 1000 && estNum <= 2100 &&
+          !Number.isInteger(yearNum) && !(yearNum >= 1000 && yearNum <= 2100);
+        if (shiftedYear || (filled(parts) > width && isNum(parts[2]) && isNum(parts[3]) && !(Number.isInteger(Number(parts[3])) && Math.abs(Number(parts[3])) >= 1000))) {
+          if (shiftedYear && !(filled(parts) > width)) {
+            refused.push("Line "+lineNo[i]+": the year column holds "+yearTok+", which is not a year. If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if that column is not a year, start the input with a header row naming every column, e.g. label, est, se, year, group");
+            continue;
+          }
           refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has " : "most rows have ")+width+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, start the input with a header row naming every column, e.g. label, est, se, year, group");
           continue;
         }
@@ -283,7 +297,9 @@
         }
         if (!Number.isFinite(est) || !Number.isFinite(se)) {
           // Only a header row (est is a column name, not a number or empty) is skipped silently.
-          if (studies.length === 0 && i < 3 && parts[1] !== "" && !Number.isFinite(parseFloat(parts[1])) && parts[2] !== "") continue;
+          // Only the first record can be that header, and only when none of its fields is a number
+          // ("Smith, J, 0.22, 0.11" on every row was skipped as three headers: Claude review of #768).
+          if (i === header) continue;
           warnings.push("Line "+lineNo[i]+": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line "+lineNo[i]+": SE≤0"); continue; }
