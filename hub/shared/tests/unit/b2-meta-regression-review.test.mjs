@@ -1,0 +1,81 @@
+// [B2] meta-regression, review of PR #782: R parity of the single-moderator page on six datasets, and
+// defects found in review. Each test states the requirement.
+// R reference: hub/shared/tests/r/b2-meta-regression-review.R ->
+//   hub/shared/tests/fixtures/b2-meta-regression-review-reference.json
+//   (metafor rma(yi, vi, mods = ~x, method = "PM", test = "adhoc", control = list(tol = 1e-12))).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const root = new URL('../../../../', import.meta.url);
+const read = p => readFileSync(new URL(p, root), 'utf8');
+const html = read('meta-regression/index.html');
+const blocks = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+const main = blocks.find(s => s.includes('function parseStudies('));
+const init = blocks.find(s => s.includes('window.__almResults = function'));
+const REF = JSON.parse(read('hub/shared/tests/fixtures/b2-meta-regression-review-reference.json'));
+const rel = (a, b) => Math.abs(a - b) / Math.max(1e-300, Math.abs(b));
+
+class El {
+  constructor(id) { this.id = id; this.value = ''; this.checked = false; this.markup = ''; this.style = {}; this.listeners = {};
+    this.classList = { add() {}, remove() {}, contains() { return false; } }; }
+  set innerHTML(m) { this.markup = String(m); } get innerHTML() { return this.markup; }
+  addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }
+  dispatchEvent(e) { (this.listeners[e.type] || []).forEach(f => f(e)); return true; }
+  setAttribute() {} removeAttribute() {} appendChild() {} querySelector() { return null; } querySelectorAll() { return []; }
+  click() { (this.listeners.click || []).forEach(f => f()); }
+}
+function harness({ bus = [] } = {}) {
+  const els = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, new El(id)]));
+  const document = { readyState: 'complete', addEventListener() {}, createElement: () => new El(), body: new El(),
+    getElementById: id => els.get(id) ?? null, querySelector: () => null, querySelectorAll: () => [] };
+  const noop = () => {}; const store = new Map();
+  const ctx = vm.createContext({ document, console, Math, Number, JSON, Date, Event: class { constructor(t) { this.type = t; } },
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
+    Toast: { show: noop }, confirm: () => true, setTimeout, clearTimeout,
+    MaStudies: { read: () => bus, write: () => true },
+    alm: { analysisLifecycle: fn => fn, plotExport: noop, axisControls: noop, csvUpload: noop, resultsExport: noop,
+      urlState: Object.assign(noop, { read: () => ({}), write: noop }), resetUndo: Object.assign(noop, { snapshot: noop }), tooltips: noop } });
+  ctx.window = ctx; ctx.globalThis = ctx;
+  for (const f of ['shared/ma-core.js', 'shared/permutest.js', 'shared/location-scale.js'])
+    vm.runInContext(read(f), ctx, { filename: f });
+  vm.runInContext(main, ctx, { filename: 'meta-regression/index.html#main', timeout: 20000 });
+  vm.runInContext(init, ctx, { filename: 'meta-regression/index.html#init' });
+  return {
+    els, ctx,
+    run(text) { els.get('f-data').value = text; els.get('btn-run').click(); return JSON.parse(JSON.stringify(ctx.__almResults())); },
+    get studies() { return JSON.parse(JSON.stringify(ctx._almLastStudies())); },
+    get warnings() { return els.get('warn-banner').markup; },
+    get svg() { return els.get('svg-host').markup; },
+  };
+}
+const quoted = s => '"' + String(s).replace(/"/g, '""') + '"';
+const textOf = d => d.yi.map((y, i) => [quoted(d.lab[i]), y, Math.sqrt(d.vi[i]), d.x[i]].join(', ')).join('\n');
+
+// ---------------- R parity (guard) ----------------
+test('R parity: coefficients, SEs, CIs, t, p, tau2, R2, QE, prediction interval match metafor PM/adhoc on six datasets (1e-6 relative)', () => {
+  const bad = [];
+  for (const d of REF.fits) {
+    const r = harness().run(textOf(d));
+    assert.equal(r.k, d.yi.length, d.name);
+    const pairs = { intercept: d.beta[0], slope: d.beta[1], intercept_se: d.se[0], slope_se: d.se[1],
+      intercept_ci_lb: d['ci.lb'][0], intercept_ci_ub: d['ci.ub'][0], slope_ci_lb: d['ci.lb'][1], slope_ci_ub: d['ci.ub'][1],
+      slope_t: d.tval[1], slope_p: d.pval[1], tau2_pm: d.tau2, R2_tau2: d.R2 / 100, QE: d.QE, pred: d.pred, pi_lb: d['pi.lb'], pi_ub: d['pi.ub'] };
+    for (const [k, v] of Object.entries(pairs)) {
+      const e = v === 0 ? Math.abs(r[k]) : rel(r[k], v);
+      if (!(e < 1e-6)) bad.push(`${d.name} ${k}: page ${r[k]} R ${v}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('QE p-value matches metafor (1e-6 relative) also in the far tail, not 1 - CDF rounded to a multiple of 2^-53', () => {
+  const bad = [];
+  for (const d of REF.fits) {
+    const r = harness().run(textOf(d));
+    if (!(rel(r.QE_p, d.QEp) < 1e-6)) bad.push(`${d.name}: page ${r.QE_p} R ${d.QEp}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
