@@ -3,7 +3,7 @@
  *
  * Oracle = the documented formulas evaluated with R's EXACT qnorm
  * (powerma/tests/fixtures/powerma-oracle.R): continuous
- * nPerArm = 2*(z_{1-a/2}+z_{1-b})^2/(MD/SD)^2; binary arcsine
+ * nPerArm = (z_{1-a/2}+z_{1-b})^2*(1+1/ratio)/(MD/SD)^2; binary arcsine
  * nPerArm = (z..)^2/d^2*(1+1/ratio). Deterministic -> tight (1e-6 on
  * raw, exact on the ceil'd integers + eventsTarget).
  */
