@@ -15,7 +15,14 @@ cases <- list(
   c("2^3^2",             "2^3^2"),
   c("1 - -2^2",          "1 - -2^2"),
   c("exp(log(p))",       "exp(log(p))"),
-  c("-log(1 - p)",       "-log(1 - p)")
+  c("-log(1 - p)",       "-log(1 - p)"),
+  c("log(1000, 10)",     "log(1000, 10)"),
+  c("floor(log(1000, 10))", "floor(log(1000, 10))"),
+  c("log(0.001, 10)",    "log(0.001, 10)"),
+  c("log(1024, 2)",      "log(1024, 2)"),
+  c("not x > 5",         "as.numeric(!x > 5)"),
+  c("not x - 3",         "as.numeric(!x - 3)"),
+  c("not x == 3 or p < 1", "as.numeric(!x == 3 | p < 1)")
 )
 out <- vapply(cases, function(cs) sprintf('{"expr": "%s", "r": "%s", "value": %.17g}', cs[1], cs[2], eval(parse(text = cs[2]))), "")
 # Model-level case: a state cost written as an expression, evaluated by R with the model's parameter values.

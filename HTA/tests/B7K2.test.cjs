@@ -28,3 +28,20 @@ test('a model whose state cost uses log() and -k^2 gives the same totals as the 
       `${s}: expression ${a.strategies[s].total_costs}, R-evaluated ${b.strategies[s].total_costs}`);
   }
 });
+test('a saved project whose expressions changed meaning (log(), -x^y, not x > y) is flagged when it is validated', () => {
+  const {HTAValidator} = harness();
+  const base = require('../reference-models/markov_simple/project.json');
+  const p = JSON.parse(JSON.stringify(base));
+  p.parameters.dose = {value: 10}; p.parameters.k = {value: 10};
+  p.states.alive.cost = 'c_alive + 100 * log(dose) - k^2';
+  p.parameters.flagged = {value: 'if(not dose > 5, 1, 2)'};
+  const r = new HTAValidator().validate(p);
+  const w = r.warnings.filter(x => x.code === 'W015');
+  assert.ok(w.some(x => /states\.alive\.cost/.test(x.path) && /log\(\)/.test(x.message)), JSON.stringify(w));
+  assert.ok(w.some(x => /states\.alive\.cost/.test(x.path) && /\^/.test(x.message)), JSON.stringify(w));
+  assert.ok(w.some(x => /parameters\.flagged/.test(x.path) && /not/.test(x.message)), JSON.stringify(w));
+  // An expression with none of these is not flagged.
+  const q = JSON.parse(JSON.stringify(base));
+  q.states.alive.cost = 'c_alive + log10(10) + (-2)^2 + log(8, 2)';
+  assert.equal(new HTAValidator().validate(q).warnings.filter(x => x.code === 'W015').length, 0);
+});

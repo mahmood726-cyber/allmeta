@@ -1,4 +1,4 @@
-{"R": "R version 4.6.0 (2026-04-24 ucrt)", "context": {"x": 3, "p": 0.2},
+{"R": "R version 4.3.3 (2024-02-29)", "context": {"x": 3, "p": 0.2},
  "model_case": {"expr": "c_alive + 100 * log(dose) - k^2", "params": {"c_alive": 1000, "dose": 10, "k": 10}, "value": 1130.2585092994045},
  "cases": [
 {"expr": "log(100)", "r": "log(100)", "value": 4.6051701859880918},
@@ -14,5 +14,12 @@
 {"expr": "2^3^2", "r": "2^3^2", "value": 512},
 {"expr": "1 - -2^2", "r": "1 - -2^2", "value": 5},
 {"expr": "exp(log(p))", "r": "exp(log(p))", "value": 0.20000000000000001},
-{"expr": "-log(1 - p)", "r": "-log(1 - p)", "value": 0.22314355131420971}
+{"expr": "-log(1 - p)", "r": "-log(1 - p)", "value": 0.22314355131420971},
+{"expr": "log(1000, 10)", "r": "log(1000, 10)", "value": 3},
+{"expr": "floor(log(1000, 10))", "r": "floor(log(1000, 10))", "value": 3},
+{"expr": "log(0.001, 10)", "r": "log(0.001, 10)", "value": -3},
+{"expr": "log(1024, 2)", "r": "log(1024, 2)", "value": 10},
+{"expr": "not x > 5", "r": "as.numeric(!x > 5)", "value": 1},
+{"expr": "not x - 3", "r": "as.numeric(!x - 3)", "value": 1},
+{"expr": "not x == 3 or p < 1", "r": "as.numeric(!x == 3 | p < 1)", "value": 1}
 ]}
