@@ -107,6 +107,12 @@
       matrices_note: m.k <= FULL_MATRIX_MAX_K ? 'hat_matrix and weight_matrix are full k x k, row-major.' :
         'k > ' + FULL_MATRIX_MAX_K + ': every row of the hat matrix equals hat_row and the weight matrix is diag(weight_diagonal) with zero off-diagonal, so the two vectors give every entry exactly.' };
   }
+  // The page loads r-script.js before this file; under Node (tests) require it.
+  function reml() {
+    var r = global.AlmInfluenceR || (typeof require === 'function' ? require('./r-script.js') : null);
+    if (!r || typeof r.remlFitter !== 'function') throw new Error('The R script builder (r-script.js) is not loaded.');
+    return r;
+  }
   // Self-checking R script: refits with metafor (same REML policy as the page's other R scripts), compares every
   // exported residual and every matrix entry at 1e-6 (normalised |app-R|/max(1,|R|)) and exits with status 1 on a difference.
   function buildR(o) {
@@ -121,15 +127,10 @@
     p('suppressMessages(library(metafor))');
     p('dat <- data.frame(study = ' + vec(o.input.map(function (r) { return rstr(r.study); })) + ',');
     p('  yi = ' + vec(o.input.map(function (r) { return num(r.yi); })) + ', sei = ' + vec(o.input.map(function (r) { return num(r.sei); })) + ')');
-    p('start_tau <- function(y, v) {');
-    p('  score <- function(t) {w <- 1/(v+t); mu <- sum(w*y)/sum(w); sum(w*w*(y-mu)^2) - sum(w) + sum(w*w)/sum(w)}');
-    p('  if (score(0) <= 0) return(0)');
-    p('  hi <- max(var(y), max(v), 1e-8); while (score(hi) > 0) hi <- hi*2');
-    p('  uniroot(score, c(0, hi), tol = 1e-14, maxiter = 1000)$root');
-    p('}');
-    p('ctl <- list(maxiter = 10000, stepadj = 1); ctl$tau2.init <- start_tau(dat$yi, dat$sei^2); ctl$threshold <- 1e-12*max(1, ctl$tau2.init)');
-    p('res <- rma(yi, sei = sei, data = dat, slab = study, method = "REML", test = "z", control = ctl)');
-    p('rs <- rstudent(res); st <- rstandard(res); cd <- rstandard(res, type = "conditional")');
+    p('dat$vi <- dat$sei^2');
+    reml().remlFitter(p); // the app's global REML selection (r-script.js), never a local Fisher-scoring start
+    p('res <- fit(dat$yi, dat$vi, dat$study)');
+    p('rs <- with_code(rstudent, res); st <- rstandard(res); cd <- rstandard(res, type = "conditional")');
     p('R <- list(rstudent_resid = rs$resid, rstudent_se = rs$se, rstudent_z = rs$z, rstandard_resid = st$resid, rstandard_se = st$se, rstandard_z = st$z,');
     p('  cond_resid = cd$resid, cond_se = cd$se, cond_z = cd$z, response = residuals(res, type = "response"), pearson = residuals(res, type = "pearson"),');
     p('  hat_matrix = c(t(hatvalues(res, type = "matrix"))), weight_matrix = c(t(weights(res, type = "matrix"))))');

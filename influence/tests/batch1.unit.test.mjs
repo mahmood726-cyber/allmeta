@@ -192,7 +192,9 @@ test('CSV: same rows as the JSON, the page\'s formula guard is applied', () => {
 test('R script is rebuilt from the JSON alone and carries the registered calls', () => {
   const x = JSON.parse(JSON.stringify(O.exportObject(state())));
   const r = R.buildParity(x);
-  for (const s of ['influence(res', 'plotinf = c(1, 2, 3, 4, 5, 6, 7, 8)', 'logcov = TRUE', 'slab.style = 1', 'plotdfbs = FALSE', 'infonly = FALSE', 'digits = 4', 'baujat(res', 'symbol = "ids"', 'ylim = c(0, 1)', 'method = "REML"', 'test = "z"']) assert.ok(r.includes(s), s);
+  for (const s of ['with_code(influence, res)', 'plotinf = c(1, 2, 3, 4, 5, 6, 7, 8)', 'logcov = TRUE', 'slab.style = 1', 'plotdfbs = FALSE', 'infonly = FALSE', 'digits = 4', 'with_code(baujat, res', 'symbol = "ids"', 'ylim = c(0, 1)']) assert.ok(r.includes(s), s);
+  // The fitter is shared with build() (global REML selection); require REML and the z test, not one spacing.
+  assert.match(r, /method ?= ?"REML"/); assert.match(r, /test ?= ?"z"/);
   x.options.panels = ['dfbetas']; x.options.label = 'name'; x.options.logcov = false; x.options.infonly = true; x.options.baujat.symbol = 'label';
   x.input[0].study = 'a"b\\c\n';
   const q = R.buildParity(x);
@@ -209,7 +211,7 @@ test('denormal limits or values cannot hang the axis (Codex review)', () => {
 test('no panel selected: the R script does not call plot() (metafor stops on an empty selection)', () => {
   const st = state(); st.options.panels = [];
   const r = R.buildParity(O.exportObject(st));
-  assert.equal(r.includes('plot(inf'), false); assert.ok(r.includes('baujat(res'));
+  assert.equal(r.includes('plot(inf'), false); assert.ok(r.includes('with_code(baujat, res'));
 });
 // ---- p11fix (independent review, 27 Nov 2026) ----------------------------------------------
 const LONG = 'W'.repeat(3000);
@@ -239,7 +241,7 @@ test('p11fix P1: the R script checks for the metafor Fisher-scoring -Inf step be
   const s = state(); s.diag = s.diag.slice(0, 3).map((d, i) => ({ ...d, te: [0.1, 0.5, 0.2][i], se: [1e150, 0.3, 0.2][i] }));
   s.baujat = { x: [1, 2, 3], y: [1, 2, 3] }; s.lines = [1, 2, 3];
   const r = R.buildParity(O.exportObject(s));
-  const g = r.indexOf('fs_hangs <- function'), chk = r.indexOf('hang <- '), fitAt = r.indexOf('res <- fit('), inf = r.indexOf('inf <- influence(');
+  const g = r.indexOf('fs_hangs <- function'), chk = r.indexOf('hang <- '), fitAt = r.indexOf('res <- fit('), inf = r.indexOf('inf <- with_code(influence, res)');
   assert.ok(g > 0 && chk > g && fitAt > chk && inf > fitAt, 'guard defined and evaluated before the first fit');
   for (const t of ['adj == -Inf', 'sum(diag(PP))', 'start_tau(dat$yi[-i], dat$vi[-i])', 'stop(']) assert.ok(r.includes(t), t);
 });

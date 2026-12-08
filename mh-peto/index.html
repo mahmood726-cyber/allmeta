@@ -266,19 +266,19 @@ StudyE, 4, 600, 10, 600</textarea>
     // dropped. One invalid line stops the whole analysis (no partial pooling).
     function splitFields(line) {
       var delim = line.indexOf('\t') >= 0 ? '\t' : (line.indexOf(',') >= 0 ? ',' : (line.indexOf(';') >= 0 ? ';' : ','));
-      var out = [], cur = '', q = false, quoted = false;
+      var out = [], cur = '', q = false, quoted = false, firstQuoted = false;
       for (var i = 0; i < line.length; i++) {
         var ch = line.charAt(i);
         if (q) {
           if (ch === '"') { if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; }
           else cur += ch;
-        } else if (ch === '"' && !cur.trim()) { q = true; quoted = true; cur = ''; }
+        } else if (ch === '"' && !cur.trim()) { q = true; quoted = true; if (!out.length) firstQuoted = true; cur = ''; }
         else if (ch === delim) { out.push(cur.trim()); cur = ''; }
         else cur += ch;
       }
       if (q) return { error: 'has an opening double quote with no closing quote' };
       out.push(cur.trim());
-      return { fields: out, quoted: quoted };
+      return { fields: out, quoted: quoted, firstQuoted: firstQuoted };
     }
     var COUNT_RE = /^\d+$/;
     function isCount(s) { return COUNT_RE.test(s); }
@@ -291,7 +291,7 @@ StudyE, 4, 600, 10, 600</textarea>
     }
     function parseInput(text) {
       var lines = String(text).replace(/\r\n?/g, '\n').split('\n');
-      var rows = [], errors = [], notes = [], seenData = false;
+      var rows = [], errors = [], notes = [], seenData = false, columnOrder = '';
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i], lineNo = i + 1;
         if (!raw.trim()) continue;
@@ -300,11 +300,17 @@ StudyE, 4, 600, 10, 600</textarea>
         var f = sp.fields;
         // Only an explicit supported header on the first nonblank line is ignored and reported.
         if (!seenData && isHeader(f)) {
+          // An explicit header fixes the column order for every data row (B8, ports #396).
+          if (f.length === 5) columnOrder = f[0].toLowerCase() === 'e1' ? 'legacy' : 'canonical';
           seenData = true; notes.push('Line ' + lineNo + ' looks like a header row and was ignored.'); continue;
         }
         seenData = true;
         var label, counts;
-        if (f.length === 5 && !(looksNumeric(f[0]) && !looksNumeric(f[4]))) { label = f[0]; counts = f.slice(1, 5); }
+        // Headers resolve ambiguity. Without one, a numeric first field and a named
+        // fifth field remain legacy; a quoted first field with an empty fifth field
+        // remains canonical so that a missing n2 is refused rather than shifted.
+        if (f.length === 5 && columnOrder === 'legacy') { counts = f.slice(0, 4); label = f[4]; }
+        else if (f.length === 5 && (columnOrder === 'canonical' || (sp.firstQuoted && f[4] === '') || !(looksNumeric(f[0]) && !looksNumeric(f[4])))) { label = f[0]; counts = f.slice(1, 5); }
         else if ((f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
         else {
           errors.push({ line: lineNo, text: raw, message: 'expected 5 values (study, e1, n1, e2, n2) but found ' + f.length + '.' });
@@ -637,6 +643,27 @@ StudyE, 4, 600, 10, 600</textarea>
 
     // ---- axis state (overrideable by axis-controls) ----
     var _axisState = {};
+    var _axisMeasure; // set at module init, before the axis widget is mounted
+    var _syncingAxis = false;
+
+    function syncAxisMeasure(measure) {
+      if (_axisMeasure === undefined) { _axisMeasure = measure; return; }
+      if (_axisMeasure === measure) return;
+      _axisMeasure = measure;
+      // Update the existing inputs so autosave keeps valid element references.
+      // Their change handlers also reset the shared widget's internal state.
+      _syncingAxis = true;
+      try {
+        document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
+          if (input.dataset.edge === 'log') input.checked = measure !== 'RD';
+          else input.value = '';
+          input.dispatchEvent(new Event('change'));
+        });
+      } finally {
+        _syncingAxis = false;
+      }
+      _axisState = {};
+    }
 
     // ---- results storage for export ----
     var _lastResults = null;
@@ -701,6 +728,7 @@ StudyE, 4, 600, 10, 600</textarea>
     function run() {
       var parsed = parseInput(document.getElementById('src').value);
       var measure = document.getElementById('measure').value;
+      syncAxisMeasure(measure);
       showInputErrors(parsed);
       if (parsed.errors.length) {
         clearOutputs();
@@ -930,7 +958,9 @@ StudyE, 4, 600, 10, 600</textarea>
       // Respect axis-controls override
       var logScale = measure !== 'RD';
       var xLog = _axisState && _axisState.xLog;
-      if (xLog !== undefined) logScale = xLog;
+      // A risk difference can be zero or negative, so it has no log scale: an RD
+      // log override would put the no-effect line (0) at -Infinity (D1).
+      if (xLog !== undefined && measure !== 'RD') logScale = xLog;
 
       var plottable = function (v) { return Number.isFinite(v) && (!logScale || v > 0); };
       var mapFn = function (v) { return logScale ? Math.log(v) : v; };
@@ -951,7 +981,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
       var pad = (hi - lo) * 0.1 || 0.3;
       var X = function (v) { return padL + (mapFn(v) - (lo - pad)) / ((hi + pad) - (lo - pad)) * plotW; };
-      var nullV = logScale ? 1 : 0;
+      var nullV = measure === 'RD' ? 0 : 1;
       var axisY = H - AXIS_H + 4;
       parts.push('<line x1="' + X(nullV) + '" y1="10" x2="' + X(nullV) + '" y2="' + axisY + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
       // x-axis: ticks at round values inside the plotted range, labelled on the data scale.
@@ -1192,6 +1222,17 @@ StudyE, 4, 600, 10, 600</textarea>
 
     // ---- load CSV rows into textarea ----
     window.__almLoad = function (rows) {
+      // The textarea parser treats each physical line as a separate study.
+      // Reject unsupported labels before changing input or analysing any rows (B8, ports #328).
+      for (var i = 0; i < rows.length; i++) {
+        if (/[\r\n]/.test(rows[i].study || '')) {
+          var box = document.getElementById('input-errors');
+          box.textContent = 'CSV not loaded: the study label in data record ' + (i + 1) +
+            ' contains a line break. Put each study label on a single line and import again. Existing input and results are unchanged.';
+          box.hidden = false;
+          return;
+        }
+      }
       var lines = rows.map(function (r) {
         return [r.study || '', r.e1, r.n1, r.e2, r.n2].join(', ');
       });
@@ -1237,6 +1278,11 @@ StudyE, 4, 600, 10, 600</textarea>
         { name: 'n2',    required: true,  type: 'int',    example: '500' },
       ],
       onParse: function (result) {
+        // A refused upload (e.g. duplicate or ambiguous count headers) arrives with no
+        // rows and the reason already shown by the shared widget. Keep the current input,
+        // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
+        // Handled here so the shared csv-upload.js behaviour for other apps is unchanged.
+        if (!(result.rows || []).length && (result.warnings || []).length) return;
         window.alm.resetUndo.snapshot();
         window.__almLoad(result.rows);
       },
@@ -1262,14 +1308,15 @@ StudyE, 4, 600, 10, 600</textarea>
       },
     });
 
+    _axisMeasure = document.getElementById('measure').value;
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis', range: [null, null], log: false },
+        { key: 'x', label: 'X axis', range: [null, null], log: _axisMeasure !== 'RD' },
       ],
       onChange: function (state) {
         _axisState = state;
-        run();
+        if (!_syncingAxis) run();
       },
     });
 

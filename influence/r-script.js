@@ -1,7 +1,7 @@
 /* Influence v2: build a standalone metafor script that reproduces the page's analysis and checks
  * the displayed model, leave-one-out and influence numbers against R (the Baujat and radial plots are redrawn by R
  * for inspection only; their values are not compared). The script embeds the app's values, refits with metafor using the
- * archive's tightened REML policy, prints the R output, and ends with
+ * global REML likelihood selection, prints the R output, and ends with
  *   "ALL n/n app values reproduced"   (exit status 0)  or
  *   "FAIL m/n app values differ ..."  (exit status 1).
  * Tolerances (archive rule, normalized |app-R|/max(1,|R|)): REML-dependent 1e-6; Q, Q p-value, df 1e-9;
@@ -18,6 +18,118 @@
   function rstr(s) { return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n\t]/g, ' ') + '"'; }
   function vec(a, f) { return 'c(' + a.map(f || num).join(', ') + ')'; }
 
+  // Global REML selection + fixed-tau2 refit shared by build() and buildParity(), so both
+  // exported scripts fit the same tau2 mode as the app (never a local Fisher-scoring start).
+  function remlFitter(p) {
+    p('# Select REML independently from the data, never from the embedded app values.');
+    p('# Orthogonal residual contrasts remove the intercept; their covariance has');
+    p('# eigenvalues lambda+t and squared effects z2. Compare boundary and interior');
+    p('# modes using adaptive score/likelihood bounds, not a fixed grid or one root.');
+    p('reml_tau <- function(y, v) {');
+    p('  k <- length(y)');
+    p('  stopifnot(length(v) == k, all(is.finite(y)), all(is.finite(v)), all(v > 0))');
+    p('  if (k < 2L) return(0)');
+    p('  y <- y - y[which.min(v)]');
+    p('  scale <- max(sqrt(max(v)), abs(y)); y <- y/scale; v <- (v/scale)/scale');
+    p('  unscale <- function(t) { ans <- t*scale*scale; stopifnot(is.finite(ans)); ans }');
+    p('  upper <- sum((y-mean(y))^2)');
+    p('  if (upper == 0) return(0)');
+    p('  if (k == 2L) return(unscale(max(0, ((y[1]-y[2])^2-sum(v))/2)))');
+    p('  if (all(v == v[1])) return(unscale(max(0, upper/(k-1)-v[1])))');
+    p('  H <- qr.Q(qr(matrix(1, k, 1)), complete = TRUE)[, -1, drop = FALSE]');
+    p('  eig <- eigen(crossprod(H, v*H), symmetric = TRUE)');
+    p('  lambda <- eig$values; z2 <- drop(crossprod(eig$vectors, crossprod(H, y)))^2');
+    p('  if (any(lambda <= 0)) stop("REML contrast covariance exceeds numerical precision")');
+    p('  upper <- sum(z2) # Each score term is negative for t >= upper.');
+    p('  evaluations <- 0L; eps <- 64*.Machine$double.eps*(k+1)');
+    p('  at <- function(t) {');
+    p('    evaluations <<- evaluations + 1L');
+    p('    if (evaluations > 100000L) stop("REML global likelihood search did not resolve")');
+    p('    d <- lambda+t; A <- sum(z2/d^2); B <- sum(1/d)');
+    p('    ans <- list(t=t, ll=-sum(log(d)+z2/d)/2, A=A, B=B, s=(A-B)/2,');
+    p('                C=sum(z2/d^3), D=sum(1/d^2))');
+    p('    if (any(!is.finite(unlist(ans)))) stop("REML search exceeds numerical precision")');
+    p('    ans');
+    p('  }');
+    p('  boundary <- at(0); best <- boundary');
+    p('  take <- function(p) {');
+    p('    if (p$ll > best$ll || (best$t == 0 && boundary$s > 0 && p$t > 0 &&');
+    p('        p$ll >= best$ll-eps*max(1, abs(best$ll)))) best <<- p');
+    p('  }');
+    p('  polish <- function(a, b) {');
+    p('    for (j in seq_len(200L)) {');
+    p('      mid <- a$t+(b$t-a$t)/2');
+    p('      if (mid == a$t || mid == b$t) break');
+    p('      m <- at(mid); if (m$s > 0) a <- m else b <- m');
+    p('    }');
+    p('    take(at(a$t+(b$t-a$t)/2))');
+    p('  }');
+    p('  stack <- list(list(boundary, at(upper)))');
+    p('  while (length(stack)) {');
+    p('    interval <- stack[[length(stack)]]; stack[[length(stack)]] <- NULL');
+    p('    a <- interval[[1]]; b <- interval[[2]]; width <- b$t-a$t');
+    p('    # A(t) and B(t) decrease, bounding the score throughout [a,b].');
+    p('    sLo <- (b$A-a$B-eps*(b$A+a$B))/2');
+    p('    sHi <- (a$A-b$B+eps*(a$A+b$B))/2');
+    p('    if (a$t > 0 && a$s == 0) take(a)');
+    p('    if (b$s == 0) take(b)');
+    p('    if (sLo > 0 || sHi < 0) next');
+    p('    if (a$s > 0 && b$s < 0 && !(best$t > 0 && a$t <= best$t && best$t <= b$t)) polish(a, b)');
+    p('    # ll\'\' = D/2-C. Strict concavity certifies the bracketed maximum.');
+    p('    if (a$D*(1+eps)/2 < b$C*(1-eps)) next');
+    p('    # Integrating either score bound limits every possible interior gain.');
+    p('    riseA <- width*max(0, sHi); riseB <- width*max(0, -sLo)');
+    p('    bound <- min(a$ll+riseA+eps*(abs(a$ll)+riseA), b$ll+riseB+eps*(abs(b$ll)+riseB))');
+    p('    if (bound <= best$ll + 1e-11 + eps*max(k, abs(best$ll))) next');
+    p('    floor <- min(lambda)');
+    p('    mid <- if (b$t+floor > 4*(a$t+floor)) sqrt(a$t+floor)*sqrt(b$t+floor)-floor else a$t+width/2');
+    p('    if (mid <= a$t || mid >= b$t) next');
+    p('    m <- at(mid); stack <- c(stack, list(list(a, m), list(m, b)))');
+    p('  }');
+    p('  unscale(best$t)');
+    p('}');
+    p('# Fix tau2 only after selecting it for THIS subset. This prevents metafor\'s');
+    p('# local optimizer/boundary check from replacing the selected mode.');
+    p('rma_fit <- metafor::rma.uni  # the unpatched fitter (see with_code below)');
+    p('refit <- function(...) {');
+    p('  args <- list(...); keep <- if (is.null(args$subset)) seq_along(args$yi) else args$subset');
+    p('  args$tau2 <- reml_tau(args$yi[keep], args$vi[keep])');
+    p('  # Tight convergence, kept in model$control: a metafor without code2 (4.x) refits each');
+    p('  # deletion itself with x$control, so its local REML search starts here and stops at 1e-12.');
+    p('  if (is.null(args$control)) args$control <- list(tau2.init = args$tau2, threshold = 1e-12*max(1, args$tau2), maxiter = 10000L)');
+    p('  model <- do.call(rma_fit, args)');
+    p('  # tau2 was estimated above. Restore estimated-model metadata and the');
+    p('  # metafor parameter penalties, retaining its likelihood and tau2 SE.');
+    p('  # Diagnostic outlist results contain no fit.stats to repair.');
+    p('  if (!is.null(model$fit.stats)) {');
+    p('    model$tau2.fix <- FALSE; model$parms <- model$parms + 1L');
+    p('    n <- c(ML=model$k, REML=model$k-model$p)');
+    p('    for (est in names(n)) {');
+    p('      ll <- model$fit.stats["ll", est]; q <- model$parms');
+    p('      model$fit.stats["AIC", est] <- -2*ll + 2*q');
+    p('      model$fit.stats["BIC", est] <- -2*ll + q*log(n[est])');
+    p('      m <- max(n[est], q+2)');
+    p('      model$fit.stats["AICc", est] <- -2*ll + 2*q*m/(m-q-1)');
+    p('    }');
+    p('  }');
+    p('  model');
+    p('}');
+    p('fit <- function(y, v, slab) refit(yi=y, vi=v, slab=slab, method="REML", test="z")');
+    p('# The existing code2 hooks bind the subset fitter locally in each diagnostic.');
+    p('# They do not mutate the full model or hold its tau2 fixed across deletions.');
+    p('code <- "rma.uni <- refit"');
+    p('# metafor 4.x has no code2 hook. There the same substitution is made by binding rma.uni to');
+    p('# refit inside the metafor namespace for the duration of the call, then restoring it, so every');
+    p('# deletion refit uses the global REML search on any metafor version.');
+    p('has_code2 <- "code2" %in% names(formals(metafor:::leave1out.rma.uni))');
+    p('with_code <- function(f, ...) {');
+    p('  if (has_code2) return(f(..., code2 = code))');
+    p('  ns <- asNamespace("metafor"); unlockBinding("rma.uni", ns)');
+    p('  assign("rma.uni", refit, envir = ns)');
+    p('  on.exit({ assign("rma.uni", rma_fit, envir = ns); lockBinding("rma.uni", ns) })');
+    p('  f(...)');
+    p('}');
+  }
   // state: {rows:[{te,se,label}], full, diag, excluded:[0-based], kept: summary or null, version}
   function build(state) {
     var rows = state.rows, full = state.full, diag = state.diag, ex = state.excluded || [];
@@ -35,27 +147,15 @@
     p('  yi = ' + vec(rows.map(function (r) { return r.te; })) + ',');
     p('  sei = ' + vec(rows.map(function (r) { return r.se; })) + ')');
     p('dat$vi <- dat$sei^2');
-    p('# Archive REML policy: independent scalar-score starting value; threshold 1e-12*max(1, start).');
-    p('start_tau <- function(y, v) {');
-    p('  score <- function(t) {w <- 1/(v+t); mu <- sum(w*y)/sum(w); sum(w*w*(y-mu)^2) - sum(w) + sum(w*w)/sum(w)}');
-    p('  if (score(0) <= 0) return(0)');
-    p('  hi <- max(var(y), max(v), 1e-8); while (score(hi) > 0) hi <- hi*2');
-    p('  uniroot(score, c(0, hi), tol = 1e-14, maxiter = 1000)$root');
-    p('}');
-    p('fit <- function(y, v, slab) {');
-    p('  ctl <- list(threshold = 1e-12, maxiter = 10000, stepadj = 1)');
-    p('  ctl$tau2.init <- start_tau(y, v); ctl$threshold <- 1e-12*max(1, ctl$tau2.init)');
-    p('  rma(y, v, slab = slab, method = "REML", test = "z", control = ctl)');
-    p('}');
-    p('code <- "x$control$tau2.init <- start_tau(x$yi[-i], x$vi[-i]); x$control$threshold <- 1e-12*max(1, x$control$tau2.init)"');
+    remlFitter(p);
     p('res <- fit(dat$yi, dat$vi, dat$study)');
     p('print(res)');
-    p('loo <- leave1out(res, code2 = code)');
+    p('loo <- with_code(leave1out, res)');
     p('print(loo)');
-    p('inf <- influence(res, code2 = code)');
+    p('inf <- with_code(influence, res)');
     p('print(inf)');
     p('pdf("influence-plots.pdf")');
-    p('plot(inf); baujat(res, code2 = code); radial(rma(dat$yi, dat$vi, method = "FE"))');
+    p('plot(inf); with_code(baujat, res); radial(rma(dat$yi, dat$vi, method = "FE"))');
     p('invisible(dev.off())');
     p('excluded <- ' + (ex.length ? vec(ex.map(function (i) { return i + 1; })) : 'integer(0)') + '  # 1-based rows excluded in the app');
     p('if (length(excluded)) {');
@@ -147,19 +247,15 @@
     p('  yi = ' + vec(obj.input.map(function (r) { return r.yi; })) + ',');
     p('  sei = ' + vec(obj.input.map(function (r) { return r.sei; })) + ')');
     p('dat$vi <- dat$sei^2');
-    p('# Archive REML policy: independent scalar-score starting value; threshold 1e-12*max(1, start).');
+    p('# start_tau() only seeds the fs_hangs() simulation of the default metafor REML iterations below;');
+    p('# the fit itself uses the same global REML selection as the app (reml_tau/refit).');
     p('start_tau <- function(y, v) {');
     p('  score <- function(t) {w <- 1/(v+t); mu <- sum(w*y)/sum(w); sum(w*w*(y-mu)^2) - sum(w) + sum(w*w)/sum(w)}');
     p('  if (score(0) <= 0) return(0)');
     p('  hi <- max(var(y), max(v), 1e-8); while (score(hi) > 0) hi <- hi*2');
     p('  uniroot(score, c(0, hi), tol = 1e-14, maxiter = 1000)$root');
     p('}');
-    p('fit <- function(y, v, slab) {');
-    p('  ctl <- list(threshold = 1e-12, maxiter = 10000, stepadj = 1)');
-    p('  ctl$tau2.init <- start_tau(y, v); ctl$threshold <- 1e-12*max(1, ctl$tau2.init)');
-    p('  rma(y, v, slab = slab, method = "REML", test = "z", control = ctl)');
-    p('}');
-    p('code <- "x$control$tau2.init <- start_tau(x$yi[-i], x$vi[-i]); x$control$threshold <- 1e-12*max(1, x$control$tau2.init)"');
+    remlFitter(p);
     p('# metafor 5.2.1 rma.uni (REML, Fisher scoring) takes the step adj <- (Y\'PPY - tr(P))/tr(PP), resets only NA steps to 0, then');
     p('# halves while tau2 + adj < 0. When tr(PP) underflows to 0 (for example one sampling variance near 1e300) the step is -Inf and');
     p('# that loop never ends, so rma(), influence() and baujat() never return. The same iterations are repeated here first.');
@@ -181,12 +277,12 @@
     p('if (any(hang)) stop(paste0("metafor cannot fit ", paste(c("the full data", paste("the data without", dat$study))[hang], collapse = "; "),');
     p('  ": its Fisher-scoring step is -Inf and rma() would never return (see the comment above). No R check of these values is possible with metafor\'s default REML algorithm."), call. = FALSE)');
     p('res <- fit(dat$yi, dat$vi, dat$study)');
-    p('inf <- influence(res, code2 = code)');
+    p('inf <- with_code(influence, res)');
     p('print(inf, digits = ' + o.digits + ', infonly = ' + bool(o.infonly) + ')');
     p('pdf("influence-parity-plots.pdf")');
     var panels = keys.slice(0, 8).map(function (k, i) { return o.panels.indexOf(k) >= 0 ? i + 1 : null; }).filter(function (v) { return v !== null; });
     if (o.panels.length) p('plot(inf, plotinf = ' + (panels.length ? vec(panels) : 'FALSE') + ', plotdfbs = ' + bool(o.panels.indexOf('dfbetas') >= 0) + ', logcov = ' + bool(o.logcov) + ', slab.style = ' + (o.label === 'name' ? 2 : 1) + ')');
-    var args = ['res', 'code2 = code', 'symbol = ' + symbols[b.symbol]];
+    var args = ['baujat', 'res', 'symbol = ' + symbols[b.symbol]];
     ['xlim', 'ylim'].forEach(function (k) {
       if (b[k] !== null && b[k] !== undefined) {
         var v = b[k];
@@ -196,12 +292,12 @@
     });
     ['xlab', 'ylab'].forEach(function (k) { if (b[k]) args.push(k + ' = ' + rstr(b[k])); });
     args.push('grid = ' + bool(b.grid));
-    p('baujat(' + args.join(', ') + ')');
+    p('with_code(' + args.join(', ') + ')');
     p('invisible(dev.off())');
     p('cat(sprintf("metafor %s, %s\\n", packageVersion("metafor"), R.version.string))');
     return L.join('\n') + '\n';
   }
-  var api = { build: build, buildParity: buildParity };
+  var api = { build: build, buildParity: buildParity, remlFitter: remlFitter };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmInfluenceR = api;
 })(typeof window !== 'undefined' ? window : globalThis);
