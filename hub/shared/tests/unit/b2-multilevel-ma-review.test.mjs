@@ -1,0 +1,75 @@
+// [B2] multilevel-ma review of PR #763: defects and R gaps found after the A2/B1/C2 fix.
+// Each test states the requirement against metafor::rma.mv, with the R values in
+// multilevel-ma/tests/fixtures/b2_review_reference.{R,json}.
+//   1. one study only: metafor fixes the between-study variance at 0; the page reported an
+//      arbitrary between-study variance and a headline SE/CI that depended on it.
+//   2. one effect per study: the split of the two variances is not identified; the page must say so.
+//   3. parser: a decimal comma in the SE of a comma-separated row ("1, 0.5, 1,25") was read as SE = 1.
+//   4. CSV upload: an effect of exactly 0 was refused, and a quoted study name with a comma was refused.
+//   5. R gaps: the REML fit lacked metafor's prediction interval, Q_E test and I2 by level.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const root = new URL('../../../../', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+const html = read('multilevel-ma/index.html');
+const main = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+  .map(m => m[1]).find(s => s.includes('function drawForest('));
+const R = JSON.parse(read('multilevel-ma/tests/fixtures/b2_review_reference.json'));
+const TOL = 1e-6; // relative, scaled by max(1, |ref|), as the P07 / B2 REML checks
+const close = (app, ref, label) => assert.ok(Number.isFinite(app) && Math.abs(app - ref) / Math.max(1, Math.abs(ref)) <= TOL,
+  `${label}: app ${app} vs R ${ref}`);
+const CASES = {
+  default_example: '1, 0.35, 0.12, outcome A\n1, 0.28, 0.11, outcome B\n1, 0.40, 0.14, outcome C\n2, 0.18, 0.09, primary\n2, 0.22, 0.10, secondary\n3, 0.50, 0.15, score-a\n3, 0.48, 0.14, score-b\n3, 0.55, 0.17, score-c\n4, 0.10, 0.08, main\n5, 0.25, 0.11, main\n5, 0.30, 0.13, sub\n6, 0.42, 0.13, main\n6, 0.38, 0.14, follow-up',
+  one_study: 'S1, 0.10, 0.10, a\nS1, 0.30, 0.14, b\nS1, 0.20, 0.12, c\nS1, 0.50, 0.17, d',
+  one_effect_per_study: 'S1, 0.10, 0.10, a\nS2, 0.30, 0.14, a\nS3, 0.20, 0.12, a\nS4, 0.50, 0.17, a\nS5, 0.80, 0.14, a\nS6, -0.10, 0.10, a',
+};
+CASES.konstantopoulos2011 = JSON.parse(read('hub/shared/tests/_kon_data.json'))
+  .map(r => `${r.district}, ${r.yi}, ${Math.sqrt(r.vi)}`).join('\n');
+
+class El {
+  constructor() { this.attrs = {}; this.hidden = false; this.textContent = ''; this.value = ''; this.markup = ''; }
+  set innerHTML(m) { this.markup = m; } get innerHTML() { return this.markup; }
+  setAttribute(k, v) { this.attrs[k] = String(v); } removeAttribute(k) { delete this.attrs[k]; }
+  addEventListener() {} querySelectorAll() { return []; } appendChild() {}
+}
+function harness(src) {
+  const els = new Map([...html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g)].map(([tag, id]) => {
+    const e = new El(); e.hidden = /\bhidden\b/.test(tag); return [id, e];
+  }));
+  els.get('src').value = src;
+  const document = { head: new El(), createElement: () => new El(), getElementById: id => els.get(id) ?? null,
+    querySelector: s => els.get(s.slice(1)) ?? null, querySelectorAll: () => [] };
+  const noop = () => {}; const captured = {};
+  const urlState = Object.assign(noop, { read: () => ({}), write: noop });
+  const ctx = vm.createContext({ document, console, alm: {
+    analysisLifecycle: fn => fn, csvUpload: noop, resultsExport: c => { captured.results = c; },
+    plotExport: c => { captured.plot = c; }, axisControls: noop, urlState, resetUndo: noop, tooltips: noop } });
+  ctx.window = ctx;
+  for (const f of ['shared/stats-qt.js', 'shared/ma-core.js', 'shared/multilevel-reml.js']) vm.runInContext(read(f), ctx, { filename: f });
+  vm.runInContext(main, ctx, { filename: 'multilevel-ma/index.html' });
+  return {
+    els, captured,
+    run(v) { els.get('src').value = v; ctx.__almMlmaRun(); },
+    parse: v => JSON.parse(JSON.stringify(ctx.__almMlmaParse(v))),
+    get results() { const r = ctx._almLastMlma(); return r && JSON.parse(JSON.stringify(r)); },
+    get reml() { const r = ctx.__almReml(); return r && JSON.parse(JSON.stringify(r)); },
+    load(rows) { ctx.__almLoad(rows); },
+  };
+}
+
+// ---------------- 1. one study only ----------------
+test('one study: between-study variance is fixed at 0 as in metafor, and the headline SE/CI match R', () => {
+  const h = harness(CASES.one_study), r = h.results, ref = R.one_study;
+  assert.ok(r, 'a result is shown');
+  assert.equal(ref.sigma2BetweenFixed, true);
+  close(r.mu, ref.mu, 'mu'); close(r.seMu, ref.se, 'se');
+  close(r.ci_lb_z, ref.ciLo, 'ci_lb'); close(r.ci_ub_z, ref.ciHi, 'ci_ub');
+  assert.equal(r.sigma2_between, 0, 'between-study variance fixed at 0');
+  close(r.sigma2_within, ref.sigma2Within, 'sigma2_within');
+  close(r.logLik, ref.logLik, 'logLik');
+  assert.match(h.els.get('summary').innerHTML, /one study|single study/i, 'the page says why the between-study variance is 0');
+});
+
