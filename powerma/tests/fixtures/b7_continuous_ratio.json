@@ -1,0 +1,65 @@
+{
+  "R": "R version 4.3.3 (2024-02-29)",
+  "cases": [
+    {
+      "id": "r1",
+      "alpha": 0.05,
+      "power": 0.8,
+      "ratio": 1,
+      "md": 0.5,
+      "sd": 1,
+      "nPerArmRaw": 62.7910378747927,
+      "totalNRaw": 125.582075749585,
+      "nPerArm": 63,
+      "totalN": 126
+    },
+    {
+      "id": "r2",
+      "alpha": 0.05,
+      "power": 0.8,
+      "ratio": 2,
+      "md": 0.5,
+      "sd": 1,
+      "nPerArmRaw": 47.0932784060945,
+      "totalNRaw": 141.279835218284,
+      "nPerArm": 48,
+      "totalN": 142
+    },
+    {
+      "id": "r0.5",
+      "alpha": 0.05,
+      "power": 0.8,
+      "ratio": 0.5,
+      "md": 0.5,
+      "sd": 1,
+      "nPerArmRaw": 94.186556812189,
+      "totalNRaw": 141.279835218284,
+      "nPerArm": 95,
+      "totalN": 142
+    },
+    {
+      "id": "r3",
+      "alpha": 0.01,
+      "power": 0.9,
+      "ratio": 3,
+      "md": 5,
+      "sd": 12,
+      "nPerArmRaw": 114.273693459829,
+      "totalNRaw": 457.094773839316,
+      "nPerArm": 115,
+      "totalN": 458
+    },
+    {
+      "id": "r0.25",
+      "alpha": 0.05,
+      "power": 0.9,
+      "ratio": 0.25,
+      "md": 2,
+      "sd": 5,
+      "nPerArmRaw": 328.356970670019,
+      "totalNRaw": 410.446213337524,
+      "nPerArm": 329,
+      "totalN": 411
+    }
+  ]
+}
