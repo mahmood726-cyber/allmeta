@@ -10,7 +10,7 @@
  *        between adjacent curve points, residual fall in the at-risk count as censoring, rows at the
  *        interval midpoint, optional total-events re-split) -- JavaScript's Math.round is floor(x + 0.5);
  *   3. compares R's IPD with the page's IPD (Guyot: row by row, times within 1e-9, status exact; heuristic:
- *      cell by cell), and the displayed N, total events and median with survival::survfit() on R's IPD.
+ *      cell by cell), and the displayed N, total events, median and its 95% CI with survival::survfit() on R's IPD.
  * Before this change the script re-ran the heuristic whatever method the page used, so it could not check
  * the Guyot reconstruction at all (KNOWN_BUGS A3; tests/r_verify_guyot.test.cjs).
  * IPDfromKM and survival are not in the site's pinned WebR repository. In WebR the Guyot check therefore
@@ -82,10 +82,11 @@
     "@H ipd <- data.frame(time = time, event = event)",
     "## ---- 3. K-M summaries of R's IPD ----",
     "if (nrow(ipd) == 0) {",
-    "  kmN <- 0; kmEv <- 0; kmMed <- NA_real_; kmWhat <- \"no subjects reconstructed (survfit not called)\"",
+    "  kmN <- 0; kmEv <- 0; kmMed <- NA_real_; kmLcl <- NA_real_; kmUcl <- NA_real_; kmWhat <- \"no subjects reconstructed (survfit not called)\"",
     "} else if (requireNamespace(\"survival\", quietly = TRUE)) {",
     "  sf <- survival::survfit(survival::Surv(time, event) ~ 1, data = ipd)",
     "  kmN <- sf$n; kmEv <- sum(sf$n.event); kmMed <- unname(summary(sf)$table[\"median\"])",
+    "  kmLcl <- unname(summary(sf)$table[\"0.95LCL\"]); kmUcl <- unname(summary(sf)$table[\"0.95UCL\"])",
     "  kmWhat <- paste(\"survival\", as.character(packageVersion(\"survival\")), \"survfit()\")",
     "} else {",
     "  cat(\"NOTE: package survival is not available here (it is not in the WebR bundle); N, events and median use a base-R\\n\")",
@@ -93,6 +94,12 @@
     "  ut <- sort(unique(ipd$time)); S <- cumprod(vapply(ut, function(t) { n <- sum(ipd$time >= t); (n - sum(ipd$time == t & ipd$event == 1)) / n }, 0))",
     "  i <- which(S <= 0.5 + sqrt(.Machine$double.eps))[1]",
     "  kmMed <- if (is.na(i)) NA_real_ else if (abs(S[i] - 0.5) < sqrt(.Machine$double.eps) && any(S[-(1:i)] < S[i])) (ut[i] + ut[i + which(S[-(1:i)] < S[i])[1]]) / 2 else ut[i]",
+    "  # 95% CI of the median as survfit: log transform, Greenwood variance, the median's 0.5-crossing rule on each limit",
+    "  mm <- function(y, x) { tl <- sqrt(.Machine$double.eps); k <- !is.na(y) & y < 0.5 + tl; if (!any(k)) return(NA_real_); x <- x[k]; y <- y[k]",
+    "    if (abs(y[1] - 0.5) < tl && any(y < y[1])) (x[1] + x[min(which(y < y[1]))]) / 2 else x[1] }",
+    "  gw <- cumsum(vapply(ut, function(t) { n <- sum(ipd$time >= t); d <- sum(ipd$time == t & ipd$event == 1); if (n > d) d / (n * (n - d)) else NA_real_ }, 0))",
+    "  Sx <- ifelse(S == 0, NA, S); z <- qnorm(0.975)",
+    "  kmLcl <- mm(exp(log(Sx) - z * sqrt(gw)), ut); kmUcl <- mm(pmin(exp(log(Sx) + z * sqrt(gw)), 1), ut)",
     "  kmN <- nrow(ipd); kmEv <- sum(ipd$event); kmWhat <- \"base-R product-limit (survival unavailable)\"",
     "}",
     "## ---- comparison (exact for counts; tolerance 1e-6 for the median: tighter than the page's 1-decimal display) ----",
@@ -113,6 +120,8 @@
     ".add(\"Reconstructed N\", page$n, kmN, est = anything)",
     ".add(\"Total events\", page$events, kmEv, est = anything)",
     ".add(\"Median survival\", page$median, kmMed)",
+    ".add(\"Median 95% CI, lower\", page$lcl, kmLcl)",
+    ".add(\"Median 95% CI, upper\", page$ucl, kmUcl)",
     ".d <- abs(.p - .r)",
     ".ok <- (!is.na(.d) & .d <= 1e-6 * pmax(1, abs(.p))) | (is.na(.p) & is.na(.r))",
     "for (i in seq_along(.q)) cat(sprintf(\"%-34s page=%12.6f  R=%12.6f  |diff|=%9.2e  %s\\n\", .q[i], .p[i], .r[i], .d[i], if (.ok[i]) \"ok\" else \"DIFFERENT\"))",
@@ -133,7 +142,7 @@
     L.push(guyot
       ? "# Method: Guyot (default). R reconstructs with IPDfromKM::preprocess + getIPD from the same points, scale and at-risk table."
       : "# Method: the earlier SIMPLIFIED midpoint heuristic, re-implemented below in base R (not Guyot's algorithm).");
-    L.push("# The page's N, total events and median are then checked with survival::survfit() on R's IPD.");
+    L.push("# The page's N, total events, median and median 95% CI are then checked with survival::survfit() on R's IPD.");
     L.push("method <- " + rstr(guyot ? "guyot" : "heuristic"));
     L.push("source <- " + rstr(st.source));
     L.push(guyot ? pts("guyotPoints", st.guyotPoints || []) : "guyotPoints <- NULL");
@@ -150,7 +159,8 @@
       rvecN(keys.map(function (k) { return tab[k]; })) + "),");
     L.push("                      event = rep(" + rvecN(keys.map(function (k) { return +k.split("|")[1]; })) + ", " +
       rvecN(keys.map(function (k) { return tab[k]; })) + "))");
-    L.push("page <- list(n = " + rnum(st.n) + ", events = " + rnum(st.events) + ", median = " + rnum(st.median) + ")");
+    L.push("page <- list(n = " + rnum(st.n) + ", events = " + rnum(st.events) + ", median = " + rnum(st.median) +
+      ", lcl = " + rnum(st.medianLcl) + ", ucl = " + rnum(st.medianUcl) + ")");
     // only the reconstruction of the method the page used goes into the script (Guyot: IPDfromKM; heuristic: base R)
     var keep = guyot ? "@G " : "@H ";
     L.push(R_BODY.split("\n").filter(function (ln) { return !/^@[GH] /.test(ln) || ln.indexOf(keep) === 0; })
@@ -165,7 +175,7 @@
     var sec = document.createElement("section");
     sec.className = "panel"; sec.id = "rv-panel"; sec.setAttribute("aria-label", "Verify in R");
     sec.innerHTML = '<h2>Check this reconstruction in R</h2>' +
-      '<div class="note" style="margin:0 0 .5rem">The R script reconstructs the IPD in R with the method selected above (Guyot: R <code>IPDfromKM</code> <code>preprocess</code> + <code>getIPD</code>; heuristic: a base-R copy of it), compares R\'s IPD with the page\'s, and checks the displayed N, total events and median with <code>survival::survfit()</code>, ending in <code>MATCH n/n</code>, <code>MISMATCH</code> or <code>NOT CHECKED</code>. "Verify in R" runs the same script here in WebR (first run downloads R, a few minutes); IPDfromKM is not in this site\'s pinned WebR package repository, so nothing is run in the browser for the Guyot method: it ends <code>NOT CHECKED</code>: download the script and run it in R.</div>' +
+      '<div class="note" style="margin:0 0 .5rem">The R script reconstructs the IPD in R with the method selected above (Guyot: R <code>IPDfromKM</code> <code>preprocess</code> + <code>getIPD</code>; heuristic: a base-R copy of it), compares R\'s IPD with the page\'s, and checks the displayed N, total events, median and its 95% CI with <code>survival::survfit()</code>, ending in <code>MATCH n/n</code>, <code>MISMATCH</code> or <code>NOT CHECKED</code>. "Verify in R" runs the same script here in WebR (first run downloads R, a few minutes); IPDfromKM is not in this site\'s pinned WebR package repository, so nothing is run in the browser for the Guyot method: it ends <code>NOT CHECKED</code>: download the script and run it in R.</div>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="rv-download" class="secondary">Download R script</button>' +
       '<button type="button" id="rv-run" class="secondary">Verify in R (WebR)</button></div>' +
       '<p id="rv-status" role="status" aria-live="polite" style="margin:.5rem 0 0"></p>' +

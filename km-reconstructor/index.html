@@ -143,6 +143,7 @@
         <div class="card"><span class="k">Reconstructed N</span><span class="v" id="c-n">0</span></div>
         <div class="card"><span class="k">Total events</span><span class="v" id="c-ev">0</span></div>
         <div class="card"><span class="k">Median survival</span><span class="v" id="c-median">—</span></div>
+        <div class="card"><span class="k">Median 95% CI</span><span class="v" id="c-median-ci" style="font-size:1rem">—</span></div>
       </div>
       <h2 style="margin-top:0.2rem">K-M overlay: digitized vs reconstructed</h2>
       <svg id="km-plot" viewBox="0 0 600 320" role="img" aria-label="Kaplan-Meier overlay comparing digitized curve and reconstructed IPD fit"></svg>
@@ -290,19 +291,22 @@
       return { ipd, stages: C };
     }
 
-    // K-M estimate from IPD
+    // K-M estimate from IPD, with survival::survfit's default 95% pointwise limits (conf.type "log", Greenwood variance
+    // of log S: lo/hi = S exp(-/+ z sqrt(sum d / (n (n - d)))), hi capped at 1, both undefined (NaN) where S = 0).
     function kmFromIPD(ipd) {
       if (!ipd.length) return [];
+      const Z = 1.959963984540054;               // qnorm(0.975)
       const times = [...new Set(ipd.map(r => r.time))].sort((a, b) => a - b);
-      let n = ipd.length;
-      let s = 1;
-      const out = [{ t: 0, s: 1 }];
+      let s = 1, v = 0;
+      const out = [{ t: 0, s: 1, lo: 1, hi: 1 }];
       for (const t of times) {
         const atRisk = ipd.filter(r => r.time >= t).length;
         const events = ipd.filter(r => r.time === t && r.event === 1).length;
         if (atRisk === 0) continue;
         s *= (atRisk - events) / atRisk;
-        out.push({ t, s });
+        v = atRisk > events ? v + events / (atRisk * (atRisk - events)) : NaN;
+        const ok = s > 0 && Number.isFinite(v);
+        out.push({ t, s, lo: ok ? Math.exp(Math.log(s) - Z * Math.sqrt(v)) : NaN, hi: ok ? Math.min(1, Math.exp(Math.log(s) + Z * Math.sqrt(v))) : NaN });
       }
       return out;
     }
@@ -310,6 +314,17 @@
     // Median as survival::survfit reports it (midpoint rule when S is exactly 0.5 on a plateau).
     function medianSurvival(kmCurve) {
       return AlmKmGuyot.medianKM(kmCurve);
+    }
+    // 95% CI of the median as print(survfit) / summary(survfit)$table report it: the same 0.5-crossing rule applied to
+    // the lower and the upper pointwise limits (survival:::survmean minmin; NaN limits skipped, as R skips NA). A limit
+    // that never falls to 0.5 is NaN (R NA: not reached).
+    function medianCI(kmCurve) {
+      const at = (k) => AlmKmGuyot.medianKM(kmCurve.filter(p => Number.isFinite(p[k])).map(p => ({ t: p.t, s: p[k] })));
+      return [at("lo"), at("hi")];
+    }
+    function fmtCI(ci) {
+      if (!Number.isFinite(ci[0]) && !Number.isFinite(ci[1])) return "not reached";
+      return (Number.isFinite(ci[0]) ? fmt(ci[0], 1) : "not reached") + " to " + (Number.isFinite(ci[1]) ? fmt(ci[1], 1) : "not reached");
     }
 
     // Resolve the curve per the selected source: digitized figure, exact
@@ -393,7 +408,7 @@
       } catch (e) {
         IPD = []; _lastKM = { _schema: "km-reconstructor-results-v1", refused: true, error: String(e && e.message || e) };
         if (errEl) { errEl.style.display = ""; errEl.textContent = "Not reconstructed: " + _lastKM.error; }
-        for (const id of ["c-n", "c-ev", "c-median"]) { const o = document.getElementById(id); if (o) o.textContent = "—"; }
+        for (const id of ["c-n", "c-ev", "c-median", "c-median-ci"]) { const o = document.getElementById(id); if (o) o.textContent = "—"; }
         const svgEl = document.getElementById("km-plot"); if (svgEl) svgEl.innerHTML = "";
         if (!risk) { const tierEl = document.getElementById("km-tier"); if (tierEl) tierEl.style.display = "none"; }   // inputs unread: no tier
         return;
@@ -413,11 +428,17 @@
       const km = kmFromIPD(ipd);
       document.getElementById("c-median").textContent = fmt(medianSurvival(km), 1);
       window.__almKmLast.median = medianSurvival(km);
+      const ci = medianCI(km);
+      window.__almKmLast.medianLcl = Number.isFinite(ci[0]) ? ci[0] : null;
+      window.__almKmLast.medianUcl = Number.isFinite(ci[1]) ? ci[1] : null;
+      const ciEl = document.getElementById("c-median-ci");
+      if (ciEl) ciEl.textContent = km.length ? fmtCI(ci) : "—";
       drawKM(curve, km);
       const tierInfo = window.AlmKmFusion ? AlmKmFusion.tier({ curveSource: eff.src, hasAtRisk: risk.length >= 2 }) : null;
       _lastKM = { _schema: "km-reconstructor-results-v1", n_reconstructed: ipd.length,
         n_events: ipd.filter(r => r.event === 1).length,
-        median_survival: medianSurvival(km), n_risk_intervals: risk.length,
+        median_survival: medianSurvival(km), median_ci_lower: Number.isFinite(ci[0]) ? ci[0] : null,
+        median_ci_upper: Number.isFinite(ci[1]) ? ci[1] : null, n_risk_intervals: risk.length,
         curve_source: eff.src, reconstruction_tier: tierInfo ? tierInfo.tier : null, method: method };
     }
     var _lastKM = null;
