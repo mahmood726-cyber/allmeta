@@ -3373,6 +3373,33 @@ function updateSlider() {
 // FEATURE 3: Enhanced Prior-Data Conflict Detection
 // ============================================================
 
+// REML random-effects pool (metafor rma(method = "REML")): Fisher scoring on tau^2 from the DerSimonian-Laird start,
+// to |change| < 1e-12, at most 1000 steps. Returns mu, its variance se2 = 1 / sum(w) and tau2. One study: tau2 = 0.
+function remlPoolForConflict(yi, vi) {
+  const k = yi.length;
+  const pool = t2 => { const w = vi.map(v => 1 / (v + t2)), sw = w.reduce((a, b) => a + b, 0);
+    return { w, sw, mu: w.reduce((s, x, i) => s + x * yi[i], 0) / sw }; };
+  let tau2 = 0;
+  if (k > 1) {
+    const f = pool(0), Q = f.w.reduce((s, x, i) => s + x * (yi[i] - f.mu) ** 2, 0);
+    const C = f.sw - f.w.reduce((s, x) => s + x * x, 0) / f.sw;
+    tau2 = C > 0 ? Math.max(0, (Q - (k - 1)) / C) : 0;
+    for (let it = 0; it < 1000; it++) {
+      const { w, sw, mu } = pool(tau2);
+      const s2 = w.reduce((s, x) => s + x * x, 0), s3 = w.reduce((s, x) => s + x * x * x, 0);
+      const score = -0.5 * (sw - s2 / sw) + 0.5 * w.reduce((s, x, i) => s + x * x * (yi[i] - mu) ** 2, 0);
+      const info = 0.5 * s2 - s3 / sw + 0.5 * (s2 * s2) / (sw * sw);
+      if (!(info > 0)) break;
+      const next = Math.max(0, tau2 + score / info);
+      const done = Math.abs(next - tau2) < 1e-12;
+      tau2 = next;
+      if (done) break;
+    }
+  }
+  const f = pool(tau2);
+  return { mu: f.mu, se2: 1 / f.sw, tau2 };
+}
+
 // Auto-detect conflict when results are rendered
 function runAutoConflictDetection() {
   if (!mapResult) return;
@@ -3384,11 +3411,14 @@ function runAutoConflictDetection() {
   let maxConflict = 0;
   let conflictingStudies = [];
 
-  for (let i = 0; i < studies.length; i++) {
-    const dev = Math.abs(r.yi[i] - r.map_mu);
-    const studySE = Math.sqrt(r.vi[i]);
-    // Standardized deviation (z-score relative to MAP)
-    const zScore = dev / Math.max(0.001, r.map_se);
+  // A study is out of line with the others when its studentized deleted residual (metafor rstudent(), Viechtbauer &
+  // Cheung 2010) is beyond +/-1.96: z_i = (y_i - mu_(-i)) / sqrt(v_i + tau2_(-i) + SE(mu_(-i))^2), the REML pool of the
+  // OTHER studies. |y_i - map_mu| / map_se left out the study's own variance v_i and let the study inflate map_mu and
+  // tau: homogeneous small studies were named and a real outlier could be missed. k = 1: nothing to compare with.
+  // Test: tests/banner_study_conflict.test.js.
+  for (let i = 0; i < studies.length && r.yi.length > 1; i++) {
+    const others = remlPoolForConflict(r.yi.filter((_, j) => j !== i), r.vi.filter((_, j) => j !== i));
+    const zScore = Math.abs(r.yi[i] - others.mu) / Math.sqrt(r.vi[i] + others.tau2 + others.se2);
     const tailP = 2 * (1 - normalCDF(zScore));
     if (tailP < 0.05) {
       conflictingStudies.push({ study: studies[i].trial, z: zScore, tailP: tailP });
@@ -3417,7 +3447,7 @@ function runAutoConflictDetection() {
     lightClass = 'traffic-red';
     msg = '<span class="traffic-light traffic-red"></span> <strong>Potential prior-data conflict.</strong> ';
     if (conflictingStudies.length > 0) {
-      msg += conflictingStudies.length + ' studies show significant deviation from MAP: ';
+      msg += conflictingStudies.length + (conflictingStudies.length === 1 ? ' study is' : ' studies are') + ' out of line with the other studies (studentized deleted residual |z| > 1.96): ';
       msg += conflictingStudies.map(s => '"' + escapeHtml(s.study) + '" (z=' + s.z.toFixed(2) + ')').join(', ') + '. ';
     }
     msg += 'Cochran Q p=' + qPval.toFixed(4) + '. <strong>Recommend robust MAP with higher vague weight or power prior with low ' + String.fromCharCode(945) + '<sub>0</sub>.</strong>';
