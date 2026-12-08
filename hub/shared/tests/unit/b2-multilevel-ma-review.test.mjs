@@ -84,3 +84,12 @@ test('one effect per study: the page says the variance split is not identified; 
   assert.equal(ok.variance_split_identified, true, 'identified when some study has two or more effects');
 });
 
+// ---------------- 3. parser ----------------
+test('parser: a decimal comma in the SE of a comma-separated row is refused, never read as SE = integer part', () => {
+  const h = harness(CASES.default_example);
+  for (const line of ['S1, 0.5, 1,25', 'S1, 0.5, 2,5, outcome']) assert.equal(h.parse(line).length, 0, `refused: ${line}`);
+  assert.equal(h.parse('S1, 0.5, 1.25, outcome 2').length, 1, 'a decimal-point SE with a label is still read');
+  h.run('S1, 0.5, 1,25\n' + CASES.default_example);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: .*decimal comma/i);
+});
+
