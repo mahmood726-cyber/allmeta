@@ -185,12 +185,15 @@ test('U2 retains exact valid prediction controls and deliberate blank defaults',
   expect(result.knots).toEqual([0, 10, 30, 60]);
 });
 
-for (const state of ['empty data', 'one study', 'engine refusal']) {
+// A single study is now fitted, as dosresmeta does (see the test below); the parse-refusal
+// state uses reference rows without any non-reference dose instead.
+for (const state of ['empty data', 'reference rows only', 'engine refusal']) {
   test('U3 blocks every result and plot export after ' + state + ' and recovers automatically', async ({ page }) => {
     const data = await page.locator('#f-data').inputValue(), before = await resultJSON(page);
     if (state === 'engine refusal') await page.locator('#f-shape').selectOption('spline5');
-    else await page.locator('#f-data').fill(state === 'empty data' ? '' : data.split('\n').filter(line => line.startsWith('1,')).join('\n'));
-    await expectRefusal(page, state === 'engine refusal' ? 'at least 4 non-reference dose levels' : 'Enter at least 2 studies.');
+    else await page.locator('#f-data').fill(state === 'empty data' ? '' : data.split('\n').filter(line => /, , c[ci]$/.test(line)).join('\n'));
+    await expectRefusal(page, { 'engine refusal': 'at least 4 non-reference dose levels', 'empty data': 'Enter at least one study.',
+      'reference rows only': 'each study needs at least one non-reference dose.' }[state]);
     if (state === 'engine refusal') await page.locator('#f-shape').selectOption('linear');
     else await page.locator('#f-data').fill(data);
     expect(await resultJSON(page)).toBe(before);
@@ -210,6 +213,17 @@ for (const state of ['empty data', 'one study', 'engine refusal']) {
     expect((await svgDownload).suggestedFilename()).toBe('dose-response-ma-curve.svg');
   });
 }
+
+test('one study is fitted as dosresmeta does (one-stage fixed effect), with a note', async ({ page }) => {
+  // dosresmeta 2.2.0 on alcohol_cvd study 1 (GL): slope 0.010835061 (dose-response-b2-r-gaps-reference.json).
+  const data = await page.locator('#f-data').inputValue();
+  await page.locator('#f-data').fill(data.split('\n').filter(line => line.startsWith('1,')).join('\n'));
+  await expect(page.locator('#headline')).toContainText('k = 1 study, 4 non-reference doses · linear trend · one-stage, fixed effect');
+  await expect(page.locator('#headline')).toContainText('Slope 0.01084');
+  await expect(page.locator('#msgs')).toContainText('A single study was fitted as a one-stage fixed-effect analysis, as dosresmeta does');
+  const result = await page.evaluate(() => window._almLastDoseResponse());
+  expect([result.k, result.approach, result.method]).toEqual([1, '1stage', 'FE']);
+});
 
 test('keyboard Tab reaches Run; Enter and Space rerun without a stale-wait state', async ({ page }) => {
   const before = await resultJSON(page);

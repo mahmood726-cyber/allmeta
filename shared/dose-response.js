@@ -626,7 +626,16 @@
         }
         S.push({ id: st.id, type: type, L: L, mod: st.mod });
       });
-      if (S.length < 2) throw new DRError("at least 2 studies are needed (" + S.length + " usable)");
+      if (S.length < 1) throw new DRError("at least 1 usable study is needed (0 usable)");
+      // dosresmeta fits a single study by switching to proc = "1stage", method = "fixed",
+      // whatever was requested (dosresmeta 2.2.0: `if (length(unique(id)) == 1L)`).
+      if (S.length === 1) {
+        if (useMod) throw new DRError("meta-regression needs at least 2 studies (1 usable)");
+        if (proc !== "1stage" || method !== "fixed") {
+          out.warnings.push("A single study was fitted as a one-stage fixed-effect analysis, as dosresmeta does; between-study heterogeneity cannot be estimated from one study.");
+        }
+        proc = out.proc = "1stage"; method = out.method = "fixed";
+      }
       var allDoses = []; S.forEach(function (s) { s.L.forEach(function (l) { allDoses.push(l.dose); }); });
       var knots = null;
       if (model === "rcs") {

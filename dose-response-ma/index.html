@@ -56,7 +56,7 @@
 <main id="main">
   <section class="panel" aria-labelledby="h-input">
     <h2 id="h-input">Studies</h2>
-    <label for="f-data">One row per dose level: <code>study, dose, cases, n, logRR, SE, type[, covariate]</code>. Each study's reference level has blank SE (its logRR is 0). <code>type</code> is <code>cc</code> (case-control), <code>ir</code> (incidence rate; <code>n</code> = person-time) or <code>ci</code> (cumulative incidence). The optional covariate is a study-level number for meta-regression.</label>
+    <label for="f-data">One row per dose level: <code>study, dose, cases, n, logRR, SE, type[, covariate]</code>, separated by commas, by tabs (rows pasted from a spreadsheet) or by semicolons (decimal commas allowed). Each study's reference level has blank SE (its logRR is 0). With independent covariance, cases and n may be left blank. A single study is fitted on its own (one-stage fixed effect, as in dosresmeta). <code>type</code> is <code>cc</code> (case-control), <code>ir</code> (incidence rate; <code>n</code> = person-time) or <code>ci</code> (cumulative incidence). The optional covariate is a study-level number for meta-regression.</label>
     <textarea id="f-data" spellcheck="false"></textarea>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
@@ -169,15 +169,16 @@
       if (single && values.length !== 1) inputError(field, "enter one number.");
       return values;
     }
-    function csvRow(line, row) {
+    function csvRow(line, row, sep) {
       var cells = [], cell = "", quoted = false, closed = false;
+      sep = sep || ",";
       for (var i = 0; i < line.length; i++) {
         var c = line.charAt(i);
         if (quoted) {
           if (c === '"' && line.charAt(i + 1) === '"') { cell += '"'; i++; }
           else if (c === '"') { quoted = false; closed = true; }
           else cell += c;
-        } else if (c === ',') { cells.push(cell.trim()); cell = ""; closed = false; }
+        } else if (c === sep) { cells.push(cell.trim()); cell = ""; closed = false; }
         else if (c === '"' && !cell.trim() && !closed) { cell = ""; quoted = true; }
         else if (c === '"' || (closed && c.trim())) inputError("Row " + row + ", CSV field " + (cells.length + 1), "check the quotation marks.");
         else cell += c;
@@ -190,16 +191,30 @@
     window._almLastDoseResponse = function () { return _last; };
     window._almLastDoseResponseValidation = function () { return _lastValidation === null ? null : JSON.parse(_lastValidation); };
 
+    // Rows pasted from a spreadsheet arrive tab-separated; European CSV uses semicolons with
+    // decimal commas. Either is used only when every data row has at least the five separators
+    // of study, dose, cases, n, logRR, SE (type and covariate are optional).
+    function delimiter(lines) {
+      var data = lines.filter(function (line) { var t = line.trim(); return t && t.charAt(0) !== "#"; });
+      var every = function (sep) { return data.length > 0 && data.every(function (line) { return line.split(sep).length >= 6; }); };
+      return every("\t") ? "\t" : every(";") ? ";" : ",";
+    }
+    function decimalComma(cell) { return /^[+-]?(\d+,\d*|,\d+)([eE][+-]?\d+)?$/.test(cell) ? cell.replace(",", ".") : cell; }
+
     function parse(text, useMod) {
-      var byStudy = Object.create(null), order = [];
-      String(text || "").split(/\r?\n/).forEach(function (line, index) {
-        var t = line.trim(); if (!t || t.charAt(0) === "#") return;
-        var row = index + 1, p = csvRow(t, row);
+      var byStudy = Object.create(null), order = [], lines = String(text || "").split(/\r?\n/), sep = delimiter(lines);
+      var indep = $("f-cov").value === "indep";
+      lines.forEach(function (line, index) {
+        var t = sep === "\t" ? line.replace(/^[ \r]+|[ \r]+$/g, "") : line.trim(); if (!t.trim() || t.trim().charAt(0) === "#") return;
+        var row = index + 1, p = csvRow(t, row, sep);
+        if (sep === ";") p = p.map(function (cell, j) { return j === 0 ? cell : decimalComma(cell); });
         if (/^study,dose,cases,n,logrr,se(?:,type(?:,covariate)?)?$/.test(p.join(",").toLowerCase())) return;
         var id = p[0], where = "Row " + row + (id ? " (study " + id + ")" : "");
         if (!id) inputError(where + ", study", "a study label is required.");
         if (p.length > 8) inputError(where + ", columns", "expected study, dose, cases, n, logRR, SE, type and an optional covariate.");
-        var dose = number(p[1], where + ", dose"), cases = number(p[2], where + ", cases"), n = number(p[3], where + ", n"),
+        // dosresmeta needs case and total counts only to reconstruct GL or Hamling covariance.
+        var count = function (cell, field) { return indep && (cell == null || cell === "") ? NaN : number(cell, where + ", " + field); };
+        var dose = number(p[1], where + ", dose"), cases = count(p[2], "cases"), n = count(p[3], "n"),
             logrr = number(p[4], where + ", logRR"), type = (p[6] || "cc").toLowerCase(), cov = p[7] ? number(p[7], where + ", covariate") : NaN;
         if (p[5] == null) inputError(where + ", SE", "include the SE cell (blank only for the reference row).");
         var se = p[5] === "" ? null : number(p[5], where + ", SE");
@@ -260,7 +275,7 @@
       _last = null; _lastValidation = null;
       var shape = $("f-shape").value, proc = $("f-proc").value, cov = $("f-cov").value, M = $("f-method").value, useMod = $("f-mod").checked;
       var studies = parse($("f-data").value, useMod);
-      if (studies.length < 2) { clearOut("Enter at least 2 studies.", "warn"); return; }
+      if (studies.length < 1) { clearOut("Enter at least one study.", "warn"); return; }
       var xref = nums($("f-xref").value, "Reference dose", true), modv = useMod ? nums($("f-modval").value, "Covariate value", true) : [],
           pd = nums($("f-pdoses").value, "Doses to report");
       var model = shape === "linear" ? "linear" : shape === "quadratic" ? "quadratic" : "rcs", knots;
@@ -274,6 +289,8 @@
       }
       var method = { REML: "reml", ML: "ml", MM: "mm", FE: "fixed", PM: "fixed", DL: "fixed" }[M];
       var r = DR.fitDR(studies, { model: model, knots: knots, covariance: cov, proc: proc, method: method, mod: useMod });
+      // A single study is fitted as one-stage fixed effect, as in dosresmeta; label it so.
+      if (r.ok && r.k === 1) M = "FE";
       if (!r.ok || r.excluded.length) {
         var extra = r.excluded && r.excluded.length ? " Excluded: " + r.excluded.map(function (e) { return e.id + " (" + e.reason + ")"; }).join("; ") + "." : "";
         clearOut((r.error || "All studies must be usable; analysis refused.") + extra); return;
@@ -302,10 +319,10 @@
       if (!pd.length) pd = [0.1, 0.25, 0.5, 0.75, 0.9].map(function (p) { return +DR._quantile7(nonref, p).toPrecision(3); }).filter(function (d, i, a) { return a.indexOf(d) === i; });
       var preds = r.predict(pd, xref, modValue);
       var shapeTxt = r.model === "linear" ? "linear trend" : r.model === "quadratic" ? "quadratic curve" : r.knots.length + "-knot restricted cubic spline (knots at " + r.knots.map(function (k) { return sig(k, 4); }).join(", ") + ")";
-      var head = "k = " + r.k + " studies, " + r.nobs + " non-reference doses · " + shapeTxt + " · " + methodLabel(r, ui.M) + (r.mod ? " · meta-regression on the covariate" : "");
+      var head = "k = " + r.k + (r.k === 1 ? " study, " : " studies, ") + r.nobs + " non-reference doses · " + shapeTxt + " · " + methodLabel(r, ui.M) + (r.mod ? " · meta-regression on the covariate" : "");
       if (r.model === "linear" && !r.mod) {
         var b = r.coef[0], se = Math.sqrt(r.vcov[0][0]);
-        head += "<br>Pooled slope <strong>" + sig(b, 4) + "</strong> log RR per unit of dose (SE " + sig(se, 3) + "); RR per unit = <strong>" + fmt(Math.exp(b), 4) + "</strong> [" + fmt(Math.exp(b - 1.959963984540054 * se), 4) + ", " + fmt(Math.exp(b + 1.959963984540054 * se), 4) + "].";
+        head += "<br>" + (r.k === 1 ? "Slope" : "Pooled slope") + " <strong>" + sig(b, 4) + "</strong> log RR per unit of dose (SE " + sig(se, 3) + "); RR per unit = <strong>" + fmt(Math.exp(b), 4) + "</strong> [" + fmt(Math.exp(b - 1.959963984540054 * se), 4) + ", " + fmt(Math.exp(b + 1.959963984540054 * se), 4) + "].";
       } else if (r.waldNonlin) {
         head += "<br>Test for non-linearity: χ² = " + fmt(r.waldNonlin.chi2, 2) + " on " + r.waldNonlin.df + " df, " + ptxt(r.waldNonlin.p) + ".";
       }
