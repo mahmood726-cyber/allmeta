@@ -78,3 +78,16 @@ test('fail closed: effects of +-1e60 (tau mode ~1e30; double precision cannot re
   a.ok(c.ok, c.why);
   for (const m of ['H0RE', 'H1RE']) a.ok(Number.isNaN(num(c.r.logMarginal[m])), `logMarginal ${m} = ${c.r.logMarginal[m]}: must be NaN`);
 });
+// A small tau prior scale (opts.tauSD, part of the exported API) puts all the prior mass of tau below the start of the
+// u range, which was fixed by the smallest SE only (u0 = log(min(se, 1e-6)) - 40): tauSD = 1e-30 gave a log marginal
+// of -Infinity and E[mu] NaN where main gave the right value. As tauSD -> 0 the RE models tend to the FE models
+// exactly (the likelihood is flat in tau over the prior), which gives a reference without R.
+for (const tauSD of [1e-12, 1e-30, 1e-100]) {
+  test(`tauSD = ${tauSD}: the RE models equal the FE models (the tau prior is below every structural scale)`, () => {
+    const { analysis } = require(ENGINE);
+    const r = analysis([0.10, 0.30, 0.50, 0.20, 0.90, 0.40, 1.10, 0.05], [0.20, 0.25, 0.18, 0.30, 0.22, 0.28, 0.35, 0.15], { tauSD });
+    close(r.logMarginal.H0RE, r.logMarginal.H0FE, `tauSD ${tauSD} H0RE vs H0FE`);
+    close(r.logMarginal.H1RE, r.logMarginal.H1FE, `tauSD ${tauSD} H1RE vs H1FE`);
+    close(r.muH1RE, r.muH1FE, `tauSD ${tauSD} E[mu | H1RE] vs E[mu | H1FE]`);
+  });
+}
