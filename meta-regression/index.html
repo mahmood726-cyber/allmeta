@@ -369,6 +369,27 @@
       return 1 - h * Math.exp(-x + a * Math.log(x) - lnGamma(a));
     }
     function chiSqCDF(x, df) { return gammaP(df / 2, x / 2); }
+    // Upper tail Q(a, x) = 1 - P(a, x), from the continued fraction directly when x >= a + 1, so a small
+    // p-value is not 1 - CDF rounded to a multiple of 2^-53 (metafor: pchisq(QE, df, lower.tail = FALSE)).
+    function chiSqUpper(x, df) {
+      const a = df / 2, h = x / 2;
+      if (!(h > 0) || h < a + 1) return 1 - chiSqCDF(x, df);
+      return Number.isFinite(h) ? gammaQcf(a, h) : 0;
+    }
+    function gammaQcf(a, x) {
+      let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+      for (let i = 1; i < 1000; i++) {
+        const an = -i * (i - a);
+        b += 2;
+        d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+        c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+        d = 1 / d;
+        const delta = d * c;
+        h *= delta;
+        if (Math.abs(delta - 1) < 1e-15) break;
+      }
+      return h * Math.exp(-x + a * Math.log(x) - lnGamma(a));
+    }
 
     // --- t-CDF via incomplete beta ---
     function lnGamma(x) {
@@ -629,7 +650,7 @@
           const feFit = fit(parsed.studies, 0);
           const qE = feFit ? feFit.rss : 0;
           const dfE = parsed.studies.length - 2;
-          const pQE = 1 - chiSqCDF(qE, dfE);
+          const pQE = chiSqUpper(qE, dfE);
           _lastQE = { qE, dfE, pQE };
           parts.push(statCard("Q_E (residual)", fmt(qE, 2) + " (df " + dfE + "), p = " + fmt(pQE, 3)));
         }
