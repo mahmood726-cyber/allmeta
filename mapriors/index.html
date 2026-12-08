@@ -327,7 +327,7 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
     <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
       <div>
         <label for="endpointType" style="font-size:0.85rem;font-weight:600">Endpoint Type:</label>
-        <select id="endpointType" onchange="sync()" style="font-family:var(--font);padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-input);color:var(--text)">
+        <select id="endpointType" onchange="changeEndpointType()" style="font-family:var(--font);padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg-input);color:var(--text)">
           <option value="binary">Binary (events/N)</option>
           <option value="continuous">Continuous (mean, SD, N)</option>
           <option value="tte" disabled>Time-to-Event (coming soon)</option>
@@ -692,6 +692,27 @@ function renderHeader() {
   } else {
     head.innerHTML = '<tr><th style="width:28px">#</th><th style="width:180px">Trial</th><th style="width:100px">Mean</th><th style="width:80px">SD</th><th style="width:80px">N</th><th style="width:36px"></th></tr>';
   }
+}
+
+// The table always has the columns of the selected endpoint type: re-draw the header, and rebuild each row of the
+// other type keeping its trial name and N (the fields both types share). The select used to call sync() only, so the
+// old rows stayed (ignored: "0 studies") and the old header stood over new rows. Test: tests/endpoint_switch_table.test.js.
+function changeEndpointType() {
+  const want = getEndpointType() === 'binary' ? 'events' : 'mean';
+  renderHeader();
+  const tbody = document.getElementById('dataBody');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  if (rows.some(tr => !tr.querySelector('input[data-f="' + want + '"]'))) {
+    const val = (tr, f) => { const el = tr.querySelector('input[data-f="' + f + '"]'); return el ? el.value : ''; };
+    const keep = rows.map(tr => ({ trial: val(tr, 'trial'), n: val(tr, 'n') }));
+    tbody.innerHTML = ''; rowNum = 0;
+    for (const d of keep) {
+      addRow({ trial: d.trial });
+      const nInput = tbody.lastElementChild.querySelector('input[data-f="n"]');
+      if (nInput) nInput.value = d.n;          // set as a property: the typed text is never parsed as HTML
+    }
+  }
+  sync();
 }
 
 function addRow(d) {
@@ -3741,6 +3762,7 @@ function importJSON(event) {
       clearAll();
       const epType = arr[0].median != null ? 'tte' : (arr[0].events != null ? 'binary' : 'continuous');
       document.getElementById('endpointType').value = epType;
+      renderHeader();   // the header of the imported type, not of the type the page had
       for (const d of arr) {
         if (epType === 'binary') {
           addRow({ trial: d.study ?? d.trial ?? d.name, events: d.events ?? d.r, n: d.n ?? d.N });
