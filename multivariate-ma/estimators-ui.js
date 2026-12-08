@@ -5,6 +5,10 @@
   "use strict";
   function el(id) { return document.getElementById(id); }
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
+  // Location and scale numbers: plus.js locs (fixed decimals, or 4 significant digits when fixed would show (nearly) nothing).
+  function L(xs, d) { return window.AlmMvPlus && window.AlmMvPlus.fmt && window.AlmMvPlus.fmt.locs ? window.AlmMvPlus.fmt.locs(xs, d) : xs.map(function (x) { return fmt(x, d); }); }
+  function one(x, d) { return L([x], d)[0]; }
+  function ciT(m, lo, hi, d) { var v = L([m, lo, hi], d); return v[0] + " [" + v[1] + ", " + v[2] + "]"; }
   function fmtP(p) { return (typeof p === "number" && isFinite(p)) ? (p < 1e-4 ? "< 0.0001" : p.toFixed(4)) : "—"; }
   var NAMES = { REML: "REML (page fit)", ML: "Maximum likelihood (ML)", MM: "Method of moments (multivariate DerSimonian-Laird)", VC: "Variance components (VC)" };
   var state = { parsed: null, fit: null, result: null };
@@ -32,19 +36,28 @@
     ["REML", "ML", "MM", "VC"].forEach(function (m) {
       var e = r.estimators[m];
       if (e.status !== "ok") { row(gb, [NAMES[m], "Refused: " + e.reason, "", "", "", ""], true); return; }
-      row(gb, [NAMES[m], fmt(e.G[0][0], 6), fmt(e.G[1][1], 6), fmt(e.G[0][1], 6), fmt(e.rho, 4), note(m, e)], true);
-      [0, 1].forEach(function (j) { row(mb, [NAMES[m] + ": " + o[j], fmt(e.mu[j], 4) + " [" + fmt(e.lo[j], 4) + ", " + fmt(e.hi[j], 4) + "]", fmt(e.se[j], 4), fmt(e.z[j], 3), fmtP(e.p[j])], true); });
+      row(gb, [NAMES[m], one(e.G[0][0], 6), one(e.G[1][1], 6), one(e.G[0][1], 6), fmt(e.rho, 4), note(m, e)], true);
+      [0, 1].forEach(function (j) { row(mb, [NAMES[m] + ": " + o[j], ciT(e.mu[j], e.lo[j], e.hi[j], 4), one(e.se[j], 4), fmt(e.z[j], 3), fmtP(e.p[j])], true); });
     });
     var sel = el("est-blup-method").value, e = r.estimators[sel], bb = el("est-blup-body");
-    if (e && e.status === "ok") parsed.rows.forEach(function (s, i) {
-      var b = e.blup[i], d = e.ranef[i];
-      row(bb, [s.label, fmt(b.blup[0], 4) + " (" + fmt(b.se[0], 4) + ")", "[" + fmt(b.lo[0], 4) + ", " + fmt(b.hi[0], 4) + "]", fmt(d.dev[0], 4) + " (" + fmt(d.se[0], 4) + ")",
-        fmt(b.blup[1], 4) + " (" + fmt(b.se[1], 4) + ")", "[" + fmt(b.lo[1], 4) + ", " + fmt(b.hi[1], 4) + "]", fmt(d.dev[1], 4) + " (" + fmt(d.se[1], 4) + ")", fmt(b.cov, 6)], true);
-    });
+    // Each column is formatted as one group, so a column keeps one notation.
+    var col = function (get, d) { return L(parsed.rows.map(function (_, i) { return get(i); }), d); };
+    if (e && e.status === "ok") {
+      var C = [0, 1].map(function (j) {
+        var pi = L(e.blup.map(function (b) { return b.lo[j]; }).concat(e.blup.map(function (b) { return b.hi[j]; })), 4), k = e.blup.length;
+        return { b: col(function (i) { return e.blup[i].blup[j]; }, 4), bs: col(function (i) { return e.blup[i].se[j]; }, 4), lo: pi.slice(0, k), hi: pi.slice(k),
+          d: col(function (i) { return e.ranef[i].dev[j]; }, 4), ds: col(function (i) { return e.ranef[i].se[j]; }, 4) };
+      }), cov = col(function (i) { return e.blup[i].cov; }, 6);
+      parsed.rows.forEach(function (s, i) {
+        var cells = [s.label];
+        [0, 1].forEach(function (j) { var c = C[j]; cells.push(c.b[i] + " (" + c.bs[i] + ")", "[" + c.lo[i] + ", " + c.hi[i] + "]", c.d[i] + " (" + c.ds[i] + ")"); });
+        cells.push(cov[i]); row(bb, cells, true);
+      });
+    }
     else row(bb, ["Estimator refused: " + (e ? e.reason : ""), "", "", "", "", "", "", ""], true);
-    var rb = el("est-res-body"), q = r.resid;
+    var rb = el("est-res-body"), q = r.resid, raw = [0, 1].map(function (j) { return col(function (i) { return q.raw[i][j]; }, 4); });
     parsed.rows.forEach(function (s, i) {
-      row(rb, [s.label, fmt(q.raw[i][0], 4), fmt(q.pearson[i][0], 3), fmt(q.std[i][0], 3), fmt(q.raw[i][1], 4), fmt(q.pearson[i][1], 3), fmt(q.std[i][1], 3), fmt(q.X2[i], 3)], true);
+      row(rb, [s.label, raw[0][i], fmt(q.pearson[i][0], 3), fmt(q.std[i][0], 3), raw[1][i], fmt(q.pearson[i][1], 3), fmt(q.std[i][1], 3), fmt(q.X2[i], 3)], true);
     });
   }
   function update(parsed, fit) { state.parsed = parsed || null; state.fit = fit || null; render(); }

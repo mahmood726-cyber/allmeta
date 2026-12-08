@@ -5,6 +5,11 @@
   "use strict";
   function el(id) { return document.getElementById(id); }
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
+  // Location and scale numbers: plus.js locs (fixed decimals, or 4 significant digits when fixed would show (nearly) nothing).
+  function L(xs, d) { return window.AlmMvPlus && window.AlmMvPlus.fmt && window.AlmMvPlus.fmt.locs ? window.AlmMvPlus.fmt.locs(xs, d) : xs.map(function (x) { return fmt(x, d); }); }
+  function one(x, d) { return L([x], d)[0]; }
+  function ciT(m, lo, hi, d) { var v = L([m, lo, hi], d); return v[0] + " [" + v[1] + ", " + v[2] + "]"; }
+  function pair(lo, hi, d) { var v = L([lo, hi], d); return "[" + v[0] + ", " + v[1] + "]"; }
   function fmtP(p) { return (typeof p === "number" && isFinite(p)) ? (p < 1e-4 ? "< 0.0001" : p.toFixed(4)) : "—"; }
   var state = { parsed: null, fit: null, result: null };
   window._almLastMvInference = function () { return state.result; };
@@ -31,12 +36,12 @@
     var hb = el("inf-het-body");
     ["Overall (both outcomes)", o[0], o[1]].forEach(function (name, j) { row(hb, [name, fmt(r.het.Q[j], 3), String(r.het.df[j]), fmtP(r.het.p[j]), fmt(r.het.I2[j], 1) + "%"], true); });
     var fb = el("inf-fe-body");
-    [0, 1].forEach(function (j) { row(fb, [o[j], fmt(r.fe.mu[j], 4) + " [" + fmt(r.fe.lo[j], 4) + ", " + fmt(r.fe.hi[j], 4) + "]", fmt(r.fe.se[j], 4), fmt(r.fe.z[j], 3), fmtP(r.fe.p[j])], true); });
+    [0, 1].forEach(function (j) { row(fb, [o[j], ciT(r.fe.mu[j], r.fe.lo[j], r.fe.hi[j], 4), one(r.fe.se[j], 4), fmt(r.fe.z[j], 3), fmtP(r.fe.p[j])], true); });
     var rb = el("inf-re-body");
-    [0, 1].forEach(function (j) { row(rb, [o[j], fmt(r.re.mu[j], 4) + " [" + fmt(r.re.lo[j], 4) + ", " + fmt(r.re.hi[j], 4) + "]", "[" + fmt(r.pi.lo[j], 4) + ", " + fmt(r.pi.hi[j], 4) + "]"], true); });
+    [0, 1].forEach(function (j) { row(rb, [o[j], ciT(r.re.mu[j], r.re.lo[j], r.re.hi[j], 4), pair(r.pi.lo[j], r.pi.hi[j], 4)], true); });
     var jb = el("inf-joint-body");
     row(jb, ["Omnibus Wald test (both means = 0)", "QM = " + fmt(r.omnibus.QM, 3) + ", df = " + r.omnibus.df + ", p = " + fmtP(r.omnibus.p)], true);
-    row(jb, ["Contrast " + o[0] + " − " + o[1], fmt(r.contrast.est, 4) + " [" + fmt(r.contrast.lo, 4) + ", " + fmt(r.contrast.hi, 4) + "], SE " + fmt(r.contrast.se, 4) + ", z = " + fmt(r.contrast.z, 3) + ", p = " + fmtP(r.contrast.p)], true);
+    row(jb, ["Contrast " + o[0] + " − " + o[1], ciT(r.contrast.est, r.contrast.lo, r.contrast.hi, 4) + ", SE " + one(r.contrast.se, 4) + ", z = " + fmt(r.contrast.z, 3) + ", p = " + fmtP(r.contrast.p)], true);
     row(jb, ["Correlation of pooled means (random effects)", fmt(r.re.cor, 4)], true);
     row(jb, ["Correlation of pooled means (common effect)", fmt(r.fe.cor, 4)], true);
     var sb = el("inf-fit-body"), s = r.fitstats;

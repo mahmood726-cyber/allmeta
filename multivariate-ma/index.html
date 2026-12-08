@@ -256,11 +256,14 @@
       diagnosticNote.hidden = diagnosticNote.textContent === "";
       head.innerHTML = "k = " + f.k + " studies · 2 outcomes · unstructured between-study covariance (REML) · logLik = " + fmt(f.logLik, 3);
       function card(k, v) { return "<div class='stat'><span class='k'>" + esc(k) + "</span><span class='v'>" + v + "</span></div>"; }
+      // Significant digits when fixed decimals would show (nearly) nothing, e.g. data on a 1e-3 scale (plus.js locs).
+      var locs = window.AlmMvPlus ? window.AlmMvPlus.fmt.locs : function (xs, d) { return xs.map(function (x) { return fmt(x, d); }); };
+      var ciText = function (j) { var v = locs([f.mu[j], f.mu[j] - Z * f.muSE[j], f.mu[j] + Z * f.muSE[j]], 3); return v[0] + " [" + v[1] + ", " + v[2] + "]"; };
       stats.innerHTML =
-        card(o1 + " pooled", fmt(f.mu[0]) + " [" + fmt(f.mu[0] - Z * f.muSE[0]) + ", " + fmt(f.mu[0] + Z * f.muSE[0]) + "]") +
-        card(o2 + " pooled", fmt(f.mu[1]) + " [" + fmt(f.mu[1] - Z * f.muSE[1]) + ", " + fmt(f.mu[1] + Z * f.muSE[1]) + "]") +
-        card("Between-study SD " + o1, fmt(Math.sqrt(f.G[0][0]), 4)) +
-        card("Between-study SD " + o2, fmt(Math.sqrt(f.G[1][1]), 4)) +
+        card(o1 + " pooled", ciText(0)) +
+        card(o2 + " pooled", ciText(1)) +
+        card("Between-study SD " + o1, locs([Math.sqrt(f.G[0][0])], 4)[0]) +
+        card("Between-study SD " + o2, locs([Math.sqrt(f.G[1][1])], 4)[0]) +
         card("Between-study ρ", fmt(f.rho, 3));
       // A plot failure must not abort the run: the report and exports below still describe THIS fit.
       try { el("plot-host").innerHTML = plot(parsed.rows, f, o1, o2); }

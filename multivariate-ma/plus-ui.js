@@ -15,14 +15,14 @@
       if (f) {
       var a = document.createElement('tr');
       td(a, o, null, 'th').setAttribute('scope', 'row'); td(a, 'Multivariate (bivariate REML)');
-      td(a, F.ci(f.mu[j], f.muSE[j]), 'mv.' + j + '.ci'); td(a, F.f4(f.muSE[j]), 'mv.' + j + '.se'); td(a, F.z(res.tests[j].z), 'mv.' + j + '.z'); td(a, F.p(res.tests[j].p), 'mv.' + j + '.p');
+      td(a, F.ci(f.mu[j], f.muSE[j]), 'mv.' + j + '.ci'); td(a, F.se4(f.muSE[j]), 'mv.' + j + '.se'); td(a, F.z(res.tests[j].z), 'mv.' + j + '.z'); td(a, F.p(res.tests[j].p), 'mv.' + j + '.p');
       td(a, F.sig4(f.G[j][j]), 'mv.' + j + '.tau2'); td(a, res.varRatio[j] === null ? '—' : F.f3(res.varRatio[j]), 'ratio.' + j);
       body.appendChild(a);
       }
       var b = document.createElement('tr'), u = res.univariate[j];
       td(b, o, null, 'th').setAttribute('scope', 'row'); td(b, 'Univariate (REML, same studies)');
       if (u.status !== 'ok') { var c2 = td(b, 'Refused: ' + u.reason); c2.colSpan = 6; }
-      else { td(b, F.ci(u.mu, u.se), 'uni.' + j + '.ci'); td(b, F.f4(u.se), 'uni.' + j + '.se'); td(b, F.z(u.z), 'uni.' + j + '.z'); td(b, F.p(u.p), 'uni.' + j + '.p'); td(b, F.sig4(u.tau2), 'uni.' + j + '.tau2'); td(b, '');
+      else { td(b, F.ci(u.mu, u.se), 'uni.' + j + '.ci'); td(b, F.se4(u.se), 'uni.' + j + '.se'); td(b, F.z(u.z), 'uni.' + j + '.z'); td(b, F.p(u.p), 'uni.' + j + '.p'); td(b, F.sig4(u.tau2), 'uni.' + j + '.tau2'); td(b, '');
       }
       body.appendChild(b);
     });
