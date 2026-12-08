@@ -7,6 +7,10 @@
 //   3. parser: a decimal comma in the SE of a comma-separated row ("1, 0.5, 1,25") was read as SE = 1.
 //   4. CSV upload: an effect of exactly 0 was refused, and a quoted study name with a comma was refused.
 //   5. R gaps: the REML fit lacked metafor's prediction interval, Q_E test and I2 by level.
+//   6. the extras parser (plus-ui.js) read decimal-comma rows the page refuses as other numbers.
+//   7. the MoM comparison block showed a t_1 HKSJ interval labelled t_0 for one study.
+//   8. advantage: at a between-study boundary the page reaches the closed-form REML optimum; metafor
+//      stops 1.9e-6 away (the P07-RPAR-01 TODO is an R convergence limit, not an app error).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
