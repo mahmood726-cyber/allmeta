@@ -37,6 +37,17 @@ test('a decimal comma is refused by line, not read as effect -0, SE 32', () => {
   // four fields after the split (SE missing): still a decimal comma, not effect -0, SE 30
   refused(h, withRow(0,'A, B, -0,30'), ['line 1','-0,30']);
 });
+test('integer effects and SEs written without spaces are valid rows, not decimal commas', () => {
+  // Independent review of #837: "A,B,0,1" and "A,B,-3,1" were refused as decimal commas. A row whose
+  // separators are all alike is four fields; only a comma that breaks a spaced row's pattern is a decimal.
+  const h=load();
+  for (const row of ['A,B,0,1','A,B,-3,1','A,B,-0.30,1']) {
+    h.run(withRow(0,row));
+    assert.ok(h.c.__almLastBNMA(), JSON.stringify(row)+' refused: '+h.el('eff-body').innerHTML);
+  }
+  h.run(EX.map(r=>r.replace(/, /g,',')).join('\n'));
+  assert.ok(h.c.__almLastBNMA(), 'the example without spaces is analysed: '+h.el('eff-body').innerHTML);
+});
 test('a treatment compared with itself is refused, not analysed as a contrast with the reference', () => {
   const h=load();
   refused(h, withRow(7,'B, B, -0.32, 0.08'), ['line 8','same treatment']);
