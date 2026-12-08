@@ -6,8 +6,10 @@
 //  (2) with the main fit now working at variances 1e+-200, the inference and estimator panels refused it as
 //      "These rows are not the studies this fit used": their stale-fit check multiplied two 1e-200 variances
 //      (underflow to a zero tolerance), and inference.js inverted 2x2 matrices with an unscaled determinant.
-// Reference: metafor::rma.mv REML/UN on Berkey 1998 at scale 1 (b2-extreme-scale-reference.json), carried to each
-// scale by exact equivariance (mu_j*c_j, G_ab*c_a*c_b), as in B2-C11-B23.cjs.
+//  (3) the ML estimator's simplex and Newton tolerances are absolute, so at variances near 1e300 its G was 1.7e-6
+//      off the scale-1 (mvmeta-parity) estimate. It now runs in the engine's standardised units outside the engine's
+//      band (inside it, i.e. every R parity fixture, nothing changes). MM and VC are NOT rescaled: they keep mvmeta's
+//      absolute eigenvalue floor sqrt(eps), which tests/estimators.cjs P1-1 pins as the intended R-faithful behaviour.
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const E = require('../../shared/multivariate-ma.js');
 const ref = require('./b2-extreme-scale-reference.json');
@@ -63,5 +65,21 @@ for (const s of [1e-100, 1e-80, 1e80, 1e100]) {
       rel(a.blup[0].blup[j] / s, b.blup[0].blup[j], 1e-6, `BLUP[0][${j}]`); rel(a.blup[0].se[j] / s, b.blup[0].se[j], 1e-6, `BLUP se[0][${j}]`);
       rel(r.resid.pearson[0][j], est1.resid.pearson[0][j], 1e-6, `pearson[0][${j}]`);
     }
+  });
+}
+
+// ---- (3) ML estimator is equivariant ----------------------------------------------------
+for (const s of [1e-5, 1e-100, 1e100, 1e150]) {
+  test(`B2 review (3) plant: ML at SD scale ${s} equals the scale-1 (mvmeta-parity) estimate x scale`, () => {
+    const rs = panelRows(s), f = fitRows(rs), r = EST.compute(rs, f, 95);
+    assert.equal(r.status, 'ok', r.reason);
+    const a = r.estimators.ML, b = est1.estimators.ML;
+    assert.equal(a.status, 'ok', a.reason); assert.equal(a.boundary, b.boundary);
+    for (let j = 0; j < 2; j++) {
+      for (let k = 0; k < 2; k++) rel(a.G[j][k] / s / s, b.G[j][k], 1e-6, `ML G[${j}][${k}]`);
+      rel(a.mu[j] / s, b.mu[j], 1e-6, `ML mu[${j}]`); rel(a.se[j] / s, b.se[j], 1e-6, `ML se[${j}]`);
+    }
+    // ML logLik: -1/2 sum log|S_i + G| shifts by -k log(s^2) per outcome pair.
+    near(a.logLik, b.logLik - 10 * Math.log(s), 1e-6 * Math.abs(a.logLik), 'ML logLik');
   });
 }
