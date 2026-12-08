@@ -481,13 +481,18 @@
           '<tr><td>&sigma;&sup2;_study (between)</td><td colspan="2">' + fmt(reml.sigma2Between, 4) + '</td></tr>' +
           '<tr><td>&sigma;&sup2;_within</td><td colspan="2">' + fmt(reml.sigma2Within, 4) + '</td></tr>' +
           '<tr><td>REML log-likelihood</td><td colspan="2">' + fmt(reml.logLik, 3) + '</td></tr>' +
+          '</tbody></table>';
+        // Notes on identifiability, then the REML companions metafor reports, in their own table
+        // (the REML table above keeps its rows: the validation replay reads it by label).
+        document.getElementById('summary').innerHTML +=
+          (reml.splitNotIdentified ? '<p class="fit-note">Every study contributes one effect, so the between-study and within-study variances cannot be separated: only their sum (' + fmt(reml.sigma2Between + reml.sigma2Within, 4) + ') is identified. The even split shown is the one metafor::rma.mv reports; the pooled estimate, SE and CI do not depend on it.</p>' : '') +
+          (reml.betweenFixed ? '<p class="fit-note">All rows come from one study, so the between-study variance cannot be estimated; it is fixed at 0, as metafor::rma.mv does for a single-level factor.</p>' : '') +
+          '<table style="margin-top:.6rem"><caption style="text-align:left;font-weight:600;font-size:.85rem;padding:.2rem 0">REML: prediction interval, heterogeneity test and I&sup2; by level</caption><tbody>' +
           '<tr><td>95% prediction interval (z, as metafor predict)</td><td colspan="2">[' + fmt(rx.piLoZ) + ', ' + fmt(rx.piHiZ) + ']</td></tr>' +
           (rx.piLoT != null ? '<tr><td>95% prediction interval (t<sub>' + rx.piDfT + '</sub>, clusters &minus; 1)</td><td colspan="2">[' + fmt(rx.piLoT) + ', ' + fmt(rx.piHiT) + ']</td></tr>' : '') +
           '<tr><td>Q<sub>E</sub> (residual heterogeneity)</td><td colspan="2">' + fmt(rx.QE, 2) + ' on ' + rx.QEdf + ' df, p ' + (rx.QEp < 1e-4 ? '' : '= ') + fmtP(rx.QEp) + '</td></tr>' +
           '<tr><td>I&sup2; by level (REML)</td><td colspan="2">between ' + (100 * rx.I2Between).toFixed(1) + '%, within ' + (100 * rx.I2Within).toFixed(1) + '%, total ' + (100 * rx.I2Total).toFixed(1) + '%</td></tr>' +
-          '</tbody></table>' +
-          (reml.splitNotIdentified ? '<p class="fit-note">Every study contributes one effect, so the between-study and within-study variances cannot be separated: only their sum (' + fmt(reml.sigma2Between + reml.sigma2Within, 4) + ') is identified. The even split shown is the one metafor::rma.mv reports; the pooled estimate, SE and CI do not depend on it.</p>' : '') +
-          (reml.betweenFixed ? '<p class="fit-note">All rows come from one study, so the between-study variance cannot be estimated; it is fixed at 0, as metafor::rma.mv does for a single-level factor.</p>' : '');
+          '</tbody></table>';
       }
 
       // per-row table
