@@ -3,11 +3,15 @@
 //  (1) the unit standardisation band [2^-20, 2^20] (typical SD) was too wide: inside it the optimizer and the
 //      boundary diagnostic still work in absolute units, so data with variances about 1e-9 .. 1e-12 gave a false
 //      "boundary maximum" verdict and G off metafor by ~1.6e-6 relative.
+//  (2) with the main fit now working at variances 1e+-200, the inference and estimator panels refused it as
+//      "These rows are not the studies this fit used": their stale-fit check multiplied two 1e-200 variances
+//      (underflow to a zero tolerance), and inference.js inverted 2x2 matrices with an unscaled determinant.
 // Reference: metafor::rma.mv REML/UN on Berkey 1998 at scale 1 (b2-extreme-scale-reference.json), carried to each
 // scale by exact equivariance (mu_j*c_j, G_ab*c_a*c_b), as in B2-C11-B23.cjs.
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const E = require('../../shared/multivariate-ma.js');
 const ref = require('./b2-extreme-scale-reference.json');
+const INF = require('../inference.js'), EST = require('../estimators.js');
 const m1 = ref.berkey.metafor_scale1;
 const near = (actual, expected, tol, label) => assert.ok(Number.isFinite(actual) && Math.abs(actual - expected) <= tol,
   `${label}: ${actual} versus ${expected} (tolerance ${tol})`);
@@ -33,3 +37,31 @@ for (const [s1, s2] of [[2e-5, 2e-5], [3e-5, 3e-5], [1e-5, 1], [1, 3e-5]]) {
 test('B2 review (1) control: Berkey at scale 1 and x0.1 is still fitted in its own units (no rescaling)', () => {
   for (const s of [1, 0.1]) assert.equal(E.fit(berkey2(s, s)).optimizer.unitScale, undefined);
 });
+
+// ---- (2) inference and estimator panels at extreme scales -------------------------------
+const panelRows = (s) => pd.map((_, i) => ({ y: [pd[i] * s, al[i] * s], v: [vp[i] * s * s, va[i] * s * s], cov: cv[i] * s * s }));
+const fitRows = rows => E.fit(rows.map(r => ({ y: r.y, S: [[r.v[0], r.cov], [r.cov, r.v[1]]] })));
+const r1 = panelRows(1), f1 = fitRows(r1), inf1 = INF.compute(r1, f1, 95), est1 = EST.compute(r1, f1, 95);
+for (const s of [1e-100, 1e-80, 1e80, 1e100]) {
+  test(`B2 review (2) plant: inference panel at SD scale ${s} is the scale-1 panel x scale`, () => {
+    const rs = panelRows(s), f = fitRows(rs), r = INF.compute(rs, f, 95);
+    assert.equal(r.status, 'ok', r.reason);
+    for (let j = 0; j < 3; j++) { rel(r.het.Q[j], inf1.het.Q[j], 1e-9, `Q[${j}]`); near(r.het.I2[j], inf1.het.I2[j], 1e-7, `I2[${j}]`); }
+    for (let j = 0; j < 2; j++) {
+      rel(r.fe.mu[j] / s, inf1.fe.mu[j], 1e-9, `FE mu[${j}]`); rel(r.fe.se[j] / s, inf1.fe.se[j], 1e-9, `FE se[${j}]`);
+      rel(r.pi.lo[j] / s, inf1.pi.lo[j], 1e-6, `PI lo[${j}]`); rel(r.pi.hi[j] / s, inf1.pi.hi[j], 1e-6, `PI hi[${j}]`);
+    }
+    rel(r.omnibus.QM, inf1.omnibus.QM, 1e-6, 'QM'); rel(r.contrast.se / s, inf1.contrast.se, 1e-6, 'contrast SE');
+    near(r.fitstats.logLik, inf1.fitstats.logLik - 8 * Math.log(s), 1e-6 * Math.abs(r.fitstats.logLik), 'logLik');
+  });
+  test(`B2 review (2) plant: estimator panel (REML block, BLUPs, residuals) at SD scale ${s} is the scale-1 panel x scale`, () => {
+    const rs = panelRows(s), f = fitRows(rs), r = EST.compute(rs, f, 95);
+    assert.equal(r.status, 'ok', r.reason);
+    const a = r.estimators.REML, b = est1.estimators.REML;
+    for (let j = 0; j < 2; j++) {
+      rel(a.mu[j] / s, b.mu[j], 1e-6, `mu[${j}]`); rel(a.se[j] / s, b.se[j], 1e-6, `se[${j}]`);
+      rel(a.blup[0].blup[j] / s, b.blup[0].blup[j], 1e-6, `BLUP[0][${j}]`); rel(a.blup[0].se[j] / s, b.blup[0].se[j], 1e-6, `BLUP se[0][${j}]`);
+      rel(r.resid.pearson[0][j], est1.resid.pearson[0][j], 1e-6, `pearson[0][${j}]`);
+    }
+  });
+}
