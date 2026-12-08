@@ -418,7 +418,16 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         if (!groups.has(r)) groups.set(r, []);
         groups.get(r).push(i);
       }
-      return [...groups.values()].map(g => g.sort((a, b) => a - b));
+      // The record KEPT (listed first: shown [KEEP], exported, first in __almDedup clusters) is the most complete
+      // one -- most non-empty of title/authors/year/journal/DOI, ties to the earliest -- as revtools'
+      // extract_unique_references() does, so the cleaned set never loses a DOI that a dropped copy had.
+      const filled = i => ["title", "authors", "year", "journal", "doi"]
+        .filter(k => String(records[i][k] == null ? "" : records[i][k]).trim() !== "").length;
+      return [...groups.values()].map(g => {
+        g.sort((a, b) => a - b);
+        const best = g.reduce((b, i) => (filled(i) > filled(b) ? i : b), g[0]);
+        return [best, ...g.filter(i => i !== best)];
+      });
     }
 
     // --- render ---
