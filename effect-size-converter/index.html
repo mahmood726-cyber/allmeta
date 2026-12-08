@@ -203,6 +203,11 @@
             <option value="raw">raw scale (e.g. MD)</option>
           </select>
         </label>
+        <label>
+          <span class="lbl">CI level (%)</span>
+          <input id="der-level" type="number" step="any" min="0" max="100" value="95" aria-describedby="der-level-hint">
+          <span class="hint" id="der-level-hint">Level of the entered interval (e.g. 90, 95, 99), as metafor::conv.wald's level; blank = 95. The table's intervals stay 95%.</span>
+        </label>
         <p class="hint" style="margin:0 0 0.7rem">t/F: independent two-sample pooled-variance design only; derives Hedges' g and its SE, not the SE of an OR, RR or HR. F must have numerator df=1 and needs the group direction. CI/p: normal/Wald approximation on the analysis scale.</p>
         <button type="button" id="btn-derive" class="primary">Derive estimate / SE</button>
       </fieldset>
@@ -497,7 +502,10 @@
     // --- derive SE from one of several sources ---
     function deriveSE(input) {
       // Extraction can validate a complete candidate before committing form fields.
-      const { lo, hi, scale, p, type, est } = input || {
+      const lvEl = document.getElementById("der-level");
+      const { lo, hi, scale, p, type, est, level: lvl } = input || {
+        level: !lvEl ? 95 : lvEl.validity && lvEl.validity.badInput ? NaN
+          : String(lvEl.value).trim() === "" ? 95 : Number(lvEl.value),
         lo: parseFloat(document.getElementById("der-lo").value),
         hi: parseFloat(document.getElementById("der-hi").value),
         scale: document.getElementById("der-scale").value,
@@ -509,6 +517,11 @@
       if (Number.isFinite(lo) || Number.isFinite(hi)) {
         if (!(Number.isFinite(lo) && Number.isFinite(hi) && lo < hi))
           throw new RangeError("Enter both CI bounds with lower < upper.");
+        // B8: the interval's own level (metafor::conv.wald level); a 90% CI read as 95% gave an SE 16% too small.
+        const level = lvl === undefined ? 95 : lvl;
+        if (!(Number.isFinite(level) && level > 0 && level < 100))
+          throw new RangeError("The CI level must be a number between 0 and 100 (exclusive), e.g. 90, 95 or 99.");
+        const zc = level === 95 ? Z95 : AlmEffectAccuracy.qnorm(1 - (1 - level / 100) / 2);
         if (ratio && scale !== "log")
           throw new RangeError("For ratios, choose log-scale SE and enter positive CI bounds on the ratio scale.");
         if (!ratio && scale !== "raw")
@@ -517,11 +530,11 @@
           if (!(lo > 0 && hi > 0)) throw new RangeError("Ratio CI bounds must be strictly positive.");
           if (!(est >= lo && est <= hi))
             throw new RangeError("The ratio estimate must lie between the entered CI bounds.");
-          return (Math.log(hi) - Math.log(lo)) / (2 * Z95);
+          return (Math.log(hi) - Math.log(lo)) / (2 * zc);
         }
         if (!(est >= lo && est <= hi))
           throw new RangeError("The estimate must lie between the entered CI bounds.");
-        return (hi - lo) / (2 * Z95);
+        return (hi - lo) / (2 * zc);
       }
       if (Number.isFinite(p)) {
         if (!(Number.isFinite(est) && (!ratio || est > 0)))
@@ -830,6 +843,7 @@
           if (ci) {
             el("der-lo").value = String(ci.lo);
             el("der-hi").value = String(ci.hi);
+            el("der-level").value = "95";   // deriveSE(ci) read the extracted interval as a 95% CI
           }
           runConvert();
         } catch (error) {
@@ -906,7 +920,7 @@
     window.__almSnapshot = function () {
       var ids = ['in-type','in-smd-kind','in-est','in-se','ctx-p0','ctx-sd',
                  'der-t','der-n1','der-f','der-f-sign','der-n2','der-p',
-                 'der-lo','der-hi','der-scale'];
+                 'der-lo','der-hi','der-scale','der-level'];
       var snap = {};
       ids.forEach(function (id) {
         var el = document.getElementById(id);
@@ -920,7 +934,7 @@
       var isEmpty = !snap || Object.keys(snap).length === 0;
       var ids = ['in-type','in-smd-kind','in-est','in-se','ctx-p0','ctx-sd',
                  'der-t','der-n1','der-f','der-f-sign','der-n2','der-p',
-                 'der-lo','der-hi','der-scale'];
+                 'der-lo','der-hi','der-scale','der-level'];
       ids.forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;

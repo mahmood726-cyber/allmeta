@@ -12,7 +12,7 @@ const draft = {
   'in-type': 'OR', 'in-smd-kind': 'd', 'in-est': '2', 'in-se': '0.3',
   'ctx-p0': '0.2', 'ctx-sd': '4', 'der-t': '', 'der-n1': '',
   'der-f': '', 'der-f-sign': '', 'der-n2': '', 'der-p': '',
-  'der-lo': '', 'der-hi': '', 'der-scale': 'log',
+  'der-lo': '', 'der-hi': '', 'der-scale': 'log', 'der-level': '95',   // B8: the CI level is part of the state
 };
 const plain = value => JSON.parse(JSON.stringify(value));
 
