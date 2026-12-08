@@ -760,8 +760,16 @@ function parseCSVAndLoad(text, fileName) {
       const idx = rawHeaders.indexOf(alias);
       if (idx !== -1) return idx;
     }
-    // Partial match fallback
+    // Fallbacks: a header WORD equal to a name ("n_total", "events_ctrl", "sd (baseline)"), then a name of 4 or more
+    // letters inside a header ("eventsctrl"). A bare substring test matched the one-letter names r, x and n inside
+    // almost any header ("trial" and "arm_mean" contain r, "mean" contains n), so continuous files were read as binary
+    // and N could come from the Mean column. Test: tests/csv_column_detect.test.js.
     for (const alias of aliases) {
+      const idx = rawHeaders.findIndex(h => h.split(/[^a-z0-9]+/).includes(alias));
+      if (idx !== -1) return idx;
+    }
+    for (const alias of aliases) {
+      if (alias.length < 4) continue;
       const idx = rawHeaders.findIndex(h => h.includes(alias));
       if (idx !== -1) return idx;
     }
