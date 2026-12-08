@@ -1973,8 +1973,10 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
   const post_delta_map_se = Math.sqrt(se_ctrl_map ** 2 + se_trt_map ** 2);
   const pSuccess_map = normalCDF(post_delta_map_mu / Math.max(1e-10, post_delta_map_se));
 
-  // Point estimate: log-OR
-  const est_map = logit_ctrl_map - logit_trt_map;
+  // Point estimate: log-OR of treatment vs control, the scale of the true effect drawn above (trueLogOR) and shown as
+  // "True treatment effect (log-OR)". post_delta_* (control minus treatment) is only the success criterion; using it
+  // as the estimate reported the negative log-OR, so bias, MSE and coverage were computed against the wrong sign.
+  const est_map = logit_trt_map - logit_ctrl_map;
   const ci_width_map = 2 * normalQuantile(1 - (1 - r.confLevel) / 2) * post_delta_map_se;
 
   // === Vague prior analysis ===
@@ -1989,7 +1991,7 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
   const post_delta_v_se = Math.sqrt(se_ctrl_v ** 2 + se_trt_map ** 2);
   const pSuccess_v = normalCDF(post_delta_v_mu / Math.max(1e-10, post_delta_v_se));
 
-  const est_v = logit_ctrl_v - logit_trt_map;
+  const est_v = logit_trt_map - logit_ctrl_v;   // = metafor escalc("OR", add = 1/2, to = "all")
   const ci_width_v = 2 * normalQuantile(1 - (1 - r.confLevel) / 2) * post_delta_v_se;
 
   const trueOR = trueLogOR;
