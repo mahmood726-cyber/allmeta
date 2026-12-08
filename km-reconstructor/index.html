@@ -362,6 +362,11 @@
         // heuristic method keeps its N 0, which its R check reports as NOT CHECKED (test_r_userpath.py).
         if (method !== "heuristic" && !(risk[0].n >= 1)) throw new Error("the at-risk number at the first time (time " + risk[0].t + ": " +
           (risk[0].raw != null ? risk[0].raw : risk[0].n) + ") is 0, so there is no cohort to reconstruct; enter the number at risk at time 0");
+        // Guyot: an impossible reported total is refused. IPDfromKM accepts it and returns, e.g., 45 events for
+        // tot.events -50 and 130 for 500 from a cohort of 200 (one-row table); the heuristic clamps it to [0, N].
+        if (method !== "heuristic" && Number.isFinite(te) && (te < 0 || te > risk[0].n))
+          throw new Error("the reported total of events (" + te + ") must be between 0 and the cohort at the first at-risk time (" +
+            risk[0].n + " at time " + risk[0].t + ")");
         if (method === "heuristic") {
           if (curve.length < 2) throw new Error("at least 2 curve points are required");
           ipd = reconstruct(curve, risk, Number.isFinite(te) ? te : NaN).ipd;
