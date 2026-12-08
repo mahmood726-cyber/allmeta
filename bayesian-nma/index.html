@@ -118,15 +118,38 @@ A, B, -0.32, 0.08</textarea>
     var Z975 = 1.959963984540054;
 
     // --- parsing ---
+    // [B6] A row that is not read exactly is refused by line number, and run() analyses nothing
+    // while any row is refused (parseFloat read "A, B, -0,32, 0,08" as effect -0, SE 32, read
+    // "-0.32x" as -0.32, dropped unreadable rows silently, and analysed "B, B" as A vs B).
     function parse(text) {
-      return text.trim().split(/\n/).map(l => {
-        const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[2]), se = parseFloat(parts[3]);
-        if (!parts[0] || !parts[1] || !Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
-        return { A: parts[0], B: parts[1], te, se };
-      }).filter(Boolean);
+      // Declared inside parse() so the parser is self-contained.
+      var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      const rows = [], errors = [];
+      String(text == null ? "" : text).split(/\r?\n/).forEach((l, i) => {
+        const t = l.trim();
+        if (!t || t.charAt(0) === "#") return;
+        const raw = t.split(",");
+        const parts = raw.map(s => s.trim());
+        let reason = "";
+        // An integer, a bare comma and digits in the effect/SE region ("-0,32", "0,08", "1,200"):
+        // a decimal comma or thousands separator, never a field break. Treatment codes ("1,2,...")
+        // are fields 1-2 and are not inspected.
+        for (let j = 2; j + 1 < raw.length && !reason; j++) {
+          if (/^\s*[+-]?\d+$/.test(raw[j]) && /^\d+\s*$/.test(raw[j + 1]))
+            reason = `"${raw[j].trim()},${raw[j + 1].trim()}" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator`;
+        }
+        if (!reason && parts.length !== 4) reason = `expected treatmentA, treatmentB, effect, SE: found ${parts.length} fields`;
+        else if (!reason && (!parts[0] || !parts[1])) reason = "each treatment must be named";
+        else if (!reason && parts[0] === parts[1]) reason = `the same treatment (${parts[0]}) is on both sides of the contrast`;
+        else if (!reason && (!STRICT_NUMBER.test(parts[2]) || !STRICT_NUMBER.test(parts[3]) || !Number.isFinite(Number(parts[2])) || !Number.isFinite(Number(parts[3]))))
+          reason = "effect and SE must each be a whole decimal number (for example -0.30, 0.10)";
+        else if (!reason && !(Number(parts[3]) > 0)) reason = "SE must be positive";
+        if (reason) { errors.push({ line: i + 1, reason }); return; }
+        rows.push({ A: parts[0], B: parts[1], te: Number(parts[2]), se: Number(parts[3]) });
+      });
+      return { rows, errors };
     }
-
+    function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     // --- matrix math ---
     function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }
     function transpose(A) { return A[0].map((_, j) => A.map(r => r[j])); }
@@ -310,7 +333,8 @@ A, B, -0.32, 0.08</textarea>
 
     function run() {
       clearOutputs();
-      const rows = parse(document.getElementById("src").value);
+      const parsed = parse(document.getElementById("src").value);
+      const rows = parsed.rows;
       const refTrt = document.getElementById("ref").value.trim() || "A";
       const direction = document.getElementById("direction").value;
       // V9-D-2 — DL k<10 banner.
@@ -322,6 +346,11 @@ A, B, -0.32, 0.08</textarea>
         } else {
           kw.style.display = "none";
         }
+      }
+      if (parsed.errors.length) {
+        if (kw) kw.style.display = "none";
+        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: ${escapeHtml(parsed.errors.map(e => `line ${e.line}: ${e.reason}`).join("; "))}.</td></tr>`;
+        return;
       }
       if (rows.length < 2) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Need at least 2 contrasts.</td></tr>`; return; }
       // Disconnected-network guard: every treatment must reach the reference through
@@ -437,7 +466,9 @@ A, B, -0.32, 0.08</textarea>
     // cov, DL tau2) are deterministic -> tight netmeta parity; SUCRA is
     // MVN-sampled (Laplace approx) -> compared loosely to netrank P-score.
     window.__almBNMA = function (text, refTrt, direction) {
-      const rows = parse(text);
+      const parsed = parse(text);
+      if (parsed.errors.length) throw new Error("line " + parsed.errors[0].line + ": " + parsed.errors[0].reason);
+      const rows = parsed.rows;
       const fit = fitNMA(rows, refTrt || "A");
       const est = {};
       fit.trts.forEach((t, i) => {
