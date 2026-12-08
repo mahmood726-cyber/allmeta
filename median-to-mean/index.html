@@ -123,6 +123,7 @@
         <tbody id="results-body"></tbody>
       </table>
       </div>
+      <p id="fivenum-check" class="note" role="status" aria-live="polite" hidden></p>
       <p>Beyond metaBLUE 1.0.0: its reference manual documents Luo.mean(X, n, type) and Wan.std(X, n, type) with X only as "a vector of ordered summary statistics", and no input checks, CSV input or result export. This page flags missing, unordered and tied quantiles by field, reads a CSV summary with line-specific errors, and downloads all results with inputs, settings, version and a SHA-256 checksum.</p>
       <button type="button" id="export-json">Download analysis JSON</button>
       <button type="button" id="export-csv">Download analysis CSV</button>
@@ -247,7 +248,50 @@
       return null;
     }
 
+    // Shi J, Luo D, Wan X, et al. (2023) Detecting the skewness of data from the five-number summary and its
+    // application in meta-analysis. Stat Methods Med Res 32:1338-1360; as run by metafor::conv.fivenum before it
+    // estimates (page C1 = conv.fivenum case 3, C2 = case 1, C3 = case 2). sig = T >= critical value; a T that is
+    // not a number (tied quantiles) is not significant, as R's isTRUE(NaN >= crit).
+    function fivenumSkew(scenario, n, a, q1, m, q3, b) {
+      let tval, crit;
+      if (scenario === "C2") { tval = Math.abs((a + b - 2 * m) / (b - a)); crit = 1 / Math.log(n + 9) + 2.5 / (n + 1); }
+      else if (scenario === "C3") { tval = Math.abs((q1 + q3 - 2 * m) / (q3 - q1)); crit = 2.65 / Math.sqrt(n) - 6 / (n * n); }
+      else {
+        tval = Math.max(2.65 * Math.log(0.6 * n) / Math.sqrt(n) * Math.abs((a + b - 2 * m) / (b - a)),
+          Math.abs((q1 + q3 - 2 * m) / (q3 - q1)));
+        crit = 3 / Math.sqrt(n) - 40 / (n * n * n);
+      }
+      return { tval, crit, sig: tval >= crit };
+    }
+    var _lastFivenum = null;
+    window.__almM2MFivenum = function () { return _lastFivenum; };
+    function updateFivenum() {
+      const out = document.getElementById("fivenum-check");
+      const res = _lastM2M, inp = _lastM2MInputs;
+      _lastFivenum = null;
+      out.textContent = ""; out.hidden = true;
+      if (!res || res.refused || !inp) return;
+      const { scenario, n, a, q1, m, q3, b } = inp;
+      const fnum = x => Number.isFinite(x) ? x.toFixed(3) : "not a number";
+      const msgs = [];
+      // conv.fivenum excludes every study with n < 5 from these methods.
+      const skew = n >= 5 ? fivenumSkew(scenario, n, a, q1, m, q3, b) : null;
+      if (!skew) msgs.push("Skewness test (Shi et al. 2023): not assessed; metafor::conv.fivenum needs an n of at least 5.");
+      else if (skew.sig) msgs.push("Skewness test (Shi et al. 2023): T = " + fnum(skew.tval) + " \u2265 critical value " + fnum(skew.crit) +
+        ": significant skewness. These estimates assume normally distributed data and may be poor; metafor::conv.fivenum (default test = TRUE) would not estimate this study. Consider the log-normal or Box-Cox estimates.");
+      else msgs.push("Skewness test (Shi et al. 2023): T = " + fnum(skew.tval) + " < critical value " + fnum(skew.crit) +
+        ": no significant skewness detected" + (Number.isFinite(skew.tval) ? "." : " (T is not a number because the quantiles it uses are tied)."));
+      _lastFivenum = { reference: "metafor::conv.fivenum (Shi et al. 2023 skewness test)", skew };
+      out.textContent = msgs.join(" ");
+      out.hidden = false;
+    }
+
     function runCalc() {
+      runCalcCore();
+      updateFivenum();
+    }
+
+    function runCalcCore() {
       M2MWorkflow.syncFields(document.getElementById('scenario').value);
       const raw = {};
       for (const key of ['scenario','n','a','q1','m','q3','b']) {
