@@ -111,3 +111,16 @@ test('A ";" inside a quoted label does not switch a comma-separated line to ";" 
   assert.deepEqual([h.studies[0].est, h.studies[0].se, h.studies[0].x], [0.1, 0.1, 1]);
 });
 
+// ---------------- bubble plot sizes ----------------
+test('Bubble sizes follow metafor::regplot: scaled from sqrt of the random-effects model weights 1/(vi + tau2)', () => {
+  const bad = [];
+  for (const d of REF.fits) {
+    const h = harness(); h.run(textOf(d));
+    const r = [...h.svg.matchAll(/<circle [^>]*\br="([^"]+)"/g)].map(m => Number(m[1]));
+    assert.equal(r.length, d.yi.length, d.name);
+    // A common radius per unit cex: every r_i / cex_i must be equal.
+    const unit = r.map((ri, i) => ri / d.regplot_cex[i]);
+    for (const u of unit) if (!(rel(u, unit[0]) < 1e-6)) { bad.push(`${d.name}: r/cex ${unit.map(x => x.toFixed(4)).join(' ')}`); break; }
+  }
+  assert.deepEqual(bad, []);
+});
