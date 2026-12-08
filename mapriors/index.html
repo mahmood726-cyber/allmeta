@@ -1152,7 +1152,11 @@ function deriveMAPContinuous(w, confLevel) {
 
   // Vague: centered on grand mean with very large variance
   const grand_sd = Math.sqrt(vi.reduce((s,v)=>s+v,0)/k) * 10;
-  const vague_mu = 0; // Reference prior centered at 0 (mirrors binary case at logit(0.5)=0)
+  // Vague component centred on the MAP mean, as RBesT robustify() does for a normal mixture (default mean = prior
+  // mean) and as the RBesT-model mode of this page does. It was centred at 0, which is not a reference value for a
+  // mean on an arbitrary scale: the robust prior then depended on where the outcome's zero is (UC example: robust
+  // mean 4.12 for a MAP mean of 5.15). Test: tests/quick_robust_center.test.js.
+  const vague_mu = mu_post;
   const vague_var = grand_sd * grand_sd;
 
   const robust_mu = w*mu_post + (1-w)*vague_mu;
@@ -2661,7 +2665,7 @@ function exportRCode() {
     L.push('vague_mu <- 0; vague_var <- 100                 # vague component N(0, 10^2) on the logit scale');
     L.push('p_hat <- 1 / (1 + exp(-mu)); info <- p_hat * (1 - p_hat)   # per-patient information on the logit scale');
   } else {
-    L.push('vague_mu <- 0; vague_var <- (sqrt(mean(vi)) * 10)^2');
+    L.push('vague_mu <- mu; vague_var <- (sqrt(mean(vi)) * 10)^2   # vague component centred on the MAP mean');
     L.push('info <- 1 / mean(sd^2)                         # per-patient information');
   }
   L.push('# Robust MAP: w * N(mu, map_var) + (1 - w) * N(vague_mu, vague_var); precision = -d2 log f at its mode');
