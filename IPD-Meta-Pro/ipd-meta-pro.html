@@ -61209,11 +61209,17 @@ function ipdBuildRValidationScript(opts) {
     L.push('cat(R.version.string, "\\n\\n")');
     // Review of PR #794: the tolerance was 1e-6 * max(1, |R|), an absolute 1e-6 below 1, so on an outcome in small
     // units (tau2 ~ 1e-9) a wrong page value still printed MATCH. Each comparison is now relative to the scale of the
-    // data it belongs to (s = sqrt(mean(vi)) for estimates, SEs and PI limits, s^2 for tau2, 1 for I2 in %), and the R
+    // data it belongs to (s = sqrt(vi_scale(vi)) for estimates, SEs and PI limits, s^2 for tau2, 1 for I2 in %), and the R
     // fits converge to that scale (thresholds x s^2), so the check is the same in any unit.
-    L.push('tol <- 1e-6   # |page - R| <= tol * max(scale, |R|); scale = sqrt(mean(vi)) for estimates, SEs, PIs; mean(vi) for tau2; 1 for I2 (%)');
-    L.push('ctrl_for <- function(vi) list(threshold = 1e-12 * mean(vi), maxiter = 1000)   # REML/ML converged to the scale of the data');
-    L.push('ctrl_pm_for <- function(vi) list(tol = 1e-12 * mean(vi), maxiter = 1000)      # Paule-Mandel root likewise (default uniroot tol is absolute)');
+    // Review of PR #794: s^2 was mean(vi), which one study with an enormous variance (a Cox study with no events in
+    // one arm, vi ~ 1e16) inflates until every tolerance is ~ 1e2 on the log scale and nothing can MISMATCH (and the
+    // REML/PM fits stop far from convergence). s^2 is now the lower median of vi, which one outlying study cannot
+    // inflate (also with k = 2); each study's own estimate and SE (section 2b) are compared at that study's own SE.
+    L.push('tol <- 1e-6   # |page - R| <= tol * max(scale, |R|); scale = s for pooled estimates, SEs, PIs; s^2 for tau2; 1 for I2 (%);');
+    L.push('              # each study\'s own SE for its estimate and SE; s^2 = vi_scale(vi), the lower median of the variances');
+    L.push('vi_scale <- function(vi) sort(vi)[ceiling(length(vi) / 2)]   # one study with a huge variance cannot inflate it');
+    L.push('ctrl_for <- function(vi) list(threshold = 1e-12 * vi_scale(vi), maxiter = 1000)   # REML/ML converged to the scale of the data');
+    L.push('ctrl_pm_for <- function(vi) list(tol = 1e-12 * vi_scale(vi), maxiter = 1000)      # Paule-Mandel root likewise (default uniroot tol is absolute)');
     L.push('n_cmp <- 0; n_bad <- 0');
     L.push('cmp <- function(label, page, r, scale = 1) {');
     L.push('  d <- abs(page - r); ok <- is.finite(d) && d <= tol * max(scale, abs(r))');
@@ -61244,7 +61250,7 @@ function ipdBuildRValidationScript(opts) {
         L.push('# yi and vi exactly as the page uses them (BENCHMARK_DATASETS.bcg: yi, sei^2; rounded values of metafor::dat.bcg)');
         L.push('bcg_yi <- ' + vec(y));
         L.push('bcg_vi <- ' + vec(v));
-        L.push('bcg_s <- sqrt(mean(bcg_vi)); ctrl <- ctrl_for(bcg_vi); ctrl_pm <- ctrl_pm_for(bcg_vi)');
+        L.push('bcg_s <- sqrt(vi_scale(bcg_vi)); ctrl <- ctrl_for(bcg_vi); ctrl_pm <- ctrl_pm_for(bcg_vi)');
         L.push('bcg_fe <- rma(yi = bcg_yi, vi = bcg_vi, method = "FE")');
         L.push('bcg_dl <- rma(yi = bcg_yi, vi = bcg_vi, method = "DL", test = "t")');
         L.push('bcg_reml <- rma(yi = bcg_yi, vi = bcg_vi, method = "REML", test = "t", control = ctrl)');
@@ -61296,7 +61302,7 @@ function ipdBuildRValidationScript(opts) {
         L.push('cur_yi <- ' + vec(st.map(function (s) { return s.effect; })));
         L.push('cur_vi <- ' + vec(st.map(function (s) { return s.variance; })));
         L.push('cur_level <- ' + num(level));
-        L.push('cur_s <- sqrt(mean(cur_vi)); ctrl <- ctrl_for(cur_vi); ctrl_pm <- ctrl_pm_for(cur_vi)');
+        L.push('cur_s <- sqrt(vi_scale(cur_vi)); ctrl <- ctrl_for(cur_vi); ctrl_pm <- ctrl_pm_for(cur_vi)');
         L.push('cur_fit <- rma(yi = cur_yi, vi = cur_vi, method = "' + method + '", test = "t", level = 100 * cur_level' +
             ((method === 'REML' || method === 'ML') ? ', control = ctrl' : (method === 'PM' ? ', control = ctrl_pm' : '')) + ')');
         L.push('cur_k <- cur_fit$k; cur_mu <- as.numeric(coef(cur_fit)); cur_se <- cur_fit$se');
@@ -61353,7 +61359,8 @@ function ipdBuildRValidationScript(opts) {
 
 // Section 2b of the Help R script: each study's estimate and SE recomputed in R from the patient-level rows the page
 // analysed (recorded with the results object by runAnalysis, ipdAnalysedIPD), compared with the page's per-study yi
-// and SE at the scale of the analysis (cur_s = sqrt(mean(cur_vi))). Returns { n, k } when patient rows were
+// and SE at that study's own scale (its SE as pooled, sqrt(cur_vi[j])), so a study with a huge variance loosens
+// only its own check. Returns { n, k } when patient rows were
 // embedded (the script then says so at the top), otherwise null.
 function ipdRScriptStudySection(L, res, st, includeData, f) {
     var ipd = (typeof ipdAnalysedIPD !== 'undefined' && ipdAnalysedIPD) ? ipdAnalysedIPD.get(res) : null;
@@ -61416,8 +61423,9 @@ function ipdRScriptStudySection(L, res, st, includeData, f) {
         L.push('  r <- c(mean(y1) - mean(y0), sqrt(var(y1) / length(y1) + var(y0) / length(y0)))');
         L.push('  what <- "MD"');
     }
-    L.push('  cmp(paste0("Study ", ipd_lab[j], " ", what, " estimate"), cur_yi[j], r[1], cur_s)');
-    L.push('  cmp(paste0("Study ", ipd_lab[j], " SE"), cur_sei[j], r[2], cur_s)');
+    L.push('  sc <- sqrt(cur_vi[j])   # this study\'s own SE: the tolerance scale for its estimate and SE');
+    L.push('  cmp(paste0("Study ", ipd_lab[j], " ", what, " estimate"), cur_yi[j], r[1], sc)');
+    L.push('  cmp(paste0("Study ", ipd_lab[j], " SE"), cur_sei[j], r[2], sc)');
     L.push('}');
     L.push('');
     return { n: ipd.s.length, k: st.length };
