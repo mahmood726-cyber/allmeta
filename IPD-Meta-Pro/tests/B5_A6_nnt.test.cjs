@@ -1,0 +1,118 @@
+'use strict';
+// node --test IPD-Meta-Pro/tests/B5_A6_nnt.test.cjs
+// Review of PR #770 (KNOWN_BUGS A6), Individual Patient Risk Prediction panel, number needed to treat.
+// The panel computed the risk under treatment as baseline risk x pooled ratio for every measure. That is right only
+// for a risk ratio, but Run Analysis fits an odds ratio (binary) or a hazard ratio (time-to-event), so the NNT shown
+// was wrong (OR 0.48 at a 50% baseline risk: 4 instead of 6). A ratio above 1 was shown as an "NNT" (it is an NNH).
+// A baseline risk of 0 or one above 100% was silently replaced or used (0 -> 20%, 150% -> risk 1.5).
+// Requirements:
+//   1. Risk under treatment p_T for a control risk p: OR -> OR p / (1 - p + OR p); HR -> 1 - (1 - p)^HR; RR -> RR p.
+//      NNT = 1 / |p - p_T|, shown rounded up, and called NNH when p_T > p. Reference: B5_A6_nnt_reference.R
+//      (metafor + survival on the same IPD, B5_A6_nnt_data.json) -> B5_A6_nnt_reference.json; live R recomputes it
+//      when Rscript with metafor, survival and jsonlite is available.
+//   2. The panel names the ratio it shows (OR for a binary outcome, HR for time-to-event), and no longer claims
+//      personalised prediction or "simplified effect modification" (it estimates none).
+//   3. A baseline risk outside (0, 100)%, empty or not a number gives no NNT, and the panel says why.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { page } = require('./lane-harness.cjs');
+
+const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'B5_A6_nnt_data.json'), 'utf8'));
+const REF = JSON.parse(fs.readFileSync(path.join(__dirname, 'B5_A6_nnt_reference.json'), 'utf8'));
+const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
+const TYPE = { binary_benefit: 'binary', binary_harm: 'binary', survival: 'survival' };
+
+function analysed(set) {
+  const p = page();
+  p.run('confirm = function () { return true; }');
+  p.analyse(DATA[set], TYPE[set]);
+  return p;
+}
+function predict(p, baselineRisk) {
+  p.sandbox.__pd = { age: 60, sex: 1, baselineRisk, stage: 'II' };
+  return p.run('IndividualRiskPredictor.predict(__pd, APP.results, APP.config)');
+}
+function rendered(p, baselinePct) {
+  p.run(`(function(){var g=document.getElementById;var m={predAge:{value:'60'},predSex:{value:'1'},
+    predBaseline:{value:${JSON.stringify(baselinePct)}},predStage:{value:'II'},predictionResults:{innerHTML:''}};
+    document.getElementById=function(id){return m[id]||g(id);};window.__m=m;})()`);
+  p.run('runRiskPrediction()');
+  return String(p.run('__m.predictionResults.innerHTML'));
+}
+
+for (const c of REF.cases) test(`A6 NNT: ${c.set} (${c.measure}) at baseline risk ${c.baseline} equals R: ${c.kind} ${c.nnt}`, () => {
+  const p = analysed(c.set);
+  // the page pools the same set to the same estimate as R (REML is iterative on both sides: 1e-6)
+  assert.ok(near(p.run('APP.results.pooled.pooled'), c.mu, 1e-6), 'pooled ' + p.run('APP.results.pooled.pooled') + ' vs R ' + c.mu);
+  const r = predict(p, c.baseline);
+  assert.equal(r.nnt, c.nnt, 'rounded-up NNT');
+  assert.ok(near(r.nntExact, c.nnt_exact, 1e-6), `NNT exact page ${r.nntExact} R ${c.nnt_exact}`);
+  assert.equal(r.nntKind, c.kind, 'NNT or NNH');
+  // the old formula (baseline x ratio) is not within the tolerance, so this comparison can tell them apart
+  if (c.measure !== 'RR') assert.ok(!near(c.nnt_risk_times_ratio, c.nnt_exact, 1e-3), 'reference separates the old formula');
+});
+
+test('A6 NNT: the shown NNT/NNH is the R value, and the ratio is named by the measure fitted', () => {
+  const ben = analysed('binary_benefit');
+  const h1 = rendered(ben, '50');
+  const want = REF.cases.find(c => c.set === 'binary_benefit' && c.baseline === 0.5);
+  assert.match(h1, new RegExp('>' + want.nnt + '</div>\\s*<div[^>]*>NNT'), 'NNT ' + want.nnt + ' shown');
+  assert.match(h1, /Predicted OR/, 'binary: odds ratio');
+  assert.doesNotMatch(h1, /Predicted HR/, 'binary results are not hazard ratios');
+  const harm = analysed('binary_harm');
+  const wantH = REF.cases.find(c => c.set === 'binary_harm' && c.baseline === 0.2);
+  assert.match(rendered(harm, '20'), new RegExp('>' + wantH.nnt + '</div>\\s*<div[^>]*>NNH'), 'NNH ' + wantH.nnt + ' shown');
+  const sv = analysed('survival');
+  assert.match(rendered(sv, '20'), /Predicted HR/, 'survival: hazard ratio');
+});
+
+test('A6 NNT: the panel makes no claim of personalisation or effect modification it does not estimate', () => {
+  const p = analysed('binary_benefit');
+  const html = rendered(p, '20');
+  assert.doesNotMatch(html, /simplified effect modification/i);
+  assert.doesNotMatch(html, /Personali[sz]ed Treatment Effect/i);
+  p.run('var __m2 = null; document.body.appendChild = function (el) { __m2 = el; return el; };');
+  p.run('showRiskPredictor()');
+  const modal = String(p.run('__m2 ? __m2.innerHTML : ""'));
+  assert.ok(modal.length > 0, 'the panel opened');
+  assert.doesNotMatch(modal, /personali[sz]ed treatment effect prediction/i);
+});
+
+for (const bad of ['0', '100', '150', '-5', '', 'abc']) test(`A6 NNT: baseline risk "${bad}"% gives no NNT and says why`, () => {
+  const p = analysed('binary_benefit');
+  const html = rendered(p, bad);
+  assert.doesNotMatch(html, />\s*\d+\s*<\/div>\s*<div[^>]*>NN[TH]</, 'no NNT/NNH shown');
+  assert.match(html, /baseline risk/i, 'the panel says the baseline risk is why');
+  if (bad !== '' && bad !== 'abc') {
+    const r = predict(p, Number(bad) / 100);
+    assert.equal(r.nnt, null, 'predict() gives no NNT for baseline ' + bad);
+  }
+});
+
+test('A6 NNT: a decimal-comma baseline risk is read as a decimal, not truncated', () => {
+  const p = analysed('binary_benefit');
+  const want = predict(p, 0.125);
+  const html = rendered(p, '12,5');
+  assert.match(html, new RegExp('>' + want.nnt + '</div>\\s*<div[^>]*>NNT'), '12,5% gives the 12.5% NNT ' + want.nnt);
+});
+
+const RSCRIPT = process.env.RSCRIPT || 'Rscript';
+const probe = spawnSync(RSCRIPT, ['-e', 'cat(all(sapply(c("metafor","survival","jsonlite"), requireNamespace, quietly = TRUE)))'], { encoding: 'utf8', timeout: 300000 });
+const R_SKIP = probe.status === 0 && /TRUE/.test(probe.stdout || '') ? false : 'Rscript with metafor, survival and jsonlite not available';
+
+test('A6 NNT: live R reproduces the committed reference', { skip: R_SKIP }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'a6nnt-'));
+  for (const f of ['B5_A6_nnt_reference.R', 'B5_A6_nnt_data.json']) fs.copyFileSync(path.join(__dirname, f), path.join(dir, f));
+  const out = spawnSync(RSCRIPT, ['--vanilla', 'B5_A6_nnt_reference.R'], { cwd: dir, encoding: 'utf8', timeout: 300000 });
+  assert.equal(out.status, 0, out.stderr);
+  const live = JSON.parse(fs.readFileSync(path.join(dir, 'B5_A6_nnt_reference.json'), 'utf8'));
+  assert.equal(live.cases.length, REF.cases.length);
+  live.cases.forEach((c, i) => {
+    assert.ok(near(c.nnt_exact, REF.cases[i].nnt_exact, 1e-6), `${c.set} ${c.baseline}: live ${c.nnt_exact} committed ${REF.cases[i].nnt_exact}`);
+    assert.equal(c.nnt, REF.cases[i].nnt);
+  });
+});
