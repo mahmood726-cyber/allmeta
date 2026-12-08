@@ -31,6 +31,8 @@ const CASES = [
     [{ trial: 'A', events: 12, n: 80 }, { trial: 'B', events: 15, n: 90 }]],
   ['D6 control: "study,mean,sd,n" on a binary page loads continuous', 'binary', 'study,mean,sd,n\nA,5.2,2.1,121\n',
     [{ trial: 'A', mean: 5.2, sd: 2.1, n: 121 }]],
+  ['D7 "trial,n_events,n_total": one role per column, N from n_total, not from n_events', 'continuous', 'trial,n_events,n_total\nA,12,80\nB,15,90\n',
+    [{ trial: 'A', events: 12, n: 80 }, { trial: 'B', events: 15, n: 90 }]],
 ];
 
 (async () => {
