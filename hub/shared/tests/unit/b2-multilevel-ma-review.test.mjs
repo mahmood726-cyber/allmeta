@@ -93,3 +93,22 @@ test('parser: a decimal comma in the SE of a comma-separated row is refused, nev
   assert.match(h.els.get('parse-msg').textContent, /line 1: .*decimal comma/i);
 });
 
+// ---------------- 4. CSV upload ----------------
+test('CSV upload: an effect of exactly 0 and a quoted study name with a comma are kept (R reference)', () => {
+  const h = harness(CASES.default_example), ref = R.csv_zero_and_comma;
+  // rows as alm.csvUpload hands them over (float columns are numbers, RFC-4180 quotes removed)
+  h.load([
+    { study: 'Smith, 2010', effect: 0, SE: 0.10, label: 'a' },
+    { study: 'Smith, 2010', effect: 0.31, SE: 0.12, label: 'b; adjusted' },
+    { study: 'Jones', effect: 0.12, SE: 0.09, label: 'a' },
+    { study: 'Jones', effect: 0.18, SE: 0.11, label: null },
+    { study: 'Lee', effect: 0.40, SE: 0.15, label: 'a' }]);
+  const r = h.results;
+  assert.equal(h.els.get('parse-msg').textContent, '', 'no line refused');
+  assert.equal(r.k, 5); assert.equal(r.J, 3);
+  close(r.mu, ref.mu, 'mu'); close(r.seMu, ref.se, 'se');
+  assert.match(h.els.get('body').innerHTML, /Smith, 2010/, 'study name kept whole');
+  assert.match(h.els.get('body').innerHTML, /b; adjusted/, 'label kept whole');
+  assert.doesNotMatch(h.els.get('body').innerHTML, /null/, 'a missing label is blank, not "null"');
+});
+
