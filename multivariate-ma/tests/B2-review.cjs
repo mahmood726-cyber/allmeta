@@ -10,6 +10,7 @@
 //      off the scale-1 (mvmeta-parity) estimate. It now runs in the engine's standardised units outside the engine's
 //      band (inside it, i.e. every R parity fixture, nothing changes). MM and VC are NOT rescaled: they keep mvmeta's
 //      absolute eigenvalue floor sqrt(eps), which tests/estimators.cjs P1-1 pins as the intended R-faithful behaviour.
+//  (4) the estimator panel's between-study correlation multiplied two variances (see test group 4).
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const E = require('../../shared/multivariate-ma.js');
 const ref = require('./b2-extreme-scale-reference.json');
@@ -81,6 +82,19 @@ for (const s of [1e-5, 1e-100, 1e100, 1e150]) {
     }
     // ML logLik: -1/2 sum log|S_i + G| shifts by -k log(s^2) per outcome pair.
     near(a.logLik, b.logLik - 10 * Math.log(s), 1e-6 * Math.abs(a.logLik), 'ML logLik');
+  });
+}
+
+// ---- (4) estimator panel between-study correlation at extreme scales ---------------------
+// estimators.js formed rho as G12 / sqrt(G11 * G22): the product underflows (SD scale 1e-100: rho shown as 1.0000)
+// or overflows (1e+100: rho 0.0000) although every G entry is finite.
+for (const s of [1e-100, 1e100]) {
+  test(`B2 review (4) plant: estimator-panel correlations at SD scale ${s} equal the scale-1 correlations`, () => {
+    const rs = panelRows(s), f = fitRows(rs), r = EST.compute(rs, f, 95);
+    assert.equal(r.status, 'ok', r.reason);
+    for (const m of ['REML', 'ML', 'MM', 'VC']) if (est1.estimators[m].rho !== null && m !== 'MM' && m !== 'VC') near(r.estimators[m].rho, est1.estimators[m].rho, 1e-6, m + ' rho');
+    near(r.estimators.REML.rho, f.rho, 1e-12, 'REML rho equals the fit');
+    if (s > 1) near(r.estimators.MM.rho, est1.estimators.MM.rho, 1e-9, 'MM rho'); // MM is equivariant at large scales (floor not reached)
   });
 }
 
