@@ -1446,8 +1446,8 @@ PSA Results:
   ICER (mean dC / mean dE): ${this.currencyCode()} ${s.mean_icer?.toFixed(2) || '-'}
 
 95% Credible Intervals:
-  ICER Lower: ${this.currencyCode()} ${s.ci_lower_icer?.toFixed(2) || '-'}
-  ICER Upper: ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
+  Per-draw ICER 2.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_lower_icer?.toFixed(2) || '-'}
+  Per-draw ICER 97.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
 
 Cost-Effectiveness Probabilities:
   P(CE) at ${this.currencyCode()} 20,000/QALY: ${s.prob_ce_20k ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
