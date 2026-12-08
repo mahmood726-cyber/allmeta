@@ -236,16 +236,16 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
     // --- parse input ---
     function parseInput(text, format) {
-      const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
       if (format === "titles") {
+        const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
         return lines.map((t, i) => ({ id: `R${i + 1}`, title: t, authors: "", year: "", journal: "", doi: "" }));
       }
-      // CSV — simple split (handles quotes minimally)
+      // CSV (RFC 4180): rows are split by csvRows(), which keeps a quoted line break inside its field
+      const rows = csvRows(text);
       const records = [];
-      for (let idx = 0; idx < lines.length; idx++) {
-        const line = lines[idx];
-        if (idx === 0 && /^(id|record_?id|title)\b/i.test(line) && line.includes(",")) continue; // skip header
-        const fields = splitCSVLine(line);
+      for (let idx = 0; idx < rows.length; idx++) {
+        const fields = rows[idx];
+        if (idx === 0 && /^(id|record_?id|title)\b/i.test(fields[0]) && fields.length > 1) continue; // skip header
         while (fields.length < 6) fields.push("");
         records.push({
           id: fields[0] || `R${idx + 1}`,
@@ -259,16 +259,33 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       return records;
     }
 
-    function splitCSVLine(line) {
-      const out = []; let cur = ""; let inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if (c === '"') { inQ = !inQ; continue; }
-        if (c === "," && !inQ) { out.push(cur); cur = ""; continue; }
-        cur += c;
+    // RFC 4180 reader: a field that STARTS with '"' is quoted and may hold commas, CR/LF and "" (an escaped quote);
+    // a '"' anywhere else is a literal character. Rows end at LF, CRLF or CR outside quotes. Splitting into lines
+    // first (as this used to) cut quoted line breaks into bogus records and dropped every escaped quote.
+    // Fields are trimmed; rows with no non-empty field are skipped.
+    function csvRows(text) {
+      const rows = []; let row = [], cur = "", inQ = false, quoted = false;
+      const endField = () => { row.push(quoted ? cur : cur.trim()); cur = ""; quoted = false; };
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQ) {
+          if (c === '"') {
+            if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false;
+          } else cur += c;
+        } else if (c === '"' && !quoted && cur.trim() === "") {
+          cur = ""; inQ = true; quoted = true;
+        } else if (c === ",") {
+          endField();
+        } else if (c === "\n" || c === "\r") {
+          if (c === "\r" && text[i + 1] === "\n") i++;
+          endField(); rows.push(row); row = [];
+        } else if (!(quoted && /\s/.test(c))) {
+          cur += c;   // (whitespace after a closing quote is dropped)
+        }
       }
-      out.push(cur);
-      return out.map(s => s.trim());
+      endField(); rows.push(row);
+      return rows.map(r => r.map(f => f.replace(/^\uFEFF/, "").trim()))
+                 .filter(r => r.some(f => f !== ""));
     }
 
     // --- clustering via union-find ---
