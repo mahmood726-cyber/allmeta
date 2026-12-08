@@ -159,13 +159,32 @@
   <script>
     let IPD = [];
 
+    // Two numbers per line, read as R users read such files: "time, value" / "time value" (decimal point), or
+    // "time;value" / "time<TAB>value" with a decimal point or a decimal comma (read.csv2). Blank lines, "#" comments and
+    // lines without any number (a header such as "time,surv") are skipped. A line that is not exactly two numbers is
+    // refused with its line number instead of being guessed: before, "3;0,95" was read as time 3, survival 95,
+    // "3<TAB>0,95" as survival 0, "6;165" was dropped and "0, 1,234" became 1 (b5_decimal_comma.test.cjs).
+    function parseNumLines(text, what) {
+      const NUM = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?%?$/i;
+      const out = [];
+      String(text == null ? "" : text).split(/\r?\n/).forEach((line, i) => {
+        const l = line.trim();
+        if (!l || l[0] === "#") return;
+        const f = /[;\t]/.test(l)
+          ? l.split(/\s*[;\t]\s*/).filter(x => x !== "").map(x => /^[-+]?\d*,\d+%?$/.test(x) ? x.replace(",", ".") : x)
+          : l.split(/[,\s]+/).filter(Boolean);
+        const v = f.map(x => NUM.test(x) ? parseFloat(x) : NaN);
+        if (!v.some(Number.isFinite)) return;
+        if (v.length !== 2 || !v.every(Number.isFinite))
+          throw new Error(what + " line " + (i + 1) + " (\"" + l + "\") is not two numbers: write it as \"time, value\" with a " +
+            "decimal point, or separate the two columns with \";\" or a tab when decimals use a comma (no thousands separators)");
+        out.push(v);
+      });
+      return out;
+    }
     // Raw (time, survival) pairs in input order; survival on the input scale.
     function parsePairsRaw(text) {
-      return text.trim().split(/\n/).map(l => {
-        const p = l.split(/[,\s]+/).filter(Boolean).map(parseFloat);
-        if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
-        return { t: p[0], s: p[1] };
-      }).filter(Boolean);
+      return parseNumLines(text, "Curve").map(v => ({ t: v[0], s: v[1] }));
     }
     // One scale for the whole column (IPDfromKM maxy), unless set explicitly. Auto: percent if any value is above 1.5.
     // Not "above 1": a 0..1 curve digitised with overshoot (first point 1.002) was then divided by 100 and the page
@@ -182,11 +201,8 @@
       return raw.map(p => ({ t: p.t, s: maxy === 100 ? p.s / 100 : p.s })).sort((a, b) => a.t - b.t);
     }
     function parseRisk(text) {
-      return text.trim().split(/\n/).map(l => {
-        const p = l.split(/[,\s]+/).filter(Boolean).map(parseFloat);
-        if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
-        return { t: p[0], n: Math.round(p[1]), raw: p[1] };   // raw: checked before rounding (-0.1 must not become 0)
-      }).filter(Boolean).sort((a, b) => a.t - b.t);
+      return parseNumLines(text, "At-risk table").map(v => ({ t: v[0], n: Math.round(v[1]), raw: v[1] }))   // raw: checked before rounding (-0.1 must not become 0)
+        .sort((a, b) => a.t - b.t);
     }
 
     // Guyot algorithm (simplified but faithful for monotone increasing risk intervals):
@@ -300,9 +316,9 @@
     // registry anchors, or the fusion of both (anchors authoritative).
     function effectiveCurve() {
       const src = (document.getElementById("curve-source") || {}).value || "digitized";
-      const digitized = parseCurve(document.getElementById("curve").value);
       const anchors = window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [];
-      if (src === "registry") return { curve: anchors, src: "registry" };
+      if (src === "registry") return { curve: anchors, src: "registry" };   // the digitized box is not used (nor read)
+      const digitized = parseCurve(document.getElementById("curve").value);
       if (src === "fusion" && window.AlmKmFusion) return { curve: AlmKmFusion.fuseCurve(digitized, anchors).curve, src: "fusion" };
       return { curve: digitized, src: "digitized" };
     }
@@ -315,16 +331,17 @@
     }
     function run() {
       window.__almKmLast = null;
-      const eff = effectiveCurve();
-      const curve = eff.curve.map(p => ({ t: p.t, s: p.s }));
-      const risk = parseRisk(document.getElementById("risk").value);
-      const te = parseInt(document.getElementById("tot-events").value, 10);
-      renderTier(eff.src, risk.length >= 2);
       const errEl = document.getElementById("km-error");
       if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
       const method = ((document.getElementById("km-method") || {}).value) || "guyot";
-      let ipd, raw = null, maxy = null;
+      const te = parseInt(document.getElementById("tot-events").value, 10);
+      let ipd, raw = null, maxy = null, eff, curve, risk;
       try {
+        // a line that cannot be read unambiguously is refused here, like any other unusable input
+        eff = effectiveCurve();
+        curve = eff.curve.map(p => ({ t: p.t, s: p.s }));
+        risk = parseRisk(document.getElementById("risk").value);
+        renderTier(eff.src, risk.length >= 2);
         if (risk.length < 1) throw new Error("an at-risk table (or at least the number at time 0) is required");
         // IPDfromKM accepts these and returns, e.g., 103 subjects from a cohort of 100 (nrisk 100, -5); refuse instead
         for (let i = 0; i < risk.length; i++) {
@@ -360,11 +377,14 @@
         if (errEl) { errEl.style.display = ""; errEl.textContent = "Not reconstructed: " + _lastKM.error; }
         for (const id of ["c-n", "c-ev", "c-median"]) { const o = document.getElementById(id); if (o) o.textContent = "—"; }
         const svgEl = document.getElementById("km-plot"); if (svgEl) svgEl.innerHTML = "";
+        if (!risk) { const tierEl = document.getElementById("km-tier"); if (tierEl) tierEl.style.display = "none"; }   // inputs unread: no tier
         return;
       }
       IPD = ipd;
       // read by r-verify.js (R script / WebR check): the parsed inputs this reconstruction used, and its outputs
-      window.__almKmLast = { source: eff.src, digitized: parseCurve(document.getElementById("curve").value),
+      let digitizedNow = [];   // registry source: the digitized box is unused and may hold anything
+      try { digitizedNow = parseCurve(document.getElementById("curve").value); } catch (e) { digitizedNow = []; }
+      window.__almKmLast = { source: eff.src, digitized: digitizedNow,
         anchors: window.AlmKmFusion ? AlmKmFusion.parsePoints(document.getElementById("anchors").value) : [],
         risk: risk, totEvents: Number.isFinite(te) ? te : null, ipd: ipd.slice(), method: method,
         // Guyot method only: the exact points and scale handed to AlmKmGuyot.reconstruct (IPDfromKM preprocess input)
