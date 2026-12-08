@@ -113,12 +113,14 @@ Trial 5, -0.38, 0.022</textarea>
     // "Trial 1, -0,42, 0,012" as yi 0, vi 42, read "-0.42x" as -0.42, and dropped a vi = 0 row
     // with no message. A row that is not read exactly is now refused by line number, and run()
     // analyses nothing while any row is refused.
-    var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-    // An integer, a bare comma and digits, between delimiters ("-0,42", "1,200"): a decimal comma
-    // or a thousands separator, never a field break.
-    var COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+)[ \t]*(?=[,\t]|$)/;
-    var HEADER = /^(?:(?:label|study|name|trial)\s*,\s*)?(?:yi|y|est|estimate|effect)\s*,\s*(?:vi|v|var|variance)$/i;
     function parse(text) {
+      // Declared inside parse() so the parser is self-contained: the hero sweep
+      // (hub/shared/tests/hero-sweep-contract.cjs) extracts and runs this function alone.
+      var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      // An integer, a bare comma and digits, between delimiters ("-0,42", "1,200"): a decimal comma
+      // or a thousands separator, never a field break.
+      var COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+)[ \t]*(?=[,\t]|$)/;
+      var HEADER = /^(?:(?:label|study|name|trial)\s*,\s*)?(?:yi|y|est|estimate|effect)\s*,\s*(?:vi|v|var|variance)$/i;
       var out = [], errors = [], first = true;
       var lines = String(text == null ? "" : text).split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
