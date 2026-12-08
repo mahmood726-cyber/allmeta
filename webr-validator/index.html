@@ -249,18 +249,27 @@
 
     function parseStudies(text) {
       const studies=[], warnings=[];
+      let sawData = false;   // a non-empty, non-comment line has been read (only the first can be a header)
       const lines = String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
         if (parts.length < 3) { warnings.push("Line "+(i+1)+": <3 cols"); continue; }
-        const est = parseFloat(parts[parts.length-2]);
-        const se = parseFloat(parts[parts.length-1]);
+        // A whole finite number only: parseFloat read "-0.22x" as -0.22 and "0.1.5" as 0.1.
+        const num = t => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
+        const est = num(parts[parts.length-2]);
+        const se = num(parts[parts.length-1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
-          warnings.push("Line "+(i+1)+": non-numeric"); continue;
+          // Only a header is skipped quietly: the first data line, with NEITHER field a number ("study, yi, sei").
+          // A study row with one bad value ("Trial A, NA, 0.11") used to vanish here too, and browser and R
+          // then pooled k - 1 studies without a word.
+          if (!sawData && isNaN(num(parts[parts.length-2])) && isNaN(num(parts[parts.length-1])) &&
+              !/\d/.test(parts[parts.length-2] + parts[parts.length-1])) { sawData = true; continue; }
+          sawData = true;
+          warnings.push("Line "+(i+1)+": non-numeric effect or SE (row excluded)"); continue;
         }
+        sawData = true;
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, v: se*se });
