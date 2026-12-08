@@ -15,7 +15,6 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-pw = pytest.importorskip("playwright.sync_api")
 BROWSERS = {"chrome": ("chromium", {"channel": "chrome"}), "msedge": ("chromium", {"channel": "msedge"}),
             "webkit": ("webkit", {"executable_path": os.environ["PW_WEBKIT"]} if os.environ.get("PW_WEBKIT") else {})}
 WANT = {"Iterations": "iter", "Burn-in": "burn", "τ prior scale": "tau-prior", "Chains": "chains"}
@@ -33,6 +32,8 @@ def served_root():
 
 @pytest.mark.parametrize("name", list(BROWSERS))
 def test_labels_in_browser(name, served_root):
+    # Skip here, not at import: a module-level importorskip would hide the whole file at collection.
+    pw = pytest.importorskip("playwright.sync_api")
     kind, kw = BROWSERS[name]
     with pw.sync_playwright() as p:
         try:
