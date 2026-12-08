@@ -79,3 +79,26 @@ test('QE p-value matches metafor (1e-6 relative) also in the far tail, not 1 - C
   assert.deepEqual(bad, []);
 });
 
+// ---------------- loaders write rows the parser reads ----------------
+const LABELLED = [
+  { label: 'Smith, 2001', est: 0.1, se: 0.1, moderator: 1 },
+  { label: 'Jones', est: 0.3, se: 0.12, moderator: 2 },
+  { label: 'Lee, cohort 2', est: 0.2, se: 0.11, moderator: 3 },
+  { label: 'Ng "B", 1999', est: 0.5, se: 0.15, moderator: 4 },
+];
+test('CSV upload: study labels with a comma and a number are kept, not refused as a decimal comma', () => {
+  const h = harness();
+  h.ctx.__almLoad(LABELLED.map(s => ({ study: s.label, yi: s.est, vi: s.se * s.se, year: s.moderator })));
+  assert.equal(h.studies.length, 4, h.warnings);
+  assert.deepEqual(h.studies.map(s => s.label), LABELLED.map(s => s.label));
+  assert.deepEqual(h.studies.map(s => s.x), [1, 2, 3, 4]);
+});
+
+test('Shared-bus load: study labels with a comma and a number are kept, not refused as a decimal comma', () => {
+  const h = harness({ bus: LABELLED });
+  h.els.get('btn-bus-load').click();
+  assert.equal(h.studies.length, 4, h.warnings);
+  assert.deepEqual(h.studies.map(s => s.label), LABELLED.map(s => s.label));
+  assert.deepEqual(h.studies.map(s => [s.est, s.se, s.x]), LABELLED.map(s => [s.est, s.se, s.moderator]));
+});
+
