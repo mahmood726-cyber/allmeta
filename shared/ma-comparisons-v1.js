@@ -351,7 +351,24 @@
    *   RR → te = ln( (e1/n1) / (e2/n2) ),            se = sqrt(1/e1 - 1/n1 + 1/e2 - 1/n2)
    * `te` is the effect of `treatment1` relative to `treatment2` (arm order in the
    * study). A 0.5 continuity correction is applied ONLY when a study has a zero
-   * cell (per advanced-stats.md: unconditional correction biases toward 1).
+   * cell, to every arm of that study (per advanced-stats.md: unconditional
+   * correction biases toward 1). By default RR adds it to every cell (n + 2·0.5,
+   * as metafor::escalc / RevMan) and a double-zero study is kept; other apps pin
+   * this default against escalc (e.g. the nma-inconsistency bus corpus).
+   * opts.convention = "pairwise" follows netmeta's pairwise() defaults instead
+   * (incr = 0.5, method.incr = "only0", allstudies = FALSE; checked against
+   * netmeta 3.7.0 / meta 8.5.0 in hub/shared/tests/r/nma-edge-parity-reference.json):
+   *   - RR: the increment is added to the events and ONCE to n (meta::metabin
+   *     RR.Cochrane = FALSE); with only events in both arms of a pair, the events
+   *     are not incremented in its variance (TE 0, kept);
+   *   - a study with no events in every arm (OR also: only events in every arm) is
+   *     left out and listed in `excluded`, as a pairwise() row with TE = NA;
+   *     opts.allstudies = true keeps it. A multi-arm study with events in some arm
+   *     keeps all its contrasts (netmeta would drop the double-zero pair and then
+   *     stop: wrong number of comparisons).
+   * Under either convention a pair whose standard error is 0 or not finite cannot
+   * be analysed and is listed in `excluded` (toContrastsDetailed), never dropped
+   * silently.
    * Multi-arm studies emit every pairwise contrast, all tagged with the same
    * `study` id AND the same `design` — the study's full arm-set, sorted and
    * joined by ":" (e.g. a 3-arm A/B/C trial → design "A:B:C" on all three of its
@@ -374,12 +391,16 @@
   }
 
   /** Same rows as toContrasts, plus named continuous pairs omitted for missing
-   * or invalid sample sizes. Storage validation intentionally keeps n optional.
+   * or invalid sample sizes (`omissions`: input errors). Storage validation
+   * intentionally keeps n optional. `excluded` lists binary studies or pairs left
+   * out by the analysis conventions above ({study, treatment1?, treatment2?,
+   * reason}); they are not input errors.
    */
   function toContrastsDetailed(env, opts) {
     opts = opts || {};
     var out = [];
-    var result = { rows: out, omissions: [] };
+    var result = { rows: out, omissions: [], excluded: [] };
+    var pairwiseConv = opts.convention === "pairwise", allstudies = !pairwiseConv || opts.allstudies === true;
     if (!env || !Array.isArray(env.studies)) return result;
     var measure = nonEmptyString(env.effectMeasure) ? env.effectMeasure : (opts.measure || "OR");
     var isOR = measure === "OR", isRR = measure === "RR";
@@ -433,26 +454,43 @@
       // ---- Binary (OR/RR) ----
       // Decide the per-study 0.5 correction once: apply iff ANY arm in the study
       // has a zero event or zero non-event cell.
-      var cc = 0;
+      var cc = 0, noEvents = true, allEvents = true;
       for (var z = 0; z < s.arms.length; z++) {
         var az = s.arms[z];
-        if (az.events === 0 || (az.n - az.events) === 0) { cc = 0.5; break; }
+        if (az.events !== 0) noEvents = false;
+        if (az.events !== az.n) allEvents = false;
+        if (az.events === 0 || (az.n - az.events) === 0) cc = 0.5;
+      }
+      // pairwise(allstudies = FALSE): metabin sets TE = NA for a table with no
+      // events in both arms (OR also: only events in both arms).
+      if (!allstudies && (noEvents || (isOR && allEvents))) {
+        result.excluded.push({ study: s.id, reason: noEvents
+          ? "No events in any arm: left out, as netmeta pairwise(allstudies = FALSE)."
+          : "Every participant had the event in every arm: left out, as netmeta pairwise(allstudies = FALSE)." });
+        continue;
       }
       for (var a = 0; a < s.arms.length; a++) {
         for (var b = a + 1; b < s.arms.length; b++) {
           var x = s.arms[a], y = s.arms[b], te, se;
           var e1 = x.events + cc, ne1 = (x.n - x.events) + cc;
           var e2 = y.events + cc, ne2 = (y.n - y.events) + cc;
-          if (!(e1 > 0) || !(ne1 > 0) || !(e2 > 0) || !(ne2 > 0)) continue;
-          if (isOR) {
+          var finite = e1 > 0 && ne1 > 0 && e2 > 0 && ne2 > 0;
+          if (finite && isOR) {
             te = detLog((e1 * ne2) / (e2 * ne1));
             se = Math.sqrt(1 / e1 + 1 / ne1 + 1 / e2 + 1 / ne2);
-          } else { // RR
-            var n1 = x.n + (cc ? 2 * cc : 0), n2 = y.n + (cc ? 2 * cc : 0);
+          } else if (finite) { // RR: increment to every cell (n + 2 incr); pairwise: once to n (metabin RR.Cochrane = FALSE)
+            var n1 = x.n + (pairwiseConv ? 1 : 2) * cc, n2 = y.n + (pairwiseConv ? 1 : 2) * cc;
             te = detLog((e1 / n1) / (e2 / n2));
-            se = Math.sqrt(1 / e1 - 1 / n1 + 1 / e2 - 1 / n2);
+            // metabin: when both arms have only events the events are not incremented in the variance
+            // (TE 0, seTE^2 = 1/n1 - 1/(n1 + incr) + 1/n2 - 1/(n2 + incr) > 0; kept, as pairwise() does).
+            var allEv = pairwiseConv && x.events === x.n && y.events === y.n, ve1 = allEv ? x.events : e1, ve2 = allEv ? y.events : e2;
+            se = Math.sqrt(1 / ve1 - 1 / n1 + 1 / ve2 - 1 / n2);
           }
-          if (!isFiniteNumber(te) || !isFiniteNumber(se) || !(se > 0)) continue;
+          if (!finite || !isFiniteNumber(te) || !isFiniteNumber(se) || !(se > 0)) {
+            result.excluded.push({ study: s.id, treatment1: x.treatment, treatment2: y.treatment,
+              reason: "Effect or standard error not estimable (standard error 0 or not finite): contrast left out." });
+            continue;
+          }
           out.push({
             study: s.id,
             treatment1: x.treatment, treatment2: y.treatment,

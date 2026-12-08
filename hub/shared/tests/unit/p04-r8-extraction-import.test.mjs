@@ -168,7 +168,7 @@ test('plant P04-R8: correcting sample sizes clears the refusal and imports every
 
 for (const measure of ['OR', 'RR']) for (const zero of [false, true]) {
   test(`control P04-R8: ${measure} ${zero ? 'zero-cell' : 'complete binary'} import retains the contrast`, () => {
-    const env = binary(measure, zero), row = M.toContrasts(env)[0];
+    const env = binary(measure, zero), row = M.toContrasts(env, { convention: 'pairwise' })[0]; // the page converts as netmeta pairwise()
     assert.ok(Number.isFinite(row.te) && row.se > 0);
     for (const saved of [null, { data: '', title: '' }]) {
       const p = page(env, saved);
