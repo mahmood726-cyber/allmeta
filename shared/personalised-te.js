@@ -31,9 +31,11 @@
  * studies report it) the true effect is a new draw θ_new ~ N(μ, σ²_between),
  * so return μ̂ with the 95% PREDICTION interval
  *   μ̂ ± t_{k−1, 0.975} · sqrt(σ²_between + SE(μ̂)²),  k = number of subgroups
- * (Cochrane Handbook v6.5 §10.10.4.3; Higgins, Thompson & Spiegelhalter 2009).
+ * (Cochrane Handbook v6.5.1 §10.10.4.3, which uses k − 1 df).
  * This equals metafor predict() of rma(method="PM", test="t") on the subgroup
- * pools; a default test="z" fit would use qnorm instead. Not estimable when
+ * pools; a default test="z" fit would use qnorm instead. Higgins, Thompson &
+ * Spiegelhalter 2009 (JRSS A 172:137-159) and Riley et al. 2011 use t with
+ * k − 2 df (metafor predtype="Riley"), which is wider. Not estimable when
  * k < 2. The confidence interval of μ̂ is still returned as ci_lo/ci_hi.
  *
  * Reference: Brand R, Kragh Andersen P 1992 (Stat Med 11:1879-1894) on
@@ -117,17 +119,28 @@
   function fit(rowsIn, opts) {
     opts = opts || {};
     var Z975 = 1.959963984540054;
-    var rows = rowsIn.filter(function (r) {
-      return r && r.study && r.subgroup
-          && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0;
-    });
+    // A label is any non-blank value (0 is a valid study or subgroup code); yi/vi must be numbers or numeric
+    // strings: null, "", "  ", booleans and arrays are NOT read as 0 (the global isFinite() coerces them).
+    function _label(v) { return (v === null || v === undefined) ? "" : String(v).trim(); }
+    function _num(v) {
+      if (typeof v === "number") return v;
+      if (typeof v === "string" && v.trim() !== "") return Number(v);
+      return NaN;
+    }
+    var rows = [];
+    for (var r0 = 0; r0 < (rowsIn || []).length; r0++) {
+      var rr = rowsIn[r0];
+      if (!rr) continue;
+      var st = _label(rr.study), sgl = _label(rr.subgroup), yv = _num(rr.yi), vv = _num(rr.vi);
+      if (st && sgl && isFinite(yv) && isFinite(vv) && vv > 0) rows.push({ study: st, subgroup: sgl, yi: yv, vi: vv });
+    }
     if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
 
     // Group by subgroup.
     var byGroup = Object.create(null);
     var groupOrder = [];
     for (var i = 0; i < rows.length; i++) {
-      var g = String(rows[i].subgroup).trim();
+      var g = rows[i].subgroup;
       if (!byGroup[g]) { byGroup[g] = []; groupOrder.push(g); }
       byGroup[g].push(rows[i]);
     }

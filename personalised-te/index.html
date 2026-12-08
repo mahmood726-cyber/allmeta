@@ -88,7 +88,7 @@ S2, biomarker+, -0.70, 0.028</textarea>
 </section>
   </main>
   <footer>
-    Engine: <code>shared/personalised-te.js</code> — Paule-Mandel τ² (<code>shared/ma-core.js</code>) within each subgroup and across subgroup pools, then empirical-Bayes (BLUP) shrinkage. Shrunk estimates, SEs and 95% intervals equal <code>metafor::blup</code> of <code>rma(method="PM")</code> fitted to the subgroup pools (lane audit7, R 4.6.0 / metafor 5.2.1). The interval treats σ²_between as known, so with few subgroups it is optimistic. For a subgroup label that was not observed the page shows the 95% prediction interval for a new subgroup, μ̂ ± t<sub>k−1</sub> · √(σ²_between + SE(μ̂)²) with k subgroups (Cochrane Handbook v6.5); this equals <code>predict()</code> of <code>rma(method="PM", test="t")</code> on the subgroup pools (a default <code>test="z"</code> fit uses the normal quantile and gives a narrower interval). References: Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45); Brand &amp; Kragh Andersen 1992 (Stat Med 11:1879-1894).
+    Engine: <code>shared/personalised-te.js</code> — Paule-Mandel τ² (<code>shared/ma-core.js</code>) within each subgroup and across subgroup pools, then empirical-Bayes (BLUP) shrinkage. Shrunk estimates, SEs and 95% intervals equal <code>metafor::blup</code> of <code>rma(method="PM")</code> fitted to the subgroup pools (lane audit7, R 4.6.0 / metafor 5.2.1). The interval treats σ²_between as known, so with few subgroups it is optimistic. For a subgroup label that was not observed the page shows the 95% prediction interval for a new subgroup, μ̂ ± t<sub>k−1</sub> · √(σ²_between + SE(μ̂)²) with k subgroups (Cochrane Handbook v6.5.1 §10.10.4.3; Higgins, Thompson &amp; Spiegelhalter 2009 use k−2 df, a wider interval); this equals <code>predict()</code> of <code>rma(method="PM", test="t")</code> on the subgroup pools (a default <code>test="z"</code> fit uses the normal quantile and gives a narrower interval). References: Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45); Brand &amp; Kragh Andersen 1992 (Stat Med 11:1879-1894).
   </footer>
   <script>
   (function () {
@@ -196,6 +196,8 @@ S2, biomarker+, -0.70, 0.028</textarea>
         container: "#alm-hero-mount",
         textarea: "#src",
         adapter: "personalised",
+        // Loading an example refits, so the table, prediction and export follow the loaded data (B2).
+        onAfterLoad: function () { var b = document.getElementById("btn-run"); if (b) b.click(); },
       });
     }
   });

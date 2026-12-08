@@ -9,9 +9,10 @@
 #
 # Quantile convention. metafor's predict() uses the quantile of the FIT: a default rma() is test = "z", so its
 # pi.lb/pi.ub use qnorm(0.975) (this reproduces the P69 validation's metafor reference -0.862, -0.126 on the default
-# example). The page uses t with k - 1 degrees of freedom, k = number of subgroups (Cochrane Handbook v6.5, 10.10.4.3;
-# Higgins, Thompson & Spiegelhalter 2009), which metafor gives for a fit with test = "t" (t quantile, SE(mu) NOT
-# Knapp-Hartung adjusted). Both are recorded; the page is tested against "pi_t". predtype = "Riley" (t_{k-2}) is not used.
+# example). The page uses t with k - 1 degrees of freedom, k = number of subgroups (Cochrane Handbook v6.5.1, 10.10.4.3),
+# which metafor gives for a fit with test = "t" (t quantile, SE(mu) NOT Knapp-Hartung adjusted). Both are recorded;
+# the page is tested against "pi_t". Higgins, Thompson & Spiegelhalter 2009 / Riley 2011 use t_{k-2}
+# (predtype = "Riley"); not used.
 suppressPackageStartupMessages({ library(metafor); library(jsonlite) })
 ctl <- list(tol = 1e-15, maxiter = 10000)
 
