@@ -1,0 +1,106 @@
+{
+  "R": "R version 4.3.3 (2024-02-29)",
+  "metafor": "4.4.0",
+  "survival": "3.5.8",
+  "cases": [
+    {
+      "set": "binary_benefit",
+      "measure": "OR",
+      "mu": -0.733248594082564,
+      "baseline": 0.05,
+      "p_treated": 0.0246579810973964,
+      "nnt_exact": 39.4601552403254,
+      "nnt": 40,
+      "kind": "NNT",
+      "nnt_risk_times_ratio": 38.4871474783091
+    },
+    {
+      "set": "binary_benefit",
+      "measure": "OR",
+      "mu": -0.733248594082564,
+      "baseline": 0.2,
+      "p_treated": 0.107211809790512,
+      "nnt_exact": 10.7772335869716,
+      "nnt": 11,
+      "kind": "NNT",
+      "nnt_risk_times_ratio": 9.62178686957728
+    },
+    {
+      "set": "binary_benefit",
+      "measure": "OR",
+      "mu": -0.733248594082564,
+      "baseline": 0.5,
+      "p_treated": 0.32448225102892,
+      "nnt_exact": 5.69742949566183,
+      "nnt": 6,
+      "kind": "NNT",
+      "nnt_risk_times_ratio": 3.84871474783091
+    },
+    {
+      "set": "binary_harm",
+      "measure": "OR",
+      "mu": 0.733248594082564,
+      "baseline": 0.05,
+      "p_treated": 0.0987500800749536,
+      "nnt_exact": 20.5127868192728,
+      "nnt": 21,
+      "kind": "NNH",
+      "nnt_risk_times_ratio": 18.4871474783091
+    },
+    {
+      "set": "binary_harm",
+      "measure": "OR",
+      "mu": 0.733248594082564,
+      "baseline": 0.2,
+      "p_treated": 0.342303509286213,
+      "nnt_exact": 7.0272335869716,
+      "nnt": 8,
+      "kind": "NNH",
+      "nnt_risk_times_ratio": 4.62178686957728
+    },
+    {
+      "set": "binary_harm",
+      "measure": "OR",
+      "mu": 0.733248594082564,
+      "baseline": 0.5,
+      "p_treated": 0.67551774897108,
+      "nnt_exact": 5.69742949566182,
+      "nnt": 6,
+      "kind": "NNH",
+      "nnt_risk_times_ratio": 1.84871474783091
+    },
+    {
+      "set": "survival",
+      "measure": "HR",
+      "mu": -0.27461233234763,
+      "baseline": 0.05,
+      "p_treated": 0.0382262694935069,
+      "nnt_exact": 84.9348470689483,
+      "nnt": 85,
+      "kind": "NNT",
+      "nnt_risk_times_ratio": 83.2870541358561
+    },
+    {
+      "set": "survival",
+      "measure": "HR",
+      "mu": -0.27461233234763,
+      "baseline": 0.2,
+      "p_treated": 0.155963332975289,
+      "nnt_exact": 22.7083489183877,
+      "nnt": 23,
+      "kind": "NNT",
+      "nnt_risk_times_ratio": 20.821763533964
+    },
+    {
+      "set": "survival",
+      "measure": "HR",
+      "mu": -0.27461233234763,
+      "baseline": 0.5,
+      "p_treated": 0.409449083156319,
+      "nnt_exact": 11.0435104895327,
+      "nnt": 12,
+      "kind": "NNT",
+      "nnt_risk_times_ratio": 8.32870541358561
+    }
+  ]
+}
