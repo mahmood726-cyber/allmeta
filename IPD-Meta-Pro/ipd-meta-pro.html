@@ -64831,12 +64831,33 @@ const IndividualRiskPredictor = {
         const pLess = useT ? MathUtils.tCDF(-mu / predSE, pooled.df) : AlmTail.pnormUpper(mu / predSE);
         const pGreater = useT ? MathUtils.tCDF(mu / predSE, pooled.df) : AlmTail.pnormUpper(-mu / predSE);
         const probBenefit = pLess; // P(effect < 0), benefit for a ratio below 1
-        let nnt = null;
+        // Review of PR #770: the risk under treatment was baseline x ratio for every measure, right only for a risk
+        // ratio, while Run Analysis fits an odds ratio (binary) or a hazard ratio (time-to-event). For a control
+        // (baseline) risk p: OR -> OR p / (1 - p + OR p) (Cochrane Handbook v6.5, 15.4.4.2); HR -> 1 - (1 - p)^HR, the
+        // event risk by the same time (Altman & Andersen, BMJ 1999); RR -> RR p; RD -> p + RD (as meta::nnt).
+        // NNT = 1 / |p - p_T|, an NNH when treatment raises the risk. A baseline outside (0, 1) gives none.
+        const measure = this.effectMeasureName(config);
+        let nnt = null, nntExact = null, nntKind = null, nntNote = null;
         if (config.outcomeType === 'binary' || config.outcomeType === 'survival') {
-            const baselineRisk = patientData.baselineRisk || 0.2;
-            const treatedRisk = baselineRisk * effect;
-            const ard = Math.abs(baselineRisk - treatedRisk);
-            nnt = ard > 0 ? Math.ceil(1 / ard) : null;
+            const p0 = Number(patientData.baselineRisk);
+            if (!(Number.isFinite(p0) && p0 > 0 && p0 < 1)) {
+                nntNote = 'No NNT: the baseline risk must be a number above 0% and below 100%.';
+            } else {
+                const pT = measure === 'OR' ? effect * p0 / (1 - p0 + effect * p0)
+                    : measure === 'HR' ? 1 - Math.pow(1 - p0, effect)
+                    : measure === 'RR' ? effect * p0
+                    : measure === 'RD' ? p0 + effect : NaN;
+                const ard = Math.abs(p0 - pT);
+                if (Number.isFinite(ard) && ard > 0 && pT >= 0 && pT <= 1) {
+                    nntExact = 1 / ard;
+                    nnt = Math.ceil(nntExact - 1e-9 * nntExact);   // rounded up; an exact integer stays itself
+                    nntKind = pT < p0 ? 'NNT' : 'NNH';
+                } else if (Number.isFinite(ard) && ard === 0) {
+                    nntNote = 'No NNT: the predicted effect does not change the risk.';
+                } else {
+                    nntNote = 'No NNT: the predicted risk under treatment is outside 0 to 100% at this baseline risk.';
+                }
+            }
         }
         return {
             predictedEffect: effect,
@@ -64846,6 +64867,11 @@ const IndividualRiskPredictor = {
             confLevel: Number(config.confLevel) || 0.95,
             probabilityOfBenefit: isLogScale ? probBenefit : pGreater,
             nnt: nnt,
+            nntExact: nntExact,
+            nntKind: nntKind,
+            nntNote: nntNote,
+            baselineRisk: Number(patientData.baselineRisk),
+            measure: measure,
             riskCategory: this.categorizeRisk(effect, isLogScale),
             recommendation: this.generateRecommendation(effect, probBenefit, isLogScale, config),
             modifiers: modifiers
@@ -64854,6 +64880,14 @@ const IndividualRiskPredictor = {
     },
 
 
+
+    // The measure the pooled effect is on: Run Analysis fits a hazard ratio for time-to-event and the chosen
+    // binary measure (it refuses RR and RD, so OR) for a binary outcome; continuous outcomes are differences.
+    effectMeasureName: function(config) {
+        if (config.outcomeType === 'survival') return 'HR';
+        if (config.outcomeType === 'binary') return ['OR', 'RR', 'RD'].indexOf(config.effectMeasure) !== -1 ? config.effectMeasure : 'OR';
+        return config.effectMeasure === 'SMD' ? 'SMD' : 'MD';
+    },
 
     getEffectModifiers: function(patientData, results, config) {
         // No effect-modifier model is estimated by this module. The previous body returned an invented age
@@ -65001,9 +65035,8 @@ function showRiskPredictor() {
 
             <div class="alert alert-info">
 
-                <strong>Beyond R:</strong> Real-time personalized treatment effect prediction.
-
-                Translates meta-analysis results into individual patient recommendations.
+                Shows the pooled effect, its prediction interval and, from a baseline risk you enter, the number needed
+                to treat. No effect modification is estimated here, so the result is the same for every patient.
 
             </div>
 
@@ -65087,6 +65120,12 @@ function showRiskPredictor() {
 
 
 
+// "12.5", "12,5" (decimal comma) -> 12.5; empty or anything else -> NaN (never a default)
+function ipdRiskReadPercent(v) {
+    const t = String(v == null ? '' : v).trim().replace(/^([+-]?\d*),(\d+)$/, '$1.$2');
+    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
+}
+
 function runRiskPrediction() {
 
     const patientData = {
@@ -65095,7 +65134,9 @@ function runRiskPrediction() {
 
         sex: parseInt(document.getElementById('predSex').value),
 
-        baselineRisk: (parseFloat(document.getElementById('predBaseline')?.value) || 20) / 100,
+        // Review of PR #770: an empty or 0 baseline used to become 20% and 150% was used as a risk of 1.5; a
+        // decimal comma ("12,5") was truncated to 12. The value is read whole and predict() refuses one outside (0, 100)%.
+        baselineRisk: ipdRiskReadPercent(document.getElementById('predBaseline')?.value) / 100,
 
         stage: document.getElementById('predStage').value
 
@@ -65129,7 +65170,7 @@ function runRiskPrediction() {
 
         <div class="card" style="background:linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);color:white;">
 
-            <h4 style="margin-bottom:1rem;">Personalized Treatment Effect</h4>
+            <h4 style="margin-bottom:1rem;">Predicted Treatment Effect (pooled)</h4>
 
             <div class="stats-grid" style="margin-bottom:1rem;">
 
@@ -65137,7 +65178,7 @@ function runRiskPrediction() {
 
                     <div style="font-size:2rem;font-weight:bold;">${result.predictedEffect.toFixed(2)}</div>
 
-                    <div style="font-size:0.8rem;opacity:0.8;">Predicted ${isLogScale ? 'HR' : 'Effect'}</div>
+                    <div style="font-size:0.8rem;opacity:0.8;">Predicted ${result.measure}</div>
 
                 </div>
 
@@ -65155,13 +65196,14 @@ function runRiskPrediction() {
 
                     <div style="font-size:2rem;font-weight:bold;">${result.nnt}</div>
 
-                    <div style="font-size:0.8rem;opacity:0.8;">NNT</div>
+                    <div style="font-size:0.8rem;opacity:0.8;">${result.nntKind}</div>
 
                 </div>
 
                 ` : ''}
 
             </div>
+            ${result.nntNote ? `<div style="font-size:0.85rem;margin-bottom:0.75rem;">${result.nntNote}</div>` : ''}
 
             <div style="background:rgba(255,255,255,0.1);padding:0.75rem;border-radius:8px;">
 
@@ -65192,7 +65234,7 @@ function runRiskPrediction() {
 
         <div class="alert alert-warning" style="margin-top:1rem;font-size:0.85rem;">
 
-            <strong>Note:</strong> This prediction is based on meta-analysis results and simplified effect modification.
+            <strong>Note:</strong> This is the pooled meta-analysis result; no effect modification is estimated, so it is not personalised.
 
             Clinical decisions should consider additional factors and be made in consultation with healthcare providers.
 
