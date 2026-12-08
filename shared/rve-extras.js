@@ -177,6 +177,7 @@
     var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no) }; });
 
     var header = null, colCluster = 0, colY = 1, colV = 2, colSE = -1, predCols = null;
+    var roleNotes = [];
     var first = parsed[0].f;
     // Remove a header only when all required roles have recognized names.
     // Otherwise validate the first row as data, including any malformed values.
@@ -194,6 +195,18 @@
       predCols = [];
       for (var hc = 0; hc < header.length; hc++) if (hc !== colCluster && hc !== colY && hc !== colV && hc !== colSE) predCols.push(hc);
       if (!parsed.length) throw UserError("Only a header row was found; add data rows below it.");
+      // A column that also matches a role but was not chosen is fitted as a
+      // predictor; robumeta would fit only the formula's terms, so say so.
+      var roleOf = function (list, chosen, role) {
+        var others = [];
+        for (var a = 0; a < c.length; a++) if (a !== chosen && list.indexOf(c[a]) >= 0) others.push("'" + header[a] + "' (column " + (a + 1) + ")");
+        if (others.length) roleNotes.push("Header: '" + header[chosen] + "' (column " + (chosen + 1) + ") is the " + role + "; " + others.join(", ") +
+          (others.length > 1 ? " also match" : " also matches") + " that role and " + (others.length > 1 ? "are" : "is") + " fitted as a predictor. Remove or rename the column if it is not a moderator.");
+      };
+      roleOf(NAMES.cluster, colCluster, "cluster");
+      roleOf(NAMES.yi, colY, "effect size");
+      if (colSE < 0) roleOf(NAMES.vi.concat(NAMES.se), colV, "sampling variance");
+      else roleOf(NAMES.se, colSE, "standard error");
     }
     if (!header) {
       if (first.length < 3) {
@@ -253,6 +266,7 @@
       header: !!header,
       delimiter: delimName,
       seColumn: colSE >= 0,
+      roleNotes: roleNotes,
       nPredictors: predCols.length
     };
   }

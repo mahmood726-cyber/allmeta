@@ -397,6 +397,7 @@
       if (!rhoText || !isFinite(rho) || rho < 0 || rho > 1) { showError("Working correlation ρ must be a number between 0 and 1 (got '" + rhoText + "')."); return; }
 
       var nPred = parsed.nPredictors, names, warnings = [];
+      (parsed.roleNotes || []).forEach(function (n) { warnings.push(n); });
       if (parsed.predictorNames) {
         names = parsed.predictorNames.slice();
         $("f-names").value = names.join(", ");
@@ -437,7 +438,8 @@
       if (lowDf.length) html += '<p class="note" id="lowdf-warning"><strong>Warning: df &lt; 4</strong> for ' + esc(lowDf.join(", ")) + "; inference may be unreliable. Treat these confidence intervals and p-values with caution.</p>";
       if (ill) html += '<div class="note" id="kappa-warning"><strong>Ill-conditioned design.</strong> κ₂(XᵀWX) = ' + kappaHtml(kappa) + " is above 9.0×10⁶, so rounding error may reach the ninth significant digit of the results (in R as well as here)." +
         (centred ? " The design is still ill-conditioned after centring; consider rescaling predictors (e.g. sample size in thousands)." : ' <button type="button" class="secondary" id="btn-centre">Centre predictors and refit</button>') + "</div>";
-      if (warnings.length && warnings[0] && $("names-warning").hidden === false) html += '<p class="note" id="names-note">' + esc(warnings[0]) + "</p>";
+      if ($("names-warning").hidden === false) html += '<p class="note" id="names-note">' + esc($("names-warning").textContent) + "</p>";
+      if (parsed.roleNotes && parsed.roleNotes.length) html += '<p class="note" id="role-note">' + parsed.roleNotes.map(esc).join("<br>") + "</p>";
       $("meta-row").innerHTML = html;
       var b = $("btn-centre");
       if (b) b.addEventListener("click", function () { $("f-centre").checked = true; run(); });
