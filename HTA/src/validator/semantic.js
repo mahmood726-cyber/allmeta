@@ -367,23 +367,23 @@ class SemanticValidator {
             }
         }
 
-        // Check for circular dependencies
-        if (Object.keys(expressions).length > 0) {
-            try {
-                const analysis = ExpressionParser.analyzeDepedencies(expressions);
-                if (analysis.cycles && analysis.cycles.length > 0) {
-                    for (const cycle of analysis.cycles) {
-                        this.addIssue(
-                            Severity.ERROR,
-                            ValidationCodes.CIRCULAR_DEPENDENCY,
-                            cycle[0],
-                            `Circular dependency detected: ${cycle.join(' → ')}`,
-                            'Break the circular dependency by using fixed values'
-                        );
-                    }
-                }
-            } catch (e) {
-                // Ignore analysis errors
+        // Check for circular dependencies. Expressions refer to parameters by their id,
+        // so the graph is keyed by parameter id (not by the "parameters.x" path).
+        const paramExpressions = {};
+        for (const [id, param] of Object.entries(this.project.parameters || {})) {
+            const v = param && typeof param === 'object' ? param.value : param;
+            if (typeof v === 'string' && ExpressionParser.validate(v).valid) paramExpressions[id] = v;
+        }
+        if (Object.keys(paramExpressions).length > 0) {
+            const analysis = ExpressionParser.analyzeDependencies(paramExpressions);
+            for (const cycle of analysis.cycles || []) {
+                this.addIssue(
+                    Severity.ERROR,
+                    ValidationCodes.CIRCULAR_DEPENDENCY,
+                    `parameters.${cycle[0]}`,
+                    `Circular dependency detected: ${cycle.join(' → ')}`,
+                    'Break the circular dependency by using fixed values'
+                );
             }
         }
     }
