@@ -73,3 +73,21 @@ test('control: a single candidate per role is unchanged, wherever it sits', () =
   const s = E.parseStudies('study,yi,se\nA,0.1,0.1\nB,0.2,0.2');
   assert.equal(s.seColumn, true);
 });
+
+// When more than one header column matches a role, the column not chosen is
+// fitted as a predictor. That choice must be visible, not silent.
+test('plant: a second candidate column for a role is named in a note', () => {
+  const p = E.parseStudies('id,study,yi,vi\n1,A,0.1,0.01\n2,A,0.2,0.02\n3,B,0.3,0.01');
+  assert.equal(p.roleNotes.length, 1);
+  assert.match(p.roleNotes[0], /'study' \(column 2\) is the cluster.*'id' \(column 1\).*fitted as a predictor/);
+  const q = E.parseStudies('study,g,yi,vi,sei\nA,1,0.1,0.01,0.1\nA,0,0.2,0.04,0.2\nB,1,0.3,0.01,0.1');
+  assert.equal(q.roleNotes.length, 2);
+  assert.match(q.roleNotes[0], /'yi' \(column 3\) is the effect size.*'g' \(column 2\)/);
+  assert.match(q.roleNotes[1], /'vi' \(column 4\) is the sampling variance.*'sei' \(column 5\)/);
+});
+
+test('control: no note when each role has one candidate, or without a header', () => {
+  assert.deepEqual(E.parseStudies('study,yi,vi,dose\nA,0.1,0.01,1\nB,0.2,0.02,2').roleNotes, []);
+  assert.deepEqual(E.parseStudies('study,yi,se\nA,0.1,0.1\nB,0.2,0.2').roleNotes, []);
+  assert.deepEqual(E.parseStudies('A,0.1,0.01\nB,0.2,0.02').roleNotes, []);
+});

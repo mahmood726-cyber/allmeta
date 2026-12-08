@@ -160,6 +160,19 @@ test('P1 DOM: malformed refit clears prior sensitivity, results and all exports'
   assert.ok(exports.every(b => b.disabled === false));
 });
 
+test('Header roles DOM: a second cluster-like column is named on the page and in the exports', async () => {
+  const h = await app();
+  h.fit('id,study,yi,vi\n1,A,.2,.03\n2,A,.4,.04\n3,B,.1,.02\n4,C,.6,.05\n5,D,.3,.04');
+  assert.match(h.el('meta-row').textContent, /m = 4 clusters/);
+  const note = h.el('role-note');
+  assert.ok(note, 'role note shown');
+  assert.match(note.textContent, /'study' \(column 2\) is the cluster.*'id' \(column 1\)/);
+  assert.ok(h.c.__almLastRVE().warnings.some(w => /'id' \(column 1\)/.test(w)));
+  h.fit('study,yi,vi\nA,.2,.03\nA,.4,.04\nB,.1,.02\nC,.6,.05');
+  assert.equal(h.el('role-note'), null);
+  assert.ok(!h.c.__almLastRVE().warnings.some(w => /^Header:/.test(w)));
+});
+
 // R 4.6.0 read.csv: a column of numbers is numeric (also hex and "+5"), so
 // "007" and "7" are one study and as.factor() orders levels numerically.
 test('M2: an all-numeric cluster column is typed as R read.csv would', () => {
