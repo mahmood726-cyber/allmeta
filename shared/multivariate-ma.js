@@ -235,9 +235,12 @@
   // or refused although the likelihood is finite. Outcome j is divided by c_j, an exact power of two near the
   // geometric-mean within-study SD, and the fit is back-transformed exactly: mu_j*c_j, G_ab*c_a*c_b,
   // Var(mu)_ab*c_a*c_b, logLik - (k-1)*sum_j log c_j (REML equivariance). Only applied when some c_j lies
-  // outside [2^-20, 2^20] (typical variance outside about [9.1e-13, 1.1e12]); inside that band the fit is
-  // bit-for-bit the previous one (the published corpus spans variances 0.0008-4194).
-  var _UNIT_BAND = 20;
+  // outside [2^-8, 2^8] (typical variance outside about [7.6e-6, 1.3e5]); inside that band the fit is
+  // bit-for-bit the previous one (the published corpus spans variances 0.0008-4194, |log2 c_j| <= 5).
+  // The band was [2^-20, 2^20]; inside it the absolute optimizer tolerances and the absolute 1e-10
+  // zero-variance floor of the diagnostic still bit, e.g. Berkey with one outcome x1e-5 was a false
+  // "boundary maximum" and x2e-5 moved G by 1.6e-6 relative (tests/B2-review.cjs).
+  var _UNIT_BAND = 8;
   function _unitScale(studies, m) {
     var c = [], any = false;
     for (var j = 0; j < m; j++) {
