@@ -1,0 +1,41 @@
+{
+  "generated_by": "hub/shared/tests/r/b2-rve-meta-cluster-labels.R",
+  "R": "R version 4.3.3 (2024-02-29)",
+  "platform": "x86_64-pc-linux-gnu",
+  "robumeta": "2.1",
+  "clubSandwich": "0.5.10",
+  "cases": [
+    {
+      "id": "intercept",
+      "note": "'A ' (unquoted and quoted with a space after the quote), 'A', 'B' and 'b' are separate clusters",
+      "text": "study,yi,vi,dose\nA,0.12,0.010,1\nA,0.30,0.020,2\nA ,0.25,0.015,1\nA ,0.41,0.030,3\nB,0.05,0.012,2\nb,0.22,0.018,1\nC,0.60,0.025,3\nC,0.48,0.020,2\nD,0.10,0.010,1\n\"A\" ,0.33,0.022,2\nE,0.35,0.016,2\nE,0.28,0.014,3",
+      "rho": 0.8,
+      "formula": "yi ~ 1",
+      "k": 12,
+      "m": 7,
+      "clusters": ["A", "A", "A ", "A ", "B", "b", "C", "C", "D", "A ", "E", "E"],
+      "levels": ["A", "A ", "B", "C", "D", "E", "b"],
+      "terms": ["X.Intercept."],
+      "beta": [0.231831644328353],
+      "se": [0.0592238962067111],
+      "df": [5.82810569088769],
+      "tau2": 0.0114492173963655
+    },
+    {
+      "id": "dose",
+      "note": "same text with the dose moderator",
+      "text": "study,yi,vi,dose\nA,0.12,0.010,1\nA,0.30,0.020,2\nA ,0.25,0.015,1\nA ,0.41,0.030,3\nB,0.05,0.012,2\nb,0.22,0.018,1\nC,0.60,0.025,3\nC,0.48,0.020,2\nD,0.10,0.010,1\n\"A\" ,0.33,0.022,2\nE,0.35,0.016,2\nE,0.28,0.014,3",
+      "rho": 0.5,
+      "formula": "yi ~ dose",
+      "k": 12,
+      "m": 7,
+      "clusters": ["A", "A", "A ", "A ", "B", "b", "C", "C", "D", "A ", "E", "E"],
+      "levels": ["A", "A ", "B", "C", "D", "E", "b"],
+      "terms": ["X.Intercept.", "dose"],
+      "beta": [0.0177833797447691, 0.120176458323024],
+      "se": [0.0747463717371136, 0.0533919257508772],
+      "df": [3.63944559518996, 4.53260351719679],
+      "tau2": 0.00524417682684732
+    }
+  ]
+}

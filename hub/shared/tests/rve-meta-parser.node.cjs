@@ -16,14 +16,21 @@ const E = require(path.join(root, 'shared/rve-extras.js'));
 const QUOTED = '"A",0.2,0.03\n"A" ,0.4,0.04\nB,0.1,0.02';
 const MALFORMED = 'a,oops,bad\nb,0.4,0.04\nc,0.1,0.02\nd,0.6,0.05';
 
-test('P0: whitespace outside closing quotes must not create a new cluster', () => {
+// Owner decision (B2): cluster labels are read as R's read.csv reads them.
+// read.csv (strip.white = FALSE) keeps whitespace outside the closing quote, so
+// '"A" ' is the label "A ", a cluster of its own, as in robumeta/clubSandwich.
+// Earlier this test required the whitespace to be trimmed (one cluster "A").
+test('P0: whitespace outside closing quotes is kept, as read.csv keeps it, and the labels are named', () => {
   const parsed = E.parseStudies(QUOTED);
-  assert.deepEqual(parsed.rows.map(r => r.cluster), ['A', 'A', 'B']);
+  assert.deepEqual(parsed.rows.map(r => r.cluster), ['A', 'A ', 'B']);
   const fit = RVE.fitCORR(parsed.rows, { rho: 0.8 });
-  const canonical = RVE.fitCORR(E.parseStudies('A,0.2,0.03\nA,0.4,0.04\nB,0.1,0.02').rows, { rho: 0.8 });
-  assert.equal(fit.m_clusters, 2);
+  const canonical = RVE.fitCORR(E.parseStudies('A,0.2,0.03\n"A ",0.4,0.04\nB,0.1,0.02').rows, { rho: 0.8 });
+  assert.equal(fit.m_clusters, 3);
   assert.equal(fit.k_total, 3);
   assert.deepEqual(fit, canonical);
+  assert.equal(parsed.clusterLabelNotes.length, 1);
+  assert.match(parsed.clusterLabelNotes[0], /"A", "A "/);
+  assert.match(parsed.clusterLabelNotes[0], /differ only by surrounding whitespace/);
 });
 
 for (const [name, delim] of [['comma', ','], ['semicolon', ';'], ['tab', '\t']]) {
@@ -32,7 +39,10 @@ for (const [name, delim] of [['comma', ','], ['semicolon', ';'], ['tab', '\t']])
       ['" A "', '.4', '.04'].join(delim) + '\n' +
       ['"A"', '.1', '.02'].join(delim) + '\n' +
       ['"B""C"  ', '.3', '.05'].join(delim);
-    assert.deepEqual(E.parseStudies(input).rows.map(r => r.cluster), [' A ', ' A ', 'A', 'B"C']);
+    // read.table(sep = delim, quote = '"') keeps the whitespace outside the
+    // quotes too: R reads '   A   ', ' A ', 'A', 'B"C  ' (owner decision, B2).
+    assert.deepEqual(E.parseStudies(input).rows.map(r => r.cluster), ['   A   ', ' A ', 'A', 'B"C  ']);
+    // Non-cluster fields (numbers, header names) are still read trimmed.
     assert.deepEqual(E.splitLine('"A"  ', delim, 1), ['A']);
   });
 }
@@ -93,9 +103,9 @@ async function app() {
   assert.equal(scripts.length, 1, 'one real app fit handler');
   vm.runInContext(scripts[0].textContent, c, { filename: 'rve-meta/index.html:inline', timeout: 10000 });
   const el = id => document.getElementById(id);
-  function fit(text) {
+  function fit(text, rho = 0.8) {
     el('src').value = text;
-    el('f-rho').value = '0.8';
+    el('f-rho').value = String(rho);
     el('f-names').value = '';
     el('f-centre').checked = false;
     el('fit-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
@@ -106,14 +116,20 @@ async function app() {
 test('P0 DOM: displayed and exported cluster counts agree after quoted input', async () => {
   const h = await app();
   h.fit(QUOTED);
-  assert.match(h.el('meta-row').textContent, /m = 2 clusters/);
-  assert.equal(h.c.__almLastRVE().model.m_clusters, 2);
+  // Owner decision (B2): '"A" ' is read.csv's "A ", a third cluster, and the
+  // page names the two labels in a visible warning that is also exported.
+  assert.match(h.el('meta-row').textContent, /m = 3 clusters/);
+  assert.equal(h.c.__almLastRVE().model.m_clusters, 3);
   assert.equal(h.document.querySelectorAll('#coef-body tr').length, 1);
+  const note = h.el('cluster-label-note');
+  assert.ok(note, 'visible cluster-label warning');
+  assert.match(note.textContent, /"A", "A "/);
   h.document.querySelector('[data-action="json"]').click();
   assert.equal(h.downloads.length, 1);
   const exported = JSON.parse(await h.downloads[0].text());
-  assert.equal(exported.model.m_clusters, 2);
-  assert.deepEqual(exported.inputs.rows.map(r => r.cluster), ['A', 'A', 'B']);
+  assert.equal(exported.model.m_clusters, 3);
+  assert.deepEqual(exported.inputs.rows.map(r => r.cluster), ['A', 'A ', 'B']);
+  assert.ok(exported.warnings.some(w => /"A", "A "/.test(w) && /separate clusters/.test(w)), exported.warnings.join('\n'));
 
   // 16-digit numeric IDs (review N1): R 4.6.0 keeps these six as six levels.
   // The rows are rve-meta/tests/fixtures/p15/as-character.R's robumeta fit.
@@ -131,6 +147,28 @@ test('P0 DOM: displayed and exported cluster counts agree after quoted input', a
   h.fit('1000000000000004,0.2,0.03\n1000000000000005,0.4,0.04');
   assert.match(h.document.querySelector('#meta-row [role="alert"]')?.textContent || '',
     /Fit failed: 1 cluster cannot support 1 coefficient/);
+});
+
+// Owner decision (B2): the page's fit of labels that differ only by edge
+// whitespace or case equals robu()/coef_test after read.csv of the same text.
+test('P0 DOM: "A " and "A" fit as robumeta fits them after read.csv; report carries the warning', async () => {
+  const ref = require(path.join(root, 'hub/shared/tests/fixtures/b2-rve-meta-cluster-labels-reference.json'));
+  const c = ref.cases.find(x => x.id === 'dose');
+  const h = await app();
+  h.fit(c.text, c.rho);
+  assert.match(h.el('meta-row').textContent, new RegExp(`m = ${c.m} clusters`));
+  const res = h.c.__almLastRVE();
+  assert.equal(res.model.m_clusters, c.m);
+  assert.deepEqual(res.inputs.rows.map(r => r.cluster), c.clusters);
+  for (let j = 0; j < c.beta.length; j++) {
+    assert.ok(Math.abs(res.coefficients[j].estimate - c.beta[j]) <= 1e-9 * Math.max(1, Math.abs(c.beta[j])), `beta[${j}]`);
+    assert.ok(Math.abs(res.coefficients[j].se - c.se[j]) <= 1e-9 * Math.max(1, Math.abs(c.se[j])), `CR2 SE[${j}]`);
+  }
+  assert.match(h.el('cluster-label-note').textContent, /"B", "b"/);
+  h.document.querySelector('[data-action="report-md"]').click();
+  const md = await h.downloads[h.downloads.length - 1].text();
+  assert.match(md, /"A", "A "/);
+  assert.match(md, /"B", "b"/);
 });
 
 test('P1 DOM: malformed refit clears prior sensitivity, results and all exports', async () => {
