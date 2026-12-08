@@ -39,7 +39,7 @@ for (const id of ids) {
     const c = cases.find(x => x.id === id), state = stateFor(c);
     const script = definitions(R.buildParity(parityObject(c))) +
       'res <- fit(dat$yi, dat$vi, dat$study)\n' +
-      'inf <- influence(res, code2 = code)\n' +
+      'inf <- with_code(influence, res)\n' +
       'cat(sprintf("TAU2 %.17g\\n", res$tau2)); cat(sprintf("DEL %.17g\\n", inf$inf$tau2.del))\n';
     const run = runR(script);
     assert.equal(run.status, 0, run.output);

@@ -90,10 +90,14 @@
     p('}');
     p('# Fix tau2 only after selecting it for THIS subset. This prevents metafor\'s');
     p('# local optimizer/boundary check from replacing the selected mode.');
+    p('rma_fit <- metafor::rma.uni  # the unpatched fitter (see with_code below)');
     p('refit <- function(...) {');
     p('  args <- list(...); keep <- if (is.null(args$subset)) seq_along(args$yi) else args$subset');
     p('  args$tau2 <- reml_tau(args$yi[keep], args$vi[keep])');
-    p('  model <- do.call(metafor::rma.uni, args)');
+    p('  # Tight convergence, kept in model$control: a metafor without code2 (4.x) refits each');
+    p('  # deletion itself with x$control, so its local REML search starts here and stops at 1e-12.');
+    p('  if (is.null(args$control)) args$control <- list(tau2.init = args$tau2, threshold = 1e-12*max(1, args$tau2), maxiter = 10000L)');
+    p('  model <- do.call(rma_fit, args)');
     p('  # tau2 was estimated above. Restore estimated-model metadata and the');
     p('  # metafor parameter penalties, retaining its likelihood and tau2 SE.');
     p('  # Diagnostic outlist results contain no fit.stats to repair.');
@@ -114,6 +118,17 @@
     p('# The existing code2 hooks bind the subset fitter locally in each diagnostic.');
     p('# They do not mutate the full model or hold its tau2 fixed across deletions.');
     p('code <- "rma.uni <- refit"');
+    p('# metafor 4.x has no code2 hook. There the same substitution is made by binding rma.uni to');
+    p('# refit inside the metafor namespace for the duration of the call, then restoring it, so every');
+    p('# deletion refit uses the global REML search on any metafor version.');
+    p('has_code2 <- "code2" %in% names(formals(metafor:::leave1out.rma.uni))');
+    p('with_code <- function(f, ...) {');
+    p('  if (has_code2) return(f(..., code2 = code))');
+    p('  ns <- asNamespace("metafor"); unlockBinding("rma.uni", ns)');
+    p('  assign("rma.uni", refit, envir = ns)');
+    p('  on.exit({ assign("rma.uni", rma_fit, envir = ns); lockBinding("rma.uni", ns) })');
+    p('  f(...)');
+    p('}');
   }
   // state: {rows:[{te,se,label}], full, diag, excluded:[0-based], kept: summary or null, version}
   function build(state) {
@@ -135,12 +150,12 @@
     remlFitter(p);
     p('res <- fit(dat$yi, dat$vi, dat$study)');
     p('print(res)');
-    p('loo <- leave1out(res, code2 = code)');
+    p('loo <- with_code(leave1out, res)');
     p('print(loo)');
-    p('inf <- influence(res, code2 = code)');
+    p('inf <- with_code(influence, res)');
     p('print(inf)');
     p('pdf("influence-plots.pdf")');
-    p('plot(inf); baujat(res, code2 = code); radial(rma(dat$yi, dat$vi, method = "FE"))');
+    p('plot(inf); with_code(baujat, res); radial(rma(dat$yi, dat$vi, method = "FE"))');
     p('invisible(dev.off())');
     p('excluded <- ' + (ex.length ? vec(ex.map(function (i) { return i + 1; })) : 'integer(0)') + '  # 1-based rows excluded in the app');
     p('if (length(excluded)) {');
@@ -262,12 +277,12 @@
     p('if (any(hang)) stop(paste0("metafor cannot fit ", paste(c("the full data", paste("the data without", dat$study))[hang], collapse = "; "),');
     p('  ": its Fisher-scoring step is -Inf and rma() would never return (see the comment above). No R check of these values is possible with metafor\'s default REML algorithm."), call. = FALSE)');
     p('res <- fit(dat$yi, dat$vi, dat$study)');
-    p('inf <- influence(res, code2 = code)');
+    p('inf <- with_code(influence, res)');
     p('print(inf, digits = ' + o.digits + ', infonly = ' + bool(o.infonly) + ')');
     p('pdf("influence-parity-plots.pdf")');
     var panels = keys.slice(0, 8).map(function (k, i) { return o.panels.indexOf(k) >= 0 ? i + 1 : null; }).filter(function (v) { return v !== null; });
     if (o.panels.length) p('plot(inf, plotinf = ' + (panels.length ? vec(panels) : 'FALSE') + ', plotdfbs = ' + bool(o.panels.indexOf('dfbetas') >= 0) + ', logcov = ' + bool(o.logcov) + ', slab.style = ' + (o.label === 'name' ? 2 : 1) + ')');
-    var args = ['res', 'code2 = code', 'symbol = ' + symbols[b.symbol]];
+    var args = ['baujat', 'res', 'symbol = ' + symbols[b.symbol]];
     ['xlim', 'ylim'].forEach(function (k) {
       if (b[k] !== null && b[k] !== undefined) {
         var v = b[k];
@@ -277,7 +292,7 @@
     });
     ['xlab', 'ylab'].forEach(function (k) { if (b[k]) args.push(k + ' = ' + rstr(b[k])); });
     args.push('grid = ' + bool(b.grid));
-    p('baujat(' + args.join(', ') + ')');
+    p('with_code(' + args.join(', ') + ')');
     p('invisible(dev.off())');
     p('cat(sprintf("metafor %s, %s\\n", packageVersion("metafor"), R.version.string))');
     return L.join('\n') + '\n';

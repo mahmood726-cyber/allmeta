@@ -192,7 +192,7 @@ test('CSV: same rows as the JSON, the page\'s formula guard is applied', () => {
 test('R script is rebuilt from the JSON alone and carries the registered calls', () => {
   const x = JSON.parse(JSON.stringify(O.exportObject(state())));
   const r = R.buildParity(x);
-  for (const s of ['influence(res', 'plotinf = c(1, 2, 3, 4, 5, 6, 7, 8)', 'logcov = TRUE', 'slab.style = 1', 'plotdfbs = FALSE', 'infonly = FALSE', 'digits = 4', 'baujat(res', 'symbol = "ids"', 'ylim = c(0, 1)']) assert.ok(r.includes(s), s);
+  for (const s of ['with_code(influence, res)', 'plotinf = c(1, 2, 3, 4, 5, 6, 7, 8)', 'logcov = TRUE', 'slab.style = 1', 'plotdfbs = FALSE', 'infonly = FALSE', 'digits = 4', 'with_code(baujat, res', 'symbol = "ids"', 'ylim = c(0, 1)']) assert.ok(r.includes(s), s);
   // The fitter is shared with build() (global REML selection); require REML and the z test, not one spacing.
   assert.match(r, /method ?= ?"REML"/); assert.match(r, /test ?= ?"z"/);
   x.options.panels = ['dfbetas']; x.options.label = 'name'; x.options.logcov = false; x.options.infonly = true; x.options.baujat.symbol = 'label';
@@ -211,7 +211,7 @@ test('denormal limits or values cannot hang the axis (Codex review)', () => {
 test('no panel selected: the R script does not call plot() (metafor stops on an empty selection)', () => {
   const st = state(); st.options.panels = [];
   const r = R.buildParity(O.exportObject(st));
-  assert.equal(r.includes('plot(inf'), false); assert.ok(r.includes('baujat(res'));
+  assert.equal(r.includes('plot(inf'), false); assert.ok(r.includes('with_code(baujat, res'));
 });
 // ---- p11fix (independent review, 27 Nov 2026) ----------------------------------------------
 const LONG = 'W'.repeat(3000);

@@ -16,7 +16,7 @@ function localOptimizer(script) {
   return script.slice(0, start) + `refit <- function(...) {
   args <- list(...)
   args$control <- list(tau2.init=0, threshold=1e-12, maxiter=10000)
-  do.call(metafor::rma.uni, args)
+  do.call(rma_fit, args)
 }
 ` + script.slice(end);
 }
@@ -44,10 +44,10 @@ test('P11-R4 mode control: local optimizer still reproduces the ordinary case', 
 test('P11-R4 metadata plant: returning the uncorrected fixed-tau2 object fails the parameter-count assertion', { skip: rSkip }, () => {
   const c = cases.find(c => c.id === 'ordinary');
   const script = definitions(build(stateFor(c)));
-  const start = script.indexOf('  model <- do.call(metafor::rma.uni, args)\n');
+  const start = script.indexOf('  model <- do.call(rma_fit, args)\n');
   const end = script.indexOf('  model\n', start);
   assert.ok(start >= 0 && end > start, 'metadata mutation markers');
-  const planted = script.slice(0, start) + '  do.call(metafor::rma.uni, args)\n' + script.slice(end + '  model\n'.length);
+  const planted = script.slice(0, start) + '  do.call(rma_fit, args)\n' + script.slice(end + '  model\n'.length);
   const run = runR(planted + `
 res <- fit(dat$yi, dat$vi, dat$study)
 stopifnot(res$parms == 2L)
