@@ -24,5 +24,9 @@ out <- lapply(cases, function(x) {
        lnorm = list(tval = attr(ln$mean, "tval"), crit = attr(ln$mean, "crit"), sig = attr(ln$mean, "sig"),
                     mean = ln$mean[1], sd = ln$sd[1], excluded_by_default = is.na(lt$mean[1])))
 })
-cat(toJSON(list(source = sprintf("R %s, metafor %s, conv.fivenum", getRversion(), packageVersion("metafor")), cases = out),
+## A non-positive quantile: conv.fivenum refuses a log-normal fit (its error message is stored).
+nonpos <- tryCatch({ conv.fivenum(min = 0, q1 = 1, median = 2, q3 = 3, max = 9, n = 40, dist = "lnorm"); "no error" },
+                   error = function(e) conditionMessage(e))
+cat(toJSON(list(source = sprintf("R %s, metafor %s, conv.fivenum", getRversion(), packageVersion("metafor")), cases = out,
+                lnorm_nonpositive = list(scenario = "C1", n = 40, a = 0, q1 = 1, m = 2, q3 = 3, b = 9, error = nonpos)),
            digits = I(17), auto_unbox = TRUE, pretty = TRUE, na = "null"), "\n")

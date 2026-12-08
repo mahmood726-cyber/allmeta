@@ -209,5 +209,15 @@
         "excluded_by_default": false
       }
     }
-  ]
+  ],
+  "lnorm_nonpositive": {
+    "scenario": "C1",
+    "n": 40,
+    "a": 0,
+    "q1": 1,
+    "m": 2,
+    "q3": 3,
+    "b": 9,
+    "error": "Cannot assume a log-normal distribution with non-positive values (found in row 1)."
+  }
 } 

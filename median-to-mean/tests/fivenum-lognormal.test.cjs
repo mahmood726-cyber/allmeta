@@ -1,0 +1,37 @@
+// B8: log-normal mean and SD (Shi et al. 2020b), as metafor::conv.fivenum(dist = "lnorm") gives them.
+// The page offered only normal-theory estimators and its README listed "no Shi log-normal" as a boundary.
+// R reference: tests/fixtures/fivenum-oracle.json, written by tests/fixtures/fivenum-oracle.R
+// (conv.fivenum(..., dist = "lnorm", transf = TRUE, test = FALSE) and its skewness attributes on the log scale).
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {page}=require('./page-harness.cjs');
+const oracle=require('./fixtures/fivenum-oracle.json');
+const close=(a,b,tol=1e-12)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),a+' vs '+b);
+const blank={a:'',q1:'',m:'',q3:'',b:''};
+const set=(p,c)=>{const v={scenario:c.scenario,n:String(c.n)};for(const k of ['a','q1','m','q3','b'])v[k]=c[k]==null?'':String(c[k]);p.set(Object.assign({},blank,v));};
+
+for(const c of oracle.cases) test('log-normal mean and SD match conv.fivenum(dist = "lnorm"): '+c.id,()=>{
+ const p=page(); set(p,c);
+ const r=p.ctx.__almM2MFivenum();
+ assert.ok(r && r.lnorm,'log-normal estimates are computed for positive quantiles');
+ close(r.lnorm.mean,c.lnorm.mean); close(r.lnorm.sd,c.lnorm.sd);
+ close(r.lnorm.skew.tval,c.lnorm.tval); close(r.lnorm.skew.crit,c.lnorm.crit);
+ assert.equal(r.lnorm.skew.sig,c.lnorm.sig);
+ const text=p.document.getElementById('fivenum-check').textContent;
+ assert.match(text,/log-normal/i);
+ assert.ok(text.includes(r.lnorm.mean.toFixed(3)) && text.includes(r.lnorm.sd.toFixed(3)),'the estimates are shown');
+ const ex=p.ctx.M2MWorkflow.exportResult();
+ close(ex.fivenum.lnorm.mean,c.lnorm.mean); close(ex.fivenum.lnorm.sd,c.lnorm.sd);
+ // The original normal-theory rows are unchanged.
+ assert.ok(p.ctx.__almLastM2M().estimates.every(e=>!/log-normal/i.test(e.source)));
+});
+
+test('log-normal estimates are refused for a non-positive quantile, as conv.fivenum',()=>{
+ const c=oracle.lnorm_nonpositive;
+ assert.match(c.error,/non-positive/);
+ const p=page(); set(p,c);
+ const r=p.ctx.__almM2MFivenum();
+ assert.equal(r.lnorm,null);
+ assert.match(r.lnormRefusal,/non-positive|positive/);
+ assert.match(p.document.getElementById('fivenum-check').textContent,/Log-normal model.*not estimated.*positive/i);
+});
