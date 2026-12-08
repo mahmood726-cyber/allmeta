@@ -50,10 +50,14 @@ test.describe(`${APP} usability`, () => {
     expect(w.errors).toEqual([]);
   });
 
-  test('1b zero install: file:// with the network offline', async ({ page, context }) => {
+  test('1b zero install: file:// with the network offline', async ({ page, context, browserName }) => {
     const w = watch(page);
-    await context.setOffline(true);
+    // WebKit refuses any navigation, file:// included, in an offline context ("WebKit encountered an internal
+    // error"), so there the page is loaded first and the network cut before the analysis runs. w.external still
+    // fails the test if the page asks the network for anything at load or at Run, in every engine.
+    if (browserName !== 'webkit') await context.setOffline(true);
     await page.goto(FILE_URL);
+    if (browserName === 'webkit') await context.setOffline(true);
     await coreVisible(page);
     await page.locator('#btn-run').click();
     await coreVisible(page);
@@ -131,6 +135,9 @@ test.describe(`${APP} usability`, () => {
     await page.goto(PAGE);
     await coreVisible(page);
     await page.evaluate(() => { const t = document.getElementById('f-data'); t.value = t.value.replace('Trial A, -0.28', 'Trial A, -0.98'); });
+    // Compare the focus and blur end states, not a frame of the button's 150 ms box-shadow transition: headless
+    // WebKit does not advance CSS transitions between these reads, so both reads returned the start value.
+    await page.locator('#btn-run').evaluate((e) => { e.style.transition = 'none'; });
     let tabsToRun = 0;
     while (tabsToRun < 25 && !(await page.evaluate(() => document.activeElement && document.activeElement.id === 'btn-run'))) { await page.keyboard.press('Tab'); tabsToRun++; }
     expect(tabsToRun).toBeLessThan(25);
