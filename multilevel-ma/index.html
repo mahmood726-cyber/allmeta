@@ -360,6 +360,13 @@
         reml = Object.assign({}, reml, { sigma2Between: 0, sigma2Within: reml.sigma2Between + reml.sigma2Within,
           nClusters: 1, betweenFixed: true });
       }
+      // With one effect per study only the sum of the two variances is identified (the likelihood
+      // depends on the sum alone). The optimiser's split is then arbitrary; report the even split
+      // that metafor::rma.mv returns, and flag it.
+      if (reml && !oneStudy && reml.nClusters === rows.length) {
+        var total = reml.sigma2Between + reml.sigma2Within;
+        reml = Object.assign({}, reml, { sigma2Between: total / 2, sigma2Within: total / 2, splitNotIdentified: true });
+      }
       return reml;
     }
 
@@ -415,6 +422,7 @@
           '<tr><td>&sigma;&sup2;_within</td><td colspan="2">' + fmt(reml.sigma2Within, 4) + '</td></tr>' +
           '<tr><td>REML log-likelihood</td><td colspan="2">' + fmt(reml.logLik, 3) + '</td></tr>' +
           '</tbody></table>' +
+          (reml.splitNotIdentified ? '<p class="fit-note">Every study contributes one effect, so the between-study and within-study variances cannot be separated: only their sum (' + fmt(reml.sigma2Between + reml.sigma2Within, 4) + ') is identified. The even split shown is the one metafor::rma.mv reports; the pooled estimate, SE and CI do not depend on it.</p>' : '') +
           (reml.betweenFixed ? '<p class="fit-note">All rows come from one study, so the between-study variance cannot be estimated; it is fixed at 0, as metafor::rma.mv does for a single-level factor.</p>' : '');
       }
 
@@ -444,6 +452,7 @@
         sigma2_between: reml.sigma2Between,
         sigma2_within: reml.sigma2Within,
         sigma2_between_fixed: !!reml.betweenFixed,
+        variance_split_identified: !reml.splitNotIdentified,
         logLik: reml.logLik,
         shares_estimator: 'MoM',
         tau2_study: f.tau2_study,
