@@ -16,9 +16,16 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-pw = pytest.importorskip("playwright.sync_api")
 BROWSERS = {"chrome": ("chromium", {"channel": "chrome"}), "msedge": ("chromium", {"channel": "msedge"}),
             "webkit": ("webkit", {"executable_path": os.environ["PW_WEBKIT"]} if os.environ.get("PW_WEBKIT") else {})}
+
+
+@pytest.fixture(scope="module")
+def pw():
+    # Imported here, not at module level: a module-level importorskip skips the whole file at collection, so a
+    # folder whose only test file this is collects nothing and pytest exits 5 (run_pytest_folders.py fails).
+    # Here every browser test is collected and reported as skipped when Playwright for Python is not installed.
+    return pytest.importorskip("playwright.sync_api")
 
 
 @pytest.fixture(scope="module")
@@ -32,7 +39,7 @@ def served_root():
 
 
 @pytest.mark.parametrize("name", list(BROWSERS))
-def test_r_export_seed_in_browser(name, served_root):
+def test_r_export_seed_in_browser(name, pw, served_root):
     kind, kw = BROWSERS[name]
     with pw.sync_playwright() as p:
         try:
