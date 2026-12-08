@@ -626,8 +626,6 @@
         const final = cum.series[cum.series.length-1];
         parts.push(statCard("Final pooled", fmt(final.mu)+" ["+fmt(final.lo)+", "+fmt(final.hi)+"]"));
         parts.push(statCard("Final τ²", fmt(final.tau2,4)));
-        // The final step's 95% prediction interval (t_{k-1}), as the subgroup view shows for the overall pool.
-        parts.push(statCard("Final 95% prediction interval", final.piLo != null ? "["+fmt(final.piLo)+", "+fmt(final.piHi)+"]" : "— (needs ≥ 2 studies)"));
         svg = buildCumulativeSvg(state, cum);
         _lastResults = {
           _schema: "cumsub-results-v1",

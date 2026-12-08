@@ -59,7 +59,9 @@ const PAGES = [
   { app: "pubbias-tests", url: "/pubbias-tests/index.html", after: "Trim-and-fill adjusted 95% prediction interval:" },
   { app: "multiplicative-ma", url: "/multiplicative-ma/index.html", after: "95% prediction interval", prep: click("#btn-example") },
   { app: "rare-events-glmm", url: "/rare-events-glmm/index.html", after: "95% PI (OR; t, k" },
-  { app: "cumulative-subgroup", url: "/cumulative-subgroup/index.html", after: "95% prediction interval", prep: click("#btn-example") },
+  // The PI is on the subgroup view's overall pool; the cumulative view's summary cards are a frozen R-replay contract.
+  { app: "cumulative-subgroup", url: "/cumulative-subgroup/index.html", after: "95% prediction interval",
+    prep: seq(click("#btn-example"), async (p) => { await p.selectOption("#f-view", "subgroup"); }) },
   { app: "living-meta", url: "/living-meta/living-meta-complete.html#/project/demo/analysis", after: "95% prediction interval (t, k",
     prep: async (p) => { await p.getByRole("button", { name: "Run Analysis" }).click(); } },
 ];
