@@ -1443,7 +1443,7 @@ PSA Configuration:
 PSA Results:
   Mean Incremental Costs: ${this.currencyCode()} ${s.mean_incremental_costs?.toFixed(2) || '-'}
   Mean Incremental QALYs: ${s.mean_incremental_qalys?.toFixed(4) || '-'}
-  Mean ICER: ${this.currencyCode()} ${s.mean_icer?.toFixed(2) || '-'}
+  ICER (mean dC / mean dE): ${this.currencyCode()} ${s.mean_icer?.toFixed(2) || '-'}
 
 95% Credible Intervals:
   ICER Lower: ${this.currencyCode()} ${s.ci_lower_icer?.toFixed(2) || '-'}
