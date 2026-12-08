@@ -80,6 +80,7 @@ test('A6 NNT: the panel makes no claim of personalisation or effect modification
   const modal = String(p.run('__m2 ? __m2.innerHTML : ""'));
   assert.ok(modal.length > 0, 'the panel opened');
   assert.doesNotMatch(modal, /personali[sz]ed treatment effect prediction/i);
+  assert.doesNotMatch(modal, /Personali[sz]ed Risk/i, 'the button does not promise a personalised risk');
 });
 
 for (const bad of ['0', '100', '150', '-5', '', 'abc']) test(`A6 NNT: baseline risk "${bad}"% gives no NNT and says why`, () => {
