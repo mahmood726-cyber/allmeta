@@ -199,6 +199,8 @@
     var fe = logLikMu(0), lH1FE = fe.l, emuH1FE = fe.m;
     // smallest structural scale of the tau integrand (a loop: Math.min.apply has an engine argument-count limit)
     var SMALL = Infinity; for (var si = 0; si < k; si++) { var sa = Math.abs(sei[si]); if (sa < SMALL) SMALL = sa; }
+    // the tau prior scale is a structural scale too: with tauSD = 1e-30 all prior mass lies below a range set by the SEs
+    if (tauSD < SMALL) SMALL = tauSD;
     var lH0RE = _logIntTau(function (t) { return logLik0(t * t) + logPriorTau(t); }, TAU, null, SMALL).log;
     var re = _logIntTau(function (t) { return logLikMu(t * t).l + logPriorTau(t); }, TAU, function (t) { return logLikMu(t * t).m; }, SMALL);
     var lH1RE = re.log, emuH1RE = re.mean;
