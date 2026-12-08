@@ -5,7 +5,8 @@
  *
  * Measures: OR, RR, RD, PETO, AS, PHI, ZPHI, YUQ, YUY, PBIT, OR2DN, OR2DL (2x2 counts); IRR, IRD, IRSD (events and
  * person-time, two groups); MD, ROM, SMDH, SMD1, SMD1H, VR, CVR (means, SDs, n); COR, ZCOR (r, n); PR, PLN, PLO, PRZ,
- * PAS, PFT (events, n, one group); IR, IRLN, IRS, IRFT (events, person-time, one group). Independent of the conversion
+ * PAS, PFT (events, n, one group); IR, IRLN, IRS, IRFT (events, person-time, one group); SMD (Hedges' g from
+ * means, SDs, n); MNLN, CVLN, SDLN (mean, SD, n, one group; added in B8, checked against metafor 4.4.0 escalc). Independent of the conversion
  * table above: it neither reads nor changes it.
  *
  * Refusals: every input escalc rejects or scores as NA/Inf is refused here. Three cases escalc does score are refused
@@ -27,6 +28,7 @@
                       ["m2i", "Group 2 mean (m2i)"], ["sd2i", "Group 2 SD (sd2i)"], ["n2i", "Group 2 n (n2i)"]] },
     cor: { fields: [["ri", "Correlation (ri)"], ["ni", "Sample size (ni)"]] },
     prop: { fields: [["xi", "Events (xi)"], ["ni", "Sample size (ni)"]] },
+    single: { fields: [["mi", "Mean (mi)"], ["sdi", "SD (sdi)"], ["ni", "Sample size (ni)"]] },
     irate: { fields: [["xi", "Events (xi)"], ["ti", "Person-time (ti)"]] },
   };
   // use: the escalc arguments the measure needs, when not every field of its family (escalc ignores the others).
@@ -46,6 +48,7 @@
     IRR:   { fam: "rate",  label: "Log incidence rate ratio",        scale: "ln(IRR)", bt: "exp",  btScale: "IRR" },
     IRD:   { fam: "rate",  label: "Incidence rate difference",       scale: "IRD" },
     IRSD:  { fam: "rate",  label: "Square-root incidence rate difference", scale: "sqrt-rate diff.", add0: true },
+    SMD:   { fam: "means", label: "Standardised mean difference (Hedges' g; exact J; LS variance)", scale: "g" },
     MD:    { fam: "means", label: "Mean difference (unequal variances, vtype LS)", scale: "MD" },
     ROM:   { fam: "means", label: "Log ratio of means (bias-corrected, Lajeunesse 2015)", scale: "ln(ROM)", bt: "exp",  btScale: "ROM" },
     SMDH:  { fam: "means", label: "SMD, heteroscedastic (Bonett 2008; Hedges' J exact)", scale: "SMDH" },
@@ -63,6 +66,10 @@
     PRZ:   { fam: "prop",  label: "Probit proportion",               scale: "probit(p)", bt: "iprobit", btScale: "p" },
     PAS:   { fam: "prop",  label: "Arcsine square-root proportion",  scale: "asin(sqrt(p))", add0: true, bt: "iarcsin", btScale: "p" },
     PFT:   { fam: "prop",  label: "Freeman-Tukey double arcsine proportion", scale: "FT(p)", add0: true, bt: "ipft", btScale: "p (Miller inverse, ni)" },
+    MNLN:  { fam: "single", label: "Log mean", scale: "ln(mean)", bt: "exp", btScale: "mean" },
+    CVLN:  { fam: "single", label: "Log coefficient of variation (bias-corrected)", scale: "ln(CV)", bt: "exp", btScale: "CV" },
+    SDLN:  { fam: "single", label: "Log standard deviation (bias-corrected)", scale: "ln(SD)", bt: "exp", btScale: "SD",
+             use: ["sdi", "ni"] },
     IR:    { fam: "irate", label: "Incidence rate",                  scale: "rate" },
     IRLN:  { fam: "irate", label: "Log incidence rate",              scale: "ln(rate)", bt: "exp", btScale: "rate" },
     IRS:   { fam: "irate", label: "Square-root incidence rate",      scale: "sqrt(rate)", add0: true, bt: "isqrt", btScale: "rate" },
@@ -213,6 +220,12 @@
       var s1 = v.sd1i, s2 = v.sd2i, g1 = v.n1i, g2 = v.n2i;
       if (measure === "MD") {
         yi = v.m1i - v.m2i; vi = s1 * s1 / g1 + s2 * s2 / g2;
+      } else if (measure === "SMD") {
+        // escalc SMD: Hedges' g = J(n1 + n2 - 2) * (m1 - m2) / pooled SD; vtype LS: 1/n1 + 1/n2 + g^2 / (2 (n1 + n2)).
+        var Js = hedgesJ(g1 + g2 - 2);
+        var sp = Math.sqrt(((g1 - 1) * s1 * s1 + (g2 - 1) * s2 * s2) / (g1 + g2 - 2));
+        yi = Js * (v.m1i - v.m2i) / sp;
+        vi = 1 / g1 + 1 / g2 + yi * yi / (2 * (g1 + g2));
       } else if (measure === "ROM") {
         if (v.m1i === 0 || v.m2i === 0 || (v.m1i > 0) !== (v.m2i > 0))
           refuse("The ratio of means needs two non-zero means of the same sign.");
@@ -247,6 +260,17 @@
       if (r === 1 || r === -1) refuse("A correlation of exactly " + r + " has zero sampling variance (and an infinite z), so no interval exists.");
       if (measure === "COR") { yi = r; vi = (1 - r * r) * (1 - r * r) / (n - 1); }
       else { yi = Math.atanh(r); vi = 1 / (n - 3); }
+    } else if (M.fam === "single") {   // escalc MNLN, CVLN, SDLN (correct = TRUE)
+      var sm = v.mi, ss = v.sdi, sn = v.ni;
+      if (ss < 0) refuse("The standard deviation must not be negative.");
+      if (!(sn > 0)) refuse("The sample size must be greater than 0.");
+      if (!Number.isInteger(sn)) refuse("The sample size must be a whole number.");
+      if (measure !== "SDLN" && sm < 0) refuse("The mean must not be negative (escalc stops: a log mean needs a positive mean).");
+      if (measure === "MNLN") { yi = Math.log(sm); vi = ss * ss / (sn * sm * sm); }
+      else if (measure === "CVLN") {
+        yi = Math.log(ss / sm) + 1 / (2 * (sn - 1));
+        vi = 1 / (2 * (sn - 1)) + ss * ss / (sn * sm * sm);
+      } else { yi = Math.log(ss) + 1 / (2 * (sn - 1)); vi = 1 / (2 * (sn - 1)); }
     } else if (M.fam === "prop") {
       var x = v.xi, ni = v.ni;
       if (x > ni) refuse("The event count must not exceed the sample size.");
@@ -334,7 +358,7 @@
         '<span data-q="bt.ub" data-value="' + String(res.bt.ub) + '">' + esc(fmt(res.bt.ub)) + '</span>]</td></tr>';
     }
     el("esp-body").innerHTML = rows;
-    var add = M.fam === "means" || M.fam === "cor" ? "" : M.add0 ? "; no zero-cell correction (escalc add = 0 for this measure)" : "";
+    var add = M.fam === "means" || M.fam === "cor" || M.fam === "single" ? "" : M.add0 ? "; no zero-cell correction (escalc add = 0 for this measure)" : "";
     var msg = el("esp-msg");
     msg.className = "note";
     msg.innerHTML = "<strong>" + esc(M.label) + ":</strong> metafor::escalc(\"" + esc(res.measure) + "\") defaults" + esc(add) +
