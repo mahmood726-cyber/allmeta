@@ -755,9 +755,17 @@ function parseCSVAndLoad(text, fileName) {
     sd: ['sd', 'std', 'stdev', 'se', 'sei', 'stderr', 'standard_deviation']
   };
 
+  // Each column takes one role: a column already assigned (n_events as events) is not read again as another (N).
+  const taken = new Set();
   function findCol(aliases) {
+    const idx = findColAny(aliases);
+    if (idx !== -1) taken.add(idx);
+    return idx;
+  }
+  function findColAny(aliases) {
+    const free = h => !taken.has(h);
     for (const alias of aliases) {
-      const idx = rawHeaders.indexOf(alias);
+      const idx = rawHeaders.findIndex((h, i) => free(i) && h === alias);
       if (idx !== -1) return idx;
     }
     // Fallbacks: a header WORD equal to a name ("n_total", "events_ctrl", "sd (baseline)"), then a name of 4 or more
@@ -765,12 +773,12 @@ function parseCSVAndLoad(text, fileName) {
     // almost any header ("trial" and "arm_mean" contain r, "mean" contains n), so continuous files were read as binary
     // and N could come from the Mean column. Test: tests/csv_column_detect.test.js.
     for (const alias of aliases) {
-      const idx = rawHeaders.findIndex(h => h.split(/[^a-z0-9]+/).includes(alias));
+      const idx = rawHeaders.findIndex((h, i) => free(i) && h.split(/[^a-z0-9]+/).includes(alias));
       if (idx !== -1) return idx;
     }
     for (const alias of aliases) {
       if (alias.length < 4) continue;
-      const idx = rawHeaders.findIndex(h => h.includes(alias));
+      const idx = rawHeaders.findIndex((h, i) => free(i) && h.includes(alias));
       if (idx !== -1) return idx;
     }
     return -1;
