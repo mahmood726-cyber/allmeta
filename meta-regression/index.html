@@ -821,6 +821,14 @@
       render();
     }
 
+    // A label written back into the text box is quoted when it holds a separator or a quote, so
+    // parseStudies reads it as one field (e.g. "Smith, 2001" is not a decimal comma or an extra column).
+    function csvLabel(label) {
+      const t = String(label == null ? "" : label);
+      return /[,;\t"]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    }
+    window.__almCsvLabel = csvLabel;
+
     // ---- Shared MA bus (ma-studies-v1) — delegated to shared/ma-studies-v1.js ----
     function onBusLoad() {
       try {
@@ -828,7 +836,7 @@
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
         const lines = studies.map(s => {
           const mod = s.moderator == null ? "" : s.moderator;
-          return [s.label, s.est, s.se, mod].join(", ");
+          return [csvLabel(s.label), s.est, s.se, mod].join(", ");
         });
         document.getElementById("f-data").value = lines.join("\n");
         render();
@@ -935,7 +943,8 @@
             if (v != null && v !== '') { modVal = v; break; }
           }
         }
-        return r.study + ', ' + r.yi + ', ' + se + (modVal !== '' ? ', ' + modVal : '');
+        var label = window.__almCsvLabel ? window.__almCsvLabel(r.study) : r.study;
+        return label + ', ' + r.yi + ', ' + se + (modVal !== '' ? ', ' + modVal : '');
       });
       var ta = document.getElementById('f-data');
       if (!ta) return;
