@@ -247,7 +247,21 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         if (next === d) break;
         d = next;
       }
-      return d;
+      // Only a DOI ("10." + registrant code + "/" + suffix, DOI Handbook 2.2) counts: "NA", "-", "none" or a PMID
+      // in the DOI column are not DOIs and must not act as one (they would block merges as a "different DOI").
+      return /^10\.\d+(?:\.\d+)*\/\S/.test(d) ? d : "";
+    }
+
+    // Every DOI in a cell: exports sometimes hold two ("10.x/a; 10.x/b"). Split only where a new DOI starts, so
+    // a semicolon inside a DOI (SICI suffixes such as "...3.0.CO;2-E") is kept.
+    function normDOIs(s) {
+      if (!s) return [];
+      const out = [];
+      for (const part of String(s).split(/[;,|\s]+(?=(?:https?:\/\/|(?:dx\.|www\.)?doi|10\.\d))/i)) {
+        const d = normDOI(part);
+        if (d && !out.includes(d)) out.push(d);
+      }
+      return out;
     }
 
     function firstAuthorSurname(authors) {
@@ -377,20 +391,23 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const feats = records.map(r => ({
         titleN: normTitle(r.title),
         trig: trigrams(normTitle(r.title)),
-        doi: normDOI(r.doi),
+        dois: normDOIs(r.doi),
         surname: firstAuthorSurname(foldText(r.authors)),   // "Müller" matches "Muller"
         year: parseInt(r.year, 10) || NaN,
       }));
 
+      feats.forEach(f => { f.doi = f.dois.length ? f.dois[0] : ""; });
+      const sharesDoi = (a, b) => a.some(d => b.includes(d));
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < n; j++) {
           let dup = false;
+          const doiMatch = sharesDoi(feats[i].dois, feats[j].dois);
           // DOI exact match is strong evidence, but NOT on its own: a shared/erroneous
           // DOI (or a cross-criterion transitive chain — A~B by title, B~C by DOI) would
           // otherwise force-merge clearly different works and lose data. When both titles
           // are present, require a low title-similarity floor; a missing title trusts the
           // DOI alone. Floor ≤ the title threshold (DOI is the stronger signal).
-          if (feats[i].doi && feats[i].doi === feats[j].doi) {
+          if (doiMatch) {
             const bothTitled = feats[i].titleN && feats[j].titleN;
             dup = !bothTitled || jaccard(feats[i].trig, feats[j].trig) >= Math.min(0.30, threshold);
           } else {
@@ -408,7 +425,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
               if (ok) dup = true;
             }
           }
-          if (dup) edges.push([i, j, (feats[i].doi && feats[i].doi === feats[j].doi ? 2 : 0) + jaccard(feats[i].trig, feats[j].trig)]);
+          if (dup) edges.push([i, j, (doiMatch ? 2 : 0) + jaccard(feats[i].trig, feats[j].trig)]);
         }
       }
 
@@ -417,7 +434,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       // would happen transitively through a DOI-less record. Links are applied strongest first (DOI matches, then
       // title similarity descending; ties broken by record content, not input position), so a DOI-less copy joins
       // the cluster it matches best and the partition does not depend on the input order.
-      const key = i => [feats[i].doi, feats[i].titleN, feats[i].surname, feats[i].year, String(records[i].id)].join("\u0000");
+      const key = i => [feats[i].dois.join(" "), feats[i].titleN, feats[i].surname, feats[i].year, String(records[i].id)].join("\u0000");
       const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
       const ekey = e => [key(e[0]), key(e[1])].sort(cmpStr);
       edges.sort((e, f) => {
@@ -425,13 +442,14 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         const ke = ekey(e), kf = ekey(f);
         return cmpStr(ke[0], kf[0]) || cmpStr(ke[1], kf[1]);
       });
-      const clusterDoi = feats.map(f => f.doi);
+      // A cluster's DOIs: two clusters conflict when both have DOIs and share none.
+      const clusterDois = feats.map(f => f.dois.slice());
       for (const [i, j] of edges) {
         const ri = uf.find(i), rj = uf.find(j);
         if (ri === rj) continue;
-        if (clusterDoi[ri] && clusterDoi[rj] && clusterDoi[ri] !== clusterDoi[rj]) continue;
+        if (clusterDois[ri].length && clusterDois[rj].length && !sharesDoi(clusterDois[ri], clusterDois[rj])) continue;
         uf.union(i, j);
-        clusterDoi[uf.find(i)] = clusterDoi[ri] || clusterDoi[rj];
+        clusterDois[uf.find(i)] = [...new Set(clusterDois[ri].concat(clusterDois[rj]))];
       }
 
       // Group indices by root
