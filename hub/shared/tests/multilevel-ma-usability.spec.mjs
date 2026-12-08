@@ -127,6 +127,9 @@ test.describe(`${APP} usability`, () => {
     await page.goto(PAGE);
     await coreVisible(page);
     await page.evaluate(() => { document.getElementById('src').value = document.getElementById('src').value.replace('1, 0.35, 0.12', '1, 0.95, 0.12'); });
+    // Compare the focus and blur end states, not a frame of the button's 150 ms box-shadow transition: headless
+    // WebKit does not advance CSS transitions between these reads, so both reads returned the start value.
+    await page.locator('#btn-run').evaluate((e) => { e.style.transition = 'none'; });
     let tabsToRun = 0;
     while (tabsToRun < 25 && !(await page.evaluate(() => document.activeElement && document.activeElement.id === 'btn-run'))) { await page.keyboard.press('Tab'); tabsToRun++; }
     expect(tabsToRun).toBeLessThan(25);
