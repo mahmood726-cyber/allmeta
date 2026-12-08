@@ -50,7 +50,13 @@
     // literals ('0x1F' -> 31), so a pasted radix literal would be analysed instead of refused;
     // the same pattern is used by the meta-regression extras parser.
     const lines=document.getElementById('src').value.trim().split(/\r?\n/).filter(x=>x.trim());
-    return lines.map((line,i)=>{const a=line.split(',').map(x=>x.trim());if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
+    // Fields are split as the page's own parser does (index.html parseDetailed): a tab line on tabs,
+    // else ';', else ','; ';' and tab lines may use a decimal comma; a ',' line that looks like a
+    // decimal comma or a comma inside the study name is refused, never read as other numbers.
+    return lines.map((line,i)=>{const sep=line.includes('\t')?'\t':line.includes(';')?';':',';let a=line.split(sep).map(x=>x.trim());
+      if(sep!==',')a=a.map((x,j)=>j===1||j===2?x.replace(',','.'):x);
+      else if(a.length>=4&&((/^[-+]?\d+$/.test(a[1])&&DECIMAL.test(a[3]))||(/^\d+$/.test(a[2])&&/^\d+$/.test(a[3]))))throw Error(`Row ${i+1}: looks like a decimal comma or a comma inside the study name (use "." for decimals, or separate fields with ";")`);
+      if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
   }
   let result=null,source=null;
   node('h2','Cluster-robust inference and variance profiles',mount);
