@@ -134,7 +134,11 @@ A, B, -0.32, 0.08</textarea>
         // An integer, a bare comma and digits in the effect/SE region ("-0,32", "0,08", "1,200"):
         // a decimal comma or thousands separator, never a field break. Treatment codes ("1,2,...")
         // are fields 1-2 and are not inspected.
+        // A four-field row is a decimal comma only when its last comma breaks the row's own spacing
+        // ("A, B, -0,30"); "A,B,0,1" and "A,B,-3,1" are integer effect and SE.
+        const spaced = raw.length === 4 && /^\s/.test(raw[1]) && /^\s/.test(raw[2]);
         for (let j = 2; j + 1 < raw.length && !reason; j++) {
+          if (raw.length === 4 && !spaced) break;
           if (/^\s*[+-]?\d+$/.test(raw[j]) && /^\d+\s*$/.test(raw[j + 1]))
             reason = `"${raw[j].trim()},${raw[j + 1].trim()}" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator`;
         }
