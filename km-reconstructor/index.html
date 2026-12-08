@@ -114,7 +114,7 @@
       <label>
         <span>Survival scale</span>
         <select id="surv-scale" aria-label="Survival scale">
-          <option value="auto">Auto (percent if any value &gt; 1)</option>
+          <option value="auto">Auto (percent if any value &gt; 1.5)</option>
           <option value="1">Proportion 0..1</option>
           <option value="100">Percent 0..100</option>
         </select>
@@ -167,12 +167,15 @@
         return { t: p[0], s: p[1] };
       }).filter(Boolean);
     }
-    // One scale for the whole column (IPDfromKM maxy): percent if any value > 1, unless set explicitly.
+    // One scale for the whole column (IPDfromKM maxy), unless set explicitly. Auto: percent if any value is above 1.5.
+    // Not "above 1": a 0..1 curve digitised with overshoot (first point 1.002) was then divided by 100 and the page
+    // showed 199 events for R's 81 (b5_auto_scale.test.cjs). A percent curve has values far above 1.5; a 0..1 curve
+    // never does, and IPDfromKM (maxy = 1) drops its points above 1 as it always does.
     function curveScale(raw) {
       const sel = ((document.getElementById("surv-scale") || {}).value) || "auto";
       if (sel === "1") return 1;
       if (sel === "100") return 100;
-      return raw.some(p => p.s > 1) ? 100 : 1;
+      return raw.some(p => p.s > 1.5) ? 100 : 1;
     }
     function parseCurve(text) {
       const raw = parsePairsRaw(text), maxy = curveScale(raw);
