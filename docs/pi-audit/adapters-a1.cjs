@@ -16,7 +16,7 @@ module.exports = function (ctx) {
 
     'cumulative-subgroup': { kind: 'A1', input: 'label, est, se, year, group (two groups alternating)', method: 'PM',
       via: 'window.__almCumSubValidationRun(text, "subgroup"), window._almLastCumSub() overall_*; SE from the page\'s z CI',
-      note: 'the cumulative view shows a running RE series with no PI; the overall pooled estimate (subgroup view) carries the PI',
+      note: 'the cumulative view shows the final step PI in a summary card; the overall pooled estimate (subgroup view) carries the PI audited here',
       run(n, p) { const f = fx(n); p.g.__almCumSubValidationRun(lines(f, (y, s, v, i) => `S${i + 1}, ${y}, ${s}, ${2000 + i}, G${i % 2}`), 'subgroup');
         const r = p.g._almLastCumSub(); if (!r || r.k !== f.k || r.overall_mu == null) return { notRun: 'page refuses k=' + f.k };
         return { mu: r.overall_mu, se: (r.overall_hi - r.overall_lo) / (2 * Z), tau2: r.overall_tau2, piLo: r.overall_pi_lo, piHi: r.overall_pi_hi }; } },

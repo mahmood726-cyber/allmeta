@@ -149,7 +149,10 @@ function subgroupPlot(sub, title, user, check) {
 function cardsExpected(view, a) {
   const k = String(a.parsed.studies.length);
   if (!a.summary) return [['k', k]];
-  if (view === 'cumulative') { const f = a.cum.series[a.cum.series.length - 1]; return [['k', k], ['Final pooled', pooledText(f)], ['Final τ²', fmt(f.tau2, 4)]]; }
+  if (view === 'cumulative') { const f = a.cum.series[a.cum.series.length - 1];
+    // Final-step 95% prediction interval card (t, k-1 df); its value is the step PI already compared with R above.
+    return [['k', k], ['Final pooled', pooledText(f)], ['Final τ²', fmt(f.tau2, 4)],
+      ['Final 95% prediction interval', f.piLo != null ? '[' + fmt(f.piLo) + ', ' + fmt(f.piHi) + ']' : '— (needs ≥ 2 studies)']]; }
   const s = a.sub, o = s.overall, out = [['k', k], ['Groups', String(s.groups.length)], ['Overall pooled', pooledText(o)]];
   if (o.piLo != null) out.push(['95% prediction interval', '[' + fmt(o.piLo) + ', ' + fmt(o.piHi) + ']']);
   out.push(['Q_bw (df=' + s.df_bw + ')', fmt(s.Q_bw, 2) + ', p=' + fmt(s.pQ, 3)], ['I² diff', fmt(s.I2_bw, 1) + '%']);

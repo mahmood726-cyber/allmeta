@@ -38,7 +38,7 @@ function f10Violations() {
   if (JSON.stringify(Object.keys(r)) !== JSON.stringify(cum)) v.push('results keys ' + Object.keys(r).join(','));
   r.series.forEach((s, j) => { if (JSON.stringify(Object.keys(s)) !== JSON.stringify(ser)) v.push('series[' + j + '] keys ' + Object.keys(s).join(',')); });
   const cards = [...document.querySelectorAll('#stats-wrap .stat .k')].map(e => e.textContent);
-  if (JSON.stringify(cards) !== JSON.stringify(['k', 'Final pooled', 'Final τ²'])) v.push('cards ' + cards.join('|'));
+  if (JSON.stringify(cards) !== JSON.stringify(['k', 'Final pooled', 'Final τ²', 'Final 95% prediction interval'])) v.push('cards ' + cards.join('|'));
   const shown = document.getElementById('stats-wrap').textContent + ' ' + [...document.querySelectorAll('#svg-host svg text')].map(t => t.textContent).join(' ');
   if (/I²|I2|I\^2/.test(shown)) v.push('I2 shown');
   if (/\bp\s*[=<>]|p-value|pval/i.test(shown)) v.push('p-value shown');

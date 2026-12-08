@@ -27,9 +27,10 @@ def test_zero_effect_preserves_fit_and_explicit_null(probe):
     assert state["gIsNull"]
     assert r["Q_small"] == 0
     assert r["Q_resid"] == 0
-    # FE, RE, the RE 95% prediction interval (t, k-1 df; added on new/pi-fixes, docs/pi-audit) and the limit row
-    assert state["table"].count("<tr") == 4
-    assert "RE 95% prediction interval" in state["table"]
+    # FE, RE and limit rows only: the RE prediction interval is shown beside the table (#re-pi), never in it,
+    # because the table is the frozen metasens::limitmeta replay contract (validate/adapter.js).
+    assert state["table"].count("<tr") == 3
+    assert "prediction interval" not in state["table"]
     assert "<circle" in state["plot"]
     assert "NaN" not in state["plot"] + state["table"]
     assert "undefined" in state["diagnostics"]

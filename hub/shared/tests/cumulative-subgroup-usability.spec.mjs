@@ -23,7 +23,7 @@ const intersects = (a, b) => Math.min(a.right, b.right) > Math.max(a.left, b.lef
 test('U2: pooled-result cards are inside the first 1366 x 900 viewport', async ({ page }) => {
   await open(page, 1366, 900);
   const cards = await page.evaluate(() => [...document.querySelectorAll('#stats-wrap .stat')].map(c => { const r = c.getBoundingClientRect(); return { k: c.querySelector('.k').textContent, top: r.top, bottom: r.bottom }; }));
-  expect(cards.map(c => c.k)).toEqual(['k', 'Final pooled', 'Final τ²']);
+  expect(cards.map(c => c.k)).toEqual(['k', 'Final pooled', 'Final τ²', 'Final 95% prediction interval']);
   for (const c of cards) { expect(c.top, c.k).toBeGreaterThanOrEqual(0); expect(c.bottom, c.k).toBeLessThanOrEqual(900); }
 });
 
