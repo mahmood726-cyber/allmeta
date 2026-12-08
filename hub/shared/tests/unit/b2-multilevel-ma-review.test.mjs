@@ -170,3 +170,27 @@ test('extras parser: refuses the decimal-comma rows the page refuses, and reads 
   assert.equal(plusRows('A,0x1F,0.1\nA,2,0.1\nB,3,0.1').reason,
     'Row 1: need a study label, a finite effect and a positive standard error', 'existing refusal text unchanged');
 });
+
+// ---------------- 7. MoM comparison block with one study ----------------
+test('MoM block with one study: no HKSJ interval labelled t_0 (it used t_1) and no exported HKSJ limits', () => {
+  const h = harness(CASES.one_study), r = h.results, s = h.els.get('summary').innerHTML;
+  assert.doesNotMatch(s, /t<sub>0<\/sub>/, 'no t_0 interval');
+  assert.match(s, /HKSJ[^<]*<\/td><td colspan="2">not available/i, 'the row says the interval is not available');
+  assert.equal(r.mom_ci_lb_hk, null); assert.equal(r.mom_ci_ub_hk, null);
+  const ok = harness(CASES.default_example).results;
+  assert.ok(Number.isFinite(ok.mom_ci_lb_hk), 'kept with two or more studies');
+});
+
+// ---------------- 8. advantage over R at a boundary (closed form) ----------------
+// Equal sampling variances, between-study variance at its boundary 0: the REML within-study
+// variance has the closed form sum((y - mean)^2) / (k - 1) - v = 1.1455 exactly. metafor's
+// nlminb stops at 1.14549779 (P07 fixture, TODO P07-RPAR-01: relative error 1.9e-6); the page
+// reaches the closed form and a higher restricted log-likelihood.
+test('boundary case: page REML within-study variance equals the closed form to 1e-8 (metafor: 1.9e-6 off)', () => {
+  const h = harness('A, -1, 0.25\nA, 1, 0.25\nB, -0.9, 0.25\nB, 0.9, 0.25\nC, -1.1, 0.25\nC, 1.1, 0.25');
+  const r = h.results, y = [-1, 1, -0.9, 0.9, -1.1, 1.1];
+  const exact = y.reduce((a, v) => a + v * v, 0) / 5 - 0.0625;
+  assert.ok(Math.abs(r.sigma2_within - exact) / exact < 1e-8, `sigma2_within ${r.sigma2_within} vs closed form ${exact}`);
+  assert.ok(r.sigma2_between < 1e-10);
+  assert.ok(r.logLik >= -7.567107915772418, 'restricted log-likelihood not below metafor\'s');
+});
