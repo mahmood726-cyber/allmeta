@@ -473,6 +473,13 @@
       return t.length ? t : [lo,hi];
     }
 
+    // Enough decimals that adjacent ticks print differently (at least `min`, at most 12).
+    function tickDecimals(ticks, min) {
+      const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 0;
+      if (!(step > 0) || !Number.isFinite(step)) return min;
+      return Math.min(12, Math.max(min, Math.ceil(-Math.log10(step) - 1e-9)));
+    }
+
     function buildSvg(state, studies, fitted, axis) {
       const W=720, H=520, L=70, R=30, T=state.title?60:40, B=80;
       const plotW=W-L-R, plotH=H-T-B;
@@ -568,12 +575,12 @@
       const xTicks = niceTicks(xLo, xHi, 6);
       for (const t of xTicks) {
         p.push("<line x1=\""+x(t)+"\" y1=\""+axisY+"\" x2=\""+x(t)+"\" y2=\""+(axisY+4)+"\" stroke=\"#15181d\"/>");
-        p.push("<text x=\""+x(t)+"\" y=\""+(axisY+16)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">"+fmt(t,1)+"</text>");
+        p.push("<text x=\""+x(t)+"\" y=\""+(axisY+16)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#5c6470\">"+fmt(t,tickDecimals(xTicks,1))+"</text>");
       }
       const yTicks = niceTicks(yLo, yHi, 6);
       for (const t of yTicks) {
         p.push("<line x1=\""+L+"\" y1=\""+y(t)+"\" x2=\""+(L-4)+"\" y2=\""+y(t)+"\" stroke=\"#15181d\"/>");
-        p.push("<text x=\""+(L-8)+"\" y=\""+(y(t)+3)+"\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">"+fmt(t,2)+"</text>");
+        p.push("<text x=\""+(L-8)+"\" y=\""+(y(t)+3)+"\" text-anchor=\"end\" font-size=\"10\" fill=\"#5c6470\">"+fmt(t,tickDecimals(yTicks,2))+"</text>");
       }
       p.push("<text x=\""+(L+plotW/2)+"\" y=\""+(axisY+36)+"\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">"+escapeXml(state.modlabel || "Moderator")+"</text>");
       p.push("<text transform=\"translate("+(L-46)+","+(T+plotH/2)+") rotate(-90)\" text-anchor=\"middle\" font-size=\"11\" fill=\"#15181d\">"+escapeXml(state.effectlabel || "Effect")+"</text>");
