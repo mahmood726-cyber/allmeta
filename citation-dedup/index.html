@@ -102,7 +102,7 @@
 R002,Effects of SGLT2 inhibitor in heart failure patients,Smith J,2023,NEJM,10.1056/abc123
 R003,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet,10.1016/xyz
 R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-label="Citations"></textarea>
-          <span class="hint">CSV: first line headers optional. Case and punctuation in titles are normalized.</span>
+          <span class="hint">CSV: with a header row (it must have a <code>title</code> column) columns are matched by name in any order, so Rayyan/Zotero/Covidence exports work as-is; without one, columns are read in the order above. Case and punctuation in titles are normalized.</span>
         </label>
       </fieldset>
       <fieldset>
@@ -242,21 +242,52 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       }
       // CSV (RFC 4180): rows are split by csvRows(), which keeps a quoted line break inside its field
       const rows = csvRows(text);
+      // A first row with a recognised "title" column is a header: columns are then read BY NAME (any order, extra
+      // columns ignored), as R's synthesisr/revtools/ASySD readers do. Otherwise the positional layout applies.
+      const col = rows.length ? csvHeaderMap(rows[0]) : null;
+      const pos = { id: 0, title: 1, authors: 2, year: 3, journal: 4, doi: 5 };
+      const map = col || pos;
       const records = [];
-      for (let idx = 0; idx < rows.length; idx++) {
+      for (let idx = col ? 1 : 0; idx < rows.length; idx++) {
         const fields = rows[idx];
-        if (idx === 0 && /^(id|record_?id|title)\b/i.test(fields[0]) && fields.length > 1) continue; // skip header
-        while (fields.length < 6) fields.push("");
+        const f = k => (map[k] == null ? "" : fields[map[k]] || "");
         records.push({
-          id: fields[0] || `R${idx + 1}`,
-          title: fields[1] || "",
-          authors: fields[2] || "",
-          year: fields[3] || "",
-          journal: fields[4] || "",
-          doi: fields[5] || "",
+          id: f("id") || `R${records.length + 1}`,
+          title: f("title"),
+          authors: f("authors"),
+          year: f("year"),
+          journal: f("journal"),
+          doi: f("doi"),
         });
       }
       return records;
+    }
+
+    // Header synonyms used by common exports (Rayyan, Zotero, Covidence, EndNote/Mendeley CSV, Scopus, WoS tags).
+    // Earlier names win when several columns match the same field (e.g. Zotero's "Publication Year" over "Date").
+    const CSV_HEADER_ALIASES = {
+      id: ["id", "record_id", "recordid", "record id", "key", "ref id", "refid", "covidence #", "rec number"],
+      title: ["title", "article title", "document title", "primary title", "ti"],
+      authors: ["authors", "author", "author(s)", "author full names", "au"],
+      year: ["year", "publication year", "published year", "pub year", "publication_year", "py", "date", "publication date"],
+      journal: ["journal", "source title", "publication title", "journal/book", "secondary title", "source", "journal title", "so", "t2", "jo"],
+      doi: ["doi", "di"],
+    };
+    function csvHeaderMap(cells) {
+      const names = cells.map(c => c.toLowerCase().replace(/\s+/g, " ").trim());
+      if (!CSV_HEADER_ALIASES.title.some(a => names.includes(a))) {
+        // a header naming no title column but starting with an id column is still a header: read positionally
+        return /^(id|record_?id)$/.test(names[0]) && names.length > 1
+          ? { id: 0, title: 1, authors: 2, year: 3, journal: 4, doi: 5 } : null;
+      }
+      const map = {};
+      for (const [field, aliases] of Object.entries(CSV_HEADER_ALIASES)) {
+        for (const a of aliases) {
+          const k = names.indexOf(a);
+          if (k >= 0) { map[field] = k; break; }
+        }
+      }
+      return map;
     }
 
     // RFC 4180 reader: a field that STARTS with '"' is quoted and may hold commas, CR/LF and "" (an escaped quote);
