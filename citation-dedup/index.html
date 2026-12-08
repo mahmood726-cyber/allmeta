@@ -198,12 +198,32 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
               .trim();
     }
 
+    // DOIs are case-insensitive. Exports spell the same DOI many ways: resolver URLs (http/https, dx./www., or no
+    // scheme), "doi:"/"DOI " labels, percent-encoded "/" (%2F) from copied links, and trailing reference-list
+    // punctuation ("." "," ";" ":"); all reduce to the bare lower-case "10.xxxx/..." form. A trailing ")" or "]" is
+    // dropped only when unbalanced, so DOIs such as 10.1016/S0140-6736(20)30183-5 stay intact.
     function normDOI(s) {
       if (!s) return "";
-      return s.toLowerCase()
-              .replace(/^\s*https?:\/\/(dx\.)?doi\.org\//, "")
-              .replace(/^doi:\s*/, "")
-              .trim();
+      let d = String(s).trim();
+      if (/%[0-9a-f]{2}/i.test(d)) { try { d = decodeURIComponent(d); } catch (e) { /* keep as typed */ } }
+      d = d.toLowerCase();
+      let prev;
+      do {
+        prev = d;
+        d = d.replace(/^\s+/, "")
+             .replace(/^(?:https?:\/\/)?(?:dx\.|www\.)?doi\.org\//, "")
+             .replace(/^doi\s*:\s*/, "")
+             .replace(/^doi\s+(?=10\.)/, "");
+      } while (d !== prev);
+      for (;;) {
+        const t = d.replace(/[\s.,;:]+$/, "");
+        const close = t.slice(-1), open = close === ")" ? "(" : close === "]" ? "[" : "";
+        const unbalanced = open && t.split(open).length - 1 < t.split(close).length - 1;
+        const next = unbalanced ? t.slice(0, -1) : t;
+        if (next === d) break;
+        d = next;
+      }
+      return d;
     }
 
     function firstAuthorSurname(authors) {
