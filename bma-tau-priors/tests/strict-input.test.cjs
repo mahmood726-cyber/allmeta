@@ -67,3 +67,11 @@ test('valid point-decimal input gives exactly the engine result on the rows as w
     if (rows[0].length===2) assert.equal(rc[0].label, 'Study 1');
   }
 });
+test('the page parser runs on its own and reads the hero example exactly (hero-sweep contract)', () => {
+  // hub/shared/tests/hero-sweep.{test.cjs,spec.mjs} extract `function parse(text)` alone and run it on
+  // the attached hero example; a parser that leans on page-scope constants dies with ReferenceError.
+  const {cases, contract}=require('../../hub/shared/tests/hero-sweep-contract.cjs');
+  const r=contract(cases.find(c => c.app==='bma-tau-priors'));
+  assert.ok(r.actual.length>0);
+  assert.deepEqual(r.actual, r.expected);
+});
