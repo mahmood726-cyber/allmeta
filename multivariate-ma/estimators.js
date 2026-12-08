@@ -321,9 +321,23 @@
     var vc = fitVC(rows);
     if (vc.status === "ok") { out.estimators.VC = block(rows, vc.G, vc.mu, vc.C, zc, mvE); out.estimators.VC.negeigen = vc.negeigen; out.estimators.VC.floored = vc.floored; out.estimators.VC.niter = vc.niter; out.estimators.VC.converged = vc.converged; }
     else out.estimators.VC = vc;
+    // g_floor_active: mvmeta's absolute floor set at least one eigenvalue of this G (numbers unchanged; flag only).
+    ["MM", "VC"].forEach(function (m) { if (out.estimators[m].status === "ok") out.estimators[m].g_floor_active = out.estimators[m].floored > 0; });
+    out.g_floor_active = !!(out.estimators.MM.g_floor_active || out.estimators.VC.g_floor_active);
     out.resid = residuals(rows, fit.G, fit.mu, fit.muVcov);
     if (c) out.unitScale = c.slice();
     return out;
+  }
+
+  // The visible note when mvmeta's floor is active for a shown MM or VC fit ("" when it is not). The floor is kept as
+  // mvmeta applies it (tests/estimators.cjs P1-1); this only says that it decided G.
+  var FLOOR_NAMES = { MM: "method of moments (MM)", VC: "variance components (VC)" };
+  function floorNote(result) {
+    var on = !result || !result.estimators ? [] : ["MM", "VC"].filter(function (m) { var e = result.estimators[m]; return e && e.status === "ok" && e.g_floor_active === true; });
+    if (!on.length) return "";
+    return "Note: the between-study covariance G of the " + on.map(function (m) { return FLOOR_NAMES[m]; }).join(" and the ") + " fit" + (on.length > 1 ? "s" : "") +
+      " was floored at sqrt(machine epsilon) (about 1.49e-8), as mvmeta does (eigenvalues raised to the floor: " + on.map(function (m) { return m + " " + result.estimators[m].floored; }).join(", ") + "). This floor is in absolute units of the outcomes, so at very small outcome scales the " + on.join(" and ") +
+      " between-study covariance (and every number that depends on it) is dominated by the floor rather than by the data. Rescale the outcomes (for example to larger units) or use REML or ML, which are not floored.";
   }
 
   // R script reproducing every number of the panel (data literal; mvmeta, mixmeta, metafor). The REML and ML
@@ -339,6 +353,8 @@
     return [
       "# multivariate-ma: estimators (REML, ML, MM, VC), BLUPs, random-effect deviations and residuals",
       "# R >= 4.6 with mvmeta, mixmeta, metafor. Level " + num(level) + "%.",
+      "# g_floor_active: " + (result.g_floor_active ? "TRUE" : "FALSE") + "  (TRUE when mvmeta's sqrt(.Machine$double.eps) eigenvalue floor raised an eigenvalue of the MM or VC between-study covariance)",
+      result.g_floor_active ? "# " + floorNote(result) : null,
       "library(mvmeta); library(mixmeta); library(metafor)",
       "y1 <- " + col(function (r) { return num(r.y[0]); }), "v1 <- " + col(function (r) { return num(r.v[0]); }),
       "y2 <- " + col(function (r) { return num(r.y[1]); }), "v2 <- " + col(function (r) { return num(r.v[1]); }),
@@ -394,7 +410,7 @@
     return s;
   }
 
-  var api = { compute: compute, rScript: rScript, describe: describe, _eigFloor: eigFloor, _fitML: fitML, _fitMM: fitMM, _fitVC: fitVC, _mlObj: mlObj };
+  var api = { compute: compute, rScript: rScript, describe: describe, floorNote: floorNote, _eigFloor: eigFloor, _fitML: fitML, _fitMM: fitMM, _fitVC: fitVC, _mlObj: mlObj };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMvEstimators = api;
 })(typeof window !== "undefined" ? window : globalThis);

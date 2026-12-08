@@ -22,7 +22,7 @@
   function clear() { ["est-g-body", "est-mu-body", "est-blup-body", "est-res-body"].forEach(function (id) { el(id).innerHTML = ""; }); }
   function note(m, e) { return window.AlmMvEstimators.describe(m, e); }
   function render() {
-    var status = el("est-status"); clear(); state.result = null;
+    var status = el("est-status"), fnote = el("est-floor-note"); clear(); state.result = null; fnote.textContent = ""; fnote.hidden = true;
     var parsed = state.parsed, f = state.fit;
     if (!parsed || !f) { status.textContent = "No fitted model (enter at least two complete studies)."; el("est-level").removeAttribute("aria-invalid"); return; }
     var inp = el("est-level"), r = window.AlmMvEstimators.compute(parsed.rows, f, inp.value);
@@ -31,6 +31,7 @@
     state.result = r;
     var o = parsed.outcomes, lv = String(r.level);
     status.textContent = "k = " + r.k + " studies; level " + lv + "%.";
+    fnote.textContent = window.AlmMvEstimators.floorNote(r); fnote.hidden = fnote.textContent === "";
     Array.prototype.forEach.call(document.querySelectorAll(".est-lv"), function (s) { s.textContent = lv; });
     var gb = el("est-g-body"), mb = el("est-mu-body");
     ["REML", "ML", "MM", "VC"].forEach(function (m) {
