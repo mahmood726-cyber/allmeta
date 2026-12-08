@@ -102,3 +102,12 @@ test('Shared-bus load: study labels with a comma and a number are kept, not refu
   assert.deepEqual(h.studies.map(s => [s.est, s.se, s.x]), LABELLED.map(s => [s.est, s.se, s.moderator]));
 });
 
+// ---------------- parser: separator choice ----------------
+test('A ";" inside a quoted label does not switch a comma-separated line to ";" fields', () => {
+  const h = harness();
+  h.run('"Smith; Jones 2001", 0.1, 0.1, 1\nB, 0.2, 0.1, 2\nC, 0.3, 0.12, 3\nD, 0.25, 0.11, 4');
+  assert.equal(h.studies.length, 4, h.warnings);
+  assert.equal(h.studies[0].label, 'Smith; Jones 2001');
+  assert.deepEqual([h.studies[0].est, h.studies[0].se, h.studies[0].x], [0.1, 0.1, 1]);
+});
+
