@@ -61138,12 +61138,16 @@ function ipdBuildRValidationScript() {
     L.push('suppressPackageStartupMessages(library(metafor))');
     L.push('cat("metafor version used by this run:", as.character(packageVersion("metafor")), "\\n")');
     L.push('cat(R.version.string, "\\n\\n")');
-    L.push('tol <- 1e-6   # |page - R| <= tol * max(1, |R|)');
-    L.push('ctrl <- list(threshold = 1e-12, maxiter = 1000)   # tight REML/ML convergence, so iteration noise is not compared');
-    L.push('ctrl_pm <- list(tol = 1e-12, maxiter = 1000)       # tight Paule-Mandel root (default uniroot tol moves tau2 by ~5e-7)');
+    // Review of PR #794: the tolerance was 1e-6 * max(1, |R|), an absolute 1e-6 below 1, so on an outcome in small
+    // units (tau2 ~ 1e-9) a wrong page value still printed MATCH. Each comparison is now relative to the scale of the
+    // data it belongs to (s = sqrt(mean(vi)) for estimates, SEs and PI limits, s^2 for tau2, 1 for I2 in %), and the R
+    // fits converge to that scale (thresholds x s^2), so the check is the same in any unit.
+    L.push('tol <- 1e-6   # |page - R| <= tol * max(scale, |R|); scale = sqrt(mean(vi)) for estimates, SEs, PIs; mean(vi) for tau2; 1 for I2 (%)');
+    L.push('ctrl_for <- function(vi) list(threshold = 1e-12 * mean(vi), maxiter = 1000)   # REML/ML converged to the scale of the data');
+    L.push('ctrl_pm_for <- function(vi) list(tol = 1e-12 * mean(vi), maxiter = 1000)      # Paule-Mandel root likewise (default uniroot tol is absolute)');
     L.push('n_cmp <- 0; n_bad <- 0');
-    L.push('cmp <- function(label, page, r) {');
-    L.push('  d <- abs(page - r); ok <- is.finite(d) && d <= tol * max(1, abs(r))');
+    L.push('cmp <- function(label, page, r, scale = 1) {');
+    L.push('  d <- abs(page - r); ok <- is.finite(d) && d <= tol * max(scale, abs(r))');
     L.push('  n_cmp <<- n_cmp + 1; if (!ok) n_bad <<- n_bad + 1');
     L.push('  cat(sprintf("%-34s page %18.12g   R %18.12g   |diff| %9.2e   %s\\n", label, page, r, d, if (ok) "MATCH" else "MISMATCH"))');
     L.push('}');
@@ -61171,6 +61175,7 @@ function ipdBuildRValidationScript() {
         L.push('# yi and vi exactly as the page uses them (BENCHMARK_DATASETS.bcg: yi, sei^2; rounded values of metafor::dat.bcg)');
         L.push('bcg_yi <- ' + vec(y));
         L.push('bcg_vi <- ' + vec(v));
+        L.push('bcg_s <- sqrt(mean(bcg_vi)); ctrl <- ctrl_for(bcg_vi); ctrl_pm <- ctrl_pm_for(bcg_vi)');
         L.push('bcg_fe <- rma(yi = bcg_yi, vi = bcg_vi, method = "FE")');
         L.push('bcg_dl <- rma(yi = bcg_yi, vi = bcg_vi, method = "DL", test = "t")');
         L.push('bcg_reml <- rma(yi = bcg_yi, vi = bcg_vi, method = "REML", test = "t", control = ctrl)');
@@ -61179,16 +61184,16 @@ function ipdBuildRValidationScript() {
         L.push('bcg_hksj <- rma(yi = bcg_yi, vi = bcg_vi, method = "DL", test = "knha")');
         [['FE', 'bcg_fe'], ['DL', 'bcg_dl'], ['REML', 'bcg_reml'], ['PM', 'bcg_pm'], ['SJ', 'bcg_sj'], ['HKSJ', 'bcg_hksj']].forEach(function (m) {
             var lab = m[0] === 'HKSJ' ? 'DL+HKSJ' : m[0], o = r[m[0]];
-            L.push('cmp("BCG ' + lab + ' pooled", ' + num(o.pooled) + ', as.numeric(coef(' + m[1] + ')))');
-            L.push('cmp("BCG ' + lab + ' SE", ' + num(o.se) + ', ' + m[1] + '$se)');
-            if (m[0] !== 'FE') L.push('cmp("BCG ' + lab + ' tau2", ' + num(o.tau2) + ', ' + m[1] + '$tau2)');
+            L.push('cmp("BCG ' + lab + ' pooled", ' + num(o.pooled) + ', as.numeric(coef(' + m[1] + ')), bcg_s)');
+            L.push('cmp("BCG ' + lab + ' SE", ' + num(o.se) + ', ' + m[1] + '$se, bcg_s)');
+            if (m[0] !== 'FE') L.push('cmp("BCG ' + lab + ' tau2", ' + num(o.tau2) + ', ' + m[1] + '$tau2, bcg_s^2)');
             L.push('cmp("BCG ' + lab + ' I2 (%)", ' + num(o.I2) + ', ' + m[1] + '$I2)');
         });
         [['DL', 'bcg_dl'], ['REML', 'bcg_reml'], ['HKSJ', 'bcg_hksj']].forEach(function (m) {
             var lab = m[0] === 'HKSJ' ? 'DL+HKSJ' : m[0], nm = m[1] + '_pi';
             L.push(nm + ' <- predict(' + m[1] + ', level = 95)   # t, k - 1 df');
-            L.push('cmp("BCG ' + lab + ' PI lower (t, k-1)", ' + num(pi[m[0]].lower) + ', ' + nm + '$pi.lb)');
-            L.push('cmp("BCG ' + lab + ' PI upper (t, k-1)", ' + num(pi[m[0]].upper) + ', ' + nm + '$pi.ub)');
+            L.push('cmp("BCG ' + lab + ' PI lower (t, k-1)", ' + num(pi[m[0]].lower) + ', ' + nm + '$pi.lb, bcg_s)');
+            L.push('cmp("BCG ' + lab + ' PI upper (t, k-1)", ' + num(pi[m[0]].upper) + ', ' + nm + '$pi.ub, bcg_s)');
         });
         L.push('');
     } else {
@@ -61222,6 +61227,7 @@ function ipdBuildRValidationScript() {
         L.push('cur_yi <- ' + vec(st.map(function (s) { return s.effect; })));
         L.push('cur_vi <- ' + vec(st.map(function (s) { return s.variance; })));
         L.push('cur_level <- ' + num(level));
+        L.push('cur_s <- sqrt(mean(cur_vi)); ctrl <- ctrl_for(cur_vi); ctrl_pm <- ctrl_pm_for(cur_vi)');
         L.push('cur_fit <- rma(yi = cur_yi, vi = cur_vi, method = "' + method + '", test = "t", level = 100 * cur_level' +
             ((method === 'REML' || method === 'ML') ? ', control = ctrl' : (method === 'PM' ? ', control = ctrl_pm' : '')) + ')');
         L.push('cur_k <- cur_fit$k; cur_mu <- as.numeric(coef(cur_fit)); cur_se <- cur_fit$se');
@@ -61232,20 +61238,20 @@ function ipdBuildRValidationScript() {
             L.push('cur_adhoc <- rma(yi = cur_yi, vi = cur_vi, method = "' + method + '", test = "adhoc"' +
                 ((method === 'REML' || method === 'ML') ? ', control = ctrl' : (method === 'PM' ? ', control = ctrl_pm' : '')) +
                 ')   # metafor\'s own Knapp-Hartung SE with the same max(1, q) floor');
-            L.push('cmp("Analysis SE, metafor adhoc", ' + num(res.pooled.se) + ', cur_adhoc$se)');
+            L.push('cmp("Analysis SE, metafor adhoc", ' + num(res.pooled.se) + ', cur_adhoc$se, cur_s)');
         }
-        L.push('cmp("Analysis pooled", ' + num(p.pooled) + ', cur_mu)');
-        L.push('cmp("Analysis SE", ' + num(p.se) + ', cur_se)');
-        if (method !== 'FE') L.push('cmp("Analysis tau2", ' + num(p.tau2) + ', cur_fit$tau2)');
+        L.push('cmp("Analysis pooled", ' + num(p.pooled) + ', cur_mu, cur_s)');
+        L.push('cmp("Analysis SE", ' + num(p.se) + ', cur_se, cur_s)');
+        if (method !== 'FE') L.push('cmp("Analysis tau2", ' + num(p.tau2) + ', cur_fit$tau2, cur_s^2)');
         if (method !== 'FE' && res.pi && Number.isFinite(res.pi.lower)) {
             L.push('cur_h <- qt(1 - (1 - cur_level) / 2, cur_k - 1) * sqrt(cur_fit$tau2 + cur_se^2)   # t, k - 1 df');
-            L.push('cmp("Analysis PI lower (t, k-1)", ' + num(res.pi.lower) + ', cur_mu - cur_h)');
-            L.push('cmp("Analysis PI upper (t, k-1)", ' + num(res.pi.upper) + ', cur_mu + cur_h)');
+            L.push('cmp("Analysis PI lower (t, k-1)", ' + num(res.pi.lower) + ', cur_mu - cur_h, cur_s)');
+            L.push('cmp("Analysis PI upper (t, k-1)", ' + num(res.pi.upper) + ', cur_mu + cur_h, cur_s)');
             L.push('cat(sprintf("R_PI_CURRENT %.15g %.15g\\n", cur_mu - cur_h, cur_mu + cur_h))');
             if (!hksj) {
                 L.push('cur_pi <- predict(cur_fit, level = 100 * cur_level)   # metafor\'s own t-based PI, same fit');
-                L.push('cmp("Analysis PI lower, predict()", ' + num(res.pi.lower) + ', cur_pi$pi.lb)');
-                L.push('cmp("Analysis PI upper, predict()", ' + num(res.pi.upper) + ', cur_pi$pi.ub)');
+                L.push('cmp("Analysis PI lower, predict()", ' + num(res.pi.lower) + ', cur_pi$pi.lb, cur_s)');
+                L.push('cmp("Analysis PI upper, predict()", ' + num(res.pi.upper) + ', cur_pi$pi.ub, cur_s)');
             }
         } else {
             L.push('cat("The page reports no prediction interval for this analysis (fixed effect), so none is compared.\\n")');
