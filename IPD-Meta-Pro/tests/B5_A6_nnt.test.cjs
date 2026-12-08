@@ -116,3 +116,37 @@ test('A6 NNT: live R reproduces the committed reference', { skip: R_SKIP }, () =
     assert.equal(c.nnt, REF.cases[i].nnt);
   });
 });
+
+// Continuous outcome (mean difference). The panel called P(MD > 0) the "probability of benefit", although which
+// direction is better depends on the outcome (lower blood pressure, higher score), and it graded the effect as
+// "Large Effect" / "Minimal Effect" and recommended treatment from |MD| > 0.8 / 0.2 in the outcome's raw units, so the
+// same trial data in mmHg and in cmHg got opposite verdicts. Requirements: the probability is labelled by direction
+// (P(MD > 0)), and the grade and recommendation do not change with the outcome's unit.
+function contRows(scale) {
+  const out = []; let s = 7;
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (const [st, d] of [['A', 1], ['B', 3], ['C', 0.2], ['D', 2]])
+    for (let i = 0; i < 30; i++) {
+      const t = i % 2;
+      out.push({ study: st, treatment: t, event: scale * Math.round((10 + d * t + 3 * (rnd() + rnd() + rnd() - 1.5)) * 100) / 100, time: 1 });
+    }
+  return out;
+}
+function contPanel(scale) {
+  const p = page();
+  p.run('confirm = function () { return true; }');
+  p.analyse(contRows(scale), 'continuous');
+  const html = rendered(p, '20');
+  const badge = (html.match(/class="badge[^"]*"[^>]*>\s*([^<]*?)\s*</) || [])[1];
+  const rec = (html.match(/<p style="margin:0;color:var\(--text-secondary\);">([^<]*)<\/p>/) || [])[1];
+  return { html, badge, rec, md: p.run('APP.results.pooled.pooled') };
+}
+test('A6 continuous: grade and recommendation do not depend on the outcome unit; probability labelled by direction', () => {
+  const a = contPanel(1), b = contPanel(0.1);
+  assert.ok(near(b.md, a.md * 0.1, 1e-9), 'the MD rescales with the unit: ' + a.md + ' / ' + b.md);
+  assert.ok(a.badge !== undefined && a.rec !== undefined, 'grade and recommendation found');
+  assert.equal(b.badge, a.badge, 'grade in unit x1 vs x0.1');
+  assert.equal(b.rec, a.rec, 'recommendation in unit x1 vs x0.1');
+  assert.doesNotMatch(a.html, /Prob\. of Benefit/, 'no direction is known for a mean difference');
+  assert.match(a.html, /P\(MD &gt; 0\)|P\(MD > 0\)/, 'the probability says which direction it is');
+});
