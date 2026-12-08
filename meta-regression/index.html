@@ -203,7 +203,15 @@
       // B2/B5: split on ',' or tab outside double quotes; a line with ';' is split on ';' and its
       // numeric fields may use a decimal comma. A quoted label may contain commas and numbers.
       function splitFields(line) {
-        const semi = line.indexOf(";") >= 0;
+        // ';' decides the separator only outside double quotes ("Smith; Jones", 0.1, ... is a comma line).
+        let semi = false;
+        for (let c = 0, inQ = false, atStart = true; c < line.length && !semi; c++) {
+          const ch = line[c];
+          if (inQ) { if (ch === '"') { if (line[c + 1] === '"') c++; else inQ = false; } continue; }
+          if (ch === '"' && atStart) { inQ = true; continue; }
+          if (ch === ";") semi = true;
+          atStart = ch === "," || ch === "\t" || (atStart && /\s/.test(ch));
+        }
         const sep = semi ? /;/ : /[,\t]/;
         const out = []; let cur = "", quoted = false, inQ = false;
         // CSV rule: a double quote opens quoting only at the start of a field ("" inside is one
