@@ -58,4 +58,8 @@ def test_defaults_unchanged():
     # the page shows them as 6.74 and 2.70 (R integrate(): 6.738859, 2.698955 -- robma-parity.spec.mjs).
     a, b = run({}), run({"muSD": 1, "tauSD": 1, "priors": [0.25, 0.25, 0.25, 0.25]})
     assert a == b
-    assert a["bfEffect"] == 6.738856332915744 and a["bfHetero"] == 2.69895320685472, a
+    # A11 (#757) moved the tau integrals to log tau, which changes these doubles in the last few bits
+    # (bfEffect 6.738856332915744 -> ...534, rel 3e-14). The defaults themselves are unchanged (a == b above);
+    # 1e-12 relative still catches any change of the default priors, which moves the BFs at the 1e-2 level.
+    assert math.isclose(a["bfEffect"], 6.738856332915744, rel_tol=1e-12, abs_tol=0), a
+    assert math.isclose(a["bfHetero"], 2.69895320685472, rel_tol=1e-12, abs_tol=0), a
