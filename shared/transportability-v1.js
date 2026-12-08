@@ -75,7 +75,34 @@
     return (lo + hi) / 2;
   }
 
+  // Unit invariance: the fit is computed on effects and SEs divided by u, the power of two nearest the largest SE,
+  // and every effect-scale result is multiplied back by u (tau2 by u^2). Division by a power of two is exact, so
+  // effects and SEs x s give the x1 results x s, whatever s. (The tau2 bracket [0, 2^60] and the 2x2 normal
+  // equations were in the data's units: from x1e9 on tau2 was "not resolved", at x1e+-150 the design "singular".)
   function transport(input) {
+    input = input || {};
+    var rows = input.studies, maxSe = 0;
+    if (Array.isArray(rows)) for (var i = 0; i < rows.length; i++) if (rows[i] && rows[i].se > maxSe && rows[i].se < Infinity) maxSe = rows[i].se;
+    var e = maxSe > 0 ? Math.round(Math.log2(maxSe)) : 0;
+    if (e === 0 || !isFinite(e)) return transportFit(input);
+    // Only finite numbers are rescaled: anything else reaches the validation below unchanged (null must not become 0).
+    var down = function (v) { return Number.isFinite(v) ? v * Math.pow(2, -e) : v; }, up = function (v) { return v * Math.pow(2, e); };
+    var scaled = Object.assign({}, input, { studies: rows.map(function (r) {
+      return r ? Object.assign({}, r, { est: down(r.est), se: down(r.se) }) : r;
+    }) });
+    var res = transportFit(scaled);
+    if (!res.ok) return res;
+    var pt = function (o) { return { x: o.x, est: up(o.est), se: up(o.se), ciLo: up(o.ciLo), ciHi: up(o.ciHi) }; };
+    res.tau2 = up(up(res.tau2));
+    res.slope = Object.assign({}, res.slope, { est: up(res.slope.est), se: up(res.slope.se), ciLo: up(res.slope.ciLo), ciHi: up(res.slope.ciHi) });
+    res.atTrialMean = pt(res.atTrialMean);
+    res.transported = pt(res.transported);
+    res.shift = up(res.shift);
+    res.sensitivity = { biasToNull: up(res.sensitivity.biasToNull), significant: res.sensitivity.significant };
+    return res;
+  }
+
+  function transportFit(input) {
     input = input || {};
     var rows = input.studies;
     if (!Array.isArray(rows)) return { ok: false, error: "studies must be an array" };
