@@ -83,3 +83,34 @@ for (const s of [1e-5, 1e-100, 1e100, 1e150]) {
     near(a.logLik, b.logLik - 10 * Math.log(s), 1e-6 * Math.abs(a.logLik), 'ML logLik');
   });
 }
+
+// ---- independent metafor reference (b2-review-reference.R / .json) ------------------------
+// rma.mv's nlminb stops at about 1e-6 relative in G on flat surfaces, so the checks are: the page reaches at least
+// metafor's (RE)ML logLik (and not more than 1e-9 above it), means within 1e-5 SE, SEs within 1e-5 relative,
+// between-study variances within 1e-5 of max(tau2, mean within-study variance). FE means and Q are closed form: 1e-12.
+const RREF = require('./b2-review-reference.json');
+for (const s of RREF.sets) {
+  test(`B2 review metafor reference: ${s.name} (k = ${s.data.y1.length}) REML, ML, FE means and Cochran Q`, () => {
+    const d = s.data, rows = d.y1.map((_, i) => ({ y: [d.y1[i], d.y2[i]], v: [d.v1[i], d.v2[i]], cov: d.cv[i] }));
+    const f = fitRows(rows), est = EST.compute(rows, f, 95), inf = INF.compute(rows, f, 95);
+    assert.equal(est.status, 'ok'); assert.equal(inf.status, 'ok');
+    const vbar = [0, 1].map(j => rows.reduce((t, r) => t + r.v[j], 0) / rows.length);
+    const check = (label, fit, R) => {
+      assert.ok(fit.ll >= R.logLik - 1e-10 && fit.ll <= R.logLik + 1e-9, `${label} logLik ${fit.ll} versus metafor ${R.logLik}`);
+      for (let j = 0; j < 2; j++) {
+        near(fit.mu[j], R.mu[j], 1e-5 * R.se[j], `${label} mu[${j}]`); rel(fit.se[j], R.se[j], 1e-5, `${label} se[${j}]`);
+        near(fit.G[j][j], R.tau2[j], 1e-5 * Math.max(R.tau2[j], vbar[j]), `${label} tau2[${j}]`);
+      }
+    };
+    if (s.REML.status === 'ok') check('REML', { ll: f.logLik, mu: f.mu, se: f.muSE, G: f.G }, s.REML);
+    else {
+      // advantage: metafor's nlminb does not converge here (outcome scale x0.002); the page fits, at a stationary point
+      assert.equal(s.name, 'k12_small'); assert.match(s.REML.error, /did not achieve convergence/);
+      assert.equal(f.diagnostic.verdict, 'interior maximum'); assert.ok(f.optimizer.polish.maxAbsScore < 1e-6, 'REML score at the fit');
+    }
+    const ml = est.estimators.ML;
+    check('ML', { ll: ml.logLik, mu: ml.mu, se: ml.se, G: ml.G }, s.ML);
+    for (let j = 0; j < 2; j++) { rel(inf.fe.mu[j], s.FE.mu[j], 1e-12, `FE mu[${j}]`); rel(inf.fe.se[j], s.FE.se[j], 1e-12, `FE se[${j}]`); }
+    for (let j = 0; j < 3; j++) rel(inf.het.Q[j], s.Q[j], 1e-12, `Q[${j}]`);
+  });
+}
