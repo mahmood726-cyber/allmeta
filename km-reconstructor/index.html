@@ -349,6 +349,11 @@
             throw new Error("at-risk numbers must be 0 or more (time " + risk[i].t + ": " + (risk[i].raw != null ? risk[i].raw : risk[i].n) + ")");
           if (i > 0 && risk[i].n > risk[i - 1].n) throw new Error("at-risk numbers must not rise over time (time " + risk[i].t + ": " + risk[i].n + " after " + risk[i - 1].n + ")");
         }
+        // Guyot: an impossible reported total is refused. IPDfromKM accepts it and returns, e.g., 45 events for
+        // tot.events -50 and 130 for 500 from a cohort of 200 (one-row table); the heuristic clamps it to [0, N].
+        if (method !== "heuristic" && Number.isFinite(te) && (te < 0 || te > risk[0].n))
+          throw new Error("the reported total of events (" + te + ") must be between 0 and the cohort at the first at-risk time (" +
+            risk[0].n + " at time " + risk[0].t + ")");
         if (method === "heuristic") {
           if (curve.length < 2) throw new Error("at least 2 curve points are required");
           ipd = reconstruct(curve, risk, Number.isFinite(te) ? te : NaN).ipd;
