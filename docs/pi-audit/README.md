@@ -124,8 +124,10 @@ forest-plot does. pubbias-tests shows the PI of its trim-and-fill fit, on k + k0
 pool is a pool of G subgroups, so its PI (for a new subgroup) uses t with G - 1 df.
 
 Still open: the mapriors R-check panel's z-based "frequentist predictive interval" (needs a t
-quantile on the page and a matching R line; not a one-place change); cumulative-subgroup's running
-series (each step's PI is computed but only the final step's is displayed); the Pairwise Pro copies
+quantile on the page and a matching R line; not a one-place change); cumulative-subgroup's cumulative
+view (each step's PI is computed and compared with metafor in the corpus replay, but none is displayed:
+its summary cards and page text are a frozen R-replay contract, so showing one needs a contract change;
+the subgroup view shows the overall PI); the Pairwise Pro copies
 under `Pairwiseai/e156-submission/` and `Pairwiseai/_archive/` (submission record / archives, not
 edited, although `Pairwiseai/index.html` links the e156-submission pages).
 
