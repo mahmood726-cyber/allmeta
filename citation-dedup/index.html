@@ -151,7 +151,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     </section>
   </main>
   <footer>
-    Title normalisation: remove HTML/JATS markup and entities, fold accents to ASCII (<code>Ménière</code> = <code>Meniere</code>; also applied to the first-author surname), lowercase, strip punctuation and hyphens, collapse whitespace, drop stopwords (<code>a/an/the/of/in/on/for/and/or/to/with/at/by</code>). Similarity: Jaccard on character trigrams (n=3) over the normalised title. <strong>Behaviourally verified:</strong> DOI-variant merging, title near-duplicate merging, distinct-paper separation, the year-tolerance and same-author guards, and the normalisation/Jaccard primitives are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/citation-dedup-behavior.spec.mjs</code>).
+    Title normalisation: remove HTML/JATS markup and entities, fold accents to ASCII (<code>Ménière</code> = <code>Meniere</code>; also applied to the first-author surname), lowercase, strip punctuation and hyphens, collapse whitespace, drop stopwords (<code>a/an/the/of/in/on/for/and/or/to/with/at/by</code>). Similarity: Jaccard on character trigrams (n=3) over the normalised title. Records with two <em>different</em> DOIs (after DOI normalisation) are never put in one cluster, even through a DOI-less copy: co-publications and errata stay separate records. <strong>Behaviourally verified:</strong> DOI-variant merging, title near-duplicate merging, distinct-paper separation, the year-tolerance and same-author guards, and the normalisation/Jaccard primitives are pinned by deterministic constructed-oracle tests (<code>hub/shared/tests/citation-dedup-behavior.spec.mjs</code>).
   </footer>
   <script>
     // Minimal toast helper for inline status notifications.
@@ -373,6 +373,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     function dedup(records, threshold, yearTol, requireAuthor) {
       const n = records.length;
       const uf = new UF(n);
+      const edges = [];   // candidate duplicate links, applied strongest-first below
       const feats = records.map(r => ({
         titleN: normTitle(r.title),
         trig: trigrams(normTitle(r.title)),
@@ -407,8 +408,30 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
               if (ok) dup = true;
             }
           }
-          if (dup) uf.union(i, j);
+          if (dup) edges.push([i, j, (feats[i].doi && feats[i].doi === feats[j].doi ? 2 : 0) + jaccard(feats[i].trig, feats[j].trig)]);
         }
+      }
+
+      // Two different DOIs identify two registered publications (co-publications, errata, ...), so a cluster may hold
+      // at most one distinct DOI: a link that would join clusters with different DOIs is skipped -- also when it
+      // would happen transitively through a DOI-less record. Links are applied strongest first (DOI matches, then
+      // title similarity descending; ties broken by record content, not input position), so a DOI-less copy joins
+      // the cluster it matches best and the partition does not depend on the input order.
+      const key = i => [feats[i].doi, feats[i].titleN, feats[i].surname, feats[i].year, String(records[i].id)].join("\u0000");
+      const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+      const ekey = e => [key(e[0]), key(e[1])].sort(cmpStr);
+      edges.sort((e, f) => {
+        if (f[2] !== e[2]) return f[2] - e[2];
+        const ke = ekey(e), kf = ekey(f);
+        return cmpStr(ke[0], kf[0]) || cmpStr(ke[1], kf[1]);
+      });
+      const clusterDoi = feats.map(f => f.doi);
+      for (const [i, j] of edges) {
+        const ri = uf.find(i), rj = uf.find(j);
+        if (ri === rj) continue;
+        if (clusterDoi[ri] && clusterDoi[rj] && clusterDoi[ri] !== clusterDoi[rj]) continue;
+        uf.union(i, j);
+        clusterDoi[uf.find(i)] = clusterDoi[ri] || clusterDoi[rj];
       }
 
       // Group indices by root
