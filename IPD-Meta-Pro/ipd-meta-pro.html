@@ -64914,17 +64914,9 @@ const IndividualRiskPredictor = {
             return { level: 'Potential Harm', color: 'danger' };
 
         } else {
-
-            const absEffect = Math.abs(effect);
-
-            if (absEffect > 0.8) return { level: 'Large Effect', color: 'success' };
-
-            if (absEffect > 0.5) return { level: 'Moderate Effect', color: 'info' };
-
-            if (absEffect > 0.2) return { level: 'Small Effect', color: 'info' };
-
-            return { level: 'Minimal Effect', color: 'warning' };
-
+            // Review of PR #770: |MD| > 0.8 / 0.5 / 0.2 in the outcome's raw units graded the same data "Large" in one
+            // unit and "Minimal" in another. A difference has no unit-free size grade here.
+            return { level: 'Not graded: the size of a difference depends on the outcome and its unit', color: 'info' };
         }
 
     },
@@ -64954,21 +64946,7 @@ const IndividualRiskPredictor = {
             }
 
         } else {
-
-            if (Math.abs(effect) > 0.5 && probBenefit > 0.8) {
-
-                return 'Treatment shows substantial effect. Recommend treatment consideration.';
-
-            } else if (Math.abs(effect) > 0.2) {
-
-                return 'Moderate effect observed. Shared decision-making recommended.';
-
-            } else {
-
-                return 'Effect size is small. Individual patient values should guide decision.';
-
-            }
-
+            return 'Compare the pooled difference and its prediction interval with the minimal important difference for this outcome; which direction is better depends on the outcome.';
         }
 
     },
@@ -65186,7 +65164,7 @@ function runRiskPrediction() {
 
                     <div style="font-size:2rem;font-weight:bold;">${(result.probabilityOfBenefit * 100).toFixed(0)}%</div>
 
-                    <div style="font-size:0.8rem;opacity:0.8;">Prob. of Benefit</div>
+                    <div style="font-size:0.8rem;opacity:0.8;">${isLogScale ? 'Prob. of Benefit (ratio &lt; 1)' : 'P(' + result.measure + ' &gt; 0)'}</div>
 
                 </div>
 
