@@ -21,7 +21,10 @@ const DEFAULT_POOLED = '0.313'; // MoM pooled estimate of the bundled example
 function watch(page) {
   const w = { external: [], errors: [] };
   page.on('request', (r) => { if (!LOCAL.test(r.url())) w.external.push(r.url()); });
-  page.on('pageerror', (e) => w.errors.push(e.message));
+  // WebKit reports a refused file:// fetch ("Fetch API cannot load file:///.../glossary.json due to access control
+  // checks") as a page error even though tooltips.js catches the rejection and falls back. Only that exact message
+  // for a local file is ignored; any other page error, and any network request, still fails the test.
+  page.on('pageerror', (e) => { if (!/^(Fetch API cannot load )?(file:)?\/\/\/?\S*\.json due to access control checks\.$/.test(e.message)) w.errors.push(e.message); });
   return w;
 }
 async function shown(page) {
