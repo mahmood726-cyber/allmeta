@@ -25,3 +25,23 @@ test('no ICER when the mean incremental QALY is 0', () => {
   const s = new PSAEngine().computeSummary([100, 300], [0.1, -0.1], [1000, -3000], {});
   assert.equal(s.mean_icer, null);
 });
+
+// Independent review of #847: the cards beside the ratio-of-means ICER were titled "95% CI Lower/Upper" but hold the
+// 2.5th/97.5th percentiles of the per-draw ICERs (fixture: -191,088 and 282,279 around 39,677), which is no interval
+// for the ICER shown. They must say what they are, on both pages and in the text report.
+test('the per-draw ICER percentiles are not labelled as a 95% CI of the ICER', () => {
+  const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+  const root = path.join(__dirname, '..');
+  for (const f of ['index.html', 'Submission/index.html']) {
+    const html = fs.readFileSync(path.join(root, f), 'utf8');
+    for (const id of ['psa-ci-lower', 'psa-ci-upper']) {
+      const m = html.match(new RegExp('<div class="summary-card-label"[^>]*>([^<]*)</div>\\s*<div class="summary-card-value" id="' + id + '"'));
+      assert.ok(m, f + ' ' + id);
+      assert.match(m[1], /per-draw ICER/i, f + ' ' + id + ': ' + m[1]);
+      assert.doesNotMatch(m[1], /CI/, f + ' ' + id + ': ' + m[1]);
+    }
+    assert.doesNotMatch(html, />Mean ICER</, f + ' still says Mean ICER');
+  }
+  const app = fs.readFileSync(path.join(root, 'src/ui/app.js'), 'utf8');
+  assert.doesNotMatch(app, /ICER Lower:|ICER Upper:/, 'text report still calls the per-draw percentiles ICER Lower/Upper');
+});
