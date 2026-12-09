@@ -1,0 +1,22 @@
+name: ff-check-m781
+# Temporary check branch: run this PR's browser specs in Firefox on PR+main. Not for merging.
+on:
+  push:
+    branches: [claude/b2-781-firefox-check]
+jobs:
+  firefox:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: hub/shared/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox
+      - run: npx playwright test -c playwright.three-browsers.config.mjs b2-personalised-te-hero.spec.mjs --project=firefox --reporter=line
