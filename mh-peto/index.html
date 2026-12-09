@@ -649,7 +649,7 @@ StudyE, 4, 600, 10, 600</textarea>
       _syncingAxis = true;
       try {
         document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
-          if (input.dataset.edge === 'log') input.checked = measure !== 'RD';
+          if (input.dataset.edge === 'log') { input.checked = measure !== 'RD'; input.disabled = measure === 'RD'; }
           else input.value = '';
           input.dispatchEvent(new Event('change'));
         });
@@ -1294,9 +1294,21 @@ StudyE, 4, 600, 10, 600</textarea>
       ],
       onChange: function (state) {
         _axisState = state;
+        // RD has no log scale: the box must not stay checked while the plot is linear (Codex second opinion on
+        // #772; e.g. an autosaved or scripted check under RD). It is unchecked and disabled.
+        if (!_syncingAxis && document.getElementById('measure').value === 'RD' && state && state.xLog) { enforceRdLogBox(); return; }
         if (!_syncingAxis) run();
       },
     });
+    function enforceRdLogBox() {
+      var rd = document.getElementById('measure').value === 'RD';
+      Array.prototype.forEach.call(document.getElementById('alm-axis-mount').querySelectorAll('input'), function (input) {
+        if (input.dataset.edge !== 'log') return;
+        input.disabled = rd;
+        if (rd && input.checked) { input.checked = false; input.dispatchEvent(new Event('change')); }
+      });
+    }
+    enforceRdLogBox();
 
     window.alm.resultsExport({
       target: '#alm-export-mount',
