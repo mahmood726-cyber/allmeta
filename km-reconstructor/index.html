@@ -184,10 +184,19 @@
       String(text == null ? "" : text).split(/\r?\n/).forEach((line, i) => {
         const l = line.trim();
         if (!l || l[0] === "#") return;
-        const f = /[;\t]/.test(l)
+        // ";" or a tab separates columns whose decimals may be commas. A tab after a comma ("0,<TAB>1", a comma-
+        // separated file with tab padding) is not a decimal comma: when the ";"/tab reading is not two numbers and
+        // the comma/space reading is, the comma reading is taken (the base page read it so; Codex #762).
+        const asNum = (f) => f.map(x => NUM.test(x) ? parseFloat(x) : NaN);
+        const commaSplit = () => l.split(/[,\s]+/).filter(Boolean);
+        let f = /[;\t]/.test(l)
           ? l.split(/\s*[;\t]\s*/).filter(x => x !== "").map(x => /^[-+]?\d*,\d+%?$/.test(x) ? x.replace(",", ".") : x)
-          : l.split(/[,\s]+/).filter(Boolean);
-        const v = f.map(x => NUM.test(x) ? parseFloat(x) : NaN);
+          : commaSplit();
+        if (!/;/.test(l) && /\t/.test(l) && !(f.length === 2 && asNum(f).every(Number.isFinite))) {
+          const g = commaSplit();
+          if (g.length === 2 && asNum(g).every(Number.isFinite)) f = g;
+        }
+        const v = asNum(f);
         if (!v.some(Number.isFinite)) return;
         if (v.length !== 2 || !v.every(Number.isFinite))
           throw new Error(what + " line " + (i + 1) + " (\"" + l + "\") is not two numbers: write it as \"time, value\" with a " +
@@ -306,8 +315,12 @@
 
     // K-M estimate from IPD, with survival::survfit's default 95% pointwise limits (conf.type "log", Greenwood variance
     // of log S: lo/hi = S exp(-/+ z sqrt(sum d / (n (n - d)))), hi capped at 1, both undefined (NaN) where S = 0).
-    function kmFromIPD(ipd) {
-      if (!ipd.length) return [];
+    // Times are first merged as survfit does (timefix = TRUE, survival::aeqSurv): reconstructed times 2e-10 apart
+    // otherwise split one risk set, and the median CI was "2.0 to not reached" where R's is "not reached" (Codex #830).
+    function kmFromIPD(ipd0) {
+      if (!ipd0.length) return [];
+      const tf = window.AlmKmCompare ? AlmKmCompare.timefix(ipd0.map(r => r.time)) : ipd0.map(r => r.time);
+      const ipd = ipd0.map((r, i) => ({ time: tf[i], event: r.event }));
       const Z = 1.959963984540054;               // qnorm(0.975)
       const times = [...new Set(ipd.map(r => r.time))].sort((a, b) => a - b);
       let s = 1, v = 0;
@@ -386,9 +399,9 @@
           if (risk[i].raw != null && !Number.isInteger(risk[i].raw))
             throw new Error("at-risk numbers must be whole numbers of patients (time " + risk[i].t + ": " + risk[i].raw + "); with \";\" " +
               "or a tab between the columns a comma is read as a decimal comma, so write counts without thousands separators");
-          // Two different counts at one time ("0, 100" and "0, 80") cannot both be the table; the sort kept
-          // whichever came first and the reconstruction used it silently (Codex #826). Repeats of the same
-          // count are harmless.
+          // Two different counts at one time ("0, 100" and "0, 50") cannot both be the table; the sort kept
+          // whichever came last and the reconstruction used it silently (N = 50; Codex #762/#826). Repeats of the
+          // same count are harmless.
           if (i > 0 && risk[i].t === risk[i - 1].t && risk[i].n !== risk[i - 1].n)
             throw new Error("the at-risk table gives two different numbers at time " + risk[i].t + " (" + risk[i - 1].n + " and " + risk[i].n + "); keep one");
           if (i > 0 && risk[i].n > risk[i - 1].n) throw new Error("at-risk numbers must not rise over time (time " + risk[i].t + ": " + risk[i].n + " after " + risk[i - 1].n + ")");
@@ -498,7 +511,9 @@
       out.textContent = (c.estimable
         ? "Hazard ratio, arm 2 vs arm 1: " + c.hr.toFixed(3) + " (95% CI " + c.lo.toFixed(3) + " to " + c.hi.toFixed(3) + "); log HR " +
           c.beta.toFixed(3) + " (SE " + c.se.toFixed(3) + "), Wald p " + p4(c.waldP) + ". "
-        : (r.cox.events && lr.observed[0] && lr.observed[1]
+        : (c.notConverged
+          ? "Hazard ratio not reported: the Cox iteration did not converge to a finite estimate (coxph's criterion, 20 iterations). "
+          : r.cox.events && lr.observed[0] && lr.observed[1]
           ? "Hazard ratio not estimable: the arms' events do not overlap in time (complete separation; coxph's coefficient is infinite and it warns so). "
           : "Hazard ratio not estimable: one arm has no events (coxph's coefficient is infinite). ")) +
         "Score test (survreport's \"Logrank test p-value\"): p " + p4(c.scoreP) + ". Log-rank (survdiff): chi-square " +
