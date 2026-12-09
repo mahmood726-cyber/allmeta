@@ -8,9 +8,13 @@
 // example an observed mean of 5.6 from 50 patients was a red "Prior-Data Conflict" (tail probability < 0.01%),
 // whereas its prior-predictive p is about 0.13.
 // R oracle (real Rscript): continuous -- metafor rma(REML) on the same studies gives map_mu and map_var, s^2 is the
-// mean of the study SD^2 (the page's convention), then pnorm/dnorm; binary -- the page's map_mu/map_var on the logit
-// scale with s^2 / N = 1 / (N p (1 - p)) at the observed rate, then pnorm/dnorm. The vague component (Box measure)
-// is taken from the page, so this test does not depend on how the vague component is chosen.
+// mean of the study SD^2 (the page's convention), then pnorm/dnorm. Binary (Codex/agy review of #841): the observed
+// rate times N is an event count x, and its prior predictive is the logit-normal binomial
+// P(X = k) = integral of dbinom(k, N, plogis(t)) dnorm(t, map_mu, sqrt(map_var)) dt (RBesT preddist for a binary MAP),
+// computed in R with integrate(); tail probability = min(1, 2 min(P(X <= x), P(X >= x))), Box measure from the
+// predictive pmfs under the MAP and the vague component, standardized residual (x - E X) / SD X, MAP weight from the
+// pmfs. A variance at the observed rate depended on the observation and was non-monotone (0/5 at p = 0.5 was green).
+// The MAP and vague parameters are taken from the page, so this test does not depend on how they are derived.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), os = require('os'), assert = require('assert');
 const { spawnSync } = require('child_process');
@@ -54,14 +58,21 @@ const check = (name, fn) => { try { fn(); pass++; console.log('PASS ' + name); }
 const UC = [[5.2, 2.1, 121], [4.8, 2.3, 123], [5.5, 1.9, 149], [5.1, 2.0, 112], [4.9, 2.2, 189], [5.3, 1.8, 158]];
 const CROHN = [[15, 80], [22, 120], [18, 95], [25, 150], [12, 70], [30, 175], [20, 110], [28, 160]];
 // [name, type, observed, new N]
+const FOUR50 = [[50, 100], [50, 100], [50, 100], [50, 100]];
 const CASES = [['C1 UC, observed 5.6, N 50', 'continuous', 5.6, 50], ['C2 UC, observed 4.2, N 30', 'continuous', 4.2, 30],
   ['C3 UC, observed 5.2, N 400', 'continuous', 5.2, 400], ['C4 UC, observed 6.5, N 100', 'continuous', 6.5, 100],
   ['B1 Crohn, observed 0.25, N 50', 'binary', 0.25, 50], ['B2 Crohn, observed 0.10, N 80', 'binary', 0.10, 80],
-  ['B3 Crohn, observed 0.40, N 60', 'binary', 0.40, 60]];
+  ['B3 Crohn, observed 0.40, N 60', 'binary', 0.40, 60],
+  ['B4 Crohn, observed 1 of 5 (Codex: 0.037% two-sided)', 'binary', 1, 5],
+  ['B5 four trials of 50/100, observed 0.10, N 20', 'binary', 0.10, 20, FOUR50],
+  ['B6 four trials of 50/100, observed 0.01 (0 of 20)', 'binary', 0.01, 20, FOUR50],
+  ['B7 four trials of 50/100, observed 0 of 5 (was green)', 'binary', 0.01, 5, FOUR50],
+  ['B8 Crohn, observed 0.002, N 500 (rare)', 'binary', 0.002, 500],
+  ['B9 Crohn, observed 0.30, N 2000', 'binary', 0.30, 2000]];
 
-function pageRun(type, obs, N) {
+function pageRun(type, obs, N, data) {
   const a = load({ endpointType: type, engineMode: 'quick', wSlider: '20', confLevel: '0.95', pdcObserved: String(obs), pdcNewN: String(N) });
-  a.sandbox.__data = type === 'binary' ? CROHN.map(([events, n], i) => ({ trial: 'S' + i, events, n, rate: events / n }))
+  a.sandbox.__data = type === 'binary' ? (data || CROHN).map(([events, n], i) => ({ trial: 'S' + i, events, n, rate: events / n }))
     : UC.map(([mean, sd, n], i) => ({ trial: 'S' + i, mean, sd, n }));
   a.run('studies = __data; mapResult = ' + (type === 'binary' ? 'deriveMAPBinary' : 'deriveMAPContinuous') + '(0.8, 0.95); runPDC();');
   const html = a.run("document.getElementById('pdcContent').innerHTML");
@@ -72,7 +83,7 @@ function pageRun(type, obs, N) {
     resid: cell('Standardized Residual'), postw: cell('Posterior MAP Weight') / 100 };
 }
 
-const runs = CASES.map(([name, type, obs, N]) => pageRun(type, obs, N));
+const runs = CASES.map(([name, type, obs, N, data]) => pageRun(type, obs, N, data));
 const rCode = ['suppressPackageStartupMessages(library(metafor))',
   'uc <- rbind(' + UC.map(r => 'c(' + r.join(',') + ')').join(',') + ')',
   'f <- rma(uc[,1], uc[,2]^2 / uc[,3], method = "REML", control = list(threshold = 1e-12, maxiter = 1000))',
@@ -80,14 +91,17 @@ const rCode = ['suppressPackageStartupMessages(library(metafor))',
   'out <- function(nm, y, m, v, s2n, vm, vv, w) { V <- v + s2n; Vv <- vv + s2n',
   '  box <- -2 * (dnorm(y, m, sqrt(V), log = TRUE) - dnorm(y, vm, sqrt(Vv), log = TRUE))',
   '  lm <- w * dnorm(y, m, sqrt(V)); lv <- (1 - w) * dnorm(y, vm, sqrt(Vv))',
-  '  cat(nm, sprintf("%.17g", c(2 * pnorm(-abs(y - m) / sqrt(V)), box, (y - m) / sqrt(V), lm / (lm + lv))), "\\n") }'];
+  '  cat(nm, sprintf("%.17g", c(2 * pnorm(-abs(y - m) / sqrt(V)), box, (y - m) / sqrt(V), lm / (lm + lv))), "\\n") }',
+  'pmf <- function(k, n, m, s) integrate(function(t) dbinom(k, n, plogis(t)) * dnorm(t, m, s), -Inf, Inf, rel.tol = 1e-12, abs.tol = 0, subdivisions = 2000L)$value',
+  'bout <- function(nm, x, n, m, v, vm, vv, w) { P <- sapply(0:n, pmf, n = n, m = m, s = sqrt(v)); P <- P / sum(P)',
+  '  le <- sum(P[1:(x + 1)]); ge <- sum(P[(x + 1):(n + 1)]); tail <- min(1, 2 * min(le, ge))',
+  '  E <- sum(0:n * P); SD <- sqrt(sum((0:n - E)^2 * P)); pv <- pmf(x, n, vm, sqrt(vv))',
+  '  box <- -2 * (log(P[x + 1]) - log(pv)); lm <- w * P[x + 1]; lv <- (1 - w) * pv',
+  '  cat(nm, sprintf("%.17g", c(tail, box, (x - E) / SD, lm / (lm + lv))), "\\n") }'];
 CASES.forEach(([name, type, obs, N], i) => {
   const r = runs[i].r, vv = r.vague_se * r.vague_se;
   if (type === 'continuous') rCode.push(`out("c${i}", ${obs}, uc_mu, uc_var, uc_s2 / ${N}, ${r.vague_mu}, ${vv}, ${r.w})`);
-  else {
-    const p = Math.max(0.01, Math.min(0.99, obs)), y = Math.log(Math.max(0.001, Math.min(0.999, obs)) / (1 - Math.max(0.001, Math.min(0.999, obs))));
-    rCode.push(`out("c${i}", ${y}, ${r.map_mu}, ${r.map_var}, 1 / (${N} * ${p} * (1 - ${p})), ${r.vague_mu}, ${vv}, ${r.w})`);
-  }
+  else rCode.push(`bout("c${i}", ${Math.round(obs * N)}, ${N}, ${r.map_mu}, ${r.map_var}, ${r.vague_mu}, 100, ${r.w})`);
 });
 const rf = path.join(os.tmpdir(), 'mapriors_pdc_' + process.pid + '.R');
 fs.writeFileSync(rf, rCode.join('\n'));
@@ -107,5 +121,10 @@ CASES.forEach(([name], i) => check(name + ': tail probability, Box measure, Baye
   if (p.light !== light) bad.push('light page ' + p.light + ' R ' + light);
   assert.ok(!bad.length, bad.join('; '));
 }));
+// agy review of #841: the check must be monotone in the observation (0/20 is farther from 50% than 2/20).
+check('B5/B6 a farther observation is never less in conflict (monotone tail probability)', () => {
+  const b5 = runs[CASES.findIndex(c => c[0].startsWith('B5'))], b6 = runs[CASES.findIndex(c => c[0].startsWith('B6'))];
+  assert.ok(b6.tail <= b5.tail, '0/20 tail ' + b6.tail + ' vs 2/20 tail ' + b5.tail);
+});
 console.log(pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);
