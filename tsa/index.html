@@ -78,6 +78,7 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/sequential-ma.js"></script>
 </head>
 <body>
@@ -267,12 +268,8 @@
         const se = Math.sqrt(1/sw);
         if (model !== "DL") { out.push({ label: s.label, est: s.est, se: s.se, cumInfo: sw, cumMu: mu, cumSE: se, z: mu / se }); continue; }
         const k = out.length + 1;
-        let tau2 = 0;
-        if (k > 1) {
-          let Q = 0;
-          for (let i = 0; i < k; i++) { const t = studies[i]; Q += (t.est - mu) * (t.est - mu) / t.v; }
-          tau2 = Math.max(0, (Q - (k - 1)) / (sw - sw2 / sw));
-        }
+        const so = studies.slice(0, k);
+        const tau2 = window.AlmMaCore.tau2DL(so.map(t => t.est), so.map(t => t.v));
         let rw = 0, rwy = 0;
         for (let i = 0; i < k; i++) { const wi = 1 / (studies[i].v + tau2); rw += wi; rwy += wi * studies[i].est; }
         const muR = rwy / rw, seR = Math.sqrt(1 / rw);
