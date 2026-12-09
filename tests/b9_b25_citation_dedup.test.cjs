@@ -201,3 +201,22 @@ test("(e) 'VAN DER LEE, Jan' and 'VAN DER HAM, Peter' with the same title stay a
     { id: "R2", title: "Treatment outcomes", authors: "van der Lee, Jan", year: "2020", doi: "" },
   ], 0.85, 0, "yes").length, 1);
 });
+
+// Codex review of #752 @98e3399f: with ALL-CAPS given names too ("VAN DER LEE, JAN A") the text after the comma looks
+// like a Vancouver author ("JAN A"), so the 3-capital last word "LEE" was dropped as initials: both "VAN DER LEE" and
+// "VAN DER HAM" became "van der" and two different papers merged (R2 silently dropped). A surname is never cut down
+// to particles alone.
+test("(e) all-caps compound surname with all-caps given names keeps its last word", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("VAN DER LEE, JAN A"), "van der lee");
+  assert.strictEqual(s("VAN DER HAM, PETER A"), "van der ham");
+  assert.strictEqual(s("DE LA PAZ, MARIA J"), "de la paz");
+  assert.strictEqual(s("VAN DER LEE J, PELL V"), "van der lee");   // plain Vancouver still drops the initials
+  assert.strictEqual(s("INGRAM O, PELL V"), "ingram");
+  const dedup = vm.runInContext("dedup", p.ctx);
+  assert.strictEqual(dedup([
+    { id: "R1", title: "Treatment outcomes", authors: "VAN DER LEE, JAN A", year: "2020", doi: "" },
+    { id: "R2", title: "Treatment outcomes", authors: "VAN DER HAM, PETER A", year: "2020", doi: "" },
+  ], 0.85, 0, "yes").length, 2);
+});
