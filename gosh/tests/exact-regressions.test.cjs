@@ -86,3 +86,14 @@ test('A10 review: selected effects that cancel still pool exactly (R: weighted.m
   const w=E.createEngine([3e12,-3e12,2,5e9],[1,1,0.5,1],'FE').fit(7);
   assert.ok(Math.abs(w[0]-8/6)<=1e-15,`weighted ${w[0]}`);
 });
+test('A10 review round 2: cancellation inside swy and in the DL weights',()=>{
+  // FE: about c = 0 the sum 1e17 + 4*2 - 1e17 lost the 8 and gave 0; exact answer 8/6.
+  // metafor 4.4 rma(c(1e17,2,-1e17), c(1,.25,1), method="FE") gives 2 here.
+  const fe=E.createEngine([1e17,2,-1e17],[1,0.5,1],'FE').fit(7);
+  assert.ok(Math.abs(fe[0]-4/3)<=4e-16,`FE ${fe[0]}`);
+  // DL: studies 7e14 and -7e14 (vi 1 and 9) gave -0.0625. The exact estimate is 2.86e-15,
+  // but 1 + tau2 and 9 + tau2 (tau2 = 9.8e29) are the same double, so the pooled value can
+  // only be 0 to double precision; metafor 4.4 also gives 0.
+  const dl=E.createEngine([7e14,-7e14,7e20],[1,3,1],'DL').fit(3);
+  assert.ok(Math.abs(dl[0])<=1e-14,`DL ${dl[0]}`);
+});

@@ -53,13 +53,14 @@
     // values: array of {w, wy, wy2, w2}; returns tables over all 2^n masks.
     var n = values.length, size = 1 << n;
     var sw = new Float64Array(size), swy = new Float64Array(size), swy2 = new Float64Array(size), sw2 = new Float64Array(size);
+    var swya = new Float64Array(size); // sum |w*yc|: shows cancellation inside swy
     var cnt = new Uint8Array(size);
     for (var mask = 1; mask < size; mask++) {
       var low = mask & -mask, i = 31 - Math.clz32(low), rest = mask ^ low, e = values[i];
-      sw[mask] = sw[rest] + e.w; swy[mask] = swy[rest] + e.wy; swy2[mask] = swy2[rest] + e.wy2; sw2[mask] = sw2[rest] + e.w2;
+      sw[mask] = sw[rest] + e.w; swy[mask] = swy[rest] + e.wy; swy2[mask] = swy2[rest] + e.wy2; sw2[mask] = sw2[rest] + e.w2; swya[mask] = swya[rest] + Math.abs(e.wy);
       cnt[mask] = cnt[rest] + 1;
     }
-    return { sw: sw, swy: swy, swy2: swy2, sw2: sw2, cnt: cnt, size: size };
+    return { sw: sw, swy: swy, swy2: swy2, sw2: sw2, swya: swya, cnt: cnt, size: size };
   }
 
   function createEngine(te, se, model, options) {
@@ -106,8 +107,8 @@
 
     // Per-subset fit, written out once and used by every pass so all passes do identical arithmetic.
     // mode 0 = main accumulation pass, mode 1 = quantile collection pass.
-    var Lsw = LT.sw, Lswy = LT.swy, Lswy2 = LT.swy2, Lsw2 = LT.sw2, Lcnt = LT.cnt, Lsize = LT.size;
-    var Hsw = HT.sw, Hswy = HT.swy, Hswy2 = HT.swy2, Hsw2 = HT.sw2, Hcnt = HT.cnt;
+    var Lsw = LT.sw, Lswy = LT.swy, Lswy2 = LT.swy2, Lsw2 = LT.sw2, Lswya = LT.swya, Lcnt = LT.cnt, Lsize = LT.size;
+    var Hsw = HT.sw, Hswy = HT.swy, Hswy2 = HT.swy2, Hsw2 = HT.sw2, Hswya = HT.swya, Hcnt = HT.cnt;
     var out = new Float64Array(4);
     // Compensated dot product (Dekker TwoProduct + Neumaier sum) over the selected
     // studies: sum of w(j) * (y(j) - centre), taken as w*y - w*centre, with the rounding error of each product and each
@@ -129,6 +130,12 @@
       return accS + accC;
     }
     function feW(j) { return elems[j].w; }
+    // Weighted mean sum(w y)/b from the compensated sum, refined once about itself.
+    function accMean(L, H, wOf, b) {
+      var mu = accDot(L, H, wOf, 0) / b;
+      if (Number.isFinite(mu)) mu += accDot(L, H, wOf, mu) / b;
+      return mu;
+    }
     var slotE = null, slotI = null, bufE = null, bufI = null, fillE = null, fillI = null;
     function fitOne(H, L) {
       var sw = Hsw[H] + Lsw[L], swy = Hswy[H] + Lswy[L], swy2 = Hswy2[H] + Lswy2[L];
@@ -144,8 +151,12 @@
       // Recompute before clamping: an excluded remote study can erase Q, or the
       // estimate when c is added back. Avoid losing four or more decimal digits
       // in either subtraction, leaving headroom for the at-most-30-study sums.
+      // The effects can also cancel inside swy itself (1e17, 2, -1e17 about c = 0),
+      // which neither test above sees: compare swy with the sum of its |terms|.
+      var swya = Hswya[H] + Lswya[L];
       var local = (swy2 > 0 && Q <= 1e-4 * swy2) ||
-        Math.abs(est) < 1e-4 * (Math.abs(c) + Math.abs(muc));
+        Math.abs(est) < 1e-4 * (Math.abs(c) + Math.abs(muc)) ||
+        Math.abs(swy) < 1e-4 * swya;
       if (local) {
         // Centre on the highest-weight selected study: a negligible-weight remote
         // centre would put the same cancellation back into centre + muc.
@@ -158,12 +169,9 @@
         // centre + sum(w(y - centre))/sw loses the digits again. Pool with a
         // compensated dot product, refine once about the result, and recentre on
         // the estimate so Q and the DL step below take differences from it.
-        var aFE = accDot(L, H, feW, centre);
-        est = centre + aFE / sw;
-        if (Number.isFinite(est)) {
-          est += accDot(L, H, feW, est) / sw;
-          centre = est;
-        }
+        est = accMean(L, H, feW, sw);
+        if (!Number.isFinite(est)) est = centre + accDot(L, H, feW, centre) / sw;
+        else centre = est;
         muc = est - centre;
         Q = 0;
         bits = L;
@@ -184,8 +192,13 @@
           while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * (local ? y[j] - centre : yc[j]); b += u; bits ^= t; }
           bits = H;
           while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * (local ? y[j] - centre : yc[j]); b += u; bits ^= t; }
-          if (local) a = accDot(L, H, function (j) { return 1 / (v[j] + tau2); }, centre);
           est = centre + a / b;
+          // The random-effects weights can cancel too (7e14, -7e14): pool them with the
+          // compensated sum whenever the shortcut lost four or more digits.
+          if (local || Math.abs(est) < 1e-4 * (Math.abs(centre) + Math.abs(a / b))) {
+            var reMu = accMean(L, H, function (j) { return 1 / (v[j] + tau2); }, b);
+            if (Number.isFinite(reMu)) est = reMu;
+          }
         } else tau2 = 0;
       }
       out[0] = est; out[1] = I2; out[2] = Q; out[3] = tau2;
