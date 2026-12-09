@@ -187,7 +187,8 @@
           if (c === '"' && field.trim() === '') { field = ''; quoted = true; anyQ = true; }
           else if (c === ',') { row.push(field); field = ''; closedQuote = false; }
           else if (c === '\n') { row.push(field); if (anyQ) row.quoted = true; rows.push(row); row = []; field = ''; closedQuote = false; anyQ = false; }
-          else if (c !== '\r') field += c;
+          // Only CRLF is a line ending; any other CR stays in the token (main's reading), so '1\r0' is refused, not 10.
+          else if (c !== '\r' || text[i + 1] !== '\n') field += c;
         }
       }
       if (quoted) throw new Error('Invalid CSV: unclosed quoted field');

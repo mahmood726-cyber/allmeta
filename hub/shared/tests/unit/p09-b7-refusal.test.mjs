@@ -72,3 +72,18 @@ test('Codex #755: the extras parser refuses a quoted empty record too', async ()
     assert.throws(() => ctx.AlmPropPlusCore.parse(text), /row/i, JSON.stringify(text));
   assert.equal(ctx.AlmPropPlusCore.parse('10,100,A\n20,100,B').length, 2);
 });
+
+// Round 2 (Codex second opinion on 78df6c2b): the CSV readers deleted every unquoted CR, so '1\r0' became the
+// count 10. Main kept the CR in the token and refused the row; only CRLF is a line ending.
+test('Round 2: a CR inside a count refuses the row (page and extras); CRLF input still fits', async () => {
+  const h = harness();
+  assert.equal(h.run('1\r0,100,A\n20,100,B\n30,100,C'), null, 'no fit of 1\\r0 as 10');
+  assert.equal(h.context.__propMaBusStudies().length, 0);
+  assert.equal(h.run('10,100,A\r\n20,100,B\r\n30,100,C\r\n').k, 3);
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const ctx = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../../../../proportion-ma/plus-core.js', import.meta.url), 'utf8'), ctx);
+  assert.throws(() => ctx.AlmPropPlusCore.parse('1\r0,100,A\n20,100,B'));
+  assert.equal(ctx.AlmPropPlusCore.parse('10,100,A\r\n20,100,B\r\n').length, 2);
+});
