@@ -18,6 +18,12 @@ const extreme = [
   // Codex second opinion (#761/#804): fourth powers of the weights overflowed before the division by W^2.
   { id: 'two at 1e-80', yi: [0, 2e-40, 0.5], vi: [1e-80, 1e-80, 1], tau2: 1e-80 },
   { id: 'one at 1e90', yi: [0.1, 0.5, 0.2], vi: [1e90, 0.09, 0.04], tau2: 0 },
+  // Round 2: powers of q = w/W underflowed (A = 0 at t = 0, the whole interval discarded, tau2 0); the
+  // maximiser solves 9t^3 - 3t^2 - 28t - 17 = 0 (Codex second opinion, from the contrast likelihood).
+  { id: 'one at 1e-180', yi: [0, 2, 3], vi: [1e-180, 1, 1], tau2: 2.169092399993333 },
+  // Round 2 (agy): a mode below 2^-200 * upper; 200 bisection steps left an unpolished point that hid it.
+  // The far study has weight ~1e-61 of the others, so tau2 = ((y1 - y2)^2 - 2e-80)/2 = 5.05e-62.
+  { id: 'mode below upper times 2 to the -200', yi: [0, 3.178049716414141e-31, 0.5], vi: [1e-80, 1e-80, 1], tau2: 5.05e-62 },
 ];
 // Ordinary data must not move: these are the metafor REML values to 1e-12.
 const ordinary = [
