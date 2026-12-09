@@ -1160,7 +1160,9 @@ function deriveMAPContinuous(w, confLevel) {
   const vague_var = grand_sd * grand_sd;
 
   const robust_mu = w*mu_post + (1-w)*vague_mu;
-  const robust_var = w*(map_var + mu_post*mu_post) + (1-w)*(vague_var+vague_mu*vague_mu) - robust_mu*robust_mu;
+  // Both components share the centre mu_post, so the mixture variance is the weighted component variance. The
+  // second-moment form w*(v1+mu^2)+(1-w)*(v2+mu^2)-mu^2 cancelled to 0 at large means (1e8).
+  const robust_var = w*map_var + (1-w)*vague_var;
   const robust_se = Math.sqrt(Math.max(0.001, robust_var));
 
   // ESS: Morita method — use per-patient Fisher information (1/sigma^2)

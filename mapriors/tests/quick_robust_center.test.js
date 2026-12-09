@@ -86,5 +86,20 @@ for (const [nm, rows] of [['UC', UC], ['HET', HET]]) for (const w of [0.8, 0.5])
     assert.ok(!bad.length, bad.join('; '));
   });
 }
+
+// Codex review of #842: with both components centred on the MAP mean the mixture variance is w*map_var + (1-w)*vague_var.
+// The second-moment form w*(v1+mu^2)+(1-w)*(v2+mu^2)-mu^2 cancels catastrophically at large means: two studies with
+// mean 1e8, SD 1, n 100 and w = 0.8 gave robust_var 0 (SD floored to 0.0316) instead of 0.204 (SD 0.451664).
+check('large offset (means 1e8): robust SD is the mixture SD sqrt(w*map_var + (1-w)*vague_var), no cancellation', () => {
+  const rows = [[1e8, 1, 100], [1e8, 1, 100]];
+  const a = load({ endpointType: 'continuous', engineMode: 'quick', confLevel: '0.95' });
+  a.sandbox.__data = rows.map(([mean, sd, n], i) => ({ trial: 'S' + i, mean, sd, n }));
+  const f = a.run(`studies = __data; mapResult = deriveMAPContinuous(0.8, 0.95);
+    ({ robust_se: mapResult.robust_se, map_se: mapResult.map_se })`);
+  const want = Math.sqrt(0.8 * 0.005 + 0.2 * 1);
+  assert.ok(rel(f.robust_se, want) < 1e-12, 'robust SD ' + f.robust_se + ', mixture SD ' + want);
+  const f0 = fit([[0, 1, 100], [0, 1, 100]], 0, 0.8), f1 = fit(rows, 0, 0.8);
+  assert.ok(rel(f1.robust_se, f0.robust_se) < 1e-12, 'robust SD at mean 0 ' + f0.robust_se + ', at mean 1e8 ' + f1.robust_se);
+});
 console.log(pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);
