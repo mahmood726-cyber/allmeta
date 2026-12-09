@@ -178,10 +178,10 @@
   function ranksFirst(a) { // rank(a, ties.method = "first")
     const r = new Array(a.length); orderOf(a).forEach((i, pos) => { r[i] = pos + 1; }); return r;
   }
-  function ranksAverage(a) { // rank(a), ties averaged
-    const o = orderOf(a), r = new Array(a.length);
+  function ranksAverage(a, tol) { // rank(a), ties averaged; values within tol of the first of a run count as tied
+    const o = orderOf(a), r = new Array(a.length), t = tol > 0 ? tol : 0;
     for (let s = 0; s < o.length;) {
-      let e = s; while (e + 1 < o.length && a[o[e + 1]] === a[o[s]]) e++;
+      let e = s; while (e + 1 < o.length && a[o[e + 1]] - a[o[s]] <= t) e++;
       for (let j = s; j <= e; j++) r[o[j]] = (s + e) / 2 + 1;
       s = e + 1;
     }
@@ -252,6 +252,7 @@
   // Egger's intercept: lm(TE / seTE ~ I(1 / seTE)) (meta::metabias(method = "Egger")$estimate[1]).
   function eggerIntercept(yi, vi) {
     const se = vi.map(Math.sqrt), z = yi.map((y, i) => y / se[i]), prec = se.map((s) => 1 / s);
+    if (prec.every((x) => x === prec[0])) throw Error('Egger\'s test is not feasible when all studies have the same precision (meta stops here too); choose the side.');
     return wfit(z, design(z.length, prec), new Array(z.length).fill(1)).beta[0];
   }
   // trimThreshold: only to reproduce meta's own numbers in tests. meta trims with metagen()'s default control
@@ -261,7 +262,11 @@
     return wfit(TE, X, v.map((x) => 1 / (x + tau2))).beta[0];
   }
   function estimateMissing(TE, TEsum, type) { // meta:::estimate.missing
-    const c = TE.map((x) => x - TEsum), n = c.length, r = ranksAverage(c.map(Math.abs)), rs = c.map((x, i) => r[i] * Math.sign(x));
+    // Distances that are equal in exact arithmetic (|1.1 - 1| and |0.9 - 1|) differ in the last bits of TE - TEsum, and
+    // which way depends on how TEsum was rounded; R then splits the tie by that rounding (Codex #878: yi 1.1, 1.2, 0.9).
+    // Distances within rounding error of TE - TEsum are ranked as ties (average ranks, as rank() does for exact ties).
+    const scale = Math.max(Math.abs(TEsum), ...TE.map(Math.abs));
+    const c = TE.map((x) => x - TEsum), n = c.length, r = ranksAverage(c.map(Math.abs), 64 * Number.EPSILON * scale), rs = c.map((x, i) => r[i] * Math.sign(x));
     let res0;
     if (type === 'L') res0 = (4 * rs.reduce((a, x) => (x > 0 ? a + x : a), 0) - n * (n + 1)) / (2 * n - 1);
     else res0 = n - Math.abs(Math.min(...rs)) - 1.5;
@@ -272,8 +277,10 @@
     check(yi, vi);
     if (!['L', 'R'].includes(o.type)) throw Error('meta::trimfill has type "L" or "R" only.');
     if (!META_METHODS.includes(o.methodTau)) throw Error('Unknown method.tau "' + o.methodTau + '".');
-    const k = yi.length, egger = eggerIntercept(yi, vi);
-    const left = o.left === null || o.left === undefined ? Math.sign(egger) === 1 : !!o.left;
+    // Egger's intercept only decides the side when none is chosen; with a side chosen meta never computes it, so equal
+    // standard errors (Egger's regression singular) still trim and fill (Codex #878). With no side meta stops there too.
+    const k = yi.length, auto = o.left === null || o.left === undefined, egger = auto ? eggerIntercept(yi, vi) : null;
+    const left = auto ? Math.sign(egger) === 1 : !!o.left;
     const s = left ? 1 : -1, ord = orderOf(yi.map((x) => s * x)), TE = ord.map((i) => s * yi[i]), v = ord.map((i) => vi[i]);
     let TEsum = metaMean(TE, v, o.maCommon, o.methodTau, o.trimThreshold), nIter = 0, k0last = -1, k0 = 0, res0 = NaN;
     while (k0last !== k0 && k0 <= k - 1 && nIter < o.nIterMax) {
