@@ -188,3 +188,20 @@ test('B8 review 3: the loader writes a header and quoted labels, so numeric and 
   h.upload('study,e1,n1,e2,n2\n7,1,10,2,20\n"Smith, J",2,20,3,20', 'paste');
   assert.deepEqual(h.analyses, ['study,e1,n1,e2,n2\n"7",1,10,2,20\n"Smith, J",2,20,3,20']);
 });
+
+// Codex second opinion on #766 @8184073d: "e1" and "E1" are the same column for a reader; the shared widget maps the
+// exact "e1" and passes "E1" through, so the second column was dropped silently and MH OR 0.444 was shown.
+for (const route of ['paste', 'file']) {
+  test(`Codex #766: ${route} refuses headers that differ only in letter case or spaces (e1 and E1)`, () => {
+    for (const head of ['study,e1,n1,e2,n2,E1', 'study,e1,n1,e2,n2, N2 ', 'Study,e1,n1,e2,n2,study']) {
+      const h = uploadHarness();
+      const originalSource = h.source.value;
+      h.upload(head + '\nA,1,10,2,10,8\nB,1,10,2,10,8', route);
+      assert.equal(h.analyses.length, 0, head);
+      assert.equal(h.snapshots, 0, head);
+      assert.equal(h.source.value, originalSource, head);
+      assert.equal(h.errorsBox.hidden, false, head);
+      assert.match(h.errorsBox.textContent, /CSV not loaded: more than one column is headed "(e1|n2|study)"/, head);
+    }
+  });
+}
