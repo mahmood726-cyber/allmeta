@@ -239,7 +239,7 @@
         </table>
       </div>
       <p style="margin:0.5rem 0 0.2rem">R code for the same fit (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
-      <pre id="selp-rcall" aria-label="R code for this selection model"></pre>
+      <pre id="selp-rcall" role="region" tabindex="0" aria-label="R code for this selection model"></pre>
     </section>
   </main>
   <footer>
@@ -1197,7 +1197,7 @@
       // The shared default selectors, restricted to the original page: #alm-plus controls are not autosaved,
       // so the saved key set and positional indices are those of the page without the extras.
       AlmAutosave.install({ appKey: 'pubbias-tests', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *):not(#alm-selpanel *)'; }) });
     }
   });
 })();
