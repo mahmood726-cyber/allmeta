@@ -81,6 +81,8 @@
       if (!(v[i] > 0) || !(w > 0) || ![c, v[i], yc[i], w, w * yc[i], w * yc[i] * yc[i], w * w].every(Number.isFinite)) throw new Error('inputs exceed the representable numeric range');
       elems.push({ w: w, wy: w * yc[i], wy2: w * yc[i] * yc[i], w2: w * w });
     }
+    var vMaxAll = 0;
+    for (i = 0; i < k; i++) if (v[i] > vMaxAll) vMaxAll = v[i];
     var LT = table(elems.slice(0, m)), HT = table(elems.slice(m));
     if (![LT, HT].every(function (t) { return ['sw','swy','swy2','sw2'].every(function (q) { return Number.isFinite(t[q][t.size - 1]); }); })) throw new Error('subset sums exceed the representable numeric range');
     var x0 = Infinity, x1 = -Infinity;
@@ -118,11 +120,39 @@
     // TwoProduct + Neumaier). Q is summed as (r/se)^2 and the DL weight moment as
     // w_i * (others_i / W) with the larger factor divided, so no square or product overflows
     // or underflows where the result itself is representable.
-    var accS = 0, accC = 0;
+    // Exact running sum (Shewchuk's expansion, as Python's math.fsum): the partials are non-overlapping
+    // doubles whose sum is exactly the sum of every term added, so small terms are never lost next to
+    // large ones that cancel, whatever the order (Neumaier's single correction term lost the 1 in
+    // 1 + 1e30 - 1e30 next to the product errors; round 7). An overflowing sum is kept as +-Infinity.
+    var accP = new Float64Array(160), accN = 0, accInf = 0;
+    function accReset() { accN = 0; accInf = 0; }
     function accAdd(x) {
-      var t = accS + x;
-      if (!Number.isFinite(t)) { accS = t; accC = 0; return; }   // overflow: the sum is +-Infinity (or NaN), not NaN from Inf - Inf
-      accC += Math.abs(accS) >= Math.abs(x) ? (accS - t) + x : (x - t) + accS; accS = t;
+      if (!Number.isFinite(x)) { accInf += x; return; }
+      var i = 0, j, y, hi, lo, t;
+      for (j = 0; j < accN; j++) {
+        y = accP[j];
+        if (Math.abs(x) < Math.abs(y)) { t = x; x = y; y = t; }
+        hi = x + y;
+        if (!Number.isFinite(hi)) { accInf += hi; return; }
+        lo = y - (hi - x);
+        if (lo !== 0) accP[i++] = lo;
+        x = hi;
+      }
+      accP[i++] = x; accN = i;
+      if (accN >= accP.length - 1) { var tot = accTotal(); accN = 0; accP[accN++] = tot; }   // never reached in practice
+    }
+    function accTotal() {
+      if (accInf !== 0 || Number.isNaN(accInf)) return accInf;
+      if (accN === 0) return 0;
+      var hi = accP[accN - 1], lo = 0, j, x, yv;
+      for (j = accN - 2; j >= 0; j--) {   // fsum's final rounding: largest first, stop when exact
+        x = hi; yv = accP[j]; hi = x + yv; lo = yv - (hi - x);
+        if (lo !== 0) break;
+      }
+      if (j > 0 && ((lo < 0 && accP[j - 1] < 0) || (lo > 0 && accP[j - 1] > 0))) {
+        yv = lo * 2; x = hi + yv; if (yv === x - hi) hi = x;   // half-way case
+      }
+      return hi;
     }
     function twoProdErr(a, b, p) {
       if (!Number.isFinite(p) || Math.abs(a) > 1e290 || Math.abs(b) > 1e290) return 0;
@@ -151,25 +181,25 @@
     var ddHi = 0, ddLo = 0, sP = new Float64Array(MAX_K);
     function ddMean(n) {
       var i, W, best = 0;
-      accS = 0; accC = 0; for (i = 0; i < n; i++) accAdd(sW[i]); W = accS + accC;
+      accReset(); for (i = 0; i < n; i++) accAdd(sW[i]); W = accTotal();
       var e = Math.floor(Math.log2(W)), sc = Math.pow(2, -Math.max(-1000, Math.min(1000, e)));
       if (!(sc > 0 && Number.isFinite(sc))) sc = 1;
       for (i = 0; i < n; i++) { sP[i] = sW[i] * sc; if (sP[i] > sP[best]) best = i; }
-      accS = 0; accC = 0; for (i = 0; i < n; i++) accAdd(sP[i]); W = accS + accC;
+      accReset(); for (i = 0; i < n; i++) accAdd(sP[i]); W = accTotal();
       var piv = y[sIdx[best]];
-      accS = 0; accC = 0;
+      accReset();
       for (i = 0; i < n; i++) { residParts(y[sIdx[i]], piv, 0); accProd(sP[i], rA); accProd(sP[i], rE); }
-      var m0 = (accS + accC) / W;
+      var m0 = accTotal() / W;
       if (Number.isFinite(m0)) { ddHi = piv + m0; var bb = ddHi - piv; ddLo = (piv - (ddHi - bb)) + (m0 - bb); }
       else {   // residuals about the pivot overflow: start from the centre c (w*yc is finite by validation)
-        accS = 0; accC = 0; for (i = 0; i < n; i++) accProd(sP[i], yc[sIdx[i]]);
-        var mc = (accS + accC) / W; if (!Number.isFinite(mc)) mc = 0;
+        accReset(); for (i = 0; i < n; i++) accProd(sP[i], yc[sIdx[i]]);
+        var mc = accTotal() / W; if (!Number.isFinite(mc)) mc = 0;
         ddHi = c + mc; var b2 = ddHi - c; ddLo = (c - (ddHi - b2)) + (mc - b2);
       }
       for (var pass = 0; pass < 64; pass++) {   // refine about the residuals themselves
-        accS = 0; accC = 0;
+        accReset();
         for (i = 0; i < n; i++) { residParts(y[sIdx[i]], ddHi, ddLo); accProd(sP[i], rA); accProd(sP[i], rE); }
-        var d = (accS + accC) / W;
+        var d = accTotal() / W;
         if (!Number.isFinite(d)) break;
         var t2 = ddLo + d, s2 = ddHi + t2, bv = s2 - ddHi;   // TwoSum: no ordering assumption on |ddHi|, |t2|
         ddLo = (ddHi - (s2 - bv)) + (t2 - bv); ddHi = s2;
@@ -183,13 +213,13 @@
       var i, run = 0, W = 0;
       for (i = 0; i < n; i++) { sO[i] = run; run += sW[i]; }
       W = run; run = 0;
-      accS = 0; accC = 0;
+      accReset();
       for (i = n - 1; i >= 0; i--) {
         var o = sO[i] + run;
         accAdd(sW[i] >= o ? (sW[i] / W) * o : sW[i] * (o / W));
         run += sW[i];
       }
-      return accS + accC;
+      return accTotal();
     }
     var TAU_SCALE = Math.pow(2, -256);
     function robustFit(H, L) {
@@ -197,14 +227,14 @@
       for (i = 0; i < n; i++) sW[i] = 1 / v[sIdx[i]];
       ddMean(n);
       var est = ddHi + ddLo;
-      accS = 0; accC = 0;
+      accReset();
       for (i = 0; i < n; i++) {
         j = sIdx[i]; residParts(y[j], ddHi, ddLo);
         var z = rA / se[j] + rE / se[j];
         accAdd(z * z);
       }
-      var Q = accS + accC, df = n - 1;
-      var I2 = (df > 0 && Q > df) ? (Number.isFinite(Q) ? 100 * (Q - df) / Q : 100) : 0;
+      var Q = accTotal(), df = n - 1;
+      var I2 = (df > 0 && Q > df) ? (Number.isFinite(Q) ? 100 * ((Q - df) / Q) : 100) : 0;
       var tau2 = 0;
       if (isDL && df > 0 && Q > df) {
         var C = weightMoment(n);
@@ -251,7 +281,7 @@
       }
       if (Q < 0) Q = 0;
       var df = n - 1;
-      var I2 = (df > 0 && Q > df) ? 100 * (Q - df) / Q : 0;
+      var I2 = (df > 0 && Q > df) ? 100 * ((Q - df) / Q) : 0;   // (Q-df)/Q first: 100*(Q-df) can overflow
       var tau2 = 0;
       if (isDL && df > 0) {
         var sw2 = Hsw2[H] + Lsw2[L], mom = sw - sw2 / sw;
@@ -262,6 +292,9 @@
         // under 1e-150 goes to the exact fit (a guard on 1e-280*sw*sw underflowed itself; round 6).
         if (Q > df && (!(mom > 1e-4 * sw) || sw < 1e-150 || !(sw2 > 1e-280 * sw * sw))) { robustFit(H, L); return; }
         tau2 = (Q - df) / mom;
+        // 1/(v + tau2) without scaling: v + tau2 can overflow (1e308 + 1.1e308), making a weight 0 and
+        // dropping that study (round 7). The exact fit scales those weights.
+        if (tau2 > 0 && !Number.isFinite(tau2 + vMaxAll)) { robustFit(H, L); return; }
         if (tau2 > 0) {
           var a = 0, b = 0, aa = 0;
           bits = L;

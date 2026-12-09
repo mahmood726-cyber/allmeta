@@ -218,7 +218,7 @@
         const parts = []; let field = "", quoted = false, fieldWasQuoted = false, labelQuoted = false;
         for (let j=0;j<raw.length;j++) {
           const ch=raw[j];
-          if(ch==='"') { if(quoted && raw[j+1]==='"') { field+='"'; j++; } else { if(!quoted) { if(!field.trim()) field=""; fieldWasQuoted=true; if(!parts.length) labelQuoted=true; } quoted=!quoted; } }
+          if(ch==='"') { if(quoted && raw[j+1]==='"') { field+='"'; j++; } else { if(!quoted) { if(!field.trim()) { field=""; if(!parts.length) labelQuoted=true; } fieldWasQuoted=true; } quoted=!quoted; } }
           else if((ch===',' || ch==='\t') && !quoted) { parts.push(fieldWasQuoted ? field : field.trim()); field=""; fieldWasQuoted=false; }
           else if(quoted || !fieldWasQuoted || !/\s/.test(ch)) field+=ch;
         }
@@ -226,117 +226,72 @@
         parts.labelQuoted = labelQuoted;   // a quoted label cannot be split by its own comma
         return parts;
       });
-      // An unquoted comma inside a label splits it, so that row carries one field more than its
-      // neighbours and every later column moves one place right ("Smith, 2020, 0.22, 0.11" was read
-      // as est 2020, se 0.22, year 0.11). Such a row cannot be read as written and is refused with its
-      // line (same rule as PR #542/#549): it has more filled fields than the input's own width, its
-      // 3rd and 4th fields are numbers, and the 4th is not a 4-digit whole year.
-      // The width is the header row's when there is one (a header names the optional year/group
-      // columns, so a row may omit them), else the most common width of the rows that read cleanly
-      // (the narrowest of those on a tie). It is NOT the narrowest row: year and group are
-      // optional, so "A,0.1,0.1,1 / B,0.2,0.2,2 / C,0.3,0.15" is valid and was refused (review of
-      // PR #590). A row as wide as most rows cannot be told from a split label by its shape; a header
-      // row settles it either way.
+      // Reading rule (Codex/agy review round 7 of #768; decided on Mahmood's behalf: stop guessing).
+      // Without a header every row is read by position exactly as main reads it: label, est, SE, then a
+      // 4th field that is the year when it is a number of 4+ characters and otherwise the group, and on a
+      // 5-field row the year then the group. Where a row is ambiguous (it may be an unquoted
+      // "Author, Year" label split by its comma) it keeps that reading and gets a visible warning naming
+      // its line and both repairs: quote the label, or add a header line. Only certain evidence refuses
+      // the input: a row with more than five filled fields, a row wider than its header, or a row whose
+      // estimate is text while the next two fields are numbers (a split "Author, Initial" label).
+      // A label counts as quoted only when the whole field is quoted ('Smith "Jr"' is not).
       const isNum = v => /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(v||"").trim());
       // est and SE must be whole numbers in the field: parseFloat("2020a") is 2020, which pooled
       // "Smith, 2020a, 0.22, 0.11" as est 2020 (Codex/agy review of #768).
       const strictNum = v => isNum(v) ? Number(String(v).trim()) : NaN;
       const filled = p => { let n = p.length; while (n > 3 && p[n-1] === "") n--; return n; };
       let header = -1;
-      // Comment and blank records come first in any number (Codex/agy review of #768).
+      // Comment and blank records come first in any number; only the first record can be the header.
       for (let i=0;i<rows.length;i++) {
         const p = rows[i];
         if (!p) continue;
         if (p.length >= 3 && p.every(f => !isNum(f))) header = i;
-        break;   // only the first record can be the header (later ones would follow data or another header)
+        break;
       }
-      let width, rawWidth = 0;
-      if (header >= 0) { width = filled(rows[header]); rawWidth = width; }   // "label, est, se," is 3 wide
-      else {
-        const count = new Map();
-        for (const p of rows) if (p && p.length >= 3 && isNum(p[1]) && isNum(p[2])) { const n = filled(p); count.set(n, (count.get(n) || 0) + 1); }
-        width = Infinity; let best = 0;
-        for (const [n, c] of count) if (c > best || (c === best && n < width)) { best = c; width = n; }
-        // The raw field count (trailing empty fields kept) tells a 5-column input with empty
-        // groups (dat.assink2016) from 4-column rows that end in a stray comma.
-        const raw = new Map(); best = 0;
-        for (const p of rows) if (p && p.length >= 3 && isNum(p[1]) && isNum(p[2])) raw.set(p.length, (raw.get(p.length) || 0) + 1);
-        for (const [n, c] of raw) if (c > best || (c === best && n < rawWidth)) { best = c; rawWidth = n; }
-        if (!raw.size) rawWidth = Infinity;   // no row reads cleanly: nothing to be wider than
+      // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
+      let common = Infinity;
+      {
+        const count = new Map(); let best = 0;
+        for (let i=0;i<rows.length;i++) { const p = rows[i]; if (p && i !== header && p.length >= 3 && isNum(p[1]) && isNum(p[2])) { const n = filled(p); count.set(n, (count.get(n) || 0) + 1); } }
+        for (const [n, c] of count) if (c > best || (c === best && n < common)) { best = c; common = n; }
       }
-      // A header names the columns it uses (Codex/agy review round 4 of #768): year and its synonyms
-      // -> year, group and its synonyms -> group. A named column the page cannot use is reported and
-      // left out; it is never read as the year by its position.
+      // Most common written width (trailing commas count): tells a stray trailing comma in a
+      // 4-field input from a 5-field input with empty groups (dat.assink2016).
+      let rawCommon = Infinity;
+      {
+        const count = new Map(); let best = 0;
+        for (let i=0;i<rows.length;i++) { const p = rows[i]; if (p && i !== header && p.length >= 3 && isNum(p[1]) && isNum(p[2])) count.set(p.length, (count.get(p.length) || 0) + 1); }
+        for (const [n, c] of count) if (c > best || (c === best && n < rawCommon)) { best = c; rawCommon = n; }
+      }
+      // A header names the columns it uses: year and its synonyms -> year, group and its synonyms ->
+      // group. A named column the page cannot use is reported and left out, never read as the year.
       const headNames = header >= 0 ? rows[header].map(f => String(f).trim().toLowerCase()) : [];
+      const headWidth = header >= 0 ? filled(rows[header]) : 0;   // "label, est, se," is 3 wide
       const YEAR_RE = /^(year|yr|years|pub(lication)?[ _.-]?(year|yr|date)|order|time|date|seq(uence)?)$/;
       const GROUP_RE = /^((sub)?groups?|strat(um|a)|categor(y|ies)|cat|arm|class|cluster|subset|moderator|level)$/;
-      const roleOf = j => {
-        const n = headNames[j] || "";
-        if (YEAR_RE.test(n)) return "year";
-        if (GROUP_RE.test(n)) return "group";
-        return null;
-      };
+      const roleOf = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
       if (header >= 0) for (let j = 3; j < headNames.length; j++)
         if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
-      // Without a header the most common width of the rows that read cleanly tells a split label
-      // (a minority row one field wider whose estimate is not a number) from a row that adds the
-      // optional year and group (Codex/agy review round 4 of #768: those must be read).
-      const dataRows = rows.filter((p, i) => p && i !== header && p.length >= 3);
       const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
       const yearRange = x => x >= 1000 && x <= 2100;
-      const shape = p => p.length >= 4 && !p.labelQuoted && isNum(p[3]) && isNum(p[1]) && isNum(p[2]) &&
-        wholeYear(Number(p[1])) && !Number.isInteger(Number(p[3])) && !yearRange(Number(p[3]));
-      // Computed once (per-row every() was quadratic: 2,000 rows took 11 s). Rows whose est, SE or
-      // 4th field is not a number say nothing about this shape and are left out.
-      const numericRows = dataRows.filter(p => p.length >= 4 && isNum(p[1]) && isNum(p[2]) && isNum(p[3]));
-      const allShifted = numericRows.length > 0 && numericRows.every(shape);
-      const col4 = dataRows.filter(p => p.length === 4 && p[3] !== "");
-      const col4Numeric = col4.length > 0 && col4.every(p => isNum(p[3]));
+      const repair = p => "If a comma inside an unquoted label split it, quote the label, e.g. \"" + p[0].slice(0,20) + ", " + String(p[1]).slice(0,20) + "\"; otherwise add a header line naming every column, e.g. label, est, se, year, group";
       for (let i=0;i<rows.length;i++) {
         const parts = rows[i];
         if (!parts) continue;
         if (parts.length < 3) { warnings.push("Line "+lineNo[i]+": <3 columns"); continue; }
-        // A row whose "est" is a whole calendar year and whose "year" is a fraction outside 1000-2100
-        // ("Smith, 2020, 0.22, 0.11" read as est 2020, se 0.22, year 0.11) is the shape every row takes when
-        // ALL labels carry an unquoted "Author, Year" comma: no row is wider than the others, so the width
-        // test cannot see it (Claude review of #768). Any other order column stays accepted: whole numbers,
-        // fractional calendar years (1992.5) and fractional orders with an ordinary estimate
-        // (dat.assink2016 "year" 4.5 in the metafor-validated corpus).
-        // A header row names the columns, so it settles this case too (Codex/agy review of #768); the
-        // 4th field is tested at any length ("Smith, 2020, 0.22, 0.1" has a one-decimal SE).
-        const yearTok = parts.length >= 4 ? parts[3] : "";
-        const yearNum = Number(yearTok), estNum = Number(parts[1]);
-        const shiftedYear = header < 0 && shape(parts);
-        // In a split row every column moves right by one, so a row ONE field wider than the input
-        // whose added 4th field is a fraction outside 1000-2100 holds the SE there ("Trial 1, 2, 0.3,
-        // 0.1"). A row adding both optional columns (two fields) is not that (round 6 of #768).
-        const fracOrder = parts.length >= 4 && isNum(parts[3]) && !Number.isInteger(Number(parts[3])) && !yearRange(Number(parts[3]));
-        // Design (Codex/agy review rounds 4-6 of #768): without a header a row is read by position at
-        // any width up to five fields. It is refused only on structural evidence of a split label:
-        // - more fields than label, est, se, year, group;
-        // - more filled fields than most rows, with a non-numeric estimate or SE ("Smith, J, 0.22, 0.11")
-        //   or the Author-Year shape ("Smith, 2020, 0.22, 0.11": a whole calendar year as the estimate and
-        //   a fraction outside 1000-2100 as the year). Widths count filled fields, so trailing commas do
-        //   not widen the input;
-        // - exactly one written field more than the input, with a fractional added 4th field;
-        // - the Author-Year shape on every row whose first fields are numbers.
-        // The shape on some rows of an input whose widths agree is read and flagged: estimates
-        // 1000-2100 with fractional orders are valid data. With a header a row may not have more
-        // filled fields than the header names.
-        const layout = header >= 0 ? width : Math.max(width === Infinity ? 5 : width, 3);
-        const minorityWide = header < 0 && !parts.labelQuoted && filled(parts) > layout;
-        const oneMore = header < 0 && !parts.labelQuoted && rawWidth !== Infinity && filled(parts) === rawWidth + 1;
-        const wide = header >= 0 ? filled(parts) > layout
-          : !parts.labelQuoted && (filled(parts) > 5 || (minorityWide && (!isNum(parts[1]) || !isNum(parts[2]) || shiftedYear)) || (oneMore && fracOrder));
-        const everyRowShifted = shiftedYear && allShifted;
-        if (shiftedYear && !wide && !everyRowShifted)
-          warnings.push("Line "+lineNo[i]+": est "+parts[1]+" is a whole calendar year and the year column holds "+yearTok+". Read as written; if a comma inside an unquoted label split it, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"");
-        if (everyRowShifted || wide) {
-          if (everyRowShifted && !wide) {
-            refused.push("Line "+lineNo[i]+": the year column holds "+yearTok+", which is not a year. If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if that column is not a year, start the input with a header row naming every column, e.g. label, est, se, year, group");
-            continue;
-          }
-          refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has "+layout : filled(parts) > 5 ? "a row has at most 5 (label, est, se, year, group)" : "most rows have "+layout)+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, "+(header >= 0 ? "name them in the header row" : "start the input with a header row naming every column, e.g. label, est, se, year, group"));
+        if (i === header) continue;
+        const n = filled(parts), q = parts.labelQuoted;
+        // Certain evidence: refuse.
+        if (header >= 0 && n > headWidth) {
+          refused.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, name them in the header row");
+          continue;
+        }
+        if (header < 0 && n > 5) {
+          refused.push("Line "+lineNo[i]+": "+n+" fields where a row has at most 5 (label, est, se, year, group). If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; otherwise start the input with a header row naming every column, e.g. label, est, se, year, group");
+          continue;
+        }
+        if (header < 0 && !q && parts.length >= 4 && parts[1] !== "" && !isNum(parts[1]) && isNum(parts[2]) && isNum(parts[3]) && Number(parts[3]) > 0) {
+          refused.push("Line "+lineNo[i]+": the estimate \""+parts[1].slice(0,20)+"\" is text and the next two fields are numbers, so the label was split by its comma. Quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; or start the input with a header row naming every column, e.g. label, est, se, year, group");
           continue;
         }
         let est = strictNum(parts[1]), se = strictNum(parts[2]), year = null, group = null;
@@ -349,30 +304,26 @@
             if (role === "year") setYear(parts[j]);
             else if (role === "group") group = parts[j] || null;
           }
-        } else {
-          // No header: label, est, se, then year and group. A 4-field row's last field is a year when it
-          // is a number of 4+ characters, else the group. A trailing comma is an empty 5th field (a year
-          // and an empty group), unless the input's rows are 4 fields wide, where it is a stray comma.
-          // A trailing comma is an empty 5th field, so the 4th is the year (as on main; round 6:
-          // "A,0.1,0.1,G1 / C,0.3,0.15,3," reads C's 3 as the year). Only in a 4-column input whose 4th
-          // column holds numbers is it a stray comma, and the field keeps that column's reading
-          // ("A,0.1,0.1,1 / B,0.2,0.2,2," keeps 2 as a group like 1; round 2).
-          const ncol = rawWidth === 4 && parts.length >= 5 && filled(parts) === 4 && col4Numeric ? 4 : parts.length;
-          if (ncol === 4) {
-            const trail = parts[3], trailNum = parseFloat(trail);
-            if (Number.isFinite(trailNum) && trail.length >= 4) year = trailNum; else group = trail;
-          } else if (ncol >= 5) {
-            setYear(parts[3]);
-            group = parts[4] || null;
-            // Text in the year column with nothing after it is the group, not a lost value.
-            if (year === null && !group && parts[3] && !isNum(parts[3])) group = parts[3];
-          }
+        } else if (parts.length === 4) {
+          const trail = parts[3], trailNum = parseFloat(trail);
+          if (Number.isFinite(trailNum) && trail.length >= 4) year = trailNum; else group = trail;
+        } else if (parts.length >= 5) {
+          setYear(parts[3]);
+          group = parts[4] || null;
+          // Text in the year column with nothing after it is the group, not a lost value.
+          if (year === null && !group && parts[3] && !isNum(parts[3])) group = parts[3];
+        }
+        // Ambiguous: keep the reading, warn on the line.
+        if (header < 0 && !q && Number.isFinite(est) && Number.isFinite(se)) {
+          const fourth = parts.length >= 4 ? parts[3] : "";
+          if (isNum(fourth) && wholeYear(est) && !Number.isInteger(Number(fourth)) && !yearRange(Number(fourth)))
+            warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+", 4th field "+fourth+"; the estimate looks like a year. "+repair(parts));
+          else if (common !== Infinity && n > common && Number.isInteger(est))
+            warnings.push("Line "+lineNo[i]+": "+n+" fields where most rows have "+common+"; read as est "+parts[1]+", SE "+parts[2]+". "+repair(parts));
+          else if (parts.length === 5 && parts[4] === "" && isNum(fourth) && fourth.length < 4 && rawCommon === 4)
+            warnings.push("Line "+lineNo[i]+": the trailing comma makes "+fourth+" the year column (in a 4-field row a short number is the group). Remove the comma, or add a header line naming every column, e.g. label, est, se, year, group");
         }
         if (!Number.isFinite(est) || !Number.isFinite(se)) {
-          // Only a header row (est is a column name, not a number or empty) is skipped silently.
-          // Only the first record can be that header, and only when none of its fields is a number
-          // ("Smith, J, 0.22, 0.11" on every row was skipped as three headers: Claude review of #768).
-          if (i === header) continue;
           warnings.push("Line "+lineNo[i]+": non-numeric est or SE"); continue;
         }
         if (se <= 0) { warnings.push("Line "+lineNo[i]+": SE≤0"); continue; }

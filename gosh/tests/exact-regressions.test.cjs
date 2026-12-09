@@ -162,3 +162,19 @@ test('A10 review round 6: weights near 1e-162 square to subnormals; tau2 comes f
   const b=E.createEngine([0,3e81,6e81],[7.975e80,7.975e80,7.975e80],'DL').fit(3);
   near(b[3],3.86399375e162,1e-9,'tau2 equal se');near(b[0],1.5e81,1e-9,'est equal se');
 });
+test('A10 review round 7: exact summation under cancellation is order-free; DL fast path never overflows v + tau2',()=>{
+  const near=(x,want,tol,msg)=>assert.ok(Math.abs(x-want)<=tol*Math.abs(want),`${msg}: ${x} vs ${want}`);
+  // Equal weights, (1 + 1e30 - 1e30)/3 = 1/3. Neumaier's single correction term lost the 1 next to the
+  // 1e30 product errors: 0.33072916666666646 in one order, 1/3 in the others. Every order must agree.
+  const te=[1,1e30,-1e30], perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  for(const p of perms){const r=E.createEngine([...p.map(i=>te[i]),0],Array(4).fill(Math.SQRT2),'FE').fit(7);
+    near(r[0],1/3,1e-15,`order ${p}`);}
+  // Random permutations of a cancelling subset give the same estimate and Q to the last bits.
+  const base=[3e20,-3e20,1,2,5e10,-5e10,7],se=[1,2,1.5,1,3,3,1];let ref=null;
+  for(let k=0;k<24;k++){const idx=base.map((_,i)=>i).sort(()=>Math.sin(k*7+base.length)-0.5+((k*31)%7)/7-0.5);
+    const r=E.createEngine(idx.map(i=>base[i]),idx.map(i=>se[i]),'FE').fit(127);
+    if(!ref)ref=r;else{near(r[0],ref[0],1e-14,'permuted est');near(r[2],ref[2],1e-14,'permuted Q');}}
+  // DL fast path: tau2 1.125e308 plus v = 1e308 overflowed; I2 was Infinity. Exact est 5.930232558139535e153.
+  const d=E.createEngine([0,1.5e154,0],[1,1,1e154],'DL').fit(7);
+  near(d[0],5.930232558139535e153,1e-12,'est');assert.ok(d[1]>=0&&d[1]<=100,`I2 ${d[1]}`);near(d[3],1.125e308,1e-12,'tau2');
+});
