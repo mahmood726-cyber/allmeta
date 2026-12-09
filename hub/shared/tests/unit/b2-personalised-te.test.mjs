@@ -182,3 +182,31 @@ test('Codex #781: the BLUP does not depend on the units (no absolute 1e-12 cutof
   for (const k of ['theta_shrunk', 'se_shrunk', 'ci_lo', 'ci_hi'])
     assert.ok(Math.abs(tiny.subgroups.A[k] - 1e-8 * unit.subgroups.A[k]) <= 1e-12 * 1e-8 * Math.abs(unit.subgroups.A[k]) + 1e-30, k + ' ' + tiny.subgroups.A[k]);
 });
+
+// Round 2 (Codex second opinion on 2e29e2f5): the page read "0oops" as 0 (parseFloat), skipped short or unreadable
+// rows silently, ignored extra fields and pooled a repeated study/subgroup pair as independent evidence.
+test('R2: malformed numbers, short rows and repeated study/subgroup pairs refuse the run and name the line', () => {
+  const { runWith } = open();
+  for (const [src, why] of [
+    ['S1,A,0oops,1oops\nS2,B,2oops,1oops', /line 1: yi "0oops" is not a number/],
+    ['S1,A,0,1\nS2,B,2,1\nS3,B,1', /line 3: expected study, subgroup, yi, vi/],
+    ['S1,A,0,1\nS1,A,0,1\nS2,B,2,1', /line 2: study "S1" already has a row for subgroup "A" \(line 1\)/],
+    ['S1,A,0,1\nS2,B,0x10,1', /line 2: yi "0x10" is not a number/],
+    ['S1,A,0,1\nS2,B,1,0', /line 2: .*vi finite and > 0/],
+  ]) {
+    const r = runWith(src, 'A');
+    assert.equal(r.acc, null, src);
+    assert.equal(r.table, '', src);
+    const said = r.overall.replace(/&quot;/g, '"');
+    assert.match(said, why, said);
+  }
+});
+test('R2 control: a header line is skipped, extra fields warn and keep the first four (main reading)', () => {
+  const { runWith } = open();
+  const ok = runWith('S1,A,0,1\nS2,B,2,1', 'A');
+  const h = runWith('study,subgroup,yi,vi\nS1,A,0,1\nS2,B,2,1', 'A');
+  assert.equal(h.acc.fit.overall.mu, ok.acc.fit.overall.mu);
+  const w = runWith('S1,A,0,5,0,04\nS2,B,1,5,0,04', 'A');
+  assert.ok(w.acc && w.acc.fit.ok);
+  assert.match(w.overall, /Warning: line 1: 6 fields, only the first four are read/);
+});

@@ -93,19 +93,33 @@ S2, biomarker+, -0.70, 0.028</textarea>
   <script>
   (function () {
     "use strict";
+    // Rows are "study, subgroup, yi, vi". Round 2 (Codex second opinion on #781): parseFloat read "0oops" as 0 and
+    // rows that were short or unreadable were skipped silently, so a malformed row changed the fit without a word.
+    // Now a malformed number, a short row, vi <= 0 or a repeated study/subgroup pair refuses the run, naming the
+    // line. A first line whose yi and vi hold no digit is a header (main skipped it). Extra fields keep main's
+    // reading (first four used) with a warning, since they may be decimal commas.
+    var NUM = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
     function parse(text) {
-      var rows = [];
+      var rows = [], errors = [], warnings = [], seen = Object.create(null), first = true;
       var lines = text.split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
-        var parts = line.split(/\s*,\s*/);
-        if (parts.length < 4) continue;
-        var yi = parseFloat(parts[2]), vi = parseFloat(parts[3]);
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
+        var parts = line.split(/\s*,\s*/), isFirst = first;
+        first = false;
+        if (parts.length < 4) { errors.push("line " + (i + 1) + ": expected study, subgroup, yi, vi (" + parts.length + " field" + (parts.length === 1 ? "" : "s") + ")"); continue; }
+        var okY = NUM.test(parts[2]), okV = NUM.test(parts[3]);
+        if (isFirst && !/\d/.test(parts[2] + parts[3])) continue;   // header: yi and vi are words without digits
+        if (!okY || !okV) { errors.push("line " + (i + 1) + ": " + (!okY ? "yi \"" + parts[2] + "\"" : "vi \"" + parts[3] + "\"") + " is not a number"); continue; }
+        var yi = Number(parts[2]), vi = Number(parts[3]);
+        if (!isFinite(yi) || !isFinite(vi) || !(vi > 0)) { errors.push("line " + (i + 1) + ": yi must be finite and vi finite and > 0"); continue; }
+        if (parts.length > 4) warnings.push("line " + (i + 1) + ": " + parts.length + " fields, only the first four are read (decimal commas? use a point)");
+        var key = JSON.stringify([parts[0], parts[1]]);
+        if (seen[key]) { errors.push("line " + (i + 1) + ": study \"" + parts[0] + "\" already has a row for subgroup \"" + parts[1] + "\" (line " + seen[key] + ")"); continue; }
+        seen[key] = i + 1;
         rows.push({ study: parts[0], subgroup: parts[1], yi: yi, vi: vi });
       }
-      return rows;
+      return { rows: rows, errors: errors, warnings: warnings };
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
     function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -118,7 +132,8 @@ S2, biomarker+, -0.70, 0.028</textarea>
       window.__almLastPersonalised = function () { return null; };
     }
     function run() {
-      var rows = parse(document.getElementById("src").value);
+      var parsed = parse(document.getElementById("src").value), rows = parsed.rows;
+      if (parsed.errors.length) { refuse("Input refused: " + parsed.errors.slice(0, 5).join("; ") + (parsed.errors.length > 5 ? "; and " + (parsed.errors.length - 5) + " more" : "") + "."); return; }
       if (rows.length < 2) { refuse("Need at least 2 valid rows (study, subgroup, yi, vi with vi > 0); " + rows.length + " valid row" + (rows.length === 1 ? "" : "s") + " read."); return; }
       // An exception inside the fit (e.g. "Paule-Mandel tau2 could not be bracketed" for effects of +-1e200) is a
       // refusal too: it left the previous fit on screen and exportable (Codex second opinion on #781).
@@ -130,7 +145,8 @@ S2, biomarker+, -0.70, 0.028</textarea>
         '<div class="card"><span class="k">SE</span><span class="v">' + fmt(r.overall.se, 4) + '</span></div>' +
         '<div class="card"><span class="k">95% CI</span><span class="v">' + fmt(r.overall.ci_lo, 3) + ', ' + fmt(r.overall.ci_hi, 3) + '</span></div>' +
         '<div class="card"><span class="k">σ²_between</span><span class="v">' + fmt(r.sigma2_between, 4) + '</span></div>' +
-        '<div class="card"><span class="k">Subgroups</span><span class="v">' + r.n_subgroups + '</span></div>';
+        '<div class="card"><span class="k">Subgroups</span><span class="v">' + r.n_subgroups + '</span></div>' +
+        (parsed.warnings.length ? '<div class="card" style="grid-column:1/-1;color:var(--warn)">Warning: ' + esc(parsed.warnings.join("; ")) + '</div>' : '');
       var html = "";
       for (var name in r.subgroups) {
         var s = r.subgroups[name];
