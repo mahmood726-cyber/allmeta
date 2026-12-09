@@ -99,3 +99,19 @@ test('ML tau^2 refuses (NaN) rather than return an uncertified value when the li
     assert.ok(Number.isFinite(t) && t >= 0, JSON.stringify([y, v, t]));
   }
 });
+
+// Codex re-review of #885: the R code hard-coded tau2.max = 1e8, so rma(method = "PM") stops for effects in large raw
+// units. R 4.5.1 / metafor 4.8 (webR) on yi 0, 1e5, 2e5, SE 1 with the generated call (tau2.max = 4e12):
+// PM/REML/DL/EB tau2 1e10, ML 6666666666; baujat y PM 1 0 1, DL 1 2.1e-32 1, ML 2 1.7e-31 2 (REML: baujat()'s own
+// plot stops with "need finite 'ylim' values"). The page gives the same.
+test('generated R call raises tau2.max for large effect units, and keeps the reference control otherwise', () => {
+  const big = [0, 100000, 200000].map((t, i) => ({ te: t, se: 1, label: 's' + i }));
+  const call = R.rCall(big, { model: 'PM', level: 95 });
+  assert.match(call, /tau2\.max = 4e12\)/);
+  assert.doesNotMatch(call, /tau2\.max = 1e8/);
+  const small = [0.1, -0.3, 0.5].map((t, i) => ({ te: t, se: 0.2, label: 's' + i }));
+  assert.ok(R.rCall(small, { model: 'PM', level: 95 }).includes('control = list(' + R.CONTROL + ')'));
+  const page = R.radial(big, { model: 'PM', level: 95 }), ml = R.radial(big, { model: 'ML', level: 95 });
+  assert.ok(Math.abs(page.tau2 - 1e10) / 1e10 < 1e-8, 'PM tau2 ' + page.tau2);
+  assert.ok(Math.abs(ml.tau2 - 6666666666) / 6666666666 < 1e-8, 'ML tau2 ' + ml.tau2);
+});

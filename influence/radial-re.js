@@ -181,6 +181,15 @@
       slab: rows.map((r, i) => (r.label === undefined ? String(i + 1) : String(r.label))), failed };
   }
 
+  // The reference control raises tau2.max to 1e8; with effects in large raw units the PM/EB/REML root can lie above
+  // that and rma() then stops (Codex #885: yi 0, 1e5, 2e5). Raise it to 100 x the squared effect range when larger.
+  function controlFor(rows) {
+    let lo = Infinity, hi = -Infinity;
+    for (const r of rows) { if (Number.isFinite(r.te)) { lo = Math.min(lo, r.te); hi = Math.max(hi, r.te); } }
+    const need = 100 * (hi - lo) * (hi - lo);
+    if (!(need > 1e8) || !Number.isFinite(need)) return CONTROL;
+    return CONTROL.replace('tau2.max = 1e8', 'tau2.max = ' + Number(need.toPrecision(2)).toExponential().replace('+', ''));
+  }
   const rStr = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n') + '"';
   function rCall(rows, opts) {
     const { model, levelPct } = checkOpts(opts);
@@ -189,7 +198,7 @@
       'vi <- c(' + rows.map((r) => String(r.se * r.se)).join(', ') + ')\n' +
       'slab <- c(' + rows.map((r) => rStr(r.label)).join(', ') + ')\n' +
       'res <- rma(yi, vi, slab = slab, method = "' + model + '", level = ' + levelPct + ', test = "z",\n' +
-      '           control = list(' + CONTROL + '))\n' +
+      '           control = list(' + controlFor(rows) + '))\n' +
       'rad <- radial(res)   # galbraith(res); returns x, y, ids, slab\n' +
       'bj <- baujat(res)    # returns x, y, ids, slab\n' +
       'print(rad, digits = 15); print(bj, digits = 15)\n';
@@ -320,7 +329,7 @@
     // Some loaders (restore, CSV upload, reset) set the input without an input event; the main table re-renders then.
     if (el('body') && typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (last && lastKey !== keyNow()) clear(); }).observe(el('body'), { childList: true });
   }
-  g.AlmRadialRE = { MODELS, LABELS, CONTROL, qnormR, fmtC, seqLen, niceTicks, radial, baujat, rCall, csv, radialSvg, baujatSvg, run, clear, last: () => last };
+  g.AlmRadialRE = { MODELS, LABELS, CONTROL, controlFor, qnormR, fmtC, seqLen, niceTicks, radial, baujat, rCall, csv, radialSvg, baujatSvg, run, clear, last: () => last };
   if (typeof document !== 'undefined' && document.getElementById) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmRadialRE;
 })(typeof window !== 'undefined' ? window : globalThis);
