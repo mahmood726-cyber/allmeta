@@ -154,6 +154,18 @@
 
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
+    <section id="pbx" class="panel" aria-labelledby="pbx-title" style="grid-column:1/-1;min-width:0">
+      <h2 id="pbx-title">More tests for 2&times;2 data (meta::metabias)</h2>
+      <p id="pbx-note">Optional, for 2&times;2 input. Two further small-study tests from <code>meta::metabias()</code>: <strong>Schwarzer</strong>, a rank correlation test built for sparse data (observed events against their noncentral hypergeometric expectation under the Mantel&ndash;Haenszel odds ratio), and <strong>Macaskill</strong>, a weighted regression of the log odds ratio on total sample size. As <code>metabias</code>, each needs at least 10 studies after tables with no events or all events are left out. Like the tests above, they cannot establish publication bias on their own, and they have low power with few studies.</p>
+      <button id="pbx-run" type="button" aria-describedby="pbx-note">Calculate Schwarzer and Macaskill tests</button>
+      <p id="pbx-status" role="status" aria-live="polite">Not calculated.</p>
+      <div style="overflow-x:auto">
+        <table aria-label="Schwarzer and Macaskill small-study tests">
+          <thead><tr><th scope="col">Test</th><th scope="col">Statistic</th><th scope="col">p-value</th><th scope="col">R call</th></tr></thead>
+          <tbody id="pbx-body"></tbody>
+        </table>
+      </div>
+    </section>
     <section id="alm-plus" class="panel" aria-labelledby="plus-title" style="grid-column:1/-1;min-width:0">
       <style>
         #alm-plus .plus-actions { display:flex; gap:0.5rem; flex-wrap:wrap; margin:0.5rem 0; }
@@ -1161,6 +1173,7 @@
 <div id="alm-validate"></div>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="binary-extra.js"></script>
 <script src="plus-engine.js"></script>
 <script src="plus-ui.js"></script>
 <script src="validate/plus-compare.js"></script>
