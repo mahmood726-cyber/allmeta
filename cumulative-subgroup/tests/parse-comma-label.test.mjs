@@ -198,8 +198,10 @@ test('round 3/4: "C,0,0.15,3,G1" is read with or without a header', () => {
   assert.deepEqual(h.warnings, []);
   assert.deepEqual(compact(h.studies)[1], ['C',0,0.15,3,'G1']);
   assert.deepEqual(compact(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,3,G1').studies)[2], ['C',0,0.15,3,'G1']);
-  // A fractional added order in a minority row is the shifted SE of a split label: still refused.
-  assert.match(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,4.5,G1').warnings.join(' '), /Line 3:.*header row/);
+  // Adding a fractional order AND a group is two fields, not a one-field split: read (round 6).
+  assert.deepEqual(compact(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,4.5,G1').studies)[2], ['C',0,0.15,4.5,'G1']);
+  // One field more with a fractional 4th is the shifted SE of a split label: still refused.
+  assert.match(parse('A,0.1,0.1\nB,0.2,0.2\nTrial 1, 2, 0.3, 0.1').warnings.join(' '), /Line 3:.*header row/);
 });
 test('round 3: a trailing comma marks the 5-column layout, so a whole-number 4th field stays a year', () => {
   const r = parse('A,0.1,0.1,3,\nB,0.2,0.2,2,\nC,0.3,0.15,1,');
@@ -250,4 +252,36 @@ test('round 4: estimates 1000-2100 with fractional orders are read when the rows
   assert.deepEqual(compact(r.studies)[1], ['B', 1500, 30, 2.5, 'G']);
   assert.equal(r.studies.length, 3);
   assert.match(r.warnings.join(' '), /Line 2:.*1500.*quote the label/);   // flagged, not refused
+});
+
+// Codex/agy review round 6 of #768 (9 Dec 2026).
+test('round 6: a trailing comma after a whole-number 4th field is the year (as on main)', () => {
+  const r = parse('A,0.1,0.1,G1\nB,0.2,0.2,G2\nC,0.3,0.15,3,');
+  assert.deepEqual(compact(r.studies)[2], ['C', 0.3, 0.15, 3, null]);
+});
+test('round 6: a minority row adding a fractional order and a group is read (as on main)', () => {
+  const r = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,4.5,G1');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies)[2], ['C', 0.3, 0.15, 4.5, 'G1']);
+});
+test('round 6: 2,000 Author-Year rows are refused in linear time', () => {
+  const text = Array.from({ length: 2000 }, (_, i) => `S${i},2020,0.22,0.11`).join('\n');
+  const t0 = performance.now(); const r = parse(text); const dt = performance.now() - t0;
+  assert.deepEqual(r.studies, []);
+  assert.ok(dt < 1000, `${dt} ms`);
+});
+test('round 6: a header ending in a comma is 3 columns wide, so a split label is refused', () => {
+  const r = parse('label, est, se,\nSmith, 2020, 0.22, 0.11' + rest);
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Line 2:/);
+});
+test('round 6: trailing commas do not widen the layout for a split Author-Year row', () => {
+  const r = parse('A, 0.1, 0.1, 2001,\nB, 0.2, 0.2, 2002,\nSmith, 2020, 0.22, 0.11, 2019');
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Line 3:/);
+});
+test('round 6: one row with a text estimate does not switch off the all-rows Author-Year refusal', () => {
+  const r = parse('Smith, 2020, 0.22, 0.11\nJones, 2019, 0.31, 0.14\nLee, K, 0.04, 0.19');
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Input refused/);
 });
