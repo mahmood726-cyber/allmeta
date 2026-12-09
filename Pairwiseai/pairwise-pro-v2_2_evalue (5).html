@@ -2104,58 +2104,58 @@
     }
     
     /**
-     * Regularized incomplete beta function
-     * Used for t and F distributions
+     * Regularized incomplete beta function I_x(a, b), R pbeta(x, a, b).
+     * Same implementation as app.js regularizedBeta (verified against R in tests/test_qt_builds.py).
+     * The previous betainc here started Lentz's continued fraction at f = c = 1 (as if b0 = 1) instead of
+     * f = c = tiny (b0 = 0), so it returned I_x(a,b) + x^a (1-x)^b / (a B(a,b)): pt(2, 10) = 0.9511 (R 0.9633),
+     * qt(0.975, 9) = 2.4906 (R 2.2622). See QT_FIX_PROTOCOL.md.
+     * @param {number} x - Value (0 <= x <= 1)
      * @param {number} a - Shape parameter a
      * @param {number} b - Shape parameter b
-     * @param {number} x - Value (0 ≤ x ≤ 1)
      * @returns {number} I_x(a, b)
      */
-    function betainc(a, b, x) {
-      if (x === 0) return 0;
-      if (x === 1) return 1;
-      
-      // Use symmetry for numerical stability
-      if (x > (a + 1) / (a + b + 2)) {
-        return 1 - betainc(b, a, 1 - x);
-      }
-      
-      // Lentz's continued fraction algorithm
+    function regularizedBeta(x, a, b) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+
       const lbeta = lgamma(a) + lgamma(b) - lgamma(a + b);
-      const front = Math.exp(Math.log(x) * a + Math.log(1 - x) * b - lbeta) / a;
-      
-      const eps = 1e-14;
-      const maxIter = 200;
-      
-      let f = 1, c = 1, d = 0;
-      
-      for (let m = 0; m <= maxIter; m++) {
-        const m2 = 2 * m;
-        
-        // Even step
-        let num = m === 0 ? 1 : (m * (b - m) * x) / ((a + m2 - 1) * (a + m2));
-        d = 1 + num * d;
-        if (Math.abs(d) < 1e-30) d = 1e-30;
-        d = 1 / d;
-        c = 1 + num / c;
-        if (Math.abs(c) < 1e-30) c = 1e-30;
-        f *= d * c;
-        
-        // Odd step
-        num = -((a + m) * (a + b + m) * x) / ((a + m2) * (a + m2 + 1));
-        d = 1 + num * d;
-        if (Math.abs(d) < 1e-30) d = 1e-30;
-        d = 1 / d;
-        c = 1 + num / c;
-        if (Math.abs(c) < 1e-30) c = 1e-30;
-        
-        const delta = d * c;
-        f *= delta;
-        
-        if (Math.abs(delta - 1) < eps) break;
+      const front = Math.exp(a * Math.log(x) + b * Math.log(1 - x) - lbeta);
+
+      // Use symmetry relation for better convergence
+      if (x > (a + 1) / (a + b + 2)) {
+        return 1 - regularizedBeta(1 - x, b, a);
       }
-      
-      return front * f;
+
+      // Continued fraction (modified Lentz): b0 = 0, so f and c start at a tiny value, not 1
+      let f = 1e-30;
+      let c = f;
+      let d = 0;
+
+      for (let m = 0; m <= 200; m++) {
+        let am;
+        if (m === 0) {
+          am = 1;
+        } else if (m % 2 === 0) {
+          const m2 = m / 2;
+          am = m2 * (b - m2) * x / ((a + m - 1) * (a + m));
+        } else {
+          const m2 = (m - 1) / 2;
+          am = -((a + m2) * (a + b + m2) * x) / ((a + m - 1) * (a + m));
+        }
+
+        d = 1 + am * d;
+        if (Math.abs(d) < 1e-30) d = 1e-30;
+        d = 1 / d;
+
+        c = 1 + am / c;
+        if (Math.abs(c) < 1e-30) c = 1e-30;
+
+        f = f * d * c;
+
+        if (Math.abs(d * c - 1) < 1e-10) break;
+      }
+
+      return front * f / a;
     }
     
     /**
@@ -2221,12 +2221,19 @@
      * @returns {number} P(T ≤ t)
      */
     function pt(t, df) {
+      // Student's t CDF via the regularized incomplete beta (same as app.js pt)
       if (df <= 0) return NaN;
-      
+      if (!isFinite(df)) return pnorm(t);
+      if (t === 0) return 0.5;
+
+      // For large df, use normal approximation
+      if (df > 10000) return pnorm(t);
+
       const x = df / (df + t * t);
-      const prob = 0.5 * betainc(df / 2, 0.5, x);
-      
-      return t >= 0 ? 1 - prob : prob;
+      const ib = regularizedBeta(x, df / 2, 0.5);
+
+      // pt(t, df) = 1 - 0.5 * I_x(df/2, 0.5) for t > 0; 0.5 * I_x(df/2, 0.5) for t < 0
+      return t > 0 ? 1 - 0.5 * ib : 0.5 * ib;
     }
     
     /**
