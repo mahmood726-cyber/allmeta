@@ -19,6 +19,16 @@ The Thompson-Sharp row of the main results table is now the REML random-effects 
 quantity and agreed with R in none of the 152 paper configurations. It now agrees in 151 (largest difference 6e-13) and
 refuses together with R in the remaining one; the comparison is part of the extras replay.
 
+## More tests for two-by-two data (meta::metabias)
+
+In two-by-two mode a separate panel runs the `meta::metabias` tests for odds-ratio data that the main table does not:
+Rücker's arcsine test (Egger's test on `metabin(sm = "ASD")`), Schwarzer's rank correlation (non-central
+hypergeometric), and the Macaskill, Deeks and Pustejovsky regressions. Engine `metabias-binary.js`, panel
+`metabias-binary-ui.js`; same study set as the main table. R check: `validate/b3-metabias-binary.R` (meta 8.3-0, webR)
+on the 114 two-by-two corpus configurations plus 2 refusal cases, fixture `validate/b3-metabias-binary.json`,
+test `tests/metabias-binary.test.cjs` (max difference 2.6e-14; tolerance 1e-9 relative, p 1e-10 absolute).
+The main table is unchanged.
+
 ## Two-by-two input: one study set for every test
 
 In two-by-two (events, n) mode a study with no events in either group, or with events in every participant of both
