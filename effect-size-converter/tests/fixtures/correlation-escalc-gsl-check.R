@@ -20,3 +20,5 @@ for (c in cases) {
   n <- n + 1
 }
 cat("UCOR rows:", n, " max scaled |gsl escalc - fixture|:", worst, if (worst <= 1e-10) "PASS" else "FAIL", "\n")
+if (n == 0) { cat("FAIL: no UCOR rows were checked\n"); quit(status = 1) }
+if (!(worst <= 1e-10)) quit(status = 1)   # a FAIL must fail the run (Codex re-review of de5d5539)
