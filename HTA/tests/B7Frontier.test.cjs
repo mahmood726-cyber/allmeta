@@ -97,3 +97,32 @@ test('text report and CSV carry the frontier for 3+ strategies', () => {
   assert.ok(lines.some(l => /^Strategy C,.*,ED$/.test(l)), csv);
   assert.ok(lines.some(l => /^Strategy D,.*,8000\.00,ND$/.test(l)), csv);
 });
+
+// Codex review of #887: the project's currency was inserted into the frontier table unescaped, so a crafted
+// project file could inject markup; and loading another project left the old frontier table on screen.
+test('the frontier table escapes the project currency', () => {
+  const {app, nodes, MarkovEngine} = displayHarness();
+  app.project = multiProject('vignette5'); app.project.settings = {currency: '<img src=x onerror=alert(1)>'};
+  app.results = new MarkovEngine().runAllStrategies(app.project);
+  app.renderTraceChart = () => {}; app.navigateToSection = () => {};
+  app.displayResults();
+  const html = nodes['result-frontier'].innerHTML;
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /&lt;img src=x/);
+});
+test('loading another project clears the old frontier table', () => {
+  const {app, nodes, MarkovEngine} = displayHarness();
+  app.project = multiProject('vignette5'); app.results = new MarkovEngine().runAllStrategies(app.project);
+  app.renderTraceChart = () => {}; app.navigateToSection = () => {};
+  app.displayResults();
+  assert.match(nodes['result-frontier'].innerHTML, /<table/);
+  // As in a browser, assigning textContent replaces the node's markup.
+  for (const node of Object.values(nodes)) {
+    let html = node.innerHTML ?? '';
+    Object.defineProperty(node, 'innerHTML', {get: () => html, set: v => { html = String(v); }, configurable: true});
+    Object.defineProperty(node, 'textContent', {get: () => html, set: v => { html = String(v); }, configurable: true});
+  }
+  app.setTestDocument({getElementById: id => nodes[id] ||= {textContent: '', style: {}}, querySelectorAll: () => []});
+  app.clearAnalysisResults();
+  assert.equal(nodes['result-frontier'].innerHTML, '');
+});
