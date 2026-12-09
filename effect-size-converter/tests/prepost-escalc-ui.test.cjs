@@ -38,6 +38,15 @@ test('pre-post panel: SMCR vtype UB in the page equals escalc and is in the R sc
       assert.ok(Math.abs(got[k] - fx[rk]) <= 1e-10 * Math.max(1, Math.abs(fx[rk])), k);
     const script = await page.evaluate(() => window.__escRScript());
     assert.match(script, /metafor::escalc\(measure = "SMCR", m1i = 24.3, m2i = 19.8, sd1i = 6.1, ni = 30, ri = 0.62, correct = TRUE, vtype = "UB"\)/);
+    // the page states the metafor version its defaults follow, and labels ROMC for metafor 5.x users
+    assert.match(await page.textContent('#pp-version'), /metafor 4\.8-0 escalc.*metafor 5\.0-1.*ROMC and CVRC/);
+    await page.selectOption('#pp-measure', 'ROMC');
+    for (const [k, v] of Object.entries({ m1i: '24.3', m2i: '19.8', sd1i: '6.1', sd2i: '5.4', ni: '30', ri: '0.62' })) await page.fill('#pp-' + k, v);
+    await page.click('#pp-compute');
+    assert.match(await page.textContent('#pp-message'), /correct = FALSE.*metafor 5\.0-1 or later.*set correct = FALSE/);
+    assert.match(await page.evaluate(() => window.__escRScript()), /metafor::escalc\(measure = "ROMC", .*, correct = FALSE, vtype = "LS"\)/);
+    await page.selectOption('#pp-measure', 'SMCR'); await page.selectOption('#pp-vtype', 'UB');
+    for (const [k, v] of Object.entries({ m1i: '24.3', m2i: '19.8', sd1i: '6.1', ni: '30', ri: '0.62' })) await page.fill('#pp-' + k, v);
     // a refusal clears the result and keeps it out of the R script
     await page.fill('#pp-ni', '4'); await page.click('#pp-compute');
     assert.match(await page.textContent('#pp-message'), /^Refused: .*more than 4 pairs/);

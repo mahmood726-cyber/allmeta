@@ -74,3 +74,33 @@ test('2F1(1/2, 1/2; 3/2; 1 - r^2) = acos(r) / sqrt(1 - r^2), both branches', () 
     assert.ok(Math.abs(api._hyp2f1Half(1.5, r) - want) < 1e-14 * want, String(r));
   }
 });
+
+// Codex (pc2, metafor 5.2-1): metafor 5.0-1 made escalc's default correct = TRUE bias-correct ROMC and CVRC, so a script
+// that leaves correct = out disagrees with this page (which follows metafor 4.8-0) under 5.x.
+const X6 = { m1i: 24.3, m2i: 19.8, sd1i: 6.1, sd2i: 5.4, ni: 30, ri: 0.62 };
+test('R script passes correct = and vtype = explicitly for every measure, vtype and correction', () => {
+  for (const [m, M] of Object.entries(api.MEASURES))
+    for (const vtype of M.vtypes)
+      for (const correct of [true, false]) {
+        const r = api.compute(m, X6, { vtype, correct });
+        const want = M.correct && correct ? 'TRUE' : 'FALSE';
+        const call = api.rScript(r).split('\n').find(l => l.includes('metafor::escalc('));
+        assert.ok(call.includes(`correct = ${want}, vtype = "${vtype}")`), `${m}/${vtype}/${correct}: ${call}`);
+      }
+});
+
+test('ROMC and CVRC: computed uncorrected (metafor 4.8-0), labelled for metafor 5.x, script says correct = FALSE', () => {
+  assert.equal(api.METAFOR_VERSION, '4.8-0');
+  for (const m of ['ROMC', 'CVRC']) {
+    const r = api.compute(m, X6);   // page default
+    assert.equal(r.correct, false);
+    assert.match(r.note, /metafor 5\.0-1 or later.*correct = FALSE/);
+    const s = api.rScript(r);
+    assert.match(s, new RegExp(`metafor::escalc\\(measure = "${m}", .*, correct = FALSE, vtype = "LS"\\)`));
+    assert.match(s, /## .*metafor 4\.8-0/);
+  }
+  for (const m of ['SMCC', 'VRC', 'CLESCN']) assert.equal(api.compute(m, X6).note, undefined);
+  // the default numbers are unchanged: ROMC = log(m1/m2), CVRC = log(sd1/m1) - log(sd2/m2)
+  assert.equal(api.compute('ROMC', X6).yi, Math.log(24.3 / 19.8));
+  assert.equal(api.compute('CVRC', X6).yi, Math.log(6.1 / 24.3) - Math.log(5.4 / 19.8));
+});

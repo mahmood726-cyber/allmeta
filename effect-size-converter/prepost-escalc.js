@@ -14,6 +14,11 @@
  * (MC and SMCC with vtype LS are also on the page in parity-b3.js; that panel is unchanged.)
  *
  * Formulas follow metafor 4.8-0 escalc line by line (same operation order, so double results agree to rounding).
+ * metafor version note: metafor 5.0-1 changed one default these measures use. With its default correct = TRUE it now
+ * applies a second-order Taylor bias correction to ROMC and CVRC (and ROM, CVR); 4.8-0 ignored `correct` for them.
+ * This page computes ROMC/CVRC uncorrected (metafor 4.8-0 default = correct = FALSE in metafor >= 5.0-1), labels that,
+ * and its R script passes correct = and vtype = explicitly for every measure so either metafor version reproduces it.
+ * (metafor 5.x also has vtype "LS2" for ROMC, CVRC and VRC, with equations corrected in 5.2-1; not offered here.)
  * Hedges' correction cmi = Gamma(m/2) / (sqrt(m/2) Gamma((m-1)/2)) is computed here with a Stirling-series gamma
  * ratio (relative error about 1e-16 for every m > 1, including SMCRP's non-integer m = 2(n-1)/(1+r^2)).
  * The UB/H0 variances of SMCR use escalc's unbiased correlation r * 2F1(1/2, 1/2; (n-2)/2; 1 - r^2) (metafor calls
@@ -27,6 +32,13 @@
 (function () {
   "use strict";
   var Z95 = 1.959963984540054;   // qnorm(0.975)
+  var METAFOR_VERSION = "4.8-0";  // the escalc whose defaults and formulas this panel follows
+  // Measures whose escalc default changed in metafor 5.0-1 (Taylor bias correction under correct = TRUE).
+  var CHANGED_IN_5 = { ROMC: true, CVRC: true };
+  function v5note(measure) {
+    return CHANGED_IN_5[measure] ? "Uncorrected " + measure + ", as metafor " + METAFOR_VERSION + " escalc computes it. In metafor 5.0-1 or later, " +
+      "escalc's default correct = TRUE adds a Taylor-series bias correction that this page does not compute: set correct = FALSE there to reproduce these numbers." : "";
+  }
 
   var ALL = ["m1i", "m2i", "sd1i", "sd2i", "ni", "ri"];
   var LABELS = { m1i: "Time 1 (pre) mean (m1i)", m2i: "Time 2 (post) mean (m2i)", sd1i: "Time 1 (pre) SD (sd1i)",
@@ -224,6 +236,7 @@
     if (!(vi > 0)) refuse("The sampling variance is zero (or rounds below zero) for these inputs, so no Wald interval exists.");
     var sei = Math.sqrt(vi), lb = yi - Z95 * sei, ub = yi + Z95 * sei;
     var res = { measure: measure, vtype: vtype, correct: !!(M.correct && correct), inputs: v, yi: yi, vi: vi, sei: sei, lb: lb, ub: ub };
+    if (CHANGED_IN_5[measure]) res.note = v5note(measure);
     if (M.bt) res.bt = { scale: M.bt === "ROMC" ? "ratio of means" : M.bt, yi: Math.exp(yi), lb: Math.exp(lb), ub: Math.exp(ub) };
     return res;
   }
@@ -232,12 +245,17 @@
   // R code that re-runs escalc on the panel's inputs and checks the displayed numbers (for r-check.js).
   function rScript(res) {
     if (!res) return "";
-    var M = MEASURES[res.measure];
     var args = fieldsOf(res.measure).map(function (k) { return k + " = " + rnum(res.inputs[k]); }).join(", ");
+    // correct = and vtype = are always explicit: escalc's defaults differ between metafor versions (5.0-1 made
+    // correct = TRUE bias-correct ROMC and CVRC), and the page's numbers are those of the arguments written here.
     var call = 'metafor::escalc(measure = "' + res.measure + '", ' + args +
-      (M.correct ? ", correct = " + (res.correct ? "TRUE" : "FALSE") : "") + ', vtype = "' + res.vtype + '")';
+      ", correct = " + (res.correct ? "TRUE" : "FALSE") + ', vtype = "' + res.vtype + '")';
     var L = ["", "## ---- Pre-post change panel (prepost-escalc.js; metafor escalc, summary.escalc Wald 95% CI) ----",
-      'if (!requireNamespace("metafor", quietly = TRUE)) not_checked("pre-post change panel", "package metafor is not installed") else {'];
+      "## The page follows metafor " + METAFOR_VERSION + " escalc; correct = and vtype = are passed explicitly so that metafor 5.x,",
+      "## whose default correct = TRUE bias-corrects ROMC and CVRC (5.0-1), reproduces the page's numbers too."];
+    if (CHANGED_IN_5[res.measure]) L.push("## " + v5note(res.measure));
+    L.push(
+      'if (!requireNamespace("metafor", quietly = TRUE)) not_checked("pre-post change panel", "package metafor is not installed") else {');
     if (res.measure === "SMCR" && (res.vtype === "UB" || res.vtype === "H0"))
       L.push('  if (!requireNamespace("gsl", quietly = TRUE)) not_checked("pre-post change panel", "escalc needs package gsl for SMCR vtype ' + res.vtype + '") else {');
     else L.push("  {");
@@ -251,6 +269,7 @@
   }
 
   var api = { compute: compute, rScript: rScript, MEASURES: MEASURES, fieldsOf: fieldsOf, result: null,
+    METAFOR_VERSION: METAFOR_VERSION, CHANGED_IN_5: CHANGED_IN_5,
     _cmi: cmi, _hyp2f1Half: hyp2f1Half, _gammaRatioHalf: gammaRatioHalf };
 
   function init() {
@@ -260,6 +279,9 @@
     root.innerHTML = '<h2>Pre-post change measures (escalc)</h2>' +
       '<p class="hint">metafor escalc SMCC, SMCR, SMCRH, SMCRP, SMCRPH, CLESCN, AUCCN, ROMC, CVRC and VRC for one group measured twice, ' +
       'with every variance type (vtype) escalc accepts for the measure. Change is time 1 minus time 2; ni is the number of complete pairs. Wald 95% intervals.</p>' +
+      '<p class="hint" id="pp-version">Defaults and formulas follow metafor ' + METAFOR_VERSION + ' escalc. metafor 5.0-1 changed one default: ' +
+      'with correct = TRUE (its default) escalc now bias-corrects ROMC and CVRC; this page gives them uncorrected (correct = FALSE in metafor 5.x). ' +
+      'The R script passes correct = and vtype = explicitly, so it reproduces the page under either version.</p>' +
       '<div class="grid-2"><label><span class="lbl">Measure</span><select id="pp-measure"></select></label>' +
       '<label><span class="lbl">Variance type (vtype)</span><select id="pp-vtype"></select></label>' +
       '<label><span class="lbl">Small-sample correction</span><select id="pp-correct"><option value="true">Hedges correction (correct = TRUE)</option>' +
@@ -303,8 +325,8 @@
           tr.appendChild(th); tr.appendChild(td); body.appendChild(tr);
         });
         t.appendChild(body); el("pp-output").appendChild(t);
-        el("pp-message").textContent = 'metafor::escalc("' + r.measure + '", vtype = "' + r.vtype + '"' +
-          (MEASURES[r.measure].correct ? ", correct = " + (r.correct ? "TRUE" : "FALSE") : "") + "). Included in Download R script / Verify in R above.";
+        el("pp-message").textContent = 'metafor::escalc("' + r.measure + '", vtype = "' + r.vtype + '", correct = ' + (r.correct ? "TRUE" : "FALSE") +
+          ") (metafor " + METAFOR_VERSION + " formulas). " + (r.note ? r.note + " " : "") + "Included in Download R script / Verify in R above.";
       } catch (e) {
         if (!(e instanceof RangeError)) throw e;
         clear("Refused: " + e.message); el("pp-message").className = "note err";
