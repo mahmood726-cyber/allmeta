@@ -88,6 +88,12 @@
     if (!A || typeof A.qnorm !== "function") refuse("The normal quantile helper (shared/effect-size-accuracy.js) is not loaded.");
     return A.qnorm(p);
   }
+  // A power of two near the largest finite |value| (1 if there is none): dividing by it is exact and keeps squares in range.
+  function unitScale(xs) {
+    var mx = 0;
+    for (var i = 0; i < xs.length; i++) { var a = Math.abs(xs[i]); if (Number.isFinite(a) && a > mx) mx = a; }
+    return mx > 0 ? Math.pow(2, Math.min(1023, Math.floor(Math.log2(mx)))) : 1;
+  }
   function hedgesJ(df) {   // metafor::cmicalc(mi, "exact"); NA (refused) for mi <= 1
     var A = window.AlmEffectAccuracy;
     if (!A || typeof A.hedgesJ !== "function") refuse("The Hedges' J helper (shared/effect-size-accuracy.js) is not loaded.");
@@ -217,39 +223,44 @@
       if ((has("sd1i") && v.sd1i < 0) || v.sd2i < 0) refuse("Standard deviations must not be negative.");
       if (!(v.n1i > 0 && v.n2i > 0)) refuse("Group sizes must be greater than 0.");
       if (!(Number.isInteger(v.n1i) && Number.isInteger(v.n2i))) refuse("Group sizes must be whole numbers.");
-      var s1 = v.sd1i, s2 = v.sd2i, g1 = v.n1i, g2 = v.n2i;
+      // Compute on means and SDs divided by a power of two near their largest magnitude (exact), so squares of
+      // values near 1e154 or 1e-160 cannot overflow or underflow; MD is scaled back (yi x K, vi x K^2), the other
+      // measures are unit-free.
+      var K = unitScale([v.m1i, v.m2i, v.sd1i, v.sd2i]);
+      var m1 = v.m1i / K, m2 = v.m2i / K;
+      var s1 = v.sd1i / K, s2 = v.sd2i / K, g1 = v.n1i, g2 = v.n2i;
       if (measure === "MD") {
-        yi = v.m1i - v.m2i; vi = s1 * s1 / g1 + s2 * s2 / g2;
+        yi = (m1 - m2) * K; vi = (s1 * s1 / g1 + s2 * s2 / g2) * K * K;
       } else if (measure === "SMD") {
         // escalc SMD: Hedges' g = J(n1 + n2 - 2) * (m1 - m2) / pooled SD; vtype LS: 1/n1 + 1/n2 + g^2 / (2 (n1 + n2)).
         var Js = hedgesJ(g1 + g2 - 2);
         var sp = Math.sqrt(((g1 - 1) * s1 * s1 + (g2 - 1) * s2 * s2) / (g1 + g2 - 2));
-        yi = Js * (v.m1i - v.m2i) / sp;
+        yi = Js * (m1 - m2) / sp;
         vi = 1 / g1 + 1 / g2 + yi * yi / (2 * (g1 + g2));
       } else if (measure === "ROM") {
-        if (v.m1i === 0 || v.m2i === 0 || (v.m1i > 0) !== (v.m2i > 0))
+        if (m1 === 0 || m2 === 0 || (m1 > 0) !== (m2 > 0))
           refuse("The ratio of means needs two non-zero means of the same sign.");
         // escalc default correct = TRUE: Lajeunesse (2015, eq. 8) bias-corrected log ratio; LS variance.
-        var w1 = s1 * s1 / (g1 * v.m1i * v.m1i), w2 = s2 * s2 / (g2 * v.m2i * v.m2i);
-        yi = Math.log(v.m1i / v.m2i) + 0.5 * (w1 - w2);
+        var w1 = s1 * s1 / (g1 * m1 * m1), w2 = s2 * s2 / (g2 * m2 * m2);
+        yi = Math.log(m1 / m2) + 0.5 * (w1 - w2);
         vi = w1 + w2;
       } else if (measure === "SMDH") {
         var Jh = hedgesJ(g1 + g2 - 2), sdh = Math.sqrt((s1 * s1 + s2 * s2) / 2);
-        yi = Jh * (v.m1i - v.m2i) / sdh;
+        yi = Jh * (m1 - m2) / sdh;
         vi = yi * yi * (Math.pow(s1, 4) / (g1 - 1) + Math.pow(s2, 4) / (g2 - 1)) / (8 * Math.pow(sdh, 4)) +
           (s1 * s1 / (g1 - 1) + s2 * s2 / (g2 - 1)) / (sdh * sdh);
       } else if (measure === "SMD1" || measure === "SMD1H") {
         var J1 = hedgesJ(g2 - 1);
-        yi = J1 * (v.m1i - v.m2i) / s2;
+        yi = J1 * (m1 - m2) / s2;
         vi = measure === "SMD1" ? 1 / g1 + 1 / g2 + yi * yi / (2 * g2)
           : (s1 * s1 / (s2 * s2)) / (g1 - 1) + 1 / (g2 - 1) + yi * yi / (2 * (g2 - 1));
       } else if (measure === "VR") {
         yi = Math.log(s1 / s2) + 1 / (2 * (g1 - 1)) - 1 / (2 * (g2 - 1));
         vi = 1 / (2 * (g1 - 1)) + 1 / (2 * (g2 - 1));
       } else {   // CVR, correct = TRUE
-        yi = Math.log(s1 / v.m1i) - Math.log(s2 / v.m2i) + 1 / (2 * (g1 - 1)) - 1 / (2 * (g2 - 1)) +
-          0.5 * (s2 * s2 / (g2 * v.m2i * v.m2i) - s1 * s1 / (g1 * v.m1i * v.m1i));
-        vi = 1 / (2 * (g1 - 1)) + s1 * s1 / (g1 * v.m1i * v.m1i) + 1 / (2 * (g2 - 1)) + s2 * s2 / (g2 * v.m2i * v.m2i);
+        yi = Math.log(s1 / m1) - Math.log(s2 / m2) + 1 / (2 * (g1 - 1)) - 1 / (2 * (g2 - 1)) +
+          0.5 * (s2 * s2 / (g2 * m2 * m2) - s1 * s1 / (g1 * m1 * m1));
+        vi = 1 / (2 * (g1 - 1)) + s1 * s1 / (g1 * m1 * m1) + 1 / (2 * (g2 - 1)) + s2 * s2 / (g2 * m2 * m2);
       }
     } else if (M.fam === "cor") {
       var r = v.ri, n = v.ni;
@@ -266,11 +277,13 @@
       if (!(sn > 0)) refuse("The sample size must be greater than 0.");
       if (!Number.isInteger(sn)) refuse("The sample size must be a whole number.");
       if (measure !== "SDLN" && sm < 0) refuse("The mean must not be negative (escalc stops: a log mean needs a positive mean).");
-      if (measure === "MNLN") { yi = Math.log(sm); vi = ss * ss / (sn * sm * sm); }
+      // (ss/sm)^2 and log(x/K) + log(K): no square or log of a raw value near 1e154 or 1e-160 under/overflows.
+      var Ks = unitScale([sm, ss]), cv = (ss / Ks) / (sm / Ks);
+      if (measure === "MNLN") { yi = Math.log(sm / Ks) + Math.log(Ks); vi = cv * cv / sn; }
       else if (measure === "CVLN") {
-        yi = Math.log(ss / sm) + 1 / (2 * (sn - 1));
-        vi = 1 / (2 * (sn - 1)) + ss * ss / (sn * sm * sm);
-      } else { yi = Math.log(ss) + 1 / (2 * (sn - 1)); vi = 1 / (2 * (sn - 1)); }
+        yi = Math.log(cv) + 1 / (2 * (sn - 1));
+        vi = 1 / (2 * (sn - 1)) + cv * cv / sn;
+      } else { yi = Math.log(ss / Ks) + Math.log(Ks) + 1 / (2 * (sn - 1)); vi = 1 / (2 * (sn - 1)); }
     } else if (M.fam === "prop") {
       var x = v.xi, ni = v.ni;
       if (x > ni) refuse("The event count must not exceed the sample size.");
