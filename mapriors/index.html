@@ -3774,16 +3774,19 @@ function importJSON(event) {
       const data = JSON.parse(e.target.result);
       const arr = Array.isArray(data) ? data : (data.studies ?? data.data ?? []);
       if (!arr.length) { announce('No study data found.'); return; }
+      // [B6] Time-to-event is not available yet (its endpoint option is disabled): refuse before touching the table.
+      if (arr.some(d => d && d.median != null)) {
+        const msg = 'Time-to-event data (rows with "median") cannot be analysed yet: nothing was imported and the current table is unchanged.';
+        alert(msg); announce(msg); return;
+      }
       clearAll();
-      const epType = arr[0].median != null ? 'tte' : (arr[0].events != null ? 'binary' : 'continuous');
+      const epType = arr[0].events != null ? 'binary' : 'continuous';
       document.getElementById('endpointType').value = epType;
       for (const d of arr) {
         if (epType === 'binary') {
           addRow({ trial: d.study ?? d.trial ?? d.name, events: d.events ?? d.r, n: d.n ?? d.N });
-        } else if (epType === 'continuous') {
-          addRow({ trial: d.study ?? d.trial ?? d.name, mean: d.mean ?? d.yi, sd: d.sd, n: d.n ?? d.N });
         } else {
-          addRow({ trial: d.study ?? d.trial ?? d.name, median: d.median, events: d.events, n: d.n ?? d.N });
+          addRow({ trial: d.study ?? d.trial ?? d.name, mean: d.mean ?? d.yi, sd: d.sd, n: d.n ?? d.N });
         }
       }
       announce(`Loaded ${studies.length} studies from JSON`);
