@@ -137,5 +137,5 @@ test('P10-R2 plant: a corrected CSV loads after a rejected import and clears the
   assert.equal(h.runs, beforeRuns + 1);
   assert.equal(h.window._almLastMhPeto().k, 2);
   assert.equal(h.get('input-errors').hidden, true);
-  assert.equal(h.get('src').value, 'Trial A, 3, 100, 5, 100\nTrial B, 2, 80, 6, 80');
+  assert.equal(h.get('src').value, 'study,e1,n1,e2,n2\n"Trial A",3,100,5,100\n"Trial B",2,80,6,80');
 });

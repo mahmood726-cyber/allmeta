@@ -134,7 +134,7 @@ for (const route of ['paste', 'file']) {
   test(`P10-R1 control: ${route} imports unique counts and runs analysis once`, () => {
     const h = uploadHarness();
     h.upload(uniqueCSV, route);
-    assert.deepEqual(h.analyses, ['A, 1, 10, 2, 10\nB, 1, 10, 2, 10']);
+    assert.deepEqual(h.analyses, ['study,e1,n1,e2,n2\n"A",1,10,2,10\n"B",1,10,2,10']);
     assert.equal(h.snapshots, 1);
     assert.equal(h.warning, '');
   });
@@ -143,7 +143,7 @@ for (const route of ['paste', 'file']) {
     const h = uploadHarness();
     h.upload(duplicateCSV, route);
     h.upload(uniqueCSV, route);
-    assert.deepEqual(h.analyses, ['A, 1, 10, 2, 10\nB, 1, 10, 2, 10']);
+    assert.deepEqual(h.analyses, ['study,e1,n1,e2,n2\n"A",1,10,2,10\n"B",1,10,2,10']);
     assert.equal(h.snapshots, 1);
     assert.equal(h.warning, '');
   });
@@ -165,3 +165,26 @@ for (const route of ['paste', 'file']) {
     assert.equal(h.snapshots, 1);
   });
 }
+
+// Codex/agy review round 3 of #766 (9 Dec 2026): a row the widget warns about (empty or NA n2 after a
+// numeric label) was dropped or kept with n2 null, and the loader's unquoted, headerless text then let
+// the legacy branch shift the counts. Any row warning now refuses the upload, and the loader writes a
+// header with quoted labels.
+for (const route of ['paste', 'file']) {
+  for (const bad of ['7,1,10,2,', '7,1,10,2,NA']) {
+    test(`B8 review 3 plant: ${route} upload with a warned row (${bad}) is refused whole`, () => {
+      const h = uploadHarness();
+      const originalSource = h.source.value;
+      h.upload(`study,e1,n1,e2,n2\n${bad}\nB,2,20,3,20`, route);
+      assert.equal(h.analyses.length, 0);
+      assert.equal(h.snapshots, 0);
+      assert.equal(h.source.value, originalSource);
+      assert.match(h.errorsBox.textContent, /CSV not loaded: row 1/);
+    });
+  }
+}
+test('B8 review 3: the loader writes a header and quoted labels, so numeric and comma labels stay labels', () => {
+  const h = uploadHarness();
+  h.upload('study,e1,n1,e2,n2\n7,1,10,2,20\n"Smith, J",2,20,3,20', 'paste');
+  assert.deepEqual(h.analyses, ['study,e1,n1,e2,n2\n"7",1,10,2,20\n"Smith, J",2,20,3,20']);
+});

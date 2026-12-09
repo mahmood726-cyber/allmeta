@@ -179,3 +179,14 @@ test('plant B8 review 2: a study header refuses a 4-field row instead of shiftin
     assert.deepEqual(plain(a.ctx.parse(input)), []);
   }
 });
+
+// Codex/agy review round 3 of #766: what the loader writes parses label-first, and a missing count is refused.
+test('B8 review 3: loader text with a numeric quoted label and an empty n2 is refused, not shifted', () => {
+  const a = app();
+  assert.deepEqual(plain(a.ctx.parse('study,e1,n1,e2,n2\n"7",1,10,2,20\n"Smith, J",2,20,3,20')), [
+    { label: '7', e1: 1, n1: 10, e2: 2, n2: 20 }, { label: 'Smith, J', e1: 2, n1: 20, e2: 3, n2: 20 },
+  ]);
+  const parsed = a.ctx.parseInput('study,e1,n1,e2,n2\n"7",1,10,2,\n"B",2,20,3,20');
+  assert.equal(parsed.errors.length, 1);
+  assert.match(parsed.errors[0].message, /n2 is empty/);
+});

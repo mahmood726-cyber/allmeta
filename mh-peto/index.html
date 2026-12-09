@@ -1217,12 +1217,16 @@ StudyE, 4, 600, 10, 600</textarea>
       }
       return false;
     }
+    // Write the import with a header and every label quoted, so the textarea parser reads
+    // label-first whatever the label looks like ("7", "Smith, J") and a missing count stays
+    // missing (refused) instead of shifting the others (Codex/agy review round 3 of #766).
+    function csvCell(v) { return v === null || v === undefined ? '' : String(v); }
     window.__almLoad = function (rows) {
       if (refuseImport(rows)) return;
       var lines = rows.map(function (r) {
-        return [r.study || '', r.e1, r.n1, r.e2, r.n2].join(', ');
+        return ['"' + String(r.study || '').replace(/"/g, '""') + '"', csvCell(r.e1), csvCell(r.n1), csvCell(r.e2), csvCell(r.n2)].join(',');
       });
-      document.getElementById('src').value = lines.join('\n');
+      document.getElementById('src').value = 'study,e1,n1,e2,n2\n' + lines.join('\n');
       run();
     };
 
@@ -1269,6 +1273,18 @@ StudyE, 4, 600, 10, 600</textarea>
         // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
         // Handled here so the shared csv-upload.js behaviour for other apps is unchanged.
         if (!(result.rows || []).length && (result.warnings || []).length) return;
+        // Any row the shared widget had to warn about (a missing or non-integer count) refuses
+        // the whole upload: loading the other rows, or this one, would pool a partial or shifted
+        // dataset (Codex/agy review round 3 of #766). Header-mapping notes do not refuse.
+        var rowWarnings = (result.warnings || []).filter(function (w) { return /^row \d+/i.test(String(w)); });
+        if (rowWarnings.length) {
+          var box = document.getElementById('input-errors');
+          box.textContent = 'CSV not loaded: ' + rowWarnings.slice(0, 5).join('; ') +
+            (rowWarnings.length > 5 ? '; and ' + (rowWarnings.length - 5) + ' more' : '') +
+            '. Correct those rows and import again. Existing input and results are unchanged.';
+          box.hidden = false;
+          return;
+        }
         if (refuseImport(result.rows || [])) return;
         window.alm.resetUndo.snapshot();
         window.__almLoad(result.rows);
