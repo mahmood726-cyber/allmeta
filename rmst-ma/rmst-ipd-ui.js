@@ -1,0 +1,41 @@
+/* rmst-ma/rmst-ipd-ui.js -- "From IPD" panel: per-study RMST at tau from IPD (rmst-ipd.js), shown as a table
+ * (RMST per arm, difference, ratio, log-rank, Cox HR with Efron ties), then written into the Studies box
+ * ("label, RMST difference, SE") so the existing pooling runs unchanged. Studies that cannot be analysed at
+ * this tau are named and left out of the Studies box (never silently). */
+(function () {
+  "use strict";
+  function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  var last = null;
+  window.__almRmstIpdLast = function () { return last; };
+  function go() {
+    var E = window.AlmRmstIpd, out = document.getElementById("ipd-out");
+    last = null;
+    var tauTxt = document.getElementById("ipd-tau").value.trim();
+    var tau = /^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(tauTxt) ? Number(tauTxt) : NaN;
+    if (!(tau > 0)) { out.textContent = "Enter τ, a positive number in the same time units as the IPD."; return; }
+    var res = E.analyse(document.getElementById("ipd-data").value, tau, 0.05);
+    var ok = res.studies.filter(function (s) { return !s.error; });
+    var bad = res.studies.filter(function (s) { return s.error; });
+    var rej = res.rejected.filter(function (r) { return !r.header; });
+    var h = [];
+    if (rej.length) h.push("<div style='color:#9a3b1b'>" + rej.length + " line(s) not used: <ul>" + rej.map(function (r) { return "<li>line " + r.line + ": " + esc(r.reason) + "</li>"; }).join("") + "</ul></div>");
+    if (bad.length) h.push("<div style='color:#9a3b1b'>Not analysed at τ = " + esc(tau) + ": <ul>" + bad.map(function (s) { return "<li>" + esc(s.label) + ": " + esc(s.error) + "</li>"; }).join("") + "</ul></div>");
+    if (ok.length) {
+      h.push("<table><thead><tr><th>Study</th><th>n</th><th>RMST arm 1</th><th>RMST arm 0</th><th>Diff [95% CI]</th><th>Ratio [95% CI]</th><th>Log-rank χ²</th><th>Cox HR (Efron) [95% CI]</th></tr></thead><tbody>"
+        + ok.map(function (s) {
+          return "<tr><td>" + esc(s.label) + "</td><td>" + s.n + "</td><td>" + fmt(s.arm1.rmst) + " (" + fmt(s.arm1.se) + ")</td><td>" + fmt(s.arm0.rmst) + " (" + fmt(s.arm0.se) + ")</td>"
+            + "<td>" + fmt(s.diff.est) + " [" + fmt(s.diff.lo) + ", " + fmt(s.diff.hi) + "]</td><td>" + fmt(s.ratio.est) + " [" + fmt(s.ratio.lo) + ", " + fmt(s.ratio.hi) + "]</td>"
+            + "<td>" + fmt(s.logrank.chisq, 2) + " (p " + fmt(s.logrank.p, 4) + ")</td><td>" + (s.cox.ok ? fmt(s.cox.hr) + " [" + fmt(s.cox.lo) + ", " + fmt(s.cox.hi) + "]" : "not estimable: " + esc(s.cox.reason)) + "</td></tr>";
+        }).join("") + "</tbody></table>");
+      h.push("<p>RMST = area under the Kaplan–Meier curve on [0, τ] with survRM2's variance; ratio CI on the log scale; Cox SE from the observed information (survival::coxph, ties = \"efron\"). The differences and SEs were written into Studies above.</p>");
+      var box = document.getElementById("f-data");
+      box.value = E.toStudyRows(res, tau);
+      box.dispatchEvent(new Event("input"));
+    } else if (!bad.length) h.push("<p>No IPD rows found.</p>");
+    out.innerHTML = h.join("");
+    last = { tau: tau, studies: res.studies, rejected: res.rejected };
+  }
+  function rdy(f) { document.readyState !== "loading" ? f() : document.addEventListener("DOMContentLoaded", f); }
+  rdy(function () { var b = document.getElementById("ipd-run"); if (b && window.AlmRmstIpd) b.addEventListener("click", go); });
+})();
