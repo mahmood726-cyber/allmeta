@@ -21,9 +21,11 @@
   function clean(rows) { return (rows || []).filter(function (r) { return r && isFinite(r.est) && isFinite(r.se) && r.se > 0; }); }
   function pool(rows) {
     if (!global.AlmMaCore || rows.length < 1) return null;
-    return global.AlmMaCore.pool(rows.map(function (r) { return r.est; }), rows.map(function (r) { return r.se * r.se; }), { method: "PM" });
+    return global.AlmMaCore.pool(rows.map(function (r) { return r.est; }), rows.map(function (r) { return r.se * r.se; }), { method: "PM", pi: true });
   }
-  function summ(p, k) { return p ? { mu: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: k } : null; }
+  // piLo/piHi: 95% prediction interval, mu +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane Handbook v6.5); null for k < 2.
+  function summ(p, k) { return p ? { mu: p.mu, se: p.se, ciLo: p.ciLo, ciHi: p.ciHi, tau2: p.tau2, i2: p.I2, k: k,
+    piLo: p.piLo != null ? p.piLo : null, piHi: p.piHi != null ? p.piHi : null } : null; }
 
   function assess(input) {
     input = input || {};

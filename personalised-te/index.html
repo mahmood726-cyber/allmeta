@@ -118,6 +118,8 @@ S2, biomarker+, -0.70, 0.028</textarea>
         '<div class="card"><span class="k">μ̂ overall</span><span class="v">' + fmt(r.overall.mu, 4) + '</span></div>' +
         '<div class="card"><span class="k">SE</span><span class="v">' + fmt(r.overall.se, 4) + '</span></div>' +
         '<div class="card"><span class="k">95% CI</span><span class="v">' + fmt(r.overall.ci_lo, 3) + ', ' + fmt(r.overall.ci_hi, 3) + '</span></div>' +
+        // 95% prediction interval for a new subgroup (t, G-1 df over the G subgroups pooled); none for one subgroup.
+        '<div class="card"><span class="k">95% PI (new subgroup)</span><span class="v">' + (r.overall.pi_lo != null && isFinite(r.overall.pi_lo) ? fmt(r.overall.pi_lo, 3) + ', ' + fmt(r.overall.pi_hi, 3) : r.n_subgroups < 2 ? '— (needs ≥ 2 subgroups)' : '— (not computed: shared/ma-core.js not loaded)') + '</span></div>' +
         '<div class="card"><span class="k">σ²_between</span><span class="v">' + fmt(r.sigma2_between, 4) + '</span></div>' +
         '<div class="card"><span class="k">Subgroups</span><span class="v">' + r.n_subgroups + '</span></div>';
       var html = "";

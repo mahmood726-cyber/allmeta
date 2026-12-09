@@ -171,12 +171,18 @@
       };
     }
 
+    // 95% prediction interval for the true effect in a new subgroup: mu +/- t_{G-1} sqrt(sigma2_between + SE^2),
+    // G = number of subgroups pooled (Cochrane Handbook v6.5); null for G < 2 or without ma-core.
+    var mcPi = _maCore();
+    var piO = mcPi && typeof mcPi.predictionInterval === "function"
+      ? mcPi.predictionInterval({ mu: overall.mu, se: overall.se, tau2: sigma2_between, k: sgRows.length }, 0.95) : null;
     return {
       ok: true,
       overall: {
         mu: overall.mu, se: overall.se,
         ci_lo: overall.mu - Z975 * overall.se,
         ci_hi: overall.mu + Z975 * overall.se,
+        pi_lo: piO ? piO.lo : null, pi_hi: piO ? piO.hi : null, k: sgRows.length,
         tau2: sigma2_between,
       },
       subgroups: subgroupResults,

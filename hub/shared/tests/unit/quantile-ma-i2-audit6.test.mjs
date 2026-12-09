@@ -14,8 +14,10 @@ test('quantile-ma: I² column is a percentage (82% / 64% / 89%, metafor DL), not
   p.el('f-data').value = 'S1, -1, 0.5, -3, 0.5, -6, 0.6\nS2, -3, 0.6, -2, 0.4, -8, 0.7\nS3, 0.5, 0.7, -4, 0.6, -4, 0.5\nS4, -2, 0.5, -2.5, 0.5, -7, 0.6';
   p.fire('btn-run');
   const out = text(p.el('result').innerHTML);
-  assert.match(out, /0\.25 -1\.410 -2\.710, -0\.110 1\.428 82% 4/, out);
-  assert.match(out, /0\.5 -2\.802 -3\.606, -1\.998 0\.425 64% 4/, out);
-  assert.match(out, /0\.75 -6\.212 -7\.954, -4\.471 2\.795 89% 4/, out);
+  // PI = the t(k-1) 95% prediction interval column (new/pi-fixes), between the CI and tau2
+  const PI = String.raw`-?\d+\.\d{3}, -?\d+\.\d{3}`;
+  assert.match(out, new RegExp(String.raw`0\.25 -1\.410 -2\.710, -0\.110 ${PI} 1\.428 82% 4`), out);
+  assert.match(out, new RegExp(String.raw`0\.5 -2\.802 -3\.606, -1\.998 ${PI} 0\.425 64% 4`), out);
+  assert.match(out, new RegExp(String.raw`0\.75 -6\.212 -7\.954, -4\.471 ${PI} 2\.795 89% 4`), out);
   assert.match(out, /Wald χ²=19\.00, df=2/, out);
 });

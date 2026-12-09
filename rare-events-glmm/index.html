@@ -43,6 +43,7 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/rare-events-glmm.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/canonical-datasets.js"></script>
@@ -218,9 +219,13 @@ Trial 8, 1, 210, 3, 215</textarea>
         return;
       }
       var iv = ivPoolWithCC(rows);
+      // 95% prediction interval of the GLMM log OR, shown by default: theta +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane
+      // Handbook v6.5, shared/ma-core.js), the same interval as the optional P30 panel's "Show intercept-only PI".
+      var piG = window.AlmMaCore ? window.AlmMaCore.predictionInterval({ mu: glmm.theta, se: glmm.se_theta, tau2: glmm.tau2, k: glmm.k }, 0.95) : null;
       document.getElementById("summary").innerHTML =
         '<div class="card"><span class="k">OR (GLMM)</span><span class="v">' + fmt(glmm.OR, 3) + '</span></div>' +
         '<div class="card"><span class="k">95% CI</span><span class="v">' + fmt(glmm.OR_lo, 3) + ', ' + fmt(glmm.OR_hi, 3) + '</span></div>' +
+        '<div class="card"><span class="k">95% PI (OR; t, k−1 df)</span><span class="v">' + (piG ? fmt(Math.exp(piG.lo), 3) + ', ' + fmt(Math.exp(piG.hi), 3) : '— (needs ≥ 2 studies)') + '</span></div>' +
         '<div class="card"><span class="k">log-OR θ̂</span><span class="v">' + fmt(glmm.theta, 4) + '</span></div>' +
         '<div class="card"><span class="k">τ²</span><span class="v">' + fmt(glmm.tau2, 4) + '</span></div>' +
         '<div class="card"><span class="k">k studies</span><span class="v">' + glmm.k + '</span></div>' +
@@ -233,7 +238,7 @@ Trial 8, 1, 210, 3, 215</textarea>
         '<tr><td>GLMM ' + model + '</td><td>' + fmt(glmm.OR, 3) + '</td><td>' + fmt(glmm.OR_lo, 3) + ', ' + fmt(glmm.OR_hi, 3) + '</td><td>' + fmt(glmm.tau2, 4) + '</td></tr>' +
         '<tr><td>IV pool + 0.5 CC</td><td>' + fmt(iv.OR, 3) + '</td><td>' + fmt(iv.OR_lo, 3) + ', ' + fmt(iv.OR_hi, 3) + '</td><td>' + fmt(iv.tau2, 4) + '</td></tr>';
 
-      window.__almLastRareEventsGLMM = function () { return { glmm: glmm, iv: iv }; };
+      window.__almLastRareEventsGLMM = function () { return { glmm: glmm, iv: iv, pi: piG }; };
       _rstate = { model: model, rows: rows, page: { OR: glmm.OR, OR_lo: glmm.OR_lo, OR_hi: glmm.OR_hi, theta: glmm.theta, tau2: glmm.tau2, k: glmm.k,
         zero: glmm.n_zero_cell_studies,
         iv: { OR: iv.OR, OR_lo: iv.OR_lo, OR_hi: iv.OR_hi, tau2: iv.tau2 } } };
