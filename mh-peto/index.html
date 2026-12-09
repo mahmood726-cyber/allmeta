@@ -237,6 +237,22 @@ StudyE, 4, 600, 10, 600</textarea>
         <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
       </div>
     </section>
+    <section id="mhre" class="panel" aria-labelledby="mhre-title" style="grid-column:1/-1">
+      <h2 id="mhre-title">Random-effects summary (as meta::metabin reports it)</h2>
+      <p id="mhre-note">Optional. The results above are common-effect Mantel&ndash;Haenszel and Peto estimates. <code>meta::metabin(method = "MH")</code> also reports a random-effects summary: inverse-variance pooling of the study effects with a &tau;&sup2; estimator, a normal or Hartung&ndash;Knapp confidence interval and a prediction interval. This panel reproduces it for the effect measure chosen above. Study effects follow <code>metabin</code>&rsquo;s defaults (0.5 added to every cell of a table with a zero cell; tables with no events or all events in both groups left out of OR and RR). For rare events the common-effect MH or Peto estimate is usually preferred; the random-effects summary answers a different question (the average of a distribution of effects).</p>
+      <label for="mhre-tau">&tau;&sup2; estimator</label>
+      <select id="mhre-tau" aria-describedby="mhre-note"><option value="REML" selected>REML (metabin default)</option><option value="DL">DerSimonian&ndash;Laird (Q about the MH estimate, as metabin)</option><option value="PM">Paule&ndash;Mandel</option><option value="ML">Maximum likelihood</option><option value="HS">Hunter&ndash;Schmidt</option><option value="SJ">Sidik&ndash;Jonkman</option><option value="HE">Hedges</option><option value="EB">Empirical Bayes</option></select>
+      <label for="mhre-ci">Confidence interval</label>
+      <select id="mhre-ci"><option value="classic" selected>Normal (metabin default)</option><option value="HK">Hartung&ndash;Knapp (t, k&minus;1 df)</option></select>
+      <button id="mhre-run" type="button" aria-describedby="mhre-note">Calculate random-effects summary</button>
+      <p id="mhre-status" role="status" aria-live="polite">Not calculated.</p>
+      <div style="overflow-x:auto">
+        <table aria-label="Random-effects summary">
+          <thead><tr><th scope="col">Model</th><th scope="col">Estimate</th><th scope="col">95% CI</th><th scope="col">p-value</th><th scope="col">95% prediction interval</th></tr></thead>
+          <tbody id="mhre-body"></tbody>
+        </table>
+      </div>
+    </section>
     <section id="alm-validate" class="panel" style="grid-column:1/-1"></section>
   </main>
   <footer>
@@ -1311,8 +1327,9 @@ StudyE, 4, 600, 10, 600</textarea>
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The leave-one-out view filter is not autosaved: it was added after main, and saving it would shift the
       // positional idx:N keys of the later plot controls, so drafts saved by the earlier page would restore wrongly.
+      // The random-effects panel's settings are left out too: its results are not saved, and saved keys stay as on main.
       AlmAutosave.install({ appKey: 'mh-peto', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged):not(#mhre-tau):not(#mhre-ci)'; }) });
     }
   });
 })();
@@ -1360,5 +1377,6 @@ StudyE, 4, 600, 10, 600</textarea>
 </script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="random-effects.js"></script>
 </body>
 </html>
