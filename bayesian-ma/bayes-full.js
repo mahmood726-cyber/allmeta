@@ -1,0 +1,462 @@
+/* Full Bayesian random-effects meta-analysis: the posterior is integrated over
+ * tau instead of plugging in one tau value (cf. R package bayesmeta; Roever
+ * 2020, J Stat Softw 93(6)).
+ *
+ *   y_i ~ N(theta_i, sigma_i^2),  theta_i ~ N(mu, tau^2),
+ *   tau ~ p(tau),  mu ~ N(m0, s0^2) or flat (improper uniform).
+ *
+ * Given tau, mu has a normal conditional posterior and the likelihood with mu
+ * integrated out is closed form. The marginal posterior of tau is evaluated
+ * on a composite 20-point Gauss-Legendre rule in u = log(tau) (panels of
+ * width 0.25 from tau = s*e^-40 to s*e^80, s = RMS standard error, or to the
+ * upper end of a bounded prior). The marginal posteriors of mu, of a new
+ * study's effect (posterior predictive) and of each study's own effect
+ * (shrinkage) are the resulting normal mixtures. Quantiles are found by
+ * safeguarded Newton steps, shortest intervals by solving
+ * pdf(q(p)) = pdf(q(p + level)), and modes by golden-section search.
+ *
+ * Moments that do not exist are reported as Infinity: with p(tau) ~ tau^-a in
+ * the tail, p(tau | y) ~ tau^-b with b = a + k - 1 (flat mu prior) or a + k
+ * (normal mu prior); E[tau^m] exists iff b > m + 1. A posterior with b <= 1
+ * is improper and the fit is refused.
+ *
+ * The existing plug-in modes of the page are not changed by this file.
+ */
+(function (root) {
+  'use strict';
+
+  // ---------- special functions ----------
+  function pnorm(x) {          // West (2009), absolute accuracy ~1e-15
+    const z = Math.abs(x);
+    let p;
+    if (z > 37) p = 0;
+    else {
+      const e = Math.exp(-z * z / 2);
+      if (z < 7.07106781186547) {
+        let b = 3.52624965998911e-2 * z + 0.700383064443688;
+        b = b * z + 6.37396220353165; b = b * z + 33.912866078383;
+        b = b * z + 112.079291497871; b = b * z + 221.213596169931;
+        b = b * z + 220.206867912376;
+        let d = 8.83883476483184e-2 * z + 1.75566716318264;
+        d = d * z + 16.064177579207; d = d * z + 86.7807322029461;
+        d = d * z + 296.564248779674; d = d * z + 637.333633378831;
+        d = d * z + 793.826512519948; d = d * z + 440.413735824752;
+        p = e * b / d;
+      } else {
+        const f = z + 1 / (z + 2 / (z + 3 / (z + 4 / (z + 13 / 20))));
+        p = e / (2.506628274631 * f);
+      }
+    }
+    return x > 0 ? 1 - p : p;
+  }
+  const LOG2PI = Math.log(2 * Math.PI);
+  const dnorm = z => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+  function lgamma(x) {          // Lanczos (g = 7, n = 9)
+    const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+      771.32342877765313, -176.61502916214059, 12.507343278686905,
+      -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
+    x -= 1;
+    let a = c[0];
+    const t = x + 7.5;
+    for (let i = 1; i < 9; i++) a += c[i] / (x + i);
+    return 0.5 * LOG2PI + (x + 0.5) * Math.log(t) - t + Math.log(a);
+  }
+
+  // 20-point Gauss-Legendre nodes / weights on [-1, 1]
+  const GL = (function () {
+    const n = 20, x = [], w = [];
+    for (let i = 1; i <= n; i++) {
+      let z = Math.cos(Math.PI * (i - 0.25) / (n + 0.5)), pp = 0;
+      for (let it = 0; it < 100; it++) {
+        let p1 = 1, p2 = 0;
+        for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+        pp = n * (z * p1 - p2) / (z * z - 1);
+        const z1 = z; z = z1 - p1 / pp;
+        if (Math.abs(z - z1) < 1e-16) break;
+      }
+      x.push(z); w.push(2 / ((1 - z * z) * pp * pp));
+    }
+    return { x: x.reverse(), w: w.reverse() };   // ascending nodes
+  })();
+  const PANEL = 0.25, U_LO = -40, U_HI = 80;
+
+  // ---------- tau priors ----------
+  const PRIORS = {
+    halfnormal: { label: 'Half-normal', params: ['scale'] },
+    halfcauchy: { label: 'Half-Cauchy', params: ['scale'] },
+    halft: { label: 'Half-Student-t', params: ['scale', 'df'] },
+    uniform: { label: 'Uniform(0, upper)', params: ['upper'] },
+    exponential: { label: 'Exponential', params: ['rate'] },
+    lognormal: { label: 'Log-normal', params: ['meanlog', 'sdlog'] },
+    jeffreys: { label: 'Jeffreys (Tibshirani; improper)', params: [] },
+    dumouchel: { label: 'DuMouchel', params: [] },
+    conventional: { label: 'Conventional', params: [] }
+  };
+  function num(v, name, positive) {
+    const x = typeof v === 'number' ? v : (String(v == null ? '' : v).trim() === '' ? NaN : Number(v));
+    if (!Number.isFinite(x)) throw new Error(name + ' = ' + v + ': expected a finite number.');
+    if (positive && !(x > 0)) throw new Error(name + ' = ' + v + ': must be positive.');
+    return x;
+  }
+  // returns {logd(t) (normalised when proper), tail a, upper, proper, describe}
+  function makePrior(spec, se) {
+    const type = spec && spec.type;
+    if (!PRIORS[type]) throw new Error('Unknown tau prior: ' + type);
+    const s2 = se.map(s => s * s), k = se.length;
+    const P = name => num(spec[name], 'Tau prior ' + name, name !== 'meanlog');
+    const LN2 = Math.LN2;
+    let pr;
+    switch (type) {
+      case 'halfnormal': {
+        const s = P('scale');
+        pr = { logd: t => LN2 - 0.5 * LOG2PI - Math.log(s) - 0.5 * (t / s) * (t / s), tail: Infinity, describe: 'half-normal(scale ' + s + ')' };
+        break;
+      }
+      case 'halfcauchy': {
+        const s = P('scale');
+        pr = { logd: t => LN2 - Math.log(Math.PI * s) - Math.log1p((t / s) * (t / s)), tail: 2, describe: 'half-Cauchy(scale ' + s + ')' };
+        break;
+      }
+      case 'halft': {
+        const s = P('scale'), df = P('df');
+        const c = LN2 + lgamma((df + 1) / 2) - lgamma(df / 2) - 0.5 * Math.log(df * Math.PI) - Math.log(s);
+        pr = { logd: t => c - (df + 1) / 2 * Math.log1p((t / s) * (t / s) / df), tail: df + 1, describe: 'half-Student-t(scale ' + s + ', df ' + df + ')' };
+        break;
+      }
+      case 'uniform': {
+        const a = P('upper');
+        pr = { logd: t => (t >= 0 && t <= a) ? -Math.log(a) : -Infinity, tail: Infinity, upper: a, describe: 'uniform(0, ' + a + ')' };
+        break;
+      }
+      case 'exponential': {
+        const r = P('rate');
+        pr = { logd: t => Math.log(r) - r * t, tail: Infinity, describe: 'exponential(rate ' + r + ')' };
+        break;
+      }
+      case 'lognormal': {
+        const m = P('meanlog'), sl = P('sdlog');
+        pr = { logd: t => t > 0 ? -Math.log(t * sl) - 0.5 * LOG2PI - 0.5 * ((Math.log(t) - m) / sl) ** 2 : -Infinity, tail: Infinity, describe: 'log-normal(meanlog ' + m + ', sdlog ' + sl + ')' };
+        break;
+      }
+      case 'jeffreys':
+        pr = { logd: t => { let s = 0; for (const v of s2) { const r = t / (v + t * t); s += r * r; } return 0.5 * Math.log(s); }, tail: 1, proper: false, describe: 'Jeffreys (Tibshirani 1989), improper' };
+        break;
+      case 'dumouchel': {
+        const s0 = Math.sqrt(k / s2.reduce((a, v) => a + 1 / v, 0));
+        pr = { logd: t => Math.log(s0) - 2 * Math.log(s0 + t), tail: 2, describe: 'DuMouchel (s0 = ' + s0 + ')' };
+        break;
+      }
+      case 'conventional': {
+        const u = t => { if (!(t > 0)) return -Infinity; let s = 0; for (const v of s2) s += Math.log(v + t * t); return Math.log(t) - 1.5 * s / k; };
+        const sc = Math.sqrt(s2.reduce((a, v) => a + v, 0) / k);
+        let mx = -Infinity; const vals = [];
+        eachNode(Math.log(sc) + U_LO, Math.log(sc) + U_HI, (uu, w) => { const l = Math.log(w) + uu + u(Math.exp(uu)); vals.push(l); if (l > mx) mx = l; });
+        const lc = mx + Math.log(vals.reduce((a, l) => a + Math.exp(l - mx), 0));
+        pr = { logd: t => u(t) - lc, tail: 2, describe: 'conventional' };
+        break;
+      }
+    }
+    if (pr.proper == null) pr.proper = true;
+    if (pr.upper == null) pr.upper = Infinity;
+    pr.type = type;
+    return pr;
+  }
+  function eachNode(uLo, uHi, f) {
+    const n = Math.max(1, Math.ceil((uHi - uLo) / PANEL)), h = (uHi - uLo) / n;
+    for (let p = 0; p < n; p++) {
+      const mid = uLo + (p + 0.5) * h;
+      for (let g = 0; g < 20; g++) f(mid + 0.5 * h * GL.x[g], 0.5 * h * GL.w[g], p);
+    }
+    return { n, h };
+  }
+
+  // ---------- normal mixtures ----------
+  // mixture over nodes: weights w (sum 1), means m, sds s
+  function Mixture(w, m, s) {
+    const keep = [], mw = Math.max(...w);
+    for (let j = 0; j < w.length; j++) if (w[j] > 1e-17 * mw) keep.push(j);
+    this.w = keep.map(j => w[j]); this.m = keep.map(j => m[j]); this.s = keep.map(j => s[j]);
+    const tw = this.w.reduce((a, b) => a + b, 0);
+    this.w = this.w.map(x => x / tw);
+  }
+  Mixture.prototype.cdf = function (x) { let a = 0; for (let j = 0; j < this.w.length; j++) a += this.w[j] * pnorm((x - this.m[j]) / this.s[j]); return a; };
+  Mixture.prototype.pdf = function (x) { let a = 0; for (let j = 0; j < this.w.length; j++) a += this.w[j] * dnorm((x - this.m[j]) / this.s[j]) / this.s[j]; return a; };
+  Mixture.prototype.quantile = function (p) {
+    let c = 0, sc = 0;
+    for (let j = 0; j < this.w.length; j++) { c += this.w[j] * this.m[j]; }
+    for (let j = 0; j < this.w.length; j++) sc = Math.max(sc, this.s[j] * (this.w[j] > 1e-3 ? 1 : 0));
+    if (!(sc > 0)) sc = Math.max(...this.s);
+    let lo = c - sc, hi = c + sc;
+    for (let i = 0; i < 2000 && this.cdf(lo) > p; i++) lo -= (hi - lo);
+    for (let i = 0; i < 2000 && this.cdf(hi) < p; i++) hi += (hi - lo);
+    let x = 0.5 * (lo + hi);
+    for (let it = 0; it < 200; it++) {
+      const F = this.cdf(x) - p;
+      if (F < 0) lo = x; else hi = x;
+      const f = this.pdf(x);
+      let nx = x - F / f;
+      if (!(nx > lo && nx < hi)) nx = 0.5 * (lo + hi);
+      if (Math.abs(nx - x) <= 1e-14 * Math.max(1, Math.abs(x)) || hi - lo <= 1e-15 * Math.max(1, Math.abs(x))) { x = nx; break; }
+      x = nx;
+    }
+    return x;
+  };
+  Mixture.prototype.mode = function (lo, hi) { return goldenMax(x => this.pdf(x), lo, hi); };
+
+  function goldenMax(f, a, b) {
+    const gr = (Math.sqrt(5) - 1) / 2;
+    let c = b - gr * (b - a), d = a + gr * (b - a), fc = f(c), fd = f(d);
+    for (let it = 0; it < 300 && (b - a) > 1e-14 * Math.max(1, Math.abs(a) + Math.abs(b)); it++) {
+      if (fc > fd) { b = d; d = c; fd = fc; c = b - gr * (b - a); fc = f(c); }
+      else { a = c; c = d; fc = fd; d = a + gr * (b - a); fd = f(d); }
+    }
+    return 0.5 * (a + b);
+  }
+  // shortest interval of a unimodal density from its quantile and pdf
+  function shortest(q, pdf, level, atZero) {
+    if (atZero) return [0, q(level)];
+    const h = p => pdf(q(p + level)) - pdf(q(p));
+    const e = 1e-12, top = 1 - level;
+    let a = e, b = top - e, fa = h(a), fb = h(b);
+    if (fa <= 0) return [q(0), q(level)];
+    if (fb >= 0) return [q(top), q(1)];
+    let side = 0, p = a, prev = NaN;
+    for (let it = 0; it < 200; it++) {          // Illinois regula falsi on [a, b]
+      p = (a * fb - b * fa) / (fb - fa);
+      if (Math.abs(p - prev) <= 1e-16 || !(p > a && p < b)) { if (!(p > a && p < b)) p = 0.5 * (a + b); else break; }
+      prev = p;
+      const fp = h(p);
+      if (fp === 0) break;
+      if (fp * fb > 0) { b = p; fb = fp; if (side === -1) fa /= 2; side = -1; }
+      else { a = p; fa = fp; if (side === 1) fb /= 2; side = 1; }
+      if (b - a < 1e-15) break;
+    }
+    return [q(p), q(p + level)];
+  }
+
+  // ---------- main fit ----------
+  function fit(studies, opts) {
+    opts = opts || {};
+    if (!Array.isArray(studies) || !studies.length) throw new Error('At least one study is required.');
+    const y = [], se = [];
+    studies.forEach((s, i) => {
+      const lab = 'Study ' + (i + 1) + (s.label != null ? ' (' + s.label + ')' : '');
+      y.push(num(s.est != null ? s.est : s.y, lab + ' estimate'));
+      se.push(num(s.se, lab + ' SE', true));
+    });
+    const k = y.length, v = se.map(s => s * s);
+    const level = opts.level == null ? 0.95 : num(opts.level, 'Credible level', true);
+    if (!(level > 0 && level < 1)) throw new Error('Credible level = ' + level + ': must be between 0 and 1.');
+    const mp = opts.muPrior || { type: 'flat' };
+    const flat = mp.type !== 'normal';
+    const m0 = flat ? 0 : num(mp.mean, 'Effect prior mean'), A0 = flat ? 0 : 1 / Math.pow(num(mp.sd, 'Effect prior SD', true), 2);
+    const prior = makePrior(opts.tauPrior || { type: 'halfnormal', scale: 0.5 }, se);
+    const warnings = [];
+    let b = prior.tail + (k - 1) + (flat ? 0 : 1);
+    if (Number.isFinite(prior.upper)) b = Infinity;
+    if (!(b > 1)) throw new Error('Posterior is improper: ' + prior.describe + ' with ' + (flat ? 'a flat effect prior' : 'this effect prior') + ' and k = ' + k + '. Use a proper tau prior or more studies.');
+
+    const cond = t => {
+      const t2 = t * t;
+      let A = A0, B = m0 * A0;
+      for (let i = 0; i < k; i++) { const w = 1 / (v[i] + t2); A += w; B += w * y[i]; }
+      return { m: B / A, s2: 1 / A, A };
+    };
+    const loglik = t => {
+      const c = cond(t), t2 = t * t;
+      let ll = 0;
+      for (let i = 0; i < k; i++) { const V = v[i] + t2, r = y[i] - c.m; ll -= 0.5 * (LOG2PI + Math.log(V) + r * r / V); }
+      if (!flat) ll -= 0.5 * (LOG2PI - Math.log(A0) + A0 * (m0 - c.m) * (m0 - c.m));
+      return ll + 0.5 * (LOG2PI - Math.log(c.A));
+    };
+    const logpost = t => loglik(t) + prior.logd(t);
+
+    const sc = Math.sqrt(v.reduce((a, x) => a + x, 0) / k);
+    const uLo = Math.log(sc) + U_LO;
+    const uHi = Number.isFinite(prior.upper) ? Math.log(prior.upper) : Math.log(sc) + U_HI;
+    if (!(uHi > uLo)) throw new Error('Tau prior upper bound is too small relative to the standard errors.');
+    const nodes = [];
+    let C = -Infinity;
+    const geom = eachNode(uLo, uHi, (u, w, p) => {
+      const t = Math.exp(u), lp = logpost(t);
+      if (!Number.isFinite(lp)) return;
+      const l = Math.log(w) + u + lp;
+      nodes.push({ t, l, p, c: cond(t) });
+      if (lp > C) C = lp;
+    });
+    if (!nodes.length || !Number.isFinite(C)) throw new Error('Posterior of tau could not be evaluated (degenerate integrand).');
+    let Z = 0;
+    for (const n of nodes) { n.e = Math.exp(n.l - C); Z += n.e; }
+    if (!(Z > 0) || !Number.isFinite(Z)) throw new Error('Posterior of tau could not be normalised.');
+    const W = nodes.map(n => n.e / Z);
+    const dens = t => t < 0 ? 0 : Math.exp(logpost(t) - C) / Z;
+
+    // ---- tau: cdf via panel masses + partial panel
+    const panelMass = new Array(geom.n).fill(0);
+    nodes.forEach((n, j) => { panelMass[n.p] += W[j]; });
+    const cum = [0];
+    for (let p = 0; p < geom.n; p++) cum.push(cum[p] + panelMass[p]);
+    const partial = (p, u) => {                 // mass of panel p from its start to u
+      const a = uLo + p * geom.h;
+      if (u <= a) return 0;
+      const h = u - a, mid = a + h / 2;
+      let s = 0;
+      for (let g = 0; g < 20; g++) { const uu = mid + 0.5 * h * GL.x[g], t = Math.exp(uu); const d = dens(t); if (d > 0) s += 0.5 * h * GL.w[g] * t * d; }
+      return s;
+    };
+    const tauCdf = t => {
+      if (!(t > 0)) return 0;
+      const u = Math.log(t);
+      if (u <= uLo) return 0;
+      if (u >= uHi) return 1;
+      const p = Math.min(geom.n - 1, Math.floor((u - uLo) / geom.h));
+      return Math.min(1, cum[p] + partial(p, u));
+    };
+    const tauQ = pr => {
+      if (pr <= 0) return 0;
+      if (pr >= 1) return Number.isFinite(prior.upper) ? prior.upper : Infinity;
+      let p = 0;
+      while (p < geom.n - 1 && cum[p + 1] < pr) p++;
+      let a = uLo + p * geom.h, bb = a + geom.h;
+      for (let it = 0; it < 100 && bb - a > 1e-15; it++) {
+        const mid = 0.5 * (a + bb);
+        if (cum[p] + partial(p, mid) < pr) a = mid; else bb = mid;
+      }
+      return Math.exp(0.5 * (a + bb));
+    };
+    // tau moments
+    const mom = m => b > m + 1 ? nodes.reduce((a, n, j) => a + W[j] * Math.pow(n.t, m), 0) : Infinity;
+    const tmean = mom(1), t2m = mom(2);
+    const tsd = Number.isFinite(t2m) ? Math.sqrt(Math.max(0, t2m - tmean * tmean)) : Infinity;
+    // tau mode
+    let tmode, jb = 0;
+    for (let j = 1; j < nodes.length; j++) if (logpost(nodes[j].t) > logpost(nodes[jb].t)) jb = j;
+    const lp0 = logpost(0);
+    const tlo = jb > 0 ? nodes[jb - 1].t : 0, thi = jb < nodes.length - 1 ? nodes[jb + 1].t : nodes[jb].t;
+    const tin = goldenMax(logpost, tlo, thi);
+    tmode = (Number.isFinite(lp0) && lp0 >= logpost(tin)) ? 0 : tin;
+    const tauShort = shortest(tauQ, dens, level, tmode === 0);
+    const lowerP = (1 - level) / 2;
+    const tau = { mode: tmode, median: tauQ(0.5), mean: tmean, sd: tsd, lower: tauQ(lowerP), upper: tauQ(1 - lowerP), slower: tauShort[0], supper: tauShort[1] };
+    if (!Number.isFinite(tmean)) warnings.push('The posterior mean of tau does not exist (heavy-tailed posterior); use the median.');
+    else if (!Number.isFinite(tsd)) warnings.push('The posterior SD of tau does not exist (heavy-tailed posterior).');
+
+    // ---- mixtures
+    function summarise(mf, vf, finite2, full) {
+      const m = nodes.map(n => mf(n)), s2 = nodes.map(n => vf(n));
+      const mean = m.reduce((a, x, j) => a + W[j] * x, 0);
+      const sd = finite2 ? Math.sqrt(Math.max(0, s2.reduce((a, x, j) => a + W[j] * (x + m[j] * m[j]), 0) - mean * mean)) : Infinity;
+      const mix = new Mixture(W, m, s2.map(Math.sqrt));
+      const q = p => mix.quantile(p);
+      const out = { mean, sd, median: q(0.5), lower: q(lowerP), upper: q(1 - lowerP) };
+      if (full !== false) {
+        out.mode = mix.mode(out.lower, out.upper);
+        const sh = shortest(q, x => mix.pdf(x), level, false);
+        out.slower = sh[0]; out.supper = sh[1];
+      }
+      out.cdf = x => mix.cdf(x); out.pdf = x => mix.pdf(x); out.quantile = q;
+      return out;
+    }
+    const mu = summarise(n => n.c.m, n => n.c.s2, !flat || b > 3);
+    const pred = summarise(n => n.c.m, n => n.c.s2 + n.t * n.t, b > 3);
+    if (!Number.isFinite(mu.sd)) warnings.push('The posterior SD of mu does not exist (flat effect prior with a heavy-tailed tau posterior).');
+    if (!Number.isFinite(pred.sd)) warnings.push('The SD of the posterior predictive distribution does not exist (heavy-tailed tau posterior).');
+    const shrink = y.map((yi, i) => summarise(
+      n => (yi * n.t * n.t + n.c.m * v[i]) / (v[i] + n.t * n.t),
+      n => { const f = v[i] / (v[i] + n.t * n.t); return v[i] * n.t * n.t / (v[i] + n.t * n.t) + f * f * n.c.s2; },
+      true, opts.shrinkFull !== false));
+
+    // ---- Bayes factors H0:H1 and marginal likelihood (need proper priors)
+    let bf_tau0 = null, bf_mu0 = null, logml = null;
+    if (prior.proper) {
+      bf_tau0 = Math.exp(loglik(0) - C) / Z;
+      if (!flat) {
+        logml = C + Math.log(Z);
+        bf_mu0 = mu.pdf(0) / (Math.sqrt(A0) * dnorm(m0 * Math.sqrt(A0)));
+      }
+    }
+    if (k < 3) warnings.push('k = ' + k + ': results depend strongly on the tau prior; compare several priors.');
+
+    const strip = o => ({ mode: o.mode, median: o.median, mean: o.mean, sd: o.sd, lower: o.lower, upper: o.upper, slower: o.slower, supper: o.supper });
+    return {
+      k, level, flatMu: flat, prior: prior.describe, priorProper: prior.proper,
+      tau: tau, mu: strip(mu), pred: strip(pred), shrink: shrink.map(strip),
+      bf_tau0, bf_mu0, logml, warnings,
+      tauCdf, tauQuantile: tauQ, tauPdf: dens,
+      muCdf: mu.cdf, muPdf: mu.pdf, muQuantile: mu.quantile,
+      predCdf: pred.cdf, predQuantile: pred.quantile,
+      labels: studies.map((s, i) => s.label != null ? String(s.label) : 'Study ' + (i + 1)), y, se
+    };
+  }
+
+  // ---------- optional panel ----------
+  const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = x => x == null ? 'n/a' : x === Infinity ? 'does not exist (infinite)' : Number.isFinite(x) ? Number(x.toPrecision(6)).toString() : 'n/a';
+  function table(caption, headers, rows) {
+    return '<table><caption>' + escape(caption) + '</caption><thead><tr>' + headers.map(h => '<th scope="col">' + escape(h) + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(r => '<tr>' + r.map((c, i) => (i === 0 ? '<th scope="row">' : '<td>') + escape(c) + (i === 0 ? '</th>' : '</td>')).join('') + '</tr>').join('') + '</tbody></table>';
+  }
+  function renderHTML(r, parseWarnings) {
+    const L = Math.round(r.level * 100) + '%';
+    const row = (name, o) => [name, fmt(o.mode), fmt(o.median), fmt(o.mean), fmt(o.sd), fmt(o.lower) + ' to ' + fmt(o.upper), fmt(o.slower) + ' to ' + fmt(o.supper)];
+    const heads = ['Quantity', 'Mode', 'Median', 'Mean', 'SD', L + ' equal-tailed CrI', L + ' shortest CrI'];
+    let h = '<p>Full Bayesian fit, integrated over tau. Tau prior: ' + escape(r.prior) + '. Effect prior: ' + (r.flatMu ? 'flat (improper uniform)' : 'normal') + '. k = ' + r.k + '.</p>';
+    const warns = (parseWarnings || []).concat(r.warnings);
+    if (warns.length) h += '<ul class="bf-warnings">' + warns.map(w => '<li>' + escape(w) + '</li>').join('') + '</ul>';
+    h += table('Marginal posterior summaries', heads, [row('tau (heterogeneity SD)', r.tau), row('mu (overall effect)', r.mu), row('theta new (posterior predictive)', r.pred)]);
+    h += table('Shrinkage estimates (posterior of each study\'s own effect)', ['Study', 'y', 'SE', 'Median', 'Mean', 'SD', L + ' equal-tailed CrI', L + ' shortest CrI'],
+      r.shrink.map((o, i) => [r.labels[i], fmt(r.y[i]), fmt(r.se[i]), fmt(o.median), fmt(o.mean), fmt(o.sd), fmt(o.lower) + ' to ' + fmt(o.upper), fmt(o.slower) + ' to ' + fmt(o.supper)]));
+    const bfNote = r.priorProper ? '' : ' (not available: the tau prior is improper)';
+    h += table('Bayes factors (H0 : H1) and marginal likelihood', ['Quantity', 'Value'], [
+      ['BF for tau = 0' + bfNote, fmt(r.bf_tau0)],
+      ['BF for mu = 0' + (r.flatMu ? ' (needs a proper effect prior)' : bfNote), fmt(r.bf_mu0)],
+      ['log marginal likelihood' + (r.flatMu ? ' (needs a proper effect prior)' : bfNote), fmt(r.logml)]]);
+    return h;
+  }
+  function readOptions(get) {
+    const type = get('prior').value, spec = { type };
+    for (const p of (PRIORS[type] || { params: [] }).params) spec[p] = get(p).value;
+    const muPrior = get('flat').checked ? { type: 'flat' } : { type: 'normal', mean: get('mu0').value, sd: get('musd').value };
+    return { tauPrior: spec, muPrior, level: get('level').value };
+  }
+  function mount(d) {
+    const s = d.createElement('section');
+    s.id = 'bf-panel'; s.setAttribute('aria-label', 'Full Bayesian (integrate over tau)');
+    const opt = Object.entries(PRIORS).map(([k, p]) => '<option value="' + k + '">' + escape(p.label) + '</option>').join('');
+    const inp = (id, label, val) => '<label>' + escape(label) + ' <input id="bf-' + id + '" type="number" step="any" value="' + val + '"></label> ';
+    s.innerHTML = '<details><summary>Full Bayesian (integrate over tau)</summary>' +
+      '<p>Integrates the posterior over the heterogeneity SD tau under a chosen tau prior, instead of plugging in one tau value. Gives marginal posteriors of tau and mu, the posterior predictive for a new study, shrinkage estimates and Bayes factors. Uses the current study input above. The plug-in result above is unchanged. Run explicitly after changes.</p>' +
+      '<label>Tau prior <select id="bf-prior">' + opt + '</select></label> ' +
+      inp('scale', 'Scale (half-normal, half-Cauchy, half-t)', '0.5') + inp('df', 'Degrees of freedom (half-t)', '3') +
+      inp('upper', 'Upper bound (uniform)', '2') + inp('rate', 'Rate (exponential)', '2') +
+      inp('meanlog', 'Mean of log tau (log-normal)', '-1') + inp('sdlog', 'SD of log tau (log-normal)', '1') +
+      '<label><input id="bf-flat" type="checkbox" checked> Flat effect prior (mu)</label> ' +
+      inp('mu0', 'Effect prior mean', '0') + inp('musd', 'Effect prior SD', '4') + inp('level', 'Credible level', '0.95') +
+      '<button type="button" id="bf-run">Run full Bayesian fit</button><div id="bf-result" aria-live="polite"></div></details>';
+    d.body.appendChild(s);
+    const get = id => d.getElementById('bf-' + id), out = get('result');
+    get('run').addEventListener('click', () => {
+      out.textContent = '';
+      try {
+        const parsed = root.BayesInput.parseStudies(d.getElementById('f-data').value);
+        if (!parsed.studies.length) throw new Error('No valid study rows.' + (parsed.warnings.length ? ' ' + parsed.warnings.join('; ') : ''));
+        const r = fit(parsed.studies, readOptions(get));
+        api.last = r;
+        out.innerHTML = renderHTML(r, parsed.warnings.map(w => 'Skipped: ' + w));
+      } catch (e) { api.last = null; out.textContent = e.message; }
+    });
+    const invalidate = () => { if (out.innerHTML || out.textContent) { api.last = null; out.textContent = 'Inputs changed. Run full Bayesian fit again.'; } };
+    s.addEventListener('input', invalidate); s.addEventListener('change', invalidate);
+    d.getElementById('f-data').addEventListener('input', invalidate);
+    d.addEventListener('click', e => { if (e.target && /^btn-/.test(e.target.id || '')) invalidate(); });
+  }
+
+  const api = { fit, makePrior, PRIORS, renderHTML, mount, readOptions, pnorm, last: null };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else {
+    root.BayesFull = api;
+    root.__almBayesFull = (studies, opts) => fit(studies, opts);
+    if (root.document && root.document.addEventListener) root.document.addEventListener('DOMContentLoaded', () => mount(root.document));
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
