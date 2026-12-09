@@ -133,7 +133,7 @@
         <label>
           <span class="lbl">Diversity adjustment D (≥1, from random-effects)</span>
           <input type="number" id="f-diversity" step="0.01" min="1" value="1.00" aria-label="Diversity adjustment D (≥1, from random-effects)">
-          <span class="hint">RIS is multiplied by D. Use 1.0 for fixed-effect plan.</span>
+          <span class="hint">RIS is multiplied by D = 1/(1 − D²), e.g. 1.43 for D² = 30%. Use 1.0 for fixed-effect plan.</span>
         </label>
       </fieldset>
 
@@ -228,9 +228,21 @@
         { alpha: alpha, family: "OBF", sided: 2, spendingConvention: conv || "total" }).looks.map(l => l.alpha_boundary);
     }
 
+    // Diversity factor D = 1/(1 - D^2) >= 1; blank means 1. A value below 1 (for instance the diversity D^2 itself,
+    // 0.30) is refused, never silently replaced by 1 (no adjustment).
+    function readDiversity(state) {
+      const raw = String(state.diversity == null ? "" : state.diversity).trim();
+      if (raw === "") return { D: 1, error: null };
+      const D = Number(raw);
+      if (!Number.isFinite(D) || D < 1)
+        return { D: NaN, error: "Diversity adjustment D must be a number ≥ 1: it multiplies the RIS by 1/(1 − D²). For a diversity D² of " +
+          (Number.isFinite(D) && D > 0 && D < 1 ? Math.round(D * 100) + "% enter " + (1 / (1 - D)).toFixed(2) : "30% enter 1.43") + "." };
+      return { D: D, error: null };
+    }
     function computeRIS(state) {
       const manual = parseFloat(state.risManual);
-      const D = Math.max(1, parseFloat(state.diversity) || 1);
+      const D = readDiversity(state).D;
+      if (!Number.isFinite(D)) return null;
       if (state.risMode === "manual") {
         return isFinite(manual) && manual > 0 ? manual * D : null;
       }
@@ -372,7 +384,7 @@
           parts.push(statCard("Pooled μ", fmt(cur.cumMu, 3) + " [" + fmt(cur.cumMu-Z975 *cur.cumSE,3) + ", " + fmt(cur.cumMu+Z975 *cur.cumSE,3) + "]"));
           rState = { studies: parsed.studies.map(s => ({ label: s.label, est: s.est, se: s.se })),
             ris: { mode: state.risMode === "manual" ? "manual" : "auto", delta: parseFloat(state.delta), alpha: parseFloat(state.alpha),
-                   power: parseFloat(state.power), manual: parseFloat(state.risManual), D: Math.max(1, parseFloat(state.diversity) || 1) },
+                   power: parseFloat(state.power), manual: parseFloat(state.risManual), D: readDiversity(state).D },
             alpha: alpha,
             page: { k: parsed.studies.length, ris: ris, info: cur.cumInfo, pct: 100*cur.cumInfo/ris, z: cur.z, mu: cur.cumMu,
                     lo: cur.cumMu-Z975*cur.cumSE, hi: cur.cumMu+Z975*cur.cumSE, bnd: null, crossed: null, tlo: null, thi: null } };
@@ -399,7 +411,9 @@
 
       // Warnings
       const extras = [];
-      if (ris == null) extras.push("RIS cannot be computed — check target effect, α, and power values.");
+      const dError = readDiversity(state).error;
+      if (dError) extras.push(dError);
+      else if (ris == null) extras.push("RIS cannot be computed — check target effect, α, and power values.");
       if (boundaryError) extras.push(boundaryError);
       if (parsed.studies.length && ris != null) {
         const info = series[series.length-1].cumInfo;
