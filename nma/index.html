@@ -852,7 +852,10 @@
       const named = (v) => Object.fromEntries(a.treatments.map((t, i) => [t, v[i]]));
       return { treatments: a.treatments, ref, fe: pack(a.common, 0), re: pack(a.random, a.tau2 === null ? 0 : a.tau2),
         pscore: { desirable: { fe: named(a.pscore.common), re: named(a.pscore.random) }, undesirable: { fe: named(b.pscore.common), re: named(b.pscore.random) } },
-        analysis: a };
+        analysis: a,
+        // The contrasts analysed, in this page's direction (netmeta pairwise() TE already reversed), for callers such
+        // as live R validation that must send R exactly what was analysed.
+        rows: rows.map(x => ({ study: x.study, t1: x.t1, t2: x.t2, est: x.est, se: x.se })) };
     };
 
     const loaded = loadSaved();
