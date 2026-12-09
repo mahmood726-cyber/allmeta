@@ -194,7 +194,7 @@
         <tbody id="rtv-body"></tbody>
       </table>
       <p style="margin:0.5rem 0 0.2rem">R code for the same tests:</p>
-      <pre id="rtv-rcall" aria-label="R code for these tests"></pre>
+      <pre id="rtv-rcall" role="region" tabindex="0" aria-label="R code for these tests"></pre>
     </section>
     <section id="alm-plus" class="panel" aria-labelledby="plus-title" style="grid-column:1/-1;min-width:0">
       <style>
@@ -1195,7 +1195,7 @@
       // The shared default selectors, restricted to the original page: #alm-plus controls are not autosaved,
       // so the saved key set and positional indices are those of the page without the extras.
       AlmAutosave.install({ appKey: 'pubbias-tests', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *):not(#alm-regtest *)'; }) });
     }
   });
 })();
