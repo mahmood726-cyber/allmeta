@@ -196,7 +196,13 @@
     // of study, dose, cases, n, logRR, SE (type and covariate are optional).
     function delimiter(lines) {
       var data = lines.filter(function (line) { var t = line.trim(); return t && t.charAt(0) !== "#"; });
-      var every = function (sep) { return data.length > 0 && data.every(function (line) { return line.split(sep).length >= 6; }); };
+      // Separators inside double-quoted labels do not count ("A;b;c;d;e;f",0,10,... is a comma row; Codex #764).
+      var fields = function (line, sep) {
+        var n = 1, q = false;
+        for (var i = 0; i < line.length; i++) { var ch = line.charAt(i); if (ch === '"') q = !q; else if (!q && ch === sep) n++; }
+        return n;
+      };
+      var every = function (sep) { return data.length > 0 && data.every(function (line) { return fields(line, sep) >= 6; }); };
       return every("\t") ? "\t" : every(";") ? ";" : ",";
     }
     function decimalComma(cell) { return /^[+-]?(\d+,\d*|,\d+)([eE][+-]?\d+)?$/.test(cell) ? cell.replace(",", ".") : cell; }

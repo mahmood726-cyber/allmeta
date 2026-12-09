@@ -140,3 +140,21 @@ test('page accepts tab-separated (spreadsheet) and semicolon/decimal-comma rows 
   assert.equal(JSON.stringify(h.fit(csvOf(rows, ';', ','))), comma, 'semicolon with decimal commas');
   assert.equal(JSON.stringify(h.fit(csvOf(rows, ';', '.'))), comma, 'semicolon with decimal points');
 });
+
+test('Codex #764: ";" inside a quoted study label does not switch the delimiter (main fits it)', () => {
+  const rows = fixture.alcohol_cvd;
+  const plainCsv = csvOf(rows);
+  const quoted = plainCsv.split('\n').map(l => l.replace(/^([^,]+),/, (m, id) => `"S${id};b;c;d;e;f",`)).join('\n');
+  const h = harness(), a = h.fit(plainCsv, { 'f-method': 'REML' }), b = h.fit(quoted, { 'f-method': 'REML' });
+  assert.equal(b.k, a.k); close(b.slope, a.slope, 1e-12, 'slope'); close(b.se, a.se, 1e-12, 'SE');
+});
+
+test('Codex #764: fitDR never reads a missing case or total count as 0 under GL or Hamling covariance', () => {
+  const st = id => ({ id, rows: [{ dose: 0, cases: 10, n: 100, logrr: 0, se: null, type: 'cc' },
+    { dose: 1, cases: 15, n: 100, logrr: 0.3, se: 0.2, type: 'cc' }, { dose: 2, cases: 20, n: 100, logrr: 0.5, se: 0.2, type: 'cc' }] });
+  for (const cov of ['gl', 'h']) for (const missing of [null, '']) {
+    const s = [st('A'), st('B'), st('C')]; s[0].rows[1].cases = missing; s[1].rows[2].n = missing;
+    const r = plain(DR.fitDR(s, { covariance: cov, method: 'fixed' }));
+    assert.deepEqual(r.excluded.map(e => e.id), ['A', 'B'], `${cov} ${JSON.stringify(missing)}: ${JSON.stringify(r.excluded)}`);
+  }
+});

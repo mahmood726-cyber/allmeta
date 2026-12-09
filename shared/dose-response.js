@@ -603,7 +603,9 @@
       studies.forEach(function (st) {
         var rows = st.rows, type = (rows[0] && rows[0].type) || opts.type || "cc";
         var L = rows.map(function (r) { var se = (r.se == null || r.se === "") ? NaN : +r.se; var v = isNaN(se) ? 0 : se * se;
-          return { dose: +r.dose, cases: +r.cases, n: +r.n, y: (r.logrr == null || r.logrr === "" || isNaN(+r.logrr)) ? 0 : +r.logrr, v: v }; });
+          // A missing count is missing, not 0 (+null and +"" are 0; Codex #764): it fails the covariance check below.
+          var cnt = function (x) { return x == null || x === "" ? NaN : +x; };
+          return { dose: +r.dose, cases: cnt(r.cases), n: cnt(r.n), y: (r.logrr == null || r.logrr === "" || isNaN(+r.logrr)) ? 0 : +r.logrr, v: v }; });
         var nref = L.filter(function (l) { return l.v === 0; }).length;
         if (nref !== 1) { out.excluded.push({ id: st.id, reason: nref ? "more than one reference row" : "no reference row (SE blank)" }); return; }
         if (L.length < 2) { out.excluded.push({ id: st.id, reason: "no non-reference dose" }); return; }
