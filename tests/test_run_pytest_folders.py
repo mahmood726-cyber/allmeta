@@ -67,8 +67,9 @@ def fake_repo(tmp_path):
     files = {
         "ok/tests/test_ok.py": "def test_a():\n    assert True\n",
         "allskip/tests/test_s.py": "import pytest\n\n@pytest.mark.skip(reason='needs R')\ndef test_a():\n    pass\n",
-        "pw/tests/test_pw.py": "import pytest\n\ndef test_b():\n    pytest.importorskip('playwright_not_here.sync_api')\n"
-                                "# pytest.importorskip('playwright.sync_api') marks this a browser file\n",
+        # A real browser file (detected from its import, not from text); the submodule does not exist, so it
+        # skips the way a browser test does when Playwright for Python is missing.
+        "pw/tests/test_pw.py": "import pytest\n\ndef test_b():\n    pytest.importorskip('playwright.not_installed_api')\n",
     }
     for name, body in files.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
@@ -102,3 +103,41 @@ def test_browsers_mode_runs_only_browser_files_and_can_forbid_skips(fake_repo):
     assert "pw/tests" in out and "ok/tests ::" not in out and rc == 0
     rc, out = run(fake_repo, "--browsers", "--max-all-skipped", "1", "--fail-on-skip-reason", "playwright")
     assert rc == 1 and "forbidden skip" in out
+
+
+# Codex/agy review round 4 of #833 (9 Dec 2026).
+def test_summary_is_read_from_stdout_even_when_stderr_follows():
+    out = "..s\n=== 2 passed, 1 skipped in 0.1s ===\n"
+    err = "Exception ignored in: <function ...>\nResourceWarning: unclosed file\n"
+    assert R.summary_line(out, err) == "=== 2 passed, 1 skipped in 0.1s ==="
+    assert R.counts(R.summary_line(out, err)) == {"passed": 2, "skipped": 1}
+
+
+def test_browser_detection_uses_imports_not_text():
+    assert R.is_browser_file("from playwright.async_api import async_playwright\n")
+    assert R.is_browser_file("import playwright.sync_api as pw\n")
+    assert not R.is_browser_file("# from playwright.sync_api import sync_playwright\nimport json\n")
+    assert not R.is_browser_file("import playwright_stealth\nx = pytest.importorskip('playwright_helpers')\n")
+    assert not R.is_browser_file('"""uses pytest.importorskip("playwright.sync_api") in a docstring"""\n')
+
+
+def test_xfailed_tests_ran():
+    assert R.classify(0, R.counts("1 skipped, 1 xfailed in 0.1s")) == "PASS"
+    assert R.classify(0, R.counts("1 skipped, 1 xpassed in 0.1s")) == "PASS"
+
+
+def test_nested_and_suffix_test_files_are_discovered(tmp_path, monkeypatch):
+    (tmp_path / "app" / "tests" / "unit").mkdir(parents=True)
+    (tmp_path / "app" / "tests" / "unit" / "test_deep.py").write_text("def test_a():\n    pass\n")
+    (tmp_path / "other" / "tests").mkdir(parents=True)
+    (tmp_path / "other" / "tests" / "calc_test.py").write_text("def test_b():\n    pass\n")
+    monkeypatch.setattr(R, "ROOT", tmp_path)
+    assert [R.rel(p) for p in R.discover()] == ["app/tests", "other/tests"]
+    assert [R.rel(p) for p in R.test_files(tmp_path / "app" / "tests")] == ["app/tests/unit/test_deep.py"]
+
+
+def test_stderr_after_the_summary_still_counts_skips(fake_repo):
+    (fake_repo / "ok" / "tests" / "conftest.py").write_text(
+        "import sys, atexit\natexit.register(lambda: sys.stderr.write('late stderr line\\n'))\n")
+    rc, out = run(fake_repo, "--max-all-skipped", "1", "--max-skipped", "0")
+    assert rc == 1 and "more than --max-skipped 0" in out

@@ -7,18 +7,19 @@ pytest.ini / basetemp, so a single `pytest a/tests b/tests ...` invocation canno
 collect them together. Before this script none of these folders ran in any CI
 workflow, so a regression in them stayed green.
 
-Discovery is automatic: any directory named `tests` that directly contains a
-`test_*.py` file is a folder to run, so a new app's tests are picked up without
+Discovery is automatic: any directory named `tests` that contains a pytest file
+(`test_*.py` or `*_test.py`, at any depth below it) is a folder to run, so a new app's tests are picked up without
 editing a workflow. Folders/files that cannot run on a plain ubuntu runner (need
 R, a browser driver, WebR downloads, network, or are long) are listed in SKIP
 with the reason; skipping is explicit and printed, never silent.
 
-Browser tests: a test file that drives Playwright for Python (it imports
-playwright.sync_api) is a BROWSER file. The default run leaves those files out and
+Browser tests: a test file that drives Playwright for Python (its syntax tree imports
+playwright or playwright.*, sync or async, or importorskips it) is a BROWSER file. The default run leaves those files out and
 `--browsers` runs only them, in the pytest-browsers job where Playwright for Python and
 its browsers are installed, so a browser test is never counted as run when it skipped.
 
-Skipped tests are counted and printed for every folder and in total. A folder whose
+Skipped tests are counted from pytest's summary line on stdout (stderr written after it is
+ignored) and printed for every folder and in total; xfailed/xpassed tests count as run. A folder whose
 tests were ALL skipped (pytest rc 5 with "N skipped") is reported as SKIP; it fails the
 run when there are more such folders than --max-all-skipped (default 0), and the run
 fails when the total of skipped tests exceeds --max-skipped (when given). An empty folder
@@ -30,11 +31,14 @@ Usage: python .github/scripts/run_pytest_folders.py [--list] [--browsers] [--tim
 from __future__ import annotations
 
 import argparse
+import ast
 import os
 import re
 import subprocess
 import sys
+import textwrap
 import time
+import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -89,12 +93,44 @@ if os.environ.get("RUN_PYTEST_FOLDERS_SCRATCH") == "1":
     SKIP, PREEXISTING_FAILURES, HANDLED_ELSEWHERE = {}, {}, {}
 
 
-BROWSER_RE = re.compile(r"(?m)^\s*(?:from\s+playwright(?:\.sync_api)?\s+import|import\s+playwright)|importorskip\(\s*[\'\"]playwright")
+def _is_playwright(mod) -> bool:
+    return isinstance(mod, str) and (mod == "playwright" or mod.startswith("playwright."))
 
 
 def is_browser_file(text: str) -> bool:
-    """True for a test file that drives Playwright for Python."""
-    return bool(BROWSER_RE.search(text))
+    """True for a test file that drives Playwright for Python: it imports playwright or playwright.* (sync
+    or async API), or calls pytest.importorskip on it. Read from the syntax tree, so comments, docstrings
+    and look-alike packages (playwright_stealth) do not count."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # a test file's own invalid escapes are not this script's concern
+            tree = ast.parse(textwrap.dedent(text))
+    except (SyntaxError, ValueError):
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import) and any(_is_playwright(a.name) for a in node.names):
+            return True
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and _is_playwright(node.module):
+            return True
+        if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant):
+            f = node.func
+            name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+            if name in ("importorskip", "import_module", "__import__") and _is_playwright(node.args[0].value):
+                return True
+    return False
+
+
+SUMMARY_RE = re.compile(r"\b(?:\d+ (?:passed|failed|skipped|errors?|deselected|xfailed|xpassed|warnings?)|no tests ran)\b"
+                        r".*\bin [\d.]+s\b")
+
+
+def summary_line(stdout: str, stderr: str = "") -> str:
+    """pytest's final summary line ('== 2 passed, 1 skipped in 0.1s =='), read from stdout only: stderr
+    written after it (atexit hooks, ResourceWarnings) must not hide the counts."""
+    for l in reversed((stdout or "").splitlines()):
+        if SUMMARY_RE.search(l):
+            return l.strip()
+    return ""
 
 
 COUNT_RE = re.compile(r"\b(\d+) (passed|failed|skipped|errors?|deselected|xfailed|xpassed)\b")
@@ -111,7 +147,8 @@ def counts(line: str) -> dict[str, int]:
 
 def classify(rc, c: dict[str, int]) -> str:
     """PASS, SKIP (every test skipped: pytest exits 0, or 5 when the skip came at collection) or FAIL."""
-    all_skipped = c.get("skipped", 0) > 0 and not (c.get("passed") or c.get("failed") or c.get("error"))
+    ran = any(c.get(k) for k in ("passed", "failed", "error", "xfailed", "xpassed"))
+    all_skipped = c.get("skipped", 0) > 0 and not ran
     if rc in (0, 5) and all_skipped:
         return "SKIP"
     return "PASS" if rc == 0 else "FAIL"
@@ -135,15 +172,29 @@ def threshold_errors(skipped: int, all_skipped: list[str], max_skipped, max_all_
     return errs
 
 
+def _is_test_name(f: str) -> bool:
+    return f.endswith(".py") and (f.startswith("test_") or f.endswith("_test.py"))
+
+
+def test_files(folder: Path) -> list[Path]:
+    """Every pytest file (test_*.py or *_test.py) under folder, at any depth, as pytest collects them."""
+    out = []
+    for dirpath, dirnames, filenames in os.walk(folder):
+        dirnames[:] = sorted(d for d in dirnames if d not in PRUNE and not d.startswith("."))
+        out += [Path(dirpath) / f for f in filenames if _is_test_name(f)]
+    return sorted(out)
+
+
 def discover() -> list[Path]:
+    """Every directory named tests that holds a pytest file at any depth, outermost only (pytest collects a
+    nested tests/ with its parent)."""
     found = []
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = sorted(d for d in dirnames if d not in PRUNE and not d.startswith("."))
         p = Path(dirpath)
-        if p.name != "tests":
-            continue
-        if any(f.startswith("test_") and f.endswith(".py") for f in filenames):
+        if p.name == "tests" and p != ROOT and test_files(p):
             found.append(p)
+            dirnames[:] = []
     return sorted(found)
 
 
@@ -177,12 +228,13 @@ def main() -> int:
         if r in excluded:
             print(f"SKIP      {r}: {excluded[r]}")
             continue
-        mine = {k: v for k, v in excluded.items() if k.split("::")[0].rsplit("/", 1)[0] == r}
+        mine = {k: v for k, v in excluded.items() if k.split("::")[0].startswith(r + "/")}
         ignores = [k for k in mine if "::" not in k]
         deselects = [k for k in mine if "::" in k]
         for k in ignores + deselects:
             print(f"SKIP      {k}: {mine[k]}")
-        for f in sorted(folder.glob("test_*.py")):
+        files = test_files(folder)
+        for f in files:
             k = rel(f)
             if k in ignores:
                 continue
@@ -191,7 +243,7 @@ def main() -> int:
                 ignores.append(k)
                 if browser:
                     print(f"BROWSER   {k}: runs in the pytest-browsers job (--browsers)")
-        if len(ignores) == len(list(folder.glob("test_*.py"))):
+        if len({k for k in ignores} & {rel(f) for f in files}) == len(files):
             continue
         plan.append((r, ignores, [d for d in deselects if d.split("::")[0] not in ignores]))
 
@@ -228,11 +280,12 @@ def main() -> int:
         try:
             proc = subprocess.run(cmd, cwd=ROOT, env=fenv, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace", timeout=args.timeout)
-            rc, out = proc.returncode, proc.stdout + proc.stderr
+            rc, sout, out = proc.returncode, proc.stdout, proc.stdout + proc.stderr
         except subprocess.TimeoutExpired as e:
-            rc, out = "TIMEOUT", (e.stdout or "") if isinstance(e.stdout, str) else ""
+            rc = "TIMEOUT"
+            sout = out = (e.stdout or "") if isinstance(e.stdout, str) else ""
         dt = time.time() - t0
-        last = next((l for l in reversed(out.strip().splitlines()) if l.strip()), "") if out else ""
+        last = summary_line(sout)
         c = counts(last)
         skipped_total += c.get("skipped", 0)
         # pytest exit 5 = no test ran. Every test skipped is SKIP (counted against --max-all-skipped);
