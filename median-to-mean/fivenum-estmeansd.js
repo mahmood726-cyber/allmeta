@@ -1,25 +1,28 @@
-// median-to-mean/fivenum-estmeansd.js -- the estmeansd methods that metafor::conv.fivenum calls for
-// method = "qe", "bc" and "mln", for one study at a time (B8, stacked on the conv.fivenum panel).
+// median-to-mean/fivenum-estmeansd.js -- the estmeansd 1.0.1 methods that metafor::conv.fivenum calls for
+// method = "qe", "bc" and "mln", for one study at a time (B8). Follows the estmeansd 1.0.1 / metaBLUE 1.0.0 source
+// (deparsed on pc2): same starts, bounds, optimisers and selection rules, so the page stops where estmeansd stops.
 //
-//   qe  : McGrath et al. (2020) quantile estimation. For each candidate family (normal, log-normal, gamma, Weibull,
-//         beta) minimise S(theta) = sum_j (F^-1(p_j; theta) - x_j)^2, p = 1/n, 0.25, 0.5, 0.75, 1 - 1/n for
-//         min, q1, median, q3, max, within the qe.fit.control box constraints (sigma >= 1e-3; gamma shape/rate and
-//         beta shapes in [1e-3, 40]; Weibull shape/scale in [1e-3, 50]). Normal only if any value is negative; beta
-//         only if every value lies in [0, 1]. The family with the smallest S is selected.
-//   bc  : McGrath et al. (2020) Box-Cox. lambda = R's optimize() of the quantile-symmetry criterion on (-2, 3) with its
-//         default tolerance (Brent's fmin, ported operation for operation), floored at 0; Luo mean and Wan SD on the
-//         transformed scale; mean and SD of the inverse transform of that normal truncated symmetrically
-//         (estmeansd avoid.mc = TRUE, preserve.tail = FALSE), or log-normal moments when lambda < 0.01.
-//   mln : Cai et al. (2021). Maximum likelihood of (mu, sigma, lambda), lambda in [0, 3], from the joint density of the
-//         reported order statistics (ranks 1, floor(n/4)+1, floor(n/2)+1, floor(3n/4)+1, n) of a Box-Cox-normal sample
-//         of size n; mean and SD as for bc.
-//
-// estmeansd itself is not reachable from the cloud, so these follow the published definitions; the fixtures come from
-// an independent base-R reference (tests/fixtures/estmeansd-ref.R), and tests/estmeansd-pc2-check.R compares them
-// with estmeansd and metafor on a machine that has both. Deterministic by design: estmeansd's default bc.mean.sd /
-// mln.mean.sd back-transform by Monte Carlo (seeded in the pc2 script); the integral computed here is the value that
-// Monte Carlo estimates. The QE and MLN optima are the best found from several starts; estmeansd starts its optimiser
-// once per family, so a study whose fit has several local optima can differ (the pc2 script reports any).
+//   qe  : qe.fit / set.qe.fit.control. Probabilities 1/n, .25, .5, .75, 1 - 1/n. Starts from metaBLUE's Luo mean and
+//         Wan SD; one optim(method = "L-BFGS-B") per family (R's own L-BFGS-B and finite-difference gradient, ported
+//         in ../shared/copas-core.js) within estmeansd's bounds: normal mu in [q1, q3] (S2: and S1 [min, max]; S3
+//         [q1, q3]), sigma in [0.001, 50]; log-normal mu in log of the same, sigma in [0.001, 10]; gamma and Weibull
+//         parameters in [0.001, 100]; beta in [0.001, 40]. Weibull start: the shape whose CV equals SD/mean (the
+//         root estmeansd's nlminb finds, to ~1e-10). A family whose optim() errors (e.g. "L-BFGS-B needs finite
+//         values of 'fn'") has no fit, as in estmeansd. Any negative quantile: normal only. Smallest objective wins.
+//   bc  : bc.mean.sd with avoid.mc = TRUE (the deterministic branch). lambda = optimize() of the quantile-symmetry
+//         criterion on (-2, 3), rounded as round_lambda; Luo/Wan on the transformed scale; truncated-normal moments
+//         of the back-transform by integration (log-normal moments when lambda <= 0.01). estmeansd's DEFAULT
+//         (avoid.mc = FALSE, which metafor::conv.fivenum uses) is a Monte Carlo of n + 1000 draws, so R's own
+//         conv.fivenum(method = "bc") answer differs from this by simulation noise.
+//   mln : mln.mean.sd. lambda = optimize(logL.lambda, c(0, 10), tol = 0.001, maximum = TRUE) with the Luo/Wan
+//         plug-in on the transformed scale and no Jacobian (as estmeansd), then round_lambda; ranks
+//         floor(.25n + 1), floor(.5n + 1), floor(.75n + 1); (mu, sigma) = the maximum of the same likelihood at that
+//         lambda (estmeansd uses Nelder-Mead from the Luo/Wan start, reltol 1e-8, which stops about 1e-4 relative
+//         short of it). Mean and SD: estmeansd draws 10,000 normals (truncated to (-1/lambda, 2 mu + 1/lambda) when
+//         lambda != 0) and back-transforms; the page integrates that truncated normal exactly, i.e. it returns the
+//         expectation of R's Monte Carlo, so R's own answer carries Monte Carlo error around it.
+// Tied quantiles: estmeansd warns and estimates; so does the page (warnings[]). Where R then fails (MLN: Nelder-Mead
+// cannot start when a tie makes the likelihood -Inf), the page fails with R's message.
 (function (root) {
   "use strict";
   var DBL_EPSILON = 2.220446049250313e-16, DBL_MAX = 1.7976931348623157e308;
@@ -27,6 +30,12 @@
   function C() {   // pnorm / qnorm from fivenum-engine.js (loaded on first use; avoids duplicating them)
     if (!core) core = (typeof module === "object" && module.exports) ? require("./fivenum-engine.js") : root.M2MFivenum;
     return core;
+  }
+  var cc = null;
+  function CC() {   // R's optim(L-BFGS-B) port and R's long-double sum(), from ../shared/copas-core.js
+    if (!cc) cc = (typeof module === "object" && module.exports) ? require("../shared/copas-core.js") : root.AlmCopasCore;
+    if (!cc) throw new Error("../shared/copas-core.js is not loaded");
+    return cc;
   }
   var LN_SQRT_2PI = 0.918938533204672741780329736406;
 
@@ -120,16 +129,19 @@
     return Math.exp(u);
   }
   function qbeta(p, a, b) {
-    if (p <= 0) return 0;
-    if (p >= 1) return 1;
+    var u = qbetaLogit(p, a, b);
+    return u >= 0 ? 1 / (1 + Math.exp(-u)) : Math.exp(u) / (1 + Math.exp(u));
+  }
+  function qbetaLogit(p, a, b) {   // logit of the beta quantile
+    if (p <= 0) return -Infinity;
+    if (p >= 1) return Infinity;
     var lB = lgamma(a) + lgamma(b) - lgamma(a + b);
     var logit = function (u) { return u >= 0 ? 1 / (1 + Math.exp(-u)) : Math.exp(u) / (1 + Math.exp(u)); };
-    var u = invert(function (u) {
+    return invert(function (u) {
       var x = logit(u), lx = -Math.log1p(Math.exp(-u)), l1x = -Math.log1p(Math.exp(u));   // log x, log(1 - x)
       var r = u > 0 ? (function () { var q = betaPQ(b, a, logit(-u)); return [q[1], q[0]]; })() : betaPQ(a, b, x);
       return [r[0], r[1], Math.exp(a * lx + b * l1x - lB)];
     }, p, -745, 745, Math.log(a / b));
-    return logit(u);
   }
 
   // ---- optimisers
@@ -228,85 +240,109 @@
     if (!(n >= 3 && n <= 1e6)) throw new Error("n must be between 3 and 1,000,000");
     var x = sc === "S1" ? [s.min, s.median, s.max] : sc === "S2" ? [s.q1, s.median, s.q3] : [s.min, s.q1, s.median, s.q3, s.max];
     if (x.some(function (v) { return !(typeof v === "number" && isFinite(v)); })) throw new Error("the median is missing or a value is not finite");
-    for (var i = 1; i < x.length; i++) if (x[i] < x[i - 1]) throw new Error("quantiles not in increasing order");
-    if (x[0] === x[x.length - 1]) throw new Error("all quantiles are equal");
-    return { sc: sc, n: n, x: x };
+    var warnings = [];
+    for (var i = 1; i < x.length; i++) {
+      if (x[i] < x[i - 1]) throw new Error("quantiles not in increasing order");
+      if (x[i] === x[i - 1] && !warnings.length) warnings.push("tied quantiles: estmeansd warns and estimates anyway; so does the page");
+    }
+    return { sc: sc, n: n, x: x, warnings: warnings };
   }
 
-  // ---- QE
-  var BIG = 1e300;
-  function boxed(lo, hi) {   // map an unbounded coordinate into [lo, hi] (hi may be Infinity, lo -Infinity)
-    if (lo === -Infinity) return { to: function (u) { return u; }, from: function (t) { return t; } };
-    if (hi === Infinity) return { to: function (u) { return lo + Math.exp(u); }, from: function (t) { return Math.log(Math.max(t - lo, 1e-300)); } };
-    return { to: function (u) { return lo + (hi - lo) / (1 + Math.exp(-u)); },
-      from: function (t) { var r = (Math.min(Math.max(t, lo + 1e-12 * (hi - lo)), hi - 1e-12 * (hi - lo)) - lo) / (hi - lo); return Math.log(r / (1 - r)); } };
+  // ---- metaBLUE 1.0.0 Luo mean and Wan SD (estmeansd's starts and its Box-Cox location/scale)
+  function luoMean(X, n, sc) {
+    if (sc === "S1") { var w = 4 / (4 + Math.pow(n, 0.75)); return w * (X[0] + X[2]) / 2 + (1 - w) * X[1]; }
+    if (sc === "S2") return (0.7 + 0.39 / n) * (X[0] + X[2]) / 2 + (0.3 - 0.39 / n) * X[1];
+    var a = 2.2 / (2.2 + Math.pow(n, 0.75)), b = 0.72 / Math.pow(n, 0.55);
+    return a * (X[0] + X[4]) / 2 + (0.7 - b) * (X[1] + X[3]) / 2 + (0.3 + b - a) * X[2];
   }
-  function fitFamily(qf, x, p, bounds, starts) {
-    var tr = bounds.map(function (b) { return boxed(b[0], b[1]); });
-    var par = function (u) { return u.map(function (v, i) { return tr[i].to(v); }); };
-    var S = function (u) {
-      var t = par(u), s = 0;
-      for (var j = 0; j < p.length; j++) { var d = qf(p[j], t) - x[j]; s += d * d; }
-      return s === s && s < Infinity ? s : BIG;
+  function wanSD(X, n, sc) {
+    var qn = C().qnorm, tao = 2 * qn((n - 0.375) / (n + 0.25)), eta = 2 * qn((0.75 * n - 0.125) / (n + 0.25));
+    if (sc === "S1") return (X[2] - X[0]) / tao;
+    if (sc === "S2") return (X[2] - X[0]) / eta;
+    return 0.5 * (X[4] - X[0]) / tao + 0.5 * (X[3] - X[1]) / eta;
+  }
+
+  // ---- QE (estmeansd qe.fit with set.qe.fit.control's defaults)
+  function weibullCV(k) { return Math.sqrt(Math.exp(lgamma((k + 2) / k) - 2 * lgamma((k + 1) / k)) - 1); }
+  // estmeansd: nlminb(start.val, obj.fun, lower = 0.001) on (SD/mean - CV(k))^2, start.val on error or warning. The
+  // objective's minimum is the root of CV(k) = SD/mean (CV decreases in k), which nlminb finds to ~1e-10 relative.
+  function weibullShapeStart(mh, sh) {
+    var start = Math.pow(mh / sh, 1.086), target = sh / mh;
+    if (!(target > 0 && isFinite(target)) || !isFinite(start)) return start;
+    if (weibullCV(0.001) <= target) return 0.001;
+    var lo = Math.log(0.001), hi = Math.log(Math.max(start, 1)) + 1, f = function (u) { return weibullCV(Math.exp(u)) - target; };
+    for (var j = 0; j < 200 && f(hi) > 0; j++) hi += 2;
+    if (f(hi) > 0) return start;
+    for (var i = 0; i < 200 && hi - lo > 1e-15 * Math.max(1, Math.abs(hi)); i++) { var mid = (lo + hi) / 2; if (f(mid) > 0) lo = mid; else hi = mid; }
+    return Math.exp((lo + hi) / 2);
+  }
+  function rGamma(x) { return Math.exp(lgamma(x)); }
+  var QF = {
+    normal: function (p, a, b) { return a + b * C().qnorm(p); },
+    "log-normal": function (p, a, b) { return Math.exp(a + b * C().qnorm(p)); },
+    gamma: function (p, a, b) { return (a > 0 && b > 0) ? qgammaStd(p, a) / b : NaN; },
+    weibull: function (p, a, b) { return (a > 0 && b > 0) ? b * Math.pow(-Math.log1p(-p), 1 / a) : NaN; },
+    // R's qbeta() warns "qbeta(a, *) =: x0 with |pbeta(x0,*) - alpha| = ... is not accurate" when the quantile is
+    // closer to 1 than the largest double below 1 (1 - x < 2^-53; e.g. shape2 = 0.001), and estmeansd drops the beta
+    // fit on any warning: emulated by throwing. Below the smallest double R returns ~0 without a warning, as here.
+    beta: function (p, a, b) {
+      if (!(a > 0 && b > 0)) return NaN;
+      var u = qbetaLogit(p, a, b);
+      if (u > 36.7368005696771) throw new Error("qbeta(a, *) =: x0 is not accurate (R warns, estmeansd drops beta)");
+      return u >= 0 ? 1 / (1 + Math.exp(-u)) : Math.exp(u) / (1 + Math.exp(u));
+    }
+  };
+  function qeControl(x, n, sc) {
+    var lohi = sc === "S3" ? [x[1], x[3]] : [x[0], x[2]];
+    var mh = luoMean(x, n, sc), sh = wanSD(x, n, sc), cv2 = Math.pow(sh / mh, 2);
+    var b1 = mh * (((mh * (1 - mh)) / (sh * sh)) - 1), ks = weibullShapeStart(mh, sh);
+    var lmu = Math.min.apply(null, x) > 0 ? [Math.log(lohi[0]), Math.log(lohi[1])] : null;
+    return {
+      normal: { start: [mh, sh], lower: [lohi[0], 0.001], upper: [lohi[1], 50] },
+      // no log-normal mu bounds when a quantile is 0: optim() recycles c(NULL, 0.001) / c(NULL, 10) (reading, see README)
+      "log-normal": { start: [Math.log(mh / Math.sqrt(1 + cv2)), Math.sqrt(Math.log(1 + cv2))],
+        lower: lmu ? [lmu[0], 0.001] : [0.001, 0.001], upper: lmu ? [lmu[1], 10] : [10, 10] },
+      gamma: { start: [mh * mh / (sh * sh), mh / (sh * sh)], lower: [0.001, 0.001], upper: [100, 100] },
+      weibull: { start: [ks, mh / rGamma((ks + 1) / ks)], lower: [0.001, 0.001], upper: [100, 100] },
+      beta: { start: [b1, b1 * (1 - mh) / mh], lower: [1e-3, 1e-3], upper: [40, 40] }
     };
-    var best = null;
-    starts.forEach(function (st) {
-      var u0 = st.map(function (v, i) { return tr[i].from(v); });
-      var r = nelderMead(S, u0, u0.map(function (v) { return 0.3 * Math.max(1, Math.abs(v)); }));
-      if (!best || r.value < best.value) best = r;
-    });
-    return { par: par(best.par), value: best.value };
   }
   function qe(s) {
-    var P = prepare(s), x = P.x, n = P.n, sc = P.sc, md = s.median, i;
+    var P = prepare(s), x = P.x.slice(), n = P.n, sc = P.sc, warnings = P.warnings.slice();
     var p = sc === "S1" ? [1 / n, 0.5, 1 - 1 / n] : sc === "S2" ? [0.25, 0.5, 0.75] : [1 / n, 0.25, 0.5, 0.75, 1 - 1 / n];
-    var qn = C().qnorm, z = p.map(qn);
-    var fits = {};
-    // normal: least squares of x on the normal quantiles, sigma >= 1e-3
-    var mz = 0, mx = 0, sxz = 0, szz = 0;
-    for (i = 0; i < p.length; i++) { mz += z[i] / p.length; mx += x[i] / p.length; }
-    for (i = 0; i < p.length; i++) { sxz += (z[i] - mz) * (x[i] - mx); szz += (z[i] - mz) * (z[i] - mz); }
-    var sg = Math.max(1e-3, sxz / szz), mu = mx - sg * mz, sn = 0;
-    for (i = 0; i < p.length; i++) sn += Math.pow(mu + sg * z[i] - x[i], 2);
-    fits.normal = { par: [mu, sg], value: sn };
-    if (x.every(function (v) { return v >= 0; })) {
-      var md1 = Math.max(md, 1e-8), last = x.length - 1;
-      var sdl = x.every(function (v) { return v > 0; }) ? Math.max(1e-3, (Math.log(x[last]) - Math.log(x[0])) / (z[last] - z[0])) : 1;
-      fits["log-normal"] = fitFamily(function (q, t) { return Math.exp(t[0] + t[1] * qn(q)); }, x, p, [[-Infinity, Infinity], [1e-3, Infinity]],
-        [0.25, 1, 4].map(function (f) { return [Math.log(md1), f * sdl]; }));
-      fits.gamma = fitFamily(function (q, t) { return qgammaStd(q, t[0]) / t[1]; }, x, p, [[1e-3, 40], [1e-3, 40]],
-        [0.05, 0.3, 1, 3, 10, 30].map(function (a) { return [a, a / md1]; }));
-      fits.weibull = fitFamily(function (q, t) { return t[1] * Math.pow(-Math.log1p(-q), 1 / t[0]); }, x, p, [[1e-3, 50], [1e-3, 50]],
-        [0.3, 1, 2, 4, 10, 30].map(function (k) { return [k, md1 / Math.pow(Math.LN2, 1 / k)]; }));
-      if (x.every(function (v) { return v <= 1; })) {
-        var m1 = Math.min(Math.max(md, 0.01), 0.99);
-        fits.beta = fitFamily(function (q, t) { return qbeta(q, t[0], t[1]); }, x, p, [[1e-3, 40], [1e-3, 40]],
-          [0.5, 2, 8, 30, 70].map(function (t) { return [m1 * t, (1 - m1) * t]; }));
-      }
-    }
+    if (x.every(function (v) { return v === 0; })) x = x.map(function () { return 0.01; });   // estmeansd: only when all are 0
+    var ct = qeControl(x, n, sc), fits = {}, S = {}, notes = [];
+    var fams = Math.min.apply(null, x) < 0 ? ["normal"] : ["normal", "log-normal", "gamma", "weibull", "beta"];
+    fams.forEach(function (fam) {
+      var qf = QF[fam], c = ct[fam];
+      var obj = function (t) {
+        var d = new Array(p.length);
+        for (var j = 0; j < p.length; j++) { var e = qf(p[j], t[0], t[1]) - x[j]; d[j] = e * e; }
+        return CC().rsum(d);
+      };
+      try {
+        var o = CC().optimLBFGSB(obj, null, c.start, c.lower, c.upper);
+        fits[fam] = o; S[fam] = o.value;
+      } catch (e) { S[fam] = NaN; notes.push(fam + ": optim() fails (" + e.message + "), no fit, as in estmeansd"); }
+    });
     var sel = null;
-    Object.keys(fits).forEach(function (k) { if (sel === null || fits[k].value < fits[sel].value) sel = k; });
+    fams.forEach(function (k) { if (S[k] === S[k] && (sel === null || S[k] < S[sel])) sel = k; });
+    if (sel === null) throw new Error("no distribution could be fitted");
     var t = fits[sel].par, mean, sd;
     if (sel === "normal") { mean = t[0]; sd = t[1]; }
-    else if (sel === "log-normal") { mean = Math.exp(t[0] + t[1] * t[1] / 2); sd = mean * Math.sqrt(Math.expm1(t[1] * t[1])); }
-    else if (sel === "gamma") { mean = t[0] / t[1]; sd = Math.sqrt(t[0]) / t[1]; }
+    else if (sel === "log-normal") { mean = Math.exp(t[0] + t[1] * t[1] / 2); sd = Math.sqrt(Math.expm1(t[1] * t[1]) * Math.exp(2 * t[0] + t[1] * t[1])); }
+    else if (sel === "gamma") { mean = t[0] / t[1]; sd = Math.sqrt(t[0] / (t[1] * t[1])); }
     else if (sel === "weibull") {
-      var g1 = Math.exp(lgamma(1 + 1 / t[0])), g2 = Math.exp(lgamma(1 + 2 / t[0]));
-      mean = t[1] * g1; sd = t[1] * Math.sqrt(g2 - g1 * g1);
+      var g1 = rGamma(1 + 1 / t[0]), g2 = rGamma(1 + 2 / t[0]);
+      mean = t[1] * g1; sd = Math.sqrt(t[1] * t[1] * (g2 - g1 * g1));
     } else { var ab = t[0] + t[1]; mean = t[0] / ab; sd = Math.sqrt(t[0] * t[1] / (ab * ab * (ab + 1))); }
-    var S = {}; Object.keys(fits).forEach(function (k) { S[k] = fits[k].value; });
-    return { mean: mean, sd: sd, dist: sel, par: t, S: S, scenario: sc };
+    if (fits[sel].convergence !== 0) warnings.push("optim() for the selected " + sel + " fit stopped with code " + fits[sel].convergence + " (R reports the same fit)");
+    return { mean: mean, sd: sd, dist: sel, par: t, S: S, scenario: sc, warnings: warnings, notes: notes };
   }
 
   // ---- Box-Cox helpers
-  function bct(x, l) { return l === 0 ? Math.log(x) : Math.expm1(l * Math.log(x)) / l; }
-  function luoWan(sc, n, y) {
-    var qn = C().qnorm, xi = 2 * qn((n - 0.375) / (n + 0.25)), eta = 2 * qn((0.75 * n - 0.125) / (n + 0.25)), w;
-    if (sc === "S1") { w = 4 / (4 + Math.pow(n, 0.75)); return [w * (y[0] + y[2]) / 2 + (1 - w) * y[1], (y[2] - y[0]) / xi]; }
-    if (sc === "S2") { w = 0.7 + 0.39 / n; return [w * (y[0] + y[2]) / 2 + (1 - w) * y[1], (y[2] - y[0]) / eta]; }
-    var w1 = 2.2 / (2.2 + Math.pow(n, 0.75)), w2 = 0.7 - 0.72 / Math.pow(n, 0.55);
-    return [w1 * (y[0] + y[4]) / 2 + w2 * (y[1] + y[3]) / 2 + (1 - w1 - w2) * y[2], ((y[4] - y[0]) / xi + (y[3] - y[1]) / eta) / 2];
-  }
+  function bct(l, x) { return l === 0 ? Math.log(x) : (Math.pow(x, l) - 1) / l; }
+  function roundLambda(l) { return Math.abs(l) < 1e-8 ? 0 : Math.max(0, l); }
   // Adaptive Gauss-Kronrod (7-15) on [a, b].
   var GK_X = [0.991455371120812639206854697526329, 0.949107912342758524526189684047851, 0.864864423359769072789712788640926,
     0.741531185599394439863864773280788, 0.586087235467691130294144845693013, 0.405845151377397166906606412076961,
@@ -338,9 +374,10 @@
     total = 0; for (k = 0; k < segs.length; k++) total += segs[k].v;
     return total;
   }
-  // Mean and SD of the inverse Box-Cox transform of N(mu, s^2), truncated symmetrically at the support boundary.
-  function bcMoments(mu, s, l) {
-    if (l < 0.01) { var m0 = Math.exp(mu + s * s / 2); return [m0, m0 * Math.sqrt(Math.expm1(s * s))]; }
+  // Mean and SD of the back-transform of Y ~ N(mu, s^2) truncated to (-1/lambda, 2 mu + 1/lambda) (the range estmeansd
+  // keeps; symmetric about mu), lambda > 0; log-normal moments at lambda = 0 (estmeansd does not truncate there).
+  function truncMoments(mu, s, l) {
+    if (l === 0) { var m0 = Math.exp(mu + s * s / 2); return [m0, Math.sqrt(Math.expm1(s * s) * Math.exp(2 * mu + s * s))]; }
     var b = Math.min(Math.abs(mu + 1 / l) / s, 40), pn = C().pnorm;
     var inv = function (z) { var y = 1 + l * (mu + s * z); return y > 0 ? Math.exp(Math.log(y) / l) : 0; };
     var phi = function (z) { return Math.exp(dnormLog(z)); };
@@ -349,68 +386,64 @@
     var v = integrate(function (z) { var d = inv(z) - m; return d * d * phi(z); }, -b, b) / mass;
     return [m, Math.sqrt(v)];
   }
+  // estmeansd bc.mean.sd(avoid.mc = TRUE): integrate when lambda > 0.01, else log-normal moments.
+  function bcMoments(mu, s, l) { return truncMoments(mu, s, l > 0.01 ? l : 0); }
 
-  // ---- BC
+  // ---- BC (bc.mean.sd, avoid.mc = TRUE)
   function bc(s) {
     var P = prepare(s), x = P.x, sc = P.sc;
     if (x.some(function (v) { return v < 0; })) throw new Error("Box-Cox needs non-negative values");
     var pairs = sc === "S3" ? [[0, 4], [1, 3]] : [[0, 2]], mi = sc === "S3" ? 2 : 1;
     var obj = function (l) {
-      var y = x.map(function (v) { return bct(v, l); }), sum = 0;
+      var y = x.map(function (v) { return bct(l, v); }), sum = 0;
       pairs.forEach(function (pr) { var r = (y[pr[1]] - y[mi]) / (y[mi] - y[pr[0]]) - 1; sum += r * r; });
       return sum;
     };
-    var l = Math.max(0, optimize(obj, -2, 3).minimum);
-    var y = x.map(function (v) { return bct(v, l); }), ls = luoWan(sc, P.n, y);
-    if (!(isFinite(ls[0]) && isFinite(ls[1]) && ls[1] > 0)) throw new Error("transformed location or scale not usable");
-    var mo = bcMoments(ls[0], ls[1], l);
-    return { mean: mo[0], sd: mo[1], location: ls[0], scale: ls[1], shape: l, scenario: sc };
+    var s0 = obj(0);
+    var l = roundLambda(isFinite(s0) && s0 < 1e-8 ? 0 : optimize(obj, -2, 3).minimum);
+    var y = x.map(function (v) { return bct(l, v); }), loc = luoMean(y, P.n, sc), scl = wanSD(y, P.n, sc);
+    if (!(isFinite(loc) && isFinite(scl) && scl > 0)) throw new Error("transformed location or scale not usable");
+    var mo = bcMoments(loc, scl, l);
+    return { mean: mo[0], sd: mo[1], location: loc, scale: scl, shape: l, scenario: sc, warnings: P.warnings };
   }
 
-  // ---- MLN
-  function mlnRanks(sc, n) {
-    var r = [1, Math.floor(n / 4) + 1, Math.floor(n / 2) + 1, Math.floor(3 * n / 4) + 1, n];
-    return sc === "S1" ? [r[0], r[2], r[4]] : sc === "S2" ? [r[1], r[2], r[3]] : r;
-  }
-  function mlnNll(mu, sg, l, x, r, n) {
-    var pn = C().pnorm, k = x.length, ll = lgamma(n + 1), j, z = [];
-    for (j = 0; j < k; j++) {
-      z[j] = (bct(x[j], l) - mu) / sg;
-      ll += dnormLog(z[j]) - Math.log(sg) + (l - 1) * Math.log(x[j]);
-    }
-    for (j = 0; j <= k; j++) {
-      var gap = (j === k ? n + 1 : r[j]) - (j === 0 ? 0 : r[j - 1]) - 1;
-      if (gap <= 0) continue;
-      var a = j === 0 ? -Infinity : z[j - 1], b = j === k ? Infinity : z[j];
-      var dF = a > 0 ? pn(-a) - (b === Infinity ? 0 : pn(-b)) : (b === Infinity ? 1 : pn(b)) - (a === -Infinity ? 0 : pn(a));
-      ll += gap * Math.log(Math.max(dF, 0)) - lgamma(gap + 1);
-    }
-    return ll === ll && ll > -Infinity ? -ll : BIG;
+  // ---- MLN (mln.mean.sd)
+  function mlnRanks(n) { return [Math.floor(0.25 * n + 1), Math.floor(0.5 * n + 1), Math.floor(0.75 * n + 1)]; }
+  // estmeansd's log-likelihood on the transformed scale (no Jacobian, no constants), for (mu, sigma).
+  function mlnLogLik(mu, sg, xl, sc, n) {
+    if (!(sg > 0)) return NaN;
+    var pn = C().pnorm, r = mlnRanks(n), h = r[0], j = r[1], k = r[2], P = [], d = 0, i;
+    for (i = 0; i < xl.length; i++) { var z = (xl[i] - mu) / sg; P.push(pn(z)); d += dnormLog(z) - Math.log(sg); }
+    var L = Math.log;
+    if (sc === "S1") return d + (j - 2) * L(P[1] - P[0]) + (n - j - 1) * L(P[2] - P[1]);
+    if (sc === "S2") return d + (h - 1) * L(P[0]) + (j - h - 1) * L(P[1] - P[0]) + (k - j - 1) * L(P[2] - P[1]) + (n - k) * L(1 - P[2]);
+    return d + (h - 2) * L(P[1] - P[0]) + (j - h - 1) * L(P[2] - P[1]) + (k - j - 1) * L(P[3] - P[2]) + (n - k - 1) * L(P[4] - P[3]);
   }
   function mln(s) {
     var P = prepare(s), x = P.x, sc = P.sc, n = P.n;
     if (x.some(function (v) { return v <= 0; })) throw new Error("MLN needs positive values");
-    var r = mlnRanks(sc, n);
-    for (var i = 1; i < r.length; i++) if (r[i] <= r[i - 1]) throw new Error("n too small: the order-statistic ranks coincide");
-    var prof = function (l) {
-      var y = x.map(function (v) { return bct(v, l); }), ls = luoWan(sc, n, y);
-      var o = nelderMead(function (t) { return mlnNll(t[0], Math.exp(t[1]), l, x, r, n); }, [ls[0], Math.log(ls[1])],
-        [0.1 * Math.max(Math.abs(ls[1]), 1e-3), 0.1]);
-      return o;
+    var plug = function (l) {
+      var xl = x.map(function (v) { return bct(l, v); });
+      return { xl: xl, mu: luoMean(xl, n, sc), sg: wanSD(xl, n, sc) };
     };
-    var grid = [], pv = [], k;
-    for (k = 0; k <= 30; k++) { grid.push(k / 10); pv.push(prof(k / 10).value); }
-    var ib = 0; for (k = 1; k < pv.length; k++) if (pv[k] < pv[ib]) ib = k;
-    var o = optimize(function (l) { return prof(l).value; }, grid[Math.max(0, ib - 1)], grid[Math.min(30, ib + 1)], 1e-10);
-    var l = pv[ib] < o.objective ? grid[ib] : o.minimum;
-    var pp = prof(l), mu = pp.par[0], sg = Math.exp(pp.par[1]);
-    var mo = bcMoments(mu, sg, l);
-    return { mean: mo[0], sd: mo[1], location: mu, scale: sg, shape: l, nll: pp.value, scenario: sc };
+    // optimize(f = logL.lambda, interval = c(0, 10), tol = 0.001, maximum = TRUE): Brent's fmin on -logL.lambda
+    var opt = optimize(function (l) { var q = plug(l); return -mlnLogLik(q.mu, q.sg, q.xl, sc, n); }, 0, 10, 0.001);
+    var l = roundLambda(opt.minimum), q = plug(l);
+    var nll = function (t) { return -mlnLogLik(t[0], Math.exp(t[1]), q.xl, sc, n); };
+    var start = [q.mu, Math.log(q.sg)], mu = q.mu, sg = q.sg, f0 = nll(start);
+    // R's optim(Nelder-Mead) stops with this error when the start is not finite (e.g. q1 = median: log(0) terms), so
+    // estmeansd's mln.mean.sd fails and conv.fivenum leaves the row NA.
+    if (!isFinite(f0)) throw new Error("function cannot be evaluated at initial parameters");
+    var o = nelderMead(nll, start, [0.1 * Math.max(Math.abs(q.sg), 1e-3), 0.1]);
+    if (o.value <= f0) { mu = o.par[0]; sg = Math.exp(o.par[1]); }
+    if (!(isFinite(mu) && sg > 0 && isFinite(sg))) throw new Error("MLN location or scale not usable");
+    var mo = truncMoments(mu, sg, l);
+    return { mean: mo[0], sd: mo[1], location: mu, scale: sg, shape: l, loglik: -nll([mu, Math.log(sg)]), scenario: sc, warnings: P.warnings };
   }
 
   var METHODS = { qe: qe, bc: bc, mln: mln };
-  // One study as conv.fivenum passes it: returns {mean, sd, dist?, error?}; an estmeansd error becomes NA mean/SD
-  // (conv.fivenum wraps the call in try()).
+  // One study as conv.fivenum passes it: returns {mean, sd, dist?, warnings, error?}; an estmeansd error becomes NA
+  // mean/SD (conv.fivenum wraps the call in try()).
   function estimate(method, s) {
     try {
       var r = METHODS[method](s);
@@ -422,7 +455,8 @@
   }
 
   var api = { qe: qe, bc: bc, mln: mln, estimate: estimate, optimize: optimize, nelderMead: nelderMead, qgammaStd: qgammaStd,
-    qbeta: qbeta, lgamma: lgamma, bcMoments: bcMoments, mlnNll: mlnNll, mlnRanks: mlnRanks, METHODS: Object.keys(METHODS) };
+    qbeta: qbeta, lgamma: lgamma, bcMoments: bcMoments, truncMoments: truncMoments, mlnLogLik: mlnLogLik, mlnRanks: mlnRanks,
+    luoMean: luoMean, wanSD: wanSD, weibullShapeStart: weibullShapeStart, METHODS: Object.keys(METHODS) };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.M2MEstmeansd = api;
 })(typeof window !== "undefined" ? window : this);

@@ -1,0 +1,122 @@
+// The estmeansd methods (fivenum-estmeansd.js) against numbers from the REAL estmeansd 1.0.1 (metaBLUE 1.0.0),
+// run on pc2 (Mahmood's PC, R 4.6.0, 9 Dec 2026, set.seed(1234) before each call). Only the deterministic outputs
+// are compared tightly: QE (all of it: per-family objective values, which families fail, selected family, mean, SD),
+// BC with avoid.mc = TRUE, and MLN's lambda. MLN's location/scale come from R's Nelder-Mead (reltol 1e-8), which
+// stops short of the optimum the page computes, so they are compared to 1e-3. Monte Carlo outputs (MLN mean/SD,
+// estmeansd's default; BC default) carry R's own simulation error and are compared only loosely (5%).
+// On f33db325 (the PR head before this fix) QE used other bounds / starts / a multi-start optimiser, MLN maximised a
+// different likelihood (with Jacobian) over lambda in [0, 3], and tied quantiles were refused, so these tests fail.
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const ROOT = path.resolve(__dirname, "..");
+const M = require(path.join(ROOT, "fivenum-estmeansd.js"));
+const B = require(path.join(ROOT, "fivenum-batch.js"));
+const rel = (a, b) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
+
+// estmeansd 1.0.1 on pc2: inputs, QE values (normal, log-normal, gamma, Weibull, beta; null = estmeansd returned no
+// fit), QE / BC avoid.mc / BC default (MC) / MLN (MC) mean and SD, BC and MLN location / scale / lambda.
+const PC2 = [
+  { id: "q 3/4/5", s: { n: 100, q1: 3, median: 4, q3: 5 },
+    qe: { dist: "normal", mean: 4, sd: 1.48260221851, values: [0, 0.0103073845409, 0.00471502682508, 4.22205519242e-05, 50] },
+    bc: { mean: 3.99999991691, sd: 1.45674416769, location: 3.00000110619, scale: 1.50441072965, shape: 1.00000041995 },
+    bcMC: { mean: 3.98275238197, sd: 1.40368808477 },
+    mln: { mean: 4.17158356949, sd: 1.59170216693, location: 1.35879521684, scale: 0.373440768697, shape: 0.000661069613519 } },
+  { id: "q -100/1/100", s: { n: 100, q1: -100, median: 1, q3: 100 },
+    qe: { dist: "normal", mean: 0.333333333191, sd: 50, values: [8785.55377834, null, null, null, null] } },
+  { id: "1/5/20", s: { n: 50, min: 1, median: 5, max: 20 },
+    qe: { dist: "log-normal", mean: 6.19776322498, sd: 4.79538490907, values: [20.166666666667, 0.050052389162, 0.281177607423, null, null] },
+    bc: { mean: 6.05072829849, sd: 4.19944098966, location: 1.74595183004, scale: 0.778289442484, shape: 0.0998342417631 },
+    bcMC: { mean: 5.91648737108, sd: 4.13518749355 },
+    mln: { mean: 6.03237876234, sd: 4.46537258189, location: 1.57636713726, scale: 0.668739337039, shape: 0.000661069613519 } },
+  { id: "2/4/5/7/15", s: { n: 80, min: 2, q1: 4, median: 5, q3: 7, max: 15 },
+    qe: { dist: "log-normal", mean: 5.80899307375, sd: 2.89442995771, values: [12.581339619416, 0.146605404771, 1.298140006476, null, null] },
+    bc: { mean: 5.69939518423, sd: 2.50009365796, location: 1.65236674082, scale: 0.419507616995, shape: 0 },
+    bcMC: { mean: 5.60390657967, sd: 2.45731057623 },
+    mln: { mean: 5.6528294964, sd: 2.41952710074, location: 1.6465902195, scale: 0.415465079732, shape: 0.000661069613519 } }];
+const FAM = ["normal", "log-normal", "gamma", "weibull", "beta"];
+const full = s => Object.assign({ min: NaN, q1: NaN, q3: NaN, max: NaN }, s);
+
+test("QE reproduces estmeansd 1.0.1: family values (and failures), selected family, mean and SD (rel 1e-6)", () => {
+  for (const c of PC2) {
+    const r = M.qe(full(c.s));
+    assert.equal(r.dist, c.qe.dist, c.id + " selected family");
+    assert.ok(rel(r.mean, c.qe.mean) <= 1e-6, `${c.id} mean ${r.mean} vs ${c.qe.mean}`);
+    assert.ok(rel(r.sd, c.qe.sd) <= 1e-6, `${c.id} sd ${r.sd} vs ${c.qe.sd}`);
+    c.qe.values.forEach((v, i) => {
+      const got = r.S[FAM[i]];
+      if (v === null) assert.ok(got === undefined || got !== got, `${c.id} ${FAM[i]}: estmeansd has no fit, page ${got}`);
+      else assert.ok(v === 0 ? Math.abs(got) < 1e-12 : rel(got, v) <= 1e-6, `${c.id} ${FAM[i]} value ${got} vs ${v}`);
+    });
+  }
+});
+
+test("QE: negative quantiles fit the normal only, with estmeansd's bounds (mu in [q1, q3], sigma <= 50)", () => {
+  const r = M.qe(full({ n: 100, q1: -100, median: 1, q3: 100 }));
+  assert.equal(r.dist, "normal");
+  assert.ok(Math.abs(r.mean - 1 / 3) < 1e-6 && r.sd === 50, `${r.mean} / ${r.sd}`);
+  assert.deepEqual(Object.keys(r.S), ["normal"]);
+});
+
+test("BC is estmeansd's avoid.mc = TRUE branch: mean, SD, location, scale, lambda (rel 1e-6)", () => {
+  for (const c of PC2.filter(c => c.bc)) {
+    const r = M.bc(full(c.s));
+    for (const k of ["mean", "sd", "location", "scale", "shape"]) {
+      const w = c.bc[k], e = w === 0 ? Math.abs(r[k]) : rel(r[k], w);
+      assert.ok(e <= 1e-6, `${c.id} bc ${k}: page ${r[k]} estmeansd ${w}`);
+    }
+    // estmeansd's default draws n + 1000 normals: the page's value is that Monte Carlo's expectation (loose check)
+    for (const k of ["mean", "sd"]) assert.ok(rel(r[k], c.bcMC[k]) <= 0.05, `${c.id} bc default (MC) ${k}: page ${r[k]} R ${c.bcMC[k]}`);
+  }
+});
+
+test("MLN follows estmeansd: lambda from optimize(c(0, 10), tol = 0.001) exactly; location/scale vs R's Nelder-Mead 1e-3", () => {
+  for (const c of PC2.filter(c => c.mln)) {
+    const r = M.mln(full(c.s));
+    assert.ok(rel(r.shape, c.mln.shape) <= 1e-9, `${c.id} lambda: page ${r.shape} estmeansd ${c.mln.shape}`);
+    for (const k of ["location", "scale"]) assert.ok(rel(r[k], c.mln[k]) <= 1e-3, `${c.id} mln ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
+    // estmeansd's mean/SD are a 10,000-draw Monte Carlo of the truncated back-transform; the page integrates it.
+    for (const k of ["mean", "sd"]) assert.ok(rel(r[k], c.mln[k]) <= 0.05, `${c.id} mln (MC) ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
+  }
+});
+
+test("tied quantiles: QE and BC estimate with a warning, as estmeansd; MLN fails where R's Nelder-Mead cannot start", () => {
+  const s = full({ n: 60, q1: 4, median: 4, q3: 9 });
+  for (const m of ["qe", "bc"]) {
+    const r = M.estimate(m, s);
+    assert.ok(!r.failed, m + " should estimate tied quantiles: " + r.failed);
+    assert.ok(Number.isFinite(r.mean) && Number.isFinite(r.sd), m + " finite");
+    assert.match((r.warnings || []).join(" "), /tied/i, m + " warns about the tie");
+  }
+  // q1 = median puts log(0) into estmeansd's MLN likelihood at the Luo/Wan start: optim() stops with this error
+  assert.equal(M.estimate("mln", s).failed, "function cannot be evaluated at initial parameters");
+});
+
+test("downloadable R check: conv.fivenum gets the input dist (never the fitted family) and estmeansd's own arguments", () => {
+  const p = B.parseStudies("study,n,min,q1,median,q3,max\nLOS,84,1,3,5,9,41\nCRP,212,,4.2,11.5,38,\nEF,120,0.18,0.35,0.45,0.55,0.72");
+  for (const m of ["qe", "bc", "mln"]) {
+    const res = B.analyse(p.studies, { meanMethod: m, sdMethod: m });
+    const sc = B.rScript(res);
+    const distLine = sc.split("\n").find(l => l.startsWith("dist <- "));
+    assert.match(distLine, /^dist <- c\("norm", "norm", "norm"\)/, m + ": the input dist, never a fitted family: " + distLine);
+    assert.match(sc, /conv\.fivenum\([^)]*dist = dist,/, m + ": conv.fivenum gets that dist");
+    assert.match(sc, new RegExp("method = c\\(\"" + m + "\", \"" + m + "\"\\)"));
+  }
+  const q = B.rScript(B.analyse(p.studies, { meanMethod: "qe", sdMethod: "qe" }));
+  assert.match(q, /attr\(res\$mean, "dist"\)/, "qe: the selected family is compared, not passed in");
+  const b = B.rScript(B.analyse(p.studies, { meanMethod: "bc", sdMethod: "bc" }));
+  assert.match(b, /estmeansd::bc\.mean\.sd, c\(d\$args, list\(avoid\.mc = TRUE\)\)/, "bc: the deterministic avoid.mc = TRUE branch is checked tightly");
+});
+
+test("the three QE rows the earlier pc2 run of f33db325 flagged now give estmeansd's answers (6 digits printed there)", () => {
+  // pc2, estmeansd 1.0.1: age-S3 selects Weibull 47.1512 / 15.0199; left-skew mean 52; troponin SD 800.673.
+  const age = M.qe(full({ n: 57, min: 19, q1: 35, median: 46, q3: 58, max: 79 }));
+  assert.equal(age.dist, "weibull");
+  assert.ok(rel(age.mean, 47.1512) < 5e-6 && rel(age.sd, 15.0199) < 5e-6, `${age.mean} / ${age.sd}`);
+  assert.ok(age.par[1] > 50, "Weibull scale above the old cap of 50 (estmeansd allows 100): " + age.par[1]);
+  const ls = M.qe(full({ n: 60, min: 10, q1: 52, median: 61, q3: 66, max: 70 }));
+  assert.ok(rel(ls.mean, 52) < 5e-6, String(ls.mean));
+  const tr = M.qe(full({ n: 96, min: 3, q1: 12, median: 41, q3: 160, max: 2400 }));
+  assert.ok(rel(tr.sd, 800.673) < 5e-6, String(tr.sd));
+});

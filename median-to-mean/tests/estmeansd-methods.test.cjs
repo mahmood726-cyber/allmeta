@@ -1,16 +1,17 @@
-// B8 (stacked on the conv.fivenum panel): metafor::conv.fivenum method = "qe", "bc", "mln" -- the estmeansd methods
-// (McGrath et al. 2020 quantile estimation and Box-Cox; Cai et al. 2021 MLN) -- in fivenum-estmeansd.js.
+// B8: metafor::conv.fivenum method = "qe", "bc", "mln" -- the estmeansd 1.0.1 methods -- in fivenum-estmeansd.js.
 // References:
-//  * tests/fixtures/estmeansd-ref.json, written by tests/fixtures/estmeansd-ref.R (R 4.5.1 in webR, base R): an
-//    independent implementation of the three definitions with multi-start, tight-tolerance optimisation, plus
-//    metafor 4.8-0's own conv.fivenum code run with its estmeansd calls pointed at that reference.
+//  * tests/fixtures/estmeansd-ref.json, written by tests/fixtures/estmeansd-ref.R (R 4.5.1 in webR, base R): a port of
+//    estmeansd 1.0.1's qe/bc/mln from its source (same starts, bounds, optimisers), which reproduces the real package's
+//    deterministic numbers on pc2 (portVsPc2MaxRel), plus metafor 4.8-0's own conv.fivenum code run with its
+//    estmeansd calls pointed at that port.
 //  * tests/fixtures/boxcox-oracle.json: real estmeansd 1.0.1 bc.mean.sd output (avoid.mc = TRUE), already on main.
-//  * tests/estmeansd-pc2-check.R checks the same fixture against estmeansd and metafor where they are installed.
-// Tolerances (relative): QE 1e-6 (observed 1.1e-8), BC 1e-9 vs the R reference (observed 8e-13) and 1e-6 vs
-// estmeansd 1.0.1 (observed 1.4e-7: estmeansd integrates with integrate()'s default tolerance), MLN 1e-6 (observed
-// 8e-8). conv.fivenum control flow (which rows are estimated, NA, dist attribute, errors) must match exactly.
-// On origin/main (and on the conv.fivenum panel PR) fivenum-estmeansd.js does not exist and method "qe"/"bc"/"mln"
-// throws, so every test here fails.
+//  * tests/estmeansd-pc2-reference.test.cjs: the real estmeansd 1.0.1 numbers from pc2.
+// Tolerances (relative): QE 1e-6 (observed 2.7e-7: the page runs R's L-BFGS-B, ported, on the same objective; the
+// last bits of qgamma/qbeta and of R's long-double sum differ); every family's value and failure must match, and so
+// must the selected family. BC 1e-9 vs the port (observed ~1e-12) and 1e-6 vs estmeansd 1.0.1 (observed 1.4e-7:
+// estmeansd integrates with integrate()'s default tolerance). MLN: lambda 1e-9; location/scale/mean/SD 1e-6 vs the
+// exact maximum (observed 1.7e-7), 1e-3 vs R's Nelder-Mead location/scale. conv.fivenum control flow (which rows are
+// estimated, NA, dist attribute, errors) must match exactly.
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -25,8 +26,9 @@ const nz = v => v === null ? NaN : v;
 const study = s => ({ n: s.n, min: nz(s.min), q1: nz(s.q1), median: nz(s.median), q3: nz(s.q3), max: nz(s.max) });
 const rel = (a, b) => Math.abs(a - b) / Math.max(Math.abs(b), 1e-300);
 
-test("fixture covers the three scenarios for every method, refusals, and conv.fivenum runs", () => {
-  assert.match(ref.source, /base-R reference.*metafor 4\.8/);
+test("fixture: the port reproduces estmeansd 1.0.1 on pc2, and covers every scenario, family, tie and refusal", () => {
+  assert.match(ref.source, /base-R port of estmeansd 1\.0\.1.*metafor 4\.8/);
+  assert.ok(ref.portVsPc2MaxRel < 1e-8, "port vs real estmeansd 1.0.1 (pc2): " + ref.portVsPc2MaxRel);
   assert.ok(ref.bcVsEstmeansd101MaxRel < 1e-6, "R reference BC vs estmeansd 1.0.1");
   for (const m of ["qe", "bc", "mln"]) {
     const ok = ref.studies.filter(s => !s[m].error);
@@ -35,20 +37,33 @@ test("fixture covers the three scenarios for every method, refusals, and conv.fi
   }
   const dists = new Set(ref.studies.filter(s => !s.qe.error).map(s => s.qe.dist));
   for (const d of ["normal", "log-normal", "gamma", "weibull", "beta"]) assert.ok(dists.has(d), "qe selects " + d + " somewhere");
+  assert.ok(ref.studies.some(s => s.qe.tied && !s.qe.error && !s.bc.error), "a tied row that estmeansd estimates");
+  assert.ok(ref.studies.some(s => Object.values(s.qe.S || {}).some(v => v === null)), "a family that estmeansd fails to fit");
 });
 
-for (const m of ["qe", "bc", "mln"]) test(m + ": mean and SD match the R reference for " + ref.studies.length + " studies (rel " + TOL[m] + ")", () => {
+for (const m of ["qe", "bc", "mln"]) test(m + ": matches the estmeansd port for " + ref.studies.length + " studies (rel " + TOL[m] + ")", () => {
   const { M } = load();
   let worst = 0;
   for (const s of ref.studies) {
     const R = s[m];
-    if (R.error) { assert.throws(() => M[m](study(s)), Error, s.id + " should be refused (R: " + R.error + ")"); continue; }
+    if (R.error) { const J = M.estimate(m, study(s)); assert.ok(J.failed, s.id + " should fail (R: " + R.error + ")"); continue; }
     const J = M[m](study(s));
-    for (const k of ["mean", "sd"]) { const e = rel(J[k], R[k]); worst = Math.max(worst, e); assert.ok(e <= TOL[m], `${s.id} ${m} ${k}: page ${J[k]} R ${R[k]} rel ${e}`); }
-    if (m === "qe") assert.equal(J.dist, R.dist, s.id + " selected distribution");
-    if (m !== "qe") assert.ok(Math.abs(J.shape - R.shape) <= 1e-5, `${s.id} lambda: page ${J.shape} R ${R.shape}`);
+    const keys = m === "qe" ? ["mean", "sd"] : ["mean", "sd", "location", "scale"];
+    for (const k of keys) { const e = rel(J[k], R[k]); worst = Math.max(worst, e); assert.ok(e <= TOL[m], `${s.id} ${m} ${k}: page ${J[k]} R ${R[k]} rel ${e}`); }
+    if (m === "qe") {
+      assert.equal(J.dist, R.dist, s.id + " selected distribution");
+      for (const [k, v] of Object.entries(R.S)) {
+        if (v === null) assert.ok(!(J.S[k] === J.S[k]), `${s.id} ${k}: estmeansd has no fit, page ${J.S[k]}`);
+        else assert.ok(v === 0 ? Math.abs(J.S[k]) < 1e-12 : rel(J.S[k], v) <= 1e-5, `${s.id} ${k} value: page ${J.S[k]} R ${v}`);
+      }
+      assert.equal(J.warnings.some(w => /tied/.test(w)), R.tied, s.id + " tie warning");
+    } else {
+      assert.ok(R.shape === 0 ? J.shape === 0 : rel(J.shape, R.shape) <= 1e-9, `${s.id} lambda: page ${J.shape} R ${R.shape}`);
+      if (m === "mln") for (const k of ["location", "scale"]) assert.ok(rel(J[k], R["nm." + k]) <= 1e-3, `${s.id} vs R's Nelder-Mead ${k}`);
+      if (m === "bc") for (const k of ["mean", "sd"]) assert.ok(rel(J[k], R["mc." + k]) <= 1e-2 || J.shape <= 0.01, `${s.id} bc vs E[Monte Carlo] ${k}`);
+    }
   }
-  console.log(`# ${m}: max relative difference from the R reference ${worst.toExponential(2)}`);
+  console.log(`# ${m}: max relative difference from the estmeansd port ${worst.toExponential(2)}`);
 });
 
 test("bc reproduces real estmeansd 1.0.1 bc.mean.sd output (boxcox-oracle.json, avoid.mc = TRUE) to 1e-6", () => {
@@ -119,7 +134,8 @@ test("panel: qe/bc/mln options, paired selects, notes, CSV and R check script", 
   assert.throws(() => B.analyse(p.studies, { meanMethod: "qe", sdMethod: "default" }), /same 'method'/);
   const s = B.rScript(b);
   assert.match(s, /method = c\("bc", "bc"\), test = TRUE, transf = TRUE, seed = 1234\)/);
-  assert.match(s, /tol <- c\(mean = 5e-2, sd = 5e-2/);
-  assert.match(B.rScript(q), /tol <- c\(mean = 1e-4, sd = 1e-4/);
+  assert.match(s, /bc\.mean\.sd, c\(d\$args, list\(avoid\.mc = TRUE\)\)/);
+  assert.match(s, /dist <- c\("norm", "norm"\)/);
+  assert.match(B.rScript(q), /selected distribution/);
   assert.match(B.toCSV(q), /"LOS",84,1,3,5,9,41,3,lnorm,7\.66/);
 });

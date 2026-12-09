@@ -377,6 +377,7 @@
     if (r.failed) { out.notes.push("estmeansd " + m + ".mean.sd fails here (" + r.failed + "); conv.fivenum leaves mean and SD missing");
       if (m === "qe") out.dist = null; return out; }
     out.mean = r.mean; out.sd = r.sd; out.estmeansd = r;
+    (r.warnings || []).forEach(function (w) { out.notes.push("estmeansd " + m + ": " + w); });
     if (m === "qe") out.dist = r.dist === "log-normal" ? "lnorm" : r.dist;
     return out;
   }

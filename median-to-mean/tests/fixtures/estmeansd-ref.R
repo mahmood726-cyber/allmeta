@@ -1,30 +1,21 @@
-## Independent base-R reference for median-to-mean/fivenum-estmeansd.js: the three estmeansd methods that
-## metafor::conv.fivenum calls for method = "qe", "bc" and "mln", written from the published definitions
-## (McGrath et al. 2020 QE and BC, Cai et al. 2021 MLN), NOT from the estmeansd source (unreachable in the cloud,
-## and estmeansd is not installed in webR). Every optimum is found with several starts and tight tolerances, so the
-## fixture records the best fit under each definition; estmeansd's own optimiser (one start each) can stop elsewhere.
-## tests/estmeansd-pc2-check.R checks this fixture against the real estmeansd and metafor on a machine that has them.
+## Base-R reference for median-to-mean/fivenum-estmeansd.js: a port of estmeansd 1.0.1's qe.mean.sd, bc.mean.sd and
+## mln.mean.sd (estmeansd-ref-functions.R), written from the estmeansd 1.0.1 / metaBLUE 1.0.0 source deparsed on pc2
+## (9 Dec 2026). estmeansd itself is not installed in webR; this port reproduces every deterministic number that the
+## real package gave on pc2 for the four reference rows (QE values, failures and selection; BC avoid.mc = TRUE;
+## MLN lambda and Nelder-Mead location/scale, all to the 12 digits printed) -- checked at the end of this script.
 ##
-## Definitions used (each states the reading taken where the papers leave a choice):
-##  Scenario S1 = min/median/max, S2 = q1/median/q3, S3 = all five. Checks: 3 <= n <= 1e6, values non-decreasing,
-##  first and last supplied value differ.
-##  QE  (McGrath 2020): for each candidate family F(.; theta) minimise S(theta) = sum_j (F^-1(p_j; theta) - x_j)^2 with
-##      p = 1/n, 0.25, 0.5, 0.75, 1 - 1/n for min, q1, median, q3, max. Families and box constraints (qe.fit.control
-##      defaults as documented): normal (sigma >= 1e-3), log-normal (sigma >= 1e-3), gamma (shape, rate in [1e-3, 40]),
-##      Weibull (shape, scale in [1e-3, 50]), beta (shape1, shape2 in [1e-3, 40]). Normal only if any value < 0;
-##      beta only if every value lies in [0, 1]. The family with the smallest S is selected; mean and SD are that
-##      distribution's moments.
-##  BC  (McGrath 2020): lambda = optimize(symmetry criterion, c(-2, 3))$minimum (default tol), floored at 0;
-##      location/scale = Luo mean and Wan SD of the Box-Cox transformed quantiles; mean/SD = moments of the inverse
-##      Box-Cox transform of N(location, scale^2) truncated symmetrically at +-|location + 1/lambda|/scale
-##      (estmeansd avoid.mc = TRUE, preserve.tail = FALSE), or log-normal moments when lambda < 0.01.
-##      This matches estmeansd 1.0.1 output already stored in boxcox-oracle.json (checked below).
-##  MLN (Cai et al. 2021): joint maximum likelihood of (mu, sigma, lambda), lambda in [0, 3], from the likelihood of the
-##      reported order statistics of a sample of size n from a Box-Cox-normal distribution (Jacobian included).
-##      Ranks: min 1, q1 floor(n/4)+1, median floor(n/2)+1, q3 floor(3n/4)+1, max n. Mean/SD as for BC.
+## What each method records:
+##  QE : estmeansd's own fit: optim(L-BFGS-B) per family with estmeansd's starts and bounds; NA (null) where
+##       optim() errors (or, for beta, warns). Selected family, mean, SD. Deterministic: the page must match.
+##  BC : bc.mean.sd(avoid.mc = TRUE) (deterministic), plus mc.mean/mc.sd = the expectation of the default Monte Carlo.
+##  MLN: lambda from optimize(c(0, 10), tol = 0.001, maximum = TRUE) (deterministic); nm.location/nm.scale = estmeansd's
+##       Nelder-Mead fit; location/scale = the exact maximum of the same likelihood (what the page computes); mean/SD =
+##       the expectation (integral) of estmeansd's 10,000-draw Monte Carlo at the exact maximum.
+## Readings where the deparsed source was not available (see estmeansd-ref-functions.R): zero quantiles and the
+## log-normal mu bounds; BC's log-symmetry shortcut. The pc2 script checks the zero-quantile rows against estmeansd.
 ##
 ## Run (cloud): cd median-to-mean/tests/fixtures && NODE_PATH=~/rh/stub node ~/rh/run.js estmeansd-ref.R
-## or Rscript estmeansd-ref.R. Writes estmeansd-ref.json. Base R only.
+## or Rscript estmeansd-ref.R. Writes estmeansd-ref.json. Base R (+ metafor for the conv.fivenum control flow).
 
 source("estmeansd-ref-functions.R")
 
@@ -59,8 +50,16 @@ for (n in c(10, 30, 100, 1000)) {
   add(sprintf("grid-S2-n%g", n), n, q1 = 2, median = 3, q3 = 5)
   add(sprintf("grid-S3-n%g", n), n, min = 1, q1 = 2, median = 3, q3 = 5, max = 12)
 }
+add("pc2-q345", 100, q1 = 3, median = 4, q3 = 5)
+add("pc2-wide-negative", 100, q1 = -100, median = 1, q3 = 100)
+add("pc2-S1", 50, min = 1, median = 5, max = 20)
+add("pc2-S3", 80, min = 2, q1 = 4, median = 5, q3 = 7, max = 15)
+add("tied-q1-median", 60, q1 = 4, median = 4, q3 = 9)
+add("tied-S3", 40, min = 1, q1 = 2, median = 2, q3 = 5, max = 11)
+add("zero-min", 45, min = 0, median = 3, max = 14)
+add("zero-min-S3", 45, min = 0, q1 = 1, median = 3, q3 = 6, max = 14)
+add("tied-all", 50, q1 = 4, median = 4, q3 = 4)
 add("err-unordered", 50, q1 = 5, median = 4, q3 = 6)
-add("err-tied", 50, q1 = 4, median = 4, q3 = 4)
 add("err-n2", 2, q1 = 3, median = 4, q3 = 5)
 add("err-nocase", 50, q1 = 3, median = 4, max = 9)
 
@@ -69,12 +68,12 @@ out <- character(0)
 for (s in S) {
   q <- res(qe, s); b <- res(bc, s); m <- res(mln, s)
   fq <- if (!is.null(q$error)) sprintf("{\"error\":%s}", jstr(q$error)) else
-    sprintf("{\"mean\":%s,\"sd\":%s,\"dist\":%s,\"S\":{%s}}", jnum(q$mean), jnum(q$sd), jstr(q$dist),
+    sprintf("{\"mean\":%s,\"sd\":%s,\"dist\":%s,\"tied\":%s,\"S\":{%s}}", jnum(q$mean), jnum(q$sd), jstr(q$dist), tolower(q$tied),
             paste(sprintf("%s:%s", jstr(names(q$values)), jnum(q$values)), collapse = ","))
   fb <- if (!is.null(b$error)) sprintf("{\"error\":%s}", jstr(b$error)) else
-    sprintf("{\"mean\":%s,\"sd\":%s,\"location\":%s,\"scale\":%s,\"shape\":%s}", jnum(b$mean), jnum(b$sd), jnum(b$location), jnum(b$scale), jnum(b$shape))
+    sprintf("{\"mean\":%s,\"sd\":%s,\"location\":%s,\"scale\":%s,\"shape\":%s,\"mc.mean\":%s,\"mc.sd\":%s}", jnum(b$mean), jnum(b$sd), jnum(b$location), jnum(b$scale), jnum(b$shape), jnum(b$mc.mean), jnum(b$mc.sd))
   fm <- if (!is.null(m$error)) sprintf("{\"error\":%s}", jstr(m$error)) else
-    sprintf("{\"mean\":%s,\"sd\":%s,\"location\":%s,\"scale\":%s,\"shape\":%s,\"nll\":%s}", jnum(m$mean), jnum(m$sd), jnum(m$location), jnum(m$scale), jnum(m$shape), jnum(m$nll))
+    sprintf("{\"mean\":%s,\"sd\":%s,\"location\":%s,\"scale\":%s,\"shape\":%s,\"nll\":%s,\"nm.location\":%s,\"nm.scale\":%s}", jnum(m$mean), jnum(m$sd), jnum(m$location), jnum(m$scale), jnum(m$shape), jnum(m$nll), jnum(m$nm.location), jnum(m$nm.scale))
   out <- c(out, sprintf("{\"id\":%s,\"n\":%s,\"min\":%s,\"q1\":%s,\"median\":%s,\"q3\":%s,\"max\":%s,\"qe\":%s,\"bc\":%s,\"mln\":%s}",
     jstr(s$id), jnum(s$n), jnum(s$min), jnum(s$q1), jnum(s$median), jnum(s$q3), jnum(s$max), fq, fb, fm))
 }
@@ -96,6 +95,25 @@ for (b in blocks) {
     maxrel <- max(maxrel, abs(g - w) / abs(w)); nchk <- nchk + 1
   }
 }
+## ---------------- the port against the real estmeansd 1.0.1 numbers from pc2 (deterministic parts only)
+pc2 <- list(
+  list(s = list(n = 100, q1 = 3, median = 4, q3 = 5), qe = c(4, 1.48260221851), qv = c(0, 0.0103073845409, 0.00471502682508, 4.22205519242e-05, 50),
+       bc = c(3.99999991691, 1.45674416769, 3.00000110619, 1.50441072965, 1.00000041995), mln = c(1.35879521684, 0.373440768697, 0.000661069613519)),
+  list(s = list(n = 100, q1 = -100, median = 1, q3 = 100), qe = c(0.333333333191, 50), qv = 8785.55377834),
+  list(s = list(n = 50, min = 1, median = 5, max = 20), qe = c(6.19776322498, 4.79538490907), qv = c(20.166666666667, 0.050052389162, 0.281177607423, NA, NA),
+       bc = c(6.05072829849, 4.19944098966, 1.74595183004, 0.778289442484, 0.0998342417631), mln = c(1.57636713726, 0.668739337039, 0.000661069613519)),
+  list(s = list(n = 80, min = 2, q1 = 4, median = 5, q3 = 7, max = 15), qe = c(5.80899307375, 2.89442995771), qv = c(12.581339619416, 0.146605404771, 1.298140006476, NA, NA),
+       bc = c(5.69939518423, 2.50009365796, 1.65236674082, 0.419507616995, 0), mln = c(1.6465902195, 0.415465079732, 0.000661069613519)))
+pc2rel <- 0
+rd <- function(a, b) ifelse(is.na(a) & is.na(b), 0, ifelse(b == 0, abs(a), abs(a - b) / abs(b)))
+for (r in pc2) {
+  q <- qe(r$s); pc2rel <- max(pc2rel, rd(c(q$mean, q$sd), r$qe), rd(unname(q$values), r$qv))
+  if (!is.null(r$bc)) { b <- bc(r$s); pc2rel <- max(pc2rel, rd(c(b$mean, b$sd, b$location, b$scale, b$shape), r$bc)) }
+  if (!is.null(r$mln)) { m <- mln(r$s); pc2rel <- max(pc2rel, rd(c(m$nm.location, m$nm.scale, m$shape), r$mln)) }
+}
+## 1e-8: pc2 printed 12 digits, and the gamma fit value differs by 3e-9 (R 4.6.0 x86-64 long-double sum() vs webR)
+if (!is.finite(pc2rel) || pc2rel > 1e-8) stop("the port no longer reproduces estmeansd 1.0.1 on pc2: max rel ", pc2rel)
+cat(sprintf("port vs estmeansd 1.0.1 on pc2 (QE, BC avoid.mc, MLN lambda + Nelder-Mead): max relative diff %.3g\n", pc2rel))
 cat(sprintf("BC reference vs estmeansd 1.0.1 (boxcox-oracle.json, avoid.mc=TRUE): %d values, max relative diff %.3g\n", nchk, maxrel))
 
 ## ---------------- metafor::conv.fivenum's own control flow around estmeansd (test switching, refusals, NA on error,
@@ -144,8 +162,8 @@ errs <- c(
   nonpositive = tryCatch({ cf(min = c(1, 0), median = c(3, 4), max = c(9, 9), n = c(20, 20), method = "bc"); NA }, error = function(e) conditionMessage(e)))
 cat("conv.fivenum runs:", length(conv), "\n")
 
-writeLines(paste0("{\n\"source\":", jstr(sprintf("R %s base-R reference (estmeansd-ref.R; conv.fivenum control flow from metafor %s); not estmeansd", getRversion(), packageVersion("metafor"))),
-  ",\n\"bcVsEstmeansd101MaxRel\":", jnum(maxrel),
+writeLines(paste0("{\n\"source\":", jstr(sprintf("R %s base-R port of estmeansd 1.0.1 (estmeansd-ref.R; conv.fivenum control flow from metafor %s)", getRversion(), packageVersion("metafor"))),
+  ",\n\"bcVsEstmeansd101MaxRel\":", jnum(maxrel), ",\n\"portVsPc2MaxRel\":", jnum(pc2rel),
   ",\n\"studies\":[\n", paste(out, collapse = ",\n"), "\n],\n\"conv\":[\n", paste(conv, collapse = ",\n"),
   "\n],\n\"convErrors\":{", paste(sprintf("%s:%s", jstr(names(errs)), jstr(errs)), collapse = ","), "}\n}\n"), "estmeansd-ref.json")
 cat("wrote estmeansd-ref.json:", length(S), "studies\n")
