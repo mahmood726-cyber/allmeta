@@ -112,3 +112,21 @@ test('A10 review round 3: compensated two-pass fit about the subset mean',()=>{
   assert.ok(Math.abs(E.createEngine([1e17,2,-1e17],[1,0.5,1],'FE').fit(7)[0]-4/3)<=4e-16);
   assert.ok(Math.abs(E.createEngine([7e14,-7e14,7e20],[1,3,1],'DL').fit(3)[0])<=1e-14);
 });
+test('A10 review round 4: weights and squares never underflow or overflow inside the exact fit',()=>{
+  const near=(x,want,tol,msg)=>assert.ok(Math.abs(x-want)<=tol*Math.abs(want),`${msg}: ${x} vs ${want}`);
+  // Weights 1e150 and 1e-200: scaling by the smallest variance underflowed the small ones to 0, so Q was 0.
+  // Exact rational answer: estimate 0, Q 2e100.
+  const a=E.createEngine([0,1e150,-1e150],[1e-75,1e100,1e100],'FE').fit(7);
+  assert.equal(a[0],0);near(a[2],2e100,1e-12,'Q');
+  // Residuals of 1e160 with se 1e100: w*r^2 overflowed (Q = Infinity). Exact Q 6.00060002e120.
+  const b=E.createEngine([1e160,1.0001e160,-2.0001e160],[1e100,1e100,1e100],'FE').fit(7);
+  near(b[2],6.00060002e120,1e-12,'Q');near(b[0],5.202914250526653e143,1e-9,'estimate');
+  // DL: sw - sw2/sw cancels (weights 1.5 and 1e-18) and rounded to <= 0, so tau2 became 0.
+  // Exact: Q 4, tau2 1.5e18, random-effects estimate 7.5e8.
+  const d=E.createEngine([0,2e9,-2e9],[0.8164965809277265,1e9,1e9],'DL').fit(3);
+  near(d[2],4,1e-12,'Q');near(d[3],1.5e18,1e-9,'tau2');near(d[0],7.5e8,1e-9,'RE estimate');
+  // tau2 past the double range (exact ~5e319): the random-effects weights are equal to double precision,
+  // so the estimate is the plain mean 1.6667e159, not the fixed-effect 5e151 that was kept before.
+  const t=E.createEngine([0,1e160,-0.5e160],[1e6,1e10,1e10],'DL').fit(7);
+  assert.equal(t[3],Infinity);near(t[0],1.6666666666666667e159,1e-12,'RE estimate at tau2 overflow');
+});

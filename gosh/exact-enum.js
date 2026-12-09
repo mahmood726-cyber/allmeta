@@ -111,10 +111,12 @@
     var slotE = null, slotI = null, bufE = null, bufI = null, fillE = null, fillI = null;
     // ---- Exact-subset fallback: one compensated two-pass fit about the subset's own mean ----
     // Used whenever the fast table sums may have lost four or more digits (or are not finite).
-    // Weights are scaled by the smallest selected variance so none overflows; the mean is kept
-    // as a double-double (hi + lo), residuals y - mean are formed with TwoSum, and every sum
-    // carries its rounding error (Dekker TwoProduct + Neumaier). Q, the DL moment and the
-    // random-effects mean all come from these residuals, never from differences of large sums.
+    // Weights are the plain 1/v (finite: validateInput checks w and w*w), never rescaled, so a
+    // tiny weight does not underflow. The mean is kept as a double-double (hi + lo), residuals
+    // y - mean are formed with TwoSum, and every sum carries its rounding error (Dekker
+    // TwoProduct + Neumaier). Q is summed as (r/se)^2 and the DL weight moment as
+    // w_i * (others_i / W) with the larger factor divided, so no square or product overflows
+    // or underflows where the result itself is representable.
     var accS = 0, accC = 0;
     function accAdd(x) { var t = accS + x; accC += Math.abs(accS) >= Math.abs(x) ? (accS - t) + x : (x - t) + accS; accS = t; }
     function twoProdErr(a, b, p) {
@@ -140,11 +142,10 @@
     function ddMean(n) {
       var i, W;
       accS = 0; accC = 0; for (i = 0; i < n; i++) accAdd(sW[i]); W = accS + accC;
-      accS = 0; accC = 0; for (i = 0; i < n; i++) accProd(sW[i], y[sIdx[i]]);
-      var hi = accS + accC, lo = accC - (hi - accS);
-      var q = hi / W, p = q * W;
-      ddHi = q; ddLo = ((hi - p) - twoProdErr(q, W, p) + lo) / W;
-      if (!Number.isFinite(ddLo)) ddLo = 0;
+      accS = 0; accC = 0; for (i = 0; i < n; i++) accProd(sW[i], yc[sIdx[i]]);
+      var mc = (accS + accC) / W;   // first estimate about the centre c; refined below with exact residuals
+      if (!Number.isFinite(mc)) mc = 0;
+      ddHi = c + mc; var bb = ddHi - c; ddLo = (c - (ddHi - bb)) + (mc - bb);
       for (var pass = 0; pass < 2; pass++) {   // refine about the residuals themselves
         accS = 0; accC = 0;
         for (i = 0; i < n; i++) { residParts(y[sIdx[i]], ddHi, ddLo); accProd(sW[i], rA); accProd(sW[i], rE); }
@@ -153,34 +154,51 @@
         var s2 = ddHi + (ddLo + d); ddLo = (ddLo + d) - (s2 - ddHi); ddHi = s2;
       }
     }
-    // sum_i w_i * (sum_{j != i} w_j): all terms non-negative (prefix/suffix sums, no cancellation).
-    function othersMoment(n) {
-      var i, run = 0;
+    // sum w - sum w^2 / sum w = sum_i w_i * (O_i / W), O_i = sum_{j != i} w_j: all terms non-negative
+    // (prefix/suffix sums, no cancellation); the larger of w_i, O_i is divided by W (a ratio in
+    // [1/2, 1]), so neither factor underflows.
+    function weightMoment(n) {
+      var i, run = 0, W = 0;
       for (i = 0; i < n; i++) { sO[i] = run; run += sW[i]; }
-      run = 0;
-      var tot = 0;
-      for (i = n - 1; i >= 0; i--) { tot += sW[i] * (sO[i] + run); run += sW[i]; }
-      return tot;
+      W = run; run = 0;
+      accS = 0; accC = 0;
+      for (i = n - 1; i >= 0; i--) {
+        var o = sO[i] + run;
+        accAdd(sW[i] >= o ? (sW[i] / W) * o : sW[i] * (o / W));
+        run += sW[i];
+      }
+      return accS + accC;
     }
+    var TAU_SCALE = Math.pow(2, -256);
     function robustFit(H, L) {
-      var n = gather(H, L), i, vmin = Infinity;
-      for (i = 0; i < n; i++) if (v[sIdx[i]] < vmin) vmin = v[sIdx[i]];
-      for (i = 0; i < n; i++) sW[i] = vmin / v[sIdx[i]];
+      var n = gather(H, L), i, j;
+      for (i = 0; i < n; i++) sW[i] = 1 / v[sIdx[i]];
       ddMean(n);
-      var est = ddHi + ddLo, Ws = 0, Qs = 0;
-      for (i = 0; i < n; i++) { sR[i] = resid(y[sIdx[i]], ddHi, ddLo); Qs += sW[i] * sR[i] * sR[i]; Ws += sW[i]; }
-      var Q = Qs / vmin, df = n - 1;
+      var est = ddHi + ddLo;
+      accS = 0; accC = 0;
+      for (i = 0; i < n; i++) {
+        j = sIdx[i]; residParts(y[j], ddHi, ddLo);
+        var z = rA / se[j] + rE / se[j];
+        accAdd(z * z);
+      }
+      var Q = accS + accC, df = n - 1;
       var I2 = (df > 0 && Q > df) ? (Number.isFinite(Q) ? 100 * (Q - df) / Q : 100) : 0;
       var tau2 = 0;
-      if (isDL && df > 0) {
-        var C = othersMoment(n) / Ws / vmin;   // sum w - sum w^2 / sum w
+      if (isDL && df > 0 && Q > df) {
+        var C = weightMoment(n);
         tau2 = (Q - df) / C;
-        if (tau2 > 0 && Number.isFinite(tau2)) {
-          var s0 = vmin + tau2;
-          for (i = 0; i < n; i++) sW[i] = s0 / (v[sIdx[i]] + tau2);
+        if (Number.isFinite(tau2) && tau2 > 0) {
+          for (i = 0; i < n; i++) sW[i] = 1 / (v[sIdx[i]] + tau2);
+        } else if (tau2 > 0) {
+          // tau2 is past the double range: weights 1/(v + tau2), each scaled by the same power of
+          // two; when even the scaled tau2 overflows, every v is negligible and the weights are equal.
+          var ts = ((Q - df) * TAU_SCALE) / C;
+          for (i = 0; i < n; i++) sW[i] = Number.isFinite(ts) ? 1 / (v[sIdx[i]] * TAU_SCALE + ts) : 1;
+        } else tau2 = 0;
+        if (tau2 > 0) {
           ddMean(n);
           if (Number.isFinite(ddHi + ddLo)) est = ddHi + ddLo;
-        } else if (!(tau2 > 0)) tau2 = 0;
+        }
       }
       out[0] = est; out[1] = I2; out[2] = Q; out[3] = tau2;
     }
@@ -211,8 +229,11 @@
       var I2 = (df > 0 && Q > df) ? 100 * (Q - df) / Q : 0;
       var tau2 = 0;
       if (isDL && df > 0) {
-        var sw2 = Hsw2[H] + Lsw2[L];
-        tau2 = (Q - df) / (sw - sw2 / sw);
+        var sw2 = Hsw2[H] + Lsw2[L], mom = sw - sw2 / sw;
+        // The weight moment cancels when one weight dominates (1.5 and 1e-18): it can round to
+        // zero or below, which would make tau2 0 or negative. Refit exactly.
+        if (Q > df && !(mom > 1e-4 * sw)) { robustFit(H, L); return; }
+        tau2 = (Q - df) / mom;
         if (tau2 > 0) {
           var a = 0, b = 0, aa = 0;
           bits = L;
@@ -223,7 +244,7 @@
           // The random-effects weights can cancel too (7e14, -7e14), and a weight
           // moment sw - sw2/sw that cancels makes tau2 unreliable: refit exactly.
           if (!Number.isFinite(est) || Math.abs(est) < 1e-4 * (Math.abs(c) + Math.abs(a / b)) || Math.abs(a) < 1e-4 * aa ||
-              (sw - sw2 / sw) <= 1e-4 * sw) { robustFit(H, L); return; }
+              mom <= 1e-4 * sw) { robustFit(H, L); return; }
         } else tau2 = 0;
       }
       out[0] = est; out[1] = I2; out[2] = Q; out[3] = tau2;
