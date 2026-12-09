@@ -572,8 +572,15 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
             <input type="number" id="ocNSim" value="1000" min="100" max="5000" step="100">
           </div>
           <div class="input-group">
-            <label for="ocThreshold">Decision threshold P(&delta;&gt;0):</label>
+            <label for="ocThreshold">Decision threshold P(treatment better):</label>
             <input type="number" id="ocThreshold" value="0.975" min="0.5" max="0.999" step="0.005">
+          </div>
+          <div class="input-group">
+            <label for="ocDirection">Treatment success when the outcome is:</label>
+            <select id="ocDirection">
+              <option value="lower" selected>Lower is better (lower event rate / mean)</option>
+              <option value="higher">Higher is better (higher event rate / mean)</option>
+            </select>
           </div>
         </div>
       </div>
@@ -1896,7 +1903,7 @@ function runOCSimulation() {
     }
     const end = Math.min(done + BATCH, nSim);
     for (let sim = done; sim < end; sim++) {
-      const simResult = runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold);
+      const simResult = runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold, ocLowerBetter());
       results.map.push(simResult.map);
       results.vague.push(simResult.vague);
     }
@@ -1915,15 +1922,19 @@ function runOCSimulation() {
   setTimeout(runBatch, 10);
 }
 
-function runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold) {
+// [B6] One success direction for both endpoints (RBesT decision2S lower.tail; default TRUE = lower is better).
+// Binary used to mean "treatment rate lower" and continuous "treatment mean higher", so the shared -0.50 default
+// showed 0% power for continuous endpoints.
+function ocLowerBetter() { const el = document.getElementById('ocDirection'); return !el || el.value !== 'higher'; }
+function runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold, lowerBetter = true) {
   if (isBin) {
-    return runSingleSimBinary(rng, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold);
+    return runSingleSimBinary(rng, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold, lowerBetter);
   } else {
-    return runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold);
+    return runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold, lowerBetter);
   }
 }
 
-function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, threshold) {
+function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, threshold, lowerBetter = true) {
   // Generate data
   const trueTrtRate = 1 / (1 + Math.exp(-(Math.log(trueCtrlRate / (1 - trueCtrlRate)) + trueLogOR)));
   const eventsCtrl = seededBinomial(rng, nCtrl, trueCtrlRate);
@@ -1971,7 +1982,7 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
   // Posterior on delta with MAP prior on control
   const post_delta_map_mu = logit_ctrl_map - logit_trt_map;
   const post_delta_map_se = Math.sqrt(se_ctrl_map ** 2 + se_trt_map ** 2);
-  const pSuccess_map = normalCDF(post_delta_map_mu / Math.max(1e-10, post_delta_map_se));
+  const pSuccess_map = normalCDF((lowerBetter ? 1 : -1) * post_delta_map_mu / Math.max(1e-10, post_delta_map_se));
 
   // Point estimate: log-OR of treatment vs control, the scale of the true effect drawn above (trueLogOR) and shown as
   // "True treatment effect (log-OR)". post_delta_* (control minus treatment) is only the success criterion; using it
@@ -1989,7 +2000,7 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
 
   const post_delta_v_mu = logit_ctrl_v - logit_trt_map;
   const post_delta_v_se = Math.sqrt(se_ctrl_v ** 2 + se_trt_map ** 2);
-  const pSuccess_v = normalCDF(post_delta_v_mu / Math.max(1e-10, post_delta_v_se));
+  const pSuccess_v = normalCDF((lowerBetter ? 1 : -1) * post_delta_v_mu / Math.max(1e-10, post_delta_v_se));
 
   const est_v = logit_trt_map - logit_ctrl_v;   // = metafor escalc("OR", add = 1/2, to = "all")
   const ci_width_v = 2 * normalQuantile(1 - (1 - r.confLevel) / 2) * post_delta_v_se;
@@ -2018,7 +2029,7 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
   };
 }
 
-function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, threshold) {
+function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, threshold, lowerBetter = true) {
   // Average SD from historical data
   const avgSD = Math.sqrt(r.vi.reduce((a, b) => a + b, 0) / r.k * (studies.reduce((s, st) => s + st.n, 0) / r.k));
 
@@ -2048,7 +2059,7 @@ function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, th
   // Delta = treatment - control
   const deltaMean_map = trtMean - postMean;
   const deltaSE_map = Math.sqrt(trtVar + postVar);
-  const pDelta_map = normalCDF(deltaMean_map / Math.max(1e-10, deltaSE_map));
+  const pDelta_map = normalCDF((lowerBetter ? -1 : 1) * deltaMean_map / Math.max(1e-10, deltaSE_map));
 
   const z = normalQuantile(1 - (1 - r.confLevel) / 2);
   const ciWidth_map = 2 * z * deltaSE_map;
@@ -2061,7 +2072,7 @@ function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, th
 
   const deltaMean_v = trtMean - postMeanV;
   const deltaSE_v = Math.sqrt(trtVar + postVarV);
-  const pDelta_v = normalCDF(deltaMean_v / Math.max(1e-10, deltaSE_v));
+  const pDelta_v = normalCDF((lowerBetter ? -1 : 1) * deltaMean_v / Math.max(1e-10, deltaSE_v));
 
   const ciWidth_v = 2 * z * deltaSE_v;
 
@@ -2125,7 +2136,7 @@ function finishOC(results) {
   let html = `<table class="oc-table">
     <thead><tr><th>Metric</th><th>MAP Prior</th><th>Vague Prior</th></tr></thead>
     <tbody>
-      <tr><td>${isNull ? 'Type I Error' : 'Power'} (at effect=${trueEff.toFixed(2)})</td>
+      <tr><td>${isNull ? 'Type I Error' : 'Power'} (at effect=${trueEff.toFixed(2)}; ${ocLowerBetter() ? 'lower' : 'higher'} is better)</td>
           <td>${power_map.toFixed(1)}%</td><td>${power_v.toFixed(1)}%</td></tr>
       <tr><td>Bias</td><td>${bias_map.toFixed(4)}</td><td>${bias_v.toFixed(4)}</td></tr>
       <tr><td>Mean Estimate</td><td>${meanEst_map.toFixed(4)}</td><td>${meanEst_v.toFixed(4)}</td></tr>
@@ -2193,7 +2204,7 @@ function runPowerCurve() {
     const eff = effectPts[ptIdx];
     let mapSucc = 0, vagueSucc = 0;
     for (let sim = 0; sim < nSimPerPt; sim++) {
-      const res = runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, eff, r, threshold);
+      const res = runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, eff, r, threshold, ocLowerBetter());
       mapSucc += res.map.success;
       vagueSucc += res.vague.success;
     }
