@@ -279,3 +279,25 @@ test('Codex #779: a "__proto__" cluster label does not break the similar-label w
   assert.equal(distinct(r.rows), 4);
   assert.ok(r.clusterLabelNotes.some(n => /"__proto__", "__PROTO__" differ only by letter case/.test(n)), JSON.stringify(r.clusterLabelNotes));
 });
+test('Codex #779 r11: a quoted header cell "a;b;c;d" after a comma does not make the file semicolon-separated', () => {
+  const csv = 'cluster,yi,vi,"a;b;c;d"\nA,.1,.04,1\nB,.2,.04,2\nC,.3,.04,1\nD,.6,.04,3';
+  const r = E.parseStudies(csv);
+  assert.equal(r.delimiter, 'comma');
+  assert.deepEqual(r.rows.map(x => [x.cluster, x.yi, x.vi, x.X[1]]), [['A', .1, .04, 1], ['B', .2, .04, 2], ['C', .3, .04, 1], ['D', .6, .04, 3]]);
+  // the same data as TSV exports to this CSV, which must re-import to the same rows
+  const tsv = E.parseStudies('cluster\tyi\tvi\ta;b;c;d\nA\t.1\t.04\t1\nB\t.2\t.04\t2\nC\t.3\t.04\t1\nD\t.6\t.04\t3');
+  const back = E.parseStudies(exportOf(tsv));
+  assert.deepEqual(back.rows.map(x => [x.cluster, x.yi, x.vi, x.X[1]]), tsv.rows.map(x => [x.cluster, x.yi, x.vi, x.X[1]]));
+  // a real semicolon file with a quoted comma label is still semicolon-separated
+  const semi = E.parseStudies('cluster;yi;vi\n"Smith, J";.1;.04\nB;.2;.04\nC;.3;.04');
+  assert.equal(semi.delimiter, 'semicolon'); assert.equal(semi.rows[0].cluster, 'Smith, J');
+});
+test('Codex #779 r11: a byte-order mark at the start of the text is not part of the first cluster label', () => {
+  const r = E.parseStudies('﻿A,.1,.04\nA,.7,.04\nB,.3,.04\nC,.9,.04\nD,.2,.04');
+  assert.equal(r.rows[0].cluster, 'A');
+  assert.equal(distinct(r.rows), 4);
+  const h = E.parseStudies('﻿cluster,yi,vi\nA,.1,.04\nB,.3,.04\nC,.9,.04');
+  assert.equal(h.rows.length, 3); assert.equal(h.rows[0].cluster, 'A');
+  // a label's own whitespace is untouched
+  assert.equal(E.parseStudies('cluster,yi,vi\n" A",.1,.04\nB,.3,.04\nC,.9,.04').rows[0].cluster, ' A');
+});

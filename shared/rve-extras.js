@@ -34,7 +34,12 @@
     // "" is an escaped quote). A tab inside a quoted CSV label therefore does
     // not make the line look like TSV, and a literal quote inside an unquoted
     // TSV label does not hide the tabs after it (B21, from draft PR #424).
+    // A field starts after the counted delimiter and, for ";" and ",", after the other one too: a quoted field
+    // that follows a comma ('...,"a;b;c;d"') hides its semicolons, so a comma-separated header naming a column
+    // "a;b;c;d" is not read as semicolon-separated (Codex #779; R's read.csv reads it). The tab count keeps
+    // field starts at tabs only, so a quote inside an unquoted TSV label still does not hide the tabs after it.
     function count(delim) {
+      var starts = delim === "\t" ? "\t" : ",;";
       var n = 0, inQ = false, quoted = false, atStart = true;
       for (var i = 0; i < line.length; i++) {
         var ch = line.charAt(i);
@@ -46,7 +51,7 @@
           continue;
         }
         if (ch === '"' && !quoted && atStart) { inQ = true; quoted = true; continue; }
-        if (ch === delim) { n++; quoted = false; atStart = true; continue; }
+        if (starts.indexOf(ch) >= 0) { if (ch === delim) n++; quoted = false; atStart = true; continue; }
         if (ch.trim() !== "") atStart = false;
       }
       return n;
@@ -161,7 +166,10 @@
   // Returns { rows, predictorNames (from header or null), header, delimiter,
   //           seColumn, roleNotes, clusterLabelNotes, nPredictors }
   function parseStudies(text) {
-    var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+    // A byte-order mark at the start of the document is an encoding marker, not part of the first cluster label
+    // ("\uFEFFA" and "A" were two clusters: 5 instead of 4, pooled 0.44 instead of 0.45; Codex #779). R's
+    // read.csv(fileEncoding = "UTF-8-BOM") drops it the same way. Label whitespace is untouched.
+    var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
     var data = [];
     for (var i = 0; i < lines.length; i++) {
       var raw = lines[i];
