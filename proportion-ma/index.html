@@ -173,7 +173,7 @@
     // GLMM path uses): a quoted field may hold commas, doubled quotes and
     // newlines, so a quoted label can never become, or shift, a study row.
     function csvRecords(text) {
-      var rows = [], row = [], field = '', quoted = false, closedQuote = false;
+      var rows = [], row = [], field = '', quoted = false, closedQuote = false, anyQ = false;
       for (var i = 0; i < text.length; i++) {
         var c = text[i];
         if (quoted) {
@@ -184,14 +184,16 @@
           if (closedQuote && c !== ',' && c !== '\n' && c !== '\r' && c !== ' ' && c !== '\t') {
             throw new Error('Invalid CSV: unexpected character after closing quote');
           }
-          if (c === '"' && field.trim() === '') { field = ''; quoted = true; }
+          if (c === '"' && field.trim() === '') { field = ''; quoted = true; anyQ = true; }
           else if (c === ',') { row.push(field); field = ''; closedQuote = false; }
-          else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; closedQuote = false; }
+          else if (c === '\n') { row.push(field); if (anyQ) row.quoted = true; rows.push(row); row = []; field = ''; closedQuote = false; anyQ = false; }
           else if (c !== '\r') field += c;
         }
       }
       if (quoted) throw new Error('Invalid CSV: unclosed quoted field');
-      if (field.length || row.length) { row.push(field); rows.push(row); }
+      // A quoted record ('""') is a record even when its decoded value is empty: it is not a blank line, and
+      // dropping it let a dataset with a study missing its counts be fitted on the rest (Codex #755).
+      if (field.length || row.length || anyQ) { row.push(field); if (anyQ) row.quoted = true; rows.push(row); }
       return rows;
     }
 
@@ -209,7 +211,7 @@
       // commas and must never become (or shift) a study row.
       return csvRecords(text).map(function (record, i) {
         var parts = record.map(function (s) { return s.trim(); });
-        if (parts.length === 1 && !parts[0]) return null;
+        if (parts.length === 1 && !parts[0] && !record.quoted) return null;   // a physical blank line, not a quoted "" record
         var x = Number(parts[0]);
         var n = Number(parts[1]);
         // Validate whole tokens; never truncate a count or silently drop a study.

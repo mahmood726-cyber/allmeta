@@ -6,7 +6,7 @@
   // Shared by both analysis paths: label newlines belong to CSV fields, not studies.
   function csvRecords(text) {
     const rows = [];
-    let row = [], field = '', quoted = false, closedQuote = false;
+    let row = [], field = '', quoted = false, closedQuote = false, anyQ = false;
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
       if (quoted) {
@@ -17,14 +17,16 @@
         if (closedQuote && c !== ',' && c !== '\n' && c !== '\r' && c !== ' ' && c !== '\t') {
           throw new Error('Invalid CSV: unexpected character after closing quote');
         }
-        if (c === '"' && field.trim() === '') { field = ''; quoted = true; }
+        if (c === '"' && field.trim() === '') { field = ''; quoted = true; anyQ = true; }
         else if (c === ',') { row.push(field); field = ''; closedQuote = false; }
-        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; closedQuote = false; }
+        else if (c === '\n') { row.push(field); if (anyQ) row.quoted = true; rows.push(row); row = []; field = ''; closedQuote = false; anyQ = false; }
         else if (c !== '\r') field += c;
       }
     }
     if (quoted) throw new Error('Invalid CSV: unclosed quoted field');
-    if (field.length || row.length) { row.push(field); rows.push(row); }
+    // A quoted record ('""') is a record even when its decoded value is empty: it is not a blank line, and
+      // dropping it let a dataset with a study missing its counts be fitted on the rest (Codex #755).
+      if (field.length || row.length || anyQ) { row.push(field); if (anyQ) row.quoted = true; rows.push(row); }
     return rows;
   }
   function csvText(rows) {
