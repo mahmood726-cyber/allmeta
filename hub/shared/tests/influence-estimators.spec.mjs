@@ -1,0 +1,61 @@
+import { test, expect } from '@playwright/test';
+// The "Influence under any tau^2 estimator" panel: what a user sees equals the R-validated module
+// (unit/b1-influence-estimators.test.mjs checks the module against metafor 4.8-0), and it never touches the main table.
+test.beforeEach(async ({ page }) => {
+  await page.goto('/influence/index.html');
+  await expect(page.locator('#body tr').first()).toBeVisible();
+});
+
+test('keyboard user gets influence() for the chosen estimator, matching the module; main table unchanged', async ({ page }) => {
+  const mainBefore = await page.locator('#body').innerHTML();
+  await expect(page.locator('#infest-body tr')).toHaveCount(0);
+  await expect(page.locator('#infest-csv')).toBeDisabled();
+  await page.selectOption('#infest-method', 'DL');
+  await page.locator('#infest-run').focus(); await page.keyboard.press('Enter');
+  const k = await page.locator('#body tr').count() - 1;
+  await expect(page.locator('#infest-body tr')).toHaveCount(k);
+  const shown = await page.locator('#infest-body tr td:nth-child(2)').allTextContents();
+  const expected = await page.evaluate(() => AlmInfluenceEstimators.fit(__almInfluenceParse(document.getElementById('src').value).rows, { method: 'DL' })
+    .studies.map((s) => s.rstudent.toFixed(4)));
+  expect(shown).toEqual(expected);
+  await expect(page.locator('#infest-r')).toContainText('method = "DL"');
+  await expect(page.locator('#infest-full')).toContainText('DerSimonian');
+  expect(await page.locator('#body').innerHTML()).toBe(mainBefore);
+  await expect(page.locator('#infest-csv')).toBeEnabled();
+});
+
+test('REML equals the main table; changing the input or the estimator clears the panel', async ({ page }) => {
+  await page.getByRole('button', { name: 'Calculate influence for this estimator' }).click();
+  const [panel, main] = await page.evaluate(() => [AlmInfluenceEstimators.last().studies.map((s) => [s.rstudent, s.cook_d, s.l1o.estimate]),
+    _almLastDiag().map((d) => [d.resid, d.cooksD, d.loo_mu])]);
+  expect(panel).toEqual(main);
+  await page.selectOption('#infest-method', 'PM');
+  await expect(page.locator('#infest-body tr')).toHaveCount(0);
+  await expect(page.locator('#infest-status')).toHaveText('Not calculated for the current input.');
+  await expect(page.locator('#infest-csv')).toBeDisabled();
+  await page.getByRole('button', { name: 'Calculate influence for this estimator' }).click();
+  await expect(page.locator('#infest-csv')).toBeEnabled();
+  await page.locator('#src').press('End'); await page.locator('#src').type('\n0.4, 0.2, New');
+  await expect(page.locator('#infest-body tr')).toHaveCount(0);
+  await expect(page.locator('#infest-csv')).toBeDisabled();
+});
+
+test('CSV download carries every influence() and leave1out() column at full precision', async ({ page }) => {
+  await page.selectOption('#infest-method', 'SJ');
+  await page.getByRole('button', { name: 'Calculate influence for this estimator' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#infest-csv').click()]);
+  expect(download.suggestedFilename()).toBe('influence-SJ.csv');
+  const text = await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'));
+  const lines = text.trim().split(/\r?\n/);
+  expect(lines[0]).toBe('method,study,yi,vi,rstudent,dffits,cook.d,cov.r,tau2.del,QE.del,hat,weight,dfbetas,inf,leave1out.estimate,leave1out.se,leave1out.zval,leave1out.pval,leave1out.ci_lb,leave1out.ci_ub,leave1out.Q,leave1out.Qp,leave1out.tau2,leave1out.I2,leave1out.H2');
+  const r = await page.evaluate(() => AlmInfluenceEstimators.last());
+  expect(lines.length).toBe(r.k + 2);
+  expect(Number(lines[1].split(',')[4])).toBe(r.studies[0].rstudent);
+});
+
+test('too few studies are refused with a reason and no numbers', async ({ page }) => {
+  await page.fill('#src', '0.1, 0.2\n0.3, 0.25');
+  await page.getByRole('button', { name: 'Calculate influence for this estimator' }).click();
+  await expect(page.locator('#infest-status')).toContainText('Not calculated: At least 3 studies');
+  await expect(page.locator('#infest-body tr')).toHaveCount(0);
+});
