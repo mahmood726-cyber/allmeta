@@ -138,15 +138,15 @@
   // stay separate clusters, as in robumeta. Name each such group of labels, in
   // order of first appearance, so a typo cannot split a study silently.
   function similarLabelNotes(rows) {
-    var groups = {}, order = [];
+    var groups = new Map(), order = [];   // a Map: "__proto__" is an ordinary label (Codex #779)
     rows.forEach(function (r) {
       var label = String(r.cluster), key = label.trim().toLowerCase();
-      if (!Object.prototype.hasOwnProperty.call(groups, key)) { groups[key] = []; order.push(key); }
-      if (groups[key].indexOf(label) < 0) groups[key].push(label);
+      if (!groups.has(key)) { groups.set(key, []); order.push(key); }
+      if (groups.get(key).indexOf(label) < 0) groups.get(key).push(label);
     });
     var notes = [];
     order.forEach(function (key) {
-      var labels = groups[key];
+      var labels = groups.get(key);
       if (labels.length < 2) return;
       var trimmed = labels.map(function (l) { return l.trim(); });
       var space = trimmed.some(function (t, i) { return t !== labels[i]; });
@@ -487,7 +487,10 @@
   var CSV_DANGEROUS = /^[=+@\t\r]/;
   function csvCell(v) {
     var s = (v == null) ? "" : String(v);
-    if (CSV_DANGEROUS.test(s)) s = "'" + s;
+    // Formula guard: a leading ' is added before = + @ tab CR, and ALSO before a label that already
+    // starts with quotes and then one of those, so the map stays one-to-one: "\tA" -> "'\tA" and
+    // "'\tA" -> "''\tA" stay two clusters on re-import and in R (they merged; Codex #779).
+    if (CSV_DANGEROUS.test(s.replace(/^'+/, ""))) s = "'" + s;
     // Quote boundary whitespace too: splitLine trims it from unquoted cells, so
     // " A" and "A" would merge into one cluster on re-import (B21, draft PR #420).
     if (/[",\n\r;]|^\s|\s$/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';

@@ -262,3 +262,20 @@ test('#420 control: spreadsheet-formula guard and quote escaping are kept', () =
     assert.equal(E.toInputCSV(res), `cluster,yi,vi\r\n${cell},0.4,0.04\r\n`, JSON.stringify(label));
   }
 });
+
+test('Codex #779: the formula guard stays one-to-one, so "\\tA" and "\'\\tA" remain two clusters (R and re-import)', () => {
+  for (const [a, b] of [['\tA', "'\tA"], ['=1+1', "'=1+1"], ['@x', "''@x"]]) {
+    const text = `cluster,yi,vi\n"${a}",0.4,0.04\n"${b}",0.6,0.04\nB,0.2,0.04\nC,0.3,0.04`;
+    const { before, after } = roundTrip(text);
+    assert.equal(distinct(before.rows), 4);
+    assert.equal(distinct(after.rows), 4, `${JSON.stringify(a)} vs ${JSON.stringify(b)} merged`);
+    assert.deepEqual(after.rows.map(r => [r.yi, r.vi]), before.rows.map(r => [r.yi, r.vi]));
+  }
+  // a quote not followed by a formula character is left alone
+  assert.equal(E.toInputCSV({ inputs: { predictor_names: [], rows: [{ cluster: "'A", yi: 1, vi: 1, x: [] }] } }), "cluster,yi,vi\r\n'A,1,1\r\n");
+});
+test('Codex #779: a "__proto__" cluster label does not break the similar-label warning', () => {
+  const r = E.parseStudies('cluster,yi,vi\n__proto__,0.4,0.04\n__PROTO__,0.6,0.04\nB,0.2,0.04\nC,0.3,0.04');
+  assert.equal(distinct(r.rows), 4);
+  assert.ok(r.clusterLabelNotes.some(n => /"__proto__", "__PROTO__" differ only by letter case/.test(n)), JSON.stringify(r.clusterLabelNotes));
+});
