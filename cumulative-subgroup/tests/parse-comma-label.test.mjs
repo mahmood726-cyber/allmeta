@@ -342,3 +342,34 @@ test('round 8: a bad estimate value skips only its row, as on main (validate-cum
   assert.match(r.warnings.join(' '), /Line 4: non-numeric est or SE/);
   assert.doesNotMatch(r.warnings.join(' '), /refused/);
 });
+
+// Codex/agy review round 9 of #768 (9 Dec 2026).
+test('round 9: a first study with missing est and SE is a skipped study, not a header', () => {
+  const a = parse('A,NA,NA\nB,0.2,0.1,2002,G2\nC,0.3,0.1,2001,G1');
+  assert.deepEqual(compact(a.studies), [['B', 0.2, 0.1, 2002, 'G2'], ['C', 0.3, 0.1, 2001, 'G1']]);
+  assert.match(a.warnings.join(' '), /Line 1: non-numeric est or SE/);
+  const b = parse('A,NA,NA,,G1\nB,0.2,0.1,2002,G2\nC,0.3,0.1,2001,G1');
+  assert.deepEqual(compact(b.studies), [['B', 0.2, 0.1, 2002, 'G2'], ['C', 0.3, 0.1, 2001, 'G1']]);
+  const c = parse('Study A, NA, NA, G1\nStudy B, 0.20, 0.10, G2\nStudy C, 0.30, 0.15, G1');
+  assert.deepEqual(c.studies.map(s => s.group), ['G2', 'G1']);
+});
+test('round 9: a missing-value year never becomes a subgroup name', () => {
+  const r = parse('A, 0.1, 0.1, 2015, G1\nB, 0.2, 0.2, NA,\nC, 0.3, 0.15, 2017, G1');
+  assert.deepEqual(compact(r.studies)[1], ['B', 0.2, 0.2, null, null]);
+});
+test('round 9: the year must be a number in the field ("1st" is not a year)', () => {
+  const r = parse('A, 0.1, 0.1, 1st, G1\nB, 0.2, 0.2, 2019x2, G2');
+  assert.deepEqual(r.studies.map(s => s.year), [null, null]);
+});
+test('round 9 replay: "1994a"/"1994b" same-year suffixes read as 1994, as the R-pinned corpus does', () => {
+  const r = parse('A, 0.1, 0.1, 1994a, G1\nB, 0.2, 0.2, 1994b, G2\nC, 0.3, 0.1, 1990');
+  assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[1994, 'G1'], [1994, 'G2'], [1990, null]]);
+  const four = parse('A, 0.1, 0.1, 1981a\nB, 0.2, 0.2, 1982');
+  assert.deepEqual(four.studies.map(s => [s.year, s.group]), [[1981, null], [1982, null]]);
+});
+test('round 9: grp and sub_group / sub-group header columns are the group', () => {
+  for (const g of ['grp', 'sub_group', 'sub-group']) {
+    const r = parse(`study,est,se,${g}\nA,0.1,0.1,X\nB,0.2,0.2,Y`);
+    assert.deepEqual(r.studies.map(s => s.group), ['X', 'Y'], g);
+  }
+});

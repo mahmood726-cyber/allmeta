@@ -240,12 +240,16 @@
       // "Smith, 2020a, 0.22, 0.11" as est 2020 (Codex/agy review of #768).
       const strictNum = v => isNum(v) ? Number(String(v).trim()) : NaN;
       const filled = p => { let n = p.length; while (n > 3 && p[n-1] === "") n--; return n; };
+      // Missing-value tokens: never a header name, a split label, a year or a group.
+      const MISSING_RE = /^(na|n\/a|nr|n\/r|nan|null|none|missing|nd|n\/d|\.+|-+|\?+|\*+)$/i;
       let header = -1;
       // Comment and blank records come first in any number; only the first record can be the header.
       for (let i=0;i<rows.length;i++) {
         const p = rows[i];
         if (!p) continue;
-        if (p.length >= 3 && p.every(f => !isNum(f))) header = i;
+        // A header names columns: no field is a number, and est and SE are not empty or missing-value
+        // tokens ("A,NA,NA" is a study with missing values, skipped as on main; round 9).
+        if (p.length >= 3 && p.every(f => !isNum(f)) && [p[1], p[2]].every(f => f !== "" && !MISSING_RE.test(f))) header = i;
         break;
       }
       // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
@@ -268,13 +272,11 @@
       const headNames = header >= 0 ? rows[header].map(f => String(f).trim().toLowerCase()) : [];
       const headWidth = header >= 0 ? filled(rows[header]) : 0;   // "label, est, se," is 3 wide
       const YEAR_RE = /^(year|yr|years|pub(lication)?[ _.-]?(year|yr|date)|order|time|date|seq(uence)?)$/;
-      const GROUP_RE = /^((sub)?groups?|strat(um|a)|categor(y|ies)|cat|arm|class|cluster|subset|moderator|level)$/;
+      const GROUP_RE = /^((sub[ _-]?)?groups?|grp|strat(um|a)|categor(y|ies)|cat|arm|class|cluster|subset|moderator|level)$/;
       const roleOf = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
       if (header >= 0) for (let j = 3; j < headNames.length; j++)
         if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
-      const MISSING_RE = /^(na|n\/a|nr|n\/r|nan|null|none|missing|nd|n\/d|\.+|-+|\?+|\*+)$/i;
       const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
-      const yearRange = x => x >= 1000 && x <= 2100;
       const repair = p => "If a comma inside an unquoted label split it, quote the label, e.g. \"" + p[0].slice(0,20) + ", " + String(p[1]).slice(0,20) + "\"; otherwise add a header line naming every column, e.g. label, est, se, year, group";
       for (let i=0;i<rows.length;i++) {
         const parts = rows[i];
@@ -298,7 +300,11 @@
         const splitHint = header < 0 && !q && parts.length >= 4 && parts[1] !== "" && !isNum(parts[1]) && !MISSING_RE.test(parts[1]) && isNum(parts[2]) && isNum(parts[3]) && Number(parts[3]) > 0;
         let est = strictNum(parts[1]), se = strictNum(parts[2]), year = null, group = null;
         const label = parts[0];
-        const setYear = v => { const y = parseFloat(v); year = Number.isFinite(y) ? y : null; };
+        // The year must be a number in the field ("1st" is not a year; round 9), or a four-digit year with
+        // a letter suffix: "1994a"/"1994b" is how same-year studies are told apart (metafor's dat.curtin2002
+        // and dat.spooner2002 in the R-pinned corpus), and R's analysis orders them by 1994.
+        const yearOf = v => { const t = String(v == null ? "" : v).trim(); if (isNum(t)) return Number(t); const m = /^(\d{4})[a-z]{1,2}$/i.exec(t); return m ? Number(m[1]) : null; };
+        const setYear = v => { year = yearOf(v); };
         if (header >= 0) {
           // A header names the columns: read each field by its column name, not its position.
           for (let j = 3; j < parts.length; j++) {
@@ -307,13 +313,14 @@
             else if (role === "group") group = parts[j] || null;
           }
         } else if (parts.length === 4) {
-          const trail = parts[3], trailNum = parseFloat(trail);
-          if (Number.isFinite(trailNum) && trail.length >= 4) year = trailNum; else group = trail;
+          const trail = parts[3];
+          if ((isNum(trail) && trail.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(trail.trim())) year = yearOf(trail);
+          else group = MISSING_RE.test(trail) ? null : trail;
         } else if (parts.length >= 5) {
           setYear(parts[3]);
           group = parts[4] || null;
           // Text in the year column with nothing after it is the group, not a lost value.
-          if (year === null && !group && parts[3] && !isNum(parts[3])) group = parts[3];
+          if (year === null && !group && parts[3] && !isNum(parts[3]) && !MISSING_RE.test(parts[3])) group = parts[3];
         }
         // Ambiguous: keep the reading, warn on the line.
         if (header < 0 && !q && Number.isFinite(est) && Number.isFinite(se)) {
