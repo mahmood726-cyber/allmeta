@@ -121,3 +121,48 @@ test('microsimulation PSA: no ICER (null, as PSA) when the mean incremental QALY
   const r2 = await e.runWithPSA({settings: {}, parameters: {}}, {}, {}, {iterations: 4, patientsPerIteration: 1});
   assert.equal(r2.summary.mean_icer, 200);
 });
+
+// Codex review of #888: the PSA caption's rule ("cost-effective when the ICER is below the threshold") applies
+// to the ratio of the mean increments, not to the Mean ICER card (a mean of per-draw ICERs), so the caption must
+// state that ratio; and loading another project must clear the quadrant captions.
+const psaSummary = {mean_incremental_costs: 800, mean_incremental_qalys: 0.055, mean_icer: 44000,
+  ci_lower_icer: 1, ci_upper_icer: 2, prob_ce: {30000: 0.6}};
+test('PSA caption states the ICER of the mean increments its rule applies to', () => {
+  const {app, nodes} = displayHarness();
+  app.project = project();
+  for (const k of ['renderCEPlane', 'renderCEAC', 'displayConvergenceDiagnostics', 'updateAuditSummary', 'navigateToSection']) app[k] = () => {};
+  app.psaResults = {primary_wtp: 30000, summary: {...psaSummary}};
+  app.displayPSAResults();
+  const t = nodes['psa-icer-quadrant'].textContent;
+  assert.match(t, /^NE\b/);
+  assert.match(t, /ratio of the mean increments[^.]*14,545/);
+  assert.match(t, /per-draw ICERs/);
+  assert.match(t, /Intervention cost-effective/);
+  assert.doesNotMatch(t, /not cost-effective/);
+});
+test('text report states the ICER of the mean increments beside the PSA quadrant', () => {
+  const {HTAApp, MarkovEngine} = require('./lane-harness.cjs').harness();
+  const app = Object.create(HTAApp.prototype);
+  const p = twoArm({c: 1000, u: 0.5}, {c: 3000, u: 0.55});
+  Object.assign(app, {project: p, engines: {markov_cohort: new MarkovEngine()}});
+  app.results = app.engines.markov_cohort.runAllStrategies(p);
+  app.psaResults = {primary_wtp: 30000, iterations: 10, summary: {...psaSummary}};
+  const psa = app.generateNICEReport().split('4. PROBABILISTIC')[1];
+  assert.match(psa, /Quadrant \(mean increments\): NE[^\n]*ratio of the mean increments[^\n]*14,545/);
+  assert.match(psa, /Intervention cost-effective/);
+});
+test('loading another project clears the quadrant captions and the ICER unit', () => {
+  const {app, nodes} = displayHarness();
+  app.project = project();
+  for (const k of ['renderCEPlane', 'renderCEAC', 'displayConvergenceDiagnostics', 'updateAuditSummary', 'navigateToSection']) app[k] = () => {};
+  app.psaResults = {primary_wtp: 30000, summary: {...psaSummary, mean_incremental_costs: -800, mean_incremental_qalys: -0.055}};
+  app.displayPSAResults();
+  app.showIcerQuadrant('result-icer-quadrant', {incremental_costs: -800, incremental_qalys: -0.055}, 30000, 'result-icer-unit');
+  assert.notEqual(nodes['psa-icer-quadrant'].textContent, '');
+  assert.equal(nodes['result-icer-unit'].textContent, 'saved per QALY lost');
+  app.setTestDocument({getElementById: id => nodes[id] ||= {textContent: '', style: {}}, querySelectorAll: () => []});
+  app.clearAnalysisResults();
+  assert.equal(nodes['psa-icer-quadrant'].textContent, '');
+  assert.equal(nodes['result-icer-quadrant'].textContent, '');
+  assert.equal(nodes['result-icer-unit'].textContent, 'per QALY gained');
+});
