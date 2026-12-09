@@ -194,13 +194,54 @@ test('A10 review round 8: Q past the double range keeps tau2 exact; product erro
 });
 test('A10 review round 9: the rounding of 1/v does not survive a cancelled weighted sum',()=>{
   // Codex: (1e16*1 + (-9e16)*(1/9)) / (1 + 1/9) is exactly 0, but fl(1/9)*(-9e16) carries an error of
-  // ~5.5 that the exact sum kept faithfully: 0.4996. Main gives 0. The weights are now 1/v as a
-  // double-double, so the result is 0 to double-double precision: 1/9 has no finite binary expansion,
-  // so what remains is ~1e-33 of the data scale (1e16), far inside the 1e-9*max(1,|x|) contract.
-  const zero=(t,s)=>{const e=E.createEngine(t,s,'FE').fit(3)[0];assert.ok(Math.abs(e)<=1e-30*Math.max(...t.map(Math.abs)),`${t}: ${e}`);};
+  // ~5.5 that a float sum kept faithfully: 0.4996. Round 10: the answer must be exactly 0, not 0 to a
+  // tolerance scaled by the inputs (that tolerance hid 0.0035 at 2^100).
+  const zero=(t,s)=>{const e=E.createEngine(t,s,'FE').fit(3)[0];assert.equal(e,0,`${t}: ${e}`);};
   zero([1e16,-9e16],[1,3]);zero([-9e16,1e16],[3,1]);
   // Same with v = 49 (1/49 inexact): exact 0.
   zero([1e16,-4.9e17],[1,7]);
   const r=E.createEngine([1e15,-1e11],[1,0.01],'FE').fit(3)[0];   // exact 4.791694432942635e-6
-  assert.ok(Math.abs(r-4.791694432942635e-6)<=1e-9*4.791694432942635e-6,`${r}`);
+  assert.ok(Math.abs(r-4.791694432942635e-6)<=1e-12*4.791694432942635e-6,`${r}`);
+});
+// Round 10: references are the exact rational answers (Python fractions on the same doubles, v = fl(se^2)),
+// rounded once; the tolerance is scaled by the OUTPUT, so an exact 0 must come out as 0.
+const exactly=(got,want,msg,tol=1e-12)=>assert.ok(got===want||Math.abs(got-want)<=tol*Math.abs(want),`${msg}: ${got} vs exact ${want}`);
+test('A10 review round 10: cancellation far from the data scale is exactly 0 (2^100, 2^150, 2^500)',()=>{
+  for(const p of [100,150,500]){
+    const a=E.createEngine([2**p,-9*2**p],[1,3],'FE').fit(3);
+    assert.equal(a[0],0,`2^${p}: est ${a[0]}`);assert.equal(a[1],100);
+    exactly(a[2],10*2**(2*p),`2^${p}: Q`);              // (2^p)^2 + (9 2^p)^2 / 9
+  }
+  const d=E.createEngine([2**100,-9*2**100],[1,3],'DL').fit(3);
+  exactly(d[0],-5.070602400912918e+30,'DL est');exactly(d[3],8.034690221294951e+61,'DL tau2');
+});
+test('A10 review round 10: Q just above df keeps tau2 exact (DL error bound on the fast path)',()=>{
+  // C = 1e-12 amplifies the rounding error of Q - df = 1e-5: the fast path gave tau2 10000002.4759.
+  const e=E.createEngine([6.3e7,61585779.366576,-1.245e8],[1e6,1e6,1e6],'DL');
+  const a=e.fit(3);
+  exactly(a[3],10000001.088410754,'tau2');exactly(a[2],1.0000100000010883,'Q');
+  exactly(a[1],0.0009999901089388977,'I2');exactly(a[0],62292889.683288,'est');
+});
+test('A10 review round 10: subnormal weights 1/v (v above 2^1022) keep every digit',()=>{
+  // 1/(49 2^1018) is subnormal and kept ~50 bits; with the cancellation of 1e16 and -4.9e17 the old fit gave 1.7313.
+  const a=E.createEngine([1e16,-4.9e17,1],[2**509,7*2**509,2**509],'FE').fit(7);
+  exactly(a[0],0.494949494949495,'est');exactly(a[2],1.780059086805761e-273,'Q');assert.equal(a[1],0);
+  // No cancellation: 1/(1.5625 2^1022) is subnormal; est and the subnormal Q are still exact.
+  const b=E.createEngine([1,3],[2**511,2**511*1.25],'FE').fit(3);
+  exactly(b[0],1.7804878048780488,'est');exactly(b[2],3.4732860230356315e-308,'Q');
+});
+test('A10 review round 10: every subset matches the exact rational fit (seeded adversarial cases)',()=>{
+  // Fixture from gosh/tests/fixtures/exact-rational-cases.json: Python fractions on cancelling, offset,
+  // near-df, wide-range and tiny-weight inputs; all four outputs of every subset, FE and DL.
+  const cases=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/exact-rational-cases.json'),'utf8'));
+  const num=x=>x==='Infinity'?Infinity:x==='-Infinity'?-Infinity:x;
+  let n=0;
+  for(const c of cases){
+    const eng=E.createEngine(c.te,c.se,c.model);
+    for(const [m,want] of Object.entries(c.fits)){
+      const got=eng.fit(+m);n++;
+      ['est','I2','Q','tau2'].forEach((q,i)=>exactly(got[i],num(want[i]),`${JSON.stringify(c.te)} ${JSON.stringify(c.se)} ${c.model} mask ${m} ${q}`,1e-10));
+    }
+  }
+  assert.ok(n>1000,`${n} subsets`);
 });

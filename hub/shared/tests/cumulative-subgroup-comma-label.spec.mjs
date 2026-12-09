@@ -7,10 +7,10 @@
  * year) and was pooled with no note. "Smith, J, 0.22, 0.11" on one of the first lines was dropped as if
  * it were a header row, also with no note.
  *
- * Rule (round-7 decision on #768): a row that cannot be read as written (a text estimate followed by
- * two numbers, more than five fields, wider than its header) is refused with its line number, "Input
- * refused, nothing was computed. Line N: ...". An ambiguous row ("Smith, 2020, 0.22, 0.11") keeps the
- * positional reading and gets a visible warning on its line naming both repairs. Quoted labels work.
+ * Rule (round-7 decision on #768): a row with more than five fields, or wider than its header, is
+ * refused with its line number, "Input refused, nothing was computed. Line N: ...". A text estimate
+ * skips its row as on main, with the repair named. An ambiguous row ("Smith, 2020, 0.22, 0.11") keeps
+ * the positional reading and gets a visible warning on its line naming both repairs. Quoted labels work.
  */
 import { test, expect } from '@playwright/test';
 
