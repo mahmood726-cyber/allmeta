@@ -237,6 +237,33 @@ StudyE, 4, 600, 10, 600</textarea>
         <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
       </div>
     </section>
+    <section id="mh-random" class="panel" aria-labelledby="mhre-title" style="grid-column:1/-1">
+      <h2 id="mhre-title">Random-effects model (meta::metabin)</h2>
+      <p class="note" id="mhre-note">Optional, and separate from the common-effect results above, which are unchanged. This gives the random-effects lines of <code>meta::metabin(..., method = "MH")</code> with meta 8.3's defaults: each table's estimate gets 0.5 added to every cell only if the table has a zero cell; tables with no events in either group are left out for OR and RR (and, for OR, tables with events in every participant of both groups); every table is kept for RD. The tables are then pooled by inverse variance with the &tau;&sup2; estimator you choose (REML is meta's default; DL centres Q on meta's Mantel-Haenszel estimate, as meta's default <code>Q.Cochrane = TRUE</code> does). I&sup2; and H come from Q. The prediction interval uses t with k&minus;1 df and the classic standard error (<code>method.predict = "V"</code>). The Hartung-Knapp interval uses t with k&minus;1 df and no ad hoc correction.</p>
+      <div class="actions" style="flex-wrap:wrap;gap:0.6rem;align-items:flex-end">
+        <label for="mhre-sm">Random-effects summary measure
+          <select id="mhre-sm" aria-describedby="mhre-note"><option value="OR" selected>Odds ratio (OR)</option><option value="RR">Risk ratio (RR)</option><option value="RD">Risk difference (RD)</option></select></label>
+        <label for="mhre-tau">&tau;&sup2; estimator
+          <select id="mhre-tau"><option value="REML" selected>REML (meta default)</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik-Jonkman</option><option value="HS">Hunter-Schmidt</option><option value="EB">Empirical Bayes</option></select></label>
+        <label for="mhre-ci">Confidence interval
+          <select id="mhre-ci"><option value="classic" selected>Classic (z)</option><option value="HK">Hartung-Knapp (t, k&minus;1 df)</option></select></label>
+        <button type="button" id="mhre-run" class="secondary">Fit random-effects model</button>
+        <button type="button" id="mhre-csv" class="secondary" disabled>Download random-effects results (CSV)</button>
+      </div>
+      <p id="mhre-status" role="status" aria-live="polite" class="note">Not calculated.</p>
+      <div class="table-wrap">
+      <table id="mhre-table">
+        <caption>Random-effects model; OR and RR are shown on the ratio scale</caption>
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Detail</th></tr></thead>
+        <tbody id="mhre-body"></tbody>
+      </table>
+      </div>
+      <p class="note" id="mhre-excl"></p>
+      <div id="mhre-r" hidden>
+        <p class="note">Reproduce in R:</p>
+        <pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="mhre-rcall"></code></pre>
+      </div>
+    </section>
     <section id="alm-validate" class="panel" style="grid-column:1/-1"></section>
   </main>
   <footer>
@@ -1311,8 +1338,9 @@ StudyE, 4, 600, 10, 600</textarea>
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The leave-one-out view filter is not autosaved: it was added after main, and saving it would shift the
       // positional idx:N keys of the later plot controls, so drafts saved by the earlier page would restore wrongly.
+      // The random-effects panel's settings (#mhre-*) are not autosaved either, for the same reason.
       AlmAutosave.install({ appKey: 'mh-peto', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged):not([id^="mhre-"])'; }) });
     }
   });
 })();
@@ -1358,6 +1386,7 @@ StudyE, 4, 600, 10, 600</textarea>
   });
 })();
 </script>
+<script src="random-effects.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 </body>
