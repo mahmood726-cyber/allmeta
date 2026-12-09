@@ -15,6 +15,9 @@ const extreme = [
   { id: 'two at 1e-12', yi: [0, 2e-6, 0.5], vi: [1e-12, 1e-12, 1], tau2: 1e-12 },
   { id: 'two at 1e-18', yi: [0, 2e-9, 0.5], vi: [1e-18, 1e-18, 1], tau2: 1e-18 },
   { id: 'four at 1e-20', yi: [0, 2e-10, -1e-10, 3e-10, 0.5], vi: [1e-20, 1e-20, 1e-20, 1e-20, 1], tau2: 7e-20/3 },
+  // Codex second opinion (#761/#804): fourth powers of the weights overflowed before the division by W^2.
+  { id: 'two at 1e-80', yi: [0, 2e-40, 0.5], vi: [1e-80, 1e-80, 1], tau2: 1e-80 },
+  { id: 'one at 1e90', yi: [0.1, 0.5, 0.2], vi: [1e90, 0.09, 0.04], tau2: 0 },
 ];
 // Ordinary data must not move: these are the metafor REML values to 1e-12.
 const ordinary = [
@@ -34,7 +37,7 @@ test('reml_tau keeps relative precision when sampling variances span 20 decades'
     const m = run.output.match(new RegExp(`^${c.id} (\\S+)`, 'm'));
     assert.ok(m, `${c.id}: no output\n${run.output}`);
     const got = Number(m[1]);
-    assert.ok(Number.isFinite(got) && Math.abs(got - c.tau2) / c.tau2 <= 1e-6, `${c.id}: ${m[1]} versus ${c.tau2}`);
+    assert.ok(Number.isFinite(got) && (c.tau2 === 0 ? got === 0 : Math.abs(got - c.tau2) / c.tau2 <= 1e-6), `${c.id}: ${m[1]} versus ${c.tau2}`);
   }
   for (const c of ordinary) {
     const m = run.output.match(new RegExp(`^${c.id} (\\S+)`, 'm'));
