@@ -205,7 +205,8 @@ test('A10 review round 9: the rounding of 1/v does not survive a cancelled weigh
 });
 // Round 10: references are the exact rational answers (Python fractions on the same doubles, v = fl(se^2)),
 // rounded once; the tolerance is scaled by the OUTPUT, so an exact 0 must come out as 0.
-const exactly=(got,want,msg,tol=1e-12)=>assert.ok(got===want||Math.abs(got-want)<=tol*Math.abs(want),`${msg}: ${got} vs exact ${want}`);
+// A non-finite expectation needs strict equality (Infinity <= tol*Infinity would pass any finite value).
+const exactly=(got,want,msg,tol=1e-12)=>assert.ok(got===want||(Number.isFinite(want)&&Math.abs(got-want)<=tol*Math.abs(want)),`${msg}: ${got} vs exact ${want}`);
 test('A10 review round 10: cancellation far from the data scale is exactly 0 (2^100, 2^150, 2^500)',()=>{
   for(const p of [100,150,500]){
     const a=E.createEngine([2**p,-9*2**p],[1,3],'FE').fit(3);
@@ -260,4 +261,29 @@ test('Codex #751: the DL mean tau2 of subsets near the double maximum is finite 
   // ordinary inputs are unchanged by the split (no value above 2^900)
   const a = E.run([0.1, 0.3, -0.2, 0.5], [0.1, 0.2, 0.15, 0.3], 'DL');
   assert.ok(Number.isFinite(a.mean_tau2) && a.mean_tau2 >= 0);
+});
+
+// Round 2 review of 817f4abf: estimates above 2^900 went to the scaled mean sums only, so per-study
+// means of the high block lost them (with_mean 0) and low-block sums could overflow. Equal SEs make each
+// subset estimate its plain mean, so the per-study table must scale exactly with the data.
+test('R2 review: per-study means keep estimates above 2^900 in both blocks',()=>{
+  const base=[1,0.5,2,0,1.5,3,0.25,1,2.5,0.75,1.25,0,2,1.75];
+  for(const k of [6,13,14]){
+    const t=base.slice(0,k), ref=E.run(t,Array(k).fill(1),'FE',{quantiles:false}).per_study;
+    for(const scale of [1e280,1e300]){
+      const big=E.run(t.map(x=>x*scale),Array(k).fill(1e150),'FE',{quantiles:false}).per_study;
+      for(let s=0;s<k;s++){
+        for(const f of ['with_mean','without_mean']) exactly(big[s][f],ref[s][f]*scale,`k=${k} scale ${scale} study ${s+1} ${f}`,1e-9);
+        // diff_mean can cancel, so its error is relative to the means it is taken from.
+        assert.ok(Math.abs(big[s].diff_mean-ref[s].diff_mean*scale)<=1e-9*Math.abs(ref[s].with_mean*scale),`k=${k} study ${s+1} diff_mean ${big[s].diff_mean}`);
+      }
+    }
+  }
+  const r=E.run([...Array(12).fill(1e280),2e280],Array(13).fill(1e150),'FE',{quantiles:false}).per_study[12];
+  exactly(r.with_mean,1.1538273737980445e280,'with_mean',1e-12);
+  exactly(r.without_mean,1e280,'without_mean',1e-12);
+  exactly(r.diff_mean,1.53827373797953e279,'diff_mean',1e-9);
+});
+test('R2 review: exactly() refuses a finite value against an infinite expectation',()=>{
+  assert.throws(()=>exactly(1,Infinity,'x'));assert.doesNotThrow(()=>exactly(Infinity,Infinity,'x'));
 });

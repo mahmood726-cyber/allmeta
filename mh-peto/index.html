@@ -283,8 +283,9 @@ StudyE, 4, 600, 10, 600</textarea>
     var COUNT_RE = /^\d+$/;
     function isCount(s) { return COUNT_RE.test(s); }
     function looksNumeric(s) { return s !== '' && Number.isFinite(Number(s)); }
-    // A trailing label that can only be a label: not empty, not a missing-value word, not number-like ("1,000").
-    function isTextLabel(s) { return s !== '' && !/^(na|n\/a|nr|nan|null|none|missing|\.|-|\u2013|\u2014)$/i.test(s) && !/^[-+]?[\d.,\s']+$/.test(s); }
+    // A trailing label that can only be a label: not empty, not a number in any JS spelling (1e3, 0x10: round 2),
+    // not a missing-value word, not number-like ("1,000").
+    function isTextLabel(s) { return s !== '' && !looksNumeric(s) && !/^(na|n\/a|nr|nan|null|none|missing|\.|-|\u2013|\u2014)$/i.test(s) && !/^[-+]?[\d.,\s']+$/.test(s); }
     function isHeader(fields) {
       var f = fields.map(function (s) { return s.toLowerCase(); });
       if (f.length === 5 && f[0] === 'study') f = f.slice(1);
@@ -1373,7 +1374,10 @@ StudyE, 4, 600, 10, 600</textarea>
     });
     function enforceRdLogBox() {
       var rd = document.getElementById('measure').value === 'RD';
-      Array.prototype.forEach.call(document.getElementById('alm-axis-mount').querySelectorAll('input'), function (input) {
+      // No axis controls mounted (shared widget not loaded, or a DOM-less harness): nothing to disable.
+      var mount = document.getElementById('alm-axis-mount');
+      if (!mount || typeof mount.querySelectorAll !== 'function') return;
+      Array.prototype.forEach.call(mount.querySelectorAll('input'), function (input) {
         if (input.dataset.edge !== 'log') return;
         input.disabled = rd;
         if (rd && input.checked) { input.checked = false; input.dispatchEvent(new Event('change')); }
