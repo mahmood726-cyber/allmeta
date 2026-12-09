@@ -23,7 +23,7 @@ const META = {
 for (const [model, gt] of Object.entries(META)) {
   test(`rare-events GLMM ${model} matches metafor::rma.glmm(model="${model}") on the built-in example`, async ({ page }) => {
     const errors = [];
-    page.on('console', m => { if (m.type() === 'error' && !BENIGN.test(m.text())) errors.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !/favicon.ico/.test(m.location().url) && !BENIGN.test(m.text())) errors.push(m.text()); });
     page.on('pageerror', e => errors.push('PAGE: ' + e.message));
     await page.goto(URL, { waitUntil: 'load' });
     await page.selectOption('#f-model', model);

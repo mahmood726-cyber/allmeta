@@ -18,6 +18,8 @@ jobs:
       PLAYWRIGHT_JSON_OUTPUT_NAME: live.json
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -40,4 +42,6 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: live-${{ matrix.browser }}-${{ matrix.shard }}
-          path: hub/shared/tests/live.json
+          path: |
+            hub/shared/tests/live.json
+            hub/shared/tests/diag*.png

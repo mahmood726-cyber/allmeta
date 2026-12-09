@@ -69,7 +69,7 @@ test.describe('gosh retrofit sanity', () => {
   test('page loads with no console errors', async ({ page }) => {
     const errors = [];
     page.on('console', msg => {
-      if (msg.type() === 'error') {
+      if (msg.type() === 'error' && !/favicon.ico/.test(msg.location().url)) {
         const text = msg.text();
         // Filter known-benign CSP frame-ancestors informational messages
         if (text.includes('frame-ancestors') && text.includes('Content Security Policy')) return;

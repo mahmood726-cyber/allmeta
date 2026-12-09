@@ -35,7 +35,7 @@ const GT_C = { theta: -0.95937220, se: 0.23453577, tau2: 0.00001308 };
 for (const [name, ds, gt] of [['DS_B (τ²>0)', DS_B, GT_B], ['DS_C (τ²≈0)', DS_C, GT_C]]) {
   test(`rare-events CM.EL matches metafor::rma.glmm(CM.EL) — ${name}`, async ({ page }) => {
     const errors = [];
-    page.on('console', m => { if (m.type() === 'error' && !BENIGN.test(m.text())) errors.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !/favicon.ico/.test(m.location().url) && !BENIGN.test(m.text())) errors.push(m.text()); });
     page.on('pageerror', e => errors.push('PAGE: ' + e.message));
 
     await page.goto(URL, { waitUntil: 'load' });

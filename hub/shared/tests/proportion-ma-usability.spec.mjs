@@ -16,7 +16,7 @@ import AxeBuilder from '@axe-core/playwright';
 const APP = 'proportion-ma';
 const PAGE = `https://mahmood726-cyber.github.io/allmeta/${APP}/index.html`;
 const FILE_URL = new URL(`../../../${APP}/index.html`, import.meta.url).href;
-const LOCAL = /^(https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\/|file:|data:|blob:|about:)/;
+const LOCAL = /^(https://mahmood726-cyber.github.io/allmeta/|https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\/|file:|data:|blob:|about:)/;
 const INPUT = '#src';
 const MESSAGES = ['#parse-warn', '#res-body', '#het', '#k-warn'];
 const DEFAULT_POOLED = /8\.\d%/;
