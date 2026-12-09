@@ -28,6 +28,7 @@ test("an unclosed quote is refused, naming the line, instead of importing the re
   const p = loadPage();
   const csv = 'id,title,authors,year,journal,doi\nA,"First study,Lee K,2020,J,\nB,Second study,Kim J,2021,J,\nC,Third study,Ng P,2022,J,';
   assert.throws(() => p.get("parseInput")(csv, "csv"), e => /unclosed quote/i.test(e.message) && /line 2/.test(e.message));
+  assert.throws(() => p.get("parseInput")(csv.replace(/\n/g, "\r\n"), "csv"), e => /line 2/.test(e.message), "CRLF file: same line");
   const st = p.run(csv);
   assert.strictEqual(st.records.length, 0, "nothing is imported from a broken file");
 });

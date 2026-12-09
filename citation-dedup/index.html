@@ -353,25 +353,30 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     // first (as this used to) cut quoted line breaks into bogus records and dropped every escaped quote.
     // Fields are trimmed; rows with no non-empty field are skipped.
     function csvRows(text) {
-      const rows = []; let row = [], cur = "", inQ = false, quoted = false;
+      const rows = []; let row = [], cur = "", inQ = false, quoted = false, line = 1, qLine = 1;
       const endField = () => { row.push(quoted ? cur : cur.trim()); cur = ""; quoted = false; };
       for (let i = 0; i < text.length; i++) {
         const c = text[i];
+        if (c === "\n" || (c === "\r" && text[i + 1] !== "\n")) line++;
         if (inQ) {
           if (c === '"') {
             if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false;
           } else cur += c;
         } else if (c === '"' && !quoted && cur.trim() === "") {
-          cur = ""; inQ = true; quoted = true;
+          cur = ""; inQ = true; quoted = true; qLine = line;
         } else if (c === ",") {
           endField();
         } else if (c === "\n" || c === "\r") {
-          if (c === "\r" && text[i + 1] === "\n") i++;
+          if (c === "\r" && text[i + 1] === "\n") { i++; line++; }
           endField(); rows.push(row); row = [];
         } else if (!(quoted && /\s/.test(c))) {
           cur += c;   // (whitespace after a closing quote is dropped)
         }
       }
+      // A quote still open at the end of the input swallowed every later row: certain evidence of a broken file,
+      // so refuse it, naming the line where the quote opened (Codex re-review of #850).
+      if (inQ) throw new RangeError("Unclosed quote: the quoted field opened on line " + qLine +
+        " never closes, so every later row would be read into it. Fix the quote and run again.");
       endField(); rows.push(row);
       return rows.map(r => r.map(f => f.replace(/^\uFEFF/, "").trim()))
                  .filter(r => r.some(f => f !== ""));
@@ -471,7 +476,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         .filter(k => String(records[i][k] == null ? "" : records[i][k]).trim() !== "").length + (feats[i].dois.length ? 1 : 0);
       return [...groups.values()].map(g => {
         g.sort((a, b) => a - b);
-        const best = g.reduce((b, i) => (filled(i) > filled(b) || (filled(i) === filled(b) && cmpStr(key(i), key(b)) < 0) ? i : b), g[0]);
+        // A copy with a valid DOI first (it is what keeps the cleaned record citable and matchable), then completeness,
+        // then the content key (Codex re-review of #850).
+        const hasDoi = i => (feats[i].dois.length ? 1 : 0);
+        const better = (i, b) => hasDoi(i) - hasDoi(b) || filled(i) - filled(b) || cmpStr(key(b), key(i));
+        const best = g.reduce((b, i) => (better(i, b) > 0 ? i : b), g[0]);
         return [best, ...g.filter(i => i !== best)];
       });
     }
@@ -596,7 +605,9 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const threshold = parseFloat(document.getElementById("threshold").value) || 0.85;
       const yearTol = parseInt(document.getElementById("year-tol").value, 10) || 0;
       const requireAuthor = document.getElementById("req-author").value;
-      const records = parseInput(text, format);
+      let records;
+      try { records = parseInput(text, format); }
+      catch (e) { if (!(e instanceof RangeError)) throw e; Toast.show(e.message, "error"); return; }
       if (records.length === 0) { Toast.show("No citations parsed.", "warn"); return; }
       const groups = dedup(records, threshold, yearTol, requireAuthor);
       LAST_STATE = { records, groups };
