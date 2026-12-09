@@ -176,11 +176,13 @@
       htz = { F: F, df1: q, df2: df2, p: Tail.pfUpper(F, q, df2) };
       if (df2 < 4) warnings.push("HTZ denominator df = " + df2.toFixed(2) + " (< 4): very few effective clusters for this test, so it has little power and its p-value is approximate.");
     }
-    var dfn = m - p;
+    // clubSandwich::Wald_test: "Naive-F" uses df2 = m - 1, "Naive-Fp" uses df2 = m - p (number of clusters m).
+    var dfn = m - 1, dfp = m - p;
     return {
       q: q, C: C.map(function (r) { return r.slice(); }), estimate: Cb, Q: Qstat, eta: eta,
       HTZ: htz,
       naiveF: { F: Qstat / q, df1: q, df2: dfn, p: dfn > 0 ? Tail.pfUpper(Qstat / q, q, dfn) : null },
+      naiveFp: { F: Qstat / q, df1: q, df2: dfp, p: dfp > 0 ? Tail.pfUpper(Qstat / q, q, dfp) : null },
       chisq: { stat: Qstat, df: q, p: Tail.pchisqUpper(Qstat, q) },
       warnings: warnings,
     };
@@ -204,7 +206,7 @@
     el.innerHTML = '<h2 style="margin-top:1rem" id="h-wald">Joint test of several coefficients (robust Wald, HTZ)</h2>' +
       '<fieldset style="border:1px solid var(--border);border-radius:6px;padding:0.5rem 0.75rem"><legend style="font-size:0.85rem">H₀: all ticked coefficients are 0</legend>' + boxes + "</fieldset>" +
       '<p><button type="button" class="secondary" id="btn-wald">Run joint test</button></p>' +
-      '<span class="help">HTZ is the small-sample Hotelling T² test of Tipton &amp; Pustejovsky (2015), <code>clubSandwich::Wald_test(test = "HTZ")</code>, using the CR2 covariance. It is the recommended test; the naive F (df m − p) and χ² tests are shown for comparison and over-reject with few clusters.</span>' +
+      '<span class="help">HTZ is the small-sample Hotelling T² test of Tipton &amp; Pustejovsky (2015), <code>clubSandwich::Wald_test(test = "HTZ")</code>, using the CR2 covariance. It is the recommended test; the naive F tests (clubSandwich "Naive-F", df₂ = m − 1, and "Naive-Fp", df₂ = m − p) and the χ² test are shown for comparison and over-reject with few clusters.</span>' +
       '<div id="wald-result" role="status" aria-live="polite"></div>';
     el.hidden = false;
     el.querySelector("#btn-wald").addEventListener("click", function () {
@@ -217,7 +219,8 @@
       var h = '<div class="table-wrap" role="region" aria-label="Joint test results" tabindex="0"><table id="wald-table"><caption>H₀: ' + esc(tested) + " all equal 0 (q = " + res.q + ", Q = " + fmt(res.Q, 3) + ").</caption>" +
         '<thead><tr><th scope="col">Test</th><th scope="col">Statistic</th><th scope="col">df₁</th><th scope="col">df₂</th><th scope="col">p</th></tr></thead><tbody>' +
         '<tr class="current" data-test="HTZ"><th scope="row">HTZ (small-sample F)</th><td>' + fmt(res.HTZ.F, 3) + "</td><td>" + res.q + "</td><td>" + fmt(res.HTZ.df2, 2) + "</td><td>" + fmtP(res.HTZ.p) + "</td></tr>" +
-        '<tr data-test="naive-F"><th scope="row">Naive F (df₂ = m − p)</th><td>' + fmt(res.naiveF.F, 3) + "</td><td>" + res.q + "</td><td>" + res.naiveF.df2 + "</td><td>" + fmtP(res.naiveF.p) + "</td></tr>" +
+        '<tr data-test="naive-F"><th scope="row">Naive F (df₂ = m − 1)</th><td>' + fmt(res.naiveF.F, 3) + "</td><td>" + res.q + "</td><td>" + res.naiveF.df2 + "</td><td>" + fmtP(res.naiveF.p) + "</td></tr>" +
+        '<tr data-test="naive-Fp"><th scope="row">Naive Fp (df₂ = m − p)</th><td>' + fmt(res.naiveFp.F, 3) + "</td><td>" + res.q + "</td><td>" + res.naiveFp.df2 + "</td><td>" + fmtP(res.naiveFp.p) + "</td></tr>" +
         '<tr data-test="chisq"><th scope="row">χ² (large-sample)</th><td>' + fmt(res.chisq.stat, 3) + "</td><td>" + res.q + "</td><td>—</td><td>" + fmtP(res.chisq.p) + "</td></tr>" +
         "</tbody></table></div>";
       if (res.warnings.length) h += '<p class="note" id="wald-warning">' + res.warnings.map(esc).join("<br>") + "</p>";

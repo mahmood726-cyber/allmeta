@@ -25,7 +25,8 @@
 #     d_st the (s,t) element of Omega^(-1/2) C V^R C' Omega^(-1/2)
 #   eta   = q (q + 1) / sum_{s,t} Var(d_st)     (total-variance matching)
 #   F     = (eta - q + 1) / (eta q) * Q  ~  F(q, eta - q + 1)
-# Naive F: Q / q ~ F(q, m - p).  Chi-square: Q ~ chi2(q).
+# Naive F: Q / q ~ F(q, m - 1) (clubSandwich "Naive-F"); Naive Fp: Q / q ~ F(q, m - p) ("Naive-Fp").
+# Chi-square: Q ~ chi2(q).
 suppressPackageStartupMessages(library(metafor))  # for metadat datasets
 
 robu_corr <- function(cluster, yi, vi, X, rho = 0.8) {
@@ -88,10 +89,11 @@ wald_tests <- function(fit, C) {
   eta <- q * (q + 1) / tot
   df2 <- eta - q + 1
   Fh <- df2 / (eta * q) * Q
-  dfn <- fit$m - fit$p
+  dfn <- fit$m - 1; dfp <- fit$m - fit$p
   list(q = q, Q = Q, eta = eta, F_HTZ = Fh, df2_HTZ = df2,
        p_HTZ = if (df2 > 0) pf(Fh, q, df2, lower.tail = FALSE) else NA,
        F_naive = Q / q, df2_naive = dfn, p_naive = pf(Q / q, q, dfn, lower.tail = FALSE),
+       df2_naivep = dfp, p_naivep = pf(Q / q, q, dfp, lower.tail = FALSE),
        p_chisq = pchisq(Q, q, lower.tail = FALSE), Omega = Omega)
 }
 
@@ -167,6 +169,7 @@ for (cs in cases) {
     '"C":', mat(t$C), ',"q":', t$q, ',"Q":', num(t$Q), ',"eta":', num(t$eta),
     ',"F_HTZ":', num(t$F_HTZ), ',"df2_HTZ":', num(t$df2_HTZ), ',"p_HTZ":', num(t$p_HTZ),
     ',"F_naive":', num(t$F_naive), ',"df2_naive":', num(t$df2_naive), ',"p_naive":', num(t$p_naive),
+    ',"df2_naivep":', num(t$df2_naivep), ',"p_naivep":', num(t$p_naivep),
     ',"p_chisq":', num(t$p_chisq), "}"))
   out <- c(out, paste0("{",
     '"name":', str(cs$name), ',"note":', str(cs$note), ',"csv":', str(paste0(cs$name, ".csv")),

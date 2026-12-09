@@ -1,7 +1,7 @@
 # Check fixtures/htz-wald/reference.json (the base-R reference that
 # shared/rve-wald.js matches, see htz-wald.node.cjs) against the real packages:
 #   robumeta::robu(modelweights = "CORR", small = TRUE)
-#   clubSandwich::Wald_test(vcov = "CR2", test = c("HTZ", "Naive-F", "chi-sq"))
+#   clubSandwich::Wald_test(vcov = "CR2", test = c("HTZ", "Naive-F", "Naive-Fp", "chi-sq"))
 #   clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite")
 # Needs robumeta, clubSandwich and jsonlite (not available in the cloud webR,
 # so this runs on a desktop R):
@@ -35,7 +35,7 @@ for (cs in ref$cases) {
   for (i in seq_along(cs$tests)) {
     t <- cs$tests[[i]]
     C <- do.call(rbind, lapply(t$C, unlist))
-    w <- Wald_test(fit, constraints = C, vcov = "CR2", test = c("HTZ", "Naive-F", "chi-sq"))
+    w <- Wald_test(fit, constraints = C, vcov = "CR2", test = c("HTZ", "Naive-F", "Naive-Fp", "chi-sq"))
     w <- as.data.frame(w); rownames(w) <- w$test
     L <- sprintf("%s test %d (q=%d)", cs$name, i, t$q)
     chk(w["HTZ", "Fstat"], t$F_HTZ, paste(L, "HTZ F"))
@@ -44,6 +44,9 @@ for (cs in ref$cases) {
     chk(w["Naive-F", "Fstat"], t$F_naive, paste(L, "Naive-F F"))
     chk(w["Naive-F", "df_denom"], t$df2_naive, paste(L, "Naive-F df_denom"))
     chk(w["Naive-F", "p_val"], t$p_naive, paste(L, "Naive-F p"), "p")
+    chk(w["Naive-Fp", "Fstat"], t$F_naive, paste(L, "Naive-Fp F"))
+    chk(w["Naive-Fp", "df_denom"], t$df2_naivep, paste(L, "Naive-Fp df_denom"))
+    chk(w["Naive-Fp", "p_val"], t$p_naivep, paste(L, "Naive-Fp p"), "p")
     chk(w["chi-sq", "p_val"], t$p_chisq, paste(L, "chi-sq p"), "p")
   }
 }
