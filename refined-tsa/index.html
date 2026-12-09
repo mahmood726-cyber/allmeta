@@ -164,16 +164,7 @@ Wang 2002, 16, 50, 53, 88</textarea>
   var T = window.AlmRefinedTSA, $ = function (id) { return document.getElementById(id); };
   var living = null, lastOpts = null, lastRows = null;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function parseLine(line, i) {
-    var p = line.split(",").map(function (x) { return x.trim(); });
-    if (p.length < 5) throw new Error("row " + (i + 1) + ": expected label, events_T, n_T, events_C, n_C");
-    var nums = p.slice(p.length - 4).map(Number);
-    if (nums.some(function (x) { return !isFinite(x); })) throw new Error("row " + (i + 1) + ": counts must be numbers");
-    return { study: p.slice(0, p.length - 4).join(","), eI: nums[0], nI: nums[1], eC: nums[2], nC: nums[3] };
-  }
-  function parse(text) {
-    return text.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; }).map(parseLine);
-  }
+  function parse(text) { return T.parseText(text); }   // shared/refined-tsa.js
   function opts() {
     var adj = $("f-adj").value, profile = $("f-profile").value, pc = $("f-pc").value.trim();
     var o = { outcome: $("f-outcome").value, mc: Number($("f-mc").value), alpha: Number($("f-alpha").value), beta: Number($("f-beta").value),

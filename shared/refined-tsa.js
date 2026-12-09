@@ -189,9 +189,15 @@
       svpe = sum(D1) / (sum(R) * sum(S));
     } else {
       w = data.map(function (d, i) { return d.nI * d.nC / N[i]; });
-      var num = sum(data.map(function (d, i) { return (Math.pow(A[i] * B[i] * d.nI, 3) + Math.pow(C[i] * D[i] * d.nC, 3)) / Math.pow(d.nI * d.nC * N[i], 2); }));
-      var den = Math.pow(sum(data.map(function (d, i) { return d.nI * d.nC / N[i]; })), 2);
-      svpe = num / den;   // RTSA 0.2.2's RD variance expression, reproduced as written
+      var den = Math.pow(sum(data.map(function (d, i) { return d.nI * d.nC / N[i]; })), 2), num;
+      if (opts.profile === "rtsa") {
+        // RTSA 0.2.2's RD variance expression, reproduced as written for parity (it cubes the whole count product)
+        num = sum(data.map(function (d, i) { return (Math.pow(A[i] * B[i] * d.nI, 3) + Math.pow(C[i] * D[i] * d.nC, 3)) / Math.pow(d.nI * d.nC * N[i], 2); }));
+      } else {
+        // Greenland-Robins MH RD variance as metafor rma.mh: sum (a b n0^3 + c d n1^3) / (n1 n0 N^2) / (sum n1 n0 / N)^2
+        num = sum(data.map(function (d, i) { return (A[i] * B[i] * Math.pow(d.nC, 3) + C[i] * D[i] * Math.pow(d.nI, 3)) / (d.nI * d.nC * N[i] * N[i]); }));
+      }
+      svpe = num / den;
     }
     var pe = sum(data.map(function (d, i) { return d.te * w[i]; })) / sum(w);
     return { outcome: outcome, data: data, removed: removed, mhW: w, mhPe: pe, mhVar: svpe, nRows: rows.length };
@@ -692,13 +698,15 @@
         if (rows.some(function (r, i) { return r.order !== i + 1; })) notes0.push("RTSA conventions: the order column is not applied (RTSA 0.2.2 keeps the rows in data order); the allmeta conventions sort by it.");
       } else rows.sort(function (a, b) { return a.order - b.order || a._i - b._i; });
     }
-    var prep = metaPrepare(rows, { outcome: outcome, zeroAdj: opts.zeroAdj });
+    var prep = metaPrepare(rows, { outcome: outcome, zeroAdj: opts.zeroAdj, profile: profile });
     var notes = notes0;
+    if (outcome === "RD" && profile === "rtsa") notes.push("RTSA conventions: the Mantel-Haenszel RD variance is RTSA 0.2.2's expression, which overstates it; choose the allmeta conventions for the Greenland-Robins variance (metafor rma.mh).");
     if (prep.removed.length) notes.push("Removed (no events in both arms or all events): " + prep.removed.map(function (x) { return rows[x.index].study ?? ("study " + (x.index + 1)); }).join(", "));
     var syn = synthesize(prep, { re: re, profile: profile, conf: opts.conf });
     // participants: RTSA uses the original rows, minus the double-zero rows when some were removed
-    var dz = {}; prep.removed.forEach(function (x) { if (x.reason === "no events in either arm") dz[x.index] = true; });
-    var orgKept = rows.filter(function (r, i) { return !dz[i]; });
+    // Labels, participants and information times come from the rows actually analysed (prep.data), so a removed
+    // all-event study can no longer shift every later look by one (Codex #801).
+    var orgKept = prep.data.map(function (d) { return rows[d.index]; });
     var subjects = [], acc = 0;
     orgKept.forEach(function (r) { acc += r.nI + r.nC; subjects.push(acc); });
     var dataForPc = prep.removed.length ? prep.data : rows;
@@ -710,13 +718,18 @@
     var RIS, used = "fixed";
     if (opts.RIS != null) { RIS = opts.RIS; used = "locked"; }
     else {
-      var rf = risFixed({ outcome: outcome, mc: mc, pC: pC, alpha: alpha, beta: beta, side: side });
+      var p1 = null;
+      if (outcome === "RD") {   // intervention risk implied by the control risk and the minimal relevant difference
+        p1 = pC + mc;
+        if (!(p1 > 0 && p1 < 1)) throw RefusalError("the intervention-group risk implied by pC = " + pC + " and the risk difference " + mc + " is not a probability");
+      }
+      var rf = risFixed({ outcome: outcome, mc: mc, pC: pC, p1: p1, alpha: alpha, beta: beta, side: side });
       ris.NF_full = rf.NF; ris.NF = rf.NF - nObsAdj; ris.pI = rf.pI;
       if (syn.random && !fixed) {
         ris.D2 = profile === "allmeta" ? syn.D2 : syn.D2rtsa;
         ris.NR_D2_full = Math.ceil(rf.NF / (1 - ris.D2));
         ris.NR_I2_full = Math.ceil(rf.NF / (1 - syn.I2));
-        var mt = minTrial({ outcome: outcome, mc: mc, pC: pC, tau2: syn.tau2, varRandom: syn.random.var, alpha: alpha, beta: beta, side: side, profile: profile });
+        var mt = minTrial({ outcome: outcome, mc: mc, pC: pC, p1: p1, tau2: syn.tau2, varRandom: syn.random.var, alpha: alpha, beta: beta, side: side, profile: profile });
         ris.minTrial = mt;
         if (mt.refused) ris.NR_tau_full = null;
         else if (mt.warHet && !(mt.minTrial !== 0)) ris.NR_tau_full = null;
@@ -755,7 +768,7 @@
     // cumulative meta-analyses
     var cum = [];
     for (var j = 1; j <= prep.data.length; j++) {
-      var p2 = metaPrepare(prep.data.slice(0, j).map(function (d) { return { study: d.study, eI: d.eI, nI: d.nI, eC: d.eC, nC: d.nC }; }), { outcome: outcome, zeroAdj: opts.zeroAdj });
+      var p2 = metaPrepare(prep.data.slice(0, j).map(function (d) { return { study: d.study, eI: d.eI, nI: d.nI, eC: d.eC, nC: d.nC }; }), { outcome: outcome, zeroAdj: opts.zeroAdj, profile: profile });
       cum.push(synthesize(p2, { re: re, profile: profile, conf: opts.conf }));
     }
     var looks = cum.map(function (s, j) {
@@ -779,6 +792,14 @@
         upper: ab.upper[k], lower: ab.lower ? ab.lower[k] : null,
         futUpper: ab.futUpper ? ab.futUpper[k] : null, futLower: ab.futLower ? ab.futLower[k] : null, alphaCumSide: ab.alphaCumSide[k] };
     });
+    // One-sided tests are oriented toward the specified alternative: a reduction (ratio < 1, difference < 0) is tested
+    // with -z (Codex #801: a large benefit with z = -6.5 said "continue", harm triggered "efficacy").
+    // The RTSA profile keeps RTSA 0.2.2's upper-only one-sided test for parity, and says so.
+    var dir = (outcome === "RR" || outcome === "OR") ? (mc < 1 ? -1 : 1) : (mc < 0 ? -1 : 1);
+    if (profile === "rtsa" && side === 1) {
+      if (dir < 0) notes.push("RTSA conventions: the one-sided test is for an increase (z above the boundary), as in RTSA 0.2.2, although the minimal relevant effect is a reduction. Choose the allmeta conventions to test the specified reduction.");
+      dir = 1;
+    }
     var decided = null;
     bounds.forEach(function (bd) {
       if (bd.index === null) return;
@@ -792,9 +813,9 @@
       var d = "continue";
       if (decided) d = "after-stop";
       else {
-        var z = L.z;
-        if (side === 2 ? (z > bd.upper || z < -bd.upper) : z > bd.upper) d = "efficacy";
-        else if (bd.futUpper != null && (side === 2 ? (z > -bd.futUpper && z < bd.futUpper) : z < bd.futUpper)) d = "futility";
+        var z = L.z, zd = dir * z;
+        if (side === 2 ? (z > bd.upper || z < -bd.upper) : zd > bd.upper) d = "efficacy";
+        else if (bd.futUpper != null && (side === 2 ? (z > -bd.futUpper && z < bd.futUpper) : zd < bd.futUpper)) d = "futility";
         if (d !== "continue") decided = { look: bd.index, decision: d };
       }
       L.decision = d;
@@ -802,7 +823,7 @@
     var final = cum[cum.length - 1];
     return { profile: profile, outcome: outcome, convention: conv, re: re, RIS: RIS, risUsed: used, ris: ris, root: R,
       SMA_RIS: RIS * R, SMA_RIS_ceil: Math.ceil(RIS * R), design: des, bounds: bounds, looks: looks, meta: final, fixed: fixed,
-      decision: decided, notes: notes, removed: prep.removed, mc: mc, pC: pC };
+      decision: decided, notes: notes, removed: prep.removed, mc: mc, pC: pC, direction: side === 1 ? dir : null };
   }
 
   // ------------------------------------------------------------------ living update
@@ -810,7 +831,9 @@
   // boundaries. state = livingStart(rows, opts); state = livingAdd(state, row).
   function livingStart(rows, opts) {
     var first = analyse(rows, opts);
-    var lockedOpts = Object.assign({}, opts, { RIS: first.RIS, R: first.root });
+    // lock the design AND the effective model of the first analysis (fixed vs random), so adding a trial cannot
+    // change the historical estimates at earlier looks (Codex #801)
+    var lockedOpts = Object.assign({}, opts, { RIS: first.RIS, R: first.root, fixed: !!first.fixed });
     return { opts: lockedOpts, rows: rows.slice(), result: first, history: [first.bounds.filter(function (b) { return b.index !== null; })] };
   }
   function livingAdd(state, row) {
@@ -830,7 +853,21 @@
     return { opts: state.opts, rows: rows, result: res, history: state.history.concat([res.bounds.filter(function (b) { return b.index !== null; })]), frozenOverrides: changed };
   }
 
+  // Text input: label, events_T, n_T, events_C, n_C (the label may contain commas). A blank or non-numeric count is
+  // refused by row: a missing count is never read as 0 (Codex #801: "A, , 100, 20, 100" became 0 events).
+  function parseText(text) {
+    return String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l && l[0] !== "#"; }).map(function (line, i) {
+      var p = line.split(",").map(function (x) { return x.trim(); });
+      if (p.length < 5) throw new Error("row " + (i + 1) + ": expected label, events_T, n_T, events_C, n_C");
+      var raw = p.slice(p.length - 4);
+      if (raw.some(function (x) { return !/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(x); })) throw new Error("row " + (i + 1) + ": the four counts must be numbers (got " + raw.join(", ") + "); a missing count is not read as 0");
+      var nums = raw.map(Number);
+      return { study: p.slice(0, p.length - 4).join(","), eI: nums[0], nI: nums[1], eC: nums[2], nC: nums[3] };
+    });
+  }
+
   var api = {
+    parseText: parseText,
     qnorm: qnorm, pnorm: pnorm, pnormUpper: pnormUpper, qt: qt, ptUpper: ptUpper,
     metaPrepare: metaPrepare, synthesize: synthesize, tau2DL: tau2DL, tau2PM: tau2PM, tau2REML: tau2REML,
     risFixed: risFixed, minTrial: minTrial, spendCum: spendCum, alphaSide: alphaSide,
