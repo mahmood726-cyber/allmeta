@@ -154,6 +154,48 @@
 
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
+    <section id="alm-regtest" class="panel" aria-labelledby="rtv-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-regtest .rtv-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-regtest button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-regtest button.primary { background:var(--accent); color:#fff; }
+        #alm-regtest button:focus-visible, #alm-regtest select:focus-visible, #alm-regtest input:focus-visible, #alm-regtest textarea:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-regtest button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-regtest textarea { min-height:3rem; }
+        #alm-regtest [hidden] { display:none; }
+        #alm-regtest table { font-size:0.85rem; }
+        #alm-regtest tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; }
+        #alm-regtest pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; }
+      </style>
+      <h2 id="rtv-title">Regression and rank tests with every metafor option (<code>regtest</code>, <code>ranktest</code>)</h2>
+      <p id="rtv-help">Optional. The table above has two fixed regression tests: Egger is <code>regtest(model = "lm", predictor = "sei")</code> and Thompson&ndash;Sharp is <code>regtest(model = "rma", predictor = "sei")</code> with a REML &tau;&sup2; and a z test. Here you choose every option of <code>metafor::regtest()</code>: the model, the predictor (standard error, variance, sample size, its inverse, square root or inverse square root), the &tau;&sup2; estimator and the test of the meta-regression. You also get the limit estimate (the fitted effect where the predictor is 0) with its 95% CI, and <code>ranktest()</code> with the exact or the normal-approximation p-value. Same studies as the table above. Matched to metafor 4.8-0 (<code>hub/shared/tests/unit/b3-regtest-variants.test.mjs</code>).</p>
+      <div class="rtv-controls">
+        <label for="rtv-model">Model
+          <select id="rtv-model" aria-describedby="rtv-help"><option value="rma" selected>Meta-regression (model = "rma")</option><option value="lm">Weighted regression (model = "lm")</option></select></label>
+        <label for="rtv-pred">Predictor
+          <select id="rtv-pred"><option value="sei" selected>Standard error (sei)</option><option value="vi">Sampling variance (vi)</option><option value="ni">Sample size (ni)</option><option value="ninv">1 / sample size (ninv)</option><option value="sqrtni">&radic;sample size (sqrtni)</option><option value="sqrtninv">1 / &radic;sample size (sqrtninv)</option></select></label>
+        <label for="rtv-method">&tau;&sup2; estimator (model = "rma")
+          <select id="rtv-method"><option value="REML" selected>REML (rma default)</option><option value="FE">Fixed effect (FE)</option><option value="DL">DerSimonian&ndash;Laird (DL)</option><option value="HE">Hedges (HE)</option><option value="HS">Hunter&ndash;Schmidt (HS)</option><option value="HSk">Hunter&ndash;Schmidt, small-sample (HSk)</option><option value="SJ">Sidik&ndash;Jonkman (SJ)</option><option value="ML">Maximum likelihood (ML)</option><option value="EB">Empirical Bayes (EB)</option><option value="PM">Paule&ndash;Mandel (PM)</option></select></label>
+        <label for="rtv-test">Test (model = "rma")
+          <select id="rtv-test"><option value="z" selected>z (rma default)</option><option value="t">t</option><option value="knha">Knapp&ndash;Hartung (knha)</option><option value="adhoc">Knapp&ndash;Hartung, ad hoc (adhoc)</option></select></label>
+        <label for="rtv-exact" style="display:flex;gap:0.4rem;align-items:center"><input type="checkbox" id="rtv-exact" checked> Exact rank test p-value (ranktest default; not available with ties)</label>
+      </div>
+      <label id="rtv-ni-wrap" for="rtv-ni" hidden>Sample sizes, one per study in the order of the studies above
+        <textarea id="rtv-ni" spellcheck="false" placeholder="e.g. 120, 85, 240, 60, 150"></textarea></label>
+      <p id="rtv-ni-binary" hidden>Two-by-two input: the sample size of each study is n1 + n2, as <code>escalc()</code> stores it.</p>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.5rem 0">
+        <button type="button" id="rtv-run" class="primary">Run regression and rank tests</button>
+        <button type="button" id="rtv-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="rtv-status" role="status" aria-live="polite">Not calculated.</p>
+      <p id="rtv-note" role="note"></p>
+      <table aria-labelledby="rtv-title">
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+        <tbody id="rtv-body"></tbody>
+      </table>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same tests:</p>
+      <pre id="rtv-rcall" aria-label="R code for these tests"></pre>
+    </section>
     <section id="alm-plus" class="panel" aria-labelledby="plus-title" style="grid-column:1/-1;min-width:0">
       <style>
         #alm-plus .plus-actions { display:flex; gap:0.5rem; flex-wrap:wrap; margin:0.5rem 0; }
@@ -1161,6 +1203,8 @@
 <div id="alm-validate"></div>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="regtest-variants.js"></script>
+<script src="regtest-variants-ui.js"></script>
 <script src="plus-engine.js"></script>
 <script src="plus-ui.js"></script>
 <script src="validate/plus-compare.js"></script>
