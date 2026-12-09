@@ -105,38 +105,87 @@
       hNext: 0
     };
 
-    // Per-subset fit, written out once and used by every pass so all passes do identical arithmetic.
-    // mode 0 = main accumulation pass, mode 1 = quantile collection pass.
     var Lsw = LT.sw, Lswy = LT.swy, Lswy2 = LT.swy2, Lsw2 = LT.sw2, Lswya = LT.swya, Lcnt = LT.cnt, Lsize = LT.size;
     var Hsw = HT.sw, Hswy = HT.swy, Hswy2 = HT.swy2, Hsw2 = HT.sw2, Hswya = HT.swya, Hcnt = HT.cnt;
     var out = new Float64Array(4);
-    // Compensated dot product (Dekker TwoProduct + Neumaier sum) over the selected
-    // studies: sum of w(j) * (y(j) - centre), taken as w*y - w*centre, with the rounding error of each product and each
-    // addition carried, so effects that cancel (1e14, -1e14, 1) still pool exactly.
+    var slotE = null, slotI = null, bufE = null, bufI = null, fillE = null, fillI = null;
+    // ---- Exact-subset fallback: one compensated two-pass fit about the subset's own mean ----
+    // Used whenever the fast table sums may have lost four or more digits (or are not finite).
+    // Weights are scaled by the smallest selected variance so none overflows; the mean is kept
+    // as a double-double (hi + lo), residuals y - mean are formed with TwoSum, and every sum
+    // carries its rounding error (Dekker TwoProduct + Neumaier). Q, the DL moment and the
+    // random-effects mean all come from these residuals, never from differences of large sums.
     var accS = 0, accC = 0;
     function accAdd(x) { var t = accS + x; accC += Math.abs(accS) >= Math.abs(x) ? (accS - t) + x : (x - t) + accS; accS = t; }
-    function accProd(a, b) {
-      var p = a * b; accAdd(p);
-      if (!Number.isFinite(p) || Math.abs(a) > 1e290 || Math.abs(b) > 1e290) return;
+    function twoProdErr(a, b, p) {
+      if (!Number.isFinite(p) || Math.abs(a) > 1e290 || Math.abs(b) > 1e290) return 0;
       var ta = 134217729 * a, ah = ta - (ta - a), al = a - ah, tb = 134217729 * b, bh = tb - (tb - b), bl = b - bh;
-      accAdd(((ah * bh - p) + ah * bl + al * bh) + al * bl);
+      return ((ah * bh - p) + ah * bl + al * bh) + al * bl;
     }
-    function accDot(L, H, wOf, centre) {
-      var bits, t, j, u; accS = 0; accC = 0;
-      bits = L;
-      while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = wOf(j); accProd(u, y[j]); accProd(-u, centre); bits ^= t; }
-      bits = H;
-      while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = wOf(j); accProd(u, y[j]); accProd(-u, centre); bits ^= t; }
-      return accS + accC;
+    function accProd(a, b) { var p = a * b; accAdd(p); accAdd(twoProdErr(a, b, p)); }
+    var sIdx = new Int32Array(MAX_K), sW = new Float64Array(MAX_K), sR = new Float64Array(MAX_K), sO = new Float64Array(MAX_K);
+    function gather(H, L) {
+      var n = 0, bits, t;
+      bits = L; while (bits) { t = bits & -bits; sIdx[n++] = 31 - Math.clz32(t); bits ^= t; }
+      bits = H; while (bits) { t = bits & -bits; sIdx[n++] = m + 31 - Math.clz32(t); bits ^= t; }
+      return n;
     }
-    function feW(j) { return elems[j].w; }
-    // Weighted mean sum(w y)/b from the compensated sum, refined once about itself.
-    function accMean(L, H, wOf, b) {
-      var mu = accDot(L, H, wOf, 0) / b;
-      if (Number.isFinite(mu)) mu += accDot(L, H, wOf, mu) / b;
-      return mu;
+    // y - (hi + lo), exactly rounded once.
+    // TwoSum: y - hi = rA + rE exactly; the residual about (hi, lo) is rA + (rE - lo).
+    var rA = 0, rE = 0;
+    function residParts(yj, hi, lo) { var a = yj - hi, bb = a - yj; rA = a; rE = ((yj - (a - bb)) + (-hi - bb)) - lo; }
+    function resid(yj, hi, lo) { residParts(yj, hi, lo); return rA + rE; }
+    // Double-double weighted mean of the gathered studies with weights sW; writes mean to ddHi/ddLo.
+    var ddHi = 0, ddLo = 0;
+    function ddMean(n) {
+      var i, W;
+      accS = 0; accC = 0; for (i = 0; i < n; i++) accAdd(sW[i]); W = accS + accC;
+      accS = 0; accC = 0; for (i = 0; i < n; i++) accProd(sW[i], y[sIdx[i]]);
+      var hi = accS + accC, lo = accC - (hi - accS);
+      var q = hi / W, p = q * W;
+      ddHi = q; ddLo = ((hi - p) - twoProdErr(q, W, p) + lo) / W;
+      if (!Number.isFinite(ddLo)) ddLo = 0;
+      for (var pass = 0; pass < 2; pass++) {   // refine about the residuals themselves
+        accS = 0; accC = 0;
+        for (i = 0; i < n; i++) { residParts(y[sIdx[i]], ddHi, ddLo); accProd(sW[i], rA); accProd(sW[i], rE); }
+        var d = (accS + accC) / W;
+        if (!Number.isFinite(d)) break;
+        var s2 = ddHi + (ddLo + d); ddLo = (ddLo + d) - (s2 - ddHi); ddHi = s2;
+      }
     }
-    var slotE = null, slotI = null, bufE = null, bufI = null, fillE = null, fillI = null;
+    // sum_i w_i * (sum_{j != i} w_j): all terms non-negative (prefix/suffix sums, no cancellation).
+    function othersMoment(n) {
+      var i, run = 0;
+      for (i = 0; i < n; i++) { sO[i] = run; run += sW[i]; }
+      run = 0;
+      var tot = 0;
+      for (i = n - 1; i >= 0; i--) { tot += sW[i] * (sO[i] + run); run += sW[i]; }
+      return tot;
+    }
+    function robustFit(H, L) {
+      var n = gather(H, L), i, vmin = Infinity;
+      for (i = 0; i < n; i++) if (v[sIdx[i]] < vmin) vmin = v[sIdx[i]];
+      for (i = 0; i < n; i++) sW[i] = vmin / v[sIdx[i]];
+      ddMean(n);
+      var est = ddHi + ddLo, Ws = 0, Qs = 0;
+      for (i = 0; i < n; i++) { sR[i] = resid(y[sIdx[i]], ddHi, ddLo); Qs += sW[i] * sR[i] * sR[i]; Ws += sW[i]; }
+      var Q = Qs / vmin, df = n - 1;
+      var I2 = (df > 0 && Q > df) ? (Number.isFinite(Q) ? 100 * (Q - df) / Q : 100) : 0;
+      var tau2 = 0;
+      if (isDL && df > 0) {
+        var C = othersMoment(n) / Ws / vmin;   // sum w - sum w^2 / sum w
+        tau2 = (Q - df) / C;
+        if (tau2 > 0 && Number.isFinite(tau2)) {
+          var s0 = vmin + tau2;
+          for (i = 0; i < n; i++) sW[i] = s0 / (v[sIdx[i]] + tau2);
+          ddMean(n);
+          if (Number.isFinite(ddHi + ddLo)) est = ddHi + ddLo;
+        } else if (!(tau2 > 0)) tau2 = 0;
+      }
+      out[0] = est; out[1] = I2; out[2] = Q; out[3] = tau2;
+    }
+
+    // Per-subset fit, written out once and used by every pass so all passes do identical arithmetic.
     function fitOne(H, L) {
       var sw = Hsw[H] + Lsw[L], swy = Hswy[H] + Lswy[L], swy2 = Hswy2[H] + Lswy2[L];
       var n = Hcnt[H] + Lcnt[L];
@@ -147,37 +196,15 @@
       }
       var muc = swy / sw;
       var Q = swy2 - swy * muc;
-      var est = c + muc, centre = c, bits, t, j, u;
-      // Recompute before clamping: an excluded remote study can erase Q, or the
-      // estimate when c is added back. Avoid losing four or more decimal digits
-      // in either subtraction, leaving headroom for the at-most-30-study sums.
-      // The effects can also cancel inside swy itself (1e17, 2, -1e17 about c = 0),
-      // which neither test above sees: compare swy with the sum of its |terms|.
+      var est = c + muc, bits, t, j, u;
+      // The fast path loses digits when Q cancels in swy2 - swy*muc, when the estimate
+      // cancels against c, or when the effects cancel inside swy itself (1e17, 2, -1e17
+      // about c = 0). Any of these, or a nonfinite sum, sends the subset to robustFit.
       var swya = Hswya[H] + Lswya[L];
-      var local = (swy2 > 0 && Q <= 1e-4 * swy2) ||
-        Math.abs(est) < 1e-4 * (Math.abs(c) + Math.abs(muc)) ||
-        Math.abs(swy) < 1e-4 * swya;
-      if (local) {
-        // Centre on the highest-weight selected study: a negligible-weight remote
-        // centre would put the same cancellation back into centre + muc.
-        var wMax = -1;
-        bits = L;
-        while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); if (elems[j].w > wMax) { wMax = elems[j].w; centre = y[j]; } bits ^= t; }
-        bits = H;
-        while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); if (elems[j].w > wMax) { wMax = elems[j].w; centre = y[j]; } bits ^= t; }
-        // The selected effects can themselves cancel (1e14, -1e14, 1), and then
-        // centre + sum(w(y - centre))/sw loses the digits again. Pool with a
-        // compensated dot product, refine once about the result, and recentre on
-        // the estimate so Q and the DL step below take differences from it.
-        est = accMean(L, H, feW, sw);
-        if (!Number.isFinite(est)) est = centre + accDot(L, H, feW, centre) / sw;
-        else centre = est;
-        muc = est - centre;
-        Q = 0;
-        bits = L;
-        while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = (y[j] - centre) - muc; Q += elems[j].w * u * u; bits ^= t; }
-        bits = H;
-        while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = (y[j] - centre) - muc; Q += elems[j].w * u * u; bits ^= t; }
+      if (!(Number.isFinite(Q) && Number.isFinite(est)) || (swy2 > 0 && Q <= 1e-4 * swy2) ||
+          Math.abs(est) < 1e-4 * (Math.abs(c) + Math.abs(muc)) || Math.abs(swy) < 1e-4 * swya) {
+        robustFit(H, L);
+        return;
       }
       if (Q < 0) Q = 0;
       var df = n - 1;
@@ -187,18 +214,16 @@
         var sw2 = Hsw2[H] + Lsw2[L];
         tau2 = (Q - df) / (sw - sw2 / sw);
         if (tau2 > 0) {
-          var a = 0, b = 0;
+          var a = 0, b = 0, aa = 0;
           bits = L;
-          while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * (local ? y[j] - centre : yc[j]); b += u; bits ^= t; }
+          while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * yc[j]; aa += u * Math.abs(yc[j]); b += u; bits ^= t; }
           bits = H;
-          while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * (local ? y[j] - centre : yc[j]); b += u; bits ^= t; }
-          est = centre + a / b;
-          // The random-effects weights can cancel too (7e14, -7e14): pool them with the
-          // compensated sum whenever the shortcut lost four or more digits.
-          if (local || Math.abs(est) < 1e-4 * (Math.abs(centre) + Math.abs(a / b))) {
-            var reMu = accMean(L, H, function (j) { return 1 / (v[j] + tau2); }, b);
-            if (Number.isFinite(reMu)) est = reMu;
-          }
+          while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * yc[j]; aa += u * Math.abs(yc[j]); b += u; bits ^= t; }
+          est = c + a / b;
+          // The random-effects weights can cancel too (7e14, -7e14), and a weight
+          // moment sw - sw2/sw that cancels makes tau2 unreliable: refit exactly.
+          if (!Number.isFinite(est) || Math.abs(est) < 1e-4 * (Math.abs(c) + Math.abs(a / b)) || Math.abs(a) < 1e-4 * aa ||
+              (sw - sw2 / sw) <= 1e-4 * sw) { robustFit(H, L); return; }
         } else tau2 = 0;
       }
       out[0] = est; out[1] = I2; out[2] = Q; out[3] = tau2;

@@ -97,3 +97,18 @@ test('A10 review round 2: cancellation inside swy and in the DL weights',()=>{
   const dl=E.createEngine([7e14,-7e14,7e20],[1,3,1],'DL').fit(3);
   assert.ok(Math.abs(dl[0])<=1e-14,`DL ${dl[0]}`);
 });
+test('A10 review round 3: compensated two-pass fit about the subset mean',()=>{
+  // Q of studies 1e16 and 1e16+2 (vi 1) is 2; the mean 1e16+1 is not a double, so Q was 4.
+  const a=E.createEngine([1e16,1e16+2,1e16+1000],[1,1,1],'DL').fit(3);
+  assert.equal(a[2],2);assert.equal(a[1],50);assert.equal(a[3],1);
+  // DL with tau2 ~5e33: equal weights to double precision, so (1e17 - 1e17 + 1)/3. It gave 5/9.
+  const b=E.createEngine([1e17,-1e17,1],[10,1,1],'DL').fit(7);
+  assert.ok(Math.abs(b[0]-1/3)<=1e-15,`DL ${b[0]}`);
+  // Tiny variances: never NaN. A variance whose square weight overflows is refused up front.
+  for(const s of [1e-75,1e-60]){const r=E.createEngine([1e10,1e10,1e10+1],[s,s,1],'DL').fit(3);assert.deepEqual(Array.from(r),[1e10,0,0,0]);}
+  assert.throws(()=>E.createEngine([1e10,1e10,1e10+1],[1e-150,1e-150,1],'DL'),/representable/);
+  // Earlier rounds still hold.
+  assert.equal(E.createEngine([1e14,-1e14,1,1e5],[1,1,1,1],'FE').fit(7)[0],1/3);
+  assert.ok(Math.abs(E.createEngine([1e17,2,-1e17],[1,0.5,1],'FE').fit(7)[0]-4/3)<=4e-16);
+  assert.ok(Math.abs(E.createEngine([7e14,-7e14,7e20],[1,3,1],'DL').fit(3)[0])<=1e-14);
+});
