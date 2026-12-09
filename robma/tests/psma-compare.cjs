@@ -51,11 +51,17 @@ function mlChecks(E, D) {
     checks.push({ dataset: D.name, what: `ML ${wf.id} logLik at metafor MLE`, app: llAt, ref: R.logLik, diff: Math.abs(llAt - R.logLik), tol: TOL.mlLogLik, pass: Math.abs(llAt - R.logLik) <= TOL.mlLogLik });
     if (app.refused) { checks.push({ dataset: D.name, what: `ML ${wf.id} fit`, pass: false, app: "refused: " + app.reason }); return; }
     checks.push({ dataset: D.name, what: `ML ${wf.id} max logLik >= metafor`, app: app.logLik, ref: R.logLik, diff: R.logLik - app.logLik, pass: app.logLik >= R.logLik - TOL.mlLogLik });
-    checks.push({ dataset: D.name, what: `ML ${wf.id} mu`, app: app.mu, ref: R.mu, diff: Math.abs(app.mu - R.mu), tol: TOL.mlEst, pass: Math.abs(app.mu - R.mu) <= TOL.mlEst });
-    checks.push({ dataset: D.name, what: `ML ${wf.id} tau2`, app: app.tau2, ref: R.tau2, diff: Math.abs(app.tau2 - R.tau2), tol: TOL.mlEst, pass: Math.abs(app.tau2 - R.tau2) <= TOL.mlEst });
+    // The app's fit has a strictly higher likelihood than metafor's (same likelihood, checked above): metafor stopped
+    // at a local maximum, so differing estimates are an R limitation, reported and not scored (multi-start, Codex #800).
+    const localR = app.logLik > R.logLik + 1e-6 && Math.abs(llAt - R.logLik) <= TOL.mlLogLik;
+    const est = (c) => (localR && !c.pass ? Object.assign(c, { cls: "R local maximum", note: `app logLik ${app.logLik} > metafor ${R.logLik}` }) : c);
+    const push0 = checks.push.bind(checks);
+    const pushEst = (c) => push0(est(c));
+    pushEst({ dataset: D.name, what: `ML ${wf.id} mu`, app: app.mu, ref: R.mu, diff: Math.abs(app.mu - R.mu), tol: TOL.mlEst, pass: Math.abs(app.mu - R.mu) <= TOL.mlEst });
+    pushEst({ dataset: D.name, what: `ML ${wf.id} tau2`, app: app.tau2, ref: R.tau2, diff: Math.abs(app.tau2 - R.tau2), tol: TOL.mlEst, pass: Math.abs(app.tau2 - R.tau2) <= TOL.mlEst });
     for (let j = 1; j < delta.length; j++) {
       const rel = Math.abs(app.delta[j] - delta[j]) / Math.max(Math.abs(delta[j]), 1e-12);
-      checks.push({ dataset: D.name, what: `ML ${wf.id} weight ${j + 1}`, app: app.delta[j], ref: delta[j], diff: rel, tol: TOL.mlDelta, pass: rel <= TOL.mlDelta });
+      pushEst({ dataset: D.name, what: `ML ${wf.id} weight ${j + 1}`, app: app.delta[j], ref: delta[j], diff: rel, tol: TOL.mlDelta, pass: rel <= TOL.mlDelta });
     }
   });
   return checks;

@@ -43,6 +43,7 @@ for (const D of fx.datasets) {
     // metafor errors (class "R limitation") have nothing to compare with; the app result there must still be a
     // refusal or a finite converged fit
     for (const c of checks.filter(c => c.cls === "R limitation")) assert.match(String(c.app), /^refused: |converged true$/);
-    assert.deepEqual(checks.filter(c => !c.pass && c.cls !== "R limitation").map(c => `${c.what}: app ${c.app} ref ${c.ref} diff ${c.diff}`), []);
+    // "R local maximum": the app fit has a strictly higher likelihood than metafor's (see psma-compare.cjs)
+    assert.deepEqual(checks.filter(c => !c.pass && c.cls !== "R limitation" && c.cls !== "R local maximum").map(c => `${c.what}: app ${c.app} ref ${c.ref} diff ${c.diff}`), []);
   });
 }

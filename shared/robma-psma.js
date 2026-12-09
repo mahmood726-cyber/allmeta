@@ -183,6 +183,23 @@
     return { l: -c - 0.5 * k * LN2PI - 0.5 * Math.log(muSD * muSD * A) - 0.5 * q, m: m, v: 1 / A };
   }
 
+  // Phi(a) - Phi(b), a >= b, without cancellation: use upper tails when both arguments are positive.
+  function _pdiff(a, b) { return b > 0 ? pnorm(-b) - pnorm(-a) : pnorm(a) - pnorm(b); }
+  // P(observation in interval j) for a weight function, j = 0 the most significant (thresholds c_0 > c_1 > ...).
+  function _intervalProbs(mu, s, se, thr, sides) {
+    var J = thr.length + 1, P = new Array(J), m, cHi, cLo;
+    for (m = 0; m < J; m++) {
+      cHi = m === 0 ? Infinity : se * thr[m - 1];          // upper end of |z| / z for interval m
+      cLo = m === J - 1 ? (sides === 2 ? 0 : -Infinity) : se * thr[m];
+      if (sides === 2) {
+        // c_lo < |Y| < c_hi: (c_lo, c_hi) and (-c_hi, -c_lo)
+        P[m] = _pdiff((cHi - mu) / s, (cLo - mu) / s) + _pdiff((-cLo - mu) / s, (-cHi - mu) / s);
+        if (m === J - 1) P[m] = _pdiff((cHi - mu) / s, (-cHi - mu) / s);
+      } else P[m] = _pdiff((cHi - mu) / s, (cLo - mu) / s);
+    }
+    return P;
+  }
+
   // Log-likelihood of a weight-function model at (mu, tau2, logOmega[]), logOmega[0] = 0.
   // A_i = omega_last + sum_m (omega_m - omega_{m+1}) S_m with S_m = P(z beyond threshold m): every term is
   // non-negative when omega is non-increasing, so no cancellation (the Bayesian models). For general
@@ -200,7 +217,12 @@
       }
       var A;
       if (mono) { A = om[J - 1]; for (m = 0; m < J - 1; m++) A += (om[m] - om[m + 1]) * S[m]; }
-      else { A = om[0] * S[0]; for (m = 1; m < J - 1; m++) A += om[m] * (S[m] - S[m - 1]); A += om[J - 1] * (1 - S[J - 2]); }
+      else {
+        // interval probabilities straight from normal tails, never as 1 - S or S[m] - S[m-1]: those cancel to 0
+        // for small s, and a huge weight times a lost probability gave logLik +388 instead of -2112 (Codex #800)
+        var P = _intervalProbs(mu, s, sei[i], thr, sides);
+        A = 0; for (m = 0; m < J; m++) A += om[m] * P[m];
+      }
       if (!(A > 0)) return -Infinity;
       ll -= Math.log(A);
     }
@@ -574,15 +596,27 @@
       for (var m = 1; m < J; m++) lo.push(x[p++]);
       return _logLikWF(yi, vi, sei, idx, thr, wf.sides, mu, tau2, lo);
     }
-    var x0 = [wmean]; for (var m = 1; m < J; m++) x0.push(0);
-    var fe = maximize(function (x) { return llFree(x, false); }, x0);
-    var re = maximize(function (x) { return llFree(x, true); }, [x0[0], Math.log(0.1)].concat(x0.slice(1)));
-    var best, tau2;
-    if (re.ok && re.f > fe.f + 1e-9 && Math.exp(2 * re.x[1]) > 1e-12) { best = re; tau2 = Math.exp(2 * re.x[1]); }
-    else { best = fe; tau2 = 0; }
-    if (!best.ok && !(fe.ok || re.ok)) return { refused: true, counts: counts, reason: "the likelihood maximisation did not converge" };
-    var delta = [1]; for (m = 1; m < J; m++) delta.push(Math.exp(best.x[best === re ? m + 1 : m]));
-    return { refused: false, counts: counts, mu: best.x[0], tau2: tau2, delta: delta, logLik: best.f, converged: best.ok };
+    // Several starts (mu, tau, log-weights): the likelihood can have local maxima, and one start missed a better
+    // admissible fit (Codex #800). Only converged candidates are compared; the best of them is reported.
+    var ys = yi.slice().sort(function (a, b) { return a - b; }), sdY = 0;
+    for (i = 0; i < yi.length; i++) sdY += (yi[i] - wmean) * (yi[i] - wmean); sdY = Math.sqrt(sdY / Math.max(1, yi.length - 1));
+    var muStarts = [wmean, ys[0], ys[ys.length - 1], ys[Math.floor(ys.length / 2)], 0];
+    var tauStarts = [0.1, Math.max(sdY, 1e-3), 0.01 + 0.5 * sdY], dStarts = [0, -1, -3];
+    var cands = [];
+    muStarts.forEach(function (mu0) { dStarts.forEach(function (d0) {
+      var base = [mu0]; for (var m = 1; m < J; m++) base.push(d0);
+      var fe = maximize(function (x) { return llFree(x, false); }, base);
+      if (fe.ok) cands.push({ f: fe.f, mu: fe.x[0], tau2: 0, ld: fe.x.slice(1) });
+      tauStarts.forEach(function (t0) {
+        var re = maximize(function (x) { return llFree(x, true); }, [mu0, Math.log(t0)].concat(base.slice(1)));
+        if (re.ok) cands.push({ f: re.f, mu: re.x[0], tau2: Math.exp(2 * re.x[1]), ld: re.x.slice(2) });
+      });
+    }); });
+    if (!cands.length) return { refused: true, counts: counts, reason: "the likelihood maximisation did not converge from any start" };
+    var best = cands.reduce(function (a, b) { return b.f > a.f + 1e-12 ? b : a; });
+    var tau2 = best.tau2 > 1e-12 ? best.tau2 : 0;
+    var delta = [1]; for (var mm = 0; mm < J - 1; mm++) delta.push(Math.exp(best.ld[mm]));
+    return { refused: false, counts: counts, mu: best.mu, tau2: tau2, delta: delta, logLik: best.f, converged: true, starts: cands.length };
   }
   // Fixed-effect PET / PEESE fitted by maximising the normal likelihood y_i ~ N(b0 + b1 x_i, se_i^2) with
   // x = se (PET) or se^2 (PEESE): its maximiser is the classic weighted least-squares fit.
