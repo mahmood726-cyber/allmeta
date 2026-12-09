@@ -128,3 +128,17 @@ for (const s of RREF.sets) {
     for (let j = 0; j < 3; j++) rel(inf.het.Q[j], s.Q[j], 1e-12, `Q[${j}]`);
   });
 }
+
+// ---- Codex round on #810 -----------------------------------------------------------------
+test('Codex #810: a null outcome is refused before unit standardisation (it was fitted as 0)', () => {
+  const S = [[1e-8, 0], [0, 1e-8]];
+  for (const y of [[null, 0], [0, undefined], [NaN, 0], ['', 0]])
+    assert.throws(() => E.fit([{ y, S }, { y: [1e-4, 0], S }]), /Outcomes must be finite/, JSON.stringify(y));
+  assert.throws(() => E.fit([{ y: [0, 0], S: [[null, 0], [0, 1e-8]] }, { y: [1e-4, 0], S }]), /Outcomes must be finite/);
+});
+test('Codex #810: exported R scripts avoid prod(diag(G)) and log(det(V)), which overflow at a 1e100 scale', () => {
+  // In R, prod(diag(G)) with variances 1e200 is Inf (rho 0) and det(V) is Inf (logLik -Inf).
+  const src = [require('fs').readFileSync(require.resolve('../inference.js'), 'utf8'), require('fs').readFileSync(require.resolve('../estimators.js'), 'utf8')].join('\n');
+  assert.doesNotMatch(src, /prod\(diag\(/); assert.doesNotMatch(src, /log\(det\(/);
+  assert.match(src, /sqrt\(G\[1, 1\]\) \* sqrt\(G\[2, 2\]\)/); assert.match(src, /determinant\(V, logarithm = TRUE\)\$modulus/);
+});

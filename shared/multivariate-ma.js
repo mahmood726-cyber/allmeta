@@ -279,6 +279,12 @@
     }
     var k = studies.length, m = studies[0].y && studies[0].y.length, i, a, b;
     if (!m) throw new Error("Outcomes must be finite and covariance matrices conformable.");
+    // Validate before standardising: a null outcome divided by c is 0, which the standardised fit
+    // then accepted (y [null, 0] fit as 0; Codex #810). Positive definiteness is checked after it.
+    studies.forEach(function (s) {
+      if (!s || !Array.isArray(s.y) || s.y.length !== m || !s.y.every(Number.isFinite) || !Array.isArray(s.S) || s.S.length !== m ||
+          !s.S.every(function (r) { return Array.isArray(r) && r.length === m && r.every(Number.isFinite); })) throw new Error("Outcomes must be finite and covariance matrices conformable.");
+    });
     if (!opts._standardised) {
       var unit = _unitScale(studies, m);
       if (unit) return _fitStandardised(studies, opts, unit, m);

@@ -133,7 +133,7 @@
       "fe <- mvmeta(Y ~ 1, S = S, method = \"fixed\")",
       "print(summary(fe, ci.level = level / 100))          # common-effect fit",
       "sm <- summary(mixmeta(Y, Svech, method = \"fixed\")); print(sm$qstat[c(\"Q\", \"df\", \"pvalue\")]); print(sm$i2stat)",
-      "rho <- if (all(diag(G) > 0)) G[1, 2] / sqrt(prod(diag(G))) else 0",
+      "rho <- if (all(diag(G) > 0)) G[1, 2] / (sqrt(G[1, 1]) * sqrt(G[2, 2])) else 0",
       "long <- data.frame(study = rep(seq_len(k), each = 2), outcome = factor(rep(c(\"o1\", \"o2\"), k)), yi = as.vector(t(Y)))",
       "V <- bldiag(S)",
       "m1 <- rma.mv(yi, V, mods = ~ outcome - 1, random = ~ outcome | study, struct = \"UN\", data = long, tau2 = diag(G), rho = rho, level = level)",

@@ -374,7 +374,7 @@
       "  list(means = fg, obj = o)",
       "}",
       "mlLogLik <- function(G) { mu <- as.numeric(coef(at_G(G)$means))",
-      "  sum(sapply(seq_len(k), function(i) { V <- S[[i]] + G; r <- Y[i, ] - mu; -0.5 * (log(det(V)) + drop(crossprod(r, solve(V, r)))) - log(2 * pi) })) }",
+      "  sum(sapply(seq_len(k), function(i) { V <- S[[i]] + G; r <- Y[i, ] - mu; -0.5 * (as.numeric(determinant(V, logarithm = TRUE)$modulus) + drop(crossprod(r, solve(V, r)))) - log(2 * pi) })) }",
       "fits <- list(REML = at_G(G_REML), ML = if (!is.null(G_ML)) at_G(G_ML),",
       "             MM = list(obj = mvmeta(Y ~ 1, S = S, method = \"mm\")), VC = list(obj = mvmeta(Y ~ 1, S = S, method = \"vc\")))",
       result.unitScale ? "# NOTE: at this data scale the page fitted ML with outcome j divided by c_j = " + result.unitScale.map(num).join(", ") +
@@ -388,7 +388,7 @@
       "  mx <- mixmeta(Y, Svech, method = \"reml\"); mx$Psi <- o$Psi; mx$coefficients[] <- as.numeric(coef(o))",
       "  print(mixmeta::blup(mx, type = \"residual\", se = TRUE))  # random-effect deviations",
       "}",
-      "rho <- if (all(diag(G_REML) > 0)) max(-1, min(1, G_REML[1, 2] / sqrt(prod(diag(G_REML))))) else 0",
+      "rho <- if (all(diag(G_REML) > 0)) max(-1, min(1, G_REML[1, 2] / (sqrt(G_REML[1, 1]) * sqrt(G_REML[2, 2])))) else 0",
       "long <- data.frame(study = rep(seq_len(k), each = 2), outcome = factor(rep(c(\"o1\", \"o2\"), k)), yi = as.vector(t(Y)))",
       "r1 <- rma.mv(yi, bldiag(S), mods = ~ outcome - 1, random = ~ outcome | study, struct = \"UN\", data = long, tau2 = diag(G_REML), rho = rho)",
       "print(cbind(raw = residuals(r1, type = \"response\"), pearson = residuals(r1, type = \"pearson\")))",
