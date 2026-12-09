@@ -124,5 +124,15 @@ check('M2 changing the direction mid-run does not change the power curve', () =>
   assert.ok(full, 'power curve did not finish');
   assert.strictEqual(mixed, full);
 });
+check('M3 the power curve follows the direction it started with, both ways', () => {
+  const curve = (start, change) => midRun('continuous', { ocDirection: start }, change, 'runPowerCurve').sandbox.__curve;
+  const lower = curve('lower', {}), higher = curve('higher', {});
+  assert.ok(lower && higher, 'power curve did not finish');
+  assert.notStrictEqual(higher, lower, 'higher-is-better curve equals the lower-is-better curve');
+  const hi = higher.split(',').map(Number);
+  assert.ok(hi[0] < 5 && hi[hi.length - 1] > 95, 'higher is better: power should rise with the effect: ' + higher);
+  assert.strictEqual(curve('higher', { ocDirection: 'lower' }), higher);
+  assert.strictEqual(curve('lower', { ocDirection: 'higher' }), lower);
+});
 console.log(pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);
