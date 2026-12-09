@@ -194,24 +194,9 @@
     var B = window.AlmBayesMultilevel, last = null;
     function $(id) { return document.getElementById(id); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d ?? 3) : "—"; }
-    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
-    function parse(text, col3) {
-      var rows = [], lines = text.replace(/\uFEFF/g, "").split(/\r?\n/), first = true;
-      for (var i = 0; i < lines.length; i++) {
-        var line = lines[i].trim();
-        if (!line || line.charAt(0) === "#") continue;
-        var p = line.split(/\s*[,;\t]\s*/);
-        if (p.length < 3) return { error: "Line " + (i + 1) + ": expected 3 fields (cluster, yi, " + col3 + ")." };
-        var y = Number(p[1]), x = Number(p[2]);
-        if (first && !isFinite(parseFloat(p[1]))) { first = false; continue; } // header
-        first = false;
-        if (p[1] === "" || !isFinite(y)) return { error: "Line " + (i + 1) + ": effect size '" + p[1] + "' is not a number." };
-        if (p[2] === "" || !isFinite(x) || !(x > 0)) return { error: "Line " + (i + 1) + ": " + (col3 === "se" ? "standard error" : "variance") + " must be a positive number." };
-        rows.push({ cluster: p[0], y: y, v: col3 === "se" ? x * x : x });
-      }
-      return { rows: rows };
-    }
+    function parse(text, col3) { return B.parseText(text, col3); }   // shared/bayesian-multilevel-ma.js
     function sdPrior(prefix) {
       var t = $(prefix + "-type").value, sc = Number($(prefix + "-scale").value), df = Number($(prefix + "-df").value);
       if (t === "halft") return { type: t, scale: sc, df: df };
@@ -224,9 +209,10 @@
         sbPrior: sdPrior("f-sb"), swPrior: sdPrior("f-sw"), existingCluster: $("f-cluster").value || undefined };
     }
     function refreshClusters(rows) {
-      var sel = $("f-cluster"), cur = sel.value, seen = {}, html = "";
-      rows.forEach(function (r) { var c = String(r.cluster); if (!seen[c]) { seen[c] = 1; html += '<option value="' + esc(c) + '">' + esc(c) + "</option>"; } });
-      sel.innerHTML = html;
+      // options built with DOM properties: a cluster name never becomes markup or an attribute (Codex #796)
+      var sel = $("f-cluster"), cur = sel.value, seen = Object.create(null);
+      while (sel.firstChild) sel.removeChild(sel.firstChild);
+      rows.forEach(function (r) { var c = String(r.cluster); if (!seen[c]) { seen[c] = 1; var o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); } });
       if (cur && seen[cur]) sel.value = cur;
     }
     function clear(msg) {
@@ -283,7 +269,7 @@
         "); the probability that it is above zero is " + fmt(m.prPositive, 3) + ". True effects vary between clusters with a typical SD of about " + fmt(sb.median, 3) +
         " and within clusters with a typical SD of about " + fmt(sw.median, 3) + ". A new effect from a new cluster would be expected between " + fmt(pn.lo, 3) + " and " + fmt(pn.hi, 3) + " (95%).";
       var q = res.quadrature;
-      $("quad").textContent = "Quadrature: " + q.cells + " cells, " + q.evaluations + " likelihood evaluations, estimated relative error " + q.relErrEstimate.toExponential(1) + (q.converged ? " (converged)." : " (NOT converged to tolerance: treat the last digits with caution).");
+      $("quad").textContent = "Quadrature: " + q.cells + " cells, " + q.evaluations + " likelihood evaluations, estimated relative error " + q.relErrEstimate.toExponential(1) + (q.converged ? " (converged)." : " (below the 1e-10 target but within the 1e-4 reporting limit; results with a larger error are refused).");
       $("rcode").value = B.rScript(rows, o);
       muPlot(res);
       $("refusal").hidden = true; $("results").hidden = false;

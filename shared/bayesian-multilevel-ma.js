@@ -98,7 +98,7 @@
   }
 
   function groupRows(rows) {
-    var map = {}, order = [];
+    var map = Object.create(null), order = [];   // cluster names such as "constructor" are ordinary keys (Codex #796)
     rows.forEach(function (r) { var c = String(r.cluster).replace(/\uFEFF/g, "").trim(); if (!map[c]) { map[c] = []; order.push(c); } map[c].push(r); });
     return { names: order, groups: order.map(function (c) { return map[c]; }) };
   }
@@ -113,8 +113,13 @@
   // ---------- the conditional (mu-integrated) model ----------
   function makeModel(groups, muPrior) {
     var nC = groups.length, ys = [], vs = [], i, j;
-    for (i = 0; i < nC; i++) { ys.push(groups[i].map(function (r) { return +r.y; })); vs.push(groups[i].map(function (r) { return +r.v; })); }
-    var normal = muPrior.type === "normal", m0 = normal ? muPrior.mean : 0, ip0 = normal ? 1 / (muPrior.sd * muPrior.sd) : 0;
+    // Work with effects centred at their mean: sums of squares of 1e7-sized effects cancel catastrophically and
+    // collapsed the posterior SD to NaN (Codex #796). m and Sy are returned on the original scale.
+    var cen = 0, nAll = 0;
+    for (i = 0; i < nC; i++) groups[i].forEach(function (r) { cen += +r.y; nAll++; });
+    cen = nAll ? cen / nAll : 0;
+    for (i = 0; i < nC; i++) { ys.push(groups[i].map(function (r) { return +r.y - cen; })); vs.push(groups[i].map(function (r) { return +r.v; })); }
+    var normal = muPrior.type === "normal", m0 = normal ? muPrior.mean - cen : 0, ip0 = normal ? 1 / (muPrior.sd * muPrior.sd) : 0;
     // Returns log p(y | sb, sw) up to a constant (mu integrated over its prior), and the conditional posterior of mu.
     function evalAt(sb, sw) {
       var s2b = sb * sb, s2w = sw * sw, A = 0, B = 0, logdet = 0, c, S1a = [], Sya = [], Syya = [], dna = [];
@@ -131,7 +136,8 @@
         Q += (Syya[c] - 2 * m * Sya[c] + m * m * S1a[c]) - s2b * r1 * r1 / dna[c];
       }
       if (normal) Q += (m - m0) * (m - m0) * ip0;
-      return { logML: -0.5 * (logdet + Math.log(P) + Q), m: m, P: P, S1: S1a, Sy: Sya, denom: dna };
+      return { logML: -0.5 * (logdet + Math.log(P) + Q), m: m + cen, P: P, S1: S1a,
+        Sy: Sya.map(function (v, c) { return v + cen * S1a[c]; }), denom: dna };
     }
     return { evalAt: evalAt, nC: nC };
   }
@@ -231,8 +237,9 @@
   // quantile of a normal mixture sum_i w_i N(mean_i, var_i) (weights normalised)
   function mixQuantile(w, mean, sd, p) {
     var n = w.length, i, mu = 0, m2 = 0;
-    for (i = 0; i < n; i++) { mu += w[i] * mean[i]; m2 += w[i] * (sd[i] * sd[i] + mean[i] * mean[i]); }
-    var s = Math.sqrt(Math.max(m2 - mu * mu, 1e-300));
+    for (i = 0; i < n; i++) mu += w[i] * mean[i];
+    for (i = 0; i < n; i++) m2 += w[i] * (sd[i] * sd[i] + (mean[i] - mu) * (mean[i] - mu));   // central moment: no cancellation
+    var s = Math.sqrt(Math.max(m2, 1e-300));
     function F(x) { var t = 0; for (var j = 0; j < n; j++) t += w[j] * pnorm((x - mean[j]) / sd[j]); return t; }
     function f(x) { var t = 0; for (var j = 0; j < n; j++) t += w[j] * dnorm((x - mean[j]) / sd[j]) / sd[j]; return t; }
     var lo = mu - 40 * s, hi = mu + 40 * s, x = mu;
@@ -309,7 +316,7 @@
     var ws = W.reduce(function (a, b) { return a + b; }, 0); W = W.map(function (w) { return w / ws; });
     function wmean(x) { var s = 0; for (var i = 0; i < W.length; i++) s += W[i] * x[i]; return s; }
 
-    var muMean = wmean(M), muVar = wmean(M.map(function (m, i) { return SDm[i] * SDm[i] + m * m; })) - muMean * muMean;
+    var muMean = wmean(M), muVar = wmean(M.map(function (m, i) { return SDm[i] * SDm[i] + (m - muMean) * (m - muMean); }));
     var level = opts.level ?? 0.95, pl = (1 - level) / 2, ph = 1 - pl;
     var mu = { mean: muMean, sd: Math.sqrt(muVar), lo: mixQuantile(W, M, SDm, pl), median: mixQuantile(W, M, SDm, 0.5), hi: mixQuantile(W, M, SDm, ph), prPositive: 1 - mixCdf(W, M, SDm, 0) };
     function sdSummary(dim, X) {
@@ -339,6 +346,13 @@
       existing = { cluster: G.names[cIdx], mean: wmean(mC), lo: mixQuantile(W, mE, sE, pl), hi: mixQuantile(W, mE, sE, ph) };
     } else warnings.push("Existing cluster '" + opts.existingCluster + "' not found; predictive interval for an existing cluster not computed.");
 
+    // Never report summaries that are not numbers or not ordered (Codex #796: NaN SD with equal bounds was shown).
+    var fin = function (o, keys) { return keys.every(function (kk) { return typeof o[kk] === "number" && isFinite(o[kk]); }); };
+    var okMu = fin(mu, ["mean", "sd", "lo", "median", "hi"]) && mu.sd > 0 && mu.lo < mu.median && mu.median < mu.hi;
+    var okSd = [sbS, swS].every(function (x) { return fin(x, ["mean", "sd", "lo", "median", "hi"]) && x.lo <= x.median && x.median <= x.hi; });
+    var okPred = fin(newCluster, ["mean", "lo", "hi"]) && newCluster.lo < newCluster.hi;
+    if (!(okMu && okSd && okPred)) return { ok: false, reason: "The posterior summaries are not numerically valid for these data (non-finite or unordered values); nothing is reported. Rescaling the effects may help." };
+    if (Q.relErr > 1e-4) return { ok: false, reason: "The 2-D quadrature did not reach the required accuracy (estimated relative error " + Q.relErr.toExponential(1) + "); nothing is reported." };
     return {
       ok: true, k: k, nClusters: nC, clusterNames: G.names, clusterSizes: sizes, level: level,
       priors: { mu: opts.muPrior, sb: opts.sbPrior, sw: opts.swPrior },
@@ -378,7 +392,9 @@
     function pr(p) { return p.type === "halfnormal" ? "normal(0, " + p.scale + ")" : p.type === "halfcauchy" ? "cauchy(0, " + p.scale + ")" : "student_t(" + p.df + ", 0, " + p.scale + ")"; }
     var q = function (a) { return "c(" + a.join(", ") + ")"; };
     var ig = opts.sbPrior.type === "invgamma" || opts.swPrior.type === "invgamma";
-    function mg(p) { return p.type === "invgamma" ? "list(V = " + (p.scale / p.shape) + ", nu = " + (2 * p.shape) + ")" : "list(V = 1, nu = 1, alpha.mu = 0, alpha.V = " + p.scale * p.scale + ")  # NOTE: not an exact match of the app prior"; }
+    // no inline comments: they sat inside the list(...) expression and commented out its closing parentheses (Codex #796)
+    function mg(p) { return p.type === "invgamma" ? "list(V = " + (p.scale / p.shape) + ", nu = " + (2 * p.shape) + ")" : "list(V = 1, nu = 1, alpha.mu = 0, alpha.V = " + p.scale * p.scale + ")"; }
+    var subst = [["between-cluster", opts.sbPrior], ["within-cluster", opts.swPrior]].filter(function (x) { return x[1].type !== "invgamma"; });
     var lines = [
       "# Bayesian three-level meta-analysis: check in R (brms + metafor). Generated by allmeta bayesian-multilevel-ma.",
       "library(brms); library(metafor)",
@@ -399,15 +415,37 @@
     ];
     if (ig) lines = lines.slice(0, 10).concat([
       "# An inverse-gamma prior on a VARIANCE is the inverse-Wishart prior of MCMCglmm: IG(a, b) = list(V = b/a, nu = 2a).",
-      "library(MCMCglmm); d$esrow <- factor(seq_len(nrow(d)))",
+      "library(MCMCglmm); d$esrow <- factor(seq_len(nrow(d)))"].concat(subst.map(function (x) {
+        return "# NOTE: MCMCglmm has no " + x[1].type + " prior; the " + x[0] + " SD uses a parameter-expanded prior (V = 1, nu = 1, alpha.V = " + x[1].scale * x[1].scale + "), a scaled half-Cauchy, NOT the app's prior. This check differs from the app for that SD."; })).concat([
       "pri <- list(B = list(mu = " + (opts.muPrior.type === "normal" ? opts.muPrior.mean : 0) + ", V = diag(1) * " + (opts.muPrior.type === "normal" ? opts.muPrior.sd * opts.muPrior.sd : 1e8) + "),",
       "  G = list(G1 = " + mg(opts.sbPrior) + ", G2 = " + mg(opts.swPrior) + "), R = list(V = 1e-8, fix = 1))",
       "fit <- MCMCglmm(yi ~ 1, random = ~ cluster + esrow, mev = d$vi, data = d, prior = pri, nitt = 1010000, burnin = 10000, thin = 25)",
-      "summary(fit); quantile(sqrt(fit$VCV[, \"cluster\"]), c(.025, .5, .975))"]);
+      "summary(fit); quantile(sqrt(fit$VCV[, \"cluster\"]), c(.025, .5, .975))"]));
     return lines.join("\n");
   }
 
-  var api = { fit: fit, remlPanel: remlPanel, muDensity: muDensity, rScript: rScript, pnorm: pnorm, typicalV: typicalV, DEFAULTS: DEFAULTS,
+  // Text input "cluster, yi, vi|se". Only a first row whose two numeric fields are words is a header; a row with NA
+  // or another missing token is data and is refused by line (Codex #796: "a, NA, 0.02" was skipped as a header).
+  function parseText(text, col3) {
+    var rows = [], lines = String(text || "").replace(/\uFEFF/g, "").split(/\r?\n/), first = true;
+    var MISSING = /^(|na|n\/a|nan|null|none|missing|\.|-)$/i;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line || line.charAt(0) === "#") continue;
+      var p = line.split(/\s*[,;\t]\s*/);
+      if (p.length !== 3) return { error: "Line " + (i + 1) + ": expected 3 fields (cluster, yi, " + col3 + "), found " + p.length + "." };
+      var wasFirst = first; first = false;
+      if (wasFirst && [p[1], p[2]].every(function (c) { return /[a-z]/i.test(c) && !MISSING.test(c) && !isFinite(Number(c)); })) continue; // header
+      var y = Number(p[1]), x = Number(p[2]);
+      if (p[0] === "") return { error: "Line " + (i + 1) + ": the cluster name is empty." };
+      if (p[1] === "" || !isFinite(y)) return { error: "Line " + (i + 1) + ": effect size '" + p[1] + "' is not a number." };
+      if (p[2] === "" || !isFinite(x) || !(x > 0)) return { error: "Line " + (i + 1) + ": " + (col3 === "se" ? "standard error" : "variance") + " must be a positive number." };
+      rows.push({ cluster: p[0], y: y, v: col3 === "se" ? x * x : x });
+    }
+    return { rows: rows };
+  }
+
+  var api = { fit: fit, parseText: parseText, remlPanel: remlPanel, muDensity: muDensity, rScript: rScript, pnorm: pnorm, typicalV: typicalV, DEFAULTS: DEFAULTS,
     _internal: { makeModel: makeModel, groupRows: groupRows, logSdPrior: logSdPrior, mixQuantile: mixQuantile } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmBayesMultilevel = api;
