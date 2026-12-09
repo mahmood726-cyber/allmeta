@@ -22,4 +22,4 @@
     "metafor": "5.2.1",
     "call": "rma.mv(yi, vi, random = ~ 1 | cluster/id, method = \"REML\", control = list(rel.tol = 1e-10))"
   }
-} 
+}

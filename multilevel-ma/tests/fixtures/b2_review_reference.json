@@ -124,4 +124,4 @@
     "metafor": "4.4.0",
     "call": "rma.mv(yi, vi, random = ~ 1 | cluster/id, method = \"REML\", control = list(rel.tol = 1e-12, else 1e-10))"
   }
-} 
+}

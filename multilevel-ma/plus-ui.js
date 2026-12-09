@@ -50,14 +50,26 @@
     // literals ('0x1F' -> 31), so a pasted radix literal would be analysed instead of refused;
     // the same pattern is used by the meta-regression extras parser.
     const lines=document.getElementById('src').value.trim().split(/\r?\n/).filter(x=>x.trim());
-    // Fields are split as the page's own parser does (index.html splitRow): a tab line on tabs, else
-    // ',' when that gives a numeric effect and SE, else ';'; ';' and tab lines may use a decimal comma.
-    // A ',' row that may hold a decimal comma is read as the page reads it (the page warns on it).
-    return lines.map((line,i)=>{const c=line.split(',').map(x=>x.trim());
-      const sep=line.includes('\t')?'\t':!line.includes(';')||(c.length>=3&&DECIMAL.test(c[1])&&DECIMAL.test(c[2]))?',':';';let a=line.split(sep).map(x=>x.trim());
+    // Fields are split as the page's own parser does (index.html splitRow, kept in step): the candidate
+    // separators (tab, ',', ';') in the order they first appear, the first giving a label and a numeric
+    // effect and SE; ';' and tab fields may use a decimal comma. A ',' row of five whole numbers
+    // ("1, 0,35, 0,12") is refused as decimal commas, as the page refuses it; a ',' row the page warns on
+    // (a possible decimal comma, "S1, 0.5, 1,25") is read as the page reads it and the warning is shown
+    // with the extras' status (agy #763: the extras computed on such rows without any message).
+    warnings=[];
+    return lines.map((line,i)=>{
+      const seps=['\t',',',';'].filter(s=>line.includes(s)).sort((a,b)=>line.indexOf(a)-line.indexOf(b));
+      const cut=s=>line.split(s).map(x=>x.trim());
+      let sep=seps[0]||',',a=seps.length?cut(sep):[line.trim()];
+      for(const s of seps){const p=cut(s),dc=s!==',',n=x=>DECIMAL.test(dc?x.replace(',','.'):x);if(p.length>=3&&p[0]&&n(p[1])&&n(p[2])){sep=s;a=p;break;}}
       if(sep!==',')a=a.map((x,j)=>j===1||j===2?x.replace(',','.'):x);
-      if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
+      if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);
+      if(sep===','&&a.length===5&&/^[-+]?\d+$/.test(a[1])&&/^\d+$/.test(a[2])&&/^[-+]?\d+$/.test(a[3])&&/^\d+$/.test(a[4]))throw Error(`Row ${i+1}: looks like decimal commas ("${a.slice(1).join(', ')}"); use "." for decimals, or separate the fields with ";"`);
+      if(sep===','&&a.length>=4&&((/^[-+]?\d+$/.test(a[1])&&DECIMAL.test(a[3]))||(/^\d+$/.test(a[2])&&/^\d+$/.test(a[3]))))warnings.push(`row ${i+1} read as effect ${a[1]}, SE ${a[2]}, label "${a.slice(3).join(', ')}"; if a decimal comma was meant, use "." or separate fields with ";"`);
+      return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
   }
+  let warnings=[];
+  function warnText(){return warnings.length?' Check '+warnings.length+' row(s): '+warnings.slice(0,5).join('; ')+(warnings.length>5?'; …':'')+'.':'';}
   let result=null,source=null;
   node('h2','Cluster-robust inference and variance profiles',mount);
   node('p','Intercept-only three-level REML with diagonal sampling variances. CR2 uses study clusters and Satterthwaite degrees of freedom. Variance intervals are 95% profile-likelihood intervals. These extras fit the current input separately.',mount);
@@ -71,7 +83,7 @@
   node('div',undefined,mount).id='alm-plus-validate';
   function calculate(){
     source=document.getElementById('src').value;
-    try {result=AlmMultilevelPlusEngine.fit(rows());render(result);status.textContent=result.robust.status==='unavailable'?'Variance profiles calculated. '+result.robust.reason:'Extras calculated.';download.disabled=false;return result;}
+    try {result=AlmMultilevelPlusEngine.fit(rows());render(result);status.textContent=(result.robust.status==='unavailable'?'Variance profiles calculated. '+result.robust.reason:'Extras calculated.')+warnText();download.disabled=false;return result;}
     catch(e){result=null;download.disabled=true;render({status:'refused',reason:e.message});status.textContent='Extras refused: '+e.message;throw e;}
   }
   run.onclick=()=>{status.textContent='Calculating extras… large inputs can take a minute or more.';run.disabled=true;setTimeout(()=>{try{calculate();}catch{}finally{run.disabled=false;}},0);};
@@ -83,5 +95,5 @@
   document.getElementById('src').addEventListener('input',stale);setInterval(stale,150);
   function capture(){return {result,source,status:status.textContent,html:document.getElementById('alm-plus-output').innerHTML,disabled:download.disabled};}
   function restore(s){result=s.result;source=s.source;status.textContent=s.status;document.getElementById('alm-plus-output').innerHTML=s.html;download.disabled=s.disabled;}
-  window.AlmMultilevelPlus={quantities,label,display,notEstimable:NOT_ESTIMABLE,plot,render,rows,calculate,exportText,capture,restore};
+  window.AlmMultilevelPlus={quantities,label,display,notEstimable:NOT_ESTIMABLE,plot,render,rows,warnings:()=>warnings.slice(),calculate,exportText,capture,restore};
 })();

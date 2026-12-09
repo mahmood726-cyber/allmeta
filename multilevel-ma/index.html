@@ -156,11 +156,22 @@
     // line is reported by number, never dropped silently.
     var STRICT_NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
     function strictNum(s) { return STRICT_NUM.test(s) ? Number(s) : NaN; }
+    // Separator (Codex/agy round 11 of #763): the candidates (tab, ",", ";") are tried in the order they first
+    // appear in the line, and the first whose split gives a label and a numeric effect and SE is used (";" and
+    // tab fields may use a decimal comma). So "S1; 0.35; 0.12; arms 1, 2, 3" is a ";" row, "A, 0.2, 0.1,
+    // visit<TAB>0.9<TAB>0.05" a "," row whose label holds tabs, "A,<TAB>0.2,<TAB>0.1" a "," row padded with tabs,
+    // and "Smith, J<TAB>0.2<TAB>0.1" a tab row. When none gives numbers, the first separator is used (the line
+    // is then refused by number).
     function splitRow(line) {
-      if (line.indexOf('\t') >= 0) return { sep: '\t', parts: line.split('\t').map(function (s) { return s.trim(); }) };
-      var c = line.split(',').map(function (s) { return s.trim(); });
-      if (line.indexOf(';') < 0 || (c.length >= 3 && STRICT_NUM.test(c[1]) && STRICT_NUM.test(c[2]))) return { sep: ',', parts: c };
-      return { sep: ';', parts: line.split(';').map(function (s) { return s.trim(); }) };
+      var seps = ['\t', ',', ';'].filter(function (s) { return line.indexOf(s) >= 0; })
+        .sort(function (a, b) { return line.indexOf(a) - line.indexOf(b); });
+      var cut = function (s) { return line.split(s).map(function (x) { return x.trim(); }); };
+      for (var k = 0; k < seps.length; k++) {
+        var p = cut(seps[k]), dc = seps[k] !== ',';
+        var n = function (x) { return STRICT_NUM.test(dc ? x.replace(',', '.') : x); };
+        if (p.length >= 3 && p[0] && n(p[1]) && n(p[2])) return { sep: seps[k], parts: p };
+      }
+      return seps.length ? { sep: seps[0], parts: cut(seps[0]) } : { sep: ',', parts: [line.trim()] };
     }
     function parseDetailed(text) {
       var rows = [], refused = [], warnings = [];
@@ -175,6 +186,10 @@
         else if (!study) why = 'no study label';
         else if (!Number.isFinite(te)) why = 'effect is not a number';
         else if (!Number.isFinite(se) || se <= 0) why = 'SE is not a positive number';
+        // Certain evidence of decimal commas: a "," row of exactly five whole numbers ("1, 0,35, 0,12" is effect
+        // 0.35, SE 0.12 in a decimal-comma file), which no "study, effect, SE, label" row writes (agy #763).
+        if (!why && !semi && parts.length === 5 && /^[-+]?\d+$/.test(parts[1]) && /^\d+$/.test(parts[2]) && /^[-+]?\d+$/.test(parts[3]) && /^\d+$/.test(parts[4]))
+          why = 'looks like decimal commas ("' + parts.slice(1).join(', ') + '"); use "." for decimals, or separate the fields with ";"';
         if (why) { refused.push({ line: i + 1, why: why }); return; }
         if (!semi && parts.length >= 4 && ((/^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3])) ||
             (/^\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))))
@@ -668,12 +683,27 @@
     // Each CSV row becomes one line. A value of 0 is kept (not read as missing). A row whose fields
     // contain "," or ";" (a quoted study name or label) is written tab-separated, so the parser
     // reads each field whole; other rows keep the "study, effect, SE, label" form.
+    // Values are kept as they are (a tab inside a study name stays: "Trial<TAB>1" and "Trial 1" are two studies;
+    // replacing it merged them, Codex #763). Each line is checked to read back to exactly its fields; a row that
+    // cannot be written so (a line break in a value, or a tab together with "," or ";") refuses the upload, naming
+    // the row, and the box is left unchanged.
     window.__almLoad = function (rows) {
-      var val = function (a, b) { var x = a != null && a !== '' ? a : b; return x == null ? '' : String(x).replace(/[\t\r\n]+/g, ' ').trim(); };
-      var lines = rows.map(function (r) {
+      var val = function (a, b) { var x = a != null && a !== '' ? a : b; return x == null ? '' : String(x).trim(); };
+      var lines = [], bad = [];
+      rows.forEach(function (r, i) {
         var f = [val(r.study), val(r.effect, r.te), val(r.SE, r.se), val(r.label)];
-        return f.some(function (x) { return /[,;]/.test(x); }) ? f.join('\t') : f.join(', ');
+        var line = f.some(function (x) { return /[,;]/.test(x); }) ? f.join('\t') : f.join(', ');
+        var back = /[\r\n]/.test(line) ? null : splitRow(line);
+        var want = f[3] === '' ? f.slice(0, 3) : f;
+        var got = back ? (back.parts.length > 3 && back.parts.slice(3).join('') === '' ? back.parts.slice(0, 3) : back.parts) : null;
+        if (!got || got.length !== want.length || got.some(function (x, j) { return x !== want[j]; })) bad.push(i + 1);
+        else lines.push(line);
       });
+      if (bad.length) {
+        var msg = 'CSV not loaded: row' + (bad.length > 1 ? 's ' : ' ') + bad.slice(0, 5).join(', ') + (bad.length > 5 ? ', …' : '') +
+          ' cannot be written into the box without changing a value (a line break in a value, or a tab together with "," or ";"). Edit those cells and upload again.';
+        clearOutputs(msg); showParseMsg(msg); return;
+      }
       document.getElementById('src').value = lines.join('\n');
       run();
     };

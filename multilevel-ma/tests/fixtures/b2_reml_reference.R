@@ -19,4 +19,4 @@ out <- lapply(cases, function(d) {
 })
 out$provenance <- list(R = R.version.string, metafor = as.character(packageVersion("metafor")),
   call = 'rma.mv(yi, vi, random = ~ 1 | cluster/id, method = "REML", control = list(rel.tol = 1e-10))')
-cat(toJSON(out, auto_unbox = TRUE, digits = NA, pretty = TRUE), "\n")
+cat(toJSON(out, auto_unbox = TRUE, digits = NA, pretty = TRUE), "\n", sep = "")

@@ -55,7 +55,7 @@ function harness(src) {
   for (const f of ['shared/stats-qt.js', 'shared/ma-core.js', 'shared/multilevel-reml.js']) vm.runInContext(read(f), ctx, { filename: f });
   vm.runInContext(main, ctx, { filename: 'multilevel-ma/index.html' });
   return {
-    els, captured,
+    els, captured, ctx,
     run(v) { els.get('src').value = v; ctx.__almMlmaRun(); },
     parse: v => JSON.parse(JSON.stringify(ctx.__almMlmaParse(v))),
     get results() { const r = ctx._almLastMlma(); return r && JSON.parse(JSON.stringify(r)); },
@@ -179,7 +179,7 @@ function plusRows(text) {
 
 test('extras parser: reads every row as the page does (possible decimal commas included, which the page warns on)', () => {
   const page = harness(CASES.default_example);
-  for (const text of ['1, 0,35, 0,12\nA, 0.2, 0.1\nB, 0.3, 0.1', 'S1, 0.5, 1,25\nA, 0.2, 0.1\nB, 0.3, 0.1',
+  for (const text of ['S1, 0.5, 1,25\nA, 0.2, 0.1\nB, 0.3, 0.1',
     'Smith, 2010, 0.3, 0.1\nA, 0.2, 0.1\nB, 0.3, 0.1', 'A, 0.2, 0.1, visit; 4; 0.2\nB, 0.3, 0.1\nC, 0.1, 0.2']) {
     const out = plusRows(text);
     assert.ok(out.rows, `extras read ${JSON.stringify(text)}: ${out.reason}`);
@@ -219,4 +219,56 @@ test('boundary case: page REML within-study variance equals the closed form to 1
   assert.ok(Math.abs(r.sigma2_within - exact) / exact < 1e-8, `sigma2_within ${r.sigma2_within} vs closed form ${exact}`);
   assert.ok(r.sigma2_between < 1e-10);
   assert.ok(r.logLik >= -7.567107915772418, 'restricted log-likelihood not below metafor\'s');
+});
+
+// ---------------- 8. Codex/agy round 11 of #763: separator choice, decimal commas, CSV load ----------------
+const fields = (h, t) => h.parse(t).map(r => [r.study, r.te, r.se, r.label]);
+test('agy #763 r11: ";" before the commas makes a ";" row ("S1; 0.35; 0.12; arms 1, 2, 3"), in the page and the extras', () => {
+  const h = harness(CASES.default_example);
+  const text = 'S1; 0.35; 0.12; arms 1, 2, 3\nS2; 0.2; 0.1; arms 1, 2, 0\nS2; 0.3; 0.1; x';
+  assert.deepEqual(fields(h, text), [['S1', 0.35, 0.12, 'arms 1, 2, 3'], ['S2', 0.2, 0.1, 'arms 1, 2, 0'], ['S2', 0.3, 0.1, 'x']]);
+  const out = plusRows(text);
+  assert.deepEqual(out.rows.map(r => [r.cluster, r.y, +r.v.toFixed(12)]), [['S1', 0.35, 0.0144], ['S2', 0.2, 0.01], ['S2', 0.3, 0.01]]);
+});
+test('Codex #763 r11: a tab inside a comma row\'s label keeps the comma reading; tab padding after commas is read', () => {
+  const h = harness(CASES.default_example);
+  assert.deepEqual(fields(h, 'A, 0.2, 0.1, visit\t0.9\t0.05'), [['A', 0.2, 0.1, 'visit\t0.9\t0.05']]);
+  assert.deepEqual(fields(h, 'A,\t0.2,\t0.1'), [['A', 0.2, 0.1, '']]);
+  assert.deepEqual(fields(h, 'Smith, J\t0.2\t0.1\tx'), [['Smith, J', 0.2, 0.1, 'x']]);
+  assert.deepEqual(fields(h, '1\t0,25\t0,10'), [['1', 0.25, 0.1, '']]);
+  assert.deepEqual(plusRows('A, 0.2, 0.1, visit\t0.9\t0.05\nB, 0.3, 0.1\nB, 0.4, 0.1').rows.map(r => [r.cluster, r.y]), [['A', 0.2], ['B', 0.3], ['B', 0.4]]);
+});
+test('agy #763 r11: a "," row of five whole numbers ("1, 0,35, 0,12") is refused as decimal commas, by the page and the extras', () => {
+  const h = harness(CASES.default_example);
+  h.run('1, 0,35, 0,12\n' + CASES.default_example);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: looks like decimal commas/);
+  assert.equal(h.parse('1, 0,35, 0,12').length, 0);
+  assert.match(plusRows('1, 0,35, 0,12\n2, 0,18, 0,09\n3, 0,50, 0,15').reason, /^Row 1: looks like decimal commas/);
+  assert.equal(h.parse('A, 0.2, 0.1, 2020, 3').length, 1, 'a decimal-point row with numeric labels is still read');
+});
+test('agy #763 r11: the extras show the page\'s warning on a possible decimal comma ("S1, 0.5, 1,25")', () => {
+  const ids = new Map();
+  class N { constructor() { this.style = {}; this.dataset = {}; this.text = ''; this.children = []; } set id(v) { ids.set(v, this); }
+    set textContent(v) { this.text = String(v); } get textContent() { return this.text; } append(c) { this.children.push(c); }
+    replaceChildren() { this.children = []; } setAttribute() {} addEventListener() {} }
+  const document = { getElementById: id => ids.get(id), createElement: () => new N(), createElementNS: () => new N() };
+  document.createElement('section').id = 'alm-plus';
+  const src = document.createElement('textarea'); src.id = 'src'; src.value = 'S1, 0.5, 1,25\nS1, 0.2, 0.1\nB, 0.3, 0.1\nB, 0.1, 0.2';
+  const c = vm.createContext({ document, setInterval() {}, setTimeout(fn) { fn(); }, Math, JSON, Number, Object, Array });
+  c.window = c;
+  vm.runInContext(read('multilevel-ma/plus-ui.js'), c, { filename: 'multilevel-ma/plus-ui.js' });
+  c.AlmMultilevelPlus.rows();
+  assert.equal(c.AlmMultilevelPlus.warnings().length, 1);
+  assert.match(c.AlmMultilevelPlus.warnings()[0], /row 1 read as effect 0.5, SE 1, label "25"/);
+});
+test('Codex #763 r11: CSV load keeps a tab inside a study name ("Trial<TAB>1" and "Trial 1" stay two studies)', () => {
+  const h = harness(CASES.default_example);
+  h.ctx.__almLoad([{ study: 'Trial\t1', effect: '0.1', SE: '0.1' }, { study: 'Trial\t1', effect: '0.2', SE: '0.1' },
+    { study: 'Trial 1', effect: '0.8', SE: '0.1' }, { study: 'Trial 1', effect: '0.9', SE: '0.1' }]);
+  assert.deepEqual(fields(h, h.els.get('src').value).map(r => r[0]), ['Trial\t1', 'Trial\t1', 'Trial 1', 'Trial 1']);
+  // a value that cannot be written back unchanged refuses the load and leaves the box as it was
+  const before = h.els.get('src').value;
+  h.ctx.__almLoad([{ study: 'A\tB, C', effect: '0.1', SE: '0.1' }, { study: 'D', effect: '0.2', SE: '0.1' }]);
+  assert.equal(h.els.get('src').value, before);
+  assert.match(h.els.get('parse-msg').textContent, /CSV not loaded: row 1 cannot be written/);
 });
