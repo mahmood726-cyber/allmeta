@@ -376,11 +376,17 @@ class SemanticValidator {
         }
         if (Object.keys(paramExpressions).length > 0) {
             const analysis = ExpressionParser.analyzeDependencies(paramExpressions);
+            // The engine seeds cycle, time and age into the context before any parameter and keeps a cyclic
+            // expression whose name already has a value there (age = age + 1 reads the built-in age), so only
+            // the other members of a cycle are unresolved (the engine sets those to 0). Report those.
+            const seeded = new Set(['cycle', 'time', 'age']);
             for (const cycle of analysis.cycles || []) {
+                const unresolved = [...new Set(cycle)].filter(n => !seeded.has(n));
+                if (!unresolved.length) continue;
                 this.addIssue(
                     Severity.ERROR,
                     ValidationCodes.CIRCULAR_DEPENDENCY,
-                    `parameters.${cycle[0]}`,
+                    `parameters.${unresolved[0]}`,
                     `Circular dependency detected: ${cycle.join(' → ')}`,
                     'Break the circular dependency by using fixed values'
                 );

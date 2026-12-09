@@ -519,40 +519,34 @@ class DependencyAnalyzer {
         return { graph, order, cycles, asts };
     }
 
+    // Iterative depth-first search (explicit stack), so a long dependency chain cannot overflow the call stack.
+    // Same visiting order and cycle paths as the recursive form.
     detectCycles(graph) {
         const cycles = [];
         const visited = new Set();
         const recStack = new Set();
         const path = [];
 
-        const dfs = (node) => {
-            if (recStack.has(node)) {
-                const cycleStart = path.indexOf(node);
-                cycles.push(path.slice(cycleStart).concat(node));
-                return true;
-            }
-
-            if (visited.has(node)) return false;
-
-            visited.add(node);
-            recStack.add(node);
-            path.push(node);
-
-            const deps = graph[node] || new Set();
-            for (const dep of deps) {
-                if (Object.hasOwn(graph, dep)) {
-                    dfs(dep);
+        for (const root of Object.keys(graph)) {
+            if (visited.has(root)) continue;
+            visited.add(root); recStack.add(root); path.push(root);
+            const stack = [(graph[root] || new Set())[Symbol.iterator]()];
+            while (stack.length) {
+                const step = stack[stack.length - 1].next();
+                if (step.done) {
+                    stack.pop();
+                    recStack.delete(path.pop());
+                    continue;
                 }
-            }
-
-            recStack.delete(node);
-            path.pop();
-            return false;
-        };
-
-        for (const node of Object.keys(graph)) {
-            if (!visited.has(node)) {
-                dfs(node);
+                const dep = step.value;
+                if (!Object.hasOwn(graph, dep)) continue;
+                if (recStack.has(dep)) {
+                    cycles.push(path.slice(path.indexOf(dep)).concat(dep));
+                    continue;
+                }
+                if (visited.has(dep)) continue;
+                visited.add(dep); recStack.add(dep); path.push(dep);
+                stack.push((graph[dep] || new Set())[Symbol.iterator]());
             }
         }
 
@@ -563,22 +557,23 @@ class DependencyAnalyzer {
         const visited = new Set();
         const order = [];
 
-        const visit = (node) => {
-            if (visited.has(node)) return;
-            visited.add(node);
-
-            const deps = graph[node] || new Set();
-            for (const dep of deps) {
-                if (Object.hasOwn(graph, dep)) {
-                    visit(dep);
+        for (const root of Object.keys(graph)) {
+            if (visited.has(root)) continue;
+            visited.add(root);
+            const stack = [[root, (graph[root] || new Set())[Symbol.iterator]()]];
+            while (stack.length) {
+                const [node, it] = stack[stack.length - 1];
+                const step = it.next();
+                if (step.done) {
+                    stack.pop();
+                    order.push(node);
+                    continue;
                 }
+                const dep = step.value;
+                if (!Object.hasOwn(graph, dep) || visited.has(dep)) continue;
+                visited.add(dep);
+                stack.push([dep, (graph[dep] || new Set())[Symbol.iterator]()]);
             }
-
-            order.push(node);
-        };
-
-        for (const node of Object.keys(graph)) {
-            visit(node);
         }
 
         return order;
