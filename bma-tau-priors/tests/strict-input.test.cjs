@@ -19,6 +19,12 @@ function load() {
   vm.runInContext(script,c);
   return {c,el,alerts,run(text){ if(text!=null) el('src').value=text; el('btn-run').onclick(); }};
 }
+// The page's own parse(text), run on its own (it declares its own token rules; see the hero-sweep test below).
+function pageParse() {
+  const html=fs.readFileSync(process.env.B6_PAGE || path.join(root,'index.html'),'utf8');
+  const i=html.indexOf('    function parse(text) {'), j=html.indexOf('\n    }\n', i);
+  return vm.runInNewContext('(' + html.slice(i, j + 6) + ')', {isFinite, Number, String});
+}
 const EX='Trial 1, -0.42, 0.012\nTrial 2, -0.25, 0.018\nTrial 3, -0.55, 0.025\nTrial 4, -0.18, 0.030\nTrial 5, -0.38, 0.022';
 function refused(h, text, mustShow) {
   h.run(EX); assert.ok(h.c.__almLastBMA(), 'baseline run shows a result');
@@ -30,11 +36,40 @@ function refused(h, text, mustShow) {
   assert.equal(h.el('per-model').innerHTML, '', text);
   assert.ok(!/μ̂ \(BMA\)/.test(card), text);
 }
-test('N2: a decimal comma is refused by line, not read as yi 0, vi 42', () => {
+// Parser rule (Codex/agy review of #803): keep main's reading and warn; refuse only on certain evidence. A row that
+// splits into more fields than label, yi, vi is refused (certain); a 2- or 3-field row is read as main reads it and
+// a number-like "d,d" in it is named in a note beside the result.
+test('N2: a decimal comma that breaks the layout is refused; one that fits it is read as main reads it and noted', () => {
   const h=load();
   refused(h, EX.replace('Trial 1, -0.42, 0.012','Trial 1, -0,42, 0,012'), ['line 1','-0,42','decimal comma']);
-  refused(h, EX.replace('Trial 3, -0.55, 0.025','-0,55, 0.025'), ['line 3','-0,55']);
   refused(h, EX.replace('Trial 2, -0.25, 0.018','Trial 2, -0.25, 0,018'), ['line 2','0,018']);
+  for (const [row, line, shown, want] of [
+    ['-0,55, 0.025', 3, '-0,55', {label:'-0', yi:55, vi:0.025}],
+    ['1,200.5, 0.012', 3, '1,200.5', {label:'1', yi:200.5, vi:0.012}],
+    ['-0.42, 1,200.5', 3, '1,200.5', {label:'-0.42', yi:1, vi:200.5}],
+    ['-0,42e-1, 0.012', 3, '-0,42e-1', {label:'-0', yi:42e-1, vi:0.012}],
+  ]) {
+    const text=EX.replace('Trial 3, -0.55, 0.025', row);
+    const p=pageParse()(text);
+    assert.equal(p.errors.length, 0, row+' '+JSON.stringify(p.errors));
+    assert.equal(p.notes.length, 1, row);
+    assert.equal(p.notes[0].line, line);
+    assert.ok(p.notes[0].reason.includes(shown), p.notes[0].reason);
+    assert.deepEqual(JSON.parse(JSON.stringify(p.rows[2])), want, row);
+    h.run(text);
+    assert.ok(h.c.__almLastBMA(), row+' analysed');
+    const card=h.el('summary-card').innerHTML;
+    assert.ok(card.includes('line '+line) && card.includes(shown), row+' card: '+card);
+  }
+});
+test('compact CSV with integer yi and vi is read as written, with no note (Codex review of #803)', () => {
+  const h=load();
+  const p=pageParse()('A,0,1\nB,1,2\nC,2,3');
+  assert.equal(p.errors.length, 0, JSON.stringify(p.errors));
+  assert.equal(p.notes.length, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(p.rows)), [{label:'A',yi:0,vi:1},{label:'B',yi:1,vi:2},{label:'C',yi:2,vi:3}]);
+  h.run('A,0,1\nB,1,2\nC,2,3');
+  assert.ok(h.c.__almLastBMA(), h.el('summary-card').innerHTML);
 });
 test('N3: vi = 0 and a number with trailing text are refused by line, not dropped or prefix-read', () => {
   const h=load();

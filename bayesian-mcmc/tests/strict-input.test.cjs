@@ -37,12 +37,39 @@ async function refused(h, text, tau, mustShow) {
   assert.equal(h.c.__almRCheckInputs(), null);
   assert.equal(h.c.__almValidatorStudies().length, 0);
 }
-test('N5: a decimal comma is refused by line, not read as effect 0, SE 25', async () => {
+// Parser rule (Codex/agy review of #803): keep main's reading and warn; refuse only on certain evidence. A comma is a
+// field break, as on main; a number-like "d,d" in a spaced row is named in a note beside the result.
+test('N5: a possible decimal comma is read as main reads it (effect 0, SE 25) and named in a note', async () => {
   const h=await load();
-  await refused(h, EX.replace('0.25, 0.08, Smith','0,25, 0,08, Smith'), '1', ['line 1','0,25','decimal comma']);
-  await refused(h, EX.replace('0.40, 0.15, Khan','0.40, 0,15, Khan'), '1', ['line 3','0,15']);
+  for (const [row, line, shown, te, se] of [
+    ['0,25, 0,08, Smith', 1, '0,25', 0, 25],
+    ['1,200.5, 0.20, Trial A', 1, '1,200.5', 1, 200.5],
+    ['0.25, 1,200.5, Trial A', 1, '1,200.5', 0.25, 1],
+    ['-0,12e-2, 0.20, Trial A', 1, '-0,12e-2', -0, 12e-2],
+  ]) {
+    const text=EX.replace('0.25, 0.08, Smith', row);
+    const p=h.c.parse(text);
+    assert.equal(p.errors.length, 0, row+' '+JSON.stringify(p.errors));
+    assert.equal(p.notes.length, 1, row);
+    assert.equal(p.notes[0].line, line);
+    assert.ok(p.notes[0].reason.includes(shown), p.notes[0].reason);
+    assert.deepEqual([p.rows[0].te, p.rows[0].se], [te, se], row);
+    await h.run(text,'1');
+    const st=h.el('status').textContent+' '+h.el('status').innerHTML;
+    assert.ok(h.c.__almLastMCMC(), row+' analysed: '+st);
+    assert.ok(st.includes('line '+line) && st.includes(shown), row+' status: '+st);
+  }
   await refused(h, EX.replace('0.30, 0.09, Lee','0.30x, 0.09, Lee'), '1', ['line 4','whole decimal number']);
   await refused(h, EX.replace('0.12, 0.07, Park','0.12, 0, Park'), '1', ['line 5','SE must be positive']);
+});
+test('compact CSV with integer effects and SEs is read as written, with no note (Codex review of #803)', async () => {
+  const h=await load();
+  const p=h.c.parse('0,1,Smith\n1,2,Jones\n2,3,Lee');
+  assert.equal(p.errors.length, 0, JSON.stringify(p.errors));
+  assert.equal(p.notes.length, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(p.rows)), [{te:0,se:1,label:'Smith'},{te:1,se:2,label:'Jones'},{te:2,se:3,label:'Lee'}]);
+  await h.run('0,1,Smith\n1,2,Jones\n2,3,Lee','1');
+  assert.ok(h.c.__almLastMCMC(), h.el('status').textContent);
 });
 test('N6: a blank, zero, negative or non-numeric tau prior scale is refused with no result', async () => {
   const h=await load();

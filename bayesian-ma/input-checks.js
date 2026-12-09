@@ -2,7 +2,7 @@
 (function (root) {
   "use strict";
   function parseStudies(text) {
-    const studies=[], warnings=[];
+    const studies=[], warnings=[], notes=[];
     const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
     const lines = String(text || "").split(/\r?\n/);
     let first = true;
@@ -14,11 +14,12 @@
       first=false;
       const label=parts.slice(0,-2).join(", ") || parts[0] || "unnamed";
       const fail=reason => warnings.push("Line "+(i+1)+" ("+label+"): "+reason);
-      // [B6] N4: a comma written with no space between an integer and a run of digits
-      // ("-0,12", "1,200") is a decimal comma or a thousands separator, not a field break.
-      // Splitting there read "Trial A, -0,12, 0.20" as estimate 12, so the row is refused.
+      // [B6] N4 (parser rule: keep main's reading and warn; refuse only on certain evidence). An integer, a comma
+      // with no space and digits ("-0,12", "1,200", "1,200.5", "-0,12e-2") in a row whose other separators are
+      // spaced or tabs may be a decimal comma or a thousands separator. The comma is still a field break, as on main
+      // (a compact row "A,0,1" is label, 0, 1), and the row is named in a note shown beside the result.
       const dc=commaInNumber(raw);
-      if (dc) { warnings.push("Line "+(i+1)+" ("+parts[0]+"): \""+dc+"\" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator"); continue; }
+      if (dc) notes.push("Line "+(i+1)+" ("+parts[0]+"): \""+dc+"\" was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator");
       if (parts.length<3) { fail("expected label, estimate, SE"); continue; }
       const tokens=parts.slice(-2);
       const est=Number(tokens[0]), se=Number(tokens[1]);
@@ -27,11 +28,14 @@
       if (!Number.isFinite(se*se) || !(se*se>0) || !Number.isFinite(1/(se*se)) || !Number.isFinite(est/(se*se))) { fail("outside supported numerical range"); continue; }
       studies.push({label,est,se,v:se*se});
     }
-    return {studies,warnings};
+    return {studies,warnings,notes};
   }
-  // A delimiter (start, comma or tab), then an integer, a bare comma and digits, then a delimiter or the end.
+  // In a row whose separators are spaced or tabs: a delimiter (start, comma or tab), then an integer, a comma with no
+  // space and digits (optionally a decimal part or exponent), then a delimiter or the end. In a compact row (every
+  // comma unspaced, no tab) the spacing says nothing, so nothing is flagged.
   function commaInNumber(line) {
-    const m=/(?:^|[,\t])[ \t]*([+-]?\d+,\d+)[ \t]*(?=[,\t]|$)/.exec(line);
+    if (!/,[ \t]|\t/.test(line)) return "";
+    const m=/(?:^|[,\t])[ \t]*([+-]?\d+,\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)[ \t]*(?=[,\t]|$)/.exec(line);
     return m ? m[1] : "";
   }
   function targetError(threshold, rope) {

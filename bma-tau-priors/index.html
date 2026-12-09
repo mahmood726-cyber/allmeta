@@ -117,11 +117,13 @@ Trial 5, -0.38, 0.022</textarea>
       // Declared inside parse() so the parser is self-contained: the hero sweep
       // (hub/shared/tests/hero-sweep-contract.cjs) extracts and runs this function alone.
       var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-      // An integer, a bare comma and digits, between delimiters ("-0,42", "1,200"): a decimal comma
-      // or a thousands separator, never a field break.
-      var COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+)[ \t]*(?=[,\t]|$)/;
+      // Parser rule (keep main's reading and warn; refuse only on certain evidence): in a row whose separators are
+      // spaced, an integer, a comma with no space and digits ("-0,42", "1,200", "1,200.5", "-0,42e-1") may be a
+      // decimal comma or thousands separator. A row of 2 or 3 fields is read as main reads it (the comma is a field
+      // break) and named in a note; one that splits into more fields than the layout allows is refused (certain).
+      var COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)[ \t]*(?=[,\t]|$)/;
       var HEADER = /^(?:(?:label|study|name|trial)\s*,\s*)?(?:yi|y|est|estimate|effect)\s*,\s*(?:vi|v|var|variance)$/i;
-      var out = [], errors = [], first = true;
+      var out = [], errors = [], notes = [], first = true;
       var lines = String(text == null ? "" : text).split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
@@ -129,17 +131,18 @@ Trial 5, -0.38, 0.022</textarea>
         if (first && HEADER.test(line)) { first = false; continue; }
         first = false;
         var parts = line.split(/\s*,\s*/);
-        var dc = COMMA_IN_NUMBER.exec(line), reason = "";
+        var dc = /,\s/.test(line) ? COMMA_IN_NUMBER.exec(line) : null, reason = "";
         var yiTok = parts.length === 2 ? parts[0] : parts[1], viTok = parts.length === 2 ? parts[1] : parts[2];
-        if (dc) reason = '"' + dc[1] + '" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator';
+        if (dc && parts.length > 3) reason = '"' + dc[1] + '" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator';
         else if (parts.length !== 2 && parts.length !== 3) reason = "expected label, yi, vi (or yi, vi): found " + parts.length + " fields";
         else if (!STRICT_NUMBER.test(yiTok) || !STRICT_NUMBER.test(viTok) || !isFinite(Number(yiTok)) || !isFinite(Number(viTok)))
           reason = "yi and vi must each be a whole decimal number (for example -0.42, 0.012)";
         else if (!(Number(viTok) > 0)) reason = "vi (the variance) must be positive";
         if (reason) { errors.push({ line: i + 1, reason: reason }); continue; }
+        if (dc) notes.push({ line: i + 1, reason: '"' + dc[1] + '" was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator' });
         out.push({ label: parts.length === 2 ? "Study " + (out.length + 1) : parts[0], yi: Number(yiTok), vi: Number(viTok) });
       }
-      return { rows: out, errors: errors };
+      return { rows: out, errors: errors, notes: notes };
     }
 
     // Messages hold only fixed text, line numbers and digit/comma/sign tokens, so they are safe as HTML.
@@ -187,7 +190,9 @@ Trial 5, -0.38, 0.022</textarea>
         '<div class="card"><span class="k">95 % CrI low</span><span class="v">' + fmt(result.ci_lo, 4) + '</span></div>' +
         '<div class="card"><span class="k">95 % CrI hi</span><span class="v">' + fmt(result.ci_hi, 4) + '</span></div>' +
         '<div class="card"><span class="k">k (studies)</span><span class="v">' + rows.length + '</span></div>' +
-        '<div class="card"><span class="k">Models</span><span class="v">' + result.perModel.length + '</span></div>';
+        '<div class="card"><span class="k">Models</span><span class="v">' + result.perModel.length + '</span></div>' +
+        (parsed.notes && parsed.notes.length ? '<div class="card" role="status" style="grid-column:1/-1;color:var(--warn,#b05a1c)">Check these rows: ' +
+          parsed.notes.map(function (e) { return "line " + e.line + ": " + e.reason; }).join("; ").replace(/&/g, "&amp;").replace(/</g, "&lt;") + '.</div>' : '');
 
       var html = "";
       for (var i = 0; i < result.perModel.length; i++) {

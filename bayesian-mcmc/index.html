@@ -117,13 +117,15 @@
     // as effect 0, SE 25, and dropped any other unreadable row without a word. A row that is not
     // read exactly is now refused by line number, and run() analyses nothing while any is refused.
     const STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-    // An integer, a bare comma and digits, between delimiters ("0,25", "1,200"): a decimal comma or
-    // a thousands separator, never a field break.
-    const COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+)[ \t]*(?=[,\t]|$)/;
+    // Parser rule (keep main's reading and warn; refuse only on certain evidence): in a row whose separators are
+    // spaced or tabs, an integer, a comma with no space and digits ("0,25", "1,200", "1,200.5", "-0,12e-2") may be a
+    // decimal comma or thousands separator. The comma is still a field break, as on main, and the row is named in a
+    // note beside the result. A compact row ("0,1,Smith") says nothing by its spacing and is not flagged.
+    const COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)[ \t]*(?=[,\t]|$)/;
     function parse(text) {
       const src = String(text == null ? "" : text);
       const lead = (src.match(/^\s*/)[0].match(/\n/g) || []).length;  // line numbers count leading blank lines
-      const rows = [], errors = [];
+      const rows = [], errors = [], notes = [];
       let first = true;
       src.trim().split(/\n/).forEach((l, i) => {
         const t = l.trim();
@@ -131,16 +133,16 @@
         const parts = l.split(/,/).map(s => s.trim());
         if (first && /^(effect|est|estimate|te|yi)$/i.test(parts[0]) && /^(se|sei)$/i.test(parts[1] || "")) { first = false; return; }
         first = false;
-        const line = i + 1 + lead, dc = COMMA_IN_NUMBER.exec(t);
+        const line = i + 1 + lead, dc = /,[ \t]|\t/.test(t) ? COMMA_IN_NUMBER.exec(t) : null;
         let reason = "";
-        if (dc) reason = `"${dc[1]}" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator`;
-        else if (parts.length < 2 || !STRICT_NUMBER.test(parts[0]) || !STRICT_NUMBER.test(parts[1]) || !Number.isFinite(Number(parts[0])) || !Number.isFinite(Number(parts[1])))
+        if (parts.length < 2 || !STRICT_NUMBER.test(parts[0]) || !STRICT_NUMBER.test(parts[1]) || !Number.isFinite(Number(parts[0])) || !Number.isFinite(Number(parts[1])))
           reason = "effect and SE must each be a whole decimal number (for example -0.25, 0.08)";
         else if (!(Number(parts[1]) > 0)) reason = "SE must be positive";
         if (reason) { errors.push({ line, reason }); return; }
+        if (dc) notes.push({ line, reason: `"${dc[1]}" was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator` });
         rows.push({ te: Number(parts[0]), se: Number(parts[1]), label: parts[2] || `Study ${i + 1}` });
       });
-      return { rows, errors };
+      return { rows, errors, notes };
     }
 
     // Seeded PRNG (mulberry32) so a given `seed` yields reproducible
@@ -376,9 +378,10 @@
         drawDensity("tau-density", tauAll, "τ posterior");
         drawTrace(chains.map(c => c.mu));
 
-        const doneMsg = `Done. ${chainsN} chain(s) × ${iter} iter. Acceptance ≈ ${(chains[0].acceptance * 100).toFixed(0)}%.`;
+        const doneMsg = `Done. ${chainsN} chain(s) × ${iter} iter. Acceptance ≈ ${(chains[0].acceptance * 100).toFixed(0)}%.` +
+          (parsed.notes && parsed.notes.length ? " Check these rows: " + parsed.notes.map(e => `line ${e.line}: ${e.reason}`).join("; ") + "." : "");
         if (convWarn) {
-          status.innerHTML = `<span style="color:#dc2626;font-weight:700">&#9888; ${convWarn}</span> <span>${doneMsg}</span>`;
+          status.innerHTML = `<span style="color:#dc2626;font-weight:700">&#9888; ${convWarn}</span> <span>${doneMsg.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span>`;
         } else {
           status.textContent = doneMsg;
         }
