@@ -42,9 +42,10 @@ jobs:
       # One pytest process per <app>/tests folder: basenames collide across apps.
       # Skipped tests are counted and printed. Limits (raise only with a reason in the commit):
       #   --max-all-skipped 1: sequential-ma/tests needs node playwright-core + Chrome + R (all skipped here).
-      #   --max-skipped 277: the per-app total on 8 Dec 2026, browser files included (they now run below).
+      #   --max-skipped 225: the per-app total measured on this job, 9 Dec 2026 (no R, no node playwright-core
+      #   here); browser files run in pytest-browsers below.
       - name: Every per-app pytest folder, one at a time
-        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 277
+        run: python .github/scripts/run_pytest_folders.py --max-all-skipped 1 --max-skipped 225
 
   # Test files that drive Playwright for Python run here, with it and its browsers installed, so a
   # browser test that skipped is never counted as run (#833 review). A skip because Playwright itself
@@ -62,9 +63,12 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install pytest numpy scipy jsonschema pyyaml playwright==1.65.3
       - run: python -m playwright install --with-deps chromium webkit
+      # Limits measured on this job, 9 Dec 2026. 4 folders run no test here: benefit-risk, km-reconstructor,
+      # nma-survival-nph and surrogate-validation look for Chrome only at its Windows install path, and the
+      # last three also need Rscript. 71 tests skip in total for those reasons and for missing R.
       - name: Playwright-for-Python test files
         run: >-
-          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 60
+          python .github/scripts/run_pytest_folders.py --browsers --max-all-skipped 4 --max-skipped 71
           --fail-on-skip-reason "could not import 'playwright"
 
   node:
