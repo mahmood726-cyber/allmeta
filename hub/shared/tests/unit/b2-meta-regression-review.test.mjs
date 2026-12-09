@@ -161,3 +161,33 @@ test('Codex #782: extras LRT at the tau2 = 0 boundary is 0, as metafor anova() g
   assert.equal(r.status, 'ok', r.reason);
   assert.equal(r.comparison.LRT, 0); assert.equal(r.comparison.pval, 1);
 });
+
+// ---------------- Codex / agy round 11 on #782 ----------------
+test('Codex #782 r11: text after a closing quote is refused, never appended ("0.1"2 is not 0.12)', () => {
+  for (const bad of ['A, "0.1"2, 0.1, 1', 'A, 0.1, "0.1"2, 1', 'A, 0.1, 0.1, "1"2', '"A"x, 0.1, 0.1, 1']) {
+    const h = harness(); h.run(bad + '\n' + GOOD);
+    assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D'], bad);
+    assert.match(h.warnings, /Line 1: text after a closing double quote/, bad);
+  }
+  const ok = harness(); ok.run('"A, B" , "0.1" , 0.1, 1\n' + GOOD);
+  assert.deepEqual(ok.studies[0], { label: 'A, B', est: 0.1, se: 0.1, x: 1, v: 0.1 * 0.1 });
+});
+test('agy #782 r11: tab-separated rows keep an "Author, Year" label, as main read them', () => {
+  const h = harness(); h.run('Smith, 2001\t0.1\t0.1\t1\nJones, 2002\t0.2\t0.1\t2\nLee, 2003\t0.3\t0.12\t3\nPatel, 2004\t0.25\t0.11\t4');
+  assert.deepEqual(h.studies.map(s => [s.label, s.est, s.se, s.x]),
+    [['Smith, 2001', 0.1, 0.1, 1], ['Jones, 2002', 0.2, 0.1, 2], ['Lee, 2003', 0.3, 0.12, 3], ['Patel, 2004', 0.25, 0.11, 4]]);
+  const csv = harness(); csv.run('"Smith, 2001", 0.1, 0.1, 1\n' + GOOD);   // comma lines are unchanged
+  assert.deepEqual(csv.studies[0], { label: 'Smith, 2001', est: 0.1, se: 0.1, x: 1, v: 0.1 * 0.1 });
+});
+test('agy #782 r11: bubble sizes do not depend on the outcome units (metafor regplot uses percent weights)', () => {
+  const radii = text => { const h = harness(); h.run(text); return [...h.svg.matchAll(/<circle [^>]*\br="([^"]+)"/g)].map(m => Number(m[1])); };
+  const big = radii('A, 1e8, 1e8, 1\nB, 2e8, 2e8, 2\nC, 5e8, 5e8, 3\nD, 1e9, 1e9, 4');
+  const unit = radii('A, 1, 1, 1\nB, 2, 2, 2\nC, 5, 5, 3\nD, 10, 10, 4');
+  const tiny = radii('A, 1e-9, 1e-9, 1\nB, 2e-9, 2e-9, 2\nC, 5e-9, 5e-9, 3\nD, 1e-8, 1e-8, 4');
+  assert.ok(Math.max(...unit) / Math.min(...unit) > 5, 'unit-scale radii ' + unit);
+  big.forEach((r, i) => assert.ok(Math.abs(r - unit[i]) < 1e-9 * unit[i], `1e8 scale radius ${r} vs ${unit[i]}`));
+  tiny.forEach((r, i) => assert.ok(Math.abs(r - unit[i]) < 1e-9 * unit[i], `1e-9 scale radius ${r} vs ${unit[i]}`));
+  // equal weights at a tiny scale stay cex 1 (rounding noise does not stretch them across 0.5-3)
+  const eq = radii('A, 1e-9, 1e-9, 1\nB, 2e-9, 1e-9, 2\nC, 3e-9, 1e-9, 3\nD, 4e-9, 1e-9, 4');
+  eq.forEach(r => assert.equal(r, 4.5));
+});

@@ -214,26 +214,36 @@
         }
         // A ';' line whose comma split already gives estimate, SE and moderator as numbers is a comma
         // line with ';' inside its label ("Smith; Jones, 0.1, 0.1, 1", as main reads it; Codex #782).
-        if (semi) { const c = splitOn(line, /[,\t]/); if (c.fields.length >= 4 && !c.unbalanced && c.fields.slice(-3).every(f => decimal.test(f.text))) return { fields: c.fields, semi: false, unbalanced: false }; }
+        if (semi) { const c = splitOn(line, /[,\t]/); if (c.fields.length >= 4 && !c.unbalanced && !c.badQuote && c.fields.slice(-3).every(f => decimal.test(f.text))) return { fields: c.fields, semi: false, unbalanced: false, badQuote: false }; }
+        // A tab-separated line (a spreadsheet paste) whose tab split gives exactly label, estimate, SE and
+        // moderator is read on tabs only, so "Smith, 2001<TAB>0.1<TAB>0.1<TAB>1" keeps its label as main
+        // read it (agy #782); a comma line with tab padding ("A,<TAB>0.1,...") still splits on commas.
+        if (!semi && line.indexOf("\t") >= 0) {
+          const t = splitOn(line, /\t/);
+          if (t.fields.length === 4 && !t.unbalanced && !t.badQuote && t.fields.slice(-3).every(f => decimal.test(f.text))) return Object.assign(t, { semi: false });
+        }
         return Object.assign(splitOn(line, semi ? /;/ : /[,\t]/), { semi });
       }
       function splitOn(line, sep) {
-        const out = []; let cur = "", quoted = false, inQ = false;
+        // badQuote: text other than spaces between a closing quote and the next separator ('"0.1"2'); it was
+        // appended, so '"0.1"2' read as 0.12 without a message (Codex #782). Such a line is refused.
+        const out = []; let cur = "", quoted = false, inQ = false, closed = false, badQuote = false;
         // CSV rule: a double quote opens quoting only at the start of a field ("" inside is one
         // quote); anywhere else it is a literal character, so labels such as Smith "A" keep it.
         for (let c = 0; c < line.length; c++) {
           const ch = line[c];
           if (inQ) {
-            if (ch === '"') { if (line[c + 1] === '"') { cur += '"'; c++; } else inQ = false; }
+            if (ch === '"') { if (line[c + 1] === '"') { cur += '"'; c++; } else { inQ = false; closed = true; } }
             else cur += ch;
             continue;
           }
           if (ch === '"' && !quoted && cur.trim() === "") { inQ = true; quoted = true; cur = ""; continue; }
-          if (sep.test(ch)) { out.push({ text: cur.trim(), quoted }); cur = ""; quoted = false; continue; }
+          if (sep.test(ch)) { out.push({ text: cur.trim(), quoted }); cur = ""; quoted = false; closed = false; continue; }
+          if (closed && !/\s/.test(ch)) badQuote = true;
           cur += ch;
         }
         out.push({ text: cur.trim(), quoted });
-        return { fields: out, unbalanced: inQ };
+        return { fields: out, unbalanced: inQ, badQuote };
       }
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
@@ -246,6 +256,7 @@
         firstRecord = false;
         if (isHeader) continue;
         if (split.unbalanced) { warnings.push("Line "+(i+1)+": unbalanced double quote"); continue; }
+        if (split.badQuote) { warnings.push("Line "+(i+1)+": text after a closing double quote (e.g. \"0.1\"2); put the whole field inside the quotes"); continue; }
         if (parts.length < 4) { warnings.push("Line "+(i+1)+": need 4 columns"); continue; }
         // More than 4 fields: the extra ones belong to the label only if none of them is an unquoted
         // number; otherwise the line is ambiguous (decimal comma, extra column, or a comma inside an
@@ -567,7 +578,11 @@
       // Bubbles, sized as metafor::regplot: sqrt of the model weights 1/(vi + tau2), rescaled onto
       // cex in [0.5, 3] (cex 1 for all when the weights are equal); radius = 4.5 px per unit cex.
       const tau2W = fitted && Number.isFinite(fitted.tau2) ? fitted.tau2 : 0;
-      const sw = studies.map(s => Math.sqrt(1/(s.v + tau2W)));
+      // metafor regplot takes sqrt(weights(x)), the weights in percent (summing to 100), so the sizes and its
+      // equal-weight test (range <= sqrt(eps)) do not depend on the outcome's units; raw 1/(vi + tau2) made every
+      // bubble cex 1 for SEs of 1e8 despite a 100-fold weight ratio (agy #782).
+      const w0 = studies.map(s => 1/(s.v + tau2W)), wMax = Math.max(...w0), wSum = w0.reduce((a, b) => a + b / wMax, 0);
+      const sw = w0.map(w => Math.sqrt(100 * (w / wMax) / wSum));
       const swMin = Math.min(...sw), swRng = Math.max(...sw) - swMin;
       for (let i = 0; i < studies.length; i++) {
         const s = studies[i];
