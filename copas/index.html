@@ -77,6 +77,7 @@
   <script src="../shared/copas-core.js"></script>
   <script src="../shared/copas-input.js"></script>
   <script src="copas-advanced.js"></script>
+  <script src="copas-orbbound.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
   <script src="../shared/truthcert-ui.js"></script>
@@ -251,6 +252,38 @@
         <span style="font-size:0.8rem;color:var(--muted)">Export these:</span>
         <div id="par-export-mount"></div>
       </div>
+    </section>
+    <section class="panel" id="orb-panel" aria-labelledby="orb-h">
+      <h2 id="orb-h">Bound for outcome reporting bias (<code>metasens::orbbound</code>)</h2>
+      <p style="font-size:0.8rem;color:var(--muted);margin:0.4rem 0">Copas &amp; Jackson (2004): the largest bias that <code>k.suspect</code> unreported studies could cause, and the common-effect and random-effects estimates shifted by it (their SEs unchanged). Uses the studies above, the &#964;&sup2; method and the CI level set there. Blank uses metasens&#8217;s default. Separate from the selection-model fit; nothing above changes.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.4rem 0.6rem;margin:0.5rem 0">
+        <label for="orb-ks"><span>Suspected unreported studies (<code>k.suspect</code>; default 1; 0 is always added)</span>
+          <input id="orb-ks" type="text" autocomplete="off" spellcheck="false" placeholder="1"></label>
+        <label for="orb-tau"><span>Between-study SD (<code>tau</code>; default: from <code>metagen</code>)</span>
+          <input id="orb-tau" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="from metagen"></label>
+        <label for="orb-left"><span>Side the studies are missing from (<code>left</code>)</span>
+          <select id="orb-left" class="par-select">
+            <option value="auto" selected>Automatic (sign of Egger&#8217;s bias estimate)</option>
+            <option value="true">TRUE: missing on the left (bias subtracted)</option>
+            <option value="false">FALSE: missing on the right (bias added)</option>
+          </select></label>
+      </div>
+      <button type="button" id="orb-run" style="width:100%">Calculate the ORB bound</button>
+      <div id="orb-status" role="status" aria-live="polite" style="font-size:0.8rem;margin-top:0.4rem">Not calculated for the current input.</div>
+      <div id="orb-meta" style="font-size:0.8rem;color:var(--muted);margin-top:0.3rem"></div>
+      <h3>Common effect model</h3>
+      <table>
+        <thead><tr><th scope="col">k.suspect</th><th scope="col">maxbias</th><th scope="col">Estimate</th><th scope="col">CI</th><th scope="col">z</th><th scope="col">p-value</th></tr></thead>
+        <tbody id="orb-common"></tbody>
+      </table>
+      <h3>Random effects model</h3>
+      <table>
+        <thead><tr><th scope="col">k.suspect</th><th scope="col">maxbias</th><th scope="col">Estimate</th><th scope="col">CI</th><th scope="col">z</th><th scope="col">p-value</th></tr></thead>
+        <tbody id="orb-random"></tbody>
+      </table>
+      <h3>The same in R</h3>
+      <pre id="orb-rcall" style="white-space:pre-wrap;font-size:0.75rem"></pre>
+      <div class="actions"><button type="button" id="orb-csv" disabled>Download CSV</button></div>
     </section>
   </main>
   <footer>
@@ -569,6 +602,7 @@
     }
 
     function run() {
+      if (window.AlmCopasOrbbound) window.AlmCopasOrbbound.invalidateIfChanged();
       var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
       var refusedRows = _refusedOnLoad;
       _refusedOnLoad = 0;
@@ -1177,6 +1211,12 @@
     })();
 
     // ---- module init ----
+
+    // copas/copas-orbbound.js: optional; the bound panel only, independent of the fit above.
+    if (window.AlmCopasOrbbound) window.AlmCopasOrbbound.mount({
+      rows: function () { return parse(document.getElementById('src').value); },
+      opts: function () { var o = readOpts(); return { method_tau: o.method_tau, level_ma: o.level_ma }; }
+    });
 
     document.getElementById('btn-run').addEventListener('click', function () {
       if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
