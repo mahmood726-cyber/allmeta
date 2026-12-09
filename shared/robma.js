@@ -69,8 +69,14 @@
   // the u range starts 40 units below min(small, 1e-6), where the remaining mass (added in closed form for a
   // flat g) is negligible, and is cut at every unit and around the located mode.
   function _logIntTau(g, upper, h, small) {
-    var u0 = Math.log(Math.min(small > 0 && isFinite(small) ? small : 1e-6, 1e-6)) - 40, u1 = Math.log(upper);
-    var G = function (u) { var v = g(Math.exp(u)) + u; return v === v ? v : -Infinity; };   // NaN counts as no mass
+    // upper = 10 x tauSD overflows to Infinity for tauSD > 1.8e307: the scan below then never ended (Codex #757).
+    // u = 700 (tau ~ 1e304) is the end of the search range anyway.
+    var u0 = Math.log(Math.min(small > 0 && isFinite(small) ? small : 1e-6, 1e-6)) - 40, u1 = Math.min(Math.log(upper), 700);
+    if (!(u1 > u0)) u1 = u0 + 1;
+    // g is a function, or { lik, prior } (log-likelihood and log prior separately; see the shift below).
+    var split = typeof g !== "function", cL = 0;
+    var gOf = split ? function (t) { return (g.lik(t) - cL) + g.prior(t); } : g;
+    var G = function (u) { var v = gOf(Math.exp(u)) + u; return v === v ? v : -Infinity; };   // NaN counts as no mass
     // The upper end is not fixed at `upper` (10 x the prior scale): when the data put the posterior of tau above it
     // (effects on a raw scale, e.g. a mode at tau = 18 with tau ~ Half-N(0, 1)), a fixed cut drops most of the mass
     // and BF10 was 4.18 instead of 1.20 (review round 2, finding N1). Extend u1 one unit at a time while the
@@ -82,7 +88,7 @@
     var tailOk = false;
     // Compare the difference, not g1 > gmax - 40: at |G| ~ 1e18 the spacing of doubles is 128, so gmax - 40 rounds
     // to gmax and a still-rising integrand looked negligible (effects of +-1e10 stopped at the first step).
-    while (u1 < 700) { var g1 = G(u1); if (g1 > gmax) gmax = g1; if (!(g1 - gmax > -40)) { tailOk = true; break; } u1 += 1; }
+    for (;;) { var g1 = G(u1); if (g1 > gmax) gmax = g1; if (!(g1 - gmax > -40)) { tailOk = true; break; } if (u1 >= 700) break; u1 = Math.min(u1 + 1, 700); }
     if (!tailOk) return h ? { log: NaN, mean: NaN } : { log: NaN };
     var N = 1200, best = -Infinity, jb = 0, us = [];
     for (var j = 0; j <= N; j++) { var u = u0 + (u1 - u0) * j / N; us.push(u); var v = G(u); if (v > best) { best = v; jb = j; } }
@@ -95,6 +101,9 @@
       }
       var um = (lo + hi) / 2, gm = G(um); if (gm > best) { best = gm; mode = um; }
     }
+    // Shift the log-likelihood by its value at the mode before the prior and the Jacobian are added (cL is added
+    // back to the result), so the integrand's tau-dependent parts keep their precision.
+    if (split && isFinite(best)) { var lm = g.lik(Math.exp(mode)); if (isFinite(lm)) { cL = lm; best = G(mode); } }
     var M = best;
     // No finite integrand value anywhere (e.g. a variance that overflowed to Inf): exp(g - M) would be
     // exp(-Inf - -Inf) = NaN, which adaptive Simpson never accepts, recursing to depth 50 per panel (a hang).
@@ -114,7 +123,12 @@
     var f = function (u) { return Math.exp(G(u) - M); };
     // Rounding noise of exp(G - M): G is a sum of k terms of size ~|M|, so its absolute error is ~64 eps |M|; no
     // tolerance below that relative level can be met, and asking for one only burns the evaluation budget.
-    var noise = Math.max(1e-13, 64 * 2.220446049250313e-16 * Math.abs(M));
+    // With a split integrand the log-likelihood's own rounding (~eps |cL|) is noise only where it varies over the
+    // region that carries the mass; where it is the same double at every such node (tau far below every se) it is a
+    // constant and cancels.
+    var scaleG = Math.abs(M);
+    if (split && cL !== 0 && us.some(function (u) { return G(u) > M - 40 && g.lik(Math.exp(u)) !== cL; })) scaleG = Math.max(scaleG, Math.abs(cL));
+    var noise = Math.max(1e-13, 64 * 2.220446049250313e-16 * scaleG);
     // Fail closed when double precision cannot resolve the integral (review round 3): if the rounding noise of G
     // already exceeds a relative 1e-8, or the posterior is narrower in u than the spacing of doubles at the mode, no
     // quadrature result would be trustworthy, so the result is NaN (the page refuses it) instead of a finite number.
@@ -153,7 +167,7 @@
     }
     var tail0 = Math.exp(G(u0) - M);                 // ∫_{-∞}^{u0} for a flat g: exp(g(e^u0) + u0 - M)
     var I = integ(f) + tail0;
-    var out = { log: M + Math.log(I) };
+    var out = { log: cL + M + Math.log(I) };
     if (h) {
       var hu = function (u) { var x = h(Math.exp(u)); return isFinite(x) ? x : 0; };
       var J = integ(function (u) { return hu(u) * f(u); }) + hu(u0) * tail0;
@@ -201,8 +215,12 @@
     var SMALL = Infinity; for (var si = 0; si < k; si++) { var sa = Math.abs(sei[si]); if (sa < SMALL) SMALL = sa; }
     // the tau prior scale is a structural scale too: with tauSD = 1e-30 all prior mass lies below a range set by the SEs
     if (tauSD < SMALL) SMALL = tauSD;
-    var lH0RE = _logIntTau(function (t) { return logLik0(t * t) + logPriorTau(t); }, TAU, null, SMALL).log;
-    var re = _logIntTau(function (t) { return logLikMu(t * t).l + logPriorTau(t); }, TAU, function (t) { return logLikMu(t * t).m; }, SMALL);
+    // The log-likelihood and the log prior are passed separately: the integrand is formed as (log-likelihood minus
+    // its value at the located mode) + log prior + log-tau Jacobian, so the small tau-dependent parts are not added
+    // to a log-likelihood of ~-1e6 and quantised to its spacing (yi = (1000, 1000), se = (1, 1), tauSD = 1e-30 failed
+    // the noise check: muMA NaN where main gave 666.67; Codex #757).
+    var lH0RE = _logIntTau({ lik: function (t) { return logLik0(t * t); }, prior: logPriorTau }, TAU, null, SMALL).log;
+    var re = _logIntTau({ lik: function (t) { return logLikMu(t * t).l; }, prior: logPriorTau }, TAU, function (t) { return logLikMu(t * t).m; }, SMALL);
     var lH1RE = re.log, emuH1RE = re.mean;
 
     var pri = opts.priors || [0.25, 0.25, 0.25, 0.25]; // [H0FE, H1FE, H0RE, H1RE]

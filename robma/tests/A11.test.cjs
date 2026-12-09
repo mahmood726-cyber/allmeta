@@ -91,3 +91,26 @@ for (const tauSD of [1e-12, 1e-30, 1e-100]) {
     close(r.muH1RE, r.muH1FE, `tauSD ${tauSD} E[mu | H1RE] vs E[mu | H1FE]`);
   });
 }
+
+// Codex review of #757: prior scales at the ends of the double range.
+function withOpts(yi, sei, opts, timeoutMs) {
+  const code = 'const {analysis}=require(' + JSON.stringify(ENGINE) + ');const r=analysis(' + JSON.stringify(yi) + ',' + JSON.stringify(sei) + ',' + JSON.stringify(opts) + ');'
+    + 'process.stdout.write(JSON.stringify({muMA:r.muMA,lm:r.logMarginal,bfE:r.logBfEffect},(k,v)=>typeof v==="number"&&!isFinite(v)?String(v):v));';
+  const c = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: timeoutMs });
+  a.ok(!c.error, 'child ' + (c.error && c.error.code) + ' after ' + timeoutMs + ' ms (hang)');
+  a.equal(c.status, 0, String(c.stderr).slice(0, 300));
+  return JSON.parse(c.stdout);
+}
+test('Codex #757: tauSD = 1e308 (10 x tauSD overflows) returns, with the analytic H0RE', () => {
+  const r = withOpts([0.1, 0.2], [0.1, 0.1], { tauSD: 1e308 }, 30000);
+  // For tau << tauSD the prior density is flat, so H0RE = log(2 / (sqrt(2 pi) 1e308) * int_0^Inf L(tau) dtau);
+  // R: integrate(L, 0, Inf, rel.tol = 1e-12) (and the same in u = log tau) gives -709.3977070977.
+  close(num(r.lm.H0RE), -709.3977070977, 'H0RE');
+  a.ok(Number.isFinite(num(r.muMA)), 'muMA ' + r.muMA);
+});
+test('Codex #757: tauSD = 1e-30 with effects of 1000 is not refused (main: muMA 666.67)', () => {
+  const r = withOpts([1000, 1000], [1, 1], { tauSD: 1e-30 }, 30000);
+  // tau ~ 1e-30 is tau = 0 to double precision, so the RE models equal the FE ones: muMA = muH1FE = 2000/3.
+  close(num(r.muMA), 2000 / 3, 'muMA');
+  close(num(r.lm.H0RE), num(r.lm.H0FE), 'H0RE = H0FE'); close(num(r.lm.H1RE), num(r.lm.H1FE), 'H1RE = H1FE');
+});
