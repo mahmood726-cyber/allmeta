@@ -41,4 +41,3 @@ jobs:
         with:
           name: live-${{ matrix.browser }}-${{ matrix.shard }}
           path: hub/shared/tests/live.json
-      PLAYWRIGHT_JSON_OUTPUT_NAME: live.json
