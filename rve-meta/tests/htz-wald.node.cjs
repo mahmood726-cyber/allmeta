@@ -110,3 +110,25 @@ test('refuses or flags tests that cannot be computed', () => {
 });
 
 test.after(() => console.log(`max relative diff ${maxDiff.rel?.toExponential(2)}, max abs p diff ${maxDiff.abs?.toExponential(2)}`));
+
+// Codex blocker on 155cbe1e: HTZ changed with the measurement units (small5 with yi x 1e-7, vi x 1e-14 gave
+// p 0.891 instead of 0.287) because shared/rve.js symEig stopped on an absolute off-diagonal threshold.
+// A change of units multiplies Q's pieces by constants, so every statistic, df and p must be unchanged.
+test('units: rescaling yi by s and vi by s^2 leaves Q, eta, F, df and p unchanged (s = 1e-60 .. 1e60)', () => {
+  for (const cs of REF.cases) {
+    const base = readRows(cs.csv);
+    const fit0 = RVE.fitCORR(base, { rho: cs.rho });
+    const ref = cs.tests.map(t => Wald.waldTest(base, fit0, t.C));
+    for (const s of [1e-60, 1e-30, 1e-7, 1e7, 1e30, 1e60]) {
+      const rows = base.map(r => ({ ...r, yi: r.yi * s, vi: r.vi * s * s }));
+      const fit = RVE.fitCORR(rows, { rho: cs.rho });
+      cs.tests.forEach((t, i) => {
+        const r = Wald.waldTest(rows, fit, t.C), r0 = ref[i], L = `${cs.name} test ${i} scale ${s}`;
+        for (const [a, b, what] of [[r.Q, r0.Q, 'Q'], [r.eta, r0.eta, 'eta'], [r.HTZ.F, r0.HTZ.F, 'F_HTZ'], [r.HTZ.df2, r0.HTZ.df2, 'df2_HTZ']])
+          assert.ok(Math.abs(a - b) <= 1e-8 * Math.max(1, Math.abs(b)), `${L} ${what}: ${a} vs ${b}`);
+        for (const [a, b, what] of [[r.HTZ.p, r0.HTZ.p, 'p_HTZ'], [r.naiveF.p, r0.naiveF.p, 'p_naive'], [r.chisq.p, r0.chisq.p, 'p_chisq']])
+          assert.ok(Math.abs(a - b) <= 1e-10, `${L} ${what}: ${a} vs ${b}`);
+      });
+    }
+  }
+});
