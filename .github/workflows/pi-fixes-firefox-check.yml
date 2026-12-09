@@ -1,0 +1,20 @@
+name: pi-fixes-firefox-check
+# Temporary check branch for #852 (#802 then #808 on main): run pi-fixes and pairwise-qt specs in Firefox. Not for merging.
+on:
+  push:
+    branches: [claude/b1-852-firefox-check]
+jobs:
+  firefox:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: tests/playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install
+      - run: npx playwright install --with-deps firefox
+      - run: npx playwright test -c pi-fixes.config.mjs --project=firefox --reporter=line
+      - run: npx playwright test -c pairwise-qt.config.mjs --project=firefox --reporter=line
