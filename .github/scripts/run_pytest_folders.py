@@ -117,7 +117,10 @@ def junit_counts(path) -> tuple[dict[str, int], list[str]]:
             kind = "error"
         elif "skipped" in kids:
             sk = kids["skipped"]
-            kind = "xfailed" if sk.get("type") == "pytest.xfail" else "skipped"
+            # xfail(run=False) never runs the test body: pytest reports it as xfailed with the message
+            # "[NOTRUN] reason". It is a skip for the "ran no test" gate (Codex second opinion on #833).
+            notrun = sk.get("type") == "pytest.xfail" and (sk.get("message") or "").startswith("[NOTRUN]")
+            kind = "xfailed" if sk.get("type") == "pytest.xfail" and not notrun else "skipped"
             if kind == "skipped":
                 node = f"{tc.get('classname', '')}::{tc.get('name', '')}".replace(" ", "_")
                 reasons.append(f"SKIPPED {node}: {sk.get('message', '')}")

@@ -185,3 +185,21 @@ def test_forbidden_skip_reason_matches_only_the_reason():
     assert R.forbidden_skips(out, "playwright") == ["SKIPPED [1] a/tests/test_x.py:3: could not import 'playwright.sync_api'"]
     junit = "SKIPPED tests.test_playwright::test_a: needs R"
     assert R.forbidden_skips(junit, "playwright") == []
+
+
+# Codex second opinion on #833 @cd957e19: xfail(run=False) never runs the test body, yet it counted as a test that
+# ran (PASS, zero skipped). It is a skip for the gates; an xfail reached during execution still counts as run.
+def test_an_unexecuted_xfail_is_a_skip_not_a_pass(fake_repo):
+    (fake_repo / "allskip" / "tests" / "test_s.py").write_text(
+        "import pytest\n\n@pytest.mark.xfail(run=False, reason='disabled')\ndef test_a():\n    assert False\n")
+    rc, out = run(fake_repo, "--max-skipped", "5")
+    assert "SKIP rc=0" in out and "allskip/tests" in out
+    assert rc == 1 and "ran no test (all skipped)" in out
+    assert "SKIPPED TESTS: 1 in total" in out
+
+
+def test_an_executed_xfail_still_counts_as_run(fake_repo):
+    (fake_repo / "allskip" / "tests" / "test_s.py").write_text(
+        "import pytest\n\n@pytest.mark.xfail(reason='known')\ndef test_a():\n    assert False\n")
+    rc, out = run(fake_repo, "--max-skipped", "5")
+    assert rc == 0 and "0 ran no test" in out and "PASS rc=0" in out.split("allskip/tests")[0].splitlines()[-1]
