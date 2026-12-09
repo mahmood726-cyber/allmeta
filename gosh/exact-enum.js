@@ -112,8 +112,8 @@
     var slotE = null, slotI = null, bufE = null, bufI = null, fillE = null, fillI = null;
     // ---- Exact-subset fallback: one compensated two-pass fit about the subset's own mean ----
     // Used whenever the fast table sums may have lost four or more digits (or are not finite).
-    // Weights are the plain 1/v (finite: validateInput checks w and w*w), never rescaled, so a
-    // tiny weight does not underflow. The mean is kept as a double-double (hi + lo), residuals
+    // Weights start as the plain 1/v (finite: validateInput checks w and w*w); ddMean then scales
+    // them by one exact power of two, so a tiny weight does not underflow. The mean is kept as a double-double (hi + lo), residuals
     // y - mean are formed with TwoSum, and every sum carries its rounding error (Dekker
     // TwoProduct + Neumaier). Q is summed as (r/se)^2 and the DL weight moment as
     // w_i * (others_i / W) with the larger factor divided, so no square or product overflows
@@ -171,7 +171,8 @@
         for (i = 0; i < n; i++) { residParts(y[sIdx[i]], ddHi, ddLo); accProd(sP[i], rA); accProd(sP[i], rE); }
         var d = (accS + accC) / W;
         if (!Number.isFinite(d)) break;
-        var s2 = ddHi + (ddLo + d); ddLo = (ddLo + d) - (s2 - ddHi); ddHi = s2;
+        var t2 = ddLo + d, s2 = ddHi + t2, bv = s2 - ddHi;   // TwoSum: no ordering assumption on |ddHi|, |t2|
+        ddLo = (ddHi - (s2 - bv)) + (t2 - bv); ddHi = s2;
         if (d === 0 || Math.abs(d) <= 1e-32 * Math.abs(ddHi)) break;
       }
     }
@@ -256,8 +257,10 @@
         var sw2 = Hsw2[H] + Lsw2[L], mom = sw - sw2 / sw;
         // The weight moment cancels when one weight dominates (1.5 and 1e-18): it can round to
         // zero or below, which would make tau2 0 or negative. Refit exactly.
-        // sw2 underflows when the weights are tiny (1e-180): sw2/sw is then 0 and mom = sw is wrong.
-        if (Q > df && (!(mom > 1e-4 * sw) || !(sw2 > 1e-280 * sw * sw))) { robustFit(H, L); return; }
+        // Squared weights underflow when the weights are tiny: below about 1e-154 each w*w is subnormal
+        // or 0, so sw2/sw is wrong and so is mom. By Cauchy-Schwarz sw2 >= sw^2/k, so any sum of weights
+        // under 1e-150 goes to the exact fit (a guard on 1e-280*sw*sw underflowed itself; round 6).
+        if (Q > df && (!(mom > 1e-4 * sw) || sw < 1e-150 || !(sw2 > 1e-280 * sw * sw))) { robustFit(H, L); return; }
         tau2 = (Q - df) / mom;
         if (tau2 > 0) {
           var a = 0, b = 0, aa = 0;

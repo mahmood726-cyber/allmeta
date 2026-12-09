@@ -153,3 +153,12 @@ test('A10 review round 5: overflow of v + tau2, cancellation about the centre, o
   const f=E.createEngine([0,2e100,-2e100],[1e90,1e100,1e100],'DL').fit(3);
   near(f[3],1.5e200,1e-12,'tau2');near(f[0],7.5e99,1e-12,'est');near(f[2],4,1e-12,'Q');
 });
+test('A10 review round 6: weights near 1e-162 square to subnormals; tau2 comes from the exact fit',()=>{
+  const near=(x,want,tol,msg)=>assert.ok(Math.abs(x-want)<=tol*Math.abs(want),`${msg}: ${x} vs ${want}`);
+  // agy: sw2 rounded to a subnormal and 1e-280*sw*sw underflowed to 0, so the guard passed and tau2 was
+  // 1.1429e163 (exact 3.576996875e162, Python fractions; the same data scaled by 1e-81 agrees).
+  const a=E.createEngine([0,3e81,6e81],[7.975e80,1.1e81,7.975e80],'DL').fit(3);
+  near(a[3],3.576996875e162,1e-9,'tau2');near(a[0],1.404334375e81,1e-9,'est');near(a[2],4.87538977725563,1e-9,'Q');
+  const b=E.createEngine([0,3e81,6e81],[7.975e80,7.975e80,7.975e80],'DL').fit(3);
+  near(b[3],3.86399375e162,1e-9,'tau2 equal se');near(b[0],1.5e81,1e-9,'est equal se');
+});
