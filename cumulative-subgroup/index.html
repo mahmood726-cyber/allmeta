@@ -263,6 +263,16 @@
         for (const p of rows) if (p && p.length >= 3 && isNum(p[1]) && isNum(p[2])) raw.set(p.length, (raw.get(p.length) || 0) + 1);
         for (const [n, c] of raw) if (c > best || (c === best && n < rawWidth)) { best = c; rawWidth = n; }
       }
+      // Column j (from 0) of a header: year/order/time/date -> year, group/subgroup -> group; an
+      // unnamed 4th or 5th column keeps the positional year/group reading.
+      const headNames = header >= 0 ? rows[header].map(f => String(f).trim().toLowerCase()) : [];
+      const roleOf = j => {
+        const n = headNames[j] || "";
+        if (/^(year|order|time|date)/.test(n)) return "year";
+        if (/^(sub)?group/.test(n)) return "group";
+        if (headNames.some(h => /^(year|order|time|date|(sub)?group)/.test(h))) return null;
+        return j === 3 ? "year" : j === 4 ? "group" : null;
+      };
       for (let i=0;i<rows.length;i++) {
         const parts = rows[i];
         if (!parts) continue;
@@ -285,45 +295,43 @@
         // year/order column (a fraction outside 1000-2100), or when its 2nd field is not an estimate
         // (text, or a whole calendar year: "Smith, 2020"). A minority row that adds a whole-number
         // order or a calendar year and a group is the optional columns, not a split (review of #768).
-        const p3 = Number(parts[3]);
-        // A whole-number 2nd field is the label's own number ("Trial 1, 2"); an ordinary fractional
-        // estimate with a fractional order (4.5) is the optional column (Codex/agy review of #768).
-        const wideSplit = !parts.labelQuoted && filled(parts) > width && isNum(parts[2]) && isNum(parts[3]) && !yearRange(p3) &&
-          (!isNum(parts[1]) || Number.isInteger(estNum));
-        if (shiftedYear || wideSplit) {
-          if (shiftedYear && !(filled(parts) > width)) {
+        // Design (Codex/agy review round 3 of #768): no guessing from value magnitudes. A row with more
+        // filled fields than the layout is refused: the layout is the header when there is one, else
+        // the most common row width. Without a header, a quoted label shows the extra fields are real
+        // columns (the label cannot be split by its own comma), so that row is read.
+        const wide = filled(parts) > width && (header >= 0 || !parts.labelQuoted);
+        if (shiftedYear || wide) {
+          if (shiftedYear && !wide) {
             refused.push("Line "+lineNo[i]+": the year column holds "+yearTok+", which is not a year. If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if that column is not a year, start the input with a header row naming every column, e.g. label, est, se, year, group");
             continue;
           }
-          refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has " : "most rows have ")+width+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, start the input with a header row naming every column, e.g. label, est, se, year, group");
+          refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has " : "most rows have ")+width+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, "+(header >= 0 ? "name them in the header row" : "start the input with a header row naming every column, e.g. label, est, se, year, group"));
           continue;
         }
-        // Last column can be group (non-numeric) or year (numeric) or SE.
-        // Strategy: rightmost numeric column is either SE or year; classify by pattern.
-        // Simplest: require at least (label, est, SE) — extra trailing columns are year then group.
-        // If 3 cols → label, est, SE. If 4 cols → label, est, SE, year OR group. If 5 cols → label, est, SE, year, group.
-        let est, se, year = null, group = null, label;
-        // A stray trailing comma does not add a year column to a 4-column input.
-        const ncol = rawWidth < 5 && header < 0 && parts.length >= 5 && filled(parts) === 4 ? 4 : parts.length;
-        if (ncol === 3) {
-          est = strictNum(parts[1]); se = strictNum(parts[2]); label = parts[0];
-        } else if (ncol === 4) {
-          est = strictNum(parts[1]); se = strictNum(parts[2]); label = parts[0];
-          const trail = parts[3];
-          const trailNum = parseFloat(trail);
-          // A header that names the 4th column decides it; otherwise a 4+ character number is a year.
-          const named = header >= 0 ? String(rows[header][3] || "").trim().toLowerCase() : "";
-          if (/^(year|order|time|date)/.test(named)) { if (Number.isFinite(trailNum)) year = trailNum; }
-          else if (!/^(sub)?group/.test(named) && Number.isFinite(trailNum) && trail.length >= 4) year = trailNum;
-          else group = trail;
+        let est = strictNum(parts[1]), se = strictNum(parts[2]), year = null, group = null;
+        const label = parts[0];
+        const setYear = v => { const y = parseFloat(v); year = Number.isFinite(y) ? y : null; };
+        if (header >= 0) {
+          // A header names the columns: read each field by its column name, not its position.
+          for (let j = 3; j < parts.length; j++) {
+            const role = roleOf(j);
+            if (role === "year") setYear(parts[j]);
+            else if (role === "group") group = parts[j] || null;
+          }
         } else {
-          label = parts[0];
-          est = strictNum(parts[1]); se = strictNum(parts[2]);
-          const yr = parseFloat(parts[3]);
-          year = Number.isFinite(yr) ? yr : null;
-          group = parts[4] || null;
-          // Text in the year column with nothing after it is the group, not a lost value.
-          if (year === null && !group && parts[3] && !isNum(parts[3])) group = parts[3];
+          // No header: label, est, se, then year and group. A 4-field row's last field is a year when it
+          // is a number of 4+ characters, else the group. A trailing comma is an empty 5th field (a year
+          // and an empty group), unless the input's rows are 4 fields wide, where it is a stray comma.
+          const ncol = rawWidth === 4 && parts.length >= 5 && filled(parts) === 4 ? 4 : parts.length;
+          if (ncol === 4) {
+            const trail = parts[3], trailNum = parseFloat(trail);
+            if (Number.isFinite(trailNum) && trail.length >= 4) year = trailNum; else group = trail;
+          } else if (ncol >= 5) {
+            setYear(parts[3]);
+            group = parts[4] || null;
+            // Text in the year column with nothing after it is the group, not a lost value.
+            if (year === null && !group && parts[3] && !isNum(parts[3])) group = parts[3];
+          }
         }
         if (!Number.isFinite(est) || !Number.isFinite(se)) {
           // Only a header row (est is a column name, not a number or empty) is skipped silently.

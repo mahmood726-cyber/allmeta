@@ -134,13 +134,16 @@ test('a fractional order column with ordinary estimates stays accepted (dat.assi
   assert.deepEqual(compact(r.studies).map(x => x[3]), [4.5, 4.5, 7.25]);
 });
 // Codex/agy review of #768 (9 Dec 2026).
-test('a minority row with the optional order and group columns stays accepted (no header)', () => {
+test('a minority row with the optional order and group columns needs a header or a quoted label (round-3 design)', () => {
   const r = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,3,G1');
-  assert.deepEqual(r.warnings, []);
-  assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,null],['B',0.2,0.2,null,null],['C',0.3,0.15,3,'G1']]);
-  const y = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,1992.5,G1');
-  assert.deepEqual(y.warnings, []);
-  assert.equal(y.studies[2].year, 1992.5);
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Line 3: 5 fields where most rows have 3.*header row naming every column/);
+  const h = parse('label, est, se, year, group\nA,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,3,G1');
+  assert.deepEqual(h.warnings, []);
+  assert.deepEqual(compact(h.studies)[2], ['C',0.3,0.15,3,'G1']);
+  const q = parse('A,0.1,0.1\nB,0.2,0.2\n"C",0.3,0.15,1992.5,G1');
+  assert.deepEqual(q.warnings, []);
+  assert.deepEqual(compact(q.studies)[2], ['C',0.3,0.15,1992.5,'G1']);
 });
 test('a header naming the year column accepts estimates in 1000-2100 with a fractional order', () => {
   const r = parse('label, est, se, year\nA,1500,20,0.5\nB,1600,30,0.25\nC,1450,25,1.5');
@@ -158,8 +161,8 @@ test('a wider row whose order column is a fraction is still refused as a split l
   assert.match(r.warnings.join(' '), /Line 1:/);
 });
 // Codex/agy review round 2 of #768 (9 Dec 2026).
-test('round 2: a minority row with a fractional optional order and group is accepted', () => {
-  const r = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,4.5,G1');
+test('round 2: a minority row with a fractional optional order and group is read under a header', () => {
+  const r = parse('label,est,se,year,group\nA,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,4.5,G1');
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies)[2], ['C',0.3,0.15,4.5,'G1']);
 });
@@ -187,4 +190,29 @@ test('round 2: "Smith, 2020a" labels are not pooled as est 2020', () => {
   const r = parse('Smith, 2020a, 0.22, 0.11\nJones, 2019b, -0.31, 0.14\nTrial, 2018c, 0.04, 0.19');
   assert.deepEqual(r.studies, []);
   assert.equal(r.warnings.length, 3);
+});
+// Codex/agy review round 3 of #768 (9 Dec 2026): wider rows are refused, not guessed at; a header
+// names the columns; a trailing comma is an empty 5th field unless the rows are 4 fields wide.
+test('round 3: "C,0,0.15,3,G1" is read under a header and refused with guidance without one', () => {
+  const h = parse('label,est,se,year,group\nA,0.1,0.1\nC,0,0.15,3,G1');
+  assert.deepEqual(h.warnings, []);
+  assert.deepEqual(compact(h.studies)[1], ['C',0,0.15,3,'G1']);
+  assert.match(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,3,G1').warnings.join(' '), /Line 3:.*header row/);
+});
+test('round 3: a trailing comma marks the 5-column layout, so a whole-number 4th field stays a year', () => {
+  const r = parse('A,0.1,0.1,3,\nB,0.2,0.2,2,\nC,0.3,0.15,1,');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies).map(x => [x[3], x[4]]), [[3,null],[2,null],[1,null]]);
+  const h = parse('label,est,se,year,group\nA,0.1,0.1\nC,0.3,0.15,1,');
+  assert.deepEqual(compact(h.studies)[1], ['C',0.3,0.15,1,null]);
+});
+test('round 3: a 6-field row with a fractional estimate under a 5-column header is refused', () => {
+  const r = parse('label,est,se,year,group\nA,0.1,0.1,2001,G1\nDose 0.5, 2.5,0.3,0.15,2002,G2');
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Line 3: 6 fields where the header has 5/);
+});
+test('round 3: under a group header a trailing comma keeps the group a group', () => {
+  const r = parse('label,est,se,group\nA,0.1,0.1,1,\nB,0.2,0.2,2,\nC,0.3,0.15,G3,');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies).map(x => [x[3], x[4]]), [[null,'1'],[null,'2'],[null,'G3']]);
 });
