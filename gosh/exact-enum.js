@@ -32,6 +32,9 @@
  */
 (function (root) {
   'use strict';
+  var BIGV = Math.pow(2, 900), TINYV = Math.pow(2, -100), UNTINYV = Math.pow(2, 100);
+  // mean of (lo + hi * 2^100) over N, without forming the possibly overflowing total
+  function splitMean(lo, hi, N) { return hi === 0 ? lo / N : lo / N + (hi / N) * UNTINYV; }
 
   var LOW_MAX = 12;
   var QBINS = 65536;
@@ -107,7 +110,10 @@
     var st = {
       k: k, model: model, m: m, h: h, centre: c, x0: x0, x1: x1, GX: GX, GY: GY, total: total,
       n: 0,
-      sum: { est: 0, I2: 0, Q: 0, tau2: 0 },
+      // est, Q and tau2 sums are split: values above 2^900 go, scaled by 2^-100, into the *H sums, so the sum of up to
+      // 2^30 finite subset values never overflows before the division by N (Codex: E.run([0, 2e154, 0], [1e154 x 3],
+      // 'DL') gave mean tau2 Infinity; the mean is 3.33e307).
+      sum: { est: 0, I2: 0, Q: 0, tau2: 0, estH: 0, QH: 0, tau2H: 0 },
       min: { est: Infinity, I2: Infinity, Q: Infinity, tau2: Infinity },
       max: { est: -Infinity, I2: -Infinity, Q: -Infinity, tau2: -Infinity },
       grid: new Uint32Array(GX * GY),
@@ -299,9 +305,9 @@
       var qE = st.qEst, qI = st.qI2;
       var mnE = st.min.est, mxE = st.max.est, mnI = st.min.I2, mxI = st.max.I2, mnQ = st.min.Q, mxQ = st.max.Q, mnT = st.min.tau2, mxT = st.max.tau2;
       var zero = st.zeroI2, tpos = st.tau2Positive, count = st.n;
-      var totE = st.sum.est, totI = st.sum.I2, totQ = st.sum.Q, totT = st.sum.tau2;
+      var totE = st.sum.est, totI = st.sum.I2, totQ = st.sum.Q, totT = st.sum.tau2, totEH = st.sum.estH, totQH = st.sum.QH, totTH = st.sum.tau2H;
       for (var H = from; H < to; H++) {
-        var sE = 0, sI = 0, sQ = 0, sT = 0;
+        var sE = 0, sI = 0, sQ = 0, sT = 0, sEH = 0, sQH = 0, sTH = 0;
         for (var L = H === 0 ? 1 : 0; L < Lsize; L++) {
           fitOne(H, L);
           var est = out[0], I2 = out[1];
@@ -314,7 +320,10 @@
             continue;
           }
           var Q = out[2], tau2 = out[3];
-          sE += est; sI += I2; sQ += Q; sT += tau2;
+          sI += I2;
+          if (Math.abs(est) > BIGV) sEH += est * TINYV; else sE += est;
+          if (Math.abs(Q) > BIGV) sQH += Q * TINYV; else sQ += Q;
+          if (Math.abs(tau2) > BIGV) sTH += tau2 * TINYV; else sT += tau2;
           accLe[L] += est; accLi[L] += I2;
           if (est < mnE) mnE = est; if (est > mxE) mxE = est;
           if (I2 < mnI) mnI = I2; if (I2 > mxI) mxI = I2;
@@ -330,10 +339,10 @@
         }
         if (mode === 1) continue;
         accHe[H] = sE; accHi[H] = sI;
-        totE += sE; totI += sI; totQ += sQ; totT += sT;
+        totE += sE; totI += sI; totQ += sQ; totT += sT; totEH += sEH; totQH += sQH; totTH += sTH;
       }
       if (mode === 1) return;
-      st.sum.est = totE; st.sum.I2 = totI; st.sum.Q = totQ; st.sum.tau2 = totT;
+      st.sum.est = totE; st.sum.I2 = totI; st.sum.Q = totQ; st.sum.tau2 = totT; st.sum.estH = totEH; st.sum.QH = totQH; st.sum.tau2H = totTH;
       st.min.est = mnE; st.max.est = mxE; st.min.I2 = mnI; st.max.I2 = mxI; st.min.Q = mnQ; st.max.Q = mxQ; st.min.tau2 = mnT; st.max.tau2 = mxT;
       st.zeroI2 = zero; st.tau2Positive = tpos; st.n = count;
     }
@@ -426,14 +435,14 @@
       var N = st.n, gridCounts = Array.prototype.slice.call(st.grid);
       var res = {
         _schema: 'gosh-exact-v1', k: k, model: model, exact: true, n_subsets: N, expected_subsets: total,
-        mean_est: st.sum.est / N, min_est: st.min.est, max_est: st.max.est,
+        mean_est: splitMean(st.sum.est, st.sum.estH, N), min_est: st.min.est, max_est: st.max.est,
         mean_i2: st.sum.I2 / N, min_i2: st.min.I2, max_i2: st.max.I2,
-        mean_q: st.sum.Q / N, min_q: st.min.Q, max_q: st.max.Q,
+        mean_q: splitMean(st.sum.Q, st.sum.QH, N), min_q: st.min.Q, max_q: st.max.Q,
         zero_i2: st.zeroI2,
         grid: { nx: GX, ny: GY, x0: x0, x1: x1, y0: 0, y1: 100, counts: gridCounts },
         per_study: perStudy()
       };
-      if (isDL) { res.mean_tau2 = st.sum.tau2 / N; res.min_tau2 = st.min.tau2; res.max_tau2 = st.max.tau2; res.tau2_positive = st.tau2Positive; }
+      if (isDL) { res.mean_tau2 = splitMean(st.sum.tau2, st.sum.tau2H, N); res.min_tau2 = st.min.tau2; res.max_tau2 = st.max.tau2; res.tau2_positive = st.tau2Positive; }
       if (quant) Object.keys(quant).forEach(function (q) { res[q] = quant[q]; });
       return res;
     }

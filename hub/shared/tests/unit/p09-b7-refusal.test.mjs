@@ -42,3 +42,33 @@ test('B7 control: blank lines are not rows and do not refuse', () => {
   const h = harness();
   assert.equal(h.run('12,150,A\n\n8,90,B\n   \n20,200,C\n').k, 3);
 });
+
+// Codex second opinion on #755 @79135087: a quoted empty record ("") is a record with no counts, not a blank line.
+// It was dropped (k = 2 fit and bus export) at the end of the input, with or without a final newline, and in the
+// middle; the extras parser dropped it too. Physical blank lines are still skipped by the page.
+for (const [name, text, row] of [
+  ['at the end, no final newline', '10,100,A\n20,100,B\n""', 3],
+  ['at the end, with a final newline', '10,100,A\n20,100,B\n""\n', 3],
+  ['in the middle', '10,100,A\n""\n20,100,B', 2],
+]) {
+  test(`Codex #755: a quoted empty record ${name} refuses the analysis`, () => {
+    const h = harness();
+    assert.equal(h.run(valid).k, 3);
+    assert.equal(h.run(text), null, 'no fit of the remaining rows');
+    assert.match(h.get('res-body').innerHTML, new RegExp('Row ' + row));
+    assert.equal(h.context.__propMaBusStudies().length, 0);
+    assert.throws(() => h.context.__almPropValidation.parse(text));
+  });
+}
+test('Codex #755: physical blank lines are still skipped by the page', () => {
+  assert.equal(harness().run('10,100,A\n\n20,100,B\n\n').k, 2);
+});
+test('Codex #755: the extras parser refuses a quoted empty record too', async () => {
+  const { readFileSync } = await import('node:fs');
+  const vm = await import('node:vm');
+  const ctx = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../../../../proportion-ma/plus-core.js', import.meta.url), 'utf8'), ctx);
+  for (const text of ['10,100,A\n20,100,B\n""', '10,100,A\n20,100,B\n""\n', '10,100,A\n""\n20,100,B'])
+    assert.throws(() => ctx.AlmPropPlusCore.parse(text), /row/i, JSON.stringify(text));
+  assert.equal(ctx.AlmPropPlusCore.parse('10,100,A\n20,100,B').length, 2);
+});

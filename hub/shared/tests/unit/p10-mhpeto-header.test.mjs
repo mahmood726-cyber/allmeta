@@ -162,13 +162,26 @@ test('plant B8 review: quoted first count with an empty label is kept under an e
 });
 
 // Codex/agy review round 2 of #766 (9 Dec 2026).
-test('plant B8 review 2: an all-numeric 5-field row under e1,n1,e2,n2 keeps the label-first reading', () => {
+// Codex second opinion on #766 @8184073d: the header declares counts first, so an all-numeric 5-field row is
+// counts + a trailing label (the label-first reading gave MH OR 2.2 where the declared columns give 0.3086).
+test('Codex #766: an all-numeric 5-field row under e1,n1,e2,n2 is read counts-first, as the header declares', () => {
   const a = app();
-  const rows = plain(a.ctx.parse('e1,n1,e2,n2\n1,10,20,100,200\n2,5,50,6,50'));
+  const rows = plain(a.ctx.parse('e1,n1,e2,n2\n1,10,20,100,200\n2,20,30,100,300'));
   assert.deepEqual(rows, [
-    { label: '1', e1: 10, n1: 20, e2: 100, n2: 200 },
-    { label: '2', e1: 5, n1: 50, e2: 6, n2: 50 },
+    { label: '200', e1: 1, n1: 10, e2: 20, n2: 100 },
+    { label: '300', e1: 2, n1: 20, e2: 30, n2: 100 },
   ]);
+});
+test('Codex #766: without a header a quoted first field is the label, so a bad n2 is refused, not shifted', () => {
+  const a = app();
+  for (const bad of ['"1",10,20,100,NA', '"1",10,20,100,"1,000"']) {
+    const p = a.ctx.parseInput(bad + '\nB,2,50,3,50');
+    assert.equal(p.errors.length, 1, bad);
+    assert.match(p.errors[0].message, /n2/, bad);
+    assert.deepEqual(plain(a.ctx.parse(bad + '\nB,2,50,3,50')), [], 'nothing is pooled: ' + bad);
+  }
+  // a quoted numeric label with valid counts is still read label-first
+  assert.deepEqual(plain(a.ctx.parse('"1",10,20,30,100\nB,2,50,3,50'))[0], { label: '1', e1: 10, n1: 20, e2: 30, n2: 100 });
 });
 test('plant B8 review 2: a study header refuses a 4-field row instead of shifting its counts', () => {
   const a = app();

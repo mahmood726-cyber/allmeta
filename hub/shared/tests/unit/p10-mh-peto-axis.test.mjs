@@ -273,3 +273,24 @@ test('control: measure changes preserve input references used by autosave', () =
     assert.equal(h.input(edge), inputs[index]);
   }
 });
+
+// Codex second opinion on #772 @f419d645: under RD the "log" box could be checked while the plot stayed linear.
+// The box is disabled under RD, and a check that arrives anyway (scripted, restored) is undone.
+test('Codex #772: under RD the log box is disabled and never stays checked; OR/RR re-enable it', () => {
+  const h = harness('RD');
+  assert.equal(h.input('log').disabled, true, 'disabled under RD at load');
+  h.edit('log', true);
+  assert.equal(h.input('log').checked, false, 'a check under RD is undone');
+  assertScale(h, 'RD', false); assertNull(h);
+  h.select('OR');
+  assert.equal(h.input('log').disabled, false); assert.equal(h.input('log').checked, true);
+  assertScale(h, 'OR', true);
+  h.select('RD');
+  assert.equal(h.input('log').disabled, true); assert.equal(h.input('log').checked, false);
+  assertScale(h, 'RD', false);
+});
+for (const measure of ['OR', 'RR']) {
+  test(`Codex #772: ${measure} keeps the log box enabled`, () => {
+    assert.equal(harness(measure).input('log').disabled, false);
+  });
+}

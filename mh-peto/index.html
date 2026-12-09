@@ -283,6 +283,8 @@ StudyE, 4, 600, 10, 600</textarea>
     var COUNT_RE = /^\d+$/;
     function isCount(s) { return COUNT_RE.test(s); }
     function looksNumeric(s) { return s !== '' && Number.isFinite(Number(s)); }
+    // A trailing label that can only be a label: not empty, not a missing-value word, not number-like ("1,000").
+    function isTextLabel(s) { return s !== '' && !/^(na|n\/a|nr|nan|null|none|missing|\.|-|\u2013|\u2014)$/i.test(s) && !/^[-+]?[\d.,\s']+$/.test(s); }
     function isHeader(fields) {
       var f = fields.map(function (s) { return s.toLowerCase(); });
       if (f.length === 5 && f[0] === 'study') f = f.slice(1);
@@ -312,8 +314,13 @@ StudyE, 4, 600, 10, 600</textarea>
         // Headers resolve ambiguity. Without one, a numeric first field and a named
         // fifth field remain legacy; a quoted first field with an empty fifth field
         // remains canonical so that a missing n2 is refused rather than shifted.
-        if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0]) && f[4] === ''))) { counts = f.slice(0, 4); label = f[4]; }
-        else if (f.length === 5 && (columnOrder === 'canonical' || (sp.firstQuoted && f[4] === '') || !(looksNumeric(f[0]) && !looksNumeric(f[4])))) { label = f[0]; counts = f.slice(1, 5); }
+        // A four-count header (e1,n1,e2,n2) declares counts first: a 5-field row starting with a number is read
+        // so, the fifth field being a trailing label (a row starting with text is a label-first row) ("1,10,20,100,200" was read label-first, MH OR 2.2 instead of 0.31; Codex second
+        // opinion on #766). Without a header a row is read counts-first (legacy) only when its fifth field is a real
+        // text label: a missing-value word or a number-like field ("NA", "1,000") is a bad n2, so '"1",10,20,100,NA'
+        // is refused instead of being shifted into counts 1,10,20,100 with label "NA".
+        if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0])))) { counts = f.slice(0, 4); label = f[4]; }
+        else if (f.length === 5 && (columnOrder === 'canonical' || !(looksNumeric(f[0]) && (isTextLabel(f[4]) || (f[4] === '' && !sp.firstQuoted))))) { label = f[0]; counts = f.slice(1, 5); }
         // A header with a study column needs all five fields: a 4-field row is short a
         // label or a count and is never read counts-first (Codex/agy review of #766).
         else if (columnOrder !== 'canonical' && (f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
@@ -660,7 +667,7 @@ StudyE, 4, 600, 10, 600</textarea>
       _syncingAxis = true;
       try {
         document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
-          if (input.dataset.edge === 'log') input.checked = measure !== 'RD';
+          if (input.dataset.edge === 'log') { input.checked = measure !== 'RD'; input.disabled = measure === 'RD'; }
           else input.value = '';
           input.dispatchEvent(new Event('change'));
         });
@@ -1297,6 +1304,21 @@ StudyE, 4, 600, 10, 600</textarea>
         // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
         // Handled here so the shared csv-upload.js behaviour for other apps is unchanged.
         if (!(result.rows || []).length && (result.warnings || []).length) return;
+        // Headers that differ only in letter case or surrounding spaces ("e1" and "E1") name the same column:
+        // the shared widget maps the exact one and passes the other through, so one column was dropped
+        // silently (Codex second opinion on #766). Refuse, keeping the current input and results.
+        var seenHead = {}, dupHead = null;
+        (result.headers || []).forEach(function (h) {
+          var k = String(h).trim().toLowerCase();
+          if (['study', 'e1', 'n1', 'e2', 'n2'].indexOf(k) >= 0) { if (seenHead[k] && !dupHead) dupHead = k; seenHead[k] = true; }
+        });
+        if (dupHead) {
+          var hbox = document.getElementById('input-errors');
+          hbox.textContent = 'CSV not loaded: more than one column is headed "' + dupHead + '" (letter case and spaces are ignored). ' +
+            'Keep one such column and import again. Existing input and results are unchanged.';
+          hbox.hidden = false;
+          return;
+        }
         // Any row the shared widget had to warn about (a missing or non-integer count) refuses
         // the whole upload: loading the other rows, or this one, would pool a partial or shifted
         // dataset (Codex/agy review round 3 of #766). Header-mapping notes do not refuse.
@@ -1343,9 +1365,21 @@ StudyE, 4, 600, 10, 600</textarea>
       ],
       onChange: function (state) {
         _axisState = state;
+        // RD has no log scale: the box must not stay checked while the plot is linear (Codex second opinion on
+        // #772; e.g. an autosaved or scripted check under RD). It is unchecked and disabled.
+        if (!_syncingAxis && document.getElementById('measure').value === 'RD' && state && state.xLog) { enforceRdLogBox(); return; }
         if (!_syncingAxis) run();
       },
     });
+    function enforceRdLogBox() {
+      var rd = document.getElementById('measure').value === 'RD';
+      Array.prototype.forEach.call(document.getElementById('alm-axis-mount').querySelectorAll('input'), function (input) {
+        if (input.dataset.edge !== 'log') return;
+        input.disabled = rd;
+        if (rd && input.checked) { input.checked = false; input.dispatchEvent(new Event('change')); }
+      });
+    }
+    enforceRdLogBox();
 
     window.alm.resultsExport({
       target: '#alm-export-mount',

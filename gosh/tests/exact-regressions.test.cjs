@@ -245,3 +245,19 @@ test('A10 review round 10: every subset matches the exact rational fit (seeded a
   }
   assert.ok(n>1000,`${n} subsets`);
 });
+
+// Codex second opinion on #751 @5560ed91: the exactly fitted subsets give tau2 up to 1e308, and the unchanged running
+// sum overflowed before the division (mean tau2 Infinity, JSON null). The seven subsets of y = (0, 2e154, 0),
+// se = 1e154: four have tau2 0, two ~1e308, one ~3.333e307 (exact rationals: 1e308 * (1 + 2^-52) is the double of
+// the two pairs' 2e308/2, and the triple's DL tau2 is 1e308/3), so the mean is (2e308 + 1e308/3) / 7 = 3.333e307.
+test('Codex #751: the DL mean tau2 of subsets near the double maximum is finite (sum split, not overflowed)', () => {
+  const E = require('../exact-enum.js');
+  const r = E.run([0, 2e154, 0], [1e154, 1e154, 1e154], 'DL');
+  assert.ok(Number.isFinite(r.mean_tau2), 'mean tau2 ' + r.mean_tau2);
+  assert.ok(Math.abs(r.mean_tau2 - (2 * (r.max_tau2 / 7) + (1e308 / 3) / 7)) <= 1e-12 * r.mean_tau2, 'mean tau2 ' + r.mean_tau2 + ' max ' + r.max_tau2);
+  assert.ok(Math.abs(r.mean_tau2 - 3.333333333333334e307) <= 1e-12 * 3.333e307);
+  assert.strictEqual(JSON.parse(JSON.stringify(r)).mean_tau2, r.mean_tau2);
+  // ordinary inputs are unchanged by the split (no value above 2^900)
+  const a = E.run([0.1, 0.3, -0.2, 0.5], [0.1, 0.2, 0.15, 0.3], 'DL');
+  assert.ok(Number.isFinite(a.mean_tau2) && a.mean_tau2 >= 0);
+});
