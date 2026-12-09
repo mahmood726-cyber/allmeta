@@ -440,7 +440,11 @@
     function solveSide(Pp, mode, Sh, lo, hi, Dlo, Dhi, warmRef) {
       var g = function (x) { var z = profileMin(Pp, remlP, mode, x, Sh, warmRef.th, reopt); warmRef.th = z.x; return z.f - Fhat - cut; };
       var span = Math.abs(hi - lo);
-      return brent(g, lo, hi, Dlo - cut, Dhi - cut, 1e-10 * Math.max(1, span));
+      // relative tolerance only: an absolute floor made bounds inaccurate for outcomes on a small scale (Codex #816)
+      var x = brent(g, lo, hi, Dlo - cut, Dhi - cut, 1e-10 * span);
+      var gx = g(x);   // the reported bound must sit on the cut-off; otherwise say so instead of reporting it
+      if (!(Math.abs(gx) <= 0.01)) return { value: null, boundary: false, devAtLimit: gx + cut, note: "the profile search did not converge to the cut-off" };
+      return { value: x, boundary: false };
     }
     function permSigma(ord) { return ord.map(function (a) { return ord.map(function (b) { return Sig[a][b]; }); }); }
     var tauOut = [], rhoOut = [], j;
@@ -451,11 +455,11 @@
       var dAt = function (x) { return profileMin(Pp, remlP, "tau", x, Sh, null, reopt).f - Fhat; };
       var D0 = dAt(0), lb, ub;
       if (D0 < cut) lb = { value: 0, boundary: true, devAtLimit: D0 };
-      else lb = { value: solveSide(Pp, "tau", Sh, 0, th, D0, Math.min(0, dAt(th)), { th: null }), boundary: false };
+      else lb = solveSide(Pp, "tau", Sh, 0, th, D0, Math.min(0, dAt(th)), { th: null });
       var hi = th + Math.max(th, msd), Dh = dAt(hi), it = 0;
       while (Dh < cut && it < 40) { hi *= 2; Dh = dAt(hi); it++; }
       if (Dh < cut) ub = { value: null, boundary: false, note: "upper bound beyond the search range" };
-      else ub = { value: solveSide(Pp, "tau", Sh, th, hi, Math.min(0, dAt(th)), Dh, { th: null }), boundary: false };
+      else ub = solveSide(Pp, "tau", Sh, th, hi, Math.min(0, dAt(th)), Dh, { th: null });
       tauOut.push({ j: j, name: P.names[j], est: th, lb: lb, ub: ub, status: "estimated" });
     }
     for (var a = 0; a < p; a++) for (var b = a + 1; b < p; b++) {
@@ -465,8 +469,8 @@
       var Pr = permuteP(P, ordr), Sr = permSigma(ordr), est = fitRes.rho[a][b];
       var dR = function (x) { return profileMin(Pr, remlP, "rho", x, Sr, null, reopt).f - Fhat; };
       var Dm = dR(-1), Dp = dR(1), De = Math.min(0, dR(est)), rlb, rub;
-      rlb = Dm < cut ? { value: -1, boundary: true, devAtLimit: Dm } : { value: solveSide(Pr, "rho", Sr, -1, est, Dm, De, { th: null }), boundary: false };
-      rub = Dp < cut ? { value: 1, boundary: true, devAtLimit: Dp } : { value: solveSide(Pr, "rho", Sr, est, 1, De, Dp, { th: null }), boundary: false };
+      rlb = Dm < cut ? { value: -1, boundary: true, devAtLimit: Dm } : solveSide(Pr, "rho", Sr, -1, est, Dm, De, { th: null });
+      rub = Dp < cut ? { value: 1, boundary: true, devAtLimit: Dp } : solveSide(Pr, "rho", Sr, est, 1, De, Dp, { th: null });
       rhoOut.push({ a: a, b: b, names: [P.names[a], P.names[b]], est: est, lb: rlb, ub: rub, status: "estimated" });
     }
     return { ok: true, method: fitRes.method, level: 0.95, cut: cut, tau: tauOut, rho: rhoOut,
