@@ -15,11 +15,10 @@ const parse = text => JSON.parse(JSON.stringify(extracted(text)));
 const rest = '\nJones B, -0.31, 0.14\nTrial C, 0.04, 0.19';
 const compact = rows => rows.map(s => [s.label, s.est, s.se, s.year, s.group]);
 
-test('numeric comma-split label is refused with line 1 and no rows', () => {
+test('numeric comma-split label keeps main\'s reading with a warning on line 1 (round-7 decision)', () => {
   const r = parse('Smith, 2020, 0.22, 0.11' + rest);
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 1:/);
-  assert.match(r.warnings.join(' '), /"Smith, 2020"/);
+  assert.equal(r.studies.length, 3);
+  assert.match(r.warnings.join(' | '), /Line 1:[^|]*"Smith, 2020"/);
 });
 test('shift with year/group counts comments and blank lines', () => {
   const r = parse('# label, est, se, year, group\nA,-0.2,0.1,2015,G1\n\nSmith,2020,0.22,0.11,2019,G2\nB,-0.1,0.12,2016,G2');
@@ -92,10 +91,10 @@ test('a header row still refuses a row wider than the header', () => {
   assert.deepEqual(r.studies, []);
   assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 2:/);
 });
-test('the refusal names both repairs, not only quoting', () => {
+test('the warning names both repairs, not only quoting', () => {
   const w = parse('Smith, 2020, 0.22, 0.11' + rest).warnings.join(' ');
   assert.match(w, /quote the label/);
-  assert.match(w, /header row/);
+  assert.match(w, /header line/);
 });
 test('line numbering is linear in the input size', () => {
   const big = Array.from({length: 20000}, (_, i) => 'S' + i + ',0.1,0.1').join('\n');
@@ -106,23 +105,22 @@ test('line numbering is linear in the input size', () => {
   assert.ok(ms < 2000, 'parse of 20000 rows took ' + Math.round(ms) + ' ms');
 });
 // Claude review of #768: a comma in EVERY label leaves no row wider than the others.
-test('every row with an unquoted "Author, Year" label is refused, not pooled as est 2020', () => {
+test('every row with an unquoted "Author, Year" label is flagged on its line, never silent (round-7 decision)', () => {
   const r = parse('Smith, 2020, 0.22, 0.11\nJones, 2019, -0.31, 0.14\nTrial, 2018, 0.04, 0.19');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 1: the year column holds 0\.11/);
-  assert.match(r.warnings.join(' '), /Line 2:.*Line 3:/);
-  assert.match(r.warnings.join(' '), /quote the label/);
+  // Read as main reads it (Jones's "SE" -0.31 is then invalid and that row is dropped with its own warning).
+  assert.equal(r.studies.length, 2);
+  assert.deepEqual(r.warnings.filter(w => /quote the label/.test(w)).map(w => w.match(/^Line (\d+):/)[1]), ['1', '2', '3']);
 });
-test('every row split with year and group columns is refused too', () => {
+test('every row split with year and group columns is flagged too', () => {
   const r = parse('Smith, 2020, 0.22, 0.11, G1\nJones, 2019, -0.31, 0.14, G2\nTrial, 2018, 0.04, 0.19, G1');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Line 1: the year column holds 0\.11/);
+  assert.equal(r.warnings.filter(w => /quote the label/.test(w)).length, 3);
+  assert.match(r.warnings[0], /^Line 1:.*4th field 0\.11/);
 });
 test('every row with an unquoted "Author, Initial" label warns per line, none skipped silently as a header', () => {
+  // Certain evidence (a text estimate followed by two numbers): the input is refused, every line named.
   const r = parse('Smith, J, 0.22, 0.11\nJones, K, -0.31, 0.14\nLee, M, 0.04, 0.19');
   assert.deepEqual(r.studies, []);
-  assert.equal(r.warnings.length, 3);
-  assert.deepEqual(r.warnings.map(w => w.match(/^Line (\d+)/)[1]), ['1', '2', '3']);
+  assert.match(r.warnings.join(' '), /Input refused.*Line 1:.*Line 2:.*Line 3:/);
 });
 test('whole-number order and fractional calendar years in the year column stay accepted', () => {
   assert.deepEqual(parse('A,0.1,0.1,1,G1\nB,0.2,0.2,2,G2\nC,0.3,0.15,3,G1').warnings, []);
@@ -150,15 +148,15 @@ test('a header naming the year column accepts estimates in 1000-2100 with a frac
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies), [['A',1500,20,0.5,null],['B',1600,30,0.25,null],['C',1450,25,1.5,null]]);
 });
-test('an "Author, Year" shift is refused when the SEs have one decimal', () => {
+test('an "Author, Year" shift is flagged when the SEs have one decimal', () => {
   const r = parse('Smith, 2020, 0.22, 0.1\nJones, 2019, -0.31, 0.2\nTrial, 2018, 0.04, 0.3');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 1: the year column holds 0\.1\b/);
+  assert.equal(r.warnings.filter(w => /quote the label/.test(w)).length, 3);
+  assert.match(r.warnings[0], /^Line 1:.*4th field 0\.1\b/);
 });
-test('a wider row whose order column is a fraction is still refused as a split label', () => {
+test('a wider row with a whole-number estimate is read as on main and flagged as a possible split', () => {
   const r = parse('Trial 1, 2, 0.3, 0.1\nB,0.2,0.2\nC,0.3,0.15');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Line 1:/);
+  assert.deepEqual(compact(r.studies)[0], ['Trial 1', 2, 0.3, null, '0.1']);
+  assert.match(r.warnings.join(' | '), /Line 1:[^|]*quote the label/);
 });
 // Codex/agy review round 2 of #768 (9 Dec 2026).
 test('round 2: a minority row with a fractional optional order and group is read under a header', () => {
@@ -172,12 +170,11 @@ test('round 2: quoted labels with estimates in 1000-2100 and fractional orders a
   // Headerless 4-column rows keep the documented rule (a number shorter than 4 characters is the group).
   assert.deepEqual(compact(r.studies).map(x => [x[0], x[1], x[2]]), [['Smith, J',1500,20],['Jones, K',1600,30],['Lee, M',1450,25]]);
 });
-test('round 2: a trailing comma does not turn a numeric group into a year', () => {
-  // A stray trailing comma on some rows of a 4-column input. (When EVERY row ends in one, the input
-  // is 5 columns wide with empty groups and the 4th field is the year: dat.assink2016 above.)
+test('round 2/7: a stray trailing comma keeps main\'s reading (year) and is flagged', () => {
+  // Round 2 read B's 2 as a group; the round-7 decision keeps main's reading and warns instead.
   const r = parse('A,0.1,0.1,1\nB,0.2,0.2,2,\nC,0.3,0.15,1');
-  assert.deepEqual(r.warnings, []);
-  assert.deepEqual(compact(r.studies).map(x => [x[3], x[4]]), [[null,'1'],[null,'2'],[null,'1']]);
+  assert.match(r.warnings.join(' | '), /Line 2:[^|]*trailing comma/);
+  assert.deepEqual(compact(r.studies).map(x => [x[3], x[4]]), [[null,'1'],[2,null],[null,'1']]);
   const t = parse('A,0.1,0.1,G1,\nB,0.2,0.2,2001,G2\nC,0.3,0.15,2002,G1');
   assert.deepEqual(compact(t.studies)[0], ['A',0.1,0.1,null,'G1']);
 });
@@ -189,7 +186,7 @@ test('round 2: a header after three or more comment lines is still the header', 
 test('round 2: "Smith, 2020a" labels are not pooled as est 2020', () => {
   const r = parse('Smith, 2020a, 0.22, 0.11\nJones, 2019b, -0.31, 0.14\nTrial, 2018c, 0.04, 0.19');
   assert.deepEqual(r.studies, []);
-  assert.equal(r.warnings.length, 3);
+  assert.match(r.warnings.join(' '), /Input refused.*Line 1:.*Line 2:.*Line 3:/);
 });
 // Codex/agy review round 3 of #768 (9 Dec 2026): wider rows are refused, not guessed at; a header
 // names the columns; a trailing comma is an empty 5th field unless the rows are 4 fields wide.
@@ -200,8 +197,8 @@ test('round 3/4: "C,0,0.15,3,G1" is read with or without a header', () => {
   assert.deepEqual(compact(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,3,G1').studies)[2], ['C',0,0.15,3,'G1']);
   // Adding a fractional order AND a group is two fields, not a one-field split: read (round 6).
   assert.deepEqual(compact(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,4.5,G1').studies)[2], ['C',0,0.15,4.5,'G1']);
-  // One field more with a fractional 4th is the shifted SE of a split label: still refused.
-  assert.match(parse('A,0.1,0.1\nB,0.2,0.2\nTrial 1, 2, 0.3, 0.1').warnings.join(' '), /Line 3:.*header row/);
+  // One field more with a whole-number estimate may be a split label: read as on main, flagged.
+  assert.match(parse('A,0.1,0.1\nB,0.2,0.2\nTrial 1, 2, 0.3, 0.1').warnings.join(' '), /Line 3:.*header line/);
 });
 test('round 3: a trailing comma marks the 5-column layout, so a whole-number 4th field stays a year', () => {
   const r = parse('A,0.1,0.1,3,\nB,0.2,0.2,2,\nC,0.3,0.15,1,');
@@ -264,10 +261,10 @@ test('round 6: a minority row adding a fractional order and a group is read (as 
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies)[2], ['C', 0.3, 0.15, 4.5, 'G1']);
 });
-test('round 6: 2,000 Author-Year rows are refused in linear time', () => {
+test('round 6: 2,000 Author-Year rows are read and flagged in linear time', () => {
   const text = Array.from({ length: 2000 }, (_, i) => `S${i},2020,0.22,0.11`).join('\n');
   const t0 = performance.now(); const r = parse(text); const dt = performance.now() - t0;
-  assert.deepEqual(r.studies, []);
+  assert.equal(r.warnings.length, 2000);
   assert.ok(dt < 1000, `${dt} ms`);
 });
 test('round 6: a header ending in a comma is 3 columns wide, so a split label is refused', () => {
@@ -275,13 +272,45 @@ test('round 6: a header ending in a comma is 3 columns wide, so a split label is
   assert.deepEqual(r.studies, []);
   assert.match(r.warnings.join(' '), /Line 2:/);
 });
-test('round 6: trailing commas do not widen the layout for a split Author-Year row', () => {
+test('round 6: trailing commas do not hide a split Author-Year row', () => {
   const r = parse('A, 0.1, 0.1, 2001,\nB, 0.2, 0.2, 2002,\nSmith, 2020, 0.22, 0.11, 2019');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Line 3:/);
+  assert.match(r.warnings.join(' '), /Line 3:.*quote the label/);
 });
 test('round 6: one row with a text estimate does not switch off the all-rows Author-Year refusal', () => {
   const r = parse('Smith, 2020, 0.22, 0.11\nJones, 2019, 0.31, 0.14\nLee, K, 0.04, 0.19');
   assert.deepEqual(r.studies, []);
   assert.match(r.warnings.join(' '), /Input refused/);
+});
+
+// Codex/agy review round 7 of #768 (9 Dec 2026), and the decision made on Mahmood's behalf: stop
+// guessing. An ambiguous row keeps main's reading and gets a visible warning naming its line and the
+// two repairs (quote the label, add a header line). Only certain evidence refuses the input.
+const main = rows => rows.map(s => [s.label, s.est, s.se, s.year, s.group]);
+const warnsOn = (r, line) => assert.match(r.warnings.join(' | '), new RegExp(`Line ${line}:[^|]*(quote|header)`));
+test('round 7: a short fractional 4th field in a minority row stays the group, as on main', () => {
+  const r = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,1.5');
+  assert.deepEqual(main(r.studies)[2], ['C', 0.3, 0.15, null, '1.5']);
+  assert.equal(r.studies.length, 3);
+});
+test('round 7: estimates 1000-2100 with fractional orders are read on every row, each row flagged', () => {
+  const r = parse('A,1500,20,0.25,G1\nB,1600,30,0.75,G2');
+  assert.deepEqual(main(r.studies), [['A', 1500, 20, 0.25, 'G1'], ['B', 1600, 30, 0.75, 'G2']]);
+  warnsOn(r, 1); warnsOn(r, 2);
+});
+test('round 7: a trailing comma makes the 4th field the year, as on main, with a warning', () => {
+  const r = parse('A,0.1,0.1,2\nB,0.2,0.2,2,\nC,0.3,0.15,1');
+  assert.deepEqual(main(r.studies), [['A', 0.1, 0.1, null, '2'], ['B', 0.2, 0.2, 2, null], ['C', 0.3, 0.15, null, '1']]);
+  warnsOn(r, 2);
+});
+test('round 7: four-character fractional orders are years on every row, as on main', () => {
+  const r = parse('A, 0.1, 0.1, 1.25\nB, 0.2, 0.2, 2.25\nC, 0.3, 0.15, 3.25, G1');
+  assert.deepEqual(main(r.studies), [['A', 0.1, 0.1, 1.25, null], ['B', 0.2, 0.2, 2.25, null], ['C', 0.3, 0.15, 3.25, 'G1']]);
+});
+test('round 7: likely split labels that main pools silently now carry a warning on their line', () => {
+  const a = parse('A, 0.1, 0.1,\nB, 0.2, 0.2,\nTrial 1, 2, 0.3, 0.1');
+  assert.equal(a.studies.length, 3); warnsOn(a, 3);
+  const b = parse('A, 0.1, 0.1, 2001,\nB, 0.2, 0.2, 2002,\nSmith, 2020, 0.22, 0.11, 2019');
+  assert.equal(b.studies.length, 3); warnsOn(b, 3);
+  const c = parse('Smith "Jr", 2020, 0.22, 0.11' + rest);   // an internal quote no longer switches the checks off
+  assert.equal(c.studies.length, 3); warnsOn(c, 1);
 });

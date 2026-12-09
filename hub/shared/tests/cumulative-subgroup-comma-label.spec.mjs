@@ -7,8 +7,10 @@
  * year) and was pooled with no note. "Smith, J, 0.22, 0.11" on one of the first lines was dropped as if
  * it were a header row, also with no note.
  *
- * Rule (same as PR #542/#549): a row the page cannot read as written is refused with its line number,
- * "Input refused, nothing was computed. Line N: ...", and nothing is pooled. Quoted labels still work.
+ * Rule (round-7 decision on #768): a row that cannot be read as written (a text estimate followed by
+ * two numbers, more than five fields, wider than its header) is refused with its line number, "Input
+ * refused, nothing was computed. Line N: ...". An ambiguous row ("Smith, 2020, 0.22, 0.11") keeps the
+ * positional reading and gets a visible warning on its line naming both repairs. Quoted labels work.
  */
 import { test, expect } from '@playwright/test';
 
@@ -32,15 +34,14 @@ async function run(page, text) {
 const REST = '\nJones B, -0.31, 0.14\nTrial C, 0.04, 0.19';
 
 test.describe('cumulative-subgroup unquoted comma label', () => {
-  test('a comma-split label shifting est/se/year is refused with its line number', async ({ page }) => {
+  test('a possible comma-split "Author, Year" label is flagged on its line, never pooled silently', async ({ page }) => {
     await ready(page);
     const r = await run(page, 'Smith, 2020, 0.22, 0.11' + REST);
-    expect(r.banner).toContain('Input refused, nothing was computed.');
     expect(r.banner).toContain('Line 1:');
     expect(r.banner).toContain('"Smith, 2020"');
-    expect(r.studies).toEqual([]);
-    expect(r.k).toBe('0');
-    expect(r.results).toBeNull();
+    expect(r.banner).toContain('quote the label');
+    expect(r.banner).toContain('header line');
+    expect(r.studies.length).toBe(3);
   });
 
   test('the same shift with a year and a group column is refused, line number counts comments and blank lines', async ({ page }) => {
