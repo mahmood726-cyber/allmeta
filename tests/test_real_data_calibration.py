@@ -182,7 +182,7 @@ def test_sequential_demo_obf_boundary_decision():
         const D = require({json.dumps(str(ROOT / "shared" / "canonical-datasets.js"))});
         const S = require({json.dumps(str(ROOT / "shared" / "sequential-ma.js"))});
         const ds = D.get("sequential_demo");
-        const looks = S.looksFromRows(ds.looks_ysn);
+        const looks = S.looksFromRows(ds.looks_ysn, {{ ris: ds.ris }});
         const r = S.computeBoundary(looks, {{ alpha: 0.05, family: "OBF" }});
         console.log(JSON.stringify({{
           decision: r.decision,

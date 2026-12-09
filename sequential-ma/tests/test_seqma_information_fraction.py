@@ -141,3 +141,30 @@ def test_pasted_rows_use_the_entered_ris_and_early_looks_keep_their_alpha(server
     # no RIS: refuse rather than invent one
     assert missing["looks"] is None and missing["rows"] == 0, missing
     assert missing["overall"].startswith("Cannot compute boundaries") and "required information size" in missing["overall"], missing
+
+
+HERO_JS = r"""
+const { chromium } = require(process.argv[1]);
+const [base, chrome] = process.argv.slice(2);
+(async () => {
+  const b = await chromium.launch({ executablePath: chrome, headless: true, args: ['--headless=new'] });
+  const p = await (await b.newContext()).newPage();
+  await p.goto(base + 'sequential-ma/', { waitUntil: 'load' }); await p.waitForTimeout(1000);
+  await p.selectOption('#alm-hero-mount select[data-alm-hero]', 'sequential_demo'); await p.waitForTimeout(300);
+  console.log(JSON.stringify(await p.evaluate(() => ({ ris: document.getElementById('f-ris').value,
+    t: window.__almLastSequentialMA() && window.__almLastSequentialMA().looks.map(l => l.t) }))));
+  await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
+"""
+
+
+def test_hero_dataset_sets_its_own_ris(server):
+    """The 'Accumulating mortality MA' example is described as looks at 20/40/60/80/100 % information: it carries
+    RIS = 1000 patients, which loading it puts in the RIS field (the page re-runs)."""
+    pw = _playwright_dir()
+    if not pw or NODE is None or not Path(CHROME).exists():
+        pytest.skip("node + playwright-core + Chrome needed")
+    r = subprocess.run([NODE, "-e", HERO_JS, pw, server, CHROME], capture_output=True, text=True, timeout=180)
+    assert r.returncode == 0, r.stderr
+    st = json.loads(r.stdout)
+    assert st["ris"] == "1000" and st["t"] == pytest.approx([0.2, 0.4, 0.6, 0.8, 1.0], abs=1e-12), st
