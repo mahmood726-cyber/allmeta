@@ -33,10 +33,10 @@ const DEFECTS = [
   ["4 CIF computed as 1 - KM", [["var Sn = S * (rs - nd) / rs;", "var Sn = S * (rs - nd1) / rs;"]]],
   ["5 Cox ties by Breslow instead of Efron", [["var phi = r / d;", "var phi = 0;"]]],
   ["6 sHR SE without the censoring (psi) term", [["var useCensTerm = !opts.naiveVariance;", "var useCensTerm = false;"]]],
-  ["7 separation check removed, crr-like 10 iterations", [
+  ["7 separation check and monotone-likelihood guard removed (finite non-converged estimate, as crr)", [
     ["} else if (res.n_cause1[0] === 0 || res.n_cause1[1] === 0) {", "} else if (false) {"],
     ["if (!opts.noSeparationCheck && (nz1 === 0 || nz0 === 0))", "if (false)"],
-    ["for (it = 0; it < 200; it++) {", "for (it = 0; it < 10; it++) {"]]],
+    ["if (Math.abs(hi) > BMAX) return {", "if (Math.abs(hi) > 8) return { ok: true, b: hi, it: 10 }; if (false) return {"]]],
 ];
 
 let detected = 0;

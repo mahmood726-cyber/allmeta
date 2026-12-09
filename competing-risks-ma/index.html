@@ -233,7 +233,7 @@
   $("btn-run").addEventListener("click", run);
   $("btn-r").addEventListener("click", function () {
     if (!last || last.mode !== "ipd") return;
-    $("rscript").value = E.rScript(last.studiesIn, { horizon: last.horizon, estimand: last.estimand, keep: last.pooled.labels });
+    $("rscript").value = E.rScript(last.studiesIn, { horizon: last.horizon, estimand: last.estimand, keep: last.pooled.labels, method: last.method });
     $("rscript").classList.remove("hidden");
   });
   load("mgus2");

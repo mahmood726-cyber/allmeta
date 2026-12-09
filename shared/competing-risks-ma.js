@@ -30,20 +30,29 @@
   function qt975(df) { return Stats.qt(0.975, df); }
 
   // ---------------------------------------------------------------- input
+  // One delimiter per line (tab, comma or semicolon; whitespace only when none of those is present). Empty fields
+  // are kept, so "A,,0.5,0.1" is a 4-field row with a missing value, not "A,0.5,0.1" (Codex #790).
   function splitLine(line) {
-    return line.split(/[\t,;]+|\s+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length; });
+    var sep = line.indexOf("\t") >= 0 ? "\t" : line.indexOf(",") >= 0 ? "," : line.indexOf(";") >= 0 ? ";" : null;
+    if (sep === null) return line.split(/\s+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length; });
+    return line.split(sep).map(function (s) { return s.trim(); });
   }
   function isNum(s) { return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s); }
+  // A header row: every numeric column holds a word (letters), none of them a missing-value token. Only the first
+  // non-comment line can be a header; a row of NA values is data and is refused by line.
+  var MISSING = /^(|na|n\/a|nan|null|none|missing|\.|-)$/i;
+  function isHeaderCells(cells) { return cells.every(function (c) { return /[a-z]/i.test(c) && !MISSING.test(c) && !isNum(c); }); }
 
   // IPD text: columns study, time, event, arm (header optional). Returns { ok, studies:[{label,time,status,arm}] }.
   function parseIPD(text) {
-    var lines = String(text || "").split(/\r?\n/), rows = [], errors = [];
+    var lines = String(text || "").split(/\r?\n/), rows = [], errors = [], first = true;
     for (var i = 0; i < lines.length; i++) {
       var raw = lines[i].replace(/#.*$/, "").trim();
       if (!raw) continue;
-      var f = splitLine(raw);
-      if (f.length < 4) { errors.push("line " + (i + 1) + ": need 4 columns (study, time, event, arm)"); continue; }
-      if (!isNum(f[1]) && rows.length === 0 && errors.length === 0) continue; // header
+      var f = splitLine(raw), wasFirst = first; first = false;
+      if (wasFirst && f.length === 4 && isHeaderCells(f.slice(1))) continue; // header
+      if (f.length !== 4) { errors.push("line " + (i + 1) + ": need exactly 4 columns (study, time, event, arm), found " + f.length); continue; }
+      if (!f[0]) { errors.push("line " + (i + 1) + ": the study label is empty"); continue; }
       if (!isNum(f[1]) || !isNum(f[2]) || !isNum(f[3])) { errors.push("line " + (i + 1) + ": time, event and arm must be numbers"); continue; }
       var t = parseFloat(f[1]), e = parseFloat(f[2]), a = parseFloat(f[3]);
       if (!(t > 0) || !isFinite(t)) { errors.push("line " + (i + 1) + ": time must be > 0"); continue; }
@@ -53,7 +62,7 @@
     }
     if (errors.length) return { ok: false, error: errors.slice(0, 5).join("; ") + (errors.length > 5 ? " (+" + (errors.length - 5) + " more)" : "") };
     if (!rows.length) return { ok: false, error: "no data rows" };
-    var order = [], by = {};
+    var order = [], by = Object.create(null);   // labels such as "constructor" are ordinary keys
     rows.forEach(function (r) {
       if (!by[r.study]) { by[r.study] = { label: r.study, time: [], status: [], arm: [] }; order.push(r.study); }
       by[r.study].time.push(r.time); by[r.study].status.push(r.event); by[r.study].arm.push(r.arm);
@@ -63,15 +72,17 @@
 
   // Aggregate text: study, yi, sei  (one estimand, stated scale)  or  study, F1, se1, F0, se0 (per-arm CIF at t).
   function parseAggregate(text, kind) {
-    var lines = String(text || "").split(/\r?\n/), out = [], errors = [];
+    var lines = String(text || "").split(/\r?\n/), out = [], errors = [], first = true;
     var need = kind === "arms" ? 5 : 3;
     for (var i = 0; i < lines.length; i++) {
       var raw = lines[i].replace(/#.*$/, "").trim();
       if (!raw) continue;
-      var f = splitLine(raw);
-      if (f.length < need) { errors.push("line " + (i + 1) + ": need " + need + " columns"); continue; }
+      var f = splitLine(raw), wasFirst = first; first = false;
+      if (wasFirst && f.length === need && isHeaderCells(f.slice(1))) continue; // header
+      if (f.length !== need) { errors.push("line " + (i + 1) + ": need exactly " + need + " columns, found " + f.length); continue; }
+      if (!f[0]) { errors.push("line " + (i + 1) + ": the study label is empty"); continue; }
       var nums = f.slice(1, need);
-      if (!nums.every(isNum)) { if (out.length === 0 && errors.length === 0) continue; errors.push("line " + (i + 1) + ": non-numeric value"); continue; }
+      if (!nums.every(isNum)) { errors.push("line " + (i + 1) + ": non-numeric or missing value (" + nums.join(", ") + ")"); continue; }
       var v = nums.map(parseFloat);
       if (kind === "arms") {
         if (!(v[0] >= 0 && v[0] <= 1 && v[2] >= 0 && v[2] <= 1)) { errors.push("line " + (i + 1) + ": CIF must be in [0, 1]"); continue; }
@@ -157,6 +168,39 @@
   }
 
   // Cause-specific Cox model, binary covariate, Efron ties (coxph default), model-based SE.
+  // Root of a decreasing score U(b) (concave log partial likelihood) by bracketing + safeguarded Newton. If U keeps
+  // one sign out to |b| = BMAX the likelihood is monotone and the MLE is infinite: refused, never reported
+  // (Codex #790: Newton from 0 overshot finite roots and walked monotone likelihoods to -201).
+  var BMAX = 30;
+  function solveScore(derivs) {
+    var d0 = derivs(0);
+    if (!isFinite(d0.U)) return { ok: false, reason: "score not finite" };
+    if (d0.U === 0) return { ok: true, b: 0, it: 0 };
+    var dir = d0.U > 0 ? 1 : -1, lo = 0, hi = dir, dh = derivs(hi), it = 0;
+    while (dh.U * dir > 0) {
+      lo = hi; hi = 2 * hi;
+      if (Math.abs(hi) > BMAX) return { ok: false, infinite: true, reason: "the likelihood is monotone (no finite maximum): the hazard-ratio estimate is infinite" };
+      dh = derivs(hi);
+      if (!isFinite(dh.U)) return { ok: false, reason: "score not finite" };
+    }
+    // now U(lo) has sign dir and U(hi) the opposite sign (or 0)
+    var a = Math.min(lo, hi), c = Math.max(lo, hi), b = 0.5 * (a + c);
+    for (it = 0; it < 300; it++) {
+      var dv = derivs(b);
+      if (dv.U === 0) break;
+      if (dv.U > 0) a = b; else c = b;                    // U decreasing: root lies right of a, left of c
+      var nb = dv.I > 0 ? b + dv.U / dv.I : NaN;
+      if (!(nb > a && nb < c)) nb = 0.5 * (a + c);
+      var done = Math.abs(nb - b) < 1e-12 * Math.max(1, Math.abs(b)) || (c - a) < 1e-12 * Math.max(1, Math.abs(b));
+      b = nb;
+      if (done) break;
+    }
+    var fin = derivs(b);
+    if (!(fin.I > 0)) return { ok: false, reason: "information not positive at the estimate" };
+    if (!(Math.abs(fin.U) / Math.sqrt(fin.I) < 1e-6)) return { ok: false, reason: "the score equation did not converge" };
+    return { ok: true, b: b, it: it + 1 };
+  }
+
   function coxCS(st) {
     var idx = sortIdx(st.time), n = idx.length;
     // groups in decreasing time to accumulate risk sets
@@ -188,17 +232,10 @@
       }
       return { ll: ll, U: U, I: I };
     }
-    var b = 0, it, dv;
-    for (it = 0; it < 100; it++) {
-      dv = derivs(b);
-      if (!(dv.I > 0)) return { ok: false, reason: "information not positive" };
-      var step = dv.U / dv.I;
-      b += step;
-      if (Math.abs(step) < 1e-12 * Math.max(1, Math.abs(b))) break;
-    }
-    dv = derivs(b);
-    if (!isFinite(b) || !(dv.I > 0)) return { ok: false, reason: "Cox fit failed" };
-    return { ok: true, coef: b, se: Math.sqrt(1 / dv.I), iterations: it + 1 };
+    var sol = solveScore(derivs);
+    if (!sol.ok) return { ok: false, reason: "Cox: " + sol.reason, infinite: !!sol.infinite };
+    var b = sol.b, dv = derivs(b);
+    return { ok: true, coef: b, se: Math.sqrt(1 / dv.I), iterations: sol.it };
   }
 
   // Fine-Gray proportional subdistribution hazards, binary covariate, as cmprsk::crr (one censoring group).
@@ -248,16 +285,9 @@
       }
       return { U: U, I: I };
     }
-    var b = 0, it, dv;
-    for (it = 0; it < 200; it++) {
-      dv = derivs(b);
-      if (!(dv.I > 0)) return { ok: false, reason: "information not positive" };
-      var step = dv.U / dv.I;
-      if (Math.abs(step) > 5) step = step > 0 ? 5 : -5;
-      b += step;
-      if (Math.abs(step) < 1e-12 * Math.max(1, Math.abs(b))) break;
-    }
-    dv = derivs(b);
+    var sol = solveScore(derivs);
+    if (!sol.ok) return { ok: false, reason: "Fine-Gray: " + sol.reason, infinite: !!sol.infinite };
+    var b = sol.b, it = sol.it - 1, dv = derivs(b);
     var eb = Math.exp(b);
     // per failure time: a_k = d/S0, Ebar_k
     fail.forEach(function (f) { f.S0 = f.W0 + eb * f.W1; f.a = f.d / f.S0; f.E = eb * f.W1 / f.S0; });
@@ -371,17 +401,38 @@
     var Q = 0; for (i = 0; i < k; i++) Q += w[i] * (yi[i] - fe.mu) * (yi[i] - fe.mu);
     var tau2 = 0;
     if (k >= 2) {
-      // REML by Fisher scoring, truncated at 0
-      for (var it = 0; it < 500; it++) {
-        var ww = vi.map(function (v) { return 1 / (v + tau2); }), s1 = 0, s2 = 0, s3 = 0, sy = 0;
-        for (i = 0; i < k; i++) { s1 += ww[i]; s2 += ww[i] * ww[i]; s3 += ww[i] * ww[i] * ww[i]; sy += ww[i] * yi[i]; }
-        var mu = sy / s1, r2 = 0;
-        for (i = 0; i < k; i++) r2 += ww[i] * ww[i] * (yi[i] - mu) * (yi[i] - mu);
-        var score = 0.5 * (r2 - (s1 - s2 / s1)), info = 0.5 * (s2 - 2 * s3 / s1 + (s2 * s2) / (s1 * s1));
-        var nt = Math.max(0, tau2 + score / info);
-        if (Math.abs(nt - tau2) < 1e-13) { tau2 = nt; break; }
-        tau2 = nt;
+      // REML: Fisher scoring truncated at 0, with step halving so the restricted likelihood never decreases, and a
+      // convergence check. Plain scoring cycled between 0.306 and 0 on some data and returned 0 (Codex #790).
+      var stat = function (t) {
+        var ww = vi.map(function (v) { return 1 / (v + t); }), s1 = 0, s2 = 0, s3 = 0, sy = 0, sl = 0;
+        for (var j = 0; j < k; j++) { s1 += ww[j]; s2 += ww[j] * ww[j]; s3 += ww[j] * ww[j] * ww[j]; sy += ww[j] * yi[j]; sl += Math.log(vi[j] + t); }
+        var m = sy / s1, r1 = 0, r2 = 0;
+        for (j = 0; j < k; j++) { var e = yi[j] - m; r1 += ww[j] * e * e; r2 += ww[j] * ww[j] * e * e; }
+        return { ll: -0.5 * (sl + Math.log(s1) + r1), score: 0.5 * (r2 - (s1 - s2 / s1)), info: 0.5 * (s2 - 2 * s3 / s1 + (s2 * s2) / (s1 * s1)) };
+      };
+      // Score at 0 <= 0: boundary. Otherwise bracket a sign change of the score and solve with Fisher steps kept
+      // inside the bracket (bisection when a step leaves it), so the iteration cannot cycle.
+      var cur = stat(0), conv = false;
+      if (!(cur.score > 0)) conv = true;
+      else {
+        var lo = 0, hi = Math.max(cur.score / cur.info, 1e-8), sh = stat(hi), g = 0;
+        while (sh.score > 0 && g < 200) { lo = hi; hi *= 2; sh = stat(hi); g++; }
+        if (sh.score > 0) return { ok: false, reason: "REML estimation of tau2 did not converge (no upper bracket)", k: k };
+        tau2 = 0.5 * (lo + hi);
+        for (var it = 0; it < 500; it++) {
+          cur = stat(tau2);
+          if (cur.score === 0) { conv = true; break; }
+          if (cur.score > 0) lo = tau2; else hi = tau2;
+          var nt = tau2 + cur.score / cur.info;
+          if (!(nt > lo && nt < hi)) nt = 0.5 * (lo + hi);
+          var moved = Math.abs(nt - tau2);
+          tau2 = nt;
+          if (moved < 1e-13 * Math.max(1e-8, tau2) || hi - lo < 1e-13 * Math.max(1e-8, tau2)) { cur = stat(tau2); conv = true; break; }
+        }
       }
+      // converged means a stationary point inside, or a non-positive score at the boundary
+      if (!conv || (tau2 > 0 && !(Math.abs(cur.score) / Math.sqrt(cur.info) < 1e-6)))
+        return { ok: false, reason: "REML estimation of tau2 did not converge", k: k };
     }
     var wr = vi.map(function (v) { return 1 / (v + tau2); }), swr = 0, swry = 0;
     for (i = 0; i < k; i++) { swr += wr[i]; swry += wr[i] * yi[i]; }
@@ -453,10 +504,14 @@
     var h = opts.horizon, L = [];
     L.push("# competing-risks-ma: Verify in R (cmprsk, survival, metafor)");
     L.push("library(cmprsk); library(survival); library(metafor)");
+    // Labels go into a CSV field (double quotes doubled) inside an R single-quoted string (\\ and ' escaped), so no
+    // label can end the string and run as R code (Codex #790).
+    var csvField = function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; };
+    var rStr = function (x) { return String(x).replace(/\\/g, "\\\\").replace(/'/g, "\\'"); };
     L.push("d <- read.csv(text = '");
     L.push("study,time,event,arm");
-    studies.forEach(function (s) { for (var i = 0; i < s.time.length; i++) L.push(s.label + "," + s.time[i] + "," + s.status[i] + "," + s.arm[i]); });
-    L.push("')");
+    studies.forEach(function (s) { for (var i = 0; i < s.time.length; i++) L.push(rStr(csvField(s.label) + "," + s.time[i] + "," + s.status[i] + "," + s.arm[i])); });
+    L.push("', stringsAsFactors = FALSE)");
     L.push("h <- " + (h == null ? "NA" : h));
     L.push("per <- do.call(rbind, lapply(split(d, d$study), function(s) {");
     L.push("  ci <- if (!is.na(h)) timepoints(cuminc(s$time, s$event, group = s$arm), h) else NULL");
@@ -473,7 +528,7 @@
     var yv = { rd: ["per$F1 - per$F0", "per$v1 + per$v0"], logrr: ["log(per$F1 / per$F0)", "per$v1 / per$F1^2 + per$v0 / per$F0^2"],
       cs: ["per$cs", "per$cs_se^2"], sd: ["per$sd", "per$sd_se^2"] }[est];
     if (opts.keep && opts.keep.length) L.push("per <- per[per$study %in% c(" + opts.keep.map(function (x) { return JSON.stringify(String(x)); }).join(", ") + "), ]");
-    L.push("res <- rma(" + yv[0] + ", " + yv[1] + ", method = 'REML'); print(res)");
+    L.push("res <- rma(" + yv[0] + ", " + yv[1] + ", method = '" + (opts.method === "fe" ? "FE" : "REML") + "'); print(res)");
     L.push("k <- res$k; if (k >= 2) print(c(pi.lb = res$b[1] - qt(.975, k - 1) * sqrt(res$tau2 + res$se^2), pi.ub = res$b[1] + qt(.975, k - 1) * sqrt(res$tau2 + res$se^2)))");
     return L.join("\n");
   }

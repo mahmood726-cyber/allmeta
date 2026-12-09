@@ -54,6 +54,6 @@ test("R script export names the packages and carries every input row", () => {
   assert.match(r, /library\(cmprsk\)/);
   assert.match(r, /crr\(/);
   assert.match(r, /qt\(\.975, k - 1\)/);
-  assert.strictEqual(r.split("\n").filter((l) => /^S3-/.test(l)).length, set.studies.reduce((n, s) => n + s.time.length, 0));
+  assert.strictEqual(r.split("\n").filter((l) => /^"S3-/.test(l)).length, set.studies.reduce((n, s) => n + s.time.length, 0));
   assert.ok(!r.includes("</" + "script>"));
 });
