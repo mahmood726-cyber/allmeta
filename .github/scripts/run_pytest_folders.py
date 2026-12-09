@@ -13,10 +13,19 @@ editing a workflow. Folders/files that cannot run on a plain ubuntu runner (need
 R, a browser driver, WebR downloads, network, or are long) are listed in SKIP
 with the reason; skipping is explicit and printed, never silent.
 
-Exit status: 0 only if every selected folder exited 0. A folder that times out,
-collects nothing (pytest rc 5) or fails makes the whole run fail.
+Browser tests: a test file that drives Playwright for Python (it imports
+playwright.sync_api) is a BROWSER file. The default run leaves those files out and
+`--browsers` runs only them, in the pytest-browsers job where Playwright for Python and
+its browsers are installed, so a browser test is never counted as run when it skipped.
 
-Usage: python .github/scripts/run_pytest_folders.py [--list] [--timeout SECONDS]
+Skipped tests are counted and printed for every folder and in total. A folder whose
+tests were ALL skipped (pytest rc 5 with "N skipped") is reported as SKIP; it fails the
+run when there are more such folders than --max-all-skipped (default 0), and the run
+fails when the total of skipped tests exceeds --max-skipped (when given). An empty folder
+(rc 5, nothing skipped), a timeout or a failure always fails the run.
+
+Usage: python .github/scripts/run_pytest_folders.py [--list] [--browsers] [--timeout SECONDS]
+           [--max-skipped N] [--max-all-skipped N]
 """
 from __future__ import annotations
 
@@ -42,8 +51,7 @@ HANDLED_ELSEWHERE = {
 # Folders, files ("a/tests/test_x.py") or single tests ("a/tests/test_x.py::test_y")
 # NOT run here, with the reason. Paths are repo-relative, POSIX separators.
 SKIP: dict[str, str] = {
-    # Real browser / driver needed.
-    "rob/tests/test_playwright.py": "needs Playwright-for-Python + Chromium (self-skips without it)",
+    # Real browser / driver needed (Playwright for Python files are not listed here: they run in --browsers).
     "webr-validator/tests/test_refused_input_handoff.py": "drives real system Chrome via playwright-core (self-skips without it)",
     "cumulative-subgroup/tests/test_p14.py": "launches Chromium via @playwright/test",
     "audit/tests/test_orchestrator_e2e.py": "runs the Playwright probe via npx (require_playwright fixture)",
@@ -75,6 +83,58 @@ PREEXISTING_FAILURES: dict[str, str] = {
 }
 
 
+# Unit tests (tests/test_run_pytest_folders.py) run a copy of this script in a scratch tree that
+# holds none of this repository's folders, so the repository's lists are switched off there.
+if os.environ.get("RUN_PYTEST_FOLDERS_SCRATCH") == "1":
+    SKIP, PREEXISTING_FAILURES, HANDLED_ELSEWHERE = {}, {}, {}
+
+
+BROWSER_RE = re.compile(r"(?m)^\s*(?:from\s+playwright(?:\.sync_api)?\s+import|import\s+playwright)|importorskip\(\s*[\'\"]playwright")
+
+
+def is_browser_file(text: str) -> bool:
+    """True for a test file that drives Playwright for Python."""
+    return bool(BROWSER_RE.search(text))
+
+
+COUNT_RE = re.compile(r"\b(\d+) (passed|failed|skipped|errors?|deselected|xfailed|xpassed)\b")
+
+
+def counts(line: str) -> dict[str, int]:
+    """Counts from pytest's summary line, e.g. '3 passed, 2 skipped in 0.1s'."""
+    out: dict[str, int] = {}
+    for n, kind in COUNT_RE.findall(line or ""):
+        kind = "error" if kind.startswith("error") else kind
+        out[kind] = out.get(kind, 0) + int(n)
+    return out
+
+
+def classify(rc, c: dict[str, int]) -> str:
+    """PASS, SKIP (every test skipped: pytest exits 0, or 5 when the skip came at collection) or FAIL."""
+    all_skipped = c.get("skipped", 0) > 0 and not (c.get("passed") or c.get("failed") or c.get("error"))
+    if rc in (0, 5) and all_skipped:
+        return "SKIP"
+    return "PASS" if rc == 0 else "FAIL"
+
+
+def forbidden_skips(output: str, pattern) -> list[str]:
+    """pytest -rs lines ('SKIPPED [n] file:line: reason') whose reason matches pattern."""
+    if not pattern:
+        return []
+    rx = re.compile(pattern, re.I)
+    return [l.strip() for l in output.splitlines() if l.lstrip().startswith("SKIPPED") and rx.search(l)]
+
+
+def threshold_errors(skipped: int, all_skipped: list[str], max_skipped, max_all_skipped: int) -> list[str]:
+    errs = []
+    if max_skipped is not None and skipped > max_skipped:
+        errs.append(f"{skipped} tests skipped, more than --max-skipped {max_skipped}")
+    if len(all_skipped) > max_all_skipped:
+        errs.append(f"{len(all_skipped)} folder(s) ran no test (all skipped), more than --max-all-skipped "
+                    f"{max_all_skipped}: {', '.join(all_skipped)}")
+    return errs
+
+
 def discover() -> list[Path]:
     found = []
     for dirpath, dirnames, filenames in os.walk(ROOT):
@@ -99,6 +159,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--list", action="store_true", help="print the plan and exit")
     ap.add_argument("--timeout", type=int, default=600, help="per-folder timeout in seconds")
+    ap.add_argument("--browsers", action="store_true", help="run only the Playwright-for-Python test files")
+    ap.add_argument("--max-skipped", type=int, default=None, help="fail when more tests than this are skipped")
+    ap.add_argument("--max-all-skipped", type=int, default=0,
+                    help="fail when more folders than this ran no test because all were skipped")
+    ap.add_argument("--fail-on-skip-reason", default=None,
+                    help="regex: a test skipped with a matching reason fails its folder (e.g. a missing browser)")
     args = ap.parse_args()
 
     excluded = {**SKIP, **{k: "PRE-EXISTING FAILURE: " + v for k, v in PREEXISTING_FAILURES.items()}}
@@ -116,9 +182,18 @@ def main() -> int:
         deselects = [k for k in mine if "::" in k]
         for k in ignores + deselects:
             print(f"SKIP      {k}: {mine[k]}")
+        for f in sorted(folder.glob("test_*.py")):
+            k = rel(f)
+            if k in ignores:
+                continue
+            browser = is_browser_file(f.read_text(encoding="utf-8", errors="replace"))
+            if browser != args.browsers:
+                ignores.append(k)
+                if browser:
+                    print(f"BROWSER   {k}: runs in the pytest-browsers job (--browsers)")
         if len(ignores) == len(list(folder.glob("test_*.py"))):
             continue
-        plan.append((r, ignores, deselects))
+        plan.append((r, ignores, [d for d in deselects if d.split("::")[0] not in ignores]))
 
     stale = [k for k in excluded
              if not (ROOT / k.split("::")[0]).exists()
@@ -134,10 +209,10 @@ def main() -> int:
         return 0
 
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    failures = []
+    failures, all_skipped, skipped_total = [], [], 0
     t_all = time.time()
     for r, ignores, deselects in plan:
-        cmd = [sys.executable, "-m", "pytest", r, "-q", "-p", "no:cacheprovider"]
+        cmd = [sys.executable, "-m", "pytest", r, "-q", "-rs", "-p", "no:cacheprovider"]
         for i in ignores:
             cmd += ["--ignore", i]
         if deselects:
@@ -158,22 +233,34 @@ def main() -> int:
             rc, out = "TIMEOUT", (e.stdout or "") if isinstance(e.stdout, str) else ""
         dt = time.time() - t0
         last = next((l for l in reversed(out.strip().splitlines()) if l.strip()), "") if out else ""
-        # pytest exit 5 = no test ran. When every test in the folder was skipped on purpose (for example a
-        # browser test without Playwright on this runner), that is SKIP, not FAIL; an empty folder still fails.
-        all_skipped = rc == 5 and re.search(r"\b\d+ skipped\b", last or "") and not re.search(r"\b(passed|failed|error)", last or "")
-        status = "PASS" if rc == 0 else "SKIP" if all_skipped else "FAIL"
+        c = counts(last)
+        skipped_total += c.get("skipped", 0)
+        # pytest exit 5 = no test ran. Every test skipped is SKIP (counted against --max-all-skipped);
+        # an empty folder still fails.
+        status = classify(rc, c)
+        bad_skips = forbidden_skips(out, args.fail_on_skip_reason)
+        if bad_skips:
+            status = "FAIL"
         print(f"{status} rc={rc} {dt:6.1f}s {r} :: {last}", flush=True)
-        if rc != 0 and not all_skipped:
+        for l in bad_skips[:10]:
+            print(f"    forbidden skip: {l}")
+        if status == "SKIP":
+            all_skipped.append(r)
+        if status == "FAIL":
             failures.append(r)
             print("----- output -----")
             print(out[-6000:])
             print("------------------", flush=True)
 
-    print(f"\n{len(plan) - len(failures)}/{len(plan)} folders passed in {time.time() - t_all:.0f}s")
+    print(f"\n{len(plan) - len(failures) - len(all_skipped)}/{len(plan)} folders passed, {len(all_skipped)} ran no test "
+          f"(all skipped), {len(failures)} failed, in {time.time() - t_all:.0f}s")
+    print(f"SKIPPED TESTS: {skipped_total} in total" + (f" (limit {args.max_skipped})" if args.max_skipped is not None else ""))
+    errs = threshold_errors(skipped_total, all_skipped, args.max_skipped, args.max_all_skipped)
+    for e in errs:
+        print("ERROR: " + e)
     if failures:
         print("FAILED folders:\n  " + "\n  ".join(failures))
-        return 1
-    return 0
+    return 1 if failures or errs else 0
 
 
 if __name__ == "__main__":
