@@ -80,6 +80,7 @@ function uploadHarness() {
   ].map(selector => [selector, element()]));
   const mount = { innerHTML: '', querySelector: selector => elements[selector] };
   const source = { value: 'Existing study, 3, 20, 4, 20' };
+  const errorsBox = { textContent: '', hidden: true };
   const analyses = [];
   let snapshots = 0;
   const context = vm.createContext({
@@ -87,7 +88,7 @@ function uploadHarness() {
     document: {
       head: { appendChild() {} }, createElement: element,
       querySelector(selector) { assert.equal(selector, '#alm-csv-mount'); return mount; },
-      getElementById(id) { assert.equal(id, 'src'); return source; },
+      getElementById(id) { if (id === 'input-errors') return errorsBox; assert.equal(id, 'src'); return source; },
     },
     FileReader: class {
       readAsText(file) { this.result = file.text; this.onload(); }
@@ -95,14 +96,14 @@ function uploadHarness() {
     run() { analyses.push(source.value); },
   });
   vm.runInContext(csvSource, context);
-  const loader = appSource.match(/window\.__almLoad = function \(rows\) \{[\s\S]*?\n    \};/);
+  const loader = appSource.match(/function refuseImport\(rows\) \{[\s\S]*?window\.__almLoad = function \(rows\) \{[\s\S]*?\n    \};/);
   const registration = appSource.match(/window\.alm\.csvUpload\(\{[\s\S]*?\n    \}\);/);
   assert.ok(loader, 'mh-peto loader must be exercised');
   assert.ok(registration, 'mh-peto CSV registration must be exercised');
   vm.runInContext(loader[0], context);
   vm.runInContext(registration[0], context);
   return {
-    source, analyses,
+    source, analyses, errorsBox,
     get snapshots() { return snapshots; },
     get warning() { return elements['[data-section="warnings"]'].textContent; },
     upload(csv, route) {
@@ -145,5 +146,22 @@ for (const route of ['paste', 'file']) {
     assert.deepEqual(h.analyses, ['A, 1, 10, 2, 10\nB, 1, 10, 2, 10']);
     assert.equal(h.snapshots, 1);
     assert.equal(h.warning, '');
+  });
+}
+
+// Codex/agy review of #766 (9 Dec 2026): a CSV whose study label holds a line break
+// was refused by __almLoad only after onParse had pushed an undo snapshot, so Undo
+// held a copy of the unchanged input. The refusal now comes before the snapshot.
+for (const route of ['paste', 'file']) {
+  test(`B8 review plant: ${route} multiline-label refusal leaves the undo history alone`, () => {
+    const h = uploadHarness();
+    const originalSource = h.source.value;
+    h.upload('study,e1,n1,e2,n2\n"Smith\n2001",1,10,2,10\nB,1,10,2,10', route);
+    assert.equal(h.analyses.length, 0);
+    assert.equal(h.source.value, originalSource);
+    assert.match(h.errorsBox.textContent, /line break/);
+    assert.equal(h.snapshots, 0, 'refused import must not push an undo snapshot');
+    h.upload(uniqueCSV, route);
+    assert.equal(h.snapshots, 1);
   });
 }
