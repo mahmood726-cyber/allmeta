@@ -83,3 +83,39 @@ def test_dl_warns_when_estimates_dwarf_their_ses():
         outs.append(json.loads(r.stdout.strip().splitlines()[-1])["warn"])
     assert "lose precision" in outs[0]
     assert "lose precision" not in outs[1]
+
+
+# Codex review of #890 at f2cca178: the shared "Restore draft?" banner (shared/autosave.js) restores only the fields
+# the draft holds, so a draft saved before the model menu existed left random effects selected.
+AUTOSAVE = r"""
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(process.argv[1], 'utf8'), values = JSON.parse(process.argv[2]);
+const events = [];
+const model = { id: 'f-model', value: 'DL', dispatchEvent(e) { events.push(e.type); } };
+let opts = null;
+const ctx = { document: { readyState: 'complete', getElementById: id => id === 'f-model' ? model : null },
+  Event: class { constructor(t) { this.type = t; } }, AlmAutosave: { install(o) { opts = o; } } };
+ctx.window = ctx; vm.createContext(ctx);
+for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) if (m[1].includes('AlmAutosave.install')) vm.runInContext(m[1], ctx);
+if (opts && typeof opts.onRestore === 'function') opts.onRestore(Object.keys(values).length, values);
+console.log(JSON.stringify({ model: model.value, events }));
+"""
+
+
+def _restore_draft(values):
+    if ENG.NODE is None:
+        pytest.skip("node not installed")
+    r = subprocess.run([ENG.NODE, "-e", AUTOSAVE, str(HERE.parent / "index.html"), json.dumps(values)],
+                       capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def test_restored_draft_without_model_is_read_as_fixed_effect():
+    out = _restore_draft({"f-data": "A, -0.5, 0.25\nB, -0.3, 0.2", "f-delta": "0.5"})
+    assert out["model"] == "FE"
+    assert "input" in out["events"]          # the page re-renders under the restored model
+
+
+def test_restored_draft_naming_a_model_keeps_it():
+    assert _restore_draft({"f-data": "A, -0.5, 0.25", "f-model": "DL"})["model"] == "DL"
