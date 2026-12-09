@@ -43,7 +43,7 @@ test('the page R script checks the skewness test and log-normal values against m
   const f=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'m2m-')),'check.R'); fs.writeFileSync(f,p.ctx.__almM2MRScript());
   const out=cp.spawnSync('Rscript',['--vanilla',f],{encoding:'utf8'}).stdout;
   for(const label of ['skewness T','skewness critical value','log-normal mean','log-normal SD','log-scale skewness T'])
-   assert.match(out,new RegExp('conv\\.fivenum '+label+'\\s+R .* ok\\n'),label);
+   assert.match(out,new RegExp('conv\\.fivenum '+label+'\\s+R .* ok\\r?\\n'),label);
   assert.doesNotMatch(out,/DIFFERS|MISMATCH/);
  }
 });

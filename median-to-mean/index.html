@@ -304,7 +304,8 @@
       // sd^2 = e^(2mu+2s2)/D2 - e^(2mu+s2)/D1 = e^(2mu+s2) (expm1(s2) D1 + (c4 - c3) s4/n) / (D1 D2): the same value
       // without subtracting two nearly equal terms (for a log SD of 1e-8 the difference was all rounding error).
       const D1 = 1 + c[2] * s2 / n + c[4] * s4 / n, D2 = 1 + c[2] * s2 / n + c[3] * s4 / n;
-      const sd = Math.sqrt(Math.exp(2 * mu + s2) * ((Math.expm1(s2) * D1 + (c[4] - c[3]) * s4 / n) / (D1 * D2)));
+      // e^(mu + s2/2) outside the square root: e^(2mu+s2) underflowed to 0 for quantiles near 1e-170 (Codex, #850).
+      const sd = Math.exp(mu + s2 / 2) * Math.sqrt((Math.expm1(s2) * D1 + (c[4] - c[3]) * s4 / n) / (D1 * D2));
       return { mean, sd, logMean: mu, logSD: s, skew: fivenumSkew(scenario, n, a, q1, m, q3, b) };
     }
     var _lastFivenum = null;
