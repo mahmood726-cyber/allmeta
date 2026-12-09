@@ -1445,7 +1445,7 @@ PSA Results:
   Mean Incremental QALYs: ${s.mean_incremental_qalys?.toFixed(4) || '-'}
   ICER (mean dC / mean dE): ${this.currencyCode()} ${s.mean_icer?.toFixed(2) || '-'}
 
-95% Credible Intervals:
+Per-draw ICER percentiles:
   Per-draw ICER 2.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_lower_icer?.toFixed(2) || '-'}
   Per-draw ICER 97.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
 

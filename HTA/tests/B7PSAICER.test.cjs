@@ -45,3 +45,28 @@ test('the per-draw ICER percentiles are not labelled as a 95% CI of the ICER', (
   const app = fs.readFileSync(path.join(root, 'src/ui/app.js'), 'utf8');
   assert.doesNotMatch(app, /ICER Lower:|ICER Upper:/, 'text report still calls the per-draw percentiles ICER Lower/Upper');
 });
+
+// Codex review of #847: an undefined ICER is now null, so the browser's embedded results schema (validator/schema.js)
+// must accept null where schemas/results.schema.json already does, or validating such a run reports SCHEMA_TYPE.
+test('a PSA summary with no ICER passes the embedded results schema', () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const ctx = vm.createContext({}); ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/validator/schema.js'), 'utf8'), ctx);
+  const {HTASchemas, SchemaValidator} = vm.runInContext('({HTASchemas, SchemaValidator})', ctx);
+  const {PSAEngine} = harness();
+  const summary = new PSAEngine().computeSummary([100, 300], [0.1, -0.1], [1000, -3000], {});
+  assert.equal(summary.mean_icer, null);
+  const results = {version: '0.1', run_id: 'r', timestamp: '2026-12-09T00:00:00Z', deterministic: {strategies: {}},
+    psa: {iterations: 2, seed: 1, summary}};
+  const v = new SchemaValidator();
+  const ok = v.validate(results, HTASchemas.results);
+  assert.ok(ok, JSON.stringify(v.getErrors()));
+  // The embedded schema agrees with the published JSON schema on every ICER summary field that may be null.
+  const pub = require('../schemas/results.schema.json');
+  const pubSummary = JSON.stringify(pub).includes('"mean_icer":{"type":["number","null"]}');
+  assert.ok(pubSummary);
+  for (const k of ['mean_icer', 'median_icer', 'sd_icer']) {
+    const t = HTASchemas.results.properties.psa.properties.summary.properties[k].type;
+    assert.ok(Array.isArray(t) && t.includes('null'), k + ': ' + JSON.stringify(t));
+  }
+});
