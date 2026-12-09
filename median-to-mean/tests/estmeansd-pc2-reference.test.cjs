@@ -81,6 +81,44 @@ test("MLN follows estmeansd: lambda from optimize(c(0, 10), tol = 0.001) exactly
   }
 });
 
+// estmeansd 1.0.1 on pc2 (R 4.6.0, 9 Dec 2026), rows with a quantile of 0. BC (avoid.mc = TRUE) and MLN estimate them:
+// for BC the Box-Cox symmetry criterion is NaN at lambda <= 0 (0^lambda), which R's optimize() replaces by DBL_MAX
+// ("NA/NaN replaced by maximum positive value") and carries on; for MLN (0^lambda - 1) / lambda is finite on (0, 10).
+// (metafor's conv.fivenum still stops on these rows with "Cannot use method with non-positive values": tested below.)
+const ZERO = [
+  { id: "zero-min", s: { n: 45, min: 0, median: 3, max: 14 },
+    bc: { mean: 3.70081957864, sd: 2.95525013051, location: 1.4210011162, scale: 1.65414962736, shape: 0.449953205559 },
+    mln: { mean: 3.70236839213, sd: 2.96519260774, location: 1.39827330051, scale: 1.64612088187, shape: 0.438136292322 } },
+  { id: "zero-min-S3", s: { n: 45, min: 0, q1: 1, median: 3, q3: 6, max: 14 },
+    bc: { mean: 3.74616956937, sd: 3.12222287844, location: 1.40316512124, scale: 1.8887827724, shape: 0.454858911626 },
+    mln: { mean: 3.77107805469, sd: 3.33363897686, location: 1.28514329657, scale: 1.74719771834, shape: 0.393188882978 } }];
+
+test("zero quantile: BC (avoid.mc = TRUE) reproduces estmeansd 1.0.1 on pc2 (rel 1e-6), lambda <= 0 treated as R's optimize() does", () => {
+  for (const c of ZERO) {
+    const r = M.estimate("bc", full(c.s));
+    assert.ok(!r.failed, c.id + " bc should estimate, as estmeansd does: " + r.failed);
+    for (const k of ["mean", "sd", "location", "scale", "shape"])
+      assert.ok(rel(r[k], c.bc[k]) <= 1e-6, `${c.id} bc ${k}: page ${r[k]} estmeansd ${c.bc[k]}`);
+  }
+});
+
+test("zero quantile: MLN estimates as estmeansd 1.0.1 on pc2: lambda exact, location/scale 1e-3, mean/SD (MC) 5%", () => {
+  for (const c of ZERO) {
+    const r = M.estimate("mln", full(c.s));
+    assert.ok(!r.failed, c.id + " mln should estimate, as estmeansd does: " + r.failed);
+    assert.ok(rel(r.shape, c.mln.shape) <= 1e-9, `${c.id} lambda: page ${r.shape} estmeansd ${c.mln.shape}`);
+    for (const k of ["location", "scale"]) assert.ok(rel(r[k], c.mln[k]) <= 1e-3, `${c.id} mln ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
+    for (const k of ["mean", "sd"]) assert.ok(rel(r[k], c.mln[k]) <= 0.05, `${c.id} mln (MC) ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
+  }
+});
+
+test("zero quantile: the conv.fivenum route still stops for bc / mln, as metafor does", () => {
+  const E = require(path.join(ROOT, "fivenum-engine.js"));
+  for (const m of ["bc", "mln"]) for (const z of ZERO)
+    assert.throws(() => E.convFivenum([Object.assign({}, z.s)], { method: m }),
+      e => e.message === "Cannot use method with non-positive values (found in row 1).", m + " " + z.id);
+});
+
 test("tied quantiles: QE and BC estimate with a warning, as estmeansd; MLN fails where R's Nelder-Mead cannot start", () => {
   const s = full({ n: 60, q1: 4, median: 4, q3: 9 });
   for (const m of ["qe", "bc"]) {
@@ -119,4 +157,10 @@ test("the three QE rows the earlier pc2 run of f33db325 flagged now give estmean
   assert.ok(rel(ls.mean, 52) < 5e-6, String(ls.mean));
   const tr = M.qe(full({ n: 96, min: 3, q1: 12, median: 41, q3: 160, max: 2400 }));
   assert.ok(rel(tr.sd, 800.673) < 5e-6, String(tr.sd));
+});
+
+test("the pc2 check script exits with a non-zero status when any check fails (it printed SOME CHECKS FAILED and exited 0)", () => {
+  const src = require("node:fs").readFileSync(path.join(__dirname, "estmeansd-pc2-check.R"), "utf8");
+  const tail = src.slice(src.lastIndexOf("SOME CHECKS FAILED"));
+  assert.match(tail, /quit\(status = 1\)/);
 });

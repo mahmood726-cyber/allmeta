@@ -121,9 +121,11 @@ bc <- function(s) {
   if (any(x < 0)) stop("Box-Cox needs non-negative values")
   pairs <- if (sc == "S3") list(c(1, 5), c(2, 4)) else list(c(1, 3))
   mi <- if (sc == "S3") 3 else 2
-  obj <- function(l) { y <- boxcoxtrans(l, x); sum(sapply(pairs, function(pr) ((y[pr[2]] - y[mi]) / (y[mi] - y[pr[1]]) - 1)^2)) }
+  ## a quantile of 0 makes the transform -Inf at lambda <= 0: estmeansd's criterion is NaN there (reproduces the real
+  ## package's lambda on pc2 to 1e-12); optimize() replaces it by DBL_MAX (with a warning) and carries on.
+  obj <- function(l) { y <- boxcoxtrans(l, x); if (!all(is.finite(y))) return(NaN); sum(sapply(pairs, function(pr) ((y[pr[2]] - y[mi]) / (y[mi] - y[pr[1]]) - 1)^2)) }
   s0 <- obj(0)
-  l <- round_lambda(if (is.finite(s0) && s0 < 1e-8) 0 else optimize(obj, c(-2, 3))$minimum)
+  l <- round_lambda(if (is.finite(s0) && s0 < 1e-8) 0 else suppressWarnings(optimize(obj, c(-2, 3)))$minimum)
   y <- boxcoxtrans(l, x); loc <- luo.mean(y, s$n, sc); sc.y <- wan.std(y, s$n, sc)
   if (!is.finite(loc) || !is.finite(sc.y) || sc.y <= 0) stop("transformed location or scale not usable")
   mo <- if (l > 0.01) trunc.moments(loc, sc.y, l) else trunc.moments(loc, sc.y, 0)    # avoid.mc = TRUE
@@ -142,7 +144,7 @@ mln.loglik <- function(mu, sigma, xl, sc, n) {
 }
 mln <- function(s) {
   sc <- scenario(s); x <- check(s, sc); n <- s$n
-  if (any(x <= 0)) stop("MLN needs positive values")
+  if (any(x < 0)) stop("MLN needs non-negative values")   # estmeansd estimates with a 0 (lambda in (0, 10))
   logL.lambda <- function(lambda) { xl <- boxcoxtrans(lambda, x)
     mln.loglik(luo.mean(xl, n, sc), wan.std(xl, n, sc), xl, sc, n) }
   opt <- suppressWarnings(optimize(f = logL.lambda, interval = c(0, 10), tol = 0.001, maximum = TRUE))

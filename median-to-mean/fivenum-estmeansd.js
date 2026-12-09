@@ -394,8 +394,11 @@
     var P = prepare(s), x = P.x, sc = P.sc;
     if (x.some(function (v) { return v < 0; })) throw new Error("Box-Cox needs non-negative values");
     var pairs = sc === "S3" ? [[0, 4], [1, 3]] : [[0, 2]], mi = sc === "S3" ? 2 : 1;
+    // With a quantile of 0 the transform is -Inf at lambda <= 0; estmeansd's criterion is NaN there (pc2: the real
+    // package's lambda is reproduced to 1e-12 only this way), which optimize() replaces by DBL_MAX and carries on.
     var obj = function (l) {
       var y = x.map(function (v) { return bct(l, v); }), sum = 0;
+      if (!y.every(isFinite)) return NaN;
       pairs.forEach(function (pr) { var r = (y[pr[1]] - y[mi]) / (y[mi] - y[pr[0]]) - 1; sum += r * r; });
       return sum;
     };
@@ -421,7 +424,9 @@
   }
   function mln(s) {
     var P = prepare(s), x = P.x, sc = P.sc, n = P.n;
-    if (x.some(function (v) { return v <= 0; })) throw new Error("MLN needs positive values");
+    // estmeansd accepts a quantile of 0 here: lambda is searched on (0, 10), where (0^lambda - 1) / lambda is finite.
+    // (metafor's conv.fivenum refuses non-positive values before calling it: fivenum-engine.js.)
+    if (x.some(function (v) { return v < 0; })) throw new Error("MLN needs non-negative values");
     var plug = function (l) {
       var xl = x.map(function (v) { return bct(l, v); });
       return { xl: xl, mu: luoMean(xl, n, sc), sg: wanSD(xl, n, sc) };

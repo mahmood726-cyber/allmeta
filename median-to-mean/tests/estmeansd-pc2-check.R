@@ -125,6 +125,8 @@ for (run1 in ref$conv) {
   }
 }
 cat(sprintf("%s conv.fivenum qe/bc/mln runs (control flow, dist, qe values): %d differences\n", if (cbad == 0) "PASS" else "FAIL", cbad))
-if (fails + (cbad > 0) == 0) cat("ALL PASS\n") else cat("SOME CHECKS FAILED: see the lines above. Rows to look at first: zero-min / zero-min-S3\n",
-  "(the port's reading of estmeansd's log-normal bounds when a quantile is 0), any beta value (R's qbeta() warning rule is\n",
-  "emulated in the page), and tied-* rows (estmeansd's handling of ties).\n")
+if (fails + (cbad > 0) == 0) cat("ALL PASS\n") else {
+  cat("SOME CHECKS FAILED: see the lines above. Rows to look at first: any beta value (R's qbeta() warning rule is\n",
+      "emulated in the page) and tied-* rows (estmeansd's handling of ties).\n")
+  quit(status = 1)   # non-zero exit status, so a script or CI run sees the failure
+}

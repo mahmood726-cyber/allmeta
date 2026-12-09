@@ -11,8 +11,8 @@
 ##  MLN: lambda from optimize(c(0, 10), tol = 0.001, maximum = TRUE) (deterministic); nm.location/nm.scale = estmeansd's
 ##       Nelder-Mead fit; location/scale = the exact maximum of the same likelihood (what the page computes); mean/SD =
 ##       the expectation (integral) of estmeansd's 10,000-draw Monte Carlo at the exact maximum.
-## Readings where the deparsed source was not available (see estmeansd-ref-functions.R): zero quantiles and the
-## log-normal mu bounds; BC's log-symmetry shortcut. The pc2 script checks the zero-quantile rows against estmeansd.
+## Zero quantiles: BC and MLN estimate (checked against the real package on pc2, rows zero-min / zero-min-S3 below);
+## metafor's conv.fivenum refuses them before calling estmeansd.
 ##
 ## Run (cloud): cd median-to-mean/tests/fixtures && NODE_PATH=~/rh/stub node ~/rh/run.js estmeansd-ref.R
 ## or Rscript estmeansd-ref.R. Writes estmeansd-ref.json. Base R (+ metafor for the conv.fivenum control flow).
@@ -103,11 +103,16 @@ pc2 <- list(
   list(s = list(n = 50, min = 1, median = 5, max = 20), qe = c(6.19776322498, 4.79538490907), qv = c(20.166666666667, 0.050052389162, 0.281177607423, NA, NA),
        bc = c(6.05072829849, 4.19944098966, 1.74595183004, 0.778289442484, 0.0998342417631), mln = c(1.57636713726, 0.668739337039, 0.000661069613519)),
   list(s = list(n = 80, min = 2, q1 = 4, median = 5, q3 = 7, max = 15), qe = c(5.80899307375, 2.89442995771), qv = c(12.581339619416, 0.146605404771, 1.298140006476, NA, NA),
-       bc = c(5.69939518423, 2.50009365796, 1.65236674082, 0.419507616995, 0), mln = c(1.6465902195, 0.415465079732, 0.000661069613519)))
+       bc = c(5.69939518423, 2.50009365796, 1.65236674082, 0.419507616995, 0), mln = c(1.6465902195, 0.415465079732, 0.000661069613519)),
+  ## zero quantile rows (second pc2 run, estmeansd 1.0.1, R 4.6.0): BC avoid.mc = TRUE and MLN estimate them
+  list(s = list(n = 45, min = 0, median = 3, max = 14),
+       bc = c(3.70081957864, 2.95525013051, 1.4210011162, 1.65414962736, 0.449953205559), mln = c(1.39827330051, 1.64612088187, 0.438136292322)),
+  list(s = list(n = 45, min = 0, q1 = 1, median = 3, q3 = 6, max = 14),
+       bc = c(3.74616956937, 3.12222287844, 1.40316512124, 1.8887827724, 0.454858911626), mln = c(1.28514329657, 1.74719771834, 0.393188882978)))
 pc2rel <- 0
 rd <- function(a, b) ifelse(is.na(a) & is.na(b), 0, ifelse(b == 0, abs(a), abs(a - b) / abs(b)))
 for (r in pc2) {
-  q <- qe(r$s); pc2rel <- max(pc2rel, rd(c(q$mean, q$sd), r$qe), rd(unname(q$values), r$qv))
+  if (!is.null(r$qe)) { q <- qe(r$s); pc2rel <- max(pc2rel, rd(c(q$mean, q$sd), r$qe), rd(unname(q$values), r$qv)) }
   if (!is.null(r$bc)) { b <- bc(r$s); pc2rel <- max(pc2rel, rd(c(b$mean, b$sd, b$location, b$scale, b$shape), r$bc)) }
   if (!is.null(r$mln)) { m <- mln(r$s); pc2rel <- max(pc2rel, rd(c(m$nm.location, m$nm.scale, m$shape), r$mln)) }
 }
