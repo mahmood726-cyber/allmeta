@@ -217,8 +217,19 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       // ("Smith JA") and initials-last ("J Smith") both yield the surname.
       const first = authors.split(/[;&]/)[0].trim();
       if (first.includes(",")) {
-        const words = first.split(",")[0].trim().split(/\s+/);
-        while (words.length > 1 && /^(?:\p{Lu}\.?){1,3}$/u.test(words[words.length - 1])) words.pop();
+        // "Surname, Given" (main's reading: the whole text before the comma) unless the list is plainly Vancouver:
+        // the text before the comma ends in one initials group AND the text after it is itself an author written
+        // the same way ("PELL V"). Only that one initials group is dropped, so all-caps particle surnames
+        // ("VAN DER LEE, Jan", "DE VOS, J", "VAN DAM J, PELL V") keep every word.
+        const segs = first.split(",").map(x => x.trim());
+        const words = segs[0].split(/\s+/);
+        const initials = /^(?:\p{Lu}\.?){1,3}$/u;
+        const next = (segs[1] || "").split(/\s+/).filter(Boolean);
+        const nextIsAuthor = next.length >= 2 && initials.test(next[next.length - 1]) &&
+          next.slice(0, -1).every(w => /\p{L}{2,}/u.test(w)) &&
+          // an all-caps list continues in capitals ("PELL V"); "VAN DER LEE, Jan A" is surname-first
+          (segs[0] !== segs[0].toUpperCase() || next.slice(0, -1).join(" ") === next.slice(0, -1).join(" ").toUpperCase());
+        if (words.length > 1 && initials.test(words[words.length - 1]) && nextIsAuthor) words.pop();
         return words.join(" ").toLowerCase();
       }
       const toks = first.toLowerCase().match(/\p{L}{2,}/gu) || [];

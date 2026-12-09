@@ -170,3 +170,34 @@ test("(e) 'Smith-Jones, A' and 'Smith, B' with the same title stay apart when su
   ], 0.85, 0, "yes");
   assert.strictEqual(groups.length, 2);
 });
+
+// Codex/agy review of #752: all-caps particle surnames end in a short word that looks like initials. Before a comma
+// that is "Surname, Given" (main's reading) unless the next text is another Vancouver author, and then only ONE
+// initials group is dropped.
+test("(e) all-caps compound surnames are not truncated", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("VAN DER LEE, Jan"), "van der lee");
+  assert.strictEqual(s("VAN DER HAM, Peter"), "van der ham");
+  assert.strictEqual(s("DE VOS, J"), "de vos");
+  assert.strictEqual(s("DE WIT, J"), "de wit");
+  assert.strictEqual(s("DE LA PAZ, M"), "de la paz");
+  assert.strictEqual(s("VAN DER POL, J"), "van der pol");
+  assert.strictEqual(s("DEL RIO, A"), "del rio");
+  assert.strictEqual(s("VAN DAM J, PELL V"), "van dam");
+  assert.strictEqual(s("VAN DER LEE, Jan"), s("van der Lee, Jan"));
+  assert.strictEqual(s("DE VOS, J"), s("De Vos, J"));
+});
+
+test("(e) 'VAN DER LEE, Jan' and 'VAN DER HAM, Peter' with the same title stay apart; case variants merge", () => {
+  const p = loadPage({});
+  const dedup = vm.runInContext("dedup", p.ctx);
+  assert.strictEqual(dedup([
+    { id: "R1", title: "Treatment outcomes", authors: "VAN DER LEE, Jan", year: "2020", doi: "" },
+    { id: "R2", title: "Treatment outcomes", authors: "VAN DER HAM, Peter", year: "2020", doi: "" },
+  ], 0.85, 0, "yes").length, 2);
+  assert.strictEqual(dedup([
+    { id: "R1", title: "Treatment outcomes", authors: "VAN DER LEE, Jan", year: "2020", doi: "" },
+    { id: "R2", title: "Treatment outcomes", authors: "van der Lee, Jan", year: "2020", doi: "" },
+  ], 0.85, 0, "yes").length, 1);
+});
