@@ -117,8 +117,9 @@
       min: { est: Infinity, I2: Infinity, Q: Infinity, tau2: Infinity },
       max: { est: -Infinity, I2: -Infinity, Q: -Infinity, tau2: -Infinity },
       grid: new Uint32Array(GX * GY),
-      accL: { est: new Float64Array(LT.size), I2: new Float64Array(LT.size) },
-      accH: { est: new Float64Array(HT.size), I2: new Float64Array(HT.size) },
+      // estH holds estimates above BIGV scaled by TINYV, so per-study sums neither drop nor overflow them.
+      accL: { est: new Float64Array(LT.size), estH: new Float64Array(LT.size), I2: new Float64Array(LT.size) },
+      accH: { est: new Float64Array(HT.size), estH: new Float64Array(HT.size), I2: new Float64Array(HT.size) },
       qEst: new Uint32Array(QBINS), qI2: new Uint32Array(QBINS), zeroI2: 0,
       tau2Positive: 0,
       hNext: 0
@@ -301,7 +302,7 @@
     }
 
     function sweep(from, to, mode) {
-      var grid = st.grid, accLe = st.accL.est, accLi = st.accL.I2, accHe = st.accH.est, accHi = st.accH.I2;
+      var grid = st.grid, accLe = st.accL.est, accLi = st.accL.I2, accHe = st.accH.est, accHi = st.accH.I2, accLeH = st.accL.estH, accHeH = st.accH.estH;
       var qE = st.qEst, qI = st.qI2;
       var mnE = st.min.est, mxE = st.max.est, mnI = st.min.I2, mxI = st.max.I2, mnQ = st.min.Q, mxQ = st.max.Q, mnT = st.min.tau2, mxT = st.max.tau2;
       var zero = st.zeroI2, tpos = st.tau2Positive, count = st.n;
@@ -321,10 +322,10 @@
           }
           var Q = out[2], tau2 = out[3];
           sI += I2;
-          if (Math.abs(est) > BIGV) sEH += est * TINYV; else sE += est;
+          if (Math.abs(est) > BIGV) { sEH += est * TINYV; accLeH[L] += est * TINYV; } else { sE += est; accLe[L] += est; }
           if (Math.abs(Q) > BIGV) sQH += Q * TINYV; else sQ += Q;
           if (Math.abs(tau2) > BIGV) sTH += tau2 * TINYV; else sT += tau2;
-          accLe[L] += est; accLi[L] += I2;
+          accLi[L] += I2;
           if (est < mnE) mnE = est; if (est > mxE) mxE = est;
           if (I2 < mnI) mnI = I2; if (I2 > mxI) mxI = I2;
           if (Q < mnQ) mnQ = Q; if (Q > mxQ) mxQ = Q;
@@ -338,7 +339,7 @@
           count++;
         }
         if (mode === 1) continue;
-        accHe[H] = sE; accHi[H] = sI;
+        accHe[H] = sE; accHeH[H] = sEH; accHi[H] = sI;
         totE += sE; totI += sI; totQ += sQ; totT += sT; totEH += sEH; totQH += sQH; totTH += sTH;
       }
       if (mode === 1) return;
@@ -417,14 +418,15 @@
       var rows = [], half = Math.pow(2, k - 1);
       for (var s = 0; s < k; s++) {
         var acc = s < m ? st.accL : st.accH, bit = s < m ? (1 << s) : (1 << (s - m)), size = s < m ? LT.size : HT.size;
-        var wE = 0, wI = 0, oE = 0, oI = 0;
+        var wE = 0, wEH = 0, wI = 0, oE = 0, oEH = 0, oI = 0;
         for (var x = 0; x < size; x++) {
-          if (x & bit) { wE += acc.est[x]; wI += acc.I2[x]; } else { oE += acc.est[x]; oI += acc.I2[x]; }
+          if (x & bit) { wE += acc.est[x]; wEH += acc.estH[x]; wI += acc.I2[x]; }
+          else { oE += acc.est[x]; oEH += acc.estH[x]; oI += acc.I2[x]; }
         }
         var withN = half, withoutN = half - 1;
         var row = { study: s + 1, with_n: withN, without_n: withoutN,
-          with_mean: wE / withN, with_i2: wI / withN,
-          without_mean: withoutN ? oE / withoutN : NaN, without_i2: withoutN ? oI / withoutN : NaN };
+          with_mean: splitMean(wE, wEH, withN), with_i2: wI / withN,
+          without_mean: withoutN ? splitMean(oE, oEH, withoutN) : NaN, without_i2: withoutN ? oI / withoutN : NaN };
         row.diff_mean = row.with_mean - row.without_mean; row.diff_i2 = row.with_i2 - row.without_i2;
         rows.push(row);
       }
