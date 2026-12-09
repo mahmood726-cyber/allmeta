@@ -779,8 +779,12 @@
       // est convention here is treatment2 − treatment1; toContrasts te is
       // (treatment1 − treatment2), so swap the labels to keep est = t2 − t1.
       const lines = ["# study, treatment1, treatment2, est, SE  (from extraction bus, " + (env.effectMeasure || "?") + " log-scale)"];
+      // The text is re-parsed by parseContrasts, so it must round-trip exactly. Labels are always quoted (embedded
+      // quotes doubled): a comma, tab or quote in an ID stays data, and a leading "#" is not read as a comment.
+      // Numbers are written in full (shortest exact form, e.g. 4e-7), never rounded to a fixed number of decimals.
+      const label = (s) => '"' + String(s).replace(/"/g, '""') + '"';
       for (const r of rows) {
-        lines.push([r.study, r.treatment2, r.treatment1, r.te.toFixed(6), r.se.toFixed(6)].join(", "));
+        lines.push([label(r.study), label(r.treatment2), label(r.treatment1), String(r.te), String(r.se)].join(", "));
       }
       return { text: lines.join("\n"), measure: env.effectMeasure, n: rows.length };
     }
