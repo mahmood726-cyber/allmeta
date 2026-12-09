@@ -147,35 +147,42 @@
     // ---- engine (unchanged from pre-retrofit) ----
 
     // B2/B1: strict parsing. A number must be the whole field ("0.4abc" is refused, not read as 0.4).
-    // Comma-separated rows are refused when they look like a decimal comma (or a comma inside the
-    // study name): an integer effect followed by a numeric fourth field, or an integer SE followed
-    // by a fourth field of digits only ("1, 0.5, 1,25" is not SE = 1 with label "25"). Rows separated by ";" or a
-    // tab may use a decimal comma. Every refused line is reported by number, never dropped silently.
+    // Separator: a tab line is split on tabs; otherwise on "," when that gives a numeric effect and SE
+    // (so a ";" inside the label, "visit; 4; 0.2", stays in the label, as on main), else on ";" (where a
+    // decimal comma is allowed: "1; 0,25; 0,10"). A comma row that MAY hold a decimal comma (an integer
+    // effect followed by a numeric fourth field, or an integer SE followed by a digits-only fourth field)
+    // is read as main reads it, with a warning on the line: a numeric label ("A, 1, 0.1, 2020") is
+    // legitimate, and the two cannot be told apart (parser rule, Codex round 2 of #763). Every refused
+    // line is reported by number, never dropped silently.
     var STRICT_NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
     function strictNum(s) { return STRICT_NUM.test(s) ? Number(s) : NaN; }
+    function splitRow(line) {
+      if (line.indexOf('\t') >= 0) return { sep: '\t', parts: line.split('\t').map(function (s) { return s.trim(); }) };
+      var c = line.split(',').map(function (s) { return s.trim(); });
+      if (line.indexOf(';') < 0 || (c.length >= 3 && STRICT_NUM.test(c[1]) && STRICT_NUM.test(c[2]))) return { sep: ',', parts: c };
+      return { sep: ';', parts: line.split(';').map(function (s) { return s.trim(); }) };
+    }
     function parseDetailed(text) {
-      var rows = [], refused = [];
+      var rows = [], refused = [], warnings = [];
       String(text).split(/\r?\n/).forEach(function (line, i) {
         if (!line.trim()) return;
-        // A tab-separated line is split on tabs only (so a ";" or "," inside a label or study name is
-        // kept); otherwise ";" if present, else ",".
-        var sep = line.indexOf('\t') >= 0 ? '\t' : line.indexOf(';') >= 0 ? ';' : ',';
+        var sp = splitRow(line), sep = sp.sep, parts = sp.parts;
         var semi = sep !== ',';
-        var parts = line.split(sep).map(function (s) { return s.trim(); });
         var study = parts[0], eff = parts[1] || '', seTxt = parts[2] || '';
         if (semi) { eff = eff.replace(',', '.'); seTxt = seTxt.replace(',', '.'); }
         var te = strictNum(eff), se = strictNum(seTxt), why = null;
         if (parts.length < 3) why = 'needs at least 3 columns (study, effect, SE)';
         else if (!study) why = 'no study label';
-        else if (!semi && parts.length >= 4 && ((/^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3])) ||
-            (/^\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))))
-          why = 'looks like a decimal comma or a comma inside the study name (use "." for decimals, or separate fields with ";")';
         else if (!Number.isFinite(te)) why = 'effect is not a number';
         else if (!Number.isFinite(se) || se <= 0) why = 'SE is not a positive number';
         if (why) { refused.push({ line: i + 1, why: why }); return; }
+        if (!semi && parts.length >= 4 && ((/^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3])) ||
+            (/^\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))))
+          warnings.push({ line: i + 1, why: 'read as effect ' + parts[1] + ', SE ' + parts[2] + ', label "' + parts.slice(3).join(', ') +
+            '"; if a decimal comma was meant, use "." for decimals or separate fields with ";"' });
         rows.push({ study: study, te: te, se: se, label: parts.slice(3).join(sep === ',' ? ', ' : sep === ';' ? '; ' : ' ') });
       });
-      return { rows: rows, refused: refused };
+      return { rows: rows, refused: refused, warnings: warnings };
     }
     function parse(text) { return parseDetailed(text).rows; }
 
@@ -351,6 +358,12 @@
       document.getElementById('forest').innerHTML = '';
     }
 
+    function remlWeights(rows, reml) {
+      var oneStudy = rows.every(function (r) { return r.study === rows[0].study; });
+      var b = oneStudy ? 0 : reml.sigma2Between, wv = reml.sigma2Within, sumInv = {};
+      rows.forEach(function (r) { var d = r.se * r.se + wv; sumInv[r.study] = (sumInv[r.study] || 0) + 1 / d; });
+      return rows.map(function (r) { var d = r.se * r.se + wv; return 1 / d - (b / (d * d)) / (1 + b * sumInv[r.study]); });
+    }
     // REML fit for the headline. With every row from one study the between-study variance is not
     // identified (the restricted likelihood does not depend on it), so, as metafor::rma.mv does for
     // a single-level factor, it is fixed at 0: the rows are then fitted with the within-study
@@ -434,6 +447,8 @@
       var rows = parsed.rows;
       var notes = parsed.refused.map(function (r) { return 'line ' + r.line + ': ' + r.why; });
       var refusedMsg = notes.length ? notes.length + ' line(s) not used — ' + notes.slice(0, 5).join('; ') + (notes.length > 5 ? '; …' : '') : '';
+      var warned = parsed.warnings.map(function (r) { return 'line ' + r.line + ': ' + r.why; });
+      if (warned.length) refusedMsg = (refusedMsg ? refusedMsg + ' ' : '') + 'Check ' + warned.length + ' line(s) — ' + warned.slice(0, 5).join('; ') + (warned.length > 5 ? '; …' : '');
       if (rows.length < 3) {
         var why = !parsed.refused.length && !rows.length
           ? 'Nothing entered: enter at least 3 rows (study, effect, SE).'
@@ -496,12 +511,15 @@
           '</tbody></table>';
       }
 
-      // per-row table
-      var totalW = f.weights.reduce(function (a, b) { return a + b; }, 0);
+      // per-row table. The weight column belongs to the REML pooled row beside it: metafor's
+      // weights(rma.mv) diagonal of W = M^-1, M = blockdiag(diag(v + s2w) + s2b 11') (Sherman-Morrison
+      // per study). It showed the method-of-moments weights (0.3133 vs metafor 0.2964; Codex #763).
+      var remlW = remlWeights(rows, reml);
+      var totalW = remlW.reduce(function (a, b) { return a + b; }, 0);
       var body = document.getElementById('body');
       var bodyParts = [''];
       rows.forEach(function (r, i) {
-        bodyParts.push('<tr><td>' + esc(r.study) + '</td><td>' + esc(r.label) + '</td><td>' + fmt(r.te) + '</td><td>' + fmt(r.se) + '</td><td>' + (100 * f.weights[i] / totalW).toFixed(1) + '%</td></tr>');
+        bodyParts.push('<tr><td>' + esc(r.study) + '</td><td>' + esc(r.label) + '</td><td>' + fmt(r.te) + '</td><td>' + fmt(r.se) + '</td><td>' + (100 * remlW[i] / totalW).toFixed(1) + '%</td></tr>');
       });
       bodyParts.push('<tr class="pooled-row"><td colspan="2"><strong>Pooled (REML)</strong></td><td colspan="2"><strong>' + fmt(reml.mu) + ' [' + fmt(reml.ciLo) + ', ' + fmt(reml.ciHi) + ']</strong></td><td>100%</td></tr>');
       body.innerHTML = bodyParts.join('');

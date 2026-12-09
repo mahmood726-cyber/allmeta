@@ -89,12 +89,33 @@ test('one effect per study: the page says the variance split is not identified; 
 });
 
 // ---------------- 3. parser ----------------
-test('parser: a decimal comma in the SE of a comma-separated row is refused, never read as SE = integer part', () => {
+test('parser: a possible decimal comma in a comma row is read as main reads it, with a warning on the line', () => {
+  // Parser rule (Codex round 2): "S1, 0.5, 1,25" may be SE 1 with label "25" or SE 1.25; it cannot be told
+  // from a numeric label, so it is read as main reads it and the line is named with the repair.
   const h = harness(CASES.default_example);
-  for (const line of ['S1, 0.5, 1,25', 'S1, 0.5, 2,5, outcome']) assert.equal(h.parse(line).length, 0, `refused: ${line}`);
+  assert.deepEqual(h.parse('S1, 0.5, 1,25').map(r => [r.te, r.se, r.label]), [[0.5, 1, '25']]);
   assert.equal(h.parse('S1, 0.5, 1.25, outcome 2').length, 1, 'a decimal-point SE with a label is still read');
   h.run('S1, 0.5, 1,25\n' + CASES.default_example);
-  assert.match(h.els.get('parse-msg').textContent, /line 1: .*decimal comma/i);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: read as effect 0.5, SE 1, label "25"; if a decimal comma was meant/i);
+});
+test('Codex #763: numeric labels are read, not refused (main reads them)', () => {
+  const h = harness(CASES.default_example);
+  for (const [line, want] of [['A, 1, 0.1, 2020', [1, 0.1, '2020']], ['S1, 0, 0.12, 1', [0, 0.12, '1']]])
+    assert.deepEqual(h.parse(line).map(r => [r.te, r.se, r.label]), [want], line);
+});
+test('Codex #763: a ";" inside the label of a comma row stays in the label (main reading)', () => {
+  const h = harness(CASES.default_example);
+  assert.deepEqual(h.parse('A, 0.2, 0.1, visit; 4; 0.2').map(r => [r.te, r.se, r.label]), [[0.2, 0.1, 'visit; 4; 0.2']]);
+  assert.deepEqual(h.parse('S1, 0.35, 0.12, outcome A; primary').map(r => [r.te, r.se, r.label]), [[0.35, 0.12, 'outcome A; primary']]);
+  // ';' rows with decimal commas are still split on ';'
+  assert.deepEqual(h.parse('1; 0,25; 0,10; a').map(r => [r.te, r.se, r.label]), [[0.25, 0.1, 'a']]);
+});
+test('Codex #763: the weight column is the REML weight beside the REML pooled row (metafor weights(rma.mv))', () => {
+  const h = harness(CASES.default_example);
+  // R 4.x, metafor 4.4: weights(rma.mv(yi, se^2, random = ~1|study/es)) on the built-in example.
+  const ref = [8.495676, 9.465024, 6.797948, 11.776500, 10.831733, 5.674446, 6.244120, 4.691803, 8.137547, 8.312276, 7.007684, 6.548222, 6.017021];
+  const cells = [...h.els.get('body').innerHTML.matchAll(/<td>([0-9.]+)%<\/td><\/tr>/g)].map(m => Number(m[1]));
+  assert.deepEqual(cells.slice(0, ref.length), ref.map(x => Number(x.toFixed(1))));
 });
 
 // ---------------- 4. CSV upload ----------------
@@ -156,13 +177,14 @@ function plusRows(text) {
   try { return { rows: JSON.parse(JSON.stringify(c.AlmMultilevelPlus.rows())) }; } catch (e) { return { reason: e.message }; }
 }
 
-test('extras parser: refuses the decimal-comma rows the page refuses, and reads ";"/tab rows as the page does', () => {
+test('extras parser: reads every row as the page does (possible decimal commas included, which the page warns on)', () => {
   const page = harness(CASES.default_example);
-  for (const bad of ['1, 0,35, 0,12\nA, 0.2, 0.1\nB, 0.3, 0.1', 'S1, 0.5, 1,25\nA, 0.2, 0.1\nB, 0.3, 0.1',
-    'Smith, 2010, 0.3, 0.1\nA, 0.2, 0.1\nB, 0.3, 0.1']) {
-    assert.equal(page.parse(bad).length, 2, 'the page refuses line 1');
-    const out = plusRows(bad);
-    assert.ok(out.reason && /^Row 1: /.test(out.reason), `extras refuse line 1 of ${JSON.stringify(bad)}: ${JSON.stringify(out)}`);
+  for (const text of ['1, 0,35, 0,12\nA, 0.2, 0.1\nB, 0.3, 0.1', 'S1, 0.5, 1,25\nA, 0.2, 0.1\nB, 0.3, 0.1',
+    'Smith, 2010, 0.3, 0.1\nA, 0.2, 0.1\nB, 0.3, 0.1', 'A, 0.2, 0.1, visit; 4; 0.2\nB, 0.3, 0.1\nC, 0.1, 0.2']) {
+    const out = plusRows(text);
+    assert.ok(out.rows, `extras read ${JSON.stringify(text)}: ${out.reason}`);
+    assert.deepEqual(out.rows.map(r => [r.cluster, r.y, +r.v.toFixed(12)]),
+      page.parse(text).map(r => [r.study, r.te, +(r.se * r.se).toFixed(12)]));
   }
   const semi = '1; 0,25; 0,10; a\n1; 0,31; 0,12; b\n2; 0,12; 0,09; a';
   for (const text of [semi, semi.replace(/; /g, '\t')]) {
