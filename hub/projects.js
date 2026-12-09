@@ -1683,8 +1683,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Publication bias",
-    summary: "Robust Bayesian model-averaging over presence/absence of effect and heterogeneity (4 models), giving inclusion Bayes factors for effect and for heterogeneity via adaptive-Simpson marginal likelihoods. Core BFs verified against R integrate(). Optional 36-model RoBMA-PSMA publication-bias ensemble (six weight functions, PET, PEESE; Bartoš et al. 2022) computed deterministically in the browser, with inclusion Bayes factors for effect, heterogeneity and publication bias; not compared against the RoBMA R package, which needs JAGS. One-click deep-link to that package.",
-    tags: ["bayesian", "model-averaging", "bayes-factor", "publication-bias", "robma-psma", "selection-model", "pet-peese"]
+    summary: "Robust Bayesian model-averaging over presence/absence of effect and heterogeneity (4 models), giving inclusion Bayes factors for effect and for heterogeneity via adaptive-Simpson marginal likelihoods. Core BFs verified against R integrate(); one-click deep-link to the full RoBMA R package for the publication-bias-adjusted ensemble.",
+    tags: ["bayesian", "model-averaging", "bayes-factor", "publication-bias"]
   },
   {
     name: "Project Workspace",
