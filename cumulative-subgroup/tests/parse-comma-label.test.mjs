@@ -157,3 +157,34 @@ test('a wider row whose order column is a fraction is still refused as a split l
   assert.deepEqual(r.studies, []);
   assert.match(r.warnings.join(' '), /Line 1:/);
 });
+// Codex/agy review round 2 of #768 (9 Dec 2026).
+test('round 2: a minority row with a fractional optional order and group is accepted', () => {
+  const r = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,4.5,G1');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies)[2], ['C',0.3,0.15,4.5,'G1']);
+});
+test('round 2: quoted labels with estimates in 1000-2100 and fractional orders are accepted', () => {
+  const r = parse('"Smith, J",1500,20,0.5\n"Jones, K",1600,30,0.25\n"Lee, M",1450,25,1.5');
+  assert.deepEqual(r.warnings, []);
+  // Headerless 4-column rows keep the documented rule (a number shorter than 4 characters is the group).
+  assert.deepEqual(compact(r.studies).map(x => [x[0], x[1], x[2]]), [['Smith, J',1500,20],['Jones, K',1600,30],['Lee, M',1450,25]]);
+});
+test('round 2: a trailing comma does not turn a numeric group into a year', () => {
+  // A stray trailing comma on some rows of a 4-column input. (When EVERY row ends in one, the input
+  // is 5 columns wide with empty groups and the 4th field is the year: dat.assink2016 above.)
+  const r = parse('A,0.1,0.1,1\nB,0.2,0.2,2,\nC,0.3,0.15,1');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies).map(x => [x[3], x[4]]), [[null,'1'],[null,'2'],[null,'1']]);
+  const t = parse('A,0.1,0.1,G1,\nB,0.2,0.2,2001,G2\nC,0.3,0.15,2002,G1');
+  assert.deepEqual(compact(t.studies)[0], ['A',0.1,0.1,null,'G1']);
+});
+test('round 2: a header after three or more comment lines is still the header', () => {
+  const r = parse('# one\n# two\n# three\nlabel, est, se, year\nA,1500,20,0.5\nB,1600,30,0.25');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies).map(x => x[3]), [0.5, 0.25]);
+});
+test('round 2: "Smith, 2020a" labels are not pooled as est 2020', () => {
+  const r = parse('Smith, 2020a, 0.22, 0.11\nJones, 2019b, -0.31, 0.14\nTrial, 2018c, 0.04, 0.19');
+  assert.deepEqual(r.studies, []);
+  assert.equal(r.warnings.length, 3);
+});
