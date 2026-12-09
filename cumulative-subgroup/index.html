@@ -262,6 +262,7 @@
         const raw = new Map(); best = 0;
         for (const p of rows) if (p && p.length >= 3 && isNum(p[1]) && isNum(p[2])) raw.set(p.length, (raw.get(p.length) || 0) + 1);
         for (const [n, c] of raw) if (c > best || (c === best && n < rawWidth)) { best = c; rawWidth = n; }
+        if (!raw.size) rawWidth = Infinity;   // no row reads cleanly: nothing to be wider than
       }
       // Column j (from 0) of a header: year/order/time/date -> year, group/subgroup -> group; an
       // unnamed 4th or 5th column keeps the positional year/group reading.
@@ -299,13 +300,16 @@
         // filled fields than the layout is refused: the layout is the header when there is one, else
         // the most common row width. Without a header, a quoted label shows the extra fields are real
         // columns (the label cannot be split by its own comma), so that row is read.
-        const wide = filled(parts) > width && (header >= 0 || !parts.labelQuoted);
+        // Layout width counts fields as written (empty ones too): the replay adapter and dat.assink2016
+        // write every row with all five fields, some of them empty.
+        const layout = header >= 0 ? rows[header].length : rawWidth;
+        const wide = filled(parts) > layout && (header >= 0 || !parts.labelQuoted);
         if (shiftedYear || wide) {
           if (shiftedYear && !wide) {
             refused.push("Line "+lineNo[i]+": the year column holds "+yearTok+", which is not a year. If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if that column is not a year, start the input with a header row naming every column, e.g. label, est, se, year, group");
             continue;
           }
-          refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has " : "most rows have ")+width+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, "+(header >= 0 ? "name them in the header row" : "start the input with a header row naming every column, e.g. label, est, se, year, group"));
+          refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has " : "most rows have ")+layout+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, "+(header >= 0 ? "name them in the header row" : "start the input with a header row naming every column, e.g. label, est, se, year, group"));
           continue;
         }
         let est = strictNum(parts[1]), se = strictNum(parts[2]), year = null, group = null;
