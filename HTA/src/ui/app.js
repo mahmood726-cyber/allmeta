@@ -755,11 +755,47 @@ class HTAApp {
             }
         }
 
+        this.renderFrontier(r);
+
         // Render trace chart
         this.renderTraceChart(intResults);
 
         // Navigate to results
         this.navigateToSection('deterministic');
+    }
+
+    /**
+     * 3 or more strategies: the frontier (dampack::calculate_icers) under the pairwise ICER card.
+     * Two strategies: nothing (the card above is the whole incremental analysis).
+     */
+    renderFrontier(r) {
+        const el = document.getElementById('result-frontier');
+        if (!el) return;
+        const rows = r?.frontier;
+        if (!rows || rows.length < 3) { el.innerHTML = ''; return; }
+        const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const cur = this.currencyCode();
+        const money = v => v === null ? '-' : `${cur} ${Math.round(v).toLocaleString()}`;
+        const qaly = v => v === null ? '-' : v.toFixed(3);
+        const status = {ND: 'non-dominated (on the frontier)', ED: 'extendedly dominated', D: 'dominated'};
+        const nd = rows.filter(x => x.status === 'ND');
+        const name = id => r.strategies?.[id]?.label || id;
+        const body = rows.map((x, i) => {
+            const prev = x.status === 'ND' && x.icer !== null ? nd[nd.indexOf(x) - 1] : null;
+            const icer = x.status !== 'ND' ? '-' : x.icer === null ? 'reference' : `${money(x.icer)} vs ${esc(name(prev.strategy))}`;
+            return `<tr><td>${esc(x.label || x.strategy)}</td><td>${money(x.cost)}</td><td>${qaly(x.effect)}</td>` +
+                `<td>${money(x.inc_cost)}</td><td>${qaly(x.inc_effect)}</td><td>${icer}</td>` +
+                `<td title="${status[x.status]}">${x.status}</td></tr>`;
+        }).join('');
+        const cmp = r.incremental?.comparisons?.[0];
+        el.innerHTML = `<h3 style="margin: 24px 0 8px;">Cost-effectiveness frontier (${rows.length} strategies)</h3>` +
+            `<p style="color: #64748b; font-size: 0.85rem; margin: 0 0 8px;">The ICER card above compares ${esc(cmp ? name(cmp.strategy) : '-')} with ` +
+            `${esc(name(r.incremental?.comparator || '-'))} only. With ${rows.length} strategies, the incremental analysis is this frontier ` +
+            `(as dampack::calculate_icers): strategies sorted by cost; D = dominated (another strategy costs no more and gives at least as many QALYs), ` +
+            `ED = extendedly dominated (a mix of its neighbours on the frontier is better), ND = non-dominated; each ND ICER is against the previous ND strategy.</p>` +
+            `<table class="data-table"><thead><tr><th scope="col">Strategy</th><th scope="col">Total costs</th><th scope="col">Total QALYs</th>` +
+            `<th scope="col">Incremental costs</th><th scope="col">Incremental QALYs</th><th scope="col">ICER</th><th scope="col">Status</th></tr></thead>` +
+            `<tbody>${body}</tbody></table>`;
     }
 
     chartDataTable(canvasId, headers, rows) {
@@ -1302,9 +1338,17 @@ class HTAApp {
             if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
             return s;
         };
-        let csv = 'Strategy,Total Costs,Total QALYs,Life Years\n';
+        // 3+ strategies: each row also carries its frontier result (dampack::calculate_icers columns)
+        const frontier = this.results.frontier ? Object.fromEntries(this.results.frontier.map(f => [f.strategy, f])) : null;
+        const fx = (v, d) => v === null ? '' : v.toFixed(d);
+        let csv = 'Strategy,Total Costs,Total QALYs,Life Years' + (frontier ? ',Incremental Costs (frontier),Incremental QALYs (frontier),ICER (frontier),Status' : '') + '\n';
         for (const [id, r] of Object.entries(this.results.strategies)) {
-            csv += `${csvCell(r.label || id)},${r.total_costs.toFixed(2)},${r.total_qalys.toFixed(4)},${r.life_years.toFixed(4)}\n`;
+            csv += `${csvCell(r.label || id)},${r.total_costs.toFixed(2)},${r.total_qalys.toFixed(4)},${r.life_years.toFixed(4)}`;
+            if (frontier && frontier[id]) {
+                const f = frontier[id];
+                csv += `,${fx(f.inc_cost, 2)},${fx(f.inc_effect, 4)},${fx(f.icer, 2)},${f.status}`;
+            }
+            csv += '\n';
         }
 
         this.downloadFile(csv, 'hta-results.csv', 'text/csv');
@@ -1420,6 +1464,14 @@ Incremental Analysis:
   Incremental Costs: ${this.currencyCode()} ${comp.incremental_costs?.toFixed(2) || '-'}
   Incremental QALYs: ${comp.incremental_qalys?.toFixed(4) || '-'}
   ICER: ${typeof comp.icer === 'number' ? `${this.currencyCode()} ${comp.icer.toFixed(2)}` : comp.icer || '-'}
+`;
+            }
+            if (r.frontier?.length >= 3) {
+                const fx = (v, d) => v === null ? '-' : v.toFixed(d);
+                report += `
+Cost-effectiveness frontier (${r.frontier.length} strategies; as dampack::calculate_icers):
+  ND = non-dominated, ED = extendedly dominated, D = dominated; ICER vs the previous ND strategy.
+${r.frontier.map(f => `  ${f.label || f.strategy}: Costs ${this.currencyCode()} ${f.cost.toFixed(2)}, QALYs ${f.effect.toFixed(4)}, Inc. costs ${fx(f.inc_cost, 2)}, Inc. QALYs ${fx(f.inc_effect, 4)}, ICER ${fx(f.icer, 2)}, ${f.status}`).join('\n')}
 `;
             }
         } else {
