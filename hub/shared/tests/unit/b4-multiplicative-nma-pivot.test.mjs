@@ -452,3 +452,44 @@ test('(6vi) whole double range: the x1 decision and outputs at every 2^k (Codex 
   }
   assert.equal(bad.length, 0, bad.join('\n'));
 });
+
+// Codex/agy review of PR #827 (head 8f4d5557): rescaling by the sampling variances alone left the random-effects
+// weights 1 / (v + tau2) far below main's 1e-14 pivot when tau2 >> v, so well-conditioned networks main fits were
+// refused as "singular". The random-effects fit must be rescaled by its own variances v + tau2.
+test('(7) tau2 >> v: the random-effects fit is not refused (Codex: SE 1e-8, effects 0, 1, 2)', () => {
+  const rows = [0, 1, 2].map(yi => ({ trtA: 'A', trtB: 'B', yi, sei: 1e-8 }));
+  const f = N.AlmMultiplicativeNMA.fit(rows, ['A', 'B']);
+  assert.equal(f.ok, true, f.error);
+  assert.ok(Math.abs(f.effects.B.estimate - 1) < 1e-12, String(f.effects.B.estimate));
+  assert.ok(Math.abs(f.additive.tau2 - 1) < 1e-9, String(f.additive.tau2));
+  for (const sei of [1e-8, 1e-40]) {
+    const d = N.AlmMultiplicativeNMA._buildDesign(tref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei })), tref.treatments);
+    const t2 = N.AlmMultiplicativeNMA._tau2_PM(d.X, d.y, d.v), df = d.y.length - d.p;
+    const Q = N.AlmMultiplicativeNMA._fitWLS(d.X, d.y, d.v, t2).Q;
+    assert.ok(t2 > 0 && Math.abs(Q - df) <= 1e-9 * df, `SE ${sei}: tau2 ${t2}, Q ${Q}, df ${df}`);
+    const rows = tref.rows.map((r, i) => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei, study: i, _label: r.study }));
+    const studies = tref.rows.map(r => ({ label: r.study, cov: { age: r.age } }));
+    const tr = N.AlmTransportedNMA.run({ studies, rows, treatments: tref.treatments, target: tref.target, higherIsBetter: true });
+    assert.equal(tr.ok, true, `transported NMA, SE ${sei}: ${tr.error}`);
+  }
+});
+// agy review of PR #827: the log-likelihood ran on unscaled numbers, so (y - fit)^2 overflowed at x2^511 and
+// phiML * v underflowed at x2^-511 while every input was a normal double; the AIC verdict came out "degenerate".
+test('(7) AIC verdict where (y - fit)^2 overflows or phiML * v underflows (agy)', () => {
+  const big = [...Array(9)].map(() => ({ trtA: 'A', trtB: 'B', yi: 0, sei: 1 })).concat([{ trtA: 'A', trtB: 'B', yi: 6, sei: 1 }]);
+  const small = [0, 1e-8, 0].map(yi => ({ trtA: 'A', trtB: 'B', yi, sei: 1 }));
+  const bad = [];
+  for (const [name, rows, k] of [['big', big, 511], ['small', small, -511]]) {
+    const f1 = N.AlmMultiplicativeNMA.fit(rows, ['A', 'B']);
+    const s = 2 ** k, f = N.AlmMultiplicativeNMA.fit(rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), ['A', 'B']);
+    if (!f.ok || f.prefer !== f1.prefer || !(Math.abs(f.aicDiff - f1.aicDiff) <= 1e-9 * Math.max(1, Math.abs(f1.aicDiff))))
+      bad.push(`${name} x2^${k}: ok ${f.ok}, prefer ${f.prefer} (x1 ${f1.prefer}), aicDiff ${f.aicDiff} (x1 ${f1.aicDiff})`);
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
+// Codex review of PR #827: the new variance refusal names the treatment, and the page put the error into innerHTML.
+test('(7) the page escapes a fit error before it goes into the table', () => {
+  const html = readFileSync(new URL('multiplicative-nma/index.html', root), 'utf8');
+  assert.doesNotMatch(html, /Could not fit: " \+ res\.error/, "raw res.error in innerHTML");
+  assert.match(html, /Could not fit: " \+ esc\(res\.error\)/);
+});

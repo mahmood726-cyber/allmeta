@@ -126,8 +126,38 @@
     return true;
   }
 
+  // The fit is computed on the problem rescaled by the sampling variances (the unit-invariance contract above), exactly
+  // as before. A random-effects fit (tau2 > 0) whose rescaled weights 1 / (v + tau2) fall below the pivot cutoff only
+  // because tau2 >> v (Codex/agy review of #827: three A-B contrasts with SE 1e-8 and tau2 ~ 1 were refused as
+  // "singular") is computed again on the problem rescaled by its own variances, max(v_i, tau2) within a factor 2 of
+  // v_i + tau2 -- but only when the common-effect normal matrix of the same design is well conditioned (1-norm condition
+  // number below 1e12), so an ill-conditioned design (weights spanning ~1e20, which main and this page refuse) is still
+  // refused. Every fit the contract accepts is unchanged.
   function _fitWLS(X, y, v, tau2) {
     var e2 = _rescaleExp(v);
+    try {
+      return _fitWLSat(X, y, v, tau2, e2);
+    } catch (err) {
+      if (!(tau2 > 0) || !/singular/.test(err && err.message)) throw err;
+      var e3 = _rescaleExp(v.concat([tau2]));
+      if (e3 === e2 || !(_condFE(X, v, e2) < 1e12)) throw err;
+      return _fitWLSat(X, y, v, tau2, e3);
+    }
+  }
+  // 1-norm condition number of the common-effect normal matrix X'WX on the problem rescaled by 2^e2 (Infinity when
+  // it cannot be inverted).
+  function _condFE(X, v, e2) {
+    var n = X.length, p = X[0].length, A = zeros(p, p), i, j, k;
+    for (i = 0; i < n; i++) {
+      var w = 1 / _mul2(v[i], e2);
+      for (j = 0; j < p; j++) for (k = 0; k < p; k++) A[j][k] += X[i][j] * w * X[i][k];
+    }
+    var Ai;
+    try { Ai = inverse(A); } catch (e) { return Infinity; }
+    var n1 = function (M) { var m = 0; for (var c = 0; c < p; c++) { var s = 0; for (var r = 0; r < p; r++) s += Math.abs(M[r][c]); if (s > m) m = s; } return m; };
+    return n1(A) * n1(Ai);
+  }
+  function _fitWLSat(X, y, v, tau2, e2) {
     if (e2 === 0) return _fitWLSmain(X, y, v, tau2);
     var h = e2 / 2, vN = v.map(function (x) { return _mul2(x, e2); }), yN = y.map(function (x) { return _mul2(x, h); });
     var r = _fitWLSmain(X, yN, vN, _mul2(tau2, e2));
@@ -204,14 +234,25 @@
   // additive model the per-row variance is v_i + tau2; for the multiplicative
   // model it is phiML * v_i with the ML phiML = Q_FE / n (NB: /n, the ML scale,
   // not the /(n−p) moment φ used for the reported SEs).
+  // varOf(i) returns [f, u]: the variance is f * u (additive: [1, v_i + tau2]; multiplicative: [phiML, v_i]). Main's
+  // arithmetic is kept bit for bit whenever it is representable; when (y - fit)^2 or f * u would overflow or underflow
+  // (data near the ends of the double range: agy review of #827) the row is evaluated in standardized form,
+  // z = (y - fit) / (sqrt(f) sqrt(u)) and log v = log f + log u, which has the same value.
   function _logLik(X, y, v, beta, varOf) {
-    var n = y.length, p = beta.length, i, j, ll = 0, TWO_PI = 2 * Math.PI;
+    var n = y.length, p = beta.length, i, j, ll = 0, TWO_PI = 2 * Math.PI, TINY = 2.2250738585072014e-308;
     for (i = 0; i < n; i++) {
       var fit = 0; for (j = 0; j < p; j++) fit += X[i][j] * beta[j];
-      var vi = varOf(i);
-      // log(2 pi v), split only when the product would overflow (v > MAX_VALUE / 2 pi): bit-identical to main otherwise
-      var tpv = TWO_PI * vi, lg = tpv < Infinity ? Math.log(tpv) : Math.log(TWO_PI) + Math.log(vi);
-      ll += -0.5 * (lg + (y[i] - fit) * (y[i] - fit) / vi);
+      var fu = varOf(i), vi = fu[0] * fu[1], r = y[i] - fit, r2 = r * r;
+      var safe = vi >= TINY && vi < Infinity && r2 < Infinity && (r === 0 || r2 >= TINY);
+      if (safe) {
+        // log(2 pi v), split only when the product would overflow (v > MAX_VALUE / 2 pi): bit-identical to main otherwise
+        var tpv = TWO_PI * vi, lg = tpv < Infinity ? Math.log(tpv) : Math.log(TWO_PI) + Math.log(vi);
+        ll += -0.5 * (lg + r2 / vi);
+      } else {
+        var sd = Math.sqrt(fu[0]) * Math.sqrt(fu[1]);
+        var z = Number.isFinite(r) ? r / sd : y[i] / sd - fit / sd;
+        ll += -0.5 * (Math.log(TWO_PI) + Math.log(fu[0]) + Math.log(fu[1]) + z * z);
+      }
     }
     return ll;
   }
@@ -278,8 +319,8 @@
       var llAdd = null, llMult = null, aicAdd = null, aicMult = null, dAIC = null, prefer = "not-estimable";
       var phiML = n > 0 ? fe.Q / n : 1;          // ML overdispersion for the likelihood
       if (df > 0 && phiML > 0 && Number.isFinite(phiML)) {
-        llAdd = _logLik(d.X, d.y, d.v, re.beta, function (i) { return d.v[i] + tau2; });
-        llMult = _logLik(d.X, d.y, d.v, fe.beta, function (i) { return phiML * d.v[i]; });
+        llAdd = _logLik(d.X, d.y, d.v, re.beta, function (i) { return [1, d.v[i] + tau2]; });
+        llMult = _logLik(d.X, d.y, d.v, fe.beta, function (i) { return [phiML, d.v[i]]; });
         aicAdd = -2 * llAdd + 2 * (p + 1);
         aicMult = -2 * llMult + 2 * (p + 1);
         dAIC = aicAdd - aicMult;                 // >0 => multiplicative preferred

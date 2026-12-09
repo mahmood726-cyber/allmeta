@@ -104,10 +104,8 @@ test('(3) the Paule-Mandel tau2 solves Q(tau2) = df at every factor', () => {
 // ---------------------------------------------------------------- (4) the bracket starts at the data's scale
 // SEs of 1e-6 with effects of order 1: tau2 ~ 1e-1 is 1e11 times the mean sampling variance, so a bracket that grows from
 // the mean variance needs ~37 doublings; one that started at max(0.01, Q/df) mis-scaled it.
-// (Until PR #827 this test used SEs of 1e-40, tau2 / v ~ 1e79. The page now decides singularity as main decides the input
-// rescaled so that its smallest sampling weight is in [0.5, 2) (unit invariance, b4-multiplicative-nma-pivot.test.mjs).
-// Rescaled, that input has random-effects weights ~1e-79, below main's 1e-14 pivot cutoff, so it is refused at every
-// scale, as main refuses it at that scale; it is asserted below as refused, not silently dropped.)
+// SEs of 1e-40 (tau2 / v ~ 1e79) are fitted too, as on main: the random-effects fit is rescaled by its own variances when
+// tau2 >> v (Codex/agy review of #827 head 8f4d5557, which refused them as "singular").
 test('(4) very precise studies with large heterogeneity: the bracket starts at the data scale, the root is found', () => {
   const N = engines().AlmMultiplicativeNMA;
   const d = N._buildDesign(ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-6 })), ref.treatments);
@@ -117,5 +115,11 @@ test('(4) very precise studies with large heterogeneity: the bracket starts at t
   const Q = N._fitWLS(d.X, d.y, d.v, t2).Q, df = d.y.length - d.p;
   assert.ok(t2 > 0 && Math.abs(Q - df) <= TOL * df, `tau2 ${t2}, Q(tau2) = ${Q}, df = ${df}`);
   const d40 = N._buildDesign(ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-40 })), ref.treatments);
-  assert.throws(() => N._tau2_PM(d40.X, d40.y, d40.v), /singular/, 'SEs 1e-40 with tau2 ~ 0.1: refused, as main refuses it rescaled');
+  const t40 = N._tau2_PM(d40.X, d40.y, d40.v), Q40 = N._fitWLS(d40.X, d40.y, d40.v, t40).Q;
+  assert.ok(t40 > 0 && Math.abs(Q40 - df) <= TOL * df, `SEs 1e-40: tau2 ${t40}, Q(tau2) = ${Q40}, df = ${df}`);
+  assert.ok(Math.abs(t40 - t2) <= 1e-6 * t2, `SEs 1e-40 and 1e-6 give the same tau2 to 1e-6: ${t40} vs ${t2}`);
+  const c40 = engines(), r40 = c40.AlmTransportedNMA.run({ studies: ref.rows.map(r => ({ label: r.study, cov: { age: r.age } })),
+    rows: ref.rows.map((r, i) => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-40, study: i, _label: r.study })),
+    treatments: ref.treatments, target: ref.target, higherIsBetter: true });
+  assert.equal(r40.ok, true, `transported NMA, SEs 1e-40: ${r40.error}`);
 });
