@@ -729,7 +729,13 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'tsa' });
+      AlmAutosave.install({ appKey: 'tsa', onRestore: function (n, values) {
+        // A draft saved before the random-effects option has no f-model: it was a fixed-effect analysis.
+        if (values && !Object.prototype.hasOwnProperty.call(values, 'f-model')) {
+          const el = document.getElementById('f-model');
+          if (el && el.value !== 'FE') { el.value = 'FE'; el.dispatchEvent(new Event('input', { bubbles: true })); }
+        }
+      } });
     }
   });
 })();
