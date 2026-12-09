@@ -55,9 +55,9 @@ test.describe('cumulative-subgroup unquoted comma label', () => {
   test('a comma-split label with a text second part is not dropped silently as a header', async ({ page }) => {
     await ready(page);
     const r = await run(page, 'Smith, J, 0.22, 0.11' + REST);
-    expect(r.banner).toContain('Line 1:');
-    expect(r.studies.map(s => s[0])).not.toContain('Smith');
-    expect(r.studies).toEqual([]);
+    expect(r.banner).toContain('Line 1: non-numeric est or SE; row skipped.');
+    expect(r.banner).toContain('quote the label');
+    expect(r.studies.map(s => s[0])).toEqual(['Jones B', 'Trial C']);
   });
 
   test('a quoted comma label is still read correctly', async ({ page }) => {

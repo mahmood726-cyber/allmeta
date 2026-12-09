@@ -25,10 +25,10 @@ test('shift with year/group counts comments and blank lines', () => {
   assert.deepEqual(r.studies, []);
   assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 4:/);
 });
-test('text comma-split label is refused rather than skipped as a header', () => {
+test('text comma-split label is skipped with a warning naming the repair, not silently as a header', () => {
   const r = parse('Smith, J, 0.22, 0.11' + rest);
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Line 1:/);
+  assert.deepEqual(r.studies.map(s => s.label), ['Jones B', 'Trial C']);
+  assert.match(r.warnings.join(' '), /Line 1: non-numeric est or SE; row skipped\. If a comma inside an unquoted label/);
 });
 test('quoted label preserves estimate and SE', () => {
   const r = parse('"Smith, 2020",0.22,0.11' + rest);
@@ -117,10 +117,11 @@ test('every row split with year and group columns is flagged too', () => {
   assert.match(r.warnings[0], /^Line 1:.*4th field 0\.11/);
 });
 test('every row with an unquoted "Author, Initial" label warns per line, none skipped silently as a header', () => {
-  // Certain evidence (a text estimate followed by two numbers): the input is refused, every line named.
+  // A text estimate may be a split label or a bad value: each row is skipped as on main, and each
+  // warning names the repair (not certain enough to refuse: CI review of the round-7 build).
   const r = parse('Smith, J, 0.22, 0.11\nJones, K, -0.31, 0.14\nLee, M, 0.04, 0.19');
   assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused.*Line 1:.*Line 2:.*Line 3:/);
+  assert.deepEqual(r.warnings.map(w => w.match(/^Line (\d+): non-numeric est or SE; row skipped\. If a comma/)[1]), ['1', '2', '3']);
 });
 test('whole-number order and fractional calendar years in the year column stay accepted', () => {
   assert.deepEqual(parse('A,0.1,0.1,1,G1\nB,0.2,0.2,2,G2\nC,0.3,0.15,3,G1').warnings, []);
@@ -186,7 +187,7 @@ test('round 2: a header after three or more comment lines is still the header', 
 test('round 2: "Smith, 2020a" labels are not pooled as est 2020', () => {
   const r = parse('Smith, 2020a, 0.22, 0.11\nJones, 2019b, -0.31, 0.14\nTrial, 2018c, 0.04, 0.19');
   assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused.*Line 1:.*Line 2:.*Line 3:/);
+  assert.equal(r.warnings.filter(w => /non-numeric est or SE; row skipped/.test(w)).length, 3);
 });
 // Codex/agy review round 3 of #768 (9 Dec 2026): wider rows are refused, not guessed at; a header
 // names the columns; a trailing comma is an empty 5th field unless the rows are 4 fields wide.
@@ -276,10 +277,11 @@ test('round 6: trailing commas do not hide a split Author-Year row', () => {
   const r = parse('A, 0.1, 0.1, 2001,\nB, 0.2, 0.2, 2002,\nSmith, 2020, 0.22, 0.11, 2019');
   assert.match(r.warnings.join(' '), /Line 3:.*quote the label/);
 });
-test('round 6: one row with a text estimate does not switch off the all-rows Author-Year refusal', () => {
+test('round 6/7: a row with a text estimate does not hide the Author-Year warnings on the others', () => {
   const r = parse('Smith, 2020, 0.22, 0.11\nJones, 2019, 0.31, 0.14\nLee, K, 0.04, 0.19');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused/);
+  assert.match(r.warnings.join(' | '), /Line 1:[^|]*quote the label/);
+  assert.match(r.warnings.join(' | '), /Line 2:[^|]*quote the label/);
+  assert.match(r.warnings.join(' | '), /Line 3: non-numeric est or SE; row skipped/);
 });
 
 // Codex/agy review round 7 of #768 (9 Dec 2026), and the decision made on Mahmood's behalf: stop
@@ -331,4 +333,12 @@ test('round 8: an estimate that is a calendar year is flagged whatever the 4th f
   assert.equal(r.studies.length, 2);
   assert.match(r.warnings.join(' | '), /Line 1:[^|]*quote the label/);
   assert.match(r.warnings.join(' | '), /Line 2:[^|]*quote the label/);
+});
+
+// CI (shared-tests) on the round-7 build: a bad value in the estimate column refused the whole input.
+test('round 8: a bad estimate value skips only its row, as on main (validate-cumulative-subgroup live)', () => {
+  const r = parse('# fixture rows\n"Trial, A", -0.2, 0.1, 2001, "Low, risk"\nB, -0.3, 0.12, 2002, High\nC, x, 0.1, 2003, High\nD, -0.1, 0.09, 2004,\nE, -0.4, 0.2, 2005, High\nF, -0.25, 0.11, 2006, "Low, risk"');
+  assert.equal(r.studies.length, 5);
+  assert.match(r.warnings.join(' '), /Line 4: non-numeric est or SE/);
+  assert.doesNotMatch(r.warnings.join(' '), /refused/);
 });
