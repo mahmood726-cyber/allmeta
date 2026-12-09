@@ -107,7 +107,14 @@ test('browser: the panel shows the REML and ML level tests for the page example'
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const exe = ['/opt/pw-browsers/chromium-1243/chrome-linux/chrome', '/opt/pw-browsers/chromium/chrome-linux/chrome'].find(existsSync);
-  const browser = await chromium.launch(exe ? { executablePath: exe } : {});
+  let browser;
+  try { browser = await chromium.launch(exe ? { executablePath: exe } : {}); }
+  catch (e) {
+    // The unit CI job installs the playwright package but no browser; close the server so the file ends, and say why.
+    server.close();
+    t.skip('no Chromium binary for playwright here: ' + String(e.message).split('\n')[0]);
+    return;
+  }
   try {
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}/multilevel-ma/index.html`);
