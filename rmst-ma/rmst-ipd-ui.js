@@ -18,8 +18,11 @@
     var ok = res.studies.filter(function (s) { return !s.error; });
     var bad = res.studies.filter(function (s) { return s.error; });
     var rej = res.rejected.filter(function (r) { return !r.header; });
+    var hdr = res.rejected.filter(function (r) { return r.header; });
     var h = [];
-    if (rej.length) h.push("<div style='color:#9a3b1b'>" + rej.length + " line(s) not used: <ul>" + rej.map(function (r) { return "<li>line " + r.line + ": " + esc(r.reason) + "</li>"; }).join("") + "</ul></div>");
+    h.push("<p id='ipd-counts'>" + res.counts.used + " subject row(s) used; " + res.counts.notUsed + " row(s) not used" + (hdr.length ? "; 1 header line" : "") + ".</p>");
+    hdr.forEach(function (r) { h.push("<div class='ipd-header'" + (r.ambiguous ? " style='color:#9a3b1b'" : "") + ">Line " + r.line + " " + esc(r.reason) + ": <code>" + esc(r.text) + "</code></div>"); });
+    if (rej.length) h.push("<div id='ipd-rejected' style='color:#9a3b1b'>" + rej.length + " row(s) not used: <ul>" + rej.map(function (r) { return "<li>line " + r.line + " (<code>" + esc(r.text) + "</code>): " + esc(r.reason) + "</li>"; }).join("") + "</ul></div>");
     if (bad.length) h.push("<div style='color:#9a3b1b'>Not analysed at τ = " + esc(tau) + ": <ul>" + bad.map(function (s) { return "<li>" + esc(s.label) + ": " + esc(s.error) + "</li>"; }).join("") + "</ul></div>");
     if (ok.length) {
       h.push("<table><thead><tr><th>Study</th><th>n</th><th>RMST arm 1</th><th>RMST arm 0</th><th>Diff [95% CI]</th><th>Ratio [95% CI]</th><th>Log-rank χ²</th><th>Cox HR (Efron) [95% CI]</th></tr></thead><tbody>"

@@ -199,24 +199,46 @@
 
   // ---------- parser: "study, arm, time, status" (one subject per line) ----------
   function strictNum(c) { return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(c) ? Number(c) : NaN; }
+  // Missing-value tokens (R/Stata/SAS/spreadsheet spellings). A cell holding one of these is a missing value,
+  // never a column name, so a first row such as "A,0,NA,NA" is data (excluded and named), not a header.
+  var MISSING = /^(|na|n\/a|nan|\.|-|--|\?|null|none|missing|nil|#n\/a)$/i;
+  function isMissing(c) { return MISSING.test(String(c == null ? "" : c).trim()); }
+  // Header test for the first non-comment line only: some numeric column (arm, time, status) holds text that
+  // is neither a number nor a missing token, e.g. "study,arm,time,status". Returns null (data), "header" or
+  // "ambiguous" (header, but some numeric columns hold numbers, so it may have been a mistyped data row).
+  function headerKind(f) {
+    var text = 0, num = 0;
+    for (var j = 1; j <= 3 && j < f.length; j++) {
+      if (!isNaN(strictNum(f[j]))) num++;
+      else if (!isMissing(f[j])) text++;
+    }
+    if (f.length === 1 && /[A-Za-z]/.test(f[0]) && !isMissing(f[0]) && /\b(time|status|arm|study)\b/i.test(f[0])) return "header";
+    if (!text) return null;
+    return num ? "ambiguous" : "header";
+  }
   function parseIpd(text, rejected) {
     rejected = rejected || [];
-    var studies = {}, order = [];
+    var studies = {}, order = [], first = true;
     String(text || "").split(/\r?\n/).forEach(function (line, i) {
       var t = line.trim();
       if (!t || t.charAt(0) === "#") return;
       var f = t.split(/\s*[,;\t]\s*/);
       function refuse(reason) { rejected.push({ line: i + 1, text: t, reason: reason }); }
-      if (f.length !== 4) {
-        if (order.length === 0 && rejected.length === 0 && isNaN(strictNum(f[2] || ""))) { rejected.push({ line: i + 1, text: t, reason: "header line skipped", header: true }); return; }
-        return refuse("needs exactly 4 fields: study, arm, time, status");
+      if (first) {
+        first = false;
+        var hk = headerKind(f);
+        if (hk === "header") { rejected.push({ line: i + 1, text: t, reason: "read as column names (header)", header: true }); return; }
+        if (hk === "ambiguous") { rejected.push({ line: i + 1, text: t, reason: "read as column names (header), but it mixes numbers and text: if it was a data row, correct it", header: true, ambiguous: true }); return; }
       }
+      if (f.length !== 4) return refuse("needs exactly 4 fields: study, arm, time, status (found " + f.length + ")");
       var arm = strictNum(f[1]), tm = strictNum(f[2]), st = strictNum(f[3]);
-      if (order.length === 0 && rejected.length === 0 && isNaN(tm) && isNaN(st)) { rejected.push({ line: i + 1, text: t, reason: "header line skipped", header: true }); return; }
-      if (!f[0]) return refuse("empty study label");
-      if (arm !== 0 && arm !== 1) return refuse("arm must be 0 (control) or 1 (treatment)");
-      if (st !== 0 && st !== 1) return refuse("status must be 1 (event) or 0 (censored)");
-      if (!(tm >= 0) || !isFinite(tm)) return refuse("time must be a non-negative number");
+      if (!f[0] || isMissing(f[0])) return refuse("missing study label");
+      var miss = [];
+      if (isMissing(f[1])) miss.push("arm"); if (isMissing(f[2])) miss.push("time"); if (isMissing(f[3])) miss.push("status");
+      if (miss.length) return refuse("missing " + miss.join(", ") + " (excluded)");
+      if (arm !== 0 && arm !== 1) return refuse("arm must be 0 (control) or 1 (treatment), got '" + f[1] + "'");
+      if (st !== 0 && st !== 1) return refuse("status must be 1 (event) or 0 (censored), got '" + f[3] + "'");
+      if (!(tm >= 0) || !isFinite(tm)) return refuse("time must be a non-negative number, got '" + f[2] + "'");
       if (!studies[f[0]]) { studies[f[0]] = { label: f[0], arm: [], time: [], status: [] }; order.push(f[0]); }
       var s = studies[f[0]]; s.arm.push(arm); s.time.push(tm); s.status.push(st);
     });
@@ -226,8 +248,10 @@
   // All studies at one tau. Studies that cannot be analysed are returned with an error (never dropped silently).
   function analyse(text, tau, alpha) {
     var rejected = [], studies = parseIpd(text, rejected);
+    var used = studies.reduce(function (a, s) { return a + s.time.length; }, 0);
     return {
       rejected: rejected,
+      counts: { used: used, notUsed: rejected.filter(function (r) { return !r.header; }).length, header: rejected.filter(function (r) { return r.header; }).length },
       studies: studies.map(function (s) {
         try { var r = rmst2(s.arm, s.time, s.status, tau, alpha); r.label = s.label; r.n = s.time.length; return r; }
         catch (e) { return { label: s.label, n: s.time.length, error: e && e.message || String(e) }; }
@@ -245,7 +269,7 @@
   }
 
   var api = { km: km, rmst1: rmst1, rmst2: rmst2, tauMax: tauMax, riskTable: riskTable, logrank: logrank, efron: efron,
-    coxEfron: coxEfron, parseIpd: parseIpd, analyse: analyse, toStudyRows: toStudyRows, pnormUpper: pnormUpper };
+    coxEfron: coxEfron, parseIpd: parseIpd, isMissing: isMissing, analyse: analyse, toStudyRows: toStudyRows, pnormUpper: pnormUpper };
   root.AlmRmstIpd = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

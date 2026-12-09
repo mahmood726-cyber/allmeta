@@ -71,6 +71,38 @@ test("parser: one subject per line; bad lines are named, not dropped silently", 
   assert.match(res.studies[0].error, /both arm/);
 });
 
+test("parser: a first row with missing values (A,0,NA,NA) is data, excluded and named with its line number", () => {
+  const E = loadEngine();
+  const rej = [];
+  const s = E.parseIpd("A,0,NA,NA\nA,0,1,1\nA,1,2,0\nA,1,.,1\nA,0,3,", rej);
+  assert.deepStrictEqual(s.map(x => [x.label, x.time.length]), [["A", 2]]);
+  assert.strictEqual(rej.filter(x => x.header).length, 0, "A,0,NA,NA must not be taken as a header");
+  assert.deepStrictEqual(rej.map(x => x.line), [1, 4, 5]);
+  assert.match(rej[0].reason, /missing time, status/);
+  assert.match(rej[1].reason, /missing time/);
+  assert.match(rej[2].reason, /missing status/);
+  for (const first of ["A,0,,", "A,0,.,.", "A,NA,5,1", "A,0,N/A,1"]) {
+    const r2 = []; E.parseIpd(first + "\nA,1,2,0", r2);
+    assert.deepStrictEqual(r2.map(x => [x.line, !!x.header]), [[1, false]], first + " must be excluded data, not a header");
+  }
+  const res = E.analyse("A,0,NA,NA\nA,0,1,1\nA,1,2,0", 1);
+  assert.deepStrictEqual(res.counts, { used: 2, notUsed: 1, header: 0 });
+});
+
+test("parser: a true header is still recognised; a header-like row mixing numbers and text is flagged ambiguous", () => {
+  const E = loadEngine();
+  for (const h of ["study,arm,time,status", "Study;Arm;Time;Status", "trial\tgroup\tmonths\tdeath", "study,treat,time,event,extra", "study arm time status"]) {
+    const r = []; const s = E.parseIpd(h + "\nA,0,1,1\nA,1,2,0", r);
+    assert.deepStrictEqual(r.map(x => [x.line, !!x.header, !!x.ambiguous]), [[1, true, false]], h);
+    assert.strictEqual(s[0].time.length, 2);
+  }
+  const r = []; E.parseIpd("A,arm,5,1\nA,0,1,1", r);
+  assert.deepStrictEqual(r.map(x => [x.line, !!x.header, !!x.ambiguous]), [[1, true, true]]);
+  assert.match(r[0].reason, /if it was a data row/);
+  const r3 = []; E.parseIpd("A,0,1,1\nstudy,arm,time,status\nA,1,2,0", r3);
+  assert.deepStrictEqual(r3.map(x => [x.line, !!x.header]), [[2, false]], "a header after data is a named bad row");
+});
+
 test("From IPD panel fills Studies and the pooled REML result equals metafor::rma on the R fixture", async (t) => {
   let chromium;
   try { ({ chromium } = require("playwright")); } catch (e) { t.skip("playwright not installed"); return; }
@@ -107,6 +139,14 @@ test("From IPD panel fills Studies and the pooled REML result equals metafor::rm
     await page.fill("#ipd-tau", "99");
     await page.click("#ipd-run");
     assert.match(await page.textContent("#ipd-out"), /Not analysed at τ = 99/);
+    await page.fill("#ipd-data", "A,0,NA,NA\nA,0,1,1\nA,0,3,0\nA,1,2,1\nA,1,4,0");
+    await page.fill("#ipd-tau", "2");
+    await page.click("#ipd-run");
+    assert.match(await page.textContent("#ipd-counts"), /4 subject row\(s\) used; 1 row\(s\) not used/);
+    assert.match(await page.textContent("#ipd-rejected"), /line 1 \(A,0,NA,NA\): missing time, status/);
+    await page.fill("#ipd-data", "A,arm,5,1\nA,0,1,1\nA,0,3,0\nA,1,2,1\nA,1,4,0");
+    await page.click("#ipd-run");
+    assert.match(await page.textContent(".ipd-header"), /Line 1 read as column names.*if it was a data row/);
     assert.deepStrictEqual(errs, []);
   } finally { await browser.close(); srv.close(); }
 });
