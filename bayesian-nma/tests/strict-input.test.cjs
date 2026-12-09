@@ -34,8 +34,37 @@ test('a decimal comma is refused by line, not read as effect -0, SE 32', () => {
   const h=load();
   refused(h, withRow(7,'A, B, -0,32, 0,08'), ['line 8','-0,32','decimal comma']);
   refused(h, withRow(0,'A, B, -0.30, 0,10'), ['line 1','0,10']);
-  // four fields after the split (SE missing): still a decimal comma, not effect -0, SE 30
-  refused(h, withRow(0,'A, B, -0,30'), ['line 1','-0,30']);
+});
+// Codex review of #837 and the parser rule (keep main's reading and warn; refuse only on certain evidence): a row
+// that splits into exactly four fields is read as four fields, as on main, whatever its spacing ("A, B, 0,1" is
+// effect 0, SE 1). When its last comma breaks the row's spacing it may be a decimal comma, so the row is named in a
+// warning beside the result. Six fields ("A, B, -0,32, 0,08") is certain evidence and is still refused.
+test('a four-field row with irregular spacing is read as four fields and named in a warning', () => {
+  const h=load();
+  h.run(['A, B, 0,1','A, B, -1, 1','A, C, -0.20, 0.12','B, C, 0.10, 0.11'].join('\n'));
+  const r=h.c.__almLastBNMA(); assert.ok(r, h.el('eff-body').innerHTML);
+  assert.equal(r.n_contrasts, 4);
+  assert.match(h.el('parse-warn').textContent, /line 1/);
+  assert.match(h.el('parse-warn').textContent, /0,1/);
+  assert.equal(r.parse_warnings.length, 1);
+  // controls: base reading, B vs A from the two A-B rows alone is 0.5 (Codex): check against a 2-row network
+  h.run(['A, B, 0,1','A, B, -1, 1'].join('\n'));
+  const r2=h.c.__almLastBNMA(); assert.ok(r2);
+  assert.ok(Math.abs(r2.effects[0].estimate-(-0.5))<1e-12 || Math.abs(r2.effects[0].estimate-0.5)<1e-12, JSON.stringify(r2.effects));
+  assert.ok(Math.abs(r2.effects[0].se-Math.SQRT1_2)<1e-6, JSON.stringify(r2.effects));
+  h.run(EX.join('\n'));
+  assert.equal(h.el('parse-warn').textContent, '', 'a clean run clears the warning');
+});
+test('a row starting with # that is a valid contrast is analysed (as on main) and named; a # comment is skipped', () => {
+  const h=load();
+  h.run(['#Drug, A, -2, 0.1','A, B, -0.3, 0.1','A, B, -0.4, 0.1'].join('\n'));
+  const r=h.c.__almLastBNMA(); assert.ok(r, h.el('eff-body').innerHTML);
+  assert.equal(r.n_contrasts, 3);
+  assert.ok(r.effects.some(e=>e.contrast.includes('#Drug')), JSON.stringify(r.effects));
+  assert.match(h.el('parse-warn').textContent, /line 1/);
+  h.run('# a comment line\n'+EX.join('\n'));
+  assert.equal(h.c.__almLastBNMA().n_contrasts, 8);
+  assert.equal(h.el('parse-warn').textContent, '');
 });
 test('integer effects and SEs written without spaces are valid rows, not decimal commas', () => {
   // Independent review of #837: "A,B,0,1" and "A,B,-3,1" were refused as decimal commas. A row whose

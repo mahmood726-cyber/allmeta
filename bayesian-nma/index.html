@@ -105,6 +105,7 @@ A, B, -0.32, 0.08</textarea>
       <h2>Network diagram</h2>
       <svg id="network" viewBox="0 0 600 340" role="img" aria-label="Network of comparisons"></svg>
       <div class="note" id="fit-note"><span id="fit-summary"></span> <strong>Caveat:</strong> this is a consistency-only frequentist model with a Bayesian-style posterior approximation. It does not formally test loop inconsistency (use node-splitting or design-by-treatment in dedicated NMA software). Heterogeneity is captured via a pooled τ² across all contrasts; τ² is the network DerSimonian–Laird estimator (generalised Q about the consistency fit, trace denominator), which equals <code>netmeta</code>'s DL when every study has two arms; the input has no study column, so contrasts from a multi-arm study are treated as independent. <strong>R-parity:</strong> on a consistent network (τ²=0) the WLS point estimates and SE match <code>netmeta()</code> to 1e-4 and the MVN-posterior SUCRA tracks <code>netrank()</code> P-score within Monte-Carlo error (<code>hub/shared/tests/bayesian-nma-parity.spec.mjs</code>).</div>
+      <div id="parse-warn" style="display:none;background:var(--warn-soft);border-left:3px solid var(--warn);color:var(--warn);padding:0.55rem 0.8rem;border-radius:4px;font-size:0.82rem;margin-top:0.6rem" role="status" aria-live="polite"></div>
       <div id="k-warn" style="display:none;background:var(--warn-soft);border-left:3px solid var(--warn);color:var(--warn);padding:0.55rem 0.8rem;border-radius:4px;font-size:0.82rem;margin-top:0.6rem" role="status" aria-live="polite"></div>
     </section>
   
@@ -124,21 +125,17 @@ A, B, -0.32, 0.08</textarea>
     function parse(text) {
       // Declared inside parse() so the parser is self-contained.
       var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
-      const rows = [], errors = [];
+      const rows = [], errors = [], warnings = [];
       String(text == null ? "" : text).split(/\r?\n/).forEach((l, i) => {
         const t = l.trim();
-        if (!t || t.charAt(0) === "#") return;
+        if (!t) return;
         const raw = t.split(",");
         const parts = raw.map(s => s.trim());
         let reason = "";
-        // An integer, a bare comma and digits in the effect/SE region ("-0,32", "0,08", "1,200"):
-        // a decimal comma or thousands separator, never a field break. Treatment codes ("1,2,...")
-        // are fields 1-2 and are not inspected.
-        // A four-field row is a decimal comma only when its last comma breaks the row's own spacing
-        // ("A, B, -0,30"); "A,B,0,1" and "A,B,-3,1" are integer effect and SE.
-        const spaced = raw.length === 4 && /^\s/.test(raw[1]) && /^\s/.test(raw[2]);
-        for (let j = 2; j + 1 < raw.length && !reason; j++) {
-          if (raw.length === 4 && !spaced) break;
+        // Six or more fields with an integer, a bare comma and digits in the effect/SE region ("A, B, -0,32, 0,08")
+        // is certain evidence of decimal commas or thousands separators: refused. Treatment codes ("1,2,...") are
+        // fields 1-2 and are not inspected.
+        for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {
           if (/^\s*[+-]?\d+$/.test(raw[j]) && /^\d+\s*$/.test(raw[j + 1]))
             reason = `"${raw[j].trim()},${raw[j + 1].trim()}" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator`;
         }
@@ -148,10 +145,20 @@ A, B, -0.32, 0.08</textarea>
         else if (!reason && (!STRICT_NUMBER.test(parts[2]) || !STRICT_NUMBER.test(parts[3]) || !Number.isFinite(Number(parts[2])) || !Number.isFinite(Number(parts[3]))))
           reason = "effect and SE must each be a whole decimal number (for example -0.30, 0.10)";
         else if (!reason && !(Number(parts[3]) > 0)) reason = "SE must be positive";
+        // A line starting with # that is not a contrast row is a comment (main dropped it too). One that IS a
+        // valid contrast row is read, as on main ("#Drug" is a treatment name), and named in a warning.
+        if (t.charAt(0) === "#") {
+          if (reason) return;
+          warnings.push({ line: i + 1, reason: `starts with # but is a valid contrast, so it was analysed (treatment "${parts[0]}"); delete the line if it is a comment` });
+        }
         if (reason) { errors.push({ line: i + 1, reason }); return; }
+        // Four fields are read as four fields, as on main, whatever the spacing. When the last comma breaks a spaced
+        // row's pattern ("A, B, 0,1") it may be a decimal comma: the row is analysed and named in a warning.
+        if (/^\s/.test(raw[1]) && /^\s/.test(raw[2]) && !/^\s/.test(raw[3]) && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))
+          warnings.push({ line: i + 1, reason: `"${parts[2]},${parts[3]}" was read as effect ${parts[2]} and SE ${parts[3]}; if it is one number with a decimal comma, write it with a decimal point` });
         rows.push({ A: parts[0], B: parts[1], te: Number(parts[2]), se: Number(parts[3]) });
       });
-      return { rows, errors };
+      return { rows, errors, warnings };
     }
     function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     // --- matrix math ---
@@ -351,6 +358,12 @@ A, B, -0.32, 0.08</textarea>
           kw.style.display = "none";
         }
       }
+      const pw = document.getElementById("parse-warn");
+      if (pw) {
+        pw.textContent = parsed.warnings.length && !parsed.errors.length
+          ? "Check these rows: " + parsed.warnings.map(w => `line ${w.line}: ${w.reason}`).join("; ") + "." : "";
+        pw.style.display = pw.textContent ? "block" : "none";
+      }
       if (parsed.errors.length) {
         if (kw) kw.style.display = "none";
         document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: ${escapeHtml(parsed.errors.map(e => `line ${e.line}: ${e.reason}`).join("; "))}.</td></tr>`;
@@ -409,6 +422,7 @@ A, B, -0.32, 0.08</textarea>
       if (summaryEl) summaryEl.innerHTML = `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.`;
       body.innerHTML = __bodyParts.join("");
       _lastBNMA = { _schema: "bayesian-nma-results-v1", reference: fit.refTrt, direction: direction,
+        parse_warnings: parsed.warnings.map(w => ({ line: w.line, reason: w.reason })),
         n_contrasts: rows.length, tau2: fit.tau2, I2: fit.I2,
         effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + " vs " + fit.refTrt,
           estimate: est, se: Math.sqrt(fit.cov[i][i]) })),
