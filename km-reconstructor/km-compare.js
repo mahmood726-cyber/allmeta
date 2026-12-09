@@ -68,15 +68,18 @@
   }
 
   // Efron partial log-likelihood of a single 0/1 covariate, with its score and information
+  // For beta > 0 every sum is scaled by exp(-beta) (log A gains beta back), so exp(beta) never overflows: a first
+  // Newton step of ~+800 gave exp(beta) = Inf, a NaN likelihood that was accepted, and "HR NaN" reported as
+  // estimable (Codex review of #826).
   function efron(ev, beta) {
-    var eb = Math.exp(beta), ll = 0, u = 0, inf = 0;
+    var pos = beta > 0, eb = Math.exp(pos ? -beta : beta), c0 = pos ? eb : 1, c1 = pos ? 1 : eb, ll = 0, u = 0, inf = 0;
     ev.forEach(function (k) {
-      var s0R = (k.n - k.n1) + k.n1 * eb, s1R = k.n1 * eb;   // sums over the risk set of exp(bx) and x exp(bx)
-      var s0D = (k.d - k.d1) + k.d1 * eb, s1D = k.d1 * eb;   // the same over the deaths
+      var s0R = (k.n - k.n1) * c0 + k.n1 * c1, s1R = k.n1 * c1;   // sums over the risk set of exp(bx) and x exp(bx)
+      var s0D = (k.d - k.d1) * c0 + k.d1 * c1, s1D = k.d1 * c1;   // the same over the deaths (both x exp(-beta) if beta > 0)
       ll += beta * k.d1; u += k.d1;
       for (var r = 0; r < k.d; r++) {
         var f = r / k.d, A = s0R - f * s0D, B = s1R - f * s1D, m = B / A;
-        ll -= Math.log(A); u -= m; inf += m - m * m;        // x^2 = x for a 0/1 covariate
+        ll -= Math.log(A) + (pos ? beta : 0); u -= m; inf += m - m * m;   // x^2 = x for a 0/1 covariate
       }
     });
     return { ll: ll, u: u, inf: inf };
@@ -102,15 +105,22 @@
     // survival's coxfit6 iteration (coxph.control: eps 1e-9, iter.max 20), so the estimate is coxph's, not only the
     // likelihood maximum: Newton steps from 0; stop when |1 - previous loglik / new loglik| <= eps (not while halving);
     // a step that lowers the loglik is halved back towards the last accepted beta. The SE is from the final beta.
-    var beta = 0, ll = f0.ll, nb = f0.u / f0.inf, f = efron(ev, nb), halving = false;
+    // A step to a non-finite loglik or a non-finite beta counts as a decrease and is halved. The fit is reported only
+    // when it converged (coxph's criterion) to a finite beta with a positive information; otherwise it is not
+    // estimable rather than shown as numbers (Codex #826: "HR NaN (95% CI NaN to NaN)" with estimable true).
+    var beta = 0, ll = f0.ll, nb = f0.u / f0.inf, f = efron(ev, nb), halving = false, converged = false;
     for (var it = 1; it <= 20; it++) {
-      if (Math.abs(1 - ll / f.ll) <= 1e-9 && !halving) { beta = nb; break; }
+      var bad = !Number.isFinite(nb) || !Number.isFinite(f.ll);
+      if (!bad && Math.abs(1 - ll / f.ll) <= 1e-9 && !halving) { beta = nb; converged = true; break; }
       if (it === 20) { beta = nb; break; }
-      if (f.ll < ll) { halving = true; nb = (nb + beta) / 2; }
+      if (bad || f.ll < ll) { halving = true; nb = Number.isFinite(nb) ? (nb + beta) / 2 : beta + (nb > 0 ? 1 : -1); }
       else { halving = false; ll = f.ll; beta = nb; nb = beta + f.u / f.inf; }
       f = efron(ev, nb);
     }
     var se = 1 / Math.sqrt(f.inf);
+    if (!converged || !Number.isFinite(beta) || !Number.isFinite(se) || !(f.inf > 0)) {
+      out.estimable = false; out.separation = null; out.notConverged = true; return out;
+    }
     out.estimable = true; out.beta = beta; out.se = se; out.loglik = f.ll;
     out.hr = Math.exp(beta); out.lo = Math.exp(beta - Z975 * se); out.hi = Math.exp(beta + Z975 * se);
     out.waldP = pchisq1Upper((beta / se) * (beta / se));
