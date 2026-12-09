@@ -60,7 +60,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Multi-outcome meta-analysis (bivariate REML)</h1>
-    <p>Pool two correlated outcomes jointly rather than separately. The bivariate random-effects model uses REML to estimate the 2×2 between-study covariance Σ_RE (τ₁, τ₂, ρ_between), then borrows strength across outcomes via the within-study correlation ρ_within. Especially valuable when (i) outcomes are correlated, (ii) some studies report only one outcome (Riley 2007 "missing-at-random" gains), or (iii) the secondary outcome is sparse. The side-by-side panel shows per-outcome univariate REML vs the joint bivariate fit so you can see the CI tightening from borrowing.</p>
+    <p>Pool two correlated outcomes jointly rather than separately. The bivariate random-effects model uses REML to estimate the 2×2 between-study covariance Σ_RE (τ₁, τ₂, ρ_between), then borrows strength across outcomes via the within-study correlation ρ_within. Especially valuable when (i) outcomes are correlated, (ii) some studies report only one outcome (Riley 2008 "missing-at-random" gains), or (iii) the secondary outcome is sparse. The side-by-side panel shows per-outcome univariate REML vs the joint bivariate fit so you can see the CI tightening from borrowing.</p>
   </header>
   <main>
     <section class="panel">
@@ -83,7 +83,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit bivariate REML</button>
       <div class="note">
-        <strong>Borrowing-of-strength:</strong> when ρ_between is non-zero, the bivariate model uses information from outcome 2 to refine the pooled estimate of outcome 1 (and vice-versa). Studies that report only one outcome still contribute through this correlation channel — that's the Riley 2007 gain.
+        <strong>Borrowing-of-strength:</strong> when ρ_between is non-zero, the bivariate model uses information from outcome 2 to refine the pooled estimate of outcome 1 (and vice-versa). Studies that report only one outcome still contribute through this correlation channel — that's the Riley 2008 gain.
       </div>
     </section>
     <section class="panel">
@@ -108,7 +108,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
 </main>
 
   <footer>
-    Engine: <code>shared/multi-outcome-ma.js</code> (bivariate REML via Riley 2007 iteration; coarse-grid + coordinate-descent refinement on the 3-parameter τ₁/τ₂/ρ_between space, in units of each outcome's median within-study SE, so results do not depend on the units of the effects). Studies with one missing outcome enter via the marginal sub-vector — they still contribute to the pooled estimate of the observed outcome AND to the joint covariance estimate through ρ_between. Pooled estimates, SEs and Σ_RE reproduce <code>metafor::rma.mv(struct="UN")</code> to ~1e-6 when ρ_between is identified, including on the ρ_between=±1 boundary (verified — <code>hub/shared/tests/multi-outcome-ma-parity.spec.mjs</code>, <code>tests/test_multi_outcome_ma_scale.py</code>). When a between-study τ is 0, ρ_between is not identified and is shown as such. Roadmap: K ≥ 3, network multi-outcome (Achana 2014 §3.2).
+    Engine: <code>shared/multi-outcome-ma.js</code> (bivariate REML via Riley 2008 iteration; coarse-grid + coordinate-descent refinement on the 3-parameter τ₁/τ₂/ρ_between space, in units of each outcome's median within-study SE, so results do not depend on the units of the effects). Studies with one missing outcome enter via the marginal sub-vector — they still contribute to the pooled estimate of the observed outcome AND to the joint covariance estimate through ρ_between. Pooled estimates, SEs and Σ_RE reproduce <code>metafor::rma.mv(struct="UN")</code> to ~1e-6 when ρ_between is identified, including on the ρ_between=±1 boundary (verified — <code>hub/shared/tests/multi-outcome-ma-parity.spec.mjs</code>, <code>tests/test_multi_outcome_ma_scale.py</code>). When a between-study τ is 0, ρ_between is not identified and is shown as such. Roadmap: K ≥ 3, network multi-outcome (Achana 2014 §3.2).
   </footer>
 
   <script>
