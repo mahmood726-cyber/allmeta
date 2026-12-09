@@ -88,7 +88,17 @@
     var f0 = efron(ev, 0);
     var scoreChisq = f0.inf > 0 ? f0.u * f0.u / f0.inf : NaN;
     var out = { events: d, scoreChisq: scoreChisq, scoreP: pchisq1Upper(scoreChisq), loglik0: f0.ll };
-    if (d1 === 0 || d1 === d) { out.estimable = false; return out; }   // all events in one arm: coefficient infinite
+    // Monotone partial likelihood (complete separation): the coefficient is infinite. With a 0/1 covariate
+    // the likelihood rises without bound towards +inf when every arm-1 death happens with no arm-2 subject
+    // at risk, and towards -inf when every arm-2 death happens with no arm-1 subject at risk. This covers
+    // "all events in one arm" and also events in both arms that never overlap in time (arm 1 dies out
+    // before arm 2's deaths): Newton then stopped at log HR -21.7, SE 29433, reported as estimable,
+    // where coxph warns that the coefficient may be infinite (Codex review of #762/#826/#830).
+    var towardsPlus = ev.every(function (k) { return k.d - k.d1 === 0 || k.n1 === 0; });
+    var towardsMinus = ev.every(function (k) { return k.d1 === 0 || k.n - k.n1 === 0; });
+    if (d1 === 0 || d1 === d || towardsPlus || towardsMinus) {
+      out.estimable = false; out.separation = towardsPlus ? "+inf" : "-inf"; return out;
+    }
     // survival's coxfit6 iteration (coxph.control: eps 1e-9, iter.max 20), so the estimate is coxph's, not only the
     // likelihood maximum: Newton steps from 0; stop when |1 - previous loglik / new loglik| <= eps (not while halving);
     // a step that lowers the loglik is halved back towards the last accepted beta. The SE is from the final beta.

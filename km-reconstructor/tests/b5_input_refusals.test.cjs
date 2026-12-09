@@ -119,3 +119,15 @@ test('after a refused rerun the R check has no snapshot and refuses to build a s
   assert.strictEqual(vm.runInContext('window.__almKmLast', ctx), null);
   assert.throws(() => vm.runInContext('AlmKmRVerify.buildScript()', ctx), /No current result/);
 });
+
+for (const method of ['guyot', 'heuristic']) {
+  test(`Codex #826 ${method}: two different at-risk counts at one time are refused, naming the time`, () => {
+    for (const risk of [lines('0, 100', '0, 80', '4, 50'), lines('0, 80', '0, 100', '4, 50'), lines('0, 100', '4, 60', '4, 50')]) {
+      const r = runWith({ curve: CURVE, risk, method });
+      assert.ok(r.last && r.last.refused, 'expected a refusal for ' + JSON.stringify(risk));
+      assert.match(r.err, /two different numbers at time (0|4)/);
+    }
+    const same = runWith({ curve: CURVE, risk: lines('0, 100', '0, 100', '4, 100', '8, 90'), method });
+    assert.ok(same.last && !same.last.refused, 'a repeated identical row is harmless: ' + same.err);
+  });
+}
