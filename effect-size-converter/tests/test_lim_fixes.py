@@ -236,6 +236,28 @@ def test_a05_export_includes_the_e_value_widget(page):
     assert ev["measure"] == "RR" and abs(ev["e_point"] - 3.414214) < 1e-6
 
 
+# A4 (KNOWN_BUGS): the exported CI E-value is NA (null) when the CI limit nearest the null is
+# missing, as in EValue; it was exported as 1, which means "the CI crosses the null".
+@pytest.mark.parametrize("lo,hi", [("", ""), ("", "2.7")])
+def test_a4_export_missing_near_null_limit_is_null_not_one(page, lo, hi):
+    _wait(page, "typeof window.__almResults === 'function'")
+    page.fill("#ev-point", "2")
+    page.fill("#ev-lo", lo)
+    page.fill("#ev-hi", hi)
+    ev = page.evaluate("window.__almResults()")["e_value"]
+    assert ev is not None and abs(ev["e_point"] - 3.414214) < 1e-6
+    assert ev["e_ci"] is None, ev
+    assert "not available" in page.inner_text("#ev-out")
+
+
+def test_a4_control_export_crossing_ci_is_one(page):
+    _wait(page, "typeof window.__almResults === 'function'")
+    page.fill("#ev-point", "2")
+    page.fill("#ev-lo", "0.8")
+    page.fill("#ev-hi", "2.7")
+    assert page.evaluate("window.__almResults()")["e_value"]["e_ci"] == 1
+
+
 # ---- A09: notes say what was done; omitted conversions are explained ------------------------
 
 def test_a09_large_df_correction_not_called_exact(page):
