@@ -151,3 +151,23 @@ test('nma page: a double-zero study on the bus is left out with a visible note; 
     assert.deepEqual([...new Set(used.map(r => r.study))].sort(), ['S2', 'S3']);
   }
 });
+
+// Review round (agy): when EVERY study on the bus is left out (all double-zero), the converter returns no rows and the
+// page fell through to the demo network, analysing example data as if it were the user's. netmeta::pairwise on such
+// data leaves nothing to analyse; netmeta() stops (webR R 4.5.1, netmeta 3.4: "Missing data for estimates ... in all
+// studies. No network meta-analysis possible."). The page now says so instead of loading the demo.
+test('nma page: a bus whose every study is left out is reported and nothing is analysed (no demo fallback)', () => {
+  const e = env('OR', [['S1', [['A', 0, 40], ['B', 0, 45]]], ['S2', [['A', 0, 30], ['C', 0, 35]]]]);
+  for (const viaButton of [false, true]) {
+    const p = page(e);
+    const before = p.analyses.length;
+    if (viaButton) p.load();
+    assert.equal(p.el('bus-import-error').hidden, false, 'a notice is shown' + (viaButton ? ' (button)' : ' (start-up)'));
+    assert.match(p.el('bus-import-error').textContent, /S1.*S2|left out/is);
+    assert.doesNotMatch(p.el('f-data').value, /placebo/i, 'the demo network is not loaded');
+    assert.doesNotMatch(p.el('f-title').value, /Example/i, 'the demo title is not set');
+    if (!viaButton) assert.equal(p.analyses.length, 0, 'nothing is analysed at start-up');
+    else assert.equal(p.analyses.length, before, 'the button does not analyse anything');
+    assert.deepEqual(p.alerts, [], 'no blocking alert');
+  }
+});

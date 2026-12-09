@@ -47,3 +47,23 @@ test('the page R script checks the skewness test and log-normal values against m
   assert.doesNotMatch(out,/DIFFERS|MISMATCH/);
  }
 });
+
+// Review round (agy): a narrow spread on a large scale. The log values differ by 2e-8, so log(q3) - log(q1) and the
+// back-transform e^(2mu+2s2)/D2 - e^(2mu+s2)/D1 cancelled and the SD came out as 0. Reference: the same formulas in
+// 60-digit decimal arithmetic (Python decimal, eta from qnorm in double) give mean 100000000.00000001,
+// SD 1.492664028899954. metafor 4.8 conv.fivenum(q1 = 99999999, med = 1e8, q3 = 100000001, n = 100,
+// dist = "lnorm") returns sd = 0 (webR, R 4.5.1): the page now does better than R here.
+test('log-normal SD does not collapse to 0 for a narrow spread on a large scale (cancellation)',()=>{
+ const p=page(); set(p,{scenario:'C3',n:100,q1:99999999,m:100000000,q3:100000001});
+ const r=p.ctx.__almM2MFivenum();
+ assert.ok(r && r.lnorm, r && r.lnormRefusal);
+ close(r.lnorm.sd,1.492664028899954,1e-12);
+ close(r.lnorm.mean,100000000.00000001,1e-14);
+ // the same on scenarios C1 and C2 (min/max carry the spread)
+ set(p,{scenario:'C2',n:100,a:99999990,m:100000000,b:100000010});
+ const r2=p.ctx.__almM2MFivenum();
+ assert.ok(r2.lnorm && r2.lnorm.sd>1, 'C2 sd '+(r2.lnorm&&r2.lnorm.sd));
+ set(p,{scenario:'C1',n:100,a:99999990,q1:99999999,m:100000000,q3:100000001,b:100000010});
+ const r1=p.ctx.__almM2MFivenum();
+ assert.ok(r1.lnorm && r1.lnorm.sd>1, 'C1 sd '+(r1.lnorm&&r1.lnorm.sd));
+});

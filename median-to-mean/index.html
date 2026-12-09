@@ -270,33 +270,41 @@
       const L = Math.log, ln2 = L(n) * L(n);
       const xi = 2 * qnorm((n - 0.375) / (n + 0.25)), eta = 2 * qnorm((0.75 * n - 0.125) / (n + 0.25));
       let mu, s, s4, c;   // c: [phi mean sd^2, phi mean s4, phi sd sd^2, phi sd1 s4, phi sd2 s4]
+      // log(hi) - log(lo) as log1p((hi - lo) / lo): two logs of ~18 cancel to ~1e-15 absolute, which is a 1e-7
+      // relative error in the spread of q1 = 99999999, q3 = 100000001 (the SD then collapsed to 0).
+      const ld = (hi, lo) => Math.log1p((hi - lo) / lo);
       if (scenario === "C2") {
+        const dba = ld(b, a);
         a = L(a); m = L(m); b = L(b);
         const w = 4 / (4 + Math.pow(n, 0.75));
         mu = w * (a + b) / 2 + (1 - w) * m;
-        s = (b - a) / xi / Math.sqrt(1.01 + 0.25 / ln2);
-        s4 = Math.pow((b - a) / xi, 4) / (1 + 2.23 / ln2);
+        s = dba / xi / Math.sqrt(1.01 + 0.25 / ln2);
+        s4 = Math.pow(dba / xi, 4) / (1 + 2.23 / ln2);
         c = [0.565, 0.37, 2.26, 5.92, 1.48];
       } else if (scenario === "C3") {
+        const dq = ld(q3, q1);
         q1 = L(q1); m = L(m); q3 = L(q3);
         const w = 0.7 + 0.39 / n;
         mu = w * (q1 + q3) / 2 + (1 - w) * m;
-        s = (q3 - q1) / eta / Math.sqrt(1 + 1.58 / n);
-        s4 = Math.pow((q3 - q1) / eta, 4) / (1 + 19.2 / Math.pow(n, 1.2));
+        s = dq / eta / Math.sqrt(1 + 1.58 / n);
+        s4 = Math.pow(dq / eta, 4) / (1 + 19.2 / Math.pow(n, 1.2));
         c = [0.57, 0.75, 2.28, 12, 3];
       } else {
+        const dba = ld(b, a), dq = ld(q3, q1);
         a = L(a); q1 = L(q1); m = L(m); q3 = L(q3); b = L(b);
         const w1 = 2.2 / (2.2 + Math.pow(n, 0.75)), w2 = 0.7 - 0.72 / Math.pow(n, 0.55);
         mu = w1 * (a + b) / 2 + w2 * (q1 + q3) / 2 + (1 - w1 - w2) * m;
-        const w = 1 / (1 + 0.07 * Math.pow(n, 0.6)), raw = w * (b - a) / xi + (1 - w) * (q3 - q1) / eta;
+        const w = 1 / (1 + 0.07 * Math.pow(n, 0.6)), raw = w * dba / xi + (1 - w) * dq / eta;
         s = raw / Math.sqrt(1 + 0.28 / ln2);
         s4 = Math.pow(raw, 4) / (1 + 3.93 / n);
         c = [0.405, 0.315, 1.62, 5.04, 1.26];
       }
       const s2 = s * s;
       const mean = Math.exp(mu + s2 / 2) / (1 + c[0] * s2 / n + c[1] * s4 / n);
-      const sd = Math.sqrt(Math.exp(2 * mu + 2 * s2) / (1 + c[2] * s2 / n + c[3] * s4 / n) -
-        Math.exp(2 * mu + s2) / (1 + c[2] * s2 / n + c[4] * s4 / n));
+      // sd^2 = e^(2mu+2s2)/D2 - e^(2mu+s2)/D1 = e^(2mu+s2) (expm1(s2) D1 + (c4 - c3) s4/n) / (D1 D2): the same value
+      // without subtracting two nearly equal terms (for a log SD of 1e-8 the difference was all rounding error).
+      const D1 = 1 + c[2] * s2 / n + c[4] * s4 / n, D2 = 1 + c[2] * s2 / n + c[3] * s4 / n;
+      const sd = Math.sqrt(Math.exp(2 * mu + s2) * ((Math.expm1(s2) * D1 + (c[4] - c[3]) * s4 / n) / (D1 * D2)));
       return { mean, sd, logMean: mu, logSD: s, skew: fivenumSkew(scenario, n, a, q1, m, q3, b) };
     }
     var _lastFivenum = null;

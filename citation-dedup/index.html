@@ -442,14 +442,17 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         const ke = ekey(e), kf = ekey(f);
         return cmpStr(ke[0], kf[0]) || cmpStr(ke[1], kf[1]);
       });
-      // A cluster's DOIs: two clusters conflict when both have DOIs and share none.
+      // A cluster's DOIs = the DOIs common to every DOI-bearing member (intersection, not union): a record listing
+      // "a; b" may join a cluster with DOI a, but the cluster then only accepts a, so a ~ "a; b" ~ b cannot chain a
+      // and b together. Two clusters conflict when both have DOIs and share none.
       const clusterDois = feats.map(f => f.dois.slice());
       for (const [i, j] of edges) {
         const ri = uf.find(i), rj = uf.find(j);
         if (ri === rj) continue;
-        if (clusterDois[ri].length && clusterDois[rj].length && !sharesDoi(clusterDois[ri], clusterDois[rj])) continue;
+        const di = clusterDois[ri], dj = clusterDois[rj];
+        if (di.length && dj.length && !sharesDoi(di, dj)) continue;
         uf.union(i, j);
-        clusterDois[uf.find(i)] = [...new Set(clusterDois[ri].concat(clusterDois[rj]))];
+        clusterDois[uf.find(i)] = !di.length ? dj.slice() : !dj.length ? di.slice() : di.filter(d => dj.includes(d));
       }
 
       // Group indices by root

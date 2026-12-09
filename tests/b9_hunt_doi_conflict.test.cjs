@@ -77,3 +77,22 @@ test("controls: same DOI (any spelling) and DOI-vs-missing still merge; DOI-only
     { id: "e1", title: "A qualitative study of nurse burnout in oncology", doi: "10.1/x", authors: "B", year: "2019" },
   ], 0.85, 0, "no").length, 2);
 });
+
+test("a multi-DOI record cannot bridge two different DOIs: a ~ 'a; b' ~ b never puts a and b together", () => {
+  const p = loadPage();
+  const D = p.get("(recs) => window.__almDedup(recs, { threshold: 0.85, requireAuthor: 'yes', yearTol: 1 })");
+  const recs = [
+    { id: "a", title: P, authors: "Page MJ", year: "2021", journal: "BMJ", doi: "10.1000/a" },
+    { id: "ab", title: P, authors: "Page MJ", year: "2021", journal: "BMJ", doi: "10.1000/a; 10.1000/b" },
+    { id: "b", title: P, authors: "Page MJ", year: "2021", journal: "PLoS Med", doi: "10.1000/b" },
+  ];
+  const orders = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [1, 2, 0], [0, 2, 1], [2, 0, 1]];
+  const seen = new Set();
+  for (const o of orders) {
+    const res = D(o.map(i => recs[i]));
+    assert.ok(!res.clusters.some(c => c.includes("a") && c.includes("b")), "a and b never together, order " + o);
+    assert.strictEqual(res.nClusters, 2, "order " + o);
+    seen.add(res.clusters.map(c => c.slice().sort().join("+")).sort().join(" | "));
+  }
+  assert.strictEqual(seen.size, 1, "same partition for every input order: " + [...seen].join(" / "));
+});

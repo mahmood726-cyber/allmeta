@@ -775,7 +775,14 @@
         ).join(" ") + " Correct the sample sizes in Extract and load again. No extraction data were imported." };
       }
       const rows = converted.rows;
-      if (!rows || !rows.length) return null;
+      if (!rows || !rows.length) {
+        // Studies are on the bus but the converter left every one of them out (e.g. all double-zero, as netmeta
+        // pairwise(allstudies = FALSE)). That is not an empty bus: say so rather than fall back to the demo network.
+        const ex = converted.excluded || [];
+        return { error: "No analysable contrasts: every study on the extraction bus was left out. " + ex.map(x =>
+          String(x.study).replace(/[\r\n]+/g, " ") + (x.treatment1 != null ? " (" + x.treatment1 + " vs " + x.treatment2 + ")" : "") + ": " + x.reason
+        ).join(" ") + " No extraction data were imported and the example network was not loaded." };
+      }
       // est convention here is treatment2 − treatment1; toContrasts te is
       // (treatment1 − treatment2), so swap the labels to keep est = t2 − t1.
       const lines = ["# study, treatment1, treatment2, est, SE  (from extraction bus, " + (env.effectMeasure || "?") + " log-scale)"];
@@ -809,7 +816,7 @@
     function onLoadBus() {
       const bus = busContrastsText();
       const note = busExclusionNote();
-      if (!bus) { alert(note ? "No analysable contrasts on the extraction bus.\n" + note.replace(/^# /gm, "") : "No arm-level contrasts on the extraction bus yet. In Extract, send records with per-arm event/sample data to the comparisons bus first."); return; }
+      if (!bus) { alert("No arm-level contrasts on the extraction bus yet. In Extract, send records with per-arm event/sample data to the comparisons bus first."); return; }
       if (bus.error) { showBusImportError(bus.error); return; }
       showBusImportError("");
       document.getElementById("f-data").value = note + bus.text;

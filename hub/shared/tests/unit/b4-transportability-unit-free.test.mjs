@@ -51,3 +51,31 @@ test('control: a constant modifier and k < 3 are still refused at every unit', (
     assert.equal(T.transport({ studies: yi.slice(0, 2).map((y, i) => ({ est: y * s, se: sei[i] * s, x: x[i] })), target }).ok, false);
   }
 });
+
+// Review round (agy): the scale was chosen from the SEs alone, so tiny SEs with ordinary effects pushed tau2 past
+// the 2^60 bracket in the scaled units and a case the unscaled fit handles (tau2 = 200/3 exactly: equal weights,
+// residuals -10/3, 20/3, -10/3, sum r^2 = 200/3 = (k - 2) * (tau2 + 1e-18)) was refused. R (webR 4.5.1, metafor 4.8):
+// rma(c(0,10,0), sei = rep(1e-9,3), mods = ~ c(0,1,2), method = "PM")$tau2 = 66.6666666045785 (uniroot tolerance).
+test('tiny SEs with ordinary effects are fitted, not refused (scale follows effects too)', () => {
+  const r = T.transport({ studies: [{ est: 0, se: 1e-9, x: 0 }, { est: 10, se: 1e-9, x: 1 }, { est: 0, se: 1e-9, x: 2 }], target: 1 });
+  assert.equal(r.ok, true, r.error);
+  assert.ok(rel(r.tau2, 200 / 3) <= 1e-12, `tau2 ${r.tau2}`);
+  assert.ok(Math.abs(r.slope.est) <= 1e-12, `slope ${r.slope.est}`);
+});
+
+// A result that overflows (or is not finite) when scaled back is refused, never returned as ok with Infinity;
+// subnormal and near-overflow SEs do not produce an infinite scale factor.
+test('extreme magnitudes: every returned number is finite, or the fit is refused', () => {
+  const cases = [
+    [{ est: 1.5e308, se: 1.5e308, x: 0 }, { est: -1.5e308, se: 1.5e308, x: 1 }, { est: 1.5e308, se: 1.5e308, x: 2 }],
+    [{ est: 1e308, se: 1, x: 0 }, { est: -1e308, se: 1, x: 1 }, { est: 1e308, se: 1, x: 2 }],
+    [{ est: 5e-324, se: 5e-324, x: 0 }, { est: 1e-323, se: 5e-324, x: 1 }, { est: 0, se: 5e-324, x: 2 }],
+    [{ est: 0, se: 1e-310, x: 0 }, { est: 3e-310, se: 1e-310, x: 1 }, { est: 1e-310, se: 2e-310, x: 2 }],
+  ];
+  const allFinite = o => Object.values(o).every(v => typeof v === 'boolean' || (typeof v === 'object' ? allFinite(v) : Number.isFinite(v)));
+  for (const studies of cases) {
+    const r = T.transport({ studies, target: 1 });
+    if (r.ok) assert.ok(allFinite(r), 'ok result with a non-finite number: ' + JSON.stringify(r));
+    else assert.match(r.error, /numerical range|could not be resolved/);
+  }
+});
