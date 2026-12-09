@@ -216,38 +216,53 @@
     }
     return { v: k * h, e: Math.abs((k - g) * h) };
   }
+  // Adaptive Gauss-Kronrod with an evaluation budget: a sharply peaked integrand must never stall the page.
+  // Returns NaN if the budget runs out (callers refuse); the series below handles the peaked (large c) cases.
   function integrate(f, a, b) {
-    var total = gk15(f, a, b), tol = 1e-15;
-    function rec(lo, hi, whole, depth) {
+    var total = gk15(f, a, b), tol = 1e-15, calls = 1, BUDGET = 20000, failed = false;
+    function rec(lo, hi, depth) {
+      if (failed) return NaN;
+      if (calls + 2 > BUDGET) { failed = true; return NaN; }
       var m = (lo + hi) / 2, L = gk15(f, lo, m), R = gk15(f, m, hi);
+      calls += 2;
       if (depth > 40 || L.e + R.e <= Math.max(tol * Math.abs(total.v), 1e-300)) return L.v + R.v;
-      return rec(lo, m, L, depth + 1) + rec(m, hi, R, depth + 1);
+      return rec(lo, m, depth + 1) + rec(m, hi, depth + 1);
     }
-    return rec(a, b, total, 0);
+    var v = rec(a, b, 0);
+    return failed ? NaN : v;
   }
-  // Power series; null if it would need too many terms.
+  // Power series of 2F1(a, b; c; x), 0 <= x < 1, for (a, b) = (1/2, 1/2) or (1, 1) with c > a + b - 1, where every
+  // term ratio (a+k)(b+k)x / ((c+k)(k+1)) is below x; so the tail after a term t is at most t x / (1 - x), a rigorous
+  // stopping rule. For large c (large ni) the terms fall like x^k k! / (c)_k and the series ends in a few terms even
+  // with x near 1; null if it would need more than 20000 terms (small c with x near 1: use the integral instead).
   function hypSeries(a, b, c, x) {
-    var term = 1, sum = 1;
-    for (var k = 0; k < 4000; k++) {
-      var ratio = (a + k) * (b + k) / ((c + k) * (k + 1)) * x;
-      term *= ratio; sum += term;
-      if (ratio < 0.9 && term * ratio / (1 - ratio) < 1e-17 * sum) return sum;
+    if (!(x < 1)) return null;
+    var term = 1, sum = 1, bound = x / (1 - x);
+    for (var k = 0; k < 20000; k++) {
+      term *= (a + k) * (b + k) / ((c + k) * (k + 1)) * x;
+      sum += term;
+      if (term * bound <= 1e-17 * sum) return sum;
     }
     return null;
   }
   // 2F1(1/2, 1/2; c; 1 - y) for c > 1, 0 <= y <= 1 (y = r^2 so that 1 - x is exact).
   function hypHalf(c, y) {
-    var x = 1 - y, s = x <= 0.9 ? hypSeries(0.5, 0.5, c, x) : null;
+    var x = 1 - y, s = hypSeries(0.5, 0.5, c, x);
     if (s !== null) return s;
+    // Gauss: 2F1(1/2, 1/2; c; 1) = Gamma(c) Gamma(c - 1) / Gamma(c - 1/2)^2 (r = 0; the integrand is sharply peaked for large c).
+    // Also when 1 - y rounds to 1 (|r| < 1e-8): the neglected term is O(y) relative, below double precision.
+    if (x === 1) return gammaRatioHalf(c - 0.5) / gammaRatioHalf(c - 1);
     // 2 Gamma(c) / (sqrt(pi) Gamma(c - 1/2)) * int_0^(pi/2) cos^(2c-2)(t) / sqrt(cos^2 t + y sin^2 t) dt
     var I = integrate(function (t) { var co = Math.cos(t), si = Math.sin(t); return Math.pow(co, 2 * c - 2) / Math.sqrt(co * co + y * si * si); }, 0, Math.PI / 2);
     return 2 * gammaRatioHalf(c - 0.5) / Math.sqrt(Math.PI) * I;
   }
   // 2F1(1, 1; c; 1 - y) for c > 2, 0 <= y <= 1.
   function hypOne(c, y) {
-    var x = 1 - y, s = x <= 0.9 ? hypSeries(1, 1, c, x) : null;
+    var x = 1 - y, s = hypSeries(1, 1, c, x);
     if (s !== null) return s;
-    if (y === 0) return (c - 1) / (c - 2);
+    // Gauss: 2F1(1, 1; c; 1) = (c - 1) / (c - 2). Also when 1 - y rounds to 1 and c > 50: the neglected term is
+    // O(y) relative (finite derivative for c > 3), below double precision; for small c the integral is smooth.
+    if (y === 0 || (x === 1 && c > 50)) return (c - 1) / (c - 2);
     // (c - 1) * int_0^1 2 s^(2c-3) / (y + x s^2) ds
     return (c - 1) * integrate(function (u) { return 2 * Math.pow(u, 2 * c - 3) / (y + x * u * u); }, 0, 1);
   }
@@ -356,6 +371,7 @@
       yi = r * hypHalf((n - 2) / 2, y);
       if (vtype === "UB") vi = yi * yi - (1 - (n - 3) / (n - 2) * (1 - r * r) * hypOne(n / 2, y));
       else vi = (1 - yi * yi) * (1 - yi * yi) / (n - 1);
+      if (!Number.isFinite(yi) || !Number.isFinite(vi)) refuse("The hypergeometric function for the bias-corrected correlation could not be evaluated to full accuracy for these inputs.");
       extra.ri = r;
     } else {   // PCOR family
       var N = v.ni, m = v.mi, rr, isS = M.kind === "spcor";
