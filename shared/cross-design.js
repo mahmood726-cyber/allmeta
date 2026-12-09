@@ -47,9 +47,13 @@
     var muFE = swy / sw;
     var Q = 0;
     for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);
-    var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-    var denom = sw - sw2 / sw;
-    if (denom <= 1e-12) return 0;
+    // sw - sum(w^2)/sw = sum_i w_i * (sum of the other weights) / sw: positive terms, no cancellation and no
+    // absolute cutoff (denom <= 1e-12 set tau2 = 0 whenever the variances were large, e.g. vi = 1e14; round 2).
+    var denom = 0, before = 0;
+    var suffix = new Array(k + 1); suffix[k] = 0;
+    for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];
+    for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }
+    if (!(denom > 0)) return 0;
     return Math.max(0, (Q - (k - 1)) / denom);
   }
 
