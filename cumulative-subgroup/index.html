@@ -272,6 +272,7 @@
       const roleOf = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
       if (header >= 0) for (let j = 3; j < headNames.length; j++)
         if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
+      const MISSING_RE = /^(na|n\/a|nr|n\/r|nan|null|none|missing|nd|n\/d|\.+|-+|\?+|\*+)$/i;
       const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
       const yearRange = x => x >= 1000 && x <= 2100;
       const repair = p => "If a comma inside an unquoted label split it, quote the label, e.g. \"" + p[0].slice(0,20) + ", " + String(p[1]).slice(0,20) + "\"; otherwise add a header line naming every column, e.g. label, est, se, year, group";
@@ -290,7 +291,9 @@
           refused.push("Line "+lineNo[i]+": "+n+" fields where a row has at most 5 (label, est, se, year, group). If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; otherwise start the input with a header row naming every column, e.g. label, est, se, year, group");
           continue;
         }
-        if (header < 0 && !q && parts.length >= 4 && parts[1] !== "" && !isNum(parts[1]) && isNum(parts[2]) && isNum(parts[3]) && Number(parts[3]) > 0) {
+        // NA, NR, ".", "-" and the like are missing values: the row is skipped as on main (round 8), not
+        // taken as a split label.
+        if (header < 0 && !q && parts.length >= 4 && parts[1] !== "" && !isNum(parts[1]) && !MISSING_RE.test(parts[1]) && isNum(parts[2]) && isNum(parts[3]) && Number(parts[3]) > 0) {
           refused.push("Line "+lineNo[i]+": the estimate \""+parts[1].slice(0,20)+"\" is text and the next two fields are numbers, so the label was split by its comma. Quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; or start the input with a header row naming every column, e.g. label, est, se, year, group");
           continue;
         }
@@ -316,8 +319,10 @@
         // Ambiguous: keep the reading, warn on the line.
         if (header < 0 && !q && Number.isFinite(est) && Number.isFinite(se)) {
           const fourth = parts.length >= 4 ? parts[3] : "";
-          if (isNum(fourth) && wholeYear(est) && !Number.isInteger(Number(fourth)) && !yearRange(Number(fourth)))
-            warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+", 4th field "+fourth+"; the estimate looks like a year. "+repair(parts));
+          // An estimate that is a whole calendar year on a row with a 4th field is flagged whatever that
+          // field holds ("Smith,2020,0.22,1": the intended SE was 1; round 8).
+          if (parts.length >= 4 && wholeYear(est))
+            warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+(fourth !== "" ? ", 4th field "+fourth : "")+"; the estimate looks like a year. "+repair(parts));
           else if (common !== Infinity && n > common && Number.isInteger(est))
             warnings.push("Line "+lineNo[i]+": "+n+" fields where most rows have "+common+"; read as est "+parts[1]+", SE "+parts[2]+". "+repair(parts));
           else if (parts.length === 5 && parts[4] === "" && isNum(fourth) && fourth.length < 4 && rawCommon === 4)

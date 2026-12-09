@@ -314,3 +314,21 @@ test('round 7: likely split labels that main pools silently now carry a warning 
   const c = parse('Smith "Jr", 2020, 0.22, 0.11' + rest);   // an internal quote no longer switches the checks off
   assert.equal(c.studies.length, 3); warnsOn(c, 1);
 });
+
+// Codex/agy review round 8 of #768 (9 Dec 2026).
+test('round 8: a missing-value estimate (NA, NR, ".", "-") skips its row as on main, never refuses the input', () => {
+  for (const na of ['NA', 'NR', '.', '-', 'n/a']) {
+    const r5 = parse(`Study A, 0.20, 0.10, 2015, G1\nStudy B, ${na}, 0.12, 2016, G2\nStudy C, 0.30, 0.15, 2017, G1`);
+    assert.deepEqual(r5.studies.map(s => s.label), ['Study A', 'Study C'], na);
+    assert.match(r5.warnings.join(' '), /Line 2: non-numeric est or SE/);
+    assert.doesNotMatch(r5.warnings.join(' '), /refused/);
+    const r4 = parse(`Study A, 0.20, 0.10, 2015\nStudy B, ${na}, 0.12, 2016\nStudy C, 0.30, 0.15, 2017`);
+    assert.equal(r4.studies.length, 2, na);
+  }
+});
+test('round 8: an estimate that is a calendar year is flagged whatever the 4th field holds', () => {
+  const r = parse('Smith,2020,0.22,1\nJones,2019,0.31,2');
+  assert.equal(r.studies.length, 2);
+  assert.match(r.warnings.join(' | '), /Line 1:[^|]*quote the label/);
+  assert.match(r.warnings.join(' | '), /Line 2:[^|]*quote the label/);
+});
