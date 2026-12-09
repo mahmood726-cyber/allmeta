@@ -1,0 +1,21 @@
+name: b793
+on:
+  push:
+    branches: [claude/b793-browser-check]
+jobs:
+  b:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - working-directory: hub/shared/tests
+        run: |
+          npm ci
+          npx playwright install --with-deps ${{ matrix.browser }}
+          npx playwright test -c playwright.three-browsers.config.mjs b793 --project=${{ matrix.browser }} --reporter=list
