@@ -212,7 +212,12 @@
           if (ch === ";") semi = true;
           atStart = ch === "," || ch === "\t" || (atStart && /\s/.test(ch));
         }
-        const sep = semi ? /;/ : /[,\t]/;
+        // A ';' line whose comma split already gives estimate, SE and moderator as numbers is a comma
+        // line with ';' inside its label ("Smith; Jones, 0.1, 0.1, 1", as main reads it; Codex #782).
+        if (semi) { const c = splitOn(line, /[,\t]/); if (c.fields.length >= 4 && !c.unbalanced && c.fields.slice(-3).every(f => decimal.test(f.text))) return { fields: c.fields, semi: false, unbalanced: false }; }
+        return Object.assign(splitOn(line, semi ? /;/ : /[,\t]/), { semi });
+      }
+      function splitOn(line, sep) {
         const out = []; let cur = "", quoted = false, inQ = false;
         // CSV rule: a double quote opens quoting only at the start of a field ("" inside is one
         // quote); anywhere else it is a literal character, so labels such as Smith "A" keep it.
@@ -228,7 +233,7 @@
           cur += ch;
         }
         out.push({ text: cur.trim(), quoted });
-        return { fields: out, semi, unbalanced: inQ };
+        return { fields: out, unbalanced: inQ };
       }
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
@@ -245,8 +250,11 @@
         // More than 4 fields: the extra ones belong to the label only if none of them is an unquoted
         // number; otherwise the line is ambiguous (decimal comma, extra column, or a comma inside an
         // unquoted label) and is refused rather than shifted into estimate, SE and moderator.
-        if (split.fields.slice(0, -3).some((f, j) => j > 0 && !f.quoted && decimal.test(f.text)) ||
-            (parts.length > 4 && !split.fields[0].quoted && decimal.test(parts[0]))) {
+        // A quoted number is still a number ("S1", "0.3", "0.1", "5", "2020" is refused as on main), and
+        // on a ';' line a decimal-comma field counts (Codex #782).
+        const numeric = t => decimal.test(split.semi ? t.replace(",", ".") : t);
+        if (split.fields.slice(0, -3).some((f, j) => j > 0 && numeric(f.text)) ||
+            (parts.length > 4 && !split.fields[0].quoted && numeric(parts[0]))) {
           warnings.push("Line "+(i+1)+": "+parts.length+" columns with a number before the estimate (decimal comma, extra column, or a comma in an unquoted label?). Use '.' for decimals, or put the label in double quotes."); continue;
         }
         const values = parts.slice(-3).map(v => split.semi ? v.replace(",", ".") : v);

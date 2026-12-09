@@ -136,3 +136,28 @@ test('Axis tick labels are distinct for small-valued moderators and effects (not
     assert.equal(new Set(t).size, t.length, `${name}: duplicate tick labels ${t.join(' | ')}`);
   }
 });
+
+// ---------------- Codex round on #782 ----------------
+const GOOD = 'B, 0.2, 0.1, 2\nC, 0.35, 0.12, 3\nD, 0.5, 0.1, 4';
+test('Codex #782: quoted numbers in the label position are refused, as main refuses them', () => {
+  const h = harness(); h.run('S1, "0.3", "0.1", "5", "2020"\n' + GOOD);
+  assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D']);
+  assert.match(h.warnings, /Line 1: 5 columns with a number before the estimate/);
+});
+test('Codex #782: a ";" inside an unquoted label of a comma line is kept (main reading)', () => {
+  const h = harness(); h.run('Smith; Jones, 0.1, 0.1, 1\n' + GOOD);
+  assert.deepEqual(h.studies[0], { label: 'Smith; Jones', est: 0.1, se: 0.1, x: 1, v: 0.1 * 0.1 });
+});
+test('Codex #782: a decimal-comma extra column on a ";" line is refused, not merged into the label', () => {
+  const h = harness(); h.run('A; 0,7; 0,1; 0,2; 1\nB; 0,2; 0,1; 2\nC; 0,35; 0,12; 3\nD; 0,5; 0,1; 4');
+  assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D']);
+  assert.match(h.warnings, /Line 1: 5 columns with a number before the estimate/);
+});
+test('Codex #782: extras LRT at the tau2 = 0 boundary is 0, as metafor anova() gives, not a refusal', async () => {
+  const ctx = vm.createContext({}); ctx.window = ctx; vm.runInContext(read('meta-regression/plus-engine.js'), ctx);
+  // metafor 4.4: anova(rma(yi, vi, mods = ~a*b, method = "ML"), rma(yi, vi, mods = ~a+b, method = "ML")): LRT 0, p 1.
+  const r = JSON.parse(JSON.stringify(ctx.AlmMetaPlus.compute({ yi: [1.0005477, 1.9989, 3, 4.0011, 4.99945], vi: Array(5).fill(1e-6),
+    mods: [[1, 2], [2, 6], [3, 3], [4, 2], [5, 2]], names: ['a', 'b'], interaction: true })));
+  assert.equal(r.status, 'ok', r.reason);
+  assert.equal(r.comparison.LRT, 0); assert.equal(r.comparison.pval, 1);
+});

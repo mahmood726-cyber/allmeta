@@ -72,7 +72,7 @@
     const beta=T.map(r=>dot(r,f.b));
     const vcov=T.map(r=>T.map(s=>dot(r,f.vcov.map(t=>dot(t,s)))));
     const se=vcov.map((r,i)=>Math.sqrt(r[i])),z=beta.map((b,i)=>b/se[i]);
-    return {values:{k,p,tau2,beta,se,z,pval:z.map(z=>gammaQ(.5,z*z/2)),ciLo:beta.map((b,i)=>b-1.959963984540054*se[i]),ciHi:beta.map((b,i)=>b+1.959963984540054*se[i]),logLik:f.ll,AIC:-2*f.ll+2*(p+1),BIC:-2*f.ll+(p+1)*Math.log(k)},vcov};
+    return {values:{k,p,tau2,beta,se,z,pval:z.map(z=>gammaQ(.5,z*z/2)),ciLo:beta.map((b,i)=>b-1.959963984540054*se[i]),ciHi:beta.map((b,i)=>b+1.959963984540054*se[i]),logLik:f.ll,AIC:-2*f.ll+2*(p+1),BIC:-2*f.ll+(p+1)*Math.log(k)},vcov,llAt:t=>at(t).ll};
   }
   function validate(c) {
     if(!c||!Array.isArray(c.yi)||!Array.isArray(c.vi)||!Array.isArray(c.mods)||!Array.isArray(c.names)||c.names.length<2||c.names.length>3||typeof c.interaction!=='boolean')throw Error('Enter two or three numeric moderators');
@@ -88,8 +88,13 @@
       if(k<=X[0].length)return {status:'refused',reason:'Need more studies than coefficients'};
       const full=fit(y,v,X),reducedX=X.map(r=>c.interaction?r.slice(0,-1):r.slice(0,2)),reduced=fit(y,v,reducedX);
       const gain=full.values.logLik-reduced.values.logLik;
-      // A nested full model cannot have a lower optimum: clamp only floating-point roundoff (after #311).
-      if(gain < -64*Number.EPSILON*Math.max(1,Math.abs(full.values.logLik),Math.abs(reduced.values.logLik)))throw Error('Full-model likelihood is lower than reduced-model likelihood; ML optimization did not converge.');
+      // A nested full model cannot have a lower optimum. Both fits stop within a convergence threshold
+      // of tau2, so near the tau2 = 0 boundary the gain can be slightly negative (-1.3e-6; metafor
+      // reports LRT 0; Codex #782). Check the nesting directly: the full model at the reduced model's
+      // tau2 must reach the reduced log-likelihood. If it does, the gap is optimizer tolerance and the
+      // LRT is 0; only if it does not is the fit refused (after #311).
+      const tol=64*Number.EPSILON*Math.max(1,Math.abs(full.values.logLik),Math.abs(reduced.values.logLik));
+      if(gain < -tol && !(full.llAt(reduced.values.tau2) >= reduced.values.logLik - tol))throw Error('Full-model likelihood is lower than reduced-model likelihood; ML optimization did not converge.');
       const df=full.values.p-reduced.values.p,LRT=Math.max(0,2*gain);
       const means=c.names.map((_,j)=>sum(z.map(r=>r[j]))/k),lo=Math.min(...z.map(r=>r[0])),hi=Math.max(...z.map(r=>r[0]));
       const x=Array.from({length:41},(_,i)=>lo+(hi-lo)*i/40),pred=[],se=[];
