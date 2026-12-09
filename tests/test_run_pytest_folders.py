@@ -203,3 +203,38 @@ def test_an_executed_xfail_still_counts_as_run(fake_repo):
         "import pytest\n\n@pytest.mark.xfail(reason='known')\ndef test_a():\n    assert False\n")
     rc, out = run(fake_repo, "--max-skipped", "5")
     assert rc == 0 and "0 ran no test" in out and "PASS rc=0" in out.split("allskip/tests")[0].splitlines()[-1]
+
+
+# Codex second opinion on #833 @2dcb75a6: JUnit XML cannot tell where an xfail or skip happened. A fixture that calls
+# pytest.xfail() before yielding never runs the test body, yet counted as an executed xfail (PASS); a skip in a
+# teardown after a passed test erased the pass (SKIP, failing the all-skipped gate). Counts now come from the
+# setup/call/teardown reports: a test ran only if it has a call report.
+def test_a_fixture_xfail_before_the_body_is_a_skip(fake_repo):
+    (fake_repo / "allskip" / "tests" / "test_s.py").write_text(
+        "import pytest\n\n@pytest.fixture\ndef dep():\n    pytest.xfail('dependency unavailable')\n    yield\n\n"
+        "def test_a(dep):\n    assert False\n")
+    rc, out = run(fake_repo, "--max-skipped", "5")
+    assert "SKIP rc=0" in out and "allskip/tests" in out
+    assert rc == 1 and "ran no test (all skipped)" in out
+
+
+def test_a_teardown_skip_keeps_the_passed_test(fake_repo):
+    (fake_repo / "allskip" / "tests" / "test_s.py").write_text(
+        "import pytest\n\n@pytest.fixture\ndef td():\n    yield\n    pytest.skip('cleanup unavailable')\n\n"
+        "def test_a(td):\n    assert True\n")
+    rc, out = run(fake_repo, "--max-skipped", "5", "--max-all-skipped", "1")
+    line = [l for l in out.splitlines() if "allskip/tests" in l and "rc=" in l][0]
+    assert line.startswith("PASS rc=0"), line
+    assert "SKIPPED TESTS: 1 in total" in out   # the teardown skip is still counted
+
+
+def test_phase_counts_classify_each_phase(tmp_path):
+    import json
+    reps = [("a", "setup", "skipped", True), ("b", "setup", "passed", False), ("b", "call", "passed", False),
+            ("b", "teardown", "skipped", False), ("c", "setup", "passed", False), ("c", "call", "skipped", True),
+            ("d", "collect", "skipped", False), ("e", "setup", "failed", False)]
+    f = tmp_path / "p.jsonl"
+    f.write_text("".join(json.dumps({"id": i, "when": w, "outcome": o, "xfail": x, "msg": "m"}) + "\n" for i, w, o, x in reps))
+    c, reasons = R.phase_counts(f)
+    assert c == {"skipped": 3, "passed": 1, "xfailed": 1, "error": 1}
+    assert len(reasons) == 3

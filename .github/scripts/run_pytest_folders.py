@@ -37,6 +37,7 @@ import xml.etree.ElementTree as ET
 import ast
 import os
 import re
+import json
 import subprocess
 import sys
 import textwrap
@@ -127,6 +128,76 @@ def junit_counts(path) -> tuple[dict[str, int], list[str]]:
         else:
             kind = "passed"
         out[kind] = out.get(kind, 0) + 1
+    return out, reasons
+
+
+# Phase-aware counts. JUnit XML cannot tell a fixture-setup xfail (body never ran) from an xfail in the test body,
+# nor a teardown skip after a passed test from a setup skip (Codex second opinion on #833 @2dcb75a6). A tiny pytest
+# plugin, written next to the JUnit report, records every setup/call/teardown report; a test ran only if it has a
+# call report.
+PHASE_PLUGIN = """import json, os
+_F = os.environ.get("RPF_PHASES")
+def _write(report, when):
+    if not _F:
+        return
+    msg = ""
+    if report.skipped and isinstance(report.longrepr, tuple) and len(report.longrepr) == 3:
+        msg = str(report.longrepr[2])
+        if msg.startswith("Skipped: "):
+            msg = msg[len("Skipped: "):]
+    if hasattr(report, "wasxfail"):
+        msg = str(report.wasxfail)
+    with open(_F, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"id": report.nodeid, "when": when, "outcome": report.outcome,
+                            "xfail": hasattr(report, "wasxfail"), "msg": msg}) + "\\n")
+def pytest_runtest_logreport(report):
+    _write(report, report.when)
+def pytest_collectreport(report):
+    if report.outcome != "passed":   # a module skipped or broken at collection has no test reports
+        _write(report, "collect")
+"""
+
+
+def phase_counts(path) -> tuple[dict[str, int], list[str]]:
+    """Counts and skip reasons per test from the phase plugin's reports; {} if there are none."""
+    tests: dict[str, dict[str, dict]] = {}
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {}, []
+    for line in lines:
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        tests.setdefault(r["id"], {})[r["when"]] = r
+    out: dict[str, int] = {}
+    reasons: list[str] = []
+
+    def add(kind, node=None, msg=""):
+        out[kind] = out.get(kind, 0) + 1
+        if kind == "skipped":
+            reasons.append(f"SKIPPED {node.replace(' ', '_')}: {msg}")
+
+    for node, ph in tests.items():
+        if "collect" in ph:
+            add("skipped", node, ph["collect"]["msg"]) if ph["collect"]["outcome"] == "skipped" else add("error")
+            continue
+        setup, call, teardown = ph.get("setup"), ph.get("call"), ph.get("teardown")
+        if any(r["outcome"] == "failed" for r in (setup, teardown) if r):
+            add("error")
+        if call is None:
+            if setup and setup["outcome"] == "skipped":
+                add("skipped", node, setup["msg"])        # skip or xfail before the body: it never ran
+            continue
+        if call["outcome"] == "failed":
+            add("failed")
+        elif call["outcome"] == "skipped":
+            add("xfailed" if call["xfail"] else "skipped", node, call["msg"])
+        else:
+            add("xpassed" if call["xfail"] else "passed")
+        if teardown and teardown["outcome"] == "skipped":
+            add("skipped", node, teardown["msg"])         # counted, as pytest does; the body still ran
     return out, reasons
 
 
@@ -362,8 +433,11 @@ def main() -> int:
     failures, all_skipped, skipped_total = [], [], 0
     t_all = time.time()
     for r, ignores, deselects in plan:
-        junit = Path(tempfile.mkdtemp(prefix="rpf-")) / "junit.xml"
-        cmd = [sys.executable, "-m", "pytest", r, "-q", "-rs", "-p", "no:cacheprovider", f"--junitxml={junit}"]
+        tmp = Path(tempfile.mkdtemp(prefix="rpf-"))
+        junit, phases = tmp / "junit.xml", tmp / "phases.jsonl"
+        (tmp / "rpf_phases.py").write_text(PHASE_PLUGIN, encoding="utf-8")
+        cmd = [sys.executable, "-m", "pytest", r, "-q", "-rs", "-p", "no:cacheprovider", "-p", "rpf_phases",
+               f"--junitxml={junit}"]
         for i in ignores:
             cmd += ["--ignore", i]
         if deselects:
@@ -375,7 +449,8 @@ def main() -> int:
         t0 = time.time()
         # Tests import sibling helpers (e.g. hub/shared/tests/_r_parity.py); the root
         # pytest.ini's --import-mode=importlib does not put the folder on sys.path.
-        fenv = dict(env, PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT / r), env.get("PYTHONPATH")])))
+        fenv = dict(env, RPF_PHASES=str(phases),
+                    PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT / r), str(tmp), env.get("PYTHONPATH")])))
         try:
             proc = subprocess.run(cmd, cwd=ROOT, env=fenv, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace", timeout=args.timeout)
@@ -385,7 +460,9 @@ def main() -> int:
             sout = out = (e.stdout or "") if isinstance(e.stdout, str) else ""
         dt = time.time() - t0
         last = summary_line(sout)
-        c, skip_reasons = junit_counts(junit)
+        c, skip_reasons = phase_counts(phases)
+        if not c:
+            c, skip_reasons = junit_counts(junit)   # no phase reports (plugin not loaded)
         if not c:
             c = counts(last)   # no report (timeout, crash before the session finished)
         if not last:
