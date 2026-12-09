@@ -22,9 +22,11 @@
   // exported scripts fit the same tau2 mode as the app (never a local Fisher-scoring start).
   function remlFitter(p) {
     p('# Select REML independently from the data, never from the embedded app values.');
-    p('# Orthogonal residual contrasts remove the intercept; their covariance has');
-    p('# eigenvalues lambda+t and squared effects z2. Compare boundary and interior');
-    p('# modes using adaptive score/likelihood bounds, not a fixed grid or one root.');
+    p('# The REML terms use P = diag(w) - w w\'/W, w = 1/(v+t), written as sums of');
+    p('# non-negative pairwise terms, so variances many decades apart keep their');
+    p('# relative precision (no eigenvalues, no difference of large sums). Compare');
+    p('# boundary and interior modes using adaptive score/likelihood bounds, not a');
+    p('# fixed grid or one root.');
     p('reml_tau <- function(y, v) {');
     p('  k <- length(y)');
     p('  stopifnot(length(v) == k, all(is.finite(y)), all(is.finite(v)), all(v > 0))');
@@ -36,18 +38,21 @@
     p('  if (upper == 0) return(0)');
     p('  if (k == 2L) return(unscale(max(0, ((y[1]-y[2])^2-sum(v))/2)))');
     p('  if (all(v == v[1])) return(unscale(max(0, upper/(k-1)-v[1])))');
-    p('  H <- qr.Q(qr(matrix(1, k, 1)), complete = TRUE)[, -1, drop = FALSE]');
-    p('  eig <- eigen(crossprod(H, v*H), symmetric = TRUE)');
-    p('  lambda <- eig$values; z2 <- drop(crossprod(eig$vectors, crossprod(H, y)))^2');
-    p('  if (any(lambda <= 0)) stop("REML contrast covariance exceeds numerical precision")');
-    p('  upper <- sum(z2) # Each score term is negative for t >= upper.');
+    p('  dy <- outer(y, y, "-")');
+    p('  others <- function(x) { s <- c(0, cumsum(x)); r <- rev(c(0, cumsum(rev(x)))); s[seq_len(k)] + r[-1L] }');
+    p('  # upper = y\'(I-11\'/k)y: the score y\'P^2y-tr(P) is negative for t >= upper.');
     p('  evaluations <- 0L; eps <- 64*.Machine$double.eps*(k+1)');
     p('  at <- function(t) {');
     p('    evaluations <<- evaluations + 1L');
     p('    if (evaluations > 100000L) stop("REML global likelihood search did not resolve")');
-    p('    d <- lambda+t; A <- sum(z2/d^2); B <- sum(1/d)');
-    p('    ans <- list(t=t, ll=-sum(log(d)+z2/d)/2, A=A, B=B, s=(A-B)/2,');
-    p('                C=sum(z2/d^3), D=sum(1/d^2))');
+    p('    d <- v+t; w <- 1/d; W <- sum(w); w2 <- w*w');
+    p('    u <- w*drop(dy %*% w)/W; du <- outer(u, u, "-"); ww <- outer(w, w)  # u = Py');
+    p('    A <- sum(u*u); B <- sum(w*others(w))/W  # y\'P^2y and tr(P)');
+    p('    C <- sum(ww*du*du)/(2*W)  # y\'P^3y');
+    p('    D <- (sum(w2*others(w)^2) + sum(w2*others(w2)))/(W*W)  # tr(P^2)');
+    p('    Q <- sum(ww*dy*dy)/(2*W)  # y\'Py');
+    p('    # log det of the contrast covariance = sum(log(d)) + log(W) - log(k).');
+    p('    ans <- list(t=t, ll=-(sum(log(d)) + log(W) - log(k) + Q)/2, A=A, B=B, s=(A-B)/2, C=C, D=D)');
     p('    if (any(!is.finite(unlist(ans)))) stop("REML search exceeds numerical precision")');
     p('    ans');
     p('  }');
@@ -81,7 +86,7 @@
     p('    riseA <- width*max(0, sHi); riseB <- width*max(0, -sLo)');
     p('    bound <- min(a$ll+riseA+eps*(abs(a$ll)+riseA), b$ll+riseB+eps*(abs(b$ll)+riseB))');
     p('    if (bound <= best$ll + 1e-11 + eps*max(k, abs(best$ll))) next');
-    p('    floor <- min(lambda)');
+    p('    floor <- min(v) # every contrast eigenvalue is at least min(v) (interlacing)');
     p('    mid <- if (b$t+floor > 4*(a$t+floor)) sqrt(a$t+floor)*sqrt(b$t+floor)-floor else a$t+width/2');
     p('    if (mid <= a$t || mid >= b$t) next');
     p('    m <- at(mid); stack <- c(stack, list(list(a, m), list(m, b)))');
