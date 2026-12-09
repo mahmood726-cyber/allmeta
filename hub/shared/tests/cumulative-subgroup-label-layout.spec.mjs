@@ -19,7 +19,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const APP = '/cumulative-subgroup/index.html';
+const APP = 'https://mahmood726-cyber.github.io/allmeta/cumulative-subgroup/index.html';
 
 function fixtureCsv(k) {
   const rows = [];

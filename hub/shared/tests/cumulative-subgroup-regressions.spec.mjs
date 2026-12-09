@@ -16,7 +16,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const APP = '/cumulative-subgroup/index.html';
+const APP = 'https://mahmood726-cyber.github.io/allmeta/cumulative-subgroup/index.html';
 
 async function ready(page) {
   await page.goto(APP, { waitUntil: 'load' });

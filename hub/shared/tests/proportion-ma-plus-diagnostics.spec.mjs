@@ -5,7 +5,7 @@ const read=p=>JSON.parse(fs.readFileSync(new URL(p,app),'utf8'));
 test('Host 3 diagnostic trace',async({page},info)=>{
  test.skip(process.env.GLMM_DIAGNOSTICS!=='1','Opt-in numerical diagnostics; not a parity gate');
  test.setTimeout(1200000);
- await page.goto('/proportion-ma/index.html');
+ await page.goto('https://mahmood726-cyber.github.io/allmeta/proportion-ma/index.html');
  const failures=new Set(read('validate/diagnostics/host3-comparison.json').failures.map(f=>f.id));
  let cases=read('validate/plus-corpus/corpus.json').filter(c=>failures.has(c.id)).sort((a,b)=>a.rows.length-b.rows.length||a.id.localeCompare(b.id));
  if(process.env.GLMM_DIAGNOSTICS_SMALL==='1')cases=cases.slice(0,3);

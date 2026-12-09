@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-const BASE = process.env.GOSH_EXACT_BASE || '/gosh/';
+const BASE = process.env.GOSH_EXACT_BASE || 'https://mahmood726-cyber.github.io/allmeta/gosh/';
 const DIR = BASE + 'validate/exact/';
 
 async function load(page) {

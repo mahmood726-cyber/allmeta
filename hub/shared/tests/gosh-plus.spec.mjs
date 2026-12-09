@@ -14,7 +14,7 @@ const root=new URL('../../../gosh/validate/',import.meta.url);
 const corpus=JSON.parse(readFileSync(new URL('plus/corpus.json',root),'utf8'));
 const refs=JSON.parse(readFileSync(new URL('plus/reference.json',root),'utf8'));
 const manifest=JSON.parse(readFileSync(new URL('MANIFEST-plus.json',root),'utf8'));
-const url=process.env.GOSH_PLUS_PAGE || '/gosh/index.html';
+const url=process.env.GOSH_PLUS_PAGE || 'https://mahmood726-cyber.github.io/allmeta/gosh/index.html';
 const fields=['with_n','without_n','with_mean','without_mean','diff_mean','with_median','without_median','diff_median','with_i2','without_i2','diff_i2'];
 async function render(page,c=corpus[0],model='DL') {
   await page.evaluate(({c,model})=>AlmGoshPlus.render(AlmGoshPlus.capture(c.te.map((x,i)=>`${x}, ${c.se[i]}, ${c.source_rows[i]}`).join('\n'),model,5000)),{c,model});

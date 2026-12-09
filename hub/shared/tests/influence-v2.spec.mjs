@@ -6,7 +6,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const PAGE = '/influence/' + (process.env.INF_PAGE || 'index.html');
+const PAGE = 'https://mahmood726-cyber.github.io/allmeta/influence/' + (process.env.INF_PAGE || 'index.html');
 const BCG_REF_MU = -0.7145323421581395; // metafor 5.2-1, dat.bcg::RR (archive reference.json)
 
 async function open(page) {

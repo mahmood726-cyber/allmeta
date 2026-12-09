@@ -5,7 +5,7 @@ import {compareBrowser,assertDocumentedContract} from '../../../proportion-ma/va
 const root=new URL('../../../',import.meta.url),base='7966530de875d22253f0557c7b447ed9d917685d';
 const read=p=>JSON.parse(readFileSync(new URL('proportion-ma/'+p,root),'utf8'));
 const corpus=read('validate/plus-corpus/corpus.json'),refs=read('validate/plus-corpus/reference-plus.json');
-const url='/proportion-ma/index.html';
+const url='https://mahmood726-cyber.github.io/allmeta/proportion-ma/index.html';
 test.setTimeout(120000);
 const state=page=>page.evaluate(()=>({src:document.getElementById('src').value,trans:document.getElementById('trans').value,tau:document.getElementById('tau-est').value,result:window._almLastPropMA(),body:document.getElementById('res-body').innerHTML,forest:document.getElementById('forest').outerHTML,het:document.getElementById('het').innerHTML,href:location.href,history:history.state}));
 for(const version of ['baseline','after'])test('original full corpus '+version,async({page})=>{

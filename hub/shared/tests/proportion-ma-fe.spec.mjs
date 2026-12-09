@@ -9,7 +9,7 @@
  * effects pool (tau2>0, se>0.28). FE must now be the fixed-effect pool.
  */
 import { test, expect } from '@playwright/test';
-const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'https://mahmood726-cyber.github.io/allmeta').replace(/\/+$/, '');
 
 test('proportion-ma FE option is the fixed-effect pool (tau2=0), not DL', async ({ page }) => {
   await page.goto(ALM_BASE_URL + '/proportion-ma/index.html', { waitUntil: 'load' });

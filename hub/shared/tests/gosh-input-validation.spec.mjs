@@ -4,7 +4,7 @@ const cases = JSON.parse(readFileSync(new URL('../../../gosh/tests/fixtures/inpu
 const good = '0.1, 0.2, A\n0.2, 0.3, B\n0.3, 0.4, C';
 
 async function seed(page) {
-  await page.goto('/gosh/index.html');
+  await page.goto('https://mahmood726-cyber.github.io/allmeta/gosh/index.html');
   await page.locator('#alm-hero-mount select').selectOption('bcg');
   await expect(page.locator('#m-n')).toHaveText('8,191');
   await expect(page.locator('#plot circle')).toHaveCount(8191);
@@ -53,7 +53,7 @@ test('GOSH reports every bad line with header/blank-line offsets and renders mes
   await expect(page.locator('#input-error img')).toHaveCount(0);
 });
 test('GOSH accepts first-line header, decimal/exponent forms and optional labels', async ({ page }) => {
-  await page.goto('/gosh/index.html');
+  await page.goto('https://mahmood726-cyber.github.io/allmeta/gosh/index.html');
   await page.locator('#src').fill('effect, SE, label\n+.1e1, 2.e-1, A\n-.2, +.3\n3., .4, C');
   await page.locator('#btn-run').click();
   await expect(page.locator('#input-error')).toHaveText('');

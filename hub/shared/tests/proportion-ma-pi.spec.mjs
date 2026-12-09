@@ -5,7 +5,7 @@
  * the CI, and within [0,1].
  */
 import { test, expect } from '@playwright/test';
-const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'https://mahmood726-cyber.github.io/allmeta').replace(/\/+$/, '');
 const BENIGN = /frame-ancestors|ERR_CONNECTION|Schwarzer/;
 
 test('proportion-ma pooled PI present, brackets pooled p, wider than CI, in [0,1]', async ({ page }) => {

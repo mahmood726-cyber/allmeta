@@ -24,7 +24,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const GOSH_URL = '/gosh/';
+const GOSH_URL = 'https://mahmood726-cyber.github.io/allmeta/gosh/';
 // Baseline injection changes only the served page; shared modules remain real.
 if (process.env.GOSH_PAGE) test.beforeEach(async ({ page }) => {
   await page.route('**/gosh/', route => route.fulfill({ path: process.env.GOSH_PAGE, contentType: 'text/html' }));

@@ -16,7 +16,7 @@ for (const [label, data, pooledText] of [
   test(`fragility page shows n/a for an undefined index: ${label}`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    await page.goto('/fragility/index.html');
+    await page.goto('https://mahmood726-cyber.github.io/allmeta/fragility/index.html');
     await page.locator('#data').fill(data);
     await page.locator('#btn-run').click();
     // rows are found by their header, not position (P33 L19 added a 'Studies / total participants' row on top)

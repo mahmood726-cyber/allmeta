@@ -1,0 +1,44 @@
+name: b1-live-browsers
+# Temporary check branch: the seven B1 tools' browser checks, pointed at the deployed allmeta site. Not for merging.
+on:
+  push:
+    branches: [claude/b1-live-browser-check]
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, webkit]
+        shard: [1, 2, 3, 4]
+    env:
+      ALM_BASE_URL: https://mahmood726-cyber.github.io/allmeta
+      LIVE_JSON: live.json
+      PLAYWRIGHT_JSON_OUTPUT_NAME: live.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: install
+        working-directory: hub/shared/tests
+        run: |
+          npm ci
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: live specs
+        working-directory: hub/shared/tests
+        run: npx playwright test -c live.config.mjs $(cat live-specs.txt) --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4 --reporter=list,json --trace off
+      - name: fragility full corpus on the live page
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        working-directory: hub/shared/tests
+        run: |
+          git clone -q --depth 1 https://github.com/mahmood726-cyber/fragility-reproducible fr
+          node frag_live.cjs fr/corpus/corpus.json fr/corpus/page_probes.json $PWD/fl.json ${{ matrix.browser }}
+          cd fr && node node/compare.cjs results/reference.json ../fl.json live-${{ matrix.browser }} --ties results/ties-fixed.json || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: live-${{ matrix.browser }}-${{ matrix.shard }}
+          path: hub/shared/tests/live.json
+      PLAYWRIGHT_JSON_OUTPUT_NAME: live.json

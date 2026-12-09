@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const url = '/mh-peto/index.html';
+const url = 'https://mahmood726-cyber.github.io/allmeta/mh-peto/index.html';
 const require = createRequire(import.meta.url);
 const reference = JSON.parse(await readFile(new URL('../../../mh-peto/validate/corpus/reference.json', import.meta.url), 'utf8'));
 const ref = id => reference.find(r => r.id === id);

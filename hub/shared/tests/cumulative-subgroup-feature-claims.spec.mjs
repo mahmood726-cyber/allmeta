@@ -12,7 +12,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const APP = '/cumulative-subgroup/index.html';
+const APP = 'https://mahmood726-cyber.github.io/allmeta/cumulative-subgroup/index.html';
 const CUM_EXPORT = ['_schema', 'view', 'k', 'mu_final', 'se_final', 'lo_final', 'hi_final', 'tau2_final', 'Q_final', 'series'];
 const CUM_SERIES = ['step', 'label', 'year', 'mu', 'se', 'lo', 'hi', 'tau2'];
 const DATA3 = 'Alpha, 0.31, 0.12, 2001, G1\nBeta, 0.12, 0.09, 2003, G2\nGamma, 0.45, 0.2, 2002, G1';

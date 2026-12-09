@@ -1,6 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {test,expect} from './validation-fixture.mjs';
-const url='/mh-peto/index.html'; // relative: resolved against the standard config's baseURL
+const url='https://mahmood726-cyber.github.io/allmeta/mh-peto/index.html'; // relative: resolved against the standard config's baseURL
 // Optional baseline injection proves these regressions fail with the old adapter.
 test.beforeEach(async({page})=>{
   if(process.env.MH_PETO_ADAPTER_UNDER_TEST) {

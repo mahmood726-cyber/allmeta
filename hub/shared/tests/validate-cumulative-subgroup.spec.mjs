@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 const root=new URL('../../../cumulative-subgroup/validate/',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('MANIFEST.json',root),'utf8'));
 const refs=JSON.parse(readFileSync(new URL('corpus/reference.json',root),'utf8'));
-const url='/cumulative-subgroup/index.html';
+const url='https://mahmood726-cyber.github.io/allmeta/cumulative-subgroup/index.html';
 // Expected failure counts are derived from the pinned reference, never from a run.
 const ALL=refs.length,ACCEPTED=refs.filter(r=>r.status==='ok').length,REFUSED=ALL-ACCEPTED;
 const CUM=refs.filter(r=>r.view==='cumulative').length,SUB=refs.filter(r=>r.view==='subgroup').length;

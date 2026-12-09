@@ -14,7 +14,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const APP = 'proportion-ma';
-const PAGE = `/${APP}/index.html`;
+const PAGE = `https://mahmood726-cyber.github.io/allmeta/${APP}/index.html`;
 const FILE_URL = new URL(`../../../${APP}/index.html`, import.meta.url).href;
 const LOCAL = /^(https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\/|file:|data:|blob:|about:)/;
 const INPUT = '#src';

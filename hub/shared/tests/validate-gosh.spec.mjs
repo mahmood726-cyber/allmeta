@@ -1,7 +1,7 @@
 import {test,expect} from './validation-fixture.mjs';
 import {readFileSync} from 'node:fs';
 const manifest=JSON.parse(readFileSync(new URL('../../../gosh/validate/MANIFEST.json',import.meta.url),'utf8'));
-const url='/gosh/index.html';
+const url='https://mahmood726-cyber.github.io/allmeta/gosh/index.html';
 test('gosh declared replay preserves input and navigation',async({page})=>{
  test.setTimeout(180000);await page.goto(url);
  await page.evaluate(async()=>{const s=__almGoshValidationSnapshot();s.axes={x:[-.5,.5],y:[10,90]};__almGoshValidationRestore(s);await alm.urlState.withoutWrites(()=>__almGoshValidationRun());});

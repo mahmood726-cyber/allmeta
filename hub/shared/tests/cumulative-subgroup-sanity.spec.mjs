@@ -13,7 +13,7 @@
  */
 import { test, expect } from '@playwright/test';
 
-const APP_URL = '/cumulative-subgroup/';
+const APP_URL = 'https://mahmood726-cyber.github.io/allmeta/cumulative-subgroup/';
 
 /**
  * Wait until all 7 alm modules have registered on window.alm

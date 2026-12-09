@@ -4,7 +4,7 @@
  * OR<1 (p=0.00115): FI = 13 event modifications, FQ = 0.0125. Surfaced in mh-peto.
  */
 import { test, expect } from '@playwright/test';
-const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'https://mahmood726-cyber.github.io/allmeta').replace(/\/+$/, '');
 const URL = ALM_BASE_URL + '/mh-peto/index.html';
 const BENIGN = /frame-ancestors|ERR_CONNECTION/;
 const STUDIES = [

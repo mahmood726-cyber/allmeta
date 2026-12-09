@@ -1,5 +1,5 @@
 import {test,expect} from './validation-fixture.mjs';
-const url='/influence/index.html';
+const url='https://mahmood726-cyber.github.io/allmeta/influence/index.html';
 test('influence full primary replay restores inputs, results and navigation',async({page})=>{
   test.setTimeout(240000);
   await page.goto(url);

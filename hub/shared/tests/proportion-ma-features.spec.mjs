@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { checkCsvAgainstPage, downloadCsv, exportEveryPlot, exportNegatives, fail } from './features-helpers.mjs';
 
-const APP = '/proportion-ma/index.html';
+const APP = 'https://mahmood726-cyber.github.io/allmeta/proportion-ma/index.html';
 
 async function load(page, trans = 'logit', tau = 'PM') {
   await page.goto(APP);

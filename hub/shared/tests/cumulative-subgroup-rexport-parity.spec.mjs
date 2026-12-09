@@ -24,7 +24,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { runR } from './_cumsub_rscript.mjs';
 
-const APP = '/cumulative-subgroup/index.html';
+const APP = 'https://mahmood726-cyber.github.io/allmeta/cumulative-subgroup/index.html';
 
 // dat.bcg, escalc(measure = "RR"), sei = sqrt(vi), grp = alloc  (17 significant digits)
 const BCG = {
