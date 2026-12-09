@@ -229,7 +229,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
           next.slice(0, -1).every(w => /\p{L}{2,}/u.test(w)) &&
           // an all-caps list continues in capitals ("PELL V"); "VAN DER LEE, Jan A" is surname-first
           (segs[0] !== segs[0].toUpperCase() || next.slice(0, -1).join(" ") === next.slice(0, -1).join(" ").toUpperCase());
-        if (words.length > 1 && initials.test(words[words.length - 1]) && nextIsAuthor) words.pop();
+        // Never cut a surname down to particles alone: in "VAN DER LEE, JAN A" the 3-capital "LEE" is the surname,
+        // not an initials group (Codex review of #752).
+        const PARTICLES = /^(?:van|von|der|den|de|del|della|di|da|das|dos|du|la|le|lo|ter|ten|op|het|al|el|bin|ibn|mac|st|saint)$/i;
+        if (words.length > 1 && initials.test(words[words.length - 1]) && nextIsAuthor &&
+            !words.slice(0, -1).every(w => PARTICLES.test(w))) words.pop();
         return words.join(" ").toLowerCase();
       }
       const toks = first.toLowerCase().match(/\p{L}{2,}/gu) || [];
