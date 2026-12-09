@@ -192,3 +192,15 @@ test('A10 review round 8: Q past the double range keeps tau2 exact; product erro
   const b=E.createEngine([1e295,2.1e295,-(1e295+2.1e295),1],[1e150,1e150,1e150,1e150],'FE').fit(15);
   near(b[0],0.25,1e-12,'est');
 });
+test('A10 review round 9: the rounding of 1/v does not survive a cancelled weighted sum',()=>{
+  // Codex: (1e16*1 + (-9e16)*(1/9)) / (1 + 1/9) is exactly 0, but fl(1/9)*(-9e16) carries an error of
+  // ~5.5 that the exact sum kept faithfully: 0.4996. Main gives 0. The weights are now 1/v as a
+  // double-double, so the result is 0 to double-double precision: 1/9 has no finite binary expansion,
+  // so what remains is ~1e-33 of the data scale (1e16), far inside the 1e-9*max(1,|x|) contract.
+  const zero=(t,s)=>{const e=E.createEngine(t,s,'FE').fit(3)[0];assert.ok(Math.abs(e)<=1e-30*Math.max(...t.map(Math.abs)),`${t}: ${e}`);};
+  zero([1e16,-9e16],[1,3]);zero([-9e16,1e16],[3,1]);
+  // Same with v = 49 (1/49 inexact): exact 0.
+  zero([1e16,-4.9e17],[1,7]);
+  const r=E.createEngine([1e15,-1e11],[1,0.01],'FE').fit(3)[0];   // exact 4.791694432942635e-6
+  assert.ok(Math.abs(r-4.791694432942635e-6)<=1e-9*4.791694432942635e-6,`${r}`);
+});
