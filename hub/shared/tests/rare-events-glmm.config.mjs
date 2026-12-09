@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 // Cross-engine run of rare-events-glmm-parity.spec.mjs (chromium, firefox, webkit).
 // The base playwright.config.mjs has a Chromium-only project; this config exists so the spec's
 // console-error filter is exercised on every engine's wording of the CSP meta warning.
@@ -22,9 +23,13 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'], launchOptions: { timeout: 300_000 } } },
   ],
   webServer: {
-    command: `npx http-server ../../.. -p ${ALM_PORT} -c-1 --silent`,
+    // Same static server as playwright.config.mjs (no undeclared npm dependency); cwd is this config's own
+    // directory so ../../../ is the repository root whichever directory Playwright is started from.
+    command: `python -m http.server ${ALM_PORT} --bind 127.0.0.1 --directory ../../../`,
     url: ALM_BASE_URL + '/rare-events-glmm/index.html',
-    cwd: '.',
+    cwd: fileURLToPath(new URL('.', import.meta.url)),
+    stdout: 'ignore',
+    stderr: 'ignore',
     reuseExistingServer: process.env.ALM_REUSE_SERVER === '1',
     timeout: 120_000,
   },
