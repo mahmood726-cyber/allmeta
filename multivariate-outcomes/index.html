@@ -214,6 +214,7 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     clearResults();
     var parsed = E.parseText($("src").value);
     if (parsed.error) { clearResults(parsed.error); return { ok: false, error: parsed.error }; }
+    var pnote = (parsed.warnings || []).map(function (w) { return '<div class="note" data-k="parse-warning">' + esc(w) + "</div>"; }).join("");
     var mode = $("wmode").value, method = $("method").value, res;
     if (mode === "sens") {
       var a = Number($("sens-from").value), b = Number($("sens-to").value), s = Number($("sens-step").value), grid = [];
@@ -222,7 +223,7 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
       var rows = E.sensitivity(parsed.outcomes, parsed.rows, grid, { method: method });
       var html = sensHtml(rows);
       if (!html) { clearResults(rows[0].fit.error); return { ok: false, error: rows[0].fit.error }; }
-      $("result").innerHTML = html;
+      $("result").innerHTML = pnote + html;
       return { ok: true, mode: mode, grid: grid, rows: rows };
     }
     var rho = mode === "common" ? Number($("rho-common").value) : null;
@@ -231,11 +232,11 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     if (mode === "riley") {
       res = E.fitRiley(data, {});
       if (!res.ok) { clearResults(res.error); return res; }
-      $("result").innerHTML = rileyHtml(res); res.mode = mode; return res;
+      $("result").innerHTML = pnote + rileyHtml(res); res.mode = mode; return res;
     }
     res = E.fit(data, { method: method });
     if (!res.ok) { clearResults(res.error); return res; }
-    $("result").innerHTML = fitHtml(res);
+    $("result").innerHTML = pnote + fitHtml(res);
     $("result").removeAttribute("data-profile");
     var token = ++profToken;
     setTimeout(function () { if (token === profToken) renderProfile(data, res); }, 30);

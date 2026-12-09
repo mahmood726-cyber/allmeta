@@ -268,10 +268,12 @@
     var p = P.p, z = Stats.qnorm(1 - (1 - level) / 2);
     var se = ev.C.map(function (r, j) { return Math.sqrt(r[j]); });
     var tau2 = Sigma.map(function (r, j) { return Math.max(r[j], 0); }), tau = tau2.map(Math.sqrt);
-    var eig = jacobiEigen(Sigma).values;
-    var scale = Math.max.apply(null, P.studies.map(function (s) { return Math.max.apply(null, s.S.map(function (r, x) { return r[x]; })); }));
-    var tol = 1e-8 * Math.max(eig[0], scale);
-    var rank = eig.filter(function (v) { return v > tol; }).length;
+    // rank and tiny-SD checks in standardised units, so they do not depend on the outcomes' units
+    var cs = extra.scales || P.names.map(function () { return 1; });
+    var eig = jacobiEigen(Sigma).values, eigS = jacobiEigen(Sigma.map(function (r, a) { return r.map(function (v, b) { return v / (cs[a] * cs[b]); }); })).values;
+    var scale = Math.max.apply(null, P.studies.map(function (s) { return Math.max.apply(null, s.S.map(function (r, x) { return r[x] / (cs[s.obs[x]] * cs[s.obs[x]]); })); }));
+    var tol = 1e-8 * Math.max(eigS[0], scale);
+    var rank = eigS.filter(function (v) { return v > tol; }).length;
     var tiny = tau.map(function (t, j) { return t <= 1e-3 * (extra.msd ? extra.msd[j] : Math.sqrt(scale)); });
     var rho = zeros(p), rhoStatus = zeros(p);
     for (var a = 0; a < p; a++) for (var b = 0; b < p; b++) {
@@ -301,14 +303,38 @@
     return x >= 0 ? 1 - y / 2 : y / 2;
   }
 
+  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length; return n % 2 ? s[(n - 1) / 2] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
+  function outcomeScales(P) {
+    return P.names.map(function (_, j) {
+      var v = []; P.studies.forEach(function (s) { var x = s.obs.indexOf(j); if (x >= 0) v.push(s.S[x][x]); });
+      var m = Math.sqrt(median(v));
+      return m > 0 && Number.isFinite(m) ? m : 1;
+    });
+  }
+  function scaleP(P, c) {
+    var out = Object.assign({}, P);
+    out.studies = P.studies.map(function (s) {
+      return { label: s.label, obs: s.obs, y: s.y.map(function (v, x) { return v / c[s.obs[x]]; }),
+        S: s.S.map(function (r, x) { return r.map(function (v, z) { return v / (c[s.obs[x]] * c[s.obs[z]]); }); }) };
+    });
+    return out;
+  }
   function fit(data, opts) {
     opts = opts || {};
     var reml = (opts.method || "REML").toUpperCase() !== "ML", level = opts.level ?? 0.95;
     var P = prepare(data);
     if (P.error) return { ok: false, error: P.error, refused: P.refused || "invalid_input", outcome: P.outcome };
     if (P.N - P.p <= 0) return { ok: false, error: "Too few observations to estimate the model.", refused: "too_few" };
-    var fs = fitSigma(P, reml);
-    if (!fs) return { ok: false, error: "The likelihood could not be evaluated at any starting value (check the within-study covariances).", refused: "no_start" };
+    // Optimise in standardised units (each outcome divided by the median within-study SD), then map back: the
+    // optimiser's tolerances are absolute, so fitting in raw units returned unconverged fits at 1e9 scale (Codex #797).
+    var c = outcomeScales(P), Ps = scaleP(P, c);
+    var fsS = fitSigma(Ps, reml);
+    if (!fsS) return { ok: false, error: "The likelihood could not be evaluated at any starting value (check the within-study covariances).", refused: "no_start" };
+    var SigO = fsS.Sigma.map(function (r, a) { return r.map(function (v, b) { return v * c[a] * c[b]; }); });
+    var evO = evaluate(P, SigO, reml, false);
+    if (!evO) return { ok: false, error: "The likelihood could not be evaluated at the estimate.", refused: "no_start" };
+    var fs = { Sigma: SigO, F: evO.F, starts: fsS.starts, msd: fsS.msd.map(function (m, j) { return m * c[j]; }), gradNorm: fsS.gradNorm, scales: c };
+    if (!(fsS.gradNorm <= 1e-3)) return { ok: false, error: "The " + (reml ? "REML" : "ML") + " fit did not converge (gradient norm " + (Number.isFinite(fsS.gradNorm) ? fsS.gradNorm.toExponential(2) : "not finite") + " in standardised units), so no estimates are reported.", refused: "not_converged" };
     var res = summarise(P, fs.Sigma, fs.F, reml, level, fs);
     var nPar = P.p + P.p * (P.p + 1) / 2;
     res.warnings = [];
@@ -476,7 +502,6 @@
     return { ok: true, method: fitRes.method, level: 0.95, cut: cut, tau: tauOut, rho: rhoOut,
       note: "95% profile-likelihood CIs (chi-square(1) cut-off 3.841 on the deviance scale), every other between-study parameter re-optimised at each value." };
   }
-  function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length; return n % 2 ? s[(n - 1) / 2] : 0.5 * (s[n / 2 - 1] + s[n / 2]); }
 
   // ---------------- Riley (2008) overall-correlation model, p outcomes ----------------
   function fitRiley(data, opts) {
@@ -568,9 +593,24 @@
       var f = lines[i].split(",").map(function (s) { return s.trim(); });
       var label = f.shift(), nums = f.map(function (s) { if (s === "" || /^na$/i.test(s)) return null; var x = Number(s); return Number.isFinite(x) ? x : "bad:" + s; });
       if (!p) {
-        // infer p: 2p + p(p-1)/2 or 2p columns
-        for (var q = 2; q <= 12; q++) if (nums.length === 2 * q || nums.length === 2 * q + q * (q - 1) / 2) { p = q; break; }
-        if (!p) return { error: "Row " + (i + 1) + " (\"" + label + "\"): cannot infer the number of outcomes from " + nums.length + " values; add an \"outcomes:\" line." };
+        // infer p: 2p + p(p-1)/2 or 2p columns. Some widths fit two layouts (14 = 7 outcomes, or 4 outcomes + 6
+        // correlations; 20 = 10, or 5 + 10). Keep the first reading unless the data rule it out, and warn (Codex #797).
+        var cand = [];
+        for (var q = 2; q <= 12; q++) if (nums.length === 2 * q || nums.length === 2 * q + q * (q - 1) / 2) cand.push(q);
+        if (!cand.length) return { error: "Row " + (i + 1) + " (\"" + label + "\"): cannot infer the number of outcomes from " + nums.length + " values; add an \"outcomes:\" line." };
+        if (cand.length > 1) {
+          var okc = cand.filter(function (q) { return !parseText(text, q).error; });
+          var pick = okc.length ? okc[0] : cand[0];
+          var desc = function (q) { return nums.length === 2 * q ? q + " outcomes (effect, variance each)" : q + " outcomes plus " + (q * (q - 1) / 2) + " within-study correlations"; };
+          var res = parseText(text, pick);
+          if (res.error) return res;
+          res.inferred = true;
+          res.warnings = (res.warnings || []).concat([okc.length > 1
+            ? "Each row has " + nums.length + " values, which fits " + cand.map(desc).join(" or ") + ". Read as " + desc(pick) + ". If that is wrong, add a first line \"outcomes: A, B, ...\" naming the outcomes."
+            : "Each row has " + nums.length + " values, which could be " + cand.map(desc).join(" or ") + "; only " + desc(pick) + " is valid for these data, so it was used. Add an \"outcomes:\" line to state it."]);
+          return res;
+        }
+        p = cand[0];
       }
       var nc = p * (p - 1) / 2;
       if (nums.length !== 2 * p && nums.length !== 2 * p + nc) return { error: "Row " + (i + 1) + " (\"" + label + "\"): expected " + (2 * p) + " values (effect, variance per outcome) or " + (2 * p + nc) + " with within-study correlations; found " + nums.length + "." };
@@ -595,7 +635,7 @@
       rows.push({ label: label, y: y, v: v, r: r });
     }
     if (!names) { names = []; for (j = 0; j < p; j++) names.push("O" + (j + 1)); }
-    return { outcomes: names, rows: rows, p: p };
+    return { outcomes: names, rows: rows, p: p, warnings: [] };
   }
 
   // ---------------- R script export ----------------
