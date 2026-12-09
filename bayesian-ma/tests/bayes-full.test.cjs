@@ -15,10 +15,12 @@ const studies=c=>c.y.map((y,i)=>({label:'S'+(i+1),est:y,se:c.se[i]}));
 function diffs(c){
   const r=c.result,j=BF.fit(studies(c),{tauPrior:c.tauPrior,muPrior:c.muPrior});
   const out=[];
-  const chk=(a,b,w)=>{b=val(b);if(b==null)return;
-    if(!Number.isFinite(b)){out.push([w,a===b?0:Infinity,a,b]);return;}
+  // R's Infinity marks a moment that does not exist: the engine must return
+  // null with a reason in notes, never a number
+  const chk=(a,b,w,o,key)=>{b=val(b);if(b==null)return;
+    if(!Number.isFinite(b)){out.push([w,a===null&&o&&o.notes&&/does not exist/.test(o.notes[key])?0:Infinity,a,b]);return;}
     out.push([w,Math.abs(a-b)/Math.max(1,Math.abs(b)),a,b]);};
-  for(const g of ['tau','mu','pred'])for(const k of Object.keys(r[g]))chk(j[g][k],r[g][k],g+'.'+k);
+  for(const g of ['tau','mu','pred'])for(const k of Object.keys(r[g]))chk(j[g][k],r[g][k],g+'.'+k,j[g],k);
   r.shrink.forEach((s,i)=>{for(const k of Object.keys(s))chk(j.shrink[i][k],s[k],'shrink'+(i+1)+'.'+k);});
   for(const k of ['bf_tau0','bf_mu0','logml'])chk(j[k],r[k],k);
   chk(j.tauCdf(val(r.tau.median)*1.5),r.cdf_tau1,'tau cdf');
@@ -45,11 +47,12 @@ test('engine matches the base-R integrate() reference to 1e-6 on every summary, 
   console.log('compared',n,'numbers; max rel diff',worst[1].toExponential(2),'at',worst[0]);
 });
 
-test('improper posteriors are refused and missing moments are reported as infinite, not as numbers',()=>{
+test('improper posteriors are refused and missing moments are null with a reason, not numbers',()=>{
   assert.throws(()=>BF.fit([{est:.1,se:.2}],{tauPrior:{type:'jeffreys'}}),/improper/i);
   // half-Cauchy, k = 2, flat mu prior: p(tau|y) ~ tau^-3, so E[tau] exists but SD(tau), SD(mu) do not
   const r=BF.fit([{est:-.6,se:.3},{est:.1,se:.45}],{tauPrior:{type:'halfcauchy',scale:.5}});
-  assert.ok(Number.isFinite(r.tau.mean));assert.equal(r.tau.sd,Infinity);assert.equal(r.mu.sd,Infinity);
+  assert.ok(Number.isFinite(r.tau.mean));assert.equal(r.tau.sd,null);assert.equal(r.mu.sd,null);
+  assert.match(r.tau.notes.sd,/does not exist/);assert.match(r.mu.notes.sd,/does not exist/);
   assert.ok(r.warnings.some(w=>/SD of mu does not exist/.test(w)));
   // proper normal effect prior restores a finite SD of mu
   assert.ok(Number.isFinite(BF.fit([{est:-.6,se:.3},{est:.1,se:.45}],{tauPrior:{type:'halfcauchy',scale:.5},muPrior:{type:'normal',mean:0,sd:2}}).mu.sd));
@@ -115,4 +118,68 @@ test('existing plug-in page still loads with the new script and keeps its conjug
   const p=h.c.__almBayesMA([{est:-.12,se:.2},{est:-.45,se:.22}],{mu0:0,tau0:1,tau2:0.01});
   let A=1,B=0;for(const [y,s] of [[-.12,.2],[-.45,.22]]){A+=1/(s*s+.01);B+=y/(s*s+.01);}
   assert.ok(Math.abs(p.post.mu-B/A)<1e-14);
+});
+
+// ---- edge cases vs tests/bayes-full-edge-reference.R (fixtures/bayes-full-edge-reference.json)
+const E=require('./fixtures/bayes-full-edge-reference.json');
+
+test('moments that do not exist (heavy tau-posterior tail) are null with a reason, matching the analytic tail argument in R',()=>{
+  const row=c=>{const j=BF.fit(studies(c),{tauPrior:c.tauPrior,muPrior:c.muPrior});
+    return {j,got:{tau_mean:j.tau.mean,tau_sd:j.tau.sd,mu_mean:j.mu.mean,mu_sd:j.mu.sd,pred_mean:j.pred.mean,pred_sd:j.pred.sd}};};
+  for(const c of E.moments){
+    const {j,got}=row(c);
+    if(Number.isFinite(c.b)){assert.equal(j.tailExponent,c.b,c.id);assert.ok(Math.abs(c.measured_slope-c.b)<1e-3,c.id+' measured slope');}
+    for(const [key,ex] of Object.entries(c.exists)){
+      const [g,m]=key.split('_');
+      if(ex)assert.ok(Number.isFinite(got[key]),c.id+' '+key+' should exist, got '+got[key]);
+      else{assert.equal(got[key],null,c.id+' '+key+' does not exist but the engine returned '+got[key]);
+        assert.match(j[g].notes[m],/does not exist/,c.id+' '+key+' reason');}
+    }
+  }
+  // the R truncated integral of |mu| grows like log T (1.23 per factor 100): divergent
+  const p=E.moments.find(c=>c.id==='k2 Jeffreys flat').truncated_abs_mu_mean;
+  for(let i=1;i<p.length;i++)assert.ok(p[i]-p[i-1]>1,'truncated E|mu| keeps growing');
+  // and the page shows a note, not a number
+  const c=E.moments.find(c=>c.id==='k2 Jeffreys flat'),r=BF.fit(studies(c),{tauPrior:c.tauPrior,muPrior:c.muPrior});
+  const html=BF.renderHTML(r,[]);
+  assert.match(html,/<th scope="row">mu \(overall effect\)<\/th><td>[^<]*<\/td><td>[^<]*<\/td><td>does not exist \[\d\]<\/td><td>does not exist \[\d\]<\/td>/);
+  assert.match(html,/<ol class="bf-notes"><li>The posterior mean of tau does not exist/);
+  assert.ok(!/Infinity/.test(html));
+});
+
+test('Bayes factors far from 1 are computed on the log scale and match base-R log-scale integrate() to 1e-6',()=>{
+  let worst=0;
+  for(const c of E.bf){
+    const j=BF.fit(studies(c),{tauPrior:c.tauPrior,muPrior:c.muPrior});
+    for(const k of ['logml','log_bf_tau0','log_bf_mu0']){
+      const d=Math.abs(j[k]-c[k])/Math.max(1,Math.abs(c[k]));worst=Math.max(worst,d);
+      assert.ok(d<=TOL,c.id+' '+k+': JS '+j[k]+' vs R '+c[k]);
+    }
+    // the BF itself is exp(log BF) where representable; never 0 for a finite log BF in range
+    if(c.log_bf_tau0>-700)assert.ok(Math.abs(Math.log(j.bf_tau0)-c.log_bf_tau0)<=TOL*Math.max(1,Math.abs(c.log_bf_tau0)),c.id+' bf_tau0 '+j.bf_tau0);
+    if(c.log_bf_mu0>-700)assert.ok(Math.abs(Math.log(j.bf_mu0)-c.log_bf_mu0)<=TOL*Math.max(1,Math.abs(c.log_bf_mu0)),c.id+' bf_mu0 '+j.bf_mu0);
+  }
+  console.log('log BF max rel diff',worst.toExponential(2));
+});
+
+test('tiny and huge Bayes factors are displayed in scientific notation from the log, never as 0 or n/a',()=>{
+  assert.equal(BF.fmtBF(Math.log(1.5e-12)),'1.500e-12');
+  assert.equal(BF.fmtBF(-787.7252783441),'7.857e-343');
+  assert.equal(BF.fmtBF(11067.82336*-1),BF.fmtBF(-11067.82336));
+  assert.match(BF.fmtBF(-11067.82336),/^\d\.\d{3}e-4807$/);
+  assert.equal(BF.fmtBF(Math.log(2.5e7)),'2.500e+7');
+  assert.equal(BF.fmtBF(Math.log(0.3792)),'0.3792');
+  assert.equal(BF.fmtBF(Math.log(9.99996e-5)),'1.000e-4');
+  for(const c of E.bf){
+    const html=BF.renderHTML(BF.fit(studies(c),{tauPrior:c.tauPrior,muPrior:c.muPrior}),[]);
+    const cell=name=>html.match(new RegExp('<th scope="row">'+name+'</th><td>([^<]*)</td>'))[1];
+    for(const [name,lb] of [['BF for tau = 0',c.log_bf_tau0],['BF for mu = 0',c.log_bf_mu0]]){
+      const shown=cell(name);
+      assert.ok(shown!=='0'&&shown!=='n/a',c.id+' '+name+' shown as '+shown);
+      const m=shown.match(/^(\d\.\d+)e([+-]\d+)$/);
+      const l10=m?Math.log10(+m[1])+(+m[2]):Math.log10(+shown);
+      assert.ok(Math.abs(l10-lb/Math.LN10)<1e-3,c.id+' '+name+' shown as '+shown+' vs log BF '+lb);
+    }
+    assert.ok(Math.abs(+cell('log BF for tau = 0')-c.log_bf_tau0)<=1e-4*Math.max(1,Math.abs(c.log_bf_tau0)));
+  }
 });

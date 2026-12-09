@@ -39,8 +39,16 @@ for (cs in fx$cases) {
   b <- tryCatch(bayesmeta(y = y, sigma = se, tau.prior = tauprior(cs$tauPrior), mu.prior = mp,
                           delta = 1e-4, epsilon = 1e-7), error = function(e) e)
   if (inherits(b, "error")) { cat(sprintf("%-40s bayesmeta error: %s\n", id, conditionMessage(b))); bad <- bad + 1; next }
-  d <- list()
-  add <- function(g, a, bm) d[[g]] <<- max(c(d[[g]], rel(val(a), bm)), na.rm = TRUE)
+  d <- list(); nonexist <- character(0); nmiss <- 0
+  # fixture "Infinity" = the moment does not exist (analytic tail argument);
+  # listed with bayesmeta's value for information, not compared.
+  # An NA from bayesmeta counts as a failure (a comparison that did not run).
+  add <- function(g, a, bm) {
+    if (identical(a, "Infinity")) { nonexist <<- c(nonexist, sprintf("%s(bayesmeta %s)", g, format(bm, digits = 6))); return() }
+    if (is.null(a)) return()
+    if (is.na(bm)) { nmiss <<- nmiss + 1; return() }
+    d[[g]] <<- max(c(d[[g]], rel(val(a), bm)), na.rm = TRUE)
+  }
   S <- b$summary
   q <- function(...) tryCatch(b$qposterior(...), error = function(e) NA)
   pi_ <- function(...) tryCatch(b$post.interval(...), error = function(e) c(NA, NA))
@@ -56,9 +64,10 @@ for (cs in fx$cases) {
   sm <- pi_(mu.level = 0.95, method = "shortest"); add("mu", r$mu$slower, sm[1]); add("mu", r$mu$supper, sm[2])
   add("mode", r$mu$mode, S["mode", "mu"])
   # posterior predictive ("theta" column of $summary)
-  add("pred", r$pred$median, q(theta.p = 0.5)); add("pred", r$pred$mean, S["mean", "theta"]); add("pred", r$pred$sd, S["sd", "theta"])
-  add("pred", r$pred$lower, q(theta.p = 0.025)); add("pred", r$pred$upper, q(theta.p = 0.975))
-  sp <- pi_(theta.level = 0.95, method = "shortest"); add("pred", r$pred$slower, sp[1]); add("pred", r$pred$supper, sp[2])
+  # (predict = TRUE: without it bayesmeta's theta quantiles are not the predictive)
+  add("pred", r$pred$median, q(theta.p = 0.5, predict = TRUE)); add("pred", r$pred$mean, S["mean", "theta"]); add("pred", r$pred$sd, S["sd", "theta"])
+  add("pred", r$pred$lower, q(theta.p = 0.025, predict = TRUE)); add("pred", r$pred$upper, q(theta.p = 0.975, predict = TRUE))
+  sp <- pi_(theta.level = 0.95, method = "shortest", predict = TRUE); add("pred", r$pred$slower, sp[1]); add("pred", r$pred$supper, sp[2])
   add("mode", r$pred$mode, S["mode", "theta"])
   # shrinkage ($theta: rows y, sigma, mode, median, mean, sd, 95% lower, 95% upper)
   for (i in seq_along(r$shrink)) {
@@ -73,8 +82,10 @@ for (cs in fx$cases) {
   if (!is.null(r$bf_mu0)) add("bf", r$bf_mu0, BF["actual", "mu=0"])
   if (!is.null(r$logml)) add("bf", r$logml, log(b$marginal.likelihood))
   fails <- names(d)[!is.na(unlist(d)) & unlist(d) > TOL[names(d)]]
+  if (nmiss) fails <- c(fails, paste(nmiss, "NA from bayesmeta"))
   bad <- bad + length(fails)
-  cat(sprintf("%-40s %s%s\n", id, paste(sprintf("%s=%.1e", names(d), unlist(d)), collapse = " "),
+  cat(sprintf("%-40s %s%s%s\n", id, paste(sprintf("%s=%.1e", names(d), unlist(d)), collapse = " "),
+              if (length(nonexist)) paste("  does-not-exist:", paste(nonexist, collapse = ",")) else "",
               if (length(fails)) paste("  FAIL:", paste(fails, collapse = ",")) else ""))
 }
 cat(if (bad) paste(bad, "difference(s) above tolerance\n") else "all within tolerance\n")

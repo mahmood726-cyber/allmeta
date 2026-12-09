@@ -37,8 +37,12 @@ conventional) with a flat or normal prior on the overall effect mu. It reports
 the marginal posteriors of tau and mu and the posterior predictive for a new
 study (mode, median, mean, SD, equal-tailed and shortest credible intervals),
 shrinkage estimates for each study, and Bayes factors for tau = 0 and mu = 0
-(proper priors only). Moments that do not exist (heavy-tailed posteriors) are
-shown as infinite and improper posteriors are refused. The plug-in result in the
+(proper priors only), computed on the log scale (log BF is shown too; BFs
+below 1e-4 or above 1e4 are printed in scientific notation, also beyond the
+double range). Whether a posterior mean or SD exists is decided analytically
+from the tau prior's tail and k (p(tau | y) ~ tau^-b); one that does not exist
+is shown as "does not exist" with the reason (the engine returns null), never as
+a number from a truncated integral. Improper posteriors are refused. The plug-in result in the
 main panel is unchanged. Engine: `bayes-full.js` (Gauss-Legendre quadrature in
 log tau).
 
@@ -49,3 +53,7 @@ k = 3, BCG and Normand 1999; 9 tau priors; flat and normal mu priors).
 `tests/bayes-full.test.cjs` checks the engine against it to 1e-6 (relative to
 max(1, |R|)). `tests/bayes-full-bayesmeta-pc2.R` compares the same fixture with
 `bayesmeta::bayesmeta()` on a machine where bayesmeta is installed.
+`tests/bayes-full-edge-reference.R` (base R, webR) writes
+`tests/fixtures/bayes-full-edge-reference.json`: log Bayes factors far from 1
+integrated on the log scale, and the analytic tail exponents (checked against
+the measured log-log slope of p(tau | y)) that decide which moments exist.

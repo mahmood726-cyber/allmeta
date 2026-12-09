@@ -117,13 +117,18 @@ fit_ref <- function(y, sigma, prior, muprior) {
   tau$slower <- ts[1]; tau$supper <- ts[2]
 
   # ---- normal mixtures over tau: mean function mf(t), variance vf(t)
-  mixture <- function(mf, vf, finite2, full = TRUE) {
+  # finite1 / finite2: whether the mean / SD exist (analytic tail argument:
+  # under a flat mu prior sd(mu | tau) ~ tau / sqrt(k), so E[mu] needs b > 2,
+  # SD(mu) b > 3; the predictive likewise). A missing moment is written as
+  # "Infinity" in the fixture (= does not exist; the engine returns null).
+  mixture <- function(mf, vf, finite1, finite2, full = TRUE) {
     mpdf <- function(x) integ(function(t) dnorm(x, mf(t), sqrt(vf(t))) * dens(t), br)
     mcdf <- function(x) integ(function(t) pnorm((x - mf(t)) / sqrt(vf(t))) * dens(t), br)
-    mean <- integ(function(t) mf(t) * dens(t), br)
-    sd <- if (finite2) sqrt(integ(function(t) (vf(t) + mf(t)^2) * dens(t), br) - mean^2) else Inf
+    mean <- if (finite1) integ(function(t) mf(t) * dens(t), br) else Inf
+    ctr <- if (finite1) mean else mf(q(0.5))
+    sd <- if (finite1 && finite2) sqrt(integ(function(t) (vf(t) + mf(t)^2) * dens(t), br) - mean^2) else Inf
     sp <- sqrt(integ(function(t) pmin(vf(t), 1e300) * dens(t), c(0, q(0.5))))
-    mq <- function(p) uniroot(function(x) mcdf(x) - p, mean + c(-1, 1) * sp, extendInt = "yes", tol = 1e-12)$root
+    mq <- function(p) uniroot(function(x) mcdf(x) - p, ctr + c(-1, 1) * sp, extendInt = "yes", tol = 1e-12)$root
     lo <- mq(0.025); hi <- mq(0.975)
     md <- NA; sh <- c(NA, NA)
     if (full) {
@@ -133,11 +138,11 @@ fit_ref <- function(y, sigma, prior, muprior) {
     list(mode = md, median = mq(0.5), mean = mean, sd = sd, lower = lo, upper = hi,
          slower = sh[1], supper = sh[2], pdf = mpdf)
   }
-  mu <- mixture(function(t) cond(t)$m, function(t) cond(t)$s2, flat == FALSE || b > 3)
-  pred <- mixture(function(t) cond(t)$m, function(t) cond(t)$s2 + t^2, b > 3)
+  mu <- mixture(function(t) cond(t)$m, function(t) cond(t)$s2, flat == FALSE || b > 2, flat == FALSE || b > 3)
+  pred <- mixture(function(t) cond(t)$m, function(t) cond(t)$s2 + t^2, b > 2, b > 3)
   shr <- lapply(seq_len(k), function(i) {
     mixture(function(t) { cc <- cond(t); (y[i] * t^2 + cc$m * v[i]) / (v[i] + t^2) },
-            function(t) { cc <- cond(t); v[i] * t^2 / (v[i] + t^2) + (v[i] / (v[i] + t^2))^2 * cc$s2 }, TRUE, k <= 3)
+            function(t) { cc <- cond(t); v[i] * t^2 / (v[i] + t^2) + (v[i] / (v[i] + t^2))^2 * cc$s2 }, TRUE, TRUE, k <= 3)
   })
   # Bayes factors (H0 / H1) and marginal likelihood (proper priors only)
   bf_tau <- NA; bf_mu <- NA; logml <- NA
@@ -203,7 +208,7 @@ for (dn in names(datasets)) {
       muPrior = if (is.null(mp)) list(type = "flat") else list(type = "normal", mean = mp$mean, sd = mp$sd),
       result = r)
     cat(dn, pr$type, if (is.null(mp)) "flat" else "normal",
-        if (!is.null(r$error)) paste("ERROR", r$error) else sprintf("mu=%.6f tau=%.6f", r$mu$mean, r$tau$median),
+        if (!is.null(r$error)) paste("ERROR", r$error) else sprintf("mu=%.6f tau=%.6f", r$mu$median, r$tau$median),
         sprintf("%.1fs", as.numeric(Sys.time() - t0, units = "secs")), "\n")
   }
 }
