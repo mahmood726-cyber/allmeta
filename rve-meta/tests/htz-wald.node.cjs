@@ -61,6 +61,8 @@ for (const cs of REF.cases) {
       close(r.naiveF.F, t.F_naive, `${L} F_naive`);
       assert.equal(r.naiveF.df2, t.df2_naive);
       close(r.naiveF.p, t.p_naive, `${L} p_naive`, 'abs');
+      assert.equal(r.naiveFp.df2, t.df2_naivep);
+      close(r.naiveFp.p, t.p_naivep, `${L} p_naivep`, 'abs');
       close(r.chisq.p, t.p_chisq, `${L} p_chisq`, 'abs');
     }
   });
@@ -126,9 +128,35 @@ test('units: rescaling yi by s and vi by s^2 leaves Q, eta, F, df and p unchange
         const r = Wald.waldTest(rows, fit, t.C), r0 = ref[i], L = `${cs.name} test ${i} scale ${s}`;
         for (const [a, b, what] of [[r.Q, r0.Q, 'Q'], [r.eta, r0.eta, 'eta'], [r.HTZ.F, r0.HTZ.F, 'F_HTZ'], [r.HTZ.df2, r0.HTZ.df2, 'df2_HTZ']])
           assert.ok(Math.abs(a - b) <= 1e-8 * Math.max(1, Math.abs(b)), `${L} ${what}: ${a} vs ${b}`);
-        for (const [a, b, what] of [[r.HTZ.p, r0.HTZ.p, 'p_HTZ'], [r.naiveF.p, r0.naiveF.p, 'p_naive'], [r.chisq.p, r0.chisq.p, 'p_chisq']])
+        for (const [a, b, what] of [[r.HTZ.p, r0.HTZ.p, 'p_HTZ'], [r.naiveF.p, r0.naiveF.p, 'p_naive'], [r.naiveFp.p, r0.naiveFp.p, 'p_naivep'], [r.chisq.p, r0.chisq.p, 'p_chisq']])
           assert.ok(Math.abs(a - b) <= 1e-10, `${L} ${what}: ${a} vs ${b}`);
       });
     }
   }
+});
+
+// Codex blocker on 155cbe1e: the page's "naive F" used df2 = m - p, which is clubSandwich's "Naive-Fp"; its
+// "Naive-F" uses df2 = m - 1. Expected values printed by the real clubSandwich 0.7.0 (R 4.6.0, pc2, 9 Dec 2026):
+// Wald_test(robu CORR fit of small5, vcov = "CR2", test = c("HTZ", "Naive-F", "Naive-Fp", "chi-sq")).
+test('small5: Naive-F (df m - 1) and Naive-Fp (df m - p) as clubSandwich 0.7.0 prints them', () => {
+  const cs = REF.cases.find(c => c.name === 'small5');
+  const rows = readRows(cs.csv);
+  const fit = RVE.fitCORR(rows, { rho: cs.rho });
+  const club = [
+    { F: 10.01633929595514, naiveF: { df2: 4, p: 0.0277022871071135 }, naiveFp: { df2: 2, p: 0.0907742556882910 },
+      HTZ: { F: 5.12807901214309, df2: 1.04906013886479, p: 0.287365050664569 }, chisq: 4.46641542697703e-05 },
+    { F: 51.98701839150088, naiveF: { df2: 4, p: 0.00116262664436889 }, naiveFp: { df2: 2, p: 0.0189317794231275 },
+      HTZ: { F: 7.86380433139593, df2: 0.356447484568273, p: 0.521212954714689 }, chisq: 1.36362090683105e-33 },
+  ];
+  cs.tests.forEach((t, i) => {
+    const r = Wald.waldTest(rows, fit, t.C), c = club[i], L = `small5 test ${i}`;
+    assert.ok(r.naiveF && r.naiveFp, `${L}: both naive tests reported`);
+    for (const k of ['naiveF', 'naiveFp']) {
+      assert.equal(r[k].df2, c[k].df2, `${L} ${k} df2`);
+      assert.ok(Math.abs(r[k].F - c.F) <= 1e-9 * c.F, `${L} ${k} F ${r[k].F}`);
+      assert.ok(Math.abs(r[k].p - c[k].p) <= 1e-10, `${L} ${k} p ${r[k].p} vs ${c[k].p}`);
+    }
+    assert.ok(Math.abs(r.HTZ.F - c.HTZ.F) <= 1e-8 * c.HTZ.F && Math.abs(r.HTZ.df2 - c.HTZ.df2) <= 1e-8 && Math.abs(r.HTZ.p - c.HTZ.p) <= 1e-10, `${L} HTZ`);
+    assert.ok(Math.abs(r.chisq.p - c.chisq) <= 1e-10 * Math.max(c.chisq, 1e-300) + 1e-15, `${L} chisq p`);
+  });
 });
