@@ -383,3 +383,15 @@ test('Codex 508614b5: group labels are kept as written, missing-value words incl
   const h = parse('study,est,se,group\nA,0.1,0.1,NA\nB,0.2,0.1,EU');
   assert.deepEqual(h.studies.map(s => s.group), ['NA', 'EU']);
 });
+
+test('Codex 856d86f9: a header does not hide the warning for a comma-shifted label', () => {
+  const r = parse('label,est,se,year,group\nSmith,2020,0.22,0.11\nJones,-0.31,0.14,2019,G1\nTrial,0.04,0.19,2021,G2');
+  assert.equal(r.studies.length, 3);                       // main's reading is kept
+  assert.match(r.warnings.join(' | '), /Line 2: read as est 2020, SE 0\.22, 4th field 0\.11; the estimate looks like a year\. If a comma inside an unquoted label split it, quote the label, e\.g\. "Smith, 2020"/);
+  // quoting the label is the repair and gives no warning
+  const q = parse('label,est,se,year,group\n"Smith,2020",0.22,0.11\nJones,-0.31,0.14,2019,G1\nTrial,0.04,0.19,2021,G2');
+  assert.deepEqual(compact(q.studies)[0], ['Smith,2020', 0.22, 0.11, null, null]);
+  assert.deepEqual(q.warnings, []);
+  // an ordinary headed input stays silent
+  assert.deepEqual(parse('label,est,se,year,group\nA,0.1,0.1,2015,G1\nB,0.2,0.1,2016,G2').warnings, []);
+});

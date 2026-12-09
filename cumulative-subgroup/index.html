@@ -323,6 +323,12 @@
           if (year === null && !group && parts[3] && !isNum(parts[3]) && !MISSING_RE.test(parts[3])) group = parts[3];
         }
         // Ambiguous: keep the reading, warn on the line.
+        // With a header the same shifted row still fits when it has fewer fields than the header names
+        // ("Smith,2020,0.22,0.11" under label,est,se,year,group read est 2020, SE 0.22, year 0.11 with no
+        // warning; Codex #768), so the year-like-estimate check runs there too for a row shorter than the header (a full-width row is
+        // read by its column names); the repair then is quoting.
+        if (header >= 0 && !q && Number.isFinite(est) && Number.isFinite(se) && parts.length >= 4 && parts.length < headNames.length && wholeYear(est))
+          warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+", 4th field "+parts[3]+"; the estimate looks like a year. If a comma inside an unquoted label split it, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"");
         if (header < 0 && !q && Number.isFinite(est) && Number.isFinite(se)) {
           const fourth = parts.length >= 4 ? parts[3] : "";
           // An estimate that is a whole calendar year on a row with a 4th field is flagged whatever that
