@@ -802,11 +802,32 @@
   <p>The offline validation tier checks archived native R fits and their presentation. It does not rerun the optimiser. Live fitting requires the bundled R packages.</p>
   <section id="alm-validate-plus" aria-label="Validate the extras in R"></section>
 </section>
+<!-- The same GLMM fitted in the browser, without R (glmm-browser.js); the R panel above is unchanged. -->
+<section id="alm-glmm-browser" aria-labelledby="gb-title" style="margin:1rem;padding:1rem;border:1px solid #888;overflow-x:auto">
+  <h2 id="gb-title">Binomial-normal GLMM in the browser (no R)</h2>
+  <p>The random-intercept logistic model of <code>meta::metaprop(method = "GLMM")</code> (<code>metafor::rma.glmm(measure = "PLO", method = "ML")</code>), fitted here in JavaScript. Studies with 0 or all events are kept. Maximum likelihood to convergence; standard error, Wald and likelihood-ratio heterogeneity tests, I² and the prediction interval (t, k−1 df) as metaprop reports them.</p>
+  <label for="gb-nagq">Quadrature</label>
+  <select id="gb-nagq">
+    <option value="7" selected>7-point adaptive Gauss-Hermite (nAGQ = 7, R's default)</option>
+    <option value="1">Laplace approximation (nAGQ = 1)</option>
+  </select>
+  <button type="button" id="gb-run">Fit GLMM in the browser</button>
+  <button type="button" id="gb-csv" disabled>Download CSV</button>
+  <p id="gb-status" role="status" aria-live="polite">Not fitted for the current input.</p>
+  <table>
+    <thead><tr><th scope="col">Quantity</th><th scope="col">Logit scale</th><th scope="col">Proportion</th></tr></thead>
+    <tbody id="gb-body"></tbody>
+  </table>
+  <details><summary>R code that reproduces this fit</summary><pre id="gb-rcode"></pre></details>
+</section>
 <script src="../shared/webr-runner.js"></script>
 <script src="plus-core.js"></script>
 <script src="plus-parity.js"></script>
 <script src="plus-ui.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="glmm-browser.js"></script>
+<script src="glmm-browser-ui.js"></script>
 </body>
 </html>
