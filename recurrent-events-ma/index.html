@@ -177,35 +177,16 @@
       st.dataset.state = "done";
       st.textContent = "Done: " + r.k + " of " + r.k_entered + " studies used.";
     }
-    function num(v) { return v === null || v === undefined ? "NA" : String(v); }
     function rScript() {
       if (!last) { run(); }
       if (!last) return;
-      var rows = last, L = [];
-      L.push("library(metafor)");
-      L.push("d <- data.frame(label = c(" + rows.map(function (r) { return JSON.stringify(r.label); }).join(", ") + "),");
-      ["eT", "tT", "nT", "eC", "tC", "nC", "phi"].forEach(function (f, i, a) {
-        L.push("  " + f + " = c(" + rows.map(function (r) { return num(r[f]); }).join(", ") + ")" + (i < a.length - 1 ? "," : ")"));
-      });
-      L.push("# two-stage, Poisson variance (studies with no events in both arms dropped)");
-      L.push("es <- escalc(measure = \"IRR\", x1i = eT, t1i = tT, x2i = eC, t2i = tC, data = d, drop00 = TRUE)");
-      L.push("f <- rma(yi, vi, data = es, method = \"REML\"); print(f)");
-      L.push("k <- f$k; pi_t <- c(f$beta) + c(-1, 1) * qt(0.975, k - 1) * sqrt(f$tau2 + f$se^2)");
-      L.push("print(exp(pi_t))   # predict(f) uses z, not t(k-1)");
-      L.push("# two-stage, overdispersion-corrected variance 1/eT + phi/nT + 1/eC + phi/nC (0.5 added when one arm is 0)");
-      L.push("z <- (d$eT == 0 | d$eC == 0) * 0.5; a <- d$eT + z; b <- d$eC + z");
-      L.push("vnb <- 1/a + 1/b + ifelse(is.na(d$phi), 0, d$phi/d$nT + d$phi/d$nC)");
-      L.push("keep <- !(d$eT == 0 & d$eC == 0)");
-      L.push("print(rma(log(a/d$tT) - log(b/d$tC), vnb, subset = keep, method = \"REML\"))");
-      L.push("# one-stage conditional Poisson-normal GLMM");
-      L.push("print(rma.glmm(measure = \"IRR\", model = \"CM.EL\", x1i = eT, t1i = tT, x2i = eC, t2i = tC, data = d))");
-      $("rscript").value = L.join("\n");
+      $("rscript").value = A.rScript(last);     // shared/recurrent-events-ma.js
       $("rscript-wrap").hidden = false;
     }
     $("btn-run").addEventListener("click", run);
     $("btn-example").addEventListener("click", function () { $("src").value = EXAMPLE; run(); });
     $("btn-rscript").addEventListener("click", rScript);
-    $("src").addEventListener("input", function () { clear(); $("status").dataset.state = "idle"; $("status").textContent = "Input changed: press Run."; });
+    $("src").addEventListener("input", function () { last = null; clear(); $("status").dataset.state = "idle"; $("status").textContent = "Input changed: press Run."; });
     $("src").value = EXAMPLE;
     run();
     document.documentElement.dataset.ready = "1";

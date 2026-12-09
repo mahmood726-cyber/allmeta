@@ -216,11 +216,21 @@
       var eta = mu + off, p = plogis(eta);
       return { ll: ldbinomLogit(x, m, eta), d1: x - m * p, d2: -m * p * (1 - p) };
     }
-    var z = 0;
-    for (var it = 0; it < 100; it++) {       // mode of g(z) = log f(x | mu + tau z) + log phi(z)
+    // mode of the concave g(z) = log f(x | mu + tau z) + log phi(z): g' is decreasing, so Newton on g' is kept inside
+    // a bracket of its root (bisection when a step leaves it). Plain Newton oscillated for large tau and the last
+    // iterate was used (Codex #795); an unconverged search is reported, never used.
+    var z = 0, zlo = -Infinity, zhi = Infinity, conv = false;
+    for (var it = 0; it < 300; it++) {
       var pz = plogis(mu + tau * z + off), g1 = tau * (x - m * pz) - z, g2 = -tau * tau * m * pz * (1 - pz) - 1;
-      var step = g1 / g2; z -= step; if (Math.abs(step) < 1e-12) break;
+      if (g1 === 0) { conv = true; break; }
+      if (g1 > 0) zlo = z; else zhi = z;
+      var zn = z - g1 / g2;
+      if (!(zn > zlo && zn < zhi)) zn = isFinite(zlo) && isFinite(zhi) ? 0.5 * (zlo + zhi) : z + (g1 > 0 ? 1 : -1) * (1 + Math.abs(z));
+      var dz = Math.abs(zn - z);
+      z = zn;
+      if (dz < 1e-12 * Math.max(1, Math.abs(z)) || zhi - zlo < 1e-12 * Math.max(1, Math.abs(z))) { conv = true; break; }
     }
+    if (!conv) return { ll: NaN, d1: NaN, d2: NaN, unconverged: true };
     var pm = plogis(mu + tau * z + off), s = 1 / Math.sqrt(tau * tau * m * pm * (1 - pm) + 1);
     var lv = new Array(GH_N), sc = new Array(GH_N), info = new Array(GH_N), mx = -Infinity;
     for (var i = 0; i < GH_N; i++) {
@@ -275,9 +285,11 @@
     for (var t = STEP; t <= TMAX + 1e-12; t += STEP) grid.push(t);
     var prof = [{ tau: 0, mu: p0.mu, ll: p0.ll }];
     grid.forEach(function (tau) { var p = profileMu(d, tau, prev); prev = p.mu; prof.push({ tau: tau, mu: p.mu, ll: p.ll }); if (p.ll > best.ll) best = { tau: tau, mu: p.mu, ll: p.ll }; });
+    if (prof.some(function (q) { return !isFinite(q.ll); })) return { ok: false, dropped00: dropped, error: "the one-stage likelihood could not be evaluated reliably (the quadrature mode search did not converge); no one-stage estimate is reported" };
     if (best.tau >= TMAX - 1e-9) return { ok: false, dropped00: dropped, error: "the between-study SD is not identified (the likelihood still rises at tau = " + TMAX + ")" };
-    if (best.tau > 0) {               // golden section on [tau - STEP, tau + STEP]
-      var a = best.tau - STEP, b = best.tau + STEP, gr = (Math.sqrt(5) - 1) / 2, mguess = best.mu;
+    {                                 // golden section on [tau - STEP, tau + STEP], also next to 0 when 0 wins the
+                                      // coarse grid: a maximum inside (0, STEP) is otherwise missed (Codex #795)
+      var a = Math.max(0, best.tau - STEP), b = best.tau + STEP, gr = (Math.sqrt(5) - 1) / 2, mguess = best.mu;
       var f = function (tt) { var p = profileMu(d, tt, mguess); return p; };
       var c1 = b - gr * (b - a), c2 = a + gr * (b - a), f1 = f(c1), f2 = f(c2);
       while (b - a > 1e-9) {
@@ -285,7 +297,8 @@
         else { a = c1; c1 = c2; f1 = f2; c2 = a + gr * (b - a); f2 = f(c2); }
       }
       var tt = 0.5 * (a + b), pf = f(tt);
-      if (pf.ll >= best.ll) best = { tau: tt, mu: pf.mu, ll: pf.ll };
+      if (!isFinite(pf.ll)) return { ok: false, dropped00: dropped, error: "the one-stage likelihood could not be evaluated reliably; no one-stage estimate is reported" };
+      if (pf.ll > best.ll) best = { tau: tt, mu: pf.mu, ll: pf.ll };
       if (p0.ll >= best.ll) best = { tau: 0, mu: p0.mu, ll: p0.ll };
     }
     // SE of mu: inverse of the observed information in (mu, tau) when tau > 0, else conditional on tau = 0
@@ -330,7 +343,8 @@
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim(); if (!line || line.charAt(0) === "#") continue;
       var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
-      if (!seen && parts.length >= 7 && parts.slice(1).every(function (s) { return !/\d/.test(s); })) { seen = true; continue; }
+      // header only when the fields are words; a row of NA / blanks is data and is refused below
+      if (!seen && parts.length >= 7 && parts.slice(1).every(function (s) { return !/\d/.test(s) && !/^(|na|n\/a|nan|null|\.|-)$/i.test(s); })) { seen = true; continue; }
       seen = true;
       if (!(parts.length === 7 || parts.length === 8 || parts.length === 11)) {
         errors.push(where + ": expected 7, 8 or 11 comma-separated fields (label, events_T, time_T, n_T, events_C, time_C, n_C [, phi [, rr, lower, upper]]), found " + parts.length); continue;
@@ -349,7 +363,35 @@
     return { rows: rows, errors: errors };
   }
 
-  var api = { analyse: analyse, validate: validate, perStudy: perStudy, pool: pool, remlTau2: remlTau2,
+  // ---------- "Verify in R" script ----------
+  // Mirrors analyse(): the overdispersion-corrected analysis takes a reported NB rate ratio and CI first, then phi,
+  // then the Poisson variance (Codex #795: the export used counts and phi only, so reported CIs were dropped).
+  function rScript(rows) {
+    var num = function (v) { return v === null || v === undefined ? "NA" : String(v); }, L = [];
+    L.push("library(metafor)");
+    L.push("d <- data.frame(label = c(" + rows.map(function (r) { return JSON.stringify(String(r.label)); }).join(", ") + "),");
+    ["eT", "tT", "nT", "eC", "tC", "nC", "phi", "rr", "lo", "hi"].forEach(function (f, i, a) {
+      L.push("  " + f + " = c(" + rows.map(function (r) { return num(r[f]); }).join(", ") + ")" + (i < a.length - 1 ? "," : ")"));
+    });
+    L.push("# two-stage, Poisson variance (studies with no events in both arms dropped)");
+    L.push("es <- escalc(measure = \"IRR\", x1i = eT, t1i = tT, x2i = eC, t2i = tC, data = d, drop00 = TRUE)");
+    L.push("f <- rma(yi, vi, data = es, method = \"REML\"); print(f)");
+    L.push("k <- f$k; pi_t <- c(f$beta) + c(-1, 1) * qt(0.975, k - 1) * sqrt(f$tau2 + f$se^2)");
+    L.push("print(exp(pi_t))   # predict(f) uses z, not t(k-1)");
+    L.push("# two-stage, overdispersion-corrected: a reported NB rate ratio and 95% CI if given, else");
+    L.push("# 1/eT + phi/nT + 1/eC + phi/nC, else the Poisson variance (0.5 added when one arm is 0)");
+    L.push("z <- (d$eT == 0 | d$eC == 0) * 0.5; a <- d$eT + z; b <- d$eC + z");
+    L.push("ynb <- ifelse(is.na(d$rr), log(a/d$tT) - log(b/d$tC), log(d$rr))");
+    L.push("vnb <- ifelse(!is.na(d$rr), ((log(d$hi) - log(d$lo)) / (2 * qnorm(0.975)))^2,");
+    L.push("              1/a + 1/b + ifelse(is.na(d$phi), 0, d$phi/d$nT + d$phi/d$nC))");
+    L.push("keep <- !(d$eT == 0 & d$eC == 0)");
+    L.push("print(rma(ynb, vnb, subset = keep, method = \"REML\"))");
+    L.push("# one-stage conditional Poisson-normal GLMM");
+    L.push("print(rma.glmm(measure = \"IRR\", model = \"CM.EL\", x1i = eT, t1i = tT, x2i = eC, t2i = tC, data = d))");
+    return L.join("\n");
+  }
+
+  var api = { analyse: analyse, rScript: rScript, validate: validate, perStudy: perStudy, pool: pool, remlTau2: remlTau2,
               fitCMEL: fitCMEL, parseText: parseText, qt: qt, pt: pt, _studyCMEL: studyCMEL, _cmelLL: cmelLL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmRecurrentEventsMA = api;
