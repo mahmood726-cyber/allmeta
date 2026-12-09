@@ -125,7 +125,7 @@ class HTAApp {
             'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
             const node = document.getElementById(id); if (node) node.textContent = '-';
         }
-        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body']) {
+        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body', 'result-frontier']) {
             const node = document.getElementById(id); if (node) node.textContent = '';
         }
         for (const id of ['evpi-results', 'convergence-panel']) {
@@ -774,7 +774,7 @@ class HTAApp {
         const rows = r?.frontier;
         if (!rows || rows.length < 3) { el.innerHTML = ''; return; }
         const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        const cur = this.currencyCode();
+        const cur = esc(this.currencyCode());
         const money = v => v === null ? '-' : `${cur} ${Math.round(v).toLocaleString()}`;
         const qaly = v => v === null ? '-' : v.toFixed(3);
         const status = {ND: 'non-dominated (on the frontier)', ED: 'extendedly dominated', D: 'dominated'};
