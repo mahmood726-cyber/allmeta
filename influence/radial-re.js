@@ -214,7 +214,16 @@
   function niceTicks(lo, hi) {
     const raw = (hi - lo) / 5 || Math.abs(hi) || 1, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p;
     const step = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p, out = [];
-    for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toPrecision(12));
+    if (!isFinite(lo) || !isFinite(hi) || !(step > 0) || !isFinite(step)) return out;
+    // Ticks by index, at most 12: v += step stalls when step is below one float step of v (an axis range of
+    // ~1e-16 around 1 looped forever, Codex #885). Duplicates from rounding are dropped.
+    const first = Math.ceil(lo / step - 1e-9);
+    for (let i = 0; i < 12; i++) {
+      const v = (first + i) * step;
+      if (!(v <= hi + step * 1e-9)) break;
+      const t = +v.toPrecision(12);
+      if (out[out.length - 1] !== t) out.push(t);
+    }
     return out;
   }
   function radialSvg(rad) {
@@ -311,7 +320,7 @@
     // Some loaders (restore, CSV upload, reset) set the input without an input event; the main table re-renders then.
     if (el('body') && typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (last && lastKey !== keyNow()) clear(); }).observe(el('body'), { childList: true });
   }
-  g.AlmRadialRE = { MODELS, LABELS, CONTROL, qnormR, fmtC, seqLen, radial, baujat, rCall, csv, radialSvg, baujatSvg, run, clear, last: () => last };
+  g.AlmRadialRE = { MODELS, LABELS, CONTROL, qnormR, fmtC, seqLen, niceTicks, radial, baujat, rCall, csv, radialSvg, baujatSvg, run, clear, last: () => last };
   if (typeof document !== 'undefined' && document.getElementById) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach(); }
   if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmRadialRE;
 })(typeof window !== 'undefined' ? window : globalThis);
