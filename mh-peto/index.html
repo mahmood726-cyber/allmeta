@@ -1302,7 +1302,10 @@ StudyE, 4, 600, 10, 600</textarea>
     });
     function enforceRdLogBox() {
       var rd = document.getElementById('measure').value === 'RD';
-      Array.prototype.forEach.call(document.getElementById('alm-axis-mount').querySelectorAll('input'), function (input) {
+      // No axis controls mounted (shared widget not loaded, or a DOM-less harness): nothing to disable.
+      var mount = document.getElementById('alm-axis-mount');
+      if (!mount || typeof mount.querySelectorAll !== 'function') return;
+      Array.prototype.forEach.call(mount.querySelectorAll('input'), function (input) {
         if (input.dataset.edge !== 'log') return;
         input.disabled = rd;
         if (rd && input.checked) { input.checked = false; input.dispatchEvent(new Event('change')); }
