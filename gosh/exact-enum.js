@@ -167,7 +167,14 @@
       return ((ah * bh - p) + ah * bl + al * bh) + al * bl;
     }
     function accProd(a, b) { var p = a * b; accAdd(p); accAdd(twoProdErr(a, b, p)); }
-    var sIdx = new Int32Array(MAX_K), sW = new Float64Array(MAX_K), sR = new Float64Array(MAX_K), sO = new Float64Array(MAX_K);
+    // Low part of 1/d as a double-double: 1/d = w + (1 - d*w)/d, with d*w split exactly by TwoProduct.
+    // fl(1/9) * -9e16 is off by ~5.5, which an exact sum keeps faithfully (round 9 of #751).
+    function recipLo(d, w) {
+      var p = d * w, e = twoProdErr(d, w, p), r = (1 - p) - e;
+      var lo = r / d;
+      return Number.isFinite(lo) ? lo : 0;
+    }
+    var sWl = new Float64Array(MAX_K), sIdx = new Int32Array(MAX_K), sW = new Float64Array(MAX_K), sR = new Float64Array(MAX_K), sO = new Float64Array(MAX_K);
     function gather(H, L) {
       var n = 0, bits, t;
       bits = L; while (bits) { t = bits & -bits; sIdx[n++] = 31 - Math.clz32(t); bits ^= t; }
@@ -185,17 +192,17 @@
     // underflow). The first estimate is taken about the highest-weight selected study, then refined
     // with exact residuals until the correction is below double-double precision (a far centre,
     // e.g. an excluded study at 1e60, needs several passes).
-    var ddHi = 0, ddLo = 0, sP = new Float64Array(MAX_K);
+    var ddHi = 0, ddLo = 0, sP = new Float64Array(MAX_K), sPl = new Float64Array(MAX_K);
     function ddMean(n) {
       var i, W, best = 0;
       accReset(); for (i = 0; i < n; i++) accAdd(sW[i]); W = accTotal();
       var e = Math.floor(Math.log2(W)), sc = Math.pow(2, -Math.max(-1000, Math.min(1000, e)));
       if (!(sc > 0 && Number.isFinite(sc))) sc = 1;
-      for (i = 0; i < n; i++) { sP[i] = sW[i] * sc; if (sP[i] > sP[best]) best = i; }
-      accReset(); for (i = 0; i < n; i++) accAdd(sP[i]); W = accTotal();
+      for (i = 0; i < n; i++) { sP[i] = sW[i] * sc; sPl[i] = sWl[i] * sc; if (sP[i] > sP[best]) best = i; }
+      accReset(); for (i = 0; i < n; i++) { accAdd(sP[i]); accAdd(sPl[i]); } W = accTotal();
       var piv = y[sIdx[best]];
       accReset();
-      for (i = 0; i < n; i++) { residParts(y[sIdx[i]], piv, 0); accProd(sP[i], rA); accProd(sP[i], rE); }
+      for (i = 0; i < n; i++) { residParts(y[sIdx[i]], piv, 0); accProd(sP[i], rA); accProd(sP[i], rE); accProd(sPl[i], rA + rE); }
       var m0 = accTotal() / W;
       if (Number.isFinite(m0)) { ddHi = piv + m0; var bb = ddHi - piv; ddLo = (piv - (ddHi - bb)) + (m0 - bb); }
       else {   // residuals about the pivot overflow: start from the centre c (w*yc is finite by validation)
@@ -205,7 +212,7 @@
       }
       for (var pass = 0; pass < 64; pass++) {   // refine about the residuals themselves
         accReset();
-        for (i = 0; i < n; i++) { residParts(y[sIdx[i]], ddHi, ddLo); accProd(sP[i], rA); accProd(sP[i], rE); }
+        for (i = 0; i < n; i++) { residParts(y[sIdx[i]], ddHi, ddLo); accProd(sP[i], rA); accProd(sP[i], rE); accProd(sPl[i], rA + rE); }
         var d = accTotal() / W;
         if (!Number.isFinite(d)) break;
         var t2 = ddLo + d, s2 = ddHi + t2, bv = s2 - ddHi;   // TwoSum: no ordering assumption on |ddHi|, |t2|
@@ -236,7 +243,7 @@
     }
     function robustFit(H, L) {
       var n = gather(H, L), i, j;
-      for (i = 0; i < n; i++) sW[i] = 1 / v[sIdx[i]];
+      for (i = 0; i < n; i++) { sW[i] = 1 / v[sIdx[i]]; sWl[i] = recipLo(v[sIdx[i]], sW[i]); }
       ddMean(n);
       var est = ddHi + ddLo;
       // Q = sum (r/se)^2, kept as Qs * 2^qe so that a Q past the double range still gives the
@@ -272,7 +279,10 @@
             sc = Math.pow(2, k);
             ts = Number.isFinite(Q) ? ((Q - df) * sc) / C : tauScaled(k);
           }
-          for (i = 0; i < n; i++) sW[i] = Number.isFinite(ts) ? 1 / (v[sIdx[i]] * sc + ts) : 1;
+          for (i = 0; i < n; i++) {
+            if (Number.isFinite(ts)) { var dd = v[sIdx[i]] * sc + ts; sW[i] = 1 / dd; sWl[i] = recipLo(dd, sW[i]); }
+            else { sW[i] = 1; sWl[i] = 0; }
+          }
         } else tau2 = 0;
         if (tau2 > 0) {
           ddMean(n);
