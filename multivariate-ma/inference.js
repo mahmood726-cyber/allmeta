@@ -36,7 +36,14 @@
     if (!(Number.isFinite(d) && d !== 0)) return null;
     return [[e / d / s, -b / d / s], [-c / d / s, a / d / s]];
   }
-  function quad(a, M, b) { return a[0] * (M[0][0] * b[0] + M[0][1] * b[1]) + a[1] * (M[1][0] * b[0] + M[1][1] * b[1]); }
+  // a' M b with a and b scaled to max |.| = 1 first and the scale multiplied back one factor at a time: residuals of
+  // 2e154 with variances 1e307 overflowed a[0] * a[0] before the division (Codex #810: Q Infinity, then a throw).
+  function quad(a, M, b) {
+    var sa = Math.max(Math.abs(a[0]), Math.abs(a[1])), sb = Math.max(Math.abs(b[0]), Math.abs(b[1]));
+    if (!(sa > 0) || !(sb > 0)) return sa === 0 || sb === 0 ? 0 : NaN;
+    var x = [a[0] / sa, a[1] / sa], y = [b[0] / sb, b[1] / sb];
+    return (x[0] * (M[0][0] * y[0] + M[0][1] * y[1]) + x[1] * (M[1][0] * y[0] + M[1][1] * y[1])) * sa * sb;
+  }
 
   var LEVEL_MIN = 1, LEVEL_MAX = 99.9;
   // The fit's GLS means and their covariance, re-derived from rows at the fit's G, must reproduce the fit.
@@ -86,7 +93,7 @@
     var Q = [0, 0, 0];
     for (i = 0; i < k; i++) {
       var e = [rows[i].y[0] - muFE[0], rows[i].y[1] - muFE[1]];
-      Q[0] += quad(e, W[i], e); Q[1] += e[0] * e[0] / rows[i].v[0]; Q[2] += e[1] * e[1] / rows[i].v[1];
+      Q[0] += quad(e, W[i], e); var z1 = e[0] / Math.sqrt(rows[i].v[0]), z2 = e[1] / Math.sqrt(rows[i].v[1]); Q[1] += z1 * z1; Q[2] += z2 * z2;
     }
     var df = [2 * k - 2, k - 1, k - 1];
     var het = { Q: Q, df: df, p: Q.map(function (x, j) { return mv.chisqSF(Math.max(0, x), df[j]); }),

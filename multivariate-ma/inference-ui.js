@@ -26,7 +26,9 @@
     var status = el("inf-status"); clear(); state.result = null;
     var parsed = state.parsed, f = state.fit;
     if (!parsed || !f) { status.textContent = "No fitted model (enter at least two complete studies)."; el("inf-level").removeAttribute("aria-invalid"); return; }
-    var inp = el("inf-level"), L = inp.value, r = window.AlmMvInference.compute(parsed.rows, f, L);
+    var inp = el("inf-level"), L = inp.value, r;
+    // A numerical failure inside compute must not leave the previous results on show (Codex #810): it is a refusal.
+    try { r = window.AlmMvInference.compute(parsed.rows, f, L); } catch (err) { r = { status: "refused", reason: "numerical failure (" + (err && err.message || err) + ")" }; }
     if (r.status !== "ok") { status.textContent = "Refused: " + r.reason; if (/^Confidence level/.test(r.reason)) inp.setAttribute("aria-invalid", "true"); else inp.removeAttribute("aria-invalid"); return; }
     inp.removeAttribute("aria-invalid");
     state.result = r;

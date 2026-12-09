@@ -25,7 +25,9 @@
     var status = el("est-status"), fnote = el("est-floor-note"); clear(); state.result = null; fnote.textContent = ""; fnote.hidden = true;
     var parsed = state.parsed, f = state.fit;
     if (!parsed || !f) { status.textContent = "No fitted model (enter at least two complete studies)."; el("est-level").removeAttribute("aria-invalid"); return; }
-    var inp = el("est-level"), r = window.AlmMvEstimators.compute(parsed.rows, f, inp.value);
+    var inp = el("est-level"), r;
+    // A numerical failure inside compute must not leave the previous results on show (Codex #810): it is a refusal.
+    try { r = window.AlmMvEstimators.compute(parsed.rows, f, inp.value); } catch (err) { r = { status: "refused", reason: "numerical failure (" + (err && err.message || err) + ")" }; }
     if (r.status !== "ok") { status.textContent = "Refused: " + r.reason; if (/^Confidence level/.test(r.reason)) inp.setAttribute("aria-invalid", "true"); else inp.removeAttribute("aria-invalid"); return; }
     inp.removeAttribute("aria-invalid");
     state.result = r;
