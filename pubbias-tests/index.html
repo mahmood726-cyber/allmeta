@@ -197,9 +197,53 @@
       </div>
       <div id="alm-plus-validate" aria-label="Validate the extras in R"></div>
     </section>
+    <section id="alm-selpanel" class="panel" aria-labelledby="selp-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-selpanel .selp-actions { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end; margin:0.5rem 0; }
+        #alm-selpanel button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-selpanel button.primary { background:var(--accent); color:#fff; }
+        #alm-selpanel button:focus-visible, #alm-selpanel select:focus-visible, #alm-selpanel input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-selpanel button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-selpanel table { font-size:0.8rem; }
+        #alm-selpanel th, #alm-selpanel td { white-space:nowrap; }
+        #alm-selpanel pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; }
+        #selp-warn { color:var(--warn); font-weight:600; }
+      </style>
+      <h2 id="selp-title">Selection models (metafor <code>selmodel</code>)</h2>
+      <p id="selp-note">Optional. Fits a selection model to the studies above, as <code>metafor::selmodel(rma(yi, vi, method = "ML"), type = ...)</code> with metafor&rsquo;s defaults (one-sided p-values, <code>alternative = "greater"</code>): a step function with your own p-value cut-points (1 is added as the last one), or a beta, half-normal, negative-exponential, logistic or power weight function. You get the adjusted mean &mu;, &tau;&sup2;, the selection parameters &delta; with standard errors from the Hessian, and the likelihood-ratio test against the unadjusted ML random-effects model. Matched to metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The main table&rsquo;s selection-model row is unchanged.</p>
+      <div class="selp-actions">
+        <label for="selp-type"><span>Selection model type</span>
+          <select id="selp-type" aria-describedby="selp-note">
+            <option value="stepfun" selected>Step function (stepfun)</option>
+            <option value="beta">Beta (beta)</option>
+            <option value="halfnorm">Half-normal (halfnorm)</option>
+            <option value="negexp">Negative exponential (negexp)</option>
+            <option value="logistic">Logistic (logistic)</option>
+            <option value="power">Power (power)</option>
+          </select></label>
+        <label id="selp-steps-wrap" for="selp-steps"><span>Cut-points (one-sided p-values, comma-separated)</span>
+          <input id="selp-steps" type="text" value="0.025" inputmode="decimal" autocomplete="off"></label>
+        <button type="button" id="selp-run" class="primary">Fit selection model</button>
+        <button type="button" id="selp-csv" disabled>Download selection model (CSV)</button>
+      </div>
+      <p id="selp-status" role="status" aria-live="polite">Not calculated.</p>
+      <p id="selp-warn" role="alert"></p>
+      <div style="overflow-x:auto">
+        <table aria-label="Selection model: adjusted mean and heterogeneity">
+          <thead><tr><th scope="col">Parameter</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI lower</th><th scope="col">95% CI upper</th><th scope="col">z</th><th scope="col">p-value</th></tr></thead>
+          <tbody id="selp-body"></tbody>
+        </table>
+        <table aria-label="Selection model: selection parameters delta">
+          <thead><tr><th scope="col">Selection parameter</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI lower</th><th scope="col">95% CI upper</th><th scope="col">z (H0: no selection)</th><th scope="col">p-value</th></tr></thead>
+          <tbody id="selp-delta-body"></tbody>
+        </table>
+      </div>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same fit (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
+      <pre id="selp-rcall" aria-label="R code for this selection model"></pre>
+    </section>
   </main>
   <footer>
-    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor.
+    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor. The separate <em>Selection models</em> panel is a port of <code>metafor::selmodel</code> (step function with any cut-points, beta, half-normal, negative-exponential, logistic and power) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>).
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -1166,5 +1210,6 @@
 <script src="validate/plus-compare.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="selmodel-panel.js"></script>
 </body>
 </html>

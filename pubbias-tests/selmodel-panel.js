@@ -1,0 +1,527 @@
+/* pubbias-tests/selmodel-panel.js — selection models as metafor::selmodel(rma(yi, vi, method = "ML"), type = ...).
+ *
+ * A port of metafor 4.8-0 selmodel.rma.uni for an intercept-only random-effects model with
+ * alternative = "greater" (metafor's default) and no precision measure (prec not given):
+ *   type = "stepfun" (any cut-points `steps`; 1 is appended), "beta", "halfnorm", "negexp", "logistic", "power".
+ * Likelihood (Vevea & Hedges 1995; Citkowicz & Vevea 2017; Preston et al. 2004), for study i with
+ * p_i = 1 - Phi(y_i / sqrt(v_i)) and eta_i^2 = v_i + tau^2:
+ *   l_i = log w(p_i; delta) + log phi(y_i; mu, eta_i^2) - log A_i,   A_i = E[w(p(Y); delta)], Y ~ N(mu, eta_i^2).
+ * stepfun: A_i is closed form (normal tail areas between the y-boundaries sqrt(v_i) * qnorm(1 - step)).
+ * Other types: A_i is integrated numerically (adaptive Gauss-Kronrod 21, relative error ~1e-12).
+ * Parameterisation and bounds as metafor: tau^2 = exp(theta), set to 0 below 10 * .Machine$double.eps;
+ * delta = lb + (ub - lb) / (1 + exp(-x)) with delta.min/delta.max (stepfun and halfnorm/negexp/logistic/power:
+ * 0 and 100; beta: 1e-5 and 100); p-values clamped to [pval.min, 1 - pval.min] (1e-5 for beta and power).
+ * Starting values as metafor (mu and tau^2 of the ML fit, log(tau^2 + 0.001), metafor's delta.init), plus further
+ * starts; the best optimum is kept (BFGS with an analytic gradient). Standard errors: inverse of the Hessian of
+ * -logLik in the untransformed parameters (mu, tau^2, delta), as metafor (which uses numDeriv::hessian); here it is
+ * Richardson-extrapolated central differences of the analytic gradient, with metafor's rules: tau^2 is held fixed
+ * when below min(v/10, 1e-4) (no SE), and a stepfun delta below 1e-4 is held fixed (no SE). LRT for selection: 2 (logLik - logLik of the ML model),
+ * df = number of estimated delta.
+ * Self-contained full-precision normal CDF (Cody, as R 4.5's pnorm) and quantile (Wichura AS241, as R's qnorm).
+ * Where several starting points reach different local maxima, the highest is reported, with a note (R's selmodel()
+ * starts from one point and may report a lower one).
+ * Does not change shared/selmodel.js (the main table's 3PSM row) in any way.
+ */
+(function (g) {
+  'use strict';
+
+  // ---------- normal distribution (ports of R's nmath pnorm_both and qnorm) ----------
+  const PA = [2.2352520354606839287, 161.02823106855587881, 1067.6894854603709582, 18154.981253343561249, 0.065682337918207449113];
+  const PB = [47.20258190468824187, 976.09855173777669322, 10260.932208618978205, 45507.789335026729956];
+  const PC = [0.39894151208813466764, 8.8831497943883759412, 93.506656132177855979, 597.27027639480026226, 2494.5375852903726711,
+    6848.1904505362823326, 11602.651437647350124, 9842.7148383839780218, 1.0765576773720192317e-8];
+  const PD = [22.266688044328115691, 235.38790178262499861, 1519.377599407554805, 6485.558298266760755, 18615.571640885098091,
+    34900.952721145977266, 38912.003286093271411, 19685.429676859990727];
+  const PP = [0.21589853405795699, 0.1274011611602473639, 0.022235277870649807, 0.001421619193227893466, 2.9112874951168792e-5, 0.02307344176494017303];
+  const PQ = [1.28426009614491121, 0.468238212480865118, 0.0659881378689285515, 0.00378239633202758244, 7.29751555083966205e-5];
+  const M_SQRT_32 = 5.656854249492380195206754896838, M_1_SQRT_2PI = 0.398942280401432677939946059934, M_LN_SQRT_2PI = 0.918938533204672741780329736406;
+  // Returns [lower, upper] tail probabilities of the standard normal at x.
+  function pnormBoth(x) {
+    if (Number.isNaN(x)) return [NaN, NaN];
+    const y = Math.abs(x);
+    let cum, ccum, xnum, xden, temp, xsq, del;
+    if (y <= 0.67448975) {
+      if (y > 1.1102230246251565e-16) { xsq = x * x; xnum = PA[4] * xsq; xden = xsq; for (let i = 0; i < 3; i++) { xnum = (xnum + PA[i]) * xsq; xden = (xden + PB[i]) * xsq; } } else { xnum = xden = 0; }
+      temp = x * (xnum + PA[3]) / (xden + PB[3]);
+      return [0.5 + temp, 0.5 - temp];
+    }
+    if (y <= M_SQRT_32) {
+      xnum = PC[8] * y; xden = y;
+      for (let i = 0; i < 7; i++) { xnum = (xnum + PC[i]) * y; xden = (xden + PD[i]) * y; }
+      temp = (xnum + PC[7]) / (xden + PD[7]);
+      xsq = Math.trunc(y * 16) / 16; del = (y - xsq) * (y + xsq);
+      cum = Math.exp(-xsq * xsq * 0.5) * Math.exp(-del * 0.5) * temp; ccum = 1 - cum;
+    } else if (y < 38.4674) {
+      xsq = 1 / (x * x); xnum = PP[5] * xsq; xden = xsq;
+      for (let i = 0; i < 4; i++) { xnum = (xnum + PP[i]) * xsq; xden = (xden + PQ[i]) * xsq; }
+      temp = xsq * (xnum + PP[4]) / (xden + PQ[4]); temp = (M_1_SQRT_2PI - temp) / y;
+      xsq = Math.trunc(x * 16) / 16; del = (x - xsq) * (x + xsq);
+      cum = Math.exp(-xsq * xsq * 0.5) * Math.exp(-del * 0.5) * temp; ccum = 1 - cum;
+    } else { cum = 0; ccum = 1; }
+    return x > 0 ? [ccum, cum] : [cum, ccum];
+  }
+  const pnorm = (x, lower = true) => pnormBoth(x)[lower ? 0 : 1];
+  function qnorm(p, lower = true) {
+    if (!(p >= 0 && p <= 1)) return NaN;
+    if (p === 0) return lower ? -Infinity : Infinity;
+    if (p === 1) return lower ? Infinity : -Infinity;
+    const pl = lower ? p : 0.5 - p + 0.5, pu = lower ? 0.5 - p + 0.5 : p, q = pl - 0.5;
+    let r, val;
+    if (Math.abs(q) <= 0.425) {
+      r = 0.180625 - q * q;
+      return q * (((((((r * 2509.0809287301226727 + 33430.575583588128105) * r + 67265.770927008700853) * r + 45921.953931549871457) * r + 13731.693765509461125) * r + 1971.5909503065514427) * r + 133.14166789178437745) * r + 3.387132872796366608) /
+        (((((((r * 5226.495278852545925 + 28729.085735721942674) * r + 39307.89580009271061) * r + 21213.794301586595867) * r + 5394.1960214247511077) * r + 687.1870074920579083) * r + 42.313330701600911252) * r + 1);
+    }
+    r = Math.sqrt(-Math.log(q > 0 ? pu : pl));
+    if (r <= 5) {
+      r -= 1.6;
+      val = (((((((r * 7.7454501427834140764e-4 + 0.0227238449892691845833) * r + 0.24178072517745061177) * r + 1.27045825245236838258) * r + 3.64784832476320460504) * r + 5.7694972214606914055) * r + 4.6303378461565452959) * r + 1.42343711074968357734) /
+        (((((((r * 1.05075007164441684324e-9 + 5.475938084995344946e-4) * r + 0.0151986665636164571966) * r + 0.14810397642748007459) * r + 0.68976733498510000455) * r + 1.6763848301838038494) * r + 2.05319162663775882187) * r + 1);
+    } else if (r >= 816) {
+      val = r * Math.SQRT2;
+    } else {
+      r -= 5;
+      val = (((((((r * 2.01033439929228813265e-7 + 2.71155556874348757815e-5) * r + 0.0012426609473880784386) * r + 0.026532189526576123093) * r + 0.29656057182850489123) * r + 1.7848265399172913358) * r + 5.4637849111641143699) * r + 6.6579046435011037772) /
+        (((((((r * 2.04426310338993978564e-15 + 1.4215117583164458887e-7) * r + 1.8463183175100546818e-5) * r + 7.868691311456132591e-4) * r + 0.0148753612908506148525) * r + 0.13692988092273580531) * r + 0.59983220655588793769) * r + 1);
+    }
+    return q < 0 ? -val : val;
+  }
+  const dnormLog = (y, mu, s) => { const x = (y - mu) / s; return -(M_LN_SQRT_2PI + 0.5 * x * x + Math.log(s)); };
+
+  // ---------- adaptive Gauss-Kronrod (21 points) for a vector integrand ----------
+  const XGK = [0.995657163025808080735527280689003, 0.973906528517171720077964012084452, 0.930157491355708226001207180059508,
+    0.865063366688984510732096688423493, 0.780817726586416897063717578345042, 0.679409568299024406234327365114874,
+    0.562757134668604683339000099272694, 0.433395394129247190799265943165784, 0.294392862701460198131126603103866,
+    0.148874338981631210884826001129720, 0];
+  const WGK = [0.011694638867371874278064396062192, 0.032558162307964727478818972459390, 0.054755896574351996031381300244580,
+    0.075039674810919952767043140916190, 0.093125454583697605535065465083366, 0.109387158802297641899210590325805,
+    0.123491976262065851077208043614789, 0.134709217311473325928054001771707, 0.142775938577060080797094273138717,
+    0.147739104901338491374841515972068, 0.149445554002916905664936468389821];
+  const WG = [0.066671344308688137593568809893332, 0.149451349150580593145776339657697, 0.219086362515982043995534934228163,
+    0.269266719309996355091226921569469, 0.295524224714752870173892994651338];
+  // f(x, out) adds nothing; it writes m values into out. Returns { val: [m], err } with err measured on component 0.
+  function gk21(f, a, b, m, buf) {
+    const c = 0.5 * (a + b), h = 0.5 * (b - a), rk = new Array(m).fill(0), rg = new Array(m).fill(0);
+    for (let j = 0; j < 21; j++) {
+      const node = j < 10 ? XGK[j] : (j < 20 ? -XGK[j - 10] : 0), idx = j < 10 ? j : (j < 20 ? j - 10 : 10);
+      f(c + h * node, buf);
+      const wk = WGK[idx], wg = (idx % 2 === 1) ? WG[(idx - 1) / 2] : 0;
+      for (let q = 0; q < m; q++) { rk[q] += wk * buf[q]; if (wg) rg[q] += wg * buf[q]; }
+    }
+    for (let q = 0; q < m; q++) { rk[q] *= h; rg[q] *= h; }
+    return { a, b, val: rk, err: Math.abs(rk[0] - rg[0]) };
+  }
+  function integrate(f, breaks, m, relTol) {
+    const buf = new Array(m).fill(0);
+    let panels = [];
+    for (let i = 0; i + 1 < breaks.length; i++) if (breaks[i + 1] > breaks[i]) panels.push(gk21(f, breaks[i], breaks[i + 1], m, buf));
+    for (let iter = 0; iter < 400; iter++) {
+      let tot = 0, err = 0, worst = -1, we = -1;
+      for (let i = 0; i < panels.length; i++) { tot += panels[i].val[0]; err += panels[i].err; if (panels[i].err > we) { we = panels[i].err; worst = i; } }
+      if (err <= relTol * Math.abs(tot) || err < 1e-300) break;
+      const p = panels[worst], mid = 0.5 * (p.a + p.b);
+      if (!(mid > p.a && mid < p.b)) break;
+      panels.splice(worst, 1, gk21(f, p.a, mid, m, buf), gk21(f, mid, p.b, m, buf));
+    }
+    const out = new Array(m).fill(0);
+    for (const p of panels) for (let q = 0; q < m; q++) out[q] += p.val[q];
+    out.panels = panels.map((p) => [p.a, p.b]);
+    return out;
+  }
+  // The same rule on a fixed set of panels (no adaptivity), so the result is a smooth function of the parameters.
+  function integrateFixed(f, panels, m) {
+    const buf = new Array(m).fill(0), out = new Array(m).fill(0);
+    for (const [a, b] of panels) { if (!(b > a)) continue; const r = gk21(f, a, b, m, buf); for (let q = 0; q < m; q++) out[q] += r.val[q]; }
+    return out;
+  }
+
+  // ---------- model types (metafor 4.8-0 defaults, alternative = "greater", no prec) ----------
+  const TYPES = ['stepfun', 'beta', 'halfnorm', 'negexp', 'logistic', 'power'];
+  // w(p) and dw/d delta_j for the continuous types (steps = 0, so every normalising denominator is 1).
+  const CONT = {
+    beta: { n: 2, lb: [0, 0], min: [1e-5, 1e-5], max: [100, 100], init: [1, 1], H0: [1, 1], pmin: 1e-5,
+      w: (p, d) => Math.pow(p, d[0] - 1) * Math.pow(1 - p, d[1] - 1),
+      dw: (p, d, w) => [Math.log(p) * w, Math.log1p(-p) * w] },
+    halfnorm: { n: 1, lb: [0], min: [0], max: [100], init: [1], H0: [0], pmin: 0,
+      w: (p, d) => (p <= 0 ? 1 : Math.exp(-d[0] * p * p)), dw: (p, d, w) => [p <= 0 ? 0 : -p * p * w] },
+    negexp: { n: 1, lb: [0], min: [0], max: [100], init: [1], H0: [0], pmin: 0,
+      w: (p, d) => (p <= 0 ? 1 : Math.exp(-d[0] * p)), dw: (p, d, w) => [p <= 0 ? 0 : -p * w] },
+    logistic: { n: 1, lb: [0], min: [0], max: [100], init: [1], H0: [0], pmin: 0,
+      w: (p, d) => (p <= 0 ? 1 : 2 / (1 + Math.exp(d[0] * p))), dw: (p, d, w) => [p <= 0 ? 0 : -p * w * (1 - w / 2)] },
+    power: { n: 1, lb: [0], min: [0], max: [100], init: [1], H0: [0], pmin: 1e-5,
+      w: (p, d) => (p <= 0 ? 1 : Math.pow(1 - p, d[0])), dw: (p, d, w) => [p <= 0 ? 0 : Math.log1p(-p) * w] },
+  };
+  const EPS = 2.220446049250313e-16, TAU2_ZERO = 10 * EPS;
+
+  function spec(type, stepsIn) {
+    if (!TYPES.includes(type)) throw Error('Unknown selection model type "' + type + '". Choose one of ' + TYPES.join(', ') + '.');
+    if (type !== 'stepfun') {
+      const c = CONT[type];
+      return { type, deltas: c.n, free: c.n, lb: c.lb, ub: c.lb.map(() => Infinity), min: c.min, max: c.max, init: c.init, H0: c.H0, pmin: c.pmin, cont: c,
+        maxCheck: true };
+    }
+    if (!Array.isArray(stepsIn) || !stepsIn.length) throw Error('The step function needs at least one cut-point (for example 0.025).');
+    for (const s of stepsIn) if (!(typeof s === 'number' && Number.isFinite(s))) throw Error('Cut-points must be numbers.');
+    if (stepsIn.some((s) => s < 0 || s > 1)) throw Error('Value(s) specified for steps must be between 0 and 1.');
+    let steps = [...new Set(stepsIn)].sort((a, b) => a - b);
+    if (steps[0] === 0) throw Error('Lowest steps value must be > 0.');
+    if (steps[steps.length - 1] !== 1) steps.push(1);
+    if (steps.length < 2) throw Error('The step function needs at least one cut-point below 1.');
+    const n = steps.length, init = [];
+    for (let j = 0; j < n; j++) init.push(n === 1 ? 1 : 1 + (0.8 - 1) * j / (n - 1));
+    return { type, steps, deltas: n, free: n - 1, lb: Array(n).fill(0), ub: Array(n).fill(Infinity), min: Array(n).fill(0), max: Array(n).fill(100),
+      init, H0: Array(n).fill(1), pmin: 0, maxCheck: true };
+  }
+
+  const logistic = (x, lo, hi) => lo + (hi - lo) / (1 + Math.exp(-x));
+  const logit = (d, lo, hi) => Math.log((d - lo) / (hi - d));
+
+  // ---------- the likelihood ----------
+  // Model object: yi, vi, sp (spec), p-values, interval of each p-value (stepfun).
+  function prepare(yi, vi, sp) {
+    const k = yi.length, sd = vi.map(Math.sqrt);
+    const pv = yi.map((y, i) => { let p = pnorm(y / sd[i], false); if (p < sp.pmin) p = sp.pmin; if (p > 1 - sp.pmin) p = 1 - sp.pmin; return p; });
+    const M = { yi, vi, sd, k, sp, pv };
+    if (sp.type === 'stepfun') {
+      const st = sp.steps;
+      M.grp = pv.map((p) => { for (let j = 0; j < st.length; j++) if (p <= st[j]) return j; return st.length - 1; });
+      M.counts = st.map((_, j) => M.grp.filter((x) => x === j).length);
+      // y-boundary of cut-point j for study i: qnorm(steps[j], 0, sqrt(vi), lower.tail = FALSE)
+      const zq = st.map((s) => qnorm(s, false));
+      M.bnd = sd.map((s) => zq.map((z) => s * z));
+    } else {
+      const zlo = sp.pmin > 0 ? qnorm(1 - sp.pmin, false) : null, zhi = sp.pmin > 0 ? qnorm(sp.pmin, false) : null;
+      M.cut = sd.map((s) => { const c = [-8 * s, -2 * s, 0, 2 * s, 8 * s]; if (zlo !== null) c.push(s * zlo, s * zhi); return c; });
+    }
+    return M;
+  }
+
+  // Negative log-likelihood and its gradient in (mu, tau2, delta_1..delta_n) (natural parameters).
+  // grad = null skips the gradient. Free/fixed handling is done by the caller.
+  // M.freeze: 'record' stores each study's quadrature panels (on the y scale); an array of them reuses those panels.
+  function nll(M, mu, tau2, delta, wantGrad) {
+    const { yi, vi, k, sp } = M;
+    if (tau2 < TAU2_ZERO) tau2 = 0;
+    const n = sp.deltas;
+    let f = 0;
+    const gr = wantGrad ? new Array(2 + n).fill(0) : null;
+    if (sp.type === 'stepfun') {
+      const N = sp.steps.length;
+      for (let i = 0; i < k; i++) {
+        const v = vi[i] + tau2, s = Math.sqrt(v), b = M.bnd[i];
+        // upper-tail areas U_j = P(Y > b_j) and their densities
+        let A = 0; const dA = wantGrad ? new Array(2 + n).fill(0) : null;
+        const U = new Array(N), dU = new Array(N);
+        for (let j = 0; j < N - 1; j++) {
+          const u = (b[j] - mu) / s; U[j] = pnorm(u, false);
+          if (wantGrad) { const ph = Math.exp(-0.5 * u * u) * M_1_SQRT_2PI; dU[j] = [ph / s, ph * u / (2 * v)]; }
+        }
+        // interval 1: Y > b_1 (weight 1, delta[1] fixed); interval j: b_j < Y <= b_{j-1}; interval N: Y < b_{N-1}
+        A += U[0]; if (wantGrad) { dA[0] += dU[0][0]; dA[1] += dU[0][1]; }
+        for (let j = 1; j < N; j++) {
+          let P, dPm = 0, dPt = 0;
+          if (j < N - 1) { P = U[j] - U[j - 1]; if (wantGrad) { dPm = dU[j][0] - dU[j - 1][0]; dPt = dU[j][1] - dU[j - 1][1]; } }
+          else { const u = (b[j - 1] - mu) / s; P = pnorm(u, true); if (wantGrad) { dPm = -dU[j - 1][0]; dPt = -dU[j - 1][1]; } }
+          A += delta[j] * P;
+          if (wantGrad) { dA[0] += delta[j] * dPm; dA[1] += delta[j] * dPt; dA[2 + j] += P; }
+        }
+        const r = yi[i] - mu, gj = M.grp[i];
+        f -= Math.log(gj === 0 ? 1 : delta[gj]) + dnormLog(yi[i], mu, s) - Math.log(A);
+        if (wantGrad) {
+          gr[0] -= r / v - dA[0] / A;
+          gr[1] -= 0.5 * (r * r / v - 1) / v - dA[1] / A;
+          if (gj > 0) gr[2 + gj] -= 1 / delta[gj];
+          for (let j = 1; j < N; j++) gr[2 + j] += dA[2 + j] / A;
+        }
+      }
+      return { f, g: gr };
+    }
+    const c = sp.cont, pmin = sp.pmin, m = wantGrad ? 3 + n : 1;
+    for (let i = 0; i < k; i++) {
+      const v = vi[i] + tau2, s = Math.sqrt(v), sdi = M.sd[i];
+      const fz = (z, out) => {
+        const y = mu + s * z;
+        let p = pnorm(y / sdi, false); if (p < pmin) p = pmin; if (p > 1 - pmin) p = 1 - pmin;
+        const ph = Math.exp(-0.5 * z * z) * M_1_SQRT_2PI, w = c.w(p, delta);
+        out[0] = w * ph;
+        if (m > 1) { out[1] = out[0] * z; out[2] = out[0] * (z * z - 1); const dw = c.dw(p, delta, w); for (let j = 0; j < n; j++) out[3 + j] = dw[j] * ph; }
+      };
+      let I;
+      if (Array.isArray(M.freeze)) I = integrateFixed(fz, M.freeze[i].map(([a, b]) => [(a - mu) / s, (b - mu) / s]), m);
+      else {
+        const br = [-38.5];
+        for (const y of M.cut[i]) { const z = (y - mu) / s; if (z > -38.5 && z < 38.5) br.push(z); }
+        br.push(38.5); br.sort((a, b) => a - b);
+        I = integrate(fz, br, m, M.relTol || 1e-12);
+        if (M.freeze === 'record') M.panels[i] = I.panels.map(([a, b]) => [mu + s * a, mu + s * b]);
+      }
+      const A = I[0];
+      const p = M.pv[i], w = c.w(p, delta), r = yi[i] - mu;
+      f -= Math.log(w) + dnormLog(yi[i], mu, s) - Math.log(A);
+      if (wantGrad) {
+        gr[0] -= r / v - (I[1] / s) / A;
+        gr[1] -= 0.5 * (r * r / v - 1) / v - (I[2] / (2 * v)) / A;
+        const dw = c.dw(p, delta, w);
+        for (let j = 0; j < n; j++) gr[2 + j] -= dw[j] / w - I[3 + j] / A;
+      }
+    }
+    return { f, g: gr };
+  }
+
+  // ---------- transformed parameterisation (as metafor's optimiser sees it) ----------
+  // theta = [mu, log tau2, x_1..x_free]; free deltas are those not fixed (stepfun: delta[1] = 1).
+  function freeIdx(sp) { const out = []; for (let j = sp.type === 'stepfun' ? 1 : 0; j < sp.deltas; j++) out.push(j); return out; }
+  function unpack(sp, th) {
+    const delta = sp.type === 'stepfun' ? [1].concat(Array(sp.deltas - 1).fill(0)) : Array(sp.deltas).fill(0);
+    const fi = freeIdx(sp);
+    fi.forEach((j, q) => { delta[j] = logistic(th[2 + q], sp.min[j], sp.max[j]); });
+    let tau2 = Math.exp(th[1]); if (tau2 < TAU2_ZERO) tau2 = 0;
+    return { mu: th[0], tau2, delta };
+  }
+  function objective(M, th, wantGrad) {
+    const sp = M.sp, u = unpack(sp, th), r = nll(M, u.mu, u.tau2, u.delta, wantGrad);
+    if (!wantGrad) return { f: r.f };
+    const fi = freeIdx(sp), g = [r.g[0], r.g[1] * (u.tau2 > 0 ? u.tau2 : 0)];
+    fi.forEach((j, q) => { const e = Math.exp(-th[2 + q]), s = 1 / (1 + e); g.push(r.g[2 + j] * (sp.max[j] - sp.min[j]) * s * (1 - s)); });
+    return { f: r.f, g };
+  }
+
+  // BFGS with a backtracking/expanding Armijo line search, on the bounded box |x| <= 40 (log tau2 >= -40).
+  function bfgs(fun, x0, opts) {
+    const n = x0.length, maxit = opts.maxit || 500, lo = opts.lo, hi = opts.hi;
+    const clip = (x) => x.map((v, i) => Math.min(hi[i], Math.max(lo[i], v)));
+    let x = clip(x0.slice()), r = fun(x, true);
+    if (!Number.isFinite(r.f)) return { x, f: Infinity, conv: false };
+    let H = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    let stall = 0, it;
+    for (it = 0; it < maxit; it++) {
+      const g = r.g, gn = Math.max(...g.map(Math.abs));
+      if (gn < (opts.gtol || 1e-11) * Math.max(1, Math.abs(r.f))) break;
+      let d = H.map((row) => -row.reduce((a, h, j) => a + h * g[j], 0));
+      let slope = d.reduce((a, v, i) => a + v * g[i], 0);
+      if (!(slope < 0)) { H = H.map((row, i) => row.map((_, j) => (i === j ? 1 : 0))); d = g.map((v) => -v); slope = -g.reduce((a, v) => a + v * v, 0); }
+      let t = 1, nx, nr, ok = false;
+      for (let ls = 0; ls < 40; ls++) {
+        nx = clip(x.map((v, i) => v + t * d[i]));
+        nr = fun(nx, true);
+        if (Number.isFinite(nr.f) && nr.f <= r.f + 1e-4 * t * slope) { ok = true; break; }
+        t *= 0.5;
+      }
+      if (!ok) { if (++stall > 2) break; H = H.map((row, i) => row.map((_, j) => (i === j ? 1 : 0))); continue; }
+      const s = nx.map((v, i) => v - x[i]), y = nr.g.map((v, i) => v - r.g[i]);
+      const sy = s.reduce((a, v, i) => a + v * y[i], 0);
+      const df = r.f - nr.f;
+      x = nx; r = nr;
+      if (sy > 1e-300) {
+        const Hy = H.map((row) => row.reduce((a, h, j) => a + h * y[j], 0)), yHy = y.reduce((a, v, i) => a + v * Hy[i], 0);
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) H[i][j] += ((sy + yHy) * s[i] * s[j]) / (sy * sy) - (Hy[i] * s[j] + s[i] * Hy[j]) / sy;
+      }
+      if (Math.abs(df) <= 1e-16 * Math.max(1, Math.abs(r.f))) { if (++stall > 3) break; } else stall = 0;
+    }
+    return { x, f: r.f, g: r.g, it };
+  }
+
+  // Hessian as Richardson-extrapolated central differences of the analytic gradient; step as numDeriv's genD
+  // (1e-4 |x|, or 1e-4 where |x| < sqrt(.Machine$double.eps / 7e-7)), then halved once.
+  const ZERO_TOL = Math.sqrt(EPS / 7e-7);
+  function hessianFromGrad(gf, x) {
+    const n = x.length, H = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let i = 0; i < n; i++) {
+      const h = Math.abs(1e-4 * x[i]) + (Math.abs(x[i]) < ZERO_TOL ? 1e-4 : 0), D = (hh) => { const xp = x.slice(), xm = x.slice(); xp[i] += hh; xm[i] -= hh; const a = gf(xp), b = gf(xm); return a.map((v, q) => (v - b[q]) / (2 * hh)); };
+      const d1 = D(h), d2 = D(h / 2);
+      for (let q = 0; q < n; q++) H[q][i] = (4 * d2[q] - d1[q]) / 3;
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) H[i][j] = H[j][i] = 0.5 * (H[i][j] + H[j][i]);
+    return H;
+  }
+  // chol2inv(chol(H)); null when H is not positive definite (metafor: "Error when trying to invert the Hessian").
+  function cholInv(A) {
+    const n = A.length, L = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+      let s = A[i][j]; for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+      if (i === j) { if (!(s > 0)) return null; L[i][i] = Math.sqrt(s); } else L[i][j] = s / L[j][j];
+    }
+    const Li = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let i = 0; i < n; i++) { Li[i][i] = 1 / L[i][i]; for (let j = 0; j < i; j++) { let s = 0; for (let k = j; k < i; k++) s -= L[i][k] * Li[k][j]; Li[i][j] = s / L[i][i]; } }
+    const out = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { let s = 0; for (let k = Math.max(i, j); k < n; k++) s += Li[k][i] * Li[k][j]; out[i][j] = s; }
+    return out.some((r) => r.some((v) => !Number.isFinite(v))) ? null : out;
+  }
+
+  // Random-effects ML fit (rma(yi, vi, method = "ML")): tau^2 from the audited shared/ma-core.js.
+  function mlFit(yi, vi) {
+    const core = g.AlmMaCore;
+    if (!core || typeof core.tau2ML !== 'function') throw Error('shared/ma-core.js (AlmMaCore) is not loaded.');
+    const tau2 = core.tau2ML(yi, vi);
+    let sw = 0, swy = 0; for (let i = 0; i < yi.length; i++) { const w = 1 / (vi[i] + tau2); sw += w; swy += w * yi[i]; }
+    const mu = swy / sw;
+    let ll = 0; for (let i = 0; i < yi.length; i++) ll += dnormLog(yi[i], mu, Math.sqrt(vi[i] + tau2));
+    return { mu, tau2, se: Math.sqrt(1 / sw), ll };
+  }
+
+  const Z975 = qnorm(0.975);
+  function fit(yi, vi, opts) {
+    opts = opts || {};
+    const type = opts.type || 'stepfun', sp = spec(type, type === 'stepfun' ? (opts.steps || [0.025]) : null);
+    if (!Array.isArray(yi) || !Array.isArray(vi) || yi.length !== vi.length) throw Error('Effects and variances must be arrays of equal length.');
+    for (let i = 0; i < yi.length; i++) {
+      if (!Number.isFinite(yi[i]) || !Number.isFinite(vi[i])) throw Error('Every effect and variance must be a finite number.');
+      if (!(vi[i] > 0)) throw Error('Cannot fit selection model when one or more sampling variances are non-positive.');
+    }
+    const k = yi.length;
+    if (k < 1 + 1 + sp.free) throw Error('Number of studies (k=' + k + ') is too small to fit the selection model (needs at least ' + (2 + sp.free) + ' for ' + type + ').');
+    const ml = mlFit(yi, vi), M = prepare(yi, vi, sp), warnings = [];
+    if (sp.type === 'stepfun' && M.counts.some((c) => c === 0)) warnings.push('One or more intervals do not contain any observed p-values.');
+    const fi = freeIdx(sp), nfree = fi.length;
+    const fun = (th, wg) => objective(M, th, wg);
+    const lo = [-Infinity, -40].concat(Array(nfree).fill(-40)), hi = [Infinity, 40].concat(Array(nfree).fill(40));
+    // Starting values: metafor's, then alternatives for tau^2 and the deltas.
+    const dInit = fi.map((j) => logit(sp.init[j], sp.min[j], sp.max[j]));
+    const at = (d) => fi.map((j) => logit(Math.min(Math.max(d, sp.min[j] + 1e-6), sp.max[j] - 1e-6), sp.min[j], sp.max[j]));
+    const t0 = Math.log(ml.tau2 + 0.001), tBig = Math.log(Math.max(ml.tau2, 0.01) * 4);
+    const starts = [[ml.mu, t0].concat(dInit)];
+    const alt = sp.type === 'stepfun' ? [0.25, 4] : (sp.type === 'beta' ? [0.5, 2] : [0.1, 8]);
+    for (const d of alt) starts.push([ml.mu, t0].concat(at(d)));
+    starts.push([ml.mu, tBig].concat(dInit));
+    starts.push([ml.mu, Math.log(1e-4)].concat(dInit));
+    // Every start is optimised with a looser quadrature tolerance (continuous types); the best is then polished
+    // with the full tolerance (relative 1e-12 per study).
+    let best = null; const optima = [];
+    M.relTol = 1e-8;
+    for (const s of starts) {
+      const r = bfgs(fun, s, { lo, hi, maxit: 1000, gtol: sp.cont ? 1e-7 : 1e-11 });
+      optima.push(-r.f);
+      if (Number.isFinite(r.f) && (!best || r.f < best.f)) best = r;
+    }
+    if (!best) throw Error('The selection model likelihood could not be evaluated for these studies.');
+    M.relTol = 1e-12;
+    if (sp.cont) { const r = bfgs(fun, best.x, { lo, hi, maxit: 1000 }); if (Number.isFinite(r.f)) best = r; }
+    const est = unpack(sp, best.x), ll = -best.f;
+    // Hessian of -logLik in (mu, tau2, delta) with metafor's fixing rules.
+    const vmin = Math.min(...vi), tau2tol = Math.min(vmin / 10, 1e-4);
+    const tau2Free = !(est.tau2 < tau2tol);
+    const dFree = fi.filter((j) => !(sp.type === 'stepfun' && est.delta[j] < 1e-4));
+    const hx = [est.mu].concat(tau2Free ? [est.tau2] : [], dFree.map((j) => est.delta[j]));
+    const gidx = [0].concat(tau2Free ? [1] : [], dFree.map((j) => 2 + j));
+    if (!sp.cont) M.freeze = null; else { M.freeze = 'record'; M.panels = []; nll(M, est.mu, est.tau2, est.delta, true); M.freeze = M.panels; }
+    const hg = (x) => { const d = est.delta.slice(); dFree.forEach((j, q) => { d[j] = x[(tau2Free ? 2 : 1) + q]; }); const r = nll(M, x[0], tau2Free ? x[1] : est.tau2, d, true); return gidx.map((q) => r.g[q]); };
+    let iH = null;
+    try { iH = cholInv(hessianFromGrad(hg, hx)); } catch (e) { iH = null; }
+    M.freeze = null;
+    if (!iH) warnings.push('Error when trying to invert the Hessian (standard errors not available).');
+    const se = iH ? Math.sqrt(iH[0][0]) : NaN;
+    const seTau2 = iH && tau2Free ? Math.sqrt(iH[1][1]) : NaN;
+    const seDelta = est.delta.map(() => NaN);
+    if (iH) dFree.forEach((j, q) => { const i = (tau2Free ? 2 : 1) + q; seDelta[j] = Math.sqrt(iH[i][i]); });
+    // bound check as metafor
+    if (fi.some((j) => est.delta[j] <= sp.min[j] + Math.pow(EPS, 0.25)) || (sp.maxCheck && fi.some((j) => est.delta[j] >= sp.max[j] - 100 * Math.pow(EPS, 0.25))))
+      warnings.push('One or more delta estimates are (almost) equal to their lower or upper bound. Treat results with caution.');
+    const z = est.mu / se;
+    const deltaRows = est.delta.map((d, j) => {
+      const fixed = !fi.includes(j), s = seDelta[j];
+      let l = d - Z975 * s, u = d + Z975 * s;
+      if (Number.isFinite(l)) { l = Math.max(l, sp.lb[j], sp.min[j]); u = Math.min(u, sp.ub[j], sp.max[j]); }
+      const zz = (d - sp.H0[j]) / s;
+      return { estimate: d, se: s, lower: l, upper: u, z: zz, p: 2 * pnorm(-Math.abs(zz)), fixed, interval: sp.type === 'stepfun' ? M.counts[j] : null };
+    });
+    const LRT = Math.max(0, -2 * (ml.ll - ll)), LRTdf = nfree, notes = [];
+    const lows = optima.filter((v) => Number.isFinite(v) && v < ll - 1e-3);
+    if (lows.length) notes.push('The likelihood has more than one local maximum: ' + lows.length + ' of ' + optima.length + ' starting points ended lower (logLik down to ' +
+      Math.min(...lows).toFixed(4) + '). The highest maximum is shown; selmodel() in R starts from one point and can report a lower one (compare its logLik).');
+    const res = {
+      type, steps: sp.steps || null, k, alternative: 'greater',
+      mu: est.mu, se, lower: est.mu - Z975 * se, upper: est.mu + Z975 * se, z, p: 2 * pnorm(-Math.abs(z)),
+      tau2: est.tau2, seTau2, tau2Lower: Math.max(0, est.tau2 - Z975 * seTau2), tau2Upper: est.tau2 + Z975 * seTau2,
+      delta: deltaRows, ll, ll0: ml.ll, LRT, LRTdf, LRTp: pchisq(LRT, LRTdf),
+      ml, warnings, notes, optima, rcall: rCall(type, sp.steps), intervals: M.counts || null,
+    };
+    return res;
+  }
+  // Upper tail of chi-square with df degrees of freedom (df = 1..4 here; closed forms via the normal / exponential).
+  function pchisq(x, df) {
+    if (!(x > 0)) return 1;
+    if (df === 1) return 2 * pnorm(-Math.sqrt(x));
+    if (df === 2) return Math.exp(-x / 2);
+    if (df % 2 === 0) { let s = 0, t = 1; for (let i = 0; i < df / 2; i++) { s += t; t *= x / 2 / (i + 1); } return Math.exp(-x / 2) * s; }
+    // odd df > 1: P(chi2_df > x) = P(chi2_1 > x) + sum terms
+    let s = 2 * pnorm(-Math.sqrt(x)), t = Math.sqrt(x / 2) * Math.exp(-x / 2) / Math.sqrt(Math.PI) * 2;
+    for (let i = 1; i < (df + 1) / 2; i++) { s += t; t *= x / (2 * i + 1); }
+    return s;
+  }
+  const fmtSteps = (steps) => 'c(' + steps.filter((s) => s < 1).map((s) => String(s)).join(', ') + ')';
+  function rCall(type, steps) {
+    return 'library(metafor)\nres <- rma(yi, vi, method = "ML")\nsel <- selmodel(res, type = "' + type + '"' + (type === 'stepfun' ? ', steps = ' + fmtSteps(steps) : '') + ')\nsel';
+  }
+  function parseSteps(text) {
+    const parts = String(text).split(/[\s,;]+/).filter(Boolean);
+    if (!parts.length) throw Error('Enter at least one cut-point, for example 0.025.');
+    const num = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+    return parts.map((p) => { if (!num.test(p)) throw Error('Cut-point "' + p + '" is not a number.'); return Number(p); });
+  }
+
+  // ---------- panel ----------
+  const el = (id) => (typeof document !== 'undefined' ? document.getElementById(id) : null);
+  const fmt = (v) => (Number.isFinite(v) ? Number(v).toPrecision(6) : '—');
+  const fmtP = (p) => (!Number.isFinite(p) ? '—' : p < 1e-4 ? '< 0.0001' : p.toFixed(4));
+  let last = null;
+  function clear(msg) {
+    last = null;
+    if (!el('selp-body')) return;
+    el('selp-body').innerHTML = ''; el('selp-delta-body').innerHTML = ''; el('selp-rcall').textContent = ''; el('selp-warn').textContent = '';
+    el('selp-csv').disabled = true; el('selp-status').textContent = msg || 'Not calculated for the current input.';
+  }
+  function currentRows() {
+    const E = g.__almPubBiasEngine, binary = el('format').value === 'binary';
+    const set = E.analysisSet(binary, el('src').value);
+    return { rows: set.rows, note: set.excluded.length ? ' ' + set.excluded.length + ' of ' + set.kInput + ' input studies excluded (no information on the odds ratio), as in the main table.' : '' };
+  }
+  function run() {
+    clear(el('selp-type').value === 'stepfun' ? 'Calculating…' : 'Calculating… (weight functions other than the step function are integrated numerically; with hundreds of studies this takes up to a minute)');
+    el('selp-run').disabled = true;
+    // Let the status paint before the (possibly long) fit; the button is disabled meanwhile.
+    setTimeout(() => { try { compute(); } finally { el('selp-run').disabled = false; } }, 20);
+  }
+  function compute() {
+    try {
+      const { rows, note } = currentRows(), type = el('selp-type').value;
+      const steps = type === 'stepfun' ? parseSteps(el('selp-steps').value) : null;
+      const r = fit(rows.map((x) => x.te), rows.map((x) => x.se * x.se), { type, steps });
+      const tr = (h, cells) => '<tr><th scope="row">' + h + '</th>' + cells.map((c) => '<td>' + c + '</td>').join('') + '</tr>';
+      el('selp-body').innerHTML = tr('&mu; (adjusted mean)', [fmt(r.mu), fmt(r.se), fmt(r.lower), fmt(r.upper), fmt(r.z), fmtP(r.p)]) +
+        tr('&tau;&sup2;', [fmt(r.tau2), fmt(r.seTau2), Number.isFinite(r.seTau2) ? fmt(r.tau2Lower) : '—', Number.isFinite(r.seTau2) ? fmt(r.tau2Upper) : '—', '—', '—']);
+      const lab = (j) => (type === 'stepfun' ? 'δ' + (j + 1) + ' (p ' + (j === 0 ? '≤ ' + r.steps[0] : r.steps[j - 1] + ' – ' + r.steps[j]) + '; k = ' + r.intervals[j] + ')' : (type === 'beta' ? 'δ' + (j + 1) : 'δ'));
+      el('selp-delta-body').innerHTML = r.delta.map((d, j) => tr(lab(j), d.fixed ? [fmt(d.estimate), '(fixed)', '—', '—', '—', '—'] :
+        [fmt(d.estimate), fmt(d.se), fmt(d.lower), fmt(d.upper), fmt(d.z), fmtP(d.p)])).join('');
+      el('selp-status').textContent = 'k = ' + r.k + '.' + note + ' Test for selection (LRT against the ML random-effects model): χ²(' + r.LRTdf + ') = ' + fmt(r.LRT) + ', p = ' + fmtP(r.LRTp) +
+        '. Log-likelihood ' + fmt(r.ll) + ' (unadjusted ML model ' + fmt(r.ll0) + ').';
+      el('selp-warn').textContent = (r.warnings.length ? 'Warning (as metafor): ' + r.warnings.join(' ') : '') + (r.notes.length ? (r.warnings.length ? ' ' : '') + 'Note: ' + r.notes.join(' ') : '');
+      el('selp-rcall').textContent = r.rcall;
+      last = r; el('selp-csv').disabled = false;
+    } catch (e) { clear('Not calculated: ' + e.message); }
+  }
+  function csv() {
+    if (!last) return;
+    const r = last, L = ['type,steps,parameter,estimate,se,lower,upper,z,p'], st = r.steps ? r.steps.join(' ') : '';
+    L.push([r.type, st, 'mu', r.mu, r.se, r.lower, r.upper, r.z, r.p].join(','));
+    L.push([r.type, st, 'tau2', r.tau2, r.seTau2, '', '', '', ''].join(','));
+    r.delta.forEach((d, j) => L.push([r.type, st, 'delta' + (j + 1), d.estimate, d.fixed ? '' : d.se, d.fixed ? '' : d.lower, d.fixed ? '' : d.upper, d.fixed ? '' : d.z, d.fixed ? '' : d.p].join(',')));
+    L.push([r.type, st, 'LRT', r.LRT, '', '', '', 'df=' + r.LRTdf, r.LRTp].join(','));
+    L.push([r.type, st, 'logLik', r.ll, '', '', '', '', ''].join(','));
+    const blob = new Blob([L.join('\r\n') + '\r\n'], { type: 'text/csv' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = 'selection-model.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }
+  function attach() {
+    if (!el('selp-run')) return;
+    el('selp-run').addEventListener('click', run);
+    el('selp-csv').addEventListener('click', csv);
+    const syncSteps = () => { const w = el('selp-steps-wrap'), off = el('selp-type').value !== 'stepfun'; w.hidden = off; w.style.display = off ? 'none' : ''; };
+    syncSteps();
+    el('selp-type').addEventListener('change', () => { syncSteps(); clear(); });
+    el('selp-steps').addEventListener('input', () => clear());
+    for (const id of ['src', 'format']) if (el(id)) el(id).addEventListener(id === 'src' ? 'input' : 'change', () => clear());
+    if (el('btn-run')) el('btn-run').addEventListener('click', () => clear());
+  }
+  g.AlmSelPanel = { fit, TYPES, pnorm, qnorm, rCall, parseSteps, run, clear, last: () => last, _nll: nll, _prepare: prepare, _spec: spec, _integrate: integrate };
+  if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach(); }
+  if (typeof module !== 'undefined' && module.exports) module.exports = g.AlmSelPanel;
+})(typeof window !== 'undefined' ? window : globalThis);
