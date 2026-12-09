@@ -76,7 +76,7 @@
     return 1 - Math.exp(lf) * betacf(b, a, y) / b;
   }
   // Two-sided t p-value, P(|T| > t).
-  function pT2(t, df) { if (!isFinite(t)) return 0; var den = df + t * t; return ibeta(df / 2, 0.5, df / den, t * t / den); }
+  function pT2(t, df) { if (t !== t) return NaN; if (!isFinite(t)) return 0; var den = df + t * t; return ibeta(df / 2, 0.5, df / den, t * t / den); }
   // Upper 2.5% quantile of t(df), by bisection to the last bit.
   function qt975(df) {
     var lo = 0, hi = 1;
