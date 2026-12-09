@@ -180,3 +180,43 @@ test('UI computes, shows the R call, refuses with a reason and clears stale resu
   assert.match(nodes['ce-message'].textContent, /Refused:.*ni > 4/);
   assert.equal(api.result, null);
 });
+
+// Codex blockers on db861db9: UCOR at large ni. (0.1, 1e4, UB) ran for over 12 s (the quadrature of a sharply peaked
+// integrand split to depth 40 everywhere) and (0.1, 1e9, LS) returned yi = 0 (the quadrature missed the peak).
+// Reference: tests/fixtures/ucor-large-n-reference.R (base-R power series; webR R 4.5). Each case runs in a child
+// process with a 5 s limit so a hang fails the test instead of stalling the suite.
+test('UCOR at large ni: finishes quickly and matches the R series reference', () => {
+  const ref = [
+    { ri: 0.1, ni: 10000, vtype: "UB", yi: 0.10000495209348621, vi: 9.8048680087139267e-05 },
+    { ri: 0.1, ni: 1000000000, vtype: "LS", yi: 0.10000000004950001, vi: 9.8010000096049809e-10 },
+    { ri: 0.3, ni: 5000, vtype: "UB", yi: 0.30002732211668043, vi: 0.00016573617428042309 },
+    { ri: 0.1, ni: 100000, vtype: "UB", yi: 0.10000049502092699, vi: 9.8013866647352066e-06 },
+    { ri: 0.1, ni: 1000000000, vtype: "UB", yi: 0.10000000004950001, vi: 9.8009991268688257e-10 },
+    { ri: 0.05, ni: 2000000, vtype: "UB", yi: 0.050000012468776459, vi: 4.9750411649021609e-07 },
+    { ri: -0.2, ni: 30000, vtype: "LS", yi: -0.20000320044379369, vi: 3.0720942099441289e-05 },
+    { ri: 1e-9, ni: 100000, vtype: "UB", yi: 1.0000050002125089e-09, vi: 1.0000400016086819e-05 },
+    { ri: 0, ni: 1000000, vtype: "LS", yi: 0, vi: 1.0000010000009999e-06 },
+  ];
+  const { spawnSync } = require('node:child_process');
+  const script = `
+    const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+    const ctx = {window: {}, document: {readyState: 'loading', addEventListener() {}}}; vm.createContext(ctx);
+    for (const f of ['../../shared/effect-size-accuracy.js', '../correlation-escalc.js'])
+      vm.runInContext(fs.readFileSync(path.join(${JSON.stringify(__dirname)}, f), 'utf8'), ctx);
+    const c = JSON.parse(process.argv[1]);
+    const r = ctx.window.AlmCorrEscalc.compute('UCOR', {ri: c.ri, ni: c.ni}, {vtype: c.vtype});
+    process.stdout.write(JSON.stringify({yi: r.yi, vi: r.vi}));`;
+  for (const c of ref) {
+    const t0 = Date.now();
+    const out = spawnSync(process.execPath, ['-e', script, JSON.stringify(c)], {timeout: 5000, encoding: 'utf8'});
+    const label = `UCOR ri=${c.ri} ni=${c.ni} ${c.vtype}`;
+    assert.equal(out.error, undefined, `${label}: did not finish within 5 s`);
+    assert.equal(out.status, 0, `${label}: ${out.stderr}`);
+    const got = JSON.parse(out.stdout);
+    assert.ok(Math.abs(got.yi - c.yi) <= 1e-12 * Math.abs(c.yi), `${label}: yi ${got.yi} vs R ${c.yi}`);
+    // UB vi = yi^2 - (1 - ...) cancels about log10(1/vi) digits in both R and JS: compare at 1e-6 relative.
+    const tolV = c.vtype === 'UB' ? 1e-6 : 1e-12;
+    assert.ok(Math.abs(got.vi - c.vi) <= tolV * c.vi, `${label}: vi ${got.vi} vs R ${c.vi}`);
+    assert.ok(Date.now() - t0 < 5000, label);
+  }
+});
