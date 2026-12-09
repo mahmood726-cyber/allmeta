@@ -109,6 +109,26 @@
     var Lsw = LT.sw, Lswy = LT.swy, Lswy2 = LT.swy2, Lsw2 = LT.sw2, Lcnt = LT.cnt, Lsize = LT.size;
     var Hsw = HT.sw, Hswy = HT.swy, Hswy2 = HT.swy2, Hsw2 = HT.sw2, Hcnt = HT.cnt;
     var out = new Float64Array(4);
+    // Compensated dot product (Dekker TwoProduct + Neumaier sum) over the selected
+    // studies: sum of w(j) * (y(j) - centre), taken as w*y - w*centre, with the rounding error of each product and each
+    // addition carried, so effects that cancel (1e14, -1e14, 1) still pool exactly.
+    var accS = 0, accC = 0;
+    function accAdd(x) { var t = accS + x; accC += Math.abs(accS) >= Math.abs(x) ? (accS - t) + x : (x - t) + accS; accS = t; }
+    function accProd(a, b) {
+      var p = a * b; accAdd(p);
+      if (!Number.isFinite(p) || Math.abs(a) > 1e290 || Math.abs(b) > 1e290) return;
+      var ta = 134217729 * a, ah = ta - (ta - a), al = a - ah, tb = 134217729 * b, bh = tb - (tb - b), bl = b - bh;
+      accAdd(((ah * bh - p) + ah * bl + al * bh) + al * bl);
+    }
+    function accDot(L, H, wOf, centre) {
+      var bits, t, j, u; accS = 0; accC = 0;
+      bits = L;
+      while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = wOf(j); accProd(u, y[j]); accProd(-u, centre); bits ^= t; }
+      bits = H;
+      while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = wOf(j); accProd(u, y[j]); accProd(-u, centre); bits ^= t; }
+      return accS + accC;
+    }
+    function feW(j) { return elems[j].w; }
     var slotE = null, slotI = null, bufE = null, bufI = null, fillE = null, fillI = null;
     function fitOne(H, L) {
       var sw = Hsw[H] + Lsw[L], swy = Hswy[H] + Lswy[L], swy2 = Hswy2[H] + Lswy2[L];
@@ -134,13 +154,17 @@
         while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); if (elems[j].w > wMax) { wMax = elems[j].w; centre = y[j]; } bits ^= t; }
         bits = H;
         while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); if (elems[j].w > wMax) { wMax = elems[j].w; centre = y[j]; } bits ^= t; }
-        var aFE = 0;
-        bits = L;
-        while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); aFE += elems[j].w * (y[j] - centre); bits ^= t; }
-        bits = H;
-        while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); aFE += elems[j].w * (y[j] - centre); bits ^= t; }
-        muc = aFE / sw;
-        est = centre + muc;
+        // The selected effects can themselves cancel (1e14, -1e14, 1), and then
+        // centre + sum(w(y - centre))/sw loses the digits again. Pool with a
+        // compensated dot product, refine once about the result, and recentre on
+        // the estimate so Q and the DL step below take differences from it.
+        var aFE = accDot(L, H, feW, centre);
+        est = centre + aFE / sw;
+        if (Number.isFinite(est)) {
+          est += accDot(L, H, feW, est) / sw;
+          centre = est;
+        }
+        muc = est - centre;
         Q = 0;
         bits = L;
         while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = (y[j] - centre) - muc; Q += elems[j].w * u * u; bits ^= t; }
@@ -160,6 +184,7 @@
           while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * (local ? y[j] - centre : yc[j]); b += u; bits ^= t; }
           bits = H;
           while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * (local ? y[j] - centre : yc[j]); b += u; bits ^= t; }
+          if (local) a = accDot(L, H, function (j) { return 1 / (v[j] + tau2); }, centre);
           est = centre + a / b;
         } else tau2 = 0;
       }

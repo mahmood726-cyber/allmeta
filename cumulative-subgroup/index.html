@@ -263,11 +263,22 @@
         // test cannot see it (Claude review of #768). Any other order column stays accepted: whole numbers,
         // fractional calendar years (1992.5) and fractional orders with an ordinary estimate
         // (dat.assink2016 "year" 4.5 in the metafor-validated corpus).
-        const yearTok = parts.length >= 5 ? parts[3] : parts.length === 4 && parts[3].length >= 4 ? parts[3] : "";
+        // A header row names the columns, so it settles this case too (Codex/agy review of #768); the
+        // 4th field is tested at any length ("Smith, 2020, 0.22, 0.1" has a one-decimal SE).
+        const yearTok = parts.length >= 4 ? parts[3] : "";
         const yearNum = Number(yearTok), estNum = Number(parts[1]);
-        const shiftedYear = isNum(yearTok) && isNum(parts[1]) && isNum(parts[2]) && Number.isInteger(estNum) && estNum >= 1000 && estNum <= 2100 &&
-          !Number.isInteger(yearNum) && !(yearNum >= 1000 && yearNum <= 2100);
-        if (shiftedYear || (filled(parts) > width && isNum(parts[2]) && isNum(parts[3]) && !(Number.isInteger(Number(parts[3])) && Math.abs(Number(parts[3])) >= 1000))) {
+        const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
+        const yearRange = x => x >= 1000 && x <= 2100;
+        const shiftedYear = header < 0 && isNum(yearTok) && isNum(parts[1]) && isNum(parts[2]) && wholeYear(estNum) &&
+          !Number.isInteger(yearNum) && !yearRange(yearNum);
+        // A row wider than the input is a split label when its 4th field cannot be the optional
+        // year/order column (a fraction outside 1000-2100), or when its 2nd field is not an estimate
+        // (text, or a whole calendar year: "Smith, 2020"). A minority row that adds a whole-number
+        // order or a calendar year and a group is the optional columns, not a split (review of #768).
+        const p3 = Number(parts[3]);
+        const wideSplit = filled(parts) > width && isNum(parts[2]) && isNum(parts[3]) && !yearRange(p3) &&
+          (!isNum(parts[1]) || wholeYear(estNum) || !Number.isInteger(p3));
+        if (shiftedYear || wideSplit) {
           if (shiftedYear && !(filled(parts) > width)) {
             refused.push("Line "+lineNo[i]+": the year column holds "+yearTok+", which is not a year. If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if that column is not a year, start the input with a header row naming every column, e.g. label, est, se, year, group");
             continue;
@@ -286,7 +297,10 @@
           est = parseFloat(parts[1]); se = parseFloat(parts[2]); label = parts[0];
           const trail = parts[3];
           const trailNum = parseFloat(trail);
-          if (Number.isFinite(trailNum) && trail.length >= 4) year = trailNum;
+          // A header that names the 4th column decides it; otherwise a 4+ character number is a year.
+          const named = header >= 0 ? String(rows[header][3] || "").trim().toLowerCase() : "";
+          if (/^(year|order|time|date)/.test(named)) { if (Number.isFinite(trailNum)) year = trailNum; }
+          else if (!/^(sub)?group/.test(named) && Number.isFinite(trailNum) && trail.length >= 4) year = trailNum;
           else group = trail;
         } else {
           label = parts[0];

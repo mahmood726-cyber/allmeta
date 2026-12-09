@@ -76,3 +76,13 @@ test('quantile collection cap is checked before allocating large buffers',()=>{
   const e=module.exports.createEngine(Array(23).fill(.25),Array(23).fill(1),'FE');
   e.mainPass(0,e.highCount);assert.throws(()=>e.planQuantiles(),/exceed/);assert.equal(large,0);
 });
+test('A10 review: selected effects that cancel still pool exactly (R: weighted.mean and rma give 1/3)',()=>{
+  // Codex/agy, 9 Dec 2026: the local fallback centred on 1e14 and lost the 1, giving 0.328125.
+  const e=E.createEngine([1e14,-1e14,1,1e5],[1,1,1,1],'FE');
+  assert.equal(e.fit(7)[0],1/3);
+  const d=E.createEngine([1e14,-1e14,1,1e5],[1,1,1,1],'DL').fit(7);
+  assert.ok(Math.abs(d[0]-1/3)<=1e-15,`DL ${d[0]}`);assert.equal(d[3],1e28);
+  // A remote excluded study with unequal weights: compare with an exact rational answer.
+  const w=E.createEngine([3e12,-3e12,2,5e9],[1,1,0.5,1],'FE').fit(7);
+  assert.ok(Math.abs(w[0]-8/6)<=1e-15,`weighted ${w[0]}`);
+});

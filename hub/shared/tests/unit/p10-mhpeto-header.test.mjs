@@ -145,3 +145,18 @@ test('control: repairing a blank first study restores all four studies and clear
   assert.equal(a.element('src').attributes['aria-invalid'], undefined);
   assert.match(a.element('per-body').innerHTML, /MissingTrial/);
 });
+
+// Codex/agy review of #766 (9 Dec 2026): under an explicit four-count header the
+// counts come first, so a quoted first count followed by an empty label is data,
+// not a label-first row with a missing n2.
+test('plant B8 review: quoted first count with an empty label is kept under an e1,n1,e2,n2 header', () => {
+  const a = app();
+  const input = 'e1,n1,e2,n2\n"1",10,2,10,\n"2",20,3,20,\n3,30,4,30';
+  const parsed = a.ctx.parseInput(input);
+  assert.deepEqual(plain(parsed.errors), []);
+  assert.deepEqual(plain(a.ctx.parse(input)), expected.map((r, i) => ({ ...r, label: 'Study ' + (i + 1) })));
+  // Without a header the documented headerless rule still refuses the shifted row.
+  assert.equal(a.ctx.parseInput('"1",10,2,10,\nB,2,20,3,20').errors.length, 1);
+  // Under the same header, a label-first row still reads as label + counts.
+  assert.deepEqual(plain(a.ctx.parse('e1,n1,e2,n2\nA,1,10,2,10\nB,2,20,3,20')), expected.slice(0, 2));
+});

@@ -133,3 +133,27 @@ test('a fractional order column with ordinary estimates stays accepted (dat.assi
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies).map(x => x[3]), [4.5, 4.5, 7.25]);
 });
+// Codex/agy review of #768 (9 Dec 2026).
+test('a minority row with the optional order and group columns stays accepted (no header)', () => {
+  const r = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,3,G1');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,null],['B',0.2,0.2,null,null],['C',0.3,0.15,3,'G1']]);
+  const y = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,1992.5,G1');
+  assert.deepEqual(y.warnings, []);
+  assert.equal(y.studies[2].year, 1992.5);
+});
+test('a header naming the year column accepts estimates in 1000-2100 with a fractional order', () => {
+  const r = parse('label, est, se, year\nA,1500,20,0.5\nB,1600,30,0.25\nC,1450,25,1.5');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies), [['A',1500,20,0.5,null],['B',1600,30,0.25,null],['C',1450,25,1.5,null]]);
+});
+test('an "Author, Year" shift is refused when the SEs have one decimal', () => {
+  const r = parse('Smith, 2020, 0.22, 0.1\nJones, 2019, -0.31, 0.2\nTrial, 2018, 0.04, 0.3');
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 1: the year column holds 0\.1\b/);
+});
+test('a wider row whose order column is a fraction is still refused as a split label', () => {
+  const r = parse('Trial 1, 2, 0.3, 0.1\nB,0.2,0.2\nC,0.3,0.15');
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Line 1:/);
+});
