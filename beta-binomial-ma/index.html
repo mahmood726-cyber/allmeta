@@ -116,24 +116,7 @@
       "Study D, 0, 25, 0, 26", "Study E, 0, 60, 0, 58", "Study F, 3, 80, 5, 78"
     ].join("\n");
 
-    // Every non-comment row must be "label, events_T, n_T, events_C, n_C". A count field that is not a number is
-    // reported by line and blocks the fit; numbers are passed through unchanged so the engine can refuse a
-    // non-integer, negative or impossible count with its own reason (nothing is rounded, padded or dropped).
-    function parse(text) {
-      var rows = [], errors = [], seenData = false, lines = text.split(/\r\n|\r|\n/);
-      for (var i = 0; i < lines.length; i++) {
-        var line = lines[i].trim();
-        if (!line || line.charAt(0) === "#") continue;
-        var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
-        if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return !/\d/.test(s); })) { seenData = true; continue; }
-        seenData = true;
-        if (parts.length !== 5) { errors.push(where + ": expected 5 comma-separated fields (label, events_T, n_T, events_C, n_C), found " + parts.length); continue; }
-        var c = parts.slice(1).map(function (s) { return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN; });
-        if (c.some(function (v) { return !isFinite(v); })) { errors.push(where + ": the four counts must be numbers (got " + parts.slice(1).join(", ") + ")"); continue; }
-        rows.push({ label: parts[0], events_T: c[0], n_T: c[1], events_C: c[2], n_C: c[3] });
-      }
-      return { rows: rows, errors: errors };
-    }
+    function parse(text) { return E.parseText(text); }   // shared/beta-binomial-ma.js
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function f3(x) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(3) : (x === Infinity ? "&infin;" : (x === -Infinity ? "-&infin;" : "&mdash;")); }
     function orv(x) { return x === Infinity ? "&infin;" : (x === 0 ? "0" : f3(x)); }

@@ -316,7 +316,7 @@
     out.wald.OR_lo = Math.exp(out.wald.lo); out.wald.OR_hi = Math.exp(out.wald.hi);
     out.p_wald = 2 * normSf(Math.abs(out.z));
     if (opts.profile !== false) {
-      var f = { p: p, se_b1: se_b1 };
+      var f = { p: p, se_b1: se_b1, e: e };   // e: the bracket starts at the MLE, whose likelihood the root search reads (Codex #789)
       var target = e.ll - CHI1_95 / 2;
       var lo = profileBound(arms, f, -1, target), hi = profileBound(arms, f, +1, target);
       var r0 = profileAt(arms, 0, p);
@@ -376,7 +376,28 @@
     ].join("\n");
   }
 
-  var api = { fit: fit, prepare: prepare, loglik: loglik, evalAll: evalAll, profileAt: profileAt, rScript: rScript,
+  // Text input. Every non-comment row must be "label, events_T, n_T, events_C, n_C". The first row is read as column
+  // headers only when its four count fields are words; a row of missing-value tokens (NA, NaN, null, ., -, empty) is
+  // data and is refused by line, never skipped (Codex #789). Numbers pass through unchanged so fit() refuses a
+  // non-integer, negative or impossible count with its own reason.
+  var MISSING = /^(|na|n\/a|nan|null|none|missing|\.|-)$/i;
+  function parseText(text) {
+    var rows = [], errors = [], header = null, seenData = false, lines = String(text || "").split(/\r\n|\r|\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line || line.charAt(0) === "#") continue;
+      var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
+      if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return !/\d/.test(s) && !MISSING.test(s); })) { seenData = true; header = parts; continue; }
+      seenData = true;
+      if (parts.length !== 5) { errors.push(where + ": expected 5 comma-separated fields (label, events_T, n_T, events_C, n_C), found " + parts.length); continue; }
+      var c = parts.slice(1).map(function (s) { return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN; });
+      if (c.some(function (v) { return !isFinite(v); })) { errors.push(where + ": the four counts must be numbers (got " + parts.slice(1).join(", ") + ")"); continue; }
+      rows.push({ label: parts[0], events_T: c[0], n_T: c[1], events_C: c[2], n_C: c[3] });
+    }
+    return { rows: rows, errors: errors, header: header };
+  }
+
+  var api = { fit: fit, parseText: parseText, prepare: prepare, loglik: loglik, evalAll: evalAll, profileAt: profileAt, rScript: rScript,
               _erfc: erfc, CHI1_95: CHI1_95 };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmBetaBinomialMA = api;
