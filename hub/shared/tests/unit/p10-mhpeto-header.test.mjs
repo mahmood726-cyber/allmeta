@@ -174,7 +174,8 @@ test('Codex #766: an all-numeric 5-field row under e1,n1,e2,n2 is read counts-fi
 });
 test('Codex #766: without a header a quoted first field is the label, so a bad n2 is refused, not shifted', () => {
   const a = app();
-  for (const bad of ['"1",10,20,100,NA', '"1",10,20,100,"1,000"']) {
+  // Round 2: 1e3 and 0x10 are numbers to JS (base refused them as n2); isTextLabel took them as labels.
+  for (const bad of ['"1",10,20,100,NA', '"1",10,20,100,"1,000"', '"1",10,20,100,1e3', '1,10,20,100,1e3', '"1",10,20,100,0x10', '"1",10,20,100,0x100']) {
     const p = a.ctx.parseInput(bad + '\nB,2,50,3,50');
     assert.equal(p.errors.length, 1, bad);
     assert.match(p.errors[0].message, /n2/, bad);
