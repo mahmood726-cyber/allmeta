@@ -46,7 +46,7 @@
     </table>
   </div>
   <p style="margin:0.5rem 0 0.2rem">R code for the same analyses:</p>
-  <pre id="tfo-rcall" aria-label="R code for this trim and fill"></pre>`;
+  <pre id="tfo-rcall" role="region" tabindex="0" aria-label="R code for this trim and fill"></pre>`;
   results.insertAdjacentElement('afterend', section);
 
   let last = null;
