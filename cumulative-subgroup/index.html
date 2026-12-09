@@ -315,7 +315,7 @@
         } else if (parts.length === 4) {
           const trail = parts[3];
           if ((isNum(trail) && trail.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(trail.trim())) year = yearOf(trail);
-          else group = MISSING_RE.test(trail) ? null : trail;
+          else group = trail;
         } else if (parts.length >= 5) {
           setYear(parts[3]);
           group = parts[4] || null;
@@ -338,6 +338,9 @@
           warnings.push("Line "+lineNo[i]+": non-numeric est or SE"+(splitHint ? "; row skipped. "+repair(parts) : "")); continue;
         }
         if (se <= 0) { warnings.push("Line "+lineNo[i]+": SE≤0"); continue; }
+        // A group is a label, kept as written, with no warning: "None" is a real subgroup in the R-pinned
+        // corpus (dat.axfors2021 blinding, dat.michael2013 compensation, dat.molloy2014 controls) and main
+        // keeps "NA" too (Codex review of 508614b5). Missing-value tokens only mean "missing" in number columns.
         studies.push({ label, est, se, year, group, v: se*se });
       }
       if (refused.length) return { studies: [], warnings: ["Input refused, nothing was computed. " + refused.slice(0, 6).join(" | ") + (refused.length > 6 ? " | and " + (refused.length - 6) + " more" : "")] };

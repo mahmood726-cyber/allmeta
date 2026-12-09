@@ -373,3 +373,13 @@ test('round 9: grp and sub_group / sub-group header columns are the group', () =
     assert.deepEqual(r.studies.map(s => s.group), ['X', 'Y'], g);
   }
 });
+
+test('Codex 508614b5: group labels are kept as written, missing-value words included (main reading)', () => {
+  const r = parse('A,0.1,0.1,NA\nB,0.2,0.1,EU\nC,0.3,0.1,None');
+  assert.deepEqual(r.studies.map(s => s.group), ['NA', 'EU', 'None']);
+  assert.deepEqual(r.warnings, []);
+  const q = parse('A,0.1,0.1,2015,"NA"\nB,0.2,0.1,2016,EU');
+  assert.deepEqual(q.studies.map(s => s.group), ['NA', 'EU']);
+  const h = parse('study,est,se,group\nA,0.1,0.1,NA\nB,0.2,0.1,EU');
+  assert.deepEqual(h.studies.map(s => s.group), ['NA', 'EU']);
+});
