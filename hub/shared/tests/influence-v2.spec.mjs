@@ -228,3 +228,5 @@ test('U6 @slow: live webR panel prints "R version ..." once, not "R R version"',
   expect(text).toMatch(/R version \d/);
   expect(text).not.toContain('R R version');
 });
+
+// CI selection marker for a main baseline of influence-v2; not for merging.
