@@ -1,6 +1,6 @@
 /**
  * rve-meta joint robust Wald test (HTZ) panel: after a fit the page offers a
- * joint test of the ticked coefficients and shows HTZ, naive F and chi-square
+ * joint test of the ticked coefficients and shows HTZ, naive F, naive Fp and chi-square
  * results that match the base-R reference (rve-meta/tests/htz-wald-reference.R,
  * corrdat case: males + college + binge = 0). The coefficient table is unchanged.
  */
@@ -26,8 +26,11 @@ test('HTZ joint test on the corrdat example matches the R reference', async ({ p
   await expect(htz.nth(1)).toHaveText('3');
   await expect(htz.nth(2)).toHaveText('18.62');
   await expect(htz.nth(3)).toHaveText('0.128');
-  // Naive F: 2.3857 on (3, 35), p = 0.0857; chi-square p = 0.0671
-  await expect(page.locator('#wald-table tr[data-test="naive-F"] td').nth(3)).toHaveText('0.086');
+  // clubSandwich Naive-F: 2.3857 on (3, m - 1 = 38), p = 0.0842; Naive-Fp: (3, m - p = 35), p = 0.0857; chi-square p = 0.0671
+  await expect(page.locator('#wald-table tr[data-test="naive-F"] td').nth(2)).toHaveText('38');
+  await expect(page.locator('#wald-table tr[data-test="naive-F"] td').nth(3)).toHaveText('0.084');
+  await expect(page.locator('#wald-table tr[data-test="naive-Fp"] td').nth(2)).toHaveText('35');
+  await expect(page.locator('#wald-table tr[data-test="naive-Fp"] td').nth(3)).toHaveText('0.086');
   await expect(page.locator('#wald-table tr[data-test="chisq"] td').nth(3)).toHaveText('0.067');
   const res = await page.evaluate(() => document.getElementById('wald-panel').__almWald);
   expect(Math.abs(res.HTZ.F - 2.1542701) < 1e-6).toBe(true);
