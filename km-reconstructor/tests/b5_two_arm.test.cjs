@@ -101,3 +101,24 @@ test('a refused reconstruction cannot be stored as an arm, and Clear removes the
   assert.strictEqual(vm.runInContext('window.__almKmCompare', ctx), null);
   assert.strictEqual(String(document.getElementById('cmp-out').textContent), '');
 });
+
+test('Codex #762/#826/#830: complete separation with events in both arms is not estimable (coxph warns the coefficient may be infinite)', () => {
+  const { ctx } = load();
+  // Arm 1 dies out (times 1-4) before any arm-2 death (10-14): the partial likelihood rises without bound
+  // as log HR -> -inf. The Newton loop stopped at log HR -21.7 with SE 29433 and reported it as estimable.
+  ctx.__a = [1, 2, 3, 4].map(t => ({ time: t, event: 1 }));
+  ctx.__b = [10, 11, 12, 14].map(t => ({ time: t, event: 1 }));
+  vm.runInContext('CMP.arms = [{ ipd: __a, events: 4, median: NaN, method: "test" }, { ipd: __b, events: 4, median: NaN, method: "test" }]; renderCompare();', ctx);
+  const r = vm.runInContext('window.__almKmCompare', ctx);
+  assert.strictEqual(r.estimable, false);
+  assert.strictEqual(r.log_hr, null); assert.strictEqual(r.se_log_hr, null);
+  assert.ok(Number.isFinite(r.logrank_chisq) && Number.isFinite(r.score_chisq), 'the tests that exist are still reported');
+  assert.match(String(ctx.document.getElementById('cmp-out').textContent), /not estimable: the arms' events do not overlap in time/);
+  // the mirror image (arm 2 dies first) is separation towards +inf
+  const C = vm.runInContext('AlmKmCompare', ctx);
+  const rows = [10, 11, 12, 14].map(t => ({ time: t, event: 1, x: 0 })).concat([1, 2, 3, 4].map(t => ({ time: t, event: 1, x: 1 })));
+  const c = C.cox(rows); assert.strictEqual(c.estimable, false); assert.strictEqual(c.separation, '+inf');
+  // overlapping event times stay estimable
+  const o = C.cox([1, 5, 9].map(t => ({ time: t, event: 1, x: 0 })).concat([2, 6, 10].map(t => ({ time: t, event: 1, x: 1 }))));
+  assert.strictEqual(o.estimable, true);
+});
