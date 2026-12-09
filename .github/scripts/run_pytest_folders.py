@@ -14,12 +14,13 @@ R, a browser driver, WebR downloads, network, or are long) are listed in SKIP
 with the reason; skipping is explicit and printed, never silent.
 
 Browser tests: a test file that drives Playwright for Python (its syntax tree imports
-playwright or playwright.*, sync or async, or importorskips it) is a BROWSER file. The default run leaves those files out and
+playwright or playwright.*, sync or async, or importorskips it, or imports a sibling module that does,
+e.g. a shared page fixture) is a BROWSER file. The default run leaves those files out and
 `--browsers` runs only them, in the pytest-browsers job where Playwright for Python and
 its browsers are installed, so a browser test is never counted as run when it skipped.
 
-Skipped tests are counted from pytest's summary line on stdout (stderr written after it is
-ignored) and printed for every folder and in total; xfailed/xpassed tests count as run. A folder whose
+Skipped tests are counted from pytest's JUnit XML report (an app's addopts -q plus the runner's
+-q prints no summary line; the stdout summary line is the fallback when there is no report) and printed for every folder and in total; xfailed/xpassed tests count as run. A folder whose
 tests were ALL skipped (pytest rc 5 with "N skipped") is reported as SKIP; it fails the
 run when there are more such folders than --max-all-skipped (default 0), and the run
 fails when the total of skipped tests exceeds --max-skipped (when given). An empty folder
@@ -31,6 +32,8 @@ Usage: python .github/scripts/run_pytest_folders.py [--list] [--browsers] [--tim
 from __future__ import annotations
 
 import argparse
+import tempfile
+import xml.etree.ElementTree as ET
 import ast
 import os
 import re
@@ -95,6 +98,71 @@ if os.environ.get("RUN_PYTEST_FOLDERS_SCRATCH") == "1":
 
 def _is_playwright(mod) -> bool:
     return isinstance(mod, str) and (mod == "playwright" or mod.startswith("playwright."))
+
+
+def junit_counts(path) -> tuple[dict[str, int], list[str]]:
+    """Counts and skip reasons from pytest's JUnit XML report. Unlike the terminal summary line it does not
+    depend on verbosity: an app's addopts -q plus the runner's -q (-qq) prints no summary at all."""
+    out: dict[str, int] = {}
+    reasons: list[str] = []
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return {}, []
+    for tc in root.iter("testcase"):
+        kids = {c.tag: c for c in tc}
+        if "failure" in kids:
+            kind = "failed"
+        elif "error" in kids:
+            kind = "error"
+        elif "skipped" in kids:
+            sk = kids["skipped"]
+            kind = "xfailed" if sk.get("type") == "pytest.xfail" else "skipped"
+            if kind == "skipped":
+                reasons.append(f"SKIPPED {tc.get('classname', '')}::{tc.get('name', '')}: {sk.get('message', '')}")
+        else:
+            kind = "passed"
+        out[kind] = out.get(kind, 0) + 1
+    return out, reasons
+
+
+def _local_module(name: str, folder: Path):
+    top = name.split(".")[0]
+    cand = folder / f"{top}.py"
+    return cand if cand.is_file() else None
+
+
+def is_browser_path(path: Path, _seen=None) -> bool:
+    """is_browser_file for a file on disk, following imports of sibling modules: a test file that takes its
+    page fixture from a browser test module (from test_es_plus import page) drives the browser too."""
+    seen = _seen if _seen is not None else set()
+    path = Path(path)
+    if path in seen:
+        return False
+    seen.add(path)
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    if is_browser_file(text):
+        return True
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return False
+    for node in ast.walk(tree):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level in (0, 1):
+            names = [node.module]
+        for n in names:
+            mod = _local_module(n, path.parent)
+            if mod and is_browser_path(mod, seen):
+                return True
+    return False
 
 
 def is_browser_file(text: str) -> bool:
@@ -238,7 +306,7 @@ def main() -> int:
             k = rel(f)
             if k in ignores:
                 continue
-            browser = is_browser_file(f.read_text(encoding="utf-8", errors="replace"))
+            browser = is_browser_path(f)
             if browser != args.browsers:
                 ignores.append(k)
                 if browser:
@@ -264,7 +332,8 @@ def main() -> int:
     failures, all_skipped, skipped_total = [], [], 0
     t_all = time.time()
     for r, ignores, deselects in plan:
-        cmd = [sys.executable, "-m", "pytest", r, "-q", "-rs", "-p", "no:cacheprovider"]
+        junit = Path(tempfile.mkdtemp(prefix="rpf-")) / "junit.xml"
+        cmd = [sys.executable, "-m", "pytest", r, "-q", "-rs", "-p", "no:cacheprovider", f"--junitxml={junit}"]
         for i in ignores:
             cmd += ["--ignore", i]
         if deselects:
@@ -286,12 +355,17 @@ def main() -> int:
             sout = out = (e.stdout or "") if isinstance(e.stdout, str) else ""
         dt = time.time() - t0
         last = summary_line(sout)
-        c = counts(last)
+        c, skip_reasons = junit_counts(junit)
+        if not c:
+            c = counts(last)   # no report (timeout, crash before the session finished)
+        if not last:
+            last = ", ".join(f"{n} {k}" for k, n in c.items()) + " (from the JUnit report)" if c else ""
         skipped_total += c.get("skipped", 0)
         # pytest exit 5 = no test ran. Every test skipped is SKIP (counted against --max-all-skipped);
         # an empty folder still fails.
         status = classify(rc, c)
-        bad_skips = forbidden_skips(out, args.fail_on_skip_reason)
+        bad_skips = forbidden_skips(out + "\n" + "\n".join(skip_reasons), args.fail_on_skip_reason)
+        bad_skips = list(dict.fromkeys(bad_skips))
         if bad_skips:
             status = "FAIL"
         print(f"{status} rc={rc} {dt:6.1f}s {r} :: {last}", flush=True)

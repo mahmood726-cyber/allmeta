@@ -141,3 +141,23 @@ def test_stderr_after_the_summary_still_counts_skips(fake_repo):
         "import sys, atexit\natexit.register(lambda: sys.stderr.write('late stderr line\\n'))\n")
     rc, out = run(fake_repo, "--max-all-skipped", "1", "--max-skipped", "0")
     assert rc == 1 and "more than --max-skipped 0" in out
+
+
+# Codex/agy review round 5 of #833 (9 Dec 2026).
+def test_an_app_ini_with_q_does_not_hide_an_all_skipped_folder(fake_repo):
+    # addopts -q plus the runner's own -q is -qq: pytest then prints no "N skipped in Xs" line, so the
+    # folder had no counts and its exit 0 read as PASS. Counts now come from pytest's JUnit XML report.
+    (fake_repo / "allskip" / "pytest.ini").write_text("[pytest]\naddopts = -q\n")
+    rc, out = run(fake_repo, "--max-skipped", "5")
+    assert "SKIP rc=0" in out and "allskip/tests" in out and "PASS rc=0" not in out.split("allskip/tests")[0].splitlines()[-1]
+    assert rc == 1 and "ran no test (all skipped)" in out
+    assert "SKIPPED TESTS: 1 in total" in out
+
+
+def test_a_test_file_that_imports_a_browser_module_is_a_browser_file(tmp_path):
+    (tmp_path / "test_page.py").write_text("from playwright.sync_api import sync_playwright\n")
+    (tmp_path / "test_more.py").write_text("from test_page import page  # shared browser fixture\n")
+    (tmp_path / "helpers.py").write_text("import json\n")
+    (tmp_path / "test_plain.py").write_text("import helpers\n")
+    assert R.is_browser_path(tmp_path / "test_more.py")
+    assert not R.is_browser_path(tmp_path / "test_plain.py")
