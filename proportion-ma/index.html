@@ -73,7 +73,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
   <header>
     <h1>Proportion MA — single-arm pooling</h1>
-    <p>Pool proportions (or incidences / event rates) across single-arm studies with three transformations. Random-effects DL / PM across studies. Clopper-Pearson per-study CIs; back-transformed pooled CI.</p>
+    <p>Pool proportions (or incidences / event rates) across single-arm studies with three transformations. Random-effects DL / PM / REML / ML across studies. Clopper-Pearson per-study CIs; back-transformed pooled CI.</p>
   </header>
   <main id="main">
     <section class="panel">
@@ -110,9 +110,11 @@
         <select id="tau-est" aria-label="Tau est">
           <option value="PM" selected>Paule-Mandel</option>
           <option value="DL">DerSimonian-Laird</option>
+          <option value="REML">REML (metafor::rma and meta::metaprop default)</option>
+          <option value="ML">Maximum likelihood</option>
           <option value="FE">Fixed-effect only</option>
         </select>
-        <span class="hint">Per advanced-stats.md, DL is biased low for k&lt;10 — Paule-Mandel is the safer default.</span>
+        <span class="hint">Per advanced-stats.md, DL is biased low for k&lt;10 — Paule-Mandel is the safer default. REML reproduces <code>metafor::rma(method = "REML")</code>, the default of <code>rma</code> and of <code>meta::metaprop</code>'s inverse-variance model, so a published R analysis can be re-run here unchanged.</span>
       </label>
 
       <!-- axis-controls mount -->
@@ -325,14 +327,14 @@
       return 1 / (1 + Math.exp(-y));
     }
 
-    // --- inverse-variance pooling + DL or PM tau2 ---
+    // --- inverse-variance pooling + DL, PM, REML or ML tau2 ---
     function pool(rows, tauEst) {
       var w = rows.map(function (r) { return 1 / r.v; });
       var sw = w.reduce(function (a, b) { return a + b; }, 0);
       var mu_fe = rows.reduce(function (a, r, i) { return a + w[i] * r.y; }, 0) / sw;
       var Q = rows.reduce(function (a, r, i) { return a + w[i] * (r.y - mu_fe) * (r.y - mu_fe); }, 0);
       var df = rows.length - 1;
-      // τ² delegated to the audited single source shared/ma-core.js (DL/PM/FE);
+      // τ² delegated to the audited single source shared/ma-core.js (DL/PM/REML/ML/FE);
       // verified bit-identical to the former inline closed-form / PM iteration on
       // logit-transformed proportions (diff 0 / 4e-16; tests/test_proportion_ma_tau2_parity.py).
       var yi = rows.map(function (r) { return r.y; });
@@ -414,8 +416,7 @@
         return Object.assign({}, r, t);
       });
 
-      // Pass the estimator through verbatim. pool() leaves tau2=0 for any value
-      // other than 'DL'/'PM', so 'FE' correctly yields the fixed-effect inverse-
+      // Pass the estimator through verbatim. ma-core leaves tau2=0 for 'FE', so 'FE' correctly yields the fixed-effect inverse-
       // variance pool. (Previously FE was remapped to 'DL', so the "Fixed-effect"
       // option silently returned the random-effects DL result whenever Q>df.)
       var pooled = pool(transformed, tauEst);
@@ -675,7 +676,7 @@
         if (!_lastResults) return null;
         return {
           studies: [], // bind only the current results below — never the (possibly stale) shared bus
-          method: 'Proportion meta-analysis (FT/logit/raw, DL/PM random-effects)',
+          method: 'Proportion meta-analysis (FT/logit/raw, DL/PM/REML/ML random-effects)',
           label: 'propma-forest',
           results: _lastResults,
         };
