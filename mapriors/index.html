@@ -827,6 +827,8 @@ function parseCSVRecords(text, delim) {
 }
 function parseCSVAndLoad(text, fileName) {
   clearCsvImportNotice();
+  // A UTF-8 byte-order mark is not part of the first header: left in, it hid a quoted first field ('\uFEFF"n"').
+  text = String(text).replace(/^\uFEFF/, '');
   // Detect delimiter (comma, tab, semicolon)
   const firstLine = text.split(/\r?\n/)[0];
   const delim = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ',';

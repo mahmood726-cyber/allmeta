@@ -182,6 +182,13 @@ const rate0 = run('document.getElementById("dataBody").children[0].querySelector
 run('(() => { const tr = document.getElementById("dataBody").children[0]; tr.querySelector(\'[data-f="events"]\').value = ""; tr.querySelector(\'[data-f="n"]\').value = ""; sync(); })()');
 const rate1 = run('document.getElementById("dataBody").children[0].querySelector(\'[data-f="rate"]\').textContent');
 ok('Z1 a row whose events and n are cleared shows no rate ("—"), not the stale ' + rate0, rate0 === '12.0%' && rate1 === '—', { rate0, rate1 });
+// Codex review of #767: a UTF-8 byte-order mark before a quoted first header ("\uFEFF\"n\",events,total,trial") must not stop
+// the quote being recognised; otherwise the header stays '"n"' and column matching took n from "total" (999, not 100).
+{ const r = csv('binary', '\uFEFF"n",events,total,trial\n100,10,999,A\n');
+  ok('BOM1 a BOM before a quoted header is removed: n is the "n" column (100), not "total"',
+    r.studies.length === 1 && r.studies[0].n === 100 && r.studies[0].events === 10 && r.studies[0].trial === 'A', r);
+  const r2 = csv('binary', '\uFEFFtrial,events,n\nB,3,30\n');
+  ok('BOM2 a BOM before an unquoted header is removed', r2.studies.length === 1 && r2.studies[0].trial === 'B' && r2.studies[0].n === 30, r2); }
 const passed = checks.filter(Boolean).length;
 console.log(passed + '/' + checks.length + ' passed');
 process.exit(passed === checks.length ? 0 : 1);
