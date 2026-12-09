@@ -1,6 +1,6 @@
 ## powerma-oracle.R — authoritative reference for the PowerMA/RIS app.
 ## Documented formulas evaluated with R's EXACT qnorm:
-##   continuous: nPerArm = 2*(z_{1-a/2}+z_{1-b})^2 / (MD/SD)^2
+##   continuous: nPerArm = (z_{1-a/2}+z_{1-b})^2 * (1 + 1/ratio) / (MD/SD)^2
 ##   binary:     d = |2asin(sqrt p1) - 2asin(sqrt p0)|,
 ##               nPerArm = (z_{1-a/2}+z_{1-b})^2 / d^2 * (1 + 1/ratio)
 ##   totalN = nPerArm*(1+ratio); eventsTarget = round(nPerArm*p0 +
@@ -17,7 +17,7 @@ ss <- function(o) {
     ev <- round(nPerArm*o$p0 + nPerArm*o$ratio*p1)
   } else {
     d <- o$md / o$sdC
-    nPerArm <- 2 * (za + zb)^2 / d^2
+    nPerArm <- (za + zb)^2 * (1 + 1/o$ratio) / d^2
     totalN  <- nPerArm * (1 + o$ratio)
     ev <- NA
   }
