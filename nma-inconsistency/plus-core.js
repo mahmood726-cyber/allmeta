@@ -19,7 +19,8 @@
   'use strict';
   const ALPHA = 0.05;
   const MODELS = ['FE', 'DL', 'PM'];
-  const MODEL_NAME = { FE: 'fixed-effect (common τ² = 0)', DL: 'random-effects, DerSimonian-Laird τ²', PM: 'random-effects, Paule-Mandel τ²' };
+  const MODEL_NAME = { FE: 'fixed-effect (common τ² = 0)', DL: 'random-effects, DerSimonian-Laird τ²', PM: 'random-effects, Paule-Mandel τ²',
+    REML: 'random-effects, restricted maximum-likelihood (REML) τ²', ML: 'random-effects, maximum-likelihood τ²' };
   const SINGULAR = 'Network fit is singular or numerically invalid.';
   const finite = x => typeof x === 'number' && Number.isFinite(x);
   const sig = p => finite(p) && p < ALPHA;
@@ -214,7 +215,7 @@
       ? `${b.multiArm.studies} studies (${b.multiArm.multiArm} multi-arm, entered as all their pairwise contrasts and analysed with the within-study covariance netmeta derives from them; ${b.k} contrasts)`
       : `${b.k} independent two-arm studies`;
     M.push(`Inconsistency in the network of ${network} and ${b.trts.length} treatments was assessed with node-splitting (Dias et al. 2010), computed by back-calculation (König et al. 2013), for every comparison with both direct evidence and an indirect path, and with the global design-by-treatment interaction test (Higgins et al. 2012), using a ${MODEL_NAME[m]} model${m === 'FE' ? '' : '; τ² was estimated from the consistency model and fixed at that value for all tests, which ignores its uncertainty'}. Node-split p-values were not adjusted for multiplicity.`);
-    if (L && L.status === 'ok') M.push(`Sensitivity of the inconsistency conclusions was assessed by removing each study in turn${m === 'FE' ? '' : ' and re-estimating τ²'}, and all analyses were repeated under fixed-effect, DerSimonian-Laird and Paule-Mandel models. Analyses used the allmeta nma-inconsistency browser tool, whose node-split, design-by-treatment and leave-one-out results are validated against R netmeta 3.7-0 netsplit() and decomp.design() (relative tolerance 1e-9, 1e-6 for Paule-Mandel; p-values 1e-9 absolute)${b.multiArm ? '; its multi-arm analysis is validated against netmeta 3.6-1 to 1e-6 absolute' : ''}.`);
+    if (L && L.status === 'ok') M.push(`Sensitivity of the inconsistency conclusions was assessed by removing each study in turn${m === 'FE' ? '' : ' and re-estimating τ²'}, and all analyses were repeated under fixed-effect, DerSimonian-Laird and Paule-Mandel models. Analyses used the allmeta nma-inconsistency browser tool, whose node-split, design-by-treatment and leave-one-out results are validated against R netmeta 3.7-0 netsplit() and decomp.design() (relative tolerance 1e-9, 1e-6 for Paule-Mandel, REML and ML; p-values 1e-9 absolute)${b.multiArm ? '; its multi-arm analysis is validated against netmeta 3.6-1 to 1e-6 absolute' : ''}.`);
     R.push(`The global design-by-treatment test gave Q = ${fmt(b.dbt.Q, 2)} on ${b.dbt.df} df (p = ${fmtP(b.dbt.p)})${m === 'FE' ? '' : ` with τ² = ${fmt(b.tau2, 4)}`}; ${b.nodeSplit.filter(s => sig(s.p)).length} of ${b.nodeSplit.length} node-split comparisons had p < 0.05${b.nodeSplit.filter(s => sig(s.p)).length ? ' (' + b.nodeSplit.filter(s => sig(s.p)).map(s => `${s.comparison}, p = ${fmtP(s.p)}`).join('; ') + ')' : ''}.`);
     if (L && L.status === 'ok') R.push(looSummary(L));
     if (C && C.status === 'ok') R.push(compareSummary(C));
@@ -260,6 +261,40 @@ pm_tau2 <- function(q, te, se) {
   u^2 * upper * uniroot(function(x) f(x * upper), c(0, 1), tol = 1e-15, maxiter = 1000)$root
 }
 `;
+  // REML / ML tau2 (the page's tau2_LIK): metafor rma.mv on each study's basic contrasts against its
+  // first arm (radix order), with the exact within-study covariance (multi-arm: (v_0a + v_0b - v_ab)/2)
+  // and a shared tau2 with correlation 1/2 between a study's contrasts. With only two-arm studies this
+  // is netmeta(method.tau = "REML"/"ML"); netmeta 3.x leaves out the multi-arm sampling covariance.
+  // Fitted on the data divided by u (as pm_tau2), so the optimiser works at ordinary magnitudes.
+  const R_LIK = `# REML / ML tau2 of the consistency model, exact within-study covariance (metafor rma.mv)
+lik_tau2 <- function(d, method) {
+  u <- 2^round(log2(sqrt(mean(d$se^2))))
+  tr <- sort(unique(c(d$A, d$B)), method = "radix")
+  y <- numeric(); X <- NULL; blocks <- list(); sid <- character(); cid <- character()
+  for (s in unique(d$study)) {
+    g <- d[d$study == s, , drop = FALSE]
+    arms <- sort(unique(c(g$A, g$B)), method = "radix"); b <- arms[1]; k <- length(arms)
+    v <- matrix(0, k, k, dimnames = list(arms, arms)); e <- setNames(numeric(k), arms)
+    for (i in seq_len(nrow(g))) {
+      v[g$A[i], g$B[i]] <- v[g$B[i], g$A[i]] <- (g$se[i] / u)^2
+      if (g$B[i] == b) e[g$A[i]] <- g$te[i] / u else if (g$A[i] == b) e[g$B[i]] <- -g$te[i] / u
+    }
+    o <- arms[-1]
+    blocks[[length(blocks) + 1]] <- outer(o, o, function(a, c) (v[cbind(b, a)] + v[cbind(b, c)] - v[cbind(a, c)]) / 2)
+    for (a in o) {
+      x <- as.numeric(tr[-1] == a) - as.numeric(tr[-1] == b)
+      X <- rbind(X, x); y <- c(y, e[[a]]); sid <- c(sid, s); cid <- c(cid, a)
+    }
+  }
+  if (length(y) - ncol(X) <= 0) return(0)
+  # Tight optimiser tolerance; when nlminb cannot meet it (a maximum on the tau2 = 0 boundary), refit
+  # with metafor's default control.
+  fitm <- function(control) rma.mv(y, bldiag(blocks), mods = X, intercept = FALSE, random = ~ factor(cid) | factor(sid),
+              struct = "CS", rho = 0.5, method = method, control = control)
+  m <- tryCatch(fitm(list(rel.tol = 1e-12, iter.max = 10000, eval.max = 10000)), error = function(e) fitm(list()))
+  u^2 * m$tau2
+}
+`;
   const R_FIT_MA = `fit <- function(d, model) {
   A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
   # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
@@ -277,6 +312,7 @@ pm_tau2 <- function(q, te, se) {
   if (any(ntr == 2 & nrw > 1)) return(list(status = "refused", reason = "Repeated study IDs are unsupported: enter one independent contrast per study."))
   if (length(reached) < length(tr)) return(list(status = "refused", reason = "The treatment network is disconnected."))
   tau <- 0
+  if (model %in% c("REML", "ML")) tau <- sqrt(lik_tau2(d, model))
   if (model == "PM") {
     lv <- sort(unique(c(A, B))); sw <- match(A, lv) > match(B, lv)
     A2 <- ifelse(sw, B, A); B2 <- ifelse(sw, A, B); te2 <- ifelse(sw, -te, te)
@@ -324,6 +360,7 @@ pm_tau2 <- function(q, te, se) {
   if (anyDuplicated(study)) return(list(status = "refused", reason = "Repeated study IDs are unsupported: enter one independent contrast per study."))
   if (length(reached) < length(tr)) return(list(status = "refused", reason = "The treatment network is disconnected."))
   tau <- 0
+  if (model %in% c("REML", "ML")) tau <- sqrt(lik_tau2(d, model))
   if (model == "PM") {
     # Paule-Mandel tau2 for the network: root of the generalized Q(tau2) = df
     # equation using metafor's internal .QE.func (an unexported function).
@@ -365,7 +402,7 @@ pm_tau2 <- function(q, te, se) {
     if (!b || b.status !== 'ok') throw Error('Run an accepted analysis first.');
     const rows = state.rows, model = b.model, withLoo = !!(opts.loo && L && L.status === 'ok');
     const multi = multiArmCount(rows) > 0;
-    const relTol = model === 'PM' || multi ? '1e-6' : '1e-9';
+    const relTol = model === 'PM' || model === 'REML' || model === 'ML' || multi ? '1e-6' : '1e-9';
     const lines = [];
     // unit: the floor of a relative check, in the quantity's own units (see check() in the script);
     // check() caps it at 1, so it only ever tightens the former max(1, |R|) rule.
@@ -425,7 +462,7 @@ d <- data.frame(
   stringsAsFactors = FALSE)
 model <- ${str(model)}
 unit <- sqrt(mean(d$se^2))
-${R_PM}${multi ? R_FIT_MA : R_FIT}
+${R_PM}${R_LIK}${multi ? R_FIT_MA : R_FIT}
 full <- fit(d, model)
 stopifnot(full$status == "ok")
 print(full$netsplit)
@@ -445,5 +482,7 @@ if (n_ok != n_checks) { cat("Mismatches:\\n", paste(bad, collapse = "\\n"), "\\n
 `;
   }
 
-  return { ALPHA, MODELS, MODEL_NAME, SINGULAR, fmt, fmtP, fmtSigned, sig, fitAll, graphEdges, comparisonLabel, normalizeFit, summarizeDrop, compareFits, looPlan, looDrop, looFinish, loo, looSummary, compare3, compareSummary, interpret, methodsText, buildRScript };
+  // R source of the exported script, for the R reference generators (tests/fixtures/*-reml-reference.*).
+  const R_SOURCE = { R_PM, R_LIK, R_FIT, R_FIT_MA };
+  return { R_SOURCE, ALPHA, MODELS, MODEL_NAME, SINGULAR, fmt, fmtP, fmtSigned, sig, fitAll, graphEdges, comparisonLabel, normalizeFit, summarizeDrop, compareFits, looPlan, looDrop, looFinish, loo, looSummary, compare3, compareSummary, interpret, methodsText, buildRScript };
 });
