@@ -333,18 +333,21 @@
     // ---- R output parser ----
     function parseROutput(text) {
       const out = {};
+      // NUM also reads R's NA / NaN / Inf / -Inf (as NaN / +-Infinity): an R value that is not a number is a
+      // result to compare (it fails against a finite browser value), not an absent line to skip.
+      const NUM = "(-?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?|NA|NaN|-?Inf)(?![\\w.])";
       const patterns = {
-        estimate: /estimate\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        se: /\bse\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        ci_lb: /ci\.lb\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        ci_ub: /ci\.ub\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/,
-        tau2: /tau\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        I2: /I\^?2\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/i,
-        QE: /\bQE?\s*=\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)/
+        estimate: new RegExp("estimate\\s*=\\s*" + NUM),
+        se: new RegExp("\\bse\\s*=\\s*" + NUM),
+        ci_lb: new RegExp("ci\\.lb\\s*=\\s*" + NUM),
+        ci_ub: new RegExp("ci\\.ub\\s*=\\s*" + NUM),
+        tau2: new RegExp("tau\\^?2\\s*=\\s*" + NUM, "i"),
+        I2: new RegExp("I\\^?2\\s*=\\s*" + NUM, "i"),
+        QE: new RegExp("\\bQE?\\s*=\\s*" + NUM)
       };
       for (const [k, rx] of Object.entries(patterns)) {
         const m = text.match(rx);
-        out[k] = m ? parseFloat(m[1]) : null;
+        out[k] = !m ? null : m[1] === "NA" || m[1] === "NaN" ? NaN : m[1] === "Inf" ? Infinity : m[1] === "-Inf" ? -Infinity : parseFloat(m[1]);
       }
       return out;
     }
@@ -355,10 +358,12 @@
       const KEYS = ["estimate", "se", "ci_lb", "ci_ub", "tau2", "I2", "QE"];
       const rows = [];
       let allMatch = true;
+      const missing = [];
       for (const k of KEYS) {
         const b = browser[k], rv = r[k];
         let status, cls;
-        if (rv == null) { status = "—"; cls = ""; }
+        // A quantity R did not give was not checked: never part of a Match (it used to be skipped silently).
+        if (rv == null) { status = "— not in the R output"; cls = "mismatch"; allMatch = false; missing.push(k); }
         else if (!isFinite(b) || !isFinite(rv)) { status = "n/a"; cls = ""; allMatch = false; }
         else {
           const diff = Math.abs(b - rv);
@@ -368,7 +373,7 @@
         }
         rows.push({ k, b, r: rv, status, cls });
       }
-      return { rows, allMatch };
+      return { rows, allMatch, missing };
     }
 
     function fmt(x) { if (x == null) return "—"; if (!isFinite(x)) return "∞"; const ax = Math.abs(x); if (ax !== 0 && (ax < 1e-3 || ax >= 1e6)) return x.toExponential(4); return x.toFixed(6); }
@@ -397,6 +402,8 @@
       rows.push("</div>");
       compareHost.innerHTML = rows.join("");
       if (c.allMatch) setStatus("ready", "Match");
+      else if (c.missing.length && c.rows.every(x => x.cls !== "mismatch" || c.missing.includes(x.k)))
+        setStatus("error", "Incomplete: R output lacks " + c.missing.join(", "));
       else setStatus("error", "Mismatch");
     }
 
