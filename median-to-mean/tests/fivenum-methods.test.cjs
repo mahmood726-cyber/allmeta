@@ -47,7 +47,7 @@ test('convFivenum stops on an unordered row or a non-positive log-normal value w
  const msg=id=>oracle.errors.find(e=>e.id===id).message;
  assert.throws(()=>E.convFivenum([{min:1,q1:2,median:3,q3:4,max:5,n:20},{min:1,q1:5,median:4,q3:6,max:9,n:20}]),e=>e.message===msg('unordered'));
  assert.throws(()=>E.convFivenum([{min:1,median:3,max:5,n:20,dist:'lnorm'},{min:0,median:4,max:9,n:20,dist:'lnorm'}]),e=>e.message===msg('lnorm-nonpositive'));
- assert.throws(()=>E.convFivenum([{min:1,median:3,max:5,n:20}],{method:'qe'}),/estmeansd/);
+ assert.throws(()=>E.convFivenum([{min:1,median:3,max:5,n:20}],{method:'blue'}),/metaBLUE/);
 });
 
 test('Walter-Yao expected range: the QUADPACK dqagi port reproduces R integrate() for '+oracle.walter.n.length+' values of n',()=>{

@@ -61,4 +61,15 @@ lnorm study switches the methods to Luo/Wan/Shi with a warning. Unlike R, an uno
 non-positive log-normal value is refused on that row only (R stops the whole call; the row says
 so). Results CSV and an R script that re-runs conv.fivenum on the same data are downloadable.
 Checked against R in `tests/fivenum-methods.test.cjs` (fixture `tests/fixtures/fivenum-methods-oracle.R`).
-Not implemented: estmeansd `qe`/`mln` (and conv.fivenum's `bc` route) and metaBLUE `blue`.
+The estmeansd methods conv.fivenum calls are in `fivenum-estmeansd.js`: `qe` (McGrath et al. 2020
+quantile estimation: normal, log-normal, gamma, Weibull and beta fitted by least squares on the
+quantiles, best fit selected; the chosen distribution is shown), `bc` (McGrath et al. 2020 Box-Cox)
+and `mln` (Cai et al. 2021 Box-Cox maximum likelihood), for min/median/max, q1/median/q3 and all
+five values, with conv.fivenum's rules (same method for mean and SD; skewness test off except for
+`qe` rows with a negative value; `bc`/`mln` refuse non-positive values; an estmeansd failure gives
+NA). The page is deterministic: estmeansd's `bc`/`mln` back-transform by Monte Carlo by default, the
+page integrates exactly (estmeansd's `avoid.mc = TRUE` result). Checked in
+`tests/estmeansd-methods.test.cjs` against an independent base-R reference
+(`tests/fixtures/estmeansd-ref.R`, which also runs metafor's own conv.fivenum control flow) and, for
+`bc`, against real estmeansd 1.0.1 output; `tests/estmeansd-pc2-check.R` checks the same fixture
+against estmeansd and metafor where they are installed. Not implemented: metaBLUE `blue`.

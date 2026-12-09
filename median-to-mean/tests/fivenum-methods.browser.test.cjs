@@ -79,3 +79,39 @@ test("panel estimates many studies with per-study skewness flags; original table
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("qe / bc / mln in the panel: selects pair up, estimates match the R reference, original table unchanged", async (t) => {
+  const { browser, skip } = await launch();
+  if (skip) return t.skip(skip);
+  const ref = require("./fixtures/estmeansd-ref.json");
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+    await page.goto(base + "median-to-mean/");
+    await page.waitForSelector("#results-body tr");
+    const before = await page.locator("#results-body").innerText();
+    await page.click("#fm-open");
+    const ids = ["los-days", "crp", "age", "ef-fraction"];
+    const by = Object.fromEntries(ref.studies.map(s => [s.id, s]));
+    const f = x => x === null ? "" : String(x);
+    await page.fill("#fm-input", "study,n,min,q1,median,q3,max\n" + ids.map(id => { const s = by[id]; return [id, s.n, f(s.min), f(s.q1), f(s.median), f(s.q3), f(s.max)].join(","); }).join("\n"));
+    for (const m of ["qe", "bc", "mln"]) {
+      await page.selectOption("#fm-mean", m);
+      assert.equal(await page.inputValue("#fm-sd"), m, "SD method follows the mean method");
+      await page.click("#fm-run");
+      const rows = await page.locator("#fm-body tr").allInnerTexts();
+      ids.forEach((id, i) => {
+        const cells = rows[i].split("\t"), r = by[id][m];
+        assert.equal(cells[4], r.mean.toFixed(3), m + " " + id + " mean");
+        assert.equal(cells[5], r.sd.toFixed(3), m + " " + id + " sd");
+        if (m === "qe") assert.equal(cells[3], r.dist === "log-normal" ? "lnorm" : r.dist, id + " dist");
+      });
+    }
+    await page.selectOption("#fm-sd", "wan2014");
+    assert.equal(await page.inputValue("#fm-mean"), "default", "leaving an estmeansd method resets the other select");
+    assert.equal(await page.locator("#results-body").innerText(), before, "the original estimates are unchanged");
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

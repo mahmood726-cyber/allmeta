@@ -10,10 +10,14 @@
     q3: "q3", max: "max", b: "max", dist: "dist" };
   var NUM = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
   var LABEL = { "luo/wan/shi": "Luo/Wan/Shi (default)", luo2016: "Luo et al. 2018 (luo2016)", wan2014: "Wan et al. 2014",
-    hozo2005: "Hozo et al. 2005", walter2007: "Walter & Yao 2007", bland2015: "Bland 2015", shi2020: "Shi et al. 2020" };
+    hozo2005: "Hozo et al. 2005", walter2007: "Walter & Yao 2007", bland2015: "Bland 2015", shi2020: "Shi et al. 2020",
+    qe: "McGrath et al. 2020 quantile estimation (qe)", bc: "McGrath et al. 2020 Box-Cox (bc)", mln: "Cai et al. 2021 MLN (mln)" };
+  var EST = { qe: true, bc: true, mln: true };
   var DEFINED = {   // cases in which conv.fivenum defines each method (others give no estimate)
-    mean: { "luo/wan/shi": [1, 2, 3], luo2016: [1, 2, 3], wan2014: [1, 2, 3], hozo2005: [1], walter2007: [1], bland2015: [3] },
-    sd: { "luo/wan/shi": [1, 2, 3], shi2020: [3], wan2014: [1, 2, 3], hozo2005: [1], walter2007: [1], bland2015: [3] } };
+    mean: { "luo/wan/shi": [1, 2, 3], luo2016: [1, 2, 3], wan2014: [1, 2, 3], hozo2005: [1], walter2007: [1], bland2015: [3],
+      qe: [1, 2, 3], bc: [1, 2, 3], mln: [1, 2, 3] },
+    sd: { "luo/wan/shi": [1, 2, 3], shi2020: [3], wan2014: [1, 2, 3], hozo2005: [1], walter2007: [1], bland2015: [3],
+      qe: [1, 2, 3], bc: [1, 2, 3], mln: [1, 2, 3] } };
   var CASE_TEXT = { 1: "min, median, max", 2: "q1, median, q3", 3: "five-number" };
 
   function splitLine(line, delim) {
@@ -88,19 +92,23 @@
       var s = studies[i], notes = s.warnings.slice();
       if (o.error) notes.push("Refused: " + o.error + ". (R's conv.fivenum stops the whole call here; the other studies are estimated.)");
       notes = notes.concat(o.notes);
+      if (o.estmeansd && o.estmeansd.dist) notes.push("qe selected the " + o.estmeansd.dist + " distribution");
+      if (o.estmeansd && o.estmeansd.shape !== undefined) notes.push("Box-Cox lambda " + o.estmeansd.shape.toPrecision(4));
+      if (EST[m[0]] && o.sig && res.testArg && !o.estmeansd && o.notes.some(function (t) { return /significant skewness/.test(t); }))
+        notes.push("qe with a negative value: conv.fivenum applies the skewness test to this row");
       if (!o.error && !o.excluded && o.case && !(o.sig && res.test)) {
         if (o.mean !== o.mean && DEFINED.mean[m[0]].indexOf(o.case) < 0) notes.push("mean: " + LABEL[m[0]] + " is not defined for the " + CASE_TEXT[o.case] + " summary in conv.fivenum");
         if (o.sd !== o.sd && DEFINED.sd[m[1]].indexOf(o.case) < 0) notes.push("SD: " + LABEL[m[1]] + " is not defined for the " + CASE_TEXT[o.case] + " summary in conv.fivenum");
         if ((o.mean === o.mean && !isFinite(o.mean)) || (o.sd === o.sd && !isFinite(o.sd))) notes.push("estimate not finite in double precision");
-        if (o.sd !== o.sd && DEFINED.sd[m[1]].indexOf(o.case) >= 0 && o.notes.length === 0) notes.push("SD not a number (log-normal variance negative or inputs degenerate)");
+        if (o.sd !== o.sd && DEFINED.sd[m[1]].indexOf(o.case) >= 0 && o.notes.length === 0 && !EST[m[1]]) notes.push("SD not a number (log-normal variance negative or inputs degenerate)");
       }
       if (o.case && o.tval !== o.tval && !o.excluded && !o.error) notes.push("skewness T is not a number (tied quantiles); not significant, as in R");
       var flag = o.sig === null ? "not assessed" : o.sig ? "significant skewness" : "no significant skewness";
-      return { study: s.study, line: s.line, n: s.n, case: o.case, dist: o.dist, mean: o.mean, sd: o.sd, tval: o.tval, crit: o.crit,
+      return { study: s.study, line: s.line, n: s.n, case: o.case, dist: o.dist === null ? "NA" : o.dist, mean: o.mean, sd: o.sd, tval: o.tval, crit: o.crit,
         sig: o.sig, flag: flag, excluded: o.excluded, error: o.error, notes: notes,
         input: { min: s.min, q1: s.q1, median: s.median, q3: s.q3, max: s.max } };
     });
-    return { rows: rows, method: m, test: res.test, transf: res.transf, dist: dist, warnings: res.warnings,
+    return { rows: rows, method: m, test: res.test, testArg: res.testArg, transf: res.transf, dist: dist, warnings: res.warnings,
       reference: "metafor::conv.fivenum (metafor 4.8-0)" };
   }
 
@@ -127,22 +135,29 @@
     var page = function (k) { return "c(" + ok.map(function (r) { return full(r[k]); }).join(", ") + ")"; };
     var L = [];
     L.push("# median-to-mean: check the 'More methods (metafor conv.fivenum)' panel against metafor::conv.fivenum.");
-    L.push("# Tolerance: |R - page| <= 1e-9 * max(1, |R|); NA must match NA.");
+    var est = EST[result.method[0]];
+    if (est) {
+      L.push("# method = \"" + result.method[0] + "\" calls estmeansd::" + result.method[0] + ".mean.sd for every study (install.packages(\"estmeansd\")).");
+      L.push("# The page fits with its own optimiser and back-transforms by numerical integration; estmeansd's bc/mln use Monte");
+      L.push("# Carlo by default (seeded below), so means and SDs are compared to a relative tolerance: qe 1e-4, bc and mln 5e-2.");
+      L.push("# Skewness T and the critical value are exact formulas and are compared to 1e-9.");
+    } else L.push("# Tolerance: |R - page| <= 1e-9 * max(1, |R|); NA must match NA.");
     if (ok.length < result.rows.length) L.push("# " + (result.rows.length - ok.length) + " refused row(s) left out (conv.fivenum would stop on them).");
     L.push("suppressPackageStartupMessages(library(metafor))");
     L.push("study <- c(" + ok.map(function (r) { return JSON.stringify(String(r.study)); }).join(", ") + ")");
     ["min", "q1", "median", "q3", "max", "n"].forEach(function (k) { L.push(k + " <- " + v(k)); });
     L.push("dist <- c(" + ok.map(function (r) { return '"' + r.dist + '"'; }).join(", ") + ")");
     L.push("res <- conv.fivenum(min = min, q1 = q1, median = median, q3 = q3, max = max, n = n, dist = dist,");
-    L.push("  method = c(\"" + result.method[0] + "\", \"" + result.method[1] + "\"), test = " + String(result.test).toUpperCase() +
-      ", transf = " + String(result.transf).toUpperCase() + ")");
+    L.push("  method = c(\"" + result.method[0] + "\", \"" + result.method[1] + "\"), test = " + String(result.testArg === undefined ? result.test : result.testArg).toUpperCase() +
+      ", transf = " + String(result.transf).toUpperCase() + (est ? ", seed = 1234" : "") + ")");
     L.push("page <- list(mean = " + page("mean") + ", sd = " + page("sd") + ",");
     L.push("  tval = " + page("tval") + ", crit = " + page("crit") + ")");
     L.push("r <- list(mean = as.numeric(res$mean), sd = res$sd, tval = attr(res$mean, \"tval\"), crit = attr(res$mean, \"crit\"))");
+    L.push("tol <- c(mean = " + (est ? (result.method[0] === "qe" ? "1e-4" : "5e-2") : "1e-9") + ", sd = " + (est ? (result.method[0] === "qe" ? "1e-4" : "5e-2") : "1e-9") + ", tval = 1e-9, crit = 1e-9)");
     L.push("bad <- 0");
     L.push("for (k in names(page)) for (i in seq_along(study)) {");
     L.push("  a <- r[[k]][i]; b <- page[[k]][i]");
-    L.push("  same <- (is.na(a) && is.na(b)) || (!is.na(a) && !is.na(b) && abs(a - b) <= 1e-9 * max(1, abs(a)))");
+    L.push("  same <- (is.na(a) && is.na(b)) || (!is.na(a) && !is.na(b) && abs(a - b) <= tol[[k]] * max(1, abs(a)))");
     L.push("  if (!same) { bad <- bad + 1; cat(sprintf(\"DIFFERS %s %s: R %s page %s\\n\", study[i], k, format(a, digits = 17), format(b, digits = 17))) }");
     L.push("}");
     L.push("cat(if (bad == 0) sprintf(\"MATCH: %d studies x 4 quantities agree with metafor %s conv.fivenum\\n\", length(study), packageVersion(\"metafor\")) else sprintf(\"MISMATCH: %d values differ\\n\", bad))");
@@ -164,6 +179,13 @@
       el("fm-status").textContent = "Copied the current " + sc + " inputs. Press Estimate with these methods.";
     });
     var invalidate = function () { last = null; el("fm-download-csv").disabled = true; el("fm-download-r").disabled = true; };
+    // qe, bc and mln estimate mean and SD together (conv.fivenum needs the same method for both): keep them paired.
+    ["fm-mean", "fm-sd"].forEach(function (id, i) {
+      el(id).addEventListener("change", function () {
+        var other = el(i ? "fm-mean" : "fm-sd"), v = el(id).value;
+        if (EST[v]) other.value = v; else if (EST[other.value]) other.value = "default";
+      });
+    });
     ["fm-input", "fm-mean", "fm-sd", "fm-dist", "fm-test", "fm-transf"].forEach(function (id) {
       el(id).addEventListener(id === "fm-input" ? "input" : "change", function () {
         if (last) { invalidate(); el("fm-status").textContent = "Settings or data changed: press Estimate with these methods again."; }
@@ -197,7 +219,9 @@
       var nsig = res.rows.filter(function (r) { return r.sig; }).length;
       var nest = res.rows.filter(function (r) { return isFinite(r.mean) && isFinite(r.sd); }).length;
       msgs.unshift(res.rows.length + " studies: " + nest + " with mean and SD, " + nsig + " with significant skewness" +
-        (res.test ? " (left without an estimate, as conv.fivenum's default test = TRUE)." : " (estimated anyway: test = FALSE)."));
+        (res.test ? " (left without an estimate, as conv.fivenum's default test = TRUE)." : EST[res.method[0]] ?
+          " (conv.fivenum does not apply the test with " + res.method[0] + (res.method[0] === "qe" ? ", except to rows with a negative value" : "") + ")." :
+          " (estimated anyway: test = FALSE)."));
       el("fm-status").textContent = msgs.join(" ");
       last = res;
       root.__almM2MFivenumBatch = function () { return last; };

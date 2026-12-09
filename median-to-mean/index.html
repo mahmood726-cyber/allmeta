@@ -170,11 +170,15 @@ Trial C,57,19,,46,,79</textarea>
         <label><span class="lbl">Mean method</span><select id="fm-mean">
           <option value="default">Luo/Wan/Shi (default)</option><option value="luo2016">Luo et al. 2018 (luo2016)</option>
           <option value="wan2014">Wan et al. 2014</option><option value="hozo2005">Hozo et al. 2005 (min/median/max only)</option>
-          <option value="walter2007">Walter &amp; Yao 2007: median (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option></select></label>
+          <option value="walter2007">Walter &amp; Yao 2007: median (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option>
+          <option value="qe">QE: quantile estimation (McGrath 2020; mean and SD)</option><option value="bc">BC: Box-Cox (McGrath 2020; mean and SD)</option>
+          <option value="mln">MLN: Box-Cox maximum likelihood (Cai 2021; mean and SD)</option></select></label>
         <label><span class="lbl">SD method</span><select id="fm-sd">
           <option value="default">Luo/Wan/Shi (default)</option><option value="shi2020">Shi et al. 2020 (five-number only)</option>
           <option value="wan2014">Wan et al. 2014</option><option value="hozo2005">Hozo et al. 2005 (min/median/max only)</option>
-          <option value="walter2007">Walter &amp; Yao 2007 (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option></select></label>
+          <option value="walter2007">Walter &amp; Yao 2007 (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option>
+          <option value="qe">QE: quantile estimation (McGrath 2020; mean and SD)</option><option value="bc">BC: Box-Cox (McGrath 2020; mean and SD)</option>
+          <option value="mln">MLN: Box-Cox maximum likelihood (Cai 2021; mean and SD)</option></select></label>
         <label><span class="lbl">Distribution (rows without dist)</span><select id="fm-dist">
           <option value="norm">normal</option><option value="lnorm">log-normal (Shi et al. 2020b; Luo/Wan/Shi only)</option></select></label>
       </div>
@@ -190,7 +194,7 @@ Trial C,57,19,,46,,79</textarea>
       </div>
       <button type="button" id="fm-download-csv" disabled>Download results CSV</button>
       <button type="button" id="fm-download-r" disabled>Download R check script (metafor)</button>
-      <p class="rcheck-hint">Checked against metafor 4.8-0 conv.fivenum to 1e-10 (tests/fivenum-methods.test.cjs). Not available here: the estmeansd methods (qe, bc, mln; the Box-Cox panel above follows estmeansd separately) and metaBLUE (blue).</p>
+      <p class="rcheck-hint">Checked against metafor 4.8-0 conv.fivenum to 1e-10 (tests/fivenum-methods.test.cjs). QE, BC and MLN follow the estmeansd methods conv.fivenum calls (one method for both mean and SD; skewness test off, except for QE rows with a negative value; BC and MLN refuse non-positive values). They are checked against an independent R reference (BC also against estmeansd 1.0.1 output) and are deterministic: estmeansd's BC and MLN use Monte Carlo by default, so R's numbers vary slightly with the seed (tests/estmeansd-methods.test.cjs). Not available here: metaBLUE (blue).</p>
     </div>
   </section>
   <script src="workflow.js"></script>
@@ -457,6 +461,7 @@ Trial C,57,19,,46,,79</textarea>
     M2MWorkflow.wire();
   </script>
 <script src="r-check.js"></script>
+<script src="fivenum-estmeansd.js"></script>
 <script src="fivenum-engine.js"></script>
 <script src="fivenum-batch.js"></script>
 <script src="parity-b1.js"></script>
