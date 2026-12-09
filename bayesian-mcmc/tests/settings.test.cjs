@@ -65,3 +65,15 @@ test('valid settings still run, and the run records exactly the settings typed',
     assert.match(h.el('status').textContent, /Done/);
   }
 });
+
+// Codex review of #836: a whole number written with a decimal point or exponent (1000.0, 500.0, 2.0, 1e3) is that
+// whole number, not a refusal; the run uses the validated value (parseInt("1e3") would be 1).
+test('whole numbers written as 1000.0, 500.0, 2.0 or 1e3 run with those values', async () => {
+  const h=await load();
+  for (const s of [{iter:'1000.0', burn:'500.0', chains:'2.0'}, {iter:'1e3', burn:'5e2', chains:'1'}, {iter:'2000.', burn:'500', chains:'+2'}]) {
+    await h.run(s);
+    const r=h.c.__almLastMCMC(); assert.ok(r, JSON.stringify(s)+' status: '+h.el('status').textContent);
+    assert.deepEqual([r.iter, r.burn, r.chains], [Number(s.iter), Number(s.burn), Number(s.chains)]);
+    assert.match(h.el('status').textContent, /Done/);
+  }
+});

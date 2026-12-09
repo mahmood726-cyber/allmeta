@@ -260,22 +260,28 @@
     // yet "Done." over a table of dashes that the export carried), threw on blank or 0 chains, read
     // "2.5" chains as 2 and accepted a negative burn-in. gibbs() adapts the τ step size during its
     // first 500 iterations, so a burn-in below 500 would keep draws from a changing kernel.
-    function settingsError() {
-      const whole = id => { const t = String(document.getElementById(id).value == null ? "" : document.getElementById(id).value).trim();
-        return /^\d+$/.test(t) ? Number(t) : NaN; };
+    // A setting is a whole number when the whole field is one number with an integer value, however written
+    // (1000, 1000.0, 1e3); the run uses that validated number, never a parseInt prefix.
+    function readSettings() {
+      const whole = id => { const v = document.getElementById(id).value; const t = String(v == null ? "" : v).trim();
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(t)) return NaN;
+        const n = Number(t); return Number.isSafeInteger(n) ? n : NaN; };
       const iter = whole("iter"), burn = whole("burn"), chains = whole("chains");
-      if (!(iter >= 1000)) return "Iterations must be a whole number of at least 1000.";
-      if (!(burn >= 500)) return "Burn-in must be a whole number of at least 500 (the τ step size adapts during the first 500 iterations, and those draws are discarded).";
-      if (!(chains >= 1 && chains <= 4)) return "Chains must be a whole number from 1 to 4.";
-      return "";
+      let error = "";
+      if (!(iter >= 1000)) error = "Iterations must be a whole number of at least 1000.";
+      else if (!(burn >= 500)) error = "Burn-in must be a whole number of at least 500 (the τ step size adapts during the first 500 iterations, and those draws are discarded).";
+      else if (!(chains >= 1 && chains <= 4)) error = "Chains must be a whole number from 1 to 4.";
+      return { iter, burn, chains, error };
     }
+    function settingsError() { return readSettings().error; }
 
     async function run() {
       const rows = parse(document.getElementById("src").value);
-      const iter = parseInt(document.getElementById("iter").value, 10);
-      const burn = parseInt(document.getElementById("burn").value, 10);
+      const settings = readSettings();
+      const iter = settings.iter;
+      const burn = settings.burn;
       const tauPrior = parseFloat(document.getElementById("tau-prior").value);
-      const chainsN = parseInt(document.getElementById("chains").value, 10);
+      const chainsN = settings.chains;
       const status = document.getElementById("status");
       if (rows.length < 3) {
         status.textContent = "Need at least 3 valid studies (est,se per line) to sample.";
@@ -290,7 +296,7 @@
 
       const btnRun = document.getElementById("btn-run");
       const resultsPanel = btnRun.closest(".panel").nextElementSibling;
-      const badSetting = settingsError();
+      const badSetting = settings.error;
       if (badSetting) {
         status.textContent = "Refused, nothing analysed: " + badSetting;
         document.getElementById("body").innerHTML = "";
