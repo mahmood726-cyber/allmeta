@@ -170,3 +170,11 @@ cat(sprintf("%.15g\\n", pt(-as.numeric(fit$beta) / predSE, df = fit$k - 1)))
   assert.ok(near(got, want, 1e-6), `P(benefit) page ${got} live R ${want}`);
   assert.ok(near(want, R_PBEN[label], 1e-9), `live R ${want} vs hardcoded ${R_PBEN[label]}`);
 });
+
+test('Codex #770: the baseline-risk field reads whole-string exponent notation ("2e1" is 20%, as main read it)', () => {
+  const p = analysed();
+  for (const [v, want] of [['2e1', 20], ['2E1', 20], ['2.5e1', 25], ['1e-1', 0.1], ['12,5', 12.5], ['20', 20]])
+    assert.equal(p.run(`ipdRiskReadPercent(${JSON.stringify(v)})`), want, v);
+  for (const v of ['2e', 'e1', '2e1%', '20abc', ''])
+    assert.ok(Number.isNaN(p.run(`ipdRiskReadPercent(${JSON.stringify(v)})`)), v);
+});

@@ -65034,7 +65034,8 @@ function showRiskPredictor() {
 // "12.5", "12,5" (decimal comma) -> 12.5; empty or anything else -> NaN (never a default)
 function ipdRiskReadPercent(v) {
     const t = String(v == null ? '' : v).trim().replace(/^([+-]?\d*),(\d+)$/, '$1.$2');
-    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
+    // A whole-string exponent is a number too ("2e1" is 20%, as parseFloat read it on main; Codex #770).
+    return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
 function runRiskPrediction() {
