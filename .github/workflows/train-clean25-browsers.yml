@@ -1,0 +1,46 @@
+name: train-clean25-browsers
+# Temporary check branch: three-browser pass for the clean-PR train (or main as baseline). Not for merging.
+on:
+  push:
+    branches: [claude/train-clean25-browser-check]
+jobs:
+  browsers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: hub specs
+        continue-on-error: true
+        working-directory: hub/shared/tests
+        run: |
+          npm ci
+          npx playwright install --with-deps ${{ matrix.browser }}
+          npx playwright test -c playwright.three-browsers.config.mjs citation-dedup-behavior evalue-input-integrity evalue-parity effect-size-converter-accuracy effect-size-converter-sanity bayesian-mcmc-parity multi-outcome-ma-parity powerma-parity tsa-parity median-to-mean-parity nma-parity validate-nma --project=${{ matrix.browser }} --reporter=list
+      - name: tests/playwright specs
+        continue-on-error: true
+        working-directory: tests/playwright
+        run: |
+          npm install
+          npx playwright install --with-deps ${{ matrix.browser }}
+          npx playwright test -c b4.config.mjs b4-nma-extraction.spec.mjs --project=${{ matrix.browser }} --reporter=list
+          npx playwright test -c mapriors-pi.config.mjs --project=${{ matrix.browser }} --reporter=list
+      - name: gsdesign node browser test
+        continue-on-error: true
+        run: |
+          B=${{ matrix.browser }}; [ "$B" = chromium ] && B=chrome
+          PLAYWRIGHT_CORE=$PWD/hub/shared/tests/node_modules/playwright-core BROWSERS=$B node --test --test-reporter=tap gsdesign/tests/dataset-plot.browsers.test.cjs
+      - name: python browser tests
+        continue-on-error: true
+        run: |
+          pip install -q pytest playwright
+          python -m playwright install --with-deps ${{ matrix.browser }}
+          python -m pytest -rA -p no:cacheprovider mapriors/tests/test_cochran_q_browsers.py mapriors/tests/test_r_export_seed_browsers.py mapriors/tests/test_metrics_grid_browsers.py bayesian-mcmc/tests/test_labels_browsers.py
