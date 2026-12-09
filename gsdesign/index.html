@@ -49,6 +49,7 @@
     .err { color: var(--warn); background: var(--warn-soft); padding: 0.4rem 0.6rem; border-radius: 6px; }
     .summary { font-size: 0.92rem; margin: 0.2rem 0 0.8rem; }
     .full { grid-column: 1 / -1; }
+    .dataset-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; max-width: 96ch; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
@@ -173,6 +174,25 @@
       <div class="tblwrap" style="overflow-x:auto"><table id="simtbl"><thead id="simth"></thead><tbody id="simtb"></tbody></table></div>
     </section>
   </main>
+  <details class="panel" id="dataset-panel" role="region" aria-labelledby="dataset-heading" style="margin:0 clamp(1rem, 3vw, 3rem) 1.5rem">
+    <summary><h2 id="dataset-heading" style="display:inline">Dataset plot — rates (optional)</h2></summary>
+    <p class="foot">Plot stage-specific sample sizes and event counts that you enter, as grouped bars per stage (laid out like the rates plot of <code>rpact::plot.Dataset</code>; the layout has not been checked against rpact output). Outline bars show sample sizes and solid bars show events; group numbers identify each bar. These are your counts, not cumulative totals or estimated probabilities, and nothing is computed from them. This panel is independent of the design and simulation above. The example counts are illustrative.</p>
+    <label for="dataset-data">Dataset CSV</label>
+    <textarea id="dataset-data" spellcheck="false" aria-describedby="dataset-help dataset-status" placeholder="stage,group,n,events&#10;1,1,10,4&#10;2,1,10,5"></textarea>
+    <p class="foot" id="dataset-help">Use the header <code>stage,group,n,events</code> and one row per stage and group. Stages and groups start at 1 and run consecutively, up to 20 each. Enter whole counts with 1 ≤ n ≤ 1000000000 and 0 ≤ events ≤ n. For three or more groups, an absent stage/group pair may use <code>NA,NA</code>; its empty slot is labelled NA, never zero. Every stage and group needs at least one observed pair. Use decimal points; blank or quoted cells are refused. Rates only: means and survival datasets are refused.</p>
+    <button id="dataset-example" type="button">Load example counts</button>
+    <button id="dataset-run" class="primary" type="button">Plot dataset</button>
+    <button id="dataset-rscript" type="button" disabled>Download dataset R script</button>
+    <p id="dataset-status" class="foot" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div id="dataset-results" hidden>
+      <div class="dataset-scroll" style="overflow-x:auto" role="region" aria-label="Dataset plot, scroll horizontally for more stages" tabindex="0">
+        <svg id="dataset-plot" viewBox="0 0 640 340" role="img" aria-labelledby="dataset-plot-title dataset-plot-desc" style="color:var(--ink)"></svg>
+      </div>
+      <div class="dataset-scroll" style="overflow-x:auto" role="region" aria-label="Dataset counts table" tabindex="0">
+        <table><caption>Dataset: stage-specific sample sizes and events</caption><thead><tr><th scope="col">Stage</th><th scope="col">Group</th><th scope="col">Sample size</th><th scope="col">Events</th></tr></thead><tbody id="dataset-table-body"></tbody></table>
+      </div>
+    </div>
+  </details>
   <footer>
     <p><strong>Method.</strong> Sequential Z-statistics with independent increments; crossing probabilities by the recursive numerical integration of Jennison &amp; Turnbull (2000, ch. 19) on their grid (r = 18, Simpson weights); bounds by the Newton iteration and maximum information by Brent root finding, reproducing <code>gsDesign::gsDesign</code> (test.type 1–4). Spending: Lan &amp; DeMets (1983) O'Brien-Fleming and Pocock types, Kim-DeMets power family, Hwang-Shih-DeCani (1990). Simulation: stage-wise z-statistics, inverse normal or pooled test statistic, and conditional-power sample-size re-estimation as in <code>rpact::getSimulationMeans</code>. Engine <code>shared/gsdesign.js</code>. Ported from the author's AdaptSim. The design can be shared as a link: inputs are stored in the address after <code>#</code>.</p>
   </footer>
@@ -453,5 +473,6 @@
   </script>
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
+  <script src="dataset-plot.js"></script>
 </body>
 </html>
