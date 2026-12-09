@@ -202,6 +202,9 @@
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    // A state saved before the random-effects option (no "model" field) was a fixed-effect analysis: read it as one,
+    // not under whichever model is on screen.
+    function writeSavedState(s) { writeState(Object.assign({ model: "FE" }, s)); }
 
     function parseStudies(text) {
       const studies=[], warnings=[];
@@ -448,6 +451,14 @@
 
       if (model === "DL" && String(state.diversity == null ? "" : state.diversity).trim() !== "" && Number(state.diversity) !== 1)
         extras.push("Random-effects model: the RIS is adjusted by the diversity D² estimated from the studies (DARIS = RIS / (1 − D²)); the manual D (" + state.diversity + ") is not applied.");
+      if (model === "DL" && parsed.studies.length > 1) {
+        // Double precision carries ~16 significant digits of each estimate; tau^2 is built from the spread of the
+        // estimates on the scale of their SEs, so |estimate| / SE near 1e8 or more leaves few reliable digits in tau^2 and D^2.
+        let scale = 0;
+        for (const st of parsed.studies) scale = Math.max(scale, Math.abs(st.est) / st.se);
+        if (scale >= 1e8) extras.push("Random-effects model: the estimates are very large relative to their SEs (|estimate| / SE up to " +
+          scale.toExponential(1) + "), so τ², D² and the DARIS lose precision in double-precision arithmetic. Rescale the effects (e.g. other units) for reliable random-effects results.");
+      }
       const all = parsed.warnings.concat(extras);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
       else {
@@ -468,7 +479,7 @@
         const raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         const p = JSON.parse(raw);
-        if (p && typeof p === "object") { writeState(p); return true; }
+        if (p && typeof p === "object") { writeSavedState(p); return true; }
       } catch(e) {}
       return false;
     }
@@ -519,7 +530,7 @@
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
+        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeSavedState(p); render(); } }
         catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
       };
       r.readAsText(file);
