@@ -183,7 +183,21 @@ function judgeInpageVerdict(r) {
   // something else was running while this control's result was being read.
   const gone = busyChange(r.before, r.text).gone.concat(r.statusAfter != null && r.statusBefore != null ? busyChange(r.statusBefore, r.statusAfter, statusLines).gone : []);
   if (gone.length) return { verdict: "UNKNOWN", why: "busy text already on the page before the click changed during the run (another run may have finished in this window): " + q(gone[0]) + where };
-  const fresh = freshLines(outBefore, outAfter);
+  // Run lifecycle (Codex #637). The harness records the output's text at the end of the click's own dispatch
+  // (lifecycle.sync) and every text it passed through until it was read (lifecycle.snaps). The output is this
+  // control's run only if the click changed it synchronously or it went through a reset (empty, or busy text)
+  // before the result; output that merely changed later may be another panel's run: UNKNOWN, never PASS. After a
+  // reset the whole current output is the run, so a failure printed again identically is still counted.
+  let fresh;
+  if (r.lifecycle) {
+    const L = r.lifecycle, beforeTxt = outBefore == null ? "" : outBefore;
+    const syncChange = L.sync != null && L.sync !== beforeTxt;
+    const states = (L.sync != null ? [L.sync] : []).concat(L.snaps || []).filter((t) => t !== outAfter);
+    const reset = states.some((t) => linesOf(t).length === 0 || linesOf(t).some(isBusy));
+    if (!syncChange && !reset)
+      return { verdict: "UNKNOWN", why: "the output changed after the click without a run that can be attributed to this control (no change during the click, no reset or busy state before the result)" + where };
+    fresh = reset ? linesOf(outAfter) : freshLines(outBefore, outAfter);
+  } else fresh = freshLines(outBefore, outAfter);
   const verdicts = fresh.map(classifyLine).filter(Boolean);
   // 2. MISMATCH and errors in the new output fail it, whatever else printed
   const mm = verdicts.find((x) => x.kind === "MISMATCH");
@@ -211,6 +225,17 @@ function judgeInpageVerdict(r) {
   if (v.notChecked > 0) o.notChecked = v.notChecked;
   return o;
 }
+
+// Page-side lifecycle recorder (run with page.evaluate): the judged output's text at the end of the click's own
+// dispatch (a window listener runs after the target's handlers) and every text it passes through afterwards.
+function installLifecycle(key) {
+  const target = (key && document.querySelector(`[data-up-region="${key}"]`)) || document.body;
+  const st = window.__upLife = { snaps: [], sync: null };
+  st.obs = new MutationObserver(() => { if (st.snaps.length < 400) st.snaps.push(target.innerText); });
+  st.obs.observe(target, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("click", () => { st.sync = target.innerText; }, { once: true });
+}
+function readLifecycle() { const st = window.__upLife; if (!st) return null; st.obs.disconnect(); return { sync: st.sync, snaps: st.snaps }; }
 
 async function bodyText(p) { try { return await p.evaluate(() => document.body.innerText); } catch (e) { return "(unreadable: " + e.message + ")"; } }
 
@@ -477,6 +502,9 @@ async function main() {
         const popupP = ctx.waitForEvent("page", { timeout: 8000 }).catch(() => null);
         const dlP = page.waitForEvent("download", { timeout: 8000 }).catch(() => null);
         const before = await bodyText(page), statusBefore = await statusText(page);
+        // lifecycle of the judged output: its text when the click's dispatch ends (synchronous handler work) and
+        // every text it passes through afterwards
+        await page.evaluate(installLifecycle, hasRegion ? regionKey : null).catch(() => {});
         await handle.click({ timeout: 8000 });
         const [popup, dl] = await Promise.all([popupP, dlP]);
         if (dl) {
@@ -519,6 +547,9 @@ async function main() {
           r.text = after; r.before = before; r.stillBusy = lastSettleBusy; r.stableMs = lastSettleStableMs; // full text kept
           r.statusBefore = statusBefore; r.statusAfter = await statusText(page);
           if (hasRegion) { const rt = await regionText(); if (rt != null) r.region = { key: regionKey, before: regionBefore, text: rt }; }
+          const life = await page.evaluate(readLifecycle).catch(() => null);
+          // body-level snapshots are of the whole page; judge them against the same text the judge reads
+          if (life) r.lifecycle = life;
           await page.screenshot({ path: path.join(out, `${tag}-${c.id || "inpage"}.png`), fullPage: true }).catch(() => {});
         }
       } catch (e) { r.error = String(e.message || e).slice(0, 500); }
@@ -590,5 +621,5 @@ async function main() {
   await browser.close();
   note("done");
 }
-module.exports = { judge, appUrl, dismissOverlays, overlayVerdicts, verdictLines, freshVerdictLines, busyChange, STABLE_MS };
+module.exports = { judge, judgeInpageVerdict, installLifecycle, readLifecycle, appUrl, dismissOverlays, overlayVerdicts, verdictLines, freshVerdictLines, busyChange, STABLE_MS };
 if (require.main === module) main().catch((e) => { note("FATAL " + (e.stack || e)); process.exit(1); });
