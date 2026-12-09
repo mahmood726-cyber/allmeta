@@ -213,6 +213,7 @@
       cfg = config(data);
       if (data.type === "binary" && cfg.measures.length === 0) throw new Error("Choose at least one effect measure.");
       if (cfg.models.indexOf("RE") >= 0 && (cfg.tau2.length === 0 || cfg.ci.length === 0)) throw new Error("Random effects needs at least one tau2 estimator and one CI method.");
+      if (cfg.models.length === 0) throw new Error("Choose at least one model (FE and/or RE).");
       r = V.run(data, cfg);
     } catch (e) { clearOut("Refused: " + e.message, true); return { ok: false, reason: e.message }; }
     if (!r.ok) { clearOut("Refused: " + r.reason, true); return r; }

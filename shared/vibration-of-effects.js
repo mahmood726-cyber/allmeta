@@ -105,6 +105,16 @@
     var h = (n - 1) * p, lo = Math.floor(h), hi = Math.min(lo + 1, n - 1);
     return sorted[lo] + (h - lo) * (sorted[hi] - sorted[lo]);
   }
+  // log10 of quantile7 of p, given sorted log10 p (exact log-space linear interpolation)
+  function log10Quantile7(sortedLog10, p) {
+    var n = sortedLog10.length;
+    if (n === 0) return null;
+    if (n === 1) return sortedLog10[0];
+    var h = (n - 1) * p, lo = Math.floor(h), hi = Math.min(lo + 1, n - 1), w = h - lo, a = sortedLog10[lo], b = sortedLog10[hi];
+    if (w === 0 || a === b) return a;
+    // log10((1-w) 10^a + w 10^b) with b >= a
+    return b + Math.log10(w + (1 - w) * Math.pow(10, a - b));
+  }
   function sortNum(a) { return a.slice().sort(function (x, y) { return x - y; }); }
 
   // ---------- seeded PRNG (xoshiro128**, seeded through splitmix32) ----------
@@ -123,17 +133,34 @@
   }
 
   // ---------- parsing ----------
+  // CSV-aware: fields in double quotes keep separators and '#', and "" is a literal quote; the quotes are removed
+  // (Codex #792: "low" was compared with the quotes on and silently matched nothing).
+  function unquoted(line) { var out = "", q = false; for (var i = 0; i < line.length; i++) { var ch = line[i]; if (ch === '"') q = !q; else if (!q) out += ch; } return out; }
   function splitLine(line) {
-    var sep = line.indexOf("\t") >= 0 ? "\t" : (line.indexOf(";") >= 0 && line.indexOf(",") < 0 ? ";" : ",");
-    return line.split(sep).map(function (s) { return s.trim(); });
+    var bare = unquoted(line);
+    var sep = bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 && bare.indexOf(",") < 0 ? ";" : ",");
+    var out = [], cur = "", q = false, wasQ = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (q) {
+        if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += ch;
+      } else if (ch === '"' && cur.trim() === "") { q = true; wasQ = true; cur = ""; }
+      else if (ch === sep) { out.push(wasQ ? cur : cur.trim()); cur = ""; wasQ = false; }
+      else if (!(wasQ && /\s/.test(ch))) cur += ch;
+    }
+    if (q) throw new Error("Unclosed double quote in line: " + line);
+    out.push(wasQ ? cur : cur.trim());
+    return out;
   }
+  function stripComment(line) { var q = false; for (var i = 0; i < line.length; i++) { if (line[i] === '"') q = !q; else if (line[i] === "#" && !q) return line.slice(0, i); } return line; }
   function isMissing(s) { return s === "" || s === "NA" || s === "." || s == null; }
   function num(s) { if (isMissing(s)) return NaN; var v = Number(s); return isFinite(v) ? v : NaN; }
 
   // CSV/TSV with a header. Binary: study,ai,n1i,ci,n2i,<tags>. Generic: study,yi,vi,<tags>
   // (or sei instead of vi). Every other column is a study-level tag (missing: empty or NA).
   function parseTable(text) {
-    var lines = String(text || "").split(/\r?\n/).map(function (l) { return l.replace(/#.*$/, "").trim(); })
+    var lines = String(text || "").split(/\r?\n/).map(function (l) { return stripComment(l).trim(); })
       .filter(function (l) { return l.length > 0; });
     if (lines.length < 2) throw new Error("Need a header line and at least one study.");
     var head = splitLine(lines[0]).map(function (h) { return h.toLowerCase(); });
@@ -210,7 +237,8 @@
       if (anyZero) factors.push({ name: "correction", kind: "cc", levels: ccs.map(function (c) { return { label: String(c) }; }) });
       else if (ccs.length > 1) notes.push("No study has a zero cell, so the continuity-correction factor was removed (its levels would give identical analyses).");
     }
-    var models = cfg.models && cfg.models.length ? cfg.models : ["FE", "RE"];
+    // an explicit empty selection is refused below, never replaced by the defaults (Codex #792)
+    var models = Array.isArray(cfg.models) ? cfg.models : ["FE", "RE"];
     var taus = cfg.tau2 && cfg.tau2.length ? cfg.tau2 : ["REML"];
     var cis = cfg.ci && cfg.ci.length ? cfg.ci : ["wald"];
     taus.forEach(function (t) { if (TAU2_METHODS.indexOf(t) < 0) throw new Error("Unknown tau2 estimator " + t); });
@@ -293,6 +321,7 @@
     var est = sortNum(fits.map(function (f) { return f.estimate; }));
     var ps = sortNum(fits.map(function (f) { return f.p; }));
     var ml = sortNum(fits.map(function (f) { return f.mlog10p; }));
+    var lp = sortNum(fits.map(function (f) { return -f.mlog10p; }));   // log10 p, ascending
     var P1 = quantile7(est, 0.01), P50 = quantile7(est, 0.5), P99 = quantile7(est, 0.99);
     var p01 = quantile7(ps, 0.01), p50 = quantile7(ps, 0.5), p99 = quantile7(ps, 0.99);
     var nSig = 0, nBelow = 0, nAbove = 0, nAt = 0, nSigBelow = 0, nSigAbove = 0;
@@ -307,7 +336,9 @@
       P1bt: ratio ? Math.exp(P1) : P1, P50bt: ratio ? Math.exp(P50) : P50, P99bt: ratio ? Math.exp(P99) : P99,
       ROR: ratio ? Math.exp(P99 - P1) : null, range: P99 - P1,
       p01: p01, p50: p50, p99: p99,
-      RP: -Math.log10(p01) + Math.log10(p99),
+      // p-percentiles interpolated as in the authors' code, but evaluated in log space so p-values that underflow
+      // to 0 still give a finite RP (Codex #792: two identical tiny p-values gave NaN instead of 0)
+      RP: log10Quantile7(lp, 0.99) - log10Quantile7(lp, 0.01),
       RP_text: quantile7(ml, 0.99) - quantile7(ml, 0.01),
       mlog10p_P1: quantile7(ml, 0.01), mlog10p_P50: quantile7(ml, 0.5), mlog10p_P99: quantile7(ml, 0.99),
       janus: P1 < 0 && P99 > 0,
