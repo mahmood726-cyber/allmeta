@@ -68,14 +68,31 @@
   // does not remove that risk. `small` is the smallest structural scale (the smallest se):
   // the u range starts 40 units below min(small, 1e-6), where the remaining mass (added in closed form for a
   // flat g) is negligible, and is cut at every unit and around the located mode.
+  // log(b / a) where b = a + d: log1p(d / a) while |d / a| is small (keeps a small difference precise), else the
+  // plain log of the ratio of the two directly computed values (log1p(d / a) loses everything as b / a -> 0).
+  function _logRatio(b, a, d) { var r = d / a; return Math.abs(r) < 0.5 ? Math.log1p(r) : Math.log(b) - Math.log(a); }
+
   function _logIntTau(g, upper, h, small) {
     // upper = 10 x tauSD overflows to Infinity for tauSD > 1.8e307: the scan below then never ended (Codex #757).
     // u = 700 (tau ~ 1e304) is the end of the search range anyway.
     var u0 = Math.log(Math.min(small > 0 && isFinite(small) ? small : 1e-6, 1e-6)) - 40, u1 = Math.min(Math.log(upper), 700);
     if (!(u1 > u0)) u1 = u0 + 1;
     // g is a function, or { lik, prior } (log-likelihood and log prior separately; see the shift below).
-    var split = typeof g !== "function", cL = 0;
-    var gOf = split ? function (t) { return (g.lik(t) - cL) + g.prior(t); } : g;
+    // With { lik, prior, dlik }, dlik(t, tm) = lik(t) - lik(tm) evaluated without cancellation: once the mode tm is
+    // located the integrand uses it, so a log-likelihood of ~-1e6 no longer puts rounding noise of ~1e-10 into
+    // every value (yi = (1000, 1000), se = (1, 1), tauSD = 1e-5 failed the noise check: H0RE NaN; Codex #757).
+    // dlik returns { v, s }: the difference and the size of the terms it summed (its rounding error is ~eps s). The
+    // plain lik(t) - lik(tm) has error ~eps (|lik(t)| + |lik(tm)|); each value takes whichever form is the more
+    // precise there (the difference form loses to cancellation of its own when the weights change by many orders,
+    // e.g. tau far below a study's se of 1e-7), and lastS records the error scale of the form taken.
+    var split = typeof g !== "function", cL = 0, tRef = null, lastS = 0;
+    function lk(t) {
+      if (tRef === null) return g.lik(t) - cL;
+      var dd = g.dlik(t, tRef), raw = g.lik(t), rs = Math.abs(raw) + Math.abs(cL);
+      if (dd.v === dd.v && (dd.s <= rs || raw !== raw)) { lastS = dd.s; return dd.v; }
+      lastS = rs; return raw - cL;
+    }
+    var gOf = split ? function (t) { return lk(t) + g.prior(t); } : g;
     var G = function (u) { var v = gOf(Math.exp(u)) + u; return v === v ? v : -Infinity; };   // NaN counts as no mass
     // The upper end is not fixed at `upper` (10 x the prior scale): when the data put the posterior of tau above it
     // (effects on a raw scale, e.g. a mode at tau = 18 with tau ~ Half-N(0, 1)), a fixed cut drops most of the mass
@@ -103,7 +120,10 @@
     }
     // Shift the log-likelihood by its value at the mode before the prior and the Jacobian are added (cL is added
     // back to the result), so the integrand's tau-dependent parts keep their precision.
-    if (split && isFinite(best)) { var lm = g.lik(Math.exp(mode)); if (isFinite(lm)) { cL = lm; best = G(mode); } }
+    if (split && isFinite(best)) {
+      var lm = g.lik(Math.exp(mode));
+      if (isFinite(lm)) { cL = lm; if (g.dlik) tRef = Math.exp(mode); best = G(mode); }
+    }
     var M = best;
     // No finite integrand value anywhere (e.g. a variance that overflowed to Inf): exp(g - M) would be
     // exp(-Inf - -Inf) = NaN, which adaptive Simpson never accepts, recursing to depth 50 per panel (a hang).
@@ -127,7 +147,8 @@
     // region that carries the mass; where it is the same double at every such node (tau far below every se) it is a
     // constant and cancels.
     var scaleG = Math.abs(M);
-    if (split && cL !== 0 && us.some(function (u) { return G(u) > M - 40 && g.lik(Math.exp(u)) !== cL; })) scaleG = Math.max(scaleG, Math.abs(cL));
+    if (split && tRef !== null) us.forEach(function (u) { if (G(u) > M - 40 && isFinite(lastS)) scaleG = Math.max(scaleG, lastS); });
+    if (split && tRef === null && cL !== 0 && us.some(function (u) { return G(u) > M - 40 && g.lik(Math.exp(u)) !== cL; })) scaleG = Math.max(scaleG, Math.abs(cL));
     var noise = Math.max(1e-13, 64 * 2.220446049250313e-16 * scaleG);
     // Fail closed when double precision cannot resolve the integral (review round 3): if the rounding noise of G
     // already exceeds a relative 1e-8, or the posterior is narrower in u than the spacing of doubles at the mode, no
@@ -219,8 +240,44 @@
     // its value at the located mode) + log prior + log-tau Jacobian, so the small tau-dependent parts are not added
     // to a log-likelihood of ~-1e6 and quantised to its spacing (yi = (1000, 1000), se = (1, 1), tauSD = 1e-30 failed
     // the noise check: muMA NaN where main gave 666.67; Codex #757).
-    var lH0RE = _logIntTau({ lik: function (t) { return logLik0(t * t); }, prior: logPriorTau }, TAU, null, SMALL).log;
-    var re = _logIntTau({ lik: function (t) { return logLikMu(t * t).l; }, prior: logPriorTau }, TAU, function (t) { return logLikMu(t * t).m; }, SMALL);
+    // logLik0(t^2) - logLik0(tm^2) term by term: with d = t^2 - tm^2 and a = v + tm^2, each study adds
+    // -0.5 log1p(d / a) + 0.5 y^2 d / (a (a + d)), accurate to a few ulps of the difference itself.
+    function dLik0(t, tm) {
+      var d = (t - tm) * (t + tm), s = 0, sz = 0;
+      for (var i = 0; i < k; i++) {
+        var a = vi[i] + tm * tm, b = vi[i] + t * t, x = -0.5 * _logRatio(b, a, d), z = 0.5 * (yi[i] / a) * (yi[i] / b) * d;
+        s += x + z; sz += Math.abs(x) + Math.abs(z);
+      }
+      return { v: s, s: sz };
+    }
+    var lH0RE = _logIntTau({ lik: function (t) { return logLik0(t * t); }, dlik: dLik0, prior: logPriorTau }, TAU, null, SMALL).log;
+    // logLikMu(t^2) - logLikMu(tm^2) without cancellation. With weights w at tm and w' = w + dw at t (dw_i =
+    // -d / (a_i b_i), the prior pseudo-study's weight unchanged), m and m' the two weighted means and r_i = y_i - m:
+    // q' - q = sum dw_i r_i^2 - A' (m' - m)^2 with m' - m = sum dw_i r_i / A', and log(A' / A) = log1p(sum dw / A).
+    // Every term is proportional to d, so the difference keeps its relative precision.
+    var muRef = null;
+    function dLikMu(t, tm) {
+      var i;
+      if (!muRef || muRef.tm !== tm) {
+        var t2 = tm * tm, A0 = 1 / (muSD * muSD), A = A0, B = 0, w, r = 0, wr = -Infinity;
+        for (i = 0; i < k; i++) { w = 1 / (vi[i] + t2); if (w > wr) { wr = w; r = i; } }
+        var yr = yi[r];
+        for (i = 0; i < k; i++) { w = 1 / (vi[i] + t2); A += w; B += w * (yi[i] - yr); }
+        B += A0 * (0 - yr);
+        var dm = B / A, res = [];
+        for (i = 0; i < k; i++) res.push((yi[i] - yr) - dm);
+        muRef = { tm: tm, A: A, res: res };
+      }
+      var d = (t - tm) * (t + tm), sdw = 0, sdr = 0, sdr2 = 0, lsd = 0, lsz = 0, A1 = 1 / (muSD * muSD);   // A1: A at t, summed directly
+      for (i = 0; i < k; i++) {
+        var a = vi[i] + tm * tm, b = vi[i] + t * t, dw = -(d / a) / b, ri = muRef.res[i];
+        var lx = -0.5 * _logRatio(b, a, d); lsd += lx; lsz += Math.abs(lx);
+        sdw += dw; sdr += dw * ri; sdr2 += dw * ri * ri; A1 += 1 / b;
+      }
+      var dmu = sdr / A1, la = -0.5 * _logRatio(A1, muRef.A, sdw), sq = A1 * dmu * dmu;
+      return { v: lsd - 0.5 * (sdr2 - sq) + la, s: lsz + Math.abs(la) + 0.5 * (Math.abs(sdr2) + sq) };
+    }
+    var re = _logIntTau({ lik: function (t) { return logLikMu(t * t).l; }, dlik: dLikMu, prior: logPriorTau }, TAU, function (t) { return logLikMu(t * t).m; }, SMALL);
     var lH1RE = re.log, emuH1RE = re.mean;
 
     var pri = opts.priors || [0.25, 0.25, 0.25, 0.25]; // [H0FE, H1FE, H0RE, H1RE]

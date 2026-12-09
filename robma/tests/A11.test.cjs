@@ -114,3 +114,20 @@ test('Codex #757: tauSD = 1e-30 with effects of 1000 is not refused (main: muMA 
   close(num(r.muMA), 2000 / 3, 'muMA');
   close(num(r.lm.H0RE), num(r.lm.H0FE), 'H0RE = H0FE'); close(num(r.lm.H1RE), num(r.lm.H1FE), 'H1RE = H1FE');
 });
+// Codex review of #757 @868ea3c6: tauSD = 1e-5 with effects of 1000 gave H0RE NaN. The log-likelihood (~-1e6) minus
+// its value at the mode carried rounding noise of ~1e-10, which failed the noise check; the difference is now formed
+// term by term. References: 60-digit Python decimal (Simpson, 4000 panels over [0, 12 tauSD]) and, for the first
+// case, R integrate() of the difference written with log1p: H0RE -1000001.8377770565.
+for (const [yi, sei, opts, h0re, h1re] of [
+  [[1000, 1000], [1, 1], { tauSD: 1e-5 }, -1000001.8377770565, null],
+  [[1000, -1000], [1, 1], { tauSD: 1e-5 }, -1000001.8377770565, -1000002.3870832009],
+  [[3000, -3000, 10], [1, 1, 1], { tauSD: 1e-4 }, -9000052.657589544, -9000040.850736909],
+  [[1000, 1000], [1, 1], { tauSD: 1e-5, muSD: 1e-3 }, -1000001.8377770565, -999999.8377820569],
+]) {
+  test(`Codex #757: tauSD ${opts.tauSD}, effects ${JSON.stringify(yi)} give finite marginals matching the 60-digit reference`, () => {
+    const r = withOpts(yi, sei, opts, 30000);
+    a.ok(Math.abs(num(r.lm.H0RE) - h0re) <= 1e-13 * Math.abs(h0re), 'H0RE ' + r.lm.H0RE + ' vs ' + h0re);
+    if (h1re !== null) a.ok(Math.abs(num(r.lm.H1RE) - h1re) <= 1e-13 * Math.abs(h1re), 'H1RE ' + r.lm.H1RE + ' vs ' + h1re);
+    a.ok(Number.isFinite(num(r.muMA)), 'muMA ' + r.muMA);
+  });
+}
