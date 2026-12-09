@@ -523,7 +523,7 @@
    * Page-level wrapper (kept for the gsdesign page and earlier callers).
    * opts: { alpha (one-sided; total two-sided if twoSided), infoFracs, spend, param,
    *         twoSided, futility:'none'|'betaspend', futSpend, futParam, beta,
-   *         binding (futility), tol }
+   *         binding (futility), tol, nFix (gsDesign n.fix, default 1) }
    * Returns [{ look, infoFrac, z_eff, z_fut, nomP_eff, cumAlpha, ... }] with the
    * full design attached as .design.
    */
@@ -535,6 +535,7 @@
     var d = design({
       testType: tt, alpha: twoSided ? alpha / 2 : alpha, beta: opts.beta != null ? opts.beta : 0.1,
       timing: opts.infoFracs || [0.5, 1], tol: opts.tol,
+      nFix: opts.nFix,   // fixed-design sample size (gsDesign n.fix); default 1 = information relative to a fixed design
       sfu: { family: opts.spend || "obf", param: opts.param },
       sfl: { family: opts.futSpend || opts.spend || "obf", param: opts.futParam != null ? opts.futParam : opts.param }
     });
