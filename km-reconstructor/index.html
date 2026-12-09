@@ -386,6 +386,11 @@
           if (risk[i].raw != null && !Number.isInteger(risk[i].raw))
             throw new Error("at-risk numbers must be whole numbers of patients (time " + risk[i].t + ": " + risk[i].raw + "); with \";\" " +
               "or a tab between the columns a comma is read as a decimal comma, so write counts without thousands separators");
+          // Two different counts at one time ("0, 100" and "0, 80") cannot both be the table; the sort kept
+          // whichever came first and the reconstruction used it silently (Codex #826). Repeats of the same
+          // count are harmless.
+          if (i > 0 && risk[i].t === risk[i - 1].t && risk[i].n !== risk[i - 1].n)
+            throw new Error("the at-risk table gives two different numbers at time " + risk[i].t + " (" + risk[i - 1].n + " and " + risk[i].n + "); keep one");
           if (i > 0 && risk[i].n > risk[i - 1].n) throw new Error("at-risk numbers must not rise over time (time " + risk[i].t + ": " + risk[i].n + " after " + risk[i - 1].n + ")");
         }
         // Guyot (IPDfromKM): a cohort of 0 at the first at-risk time has no one to reconstruct; without this the page
@@ -493,7 +498,9 @@
       out.textContent = (c.estimable
         ? "Hazard ratio, arm 2 vs arm 1: " + c.hr.toFixed(3) + " (95% CI " + c.lo.toFixed(3) + " to " + c.hi.toFixed(3) + "); log HR " +
           c.beta.toFixed(3) + " (SE " + c.se.toFixed(3) + "), Wald p " + p4(c.waldP) + ". "
-        : "Hazard ratio not estimable: one arm has no events (coxph's coefficient is infinite). ") +
+        : (r.cox.events && lr.observed[0] && lr.observed[1]
+          ? "Hazard ratio not estimable: the arms' events do not overlap in time (complete separation; coxph's coefficient is infinite and it warns so). "
+          : "Hazard ratio not estimable: one arm has no events (coxph's coefficient is infinite). ")) +
         "Score test (survreport's \"Logrank test p-value\"): p " + p4(c.scoreP) + ". Log-rank (survdiff): chi-square " +
         (Number.isFinite(lr.chisq) ? lr.chisq.toFixed(3) : "—") + " on 1 df, p " + p4(lr.p) + "; observed / expected events " +
         lr.observed[0] + " / " + lr.expected[0].toFixed(1) + " (arm 1), " + lr.observed[1] + " / " + lr.expected[1].toFixed(1) + " (arm 2).";
