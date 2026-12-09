@@ -97,3 +97,20 @@ test('P09-R5 plant: nonfinite prediction limits refuse even when logit back-tran
   h.run();
   refused(h);
 });
+
+// Codex/agy review of #755 (9 Dec 2026): run() refused a dataset with a nonfinite
+// logit row, but __propMaBusStudies dropped that row and exported the other two,
+// so "Send to bus" and "Verify in R" carried a partial dataset. Any unrepresentable
+// row now empties the bus export for every display transform.
+for (const trans of ['logit', 'ft', 'raw']) {
+  test(`P09-R5 plant: a nonfinite logit row empties the bus export (${trans})`, () => {
+    const h = harness();
+    finiteFit(h, h.run(undefined, trans));
+    assert.ok(h.context.__propMaBusStudies().length >= 2);
+    h.run(`1,10,A\n2,10,B\n${MAX},${MAX},C`, trans);
+    assert.equal(h.context.__propMaBusStudies().length, 0, 'no partial bus dataset');
+    assert.match(String(h.context.__propMaBusStudies.reason || ''), /Study 3|C/);
+    finiteFit(h, h.run(undefined, trans));
+    assert.ok(h.context.__propMaBusStudies().length >= 2);
+  });
+}

@@ -707,6 +707,7 @@
     // transform so the bus payload is single-scale and coherent. Recomputed from
     // current inputs so it always matches what is on screen.
     window.__propMaBusStudies = function () {
+      window.__propMaBusStudies.reason = '';
       if (!window.MaStudies) return [];
       var rows;
       try {
@@ -719,9 +720,14 @@
       for (var i = 0; i < rows.length; i++) {
         var t = logitTransform(rows[i].x, rows[i].n); // { y: logit(p), v: var }
         var se = Math.sqrt(t.v);
-        if (Number.isFinite(t.y) && Number.isFinite(se) && se > 0) {
-          out.push({ label: rows[i].label || ('Study ' + (i + 1)), est: t.y, se: se });
+        var label = rows[i].label || ('Study ' + (i + 1));
+        // One unrepresentable row empties the export: dropping it would send a
+        // partial dataset to the bus and to Verify in R (run() refuses it too).
+        if (!(Number.isFinite(t.y) && Number.isFinite(se) && se > 0)) {
+          window.__propMaBusStudies.reason = 'Study ' + (i + 1) + ' (' + label + ') has no finite logit proportion, so nothing was sent.';
+          return [];
         }
+        out.push({ label: label, est: t.y, se: se });
       }
       return out;
     };
@@ -836,7 +842,7 @@
     if (save) {
       save.addEventListener("click", function () {
         var s = current();
-        if (!s.length) { notify("Enter at least 2 valid studies before sending to the bus.", "warn"); return; }
+        if (!s.length) { notify((window.__propMaBusStudies && window.__propMaBusStudies.reason) || "Enter at least 2 valid studies before sending to the bus.", "warn"); return; }
         var ok = MaStudies.write(s);
         notify(ok
           ? ("Sent " + s.length + " per-study logit proportion" + (s.length === 1 ? "" : "s") + " to the shared bus.")
