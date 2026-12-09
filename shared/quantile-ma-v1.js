@@ -63,6 +63,11 @@
 
   function analyze(input) {
     input = input || {};
+    function _num(v) {
+      if (typeof v === "number") return v;
+      if (typeof v === "string" && v.trim() !== "") return Number(v);
+      return NaN;
+    }
     var qs = input.quantiles || [];
     var studies = input.studies || [];
     if (!global.AlmMaCore) return { ok: false, error: "AlmMaCore (pooling engine) not loaded" };
@@ -72,7 +77,9 @@
     var profile = qs.map(function (q, j) {
       var yi = [], vi = [];
       studies.forEach(function (s) {
-        var e = (s.est || [])[j], se = (s.se || [])[j];
+        // A missing (null, blank or NA) value is not 0: the global isFinite(null) is true and pooled it as an
+        // effect of 0, which also produced a prediction interval from one real study (round 2).
+        var e = _num((s.est || [])[j]), se = _num((s.se || [])[j]);
         if (isFinite(e) && isFinite(se) && se > 0) { yi.push(e); vi.push(se * se); }
       });
       if (yi.length < 1) return { q: q, est: null, se: null, k: 0 };

@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../../../../webr-validator/index.html', import.meta.url), 'utf8');
+// A CRLF checkout (Windows) has no '\n    }\n': normalise before extracting (round 2).
+const html = readFileSync(new URL('../../../../webr-validator/index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const pick = name => { const i = html.indexOf('function ' + name + '('); const j = html.indexOf('\n    }\n', i); assert.ok(i > 0 && j > i, name); return html.slice(i, j + 6); };
 const ctx = vm.createContext({});
 vm.runInContext(pick('parseROutput') + '\n' + pick('compare') + '\nthis.parseROutput = parseROutput; this.compare = compare;', ctx);
