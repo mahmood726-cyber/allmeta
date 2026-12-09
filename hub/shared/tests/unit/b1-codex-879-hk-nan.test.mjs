@@ -37,3 +37,20 @@ test('I^2 at vi = (1e-9, 1), yi = (0, 2) matches metafor per estimator', () => {
     assert.ok(Math.abs(s.I2 - 75) < 1e-6, m + ' Q-based I2 ' + s.I2);
   }
 });
+
+// Codex re-review: the original report used SE 1e-9 (variance 1e-18), not variance 1e-9. There the typical
+// within-study variance s2 = df * sum(w) / (sum(w)^2 - sum(w^2)) cancelled to Inf, so the tau^2-based I^2 was 0
+// for every estimator even with tau^2 = 1.5. Exact arithmetic: sum(w)^2 - sum(w^2) = 2e18, s2 = (1e18 + 1) / 2e18,
+// so REML/PM/HE/EB (tau^2 1.5) give I^2 75 and SJ (tau^2 4/3) gives 72.73. metafor 4.8 is no reference at this
+// input: rma(yi = c(0, 2), sei = c(1e-9, 1)) warns about the variance ratio and reports QE 131 (exact: 4) and
+// I^2 99.49. DL and HS tau^2 cancel inside shared ma-core (as on main) and are not pinned here.
+test('I^2 at SE (1e-9, 1), yi = (0, 2): s2 no longer cancels', () => {
+  for (const [m, tau2] of [['REML', 1.5], ['PM', 1.5], ['HE', 1.5], ['EB', 1.5], ['SJ', 4 / 3]]) {
+    const s = last(C.analyze(mk([0, 2], [1e-18, 1]), { method: m, ci: 'classic', order: 'row' }));
+    const s2 = (1e18 + 1) / 2e18, want = 100 * tau2 / (tau2 + s2);
+    assert.ok(Math.abs(s.tau2 - tau2) < 1e-9, m + ' tau2 ' + s.tau2);
+    assert.ok(Math.abs(s.I2_tau2 - want) < 1e-9, m + ' I2_tau2 ' + s.I2_tau2 + ' want ' + want);
+    assert.equal(s.Q, 4);
+    assert.equal(s.I2, 75);
+  }
+});

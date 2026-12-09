@@ -127,7 +127,12 @@
       pi_lo: null, pi_hi: null, pi_df: null
     };
     if (re && k >= 2) {
-      var s2 = df * sw0 / (sw0 * sw0 - sw0sq);
+      // sw0^2 - sum w0^2 = sum_i w0_i * (sum of the other weights), built from prefix and suffix sums so it does
+      // not cancel when one weight dominates (Codex #879: SE 1e-9 next to SE 1 gave s2 = Inf and I^2 0, not 75).
+      var cross = 0, pre = 0, suf = [], acc = 0, j;
+      for (j = k - 1; j >= 0; j--) { suf[j] = acc; acc += 1 / v[j]; }
+      for (j = 0; j < k; j++) { var wj = 1 / v[j]; cross += wj * (pre + suf[j]); pre += wj; }
+      var s2 = df * sw0 / cross;
       out.I2_tau2 = 100 * t2 / (t2 + s2);
       var tq = qt975(df), sp = Math.sqrt(seClassic * seClassic + t2);
       out.pi_lo = mu - tq * sp; out.pi_hi = mu + tq * sp; out.pi_df = df;
