@@ -60,3 +60,5 @@ test('GOSH accepts first-line header, decimal/exponent forms and optional labels
   await expect(page.locator('#m-n')).toHaveText('7');
   await expect(page.locator('#plot circle')).toHaveCount(7);
 });
+
+// CI selection marker for the B1 three-browser check; not for merging.

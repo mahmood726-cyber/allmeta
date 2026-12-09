@@ -278,3 +278,5 @@ test.describe('gosh retrofit sanity', () => {
   });
 
 });
+
+// CI selection marker for the B1 three-browser check; not for merging.

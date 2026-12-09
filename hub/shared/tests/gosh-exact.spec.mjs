@@ -175,3 +175,5 @@ test.describe('GOSH exact enumeration', () => {
     expect(await page.evaluate(() => window._almLastGosh().sampled)).toBe(true);
   });
 });
+
+// CI selection marker for the B1 three-browser check; not for merging.

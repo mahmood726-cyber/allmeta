@@ -228,3 +228,5 @@ test('U6 @slow: live webR panel prints "R version ..." once, not "R R version"',
   expect(text).toMatch(/R version \d/);
   expect(text).not.toContain('R R version');
 });
+
+// CI selection marker for the B1 three-browser check; not for merging.

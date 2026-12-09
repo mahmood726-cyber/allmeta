@@ -36,3 +36,5 @@ test('proportion-ma FE option is the fixed-effect pool (tau2=0), not DL', async 
   expect(r.dl.tau2).toBeGreaterThan(0.1);
   expect(r.dl.se).toBeGreaterThan(r.fe.se + 0.1);
 });
+
+// CI selection marker for the B1 three-browser check; not for merging.

@@ -103,3 +103,5 @@ test.describe('proportion-ma → ma-studies-v1 bus producer', () => {
   });
 
 });
+
+// CI selection marker for the B1 three-browser check; not for merging.

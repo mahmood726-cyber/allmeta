@@ -157,3 +157,5 @@ test('documented exception contract rejects missing, additional and altered fail
  expect(unexpected.unexpected).toBe(1);
  expect(()=>assertDocumentedContract(unexpected)).toThrow();
 });
+
+// CI selection marker for the B1 three-browser check; not for merging.

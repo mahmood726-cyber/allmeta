@@ -242,3 +242,5 @@ for (const view of ['cumulative', 'subgroup']) {
     });
   }
 }
+
+// CI selection marker for the B1 three-browser check; not for merging.
