@@ -160,3 +160,22 @@ test('plant B8 review: quoted first count with an empty label is kept under an e
   // Under the same header, a label-first row still reads as label + counts.
   assert.deepEqual(plain(a.ctx.parse('e1,n1,e2,n2\nA,1,10,2,10\nB,2,20,3,20')), expected.slice(0, 2));
 });
+
+// Codex/agy review round 2 of #766 (9 Dec 2026).
+test('plant B8 review 2: an all-numeric 5-field row under e1,n1,e2,n2 keeps the label-first reading', () => {
+  const a = app();
+  const rows = plain(a.ctx.parse('e1,n1,e2,n2\n1,10,20,100,200\n2,5,50,6,50'));
+  assert.deepEqual(rows, [
+    { label: '1', e1: 10, n1: 20, e2: 100, n2: 200 },
+    { label: '2', e1: 5, n1: 50, e2: 6, n2: 50 },
+  ]);
+});
+test('plant B8 review 2: a study header refuses a 4-field row instead of shifting its counts', () => {
+  const a = app();
+  for (const input of ['study,e1,n1,e2,n2\n1,10,2,10\nB,2,20,3,20', 'study,e1,n1,e2,n2\nA,1,10,2,10\n7,1,10,2']) {
+    const parsed = a.ctx.parseInput(input);
+    assert.equal(parsed.errors.length, 1, input);
+    assert.match(parsed.errors[0].message, /expected 5 values .* found 4/);
+    assert.deepEqual(plain(a.ctx.parse(input)), []);
+  }
+});

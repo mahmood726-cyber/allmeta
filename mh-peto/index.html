@@ -302,7 +302,8 @@ StudyE, 4, 600, 10, 600</textarea>
         if (!seenData && isHeader(f)) {
           // An explicit header fixes the column order for every data row (B8, ports #396).
           if (f.length === 5) columnOrder = f[0].toLowerCase() === 'e1' ? 'legacy' : 'canonical';
-          // A four-count header puts the counts first: a numeric first field is e1.
+          // A four-count header puts the counts first: a numeric first field followed by
+          // an empty fifth field is e1 (an all-numeric 5-field row stays label-first).
           else columnOrder = 'counts';
           seenData = true; notes.push('Line ' + lineNo + ' looks like a header row and was ignored.'); continue;
         }
@@ -311,9 +312,11 @@ StudyE, 4, 600, 10, 600</textarea>
         // Headers resolve ambiguity. Without one, a numeric first field and a named
         // fifth field remain legacy; a quoted first field with an empty fifth field
         // remains canonical so that a missing n2 is refused rather than shifted.
-        if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0])))) { counts = f.slice(0, 4); label = f[4]; }
+        if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0]) && f[4] === ''))) { counts = f.slice(0, 4); label = f[4]; }
         else if (f.length === 5 && (columnOrder === 'canonical' || (sp.firstQuoted && f[4] === '') || !(looksNumeric(f[0]) && !looksNumeric(f[4])))) { label = f[0]; counts = f.slice(1, 5); }
-        else if ((f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
+        // A header with a study column needs all five fields: a 4-field row is short a
+        // label or a count and is never read counts-first (Codex/agy review of #766).
+        else if (columnOrder !== 'canonical' && (f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
         else {
           errors.push({ line: lineNo, text: raw, message: 'expected 5 values (study, e1, n1, e2, n2) but found ' + f.length + '.' });
           continue;
