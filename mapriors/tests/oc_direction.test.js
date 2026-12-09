@@ -94,5 +94,35 @@ check('D1 the results table states the direction used', () => {
 check('D2 the decision threshold label no longer says P(delta>0) regardless of direction', () => {
   assert.ok(!/Decision threshold P\(&delta;&gt;0\)/.test(html), 'threshold label still hard-wires P(delta>0)');
 });
+// Codex review of #892: the direction (and the effect shown in the table) were read again during the run and when
+// the table was drawn, so changing the menu mid-run blended both rules (power 15.3% where a full run gives 87.3% or 0%).
+// A run must use the settings it started with.
+function midRun(type, start, change, fnName) {
+  const a = app(type, Object.assign({ ocNCtrl: '300', ocNTrt: '300', ocNSim: '300', ocThreshold: '0.975' }, start));
+  const queue = []; a.sandbox.setTimeout = f => { queue.push(f); return 0; };
+  a.run('configureOCSliders()');
+  for (const [k, v] of Object.entries(start)) a.el(k).value = v;
+  a.run('finishPowerCurve = function (e, m, v) { __curve = m && m.join(","); }');
+  a.run(fnName + '()');
+  let steps = 0;
+  while (queue.length) { queue.shift()(); if (++steps === 2) for (const [k, v] of Object.entries(change)) a.el(k).value = v; }
+  return a;
+}
+const rowOf = a => /<td>(Power|Type I Error)([^<]*)<\/td>\s*<td>([^<]+)%<\/td><td>([^<]+)%<\/td>/.exec(a.el('ocMetricsTable').innerHTML);
+check('M1 changing the direction and effect mid-run does not change the OC run or its table', () => {
+  for (const type of ['continuous', 'binary']) {
+    const start = { ocTrueEff: '-50', ocDirection: 'lower' };
+    const full = rowOf(midRun(type, start, {}, 'runOCSimulation'));
+    const mixed = rowOf(midRun(type, start, { ocTrueEff: '50', ocDirection: 'higher' }, 'runOCSimulation'));
+    assert.ok(full && mixed, type + ': no Power row');
+    assert.deepStrictEqual(mixed.slice(1), full.slice(1), type + ': ' + mixed[0] + ' vs ' + full[0]);
+  }
+});
+check('M2 changing the direction mid-run does not change the power curve', () => {
+  const full = midRun('continuous', { ocDirection: 'lower' }, {}, 'runPowerCurve').sandbox.__curve;
+  const mixed = midRun('continuous', { ocDirection: 'lower' }, { ocDirection: 'higher' }, 'runPowerCurve').sandbox.__curve;
+  assert.ok(full, 'power curve did not finish');
+  assert.strictEqual(mixed, full);
+});
 console.log(pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);
