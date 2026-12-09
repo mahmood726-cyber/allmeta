@@ -171,10 +171,24 @@ test('A10 review round 7: exact summation under cancellation is order-free; DL f
     near(r[0],1/3,1e-15,`order ${p}`);}
   // Random permutations of a cancelling subset give the same estimate and Q to the last bits.
   const base=[3e20,-3e20,1,2,5e10,-5e10,7],se=[1,2,1.5,1,3,3,1];let ref=null;
-  for(let k=0;k<24;k++){const idx=base.map((_,i)=>i).sort(()=>Math.sin(k*7+base.length)-0.5+((k*31)%7)/7-0.5);
+  // Seeded Fisher-Yates shuffles (the earlier comparator ignored its arguments; round 8 review).
+  let seed=12345;const rnd=()=>((seed=Math.imul(seed,1103515245)+12345>>>0)/4294967296);
+  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  for(let k=0;k<24;k++){const idx=shuffle(base.map((_,i)=>i));
     const r=E.createEngine(idx.map(i=>base[i]),idx.map(i=>se[i]),'FE').fit(127);
     if(!ref)ref=r;else{near(r[0],ref[0],1e-14,'permuted est');near(r[2],ref[2],1e-14,'permuted Q');}}
   // DL fast path: tau2 1.125e308 plus v = 1e308 overflowed; I2 was Infinity. Exact est 5.930232558139535e153.
   const d=E.createEngine([0,1.5e154,0],[1,1,1e154],'DL').fit(7);
   near(d[0],5.930232558139535e153,1e-12,'est');assert.ok(d[1]>=0&&d[1]<=100,`I2 ${d[1]}`);near(d[3],1.125e308,1e-12,'tau2');
+});
+test('A10 review round 8: Q past the double range keeps tau2 exact; product errors of factors above 1e290',()=>{
+  const near=(x,want,tol,msg)=>assert.ok(Math.abs(x-want)<=tol*Math.abs(want),`${msg}: ${x} vs ${want}`);
+  // Studies 0, 12, 13: Q (2e308) overflows but tau2 = Q/C = 2e158 is representable. The fit fell back to
+  // equal weights (est 3.3e78, tau2 Infinity). Exact (Python fractions): est 1e-71, tau2 2e158.
+  const te=[1e79,...Array(11).fill(0),-1e79,1e79,0,0], se=[1e-75,...Array(11).fill(1e154),1e-75,1e154,1e154,1e154];
+  const a=E.createEngine(te,se,'DL').fit(12289);
+  near(a[3],2e158,1e-9,'tau2');near(a[0],1e-71,1e-9,'est');assert.equal(a[2],Infinity);assert.equal(a[1],100);
+  // Dekker's error term was dropped for |factor| > 1e290: est -7.07e278, exact mean of these doubles 0.25.
+  const b=E.createEngine([1e295,2.1e295,-(1e295+2.1e295),1],[1e150,1e150,1e150,1e150],'FE').fit(15);
+  near(b[0],0.25,1e-12,'est');
 });

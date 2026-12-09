@@ -154,8 +154,15 @@
       }
       return hi;
     }
+    var P600 = Math.pow(2, 600), M600 = Math.pow(2, -600);
     function twoProdErr(a, b, p) {
-      if (!Number.isFinite(p) || Math.abs(a) > 1e290 || Math.abs(b) > 1e290) return 0;
+      if (!Number.isFinite(p)) return 0;
+      // Dekker's split overflows for |factor| > ~1e300. With p finite only one factor can be that large,
+      // and the other is then below ~1.8e18: move 2^600 from one to the other (exact; the product and its
+      // error are unchanged) rather than dropping the error term (round 8 of #751).
+      if (Math.abs(a) > 1e290) { a *= M600; b *= P600; }
+      else if (Math.abs(b) > 1e290) { b *= M600; a *= P600; }
+      if (Math.abs(a) > 1e290 || Math.abs(b) > 1e290) return 0;
       var ta = 134217729 * a, ah = ta - (ta - a), al = a - ah, tb = 134217729 * b, bh = tb - (tb - b), bl = b - bh;
       return ((ah * bh - p) + ah * bl + al * bh) + al * bl;
     }
@@ -221,33 +228,50 @@
       }
       return accTotal();
     }
-    var TAU_SCALE = Math.pow(2, -256);
+    // x * 2^e in steps, so no intermediate power of two overflows or underflows.
+    function mulPow2(x, e) {
+      while (e > 1000) { x *= Math.pow(2, 1000); e -= 1000; }
+      while (e < -1000) { x *= Math.pow(2, -1000); e += 1000; }
+      return x * Math.pow(2, e);
+    }
     function robustFit(H, L) {
       var n = gather(H, L), i, j;
       for (i = 0; i < n; i++) sW[i] = 1 / v[sIdx[i]];
       ddMean(n);
       var est = ddHi + ddLo;
-      accReset();
+      // Q = sum (r/se)^2, kept as Qs * 2^qe so that a Q past the double range still gives the
+      // representable tau2 = (Q - df)/C (round 8: Q 2e308, tau2 2e158).
+      var zmax = 0;
       for (i = 0; i < n; i++) {
         j = sIdx[i]; residParts(y[j], ddHi, ddLo);
-        var z = rA / se[j] + rE / se[j];
-        accAdd(z * z);
+        sR[i] = rA / se[j] + rE / se[j];
+        if (Math.abs(sR[i]) > zmax) zmax = Math.abs(sR[i]);
       }
-      var Q = accTotal(), df = n - 1;
+      var qe = 0, zs = 1;
+      if (zmax > 1e150 && Number.isFinite(zmax)) { var ze = Math.floor(Math.log2(zmax)); zs = Math.pow(2, -ze); qe = 2 * ze; }
+      accReset();
+      for (i = 0; i < n; i++) { var zz = sR[i] * zs; accAdd(zz * zz); }
+      var Qs = accTotal(), Q = mulPow2(Qs, qe), df = n - 1;
       var I2 = (df > 0 && Q > df) ? (Number.isFinite(Q) ? 100 * ((Q - df) / Q) : 100) : 0;
       var tau2 = 0;
       if (isDL && df > 0 && Q > df) {
         var C = weightMoment(n);
-        tau2 = (Q - df) / C;
+        // tau2 * 2^k without forming Q: ((Qs - df 2^-qe) / C) * 2^(qe + k).
+        var tauScaled = function (k) { return mulPow2((Qs - mulPow2(df, -qe)) / C, qe + k); };
+        tau2 = Number.isFinite(Q) ? (Q - df) / C : tauScaled(0);
         if (tau2 > 0) {
           // Weights 1/(v + tau2), all scaled by one power of two when v + tau2 (or tau2 itself)
           // overflows: a finite tau2 of 1.3e308 plus v 1e308 is Infinity, which made a weight 0 and
-          // silently dropped that study. When even the scaled tau2 overflows, every v is negligible
-          // and the weights are equal.
+          // silently dropped that study. Only when tau2 exceeds 2^256 times the double range is every
+          // v below 2^-256 of it, so the weights are equal to double precision.
           var vmax = 0;
           for (i = 0; i < n; i++) if (v[sIdx[i]] > vmax) vmax = v[sIdx[i]];
           var sc = 1, ts = tau2;
-          if (!Number.isFinite(vmax + tau2)) { sc = Number.isFinite(tau2) ? 0.25 : TAU_SCALE; ts = ((Q - df) * sc) / C; }
+          if (!Number.isFinite(vmax + tau2)) {
+            var k = Number.isFinite(tau2) ? -2 : -256;
+            sc = Math.pow(2, k);
+            ts = Number.isFinite(Q) ? ((Q - df) * sc) / C : tauScaled(k);
+          }
           for (i = 0; i < n; i++) sW[i] = Number.isFinite(ts) ? 1 / (v[sIdx[i]] * sc + ts) : 1;
         } else tau2 = 0;
         if (tau2 > 0) {
