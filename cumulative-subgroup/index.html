@@ -232,8 +232,8 @@
       // 5-field row the year then the group. Where a row is ambiguous (it may be an unquoted
       // "Author, Year" label split by its comma) it keeps that reading and gets a visible warning naming
       // its line and both repairs: quote the label, or add a header line. Only certain evidence refuses
-      // the input: a row with more than five filled fields, a row wider than its header, or a row whose
-      // estimate is text while the next two fields are numbers (a split "Author, Initial" label).
+      // the input: a row with more than five filled fields, or a row wider than its header. A text
+      // estimate skips its row as on main (with the repair named when the rest of the row is numbers).
       // A label counts as quoted only when the whole field is quoted ('Smith "Jr"' is not).
       const isNum = v => /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(v||"").trim());
       // est and SE must be whole numbers in the field: parseFloat("2020a") is 2020, which pooled
@@ -291,12 +291,11 @@
           refused.push("Line "+lineNo[i]+": "+n+" fields where a row has at most 5 (label, est, se, year, group). If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; otherwise start the input with a header row naming every column, e.g. label, est, se, year, group");
           continue;
         }
-        // NA, NR, ".", "-" and the like are missing values: the row is skipped as on main (round 8), not
-        // taken as a split label.
-        if (header < 0 && !q && parts.length >= 4 && parts[1] !== "" && !isNum(parts[1]) && !MISSING_RE.test(parts[1]) && isNum(parts[2]) && isNum(parts[3]) && Number(parts[3]) > 0) {
-          refused.push("Line "+lineNo[i]+": the estimate \""+parts[1].slice(0,20)+"\" is text and the next two fields are numbers, so the label was split by its comma. Quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; or start the input with a header row naming every column, e.g. label, est, se, year, group");
-          continue;
-        }
+        // A text estimate followed by two numbers ("Smith, J, 0.22, 0.11") may be a label split by its
+        // comma, but it may also be a bad value ("C, x, 0.1, 2003"): not certain, so the row is skipped as
+        // on main, and the warning names the repair (CI review of the round-7 build). Missing-value
+        // tokens (NA, NR, ".") get main's plain warning.
+        const splitHint = header < 0 && !q && parts.length >= 4 && parts[1] !== "" && !isNum(parts[1]) && !MISSING_RE.test(parts[1]) && isNum(parts[2]) && isNum(parts[3]) && Number(parts[3]) > 0;
         let est = strictNum(parts[1]), se = strictNum(parts[2]), year = null, group = null;
         const label = parts[0];
         const setYear = v => { const y = parseFloat(v); year = Number.isFinite(y) ? y : null; };
@@ -329,7 +328,7 @@
             warnings.push("Line "+lineNo[i]+": the trailing comma makes "+fourth+" the year column (in a 4-field row a short number is the group). Remove the comma, or add a header line naming every column, e.g. label, est, se, year, group");
         }
         if (!Number.isFinite(est) || !Number.isFinite(se)) {
-          warnings.push("Line "+lineNo[i]+": non-numeric est or SE"); continue;
+          warnings.push("Line "+lineNo[i]+": non-numeric est or SE"+(splitHint ? "; row skipped. "+repair(parts) : "")); continue;
         }
         if (se <= 0) { warnings.push("Line "+lineNo[i]+": SE≤0"); continue; }
         studies.push({ label, est, se, year, group, v: se*se });
