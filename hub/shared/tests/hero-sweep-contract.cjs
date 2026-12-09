@@ -19,7 +19,7 @@ const cases = [
   {app:'influence', result:'#body tr', run:true, kind:'effect', deps:['NUM'], se:'full'},
   {app:'limit-ma', result:'#body tr', kind:'effect'},
   {app:'meta-regression', result:'#svg-host svg', run:true, kind:'moderator'},
-  {app:'personalised-te', result:'#subgroups tbody tr', run:true, kind:'personalised'},
+  {app:'personalised-te', result:'#subgroups tbody tr', run:true, kind:'personalised', deps:['NUM']},
   {app:'pet-peese', result:'#res-body tr', run:true, kind:'effect'},
   {app:'pubbias-tests', result:'#body tr', run:true, kind:'effect', deps:['parseLines'], se:'full'},
   {app:'rare-events-glmm', result:'#compare tbody tr', run:true, kind:'glmm'},
