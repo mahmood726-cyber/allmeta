@@ -119,7 +119,8 @@ def junit_counts(path) -> tuple[dict[str, int], list[str]]:
             sk = kids["skipped"]
             kind = "xfailed" if sk.get("type") == "pytest.xfail" else "skipped"
             if kind == "skipped":
-                reasons.append(f"SKIPPED {tc.get('classname', '')}::{tc.get('name', '')}: {sk.get('message', '')}")
+                node = f"{tc.get('classname', '')}::{tc.get('name', '')}".replace(" ", "_")
+                reasons.append(f"SKIPPED {node}: {sk.get('message', '')}")
         else:
             kind = "passed"
         out[kind] = out.get(kind, 0) + 1
@@ -146,6 +147,17 @@ def is_browser_path(path: Path, _seen=None) -> bool:
         return False
     if is_browser_file(text):
         return True
+    # pytest gives every test file the fixtures of each conftest.py in its folder and the folders above
+    # it, so a browser page fixture defined there makes the test a browser test.
+    if path.name != "conftest.py":
+        d = path.parent
+        while True:
+            conf = d / "conftest.py"
+            if conf.is_file() and is_browser_path(conf, seen):
+                return True
+            if d == ROOT or d.parent == d:
+                break
+            d = d.parent
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -156,8 +168,9 @@ def is_browser_path(path: Path, _seen=None) -> bool:
         names = []
         if isinstance(node, ast.Import):
             names = [a.name for a in node.names]
-        elif isinstance(node, ast.ImportFrom) and node.module and node.level in (0, 1):
-            names = [node.module]
+        elif isinstance(node, ast.ImportFrom) and node.level in (0, 1):
+            # "from x import y" follows x; "from . import y" follows each sibling module y.
+            names = [node.module] if node.module else [a.name for a in node.names]
         for n in names:
             mod = _local_module(n, path.parent)
             if mod and is_browser_path(mod, seen):
@@ -222,12 +235,26 @@ def classify(rc, c: dict[str, int]) -> str:
     return "PASS" if rc == 0 else "FAIL"
 
 
+RS_SKIP_RE = re.compile(r"^SKIPPED \[\d+\] .*?:\d+: (.*)$")
+JUNIT_SKIP_RE = re.compile(r"^SKIPPED \S+: (.*)$")
+
+
 def forbidden_skips(output: str, pattern) -> list[str]:
-    """pytest -rs lines ('SKIPPED [n] file:line: reason') whose reason matches pattern."""
+    """Skip lines ('SKIPPED [n] file:line: reason' from pytest -rs, 'SKIPPED node: reason' from the JUnit
+    report) whose REASON matches pattern; the file name is not searched (rob/tests/test_playwright.py
+    skipped for 'needs R' is not a missing browser)."""
     if not pattern:
         return []
     rx = re.compile(pattern, re.I)
-    return [l.strip() for l in output.splitlines() if l.lstrip().startswith("SKIPPED") and rx.search(l)]
+    hits = []
+    for l in output.splitlines():
+        l = l.strip()
+        if not l.startswith("SKIPPED"):
+            continue
+        m = RS_SKIP_RE.match(l) or JUNIT_SKIP_RE.match(l)
+        if m and rx.search(m.group(1)):
+            hits.append(l)
+    return hits
 
 
 def threshold_errors(skipped: int, all_skipped: list[str], max_skipped, max_all_skipped: int) -> list[str]:

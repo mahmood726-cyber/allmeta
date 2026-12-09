@@ -161,3 +161,27 @@ def test_a_test_file_that_imports_a_browser_module_is_a_browser_file(tmp_path):
     (tmp_path / "test_plain.py").write_text("import helpers\n")
     assert R.is_browser_path(tmp_path / "test_more.py")
     assert not R.is_browser_path(tmp_path / "test_plain.py")
+
+
+# Codex/agy review round 6 of #833 (9 Dec 2026).
+def test_browser_fixtures_from_conftest_and_relative_imports(tmp_path):
+    tmp_path, root = tmp_path / "browser", tmp_path
+    tmp_path.mkdir()
+    (tmp_path / "conftest.py").write_text("from playwright.sync_api import sync_playwright\n")
+    (tmp_path / "test_uses_fixture.py").write_text("def test_a(page):\n    pass\n")
+    assert R.is_browser_path(tmp_path / "test_uses_fixture.py")
+    pkg = root / "pkg"
+    pkg.mkdir()
+    (pkg / "browser_helpers.py").write_text("import playwright.sync_api\n")
+    (pkg / "test_rel.py").write_text("from . import browser_helpers\n")
+    assert R.is_browser_path(pkg / "test_rel.py")
+    (pkg / "plain.py").write_text("import json\n")
+    (pkg / "test_plain.py").write_text("from . import plain\n")
+    assert not R.is_browser_path(pkg / "test_plain.py")
+
+
+def test_forbidden_skip_reason_matches_only_the_reason():
+    out = "SKIPPED [1] rob/tests/test_playwright.py:3: needs R\nSKIPPED [1] a/tests/test_x.py:3: could not import 'playwright.sync_api'\n"
+    assert R.forbidden_skips(out, "playwright") == ["SKIPPED [1] a/tests/test_x.py:3: could not import 'playwright.sync_api'"]
+    junit = "SKIPPED tests.test_playwright::test_a: needs R"
+    assert R.forbidden_skips(junit, "playwright") == []
