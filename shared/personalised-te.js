@@ -81,7 +81,7 @@
     for (var j = 0; j < k; j++) Q += w[j] * (rows[j].yi - muFE) * (rows[j].yi - muFE);
     var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
     var denom = sw - sw2 / sw;
-    if (denom <= 1e-12) return 0;
+    if (!(denom > 1e-12 * sw)) return 0;   // relative to the weights, so units do not change it
     return Math.max(0, (Q - (k - 1)) / denom);
   }
 
@@ -173,7 +173,10 @@
       var name = groupOrder[s2];
       var pool = subgroupPools[name];
       var seSq = pool.se_pooled * pool.se_pooled;
-      var w = (sigma2_between + seSq) > 1e-12
+      // No absolute cutoffs: 1e-12 here (and as a floor on the variance below) changed the estimator with the
+      // units, e.g. variances of 1e-16 gave w = 0 and SE 1e-6 where metafor::blup gives w = 0.5 and SE 8.66e-9
+      // (Codex second opinion on #781).
+      var w = (sigma2_between + seSq) > 0
         ? sigma2_between / (sigma2_between + seSq)
         : 0;
       var thetaShrunk = w * pool.yi_pooled + (1 - w) * overall.mu;
@@ -182,7 +185,7 @@
       //   w·se² + (1−w)·Var(μ̂) + w(1−w)(ŷ−μ̂)², labelled "Morris 1983", is the variance of a
       //   two-component mixture, not Morris's EB variance; it has no published source.)
       var v_post = w * seSq + (1 - w) * (1 - w) * overall.se * overall.se;
-      var seShrunk = Math.sqrt(Math.max(1e-12, v_post));
+      var seShrunk = Math.sqrt(Math.max(0, v_post));
       subgroupResults[name] = {
         yi_pooled: pool.yi_pooled, se_pooled: pool.se_pooled,
         theta_shrunk: thetaShrunk, se_shrunk: seShrunk,
@@ -192,6 +195,11 @@
       };
     }
 
+    // A fit is reported only when every number in it is finite: inputs near the double maximum (yi 1e308, vi
+    // 1e-10) gave ok:true with non-finite estimates, shown as "—" and exported as null (Codex second opinion).
+    var nums = [overall.mu, overall.se, sigma2_between];
+    for (var g4 in subgroupResults) { var sr = subgroupResults[g4]; nums.push(sr.theta_shrunk, sr.se_shrunk, sr.ci_lo, sr.ci_hi, sr.shrinkage_weight); }
+    if (!nums.every(isFinite)) return { ok: false, error: "the estimates exceed the representable numeric range (rescale the effects, e.g. change units)" };
     return {
       ok: true,
       overall: {

@@ -120,7 +120,10 @@ S2, biomarker+, -0.70, 0.028</textarea>
     function run() {
       var rows = parse(document.getElementById("src").value);
       if (rows.length < 2) { refuse("Need at least 2 valid rows (study, subgroup, yi, vi with vi > 0); " + rows.length + " valid row" + (rows.length === 1 ? "" : "s") + " read."); return; }
-      var r = AlmPersonalisedTE.fit(rows);
+      // An exception inside the fit (e.g. "Paule-Mandel tau2 could not be bracketed" for effects of +-1e200) is a
+      // refusal too: it left the previous fit on screen and exportable (Codex second opinion on #781).
+      var r;
+      try { r = AlmPersonalisedTE.fit(rows); } catch (e) { refuse("Fit failed: " + (e && e.message || e) + "."); return; }
       if (!r || !r.ok) { refuse("Fit refused: " + ((r && r.error) || "unknown error") + " (rows with an empty study or subgroup are not used)."); return; }
       document.getElementById("overall").innerHTML =
         '<div class="card"><span class="k">μ̂ overall</span><span class="v">' + fmt(r.overall.mu, 4) + '</span></div>' +

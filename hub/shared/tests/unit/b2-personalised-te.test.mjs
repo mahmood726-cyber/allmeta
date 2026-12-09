@@ -151,3 +151,34 @@ test('E11: hero example description matches its rows; PATH Statement is dated 20
   assert.doesNotMatch(cd, /PATH 2018/);
   assert.doesNotMatch(ENGINE_SRC, /Kent DM et al\. 2018/);
 });
+
+// ---------------- Codex second opinion on #781 @7797797a ----------------
+test('Codex #781: a fit that throws (PM cannot bracket at +-1e200) clears the previous fit and the export', () => {
+  const { runWith } = open();
+  const good = runWith('S1, A, 0, 1\nS2, B, 2, 1', 'A');
+  assert.ok(good.acc && good.acc.fit && good.acc.fit.ok, 'control fit');
+  let r;
+  assert.doesNotThrow(() => { r = runWith('S1, A, -1e200, 1\nS2, B, 1e200, 1', 'A'); });
+  assert.match(r.overall, /Fit failed: Paule-Mandel tau2 could not be bracketed/, r.overall);
+  assert.equal(r.table, ''); assert.equal(r.acc, null);
+  assert.doesNotMatch(r.pred, /16\.969|18\.969/, r.pred);
+});
+test('Codex #781: non-finite estimates are a refusal, not ok:true', () => {
+  const f = ENG.fit([{ study: 'S1', subgroup: 'A', yi: 1e308, vi: 1e-10 }, { study: 'S2', subgroup: 'B', yi: 1e308, vi: 1e-10 }]);
+  assert.equal(f.ok, false); assert.match(f.error, /representable/);
+  const { runWith } = open();
+  runWith('S1, A, 0, 1\nS2, B, 2, 1', 'A');
+  const r = runWith('S1, A, 1e308, 1e-10\nS2, B, 1e308, 1e-10', 'A');
+  assert.equal(r.acc, null); assert.equal(r.table, '');
+  assert.match(r.overall, /Fit refused: the estimates exceed the representable numeric range/);
+});
+test('Codex #781: the BLUP does not depend on the units (no absolute 1e-12 cutoffs)', () => {
+  // y = (0, 2e-8), v = 1e-16 each: PM sigma2 = 1e-16, w = 0.5, theta_A = 5e-9, SE = sqrt(0.5e-16 + 0.25 * 1e-16) =
+  // 8.660254e-9 -- exactly 1e-8 times the same data on the unit scale (y = (0, 2), v = 1), which metafor::blup gives.
+  const tiny = ENG.fit([{ study: 'S1', subgroup: 'A', yi: 0, vi: 1e-16 }, { study: 'S2', subgroup: 'B', yi: 2e-8, vi: 1e-16 }]);
+  const unit = ENG.fit([{ study: 'S1', subgroup: 'A', yi: 0, vi: 1 }, { study: 'S2', subgroup: 'B', yi: 2, vi: 1 }]);
+  assert.ok(near(unit.subgroups.A.shrinkage_weight, 0.5) && near(unit.subgroups.A.theta_shrunk, 0.5) && near(unit.subgroups.A.se_shrunk, Math.sqrt(0.75)));
+  for (const k of ['shrinkage_weight']) assert.ok(near(tiny.subgroups.A[k], unit.subgroups.A[k], 1e-12), k + ' ' + tiny.subgroups.A[k]);
+  for (const k of ['theta_shrunk', 'se_shrunk', 'ci_lo', 'ci_hi'])
+    assert.ok(Math.abs(tiny.subgroups.A[k] - 1e-8 * unit.subgroups.A[k]) <= 1e-12 * 1e-8 * Math.abs(unit.subgroups.A[k]) + 1e-30, k + ' ' + tiny.subgroups.A[k]);
+});
