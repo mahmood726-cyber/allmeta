@@ -202,7 +202,7 @@
     var rows = (window.__almResultRows || []).slice();
     var ev = evState();
     var esp = window.__espResult || null;
-    if ((!a || !rows.length) && !ev && !esp && !(window.ParityB3 && window.ParityB3.result)) throw new Error("The page shows no converted value or E-value for these inputs, so there is nothing to check in R.");
+    if ((!a || !rows.length) && !ev && !esp && !(window.ParityB3 && window.ParityB3.result) && !(window.AlmPrePost && window.AlmPrePost.result)) throw new Error("The page shows no converted value or E-value for these inputs, so there is nothing to check in R.");
     var prov = a && rows.length ? provenance(a) : null;
     var build = window.AlmBuildInfo ? (window.AlmBuildInfo.version + " " + (window.AlmBuildInfo.shortSha || "")) : "unknown";
     var L = [];
@@ -318,6 +318,7 @@
       L.push("}");
     }
     if (window.ParityB3 && window.ParityB3.result) L.push(window.ParityB3.rScript(window.ParityB3.result));
+    if (window.AlmPrePost && window.AlmPrePost.result) L.push(window.AlmPrePost.rScript(window.AlmPrePost.result));
     L.push("finish()");
     return L.join("\n") + "\n";
   }
@@ -365,7 +366,7 @@
   function snapshot() {
     return [typeof window.__escAnalysed === "function" ? window.__escAnalysed() : null, window.__almResultRows,
       typeof window.__almLastEValue === "function" ? window.__almLastEValue() : null, window.__espResult || null,
-      window.ParityB3 ? window.ParityB3.result : null];
+      window.ParityB3 ? window.ParityB3.result : null, window.AlmPrePost ? window.AlmPrePost.result : null];
   }
   function sameSnapshot(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
   var STALE = "R result discarded: the analysis on the page changed while R was running, so the verdict R returned (for the earlier analysis) is not shown. Press Verify in R again.";
