@@ -247,8 +247,10 @@
       } else if (measure === "SMDH") {
         var Jh = hedgesJ(g1 + g2 - 2), sdh = Math.sqrt((s1 * s1 + s2 * s2) / 2);
         yi = Jh * (m1 - m2) / sdh;
-        vi = yi * yi * (Math.pow(s1, 4) / (g1 - 1) + Math.pow(s2, 4) / (g2 - 1)) / (8 * Math.pow(sdh, 4)) +
-          (s1 * s1 / (g1 - 1) + s2 * s2 / (g2 - 1)) / (sdh * sdh);
+        // In ratios to sdh, so small SDs beside huge means (scaled by the means' magnitude) cannot underflow in s^4.
+        var r1 = s1 / sdh, r2 = s2 / sdh;
+        vi = yi * yi * (Math.pow(r1, 4) / (g1 - 1) + Math.pow(r2, 4) / (g2 - 1)) / 8 +
+          (r1 * r1 / (g1 - 1) + r2 * r2 / (g2 - 1));
       } else if (measure === "SMD1" || measure === "SMD1H") {
         var J1 = hedgesJ(g2 - 1);
         yi = J1 * (m1 - m2) / s2;
