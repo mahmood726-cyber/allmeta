@@ -86,6 +86,25 @@ const LABEL = { trial: 'Trial', events: 'Events', n: 'N', mean: 'Mean', sd: 'SD'
     if (t.studies !== 2) bad.push(t.studies + ' studies');
     if (bad.length) throw new Error(bad.join('; '));
   });
+  // Codex review of #839: a switch and a switch back must not delete what was entered (main kept the rows' values).
+  await check('E7 Binary -> Continuous -> Binary keeps events; Continuous -> Binary -> Continuous keeps mean and SD', async () => {
+    const bad = [];
+    await p.evaluate(() => { document.getElementById('endpointType').value = 'binary'; renderHeader(); clearAll(); addRow({ trial: 'A', events: 10, n: 80 }); sync(); });
+    await p.selectOption('#endpointType', 'continuous');
+    await p.selectOption('#endpointType', 'binary');
+    let t = await table();
+    const row = t.rows[0].filter(Boolean).map(c => c.f + '=' + c.v).join(',');
+    if (row !== 'trial=A,events=10,n=80') bad.push('binary round trip: ' + row);
+    if (t.studies !== 1) bad.push('binary round trip: ' + t.studies + ' studies');
+    await p.evaluate(() => { document.getElementById('endpointType').value = 'continuous'; renderHeader(); clearAll(); addRow({ trial: 'B', mean: 5.2, sd: 2.1, n: 121 }); sync(); });
+    await p.selectOption('#endpointType', 'binary');
+    await p.selectOption('#endpointType', 'continuous');
+    t = await table();
+    const row2 = t.rows[0].filter(Boolean).map(c => c.f + '=' + c.v).join(',');
+    if (row2 !== 'trial=B,mean=5.2,sd=2.1,n=121') bad.push('continuous round trip: ' + row2);
+    if (t.studies !== 1) bad.push('continuous round trip: ' + t.studies + ' studies');
+    if (bad.length) throw new Error(bad.join('; '));
+  });
   await check('E6 no page errors or dialogs', async () => { if (errors.length) throw new Error(errors.join(' | ')); });
   await browser.close();
   console.log(pass + '/' + (pass + fail) + ' passed; page=' + page);

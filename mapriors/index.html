@@ -697,19 +697,28 @@ function renderHeader() {
 // The table always has the columns of the selected endpoint type: re-draw the header, and rebuild each row of the
 // other type keeping its trial name and N (the fields both types share). The select used to call sync() only, so the
 // old rows stayed (ignored: "0 studies") and the old header stood over new rows. Test: tests/endpoint_switch_table.test.js.
+// The values of the other type (events; mean, SD) are kept on the row (not shown, not analysed), so switching back
+// restores what was entered.
 function changeEndpointType() {
   const want = getEndpointType() === 'binary' ? 'events' : 'mean';
   renderHeader();
   const tbody = document.getElementById('dataBody');
   const rows = Array.from(tbody.querySelectorAll('tr'));
   if (rows.some(tr => !tr.querySelector('input[data-f="' + want + '"]'))) {
-    const val = (tr, f) => { const el = tr.querySelector('input[data-f="' + f + '"]'); return el ? el.value : ''; };
-    const keep = rows.map(tr => ({ trial: val(tr, 'trial'), n: val(tr, 'n') }));
+    const FIELDS = ['trial', 'n', 'events', 'mean', 'sd'];
+    const val = (tr, f) => { const el = tr.querySelector('input[data-f="' + f + '"]');
+      return el ? el.value : (tr._almKept && tr._almKept[f] != null ? tr._almKept[f] : ''); };
+    const keep = rows.map(tr => Object.fromEntries(FIELDS.map(f => [f, val(tr, f)])));
     tbody.innerHTML = ''; rowNum = 0;
     for (const d of keep) {
       addRow({ trial: d.trial });
-      const nInput = tbody.lastElementChild.querySelector('input[data-f="n"]');
-      if (nInput) nInput.value = d.n;          // set as a property: the typed text is never parsed as HTML
+      const tr = tbody.lastElementChild;
+      tr._almKept = {};
+      for (const f of FIELDS.slice(1)) {
+        const input = tr.querySelector('input[data-f="' + f + '"]');
+        if (input) input.value = d[f];          // set as a property: the typed text is never parsed as HTML
+        else tr._almKept[f] = d[f];
+      }
     }
   }
   sync();
