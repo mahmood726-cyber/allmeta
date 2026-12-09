@@ -342,6 +342,30 @@ class SemanticValidator {
         collectExpressions(this.project.states, 'states');
         collectExpressions(this.project.transitions, 'transitions');
 
+        // Strategy parameter_overrides are expressions too (evaluated by the engine over the base parameters); they are
+        // checked for changed meaning only, as before they were not validated here at all.
+        const overrideExpressions = {};
+        for (const [sid, strat] of Object.entries(this.project.strategies || {})) {
+            for (const [k, v] of Object.entries((strat && strat.parameter_overrides) || {})) {
+                if (typeof v === 'string') overrideExpressions[`strategies.${sid}.parameter_overrides.${k}`] = v;
+            }
+        }
+        if (typeof ExpressionParser.changedMeaning === 'function') {
+            for (const [path, expr] of Object.entries(overrideExpressions)) {
+                if (!ExpressionParser.validate(expr).valid) continue;
+                for (const msg of ExpressionParser.changedMeaning(expr)) {
+                    this.addIssue(
+                        Severity.WARNING,
+                        ValidationCodes.EXPRESSION_MEANING_CHANGED,
+                        path,
+                        `Expression meaning changed to follow R: ${msg}`,
+                        'If this project was saved before log() became natural, check this expression gives the value you intend',
+                        { expression: expr }
+                    );
+                }
+            }
+        }
+
         // Validate each expression
         for (const [path, expr] of Object.entries(expressions)) {
             try {

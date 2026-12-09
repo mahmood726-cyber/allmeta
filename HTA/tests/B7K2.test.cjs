@@ -43,6 +43,28 @@ test('a saved project whose expressions changed meaning (log(), -x^y, not x > y)
   assert.ok(w.some(x => /parameters\.flagged/.test(x.path) && /not/.test(x.message)), JSON.stringify(w));
   // An expression with none of these is not flagged.
   const q = JSON.parse(JSON.stringify(base));
-  q.states.alive.cost = 'c_alive + log10(10) + (-2)^2 + log(8, 2)';
-  assert.equal(new HTAValidator()._validateProjectObject(q).warnings.filter(x => x.code === 'W015').length, 0);
+  q.states.alive.cost = 'c_alive + log10(10) + (-2)^2 + -(2^2)';
+  q.parameters.paren_not = {value: 'if(not (3 > 5), 1, 2)'};
+  assert.equal(new HTAValidator()._validateProjectObject(q).warnings.filter(x => x.code === 'W015').length, 0,
+    JSON.stringify(new HTAValidator()._validateProjectObject(q).warnings));
+});
+// Codex review of #765: log(x, b) used to ignore b (log(8, 2) was log10(8) = 0.903) and is now base b (3), so a saved
+// project that used it changes value and must be flagged; and strategy parameter_overrides are expressions too.
+test('log(x, base) is flagged: it ignored the base before', () => {
+  const {HTAValidator, ExpressionParser} = harness();
+  assert.ok(ExpressionParser.changedMeaning('1000 * log(8, 2)').some(m => /log\(x, base\)/.test(m)));
+  const base = require('../reference-models/markov_simple/project.json');
+  const p = JSON.parse(JSON.stringify(base));
+  p.states.alive.cost = '1000 * log(8, 2)';
+  const w = new HTAValidator()._validateProjectObject(p).warnings.filter(x => x.code === 'W015');
+  assert.ok(w.some(x => /states\.alive\.cost/.test(x.path)), JSON.stringify(w));
+});
+test('strategy parameter_overrides are checked for changed meaning', () => {
+  const {HTAValidator} = harness();
+  const base = require('../reference-models/markov_simple/project.json');
+  const p = JSON.parse(JSON.stringify(base));
+  const sid = Object.keys(p.strategies)[0];
+  p.strategies[sid].parameter_overrides = {...(p.strategies[sid].parameter_overrides || {}), c_alive: '1000 * log(100)'};
+  const w = new HTAValidator()._validateProjectObject(p).warnings.filter(x => x.code === 'W015');
+  assert.ok(w.some(x => x.path === `strategies.${sid}.parameter_overrides.c_alive` && /log\(\)/.test(x.message)), JSON.stringify(w));
 });

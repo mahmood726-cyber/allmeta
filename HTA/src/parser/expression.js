@@ -343,6 +343,8 @@ class Parser {
             this.advance();
             const expr = this.parseExpression(0);
             this.expect(TokenType.RPAREN);
+            // Remembered so changedMeaning() does not flag an explicitly parenthesised -(a^b) or not (a > b).
+            if (expr && typeof expr === 'object') expr.parenthesized = true;
             return expr;
         }
 
@@ -641,10 +643,14 @@ const ExpressionParser = {
             if (n.type === 'FunctionCall' && n.name === 'log' && n.args.length === 1) {
                 found.add('log() is now the natural log, as in R (it was base 10; write log10() for base 10)');
             }
-            if (n.type === 'UnaryOp' && n.op === '-' && n.operand.type === 'BinaryOp' && n.operand.op === '^') {
+            if (n.type === 'FunctionCall' && n.name === 'log' && n.args.length >= 2) {
+                found.add('log(x, base) now uses the base, as in R (the base was ignored and it gave log10(x))');
+            }
+            if (n.type === 'UnaryOp' && n.op === '-' && n.operand.type === 'BinaryOp' && n.operand.op === '^' && !n.operand.parenthesized) {
                 found.add('-a^b is now -(a^b), as in R (it was (-a)^b; write (-a)^b to keep that)');
             }
-            if (n.type === 'UnaryOp' && n.op === 'not' && n.operand.type === 'BinaryOp' && !['and', 'or'].includes(n.operand.op)) {
+            if (n.type === 'UnaryOp' && n.op === 'not' && n.operand.type === 'BinaryOp' && !['and', 'or'].includes(n.operand.op) &&
+                !n.operand.parenthesized) {
                 found.add('not a > b is now not (a > b), as in R (it was (not a) > b)');
             }
             for (const k of ['left', 'right', 'operand']) walk(n[k]);
