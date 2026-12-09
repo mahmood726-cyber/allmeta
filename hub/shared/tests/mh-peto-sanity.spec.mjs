@@ -210,3 +210,5 @@ test.describe('mh-peto retrofit sanity', () => {
   });
 
 });
+
+// CI selection marker for the #772 Firefox check; not for merging.

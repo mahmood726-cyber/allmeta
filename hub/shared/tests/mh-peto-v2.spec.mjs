@@ -355,3 +355,5 @@ test('autosave keys and positional indices are exactly those on main; the leave-
   await expect.poll(() => keysOf('p10-negative'), { timeout: 10000 }).toContain('loo-only-flagged');
   expect(await keysOf('p10-negative')).not.toEqual(MAIN_AUTOSAVE_KEYS);
 });
+
+// CI selection marker for the #772 Firefox check; not for merging.

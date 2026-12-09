@@ -111,3 +111,5 @@ test.describe('mh-peto → ma-studies-v1 bus producer', () => {
   });
 
 });
+
+// CI selection marker for the #772 Firefox check; not for merging.
