@@ -112,3 +112,44 @@ test('A10 review round 3: compensated two-pass fit about the subset mean',()=>{
   assert.ok(Math.abs(E.createEngine([1e17,2,-1e17],[1,0.5,1],'FE').fit(7)[0]-4/3)<=4e-16);
   assert.ok(Math.abs(E.createEngine([7e14,-7e14,7e20],[1,3,1],'DL').fit(3)[0])<=1e-14);
 });
+test('A10 review round 4: weights and squares never underflow or overflow inside the exact fit',()=>{
+  const near=(x,want,tol,msg)=>assert.ok(Math.abs(x-want)<=tol*Math.abs(want),`${msg}: ${x} vs ${want}`);
+  // Weights 1e150 and 1e-200: scaling by the smallest variance underflowed the small ones to 0, so Q was 0.
+  // Exact rational answer: estimate 0, Q 2e100.
+  const a=E.createEngine([0,1e150,-1e150],[1e-75,1e100,1e100],'FE').fit(7);
+  assert.equal(a[0],0);near(a[2],2e100,1e-12,'Q');
+  // Residuals of 1e160 with se 1e100: w*r^2 overflowed (Q = Infinity). Exact Q 6.00060002e120.
+  const b=E.createEngine([1e160,1.0001e160,-2.0001e160],[1e100,1e100,1e100],'FE').fit(7);
+  near(b[2],6.00060002e120,1e-12,'Q');near(b[0],5.202914250526653e143,1e-9,'estimate');
+  // DL: sw - sw2/sw cancels (weights 1.5 and 1e-18) and rounded to <= 0, so tau2 became 0.
+  // Exact: Q 4, tau2 1.5e18, random-effects estimate 7.5e8.
+  const d=E.createEngine([0,2e9,-2e9],[0.8164965809277265,1e9,1e9],'DL').fit(3);
+  near(d[2],4,1e-12,'Q');near(d[3],1.5e18,1e-9,'tau2');near(d[0],7.5e8,1e-9,'RE estimate');
+  // tau2 past the double range (exact ~5e319): the random-effects weights are equal to double precision,
+  // so the estimate is the plain mean 1.6667e159, not the fixed-effect 5e151 that was kept before.
+  const t=E.createEngine([0,1e160,-0.5e160],[1e6,1e10,1e10],'DL').fit(7);
+  assert.equal(t[3],Infinity);near(t[0],1.6666666666666667e159,1e-12,'RE estimate at tau2 overflow');
+});
+test('A10 review round 5: overflow of v + tau2, cancellation about the centre, overflowing sums, underflow',()=>{
+  const near=(x,want,tol,msg)=>assert.ok(Math.abs(x-want)<=tol*Math.abs(want),`${msg}: ${x} vs ${want}`);
+  // Exact rational answers (Python fractions on the double inputs, v = se*se rounded).
+  // 1. tau2 1.3e308 is finite but v + tau2 overflowed, so a weight became 0 and a study was dropped.
+  const a=E.createEngine([0,2e154,1e160],[1e154,Math.sqrt(4e307),1e154],'DL').fit(3);
+  near(a[0],1.15e154,1e-12,'est');near(a[2],2.857142857142857,1e-12,'Q');near(a[3],1.3e308,1e-12,'tau2');
+  // 2. The same with three studies.
+  const b=E.createEngine([0,1.8e154,1.8e154,-3.6e154,1e160],[1e153,1e154,1e154,1e154,1e150],'DL').fit(7);
+  near(b[0],9.258524488530688e153,1e-12,'est');near(b[3],1.1044776119402986e308,1e-12,'tau2');
+  // 3. A far excluded study (1e60) puts the centre far away; two refinement passes left est off by 5.8e10.
+  for(const far of [[1e60,1e30],[1e150,1e100]]){
+    const c=E.createEngine([1e16,1e16+2,1e16+4,far[0]],[1,1.1,1.2,far[1]],'FE').fit(7);
+    assert.equal(c[0],1e16+2,'est: exact 1e16+1.7576 rounds to 1e16+2');near(c[2],6.629633002458792,1e-9,'Q');near(c[1],69.83241758241758,1e-9,'I2');
+  }
+  // 4. Sum of squares past the double range: Q is Infinity and I2 100, not NaN and 0.
+  const d=E.createEngine([1.2e154,...Array(11).fill(0),-1.2e154],Array(13).fill(1),'FE').fit(4097);
+  assert.equal(d[2],Infinity);assert.equal(d[1],100);assert.equal(d[0],0);
+  // 5. Weight 1e-240 times residual 1e-100 underflowed: est 0, exact 1.5e-100.
+  near(E.createEngine([1e-100,2e-100,1e10],[1e120,1e120,1e120],'FE').fit(3)[0],1.5e-100,1e-12,'tiny est');
+  // 6. sw2 underflowed to 0, so the DL moment guard passed with a wrong moment (tau2 3e180, est 8e80).
+  const f=E.createEngine([0,2e100,-2e100],[1e90,1e100,1e100],'DL').fit(3);
+  near(f[3],1.5e200,1e-12,'tau2');near(f[0],7.5e99,1e-12,'est');near(f[2],4,1e-12,'Q');
+});

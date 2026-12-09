@@ -134,10 +134,10 @@ test('a fractional order column with ordinary estimates stays accepted (dat.assi
   assert.deepEqual(compact(r.studies).map(x => x[3]), [4.5, 4.5, 7.25]);
 });
 // Codex/agy review of #768 (9 Dec 2026).
-test('a minority row with the optional order and group columns needs a header or a quoted label (round-3 design)', () => {
+test('a minority row with the optional order and group columns is read (round-4 design; round 3 refused it)', () => {
   const r = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,3,G1');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Line 3: 5 fields where most rows have 3.*header row naming every column/);
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies)[2], ['C',0.3,0.15,3,'G1']);
   const h = parse('label, est, se, year, group\nA,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,3,G1');
   assert.deepEqual(h.warnings, []);
   assert.deepEqual(compact(h.studies)[2], ['C',0.3,0.15,3,'G1']);
@@ -193,11 +193,13 @@ test('round 2: "Smith, 2020a" labels are not pooled as est 2020', () => {
 });
 // Codex/agy review round 3 of #768 (9 Dec 2026): wider rows are refused, not guessed at; a header
 // names the columns; a trailing comma is an empty 5th field unless the rows are 4 fields wide.
-test('round 3: "C,0,0.15,3,G1" is read under a header and refused with guidance without one', () => {
+test('round 3/4: "C,0,0.15,3,G1" is read with or without a header', () => {
   const h = parse('label,est,se,year,group\nA,0.1,0.1\nC,0,0.15,3,G1');
   assert.deepEqual(h.warnings, []);
   assert.deepEqual(compact(h.studies)[1], ['C',0,0.15,3,'G1']);
-  assert.match(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,3,G1').warnings.join(' '), /Line 3:.*header row/);
+  assert.deepEqual(compact(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,3,G1').studies)[2], ['C',0,0.15,3,'G1']);
+  // A fractional added order in a minority row is the shifted SE of a split label: still refused.
+  assert.match(parse('A,0.1,0.1\nB,0.2,0.2\nC,0,0.15,4.5,G1').warnings.join(' '), /Line 3:.*header row/);
 });
 test('round 3: a trailing comma marks the 5-column layout, so a whole-number 4th field stays a year', () => {
   const r = parse('A,0.1,0.1,3,\nB,0.2,0.2,2,\nC,0.3,0.15,1,');
@@ -215,4 +217,37 @@ test('round 3: under a group header a trailing comma keeps the group a group', (
   const r = parse('label,est,se,group\nA,0.1,0.1,1,\nB,0.2,0.2,2,\nC,0.3,0.15,G3,');
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies).map(x => [x[3], x[4]]), [[null,'1'],[null,'2'],[null,'G3']]);
+});
+
+// Codex/agy review round 4 of #768 (9 Dec 2026). Design change: headerless rows are read by position
+// (label, est, se, [year], [group]) at any width up to five; a row is refused only on structural
+// evidence of a split label, never for carrying the optional columns. A header names every column it
+// uses (synonyms included); a named column the page cannot use is reported, never read as the year.
+test('round 4: headerless minority rows may add the optional year and group', () => {
+  const r = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,2003,G1');
+  assert.deepEqual(compact(r.studies), [['A', 0.1, 0.1, null, null], ['B', 0.2, 0.2, null, null], ['C', 0.3, 0.15, 2003, 'G1']]);
+  assert.deepEqual(r.warnings, []);
+  const r4 = parse('A,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15,2003');
+  assert.deepEqual(compact(r4.studies)[2], ['C', 0.3, 0.15, 2003, null]);
+});
+test('round 4: stratum / category / arm header columns are the group; yr is the year', () => {
+  for (const g of ['stratum', 'Category', 'arm', 'subgroup', 'strata', 'class', 'cluster']) {
+    const r = parse(`study,est,se,${g}\nA,0.1,0.1,X\nB,0.2,0.2,Y`);
+    assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[null, 'X'], [null, 'Y']], g);
+  }
+  for (const y of ['yr', 'Year', 'pub_year', 'publication year', 'order']) {
+    const r = parse(`study,est,se,${y},group\nA,0.1,0.1,2001,X\nB,0.2,0.2,2002,Y`);
+    assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[2001, 'X'], [2002, 'Y']], y);
+  }
+});
+test('round 4: an unrecognised header column is reported, never read as the year', () => {
+  const r = parse('study,est,se,dose\nA,0.1,0.1,1\nB,0.2,0.2,2');
+  assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[null, null], [null, null]]);
+  assert.match(r.warnings.join(' '), /column "dose" is not used/i);
+});
+test('round 4: estimates 1000-2100 with fractional orders are read when the rows show no split', () => {
+  const r = parse('A,0.1,0.1,1.5,G\nB,1500,30,2.5,G\nC,0.3,0.15,3.5,H');
+  assert.deepEqual(compact(r.studies)[1], ['B', 1500, 30, 2.5, 'G']);
+  assert.equal(r.studies.length, 3);
+  assert.match(r.warnings.join(' '), /Line 2:.*1500.*quote the label/);   // flagged, not refused
 });

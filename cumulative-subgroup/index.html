@@ -264,16 +264,24 @@
         for (const [n, c] of raw) if (c > best || (c === best && n < rawWidth)) { best = c; rawWidth = n; }
         if (!raw.size) rawWidth = Infinity;   // no row reads cleanly: nothing to be wider than
       }
-      // Column j (from 0) of a header: year/order/time/date -> year, group/subgroup -> group; an
-      // unnamed 4th or 5th column keeps the positional year/group reading.
+      // A header names the columns it uses (Codex/agy review round 4 of #768): year and its synonyms
+      // -> year, group and its synonyms -> group. A named column the page cannot use is reported and
+      // left out; it is never read as the year by its position.
       const headNames = header >= 0 ? rows[header].map(f => String(f).trim().toLowerCase()) : [];
+      const YEAR_RE = /^(year|yr|years|pub(lication)?[ _.-]?(year|yr|date)|order|time|date|seq(uence)?)$/;
+      const GROUP_RE = /^((sub)?groups?|strat(um|a)|categor(y|ies)|cat|arm|class|cluster|subset|moderator|level)$/;
       const roleOf = j => {
         const n = headNames[j] || "";
-        if (/^(year|order|time|date)/.test(n)) return "year";
-        if (/^(sub)?group/.test(n)) return "group";
-        if (headNames.some(h => /^(year|order|time|date|(sub)?group)/.test(h))) return null;
-        return j === 3 ? "year" : j === 4 ? "group" : null;
+        if (YEAR_RE.test(n)) return "year";
+        if (GROUP_RE.test(n)) return "group";
+        return null;
       };
+      if (header >= 0) for (let j = 3; j < headNames.length; j++)
+        if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
+      // Without a header the most common width of the rows that read cleanly tells a split label
+      // (a minority row one field wider whose estimate is not a number) from a row that adds the
+      // optional year and group (Codex/agy review round 4 of #768: those must be read).
+      const dataRows = rows.filter((p, i) => p && i !== header && p.length >= 3);
       for (let i=0;i<rows.length;i++) {
         const parts = rows[i];
         if (!parts) continue;
@@ -290,26 +298,34 @@
         const yearNum = Number(yearTok), estNum = Number(parts[1]);
         const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
         const yearRange = x => x >= 1000 && x <= 2100;
-        const shiftedYear = header < 0 && !parts.labelQuoted && isNum(yearTok) && isNum(parts[1]) && isNum(parts[2]) && wholeYear(estNum) &&
-          !Number.isInteger(yearNum) && !yearRange(yearNum);
-        // A row wider than the input is a split label when its 4th field cannot be the optional
-        // year/order column (a fraction outside 1000-2100), or when its 2nd field is not an estimate
-        // (text, or a whole calendar year: "Smith, 2020"). A minority row that adds a whole-number
-        // order or a calendar year and a group is the optional columns, not a split (review of #768).
-        // Design (Codex/agy review round 3 of #768): no guessing from value magnitudes. A row with more
-        // filled fields than the layout is refused: the layout is the header when there is one, else
-        // the most common row width. Without a header, a quoted label shows the extra fields are real
-        // columns (the label cannot be split by its own comma), so that row is read.
-        // Layout width counts fields as written (empty ones too): the replay adapter and dat.assink2016
-        // write every row with all five fields, some of them empty.
-        const layout = header >= 0 ? rows[header].length : rawWidth;
-        const wide = filled(parts) > layout && (header >= 0 || !parts.labelQuoted);
-        if (shiftedYear || wide) {
-          if (shiftedYear && !wide) {
+        const shape = p => p.length >= 4 && !p.labelQuoted && isNum(p[3]) && isNum(p[1]) && isNum(p[2]) &&
+          wholeYear(Number(p[1])) && !Number.isInteger(Number(p[3])) && !yearRange(Number(p[3]));
+        const shiftedYear = header < 0 && shape(parts);
+        // In a split row every column moves right, so the added 4th field holds the SE: a fraction
+        // outside 1000-2100 ("Trial 1, 2, 0.3, 0.1"). An added year or whole-number order is not that.
+        const fracOrder = parts.length >= 4 && isNum(parts[3]) && !Number.isInteger(Number(parts[3])) && !yearRange(Number(parts[3]));
+        // Design (Codex/agy review round 4 of #768): without a header a row is read by position at any
+        // width up to five fields. It is refused only on structural evidence of a split label: more
+        // fields than label, est, se, year, group; or one field more than most rows with an estimate
+        // that is not a number ("Smith, J, 0.22, 0.11") or the "Author, Year" shape ("Smith, 2020, 0.22,
+        // 0.11": a whole calendar year as the estimate and a fraction outside 1000-2100 as the year);
+        // or a fraction outside 1000-2100 as the added 4th field (the shifted SE); or that shape on every
+        // data row. The shape on some rows of an input whose widths agree is
+        // read and flagged: estimates 1000-2100 with fractional orders are valid data.
+        // With a header a row may not have more filled fields than the header names.
+        const layout = header >= 0 ? rows[header].length : Math.max(rawWidth === Infinity ? 5 : rawWidth, 3);
+        const minorityWide = header < 0 && !parts.labelQuoted && filled(parts) > layout;
+        const wide = header >= 0 ? filled(parts) > layout
+          : !parts.labelQuoted && (filled(parts) > 5 || (minorityWide && (!isNum(parts[1]) || !isNum(parts[2]) || shiftedYear || fracOrder)));
+        const everyRowShifted = shiftedYear && dataRows.every(shape);
+        if (shiftedYear && !wide && !everyRowShifted)
+          warnings.push("Line "+lineNo[i]+": est "+parts[1]+" is a whole calendar year and the year column holds "+yearTok+". Read as written; if a comma inside an unquoted label split it, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"");
+        if (everyRowShifted || wide) {
+          if (everyRowShifted && !wide) {
             refused.push("Line "+lineNo[i]+": the year column holds "+yearTok+", which is not a year. If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if that column is not a year, start the input with a header row naming every column, e.g. label, est, se, year, group");
             continue;
           }
-          refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has " : "most rows have ")+layout+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, "+(header >= 0 ? "name them in the header row" : "start the input with a header row naming every column, e.g. label, est, se, year, group"));
+          refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has "+layout : filled(parts) > 5 ? "a row has at most 5 (label, est, se, year, group)" : "most rows have "+layout)+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, "+(header >= 0 ? "name them in the header row" : "start the input with a header row naming every column, e.g. label, est, se, year, group"));
           continue;
         }
         let est = strictNum(parts[1]), se = strictNum(parts[2]), year = null, group = null;
