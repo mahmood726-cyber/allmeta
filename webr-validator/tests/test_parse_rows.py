@@ -27,6 +27,14 @@ CASES = {
     "header_then_na": "study, yi, sei\nTrial A, NA, 0.11" + REST,
     "trailing_text": "Trial A, -0.22x, 0.11" + REST,
     "two_points": "Trial A, -0.22, 0.1.5" + REST,
+    # Codex/agy review of #844: missing values are not a header, even on the first data line (after comments/blanks).
+    "both_na_first": "# comment\n\n# comment\nTrial A, NA, NA" + REST,
+    "both_empty_first": "Trial A, , " + REST,
+    "both_nan_first": "Trial A, NaN, NaN" + REST,
+    "both_slash_first": "Trial A, NA, n/a" + REST,
+    "both_dot_first": "Trial A, ., ." + REST,
+    "both_dash_first": "Trial A, -, -" + REST,
+    "header_effect_se": "Study, log OR, SE(log OR)\nTrial A, -0.22, 0.11" + REST,
 }
 
 
@@ -42,6 +50,19 @@ def obs():
 def test_a_header_line_is_skipped_quietly(obs):
     assert obs["header"]["warnings"] == "", obs["header"]
     assert obs["header"]["yi"] == "-0.22, -0.31, 0.04", obs["header"]
+
+
+def test_a_header_with_named_columns_is_skipped_quietly(obs):
+    assert obs["header_effect_se"]["warnings"] == "", obs["header_effect_se"]
+    assert obs["header_effect_se"]["yi"] == "-0.22, -0.31, 0.04", obs["header_effect_se"]
+
+
+@pytest.mark.parametrize("case,line", [("both_na_first", 4), ("both_empty_first", 1), ("both_nan_first", 1),
+                                       ("both_slash_first", 1), ("both_dot_first", 1), ("both_dash_first", 1)])
+def test_a_first_row_of_missing_values_is_named_not_taken_as_a_header(obs, case, line):
+    o = obs[case]
+    assert "Line %d:" % line in o["warnings"], o
+    assert o["yi"] == "-0.31, 0.04", o
 
 
 @pytest.mark.parametrize("case,line", [("na_first", 1), ("na_se_second", 2), ("header_then_na", 2),

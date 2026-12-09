@@ -264,8 +264,11 @@
           // Only a header is skipped quietly: the first data line, with NEITHER field a number ("study, yi, sei").
           // A study row with one bad value ("Trial A, NA, 0.11") used to vanish here too, and browser and R
           // then pooled k - 1 studies without a word.
-          if (!sawData && isNaN(num(parts[parts.length-2])) && isNaN(num(parts[parts.length-1])) &&
-              !/\d/.test(parts[parts.length-2] + parts[parts.length-1])) { sawData = true; continue; }
+          // A header names its columns: both fields contain a letter and neither is a missing-value token
+          // (NA, NaN, n/a, null, ., -, or empty), which is a study row with missing data, not a header.
+          const missingTok = t => /^(?:na|nan|n\/a|null|none|missing|nr|\.|-+|)$/i.test(t);
+          const headerName = t => /[A-Za-z]/.test(t) && !missingTok(t);
+          if (!sawData && headerName(parts[parts.length-2]) && headerName(parts[parts.length-1])) { sawData = true; continue; }
           sawData = true;
           warnings.push("Line "+(i+1)+": non-numeric effect or SE (row excluded)"); continue;
         }
