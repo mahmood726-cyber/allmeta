@@ -70,3 +70,8 @@ test('a PSA summary with no ICER passes the embedded results schema', () => {
     assert.ok(Array.isArray(t) && t.includes('null'), k + ': ' + JSON.stringify(t));
   }
 });
+// Codex review of #847: the mean must not overflow on the way: mean(1e308, 1e308) / mean(2, 2) is 5e307, not "no ICER".
+test('a mean whose sum overflows is still finite', () => {
+  const {PSAEngine} = harness();
+  assert.equal(new PSAEngine().computeSummary([1e308, 1e308], [2, 2], [5e307, 5e307], {}).mean_icer, 5e307);
+});

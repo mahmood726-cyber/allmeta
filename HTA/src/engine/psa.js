@@ -1019,7 +1019,12 @@ class PSAEngine {
         if (arr.length === 0) return 0;
         const sum = new KahanSum();
         for (const v of arr) sum.add(v);
-        return sum.total() / arr.length;
+        const total = sum.total();
+        if (Number.isFinite(total)) return total / arr.length;
+        // The sum overflowed; the mean of finite values is still finite.
+        const part = new KahanSum();
+        for (const v of arr) part.add(v / arr.length);
+        return part.total();
     }
 
     sd(arr) {
