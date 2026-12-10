@@ -255,10 +255,9 @@
     cands.push(maximise(arms, [warm ? warm[0] : 0, b1, 0], [true, false, true]));
     var best = null;
     cands.forEach(function (r) { if (r && (!best || r.e.ll > best.e.ll)) best = r; });
-    if (!warm || best.e.ll < -1e300) {
-      var g = fitFree(arms, b1);
-      if (g && (!best || g.e.ll > best.e.ll)) best = g;
-    }
+    // The likelihood at a fixed b1 can have several maxima in (b0, gamma), so a warm start alone is not enough.
+    var g = fitFree(arms, b1);
+    if (g && (!best || g.e.ll > best.e.ll)) best = g;
     return best;
   }
 
@@ -381,13 +380,16 @@
   // data and is refused by line, never skipped (Codex #789). Numbers pass through unchanged so fit() refuses a
   // non-integer, negative or impossible count with its own reason.
   var MISSING = /^(|na|n\/a|nan|null|none|missing|\.|-)$/i;
+  // What a count column's header looks like (events_T, n1, total, cases, ai, n1i, ...). Anything else in a count field
+  // of the first row (Inf, N.A., unknown, ...) is a bad value, refused by line.
+  var HEADER = /event|case|death|total|size|count|number|resp|success|sample|^[nrxye]([ _.]?([tcie\d]|trt|ctl|ctrl|treat|control|exp)\w*)?$|^[abcd]i?$|^n\d?i?$/i;
   function parseText(text) {
     var rows = [], errors = [], header = null, seenData = false, lines = String(text || "").split(/\r\n|\r|\n/);
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line || line.charAt(0) === "#") continue;
       var parts = line.split(/\s*,\s*/), where = "line " + (i + 1);
-      if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return !/\d/.test(s) && !MISSING.test(s); })) { seenData = true; header = parts; continue; }
+      if (!seenData && parts.length === 5 && parts.slice(1).every(function (s) { return HEADER.test(s) && !MISSING.test(s); })) { seenData = true; header = parts; continue; }
       seenData = true;
       if (parts.length !== 5) { errors.push(where + ": expected 5 comma-separated fields (label, events_T, n_T, events_C, n_C), found " + parts.length); continue; }
       var c = parts.slice(1).map(function (s) { return /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s) ? Number(s) : NaN; });

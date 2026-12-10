@@ -38,3 +38,19 @@ test("a word header is still recognised and reported", () => {
   assert.equal(r.rows.length, 2);
   assert.equal(r.header[1], "events_T");
 });
+
+// Second Codex review of #789
+test("the likelihood-ratio test uses the global null maximum (LR 11.155859, p 0.000837667)", () => {
+  const f = E.fit([{ label: "A", events_T: 2, n_T: 979, events_C: 1, n_C: 8 }, { label: "B", events_T: 2, n_T: 779, events_C: 1, n_C: 1 }]);
+  assert.ok(Math.abs(f.profile.lr0 - 11.155859) < 1e-5, String(f.profile.lr0));
+  assert.ok(Math.abs(f.profile.p_lr - 0.000837667) < 1e-8, String(f.profile.p_lr));
+});
+
+test("a first row of Inf, Infinity, N.A. or unknown is refused by line, not skipped as a header", () => {
+  for (const w of ["Inf", "Infinity", "N.A.", "unknown", "-Inf"]) {
+    const r = E.parseText(`A, ${w}, ${w}, ${w}, ${w}\nB, 1, 20, 2, 20\nC, 2, 30, 3, 30`);
+    assert.equal(r.header, null, w); assert.equal(r.errors.length, 1, w); assert.match(r.errors[0], /line 1/);
+  }
+  for (const h of ["study, events_T, n_T, events_C, n_C", "Study, Events, Total, Events, Total", "study, ai, n1i, ci, n2i", "Trial, r1, n1, r2, n2"])
+    assert.deepEqual(E.parseText(h + "\nB, 1, 20, 2, 20").errors, [], h);
+});
