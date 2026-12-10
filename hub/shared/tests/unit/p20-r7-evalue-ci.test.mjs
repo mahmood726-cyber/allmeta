@@ -107,12 +107,13 @@ test('P20-R7 control: signed SMD/d and zero-width intervals remain valid', () =>
 });
 
 test('P20-R7 control: missing and partial CI behavior is unchanged by this complete-CI fix', () => {
-  assert.equal(E.eValues('RR', 2, null, null).ci, 1);
+  // A4 (KNOWN_BUGS): a missing near-null limit is EValue's NA (null), not 1 (this pin encoded the defect).
+  assert.equal(E.eValues('RR', 2, null, null).ci, null);
   assert.equal(E.eValues('RR', 2, 1.5, null).ci, E.eValue(1.5));
   assert.equal(E.eValues('RR', 0.6, null, 0.9).ci, E.eValue(0.9));
   const ui = widget();
   ui.set('RR', 2, '', '');
-  assert.equal(ui.result.ci, 1);
+  assert.equal(ui.result.ci, null);
   ui.set('RR', 2, 1.5, '');
   assert.equal(ui.result.ci, E.eValue(1.5));
 });

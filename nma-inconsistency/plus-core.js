@@ -29,6 +29,14 @@
   function fmtSigned(x, d = 2) { const s = fmt(x, d); return !finite(x) || Number(s) === 0 ? fmt(finite(x) ? 0 : x, d) : (x > 0 ? '+' : '') + s; }
   function fmtP(p) { return p === null || !finite(p) ? 'not testable' : p < 0.001 ? '< 0.001' : fmt(p, 3); }
 
+  // Studies in first-appearance order, and the multi-arm ones among them (a study
+  // ID whose rows span more than two treatments). Two-arm networks: one row each.
+  function studyIds(rows) { return [...new Set(rows.map(r => r.study))]; }
+  function multiArmCount(rows) {
+    const t = new Map();
+    for (const r of rows) { if (!t.has(r.study)) t.set(r.study, new Set()); t.get(r.study).add(r.A).add(r.B); }
+    return [...t.values()].filter(x => x.size > 2).length;
+  }
   // Identical sequence to the page's run(): gate, tau2, singular check, splits, global.
   function fitAll(E, rows, model) {
     const issue = E.inputIssue(rows);
@@ -36,8 +44,10 @@
     try {
       const tau2 = E.estimateTau2(rows, model); E.fitNMA(rows, undefined, tau2);
       const ns = E.nodeSplit(rows, undefined, tau2), g = E.dbt(rows, tau2);
-      return normalizeFit({ status: 'ok', model, tau2, k: rows.length,
-        trts: [...new Set(rows.flatMap(r => [r.A, r.B]))].sort(), nodeSplit: ns, dbt: g });
+      const nMulti = multiArmCount(rows);
+      return normalizeFit(Object.assign({ status: 'ok', model, tau2, k: rows.length,
+        trts: [...new Set(rows.flatMap(r => [r.A, r.B]))].sort(), nodeSplit: ns, dbt: g },
+        nMulti ? { multiArm: { studies: studyIds(rows).length, multiArm: nMulti } } : {}));
     }
     catch (_) { return { status: 'refused', reason: SINGULAR }; }
   }
@@ -51,6 +61,7 @@
       nodeSplit: f.nodeSplit.map(r => ({ comparison: r.comparison, direct: { mean: r.direct.mean, se: r.direct.se },
         indirect: { mean: r.indirect.mean, se: r.indirect.se }, diff: r.diff, seDiff: r.seDiff, z: r.z, p: r.p, kDirect: r.kDirect })).sort(byLabel),
       dbt: { Q: f.dbt.Q, df: f.dbt.df, p: finite(f.dbt.p) ? f.dbt.p : null },
+      ...(f.multiArm ? { multiArm: { studies: f.multiArm.studies, multiArm: f.multiArm.multiArm } } : {}),
     };
   }
 
@@ -73,13 +84,16 @@
     return out;
   }
   // Split into plan/drop so the page can run drops in chunks without blocking.
+  // A drop removes one whole study (all contrasts of a multi-arm study); with
+  // independent two-arm studies that is exactly one row, in row order.
   function looPlan(E, rows, model) {
-    const base = fitAll(E, rows, model);
-    return { model, rows, base, n: base.status === 'ok' ? rows.length : 0 };
+    const base = fitAll(E, rows, model), studies = studyIds(rows);
+    return { model, rows, base, studies, n: base.status === 'ok' ? studies.length : 0 };
   }
   function looDrop(E, plan, i) {
-    const rows = plan.rows.filter((_, j) => j !== i);
-    return summarizeDrop(plan.base, fitAll(E, rows, plan.model), plan.rows[i].study, i);
+    const study = plan.studies[i];
+    const rows = plan.rows.filter(r => r.study !== study);
+    return summarizeDrop(plan.base, fitAll(E, rows, plan.model), study, i);
   }
   function looFinish(plan, drops) {
     if (plan.base.status !== 'ok') return { status: 'refused', reason: plan.base.reason, model: plan.model };
@@ -98,11 +112,15 @@
     for (let i = 0; i < plan.n; i++) drops.push(looDrop(E, plan, i));
     return looFinish(plan, drops);
   }
+  // The page engine's label of a compared pair (index.html comparisonLabel, same rule): a name
+  // containing " vs" or starting with a double quote is quoted, so one label names one pair.
+  const trtLabel = t => t.includes(' vs') || t.startsWith('"') ? '"' + t.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"' : t;
+  const comparisonLabel = (a, b) => trtLabel(a) + ' vs ' + trtLabel(b);
   // D: network graph edges. One edge per directly compared pair; k = number of studies,
   // p = node-split p of that pair (null when the pair cannot be split).
   function graphEdges(base, rows) {
     const m = new Map();
-    for (const r of rows) { const [a, b] = [r.A, r.B].sort(), c = a + ' vs ' + b; if (!m.has(c)) m.set(c, { comparison: c, a, b, k: 0 }); m.get(c).k++; }
+    for (const r of rows) { const [a, b] = [r.A, r.B].sort(), c = comparisonLabel(a, b); if (!m.has(c)) m.set(c, { comparison: c, a, b, k: 0 }); m.get(c).k++; }
     const sp = new Map(base.nodeSplit.map(x => [x.comparison, x.p]));
     return [...m.values()].sort(byLabel).map(e => Object.assign(e, { p: sp.has(e.comparison) ? sp.get(e.comparison) : null }));
   }
@@ -181,7 +199,9 @@
     if (b.model === 'FE') out.push('Fixed-effect weights ignore between-study heterogeneity; when heterogeneity is present this inflates Q and makes node-split p-values too small. Compare with the random-effects results.');
     else out.push(`Random-effects weights fix τ² at the consistency-model ${b.model} estimate (${fmt(b.tau2, 4)}) for every test, including the global Q. That estimate can absorb inconsistency and its uncertainty is ignored, which tends to make the random-effects tests conservative.`);
     out.push('The comparison of fixed-effect and random-effects results below is a sensitivity analysis: prespecify the primary model rather than choosing it from these results.');
-    out.push('Inconsistency tests do not check transitivity (whether effect modifiers are balanced across comparisons). Only independent two-arm studies are supported; multi-arm studies would need their within-study correlation, and excluding them changes the network.');
+    out.push(b.multiArm
+      ? `Inconsistency tests do not check transitivity (whether effect modifiers are balanced across comparisons). ${b.multiArm.multiArm} multi-arm ${b.multiArm.multiArm === 1 ? 'study was' : 'studies were'} analysed with the within-study covariance implied by their contrasts, as netmeta does. With multi-arm studies a back-calculated "indirect" estimate can draw on the same multi-arm study as the direct estimate, so direct and indirect evidence are not fully separated.`
+      : 'Inconsistency tests do not check transitivity (whether effect modifiers are balanced across comparisons). Only independent two-arm studies are supported; multi-arm studies would need their within-study correlation, and excluding them changes the network.');
     return out;
   }
 
@@ -190,8 +210,11 @@
     const b = L && L.status === 'ok' ? L.base : state && state.base;
     if (!b || b.status !== 'ok') return '';
     const m = b.model, M = [], R = [];
-    M.push(`Inconsistency in the network of ${b.k} independent two-arm studies and ${b.trts.length} treatments was assessed with node-splitting (Dias et al. 2010), computed by back-calculation (König et al. 2013), for every comparison with both direct evidence and an indirect path, and with the global design-by-treatment interaction test (Higgins et al. 2012), using a ${MODEL_NAME[m]} model${m === 'FE' ? '' : '; τ² was estimated from the consistency model and fixed at that value for all tests, which ignores its uncertainty'}. Node-split p-values were not adjusted for multiplicity.`);
-    if (L && L.status === 'ok') M.push(`Sensitivity of the inconsistency conclusions was assessed by removing each study in turn${m === 'FE' ? '' : ' and re-estimating τ²'}, and all analyses were repeated under fixed-effect, DerSimonian-Laird and Paule-Mandel models. Analyses used the allmeta nma-inconsistency browser tool, whose node-split, design-by-treatment and leave-one-out results are validated against R netmeta 3.7-0 netsplit() and decomp.design() (relative tolerance 1e-9, 1e-6 for Paule-Mandel; p-values 1e-9 absolute).`);
+    const network = b.multiArm
+      ? `${b.multiArm.studies} studies (${b.multiArm.multiArm} multi-arm, entered as all their pairwise contrasts and analysed with the within-study covariance netmeta derives from them; ${b.k} contrasts)`
+      : `${b.k} independent two-arm studies`;
+    M.push(`Inconsistency in the network of ${network} and ${b.trts.length} treatments was assessed with node-splitting (Dias et al. 2010), computed by back-calculation (König et al. 2013), for every comparison with both direct evidence and an indirect path, and with the global design-by-treatment interaction test (Higgins et al. 2012), using a ${MODEL_NAME[m]} model${m === 'FE' ? '' : '; τ² was estimated from the consistency model and fixed at that value for all tests, which ignores its uncertainty'}. Node-split p-values were not adjusted for multiplicity.`);
+    if (L && L.status === 'ok') M.push(`Sensitivity of the inconsistency conclusions was assessed by removing each study in turn${m === 'FE' ? '' : ' and re-estimating τ²'}, and all analyses were repeated under fixed-effect, DerSimonian-Laird and Paule-Mandel models. Analyses used the allmeta nma-inconsistency browser tool, whose node-split, design-by-treatment and leave-one-out results are validated against R netmeta 3.7-0 netsplit() and decomp.design() (relative tolerance 1e-9, 1e-6 for Paule-Mandel; p-values 1e-9 absolute)${b.multiArm ? '; its multi-arm analysis is validated against netmeta 3.6-1 to 1e-6 absolute' : ''}.`);
     R.push(`The global design-by-treatment test gave Q = ${fmt(b.dbt.Q, 2)} on ${b.dbt.df} df (p = ${fmtP(b.dbt.p)})${m === 'FE' ? '' : ` with τ² = ${fmt(b.tau2, 4)}`}; ${b.nodeSplit.filter(s => sig(s.p)).length} of ${b.nodeSplit.length} node-split comparisons had p < 0.05${b.nodeSplit.filter(s => sig(s.p)).length ? ' (' + b.nodeSplit.filter(s => sig(s.p)).map(s => `${s.comparison}, p = ${fmtP(s.p)}`).join('; ') + ')' : ''}.`);
     if (L && L.status === 'ok') R.push(looSummary(L));
     if (C && C.status === 'ok') R.push(compareSummary(C));
@@ -199,11 +222,101 @@
   }
 
   // ---- B: self-verifying native-R script ----------------------------------
+  // Multi-arm networks: a study ID spanning more than two treatments must supply
+  // every pairwise contrast; netmeta derives the within-study covariance and
+  // checks the study's consistency itself. Splits need finite direct AND
+  // indirect estimates (netmeta leaves indirect NA when the direct proportion
+  // is 1). PM tau2 is the root of netmeta's own random-effects quadratic form
+  // Q(tau2) = df, computed with its internal prepare()/nma_ruecker() (rows
+  // oriented treat1 < treat2 first, as netmeta() does).
+  // Both fit functions solve PM through R_PM below, which is unit-free like the
+  // page's tau2_PM(): the former upper <- max(1, var(te)) bracket and absolute
+  // uniroot tolerance (~1.8e-12 effect units squared) returned a tau2 made of
+  // tolerance when effects and SEs were multiplied by 1e-8.
+  const R_PM = `# Paule-Mandel tau2: the root of Q(tau2) = df, where q(t2, te, se) = Q(t2) - df
+# decreases in t2. Q is unit-free (Q(te/u, se/u, t2/u^2) = Q(te, se, t2)), so the
+# root is found on the data divided by u, the power of 2 nearest the root-mean-
+# square SE (an exact rescaling, so metafor's and netmeta's internals work at
+# ordinary magnitudes whatever the units), and returned in the data's units. The
+# bracket starts at the mean within-study variance and doubles (or halves) to
+# [upper/2, upper]; uniroot solves for tau2/upper, so its tolerance is relative.
+# A root that cannot be bracketed stops with a named error instead of returning a bound.
+pm_tau2 <- function(q, te, se) {
+  u <- 2^round(log2(sqrt(mean(se^2))))
+  f <- function(t2) q(t2, te / u, se / u)
+  fail <- function(why) stop(paste0("Paule-Mandel tau2 could not be bracketed: ", why), call. = FALSE)
+  f0 <- f(0)
+  if (!is.finite(f0)) fail("Q(0) is not finite.")
+  if (f0 <= 0) return(0)
+  upper <- mean((se / u)^2); n <- 0
+  repeat {
+    fu <- f(upper)
+    if (!is.finite(fu)) fail("Q(tau2) is not finite.")
+    if (fu <= 0) break
+    n <- n + 1; upper <- upper * 2
+    if (n > 200 || !is.finite(upper)) fail("Q(tau2) stays above its degrees of freedom.")
+  }
+  n <- 0; while (n < 200 && isTRUE(f(upper / 2) <= 0)) { upper <- upper / 2; n <- n + 1 }
+  u^2 * upper * uniroot(function(x) f(x * upper), c(0, 1), tol = 1e-15, maxiter = 1000)$root
+}
+`;
+  const R_FIT_MA = `fit <- function(d, model) {
+  A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
+  # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
+  dq <- '"'; bs <- intToUtf8(92L)
+  lab1 <- function(x) if (grepl(" vs", x, fixed = TRUE) || startsWith(x, dq)) paste0(dq, gsub(dq, paste0(bs, dq), gsub(bs, paste0(bs, bs), x, fixed = TRUE), fixed = TRUE), dq) else x
+  tr <- sort(unique(c(A, B)), method = "radix")
+  reached <- tr[1]
+  repeat { nxt <- unique(c(reached, B[A %in% reached], A[B %in% reached])); if (length(nxt) == length(reached)) break; reached <- nxt }
+  if (nrow(d) < 3) return(list(status = "refused", reason = "At least 3 valid contrasts are required."))
+  ids <- unique(study)
+  ntr <- sapply(ids, function(s) length(unique(c(A[study == s], B[study == s]))))
+  nrw <- sapply(ids, function(s) sum(study == s))
+  bad <- which(ntr > 2 & nrw != ntr * (ntr - 1) / 2)
+  if (length(bad)) return(list(status = "refused", reason = sprintf("Multi-arm study \\u201c%s\\u201d has %d treatments but %d contrasts: all %d pairwise contrasts (k(k\\u22121)/2) are required.", ids[bad[1]], ntr[bad[1]], nrw[bad[1]], ntr[bad[1]] * (ntr[bad[1]] - 1) / 2)))
+  if (any(ntr == 2 & nrw > 1)) return(list(status = "refused", reason = "Repeated study IDs are unsupported: enter one independent contrast per study."))
+  if (length(reached) < length(tr)) return(list(status = "refused", reason = "The treatment network is disconnected."))
+  tau <- 0
+  if (model == "PM") {
+    lv <- sort(unique(c(A, B))); sw <- match(A, lv) > match(B, lv)
+    A2 <- ifelse(sw, B, A); B2 <- ifelse(sw, A, B); te2 <- ifelse(sw, -te, te)
+    dfq <- sum(ntr - 1) - (length(tr) - 1)
+    qre <- function(t2, te2, se) {
+      p1 <- netmeta:::prepare(te2, se, A2, B2, study, tau = sqrt(t2), func.inverse = netmeta:::invmat); x <- p1$data
+      netmeta:::nma_ruecker(x$TE, as.matrix(p1$W), sqrt(1 / x$weights), x$treat1, x$treat2, x$treat1.pos, x$treat2.pos,
+        x$narms, x$studlab, "MD", 0.95, 0.95, x$seTE, 0, ":", "DL", netmeta:::invmat, Cov0 = p1$Cov)$Q - dfq
+    }
+    if (dfq > 0) tau <- sqrt(pm_tau2(qre, te2, se))
+  }
+  m <- netmeta(TE = te, seTE = se, treat1 = A, treat2 = B, studlab = study, sm = "MD", reference.group = tr[1],
+               common = TRUE, random = TRUE, method.tau = "DL", tau.preset = if (model == "DL") NULL else tau,
+               sep.trts = " ~~ ", warn = FALSE)
+  tau <- if (model == "FE") 0 else if (is.na(m$tau)) 0 else m$tau
+  s <- netsplit(m, method = "Back-calculation", tol.direct = 0)
+  suffix <- if (model == "FE") "common" else "random"
+  direct <- s[[paste0("direct.", suffix)]]; indirect <- s[[paste0("indirect.", suffix)]]; cmp <- s[[paste0("compare.", suffix)]]
+  splits <- list()
+  for (j in seq_len(nrow(cmp))) {
+    pair <- strsplit(cmp$comparison[j], " ~~ ", fixed = TRUE)[[1]]; ord <- sort(pair, method = "radix"); sgn <- if (pair[1] == ord[1]) 1 else -1
+    if (!is.finite(direct$TE[j]) || !is.finite(indirect$TE[j])) next
+    name <- paste(lab1(ord[1]), lab1(ord[2]), sep = " vs ")
+    splits[[name]] <- list(direct = sgn * direct$TE[j], direct.se = direct$seTE[j], indirect = sgn * indirect$TE[j], indirect.se = indirect$seTE[j],
+                           diff = sgn * cmp$TE[j], diff.se = cmp$seTE[j], z = sgn * cmp$statistic[j], p = cmp$p[j])
+  }
+  dec <- decomp.design(m, tau.preset = tau, warn = FALSE)
+  q <- if (model == "FE") dec$Q.decomp else dec$Q.inc.random.preset
+  g <- list(Q = 0, df = 0, p = NA_real_)
+  if (!is.null(q)) { r <- match("Between designs", rownames(q)); g <- list(Q = q$Q[r], df = q$df[r], p = q$pval[r]); if (g$df == 0) { g$Q <- 0; g$p <- NA_real_ } }
+  list(status = "ok", tau2 = tau^2, splits = splits, global = g, netmeta = m, netsplit = s, decomp = dec)
+}`;
   const num = x => finite(x) ? x.toPrecision(17) : 'NA_real_';
   const str = s => JSON.stringify(String(s));
   function rVector(xs, f) { return 'c(' + xs.map(f).join(', ') + ')'; }
   const R_FIT = `fit <- function(d, model) {
   A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
+  # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
+  dq <- '"'; bs <- intToUtf8(92L)
+  lab1 <- function(x) if (grepl(" vs", x, fixed = TRUE) || startsWith(x, dq)) paste0(dq, gsub(dq, paste0(bs, dq), gsub(bs, paste0(bs, bs), x, fixed = TRUE), fixed = TRUE), dq) else x
   tr <- sort(unique(c(A, B)), method = "radix")
   reached <- tr[1]
   repeat { nxt <- unique(c(reached, B[A %in% reached], A[B %in% reached])); if (length(nxt) == length(reached)) break; reached <- nxt }
@@ -217,11 +330,8 @@
     X <- sapply(tr[-1], function(t) as.numeric(A == t) - as.numeric(B == t))
     if (nrow(d) > ncol(as.matrix(X))) {
       qe <- get(".QE.func", asNamespace("metafor"))
-      f <- function(t2) qe(t2, Y = as.matrix(te), vi = se^2, X = as.matrix(X), k = nrow(d), objective = nrow(d) - ncol(as.matrix(X)))
-      if (f(0) > 0) {
-        upper <- max(1, var(te)); while (f(upper) > 0) upper <- upper * 2
-        tau <- sqrt(uniroot(f, c(0, upper), tol = .Machine$double.eps^0.75, maxiter = 1000)$root)
-      }
+      f <- function(t2, te, se) qe(t2, Y = as.matrix(te), vi = se^2, X = as.matrix(X), k = nrow(d), objective = nrow(d) - ncol(as.matrix(X)))
+      tau <- sqrt(pm_tau2(f, te, se))
     }
   }
   # DL tau2 is netmeta's own estimate; FE/PM supply tau as a preset.
@@ -239,7 +349,7 @@
   for (j in seq_len(nrow(cmp))) {
     pair <- strsplit(cmp$comparison[j], " ~~ ", fixed = TRUE)[[1]]; ord <- sort(pair, method = "radix"); sgn <- if (pair[1] == ord[1]) 1 else -1
     if (!is.finite(direct$TE[j]) || !path(ord[1], ord[2])) next
-    name <- paste(ord, collapse = " vs ")
+    name <- paste(lab1(ord[1]), lab1(ord[2]), sep = " vs ")
     splits[[name]] <- list(direct = sgn * direct$TE[j], direct.se = direct$seTE[j], indirect = sgn * indirect$TE[j], indirect.se = indirect$seTE[j],
                            diff = sgn * cmp$TE[j], diff.se = cmp$seTE[j], z = sgn * cmp$statistic[j], p = cmp$p[j])
   }
@@ -254,23 +364,26 @@
     const L = state.loo, b = L && L.status === 'ok' ? L.base : state.base;
     if (!b || b.status !== 'ok') throw Error('Run an accepted analysis first.');
     const rows = state.rows, model = b.model, withLoo = !!(opts.loo && L && L.status === 'ok');
-    const relTol = model === 'PM' ? '1e-6' : '1e-9';
+    const multi = multiArmCount(rows) > 0;
+    const relTol = model === 'PM' || multi ? '1e-6' : '1e-9';
     const lines = [];
-    const add = (label, kind, app, rexpr) => lines.push(`check(${str(label)}, ${str(kind)}, ${app === null ? 'NA_real_' : typeof app === 'string' ? str(app) : typeof app === 'boolean' ? (app ? 'TRUE' : 'FALSE') : num(app)}, ${rexpr})`);
+    // unit: the floor of a relative check, in the quantity's own units (see check() in the script);
+    // check() caps it at 1, so it only ever tightens the former max(1, |R|) rule.
+    const add = (label, kind, app, rexpr, unit) => lines.push(`check(${str(label)}, ${str(kind)}, ${app === null ? 'NA_real_' : typeof app === 'string' ? str(app) : typeof app === 'boolean' ? (app ? 'TRUE' : 'FALSE') : num(app)}, ${rexpr}${unit ? ', ' + unit : ''})`);
     function fitChecks(prefix, f, rx) {
-      add(prefix + 'tau2', 'rel', f.tau2, `${rx}$tau2`);
+      add(prefix + 'tau2', 'rel', f.tau2, `${rx}$tau2`, 'unit^2');
       add(prefix + 'global Q', 'rel', f.dbt.Q, `${rx}$global$Q`);
       add(prefix + 'global df', 'exact', f.dbt.df, `${rx}$global$df`);
       add(prefix + 'global p', 'abs', f.dbt.p, `${rx}$global$p`);
       lines.push(`check(${str(prefix + 'node-split comparisons')}, "exact", ${str(f.nodeSplit.map(s => s.comparison).sort().join(' | '))}, paste(sort(as.character(names(${rx}$splits)), method = "radix"), collapse = " | "))`);
       for (const s of f.nodeSplit) {
         const sx = `${rx}$splits[[${str(s.comparison)}]]`;
-        add(`${prefix}${s.comparison}: direct`, 'rel', s.direct.mean, `${sx}$direct`);
-        add(`${prefix}${s.comparison}: direct SE`, 'rel', s.direct.se, `${sx}$direct.se`);
-        add(`${prefix}${s.comparison}: indirect`, 'rel', s.indirect.mean, `${sx}$indirect`);
-        add(`${prefix}${s.comparison}: indirect SE`, 'rel', s.indirect.se, `${sx}$indirect.se`);
-        add(`${prefix}${s.comparison}: difference`, 'rel', s.diff, `${sx}$diff`);
-        add(`${prefix}${s.comparison}: difference SE`, 'rel', s.seDiff, `${sx}$diff.se`);
+        add(`${prefix}${s.comparison}: direct`, 'rel', s.direct.mean, `${sx}$direct`, 'unit');
+        add(`${prefix}${s.comparison}: direct SE`, 'rel', s.direct.se, `${sx}$direct.se`, 'unit');
+        add(`${prefix}${s.comparison}: indirect`, 'rel', s.indirect.mean, `${sx}$indirect`, 'unit');
+        add(`${prefix}${s.comparison}: indirect SE`, 'rel', s.indirect.se, `${sx}$indirect.se`, 'unit');
+        add(`${prefix}${s.comparison}: difference`, 'rel', s.diff, `${sx}$diff`, 'unit');
+        add(`${prefix}${s.comparison}: difference SE`, 'rel', s.seDiff, `${sx}$diff.se`, 'unit');
         add(`${prefix}${s.comparison}: z`, 'rel', s.z, `${sx}$z`);
         add(`${prefix}${s.comparison}: p`, 'abs', s.p, `${sx}$p`);
       }
@@ -289,10 +402,16 @@
 # Generated ${date} from the browser analysis. Run with:  Rscript this-file.R
 # It refits the analysis with netmeta / metafor, then compares every number the
 # app reported (embedded below) with R and exits with status 1 on any mismatch.
-# Model: ${MODEL_NAME[model]}. Data: ${rows.length} contrasts.${withLoo ? ' Includes leave-one-study-out refits.' : ''}
+# Model: ${MODEL_NAME[model]}. Data: ${rows.length} contrasts.${withLoo ? ' Includes leave-one-study-out refits.' : ''}${multi ? `
+# Multi-arm network (${multiArmCount(rows)} multi-arm studies, all pairwise contrasts
+# supplied): netmeta derives the within-study covariance; PM tau2 is the root of
+# netmeta's own random-effects Q(tau2) = df. Multi-arm tolerance: 1e-6 relative.` : ''}
 # Checked against R 4.6.0, netmeta 3.7-0, metafor 5.2-1. Tolerances: estimates,
-# SEs, Q, z and tau2 ${relTol} relative to max(1, |R|); p-values 1e-9 absolute;
-# df, comparison sets and refusal reasons exact.
+# SEs, Q, z and tau2 ${relTol} relative to |R|, floored in each quantity's own
+# units so that the check does not depend on the measurement units: the root-
+# mean-square SE (unit) for estimates and SEs, unit^2 for tau2, 1 for the unit-
+# free Q and z, and never above 1, so the check is never looser than relative to
+# max(1, |R|); p-values 1e-9 absolute; df, comparison sets and refusal reasons exact.
 suppressPackageStartupMessages({ library(netmeta); library(metafor) })
 for (p in c("netmeta", "metafor")) cat(p, as.character(packageVersion(p)), "\\n")
 if (packageVersion("netmeta") != "3.7.0" || packageVersion("metafor") != "5.2.1")
@@ -305,18 +424,19 @@ d <- data.frame(
   study = ${rVector(rows, r => str(r.study))},
   stringsAsFactors = FALSE)
 model <- ${str(model)}
-${R_FIT}
+unit <- sqrt(mean(d$se^2))
+${R_PM}${multi ? R_FIT_MA : R_FIT}
 full <- fit(d, model)
 stopifnot(full$status == "ok")
 print(full$netsplit)
 print(full$decomp)
-${withLoo ? 'loo <- lapply(seq_len(nrow(d)), function(i) fit(d[-i, , drop = FALSE], model))\n' : ''}n_checks <- 0; n_ok <- 0; bad <- character()
-check <- function(label, kind, app, r) {
+${withLoo ? (multi ? 'loo <- lapply(unique(d$study), function(s) fit(d[d$study != s, , drop = FALSE], model))\n' : 'loo <- lapply(seq_len(nrow(d)), function(i) fit(d[-i, , drop = FALSE], model))\n') : ''}n_checks <- 0; n_ok <- 0; bad <- character()
+check <- function(label, kind, app, r, scale = 1) {
   n_checks <<- n_checks + 1
   ok <- if (kind == "exact") identical(as.character(app), as.character(r))
     else if (is.na(app) || is.null(r) || is.na(r)) is.na(app) && !is.null(r) && is.na(r)
     else if (kind == "abs") abs(app - r) <= 1e-9
-    else abs(app - r) / max(1, abs(r)) <= ${relTol}
+    else abs(app - r) <= ${relTol} * min(max(abs(r), scale), max(abs(r), 1))
   if (isTRUE(ok)) n_ok <<- n_ok + 1 else bad <<- c(bad, sprintf("%s: app %s, R %s", label, format(app, digits = 17), format(r, digits = 17)))
 }
 ${lines.join('\n')}
@@ -325,5 +445,5 @@ if (n_ok != n_checks) { cat("Mismatches:\\n", paste(bad, collapse = "\\n"), "\\n
 `;
   }
 
-  return { ALPHA, MODELS, MODEL_NAME, SINGULAR, fmt, fmtP, fmtSigned, sig, fitAll, graphEdges, normalizeFit, summarizeDrop, compareFits, looPlan, looDrop, looFinish, loo, looSummary, compare3, compareSummary, interpret, methodsText, buildRScript };
+  return { ALPHA, MODELS, MODEL_NAME, SINGULAR, fmt, fmtP, fmtSigned, sig, fitAll, graphEdges, comparisonLabel, normalizeFit, summarizeDrop, compareFits, looPlan, looDrop, looFinish, loo, looSummary, compare3, compareSummary, interpret, methodsText, buildRScript };
 });

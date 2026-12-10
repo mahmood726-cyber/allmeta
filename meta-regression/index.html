@@ -197,17 +197,22 @@
 
     function parseStudies(text) {
       const studies=[], warnings=[];
+      const decimal = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+      let firstRecord = true;
       const lines = String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
+        // Only the documented header may be skipped, before any data record.
+        const isHeader = firstRecord && parts.length === 4 &&
+          parts.every((part, j) => part.toLowerCase() === ["label", "estimate", "se", "moderator"][j]);
+        firstRecord = false;
+        if (isHeader) continue;
         if (parts.length < 4) { warnings.push("Line "+(i+1)+": need 4 columns"); continue; }
-        const x = parseFloat(parts[parts.length-1]);
-        const se = parseFloat(parts[parts.length-2]);
-        const est = parseFloat(parts[parts.length-3]);
-        if (![est,se,x].every(Number.isFinite)) {
-          if (studies.length === 0 && i < 3) continue;
+        const values = parts.slice(-3);
+        const [est, se, x] = values.map(Number);
+        if (!values.every(value => decimal.test(value)) || ![est,se,x].every(Number.isFinite)) {
           warnings.push("Line "+(i+1)+": non-numeric"); continue;
         }
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
@@ -491,13 +496,14 @@
 
     // Last-computed result cache — populated by render(), read by __almResults().
     // Exposed on window so the alm-init IIFE (separate script block) can access them.
-    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
+    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
     function _pnorm(x){ var t=1/(1+0.2316419*Math.abs(x)); var d=0.3989422804014327*Math.exp(-x*x/2); var p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)))); return x>=0?1-p:p; }
     window.__almLocScale = function(){ return _lastLocScale; };
     window._almLastPerm = function () { return _lastPerm; };
     window._almLastFitted  = function () { return _lastFitted; };
     window._almLastStudies = function () { return _lastStudies; };
     window._almLastHK      = function () { return _lastHK; };
+    window._almLastSlopeTest = function () { return _lastSlopeTest; };
     window._almLastR2      = function () { return _lastR2; };
     window._almLastQE      = function () { return _lastQE; };
     window._almLastPI      = function () { return _lastPI; };
@@ -525,6 +531,7 @@
         const seB0 = Math.sqrt(hk.varB0), seB1 = Math.sqrt(hk.varB1);
         const tB1 = f.b1 / seB1;
         const pB1 = tTwoSidedP(Math.abs(tB1), hk.df);
+        _lastSlopeTest = { t: tB1, p: pB1 };
         parts.push(statCard("β₀ (intercept)", fmt(f.b0,3) + " [" + fmt(f.b0 - tCrit*seB0, 3) + ", " + fmt(f.b0 + tCrit*seB0, 3) + "]"));
         parts.push(statCard("β₁ (slope)", fmt(f.b1,4) + " [" + fmt(f.b1 - tCrit*seB1, 4) + ", " + fmt(f.b1 + tCrit*seB1, 4) + "]"));
         parts.push(statCard("β₁ test", "t(" + hk.df + ") = " + fmt(tB1,2) + ", p = " + fmt(pB1,3)));
@@ -569,7 +576,7 @@
           parts.push(statCard("Q_E (residual)", fmt(qE, 2) + " (df " + dfE + "), p = " + fmt(pQE, 3)));
         }
       } else {
-        _lastHK = null; _lastR2 = 0; _lastQE = null; _lastPI = null; _lastPerm = null;
+        _lastHK = null; _lastSlopeTest = null; _lastR2 = 0; _lastQE = null; _lastPI = null; _lastPerm = null;
       }
       // Location-scale model (ML): log τ² = α₀ + α₁·x — heterogeneity varies with the moderator.
       _lastLocScale = null;
@@ -748,15 +755,30 @@
         render();
       } catch (e) { Toast.show("Could not load shared: " + e.message, "warn"); }
     }
+    // Current input as shared-bus studies for "Verify in R" (the same rows onBusSave
+    // writes), so the validator always opens with the analysis on screen and never
+    // with whatever an earlier dataset or another app left on the bus.
+    function busStudies() {
+      return parseStudies(document.getElementById("f-data").value).studies.map(s => ({
+        label: s.label, est: s.est, se: s.se,
+        moderator: s.x == null ? null : s.x, group: null, year: null
+      }));
+    }
+    window.__almMetaregBusStudies = busStudies;
+    // What the WebR validator is handed: the studies on screen, and only when render()
+    // fits the regression (fitPM null: k < 3, no moderator variation / singular design,
+    // no tau2). Pure: no page state changes. [] -> the validator is not opened.
+    window.__almValidatorStudies = function () {
+      try {
+        const parsed = parseStudies(document.getElementById("f-data").value);
+        return fitPM(parsed.studies) ? busStudies() : [];
+      } catch (_) { return []; }
+    };
     function onBusSave() {
       const parsed = parseStudies(document.getElementById("f-data").value);
       if (!parsed.studies.length) { Toast.show("Nothing to save.", "warn"); return; }
       if (!window.MaStudies) { Toast.show("Bus helper not loaded.", "error"); return; }
-      const rows = parsed.studies.map(s => ({
-        label: s.label, est: s.est, se: s.se,
-        moderator: s.x == null ? null : s.x, group: null, year: null
-      }));
-      const ok = MaStudies.write(rows);
+      const ok = MaStudies.write(busStudies());
       if (ok) Toast.show("Saved " + parsed.studies.length + " studies to shared bus.", "warn");
       else Toast.show("Could not save to shared bus.", "warn");
     }
@@ -779,8 +801,11 @@
       document.getElementById("btn-bus-load").addEventListener("click", onBusLoad);
       document.getElementById("btn-bus-save").addEventListener("click", onBusSave);
       document.getElementById("btn-validate-webr").addEventListener("click", function () {
-        onBusSave();
-        window.open("../webr-validator/index.html?fromBus=1", "_blank");
+        // Hand over the studies on screen only when the regression was fitted; openInWebR
+        // refuses (and says why) on [] instead of opening an earlier session's bus.
+        if (!window.MaStudies || typeof MaStudies.openInWebR !== "function") { Toast.show("Bus helper not loaded.", "error"); return; }
+        MaStudies.openInWebR({ studies: window.__almValidatorStudies(), from: "meta-regression",
+          webrPath: "../webr-validator/index.html?fromBus=1" });
       });
       document.getElementById("btn-import").addEventListener("click", function(){ document.getElementById("file-import").click(); });
       document.getElementById("file-import").addEventListener("change", function(e){
@@ -839,7 +864,7 @@
       ta.dispatchEvent(new Event('input', { bubbles: true }));
     };
 
-    // Return the last computed meta-regression coefficients as a flat dict
+    // Return the last computed meta-regression results as a flat dict
     // for results-export. Reads via window accessors exposed from the main IIFE.
     window.__almResults = function () {
       var fitted  = window._almLastFitted  ? window._almLastFitted()  : null;
@@ -847,6 +872,9 @@
       var hk      = window._almLastHK      ? window._almLastHK()      : null;
       var r2      = window._almLastR2      ? window._almLastR2()      : 0;
       var qeObj   = window._almLastQE      ? window._almLastQE()      : null;
+      var slopeTest = window._almLastSlopeTest ? window._almLastSlopeTest() : null;
+      var perm    = window._almLastPerm    ? window._almLastPerm()    : null;
+      var pi      = window._almLastPI      ? window._almLastPI()      : null;
       var out = { _schema: 'meta-regression-results-v1', k: studies.length };
       if (window.AlmBuildInfo) out.producedBy = Object.assign({}, window.AlmBuildInfo);
       if (fitted && fitted.fit && hk) {
@@ -866,6 +894,21 @@
         out.slope_se     = seB1;
         out.slope_ci_lb  = isFinite(tCrit) ? f.b1 - tCrit * seB1 : NaN;
         out.slope_ci_ub  = isFinite(tCrit) ? f.b1 + tCrit * seB1 : NaN;
+        if (slopeTest) {
+          out.slope_t = slopeTest.t;
+          out.slope_p = slopeTest.p;
+        }
+        if (perm) {
+          out.perm_p = perm.p;
+          out.perm_exact = perm.exact;
+          out.perm_nperm = perm.nperm;
+        }
+        if (pi) {
+          out.pred_x = pi.xbar;
+          out.pred = pi.pred;
+          out.pi_lb = pi.lo;
+          out.pi_ub = pi.hi;
+        }
         out.tau2_pm      = fitted.tau2;
         out.hksj_q       = hk.q;
         out.hksj_q_df    = df;
@@ -977,7 +1020,11 @@
   }
   ready(function () {
     if (!window.MaStudies || typeof MaStudies.attachVerifyInRButton !== "function") return;
-    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r" });
+    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r", getStudies: function () {
+      // An empty list makes openInWebR say "No valid current studies"; it never
+      // falls back to whatever another app left on the bus.
+      try { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; } catch (e) { return []; }
+    } });
     if (window.TruthCertUI) {
       TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
       TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "meta-regression", textarea: "#f-data", format: "label-est-se" });
@@ -997,6 +1044,8 @@
       AlmFlow.attachContinueBar({
         container: "#alm-flow-mount",
         suggestions: ["forest-plot", "heterogeneity", "gosh-metareg", "bma-tau-priors", "webr-validator"],
+        // Push the studies on screen, never an earlier dataset left on the bus.
+        getStudies: function () { try { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; } catch (e) { return []; } },
       });
     }
   });
@@ -1014,7 +1063,9 @@
       AlmHero.attachHero({
         container: "#alm-hero-mount",
         textarea: "#f-data",
-        adapter: "forest",
+        // parseStudies needs "label, estimate, SE, moderator"; the 3-column forest layout
+        // was refused line by line ("need 4 columns", k = 0). Adapter only: no engine change.
+        adapter: "meta-regression",
       });
     }
   });

@@ -1,0 +1,57 @@
+✔ automatic choice without user input is unchanged (placebo detected) (14.1838ms)
+✖ user choice survives a data edit that changes the label set (40.815ms)
+✖ user choice of a component survives edits; falls back to automatic only when the label is gone (4.9467ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1792.4665
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\p19-inactive-choice.test.mjs:39:1
+✖ user choice survives a data edit that changes the label set (40.815ms)
+  AssertionError [ERR_ASSERTION]: explicit None kept after the edit
+  
+  'placebo' !== ''
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-inactive-choice.test.mjs:45:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'placebo',
+    expected: '',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-inactive-choice.test.mjs:51:1
+✖ user choice of a component survives edits; falls back to automatic only when the label is gone (4.9467ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'placebo'
+  - 'exercise'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-inactive-choice.test.mjs:55:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'placebo',
+    expected: 'exercise',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
