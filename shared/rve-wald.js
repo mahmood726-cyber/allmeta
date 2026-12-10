@@ -153,7 +153,10 @@
     var Cb = Cs.map(function (r) { return r.reduce(function (s, v, j) { return s + v * bs[j]; }, 0); });
 
     var groups = Object.create(null), order = [];
-    rows.forEach(function (r, i5) { var g = String(r.cluster); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(i5); });
+    // Group exactly as the fit does (R's factor levels: numeric IDs via as.character of a double, 15 significant
+    // digits), so long numeric IDs that the fit merged are merged here too.
+    var lv = RVE._reductions.rFactorLevels(rows.map(function (r) { return r.cluster; }));
+    rows.forEach(function (r, i5) { var g = lv[i5].group; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(i5); });
     if (order.length !== m) throw new Error("RVE Wald: cluster count does not match the fit");
 
     // Row-normalised constraints (Q, η and F are invariant to C → L C, L nonsingular).
