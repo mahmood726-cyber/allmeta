@@ -27,10 +27,9 @@ test("threshold hint no longer says a lower threshold gives more groups", () => 
 // Codex second opinion on fc8d13c9: typing 0, which the field allows, was read as the 0.85 default, so lowering the
 // threshold from 0.01 to 0 split clusters. Runs the page's own expression for the threshold.
 test("a threshold of 0 is used as 0, and a blank one as the default", () => {
-  const line = HTML.match(/const threshold = (.*document\.getElementById\("threshold"\)\.value.*);/);
-  assert.ok(line, "threshold line not found");
-  const helper = HTML.match(/function readThreshold\(text\) \{[\s\S]*?\n {4}\}/);
-  const read = (value) => new Function("document", `${helper ? helper[0] : ""}; return ${line[1]};`)({ getElementById: () => ({ value }) });
+  const code = HTML.match(/const text = document\.getElementById\("input"\)[\s\S]*?(?=const yearTol)/);
+  assert.ok(code, "Run handler not found");
+  const read = (value) => new Function("document", `${code[0]}; return threshold;`)({ getElementById: () => ({ value }) });
   for (const [typed, used] of [["0", 0], ["0.0", 0], ["0.01", 0.01], ["1", 1], ["0.85", 0.85], ["", 0.85], ["abc", 0.85]])
     assert.strictEqual(read(typed), used, `typed ${JSON.stringify(typed)}`);
 });
