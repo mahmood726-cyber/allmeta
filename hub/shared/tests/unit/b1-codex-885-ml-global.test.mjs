@@ -115,3 +115,15 @@ test('generated R call raises tau2.max for large effect units, and keeps the ref
   assert.ok(Math.abs(page.tau2 - 1e10) / 1e10 < 1e-8, 'PM tau2 ' + page.tau2);
   assert.ok(Math.abs(ml.tau2 - 6666666666) / 6666666666 < 1e-8, 'ML tau2 ' + ml.tau2);
 });
+
+// Codex re-review: threshold = 1e-12 made R stop for REML on yi 0, 100, 200 (SE 1): metafor compares the absolute
+// tau^2 step (tau^2 = 9999) with it. One rule for #881 and #885: threshold/tol 1e-12 * max(1, range^2, max vi).
+// R 4.5.1 / metafor 4.8 with that control: REML 9999, ML 6665.66666667, PM/EB/DL/HE 9999, SJ 9998.50022497 (old
+// control: REML error); yi 0, 1e5, 2e5: PM 9999999999 (old: error); unit-scale data: identical to threshold 1e-12.
+test('generated R control scales threshold/tol with the data (one rule with the forest-plot panel)', () => {
+  const m = (a) => a.map((t, i) => ({ te: t, se: 1, label: 's' + i }));
+  assert.equal(R.controlFor(m([0, 100, 200])), 'threshold = 4e-8, tol = 4e-8, maxiter = 10000, tau2.max = 1e8');
+  assert.equal(R.controlFor(m([0, 1e5, 2e5])), 'threshold = 4e-2, tol = 4e-2, maxiter = 10000, tau2.max = 4e12');
+  assert.equal(R.controlFor(m([0.1, 0.5, -0.2])), R.CONTROL);
+  assert.ok(R.rCall(m([0, 100, 200]), { model: 'REML', level: 95 }).includes('threshold = 4e-8'));
+});

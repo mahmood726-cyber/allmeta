@@ -181,14 +181,22 @@
       slab: rows.map((r, i) => (r.label === undefined ? String(i + 1) : String(r.label))), failed };
   }
 
-  // The reference control raises tau2.max to 1e8; with effects in large raw units the PM/EB/REML root can lie above
-  // that and rma() then stops (Codex #885: yi 0, 1e5, 2e5). Raise it to 100 x the squared effect range when larger.
+  // R control shown with the page's R call (same rule in forest-plot/pooling-options.js, Codex #881/#885): threshold and
+  // tol are 1e-12 relative to the data scale S = max(1, range(yi)^2, max(vi)), since metafor compares the absolute tau^2
+  // step with them (1e-12 cannot be met for tau^2 ~ 1e4: REML on 0, 100, 200, SE 1 stopped); tau2.max is
+  // max(1e8, 100 * range^2) so large raw units fit. Data on a unit scale keep the reference control exactly.
+  // Checked in R 4.5.1 / metafor 4.8 for REML/ML/PM/EB/SJ/DL/HE/HS on five inputs (0,100,200; 0,1e5,2e5; ...).
+  const num = (x) => { const t = Number(x.toPrecision(3)); return (Math.abs(Math.log10(t) - Math.round(Math.log10(t))) < 1e-12 ? '1e' + Math.round(Math.log10(t)) : t.toExponential()).replace('e+', 'e'); };
   function controlFor(rows) {
-    let lo = Infinity, hi = -Infinity;
-    for (const r of rows) { if (Number.isFinite(r.te)) { lo = Math.min(lo, r.te); hi = Math.max(hi, r.te); } }
-    const need = 100 * (hi - lo) * (hi - lo);
-    if (!(need > 1e8) || !Number.isFinite(need)) return CONTROL;
-    return CONTROL.replace('tau2.max = 1e8', 'tau2.max = ' + Number(need.toPrecision(2)).toExponential().replace('+', ''));
+    let lo = Infinity, hi = -Infinity, vmax = 0;
+    for (const r of rows) {
+      if (Number.isFinite(r.te)) { lo = Math.min(lo, r.te); hi = Math.max(hi, r.te); }
+      if (Number.isFinite(r.se)) vmax = Math.max(vmax, r.se * r.se);
+    }
+    const range2 = hi > lo ? (hi - lo) * (hi - lo) : 0, S = Math.max(1, range2, vmax), tmax = Math.max(1e8, 100 * range2);
+    if (!Number.isFinite(S) || !Number.isFinite(tmax)) return CONTROL;
+    if (S === 1 && tmax === 1e8) return CONTROL;
+    return 'threshold = ' + num(1e-12 * S) + ', tol = ' + num(1e-12 * S) + ', maxiter = 10000, tau2.max = ' + num(tmax);
   }
   const rStr = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n') + '"';
   function rCall(rows, opts) {
