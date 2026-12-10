@@ -75,8 +75,12 @@ function peters(c){
  const rss=c.te.reduce((a,b,i)=>a+w[i]*(b-intercept-slope*x[i])**2,0),statistic=slope/Math.sqrt(rss/(k-2)/xx);
  return Number.isFinite(statistic)?ok({statistic,df:k-2,p:tp(statistic,k-2)}):refusal('undefined-regression');
 }
-function compute(c,limit,alpha=.1,limitReason='limit-fit-unavailable'){
- const y=c.te,s=c.se;
+// alternative: 3PSM selection direction, metafor::selmodel(alternative=). 'greater'
+// (default) models selection for significantly positive effects; 'less' for
+// significantly negative ones (benefit as a negative log ratio).
+function compute(c,limit,alpha=.1,limitReason='limit-fit-unavailable',alternative='greater'){
+ if(alternative!=='greater'&&alternative!=='less')throw Error('invalid-selection-alternative');
+ const y=c.te,s=c.se,sign=alternative==='less'?-1:1;
  if(!Array.isArray(y)||!Array.isArray(s)||y.length!==s.length||y.length<3||!y.every(Number.isFinite)||!s.every(v=>Number.isFinite(v)&&v>0))throw Error('invalid-input');
  const v=s.map(x=>x*x),k=y.length,pool=g.AlmMaCore.pool(y,v,{method:'DL'}),r={};
  pool.ciLo=pool.mu-Z*pool.se;pool.ciHi=pool.mu+Z*pool.se;
@@ -104,16 +108,19 @@ function compute(c,limit,alpha=.1,limitReason='limit-fit-unavailable'){
  }
  // Effect/SE rows contain no validated binary arm counts; never infer them.
  r.Peters=peters(c);
- const groups=y.map((a,i)=>a/s[i]>Z);
+ // Empty one-sided p-value interval (p<.025 vs p>=.025) in the chosen direction.
+ const groups=y.map((a,i)=>sign*a/s[i]>Z);
  if(groups.every(Boolean)||groups.every(x=>!x))r.selection=refusal('empty-interval');
  else {
-  try {const f=g.AlmLimitPlusSelModel.fit(y,v,{method:'ML',steps:[.025],optimize:g.AlmLimitPlusOptimize,start:g.AlmLimitPlusMLStart(y,v)});
+  try {const f=g.AlmLimitPlusSelModel.fit(y,v,{method:'ML',steps:[.025],alternative,optimize:g.AlmLimitPlusOptimize,start:g.AlmLimitPlusMLStart(y,v)});
    r.selection=[f.mu,f.tau2,f.se,f.logLik,...f.delta].every(Number.isFinite)?ok({mu:f.mu,tau2:f.tau2,delta:f.delta[1],se:f.se,ciLo:f.mu-Z*f.se,ciHi:f.mu+Z*f.se,logLik:f.logLik}):refusal('selection-fit-undefined');
   }catch(e){r.selection=refusal(e.message);}
  }
  for(const [key,result] of Object.entries(r)){
   if(result.status==='ok'&&Object.values(result.values).some(v=>typeof v==='number'?!Number.isFinite(v):Array.isArray(v)?!v.every(Number.isFinite):typeof v!=='string'))r[key]=refusal('nonfinite-result');
  }
+ // Direction travels beside the result (not in values), so pinned comparisons are unchanged.
+ r.selection.alternative=alternative;
  return r;
 }
 g.AlmLimitPlus={compute,peters,reg,conditional,chisqSF,tp,tq};
