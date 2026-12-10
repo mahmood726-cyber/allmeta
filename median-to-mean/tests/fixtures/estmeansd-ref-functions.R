@@ -96,7 +96,7 @@ qe <- function(s) {
     gamma = c(t[1] / t[2], sqrt(t[1] / t[2]^2)),
     weibull = c(t[2] * gamma(1 + 1 / t[1]), sqrt(t[2]^2 * (gamma(1 + 2 / t[1]) - gamma(1 + 1 / t[1])^2))),
     beta = c(t[1] / (t[1] + t[2]), sqrt(t[1] * t[2] / ((t[1] + t[2])^2 * (t[1] + t[2] + 1)))))
-  list(mean = m[1], sd = m[2], dist = sel, values = f$values, par = t, tied = any(diff(x) == 0))
+  list(mean = m[1], sd = m[2], dist = sel, values = f$values, par = t, tied = any(diff(x) == 0), weibull.start = f$control$weibull.start[1])
 }
 
 ## ---------------- Box-Cox helpers
@@ -152,9 +152,9 @@ mln <- function(s) {
   xl <- boxcoxtrans(l, x); start <- c(luo.mean(xl, n, sc), wan.std(xl, n, sc))
   nll <- function(t) -mln.loglik(t[1], t[2], xl, sc, n)
   nm <- suppressWarnings(optim(par = start, fn = nll))                  # estmeansd's own fit (Nelder-Mead, reltol 1e-8)
-  ex <- suppressWarnings(optim(nm$par, nll, control = list(reltol = 1e-15, maxit = 5000, parscale = abs(nm$par))))
-  for (i in 1:5) ex <- suppressWarnings(optim(ex$par, nll, method = "BFGS", control = list(reltol = 1e-16, maxit = 2000, parscale = abs(ex$par))))
-  mo <- trunc.moments(ex$par[1], ex$par[2], l)
-  list(mean = mo[1], sd = mo[2], location = ex$par[1], scale = ex$par[2], shape = l, nll = ex$value,
+  ## estmeansd back-transforms at Nelder-Mead's stopping point; so does the page (and so does this port). For a
+  ## near-degenerate fit (lambda at the top of c(0, 10), tiny scale) the mean depends on the last digits of that point.
+  mo <- trunc.moments(nm$par[1], nm$par[2], l)
+  list(mean = mo[1], sd = mo[2], location = nm$par[1], scale = nm$par[2], shape = l, nll = nm$value,
        nm.location = nm$par[1], nm.scale = nm$par[2], nm.value = nm$value)
 }

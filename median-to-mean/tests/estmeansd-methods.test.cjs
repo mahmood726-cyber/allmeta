@@ -9,9 +9,12 @@
 // Tolerances (relative): QE 1e-6 (observed 2.7e-7: the page runs R's L-BFGS-B, ported, on the same objective; the
 // last bits of qgamma/qbeta and of R's long-double sum differ); every family's value and failure must match, and so
 // must the selected family. BC 1e-9 vs the port (observed ~1e-12) and 1e-6 vs estmeansd 1.0.1 (observed 1.4e-7:
-// estmeansd integrates with integrate()'s default tolerance). MLN: lambda 1e-9; location/scale/mean/SD 1e-6 vs the
-// exact maximum (observed 1.7e-7), 1e-3 vs R's Nelder-Mead location/scale. conv.fivenum control flow (which rows are
-// estimated, NA, dist attribute, errors) must match exactly.
+// estmeansd integrates with integrate()'s default tolerance). MLN: lambda 1e-9; location/scale = R's Nelder-Mead stop
+// (the page ports R's nmmin) and mean/SD = the integral there, 1e-6 (observed 4e-11). conv.fivenum control flow
+// (which rows are estimated, NA, dist attribute, errors) must match exactly.
+// QE Weibull start (fixture "weibullStart": 240 skewed rows run through the port, whose nlminb is R's own): same
+// family and mean/SD within 1e-3 wherever the page does not flag the row; observed 236/240 within 1e-3 (214 within
+// 1e-6), and the 4 others (ill-conditioned L-BFGS-B fits that stop on last-bit differences) are all flagged.
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
@@ -59,7 +62,7 @@ for (const m of ["qe", "bc", "mln"]) test(m + ": matches the estmeansd port for 
       assert.equal(J.warnings.some(w => /tied/.test(w)), R.tied, s.id + " tie warning");
     } else {
       assert.ok(R.shape === 0 ? J.shape === 0 : rel(J.shape, R.shape) <= 1e-9, `${s.id} lambda: page ${J.shape} R ${R.shape}`);
-      if (m === "mln") for (const k of ["location", "scale"]) assert.ok(rel(J[k], R["nm." + k]) <= 1e-3, `${s.id} vs R's Nelder-Mead ${k}`);
+      if (m === "mln") for (const k of ["location", "scale"]) assert.ok(rel(J[k], R["nm." + k]) <= 1e-9, `${s.id} vs R's Nelder-Mead ${k}`);
       if (m === "bc") for (const k of ["mean", "sd"]) assert.ok(rel(J[k], R["mc." + k]) <= 1e-2 || J.shape <= 0.01, `${s.id} bc vs E[Monte Carlo] ${k}`);
     }
   }
@@ -138,4 +141,33 @@ test("panel: qe/bc/mln options, paired selects, notes, CSV and R check script", 
   assert.match(s, /dist <- c\("norm", "norm"\)/);
   assert.match(B.rScript(q), /selected distribution/);
   assert.match(B.toCSV(q), /"LOS",84,1,3,5,9,41,3,lnorm,7\.66/);
+});
+
+test("qe Weibull start: estmeansd's nlminb outcome (warn -> start.val, root, start.val + 1) on 240 skewed rows of the port", () => {
+  const { M } = load();
+  let within = 0, tight = 0, flaggedOff = 0;
+  for (const s of ref.weibullStart) {
+    const R = s.qe, J = M.estimate("qe", study(s));
+    if (R.error) { assert.ok(J.failed, "should fail: " + R.error); continue; }
+    const flagged = J.weibullStartUncertain || J.pathSensitive;
+    const e = J.dist !== R.dist ? Infinity : Math.max(rel(J.mean, R.mean), rel(J.sd, R.sd));
+    if (e <= 1e-3) within++; else { assert.ok(flagged, `${JSON.stringify(s)}: page ${J.dist} ${J.mean} differs from R ${R.dist} ${R.mean} without a flag`); flaggedOff++; }
+    if (e <= 1e-6) tight++;
+    if (!J.weibullStart.unstable) assert.ok(rel(J.weibullStart.value, R.ks) <= 1e-6, "stable band: start " + J.weibullStart.value + " vs R " + R.ks);
+  }
+  console.log(`# qe Weibull-start rows: ${within}/${ref.weibullStart.length} within 1e-3 (${tight} within 1e-6); ${flaggedOff} beyond, all flagged`);
+  assert.ok(within >= 230, String(within));
+});
+
+test("fivenum-weibull-start.js embeds the table that tests/fixtures/weibull-start-nlminb.R generated", () => {
+  const gen = fs.readFileSync(path.join(__dirname, "fixtures", "weibull-start-table.js"), "utf8").trim();
+  const page = fs.readFileSync(path.join(ROOT, "fivenum-weibull-start.js"), "utf8");
+  assert.ok(page.includes(gen), "the page's table differs from the generated one");
+  const W = require(path.join(ROOT, "fivenum-weibull-start.js"));
+  assert.equal(W.UB.length, W.CODE.length);
+  for (let i = 1; i < W.UB.length; i++) assert.ok(W.UB[i] > W.UB[i - 1]);
+  // pc2 round 4: SD/mean 3.507 (log10 0.545) is in a stable band where nlminb warns
+  assert.deepEqual(W.classes(238.131812909297 / 67.8948812580694), { list: ["W"], unstable: false });
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  assert.ok(html.indexOf('src="fivenum-weibull-start.js"') >= 0 && html.indexOf('src="fivenum-weibull-start.js"') < html.indexOf('src="fivenum-estmeansd.js"'));
 });

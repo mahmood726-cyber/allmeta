@@ -1,9 +1,9 @@
 // The estmeansd methods (fivenum-estmeansd.js) against numbers from the REAL estmeansd 1.0.1 (metaBLUE 1.0.0),
 // run on pc2 (Mahmood's PC, R 4.6.0, 9 Dec 2026, set.seed(1234) before each call). Only the deterministic outputs
 // are compared tightly: QE (all of it: per-family objective values, which families fail, selected family, mean, SD),
-// BC with avoid.mc = TRUE, and MLN's lambda. MLN's location/scale come from R's Nelder-Mead (reltol 1e-8), which
-// stops short of the optimum the page computes, so they are compared to 1e-3. Monte Carlo outputs (MLN mean/SD,
-// estmeansd's default; BC default) carry R's own simulation error and are compared only loosely (5%).
+// BC with avoid.mc = TRUE, and MLN's lambda and location/scale (R's Nelder-Mead, which the page ports: 1e-9).
+// Monte Carlo outputs (MLN mean/SD, a 10,000-draw Monte Carlo) carry R's own simulation error and are compared only
+// loosely (5%); BC's default (n + 1000 draws, a different approximation from avoid.mc = TRUE) likewise.
 // On f33db325 (the PR head before this fix) QE used other bounds / starts / a multi-start optimiser, MLN maximised a
 // different likelihood (with Jacobian) over lambda in [0, 3], and tied quantiles were refused, so these tests fail.
 "use strict";
@@ -66,16 +66,16 @@ test("BC is estmeansd's avoid.mc = TRUE branch: mean, SD, location, scale, lambd
       const w = c.bc[k], e = w === 0 ? Math.abs(r[k]) : rel(r[k], w);
       assert.ok(e <= 1e-6, `${c.id} bc ${k}: page ${r[k]} estmeansd ${w}`);
     }
-    // estmeansd's default draws n + 1000 normals: the page's value is that Monte Carlo's expectation (loose check)
+    // estmeansd's default draws n + 1000 normals (a different estimator; close for these well-behaved rows only)
     for (const k of ["mean", "sd"]) assert.ok(rel(r[k], c.bcMC[k]) <= 0.05, `${c.id} bc default (MC) ${k}: page ${r[k]} R ${c.bcMC[k]}`);
   }
 });
 
-test("MLN follows estmeansd: lambda from optimize(c(0, 10), tol = 0.001) exactly; location/scale vs R's Nelder-Mead 1e-3", () => {
+test("MLN follows estmeansd: lambda from optimize(c(0, 10), tol = 0.001) exactly; location/scale = R's Nelder-Mead (1e-9)", () => {
   for (const c of PC2.filter(c => c.mln)) {
     const r = M.mln(full(c.s));
     assert.ok(rel(r.shape, c.mln.shape) <= 1e-9, `${c.id} lambda: page ${r.shape} estmeansd ${c.mln.shape}`);
-    for (const k of ["location", "scale"]) assert.ok(rel(r[k], c.mln[k]) <= 1e-3, `${c.id} mln ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
+    for (const k of ["location", "scale"]) assert.ok(rel(r[k], c.mln[k]) <= 1e-9, `${c.id} mln ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
     // estmeansd's mean/SD are a 10,000-draw Monte Carlo of the truncated back-transform; the page integrates it.
     for (const k of ["mean", "sd"]) assert.ok(rel(r[k], c.mln[k]) <= 0.05, `${c.id} mln (MC) ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
   }
@@ -102,12 +102,12 @@ test("zero quantile: BC (avoid.mc = TRUE) reproduces estmeansd 1.0.1 on pc2 (rel
   }
 });
 
-test("zero quantile: MLN estimates as estmeansd 1.0.1 on pc2: lambda exact, location/scale 1e-3, mean/SD (MC) 5%", () => {
+test("zero quantile: MLN estimates as estmeansd 1.0.1 on pc2: lambda exact, location/scale 1e-9, mean/SD (MC) 5%", () => {
   for (const c of ZERO) {
     const r = M.estimate("mln", full(c.s));
     assert.ok(!r.failed, c.id + " mln should estimate, as estmeansd does: " + r.failed);
     assert.ok(rel(r.shape, c.mln.shape) <= 1e-9, `${c.id} lambda: page ${r.shape} estmeansd ${c.mln.shape}`);
-    for (const k of ["location", "scale"]) assert.ok(rel(r[k], c.mln[k]) <= 1e-3, `${c.id} mln ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
+    for (const k of ["location", "scale"]) assert.ok(rel(r[k], c.mln[k]) <= 1e-9, `${c.id} mln ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
     for (const k of ["mean", "sd"]) assert.ok(rel(r[k], c.mln[k]) <= 0.05, `${c.id} mln (MC) ${k}: page ${r[k]} estmeansd ${c.mln[k]}`);
   }
 });
@@ -163,4 +163,81 @@ test("the pc2 check script exits with a non-zero status when any check fails (it
   const src = require("node:fs").readFileSync(path.join(__dirname, "estmeansd-pc2-check.R"), "utf8");
   const tail = src.slice(src.lastIndexOf("SOME CHECKS FAILED"));
   assert.match(tail, /quit\(status = 1\)/);
+});
+
+// ---- Round 4: estmeansd 1.0.1 on pc2 (R 4.6.0, 10 Dec 2026, set.seed(1234)). These failed on 2632fc79.
+const R4 = {
+  skew: { n: 100, min: 0.0122, median: 1.22, max: 1190 },
+  // (a) qe.mean.sd: nlminb for the Weibull shape start warns "NA/NaN function evaluation", so estmeansd starts from
+  //     start.val = (mean.hat/sd.hat)^1.086 = 0.25594774152588 and selects the Weibull. Fit values (normal, log-normal,
+  //     gamma, Weibull; beta dropped: qbeta warned "not accurate"); three fits end with optim code 52.
+  qe: { dist: "weibull", mean: 63.789533831068, sd: 485.760827645748, start: 0.25594774152588,
+    values: [693317.017065378, 1.58705084801631, 1.28753314708406, 0.348439917935987, null],
+    par: { weibull: [0.258736273114882, 3.25084055587439], gamma: [0.079845836273365, 0.00118941692494135], "log-normal": [0.908161103318565, 2.6537496157446] } },
+  // (b) bc.mean.sd: lambda -0.0709 floored to 0; avoid.mc = TRUE vs the default (Monte Carlo) estimator
+  bc: { mean: 19.4763987037058, sd: 272.908811283704, location: 0.326729017533307, scale: 2.29890164735999, shape: 0 },
+  bcDefault: { mean: 16.6288091257627, sd: 95.8952076461363 },
+  // (c) mln.mean.sd, q1 0.1 / median 0.2 / q3 0.4, n = 20: degenerate fit; Monte Carlo 0.354152958488346 / 0.0310905348824694;
+  //     exact integral at estmeansd's own fit 0.353994294588452 / 0.0315091568649405
+  mlnIn: { n: 20, q1: 0.1, median: 0.2, q3: 0.4 },
+  mln: { location: -0.10000264653419, scale: 7.86947246653597e-06, shape: 9.99933893038648, loglik: -13.9894182322161, counts: 121,
+    mean: 0.353994294588452, sd: 0.0315091568649405, mcMean: 0.354152958488346 } };
+
+test("round 4 (a): QE uses estmeansd's start.val when its nlminb Weibull-start search warns, and selects the Weibull (pc2)", () => {
+  const r = M.qe(full(R4.skew));
+  assert.equal(r.dist, R4.qe.dist, "selected family (2632fc79: gamma 67.13 / 237.57)");
+  assert.ok(rel(r.weibullStart.value, R4.qe.start) <= 1e-12, "Weibull shape start = start.val: " + r.weibullStart.value);
+  assert.equal(r.weibullStart.cls, "W");
+  // achieved ~1e-12 (R's L-BFGS-B path is reproduced, line-search failures included); required 1e-6
+  assert.ok(rel(r.mean, R4.qe.mean) <= 1e-6 && rel(r.sd, R4.qe.sd) <= 1e-6, `${r.mean} / ${r.sd}`);
+  R4.qe.values.forEach((v, i) => {
+    const got = r.S[FAM[i]];
+    if (v === null) assert.ok(!(got === got), FAM[i] + " has no fit in estmeansd (qbeta warning)");
+    else assert.ok(rel(got, v) <= 1e-6, `${FAM[i]} value ${got} vs ${v}`);
+  });
+  for (const [k, p] of Object.entries(R4.qe.par)) if (k === r.dist) p.forEach((v, i) => assert.ok(rel(r.par[i], v) <= 1e-6, k + " par"));
+  assert.ok(!r.weibullStartUncertain && !r.pathSensitive, "no uncertainty flag on this row");
+});
+
+test("round 4 (b): BC is labelled as estmeansd's avoid.mc = TRUE branch, a different approximation from conv.fivenum's default", () => {
+  const r = M.bc(full(R4.skew));
+  for (const k of ["mean", "sd", "location", "scale"]) assert.ok(rel(r[k], R4.bc[k]) <= 1e-6, `bc ${k}: ${r[k]} vs ${R4.bc[k]}`);
+  assert.equal(r.shape, 0);
+  assert.ok(rel(r.sd, R4.bcDefault.sd) > 1, "the default estimator's SD (95.9) is not this value plus noise");
+  const fs = require("node:fs");
+  const texts = { "index.html": fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), "README.md": fs.readFileSync(path.join(ROOT, "README.md"), "utf8"),
+    "fivenum-batch.js": fs.readFileSync(path.join(ROOT, "fivenum-batch.js"), "utf8"), "fivenum-estmeansd.js": fs.readFileSync(path.join(ROOT, "fivenum-estmeansd.js"), "utf8") };
+  for (const [f, t] of Object.entries(texts)) {
+    assert.doesNotMatch(t, /differ[^.]{0,60}(by|from it by) simulation noise/i, f + ": BC default is not 'simulation noise' of avoid.mc");
+    assert.match(t, /different approximation/, f + " says the default is a different approximation");
+  }
+  const p = B.parseStudies("study,n,min,median,max\nskew,100,0.0122,1.22,1190");
+  const row = B.analyse(p.studies, { meanMethod: "bc", sdMethod: "bc" }).rows[0];
+  assert.match(row.notes.join(" "), /avoid\.mc = TRUE.*different approximation/);
+});
+
+test("round 4 (c): degenerate MLN fit -- page matches the exact integral at estmeansd's own fit (pc2) and warns visibly", () => {
+  const r = M.mln(full(R4.mlnIn));
+  assert.ok(rel(r.shape, R4.mln.shape) <= 1e-9, "lambda " + r.shape);
+  assert.ok(rel(r.location, R4.mln.location) <= 1e-9 && rel(r.scale, R4.mln.scale) <= 1e-9, `R's Nelder-Mead stop: ${r.location} / ${r.scale}`);
+  assert.equal(r.nmCounts, R4.mln.counts, "same number of Nelder-Mead evaluations as R");
+  // achieved ~1e-11 (2632fc79: 0.3460, rel 2.3e-2); required 1e-3
+  assert.ok(rel(r.mean, R4.mln.mean) <= 1e-6, `mean ${r.mean} vs integral ${R4.mln.mean}`);
+  assert.ok(rel(r.sd, R4.mln.sd) <= 1e-6, `sd ${r.sd} vs integral ${R4.mln.sd}`);
+  assert.ok(rel(r.mean, R4.mln.mcMean) <= 5e-3, "and within Monte Carlo error of the package's own 0.35415");
+  assert.equal(r.degenerate, true);
+  assert.match(r.warnings.join(" "), /degenerate MLN fit.*upper end of estmeansd's search interval.*not a reliable estimate/);
+  assert.equal(M.mln(full({ n: 100, q1: 3, median: 4, q3: 5 })).degenerate, false, "an ordinary fit is not flagged");
+  const p = B.parseStudies("study,n,q1,median,q3\ndegenerate,20,0.1,0.2,0.4\nordinary,100,3,4,5");
+  const res = B.analyse(p.studies, { meanMethod: "mln", sdMethod: "mln" });
+  assert.deepEqual(res.rows.map(x => x.unreliable), [true, false]);
+  assert.match(res.rows[0].notes.join(" "), /degenerate MLN fit/);
+});
+
+test("round 4: the R check script for pc2 checks these three inputs by name", () => {
+  const src = require("node:fs").readFileSync(path.join(__dirname, "estmeansd-pc2-check.R"), "utf8");
+  for (const id of ["pc2-r4-skew-S1", "pc2-r4-mln-degenerate"]) assert.match(src, new RegExp('r4\\("' + id + '"\\)'));
+  for (const k of ["(a) qe mean", "(b) bc avoid.mc mean", "(c) mln mean vs integral"]) assert.ok(src.includes(k), k);
+  const ref = require("./fixtures/estmeansd-ref.json");
+  for (const id of ["pc2-r4-skew-S1", "pc2-r4-mln-degenerate"]) assert.ok(ref.studies.some(s => s.id === id), id + " in the fixture");
 });

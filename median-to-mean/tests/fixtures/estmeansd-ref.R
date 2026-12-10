@@ -8,9 +8,9 @@
 ##  QE : estmeansd's own fit: optim(L-BFGS-B) per family with estmeansd's starts and bounds; NA (null) where
 ##       optim() errors (or, for beta, warns). Selected family, mean, SD. Deterministic: the page must match.
 ##  BC : bc.mean.sd(avoid.mc = TRUE) (deterministic), plus mc.mean/mc.sd = the expectation of the default Monte Carlo.
-##  MLN: lambda from optimize(c(0, 10), tol = 0.001, maximum = TRUE) (deterministic); nm.location/nm.scale = estmeansd's
-##       Nelder-Mead fit; location/scale = the exact maximum of the same likelihood (what the page computes); mean/SD =
-##       the expectation (integral) of estmeansd's 10,000-draw Monte Carlo at the exact maximum.
+##  MLN: lambda from optimize(c(0, 10), tol = 0.001, maximum = TRUE) and location/scale = estmeansd's own Nelder-Mead
+##       fit (both deterministic; the page ports R's nmmin); mean/SD = the expectation (integral) of estmeansd's
+##       10,000-draw Monte Carlo at that fit.
 ## Zero quantiles: BC and MLN estimate (checked against the real package on pc2, rows zero-min / zero-min-S3 below);
 ## metafor's conv.fivenum refuses them before calling estmeansd.
 ##
@@ -54,6 +54,9 @@ add("pc2-q345", 100, q1 = 3, median = 4, q3 = 5)
 add("pc2-wide-negative", 100, q1 = -100, median = 1, q3 = 100)
 add("pc2-S1", 50, min = 1, median = 5, max = 20)
 add("pc2-S3", 80, min = 2, q1 = 4, median = 5, q3 = 7, max = 15)
+## round 4 (pc2): QE Weibull start falls back to start.val (nlminb warns), BC lambda floored to 0, MLN degenerate fit
+add("pc2-r4-skew-S1", 100, min = 0.0122, median = 1.22, max = 1190)
+add("pc2-r4-mln-degenerate", 20, q1 = 0.1, median = 0.2, q3 = 0.4)
 add("tied-q1-median", 60, q1 = 4, median = 4, q3 = 9)
 add("tied-S3", 40, min = 1, q1 = 2, median = 2, q3 = 5, max = 11)
 add("zero-min", 45, min = 0, median = 3, max = 14)
@@ -108,9 +111,16 @@ pc2 <- list(
   list(s = list(n = 45, min = 0, median = 3, max = 14),
        bc = c(3.70081957864, 2.95525013051, 1.4210011162, 1.65414962736, 0.449953205559), mln = c(1.39827330051, 1.64612088187, 0.438136292322)),
   list(s = list(n = 45, min = 0, q1 = 1, median = 3, q3 = 6, max = 14),
-       bc = c(3.74616956937, 3.12222287844, 1.40316512124, 1.8887827724, 0.454858911626), mln = c(1.28514329657, 1.74719771834, 0.393188882978)))
+       bc = c(3.74616956937, 3.12222287844, 1.40316512124, 1.8887827724, 0.454858911626), mln = c(1.28514329657, 1.74719771834, 0.393188882978)),
+  ## round 4 (pc2, estmeansd 1.0.1, 10 Dec 2026): Weibull start = start.val because nlminb warns; selected Weibull
+  list(s = list(n = 100, min = 0.0122, median = 1.22, max = 1190), qe = c(63.789533831068, 485.760827645748),
+       qv = c(693317.017065378, 1.58705084801631, 1.28753314708406, 0.348439917935987, NA),
+       bc = c(19.4763987037058, 272.908811283704, 0.326729017533307, 2.29890164735999, 0)),
+  list(s = list(n = 20, q1 = 0.1, median = 0.2, q3 = 0.4), mln = c(-0.10000264653419, 7.86947246653597e-06, 9.99933893038648)))
 pc2rel <- 0
 rd <- function(a, b) ifelse(is.na(a) & is.na(b), 0, ifelse(b == 0, abs(a), abs(a - b) / abs(b)))
+pc2r4.mean <- 0.353994294588452   # pc2 round 4: exact integral at estmeansd's own MLN fit (package MC 0.35415)
+pc2rel <- max(pc2rel, abs(mln(list(n = 20, q1 = 0.1, median = 0.2, q3 = 0.4))$mean / pc2r4.mean - 1))
 for (r in pc2) {
   if (!is.null(r$qe)) { q <- qe(r$s); pc2rel <- max(pc2rel, rd(c(q$mean, q$sd), r$qe), rd(unname(q$values), r$qv)) }
   if (!is.null(r$bc)) { b <- bc(r$s); pc2rel <- max(pc2rel, rd(c(b$mean, b$sd, b$location, b$scale, b$shape), r$bc)) }
@@ -167,8 +177,24 @@ errs <- c(
   nonpositive = tryCatch({ cf(min = c(1, 0), median = c(3, 4), max = c(9, 9), n = c(20, 20), method = "bc"); NA }, error = function(e) conditionMessage(e)))
 cat("conv.fivenum runs:", length(conv), "\n")
 
+## ---------------- QE on skewed inputs whose Weibull start depends on estmeansd's nlminb outcome (warn -> start.val,
+## root, start.val + 1): 240 pseudo-random S1/S3 rows with SD/mean between ~1 and ~14, for fivenum-weibull-start.js.
+set.seed(20261210)
+wb <- character(0)
+for (i in 1:240) {
+  n <- round(exp(runif(1, log(20), log(3000)))); md <- exp(runif(1, -1, 3)); mn <- md * exp(-runif(1, 1, 6)); mx <- md * exp(runif(1, 2, 9))
+  s <- if (i %% 3 == 0) list(n = n, min = mn, q1 = md * exp(-runif(1, 0.2, 1)), median = md, q3 = md * exp(runif(1, 0.3, 2)), max = mx)
+       else list(n = n, min = mn, median = md, max = mx)
+  s <- lapply(s, function(v) signif(v, 4)); s$n <- n
+  q <- res(qe, s)
+  wb <- c(wb, sprintf("{\"n\":%s,\"min\":%s,\"q1\":%s,\"median\":%s,\"q3\":%s,\"max\":%s,\"qe\":%s}", jnum(s$n), jnum(s$min),
+    jnum(if (is.null(s$q1)) NA else s$q1), jnum(s$median), jnum(if (is.null(s$q3)) NA else s$q3), jnum(s$max),
+    if (!is.null(q$error)) sprintf("{\"error\":%s}", jstr(q$error)) else sprintf("{\"mean\":%s,\"sd\":%s,\"dist\":%s,\"ks\":%s}", jnum(q$mean), jnum(q$sd), jstr(q$dist), jnum(q$weibull.start))))
+}
+cat("weibull-start rows:", length(wb), "\n")
+
 writeLines(paste0("{\n\"source\":", jstr(sprintf("R %s base-R port of estmeansd 1.0.1 (estmeansd-ref.R; conv.fivenum control flow from metafor %s)", getRversion(), packageVersion("metafor"))),
   ",\n\"bcVsEstmeansd101MaxRel\":", jnum(maxrel), ",\n\"portVsPc2MaxRel\":", jnum(pc2rel),
   ",\n\"studies\":[\n", paste(out, collapse = ",\n"), "\n],\n\"conv\":[\n", paste(conv, collapse = ",\n"),
-  "\n],\n\"convErrors\":{", paste(sprintf("%s:%s", jstr(names(errs)), jstr(errs)), collapse = ","), "}\n}\n"), "estmeansd-ref.json")
+  "\n],\n\"weibullStart\":[\n", paste(wb, collapse = ",\n"), "\n],\n\"convErrors\":{", paste(sprintf("%s:%s", jstr(names(errs)), jstr(errs)), collapse = ","), "}\n}\n"), "estmeansd-ref.json")
 cat("wrote estmeansd-ref.json:", length(S), "studies\n")

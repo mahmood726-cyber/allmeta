@@ -65,17 +65,24 @@ The estmeansd methods conv.fivenum calls are in `fivenum-estmeansd.js`, followin
 metaBLUE 1.0.0 source: `qe` (McGrath et al. 2020 quantile estimation: normal, log-normal, gamma, Weibull and
 beta, each fitted by one `optim(method = "L-BFGS-B")` from estmeansd's Luo/Wan starts within estmeansd's bounds,
 using R's own L-BFGS-B ported in `../shared/copas-core.js`; a family whose optim() fails has no fit, as in R;
-smallest objective selected; negative quantiles fit the normal only), `bc` (McGrath et al. 2020 Box-Cox:
-estmeansd's deterministic `avoid.mc = TRUE` branch; metafor's conv.fivenum uses the Monte Carlo default, so R's
-`method = "bc"` numbers differ from the page by simulation noise) and `mln` (Cai et al. 2021, as estmeansd
-implements it: lambda by `optimize(c(0, 10), tol = 0.001, maximum = TRUE)` of the Luo/Wan plug-in likelihood
-without Jacobian, then the maximum-likelihood location/scale at that lambda; mean and SD are the exact expectation
-of estmeansd's 10,000-draw truncated Monte Carlo, so R's own answer carries Monte Carlo error around the page's).
+smallest objective selected; negative quantiles fit the normal only; the Weibull shape start is estmeansd's nlminb
+root, or its fallback `(mean/SD)^1.086` where that nlminb warns, as in R -- see `fivenum-weibull-start.js`), `bc`
+(McGrath et al. 2020 Box-Cox: estmeansd's deterministic `avoid.mc = TRUE` branch, the exact moments of the fitted
+Box-Cox normal. metafor's conv.fivenum uses estmeansd's default instead, the sample mean and SD of n + 1000 simulated
+draws. That is a different approximation, not the same value plus simulation noise: for skewed data they differ a
+lot, e.g. min 0.0122 / median 1.22 / max 1190, n = 100 gives avoid.mc 19.476 / 272.909 and the default 16.629 /
+95.895 on pc2) and `mln` (Cai et al. 2021, as estmeansd implements it: lambda by
+`optimize(c(0, 10), tol = 0.001, maximum = TRUE)` of the Luo/Wan plug-in likelihood without Jacobian, then R's
+Nelder-Mead location/scale at that lambda, ported, so the page stops where estmeansd stops (pc2: ~1e-12); mean and
+SD are the exact expectation of estmeansd's 10,000-draw truncated Monte Carlo, so R's own answer carries Monte Carlo
+error around the page's. A degenerate fit -- lambda within 1e-3 of the search bound 10, or a scale below 1e-4 of the
+location -- is flagged in the row and the status line: R's answer there depends on where Nelder-Mead stops).
 conv.fivenum's rules apply (same method for mean and SD; skewness test off except for `qe` rows with a negative
 value; `bc`/`mln` refuse non-positive values; an estmeansd failure gives NA). Tied quantiles are estimated with a
 warning, as estmeansd does; `mln` then fails where R's Nelder-Mead cannot start (as in R). Checked in
 `tests/estmeansd-methods.test.cjs` against a base-R port of estmeansd (`tests/fixtures/estmeansd-ref.R`, which also
 runs metafor's own conv.fivenum control flow) and in `tests/estmeansd-pc2-reference.test.cjs` against real
 estmeansd 1.0.1 numbers from pc2; `tests/estmeansd-pc2-check.R` re-checks the fixture against estmeansd and metafor
-where they are installed. Readings not yet confirmed on pc2: the log-normal bounds when a quantile is 0, and R's
-qbeta() warning rule (emulated). Not implemented: metaBLUE `blue`.
+where they are installed. R's qbeta() "not accurate" warning (estmeansd then drops beta) is emulated; pc2 confirmed it
+on the min 0.0122 / median 1.22 / max 1190 row. Reading not yet confirmed on pc2: the log-normal bounds when a
+quantile is 0. Not implemented: metaBLUE `blue`.

@@ -142,3 +142,32 @@ test("loading new studies without typing withdraws the previous results and down
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("round 4 (pc2): QE picks estmeansd's Weibull; a degenerate MLN fit is flagged in the status line and the row", async (t) => {
+  const { browser, skip } = await launch();
+  if (skip) return t.skip(skip);
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+    await page.goto(base + "median-to-mean/");
+    await page.waitForSelector("#results-body tr");
+    await page.click("#fm-open");
+    await page.fill("#fm-input", "study,n,min,median,max\nskew,100,0.0122,1.22,1190");
+    await page.selectOption("#fm-mean", "qe");
+    await page.click("#fm-run");
+    let cells = (await page.locator("#fm-body tr").first().innerText()).split("\t");
+    assert.deepEqual([cells[3], cells[4], cells[5]], ["weibull", "63.790", "485.761"], "estmeansd 1.0.1 on pc2: Weibull 63.7895 / 485.761");
+    await page.fill("#fm-input", "study,n,q1,median,q3\ndegenerate,20,0.1,0.2,0.4\nordinary,100,3,4,5");
+    await page.selectOption("#fm-mean", "mln");
+    await page.click("#fm-run");
+    const status = await page.locator("#fm-status").innerText();
+    assert.match(status, /Warning: degenerate -- degenerate MLN fit/, status);
+    cells = (await page.locator("#fm-body tr").first().innerText()).split("\t");
+    assert.equal(cells[4], "0.354", "mean: the exact integral at estmeansd's own fit, 0.353994");
+    assert.equal(await page.locator("#fm-body tr").first().locator("td").nth(4).getAttribute("class"), "fm-unreliable");
+    assert.equal(await page.locator("#fm-body tr").nth(1).locator("td").nth(4).getAttribute("class"), null);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

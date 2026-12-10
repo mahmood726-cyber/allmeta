@@ -94,8 +94,8 @@
       notes = notes.concat(o.notes);
       if (o.estmeansd && o.estmeansd.dist) notes.push("qe selected the " + o.estmeansd.dist + " distribution");
       if (o.estmeansd && o.estmeansd.shape !== undefined) notes.push("Box-Cox lambda " + o.estmeansd.shape.toPrecision(4));
-      if (o.estmeansd && m[0] === "bc") notes.push("estmeansd bc.mean.sd avoid.mc = TRUE value; conv.fivenum's default Monte Carlo differs by simulation noise");
-      if (o.estmeansd && m[0] === "mln") notes.push("expectation of estmeansd's Monte Carlo back-transform (R's value differs by simulation noise)");
+      if (o.estmeansd && m[0] === "bc") notes.push("estmeansd bc.mean.sd avoid.mc = TRUE value (exact moments); conv.fivenum uses estmeansd's default, the sample mean/SD of n + 1000 simulated draws, a different approximation that can differ a lot for skewed data");
+      if (o.estmeansd && m[0] === "mln") notes.push("expectation of estmeansd's 10,000-draw Monte Carlo back-transform at R's own fit (R's value adds Monte Carlo error)");
       if (EST[m[0]] && o.sig && res.testArg && !o.estmeansd && o.notes.some(function (t) { return /significant skewness/.test(t); }))
         notes.push("qe with a negative value: conv.fivenum applies the skewness test to this row");
       if (!o.error && !o.excluded && o.case && !(o.sig && res.test)) {
@@ -108,6 +108,8 @@
       var flag = o.sig === null ? "not assessed" : o.sig ? "significant skewness" : "no significant skewness";
       return { study: s.study, line: s.line, n: s.n, case: o.case, dist: o.dist === null ? "NA" : o.dist, mean: o.mean, sd: o.sd, tval: o.tval, crit: o.crit,
         sig: o.sig, flag: flag, excluded: o.excluded, error: o.error, notes: notes, estmeansd: o.estmeansd || null,
+        // estmeansd's own answer is unreliable (degenerate MLN fit) or path-dependent (QE Weibull start): shown visibly
+        unreliable: !!(o.estmeansd && (o.estmeansd.degenerate || o.estmeansd.weibullStartUncertain)),
         failed: !!(EST[m[0]] && o.notes.some(function (t) { return /^estmeansd \w+\.mean\.sd fails here/.test(t); })),
         input: { min: s.min, q1: s.q1, median: s.median, q3: s.q3, max: s.max, dist: input[i].dist } };
     });
@@ -134,8 +136,9 @@
   // An R script that re-runs metafor::conv.fivenum on the analysed studies and compares every number. conv.fivenum
   // gets each row's INPUT dist (norm/lnorm), never the family qe fitted. For qe/bc/mln it also calls estmeansd
   // directly on every row the page estimated, to check the deterministic parts tightly: qe (all of it), bc with
-  // avoid.mc = TRUE, mln's lambda / location / scale; conv.fivenum's own bc and mln means and SDs are Monte Carlo
-  // (R's simulation noise), so they are compared with the integral of the same truncated normal at R's parameters.
+  // avoid.mc = TRUE, mln's lambda / location / scale. conv.fivenum's own bc mean/SD is estmeansd's default Monte Carlo
+  // estimator (a different approximation from avoid.mc = TRUE: printed for information); its mln mean/SD is a
+  // 10,000-draw Monte Carlo, compared with the integral of the same truncated normal at R's parameters.
   function rScript(result) {
     var ok = result.rows.filter(function (r) { return !r.error; });
     var v = function (k) { return "c(" + ok.map(function (r) { return full(k === "n" ? r.n : r.input[k]); }).join(", ") + ")"; };
@@ -146,10 +149,15 @@
       L.push("# method = \"" + m + "\" calls estmeansd::" + m + ".mean.sd for every study (install.packages(\"estmeansd\")).");
       if (m === "qe") L.push("# qe is deterministic: means, SDs and the selected distribution are compared to 1e-6 (relative).");
       else {
-        L.push("# conv.fivenum's " + m + " back-transforms by Monte Carlo (seed 1234 below), so its means and SDs are compared with");
-        L.push("# R's integral of the same truncated normal at R's own location/scale/lambda (5e-3), not with the draws.");
-        if (m === "bc") L.push("# The page's value is estmeansd's avoid.mc = TRUE branch: checked directly to 1e-6 (mean, SD, location, scale, lambda).");
-        else L.push("# The page's lambda is checked to 1e-6, its location/scale to 1e-3 (R's Nelder-Mead stops ~1e-4 short of the optimum).");
+        if (m === "bc") {
+          L.push("# The page's value is estmeansd's avoid.mc = TRUE branch: checked directly to 1e-6 (mean, SD, location, scale, lambda).");
+          L.push("# conv.fivenum's bc uses estmeansd's default instead (sample mean/SD of n + 1000 simulated draws, seed 1234 below):");
+          L.push("# a different approximation from avoid.mc = TRUE, not the same value plus noise, so it is printed for information only.");
+        } else {
+          L.push("# conv.fivenum's mln back-transforms by a 10,000-draw Monte Carlo (seed 1234 below), so its means and SDs are compared");
+          L.push("# with R's integral of the same truncated normal at R's own location/scale/lambda (1e-5), not with the draws.");
+          L.push("# The page's lambda, location and scale (R's own Nelder-Mead, ported) are checked to 1e-6.");
+        }
       }
       L.push("# Skewness T and the critical value are exact formulas and are compared to 1e-9.");
     } else L.push("# Tolerance: |R - page| <= 1e-9 * max(1, |R|); NA must match NA.");
@@ -215,13 +223,13 @@
         L.push("  for (k in c(\"location\", \"scale\", \"shape\")) if (!same(fld(e, k), d$page[[k]], 1e-6)) report(paste(d$study, \"bc\", k), fld(e, k), d$page[[k]])");
       } else {
         L.push("  if (!same(fld(e, \"shape\"), d$page[[\"shape\"]], 1e-6)) report(paste(d$study, \"mln lambda\"), fld(e, \"shape\"), d$page[[\"shape\"]])");
-        L.push("  for (k in c(\"location\", \"scale\")) if (!same(fld(e, k), d$page[[k]], 1e-3)) report(paste(d$study, \"mln\", k), fld(e, k), d$page[[k]])");
+        L.push("  for (k in c(\"location\", \"scale\")) if (!same(fld(e, k), d$page[[k]], 1e-6)) report(paste(d$study, \"mln\", k), fld(e, k), d$page[[k]])");
       }
       if (m !== "qe") {
         L.push("  i <- match(d$study, study)   # conv.fivenum's Monte Carlo mean/SD vs the integral at R's own parameters");
         L.push("  mi <- trunc.moments(fld(e, \"location\"), fld(e, \"scale\"), " + (m === "bc" ? "if (fld(e, \"shape\") >= 1e-8) fld(e, \"shape\") else 0" : "fld(e, \"shape\")") + ")");
-        L.push("  cat(sprintf(\"%s: conv.fivenum (Monte Carlo) %.6g / %.6g; integral at R's parameters %.6g / %.6g; page %.6g / %.6g\\n\", d$study, r$mean[i], r$sd[i], mi[1], mi[2], d$page[[\"mean\"]], d$page[[\"sd\"]]))");
-        if (m === "mln") L.push("  for (k in 1:2) if (!same(mi[k], d$page[[k]], 5e-3)) report(paste(d$study, \"mln integral\", c(\"mean\", \"sd\")[k]), mi[k], d$page[[k]])");
+        L.push("  cat(sprintf(\"%s: conv.fivenum (" + (m === "bc" ? "default MC estimator" : "Monte Carlo") + ") %.6g / %.6g; integral at R's parameters %.6g / %.6g; page %.6g / %.6g\\n\", d$study, r$mean[i], r$sd[i], mi[1], mi[2], d$page[[\"mean\"]], d$page[[\"sd\"]]))");
+        if (m === "mln") L.push("  for (k in 1:2) if (!same(mi[k], d$page[[k]], 1e-5)) report(paste(d$study, \"mln integral\", c(\"mean\", \"sd\")[k]), mi[k], d$page[[k]])");
         else L.push("  # bc: the page is the avoid.mc = TRUE value (lognormal moments when lambda <= 0.01), checked above");
       }
       L.push("}");
@@ -283,6 +291,7 @@
         cells.forEach(function (t, i) {
           var td = doc.createElement("td"); td.textContent = t;
           if (i === 8 && r.sig) td.setAttribute("class", "fm-sig");
+          if ((i === 4 || i === 5) && r.unreliable) td.setAttribute("class", "fm-unreliable");
           tr.appendChild(td);
         });
         body.appendChild(tr);
@@ -293,6 +302,10 @@
         (res.test ? " (left without an estimate, as conv.fivenum's default test = TRUE)." : EST[res.method[0]] ?
           " (conv.fivenum does not apply the test with " + res.method[0] + (res.method[0] === "qe" ? ", except to rows with a negative value" : "") + ")." :
           " (estimated anyway: test = FALSE)."));
+      var unrel = res.rows.filter(function (r) { return r.unreliable; });
+      if (unrel.length) msgs.push("Warning: " + unrel.map(function (r) { return r.study; }).join(", ") + " -- " +
+        (unrel.some(function (r) { return r.estmeansd.degenerate; }) ? "degenerate MLN fit (lambda at the edge of estmeansd's search interval or a negligible scale): " : "") +
+        "R's own estimate is unreliable or depends on its optimiser's path here; see the row notes.");
       el("fm-status").textContent = msgs.join(" ");
       last = res;
       root.__almM2MFivenumBatch = function () { return last; };
