@@ -99,3 +99,13 @@ test('control P15-R2: existing spreadsheet prefixes and quote escaping remain in
     ] }), `term,estimate,se,t,df,ci_lo,ci_hi,p\r\n${cell},1,2,3,4,5,6,7\r\n`, JSON.stringify(label));
   }
 });
+
+test('distinct labels stay distinct: protected-looking labels and leading # (Codex #420)', () => {
+  for (const [a, b] of [['\tA', "'\tA"], ['=A', "'=A"], ["'=A", "''=A"], ['+A', "'+A"], ['#A', 'A'], [' #A', '#A']]) {
+    const { before, after } = roundTrip(`cluster,yi,vi\n"${a}",0.4,0.04\n"${b}",0.6,0.04\nB,0.2,0.04\nC,0.3,0.04`);
+    assert.equal(after.rows.length, 4, JSON.stringify(a));
+    assert.equal(new Set(after.rows.map(r => r.cluster)).size, 4, JSON.stringify([a, b]));
+    const x = RVE.fitCORR(before.rows, { rho: 0.8 }), y = RVE.fitCORR(after.rows, { rho: 0.8 });
+    assert.equal(y.m_clusters, 4); assert.ok(Math.abs(y.beta[0] - x.beta[0]) < 1e-14);
+  }
+});
