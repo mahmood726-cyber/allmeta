@@ -181,7 +181,7 @@
     }
     if (!(s00 > 0) || !(s11 > 0) || !_obj2IsFinite(s00) || !_obj2IsFinite(s11)) return Infinity;
     var sdet = s00 * s11 - s01 * s01, n0 = s11 * t0 - s01 * t1, n1 = s00 * t1 - s01 * t0;
-    var m0, m1, logSum, q = 0;
+    var m0, m1, logSum, q = 0, c0 = 0, c1 = 0;
     if (sdet >= 2.2250738585072014e-308 && _obj2IsFinite(sdet) && _obj2IsFinite(n0) && _obj2IsFinite(n1)) {
       m0 = n0 / sdet; m1 = n1 / sdet; logSum = Math.log(sdet);
     } else {
@@ -190,11 +190,15 @@
       var a0 = s00 / ss0 / ss0, b0 = s01 / ss0 / ss1, d0 = s11 / ss1 / ss1;
       sdet = a0 * d0 - b0 * b0;
       if (!(sdet > 0)) return Infinity;
+      // Centre on the first study: a huge common offset must not leave rounding in the residuals,
+      // and the weighted sums above may already have overflowed.
+      c0 = studies[0].y[0]; c1 = studies[0].y[1]; t0 = 0; t1 = 0;
+      for (i = 0; i < k; i++) { var e0 = studies[i].y[0] - c0, e1 = studies[i].y[1] - c1; t0 += W[3 * i] * e0 + W[3 * i + 1] * e1; t1 += W[3 * i + 1] * e0 + W[3 * i + 2] * e1; }
       var u0 = t0 / ss0, u1 = t1 / ss1;
       m0 = ((d0 * u0 - b0 * u1) / sdet) / ss0; m1 = ((a0 * u1 - b0 * u0) / sdet) / ss1;
       logSum = 2 * Math.log(ss0) + 2 * Math.log(ss1) + Math.log(sdet);
     }
-    for (i = 0; i < k; i++) { var r0 = studies[i].y[0] - m0, r1 = studies[i].y[1] - m1; q += W[3 * i] * r0 * r0 + 2 * W[3 * i + 1] * r0 * r1 + W[3 * i + 2] * r1 * r1; }
+    for (i = 0; i < k; i++) { var r0 = studies[i].y[0] - c0 - m0, r1 = studies[i].y[1] - c1 - m1; q += W[3 * i] * r0 * r0 + 2 * W[3 * i + 1] * r0 * r1 + W[3 * i + 2] * r1 * r1; }
     return 0.5 * (ld + logSum + q);
   }
 
@@ -240,6 +244,48 @@
       interpretation: 'Candidates within the logLik tolerance are distinct if a between-study SD differs by more than distinctEstimates relative to the larger SD, or a correlation by more than distinctEstimates absolutely; this does not depend on outcome units. Finite multistart searches give numerical evidence, not proof of a global maximum, and "interior maximum" does not claim uniqueness.' };
   }
 
+  // Correlation; the plain formula unless the product of variances is out of range.
+  function _corr(G) {
+    var p = G[0][0] * G[1][1];
+    return p >= 2.2250738585072014e-308 && Number.isFinite(p) ? G[0][1] / Math.sqrt(p) : G[0][1] / Math.sqrt(G[0][0]) / Math.sqrt(G[1][1]);
+  }
+  function _prescale(studies, m) {
+    var shift = [], exps = [], need = false;
+    for (var a = 0; a < m; a++) {
+      var y0 = studies[0].y[a], spread = 0, top = 0, sd = 0;
+      studies.forEach(function (s) { spread = Math.max(spread, Math.abs(s.y[a] - y0)); top = Math.max(top, Math.abs(s.y[a])); sd = Math.max(sd, Math.sqrt(s.S[a][a])); });
+      var size = Math.max(spread, sd), e = Math.floor(Math.log2(size));
+      if (!Number.isFinite(e)) { e = 0; size = Infinity; }
+      var far = Math.abs(e) > PRESCALE_EXP, offset = top > 1e6 * size;
+      exps.push(far ? e : 0); shift.push(offset ? y0 : 0);
+      need = need || far || offset;
+    }
+    if (!need) return null;
+    // Two steps, so that no power of two overflows.
+    var down = function (v, e) { var h = Math.trunc(e / 2); return v / Math.pow(2, h) / Math.pow(2, e - h); };
+    return { shift: shift, exps: exps, studies: studies.map(function (s) {
+      return Object.assign({}, s, { y: s.y.map(function (v, a) { return down(v - shift[a], exps[a]); }),
+        S: s.S.map(function (row, a) { return row.map(function (v, b) { return down(down(v, exps[a]), exps[b]); }); }) });
+    }) };
+  }
+  function _unscale(f, sc, studies) {
+    var up = function (v, e) { var h = Math.trunc(e / 2); return v * Math.pow(2, h) * Math.pow(2, e - h); };
+    var mat = function (M) { return M.map(function (row, a) { return row.map(function (v, b) { return up(up(v, sc.exps[a]), sc.exps[b]); }); }); };
+    f.mu = f.mu.map(function (v, a) { return up(v, sc.exps[a]) + sc.shift[a]; });
+    f.muSE = f.muSE.map(function (v, a) { return up(v, sc.exps[a]); });
+    f.muVcov = mat(f.muVcov); f.G = mat(f.G);
+    f.logLik -= (studies.length - 1) * Math.LN2 * sc.exps.reduce(function (s, e) { return s + e; }, 0);
+    f.diagnostic.boundary.zeroVariances.forEach(function (z) {
+      ["variance", "threshold"].forEach(function (key) { z[key] = up(up(z[key], sc.exps[z.component]), sc.exps[z.component]); });
+    });
+    // The score is per unit of G, so it is in the scaled units.
+    f.optimizer.prescaled = { exponents: sc.exps, shift: sc.shift };
+    if (![f.mu, f.muSE].concat(f.muVcov, f.G).every(function (r) { return r.every(Number.isFinite); }) || !f.muSE.every(function (x) { return x > 0; }) || !Number.isFinite(f.logLik))
+      throw new Error("REML fit did not produce finite results; check input scale.");
+    return f;
+  }
+  var PRESCALE_EXP = 20;
+
   function fit(studies, opts) {
     opts = opts || {};
     // Fail closed: with k<2 the between-study covariance G is unidentifiable
@@ -267,6 +313,15 @@
       // itself invertible, so refuse when that same elimination finds S singular.
       if (_logdet(s.S) === -Infinity || !_matInv(s.S)) throw new Error("Within-study covariance must be positive definite.");
     });
+    // The simplex steps, pivots and boundary floors below are in outcome units. Outcomes whose scale is far from 1,
+    // or whose common offset is far larger than their spread, are shifted and divided by a power of two (both
+    // undone below); ordinary data are fitted exactly as entered.
+    if (!opts._prescaled) {
+      var scaled = _prescale(studies, m);
+      if (scaled && scaled.studies.some(function (s) { return s.S.some(function (row, a) { return !(row[a] >= 2.2250738585072014e-308); }); }))
+        throw new Error("REML fit did not produce finite results: the effects are too large for their standard errors.");
+      if (scaled) return _unscale(fit(scaled.studies, Object.assign({}, opts, { _prescaled: true })), scaled, studies);
+    }
     // warm-start G: diag = max(0, between-study var − mean within var), off-diag 0.
     var ybar = new Array(m).fill(0); studies.forEach(function (s) { for (a = 0; a < m; a++) ybar[a] += s.y[a] / k; });
     var G0 = []; for (a = 0; a < m; a++) G0.push(new Array(m).fill(0));
@@ -404,7 +459,7 @@
         !pr.sumWinv.every(function (row) { return row.every(Number.isFinite); }) || !Number.isFinite(logLik)) {
       throw new Error("REML fit did not produce finite results; check input scale.");
     }
-    var rho = (m === 2 && G[0][0] > 0 && G[1][1] > 0) ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
+    var rho = (m === 2 && G[0][0] > 0 && G[1][1] > 0) ? Math.max(-1, Math.min(1, _corr(G))) : null;
     if (boundary === "two-study-exact" && G.every(function (row) { return row.every(function (v) { return v === 0; }); })) boundary = "two-study-exact-zero";
     return { mu: pr.mu, muSE: muSE, muVcov: pr.sumWinv, G: G, rho: rho, logLik: logLik, m: m, k: k, optimizer: { boundary: boundary, polish: polish },
       diagnostic: _diagnostic(studies, G, opt.f, diagnosticCandidates, defaultF, startsRun) };

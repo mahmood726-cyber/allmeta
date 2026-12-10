@@ -125,3 +125,32 @@ test('control: ordinary Berkey fit retains fresh metafor parity', () => {
   near(fit.rho, ref.rho, 1e-6, 'Berkey rho');
   near(fit.logLik, ref.logLik, 1e-6, 'Berkey logLik');
 });
+
+// Codex review of #437: a successful-looking fit at an extreme scale must be the right one.
+for (const s of [1e-200, 1e-26, 1e-20, 1, 1e22, 1e200]) test(`plant P18-R5 review: rank-one fit at variance ${s} is the analytic one`, () => {
+  const fit = M.fit([-2, 0, 2].map(x => ({ y: [x * Math.sqrt(s), x * Math.sqrt(s)], S: [[s, 0], [0, s]] })));
+  for (const g of fit.G.flat()) near(g / s, 3.5, 1e-6, 'G');
+  for (const se of fit.muSE) near(se / Math.sqrt(s), Math.sqrt(1.5), 1e-6, 'SE');
+  for (const mu of fit.mu) near(mu / Math.sqrt(s), 0, 1e-12, 'mean');
+  near(fit.rho, 1, 1e-9, 'rho');
+  near(fit.logLik, 914.2788415231198 - 2 * (Math.log(s) - Math.log(1e-200)), 1e-6, 'logLik');
+  assert.equal(fit.diagnostic.verdict, 'boundary maximum');
+});
+test('plant P18-R5 review: outcomes in different extreme units and with a huge offset give the same fit', () => {
+  const D = [[.1, .4, .02, .005, .03], [.5, .2, .03, -.01, .05], [-.3, .1, .04, .01, .02], [.8, .9, .01, 0, .03], [.2, -.4, .05, .02, .06]];
+  const at = (p, q, o = 0) => D.map(d => ({ y: [d[0] * p + o, d[1] * q], S: [[d[2] * p * p, d[3] * p * q], [d[3] * p * q, d[4] * q * q]] }));
+  const ref = M.fit(at(1, 1));
+  for (const [p, q] of [[1e-30, 1e30], [1e-80, 1], [1, 1e90], [1e-9, 1e9]]) {
+    const f = M.fit(at(p, q));
+    near(f.G[0][0] / p / p, ref.G[0][0], 1e-8, 'G11'); near(f.G[0][1] / p / q, ref.G[0][1], 1e-8, 'G12'); near(f.G[1][1] / q / q, ref.G[1][1], 1e-8, 'G22');
+    near(f.mu[0] / p, ref.mu[0], 1e-8, 'mu1'); near(f.muSE[1] / q, ref.muSE[1], 1e-8, 'se2'); near(f.rho, ref.rho, 1e-8, 'rho');
+    near(f.logLik + (D.length - 1) * Math.log(p * q), ref.logLik, 1e-6, 'logLik');
+  }
+  const moved = M.fit(at(1, 1, 1e8));
+  near(moved.G[0][0], ref.G[0][0], 1e-6, 'G11 moved'); near(moved.mu[0] - 1e8, ref.mu[0], 1e-6, 'mu moved'); near(moved.muSE[0], ref.muSE[0], 1e-6, 'SE moved');
+});
+test('plant P18-R5 review: the scaled objective ignores a common offset', () => {
+  const same = v => Array.from({ length: 3 }, () => ({ y: [1e200, 1e200], S: [[v, 0], [0, v]] }));
+  near(M._obj2(same(1e200), 0, 0, 0), 922.1326494862865, 1e-9, 'S = 1e200');
+  near(M._obj2(same(1e-200), 0, 0, 0), -919.9354249089502, 1e-9, 'S = 1e-200');
+});
