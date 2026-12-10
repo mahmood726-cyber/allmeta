@@ -186,9 +186,12 @@ for (const measure of ['OR', 'RR']) {
   });
 }
 
-test('plant P10-D3: RD no-effect value is zero even with an explicit log override', () => {
-  const h = harness('RD');
+test('plant P10-D3: RD stays linear: the log box unchecks itself (Codex #486)', () => {
+  const h = harness('RD'), before = h.svg;
   h.edit('log', true);
+  assert.equal(h.input('log').checked, false);
+  assert.equal(h.svg, before);
+  assertScale(h, 'RD', false);
   assertNull(h);
 });
 

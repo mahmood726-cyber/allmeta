@@ -951,7 +951,7 @@ StudyE, 4, 600, 10, 600</textarea>
       // Respect axis-controls override
       var logScale = measure !== 'RD';
       var xLog = _axisState && _axisState.xLog;
-      if (xLog !== undefined) logScale = xLog;
+      if (xLog !== undefined) logScale = xLog && measure !== 'RD'; // a risk difference can be 0 or negative
 
       var plottable = function (v) { return Number.isFinite(v) && (!logScale || v > 0); };
       var mapFn = function (v) { return logScale ? Math.log(v) : v; };
@@ -1290,7 +1290,16 @@ StudyE, 4, 600, 10, 600</textarea>
       ],
       onChange: function (state) {
         _axisState = state;
-        if (!_syncingAxis) run();
+        if (_syncingAxis) return;
+        if (state.xLog && document.getElementById('measure').value === 'RD') { // no log axis for a risk difference
+          _syncingAxis = true;
+          try {
+            document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
+              if (input.dataset.edge === 'log') { input.checked = false; input.dispatchEvent(new Event('change')); }
+            });
+          } finally { _syncingAxis = false; }
+        }
+        run();
       },
     });
 
