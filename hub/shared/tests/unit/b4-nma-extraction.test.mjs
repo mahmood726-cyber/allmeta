@@ -107,3 +107,23 @@ test('control: comment lines typed by a user are still ignored', () => {
   assert.equal(p.warnings.length, 0);
   assert.equal(p.rows.length, 2);
 });
+
+// Codex second opinion on ff8482f8: a line break inside a quoted study ID was split before the quotes were read.
+for (const [name, id] of [['LF', 'Smith\n2020'], ['CRLF', 'Smith\r\n2020'], ['a blank line', 'Smith\n\n#2020'], ['quotes and commas', 'Smith, "A"\n"B", 2020']]) {
+  test(`(b) a study ID with ${name} inside keeps its contrast and its ID`, () => {
+    const { ctx } = importScenario(ref.separators);
+    const label = (s) => '"' + s.replace(/"/g, '""') + '"';
+    const p = ctx.parseContrasts(`${label(id)}, "B", "A", -1, 1\nPlain, A, C, 0.5, 0.2`);
+    assert.equal(JSON.stringify(p.warnings), '[]');
+    assert.equal(JSON.stringify(p.rows.map((r) => [r.study, r.t1, r.t2, r.est, r.se])),
+      JSON.stringify([[id, 'B', 'A', -1, 1], ['Plain', 'A', 'C', 0.5, 0.2]]));
+  });
+}
+test('control: an unclosed quote still refuses, naming its own row, and hides no later row', () => {
+  const { ctx } = importScenario(ref.separators);
+  const p = ctx.parseContrasts('"Smith, A, B, 1, 1\ns2, A, C, 0.6, 0.1\ns3, A, C, oops, 0.1');
+  assert.equal(p.rows.length, 0);
+  assert.equal(p.warnings.length, 2);
+  assert.match(p.warnings[0], /Row 1: invalid CSV quoting/);
+  assert.match(p.warnings[1], /Row 3 /);
+});
