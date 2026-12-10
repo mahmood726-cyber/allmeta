@@ -11,7 +11,7 @@ test('P19 provenance control: native R versions, exact inputs, and generator has
   for (const p of ['netmeta', 'meta', 'metafor', 'jsonlite']) assert.ok(ref.provenance.packages[p], p);
   assert.equal(ref.provenance.serialization, 'base R; 17 significant digits');
   assert.match(ref.provenance.packages.jsonlite, /\(not used\)$/);
-  const md5 = data => createHash('md5').update(data).digest('hex');
+  const md5 = data => createHash('md5').update(String(data).replace(/\r\n/g, '\n')).digest('hex');
   assert.equal(ref.provenance.input_md5, md5(inputBytes));
   assert.equal(ref.provenance.script_md5, md5(readFileSync(
     new URL('../r/component-nma-p19-reference.R', import.meta.url))));
@@ -70,13 +70,13 @@ const plants = [
   {name: 'rounded 1.96 CI multiplier', id: 'heterogeneous',
     from: 'var Z975 = 1.959963984540054;', to: 'var Z975 = 1.96;', intervals: true},
   {name: 'omit combination cross-covariance', id: 'tiny_zero',
-    from: 'varSum += 2 * f.cov[ia][ib];', to: 'varSum += 0 * f.cov[ia][ib];'},
+    from: 'checkedNumber(2 * cov[ia][ib])', to: 'checkedNumber(0 * cov[ia][ib])'},
   {name: 'common weights replace random weights', id: 'heterogeneous',
     from: 'const res2 = wls(wRE);', to: 'const res2 = wls(w);'},
   {name: 'univariate df replaces component df', id: 'disconnected',
     from: 'const df = rows.length - p;', to: 'const df = rows.length - 1;'},
   {name: 'saturated tau2 zero replaces null', id: 'saturated',
-    from: 'const tau2 = df === 0 ? null :', to: 'const tau2 = df === 0 ? 0 :'},
+    from: 'let tau2 = null;', to: 'let tau2 = 0;'},
   {name: 'reverse comparator sign', id: 'shared_component',
     from: 'X[i][comps.indexOf(c)] -= 1;', to: 'X[i][comps.indexOf(c)] += 1;'},
 ];
