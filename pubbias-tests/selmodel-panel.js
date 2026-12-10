@@ -8,6 +8,10 @@
  *   l_i = log w(p_i; delta) + log phi(y_i; mu, eta_i^2) - log A_i,   A_i = E[w(p(Y); delta)], Y ~ N(mu, eta_i^2).
  * stepfun: A_i is closed form (normal tail areas between the y-boundaries sqrt(v_i) * qnorm(1 - step)).
  * Other types: A_i is integrated numerically (adaptive Gauss-Kronrod 21, relative error ~1e-12).
+ * Points where some A_i < 1e-250 (its mass at the edge of the integration window, in subnormal arithmetic) are not
+ * evaluable (logLik -Inf to the optimiser): they produced spurious maxima, e.g. dat.hannum2020 beta logLik 14.65 where
+ * metafor's own likelihood at that point is -11.18 (Codex review of #860). A fit below the logLik of the model without
+ * selection is refused.
  * Parameterisation and bounds as metafor: tau^2 = exp(theta), set to 0 below 10 * .Machine$double.eps;
  * delta = lb + (ub - lb) / (1 + exp(-x)) with delta.min/delta.max (stepfun and halfnorm/negexp/logistic/power:
  * 0 and 100; beta: 1e-5 and 100); p-values clamped to [pval.min, 1 - pval.min] (1e-5 for beta and power).
@@ -152,6 +156,7 @@
       w: (p, d) => (p <= 0 ? 1 : Math.pow(1 - p, d[0])), dw: (p, d, w) => [p <= 0 ? 0 : Math.log1p(-p) * w] },
   };
   const EPS = 2.220446049250313e-16, TAU2_ZERO = 10 * EPS;
+  const A_MIN = 1e-250;
 
   function spec(type, stepsIn) {
     if (!TYPES.includes(type)) throw Error('Unknown selection model type "' + type + '". Choose one of ' + TYPES.join(', ') + '.');
@@ -256,6 +261,10 @@
         if (M.freeze === 'record') M.panels[i] = I.panels.map(([a, b]) => [mu + s * a, mu + s * b]);
       }
       const A = I[0];
+      // Selection probability A_i so small that its mass sits at the edge of (or beyond) the |z| <= 38.5 window, in
+      // subnormal arithmetic: log A is not computed reliably there, and such points gave spurious maxima (Codex #860).
+      // A > 1e-250 keeps the mass well inside the window (w <= 1e10 for these types), so these points are not evaluable.
+      if (!(A > A_MIN)) return { f: Infinity, g: wantGrad ? gr.map(() => NaN) : null };
       const p = M.pv[i], w = c.w(p, delta), r = yi[i] - mu;
       f -= Math.log(w) + dnormLog(yi[i], mu, s) - Math.log(A);
       if (wantGrad) {
@@ -397,6 +406,9 @@
     M.relTol = 1e-12;
     if (sp.cont) { const r = bfgs(fun, best.x, { lo, hi, maxit: 1000 }); if (Number.isFinite(r.f)) best = r; }
     const est = unpack(sp, best.x), ll = -best.f;
+    // Every model nests the ML random-effects model (delta = H0), so a maximum below its logLik is a failed search,
+    // not an estimate: refuse rather than report it.
+    if (!(ll >= ml.ll - 1e-6)) throw Error('The optimiser did not reach the likelihood of the model without selection (logLik ' + ll.toFixed(4) + ' < ' + ml.ll.toFixed(4) + '); no estimates are reported.');
     // Hessian of -logLik in (mu, tau2, delta) with metafor's fixing rules.
     const vmin = Math.min(...vi), tau2tol = Math.min(vmin / 10, 1e-4);
     const tau2Free = !(est.tau2 < tau2tol);
@@ -425,7 +437,8 @@
       return { estimate: d, se: s, lower: l, upper: u, z: zz, p: 2 * pnorm(-Math.abs(zz)), fixed, interval: sp.type === 'stepfun' ? M.counts[j] : null };
     });
     const LRT = Math.max(0, -2 * (ml.ll - ll)), LRTdf = nfree, notes = [];
-    const lows = optima.filter((v) => Number.isFinite(v) && v < ll - 1e-3);
+    // Starts that ended below the model without selection did not converge; they are not local maxima.
+    const lows = optima.filter((v) => Number.isFinite(v) && v < ll - 1e-3 && v >= ml.ll - 1e-6);
     if (lows.length) notes.push('The likelihood has more than one local maximum: ' + lows.length + ' of ' + optima.length + ' starting points ended lower (logLik down to ' +
       Math.min(...lows).toFixed(4) + '). The highest maximum is shown; selmodel() in R starts from one point and can report a lower one (compare its logLik).');
     const res = {
