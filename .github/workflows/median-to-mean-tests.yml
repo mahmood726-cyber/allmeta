@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"   # the fixtures hold full doubles; Node 20 differs in the last digit
       - run: |
           skip=" L16.test.cjs L17.test.cjs current-r.test.cjs input-refusal-r.test.cjs workflow.browsers.test.cjs "
           for s in $skip; do [ -f "median-to-mean/tests/$s" ] || { echo "stale skip entry: $s"; exit 1; }; done
