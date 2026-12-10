@@ -407,7 +407,7 @@
     var K = I.length, tx = I.map(function (v) { return v / I[K - 1]; });
     var x = gsBound(I, trueneg, falsepos, tol, r);
     var alpha = sum(falsepos), I0 = Math.pow((qnormLower(alpha) + qnormLower(beta)) / theta, 2);
-    var root = uniroot(function (Im) { return gsbetadiff(Im, theta, beta, tx, x.a, x.b, r); }, I0, 10 * I0, tol);
+    var root = K === 1 ? I0 : uniroot(function (Im) { return gsbetadiff(Im, theta, beta, tx, x.a, x.b, r); }, I0, 10 * I0, tol);
     return { I: scaleVec(tx, root), a: x.a, b: x.b, error: x.error };
   }
   function gsbetadiff1(Imax, theta, tx, problo, b, tol, r) {
@@ -465,7 +465,8 @@
     if (testType === 1) {
       var a1 = timing.map(function () { return -EXTREMEZ; });
       var b1 = gsBound1(0, timing, a1, falsepos, tol, r).b;
-      var Im = uniroot(function (x) { return gsbetadiff(x, delta, beta, timing, a1, b1, r); }, nfix, 10 * nfix, tol);
+      // One look is the fixed design (the root sits on the bracket's end, where rounding decides its sign).
+      var Im = K === 1 ? nfix : uniroot(function (x) { return gsbetadiff(x, delta, beta, timing, a1, b1, r); }, nfix, 10 * nfix, tol);
       var nI1 = scaleVec(timing, Im), y1 = gsprob([0, delta], nI1, a1, b1, r);
       if (maxAbsDiff(falsepos, y1.probhi[0]) > tol) throw new Error("False positive rates not achieved");
       out = { nI: nI1, upper: { bound: b1, spend: falsepos, prob: y1.probhi }, lower: null, en: y1.en };

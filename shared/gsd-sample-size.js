@@ -76,13 +76,14 @@
       delta1: e.delta1, sd: e.sd, sd2: e.sd2, p1: e.p1, p2: e.p2, hr: e.hr };
     var nFix = fx(par);
     need(fin(nFix) && nFix > 0, "the fixed-design sample size could not be computed");
-    // The same design as the page's boundaries, scaled to n.fix as gsDesign(n.fix = nFix) does.
-    var rows = G.boundaries(Object.assign({}, o, { nFix: nFix })), d = rows.design;
-    var nI = d.nI.slice(), K = nI.length, r = par.ratio;
-    need(nI.every(fin) && d.en.every(fin), "the group-sequential sample size could not be computed for this design");
+    // The page's boundaries (n.fix = 1), multiplied by n.fix. The design is proportional to n.fix; solving it on the
+    // n.fix scale left the root search an absolute tolerance, which is nothing like 1e-6 relative for a tiny n.fix.
+    var rows = G.boundaries(Object.assign({}, o, { nFix: 1 })), d = rows.design;
+    var nI = d.nI.map(function (v) { return v * nFix; }), en = d.en.map(function (v) { return v * nFix; }), K = nI.length, r = par.ratio;
+    need(nI.every(fin) && en.every(fin), "the group-sequential sample size could not be computed for this design");
     var perArm = e.type === "survival" ? null : nI.map(function (n) { return [n / (1 + r), n * r / (1 + r)]; });
     return { unit: e.type === "survival" ? "events" : "subjects", endpoint: e.type, ratio: r,
-      nFix: nFix, nI: nI, nMax: nI[K - 1], en: d.en.slice(), inflation: d.inflation, testType: d.testType,
+      nFix: nFix, nI: nI, nMax: nI[K - 1], en: en, inflation: d.inflation, testType: d.testType,
       perArm: perArm, design: d, rows: rows };
   }
 

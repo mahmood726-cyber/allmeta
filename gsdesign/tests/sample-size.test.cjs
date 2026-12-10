@@ -96,3 +96,23 @@ test('the gsdesign page shows the sample-size panel and sizes the displayed desi
   await p.set('K', '2'); await p.set('timing', ''); await p.els.run.click();
   assert.doesNotMatch(p.els['ss-mount'].textContent, /355\.07/);
 });
+
+// Codex and agy reviews of #863
+test('a single look is the fixed design', () => {
+  for (const two of [true, false]) {
+    const r = S().size({ alpha: two ? 0.05 : 0.025, beta: 0.1, infoFracs: [1], spend: 'obf', twoSided: two }, { type: 'means', delta1: 0.3, sd: 1, ratio: 1 });
+    close(r.nFix, 466.9966, 1e-4, 'n.fix'); close(r.nMax, r.nFix, 1e-9 * r.nFix, 'max N');
+  }
+});
+test('the inflation does not depend on the size of n.fix', () => {
+  for (const [o, K] of [
+    [{ alpha: 0.025, beta: 0.1, infoFracs: [0.4, 0.7, 1], spend: 'hsd', param: -4, futility: 'betaspend', futSpend: 'hsd', futParam: -2, binding: false }, 3],
+    [{ alpha: 0.025, beta: 0.1, infoFracs: [0.5, 1], spend: 'obf' }, 2]]) {
+    const want = S().size(o, { type: 'means', delta1: 0.3, sd: 1, ratio: 1 });
+    for (const [delta1, sd] of [[10, 0.05], [100, 0.05], [1e-4, 1]]) {
+      const r = S().size(o, { type: 'means', delta1, sd, ratio: 1 });
+      close(r.inflation, want.inflation, 1e-9, 'inflation'); close(r.nI[K - 1] / r.nFix, want.inflation, 1e-9, 'max N / n.fix');
+      close(r.en[0] / r.nFix, want.en[0] / want.nFix, 1e-9, 'E[N] / n.fix');
+    }
+  }
+});
