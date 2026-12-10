@@ -64,3 +64,27 @@ test('too few studies and bad cut-points are refused with a reason and no number
   await expect(page.locator('#selp-status')).toContainText('Not calculated: Cut-point "abc" is not a number.');
   await expect(page.locator('#selp-body tr')).toHaveCount(0);
 });
+
+// Codex review of #860: loading a CSV set the studies without an input event, so the panel kept the previous fit and its
+// download stayed active for studies it was not fitted to. The upload goes through the page's real file input.
+test('loading a CSV clears a previous fit and disables its download', async ({ page }) => {
+  await run(page).click();
+  await expect(page.locator('#selp-csv')).toBeEnabled();
+  await expect(page.locator('#selp-body tr')).toHaveCount(2);
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'studies.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('yi,sei\n0.5,0.1\n0.2,0.15\n0.9,0.3\n0.1,0.05\n0.4,0.2\n') });
+  await expect(page.locator('#src')).toHaveValue(/^0\.5, 0\.1\n/);
+  await expect(page.locator('#selp-body tr')).toHaveCount(0);
+  await expect(page.locator('#selp-delta-body tr')).toHaveCount(0);
+  await expect(page.locator('#selp-csv')).toBeDisabled();
+  await expect(page.locator('#selp-status')).toHaveText('Not calculated for the current input.');
+});
+
+test('the extras worked example replaces the studies and clears a previous fit', async ({ page }) => {
+  await run(page).click();
+  await expect(page.locator('#selp-csv')).toBeEnabled();
+  await page.locator('#plus-example').click();
+  await expect(page.locator('#format')).toHaveValue('binary');
+  await expect(page.locator('#selp-body tr')).toHaveCount(0);
+  await expect(page.locator('#selp-csv')).toBeDisabled();
+});

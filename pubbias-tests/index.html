@@ -948,6 +948,7 @@
       if (!snap) return;
       if (snap.format !== undefined) document.getElementById('format').value = snap.format;
       if (snap.src    !== undefined) document.getElementById('src').value    = snap.src;
+      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
       run();
     }
 
@@ -962,6 +963,9 @@
       });
       document.getElementById('src').value = lines.join('\n');
       document.getElementById('format').value = 'te-se';
+      // A programmatic value change fires no event: tell the input listeners (the selection-model panel clears its
+      // results and download, autosave saves) that the studies changed, as typing would. run() then refreshes the rest.
+      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
       run();
     };
 
