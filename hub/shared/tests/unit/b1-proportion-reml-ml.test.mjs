@@ -72,3 +72,9 @@ test('REML/ML planted defect: REML routed to PM is caught (with an unmodified co
   const mutated = loadEngine({ page: (c) => replaceOnce(c, 'var pooled = pool(transformed, tauEst);', "var pooled = pool(transformed, tauEst === 'REML' ? 'PM' : tauEst);") });
   assert.throws(() => assertParity(run('heterogeneous', 'logit', 'REML', mutated), ref, 'pooled'), assert.AssertionError);
 });
+// Codex #853: raw scale, two competing ML maxima. The local search stopped at tau2 = 0.000616502 (log-likelihood 3.42335827);
+// the higher one is tau2 = 0.0205466 (3.54370479). Needs the global ML search of #896.
+test('ML takes the higher of two likelihood maxima (raw scale 8/14, 60/528, 23223/143357)', () => {
+  const v = engine.run([[8, 14], [60, 528], [23223, 143357]], 'raw', 'ML').values;
+  assert.ok(Math.abs(v.tau2 - 0.0205466) < 1e-6, `tau2 ${v.tau2}`);
+});
