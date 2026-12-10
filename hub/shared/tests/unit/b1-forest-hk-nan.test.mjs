@@ -36,9 +36,9 @@ test('HK, identical nonzero studies, and ad hoc variants: as in meta', () => {
 // datasets) and matches the panel's tau^2 and estimate to 3.1e-10 relative.
 test('exported R call carries the scaled convergence control', () => {
   const big = [0, 100, 200].map((e, i) => ({ est: e, se: 1, label: 's' + i }));
-  assert.match(P.rCode(big, { method: 'ML', ci: 'HK', pi: 'V' }), /control = list\(threshold = 4e-8, tol = 4e-8, maxiter = 10000, tau2\.max = 1e8\)/);
+  assert.match(P.rCode(big, { method: 'ML', ci: 'HK', pi: 'V' }), /control = list\(threshold = 4e-8, tol = 4e-8, maxiter = 10000, tau2\.max = 1e8, tau2\.init = [0-9.e+-]+\)/);
   const unit = [0.1, 0.3, -0.2].map((e, i) => ({ est: e, se: 0.2, label: 's' + i }));
-  assert.match(P.rCode(unit, { method: 'REML', ci: 'classic', pi: 'V' }), /control = list\(threshold = 1e-12, tol = 1e-12, maxiter = 10000, tau2\.max = 1e8\)/);
+  assert.match(P.rCode(unit, { method: 'REML', ci: 'classic', pi: 'V' }), /control = list\(threshold = 1e-12, tol = 1e-12, maxiter = 10000, tau2\.max = 1e8, tau2\.init = [0-9.e+-]+\)/);
 });
 
 // Codex #881 re-review: Fisher scoring in the exported call climbs to the mode nearest metafor's start, which can be
