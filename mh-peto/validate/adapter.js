@@ -121,7 +121,8 @@ cat('ALMJSON:{',paste(paste0('"',names(v),'":',v),collapse=','),'}\\n',sep='')`;
       maxima[q]=Math.max(maxima[q]||0,d.diff);
     }
     const src=document.getElementById('src'),sel=document.getElementById('measure');
-    const original={axis:window.__mhValidation.saveAxis(),src:src.value,measure:sel.value,result:window._almLastMhPeto(),labbe:window.__almLabbe,loo:window.__mhPetoLoo?window.__mhPetoLoo.last():null,
+    // saveAxis is absent on the archived baseline page that r1fix-contract.spec.mjs replays with this adapter.
+    const original={axis:window.__mhValidation.saveAxis&&window.__mhValidation.saveAxis(),src:src.value,measure:sel.value,result:window._almLastMhPeto(),labbe:window.__almLabbe,loo:window.__mhPetoLoo?window.__mhPetoLoo.last():null,
       active:document.activeElement,x:scrollX,y:scrollY,start:src.selectionStart,end:src.selectionEnd,direction:src.selectionDirection};
     const panels=['pooled-body','per-body','forest','labbe','fragility-note','het-body','assoc-body','k-note','estimability-note','zero-note','input-errors','per-effect-h','per-caption','conv-body','conv-note','loo-head','loo-body','loo-status'].map(id=>document.getElementById(id)).filter(Boolean).map(e=>[e,e.innerHTML,e.getAttribute('viewBox'),e.hidden]);
     const srcAria=[src.getAttribute('aria-invalid'),src.getAttribute('aria-describedby')];
@@ -186,7 +187,7 @@ cat('ALMJSON:{',paste(paste0('"',names(v),'":',v),collapse=','),'}\\n',sep='')`;
         await new Promise(resolve=>setTimeout(resolve,0));
       }
     } finally {
-      src.value=original.src;sel.value=original.measure;window.__mhValidation.restoreAxis(original.axis);
+      src.value=original.src;sel.value=original.measure;if(original.axis)window.__mhValidation.restoreAxis(original.axis);
       window.__mhValidation.restoreResult(original.result);window.__almLabbe=original.labbe;if(window.__mhPetoLoo)window.__mhPetoLoo.restore(original.loo);
       for(const [e,html,viewBox,hidden] of panels){e.innerHTML=html;if(viewBox!==null)e.setAttribute('viewBox',viewBox);e.hidden=hidden;}
       [['aria-invalid',srcAria[0]],['aria-describedby',srcAria[1]]].forEach(([k,v])=>{if(v===null)src.removeAttribute(k);else src.setAttribute(k,v);});
