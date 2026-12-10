@@ -74,3 +74,15 @@ test('corpus provenance hash is independent of CRLF line ends', async () => {
   assert.equal(corpusMd5(text), fixture.provenance.corpus_md5);
   assert.equal(corpusMd5(text.replace(/\n/g, '\r\n')), fixture.provenance.corpus_md5);
 });
+
+// Codex re-review (edge case): 0/100, 100/100, 1/100. The common-effect model is the intercept-only binomial glm,
+// whose MLE is closed form: logit(101/300) = log(101/199) = -0.678184, SE sqrt(1/101 + 1/199) = 0.122172.
+// R 4.5.1 / meta 8.3 metaprop(method = "GLMM") and metafor rma.glmm(measure = "PLO", method = "EE") report
+// -1.471176e15 (SE 3874532): glm's IRLS diverges from its per-study start. The panel replicated that; it now reports
+// the exact MLE whenever IRLS does not converge or the closed form fits better (the random-effects fit is unchanged).
+test('common effect is the exact intercept-only MLE where glm diverges', () => {
+  const r = G.fit(rows([[0, 100], [100, 100], [1, 100]]), { nAGQ: 1 });
+  assert.ok(Math.abs(r.common.mu - Math.log(101 / 199)) < 1e-12, 'mu ' + r.common.mu);
+  assert.ok(Math.abs(r.common.se - Math.sqrt(1 / 101 + 1 / 199)) < 1e-12, 'se ' + r.common.se);
+  assert.ok(Math.abs(r.common.estimate - 101 / 300) < 1e-12);
+});

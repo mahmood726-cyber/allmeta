@@ -203,6 +203,16 @@
       if (Math.abs(dev - devold) / (Math.abs(dev) + 0.1) < 1e-8) { conv = true; devold = dev; break; }
       devold = dev;
     }
+    if (!saturated) {
+      // The intercept-only MLE is closed form: logit(sum x / sum n). glm's IRLS can diverge from its per-study start
+      // when studies sit at 0 and n events (Codex #872: 0/100, 100/100, 1/100 gave -1.47e15 in R and here); then, or
+      // whenever the closed form fits better, report the exact MLE instead of the diverged iterate.
+      let X = 0, N = 0; for (let i = 0; i < k; i++) { X += studies[i].x; N += studies[i].n; }
+      const p = X / N, e0 = qlogis(p), m0 = new Array(k).fill(p), d0 = devOf(m0);
+      if (p > 0 && p < 1 && (!conv || !Number.isFinite(devold) || d0 < devold - 1e-9 * (Math.abs(devold) + 0.1))) {
+        return { eta: new Array(k).fill(e0), mu: m0, W: wt.map((n) => n * p * (1 - p)), dev: d0, conv: true, iter: Math.min(iter, 25), closedForm: true };
+      }
+    }
     return { eta, mu, W, dev: devold, conv, iter: Math.min(iter, 25) };
   }
 
