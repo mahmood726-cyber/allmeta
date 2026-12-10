@@ -689,6 +689,7 @@
       } catch (error) {
         render([], null); // Never retain apparently valid results after bad inputs.
         setWarn(error && error.message ? error.message : String(error), "err");
+        refuse();
       }
     });
 
@@ -696,10 +697,18 @@
     document.getElementById("in-type").addEventListener("change", runConvert);
     document.getElementById("in-smd-kind").addEventListener("change", runConvert);
 
+    // C12: a refused Derive or CSV leaves no result on screen although the fields still hold usable numbers, so the
+    // share link must say so; otherwise reopening it would calculate a result nobody saw.
+    function refuse() {
+      window.__escRefused = true;
+      if (typeof window.__almCommitShare === "function") window.__almCommitShare();
+    }
+
     // C12: the share link follows every conversion, not only a Convert click. Derive, a type or
     // estimator change, Undo and Clear all re-run the conversion, and the link used to keep the
     // previous calculation. __almCommitShare is defined by the URL-state adapter below (optional).
     function runConvert() {
+      window.__escRefused = false;
       const ok = runConvertCore();
       if (typeof window.__almCommitShare === "function") window.__almCommitShare();
       return ok;
@@ -884,7 +893,10 @@
         window.__almLastEValue = function () { return r; };
       }
       ['ev-measure', 'ev-point', 'ev-lo', 'ev-hi', 'ev-rare'].forEach(function (id) {
-        var el = document.getElementById(id); if (el) el.addEventListener('input', evRender);
+        var el = document.getElementById(id); if (el) el.addEventListener('input', function () {
+          evRender();
+          if (typeof window.__almCommitShare === 'function') window.__almCommitShare();
+        });
       });
       window.__almEvRender = evRender;   // C12: Clear all and Undo re-render the widget through this
       if (document.readyState !== 'loading') evRender(); else document.addEventListener('DOMContentLoaded', evRender);
@@ -919,14 +931,21 @@
       return snap;
     };
 
-    // C12: the E-value widget is part of "Clear all", so Undo must be able to bring it back. Its
-    // fields go into Undo snapshots only; the share link keeps the conversion fields above.
+    // C12: the E-value widget is part of "Clear all", so Undo must be able to bring it back and a
+    // share link must not fall back to its default numbers.
     var EV_IDS = ['ev-measure', 'ev-point', 'ev-lo', 'ev-hi'];
     function evSnapshot() {
       var snap = {};
       EV_IDS.forEach(function (id) { var el = document.getElementById(id); if (el) snap[id] = el.value; });
       var rare = document.getElementById('ev-rare');
       if (rare) snap['ev-rare'] = rare.checked ? '1' : '';
+      return snap;
+    }
+
+    // The whole screen: conversion fields, E-value fields, and whether the last input was refused.
+    function screenState() {
+      var snap = Object.assign(window.__almSnapshot(), evSnapshot());
+      if (window.__escRefused) snap.refused = '1';
       return snap;
     }
 
@@ -946,8 +965,8 @@
           if (snap[id] != null) el.value = snap[id];
         }
       });
-      // E-value widget: Clear all empties it; an Undo snapshot carrying its fields restores them. A
-      // share link or saved draft has no E-value fields and leaves the widget as it is.
+      // E-value widget: Clear all empties it; a state carrying its fields restores them. An
+      // older share link or saved draft has no E-value fields and leaves the widget as it is.
       var evTouched = isEmpty;
       EV_IDS.forEach(function (id) {
         var el = document.getElementById(id);
@@ -959,6 +978,11 @@
       if (rare && (isEmpty || snap['ev-rare'] != null)) { rare.checked = !isEmpty && snap['ev-rare'] === '1'; evTouched = true; }
       if (evTouched && typeof window.__almEvRender === 'function') window.__almEvRender();
       if (typeof runConvert === 'function') runConvert();
+      if (!isEmpty && snap.refused === '1') {
+        render([], null);
+        setWarn('The last input here was refused, so there is no result. Correct the inputs and convert again.', 'err');
+        refuse();
+      }
     };
 
     // Return the current conversion table rows as a results object.
@@ -1040,6 +1064,7 @@
       } catch (error) {
         render([], null);
         setWarn('CSV rejected: ' + (error && error.message ? error.message : String(error)), 'err');
+        refuse();
       }
     };
 
@@ -1085,13 +1110,13 @@
     } else {
       // Write initial state so page link is shareable immediately.
       if (window.__almSnapshot) {
-        window.alm.urlState.write(window.__almSnapshot());
+        window.alm.urlState.write(screenState());
       }
     }
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
-      snapshot: function () { return Object.assign(window.__almSnapshot(), evSnapshot()); },
+      snapshot: function () { return screenState(); },
       restore:  function (snap) { return window.__almRestore(snap); },
       capacity: 20,
     });
@@ -1105,7 +1130,7 @@
     // conversion on screen and not the previous one.
     window.__almCommitShare = function () {
       if (window.alm && window.alm.urlState && window.__almSnapshot) {
-        window.alm.urlState.write(window.__almSnapshot());
+        window.alm.urlState.write(screenState());
       }
     };
   })();
@@ -1128,9 +1153,6 @@
         onRestore: function () {
           // Select events can convert before the numeric fields are restored.
           if (typeof runConvert === 'function') runConvert();
-          if (window.alm && window.alm.urlState && window.__almSnapshot) {
-            window.alm.urlState.write(window.__almSnapshot());
-          }
         }
       });
     }

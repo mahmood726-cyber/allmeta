@@ -449,3 +449,47 @@ def test_c12_control_downloads_carry_the_displayed_e_value(page):
         page.click('#alm-export-mount [data-action="csv"]')
     txt = open(d.value.path(), encoding="utf-8").read()
     assert "e_value.e_point,3.414213562373095" in txt and "e_value.e_ci,2.3660254037844384" in txt, txt
+
+
+# ---- Codex second opinion on b0b23a33: reopen the link, do not just read it --------------------
+def _reopen(page):
+    pg2 = page.context.new_page()
+    pg2.goto(page.url)
+    _wait(pg2, "!!(window.alm && window.alm.urlState && window.alm.resetUndo && window.alm.resetUndo.clear)")
+    return pg2
+
+
+def test_c12_cleared_share_link_keeps_the_e_value_empty(page):
+    _wait(page, "!!(window.alm && window.alm.resetUndo && window.alm.resetUndo.clear)")
+    _clear_all(page)
+    pg2 = _reopen(page)
+    assert pg2.input_value("#ev-point") == ""
+    assert pg2.evaluate("window.__almResults()")["e_value"] is None
+    assert _rows(pg2) == []
+
+
+def test_c12_share_link_follows_an_e_value_edit(page):
+    _wait(page, "typeof window.__almCommitShare === 'function'")
+    page.fill("#ev-point", "2.5")
+    res = _reopen(page).evaluate("window.__almResults()")
+    assert res["e_value"]["point"] == 2.5
+
+
+def test_c12_rejected_derive_link_reopens_without_a_result(page):
+    _wait(page, "typeof window.__almCommitShare === 'function'")
+    _derive(page, **{"in-type": "OR", "in-est": "2", "der-lo": "3", "der-hi": "1.5", "der-scale": "log"})
+    assert _rows(page) == []
+    pg2 = _reopen(page)
+    res = pg2.evaluate("window.__almResults()")
+    assert _rows(pg2) == [] and res["rows"] == [] and res["input_estimate"] is None, res
+    assert "refused" in _warn(pg2).lower()
+    pg2.fill("#in-se", "0.2")                          # and a correction still works
+    pg2.click("#btn-convert")
+    assert _rows(pg2)
+
+
+def test_c12_rejected_csv_link_reopens_without_a_result(page):
+    _wait(page, "typeof window.__almCommitShare === 'function'")
+    page.evaluate("window.__almLoadCSV([{m1:'',sd1:'1',n1:'20',m2:'1',sd2:'1',n2:'20'}])")
+    assert _rows(page) == []
+    assert _rows(_reopen(page)) == []
