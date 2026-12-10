@@ -960,6 +960,9 @@
       });
       document.getElementById('src').value = lines.join('\n');
       document.getElementById('format').value = 'te-se';
+      // A programmatic .value set fires no event: tell #src's input listeners (the regtest panel) the data changed.
+      // No 'change' on #format: its handler would replace the loaded rows with the example data.
+      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
       run();
     };
 

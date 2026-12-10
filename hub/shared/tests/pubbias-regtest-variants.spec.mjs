@@ -88,3 +88,24 @@ test('effect/SE input: sample sizes are typed, wrong counts are refused, no limi
   await page.locator('#rtv-ni').fill('120, 85');
   await expect(page.locator('#rtv-body tr')).toHaveCount(0);
 });
+
+test('loading a CSV file clears the panel and its download, and leaves 2x2 sample-size mode', async ({ page }) => {
+  // Codex #874: the CSV loader set #src (and #format) without an event, so the panel kept the old result and an
+  // active CSV download for data it was not calculated from.
+  await page.selectOption('#format', 'binary');
+  await page.selectOption('#rtv-pred', 'ni');
+  await expect(page.locator('#rtv-ni-binary')).toBeVisible();
+  await run(page).click();
+  await expect(page.locator('#rtv-csv')).toBeEnabled();
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'new.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('yi,sei,study\n0.1,0.2,A\n0.5,0.3,B\n-0.2,0.25,C\n0.3,0.1,D\n') });
+  await expect(page.locator('#src')).toHaveValue(/^0\.1, 0\.2\n/);
+  await expect(page.locator('#format')).toHaveValue('te-se');
+  await expect(page.locator('#rtv-body tr')).toHaveCount(0);
+  await expect(page.locator('#rtv-status')).toHaveText('Not calculated for the current input.');
+  await expect(page.locator('#rtv-rcall')).toHaveText('');
+  await expect(page.locator('#rtv-csv')).toBeDisabled();
+  await expect(page.locator('#rtv-ni-binary')).toBeHidden();
+  await expect(page.locator('#rtv-ni-wrap')).toBeVisible();
+  expect(await page.evaluate(() => AlmRegtestUI.last())).toBeNull();
+});

@@ -102,7 +102,7 @@
   el('rtv-csv').addEventListener('click', csv);
   for (const id of ['rtv-model', 'rtv-pred', 'rtv-method', 'rtv-test', 'rtv-exact']) el(id).addEventListener('change', () => { syncControls(); clear(); });
   el('rtv-ni').addEventListener('input', () => clear());
-  for (const id of ['src', 'format']) if (el(id)) { el(id).addEventListener('input', () => clear()); el(id).addEventListener('change', () => { syncControls(); clear(); }); }
+  for (const id of ['src', 'format']) if (el(id)) { el(id).addEventListener('input', () => { syncControls(); clear(); }); el(id).addEventListener('change', () => { syncControls(); clear(); }); }
   if (el('btn-run')) el('btn-run').addEventListener('click', () => clear());
   syncControls();
   window.AlmRegtestUI = { run, csv, last: () => last, clear };
