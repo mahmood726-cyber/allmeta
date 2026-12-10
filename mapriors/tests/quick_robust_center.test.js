@@ -101,5 +101,12 @@ check('large offset (means 1e8): robust SD is the mixture SD sqrt(w*map_var + (1
   const f0 = fit([[0, 1, 100], [0, 1, 100]], 0, 0.8), f1 = fit(rows, 0, 0.8);
   assert.ok(rel(f1.robust_se, f0.robust_se) < 1e-12, 'robust SD at mean 0 ' + f0.robust_se + ', at mean 1e8 ' + f1.robust_se);
 });
+// Codex review of #842: the SD was floored at sqrt(0.001) = 0.0316, seven times too large for an outcome on a small scale.
+check('change of units: the robust SD scales with the outcome (no floor)', () => {
+  const f = fit([[5, 0.01, 100], [5, 0.01, 100]], 0, 0.8);
+  assert.ok(rel(f.robust_se, Math.sqrt(0.8 * 0.0000005 + 0.2 * 0.0001)) < 1e-9, 'robust SD ' + f.robust_se);
+  const u = fit(UC, 0, 0.8), m = fit(UC.map(([a, s, n]) => [a / 1000, s / 1000, n]), 0, 0.8);
+  assert.ok(rel(m.robust_se * 1000, u.robust_se) < 1e-6, m.robust_se + ' vs ' + u.robust_se);
+});
 console.log(pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);

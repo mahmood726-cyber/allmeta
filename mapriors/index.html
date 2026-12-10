@@ -1074,7 +1074,7 @@ function deriveMAPBinary(w, confLevel) {
   // Mixture: w * MAP + (1-w) * Vague
   const robust_mu = w * mu_post + (1 - w) * vague_mu;
   const robust_var = w * (map_var + mu_post * mu_post) + (1 - w) * (vague_var + vague_mu * vague_mu) - robust_mu * robust_mu;
-  const robust_se = Math.sqrt(Math.max(0.001, robust_var));
+  const robust_se = Math.sqrt(robust_var);
 
   // Back-transform to probability scale
   const p_hat = 1 / (1 + Math.exp(-mu_post));
@@ -1163,7 +1163,7 @@ function deriveMAPContinuous(w, confLevel) {
   // Both components share the centre mu_post, so the mixture variance is the weighted component variance. The
   // second-moment form w*(v1+mu^2)+(1-w)*(v2+mu^2)-mu^2 cancelled to 0 at large means (1e8).
   const robust_var = w*map_var + (1-w)*vague_var;
-  const robust_se = Math.sqrt(Math.max(0.001, robust_var));
+  const robust_se = Math.sqrt(robust_var);
 
   // ESS: Morita method — use per-patient Fisher information (1/sigma^2)
   const avg_sigma2 = studies.reduce((s,st) => s + st.sd * st.sd, 0) / k;
