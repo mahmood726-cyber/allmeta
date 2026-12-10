@@ -56,8 +56,9 @@ function app(restored = null) {
     run: () => element('btn-run').listeners.click(),
     snapshot: () => copy(undoOptions.snapshot()),
     restore: state => undoOptions.restore(state),
+    upload(text) { csvOptions.onParse((csvOptions.parse || csvUpload.parse)(text, csvOptions.columns)); },
     importCSV(text) {
-      const parsed = csvUpload.parse(text, csvOptions.columns);
+      const parsed = (csvOptions.parse || csvUpload.parse)(text, csvOptions.columns);
       assert.deepEqual(copy(parsed.warnings), []);
       assert.equal(parsed.rows.length, 2, 'CSV input contains exactly two records');
       csvOptions.onParse(parsed);
@@ -256,4 +257,37 @@ test('P09-R1 control: archived corpus records and GLMM scripts are unchanged', t
     studies += rows.length;
   }
   t.diagnostic(`Replayed ${corpus.length} archived input configurations, ${studies} study rows; no R fits executed.`);
+});
+
+// Codex second opinion on ddd54c5b: the shared upload parser repaired malformed CSV before the strict parser saw it.
+for (const [name, text] of [['a quoted empty record', 'events,total,label\n10,100,A\n20,100,B\n""\n'],
+  ['a stray carriage return inside a count', 'events,total,label\n1\r0,100,A\n20,100,B'],
+  ['text after a closing quote', 'events,total,label\n"1"2,100,A\n20,100,B'],
+  ['an unclosed quote', 'events,total,label\n10,100,"A\n20,100,B'],
+  ['a thousands comma read as a column break', 'events,total,label\n1,234,10000,A\n20,100,B']]) {
+  test(`an uploaded CSV with ${name} is refused, not repaired`, () => {
+    const h = app();
+    h.run();
+    assert.ok(h.result(), 'a fit is on screen before the upload');
+    h.upload(text);
+    assert.equal(h.result(), null);
+    assert.deepEqual(h.bus(), []);
+    assert.match(h.element('res-body').innerHTML, /CSV rejected/);
+    assert.equal(h.element('forest').innerHTML, '');
+  });
+}
+for (const text of ['﻿label,events,total\r\nA,10,100\r\n\r\n"B, two",20,100\r\n', 'events,total,label\n10,100,"A\rB"\n20,100,B']) {
+  test(`control: a well-formed upload still fits ${JSON.stringify(text.slice(0, 24))}`, () => {
+    const h = app();
+    h.upload(text.replace('\r\n\r\n', '\r\n'));
+    assert.equal(h.result().k, 2);
+  });
+}
+test('a refused one-study run clears the previous forest and heterogeneity', () => {
+  const h = app();
+  h.run();
+  h.element('src').value = '10,100,A';
+  h.run();
+  assert.equal(h.element('forest').innerHTML, '');
+  assert.equal(h.element('het').innerHTML, '');
 });
