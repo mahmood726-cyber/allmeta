@@ -574,6 +574,11 @@
           refuseLog('Log axis requires positive, finite bounds with minimum < maximum. Correct the bounds or uncheck log.');
           return;
         }
+        // Bounds this close are equal (or nearly so) as logarithms: no usable positions or tick labels.
+        if (!(Math.log10(hiP) - Math.log10(loP) > 1e-9)) {
+          refuseLog('The log axis bounds are too close together. Widen them or uncheck log.');
+          return;
+        }
       } else if (hiP <= loP) hiP = loP + 0.01;
 
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);

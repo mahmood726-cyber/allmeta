@@ -36,11 +36,12 @@ class Element {
   get firstChild() { return this.children[0]; }
   appendChild(child) { this.children.push(child); }
   setAttribute(key, value) { this.attributes[key] = String(value); }
+  removeAttribute(key) { delete this.attributes[key]; }
   addEventListener(event, listener) { (this.listeners[event] ??= []).push(listener); }
   dispatch(event) { for (const listener of this.listeners[event] ?? []) listener({ target: this }); }
   querySelectorAll(selector) {
-    assert.equal(selector, 'input');
-    return this.children.filter(child => child.dataset.edge);
+    assert.ok(selector === 'input' || selector === 'input[type="number"]', selector);
+    return this.children.filter(child => child.dataset.edge && (selector === 'input' || child.dataset.edge !== 'log'));
   }
 }
 
@@ -158,13 +159,14 @@ for (const [name, bounds] of [['automatic', [null, null]], ['automatic lower', [
 for (const [name, bounds] of [
   ['zero minimum', [0, 1]], ['negative minimum', [-0.1, 1]],
   ['nonpositive maximum', [-1, 0]], ['nonfinite maximum', [0.0001, Infinity]],
+  ['bounds equal as logarithms (Codex #384)', [0.01, 0.010000000000000002]], ['bounds with one label', [0.1, 0.1000000000001]],
   ['automatic maximum below minimum', [2, null]], ['automatic minimum above maximum', [null, 0.000001]]
 ]) {
   test(`P09-R2 plant: log axis refuses ${name} and recovers after correction`, () => {
     const h = harness(); h.bounds(...bounds); h.change('log', true);
     assert.equal(h.svg, '', 'invalid log bounds must clear the old forest');
     assert.ok(h.error && !h.error.hidden, 'visible axis error');
-    assert.match(h.error.textContent, /log.*(positive|minimum|maximum)/i);
+    assert.match(h.error.textContent, /log.*(positive|minimum|maximum|close together)/i);
     h.bounds(0.0001, 1);
     assert.equal(centers(h.svg).length, 3);
     assert.equal(h.error.hidden, true);

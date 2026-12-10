@@ -53,8 +53,8 @@ class Element {
   dispatch(event) { for (const listener of this.listeners[event] ?? []) listener({ target: this }); }
   closest() { return null; } // There are no extras in this primary-adapter harness.
   querySelectorAll(selector) {
-    assert.equal(selector, 'input');
-    return this.children.filter(child => child.dataset.edge);
+    assert.ok(selector === 'input' || selector === 'input[type="number"]', selector);
+    return this.children.filter(child => child.dataset.edge && (selector === 'input' || child.dataset.edge !== 'log'));
   }
 }
 
