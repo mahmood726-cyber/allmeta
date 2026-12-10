@@ -59,3 +59,19 @@ test('too few studies are refused with a reason and no numbers', async ({ page }
   await expect(page.locator('#infest-status')).toContainText('Not calculated: At least 3 studies');
   await expect(page.locator('#infest-body tr')).toHaveCount(0);
 });
+
+test('loading a CSV file clears the panel (results and CSV download), like a typed edit', async ({ page }) => {
+  // Codex #858: the CSV loader set #src.value without an input event, so the panel kept the old results.
+  await page.selectOption('#infest-method', 'DL');
+  await page.getByRole('button', { name: 'Calculate influence for this estimator' }).click();
+  await expect(page.locator('#infest-csv')).toBeEnabled();
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'new.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('study,yi,vi\nA,0.1,0.04\nB,0.5,0.09\nC,-0.2,0.0625\nD,0.3,0.01\n') });
+  await expect(page.locator('#src')).toHaveValue(/^0\.1, 0\.2, A/);
+  await expect(page.locator('#infest-body tr')).toHaveCount(0);
+  await expect(page.locator('#infest-full')).toHaveText('');
+  await expect(page.locator('#infest-r')).toHaveText('');
+  await expect(page.locator('#infest-status')).toHaveText('Not calculated for the current input.');
+  await expect(page.locator('#infest-csv')).toBeDisabled();
+  expect(await page.evaluate(() => AlmInfluenceEstimators.last())).toBeNull();
+});

@@ -900,6 +900,8 @@
       var ta = document.getElementById('src');
       if (!ta) return;
       ta.value = lines.join('\n');
+      // A programmatic .value set fires no event: tell the input listeners (estimator panel, parity panels) the data changed.
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
       var btn = document.getElementById('btn-run');
       if (btn) btn.click();
     };
