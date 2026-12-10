@@ -81,3 +81,66 @@ def test_reconstructed_km_tracks_the_registry_anchors():
         "console.log(JSON.stringify({w:r.wasserstein_to_anchors}));"
     )
     assert o["w"] is not None and o["w"] < 0.15 * 24    # within ~15% of the follow-up horizon
+
+
+# P63 (registry-ipd validation archive, defects D1/D2): both vendored copies of the engine must carry the
+# upstream corrections validated there (registry-ipd e032ddd = archive app/fixed, 8093/8093 against R).
+VENDORED = ["./shared/vendor/registry-ipd/engine.js", "./shared/survival-reconstruction.js"]
+
+
+def _run_mod(mod: str, body: str):
+    r = subprocess.run([NODE, "-e", f"const RIPD=require('{mod}');" + body],
+                       capture_output=True, text=True, timeout=40, cwd=str(ROOT))
+    if r.returncode != 0:
+        raise AssertionError(r.stdout + r.stderr)
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+ROWS = ("const rows=(s)=>s.flatMap(([t,d,c])=>[...Array(d).fill({time:t,status:1}),"
+        "...Array(c).fill({time:t,status:0})]);")
+
+
+@pytest.mark.parametrize("mod", VENDORED)
+def test_step_median_on_exact_half_plateau_follows_survfit(mod):
+    # survival::survfit: on an exact S = 0.5 plateau the median is the midpoint to the next drop.
+    # b: a TERMINAL 0.5 plateau (events at 1, 2; censored at 3, 4) gives 2, the plateau start: this is
+    # summary(survfit)$table["median"] (survmean's minmin), the P63 target, checked in R 4.6.0 /
+    # survival 3.8-6. quantile.survfit(fit, 0.5) gives 3 there (findq's last-point rule): a different R
+    # function, not the one the page is validated against.
+    # 13 events at t=1 of n=26 -> S = 0.5 on [1, 12); next drop at 12 -> median 6.5 (R), not 1.
+    o = _run_mod(mod, ROWS + "const _=RIPD._;console.log(JSON.stringify({"
+                 "a:_.medianFromKM(_.kmFromIPD(rows([[1,13,0],[12,8,5]]))),"
+                 "b:_.medianFromKM(_.kmFromIPD(rows([[1,1,0],[2,1,0],[3,0,1],[4,0,1]]))),"
+                 "c:_.medianFromKM(_.kmFromIPD(rows([[1,1,0],[2,1,0],[3,1,0]]))),"
+                 "i:_.medianFromKM(_.kmFromIPD(rows([[1,13,0],[12,8,5]])),{interpolate:true})}));")
+    assert o == {"a": 6.5, "b": 2, "c": 2, "i": 1}
+
+
+@pytest.mark.parametrize("mod", VENDORED)
+def test_step_median_uses_survfit_tolerance_on_both_sides(mod):
+    # The parity target is unname(summary(survfit(...))$table["median"]) (P63 R/oracle.R), i.e.
+    # survival 3.8-6 survmean()'s minmin(): keep S < 0.5 + sqrt(eps); at the first kept time, if
+    # |S - 0.5| < sqrt(eps) and the curve later drops (strictly) below it, take the midpoint to the
+    # first such time. Values below are from R 4.6.0 / survival 3.8-6 on the same data.
+    # a) 5937 at risk; t=1 one event + one censoring; t=2 2967 events (S = 0.5 + 1.419e-8);
+    #    t=12 100 events; 2868 censored at 20 -> survfit median 7 (old engine: 12).
+    # b) case-weighted survfit: S = 0.5 on [1,3), 0.5 - 1e-9 from 3, 0.3 from 5 -> median 2
+    #    (the drop at 3 is smaller than sqrt(eps) but minmin's test is strict y < y[1]; old engine: 3).
+    # r) the review's example, case-weighted survfit S = 0.500000001 then 0.4 at 12 -> 6.5 (old: 12).
+    # n) S never below 0.5 but within sqrt(eps) above it at 4 -> survfit reports 4 (old engine: null).
+    o = _run_mod(mod, ROWS + "const _=RIPD._;console.log(JSON.stringify({"
+                 "a:_.medianFromKM(_.kmFromIPD(rows([[1,1,1],[2,2967,0],[12,100,0],[20,0,2868]]))),"
+                 "b:_.medianFromKM([{t:1,S:0.5},{t:2,S:0.5},{t:3,S:0.49999999899999997},"
+                 "{t:5,S:0.29999999899999996},{t:6,S:0.29999999899999996}]),"
+                 "r:_.medianFromKM([{t:1,S:0.500000001},{t:12,S:0.4}]),"
+                 "n:_.medianFromKM([{t:1,S:0.7},{t:4,S:0.500000001}])}));")
+    assert o == {"a": 7, "b": 2, "r": 6.5, "n": 4}
+
+
+@pytest.mark.parametrize("mod", VENDORED)
+def test_cox_quasi_separation_does_not_diverge(mod):
+    # Both arms have events but are perfectly ordered: the unpenalised Newton fit never converges
+    # (beta ~ 30, HR ~ 1e13). The upstream guard retries once with ridge 1 and returns a bounded fit.
+    o = _run_mod(mod, "const rows=[1,2,3].map(t=>({time:t,status:1,x:1})).concat([4,5,6].map(t=>({time:t,status:1,x:0})));"
+                 "const c=RIPD._.coxLogHR(rows);console.log(JSON.stringify({b:c.beta,p:!!c.penalized,cv:c.converged}));")
+    assert abs(o["b"]) < 5 and o["p"] is True and o["cv"] is True
