@@ -468,7 +468,10 @@
       while (k0 !== k0sav && iter < 100) {
         k0sav = k0; iter++;
         beta = fePool(z.slice(0, k - k0).map(r => ({ te: r.z, se: r.se }))).mean;
-        const c = z.map(r => r.z - beta);
+        // A residual that is 0 in exact arithmetic must stay 0: fePool of equal effects can come back one bit off,
+        // and a rounding residual counted as positive changes the rank sums (Codex #856).
+        const tiny = 4 * k * Number.EPSILON * Math.max(...z.map(r => Math.abs(r.z)));
+        const c = z.map(r => Math.abs(r.z - beta) <= tiny ? 0 : r.z - beta);
         const order = c.map((_, i) => i).sort((i, j) => Math.abs(c[i]) - Math.abs(c[j]) || i - j);
         const rank = new Array(k);
         order.forEach((i, j) => { rank[i] = j + 1; });

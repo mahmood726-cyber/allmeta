@@ -68,3 +68,13 @@ test('page: choosing Q0 shows the Q0 fit, and an undefined Q0 is a refusal row w
   const refused = show(byId.get(bad.id));
   assert.match(refused, /Trim-and-fill\s+not computed: the Q₀ estimator is undefined/, refused);
 });
+
+test('Q0 does not depend on rounding or on the unit: trimmed effects all equal leave zero residuals (Codex #856)', () => {
+  const p = page(), rows = [[18, 9], [-18, 6], [-7, 9], [18, 3], [-12, 9]];
+  for (const s of [1, 0.1, 10, 1 / 3]) {
+    const tf = p.ctx.trimAndFill(rows.map(([te, se]) => ({ te: te * s, se: se * s })), 'Q0');
+    assert.ok(!tf.refused, `scale ${s}: ${tf.reason}`);
+    assert.equal(tf.k0, 3); assert.equal(tf.side, 'right');
+    near(tf.adjusted.mean / s, 18, 1e-9, 'mean'); near(tf.adjusted.se / s, 2.0924574974, 1e-9, 'se');
+  }
+});
