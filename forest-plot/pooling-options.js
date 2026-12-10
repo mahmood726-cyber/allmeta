@@ -197,7 +197,7 @@
   // iterative tau^2 early (ML tau^2 0 where the optimum is 1.6e-5), and a fixed threshold of 1e-12 cannot be met
   // when tau^2 is large in raw units (metafor compares the absolute tau^2 step), so threshold/tol are 1e-12 times
   // S = max(1, range(TE)^2, max(seTE^2)), maxiter 10000, tau2.max = max(1e8, 100 * range^2).
-  function rControl(studies) {
+  function rControl(studies, tau2Init) {
     var lo = Infinity, hi = -Infinity, vmax = 0;
     studies.forEach(function (s) {
       if (finite(s.est)) { lo = Math.min(lo, s.est); hi = Math.max(hi, s.est); }
@@ -206,7 +206,11 @@
     var r2 = hi > lo ? (hi - lo) * (hi - lo) : 0, S = Math.max(1, r2, vmax), tmax = Math.max(1e8, 100 * r2);
     var num = function (x) { var t = Number(x.toPrecision(3)), l = Math.log10(t); return (Math.abs(l - Math.round(l)) < 1e-12 ? "1e" + Math.round(l) : t.toExponential()).replace("e+", "e"); };
     if (!finite(S) || !finite(tmax)) S = 1, tmax = 1e8;
-    return "list(threshold = " + num(1e-12 * S) + ", tol = " + num(1e-12 * S) + ", maxiter = 10000, tau2.max = " + num(tmax) + ")";
+    // tau2.init: Fisher scoring (ML, REML, EB) climbs to the nearest mode; started from the page's estimate (the
+    // global maximum, shared ma-core search) R reproduces it instead of a lower mode (Codex #881: ML on yi 4.9, -3.3,
+    // -3.5, -4.3, SE 2.23, .092, .206, .025 gave 0.289 from metafor's start, 6.3525 from this one).
+    var init = finite(tau2Init) && tau2Init > 0 ? ", tau2.init = " + Number(tau2Init.toPrecision(17)) : "";
+    return "list(threshold = " + num(1e-12 * S) + ", tol = " + num(1e-12 * S) + ", maxiter = 10000, tau2.max = " + num(tmax) + init + ")";
   }
 
   function rCode(studies, opts) {
@@ -218,7 +222,9 @@
     if (c[1]) args.push('adhoc.hakn.ci = "' + c[1] + '"');
     if (p) { args.push("prediction = TRUE", 'method.predict = "' + p[0] + '"'); if (p[1]) args.push('adhoc.hakn.pi = "' + p[1] + '"'); }
     else args.push("prediction = FALSE");
-    args.push("control = " + rControl(studies));
+    var t2init = null;
+    if (["ML", "REML", "EB"].indexOf(method) >= 0) { try { t2init = analyze(studies, { method: method, ci: "classic", pi: "V" }).het.tau2; } catch (e) { t2init = null; } }
+    args.push("control = " + rControl(studies, t2init));
     var L = ["library(meta)",
       "TE    <- c(" + studies.map(function (s) { return f(s.est); }).join(", ") + ")",
       "seTE  <- c(" + studies.map(function (s) { return f(finite(s.se) ? s.se : Math.sqrt(s.v)); }).join(", ") + ")",

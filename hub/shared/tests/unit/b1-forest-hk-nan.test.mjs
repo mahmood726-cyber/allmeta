@@ -40,3 +40,16 @@ test('exported R call carries the scaled convergence control', () => {
   const unit = [0.1, 0.3, -0.2].map((e, i) => ({ est: e, se: 0.2, label: 's' + i }));
   assert.match(P.rCode(unit, { method: 'REML', ci: 'classic', pi: 'V' }), /control = list\(threshold = 1e-12, tol = 1e-12, maxiter = 10000, tau2\.max = 1e8\)/);
 });
+
+// Codex #881 re-review: Fisher scoring in the exported call climbs to the mode nearest metafor's start, which can be
+// lower than the page's (global, shared ma-core search). The export now passes tau2.init = the page's estimate for
+// ML/REML/EB. R 4.5.1 / meta 8.3 (webR), 200 two-mode inputs, ML: without tau2.init R differed from the page on 8, each
+// time at a lower log-likelihood (e.g. TE 7.754, -3.886, -3.032, SE 3.306, .042, .136: R 14.7134, logLik -6.2288 vs
+// page 0.20929, -6.1237); with it, 0 of 200 differ.
+test('exported call starts R at the page\'s tau^2 for ML/REML/EB', () => {
+  const st = [[7.754, 3.306], [-3.886, 0.042], [-3.032, 0.136]].map(([est, se], i) => ({ est, se, label: 's' + i }));
+  const t2 = P.analyze(st, { method: 'ML', ci: 'classic', pi: 'V' }).het.tau2;
+  assert.ok(Math.abs(t2 - 0.20928682601330612) < 1e-8, 'page ML tau2 ' + t2);
+  assert.match(P.rCode(st, { method: 'ML', ci: 'classic', pi: 'V' }), new RegExp('tau2\\.init = ' + String(Number(t2.toPrecision(17))).replace('.', '\\.') + '\\)'));
+  assert.doesNotMatch(P.rCode(st, { method: 'DL', ci: 'classic', pi: 'V' }), /tau2\.init/);
+});
