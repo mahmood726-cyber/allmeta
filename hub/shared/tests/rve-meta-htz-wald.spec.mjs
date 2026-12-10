@@ -42,3 +42,30 @@ test('HTZ joint test on the corrdat example matches the R reference', async ({ p
   await expect(page.locator('#wald-result .err')).toContainText('at least one');
   expect(errors).toEqual([]);
 });
+
+// Codex re-review of fb15a24e: with an uncentred moderator (small example, dose_weeks + 2000) the panel threw
+// "Cannot read properties of null". clubSandwich 0.7.0 gives the same HTZ test as for the centred data:
+// F 5.128 on (2, 1.049), p 0.287.
+test('HTZ joint test with an uncentred moderator (dose_weeks + 2000) matches clubSandwich', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(PAGE, { waitUntil: 'load' });
+  await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} });
+  await page.click('#btn-example-small');
+  await expect(page.locator('#wald-panel')).toBeVisible();
+  await page.evaluate(() => {
+    const src = document.getElementById('src');
+    const lines = src.value.trim().split(/\r?\n/);
+    src.value = lines.map(l => { const c = l.split(','), v = Number(c[c.length - 1]); if (Number.isFinite(v)) c[c.length - 1] = String(2000 + v); return c.join(','); }).join('\n');
+  });
+  await page.click('#btn-run');
+  await expect(page.locator('#wald-panel .wald-coef:checked')).toHaveCount(2);
+  await page.click('#btn-wald');
+  const htz = page.locator('#wald-table tr[data-test="HTZ"] td');
+  await expect(htz.nth(0)).toHaveText('5.128');
+  await expect(htz.nth(1)).toHaveText('2');
+  await expect(htz.nth(2)).toHaveText('1.05');
+  await expect(htz.nth(3)).toHaveText('0.287');
+  await expect(page.locator('#wald-result .err')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

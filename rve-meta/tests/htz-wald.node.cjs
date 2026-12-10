@@ -160,3 +160,83 @@ test('small5: Naive-F (df m - 1) and Naive-Fp (df m - p) as clubSandwich 0.7.0 p
     assert.ok(Math.abs(r.chisq.p - c.chisq) <= 1e-10 * Math.max(c.chisq, 1e-300) + 1e-15, `${L} chisq p`);
   });
 });
+
+// Codex re-review of fb15a24e: an uncentred (year-like) moderator broke the joint test ("Cannot read
+// properties of null" for small5, "invalid comparison with complex values" for sim14) because the test
+// worked on the raw, ill-conditioned design. Shifting a moderator by a constant leaves every slope (and
+// so every slope-only hypothesis) unchanged; only hypotheses involving the intercept change meaning.
+// Expected values printed by the real clubSandwich 0.7.0 (pc2) for the shifted data, identical to the
+// centred data: small5 (dose_weeks + 2000) F 5.128, df (2, 1.049), p 0.287; sim14 (x1 + 2000) F 3.007, p 0.125.
+function shiftCol(rows, col, a) { return rows.map(r => { const X = r.X.slice(); X[col] += a; return { ...r, X }; }); }
+function scaleCol(rows, col, s) { return rows.map(r => { const X = r.X.slice(); X[col] *= s; return { ...r, X }; }); }
+const isSlopeOnly = C => C.every(r => r[0] === 0);
+
+test('uncentred moderator (+2000): small5 and sim14 joint tests match clubSandwich and the centred data', () => {
+  const s5 = REF.cases.find(c => c.name === 'small5');
+  const rows5 = shiftCol(readRows(s5.csv), 2, 2000); // dose_weeks
+  const r5 = Wald.waldTest(rows5, RVE.fitCORR(rows5, { rho: s5.rho }), s5.tests[0].C);
+  const c5 = { F: 5.12807901214309, df2: 1.04906013886479, p: 0.287365050664569 };
+  assert.ok(Math.abs(r5.HTZ.F - c5.F) <= 1e-6 * c5.F, `small5 F ${r5.HTZ.F}`);
+  assert.equal(r5.HTZ.df1, 2);
+  assert.ok(Math.abs(r5.HTZ.df2 - c5.df2) <= 1e-6 * c5.df2, `small5 df2 ${r5.HTZ.df2}`);
+  assert.ok(Math.abs(r5.HTZ.p - c5.p) <= 1e-8, `small5 p ${r5.HTZ.p}`);
+
+  const s14 = REF.cases.find(c => c.name === 'sim14');
+  const rows14 = shiftCol(readRows(s14.csv), 1, 2000); // x1
+  const r14 = Wald.waldTest(rows14, RVE.fitCORR(rows14, { rho: s14.rho }), s14.tests[0].C);
+  const t = s14.tests[0]; // reference.json values for the unshifted data (agree with clubSandwich)
+  assert.equal(r14.HTZ.F.toFixed(3), '3.007'); assert.equal(r14.HTZ.p.toFixed(3), '0.125');
+  assert.ok(Math.abs(r14.HTZ.F - t.F_HTZ) <= 1e-6 * t.F_HTZ, `sim14 F ${r14.HTZ.F}`);
+  assert.ok(Math.abs(r14.HTZ.df2 - t.df2_HTZ) <= 1e-6 * t.df2_HTZ, `sim14 df2 ${r14.HTZ.df2}`);
+  assert.ok(Math.abs(r14.HTZ.p - t.p_HTZ) <= 1e-8, `sim14 p ${r14.HTZ.p}`);
+
+  // ... and equal the unshifted slope-only results to 1e-8.
+  for (const [cs, rows] of [[s5, rows5], [s14, rows14]]) {
+    const base = readRows(cs.csv), fit0 = RVE.fitCORR(base, { rho: cs.rho }), fit = RVE.fitCORR(rows, { rho: cs.rho });
+    cs.tests.filter(x => isSlopeOnly(x.C)).forEach(x => {
+      const a = Wald.waldTest(rows, fit, x.C), b = Wald.waldTest(base, fit0, x.C);
+      for (const k of ['Q', 'eta']) assert.ok(Math.abs(a[k] - b[k]) <= 1e-8 * Math.max(1, Math.abs(b[k])), `${cs.name} ${k} ${a[k]} vs ${b[k]}`);
+      for (const k of ['F', 'df2']) assert.ok(Math.abs(a.HTZ[k] - b.HTZ[k]) <= 1e-8 * Math.max(1, Math.abs(b.HTZ[k])), `${cs.name} HTZ ${k}`);
+      assert.ok(Math.abs(a.HTZ.p - b.HTZ.p) <= 1e-8, `${cs.name} HTZ p`);
+    });
+  }
+});
+
+// The Wald engine uses only the fit's weights, which are mathematically unchanged by these transformations,
+// so it is checked with the untransformed fit (shared/rve.js fitCORR itself refuses x + 1e6 as computationally
+// singular, and its weights drift by up to ~2e-8 at x + 1e3). Where fitCORR accepts the transformed data the
+// whole pipeline is checked too, to a tolerance that allows for that drift.
+test('invariance: shifting a moderator by 1e3 or 1e6, or scaling it by 1e-4 or 1e4, leaves slope-only tests unchanged', () => {
+  let endToEnd = 0, worst = 0;
+  for (const cs of REF.cases) {
+    const base = readRows(cs.csv), p = base[0].X.length;
+    const fit0 = RVE.fitCORR(base, { rho: cs.rho });
+    const tests = cs.tests.filter(t => isSlopeOnly(t.C));
+    const ref = tests.map(t => Wald.waldTest(base, fit0, t.C));
+    for (let col = 1; col < p; col++) {
+      for (const [kind, a] of [['shift', 1e3], ['shift', 1e6], ['scale', 1e-4], ['scale', 1e4]]) {
+        const rows = kind === 'shift' ? shiftCol(base, col, a) : scaleCol(base, col, a);
+        let fit = null;
+        try { fit = RVE.fitCORR(rows, { rho: cs.rho }); } catch (e) { /* fitCORR's own refusal; engine still checked */ }
+        tests.forEach((t, i) => {
+          // Scaling column col by a divides beta_col by a, so the same hypothesis has column col of C times a.
+          const C = kind === 'scale' ? t.C.map(r => r.map((v, j) => (j === col ? v * a : v))) : t.C;
+          const r0 = ref[i], L = `${cs.name} test ${cs.tests.indexOf(t)} ${kind} x${col} by ${a}`;
+          for (const [f, tolS, tolP, tag] of [[fit0, 1e-8, 1e-8, 'engine'], [fit, 1e-6, 1e-7, 'end-to-end']]) {
+            if (!f) continue;
+            const r = Wald.waldTest(rows, f, C);
+            for (const [x, y, what] of [[r.Q, r0.Q, 'Q'], [r.eta, r0.eta, 'eta'], [r.HTZ.F, r0.HTZ.F, 'F_HTZ'], [r.HTZ.df2, r0.HTZ.df2, 'df2_HTZ']]) {
+              const d = Math.abs(x - y) / Math.max(1, Math.abs(y)); if (tag === 'engine') worst = Math.max(worst, d);
+              assert.ok(d <= tolS, `${L} ${tag} ${what}: ${x} vs ${y}`);
+            }
+            for (const [x, y, what] of [[r.HTZ.p, r0.HTZ.p, 'p_HTZ'], [r.naiveF.p, r0.naiveF.p, 'p_naive'], [r.chisq.p, r0.chisq.p, 'p_chisq']])
+              assert.ok(Math.abs(x - y) <= tolP, `${L} ${tag} ${what}: ${x} vs ${y}`);
+            if (tag === 'end-to-end') endToEnd++;
+          }
+        });
+      }
+    }
+  }
+  assert.ok(endToEnd >= 40, `end-to-end checks run: ${endToEnd}`);
+  console.log(`invariance: worst engine rel diff ${worst.toExponential(2)}; ${endToEnd} end-to-end checks`);
+});
