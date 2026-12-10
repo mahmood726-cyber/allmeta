@@ -56,3 +56,31 @@ test("study labels cannot break out of the R string in the exported script", () 
   assert.deepEqual(decoded, studies.map((s) => s.label));
   assert.match(E.rScript(studies, { method: "fe" }), /method = 'FE'/);
 });
+
+// Second Codex and agy reviews of #790
+test("REML takes the global maximum of the restricted likelihood", () => {
+  const p = E.pool([0, 0, 0.4], [1e-4, 1e-4, 1e-2], ["A", "B", "C"]);
+  assert.ok(Math.abs(p.reml.tau2 - 0.042826) < 1e-5, String(p.reml.tau2));
+  assert.ok(Math.abs(p.reml.mu - 0.115565) < 1e-5 && Math.abs(p.reml.se - 0.123540) < 1e-5);
+  assert.equal(E.pool([0, 0, 0.01], [1e-4, 1e-4, 1e-2]).reml.tau2, 0);
+});
+
+test("a study with zero variance is excluded by name, never pooled as NaN", () => {
+  const one = E.run(E.parseIPD("S1,1,1,0\nS1,1,1,1").studies, { estimand: "sd" });
+  assert.equal(one.ok, false);
+  const two = E.run(E.parseIPD("S1,1,1,0\nS1,1,1,1\nS2,1,1,0\nS2,2,1,1\nS2,3,1,0\nS2,4,0,1").studies, { estimand: "sd" });
+  assert.deepEqual(two.excluded.map((e) => e.label), ["S1"]);
+  assert.ok(two.ok && Number.isFinite(two.pooled.reml.mu));
+});
+
+test("values too large or too small to pool are refused", () => {
+  for (const t of ["A,0.2,0.1\nB,0.5,1e309", "A,1e309,0.1", "S1,0,1e-200\nS2,0.5,0.2", "A,0.2,0.1\nB,0.5,1e200"])
+    assert.equal(E.parseAggregate(t, "effects").ok, false, t);
+  const p = E.pool([0, 1], [0, 1], ["A", "B"]);
+  assert.equal(p.ok, false); assert.match(p.reason, /study A/);
+});
+
+test("any event code above 1 is a competing event in Fine-Gray too", () => {
+  const st = (c) => ({ label: "S", time: [1, 2, 3, 4, 5, 6], status: [c, 1, 0, 1, c, 1], arm: [0, 0, 0, 1, 1, 1] });
+  assert.deepEqual(E.fineGray(st(3)), E.fineGray(st(2)));
+});

@@ -84,12 +84,13 @@
       var nums = f.slice(1, need);
       if (!nums.every(isNum)) { errors.push("line " + (i + 1) + ": non-numeric or missing value (" + nums.join(", ") + ")"); continue; }
       var v = nums.map(parseFloat);
+      if (!v.every(isFinite)) { errors.push("line " + (i + 1) + ": a value is too large to be a number (" + nums.join(", ") + ")"); continue; }
       if (kind === "arms") {
         if (!(v[0] >= 0 && v[0] <= 1 && v[2] >= 0 && v[2] <= 1)) { errors.push("line " + (i + 1) + ": CIF must be in [0, 1]"); continue; }
         if (!(v[1] >= 0 && v[3] >= 0)) { errors.push("line " + (i + 1) + ": SE must be >= 0"); continue; }
         out.push({ label: f[0], F1: v[0], se1: v[1], F0: v[2], se0: v[3] });
       } else {
-        if (!(v[1] > 0)) { errors.push("line " + (i + 1) + ": SE must be > 0"); continue; }
+        if (!(v[1] * v[1] > 0 && isFinite(v[1] * v[1]))) { errors.push("line " + (i + 1) + ": SE must be > 0 (and its square a finite number)"); continue; }
         out.push({ label: f[0], yi: v[0], sei: v[1] });
       }
     }
@@ -269,7 +270,7 @@
       }
       for (q = gs[g].from; q < gs[g].to; q++) {
         if (Z[q] === 1) atRisk1--; else atRisk0--;
-        if (D[q] === 2) { if (Z[q] === 1) B1 += 1 / Gm[g]; else B0 += 1 / Gm[g]; }
+        if (D[q] >= 2) { if (Z[q] === 1) B1 += 1 / Gm[g]; else B0 += 1 / Gm[g]; }
       }
     }
     if (!fail.length) return { ok: false, reason: "no events of interest" };
@@ -333,7 +334,7 @@
         // d Lambda part over t_k <= T_q (still at risk)
         eta -= ez * (z * pA[kle] - pAE[kle]);
         // competing subjects stay in the risk set after T_q with weight G(t_k-)/G(T_q-)
-        if (D[q] === 2) {
+        if (D[q] >= 2) {
           var sumAGzE = z * sR[kk] - (sQ[kk]);                                                        // sum a G (z - E) over t_k > T_q
           eta -= ez * sumAGzE / Gm[g];
         }
@@ -384,8 +385,11 @@
       res.cs = { ok: false, reason: sep }; res.sd = { ok: false, reason: sep };
     } else {
       var cx = coxCS(st), fg = fineGray(st);
-      res.cs = cx.ok ? { ok: true, yi: cx.coef, vi: cx.se * cx.se, se: cx.se } : cx;
-      res.sd = fg.ok ? { ok: true, yi: fg.coef, vi: fg.se * fg.se, se: fg.se } : fg;
+      var eff = function (m) {
+        if (!m.ok) return m;
+        return m.se * m.se > 0 ? { ok: true, yi: m.coef, vi: m.se * m.se, se: m.se } : { ok: false, reason: "zero variance (the standard error is 0)" };
+      };
+      res.cs = eff(cx); res.sd = eff(fg);
     }
     return res;
   }
@@ -395,6 +399,8 @@
     opts = opts || {};
     var k = yi.length;
     if (k < 1) return { ok: false, reason: "no study can contribute to this estimand", k: 0 };
+    for (var c = 0; c < k; c++) if (!isFinite(yi[c]) || !(vi[c] > 0) || !isFinite(vi[c]) || !isFinite(1 / vi[c]))
+      return { ok: false, reason: "study " + (labels && labels[c] != null ? labels[c] : c + 1) + ": the estimate and its variance must be finite, and the variance above 0", k: k };
     var w = vi.map(function (v) { return 1 / v; }), sw = 0, swy = 0;
     for (var i = 0; i < k; i++) { sw += w[i]; swy += w[i] * yi[i]; }
     var fe = { mu: swy / sw, se: Math.sqrt(1 / sw) };
@@ -410,29 +416,36 @@
         for (j = 0; j < k; j++) { var e = yi[j] - m; r1 += ww[j] * e * e; r2 += ww[j] * ww[j] * e * e; }
         return { ll: -0.5 * (sl + Math.log(s1) + r1), score: 0.5 * (r2 - (s1 - s2 / s1)), info: 0.5 * (s2 - 2 * s3 / s1 + (s2 * s2) / (s1 * s1)) };
       };
-      // Score at 0 <= 0: boundary. Otherwise bracket a sign change of the score and solve with Fisher steps kept
-      // inside the bracket (bisection when a step leaves it), so the iteration cannot cycle.
-      var cur = stat(0), conv = false;
-      if (!(cur.score > 0)) conv = true;
-      else {
-        var lo = 0, hi = Math.max(cur.score / cur.info, 1e-8), sh = stat(hi), g = 0;
-        while (sh.score > 0 && g < 200) { lo = hi; hi *= 2; sh = stat(hi); g++; }
-        if (sh.score > 0) return { ok: false, reason: "REML estimation of tau2 did not converge (no upper bracket)", k: k };
-        tau2 = 0.5 * (lo + hi);
-        for (var it = 0; it < 500; it++) {
-          cur = stat(tau2);
-          if (cur.score === 0) { conv = true; break; }
-          if (cur.score > 0) lo = tau2; else hi = tau2;
-          var nt = tau2 + cur.score / cur.info;
-          if (!(nt > lo && nt < hi)) nt = 0.5 * (lo + hi);
-          var moved = Math.abs(nt - tau2);
-          tau2 = nt;
-          if (moved < 1e-13 * Math.max(1e-8, tau2) || hi - lo < 1e-13 * Math.max(1e-8, tau2)) { cur = stat(tau2); conv = true; break; }
-        }
+// The restricted likelihood can have several maxima (Codex #790: 0 was returned with a higher one inside). The
+      // score is scanned from 0 to past its last sign change; each + to - crossing is a maximum, solved by Fisher
+      // steps kept inside the bracket; the maximum with the highest likelihood is used (0 when the score there <= 0).
+      var ymin = Math.min.apply(null, yi), ymax = Math.max.apply(null, yi), top = k / (k - 1) * (ymax - ymin) * (ymax - ymin) + Math.max.apply(null, vi);
+      var ts = [0], t0 = 1e-3 * Math.min.apply(null, vi), ratio = Math.pow(Math.max(2, 2 * top / t0), 1 / 400);
+      for (var u = 0; u <= 400; u++) ts.push(t0 * Math.pow(ratio, u));
+      var sc = ts.map(function (t) { return stat(t).score; }), best = !(sc[0] > 0) ? { t: 0, ll: stat(0).ll } : null;
+      for (u = 0; u < ts.length && sc[u] > 0; u++) if (u === ts.length - 1) {
+        // every scanned score is positive: the maximum lies beyond the scan
+        var hi0 = ts[u] * 2, g0 = 0; while (stat(hi0).score > 0 && g0++ < 200) hi0 *= 2;
+        ts.push(hi0); sc.push(stat(hi0).score); break;
       }
-      // converged means a stationary point inside, or a non-positive score at the boundary
-      if (!conv || (tau2 > 0 && !(Math.abs(cur.score) / Math.sqrt(cur.info) < 1e-6)))
-        return { ok: false, reason: "REML estimation of tau2 did not converge", k: k };
+      for (u = 0; u + 1 < ts.length; u++) {
+        if (!(sc[u] > 0 && sc[u + 1] <= 0)) continue;
+        var lo = ts[u], hi = ts[u + 1], t1 = 0.5 * (lo + hi), cur = null, conv = false;
+        for (var it = 0; it < 500; it++) {
+          cur = stat(t1);
+          if (cur.score === 0) { conv = true; break; }
+          if (cur.score > 0) lo = t1; else hi = t1;
+          var nt = t1 + cur.score / cur.info;
+          if (!(nt > lo && nt < hi)) nt = 0.5 * (lo + hi);
+          var moved = Math.abs(nt - t1);
+          t1 = nt;
+          if (moved < 1e-13 * Math.max(1e-8, t1) || hi - lo < 1e-13 * Math.max(1e-8, t1)) { cur = stat(t1); conv = true; break; }
+        }
+        if (!conv || !(Math.abs(cur.score) / Math.sqrt(cur.info) < 1e-6)) return { ok: false, reason: "REML estimation of tau2 did not converge", k: k };
+        if (!best || cur.ll > best.ll) best = { t: t1, ll: cur.ll };
+      }
+      if (!best) return { ok: false, reason: "REML estimation of tau2 did not converge (no upper bracket)", k: k };
+      tau2 = best.t;
     }
     var wr = vi.map(function (v) { return 1 / (v + tau2); }), swr = 0, swry = 0;
     for (i = 0; i < k; i++) { swr += wr[i]; swry += wr[i] * yi[i]; }
