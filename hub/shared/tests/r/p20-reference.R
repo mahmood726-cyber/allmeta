@@ -6,12 +6,19 @@ folder <- "hub/shared/tests/r"
 input_path <- file.path(folder, "p20-input.json")
 input <- read_json(input_path, simplifyVector=FALSE)
 
+# Hash of the LF bytes, whatever line endings the checkout uses.
+lf_md5 <- function(path) {
+  t <- tempfile(); con <- file(t, "wb")
+  writeLines(readLines(path, warn=FALSE), con, useBytes=TRUE); close(con)
+  unname(tools::md5sum(t))
+}
+
 provenance <- function(script, packages) list(
   R=R.version.string,
   packages=setNames(lapply(packages, function(p) as.character(packageVersion(p))), packages),
   script=script,
-  script_md5=unname(tools::md5sum(file.path(folder, script))),
-  input="p20-input.json", input_md5=unname(tools::md5sum(input_path)),
+  script_md5=lf_md5(file.path(folder, script)),
+  input="p20-input.json", input_md5=lf_md5(input_path),
   tolerance=1e-6, ci="95% normal/Wald; ratio SE on log scale",
   disclosure="Synthetic software tests; no pooled fit, tau2 or prediction interval")
 
@@ -80,6 +87,11 @@ row <- function(scale, yi, vi, ratio=FALSE) {
   if (ratio) ci <- exp(ci)
   list(scale=scale, point=pt, se=se, lo=ci[1], hi=ci[2])
 }
+# Raw MD from a standardized one: the page documents the pooled-variance (equal group variances) SE.
+md_row <- function(md, sd, n1, n2) {
+  r <- escalc(measure="MD", m1i=md, m2i=0, sd1i=sd, sd2i=sd, n1i=n1, n2i=n2, vtype="HO")
+  row("MD", as.numeric(r$yi), as.numeric(r$vi))
+}
 delta_row <- function(scale, yi, vi, fun, ratio=FALSE) {
   r <- conv.delta(yi, vi, transf=fun)
   row(scale, as.numeric(r$yi), as.numeric(r$vi), ratio)
@@ -95,12 +107,12 @@ conversions <- lapply(input$convert, function(c) {
   if (c$type == "OR") {
     add(delta_row("RR", log(e), v, function(x) log(transf.lnortorr(x, pc=p)), TRUE))
     add(row("RD", transf.lnortord(log(e), pc=p), NULL))
-    add(delta_row("SMD (Cox)", log(e), v, transf.lnortod.logis))
+    add(delta_row("SMD (logit method)", log(e), v, transf.lnortod.logis))
   } else if (c$type == "RR") {
     log_or <- function(x) qlogis(exp(x)*p)-qlogis(p)
     add(delta_row("OR", log(e), v, log_or, TRUE))
     add(row("RD", exp(log(e))*p-p, NULL))
-    add(delta_row("SMD (Cox via OR)", log(e), v, function(x) transf.lnortod.logis(log_or(x))))
+    add(delta_row("SMD (logit method via OR)", log(e), v, function(x) transf.lnortod.logis(log_or(x))))
   } else if (c$type == "RD") {
     add(row("RD", e, v))
     add(row("RR (implied)", log((p+e)/p), NULL, TRUE))
@@ -110,16 +122,16 @@ conversions <- lapply(input$convert, function(c) {
     if (c$kind == "g") {
       add(row("SMD (Hedges' g)", e, v))
       add(delta_row("SMD (Cohen's d, recovered)", e, v, function(x) x/J))
-      add(delta_row("MD", e, v, function(x) transf.dtomd(x/J, targs=sd)))
+      add(md_row(transf.dtomd(e/J, targs=sd), sd, c$n1, c$n2))
     } else {
       add(row("SMD (Cohen's d)", e, v))
       add(delta_row("SMD (Hedges' g)", e, v, function(x) x*J))
-      add(delta_row("MD", e, v, function(x) transf.dtomd(x, targs=sd)))
+      add(md_row(transf.dtomd(e, targs=sd), sd, c$n1, c$n2))
     }
-    add(delta_row("OR (Cox approximation)", e, v, transf.dtolnor.logis, TRUE))
+    add(delta_row("OR (logit approximation)", e, v, transf.dtolnor.logis, TRUE))
   } else if (c$type == "MD") {
     add(row("MD", e, v))
-    add(delta_row("SMD", e, v, function(x) x/sd))
+    add(delta_row("SMD (Cohen's d, uncorrected)", e, v, function(x) x/sd))
   }
   list(id=c$id, input=c, expected=rows)
 })
@@ -127,7 +139,7 @@ reference <- list(provenance=provenance("p20-reference.R", c("metafor", "jsonlit
   methods=list(smd="escalc(SMD, correct=TRUE/FALSE, vtype=LS); summary.escalc(level=95); cmicalc(exact)",
                wald="conv.wald(transf=log or identity); stats::qnorm",
                conversions="conv.delta; transf.lnortorr/lnortord/lnortod.logis/dtolnor.logis/dtomd; stats::qlogis/qnorm",
-               assumptions="Fixed p0 and SD; supplied d/g SE is transformed, not recomputed as a fresh escalc variance"),
+               assumptions="Fixed p0 and SD; supplied d/g SE is transformed, except the MD SE: escalc(MD, vtype=HO) from sd, n1 and n2"),
   means=means, t=lapply(input$t, stat_case), f=lapply(input$f, stat_case, is_f=TRUE),
   wald=wald, convert=conversions)
 record(reference, "p20-reference.json")

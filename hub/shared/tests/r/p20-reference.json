@@ -7,7 +7,7 @@
       "numDeriv": "2016.8.1.1"
     },
     "script": "p20-reference.R",
-    "script_md5": "a9652589106735321503998adfe30e69",
+    "script_md5": "0057acadbbc1e37761d59dafab0d0b23",
     "input": "p20-input.json",
     "input_md5": "5c6739dc9f47d441bc202a12372a4ab7",
     "tolerance": 1e-06,
@@ -18,7 +18,7 @@
     "smd": "escalc(SMD, correct=TRUE/FALSE, vtype=LS); summary.escalc(level=95); cmicalc(exact)",
     "wald": "conv.wald(transf=log or identity); stats::qnorm",
     "conversions": "conv.delta; transf.lnortorr/lnortord/lnortod.logis/dtolnor.logis/dtomd; stats::qlogis/qnorm",
-    "assumptions": "Fixed p0 and SD; supplied d/g SE is transformed, not recomputed as a fresh escalc variance"
+    "assumptions": "Fixed p0 and SD; supplied d/g SE is transformed, except the MD SE: escalc(MD, vtype=HO) from sd, n1 and n2"
   },
   "means": [
     {
@@ -664,7 +664,7 @@
           "hi": null
         },
         {
-          "scale": "SMD (Cox)",
+          "scale": "SMD (logit method)",
           "point": -0.158607439237492,
           "se": 0.0661594674507788,
           "lo": -0.288277612677369,
@@ -711,7 +711,7 @@
           "hi": null
         },
         {
-          "scale": "SMD (Cox)",
+          "scale": "SMD (logit method)",
           "point": 0.605696699608196,
           "se": 0.165398668625088,
           "lo": 0.281521266012148,
@@ -758,7 +758,7 @@
           "hi": null
         },
         {
-          "scale": "SMD (Cox)",
+          "scale": "SMD (logit method)",
           "point": 0,
           "se": 0.0551328895421792,
           "lo": -0.108058477866296,
@@ -805,7 +805,7 @@
           "hi": null
         },
         {
-          "scale": "SMD (Cox via OR)",
+          "scale": "SMD (logit method via OR)",
           "point": -0.368866392928391,
           "se": 0.134470462297544,
           "lo": -0.632423656016029,
@@ -852,7 +852,7 @@
           "hi": null
         },
         {
-          "scale": "SMD (Cox via OR)",
+          "scale": "SMD (logit method via OR)",
           "point": 0.605696699608196,
           "se": 0.110265779084089,
           "lo": 0.389579743876132,
@@ -899,7 +899,7 @@
           "hi": null
         },
         {
-          "scale": "SMD (Cox via OR)",
+          "scale": "SMD (logit method via OR)",
           "point": 0,
           "se": 0.0689161119271928,
           "lo": -0.135073097331829,
@@ -1036,12 +1036,12 @@
         {
           "scale": "MD",
           "point": 1.75,
-          "se": 0.999999999996541,
-          "lo": -0.209963984533274,
-          "hi": 3.70996398453327
+          "se": 2.28217732293819,
+          "lo": -2.72298535929289,
+          "hi": 6.22298535929289
         },
         {
-          "scale": "OR (Cox approximation)",
+          "scale": "OR (logit approximation)",
           "point": 3.55964049410959,
           "se": 0.725519745697005,
           "lo": 0.858702270945807,
@@ -1079,12 +1079,12 @@
         {
           "scale": "MD",
           "point": -0.587133698684298,
-          "se": 0.391422465791461,
-          "lo": -1.35430763437542,
-          "hi": 0.180040237006828
+          "se": 1.24150446367838,
+          "lo": -3.02043773413963,
+          "hi": 1.84617033677103
         },
         {
-          "scale": "OR (Cox approximation)",
+          "scale": "OR (logit approximation)",
           "point": 0.580340772448723,
           "se": 0.362759872853679,
           "lo": 0.285037053438387,
@@ -1122,12 +1122,12 @@
         {
           "scale": "MD",
           "point": 0,
-          "se": 0.406388662928062,
-          "lo": -0.796507143064389,
-          "hi": 0.796507143064389
+          "se": 0.577350269189626,
+          "lo": -1.13158573407617,
+          "hi": 1.13158573407617
         },
         {
-          "scale": "OR (Cox approximation)",
+          "scale": "OR (logit approximation)",
           "point": 1,
           "se": 0.362759872846844,
           "lo": 0.491154623238868,
@@ -1153,7 +1153,7 @@
           "hi": -1.12802521082196
         },
         {
-          "scale": "SMD",
+          "scale": "SMD (Cohen's d, uncorrected)",
           "point": -0.833333333333333,
           "se": 0.23333333333571,
           "lo": -1.290658263064,
@@ -1179,7 +1179,7 @@
           "hi": 1.37197478917804
         },
         {
-          "scale": "SMD",
+          "scale": "SMD (Cohen's d, uncorrected)",
           "point": 0,
           "se": 0.233333333333333,
           "lo": -0.457324929726012,

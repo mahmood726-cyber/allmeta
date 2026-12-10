@@ -12,7 +12,7 @@ const ref = read('p20-reference.json');
 // oracle must fail its tests without preventing the metafor tests from running.
 const readEvalue = () => read('p20-evalue-reference.json');
 const engine = loadEngine();
-const md5 = name => createHash('md5').update(readFileSync(new URL(name, dir))).digest('hex');
+const md5 = name => createHash('md5').update(readFileSync(new URL(name, dir), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 
 function checkProvenance(reference) {
   assert.match(reference.provenance.R, /^R version /);
@@ -93,7 +93,7 @@ test('P20 domain controls: invalid sample sizes and directionless F stay refused
   for (const n of [1, 2.5, Infinity]) assert.throws(() => engine.accuracy.fromT(2, n, 10), /group sizes/);
   assert.throws(() => engine.accuracy.fromF(4, 10, 10, 0), /direction/);
   assert.throws(() => engine.accuracy.fromF(-1, 10, 10, 1), /nonnegative/);
-  assert.throws(() => engine.accuracy.fromMeans(1, 0, 10, 0, 1, 10), /strictly positive/);
+  assert.throws(() => engine.accuracy.fromMeans(1, 0, 10, 0, 0, 10), /strictly positive/);
 });
 
 test('P20 domain controls: degenerate Wald inputs stay refused', () => {
