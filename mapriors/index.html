@@ -3392,7 +3392,9 @@ function remlPoolForConflict(yi, vi) {
   if (k > 1) {
     const hi = 100 * ((Math.max(...yi) - Math.min(...yi)) ** 2 + Math.max(...vi));
     if (hi > 0 && Number.isFinite(hi)) {
-      const N = 2000, g = j => hi * Math.pow(10, -12 + 12 * j / (N - 1));
+      // The grid starts below the smallest sampling variance, so one enormous variance cannot lift it past the maximum.
+      const span = Math.max(12, Math.ceil(Math.log10(hi / Math.min(...vi))) + 8);
+      const N = Math.max(2000, 100 * span), g = j => hi * Math.pow(10, -span + span * j / (N - 1));
       let best = -1, bestLL = ll(0);
       for (let j = 0; j < N; j++) { const L = ll(g(j)); if (L > bestLL) { bestLL = L; best = j; } }
       if (best >= 0) {

@@ -66,6 +66,10 @@ const CASES = [
   // (page z = 4.00 for study 5; metafor rstudent z = -0.62).
   ['H9 continuous, bimodal REML likelihood (boundary local maximum)', 'continuous',
     [[0, 1, 100], [0, 1, 100], [10, 10, 10], [10, 10, 10], [0.5, 1, 100]]],
+  // Codex review of #835: one study with an enormous variance lifted the start of the tau^2 grid past the maximum
+  // (page named S4 with z = 2.86; with the maximum at tau^2 = 0.00035 its z is 1.35, so nothing is named).
+  ['H10 continuous, one study with an enormous variance', 'continuous',
+    [[0, 0.1, 100], [0.03, 0.1, 100], [0, 1e7, 100], [0.05, 0.1, 100]]],
 ];
 function pageRun(type, rows) {
   const a = load({ endpointType: type, engineMode: 'quick', wSlider: '20', confLevel: '0.95' });
@@ -88,6 +92,7 @@ const rCode = ['suppressPackageStartupMessages(library(metafor))',
   '  ll <- function(t) { w <- 1/(v+t); mu <- sum(w*y)/sum(w); -0.5*sum(log(v+t)) - 0.5*log(sum(w)) - 0.5*sum(w*(y-mu)^2) }',
   '  t2 <- 0',
   '  if (length(y) > 1) { hi <- 100 * (diff(range(y))^2 + max(v)); g <- c(0, hi * 10^seq(-12, 0, length.out = 2000))',
+  '    g <- unique(sort(c(g, min(v) * 10^seq(-8, 4, length.out = 2000))))',
   '    j <- which.max(sapply(g, ll)); t2 <- optimize(ll, c(g[max(1, j-1)], g[min(length(g), j+1)]), maximum = TRUE, tol = 1e-14)$maximum',
   '    if (ll(0) >= ll(t2)) t2 <- 0 }',
   '  w <- 1/(v+t2); mu <- sum(w*y)/sum(w)',
