@@ -823,7 +823,7 @@ class MicrosimulationEngine {
         results.summary = {
             mean_incremental_costs: meanIncCost,
             mean_incremental_qalys: meanIncQaly,
-            mean_icer: meanIncQaly !== 0 ? meanIncCost / meanIncQaly : Infinity,
+            mean_icer: meanIncQaly !== 0 ? meanIncCost / meanIncQaly : null,   // no ICER when mean dE is 0, as PSA
             prob_ce: probCE,
             wtp_thresholds: wtpThresholds,
             primary_wtp: primaryWtp,

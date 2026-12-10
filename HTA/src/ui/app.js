@@ -125,9 +125,11 @@ class HTAApp {
             'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
             const node = document.getElementById(id); if (node) node.textContent = '-';
         }
-        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body']) {
+        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body',
+            'result-icer-quadrant', 'psa-icer-quadrant']) {
             const node = document.getElementById(id); if (node) node.textContent = '';
         }
+        const icerUnit = document.getElementById('result-icer-unit'); if (icerUnit) icerUnit.textContent = 'per QALY gained';
         for (const id of ['evpi-results', 'convergence-panel']) {
             const node = document.getElementById(id); if (node) node.style.display = 'none';
         }
@@ -716,6 +718,36 @@ class HTAApp {
         }
     }
 
+    /** Quadrant label and decision under an ICER card (SW reverses the rule); comparison = {incremental_costs, incremental_qalys}. */
+    showIcerQuadrant(id, comparison, wtp, unitId) {
+        const q = comparison ? HTAOutputFormat.icerQuadrant(comparison.incremental_costs, comparison.incremental_qalys, wtp, this.currencyCode())
+            : { text: '', unit: 'per QALY gained' };
+        const el = document.getElementById(id);
+        if (el) el.textContent = q.text;
+        const unit = unitId && document.getElementById(unitId);
+        if (unit) unit.textContent = q.unit;
+        return q;
+    }
+
+    /**
+     * PSA quadrant caption. The quadrant, the threshold rule and the decision all refer to the mean increments,
+     * so the caption states their ratio (the ICER the rule is applied to); the Mean ICER card is a mean of
+     * per-draw ICERs and can sit on the other side of the threshold.
+     */
+    psaQuadrantText(s, wtp) {
+        const cur = this.currencyCode();
+        const dC = s?.mean_incremental_costs, dE = s?.mean_incremental_qalys;
+        const q = HTAOutputFormat.icerQuadrant(dC, dE, wtp, cur);
+        if (!q.text) return '';
+        let text = q.text.replace(/^(\w+) quadrant:/, '$1 quadrant (mean increments):');
+        if (q.quadrant === 'NE' || q.quadrant === 'SW') {
+            const ratio = `${cur} ${Math.round(Math.abs(dC / dE)).toLocaleString()} ${q.unit}`;
+            text = text.replace(/(threshold\.)/, `$1 ICER of the ratio of the mean increments: ${ratio}` +
+                ' (the Mean ICER card averages per-draw ICERs and is not the value compared with the threshold).');
+        }
+        return text;
+    }
+
     currencyCode() {
         return HTAOutputFormat.currencyCode(this.project?.settings);
     }
@@ -744,6 +776,9 @@ class HTAApp {
         document.getElementById('result-costs-comp').textContent = `${this.currencyCode()} ${Math.round(compResults?.total_costs || 0).toLocaleString()}`;
         document.getElementById('result-qalys-int').textContent = (intResults?.total_qalys || 0).toFixed(3);
         document.getElementById('result-qalys-comp').textContent = (compResults?.total_qalys || 0).toFixed(3);
+
+        // ICER quadrant and decision (the ICER cell below stays a bare number for the R check)
+        this.showIcerQuadrant('result-icer-quadrant', r.incremental?.comparisons?.[0], r.primary_wtp, 'result-icer-unit');
 
         // ICER
         if (r.incremental && r.incremental.comparisons.length > 0) {
@@ -917,6 +952,9 @@ class HTAApp {
         document.getElementById('psa-prob-ce-label').textContent = 'Probability CE at ' + r.primary_wtp + ' ' + this.currencyCode() + '/QALY';
         document.getElementById('psa-prob-ce').textContent =
             HTAOutputFormat.hasSummaryValue(s.prob_ce?.[r.primary_wtp]) ? `${(s.prob_ce[r.primary_wtp] * 100).toFixed(1)}%` : '-';
+
+        const pqEl = document.getElementById('psa-icer-quadrant');
+        if (pqEl) pqEl.textContent = this.psaQuadrantText(s, r.primary_wtp);
 
         this.renderCEPlane();
         this.renderCEAC();
@@ -1420,6 +1458,7 @@ Incremental Analysis:
   Incremental Costs: ${this.currencyCode()} ${comp.incremental_costs?.toFixed(2) || '-'}
   Incremental QALYs: ${comp.incremental_qalys?.toFixed(4) || '-'}
   ICER: ${typeof comp.icer === 'number' ? `${this.currencyCode()} ${comp.icer.toFixed(2)}` : comp.icer || '-'}
+  Quadrant: ${HTAOutputFormat.icerQuadrant(comp.incremental_costs, comp.incremental_qalys, r.primary_wtp, this.currencyCode()).text || '-'}
 `;
             }
         } else {
@@ -1452,6 +1491,8 @@ PSA Results:
 Cost-Effectiveness Probabilities:
   P(CE) at ${this.currencyCode()} 20,000/QALY: ${s.prob_ce_20k ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
   P(CE) at ${this.currencyCode()} 30,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_30k) ? (s.prob_ce_30k * 100).toFixed(1) + '%' : '-'}
+`;
+            report += `  Quadrant (mean increments): ${this.psaQuadrantText(s, psa.primary_wtp).replace(' quadrant (mean increments):', ' quadrant:') || '-'}
 `;
             if (psa.convergence) {
                 report += `
