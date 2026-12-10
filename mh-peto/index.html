@@ -659,6 +659,23 @@ StudyE, 4, 600, 10, 600</textarea>
       _axisState = {};
     }
 
+    // The corpus replay switches measures, which resets these controls: it saves them first and puts them back.
+    function axisInputs() { return Array.prototype.slice.call(document.getElementById('alm-axis-mount').querySelectorAll('input')); }
+    function saveAxis() {
+      return { measure: _axisMeasure, state: _axisState, inputs: axisInputs().map(function (e) { return [e.value, e.checked, !!e.disabled]; }) };
+    }
+    function restoreAxis(saved) {
+      _syncingAxis = true;
+      try {
+        axisInputs().forEach(function (e, i) {
+          if (!saved.inputs[i]) return;
+          e.value = saved.inputs[i][0]; e.checked = saved.inputs[i][1]; e.disabled = saved.inputs[i][2];
+          e.dispatchEvent(new Event('change'));
+        });
+      } finally { _syncingAxis = false; }
+      _axisMeasure = saved.measure; _axisState = saved.state;
+    }
+
     // ---- results storage for export ----
     var _lastResults = null;
 
@@ -1224,7 +1241,7 @@ StudyE, 4, 600, 10, 600</textarea>
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }};
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }, saveAxis: saveAxis, restoreAxis: restoreAxis};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };

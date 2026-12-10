@@ -113,6 +113,7 @@ function harness(measure = 'OR', restored = null) {
     select(value) { get('measure').value = value; get('measure').dispatch('change'); },
     rerun() { get('btn-run').dispatch('click'); },
     restore(value) { undo.restore({ src: source, measure: value }); },
+    axis: window.__mhValidation,
     example() { get('btn-example').dispatch('click'); },
   };
 }
@@ -294,3 +295,36 @@ for (const measure of ['OR', 'RR']) {
     assert.equal(harness(measure).input('log').disabled, false);
   });
 }
+
+// Codex on 95f03389: the corpus replay switches measures, which resets the axis controls; it must put them back.
+test('a corpus replay gives the axis bounds and scale back', () => {
+  const h = harness('OR');
+  h.edit('min', 0.25); h.edit('max', 4); h.edit('log', false);
+  const before = h.svg, saved = h.axis.saveAxis();
+  h.select('RD'); h.select('RR'); h.select('OR');
+  assert.equal(h.input('min').value, '');
+  h.axis.restoreAxis(saved);
+  assert.deepEqual([h.input('min').value, h.input('max').value, h.input('log').checked], ['0.25', '4', false]);
+  h.rerun();
+  assert.equal(h.svg, before, 'Run draws the same forest as before the replay');
+  h.edit('max', 5); // the shared widget's own state was restored too
+  assertScale(h, 'OR', false);
+  const fresh = harness('OR');
+  fresh.edit('min', 0.25); fresh.edit('max', 5); fresh.edit('log', false);
+  assert.equal(h.svg, fresh.svg);
+});
+test('a replay that ends on another measure still restores the saved measure and its controls', () => {
+  const h = harness('OR');
+  h.edit('min', 0.25);
+  const saved = h.axis.saveAxis();
+  h.select('RD');
+  h.axis.restoreAxis(saved);
+  assert.equal(h.input('min').value, '0.25');
+  assert.equal(h.input('log').disabled, false);
+  assert.equal(h.input('log').checked, true);
+});
+test('the corpus adapter saves and restores the axis controls around its run', () => {
+  const adapter = readFileSync(new URL('mh-peto/validate/adapter.js', root), 'utf8');
+  const save = adapter.indexOf('.saveAxis()'), back = adapter.indexOf('.restoreAxis(original.axis)');
+  assert.ok(save > 0 && back > adapter.indexOf('sel.value=original.measure') && save < adapter.indexOf('try {', save));
+});
