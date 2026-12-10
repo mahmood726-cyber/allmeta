@@ -101,7 +101,7 @@ Trial 5, -0.38, 0.022</textarea>
 </main>
 
   <footer>
-    Engine: <code>shared/bma-tau.js</code> — Simpson-rule marginalisation over a τ² grid + Laplace approximation for μ given τ². Default model panel: half-normal SD ∈ {0.5, 1.0}, half-Cauchy scale ∈ {0.5, 1.0}, inverse-gamma(0.1, 0.1), uniform(0, 5). 95 % CrI uses the law of total variance across the mixture.
+    Engine: <code>shared/bma-tau.js</code> — the likelihood of τ with μ integrated out exactly (flat prior on μ), integrated over τ by composite Gauss–Legendre on log τ. Default model panel: half-normal SD ∈ {0.5, 1.0}, half-Cauchy scale ∈ {0.5, 1.0}, inverse-gamma(0.1, 0.1) on τ², uniform(0, 5) on τ. 95 % CrI = 2.5 % and 97.5 % quantiles of the averaged posterior; an SE shown as “—” does not exist (posterior variance infinite, e.g. k = 2 with a half-Cauchy or inverse-gamma prior).
   </footer>
 
   <script>
@@ -128,10 +128,13 @@ Trial 5, -0.38, 0.022</textarea>
       return out;
     }
 
+    var _rcheck = null;
+    window.__almRCheckInputs = function () { return _rcheck; };
+
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     function run() {
-      window.__almLastBMA = function () { return null; };
+      window.__almLastBMA = function () { return null; }; _rcheck = null;
       var rows = parse(document.getElementById("src").value);
       if (rows.length < 2) {
         document.getElementById("summary-card").innerHTML =
@@ -169,9 +172,22 @@ Trial 5, -0.38, 0.022</textarea>
       document.getElementById("per-model").innerHTML = html;
 
       window.__almLastBMA = function () { return result; };
+      // What the R check (r-check.js) recomputes: the rows analysed and the displayed result.
+      _rcheck = { rows: rows.map(function (r) { return { label: r.label, yi: r.yi, vi: r.vi }; }), page: result };
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
+
+    // What Continue-with hands the next app (incl. the WebR validator): the studies on
+    // screen, and only when run() would analyse them (k < 2 or a failed BMA fit are
+    // refused there). Pure: no page state changes. [] -> the validator is not opened
+    // on an earlier session's shared bus.
+    window.__almValidatorStudies = function () {
+      // The rows the displayed result analysed (lane pa8): re-parsing the textarea sent unrun edits
+      // ("Run BMA" not pressed) while the page still showed the earlier result.
+      if (!_rcheck) return [];
+      return _rcheck.rows.map(function (r) { return { label: r.label, est: r.yi, se: Math.sqrt(r.vi) }; });
+    };
 
     // Bus interop: load studies via MaStudies.
     document.getElementById("btn-bus-load").addEventListener("click", function () {
@@ -209,6 +225,8 @@ Trial 5, -0.38, 0.022</textarea>
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
+<script src="../shared/webr-runner.js"></script>
+<script src="r-check.js"></script>
 
 <script>
 (function () {
@@ -221,6 +239,8 @@ Trial 5, -0.38, 0.022</textarea>
       AlmFlow.attachContinueBar({
         container: "#alm-flow-mount",
         suggestions: ["forest-plot", "heterogeneity", "bayesian-ma", "cross-design", "webr-validator"],
+        // The studies on screen, never an earlier session's bus ([] when the page refuses).
+        getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
       });
     }
   });

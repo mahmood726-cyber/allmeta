@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const api=require('../parity-b4.js'),ref=require('./fixtures/parity-b4-reference.json');
+// Closed form: |app - R| / max(1, |R|) <= 1e-6.
+test('F089 netmeta oracle',()=>{let max=0;function check(a,b,label){if(b===null){assert.equal(a,null,label);return;}assert.equal(typeof a,'number');const d=Math.abs(a-b)/Math.max(1,Math.abs(b));max=Math.max(max,d);assert.ok(d<=1e-6,label+': '+d);}for(const c of ref.cases){const a=api.tdist(c.rows);assert.equal(a.df,c.df);assert.equal(a.distribution,c.df>0?'t-dist':'classic');for(const k of ['TE','seTE','lower','upper'])for(let i=0;i<c.labels.length;i++)for(let j=0;j<c.labels.length;j++)if(i!==j)check(a[k][i][j],c.tdist[k][i][j],c.id+' '+k);}console.log('F089 max relative difference',max);});
