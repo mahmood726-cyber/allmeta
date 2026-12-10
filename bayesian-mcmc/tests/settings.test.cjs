@@ -77,3 +77,12 @@ test('whole numbers written as 1000.0, 500.0, 2.0 or 1e3 run with those values',
     assert.match(h.el('status').textContent, /Done/);
   }
 });
+
+// Codex review of #836: judged on the digits typed, so a fraction too small for a double is still refused.
+test('a fraction that a double rounds away is refused', async () => {
+  const h=await load();
+  await refused(h, {...OK, iter:'1000.00000000000001'}, ['Iterations']);
+  await refused(h, {...OK, burn:'499.99999999999999'}, ['Burn-in']);
+  await refused(h, {...OK, chains:'1.0000000000000001'}, ['Chains']);
+  await refused(h, {...OK, iter:'10000000000000000001e-16'}, ['Iterations']);
+});

@@ -265,6 +265,9 @@
     function readSettings() {
       const whole = id => { const v = document.getElementById(id).value; const t = String(v == null ? "" : v).trim();
         if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(t)) return NaN;
+        // Judged on the digits: Number("1000.00000000000001") is 1000, so a check after conversion would pass it.
+        const p = /^[+-]?(\d*)\.?(\d*)(?:e(.+))?$/i.exec(t), scale = Number(p[3] || 0) - p[2].length;
+        if (scale < 0 && /[1-9]/.test((p[1] + p[2]).slice(scale))) return NaN;
         const n = Number(t); return Number.isSafeInteger(n) ? n : NaN; };
       const iter = whole("iter"), burn = whole("burn"), chains = whole("chains");
       let error = "";
