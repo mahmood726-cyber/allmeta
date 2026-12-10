@@ -63,3 +63,16 @@ test('a 6000-parameter acyclic chain validates without a stack overflow', () => 
   assert.equal(a.cycles.length, 1);
   assert.equal(a.cycles[0].length, 20002);
 });
+// Codex review of #846: an expression that every strategy overrides is never evaluated, so it cannot be a cycle.
+test('a self-reference that every strategy overrides is not flagged; one left in a strategy is', () => {
+  const {HTAValidator} = harness();
+  const e005 = p => new HTAValidator()._validateProjectObject(p).errors.filter(x => x.code === 'E005').length;
+  const p = JSON.parse(JSON.stringify(base));
+  p.parameters.c_alive.value = 'c_alive + 1';
+  p.strategies = {base: {label: 'Base', is_comparator: true, parameter_overrides: {c_alive: 1000}}};
+  assert.equal(e005(p), 0);
+  p.strategies.other = {label: 'Other', parameter_overrides: {}};
+  assert.equal(e005(p), 1, 'the second strategy evaluates it');
+  p.strategies.other.parameter_overrides = {c_alive: 'c_alive + 1'};
+  assert.equal(e005(p), 1, 'a cycle in the override expressions');
+});

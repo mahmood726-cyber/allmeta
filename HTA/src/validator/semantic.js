@@ -374,13 +374,26 @@ class SemanticValidator {
             const v = param && typeof param === 'object' ? param.value : param;
             if (typeof v === 'string' && ExpressionParser.validate(v).valid) paramExpressions[id] = v;
         }
-        if (Object.keys(paramExpressions).length > 0) {
-            const analysis = ExpressionParser.analyzeDependencies(paramExpressions);
+        {
+            // Only expressions the engine evaluates count: for each strategy, the base expressions it does not override,
+            // then its own override expressions (MarkovEngine.buildContext resolves them in those two steps).
+            const strategies = Object.values(this.project.strategies || {});
+            const cycles = new Map();
+            for (const s of strategies.length ? strategies : [{}]) {
+                const overrides = (s && s.parameter_overrides) || {}, own = {}, theirs = {};
+                for (const [id, v] of Object.entries(paramExpressions)) if (!(id in overrides)) own[id] = v;
+                for (const [id, v] of Object.entries(overrides)) {
+                    if (typeof v === 'string' && ExpressionParser.validate(v).valid) theirs[id] = v;
+                }
+                for (const set of [own, theirs]) {
+                    for (const c of ExpressionParser.analyzeDependencies(set).cycles || []) cycles.set(c.join(' → '), c);
+                }
+            }
             // The engine seeds cycle, time and age into the context before any parameter and keeps a cyclic
             // expression whose name already has a value there (age = age + 1 reads the built-in age), so only
             // the other members of a cycle are unresolved (the engine sets those to 0). Report those.
             const seeded = new Set(['cycle', 'time', 'age']);
-            for (const cycle of analysis.cycles || []) {
+            for (const cycle of cycles.values()) {
                 const unresolved = [...new Set(cycle)].filter(n => !seeded.has(n));
                 if (!unresolved.length) continue;
                 this.addIssue(
