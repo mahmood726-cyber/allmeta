@@ -67,3 +67,12 @@ test('without the study header the rows are read as on the main panel, with a wa
   await expect(page.locator('#cma-status')).toContainText('five fields but no header line');
   await expect(page.locator('#cma-comp-body tr')).toHaveCount(0);
 });
+
+// Codex #868 (edge case): a half-typed number such as "1e-" in the preset tau box reads as "" in the browser, which the
+// panel took as blank (tau estimated). It is now refused with a reason.
+test('a half-typed preset tau is refused, not read as blank', async ({ page }) => {
+  await page.locator('#tau-preset').pressSequentially('1e-');
+  await page.getByRole('button', { name: 'Fit with multi-arm studies', exact: true }).click();
+  await expect(page.locator('#cma-status')).toContainText('not a valid number');
+  await expect(page.locator('#cma-comp-body tr')).toHaveCount(0);
+});

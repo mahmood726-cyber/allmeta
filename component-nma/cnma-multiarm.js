@@ -342,7 +342,13 @@
       $('cma-status').textContent = msg || 'Not calculated for the current input.';
     }
     function options() {
-      const val = (id) => ($(id) ? String($(id).value).trim() : '');
+      // A number input holding unparsable text (e.g. half-typed "1e-") reports value "" and validity.badInput:
+      // refuse it rather than read it as blank (Codex #868).
+      const val = (id) => {
+        const el = $(id); if (!el) return '';
+        if (el.validity && el.validity.badInput) fail('The ' + (el.getAttribute('aria-label') || el.id) + ' field is not a valid number.');
+        return String(el.value).trim();
+      };
       const model = val('model') === 'common' ? 'common' : 'random';
       const level = val('level') === '' ? 0.95 : Number(val('level'));
       if (!(Number.isFinite(level) && level > 0 && level < 1)) fail('Confidence level must be a number strictly between 0 and 1.');
