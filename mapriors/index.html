@@ -3406,6 +3406,47 @@ function updateSlider() {
 // FEATURE 3: Enhanced Prior-Data Conflict Detection
 // ============================================================
 
+// REML random-effects pool (metafor rma(method = "REML")): Fisher scoring on tau^2 from the DerSimonian-Laird start,
+// to |change| < 1e-12, at most 1000 steps. Returns mu, its variance se2 = 1 / sum(w) and tau2. One study: tau2 = 0.
+// REML pool of the given studies, with tau2 at the GLOBAL maximum of the restricted likelihood over tau2 >= 0. Plain
+// Fisher scoring from the DL start can cycle without converging (and the last iterate was used as if it had), or
+// stop at a boundary local maximum when the likelihood is bimodal. The maximum lies below sum((y - ybar)^2) / (k - 1),
+// so a 2000-point log grid on (0, 100 * (range(y)^2 + max(v))] finds its basin, golden-section search between the
+// grid neighbours of the best point refines it, and tau2 = 0 is kept when it is at least as likely.
+// Test: tests/banner_study_conflict.test.js (H8, H9).
+function remlPoolForConflict(yi, vi) {
+  const k = yi.length;
+  const pool = t2 => { const w = vi.map(v => 1 / (v + t2)), sw = w.reduce((a, b) => a + b, 0);
+    return { w, sw, mu: w.reduce((s, x, i) => s + x * yi[i], 0) / sw }; };
+  const ll = t2 => { const f = pool(t2); let s = Math.log(f.sw);
+    for (let i = 0; i < k; i++) s += Math.log(vi[i] + t2) + f.w[i] * (yi[i] - f.mu) ** 2;
+    return -0.5 * s; };
+  let tau2 = 0;
+  if (k > 1) {
+    const hi = 100 * ((Math.max(...yi) - Math.min(...yi)) ** 2 + Math.max(...vi));
+    if (hi > 0 && Number.isFinite(hi)) {
+      // The grid starts below the smallest sampling variance, so one enormous variance cannot lift it past the maximum.
+      const span = Math.max(12, Math.ceil(Math.log10(hi / Math.min(...vi))) + 8);
+      const N = Math.max(2000, 100 * span), g = j => hi * Math.pow(10, -span + span * j / (N - 1));
+      let best = -1, bestLL = ll(0);
+      for (let j = 0; j < N; j++) { const L = ll(g(j)); if (L > bestLL) { bestLL = L; best = j; } }
+      if (best >= 0) {
+        let a = best > 0 ? g(best - 1) : 0, b = best < N - 1 ? g(best + 1) : g(best);
+        const r = (Math.sqrt(5) - 1) / 2;
+        let c = b - r * (b - a), d = a + r * (b - a), fc = ll(c), fd = ll(d);
+        for (let it = 0; it < 200 && b - a > 1e-15 * Math.max(1, b); it++) {
+          if (fc >= fd) { b = d; d = c; fd = fc; c = b - r * (b - a); fc = ll(c); }
+          else { a = c; c = d; fc = fd; d = a + r * (b - a); fd = ll(d); }
+        }
+        const t = (a + b) / 2;
+        tau2 = ll(t) > ll(0) ? t : 0;
+      }
+    }
+  }
+  const f = pool(tau2);
+  return { mu: f.mu, se2: 1 / f.sw, tau2 };
+}
+
 // Auto-detect conflict when results are rendered
 function runAutoConflictDetection() {
   if (!mapResult) return;
@@ -3417,11 +3458,14 @@ function runAutoConflictDetection() {
   let maxConflict = 0;
   let conflictingStudies = [];
 
-  for (let i = 0; i < studies.length; i++) {
-    const dev = Math.abs(r.yi[i] - r.map_mu);
-    const studySE = Math.sqrt(r.vi[i]);
-    // Standardized deviation (z-score relative to MAP)
-    const zScore = dev / Math.max(0.001, r.map_se);
+  // A study is out of line with the others when its studentized deleted residual (metafor rstudent(), Viechtbauer &
+  // Cheung 2010) is beyond +/-1.96: z_i = (y_i - mu_(-i)) / sqrt(v_i + tau2_(-i) + SE(mu_(-i))^2), the REML pool of the
+  // OTHER studies. |y_i - map_mu| / map_se left out the study's own variance v_i and let the study inflate map_mu and
+  // tau: homogeneous small studies were named and a real outlier could be missed. k = 1: nothing to compare with.
+  // Test: tests/banner_study_conflict.test.js.
+  for (let i = 0; i < studies.length && r.yi.length > 1; i++) {
+    const others = remlPoolForConflict(r.yi.filter((_, j) => j !== i), r.vi.filter((_, j) => j !== i));
+    const zScore = Math.abs(r.yi[i] - others.mu) / Math.sqrt(r.vi[i] + others.tau2 + others.se2);
     const tailP = 2 * (1 - normalCDF(zScore));
     if (tailP < 0.05) {
       conflictingStudies.push({ study: studies[i].trial, z: zScore, tailP: tailP });
@@ -3451,7 +3495,7 @@ function runAutoConflictDetection() {
     lightClass = 'traffic-red';
     msg = '<span class="traffic-light traffic-red"></span> <strong>Potential prior-data conflict.</strong> ';
     if (conflictingStudies.length > 0) {
-      msg += conflictingStudies.length + ' studies show significant deviation from MAP: ';
+      msg += conflictingStudies.length + (conflictingStudies.length === 1 ? ' study is' : ' studies are') + ' out of line with the other studies (studentized deleted residual |z| > 1.96): ';
       msg += conflictingStudies.map(s => '"' + escapeHtml(s.study) + '" (z=' + s.z.toFixed(2) + ')').join(', ') + '. ';
     }
     msg += 'Cochran Q p=' + qPval.toFixed(4) + '. <strong>Recommend robust MAP with higher vague weight or power prior with low ' + String.fromCharCode(945) + '<sub>0</sub>.</strong>';
