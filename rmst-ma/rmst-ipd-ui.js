@@ -40,5 +40,16 @@
     last = { tau: tau, studies: res.studies, rejected: res.rejected };
   }
   function rdy(f) { document.readyState !== "loading" ? f() : document.addEventListener("DOMContentLoaded", f); }
-  rdy(function () { var b = document.getElementById("ipd-run"); if (b && window.AlmRmstIpd) b.addEventListener("click", go); });
+  // Editing the IPD or tau withdraws the shown per-study table (it no longer describes the inputs); the Studies
+  // box keeps what was written into it, which the main analysis owns.
+  function withdraw() {
+    if (!last) return;
+    last = null;
+    document.getElementById("ipd-out").textContent = "IPD or τ changed: press Compute per-study RMST again.";
+  }
+  rdy(function () {
+    var b = document.getElementById("ipd-run"); if (!b || !window.AlmRmstIpd) return;
+    b.addEventListener("click", go);
+    ["ipd-data", "ipd-tau"].forEach(function (id) { var e = document.getElementById(id); if (e) { e.addEventListener("input", withdraw); e.addEventListener("change", withdraw); } });
+  });
 })();

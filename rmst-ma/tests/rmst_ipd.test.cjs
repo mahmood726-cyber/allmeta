@@ -136,6 +136,15 @@ test("From IPD panel fills Studies and the pooled REML result equals metafor::rm
     assert.ok(before && before.k === 6, "example analysis was shown before");
     const txt = await page.textContent("#ipd-out");
     assert.match(txt, /POOL-1/); assert.match(txt, /Cox HR/);
+    // editing tau or the IPD withdraws the per-study table until the panel is run again
+    await page.fill("#ipd-tau", "11");
+    assert.strictEqual(await page.evaluate(() => window.__almRmstIpdLast()), null, "edited tau withdraws the result");
+    assert.doesNotMatch(await page.textContent("#ipd-out"), /POOL-1|Cox HR/);
+    await page.fill("#ipd-tau", "12"); await page.click("#ipd-run");
+    await page.fill("#ipd-data", ipd + "\nPOOL-1,0,5,1");
+    assert.strictEqual(await page.evaluate(() => window.__almRmstIpdLast()), null, "edited IPD withdraws the result");
+    assert.doesNotMatch(await page.textContent("#ipd-out"), /POOL-1|Cox HR/);
+    await page.fill("#ipd-data", ipd);
     await page.fill("#ipd-tau", "99");
     await page.click("#ipd-run");
     assert.match(await page.textContent("#ipd-out"), /Not analysed at τ = 99/);
