@@ -16,9 +16,12 @@
  * delta = lb + (ub - lb) / (1 + exp(-x)) with delta.min/delta.max (stepfun and halfnorm/negexp/logistic/power:
  * 0 and 100; beta: 1e-5 and 100); p-values clamped to [pval.min, 1 - pval.min] (1e-5 for beta and power).
  * Starting values as metafor (mu and tau^2 of the ML fit, log(tau^2 + 0.001), metafor's delta.init), plus further
- * starts; the best optimum is kept (BFGS with an analytic gradient). Standard errors: inverse of the Hessian of
+ * starts that scale with the data (tau^2 in units of the median v_i, including tau^2 = 0; optimised with mu in units
+ * of sqrt(median v_i)), so that rescaled data (yi / c, vi / c^2) reach the same maximum; the best optimum is kept (BFGS with
+ * an analytic gradient). Standard errors: inverse of the Hessian of
  * -logLik in the untransformed parameters (mu, tau^2, delta), as metafor (which uses numDeriv::hessian); here it is
- * Richardson-extrapolated central differences of the analytic gradient, with metafor's rules: tau^2 is held fixed
+ * Richardson-extrapolated central differences of the analytic gradient (steps relative to each parameter, never
+ * across tau^2 = 0), with metafor's rules: tau^2 is held fixed
  * when below min(v/10, 1e-4) (no SE), and a stepfun delta below 1e-4 is held fixed (no SE). LRT for selection: 2 (logLik - logLik of the ML model),
  * df = number of estimated delta.
  * Self-contained full-precision normal CDF (Cody, as R 4.5's pnorm) and quantile (Wichura AS241, as R's qnorm).
@@ -330,13 +333,18 @@
     return { x, f: r.f, g: r.g, it };
   }
 
-  // Hessian as Richardson-extrapolated central differences of the analytic gradient; step as numDeriv's genD
-  // (1e-4 |x|, or 1e-4 where |x| < sqrt(.Machine$double.eps / 7e-7)), then halved once.
+  // Hessian as Richardson-extrapolated central differences of the analytic gradient, then halved once. Step:
+  // relative, 1e-4 |x_i|; where |x_i| < sqrt(.Machine$double.eps / 7e-7) (numDeriv's zero.tol), 1e-4 * scale[i] (scale:
+  // the parameter's natural unit, e.g. sqrt(v) for mu) and never more than half the distance to a lower bound lb[i]
+  // (tau^2 >= 0). The former absolute step 1e-4 crossed tau^2 = 0 when tau^2 < 1.8e-5 (small sampling variances or
+  // rescaled data): the gradient on the far side is that of tau^2 = 0, and SE(tau^2) came out ~55% too small (Codex #860).
   const ZERO_TOL = Math.sqrt(EPS / 7e-7);
-  function hessianFromGrad(gf, x) {
+  function hessianFromGrad(gf, x, scale, lb) {
     const n = x.length, H = Array.from({ length: n }, () => new Array(n).fill(0));
     for (let i = 0; i < n; i++) {
-      const h = Math.abs(1e-4 * x[i]) + (Math.abs(x[i]) < ZERO_TOL ? 1e-4 : 0), D = (hh) => { const xp = x.slice(), xm = x.slice(); xp[i] += hh; xm[i] -= hh; const a = gf(xp), b = gf(xm); return a.map((v, q) => (v - b[q]) / (2 * hh)); };
+      let h = Math.abs(x[i]) < ZERO_TOL ? 1e-4 * (scale && scale[i] > 0 ? scale[i] : 1) + 1e-4 * Math.abs(x[i]) : 1e-4 * Math.abs(x[i]);
+      if (lb && Number.isFinite(lb[i]) && x[i] > lb[i]) h = Math.min(h, 0.5 * (x[i] - lb[i]));
+      const D = (hh) => { const xp = x.slice(), xm = x.slice(); xp[i] += hh; xm[i] -= hh; const a = gf(xp), b = gf(xm); return a.map((v, q) => (v - b[q]) / (2 * hh)); };
       const d1 = D(h), d2 = D(h / 2);
       for (let q = 0; q < n; q++) H[q][i] = (4 * d2[q] - d1[q]) / 3;
     }
@@ -382,30 +390,43 @@
     const ml = mlFit(yi, vi), M = prepare(yi, vi, sp), warnings = [];
     if (sp.type === 'stepfun' && M.counts.some((c) => c === 0)) warnings.push('One or more intervals do not contain any observed p-values.');
     const fi = freeIdx(sp), nfree = fi.length;
-    const fun = (th, wg) => objective(M, th, wg);
+    // Optimiser geometries: mu as is (metafor's), or mu / sqrt(u) (u: the median sampling variance), with which BFGS
+    // (identity initial Hessian) takes the same path on rescaled data.
+    const u = vi.slice().sort((a, b) => a - b)[(k - 1) >> 1], su = Math.sqrt(u);
+    const geo = (c) => ({ c, nat: (th) => [th[0] * c].concat(th.slice(1)), fun: (th, wg) => { const r = objective(M, [th[0] * c].concat(th.slice(1)), wg); if (wg && r.g) r.g[0] *= c; return r; } });
     const lo = [-Infinity, -40].concat(Array(nfree).fill(-40)), hi = [Infinity, 40].concat(Array(nfree).fill(40));
-    // Starting values: metafor's, then alternatives for tau^2 and the deltas.
     const dInit = fi.map((j) => logit(sp.init[j], sp.min[j], sp.max[j]));
     const at = (d) => fi.map((j) => logit(Math.min(Math.max(d, sp.min[j] + 1e-6), sp.max[j] - 1e-6), sp.min[j], sp.max[j]));
-    const t0 = Math.log(ml.tau2 + 0.001), tBig = Math.log(Math.max(ml.tau2, 0.01) * 4);
-    const starts = [[ml.mu, t0].concat(dInit)];
+    // Two sets of starts. (1) As before: metafor's own (log(tau^2 + 0.001)), alternative deltas, tau^2 = max(tau^2, 0.01)
+    // * 4 and 1e-4, with mu as is (metafor's optimiser). (2) Starts that scale with the data, optimised with mu / sqrt(u):
+    // tau^2 = tau^2_ML + 0.05 u (with metafor's and the alternative deltas), 4 max(tau^2_ML, u), and tau^2 = 0
+    // (log tau^2 = -40); rescaled data (yi / c, vi / c^2) give these the same path. Set (1) alone, in absolute units,
+    // found the higher beta maximum on one scale but not another (Codex #860: dat.anker2025::004, logLik 4.8796 against
+    // 4.9563 after halving the units; dat.roever2022::001 -54.9406 against -54.3569).
+    const t0 = Math.log(ml.tau2 + 0.001), tU = Math.log(ml.tau2 + 0.05 * u), tBig = Math.log(Math.max(ml.tau2, u) * 4);
+    const G1 = geo(1), Gu = geo(su), starts = [];
     const alt = sp.type === 'stepfun' ? [0.25, 4] : (sp.type === 'beta' ? [0.5, 2] : [0.1, 8]);
-    for (const d of alt) starts.push([ml.mu, t0].concat(at(d)));
-    starts.push([ml.mu, tBig].concat(dInit));
-    starts.push([ml.mu, Math.log(1e-4)].concat(dInit));
+    starts.push([[ml.mu, t0].concat(dInit), G1]);
+    for (const d of alt) starts.push([[ml.mu, t0].concat(at(d)), G1]);
+    starts.push([[ml.mu, Math.log(Math.max(ml.tau2, 0.01) * 4)].concat(dInit), G1]);
+    starts.push([[ml.mu, Math.log(1e-4)].concat(dInit), G1]);
+    starts.push([[ml.mu, tU].concat(dInit), Gu]);
+    for (const d of alt) starts.push([[ml.mu, tU].concat(at(d)), Gu]);
+    starts.push([[ml.mu, tBig].concat(dInit), Gu]);
+    starts.push([[ml.mu, -40].concat(dInit), Gu]);
     // Every start is optimised with a looser quadrature tolerance (continuous types); the best is then polished
     // with the full tolerance (relative 1e-12 per study).
     let best = null; const optima = [];
     M.relTol = 1e-8;
-    for (const s of starts) {
-      const r = bfgs(fun, s, { lo, hi, maxit: 1000, gtol: sp.cont ? 1e-7 : 1e-11 });
+    for (const [s0, G] of starts) {
+      const r = bfgs(G.fun, [s0[0] / G.c].concat(s0.slice(1)), { lo, hi, maxit: 1000, gtol: sp.cont ? 1e-7 : 1e-11 });
       optima.push(-r.f);
-      if (Number.isFinite(r.f) && (!best || r.f < best.f)) best = r;
+      if (Number.isFinite(r.f) && (!best || r.f < best.f)) { best = r; best.G = G; }
     }
     if (!best) throw Error('The selection model likelihood could not be evaluated for these studies.');
     M.relTol = 1e-12;
-    if (sp.cont) { const r = bfgs(fun, best.x, { lo, hi, maxit: 1000 }); if (Number.isFinite(r.f)) best = r; }
-    const est = unpack(sp, best.x), ll = -best.f;
+    if (sp.cont) { const G = best.G, r = bfgs(G.fun, best.x, { lo, hi, maxit: 1000 }); if (Number.isFinite(r.f)) { best = r; best.G = G; } }
+    const est = unpack(sp, best.G.nat(best.x)), ll = -best.f;
     // Every model nests the ML random-effects model (delta = H0), so a maximum below its logLik is a failed search,
     // not an estimate: refuse rather than report it.
     if (!(ll >= ml.ll - 1e-6)) throw Error('The optimiser did not reach the likelihood of the model without selection (logLik ' + ll.toFixed(4) + ' < ' + ml.ll.toFixed(4) + '); no estimates are reported.');
@@ -418,7 +439,11 @@
     if (!sp.cont) M.freeze = null; else { M.freeze = 'record'; M.panels = []; nll(M, est.mu, est.tau2, est.delta, true); M.freeze = M.panels; }
     const hg = (x) => { const d = est.delta.slice(); dFree.forEach((j, q) => { d[j] = x[(tau2Free ? 2 : 1) + q]; }); const r = nll(M, x[0], tau2Free ? x[1] : est.tau2, d, true); return gidx.map((q) => r.g[q]); };
     let iH = null;
-    try { iH = cholInv(hessianFromGrad(hg, hx)); } catch (e) { iH = null; }
+    // step scales: mu in units of the smallest sampling SD; tau^2 relative and never across 0 (the likelihood sets
+    // tau^2 < 0 to 0, so it is not smooth there); delta as before (the weight functions are smooth through delta.min).
+    const hScale = [Math.sqrt(vmin)].concat(tau2Free ? [est.tau2] : [], dFree.map(() => 1));
+    const hLb = [-Infinity].concat(tau2Free ? [0] : [], dFree.map(() => -Infinity));
+    try { iH = cholInv(hessianFromGrad(hg, hx, hScale, hLb)); } catch (e) { iH = null; }
     M.freeze = null;
     if (!iH) warnings.push('Error when trying to invert the Hessian (standard errors not available).');
     const se = iH ? Math.sqrt(iH[0][0]) : NaN;
@@ -438,6 +463,10 @@
     });
     const LRT = Math.max(0, -2 * (ml.ll - ll)), LRTdf = nfree, notes = [];
     // Starts that ended below the model without selection did not converge; they are not local maxima.
+    // numDeriv's step for |x| < zero.tol is 0.1 |x| + 1e-4, which crosses tau^2 = 0 (where metafor's likelihood sets
+    // tau^2 to 0): selmodel()'s SEs are then unreliable (dat.begg1989 rescaled by 1/100, tau^2 7.3e-7: R SE(tau^2)
+    // 9.19e-7 against 4.78e-7 with hessianCtrl = list(r = 6, zero.tol = 0), and 4.76e-7 = R's unscaled SE / 100^2).
+    if (tau2Free && est.tau2 < ZERO_TOL && iH) notes.push('tau\u00b2 (' + est.tau2.toExponential(2) + ') is below 1.8e-5: metafor\'s numerical Hessian (numDeriv) steps across tau\u00b2 = 0 there, so selmodel()\'s standard errors can differ from these; the panel uses steps relative to each parameter (in R, control = list(hessianCtrl = list(r = 6, zero.tol = 0)) gives these).');
     const lows = optima.filter((v) => Number.isFinite(v) && v < ll - 1e-3 && v >= ml.ll - 1e-6);
     if (lows.length) notes.push('The likelihood has more than one local maximum: ' + lows.length + ' of ' + optima.length + ' starting points ended lower (logLik down to ' +
       Math.min(...lows).toFixed(4) + '). The highest maximum is shown; selmodel() in R starts from one point and can report a lower one (compare its logLik).');

@@ -17,6 +17,7 @@
 // (ML model without selection: panel and R 72.02389116).
 // The panel's example data (pubbias-tests/index.html default studies), same call: R logLik 14.10817 (def) / 14.10909 (tight),
 //   LRTp 0.002748781 / 0.00274626; delta 0.48877 63.187 / 0.48950 63.308 (unchanged by the fix).
+// Second Codex re-review of #860: stepfun SEs with tiny tau^2, and beta starts under rescaling: see the block below.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -63,4 +64,73 @@ test('the page example (R: LRT p 0.00275, logLik 14.109) is unchanged', () => {
   const r = S.fit(ex.map((x) => x[0]), ex.map((x) => x[1] * x[1]), { type: 'beta' });
   assert.ok(Math.abs(r.ll - 14.10909007) < 1e-4, 'logLik ' + r.ll);
   assert.ok(Math.abs(r.LRTp - 0.00274626037) < 2e-5, 'LRT p ' + r.LRTp);
+});
+
+// ---- Second Codex re-review of #860 ----
+// Finding 1: step-function SEs when tau^2 is tiny. The Hessian step was 1e-4 absolute where |x| < 1.8e-5, i.e. larger
+// than tau^2 itself: the minus step crossed tau^2 = 0 and SE(tau^2) was wrong (also SE(mu), SE(delta)). Rescaling the
+// data (yi / c, vi / c^2) must scale SE(mu) by 1/c and SE(tau^2) by 1/c^2. R 4.5.1, metafor 4.8-0:
+//   res <- rma(yi, vi, method = "ML"); s <- selmodel(res, type = "stepfun", steps = 0.025)
+//   dat.begg1989::001     unscaled: tau2 0.007291746147 se 0.02758399827 se.tau2 0.004761510011
+//                         yi/100, vi/1e4: tau2 7.265014762e-07 se 0.0002767211563 se.tau2 9.187245766e-07 (default: numDeriv
+//                           step 0.1 x + 1e-4 crosses tau2 = 0); control = list(hessianCtrl = list(r = 6, zero.tol = 0)):
+//                           se 0.0002765452141 se.tau2 4.781212596e-07
+//   dat.debruin2009::001  unscaled: tau2 0.02336765962 se 0.04916806792 se.tau2 0.01220902744; yi/100: Hessian not invertible
+//   dat.anand1999::001    unscaled: tau2 0.02128978163 se 0.06117928974 se.tau2 0.01995421798
+//                         yi/100: se 0.0006229639766 se.tau2 2.034416666e-06 (default); zero.tol = 0: 0.0006123168651 1.999958532e-06
+//   dat.hart1999::002 (as is, tau2 1.59e-5 < 1.8e-5): se 0.008429810282 se.tau2 0.0002623139779 (R's optimum, logLik 14.86235;
+//                         the panel's is higher, 14.86290, tau2 1.69e-5)
+// Panel before the fix, yi/100: begg se.tau2 1.328e-6 (x2.79), debruin 4.105e-7 (x0.336, 66% too small), anand 1.656e-5 (x8.3);
+// hart1999 0.000366 (+39%). After: begg 4.7617e-7, debruin 1.22176e-6, anand 1.99542e-6, i.e. R's unscaled SEs / 100^2.
+// Finding 2: beta starts did not scale with the data. On some data the unscaled fit missed the higher maximum that the
+// fit on yi/2, vi/4 found, and vice versa; the logLik must agree up to the Jacobian k log c. R (beta, default):
+//   dat.anker2025::004   logLik 4.87933466 (yi/2: 4.87924584 + k log 2); restarted at the panel's optimum
+//     (control = list(beta.init, tau2.init, delta.init, reltol = 1e-10, intCtrl = list(rel.tol = 1e-10))): 4.956314881,
+//     mu -1.16617 tau2 0.138067 delta 18.7766 2.12279 (= the panel's point; R ll.cont there, rel.tol 1e-11: 4.9563148837)
+//   dat.roever2022::001  logLik -54.94189066 (yi/2: -54.94122922 + k log 2); restarted: -54.3568648808 (ll.cont -54.3568648815)
+//   panel before the fix (logLik - k log c): anker c=1 4.87958, c=2 4.95631; roever c=1 -54.94065, c=2 -54.35686;
+//   page example c=100 13.55840 (c=1: 14.10911; R restarted from the panel's optimum: 14.10911427).
+//   dat.collins1985b::003: panel before c=1 -4.96263, c=2 -4.05243; R default -4.96270222. There R's integrate() is
+//     unreliable (ll.cont at the panel's optimum -4.03968 at rel.tol 1e-11 and 1e-13; a 2e6-point trapezoid gives -4.0524256,
+//     the panel's value), so only scale agreement is tested.
+const scaled = (id, c) => { const { yi, vi } = data(id); return { yi: yi.map((y) => y / c), vi: vi.map((v) => v / c / c), k: yi.length }; };
+const rel = (a, b) => Math.abs(a - b) / Math.abs(b);
+
+test('stepfun, tiny tau^2 (data / 100): SEs are R\'s unscaled SEs rescaled, not distorted by a step across tau^2 = 0', () => {
+  const R = { 'dat.begg1989::001': [0.02758399827, 0.004761510011], 'dat.debruin2009::001': [0.04916806792, 0.01220902744], 'dat.anand1999::001': [0.06117928974, 0.01995421798] };
+  for (const [id, [se, seT]] of Object.entries(R)) {
+    const d = scaled(id, 100), r = S.fit(d.yi, d.vi, { type: 'stepfun', steps: [0.025] });
+    assert.ok(r.tau2 < 1e-5, id + ' tau2 ' + r.tau2);
+    assert.ok(rel(r.seTau2 * 1e4, seT) < 2e-3, `${id} SE(tau2) x 1e4 ${r.seTau2 * 1e4} vs R ${seT}`);
+    assert.ok(rel(r.se * 100, se) < 2e-3, `${id} SE(mu) x 100 ${r.se * 100} vs R ${se}`);
+    assert.ok(r.notes.some((n) => /steps across tau² = 0/.test(n)), id + ': note on metafor\'s Hessian at the boundary');
+    // identical to the unscaled fit
+    const u = data(id), r1 = S.fit(u.yi, u.vi, { type: 'stepfun', steps: [0.025] });
+    assert.ok(rel(r.seTau2 * 1e4, r1.seTau2) < 1e-5 && rel(r.se * 100, r1.se) < 1e-5, id + ' scale invariance');
+    assert.ok(!r1.notes.some((n) => /steps across/.test(n)), id + ': no boundary note when tau2 is not tiny');
+  }
+  // begg / 100 against R with a relative-step Hessian on the same data (R's optimum differs slightly: tau2 7.265e-7)
+  const d = scaled('dat.begg1989::001', 100), r = S.fit(d.yi, d.vi, { type: 'stepfun', steps: [0.025] });
+  assert.ok(rel(r.seTau2, 4.781212596e-07) < 1e-2 && rel(r.se, 0.0002765452141) < 1e-2, 'vs R zero.tol = 0: ' + r.seTau2 + ' ' + r.se);
+});
+
+test('stepfun, dat.hart1999::002 (tau^2 1.7e-5, unscaled): SE(tau^2) near R\'s 0.000262, not 0.000366', () => {
+  const { yi, vi } = data('dat.hart1999::002'), r = S.fit(yi, vi, { type: 'stepfun', steps: [0.025] });
+  assert.ok(r.tau2 > 1.5e-5 && r.tau2 < 1.8e-5, 'tau2 ' + r.tau2);
+  assert.ok(rel(r.seTau2, 0.0002623139779) < 2e-2, 'SE(tau2) ' + r.seTau2);
+  assert.ok(rel(r.se, 0.008429810282) < 2e-3, 'SE(mu) ' + r.se);
+});
+
+test('beta: the fit does not depend on the units (yi / c, vi / c^2); logLik - k log c is the same, at R\'s restarted optimum', () => {
+  const R = { 'dat.anker2025::004': [4.956314881, 4.87933466], 'dat.roever2022::001': [-54.3568648808, -54.94189066] };
+  for (const [id, [llR, llDef]] of Object.entries(R)) for (const c of [1, 2]) {
+    const d = scaled(id, c), r = S.fit(d.yi, d.vi, { type: 'beta' }), ll = r.ll - d.k * Math.log(c);
+    assert.ok(Math.abs(ll - llR) < 1e-5, `${id} c=${c}: logLik - k log c ${ll}, R restarted ${llR}`);
+    assert.ok(ll > llDef, `${id} c=${c}: not below R's default fit`);
+  }
+  const lls = [1, 2].map((c) => { const d = scaled('dat.collins1985b::003', c); return S.fit(d.yi, d.vi, { type: 'beta' }).ll - d.k * Math.log(c); });
+  assert.ok(Math.abs(lls[0] - lls[1]) < 1e-5 && lls[0] > -4.96270222 + 0.5, 'dat.collins1985b::003 ' + lls);
+  const ex = [[0.25, 0.08], [0.18, 0.10], [0.40, 0.15], [0.30, 0.09], [0.12, 0.07], [0.55, 0.20], [0.22, 0.08], [0.32, 0.12], [0.45, 0.17], [0.28, 0.10]];
+  const rx = S.fit(ex.map((x) => x[0] / 100), ex.map((x) => x[1] * x[1] / 1e4), { type: 'beta' });
+  assert.ok(Math.abs(rx.ll - 10 * Math.log(100) - 14.10911427) < 1e-5, 'page example / 100: ' + (rx.ll - 10 * Math.log(100)));
 });
