@@ -75,3 +75,45 @@ test('loading a CSV file clears the panel (results and CSV download), like a typ
   await expect(page.locator('#infest-csv')).toBeDisabled();
   expect(await page.evaluate(() => AlmInfluenceEstimators.last())).toBeNull();
 });
+
+// Codex #858 re-review: Undo and Clear all restore #src programmatically (no event), so the panel kept the old
+// results and an enabled CSV download for data it was not calculated from.
+const expectCleared = async (page) => {
+  await expect(page.locator('#infest-body tr')).toHaveCount(0);
+  await expect(page.locator('#infest-full')).toHaveText('');
+  await expect(page.locator('#infest-r')).toHaveText('');
+  await expect(page.locator('#infest-status')).toHaveText('Not calculated for the current input.');
+  await expect(page.locator('#infest-csv')).toBeDisabled();
+  expect(await page.evaluate(() => AlmInfluenceEstimators.last())).toBeNull();
+};
+
+test('Undo clears the panel (results and CSV download)', async ({ page }) => {
+  const original = await page.locator('#src').inputValue();
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'new.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('study,yi,vi\nA,0.1,0.04\nB,0.5,0.09\nC,-0.2,0.0625\nD,0.3,0.01\n') }); // snapshots for Undo
+  await expect(page.locator('#src')).toHaveValue(/^0\.1, 0\.2, A/);
+  await page.getByRole('button', { name: 'Calculate influence for this estimator' }).click();
+  await expect(page.locator('#infest-body tr')).toHaveCount(4);
+  await expect(page.locator('#infest-csv')).toBeEnabled();
+  await page.locator('#alm-undo-mount button[data-action="undo"]').click();
+  await expect(page.locator('#src')).toHaveValue(original);
+  await expectCleared(page);
+});
+
+test('Clear all clears the panel (results and CSV download)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Calculate influence for this estimator' }).click();
+  await expect(page.locator('#infest-csv')).toBeEnabled();
+  await page.locator('#alm-undo-mount button[data-action="clear"]').click();
+  await page.locator('#alm-undo-mount dialog button[value="confirm"]').click();
+  await expect(page.locator('#src')).toHaveValue('');
+  await expectCleared(page);
+});
+
+test('Reset clears the panel (results and CSV download)', async ({ page }) => {
+  await page.getByRole('button', { name: 'Calculate influence for this estimator' }).click();
+  await expect(page.locator('#infest-csv')).toBeEnabled();
+  page.once('dialog', (d) => d.accept());
+  await page.evaluate(() => document.getElementById('btn-reset').click()); // hidden legacy button, kept for compat
+  await expect(page.locator('#src')).toHaveValue('');
+  await expectCleared(page);
+});

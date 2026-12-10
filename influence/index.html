@@ -765,7 +765,12 @@
       window.__almRestore = function (snap) {
         const isEmpty = !snap || Object.keys(snap).length === 0;
         const ta = document.getElementById('src');
-        if (ta) ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+        if (ta) {
+          ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+          // Undo / Clear all / URL restore set #src programmatically (no event): tell its input listeners
+          // (estimator and parity panels) the data changed.
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         run();
       };
 
@@ -858,7 +863,7 @@
       document.getElementById("btn-reset").addEventListener("click", function () {
         if (confirm("Reset all studies?")) {
           const ta = document.getElementById('src');
-          if (ta) ta.value = '';
+          if (ta) { ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); }
           run();
         }
       });
