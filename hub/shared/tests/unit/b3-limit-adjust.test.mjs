@@ -69,7 +69,7 @@ test('where metafor stops (Fisher scoring did not converge), the app still gives
 });
 
 // The page's own engine (AlmLimitEngine, the main table), run with DOM stubs only.
-function pageEngine() {
+function pageEngine(panel) {
   const html = read('limit-ma/index.html'), script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
   const node = () => ({ value: '', innerHTML: '', textContent: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} },
     addEventListener() {}, appendChild() {}, removeChild() {}, click() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null,
@@ -85,6 +85,7 @@ function pageEngine() {
   const ctx = vm.createContext({ window, document, structuredClone, console, Blob, URL: { createObjectURL: () => 'blob:x', revokeObjectURL: noop }, setTimeout: (f) => f() });
   vm.runInContext(read('hub/shared/results-export.js'), ctx);
   vm.runInContext(script, ctx);
+  if (panel) { vm.runInContext(read('shared/ma-core.js'), ctx); vm.runInContext(read('limit-ma/limit-adjust.js'), ctx); return { window, nodes }; }
   return window.AlmLimitEngine;
 }
 
@@ -121,4 +122,20 @@ test('inputs R cannot fit are refused with a reason', () => {
   assert.throws(() => L.fit([{ te: 1, se: 1 }, { te: 2, se: 1 }]), /three/);
   assert.throws(() => L.fit([{ te: 1, se: 1 }, { te: 2, se: 1 }, { te: 3, se: 1 }]), /variation/);
   assert.throws(() => L.fit(rowsOf(corpus[0]), { method: 'XX' }), /Unknown/);
+});
+
+test('a CSV upload (no input event) clears the previous adjustments and their download (Codex/agy #855)', () => {
+  const { window, nodes } = pageEngine(true);
+  nodes.src.value = '0.1, 0.2\n0.3, 0.25\n0.5, 0.3'; nodes['ladj-tau'].value = 'DL';
+  window.AlmLimitAdjust.run();
+  near(window.AlmLimitAdjust.last().adjust.beta0.est, -0.7, 1e-9, 'first beta0');
+  assert.equal(nodes['ladj-csv'].disabled, false);
+  window.__almLimitLoad([{ yi: 0.1, sei: 0.2 }, { yi: 0.3, sei: 0.25 }, { yi: 0.5, sei: 0.3 }]); // the same studies, other text
+  window.AlmLimitAdjust.run();
+  window.__almLimitLoad([{ yi: 2.1, sei: 0.2 }, { yi: 2.3, sei: 0.25 }, { yi: 2.5, sei: 0.3 }]);
+  assert.equal(window.AlmLimitAdjust.last(), null);
+  assert.equal(nodes['ladj-body'].innerHTML, ''); assert.equal(nodes['ladj-csv'].disabled, true);
+  assert.match(nodes['ladj-status'].textContent, /Not calculated for the current input/);
+  window.AlmLimitAdjust.run();
+  near(window.AlmLimitAdjust.last().adjust.beta0.est, 1.3, 1e-9, 'second beta0');
 });

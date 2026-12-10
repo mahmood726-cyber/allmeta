@@ -82,7 +82,7 @@
   const fmt = (v) => (Number.isFinite(v) ? Number(v).toPrecision(6) : '—');
   const fmtP = (p) => (p < 1e-4 ? '< 0.0001' : p.toFixed(4));
   const LABEL = { beta0: 'beta0 (as the main table)', betalim: 'betalim: slope of the shrunken radial regression', mulim: 'mulim: common-effect mean of the shrunken estimates' };
-  let last = null;
+  let last = null, source = null;
   function run() {
     last = null;
     const body = el('ladj-body'), status = el('ladj-status');
@@ -93,24 +93,28 @@
       body.innerHTML = ADJUST.map((a) => { const x = r.adjust[a]; return '<tr><th scope="row">' + LABEL[a] + '</th><td>' + fmt(x.est) + '</td><td>' + fmt(x.se) +
         '</td><td>' + fmt(x.lower) + '</td><td>' + fmt(x.upper) + '</td><td>' + fmtP(x.p) + '</td></tr>'; }).join('');
       status.textContent = 'k = ' + r.k + ', tau² (' + method + ') = ' + fmt(r.tau2) + '. R: metasens::limitmeta(metagen(TE, seTE, method.tau = "' + method + '"), method.adjust = ...).';
-      last = r; el('ladj-csv').disabled = false;
+      last = r; source = el('src').value; el('ladj-csv').disabled = false;
     } catch (e) { status.textContent = 'Not calculated: ' + e.message; }
   }
   function csv() {
+    sync();
     if (!last) return;
     const lines = ['method.tau,tau2,method.adjust,estimate,se,lower,upper,z,p'].concat(ADJUST.map((a) => { const x = last.adjust[a];
       return [last.method, last.tau2, a, x.est, x.se, x.lower, x.upper, x.z, x.p].map(String).join(','); }));
     const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv' }), url = URL.createObjectURL(blob), link = document.createElement('a');
     link.href = url; link.download = 'limit-adjustments.csv'; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
   }
+  function clear() { last = null; el('ladj-body').innerHTML = ''; el('ladj-csv').disabled = true; el('ladj-status').textContent = 'Not calculated for the current input.'; }
+  // CSV upload, Undo and Reset replace the input without an input event: the page's run() and the download call this.
+  function sync() { if (last && source !== el('src').value) clear(); }
   function attach() {
     if (!el('ladj-run')) return;
     el('ladj-run').addEventListener('click', run);
     el('ladj-csv').addEventListener('click', csv);
     // Results are for the input they were calculated from: clear them when the input or estimator changes.
-    for (const id of ['src', 'ladj-tau']) el(id).addEventListener(id === 'src' ? 'input' : 'change', () => { last = null; el('ladj-body').innerHTML = ''; el('ladj-csv').disabled = true; el('ladj-status').textContent = 'Not calculated for the current input.'; });
+    for (const id of ['src', 'ladj-tau']) el(id).addEventListener(id === 'src' ? 'input' : 'change', clear);
   }
-  g.AlmLimitAdjust = { fit, METHODS, ADJUST, run, last: () => last };
+  g.AlmLimitAdjust = { fit, METHODS, ADJUST, run, sync, last: () => last };
   if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach); else attach(); }
   if (typeof module !== 'undefined') module.exports = g.AlmLimitAdjust;
 })(typeof window !== 'undefined' ? window : globalThis);
