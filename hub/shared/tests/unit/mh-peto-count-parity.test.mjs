@@ -20,7 +20,7 @@ test('P10 control: native Peto count diagnostic matches inputs, generator and ve
   assert.deepEqual(Object.keys(diagnostic.fits).sort(), cases.map(c => c.id).sort());
   for (const [key, file] of [['input', 'mh-peto-edge-input.json'], ['script', 'mh-peto-count-diagnostic.R']]) {
     const bytes = readFileSync(new URL(`../r/${file}`, import.meta.url));
-    assert.equal(createHash('md5').update(bytes).digest('hex'), diagnostic.provenance[`${key}_md5`]);
+    assert.equal(createHash('md5').update(String(bytes).replace(/\r\n/g, '\n')).digest('hex'), diagnostic.provenance[`${key}_md5`]);
   }
   assert.match(diagnostic.provenance.R, /^R version /);
   for (const pkg of ['metafor', 'jsonlite']) assert.match(diagnostic.provenance[pkg], /^\d+\./);

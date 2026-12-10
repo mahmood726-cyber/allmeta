@@ -26,8 +26,9 @@ export function loadEngine(mutation) {
   engine.dl = (rows, measure) => {
     const a = rows.map(r => r.e1), b = rows.map(r => r.n1-r.e1);
     const c = rows.map(r => r.e2), d = rows.map(r => r.n2-r.e2);
-    const p = context.AlmFragility._pool(a,b,c,d,measure);
-    const es = rows.map((_,i) => context.AlmFragility._escalc(a[i],b[i],c[i],d[i],measure)).filter(Boolean);
+    // drop00 = true: the convention ("mh-peto-v1") the page asks the fragility engine for
+    const p = context.AlmFragility._pool(a,b,c,d,measure,true);
+    const es = rows.map((_,i) => context.AlmFragility._escalc(a[i],b[i],c[i],d[i],measure,true)).filter(Boolean);
     // tau2 is internal to the DL dependency; only beta/CI are displayed by mh-peto.
     const tau2 = es.length ? context.AlmMaCore.tau2DL(es.map(e => e.yi), es.map(e => e.vi)) : null;
     return { beta:p ? p.mu : null, lo:p ? p.ciLo : null, hi:p ? p.ciHi : null, tau2 };

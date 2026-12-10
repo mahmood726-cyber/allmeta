@@ -14,7 +14,7 @@ test('P10 control: native R fixture, exact inputs, generator and package version
   for (const name of ['input','script']) {
     const file = name === 'input' ? 'mh-peto-edge-input.json' : 'mh-peto-edge-reference.R';
     const bytes = readFileSync(new URL(`../r/${file}`,import.meta.url));
-    assert.equal(oracle.provenance[`${name}_md5`],createHash('md5').update(bytes).digest('hex'));
+    assert.equal(oracle.provenance[`${name}_md5`],createHash('md5').update(String(bytes).replace(/\r\n/g, '\n')).digest('hex'));
   }
   assert.match(oracle.provenance.R,/^R version /);
   for (const pkg of ['metafor','meta','metadat','jsonlite']) assert.match(oracle.provenance.packages[pkg],/^\d+\./);
