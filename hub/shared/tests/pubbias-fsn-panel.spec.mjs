@@ -70,3 +70,13 @@ test('bad options and too few studies are refused with a reason and no numbers',
   await run(page).click();
   await expect(page.locator('#fsn-status')).toContainText('line 2');
 });
+
+test('loading other studies without typing (the extras panel\'s worked example) clears the shown result', async ({ page }) => {
+  await run(page).click();
+  await expect(page.locator('#fsn-body tr')).not.toHaveCount(0);
+  // plus-ui's example sets #format and #src from code (no input event) and runs only its own panel.
+  await page.locator('#plus-example').click();
+  await expect(page.locator('#fsn-body tr')).toHaveCount(0);
+  await expect(page.locator('#fsn-csv')).toBeDisabled();
+  await expect(page.locator('#fsn-status')).toHaveText('Inputs changed: press Calculate fail-safe N.');
+});

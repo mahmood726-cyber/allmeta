@@ -123,6 +123,10 @@
   for (const id of ['fsn-alpha', 'fsn-pool', 'fsn-weighted', 'fsn-method', 'fsn-target', 'src', 'format']) {
     el(id).addEventListener('input', stale); el(id).addEventListener('change', stale);
   }
+  // Other code on the page may set #src or #format with no event (the extras panel's worked example does): after any
+  // click or change, compare the studies the shown result was computed from with the current ones.
+  const recheck = () => { if (state && state.key !== inputKey()) stale(); };
+  for (const ev of ['click', 'change']) document.addEventListener(ev, () => setTimeout(recheck, 0), true);
   el('fsn-run').addEventListener('click', run);
   el('fsn-csv').addEventListener('click', download);
   syncControls();
