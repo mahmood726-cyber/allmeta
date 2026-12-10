@@ -109,3 +109,42 @@ test('loading a CSV file clears the panel and its download, and leaves 2x2 sampl
   await expect(page.locator('#rtv-ni-wrap')).toBeVisible();
   expect(await page.evaluate(() => AlmRegtestUI.last())).toBeNull();
 });
+
+// Codex #874 re-review: Undo and Clear all restore #src programmatically (no event), so the panel kept the old
+// result and an active CSV download for data it was not calculated from.
+const expectCleared = async (page) => {
+  await expect(page.locator('#rtv-body tr')).toHaveCount(0);
+  await expect(page.locator('#rtv-status')).toHaveText('Not calculated for the current input.');
+  await expect(page.locator('#rtv-rcall')).toHaveText('');
+  await expect(page.locator('#rtv-csv')).toBeDisabled();
+  expect(await page.evaluate(() => AlmRegtestUI.last())).toBeNull();
+};
+
+test('Undo clears the panel and its download', async ({ page }) => {
+  const original = await page.locator('#src').inputValue();
+  await page.locator('#btn-run').click(); // snapshot for Undo
+  await page.locator('#src').fill('0.1, 0.2\n0.5, 0.3\n-0.2, 0.25\n0.3, 0.1\n0.6, 0.4');
+  await run(page).click();
+  await expect(page.locator('#rtv-status')).toContainText('k = 5 studies');
+  await expect(page.locator('#rtv-csv')).toBeEnabled();
+  await page.locator('#alm-undo-mount button[data-action="undo"]').click();
+  await expect(page.locator('#src')).toHaveValue(original);
+  await expectCleared(page);
+});
+
+test('Clear all clears the panel and its download', async ({ page }) => {
+  await run(page).click();
+  await expect(page.locator('#rtv-csv')).toBeEnabled();
+  await page.locator('#alm-undo-mount button[data-action="clear"]').click();
+  await page.locator('#alm-undo-mount dialog button[value="confirm"]').click();
+  await expectCleared(page);
+});
+
+// Pin (already passed before this fix: the extended-tests run clicks #btn-run, which clears the panel).
+test('the extended-tests example loader clears the panel and its download', async ({ page }) => {
+  await run(page).click();
+  await expect(page.locator('#rtv-csv')).toBeEnabled();
+  await page.locator('#plus-example').click();
+  await expect(page.locator('#format')).toHaveValue('binary');
+  await expectCleared(page);
+});
