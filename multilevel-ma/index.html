@@ -156,28 +156,49 @@
     // line is reported by number, never dropped silently.
     var STRICT_NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
     function strictNum(s) { return STRICT_NUM.test(s) ? Number(s) : NaN; }
-    // Separator (Codex/agy round 11 of #763): the candidates (tab, ",", ";") are tried in the order they first
-    // appear in the line, and the first whose split gives a label and a numeric effect and SE is used (";" and
-    // tab fields may use a decimal comma). So "S1; 0.35; 0.12; arms 1, 2, 3" is a ";" row, "A, 0.2, 0.1,
-    // visit<TAB>0.9<TAB>0.05" a "," row whose label holds tabs, "A,<TAB>0.2,<TAB>0.1" a "," row padded with tabs,
-    // and "Smith, J<TAB>0.2<TAB>0.1" a tab row. When none gives numbers, the first separator is used (the line
-    // is then refused by number).
-    function splitRow(line) {
-      var seps = ['\t', ',', ';'].filter(function (s) { return line.indexOf(s) >= 0; })
-        .sort(function (a, b) { return line.indexOf(a) - line.indexOf(b); });
-      var cut = function (s) { return line.split(s).map(function (x) { return x.trim(); }); };
-      for (var k = 0; k < seps.length; k++) {
-        var p = cut(seps[k]), dc = seps[k] !== ',';
-        var n = function (x) { return STRICT_NUM.test(dc ? x.replace(',', '.') : x); };
-        if (p.length >= 3 && p[0] && n(p[1]) && n(p[2])) return { sep: seps[k], parts: p };
-      }
-      return seps.length ? { sep: seps[0], parts: cut(seps[0]) } : { sep: ',', parts: [line.trim()] };
+    // Separator (Codex/agy rounds 11 and 12 of #763): tab, "," and ";" are all read, and ";" and tab fields may use
+    // a decimal comma. A line reads under a separator when that gives a label, a numeric effect and a numeric SE.
+    //  - One reading: that one, unless the other rows all use a separator under which this line has 3 or more
+    //    fields that are not numbers ("A, 0.4abc, 0.1, visit; 4; 0.2" in a comma list): it is then refused.
+    //  - Several readings that differ ("A; 1; 2; x, 0.2, 0.1"): the separator the other rows use; when they do not
+    //    say, "," (main's reading). The line is always reported with both readings, never chosen silently.
+    // plus-ui.js holds the same function, so the extras read every row as the page does.
+    function splitRows(lines) {
+      var cut = function (line, s) { return line.split(s).map(function (x) { return x.trim(); }); };
+      var reads = function (p, s) {
+        var n = function (x) { return STRICT_NUM.test(s === ',' ? x : x.replace(',', '.')); };
+        return p.length >= 3 && !!p[0] && n(p[1]) && n(p[2]);
+      };
+      var all = lines.map(function (line) {
+        var parts = {}, ok = [], wide = [];
+        [',', ';', '\t'].forEach(function (s) {
+          if (line.indexOf(s) < 0) return;
+          parts[s] = cut(line, s);
+          if (parts[s].length >= 3) wide.push(s);
+          if (reads(parts[s], s)) ok.push(s);
+        });
+        return { parts: parts, ok: ok, wide: wide };
+      });
+      var votes = { ',': 0, ';': 0, '\t': 0 };
+      all.forEach(function (r) { if (r.ok.length === 1 && r.wide.length === 1) votes[r.ok[0]]++; });
+      var used = [',', ';', '\t'].filter(function (s) { return votes[s] > 0; }).sort(function (x, y) { return votes[y] - votes[x]; });
+      var lead = used.length && (used.length === 1 || votes[used[0]] > votes[used[1]]) ? used[0] : null;
+      return all.map(function (r, i) {
+        var sep = r.ok[0], other = null;
+        if (r.ok.length > 1) {
+          sep = lead && r.ok.indexOf(lead) >= 0 ? lead : r.ok[0];
+          other = r.ok.filter(function (s) { return s !== sep; })[0];
+        } else if (r.ok.length === 1 && used.length === 1 && used[0] !== sep && r.wide.indexOf(used[0]) >= 0) sep = used[0];
+        if (!sep) sep = r.wide[0] || [',', ';', '\t'].filter(function (s) { return r.parts[s]; })[0];
+        return sep ? { sep: sep, parts: r.parts[sep], other: other ? r.parts[other] : null } : { sep: ',', parts: [lines[i].trim()], other: null };
+      });
     }
     function parseDetailed(text) {
       var rows = [], refused = [], warnings = [];
-      String(text).split(/\r?\n/).forEach(function (line, i) {
+      var lines = String(text).split(/\r?\n/), split = splitRows(lines);
+      lines.forEach(function (line, i) {
         if (!line.trim()) return;
-        var sp = splitRow(line), sep = sp.sep, parts = sp.parts;
+        var sp = split[i], sep = sp.sep, parts = sp.parts;
         var semi = sep !== ',';
         var study = parts[0], eff = parts[1] || '', seTxt = parts[2] || '';
         if (semi) { eff = eff.replace(',', '.'); seTxt = seTxt.replace(',', '.'); }
@@ -186,12 +207,13 @@
         else if (!study) why = 'no study label';
         else if (!Number.isFinite(te)) why = 'effect is not a number';
         else if (!Number.isFinite(se) || se <= 0) why = 'SE is not a positive number';
-        // Certain evidence of decimal commas: a "," row of exactly five whole numbers ("1, 0,35, 0,12" is effect
-        // 0.35, SE 0.12 in a decimal-comma file), which no "study, effect, SE, label" row writes (agy #763).
-        if (!why && !semi && parts.length === 5 && /^[-+]?\d+$/.test(parts[1]) && /^\d+$/.test(parts[2]) && /^[-+]?\d+$/.test(parts[3]) && /^\d+$/.test(parts[4]))
-          why = 'looks like decimal commas ("' + parts.slice(1).join(', ') + '"); use "." for decimals, or separate the fields with ";"';
         if (why) { refused.push({ line: i + 1, why: why }); return; }
-        if (!semi && parts.length >= 4 && ((/^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3])) ||
+        if (sp.other)
+          warnings.push({ line: i + 1, why: 'read as study "' + study + '", effect ' + te + ', SE ' + se + '; it could also be study "' + sp.other[0] +
+            '", effect ' + sp.other[1] + ', SE ' + sp.other[2] + '. If that was meant, use one separator that is not in the labels' });
+        // A numeric label ("A, 1, 2, 2020, 3") and a decimal comma ("1, 0,35, 0,12") cannot be told apart: read as main
+        // reads it, with the warning.
+        else if (!semi && parts.length >= 4 && ((/^[-+]?\d+$/.test(parts[1]) && STRICT_NUM.test(parts[3])) ||
             (/^\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))))
           warnings.push({ line: i + 1, why: 'read as effect ' + parts[1] + ', SE ' + parts[2] + ', label "' + parts.slice(3).join(', ') +
             '"; if a decimal comma was meant, use "." for decimals or separate fields with ";"' });
@@ -690,10 +712,15 @@
     window.__almLoad = function (rows) {
       var val = function (a, b) { var x = a != null && a !== '' ? a : b; return x == null ? '' : String(x).trim(); };
       var lines = [], bad = [];
-      rows.forEach(function (r, i) {
-        var f = [val(r.study), val(r.effect, r.te), val(r.SE, r.se), val(r.label)];
-        var line = f.some(function (x) { return /[,;]/.test(x); }) ? f.join('\t') : f.join(', ');
-        var back = /[\r\n]/.test(line) ? null : splitRow(line);
+      var cells = rows.map(function (r) { return [val(r.study), val(r.effect, r.te), val(r.SE, r.se), val(r.label)]; });
+      // One separator for the whole file, so that a name such as "Smith, 1, 2, arm A" is read by the tabs the other
+      // rows use.
+      var tabs = cells.some(function (f) { return f.some(function (x) { return /[,;]/.test(x); }); });
+      var sepFor = function (f) { return tabs && !f.some(function (x) { return /\t/.test(x); }) ? '\t' : ', '; };
+      var written = cells.map(function (f) { return f.join(sepFor(f)); });
+      var backs = splitRows(written);
+      cells.forEach(function (f, i) {
+        var line = written[i], back = /[\r\n]/.test(line) ? null : backs[i];
         var want = f[3] === '' ? f.slice(0, 3) : f;
         var got = back ? (back.parts.length > 3 && back.parts.slice(3).join('') === '' ? back.parts.slice(0, 3) : back.parts) : null;
         if (!got || got.length !== want.length || got.some(function (x, j) { return x !== want[j]; })) bad.push(i + 1);

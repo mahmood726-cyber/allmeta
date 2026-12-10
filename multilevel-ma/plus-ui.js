@@ -50,23 +50,47 @@
     // literals ('0x1F' -> 31), so a pasted radix literal would be analysed instead of refused;
     // the same pattern is used by the meta-regression extras parser.
     const lines=document.getElementById('src').value.trim().split(/\r?\n/).filter(x=>x.trim());
-    // Fields are split as the page's own parser does (index.html splitRow, kept in step): the candidate
-    // separators (tab, ',', ';') in the order they first appear, the first giving a label and a numeric
-    // effect and SE; ';' and tab fields may use a decimal comma. A ',' row of five whole numbers
-    // ("1, 0,35, 0,12") is refused as decimal commas, as the page refuses it; a ',' row the page warns on
-    // (a possible decimal comma, "S1, 0.5, 1,25") is read as the page reads it and the warning is shown
-    // with the extras' status (agy #763: the extras computed on such rows without any message).
+    // Fields are split, refused and warned on as the page's own parser does (index.html splitRows, the same code
+    // below): a row the page warns on is computed as the page reads it, with the warning beside the extras' status.
     warnings=[];
+    const split=splitRows(lines);
     return lines.map((line,i)=>{
-      const seps=['\t',',',';'].filter(s=>line.includes(s)).sort((a,b)=>line.indexOf(a)-line.indexOf(b));
-      const cut=s=>line.split(s).map(x=>x.trim());
-      let sep=seps[0]||',',a=seps.length?cut(sep):[line.trim()];
-      for(const s of seps){const p=cut(s),dc=s!==',',n=x=>DECIMAL.test(dc?x.replace(',','.'):x);if(p.length>=3&&p[0]&&n(p[1])&&n(p[2])){sep=s;a=p;break;}}
+      const {sep,other}=split[i]; let a=split[i].parts;
       if(sep!==',')a=a.map((x,j)=>j===1||j===2?x.replace(',','.'):x);
       if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);
-      if(sep===','&&a.length===5&&/^[-+]?\d+$/.test(a[1])&&/^\d+$/.test(a[2])&&/^[-+]?\d+$/.test(a[3])&&/^\d+$/.test(a[4]))throw Error(`Row ${i+1}: looks like decimal commas ("${a.slice(1).join(', ')}"); use "." for decimals, or separate the fields with ";"`);
-      if(sep===','&&a.length>=4&&((/^[-+]?\d+$/.test(a[1])&&DECIMAL.test(a[3]))||(/^\d+$/.test(a[2])&&/^\d+$/.test(a[3]))))warnings.push(`row ${i+1} read as effect ${a[1]}, SE ${a[2]}, label "${a.slice(3).join(', ')}"; if a decimal comma was meant, use "." or separate fields with ";"`);
+      if(other)warnings.push(`row ${i+1} read as study "${a[0]}", effect ${a[1]}, SE ${a[2]}; it could also be study "${other[0]}", effect ${other[1]}, SE ${other[2]}; use one separator that is not in the labels`);
+      else if(sep===','&&a.length>=4&&((/^[-+]?\d+$/.test(a[1])&&DECIMAL.test(a[3]))||(/^\d+$/.test(a[2])&&/^\d+$/.test(a[3]))))warnings.push(`row ${i+1} read as effect ${a[1]}, SE ${a[2]}, label "${a.slice(3).join(', ')}"; if a decimal comma was meant, use "." or separate fields with ";"`);
       return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
+  }
+  function splitRows(lines) {
+    var cut = function (line, s) { return line.split(s).map(function (x) { return x.trim(); }); };
+    var reads = function (p, s) {
+      var n = function (x) { return DECIMAL.test(s === ',' ? x : x.replace(',', '.')); };
+      return p.length >= 3 && !!p[0] && n(p[1]) && n(p[2]);
+    };
+    var all = lines.map(function (line) {
+      var parts = {}, ok = [], wide = [];
+      [',', ';', '\t'].forEach(function (s) {
+        if (line.indexOf(s) < 0) return;
+        parts[s] = cut(line, s);
+        if (parts[s].length >= 3) wide.push(s);
+        if (reads(parts[s], s)) ok.push(s);
+      });
+      return { parts: parts, ok: ok, wide: wide };
+    });
+    var votes = { ',': 0, ';': 0, '\t': 0 };
+    all.forEach(function (r) { if (r.ok.length === 1 && r.wide.length === 1) votes[r.ok[0]]++; });
+    var used = [',', ';', '\t'].filter(function (s) { return votes[s] > 0; }).sort(function (x, y) { return votes[y] - votes[x]; });
+    var lead = used.length && (used.length === 1 || votes[used[0]] > votes[used[1]]) ? used[0] : null;
+    return all.map(function (r, i) {
+      var sep = r.ok[0], other = null;
+      if (r.ok.length > 1) {
+        sep = lead && r.ok.indexOf(lead) >= 0 ? lead : r.ok[0];
+        other = r.ok.filter(function (s) { return s !== sep; })[0];
+      } else if (r.ok.length === 1 && used.length === 1 && used[0] !== sep && r.wide.indexOf(used[0]) >= 0) sep = used[0];
+      if (!sep) sep = r.wide[0] || [',', ';', '\t'].filter(function (s) { return r.parts[s]; })[0];
+      return sep ? { sep: sep, parts: r.parts[sep], other: other ? r.parts[other] : null } : { sep: ',', parts: [lines[i].trim()], other: null };
+    });
   }
   let warnings=[];
   function warnText(){return warnings.length?' Check '+warnings.length+' row(s): '+warnings.slice(0,5).join('; ')+(warnings.length>5?'; …':'')+'.':'';}

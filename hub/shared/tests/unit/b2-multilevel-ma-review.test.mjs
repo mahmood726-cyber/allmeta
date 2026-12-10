@@ -238,12 +238,13 @@ test('Codex #763 r11: a tab inside a comma row\'s label keeps the comma reading;
   assert.deepEqual(fields(h, '1\t0,25\t0,10'), [['1', 0.25, 0.1, '']]);
   assert.deepEqual(plusRows('A, 0.2, 0.1, visit\t0.9\t0.05\nB, 0.3, 0.1\nB, 0.4, 0.1').rows.map(r => [r.cluster, r.y]), [['A', 0.2], ['B', 0.3], ['B', 0.4]]);
 });
-test('agy #763 r11: a "," row of five whole numbers ("1, 0,35, 0,12") is refused as decimal commas, by the page and the extras', () => {
+test('#763 r12: five whole numbers are read as main reads them, with a warning (a numeric label and a decimal comma look alike)', () => {
   const h = harness(CASES.default_example);
   h.run('1, 0,35, 0,12\n' + CASES.default_example);
-  assert.match(h.els.get('parse-msg').textContent, /line 1: looks like decimal commas/);
-  assert.equal(h.parse('1, 0,35, 0,12').length, 0);
-  assert.match(plusRows('1, 0,35, 0,12\n2, 0,18, 0,09\n3, 0,50, 0,15').reason, /^Row 1: looks like decimal commas/);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: read as effect 0, SE 35, label "0, 12"; if a decimal comma was meant/);
+  for (const row of ['A, 1, 2, 2020, 3', 'Study A, 1, 2, 3, 4', 'Study A, 1, 2, -3, 4'])
+    assert.deepEqual(fields(h, row).map(r => r.slice(1, 3)), [[1, 2]], row);
+  assert.deepEqual(plusRows('A, 1, 2, 2020, 3\nB, 0.3, 0.1\nB, 0.4, 0.1').rows.map(r => [r.cluster, r.y]), [['A', 1], ['B', 0.3], ['B', 0.4]]);
   assert.equal(h.parse('A, 0.2, 0.1, 2020, 3').length, 1, 'a decimal-point row with numeric labels is still read');
 });
 test('agy #763 r11: the extras show the page\'s warning on a possible decimal comma ("S1, 0.5, 1,25")', () => {
@@ -271,4 +272,30 @@ test('Codex #763 r11: CSV load keeps a tab inside a study name ("Trial<TAB>1" an
   h.ctx.__almLoad([{ study: 'A\tB, C', effect: '0.1', SE: '0.1' }, { study: 'D', effect: '0.2', SE: '0.1' }]);
   assert.equal(h.els.get('src').value, before);
   assert.match(h.els.get('parse-msg').textContent, /CSV not loaded: row 1 cannot be written/);
+});
+test('#763 r12: a row two separators can read takes the one the other rows use, and is always warned on', () => {
+  const h = harness(CASES.default_example);
+  // Codex: a comma list (main's reading) whose first label holds semicolons
+  const comma = 'A; 1; 2; x, 0.2, 0.1\nB, 0.3, 0.1\nC, 0.4, 0.1';
+  assert.deepEqual(fields(h, comma).map(r => r.slice(0, 3)), [['A; 1; 2; x', 0.2, 0.1], ['B', 0.3, 0.1], ['C', 0.4, 0.1]]);
+  h.run(comma + '\nC, 0.5, 0.1');
+  assert.match(h.els.get('parse-msg').textContent, /line 1: read as study "A; 1; 2; x", effect 0.2, SE 0.1; it could also be study "A", effect 1, SE 2/);
+  // agy: a tab list whose first study name holds commas and numbers
+  const tabs = 'Smith, 1, 2, arm A\t0.35\t0.12\ta\nB\t0.3\t0.1\tb\nB\t0.4\t0.1\tc';
+  assert.deepEqual(fields(h, tabs).map(r => r.slice(0, 3)), [['Smith, 1, 2, arm A', 0.35, 0.12], ['B', 0.3, 0.1], ['B', 0.4, 0.1]]);
+  assert.deepEqual(plusRows(tabs).rows.map(r => [r.cluster, r.y]), [['Smith, 1, 2, arm A', 0.35], ['B', 0.3], ['B', 0.4]]);
+  assert.deepEqual(plusRows(comma + '\nC, 0.5, 0.1').rows.map(r => [r.cluster, r.y]), [['A; 1; 2; x', 0.2], ['B', 0.3], ['C', 0.4], ['C', 0.5]]);
+});
+test('Codex #763 r12: a malformed comma row in a comma list is refused, not read by the semicolons in its label', () => {
+  const h = harness(CASES.default_example);
+  const text = 'A, 0.4abc, 0.1, visit; 4; 0.2\nB, 0.3, 0.1\nB, 0.4, 0.1\nC, 0.5, 0.1';
+  assert.deepEqual(fields(h, text).map(r => r[0]), ['B', 'B', 'C']);
+  h.run(text);
+  assert.match(h.els.get('parse-msg').textContent, /line 1: effect is not a number/);
+  assert.match(plusRows(text).reason, /^Row 1: need a study label, a finite effect/);
+});
+test('agy #763 r12: CSV load keeps a study name holding commas and numbers', () => {
+  const h = harness(CASES.default_example);
+  h.ctx.__almLoad([{ study: 'Smith, 1, 2, arm A', effect: '0.35', SE: '0.12', label: 'a' }, { study: 'B', effect: '0.3', SE: '0.1', label: 'b' }, { study: 'B', effect: '0.4', SE: '0.1', label: 'c' }]);
+  assert.deepEqual(fields(h, h.els.get('src').value), [['Smith, 1, 2, arm A', 0.35, 0.12, 'a'], ['B', 0.3, 0.1, 'b'], ['B', 0.4, 0.1, 'c']]);
 });
