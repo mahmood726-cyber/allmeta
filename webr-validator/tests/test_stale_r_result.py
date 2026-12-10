@@ -51,3 +51,22 @@ def test_r_answer_for_data_edited_while_r_ran_is_discarded(obs):
     o = obs["afterRun"]
     assert o["status"] not in ("Match", "Mismatch"), o
     assert "✗" not in o["compare"] and "✓" not in o["compare"], o
+
+
+# Codex review of #845
+def test_studies_the_browser_cannot_fit_drop_the_old_verdict(obs):
+    assert obs["beforeThrow"]["status"] == "Match"
+    assert "threw" not in obs, obs.get("threw")
+    o = obs["afterThrow"]
+    assert o["status"] not in ("Match", "Mismatch") and o["blob"] is None, o
+
+
+def test_a_receipt_is_one_snapshot(obs):
+    r = obs["receipt"]
+    assert r["method"] == "PM" and r["r"] is not None and r["match"] is True, r
+    assert all(row["r"] is not None for row in r["rows"])
+
+
+def test_removing_every_study_drops_the_old_verdict(obs):
+    assert obs["beforeEmpty"]["status"] == "Match"
+    assert obs["afterEmpty"]["status"] not in ("Match", "Mismatch"), obs["afterEmpty"]

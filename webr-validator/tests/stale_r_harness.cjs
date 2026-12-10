@@ -26,7 +26,7 @@ const sb = {
   localStorage: { getItem: () => null, setItem() {} },
   location: { search: "", href: "http://127.0.0.1/webr-validator/", protocol: "http:" },
   navigator: {}, Toast: { show(m) { sb.__toasts.push(m); } }, __toasts: [],
-  confirm: () => true, URL: { createObjectURL: () => "blob:", revokeObjectURL() {} }, Blob: function () {},
+  confirm: () => true, URL: { createObjectURL: () => "blob:", revokeObjectURL() {} }, Blob: function (parts) { sb.__blob = parts[0]; },
   // The runner answers only when the test calls release(stdout).
   AlmWebR: { runR: () => new Promise(res => { release = (stdout) => res({ ok: true, stdout, versions: { R: "x", webR: "x", metafor: "x" } }); }) },
 };
@@ -68,5 +68,18 @@ const snap = () => ({ status: el("status").textContent, compare: el("compare-hos
   el("f-data").value = el("f-data").value.replace("-0.22, 0.11", "-0.62, 0.11"); el("f-data").fire("input");
   release(runFor); await p;
   obs.afterRun = snap();
+  // 5. Codex review of #845: studies the browser cannot fit (numerical range) after a match.
+  el("btn-example")._h.click[0](); el("f-r-output").value = rOut("PM", "z"); el("btn-parse-r").fire("click");
+  obs.beforeThrow = snap();
+  try { el("f-data").value = "A, 1, 1e-100\nB, 2, 1e-100"; el("f-data").fire("input"); } catch (e) { obs.threw = e.message; }
+  sb.__toasts.length = 0; sb.__blob = null; await el("btn-cert")._h.click[0]();
+  obs.afterThrow = Object.assign(snap(), { blob: sb.__blob });
+  // 6. The estimator changes while the receipt is being hashed.
+  el("btn-example")._h.click[0](); el("btn-parse-r").fire("click");
+  sb.__blob = null; const dl = el("btn-cert")._h.click[0](); setSel("f-method", "REML"); await dl;
+  obs.receipt = JSON.parse(sb.__blob); setSel("f-method", "PM");
+  // 7. Every study is removed after a match.
+  el("btn-parse-r").fire("click"); obs.beforeEmpty = snap();
+  el("f-data").value = ""; el("f-data").fire("input"); obs.afterEmpty = snap();
   process.stdout.write(JSON.stringify(obs));
 })().catch(e => { console.error(e); process.exit(1); });

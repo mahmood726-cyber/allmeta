@@ -499,7 +499,8 @@
           return;
         }
         lastR = r; lastRFor = script;
-        renderCompare(lastBrowser, r);
+        if (lastBrowser) renderCompare(lastBrowser, r);
+        else setStatus("error", "No browser result to compare");
       } catch (e) {
         setStatus("error", "Failed");
         log("FAIL: " + e.message);
@@ -511,6 +512,7 @@
     function onParseR() {
       const text = document.getElementById("f-r-output").value;
       if (!text.trim()) { Toast.show("Paste the R output first.", "warn"); return; }
+      if (!lastBrowser) { Toast.show("There is no browser result to compare it with.", "warn"); return; }
       const r = parseROutput(text);
       lastR = r; lastRFor = currentScript();   // pasted output is taken to be for the inputs shown now
       if (!Object.values(r).some(v => v != null)) {
@@ -579,22 +581,25 @@
 
     async function downloadCert() {
       if (!lastBrowser || !lastR) { Toast.show("Run a comparison first.", "warn"); return; }
-      const c = compare(lastBrowser, lastR);
+      // Everything the receipt says is taken now, before the first await: an edit while it is being hashed must not
+      // give a receipt with the old verdict and the new model.
+      const browser = lastBrowser, r = lastR, state = readState(), studies = document.getElementById("f-data").value,
+        key = document.getElementById("f-hmac-key").value;
+      const c = compare(browser, r);
       const bodyCore = {
         "_schema": "truthcert-webr-v1",
         "_issuedAt": new Date().toISOString(),
         "tool": "MA Workbench: WebR Validator",
-        "method": readState().method,
-        "test": readState().test,
-        "studies_sha256": lastBrowser ? await sha256Hex(document.getElementById("f-data").value) : null,
-        "browser": lastBrowser,
-        "r": lastR,
+        "method": state.method,
+        "test": state.test,
+        "studies_sha256": await sha256Hex(studies),
+        "browser": browser,
+        "r": r,
         "match": c.allMatch,
         "tolerance": 1e-4,
         "rows": c.rows.map(r => ({ key: r.k, browser: r.b, r: r.r, status: r.status }))
       };
 
-      const key = document.getElementById("f-hmac-key").value;
       let receipt;
       if (key && key.length > 0) {
         const bodyWithKeyId = Object.assign({}, bodyCore, { "_key_id": await keyIdOf(key) });
@@ -680,15 +685,20 @@
       const state = readState();
       const parsed = parseStudies(state.data);
       if (parsed.studies.length) {
-        lastBrowser = browserFit(parsed.studies, state.method, state.test);
         const script = rScript(parsed.studies, state.method, state.test);
         rscriptHost.textContent = script;
-        if (lastR && script !== lastRFor) {
+        // The old verdict goes before anything below can fail.
+        if (lastRFor !== null && script !== lastRFor) {
           lastR = null; lastRFor = null;
           setStatus("idle", "Inputs changed: run R again");
         }
-        renderCompare(lastBrowser, lastR);
+        lastBrowser = null;
+        try { lastBrowser = browserFit(parsed.studies, state.method, state.test); }
+        catch (e) { parsed.warnings.push("The browser could not fit these studies: " + e.message); }
+        if (lastBrowser) renderCompare(lastBrowser, lastR);
+        else compareHost.innerHTML = "<p style=\"color:var(--muted);\">No browser result to compare.</p>";
       } else {
+        if (lastRFor !== null) setStatus("idle", "Idle");
         lastBrowser = null; lastR = null; lastRFor = null;
         rscriptHost.textContent = "Enter studies to generate the metafor script.";
         compareHost.innerHTML = "<p style=\"color:var(--muted);\">Enter studies first.</p>";
