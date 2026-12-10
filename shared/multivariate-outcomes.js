@@ -431,7 +431,9 @@
     });
     if (!best) return { f: Infinity, x: starts[0] };
     var r2 = bfgs(fg, best.x, 400, 1e-12); if (r2.f < best.f) best = r2;
-    return { f: best.f, x: best.x };
+    // the constrained fit must have reached a stationary point, or its deviance (and any bound from it) is wrong
+    var g = fg(best.x, true).g, gn = g ? Math.sqrt(g.reduce(function (t, v) { return t + v * v; }, 0)) : Infinity;
+    return { f: best.f, x: best.x, gradNorm: gn };
   }
   function brent(g, a, b, fa, fb, tol) {   // zeroin; fa, fb of opposite sign
     var c = a, fc = fa, d = b - a, e = d;
@@ -460,7 +462,10 @@
     var remlP = fitRes.method === "REML";
     var reopt = opts._reoptimise !== false;
     var P = prepare(data); if (P.error) return { ok: false, error: P.error };
-    var p = P.p, Sig = fitRes.Sigma, cut = PROFILE_CUT;
+    // As in fit(): the optimiser's tolerances are absolute, so profile in standardised units and map the SDs back.
+    var scl = outcomeScales(P);
+    P = scaleP(P, scl);
+    var p = P.p, cut = PROFILE_CUT, Sig = fitRes.Sigma.map(function (r, x) { return r.map(function (v, y) { return v / (scl[x] * scl[y]); }); });
     var F0 = evaluate(P, Sig, remlP, false); if (!F0) return { ok: false, error: "The likelihood could not be evaluated at the estimate." };
     var Fhat = F0.F;
     function solveSide(Pp, mode, Sh, lo, hi, Dlo, Dhi, warmRef) {
@@ -469,7 +474,7 @@
       // relative tolerance only: an absolute floor made bounds inaccurate for outcomes on a small scale (Codex #816)
       var x = brent(g, lo, hi, Dlo - cut, Dhi - cut, 1e-10 * span);
       var gx = g(x);   // the reported bound must sit on the cut-off; otherwise say so instead of reporting it
-      if (!(Math.abs(gx) <= 0.01)) return { value: null, boundary: false, devAtLimit: gx + cut, note: "the profile search did not converge to the cut-off" };
+      if (!(Math.abs(gx) <= 0.01) || (reopt && !(profileMin(Pp, remlP, mode, x, Sh, warmRef.th, reopt).gradNorm <= 1e-2))) return { value: null, boundary: false, devAtLimit: gx + cut, note: "the profile search did not converge to the cut-off" };
       return { value: x, boundary: false };
     }
     function permSigma(ord) { return ord.map(function (a) { return ord.map(function (b) { return Sig[a][b]; }); }); }
@@ -486,7 +491,8 @@
       while (Dh < cut && it < 40) { hi *= 2; Dh = dAt(hi); it++; }
       if (Dh < cut) ub = { value: null, boundary: false, note: "upper bound beyond the search range" };
       else ub = solveSide(Pp, "tau", Sh, th, hi, Math.min(0, dAt(th)), Dh, { th: null });
-      tauOut.push({ j: j, name: P.names[j], est: th, lb: lb, ub: ub, status: "estimated" });
+      [lb, ub].forEach(function (q_) { if (q_.value !== null) q_.value *= scl[j]; });
+      tauOut.push({ j: j, name: P.names[j], est: th * scl[j], lb: lb, ub: ub, status: "estimated" });
     }
     for (var a = 0; a < p; a++) for (var b = a + 1; b < p; b++) {
       var st = fitRes.rhoStatus[a][b];
