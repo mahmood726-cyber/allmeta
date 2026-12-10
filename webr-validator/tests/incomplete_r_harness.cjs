@@ -37,7 +37,7 @@ const FIELDS = [["estimate", "estimate"], ["se", "se"], ["ci_lb", "ci.lb"], ["ci
 const out = {};
 for (const c of JSON.parse(process.argv[2])) {
   const text = FIELDS.filter(([k]) => !(c.drop || []).includes(k))
-    .map(([k, name]) => name + "=" + (c.replace && k in c.replace ? c.replace[k] : fit[k].toFixed(10))).join("\n") + "\n";
+    .map(([k, name]) => ((c.rename || {})[k] || name) + "=" + (c.replace && k in c.replace ? c.replace[k] : fit[k].toFixed(10))).join("\n") + "\n" + (c.append || "").replace("%QE%", fit.QE.toFixed(10));
   sb.__toasts.length = 0;
   el("f-r-output").value = text; el("btn-parse-r").fire("click");
   out[c.name] = { status: el("status").textContent, compare: el("compare-host").textContent, toasts: sb.__toasts.slice() };

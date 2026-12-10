@@ -20,7 +20,10 @@ HARNESS = Path(__file__).resolve().parent / "incomplete_r_harness.cjs"
 NODE = shutil.which("node")
 CASES = [{"name": "full"}, {"name": "estimate_only", "drop": ["se", "ci_lb", "ci_ub", "tau2", "I2", "QE"]},
          {"name": "no_qe", "drop": ["QE"]}, {"name": "se_na", "replace": {"se": "NA"}},
-         {"name": "ci_nan", "replace": {"ci_lb": "NaN"}}, {"name": "ub_inf", "replace": {"ci_ub": "Inf"}}]
+         {"name": "ci_nan", "replace": {"ci_lb": "NaN"}}, {"name": "ub_inf", "replace": {"ci_ub": "Inf"}},
+         # Codex review of #843: a decimal comma, another quantity's name, and a second, different value
+         {"name": "comma", "replace": {"tau2": "0,9"}}, {"name": "other", "rename": {"estimate": "other_estimate"}},
+         {"name": "two_se", "append": "se=NA\n"}, {"name": "repeated", "append": "QE=%QE%\n"}]
 
 
 @pytest.fixture(scope="module")
@@ -46,3 +49,12 @@ def test_missing_quantities_are_not_a_match(obs, case):
 @pytest.mark.parametrize("case", ["se_na", "ci_nan", "ub_inf"])
 def test_non_finite_r_value_is_not_a_match(obs, case):
     assert obs[case]["status"] == "Mismatch", obs[case]
+
+
+@pytest.mark.parametrize("case", ["comma", "other", "two_se"])
+def test_an_ambiguous_quantity_is_not_a_match(obs, case):
+    assert obs[case]["status"] != "Match", obs[case]
+
+
+def test_the_same_value_given_twice_is_still_a_match(obs):
+    assert obs["repeated"]["status"] == "Match", obs["repeated"]
