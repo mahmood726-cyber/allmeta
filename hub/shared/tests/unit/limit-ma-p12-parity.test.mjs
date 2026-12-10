@@ -47,7 +47,7 @@ test('P12 provenance: fresh R/package versions and exact input identity', () => 
   for (const pkg of ['meta','metasens','metafor','jsonlite','metadat','stats']) {
     assert.match(oracle.provenance.packages[pkg], /^\d+\./, pkg);
   }
-  assert.equal(oracle.provenance.input_md5, createHash('md5').update(inputBytes).digest('hex'));
+  assert.equal(oracle.provenance.input_md5, createHash('md5').update(String(inputBytes).replace(/\r\n/g, '\n')).digest('hex'));
   assert.deepEqual(oracle.cases.map(({ id, te, se }) => ({ id, te, se })), inputs.cases);
   assert.deepEqual(oracle.chi_square.map(({ x, df }) => [x, df]), inputs.chi_square);
   assert.deepEqual(oracle.student_t.map(({ t, df }) => [t, df]), inputs.student_t);
