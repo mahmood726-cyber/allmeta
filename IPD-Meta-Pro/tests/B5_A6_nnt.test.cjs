@@ -151,3 +151,22 @@ test('A6 continuous: grade and recommendation do not depend on the outcome unit;
   assert.doesNotMatch(a.html, /Prob\. of Benefit/, 'no direction is known for a mean difference');
   assert.match(a.html, /P\(MD &gt; 0\)|P\(MD > 0\)/, 'the probability says which direction it is');
 });
+
+test('A6: NNT at tiny baseline risks and just above whole numbers (Codex #770, #830)', () => {
+  const nnt = (measure, ratio, p0) => {
+    const p = page();
+    p.sandbox.__r = { pooled: { pooled: Math.log(ratio), se: 0.1, tau2: 0, df: 4 } };
+    p.sandbox.__d = { baselineRisk: p0 };
+    p.sandbox.__c = { outcomeType: measure === 'HR' ? 'survival' : 'binary', effectMeasure: measure };
+    p.run('window.__m = IndividualRiskPredictor.effectMeasureName; IndividualRiskPredictor.effectMeasureName = function () { return "' + measure + '"; }');
+    return p.run('IndividualRiskPredictor.predict(__d, __r, __c)');
+  };
+  const rel = (a, b) => assert.ok(Math.abs(a - b) <= 1e-9 * b, a + ' vs ' + b);
+  let r = nnt('HR', 2, 1e-20); assert.equal(r.nntKind, 'NNH'); rel(r.nntExact, 1e20);
+  r = nnt('HR', 1, 1e-20); assert.equal(r.nnt, null); assert.match(r.nntNote, /does not change the risk/);
+  r = nnt('HR', 0.5, 1e-18); assert.equal(r.nntKind, 'NNT'); rel(r.nntExact, 2e18);
+  assert.equal(nnt('OR', 0.6666666668055556, 0.5).nnt, 11);
+  assert.equal(nnt('OR', 0.5000000000625, 0.5).nnt, 7);
+  assert.ok(nnt('OR', 0.5, 1e-12).nnt >= 2000000000001);
+  assert.equal(nnt('OR', 0.5, 0.5).nnt, 6, 'control: exactly 6');
+});

@@ -72,7 +72,7 @@ test('E7 huge variance: one study with vi ~ 1e16 does not make the R-script chec
 
   const good = runR(s);
   assert.deepEqual(good.lines.filter(l => /MISMATCH\s*$/.test(l)), [], 'untouched script: mismatches\n' + good.txt.slice(-3000));
-  assert.equal(good.status, 0, good.txt.slice(-3000));
+  assert.equal(good.status, 2, 'study D has no finite Cox estimate: INCOMPLETE, not a pass\n' + good.txt.slice(-3000));
 
   const badPooled = runR(tamper(s, 'Analysis pooled', v => v * 1.01));
   assert.ok(badPooled.lines.some(l => /^Analysis pooled .*MISMATCH\s*$/.test(l)), 'pooled 1% off must be a MISMATCH\n' + badPooled.lines.join('\n'));

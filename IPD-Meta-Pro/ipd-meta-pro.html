@@ -61220,7 +61220,7 @@ function ipdBuildRValidationScript(opts) {
     L.push('vi_scale <- function(vi) sort(vi)[ceiling(length(vi) / 2)]   # one study with a huge variance cannot inflate it');
     L.push('ctrl_for <- function(vi) list(threshold = 1e-12 * vi_scale(vi), maxiter = 1000)   # REML/ML converged to the scale of the data');
     L.push('ctrl_pm_for <- function(vi) list(tol = 1e-12 * vi_scale(vi), maxiter = 1000)      # Paule-Mandel root likewise (default uniroot tol is absolute)');
-    L.push('n_cmp <- 0; n_bad <- 0');
+    L.push('n_cmp <- 0; n_bad <- 0; n_none <- 0');
     L.push('cmp <- function(label, page, r, scale = 1) {');
     L.push('  d <- abs(page - r); ok <- is.finite(d) && d <= tol * max(scale, abs(r))');
     L.push('  n_cmp <<- n_cmp + 1; if (!ok) n_bad <<- n_bad + 1');
@@ -61346,7 +61346,10 @@ function ipdBuildRValidationScript(opts) {
     }
     L.push('cat(sprintf("\\nRESULT: %d of %d comparisons MATCH (tolerance %g)%s\\n", n_cmp - n_bad, n_cmp, tol,');
     L.push('    if (n_bad > 0) sprintf("; %d MISMATCH", n_bad) else ""))');
+    // a study without a finite estimate is in the page's pooled result, so the check cannot end in success
+    L.push('if (n_none > 0) cat(sprintf("INCOMPLETE: %d study/studies have no finite Cox estimate, but the page\'s pooled result includes them (with a\\n  near-zero weight, and in k and the degrees of freedom of the intervals). Exclude them and run the analysis again.\\n", n_none))');
     L.push('if (n_bad > 0) quit(status = 1)');
+    L.push('if (n_none > 0) quit(status = 2)');
     if (ipdWarn) L.splice(1, 0,
         '# ---------------------------------------------------------------------------------------------------------',
         '# CONTAINS PATIENT-LEVEL DATA: this script embeds the ' + ipdWarn.n + ' patient records (' + ipdWarn.k + ' studies) the page',
@@ -61403,7 +61406,7 @@ function ipdRScriptStudySection(L, res, st, includeData, f) {
         L.push('    all(vapply(ev, function(i) d$trt[i] <= min(d$trt[d$time >= d$time[i]]), TRUE))');
         L.push('  if (mono) {');
         L.push('    cat(sprintf("%-34s page %18.12g   SE %12.6g   no finite Cox estimate (monotone partial likelihood,\\n   e.g. no events in one arm): not compared\\n", paste0("Study ", ipd_lab[j], " log HR"), cur_yi[j], cur_sei[j]))');
-        L.push('    next');
+        L.push('    n_none <- n_none + 1; next');
         L.push('  }');
         L.push('  # Cox model with Efron ties, as the page (SurvivalAnalysis.coxPH, converged to |step| < 1e-12)');
         L.push('  r <- tryCatch({');
@@ -65010,11 +65013,16 @@ const IndividualRiskPredictor = {
                     : measure === 'HR' ? 1 - Math.pow(1 - p0, effect)
                     : measure === 'RR' ? effect * p0
                     : measure === 'RD' ? p0 + effect : NaN;
-                const ard = Math.abs(p0 - pT);
+                // pT - p0 in forms that do not cancel: 1 - (1 - p0) loses a tiny baseline risk (HR 2 at 1e-20 read as benefit)
+                const change = measure === 'OR' ? p0 * (1 - p0) * (effect - 1) / (1 - p0 + effect * p0)
+                    : measure === 'HR' ? -(1 - p0) * Math.expm1((effect - 1) * Math.log1p(-p0))
+                    : measure === 'RR' ? p0 * (effect - 1)
+                    : measure === 'RD' ? effect : NaN;
+                const ard = Math.abs(change);
                 if (Number.isFinite(ard) && ard > 0 && pT >= 0 && pT <= 1) {
                     nntExact = 1 / ard;
-                    nnt = Math.ceil(nntExact - 1e-9 * nntExact);   // rounded up; an exact integer stays itself
-                    nntKind = pT < p0 ? 'NNT' : 'NNH';
+                    nnt = Math.ceil(nntExact * (1 - 16 * Number.EPSILON));   // rounded up; only rounding error is forgiven
+                    nntKind = change < 0 ? 'NNT' : 'NNH';
                 } else if (Number.isFinite(ard) && ard === 0) {
                     nntNote = 'No NNT: the predicted effect does not change the risk.';
                 } else {
@@ -65285,7 +65293,9 @@ function runRiskPrediction() {
 
 
 
-    const result = IndividualRiskPredictor.predict(patientData, APP.results, APP.config);
+    const result = IndividualRiskPredictor.predict(patientData, APP.results,
+        // the settings the results on screen were computed under: after a refused rerun the form already holds newer ones
+        APP.results && APP.results === APP.lastResults && APP.analysisSettings ? { ...APP.config, ...APP.analysisSettings } : APP.config);
 
 
 

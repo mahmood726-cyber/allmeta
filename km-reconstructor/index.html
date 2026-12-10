@@ -381,7 +381,8 @@
       const errEl = document.getElementById("km-error");
       if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
       const method = ((document.getElementById("km-method") || {}).value) || "guyot";
-      const te = parseInt(document.getElementById("tot-events").value, 10);
+      // read whole: parseInt made 1e2 a total of 1, and -0.5 and 200.9 totals of 0 and 200
+      const teText = String(document.getElementById("tot-events").value || "").trim(), te = teText === "" ? NaN : Number(teText);
       let ipd, raw = null, maxy = null, eff, curve, risk;
       try {
         // a line that cannot be read unambiguously is refused here, like any other unusable input
@@ -413,6 +414,7 @@
         // heuristic method keeps its N 0, which its R check reports as NOT CHECKED (test_r_userpath.py).
         if (method !== "heuristic" && !(risk[0].n >= 1)) throw new Error("the at-risk number at the first time (time " + risk[0].t + ": " +
           (risk[0].raw != null ? risk[0].raw : risk[0].n) + ") is 0, so there is no cohort to reconstruct; enter the number at risk at time 0");
+        if (teText !== "" && !Number.isInteger(te)) throw new Error("the reported total of events (" + teText + ") must be a whole number");
         // Guyot: an impossible reported total is refused. IPDfromKM accepts it and returns, e.g., 45 events for
         // tot.events -50 and 130 for 500 from a cohort of 200 (one-row table); the heuristic clamps it to [0, N].
         if (method !== "heuristic" && Number.isFinite(te) && (te < 0 || te > risk[0].n))

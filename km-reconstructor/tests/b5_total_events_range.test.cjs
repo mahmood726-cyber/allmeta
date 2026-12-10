@@ -61,3 +61,9 @@ test('Guyot: a reported total of 0 or of the whole cohort is accepted (control)'
     assert.ok(r.last && !r.last.refused, te + ': ' + (r.last && r.last.error));
   }
 });
+
+test('the reported total is read whole: -0.5 and 200.9 are refused, 1e2 is 100 (Codex #762, #826, #830)', () => {
+  const run = te => runWith({ curve: '0, 1\n1, 0.9\n2, 0.8\n3, 0.7\n4, 0.6\n5, 0.5', risk: '0, 200', te });
+  for (const te of ['-0.5', '200.9', '100.5']) { const r = run(te); assert.ok(r.last && r.last.refused, te + ': events ' + r.ev); assert.match(r.err, /whole number/); }
+  assert.equal(run('1e2').ev, run('100').ev);
+});
