@@ -13,7 +13,13 @@
 
 voe_grid <- function(case) {
   cfg <- case$cfg; rows <- case$rows; f <- list()
-  for (fa in cfg$inclusion) f[[length(f) + 1]] <- list(name = fa$column, kind = "inclusion", levels = fa$levels)
+  reserved <- c("measure", "correction", "analysis", "model", "tau2", "ci")
+  for (fa in cfg$inclusion) {
+    # as in the page: a column named like an analysis factor, or used twice, gets a name of its own
+    nm <- fa$column; taken <- function(s) s %in% c(reserved, vapply(f, function(x) x$name, ""))
+    if (taken(nm)) { nm <- paste0("inclusion: ", fa$column); d <- 2; while (taken(nm)) { nm <- paste0("inclusion: ", fa$column, " (", d, ")"); d <- d + 1 } }
+    f[[length(f) + 1]] <- list(name = nm, column = fa$column, kind = "inclusion", levels = fa$levels)
+  }
   if (case$type == "binary") {
     ms <- if (length(cfg$measures)) unlist(cfg$measures) else "OR"
     f[[length(f) + 1]] <- list(name = "measure", kind = "measure", levels = lapply(ms, function(m) list(label = m)))
@@ -43,7 +49,7 @@ voe_fit_one <- function(case, f, lv) {
   for (j in seq_along(f)) {
     fa <- f[[j]]; l <- fa$levels[[lv[j]]]; spec[[fa$name]] <- l$label
     if (fa$kind == "inclusion" && l$type != "all") {
-      tag <- as.character(rows[[fa$name]]); vals <- unlist(l$values)
+      tag <- as.character(rows[[fa$column]]); vals <- unlist(l$values)
       keep <- if (l$type == "exclude") is.na(tag) | !(tag %in% vals) else !is.na(tag) & tag %in% vals
       rows <- rows[keep, , drop = FALSE]
     }

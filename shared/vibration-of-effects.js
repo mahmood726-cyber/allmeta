@@ -185,9 +185,9 @@
           throw new Error("Line " + (r + 1) + ": events must not exceed a positive arm size.");
       } else {
         row.yi = num(f[idx("yi")]);
-        var v = idx("vi") >= 0 ? num(f[idx("vi")]) : Math.pow(num(f[idx("sei")]), 2);
-        row.vi = v;
-        if (!isFinite(row.yi) || !(row.vi > 0)) throw new Error("Line " + (r + 1) + ": need a finite yi and a positive vi/sei.");
+        var se = idx("vi") >= 0 ? NaN : num(f[idx("sei")]);
+        row.vi = idx("vi") >= 0 ? num(f[idx("vi")]) : se > 0 ? se * se : NaN;
+        if (!isFinite(row.yi) || !(row.vi > 0) || !isFinite(1 / row.vi) || !isFinite(row.vi)) throw new Error("Line " + (r + 1) + ": need a finite yi and a positive vi/sei.");
       }
       tagCols.forEach(function (c) { var s = f[c.j]; row.tags[c.name] = isMissing(s) ? null : s; });
       rows.push(row);
@@ -220,12 +220,25 @@
   // ---------- grid ----------
   function hasZeroCell(r) { return r.ai === 0 || r.ci === 0 || r.ai === r.n1i || r.ci === r.n2i; }
 
+  // Columns of the specification table that are not inclusion factors; a data column with one of these names, or used
+  // by two inclusion factors, gets a name of its own, so its labels are not overwritten.
+  var RESERVED = ["measure", "correction", "analysis", "model", "tau2", "ci"];
+
   function buildGrid(data, cfg) {
     cfg = cfg || {};
+    // an explicitly empty selection is refused, never replaced by a default the user did not choose
+    var EMPTY = { measures: "effect measure", cc: "continuity correction", tau2: "tau2 estimator", ci: "CI method" };
+    var needRE = !Array.isArray(cfg.models) || cfg.models.indexOf("RE") >= 0;
+    var need = { measures: data.type === "binary", cc: data.type === "binary" && data.rows.some(hasZeroCell), tau2: needRE, ci: needRE };
+    Object.keys(EMPTY).forEach(function (key) {
+      if (need[key] && Array.isArray(cfg[key]) && cfg[key].length === 0) throw new Error("Choose at least one " + EMPTY[key] + ".");
+    });
     var factors = [], notes = [];
     (cfg.inclusion || []).forEach(function (f) {
       if (data.tagColumns.indexOf(f.column) < 0) throw new Error("Inclusion factor '" + f.column + "' is not a column of the data.");
-      factors.push({ name: f.column, kind: "inclusion", levels: f.levels.map(function (l) { return { label: l.label, type: l.type, values: l.values }; }) });
+      var name = f.column, taken = function (s) { return RESERVED.indexOf(s) >= 0 || factors.some(function (g) { return g.name === s; }); };
+      if (taken(name)) { name = "inclusion: " + f.column; for (var dup = 2; taken(name); dup++) name = "inclusion: " + f.column + " (" + dup + ")"; }
+      factors.push({ name: name, column: f.column, kind: "inclusion", levels: f.levels.map(function (l) { return { label: l.label, type: l.type, values: l.values }; }) });
     });
     if (data.type === "binary") {
       var ms = (cfg.measures && cfg.measures.length ? cfg.measures : ["OR"]);
@@ -263,7 +276,7 @@
   // ---------- one specification ----------
   function includeRow(row, factor, level) {
     if (level.type === "all") return true;
-    var v = row.tags[factor.name];
+    var v = row.tags[factor.column];
     if (level.type === "exclude") return v === null || level.values.indexOf(v) < 0; // missing tag: kept
     return v !== null && level.values.indexOf(v) >= 0;                              // only: missing dropped
   }
@@ -389,6 +402,7 @@
     cfg = cfg || {};
     var scale = data.type === "binary" ? "ratio" : (cfg.scale === "difference" ? "difference" : "ratio");
     var alpha = cfg.alpha != null ? cfg.alpha : 0.05;
+    if (!(alpha > 0 && alpha < 1)) throw new Error("alpha must be between 0 and 1.");
     var limit = cfg.limit != null ? cfg.limit : DEFAULT_LIMIT;
     var grid = buildGrid(data, cfg);
     var indices = [], sampled = null;
