@@ -25,7 +25,7 @@
     '<div class="gest-row"><label for="gest-method">τ² estimator <select id="gest-method" aria-describedby="gest-note">' +
     E.METHODS.map(function (m) { return '<option value="' + m + '"' + (m === 'REML' ? ' selected' : '') + '>' + E.LABELS[m] + '</option>'; }).join('') +
     '</select></label>' +
-    '<label for="gest-mirror"><input type="checkbox" id="gest-mirror" checked> Record NA where metafor’s <code>rma()</code> stops (as <code>gosh()</code>)</label>' +
+    '<label for="gest-mirror"><input type="checkbox" id="gest-mirror" checked> Record NA where the page predicts metafor’s <code>rma()</code> stops (as <code>gosh()</code>; on large-scale data R can also stop on subsets the page fits)</label>' +
     '<button type="button" id="gest-run">Fit all subsets with this estimator</button></div>' +
     '<p id="gest-status" role="status" aria-live="polite">Not calculated.</p>' +
     '<p id="gest-fits"></p>' +
