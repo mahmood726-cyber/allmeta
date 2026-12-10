@@ -872,7 +872,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'gosh' });
+      // The module's default fields, minus the opt-in estimators panel (#alm-gosh-est): the saved draft stays what it was.
+      AlmAutosave.install({ appKey: 'gosh', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-gosh-est *)'; }) });
     }
   });
 })();

@@ -51,3 +51,26 @@ test('more than 15 studies are refused with a reason and no numbers', async ({ p
   await expect(page.locator('#gest-status')).toContainText('Not calculated: This panel enumerates every subset and is limited to 15 studies');
   await expect(page.locator('#gest-table')).toBeHidden();
 });
+
+test('loading a CSV (sets the input without an input event) clears the result', async ({ page }) => {
+  await page.getByRole('button', { name: 'Fit all subsets with this estimator' }).click();
+  await expect(page.locator('#gest-table')).toBeVisible();
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'four.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('yi,sei,study\n0.1,0.2,A\n0.3,0.25,B\n0.2,0.1,C\n0.5,0.3,D\n') });
+  await expect(page.locator('#m-n')).toHaveText('15'); // 2^4 - 1 subsets on the main page
+  await expect(page.locator('#gest-status')).toHaveText('Inputs changed. Fit again to use the current inputs.');
+  await expect(page.locator('#gest-table')).toBeHidden();
+  await expect(page.locator('#gest-dl-res')).toBeDisabled();
+  await page.getByRole('button', { name: 'Fit all subsets with this estimator' }).click();
+  await expect(page.locator('#gest-status')).toContainText('All 15 non-empty subsets of 4 studies');
+});
+
+test('the panel controls are not autosaved (the page draft stays what it was)', async ({ page }) => {
+  await page.evaluate(() => localStorage.clear());
+  await page.selectOption('#gest-method', 'ML');
+  await page.locator('#src').dispatchEvent('input');
+  await page.waitForFunction(() => localStorage.getItem('alm-autosave:gosh'));
+  const keys = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('alm-autosave:gosh')).values));
+  expect(keys).toContain('src');
+  expect(keys.filter((k) => k.startsWith('gest-'))).toEqual([]);
+});

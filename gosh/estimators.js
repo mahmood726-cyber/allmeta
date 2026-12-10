@@ -12,7 +12,7 @@
  * tau2: HE, SJ, HS and PM come from the audited shared/ma-core.js (PM: root of the generalised Q to machine
  * precision). HSk is (k/(k-1) QE - k) / sum w, truncated at 0, as metafor. ML, REML and EB use metafor's own
  * Fisher scoring, replicated step for step: start at max(0, HE), step (score / information), step halving while
- * tau2 + step < 0, stop when |change| <= threshold, fail after maxiter; then ML/REML's ll0check (tau2 set to 0 when the
+ * tau2 + step < 0, stop when |change| <= max(threshold, 16 eps (tau2 + max v)) (scale-aware floor), fail after maxiter; then ML/REML's ll0check (tau2 set to 0 when the
  * likelihood at 0 is higher by more than tol and tau2 > threshold).
  *
  * Failed fits. metafor::gosh records NA for a subset whose rma() call stops: Fisher scoring that does not converge
@@ -20,6 +20,9 @@
  * mirrorNA (the default) the page records NA for exactly those subsets, as metafor. Without it the page reports the
  * fit anyway: the PM root itself, and for non-converged ML/REML/EB the ma-core estimate (global REML search, guarded
  * ML, PM for EB, which metafor documents as equal to EB without moderators); such rows are flagged in the CSV.
+ * On large scales (tau2 + vi ~ 1e5 and up) metafor's absolute threshold is below a step's rounding noise, so rma() can
+ * fail to converge on a subset by an ulp-level oscillation; the page stops at that noise floor and fits such subsets
+ * (equal to R's fit of the same subset on a smaller scale), so its NA pattern can differ from R's there.
  *
  * Order: subsets sorted by size, ties in expand.grid order (study 1 varies fastest), i.e. metafor's res/incl order.
  * Usable as a browser global (window.AlmGoshEstimators, needs AlmMaCore loaded first) and as a CommonJS module.
@@ -61,7 +64,14 @@
   // metafor 4.8 rma.uni Fisher scoring for ML / REML / EB (intercept only), from tau2.init = max(0, HE).
   function fisher(yc, v, method, start, control) {
     var n = yc.length, tau2 = Math.max(0, start), change = control.threshold + 1, iter = 0, conv = true, i;
-    while (change > control.threshold) {
+    // Stop at |change| <= threshold, as metafor, but never ask for less than the rounding noise of a step. A step is
+    // (score / information) with score and information sums of 1/(v + tau2) powers, so its rounding error is about
+    // eps (tau2 + max v): on large-scale effects (tau2 or v ~ 1e5 and up) that exceeds 1e-10 and the absolute rule
+    // alone makes a converged fit alternate by an ulp or so until maxiter, and the subset is dropped. The floor
+    // 16 eps (tau2 + max v) is below 1e-10 whenever tau2 + max v < 2.8e4, so on ordinary scales the rule is metafor's.
+    var vmax = 0; for (i = 0; i < n; i++) if (v[i] > vmax) vmax = v[i];
+    var tol = function () { return Math.max(control.threshold, 16 * Number.EPSILON * (tau2 + vmax)); };
+    while (change > tol()) {
       iter++;
       var old = tau2, sw = 0, sw2 = 0, sw3 = 0, swy = 0;
       for (i = 0; i < n; i++) { var w = 1 / (v[i] + tau2); sw += w; sw2 += w * w; sw3 += w * w * w; swy += w * yc[i]; }
@@ -77,7 +87,7 @@
       change = Math.abs(old - tau2);
       if (iter > control.maxiter) { conv = false; break; }
     }
-    if (!(change <= control.threshold) && conv) conv = false; // NaN change: rma() stops later on non-finite weights
+    if (!(change <= tol()) && conv) conv = false; // NaN change: rma() stops later on non-finite weights
     if (conv && (method === 'ML' || method === 'REML')) {
       var reml = method === 'REML';
       if (logLik(yc, v, 0, reml) - logLik(yc, v, tau2, reml) > control.tol && tau2 > control.threshold) tau2 = 0;
