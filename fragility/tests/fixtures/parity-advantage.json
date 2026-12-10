@@ -1,0 +1,8 @@
+{
+  "fragility": "Event counts must not be larger than sample sizes.",
+  "metafor": "One or more event counts are larger than the corresponding group sizes.",
+  "meta": {
+    "accepted": true,
+    "k": 1
+  }
+}

@@ -40,8 +40,18 @@ if(model=='PM') {
  X <- sapply(tr[-1],function(t)as.numeric(A==t)-as.numeric(B==t))
  if(length(te)>ncol(as.matrix(X))) {
   qe <- get('.QE.func',asNamespace('metafor'))
-  f <- function(t2)qe(t2,Y=as.matrix(te),vi=se^2,X=as.matrix(X),k=length(te),objective=length(te)-ncol(as.matrix(X)))
-  if(f(0)>0) {upper<-max(1,var(te));while(f(upper)>0)upper<-upper*2;tau<-sqrt(uniroot(f,c(0,upper),tol=.Machine$double.eps^0.75,maxiter=1000)$root)}
+  # Unit-free root of Q(tau2) = df (as the page's tau2_PM and the exported script): solved on the data divided by
+  # u = 2^k nearest the RMS SE (exact rescaling), bracket from the mean within-study variance by doubling or halving,
+  # uniroot on tau2/upper (relative tolerance); an unbracketable root stops by name instead of returning a bound.
+  u <- 2^round(log2(sqrt(mean(se^2)))); g <- function(t2) qe(t2,Y=as.matrix(te/u),vi=(se/u)^2,X=as.matrix(X),k=length(te),objective=length(te)-ncol(as.matrix(X)))
+  pmfail <- function(why) stop(paste0('Paule-Mandel tau2 could not be bracketed: ',why),call.=FALSE)
+  g0 <- g(0); if(!is.finite(g0)) pmfail('Q(0) is not finite.')
+  if(g0>0) {
+   upper<-mean((se/u)^2); n<-0
+   repeat {gu<-g(upper); if(!is.finite(gu)) pmfail('Q(tau2) is not finite.'); if(gu<=0) break; n<-n+1; upper<-upper*2; if(n>200||!is.finite(upper)) pmfail('Q(tau2) stays above its degrees of freedom.')}
+   n<-0; while(n<200 && isTRUE(g(upper/2)<=0)) {upper<-upper/2; n<-n+1}
+   tau<-sqrt(u^2*upper*uniroot(function(x)g(x*upper),c(0,1),tol=1e-15,maxiter=1000)$root)
+  }
  }
 }
 sep <- ' ~~ '
@@ -57,7 +67,8 @@ for(j in seq_len(nrow(cmp))) {
  pair<-strsplit(cmp$comparison[j],sep,fixed=TRUE)[[1]]; ord<-pair[order(match(pair,tr))];sign<-if(pair[1]==ord[1])1 else -1
  if(!is.finite(direct$TE[j]) || !path(ord[1],ord[2]))next
  stopifnot(is.finite(cmp$TE[j]))
- name<-paste(ord,collapse=' vs ')
+ dq<-'"';bs<-intToUtf8(92L);lab1<-function(x)if(grepl(' vs',x,fixed=TRUE)||startsWith(x,dq))paste0(dq,gsub(dq,paste0(bs,dq),gsub(bs,paste0(bs,bs),x,fixed=TRUE),fixed=TRUE),dq)else x
+ name<-paste(lab1(ord[1]),lab1(ord[2]),sep=' vs ')
  splits[[name]]<-list(comparison=name,direct=list(mean=sign*direct$TE[j],se=direct$seTE[j]),indirect=list(mean=sign*indirect$TE[j],se=indirect$seTE[j]),diff=sign*cmp$TE[j],seDiff=cmp$seTE[j],z=sign*cmp$statistic[j],p=cmp$p[j])
 }
 # Order is supplied only for emission; membership must match independently.

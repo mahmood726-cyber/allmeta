@@ -1,0 +1,11 @@
+/* App-local overrides: the hub hover gradient ends in a pale color behind white text. */
+button.primary:hover:not(:disabled) { background: #31514b; }
+@media (forced-colors: active) {
+  button.primary, button.ghost, button.primary:hover:not(:disabled), button.ghost:hover:not(:disabled) {
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border: 1px solid ButtonText !important;
+    box-shadow: none !important;
+  }
+  button:focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; }
+}
