@@ -315,6 +315,6 @@ test('Codex #779 r12: semicolons inside a label with literal quotes do not make 
   const r = E.parseStudies('Study "a;b;c",.1,.04\nB,.2,.04\nC,.3,.04\nD,.6,.04');
   assert.equal(r.delimiter, 'comma');
   assert.deepEqual(r.rows.map(x => [x.cluster, x.yi, x.vi]), [['Study "a;b;c"', .1, .04], ['B', .2, .04], ['C', .3, .04], ['D', .6, .04]]);
-  // a semicolon file with decimal commas is still one
-  assert.equal(E.parseStudies('A;0,1;0,04\nB;0,2;0,04\nC;0,3;0,04\nD;0,6;0,04').delimiter, 'semicolon');
+  // a semicolon file with decimal commas is still read as one, and still refused for its decimal commas
+  assert.throws(() => E.parseStudies('A;0,1;0,04\nB;0,2;0,04\nC;0,3;0,04\nD;0,6;0,04'), /yi '0,1' is not a number\. Decimal commas/);
 });

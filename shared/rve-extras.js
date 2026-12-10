@@ -33,7 +33,7 @@
     try { f = splitLine(line, delim, 1); } catch (e) { return false; }
     return f.length >= 3 && [f[1], f[2]].every(function (s) {
       s = s.trim();
-      if (delim === ";") s = s.replace(",", ".");
+      if (delim === ";") s = s.replace(",", "."); // a decimal comma, refused later with its own message
       return s !== "" && isFinite(Number(s));
     });
   }
