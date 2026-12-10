@@ -113,13 +113,13 @@
       // est, Q and tau2 sums are split: values above 2^900 go, scaled by 2^-100, into the *H sums, so the sum of up to
       // 2^30 finite subset values never overflows before the division by N (Codex: E.run([0, 2e154, 0], [1e154 x 3],
       // 'DL') gave mean tau2 Infinity; the mean is 3.33e307).
-      sum: { est: 0, I2: 0, Q: 0, tau2: 0, estH: 0, QH: 0, tau2H: 0 },
+      sum: { est: 0, estC: 0, I2: 0, Q: 0, tau2: 0, estH: 0, QH: 0, tau2H: 0 },
       min: { est: Infinity, I2: Infinity, Q: Infinity, tau2: Infinity },
       max: { est: -Infinity, I2: -Infinity, Q: -Infinity, tau2: -Infinity },
       grid: new Uint32Array(GX * GY),
       // estH holds estimates above BIGV scaled by TINYV, so per-study sums neither drop nor overflow them.
-      accL: { est: new Float64Array(LT.size), estH: new Float64Array(LT.size), I2: new Float64Array(LT.size) },
-      accH: { est: new Float64Array(HT.size), estH: new Float64Array(HT.size), I2: new Float64Array(HT.size) },
+      accL: { est: new Float64Array(LT.size), estC: new Float64Array(LT.size), estH: new Float64Array(LT.size), I2: new Float64Array(LT.size) },
+      accH: { est: new Float64Array(HT.size), estC: new Float64Array(HT.size), estH: new Float64Array(HT.size), I2: new Float64Array(HT.size) },
       qEst: new Uint32Array(QBINS), qI2: new Uint32Array(QBINS), zeroI2: 0,
       tau2Positive: 0,
       hNext: 0
@@ -127,7 +127,7 @@
 
     var Lsw = LT.sw, Lswy = LT.swy, Lswy2 = LT.swy2, Lsw2 = LT.sw2, Lswya = LT.swya, Lcnt = LT.cnt, Lsize = LT.size;
     var Hsw = HT.sw, Hswy = HT.swy, Hswy2 = HT.swy2, Hsw2 = HT.sw2, Hswya = HT.swya, Hcnt = HT.cnt;
-    var out = new Float64Array(4);
+    var out = new Float64Array(6);   // est, I2, Q, tau2, and Q and tau2 scaled by 2^-100 for values past the double range
     var slotE = null, slotI = null, bufE = null, bufI = null, fillE = null, fillI = null;
     // ---- Exact-subset fallback (round 10 of #751) ----
     // Used only when a guard in fitOne says the fast double sums may have lost digits (or are not
@@ -239,6 +239,8 @@
         est = toDouble(num, den, exG);
       }
       out[0] = est; out[1] = I2; out[2] = Q; out[3] = tau2;
+      if (Q === Infinity) out[4] = toDouble(Qn, Qd, qx - 100);
+      if (tau2 === Infinity) out[5] = toDouble(Tn, U, z - 100);
     }
 
     // Per-subset fit, written out once and used by every pass so all passes do identical arithmetic.
@@ -302,13 +304,13 @@
     }
 
     function sweep(from, to, mode) {
-      var grid = st.grid, accLe = st.accL.est, accLi = st.accL.I2, accHe = st.accH.est, accHi = st.accH.I2, accLeH = st.accL.estH, accHeH = st.accH.estH;
+      var grid = st.grid, accLe = st.accL.est, accLi = st.accL.I2, accHe = st.accH.est, accHi = st.accH.I2, accLc = st.accL.estC, accHc = st.accH.estC, accLeH = st.accL.estH, accHeH = st.accH.estH;
       var qE = st.qEst, qI = st.qI2;
       var mnE = st.min.est, mxE = st.max.est, mnI = st.min.I2, mxI = st.max.I2, mnQ = st.min.Q, mxQ = st.max.Q, mnT = st.min.tau2, mxT = st.max.tau2;
       var zero = st.zeroI2, tpos = st.tau2Positive, count = st.n;
-      var totE = st.sum.est, totI = st.sum.I2, totQ = st.sum.Q, totT = st.sum.tau2, totEH = st.sum.estH, totQH = st.sum.QH, totTH = st.sum.tau2H;
+      var totE = st.sum.est, totI = st.sum.I2, totQ = st.sum.Q, totT = st.sum.tau2, totEH = st.sum.estH, totQH = st.sum.QH, totTH = st.sum.tau2H, totC = st.sum.estC, s0, s1, bb;
       for (var H = from; H < to; H++) {
-        var sE = 0, sI = 0, sQ = 0, sT = 0, sEH = 0, sQH = 0, sTH = 0;
+        var sE = 0, sI = 0, sQ = 0, sT = 0, sEH = 0, sQH = 0, sTH = 0, cE = 0;
         for (var L = H === 0 ? 1 : 0; L < Lsize; L++) {
           fitOne(H, L);
           var est = out[0], I2 = out[1];
@@ -322,9 +324,13 @@
           }
           var Q = out[2], tau2 = out[3];
           sI += I2;
-          if (Math.abs(est) > BIGV) { sEH += est * TINYV; accLeH[L] += est * TINYV; } else { sE += est; accLe[L] += est; }
-          if (Math.abs(Q) > BIGV) sQH += Q * TINYV; else sQ += Q;
-          if (Math.abs(tau2) > BIGV) sTH += tau2 * TINYV; else sT += tau2;
+          if (Math.abs(est) > BIGV) { sEH += est * TINYV; accLeH[L] += est * TINYV; } else {
+            // TwoSum: estC, cE and totC carry what each addition rounds off, so estimates of both signs cancel exactly.
+            s0 = sE; sE = s0 + est; bb = sE - s0; cE += (s0 - (sE - bb)) + (est - bb);
+            s0 = accLe[L]; s1 = s0 + est; bb = s1 - s0; accLc[L] += (s0 - (s1 - bb)) + (est - bb); accLe[L] = s1;
+          }
+          if (Math.abs(Q) > BIGV) sQH += Q === Infinity ? out[4] : Q * TINYV; else sQ += Q;
+          if (Math.abs(tau2) > BIGV) sTH += tau2 === Infinity ? out[5] : tau2 * TINYV; else sT += tau2;
           accLi[L] += I2;
           if (est < mnE) mnE = est; if (est > mxE) mxE = est;
           if (I2 < mnI) mnI = I2; if (I2 > mxI) mxI = I2;
@@ -339,11 +345,12 @@
           count++;
         }
         if (mode === 1) continue;
-        accHe[H] = sE; accHeH[H] = sEH; accHi[H] = sI;
-        totE += sE; totI += sI; totQ += sQ; totT += sT; totEH += sEH; totQH += sQH; totTH += sTH;
+        accHe[H] = sE; accHc[H] = cE; accHeH[H] = sEH; accHi[H] = sI;
+        s0 = totE; totE = s0 + sE; bb = totE - s0; totC += (s0 - (totE - bb)) + (sE - bb) + cE;
+        totI += sI; totQ += sQ; totT += sT; totEH += sEH; totQH += sQH; totTH += sTH;
       }
       if (mode === 1) return;
-      st.sum.est = totE; st.sum.I2 = totI; st.sum.Q = totQ; st.sum.tau2 = totT; st.sum.estH = totEH; st.sum.QH = totQH; st.sum.tau2H = totTH;
+      st.sum.est = totE; st.sum.estC = totC; st.sum.I2 = totI; st.sum.Q = totQ; st.sum.tau2 = totT; st.sum.estH = totEH; st.sum.QH = totQH; st.sum.tau2H = totTH;
       st.min.est = mnE; st.max.est = mxE; st.min.I2 = mnI; st.max.I2 = mxI; st.min.Q = mnQ; st.max.Q = mxQ; st.min.tau2 = mnT; st.max.tau2 = mxT;
       st.zeroI2 = zero; st.tau2Positive = tpos; st.n = count;
     }
@@ -414,19 +421,21 @@
       };
     }
 
+    // a + x, with the rounding error of the addition and x's own carry c added to carry[0]
+    function plus(a, x, c, carry) { var s = a + x, b = s - a; carry[0] += (a - (s - b)) + (x - b) + c; return s; }
     function perStudy() {
       var rows = [], half = Math.pow(2, k - 1);
       for (var s = 0; s < k; s++) {
         var acc = s < m ? st.accL : st.accH, bit = s < m ? (1 << s) : (1 << (s - m)), size = s < m ? LT.size : HT.size;
-        var wE = 0, wEH = 0, wI = 0, oE = 0, oEH = 0, oI = 0;
+        var wC = [0], oC = [0], wE = 0, wEH = 0, wI = 0, oE = 0, oEH = 0, oI = 0;
         for (var x = 0; x < size; x++) {
-          if (x & bit) { wE += acc.est[x]; wEH += acc.estH[x]; wI += acc.I2[x]; }
-          else { oE += acc.est[x]; oEH += acc.estH[x]; oI += acc.I2[x]; }
+          if (x & bit) { wE = plus(wE, acc.est[x], acc.estC[x], wC); wEH += acc.estH[x]; wI += acc.I2[x]; }
+          else { oE = plus(oE, acc.est[x], acc.estC[x], oC); oEH += acc.estH[x]; oI += acc.I2[x]; }
         }
         var withN = half, withoutN = half - 1;
         var row = { study: s + 1, with_n: withN, without_n: withoutN,
-          with_mean: splitMean(wE, wEH, withN), with_i2: wI / withN,
-          without_mean: withoutN ? splitMean(oE, oEH, withoutN) : NaN, without_i2: withoutN ? oI / withoutN : NaN };
+          with_mean: splitMean(wE + wC[0], wEH, withN), with_i2: wI / withN,
+          without_mean: withoutN ? splitMean(oE + oC[0], oEH, withoutN) : NaN, without_i2: withoutN ? oI / withoutN : NaN };
         row.diff_mean = row.with_mean - row.without_mean; row.diff_i2 = row.with_i2 - row.without_i2;
         rows.push(row);
       }
@@ -437,7 +446,7 @@
       var N = st.n, gridCounts = Array.prototype.slice.call(st.grid);
       var res = {
         _schema: 'gosh-exact-v1', k: k, model: model, exact: true, n_subsets: N, expected_subsets: total,
-        mean_est: splitMean(st.sum.est, st.sum.estH, N), min_est: st.min.est, max_est: st.max.est,
+        mean_est: splitMean(st.sum.est + st.sum.estC, st.sum.estH, N), min_est: st.min.est, max_est: st.max.est,
         mean_i2: st.sum.I2 / N, min_i2: st.min.I2, max_i2: st.max.I2,
         mean_q: splitMean(st.sum.Q, st.sum.QH, N), min_q: st.min.Q, max_q: st.max.Q,
         zero_i2: st.zeroI2,
@@ -452,7 +461,7 @@
     return {
       k: k, model: model, highCount: HT.size, lowCount: LT.size, state: st,
       mainPass: mainPass, planQuantiles: planQuantiles, collectPass: collectPass, finishQuantiles: finishQuantiles,
-      summary: summary, fit: function (mask) { var L = mask & (LT.size - 1), H = Math.floor(mask / LT.size); fitOne(H, L); return Array.prototype.slice.call(out); }
+      summary: summary, fit: function (mask) { var L = mask & (LT.size - 1), H = Math.floor(mask / LT.size); fitOne(H, L); return Array.prototype.slice.call(out, 0, 4); }
     };
   }
 

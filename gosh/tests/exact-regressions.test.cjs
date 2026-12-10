@@ -287,3 +287,20 @@ test('R2 review: per-study means keep estimates above 2^900 in both blocks',()=>
 test('R2 review: exactly() refuses a finite value against an infinite expectation',()=>{
   assert.throws(()=>exactly(1,Infinity,'x'));assert.doesNotThrow(()=>exactly(Infinity,Infinity,'x'));
 });
+
+// Codex second opinion on b3e013b7: the running sums lost cancelling estimates, and one Q past the double maximum made
+// a finite mean Q infinite.
+test('R3 review: summary means keep their digits when subset estimates cancel',()=>{
+  const r=E.run([...Array(14).fill(0),1e30,-1e30],Array(16).fill(1),'FE',{quantiles:false});
+  assert.ok(Math.abs(r.mean_est)<=1e-9,'mean_est '+r.mean_est);   // zero by symmetry
+  for(let s=0;s<14;s++) for(const f of ['with_mean','without_mean','diff_mean']) assert.ok(Math.abs(r.per_study[s][f])<=1e-9,`study ${s+1} ${f} ${r.per_study[s][f]}`);
+  // studies 1 and 13 sit in the low and high blocks, so both table halves are covered
+  const q=E.run([1e30,...Array(14).fill(0),-1e30],Array(16).fill(1),'DL',{quantiles:false});
+  assert.ok(Math.abs(q.mean_est)<=1e-9&&Math.abs(q.per_study[7].with_mean)<=1e-9&&Math.abs(q.per_study[13].without_mean)<=1e-9);
+});
+test('R3 review: subset Q values past the double maximum still give a finite mean Q',()=>{
+  const k=16,a=1.2e154,r=E.run([a,...Array(14).fill(0),-a],Array(k).fill(1),'FE',{quantiles:false});
+  // equal weights: mean Q = 2 a^2 (k 2^(k-1)/(2^k-1) - 1)/(k-1), from exact rationals
+  assert.ok(Math.abs(r.mean_q/1.3440234378576335e308-1)<=1e-12,'mean_q '+r.mean_q);
+  assert.strictEqual(r.max_q,Infinity);
+});
