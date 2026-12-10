@@ -146,3 +146,41 @@ test('P16 planted defect: disabling zero-cell correction loses rows; ordinary-ce
       oracle.cases[`binary_zero_${measure}`].rows.length, 'all binary rows retained'), /all binary rows retained/);
   }
 });
+
+// Codex review of #356/#476: scale, and the numbers the reader sees.
+for (const id of ['heterogeneous', 'triangle_k3']) for (const model of ['DL', 'PM']) for (const c of [1e-8, 1e8]) {
+  test(`P16 scale: ${id} ${model} with every effect and SE times ${c}`, () => {
+    const h = load(), rows = rowsFor(id, h), ref = h.run(rows, model);
+    const got = h.run(rows.map(r => ({ ...r, te: r.te * c, se: r.se * c })), model);
+    const rel = (a, b, label) => assert.ok(Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(b), 1e-9), `${label}: ${a} vs ${b}`);
+    rel(got.tau2 / (c * c), ref.tau2, 'tau2'); rel(got.Qrandom, ref.Qrandom, 'Qrandom');
+    if (model === 'PM' && ref.tau2 > 0) rel(got.Qrandom, got.df, 'the Paule-Mandel root: Q(tau2) = df');
+    assert.equal(got.dbt.df, ref.dbt.df); rel(got.dbt.Q, ref.dbt.Q, 'dbt.Q'); if (ref.dbt.p !== null) rel(got.dbt.p, ref.dbt.p, 'dbt.p');
+    ref.nodeSplit.forEach(s => rel(got.nodeSplit.find(x => x.comparison === s.comparison).p, s.p, s.comparison + '.p'));
+  });
+}
+function compareTable(h, ref) {
+  const text = [...h.elements.get('ns-body').innerHTML.matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+    .map(m => [...m[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]*>/g, '').trim()));
+  assert.equal(text.length, ref.nodeSplit.length);
+  // the numbers shown, at their shown precision, against R's
+  const shown = (cell, values, label) => cell.replace(/[()]/g, ' ').trim().split(/\s+/).forEach((s, i) => {
+    const digits = (s.split('.')[1] ?? '').length;
+    assert.ok(Math.abs(Number(s) - values[i]) <= 0.5000001 * 10 ** -digits, `${label}: shown ${s}, R ${values[i]}`);
+  });
+  for (const r of ref.nodeSplit) {
+    const row = text.find(t => t[0] === r.comparison);
+    assert.ok(row, r.comparison);
+    shown(row[1], [r.direct.mean, r.direct.se], 'direct'); shown(row[2], [r.indirect.mean, r.indirect.se], 'indirect');
+    shown(row[3], [r.diff, r.seDiff], 'difference'); shown(row[4], [r.z], 'z'); shown(row[5], [r.p], 'p');
+  }
+}
+for (const id of ['triangle_k3', 'heterogeneous']) for (const model of models) test(`P16 table: ${id} ${model} shows R's values`, () => {
+  const h = load(); h.run(rowsFor(id, h), model);
+  compareTable(h, oracle.cases[id].fits[model]);
+});
+test('P16 planted defect: a wrong p-value in the table is caught', () => {
+  const h = load({ engine: replaceOnce('<td>${fmt(r.p, 3)}</td>', '<td>0.123</td>') });
+  h.run(rowsFor('triangle_k3', h), 'FE');
+  assert.throws(() => compareTable(h, oracle.cases.triangle_k3.fits.FE), /p: shown 0\.123/);
+});
