@@ -64780,11 +64780,16 @@ const IndividualRiskPredictor = {
                     : measure === 'HR' ? 1 - Math.pow(1 - p0, effect)
                     : measure === 'RR' ? effect * p0
                     : measure === 'RD' ? p0 + effect : NaN;
-                const ard = Math.abs(p0 - pT);
+                // pT - p0 in forms that do not cancel: 1 - (1 - p0) loses a tiny baseline risk (HR 2 at 1e-20 read as benefit)
+                const change = measure === 'OR' ? p0 * (1 - p0) * (effect - 1) / (1 - p0 + effect * p0)
+                    : measure === 'HR' ? -(1 - p0) * Math.expm1((effect - 1) * Math.log1p(-p0))
+                    : measure === 'RR' ? p0 * (effect - 1)
+                    : measure === 'RD' ? effect : NaN;
+                const ard = Math.abs(change);
                 if (Number.isFinite(ard) && ard > 0 && pT >= 0 && pT <= 1) {
                     nntExact = 1 / ard;
-                    nnt = Math.ceil(nntExact - 1e-9 * nntExact);   // rounded up; an exact integer stays itself
-                    nntKind = pT < p0 ? 'NNT' : 'NNH';
+                    nnt = Math.ceil(nntExact * (1 - 16 * Number.EPSILON));   // rounded up; only rounding error is forgiven
+                    nntKind = change < 0 ? 'NNT' : 'NNH';
                 } else if (Number.isFinite(ard) && ard === 0) {
                     nntNote = 'No NNT: the predicted effect does not change the risk.';
                 } else {
@@ -65056,7 +65061,9 @@ function runRiskPrediction() {
 
 
 
-    const result = IndividualRiskPredictor.predict(patientData, APP.results, APP.config);
+    const result = IndividualRiskPredictor.predict(patientData, APP.results,
+        // the settings the results on screen were computed under: after a refused rerun the form already holds newer ones
+        APP.results && APP.results === APP.lastResults && APP.analysisSettings ? { ...APP.config, ...APP.analysisSettings } : APP.config);
 
 
 

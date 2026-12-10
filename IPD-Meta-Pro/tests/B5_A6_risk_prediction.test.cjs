@@ -178,3 +178,11 @@ test('Codex #770: the baseline-risk field reads whole-string exponent notation (
   for (const v of ['2e', 'e1', '2e1%', '20abc', ''])
     assert.ok(Number.isNaN(p.run(`ipdRiskReadPercent(${JSON.stringify(v)})`)), v);
 });
+
+test('A6: after a refused rerun the panel keeps the confidence level its interval was computed at (Codex #826)', () => {
+  const p = analysed('REML', true);
+  const before = rendered(p, 60);
+  assert.match(before, /95% prediction interval/);
+  p.run('APP.config.confLevel = 0.99; APP.lastRunRefused = true;');   // what runAnalysis leaves when a gate refuses the rerun
+  assert.equal(rendered(p, 60), before);
+});
