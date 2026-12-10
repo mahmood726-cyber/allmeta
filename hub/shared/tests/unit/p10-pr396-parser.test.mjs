@@ -187,3 +187,12 @@ for (const [name, delimiter] of [['comma', ','], ['tab', '\t'], ['semicolon', ';
     ]);
   });
 }
+test('Codex #832: a quoted fifth field after unquoted counts is a label whatever it says, as on main', () => {
+  const app = page();
+  for (const label of ['None', 'NA', '1,000', 'n/a']) {
+    const parsed = app.parseInput(`1,10,2,20,"${label}"\nB,2,50,3,50`);
+    assert.deepEqual(parsed.errors, [], label);
+    assert.deepEqual(app.parse(`1,10,2,20,"${label}"`), [{ label, e1: 1, n1: 10, e2: 2, n2: 20 }].map(r => ({ ...app.parse(`1,10,2,20,"x"`)[0], label: r.label })));
+  }
+  assert.equal(app.parseInput('"1",10,20,100,"1,000"').errors.length, 1, 'control: a quoted first field is the label, so n2 is bad');
+});

@@ -266,19 +266,19 @@ StudyE, 4, 600, 10, 600</textarea>
     // dropped. One invalid line stops the whole analysis (no partial pooling).
     function splitFields(line) {
       var delim = line.indexOf('\t') >= 0 ? '\t' : (line.indexOf(',') >= 0 ? ',' : (line.indexOf(';') >= 0 ? ';' : ','));
-      var out = [], cur = '', q = false, quoted = false, firstQuoted = false;
+      var out = [], cur = '', q = false, quoted = false, firstQuoted = false, fieldQuoted = false;
       for (var i = 0; i < line.length; i++) {
         var ch = line.charAt(i);
         if (q) {
           if (ch === '"') { if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; }
           else cur += ch;
-        } else if (ch === '"' && !cur.trim()) { q = true; quoted = true; if (!out.length) firstQuoted = true; cur = ''; }
-        else if (ch === delim) { out.push(cur.trim()); cur = ''; }
+        } else if (ch === '"' && !cur.trim()) { q = true; quoted = true; fieldQuoted = true; if (!out.length) firstQuoted = true; cur = ''; }
+        else if (ch === delim) { out.push(cur.trim()); cur = ''; fieldQuoted = false; }
         else cur += ch;
       }
       if (q) return { error: 'has an opening double quote with no closing quote' };
       out.push(cur.trim());
-      return { fields: out, quoted: quoted, firstQuoted: firstQuoted };
+      return { fields: out, quoted: quoted, firstQuoted: firstQuoted, lastQuoted: fieldQuoted };
     }
     var COUNT_RE = /^\d+$/;
     function isCount(s) { return COUNT_RE.test(s); }
@@ -319,9 +319,10 @@ StudyE, 4, 600, 10, 600</textarea>
         // so, the fifth field being a trailing label (a row starting with text is a label-first row) ("1,10,20,100,200" was read label-first, MH OR 2.2 instead of 0.31; Codex second
         // opinion on #766). Without a header a row is read counts-first (legacy) only when its fifth field is a real
         // text label: a missing-value word or a number-like field ("NA", "1,000") is a bad n2, so '"1",10,20,100,NA'
-        // is refused instead of being shifted into counts 1,10,20,100 with label "NA".
+        // is refused instead of being shifted into counts 1,10,20,100 with label "NA". A fifth field that is quoted while
+        // the first is not ('1,10,2,20,"None"') is a label whatever it says, as on main (Codex on #832).
         if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0])))) { counts = f.slice(0, 4); label = f[4]; }
-        else if (f.length === 5 && (columnOrder === 'canonical' || !(looksNumeric(f[0]) && (isTextLabel(f[4]) || (f[4] === '' && !sp.firstQuoted))))) { label = f[0]; counts = f.slice(1, 5); }
+        else if (f.length === 5 && (columnOrder === 'canonical' || !(looksNumeric(f[0]) && (isTextLabel(f[4]) || (sp.lastQuoted && !sp.firstQuoted && f[4] !== '' && !looksNumeric(f[4])) || (f[4] === '' && !sp.firstQuoted))))) { label = f[0]; counts = f.slice(1, 5); }
         // A header with a study column needs all five fields: a 4-field row is short a
         // label or a count and is never read counts-first (Codex/agy review of #766).
         else if (columnOrder !== 'canonical' && (f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
