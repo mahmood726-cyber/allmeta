@@ -22,8 +22,8 @@ window.AlmIncoPlusManifest = {
     },
     {
       "path": "validate/corpus/reference.json",
-      "sha256": "e30029d6d883d19f2c70cef6c33aaf855c1f06c9454d4532c43d3ffb4eb80b2c",
-      "bytes": 1038732
+      "sha256": "ec8a17a7a99ed319e1f9d0bbbb068be0233783c303ec80caeb6c7df13b212637",
+      "bytes": 1038697
     }
   ],
   "configurations": 153,

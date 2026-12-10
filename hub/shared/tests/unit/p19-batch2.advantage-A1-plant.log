@@ -1,0 +1,28 @@
+✖ advantage A1: additivity-test and additive-Q p-values do not underflow to 0 (R returns 0) (100.6752ms)
+✔ advantage A2: degenerate requests get a specific message instead of a silent 0/NaN or a silent match (89.8533ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4256.6331
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\p19-batch2.test.mjs:161:1
+✖ advantage A1: additivity-test and additive-Q p-values do not underflow to 0 (R returns 0) (100.6752ms)
+  AssertionError [ERR_ASSERTION]: pval_Q_diff 0
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19par2app1/hub/shared/tests/unit/p19-batch2.test.mjs:166:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
