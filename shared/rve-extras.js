@@ -28,6 +28,16 @@
 
   // ----- Parsing -------------------------------------------------------------
 
+  function numericRow(line, delim) {
+    var f;
+    try { f = splitLine(line, delim, 1); } catch (e) { return false; }
+    return f.length >= 3 && [f[1], f[2]].every(function (s) {
+      s = s.trim();
+      if (delim === ";") s = s.replace(",", ".");
+      return s !== "" && isFinite(Number(s));
+    });
+  }
+
   function sniffDelimiter(line) {
     // Count each candidate delimiter outside quoted fields, using splitLine's
     // rules for that delimiter (a quote opens a field only at the field start;
@@ -58,7 +68,12 @@
     }
     var tab = count("\t"), semi = count(";"), comma = count(",");
     if (tab > 0) return "\t";
-    if (semi > 0 && semi >= comma) return ";";
+    if (semi > 0 && semi >= comma) {
+      // Commas and semicolons both occur: when only the comma reading gives a numeric yi and vi, the semicolons
+      // belong to a label ('Study "a;b;c",.1,.04', whose quotes are literal because they open mid-field).
+      if (comma > 1 && numericRow(line, ",") && !numericRow(line, ";")) return ",";
+      return ";";
+    }
     return ",";
   }
 
@@ -495,10 +510,11 @@
   var CSV_DANGEROUS = /^[=+@\t\r]/;
   function csvCell(v) {
     var s = (v == null) ? "" : String(v);
-    // Formula guard: a leading ' is added before = + @ tab CR, and ALSO before a label that already
-    // starts with quotes and then one of those, so the map stays one-to-one: "\tA" -> "'\tA" and
-    // "'\tA" -> "''\tA" stay two clusters on re-import and in R (they merged; Codex #779).
-    if (CSV_DANGEROUS.test(s.replace(/^'+/, ""))) s = "'" + s;
+    // Formula guard: a leading ' is added before = + @ tab CR.
+    if (CSV_DANGEROUS.test(s)) s = "'" + s;
+    return csvQuote(s);
+  }
+  function csvQuote(s) {
     // Quote boundary whitespace too: splitLine trims it from unquoted cells, so
     // " A" and "A" would merge into one cluster on re-import (B21, draft PR #420).
     if (/[",\n\r;]|^\s|\s$/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
@@ -558,8 +574,25 @@
   function toInputCSV(res) {
     var names = res.inputs.predictor_names;
     var L = [["cluster", "yi", "vi"].concat(names).map(csvCell).join(",")];
+    // The formula guard must not merge two clusters on re-import (Codex #779: "\tA" and "'\tA"). A label that needs no
+    // guard is written as it is, so "'=1+1" comes back as "'=1+1" however often the file is exported; a guarded
+    // label takes as many apostrophes as it needs to stay apart from the others.
+    var taken = Object.create(null), guarded = Object.create(null);
     res.inputs.rows.forEach(function (r) {
-      L.push([csvCell(r.cluster), r.yi, r.vi].concat(r.x).map(String).join(","));
+      var s = r.cluster == null ? "" : String(r.cluster);
+      if (!CSV_DANGEROUS.test(s)) taken[s] = true;
+    });
+    function clusterCell(label) {
+      var s = label == null ? "" : String(label), out;
+      if (!CSV_DANGEROUS.test(s)) return csvQuote(s);
+      if (!guarded[s]) {
+        for (out = "'" + s; taken[out]; ) out = "'" + out;
+        taken[out] = true; guarded[s] = out;
+      }
+      return csvQuote(guarded[s]);
+    }
+    res.inputs.rows.forEach(function (r) {
+      L.push([clusterCell(r.cluster), r.yi, r.vi].concat(r.x).map(String).join(","));
     });
     return L.join("\r\n") + "\r\n";
   }

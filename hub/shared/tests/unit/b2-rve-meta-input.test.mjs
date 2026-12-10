@@ -301,3 +301,20 @@ test('Codex #779 r11: a byte-order mark at the start of the text is not part of 
   // a label's own whitespace is untouched
   assert.equal(E.parseStudies('cluster,yi,vi\n" A",.1,.04\nB,.3,.04\nC,.9,.04').rows[0].cluster, ' A');
 });
+test('Codex #779 r12: a label already starting "\'=" comes back unchanged from any number of export round trips', () => {
+  for (const label of ["'=1+1", "'\tA", "''@x"]) {
+    let rows = E.parseStudies(`cluster,yi,vi\n"${label}",.1,.04\nB,.2,.04\nC,.3,.04\nD,.6,.04`).rows;
+    for (let i = 0; i < 3; i++) {
+      const back = E.parseStudies(exportOf({ rows, nPredictors: 0 })).rows;
+      assert.deepEqual(back, rows, JSON.stringify(label));
+      rows = back;
+    }
+  }
+});
+test('Codex #779 r12: semicolons inside a label with literal quotes do not make a comma row semicolon-separated', () => {
+  const r = E.parseStudies('Study "a;b;c",.1,.04\nB,.2,.04\nC,.3,.04\nD,.6,.04');
+  assert.equal(r.delimiter, 'comma');
+  assert.deepEqual(r.rows.map(x => [x.cluster, x.yi, x.vi]), [['Study "a;b;c"', .1, .04], ['B', .2, .04], ['C', .3, .04], ['D', .6, .04]]);
+  // a semicolon file with decimal commas is still one
+  assert.equal(E.parseStudies('A;0,1;0,04\nB;0,2;0,04\nC;0,3;0,04\nD;0,6;0,04').delimiter, 'semicolon');
+});
