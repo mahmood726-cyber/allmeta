@@ -34,6 +34,12 @@ CASES = {
     "both_slash_first": "Trial A, NA, n/a" + REST,
     "both_dot_first": "Trial A, ., ." + REST,
     "both_dash_first": "Trial A, -, -" + REST,
+    # Codex review of #844: only named columns are a header.
+    "bad_se_first": "# comment\n# comment\n# comment\nTrial A, -2.2e-1, oops" + REST,
+    "both_trailing_first": "Trial A, -0.22x, 0.11x" + REST,
+    "header_te": "label,TE,seTE\nTrial A, -0.22, 0.11" + REST,
+    "header_words": "Study, Effect size, Standard error\nTrial A, -0.22, 0.11" + REST,
+    "header_est": "study, estimate, se\nTrial A, -0.22, 0.11" + REST,
     "header_effect_se": "Study, log OR, SE(log OR)\nTrial A, -0.22, 0.11" + REST,
 }
 
@@ -52,12 +58,13 @@ def test_a_header_line_is_skipped_quietly(obs):
     assert obs["header"]["yi"] == "-0.22, -0.31, 0.04", obs["header"]
 
 
-def test_a_header_with_named_columns_is_skipped_quietly(obs):
-    assert obs["header_effect_se"]["warnings"] == "", obs["header_effect_se"]
-    assert obs["header_effect_se"]["yi"] == "-0.22, -0.31, 0.04", obs["header_effect_se"]
+@pytest.mark.parametrize("case", ["header_effect_se", "header_te", "header_words", "header_est"])
+def test_a_header_with_named_columns_is_skipped_quietly(obs, case):
+    assert obs[case]["warnings"] == "", obs[case]
+    assert obs[case]["yi"] == "-0.22, -0.31, 0.04", obs[case]
 
 
-@pytest.mark.parametrize("case,line", [("both_na_first", 4), ("both_empty_first", 1), ("both_nan_first", 1),
+@pytest.mark.parametrize("case,line", [("both_na_first", 4), ("bad_se_first", 4), ("both_trailing_first", 1), ("both_empty_first", 1), ("both_nan_first", 1),
                                        ("both_slash_first", 1), ("both_dot_first", 1), ("both_dash_first", 1)])
 def test_a_first_row_of_missing_values_is_named_not_taken_as_a_header(obs, case, line):
     o = obs[case]

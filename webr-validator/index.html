@@ -264,11 +264,12 @@
           // Only a header is skipped quietly: the first data line, with NEITHER field a number ("study, yi, sei").
           // A study row with one bad value ("Trial A, NA, 0.11") used to vanish here too, and browser and R
           // then pooled k - 1 studies without a word.
-          // A header names its columns: both fields contain a letter and neither is a missing-value token
-          // (NA, NaN, n/a, null, ., -, or empty), which is a study row with missing data, not a header.
-          const missingTok = t => /^(?:na|nan|n\/a|null|none|missing|nr|\.|-+|)$/i.test(t);
-          const headerName = t => /[A-Za-z]/.test(t) && !missingTok(t);
-          if (!sawData && headerName(parts[parts.length-2]) && headerName(parts[parts.length-1])) { sawData = true; continue; }
+          // A header names its columns (yi, sei; log OR, SE(log OR); effect, standard error ...). Anything else that is
+          // not a number is a study row with a mistake in it, and is named in a warning.
+          const NAME = "(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)|yi?|te|es|est|estimates?|effect(?:[ _.]*size)?|theta|g|d|b|beta|coef(?:ficient)?";
+          const isEffect = t => new RegExp("^(?:" + NAME + ")$", "i").test(t);
+          const isSE = t => new RegExp("^(?:sei?|s\\.e\\.?|sete|std\\.?[ _.]*err(?:or)?\\.?|standard[ _.]*error)(?:[ _.]*(?:of[ _.]*)?\\(?(?:" + NAME + ")\\)?)?$", "i").test(t);
+          if (!sawData && isEffect(parts[parts.length-2]) && isSE(parts[parts.length-1])) { sawData = true; continue; }
           sawData = true;
           warnings.push("Line "+(i+1)+": non-numeric effect or SE (row excluded)"); continue;
         }
