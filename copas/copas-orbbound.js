@@ -86,6 +86,23 @@
     return out;
   }
 
+  /* Egger's intercept (metabias(method = "linreg")$estimate[1]: lm(TE/seTE ~ I(1/seTE)) intercept), written as
+   *   sum_{i<j} (TE_i - TE_j)(seTE_i - seTE_j) / (seTE_i seTE_j)^2  /  sum_{i<j} (seTE_i - seTE_j)^2 / (seTE_i seTE_j)^2
+   * and summed over the studies sorted by (seTE, TE). orbbound() takes left from its sign alone, and where the
+   * intercept is 0 in exact arithmetic (all TE equal) R's lm() returns +/-1e-16 depending on the study order, so R's
+   * own side flips with the order. Here every term is exactly 0 then, so the sign is R's rule in exact arithmetic
+   * (sign(0) == 1 is FALSE) and the same in every order; elsewhere it agrees with lm() to rounding. */
+  function eggerIntercept(TE, seTE) {
+    var idx = TE.map(function (_, i) { return i; }).sort(function (a, b) { return seTE[a] - seTE[b] || TE[a] - TE[b]; });
+    var num = 0, den = 0, i, j;
+    for (i = 0; i < idx.length; i++) for (j = i + 1; j < idx.length; j++) {
+      var a = idx[i], b = idx[j], q = seTE[a] * seTE[b], ds = seTE[a] - seTE[b];
+      num += (TE[a] - TE[b]) * ds / q / q;
+      den += ds * ds / q / q;
+    }
+    return den > 0 ? num / den : NaN;
+  }
+
   /* The bound itself, given the metagen() pools.
    * p: { TE, seTE, TE_common, seTE_common, TE_random, seTE_random, tau, level_ma, k_suspect?, tau_arg?, left? }
    * -> { refused } or { k, tau, left, left_auto, egger, k_suspect, maxbias, common, random, level_ma } */
@@ -95,7 +112,7 @@
     if (!(Number.isFinite(tau) && tau >= 0))
       return { refused: 'tau', message: k === 1 ? 'with one study metagen() gives no tau (NA), so R\u2019s orbbound() stops ' +
         '("missing value where TRUE/FALSE needed"). Enter tau.' : 'tau is not a finite number of at least 0, so R\u2019s orbbound() stops.' };
-    var left = p.left, egger = CC.eggerEstimate(p.TE, p.seTE), leftAuto = left === undefined;
+    var left = p.left, egger = eggerIntercept(p.TE, p.seTE), leftAuto = left === undefined;
     if (leftAuto) {
       // R: as.logical(sign(metabias(x, method = "linreg", k.min = 3)$estimate[1]) == 1).
       if (k < 3)

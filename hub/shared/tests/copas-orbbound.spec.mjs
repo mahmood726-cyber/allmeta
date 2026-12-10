@@ -54,3 +54,15 @@ test('where R stops (equal SEs, automatic side) the panel refuses with a reason;
   await page.getByRole('button', { name: 'Calculate the ORB bound', exact: true }).click();
   await expect(page.locator('#orb-common tr')).toHaveCount(2);
 });
+
+test('loading a CSV (no input event on #src) clears a bound computed on the old studies', async ({ page }) => {
+  await page.getByRole('button', { name: 'Calculate the ORB bound', exact: true }).click();
+  await expect(page.locator('#orb-common tr')).toHaveCount(2);
+  await expect(page.locator('#orb-csv')).toBeEnabled();
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'new.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('yi,sei\n0.4,0.1\n0.1,0.2\n0.3,0.15\n0.6,0.3\n') });
+  await expect(page.locator('#src')).toHaveValue('0.4, 0.1\n0.1, 0.2\n0.3, 0.15\n0.6, 0.3');
+  await expect(page.locator('#orb-common tr')).toHaveCount(0);
+  await expect(page.locator('#orb-csv')).toBeDisabled();
+  await expect(page.locator('#orb-status')).toHaveText('Not calculated for the current input.');
+});
