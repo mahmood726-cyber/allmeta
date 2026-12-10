@@ -13,7 +13,7 @@
       var ok = res.status === 'ok', f = res.fit;
       for (var j = 0; j < 2; j++) {
         push('mv.' + j + '.ci', ok ? F.ci(f.mu[j], f.muSE[j]) : '(app result missing)');
-        push('mv.' + j + '.se', ok ? F.f4(f.muSE[j]) : '(app result missing)');
+        push('mv.' + j + '.se', ok ? F.se4(f.muSE[j]) : '(app result missing)');
         var t = ok ? window.AlmMultivariate.zTest(f.mu[j], f.muSE[j]) : null;
         push('mv.' + j + '.z', ok ? F.z(t.z) : '(app result missing)');
         push('mv.' + j + '.p', ok ? F.p(t.p) : '(app result missing)');
@@ -21,7 +21,7 @@
         push('ratio.' + j, ok ? (res.varRatio[j] === null ? '—' : F.f3(res.varRatio[j])) : '(app result missing)');
         var u = ok ? res.univariate[j] : null, uok = u && u.status === 'ok';
         push('uni.' + j + '.ci', uok ? F.ci(u.mu, u.se) : '(app result missing)');
-        push('uni.' + j + '.se', uok ? F.f4(u.se) : '(app result missing)');
+        push('uni.' + j + '.se', uok ? F.se4(u.se) : '(app result missing)');
         var ut = uok ? window.AlmMultivariate.zTest(u.mu, u.se) : null;
         push('uni.' + j + '.z', uok ? F.z(ut.z) : '(app result missing)');
         push('uni.' + j + '.p', uok ? F.p(ut.p) : '(app result missing)');

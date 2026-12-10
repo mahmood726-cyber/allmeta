@@ -154,6 +154,7 @@
     <p class="note" id="est-note">The same studies refitted with other estimators of the between-study covariance: maximum likelihood (ML), the method of moments (multivariate DerSimonian-Laird, as mvmeta <code>method="mm"</code>) and variance components (mvmeta <code>method="vc"</code>, with its residual adjustment). The REML row is the page's fit above (unchanged). Negative eigenvalues of a moment or VC estimate are set to sqrt(machine epsilon), as mvmeta does. BLUPs are the shrunken study-specific true effects with normal prediction intervals; deviations are BLUP minus the pooled mean. Residuals are from the REML fit.</p>
     <div class="modes"><label for="est-level">Confidence / prediction level (%)</label><input type="number" id="est-level" value="95" min="1" max="99.9" step="any" aria-describedby="est-note"></div>
     <p id="est-status" class="note" role="status" aria-live="polite"></p>
+    <p id="est-floor-note" class="note" role="note" hidden></p>
     <h3>Between-study covariance by estimator</h3>
     <table><caption class="note">&tau;&sup2; per outcome, between-study covariance and correlation</caption><thead><tr><th scope="col">Estimator</th><th scope="col">&tau;&sup2; outcome 1</th><th scope="col">&tau;&sup2; outcome 2</th><th scope="col">Covariance</th><th scope="col">Correlation</th><th scope="col">Note</th></tr></thead><tbody id="est-g-body"></tbody></table>
     <h3>Pooled means by estimator</h3>
@@ -237,7 +238,14 @@
       var parsed = currentParsed(), o1 = parsed.outcomes[0], o2 = parsed.outcomes[1];
       var head = el("headline"), stats = el("stats");
       _parsed = parsed; clearOutputs(); renderDerived(parsed); renderOmitted(parsed);
-      var done = function (res) { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); if (window.AlmMvInferenceUI) window.AlmMvInferenceUI.update(parsed, _fit); if (window.AlmMvEstimatorsUI) window.AlmMvEstimatorsUI.update(parsed, _fit); };
+      // Each panel updates on its own: a failure in one (Codex #810: inference threw) left the next panel's previous
+      // results on show.
+      var done = function (res) {
+        [function () { if (window.AlmMvPlusUI) window.AlmMvPlusUI.update(parsed, res); },
+         function () { if (window.AlmMvInferenceUI) window.AlmMvInferenceUI.update(parsed, _fit); },
+         function () { if (window.AlmMvEstimatorsUI) window.AlmMvEstimatorsUI.update(parsed, _fit); }]
+          .forEach(function (u) { try { u(); } catch (e) { if (window.console) console.error(e); } });
+      };
       if (parsed.invalid) { head.textContent = "Refused: " + parsed.invalid; done({ status: "refused", reason: parsed.invalid, k: parsed.rows.length }); return; }
       if (parsed.rows.length < 2 || !window.AlmMultivariate) { head.textContent = "Enter ≥ 2 studies."; done({ status: "refused", reason: "At least two complete studies are required.", k: parsed.rows.length }); return; }
       var res = window.AlmMvPlus ? window.AlmMvPlus.compute(parsed) : null, f;
@@ -256,13 +264,18 @@
       diagnosticNote.hidden = diagnosticNote.textContent === "";
       head.innerHTML = "k = " + f.k + " studies · 2 outcomes · unstructured between-study covariance (REML) · logLik = " + fmt(f.logLik, 3);
       function card(k, v) { return "<div class='stat'><span class='k'>" + esc(k) + "</span><span class='v'>" + v + "</span></div>"; }
+      // Significant digits when fixed decimals would show (nearly) nothing, e.g. data on a 1e-3 scale (plus.js locs).
+      var locs = window.AlmMvPlus ? window.AlmMvPlus.fmt.locs : function (xs, d) { return xs.map(function (x) { return fmt(x, d); }); };
+      var ciText = function (j) { var v = locs([f.mu[j], f.mu[j] - Z * f.muSE[j], f.mu[j] + Z * f.muSE[j]], 3); return v[0] + " [" + v[1] + ", " + v[2] + "]"; };
       stats.innerHTML =
-        card(o1 + " pooled", fmt(f.mu[0]) + " [" + fmt(f.mu[0] - Z * f.muSE[0]) + ", " + fmt(f.mu[0] + Z * f.muSE[0]) + "]") +
-        card(o2 + " pooled", fmt(f.mu[1]) + " [" + fmt(f.mu[1] - Z * f.muSE[1]) + ", " + fmt(f.mu[1] + Z * f.muSE[1]) + "]") +
-        card("Between-study SD " + o1, fmt(Math.sqrt(f.G[0][0]), 4)) +
-        card("Between-study SD " + o2, fmt(Math.sqrt(f.G[1][1]), 4)) +
+        card(o1 + " pooled", ciText(0)) +
+        card(o2 + " pooled", ciText(1)) +
+        card("Between-study SD " + o1, locs([Math.sqrt(f.G[0][0])], 4)[0]) +
+        card("Between-study SD " + o2, locs([Math.sqrt(f.G[1][1])], 4)[0]) +
         card("Between-study ρ", fmt(f.rho, 3));
-      el("plot-host").innerHTML = plot(parsed.rows, f, o1, o2);
+      // A plot failure must not abort the run: the report and exports below still describe THIS fit.
+      try { el("plot-host").innerHTML = plot(parsed.rows, f, o1, o2); }
+      catch (plotError) { el("plot-host").innerHTML = ""; el("plot-host").textContent = "The joint plot could not be drawn: " + plotError.message; }
       var tests = res ? res.tests : [null, null];
       _last = { _schema: "multivariate-ma-results-v2", k: f.k, mu: f.mu, muSE: f.muSE, G: f.G, rho: f.rho, logLik: f.logLik,
         muVcov: f.muVcov, z: tests.map(function (t) { return t ? t.z : null; }), p: tests.map(function (t) { return t ? t.p : null; }),
@@ -273,7 +286,9 @@
     function ticks(lo, hi, n) {
       var span = hi - lo, raw = span / (n || 5), mag = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).find(function (s) { return s >= raw; }) || 10 * mag;
       var out = [], v = Math.ceil(lo / st) * st; for (; v <= hi + st * 1e-9; v += st) out.push(Math.abs(v) < st * 1e-9 ? 0 : v);
-      var d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)); return out.map(function (x) { return { v: x, label: x.toFixed(d + (st / mag === 2.5 ? 1 : 0)) }; });
+      var d = Math.max(0, -Math.floor(Math.log10(st) + 1e-9)) + (st / mag === 2.5 ? 1 : 0);
+      // Beyond 20 decimals (and toFixed's 100-digit limit) label in exponent notation.
+      return out.map(function (x) { return { v: x, label: d > 20 ? (x === 0 ? "0" : x.toExponential(2)) : x.toFixed(d) }; });
     }
     function plot(rows, f, o1, o2) {
       var W = 560, H = 380, L = 64, R = 20, T = 40, B = 50, pw = W - L - R, ph = H - T - B;
