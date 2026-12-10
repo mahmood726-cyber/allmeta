@@ -2,6 +2,11 @@
 ## gsl::hyperg_2F1, for every row of prepost-escalc-oracle.json and compares with the stored fixture, which the cloud
 ## produced with a base-R 2F1 in place of gsl for SMCR vtype UB/H0 (all other rows are escalc verbatim).
 ## Run from this folder: Rscript prepost-escalc-gsl-check.R   -> prints PASS/FAIL and the largest scaled difference.
+## ROMC/CVRC: the fixture was made with metafor 4.8, where correct= had no effect on them; metafor >= 5.0 bias-corrects
+## them under correct = TRUE (its default). The page follows 4.8, so they are re-run here with correct = FALSE.
+## Exits with status 1 when any row FAILs.
+local({ f <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1])
+  if (!is.na(f) && nzchar(f)) setwd(dirname(normalizePath(f))) })   # works from any working directory
 suppressMessages({ library(metafor); library(jsonlite) })
 stopifnot(requireNamespace("gsl", quietly = TRUE))
 fx <- fromJSON("prepost-escalc-oracle.json", simplifyVector = FALSE)
@@ -10,6 +15,7 @@ worst <- 0; worst_gsl <- 0; bad <- 0
 for (cs in fx$cases) {
   args <- c(list(measure = cs$measure), lapply(cs$inputs, as.numeric), list(vtype = cs$vtype))
   if (cs$measure %in% hascorr) args$correct <- cs$correct
+  if (cs$measure %in% c("ROMC", "CVRC")) args$correct <- FALSE
   r <- tryCatch(suppressWarnings(do.call(escalc, args)), error = function(e) e)
   stored_ok <- is.null(cs$error) && !is.null(cs$yi) && !is.null(cs$vi)
   now_ok <- !inherits(r, "error") && is.finite(r$yi) && is.finite(r$vi)
@@ -24,3 +30,4 @@ for (cs in fx$cases) {
 }
 cat(sprintf("fixture: %s; fcalc: %s\nmetafor %s, gsl %s: max scaled diff %.3g (SMCR UB/H0 rows: %.3g); %s\n",
   fx$source, fx$fcalc, packageVersion("metafor"), packageVersion("gsl"), worst, worst_gsl, if (bad == 0) "PASS (1e-10)" else paste(bad, "rows FAIL")))
+if (bad > 0) quit(status = 1)   # a FAIL must fail the run
