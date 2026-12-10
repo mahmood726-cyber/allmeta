@@ -1962,8 +1962,9 @@
     el("f-data").addEventListener("input", () => { if (usedData !== null) invalidate(changed); });
     new MutationObserver(() => { if (usedData !== null && el("f-data").value !== usedData) invalidate(changed); })
       .observe(el("stats-wrap"), { childList: true, subtree: true });
-    const show = x => x === null || x === undefined || !Number.isFinite(x) ? "not available" : x.toFixed(4);
-    const showP = p => !Number.isFinite(p) ? "not available" : p < 1e-4 ? p.toExponential(2) : p.toFixed(4);
+    // NaN (0/0, e.g. Hartung-Knapp with identical effects within subgroups; R gives NA) shows as n/a.
+    const show = x => x === null || x === undefined || !Number.isFinite(x) ? "n/a" : x.toFixed(4);
+    const showP = p => !Number.isFinite(p) ? "n/a" : p < 1e-4 ? p.toExponential(2) : p.toFixed(4);
     function addRow(body, cells) {
       const tr = document.createElement("tr");
       cells.forEach((c, i) => { const td = document.createElement(i ? "td" : "th"); if (!i) td.scope = "row"; td.textContent = c; tr.appendChild(td); });
@@ -1979,7 +1980,7 @@
         const opts = { method: el("sgt-method").value, tau: el("sgt-tau").value, ci: el("sgt-ci").value };
         const r = window.AlmSubgroupTests.analyze(studies, opts);
         for (const g of r.groups) addRow(groups.tBodies[0], [g.name, String(g.k), show(g.tau2), show(g.est), show(g.se), show(g.lo), show(g.hi)]);
-        addRow(tests.tBodies[0], ["Between subgroups, Q (meta Q.b.random" + (opts.ci === "HK" ? ", Hartung-Knapp subgroup SEs" : "") + "; chi-square)",
+        addRow(tests.tBodies[0], ["Between subgroups, Q (meta " + (opts.method === "EE" && opts.ci !== "HK" ? "Q.b.common" : "Q.b.random") + (opts.ci === "HK" ? ", Hartung-Knapp subgroup SEs" : "") + "; chi-square)",
           show(r.between.Q), String(r.between.df), showP(r.between.p)]);
         if (r.moderator) {
           const m = r.moderator;

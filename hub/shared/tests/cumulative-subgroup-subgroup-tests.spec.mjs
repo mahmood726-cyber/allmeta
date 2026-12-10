@@ -75,3 +75,29 @@ test('CSV download carries full precision; a single subgroup is refused and clea
   await expect(page.locator('#sgt-csv')).toBeDisabled();
   await expect(page.locator('#sgt-groups tbody tr')).toHaveCount(0);
 });
+
+test('loading a CSV (sets the input without an input event) clears the result', async ({ page }) => {
+  await open(page);
+  await page.click('#sgt-run');
+  await expect(page.locator('#sgt-groups tbody tr')).toHaveCount(2);
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'three-groups.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('label,estimate,SE,year,group\nA,-0.2,0.1,2010,x\nB,-0.3,0.12,2011,x\nC,-0.5,0.2,2012,y\nD,0.1,0.15,2013,y\nE,0.2,0.2,2014,z\nF,0.0,0.1,2015,z\n') });
+  await expect(page.locator('#f-data')).toHaveValue(/E, 0\.2, 0\.2, 2014, z/);
+  await expect(page.locator('#sgt-groups tbody tr')).toHaveCount(0);
+  await expect(page.locator('#sgt-csv')).toBeDisabled();
+  await expect(page.locator('#sgt-message')).toContainText('Inputs changed');
+  await page.click('#sgt-run');
+  await expect(page.locator('#sgt-groups tbody tr')).toHaveCount(3);
+});
+
+test('Hartung-Knapp with identical effects within subgroups shows n/a where R gives NA', async ({ page }) => {
+  await open(page);
+  await page.fill('#f-data', 'A, 0.5, 0.1, 2010, x\nB, 0.5, 0.2, 2011, x\nC, 0.5, 0.15, 2012, x\nD, 0.2, 0.1, 2013, y\nE, 0.2, 0.3, 2014, y');
+  await page.dispatchEvent('#f-data', 'input');
+  await page.selectOption('#sgt-ci', 'HK');
+  await page.click('#sgt-run');
+  await expect(page.locator('#sgt-tests tbody tr')).toHaveCount(3);
+  // Between-subgroup Q and the knha F: statistic and p are NA in meta 8.3 / metafor 4.8.
+  await expect(page.locator('#sgt-tests tbody tr:nth-child(1) td')).toHaveText(['n/a', '1', 'n/a']);
+  await expect(page.locator('#sgt-tests tbody tr:nth-child(2) td')).toHaveText(['n/a', '1, 3', 'n/a']);
+});

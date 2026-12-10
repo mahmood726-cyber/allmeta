@@ -45,7 +45,8 @@
     }
     return Math.exp(lead) * h;
   }
-  function chi2Upper(q, df) { return gammaQ(df / 2, q / 2); }
+  // NaN in, NaN out (R: pchisq(NA) is NA); gammaQ alone would read NaN as 0 and return 1.
+  function chi2Upper(q, df) { if (q !== q) return NaN; return gammaQ(df / 2, q / 2); }
   function betacf(a, b, x) {
     var tiny = 1e-300, c = 1, d = 1 - (a + b) * x / (a + 1); if (Math.abs(d) < tiny) d = tiny; d = 1 / d; var h = d;
     for (var m = 1; m < 100000; m++) {
@@ -66,6 +67,7 @@
   }
   // P(F(d1, d2) > f).
   function fUpper(f, d1, d2) {
+    if (f !== f) return NaN;
     if (!(f > 0)) return 1;
     var den = d2 + d1 * f;
     return ibeta(d2 / 2, d1 / 2, d2 / den, d1 * f / den);
@@ -158,11 +160,15 @@
   }
 
   // Between-subgroup Q of the subgroup estimates (meta Q.b.random): Q = sum (mu_g - mubar)^2 / se_g^2.
+  // A zero SE (Hartung-Knapp with identical effects in a subgroup) is 0/0 for that subgroup. meta 8.3 replaces it
+  // by NA ("Zero values in seTE replaced by NAs") and sums Q over the other subgroups, keeping df = G - 1; with no
+  // subgroup left Q is NA (NaN here).
   function betweenQ(est, se) {
-    var sw = 0, swm = 0, g;
-    for (g = 0; g < est.length; g++) { var w = 1 / (se[g] * se[g]); sw += w; swm += w * est[g]; }
+    var sw = 0, swm = 0, g, n = 0;
+    for (g = 0; g < est.length; g++) { if (!(se[g] > 0)) continue; var w = 1 / (se[g] * se[g]); sw += w; swm += w * est[g]; n++; }
+    if (!n) return NaN;
     var m = swm / sw, Q = 0;
-    for (g = 0; g < est.length; g++) Q += (est[g] - m) * (est[g] - m) / (se[g] * se[g]);
+    for (g = 0; g < est.length; g++) if (se[g] > 0) Q += (est[g] - m) * (est[g] - m) / (se[g] * se[g]);
     return Q;
   }
 
@@ -222,7 +228,8 @@
       var QMz = betweenQ(s.mu, seZ);
       out.residual = { QE: s0.rss, df: k - G, p: chi2Upper(s0.rss, k - G) };
       if (ci === "HK") {
-        var s2 = s.rss / (k - G), F = QMz / s2 / (G - 1), tc = qtUpper(0.025, k - G);
+        // s2 = 0 (identical effects within every subgroup): metafor's knha QM and QMp are NA (0/0 or x/0), so F is NaN.
+        var s2 = s.rss / (k - G), F = s2 > 0 ? QMz / s2 / (G - 1) : NaN, tc = qtUpper(0.025, k - G);
         out.moderator = { test: "knha", F: F, df1: G - 1, df2: k - G, p: fUpper(F, G - 1, k - G), s2: s2,
           coef: levels.map(function (name, g) { var se = seZ[g] * Math.sqrt(s2); return { name: name, est: s.mu[g], se: se, lo: s.mu[g] - tc * se, hi: s.mu[g] + tc * se }; }) };
       } else {
@@ -247,6 +254,9 @@
       L.push("m <- metagen(yi, sqrt(vi), subgroup = g, method.tau = \"" + m + "\", tau.common = " + tc +
         ", method.random.ci = \"" + (hk ? "HK" : "classic") + "\", control = ctl)",
         "m$Q.b.random; m$pval.Q.b.random; m$TE.random.w; m$seTE.random.w; " + (opts.tau === "common" ? "m$tau2.resid" : "m$tau2.w"));
+    else if (m === "EE" && hk) // meta's common-effect model has no Hartung-Knapp; tau^2 fixed at 0 in the random-effects model is EE with HK
+      L.push("m <- metagen(yi, sqrt(vi), subgroup = g, tau.preset = 0, tau.common = TRUE, method.random.ci = \"HK\")",
+        "m$Q.b.random; m$pval.Q.b.random; m$TE.random.w; m$seTE.random.w  # equal effects (tau^2 = 0), Hartung-Knapp");
     else if (m === "EE")
       L.push("m <- metagen(yi, sqrt(vi), subgroup = g, common = TRUE, random = FALSE)", "m$Q.b.common; m$pval.Q.b.common; m$TE.common.w; m$seTE.common.w");
     else L.push("# meta has no method.tau = \"" + m + "\"; metafor gives the same model:");
@@ -261,7 +271,7 @@
   }
 
   function csv(res) {
-    var cell = function (x) { var t = x == null ? "" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    var cell = function (x) { var t = x == null ? "" : x !== x ? "NA" : String(x); if (/^[=+\-@\t\r]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     var rows = [["scope", "name", "k", "tau2", "est", "se", "lower", "upper", "df", "statistic", "stat_df1", "stat_df2", "p", "method", "tau", "ci"]];
     var base = [res.method, res.tau, res.ci];
     res.groups.forEach(function (g) { rows.push(["subgroup", g.name, g.k, g.tau2, g.est, g.se, g.lo, g.hi, g.df, "", "", "", ""].concat(base)); });
