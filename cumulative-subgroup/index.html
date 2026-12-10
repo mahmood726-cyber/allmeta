@@ -242,14 +242,17 @@
       const filled = p => { let n = p.length; while (n > 3 && p[n-1] === "") n--; return n; };
       // Missing-value tokens: never a header name, a split label, a year or a group.
       const MISSING_RE = /^(na|n\/a|nr|n\/r|nan|null|none|missing|nd|n\/d|\.+|-+|\?+|\*+)$/i;
+      const SE_RE = /^(s\.?e\.?([ _.([-].*)?|se(i|te|yi)|(std|standard)\b.*|stderr.*|.*\b(error|err|se)\b.*)$/i;
       let header = -1;
       // Comment and blank records come first in any number; only the first record can be the header.
       for (let i=0;i<rows.length;i++) {
         const p = rows[i];
         if (!p) continue;
         // A header names columns: no field is a number, and est and SE are not empty or missing-value
-        // tokens ("A,NA,NA" is a study with missing values, skipped as on main; round 9).
-        if (p.length >= 3 && p.every(f => !isNum(f)) && [p[1], p[2]].every(f => f !== "" && !MISSING_RE.test(f))) header = i;
+        // tokens ("A,NA,NA" is a study with missing values, skipped as on main; round 9). The SE
+        // column must also be named like one: "A,unknown,unknown" is a bad study, not three columns.
+        if (p.length >= 3 && p.every(f => !isNum(f)) && [p[1], p[2]].every(f => f !== "" && !MISSING_RE.test(f)) &&
+            SE_RE.test(p[2])) header = i;
         break;
       }
       // Most common filled width of the rows whose est and SE are numbers (trailing commas do not count).
@@ -327,7 +330,7 @@
         // ("Smith,2020,0.22,0.11" under label,est,se,year,group read est 2020, SE 0.22, year 0.11 with no
         // warning; Codex #768), so the year-like-estimate check runs there too for a row shorter than the header (a full-width row is
         // read by its column names); the repair then is quoting.
-        if (header >= 0 && !q && Number.isFinite(est) && Number.isFinite(se) && parts.length >= 4 && parts.length < headNames.length && wholeYear(est))
+        if (header >= 0 && !q && Number.isFinite(est) && Number.isFinite(se) && parts.length >= 4 && n < headWidth && wholeYear(est))
           warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+", 4th field "+parts[3]+"; the estimate looks like a year. If a comma inside an unquoted label split it, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"");
         if (header < 0 && !q && Number.isFinite(est) && Number.isFinite(se)) {
           const fourth = parts.length >= 4 ? parts[3] : "";

@@ -395,3 +395,31 @@ test('Codex 856d86f9: a header does not hide the warning for a comma-shifted lab
   // an ordinary headed input stays silent
   assert.deepEqual(parse('label,est,se,year,group\nA,0.1,0.1,2015,G1\nB,0.2,0.1,2016,G2').warnings, []);
 });
+
+test('Codex/agy f08b581e: a trailing comma under a header does not hide the shifted-label warning', () => {
+  const rest = '\nJones,-0.31,0.14,2019,G1\nTrial,0.04,0.19,2021,G2';
+  for (const row of ['Smith,2020,0.22,0.11,', 'Smith,2020,0.22,0.11', 'Smith,2020,0.22,0.11,,'])
+    for (const head of ['label,est,se,year,group', 'label,est,se,year,group,']) {
+      const r = parse(head + '\n' + row + rest);
+      assert.ok(r.warnings.some(w => /^Line 2:/.test(w) && /quote the label/.test(w)), head + ' / ' + row + ': ' + JSON.stringify(r.warnings));
+    }
+  // control: a full-width row is read by its column names without a warning
+  assert.equal(parse('label,est,se,year,group\nSmith,2020,0.22,2001,G1' + rest).warnings.length, 0);
+});
+
+test('Codex f08b581e: a bad first study is skipped, not taken for a header that refuses the rest', () => {
+  const rest = '\nB,0.2,0.1,2002,G2\nC,0.3,0.1,2001,G1';
+  for (const first of ['A,unknown,unknown', 'Trial,unclear,unclear', 'A,pending,not stated,TBC', 'A,no effect,see text']) {
+    const r = parse(first + rest);
+    assert.equal(r.studies.length, 2, first + ': ' + JSON.stringify(r.warnings));
+    assert.ok(r.warnings.some(w => /^Line 1: non-numeric est or SE/.test(w)));
+  }
+  // control: column names are still a header, so the named columns are used and nothing is reported
+  for (const head of ['label,est,se,year,group', 'study,yi,sei,year,group', 'Author,logOR,SE(logOR),Year,Group', 'trial,hr,standard error,yr,arm',
+    'Name,Effect size,Std. Error,year,subgroup', 'id,TE,seTE,year,stratum', 'x,log(RR),s.e.,order,cat', 'study,SMD,StdErr,pub year,moderator']) {
+    const r = parse(head + rest);
+    assert.equal(r.studies.length, 2, head);
+    assert.ok(!r.warnings.some(w => /^Line 1/.test(w)), head + ': ' + JSON.stringify(r.warnings));
+    assert.equal(r.studies[0].group, 'G2', head);
+  }
+});
