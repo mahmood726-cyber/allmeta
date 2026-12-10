@@ -66,3 +66,19 @@ test('loading a CSV (no input event on #src) clears a bound computed on the old 
   await expect(page.locator('#orb-csv')).toBeDisabled();
   await expect(page.locator('#orb-status')).toHaveText('Not calculated for the current input.');
 });
+
+test('Egger intercept 0 within rounding: the panel says the direction is undetermined and shows both sides (R values)', async ({ page }) => {
+  // te 0.30, 0.21, 0.38, se 0.1, 0.2, 0.3: R's metabias estimate is -0 .. +1.6e-16 by study order, so its automatic
+  // left flips; orbbound(m, left = TRUE) gives 0.23292992164040527, left = FALSE 0.34707007835959469 (metasens 1.5-3).
+  await page.fill('#src', '0.30, 0.1\n0.21, 0.2\n0.38, 0.3');
+  await page.getByRole('button', { name: 'Calculate the ORB bound', exact: true }).click();
+  const st = page.locator('#orb-status');
+  await expect(st).toContainText('direction undetermined: Egger’s intercept is 0 within rounding; choose the side');
+  await expect(st).toContainText('left = TRUE gives random effects 0.2329');
+  await expect(st).toContainText('left = FALSE gives random effects 0.3471');
+  await expect(page.locator('#orb-common tr')).toHaveCount(0);
+  await expect(page.locator('#orb-csv')).toBeDisabled();
+  await page.selectOption('#orb-left', 'false');
+  await page.getByRole('button', { name: 'Calculate the ORB bound', exact: true }).click();
+  await expect(page.locator('#orb-random tr:nth-child(2) td:nth-child(3)')).toHaveText('0.3471');
+});

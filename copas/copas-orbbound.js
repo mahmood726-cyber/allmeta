@@ -88,10 +88,8 @@
 
   /* Egger's intercept (metabias(method = "linreg")$estimate[1]: lm(TE/seTE ~ I(1/seTE)) intercept), written as
    *   sum_{i<j} (TE_i - TE_j)(seTE_i - seTE_j) / (seTE_i seTE_j)^2  /  sum_{i<j} (seTE_i - seTE_j)^2 / (seTE_i seTE_j)^2
-   * and summed over the studies sorted by (seTE, TE). orbbound() takes left from its sign alone, and where the
-   * intercept is 0 in exact arithmetic (all TE equal) R's lm() returns +/-1e-16 depending on the study order, so R's
-   * own side flips with the order. Here every term is exactly 0 then, so the sign is R's rule in exact arithmetic
-   * (sign(0) == 1 is FALSE) and the same in every order; elsewhere it agrees with lm() to rounding. */
+   * and summed over the studies sorted by (seTE, TE), so it does not depend on the study order; it agrees with lm()
+   * to rounding. orbbound() takes left from its sign alone. */
   function eggerIntercept(TE, seTE) {
     var idx = TE.map(function (_, i) { return i; }).sort(function (a, b) { return seTE[a] - seTE[b] || TE[a] - TE[b]; });
     var num = 0, den = 0, i, j;
@@ -101,6 +99,26 @@
       den += ds * ds / q / q;
     }
     return den > 0 ? num / den : NaN;
+  }
+
+  /* How far Egger's intercept can move through rounding alone, on the scale of the data. The intercept is
+   * b0 = sum_i c_i y_i with y_i = TE_i/seTE_i, x_i = 1/seTE_i, c_i = 1/k - xbar (x_i - xbar) / Sxx (so sum c_i = 1,
+   * sum c_i x_i = 0). Storing the typed decimals as doubles, forming y and x, and R's Householder QR in lm() are each
+   * backward stable: they give the exact intercept of data perturbed by a relative O(k u) in every y_i and x_i
+   * (u = 2^-53; Higham, Accuracy and Stability of Numerical Algorithms, 2nd ed., Thm 19.10). To first order that moves
+   * b0 by at most O(k u) * S, S = sum_i |c_i| (|y_i| + |b1| |x_i|), b1 the slope. The tolerance is 32 k u S
+   * (= 16 k eps S), a safety factor of about 10 over that first-order bound. An intercept inside it is 0 within
+   * rounding and its sign carries no information: R itself then gives a different side for different study orders
+   * (TE 0.30, 0.21, 0.38, seTE 0.1, 0.2, 0.3: -1.5e-16 to +1.6e-15, against a tolerance of about 1e-13 here). Outside
+   * it the sign is fixed by the data, and R's sign and this one agree. */
+  function eggerTolerance(TE, seTE) {
+    var k = TE.length, x = [], y = [], xbar = 0, ybar = 0, sxx = 0, sxy = 0, i;
+    for (i = 0; i < k; i++) { x.push(1 / seTE[i]); y.push(TE[i] / seTE[i]); xbar += x[i] / k; ybar += y[i] / k; }
+    for (i = 0; i < k; i++) { sxx += (x[i] - xbar) * (x[i] - xbar); sxy += (x[i] - xbar) * (y[i] - ybar); }
+    if (!(sxx > 0)) return NaN;
+    var b1 = sxy / sxx, S = 0;
+    for (i = 0; i < k; i++) S += Math.abs(1 / k - xbar * (x[i] - xbar) / sxx) * (Math.abs(y[i]) + Math.abs(b1) * Math.abs(x[i]));
+    return 16 * k * Number.EPSILON * S;
   }
 
   /* The bound itself, given the metagen() pools.
@@ -122,6 +140,25 @@
       if (sameSE || !Number.isFinite(egger))
         return { refused: 'left-egger', message: 'Egger’s regression has no slope here (all standard errors are equal), ' +
           'so R cannot choose the side (metabias() stops: "Test for small-study effects not feasible as all studies have the same precision"). Choose TRUE or FALSE for left.' };
+      var tolE = eggerTolerance(p.TE, p.seTE);
+      if (!(Math.abs(egger) > tolE)) {
+        // 0 within rounding: R's automatic side is then rounding noise (it changes with the study order), so the
+        // panel does not pick one. It reports both sides and asks for a choice.
+        var q = {}, nm;
+        for (nm in p) q[nm] = p[nm];
+        q.left = true; var rT = bound(q);
+        q.left = false; var rF = bound(q);
+        var show = function (r) {
+          return 'random effects ' + r.random.TE.slice(1).map(function (t) { return t.toFixed(4); }).join(', ') +
+            '; common effect ' + r.common.TE.slice(1).map(function (t) { return t.toFixed(4); }).join(', ');
+        };
+        return { refused: 'left-undetermined', egger: egger, egger_tol: tolE, both: { left_true: rT, left_false: rF },
+          message: 'direction undetermined: Egger\u2019s intercept is 0 within rounding; choose the side. Its estimate ' +
+            egger.toExponential(2) + ' is within the rounding tolerance ' + tolE.toExponential(2) + ' for these data, ' +
+            'so R\u2019s automatic left (the sign of that estimate) follows rounding noise and changes with the study order. ' +
+            'At k.suspect ' + rT.k_suspect.slice(1).join(', ') + ': left = TRUE gives ' + show(rT) +
+            '; left = FALSE gives ' + show(rF) + '. Choose TRUE or FALSE for left.' };
+      }
       left = Math.sign(egger) === 1;
     }
     var ks = (p.k_suspect || [1]).slice();
@@ -265,6 +302,6 @@
     clear();
   }
 
-  return { parseSettings: parseSettings, pools: pools, bound: bound, fit: fit, rCall: rCall, toCSV: toCSV,
+  return { eggerTolerance: eggerTolerance, parseSettings: parseSettings, pools: pools, bound: bound, fit: fit, rCall: rCall, toCSV: toCSV,
            CSV_HEAD: CSV_HEAD, mount: mount, invalidateIfChanged: function () { _check(); }, last: function () { return _last; }, NAMES: NAMES };
 });
