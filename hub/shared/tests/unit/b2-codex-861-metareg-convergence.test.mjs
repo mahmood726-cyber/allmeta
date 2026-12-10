@@ -61,3 +61,17 @@ for (const [id, rows, [tau2, b0, b1, se1]] of CASES) {
 test('where metafor\'s Fisher scoring does not converge either, the panel still refuses', () => {
   assert.throws(() => E.fit(input('dat.cohen1981::001', [0, 3, 6, 11, 15, 16, 17, 18])), /Fisher scoring did not converge/);
 });
+
+// Codex re-review: the exported R call hard-coded threshold 1e-12 and fails ("did not converge") on cost-sized effects
+// (100 to 500), since metafor compares the absolute tau^2 step with it. Same data-scaled rule as #881/#885:
+// threshold = tol = 1e-12 * max(1, range(yi)^2, max(sei^2)). R 4.5.1 / metafor 4.8 (webR) on 20 random cost-sized
+// meta-regressions (k 6-11, yi 100-500, sei 10-70) x REML/ML/PM/EB: old control failed 23 of 80, new control 0 of 80,
+// and R's tau^2 and slope match the panel to 1.2e-8 relative.
+test('exported R control scales with the data; unit-scale data keep 1e-12', () => {
+  const big = { yi: [120, 340, 480, 210, 305, 150], sei: [20, 35, 50, 15, 40, 25], mods: [[1], [2], [3], [4], [5], [6]], names: ['x'], method: 'REML', test: 'z' };
+  big.vi = big.sei.map((s) => s * s);
+  assert.match(E.rCall(big), /control = list\(threshold = 1\.3e-7, tol = 1\.3e-7, maxiter = 10000\)/);
+  const unit = { yi: [0.1, -0.2, 0.3], sei: [0.2, 0.1, 0.3], mods: [[1], [2], [3]], names: ['x'], method: 'REML', test: 'z' };
+  unit.vi = unit.sei.map((s) => s * s);
+  assert.match(E.rCall(unit), /control = list\(threshold = 1e-12, tol = 1e-12, maxiter = 10000\)\)/);
+});

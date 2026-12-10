@@ -283,13 +283,24 @@
 
   // ---- R call, CSV ------------------------------------------------------------------------------------------
   const rnum = (v) => String(v);
+  // Same rule as the forest-plot (#881) and influence (#885) panels: metafor compares the absolute tau^2 step with
+  // threshold, so 1e-12 cannot be met when effects are in large raw units (Codex #861: costs of 100 to 500 stopped
+  // with "did not converge"). threshold = tol = 1e-12 * max(1, range(yi)^2, max(sei^2)); unit-scale data keep 1e-12.
+  function rControl(input) {
+    let lo = Infinity, hi = -Infinity, vmax = 0;
+    input.yi.forEach((y, i) => { if (Number.isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } const s = input.sei[i]; if (Number.isFinite(s)) vmax = Math.max(vmax, s * s); });
+    const r2 = hi > lo ? (hi - lo) * (hi - lo) : 0, S = Math.max(1, r2, vmax), tmax = Math.max(1e8, 100 * r2);
+    const num = (x) => { const t = Number(x.toPrecision(3)), l = Math.log10(t); return (Math.abs(l - Math.round(l)) < 1e-12 ? '1e' + Math.round(l) : t.toExponential()).replace('e+', 'e'); };
+    if (!Number.isFinite(S) || !Number.isFinite(tmax)) return 'threshold = 1e-12, tol = 1e-12, maxiter = 10000';
+    return 'threshold = ' + num(1e-12 * S) + ', tol = ' + num(1e-12 * S) + ', maxiter = 10000' + (tmax > 1e8 ? ', tau2.max = ' + num(tmax) : '');
+  }
   function rCall(input) {
     const names = input.names, cols = ['  yi  = c(' + input.yi.map(rnum).join(', ') + ')', '  sei = c(' + input.sei.map(rnum).join(', ') + ')'];
     names.forEach((n, j) => cols.push('  ' + n + ' = c(' + input.mods.map((r) => rnum(r[j])).join(', ') + ')'));
     const lines = ['library(metafor)', 'dat <- data.frame(', cols.join(',\n'), ')',
       '# Tight convergence (metafor\'s defaults stop iterating at 1e-5 and can differ in the 4th-5th decimal).',
       'res <- rma(yi, sei = sei, mods = ~ ' + names.join(' + ') + ', data = dat, method = "' + input.method + '", test = "' + input.test + '",',
-      '           control = list(threshold = 1e-12, tol = 1e-12, maxiter = 10000))', 'res'];
+      '           control = list(' + rControl(input) + '))', 'res'];
     if (input.newmods && input.newmods.length) {
       lines.push('predict(res, newmods = rbind(' + input.newmods.map((r) => 'c(' + r.map(rnum).join(', ') + ')').join(', ') + '))');
     }
