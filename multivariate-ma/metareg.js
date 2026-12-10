@@ -8,8 +8,10 @@
  *   opts: { method: "REML" (default) | "ML" | "FIXED", level: 95 }
  * Model (mvmeta): y_i ~ N(X_i beta, S_i + Psi), X_i = I_2 (x) [1, x_i'], Psi unstructured 2 x 2.
  *   beta is ordered as mvmeta's coef(): outcome 1 (intercept, moderators...), then outcome 2.
- *   Psi is profiled over its Cholesky factor (as mvmeta) by Nelder-Mead from several starts, then Newton steps on
- *   central-difference derivatives until the gradient vanishes; beta and vcov are the GLS at the optimum.
+ *   Psi is profiled over its Cholesky factor (as mvmeta) by Nelder-Mead from many starts (method of moments, both
+ *   rho = +/-1 faces, zero-variance corners, ...), each polished by Newton steps on central-difference derivatives
+ *   until the gradient vanishes; the highest likelihood is kept and beta and vcov are the GLS at that optimum. A
+ *   warning is given when distinct starts converge to distinct optima (log-likelihoods more than 1e-6 apart).
  *   logLik   mvmeta's scale: ML  -1/2 [n log 2pi + sum log|Sigma_i| + RSS];
  *            REML -1/2 [(n - p) log 2pi + sum log|Sigma_i| + RSS + log|sum X_i' Sigma_i^-1 X_i|]
  *            logLikMixmeta adds 1/2 log|sum X_i' X_i| to the REML value (mixmeta / metafor scale).
@@ -169,6 +171,25 @@
     return { x: x, f: fx, converged: converged, grad: grad };
   }
 
+  // Method-of-moments start: Psi = sum_i (r_i r_i' - S_i) / (k - q) from the fixed-effect residuals, projected onto
+  // the positive semi-definite matrices; returned as Cholesky parameters (l11, l21, l22). null if not finite.
+  function momStart(st, fe, k, q) {
+    var P = [[0, 0], [0, 0]], i, a, b;
+    for (i = 0; i < k; i++) {
+      var r = [st.y[i][0] - fe.fitted[i][0], st.y[i][1] - fe.fitted[i][1]];
+      for (a = 0; a < 2; a++) for (b = 0; b < 2; b++) P[a][b] += (r[a] * r[b] - st.S[i][a][b]) / Math.max(1, k - q);
+    }
+    var tr = P[0][0] + P[1][1], det = P[0][0] * P[1][1] - P[0][1] * P[0][1], disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+    var l1 = tr / 2 + disc, l2 = tr / 2 - disc;
+    var v1 = P[0][1] !== 0 ? [l1 - P[1][1], P[0][1]] : (P[0][0] >= P[1][1] ? [1, 0] : [0, 1]), nv = Math.hypot(v1[0], v1[1]);
+    v1 = [v1[0] / nv, v1[1] / nv];
+    var v2 = [-v1[1], v1[0]], e1 = Math.max(l1, 0), e2 = Math.max(l2, 0);
+    var Q = [[e1 * v1[0] * v1[0] + e2 * v2[0] * v2[0], e1 * v1[0] * v1[1] + e2 * v2[0] * v2[1]], [0, e1 * v1[1] * v1[1] + e2 * v2[1] * v2[1]]];
+    if (![Q[0][0], Q[0][1], Q[1][1]].every(Number.isFinite)) return null;
+    var l11 = Math.sqrt(Q[0][0]), l21 = l11 > 0 ? Q[0][1] / l11 : 0, l22 = Math.sqrt(Math.max(Q[1][1] - l21 * l21, 0));
+    return [l11, l21, l22];
+  }
+
   function standardize(data) {
     if (!data || !Array.isArray(data.y) || !Array.isArray(data.S) || !Array.isArray(data.X)) return "Data must give y, S and X.";
     var k = data.y.length;
@@ -214,14 +235,42 @@
       var mu = [], sdv = [];
       for (var cj = 1; cj < q; cj++) { var col = st.x.map(function (x) { return x[cj]; }), mn = col.reduce(function (s, v) { return s + v; }, 0) / k; mu[cj] = mn; sdv[cj] = Math.sqrt(col.reduce(function (s, v) { return s + (v - mn) * (v - mn); }, 0) / k); }
       var stOpt = { k: k, q: q, n: n, y: st.y, S: st.S, x: st.x.map(function (x) { return x.map(function (v, cj) { return cj === 0 ? 1 : (v - mu[cj]) / sdv[cj]; }); }) };
-      var f = negll(stOpt, method), best = null;
+      var f = negll(stOpt, method);
+      // Multistart: the (restricted) likelihood of Psi can have more than one local optimum, typically one on each
+      // correlation face rho = +1 and rho = -1, so a single start (or starts in one region) can stop at the lower one.
+      // Starts: the original five, a method-of-moments Psi (as mvmeta's non-iterative start), both rho = +/-1 faces at
+      // three sizes, near-boundary interior correlations, and the corners where one or both variances are zero. Each
+      // start is run by Nelder-Mead and polished by Newton; the highest log-likelihood is kept.
       var t0 = [0, 1].map(function (j) { return Math.sqrt(Math.max(rv[j] - mS[j], 0.05 * mS[j], 1e-12)); });
-      [[t0[0], 0, t0[1]], [t0[0], 0.5 * t0[1], 0.8 * t0[1]], [t0[0], -0.5 * t0[1], 0.8 * t0[1]], [0.3 * t0[0], 0, 0.3 * t0[1]], [3 * t0[0], 0, 3 * t0[1]]].forEach(function (s0) {
-        var r = nelderMead(f, s0, s0.map(function (v) { return 0.3 * Math.max(Math.abs(v), 0.1 * scale); }), 4000, 1e-14);
-        if (!best || r.f < best.f) best = r;
+      var starts = [[t0[0], 0, t0[1]], [t0[0], 0.5 * t0[1], 0.8 * t0[1]], [t0[0], -0.5 * t0[1], 0.8 * t0[1]], [0.3 * t0[0], 0, 0.3 * t0[1]], [3 * t0[0], 0, 3 * t0[1]]];
+      var mm = momStart(st, fe, k, q);
+      if (mm) starts.push(mm, [mm[0], mm[1], Math.max(mm[2], 0.3 * t0[1])]);
+      [1, -1].forEach(function (sg) {
+        [0.3, 1, 3].forEach(function (m) { starts.push([m * t0[0], sg * m * t0[1], 0]); });
+        starts.push([t0[0], sg * 0.9 * t0[1], Math.sqrt(1 - 0.81) * t0[1]]);
+        if (mm) starts.push([Math.max(mm[0], 1e-3 * t0[0]), sg * Math.sqrt(mm[1] * mm[1] + mm[2] * mm[2]), 0]);
       });
-      if (!isFinite(best.f)) return { status: "refused", reason: "The likelihood could not be evaluated for any starting value." };
-      opt = newton(f, best.x, scale);
+      starts.push([0, 0, t0[1]], [t0[0], 0, 0], [0, 0, 0]);
+      var cands = [];
+      starts.forEach(function (s0) {
+        var r = nelderMead(f, s0, s0.map(function (v) { return 0.3 * Math.max(Math.abs(v), 0.1 * scale); }), 4000, 1e-14);
+        if (!isFinite(r.f)) return;
+        var o = newton(f, r.x, scale);
+        cands.push(o);
+      });
+      if (!cands.length) return { status: "refused", reason: "The likelihood could not be evaluated for any starting value." };
+      cands.sort(function (a, b) { return a.f - b.f; });
+      opt = cands[0];
+      var others = cands.filter(function (o) {
+        if (!(o.converged && o.f - opt.f > 1e-6)) return false;
+        var P = psiOf(o.x), B = psiOf(opt.x), d = 0, sz = 0;
+        for (var a = 0; a < 2; a++) for (var b2 = 0; b2 < 2; b2++) { d = Math.max(d, Math.abs(P[a][b2] - B[a][b2])); sz = Math.max(sz, Math.abs(B[a][b2])); }
+        return d > 1e-4 * Math.max(sz, 1e-8 * scale * scale);
+      });
+      if (others.length) {
+        var lo = others[others.length - 1], Pl = psiOf(lo.x), rl = Pl[0][0] > 0 && Pl[1][1] > 0 ? Pl[0][1] / Math.sqrt(Pl[0][0] * Pl[1][1]) : null;
+        warnings.push("The " + (method === "REML" ? "restricted " : "") + "likelihood has more than one local optimum: different starting values converged to different between-study covariances (log-likelihood differences up to " + (lo.f - opt.f).toPrecision(3) + (rl == null ? "" : ", e.g. a correlation of " + rl.toFixed(3)) + "). The page reports the highest; software run from a single start (mvmeta, mixmeta defaults) may report a lower optimum.");
+      }
       Psi = psiOf(opt.x);
       var ev = (function (M) { var tr = M[0][0] + M[1][1], det = M[0][0] * M[1][1] - M[0][1] * M[0][1], disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)); return [tr / 2 - disc, tr / 2 + disc]; })(Psi);
       var boundary = ev[0] <= 1e-6 * Math.max(ev[1], 1e-12 * scale * scale) || Psi[0][0] <= 1e-10 * scale * scale || Psi[1][1] <= 1e-10 * scale * scale;

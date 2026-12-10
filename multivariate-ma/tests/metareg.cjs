@@ -6,35 +6,57 @@
 // One documented exception: berkey98 ~ pubyear by REML (an uncentred calendar year makes the REML surface flat in the
 // coefficients; mvmeta and mixmeta themselves differ by 2.4e-6 there) uses 1e-5 for coefficients and SEs, with the
 // log-likelihood still within 1e-8.
+// bimodal6 ~ x1 (REML, ML) has one local optimum on each correlation face; the reference is mvmeta's best over six
+// starts. Its rho = +/-1 ridge is flat (mvmeta and mixmeta differ by 7.6e-6 in the coefficients, 4e-6 relative in Psi),
+// so coefficients, SEs, Psi and Wald use 3e-5 there; the log-likelihood is still within 1e-8.
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const M = require('../metareg.js');
 const ref = JSON.parse(fs.readFileSync(path.join(__dirname, 'metareg-reference.json'), 'utf8'));
 const near = (a, b, tol, what) => assert.ok(typeof a === 'number' && Math.abs(a - b) <= tol, what + ': ' + a + ' vs ' + b + ' (tol ' + tol + ')');
 const rel = (a, b, tol, what) => near(a, b, tol * Math.max(1, Math.abs(b)), what);
-const BOUNDARY = new Set(['berkey98~npat REML', 'berkey98~npat ML', 'sim15~x1+x2 REML', 'sim15~x1+x2 ML']);
+const BOUNDARY = new Set(['berkey98~npat REML', 'berkey98~npat ML', 'sim15~x1+x2 REML', 'sim15~x1+x2 ML', 'bimodal6~x1 REML', 'bimodal6~x1 ML']);
+// Only this fit sees two distinct optima among the page's starts (the REML rho = -1 optimum mvmeta stops at is not reached).
+const MULTIMODAL = new Set(['bimodal6~x1 ML']);
+const LOOSE = { 'berkey98~pubyear REML': 1e-5, 'bimodal6~x1 REML': 3e-5, 'bimodal6~x1 ML': 3e-5 };
 
 for (const c of ref.cases) {
   const id = c.id + ' ' + c.method;
   test('matches mvmeta: ' + id, () => {
     const r = M.fit({ y: c.y, S: c.S, X: c.X, names: c.moderators }, { method: c.method });
     assert.equal(r.status, 'ok', r.reason);
-    const loose = id === 'berkey98~pubyear REML' ? 1e-5 : 1e-6;
+    const loose = LOOSE[id] || 1e-6, flat = /^bimodal6/.test(id) ? loose : 1e-6;
     r.beta.forEach((b, m) => near(b, c.coef[m], loose * Math.max(1, Math.abs(c.coef[m]), c.se[m]), id + ' coef ' + m));
-    r.coef.forEach((x, m) => { rel(x.se, c.se[m], loose, id + ' se ' + m); rel(x.z, c.z[m], loose, id + ' z ' + m); near(x.p, c.p[m], 1e-6, id + ' p ' + m); });
-    [0, 1].forEach(a => [0, 1].forEach(b => rel(r.Psi[a][b], c.Psi[a][b], 1e-6, id + ' Psi' + a + b)));
+    r.coef.forEach((x, m) => { rel(x.se, c.se[m], loose, id + ' se ' + m); rel(x.z, c.z[m], loose, id + ' z ' + m); near(x.p, c.p[m], flat, id + ' p ' + m); });
+    [0, 1].forEach(a => [0, 1].forEach(b => rel(r.Psi[a][b], c.Psi[a][b], flat, id + ' Psi' + a + b)));
     near(r.logLik, c.logLik[0], 1e-8, id + ' logLik'); near(r.logLikMixmeta, c.logLikMixmeta[0], 1e-8, id + ' logLik mixmeta');
     near(r.AIC, c.AIC[0], 1e-8, id + ' AIC'); near(r.BIC, c.BIC[0], 1e-8, id + ' BIC');
     const Q = [r.het.Q, r.het.perOutcome[0].Q, r.het.perOutcome[1].Q], df = [r.het.df, r.het.perOutcome[0].df, r.het.perOutcome[1].df];
     Q.forEach((q, j) => rel(q, c.Q[j], 1e-9, id + ' Q' + j)); assert.deepEqual(df, c.Qdf);
     near(r.het.p, c.Qp[0], 1e-9, id + ' Q p'); rel(r.het.I2, c.I2[0], 1e-9, id + ' I2');
     [[r.wald.all, c.waldMods], [r.wald.outcome1, c.waldMods1], [r.wald.outcome2, c.waldMods2]].forEach(([w, e], j) => {
-      rel(w.chi2, e[0], 1e-6, id + ' Wald ' + j); assert.equal(w.df, e[1]); near(w.p, e[2], 1e-6, id + ' Wald p ' + j);
+      rel(w.chi2, e[0], flat, id + ' Wald ' + j); assert.equal(w.df, e[1]); near(w.p, e[2], flat, id + ' Wald p ' + j);
     });
     assert.equal(r.converged, true, id + ' converged');
     assert.equal(r.warnings.some(w => /boundary/.test(w)), BOUNDARY.has(id), id + ' boundary warning');
+    assert.equal(r.warnings.some(w => /more than one local optimum/.test(w)), MULTIMODAL.has(id), id + ' multimodal warning');
   });
 }
+
+// Fail-first for the multistart: on bimodal6 ~ x1 by ML the earlier starts (all in one region) stopped at the local
+// optimum on the rho = +1 face, logLik -59.7467, 0.454 below mvmeta's -59.2924 at rho = -1.
+test('multistart reaches the global ML optimum where a single-region start stops at a local one', () => {
+  const c = ref.cases.find(x => x.id === 'bimodal6~x1' && x.method === 'ML');
+  const r = M.fit({ y: c.y, S: c.S, X: c.X }, { method: 'ML' });
+  assert.ok(r.logLik >= c.logLik[0] - 1e-8, 'page logLik ' + r.logLik + ' is below mvmeta ' + c.logLik[0]);
+  assert.ok(r.rho < -0.999, 'rho ' + r.rho);
+  const w = r.warnings.find(s => /more than one local optimum/.test(s));
+  assert.match(w || '', /differences up to 0\.454/);
+  // REML: mvmeta's default start stops at the lower optimum (rho = -1); the page reaches the global one at rho = +1.
+  const cr = ref.cases.find(x => x.id === 'bimodal6~x1' && x.method === 'REML');
+  const rr = M.fit({ y: cr.y, S: cr.S, X: cr.X }, { method: 'REML' });
+  assert.ok(rr.logLik > cr.logLikDefaultStart[0] + 0.7 && Math.abs(rr.logLik - cr.logLik[0]) < 1e-8 && rr.rho > 0.999);
+});
 
 const B = ref.cases.find(c => c.id === 'berkey98~pubyear' && c.method === 'REML');
 test('refuses non-identifiable fits instead of returning numbers', () => {
