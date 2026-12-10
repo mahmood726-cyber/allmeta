@@ -3,7 +3,7 @@
 tests/scale_harness.cjs runs each build's LIVE formatEffect (last top-level declaration, as the page hoists it) on the
 log-scale values of tests/v22_scale_r.json (written by tests/v22_scale_oracle.R, R 4.6.0 + metafor) and the displayed
 string, parsed as a number, must equal R's natural-scale value (predict(..., transf = exp); PI with qt(.975, k-1))
-within 1e-3. Datasets: demo 1 of the builds (SGLT2i CV death in HFpEF, OR, k = 2) and metafor's dat.bcg (RR, k = 13);
+within 5e-4 (three decimals shown). Datasets: demo 1 of the builds (SGLT2i CV death in HFpEF, OR, k = 2) and metafor's dat.bcg (RR, k = 13);
 tau2 by REML, DL and PM; each shown as its own measure and as HR. Quantities: pooled estimate, 95% CI, 95% PI,
 per-study estimate and 95% CI.
 
@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parent
-TOL = 1e-3
+TOL = 5e-4 + 1e-9        # three decimals shown: half of the last one
 R = json.loads((HERE / 'v22_scale_r.json').read_text(encoding='utf-8'))
 BUILDS = ['app.js', 'app.min.js', 'TruthCert-PairwisePro-v1.0-bundle.html', 'TruthCert-PairwisePro-v1.0-dist.html',
           'TruthCert-PairwisePro-v1.0-min.html', 'TruthCert-PairwisePro-v1.0-optimized.html',
@@ -97,3 +97,23 @@ def test_planted_defect_detected(build, plant):
     bad, n, _ = mismatches(res)
     assert n == N_CHECKS
     assert bad > 0, f'{plant} on {build} not detected'
+
+
+JS = r"""
+const fs = require('fs'), t = fs.readFileSync(process.argv[1], 'utf8');
+const i = t.indexOf('function formatEffect('), j = t.indexOf('* Format percentage', i);
+const f = new Function(t.slice(i, t.lastIndexOf('/**', j)) + '; return formatEffect;')();
+console.log(JSON.stringify(JSON.parse(process.argv[2]).map(([v, m]) => f(v, m))));
+"""
+
+
+@pytest.mark.parametrize('value, measure, shown', [
+    (-0.1, 'PAS', '0.0%'), (1.7, 'PAS', '100.0%'), (0.5, 'PAS', '23.0%'),          # sin^2 mirrors past the ends
+    (-0.1, 'PFT', '0.0%'), (3.3, 'PFT', '100.0%'), (1.0, 'PFT', '23.0%'),
+    (-9.0, 'OR', '1.23e-4'), (-800.0, 'RR', '3.67e-348'), (710.0, 'OR', '2.23e+308'), (-7.0, 'OR', '0.001'), (0.5, 'OR', '1.649'),
+    (math.log(1e-5), 'HR', '1.00e-5'),
+])
+def test_v22_extreme_values_are_shown_truthfully(value, measure, shown):
+    out = subprocess.run(['node', '-e', JS, str(HERE.parent / V22), json.dumps([[value, measure]])], capture_output=True,
+                         text=True, encoding='utf-8', check=True).stdout
+    assert json.loads(out) == [shown]

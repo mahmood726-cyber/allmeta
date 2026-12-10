@@ -14485,10 +14485,11 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           return (1 / (1 + Math.exp(-value)) * 100).toFixed(1) + '%';
         case 'PAS':
           // Back-transform arcsine
-          return (Math.pow(Math.sin(value), 2) * 100).toFixed(1) + '%';
+          // the arcsine scale runs from 0 to pi/2; a limit beyond an end is that end (0% or 100%), not its mirror image
+          return (Math.pow(Math.sin(Math.min(Math.max(value, 0), Math.PI / 2)), 2) * 100).toFixed(1) + '%';
         case 'PFT':
           // Freeman-Tukey back-transform (approximate)
-          return (Math.pow(Math.sin(value / 2), 2) * 100).toFixed(1) + '%';
+          return (Math.pow(Math.sin(Math.min(Math.max(value, 0), Math.PI) / 2), 2) * 100).toFixed(1) + '%';
         case 'PR':
           return (value * 100).toFixed(1) + '%';
         case 'GEN':
@@ -14496,8 +14497,15 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         case 'OR':
         case 'RR':
         case 'HR':
-        default:
-          return Math.exp(value).toFixed(3);
+        default: {
+          const ratio = Math.exp(value);
+          if (ratio >= 5e-4 && ratio < 1e6) return Math.exp(value).toFixed(3);
+          // too small or too large for three decimals (0.000, or exp() itself under- or overflowing)
+          const p10 = value / Math.LN10;
+          let e10 = Math.floor(p10), m = Math.pow(10, p10 - e10).toFixed(2);
+          if (m === '10.00') { m = '1.00'; e10 += 1; }
+          return m + 'e' + (e10 < 0 ? '-' : '+') + Math.abs(e10);
+        }
       }
     }
     
