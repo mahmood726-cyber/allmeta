@@ -266,8 +266,10 @@ pm_tau2 <- function(q, te, se) {
   // and a shared tau2 with correlation 1/2 between a study's contrasts. With only two-arm studies this
   // is netmeta(method.tau = "REML"/"ML"); netmeta 3.x leaves out the multi-arm sampling covariance.
   // Fitted on the data divided by u (as pm_tau2), so the optimiser works at ordinary magnitudes.
-  const R_LIK = `# REML / ML tau2 of the consistency model, exact within-study covariance (metafor rma.mv)
-lik_tau2 <- function(d, method) {
+  const R_LIK = `# REML / ML tau2 of the consistency model, exact within-study covariance (metafor rma.mv).
+# lik_fit() returns metafor's tau2 and (restricted) log-likelihood; with tau2 given, the log-likelihood
+# at that fixed tau2 (rma.mv's tau2 argument; sigma2 is a different component and is not used here).
+lik_fit <- function(d, method, tau2 = NA) {
   u <- 2^round(log2(sqrt(mean(d$se^2))))
   tr <- sort(unique(c(d$A, d$B)), method = "radix")
   y <- numeric(); X <- NULL; blocks <- list(); sid <- character(); cid <- character()
@@ -286,16 +288,17 @@ lik_tau2 <- function(d, method) {
       X <- rbind(X, x); y <- c(y, e[[a]]); sid <- c(sid, s); cid <- c(cid, a)
     }
   }
-  if (length(y) - ncol(X) <= 0) return(0)
+  if (length(y) - ncol(X) <= 0) return(list(tau2 = 0, ll = NA_real_))
   # Tight optimiser tolerance; when nlminb cannot meet it (a maximum on the tau2 = 0 boundary), refit
   # with metafor's default control.
   fitm <- function(control) rma.mv(y, bldiag(blocks), mods = X, intercept = FALSE, random = ~ factor(cid) | factor(sid),
-              struct = "CS", rho = 0.5, method = method, control = control)
+              struct = "CS", rho = 0.5, tau2 = tau2 / u^2, method = method, control = control)
   m <- tryCatch(fitm(list(rel.tol = 1e-12, iter.max = 10000, eval.max = 10000)), error = function(e) fitm(list()))
-  u^2 * m$tau2
+  list(tau2 = u^2 * m$tau2, ll = as.numeric(logLik(m)))
 }
+lik_tau2 <- function(d, method) lik_fit(d, method)$tau2
 `;
-  const R_FIT_MA = `fit <- function(d, model) {
+  const R_FIT_MA = `fit <- function(d, model, app_tau2 = NULL) {
   A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
   # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
   dq <- '"'; bs <- intToUtf8(92L)
@@ -312,7 +315,15 @@ lik_tau2 <- function(d, method) {
   if (any(ntr == 2 & nrw > 1)) return(list(status = "refused", reason = "Repeated study IDs are unsupported: enter one independent contrast per study."))
   if (length(reached) < length(tr)) return(list(status = "refused", reason = "The treatment network is disconnected."))
   tau <- 0
-  if (model %in% c("REML", "ML")) tau <- sqrt(lik_tau2(d, model))
+  # REML/ML: metafor's own tau2 and log-likelihoods are kept for the likelihood check; netsplit and
+  # decomp.design then use the app's tau2 when given (metafor's optimiser stops ~1e-5 short of the
+  # maximum on flat likelihoods, which would move p-values by more than the 1e-9 check allows).
+  lik <- list(tau2_R = NA_real_, ll_R = NA_real_, ll_app = NA_real_)
+  if (model %in% c("REML", "ML")) {
+    lf <- lik_fit(d, model); lik$tau2_R <- lf$tau2; lik$ll_R <- lf$ll
+    if (!is.null(app_tau2)) lik$ll_app <- lik_fit(d, model, app_tau2)$ll
+    tau <- sqrt(if (is.null(app_tau2)) lf$tau2 else app_tau2)
+  }
   if (model == "PM") {
     lv <- sort(unique(c(A, B))); sw <- match(A, lv) > match(B, lv)
     A2 <- ifelse(sw, B, A); B2 <- ifelse(sw, A, B); te2 <- ifelse(sw, -te, te)
@@ -343,12 +354,12 @@ lik_tau2 <- function(d, method) {
   q <- if (model == "FE") dec$Q.decomp else dec$Q.inc.random.preset
   g <- list(Q = 0, df = 0, p = NA_real_)
   if (!is.null(q)) { r <- match("Between designs", rownames(q)); g <- list(Q = q$Q[r], df = q$df[r], p = q$pval[r]); if (g$df == 0) { g$Q <- 0; g$p <- NA_real_ } }
-  list(status = "ok", tau2 = tau^2, splits = splits, global = g, netmeta = m, netsplit = s, decomp = dec)
+  c(list(status = "ok", tau2 = tau^2, splits = splits, global = g, netmeta = m, netsplit = s, decomp = dec), lik)
 }`;
   const num = x => finite(x) ? x.toPrecision(17) : 'NA_real_';
   const str = s => JSON.stringify(String(s));
   function rVector(xs, f) { return 'c(' + xs.map(f).join(', ') + ')'; }
-  const R_FIT = `fit <- function(d, model) {
+  const R_FIT = `fit <- function(d, model, app_tau2 = NULL) {
   A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
   # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
   dq <- '"'; bs <- intToUtf8(92L)
@@ -360,7 +371,15 @@ lik_tau2 <- function(d, method) {
   if (anyDuplicated(study)) return(list(status = "refused", reason = "Repeated study IDs are unsupported: enter one independent contrast per study."))
   if (length(reached) < length(tr)) return(list(status = "refused", reason = "The treatment network is disconnected."))
   tau <- 0
-  if (model %in% c("REML", "ML")) tau <- sqrt(lik_tau2(d, model))
+  # REML/ML: metafor's own tau2 and log-likelihoods are kept for the likelihood check; netsplit and
+  # decomp.design then use the app's tau2 when given (metafor's optimiser stops ~1e-5 short of the
+  # maximum on flat likelihoods, which would move p-values by more than the 1e-9 check allows).
+  lik <- list(tau2_R = NA_real_, ll_R = NA_real_, ll_app = NA_real_)
+  if (model %in% c("REML", "ML")) {
+    lf <- lik_fit(d, model); lik$tau2_R <- lf$tau2; lik$ll_R <- lf$ll
+    if (!is.null(app_tau2)) lik$ll_app <- lik_fit(d, model, app_tau2)$ll
+    tau <- sqrt(if (is.null(app_tau2)) lf$tau2 else app_tau2)
+  }
   if (model == "PM") {
     # Paule-Mandel tau2 for the network: root of the generalized Q(tau2) = df
     # equation using metafor's internal .QE.func (an unexported function).
@@ -394,7 +413,7 @@ lik_tau2 <- function(d, method) {
   q <- if (model == "FE") dec$Q.decomp else dec$Q.inc.random.preset
   g <- list(Q = 0, df = 0, p = NA_real_)
   if (!is.null(q)) { r <- match("Between designs", rownames(q)); g <- list(Q = q$Q[r], df = q$df[r], p = q$pval[r]); if (g$df == 0) { g$Q <- 0; g$p <- NA_real_ } }
-  list(status = "ok", tau2 = tau^2, splits = splits, global = g, netmeta = m, netsplit = s, decomp = dec)
+  c(list(status = "ok", tau2 = tau^2, splits = splits, global = g, netmeta = m, netsplit = s, decomp = dec), lik)
 }`;
   function buildRScript(state, opts) {
     opts = opts || {};
@@ -408,7 +427,10 @@ lik_tau2 <- function(d, method) {
     // check() caps it at 1, so it only ever tightens the former max(1, |R|) rule.
     const add = (label, kind, app, rexpr, unit) => lines.push(`check(${str(label)}, ${str(kind)}, ${app === null ? 'NA_real_' : typeof app === 'string' ? str(app) : typeof app === 'boolean' ? (app ? 'TRUE' : 'FALSE') : num(app)}, ${rexpr}${unit ? ', ' + unit : ''})`);
     function fitChecks(prefix, f, rx) {
-      add(prefix + 'tau2', 'rel', f.tau2, `${rx}$tau2`, 'unit^2');
+      if (f.model === 'REML' || f.model === 'ML') {
+        add(prefix + 'tau2 (R at the app value)', 'rel', f.tau2, `${rx}$tau2`, 'unit^2');
+        lines.push(`check_lik(${str(prefix + f.model + ' tau2 vs metafor')}, ${num(f.tau2)}, ${rx})`);
+      } else add(prefix + 'tau2', 'rel', f.tau2, `${rx}$tau2`, 'unit^2');
       add(prefix + 'global Q', 'rel', f.dbt.Q, `${rx}$global$Q`);
       add(prefix + 'global df', 'exact', f.dbt.df, `${rx}$global$df`);
       add(prefix + 'global p', 'abs', f.dbt.p, `${rx}$global$p`);
@@ -463,11 +485,11 @@ d <- data.frame(
 model <- ${str(model)}
 unit <- sqrt(mean(d$se^2))
 ${R_PM}${R_LIK}${multi ? R_FIT_MA : R_FIT}
-full <- fit(d, model)
+full <- fit(d, model, ${num(b.tau2)})
 stopifnot(full$status == "ok")
 print(full$netsplit)
 print(full$decomp)
-${withLoo ? (multi ? 'loo <- lapply(unique(d$study), function(s) fit(d[d$study != s, , drop = FALSE], model))\n' : 'loo <- lapply(seq_len(nrow(d)), function(i) fit(d[-i, , drop = FALSE], model))\n') : ''}n_checks <- 0; n_ok <- 0; bad <- character()
+${withLoo ? `app_loo <- ${rVector(L.drops, x => x.status === 'ok' ? num(x.tau2) : 'NA_real_')}\n` + (multi ? 'loo <- lapply(seq_along(unique(d$study)), function(i) fit(d[d$study != unique(d$study)[i], , drop = FALSE], model, if (is.na(app_loo[i])) NULL else app_loo[i]))\n' : 'loo <- lapply(seq_len(nrow(d)), function(i) fit(d[-i, , drop = FALSE], model, if (is.na(app_loo[i])) NULL else app_loo[i]))\n') : ''}n_checks <- 0; n_ok <- 0; bad <- character()
 check <- function(label, kind, app, r, scale = 1) {
   n_checks <<- n_checks + 1
   ok <- if (kind == "exact") identical(as.character(app), as.character(r))
@@ -475,6 +497,16 @@ check <- function(label, kind, app, r, scale = 1) {
     else if (kind == "abs") abs(app - r) <= 1e-9
     else abs(app - r) <= ${relTol} * min(max(abs(r), scale), max(abs(r), 1))
   if (isTRUE(ok)) n_ok <<- n_ok + 1 else bad <<- c(bad, sprintf("%s: app %s, R %s", label, format(app, digits = 17), format(r, digits = 17)))
+}
+# REML/ML tau2: within 1e-4 of metafor's (its optimiser stops short on flat likelihoods), or more likely
+# than metafor's (a higher local maximum); never less likely (logLik at the app's tau2 >= metafor's).
+check_lik <- function(label, app, f) {
+  n_checks <<- n_checks + 1
+  ok <- if (is.na(f$ll_R) || is.na(f$ll_app)) isTRUE(abs(app - f$tau2_R) <= 1e-4 * max(f$tau2_R, 1e-3 * unit^2))
+    else f$ll_app >= f$ll_R - 1e-8 * max(1, abs(f$ll_R)) &&
+      (abs(app - f$tau2_R) <= 1e-4 * max(f$tau2_R, 1e-3 * unit^2) || f$ll_app > f$ll_R + 1e-8 * max(1, abs(f$ll_R)))
+  if (isTRUE(ok)) n_ok <<- n_ok + 1 else bad <<- c(bad, sprintf("%s: app %s, metafor %s (logLik app %s, metafor %s)", label,
+    format(app, digits = 17), format(f$tau2_R, digits = 17), format(f$ll_app, digits = 17), format(f$ll_R, digits = 17)))
 }
 ${lines.join('\n')}
 cat(sprintf("allmeta check: %d/%d quantities match\\n", n_ok, n_checks))

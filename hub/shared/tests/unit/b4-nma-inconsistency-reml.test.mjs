@@ -12,7 +12,9 @@
 //  (2) with two-arm studies only, tau2 matches netmeta(method.tau = "REML"/"ML") itself (1e-6 relative);
 //      with multi-arm studies netmeta 3.x drops their sampling covariance from this step and differs;
 //  (3) tau2, splits and the global test are unit-free (effects and SEs x1e-6 to x1e6);
-//  (4) the model menu offers REML and ML, and the exported self-verifying R script estimates them.
+//  (1b) two nearly tied maxima (boundary and interior): the higher one is returned;
+//  (4) the model menu offers REML and ML, and the exported self-verifying R script checks them: splits
+//      and the global test at the page's tau2, tau2 itself by metafor's likelihood.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -51,9 +53,13 @@ for (const R of cases) {
     assert.ok(r, `${w}: page refused`);
     // metafor's nlminb stops within ~1e-5 relative of the maximum on flat likelihoods (netmeta's own
     // REML/ML agrees with the page there: see (2)); the page's tau2 must be at least as likely.
-    near(r.tau2, R.tau2, 1e-4, u2 * 1e-3, `${w} tau2`);
+    // ... unless the page found a strictly more likely (higher local) maximum than metafor.
     near(R.app, r.tau2, 1e-12, u2 * 1e-12, `${w} the reference evaluated the current page tau2`);
-    assert.ok(R.ll_app >= R.ll_R - 1e-9 * Math.max(1, Math.abs(R.ll_R)), `${w}: metafor logLik at the page tau2 ${R.ll_app} < at metafor's ${R.ll_R}`);
+    const llTol = 1e-9 * Math.max(1, Math.abs(R.ll_R));
+    if (R.ll_R !== null) {
+      assert.ok(R.ll_app >= R.ll_R - llTol, `${w}: metafor logLik at the page tau2 ${R.ll_app} < at metafor's ${R.ll_R}`);
+      if (!(R.ll_app > R.ll_R + llTol)) near(r.tau2, R.tau2, 1e-4, u2 * 1e-3, `${w} tau2`);
+    } else near(r.tau2, R.tau2, 1e-4, u2 * 1e-3, `${w} tau2`);
     near(R.tau2_fit, R.tau2, 1e-12, u2 * 1e-12, `${w}: the exported script fit() uses lik_tau2`);
     near(R.tau2_at_app, r.tau2, 1e-12, u2 * 1e-12, `${w}: splits and global test below are R's at the page tau2`);
     const unit = Math.sqrt(u2);
@@ -71,6 +77,18 @@ for (const R of cases) {
   });
 }
 
+test('(1b) two nearly tied likelihood maxima: the page takes the higher interior one, as metafor and netmeta', () => {
+  // Codex review of #895: effects 0, 0, 0.899 with SEs 0.03, 0.03, 0.3. REML has a boundary maximum at 0 and a
+  // slightly higher one at 0.169 that an 80-point likelihood scan stepped over (the page returned 0).
+  const R = cases.find(c => c.name === 'bimodal' && c.method === 'REML'), rows = ref.networks.bimodal;
+  const { r } = load(rows, 'REML');
+  assert.ok(Math.abs(r.tau2 - 0.169) < 1e-3, `page REML tau2 ${r.tau2}`);
+  near(r.tau2, R.tau2_netmeta, 1e-6, 0, 'bimodal REML vs netmeta');
+  near(r.tau2, R.tau2, 1e-4, 0, 'bimodal REML vs metafor');
+  // The likelihood check is not vacuous: rma.mv honours the fixed tau2 (logLik at 0 is lower).
+  assert.ok(R.ll_zero < R.ll_app - 1e-3, `logLik at 0 ${R.ll_zero} versus at the page tau2 ${R.ll_app}`);
+});
+
 test('(2) two-arm networks: tau2 equals netmeta(method.tau = "REML"/"ML")', () => {
   const two = cases.filter(c => !c.multi && c.tau2_netmeta !== null);
   assert.ok(two.length >= 30, `two-arm cases with a netmeta fit: ${two.length}`);
@@ -83,6 +101,13 @@ test('(2) two-arm networks: tau2 equals netmeta(method.tau = "REML"/"ML")', () =
 test('(2b) multi-arm networks: netmeta 3.x REML/ML (sampling covariance left out) differs from the exact likelihood', () => {
   const differ = cases.filter(c => c.multi && c.tau2_netmeta !== null && Math.abs(c.tau2_netmeta - c.tau2) > 1e-4 * Math.max(c.tau2, unit2(ref.networks[c.name])));
   assert.ok(differ.length > 0, 'at least one multi-arm network where netmeta differs (documents why rma.mv is the reference)');
+});
+
+test('(1c) the logLik reference is evaluated at the fixed tau2: it differs from metafor\'s where the two tau2 differ', () => {
+  const differ = cases.filter(c => c.ll_R !== null && Math.abs(c.app - c.tau2) > 1e-6 * Math.max(c.tau2, 1e-12));
+  assert.ok(differ.length > 10 && differ.some(c => c.ll_app !== c.ll_R), 'logLik at the page tau2 is not just metafor\'s own');
+  assert.ok(cases.filter(c => c.ll_zero !== null && c.tau2 > 1e-3 * unit2(ref.networks[c.name])).every(c => c.ll_zero < c.ll_app),
+    'logLik at tau2 = 0 is below the maximum wherever the maximum is clearly interior');
 });
 
 test('(3) REML and ML are unit-free: x1e-6 to x1e6', () => {
@@ -109,7 +134,11 @@ test('(4) the model menu offers REML and ML; the exported R script estimates the
   assert.equal(base.status, 'ok');
   const script = P.buildRScript({ rows: c.parse(csv(rows)), base });
   assert.match(script, /model <- "REML"/);
-  assert.match(script, /if \(model %in% c\("REML", "ML"\)\) tau <- sqrt\(lik_tau2\(d, model\)\)/);
+  assert.match(script, /lf <- lik_fit\(d, model\)/);
+  assert.match(script, /full <- fit\(d, model, 0\.\d+\)/, 'the page tau2 is passed to R');
+  assert.match(script, /check_lik\("REML tau2 vs metafor", /);
+  assert.match(script, /tau2 = tau2 \/ u\^2/, 'logLik at a fixed tau2 uses rma.mv tau2 (not sigma2)');
+  assert.doesNotMatch(script, /sigma2 =/);
   assert.match(script, /rma\.mv\(y, bldiag\(blocks\)/);
   assert.match(script, /1e-6 relative/);
   assert.match(P.methodsText({ base }), /restricted maximum-likelihood \(REML\) τ²/);

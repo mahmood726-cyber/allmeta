@@ -54,6 +54,8 @@ function networks() {
     out.push({ name: k, rows: rows.map(r => ({ A: r.A, B: r.B, te: r.te, se: r.se, study: String(r.study) })) });
   }
   for (let seed = 1; seed <= 40; seed++) out.push({ name: `sim${seed}`, rows: simulate(seed) });
+  // Two nearly tied maxima (Codex review of #895): a boundary maximum at 0 and a higher interior one.
+  out.push({ name: 'bimodal', rows: [['s1', 0, 0.03], ['s2', 0, 0.03], ['s3', 0.899, 0.3]].map(([study, te, se]) => ({ A: 'A', B: 'B', te, se, study })) });
   return out;
 }
 
@@ -87,8 +89,8 @@ if (!from) {
 # For each network and method (REML, ML):
 #  - tau2: metafor rma.mv on each study's basic contrasts with the exact within-study covariance and a
 #    shared tau2 (rho = 1/2), via lik_tau2(), the code of the page's exported R script;
-#  - ll_R, ll_app: metafor's (restricted) log-likelihood at its own tau2 and at the page's tau2
-#    (rma.mv with sigma2 fixed), so the test can check the page is at the maximum;
+#  - ll_R, ll_app, ll_zero: metafor's (restricted) log-likelihood at its own tau2, at the page's tau2 and at
+#    tau2 = 0 (rma.mv with tau2 fixed), so the test can check the page is at the (global) maximum;
 #  - tau2_netmeta: netmeta(method.tau = method)$tau^2 (equal to tau2 when no study is multi-arm);
 #  - splits, global: netsplit(Back-calculation) and decomp.design at tau.preset = sqrt(page tau2), via the
 #    exported script's fit(); splits_R, global_R: the same at metafor's tau2.
@@ -112,24 +114,18 @@ js1 <- function(v) {
 }
 cat("VERSIONS", R.version.string, "netmeta", as.character(packageVersion("netmeta")), "metafor", as.character(packageVersion("metafor")), "\\n")
 ${R.R_PM}${R.R_LIK}
-${R.R_FIT_MA.replace('fit <- function(d, model) {', 'fit_ma <- function(d, model) {')}
-${R.R_FIT.replace('fit <- function(d, model) {', 'fit_two <- function(d, model) {')}
-${R.R_LIK.replace('lik_tau2 <- function(d, method) {', 'lik_model <- function(d, method, sigma2 = NA) {').replace('if (length(y) - ncol(X) <= 0) return(0)', 'if (length(y) - ncol(X) <= 0) return(NULL)').replace('method = method, control', 'method = method, sigma2 = sigma2 / u^2, control').replace('u^2 * m$tau2', 'm')}
+${R.R_FIT_MA.replace('fit <- function(d, model, app_tau2 = NULL) {', 'fit_ma <- function(d, model, app_tau2 = NULL) {')}
+${R.R_FIT.replace('fit <- function(d, model, app_tau2 = NULL) {', 'fit_two <- function(d, model, app_tau2 = NULL) {')}
 one <- function(net, method) {
   d <- as.data.frame(net$rows, stringsAsFactors = FALSE)
-  t2 <- lik_tau2(d, method)
-  mR <- lik_model(d, method); mA <- lik_model(d, method, net$app[[method]])
   nm <- tryCatch({ tr <- sort(unique(c(d$A, d$B)), method = "radix")
     netmeta(TE = d$te, seTE = d$se, treat1 = d$A, treat2 = d$B, studlab = d$study, sm = "MD", reference.group = tr[1],
             common = TRUE, random = TRUE, method.tau = method, warn = FALSE)$tau^2 }, error = function(e) NA_real_)
-  # the exported script's fit(), with tau from lik_tau2 (model = method)
-  f <- if (net$multi) fit_ma(d, method) else fit_two(d, method)
-  # The same fit() at the page's tau2 (lik_tau2 replaced by it): netsplit and decomp.design at that tau,
-  # so splits and the global test are compared at one tau2 (metafor stops within ~1e-5 of its maximum).
-  keep <- lik_tau2; assign("lik_tau2", function(d, method) net$app[[method]], envir = globalenv())
-  fa <- tryCatch(if (net$multi) fit_ma(d, method) else fit_two(d, method), finally = assign("lik_tau2", keep, envir = globalenv()))
-  list(name = net$name, method = method, multi = net$multi, tau2 = t2, tau2_fit = f$tau2, tau2_netmeta = nm,
-       ll_R = if (is.null(mR)) NA_real_ else as.numeric(logLik(mR)), ll_app = if (is.null(mA)) NA_real_ else as.numeric(logLik(mA)),
+  fit <- if (net$multi) fit_ma else fit_two
+  f <- fit(d, method)                        # the exported script's fit() at metafor's tau2
+  fa <- fit(d, method, net$app[[method]])    # ... and at the page's tau2 (splits, global, logLik at it)
+  list(name = net$name, method = method, multi = net$multi, tau2 = fa$tau2_R, tau2_fit = f$tau2, tau2_netmeta = nm,
+       ll_R = fa$ll_R, ll_app = fa$ll_app, ll_zero = lik_fit(d, method, 0)$ll,
        app = net$app[[method]], tau2_at_app = fa$tau2, splits = fa$splits, global = fa$global, splits_R = f$splits, global_R = f$global)
 }
 ${rNets(nets)}
@@ -155,7 +151,7 @@ else {
   }
   const cases = [...byKey.values()];
   const out = { meta: { generated: 'tests/fixtures/b4-nma-inconsistency-reml-gen.mjs', R: versions,
-    note: 'tau2 = metafor rma.mv exact-likelihood REML/ML (lik_tau2 of the exported script); ll_R / ll_app = metafor (restricted) logLik at its tau2 / the page tau2; tau2_netmeta = netmeta(method.tau); splits/global = netsplit + decomp.design at tau.preset = sqrt(page tau2); splits_R/global_R = the same at metafor tau2' },
+    note: 'tau2 = metafor rma.mv exact-likelihood REML/ML (lik_tau2 of the exported script); ll_R / ll_app / ll_zero = metafor (restricted) logLik at its tau2 / the page tau2 / 0 (rma.mv tau2 fixed); tau2_netmeta = netmeta(method.tau); splits/global = netsplit + decomp.design at tau.preset = sqrt(page tau2); splits_R/global_R = the same at metafor tau2' },
     networks: Object.fromEntries(nets.map(n => [n.name, n.rows])), cases };
   writeFileSync(new URL('b4-nma-inconsistency-reml-reference.json', here), JSON.stringify(out, null, 1) + '\n');
   console.log('cases', cases.length, 'errors', cases.filter(c => c.error).length);

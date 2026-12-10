@@ -510,35 +510,36 @@ A, D, -0.48, 0.14</textarea>
       let maxV = 0;
       for (const s of studies) { const B = maBlock(s, 0); for (let i = 0; i < B.length; i++) maxV = Math.max(maxV, B[i][i]); }
       if (!(maxV > 0 && Number.isFinite(maxV))) throw new Error(`${name} τ² has no finite positive variance scale.`);
-      const f = u => tau2LogLik(studies, Math.exp(u), restricted);
-      // A log-spaced scan of the likelihood brackets the global maximum (the ceiling grows until the
-      // maximum is inside it); the score's root inside that bracket is then found by bisection.
-      // τ² = 0 when the likelihood is largest at the boundary and falls from it.
-      const G = 80;
-      let lo = Math.log(1e-10 * maxV), hi = Math.log(Math.max(100 * tau2_DL(rows), 100 * maxV));
-      let us, vals, best;
-      for (let expand = 0; ; expand++) {
-        us = Array.from({ length: G + 1 }, (_, i) => lo + (hi - lo) * i / G);
-        vals = us.map(f);
-        best = 0;
-        for (let i = 1; i <= G; i++) if (vals[i] > vals[best]) best = i;
-        if (best < G) break;
-        if (expand >= 20) throw new Error(`${name} τ² has no finite maximum: the likelihood keeps rising with τ².`);
-        hi += Math.log(1e4);
-      }
-      if (!Number.isFinite(vals[best])) throw new Error(`${name} τ² could not be estimated: the likelihood is not finite.`);
+      // The (restricted) likelihood can have more than one local maximum, nearly tied (a boundary
+      // maximum at τ² = 0 and an interior one). Every local maximum is located: the score is scanned on
+      // a log-spaced grid from 0 (the ceiling grows while the score is still positive at the top), each
+      // sign change from + to − is refined by bisection to the score's root, τ² = 0 is a candidate when
+      // the score is ≤ 0 there, and the candidate with the largest likelihood is returned.
       const score = t2 => tau2Score(studies, t2, restricted);
-      let a = best === 0 ? 0 : Math.exp(us[best - 1]), b = Math.exp(us[best + 1]);
-      if (best === 0 && score(0) <= 0) return 0;
-      if (!(score(a) > 0 && score(b) < 0)) {
-        // No sign change across the bracket (a flat or rounding-dominated score): keep the best scanned value.
-        return finiteNumber(Math.exp(us[best]));
+      const G = 120;
+      const lo = 1e-10 * maxV;
+      let hiT = Math.max(100 * tau2_DL(rows), 100 * maxV);
+      for (let expand = 0; score(hiT) > 0; expand++) {
+        if (expand >= 20 || !Number.isFinite(hiT * 1e4)) throw new Error(`${name} τ² has no finite maximum: the likelihood keeps rising with τ².`);
+        hiT *= 1e4;
       }
-      for (let it = 0; it < 400 && b - a > 2 * Number.EPSILON * b; it++) {
-        const mid = 0.5 * (a + b);
-        if (score(mid) > 0) a = mid; else b = mid;
+      const ts = [0, ...Array.from({ length: G + 1 }, (_, i) => Math.exp(Math.log(lo) + (Math.log(hiT) - Math.log(lo)) * i / G))];
+      const sc = ts.map(score);
+      const cands = [];
+      if (sc[0] <= 0) cands.push(0);
+      for (let i = 0; i + 1 < ts.length; i++) if (sc[i] > 0 && sc[i + 1] <= 0) {
+        let a = ts[i], b = ts[i + 1];
+        for (let it = 0; it < 400 && b - a > 2 * Number.EPSILON * b; it++) {
+          const mid = 0.5 * (a + b);
+          if (score(mid) > 0) a = mid; else b = mid;
+        }
+        cands.push(0.5 * (a + b));
       }
-      return finiteNumber(0.5 * (a + b));
+      if (!cands.length) throw new Error(`${name} τ² could not be estimated: no maximum of the likelihood was found.`);
+      let best = cands[0], bestLL = tau2LogLik(studies, best, restricted);
+      for (const t of cands.slice(1)) { const v = tau2LogLik(studies, t, restricted); if (v > bestLL) { best = t; bestLL = v; } }
+      if (!Number.isFinite(bestLL)) throw new Error(`${name} τ² could not be estimated: the likelihood is not finite.`);
+      return finiteNumber(best);
     }
     function estimateTau2(rows, method) {
       if (method === "DL") return tau2_DL(rows);
