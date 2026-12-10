@@ -243,9 +243,13 @@
       var sc = el("scenario").value, g = function (id) { return el(id).value.trim(); };
       var row = ["Current input", g("n"), sc === "C3" ? "" : g("a"), sc === "C2" ? "" : g("q1"), g("m"), sc === "C2" ? "" : g("q3"), sc === "C3" ? "" : g("b")];
       el("fm-input").value = "study,n,min,q1,median,q3,max\n" + row.join(",");
+      // A programmatic change fires no input event: dispatch one, so the panel's own change handling
+      // withdraws the results and downloads of the previous studies (Codex review pattern).
+      el("fm-input").dispatchEvent(new Event("input", { bubbles: true }));
       el("fm-status").textContent = "Copied the current " + sc + " inputs. Press Estimate with these methods.";
     });
-    var invalidate = function () { last = null; el("fm-download-csv").disabled = true; el("fm-download-r").disabled = true; };
+    // Withdraw a result: its table rows and both downloads go, so nothing on screen describes earlier inputs.
+    var invalidate = function () { last = null; el("fm-body").innerHTML = ""; el("fm-download-csv").disabled = true; el("fm-download-r").disabled = true; };
     // qe, bc and mln estimate mean and SD together (conv.fivenum needs the same method for both): keep them paired.
     ["fm-mean", "fm-sd"].forEach(function (id, i) {
       el(id).addEventListener("change", function () {

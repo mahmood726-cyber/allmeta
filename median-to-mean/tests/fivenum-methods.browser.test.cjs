@@ -115,3 +115,30 @@ test("qe / bc / mln in the panel: selects pair up, estimates match the R referen
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("loading new studies without typing withdraws the previous results and downloads", async (t) => {
+  // "Use the inputs above" sets the textarea programmatically (no input event); typing and option changes too.
+  const { browser, skip } = await launch();
+  if (skip) return t.skip(skip);
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+    await page.goto(base + "median-to-mean/");
+    await page.waitForSelector("#results-body tr");
+    await page.click("#fm-open");
+    const state = () => page.evaluate(() => ({ rows: document.querySelectorAll("#fm-body tr").length,
+      csv: !document.getElementById("fm-download-csv").disabled, r: !document.getElementById("fm-download-r").disabled,
+      last: !!(window.__almM2MFivenumBatch && window.__almM2MFivenumBatch()) }));
+    const withdrawn = { rows: 0, csv: false, r: false, last: false };
+    for (const change of [() => page.click("#fm-use-current"), () => page.fill("#fm-input", "study,n,min,median,max\nA,30,1,5,9"),
+      () => page.selectOption("#fm-mean", "wan2014"), () => page.uncheck("#fm-test")]) {
+      await page.click("#fm-run");
+      assert.ok((await state()).rows > 0 && (await state()).csv, "a result to withdraw");
+      await change();
+      assert.deepEqual(await state(), withdrawn);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});
