@@ -39,3 +39,15 @@ test("ML fit is the best of several starts: finds logLik -2.378890 (mu -0.1433, 
   assert.ok(r.logLik >= -2.378890 - 1e-6, String(r.logLik));
   assert.ok(Math.abs(r.mu - -0.143325485) < 1e-4 && Math.abs(r.tau2 - 0.362631160) < 1e-4);
 });
+
+test("the ML fit does not depend on the units of the effects", () => {
+  const yi = [-.592, .917, 1.118], sei = [.615, .205, .543];
+  for (const c of [1e-6, 1e-3, 10, 1e4, 1e8]) {
+    const r = P.stepML(yi.map((v) => v * c), sei.map((v) => v * c), WF("wf1s.05"));
+    assert.equal(r.refused, false, String(c));
+    assert.ok(Math.abs(r.mu / c - -0.143325485) < 1e-5, `${c}: mu ${r.mu / c}`);
+    assert.ok(Math.abs(r.tau2 / c / c - 0.362631160) < 1e-5, `${c}: tau2 ${r.tau2 / c / c}`);
+    assert.ok(Math.abs(r.delta[1] - 0.0706421) < 1e-5);
+    assert.ok(Math.abs(r.logLik + 3 * Math.log(c) - -2.378890) < 1e-5);
+  }
+});

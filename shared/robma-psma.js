@@ -589,7 +589,11 @@
       var lab = function (j) { var lo = j === 0 ? 0 : wf.steps[j - 1], hi = j === J - 1 ? 1 : wf.steps[j]; return "(" + lo + ", " + hi + "]"; };
       return { refused: true, counts: counts, reason: "no observed " + (wf.sides === 2 ? "two" : "one") + "-sided p-value in interval " + empty.map(lab).join(", ") + ": its selection weight is not identified (the likelihood increases toward weight 0, so no finite MLE exists)" };
     }
-    var vi = sei.map(function (s) { return s * s; }), idx = intervalIndex(yi, sei, wf), thr = _thresholds(wf);
+    // Fit in units of the median standard error and map back: starts and optimiser tolerances are absolute, so in raw
+    // units the same data on a small scale missed the best optimum (Codex #800).
+    var idx = intervalIndex(yi, sei, wf), ss = sei.slice().sort(function (a, b) { return a - b; }), unit = ss[Math.floor(ss.length / 2)];
+    yi = yi.map(function (y) { return y / unit; }); sei = sei.map(function (s) { return s / unit; });
+    var vi = sei.map(function (s) { return s * s; }), thr = _thresholds(wf);
     var wmean = 0, wsum = 0; for (var i = 0; i < yi.length; i++) { wmean += yi[i] / vi[i]; wsum += 1 / vi[i]; } wmean /= wsum;
     function llFree(x, withTau) {         // x = [mu, (eta), logdelta_2..]
       var p = 0, mu = x[p++], tau2 = withTau ? Math.exp(2 * x[p++]) : 0, lo = [0];
@@ -616,7 +620,7 @@
     var best = cands.reduce(function (a, b) { return b.f > a.f + 1e-12 ? b : a; });
     var tau2 = best.tau2 > 1e-12 ? best.tau2 : 0;
     var delta = [1]; for (var mm = 0; mm < J - 1; mm++) delta.push(Math.exp(best.ld[mm]));
-    return { refused: false, counts: counts, mu: best.mu, tau2: tau2, delta: delta, logLik: best.f, converged: true, starts: cands.length };
+    return { refused: false, counts: counts, mu: best.mu * unit, tau2: tau2 * unit * unit, delta: delta, logLik: best.f - yi.length * Math.log(unit), converged: true, starts: cands.length };
   }
   // Fixed-effect PET / PEESE fitted by maximising the normal likelihood y_i ~ N(b0 + b1 x_i, se_i^2) with
   // x = se (PET) or se^2 (PEESE): its maximiser is the classic weighted least-squares fit.
