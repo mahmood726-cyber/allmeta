@@ -171,3 +171,26 @@ test("round 4 (pc2): QE picks estmeansd's Weibull; a degenerate MLN fit is flagg
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("pasted study names in double quotes may contain commas; an unquoted one is refused on its line, never shifted", async (t) => {
+  const { browser, skip } = await launch();
+  if (skip) return t.skip(skip);
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.route("**/*", r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+    await page.goto(base + "median-to-mean/");
+    await page.waitForSelector("#results-body tr");
+    await page.click("#fm-open");
+    await page.fill("#fm-input", 'study,n,min,q1,median,q3,max\n"Smith, 2020",84,1,3,5,9,41\nJones, 2021,84,1,3,5,9,41\nPlain,84,1,3,5,9,41');
+    await page.uncheck("#fm-test");
+    await page.click("#fm-run");
+    const rows = (await page.locator("#fm-body tr").allInnerTexts()).map(r => r.split("\t"));
+    assert.deepEqual(rows.map(r => r[0]), ["Smith, 2020", "Plain"]);
+    assert.equal(rows[0][1], "84");
+    assert.deepEqual(rows[0].slice(2, 6), rows[1].slice(2, 6), "same numbers as the unquoted row with the same values");
+    assert.match(await page.locator("#fm-status").innerText(), /Line 3: 8 fields, header has 7 \(a study name containing ',' must be in double quotes/);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

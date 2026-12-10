@@ -20,8 +20,33 @@
       qe: [1, 2, 3], bc: [1, 2, 3], mln: [1, 2, 3] } };
   var CASE_TEXT = { 1: "min, median, max", 2: "q1, median, q3", 3: "five-number" };
 
+  // One line of CSV / TSV, honouring RFC 4180 quoting: a field that starts with a double quote (after spaces) runs to the
+  // matching closing quote, may contain the delimiter, and writes a literal quote as "". Unquoted fields are split at
+  // every delimiter, as before. Returns {cells} or {error} (unterminated quote, or text after a closing quote).
   function splitLine(line, delim) {
-    return line.split(delim).map(function (s) { s = s.trim(); return /^"[^"\r\n]*"$/.test(s) ? s.slice(1, -1).trim() : s; });
+    var cells = [], i = 0, L = line.length;
+    for (;;) {
+      var j = i;
+      while (j < L && (line[j] === " " || (line[j] === "\t" && delim !== "\t"))) j++;
+      if (j < L && line[j] === '"') {
+        var v = "", k = j + 1, closed = false;
+        while (k < L) {
+          if (line[k] === '"') { if (line[k + 1] === '"') { v += '"'; k += 2; continue; } closed = true; k++; break; }
+          v += line[k++];
+        }
+        if (!closed) return { error: "field " + (cells.length + 1) + " opens a double quote with no closing double quote" };
+        while (k < L && line[k] !== delim && /\s/.test(line[k])) k++;
+        if (k < L && line[k] !== delim) return { error: "field " + (cells.length + 1) + " has text after a closing double quote" };
+        cells.push(v.trim());
+        if (k >= L) return { cells: cells };
+        i = k + 1;
+      } else {
+        var e = line.indexOf(delim, i);
+        cells.push((e < 0 ? line.slice(i) : line.slice(i, e)).trim());
+        if (e < 0) return { cells: cells };
+        i = e + 1;
+      }
+    }
   }
 
   // CSV / TSV with a header. Returns {studies, rowErrors, error}. A row with a certain problem is reported and left out;
@@ -33,7 +58,9 @@
     if (!idx.length) return { error: "Enter a header line and at least one study." };
     var head = lines[idx[0]];
     var delim = head.indexOf("\t") >= 0 ? "\t" : head.indexOf(";") >= 0 ? ";" : ",";
-    var cols = splitLine(head, delim).map(function (h) { return h.toLowerCase(); });
+    var hs = splitLine(head, delim);
+    if (hs.error) return { error: "Line " + (idx[0] + 1) + ": " + hs.error + "." };
+    var cols = hs.cells.map(function (h) { return h.toLowerCase(); });
     var keys = [], seen = {};
     for (var c = 0; c < cols.length; c++) {
       var k = ALIASES[cols[c]];
@@ -45,11 +72,17 @@
     if (idx.length - 1 > MAX_ROWS) return { error: "At most " + MAX_ROWS + " studies at a time." };
     var studies = [], rowErrors = [];
     for (var r = 1; r < idx.length; r++) {
-      var lineNo = idx[r] + 1, cells = splitLine(lines[idx[r]], delim);
+      var lineNo = idx[r] + 1, sp = splitLine(lines[idx[r]], delim), cells = sp.cells;
       var label = "Line " + lineNo;
+      if (sp.error) { rowErrors.push({ line: lineNo, message: label + ": " + sp.error + "; the numbers cannot be read with certainty." }); continue; }
       if (cells.length !== keys.length) {
+        // Never guess which field an extra delimiter belongs to (an unquoted study name with a comma and a decimal comma
+        // look the same): the row is refused, so no number is read from the wrong column.
+        var why = [];
+        if (cells.length > keys.length && seen.study) why.push("a study name containing '" + (delim === "\t" ? "tab" : delim) + "' must be in double quotes, e.g. \"Smith, 2020\"");
+        if (delim === ",") why.push("decimal commas are not accepted; use decimal points");
         rowErrors.push({ line: lineNo, message: label + ": " + cells.length + " fields, header has " + keys.length +
-          (delim === "," ? " (decimal commas are not accepted; use decimal points)." : ".") });
+          (why.length ? " (" + why.join("; ") + ")." : ".") });
         continue;
       }
       var s = { line: lineNo, study: "", n: NaN, min: NaN, q1: NaN, median: NaN, q3: NaN, max: NaN, dist: "", warnings: [] }, bad = null;

@@ -84,6 +84,38 @@ test('panel: CSV of studies -> per-study estimates and skewness flags, as R (hoz
  assert.match(B.toCSV(t),/"c1-skew-n10",10,0.4,NA,2.2,NA,19.5,1,norm,NA,NA,[0-9.]+,[0-9.]+,TRUE/);
 });
 
+test('panel parser honours CSV quoting: a quoted study name with the delimiter keeps every number in its column',()=>{
+ const {B}=load();
+ const want={n:84,min:1,q1:3,median:5,q3:9,max:41};
+ const check=(st,name)=>{assert.equal(st.study,name);for(const k in want)assert.equal(st[k],want[k],name+' '+k);};
+ const c=B.parseStudies('study,n,min,q1,median,q3,max\n"Smith, 2020",84,1,3,5,9,41\n"The ""A"" trial, 2019",84,1,3,5,9,41\n  "Lee, J" ,84,1,3,5,9,41\n"84",84,"1",3,5,9,41');
+ assert.deepEqual(c.rowErrors,[]);
+ check(c.studies[0],'Smith, 2020'); check(c.studies[1],'The "A" trial, 2019'); check(c.studies[2],'Lee, J'); check(c.studies[3],'84');
+ const s=B.parseStudies('study;n;min;q1;median;q3;max\n"Smith; 2020";84;1;3;5;9;41');
+ assert.deepEqual(s.rowErrors,[]); check(s.studies[0],'Smith; 2020');
+ const t=B.parseStudies('study\tn\tmin\tq1\tmedian\tq3\tmax\n"Smith\t2020"\t84\t1\t3\t5\t9\t41');
+ assert.deepEqual(t.rowErrors,[]); check(t.studies[0],'Smith\t2020');
+ // the R script and the CSV download carry the name intact
+ const res=B.analyse(c.studies,{test:false});
+ assert.match(B.rScript(res),/study <- c\("Smith, 2020", "The \\"A\\" trial, 2019"/);
+ assert.match(B.toCSV(res),/\r\n"Smith, 2020",84,1,3,5,9,41,3,/);
+ assert.match(B.toCSV(res),/\r\n"The ""A"" trial, 2019",84,/);
+});
+
+test('panel parser: an unquoted comma in a study name, a broken quote or a quoted decimal comma is refused on that row, never shifted',()=>{
+ const {B}=load();
+ const p=B.parseStudies('study,n,min,q1,median,q3,max\nSmith, 2020,84,1,3,5,9,41\nB,84,1,3,5,9,41\n"Lee, 2021,84,1,3,5,9,41\n"Kim" x,84,1,3,5,9,41\nC,84,1,"3,5",5,9,41\nn,min,median,max');
+ assert.deepEqual(p.studies.map(s=>s.study),['B']);
+ assert.equal(p.studies[0].n,84); assert.equal(p.studies[0].max,41);
+ const m=p.rowErrors.map(e=>e.line+' '+e.message);
+ assert.equal(m.length,5);
+ assert.match(m[0],/^2 Line 2: 8 fields, header has 7.*study name.*double quotes/);
+ assert.match(m[1],/^4 Line 4: .*closing double quote/);
+ assert.match(m[2],/^5 Line 5: .*after a closing double quote/);
+ assert.match(m[3],/^6 Line 6, q1: decimal comma '3,5' refused/);
+ assert.match(m[4],/^7 Line 7: 4 fields, header has 7/);
+});
+
 test('panel parser: rows with certain errors are refused and reported, the rest are analysed',()=>{
  const {B}=load();
  const p=B.parseStudies('study;n;min;median;max;dist\nA;20;1;3;9;\nB;20;1;2,5;9;\nC;;1;3;9;\nD;20;1;x;9;\nE;20;1;3;9;gamma\nF;20;1;3;9;lnorm');
