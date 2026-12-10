@@ -1,0 +1,54 @@
+✔ F1 common slope: one shared interaction, only on contrasts against the reference (netmetareg nonref:covar) (9.0198ms)
+✔ F1 common slope refuses when the covariate does not vary on contrasts with the reference (0.8571ms)
+✔ F2 UMIE independent: slope per comparison with >= 2 retained contrasts, uncentred, d at covariate 0 (2.842ms)
+✔ F3 UMIE common: one slope on every retained contrast (2.2171ms)
+✔ F1-F3 REML: tau2 maximises the restricted likelihood (score ~ 0 or tau2 = 0) (23.8626ms)
+✔ Defaults are unchanged: no options equals consistency + independent, contrast input (4.6797ms)
+✔ F4 binary arms -> contrasts as pairwise(): OR/RR/RD values, study-wide 0.5 increment, double zero (1.3777ms)
+✔ F4 baseline-arm covariance: retained multi-arm contrasts share netmetareg's calcV off-diagonal (1.0787ms)
+✔ F4 continuous arms -> MD and SMD as pairwise() (SMD: study-pooled SD over all arms) (0.3797ms)
+✔ F4 arm input refusals: covariate must be constant within a study; one arm per treatment per study (0.6544ms)
+✔ Page offers the new options with labels; defaults select the existing model (0.5839ms)
+✔ F2 UMIE independent counts non-estimable contrasts when deciding which comparisons get a slope (netmetareg counts its data rows, NA outcomes included) (1.0078ms)
+✔ UMIE refuses treatment labels containing ' vs ' (comparison names would collide) (0.3516ms)
+✔ A multi-arm study whose pairs are ALL non-estimable is excluded, as netmeta drops every pair (baker2009 study 39) (0.624ms)
+✔ UMIE counts the non-estimable rows of a multi-arm study against the study's first treatment (mkIval over all its arms) (0.5738ms)
+✔ Inconsistent multi-arm contrasts are refused, as netmeta refuses them (tol.multiarm); consistent ones fit (5.0807ms)
+✔ tau2 estimation is invariant to the scale of the data in the new models (relative convergence tolerance) (56.4746ms)
+✔ HELD: the default model keeps its absolute tau2 floor (the relative one changes displayed values for tiny-scale data) (4.2058ms)
+✔ Page: a treatment that appears only in rows without an outcome is not a node (netmeta drops it and fits) (5.8399ms)
+✔ R check (UMIE, contrast input): rows without an outcome are passed to netmeta as NA, as the page counts them (38.08ms)
+✔ ADVANTAGE: a UMIE slope that is not identifiable is refused NAMING the comparison (netmetareg drops it silently) (0.3769ms)
+✔ ADVANTAGE: the page lists the comparisons that get no slope (fewer than 2 contrasts); netmetareg omits them silently (1.8758ms)
+✖ F4 RR keeps arms with all events (pairwise/metabin: TE 0, events not incremented in the variance) (1.4699ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 22
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2197.2519
+
+✖ failing tests:
+
+test at nma-meta-reg\tests\parity-features.test.cjs:314:1
+✖ F4 RR keeps arms with all events (pairwise/metabin: TE 0, events not incremented in the variance) (1.4699ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 0
+  
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:319:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
