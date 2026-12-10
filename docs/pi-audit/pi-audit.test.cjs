@@ -24,8 +24,8 @@ const EXPECTED = {
   'living-rob-pool': { cls: 'T_K1', was: 'MISSING' }, 'personalised-te': { cls: 'T_K1', was: 'MISSING' }, 'quantile-ma': { cls: 'T_K1', was: 'MISSING' },
   'registry-pubbias': { cls: 'T_K1', was: 'MISSING' }, 'webr-validator': { cls: 'T_K1', was: 'MISSING' },
   // A2
-  'copas': { cls: 'T_K1', was: 'MISSING' }, 'fragility': { cls: 'T_K1', was: 'MISSING' }, 'influence': { cls: 'T_K1', was: 'MISSING' },
-  'limit-ma': { cls: 'T_K1', was: 'MISSING' }, 'pubbias-tests': { cls: 'T_K1', was: 'MISSING' }, 'spec-collapse': { cls: 'T_K1', was: 'MISSING' },
+  'copas': { cls: 'T_K1', was: 'MISSING', k2Refused: true }, 'fragility': { cls: 'T_K1', was: 'MISSING' }, 'influence': { cls: 'T_K1', was: 'MISSING', k2Refused: true },
+  'limit-ma': { cls: 'T_K1', was: 'MISSING', k2Refused: true }, 'pubbias-tests': { cls: 'T_K1', was: 'MISSING', k2Refused: true }, 'spec-collapse': { cls: 'T_K1', was: 'MISSING', k2Refused: true },
   // A2 at pre-registration, moved out of scope by amendment A2 (RE fit not displayed as a pooled mean); still recorded
   'gosh': { cls: 'MISSING' }, 'mh-peto': { cls: 'MISSING' },
   // H
@@ -56,6 +56,10 @@ test('classifier: quantiles and the tau2 = 0 tell-tale', () => {
   assert.equal(AU.classifyRun(10, mk(3)).cls, 'OTHER');
   assert.equal(AU.classifyRun(10, { mu: 1, se: 1, tau2: 0.1 }).cls, 'MISSING');
   assert.equal(AU.classifyRun(1, mk(12)).cls, 'SHOWN_K_LT_2');
+  // right width, wrong centre (Codex #802)
+  const off = mk(AU.qt975(9)); off.piLo += 100; off.piHi += 100;
+  assert.equal(AU.classifyRun(10, off).cls, 'OTHER');
+  assert.equal(AU.classifyRun(10, { ...mk(AU.qt975(9)), mu: NaN }).cls, 'OTHER');
 });
 
 for (const [app, exp] of Object.entries(EXPECTED)) {
@@ -64,6 +68,7 @@ for (const [app, exp] of Object.entries(EXPECTED)) {
     assert.equal(r.cls, exp.cls, JSON.stringify(r.runs));
     assert.equal(!!r.kLt2, false, 'a PI was returned for k = 1');
     assert.equal(!!r.k2Missing, !!exp.k2Missing);
+    if (exp.cls === 'T_K1') assert.equal(!!r.k2Refused, !!exp.k2Refused);
     // every k >= 3 fixture actually ran (no silent NOT_RUN shrinking the evidence)
     for (const n of ['F3_k10_het', 'F4_k10_hom', 'F5_bcg_k13']) assert.notEqual(r.runs[n].cls, 'NOT_RUN', n + ': ' + r.runs[n].note);
     // the PI is on screen in the page's default state (adapter reports how the page itself was configured)
@@ -103,6 +108,11 @@ const PLANTED = [
   { id: 'P4 tau2 dropped from the predictive variance', expect: 'OTHER',
     transform: swap('var sePred = Math.sqrt((fit.tau2 || 0) + fit.se * fit.se);', 'var sePred = Math.sqrt(fit.se * fit.se);') },
 ];
+test('a fixture that does not run leaves the verdict incomplete (Codex #802)', () => {
+  const r = AU.auditEngine('ma-core pool({ pi: true })', { transform: ((n, code) => /ma-core\.js$/.test(n)
+    ? code.replace(/function predictionInterval\((\w+)[^)]*\) \{/, (m, a) => m + ` if (${a}.k === 2) throw new Error('planted');`) : code) });
+  assert.equal(r.cls, 'INCOMPLETE', JSON.stringify(r.runs));
+});
 let detected = 0;
 for (const P of PLANTED) {
   test('planted ' + P.id, () => {
@@ -121,4 +131,4 @@ test('planted P5 heterogeneity page: t quantile replaced by 1.959964', { skip: !
   assert.equal(AU.folderClass(runs).cls, 'Z', JSON.stringify(runs));
   detected++;
 });
-test('planted defects: all detected', () => { assert.equal(detected, PLANTED.length + 1); });
+test('planted defects: all detected', () => { assert.equal(detected, PLANTED.length + (present('heterogeneity') ? 1 : 0)); });

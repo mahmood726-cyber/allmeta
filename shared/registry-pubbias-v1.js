@@ -18,7 +18,9 @@
 (function (global) {
   "use strict";
 
-  function clean(rows) { return (rows || []).filter(function (r) { return r && isFinite(r.est) && isFinite(r.se) && r.se > 0; }); }
+  // A missing value (null, blank, NA) is not 0: the global isFinite(null) and isFinite("") are true (Codex #852).
+  function num(v) { return typeof v === "number" ? isFinite(v) : typeof v === "string" && v.trim() !== "" && isFinite(Number(v)); }
+  function clean(rows) { return (rows || []).filter(function (r) { return r && num(r.est) && num(r.se) && r.se > 0; }).map(function (r) { return Object.assign({}, r, { est: +r.est, se: +r.se }); }); }
   function pool(rows) {
     if (!global.AlmMaCore || rows.length < 1) return null;
     return global.AlmMaCore.pool(rows.map(function (r) { return r.est; }), rows.map(function (r) { return r.se * r.se; }), { method: "PM", pi: true });
