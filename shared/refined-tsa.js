@@ -287,7 +287,10 @@
       if (!(pI > 0 && pI < 1)) throw RefusalError("the intervention-group risk implied by pC and the " + outcome + " is not a probability");
       var p = (opts.pC + pI) / 2; varMc = p * (1 - p); mcNf = opts.pC - pI;
     } else if (outcome === "RD") {
-      varMc = opts.pC * (1 - opts.pC) + opts.p1 * (1 - opts.p1); mcNf = opts.mc;
+      [opts.pC, opts.p1].forEach(function (x) { if (!(x >= 0 && x <= 1)) throw RefusalError("the control-group and intervention-group risks must be between 0 and 1"); });
+      // Mean of the two arms' variances, as p(1 - p) is above. RTSA 0.2.2 ris() uses their SUM in the same formula,
+      // which doubles the information size; only the RTSA profile reproduces that.
+      varMc = (opts.pC * (1 - opts.pC) + opts.p1 * (1 - opts.p1)) / (opts.profile === "rtsa" ? 1 : 2); mcNf = opts.mc;
     } else if (outcome === "MD") {
       varMc = opts.sdMc * opts.sdMc; mcNf = opts.mc;
     } else throw RefusalError("unknown outcome");
@@ -720,10 +723,12 @@
     else {
       var p1 = null;
       if (outcome === "RD") {   // intervention risk implied by the control risk and the minimal relevant difference
+        if (!(pC >= 0 && pC <= 1)) throw RefusalError("control-group risk pC must be between 0 and 1");
         p1 = pC + mc;
+        if (profile === "rtsa") notes.push("RTSA conventions: the risk-difference information size is RTSA 0.2.2's, which is twice the standard two-arm formula; choose the allmeta conventions for the standard one.");
         if (!(p1 > 0 && p1 < 1)) throw RefusalError("the intervention-group risk implied by pC = " + pC + " and the risk difference " + mc + " is not a probability");
       }
-      var rf = risFixed({ outcome: outcome, mc: mc, pC: pC, p1: p1, alpha: alpha, beta: beta, side: side });
+      var rf = risFixed({ outcome: outcome, mc: mc, pC: pC, p1: p1, alpha: alpha, beta: beta, side: side, profile: profile });
       ris.NF_full = rf.NF; ris.NF = rf.NF - nObsAdj; ris.pI = rf.pI;
       if (syn.random && !fixed) {
         ris.D2 = profile === "allmeta" ? syn.D2 : syn.D2rtsa;
@@ -733,6 +738,7 @@
         ris.minTrial = mt;
         if (mt.refused) ris.NR_tau_full = null;
         else if (mt.warHet && !(mt.minTrial !== 0)) ris.NR_tau_full = null;
+        else if (!(mt.total[0] > 0)) ris.NR_tau_full = null;   // RTSA's minTrial() gives negative participants here
         else ris.NR_tau_full = mt.total[0] + nObsOrg;
         if (profile === "allmeta" && ris.D2 >= 1) throw RefusalError("D^2 = 1: the diversity-adjusted RIS is infinite");
       }
@@ -764,6 +770,10 @@
     var fl2 = _filterLooks(at, aIdx);
     var u = fl2.t.slice(), uIdx = fl2.idx.slice();
     if (Math.max.apply(null, u) < 1 && Math.max.apply(null, u) < R) { u.push(R); uIdx.push(null); }
+    if (profile === "allmeta" && u[u.length - 1] < R) {     // the 1% filter dropped the terminal look: it replaces the looks within 1% of it
+      while (u.length && u[u.length - 1] >= R - 0.01) { u.pop(); uIdx.pop(); }
+      u.push(R); uIdx.push(null);
+    }
     var ab = analysisBounds(Object.assign({ u: u, R: R }, common));
     // cumulative meta-analyses
     var cum = [];
@@ -791,6 +801,14 @@
       return { u: x, index: final ? (firstPast >= 0 && firstPast < looks.length ? firstPast : null) : uIdx[k], final: final,
         upper: ab.upper[k], lower: ab.lower ? ab.lower[k] : null,
         futUpper: ab.futUpper ? ab.futUpper[k] : null, futLower: ab.futLower ? ab.futLower[k] : null, alphaCumSide: ab.alphaCumSide[k] };
+    });
+    // Living update: looks already made keep their boundaries, before any decision or interval is derived from them.
+    var frozenOverrides = [];
+    (opts.frozen || []).forEach(function (pb) {
+      var nb = bounds.filter(function (b) { return b.index === pb.index; })[0], eq = function (x, y) { return (x == null && y == null) || x === y || Math.abs(x - y) < 1e-12; };
+      if (!nb || ["upper", "lower", "futUpper", "futLower"].every(function (k) { return eq(nb[k], pb[k]); })) return;
+      frozenOverrides.push(pb.index);
+      nb.upper = pb.upper; nb.lower = pb.lower; nb.futUpper = pb.futUpper; nb.futLower = pb.futLower;
     });
     // One-sided tests are oriented toward the specified alternative: a reduction (ratio < 1, difference < 0) is tested
     // with -z (Codex #801: a large benefit with z = -6.5 said "continue", harm triggered "efficacy").
@@ -823,7 +841,7 @@
     var final = cum[cum.length - 1];
     return { profile: profile, outcome: outcome, convention: conv, re: re, RIS: RIS, risUsed: used, ris: ris, root: R,
       SMA_RIS: RIS * R, SMA_RIS_ceil: Math.ceil(RIS * R), design: des, bounds: bounds, looks: looks, meta: final, fixed: fixed,
-      decision: decided, notes: notes, removed: prep.removed, mc: mc, pC: pC, direction: side === 1 ? dir : null };
+      decision: decided, notes: notes, removed: prep.removed, frozenOverrides: frozenOverrides, mc: mc, pC: pC, direction: side === 1 ? dir : null };
   }
 
   // ------------------------------------------------------------------ living update
@@ -834,23 +852,16 @@
     // lock the design AND the effective model of the first analysis (fixed vs random), so adding a trial cannot
     // change the historical estimates at earlier looks (Codex #801)
     var lockedOpts = Object.assign({}, opts, { RIS: first.RIS, R: first.root, fixed: !!first.fixed });
-    return { opts: lockedOpts, rows: rows.slice(), result: first, history: [first.bounds.filter(function (b) { return b.index !== null; })] };
+    // keep the analysed order: an added trial has no order value, so the column would stop applying
+    var kept = rows.map(function (r, i) { return { r: r, i: i }; });
+    if (opts && opts.profile === "allmeta" && rows.every(function (r) { return r.order != null; })) kept.sort(function (a, b) { return a.r.order - b.r.order || a.i - b.i; });
+    kept = kept.map(function (x) { var o = Object.assign({}, x.r); delete o.order; return o; });
+    return { opts: lockedOpts, rows: kept, result: first, history: [first.bounds.filter(function (b) { return b.index !== null; })] };
   }
   function livingAdd(state, row) {
     var rows = state.rows.concat([row]);
-    var res = analyse(rows, state.opts);
-    var prev = state.history[state.history.length - 1], changed = [];
-    prev.forEach(function (pb) {
-      var nb = res.bounds.filter(function (b) { return b.index === pb.index; })[0];
-      if (!nb) return;
-      var same = (nb.upper === pb.upper || Math.abs(nb.upper - pb.upper) < 1e-12) &&
-        ((nb.futUpper == null && pb.futUpper == null) || (nb.futUpper != null && pb.futUpper != null && Math.abs(nb.futUpper - pb.futUpper) < 1e-12));
-      if (!same) {
-        changed.push(pb.index);
-        nb.upper = pb.upper; nb.lower = pb.lower; nb.futUpper = pb.futUpper; nb.futLower = pb.futLower;   // earlier looks stay fixed
-      }
-    });
-    return { opts: state.opts, rows: rows, result: res, history: state.history.concat([res.bounds.filter(function (b) { return b.index !== null; })]), frozenOverrides: changed };
+    var res = analyse(rows, Object.assign({}, state.opts, { frozen: state.history[state.history.length - 1] }));
+    return { opts: state.opts, rows: rows, result: res, history: state.history.concat([res.bounds.filter(function (b) { return b.index !== null; })]), frozenOverrides: res.frozenOverrides };
   }
 
   // Text input: label, events_T, n_T, events_C, n_C (the label may contain commas). A blank or non-numeric count is

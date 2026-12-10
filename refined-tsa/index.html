@@ -284,7 +284,9 @@ Wang 2002, 16, 50, 53, 88</textarea>
   $("btn-add").addEventListener("click", function () {
     if (!living) { $("living-status").innerHTML = '<span class="err">Lock the design first.</span>'; return; }
     try {
-      var row = parseLine($("f-new").value, living.rows.length);
+      var added = parse($("f-new").value);
+      if (added.length !== 1) throw new Error("enter one trial: label, events_T, n_T, events_C, n_C");
+      var row = added[0];
       living = T.livingAdd(living, row);
       $("src").value = $("src").value.replace(/\s*$/, "") + "\n" + $("f-new").value.trim();
       render(living.result, "Living update: " + living.rows.length + " trials; design locked (RIS " + living.opts.RIS + ", R " + living.opts.R.toFixed(4) + "); earlier looks kept" +

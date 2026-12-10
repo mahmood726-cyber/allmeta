@@ -47,3 +47,44 @@ test("a blank count is refused, not read as 0 events", () => {
   assert.throws(() => T.parseText("A, , 100, 20, 100"), /row 1: the four counts must be numbers/);
   assert.deepEqual(T.parseText("Smith, 2001, 3, 100, 5, 100"), [{ study: "Smith,2001", eI: 3, nI: 100, eC: 5, nC: 100 }]);
 });
+
+// Codex and agy reviews of #801 (342d2701)
+test("risk-difference information size is the two-arm formula; RTSA's doubled one only in the RTSA profile", () => {
+  const o = { outcome: "RD", mc: -0.1, pC: 0.2, p1: 0.1 };
+  assert.equal(T.risFixed(o).NF, 526);
+  assert.equal(T.risFixed({ ...o, profile: "rtsa" }).NF, 1051);      // RTSA::ris() 0.2.2
+  const a = T.analyse(R("A,10,100,20,100"), { outcome: "RD", mc: -0.1, pC: 0.2, profile: "allmeta", fixed: true });
+  assert.equal(a.RIS, 526);
+});
+test("a control risk outside 0 to 1 is refused for the risk difference", () => {
+  for (const pC of [1.01, -0.01]) assert.throws(() => T.analyse(R("A,10,100,20,100"), { profile: "allmeta", fixed: true, outcome: "RD", pC, mc: pC > 1 ? -0.11 : 0.11 }), /between 0 and 1/);
+});
+test("the terminal look survives the 1% filter", () => {
+  const r = T.analyse(R("A,10,100,20,100\nB,40,400,80,400\nC,5,45,10,50\nD,1,10,2,10"), { profile: "allmeta", fixed: true, mc: 0.8, RIS: 1000, R: 1.1 });
+  assert.equal(r.bounds.at(-1).u, 1.1); assert.equal(r.bounds.at(-1).final, true);
+  const L = r.looks.at(-1);
+  assert.equal(L.n, 1115); assert.ok(Number.isFinite(L.upper)); assert.notEqual(L.decision, null); assert.ok(L.tsaFixed);
+});
+test("living update: looks, intervals and decisions use the boundaries that were kept", () => {
+  const o = { profile: "allmeta", fixed: true, mc: 0.8, RIS: 1000, R: 1.1 };
+  let st = T.livingStart(R("A,10,100,20,100\nB,40,400,80,400"), o);
+  // make the kept boundary differ from a recomputation, and decisive
+  st.history[0] = st.history[0].map((b) => b.index === 1 ? { ...b, upper: 99, lower: -99 } : b);
+  const add = { study: "C", eI: 5, nI: 45, eC: 10, nC: 50 };
+  st = T.livingAdd(st, add);
+  assert.deepEqual(st.frozenOverrides, [1]);
+  const L = st.result.looks[1], B = st.result.bounds.find((b) => b.index === 1);
+  assert.equal(B.upper, 99); assert.equal(L.upper, 99); assert.equal(L.lower, -99);
+  assert.equal(L.decision, "continue");
+  assert.ok(Math.abs(L.tsaFixed[1] - (L.estFixed + 99 * L.seFixed)) < 1e-9);
+});
+test("living update keeps the trial order the design was locked with", () => {
+  const rows = R("B,40,400,80,400\nA,10,100,20,100").map((r, i) => ({ ...r, order: 2 - i }));
+  let st = T.livingStart(rows, { profile: "allmeta", fixed: true, mc: 0.8 });
+  st = T.livingAdd(st, { study: "C", eI: 5, nI: 45, eC: 10, nC: 50 });
+  assert.deepEqual(st.result.looks.map((l) => l.study), ["A", "B", "C"]);
+});
+test("the page's Add-trial handler calls only functions that exist", () => {
+  const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "../index.html"), "utf8");
+  assert.doesNotMatch(html, /parseLine\(/);
+});
