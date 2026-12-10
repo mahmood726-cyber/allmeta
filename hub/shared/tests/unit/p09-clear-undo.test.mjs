@@ -114,7 +114,8 @@ function assertPopulated(h) {
 
 function assertRefused(h) {
   assert.match(h.get('res-body').innerHTML, /Need at least 2 studies\./);
-  assert.equal(h.results(), null, 'old results cannot be exported');
+  assert.match(h.results().status, /^No fitted results/, 'old results cannot be exported');
+  assert.equal(h.results().k, undefined);
   assert.equal(h.receipt(), null, 'old results cannot enter a plot receipt');
   assert.equal(h.window.__almPropValidation.snapshot(), null);
   assert.equal(h.get('het').innerHTML, '', 'old heterogeneity is removed');
