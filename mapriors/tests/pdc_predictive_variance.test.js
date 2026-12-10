@@ -126,5 +126,30 @@ check('B5/B6 a farther observation is never less in conflict (monotone tail prob
   const b5 = runs[CASES.findIndex(c => c[0].startsWith('B5'))], b6 = runs[CASES.findIndex(c => c[0].startsWith('B6'))];
   assert.ok(b6.tail <= b5.tail, '0/20 tail ' + b6.tail + ' vs 2/20 tail ' + b5.tail);
 });
+// Codex/agy review of #841: an extreme count is compared on the log scale (it underflowed: Box Infinity, MAP weight NaN%)
+// and the largest trial the input allows does not freeze the page. R oracle: log P(X = k) by integrate() of the
+// integrand divided by its peak, around the peak.
+const EXT = [[0, 3000], [0, 5000], [1, 3000], [0.5, 10000]];
+const rext = runs[CASES.findIndex(c => c[0].startsWith('B5'))].r;
+const erf = path.join(os.tmpdir(), 'mapriors_pdc_ext_' + process.pid + '.R');
+fs.writeFileSync(erf, ['lpmf <- function(k, n, m, s) { L <- function(t) dbinom(k, n, plogis(t), log = TRUE) + dnorm(t, m, s, log = TRUE)',
+  '  o <- optimize(L, c(min(m, qlogis((k + .5) / (n + 1))) - 1, max(m, qlogis((k + .5) / (n + 1))) + 1), maximum = TRUE, tol = 1e-10)',
+  '  h <- function(t) exp(L(t) - o$objective); m0 <- o$maximum; w <- 1 / sqrt(n * plogis(m0) * plogis(-m0) + 1 / s^2)',
+  '  o$objective + log(integrate(h, m0 - 40 * w, m0, rel.tol = 1e-10, subdivisions = 5000L)$value + integrate(h, m0, m0 + 40 * w, rel.tol = 1e-10, subdivisions = 5000L)$value) }',
+  ...EXT.map(([o, n]) => `cat(sprintf("%.17g", -2 * (lpmf(${Math.round(o * n)}, ${n}, ${rext.map_mu}, sqrt(${rext.map_var})) - lpmf(${Math.round(o * n)}, ${n}, ${rext.vague_mu}, 10))), "\\n")`)].join('\n'));
+const er = spawnSync(RSCRIPT, ['--vanilla', erf], { encoding: 'utf8', timeout: 300000 }); fs.unlinkSync(erf);
+const ebox = (er.stdout || '').trim().split(/\s+/).map(Number);
+EXT.forEach(([o, n], i) => check('extreme count ' + o + ' of ' + n + ': Box measure = R, MAP weight finite, within 3 s', () => {
+  const t0 = Date.now(), p = pageRun('binary', o, n, FOUR50), ms = Date.now() - t0;
+  assert.ok(Math.abs(p.box - ebox[i]) < 6e-4, 'box page ' + p.box + ' R ' + ebox[i] + (er.stderr || ''));
+  assert.ok(Number.isFinite(p.postw), 'MAP weight ' + p.postw);
+  assert.ok(ms < 3000, ms + ' ms');
+}));
+check('MAP weight 100%: an extreme count keeps it at 100%', () => {
+  const a = load({ endpointType: 'binary', engineMode: 'quick', wSlider: '0', confLevel: '0.95', pdcObserved: '0', pdcNewN: '5000' });
+  a.sandbox.__data = FOUR50.map(([events, n], i) => ({ trial: 'S' + i, events, n, rate: events / n }));
+  a.run('studies = __data; mapResult = deriveMAPBinary(1, 0.95); runPDC();');
+  assert.match(a.run("document.getElementById('pdcContent').innerHTML"), />Posterior MAP Weight<\/td><td>100/);
+});
 console.log(pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);

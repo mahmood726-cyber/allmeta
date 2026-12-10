@@ -3473,21 +3473,52 @@ function binaryPredictive(mu, sd, n) {
     }
     return sum;
   };
-  const dbin = (k, t) => Math.exp(lchoose(k) + k * logp(t) + (n - k) * logp(-t));
-  const pmf = k => (k < 0 || k > n ? 0 : integrate(t => dbin(k, t) * phi(t), k));
-  // P(X <= x | t) summed over the shorter side of x
+  // log P(X = k): the log integrand L(t) is concave, so it is integrated around its own peak (not around the prior's
+  // centre, which can be far from it) and relative to the peak's height, so an extreme count does not underflow to 0.
+  const logPmf = k => {
+    if (k < 0 || k > n) return -Infinity;
+    const L = t => k * logp(t) + (n - k) * logp(-t) - 0.5 * ((t - mu) / sd) ** 2;
+    const bisect = (above, a, b) => { for (let i = 0; i < 200; i++) { const c = (a + b) / 2; if (above(c)) a = c; else b = c; } return (a + b) / 2; };
+    const mode = bisect(t => k - n * Math.exp(logp(t)) > (t - mu) / (sd * sd), mu - n * sd * sd, mu + n * sd * sd);
+    const Lm = L(mode), M = 400;   // Simpson on each side, out to where the integrand is exp(-60) of its peak
+    let sum = 0;
+    for (const side of [-1, 1]) {
+      let far = sd;
+      while (L(mode + side * far) > Lm - 60) far *= 2;
+      const h = bisect(d => L(mode + side * d) > Lm - 60, 0, far) / M;
+      for (let i = 0; i <= M; i++) sum += (i === 0 || i === M ? 1 : i % 2 ? 4 : 2) * Math.exp(L(mode + side * i * h) - Lm) * h / 3;
+    }
+    return lchoose(k) + Lm + Math.log(sum) - Math.log(sd * Math.sqrt(2 * Math.PI));
+  };
+  const pmf = k => Math.exp(logPmf(k));
+  // P(X <= x | t) = I_{1-p}(n - x, x + 1), by the incomplete beta's continued fraction (modified Lentz). Summing the
+  // binomial terms took thousands of terms at every node and froze the page for seconds at n = 10000.
+  const betaCF = (a, b, u) => {
+    const tiny = 1e-300;
+    let c = 1, d = 1 - (a + b) * u / (a + 1);
+    d = 1 / (Math.abs(d) < tiny ? tiny : d);
+    let h = d;
+    for (let m = 1; m <= 1000; m++) {
+      for (const num of [m * (b - m) * u / ((a + 2 * m - 1) * (a + 2 * m)), -(a + m) * (a + b + m) * u / ((a + 2 * m) * (a + 2 * m + 1))]) {
+        d = 1 + num * d; d = 1 / (Math.abs(d) < tiny ? tiny : d);
+        c = 1 + num / c; if (Math.abs(c) < tiny) c = tiny;
+        h *= d * c;
+      }
+      if (Math.abs(d * c - 1) < 1e-15) break;
+    }
+    return h;
+  };
   const pbinLE = (x, t) => {
     if (x >= n) return 1;
-    let s = 0;
-    if (x + 1 <= n - x) { for (let k = 0; k <= x; k++) s += dbin(k, t); return Math.min(1, s); }
-    for (let k = x + 1; k <= n; k++) s += dbin(k, t);
-    return Math.max(0, 1 - s);
+    const a = n - x, b = x + 1, q = Math.exp(logp(-t)), p = Math.exp(logp(t));
+    const front = Math.exp(lf[n] - lf[a - 1] - lf[x] + a * logp(-t) + b * logp(t));   // q^a p^b / B(a, b)
+    return q < (a + 1) / (a + b + 2) ? front * betaCF(a, b, q) / a : Math.max(0, 1 - front * betaCF(b, a, p) / b);
   };
   const cdfLE = x => (x >= n ? 1 : x < 0 ? 0 : integrate(t => pbinLE(x, t) * phi(t), x));
   const Ep = integrate(t => Math.exp(logp(t)) * phi(t));
   const Ep2 = integrate(t => Math.exp(2 * logp(t)) * phi(t));
   const mean = n * Ep, variance = n * (Ep - Ep2) + n * n * (Ep2 - Ep * Ep);
-  return { pmf, cdfLE, mean, sd: Math.sqrt(variance), n };
+  return { pmf, logPmf, cdfLE, mean, sd: Math.sqrt(variance), n };
 }
 
 function runPDC() {
@@ -3513,13 +3544,13 @@ function runPDC() {
     const x = Math.round(obsRaw * newN);
     const map = binaryPredictive(r.map_mu, Math.sqrt(r.map_var), newN);
     const vague = binaryPredictive(r.vague_mu, 10, newN);   // vague component N(vague_mu, 10^2) on the logit scale
-    const px = map.pmf(x), pv = vague.pmf(x);
+    const lpx = map.logPmf(x), lpv = vague.logPmf(x), px = Math.exp(lpx);
     const le = map.cdfLE(x), ge = 1 - le + px;
     tailProb = Math.max(0, Math.min(1, 2 * Math.min(le, ge)));
     bayesPval = tailProb;
-    boxMeasure = -2 * (Math.log(px) - Math.log(pv));
+    boxMeasure = -2 * (lpx - lpv);
     standardizedResid = (x - map.mean) / map.sd;
-    postW_map = (r.w * px) / (r.w * px + (1 - r.w) * pv);
+    postW_map = 1 / (1 + Math.exp(Math.log((1 - r.w) / r.w) + lpv - lpx));   // on the log scale: both can underflow
     obs_display = x + '/' + newN + ' (' + (x / newN * 100).toFixed(1) + '%)';
     binPlot = { map, x, lowerTail: le <= ge };
   } else {
@@ -3548,9 +3579,7 @@ function runPDC() {
 
     // ---- Diagnostic 4: Posterior borrowing weight ----
     // P(MAP | y) proportional to w * N(y | map_mu, map_var + se_new^2); P(vague | y) likewise with the vague component
-    const lik_map = normalPDF(obs_logit, r.map_mu, pred_se);
-    const lik_vague = normalPDF(obs_logit, r.vague_mu, Math.sqrt(vague_var + se_new_sq));
-    postW_map = (r.w * lik_map) / (r.w * lik_map + (1 - r.w) * lik_vague);
+    postW_map = 1 / (1 + Math.exp(Math.log((1 - r.w) / r.w) + logLik_vague - logLik_MAP));
   }
 
   // Traffic light
