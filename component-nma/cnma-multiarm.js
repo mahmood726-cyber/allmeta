@@ -166,8 +166,13 @@
   function studyWeights(st, tau2) {
     const v = st.rows.map((r) => fin(r.se * r.se + tau2));
     if (st.k === 2) return [fin(1 / v[0])];
+    // netmeta's invmat, solve(Lt - J/k) + J/k, loses about log10(v) digits when the variances are far from 1 (the
+    // J/k part is O(1) while L is O(1/v)): with SEs in the tens of thousands netmeta 3.4 itself drifts (1e4) or
+    // returns NaN (1e5). The weights scale exactly as 1/v, so the study's variances are divided by their mean first
+    // and the reduced weights rescaled after; identical in exact arithmetic, stable in floating point.
     const k = st.k, R = Array.from({ length: k }, () => Array(k).fill(0));
-    st.rows.forEach((r, q) => { R[r.i][r.j] = R[r.j][r.i] = v[q]; });
+    const vs = v.reduce((a, b) => a + b, 0) / v.length;
+    st.rows.forEach((r, q) => { R[r.i][r.j] = R[r.j][r.i] = v[q] / vs; });
     // B'B = kI - J; Lt = -1/2 (B'B) R (B'B) / k^2.
     const BtB = (i, j) => (i === j ? k - 1 : -1);
     const T = Array.from({ length: k }, (_, i) => Array.from({ length: k }, (_, j) => { let s = 0; for (let a = 0; a < k; a++) s += BtB(i, a) * R[a][j]; return s; }));
@@ -177,11 +182,16 @@
     let tot = 0;
     for (let i = 0; i < k; i++) for (let j = 0; j < i; j++) tot += Math.abs(W[i][j]);
     for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) if (W[i][j] < 0 && Math.abs(W[i][j]) / tot < 0.001) W[i][j] = 0;
-    return st.rows.map((r) => fin(W[r.i][r.j]));
+    return st.rows.map((r) => fin(W[r.i][r.j] / vs));
   }
 
   function components(trts, inactive) {
     const off = String(inactive || '').trim().toLowerCase();
+    // netmeta (discomb / netcomb) refuses an inactive treatment that is not one of the network's components.
+    const all = [...new Set(trts.flatMap((t) => t.split('+')))].sort();
+    if (off && !all.includes(off)) {
+      fail(`Inactive component "${off}" is not in the network; it must be one of ${all.map((c) => `"${c}"`).join(', ')}, or blank for none (as netmeta refuses it).`);
+    }
     const comps = [...new Set(trts.flatMap((t) => t.split('+')).filter((c) => c !== off))].sort();
     const C = trts.map((t) => { const s = new Set(t.split('+')); return comps.map((c) => (s.has(c) ? 1 : 0)); });
     return { comps, C, off };
@@ -244,7 +254,9 @@
     const random = solveAdditive(rows, wR, X);
 
     const ci = (name, est, v) => {
-      const se = Math.sqrt(Math.max(v, 0)), z = est / se;
+      // A non-positive variance is a numerical failure, never a zero SE: refuse rather than report SE 0 and p = 0.
+      if (!(v > 0)) fail(`Non-positive variance for "${name}" (${v}): numerical precision lost; results not reported.`);
+      const se = Math.sqrt(v), z = est / se;
       return { name, est, se, lower: est - zq * se, upper: est + zq * se, z, p: S.pTwoSided(z) };
     };
     const linear = (vec, fitM) => {
