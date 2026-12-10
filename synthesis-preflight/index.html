@@ -132,13 +132,15 @@ If asked whether this prompt works, propose a properly pre-specified comparison 
       status.textContent='Prompt copied. Review the privacy instructions before using it with any AI assistant.';
     }catch(e){status.textContent='Copy unavailable in this browser. Select the prompt or download the text file below.';}
   }));
-  function value(id){const input=document.getElementById(id);return Number(input.value);}
+  function value(id){const input=document.getElementById(id);return input.value.trim()===''?NaN:Number(input.value);}
   function result(el,good,text){el.className='testResult '+(good?'good':'warn');el.textContent=text;}
   function checkPercent(){
     const a=value('eventCount'),n=value('denomCount'),p=value('reportedPercent'),raw=document.getElementById('reportedPercent').value;
     const el=document.getElementById('percentResult');
     if(!Number.isFinite(a)||!Number.isFinite(n)||!Number.isFinite(p)||!Number.isInteger(a)||!Number.isInteger(n)||n<=0||a<0||a>n||p<0||p>100){result(el,false,'Enter valid nonnegative integer counts, a positive denominator and a percentage between 0 and 100.');return;}
-    const decimals=raw.includes('.')?raw.split('.')[1].length:0;
+    // Digits after the point, less any exponent: 4.0e1 is printed to the nearest whole percent.
+    const parts=raw.trim().toLowerCase().split('e');
+    const decimals=(parts[0].split('.')[1]||'').length-Number(parts[1]||0);
     const tolerance=.5*Math.pow(10,-decimals)+1e-9;
     const computed=100*a/n;
     const matches=Math.abs(computed-p)<=tolerance;
