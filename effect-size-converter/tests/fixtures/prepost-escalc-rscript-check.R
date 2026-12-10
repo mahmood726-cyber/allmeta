@@ -549,4 +549,5 @@ if (!requireNamespace("metafor", quietly = TRUE)) not_checked("pre-post change p
   check("pre-post VRC ub", pp_s$ci.ub, 0.4074504911558816)
   }
 }
-cat("metafor",as.character(packageVersion("metafor")),"ok",n_ok,"bad",n_bad,"notchecked",n_nc,"\n")if (n_bad > 0) quit(status = 1)   # a bad value must fail the run
+cat("metafor",as.character(packageVersion("metafor")),"ok",n_ok,"bad",n_bad,"notchecked",n_nc,"\n")
+if (n_bad > 0) quit(status = 1)   # a bad value must fail the run
