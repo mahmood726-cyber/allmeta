@@ -1016,9 +1016,9 @@ function deriveMAPBinary(w, confLevel) {
     // metafor escalc("PLO") defaults (add = 1/2, to = "only0"): a study with 0 or all events gets 0.5 added
     // to its events AND its non-events (n + 1); other studies are not corrected.
     const a = (s.events === 0 || s.events === s.n) ? 0.5 : 0;
-    const xi = s.events + a, ni = s.n + 2 * a;
-    const logitP = Math.log(xi / (ni - xi));
-    const v = 1 / xi + 1 / (ni - xi);
+    const xi = s.events + a, non = (s.n - s.events) + a;   // not (n + 2a) - xi, which loses a at very large n
+    const logitP = Math.log(xi / non);
+    const v = 1 / xi + 1 / non;
     yi.push(logitP);
     vi.push(v);
   }

@@ -92,5 +92,16 @@ for (const nm of Object.keys(CASES)) {
     passed++; console.log('PASS ' + nm + ': ' + msg);
   } catch (e) { console.log('FAIL ' + nm + ': ' + e.message); }
 }
+// Codex review of #799: escalc keeps the corrected non-events (n - x + 0.5); taking them as (n + 1) - (x + 0.5) loses the
+// 0.5 at very large counts (it gave variances 2 and 1, or NaN). 0/n and n/n mirror each other: both v = 2 + 1/(n + 0.5), mu = 0.
+for (const n of [4503599627370496, 9007199254740991]) {
+  total++;
+  try {
+    const p = pageFit([[0, n], [n, n]]);
+    assert.ok(Math.abs(p.mu) < 1e-9 && Number.isFinite(p.se_mu), `n ${n}: mu ${p.mu} se ${p.se_mu}`);
+    if (n === 4503599627370496) assert.ok(Math.abs(p.se_mu - 36.73680057) < 1e-6, 'se ' + p.se_mu);
+    passed++; console.log('PASS n = ' + n);
+  } catch (e) { console.log('FAIL n = ' + n + ': ' + e.message); }
+}
 console.log(`${passed}/${total} passed`);
 process.exit(passed === total ? 0 : 1);
