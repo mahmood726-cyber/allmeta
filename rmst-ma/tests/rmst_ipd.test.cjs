@@ -103,6 +103,33 @@ test("parser: a true header is still recognised; a header-like row mixing number
   assert.deepStrictEqual(r3.map(x => [x.line, !!x.header]), [[2, false]], "a header after data is a named bad row");
 });
 
+test("no events: Wald and log-rank p-values are undefined (NaN with a reason), never 2; SE-0 study kept out of Studies", () => {
+  const E = loadEngine();
+  assert.ok(Number.isNaN(E.pnormUpper(NaN)), "pnormUpper(NaN) must be NaN");
+  const o = E.rmst2([0, 0, 1, 1], [1, 2, 3, 4], [0, 0, 0, 0], 1);
+  for (const [v, n] of [[o.diff.p, "diff p"], [o.ratio.p, "ratio p"], [o.logrank.p, "logrank p"]]) {
+    assert.ok(!(v <= 1 && v >= 0) && !(v > 1), n + " must be undefined (NaN/null) with no events, got " + v);
+  }
+  assert.match(String(o.diff.reason), /SE is 0/);
+  assert.match(String(o.logrank.reason), /no events/);
+  const res = E.analyse("A,0,1,0\nA,0,2,0\nA,1,3,0\nA,1,4,0\nB,0,1,1\nB,0,3,0\nB,1,2,1\nB,1,4,0", 1.5);
+  const rows = E.toStudyRows(res, 1.5).split("\n").filter(l => !l.startsWith("#"));
+  assert.deepStrictEqual(rows.map(l => l.split(",")[0]), ["B"], "A (SE 0) must not be written as a pooled row");
+  assert.match(E.toStudyRows(res, 1.5), /# not included at tau = 1.5: A \(SE is 0/);
+});
+
+test("toStudyRows: refused studies named in comments; all refused leaves no data rows", () => {
+  const E = loadEngine();
+  const ipd = "A,0,1,1\nA,0,3,0\nA,1,2,1\nA,1,4,0\nB,0,1,1\nB,0,9,0\nB,1,2,1\nB,1,8,0";
+  const part = E.toStudyRows(E.analyse(ipd, 5), 5);
+  assert.deepStrictEqual(part.split("\n").filter(l => !l.startsWith("#")).map(l => l.split(",")[0]), ["B"]);
+  assert.match(part, /# not included at tau = 5: A \(tau = 5 is beyond/);
+  const none = E.toStudyRows(E.analyse(ipd, 99), 99);
+  assert.deepStrictEqual(none.split("\n").filter(l => !l.startsWith("#")), []);
+  assert.match(none, /nothing to pool/);
+  assert.ok(E.isIpdRows(none) && E.isIpdRows(part) && !E.isIpdRows("A, 1, 0.5"));
+});
+
 test("From IPD panel fills Studies and the pooled REML result equals metafor::rma on the R fixture", async (t) => {
   let chromium;
   try { ({ chromium } = require("playwright")); } catch (e) { t.skip("playwright not installed"); return; }
@@ -148,6 +175,26 @@ test("From IPD panel fills Studies and the pooled REML result equals metafor::rm
     await page.fill("#ipd-tau", "99");
     await page.click("#ipd-run");
     assert.match(await page.textContent("#ipd-out"), /Not analysed at τ = 99/);
+    // all refused at the new tau: the tau-12 differences written earlier must not stay in Studies and be pooled
+    const box99 = await page.inputValue("#f-data");
+    assert.doesNotMatch(box99, /^POOL-/m, "Studies still holds the tau = 12 rows after every study was refused at tau = 99");
+    assert.match(box99, /tau = 99/);
+    assert.strictEqual(await page.evaluate(() => window._almLastRMST()), null, "main pooling must not run on the old tau's rows");
+    assert.match(await page.textContent("#ipd-studies-note"), /No study could be analysed at τ = 99.*removed/);
+    // partial refusal: only the studies valid at the new tau stay; the refused one is named
+    await page.fill("#ipd-tau", "12"); await page.click("#ipd-run");
+    const ipdPart = ipd + "\nSHORT,0,1,1\nSHORT,0,3,0\nSHORT,1,2,1\nSHORT,1,4,0";
+    await page.fill("#ipd-data", ipdPart); await page.click("#ipd-run");
+    const boxP = await page.inputValue("#f-data");
+    assert.deepStrictEqual(boxP.split("\n").filter(l => !l.startsWith("#")).map(l => l.split(",")[0]), ["POOL-1", "POOL-2", "POOL-3", "POOL-4"]);
+    assert.match(boxP, /# not included at tau = 12: SHORT/);
+    assert.strictEqual((await page.evaluate(() => window._almLastRMST())).k, 4);
+    assert.match(await page.textContent("#ipd-out"), /SHORT: tau = 12 is beyond/);
+    // the panel never removes Studies data it did not write
+    await page.fill("#f-data", "X, 1, 0.5\nY, 2, 0.5");
+    await page.fill("#ipd-tau", "99"); await page.click("#ipd-run");
+    assert.strictEqual(await page.inputValue("#f-data"), "X, 1, 0.5\nY, 2, 0.5");
+    assert.match(await page.textContent("#ipd-studies-note"), /Studies was not changed/);
     await page.fill("#ipd-data", "A,0,NA,NA\nA,0,1,1\nA,0,3,0\nA,1,2,1\nA,1,4,0");
     await page.fill("#ipd-tau", "2");
     await page.click("#ipd-run");

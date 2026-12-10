@@ -1,7 +1,8 @@
 /* rmst-ma/rmst-ipd-ui.js -- "From IPD" panel: per-study RMST at tau from IPD (rmst-ipd.js), shown as a table
  * (RMST per arm, difference, ratio, log-rank, Cox HR with Efron ties), then written into the Studies box
  * ("label, RMST difference, SE") so the existing pooling runs unchanged. Studies that cannot be analysed at
- * this tau are named and left out of the Studies box (never silently). */
+ * this tau are named and left out of the Studies box (never silently); when none can be, rows the panel wrote
+ * earlier (for another tau) are removed from the Studies box, so they are never pooled as if current. */
 (function () {
   "use strict";
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
@@ -17,6 +18,8 @@
     var res = E.analyse(document.getElementById("ipd-data").value, tau, 0.05);
     var ok = res.studies.filter(function (s) { return !s.error; });
     var bad = res.studies.filter(function (s) { return s.error; });
+    var noSe = ok.filter(function (s) { return !E.writable(s); });
+    var nWrite = ok.length - noSe.length;
     var rej = res.rejected.filter(function (r) { return !r.header; });
     var hdr = res.rejected.filter(function (r) { return r.header; });
     var h = [];
@@ -24,18 +27,28 @@
     hdr.forEach(function (r) { h.push("<div class='ipd-header'" + (r.ambiguous ? " style='color:#9a3b1b'" : "") + ">Line " + r.line + " " + esc(r.reason) + ": <code>" + esc(r.text) + "</code></div>"); });
     if (rej.length) h.push("<div id='ipd-rejected' style='color:#9a3b1b'>" + rej.length + " row(s) not used: <ul>" + rej.map(function (r) { return "<li>line " + r.line + " (<code>" + esc(r.text) + "</code>): " + esc(r.reason) + "</li>"; }).join("") + "</ul></div>");
     if (bad.length) h.push("<div style='color:#9a3b1b'>Not analysed at τ = " + esc(tau) + ": <ul>" + bad.map(function (s) { return "<li>" + esc(s.label) + ": " + esc(s.error) + "</li>"; }).join("") + "</ul></div>");
+    if (noSe.length) h.push("<div id='ipd-nose' style='color:#9a3b1b'>Not written into Studies: <ul>" + noSe.map(function (s) { return "<li>" + esc(s.label) + ": " + esc(s.diff.reason) + "</li>"; }).join("") + "</ul></div>");
     if (ok.length) {
       h.push("<table><thead><tr><th>Study</th><th>n</th><th>RMST arm 1</th><th>RMST arm 0</th><th>Diff [95% CI]</th><th>Ratio [95% CI]</th><th>Log-rank χ²</th><th>Cox HR (Efron) [95% CI]</th></tr></thead><tbody>"
         + ok.map(function (s) {
           return "<tr><td>" + esc(s.label) + "</td><td>" + s.n + "</td><td>" + fmt(s.arm1.rmst) + " (" + fmt(s.arm1.se) + ")</td><td>" + fmt(s.arm0.rmst) + " (" + fmt(s.arm0.se) + ")</td>"
             + "<td>" + fmt(s.diff.est) + " [" + fmt(s.diff.lo) + ", " + fmt(s.diff.hi) + "]</td><td>" + fmt(s.ratio.est) + " [" + fmt(s.ratio.lo) + ", " + fmt(s.ratio.hi) + "]</td>"
-            + "<td>" + fmt(s.logrank.chisq, 2) + " (p " + fmt(s.logrank.p, 4) + ")</td><td>" + (s.cox.ok ? fmt(s.cox.hr) + " [" + fmt(s.cox.lo) + ", " + fmt(s.cox.hi) + "]" : "not estimable: " + esc(s.cox.reason)) + "</td></tr>";
+            + "<td>" + (isFinite(s.logrank.chisq) ? fmt(s.logrank.chisq, 2) + " (p " + fmt(s.logrank.p, 4) + ")" : "not estimable: " + esc(s.logrank.reason || "undefined")) + "</td><td>" + (s.cox.ok ? fmt(s.cox.hr) + " [" + fmt(s.cox.lo) + ", " + fmt(s.cox.hi) + "]" : "not estimable: " + esc(s.cox.reason)) + "</td></tr>";
         }).join("") + "</tbody></table>");
-      h.push("<p>RMST = area under the Kaplan–Meier curve on [0, τ] with survRM2's variance; ratio CI on the log scale; Cox SE from the observed information (survival::coxph, ties = \"efron\"). The differences and SEs were written into Studies above.</p>");
-      var box = document.getElementById("f-data");
-      box.value = E.toStudyRows(res, tau);
-      box.dispatchEvent(new Event("input"));
+      h.push("<p>RMST = area under the Kaplan–Meier curve on [0, τ] with survRM2's variance; ratio CI on the log scale; Cox SE from the observed information (survival::coxph, ties = \"efron\").</p>");
     } else if (!bad.length) h.push("<p>No IPD rows found.</p>");
+    // Studies box. With at least one usable study it is replaced by this tau's rows (refused studies named in
+    // comment lines). With none, rows this panel wrote earlier (another tau or other IPD) are removed, so the
+    // pooling never runs on a previous tau's differences; data the panel did not write is left alone.
+    var box = document.getElementById("f-data"), note;
+    if (nWrite) {
+      box.value = E.toStudyRows(res, tau); box.dispatchEvent(new Event("input"));
+      note = nWrite + " stud" + (nWrite === 1 ? "y" : "ies") + " at τ = " + esc(tau) + " written into Studies above" + (bad.length + noSe.length ? "; the " + (bad.length + noSe.length) + " not analysed are named there as comments and left out of the pooling." : ".");
+    } else if (E.isIpdRows(box.value)) {
+      box.value = E.toStudyRows(res, tau); box.dispatchEvent(new Event("input"));
+      note = "No study could be analysed at τ = " + esc(tau) + ": the RMST differences written into Studies earlier were removed, so nothing from a previous τ is pooled.";
+    } else if (res.studies.length) note = "No study could be analysed at τ = " + esc(tau) + ": Studies was not changed.";
+    if (note) h.push("<p id='ipd-studies-note'" + (nWrite ? "" : " style='color:#9a3b1b'") + ">" + note + "</p>");
     out.innerHTML = h.join("");
     last = { tau: tau, studies: res.studies, rejected: res.rejected };
   }

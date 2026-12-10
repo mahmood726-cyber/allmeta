@@ -26,6 +26,7 @@
   // Upper tail of N(0,1): erf series for z < 3, Lentz continued fraction for the Mills ratio beyond
   // (relative accuracy ~1e-13, ample for displayed p-values).
   function pnormUpper(z) {
+    if (z !== z) return NaN; // undefined statistic (e.g. 0/0 with no events): no p-value, never 2 * 1
     if (!isFinite(z)) return z > 0 ? 0 : 1;
     if (z < 0) return 1 - pnormUpper(-z);
     if (z < 3) { // series for erf
@@ -42,6 +43,8 @@
     }
     return Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI) / f;
   }
+  // Two-sided Wald p; NaN (not 2) when the SE is 0 or not finite, i.e. the test is undefined.
+  function waldP(est, se) { return se > 0 && isFinite(se) && isFinite(est) ? 2 * pnormUpper(Math.abs(est / se)) : NaN; }
   function pchisq1Upper(x) { return x > 0 ? 2 * pnormUpper(Math.sqrt(x)) : 1; }
 
   // ---------- Kaplan-Meier (survfit-style table over all distinct observed times) ----------
@@ -136,7 +139,9 @@
       if (n > 1) v += d * (n - d) * g.r1 * g.r0 / (n * n * (n - 1));
     });
     var chisq = v > 0 ? (o1 - e1) * (o1 - e1) / v : NaN;
-    return { observed1: o1, expected1: e1, var: v, chisq: chisq, p: isFinite(chisq) ? pchisq1Upper(chisq) : NaN };
+    var out = { observed1: o1, expected1: e1, var: v, chisq: chisq, p: isFinite(chisq) ? pchisq1Upper(chisq) : NaN };
+    if (!isFinite(chisq)) out.reason = groups.length ? "the log-rank variance is 0 (every event time has a single subject at risk)" : "no events: the log-rank test is undefined";
+    return out;
   }
 
   // Efron log partial likelihood, score and information for one 0/1 covariate.
@@ -188,10 +193,11 @@
     var groups = riskTable(time, status, arm), cox = coxEfron(groups), lrk = logrank(groups);
     var out = {
       tau: tau, tauMax: tmax, arm1: r1, arm0: r0,
-      diff: { est: diff, se: seD, lo: diff - z * seD, hi: diff + z * seD, p: 2 * pnormUpper(Math.abs(diff / seD)) },
-      ratio: { est: Math.exp(lr), logEst: lr, seLog: seR, lo: Math.exp(lr - z * seR), hi: Math.exp(lr + z * seR), p: 2 * pnormUpper(Math.abs(lr / seR)) },
+      diff: { est: diff, se: seD, lo: diff - z * seD, hi: diff + z * seD, p: waldP(diff, seD) },
+      ratio: { est: Math.exp(lr), logEst: lr, seLog: seR, lo: Math.exp(lr - z * seR), hi: Math.exp(lr + z * seR), p: waldP(lr, seR) },
       logrank: lrk, cox: cox
     };
+    if (!(seD > 0)) out.diff.reason = out.ratio.reason = "SE is 0 (no events before tau in either arm): the Wald test is undefined";
     if (cox.ok) { out.cox.hr = Math.exp(cox.logHR); out.cox.lo = Math.exp(cox.logHR - z * cox.se); out.cox.hi = Math.exp(cox.logHR + z * cox.se); }
     delete out.arm1.km; delete out.arm0.km;
     return out;
@@ -260,16 +266,26 @@
   }
 
   // Rows for the existing "label, RMST difference, SE" box (full precision so the pooled result is exact).
+  // A study is written only when it was analysed at this tau and its SE is positive; every other study is named
+  // in a comment line (the Studies parser skips "#" lines), so the box never holds a result from another tau.
+  var ROWS_MARK = "# per-study RMST differences (arm 1 - arm 0) at tau = ";
+  function writable(s) { return !s.error && s.diff.se > 0 && isFinite(s.diff.se); }
   function toStudyRows(res, tau) {
-    var lines = ["# per-study RMST differences (arm 1 - arm 0) at tau = " + tau + ", from IPD (survRM2::rmst2 method)"];
+    var lines = [ROWS_MARK + tau + ", from IPD (survRM2::rmst2 method)"];
     res.studies.forEach(function (s) {
-      if (!s.error) lines.push(String(s.label).replace(/[,;\t]/g, " ") + ", " + String(s.diff.est) + ", " + String(s.diff.se));
+      if (writable(s)) lines.push(String(s.label).replace(/[,;\t]/g, " ") + ", " + String(s.diff.est) + ", " + String(s.diff.se));
     });
+    res.studies.forEach(function (s) {
+      if (!writable(s)) lines.push("# not included at tau = " + tau + ": " + String(s.label).replace(/[\r\n]/g, " ") + " (" + (s.error || s.diff.reason) + ")");
+    });
+    if (!res.studies.some(writable)) lines.push("# no study could be analysed at tau = " + tau + ": nothing to pool");
     return lines.join("\n");
   }
+  // True when the Studies box text was written by toStudyRows (any tau).
+  function isIpdRows(text) { return String(text || "").replace(/^\s+/, "").indexOf(ROWS_MARK) === 0; }
 
   var api = { km: km, rmst1: rmst1, rmst2: rmst2, tauMax: tauMax, riskTable: riskTable, logrank: logrank, efron: efron,
-    coxEfron: coxEfron, parseIpd: parseIpd, isMissing: isMissing, analyse: analyse, toStudyRows: toStudyRows, pnormUpper: pnormUpper };
+    coxEfron: coxEfron, waldP: waldP, parseIpd: parseIpd, isMissing: isMissing, analyse: analyse, toStudyRows: toStudyRows, isIpdRows: isIpdRows, writable: writable, pnormUpper: pnormUpper };
   root.AlmRmstIpd = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
