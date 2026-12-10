@@ -170,3 +170,11 @@ cat(sprintf("%.15g\\n", pt(-as.numeric(fit$beta) / predSE, df = fit$k - 1)))
   assert.ok(near(got, want, 1e-6), `P(benefit) page ${got} live R ${want}`);
   assert.ok(near(want, R_PBEN[label], 1e-9), `live R ${want} vs hardcoded ${R_PBEN[label]}`);
 });
+
+test('A6: after a refused rerun the panel keeps the confidence level its interval was computed at (Codex #826)', () => {
+  const p = analysed('REML', true);
+  const before = rendered(p, 60);
+  assert.match(before, /95% prediction interval/);
+  p.run('APP.config.confLevel = 0.99; APP.lastRunRefused = true;');   // what runAnalysis leaves when a gate refuses the rerun
+  assert.equal(rendered(p, 60), before);
+});

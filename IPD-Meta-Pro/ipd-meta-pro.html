@@ -65071,7 +65071,9 @@ function runRiskPrediction() {
 
 
 
-    const result = IndividualRiskPredictor.predict(patientData, APP.results, APP.config);
+    const result = IndividualRiskPredictor.predict(patientData, APP.results,
+        // the settings the results on screen were computed under: after a refused rerun the form already holds newer ones
+        APP.results && APP.results === APP.lastResults && APP.analysisSettings ? { ...APP.config, ...APP.analysisSettings } : APP.config);
 
 
 
