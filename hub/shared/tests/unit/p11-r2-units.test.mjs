@@ -153,3 +153,11 @@ for (const [name, input] of Object.entries(reference.cases)) {
     });
   }
 }
+
+test('a study far more precise than the rest leaves I2 and H2 right (Codex #332)', () => {
+  const data = [{ te: 0, se: 1e-150 }, { te: -2e10, se: 1e10 }, { te: 2e10, se: 1e10 }];
+  const s = summary(data);
+  // typical variance (k-1) sw / (sw^2 - sum w^2) = 2 w1 / (2 w1 * (w2 + w3)) = 1 / (2e-20) = 5e19
+  close(s.H2, s.tau2 / 5e19 + 1, 'H2'); close(s.I2, 100 * s.tau2 / (s.tau2 + 5e19), 'I2');
+  close(s.I2, 83.8223, 'I2', 1e-5);
+});

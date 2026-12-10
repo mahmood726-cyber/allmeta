@@ -51,16 +51,15 @@
 
   // p: pooled object {mu, seMu, tau2, Q, df}; vi: sampling variances of the same studies.
   function summarize(p, vi) {
-    var k = vi.length, scale = Infinity, sw = 0, cross = 0;
-    for (var i = 0; i < k; i++) scale = Math.min(scale, vi[i]);
-    // Scale weights to at most one; sum pairwise products without subtracting
-    // nearly equal squared sums. The denominator is 2 * sum_{i<j}(w_i*w_j).
+    // Typical variance (k - 1) * sw / (2 * sum_{i<j} w_i*w_j), w = 1/v. With the variances sorted (v1 smallest,
+    // v2 next), every term v1/v_i and (v1/v_i)*(v2/v_j), i < j, is at most one and the leading term of each sum is
+    // exactly one, so neither sum can lose its leading digits to underflow, overflow or subtraction.
+    var k = vi.length, v = Array.prototype.slice.call(vi).sort(function (a, b) { return a - b; }), sw = 0, cross = 0;
     for (var i = 0; i < k; i++) {
-      var w = scale / vi[i];
-      cross += w * sw;
-      sw += w;
+      if (i > 0) cross += (v[1] / v[i]) * sw;
+      sw += v[0] / v[i];
     }
-    var s2 = k > 1 ? scale * ((k - 1) * sw / (2 * cross)) : null;
+    var s2 = k > 1 ? v[1] * ((k - 1) * sw / (2 * cross)) : null;
     var z = p.mu / p.seMu;
     return {
       k: k, z: z, p: 2 * pnormUpper(Math.abs(z)),
