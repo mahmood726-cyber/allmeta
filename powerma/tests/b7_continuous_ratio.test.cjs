@@ -27,6 +27,18 @@ for (const c of ref.cases) {
     assert.equal(r.nPerArm, c.nPerArm); assert.equal(r.totalN, c.totalN);
   });
 }
+// Codex review of #848: the whole-number arms must keep the ratio (no fewer than ratio * control) and reach the power.
+test('unequal arms: the integer design keeps the allocation and reaches the target power', () => {
+  const c = {alpha: 0.05, power: 0.8, ratio: 0.5, md: 1.8, sdC: 1};
+  const r = sampleSize('continuous', c);
+  assert.deepEqual([r.nPerArm, r.totalN], [8, 12]);
+  for (const ratio of [0.1, 0.5, 0.7, 1.5, 2, 3]) for (const md of [0.3, 0.9, 1.8, 2.6]) {
+    const s = sampleSize('continuous', {alpha: 0.05, power: 0.8, ratio, md, sdC: 1}), nC = s.nPerArm, nE = s.totalN - nC;
+    assert.ok(nE >= ratio * nC - 1e-9, `ratio ${ratio} md ${md}: arms ${nC}, ${nE}`);
+    // power Phi(d / sqrt(1/nC + 1/nE) - z_{0.975}) >= 0.8 = Phi(z_0.8)
+    assert.ok(md / Math.sqrt(1 / nC + 1 / nE) - 1.959963984540054 >= 0.8416212335729143 - 1e-9, `ratio ${ratio} md ${md}: underpowered`);
+  }
+});
 const hasR = spawnSync('Rscript', ['--version']).status === 0;
 test('the downloaded R check recomputes a ratio-2 continuous design with the same sizes as base R', {skip: !hasR && 'Rscript not found'}, () => {
   const ctx = vm.createContext({}); ctx.globalThis = ctx;

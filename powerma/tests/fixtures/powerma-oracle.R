@@ -23,7 +23,7 @@ ss <- function(o) {
   }
   list(za=round(za,10), zb=round(zb,10),
        nPerArmRaw=round(nPerArm,8), totalNRaw=round(totalN,8),
-       nPerArm=ceiling(nPerArm), totalN=ceiling(totalN),
+       nPerArm=ceiling(nPerArm), totalN=if (o$ratio == 1) ceiling(totalN) else ceiling(nPerArm) + ceiling(o$ratio * ceiling(nPerArm) - 1e-9),
        eventsTarget=if (is.na(ev)) NA else ev)
 }
 

@@ -23,7 +23,7 @@
       "nPerArmRaw": 47.0932784060945,
       "totalNRaw": 141.279835218284,
       "nPerArm": 48,
-      "totalN": 142
+      "totalN": 144
     },
     {
       "id": "r0.5",
@@ -35,7 +35,7 @@
       "nPerArmRaw": 94.186556812189,
       "totalNRaw": 141.279835218284,
       "nPerArm": 95,
-      "totalN": 142
+      "totalN": 143
     },
     {
       "id": "r3",
@@ -47,7 +47,7 @@
       "nPerArmRaw": 114.273693459829,
       "totalNRaw": 457.094773839316,
       "nPerArm": 115,
-      "totalN": 458
+      "totalN": 460
     },
     {
       "id": "r0.25",
@@ -59,7 +59,7 @@
       "nPerArmRaw": 328.356970670019,
       "totalNRaw": 410.446213337524,
       "nPerArm": 329,
-      "totalN": 411
+      "totalN": 412
     }
   ]
 }
