@@ -166,7 +166,7 @@ for (const type of ['survival', 'continuous', 'binary'])
     assert.equal(badSE.status, 1);
   });
 
-test('E7 IPD (survival): a study with no events in one arm has no finite Cox estimate; R says so, does not compare it, exit 0', { skip: R_SKIP }, () => {
+test('E7 IPD (survival): a study with no events in one arm has no finite Cox estimate; R says so, and the check is INCOMPLETE (exit 2), not a pass', { skip: R_SKIP }, () => {
   const p = page();
   p.run('confirm = function () { return true; }');
   // study D: 16 controls (11 events), 4 treated, none with an event (the page reports a finite number with a huge SE)
@@ -177,7 +177,8 @@ test('E7 IPD (survival): a study with no events in one arm has no finite Cox est
   assert.ok(res && res.pooled, 'analysis ran');
   const s = String(p.run('ipdBuildRValidationScript()'));
   const r = runR(s);
-  assert.equal(r.status, 0, r.txt.slice(-3000));
+  assert.equal(r.status, 2, r.txt.slice(-3000));
+  assert.match(r.txt, /^INCOMPLETE: 1 study/m);
   assert.match(r.txt, /^Study D log HR .*no finite Cox estimate/m);
   const per = r.lines.filter(l => /^Study /.test(l));
   assert.equal(per.length, 2 * 3, 'estimate and SE compared for the 3 other studies\n' + r.lines.join('\n'));
