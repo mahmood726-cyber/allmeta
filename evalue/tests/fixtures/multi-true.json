@@ -1,0 +1,440 @@
+{
+  "version": "4.1.4",
+  "group": "true",
+  "cases": [
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "true": 1.5,
+        "lo": 1.7,
+        "hi": 3
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.4334946763526177,
+        "lower": 1.2533733739500299,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "true": 0.75,
+        "lo": 0.20000000000000001,
+        "hi": 0.69999999999999996
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.5517249106365594,
+        "lower": "NA",
+        "upper": 1.1775480203530773
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "true": 3,
+        "lo": 1.5,
+        "hi": 2.5
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.5517249106365594,
+        "lower": "NA",
+        "upper": 1.3207092855325022
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "true": 2,
+        "lo": 1,
+        "hi": 3
+      },
+      "set": "combined",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "true": 0
+      },
+      "set": "combined",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "true": -1
+      },
+      "set": "combined",
+      "expected": {
+        "error": "True value is impossible"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": 1.5,
+        "lo": 1.7,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.2761220403250679,
+        "lower": 1.167789538682299,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "true": 0.75,
+        "lo": 0.20000000000000001,
+        "hi": 0.69999999999999996,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.3434230542381143,
+        "lower": "NA",
+        "upper": 1.1197268612613176
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": 3,
+        "lo": 1.5,
+        "hi": 2.5,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.3434230542381143,
+        "lower": "NA",
+        "upper": 1.2092181819692678
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": 2,
+        "lo": 1,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": 0,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": -1,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "error": "missing value where TRUE/FALSE needed"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": 1.5,
+        "lo": 1.7,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.4334946763526177,
+        "lower": 1.2533733739500299,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "true": 0.75,
+        "lo": 0.20000000000000001,
+        "hi": 0.69999999999999996,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.5517249106365594,
+        "lower": "NA",
+        "upper": 1.1775480203530773
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": 3,
+        "lo": 1.5,
+        "hi": 2.5,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.5517249106365594,
+        "lower": "NA",
+        "upper": 1.3207092855325022
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": 2,
+        "lo": 1,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": 0,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "true": -1,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "error": "True value is impossible"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": 1.5,
+        "lo": 1.7,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.3374284591728944,
+        "lower": 1.2022444199845079,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "true": 0.75,
+        "lo": 0.20000000000000001,
+        "hi": 0.69999999999999996,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.4241210503988848,
+        "lower": "NA",
+        "upper": 1.1435489796275975
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": 3,
+        "lo": 1.5,
+        "hi": 2.5,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.4186254686068396,
+        "lower": "NA",
+        "upper": 1.2494899981173493
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": 2,
+        "lo": 1,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": 0,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": -1,
+        "rare": false
+      },
+      "set": "combined",
+      "expected": {
+        "error": "missing value where TRUE/FALSE needed"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": 1.5,
+        "lo": 1.7,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.4334946763526177,
+        "lower": 1.2533733739500299,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "true": 0.75,
+        "lo": 0.20000000000000001,
+        "hi": 0.69999999999999996,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.5517249106365594,
+        "lower": "NA",
+        "upper": 1.1775480203530773
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": 3,
+        "lo": 1.5,
+        "hi": 2.5,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.5517249106365594,
+        "lower": "NA",
+        "upper": 1.3207092855325022
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": 2,
+        "lo": 1,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": 0,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "true": -1,
+        "rare": true
+      },
+      "set": "combined",
+      "expected": {
+        "error": "True value is impossible"
+      }
+    }
+  ]
+}
