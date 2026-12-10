@@ -84,6 +84,14 @@ async function panel(id, mode) {
     assert.strictEqual(app.run('typeof freqPredictionInterval'), 'function', 'the page has no freqPredictionInterval');
     assert.strictEqual(app.run('freqPredictionInterval(0.1, 0.2, 0, 1, 0.95)'), null);
   });
+  await test('A extreme scales: se * se neither underflows nor overflows', () => {
+    const app = load({}, '');
+    for (const s of [1e-200, 1e200]) {
+      const pi = app.run(`freqPredictionInterval(0, ${s}, 0, 10, 0.95)`);
+      assert.ok(pi && Math.abs(pi.upper / s - 2.2621571627409915) < 1e-9 && pi.lower === -pi.upper, JSON.stringify(pi));
+    }
+    assert.strictEqual(app.run('freqPredictionInterval(0, 1e308, 0, 2, 0.95)'), null);
+  });
   // Part B: end to end through the panel (5 cases x 4 checks).
   const modes = { bcg_ctrl: 'model', crohns_demo: 'model', crohns_k2: 'quick', tau0: 'quick', hetero90: 'quick' };
   for (const [id, mode] of Object.entries(modes)) {

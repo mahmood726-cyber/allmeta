@@ -12,7 +12,7 @@ const src = fs.readFileSync(page, 'utf8');
 const PLANTS = [
   { id: 'P1 qnorm for qt', from: 'const crit = studentTQuantile(1 - (1 - level) / 2, df);', to: 'const crit = normalQuantile(1 - (1 - level) / 2);' },
   { id: 'P2 df = k - 2', from: 'const df = k - 1;', to: 'const df = k - 2;' },
-  { id: 'P3 tau2 dropped', from: 'Math.sqrt(tau2 + se * se)', to: 'Math.sqrt(se * se)' },
+  { id: 'P3 tau2 dropped', from: 'Math.hypot(Math.sqrt(tau2), se)', to: 'Math.hypot(0, se)' },
   { id: 'P4 R code without test="t"', from: 'res_t <- rma(yi, vi, method="REML", test="t", control=', to: 'res_t <- rma(yi, vi, method="REML", control=' },
 ];
 function run(html, tag) {

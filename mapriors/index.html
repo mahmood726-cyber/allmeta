@@ -710,7 +710,8 @@ function freqPredictionInterval(mu, se, tau2, k, level) {
   if (!(k >= 2) || ![mu, se, tau2, level].every(Number.isFinite) || se < 0 || tau2 < 0 || !(level > 0 && level < 1)) return null;
   const df = k - 1;
   const crit = studentTQuantile(1 - (1 - level) / 2, df);
-  const half = crit * Math.sqrt(tau2 + se * se);
+  const half = crit * Math.hypot(Math.sqrt(tau2), se);      // se * se would overflow or underflow
+  if (!Number.isFinite(mu - half) || !Number.isFinite(mu + half)) return null;
   return { lower: mu - half, upper: mu + half, df, crit };
 }
 
