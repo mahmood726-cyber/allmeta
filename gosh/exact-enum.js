@@ -17,8 +17,8 @@
  * tau2 = 0 reuse the FE estimate (identical weights).
  *
  * Numerics. y is centred at the plain mean of the inputs before tabulating, so Q = sum w*yc^2 - (sum w*yc)^2/sum w
- * usually suffers less cancellation. If the moment subtraction or mean reconstruction is ill-conditioned, use
- * original selected effects, centred on one selected study, and sum weighted squared residuals in a second pass.
+ * usually suffers less cancellation. If the moment subtraction or mean reconstruction is ill-conditioned, the mean is
+ * recomputed from the selected studies in double-double arithmetic and Q from the squared residuals about it.
  * Singletons use their original effect and Q = 0. I2 = 100*(Q-df)/Q when Q > df,
  * else 0 (for DL this equals metafor's I2). DL tau2 = max(0, (Q - df)/(sum w - sum w^2/sum w)).
  *
@@ -110,6 +110,40 @@
     var Hsw = HT.sw, Hswy = HT.swy, Hswy2 = HT.swy2, Hsw2 = HT.sw2, Hcnt = HT.cnt;
     var out = new Float64Array(4);
     var slotE = null, slotI = null, bufE = null, bufI = null, fillE = null, fillI = null;
+    // Members of subset (H, L), and their weighted mean mHi + mLo (weights in wMem) in double-double arithmetic: exact
+    // products (Dekker) and compensated sums on values scaled by powers of two, so neither the order of the studies nor a
+    // remote, imprecise study changes the result.
+    var mem = new Int32Array(k), wMem = new Float64Array(2 * k), dMem = new Float64Array(2 * k), nMem = 0, mHi = 0, mLo = 0;
+    function list(H, L) {
+      nMem = 0;
+      for (var bl = L; bl; bl &= bl - 1) mem[nMem++] = 31 - Math.clz32(bl & -bl);
+      for (var bh = H; bh; bh &= bh - 1) mem[nMem++] = m + 31 - Math.clz32(bh & -bh);
+    }
+    function pow2(x) { return x > 0 ? Math.pow(2, Math.floor(Math.log2(x))) : 1; }
+    function ddMean(len) { // sum of wMem * dMem over len entries / sum of the first nMem weights, rounded
+      var ws = 0, ds = 0, i, hi = 0, lo = 0, sum = 0;
+      for (i = 0; i < len; i++) { ws = Math.max(ws, wMem[i]); ds = Math.max(ds, Math.abs(dMem[i])); }
+      ws = pow2(ws); ds = pow2(ds);
+      for (i = 0; i < len; i++) {
+        var A = wMem[i] / ws, B = dMem[i] / ds, P = A * B;
+        var ta = 134217729 * A, ah = ta - (ta - A), al = A - ah, tb = 134217729 * B, bh = tb - (tb - B), bl = B - bh;
+        var e = ((ah * bh - P) + ah * bl + al * bh) + al * bl;
+        var S = hi + P, z = S - hi;
+        lo += ((hi - (S - z)) + (P - z)) + e; hi = S;
+        if (i < nMem) sum += A;
+      }
+      return (hi + lo) / sum * ds;
+    }
+    function meanOf() {
+      var i;
+      for (i = 0; i < nMem; i++) dMem[i] = y[mem[i]];
+      mHi = ddMean(nMem);
+      for (i = 0; i < nMem; i++) { // y - mHi exactly, as a rounded part and the rounding error
+        var yi = y[mem[i]], d = yi - mHi, z = d - yi;
+        dMem[i] = d; dMem[nMem + i] = (yi - (d - z)) - (mHi + z); wMem[nMem + i] = wMem[i];
+      }
+      mLo = ddMean(2 * nMem);
+    }
     function fitOne(H, L) {
       var sw = Hsw[H] + Lsw[L], swy = Hswy[H] + Lswy[L], swy2 = Hswy2[H] + Lswy2[L];
       var n = Hcnt[H] + Lcnt[L];
@@ -120,41 +154,43 @@
       }
       var muc = swy / sw;
       var Q = swy2 - swy * muc;
-      var est = c + muc, centre = c, bits, t, j, u;
-      // Recompute before clamping: an excluded remote study can erase Q, or the
-      // estimate when c is added back. Avoid losing four or more decimal digits
-      // in either subtraction, leaving headroom for the at-most-30-study sums.
-      var local = (swy2 > 0 && Q <= 1e-4 * swy2) ||
-        Math.abs(est) < 1e-4 * (Math.abs(c) + Math.abs(muc));
+      var est = c + muc, bits, t, j, u;
+      // Table sums carry a rounding error of about 4e-15 * (|c| + the weighted RMS of yc) in the estimate (at most 30
+      // terms) and 4e-15 * swy2 in Q. Where that could reach 1e-11 of the result (or a sum overflowed), recompute from
+      // the members themselves.
+      var local = !(Math.abs(est) >= 4e-4 * (Math.abs(c) + Math.sqrt(swy2 / sw))) || !(Q > 4e-4 * swy2 || swy2 === 0);
       if (local) {
-        centre = y[L ? 31 - Math.clz32(L & -L) : m + 31 - Math.clz32(H & -H)];
-        var aFE = 0;
-        bits = L;
-        while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); aFE += elems[j].w * (y[j] - centre); bits ^= t; }
-        bits = H;
-        while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); aFE += elems[j].w * (y[j] - centre); bits ^= t; }
-        muc = aFE / sw;
-        est = centre + muc;
+        list(H, L);
+        for (j = 0; j < nMem; j++) wMem[j] = elems[mem[j]].w;
+        meanOf();
+        est = mHi + mLo;
         Q = 0;
-        bits = L;
-        while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = (y[j] - centre) - muc; Q += elems[j].w * u * u; bits ^= t; }
-        bits = H;
-        while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = (y[j] - centre) - muc; Q += elems[j].w * u * u; bits ^= t; }
+        for (j = 0; j < nMem; j++) { u = (y[mem[j]] - mHi) - mLo; Q += wMem[j] * u * u; }
       }
       if (Q < 0) Q = 0;
       var df = n - 1;
       var I2 = (df > 0 && Q > df) ? 100 * (Q - df) / Q : 0;
       var tau2 = 0;
       if (isDL && df > 0) {
-        var sw2 = Hsw2[H] + Lsw2[L];
-        tau2 = (Q - df) / (sw - sw2 / sw);
+        var C = sw - (Hsw2[H] + Lsw2[L]) / sw;
+        if (!(C > 1e-4 * sw)) { // one study carries nearly all the weight: sum positive terms instead of subtracting
+          list(H, L); C = 0;
+          for (var p = 0; p < nMem; p++) { var oth = 0; for (var q = 0; q < nMem; q++) if (q !== p) oth += elems[mem[q]].w; C += elems[mem[p]].w * (oth / sw); }
+        }
+        tau2 = (Q - df) / C;
         if (tau2 > 0) {
-          var a = 0, b = 0;
+          var a = 0, abs = 0, b = 0, uy;
           bits = L;
-          while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * (local ? y[j] - centre : yc[j]); b += u; bits ^= t; }
+          while (bits) { t = bits & -bits; j = 31 - Math.clz32(t); u = 1 / (v[j] + tau2); uy = u * yc[j]; a += uy; abs += Math.abs(uy); b += u; bits ^= t; }
           bits = H;
-          while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = 1 / (v[j] + tau2); a += u * (local ? y[j] - centre : yc[j]); b += u; bits ^= t; }
-          est = centre + a / b;
+          while (bits) { t = bits & -bits; j = m + 31 - Math.clz32(t); u = 1 / (v[j] + tau2); uy = u * yc[j]; a += uy; abs += Math.abs(uy); b += u; bits ^= t; }
+          est = c + a / b;
+          if (!(Math.abs(est) >= 4e-4 * (Math.abs(c) + abs / b))) {
+            list(H, L);
+            for (j = 0; j < nMem; j++) wMem[j] = 1 / (v[mem[j]] + tau2);
+            meanOf();
+            est = mHi + mLo;
+          }
         } else tau2 = 0;
       }
       out[0] = est; out[1] = I2; out[2] = Q; out[3] = tau2;

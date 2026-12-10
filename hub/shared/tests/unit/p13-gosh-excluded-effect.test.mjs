@@ -81,3 +81,30 @@ for (const row of reference.cases) {
     sameFit(fit({ ...row, mask }, row.model), row.expected, row.name);
   });
 }
+
+// Codex and agy counterexamples to the first-study-centred fallback (#326).
+const G = (await import('../../../../gosh/exact-enum.js')).default ?? globalThis.AlmGoshExactEngine;
+const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+for (const [label, te, se, pick, model, want] of [
+  ['an imprecise remote study listed first', [1e17, 0, 4], [1e20, 1, 2], [0, 1, 2], 'FE', [0.8, 37.50001953, 3.200001, 0]],
+  ['the same under DL', [1e17, 0, 4], [1e20, 1, 2], [0, 1, 2], 'DL', [1.4545457024793, 37.50001953, 3.200001, 3.0000025]],
+  ['a less extreme remote study', [1e10, 0, 4], [1e12, 1, 2], [0, 1, 2], 'FE', [0.8, 37.50195307, 3.2001, 0]],
+  ['large opposite effects', [1e16, 1, -1e16, 10], [1, 1, 1, 1], [0, 1, 2], 'FE', [1 / 3, 100, 2e32, 0]],
+  ['large opposite effects, nothing excluded', [1e16, 1, -1e16], [1, 1, 1], [0, 1, 2], 'FE', [1 / 3, 100, 2e32, 0]],
+  ['a remote pair whose excluded third member offsets it', [1e16, 0.1, -1e16 + 30000], [1e16, 1, 1e16], [0, 1], 'FE', [0.1, 0, 1, 0]],
+]) test('fallback mean: ' + label + ', in every order', () => {
+  for (const p of perms(te.map((_, i) => i))) {
+    const mask = pick.reduce((s, i) => s | 1 << p.indexOf(i), 0);
+    const f = G.createEngine(p.map(i => te[i]), p.map(i => se[i]), model).fit(mask);
+    want.forEach((w, i) => assert.ok(Math.abs(f[i] - w) <= 1e-8 * Math.max(Math.abs(w), 1e-12), label + ' ' + p + ': ' + [...f]));
+  }
+});
+test('sums that overflow across the two halves still give Q, and DL cancellation is seen', () => {
+  const te = [1.2e154, ...Array(11).fill(0), 1.2e154, -2.4e154], se = [...Array(13).fill(1), 1e10];
+  assert.deepEqual([...G.createEngine(te, se, 'FE').fit(1 | 1 << 12)], [1.2e154, 0, 0, 0]);
+  // w = 1e10, 1; Q = 4e12 * 1e10 / (1e10 + 1); tau2 = (Q - 1) / (2e10 / (1e10 + 1)); mean = 1e6 (v2 - v1) / (v1 + v2 + 2 tau2)
+  const f = G.createEngine([1e6, -1e6, 3e6], [1e-5, 1, 1], 'DL').fit(3), tau2 = 2e12 - 0.5 - 0.5e-10;
+  assert.ok(Math.abs(f[3] / tau2 - 1) < 1e-9, f[3])
+  const want = 1e6 * (1 - 1e-10) / (1 + 1e-10 + 2 * tau2);
+  assert.ok(Math.abs(f[0] / want - 1) < 1e-3, f[0] + ' vs ' + want);
+});
