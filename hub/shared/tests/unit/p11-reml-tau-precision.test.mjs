@@ -24,6 +24,10 @@ const extreme = [
   // Round 2 (agy): a mode below 2^-200 * upper; 200 bisection steps left an unpolished point that hid it.
   // The far study has weight ~1e-61 of the others, so tau2 = ((y1 - y2)^2 - 2e-80)/2 = 5.05e-62.
   { id: 'mode below upper times 2 to the -200', yi: [0, 3.178049716414141e-31, 0.5], vi: [1e-80, 1e-80, 1], tau2: 5.05e-62 },
+  // Codex second opinion on 3572b8ba: y'P^3y overflowed at t = 0 and the search stopped. Two very precise studies
+  // 2 apart: the value is the maximum of the two-contrast restricted likelihood.
+  { id: 'two at 1e-110', yi: [0, 2, 0.5], vi: [1e-110, 1e-110, 1], tau2: 1.2530824310379352 },
+  { id: 'two at 1e-180', yi: [0, 2, 0.5], vi: [1e-180, 1e-180, 1], tau2: 1.2530824310379352 },
 ];
 // Ordinary data must not move: these are the metafor REML values to 1e-12.
 const ordinary = [

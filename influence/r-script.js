@@ -72,7 +72,9 @@
     p('    Q <- sum(G*dy*dy)/2  # y\'Py');
     p('    # log det of the contrast covariance = sum(log(d)) + log(W) - log(k).');
     p('    ans <- list(t=t, ll=-(sum(log(d)) + log(W) - log(k) + Q)/2, A=A, B=B, s=(A-B)/2, C=C, D=D)');
-    p('    if (any(!is.finite(unlist(ans)))) stop("REML search exceeds numerical precision")');
+    p('    # A, C and D may overflow to Inf near t = 0 when two or more variances are tiny (se 1e-55, 1e-55, 1).');
+    p('    # Inf is then the right bound: the score is positive there, and the interval is split, not skipped.');
+    p('    if (anyNA(unlist(ans)) || !all(is.finite(c(t, ans$ll, B)))) stop("REML search exceeds numerical precision")');
     p('    ans');
     p('  }');
     p('  boundary <- at(0); best <- boundary');
@@ -95,8 +97,9 @@
     p('    interval <- stack[[length(stack)]]; stack[[length(stack)]] <- NULL');
     p('    a <- interval[[1]]; b <- interval[[2]]; width <- b$t-a$t');
     p('    # A(t) and B(t) decrease, bounding the score throughout [a,b].');
-    p('    sLo <- (b$A-a$B-eps*(b$A+a$B))/2');
-    p('    sHi <- (a$A-b$B+eps*(a$A+b$B))/2');
+    p('    # Written as A*(1 +/- eps) so that an infinite A gives Inf, never Inf - Inf.');
+    p('    sLo <- (b$A*(1-eps)-a$B*(1+eps))/2');
+    p('    sHi <- (a$A*(1+eps)-b$B*(1-eps))/2');
     p('    if (a$t > 0 && a$s == 0) take(a)');
     p('    if (b$s == 0) take(b)');
     p('    if (sLo > 0 || sHi < 0) next');
