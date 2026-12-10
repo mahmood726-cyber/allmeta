@@ -269,7 +269,7 @@
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
     // A state saved before the τ² choice existed was a DerSimonian–Laird analysis: restore it as one.
-    function writeState(s) { if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" }); for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    function writeState(s) { if (s && s.ref) _pendingRef = s.ref; if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" }); for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
     // CSV labels may contain commas or escaped quotes; tabs are also accepted.
     function contrastCells(raw) {
@@ -601,6 +601,8 @@
 
       populateRef(treatments, _pendingRef || state.ref); _pendingRef = null;
       const refTreat = document.getElementById("f-ref").value || treatments[0] || "";
+      // netmeta's REML/ML step depends on the reference, so analyse with the one now selected (Codex/agy #854).
+      state.ref = refTreat;
 
       const extras = [...parsed.warnings];
       let connected = true;

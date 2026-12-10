@@ -380,13 +380,13 @@
   // as R's sort() in an English locale.
   var collate = typeof Intl !== "undefined" ? new Intl.Collator("en").compare : function (a, b) { return a < b ? -1 : a > b ? 1 : 0; };
   function contrastModel(rows, treatments, ref) {
-    var nonref = treatments.filter(function (t) { return t !== ref; }), ix = {};
+    var nonref = treatments.filter(function (t) { return t !== ref; }), ix = Object.create(null);
     nonref.forEach(function (t, k) { ix[t] = k; });
-    var byStudy = {}, order = [];
+    var byStudy = Object.create(null), order = [];
     rows.forEach(function (r) { var id = String(r.study); if (!byStudy[id]) { byStudy[id] = []; order.push(id); } byStudy[id].push(r); });
     var X = [], y = [], v = [], study = [];
     order.forEach(function (id) {
-      var rs = byStudy[id], arms = {};
+      var rs = byStudy[id], arms = Object.create(null);
       rs.forEach(function (r) { arms[r.t1] = true; arms[r.t2] = true; });
       var sorted = Object.keys(arms).sort(collate), base = arms[ref] ? ref : sorted[sorted.length - 1];
       rs.forEach(function (r) {
@@ -424,6 +424,9 @@
   // REML/ML tau2: maximise the (restricted) likelihood over tau2 >= 0. A log-spaced scan brackets the
   // maximum, golden-section search refines it; tau2 = 0 is returned when the boundary is the maximum.
   function likelihoodTau2(asm, restricted, dlTau2, logLik) {
+    // No degrees of freedom left: the restricted likelihood is the same for every tau2 (the search would
+    // maximise rounding noise), so tau2 is 0, as DL gives.
+    if (asm.N <= asm.K) return 0;
     var maxV = 0;
     for (var i = 0; i < asm.N; i++) maxV = Math.max(maxV, logLik ? asm.v[i] : asm.V[i][i]);
     var hi = Math.max(100 * dlTau2, 100 * maxV, 1), lo = 1e-10 * Math.max(maxV, 1e-8);

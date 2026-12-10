@@ -159,3 +159,33 @@ test('nma page: a state saved before the tau^2 choice existed reopens as DerSimo
   p.get('btn-run').click();
   assert.match(p.get('het-host').innerHTML, /τ² \(DerSimonian–Laird\)/);
 });
+
+test('nma page: loading an example analyses with the reference it selects (Codex/agy #854)', () => {
+  const baker = rowsOf('Baker2009').map((r) => [JSON.stringify(r.study), r.t1, r.t2, r.est, r.se].join(',')).join('\n');
+  const p = page({ data: baker, ref: 'Budesonide', model: 're', tau: 'REML', ci: 'classic', dir: 'desirable', scale: 'log', title: 'x' });
+  p.get('btn-run').click();
+  p.window.NMA_EXAMPLES = { Baker2009: { measure: 'OR', title: 'COPD', data: baker } };
+  p.get('f-example').value = 'Baker2009'; p.get('btn-example').click();
+  assert.equal(p.get('f-ref').value, 'Placebo');
+  const first = p.get('het-host').innerHTML, est = p.get('ref-host').innerHTML;
+  const want = p.window.__almNmaCompute(baker, 'Placebo', { tau: 'REML' }).analysis.tau2;
+  assert.match(first, new RegExp(want.toFixed(4)));
+  p.get('btn-run').click();
+  assert.equal(p.get('het-host').innerHTML, first); assert.equal(p.get('ref-host').innerHTML, est);
+});
+
+test('REML on a network with no degrees of freedom gives tau^2 = 0, not fitted rounding noise (agy #854)', () => {
+  const rows = [['A', 'B', .5, .1], ['B', 'C', .1, .2], ['C', 'D', .2, .3], ['D', 'E', .4, .4], ['E', 'F', -.2, .5]]
+    .map(([t1, t2, est, se], i) => ({ study: 'S' + i, t1, t2, est, se }));
+  for (const likelihood of ['exact', 'netmeta']) {
+    const f = E.fit(rows, { model: 're', method: 'REML', likelihood });
+    assert.equal(f.df, 0); assert.equal(f.tau2, 0); assert.ok(Math.abs(f.cov[0][0] - .01) < 1e-12);
+  }
+});
+
+test('study and treatment names such as "constructor" or "__proto__" do not break REML as netmeta (Codex/agy #854)', () => {
+  const rows = (a, b, t) => [{ study: a, t1: t, t2: 'B', est: 1, se: .2 }, { study: b, t1: t, t2: 'B', est: 2, se: .3 }];
+  const plain = E.analyse(rows('s1', 's2', 'A'), { method: 'REML', likelihood: 'netmeta' }).tau2;
+  for (const n of ['constructor', 'toString', '__proto__']) assert.equal(E.analyse(rows(n, 's2', 'A'), { method: 'REML', likelihood: 'netmeta' }).tau2, plain, n);
+  assert.equal(E.analyse(rows('s1', 's2', 'constructor'), { method: 'REML', likelihood: 'netmeta' }).tau2, plain);
+});
