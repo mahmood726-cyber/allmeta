@@ -69,3 +69,23 @@ test('extra rows that do not match the studies are refused with a reason and no 
   await expect(page.locator('#mrest-status')).toContainText('Not fitted: Extra moderators: 2 data rows, but the page analysed 8 studies');
   await expect(page.locator('#mrest-coef')).toHaveCount(0);
 });
+
+// Codex review (#861): loading a CSV (here with Windows CRLF line ends) replaces the studies, so a fitted panel
+// must clear; the 8 studies are dat.mcdaniel1994::002 rows 2,16,45,53,81,89,146,158 with x = 1..8, which metafor
+// fits (rma(..., method = "REML", control = list(threshold = 1e-12, maxiter = 10000)): tau2 = 0.0019837642) and
+// the panel used to refuse ("Fisher scoring did not converge").
+test('a CSV upload with CRLF line ends clears the fit; the new 8 studies are fitted as metafor fits them', async ({ page }) => {
+  await fitButton(page).click();
+  await expect(page.locator('#mrest-coef tbody tr')).toHaveCount(2);
+  const csv = ['study,yi,vi,x', 'S1,0.36,0.011141120000000003,1', 'S2,0.08,0.05484672000000001,2', 'S3,0.3,0.013356451612903225,3',
+    'S4,0.16,0.002851217297297297,4', 'S5,0.41,0.02386405551724138,5', 'S6,0.22,0.01257698,6', 'S7,0.23,0.029899947000000003,7',
+    'S8,0.23,0.0089699841,8'].join('\r\n') + '\r\n';
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'mcdaniel.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await expect(page.locator('#f-data')).toHaveValue(/^S1, 0\.36, /);
+  await expect(page.locator('#mrest-coef')).toHaveCount(0);
+  await expect(page.locator('#mrest-status')).toHaveText('Not fitted for the current input.');
+  await fitButton(page).click();
+  await expect(page.locator('#mrest-status')).toHaveText('Fitted: k = 8, τ² (REML) = 0.0020, test = z.');
+  const tau2 = await page.evaluate(() => AlmMetaRegEstimators.last().result.tau2);
+  expect(Math.abs(tau2 - 0.0019837642074396473)).toBeLessThan(1e-10);
+});

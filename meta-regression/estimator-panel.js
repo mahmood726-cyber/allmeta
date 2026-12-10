@@ -160,8 +160,13 @@
       tau2 = (f.rss - trPV) / (k - p);
       info.f = f; info.trPV = trPV;
       if (method !== 'HE') {
-        let t = Math.max(0, tau2), vmin = Infinity;
-        for (const v of vi) vmin = Math.min(vmin, v);
+        // Convergence: |change| <= 1e-12 (tau^2 + vh), vh the harmonic mean of vi (the typical sampling variance
+        // of the precise studies), i.e. relative to the variance scale, as metafor's absolute threshold is for data
+        // on a unit scale (control = list(threshold = 1e-12)). A tighter bound (1e-14 of tau^2 + min vi) is below
+        // the rounding of the score and can leave Fisher scoring cycling between two neighbouring doubles.
+        let t = Math.max(0, tau2), sw0 = 0;
+        for (const v of vi) sw0 += 1 / v;
+        const vh = k / sw0;
         let conv = false;
         for (let it = 1; it <= 10000; it++) {
           const g = at(t);
@@ -173,7 +178,7 @@
           while (t + adj < 0) adj /= 2;
           const old = t; t = t + adj;
           info.iterations = it;
-          if (Math.abs(t - old) <= 1e-14 * (t + vmin)) { conv = true; break; }
+          if (Math.abs(t - old) <= 1e-12 * (t + vh)) { conv = true; break; }
         }
         if (!conv) fail('Fisher scoring did not converge in 10000 iterations.');
         if (method !== 'EB' && t > 0) {
