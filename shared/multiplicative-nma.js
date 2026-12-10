@@ -130,9 +130,10 @@
   // as before. A random-effects fit (tau2 > 0) whose rescaled weights 1 / (v + tau2) fall below the pivot cutoff only
   // because tau2 >> v (Codex/agy review of #827: three A-B contrasts with SE 1e-8 and tau2 ~ 1 were refused as
   // "singular") is computed again on the problem rescaled by its own variances, max(v_i, tau2) within a factor 2 of
-  // v_i + tau2 -- but only when the common-effect normal matrix of the same design is well conditioned (1-norm condition
-  // number below 1e12), so an ill-conditioned design (weights spanning ~1e20, which main and this page refuse) is still
-  // refused. Every fit the contract accepts is unchanged.
+  // v_i + tau2 -- but only when the common-effect normal matrix of the same design, scaled to a unit diagonal, is well
+  // conditioned (1-norm condition number below 1e12), so an ill-conditioned design (weights spanning ~1e20 along a
+  // chain, which main and this page refuse) is still refused. The unit diagonal matters: SEs 1e-8 and 1e-15 on two
+  // separate arms of a star give diag(2e16, 1e30), condition number 5e13, but the two effects do not interact at all. Every fit the contract accepts is unchanged.
   function _fitWLS(X, y, v, tau2) {
     var e2 = _rescaleExp(v);
     try {
@@ -144,7 +145,7 @@
       return _fitWLSat(X, y, v, tau2, e3);
     }
   }
-  // 1-norm condition number of the common-effect normal matrix X'WX on the problem rescaled by 2^e2 (Infinity when
+  // 1-norm condition number of the common-effect normal matrix X'WX, scaled to a unit diagonal, on the problem rescaled by 2^e2 (Infinity when
   // it cannot be inverted).
   function _condFE(X, v, e2) {
     var n = X.length, p = X[0].length, A = zeros(p, p), i, j, k;
@@ -152,6 +153,8 @@
       var w = 1 / _mul2(v[i], e2);
       for (j = 0; j < p; j++) for (k = 0; k < p; k++) A[j][k] += X[i][j] * w * X[i][k];
     }
+    var d = A.map(function (row, r) { return Math.sqrt(row[r]); });
+    for (j = 0; j < p; j++) for (k = 0; k < p; k++) A[j][k] = A[j][k] / d[j] / d[k];
     var Ai;
     try { Ai = inverse(A); } catch (e) { return Infinity; }
     var n1 = function (M) { var m = 0; for (var c = 0; c < p; c++) { var s = 0; for (var r = 0; r < p; r++) s += Math.abs(M[r][c]); if (s > m) m = s; } return m; };

@@ -38,7 +38,7 @@
     L.push("# Population-transported NMA - independent R check of the allmeta transported-nma page.");
     L.push("# Generated from the page's CURRENT inputs. Needs: metafor (entropy balancing, PM tau^2 and P-scores in base R).");
     L.push("TOL <- 1e-6   # the page displays 1-4 decimals (half a unit >= 5e-5), so this is tighter;");
-    L.push("              # applied in the units of each quantity (tol_in below), never looser than this absolute bound");
+    L.push("              # applied in the units of each quantity (tol_in below), never looser than this absolute bound up to 1000 units");
     L.push("suppressPackageStartupMessages(library(metafor))");
     L.push("");
     L.push("con <- data.frame(");
@@ -78,10 +78,11 @@
     "}",
     "# Tolerances relative to the units of each quantity. An absolute 1e-6 is vacuous once the effects are small",
     "# (effects and SEs x 1e-8: every effect-scale value is ~1e-8, so any error passed). tol_in(u) = TOL * min(1, u)",
-    "# for a quantity whose natural unit is u: tighter below unit scale, never looser than the absolute TOL.",
+    "# for a quantity whose natural unit is u: tighter below unit scale, the absolute TOL above it,",
+    "# and 1e-9 of u where that is larger (u > 1000): at x1e8 an absolute 1e-6 is below double precision.",
     "# ESS, its ratio and P-scores are unit-free and keep TOL.",
     "S_EFF <- max(abs(con$yi), con$sei)            # unit of the effects (largest |effect| or SE)",
-    "tol_in <- function(u) TOL * min(1, u)",
+    "tol_in <- function(u) max(TOL * min(1, u), 1e-9 * u)",
     "",
     "# 1. entropy balancing: w_i proportional to exp(lambda' Z_i), Z = X - target; Newton on F(lambda) = log sum exp(lambda' Z)",
     "# Gauss-Jordan inverse with partial pivoting, refusing only an exactly-zero pivot (the page's rule)",

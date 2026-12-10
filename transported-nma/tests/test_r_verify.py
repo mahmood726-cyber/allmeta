@@ -148,7 +148,7 @@ def _run_scaled(scale, case, plant):
 
 
 @pytest.mark.skipif(not HAVE_R, reason="Rscript not found (set RSCRIPT)")
-@pytest.mark.parametrize("scale", ["1e-8", "1e-4", "1"])
+@pytest.mark.parametrize("scale", ["1e-8", "1e-4", "1", "1e8"])
 @pytest.mark.parametrize("case", ["default", "pasted"])
 def test_unplanted_script_matches_at_every_small_scale(scale, case):
     if not _has_metafor():

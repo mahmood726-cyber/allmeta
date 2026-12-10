@@ -340,14 +340,22 @@ const CORPUS = corpus(1500);   // ill-conditioned (SE spread up to 2^34) and som
 test('(6i) smallest sampling weight in [0.5, 2): every decision and every output identical to origin/main', { skip: mainSkip }, () => {
   const bad = [];
   const nets = CORPUS.concat(['four', 'three'].map(name => ({ rows: rowsOf(ref.networks[name], 1), trts: refCase(name, 1).treatments })));
-  let fitted = 0;
+  let fitted = 0, refit = 0;
   for (const c of nets) {
     const h = N.AlmMultiplicativeNMA.fit(c.rows, c.trts), m = MAIN.fit(c.rows, c.trts);
     if (h.ok && m.ok) fitted++;
     // disconnected networks are refused structurally; main's rounding-error pivot fitted some of them (meaningless output)
     if (!h.ok && /singular/.test(h.error) && m.ok && !connectedRows(c.rows, c.trts)) continue;
+    // Main also refuses a random-effects fit whose weights fall below its pivot only because tau2 >> v. The page refits
+    // that one when the design is well conditioned; its tau2 must then solve main's own equation, Q(tau2) = df.
+    if (h.ok && !m.ok && /singular/.test(m.error) && h.additive.tau2 > 0) {
+      const d = N.AlmMultiplicativeNMA._buildDesign(c.rows, c.trts), df = d.y.length - d.p;
+      const Q = N.AlmMultiplicativeNMA._fitWLS(d.X, d.y, d.v, h.additive.tau2).Q;
+      if (Math.abs(Q - df) <= 1e-6 * df) { refit++; continue; }
+    }
     if (JSON.stringify(h) !== JSON.stringify(m)) bad.push(JSON.stringify(c.rows).slice(0, 160));
   }
+  assert.ok(refit <= 5, `${refit} refits main refuses`);
   assert.ok(fitted > 500, `only ${fitted} of ${nets.length} fitted`);
   assert.equal(bad.length, 0, `${bad.length} of ${nets.length} differ from main:\n  ` + bad.slice(0, 5).join('\n  '));
 });
@@ -492,4 +500,19 @@ test('(7) the page escapes a fit error before it goes into the table', () => {
   const html = readFileSync(new URL('multiplicative-nma/index.html', root), 'utf8');
   assert.doesNotMatch(html, /Could not fit: " \+ res\.error/, "raw res.error in innerHTML");
   assert.match(html, /Could not fit: " \+ esc\(res\.error\)/);
+});
+
+// Codex review of c7aae775: mixed precision. The common-effect matrix (weights 1e16 and 1e30) is ill conditioned, but the
+// random-effects matrix at tau2 ~ 0.5 is about diag(4, 2), so the refit is judged on the matrix actually solved.
+// Exact answer: A-C is one contrast of 0, so C = 0; A-B holds 0 and 1 with equal SEs, so B = 0.5; Q(tau2) = df = 1 at
+// tau2 = 0.5 - 1e-16.
+test('(7) mixed precision: a well-conditioned random-effects fit is not refused for its common-effect weights', () => {
+  for (const s of [1, 1e8, 1e-8]) {
+    const rows = [['A', 'B', 0, 1e-8], ['A', 'C', 0, 1e-15], ['A', 'B', 1, 1e-8]]
+      .map(([trtA, trtB, yi, sei]) => ({ trtA, trtB, yi: yi * s, sei: sei * s }));
+    const f = N.AlmMultiplicativeNMA.fit(rows, ['A', 'B', 'C']);
+    assert.equal(f.ok, true, `x${s}: ${f.error}`);
+    assert.ok(Math.abs(f.effects.B.estimate / s - 0.5) < 1e-12 && Math.abs(f.effects.C.estimate / s) < 1e-12, `x${s}: ${JSON.stringify(f.effects)}`);
+    assert.ok(Math.abs(f.additive.tau2 / (s * s) - 0.5) < 1e-9, `x${s}: tau2 ${f.additive.tau2}`);
+  }
 });
