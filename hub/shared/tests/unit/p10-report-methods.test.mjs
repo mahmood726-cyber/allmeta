@@ -99,7 +99,7 @@ function assertMeasure(report, action, measure) {
 }
 
 for (const action of ['report-txt', 'report-md']) {
-  test(`P10-R3 plant: RD ${action} describes Greenland-Robins variance, not OR methods`, async () => {
+  test(`P10-R3 plant: RD ${action} describes Sato-Greenland-Robins variance, not OR methods`, async () => {
     const h = harness();
     h.select('RD');
     const report = await h.download(action);
@@ -107,7 +107,7 @@ for (const action of ['report-txt', 'report-md']) {
     const prose = methods(report.text, action);
     assert.match(prose, /risk difference/i);
     assert.match(prose, /Mantel-Haenszel/i);
-    assert.match(prose, /Greenland[-–]Robins variance/);
+    assert.match(prose, /Sato[-–]Greenland[-–]Robins \(1989\) variance/);
     assert.match(prose, /no continuity correction/i);
     assert.doesNotMatch(prose, /log[- ]OR|odds ratio|Peto|Robins[-–]Breslow[-–]Greenland/i);
   });
@@ -137,6 +137,9 @@ for (const action of ['report-txt', 'report-md']) {
   });
 }
 
+// nested objects (software) export as dotted keys
+const flat = o => Object.entries(o).flatMap(([k, v]) => v && typeof v === 'object' ? flat(v).map(([j, x]) => [k + '.' + j, x]) : [[k, v]]);
+
 for (const measure of ['OR', 'RD', 'RR']) {
   test(`P10-R3 control: ${measure} JSON, CSV and data Markdown preserve the analysis payload`, async () => {
     const h = harness();
@@ -150,11 +153,11 @@ for (const measure of ['OR', 'RD', 'RR']) {
     assert.deepEqual(JSON.parse(json.text), expected);
     const csv = await h.download('csv');
     assert.equal(csv.name, 'mhpeto-results.csv');
-    assert.equal(csv.text, ['key,value', ...Object.entries(expected).map(([key, value]) => `${key},${value ?? ''}`)].join('\r\n'));
+    assert.equal(csv.text, ['key,value', ...flat(expected).map(([key, value]) => `${key},${value ?? ''}`)].join('\r\n'));
     const md = await h.download('md');
     assert.equal(md.name, 'mhpeto-results.md');
     const rows = md.text.split('\n').slice(2).map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
-    assert.deepEqual(rows, Object.entries(expected).map(([key, value]) => [key, String(value ?? '')]));
+    assert.deepEqual(rows, flat(expected).map(([key, value]) => [key, String(value ?? '')]));
     assert.deepEqual(h.results(), expected, 'Export does not mutate the analysis');
   });
 }
