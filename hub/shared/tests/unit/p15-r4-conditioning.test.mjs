@@ -140,3 +140,12 @@ test('P15-R4 control: conditioning leaves inputs and CR2 inference unchanged', (
     }
   });
 });
+
+test('a small correlated predictor block beside a large intercept keeps its condition number (Codex #415)', () => {
+  const rows = E.parseStudies(`cluster,yi,vi,x1,x2
+0,0.1,0.04,3.162277660168379e-8,4.31975161761002e-8
+1,0.2,0.04,3.162277660168379e-8,-1.1574739574416406e-8
+2,0.3,0.04,-3.162277660168379e-8,1.1574739574416406e-8
+3,0.5,0.04,-3.162277660168379e-8,-4.31975161761002e-8`).rows;
+  near(E.kappaXtWX(rows, [25, 25, 25, 25]), 2e15, 1e-6, 'kappa');   // eigenvalues 100, 1.5e-13, 5e-14
+});
