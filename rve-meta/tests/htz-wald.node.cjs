@@ -240,3 +240,22 @@ test('invariance: shifting a moderator by 1e3 or 1e6, or scaling it by 1e-4 or 1
   assert.ok(endToEnd >= 40, `end-to-end checks run: ${endToEnd}`);
   console.log(`invariance: worst engine rel diff ${worst.toExponential(2)}; ${endToEnd} end-to-end checks`);
 });
+
+// Codex (16fa0021): 16-digit numeric study IDs that differ only in the last digit made the panel throw
+// ("cluster count does not match the fit"). The fit groups numeric IDs as R does (as.character of a double:
+// 15 significant digits, so 8047309218000000 and 8047309218000001 are one cluster); the joint test must use the fit's grouping.
+test('16-digit numeric cluster IDs: the joint test groups clusters exactly as the fit does', () => {
+  const cs = REF.cases.find(c => c.name === 'small5');
+  const ids = { study1: 8047309218000000, study2: 8047309218000001, study3: 8047309219000000, study4: 8047309220000000, study5: 8047309221000000 };
+  const num = readRows(cs.csv).map(r => ({ ...r, cluster: ids[r.cluster] }));
+  const fit = RVE.fitCORR(num, { rho: cs.rho });
+  assert.equal(fit.m_clusters, 4, 'R merges 8047309218000000 and 8047309218000001 (as.character gives 8.047309218e+15 for both)');
+  const asR = RVE._reductions.rAsCharacterDouble;
+  const str = num.map(r => ({ ...r, cluster: 'id' + asR(r.cluster) }));
+  const fitS = RVE.fitCORR(str, { rho: cs.rho });
+  for (const t of cs.tests.filter(t => t.q <= 2)) {
+    const a = Wald.waldTest(num, fit, t.C), b = Wald.waldTest(str, fitS, t.C);
+    for (const k of ['Q', 'eta']) assert.ok(Math.abs(a[k] - b[k]) <= 1e-9 * Math.max(1, Math.abs(b[k])), `${k} ${a[k]} vs ${b[k]}`);
+    assert.equal(a.naiveF.df2, 3);
+  }
+});
