@@ -250,7 +250,12 @@
       if (Math.abs(e) > _UNIT_BAND) any = true;
       c.push(e);
     }
-    return any ? c.map(function (e) { return Math.pow(2, e); }) : null;
+    if (!any) return null;
+    // A spread of variances wider than the scale can carry (1e-290 beside 1e290) would round a smaller one to 0 and
+    // refuse it as not positive definite, so those inputs are fitted in their own units, as before (Codex #810).
+    var fits = studies.every(function (st) { return c.every(function (ea, a) { return c.every(function (eb, b) {
+      var v = st.S[a][b], z = v / Math.pow(2, ea) / Math.pow(2, eb); return isFinite(z) && (a !== b ? (v === 0 || z !== 0) : z >= 2.2250738585072014e-308); }); }); });
+    return fits ? c.map(function (e) { return Math.pow(2, e); }) : null;
   }
   function _fitStandardised(studies, opts, c, m) {
     var z = studies.map(function (s) { return { y: s.y.map(function (v, a) { return v / c[a]; }), S: s.S.map(function (row, a) { return row.map(function (v, b) { return v / c[a] / c[b]; }); }) }; });

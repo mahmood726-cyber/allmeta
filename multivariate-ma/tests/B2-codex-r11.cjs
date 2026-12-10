@@ -36,3 +36,10 @@ for (const [file, api, statusId, bodies] of [
     bodies.forEach(id => assert.equal(el(id).innerHTML, '', id + ' still shows the previous results'));
   });
 }
+
+// Codex r12 on #810: the geometric-mean unit scale rounded a small study's variance to 0 and refused it.
+test('Codex #810 r12: variances 1e-290 beside 1e290 are fitted as before standardisation, not refused', () => {
+  const f = engine.fit([1e-290, 1e290, 1e290].map(v => ({ y: [0, 0], S: [[v, 0], [0, 1]] })));
+  assert.deepEqual(f.G, [[0, 0], [0, 0]]);
+  near(f.muSE[0], 1e-145, 'SE 1'); near(f.muSE[1], Math.sqrt(1 / 3), 'SE 2'); near(f.logLik, -670.8761249567578, 'log-likelihood');
+});
