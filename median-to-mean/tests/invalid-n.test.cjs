@@ -22,7 +22,7 @@ for (const scenario of ['C1', 'C2', 'C3']) for (const n of ['0', '-5', '1.5', '0
   });
 }
 
-test('valid n = 50 still estimates (C1: 3 rows, Wan mean 5.25)', () => {
+test('valid n = 50 still estimates (C1: 3 rows, Wan mean 5.1)', () => {
   const p = page(); p.set({scenario: 'C1', n: '50'});
   const last = p.ctx.__almLastM2M();
   assert.equal(p.document.getElementById('results-body').children.length, 3);

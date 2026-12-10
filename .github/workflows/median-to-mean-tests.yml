@@ -1,0 +1,31 @@
+name: median-to-mean-tests
+
+# The median-to-mean Node tests ran in no workflow, so a regression in them stayed green. Listed by name when they
+# cannot run here: L16, L17, current-r and input-refusal-r need R, and workflow.browsers needs installed browsers.
+
+on:
+  push:
+    branches: [main, "integration/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          skip=" L16.test.cjs L17.test.cjs current-r.test.cjs input-refusal-r.test.cjs workflow.browsers.test.cjs "
+          for s in $skip; do [ -f "median-to-mean/tests/$s" ] || { echo "stale skip entry: $s"; exit 1; }; done
+          files=()
+          for f in median-to-mean/tests/*.test.cjs; do
+            case "$skip" in *" $(basename "$f") "*) echo "SKIP $f";; *) files+=("$f");; esac
+          done
+          printf '  %s\n' "${files[@]}"
+          node --test --test-timeout=300000 "${files[@]}"
