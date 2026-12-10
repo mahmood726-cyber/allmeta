@@ -145,6 +145,26 @@
     return { tau: Math.abs(p[0]), mu: p[1], f, conv, iterations: it + 1 };
   }
 
+  // Scale-aware stationarity test at the optimiser's end point (see fit()).
+  function stationary(D, m, fin) {
+    const g = fin.g, H = fin.H;
+    let d, dec;
+    if (m.tau === 0) {
+      if (!(H[1][1] > 0)) return false;
+      d = [0, -g[1] / H[1][1]]; dec = g[1] * g[1] / H[1][1];
+    } else {
+      const det = H[0][0] * H[1][1] - H[0][1] * H[1][0];
+      if (!(H[0][0] > 0 && det > 0)) return false;
+      d = [-(H[1][1] * g[0] - H[0][1] * g[1]) / det, -(H[0][0] * g[1] - H[1][0] * g[0]) / det];
+      dec = -(g[0] * d[0] + g[1] * d[1]);
+    }
+    if (!(dec >= 0)) return false;
+    if (dec < 1e-12) return true;
+    if (!(dec < 1e-6)) return false;
+    const fn = D(m.tau + d[0], m.mu + d[1]);
+    return !(fn < m.f - 1e-12 * Math.max(1, Math.abs(m.f)));
+  }
+
   // lme4:::deriv12(devfun, c(theta, beta), delta = 1e-4) with no bounds: plain central differences.
   function deriv12(D, x, delta) {
     const fx = D(x[0], x[1]), F = (a, b) => D(a, b), H = [[0, 0], [0, 0]];
@@ -235,7 +255,13 @@
     if (m.tau < 1e-5) { const p0 = profileMu(D, 0, m.mu); if (p0.f <= m.f) m = { ...m, tau: 0, mu: p0.mu, f: p0.f }; }
     const fin = derivs(D, [m.tau, m.mu]);
     const gmax = m.tau === 0 ? Math.abs(fin.g[1]) : Math.max(Math.abs(fin.g[0]), Math.abs(fin.g[1]));
-    if (!(gmax < 1e-6)) return refuse('nonconvergence');
+    // Stationarity, scale-aware. An absolute gradient bound alone cannot be met with large studies (n ~ 1e4-1e5):
+    // the curvature in mu is ~ 2 sum n p (1 - p), so a mu within rounding of the optimum already gives |g| > 1e-6,
+    // and the finite-difference gradient carries rounding of the order of eps * deviance terms / h. So also accept a
+    // point where, at a positive-definite Hessian, the Newton decrement g' H^-1 g (twice the predicted deviance
+    // gain; the squared distance to the optimum in standard-error units) is below 1e-12, or below 1e-6 when the
+    // full Newton step does not lower the deviance (the predicted gain is rounding, not a direction of descent).
+    if (!(gmax < 1e-6) && !stationary(D, m, fin)) return refuse('nonconvergence');
 
     // SE as lme4::vcov.merMod. lme4:::optwrap computes the finite-difference Hessian only when the fit is not
     // singular (theta >= getSingTol() = 1e-4); otherwise, or when the beta block of solve(H) is not positive,

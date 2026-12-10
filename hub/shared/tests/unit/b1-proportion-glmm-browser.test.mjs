@@ -6,14 +6,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import crypto from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const root = new URL('../../../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 globalThis.AlmTail = require('../../../../shared/upper-tail.js');
 const G = require('../../../../proportion-ma/glmm-browser.js');
-const { cases, SYNTHETIC } = await import('../_proportion_glmm_gen.mjs');
+const { cases, SYNTHETIC, corpusMd5 } = await import('../_proportion_glmm_gen.mjs');
 const fixture = JSON.parse(read('hub/shared/tests/fixtures/proportion-glmm-reference.json'));
 const corpusText = read('proportion-ma/validate/corpus/corpus.json'), corpus = JSON.parse(corpusText);
 const rowsOf = new Map(cases().map((c) => [c.id, c.rows]));
@@ -35,7 +34,7 @@ const within = (mx, tol, what) => { for (const [k, v] of Object.entries(mx)) ass
 test('fixture provenance: R 4.5.1 / meta 8.3-0 / metafor 4.8-0 / lme4 2.0-1 over the pinned corpus and synthetic extremes', () => {
   const p = fixture.provenance;
   assert.equal(p.meta, '8.3.0'); assert.equal(p.metafor, '4.8.0'); assert.equal(p.lme4, '2.0.1');
-  assert.equal(p.corpus_md5, crypto.createHash('md5').update(corpusText).digest('hex'), 'corpus changed since the R reference was made');
+  assert.equal(p.corpus_md5, corpusMd5(corpusText), 'corpus changed since the R reference was made');
   assert.deepEqual(fixture.cases.map((c) => c.id), cases().map((c) => c.id));
   assert.equal(fixture.cases.length, corpus.length + Object.keys(SYNTHETIC).length);
 });

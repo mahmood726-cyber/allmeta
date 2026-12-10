@@ -71,3 +71,21 @@ test('every study with 0 events is refused with a reason and no numbers', async 
   await expect(page.locator('#gb-body tr')).toHaveCount(1);
   await expect(page.locator('#gb-body tr[data-key="random"]')).toHaveCount(0);
 });
+
+// Codex review (#872): loading a CSV (here with Windows CRLF line ends) replaces the studies, so a fitted panel must
+// clear; the new data are two studies of 72,893 / 118,417, which the panel used to refuse ("did not reach a stationary
+// point"). R: rma.glmm cannot fit them ("Cannot fit ML model"); metaprop(method = "GLMM") falls back to the common
+// effect: TE.random 0.47075295303669318 (proportion 0.6156), seTE.random 0.0042240486332238113, tau^2 = 0.
+test('a CSV upload with CRLF line ends clears the fit; two studies of 118,417 are fitted as metaprop gives them', async ({ page }) => {
+  await run(page).click();
+  await expect(page.locator('#gb-body tr')).toHaveCount(11);
+  const csv = 'events,total,label\r\n72893,118417,A\r\n72893,118417,B\r\n';
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'large.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await expect(page.locator('#src')).toHaveValue('72893, 118417, A\n72893, 118417, B');
+  await expect(page.locator('#gb-body tr')).toHaveCount(0);
+  await expect(page.locator('#gb-status')).toHaveText('Not fitted for the current input.');
+  await run(page).click();
+  await expect(page.locator('#gb-status')).toContainText('k = 2.');
+  await expect(page.locator('#gb-body tr[data-key="random"] td').first()).toHaveText('0.4708 [0.4625; 0.4790]');
+  await expect(page.locator('#gb-body tr[data-key="tau2"] td').first()).toHaveText('0.0000 ; 0.0000');
+});

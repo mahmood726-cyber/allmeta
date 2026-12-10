@@ -17,6 +17,8 @@ globalThis.AlmTail = require(path.join(root, 'shared/upper-tail.js'));
 const G = require(path.join(root, 'proportion-ma/glmm-browser.js'));
 const corpusPath = path.join(root, 'proportion-ma/validate/corpus/corpus.json');
 const corpusText = fs.readFileSync(corpusPath, 'utf8'), corpus = JSON.parse(corpusText);
+// md5 of the corpus file as committed (LF): a Windows checkout with core.autocrlf has CRLF line ends.
+export const corpusMd5 = (text) => crypto.createHash('md5').update(String(text).replace(/\r\n/g, '\n')).digest('hex');
 
 // Synthetic extremes: k = 2..3, zeros, all-events studies, tau^2 = 0, huge n, very rare events, large k, and
 // inputs without a finite MLE.
@@ -108,7 +110,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const texts = arg('from').split(',').filter(Boolean).map((f) => fs.readFileSync(f, 'utf8'));
   if (!texts.length) throw Error('usage: --print-r | --from=out.txt');
   if (!texts.every((t) => /^ALMEND\s*$/m.test(t))) throw Error('An R output is incomplete (no ALMEND line).');
-  const text = texts.join('\n'), ver = text.match(/ALMVER (\S+) (\S+) (\S+) (\S+)/);
+  const text = texts.join('\n').replace(/\r\n/g, '\n'), ver = text.match(/ALMVER (\S+) (\S+) (\S+) (\S+)/);
   const byId = new Map(cases().map((c) => [c.id, { id: c.id, R: {}, errors: {}, warnings: {} }]));
   // Configuration ids may contain spaces (they are printed unquoted): match the longest known id after the tag.
   const ids = [...byId.keys()].sort((a, b) => b.length - a.length);
@@ -123,7 +125,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
   const fixture = {
     provenance: { generator: 'hub/shared/tests/_proportion_glmm_gen.mjs', runtime: 'webR (R in WebAssembly, node)', R: ver[1], meta: ver[2], metafor: ver[3], lme4: ver[4],
-      corpus: 'proportion-ma/validate/corpus/corpus.json', corpus_md5: md5(corpusText), script_md5: md5(program()),
+      corpus: 'proportion-ma/validate/corpus/corpus.json', corpus_md5: corpusMd5(corpusText), script_md5: md5(program()),
       calls: {
         metaprop: 'meta::metaprop(x, n, method = "GLMM") -- all defaults (rma.glmm measure PLO, ML, nAGQ 7; glmer bobyqa then Nelder_Mead, tolPwrss 1e-7)',
         tight: 'metafor::rma.glmm(measure = "PLO", xi, ni, nAGQ = 7 or 1, control = list(glmerCtrl = list(optimizer = "bobyqa", tolPwrss = 1e-12, optCtrl = list(maxfun = 1e5, rhoend = 1e-10)))); tolPwrss relaxed to 1e-10, then 1e-7, only where glmer stops (recorded per case)',
