@@ -55,6 +55,12 @@ for(const c of oracle.cases){
     assert.equal(R.bc.verdict,'accept'); assert.equal(R.bc.tieWarning,true);
     const {p,bc,download}=open(c);
     assert.equal(p.ctx.__almLastM2M().refused,undefined);
+    // The default calculator must show and export finite estimates; its first row is Wan's mean for the scenario.
+    const {a:lo,q1,m,q3,b:hi}=c.fields, wan={C1:(lo+2*q1+2*m+2*q3+hi)/8,C2:(lo+2*m+hi)/4,C3:(q1+m+q3)/3}[c.scenario];
+    const est=p.ctx.__almLastM2M().estimates;
+    assert.ok(est.length>=2); assert.equal(p.document.getElementById('results-body').children.length,est.length);
+    for(const e of est) assert.ok(Number.isFinite(e.mean)&&Number.isFinite(e.sd)&&e.sd>=0,JSON.stringify(e));
+    assert.ok(Math.abs(est[0].mean-wan)<1e-12,`${c.id}: Wan mean ${est[0].mean}, formula ${wan}`);
     assert.match(p.document.getElementById('input-check').textContent,/Equal quantiles/);
     assert.equal(download,false);
     const got={mean:Number(bc.match(/Estimated mean: (\S+)/)[1]),sd:Number(bc.match(/Estimated SD: (\S+)/)[1])};
