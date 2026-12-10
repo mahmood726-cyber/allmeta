@@ -16,7 +16,7 @@
     var tol = Math.sqrt(2.220446049250313e-16);
     var y = Array.from(new Set(times.filter(Number.isFinite))).sort(function (a, b) { return a - b; });
     if (y.length < 2) return times.slice();
-    var mean = y.reduce(function (s, v) { return s + Math.abs(v); }, 0) / y.length;
+    var mean = y.reduce(function (s, v) { return s + Math.abs(v) / y.length; }, 0);   // not sum / n: the sum can overflow
     var cuts = [y[0]], tied = false;
     for (var i = 1; i < y.length; i++) {
       var dy = y[i] - y[i - 1];

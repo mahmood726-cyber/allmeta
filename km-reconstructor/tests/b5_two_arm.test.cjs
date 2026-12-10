@@ -122,3 +122,12 @@ test('Codex #762/#826/#830: complete separation with events in both arms is not 
   const o = C.cox([1, 5, 9].map(t => ({ time: t, event: 1, x: 0 })).concat([2, 6, 10].map(t => ({ time: t, event: 1, x: 1 }))));
   assert.strictEqual(o.estimable, true);
 });
+
+test('times whose sum overflows are not merged into one (Codex #762, #826)', () => {
+  const C = load().ctx.AlmKmCompare, arm = ts => ts.map(time => ({ time, event: 1 }));
+  for (const scale of [1, 1e306]) {
+    const r = C.compare(arm([30, 90].map(t => t * scale)), arm([60, 120].map(t => t * scale)));
+    const txt = JSON.stringify(r);
+    assert.ok(Math.abs(r.cox.hr - (Math.sqrt(17) - 1) / 8) < 1e-9, scale + ': ' + txt);
+  }
+});
