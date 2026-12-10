@@ -309,8 +309,13 @@
     if (!(level > 0 && level < 100)) throw Error('Confidence level must be between 0 and 100.');
     const pr = prepare(rows), sts = pr.studies, k = sts.length;
     if (k < 2) throw Error('UM.RS needs at least 2 studies after removing studies with no events, or only events, in both arms (found ' + k + ').');
-    if (sts.every((s) => s.a === 0 || s.d === 0) || sts.every((s) => s.b === 0 || s.c === 0))
-      throw Error('Complete separation: every study used has an odds ratio of 0 (or every one of infinity), so no finite estimate exists.');
+    // Separation. With fixed study intercepts every study having an odds ratio of 0 (or every one of infinity) would
+    // be enough, but UM.RS's intercepts are random: moving them far apart costs the Laplace log-determinant without
+    // bound, so the likelihood keeps a finite maximum (metafor fits A 0/20 vs 5/20, B 5/20 vs 20/20: log OR -5.36).
+    // It has none only when one fixed-effect direction alone improves every row: the treatment log OR to -/+infinity
+    // (no events, or only events, in every treatment arm), or the same with the common intercept (every control arm).
+    if (['a', 'b', 'c', 'd'].some((x) => sts.every((s) => s[x] === 0)))
+      throw Error('Complete separation: every study used has no events (or only events) in the same arm, so no finite estimate exists.');
     sts.forEach((s) => { s.sepT = s.a === 0 || s.b === 0; });
     const lor = sts.map((s) => Math.log((s.a + 0.5) * (s.d + 0.5) / ((s.b + 0.5) * (s.c + 0.5))));
     const mean = (v) => v.reduce((x, y) => x + y, 0) / v.length;
@@ -374,12 +379,14 @@
 
   // metafor call for the same rows (shown with the result, and run by "Check in R").
   function rScript(rows, page) {
+    // the confidence level the page used (metafor's level = 95 is the default; it sets ci.lb / ci.ub)
+    const lev = page && page.level != null ? Number(page.level) : 95;
     const pr = rows.map((r) => [r.events_T, r.n_T - r.events_T, r.events_C, r.n_C - r.events_C]);
     const col = (j) => 'c(' + pr.map((r) => r[j]).join(', ') + ')';
     const lines = ['library(metafor)   # needs lme4',
       'ai <- ' + col(0), 'bi <- ' + col(1), 'ci <- ' + col(2), 'di <- ' + col(3),
       '# metafor sets nAGQ to 1 (Laplace) for UM.RS and says so in a warning',
-      'res <- rma.glmm(measure = "OR", ai = ai, bi = bi, ci = ci, di = di, model = "UM.RS")',
+      'res <- rma.glmm(measure = "OR", ai = ai, bi = bi, ci = ci, di = di, level = ' + lev + ', model = "UM.RS")',
       'print(res)'];
     if (page) {
       const f = (v) => (v == null || !isFinite(v) ? 'NA' : v.toPrecision(15));
@@ -387,15 +394,16 @@
         '# finite-difference Hessian (hence the SE) can move by ~1e-2; the comparison uses a tight glmer control.',
         'tight <- NULL',
         'for (tp in c(1e-12, 1e-11, 1e-10)) if (is.null(tight) || is.na(tight$QE.LRT)) {   # until every glmer fit succeeds',
-        '  t2 <- tryCatch(rma.glmm(measure = "OR", ai = ai, bi = bi, ci = ci, di = di, model = "UM.RS",',
+        '  t2 <- tryCatch(rma.glmm(measure = "OR", ai = ai, bi = bi, ci = ci, di = di, level = ' + lev + ', model = "UM.RS",',
         '    control = list(glmerCtrl = list(optimizer = "bobyqa", tolPwrss = tp, optCtrl = list(rhoend = 1e-10, maxfun = 1e5)))), error = function(e) NULL)',
         '  if (!is.null(t2)) tight <- t2',
         '}',
         'ref <- if (is.null(tight)) res else tight',
         'page <- c(beta = ' + f(page.beta) + ', se = ' + f(page.se) + ', tau2 = ' + f(page.tau2) + ', sigma2 = ' + f(page.sigma2) +
+        ', ci.lb = ' + f(page.ci_lb) + ', ci.ub = ' + f(page.ci_ub) +
         ', ll = ' + f(page.ll) + ', QE.LRT = ' + f(page.QE_LRT) + ', QE.Wld = ' + f(page.QE_Wld) + ')',
-        'r <- c(beta = ref$beta[1], se = ref$se, tau2 = ref$tau2, sigma2 = ref$sigma2, ll = ref$fit.stats["ll", "ML"], QE.LRT = ref$QE.LRT, QE.Wld = ref$QE.Wld)',
-        'tol <- c(1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 2e-3)   # QE.Wld: glmer\'s Hessian of the saturated model is noisier',
+        'r <- c(beta = ref$beta[1], se = ref$se, tau2 = ref$tau2, sigma2 = ref$sigma2, ci.lb = ref$ci.lb, ci.ub = ref$ci.ub, ll = ref$fit.stats["ll", "ML"], QE.LRT = ref$QE.LRT, QE.Wld = ref$QE.Wld)',
+        'tol <- c(1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 1e-4, 2e-3)   # QE.Wld: glmer\'s Hessian of the saturated model is noisier',
         'print(cbind(page = page, R = r, rel.diff = (page - r) / pmax(1, abs(r))))',
         'ok <- abs(page - r) <= tol * pmax(1, abs(r)) | (is.na(page) & is.na(r))',
         'cat(if (all(ok, na.rm = TRUE)) "MATCH (|page - R| <= tol * max(1, |R|))" else paste("DIFFERS:", paste(names(r)[!ok], collapse = ", ")), "\\n")',
