@@ -7,6 +7,9 @@
  * the special case of rows of the identity).
  *
  *   Q = (Cβ̂)ᵀ (C Vᴿ Cᵀ)⁻¹ (Cβ̂),   Vᴿ = the fit's CR2 covariance.
+ * Everything is computed on an internally centred and scaled design
+ * (X* = X A, C* = C A, so Cβ and all statistics are unchanged) from the fit's
+ * weights, so an uncentred moderator (e.g. a year) does not break the test.
  *
  * HTZ (Tipton & Pustejovsky 2015, J Educ Behav Stat 40(6):604-634; Pustejovsky
  * & Tipton 2018, J Bus Econ Stat 36(4):672-683): approximate the
@@ -102,40 +105,78 @@
     var q = C.length;
     if (q > p) throw new Error("RVE Wald: more constraints than coefficients");
 
-    // ---- Q from the fit's CR2 covariance --------------------------------
-    var b = fit.beta, Cb = C.map(function (r) { return r.reduce(function (s, v, j) { return s + v * b[j]; }, 0); });
-    if (!chol(mul(C, tr(C)))) throw new Error("RVE Wald: the constraints are linearly dependent; remove a redundant row");
-    var CVC = mul(mul(C, fit.cov_robust), tr(C));
-    // Positive-definiteness checked on the correlation scale (scale-free).
-    var sd = CVC.map(function (r, i) { return Math.sqrt(r[i]); });
-    var Lc = sd.every(function (x) { return x > 0 && Number.isFinite(x); }) && chol(CVC.map(function (r, i) { return r.map(function (v, j) { return v / (sd[i] * sd[j]); }); }));
-    if (!Lc) throw new Error("RVE Wald: the CR2 covariance of the tested coefficients is singular (rank-deficient), so their joint test is not defined. This happens when the clusters carry too little independent information about these coefficients together (e.g. a moderator that varies in only one or two clusters); test fewer coefficients.");
-    Lc = chol(CVC);
-    if (!Lc) throw new Error("RVE Wald: the CR2 covariance of the tested coefficients is numerically singular");
-    var sol = cholSolve(Lc, Cb), Qstat = Cb.reduce(function (s, v, i) { return s + v * sol[i]; }, 0);
+    // ---- well-conditioned working design --------------------------------
+    // Every statistic is invariant under a reparameterisation X* = X A (A
+    // nonsingular, β = A β*, so Cβ = C* β* with C* = C A), but the raw design
+    // can be badly conditioned (an uncentred moderator such as a year, or one
+    // on a very large or small scale), which made the computation below lose
+    // all precision or fail. So the test is computed on a weighted centred and
+    // scaled design: a constant (intercept) column becomes 1, every other column
+    // (x − x̄_w)/s_w with x̄_w, s_w the CORR-weighted mean and SD (no centring
+    // without an intercept column). Only the fit's weights are used; β̂, the
+    // residuals and the CR2 covariance are recomputed on X*, which gives the
+    // fit's values in exact arithmetic (and to ~1e-14 on well-conditioned data).
+    var w = fit.weights, y = rows.map(function (r) { return r.yi; });
+    var sw = w.reduce(function (s, v) { return s + v; }, 0);
+    var c0 = -1;
+    for (var cc0 = 0; cc0 < p && c0 < 0; cc0++) { var x0 = rows[0].X[cc0]; if (x0 !== 0 && Number.isFinite(x0) && rows.every(function (r) { return r.X[cc0] === x0; })) c0 = cc0; }
+    var A = zeros(p, p), X = rows.map(function () { return new Array(p); });
+    for (var col = 0; col < p; col++) {
+      if (col === c0) {
+        var x00 = rows[0].X[c0]; A[c0][c0] += 1 / x00;
+        for (var i0 = 0; i0 < k; i0++) X[i0][col] = 1;
+        continue;
+      }
+      var mu = 0;
+      if (c0 >= 0) { for (var i1 = 0; i1 < k; i1++) mu += w[i1] * rows[i1].X[col]; mu /= sw; }
+      var ss = 0;
+      for (var i2 = 0; i2 < k; i2++) { var dv = rows[i2].X[col] - mu; ss += w[i2] * dv * dv; }
+      var sc = Math.sqrt(ss / sw);
+      if (!(sc > 0) || !Number.isFinite(sc)) throw new Error("RVE Wald: a predictor column has no variation");
+      for (var i3 = 0; i3 < k; i3++) X[i3][col] = (rows[i3].X[col] - mu) / sc;
+      A[col][col] += 1 / sc;
+      if (c0 >= 0) A[c0][col] += -mu / (sc * rows[0].X[c0]);
+    }
+    var Cs = mul(C, A);
 
-    // ---- working-model pieces -------------------------------------------
-    var w = fit.weights, X = rows.map(function (r) { return r.X; });
-    var XtWX = zeros(p, p);
-    for (var i = 0; i < k; i++) for (var a = 0; a < p; a++) for (var c = 0; c < p; c++) XtWX[a][c] += X[i][a] * w[i] * X[i][c];
+    var XtWX = zeros(p, p), XtWy = new Array(p).fill(0);
+    for (var i = 0; i < k; i++) for (var a = 0; a < p; a++) {
+      XtWy[a] += X[i][a] * w[i] * y[i];
+      for (var c = 0; c < p; c++) XtWX[a][c] += X[i][a] * w[i] * X[i][c];
+    }
     var Lx = chol(XtWX);
     if (!Lx) throw new Error("RVE Wald: XᵀWX is singular");
-    var M = cholInverse(Lx), CM = mul(C, M);
+    var M = cholInverse(Lx);
+    for (var a1 = 0; a1 < p; a1++) for (var c1 = 0; c1 < a1; c1++) { var av = (M[a1][c1] + M[c1][a1]) / 2; M[a1][c1] = M[c1][a1] = av; }
+    var bs = cholSolve(Lx, XtWy);
+    var resid = y.map(function (yi, i4) { var s = yi; for (var a4 = 0; a4 < p; a4++) s -= X[i4][a4] * bs[a4]; return s; });
+    var Cb = Cs.map(function (r) { return r.reduce(function (s, v, j) { return s + v * bs[j]; }, 0); });
+
     var groups = Object.create(null), order = [];
-    rows.forEach(function (r, i) { var g = String(r.cluster); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(i); });
+    rows.forEach(function (r, i5) { var g = String(r.cluster); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(i5); });
     if (order.length !== m) throw new Error("RVE Wald: cluster count does not match the fit");
 
-    var K = [], Omega = zeros(q, q), SPS = [];
+    // Row-normalised constraints (Q, η and F are invariant to C → L C, L nonsingular).
+    var Cn = Cs.map(function (r) { var nr = Math.sqrt(r.reduce(function (s, v) { return s + v * v; }, 0)); return r.map(function (v) { return v / nr; }); });
+    if (!Cn.every(function (r) { return r.every(Number.isFinite); }) || !chol(mul(Cn, tr(Cn))))
+      throw new Error("RVE Wald: the constraints are linearly dependent; remove a redundant row");
+    var CnM = mul(Cn, M);
+
+    // Per cluster: A_j = (I − H_jj)^{-1/2} (the fit's CR2 adjustment),
+    // S_j = C M X_jᵀ W_j A_j, K_j = S_j X_j, CR2 meat piece u_j = S_j e_j.
+    var K = [], Omega = zeros(q, q), SPS = [], CVC = zeros(q, q);
     order.forEach(function (g) {
       var idx = groups[g], kj = idx.length, wj = w[idx[0]];
-      var Xj = idx.map(function (i2) { return X[i2]; });
+      var Xj = idx.map(function (i6) { return X[i6]; });
       var ImHjj = zeros(kj, kj);
-      for (var u = 0; u < kj; u++) for (var v = 0; v < kj; v++) {
+      for (var u = 0; u < kj; u++) for (var v = 0; v <= u; v++) {
         var s = 0; for (var a2 = 0; a2 < p; a2++) for (var c2 = 0; c2 < p; c2++) s += Xj[u][a2] * M[a2][c2] * Xj[v][c2];
-        ImHjj[u][v] = (u === v ? 1 : 0) - wj * s;
+        ImHjj[u][v] = ImHjj[v][u] = (u === v ? 1 : 0) - wj * s;
       }
       var Aj = RVE._invSqrtSym(ImHjj);
-      var Sj = mul(mul(CM, tr(Xj)).map(function (r) { return r.map(function (x) { return x * wj; }); }), Aj); // q × kj
+      var Sj = mul(mul(CnM, tr(Xj)).map(function (r) { return r.map(function (x) { return x * wj; }); }), Aj); // q × kj
+      var uj = Sj.map(function (r) { return r.reduce(function (s9, v9, t9) { return s9 + v9 * resid[idx[t9]]; }, 0); });
+      for (var s0 = 0; s0 < q; s0++) for (var t0 = 0; t0 < q; t0++) CVC[s0][t0] += uj[s0] * uj[t0];
       var Kj = mul(Sj, Xj); // q × p
       var SPSj = zeros(q, q); // S_j Φ_j S_jᵀ, Φ_j = I / w_j
       for (var s1 = 0; s1 < q; s1++) for (var t1 = 0; t1 < q; t1++) { var z = 0; for (var u2 = 0; u2 < kj; u2++) z += Sj[s1][u2] * Sj[t1][u2]; SPSj[s1][t1] = z / wj; }
@@ -144,24 +185,34 @@
       var KMKj = mul(mul(Kj, M), tr(Kj));
       for (var s3 = 0; s3 < q; s3++) for (var t3 = 0; t3 < q; t3++) Omega[s3][t3] += SPSj[s3][t3] - KMKj[s3][t3];
     });
-    for (var s5 = 0; s5 < q; s5++) for (var t5 = 0; t5 < s5; t5++) { var avg = (Omega[s5][t5] + Omega[t5][s5]) / 2; Omega[s5][t5] = Omega[t5][s5] = avg; }
+    function symmetrise(S) { for (var a8 = 0; a8 < q; a8++) for (var c8 = 0; c8 < a8; c8++) { var m8 = (S[a8][c8] + S[c8][a8]) / 2; S[a8][c8] = S[c8][a8] = m8; } }
+    symmetrise(Omega); symmetrise(CVC);
+
+    // ---- Q = (Cβ̂)ᵀ (C Vᴿ Cᵀ)⁻¹ (Cβ̂) -------------------------------------
+    var Cbn = Cn.map(function (r) { return r.reduce(function (s, v, j) { return s + v * bs[j]; }, 0); });
+    // Positive-definiteness checked on the correlation scale (scale-free).
+    var sd = CVC.map(function (r, i7) { return Math.sqrt(r[i7]); });
+    var Lc = sd.every(function (x) { return x > 0 && Number.isFinite(x); }) && chol(CVC.map(function (r, i8) { return r.map(function (v, j) { return v / (sd[i8] * sd[j]); }); }));
+    if (!Lc) throw new Error("RVE Wald: the CR2 covariance of the tested coefficients is singular (rank-deficient), so their joint test is not defined. This happens when the clusters carry too little independent information about these coefficients together (e.g. a moderator that varies in only one or two clusters); test fewer coefficients.");
+    var zc = cholSolve(Lc, Cbn.map(function (v, i9) { return v / sd[i9]; }));
+    var Qstat = Cbn.reduce(function (s, v, i10) { return s + v / sd[i10] * zc[i10]; }, 0);
 
     // Ω^{-1/2} (symmetric); Ω is positive definite whenever C Vᴿ Cᵀ is.
     var eig = RVE._symEig(Omega), vals = eig.values, V = eig.vectors;
     var maxv = Math.max.apply(null, vals.map(Math.abs));
-    if (vals.some(function (l) { return !(l > 1e-12 * maxv); })) throw new Error("RVE Wald: the working-model covariance of Cβ̂ is singular");
+    if (!(maxv > 0) || vals.some(function (l) { return !(l > 1e-12 * maxv); })) throw new Error("RVE Wald: the working-model covariance of Cβ̂ is singular");
     var On = zeros(q, q);
     for (var a6 = 0; a6 < q; a6++) for (var c6 = 0; c6 < q; c6++) { var z6 = 0; for (var e6 = 0; e6 < q; e6++) z6 += V[a6][e6] * V[c6][e6] / Math.sqrt(vals[e6]); On[a6][c6] = z6; }
 
-    // Standardised pieces: B_jh = δ_jh P_j − R_j R_hᵀ with P_j = On S_jΦ_jS_jᵀ On
-    // and R_j = On K_j Lm, where M = Lm Lmᵀ (Lm = chol(M)).
-    var Lm = chol(M);
+    // Standardised pieces: B_jh = δ_jh P_j − R_j M R_hᵀ with P_j = On S_jΦ_jS_jᵀ On
+    // and R_j = On K_j.
     var P = SPS.map(function (x) { return mul(mul(On, x), On); });
-    var R = K.map(function (Kj) { return mul(mul(On, Kj), Lm); });
+    var R = K.map(function (Kj) { return mul(On, Kj); });
+    var RM = R.map(function (Rj) { return mul(Rj, M); });
     var Rt = R.map(tr);
     var total = 0;
     for (var j = 0; j < m; j++) for (var h = 0; h < m; h++) {
-      var B = mul(R[j], Rt[h]);
+      var B = mul(RM[j], Rt[h]);
       for (var s7 = 0; s7 < q; s7++) for (var t7 = 0; t7 < q; t7++) B[s7][t7] = (j === h ? P[j][s7][t7] : 0) - B[s7][t7];
       for (var s8 = 0; s8 < q; s8++) for (var t8 = 0; t8 < q; t8++) total += B[s8][s8] * B[t8][t8] + B[s8][t8] * B[t8][s8];
     }
