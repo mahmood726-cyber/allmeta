@@ -172,7 +172,7 @@
       $("per-study").querySelector("tbody").innerHTML = r.studies.map(function (s) {
         var src = s.nbSource === "ci" ? "reported NB CI" : s.nbSource === "phi" ? "phi" : "Poisson only";
         return "<tr><td>" + esc(s.label) + (s.corrected ? " (+0.5)" : "") + "</td><td>" + fmt(s.rateT, 4) + "</td><td>" + fmt(s.rateC, 4) +
-          "</td><td>" + rr(s.y) + "</td><td>" + fmt(Math.sqrt(s.vP), 4) + "</td><td>" + fmt(Math.sqrt(s.vNB), 4) + "</td><td>" + src + "</td></tr>";
+          "</td><td>" + rr(s.y) + (s.nbSource === "ci" ? " from counts; " + rr(s.yNB) + " reported (used in the overdispersion-corrected row)" : "") + "</td><td>" + fmt(Math.sqrt(s.vP), 4) + "</td><td>" + fmt(Math.sqrt(s.vNB), 4) + "</td><td>" + src + "</td></tr>";
       }).join("");
       st.dataset.state = "done";
       st.textContent = "Done: " + r.k + " of " + r.k_entered + " studies used.";

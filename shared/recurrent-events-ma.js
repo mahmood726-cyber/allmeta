@@ -233,6 +233,21 @@
     if (!conv) return { ll: NaN, d1: NaN, d2: NaN, unconverged: true };
     var pm = plogis(mu + tau * z + off), s = 1 / Math.sqrt(tau * tau * m * pm * (1 - pm) + 1);
     var lv = new Array(GH_N), sc = new Array(GH_N), info = new Array(GH_N), mx = -Infinity;
+    if (tau > 0.7) {
+      // For a large tau a study with all or none of its events in one arm has an integrand far from normal, and
+      // Gauss-Hermite nodes misjudge it. The log integrand is concave: cover it to exp(-40) below its mode and use the
+      // trapezoid rule, which converges exponentially for a smooth function that vanishes at both ends.
+      var g = function (zz) { return ldbinomLogit(x, m, mu + tau * zz + off) - 0.5 * zz * zz; }, g0 = g(z), ends = [-1, 1].map(function (dir) {
+        var w = s; while (g(z + dir * w) > g0 - 40) w *= 1.5;
+        return z + dir * w;
+      });
+      var NT = 400, ht = (ends[1] - ends[0]) / NT, A0 = 0, A1 = 0, A2 = 0, AI = 0;
+      for (var q = 0; q <= NT; q++) {
+        var zq = ends[0] + q * ht, pq = plogis(mu + tau * zq + off), wq = Math.exp(g(zq) - g0), u = x - m * pq;
+        A0 += wq; A1 += wq * u; A2 += wq * u * u; AI += wq * m * pq * (1 - pq);
+      }
+      return { ll: g0 + Math.log(A0 * ht) - 0.5 * Math.log(2 * Math.PI), d1: A1 / A0, d2: -AI / A0 + (A2 / A0 - (A1 / A0) * (A1 / A0)) };
+    }
     for (var i = 0; i < GH_N; i++) {
       var zi = z + Math.SQRT2 * s * GH.x[i], e = mu + tau * zi + off, p = plogis(e);
       lv[i] = Math.log(GH.w[i]) + GH.x[i] * GH.x[i] + ldbinomLogit(x, m, e) - 0.5 * zi * zi;
@@ -286,7 +301,17 @@
     var prof = [{ tau: 0, mu: p0.mu, ll: p0.ll }];
     grid.forEach(function (tau) { var p = profileMu(d, tau, prev); prev = p.mu; prof.push({ tau: tau, mu: p.mu, ll: p.ll }); if (p.ll > best.ll) best = { tau: tau, mu: p.mu, ll: p.ll }; });
     if (prof.some(function (q) { return !isFinite(q.ll); })) return { ok: false, dropped00: dropped, error: "the one-stage likelihood could not be evaluated reliably (the quadrature mode search did not converge); no one-stage estimate is reported" };
-    if (best.tau >= TMAX - 1e-9) return { ok: false, dropped00: dropped, error: "the between-study SD is not identified (the likelihood still rises at tau = " + TMAX + ")" };
+    // The likelihood can still be rising at TMAX without tau being unidentified: go on, in steps of 2%.
+    if (best.tau >= TMAX - 1e-9) {
+      TMAX = 30; STEP = 0.02 * TMAX;
+      for (var t2 = best.tau * 1.02; t2 < TMAX * 1.02; t2 *= 1.02) {
+        var pw = profileMu(d, Math.min(t2, TMAX), prev); prev = pw.mu;
+        if (!isFinite(pw.ll)) return { ok: false, dropped00: dropped, error: "the one-stage likelihood could not be evaluated reliably; no one-stage estimate is reported" };
+        prof.push({ tau: Math.min(t2, TMAX), mu: pw.mu, ll: pw.ll });
+        if (pw.ll > best.ll) best = { tau: Math.min(t2, TMAX), mu: pw.mu, ll: pw.ll };
+      }
+    }
+    if (best.tau >= TMAX - 1e-9) return { ok: false, dropped00: dropped, error: "no finite maximum was found for the between-study SD (the likelihood still rises at tau = " + TMAX + ", where the search stops)" };
     {                                 // golden section on [tau - STEP, tau + STEP], also next to 0 when 0 wins the
                                       // coarse grid: a maximum inside (0, STEP) is otherwise missed (Codex #795)
       var a = Math.max(0, best.tau - STEP), b = best.tau + STEP, gr = (Math.sqrt(5) - 1) / 2, mguess = best.mu;

@@ -65,3 +65,28 @@ test("a first row of NA values is data (refused), not a header", () => {
   assert.equal(r.errors.length, 1);
   assert.match(r.errors[0], /line 1/);
 });
+
+// Second Codex review of #795
+test("a between-study SD above 6 is estimated, not called unidentified (direct integration: tau 11.2602, ll -8.81346)", () => {
+  const r = E.fitCMEL([[0, 100], [100, 0], [50, 50]].map(([eT, eC], i) => ({ label: "s" + i, eT, tT: 100, nT: null, eC, tC: 100, nC: null })));
+  assert.ok(r.ok, r.error);
+  // independent check of the log-likelihood at the reported estimate: trapezoid integration of binomial x normal
+  const lf = (n) => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
+  const ll = (mu, tau) => [[0, 100], [100, 100], [50, 100]].reduce((a, [x, m]) => {
+    let S = 0; const N = 40000, L = 9, h = 2 * L / N;
+    for (let i = 0; i <= N; i++) { const z = -L + i * h, e = mu + tau * z, lp = -Math.log1p(Math.exp(-Math.abs(e))) + Math.min(e, 0), lq = lp - e;
+      S += Math.exp(x * lp + (m - x) * lq + lf(m) - lf(x) - lf(m - x) - z * z / 2); }
+    return a + Math.log(S * h / Math.sqrt(2 * Math.PI)); }, 0);
+  const tau = Math.sqrt(r.tau2), got = ll(r.mu, tau);
+  assert.ok(Math.abs(tau - 11.2602) < 0.02, "tau " + tau); assert.ok(Math.abs(r.mu) < 1e-3, "mu " + r.mu);
+  assert.ok(Math.abs(r.loglik - got) < 1e-3, `ll ${r.loglik} vs ${got}`);
+  assert.ok(got >= ll(0, 10.5) && got >= ll(0, 12), "not a maximum");
+});
+
+test("a reported NB rate ratio is shown beside its SE, not only the ratio from the counts", () => {
+  const p = loadPage();
+  p.el("src").value = "A,10,100,50,20,100,50,,2,1,4\nB,10,100,50,20,100,50,,2,1,4";
+  p.fire("btn-run", "click");
+  const s = p.el("per-study").querySelector("tbody").innerHTML;
+  assert.match(s, /0\.500 from counts; 2\.000 reported/);
+});
