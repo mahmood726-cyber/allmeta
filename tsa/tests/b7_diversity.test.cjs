@@ -34,8 +34,26 @@ test('D below 1 (e.g. D^2 = 0.30 typed as D) is refused with a message, not used
   const one = await ris('1');
   const bad = await ris('0.30');
   assert.ok(one.st && one.st.page.ris > 0, 'baseline RIS');
-  assert.ok(!(bad.st && bad.st.page.ris === one.st.page.ris), `D = 0.30 gave the unadjusted RIS ${one.st.page.ris} silently`);
+  assert.equal(bad.st, null, 'D = 0.30 still gave an analysis');
   assert.match(bad.notes, /[Dd]iversity/, bad.notes);
+});
+// Codex review of #849: a malformed D in an imported state reached a number input, which emptied it, and an empty D
+// means "no adjustment"; and a refusal must leave no analysis at all, in either RIS mode.
+test('a malformed D, typed or imported, leaves no analysis', {skip: !chromium && 'playwright not found'}, async () => {
+  for (const mode of ['auto', 'manual']) for (const D of ['0,30', 'NA', '0.30']) {
+    const p = await browser.newPage();
+    await p.goto(base); await p.waitForFunction(() => typeof window.__almTsaRState === 'function');
+    const good = {data: 'A, -0.2, 0.1\nB, -0.3, 0.1', risMode: mode, delta: '0.2', alpha: '0.05', power: '0.8', risManual: '200', diversity: D, title: ''};
+    const input = p.locator('input[type=file]').first();
+    await input.setInputFiles({name: 's.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(good))});
+    await p.waitForFunction(() => document.getElementById('f-data').value.startsWith('A, -0.2'));
+    const o = await p.evaluate(() => ({ st: window.__almTsaRState(), svg: document.getElementById('svg-host').textContent,
+      stats: document.getElementById('stats-wrap').textContent, notes: document.getElementById('warn-banner').textContent }));
+    await p.close();
+    assert.equal(o.st, null, mode + ' ' + D);
+    assert.doesNotMatch(o.stats, /RIS|Cumulative Z|boundary/, mode + ' ' + D);
+    assert.match(o.svg, /valid RIS setup/); assert.match(o.notes, /[Dd]iversity/);
+  }
 });
 test('a valid D still multiplies the RIS', {skip: !chromium && 'playwright not found'}, async () => {
   const one = await ris('1'), d = await ris('1.43');

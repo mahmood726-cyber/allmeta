@@ -132,7 +132,7 @@
         </label>
         <label>
           <span class="lbl">Diversity adjustment D (≥1, from random-effects)</span>
-          <input type="number" id="f-diversity" step="0.01" min="1" value="1.00" aria-label="Diversity adjustment D (≥1, from random-effects)">
+          <input type="text" inputmode="decimal" id="f-diversity" value="1.00" aria-label="Diversity adjustment D (≥1, from random-effects)">
           <span class="hint">RIS is multiplied by D = 1/(1 − D²), e.g. 1.43 for D² = 30%. Use 1.0 for fixed-effect plan.</span>
         </label>
       </fieldset>
@@ -192,7 +192,7 @@
     const statsWrap = document.getElementById("stats-wrap");
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
-    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k] == null ? "" : String(s[k]); } }
 
     function parseStudies(text) {
       const studies=[], warnings=[];
