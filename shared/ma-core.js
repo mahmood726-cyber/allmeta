@@ -47,9 +47,20 @@
   function tau2PM(yi, vi) {
     var k = yi.length, df = k - 1; if (df < 1) return 0;
     if (_wsums(yi, vi, 0).Q <= df) return 0;
+    // Bracket by doubling until Q(hi) <= df. No absolute cap: the former `hi > 1e9` break returned
+    // 2^30 for every PM tau2 above it (e.g. raw-scale outcomes). Bisection then runs until the
+    // interval stops shrinking in floating point (a relative criterion), not a fixed step count;
+    // for any bracket the old 200 steps already reached, the result is bit-for-bit the same.
     var lo = 0, hi = 1, guard = 0;
-    while (_wsums(yi, vi, hi).Q > df && guard++ < 200) { hi *= 2; if (hi > 1e9) break; }
-    for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (_wsums(yi, vi, m).Q > df) lo = m; else hi = m; }
+    while (_wsums(yi, vi, hi).Q > df) {
+      hi *= 2;
+      if (++guard > 1100 || !isFinite(hi)) throw new RangeError("Paule-Mandel tau2 could not be bracketed");
+    }
+    for (var i = 0; i < 2300; i++) {
+      var m = (lo + hi) / 2;
+      if (m <= lo || m >= hi) break;
+      if (_wsums(yi, vi, m).Q > df) lo = m; else hi = m;
+    }
     return (lo + hi) / 2;
   }
 
@@ -405,16 +416,25 @@
     opts = opts || {};
     var method = opts.method || "PM";
     var k = yi.length, df = k - 1, level = opts.level || 0.95, alpha = 1 - level;
-    var t2 = (typeof opts.tau2 === "number" && opts.tau2 >= 0) ? opts.tau2
-           : (method === "FE" ? 0 : (_T[method] || tau2PM)(yi, vi));
+    // Q and I2 use fixed-effect weights even for a random-effects fit or a
+    // tau2 override. Check their squared reductions before any estimator runs.
+    var sw0 = 0, sw0sq = 0;
+    for (var a = 0; a < k; a++) { var w0 = 1 / vi[a]; sw0 += w0; sw0sq += w0 * w0; }
+    if (!isFinite(sw0 * sw0) || !isFinite(sw0sq)) {
+      var rangeError = new RangeError("Inverse-variance weights exceed the supported numerical range");
+      rangeError.code = "ERR_MA_WEIGHT_RANGE";
+      throw rangeError;
+    }
+    // 2026-11-05: FE fixes heterogeneity at zero even if the caller supplies a tau2 override.
+    var t2 = method === "FE" ? 0
+           : (typeof opts.tau2 === "number" && opts.tau2 >= 0) ? opts.tau2
+           : (_T[method] || tau2PM)(yi, vi);
     var ws = _wsums(yi, vi, t2), mu = ws.mu, sw = ws.sw;
     var se = Math.sqrt(1 / sw);
     var fe = _wsums(yi, vi, 0), Q = fe.Q;
     // I² uses the τ²-based form (metafor's rma default): 100·τ²/(τ²+s²), where s² is
     // the Higgins-Thompson typical within-study variance. For DL this equals the
     // Q-based (Q−df)/Q; for PM/REML it is method-specific (as metafor reports).
-    var sw0 = 0, sw0sq = 0;
-    for (var a = 0; a < k; a++) { var w0 = 1 / vi[a]; sw0 += w0; sw0sq += w0 * w0; }
     var s2 = (k - 1) * sw0 / (sw0 * sw0 - sw0sq);
     var I2 = (df > 0 && (t2 + s2) > 0) ? 100 * t2 / (t2 + s2) : 0;
     // FE fixes tau2 at zero; heterogeneity remains the Q-based diagnostic.
