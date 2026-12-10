@@ -6,8 +6,12 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('#body tr').first()).toBeVisible();
 });
 
+// The page's autosave module stamps data-autosave-index on the main table's inputs whenever it rescans;
+// that bookkeeping attribute is not a change to the table, so it is left out of the comparison.
+const mainHtml = async (page) => (await page.locator('#body').innerHTML()).replace(/ data-autosave-index="\d+"/g, '');
+
 test('keyboard user gets influence() for the chosen estimator, matching the module; main table unchanged', async ({ page }) => {
-  const mainBefore = await page.locator('#body').innerHTML();
+  const mainBefore = await mainHtml(page);
   await expect(page.locator('#infest-body tr')).toHaveCount(0);
   await expect(page.locator('#infest-csv')).toBeDisabled();
   await page.selectOption('#infest-method', 'DL');
@@ -20,7 +24,7 @@ test('keyboard user gets influence() for the chosen estimator, matching the modu
   expect(shown).toEqual(expected);
   await expect(page.locator('#infest-r')).toContainText('method = "DL"');
   await expect(page.locator('#infest-full')).toContainText('DerSimonian');
-  expect(await page.locator('#body').innerHTML()).toBe(mainBefore);
+  expect(await mainHtml(page)).toBe(mainBefore);
   await expect(page.locator('#infest-csv')).toBeEnabled();
 });
 
