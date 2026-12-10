@@ -238,3 +238,21 @@ def test_phase_counts_classify_each_phase(tmp_path):
     c, reasons = R.phase_counts(f)
     assert c == {"skipped": 3, "passed": 1, "xfailed": 1, "error": 1}
     assert len(reasons) == 3
+
+
+# Codex review of #833: a test that skips in setup can skip again in another fixture's teardown; pytest counts both.
+def test_a_teardown_skip_after_a_setup_skip_is_counted(tmp_path):
+    import json
+    reps = [("a", "setup", "skipped"), ("a", "teardown", "skipped")]
+    f = tmp_path / "p.jsonl"
+    f.write_text("".join(json.dumps({"id": i, "when": w, "outcome": o, "xfail": False, "msg": "m"}) + "\n" for i, w, o in reps))
+    assert R.phase_counts(f)[0] == {"skipped": 2}
+
+
+# Codex review of #833: *_test.py files were listed here, but the root pytest.ini (python_files = test_*.py) hid them.
+def test_a_suffix_test_file_really_runs(fake_repo):
+    (fake_repo / "pytest.ini").write_text("[pytest]\npython_files = test_*.py\n")
+    (fake_repo / "ok" / "tests" / "regression_test.py").write_text("def test_r():\n    assert False\n")
+    rc, out = run(fake_repo, "--max-all-skipped", "1")
+    line = [l for l in out.splitlines() if "ok/tests" in l and "rc=" in l][0]
+    assert rc == 1 and line.startswith("FAIL"), out

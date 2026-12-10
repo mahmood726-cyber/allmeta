@@ -189,6 +189,8 @@ def phase_counts(path) -> tuple[dict[str, int], list[str]]:
         if call is None:
             if setup and setup["outcome"] == "skipped":
                 add("skipped", node, setup["msg"])        # skip or xfail before the body: it never ran
+                if teardown and teardown["outcome"] == "skipped":
+                    add("skipped", node, teardown["msg"])  # a fixture set up before the skip can skip again on the way out
             continue
         if call["outcome"] == "failed":
             add("failed")
@@ -438,6 +440,9 @@ def main() -> int:
         (tmp / "rpf_phases.py").write_text(PHASE_PLUGIN, encoding="utf-8")
         cmd = [sys.executable, "-m", "pytest", r, "-q", "-rs", "-p", "no:cacheprovider", "-p", "rpf_phases",
                f"--junitxml={junit}"]
+        # Collect what test_files() lists: the root pytest.ini names only test_*.py (for scripts in app roots), so a
+        # *_test.py inside a tests folder was discovered here and then silently not run.
+        cmd += ["-o", "python_files=test_*.py *_test.py"]
         for i in ignores:
             cmd += ["--ignore", i]
         if deselects:
