@@ -872,9 +872,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      // The module's default fields, minus the opt-in estimators panel (#alm-gosh-est): the saved draft stays what it was.
+      // The module's default fields, minus any opt-in panel marked data-alm-noautosave: the saved draft stays what it was.
       AlmAutosave.install({ appKey: 'gosh', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-gosh-est *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -902,7 +902,7 @@
 <section id="alm-parity-p34" aria-label="Optional GOSH axis labels"></section><script src="parity-p34.js"></script>
 <!-- P34 optional workspace end -->
 <!-- B1 estimators optional workspace begin -->
-<section id="alm-gosh-est" aria-labelledby="gest-title"></section><script src="../shared/ma-core.js"></script><script src="estimators.js"></script><script src="estimators-ui.js"></script>
+<section id="alm-gosh-est" data-alm-noautosave aria-labelledby="gest-title"></section><script src="../shared/ma-core.js"></script><script src="estimators.js"></script><script src="estimators-ui.js"></script>
 <!-- B1 estimators optional workspace end -->
 <div id="alm-parity-p30" role="region" aria-label="Optional metafor-distribution sampling"></div><script src="parity-p30.js"></script>
 </body>
