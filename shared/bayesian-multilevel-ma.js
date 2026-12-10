@@ -97,9 +97,15 @@
     return p.scale * STATS.qt(0.75, p.df);
   }
 
+  function clusterId(c) { return String(c).replace(/\uFEFF/g, "").trim(); }
+  // One normalised copy of the rows for the Bayesian fit, the REML panel and the R script.
+  function normRows(rows) { return rows.map(function (r) { return { cluster: clusterId(r.cluster), y: +r.y, v: +r.v }; }); }
+  // A number, or text holding one; null, "", true and the like are missing, not 0 or 1.
+  function isNumeric(x) { return typeof x === "number" ? isFinite(x) : typeof x === "string" && x.trim() !== "" && isFinite(Number(x)); }
+
   function groupRows(rows) {
     var map = Object.create(null), order = [];   // cluster names such as "constructor" are ordinary keys (Codex #796)
-    rows.forEach(function (r) { var c = String(r.cluster).replace(/\uFEFF/g, "").trim(); if (!map[c]) { map[c] = []; order.push(c); } map[c].push(r); });
+    rows.forEach(function (r) { var c = clusterId(r.cluster); if (!map[c]) { map[c] = []; order.push(c); } map[c].push(r); });
     return { names: order, groups: order.map(function (c) { return map[c]; }) };
   }
 
@@ -142,9 +148,19 @@
     return { evalAt: evalAt, nC: nC };
   }
 
+  // Posterior tail of an SD: p(s | y) ~ s^-T. The likelihood falls as s^-n (n clusters for the between SD, effects for
+  // the within SD), one power slower under a flat prior for mu, and the prior adds its own tail. E[s^2] exists only
+  // for T > 3; a little above 3 it exists but no quadrature reaches it reliably.
+  var HEAVY = 3.5;
+  function tailPower(prior, n, muPrior) {
+    var t = prior.type === "halfnormal" ? Infinity : prior.type === "halfcauchy" ? 2 : prior.type === "invgamma" ? 2 * prior.shape + 1 : prior.df + 1;
+    return n - (muPrior.type === "flat" ? 1 : 0) + t;
+  }
+
   // ---------- adaptive 2-D cubature over (u_b, u_w) in [0,1)^2 ----------
   function integrate(model, sbPrior, swPrior, cb, cw, opts) {
     var tol = opts.tol ?? 1e-10, maxCells = opts.maxCells ?? 3000;
+    var NF = 7, use2 = opts._secondMoments || [true, true, true];     // functions integrated: 1, sb, sw, m, sb^2, sw^2, m^2 + 1/P
     var L0 = -Infinity, evals = 0;
     function logInteg(ub, uw) {
       var sb = cb * ub / (1 - ub), sw = cw * uw / (1 - uw);
@@ -162,11 +178,11 @@
     }
     // statistics of a cell relative to L0: K-rule, G-rule and the two mixed rules for the functions 1, sb, sw, m
     function stats(cl) {
-      var KK = [0, 0, 0, 0], GG = [0, 0, 0, 0], KG = [0, 0, 0, 0], GKr = [0, 0, 0, 0], hb = (cl.b1 - cl.b0) / 2, hw = (cl.w1 - cl.w0) / 2;
+      var zero = function () { return new Array(NF).fill(0); }, KK = zero(), GG = zero(), KG = zero(), GKr = zero(), hb = (cl.b1 - cl.b0) / 2, hw = (cl.w1 - cl.w0) / 2;
       cl.nodes.forEach(function (nd) {
-        var f = Math.exp(nd.lf - L0), g = [f, f * nd.sb, f * nd.sw, f * nd.m];
+        var f = Math.exp(nd.lf - L0), g = [f, f * nd.sb, f * nd.sw, f * nd.m, use2[0] ? f * nd.sb * nd.sb : 0, use2[1] ? f * nd.sw * nd.sw : 0, use2[2] ? f * (nd.m * nd.m + 1 / nd.P) : 0];
         var wkk = GWK[nd.i] * GWK[nd.j], wgg = GWG[nd.i] * GWG[nd.j], wkg = GWK[nd.i] * GWG[nd.j], wgk = GWG[nd.i] * GWK[nd.j];
-        for (var t = 0; t < 4; t++) { KK[t] += wkk * g[t]; GG[t] += wgg * g[t]; KG[t] += wkg * g[t]; GKr[t] += wgk * g[t]; }
+        for (var t = 0; t < NF; t++) { KK[t] += wkk * g[t]; GG[t] += wgg * g[t]; KG[t] += wkg * g[t]; GKr[t] += wgk * g[t]; }
       });
       var a = hb * hw;
       cl.K = KK.map(function (x) { return x * a; }); cl.G = GG.map(function (x) { return x * a; });
@@ -174,7 +190,7 @@
     }
     function cellErr(cl, sc) {
       var e = 0, eb = 0, ew = 0;
-      for (var t = 0; t < 4; t++) {
+      for (var t = 0; t < NF; t++) {
         e = Math.max(e, Math.abs(cl.K[t] - cl.G[t]) / sc[t]);
         eb = Math.max(eb, Math.abs(cl.K[t] - cl.GK[t]) / sc[t]); // error from the b direction
         ew = Math.max(ew, Math.abs(cl.K[t] - cl.KG[t]) / sc[t]);
@@ -187,10 +203,12 @@
     rescale();
     var iter = 0, sc, total, errTot;
     for (;;) {
-      total = [0, 0, 0, 0]; cells.forEach(function (cl) { for (var t = 0; t < 4; t++) total[t] += cl.K[t]; });
+      total = new Array(NF).fill(0); cells.forEach(function (cl) { for (var t = 0; t < NF; t++) total[t] += cl.K[t]; });
       // error scales: mass for f; mass x a posterior scale for sb, sw, m
       var Z = total[0], mb = Math.abs(total[1] / Z), mw = Math.abs(total[2] / Z), mm = Math.abs(total[3] / Z);
       sc = [Z, Z * Math.max(mb, 1e-3 * cb), Z * Math.max(mw, 1e-3 * cw), Z * Math.max(mm, 1e-3, 0.1 * (mb + mw))];
+      // second moments: a looser scale (1e-3 of it counts as the error), they are only used for the reported SDs
+      for (var t2 = 4; t2 < NF; t2++) sc.push(1e3 * Math.max(total[t2], 1e-6 * Z));
       errTot = 0; cells.forEach(function (cl) { cellErr(cl, sc); errTot += cl.err; });
       if (errTot <= tol || cells.length >= maxCells) break;
       // split the worst cell
@@ -272,9 +290,9 @@
     if (!Array.isArray(rows)) return "rows must be an array";
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
-      if (r.cluster === undefined || r.cluster === null || String(r.cluster).trim() === "") return "row " + (i + 1) + ": missing cluster id";
-      if (!isFinite(+r.y)) return "row " + (i + 1) + ": effect size is not a finite number";
-      if (!(+r.v > 0) || !isFinite(+r.v)) return "row " + (i + 1) + ": sampling variance must be positive and finite";
+      if (r.cluster === undefined || r.cluster === null || clusterId(r.cluster) === "") return "row " + (i + 1) + ": missing cluster id";
+      if (!isNumeric(r.y)) return "row " + (i + 1) + ": effect size is not a finite number";
+      if (!isNumeric(r.v) || !(+r.v > 0)) return "row " + (i + 1) + ": sampling variance must be positive and finite";
     }
     var mp = opts.muPrior;
     if (!mp || (mp.type !== "normal" && mp.type !== "flat")) return "mu prior type must be normal or flat";
@@ -286,6 +304,7 @@
     opts = Object.assign({}, DEFAULTS, opts || {});
     var bad = validate(rows, opts);
     if (bad) return { ok: false, reason: bad };
+    rows = normRows(rows);
     var k = rows.length;
     if (k < 3) return { ok: false, reason: "Need at least 3 effect estimates (k = " + k + "): the two variance components cannot be estimated." };
     var G = groupRows(rows), nC = G.groups.length, sizes = G.groups.map(function (g) { return g.length; });
@@ -304,7 +323,12 @@
       if (lp > best.lp) best = { lp: lp, sb: sb, sw: sw };
     }
     var cb = Math.max(best.sb, 0.1 * sdPriorMedian(opts.sbPrior)), cw = Math.max(best.sw, 0.1 * sdPriorMedian(opts.swPrior));
-    var Q = integrate(model, opts.sbPrior, opts.swPrior, cb, cw, opts);
+    var heavyB = !(tailPower(opts.sbPrior, nC, opts.muPrior) >= HEAVY), heavyW = !(tailPower(opts.swPrior, k, opts.muPrior) >= HEAVY);
+    var heavyMu = opts.muPrior.type === "flat" && (heavyB || heavyW);      // Var(mu | sb, sw) grows with sb^2, sw^2
+    [["between-cluster SD and its variance", heavyB], ["within-cluster SD and its variance", heavyW], ["overall mean", heavyMu]].forEach(function (x) {
+      if (x[1]) warnings.push("The posterior SD of the " + x[0] + " is not reported: with these priors and so few " + (x[0].charAt(0) === "w" ? "effects" : "clusters") + " the posterior tail is too heavy for it to exist, or to be computed reliably. The median and the interval are unaffected.");
+    });
+    var Q = integrate(model, opts.sbPrior, opts.swPrior, cb, cw, Object.assign({}, opts, { _secondMoments: [!heavyB, !heavyW, !heavyMu] }));
     if (!(Q.Z > 0) || !isFinite(Q.Z)) return { ok: false, reason: "Posterior could not be normalised (numerical failure)." };
 
     // flatten nodes with normalised weights; drop negligible ones
@@ -318,12 +342,12 @@
 
     var muMean = wmean(M), muVar = wmean(M.map(function (m, i) { return SDm[i] * SDm[i] + (m - muMean) * (m - muMean); }));
     var level = opts.level ?? 0.95, pl = (1 - level) / 2, ph = 1 - pl;
-    var mu = { mean: muMean, sd: Math.sqrt(muVar), lo: mixQuantile(W, M, SDm, pl), median: mixQuantile(W, M, SDm, 0.5), hi: mixQuantile(W, M, SDm, ph), prPositive: 1 - mixCdf(W, M, SDm, 0) };
-    function sdSummary(dim, X) {
+    var mu = { mean: muMean, sd: heavyMu ? null : Math.sqrt(muVar), lo: mixQuantile(W, M, SDm, pl), median: mixQuantile(W, M, SDm, 0.5), hi: mixQuantile(W, M, SDm, ph), prPositive: 1 - mixCdf(W, M, SDm, 0) };
+    function sdSummary(dim, X, heavy) {
       var mean = wmean(X), m2 = wmean(X.map(function (x) { return x * x; }));
-      return { mean: mean, sd: Math.sqrt(Math.max(m2 - mean * mean, 0)), lo: sdQuantile(Q, dim, pl), median: sdQuantile(Q, dim, 0.5), hi: sdQuantile(Q, dim, ph), varianceMean: m2 };
+      return { mean: mean, sd: heavy ? null : Math.sqrt(Math.max(m2 - mean * mean, 0)), lo: sdQuantile(Q, dim, pl), median: sdQuantile(Q, dim, 0.5), hi: sdQuantile(Q, dim, ph), varianceMean: heavy ? null : m2 };
     }
-    var sbS = sdSummary("b", SB), swS = sdSummary("w", SW);
+    var sbS = sdSummary("b", SB, heavyB), swS = sdSummary("w", SW, heavyW);
     var vt = typicalV(rows.map(function (r) { return +r.v; }));
     var ICC = SB.map(function (b, i) { var w2 = SW[i] * SW[i]; return b * b / (b * b + w2); });
     var I2b = SB.map(function (b, i) { return b * b / (b * b + SW[i] * SW[i] + vt); });
@@ -334,7 +358,7 @@
     var sdNew = SDm.map(function (s, i) { return Math.sqrt(s * s + SB[i] * SB[i] + SW[i] * SW[i]); });
     var newCluster = { mean: muMean, lo: mixQuantile(W, M, sdNew, pl), hi: mixQuantile(W, M, sdNew, ph) };
     // new effect in an existing cluster c: mu + u_c | y, s is normal with mean (s2b*Sy_c + m)/denom_c
-    var cIdx = opts.existingCluster === undefined ? 0 : G.names.indexOf(String(opts.existingCluster).replace(/\uFEFF/g, "").trim());
+    var cIdx = opts.existingCluster === undefined ? 0 : G.names.indexOf(clusterId(opts.existingCluster));
     var existing = null;
     if (cIdx >= 0) {
       var mE = [], sE = [], mC = [];
@@ -348,8 +372,8 @@
 
     // Never report summaries that are not numbers or not ordered (Codex #796: NaN SD with equal bounds was shown).
     var fin = function (o, keys) { return keys.every(function (kk) { return typeof o[kk] === "number" && isFinite(o[kk]); }); };
-    var okMu = fin(mu, ["mean", "sd", "lo", "median", "hi"]) && mu.sd > 0 && mu.lo < mu.median && mu.median < mu.hi;
-    var okSd = [sbS, swS].every(function (x) { return fin(x, ["mean", "sd", "lo", "median", "hi"]) && x.lo <= x.median && x.median <= x.hi; });
+    var okMu = fin(mu, ["mean", "lo", "median", "hi"]) && (heavyMu || mu.sd > 0) && mu.lo < mu.median && mu.median < mu.hi;
+    var okSd = [sbS, swS].every(function (x) { return fin(x, ["mean", "lo", "median", "hi"]) && (x.sd === null || isFinite(x.sd)) && x.lo <= x.median && x.median <= x.hi; });
     var okPred = fin(newCluster, ["mean", "lo", "hi"]) && newCluster.lo < newCluster.hi;
     if (!(okMu && okSd && okPred)) return { ok: false, reason: "The posterior summaries are not numerically valid for these data (non-finite or unordered values); nothing is reported. Rescaling the effects may help." };
     if (Q.relErr > 1e-4) return { ok: false, reason: "The 2-D quadrature did not reach the required accuracy (estimated relative error " + Q.relErr.toExponential(1) + "); nothing is reported." };
@@ -368,7 +392,7 @@
 
   // Frequentist REML panel (metafor rma.mv parity) with a t(k-1) prediction interval and metafor's default z interval.
   function remlPanel(rows, level) {
-    var r = REML.fit(rows.map(function (x) { return { cluster: x.cluster, y: +x.y, v: +x.v }; }));
+    var r = REML.fit(normRows(rows));
     var k = r.k, lv = level ?? 0.95, z = STATS.qnorm(1 - (1 - lv) / 2);
     var tq = lv === 0.95 ? STATS.qt(0.975, k - 1) : STATS.qt(1 - (1 - lv) / 2, k - 1);
     var tot = Math.sqrt(r.sigma2Between + r.sigma2Within + r.se * r.se);
@@ -389,6 +413,7 @@
   // R script reproducing the fit with brms and metafor.
   function rScript(rows, opts) {
     opts = Object.assign({}, DEFAULTS, opts || {});
+    rows = normRows(rows);
     function pr(p) { return p.type === "halfnormal" ? "normal(0, " + p.scale + ")" : p.type === "halfcauchy" ? "cauchy(0, " + p.scale + ")" : "student_t(" + p.df + ", 0, " + p.scale + ")"; }
     var q = function (a) { return "c(" + a.join(", ") + ")"; };
     var ig = opts.sbPrior.type === "invgamma" || opts.swPrior.type === "invgamma";
@@ -407,7 +432,7 @@
       "res <- rma.mv(yi, vi, random = ~ 1 | cluster/es_id, data = d, method = \"REML\")",
       "summary(res); predict(res)   # note: predict() uses the normal quantile by default",
       "# Bayesian fit (Monte Carlo): check Rhat <= 1.01 and ESS >= 400 before reading it",
-      "pri <- c(" + (opts.muPrior.type === "normal" ? "prior(normal(" + opts.muPrior.mean + ", " + opts.muPrior.sd + "), class = Intercept), " : "") +
+      "pri <- c(" + (opts.muPrior.type === "normal" ? "prior(normal(" + opts.muPrior.mean + ", " + opts.muPrior.sd + "), class = Intercept), " : "prior(\"\", class = Intercept), ") +
         "prior(" + pr(opts.sbPrior) + ", class = sd, group = cluster), prior(" + pr(opts.swPrior) + ", class = sd, group = cluster:es_id))",
       "fit <- brm(yi | se(sei) ~ 1 + (1 | cluster/es_id), data = d, prior = pri, chains = 4, iter = 12000, warmup = 2000,",
       "           control = list(adapt_delta = 0.95), seed = 1)",

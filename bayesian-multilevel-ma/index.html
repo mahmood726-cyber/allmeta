@@ -221,7 +221,7 @@
       $("status").textContent = "";
     }
     function muPlot(res) {
-      var m = res.mu, lo = m.mean - 4.5 * m.sd, hi = m.mean + 4.5 * m.sd, n = 160, xs = [], i;
+      var m = res.mu, hw = m.sd === null ? 1.5 * (m.hi - m.lo) : 4.5 * m.sd, lo = m.mean - hw, hi = m.mean + hw, n = 160, xs = [], i;
       for (i = 0; i <= n; i++) xs.push(lo + (hi - lo) * i / n);
       var ys = B.muDensity(res, xs), ymax = Math.max.apply(null, ys), W = 560, H = 150, pad = 24;
       var X = function (x) { return pad + (x - lo) / (hi - lo) * (W - 2 * pad); }, Y = function (y) { return H - pad - y / ymax * (H - 2 * pad); };
