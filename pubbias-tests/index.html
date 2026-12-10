@@ -947,7 +947,7 @@
       if (snap.format !== undefined) document.getElementById('format').value = snap.format;
       if (snap.src    !== undefined) document.getElementById('src').value    = snap.src;
       // Undo / Clear all set #src programmatically (no event): tell its input listeners (the regtest panel) too.
-      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     }
 
@@ -964,7 +964,7 @@
       document.getElementById('format').value = 'te-se';
       // A programmatic .value set fires no event: tell #src's input listeners (the regtest panel) the data changed.
       // No 'change' on #format: its handler would replace the loaded rows with the example data.
-      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     };
 
@@ -1036,7 +1036,7 @@
       } else {
         document.getElementById('src').value = '0.25, 0.08\n0.18, 0.10\n0.40, 0.15\n0.30, 0.09\n0.12, 0.07\n0.55, 0.20\n0.22, 0.08\n0.32, 0.12\n0.45, 0.17\n0.28, 0.10';
       }
-      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     });
 
@@ -1094,7 +1094,7 @@
     if (restored && Object.keys(restored).length > 0) {
       if (restored.format !== undefined) document.getElementById('format').value = restored.format;
       if (restored.src    !== undefined) document.getElementById('src').value    = restored.src;
-      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     } else {
       run();
@@ -1169,7 +1169,7 @@
           if (!ds || !Array.isArray(ds.effect_se)) return;
           document.getElementById('format').value = 'te-se';
           document.getElementById('src').value = ds.effect_se.map(function (r) { return String(r.yi) + ', ' + String(Math.sqrt(r.vi)); }).join('\n');
-          document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+          (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
           document.getElementById('btn-run').click();
         },
       });
