@@ -12,8 +12,15 @@
  * upper end of a bounded prior). The marginal posteriors of mu, of a new
  * study's effect (posterior predictive) and of each study's own effect
  * (shrinkage) are the resulting normal mixtures. Quantiles are found by
- * safeguarded Newton steps, shortest intervals by solving
- * pdf(q(p)) = pdf(q(p + level)), and modes by golden-section search.
+ * safeguarded Newton steps. Modes: every local maximum of each marginal
+ * density on a fine grid (tau: the quadrature nodes; mixtures: 3002 points
+ * over [q(1e-6), q(1 - 1e-6)]) is refined by golden-section search and the
+ * global maximum is reported; with more than one local maximum the result
+ * carries multimodal = true, all local modes, a note, and the
+ * highest-posterior-density set (possibly a union of intervals), and the
+ * 'shortest' interval is the shortest single interval (found by scanning).
+ * For a unimodal density the shortest interval solves
+ * pdf(q(p)) = pdf(q(p + level)).
  *
  * Moments that do not exist are decided analytically, never from the
  * (necessarily truncated) quadrature: with p(tau) ~ tau^-a in the tail,
@@ -200,7 +207,13 @@
     this.w = this.w.map(x => x / tw);
   }
   Mixture.prototype.cdf = function (x) { let a = 0; for (let j = 0; j < this.w.length; j++) a += this.w[j] * pnorm((x - this.m[j]) / this.s[j]); return a; };
-  Mixture.prototype.pdf = function (x) { let a = 0; for (let j = 0; j < this.w.length; j++) a += this.w[j] * dnorm((x - this.m[j]) / this.s[j]) / this.s[j]; return a; };
+  Mixture.prototype.pdf = function (x) {
+    if (!this.is) { this.is = this.s.map(s => 1 / s); this.cf = this.w.map((w, j) => w * this.is[j] / Math.sqrt(2 * Math.PI)); }
+    const m = this.m, is = this.is, cf = this.cf;
+    let a = 0;
+    for (let j = 0; j < m.length; j++) { const z = (x - m[j]) * is[j]; if (z * z < 1500) a += cf[j] * Math.exp(-0.5 * z * z); }
+    return a;
+  };
   Mixture.prototype.quantile = function (p) {
     let c = 0, sc = 0;
     for (let j = 0; j < this.w.length; j++) { c += this.w[j] * this.m[j]; }
@@ -232,6 +245,112 @@
     }
     return 0.5 * (a + b);
   }
+  // ---------- multimodality ----------
+  // All local maxima of a density on a sorted grid xs (lf = log density at
+  // xs), each refined by golden-section search on its bracketing grid cell
+  // pair [x_(i-1), x_(i+1)]. Maxima whose valley to a higher maximum dips by
+  // less than DIP (relative), or whose height is below MINH of the global
+  // maximum, are numerical ripples and are dropped. Returns [{x, lf}] in
+  // increasing x; the global mode is the one with the largest lf.
+  const DIP = 1e-6, MINH = 1e-6;
+  function localModes(logf, xs, lf) {
+    const n = xs.length, cand = [];
+    for (let i = 0; i < n; i++) {
+      if (!Number.isFinite(lf[i])) continue;
+      const l = i > 0 ? lf[i - 1] : -Infinity, r = i < n - 1 ? lf[i + 1] : -Infinity;
+      if (lf[i] > l && lf[i] >= r) cand.push(i);
+    }
+    let top = -Infinity;
+    for (const i of cand) if (lf[i] > top) top = lf[i];
+    const refined = cand.filter(i => lf[i] >= top + Math.log(MINH)).map(i => {
+      const a = xs[Math.max(0, i - 1)], b = xs[Math.min(n - 1, i + 1)];
+      let x = xs[i], v = lf[i];
+      if (b > a) { const xr = goldenMax(logf, a, b), vr = logf(xr); if (vr >= v) { x = xr; v = vr; } }
+      return { i, x, lf: v };
+    });
+    const byHeight = refined.slice().sort((p, q) => q.lf - p.lf), kept = [];
+    for (const c of byHeight) {
+      let separate = true;
+      for (const a of kept) {
+        let valley = Infinity;
+        for (let j = Math.min(a.i, c.i); j <= Math.max(a.i, c.i); j++) if (lf[j] < valley) valley = lf[j];
+        if (!(valley < c.lf + Math.log1p(-DIP))) { separate = false; break; }
+      }
+      if (separate) kept.push(c);
+    }
+    return kept.sort((p, q) => p.x - q.x).map(c => ({ x: c.x, lf: c.lf }));
+  }
+  // Highest-posterior-density set: {x : pdf(x) >= c} with mass = level, found
+  // on the grid xs (values pd = pdf(xs)): crossings are refined by bisection,
+  // masses taken from the exact cdf, and c is found by bisection on log c.
+  // Returns a list of [lower, upper] intervals (one when the set is connected).
+  function hpdSet(pdf, cdf, xs, pd, level, loBound) {
+    const n = xs.length;
+    const cross = (i, c) => {             // pdf - c changes sign between xs[i] and xs[i+1]
+      let a = xs[i], b = xs[i + 1];
+      const up = pd[i] < c;
+      for (let it = 0; it < 80 && b - a > 1e-15 * Math.max(1, Math.abs(a)); it++) {
+        const m = 0.5 * (a + b);
+        if ((pdf(m) < c) === up) a = m; else b = m;
+      }
+      return 0.5 * (a + b);
+    };
+    const set = c => {
+      const iv = [];
+      let start = null;
+      for (let i = 0; i < n; i++) {
+        const inside = pd[i] >= c;
+        if (inside && start === null) start = i === 0 ? (loBound != null ? loBound : xs[0]) : cross(i - 1, c);
+        if (!inside && start !== null) { iv.push([start, cross(i - 1, c)]); start = null; }
+      }
+      if (start !== null) iv.push([start, xs[n - 1]]);
+      return iv;
+    };
+    const mass = iv => iv.reduce((a, r) => a + cdf(r[1]) - cdf(r[0]), 0);
+    let hiC = -Infinity;
+    for (const v of pd) if (v > hiC) hiC = v;
+    let a = Math.log(hiC) - 60, b = Math.log(hiC);
+    for (let it = 0; it < 100 && b - a > 1e-13; it++) {
+      const m = 0.5 * (a + b);
+      if (mass(set(Math.exp(m))) >= level) a = m; else b = m;
+    }
+    return set(Math.exp(a));
+  }
+  // shortest single interval [q(p), q(p + level)] of any density (used when
+  // it is multimodal, where the root of pdf(q(p)) = pdf(q(p + level)) need
+  // not be unique): widths are scanned on the grid xs with cdf values F
+  // (linear interpolation of the upper end), and the narrowest is refined by
+  // golden-section search in p with exact quantiles
+  function shortestScan(q, level, xs, F, pLo) {
+    const n = xs.length, lo = pLo == null ? 1e-12 : pLo, top = 1 - level - 1e-12;
+    let bi = -1, bw = Infinity, j = 0;
+    for (let i = 0; i < n; i++) {
+      const p = F[i];
+      if (p < lo || p > top) continue;
+      const t = p + level;
+      while (j < n - 1 && F[j + 1] < t) j++;
+      if (j >= n - 1) break;
+      const f = F[j + 1] > F[j] ? (t - F[j]) / (F[j + 1] - F[j]) : 0;
+      const w = xs[j] + f * (xs[j + 1] - xs[j]) - xs[i];
+      if (w < bw) { bw = w; bi = i; }
+    }
+    const w = p => q(p + level) - q(p);
+    if (bi < 0) return [q(lo), q(lo + level)];
+    const a = Math.max(lo, F[Math.max(0, bi - 1)]), b = Math.min(top, F[Math.min(n - 1, bi + 1)]);
+    let best = F[bi] < lo ? lo : Math.min(F[bi], top);
+    if (b > a) { const p = goldenMax(t => -w(t), a, b); if (w(p) < w(best)) best = p; }
+    if (pLo === 0 && w(0) <= w(best)) best = 0;
+    return [q(best), q(best + level)];
+  }
+  const fmtModes = ms => ms.map(m => Number(m.x.toPrecision(4)).toString()).join(', ');
+  function multimodalNote(what, modes, global, hpd) {
+    let s = 'The posterior of ' + what + ' is multimodal; local modes at ' + fmtModes(modes) + ' (global mode ' + Number(global.toPrecision(4)) + ').';
+    if (hpd) s += hpd.length > 1
+      ? ' The shortest CrI shown is the shortest single interval; the highest-posterior-density set is the union ' + hpd.map(r => Number(r[0].toPrecision(4)) + ' to ' + Number(r[1].toPrecision(4))).join(' and ') + '.'
+      : ' The highest-posterior-density set is a single interval (the shortest CrI shown).';
+    return s;
+  }
+
   // shortest interval of a unimodal density from its quantile and pdf
   function shortest(q, pdf, level, atZero) {
     if (atZero) return [0, q(level)];
@@ -350,22 +469,34 @@
     const mom = m => nodes.reduce((a, n, j) => a + W[j] * Math.pow(n.t, m), 0);
     const tmean = b > 2 ? mom(1) : null;
     const tsd = b > 3 ? Math.sqrt(Math.max(0, mom(2) - tmean * tmean)) : null;
-    // tau mode
-    let tmode, jb = 0;
-    for (let j = 1; j < nodes.length; j++) if (logpost(nodes[j].t) > logpost(nodes[jb].t)) jb = j;
+    // tau modes: every local maximum of p(tau | y) on the quadrature grid
+    // (tau = 0, every node, and a finite prior upper bound), each refined
+    // by golden-section search; the global maximum is the mode
     const lp0 = logpost(0);
-    const tlo = jb > 0 ? nodes[jb - 1].t : 0, thi = jb < nodes.length - 1 ? nodes[jb + 1].t : nodes[jb].t;
-    const tin = goldenMax(logpost, tlo, thi);
-    tmode = (Number.isFinite(lp0) && lp0 >= logpost(tin)) ? 0 : tin;
-    const tauShort = shortest(tauQ, dens, level, tmode === 0);
+    const tg = [0].concat(nodes.map(n => n.t));
+    if (Number.isFinite(prior.upper) && prior.upper > tg[tg.length - 1]) tg.push(prior.upper);
+    const tl = tg.map(t => logpost(t));
+    const tModes = localModes(logpost, tg, tl);
+    // a maximum next to tau = 0 that is no higher than tau = 0 itself is the boundary mode 0
+    for (const m of tModes) if (m.x <= tg[2] && Number.isFinite(lp0) && lp0 >= m.lf) { m.x = 0; m.lf = lp0; }
+    let tg0 = tModes[0];
+    for (const m of tModes) if (m.lf > tg0.lf) tg0 = m;
+    const tmode = tg0.x;
     const lowerP = (1 - level) / 2;
+    let tauShort, tauHpd = null;
+    if (tModes.length > 1) {
+      tauHpd = hpdSet(dens, tauCdf, tg, tg.map(dens), level, 0);
+      tauShort = tauHpd.length === 1 ? tauHpd[0] : shortestScan(tauQ, level, tg, tg.map(tauCdf), 0);
+    } else tauShort = shortest(tauQ, dens, level, tmode === 0);
     const tau = { mode: tmode, median: tauQ(0.5), mean: tmean, sd: tsd, lower: tauQ(lowerP), upper: tauQ(1 - lowerP), slower: tauShort[0], supper: tauShort[1], notes: {} };
+    tau.modes = tModes.map(m => m.x); tau.multimodal = tModes.length > 1;
+    if (tau.multimodal) { tau.hpd = tauHpd; tau.notes.mode = multimodalNote('tau', tModes, tmode, tauHpd); }
     if (tmean === null) tau.notes.mean = why('The posterior mean of tau', 2) + ' Use the median.';
     if (tsd === null) tau.notes.sd = why('The posterior SD of tau', 3);
 
     // ---- mixtures
     // has1 / has2: whether the mean / SD exist (decided analytically above)
-    function summarise(mf, vf, has1, has2, full) {
+    function summarise(mf, vf, has1, has2, full, what) {
       const m = nodes.map(n => mf(n)), s2 = nodes.map(n => vf(n));
       const mean = has1 ? m.reduce((a, x, j) => a + W[j] * x, 0) : null;
       const sd = has1 && has2 ? Math.sqrt(Math.max(0, s2.reduce((a, x, j) => a + W[j] * (x + m[j] * m[j]), 0) - mean * mean)) : null;
@@ -373,15 +504,31 @@
       const q = p => mix.quantile(p);
       const out = { mean, sd, median: q(0.5), lower: q(lowerP), upper: q(1 - lowerP), notes: {} };
       if (full !== false) {
-        out.mode = mix.mode(out.lower, out.upper);
-        const sh = shortest(q, x => mix.pdf(x), level, false);
+        // every local maximum of the mixture density on a fine grid over
+        // [q(1e-6), q(1 - 1e-6)] (2001 points, plus 1001 over the central
+        // [q(0.005), q(0.995)]), each refined by golden-section search
+        const a = q(1e-6), z = q(1 - 1e-6), c0 = q(0.005), c1 = q(0.995), xs = [];
+        for (let i = 0; i <= 2000; i++) xs.push(a + (z - a) * i / 2000);
+        for (let i = 0; i <= 1000; i++) xs.push(c0 + (c1 - c0) * i / 1000);
+        xs.sort((u, w) => u - w);
+        const pd = xs.map(x => mix.pdf(x)), lpdf = x => Math.log(mix.pdf(x));
+        const modes = localModes(lpdf, xs, pd.map(Math.log));
+        let g = modes[0];
+        for (const m of modes) if (m.lf > g.lf) g = m;
+        out.mode = g.x; out.modes = modes.map(m => m.x); out.multimodal = modes.length > 1;
+        let sh;
+        if (out.multimodal) {
+          out.hpd = hpdSet(x => mix.pdf(x), x => mix.cdf(x), xs, pd, level);
+          sh = out.hpd.length === 1 ? out.hpd[0] : shortestScan(q, level, xs, xs.map(x => mix.cdf(x)));
+          out.notes.mode = multimodalNote(what, modes, g.x, out.hpd);
+        } else sh = shortest(q, x => mix.pdf(x), level, false);
         out.slower = sh[0]; out.supper = sh[1];
       }
       out.cdf = x => mix.cdf(x); out.pdf = x => mix.pdf(x); out.quantile = q;
       return out;
     }
-    const mu = summarise(n => n.c.m, n => n.c.s2, !flat || b > 2, !flat || b > 3);
-    const pred = summarise(n => n.c.m, n => n.c.s2 + n.t * n.t, b > 2, b > 3);
+    const mu = summarise(n => n.c.m, n => n.c.s2, !flat || b > 2, !flat || b > 3, true, 'mu');
+    const pred = summarise(n => n.c.m, n => n.c.s2 + n.t * n.t, b > 2, b > 3, true, 'the predictive effect (theta new)');
     const flatNote = ' (flat effect prior: the conditional SD of mu grows like tau / sqrt(k))';
     if (mu.mean === null) mu.notes.mean = why('The posterior mean of mu', 2, flatNote) + ' Use the median.';
     if (mu.sd === null) mu.notes.sd = why('The posterior SD of mu', 3, flatNote);
@@ -391,7 +538,7 @@
     const shrink = y.map((yi, i) => summarise(
       n => (yi * n.t * n.t + n.c.m * v[i]) / (v[i] + n.t * n.t),
       n => { const f = v[i] / (v[i] + n.t * n.t); return v[i] * n.t * n.t / (v[i] + n.t * n.t) + f * f * n.c.s2; },
-      true, true, opts.shrinkFull !== false));
+      true, true, opts.shrinkFull !== false, 'the effect of study ' + (i + 1)));
 
     // ---- Bayes factors H0:H1 and marginal likelihood (need proper priors)
     //      all on the log scale: log p(y) = log sum_j w_j t_j p(t_j) p(y | t_j)
@@ -413,12 +560,17 @@
     // relies on the improper prior's arbitrary constant cancelling between H0
     // and H1, and bayesmeta::bayesmeta() returns NA for it.
     const bf_tau0_note = (flat && log_bf_tau0 !== null) ? FLAT_BF_NOTE : null;
+    for (const o of [tau, mu, pred].concat(shrink)) if (o.notes.mode) warnings.push(o.notes.mode);
     if (k < 3) warnings.push('k = ' + k + ': results depend strongly on the tau prior; compare several priors.');
 
-    const strip = o => ({ mode: o.mode, median: o.median, mean: o.mean, sd: o.sd, lower: o.lower, upper: o.upper, slower: o.slower, supper: o.supper, notes: o.notes });
+    const strip = o => {
+      const r = { mode: o.mode, median: o.median, mean: o.mean, sd: o.sd, lower: o.lower, upper: o.upper, slower: o.slower, supper: o.supper, notes: o.notes };
+      if (o.modes) { r.modes = o.modes; r.multimodal = o.multimodal; r.hpd = o.hpd || [[o.slower, o.supper]]; }
+      return r;
+    };
     return {
       k, level, flatMu: flat, prior: prior.describe, priorProper: prior.proper,
-      tau: tau, mu: strip(mu), pred: strip(pred), shrink: shrink.map(strip),
+      tau: strip(tau), mu: strip(mu), pred: strip(pred), shrink: shrink.map(strip),
       bf_tau0, bf_mu0, log_bf_tau0, log_bf_mu0, bf_tau0_note, logml, tailExponent: b, warnings,
       tauCdf, tauQuantile: tauQ, tauPdf: dens,
       muCdf: mu.cdf, muPdf: mu.pdf, muQuantile: mu.quantile,
@@ -455,16 +607,23 @@
       if (notes.indexOf(o.notes[key]) < 0) notes.push(o.notes[key]);
       return 'does not exist [' + (notes.indexOf(o.notes[key]) + 1) + ']';
     };
-    const row = (name, o) => [name, fmt(o.mode), fmt(o.median), mom(o, 'mean'), mom(o, 'sd'), fmt(o.lower) + ' to ' + fmt(o.upper), fmt(o.slower) + ' to ' + fmt(o.supper)];
+    // multimodal marginals: the mode cell says so, a single shortest interval
+    // that is not the whole highest-density set is labelled as such, and the
+    // note (local modes, HPD set) is shown below the table
+    const sCell = o => fmt(o.slower) + ' to ' + fmt(o.supper) + (o.multimodal && o.hpd && o.hpd.length > 1 ? ' (single interval; HPD set: see multimodality note)' : '');
+    const mCell = o => fmt(o.mode) + (o.multimodal ? ' (global; multimodal: see note)' : '');
+    const row = (name, o) => [name, mCell(o), fmt(o.median), mom(o, 'mean'), mom(o, 'sd'), fmt(o.lower) + ' to ' + fmt(o.upper), sCell(o)];
     const heads = ['Quantity', 'Mode', 'Median', 'Mean', 'SD', L + ' equal-tailed CrI', L + ' shortest CrI'];
     let h = '<p>Full Bayesian fit, integrated over tau. Tau prior: ' + escape(r.prior) + '. Effect prior: ' + (r.flatMu ? 'flat (improper uniform)' : 'normal') + '. k = ' + r.k + '.</p>';
     const momentNotes = [r.tau, r.mu, r.pred].flatMap(o => ['mean', 'sd'].map(key => o.notes && o.notes[key]).filter(Boolean));
-    const warns = (parseWarnings || []).concat(r.warnings.filter(w => momentNotes.indexOf(w) < 0));
+    const modeNotes = [r.tau, r.mu, r.pred].concat(r.shrink).map(o => o.notes && o.notes.mode).filter(Boolean);
+    const warns = (parseWarnings || []).concat(r.warnings.filter(w => momentNotes.indexOf(w) < 0 && modeNotes.indexOf(w) < 0));
     if (warns.length) h += '<ul class="bf-warnings">' + warns.map(w => '<li>' + escape(w) + '</li>').join('') + '</ul>';
     h += table('Marginal posterior summaries', heads, [row('tau (heterogeneity SD)', r.tau), row('mu (overall effect)', r.mu), row('theta new (posterior predictive)', r.pred)]);
     if (notes.length) h += '<ol class="bf-notes">' + notes.map(n => '<li>' + escape(n) + '</li>').join('') + '</ol>';
+    if (modeNotes.length) h += '<ul class="bf-multimodal" role="note">' + modeNotes.map(n => '<li>' + escape(n) + '</li>').join('') + '</ul>';
     h += table('Shrinkage estimates (posterior of each study\'s own effect)', ['Study', 'y', 'SE', 'Median', 'Mean', 'SD', L + ' equal-tailed CrI', L + ' shortest CrI'],
-      r.shrink.map((o, i) => [r.labels[i], fmt(r.y[i]), fmt(r.se[i]), fmt(o.median), fmt(o.mean), fmt(o.sd), fmt(o.lower) + ' to ' + fmt(o.upper), fmt(o.slower) + ' to ' + fmt(o.supper)]));
+      r.shrink.map((o, i) => [r.labels[i], fmt(r.y[i]), fmt(r.se[i]), fmt(o.median), fmt(o.mean), fmt(o.sd), fmt(o.lower) + ' to ' + fmt(o.upper), sCell(o)]));
     const bfNote = r.priorProper ? '' : ' (not available: the tau prior is improper)';
     const muNote = r.flatMu ? ' (needs a proper effect prior)' : bfNote;
     const tauNote = r.bf_tau0_note ? ' (flat effect prior: see note below)' : '';

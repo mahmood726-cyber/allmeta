@@ -49,6 +49,22 @@ a number from a truncated integral. Improper posteriors are refused. The plug-in
 main panel is unchanged. Engine: `bayes-full.js` (Gauss-Legendre quadrature in
 log tau).
 
+Marginal posteriors need not be unimodal (e.g. a normal mu prior that
+conflicts with the data). Modes are found as every local maximum of each
+marginal density (tau, mu, predictive, shrinkage) on a fine grid (tau: tau = 0
+and the quadrature nodes; mu and predictive: 3002 points over
+[q(1e-6), q(1 - 1e-6)]), each refined by golden-section search; the global
+maximum is the reported mode. With more than one local maximum the page marks
+the mode cell "(global; multimodal: see note)" and shows a note listing the
+local modes and the highest-posterior-density (HPD) set; the "shortest CrI"
+column then holds the shortest single interval, labelled as such when the HPD
+set is a union of intervals. `tests/bayes-full-multimodal-reference.R` (base R,
+dense grid + `optimize()` around each local maximum, webR) writes
+`tests/fixtures/bayes-full-multimodal-reference.json` for a bimodal example
+(y = 1, 1.2, 0.9, SE 0.1, mu ~ N(0, 0.3^2), tau ~ half-Cauchy(0.5): local modes
+of mu 0.557 and 0.941) and a unimodal control; `tests/bayes-full-multimodal.test.cjs`
+checks modes, the HPD union at level 0.5 and the shortest single interval to 1e-6.
+
 `tests/bayes-full-reference.R` is an independent base-R reference
 (`integrate()`/`uniroot()`/`optimize()`, run in webR R 4.5 with metafor 4.8)
 that writes `tests/fixtures/bayes-full-reference.json` (6 datasets incl. k = 2,
