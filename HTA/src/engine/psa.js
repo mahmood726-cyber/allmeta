@@ -920,7 +920,12 @@ class PSAEngine {
             sd_incremental_costs: this.sd(incCosts),
             sd_incremental_qalys: this.sd(incQalys),
 
-            mean_icer: validIcers.length > 0 ? this.mean(validIcers) : null,
+            // The probabilistic ICER is mean(dC) / mean(dE) (BCEA, dampack); the mean of per-draw ICERs mixes
+            // quadrants and explodes as dE nears 0. No ICER when the mean incremental QALY is 0.
+            mean_icer: (() => {
+                const mq = this.mean(incQalys), r = this.mean(incCosts) / mq;
+                return mq !== 0 && Number.isFinite(r) ? r : null;
+            })(),
             median_icer: sortedIcers ? this.percentileFromSorted(sortedIcers, 0.5) : null,
             sd_icer: validIcers.length > 0 ? this.sd(validIcers) : null,
 
@@ -1014,7 +1019,12 @@ class PSAEngine {
         if (arr.length === 0) return 0;
         const sum = new KahanSum();
         for (const v of arr) sum.add(v);
-        return sum.total() / arr.length;
+        const total = sum.total();
+        if (Number.isFinite(total)) return total / arr.length;
+        // The sum overflowed; the mean of finite values is still finite.
+        const part = new KahanSum();
+        for (const v of arr) part.add(v / arr.length);
+        return part.total();
     }
 
     sd(arr) {
