@@ -409,19 +409,25 @@
       bf_tau0 = Math.exp(log_bf_tau0);
       if (log_bf_mu0 !== null) bf_mu0 = Math.exp(log_bf_mu0);
     }
+    // Under a flat mu prior the tau = 0 Bayes factor is kept, but flagged: it
+    // relies on the improper prior's arbitrary constant cancelling between H0
+    // and H1, and bayesmeta::bayesmeta() returns NA for it.
+    const bf_tau0_note = (flat && log_bf_tau0 !== null) ? FLAT_BF_NOTE : null;
     if (k < 3) warnings.push('k = ' + k + ': results depend strongly on the tau prior; compare several priors.');
 
     const strip = o => ({ mode: o.mode, median: o.median, mean: o.mean, sd: o.sd, lower: o.lower, upper: o.upper, slower: o.slower, supper: o.supper, notes: o.notes });
     return {
       k, level, flatMu: flat, prior: prior.describe, priorProper: prior.proper,
       tau: tau, mu: strip(mu), pred: strip(pred), shrink: shrink.map(strip),
-      bf_tau0, bf_mu0, log_bf_tau0, log_bf_mu0, logml, tailExponent: b, warnings,
+      bf_tau0, bf_mu0, log_bf_tau0, log_bf_mu0, bf_tau0_note, logml, tailExponent: b, warnings,
       tauCdf, tauQuantile: tauQ, tauPdf: dens,
       muCdf: mu.cdf, muPdf: mu.pdf, muQuantile: mu.quantile,
       predCdf: pred.cdf, predQuantile: pred.quantile,
       labels: studies.map((s, i) => s.label != null ? String(s.label) : 'Study ' + (i + 1)), y, se
     };
   }
+
+  const FLAT_BF_NOTE = 'Note on the Bayes factor for tau = 0: the effect prior is flat (improper), so this Bayes factor depends on the improper prior\'s arbitrary constant cancelling between tau = 0 and tau > 0. bayesmeta does not report it (NA) under an improper effect prior. Use a proper normal effect prior for a Bayes factor that does not rest on this cancellation.';
 
   // ---------- optional panel ----------
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -461,12 +467,14 @@
       r.shrink.map((o, i) => [r.labels[i], fmt(r.y[i]), fmt(r.se[i]), fmt(o.median), fmt(o.mean), fmt(o.sd), fmt(o.lower) + ' to ' + fmt(o.upper), fmt(o.slower) + ' to ' + fmt(o.supper)]));
     const bfNote = r.priorProper ? '' : ' (not available: the tau prior is improper)';
     const muNote = r.flatMu ? ' (needs a proper effect prior)' : bfNote;
+    const tauNote = r.bf_tau0_note ? ' (flat effect prior: see note below)' : '';
     h += table('Bayes factors (H0 : H1) and marginal likelihood', ['Quantity', 'Value'], [
-      ['BF for tau = 0' + bfNote, fmtBF(r.log_bf_tau0)],
-      ['log BF for tau = 0' + bfNote, fmt(r.log_bf_tau0)],
+      ['BF for tau = 0' + bfNote + tauNote, fmtBF(r.log_bf_tau0)],
+      ['log BF for tau = 0' + bfNote + tauNote, fmt(r.log_bf_tau0)],
       ['BF for mu = 0' + muNote, fmtBF(r.log_bf_mu0)],
       ['log BF for mu = 0' + muNote, fmt(r.log_bf_mu0)],
       ['log marginal likelihood' + muNote, fmt(r.logml)]]);
+    if (r.bf_tau0_note) h += '<p class="bf-flat-note" role="note">' + escape(r.bf_tau0_note) + '</p>';
     return h;
   }
   function readOptions(get) {

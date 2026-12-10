@@ -183,3 +183,24 @@ test('tiny and huge Bayes factors are displayed in scientific notation from the 
     assert.ok(Math.abs(+cell('log BF for tau = 0')-c.log_bf_tau0)<=1e-4*Math.max(1,Math.abs(c.log_bf_tau0)));
   }
 });
+
+test('flat effect prior: the tau = 0 Bayes factor is still shown, with a visible note that it rests on the improper prior cancelling and bayesmeta does not report it',()=>{
+  const c=F.cases.find(c=>c.muPrior.type==='flat'&&c.result.bf_tau0!=null&&!c.result.error);
+  assert.ok(c,'fixture has a flat-mu case with a tau = 0 Bayes factor');
+  const j=BF.fit(studies(c),{tauPrior:c.tauPrior,muPrior:c.muPrior});
+  assert.ok(Number.isFinite(j.log_bf_tau0)&&j.bf_tau0>0);
+  assert.match(j.bf_tau0_note,/improper/);assert.match(j.bf_tau0_note,/bayesmeta does not report it/);
+  const html=BF.renderHTML(j,[]);
+  const row=html.match(/<th scope="row">BF for tau = 0 \(flat effect prior: see note below\)<\/th><td>([^<]*)<\/td>/);
+  assert.ok(row,'BF row points to the note');assert.notEqual(row[1],'n/a');
+  assert.equal(row[1],BF.fmtBF(j.log_bf_tau0));
+  const note=html.match(/<p class="bf-flat-note" role="note">([^<]*)<\/p>/);
+  assert.ok(note,'note is rendered');
+  assert.match(note[1],/improper/);assert.match(note[1],/cancelling/);assert.match(note[1],/bayesmeta does not report it/);
+  // a proper normal effect prior: no note, row label unchanged
+  const n=F.cases.find(c=>c.muPrior.type==='normal'&&c.result.bf_tau0!=null&&!c.result.error);
+  const jn=BF.fit(studies(n),{tauPrior:n.tauPrior,muPrior:n.muPrior});
+  assert.equal(jn.bf_tau0_note,null);
+  const hn=BF.renderHTML(jn,[]);
+  assert.ok(!/bf-flat-note/.test(hn));assert.match(hn,/<th scope="row">BF for tau = 0<\/th>/);
+});
