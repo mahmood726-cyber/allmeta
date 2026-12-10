@@ -5,7 +5,9 @@
  *
  * Reference (meta 8.3-0; see validate/b3-metabias-binary.R):
  *   m <- metabin(e1, n1, e2, n2, sm = "OR", method = "Inverse")
- *   metabias(m, method.bias = "Schwarzer" | "Macaskill" | "Deeks" | "Pustejovsky", k.min = 3)
+ *   Macaskill: lm(log OR ~ total N, weights = 1 / (1/events + 1/non-events)), the published FPV weights; meta 8.3-0
+ *   used inverse-variance weights there, which its development NEWS lists as a bug (validate/b3-macaskill-fpv.R).
+ *   metabias(m, method.bias = "Schwarzer" | "Deeks" | "Pustejovsky", k.min = 3)
  *   metabias(metabin(e1, n1, e2, n2, sm = "ASD"), method.bias = "Egger", k.min = 3)   # Rucker arcsine
  * Rows are the page's analysis set (double-zero and all-event studies already excluded, as everywhere on the
  * page); te/se are the page's log odds ratios (0.5 added to every cell of a study with a zero cell, as metabin).
@@ -61,10 +63,12 @@
   }
 
   // ---- weighted least squares, as lm(y ~ x, weights = w): slope test with k - 2 df ----
+  // Equal up to rounding: 1/n1 + 1/n2 that are the same number in exact arithmetic can differ in the last bit.
+  const allSame = v => v.every(q => Math.abs(q - v[0]) <= 1e-12 * Math.abs(v[0]));
   function wlm(x, y, w) {
     const k = x.length;
     if (k < MIN_K) return refusal('k-below-3');
-    if (x.every(v => v === x[0])) return refusal('singular-design');
+    if (allSame(x)) return refusal('singular-design');
     let sw = 0, sx = 0, sy = 0;
     for (let i = 0; i < k; i++) { sw += w[i]; sx += w[i] * x[i]; sy += w[i] * y[i]; }
     const mx = sx / sw, my = sy / sw;
@@ -84,6 +88,13 @@
   function tieCounts(v) {
     const s = v.slice().sort((a, b) => a - b), out = [];
     for (let i = 0; i < s.length;) { let j = i; while (j < s.length && s[j] === s[i]) j++; out.push(j - i); i = j; }
+    return out;
+  }
+  // Values that differ only by rounding are one value: neighbours in sorted order within 1e-10 (relative, or absolute
+  // for the standardised residuals near 0) get the same number, so rounding noise is never ranked.
+  function tied(v, floor) {
+    const o = v.map((q, i) => i).sort((i, j) => v[i] - v[j]), out = v.slice();
+    for (let j = 1; j < o.length; j++) if (v[o[j]] - v[o[j - 1]] <= 1e-10 * Math.max(Math.abs(v[o[j]]), floor)) out[o[j]] = out[o[j - 1]];
     return out;
   }
   function kentau(x, y) {
@@ -134,15 +145,15 @@
       if (!(h.variance > 0)) return refusal('degenerate-table');
       x.push((r.e1 - h.mean) / Math.sqrt(h.variance)); y.push(1 / h.variance);
     }
-    const kt = kentau(x, y), z = kt.ks / kt.seKs;
-    if (!Number.isFinite(z)) return refusal('rank-correlation-undefined');
+    const kt = kentau(tied(x, 1), tied(y, 0)), z = kt.ks / kt.seKs;
+    // All x or all y tied: the variance is 0 in exact arithmetic (tau-b has no denominator).
+    if (!Number.isFinite(z) || !Number.isFinite(kt.tauB)) return refusal('rank-correlation-undefined');
     return { status: 'ok', values: { statistic: z, p: pz2(z), ks: kt.ks, seKs: kt.seKs, tauB: kt.tauB, logOrMH: Math.log(psi), k } };
   }
 
-  const sameSE = rows => rows.every(r => r.se === rows[0].se);
+  const sameSE = rows => allSame(rows.map(r => r.se));
   function macaskill(rows) {
-    if (rows.length >= MIN_K && sameSE(rows)) return refusal('same-precision');
-    return wlm(rows.map(r => r.n1 + r.n2), rows.map(r => r.te), rows.map(r => 1 / (r.se * r.se)));
+    return wlm(rows.map(r => r.n1 + r.n2), rows.map(r => r.te), rows.map(r => 1 / (1 / (r.e1 + r.e2) + 1 / (r.n1 + r.n2 - r.e1 - r.e2))));
   }
   function deeks(rows) {
     const ess = rows.map(r => 4 * r.n1 * r.n2 / (r.n1 + r.n2));
@@ -156,7 +167,7 @@
   function arcsine(rows) {
     const y = rows.map(r => Math.asin(Math.sqrt(r.e1 / r.n1)) - Math.asin(Math.sqrt(r.e2 / r.n2)));
     const se = rows.map(r => Math.sqrt(.25 / r.n1 + .25 / r.n2));
-    if (rows.length >= MIN_K && se.every(s => s === se[0])) return refusal('same-precision');
+    if (rows.length >= MIN_K && allSame(se)) return refusal('same-precision');
     return wlm(se, y, se.map(s => 1 / (s * s)));
   }
 

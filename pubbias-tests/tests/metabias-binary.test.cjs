@@ -17,7 +17,7 @@ const a = html.indexOf('// ---- Engine (unchanged from pre-retrofit) ----'), b =
 const PAGE = vm.runInThisContext('(function(){"use strict";' + html.slice(a, b) + '\nreturn {parseBinary, binaryStudySet};})')();
 const ref = JSON.parse(fs.readFileSync(path.join(app, 'validate', 'b3-metabias-binary.json'), 'utf8'));
 const input = {};
-for (const line of fs.readFileSync(path.join(app, 'validate', 'b3-metabias-binary-input.csv'), 'utf8').trim().split('\n').slice(1)) {
+for (const line of fs.readFileSync(path.join(app, 'validate', 'b3-metabias-binary-input.csv'), 'utf8').trim().split(/\r?\n/).slice(1)) {
   const m = line.match(/^"(.*)",(\d+),(\d+),(\d+),(\d+),(\d+)$/);
   (input[m[1]] = input[m[1]] || []).push(m.slice(3).join(', '));
 }
@@ -45,6 +45,7 @@ test('every metabias binary test agrees with meta::metabias on every configurati
     });
     const J = M.compute(set.rows);
     for (const key of KEYS) {
+      if (key === 'macaskill') continue; // meta 8.3-0 does not use the published weights; own reference below
       const r = R[key], j = J.tests[key];
       const rRefused = !!r.error || r.statistic === null;
       if (rRefused || j.status !== 'ok') {
@@ -60,8 +61,8 @@ test('every metabias binary test agrees with meta::metabias on every configurati
       }
     }
   }
-  assert.ok(checks >= 4000, 'checks ' + checks);
-  assert.strictEqual(refusalsAgreed, 9);
+  assert.ok(checks >= 3000, 'checks ' + checks);
+  assert.strictEqual(refusalsAgreed, 7);
   console.log(`# ${checks} numeric checks, ${refusalsAgreed} refusals shared with R, max difference ${worst.toExponential(2)}`);
 });
 
@@ -75,4 +76,31 @@ test('refuses rather than reports when there are fewer than 3 studies', () => {
   const M = engine();
   const rows = PAGE.parseBinary('4, 123, 11, 139\n6, 306, 29, 303');
   for (const key of KEYS) assert.strictEqual(M.compute(rows).tests[key].reason, 'k-below-3');
+});
+
+test('Macaskill uses the published FPV weights, as R lm() gives on every configuration', () => {
+  const M = engine(), fpv = JSON.parse(fs.readFileSync(path.join(app, 'validate', 'b3-macaskill-fpv.json'), 'utf8')).datasets;
+  let n = 0;
+  for (const [id, R] of Object.entries(fpv)) {
+    const j = M.macaskill(PAGE.binaryStudySet(PAGE.parseBinary(input[id].join('\n'))).rows);
+    assert.strictEqual(j.status, 'ok', id);
+    for (const [q, rv] of Object.entries(R)) assert.ok(Math.abs(j.values[q] - rv) <= 1e-9 * Math.max(1, Math.abs(rv)), `${id} ${q}: app ${j.values[q]} vs R ${rv}`);
+    n++;
+  }
+  assert.ok(n >= 100, 'configurations ' + n);
+  const ex = PAGE.parseBinary('12,150,18,150\n8,90,14,90\n20,220,35,220\n5,60,10,60\n15,180,22,180\n3,40,9,40\n25,300,32,300');
+  assert.ok(Math.abs(M.macaskill(ex).values.p - 0.0477802) < 1e-6);
+});
+test('rounding noise is not ranked or fitted: values equal in exact arithmetic refuse', () => {
+  const M = engine(), run = t => M.compute(PAGE.binaryStudySet(PAGE.parseBinary(t)).rows).tests;
+  // every study has the same proportion in both arms, so every standardised residual is 0
+  const zero = [19, 20, 21, 22, 23].map(e => `${e},${2 * e},${e},${2 * e}`);
+  assert.strictEqual(run(zero.join('\n')).schwarzer.reason, 'rank-correlation-undefined');
+  assert.strictEqual(run(zero.concat(zero).join('\n')).schwarzer.reason, 'rank-correlation-undefined');
+  // identical margins: every hypergeometric variance is equal
+  assert.strictEqual(run('5,50,10,50\n5,50,10,50\n5,50,10,50\n10,50,5,50\n10,50,5,50').schwarzer.reason, 'rank-correlation-undefined');
+  // 1/n1 + 1/n2 = 1/9 in all three studies
+  const same = run('5,10,30,90\n4,12,9,36\n4,18,3,18');
+  assert.strictEqual(same.pustejovsky.reason, 'singular-design');
+  assert.strictEqual(same.rucker.reason, 'same-precision');
 });

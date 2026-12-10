@@ -27,6 +27,8 @@ hypergeometric), and the Macaskill, Deeks and Pustejovsky regressions. Engine `m
 `metabias-binary-ui.js`; same study set as the main table. R check: `validate/b3-metabias-binary.R` (meta 8.3-0, webR)
 on the 114 two-by-two corpus configurations plus 2 refusal cases, fixture `validate/b3-metabias-binary.json`,
 test `tests/metabias-binary.test.cjs` (max difference 2.6e-14; tolerance 1e-9 relative, p 1e-10 absolute).
+Macaskill uses its published (FPV) weights, checked against R `lm` in `validate/b3-macaskill-fpv.R`; meta 8.3-0 used
+inverse-variance weights there, which the meta development NEWS lists as a bug.
 The main table is unchanged.
 
 ## Two-by-two input: one study set for every test
