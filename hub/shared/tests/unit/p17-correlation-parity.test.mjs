@@ -89,7 +89,7 @@ test('P17 provenance control: native R versions, exact inputs and generator hash
   for (const name of ['metafor', 'metadat', 'Matrix', 'nlme', 'numDeriv', 'jsonlite']) {
     assert.match(reference.provenance.packages.find(p => p.package === name)?.version || '', /^\d/);
   }
-  const md5 = path => createHash('md5').update(readFileSync(new URL(path, root))).digest('hex');
+  const md5 = path => createHash('md5').update(readFileSync(new URL(path, root), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
   assert.equal(reference.provenance.input_md5, md5(inputPath));
   assert.equal(reference.provenance.script_md5, md5(scriptPath));
   assert.equal(reference.provenance.serialization, 'base R; 17 significant digits');
@@ -272,7 +272,7 @@ test('P17 FE oracle contract: native-R direct refits fill no values in the prese
   for (const name of ['metafor', 'metadat', 'Matrix', 'nlme', 'numDeriv', 'jsonlite']) {
     assert.match(feReference.provenance.packages.find(p => p.package === name)?.version || '', /^\d/);
   }
-  const md5 = path => createHash('md5').update(readFileSync(new URL(path, root))).digest('hex');
+  const md5 = path => createHash('md5').update(readFileSync(new URL(path, root), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
   assert.equal(feReference.provenance.script_md5, md5(feScriptPath));
   assert.equal(feReference.provenance.input_md5, md5(inputPath));
   assert.equal(feReference.provenance.original_reference_md5,
