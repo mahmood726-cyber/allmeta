@@ -22,8 +22,9 @@ function load() {
 // The page's own parse(text), run on its own (it declares its own token rules; see the hero-sweep test below).
 function pageParse() {
   const html=fs.readFileSync(process.env.B6_PAGE || path.join(root,'index.html'),'utf8');
-  const i=html.indexOf('    function parse(text) {'), j=html.indexOf('\n    }\n', i);
-  return vm.runInNewContext('(' + html.slice(i, j + 6) + ')', {isFinite, Number, String});
+  const src=html.replace(/\r\n/g,'\n');   // a Windows checkout has CRLF
+  const i=src.indexOf('    function parse(text) {'), j=src.indexOf('\n    }\n', i);
+  return vm.runInNewContext('(' + src.slice(i, j + 6) + ')', {isFinite, Number, String});
 }
 const EX='Trial 1, -0.42, 0.012\nTrial 2, -0.25, 0.018\nTrial 3, -0.55, 0.025\nTrial 4, -0.18, 0.030\nTrial 5, -0.38, 0.022';
 function refused(h, text, mustShow) {
