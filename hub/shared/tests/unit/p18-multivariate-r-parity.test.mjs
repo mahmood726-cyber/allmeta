@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+// Hashes are of LF bytes, whatever line endings the checkout uses.
+const lf = bytes => String(bytes).replace(/\r\n/g, '\n');
 import { readFileSync } from 'node:fs';
 import { input, inputBytes, scriptURL, fixtureURL, reference, originalReference,
   supplement, supplementScriptURL, resolveReference, app, load, source, plusSource,
@@ -30,8 +32,8 @@ function parityOptions(id, group) {
 
 test('P18 provenance: native R versions, exact inputs and generator hashes', () => {
   assert.equal(reference.schema, 'p18-rpar-reference-v1');
-  assert.equal(reference.provenance.input_md5, createHash('md5').update(inputBytes).digest('hex'));
-  assert.equal(reference.provenance.script_md5, createHash('md5').update(readFileSync(scriptURL)).digest('hex'));
+  assert.equal(reference.provenance.input_md5, createHash('md5').update(lf(inputBytes)).digest('hex'));
+  assert.equal(reference.provenance.script_md5, createHash('md5').update(lf(readFileSync(scriptURL))).digest('hex'));
   assert.deepEqual(reference.input, input);
   assert.deepEqual(reference.cases.map(c => c.id), input.cases.map(c => c.id));
   assert.deepEqual(reference.sweep.map(s => s.rhoW), input.sweep.grid);
@@ -44,7 +46,7 @@ test('P18 provenance: native R versions, exact inputs and generator hashes', () 
 
 test('P18 supplementary R provenance: original successful values are never replaced', () => {
   assert.equal(supplement.schema, 'p18-rpar-bfgs-v1');
-  const md5 = bytes => createHash('md5').update(bytes).digest('hex');
+  const md5 = bytes => createHash('md5').update(lf(bytes)).digest('hex');
   assert.equal(supplement.provenance.input_md5, md5(inputBytes));
   assert.equal(supplement.provenance.script_md5, md5(readFileSync(supplementScriptURL)));
   assert.equal(supplement.provenance.original_md5, md5(readFileSync(fixtureURL)));
@@ -186,7 +188,7 @@ test('P18 planted defect: one-sided p values are caught; original passes', () =>
   const c = input.cases.find(c => c.id === 'two-positive'), ref = refFor(c.id).multivariate;
   const check = api => compare(multivariate(api.engine.fit(c.studies), api), ref, ['p'], 'p mutation');
   check(app);
-  const mutant = load(replaceOnce(source, 'p: chisqSF(z * z, 1)', 'p: chisqSF(z * z, 1) / 2'));
+  const mutant = load(replaceOnce(source, ': chisqSF(square, 1) }', ': chisqSF(square, 1) / 2 }'));
   assert.throws(() => check(mutant), assert.AssertionError);
 });
 test('P18 planted defect: omitted REML normalization is caught; original passes', () => {
