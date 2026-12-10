@@ -848,7 +848,7 @@ function parseCSVAndLoad(text, fileName) {
 
   // Parse header with fuzzy matching
   const headerCells = lines[0].fields;
-  const rawHeaders = headerCells.map(h => h.trim().toLowerCase());
+  const rawHeaders = headerCells.map(h => h.trim().replace(/^'(.*)'$/, '$1').trim().toLowerCase());   // 'n' in single quotes is still n
 
   // Auto-detect column mapping
   const COL_MAP = {

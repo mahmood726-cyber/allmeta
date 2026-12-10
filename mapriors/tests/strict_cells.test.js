@@ -121,6 +121,10 @@ r = csv('continuous', 'trial;mean;sd;n\nE;-1.25;.5;40\nF;0.5x;1;40\nG;2;1;50.5\n
 ok('B6 CSV continuous: E loads (mean -1.25, sd 0.5); F, G, H, I are not loaded and are named', r.studies.length === 1 && r.studies[0].mean === -1.25 && r.studies[0].sd === 0.5
   && ['F', 'G', 'H', 'I'].every(t => r.status.includes('(' + t + ')')), r);
 
+// Codex review of #767: a header in single quotes ('n') is that header, as on main; without it the alias "total" was used as n
+r = csv('binary', "'n',events,total,trial\n100,10,999,A\n");
+ok("B7 CSV header 'n' in single quotes is the n column, not total", r.studies.length === 1 && r.studies[0].n === 100 && r.studies[0].events === 10, r);
+
 // the CSV notice survives sync() (it used to be written to #tableNotice, which sync() rewrites from the table)
 r = csv('binary', 'trial;events;n\nA;23.7;100\nB;12;100\n');
 run('sync();');
