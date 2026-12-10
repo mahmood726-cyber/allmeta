@@ -24,6 +24,10 @@ const extreme = [
   // Round 2 (agy): a mode below 2^-200 * upper; 200 bisection steps left an unpolished point that hid it.
   // The far study has weight ~1e-61 of the others, so tau2 = ((y1 - y2)^2 - 2e-80)/2 = 5.05e-62.
   { id: 'mode below upper times 2 to the -200', yi: [0, 3.178049716414141e-31, 0.5], vi: [1e-80, 1e-80, 1], tau2: 5.05e-62 },
+  // Codex second opinion on 3572b8ba: y'P^3y overflowed at t = 0 and the search stopped. Two very precise studies
+  // 2 apart: the value is the maximum of the two-contrast restricted likelihood.
+  { id: 'two at 1e-110', yi: [0, 2, 0.5], vi: [1e-110, 1e-110, 1], tau2: 1.2530824310379352 },
+  { id: 'two at 1e-180', yi: [0, 2, 0.5], vi: [1e-180, 1e-180, 1], tau2: 1.2530824310379352 },
 ];
 // Ordinary data must not move: these are the metafor REML values to 1e-12.
 const ordinary = [
@@ -49,4 +53,23 @@ test('reml_tau keeps relative precision when sampling variances span 20 decades'
     const m = run.output.match(new RegExp(`^${c.id} (\\S+)`, 'm'));
     assert.ok(m && Math.abs(Number(m[1])) <= 1e-12, `${c.id}: difference from metafor ${m && m[1]}`);
   }
+});
+
+// Codex and agy on 78f39f73: buildParity() seeded its pre-check with an unscaled score that is NaN when one study is
+// far more precise (se 1e-90), so the script stopped before any fit. The 1e150 case must still refuse: metafor 5.2.1
+// never returns there (a -Inf Fisher-scoring step), even with tau2 given.
+test('the parity script fits when one study is far more precise, and still refuses what metafor cannot fit', { skip: rSkip }, async () => {
+  const { createRequire } = await import('node:module');
+  const R = createRequire(import.meta.url)('../../../../influence/r-script.js');
+  const script = (yi, sei) => R.buildParity({ schema: 'influence-parity-v1', input: yi.map((y, i) => ({ study: 'S' + (i + 1), yi: y, sei: sei[i] })),
+    options: { panels: ['rstudent'], infonly: false, logcov: true, label: 'name', digits: 4, baujat: { symbol: 'number', grid: true } } });
+  for (const sei of [[1e-90, 1, 1], [1e-55, 1e-55, 1]]) {
+    const run = runR(script([0, 2, 3], sei) + 'cat("TAU2", format(res$tau2, digits = 17), "\\n")\n');
+    assert.equal(run.status, 0, run.output);
+    const tau2 = Number(run.output.match(/TAU2 (\S+)/)[1]);
+    if (sei[1] === 1) assert.ok(Math.abs(tau2 - 2.169092399993333) < 1e-6, String(tau2));
+  }
+  const refused = runR(script([0, 0.5, 0.2], [1e150, 0.3, 0.2]));
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.output, /metafor cannot fit/);
 });
