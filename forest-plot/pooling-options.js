@@ -193,6 +193,22 @@
       Q: res.het.Q, I2: 100 * res.het.I2, tau2: res.het.tau2 };
   }
 
+  // R control for the exported call (same rule as influence/radial-re.js, Codex #881/#885). meta's defaults stop
+  // iterative tau^2 early (ML tau^2 0 where the optimum is 1.6e-5), and a fixed threshold of 1e-12 cannot be met
+  // when tau^2 is large in raw units (metafor compares the absolute tau^2 step), so threshold/tol are 1e-12 times
+  // S = max(1, range(TE)^2, max(seTE^2)), maxiter 10000, tau2.max = max(1e8, 100 * range^2).
+  function rControl(studies) {
+    var lo = Infinity, hi = -Infinity, vmax = 0;
+    studies.forEach(function (s) {
+      if (finite(s.est)) { lo = Math.min(lo, s.est); hi = Math.max(hi, s.est); }
+      var v = finite(s.se) ? s.se * s.se : s.v; if (finite(v)) vmax = Math.max(vmax, v);
+    });
+    var r2 = hi > lo ? (hi - lo) * (hi - lo) : 0, S = Math.max(1, r2, vmax), tmax = Math.max(1e8, 100 * r2);
+    var num = function (x) { var t = Number(x.toPrecision(3)), l = Math.log10(t); return (Math.abs(l - Math.round(l)) < 1e-12 ? "1e" + Math.round(l) : t.toExponential()).replace("e+", "e"); };
+    if (!finite(S) || !finite(tmax)) S = 1, tmax = 1e8;
+    return "list(threshold = " + num(1e-12 * S) + ", tol = " + num(1e-12 * S) + ", maxiter = 10000, tau2.max = " + num(tmax) + ")";
+  }
+
   function rCode(studies, opts) {
     opts = opts || {};
     var method = opts.method || "REML", c = CIS[opts.ci || "classic"], p = PIS[opts.pi || "V"];
@@ -202,6 +218,7 @@
     if (c[1]) args.push('adhoc.hakn.ci = "' + c[1] + '"');
     if (p) { args.push("prediction = TRUE", 'method.predict = "' + p[0] + '"'); if (p[1]) args.push('adhoc.hakn.pi = "' + p[1] + '"'); }
     else args.push("prediction = FALSE");
+    args.push("control = " + rControl(studies));
     var L = ["library(meta)",
       "TE    <- c(" + studies.map(function (s) { return f(s.est); }).join(", ") + ")",
       "seTE  <- c(" + studies.map(function (s) { return f(finite(s.se) ? s.se : Math.sqrt(s.v)); }).join(", ") + ")",
@@ -240,7 +257,7 @@
 
   var api = { METHODS: METHODS, CIS: Object.keys(CIS), PIS: Object.keys(PIS), NAMES: NAMES,
     analyze: analyze, rCode: rCode, csv: csv, plotPool: plotPool, plotLabels: plotLabels,
-    _pNorm2: pNorm2, _pT2: pT2, _chi2Upper: chi2Upper, _calcH: calcH };
+    _pNorm2: pNorm2, _pT2: pT2, _rControl: rControl, _chi2Upper: chi2Upper, _calcH: calcH };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmForestPooling = api;
 })(typeof window !== "undefined" ? window : globalThis);
