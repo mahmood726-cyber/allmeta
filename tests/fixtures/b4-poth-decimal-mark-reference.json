@@ -1,0 +1,152 @@
+{
+  "source": "base R closed form; poth package not installed",
+  "r_version": "4.6.0",
+  "jsonlite_version": "2.0.0",
+  "formula": "POTH = [12(n-1)/(n+1)] * (1/n) * sum((SUCRA_i - 0.5)^2)",
+  "cases": [
+    {
+      "id": "frac6_semicolon",
+      "text": "0,92;Drug A\n0,74;Drug B\n0,55;Drug C\n0,41;Drug D\n0,23;Drug E\n0,15;Drug F",
+      "n": 6,
+      "comma": {
+        "raw": [0.92, 0.74, 0.55, 0.41, 0.23, 0.15],
+        "labels": ["Drug A", "Drug B", "Drug C", "Drug D", "Drug E", "Drug F"],
+        "refused": false,
+        "sucra": [0.92, 0.74, 0.55, 0.41, 0.23, 0.15],
+        "poth": 0.628571428571428,
+        "display": "0.629"
+      },
+      "point": {
+        "raw": [0, 0, 0, 0, 0, 0],
+        "labels": ["92;Drug A", "74;Drug B", "55;Drug C", "41;Drug D", "23;Drug E", "15;Drug F"],
+        "refused": false,
+        "sucra": [0, 0, 0, 0, 0, 0],
+        "poth": 2.14285714285714,
+        "display": "1.000"
+      }
+    },
+    {
+      "id": "frac6_space",
+      "text": "0,92 Drug A\n0,74 Drug B\n0,55 Drug C\n0,41 Drug D\n0,23 Drug E\n0,15 Drug F",
+      "n": 6,
+      "comma": {
+        "raw": [0.92, 0.74, 0.55, 0.41, 0.23, 0.15],
+        "labels": ["Drug A", "Drug B", "Drug C", "Drug D", "Drug E", "Drug F"],
+        "refused": false,
+        "sucra": [0.92, 0.74, 0.55, 0.41, 0.23, 0.15],
+        "poth": 0.628571428571428,
+        "display": "0.629"
+      },
+      "point": {
+        "raw": [0, 0, 0, 0, 0, 0],
+        "labels": ["92 Drug A", "74 Drug B", "55 Drug C", "41 Drug D", "23 Drug E", "15 Drug F"],
+        "refused": false,
+        "sucra": [0, 0, 0, 0, 0, 0],
+        "poth": 2.14285714285714,
+        "display": "1.000"
+      }
+    },
+    {
+      "id": "frac6_tab",
+      "text": "0,92\tDrug A\n0,74\tDrug B\n0,55\tDrug C\n0,41\tDrug D\n0,23\tDrug E\n0,15\tDrug F",
+      "n": 6,
+      "comma": {
+        "raw": [0.92, 0.74, 0.55, 0.41, 0.23, 0.15],
+        "labels": ["Drug A", "Drug B", "Drug C", "Drug D", "Drug E", "Drug F"],
+        "refused": false,
+        "sucra": [0.92, 0.74, 0.55, 0.41, 0.23, 0.15],
+        "poth": 0.628571428571428,
+        "display": "0.629"
+      },
+      "point": {
+        "raw": [0, 0, 0, 0, 0, 0],
+        "labels": ["92\tDrug A", "74\tDrug B", "55\tDrug C", "41\tDrug D", "23\tDrug E", "15\tDrug F"],
+        "refused": false,
+        "sucra": [0, 0, 0, 0, 0, 0],
+        "poth": 2.14285714285714,
+        "display": "1.000"
+      }
+    },
+    {
+      "id": "pct4_semicolon",
+      "text": "88,9;Drug A\n61,3;Drug B\n38,7;Drug C\n11,1;Drug D",
+      "n": 4,
+      "comma": {
+        "raw": [88.9, 61.3, 38.7, 11.1],
+        "labels": ["Drug A", "Drug B", "Drug C", "Drug D"],
+        "refused": false,
+        "sucra": [0.889, 0.613, 0.387, 0.111],
+        "poth": 0.590724,
+        "display": "0.591"
+      },
+      "point": {
+        "raw": [88, 61, 38, 11],
+        "labels": ["9;Drug A", "3;Drug B", "7;Drug C", "1;Drug D"],
+        "refused": false,
+        "sucra": [0.88, 0.61, 0.38, 0.11],
+        "poth": 0.5814,
+        "display": "0.581"
+      }
+    },
+    {
+      "id": "pct3_semicolon",
+      "text": "92,5;A\n50,0;B\n7,5;C",
+      "n": 3,
+      "comma": {
+        "raw": [92.5, 50, 7.5],
+        "labels": ["A", "B", "C"],
+        "refused": false,
+        "sucra": [0.925, 0.5, 0.075],
+        "poth": 0.7225,
+        "display": "0.723"
+      },
+      "point": {
+        "raw": [92, 50, 7],
+        "labels": ["5;A", "0;B", "5;C"],
+        "refused": false,
+        "sucra": [0.92, 0.5, 0.07],
+        "poth": 0.7226,
+        "display": "0.723"
+      }
+    },
+    {
+      "id": "numbered_semicolon",
+      "text": "100,5; active\n0,10; placebo",
+      "n": 2,
+      "comma": {
+        "raw": [100.5, 0.1],
+        "labels": ["active", "placebo"],
+        "refused": true
+      },
+      "point": {
+        "raw": [100, 0],
+        "labels": ["5; active", "10; placebo"],
+        "refused": false,
+        "sucra": [1, 0],
+        "poth": 1,
+        "display": "1.000"
+      }
+    },
+    {
+      "id": "dose_space",
+      "text": "1,10 mg aspirin\n0.6, 20 mg aspirin\n0.2, placebo",
+      "n": 3,
+      "comma": {
+        "raw": [1.1, 0.6, 0.2],
+        "labels": ["mg aspirin", "20 mg aspirin", "placebo"],
+        "refused": false,
+        "sucra": [0.011, 0.006, 0.002],
+        "poth": 1.462322,
+        "display": "1.000"
+      },
+      "point": {
+        "raw": [1, 0.6, 0.2],
+        "labels": ["10 mg aspirin", "20 mg aspirin", "placebo"],
+        "refused": false,
+        "sucra": [1, 0.6, 0.2],
+        "poth": 0.7,
+        "display": "0.700"
+      }
+    }
+  ]
+}

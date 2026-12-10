@@ -279,10 +279,11 @@ run_markov <- function(project, overrides = list()) {
       hcc <- 1
       if (settings$half_cycle_correction == "trapezoidal") {
         if (cycle == 0 || cycle == cycles) hcc <- 0.5
-      } else if (settings$half_cycle_correction == "start") {
-        if (cycle == 0) hcc <- 0.5
       } else if (settings$half_cycle_correction == "end") {
-        if (cycle == cycles) hcc <- 0.5
+        if (cycle == 0) hcc <- 0
+      } else {
+        # start, none, and the engine's fallback use opening occupancy.
+        if (cycle == cycles) hcc <- 0
       }
 
       ly_weight <- 1

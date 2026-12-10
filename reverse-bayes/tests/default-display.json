@@ -1,0 +1,45 @@
+{
+  "scale": {
+    "value": "ratio"
+  },
+  "est": {
+    "value": "1.60"
+  },
+  "lo": {
+    "value": "1.15"
+  },
+  "hi": {
+    "value": "2.23"
+  },
+  "alpha": {
+    "value": "0.05"
+  },
+  "rz": {
+    "textContent": "2.782  (p = 0.00540)",
+    "innerHTML": ""
+  },
+  "rtau": {
+    "textContent": "0.1677  (36% of |θ̂|)",
+    "innerHTML": ""
+  },
+  "rint": {
+    "textContent": "×[0.72, 1.39] around 1",
+    "innerHTML": ""
+  },
+  "rlim": {
+    "textContent": "|z| ≥ 2.772  (two-sided p ≤ 0.00557)",
+    "innerHTML": ""
+  },
+  "rps": {
+    "textContent": "0.0492",
+    "innerHTML": ""
+  },
+  "statement": {
+    "textContent": "To overturn this result a sceptic must hold, before seeing the data, a prior centred on no effect with 95% interval within ±0.329 (SD ≈ 36% of the effect). It IS intrinsically credible (|z|=2.78 ≥ 2.77): significant even against a prior derived from the finding itself.",
+    "innerHTML": ""
+  },
+  "verdict": {
+    "textContent": "",
+    "innerHTML": "Intrinsically credible ✓"
+  }
+}
