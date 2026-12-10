@@ -48,6 +48,9 @@ def test_metrics_grid_has_no_overlap(name, pw, served_root):
         try:
             browser = getattr(p, kind).launch(**kw)
         except Exception as e:
+            # Only a browser that is not installed is optional; any other launch failure fails the test.
+            if not any(s in str(e) for s in ("Executable doesn't exist", "is not found at")):
+                raise
             pytest.skip("%s not available: %s" % (name, str(e).splitlines()[0]))
         with contextlib.closing(browser):
             bad = []
