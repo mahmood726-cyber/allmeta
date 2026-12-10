@@ -70,3 +70,18 @@ test('an unusable line or a single table is refused with a reason and no numbers
   await expect(page.locator('#mhre-status')).toContainText('at least two tables');
   await expect(page.locator('#mhre-body tr')).toHaveCount(0);
 });
+
+test('loading a CSV file clears the random-effects result and its download', async ({ page }) => {
+  // Codex #862: the CSV loader set #src.value without an input event, and the file read finishes after the
+  // input's change event, so the panel kept the old result and an active CSV download for the new data.
+  await run(page).click();
+  await expect(page.locator('#mhre-body tr')).toHaveCount(10);
+  await expect(page.locator('#mhre-csv')).toBeEnabled();
+  await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'new.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('study,e1,n1,e2,n2\nA,3,100,6,100\nB,5,120,9,118\nC,2,80,7,82\n') });
+  await expect(page.locator('#src')).toHaveValue(/^A, 3, 100, 6, 100/);
+  await expect(page.locator('#mhre-body tr')).toHaveCount(0);
+  await expect(page.locator('#mhre-status')).toHaveText('Not calculated for the current input.');
+  await expect(page.locator('#mhre-r')).toBeHidden();
+  await expect(page.locator('#mhre-csv')).toBeDisabled();
+});

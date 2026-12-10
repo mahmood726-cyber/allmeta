@@ -1223,6 +1223,8 @@ StudyE, 4, 600, 10, 600</textarea>
         return [r.study || '', r.e1, r.n1, r.e2, r.n2].join(', ');
       });
       document.getElementById('src').value = lines.join('\n');
+      // A programmatic .value set fires no event: tell the input listeners (random-effects panel) the data changed.
+      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
       run();
     };
 
