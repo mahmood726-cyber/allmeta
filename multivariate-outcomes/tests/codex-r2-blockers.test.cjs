@@ -41,3 +41,41 @@ test("REML fit of C4 is invariant to the outcomes' units (x1e9, x1e-9)", () => {
     assert.equal(r.rankSigma, ref.rankSigma, "rank diagnostic must not depend on units");
   }
 });
+
+// Codex and agy reviews of #797 (7fbac66a)
+{
+  const fs2 = require('node:fs'), path2 = require('node:path'), t2 = require('node:test'), a2 = require('node:assert/strict');
+  const E2 = require('../../shared/multivariate-outcomes.js');
+  const O = JSON.parse(fs2.readFileSync(path2.join(__dirname, 'fixtures/oracle.json'), 'utf8'));
+  const scaled = (d, s) => ({ outcomes: d.outcomes, studies: d.studies.map((st) => ({ ...st,
+    y: st.y.map((v) => v === null ? v : v * s), S: st.S.map((r) => r.map((v) => v === null ? v : v * s * s)) })) });
+  for (const name of ['C1', 'C5']) t2(`Riley fit of ${name} does not depend on the outcomes' units`, () => {
+    const d = O.datasets[name], base = E2.fitRiley(d);
+    a2.equal(base.ok, true, base.error);
+    for (const s of [1e-9, 1e-6, 1e6, 1e9]) {
+      const r = E2.fitRiley(scaled(d, s));
+      a2.equal(r.ok, true, r.error);
+      r.outcomes.forEach((o, j) => { const b = base.outcomes[j];
+        for (const key of ['mu', 'se', 'psi']) a2.ok(Math.abs(o[key] / s - b[key]) <= 1e-4 * Math.max(Math.abs(b[key]), b.se), `${s} ${o.name} ${key}: ${o[key] / s} vs ${b[key]}`); });
+    }
+  });
+  t2('Riley: the correlation of a pair no study reports together is not given as an estimate', () => {
+    const r = E2.fitRiley(O.edges.E4);
+    a2.equal(r.ok, true, r.error); a2.equal(r.R[0][2], null); a2.equal(r.R[2][0], null); a2.ok(r.notIdentifiedPairs.some(([x, y]) => x === 0 && y === 2));
+  });
+  t2('the sensitivity grid is complete or refused, never cut short', () => {
+    const html = fs2.readFileSync(path2.join(__dirname, '../index.html'), 'utf8');
+    a2.doesNotMatch(html, /grid\.length < 41/);
+    const block = html.slice(html.indexOf('if (mode === "sens") {'), html.indexOf('var rows = E.sensitivity'));
+    const go = (from, to, step) => { const v = { 'sens-from': from, 'sens-to': to, 'sens-step': step }; let msg = null;
+      const grid = new Function('mode', '$', 'clearResults', block.replace('{ ok: false, error: "too many correlations" }', 'null') + ' return grid; }')('sens', (id) => ({ value: v[id] }), (m) => { msg = m; }); return { grid, msg }; };
+    const g = go('0', '0.9', '0.01').grid; a2.equal(g.length, 91); a2.equal(g[90], 0.9); a2.equal(g[3], 0.03);
+    const big = go('0', '0.9', '0.001'); a2.equal(big.grid, null); a2.match(big.msg, /901/);
+  });
+}
+
+test('Riley: a solution on the boundary of the correlation matrices is marked as one', () => {
+  const E3 = require('../../shared/multivariate-outcomes.js'), O3 = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, 'fixtures/oracle.json'), 'utf8'));
+  assert.equal(E3.fitRiley(O3.datasets.C4).boundary, true);
+  assert.equal(E3.fitRiley(O3.datasets.C5).boundary, false);
+});

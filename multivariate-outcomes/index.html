@@ -167,8 +167,8 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     var h = '<div class="summary-grid"><div class="card"><span class="k">Model</span><span class="v">Riley 2008 (REML)</span></div><div class="card"><span class="k">Studies</span><span class="v" data-k="k">' + res.k + '</span></div></div><div class="tablewrap"><table id="tbl-outcomes"><tr><th>Outcome</th><th>k</th><th>Pooled</th><th>SE</th><th>95% CI</th><th>&psi;</th></tr>';
     res.outcomes.forEach(function (o) { h += "<tr><td>" + esc(o.name) + "</td><td>" + o.k + '</td><td data-k="mu">' + f(o.mu) + "</td><td>" + f(o.se) + "</td><td>" + f(o.ci_lb) + " to " + f(o.ci_ub) + "</td><td>" + f(o.psi) + "</td></tr>"; });
     h += '</table></div><h3>Overall correlations</h3><div class="tablewrap"><table><tr><th></th>' + res.outcomes.map(function (o) { return "<th>" + esc(o.name) + "</th>"; }).join("") + "</tr>";
-    res.R.forEach(function (row, a) { h += "<tr><td>" + esc(res.outcomes[a].name) + "</td>" + row.map(function (v) { return "<td>" + f(v, 3) + "</td>"; }).join("") + "</tr>"; });
-    return h + '</table></div><p class="plain">The within-study correlations are unknown, so this model estimates one overall correlation per pair that mixes within- and between-study correlation (Riley, Thompson &amp; Abrams 2008, extended to ' + res.p + ' outcomes). &psi; is only an approximate between-study SD; no prediction interval or BoS is given in this mode.</p>';
+    res.R.forEach(function (row, a) { h += "<tr><td>" + esc(res.outcomes[a].name) + "</td>" + row.map(function (v) { return v === null ? '<td class="ni">not identified</td>' : "<td>" + f(v, 3) + "</td>"; }).join("") + "</tr>"; });
+    return h + '</table></div>' + (res.boundary ? '<p class="note">The estimated overall correlation matrix is singular (on its boundary), so these correlations and estimates are approximate and poorly determined.</p>' : "") + (res.notIdentifiedPairs.length ? '<p class="plain">A correlation is not identified when no study reports both outcomes.</p>' : "") + '<p class="plain">The within-study correlations are unknown, so this model estimates one overall correlation per pair that mixes within- and between-study correlation (Riley, Thompson &amp; Abrams 2008, extended to ' + res.p + ' outcomes). &psi; is only an approximate between-study SD; no prediction interval or BoS is given in this mode.</p>';
   }
   function sensHtml(rows) {
     var names = null, h = '<div class="tablewrap"><table id="tbl-outcomes"><tr><th>within-study &rho;</th>';
@@ -194,7 +194,9 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     if (mode === "sens") {
       var a = Number($("sens-from").value), b = Number($("sens-to").value), s = Number($("sens-step").value), grid = [];
       if (!(a > -1 && a < 1 && b > -1 && b < 1 && s > 0 && b >= a)) { clearResults("The correlation range must lie strictly between -1 and 1, with from <= to and a positive step."); return { ok: false }; }
-      for (var x = a; x <= b + 1e-9 && grid.length < 41; x += s) grid.push(Math.round(x * 1e6) / 1e6);
+      var nGrid = Math.floor((b - a) / s + 1e-9) + 1;
+      if (nGrid > 101) { clearResults("That range and step give " + nGrid + " correlations; use at most 101 (a larger step or a narrower range)."); return { ok: false, error: "too many correlations" }; }
+      for (var gi = 0; gi < nGrid; gi++) grid.push(Math.round((a + gi * s) * 1e6) / 1e6);
       var rows = E.sensitivity(parsed.outcomes, parsed.rows, grid, { method: method });
       var html = sensHtml(rows);
       if (!html) { clearResults(rows[0].fit.error); return { ok: false, error: rows[0].fit.error }; }

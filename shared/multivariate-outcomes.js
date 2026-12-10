@@ -355,6 +355,9 @@
       return { label: s.label, y: s.y, S: S }; }) };
     var P = prepare(d2);
     if (P.error) return { ok: false, error: P.error, refused: P.refused || "invalid_input" };
+    // As in fit(): the optimiser's steps and tolerances are absolute, so optimise in standardised units and map back.
+    var Praw = P, scl = outcomeScales(P);
+    P = scaleP(P, scl);
     var p = P.p, nOff = p * (p - 1) / 2;
     function build(th) {
       var psi2 = th.slice(0, p).map(function (v) { return v * v; });
@@ -363,10 +366,11 @@
       var R = zeros(p); for (i = 0; i < p; i++) for (j = 0; j < p; j++) { var t = 0; for (var k = 0; k < p; k++) t += K[i][k] * K[j][k]; R[i][j] = t / (nr[i] * nr[j]); }
       return { psi2: psi2, R: R };
     }
-    function Fof(th) {
+    function Fof(th, PP) {
+      var P_ = PP || P;
       var b = build(th), M = zeros(p), bv = new Array(p).fill(0), F = 0, cache = [];
-      for (var i = 0; i < P.studies.length; i++) {
-        var s = P.studies[i], o = s.obs;
+      for (var i = 0; i < P_.studies.length; i++) {
+        var s = P_.studies[i], o = s.obs;
         var V = o.map(function (a, x) { return o.map(function (c, y) { return b.R[a][c] * Math.sqrt((s.S[x][x] + b.psi2[a]) * (s.S[y][y] + b.psi2[c])); }); });
         var L = chol(V); if (!L) return { f: Infinity };
         var W = cholInv(L); F += logdetChol(L); cache.push(W);
@@ -375,7 +379,7 @@
       var LM = chol(M); if (!LM) return { f: Infinity };
       var C = cholInv(LM), mu = C.map(function (row) { return row.reduce(function (t, v, j) { return t + v * bv[j]; }, 0); });
       F += logdetChol(LM);
-      P.studies.forEach(function (s, ii) { var W = cache[ii], r = s.obs.map(function (a, x) { return s.y[x] - mu[a]; });
+      P_.studies.forEach(function (s, ii) { var W = cache[ii], r = s.obs.map(function (a, x) { return s.y[x] - mu[a]; });
         for (var x = 0; x < r.length; x++) for (var y = 0; y < r.length; y++) F += r[x] * W[x][y] * r[y]; });
       return { f: F, mu: mu, C: C, b: b };
     }
@@ -391,12 +395,19 @@
       var r = bfgs(fg, th, 600, 1e-7); if (Number.isFinite(r.f) && (!best || r.f < best.f)) best = r; });
     if (!best) return { ok: false, error: "The Riley model could not be evaluated.", refused: "no_start" };
     var pol = newtonPolish(fg, best.x, 6); if (pol.f <= best.f) best = pol;
-    var e = Fof(best.x), z = Stats.qnorm(1 - (1 - level) / 2);
+    var gr = fg(best.x, true).g, gn = gr ? Math.sqrt(gr.reduce(function (t, v) { return t + v * v; }, 0)) : NaN;
+    // Where the likelihood rises towards a singular R (a correlation of +/-1, or a linear combination) the maximum is
+    // only approached, so the gradient there is small but not zero: accepted, and reported as a boundary solution.
+    var ev = jacobiEigen(build(best.x).R).values, boundary = !(ev[p - 1] > 1e-6);
+    if (!(gn <= (boundary ? 0.1 : 1e-3))) return { ok: false, error: "The Riley model did not converge (gradient norm " + (Number.isFinite(gn) ? gn.toExponential(2) : "not finite") + " in standardised units), so no estimates are reported.", refused: "not_converged" };
+    var e = Fof(best.x.map(function (v, j) { return j < p ? v * scl[j] : v; }), Praw), z = Stats.qnorm(1 - (1 - level) / 2);
     var ldXX = P.kj.reduce(function (t, k) { return t + Math.log(k); }, 0);
+    var notId = [], R = e.b.R.map(function (row, a) { return row.map(function (v, c) {   // never reported together: not in the likelihood
+      if (a !== c && Praw.co[a][c] === 0) { if (a < c) notId.push([a, c]); return null; } return v; }); });
     return { ok: true, method: "Riley2008-REML", p: p, k: P.k, N: P.N,
       outcomes: P.names.map(function (nm, j) { var se = Math.sqrt(e.C[j][j]);
         return { name: nm, k: P.kj[j], mu: e.mu[j], se: se, ci_lb: e.mu[j] - z * se, ci_ub: e.mu[j] + z * se, psi: Math.sqrt(e.b.psi2[j]) }; }),
-      R: e.b.R, logLik: -0.5 * ((P.N - p) * LOG2PI - ldXX + best.f), vcov: e.C,
+      R: R, notIdentifiedPairs: notId, gradNorm: gn, boundary: boundary, logLik: -0.5 * ((P.N - p) * LOG2PI - ldXX + e.f), vcov: e.C,
       note: "Riley 2008 overall-correlation model: R mixes within- and between-study correlation; psi is the between-study SD only approximately." };
   }
 
