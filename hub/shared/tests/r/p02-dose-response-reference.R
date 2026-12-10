@@ -114,7 +114,8 @@ add_pool <- function(id, d, method) {
     })
     f <- metafor::rma.uni(yi=vapply(per, function(s) s$beta, 0),
       vi=vapply(per, function(s) s$varBeta, 0), method=method, test="z",
-      control=list(threshold=1e-12, maxiter=1000))
+      # PM solves with uniroot(tol = control$tol); the default leaves about 2e-5 in tau2
+      control=list(tol=1e-14, threshold=1e-12, maxiter=10000))
     list(ok=TRUE, slope=unname(coef(f)[1]), se=unname(f$se), tau2=f$tau2,
       ciLo=unname(f$ci.lb), ciHi=unname(f$ci.ub), perStudy=per, k=f$k)
   })
