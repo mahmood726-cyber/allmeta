@@ -148,7 +148,11 @@ A, B, -0.32, 0.08</textarea>
         // A line starting with # that is not a contrast row is a comment (main dropped it too). One that IS a
         // valid contrast row is read, as on main ("#Drug" is a treatment name), and named in a warning.
         if (t.charAt(0) === "#") {
-          if (reason) return;
+          // Four or more fields, the third and fourth both starting as numbers, are a contrast with a mistake in it
+          // ("#Drug, A, -2x, 0.1"), not a comment: dropped, its treatment would vanish from the ranking unsaid.
+          const numberish = s => /^[+-]?\.?\d/.test(s || "");
+          if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) return;
+          if (reason) { errors.push({ line: i + 1, reason }); return; }
           warnings.push({ line: i + 1, reason: `starts with # but is a valid contrast, so it was analysed (treatment "${parts[0]}"); delete the line if it is a comment` });
         }
         if (reason) { errors.push({ line: i + 1, reason }); return; }

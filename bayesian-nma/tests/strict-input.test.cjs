@@ -113,3 +113,12 @@ test('valid input: same numbers as before and as metafor DL with the design matr
   const hook=h.c.__almBNMA(EX.join('\n'),'A','negative');
   assert.ok(Math.abs(hook.estimates.B.est-0.312003)<1e-6);
 });
+// Codex review of #837: a malformed contrast whose treatment starts with # disappeared without a word.
+test('a malformed contrast that starts with # is refused; a comment is still skipped', () => {
+  const h=load();
+  for (const bad of ['#Drug, A, -2, 0.1, extra','#Drug, A, -2x, 0.1','#Drug, A, -2, 0'])
+    refused(h, bad+'\nA, B, -0.3, 0.1\nA, B, -0.4, 0.1', ['line 1']);
+  for (const note of ['# contrasts, from the review, extracted 2010, by MM','# a, b','#']) {
+    h.run(note+'\n'+EX.join('\n')); assert.equal(h.c.__almLastBNMA().n_contrasts, 8, note);
+  }
+});
