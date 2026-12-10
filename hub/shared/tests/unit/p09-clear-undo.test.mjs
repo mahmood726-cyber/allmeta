@@ -182,3 +182,12 @@ test('P09-R8 control: a partial nonempty restore preserves unspecified settings'
   assert.equal(h.results().transform, 'raw');
   assert.equal(h.results().tauEstimator, 'FE');
 });
+
+test('Clear all also clears the link, so a reload does not bring the analysis back (Codex #324)', () => {
+  const h = harness();
+  assert.equal(h.window.alm.urlState.read().src, studies);
+  h.closeClear('confirm');
+  assert.equal(h.window.alm.urlState.read(), null);
+  h.undo.fire('click');
+  assert.equal(h.window.alm.urlState.read().src, studies);
+});
