@@ -294,10 +294,14 @@ class MarkovEngine {
         const transitions = project.transitions;
 
         // Determine number of cycles
-        const cycles = Math.min(
-            Math.ceil(settings.time_horizon / settings.cycle_length),
-            this.options.maxCycles
-        );
+        const requestedCycles = settings.time_horizon / settings.cycle_length;
+        if (!Number.isFinite(settings.time_horizon) || settings.time_horizon <= 0 ||
+            !Number.isFinite(settings.cycle_length) || settings.cycle_length <= 0 ||
+            !Number.isFinite(requestedCycles) || requestedCycles > this.options.maxCycles ||
+            Math.abs(requestedCycles - Math.round(requestedCycles)) > 1e-9) {
+            throw new Error('Use a positive horizon containing whole positive cycles within maxCycles.');
+        }
+        const cycles = Math.round(requestedCycles);
 
         // Initialize state occupancy (cohort distribution)
         const stateIds = Object.keys(states);
@@ -491,7 +495,7 @@ class MarkovEngine {
         const context = {
             cycle: cycle,
             time: cycle * settings.cycle_length,
-            age: (settings.starting_age || 50) + cycle * settings.cycle_length
+            age: (settings.starting_age ?? 50) + cycle * settings.cycle_length
         };
 
         // STEP 1: Add all numeric base parameters to context first
@@ -572,22 +576,24 @@ class MarkovEngine {
                 }
             }
 
-            // Apply half-cycle correction
+            // Within-cycle correction. Rewards are evaluated at time points t = 0..N (N = totalCycles); each method
+            // must cover exactly N cycles of person-time:
+            //   'trapezoidal'   weight 0.5 at t = 0 and t = N, 1 in between (heemod "life-table");
+            //   'start'/'none'  start-of-cycle membership, t = 0..N-1 (heemod "beginning");
+            //   'end'           end-of-cycle membership, t = 1..N (heemod "end").
             let hccFactor = 1.0;
             if (hccMethod === 'trapezoidal') {
                 if (cycle === 0 || cycle === totalCycles) {
                     hccFactor = 0.5;
                 }
-            } else if (hccMethod === 'start') {
-                if (cycle === 0) {
-                    hccFactor = 0.5;
-                }
             } else if (hccMethod === 'end') {
-                if (cycle === totalCycles) {
-                    hccFactor = 0.5;
+                if (cycle === 0) {
+                    hccFactor = 0;
                 }
+            } else if (cycle === totalCycles) {
+                // 'start' and 'none' (and any unrecognised value): the state at t = N starts no further cycle
+                hccFactor = 0;
             }
-            // 'none' = no adjustment
 
             // Life-years should represent time alive. By default, absorbing
             // dead states contribute zero LY unless explicitly overridden.

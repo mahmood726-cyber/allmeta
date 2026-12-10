@@ -1,0 +1,3 @@
+zero SE: DL estimator cannot be used when there are non-positive sampling variances in the data.
+negative SE: accepted
+single study: accepted
