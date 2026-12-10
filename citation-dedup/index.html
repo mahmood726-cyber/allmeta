@@ -278,6 +278,12 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       union(a, b) { const ra = this.find(a), rb = this.find(b); if (ra !== rb) this.p[ra] = rb; }
     }
 
+    // 0 is a valid threshold (merge every pair the other rules allow); blank or unreadable text means the default.
+    function readThreshold(text) {
+      const value = parseFloat(text);
+      return Number.isFinite(value) ? value : 0.85;
+    }
+
     function dedup(records, threshold, yearTol, requireAuthor) {
       const n = records.length;
       const uf = new UF(n);
@@ -446,7 +452,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     document.getElementById("btn-run").addEventListener("click", () => {
       const text = document.getElementById("input").value;
       const format = document.getElementById("format").value;
-      const threshold = parseFloat(document.getElementById("threshold").value) || 0.85;
+      const threshold = readThreshold(document.getElementById("threshold").value);
       const yearTol = parseInt(document.getElementById("year-tol").value, 10) || 0;
       const requireAuthor = document.getElementById("req-author").value;
       const records = parseInput(text, format);
