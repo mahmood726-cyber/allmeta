@@ -1224,7 +1224,7 @@ StudyE, 4, 600, 10, 600</textarea>
       });
       document.getElementById('src').value = lines.join('\n');
       // A programmatic .value set fires no event: tell the input listeners (random-effects panel) the data changed.
-      document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     };
 
