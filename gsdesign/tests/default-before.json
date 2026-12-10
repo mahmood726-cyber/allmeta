@@ -1,0 +1,976 @@
+{
+  "inputs": {
+    "alpha": "0.025",
+    "K": "4",
+    "timing": "",
+    "spend": "obf",
+    "param": "1",
+    "sided": "1",
+    "fut": "none",
+    "fparam": "1",
+    "bind": "0",
+    "power": "0.9",
+    "sd": "5",
+    "nmax": "60",
+    "alts": "0, 1, 2, 3, 4",
+    "comb": "inverseNormal",
+    "ssr": "0",
+    "cp": "0.8",
+    "smin": "20",
+    "smax": "80",
+    "th1": "",
+    "iter": "10000",
+    "seed": "20261021"
+  },
+  "outputs": {
+    "summary": {
+      "tag": "p",
+      "text": "Maximum information = 1.0183 × fixed design; expected information 101.5% (H0) and 77.7% (H1) of a fixed design; power 0.9000.",
+      "attrs": {
+        "class": "summary",
+        "id": "summary",
+        "aria-live": "polite"
+      },
+      "children": []
+    },
+    "tb": {
+      "tag": "tbody",
+      "text": "",
+      "attrs": {
+        "id": "tb"
+      },
+      "children": [
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "1",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.250",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "4.3326",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "7.37e-6",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.00001",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "—",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0035",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "2",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.500",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "2.9631",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0015",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.00153",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "—",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.2544",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "3",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.750",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "2.3590",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0092",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.00965",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "—",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.4274",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "4",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "1.000",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "2.0141",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0220",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.02500",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "—",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.2147",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    "plot": {
+      "tag": "svg",
+      "text": "",
+      "attrs": {
+        "id": "plot",
+        "viewBox": "0 0 640 300",
+        "role": "img",
+        "aria-label": "Boundary plot"
+      },
+      "children": [
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "44",
+            "y1": "266",
+            "x2": "626",
+            "y2": "266",
+            "stroke": "var(--grid)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "-1",
+          "attrs": {
+            "x": "38",
+            "y": "269",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "end"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "44",
+            "y1": "224",
+            "x2": "626",
+            "y2": "224",
+            "stroke": "var(--grid)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "0",
+          "attrs": {
+            "x": "38",
+            "y": "227",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "end"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "44",
+            "y1": "182.00000000000003",
+            "x2": "626",
+            "y2": "182.00000000000003",
+            "stroke": "var(--grid)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "1",
+          "attrs": {
+            "x": "38",
+            "y": "185.00000000000003",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "end"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "44",
+            "y1": "140",
+            "x2": "626",
+            "y2": "140",
+            "stroke": "var(--grid)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "2",
+          "attrs": {
+            "x": "38",
+            "y": "143",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "end"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "44",
+            "y1": "98.00000000000001",
+            "x2": "626",
+            "y2": "98.00000000000001",
+            "stroke": "var(--grid)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "3",
+          "attrs": {
+            "x": "38",
+            "y": "101.00000000000001",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "end"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "44",
+            "y1": "55.99999999999999",
+            "x2": "626",
+            "y2": "55.99999999999999",
+            "stroke": "var(--grid)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "4",
+          "attrs": {
+            "x": "38",
+            "y": "58.99999999999999",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "end"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "44",
+            "y1": "14",
+            "x2": "626",
+            "y2": "14",
+            "stroke": "var(--grid)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "5",
+          "attrs": {
+            "x": "38",
+            "y": "17",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "end"
+          },
+          "children": []
+        },
+        {
+          "tag": "circle",
+          "text": "",
+          "attrs": {
+            "cx": "189.5",
+            "cy": "42.02938686583228",
+            "r": "3.5",
+            "fill": "var(--accent)"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "0.25",
+          "attrs": {
+            "x": "189.5",
+            "y": "282",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "middle"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "189.5",
+            "y1": "42.02938686583228",
+            "x2": "335",
+            "y2": "99.54850463685251",
+            "stroke": "var(--accent)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "circle",
+          "text": "",
+          "attrs": {
+            "cx": "335",
+            "cy": "99.54850463685251",
+            "r": "3.5",
+            "fill": "var(--accent)"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "0.50",
+          "attrs": {
+            "x": "335",
+            "y": "282",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "middle"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "335",
+            "y1": "99.54850463685251",
+            "x2": "480.5",
+            "y2": "124.92013554191011",
+            "stroke": "var(--accent)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "circle",
+          "text": "",
+          "attrs": {
+            "cx": "480.5",
+            "cy": "124.92013554191011",
+            "r": "3.5",
+            "fill": "var(--accent)"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "0.75",
+          "attrs": {
+            "x": "480.5",
+            "y": "282",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "middle"
+          },
+          "children": []
+        },
+        {
+          "tag": "line",
+          "text": "",
+          "attrs": {
+            "x1": "480.5",
+            "y1": "124.92013554191011",
+            "x2": "626",
+            "y2": "139.40820499383796",
+            "stroke": "var(--accent)",
+            "stroke-width": "1.5"
+          },
+          "children": []
+        },
+        {
+          "tag": "circle",
+          "text": "",
+          "attrs": {
+            "cx": "626",
+            "cy": "139.40820499383796",
+            "r": "3.5",
+            "fill": "var(--accent)"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "1.00",
+          "attrs": {
+            "x": "626",
+            "y": "282",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "middle"
+          },
+          "children": []
+        },
+        {
+          "tag": "text",
+          "text": "information fraction",
+          "attrs": {
+            "x": "335",
+            "y": "296",
+            "font-size": "11",
+            "fill": "var(--muted)",
+            "text-anchor": "middle"
+          },
+          "children": []
+        }
+      ]
+    },
+    "note": {
+      "tag": "p",
+      "text": "Final-look Z = 2.0141; total α spent = 0.02500; design as gsDesign test.type 1.",
+      "attrs": {
+        "class": "foot",
+        "id": "note"
+      },
+      "children": []
+    },
+    "simth": {
+      "tag": "thead",
+      "text": "",
+      "attrs": {
+        "id": "simth"
+      },
+      "children": [
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "th",
+              "text": "Mean difference",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "th",
+              "text": "Rejection probability",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "th",
+              "text": "Early stop",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "th",
+              "text": "Futility stop",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "th",
+              "text": "Expected N",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "th",
+              "text": "Reject at look 1",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "th",
+              "text": "Reject at look 2",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "th",
+              "text": "Reject at look 3",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "th",
+              "text": "Reject at look 4",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    "simtb": {
+      "tag": "tbody",
+      "text": "",
+      "attrs": {
+        "id": "simtb"
+      },
+      "children": [
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "0",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0283",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0118",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0000",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "59.8",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0000",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0011",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0107",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0165",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "1",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.1164",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0459",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0000",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "59.2",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0001",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0088",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0370",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0705",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "2",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.3368",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.1573",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0000",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "57.2",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0002",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0321",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.1250",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.1795",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "3",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.6287",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.3609",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0000",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "53.2",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0003",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0888",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.2718",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.2678",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "tag": "tr",
+          "text": "",
+          "attrs": {},
+          "children": [
+            {
+              "tag": "td",
+              "text": "4",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.8652",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.6264",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0000",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "47.3",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.0023",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.2190",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.4051",
+              "attrs": {},
+              "children": []
+            },
+            {
+              "tag": "td",
+              "text": "0.2388",
+              "attrs": {},
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    "simnote": {
+      "tag": "p",
+      "text": "Simulated 10000 trials per mean difference (seed 20261021). Monte Carlo standard error of a probability p is about √(p(1−p)/10000).",
+      "attrs": {
+        "class": "foot",
+        "id": "simnote",
+        "aria-live": "polite",
+        "style": "margin-top:.6rem"
+      },
+      "children": []
+    }
+  }
+}
