@@ -153,13 +153,14 @@ test('Codex #782: a decimal-comma extra column on a ";" line is refused, not mer
   assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D']);
   assert.match(h.warnings, /Line 1: 5 columns with a number before the estimate/);
 });
-test('Codex #782: extras LRT at the tau2 = 0 boundary is 0, as metafor anova() gives, not a refusal', async () => {
+test('Codex #782: extras LRT at the tau2 = 0 boundary is RSS-exact (2.6e-7; metafor anova() prints 0), not a refusal', async () => {
   const ctx = vm.createContext({}); ctx.window = ctx; vm.runInContext(read('meta-regression/plus-engine.js'), ctx);
   // metafor 4.4: anova(rma(yi, vi, mods = ~a*b, method = "ML"), rma(yi, vi, mods = ~a+b, method = "ML")): LRT 0, p 1.
   const r = JSON.parse(JSON.stringify(ctx.AlmMetaPlus.compute({ yi: [1.0005477, 1.9989, 3, 4.0011, 4.99945], vi: Array(5).fill(1e-6),
     mods: [[1, 2], [2, 6], [3, 3], [4, 2], [5, 2]], names: ['a', 'b'], interaction: true })));
   assert.equal(r.status, 'ok', r.reason);
-  assert.equal(r.comparison.LRT, 0); assert.equal(r.comparison.pval, 1);
+  // Both fits sit at tau2 = 0, so LRT = (RSS reduced - RSS full) / vi = (1.16443508334374e-6 - 1.16443481884609e-6) / 1e-6.
+  assert.ok(Math.abs(r.comparison.LRT - 2.644976e-7) < 1e-10, 'LRT ' + r.comparison.LRT); assert.ok(r.comparison.pval > 0.999);
 });
 
 // ---------------- Codex / agy round 11 on #782 ----------------
@@ -190,4 +191,33 @@ test('agy #782 r11: bubble sizes do not depend on the outcome units (metafor reg
   // equal weights at a tiny scale stay cex 1 (rounding noise does not stretch them across 0.5-3)
   const eq = radii('A, 1e-9, 1e-9, 1\nB, 2e-9, 1e-9, 2\nC, 3e-9, 1e-9, 3\nD, 4e-9, 1e-9, 4');
   eq.forEach(r => assert.equal(r, 4.5));
+});
+
+test('Codex #782 r12: extras ML tau2 is the optimum when a steep trend dwarfs the residuals (equal vi: max(0, RSS/k - vi))', async () => {
+  const ctx = vm.createContext({ console }); ctx.window = ctx; ctx.globalThis = ctx;
+  vm.runInContext(read('meta-regression/plus-engine.js'), ctx);
+  const yi = [4, 1000004, 2000004, 2999998, 3999995, 4999998], mods = [[0, 8], [1, 3], [2, 5], [3, 6], [4, 2], [5, 2]];
+  const r = JSON.parse(JSON.stringify(ctx.AlmMetaPlus.compute({ yi, vi: Array(6).fill(0.5), mods, names: ['a', 'b'], interaction: false })));
+  assert.equal(r.status, 'ok', r.reason);
+  assert.ok(rel(r.full.tau2, 3.136334197) < 1e-6, 'full ' + r.full.tau2);
+  assert.ok(rel(r.reduced.tau2, 3.3) < 1e-6, 'reduced ' + r.reduced.tau2);
+  assert.ok(Math.abs(r.comparison.LRT - 0.264149888) < 1e-6, 'LRT ' + r.comparison.LRT);
+});
+test('agy #782 r12: a tab-separated label may hold both ";" and ", 2001", as main reads it', () => {
+  const h = harness();
+  h.run('Cohort A; Smith, 2001\t0.1\t0.1\t1\nB; Jones, 2002\t0.2\t0.1\t2\nC\t0.4\t0.1\t3');
+  assert.deepEqual(h.studies.map(s => [s.label, s.est, s.x]), [['Cohort A; Smith, 2001', 0.1, 1], ['B; Jones, 2002', 0.2, 2], ['C', 0.4, 3]]);
+});
+test('Codex #782 r12: a missing value before the estimate is refused, never shifted', () => {
+  for (const row of ['"A", NA, 0.1, 0.2, 1', '"A", , 0.1, 0.2, 1', 'A, n/a, 0.1, 0.2, 1']) {
+    const h = harness(); h.run(row + '\nB, 0.2, 0.1, 2\nC, 0.3, 0.1, 3\nD, 0.5, 0.1, 4');
+    assert.deepEqual(h.studies.map(s => s.label), ['B', 'C', 'D'], row);
+    assert.match(h.warnings, /Line 1: 5 columns with a missing value/, row);
+  }
+});
+test('Codex #782 r12: axis labels stay distinct and non-zero at 1e-15', () => {
+  const h = harness(); h.run('A, 1e-15, 1e-15, 1\nB, 2e-15, 1e-15, 2\nC, 3e-15, 1e-15, 3');
+  const y = [...h.svg.matchAll(/text-anchor="end" font-size="10"[^>]*>([^<]*)</g)].map(m => m[1]);
+  assert.ok(y.length >= 3 && y.length <= 12 && new Set(y).size === y.length, y.join(' '));
+  assert.ok(y.filter(t => Number(t) === 0).length <= 1, y.join(' '));
 });

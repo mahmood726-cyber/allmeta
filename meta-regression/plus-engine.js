@@ -57,7 +57,9 @@
     const trPV=sum(v.map((vi,i)=>vi*(1-dot(Z[i],unweighted.vcov.map(r=>dot(r,Z[i]))))));
     // B2/B6: a unit-free convergence threshold (after #311). Both terms scale with c^2 when y -> c*y and
     // v -> c^2*v, so tau2, beta and the LRT no longer depend on the outcome's units.
-    const meanY=sum(y)/k,threshold=1e-12*Math.max(k/sum(v.map(vi=>1/vi)),sum(y.map(v=>(v-meanY)**2))/(k-1));
+    // The scale is the variance the moderators leave (not the total variance of y: with a steep trend that was so
+    // large that the search stopped at tau2 4.95 instead of 3.14; Codex #782), plus the rounding the residuals carry.
+    const left=unweighted.rss/(k-p),threshold=Math.max(1e-12*Math.max(k/sum(v.map(vi=>1/vi)),left),8*Number.EPSILON*Math.max(...y.map(Math.abs))*Math.sqrt(left));
     let tau2=Math.max(0,(unweighted.rss-trPV)/(k-p)),converged=false;
     for(let iter=0;iter<=10000;iter++){
       const w=v.map(vi=>1/(vi+tau2)),f=wls(y,Z,w);
