@@ -65,10 +65,10 @@ test('C4: on first use, typing one row does NOT export the default example', () 
   assert.doesNotMatch(r.table + r.pred, /-0\.494|-0\.3456|young/, 'no default-example numbers remain on the page');
 });
 
-test('C4: a failed fit (2 parsed rows, engine drops one with an empty study) clears outputs and reports the engine error', () => {
+test('C4: a refused row (empty study) clears outputs and says why', () => {
   const { runWith } = open();
   const r = runWith('S1, g1, 0.30, 0.020\n, g1, 0.20, 0.020', 'g1');
-  assert.match(r.overall, /need ≥ 2 valid rows|at least 2 valid rows/i, 'the engine refusal is shown: ' + r.overall);
+  assert.match(r.overall, /line 2: no study label/, 'the refusal is shown: ' + r.overall);
   assert.equal(r.table, '', 'table cleared');
   assert.doesNotMatch(r.pred, /\d\.\d{3}/, 'no numbers in the prediction box: ' + r.pred);
   assert.equal(r.acc, null, 'export cleared');
@@ -209,4 +209,23 @@ test('R2 control: a header line is skipped, extra fields warn and keep the first
   const w = runWith('S1,A,0,5,0,04\nS2,B,1,5,0,04', 'A');
   assert.ok(w.acc && w.acc.fit.ok);
   assert.match(w.overall, /Warning: line 1: 6 fields, only the first four are read/);
+});
+test('agy/Codex #781 r3: column names holding digits are a header; a first row of missing values or without a label is refused', () => {
+  const { runWith } = open();
+  const mu = runWith('S1,A,0,1\nS2,B,2,1', 'A').acc.fit.overall.mu;
+  for (const head of ['study, subgroup, y1, v1', 'study,subgroup,yi,SE^2', 'study,subgroup,log(OR),Var1', 'Study,Subgroup,θ1,σ²']) {
+    const r = runWith(head + '\nS1,A,0,1\nS2,B,2,1', 'A');
+    assert.ok(r.acc, head + ': ' + r.overall);
+    assert.equal(r.acc.fit.overall.mu, mu, head);
+  }
+  for (const [src, why] of [
+    ['S1, young, NA, NA\nS2, young, -0.25, 0.025\nS3, old, -0.55, 0.022', /line 1: yi "NA" is not a number/],
+    ['S1, young, n/a, missing\nS2, young, -0.25, 0.025\nS3, old, -0.55, 0.022', /line 1: yi "n\/a" is not a number/],
+    ['S1, young, -0.30, 0.020\n, young, -0.25, 0.025\nS3, old, -0.55, 0.022', /line 2: no study label/],
+    ['S1, young, -0.30, 0.020\nS2, , -0.25, 0.025\nS3, old, -0.55, 0.022', /line 2: no subgroup label/],
+  ]) {
+    const r = runWith(src, 'young');
+    assert.equal(r.acc, null, src);
+    assert.match(r.overall.replace(/&quot;/g, '"'), why);
+  }
 });

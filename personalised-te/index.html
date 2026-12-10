@@ -96,9 +96,12 @@ S2, biomarker+, -0.70, 0.028</textarea>
     // Rows are "study, subgroup, yi, vi". Round 2 (Codex second opinion on #781): parseFloat read "0oops" as 0 and
     // rows that were short or unreadable were skipped silently, so a malformed row changed the fit without a word.
     // Now a malformed number, a short row, vi <= 0 or a repeated study/subgroup pair refuses the run, naming the
-    // line. A first line whose yi and vi hold no digit is a header (main skipped it). Extra fields keep main's
+    // line. A first line whose yi and vi are both column names ("yi, vi", "y1, SE^2") is a header
+    // (main skipped it); a missing value ("NA") is not a name. A row with no study or subgroup is refused, not dropped. Extra fields keep main's
     // reading (first four used) with a warning, since they may be decimal commas.
     var NUM = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+    var MISSING = /^(na|n\/a|nan|nr|nd|null|nil|none|missing|unknown|not (reported|available|estimable)|inf(inity)?)$/i;
+    function isName(s) { return /^[^\d.+\-\u2212\u2013]*[A-Za-z\u00b5\u0370-\u03ff]/.test(s) && !MISSING.test(s); }
     function parse(text) {
       var rows = [], errors = [], warnings = [], seen = Object.create(null), first = true;
       var lines = text.split(/\r?\n/);
@@ -109,7 +112,8 @@ S2, biomarker+, -0.70, 0.028</textarea>
         first = false;
         if (parts.length < 4) { errors.push("line " + (i + 1) + ": expected study, subgroup, yi, vi (" + parts.length + " field" + (parts.length === 1 ? "" : "s") + ")"); continue; }
         var okY = NUM.test(parts[2]), okV = NUM.test(parts[3]);
-        if (isFirst && !/\d/.test(parts[2] + parts[3])) continue;   // header: yi and vi are words without digits
+        if (isFirst && isName(parts[2]) && isName(parts[3])) continue;   // header
+        if (!parts[0] || !parts[1]) { errors.push("line " + (i + 1) + ": no " + (!parts[0] ? "study" : "subgroup") + " label"); continue; }
         if (!okY || !okV) { errors.push("line " + (i + 1) + ": " + (!okY ? "yi \"" + parts[2] + "\"" : "vi \"" + parts[3] + "\"") + " is not a number"); continue; }
         var yi = Number(parts[2]), vi = Number(parts[3]);
         if (!isFinite(yi) || !isFinite(vi) || !(vi > 0)) { errors.push("line " + (i + 1) + ": yi must be finite and vi finite and > 0"); continue; }
@@ -139,7 +143,7 @@ S2, biomarker+, -0.70, 0.028</textarea>
       // refusal too: it left the previous fit on screen and exportable (Codex second opinion on #781).
       var r;
       try { r = AlmPersonalisedTE.fit(rows); } catch (e) { refuse("Fit failed: " + (e && e.message || e) + "."); return; }
-      if (!r || !r.ok) { refuse("Fit refused: " + ((r && r.error) || "unknown error") + " (rows with an empty study or subgroup are not used)."); return; }
+      if (!r || !r.ok) { refuse("Fit refused: " + ((r && r.error) || "unknown error") + "."); return; }
       document.getElementById("overall").innerHTML =
         '<div class="card"><span class="k">μ̂ overall</span><span class="v">' + fmt(r.overall.mu, 4) + '</span></div>' +
         '<div class="card"><span class="k">SE</span><span class="v">' + fmt(r.overall.se, 4) + '</span></div>' +
