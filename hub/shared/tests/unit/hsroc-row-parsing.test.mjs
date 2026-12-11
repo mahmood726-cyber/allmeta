@@ -43,9 +43,57 @@ for (const head of ['study, TP, FP, FN, TN', 'label, tp, fp, fn, tn', 'TP,FP,FN,
     assert.equal(r.banner, '');
   });
 
-test('hsroc: valid rows, unlabelled rows and tabs read as before', () => {
-  assert.equal(run(ROWS.join('\n')).res.k, 7);
-  const r = run('80,40,20,160\n' + ROWS.slice(1).join('\n').replace(/, /g, '\t'));
+test('hsroc: valid rows and tabs read as before, without a warning', () => {
+  for (const d of [ROWS.join('\n'), ROWS.join('\n').replace(/, /g, '\t')]) {
+    const r = run(d);
+    assert.equal(r.res.k, 7);
+    assert.equal(r.banner, '');
+  }
+});
+
+// A row that is not a label plus four whole numbers keeps its reading (the last four values), with a warning that names it.
+const counts = r => [r.TP, r.FP, r.FN, r.TN].join('/');
+for (const [name, row, read] of [
+  ['a trailing year', 'A,90,40,10,60,2019', '40/10/60/2019'],
+  ['a thousands comma', 'G,1,200,300,200,900', '200/300/200/900'],
+  ['a trailing year, tabs', 'A\t90\t40\t10\t60\t2019', '40/10/60/2019'],
+  ['a number label with a count missing', '2020, 60, 30, 40', '2020/60/30/40'],
+  ['no label', '80,40,20,160', '80/40/20/160'],
+  ['no label, trailing year', '90,40,10,60,2019', '40/10/60/2019'],
+  ['1e2', 'A,1e2,40,10,60', '100/40/10/60'],
+]) test(`hsroc: suspect row is kept and named: ${name}`, () => {
+  const r = run(withRow(1, row)), [tp, fp, fn, tn] = read.split('/');
+  assert.equal(r.res.k, 7);
+  assert.equal(counts(r.res.rows[1]), read);
+  assert.ok(r.banner.startsWith('CHECK THE COUNTS'), r.banner);
+  assert.ok(r.banner.includes(`Line 2 ("${row.split(/\s*[,\t]\s*/).join(', ')}"): TP ${tp}, FP ${fp}, FN ${fn}, TN ${tn}`), r.banner);
+});
+
+for (const c of ['3.5', '0x10', '0b11', '1e-1', 'Infinity'])
+  test(`hsroc: ${c} is not a patient count`, () => {
+    const r = run(withRow(1, `Jones 2019, 95, 5, ${c}, 95`));
+    assert.equal(r.res.k, 6);
+    assert.ok(r.banner.includes(`Line 2 ("Jones 2019, 95, 5, ${c}, 95")`), r.banner);
+    assert.match(r.banner, /left out/);
+  });
+
+test('hsroc: whole numbers written 80.0, and labels with commas or numbered studies, need no warning', () => {
+  const r = run([...ROWS.slice(0, 4), 'Park, J, 70.0, 50, 30, 150', '"Garcia, 2022 (II)", 92, 8, 8, 192', '7, 55, 45, 45, 155'].join('\n'));
   assert.equal(r.res.k, 7);
   assert.equal(r.banner, '');
 });
+
+test('hsroc: a header with covariates before the counts keeps working without a warning', () => {
+  const r = run('study,year,TP,FP,FN,TN\n' + ROWS.map((x, i) => x.replace(',', ', ' + (2010 + i) + ',')).join('\n'));
+  assert.equal(r.res.k, 7);
+  assert.equal(counts(r.res.rows[0]), '80/40/20/160');
+  assert.equal(r.banner, '');
+  const g = run('study,TP,FP,FN,TN\n' + withRow(1, 'G,1,200,300,200,900'));
+  assert.match(g.banner, /Line 3 \("G, 1, 200, 300, 200, 900"\)/);
+});
+
+for (const head of ['study,TP,FP,FN,TN,year', 'study,TP,FN,FP,TN'])
+  test(`hsroc: a header that puts the counts elsewhere is warned about: ${head}`, () => {
+    const r = run(head + '\n' + ROWS.join('\n'));
+    assert.match(r.banner, /Line 1 \(header\)/);
+  });
