@@ -81,3 +81,20 @@ test("unknown within-study correlations: Riley mode and sensitivity range", asyn
   expect(r.grid).toEqual([0, 0.3, 0.6]);
   expect(errors).toEqual([]);
 });
+
+test("profile-likelihood CI columns appear on the built-in example (HSLS, REML)", async ({ page }) => {
+  const errors = []; await open(page, errors);
+  await page.click("#btn-run");
+  await expect(page.locator("#result[data-profile='done']")).toHaveCount(1);
+  const cells = page.locator("#tbl-outcomes td[data-k='tau-ci']");
+  await expect(cells).toHaveCount(3);
+  // metafor 5.2.1 confint(tau2 = 2): profile CI of tau_b2 is 0.0327 to 2.5549; tau_b1 lower bound is the boundary 0
+  await expect(cells.nth(1)).toContainText("0.0327");
+  await expect(cells.nth(1)).toContainText("2.5549");
+  await expect(cells.nth(0)).toContainText("(boundary)");
+  await expect(page.locator("#tbl-rho-ci tr")).toHaveCount(4);
+  const prof = await page.evaluate(() => window.__almMVO.lastProfile);
+  expect(prof.ok).toBe(true); expect(prof.method).toBe("REML");
+  expect(prof.tau[1].ub.value).toBeCloseTo(2.5549, 3);
+  expect(errors).toEqual([]);
+});

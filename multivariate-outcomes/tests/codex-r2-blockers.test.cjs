@@ -79,3 +79,20 @@ test('Riley: a solution on the boundary of the correlation matrices is marked as
   assert.equal(E3.fitRiley(O3.datasets.C4).boundary, true);
   assert.equal(E3.fitRiley(O3.datasets.C5).boundary, false);
 });
+
+// Codex review of #816 (08b502f7): the profile CIs must not depend on the outcomes' units
+test("profile CIs do not change when the outcomes are rescaled", () => {
+  const X = require('../../shared/multivariate-outcomes.js');
+  const Y = [[-3, -2], [-2, 1], [0, -1], [1, 2], [2, 4], [4, 1]];
+  const mk = (s) => ({ outcomes: ["a", "b"], studies: Y.map((y, i) => ({ label: "s" + i, y: y.map((v) => v * s), S: [[1, 0.3], [0.3, 2]].map((r) => r.map((v) => v * s * s)) })) });
+  const base = X.profileCI(mk(1), { method: "REML" });
+  const near = (a, b, t, m) => assert.ok(Math.abs(a - b) <= t, `${m}: ${a} vs ${b}`);
+  near(base.tau[0].lb.value, 1.176316, 1e-4, "SD lower"); near(base.tau[0].ub.value, 5.536376, 1e-4, "SD upper"); near(base.tau[1].ub.value, 4.436356, 1e-4, "SD b upper");
+  assert.equal(base.rho[0].lb.value, -1); assert.equal(base.rho[0].ub.value, 1);
+  for (const s of [1e-8, 1e-4, 1e4, 1e8]) {
+    const r = X.profileCI(mk(s), { method: "REML" });
+    assert.equal(r.ok, true);
+    r.tau.forEach((t, j) => { near(t.est / s, base.tau[j].est, 1e-5, s + " est"); for (const k of ["lb", "ub"]) near(t[k].value / s, base.tau[j][k].value, 1e-5, `${s} ${k}`); });
+    for (const k of ["lb", "ub"]) near(r.rho[0][k].value, base.rho[0][k].value, 1e-5, `${s} rho ${k}`);
+  }
+});

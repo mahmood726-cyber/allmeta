@@ -19,6 +19,13 @@ bivariate `multivariate-ma` app), in the browser. Engine: `shared/multivariate-o
   borrowing-of-strength statistic BoS_j = 100 (1 - Var_mv / Var_uv), Var_uv = 1 / sum 1/(S_i,jj + Sigma_jj)
   (Jackson et al. 2017, eq. 5, both variances using the multivariate Sigma).
 - Between-study correlations; "not identified" when no study reports both outcomes or a between-study SD is ~0.
+- 95% profile-likelihood CIs for every between-study SD and every identified between-study correlation (REML or ML,
+  matching the fit): a bound is where 2 (l(hat) - max l | parameter fixed) = qchisq(0.95, 1) = 3.841, with every other
+  between-study parameter re-optimised at each value. The parameter is fixed through a constrained Cholesky factor
+  (tau_j = t: first row (t, 0, ...); rho_jl = r: first rows (a), (b r, b sqrt(1 - r^2)) after permuting the outcomes),
+  so the re-optimisation covers the whole positive semi-definite cone, boundary included. Bounds by Brent root-finding.
+  A limit (SD 0, correlation -1 or +1) that stays inside the cut-off is reported as a boundary, with the deviance at
+  the limit, not as a root. Not-identified correlations get no interval and the reason.
 - Unknown within-study correlations: (a) a common value fills the missing ones; (b) the Riley, Thompson & Abrams
   (2008) overall-correlation model, extended here to p outcomes (Cov = R_jl sqrt((s_ij^2 + psi_j^2)(s_il^2 + psi_l^2)),
   R a correlation matrix, REML); (c) a sensitivity table over a range of common within-study correlations.
@@ -35,7 +42,8 @@ source of metamisc 0.4.0 `rileyES` / `negfullloglikRiley`).
 
 ## Validation
 
-Pre-registered protocol: `VALIDATION_PROTOCOL.md` (commit 9af9b844; amendments A1-A6). Oracle: `tests/oracle.R`
+Pre-registered protocol: `VALIDATION_PROTOCOL.md` (commit 9af9b844; amendments A1-A6; A7, the profile CIs,
+pre-registered in commit b4fc979c before any profile comparison). Oracle: `tests/oracle.R`
 (R 4.6.0, metafor 5.2.1, mvmeta 1.0.3, metadat 1.6.0, metamisc 0.4.0) writes `tests/fixtures/oracle.json`;
 `node multivariate-outcomes/tests/report.cjs` writes every check to `tests/fixtures/comparison-results.json`.
 
@@ -54,6 +62,33 @@ report subsets), C5 `dat.berkey1998` (p = 2), C6 `hsls` with documented deletion
 Planted defects (`tests/planted-defects.test.cjs`): 6 / 6 detected (z for t in the PI, df = k_j, REML term dropped,
 within-study covariance sign flip, complete-case deletion, BoS without the between-study variance).
 
+### Profile-likelihood CIs (Amendment A7)
+
+Oracle: `tests/oracle-profile.R` (node desktop-iljmsi3, R 4.6.0, metafor 5.2.1) writes `tests/fixtures/oracle-profile.json`:
+metafor `confint(rma.mv(struct = "UN"), tau2 = j / rho = m, control = list(tol = 1e-10))` and an independent profile
+written directly in R (own likelihood, constrained Cholesky parameterisation, `optim` + `uniroot`).
+`node multivariate-outcomes/tests/report-profile.cjs` writes every check to `tests/fixtures/profile-comparison-results.json`.
+
+15 fits compared: C1-C6 x REML/ML and E1, E2, E4 (REML). A check is one bound (lower or upper) of one tau_j or one
+identified rho_jl.
+
+| Group | Pass / scored | Not scored | Failures by class |
+|---|---|---|---|
+| Corpus vs independent R profile | 208 / 208 | 0 | - |
+| Corpus vs metafor `confint()` | 105 / 114 | 94 (metafor bound marked "<" / ">" because its search range shrank, or no bound with a convergence warning) | 9 R limitation |
+| Edge cases vs independent R profile | 34 / 34 | 0 | - |
+| Edge cases vs metafor `confint()` | 28 / 31 | 3 | 3 R limitation |
+| Design: not-identified correlation (E4 o1-o3) gets no CI and a reason | 1 / 1 | 0 | - |
+
+Every one of the 12 app-vs-metafor disagreements was classed by the pre-registered arbiter
+(`tests/fixtures/profile-arbiter.json`): the independent profile deviance is 3.8415 (within 3e-8) at the app's bound and between 0.0006 and 9.52 at metafor's bound, never within 0.01
+of 3.841. No app defect was found; no disagreement with the independent profile.
+
+Planted defects for the profile (`tests/planted-defects-profile.test.cjs`, run on C1, C3, C5, C6, E1, E2, E4 and
+counted against the independent profile and the design checks): 4 / 4 detected (cut-off 1.96 instead of 3.841;
+nuisance parameters held at the estimate instead of re-optimised; ML profile under a REML label; 3.841 applied to the
+log-likelihood instead of the deviance).
+
 ## Where it is better than R (each with a test)
 
 | Claim | Test |
@@ -62,19 +97,24 @@ within-study covariance sign flip, complete-case deletion, BoS without the betwe
 | Borrowing-of-strength per outcome (no such function in metafor or mvmeta) | `tests/beats-r-bos.test.cjs` |
 | Outcome reported by one study is refused with a reason; metafor fixes its tau2 to 0 and reports an effect, mvmeta reports a between-study SD | `tests/beats-r-refusal.test.cjs` |
 | Two outcomes never reported together: metafor returns a between-study covariance with a negative eigenvalue, mvmeta stops with an error; the app returns a PSD Sigma, labels the correlation "not identified" and matches metafor on the identified parts | `tests/beats-r-not-identified.test.cjs` |
+| Profile CIs: where metafor `confint()` returns no bound (convergence warning), the app returns the bound the independent R profile gives | `tests/beats-r-profile-metafor-failures.test.cjs` |
+| Profile CIs: at every bound where the app and metafor disagree beyond tolerance, the independent R profile deviance is 3.8415 at the app's bound and between 0.0006 and 9.52 at metafor's (12 bounds on C1, C2, C3, C4, E1) (metafor's re-optimisation did not reach the constrained maximum) | `tests/beats-r-profile-metafor-failures.test.cjs` |
+| Profile CIs that reach a limit are flagged as boundaries with the deviance at the limit; metafor returns 0 / -1 / +1 as unflagged numbers | `tests/beats-r-profile-boundary.test.cjs` |
 
 ## Where it is not better
 
 - On rank-deficient (boundary) between-study covariances with every pair co-reported (C1, E1, E2) metafor and mvmeta
   reach the same optimum as the app; no advantage is claimed there.
-- No profile-likelihood CIs for between-study correlations (metafor's `confint()` offers profile CIs for some
-  rma.mv parameters; not compared).
+- Profile-likelihood CIs are for the between-study SDs and correlations only; the pooled effects keep z-based Wald CIs.
+- A not-identified correlation (two outcomes never reported together, E4) gets no interval; metafor does not return
+  numbers there either (it stops: "Specified 'rho' component was fixed"), so no advantage is claimed.
+- The profile is slow for many outcomes: on C2 (p = 6, 21 components) it takes about 20 s in node; the page computes it
+  after showing the fit.
 - No meta-regression (moderators), no multi-arm network structure, no alternative between-study structures (CS, AR).
 - CIs for pooled effects are z-based, as in rma.mv and mvmeta defaults (no Knapp-Hartung type adjustment).
 - Riley-mode SEs are GLS SEs at the estimate; metamisc reports SEs from its joint Hessian (Amendment A3); the Riley
   mode for p > 2 has no R reference.
-- Between-study correlations are poorly estimated with few studies; the page shows the rank and warnings but no
-  interval for them.
+- Between-study correlations are poorly estimated with few studies; most of their profile CIs reach -1 or +1.
 
 ## Run the tests
 
@@ -85,5 +125,10 @@ Browser: `tests/playwright/multivariate-outcomes.spec.mjs` with `multivariate-ou
 ## Regenerate the oracle
 
     Rscript --vanilla multivariate-outcomes/tests/oracle.R multivariate-outcomes/tests/fixtures/oracle.json
+    Rscript --vanilla multivariate-outcomes/tests/oracle-profile.R multivariate-outcomes/tests/fixtures/oracle.json multivariate-outcomes/tests/fixtures/oracle-profile.json
+
+The profile oracle takes 25-45 minutes per method for C2 and C4 (metafor `confint()` refits rma.mv at every step);
+`MVO_ONLY=C1,C3` limits it to the named datasets, and `MVO_ARBITER=<items.json>` evaluates the independent profile
+deviance at given values (the A7 arbiter; `tests/fixtures/profile-arbiter.json`).
 
 Needs metafor, mvmeta, metadat, jsonlite, Matrix and (for the Riley comparison) metamisc.
