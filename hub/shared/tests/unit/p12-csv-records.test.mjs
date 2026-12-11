@@ -102,7 +102,6 @@ test('P12-R2 control: unquoted input, literal quotes, headers, blanks and defaul
 
 for (const [name, label] of [
   ['unterminated quote', '"A\n9,0.2,Injected'],
-  ['text after closing quote', '"A"suffix'],
 ]) {
   test(`P12-R2 plant: ${name} in a quoted label is refused`, () => {
     const h = load();
@@ -122,4 +121,11 @@ test('P12-R2 control: extra fields and invalid numbers remain refused after a mu
     assert.equal(h.run(good + '\n' + bad), null);
     assert.match(h.nodes['limit-error'].textContent, /Line 7:/);
   }
+});
+
+test('P12-R2 control (Codex #408): a label that merely starts with a quoted phrase keeps its literal quotes', () => {
+  const h = load();
+  const text = '0.1,0.1,"Trial A" follow-up\n0.2,0.2,B\n-0.1,0.15,"C, part 2"\n0.3,0.2,"D" 2001';
+  assert.equal(h.run(text).k, 4);
+  assert.deepEqual(plain(h.window.__almLimitParse(text)).map(r => r.label), ['"Trial A" follow-up', 'B', 'C, part 2', '"D" 2001']);
 });
