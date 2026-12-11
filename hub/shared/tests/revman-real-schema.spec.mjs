@@ -69,3 +69,31 @@ test("a file declared ISO-8859-1 keeps its accents", async ({ page }) => {
   await load(page, Buffer.from(rm5("", "ISO-8859-1"), "latin1"));
   await expect(page.locator("#meta")).toContainText("Müller examples");
 });
+
+// SWAP_EVENTS="YES": RevMan (and meta::metacr, swap.events) analyse the NON-events, n - events. The bus got the raw
+// events, so a consumer pooled the other outcome. A study in two subgroups of one outcome went onto the bus twice
+// under one id, which consumers group as one (multi-arm) study.
+const sub = (name, rows) => `<DICH_SUBGROUP><NAME>${name}</NAME>${rows.map((d) => `<DICH_DATA EVENTS_1="${d[1]}" EVENTS_2="${d[3]}" STUDY_ID="STD-${d[0]}" TOTAL_1="${d[2]}" TOTAL_2="${d[4]}"/>`).join("")}</DICH_SUBGROUP>`;
+const swapped = `<DICH_OUTCOME EFFECT_MEASURE="RR" SWAP_EVENTS="YES" ID="CMP-001.05" NO="5"><NAME>Alive</NAME><GROUP_LABEL_1>Aspirin</GROUP_LABEL_1><GROUP_LABEL_2>Placebo</GROUP_LABEL_2>${sub("All", dich)}</DICH_OUTCOME>`;
+const bySex = `<DICH_OUTCOME EFFECT_MEASURE="OR" SUBGROUPS="YES" ID="CMP-001.06" NO="6"><NAME>Death by sex</NAME><GROUP_LABEL_1>Aspirin</GROUP_LABEL_1><GROUP_LABEL_2>Placebo</GROUP_LABEL_2>${sub("Men", [["AMIS", 150, 1400, 130, 1390], ["CDP", 44, 758, 64, 771]])}${sub("Women", [["AMIS", 96, 867, 89, 867]])}</DICH_OUTCOME>`;
+
+test("SWAP_EVENTS outcomes are pushed as RevMan analyses them (non-events), and are named so", async ({ page }) => {
+  await load(page, Buffer.from(rm5(swapped)));
+  const opt = page.locator("#comparison-pick option", { hasText: "Alive" });
+  await expect(opt).toContainText("non-events");
+  await page.selectOption("#comparison-pick", await opt.getAttribute("value"));
+  await page.click("#btn-push");
+  const env = await bus(page);
+  expect(env.studies.map((s) => [s.arms[0].events, s.arms[0].n, s.arms[1].events, s.arms[1].n])).toEqual([[2021, 2267, 2038, 2257], [714, 758, 707, 771]]);
+});
+
+test("a study in two subgroups of one outcome goes onto the bus as two studies", async ({ page }) => {
+  await load(page, Buffer.from(rm5(bySex)));
+  await page.selectOption("#comparison-pick", await page.locator("#comparison-pick option", { hasText: "by sex" }).getAttribute("value"));
+  await page.click("#btn-push");
+  const ids = (await bus(page)).studies.map((s) => s.id);
+  expect(ids.length).toBe(3);
+  expect(new Set(ids).size).toBe(3);
+  expect(ids).toContain("STD-CDP");   // a study in one subgroup keeps its id
+  expect(ids.filter((i) => /AMIS/.test(i))).toEqual(["STD-AMIS (Men)", "STD-AMIS (Women)"]);
+});
