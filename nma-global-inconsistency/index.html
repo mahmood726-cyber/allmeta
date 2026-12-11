@@ -102,13 +102,41 @@ C, D, -0.35, 0.14, CD</textarea>
     Method: fit the common-effect WLS consistency model (X' W X)⁻¹ X' W y; the τ² column is the generalised DerSimonian-Laird τ² of each model, (Q − df)/tr(P), reported for heterogeneity only (it does not enter the fit or the LR test). Fit "design model": effect = basic-parameter sum + design-specific deviation. Q_cons - Q_full has Chi-squared distribution on (n_designs - n_basic) df. <strong>R-parity:</strong> consistency / full-design / ΔQ match <code>netmeta(common=TRUE)</code> <code>decomp.design()</code> (Total / Within designs / Between designs) and the LR p uses an exact χ² CDF — verified to 1e-4; the τ² column matches <code>netmeta(method.tau = "DL")</code> (consistency) and <code>metafor::rma(method = "DL", mods = design)</code> (design model) (<code>hub/shared/tests/nma-global-inconsistency-parity.spec.mjs</code>).
   </footer>
   <script>
+    // A whole field that is one finite number ("0,5", "-20x" and "" are not).
+    function strictNum(s) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; }
+    function escHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+
+    // Returns the rows, or { error } naming the first line that cannot be used: a dropped row changes the test.
     function parse(text) {
-      return text.trim().split(/\n/).map(l => {
-        const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[2]), se = parseFloat(parts[3]);
-        if (!parts[0] || !parts[1] || !Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
-        return { A: parts[0], B: parts[1], te, se, design: parts[4] || `${parts[0]}${parts[1]}` };
-      }).filter(Boolean);
+      const rows = [], first = {};
+      const lines = text.split(/\r?\n/);
+      let seen = 0;
+      for (let n = 0; n < lines.length; n++) {
+        const line = lines[n].trim();
+        if (!line || line[0] === "#") continue;
+        const parts = line.split(",").map(s => s.trim());
+        const te = strictNum(parts[2] || ""), se = strictNum(parts[3] || "");
+        if (seen++ === 0 && /[a-z]/i.test(parts[2] || "") && /[a-z]/i.test(parts[3] || "") && !Number.isFinite(te) && !Number.isFinite(se)) continue;  // header
+        const bad = (why) => ({ error: `Line ${n + 1}: ${why}` });
+        if (parts.length < 4 || parts.length > 5) return bad("expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals and no commas in names.");
+        if (!parts[0] || !parts[1]) return bad("a treatment name is missing.");
+        if (parts[0] === parts[1]) return bad("the two treatments are the same.");
+        if (!Number.isFinite(te)) return bad("the effect is not a number.");
+        if (!Number.isFinite(se) || se <= 0) return bad("the SE must be a number above 0.");
+        // "B, A, x" is the same comparison as "A, B, -x": read every row in the direction first used for its pair.
+        const key = JSON.stringify([parts[0], parts[1]].sort());
+        if (!first[key]) first[key] = [parts[0], parts[1]];
+        const [a, b] = first[key];
+        rows.push({ A: a, B: b, te: parts[0] === a ? te : -te, se, design: parts[4] || `${a}${b}`, pair: key });
+      }
+      // One parameter per design cannot describe a multi-arm design (it has one effect per comparison).
+      const pairOf = {};
+      for (const r of rows) {
+        if (pairOf[r.design] && pairOf[r.design] !== r.pair)
+          return { error: `Design "${r.design}" holds more than one comparison (a multi-arm trial). This test needs two-arm designs: it would give a wrong Q, df and p. Use NMA Inconsistency or NMA Pro for networks with multi-arm trials.` };
+        pairOf[r.design] = r.pair;
+      }
+      return { rows };
     }
 
     function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }
@@ -247,13 +275,19 @@ C, D, -0.35, 0.14, CD</textarea>
     let _lastNgi = null;
 
     function run() {
-      const rows = parse(document.getElementById("src").value);
-      if (rows.length < 3) return;
+      const refuse = (msg) => {
+        _lastNgi = null;
+        for (const id of ["cmp-body", "per-body", "plot"]) document.getElementById(id).innerHTML = "";
+        document.getElementById("lr-result").innerHTML = `<div style="color:var(--warn)">${escHtml(msg)}</div>`;
+      };
+      const parsed = parse(document.getElementById("src").value);
+      if (parsed.error) return refuse(parsed.error);
+      const rows = parsed.rows;
+      if (rows.length < 3) return refuse("Enter at least three contrasts.");
       const cons = fit(rows, null, false);
       const full = fit(rows, null, true);
       if (!cons || !full) {
-        document.getElementById("lr-result").innerHTML = `<div style="color:var(--warn)">Matrix singular — check that every treatment appears in the network with sufficient contrasts.</div>`;
-        return;
+        return refuse("Matrix singular — check that every treatment appears in the network with sufficient contrasts.");
       }
       const dQ = Math.max(0, cons.Q - full.Q);
       const dDf = cons.df - full.df;
@@ -267,7 +301,9 @@ C, D, -0.35, 0.14, CD</textarea>
       const lr = document.getElementById("lr-result");
       const flag = p < 0.05 ? "incon" : "cons";
       const label = p < 0.05 ? "evidence of inconsistency" : "no evidence of inconsistency";
-      lr.innerHTML = `<p>ΔQ = <code>${fmt(dQ, 2)}</code>, Δdf = <code>${dDf}</code>, p = <code>${fmt(p, 3)}</code>. <span class="chip ${flag}">${label}</span></p>`;
+      lr.innerHTML = dDf <= 0
+        ? `<p><span class="chip">not testable</span> The network has no closed loop of designs (Δdf = 0), so direct and indirect evidence cannot be compared. This is not evidence of consistency.</p>`
+        : `<p>ΔQ = <code>${fmt(dQ, 2)}</code>, Δdf = <code>${dDf}</code>, p = <code>${fmt(p, 3)}</code>. <span class="chip ${flag}">${label}</span></p>`;
 
       // Per-design residuals under consistency model
       const perBody = document.getElementById("per-body");
@@ -282,7 +318,7 @@ C, D, -0.35, 0.14, CD</textarea>
         const meanPred = predArr.reduce((a, b) => a + b, 0) / predArr.length;
         const res = meanObs - meanPred;
         residuals.push({ design: d, obs: meanObs, pred: meanPred, res });
-        __perBodyParts.push(`<tr><td><code>${d}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
+        __perBodyParts.push(`<tr><td><code>${escHtml(d)}</code></td><td>${fmt(meanObs)}</td><td>${fmt(meanPred)}</td><td>${fmt(res)}</td></tr>`);
       }
       drawResiduals(residuals);
       body.innerHTML = __bodyParts.join("");
@@ -318,7 +354,7 @@ C, D, -0.35, 0.14, CD</textarea>
       __svgParts.push(`<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>`);
       residuals.forEach((r, i) => {
         const y = padT + 10 + i * ((plotH - 20) / Math.max(residuals.length - 1, 1));
-        __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${r.design}</text>`);
+        __svgParts.push(`<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor">${escHtml(r.design)}</text>`);
         const col = Math.abs(r.res) > 0.3 ? "var(--incon)" : "var(--cons)";
         __svgParts.push(`<line x1="${X(0)}" y1="${y}" x2="${X(r.res)}" y2="${y}" stroke="${col}" stroke-width="3"/>`);
         __svgParts.push(`<circle cx="${X(r.res)}" cy="${y}" r="4" fill="${col}"/>`);
@@ -395,7 +431,10 @@ C, D, -0.35, 0.14, CD</textarea>
       if (!env || !Array.isArray(env.studies) || !env.studies.length) { notify("Shared network bus is empty."); return; }
       var rows = MaComparisons.toContrasts(env);
       if (!rows.length) { notify("Bus measure " + (env.effectMeasure || "?") + " yielded no contrasts (needs OR/RR with events/n, or MD/SMD with mean/sd/n)."); return; }
-      ta.value = rows.map(function (r) { return r.treatment1 + ", " + r.treatment2 + ", " + r.te + ", " + r.se + ", " + r.design; }).join("\n");
+      ta.value = rows.map(function (r) { 
+        // A comma inside a name would split the row into too many fields.
+        var clean = function (x) { return String(x).replace(/\s*[,\r\n]\s*/g, " "); };
+        return clean(r.treatment1) + ", " + clean(r.treatment2) + ", " + r.te + ", " + r.se + ", " + String(r.design).replace(/,\s*/g, " "); }).join("\n");
       ta.dispatchEvent(new Event("input", { bubbles: true }));
       runBtn.click();
       notify("Loaded " + rows.length + " contrasts from the shared bus.");

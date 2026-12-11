@@ -187,13 +187,14 @@
         b.addEventListener("click", function () { readRows(); rows.splice(i, 1); renderRows(rows); });
       });
     }
+    function cellNum(el) { return el.value.trim() === "" ? NaN : +el.value; }   // a blank cell is missing, not 0
     function readRows() {
       var out = [];
       document.querySelectorAll("#rows tr").forEach(function (tr) {
         var v = tr.querySelectorAll("input");
         out.push({ s: v[0].value, t1: v[1].value.trim(), t2: v[2].value.trim(),
-          xa: +v[3].value, ea: +v[4].value, sa: +v[5].value,
-          xb: +v[6].value, eb: +v[7].value, sb: +v[8].value });
+          xa: cellNum(v[3]), ea: cellNum(v[4]), sa: cellNum(v[5]),
+          xb: cellNum(v[6]), eb: cellNum(v[7]), sb: cellNum(v[8]) });
       });
       rows = out; return out;
     }
@@ -206,6 +207,8 @@
 
     function run() {
       var err = document.getElementById("err"); err.textContent = "";
+      // Clear first, so a refusal never leaves the previous network on screen.
+      ["interprows", "net", "forest", "interp", "atpill"].forEach(function (id) { document.getElementById(id).innerHTML = ""; });
       var data = readRows();
       if (data.length < 2) { err.textContent = "Add at least two studies forming a connected network."; return; }
       var xstar = parseFloat(document.getElementById("xstar").value);
@@ -218,13 +221,13 @@
       // Build NMI studies (single EM, two subgroup points) and naive studies.
       var nmiStudies = [], naiveRows = [], bad = false;
       data.forEach(function (r) {
-        if (!(r.sa > 0) || !(r.sb > 0) || !r.t1 || !r.t2) { bad = true; return; }
+        if (!(r.sa > 0) || !(r.sb > 0) || !r.t1 || !r.t2 || ![r.xa, r.ea, r.xb, r.eb].every(isFinite)) { bad = true; return; }
         nmiStudies.push({ study: r.s, t1: r.t1, t2: r.t2,
           X: [[r.xa], [r.xb]], TE: [r.ea, r.eb], se: [r.sa, r.sb] });
         var p = poolIV(r.ea, r.sa, r.eb, r.sb);
         naiveRows.push({ study: r.s, t1: r.t1, t2: r.t2, est: p.est, se: p.se });
       });
-      if (bad) { err.textContent = "Each study needs valid treatments and positive SEs."; return; }
+      if (bad) { err.textContent = "Each study needs two treatments, both effect-modifier levels, both effects, and SEs above 0. Nothing was calculated."; return; }
 
       var fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha });
       if (!fit.ok) { err.textContent = "NMI/NMA failed: " + fit.error; return; }

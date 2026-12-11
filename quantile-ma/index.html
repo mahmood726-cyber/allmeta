@@ -97,17 +97,33 @@
     var $ = function (id) { return document.getElementById(id); };
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-    function num(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
+    // One finite number filling the whole field, else null ("10%", "-20x" and "" are not numbers).
+    function num(v) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(v) ? Number(v) : null; }
 
-    function parseQuantiles() { return ($("f-quantiles").value || "").split(/[,;\s]+/).map(num).filter(function (x) { return x != null && x > 0 && x < 1; }); }
+    // Both parsers throw rather than skip: a dropped quantile or field attaches every later estimate to the wrong quantile.
+    function parseQuantiles() {
+      var qs = ($("f-quantiles").value || "").split(/[,;\s]+/).filter(function (s) { return s !== ""; }).map(function (s) {
+        var x = num(s);
+        if (x == null || !(x > 0 && x < 1)) throw new Error('"' + s + '" is not a quantile between 0 and 1.');
+        return x;
+      });
+      if (new Set(qs).size !== qs.length) throw new Error("A quantile is listed twice.");
+      return qs;
+    }
     function parseStudies(nQ) {
-      var out = [];
-      String($("f-data").value || "").split(/\r?\n/).forEach(function (ln) {
+      var out = [], seen = 0;
+      String($("f-data").value || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var c = ln.split(",").map(function (s) { return s.trim(); });
-        if (c.length < 1 + 2 * nQ) return;
-        var est = [], se = [];
-        for (var j = 0; j < nQ; j++) { est.push(num(c[1 + 2 * j])); se.push(num(c[2 + 2 * j])); }
+        if (seen++ === 0 && c.length > 1 && c.slice(1).every(function (v) { return num(v) == null && /[a-z]/i.test(v) && !/^na$/i.test(v); })) return;   // header
+        if (c.length !== 1 + 2 * nQ) throw new Error("Line " + (i + 1) + " has " + c.length + " values. With " + nQ + " quantiles it needs " + (1 + 2 * nQ) + ": a label, then an estimate and an SE for each quantile.");
+        var est = [], se = [], missing = function (v) { return v === "" || /^na$/i.test(v); };
+        for (var j = 0; j < nQ; j++) {
+          var e = c[1 + 2 * j], s = c[2 + 2 * j];
+          if (missing(e) && missing(s)) { est.push(null); se.push(null); continue; }
+          if (num(e) == null || num(s) == null || num(s) <= 0) throw new Error("Line " + (i + 1) + ", pair " + (j + 1) + ": needs a number and an SE above 0 (or NA for both).");
+          est.push(num(e)); se.push(num(s));
+        }
         out.push({ label: c[0], est: est, se: se });
       });
       return out;
@@ -115,13 +131,13 @@
 
     function run() {
       window.__lastQMA = null;
-      var qs = parseQuantiles();
-      var host = $("result");
+      var host = $("result"), qs, studies;
+      try { qs = parseQuantiles(); if (qs.length >= 2) studies = parseStudies(qs.length); }
+      catch (err) { host.innerHTML = '<p class="hint">' + esc(err.message) + "</p>"; $("plot").innerHTML = ""; return; }
       if (qs.length < 2) { host.innerHTML = '<p class="hint">Enter ≥2 quantiles.</p>'; $("plot").innerHTML = ""; return; }
-      var studies = parseStudies(qs.length);
       if (studies.length < 2) { host.innerHTML = '<p class="hint">Enter ≥2 studies, each with an (est, SE) pair per quantile.</p>'; $("plot").innerHTML = ""; return; }
       var r = window.AlmQuantileMA.analyze({ quantiles: qs, studies: studies });
-      if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; return; }
+      if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; $("plot").innerHTML = ""; return; }
       window.__lastQMA = r;
       var cls = r.hte ? "flag" : "ok";
       host.innerHTML = '<div class="verdict ' + cls + '">' + esc(r.verdict) + "</div>"
