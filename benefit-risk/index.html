@@ -113,7 +113,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Method: linear partial value functions v(x)∈[0,1] (benefit: higher better; harm: lower better) over each criterion's range; total value = Σ&nbsp;wⱼ·vⱼ. SMAA (Tervonen &amp; Lahdelma 2007) samples each treatment×criterion ~ N(mean, SE) and counts strictly better alternatives for rank-acceptability; ties share the best rank they occupy, so P(best) can sum above one; EVPI = E[maxₜ Vₜ] − maxₜ E[Vₜ] from the same draws. Deterministic (seeded PRNG) so runs reproduce. Idea integrated from the glp1-obesity-mbnma benefit-risk arm; generalised to a standard MCDA + VOI workflow (linear value functions, statistical-uncertainty SMAA). Everything runs on your device.</p>
+  <p class="footer-note">Method: linear partial value functions v(x)∈[0,1] (benefit: higher better; harm: lower better) over each criterion's range at the entered means; simulated draws are cut at 0 or 1 only where you enter worst and best endpoints; total value = Σ&nbsp;wⱼ·vⱼ. SMAA (Tervonen &amp; Lahdelma 2007) samples each treatment×criterion ~ N(mean, SE) and counts strictly better alternatives for rank-acceptability; ties share the best rank they occupy, so P(best) can sum above one; EVPI = E[maxₜ Vₜ] − maxₜ E[Vₜ] from the same draws. Deterministic (seeded PRNG) so runs reproduce. Idea integrated from the glp1-obesity-mbnma benefit-risk arm; generalised to a standard MCDA + VOI workflow (linear value functions, statistical-uncertainty SMAA). Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -165,7 +165,7 @@
       var close = second && (top.pBest - second.pBest) < 0.15;
       $("summary").innerHTML =
         '<div class="out"><div class="hint">Most likely best (SMAA)</div><div class="big">' + esc(leaders.map(function (x) { return x.name; }).join(" = ")) + ' <span class="badge ok">P(best) ' + (top.pBest * 100).toFixed(0) + "%</span></div>"
-        + '<div class="hint">EVPI = <strong>' + r.evpi.toFixed(4) + "</strong> (value scale, 0–1) · " + r.iterations.toLocaleString() + " iterations · seed " + r.seed + "</div></div>"
+        + '<div class="hint">EVPI = <strong>' + r.evpi.toFixed(4) + "</strong> (value scale) · " + r.iterations.toLocaleString() + " iterations · seed " + r.seed + "</div></div>"
         + '<p class="hint">' + esc(window.AlmBRPresentation.evpiText(r.evpi)) + "</p>"
         + '<p class="hint">' + esc(window.AlmBRPresentation.weightWarning(criteria)) + "</p>"
         + (parseWarnings.length ? '<p class="hint" style="color:var(--warn)">Ignored (criterion not declared): ' + esc(parseWarnings.join("; ")) + ".</p>" : "");

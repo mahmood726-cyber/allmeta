@@ -1,12 +1,13 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const {page}=require('./page-harness.cjs');
-test('all built-in example engine outputs equal the untouched baseline exactly',()=>{
+test('built-in example: scores at the means, weights and ranges equal the untouched baseline; simulated results are not cut at the means',()=>{
  const before=page(p=>execFileSync('git',['show','7a790ada:'+p],{encoding:'utf8'})).example();
  const after=page().example();
- assert.deepEqual(after,before);
- assert.deepEqual(after.result.smaa.map(x=>(x.pBest*100).toFixed(0)),['59','41','0']);
- assert.equal(after.result.evpi.toFixed(4),'0.0360');
+ assert.deepEqual(after.input,before.input);
+ for(const k of ['deterministic','weightsNorm','ranges','iterations','seed'])assert.deepEqual(after.result[k],before.result[k]);
+ assert.deepEqual(after.result.smaa.map(x=>(x.pBest*100).toFixed(0)),['48','46','6']);
+ assert.equal(after.result.evpi.toFixed(4),'0.0778');
  assert.deepEqual(after.result.deterministic.map(x=>x.value.toFixed(3)),['0.605','0.600','0.400']);
 });
 test('page loads pure modules, uses endpoints, refuses malformed rows and clears export state on edits',()=>{
