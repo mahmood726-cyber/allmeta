@@ -268,7 +268,11 @@
     try {
       tau2_0 = tau2Estimate(yi, vi, Z.map(() => [1]), method).tau2;
       // A tau^2 that is zero but for rounding (under 1e-10 of the typical sampling variance) explains nothing.
-      R2 = tau2_0 <= 1e-10 * vt ? 0 : Math.max(0, 100 * (tau2_0 - tau2) / tau2_0);
+      if (tau2_0 <= 1e-10 * vt) {
+        R2 = 0;
+        if (tau2_0 > 0) r2note = 'the intercept-only ' + method + ' τ² is ' + tau2_0.toPrecision(2) + ', zero but for rounding, so R² is shown as 0; ' +
+          'metafor divides by it and can print any value here';
+      } else R2 = Math.max(0, 100 * (tau2_0 - tau2) / tau2_0);
     } catch (e) { r2note = 'R² not available: the intercept-only ' + method + ' fit failed (' + e.message + ')'; }
     const preds = (input.newmods || []).map((row, r) => {
       if (!Array.isArray(row) || row.length !== q || !row.every(Number.isFinite)) fail('Prediction row ' + (r + 1) + ' needs ' + q + ' finite moderator value' + (q > 1 ? 's' : '') + '.');
@@ -452,7 +456,7 @@
         '<dt>τ</dt><dd data-mrest="tau">' + fmt(r.tau) + '</dd>' +
         '<dt>I² (residual heterogeneity / unaccounted variability)</dt><dd data-mrest="I2">' + fmt(r.I2, 2) + '%</dd>' +
         '<dt>H² (unaccounted variability / sampling variability)</dt><dd data-mrest="H2">' + fmt(r.H2, 2) + '</dd>' +
-        '<dt>R² (amount of heterogeneity accounted for)</dt><dd data-mrest="R2">' + (r.R2 === null ? esc(r.r2note) : fmt(r.R2, 2) + '%') + '</dd>' +
+        '<dt>R² (amount of heterogeneity accounted for)</dt><dd data-mrest="R2">' + (r.R2 === null ? esc(r.r2note) : fmt(r.R2, 2) + '%' + (r.r2note ? ' (' + esc(r.r2note) + ')' : '')) + '</dd>' +
         '<dt>Test for residual heterogeneity</dt><dd data-mrest="QE">QE(df = ' + r.QEdf + ') = ' + fmt(r.QE) + ', p = ' + fp(r.QEp) + '</dd>' +
         '<dt>Test of moderators (coefficients 2:' + r.p + ')</dt><dd data-mrest="QM">' + qm + ', p = ' + fp(r.QMp) + '</dd>' +
         (r.ll0 ? '<dt>Note</dt><dd>The likelihood is higher at τ² = 0 than at the Fisher-scoring solution, so τ² = 0 (as metafor).</dd>' : '') +

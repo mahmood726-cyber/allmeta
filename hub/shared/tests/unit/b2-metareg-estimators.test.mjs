@@ -193,3 +193,17 @@ test('page hooks: panel mount and scripts are present, and the panel stays out o
   assert.match(html, /<script src="\.\.\/shared\/upper-tail\.js"><\/script>\s*<script src="estimator-panel\.js"><\/script>/);
   assert.match(html, /:not\(#alm-plus \*\):not\(#alm-estpanel \*\)/);
 });
+
+// API second opinion on #861 @08c0441f: on lau1992 ~ year with ML the page reports R² = 0 where metafor (and the R call the
+// panel shows) prints 97% (79% at R's default stopping rule), because the intercept-only τ² is 3e-13. The page keeps 0 but
+// must say why next to the number, so a user who runs the R call is not left with an unexplained disagreement.
+test('API review #861: when the intercept-only tau^2 is zero but for rounding, R^2 = 0 carries a note naming the R difference', () => {
+  for (const test of TESTS) {
+    const r = E.fit(inputOf('lau1992~year', { method: 'ML', test }));
+    assert.equal(r.R2, 0, test);
+    assert.match(r.r2note || '', /intercept-only ML τ² is .*zero.*metafor/, test);
+    assert.ok(r.tau2_0 < 1e-10, test);
+  }
+  const plain = E.fit(inputOf('lau1992~year', { method: 'REML', test: 'z' }));
+  if (plain.tau2_0 > 1e-6) assert.equal(plain.r2note, null, 'no note when the guard does not fire');
+});
