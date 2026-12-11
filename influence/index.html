@@ -266,7 +266,7 @@
           </div>
         </section>
       </details>
-      <section id="infest-panel" aria-labelledby="infest-h">
+      <section id="infest-panel" data-alm-noautosave aria-labelledby="infest-h">
         <h2 id="infest-h" style="margin-top:0.6rem">Influence under any &tau;&sup2; estimator</h2>
         <p class="hint" id="infest-note">Optional. Everything above is for the REML model. This panel gives <code>metafor::influence()</code> and <code>leave1out()</code> for the estimator you choose, refitting the model without each study in turn with that estimator (z test, 95% CI). The REML choice gives the same numbers as the table above. Studies marked * meet metafor's rule: |DFFITS| &gt; 3&radic;(1/(k&minus;1)), Cook's D above the median of &chi;&sup2;(1), hat &gt; 3/k, or |DFBETAS| &gt; 1.</p>
         <label for="infest-method">&tau;&sup2; estimator</label>
@@ -1116,7 +1116,7 @@
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The module's default fields, minus the index-plot options (#par-*): the saved draft stays what it was.
       AlmAutosave.install({ appKey: 'influence', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
