@@ -186,7 +186,9 @@
 
     function clean(s, cap) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); cap = cap || 4000; return s.length > cap ? s.slice(0, cap) : s; }
     function escapeHtml(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
-    function splitTerms(text) { return String(text || "").split(/[\n,;]| OR /i).map(function (t) { return t.trim(); }).filter(Boolean); }
+    // Synonyms are separated by commas, semicolons, new lines or the upper-case boolean OR. A lower-case
+    // "or" is ordinary English inside a phrase ("with or without diabetes") and is kept.
+    function splitTerms(text) { return String(text || "").split(/[\n,;]| OR /).map(function (t) { return t.trim(); }).filter(Boolean); }
     function splitLines(text) { return String(text || "").split(/\r?\n/).map(function (t) { return t.trim(); }).filter(Boolean); }
 
     var F = {
@@ -202,7 +204,8 @@
     function orGroup(text) {
       var terms = splitTerms(text);
       if (!terms.length) return "";
-      return "(" + terms.map(function (t) { return /\s/.test(t) ? '"' + t + '"' : t; }).join(" OR ") + ")";
+      // A phrase the reviewer already quoted keeps one pair of quotes (PubMed does not read ""x"").
+      return "(" + terms.map(function (t) { var u = t.replace(/^"(.*)"$/, "$1"); return /\s/.test(u) ? '"' + u + '"' : u; }).join(" OR ") + ")";
     }
     function buildBoolean() {
       var parts = [orGroup(val("pop")), orGroup(val("int")), orGroup(val("comp")), orGroup(val("out"))].filter(Boolean);
