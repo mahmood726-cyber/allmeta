@@ -496,6 +496,8 @@
     for (const m of tModes) if (m.x <= tg[2] && Number.isFinite(lp0) && lp0 >= m.lf) { m.x = 0; m.lf = lp0; }
     let tg0 = tModes[0];
     for (const m of tModes) if (m.lf > tg0.lf) tg0 = m;
+    // At tau far below the standard errors log p(tau | y) is flat to rounding, so the top ripple there is the boundary mode 0
+    if (tg0.x < 1e-6 * sc && Number.isFinite(lp0) && tg0.lf - lp0 <= 1e-9) { tg0.x = 0; tg0.lf = lp0; }
     const tmode = tg0.x;
     const lowerP = (1 - level) / 2;
     let tauShort, tauHpd = null;
@@ -615,7 +617,7 @@
       rows.map(r => '<tr>' + r.map((c, i) => (i === 0 ? '<th scope="row">' : '<td>') + escape(c) + (i === 0 ? '</th>' : '</td>')).join('') + '</tr>').join('') + '</tbody></table>';
   }
   function renderHTML(r, parseWarnings) {
-    const L = Math.round(r.level * 100) + '%';
+    const L = Number((r.level * 100).toPrecision(8)) + '%';
     const notes = [];
     const mom = (o, key) => {
       if (o[key] != null || !(o.notes && o.notes[key])) return fmt(o[key]);
@@ -677,15 +679,18 @@
       out.textContent = '';
       try {
         const parsed = root.BayesInput.parseStudies(d.getElementById('f-data').value);
-        if (!parsed.studies.length) throw new Error('No valid study rows.' + (parsed.warnings.length ? ' ' + parsed.warnings.join('; ') : ''));
+        // no partial fit after a refused row, as on the rest of the page
+        if (parsed.warnings.length) throw new Error('Not fitted. Correct or remove: ' + parsed.warnings.join('; '));
+        if (!parsed.studies.length) throw new Error('No valid study rows.');
         const r = fit(parsed.studies, readOptions(get));
         api.last = r;
-        out.innerHTML = renderHTML(r, parsed.warnings.map(w => 'Skipped: ' + w));
+        out.innerHTML = renderHTML(r, []);
       } catch (e) { api.last = null; out.textContent = e.message; }
     });
     const invalidate = () => { if (out.innerHTML || out.textContent) { api.last = null; out.textContent = 'Inputs changed. Run full Bayesian fit again.'; } };
     s.addEventListener('input', invalidate); s.addEventListener('change', invalidate);
     d.getElementById('f-data').addEventListener('input', invalidate);
+    d.addEventListener('change', e => { if (e.target && e.target.id === 'file-import') invalidate(); });
     d.addEventListener('click', e => { if (e.target && /^btn-/.test(e.target.id || '')) invalidate(); });
   }
 
