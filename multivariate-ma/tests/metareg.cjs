@@ -116,3 +116,12 @@ test('page panel fits the Berkey example, matches by label, refuses missing stud
   d.getElementById('mr-run').click();
   assert.match(d.getElementById('mr-status').textContent, /line 2 \(Trial 2\): every moderator value must be a number/);
 });
+
+test('outcomes on very different scales give the same fit, with no false "vanishing gradient" warning', () => {
+  const y = [[1.2, 14], [2.5, 31], [0.4, -6], [3.1, 52], [1.8, 12], [0.9, 25], [2.2, 18], [-0.3, 7]];
+  const v1 = [0.16, 0.25, 0.09, 0.36, 0.2, 0.16, 0.3, 0.25], v2 = [16, 25, 36, 49, 20, 30, 25, 36], X = [1, 3, 2, 5, 4, 2, 6, 3].map(x => [x]);
+  const run = (b) => M.fit({ y: y.map(v => [v[0], v[1] * b]), S: v1.map((v, i) => [v, 0.4 * Math.sqrt(v * v2[i]) * b, v2[i] * b * b]), X }, { method: 'REML' });
+  const a = run(1), c = run(0.1);
+  [a, c].forEach(r => { assert.equal(r.converged, true); assert.ok(!/vanishing/.test(r.warnings.join())); });
+  a.coef.forEach((x, m) => near(x.z, c.coef[m].z, 1e-7, 'z ' + m));
+});

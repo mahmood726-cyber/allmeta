@@ -229,12 +229,15 @@
     if (method !== "FIXED") {
       var mS = [0, 1].map(function (j) { return st.S.reduce(function (s, M) { return s + M[j][j]; }, 0) / k; });
       var rv = [0, 1].map(function (j) { var s = 0; for (var i = 0; i < k; i++) { var r = st.y[i][j] - fe.fitted[i][j]; s += r * r; } return s / Math.max(1, k - q); });
-      var scale = Math.sqrt(Math.max(mS[0], mS[1], rv[0], rv[1]));
+      // Each outcome is divided by its own size, so a log OR beside mmHg is optimised as well as two like outcomes;
+      // Psi is scaled back at the end (the likelihood differs only by a constant).
+      var sc = [0, 1].map(function (j) { return Math.sqrt(Math.max(mS[j], rv[j])); }), scale = 1;
+      mS = mS.map(function (v, j) { return v / (sc[j] * sc[j]); }); rv = rv.map(function (v, j) { return v / (sc[j] * sc[j]); });
       // Optimise on centred and scaled moderators: the same column space, so the same Psi maximises the likelihood
       // (the REML term log|sum X'WX| only shifts by a constant), but far better conditioned (e.g. calendar years).
       var mu = [], sdv = [];
       for (var cj = 1; cj < q; cj++) { var col = st.x.map(function (x) { return x[cj]; }), mn = col.reduce(function (s, v) { return s + v; }, 0) / k; mu[cj] = mn; sdv[cj] = Math.sqrt(col.reduce(function (s, v) { return s + (v - mn) * (v - mn); }, 0) / k); }
-      var stOpt = { k: k, q: q, n: n, y: st.y, S: st.S, x: st.x.map(function (x) { return x.map(function (v, cj) { return cj === 0 ? 1 : (v - mu[cj]) / sdv[cj]; }); }) };
+      var stOpt = { k: k, q: q, n: n, y: st.y.map(function (y) { return [y[0] / sc[0], y[1] / sc[1]]; }), S: st.S.map(function (M) { return M.map(function (row, a) { return row.map(function (v, b) { return v / sc[a] / sc[b]; }); }); }), x: st.x.map(function (x) { return x.map(function (v, cj) { return cj === 0 ? 1 : (v - mu[cj]) / sdv[cj]; }); }) };
       var f = negll(stOpt, method);
       // Multistart: the (restricted) likelihood of Psi can have more than one local optimum, typically one on each
       // correlation face rho = +1 and rho = -1, so a single start (or starts in one region) can stop at the lower one.
@@ -244,6 +247,7 @@
       var t0 = [0, 1].map(function (j) { return Math.sqrt(Math.max(rv[j] - mS[j], 0.05 * mS[j], 1e-12)); });
       var starts = [[t0[0], 0, t0[1]], [t0[0], 0.5 * t0[1], 0.8 * t0[1]], [t0[0], -0.5 * t0[1], 0.8 * t0[1]], [0.3 * t0[0], 0, 0.3 * t0[1]], [3 * t0[0], 0, 3 * t0[1]]];
       var mm = momStart(st, fe, k, q);
+      if (mm) mm = [mm[0] / sc[0], mm[1] / sc[1], mm[2] / sc[1]];
       if (mm) starts.push(mm, [mm[0], mm[1], Math.max(mm[2], 0.3 * t0[1])]);
       [1, -1].forEach(function (sg) {
         [0.3, 1, 3].forEach(function (m) { starts.push([m * t0[0], sg * m * t0[1], 0]); });
@@ -252,11 +256,18 @@
       });
       starts.push([0, 0, t0[1]], [t0[0], 0, 0], [0, 0, 0]);
       var cands = [];
-      starts.forEach(function (s0) {
-        var r = nelderMead(f, s0, s0.map(function (v) { return 0.3 * Math.max(Math.abs(v), 0.1 * scale); }), 4000, 1e-14);
-        if (!isFinite(r.f)) return;
-        var o = newton(f, r.x, scale);
-        cands.push(o);
+      // Two first steps per start: one in each outcome's own size, one in the larger outcome's size.
+      var wide = [0, 1].map(function (j) { return Math.max(sc[0], sc[1]) / sc[j]; });
+      [[1, 1, 1], [wide[0], wide[1], wide[1]]].forEach(function (w) {
+        starts.forEach(function (s0) {
+          var r = nelderMead(f, s0, s0.map(function (v, m) { return 0.3 * Math.max(Math.abs(v), 0.1 * w[m]); }), 4000, 1e-14);
+          if (!isFinite(r.f)) return;
+          // Newton in units of the point reached (per outcome), so its steps and gradient test suit a small Psi too.
+          var u1 = Math.max(Math.abs(r.x[0]), 1e-3), u2 = Math.max(Math.hypot(r.x[1], r.x[2]), 1e-3), u = [u1, u2, u2];
+          var o = newton(function (z) { return f(z.map(function (v, m) { return v * u[m]; })); }, r.x.map(function (v, m) { return v / u[m]; }), 1);
+          o.x = o.x.map(function (v, m) { return v * u[m]; });
+          cands.push(o);
+        });
       });
       if (!cands.length) return { status: "refused", reason: "The likelihood could not be evaluated for any starting value." };
       cands.sort(function (a, b) { return a.f - b.f; });
@@ -275,6 +286,7 @@
       var ev = (function (M) { var tr = M[0][0] + M[1][1], det = M[0][0] * M[1][1] - M[0][1] * M[0][1], disc = Math.sqrt(Math.max(0, tr * tr / 4 - det)); return [tr / 2 - disc, tr / 2 + disc]; })(Psi);
       var boundary = ev[0] <= 1e-6 * Math.max(ev[1], 1e-12 * scale * scale) || Psi[0][0] <= 1e-10 * scale * scale || Psi[1][1] <= 1e-10 * scale * scale;
       if (boundary) warnings.push("The between-study covariance is estimated on the boundary (singular): a between-study variance is near zero or the correlation is near +/-1. The coefficients are still the GLS at this estimate, but the correlation is not well identified and other software may stop at a different boundary point.");
+      Psi = Psi.map(function (row, a) { return row.map(function (v, b) { return v * sc[a] * sc[b]; }); });
       if (!opt.converged) warnings.push("The optimiser did not reach a vanishing gradient (largest gradient component " + Math.max.apply(null, opt.grad.map(Math.abs)).toExponential(2) + "); treat the estimates with caution.");
     }
     var gr = gls(st, Psi);

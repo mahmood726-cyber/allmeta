@@ -233,3 +233,9 @@ test('panel: markup beside the R panel, module loaded after its dependency, R co
   const csv = G.csv(G.fit([{ x: 0, n: 20 }, { x: 3, n: 40 }, { x: 10, n: 50 }]));
   assert.equal(csv.split('\n')[0], 'quantity,value');
 });
+
+test('the printed R code: Laplace uses rma.glmm alone, as metaprop does not pass nAGQ = 1 on', () => {
+  const rows = [{ x: 13, n: 23 }, { x: 14, n: 132 }, { x: 30, n: 78 }];
+  assert.ok(!/metaprop/.test(G.rCode(rows, { nAGQ: 1 })) && /rma\.glmm\(.*nAGQ = 1,/.test(G.rCode(rows, { nAGQ: 1 })));
+  assert.match(G.rCode(rows, { nAGQ: 7 }), /metaprop\(event, n, method = "GLMM"\)/);
+});

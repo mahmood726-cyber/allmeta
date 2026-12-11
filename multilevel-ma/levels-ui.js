@@ -10,18 +10,8 @@
   function num(x, d) { return Number.isFinite(x) ? x.toFixed(d === undefined ? 4 : d) : '—'; }
   function pv(p) { return !Number.isFinite(p) ? '—' : p < 1e-4 ? p.toExponential(2) : p.toFixed(4); }
   function cell(tr, text, value, key) { var td = node('td', text, tr); if (key) { td.dataset.quantity = key; td.dataset.value = String(value); } return td; }
-  var DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-  // Same strict reading as the extras panel above: refuse a malformed row, never drop it.
-  function rows() {
-    var lines = document.getElementById('src').value.trim().split(/\r?\n/).filter(function (x) { return x.trim(); });
-    return lines.map(function (line, i) {
-      var a = line.split(',').map(function (x) { return x.trim(); });
-      if (a.length < 3 || !a[0] || !DECIMAL.test(a[1] || '') || !DECIMAL.test(a[2] || '') || !Number.isFinite(Number(a[1])) || !Number.isFinite(Number(a[2])) || Number(a[2]) <= 0) {
-        throw Error('Row ' + (i + 1) + ': need a study label, a finite effect and a positive standard error');
-      }
-      return { cluster: a[0], y: Number(a[1]), v: Number(a[2]) * Number(a[2]) };
-    });
-  }
+  // The extras panel's own reading (plus-ui.js): same separators, and a malformed row is refused, never dropped.
+  function rows() { return window.AlmMultilevelPlus.rows(); }
   var NAMES = { full: 'Three-level (both variances)', no_between: 'Without between-study level (σ²_between = 0)', no_within: 'Without within-study level (σ²_within = 0)' };
 
   function render(r, target) {
