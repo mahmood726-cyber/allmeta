@@ -41,7 +41,8 @@ function fn(f, name, head = new RegExp(`function\\s+${name}\\s*\\(`)) {
 }
 const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'erf', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
 // The helpers that show a value on the scale of its measure.
-const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwNoVerdict', 'pwDdmaText'];
+const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwNoVerdict', 'pwDdmaText',
+  'pwIpft', 'pwHm', 'pwPftN', 'pwSetPftN', 'pwStudyN'];
 function page(f, names, extra = {}) {
   const els = {}, calls = { toast: [], alert: [], rows: [], plots: [] };
   const el = id => els[id] ??= { id, innerHTML: '', value: '', style: {}, click() {} };
@@ -496,4 +497,83 @@ each(ALL, 'B21 the report shows a risk difference as a percentage', f => {
 });
 test('B21 every script in the old engine parses', () => {
   for (const f of OLD) for (const [, js] of src(f).matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) new vm.Script(js, { filename: f });
+});
+
+// --- B22 ----------------------------------------------------------------------------------------------------------
+// Proportions 1/12, 3/30, 0/9, 2/15. R: d <- escalc("PFT", xi=c(1,3,0,2), ni=c(12,30,9,15)); r <- rma(yi, vi, data=d,
+// method="REML"): b 0.3309188099 (0.2120785374, 0.4497590824); predict(r, transf=transf.ipft.hm, targs=list(ni=ni))
+// -> 0.0791769319 (0.0176001229, 0.1673962011), as meta::metaprop. The page's PFT yi is twice metafor's (2 * d$yi =
+// 0.6840919760 0.6837569051 0.3217505544 0.8091995208), so its pooled value is 2 * b. sin(x/2)^2 gave 10.6% (4.4% to 18.9%).
+const PFT_N = [12, 30, 9, 15], PFT_X = [1, 3, 0, 2];
+const PFT_B = [0.3309188099, 0.2120785374, 0.4497590824].map(x => 2 * x), PFT_R = [0.0791769319, 0.0176001229, 0.1673962011];
+const pftPage = (f, names = []) => {
+  const c = page(f, ['calculateFreemanTukeyProportion', ...names]);
+  c.AppState.results = { measure: 'PFT', studies: PFT_N.map(n => ({ n })) };
+  return c;
+};
+each(ALL, 'B22 a pooled Freeman-Tukey proportion uses the Miller inverse at the harmonic mean n', f => {
+  const c = pftPage(f);
+  PFT_B.forEach((x, i) => near(c.pwBack('PFT', x), PFT_R[i], 1e-8));
+  assert.deepEqual(PFT_B.map(x => c.pooledScale('PFT', x)), ['7.9%', '1.8%', '16.7%']);
+  near(c.pwPlotX('PFT', PFT_B[0]), 7.91769319, 1e-6);
+  near(c.pwHm(PFT_N), 13.58490566, 1e-7);
+});
+// R: transf.ipft(d$yi, ni) = 1/12, 0.1, 0, 2/15; transf.ipft(d$yi + 1.96*sqrt(d$vi), ni) = 0.3238679225 0.2380384489
+// 0.1827117831 0.3612469951; transf.ipft(c(0.3, 1.5, -0.1, 3.2)/2, 20) = 0.0050025430 0.4629053105 0 1
+each(ALL, 'B22 a study\'s Freeman-Tukey proportion uses its own n', f => {
+  const c = pftPage(f);
+  PFT_X.forEach((x, i) => {
+    const s = c.calculateFreemanTukeyProportion(x, PFT_N[i]);
+    near(c.pwBack('PFT', s.yi, PFT_N[i]), x / PFT_N[i], 1e-9);
+    near(c.pwBack('PFT', s.yi + 1.96 * Math.sqrt(s.vi), PFT_N[i]), [0.3238679225, 0.2380384489, 0.1827117831, 0.3612469951][i], 1e-8);
+  });
+  [0.3, 1.5, -0.1, 3.2].forEach((x, i) => near(c.pwBack('PFT', x, 20), [0.0050025430, 0.4629053105, 0, 1][i], 1e-8));
+});
+each(ALL, 'B22 no Freeman-Tukey proportion without the group sizes', f => {
+  const c = page(f, []);
+  assert.ok(Number.isNaN(c.pwBack('PFT', PFT_B[0])));
+  assert.equal(c.pooledScale('PFT', PFT_B[0]), 'N/A (no group sizes)');
+  c.AppState.results = { studies: [{ n: 12 }, { n: undefined }] };
+  assert.ok(Number.isNaN(c.pwBack('PFT', PFT_B[0])));
+});
+// R: rma(escalc("PLO", ...), method="REML") b -2.1929000253 -> transf.ilogit 0.1003898835; "PAS" b 0.2844455090 ->
+// transf.iarcsin 0.0787505502; transf.iarcsin(c(-0.1, 0.3, 1.7)) = 0 0.0873321925 1; "PR" is not transformed.
+each(ALL, 'B22 the PLO, PAS and PR back-transformations agree with metafor', f => {
+  const c = page(f, []);
+  near(c.pwBack('PLO', -2.1929000253), 0.1003898835, 1e-9);
+  near(c.pwBack('PAS', 0.2844455090), 0.0787505502, 1e-9);
+  [-0.1, 0.3, 1.7].forEach((x, i) => near(c.pwBack('PAS', x), [0, 0.0873321925, 1][i], 1e-9));
+  assert.equal(c.pwBack('PR', 0.0893861126), 0.0893861126);
+  assert.deepEqual([c.pooledScale('PLO', -2.1929000253), c.pooledScale('PAS', 0.2844455090), c.pooledScale('PR', 0.0893861126)], ['10.0%', '7.9%', '8.9%']);
+});
+each(ALL, 'B22 formatEffect shows the Freeman-Tukey proportion as metafor does', f => {
+  const c = pftPage(f, ['formatEffect']);
+  assert.equal(c.formatEffect(PFT_B[0], 'PFT'), '7.9%');
+  const s = c.calculateFreemanTukeyProportion(2, 15);
+  assert.equal(c.formatEffect(s.yi, 'PFT', 15), '13.3%');
+});
+each(ALL.filter(f => !src(f).includes('x: B(e[a])')), 'B22 the orchard plot puts each study at its own proportion', f => {
+  const c = pftPage(f, ['generateOrchardPlotData', 'pwJitter', 'pwHash32', 'isRatioBasedMeasure']);
+  const st = PFT_X.map((x, i) => c.calculateFreemanTukeyProportion(x, PFT_N[i]));
+  const o = c.generateOrchardPlotData(st.map(s => s.yi), st.map(s => s.vi), ['a', 'b', 'c', 'd'],
+    { theta: PFT_B[0], ci_lower: PFT_B[1], ci_upper: PFT_B[2] }, 0, 'PFT', PFT_N);
+  o.studies.forEach((s, i) => near(s.x, PFT_X[i] / PFT_N[i], 1e-9));
+  near(o.pooled.x, PFT_R[0], 1e-8);
+  near(o.pooled.ci_upper, PFT_R[2], 1e-8);
+});
+each(ALL, 'B22 a run records its group sizes, and the study plots pass each study\'s n', f => {
+  const s = src(f);
+  assert.match(s, /pwSetPftN\(convertToEffectSizes\(\w+,\s*\w+\)\)/);
+  assert.doesNotMatch(s, /Math\.sin\([^;\n]{0,40}\/\s*2\)\s*(\*\*\s*2|,\s*2\))/);
+  assert.equal((s.match(/\.yi\.map\(\(y, j\) => pwX\(y, pwStudyN\(\w, j\)\)\)/g) || []).length, 2);
+  if (s.includes('generateOrchardPlotData(e.yi') || s.includes('generateOrchardPlotData(\n')) assert.match(s, /\.studies\.map\((\w) => \1\.n\)/);
+});
+// R: the exported script for the proportions above, run in R 4.6.0 (metafor), printed "PFT: 0.0792" and
+// bts(yi) = 0.083333 0.100000 0.000000 0.133333.
+test('B22 the R export of the root bundle back-transforms PFT as metafor does', () => {
+  const c = page(`${P}bundle.html`, ['rExportBackTransform', 'isRatioBasedMeasure']);
+  const d = c.rExportBackTransform('PFT').def;
+  assert.match(d, /bt <- function\(x\) transf\.ipft\.hm\(x \/ 2, targs = list\(ni = ni\)\)/);
+  assert.match(d, /bts <- function\(x\) transf\.ipft\(x \/ 2, ni\)/);
+  assert.doesNotMatch(src(`${P}bundle.html`), /\bbt\(yi\b/);
 });
