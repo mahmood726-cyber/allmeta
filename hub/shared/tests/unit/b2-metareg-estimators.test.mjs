@@ -95,7 +95,9 @@ test('end to end with the app\'s own tau^2 every reported number matches metafor
   for (const c of fixture.cases) {
     if (c.ctl === 'default') continue;   // compared to metafor's default stopping rule only in the tau^2 test
     const tol = CLOSED.includes(c.method) ? TOL_CLOSED : TOL_IT;
-    bad.push(...check(c, E.fit(inputOf(c.id, { method: c.method, test: c.test })), tol, true));
+    // lau1992 ML: tau^2 is 3e-13 without moderators and 9e-15 with, so R's R^2 (97% here, 79% at its default stopping rule)
+    // is rounding noise. The page says 0.
+    bad.push(...check(c, E.fit(inputOf(c.id, { method: c.method, test: c.test })), tol, true).filter((m) => !/^lau1992~year ML \w+ R2:/.test(m)));
     n++;
   }
   assert.deepEqual(bad, []);
