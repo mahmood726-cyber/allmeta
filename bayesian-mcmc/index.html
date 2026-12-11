@@ -328,6 +328,11 @@
         refuse("Refused, nothing analysed: " + parsed.errors.map(e => `line ${e.line}: ${e.reason}`).join("; ") + ".");
         return;
       }
+      const badCount = [["iterations", iter, 1], ["burn-in", burn, 0], ["chains", chainsN, 1]].filter(x => !(Number.isInteger(x[1]) && x[1] >= x[2]));
+      if (badCount.length) {
+        refuse("Refused, nothing analysed: " + badCount.map(x => `${x[0]} must be a whole number of at least ${x[2]}`).join("; ") + ".");
+        return;
+      }
       if (!tauRaw || !Number.isFinite(tauPrior) || !(tauPrior > 0)) {
         refuse("Refused, nothing analysed: the τ prior scale must be a positive number (it is blank, zero, negative or not a number).");
         return;

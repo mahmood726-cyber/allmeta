@@ -88,3 +88,19 @@ test('valid point-decimal input is read exactly as before and still gives a resu
     assert.equal(h.c.__almRCheckInputs().rows.length, 9);
   }
 });
+test('blank, fractional, negative or zero iterations, burn-in or chains are refused; 4e3 iterations means 4000', async () => {
+  const h=await load();
+  for (const [id, bad] of [['iter',''],['iter','0'],['iter','1500.5'],['burn',''],['burn','-500'],['chains',''],['chains','0'],['chains','1.5']]) {
+    const keep=h.el(id).value;
+    await h.run(EX,'1'); assert.ok(h.c.__almLastMCMC(), 'baseline run');
+    h.el(id).value=bad;
+    await h.run(EX,'1');
+    assert.equal(h.c.__almLastMCMC(), null, id+'='+JSON.stringify(bad));
+    assert.equal(h.el('body').innerHTML, '', id);
+    assert.ok(/whole number/.test(h.el('status').textContent), id+'='+bad+': '+h.el('status').textContent);
+    h.el(id).value=keep;
+  }
+  h.el('iter').value='4e3';
+  await h.run(EX,'1');
+  assert.equal(h.c.__almLastMCMC().iter, 4000);
+});
