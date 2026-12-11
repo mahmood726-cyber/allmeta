@@ -143,6 +143,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
 
     function rowHtml(result, methodLabel) {
       if (result.mu === null) methodLabel += "<br><small>Not estimable: no poolable studies.</small>";
+      else if (result.warning) methodLabel += "<br><small>" + result.warning + "</small>";
       return "<tr><td><strong>" + methodLabel + "</strong></td>" +
         "<td>" + fmt(result.mu, 4) + "</td>" +
         "<td>" + fmt(result.sePost, 4) + "</td>" +
@@ -150,7 +151,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         // 95% prediction interval (t, k-1 df) for the naive RE pool; the bias-adjusted methods do not define one here.
         "<td>" + (result.method !== "NAIVE_POOL" ? "<small>not defined for this method</small>" : (result.pi_lo != null && isFinite(result.pi_lo)) ? fmt(result.pi_lo, 3) + ", " + fmt(result.pi_hi, 3) : (result.k_rct + result.k_obs) < 2 ? "<small>— (needs ≥ 2 studies)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
         "<td>" + fmt(result.tau2, 4) + "</td>" +
-        "<td>" + (result.deltaObs != null ? fmt(result.deltaObs, 3) : "—") + "</td>" +
+        "<td>" + (result.deltaObs != null && result.k_rct && result.k_obs ? fmt(result.deltaObs, 3) : "—") + "</td>" +
         "<td><span class='badge rct'>" + result.k_rct + " rct</span> <span class='badge obs'>" + result.k_obs + " obs</span></td></tr>";
     }
 
@@ -224,10 +225,17 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       }
       var alpha = parseFloat(document.getElementById("f-alpha").value);
       if (!isFinite(alpha)) alpha = 0.5;
+      // The engine would silently use 0.5 for such a value while the row was labelled with the value typed.
+      if (alpha < 0 || alpha > 1) {
+        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">Nothing was calculated. The power-prior α must be between 0 and 1 (0.5 for half weight).</td></tr>';
+        document.getElementById("forest-host").innerHTML = "";
+        window.__almLastCrossDesign = function () { return null; };
+        return;
+      }
       var fits = AlmCrossDesign.fitAll(rows, { alpha: alpha });
       document.querySelector("#results tbody").innerHTML =
         rowHtml(fits.naive, "Naive pool") +
-        rowHtml(fits.powerPrior, "Power prior (α=" + fmt(alpha, 2) + ")") +
+        rowHtml(fits.powerPrior, "Power prior (α=" + alpha + ")") +
         rowHtml(fits.designBias, "Design-bias RE");
       drawForest(rows, fits);
       window.__almLastCrossDesign = function () { return { rows: rows, fits: fits, alpha: alpha }; };
