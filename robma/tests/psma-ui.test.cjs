@@ -85,3 +85,26 @@ test("log OR scale: effects are converted by sqrt(3)/pi and estimates converted 
   assert.ok(Math.abs(r.muMA - d.muMA / f) < 1e-12);
   assert.ok(Math.abs(r.inclusion.bias.logBf - d.inclusion.bias.logBf) < 1e-12);
 });
+
+// The one-sided weight functions, PET and PEESE assume that large POSITIVE effects get published. Effects whose
+// beneficial direction is negative (a log odds ratio below 0) need that turned round, as RoBMA's effect_direction does.
+const NEG = [[-0.21, 0.1], [-0.31, 0.15], [-0.41, 0.2], [-0.5, 0.24]];
+const text = (sgn) => NEG.map(([y, s], i) => `S${i}, ${sgn * y}, ${s}`).join("\n");
+test("bias direction: negative effects with direction 'negative' mirror the positive analysis; the wrong direction is warned about", () => {
+  const p = page(), run = (t, dir) => { p.mode("core"); p.type(t); p.els["psma-dir"] && (p.els["psma-dir"].value = dir); p.mode("psma"); return p.sb.__almPSMAResult(); };
+  const pos = run(text(-1), "positive");
+  assert.doesNotMatch(p.els["psma-headline"].innerHTML, /opposite direction/);
+  const wrong = run(text(1), "positive");
+  assert.match(p.els["psma-headline"].innerHTML, /opposite direction/);
+  const neg = run(text(1), "negative");
+  assert.doesNotMatch(p.els["psma-headline"].innerHTML, /opposite direction/);
+  assert.match(p.els["psma-headline"].innerHTML, /favours negative effects/);
+  assert.ok(wrong.inclusion.bias.bf < pos.inclusion.bias.bf / 2, "the two directions differ");
+  assert.equal(neg.inclusion.bias.bf, pos.inclusion.bias.bf);
+  assert.ok(Math.abs(neg.muMA + pos.muMA) < 1e-12 && neg.muSD === pos.muSD && neg.muSD > 0, "mean mirrored, SD positive");
+  assert.equal(neg.direction, "negative");
+});
+test("the page has the bias-direction control and says what it does", () => {
+  const html = fs.readFileSync(path.join(ROOT, "robma", "index.html"), "utf8");
+  assert.match(html, /<select id="psma-dir"><option value="positive" selected>/);
+});
