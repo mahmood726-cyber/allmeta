@@ -221,7 +221,9 @@
       '  e1 = ' + col(function (r) { return r.e1; }) + ', n1 = ' + col(function (r) { return r.n1; }) + ',\n' +
       '  e2 = ' + col(function (r) { return r.e2; }) + ', n2 = ' + col(function (r) { return r.n2; }) + ')\n' +
       'm <- metabin(e1, n1, e2, n2, studlab = study, data = dat, sm = "' + sm + '", method = "MH",\n' +
-      '  method.tau = "' + method + '", method.random.ci = "' + ci + '", prediction = TRUE)\n' +
+      '  method.tau = "' + method + '", method.random.ci = "' + ci + '", prediction = TRUE' +
+      // metafor's default stopping rule leaves tau2 (and the intervals) off in the 3rd or 4th digit; DL is closed-form.
+      (method === 'DL' ? '' : ',\n  control = list(threshold = 1e-12, tol = 1e-12, maxiter = 10000)') + ')\n' +
       'summary(m)  # random-effects lines; also m$TE.random, m$lower.random, m$upper.random, m$pval.random,\n' +
       '            # m$tau2, m$I2, m$H, m$Q, m$lower.predict, m$upper.predict (OR/RR on the log scale)\n';
   }

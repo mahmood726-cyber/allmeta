@@ -126,7 +126,7 @@ test('page fixture (mhpeto-tiny): DL tau^2 is centred on meta\'s inexact MH esti
 
 test('R call names the settings; refusals carry a reason', () => {
   const call = M.rCall([{ e1: 1, n1: 10, e2: 2, n2: 10, label: 'A "x"' }, { e1: 3, n1: 10, e2: 4, n2: 10 }], { sm: 'RR', method: 'PM', ci: 'HK' });
-  assert.match(call, /metabin\(e1, n1, e2, n2, studlab = study, data = dat, sm = "RR", method = "MH",\n {2}method\.tau = "PM", method\.random\.ci = "HK", prediction = TRUE\)/);
+  assert.match(call, /metabin\(e1, n1, e2, n2, studlab = study, data = dat, sm = "RR", method = "MH",\n {2}method\.tau = "PM", method\.random\.ci = "HK", prediction = TRUE,\n {2}control = list\(threshold = 1e-12, tol = 1e-12, maxiter = 10000\)\)/);
   assert.match(call, /study = c\("A \\"x\\"", "Study 2"\)/);
   assert.throws(() => M.fit([{ e1: 0, n1: 5, e2: 0, n2: 5 }, { e1: 0, n1: 6, e2: 0, n2: 6 }], { sm: 'OR' }), /No table has an estimable OR/);
   assert.throws(() => M.fit([{ e1: 1, n1: 5, e2: 0, n2: 5 }], { method: 'XX' }), /Unknown tau\^2 estimator/);
