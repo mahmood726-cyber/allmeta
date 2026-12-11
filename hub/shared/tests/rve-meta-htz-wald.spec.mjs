@@ -69,3 +69,35 @@ test('HTZ joint test with an uncentred moderator (dose_weeks + 2000) matches clu
   await expect(page.locator('#wald-result .err')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// Five studies, three study-level moderators (m = p + 1): HTZ denominator df is exactly 0, so there is no test.
+// Rounding left it at ~4e-14 and the page showed "HTZ F 0.000, p 1.000" next to a naive F of 3.77.
+const DF0 = '1,0.53,0.04,1,43,31\n2,0.16,0.09,12,20,3.4\n3,-0.3,0.05,10,0,39\n3,-0.19,0.11,10,0,39\n4,0.28,0.07,22,2.5,15\n4,0.6,0.08,22,2.5,15\n5,-0.04,0.03,14,3,34\n5,0.2,0.05,14,3,34\n5,0.49,0.06,14,3,34\n5,0.64,0.09,14,3,34';
+test('HTZ with zero denominator df is shown as unavailable, not p = 1.000', async ({ page }) => {
+  await page.goto(PAGE, { waitUntil: 'load' });
+  await expect(page.locator('#wald-panel')).toBeVisible();
+  await page.fill('#src', DF0);
+  await page.click('#btn-run');
+  await page.click('#btn-wald');
+  const htz = page.locator('#wald-table tr[data-test="HTZ"] td');
+  await expect(htz.nth(0)).toHaveText('—');
+  await expect(htz.nth(3)).toHaveText('—');
+  await expect(page.locator('#wald-warning')).toContainText('HTZ test unavailable');
+});
+
+test('joint test: refused while inputs are edited but not refitted; changing a tick clears the old result', async ({ page }) => {
+  await page.goto(PAGE, { waitUntil: 'load' });
+  await expect(page.locator('#wald-panel')).toBeVisible();
+  await page.click('#btn-example-small');
+  await page.click('#btn-wald');
+  await expect(page.locator('#wald-table')).toBeVisible();
+  await page.locator('#wald-panel .wald-coef').nth(1).uncheck();
+  await expect(page.locator('#wald-result')).toBeEmpty();
+  await page.fill('#f-rho', '0.2');
+  await page.click('#btn-wald');
+  await expect(page.locator('#wald-result .err')).toContainText('Inputs changed');
+  await expect(page.locator('#wald-table')).toHaveCount(0);
+  await page.click('#btn-run');
+  await page.click('#btn-wald');
+  await expect(page.locator('#wald-table')).toBeVisible();
+});

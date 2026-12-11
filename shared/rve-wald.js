@@ -27,7 +27,7 @@
  * For q = 1, η equals the per-coefficient Satterthwaite df of shared/rve.js
  * and F = t², so the HTZ test reproduces the coefficient table's p-value.
  *
- * Naive F: Q/q ~ F(q, m − p). Chi-square: Q ~ χ²(q). Both ignore the small-
+ * Naive F: Q/q ~ F(q, m − 1); Naive Fp: F(q, m − p). Chi-square: Q ~ χ²(q). All ignore the small-
  * sample correction to the reference distribution and are shown for
  * comparison only; with few clusters they are anti-conservative.
  *
@@ -222,9 +222,11 @@
     var eta = q * (q + 1) / total, df2 = eta - q + 1;
     var warnings = [];
     var htz;
-    if (!(df2 > 0) || !Number.isFinite(df2)) {
+    // df2 can be exactly 0 (q = 3 with m = p + 1 and study-level moderators), where rounding would otherwise
+    // decide between "unavailable" and a meaningless F = 0, p = 1; so df2 must exceed the rounding error.
+    if (!(df2 > 1e-6) || !Number.isFinite(df2)) {
       htz = { F: null, df1: q, df2: Number.isFinite(df2) ? df2 : null, p: null };
-      warnings.push("HTZ test unavailable: its denominator degrees of freedom (η − q + 1 = " + (Number.isFinite(df2) ? df2.toFixed(3) : "undefined") + ") are not positive. Test fewer coefficients or add clusters.");
+      warnings.push("HTZ test unavailable: its denominator degrees of freedom (η − q + 1 = " + (Number.isFinite(df2) ? (Math.abs(df2) < 5e-4 ? 0 : df2).toFixed(3) : "undefined") + ") are not above 0. Test fewer coefficients or add clusters.");
     } else {
       var F = df2 / (eta * q) * Qstat;
       htz = { F: F, df1: q, df2: df2, p: Tail.pfUpper(F, q, df2) };
@@ -247,9 +249,9 @@
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d) : "—"; }
   function fmtP(p) { return (typeof p === "number" && isFinite(p)) ? (p < 0.001 ? "&lt;0.001" : p.toFixed(3)) : "—"; }
 
-  function clearPanel(el) { if (el) { el.innerHTML = ""; el.hidden = true; } }
+  function clearPanel(el) { if (el) { el.innerHTML = ""; el.hidden = true; delete el.__almWald; } }
 
-  // opts: { rows, fit, coefNames }
+  // opts: { rows, fit, coefNames, isStale (optional: () => true when the inputs were edited after the fit) }
   function renderPanel(el, opts) {
     if (!el) return;
     var names = opts.coefNames, p = opts.fit.p;
@@ -263,9 +265,16 @@
       '<span class="help">HTZ is the small-sample Hotelling T² test of Tipton &amp; Pustejovsky (2015), <code>clubSandwich::Wald_test(test = "HTZ")</code>, using the CR2 covariance. It is the recommended test; the naive F tests (clubSandwich "Naive-F", df₂ = m − 1, and "Naive-Fp", df₂ = m − p) and the χ² test are shown for comparison and over-reject with few clusters.</span>' +
       '<div id="wald-result" role="status" aria-live="polite"></div>';
     el.hidden = false;
+    delete el.__almWald;
+    // A result describes the ticked hypothesis; drop it when the ticks change.
+    Array.prototype.forEach.call(el.querySelectorAll(".wald-coef"), function (b) {
+      b.addEventListener("change", function () { el.querySelector("#wald-result").innerHTML = ""; delete el.__almWald; });
+    });
     el.querySelector("#btn-wald").addEventListener("click", function () {
       var idx = Array.prototype.filter.call(el.querySelectorAll(".wald-coef"), function (b) { return b.checked; }).map(function (b) { return Number(b.value); });
       var out = el.querySelector("#wald-result");
+      delete el.__almWald;
+      if (opts.isStale && opts.isStale()) { out.innerHTML = '<p class="err" role="alert">Inputs changed since the last fit. Press Fit first, then run the joint test.</p>'; return; }
       var res;
       try { res = waldTest(opts.rows, opts.fit, zeroConstraints(p, idx)); }
       catch (e) { out.innerHTML = '<p class="err" role="alert">' + esc(String(e.message || e).replace(/^RVE Wald: /, "")) + "</p>"; return; }
