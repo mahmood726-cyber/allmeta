@@ -189,6 +189,69 @@
   // (a closed-form approximation; for full REML use the K-variate path
   // in shared/multi-outcome-ma.js applied to the contrast residuals).
 
+  // A study's rows get the shared-arm structure (G_arm: 1 on the diagonal, 1/2 off), which holds only
+  // for rows that all share the first-listed arm (A-B, A-C, ...). netmeta takes every pairwise row of a
+  // multi-arm study and refuses rows whose effects do not add up ("inconsistent treatment estimates",
+  // tol.multiarm 0.001) or a row set that is not all pairs ("wrong number of comparisons"). Same here:
+  // a complete consistent set is cut to the rows against the first-listed arm (noted), anything else
+  // that is not a shared-arm set is refused, naming the study.
+  var TOL_MULTIARM = 0.001;
+  function _sharedArmRows(s, K, notes) {
+    var cs = s.contrasts || [];
+    if (cs.length < 2) return { contrasts: cs };
+    var arms = [], seen = Object.create(null), pairs = Object.create(null);
+    for (var i = 0; i < cs.length; i++) {
+      var a = cs[i].trtA, b = cs[i].trtB;
+      if (a === b) return { error: "Study " + s.id + ": a row compares " + a + " with itself." };
+      [a, b].forEach(function (t) { if (!seen[t]) { seen[t] = 1; arms.push(t); } });
+      var key = a < b ? a + "\u0000" + b : b + "\u0000" + a;
+      if (pairs[key]) return { error: "Study " + s.id + ": the comparison " + a + " vs " + b + " is given twice." };
+      pairs[key] = cs[i];
+    }
+    var hubArm = cs[0].trtA, c = arms.length;
+    var isHub = cs.every(function (r) { return r.trtA === hubArm; }) && cs.length === c - 1;
+    if (isHub) return { contrasts: cs };
+    if (cs.length !== c * (c - 1) / 2) {
+      return { error: "Study " + s.id + ": " + cs.length + " rows for " + c + " arms (" + arms.join(", ") + "). Give either the " +
+        (c - 1) + " rows against the first-listed arm " + hubArm + ", or all " + (c * (c - 1) / 2) + " pairwise rows." };
+    }
+    // Complete set: effect of t against the hub arm, per outcome (row value is trtB minus trtA).
+    function vsHub(t, k) {
+      if (t === hubArm) return 0;
+      var key = hubArm < t ? hubArm + "\u0000" + t : t + "\u0000" + hubArm;
+      var r = pairs[key], o = r.outcomes[k];
+      if (!o || !isFinite(o.yi)) return NaN;
+      return r.trtB === t ? o.yi : -o.yi;
+    }
+    var kept = [], dropped = [];
+    for (var j = 0; j < cs.length; j++) {
+      var r = cs[j], other;
+      if (r.trtA === hubArm || r.trtB === hubArm) {
+        if (r.trtA === hubArm) kept.push(r);
+        else {   // written t-hub: turn it round so it is hub-t
+          kept.push({ trtA: hubArm, trtB: r.trtA, outcomes: r.outcomes.map(function (o) { return o ? { yi: -o.yi, sei: o.sei } : o; }) });
+        }
+        continue;
+      }
+      for (var k = 0; k < K; k++) {
+        var o = r.outcomes[k];
+        if (!o || !isFinite(o.yi)) continue;
+        var implied = vsHub(r.trtB, k) - vsHub(r.trtA, k);
+        if (!isFinite(implied)) {
+          return { error: "Study " + s.id + ", outcome " + (k + 1) + ": " + r.trtA + " vs " + r.trtB + " is given but a row against " + hubArm + " is missing, so it cannot be checked or used. Give the rows against the first-listed arm." };
+        }
+        if (Math.abs(o.yi - implied) > TOL_MULTIARM) {
+          return { error: "Study " + s.id + ", outcome " + (k + 1) + ": the pairwise effects do not add up (inconsistent treatment estimates): " +
+            r.trtA + " vs " + r.trtB + " is " + o.yi + " but the rows against " + hubArm + " give " + (+implied.toFixed(6)) + ". Check the data." };
+        }
+      }
+      dropped.push(r.trtA + " vs " + r.trtB);
+    }
+    notes.push("Study " + s.id + ": all pairwise rows were given; they add up, so the rows against " + hubArm +
+      " are used and " + dropped.join(", ") + " is left out (it repeats them; its SE is not used).");
+    return { contrasts: kept };
+  }
+
   function fit(studies, treatments, opts) {
     opts = opts || {};
     var K = (opts.K | 0) || 2;
@@ -200,6 +263,14 @@
     var trtIndex = Object.create(null);
     for (var t = 0; t < treatments.length; t++) trtIndex[treatments[t]] = t;
     var nBasic = treatments.length - 1;
+
+    var notes = [], checked = [];
+    for (var si = 0; si < studies.length; si++) {
+      var sr = _sharedArmRows(studies[si], K, notes);
+      if (sr.error) return { ok: false, error: sr.error };
+      checked.push({ id: studies[si].id, contrasts: sr.contrasts });
+    }
+    studies = checked;
 
     // Flatten contrasts into a row list across all studies; track which
     // (study, contrast) each row comes from so we can apply multi-arm
@@ -380,6 +451,7 @@
       taus: seedTaus,
       n_contrasts: rows.length,
       n_studies: Object.keys(rowsByStudy).length,
+      notes: notes,
     };
   }
 

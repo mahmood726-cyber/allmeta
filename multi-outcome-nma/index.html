@@ -76,7 +76,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit multi-outcome NMA</button>
       <div class="note">
-        Multi-arm trials with 3+ arms: contribute 2 contrast rows per outcome (same studyId across rows triggers the τ²/2 between-study off-diagonals; rows must share the first-listed arm). Only contrast SEs are entered, so the WITHIN-study covariance of a multi-arm trial's contrasts (the shared arm's variance) is not modelled and its SEs are optimistic — e.g. a 3-arm A/B/C trial gives B vs A −0.476 (SE 0.240) here vs netmeta −0.460 (SE 0.246). The Σ_RE^outcomes estimate uses DL τ² per outcome + sample-correlation of per-row residuals — fast and good for typical clinical data. Use the K-variate REML in <code>multi-outcome-ma/</code> for slow-but-exact estimation on small networks.
+        Multi-arm trials with 3+ arms: contribute 2 contrast rows per outcome (same studyId across rows triggers the τ²/2 between-study off-diagonals; rows must share the first-listed arm; all pairwise rows are also accepted when they add up, and the extra rows are then left out; other row sets are refused). Only contrast SEs are entered, so the WITHIN-study covariance of a multi-arm trial's contrasts (the shared arm's variance) is not modelled and its SEs are optimistic — e.g. a 3-arm A/B/C trial gives B vs A −0.476 (SE 0.240) here vs netmeta −0.460 (SE 0.246). The Σ_RE^outcomes estimate uses DL τ² per outcome + sample-correlation of per-row residuals — fast and good for typical clinical data. Use the K-variate REML in <code>multi-outcome-ma/</code> for slow-but-exact estimation on small networks.
       </div>
     </section>
     <section class="panel">
@@ -171,7 +171,8 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       document.getElementById("meta").innerHTML =
         "K = " + fit.K + " outcomes, m = " + fit.n_studies + " studies, " +
         fit.n_contrasts + " contrast rows. Ref = <code>" + treatments[0] + "</code>. " +
-        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "].";
+        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "]." +
+        (fit.notes && fit.notes.length ? '<br><span style="color:var(--warn, #a60)">' + fit.notes.map(function (m) { return m.replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }).join("<br>") + "</span>" : "");
 
       var html = "";
       for (var ko = 0; ko < fit.K; ko++) {
