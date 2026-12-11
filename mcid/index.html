@@ -115,6 +115,19 @@
       const hist = num("ni-hist");
       const frac = num("ni-frac");
 
+      // Refuse impossible entries (a blank field, NaN, only drops its own rows): they would print as a
+      // negative MCID or a wrong-signed margin.
+      const refused = sd <= 0 ? "The baseline SD must be greater than 0."
+        : sem < 0 ? "The SEM must not be negative."
+        : frac < 0 || frac > 1 ? "The preservation fraction must be a fraction between 0 and 1 (0.5, not 50)."
+        : "";
+      if (refused) {
+        _lastMcid = null;
+        document.getElementById("tbody").innerHTML = `<tr><td colspan="3" role="status">Not computed: ${refused}</td></tr>`;
+        document.getElementById("plot").innerHTML = "";
+        return;
+      }
+
       const rows = [];
       if (Number.isFinite(sd)) {
         rows.push({ m: "0.5·SD (Norman)", v: 0.5 * sd, rat: "Half a baseline SD; robust distribution anchor." });
