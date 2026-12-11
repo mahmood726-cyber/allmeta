@@ -522,7 +522,7 @@
 
     function drawForest(rows, pooled) {
       var svg = document.getElementById('forest');
-      var axisError = document.getElementById('forest-axis-error');
+      var axisError = document.getElementById('forest-axis-error') || {};
       axisError.hidden = true;
       axisError.textContent = '';
       function refuseLog(message) {
