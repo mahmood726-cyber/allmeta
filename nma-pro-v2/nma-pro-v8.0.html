@@ -542,7 +542,9 @@ const num=v=>{if(typeof v==='number')return Number.isFinite(v)?v:NaN;if(typeof v
 const smdStudy=new Map();if(effectMeasure==='SMD'){const by=new Map();studies.forEach(s=>{const id=s&&s.name!=null&&String(s.name).trim()?String(s.name).trim():null;if(id===null)return;if(Number.isFinite(num(s?.yi))&&(num(s?.vi)>0||num(s?.se)>0))return;if(!by.has(id))by.set(id,[]);by.get(id).push(s)});by.forEach((rows,id)=>{const arms=new Map();let ok=true;const eq=(x,y)=>x===y||(Number.isNaN(x)&&Number.isNaN(y));rows.forEach(r=>{[[r.treatment1,r.n1,r.mean1,r.sd1],[r.treatment2,r.n2,r.mean2,r.sd2]].forEach(([t,n,m,sd])=>{const a={n:num(n),m:num(m),sd:num(sd)};const key=String(t);const b=arms.get(key);if(b&&!(eq(b.n,a.n)&&eq(b.m,a.m)&&eq(b.sd,a.sd)))ok=false;else arms.set(key,a)})});if(!ok)return;const use=[...arms.values()].filter(a=>a.n>0&&Number.isFinite(a.m)&&a.sd>0);if(use.length<3)return;let ss=0,N=0;use.forEach(a=>{ss+=(a.n-1)*a.sd**2;N+=a.n});const m=N-use.length;if(m>1)smdStudy.set(id,{sd:Math.sqrt(ss/m),m})})}
 // Hedges' exact small-sample correction J(m) = Gamma(m/2) / (sqrt(m/2) Gamma((m-1)/2)) (metafor .cmicalc; meta::metacont).
 const hedgesJ=m=>m>1?Math.exp(Stats.lgamma(m/2)-0.5*Math.log(m/2)-Stats.lgamma((m-1)/2)):NaN;
-return studies.map(s=>{let yi,vi,why=null;const directYi=num(s?.yi);const directVi=num(s?.vi);const directSe=num(s?.se);if(Number.isFinite(directYi)&&((Number.isFinite(directVi)&&directVi>0)||(Number.isFinite(directSe)&&directSe>0))){yi=directYi;vi=Number.isFinite(directVi)&&directVi>0?directVi:directSe**2}else if(['OR','RR','HR'].includes(effectMeasure)){const e1=s.events1||0,e2=s.events2||0,n1=s.n1,n2=s.n2;const hasZero=e1===0||e2===0||(n1-e1)===0||(n2-e2)===0||(s&&s.name!=null&&zeroStudy.has(String(s.name).trim()));const isDoubleZero=(e1===0&&e2===0)||((n1-e1)===0&&(n2-e2)===0);
+// A sample size that is given but is not a whole number above 0 is refused, and the row is named.
+const badSize=s=>['n1','n2'].find(k=>{const v=s?.[k];return v!==''&&v!=null&&String(v).trim()!==''&&!(Number.isInteger(Number(v))&&Number(v)>0)});
+return studies.map(s=>{let yi,vi,why=null;const directYi=num(s?.yi);const directVi=num(s?.vi);const directSe=num(s?.se);const bad=badSize(s);if(bad){yi=NaN;vi=NaN;why=`${bad} = ${String(s[bad]).trim()} is not a whole number above 0`}else if(Number.isFinite(directYi)&&((Number.isFinite(directVi)&&directVi>0)||(Number.isFinite(directSe)&&directSe>0))){yi=directYi;vi=Number.isFinite(directVi)&&directVi>0?directVi:directSe**2}else if(['OR','RR','HR'].includes(effectMeasure)){const e1=s.events1||0,e2=s.events2||0,n1=s.n1,n2=s.n2;const hasZero=e1===0||e2===0||(n1-e1)===0||(n2-e2)===0||(s&&s.name!=null&&zeroStudy.has(String(s.name).trim()));const isDoubleZero=(e1===0&&e2===0)||((n1-e1)===0&&(n2-e2)===0);
 // Skip double-zero studies if using exclusion method
 if(isDoubleZero&&zeroCellCorrection==='exclude'){return{...s,yi:null,vi:null,se:null,excluded:true,reason:'Double-zero'}}
 // Calculate continuity correction
@@ -1128,11 +1130,15 @@ const interpretation=Math.abs(bayesP-0.5)<0.2?'Posterior predictive diagnostics 
 return{applicable:true,nRep:reps,bayesP,meanObsDiscrepancy:obsTotal/reps,meanRepDiscrepancy:repTotal/reps,interpretation,pointwise}}};
 
 const PublicationBias={
-analyze(results){const{processed,tau2}=results;const y=processed.map(s=>s.yi),se=processed.map(s=>Math.sqrt(s.vi));const selectionModel=this.selectionModel(y,se,tau2);return{egger:this.eggerTest(y,se),begg:this.beggTest(y,se),trimFill:this.trimFillRows(processed),petPeese:this.petPeese(y,se,tau2),selectionModel,summary:this.summarize(y,se,selectionModel)}},
+analyze(results){const{processed,tau2}=results;
+// These tests read one funnel, so they run only when every row compares the same two treatments (a reversed row is turned round).
+if(!this.onePair(processed)){const no={applicable:false,message:'Not calculated. This test needs all studies to compare the same two treatments.'};return{egger:no,begg:no,trimFill:this.trimFillRows(processed),petPeese:no,selectionModel:no,summary:{risk:'Not assessed',concerns:[],recommendation:'These tests need all studies to compare the same two treatments.'}}}
+const a=String(processed[0]?.treatment1);const y=processed.map(s=>String(s.treatment1)===a?s.yi:-s.yi),se=processed.map(s=>Math.sqrt(s.vi));const selectionModel=this.selectionModel(y,se,tau2);return{egger:this.eggerTest(y,se),begg:this.beggTest(y,se),trimFill:this.trimFillRows(processed),petPeese:this.petPeese(y,se,tau2),selectionModel,summary:this.summarize(y,se,selectionModel)}},
+onePair(rows){return new Set(rows.map(s=>[String(s.treatment1),String(s.treatment2)].sort().join('\u0001'))).size<=1},
 eggerTest(y,se){const n=y.length;if(n<3)return{applicable:false};const precision=se.map(s=>1/s),intercepts=y.map((yi,i)=>yi/se[i]);const xMean=Stats.mean(precision),yMean=Stats.mean(intercepts);let num=0,den=0;for(let i=0;i<n;i++){num+=(precision[i]-xMean)*(intercepts[i]-yMean);den+=(precision[i]-xMean)**2}const slope=num/den,intercept=yMean-slope*xMean;const resid=intercepts.map((yi,i)=>yi-intercept-slope*precision[i]);const mse=Stats.sum(resid.map(r=>r*r))/(n-2);const t=intercept/Math.sqrt(mse*(1/n+xMean**2/den));const pValue=2*(Stats.ptU(Math.abs(t),n-2));return{intercept,pValue,significant:pValue<0.1,interpretation:pValue<0.1?'Evidence of small-study effects':'No evidence'}},
 beggTest(y,se){const n=y.length;if(n<3)return{applicable:false};let concordant=0,discordant=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const yDiff=y[i]-y[j],seDiff=se[i]-se[j];if(yDiff*seDiff>0)concordant++;else if(yDiff*seDiff<0)discordant++}const tau=(concordant-discordant)/(n*(n-1)/2);const z=tau*Math.sqrt(9*n*(n-1)/(2*(2*n+5)));return{tau,z,pValue:2*(Stats.pnormU(Math.abs(z))),significant:Math.abs(z)>getCritVal(0.95)}},
 // Trim-and-fill needs one funnel, so it is run only when every row compares the same two treatments (one direction).
-trimFillRows(rows){const a=rows[0]?String(rows[0].treatment1):'';const pairs=new Set(rows.map(s=>[String(s.treatment1),String(s.treatment2)].sort().join('\u0001')));if(pairs.size>1)return{applicable:false,k0:0,message:'Not calculated. Trim-and-fill needs all studies to compare the same two treatments.'};return this.trimAndFill(rows.map(s=>String(s.treatment1)===a?s.yi:-s.yi),rows.map(s=>Math.sqrt(s.vi)))},
+trimFillRows(rows){const a=rows[0]?String(rows[0].treatment1):'';if(!this.onePair(rows))return{applicable:false,k0:0,message:'Not calculated. Trim-and-fill needs all studies to compare the same two treatments.'};return this.trimAndFill(rows.map(s=>String(s.treatment1)===a?s.yi:-s.yi),rows.map(s=>Math.sqrt(s.vi)))},
 // Univariate REML fit of y on the columns of X (metafor rma, method REML): coefficients and tau2.
 remlFit(y,v,X){const k=y.length,p=X[0].length;const gls=t2=>{const w=v.map(x=>1/(x+t2));const A=Matrix.zeros(p,p),b=Array(p).fill(0);for(let i=0;i<k;i++)for(let r=0;r<p;r++){b[r]+=w[i]*X[i][r]*y[i];for(let c=0;c<p;c++)A[r][c]+=w[i]*X[i][r]*X[i][c]}const C=Matrix.inverse(A);return{w,C,beta:C.map(row=>row.reduce((t,x,j)=>t+x*b[j],0))}};
 let t2=0;if(k>p){t2=Math.max(0,Stats.variance(y)-Stats.mean(v));for(let it=0;it<200;it++){const{w,C,beta}=gls(t2);const P=w.map((wi,i)=>w.map((wj,j)=>{let h=0;for(let r=0;r<p;r++)for(let c=0;c<p;c++)h+=X[i][r]*C[r][c]*X[j][c];return(i===j?wi:0)-wi*h*wj}));const Py=y.map((yi,i)=>w[i]*(yi-X[i].reduce((t,x,j)=>t+x*beta[j],0)));let tr=0,tr2=0;for(let i=0;i<k;i++){tr+=P[i][i];for(let j=0;j<k;j++)tr2+=P[i][j]*P[i][j]}const step=(Stats.sum(Py.map(x=>x*x))-tr)/tr2;const nx=Math.max(0,t2+step);const done=Math.abs(nx-t2)<1e-10*(1+t2);t2=nx;if(done)break}}return{beta:gls(t2).beta,tau2:t2}},
@@ -4036,119 +4042,71 @@ interpretation:outliers.length===0?'No influential points detected. All studies 
 citation:'Noma et al., Research Synthesis Methods 2020; Viechtbauer & Cheung 2010'};
 }};
 
-// ── Feature 4: Arm-Level Binomial NMA (Simplified MH-MCMC) ──
+// ── Feature 4: Arm-Level Binomial NMA (MCMC) ──
+// events ~ Binomial(n, logit⁻¹(θ)), θ = μ(study) + d(treatment) + e, e ~ N(0, τ²/2) in each arm, so that every treatment
+// contrast of a study has heterogeneity variance τ² (covariance τ²/2 between contrasts of a multi-arm study).
+// Priors: μ, d ~ N(0, 10²), τ ~ half-normal(0, 1).
 const ArmLevelBinomialNMA={
 analyze(studies,options){
 const reference=options.reference;
-const nIter=options.nIter||2000;
-const burnin=options.burnin||500;
-if(!studies||studies.length<3)return{applicable:false,message:'Need at least 3 studies'};
-const binStudies=studies.filter(s=>s.events1!=null&&s.n1!=null&&s.events2!=null&&s.n2!=null&&s.n1>0&&s.n2>0);
-if(binStudies.length<3)return{applicable:false,message:'Need at least 3 studies with binary outcome data (events and sample sizes)'};
-const allTrts=new Set();
-binStudies.forEach(s=>{allTrts.add(s.treatment1);allTrts.add(s.treatment2);});
-const treatments=[...allTrts].sort();
+const nIter=options.nIter||4000,burnin=options.burnin||1000,nChains=options.nChains||4;
+const no=message=>({applicable:false,message});
+if(!studies||studies.length<3)return no('Need at least 3 studies');
+const num=v=>v===''||v==null?NaN:Number(v);
+const rows=studies.filter(s=>[s.events1,s.n1,s.events2,s.n2].every(v=>Number.isFinite(num(v))));
+for(const s of rows)for(const[e,n]of[[num(s.events1),num(s.n1)],[num(s.events2),num(s.n2)]])if(!(Number.isInteger(n)&&n>0&&Number.isInteger(e)&&e>=0&&e<=n))return no(`${s.name||'A study'}: events and sample size must be whole numbers, with events no larger than n.`);
+// One set of arms per study: a multi-arm study is several rows that share arms, each counted once.
+const arms=[],seen=new Map(),studyIdx=new Map();
+for(let i=0;i<rows.length;i++){const s=rows[i];const id=s.name&&String(s.name).trim()?String(s.name).trim():`__row_${i}`;if(!studyIdx.has(id))studyIdx.set(id,studyIdx.size);
+for(const[t,e,n]of[[String(s.treatment1),num(s.events1),num(s.n1)],[String(s.treatment2),num(s.events2),num(s.n2)]]){const key=id+'\u0001'+t,old=seen.get(key);if(old){if(old.e!==e||old.n!==n)return no(`${id}: the ${t} arm has different numbers in two rows.`);continue}const arm={i:studyIdx.get(id),t,e,n};seen.set(key,arm);arms.push(arm)}}
+const K=studyIdx.size,treatments=[...new Set(arms.map(a=>a.t))].sort(),T=treatments.length,A=arms.length;
+if(K<3)return no('Need at least 3 studies with binary outcome data (events and sample sizes)');
 const refIdx=treatments.indexOf(reference);
-if(refIdx<0)return{applicable:false,message:'Reference treatment not found in binary studies'};
-const T=treatments.length;
-const K=binStudies.length;
-// Initialize parameters
-const d=Array(T).fill(0); // treatment effects (d[refIdx]=0 always)
-const mu=Array(K).fill(0); // baseline log-odds
-let tau2=0.1;
-// Seeded PRNG (xoshiro128**)
-let seed=[123456789,362436069,521288629,88675123];
-function xoshiro(){let t=seed[1]<<9;seed[2]^=seed[0];seed[3]^=seed[1];seed[1]^=seed[2];seed[0]^=seed[3];seed[2]^=t;seed[3]=(seed[3]<<11)|(seed[3]>>>21);let s=seed[1]*5;s=((s<<7)|(s>>>25))*9;return(s>>>0)/4294967296;}
-function rnorm(){let u,v,s;do{u=2*xoshiro()-1;v=2*xoshiro()-1;s=u*u+v*v;}while(s>=1||s===0);return u*Math.sqrt(-2*Math.log(s)/s);}
-// Log-likelihood
-function logLik(d,mu,tau2){
-let ll=0;
-for(let i=0;i<K;i++){
-const s=binStudies[i];
-const t1idx=treatments.indexOf(s.treatment1);
-const t2idx=treatments.indexOf(s.treatment2);
-const logit1=mu[i]+d[t1idx];
-const logit2=mu[i]+d[t2idx];
-const p1=1/(1+Math.exp(-logit1));
-const p2=1/(1+Math.exp(-logit2));
-const p1c=Math.max(1e-10,Math.min(1-1e-10,p1));
-const p2c=Math.max(1e-10,Math.min(1-1e-10,p2));
-ll+=s.events1*Math.log(p1c)+(s.n1-s.events1)*Math.log(1-p1c);
-ll+=s.events2*Math.log(p2c)+(s.n2-s.events2)*Math.log(1-p2c);
-}
-// Priors: d ~ N(0,100), tau ~ half-normal(0,1)
-for(let t=0;t<T;t++){if(t!==refIdx)ll-=d[t]*d[t]/200;}
-if(tau2>0)ll-=tau2/2; // half-normal(0,1) prior on tau: log p(tau) = -tau²/2
-for(let i=0;i<K;i++)ll-=mu[i]*mu[i]/200;
-return ll;
-}
-// MCMC sampling with adaptive step sizes (Haario et al. 2001)
-const samples_d=Array.from({length:T},()=>[]);
-const samples_tau2=[];
-let currentLL=logLik(d,mu,tau2);
-const totalIter=nIter+burnin;
+if(refIdx<0)return no('Reference treatment not found in binary studies');
+arms.forEach(a=>{a.t=treatments.indexOf(a.t);a.start=Math.log((a.e+0.5)/(a.n-a.e+0.5));const q=1/(1+Math.exp(-a.start));a.info=a.n*q*(1-q)});
+const linked=new Set([refIdx]);for(let pass=0;pass<T;pass++){const st=new Set(arms.filter(a=>linked.has(a.t)).map(a=>a.i));arms.forEach(a=>{if(st.has(a.i))linked.add(a.t)})}
+if(linked.size<T)return no('The studies with counts do not link every treatment to the reference.');
+const byT=treatments.map((_,t)=>arms.map((a,k)=>a.t===t?k:-1).filter(k=>k>=0)),byS=Array.from({length:K},(_,i)=>arms.map((a,k)=>a.i===i?k:-1).filter(k=>k>=0));
+const infoOf=ks=>ks.reduce((x,k)=>x+arms[k].info,0);
+const lik=(k,x)=>arms[k].e*x-arms[k].n*(x>0?x+Math.log1p(Math.exp(-x)):Math.log1p(Math.exp(x)));
 let accepted=0;
-let stepD=0.3,stepMu=0.3,stepTau=0.1;
-let adaptAccD=0,adaptTotD=0,adaptAccMu=0,adaptTotMu=0,adaptAccTau=0,adaptTotTau=0;
-for(let iter=0;iter<totalIter;iter++){
-// Propose d (proper save/restore pattern)
-for(let t=0;t<T;t++){
-if(t===refIdx)continue;
-const oldD=d[t];
-const oldLL=currentLL;
-d[t]=oldD+rnorm()*stepD;
-const newLL=logLik(d,mu,tau2);
-if(Math.log(xoshiro()+1e-15)<newLL-oldLL){currentLL=newLL;accepted++;adaptAccD++;}else{d[t]=oldD;}
-adaptTotD++;
+const runChain=seed=>{
+const rng=TreatmentRanking.createSeededRNG(seed);const z=sd=>rng.rnorm(0,sd);const take=x=>Math.log(rng.random()+1e-300)<x;
+const theta=arms.map(a=>a.start),d=Array(T).fill(0),mu=byS.map(ks=>ks.reduce((x,k)=>x+theta[k],0)/ks.length);let tau=0.3*Math.exp(z(0.5));
+const m=k=>mu[arms[k].i]+d[arms[k].t];
+// move an effect (or a study level) together with the arms it belongs to: mixes well when tau is small
+const shift=(vec,j,ks)=>{const x=z(2/Math.sqrt(infoOf(ks)));let dl=(vec[j]**2-(vec[j]+x)**2)/200;ks.forEach(k=>{dl+=lik(k,theta[k]+x)-lik(k,theta[k])});if(take(dl)){vec[j]+=x;ks.forEach(k=>{theta[k]+=x})}};
+// draw it given the arm log-odds
+const gibbs=(vec,j,ks)=>{const w=2/(tau*tau),prec=0.01+w*ks.length;const b=w*ks.reduce((x,k)=>x+theta[k]-m(k)+vec[j],0);vec[j]=b/prec+z(1/Math.sqrt(prec))};
+const out={d:treatments.map(()=>[]),tau2:[]};
+for(let it=0;it<nIter+burnin;it++){
+for(let k=0;k<A;k++){const x=theta[k]+z(2/Math.sqrt(arms[k].info+2/(tau*tau)));const c=m(k);if(take(lik(k,x)-lik(k,theta[k])+((theta[k]-c)**2-(x-c)**2)/(tau*tau))){theta[k]=x;accepted++}}
+for(let i=0;i<K;i++){gibbs(mu,i,byS[i]);shift(mu,i,byS[i])}
+for(let t=0;t<T;t++)if(t!==refIdx){gibbs(d,t,byT[t]);shift(d,t,byT[t])}
+// tau on the log scale, once with the arm log-odds held and once with them scaled along (interweaving)
+{const t2=tau*Math.exp(z(0.6));let ss=0;for(let k=0;k<A;k++)ss+=(theta[k]-m(k))**2;if(take((1-A)*Math.log(t2/tau)+ss*(1/(tau*tau)-1/(t2*t2))+(tau*tau-t2*t2)/2))tau=t2}
+{const f=Math.exp(z(0.6)),t2=tau*f;const x=theta.map((v,k)=>m(k)+(v-m(k))*f);let dl=Math.log(f)+(tau*tau-t2*t2)/2;for(let k=0;k<A;k++)dl+=lik(k,x[k])-lik(k,theta[k]);if(take(dl)){tau=t2;x.forEach((v,k)=>{theta[k]=v})}}
+if(it>=burnin){for(let t=0;t<T;t++)out.d[t].push(d[t]);out.tau2.push(tau*tau)}
 }
-// Propose mu (proper save/restore pattern)
-for(let i=0;i<K;i++){
-const oldMu=mu[i];
-const oldLL=currentLL;
-mu[i]=oldMu+rnorm()*stepMu;
-const newLL=logLik(d,mu,tau2);
-if(Math.log(xoshiro()+1e-15)<newLL-oldLL){currentLL=newLL;accepted++;adaptAccMu++;}else{mu[i]=oldMu;}
-adaptTotMu++;
-}
-// Propose tau2 (proper save/restore — never mutate before computing oldLL)
-const oldTau2=tau2;
-const oldLL=currentLL;
-const propTau2=Math.abs(oldTau2+rnorm()*stepTau);
-tau2=propTau2;
-const newLL=logLik(d,mu,tau2);
-if(Math.log(xoshiro()+1e-15)<newLL-oldLL){currentLL=newLL;accepted++;adaptAccTau++;}else{tau2=oldTau2;currentLL=oldLL;}
-adaptTotTau++;
-// Adaptive step sizes during burn-in every 100 iterations (target ~0.234)
-if(iter<burnin&&iter>0&&iter%100===0){
-if(adaptTotD>0){const rD=adaptAccD/adaptTotD;if(rD<0.2)stepD*=0.7;else if(rD>0.5)stepD*=1.3;stepD=Math.max(0.001,Math.min(2.0,stepD));adaptAccD=0;adaptTotD=0;}
-if(adaptTotMu>0){const rM=adaptAccMu/adaptTotMu;if(rM<0.2)stepMu*=0.7;else if(rM>0.5)stepMu*=1.3;stepMu=Math.max(0.001,Math.min(2.0,stepMu));adaptAccMu=0;adaptTotMu=0;}
-if(adaptTotTau>0){const rT=adaptAccTau/adaptTotTau;if(rT<0.2)stepTau*=0.7;else if(rT>0.5)stepTau*=1.3;stepTau=Math.max(0.001,Math.min(2.0,stepTau));adaptAccTau=0;adaptTotTau=0;}
-}
-// Save after burnin
-if(iter>=burnin){
-for(let t=0;t<T;t++)samples_d[t].push(d[t]);
-samples_tau2.push(tau2);
-}
-}
-// Summarize posteriors
-const confLevel=AppState.confLevel??0.95;
-const alphaQ=(1-confLevel)/2;
-function quantile(arr,q){const sorted=[...arr].sort((a,b)=>a-b);const idx=q*(sorted.length-1);const lo=Math.floor(idx),hi=Math.ceil(idx);return sorted[lo]+(sorted[hi]-sorted[lo])*(idx-lo);}
-function mean(arr){return arr.reduce((a,b)=>a+b,0)/arr.length;}
+return out};
+const seed=options.seed||20261211;
+const chains=Array.from({length:nChains},(_,c)=>runChain(seed+7919*c));
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const rhat=get=>{const half=Math.floor(nIter/2);const parts=chains.flatMap(c=>[get(c).slice(0,half),get(c).slice(half,2*half)]);const ms=parts.map(mean);const W=mean(parts.map((p,j)=>p.reduce((x,y)=>x+(y-ms[j])**2,0)/(half-1))),B=ms.reduce((x,y)=>x+(y-mean(ms))**2,0)/(ms.length-1);return Math.sqrt((half-1)/half+B/W)};
+const maxRhat=Math.max(rhat(c=>c.tau2),...treatments.map((_,t)=>t===refIdx?1:rhat(c=>c.d[t])));
+if(!(maxRhat<=1.05))return no('Not calculated. The chains did not agree with each other, so the result cannot be trusted.');
+const pool=get=>chains.flatMap(get).sort((a,b)=>a-b);
+const alphaQ=(1-(AppState.confLevel??0.95))/2;
+const quantile=(x,q)=>{const at=q*(x.length-1),lo=Math.floor(at);return x[lo]+((x[lo+1]??x[lo])-x[lo])*(at-lo)};
 const trtResults=treatments.map((trt,t)=>{
 if(t===refIdx)return{treatment:trt,logOR:0,logOR_CrI:[0,0],OR:1,OR_CrI:[1,1],isRef:true};
-const m=mean(samples_d[t]);
-const lo=quantile(samples_d[t],alphaQ);
-const hi=quantile(samples_d[t],1-alphaQ);
-return{treatment:trt,logOR:m,logOR_CrI:[lo,hi],OR:Math.exp(m),OR_CrI:[Math.exp(lo),Math.exp(hi)],isRef:false};
+const x=pool(c=>c.d[t]),lo=quantile(x,alphaQ),hi=quantile(x,1-alphaQ),b=mean(x);
+return{treatment:trt,logOR:b,logOR_CrI:[lo,hi],OR:Math.exp(b),OR_CrI:[Math.exp(lo),Math.exp(hi)],isRef:false};
 });
-const tau2Mean=mean(samples_tau2);
-const tau2CrI=[quantile(samples_tau2,alphaQ),quantile(samples_tau2,1-alphaQ)];
-const acceptRate=accepted/(totalIter*(T-1+K+1));
-return{applicable:true,treatments:trtResults,tau2:{mean:tau2Mean,CrI:tau2CrI},
-nStudies:K,nTreatments:T,reference:treatments[refIdx],
-nIter:nIter,burnin:burnin,acceptanceRate:acceptRate,
-interpretation:acceptRate<0.1?'Warning: Low acceptance rate. Results may not have converged. Consider increasing iterations.':'MCMC completed. Results represent posterior summaries under a binomial likelihood model with vague priors.',
+const t2=pool(c=>c.tau2);
+return{applicable:true,treatments:trtResults,tau2:{mean:mean(t2),CrI:[quantile(t2,alphaQ),quantile(t2,1-alphaQ)]},
+nStudies:K,nTreatments:T,reference:treatments[refIdx],nIter,burnin,maxRhat,acceptanceRate:accepted/((nIter+burnin)*nChains*A),
+interpretation:'Random-effects binomial model. Priors: effects normal (mean 0, SD 10); between-study SD half-normal (scale 1).',
 citation:'Dias et al., Stat Med 2013; Lu & Ades, Stat Med 2004'};
 }};
 
@@ -5790,9 +5748,9 @@ checks.push({name:'Consistency (Node-Splitting)',pass:nIncon===0,score:1-nIncon/
 // 4. Publication bias
 try{
 if(AppState.pubBiasResults){
-const egger=AppState.pubBiasResults.eggerTest;
-const pass=!egger||egger.pValue>0.1;
-checks.push({name:'Publication Bias (Egger)',pass,score:pass?1:0.3,detail:pass?'No evidence of funnel asymmetry (p > 0.1)':'Potential bias: Egger p = '+(egger?.pValue?.toFixed(3)??'N/A'),severity:pass?'pass':'warning'});
+const egger=AppState.pubBiasResults.egger;
+const pass=egger?.pValue>0.1;
+if(Number.isFinite(egger?.pValue))checks.push({name:'Publication Bias (Egger)',pass,score:pass?1:0.3,detail:pass?'No evidence of funnel asymmetry (p > 0.1)':'Potential bias: Egger p = '+(egger?.pValue?.toFixed(3)??'N/A'),severity:pass?'pass':'warning'});
 }
 }catch(e){}
 // 5. Heterogeneity level
@@ -6356,9 +6314,10 @@ const EquivalenceNMA={
 const PriorSensitivity={
   async analyze(studies, options={}){
     if(!studies||studies.length<3)return{applicable:false,message:'Need studies'};
-    const em=AppState.effectMeasure??'OR';
-    const ref=AppState.reference;
-    const smallStudyCorrection=AppState.smallStudyCorrection??'hksj';
+    const effectMeasure=AppState.effectMeasure??'OR';
+    const reference=options.reference??AppState.results?.reference??AppState.reference;
+    if(!reference)return{applicable:false,message:'Choose a reference treatment first.'};
+    const lower=(AppState.direction??'lower')==='lower';
     const priors=[
       {name:'Vague Half-Normal(0,1)',type:'halfnormal',scale:1},
       {name:'Weakly Informative HN(0,0.5)',type:'halfnormal',scale:0.5},
@@ -6367,31 +6326,18 @@ const PriorSensitivity={
     ];
     const results=[];
     for(const prior of priors){
-      try{
-        const nmaResult=FrequentistNMA.analyze(studies,{effectMeasure:em,estimator:'REML',reference:ref});
-        if(!nmaResult)continue;
-        const baseTau2=nmaResult.tau2;
-        const k=nmaResult.matrices?.n??studies.length;
-        const Q=nmaResult.heterogeneity?.Q??0;
-        const df=nmaResult.heterogeneity?.df??1;
-        let adjTau2;
-        if(prior.type==='halfnormal'){
-          const priorPrecision=1/(prior.scale*prior.scale);
-          const dataPrecision=df>0?df/Math.max(Q,df):1;
-          adjTau2=baseTau2*dataPrecision/(dataPrecision+priorPrecision);
-        }else{
-          adjTau2=baseTau2*0.95;
-        }
-        adjTau2=Math.max(0,adjTau2);
-        const adjEffects=FrequentistNMA.calcTreatmentEffects(nmaResult.matrices,adjTau2,smallStudyCorrection);
-        const ranking=TreatmentRanking.rank(adjEffects,nmaResult.treatments,AppState.direction??'lower',{nSim:1000,seed:42});
-        results.push({
-          prior:prior.name,tau2:adjTau2,
-          bestTreatment:ranking[0]?.treatment,bestPScore:ranking[0]?.pScore,
-          topThree:ranking.slice(0,3).map(r=>r.treatment),
-          ranking:ranking.slice(0,5)
-        });
-      }catch(e){continue;}
+      // the page's own Bayesian sampler, once per prior on the between-study SD
+      const fit=BayesianNMA.analyze(studies,{reference,effectMeasure,nChains:4,nIter:options.nIter??4000,burnin:1000,thin:2,priorTau:{type:prior.type,scale:prior.scale},seed:20261211,ppcReplicates:100});
+      const best=fit.treatments.map(()=>0);
+      fit.samples.beta.forEach(b=>{let at=0,value=0;for(let j=1;j<best.length;j++){const x=b[j-1];if(lower?x<value:x>value){value=x;at=j}}best[at]++});
+      const ranking=fit.treatments.map((treatment,j)=>({treatment,pBest:best[j]/fit.samples.beta.length})).sort((a,b)=>b.pBest-a.pBest);
+      results.push({
+        prior:prior.name,tau2:fit.summary.tau2.mean,
+        bestTreatment:ranking[0].treatment,pBest:ranking[0].pBest,
+        topThree:ranking.slice(0,3).map(r=>r.treatment),
+        ranking:ranking.slice(0,5)
+      });
+      await new Promise(done=>setTimeout(done,0));
     }
     if(results.length<2)return{applicable:false,message:'Could not fit multiple prior specifications'};
     const bestTreatments=results.map(r=>r.bestTreatment);
@@ -6399,8 +6345,8 @@ const PriorSensitivity={
     return{
       applicable:true,results,allAgree,bestTreatment:bestTreatments[0],
       interpretation:allAgree
-        ?`Rankings are robust to prior choice: ${bestTreatments[0]} is best under all ${results.length} priors.`
-        :`Rankings are SENSITIVE to prior choice: ${[...new Set(bestTreatments)].join(' or ')} is best depending on prior. Report results under multiple priors.`,
+        ?`${bestTreatments[0]} is most often the best treatment under all ${results.length} priors.`
+        :`The best treatment depends on the prior: ${[...new Set(bestTreatments)].join(' or ')}. Report results under several priors.`,
       citation:'Turner et al., Stat Med 2012; Rhodes et al., Stat Med 2015'
     };
   }
@@ -9596,13 +9542,15 @@ if(warning.hasWarnings){
 const overallRisk=String(warning.overallRisk||'').toLowerCase();
 html+=`<div class="alert alert--${overallRisk==='high'?'danger':overallRisk==='moderate'?'warning':'info'} mb-4"><span class="alert__icon"></span><div class="alert__text"><strong>Small-Study Effects Warning</strong><br>${Security.escapeHtml(warning.plainLanguage)}<ul class="text-xs mt-2" style="margin-left:1rem;list-style:disc">${warning.warnings.map(w=>`<li><strong>${Security.escapeHtml(w.severity)}:</strong> ${Security.escapeHtml(w.message)}</li>`).join('')}</ul></div></div>`
 }
-html+=`<div class="alert alert--${riskLabel==='Low'?'success':riskLabel==='Moderate'?'warning':'danger'} mb-4"><span class="alert__icon"></span><div class="alert__text"><strong>${Security.escapeHtml(riskLabel)} risk of publication bias</strong><br>${Security.escapeHtml(pb.summary?.recommendation??'')}</div></div>`;
+html+=`<div class="alert alert--${riskLabel==='Not assessed'?'info':riskLabel==='Low'?'success':riskLabel==='Moderate'?'warning':'danger'} mb-4"><span class="alert__icon"></span><div class="alert__text"><strong>${riskLabel==='Not assessed'?'Publication bias not assessed':Security.escapeHtml(riskLabel)+' risk of publication bias'}</strong><br>${Security.escapeHtml(pb.summary?.recommendation??'')}</div></div>`;
 html+=`<div class="flex justify-between items-center mb-2"><h4 style="font-size:14px;font-weight:600;color:var(--text-primary)">Test Results</h4>${PlotDownloader.createTableDropdown('pubBiasTestTable','NMA_PubBias_Tests')}</div>`;
 html+='<div id="pubBiasTestTable"><table class="data-table"><thead><tr><th>Test</th><th>Statistic</th><th>p-value</th><th>Result</th></tr></thead><tbody>';
-html+=`<tr title="Tests if small studies show different effects. Significant = potential bias"><td>Egger's</td><td class="font-mono">int=${pb.egger.intercept?.toFixed(3)||'N/A'}</td><td class="font-mono">${pb.egger.pValue?.toFixed(3)||'N/A'}</td><td>${Security.escapeHtml(pb.egger.interpretation||'N/A')}</td></tr>`;
-html+=`<tr title="Rank correlation test for publication bias. Significant = potential bias"><td>Begg's</td><td class="font-mono">t=${pb.begg.tau?.toFixed(3)||'N/A'}</td><td class="font-mono">${pb.begg.pValue?.toFixed(3)||'N/A'}</td><td>${pb.begg.significant?'Significant':'Not significant'}</td></tr>`;
+html+=`<tr title="Tests if small studies show different effects. Significant = potential bias"><td>Egger's</td><td class="font-mono">int=${pb.egger.intercept?.toFixed(3)||'N/A'}</td><td class="font-mono">${pb.egger.pValue?.toFixed(3)||'N/A'}</td><td>${Security.escapeHtml(pb.egger.interpretation||pb.egger.message||'N/A')}</td></tr>`;
+html+=`<tr title="Rank correlation test for publication bias. Significant = potential bias"><td>Begg's</td><td class="font-mono">t=${pb.begg.tau?.toFixed(3)||'N/A'}</td><td class="font-mono">${pb.begg.pValue?.toFixed(3)||'N/A'}</td><td>${pb.begg.applicable===false?Security.escapeHtml(pb.begg.message||'N/A'):pb.begg.significant?'Significant':'Not significant'}</td></tr>`;
 if(pb.selectionModel&&pb.selectionModel.applicable){
 html+=`<tr title="Weight-function selection model sensitivity. Shows how much estimates shift under selective-publication assumptions"><td>Selection model</td><td class="font-mono">max shift ${pb.selectionModel.maxPercentShift.toFixed(1)}%</td><td class="font-mono">—</td><td>${Security.escapeHtml(pb.selectionModel.concern)} sensitivity</td></tr>`;
+}else if(pb.selectionModel?.message){
+html+=`<tr><td>Selection model</td><td class="font-mono">N/A</td><td class="font-mono">N/A</td><td>${Security.escapeHtml(pb.selectionModel.message)}</td></tr>`;
 }
 html+='</tbody></table></div>';
 if(pb.selectionModel&&pb.selectionModel.applicable){
@@ -9614,7 +9562,7 @@ document.getElementById('trimFillResults').innerHTML=pb.trimFill.applicable===fa
 if(pb.petPeese.applicable!==false){
 document.getElementById('petPeeseResults').innerHTML=`<div class="stat-grid"><div class="stat-card"><div class="stat-card__value">${Security.escapeHtml(pb.petPeese.method)}</div><div class="stat-card__label">Method</div></div><div class="stat-card"><div class="stat-card__value">${pb.petPeese.estimate?.toFixed(3)||'—'}</div><div class="stat-card__label">Estimate</div></div></div><p class="text-sm text-secondary mt-2">${Security.escapeHtml(pb.petPeese.interpretation)}</p>`
 }else{
-document.getElementById('petPeeseResults').innerHTML='<p class="text-secondary">Insufficient data</p>'
+document.getElementById('petPeeseResults').innerHTML=`<p class="text-secondary">${Security.escapeHtml(pb.petPeese.message||'Insufficient data')}</p>`
 }
 }
 
@@ -9741,7 +9689,7 @@ const hasContinuous=['mean1','sd1','n1','mean2','sd2','n2'].every(k=>isNum(row[k
 // a row with SOME continuous data (incomplete) is kept: analyze() leaves it out and names it (renderDroppedRowsNotice)
 const partContinuous=['mean1','sd1','mean2','sd2'].some(k=>isNum(row[k]));
 // a sample size that is present but not > 0 is invalid: refused by name (it was silently rewritten to 1 by sanitizeInteger)
-const badN=[['n1',row.n1],['n2',row.n2]].filter(([,v])=>isNum(v)&&!(Number(String(v).trim())>0));if(badN.length){const msg=`Row ${rowNum} (${String(row.name||'').trim()||'unnamed'}: ${t1} vs ${t2}) not used: ${badN.map(([k,v])=>`${k}=${String(v).trim()}`).join(', ')} (a sample size must be > 0)`;dropped.push({row:rowNum,name:String(row.name||'').trim(),treatment1:t1,treatment2:t2,missing:badN.map(([k,v])=>`${k}=${String(v).trim()}`),message:msg});warnings.push(msg);continue}
+const badN=[['n1',row.n1],['n2',row.n2]].filter(([,v])=>isNum(v)&&!(Number(String(v).trim())>0&&Number.isInteger(Number(String(v).trim()))));if(badN.length){const msg=`Row ${rowNum} (${String(row.name||'').trim()||'unnamed'}: ${t1} vs ${t2}) not used: ${badN.map(([k,v])=>`${k}=${String(v).trim()}`).join(', ')} (a sample size must be a whole number > 0)`;dropped.push({row:rowNum,name:String(row.name||'').trim(),treatment1:t1,treatment2:t2,missing:badN.map(([k,v])=>`${k}=${String(v).trim()}`),message:msg});warnings.push(msg);continue}
 if(!hasDirectInput&&!hasContinuous&&!partContinuous&&schemaHasCounts){const miss=[['events1',row.events1],['n1',row.n1],['events2',row.events2],['n2',row.n2]].filter(([,v])=>!isNum(v)).map(([k,v])=>`${k}=${String(v??'').trim()===''?'blank':String(v).trim()}`);if(miss.length){const msg=`Row ${rowNum} (${String(row.name||'').trim()||'unnamed'}: ${t1} vs ${t2}) not used: missing ${miss.join(', ')} (as netmeta, a comparison with missing data is left out)`;dropped.push({row:rowNum,name:String(row.name||'').trim(),treatment1:t1,treatment2:t2,missing:miss,message:msg});warnings.push(msg);continue}}
 const n1=(row.n1!==''&&row.n1!==null&&row.n1!==undefined)?Security.sanitizeInteger(row.n1,100,1,1000000):'';
 const n2=(row.n2!==''&&row.n2!==null&&row.n2!==undefined)?Security.sanitizeInteger(row.n2,100,1,1000000):'';
@@ -12965,9 +12913,9 @@ result=await PriorSensitivity.analyze(AppState.studies);
 if(!result||!result.applicable){html='<h4 class="font-semibold mb-2">Prior Sensitivity</h4><p class="text-secondary">'+(result?.message??'Could not run prior sensitivity.')+'</p>';break}
 html='<h4 class="font-semibold mb-2">Bayesian Prior Sensitivity Analysis</h4>';
 html+='<div class="alert alert--'+(result.allAgree?'success':'warning')+' mb-3"><span class="alert__icon">'+(result.allAgree?'OK':'!')+'</span><div class="alert__text">'+Security.escapeHtml(result.interpretation)+'</div></div>';
-html+='<div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Prior</th><th>tau2</th><th>Best Treatment</th><th>P-Score</th><th>Top 3</th></tr></thead><tbody>';
+html+='<div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Prior on the between-study SD</th><th>tau2 (posterior mean)</th><th>Most often best</th><th>P(best)</th><th>Top 3 by P(best)</th></tr></thead><tbody>';
 (result.results??[]).forEach(r=>{
-html+='<tr><td>'+Security.escapeHtml(r.prior)+'</td><td class="font-mono text-right">'+(r.tau2?.toFixed(4)??'N/A')+'</td><td class="font-semibold">'+Security.escapeHtml(r.bestTreatment??'—')+'</td><td class="font-mono text-right">'+(r.bestPScore?.toFixed(3)??'N/A')+'</td><td>'+Security.escapeHtml((r.topThree??[]).join(', '))+'</td></tr>';
+html+='<tr><td>'+Security.escapeHtml(r.prior)+'</td><td class="font-mono text-right">'+(r.tau2?.toFixed(4)??'N/A')+'</td><td class="font-semibold">'+Security.escapeHtml(r.bestTreatment??'—')+'</td><td class="font-mono text-right">'+(r.pBest?.toFixed(3)??'N/A')+'</td><td>'+Security.escapeHtml((r.topThree??[]).join(', '))+'</td></tr>';
 });
 html+='</tbody></table></div><p class="text-xs text-secondary mt-2">Ref: '+Security.escapeHtml(result.citation)+'</p>';
 recordAudit('prior_sensitivity',{nPriors:result.results.length,allAgree:result.allAgree,best:result.bestTreatment});

@@ -15,10 +15,12 @@ function load() {
   const pb = main.indexOf('const PublicationBias=');
   const end = main.indexOf('\n};', pb) + 3;
   assert.ok(pb > 0 && end > pb);
-  const c = vm.createContext({ console: { log() {}, warn() {} }, document: { getElementById: () => null, addEventListener() {} } });
+  const c = vm.createContext({ setTimeout, console: { log() {}, warn() {} }, document: { getElementById: () => null, addEventListener() {} } });
   c.window = c;
   vm.runInContext(readFileSync(file('shared/upper-tail.js'), 'utf8'), c);
-  return vm.runInContext(`${main.slice(0, end)}\n;({BayesianNMA,PublicationBias,TreatmentRanking})`, c);
+  const object = (name, close) => { const i = main.indexOf(`const ${name}={`); return main.slice(i, main.indexOf(close, i) + close.length); };
+  const later = object('ArmLevelBinomialNMA', '\n}};') + '\n' + object('PriorSensitivity', '\n};');
+  return vm.runInContext(`${main.slice(0, end)}\n${later}\n;({BayesianNMA,PublicationBias,TreatmentRanking,FrequentistNMA,AppState,ArmLevelBinomialNMA,PriorSensitivity})`, c);
 }
 const L = load();
 const close = (got, want, tol, label) => assert.ok(Math.abs(got - want) <= tol, `${label}: got ${got}, want ${want}`);
@@ -91,4 +93,70 @@ test('trim-and-fill is refused when rows compare different pairs; a reversed pai
   const mixed = tf(rows.map((s, i) => i < 4 ? { ...s, treatment2: 'C' } : s));
   assert.equal(mixed.applicable, false);
   assert.equal(mixed.adjustedEstimate, undefined);
+});
+
+// R, by summing over a grid: theta1 ~ N(mu, tau2/2), theta2 ~ N(mu + d, tau2/2), mu and d ~ N(0, 10^2), tau ~ half-normal(0, 1)
+// e1=c(10,22,5,40,8,18); n1=c(100,150,60,200,80,120); e2=c(18,20,14,38,20,40); n2=c(100,140,65,210,85,118)
+// z=seq(-6,6,length=41); wz=dnorm(z)/sum(dnorm(z)); d=seq(-1.5,2.5,length=51); tau=seq(.02,4,length=80); ll=matrix(0,51,80)
+// for(s in 1:6){m=qlogis((e1[s]+e2[s])/(n1[s]+n2[s]))+seq(-2,2,length=49); for(j in 1:80) for(i in 1:51)
+//   ll[i,j]=ll[i,j]+log(sum(dnorm(m,d[i]/2,sqrt(100+tau[j]^2/4))*(outer(m,d[i]+tau[j]*z,function(m,x)
+//     dbinom(e1[s],n1[s],plogis(m-x/2))*dbinom(e2[s],n2[s],plogis(m+x/2)))%*%wz)))}
+// lp=ll+outer(-d^2/200,-tau^2/2,"+"); p=exp(lp-max(lp)); p=p/sum(p)   # mean of d 0.559, mean of tau2 0.423
+const EV = [[10, 100, 18, 100], [22, 150, 20, 140], [5, 60, 14, 65], [40, 200, 38, 210], [8, 80, 20, 85], [18, 120, 40, 118]];
+const arms = k => EV.map(([e1, n1, e2, n2], i) => ({ name: `S${i}`, treatment1: 'A', events1: e1 * k, n1: n1 * k, treatment2: 'B', events2: e2 * k, n2: n2 * k }));
+test('arm-level binomial model: the data inform tau2, as in numerical integration', () => {
+  const r = L.ArmLevelBinomialNMA.analyze(arms(1), { reference: 'A' });
+  close(r.treatments[1].logOR, 0.559, 0.03, 'log OR');
+  close(r.tau2.mean, 0.423, 0.06, 'tau2');
+  // six identical large studies: no heterogeneity
+  const same = L.ArmLevelBinomialNMA.analyze(arms(1).map(s => ({ ...s, events1: 1000, n1: 10000, events2: 1500, n2: 10000 })), { reference: 'A' });
+  assert.ok(same.tau2.mean < 0.02, `tau2 ${same.tau2.mean}`);
+});
+
+test('arm-level binomial model: a three-arm study entered as three rows counts each arm once', () => {
+  const two = [...arms(1), { name: 'M', treatment1: 'A', events1: 10, n1: 100, treatment2: 'B', events2: 14, n2: 100 }, { name: 'M', treatment1: 'A', events1: 10, n1: 100, treatment2: 'C', events2: 20, n2: 100 }];
+  const three = [...two, { name: 'M', treatment1: 'B', events1: 14, n1: 100, treatment2: 'C', events2: 20, n2: 100 }];
+  const run = s => L.ArmLevelBinomialNMA.analyze(s, { reference: 'A', nIter: 400, burnin: 100 });
+  assert.equal(JSON.stringify(run(three)), JSON.stringify(run(two)));
+  const odd = L.ArmLevelBinomialNMA.analyze([...two, { ...three.at(-1), events1: 15 }], { reference: 'A' });
+  assert.equal(odd.applicable, false);
+  assert.match(odd.message, /^M: the B arm has different numbers/);
+});
+
+test('prior sensitivity shows tau2 and P(best) from the Bayesian sampler', async () => {
+  L.AppState.reference = 'A';
+  const r = await L.PriorSensitivity.analyze(arms(1));
+  assert.equal(r.results.length, 4);
+  const own = L.BayesianNMA.analyze(arms(1), { reference: 'A', effectMeasure: 'OR', nChains: 4, nIter: 40000, burnin: 2000, thin: 2, priorTau: { type: 'halfnormal', scale: 0.2 }, seed: 5 });
+  close(r.results[2].tau2, own.summary.tau2.mean, 0.1 * own.summary.tau2.mean, 'tau2, half-normal(0, 0.2)');
+  assert.equal(r.results[2].bestTreatment, 'A');
+  close(r.results[2].pBest, own.samples.beta.filter(b => b[0] > 0).length / own.samples.beta.length, 0.02, 'P(best)');
+});
+
+test('Egger, Begg, PET-PEESE and the selection model need one pair of treatments', () => {
+  const rows = Y.map((yi, i) => ({ treatment1: 'A', treatment2: 'B', yi, vi: V[i] }));
+  const run = r => L.PublicationBias.analyze({ processed: r, tau2: 0.06 });
+  const ref = run(rows);
+  assert.ok(Number.isFinite(ref.egger.pValue));
+  const mixed = run(rows.map((s, i) => i < 4 ? { ...s, treatment2: 'C' } : s));
+  for (const k of ['egger', 'begg', 'petPeese', 'selectionModel']) {
+    assert.equal(mixed[k].applicable, false, k);
+    assert.equal(mixed[k].pValue, undefined, k);
+  }
+  assert.equal(mixed.summary.risk, 'Not assessed');
+  const flipped = run(rows.map((s, i) => i === 8 ? { treatment1: 'B', treatment2: 'A', yi: -s.yi, vi: s.vi } : s));
+  for (const k of ['egger', 'begg', 'petPeese', 'selectionModel']) assert.equal(JSON.stringify(flipped[k]), JSON.stringify(ref[k]), k);
+});
+
+test('a sample size that is not a whole number above 0 is refused, row by row', () => {
+  const row = arms(1)[0];
+  for (const bad of [99.5, 0, -5, 'x']) {
+    const [refused, kept] = L.FrequentistNMA.calcEffects([{ ...row, n2: bad }, row], 'OR');
+    assert.ok(!Number.isFinite(refused.yi), String(bad));
+    assert.match(refused.notComputableReason, /n2 = .* is not a whole number above 0/);
+    assert.ok(Number.isFinite(kept.yi));
+  }
+  // an entered effect does not hide a bad sample size
+  assert.ok(!Number.isFinite(L.FrequentistNMA.calcEffects([{ ...row, n1: 10.5, yi: 0.2, se: 0.1 }], 'OR')[0].yi));
+  assert.equal(L.ArmLevelBinomialNMA.analyze([...arms(1), { ...row, name: 'X', n1: 99.5 }], { reference: 'A' }).applicable, false);
 });
