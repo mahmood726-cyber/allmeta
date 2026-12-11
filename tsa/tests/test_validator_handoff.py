@@ -32,13 +32,17 @@ def test_verify_in_r_hands_over_the_studies_on_screen():
 
 def test_validator_model_is_the_headline_model():
     if MODEL:
-        pat = r'window\.__almValidatorModel = function \(\) \{ return \{ method: "%s", test: "%s" \}; \};' % MODEL
+        # B7: the page's cumulative model (FE by default, or DerSimonian-Laird) is the model handed over
+        pat = r'window\.__almValidatorModel = function \(\) \{ return \{ method: modelOf\(readState\(\)\), test: "%s" \}; \};' % MODEL[1]
         assert re.search(pat, SRC), pat
+        assert re.search(r'function modelOf\(state\) \{ return state && state\.model === "DL" \? "DL" : "%s"; \}' % MODEL[0], SRC)
+        assert re.search(r'<option value="%s">[^<]*</option>\s*<option value="DL">' % MODEL[0], SRC)   # FE first = default
         sel_m = re.search(r'<select id="f-method".*?</select>', VALIDATOR, re.S).group(0)
         sel_t = re.search(r'<select id="f-test".*?</select>', VALIDATOR, re.S).group(0)
         allow_m = re.search(r'if \(m && \[([^\]]+)\]\.includes\(m\)\)', VALIDATOR).group(1)
         allow_t = re.search(r'if \(t && \[([^\]]+)\]\.includes\(t\)\)', VALIDATOR).group(1)
         assert f'value="{MODEL[0]}"' in sel_m and f'"{MODEL[0]}"' in allow_m
+        assert 'value="DL"' in sel_m and '"DL"' in allow_m
         assert f'value="{MODEL[1]}"' in sel_t and f'"{MODEL[1]}"' in allow_t
     else:
         # Not an inverse-variance pool: the validator must say it is not this app's model.
