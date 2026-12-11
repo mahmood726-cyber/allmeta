@@ -1211,10 +1211,10 @@ Test B 2021,72,8,18,202</pre>
                 <div class="card" style="background: var(--surface-overlay);">
                   <div class="card__header" style="padding: var(--space-3);">
                     <h3 class="card__title" style="font-size: var(--text-base);">🛡️ CR2 Robust Inference</h3>
-                    <p class="card__subtitle">clubSandwich small-sample corrections (Tipton & Pustejovsky)</p>
+                    <p class="card__subtitle">Not available: the CR2 numbers here did not match R (clubSandwich). Use clubSandwich in R.</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runCR2Analysis()">Compute CR2</button>
+                    <button class="btn btn--primary btn--sm" disabled>Compute CR2</button>
                     <div id="cr2Results" style="margin-top: var(--space-3);"></div>
                   </div>
                 </div>
@@ -3226,13 +3226,10 @@ document.addEventListener("DOMContentLoaded", function() {
             a = n.split("\n").filter(e => e.trim());
           if (a.length < 2) return void alert("CSV must have header row and at least one data row");
           const s = n.includes("\t") ? "\t" : ",";
-          document.getElementById("studyTableBody").innerHTML = "";
           const i = a[0].split(s).map(e => e.trim().toLowerCase().replace(/"/g, "")),
-            r = i.findIndex(e => e.includes("study") || e.includes("name") || e.includes("author")),
-            o = i.findIndex(e => e.includes("event") && e.includes("t") || "events_t" === e || "ai" === e),
-            l = i.findIndex(e => e.includes("n") && e.includes("t") || "n_t" === e || "n1" === e),
-            d = i.findIndex(e => e.includes("event") && e.includes("c") || "events_c" === e || "bi" === e),
-            c = i.findIndex(e => e.includes("n") && e.includes("c") || "n_c" === e || "n2" === e);
+            [r, o, l, d, c] = pairwiseCsvColumns(i);
+          if (Math.min(o, l, d, c) < 0) return void alert("The file needs these columns: Study, Events_T, N_T, Events_C, N_C. Nothing was imported.");
+          document.getElementById("studyTableBody").innerHTML = "";
           let u = 0;
           a.slice(1).forEach(e => {
             const t = e.split(s).map(e => e.trim().replace(/"/g, ""));
@@ -3491,7 +3488,32 @@ function backTransformProportion(e, t) {
   }
 }
 
-function getContinuityCorrection(e, t = "constant") {
+// Columns of an imported 2x2 CSV: [study, events T, N T, events C, N C]; -1 = not found.
+function pairwiseCsvColumns(header) {
+  const tok = header.map(h => String(h).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
+    has = (w, re) => w.some(x => re.test(x)),
+    T = /^(t|tx|trt|treat.*|exp|experimental|int|interv.*|active|1)$/,
+    C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
+    E = /^(events?|deaths?|cases?)$/,
+    N = /^(n|totals?|size|sample|patients|participants)$/,
+    find = (exact, ev, arm, other) => {
+      const i = tok.findIndex(w => 1 === w.length && w[0] === exact);
+      return i >= 0 ? i : tok.findIndex(w => (ev ? has(w, E) : has(w, N) && !has(w, E)) && has(w, arm) && !has(w, other))
+    };
+  return [header.findIndex(h => /study|name|author/.test(String(h).toLowerCase())), find("ai", !0, T, C), find("n1i", !1, T, C), find("ci", !0, C, T), find("n2i", !1, C, T)]
+}
+
+// Pooled odds ratio (Mantel-Haenszel) of the studies with no zero cell, for the empirical correction.
+function pairwiseNonZeroOR(studies) {
+  let num = 0, den = 0;
+  studies.forEach(s => {
+    const a = s.events_t, b = s.n_t - a, c = s.events_c, d = s.n_c - c, n = s.n_t + s.n_c;
+    a > 0 && b > 0 && c > 0 && d > 0 && (num += a * d / n, den += b * c / n)
+  });
+  return num / den
+}
+
+function getContinuityCorrection(e, t = "constant", or = NaN) {
   const n = e.events_t,
     a = e.n_t - e.events_t,
     s = e.events_c,
@@ -3509,12 +3531,14 @@ function getContinuityCorrection(e, t = "constant") {
       };
     case "treatment":
       return {
-        cc_t: e.n_c / (e.n_t + e.n_c), cc_c: e.n_t / (e.n_t + e.n_c)
+        cc_t: e.n_t / (e.n_t + e.n_c), cc_c: e.n_c / (e.n_t + e.n_c)
       };
     case "empirical":
-      const t = e.n_t / e.n_c;
+      /* Sweeting 2004: or = pooled odds ratio of the studies with no zero cell */
+      if (!(or > 0 && isFinite(or))) throw new Error("The empirical correction needs at least one study with no zero cells. Choose another correction.");
+      const t = e.n_c / e.n_t;
       return {
-        cc_t: 1 / (1 + t), cc_c: t / (1 + t)
+        cc_t: or / (t + or), cc_c: t / (t + or)
       };
     case "none":
       return null
@@ -3523,7 +3547,8 @@ function getContinuityCorrection(e, t = "constant") {
 
 function convertToEffectSizes(e, t = "OR") {
   const n = AppState.settings.dataType,
-    a = AppState.settings.continuityCorrection || "constant";
+    a = "RD" === t && "empirical" === AppState.settings.continuityCorrection ? "constant" : AppState.settings.continuityCorrection || "constant",
+    ccOR = "binary" === n && "empirical" === a ? pairwiseNonZeroOR(e) : NaN;
   return e.map(e => {
     let s;
     switch (n) {
@@ -3532,7 +3557,7 @@ function convertToEffectSizes(e, t = "OR") {
           i = e.n_t - e.events_t,
           r = e.events_c,
           o = e.n_c - e.events_c,
-          l = getContinuityCorrection(e, a);
+          l = getContinuityCorrection(e, a, ccOR);
         if (null === l && (0 === n || 0 === i || 0 === r || 0 === o)) return {
           ...e,
           yi: null,
@@ -4309,6 +4334,7 @@ function estimateTau2_DL2(e, t) {
     tau2: 0,
     method: "DL2"
   };
+  /* Two-step DL: the moment equation with the weights 1/(vi + tau2_DL) (metafor GENQ with those weights). */
   const a = estimateTau2_DL(e, t).tau2,
     s = t.map(e => 1 / (e + a)),
     i = sum(s),
@@ -4316,7 +4342,8 @@ function estimateTau2_DL2(e, t) {
     o = sum(e.map((e, t) => s[t] * e)) / i,
     l = sum(e.map((e, t) => s[t] * Math.pow(e - o, 2))),
     d = i - r / i,
-    c = Math.max(0, (l - (n - 1)) / d);
+    m = sum(t.map((e, t) => s[t] * e)) - sum(t.map((e, t) => s[t] * s[t] * e)) / i,
+    c = Math.max(0, (l - m) / d);
   return {
     tau2: c,
     tau2_step1: a,
@@ -6539,7 +6566,7 @@ function eValueRD(e, t) {
 }
 
 function eValueSMD(e) {
-  return isFinite(e) ? eValueOR(Math.exp(Math.PI / Math.sqrt(3) * e), !0) : NaN
+  return isFinite(e) ? eValueRR(Math.exp(.91 * e)) : NaN
 }
 
 function calculateEValue(e, t, n, a, s) {
@@ -6549,12 +6576,12 @@ function calculateEValue(e, t, n, a, s) {
     d = r ? Math.exp(e) : e,
     c = r ? Math.exp(t) : t,
     u = r ? Math.exp(n) : n;
-  i = "RR" === a ? eValueRR(d) : "HR" === a ? eValueHR(d) : "OR" === a ? eValueOR(d, l) : "RD" === a ? eValueRD(d, o) : "SMD" === a || "MD" === a ? eValueSMD(d) : eValueOR(d, !0);
+  i = "RR" === a ? eValueRR(d) : "HR" === a ? eValueHR(d) : "OR" === a ? eValueOR(d, l) : "RD" === a ? eValueRD(d, o) : "SMD" === a ? eValueSMD(d) : NaN;
   var p = r ? 1 : 0,
     m = Math.abs(c - p) < Math.abs(u - p) ? c : u,
     h = null,
     v = r ? c > 1 || u < 1 : c > 0 || u < 0;
-  return v && (h = "RR" === a ? eValueRR(m) : "HR" === a ? eValueHR(m) : "OR" === a ? eValueOR(m, l) : "RD" === a ? eValueRD(m, o) : "SMD" === a || "MD" === a ? eValueSMD(m) : eValueOR(m, !0)), {
+  return v && (h = "RR" === a ? eValueRR(m) : "HR" === a ? eValueHR(m) : "OR" === a ? eValueOR(m, l) : "RD" === a ? eValueRD(m, o) : "SMD" === a ? eValueSMD(m) : NaN), {
     point: i,
     ci: h,
     ciExcludesNull: v,
@@ -11758,10 +11785,12 @@ function runAnalysis() {
       }
       let ee = null;
       try {
-        ee = cumulativeMetaAnalysis(r, o, d.map(e => {
+        const t = d.map(e => {
           const t = e.match(/\b(19|20)\d{2}\b/);
-          return t ? parseInt(t[0]) : 2020
-        }), d, AppState.settings.tau2Method)
+          return t ? parseInt(t[0]) : NaN
+        });
+        /* no invented years: run only when every study name has one */
+        t.every(e => isFinite(e)) && (ee = cumulativeMetaAnalysis(r, o, t, d, AppState.settings.tau2Method))
       } catch (e) {}
       let te = null,
         ne = null,
@@ -12093,17 +12122,39 @@ function renderResults() {
   e && (safeRender(renderAnalysisPanel, "panel-analysis", e), safeRender(renderHeterogeneityPanel, "panel-heterogeneity", e), safeRender(renderBiasPanel, "panel-bias", e), updateFloatingNav(), safeTimeout(() => normalizeMojibakeInDOM(document.body), 0))
 }
 
+// A value on the analysis scale, shown on the scale of its measure (exp only for a ratio).
+function pooledScale(m, x) {
+  if (null == x || !isFinite(x)) return "N/A";
+  const c = hi => Math.min(Math.max(x, 0), hi);
+  switch (String(m || "OR").toUpperCase()) {
+    case "RD": return (100 * x).toFixed(2) + "%";
+    case "PR": return (100 * x).toFixed(1) + "%";
+    case "PLO": return (100 / (1 + Math.exp(-x))).toFixed(1) + "%";
+    case "PAS": return (100 * Math.sin(c(Math.PI / 2)) ** 2).toFixed(1) + "%";
+    case "PFT": return (100 * Math.sin(c(Math.PI) / 2) ** 2).toFixed(1) + "%";
+    case "MD": case "SMD": return x.toFixed(3);
+    case "GEN": return x.toFixed(4);
+    default: return Math.exp(x).toFixed(3)
+  }
+}
+
+// " suggests treatment benefit/harm"; nothing for a single-group proportion. The null is 0 on the analysis scale.
+function pooledDirection(r) {
+  if (["PLO", "PAS", "PFT", "PR"].includes(r.measure)) return "";
+  return " suggests treatment " + (("lower" === r.direction) === (r.pooled.theta < 0) ? "benefit" : "harm");
+}
+
 function renderAnalysisPanel(e) {
   try {
     const t = document.getElementById("panel-analysis");
     if (!t) return void log.error("Analysis panel not found!");
     if (!e.pooled || void 0 === e.pooled.theta) return void(t.innerHTML = '<div class="card"><div class="card__body"><p class="text-danger">Error: Pooled estimate not available</p></div></div>');
-    const n = "RD" === e.measure ? e.pooled.theta : Math.exp(e.pooled.theta),
-      a = "RD" === e.measure ? e.pooled.ci_lower : Math.exp(e.pooled.ci_lower),
-      s = "RD" === e.measure ? e.pooled.ci_upper : Math.exp(e.pooled.ci_upper),
-      i = e.hksj ? "RD" === e.measure ? e.hksj.ci_lower : Math.exp(e.hksj.ci_lower) : null,
-      r = e.hksj ? "RD" === e.measure ? e.hksj.ci_upper : Math.exp(e.hksj.ci_upper) : null;
-    t.innerHTML = `\n          <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-6);">\n            \x3c!-- Main Results --\x3e\n            <div class="card">\n              <div class="card__header">\n                <h2 class="card__title">📈 Pooled Effect Estimate</h2>\n              </div>\n              <div class="card__body">\n                <div class="stat-grid" style="margin-bottom: var(--space-6);">\n                  <div class="stat-card">\n                    <div class="stat-card__value stat-card__value--accent">${null!=n?n.toFixed(3):"N/A"}</div>\n                  <div class="stat-card__label">${e.measure}</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${null!=a?a.toFixed(3):"N/A"} – ${null!=s?s.toFixed(3):"N/A"}</div>\n                  <div class="stat-card__label">95% CI (Wald)</div>\n                </div>\n                ${e.hksj?`\n                <div class="stat-card">\n                  <div class="stat-card__value">${null!==i?i.toFixed(3):"N/A"} – ${null!==r?r.toFixed(3):"N/A"}</div>\n                  <div class="stat-card__label">95% CI (HKSJ)</div>\n                </div>\n                `:""}\n                <div class="stat-card">\n                  <div class="stat-card__value ${e.pooled&&void 0!==e.pooled.p_value&&e.pooled.p_value<.05?"text-success":""}">${e.pooled&&void 0!==e.pooled.p_value?e.pooled.p_value<.001?"<0.001":e.pooled.p_value.toFixed(4):"N/A"}</div>\n                  <div class="stat-card__label">p-value</div>\n                </div>\n              </div>\n              \n              <div class="alert ${e.pooled&&void 0!==e.pooled.p_value&&e.pooled.p_value<.05?"alert--success":"alert--info"}">\n                <span class="alert__icon">${e.pooled&&void 0!==e.pooled.p_value&&e.pooled.p_value<.05?"✓":"ℹ️"}</span>\n                <div class="alert__content">\n                  <div class="alert__text">\n                    ${e.pooled&&void 0!==e.pooled.p_value&&e.pooled.p_value<.05?`Statistically significant at α = 0.05. ${e.measure} = ${n.toFixed(3)} suggests treatment ${"lower"===e.direction?n<1?"benefit":"harm":n>1?"benefit":"harm"}.`:"Not statistically significant at α = 0.05. See DDMA tab for probability-based interpretation."}\n                  </div>\n                </div>\n              </div>\n            </div>\n          </div>\n          \n          \x3c!-- Heterogeneity Summary --\x3e\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">📉 Heterogeneity Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.het&&void 0!==e.het.I2?e.het.I2.toFixed(1):"N/A"}%</div>\n                  <div class="stat-card__label">I² (${e.het&&e.het.interpretation?e.het.interpretation:"N/A"})</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${void 0!==e.tau2?e.tau2.toFixed(4):"N/A"}</div>\n                  <div class="stat-card__label">τ² (${e.tau2Result&&e.tau2Result.method?e.tau2Result.method:"N/A"})</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${void 0!==e.tau2?Math.sqrt(e.tau2).toFixed(4):"N/A"}</div>\n                  <div class="stat-card__label">τ (SD of effects)</div>\n                </div>\n                ${e.icc_ma&&void 0!==e.icc_ma.ICC_MA?`\n                <div class="stat-card">\n                  <div class="stat-card__value">${void 0!==e.icc_ma.ICC_MA?e.icc_ma.ICC_MA.toFixed(3):"N/A"}</div>\n                  <div class="stat-card__label">ICC_MA (${e.icc_ma.interpretation||"N/A"})</div>\n                </div>\n                `:""}\n              </div>\n              \n              <div style="margin-top: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary);">\n                <p><strong>Q</strong> = ${e.het&&void 0!==e.het.Q?e.het.Q.toFixed(2):"N/A"}, df = ${e.het?e.het.df:"N/A"}, p = ${e.het&&void 0!==e.het.p_Q?e.het.p_Q<.001?"<0.001":e.het.p_Q.toFixed(4):"N/A"}</p>\n                <p style="margin-top: var(--space-2);"><strong>I² 95% CI:</strong> ${e.het&&e.het.I2_ci?`${e.het.I2_ci.lower.toFixed(1)}% – ${e.het.I2_ci.upper.toFixed(1)}%`:"N/A"}</p>\n              </div>\n            </div>\n          </div>\n        </div>\n        \n        \x3c!-- Prediction Intervals --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🔮 Prediction Intervals</h2>\n          </div>\n          <div class="card__body">\n            <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: var(--space-6);">\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-2);">Standard (HTS)</h4>\n                <p class="font-mono text-lg">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</p>\n                <p class="text-sm text-secondary" style="margin-top: var(--space-1);">df = ${e.pi.standard.df}</p>\n              </div>\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-2);">Noma 2023 (τ²-adjusted)</h4>\n                <p class="font-mono text-lg">${formatEffect(e.pi.noma.lower,e.measure)} – ${formatEffect(e.pi.noma.upper,e.measure)}</p>\n                <p class="text-sm text-secondary" style="margin-top: var(--space-1);">Accounts for τ² uncertainty</p>\n              </div>\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-2);">Conformal (Distribution-free)</h4>\n                ${e.pi.conformal.valid?`<p class="font-mono text-lg">${formatEffect(e.pi.conformal.lower,e.measure)} – ${formatEffect(e.pi.conformal.upper,e.measure)}</p>\n                     <p class="text-sm text-secondary" style="margin-top: var(--space-1);">No normality assumption</p>`:`<p class="text-warning">${e.pi.conformal.warning}</p>`}\n              </div>\n            </div>\n          </div>\n        </div>\n        \n        ${e.bayesian&&e.bayesian.summary&&e.bayesian.summary.theta?`\n        \x3c!-- Bayesian Analysis Results --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🎲 Bayesian Meta-Analysis</h2>\n            ${e.bayesian.diagnostics?.converged?'<span class="badge badge--success">Converged</span>':'<span class="badge badge--warning">Check Convergence</span>'}\n          </div>\n          <div class="card__body">\n            <div class="grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-6);">\n              \n              \x3c!-- Posterior Summaries --\x3e\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">Posterior Estimates</h4>\n                <div class="stat-grid">\n                  <div class="stat-card">\n                    <div class="stat-card__value stat-card__value--accent">${void 0!==e.bayesian.summary.theta.exp_mean?e.bayesian.summary.theta.exp_mean.toFixed(3):"N/A"}</div>\n                    <div class="stat-card__label">Posterior Mean (${e.measure})</div>\n                  </div>\n                  <div class="stat-card">\n                    <div class="stat-card__value">${e.bayesian.summary.theta.exp_ci?`${e.bayesian.summary.theta.exp_ci[0].toFixed(3)} – ${e.bayesian.summary.theta.exp_ci[1].toFixed(3)}`:"N/A"}</div>\n                    <div class="stat-card__label">95% Credible Interval</div>\n                  </div>\n                </div>\n                \n                <div style="margin-top: var(--space-4);">\n                  <p class="text-sm"><strong>τ² posterior:</strong> ${e.bayesian.summary.tau2?`${e.bayesian.summary.tau2.median.toFixed(4)} (95% CrI: ${e.bayesian.summary.tau2.ci_lower.toFixed(4)} – ${e.bayesian.summary.tau2.ci_upper.toFixed(4)})`:"N/A"}</p>\n                  <p class="text-sm" style="margin-top: var(--space-1);"><strong>I² posterior:</strong> ${e.bayesian.summary.I2?`${e.bayesian.summary.I2.mean.toFixed(1)}% (95% CrI: ${e.bayesian.summary.I2.ci_lower.toFixed(1)}% – ${e.bayesian.summary.I2.ci_upper.toFixed(1)}%)`:"N/A"}</p>\n                </div>\n              </div>\n              \n              \x3c!-- Posterior Probabilities (DDMA) --\x3e\n              ${e.bayesian.summary.ddma?`\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">Posterior Probabilities</h4>\n                <div class="stat-grid">\n                  <div class="stat-card">\n                    <div class="stat-card__value" style="color: ${e.bayesian.summary.ddma.P_benefit>.8?"var(--color-success-500)":"inherit"};">${void 0!==e.bayesian.summary.ddma.P_benefit?(100*e.bayesian.summary.ddma.P_benefit).toFixed(1):"N/A"}%</div>\n                    <div class="stat-card__label">P(Benefit | Data)</div>\n                  </div>\n                  <div class="stat-card">\n                    <div class="stat-card__value">${void 0!==e.bayesian.summary.ddma.P_benefit_pred?(100*e.bayesian.summary.ddma.P_benefit_pred).toFixed(1):"N/A"}%</div>\n                    <div class="stat-card__label">P(Benefit | New Setting)</div>\n                  </div>\n                </div>\n                \n                <p class="text-secondary text-sm" style="margin-top: var(--space-3);"><strong>Not computed:</strong> the probability that the effect exceeds a minimal clinically important difference needs a minimal clinically important difference on the scale of the measure; this page has no MCID input.</p>\n                <div class="alert alert--info" style="margin-top: var(--space-4);">\n                  <span class="alert__icon">💡</span>\n                  <div class="alert__content">\n                    <div class="alert__text">These are <strong>true posterior probabilities</strong> given data and prior. Unlike frequentist p-values, they directly answer "what is the probability the treatment is beneficial?"</div>\n                  </div>\n                </div>\n              </div>\n              `:""}\n            </div>\n            \n            \x3c!-- MCMC Diagnostics --\x3e\n            ${e.bayesian.diagnostics?`\n            <div style="margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle);">\n              <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">MCMC Diagnostics</h4>\n              <div class="grid" style="grid-template-columns: repeat(4, 1fr); gap: var(--space-4);">\n                <div class="text-center">\n                  <div class="font-mono text-lg ${e.bayesian.diagnostics.Rhat&&e.bayesian.diagnostics.Rhat.mu<1.1?"text-success":"text-warning"}">${e.bayesian.diagnostics.Rhat&&void 0!==e.bayesian.diagnostics.Rhat.mu?e.bayesian.diagnostics.Rhat.mu.toFixed(3):"N/A"}</div>\n                  <div class="text-xs text-secondary">R̂ (μ)</div>\n                </div>\n                <div class="text-center">\n                  <div class="font-mono text-lg ${e.bayesian.diagnostics.Rhat&&e.bayesian.diagnostics.Rhat.tau2<1.1?"text-success":"text-warning"}">${e.bayesian.diagnostics.Rhat&&void 0!==e.bayesian.diagnostics.Rhat.tau2?e.bayesian.diagnostics.Rhat.tau2.toFixed(3):"N/A"}</div>\n                  <div class="text-xs text-secondary">R̂ (τ²)</div>\n                </div>\n                <div class="text-center">\n                  <div class="font-mono text-lg">${e.bayesian.diagnostics.ESS&&void 0!==e.bayesian.diagnostics.ESS.mu?Math.round(e.bayesian.diagnostics.ESS.mu):"N/A"}</div>\n                  <div class="text-xs text-secondary">ESS (μ)</div>${pwBayesNote(e.bayesian)}\n                </div>\n                <div class="text-center">\n                  <div class="font-mono text-lg">${e.bayesian.diagnostics.total_samples||"N/A"}</div>\n                  <div class="text-xs text-secondary">Total Samples</div>\n                </div>\n              </div>\n              ${e.bayesian.diagnostics.warning?`\n                <div class="alert alert--warning" style="margin-top: var(--space-3);">\n                  <span class="alert__icon">⚠️</span>\n                  <div class="alert__content"><div class="alert__text">${e.bayesian.diagnostics.warning}</div></div>\n                </div>\n              `:""}\n            </div>\n            `:""}\n            \n            \x3c!-- Trace Plots --\x3e\n            <div style="margin-top: var(--space-6);">\n              <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">Trace Plots</h4>\n              <div id="bayesianTracePlot" style="width: 100%; height: 300px;"></div>\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Study Weights --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">⚖️ Study Contributions</h2>\n          </div>\n          <div class="card__body" style="padding: 0;">\n            <table class="data-table data-table--mono">\n              <thead>\n                <tr>\n                  <th>Study</th>\n                  <th>Effect (${e.measure})</th>\n                  <th>95% CI</th>\n                  <th>SE</th>\n                  <th>Weight (%)</th>\n                </tr>\n              </thead>\n              <tbody>\n                ${e.studies.map((t,n)=>`\n                  <tr>\n                    <td class="font-sans">${sanitizeHTML(t.name)}</td>\n                    <td>${formatEffect(t.yi,e.measure)}</td>\n                    <td>${formatEffect(t.yi-1.96*t.sei,e.measure)} – ${formatEffect(t.yi+1.96*t.sei,e.measure)}</td>\n                    <td>${void 0!==t.sei?t.sei.toFixed(4):"N/A"}</td>\n                    <td>\n                      <div style="display: flex; align-items: center; gap: var(--space-2);">\n                        <div style="flex: 1; height: 8px; background: var(--surface-overlay); border-radius: var(--radius-full); overflow: hidden;">\n                          <div style="width: ${e.pooled.weights_pct&&void 0!==e.pooled.weights_pct[n]?e.pooled.weights_pct[n]:0}%; height: 100%; background: var(--color-primary-500);"></div>\n                        </div>\n                        <span>${e.pooled.weights_pct&&void 0!==e.pooled.weights_pct[n]?e.pooled.weights_pct[n].toFixed(1):"N/A"}%</span>\n                      </div>\n                    </td>\n                  </tr>\n                `).join("")}\n              </tbody>\n            </table>\n          </div>\n        </div>\n        \n        \x3c!-- Forest Plot --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header" style="display: flex; justify-content: space-between; align-items: center;">\n            <h2 class="card__title">🌲 Forest Plot</h2>\n            <div style="display: flex; gap: var(--space-2); align-items: center;">\n              \x3c!-- Download Buttons --\x3e\n              <div class="btn-group" role="group" aria-label="Download forest plot" style="display: flex; gap: 2px;">\n                <button class="btn btn--ghost btn--sm" onclick="downloadPlot('forestPlot', 'svg')" title="Download SVG (vector)" aria-label="Download forest plot as SVG vector image">\n                  SVG\n                </button>\n                <button class="btn btn--ghost btn--sm" onclick="downloadPlot('forestPlot', 'png')" title="Download PNG (high-res)" aria-label="Download forest plot as high-resolution PNG">\n                  PNG\n                </button>\n                <button class="btn btn--ghost btn--sm" onclick="downloadPlot('forestPlot', 'jpg')" title="Download JPG" aria-label="Download forest plot as JPG">\n                  JPG\n                </button>\n              </div>\n              <button class="btn btn--ghost btn--sm" id="toggleForestSettings" onclick="document.getElementById('forestSettingsPanel').classList.toggle('hidden')" aria-expanded="false" aria-controls="forestSettingsPanel">\n                ⚙️ <span class="sr-only">Toggle </span>Settings\n              </button>\n            </div>\n          </div>\n          \n          \x3c!-- Forest Plot Settings Panel --\x3e\n          <div id="forestSettingsPanel" class="hidden" style="background: var(--surface-overlay); padding: var(--space-4); border-bottom: 1px solid var(--border-subtle);">\n            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">\n              \n              \x3c!-- Layout & Style Preset --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Style Preset</label>\n                <select id="forestLayout" class="select select--sm" onchange="applyForestPreset(this.value)" aria-label="\n">\n                  <option value="default">Default</option>\n                  <option value="revman5">RevMan 5 (Cochrane)</option>\n                  <option value="jama">JAMA</option>\n                  <option value="lancet">Lancet</option>\n                  <option value="bmj">BMJ</option>\n                  <option value="nejm">NEJM</option>\n                  <option value="classic">Classic (Black/White)</option>\n                  <option value="modern">Modern</option>\n                  <option value="compact">Compact</option>\n                  <option value="presentation">Presentation</option>\n                  <option value="spss">SPSS Style</option>\n                </select>\n              </div>\n              \n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Sort by</label>\n                <select id="forestSortBy" class="select select--sm" onchange="updateForestSetting('sortBy', this.value)">\n                  <option value="none">Original order</option>\n                  <option value="effect">Effect size</option>\n                  <option value="precision">Precision (1/SE)</option>\n                  <option value="weight">Weight</option>\n                  <option value="alphabetical">Alphabetical</option>\n                </select>\n              </div>\n              \n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Sort order</label>\n                <select id="forestSortOrder" class="select select--sm" onchange="updateForestSetting('sortOrder', this.value)">\n                  <option value="asc">Ascending</option>\n                  <option value="desc">Descending</option>\n                </select>\n              </div>\n              \n              \x3c!-- Display Options --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Display</label>\n                <div style="display: flex; flex-direction: column; gap: var(--space-1);">\n                  <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 12px;">\n                    <input type="checkbox" id="forestShowWeights" onchange="updateForestSetting('showWeights', this.checked)">\n                    Show weights\n                  </label>\n                  <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 12px;">\n                    <input type="checkbox" id="forestShowAnnotation" checked onchange="updateForestSetting('showAnnotation', this.checked)">\n                    Show annotations\n                  </label>\n                  <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 12px;">\n                    <input type="checkbox" id="forestShowPrediction" onchange="updateForestSetting('showPrediction', this.checked)">\n                    Prediction interval\n                  </label>\n                </div>\n              </div>\n              \n              \x3c!-- Point Style --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Point style</label>\n                <select id="forestPointShape" class="select select--sm" onchange="updateForestSetting('pointShape', this.value)">\n                  <option value="square">Square</option>\n                  <option value="circle">Circle</option>\n                  <option value="diamond">Diamond</option>\n                </select>\n                <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 12px; margin-top: var(--space-1);">\n                  <input type="checkbox" id="forestPointSizeByWeight" checked onchange="updateForestSetting('pointSizeByWeight', this.checked)">\n                  Size by weight\n                </label>\n              </div>\n              \n              \x3c!-- Colors --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Colors</label>\n                <div style="display: flex; gap: var(--space-2); align-items: center;">\n                  <label style="font-size: 11px;">Points:</label>\n                  <input type="color" id="forestPointColor" value="#4a7ab8" style="width: 30px; height: 24px; border: none; cursor: pointer;" onchange="updateForestSetting('pointColor', this.value)">\n                  <label style="font-size: 11px;">Diamond:</label>\n                  <input type="color" id="forestDiamondColor" value="#22c55e" style="width: 30px; height: 24px; border: none; cursor: pointer;" onchange="updateForestSetting('diamondColor', this.value)">\n                </div>\n              </div>\n              \n              \x3c!-- X-axis Scale --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">X-axis scale</label>\n                <select id="forestXAxisScale" class="select select--sm" onchange="updateForestSetting('xAxisScale', this.value)">\n                  <option value="auto">Auto</option>\n                  <option value="linear">Linear</option>\n                  <option value="log">Logarithmic</option>\n                </select>\n              </div>\n              \n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Decimal places</label>\n                <select id="forestDigits" class="select select--sm" onchange="updateForestSetting('digits', parseInt(this.value))">\n                  <option value="1">1</option>\n                  <option value="2" selected>2</option>\n                  <option value="3">3</option>\n                  <option value="4">4</option>\n                </select>\n              </div>\n              \n              \x3c!-- Labels --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Left label</label>\n                <input type="text" id="forestLeftLabel" class="input input--sm" placeholder="e.g., Favours treatment" style="font-size: 12px;" onchange="updateForestSetting('leftLabel', this.value)">\n              </div>\n              \n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Right label</label>\n                <input type="text" id="forestRightLabel" class="input input--sm" placeholder="e.g., Favours control" style="font-size: 12px;" onchange="updateForestSetting('rightLabel', this.value)">\n              </div>\n              \n            </div>\n            \n            \x3c!-- X-Axis Range Slider --\x3e\n            <div style="margin-top: var(--space-4); padding: var(--space-3); background: var(--surface-base); border-radius: var(--radius-md);">\n              <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-2);">X-Axis Range</label>\n              <div style="display: flex; gap: var(--space-4); align-items: center;">\n                <div style="flex: 1;">\n                  <label style="font-size: 11px; color: var(--text-muted);">Min:</label>\n                  <input type="number" id="forestXMin" class="input input--sm" step="0.1" placeholder="Auto" style="width: 80px; font-size: 12px;" onchange="updateForestAxisRange()">\n                </div>\n                <div style="flex: 3;">\n                  <div id="forestXSlider" style="display: flex; align-items: center; gap: var(--space-2);">\n                    <input type="range" id="forestXMinSlider" min="0" max="100" value="0" style="flex: 1;" oninput="updateForestSliderValue('min', this.value)">\n                    <input type="range" id="forestXMaxSlider" min="0" max="100" value="100" style="flex: 1;" oninput="updateForestSliderValue('max', this.value)">\n                  </div>\n                  <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted);">\n                    <span id="forestSliderMinLabel">0.1</span>\n                    <span id="forestSliderMaxLabel">10</span>\n                  </div>\n                </div>\n                <div style="flex: 1;">\n                  <label style="font-size: 11px; color: var(--text-muted);">Max:</label>\n                  <input type="number" id="forestXMax" class="input input--sm" step="0.1" placeholder="Auto" style="width: 80px; font-size: 12px;" onchange="updateForestAxisRange()">\n                </div>\n                <button class="btn btn--ghost btn--sm" onclick="resetForestAxisRange()" title="Reset to auto">↺</button>\n              </div>\n            </div>\n            \n            <div style="margin-top: var(--space-4); display: flex; gap: var(--space-2);">\n              <button class="btn btn--primary btn--sm" onclick="reRenderForestPlot()">Apply Changes</button>\n              <button class="btn btn--ghost btn--sm" onclick="resetForestSettings()">Reset to Default</button>\n            </div>\n          </div>\n          \n          <div class="card__body">\n            <div id="forestPlot" class="plot-container"></div>\n            \n            \x3c!-- Axis labels (added dynamically) --\x3e\n            <div id="forestAxisLabels" style="display: flex; justify-content: space-between; padding: 0 60px; margin-top: var(--space-2);">\n              <span id="forestLeftLabelDisplay" class="text-xs text-secondary"></span>\n              <span id="forestRightLabelDisplay" class="text-xs text-secondary"></span>\n            </div>\n          </div>\n        </div>\n      `;
+    const n = pooledScale(e.measure, e.pooled.theta),
+      a = pooledScale(e.measure, e.pooled.ci_lower),
+      s = pooledScale(e.measure, e.pooled.ci_upper),
+      i = e.hksj ? pooledScale(e.measure, e.hksj.ci_lower) : null,
+      r = e.hksj ? pooledScale(e.measure, e.hksj.ci_upper) : null;
+    t.innerHTML = `\n          <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-6);">\n            \x3c!-- Main Results --\x3e\n            <div class="card">\n              <div class="card__header">\n                <h2 class="card__title">📈 Pooled Effect Estimate</h2>\n              </div>\n              <div class="card__body">\n                <div class="stat-grid" style="margin-bottom: var(--space-6);">\n                  <div class="stat-card">\n                    <div class="stat-card__value stat-card__value--accent">${n}</div>\n                  <div class="stat-card__label">${e.measure}</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${a} – ${s}</div>\n                  <div class="stat-card__label">95% CI (Wald)</div>\n                </div>\n                ${e.hksj?`\n                <div class="stat-card">\n                  <div class="stat-card__value">${i} – ${r}</div>\n                  <div class="stat-card__label">95% CI (HKSJ)</div>\n                </div>\n                `:""}\n                <div class="stat-card">\n                  <div class="stat-card__value ${e.pooled&&void 0!==e.pooled.p_value&&e.pooled.p_value<.05?"text-success":""}">${e.pooled&&void 0!==e.pooled.p_value?e.pooled.p_value<.001?"<0.001":e.pooled.p_value.toFixed(4):"N/A"}</div>\n                  <div class="stat-card__label">p-value</div>\n                </div>\n              </div>\n              \n              <div class="alert ${e.pooled&&void 0!==e.pooled.p_value&&e.pooled.p_value<.05?"alert--success":"alert--info"}">\n                <span class="alert__icon">${e.pooled&&void 0!==e.pooled.p_value&&e.pooled.p_value<.05?"✓":"ℹ️"}</span>\n                <div class="alert__content">\n                  <div class="alert__text">\n                    ${e.pooled&&void 0!==e.pooled.p_value&&e.pooled.p_value<.05?`Statistically significant at α = 0.05. ${e.measure} = ${n}${pooledDirection(e)}.`:"Not statistically significant at α = 0.05. See DDMA tab for probability-based interpretation."}\n                  </div>\n                </div>\n              </div>\n            </div>\n          </div>\n          \n          \x3c!-- Heterogeneity Summary --\x3e\n          <div class="card">\n            <div class="card__header">\n              <h2 class="card__title">📉 Heterogeneity Summary</h2>\n            </div>\n            <div class="card__body">\n              <div class="stat-grid">\n                <div class="stat-card">\n                  <div class="stat-card__value">${e.het&&void 0!==e.het.I2?e.het.I2.toFixed(1):"N/A"}%</div>\n                  <div class="stat-card__label">I² (${e.het&&e.het.interpretation?e.het.interpretation:"N/A"})</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${void 0!==e.tau2?e.tau2.toFixed(4):"N/A"}</div>\n                  <div class="stat-card__label">τ² (${e.tau2Result&&e.tau2Result.method?e.tau2Result.method:"N/A"})</div>\n                </div>\n                <div class="stat-card">\n                  <div class="stat-card__value">${void 0!==e.tau2?Math.sqrt(e.tau2).toFixed(4):"N/A"}</div>\n                  <div class="stat-card__label">τ (SD of effects)</div>\n                </div>\n                ${e.icc_ma&&void 0!==e.icc_ma.ICC_MA?`\n                <div class="stat-card">\n                  <div class="stat-card__value">${void 0!==e.icc_ma.ICC_MA?e.icc_ma.ICC_MA.toFixed(3):"N/A"}</div>\n                  <div class="stat-card__label">ICC_MA (${e.icc_ma.interpretation||"N/A"})</div>\n                </div>\n                `:""}\n              </div>\n              \n              <div style="margin-top: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary);">\n                <p><strong>Q</strong> = ${e.het&&void 0!==e.het.Q?e.het.Q.toFixed(2):"N/A"}, df = ${e.het?e.het.df:"N/A"}, p = ${e.het&&void 0!==e.het.p_Q?e.het.p_Q<.001?"<0.001":e.het.p_Q.toFixed(4):"N/A"}</p>\n                <p style="margin-top: var(--space-2);"><strong>I² 95% CI:</strong> ${e.het&&e.het.I2_ci?`${e.het.I2_ci.lower.toFixed(1)}% – ${e.het.I2_ci.upper.toFixed(1)}%`:"N/A"}</p>\n              </div>\n            </div>\n          </div>\n        </div>\n        \n        \x3c!-- Prediction Intervals --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🔮 Prediction Intervals</h2>\n          </div>\n          <div class="card__body">\n            <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: var(--space-6);">\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-2);">Standard (HTS)</h4>\n                <p class="font-mono text-lg">${formatEffect(e.pi.standard.lower,e.measure)} – ${formatEffect(e.pi.standard.upper,e.measure)}</p>\n                <p class="text-sm text-secondary" style="margin-top: var(--space-1);">df = ${e.pi.standard.df}</p>\n              </div>\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-2);">Noma 2023 (τ²-adjusted)</h4>\n                <p class="font-mono text-lg">${formatEffect(e.pi.noma.lower,e.measure)} – ${formatEffect(e.pi.noma.upper,e.measure)}</p>\n                <p class="text-sm text-secondary" style="margin-top: var(--space-1);">Accounts for τ² uncertainty</p>\n              </div>\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-2);">Conformal (Distribution-free)</h4>\n                ${e.pi.conformal.valid?`<p class="font-mono text-lg">${formatEffect(e.pi.conformal.lower,e.measure)} – ${formatEffect(e.pi.conformal.upper,e.measure)}</p>\n                     <p class="text-sm text-secondary" style="margin-top: var(--space-1);">No normality assumption</p>`:`<p class="text-warning">${e.pi.conformal.warning}</p>`}\n              </div>\n            </div>\n          </div>\n        </div>\n        \n        ${e.bayesian&&e.bayesian.summary&&e.bayesian.summary.theta?`\n        \x3c!-- Bayesian Analysis Results --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">🎲 Bayesian Meta-Analysis</h2>\n            ${e.bayesian.diagnostics?.converged?'<span class="badge badge--success">Converged</span>':'<span class="badge badge--warning">Check Convergence</span>'}\n          </div>\n          <div class="card__body">\n            <div class="grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-6);">\n              \n              \x3c!-- Posterior Summaries --\x3e\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">Posterior Estimates</h4>\n                <div class="stat-grid">\n                  <div class="stat-card">\n                    <div class="stat-card__value stat-card__value--accent">${pooledScale(e.measure,e.bayesian.summary.theta.mean)}</div>\n                    <div class="stat-card__label">Posterior Mean (${e.measure})</div>\n                  </div>\n                  <div class="stat-card">\n                    <div class="stat-card__value">${pooledScale(e.measure,e.bayesian.summary.theta.ci_lower)} – ${pooledScale(e.measure,e.bayesian.summary.theta.ci_upper)}</div>\n                    <div class="stat-card__label">95% Credible Interval</div>\n                  </div>\n                </div>\n                \n                <div style="margin-top: var(--space-4);">\n                  <p class="text-sm"><strong>τ² posterior:</strong> ${e.bayesian.summary.tau2?`${e.bayesian.summary.tau2.median.toFixed(4)} (95% CrI: ${e.bayesian.summary.tau2.ci_lower.toFixed(4)} – ${e.bayesian.summary.tau2.ci_upper.toFixed(4)})`:"N/A"}</p>\n                  <p class="text-sm" style="margin-top: var(--space-1);"><strong>I² posterior:</strong> ${e.bayesian.summary.I2?`${e.bayesian.summary.I2.mean.toFixed(1)}% (95% CrI: ${e.bayesian.summary.I2.ci_lower.toFixed(1)}% – ${e.bayesian.summary.I2.ci_upper.toFixed(1)}%)`:"N/A"}</p>\n                </div>\n              </div>\n              \n              \x3c!-- Posterior Probabilities (DDMA) --\x3e\n              ${e.bayesian.summary.ddma?`\n              <div>\n                <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">Posterior Probabilities</h4>\n                <div class="stat-grid">\n                  <div class="stat-card">\n                    <div class="stat-card__value" style="color: ${e.bayesian.summary.ddma.P_benefit>.8?"var(--color-success-500)":"inherit"};">${void 0!==e.bayesian.summary.ddma.P_benefit?(100*e.bayesian.summary.ddma.P_benefit).toFixed(1):"N/A"}%</div>\n                    <div class="stat-card__label">P(Benefit | Data)</div>\n                  </div>\n                  <div class="stat-card">\n                    <div class="stat-card__value">${void 0!==e.bayesian.summary.ddma.P_benefit_pred?(100*e.bayesian.summary.ddma.P_benefit_pred).toFixed(1):"N/A"}%</div>\n                    <div class="stat-card__label">P(Benefit | New Setting)</div>\n                  </div>\n                </div>\n                \n                <p class="text-secondary text-sm" style="margin-top: var(--space-3);"><strong>Not computed:</strong> the probability that the effect exceeds a minimal clinically important difference needs a minimal clinically important difference on the scale of the measure; this page has no MCID input.</p>\n                <div class="alert alert--info" style="margin-top: var(--space-4);">\n                  <span class="alert__icon">💡</span>\n                  <div class="alert__content">\n                    <div class="alert__text">These are <strong>true posterior probabilities</strong> given data and prior. Unlike frequentist p-values, they directly answer "what is the probability the treatment is beneficial?"</div>\n                  </div>\n                </div>\n              </div>\n              `:""}\n            </div>\n            \n            \x3c!-- MCMC Diagnostics --\x3e\n            ${e.bayesian.diagnostics?`\n            <div style="margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle);">\n              <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">MCMC Diagnostics</h4>\n              <div class="grid" style="grid-template-columns: repeat(4, 1fr); gap: var(--space-4);">\n                <div class="text-center">\n                  <div class="font-mono text-lg ${e.bayesian.diagnostics.Rhat&&e.bayesian.diagnostics.Rhat.mu<1.1?"text-success":"text-warning"}">${e.bayesian.diagnostics.Rhat&&void 0!==e.bayesian.diagnostics.Rhat.mu?e.bayesian.diagnostics.Rhat.mu.toFixed(3):"N/A"}</div>\n                  <div class="text-xs text-secondary">R̂ (μ)</div>\n                </div>\n                <div class="text-center">\n                  <div class="font-mono text-lg ${e.bayesian.diagnostics.Rhat&&e.bayesian.diagnostics.Rhat.tau2<1.1?"text-success":"text-warning"}">${e.bayesian.diagnostics.Rhat&&void 0!==e.bayesian.diagnostics.Rhat.tau2?e.bayesian.diagnostics.Rhat.tau2.toFixed(3):"N/A"}</div>\n                  <div class="text-xs text-secondary">R̂ (τ²)</div>\n                </div>\n                <div class="text-center">\n                  <div class="font-mono text-lg">${e.bayesian.diagnostics.ESS&&void 0!==e.bayesian.diagnostics.ESS.mu?Math.round(e.bayesian.diagnostics.ESS.mu):"N/A"}</div>\n                  <div class="text-xs text-secondary">ESS (μ)</div>${pwBayesNote(e.bayesian)}\n                </div>\n                <div class="text-center">\n                  <div class="font-mono text-lg">${e.bayesian.diagnostics.total_samples||"N/A"}</div>\n                  <div class="text-xs text-secondary">Total Samples</div>\n                </div>\n              </div>\n              ${e.bayesian.diagnostics.warning?`\n                <div class="alert alert--warning" style="margin-top: var(--space-3);">\n                  <span class="alert__icon">⚠️</span>\n                  <div class="alert__content"><div class="alert__text">${e.bayesian.diagnostics.warning}</div></div>\n                </div>\n              `:""}\n            </div>\n            `:""}\n            \n            \x3c!-- Trace Plots --\x3e\n            <div style="margin-top: var(--space-6);">\n              <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">Trace Plots</h4>\n              <div id="bayesianTracePlot" style="width: 100%; height: 300px;"></div>\n            </div>\n          </div>\n        </div>\n        `:""}\n        \n        \x3c!-- Study Weights --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header">\n            <h2 class="card__title">⚖️ Study Contributions</h2>\n          </div>\n          <div class="card__body" style="padding: 0;">\n            <table class="data-table data-table--mono">\n              <thead>\n                <tr>\n                  <th>Study</th>\n                  <th>Effect (${e.measure})</th>\n                  <th>95% CI</th>\n                  <th>SE</th>\n                  <th>Weight (%)</th>\n                </tr>\n              </thead>\n              <tbody>\n                ${e.studies.map((t,n)=>`\n                  <tr>\n                    <td class="font-sans">${sanitizeHTML(t.name)}</td>\n                    <td>${formatEffect(t.yi,e.measure)}</td>\n                    <td>${formatEffect(t.yi-1.96*t.sei,e.measure)} – ${formatEffect(t.yi+1.96*t.sei,e.measure)}</td>\n                    <td>${void 0!==t.sei?t.sei.toFixed(4):"N/A"}</td>\n                    <td>\n                      <div style="display: flex; align-items: center; gap: var(--space-2);">\n                        <div style="flex: 1; height: 8px; background: var(--surface-overlay); border-radius: var(--radius-full); overflow: hidden;">\n                          <div style="width: ${e.pooled.weights_pct&&void 0!==e.pooled.weights_pct[n]?e.pooled.weights_pct[n]:0}%; height: 100%; background: var(--color-primary-500);"></div>\n                        </div>\n                        <span>${e.pooled.weights_pct&&void 0!==e.pooled.weights_pct[n]?e.pooled.weights_pct[n].toFixed(1):"N/A"}%</span>\n                      </div>\n                    </td>\n                  </tr>\n                `).join("")}\n              </tbody>\n            </table>\n          </div>\n        </div>\n        \n        \x3c!-- Forest Plot --\x3e\n        <div class="card" style="margin-top: var(--space-6);">\n          <div class="card__header" style="display: flex; justify-content: space-between; align-items: center;">\n            <h2 class="card__title">🌲 Forest Plot</h2>\n            <div style="display: flex; gap: var(--space-2); align-items: center;">\n              \x3c!-- Download Buttons --\x3e\n              <div class="btn-group" role="group" aria-label="Download forest plot" style="display: flex; gap: 2px;">\n                <button class="btn btn--ghost btn--sm" onclick="downloadPlot('forestPlot', 'svg')" title="Download SVG (vector)" aria-label="Download forest plot as SVG vector image">\n                  SVG\n                </button>\n                <button class="btn btn--ghost btn--sm" onclick="downloadPlot('forestPlot', 'png')" title="Download PNG (high-res)" aria-label="Download forest plot as high-resolution PNG">\n                  PNG\n                </button>\n                <button class="btn btn--ghost btn--sm" onclick="downloadPlot('forestPlot', 'jpg')" title="Download JPG" aria-label="Download forest plot as JPG">\n                  JPG\n                </button>\n              </div>\n              <button class="btn btn--ghost btn--sm" id="toggleForestSettings" onclick="document.getElementById('forestSettingsPanel').classList.toggle('hidden')" aria-expanded="false" aria-controls="forestSettingsPanel">\n                ⚙️ <span class="sr-only">Toggle </span>Settings\n              </button>\n            </div>\n          </div>\n          \n          \x3c!-- Forest Plot Settings Panel --\x3e\n          <div id="forestSettingsPanel" class="hidden" style="background: var(--surface-overlay); padding: var(--space-4); border-bottom: 1px solid var(--border-subtle);">\n            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4);">\n              \n              \x3c!-- Layout & Style Preset --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Style Preset</label>\n                <select id="forestLayout" class="select select--sm" onchange="applyForestPreset(this.value)" aria-label="\n">\n                  <option value="default">Default</option>\n                  <option value="revman5">RevMan 5 (Cochrane)</option>\n                  <option value="jama">JAMA</option>\n                  <option value="lancet">Lancet</option>\n                  <option value="bmj">BMJ</option>\n                  <option value="nejm">NEJM</option>\n                  <option value="classic">Classic (Black/White)</option>\n                  <option value="modern">Modern</option>\n                  <option value="compact">Compact</option>\n                  <option value="presentation">Presentation</option>\n                  <option value="spss">SPSS Style</option>\n                </select>\n              </div>\n              \n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Sort by</label>\n                <select id="forestSortBy" class="select select--sm" onchange="updateForestSetting('sortBy', this.value)">\n                  <option value="none">Original order</option>\n                  <option value="effect">Effect size</option>\n                  <option value="precision">Precision (1/SE)</option>\n                  <option value="weight">Weight</option>\n                  <option value="alphabetical">Alphabetical</option>\n                </select>\n              </div>\n              \n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Sort order</label>\n                <select id="forestSortOrder" class="select select--sm" onchange="updateForestSetting('sortOrder', this.value)">\n                  <option value="asc">Ascending</option>\n                  <option value="desc">Descending</option>\n                </select>\n              </div>\n              \n              \x3c!-- Display Options --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Display</label>\n                <div style="display: flex; flex-direction: column; gap: var(--space-1);">\n                  <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 12px;">\n                    <input type="checkbox" id="forestShowWeights" onchange="updateForestSetting('showWeights', this.checked)">\n                    Show weights\n                  </label>\n                  <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 12px;">\n                    <input type="checkbox" id="forestShowAnnotation" checked onchange="updateForestSetting('showAnnotation', this.checked)">\n                    Show annotations\n                  </label>\n                  <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 12px;">\n                    <input type="checkbox" id="forestShowPrediction" onchange="updateForestSetting('showPrediction', this.checked)">\n                    Prediction interval\n                  </label>\n                </div>\n              </div>\n              \n              \x3c!-- Point Style --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Point style</label>\n                <select id="forestPointShape" class="select select--sm" onchange="updateForestSetting('pointShape', this.value)">\n                  <option value="square">Square</option>\n                  <option value="circle">Circle</option>\n                  <option value="diamond">Diamond</option>\n                </select>\n                <label style="display: flex; align-items: center; gap: var(--space-2); font-size: 12px; margin-top: var(--space-1);">\n                  <input type="checkbox" id="forestPointSizeByWeight" checked onchange="updateForestSetting('pointSizeByWeight', this.checked)">\n                  Size by weight\n                </label>\n              </div>\n              \n              \x3c!-- Colors --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Colors</label>\n                <div style="display: flex; gap: var(--space-2); align-items: center;">\n                  <label style="font-size: 11px;">Points:</label>\n                  <input type="color" id="forestPointColor" value="#4a7ab8" style="width: 30px; height: 24px; border: none; cursor: pointer;" onchange="updateForestSetting('pointColor', this.value)">\n                  <label style="font-size: 11px;">Diamond:</label>\n                  <input type="color" id="forestDiamondColor" value="#22c55e" style="width: 30px; height: 24px; border: none; cursor: pointer;" onchange="updateForestSetting('diamondColor', this.value)">\n                </div>\n              </div>\n              \n              \x3c!-- X-axis Scale --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">X-axis scale</label>\n                <select id="forestXAxisScale" class="select select--sm" onchange="updateForestSetting('xAxisScale', this.value)">\n                  <option value="auto">Auto</option>\n                  <option value="linear">Linear</option>\n                  <option value="log">Logarithmic</option>\n                </select>\n              </div>\n              \n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Decimal places</label>\n                <select id="forestDigits" class="select select--sm" onchange="updateForestSetting('digits', parseInt(this.value))">\n                  <option value="1">1</option>\n                  <option value="2" selected>2</option>\n                  <option value="3">3</option>\n                  <option value="4">4</option>\n                </select>\n              </div>\n              \n              \x3c!-- Labels --\x3e\n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Left label</label>\n                <input type="text" id="forestLeftLabel" class="input input--sm" placeholder="e.g., Favours treatment" style="font-size: 12px;" onchange="updateForestSetting('leftLabel', this.value)">\n              </div>\n              \n              <div class="settings-group">\n                <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-1);">Right label</label>\n                <input type="text" id="forestRightLabel" class="input input--sm" placeholder="e.g., Favours control" style="font-size: 12px;" onchange="updateForestSetting('rightLabel', this.value)">\n              </div>\n              \n            </div>\n            \n            \x3c!-- X-Axis Range Slider --\x3e\n            <div style="margin-top: var(--space-4); padding: var(--space-3); background: var(--surface-base); border-radius: var(--radius-md);">\n              <label class="text-xs text-secondary" style="display: block; margin-bottom: var(--space-2);">X-Axis Range</label>\n              <div style="display: flex; gap: var(--space-4); align-items: center;">\n                <div style="flex: 1;">\n                  <label style="font-size: 11px; color: var(--text-muted);">Min:</label>\n                  <input type="number" id="forestXMin" class="input input--sm" step="0.1" placeholder="Auto" style="width: 80px; font-size: 12px;" onchange="updateForestAxisRange()">\n                </div>\n                <div style="flex: 3;">\n                  <div id="forestXSlider" style="display: flex; align-items: center; gap: var(--space-2);">\n                    <input type="range" id="forestXMinSlider" min="0" max="100" value="0" style="flex: 1;" oninput="updateForestSliderValue('min', this.value)">\n                    <input type="range" id="forestXMaxSlider" min="0" max="100" value="100" style="flex: 1;" oninput="updateForestSliderValue('max', this.value)">\n                  </div>\n                  <div style="display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted);">\n                    <span id="forestSliderMinLabel">0.1</span>\n                    <span id="forestSliderMaxLabel">10</span>\n                  </div>\n                </div>\n                <div style="flex: 1;">\n                  <label style="font-size: 11px; color: var(--text-muted);">Max:</label>\n                  <input type="number" id="forestXMax" class="input input--sm" step="0.1" placeholder="Auto" style="width: 80px; font-size: 12px;" onchange="updateForestAxisRange()">\n                </div>\n                <button class="btn btn--ghost btn--sm" onclick="resetForestAxisRange()" title="Reset to auto">↺</button>\n              </div>\n            </div>\n            \n            <div style="margin-top: var(--space-4); display: flex; gap: var(--space-2);">\n              <button class="btn btn--primary btn--sm" onclick="reRenderForestPlot()">Apply Changes</button>\n              <button class="btn btn--ghost btn--sm" onclick="resetForestSettings()">Reset to Default</button>\n            </div>\n          </div>\n          \n          <div class="card__body">\n            <div id="forestPlot" class="plot-container"></div>\n            \n            \x3c!-- Axis labels (added dynamically) --\x3e\n            <div id="forestAxisLabels" style="display: flex; justify-content: space-between; padding: 0 60px; margin-top: var(--space-2);">\n              <span id="forestLeftLabelDisplay" class="text-xs text-secondary"></span>\n              <span id="forestRightLabelDisplay" class="text-xs text-secondary"></span>\n            </div>\n          </div>\n        </div>\n      `;
     renderPairwisePoolingSummaryCard(t, e), setTimeout(() => {
       renderForestPlot(e), renderRareEventEngineCard(e), renderRobustnessVerdictCard(e), e.bayesian && e.bayesian.tracePlotData && document.getElementById("bayesianTracePlot") && renderBayesianTracePlot(e.bayesian)
     }, 0)
@@ -14569,32 +14620,33 @@ function showValidationDetails() {
 }
 
 function petersTest(e) {
-  const t = e.filter(e => void 0 !== e.yi && e.sei > 0 && e.n_t > 0 && e.n_c > 0);
+  const t = e.filter(e => void 0 !== e.yi && e.sei > 0 && e.n_t > 0 && e.n_c > 0 && e.events_t + e.events_c > 0 && e.events_t + e.events_c < e.n_t + e.n_c);
   if (t.length < 3) return {
     ok: !1,
     reason: "Insufficient studies for Peters test"
   };
-  const n = t.length;
-  let a = 0,
+  /* Peters 2006: yi on 1/N, weights 1 / (1/events + 1/non-events); tests the slope (R meta::metabias). */
+  const n = t.length,
+    X = t.map(e => 1 / (e.n_t + e.n_c)),
+    W = t.map(e => 1 / (1 / (e.events_t + e.events_c) + 1 / (e.n_t + e.n_c - e.events_t - e.events_c)));
+  let w = 0,
+    a = 0,
     s = 0,
     i = 0,
     r = 0;
-  t.forEach(e => {
-    const t = 1 / (e.n_t + e.n_c),
-      n = e.yi / e.sei;
-    a += t, s += n, i += t * n, r += t * t
+  t.forEach((e, t) => {
+    w += W[t], a += W[t] * X[t], s += W[t] * e.yi, i += W[t] * X[t] * e.yi, r += W[t] * X[t] * X[t]
   });
-  const o = (n * i - a * s) / (n * r - a * a),
-    l = (s - o * a) / n;
+  const x = r - a * a / w,
+    o = (i - a * s / w) / x,
+    l = (s - o * a) / w;
   let d = 0;
-  t.forEach(e => {
-    const t = 1 / (e.n_t + e.n_c),
-      n = e.yi / e.sei;
-    d += (n - (l + o * t)) ** 2
+  t.forEach((e, t) => {
+    d += W[t] * (e.yi - (l + o * X[t])) ** 2
   });
   const c = d / (n - 2),
-    u = Math.sqrt(c * (1 / n + (a / n) ** 2 / (r - a * a / n))),
-    p = l / u,
+    u = Math.sqrt(c / x),
+    p = o / u,
     m = n - 2,
     h = 2 * AlmTail.ptUpper(Math.abs(p), m);
   return {
@@ -17511,17 +17563,7 @@ function runPowerAnalysis() {
 }
 
 function runCR2Analysis() {
-  const e = AppState.results;
-  if (!e || !e.studies) return void showToast("Run analysis first", "error");
-  const t = e.studies.map(e => e.yi),
-    n = e.studies.map(e => e.vi),
-    a = t.map((e, t) => t);
-  try {
-    const s = clubSandwichCR2(t, n, a, e.pooled.theta);
-    document.getElementById("cr2Results").innerHTML = `\n          <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">\n            <div class="stat-card">\n              <div class="stat-card__label">Model SE</div>\n              <div class="stat-card__value">${s.se_model.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">CR2 Robust SE</div>\n              <div class="stat-card__value">${s.se_robust_CR2.toFixed(4)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">Satterthwaite df</div>\n              <div class="stat-card__value">${s.df.toFixed(1)}</div>\n            </div>\n            <div class="stat-card">\n              <div class="stat-card__label">p-value (CR2)</div>\n              <div class="stat-card__value">${s.pValue<.001?"<0.001":s.pValue.toFixed(4)}</div>\n            </div>\n          </div>\n          <p style="margin-top: var(--space-3);"><strong>95% CI (CR2):</strong> [${s.ci_lower.toFixed(4)}, ${s.ci_upper.toFixed(4)}]</p>\n          <p style="font-size: var(--text-xs); color: var(--text-secondary);">Method: ${s.method}</p>\n        `, showToast("CR2 analysis complete", "success")
-  } catch (e) {
-    showToast("CR2 failed: " + e.message, "error"), console.error(e)
-  }
+  document.getElementById("cr2Results").innerHTML = '<p class="text-warning">Not available: the CR2 numbers here did not match R (clubSandwich). Use clubSandwich in R.</p>'
 }
 
 function ensureAdvancedGapCards() {
@@ -17534,10 +17576,10 @@ function ensureAdvancedGapCards() {
     e.id = "glmmAdvancedCard", e.className = "card", e.style.background = "var(--surface-overlay)", e.innerHTML = `
       <div class="card__header" style="padding: var(--space-3);">
         <h3 class="card__title" style="font-size: var(--text-base);">GLMM Rare-Event</h3>
-        <p class="card__subtitle">Exact binomial likelihood (rma.glmm-style) plus beta-binomial sensitivity</p>
+        <p class="card__subtitle">Not available: the GLMM here did not match R (metafor rma.glmm). Use rma.glmm in R.</p>
       </div>
       <div class="card__body" style="padding: var(--space-3);">
-        <button class="btn btn--primary btn--sm" onclick="runGLMMAdvanced()">Run GLMM</button>
+        <button class="btn btn--primary btn--sm" disabled>Run GLMM</button>
         <div id="glmmAdvancedResults" style="margin-top: var(--space-3); font-size: var(--text-sm);"></div>
         <div id="glmmAdvancedPlot" style="width:100%; height:280px; margin-top: var(--space-3);"></div>
       </div>
@@ -17560,88 +17602,8 @@ function ensureAdvancedGapCards() {
 }
 
 function runGLMMAdvanced() {
-  const e = AppState.results;
-  if (!e || !Array.isArray(e.studies)) return void showToast("Run analysis first", "error");
-  const t = e.studies.filter(e => isFinite(e.events_t) && isFinite(e.n_t) && isFinite(e.events_c) && isFinite(e.n_c) && e.n_t > 0 && e.n_c > 0 && e.events_t >= 0 && e.events_t <= e.n_t && e.events_c >= 0 && e.events_c <= e.n_c);
-  if (t.length < 2) return void showToast("GLMM requires binary 2x2 study data", "error");
-  const n = t.map(e => Number(e.events_t)),
-    a = t.map(e => Number(e.n_t) - Number(e.events_t)),
-    s = t.map(e => Number(e.events_c)),
-    i = t.map(e => Number(e.n_c) - Number(e.events_c)),
-    r = t.filter(e => 0 === e.events_t || 0 === e.events_c || e.events_t === e.n_t || e.events_c === e.n_c).length,
-    o = glmmMetaAnalysis(n, a, s, i, {
-      measure: "OR",
-      method: "ML",
-      nQuad: 13,
-      continuity: .5
-    }),
-    l = betaBinomialMA(n, a, s, i),
-    d = document.getElementById("glmmAdvancedResults");
-  if (!d) return;
-  if (o.error) return d.innerHTML = `<p class="text-danger">GLMM failed: ${sanitizeHTML(o.error)}</p>`, void showToast("GLMM failed", "error");
-  d.innerHTML = `
-    <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); gap: var(--space-3);">
-      <div class="stat-card">
-        <div class="stat-card__label">GLMM OR</div>
-        <div class="stat-card__value">${isFinite(o.estimate.exp)?o.estimate.exp.toFixed(3):"N/A"}</div>
-        <div style="font-size:var(--text-xs);">95% CI: [${isFinite(o.ci.lower)?o.ci.lower.toFixed(3):"N/A"}, ${isFinite(o.ci.upper)?o.ci.upper.toFixed(3):"N/A"}]</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-card__label">Beta-Binomial OR</div>
-        <div class="stat-card__value">${isFinite(l.estimate.OR)?l.estimate.OR.toFixed(3):"N/A"}</div>
-        <div style="font-size:var(--text-xs);">95% CI: [${isFinite(l.ci.lower)?l.ci.lower.toFixed(3):"N/A"}, ${isFinite(l.ci.upper)?l.ci.upper.toFixed(3):"N/A"}]</div>
-      </div>
-    </div>
-    <p style="margin-top: var(--space-2);">
-      <strong>Studies:</strong> ${t.length}, <strong>Zero-cell studies:</strong> ${r}, <strong>tau2 (GLMM):</strong> ${isFinite(o.tau2)?o.tau2.toFixed(4):"N/A"}
-    </p>
-    <p style="font-size: var(--text-xs); color: var(--text-secondary);">${o.interpretation}</p>
-  `;
-  const c = document.getElementById("glmmAdvancedPlot");
-  if ("undefined" != typeof Plotly && c) {
-    const e = ["GLMM", "Beta-Binomial"],
-      t = [o.estimate.exp, l.estimate.OR],
-      n = [Math.max(0, o.ci.upper - o.estimate.exp), Math.max(0, l.ci.upper - l.estimate.OR)],
-      a = [Math.max(0, o.estimate.exp - o.ci.lower), Math.max(0, l.estimate.OR - l.ci.lower)];
-    Plotly.newPlot(c, [{
-      type: "scatter",
-      mode: "markers",
-      x: e,
-      y: t,
-      marker: {
-        size: 11,
-        color: ["#4a7ab8", "#10b981"]
-      },
-      error_y: {
-        type: "data",
-        array: n,
-        arrayminus: a,
-        visible: !0
-      },
-      hovertemplate: "%{x}<br>OR=%{y:.3f}<extra></extra>"
-    }], {
-      title: "Rare-event pooled OR comparison",
-      yaxis: {
-        title: "Odds ratio (log scale)",
-        type: "log",
-        zeroline: !1
-      },
-      paper_bgcolor: "rgba(0,0,0,0)",
-      plot_bgcolor: "rgba(0,0,0,0)",
-      font: {
-        color: getComputedStyle(document.documentElement).getPropertyValue("--text-primary")
-      },
-      margin: {
-        l: 70,
-        r: 20,
-        t: 40,
-        b: 50
-      }
-    }, {
-      responsive: !0
-    })
-  }
-  showToast("GLMM analysis complete", "success")
+  const e = document.getElementById("glmmAdvancedResults");
+  e && (e.innerHTML = '<p class="text-warning">Not available: the GLMM here did not match R (metafor rma.glmm). Use rma.glmm in R.</p>')
 }
 
 function runProfileLikelihoodAdvanced() {
@@ -20354,22 +20316,37 @@ function runValidationInteractive() {
   }, 100)
 }
 
+// GRADE from the results of this page. It read fields that do not exist, so it always said High.
+function pairwiseGRADE(e) {
+  const p = e.pooled || {},
+    h = e.het || {},
+    g = e.egger || {},
+    s = e.pi && e.pi.standard || {},
+    num = x => "number" == typeof x && isFinite(x),
+    n = assessGRADEDomains({
+      theta: p.theta,
+      ci_lower: p.ci_lower,
+      ci_upper: p.ci_upper,
+      I2: h.I2,
+      Q_pvalue: num(h.p_Q) ? Math.max(h.p_Q, 1e-300) : 1,
+      egger_p: num(g.p_value) ? Math.max(g.p_value, 1e-300) : 1,
+      prediction_interval: num(s.lower) && num(s.upper) ? s : null
+    }, {
+      studyDesign: "rct",
+      indirectnessAssessment: "none"
+    }),
+    na = { rating: "Not assessed", downgrade: 0, concerns: [] };
+  n.domains.indirectness = na;
+  num(g.p_value) || (n.domains.publicationBias = na);
+  n.certainty = "At most " + n.certainty;
+  n.summary = summarizeGRADEDomains(n.domains, n.certainty.toLowerCase()) + " Risk of bias and indirectness were not assessed, so the certainty can be lower.";
+  return n
+}
+
 function runGRADEAssessment() {
   const e = AppState.results;
   if (e && e.studies) try {
-    const t = {
-        theta: e.theta,
-        ci_lower: e.ci_lower,
-        ci_upper: e.ci_upper,
-        I2: e.I2,
-        Q_pvalue: e.Q_pvalue,
-        egger_p: e.egger_p || 1,
-        prediction_interval: e.prediction_interval || null
-      },
-      n = assessGRADEDomains(t, {
-        studyDesign: "rct",
-        indirectnessAssessment: "none"
-      });
+    const n = pairwiseGRADE(e);
     let a = '<h4 style="margin-bottom: var(--space-3);">GRADE Evidence Certainty</h4>';
     a += '<div style="font-size: var(--text-2xl); margin-bottom: var(--space-2);">' + n.symbol + "</div>", a += '<div style="font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--space-3);">' + n.certainty + "</div>", a += '<table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm);">', a += '<thead><tr style="border-bottom: 2px solid var(--border-color);">', a += '<th style="text-align: left; padding: 8px;">Domain</th>', a += "<th>Rating</th><th>Downgrade</th>", a += "</tr></thead><tbody>";
     const s = {
@@ -26330,6 +26307,30 @@ function renderOutlierDetection(results, containerId = 'outlierResults') {
   container.innerHTML = html;
 }
 // Cumulative Meta-Analysis
+// Year of every study (a year field, else the one year in the study name); null if any study has none.
+function pairwiseStudyYears(studies) {
+  const ys = studies.map(s => {
+    if (null != s.year && "" !== s.year && isFinite(s.year)) return Number(s.year);
+    const m = String(s.name || "").match(/\b(19|20)\d{2}\b/g);
+    return m && 1 === m.length ? Number(m[0]) : NaN
+  });
+  return ys.length && ys.every(y => isFinite(y)) ? ys : null
+}
+
+// DerSimonian-Laird residual tau2 of a meta-regression on one covariate.
+function pairwiseMetaRegTau2(yi, vi, x) {
+  const w = vi.map(v => 1 / v),
+    S = f => w.reduce((a, wj, j) => a + f(wj, j), 0),
+    W = S(wj => wj),
+    mx = S((wj, j) => wj * x[j]) / W,
+    my = S((wj, j) => wj * yi[j]) / W,
+    xx = S((wj, j) => wj * (x[j] - mx) ** 2),
+    b = S((wj, j) => wj * (x[j] - mx) * (yi[j] - my)) / xx,
+    Q = S((wj, j) => wj * (yi[j] - my - b * (x[j] - mx)) ** 2),
+    tr = W - S(wj => wj * wj) / W - S((wj, j) => wj * wj * (x[j] - mx) ** 2) / xx;
+  return Math.max(0, (Q - (yi.length - 2)) / tr)
+}
+
 function runCumulativeAnalysis() {
   if (!AppState.results || !AppState.results.studies) {
     showToast('Run analysis first', 'warning');
@@ -26339,11 +26340,15 @@ function runCumulativeAnalysis() {
   const yi = studies.map(s => s.yi);
   const vi = studies.map(s => s.vi);
   const names = studies.map(s => s.name);
-  const years = studies.map(s => s.year || 2000);
+  const years = pairwiseStudyYears(studies);
   try {
     // By year
-    const byYear = cumulativeByYear(yi, vi, years, names);
-    renderCumulativePlot(byYear, 'cumYearPlot', 'By Publication Year');
+    const yearBox = document.getElementById('cumYearPlot');
+    if (years) renderCumulativePlot(cumulativeByYear(yi, vi, years, names), 'cumYearPlot', 'By Publication Year');
+    else if (yearBox) {
+      if (typeof Plotly !== 'undefined') Plotly.purge(yearBox);
+      yearBox.innerHTML = '<p class="text-warning">Not run: not every study has a year. Put the year in the study name, for example Smith 2001.</p>';
+    }
     // By precision
     const byPrecision = cumulativeByPrecision(yi, vi, names);
     renderCumulativePlot(byPrecision, 'cumPrecisionPlot', 'By Precision');
@@ -26444,7 +26449,7 @@ function runPowerAnalysis() {
   const k = r.studies.length;
   const effect = Math.abs(r.pooled.theta);
   const se = r.pooled.se;
-  const tau2 = r.heterogeneity?.tau2 || 0;
+  const tau2 = r.tau2 ?? 0;
   // Power calculation
   const alpha = 0.05;
   const zAlpha = 1.96;
@@ -26722,10 +26727,10 @@ window.runMetaRegression = function() {
   let covValues;
   let covName;
   if (covariate === 'year') {
-    covValues = studies.map((s, i) => s.year || (2000 + i));
+    covValues = pairwiseStudyYears(studies);
     covName = 'Year';
   } else if (covariate === 'n_total') {
-    covValues = studies.map(s => (s.n_t || 100) + (s.n_c || 100));
+    covValues = studies.map(s => s.n_t + s.n_c);
     covName = 'Sample Size';
   } else if (covariate === 'sei') {
     covValues = studies.map(s => s.sei || Math.sqrt(s.vi));
@@ -26734,12 +26739,23 @@ window.runMetaRegression = function() {
     covValues = studies.map((s, i) => i + 1);
     covName = 'Index';
   }
+  const refuse = covariate === 'year' && !covValues ? 'Not run: not every study has a year. Put the year in the study name, for example Smith 2001.'
+    : !covValues.every(v => isFinite(v)) ? 'Not run: not every study has this value.'
+    : covValues.length < 3 ? 'Not run: this needs at least 3 studies.'
+    : covValues.every(v => v === covValues[0]) ? 'Not run: every study has the same value.' : null;
+  if (refuse) {
+    const box = document.getElementById('metaregResults');
+    if (box) box.innerHTML = `<p class="text-warning">${refuse}</p>`;
+    showToast(refuse, 'warning');
+    return;
+  }
   // Center the covariate
   const covMean = covValues.reduce((a, b) => a + b, 0) / covValues.length;
   const covCentered = covValues.map(v => v - covMean);
   try {
     // Simple weighted regression
-    const tau2 = r.heterogeneity?.tau2 || 0;
+    // Residual tau2 by DerSimonian-Laird, as metafor rma(yi, vi, mods = ~ x, method = "DL")
+    const tau2 = pairwiseMetaRegTau2(yi, vi, covCentered);
     const wi = vi.map(v => 1 / (v + tau2));
     const sumW = wi.reduce((a, b) => a + b, 0);
     // Weighted means
@@ -26763,10 +26779,8 @@ window.runMetaRegression = function() {
     const zIntercept = interceptSE > 0 ? intercept / interceptSE : 0;
     const pIntercept = 2 * AlmTail.pnormUpper(Math.abs(zIntercept));
     // R-squared
-    const yPred = covCentered.map(x => intercept + slope * x);
-    const ssRes = yi.reduce((a, y, i) => a + wi[i] * Math.pow(y - yPred[i], 2), 0);
-    const ssTot = yi.reduce((a, y, i) => a + wi[i] * Math.pow(y - yBar, 2), 0);
-    const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+    const tau2Null = estimateTau2_DL(yi, vi).tau2;
+    const r2 = tau2Null > 0 ? Math.max(0, 1 - tau2 / tau2Null) : null;
     // Display results
     const container = document.getElementById('metaregResults');
     if (container) {
@@ -26800,7 +26814,7 @@ window.runMetaRegression = function() {
           </tbody>
         </table>
         <div style="margin-top: var(--space-2); padding: var(--space-2); background: var(--surface-hover); border-radius: var(--radius-sm);">
-          <p style="font-size: var(--text-sm);"><strong>R²:</strong> ${(r2 * 100).toFixed(1)}% of heterogeneity explained</p>
+          <p style="font-size: var(--text-sm);"><strong>R²:</strong> ${r2 === null ? 'not defined (no heterogeneity)' : (r2 * 100).toFixed(1) + '% of heterogeneity explained'}; residual τ² = ${tau2.toFixed(4)} (DL)</p>
           <p style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: var(--space-1);">
             ${pSlope < 0.05 ? `${covName} significantly moderates the effect (p < 0.05)` : `${covName} does not significantly moderate the effect`}
           </p>

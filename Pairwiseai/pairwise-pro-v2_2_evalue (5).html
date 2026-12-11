@@ -2702,16 +2702,16 @@
               // Auto-detect delimiter
               const delimiter = text.includes('\t') ? '\t' : ',';
               
-              // Clear existing data
-              document.getElementById('studyTableBody').innerHTML = '';
-              
               // Parse header to find column indices
               const header = rows[0].split(delimiter).map(c => c.trim().toLowerCase().replace(/"/g, ''));
-              const nameIdx = header.findIndex(h => h.includes('study') || h.includes('name') || h.includes('author'));
-              const evtTIdx = header.findIndex(h => h.includes('event') && h.includes('t') || h === 'events_t' || h === 'ai');
-              const nTIdx = header.findIndex(h => (h.includes('n') && h.includes('t')) || h === 'n_t' || h === 'n1');
-              const evtCIdx = header.findIndex(h => h.includes('event') && h.includes('c') || h === 'events_c' || h === 'bi');
-              const nCIdx = header.findIndex(h => (h.includes('n') && h.includes('c')) || h === 'n_c' || h === 'n2');
+              const [nameIdx, evtTIdx, nTIdx, evtCIdx, nCIdx] = pairwiseCsvColumns(header);
+              if (Math.min(evtTIdx, nTIdx, evtCIdx, nCIdx) < 0) {
+                alert('The file needs these columns: Study, Events_T, N_T, Events_C, N_C. Nothing was imported.');
+                return;
+              }
+
+              // Clear existing data
+              document.getElementById('studyTableBody').innerHTML = '';
               
               // Skip header row, parse data
               let imported = 0;
@@ -3579,13 +3579,38 @@
       }
     }
     
+    // Columns of an imported 2x2 CSV: [study, events T, N T, events C, N C]; -1 = not found.
+    function pairwiseCsvColumns(header) {
+      const tok = header.map(h => String(h).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
+        has = (w, re) => w.some(x => re.test(x)),
+        T = /^(t|tx|trt|treat.*|exp|experimental|int|interv.*|active|1)$/,
+        C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
+        E = /^(events?|deaths?|cases?)$/,
+        N = /^(n|totals?|size|sample|patients|participants)$/,
+        find = (exact, ev, arm, other) => {
+          const i = tok.findIndex(w => 1 === w.length && w[0] === exact);
+          return i >= 0 ? i : tok.findIndex(w => (ev ? has(w, E) : has(w, N) && !has(w, E)) && has(w, arm) && !has(w, other))
+        };
+      return [header.findIndex(h => /study|name|author/.test(String(h).toLowerCase())), find("ai", !0, T, C), find("n1i", !1, T, C), find("ci", !0, C, T), find("n2i", !1, C, T)]
+    }
+
+    // Pooled odds ratio (Mantel-Haenszel) of the studies with no zero cell, for the empirical correction.
+    function pairwiseNonZeroOR(studies) {
+      let num = 0, den = 0;
+      studies.forEach(s => {
+        const a = s.events_t, b = s.n_t - a, c = s.events_c, d = s.n_c - c, n = s.n_t + s.n_c;
+        a > 0 && b > 0 && c > 0 && d > 0 && (num += a * d / n, den += b * c / n)
+      });
+      return num / den
+    }
+
     /**
      * Get continuity correction value based on settings and study data
      * @param {object} study - Study with events_t, events_c, n_t, n_c
      * @param {string} method - 'constant', 'treatment', 'empirical', 'none'
      * @returns {number|null} Correction value or null to exclude study
      */
-    function getContinuityCorrection(study, method = 'constant') {
+    function getContinuityCorrection(study, method = 'constant', nonZeroOR = NaN) {
       const a = study.events_t;
       const b = study.n_t - study.events_t;
       const c = study.events_c;
@@ -3610,18 +3635,18 @@
           
         case 'treatment':
           // Treatment-arm continuity correction (Sweeting 2004)
-          // Add k₁ = n_c/(n_t+n_c) to treatment cells (a, b)
-          // Add k₂ = n_t/(n_t+n_c) to control cells (c, d)
-          const k1 = study.n_c / (study.n_t + study.n_c);  // For treatment arm
-          const k2 = study.n_t / (study.n_t + study.n_c);  // For control arm
+          // Add k₁ = n_t/(n_t+n_c) to treatment cells (a, b)
+          // Add k₂ = n_c/(n_t+n_c) to control cells (c, d)
+          const k1 = study.n_t / (study.n_t + study.n_c);  // For treatment arm
+          const k2 = study.n_c / (study.n_t + study.n_c);  // For control arm
           return { cc_t: k1, cc_c: k2 };
           
         case 'empirical':
           // Empirical continuity correction (Sweeting 2004)
-          // Uses reciprocal of opposite arm ratio
-          const R = study.n_t / study.n_c;
-          // Treatment arm gets: 1/(1+R), Control arm gets: R/(1+R)
-          return { cc_t: 1 / (1 + R), cc_c: R / (1 + R) };
+          // nonZeroOR = pooled odds ratio of the studies with no zero cell
+          if (!(nonZeroOR > 0 && isFinite(nonZeroOR))) throw new Error('The empirical correction needs at least one study with no zero cells. Choose another correction.');
+          const R = study.n_c / study.n_t;
+          return { cc_t: nonZeroOR / (R + nonZeroOR), cc_c: R / (R + nonZeroOR) };
           
         case 'none':
           return null;  // Signal to exclude this study
@@ -3636,8 +3661,9 @@
      */
     function convertToEffectSizes(studies, measure = 'OR') {
       const dataType = AppState.settings.dataType;
-      const ccMethod = AppState.settings.continuityCorrection || 'constant';
-      
+      const ccMethod = measure === 'RD' && AppState.settings.continuityCorrection === 'empirical' ? 'constant' : AppState.settings.continuityCorrection || 'constant';
+      const ccOR = dataType === 'binary' && ccMethod === 'empirical' ? pairwiseNonZeroOR(studies) : NaN;
+
       return studies.map(s => {
         let result;
         
@@ -3649,7 +3675,7 @@
             const d = s.n_c - s.events_c;
             
             // Get continuity correction
-            const correction = getContinuityCorrection(s, ccMethod);
+            const correction = getContinuityCorrection(s, ccMethod, ccOR);
             
             // If correction is null (method='none'), and zeros present, skip this study
             if (correction === null && (a === 0 || b === 0 || c === 0 || d === 0)) {
@@ -6903,8 +6929,7 @@
      */
     function eValueSMD(smd) {
       if (!isFinite(smd)) return NaN;
-      var orApprox = Math.exp((Math.PI / Math.sqrt(3)) * smd);
-      return eValueOR(orApprox, true);
+      return eValueRR(Math.exp(0.91 * smd));  // VanderWeele & Ding 2017
     }
     
     /**
@@ -6939,10 +6964,10 @@
         eValuePoint = eValueOR(effectT, rareOutcome);
       } else if (measure === 'RD') {
         eValuePoint = eValueRD(effectT, baselineRisk);
-      } else if (measure === 'SMD' || measure === 'MD') {
+      } else if (measure === 'SMD') {
         eValuePoint = eValueSMD(effectT);
       } else {
-        eValuePoint = eValueOR(effectT, true);
+        eValuePoint = NaN;  // no E-value for a raw mean difference or another scale
       }
       
       // Determine which CI limit is closer to null
@@ -6965,10 +6990,10 @@
           eValueCILimit = eValueOR(ciCloserToNull, rareOutcome);
         } else if (measure === 'RD') {
           eValueCILimit = eValueRD(ciCloserToNull, baselineRisk);
-        } else if (measure === 'SMD' || measure === 'MD') {
+        } else if (measure === 'SMD') {
           eValueCILimit = eValueSMD(ciCloserToNull);
         } else {
-          eValueCILimit = eValueOR(ciCloserToNull, true);
+          eValueCILimit = NaN;
         }
       }
       
@@ -8436,8 +8461,8 @@
         const { events_t, n_t, events_c, n_c } = s;
         const a = events_t, b = n_t - events_t, c = events_c, d = n_c - events_c;
         const n = n_t + n_c;
-        const logOR = Math.log(((a + 0.5) * (d + 0.5)) / ((b + 0.5) * (c + 0.5)));
-        const variance = 1/(a+0.5) + 1/(b+0.5) + 1/(c+0.5) + 1/(d+0.5);
+        const logOR = s.yi;
+        const variance = 1/(a+c) + 1/(b+d);  // Peters 2006 weights, as R meta::metabias
         return { n, logOR, variance, precision: 1/variance };
       });
       
@@ -14306,9 +14331,10 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           // Extract years from study names (look for 4-digit year pattern)
           const years = names.map(name => {
             const match = name.match(/\b(19|20)\d{2}\b/);
-            return match ? parseInt(match[0]) : 2020; // Default to 2020 if no year found
+            return match ? parseInt(match[0]) : NaN;
           });
-          cumulative = cumulativeMetaAnalysis(yi, vi, years, names, AppState.settings.tau2Method);
+          // no invented years: run only when every study name has one
+          if (years.every(y => isFinite(y))) cumulative = cumulativeMetaAnalysis(yi, vi, years, names, AppState.settings.tau2Method);
         } catch (e) {
           log.warn('Cumulative meta-analysis failed:', e);
         }
@@ -14576,6 +14602,28 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       log.info('All panels rendered');
     }
     
+    // A value on the analysis scale, shown on the scale of its measure (exp only for a ratio).
+    function pooledScale(m, x) {
+      if (null == x || !isFinite(x)) return "N/A";
+      const c = hi => Math.min(Math.max(x, 0), hi);
+      switch (String(m || "OR").toUpperCase()) {
+        case "RD": return (100 * x).toFixed(2) + "%";
+        case "PR": return (100 * x).toFixed(1) + "%";
+        case "PLO": return (100 / (1 + Math.exp(-x))).toFixed(1) + "%";
+        case "PAS": return (100 * Math.sin(c(Math.PI / 2)) ** 2).toFixed(1) + "%";
+        case "PFT": return (100 * Math.sin(c(Math.PI) / 2) ** 2).toFixed(1) + "%";
+        case "MD": case "SMD": return x.toFixed(3);
+        case "GEN": return x.toFixed(4);
+        default: return Math.exp(x).toFixed(3)
+      }
+    }
+
+    // " suggests treatment benefit/harm"; nothing for a single-group proportion. The null is 0 on the analysis scale.
+    function pooledDirection(r) {
+      if (["PLO", "PAS", "PFT", "PR"].includes(r.measure)) return "";
+      return " suggests treatment " + (("lower" === r.direction) === (r.pooled.theta < 0) ? "benefit" : "harm");
+    }
+
     /**
      * Render Analysis tab
      */
@@ -14593,12 +14641,12 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           return;
         }
         
-        const effect = r.measure === 'RD' ? r.pooled.theta : Math.exp(r.pooled.theta);
-        const ci_lower = r.measure === 'RD' ? r.pooled.ci_lower : Math.exp(r.pooled.ci_lower);
-        const ci_upper = r.measure === 'RD' ? r.pooled.ci_upper : Math.exp(r.pooled.ci_upper);
-        
-        const hksj_ci_lower = r.hksj ? (r.measure === 'RD' ? r.hksj.ci_lower : Math.exp(r.hksj.ci_lower)) : null;
-        const hksj_ci_upper = r.hksj ? (r.measure === 'RD' ? r.hksj.ci_upper : Math.exp(r.hksj.ci_upper)) : null;
+        const effect = pooledScale(r.measure, r.pooled.theta);
+        const ci_lower = pooledScale(r.measure, r.pooled.ci_lower);
+        const ci_upper = pooledScale(r.measure, r.pooled.ci_upper);
+
+        const hksj_ci_lower = r.hksj ? pooledScale(r.measure, r.hksj.ci_lower) : null;
+        const hksj_ci_upper = r.hksj ? pooledScale(r.measure, r.hksj.ci_upper) : null;
         
         panel.innerHTML = `
           <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-6);">
@@ -14610,16 +14658,16 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
               <div class="card__body">
                 <div class="stat-grid" style="margin-bottom: var(--space-6);">
                   <div class="stat-card">
-                    <div class="stat-card__value stat-card__value--accent">${effect !== undefined && effect !== null ? effect.toFixed(3) : 'N/A'}</div>
+                    <div class="stat-card__value stat-card__value--accent">${effect}</div>
                   <div class="stat-card__label">${r.measure}</div>
                 </div>
                 <div class="stat-card">
-                  <div class="stat-card__value">${ci_lower !== undefined && ci_lower !== null ? ci_lower.toFixed(3) : 'N/A'} – ${ci_upper !== undefined && ci_upper !== null ? ci_upper.toFixed(3) : 'N/A'}</div>
+                  <div class="stat-card__value">${ci_lower} – ${ci_upper}</div>
                   <div class="stat-card__label">95% CI (Wald)</div>
                 </div>
                 ${r.hksj ? `
                 <div class="stat-card">
-                  <div class="stat-card__value">${hksj_ci_lower !== null ? hksj_ci_lower.toFixed(3) : 'N/A'} – ${hksj_ci_upper !== null ? hksj_ci_upper.toFixed(3) : 'N/A'}</div>
+                  <div class="stat-card__value">${hksj_ci_lower} – ${hksj_ci_upper}</div>
                   <div class="stat-card__label">95% CI (HKSJ)</div>
                 </div>
                 ` : ''}
@@ -14634,7 +14682,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 <div class="alert__content">
                   <div class="alert__text">
                     ${r.pooled && r.pooled.p_value !== undefined && r.pooled.p_value < 0.05 
-                      ? `Statistically significant at α = 0.05. ${r.measure} = ${effect.toFixed(3)} suggests treatment ${r.direction === 'lower' ? (effect < 1 ? 'benefit' : 'harm') : (effect > 1 ? 'benefit' : 'harm')}.`
+                      ? `Statistically significant at α = 0.05. ${r.measure} = ${effect}${pooledDirection(r)}.`
                       : `Not statistically significant at α = 0.05. See DDMA tab for probability-based interpretation.`
                     }
                   </div>
@@ -14724,11 +14772,11 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 <h4 class="text-sm font-semibold" style="margin-bottom: var(--space-3);">Posterior Estimates</h4>
                 <div class="stat-grid">
                   <div class="stat-card">
-                    <div class="stat-card__value stat-card__value--accent">${r.bayesian.summary.theta.exp_mean !== undefined ? r.bayesian.summary.theta.exp_mean.toFixed(3) : 'N/A'}</div>
+                    <div class="stat-card__value stat-card__value--accent">${pooledScale(r.measure, r.bayesian.summary.theta.mean)}</div>
                     <div class="stat-card__label">Posterior Mean (${r.measure})</div>
                   </div>
                   <div class="stat-card">
-                    <div class="stat-card__value">${r.bayesian.summary.theta.exp_ci ? `${r.bayesian.summary.theta.exp_ci[0].toFixed(3)} – ${r.bayesian.summary.theta.exp_ci[1].toFixed(3)}` : 'N/A'}</div>
+                    <div class="stat-card__value">${pooledScale(r.measure, r.bayesian.summary.theta.ci_lower)} – ${pooledScale(r.measure, r.bayesian.summary.theta.ci_upper)}</div>
                     <div class="stat-card__label">95% Credible Interval</div>
                   </div>
                 </div>
