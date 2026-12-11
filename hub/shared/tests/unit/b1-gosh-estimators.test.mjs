@@ -1,6 +1,7 @@
 // GOSH: all-subset fits with REML, ML, PM, EB, HE, SJ, HS and HSk tau^2 (gosh/estimators.js), against
 // metafor 4.8 gosh(rma(yi, sei = sei, method = M, control = list(threshold = 1e-10, tol = 1e-10, maxiter = 1000))).
 // Fixture: fixtures/gosh-estimators-reference.json from ../_gosh_estimators_gen.mjs (versions in its provenance).
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -12,6 +13,7 @@ import crypto from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const root = new URL('../../../../', import.meta.url);
+const fileOf = (p) => fileURLToPath(new URL(p, root));   // a plain path: URL.pathname is not one on Windows
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 const E = require('../../../../gosh/estimators.js');
 const fixture = JSON.parse(read('hub/shared/tests/fixtures/gosh-estimators-reference.json'));
@@ -147,9 +149,9 @@ test('page integration: one marked opt-in block outside <main>; the page engine 
   assert.ok(html.indexOf('<!-- B1 estimators') > html.indexOf('</main>'), 'outside the page-text contract roots');
   const dir = mkdtempSync(path.join(os.tmpdir(), 'gosh-b1-'));
   try {
-    const current = new URL('gosh/index.html', root).pathname, base = path.join(dir, 'baseline.html');
+    const current = fileOf('gosh/index.html'), base = path.join(dir, 'baseline.html');
     writeFileSync(base, baseline);
-    const probe = (p) => { const d = JSON.parse(execFileSync(process.execPath, [new URL('gosh/tests/page-probe.cjs', root).pathname, p], { encoding: 'utf8', maxBuffer: 1 << 25 })); delete d.html; return JSON.stringify(d); };
+    const probe = (p) => { const d = JSON.parse(execFileSync(process.execPath, [fileOf('gosh/tests/page-probe.cjs'), p], { encoding: 'utf8', maxBuffer: 1 << 25 })); delete d.html; return JSON.stringify(d); };
     assert.equal(probe(current), probe(base));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
