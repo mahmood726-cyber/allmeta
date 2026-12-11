@@ -49,7 +49,8 @@ for (nm in names(fixtures)) {
   res[[nm]] <- entry
 }
 quant <- list(qnorm975 = qnorm(.975))
-for (df in 1:12) quant[[paste0("qt975_df", df)]] <- qt(.975, df)
+# 1:20 since amendment A6 (trim-and-fill fits with k + k0 > 13 studies); 1:12 at the pre-registration run
+for (df in 1:20) quant[[paste0("qt975_df", df)]] <- qt(.975, df)
 meta <- list(R = R.version.string, metafor = as.character(packageVersion("metafor")),
              metadat = as.character(packageVersion("metadat")),
              generated = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"))

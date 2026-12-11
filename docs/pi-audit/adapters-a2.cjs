@@ -16,7 +16,9 @@ module.exports = function (ctx) {
   // These pages base64-encode URL state; kept as a fallback if the harness lacks btoa/atob.
   const b64 = (p) => { if (!p.g.btoa) { p.g.btoa = (s) => Buffer.from(String(s), 'binary').toString('base64'); p.g.atob = (s) => Buffer.from(String(s), 'base64').toString('binary'); } };
   return {
-    'copas': { kind: 'A2', input: 'effect, SE, label', method: 'REML',
+    // Amendment A7: copas's REML start stops where metafor's default Fisher scoring stops (as metasens starts
+    // from it), so tau2 differs from the tight-convergence reference by up to ~4e-7 and the PI by up to ~2e-6.
+    'copas': { kind: 'A2', input: 'effect, SE, label', method: 'REML', rPiTol: 1e-5,
       via: 'src + opt-* defaults, window.__almCopasFull({ ngrid: 5 }) (page fitCopas; its unadjusted RE = startValues, shown as "Unadjusted random-effects estimate")',
       run(n, p) {
         p.set({ src: teSe(n), 'opt-ngrid': '5', 'opt-tau': 'REML', 'opt-signrsb': '0.1', 'opt-level': '0.95' });
@@ -64,7 +66,9 @@ module.exports = function (ctx) {
         p.g.__almLimitValidationRun(teSe(n));
         const r = p.g._almLastLimit();
         if (!r || r.k !== fx(n).k) return { notRun: 'page refuses k=' + fx(n).k };
-        return { mu: r.re_est, se: r.re_se, tau2: r.tau2_dl, piLo: r.re_pi_lo ?? null, piHi: r.re_pi_hi ?? null };
+        // The PI is kept outside _almLastLimit() (frozen metasens contract): window._almLastLimitPi(), shown in #re-pi.
+        const pi = p.g._almLastLimitPi ? p.g._almLastLimitPi() : null;
+        return { mu: r.re_est, se: r.re_se, tau2: r.tau2_dl, piLo: pi ? pi.re_pi_lo : null, piHi: pi ? pi.re_pi_hi : null };
       } },
 
     'mh-peto': { kind: 'A2', input: 'label, e1, n1, e2, n2 from dat.bcg 2x2; measure OR', method: null,
@@ -92,7 +96,12 @@ module.exports = function (ctx) {
         const rows = Array.isArray(parsed) ? parsed : parsed.rows;
         const tf = E.trimFill(rows);
         if (Math.abs(tf.est - r.tf_est) > 1e-12) return { notRun: 'engine trimFill does not reproduce displayed tf_est' };
-        return { mu: r.tf_est, se: r.tf_se, tau2: tf.tau2, piLo: tf.piLo ?? null, piHi: tf.piHi ?? null, k0: r.tf_k0 };
+        // Amendment A6: the trim-and-fill fit has k + k0 studies (observed + imputed); k0 is the page's displayed count.
+        const kFit = fx(n).k + r.tf_k0;
+        // The PI comes from the page's trimFillPi(tf, k) (shown in #tf-pi); trimFill()'s own return is the frozen paper contract.
+        const pi = E.trimFillPi ? E.trimFillPi(tf, rows.length) : { kFit: null, piLo: null, piHi: null };
+        if (pi.kFit != null && pi.kFit !== kFit) return { notRun: 'engine kFit ' + pi.kFit + ' != k + displayed k0 ' + kFit };
+        return { mu: r.tf_est, se: r.tf_se, tau2: tf.tau2, piLo: pi.piLo, piHi: pi.piHi, k0: r.tf_k0, kFit };
       } },
 
     'spec-collapse': { kind: 'A2', input: 'effect, SE, label', method: 'REML',

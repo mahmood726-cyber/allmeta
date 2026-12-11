@@ -16,7 +16,10 @@ function auditFolder(app) {
     let out;
     try { out = ad.run(n, page); } catch (e) { out = { notRun: 'threw: ' + String(e && e.message).slice(0, 160) }; }
     raw[n] = out;
-    runs[n] = AU.classifyRun(AU.kOf(n), out);
+    // Amendment A6: an adapter may report kFit, the number of studies in the fit whose PI the page shows, when
+    // that fit is not the fixture itself (pubbias-tests: trim-and-fill fit on k + k0, k0 = the page's own count).
+    const kFit = out && Number.isInteger(out.kFit) && out.kFit >= AU.kOf(n) ? out.kFit : AU.kOf(n);
+    runs[n] = AU.classifyRun(kFit, out);
     if (ad.method && out && !out.notRun && (!ad.rOnly || ad.rOnly.includes(n))) rcheck[n] = AU.vsR(n, ad.method, out);
   }
   const fc = AU.folderClass(runs);

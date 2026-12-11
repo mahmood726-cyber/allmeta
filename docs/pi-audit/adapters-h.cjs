@@ -29,7 +29,7 @@ module.exports = function (ctx) {
 
     'Pairwiseai': { kind: 'H', input: 'yi, vi arrays; REML', method: 'REML',
       via: 'Pairwiseai/app.js (bundle inlined by the linked TruthCert-PairwisePro / pairwise-pro-v2_2 pages): estimateTau2 -> calculatePooledEstimate -> predictionInterval_Standard, the runAnalysis sequence',
-      note: 'predictionInterval_Standard defaults to df = max(1, k - 2); the estimator-ensemble PI passes "k-2" explicitly',
+      note: 'at 2161cd4b predictionInterval_Standard defaulted to df = max(1, k - 2) and the estimator-ensemble PI passed "k-2"; both are k - 1 since new/pi-fixes',
       load: () => H.loadPage('Pairwiseai', { scripts: ['../shared/upper-tail.js', 'app.js'] }), run: pairwisePro('u') },
 
     'Truthcert1': { kind: 'H', input: 'yi, vi arrays; REML', method: 'REML',

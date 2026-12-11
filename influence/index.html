@@ -450,6 +450,7 @@
         _lastStudies = rows;
         const full = pool(rows);
         Object.assign(full, X.summarize(full, rows.map(r => r.se * r.se)));
+        withPi(full);
         _lastFull = full;
         const k = rows.length;
 
@@ -540,7 +541,15 @@
       // table stay those of the full data (as in metafor, where a refit is a separate rma() call).
       function repool(keepRows) {
         const p = pool(keepRows);
-        return Object.assign({ mu: p.mu, seMu: p.seMu, tau2: p.tau2, Q: p.Q, df: p.df }, X.summarize(p, keepRows.map(r => r.se * r.se)));
+        return withPi(Object.assign({ mu: p.mu, seMu: p.seMu, tau2: p.tau2, Q: p.Q, df: p.df }, X.summarize(p, keepRows.map(r => r.se * r.se))));
+      }
+      // 95% prediction interval: mu +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane Handbook v6.5, shared/ma-core.js);
+      // null for k < 2.
+      function withPi(o) {
+        const pi = (Number.isFinite(o.mu) && Number.isFinite(o.seMu) && o.k >= 2)
+          ? window.AlmMaCore.predictionInterval({ mu: o.mu, se: o.seMu, tau2: o.tau2, k: o.k }, 0.95) : null;
+        o.piLo = pi ? pi.lo : null; o.piHi = pi ? pi.hi : null;
+        return o;
       }
       function setExcluded(indices) {
         if (!_lastDiag) return;
@@ -583,6 +592,9 @@
           ["Standard error", full.seMu, kept && kept.seMu, x => fmt(x, 4), true],
           ["95% CI lower", full.ciLo, kept && kept.ciLo, x => fmt(x, 4), true],
           ["95% CI upper", full.ciHi, kept && kept.ciHi, x => fmt(x, 4), true],
+          // t with k-1 df; "—" when not defined (k < 2)
+          ["95% PI lower (t, k−1 df)", full.piLo, kept && kept.piLo, x => fmt(x, 4), true],
+          ["95% PI upper (t, k−1 df)", full.piHi, kept && kept.piHi, x => fmt(x, 4), true],
           ["z", full.z, kept && kept.z, x => fmt(x, 3), true],
           ["p (two-sided)", full.p, kept && kept.p, fmtP, false],
           ["τ² (REML)", full.tau2, kept && kept.tau2, fmtS, true],

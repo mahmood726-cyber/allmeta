@@ -125,10 +125,12 @@
       window.__lastQMA = r;
       var cls = r.hte ? "flag" : "ok";
       host.innerHTML = '<div class="verdict ' + cls + '">' + esc(r.verdict) + "</div>"
-        + "<table><tr><th>Quantile</th><th>Pooled QTE</th><th>95% CI</th><th>τ²</th><th>I²</th><th>k</th></tr>"
+        + "<table><tr><th>Quantile</th><th>Pooled QTE</th><th>95% CI</th><th>95% prediction interval</th><th>τ²</th><th>I²</th><th>k</th></tr>"
         + r.profile.map(function (p) {
-          if (p.est == null) return "<tr><td>" + p.q + '</td><td colspan="5"><span class="hint">no data</span></td></tr>';
-          return "<tr><td>" + p.q + "</td><td>" + p.est.toFixed(3) + "</td><td>" + p.ciLo.toFixed(3) + ", " + p.ciHi.toFixed(3) + "</td><td>" + p.tau2.toFixed(3) + "</td><td>" + p.i2.toFixed(0) + "%</td><td>" + p.k + "</td></tr>";
+          if (p.est == null) return "<tr><td>" + p.q + '</td><td colspan="6"><span class="hint">no data</span></td></tr>';
+          // PI: t with k-1 df (Cochrane Handbook v6.5); not defined for one trial.
+          var pi = p.piLo != null && isFinite(p.piLo) ? p.piLo.toFixed(3) + ", " + p.piHi.toFixed(3) : '<span class="hint">— (needs ≥ 2 trials)</span>';
+          return "<tr><td>" + p.q + "</td><td>" + p.est.toFixed(3) + "</td><td>" + p.ciLo.toFixed(3) + ", " + p.ciHi.toFixed(3) + "</td><td>" + pi + "</td><td>" + p.tau2.toFixed(3) + "</td><td>" + p.i2.toFixed(0) + "%</td><td>" + p.k + "</td></tr>";
         }).join("") + "</table>";
       drawProfile(r.profile);
     }

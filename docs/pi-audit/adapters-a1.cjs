@@ -42,17 +42,26 @@ module.exports = function (ctx) {
         const s = p.g.__almLastLivingRoB().series; const r = s[s.length - 1];
         return { mu: r.mu, se: r.se, tau2: r.tau2, piLo: r.pi_lo ?? r.piLo ?? null, piHi: r.pi_hi ?? r.piHi ?? null }; } },
 
-    'multiplicative-ma': { kind: 'A1', input: 'est, se; tau2method PM, retest z, re-details checked (the PI is opt-in)', method: 'PM',
+    'multiplicative-ma': { kind: 'A1', input: 'est, se; tau2method PM, retest z, re-details at the page default', method: 'PM',
       via: 'data + btn-run click; the page\'s own result object captured from its AlmRCheck.set(...) call (re = RE.extend)',
-      note: 'PI shown only when the "Q-test p-value, H² and prediction interval" box is ticked (off by default)',
-      run(n, p) { const f = fx(n); p.set({ data: lines(f, (y, s) => `${y}, ${s}`), scale: 'linear', tau2method: 'PM', retest: 'z', 're-details': true });
+      note: 'at 2161cd4b the PI was shown only when the "Q-test p-value, H² and prediction interval" box was ticked (off by default); the box is ticked by default since new/pi-fixes, so the adapter no longer ticks it',
+      run(n, p) { const f = fx(n);
+        // The DOM stub does not parse markup attributes: read the box's default from the page source and apply it.
+        const src = require('fs').readFileSync(require('path').join(ctx.H.ROOT, 'multiplicative-ma', 'index.html'), 'utf8');
+        const onByDefault = /<input[^>]*id="re-details"[^>]*\bchecked\b/.test(src);
+        p.set({ data: lines(f, (y, s) => `${y}, ${s}`), scale: 'linear', tau2method: 'PM', retest: 'z', 're-details': onByDefault });
         const sink = []; const undo = spy(p.g.AlmRCheck, 'set', sink); try { p.fire('btn-run', 'click'); } finally { undo(); }
         const c = sink.map((x) => x.args[0]).filter(Boolean).pop(); if (!c) return { notRun: 'page refuses k=' + f.k };
-        return { mu: c.re.mu, se: c.re.se, tau2: c.page.pm.tau2, piLo: c.re.piLo, piHi: c.re.piHi }; } },
+        // piByDefault: the detail block that displays the PI is on without user action (c.opts.details from the page).
+        return { mu: c.re.mu, se: c.re.se, tau2: c.page.pm.tau2, piLo: c.re.piLo, piHi: c.re.piHi, piByDefault: !!(c.opts && c.opts.details) }; } },
 
-    'personalised-te': { kind: 'A1', input: 'study, subgroup, yi, vi (two subgroups alternating)', method: null,
+    // new/pi-fixes: input changed from two alternating subgroups to one study per subgroup. The overall pool is an RE
+    // pool of the G subgroup estimates (its PI uses t_{G-1}), so with G = 2 a correct PI could not be classified
+    // against the fixture's k; with one study per subgroup G = k and the overall pool is the fixture's PM pool.
+    // At 2161cd4b the class was MISSING under either input (no PI in fit.overall).
+    'personalised-te': { kind: 'A1', input: 'study, subgroup, yi, vi (one study per subgroup, so G = k)', method: 'PM',
       via: 'src + btn-run click, window.__almLastPersonalised().fit.overall', note: 'overall pooled mean of the subgroup-level fit',
-      run(n, p) { const f = fx(n); p.set({ src: lines(f, (y, s, v, i) => `S${i + 1}, G${i % 2}, ${y}, ${v}`), 'f-predict': 'G0' }); p.g.__almLastPersonalised = undefined; p.fire('btn-run', 'click');
+      run(n, p) { const f = fx(n); p.set({ src: lines(f, (y, s, v, i) => `S${i + 1}, G${i}, ${y}, ${v}`), 'f-predict': 'G0' }); p.g.__almLastPersonalised = undefined; p.fire('btn-run', 'click');
         if (!p.g.__almLastPersonalised) return { notRun: 'page refuses k=' + f.k }; const r = p.g.__almLastPersonalised().fit.overall;
         return { mu: r.mu, se: r.se, tau2: r.tau2, piLo: r.pi_lo ?? r.piLo ?? null, piHi: r.pi_hi ?? r.piHi ?? null }; } },
 
@@ -83,7 +92,10 @@ module.exports = function (ctx) {
         if (!L || !L.glmm || !L.glmm.ok) return { notRun: 'page refuses k=' + rows.length + (L && L.glmm && L.glmm.error ? ': ' + L.glmm.error : '') };
         const g = L.glmm, P = p.g.AlmRareParity; let pi = null;
         for (const fn of P.outputs) { let o = null; try { o = fn(g, null, { prediction: 'yes', level: '95' }); } catch (e) { o = null; } if (o && o.prediction) pi = o.prediction; }
-        return { mu: g.theta, se: P.standardError(g), seAlt: g.se_theta, tau2: g.tau2, piLo: pi && pi.lo, piHi: pi && pi.hi }; } },
+        // new/pi-fixes: the main summary shows the PI by default (L.pi); it must equal the optional panel's PI.
+        if (L.pi && pi && (Math.abs(L.pi.lo - pi.lo) > 1e-9 || Math.abs(L.pi.hi - pi.hi) > 1e-9)) return { notRun: 'default PI differs from the panel PI' };
+        const shown = L.pi || pi;
+        return { mu: g.theta, se: P.standardError(g), seAlt: g.se_theta, tau2: g.tau2, piLo: shown && shown.lo, piHi: shown && shown.hi, piByDefault: !!L.pi }; } },
 
     'review-project': { kind: 'A1', input: 'studies {est, se}, scale "diff", synthOpts as the page defaults', method: null,
       via: 'page function livePool(studies, scale) (the live pooled panel); SE from the page\'s CI',
