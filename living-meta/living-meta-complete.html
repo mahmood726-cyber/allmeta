@@ -1999,17 +1999,21 @@ window.LMA = window.LMA || {};
    * Fail-safe N (Rosenthal's method)
    * Reference: Rosenthal R. The file drawer problem and tolerance for null results. Psychological Bulletin. 1979;86(3):638-641.
    *
-   * Validated: Matches R metafor fsn()
+   * As metafor fsn(type = "Rosenthal"): alpha is ONE-sided (z_{0.95} = 1.645 for alpha = .05) and N is
+   * rounded up (metafor .rnd.fsn). Until 2026-12-11 this used the two-sided 1.96 and Math.round while
+   * claiming to match metafor (yi .5 .6 .4 .55 .45, vi .04: 36 vs metafor 53;
+   * hub/shared/tests/unit/living-meta-fsn-rosenthal.test.mjs).
    */
   LMA.failsafeN = function(yi, vi, alpha = 0.05) {
     const k = yi.length;
     const sei = vi.map(v => Math.sqrt(v));
     const z = yi.map((y, i) => y / sei[i]);
     const sumZ = LMA.sum(z);
-    const zCrit = LMA.qnorm(1 - alpha / 2);
+    const zCrit = LMA.qnorm(1 - alpha);
 
-    // Rosenthal formula: N = (sum(z)/z_crit)^2 - k
-    const failsafeN = Math.max(0, Math.round((sumZ / zCrit) ** 2 - k));
+    // Rosenthal formula: N = (sum(z)/z_crit)^2 - k, rounded up unless already an integer (to 1.5e-8)
+    const raw = Math.max(0, (sumZ / zCrit) ** 2 - k);
+    const failsafeN = Math.abs(raw - Math.round(raw)) >= 1.4901161193847656e-8 ? Math.ceil(raw) : Math.round(raw);
 
     // Tolerance: 5k + 10 (Rosenthal, 1979)
     const tolerance = 5 * k + 10;
