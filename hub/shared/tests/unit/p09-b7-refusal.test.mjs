@@ -87,3 +87,21 @@ test('Round 2: a CR inside a count refuses the row (page and extras); CRLF input
   assert.throws(() => ctx.AlmPropPlusCore.parse('1\r0,100,A\n20,100,B'));
   assert.equal(ctx.AlmPropPlusCore.parse('10,100,A\r\n20,100,B\r\n').length, 2);
 });
+
+// API second opinion on #755 @c269d552: a total written with a thousands separator ("5, 12,500, Smith 2010")
+// splits into extra fields and is read as 5/12 labelled "500", with no message. Parser rule: keep main's
+// reading of the row and warn, naming it; a well-formed three-field row gets no note.
+test('API review #755: a row with more than three fields is read as on main and named in a warning', () => {
+  const h = harness();
+  const r = h.run('12,150,A\n5, 12,500, Smith 2010\n20,200,C');
+  assert.equal(r.k, 3, 'main reads the row; it is not refused');
+  assert.equal(h.get('k-warn').style.display, 'block', 'a warning is shown');
+  assert.match(h.get('k-warn').textContent, /Row 2/);
+  assert.match(h.get('k-warn').textContent, /events = 5, total = 12/);
+  assert.match(h.get('k-warn').textContent, /thousands separator/);
+  h.run(valid);
+  assert.equal(h.get('k-warn').style.display, 'none', 'no note for three-field rows');
+  h.run('12,150,A\n5, 12,500, Smith 2010\n20,200,C', 'logit', 'DL');
+  assert.match(h.get('k-warn').textContent, /Row 2/, 'the note survives the DL k<10 message');
+  assert.match(h.get('k-warn').textContent, /DerSimonian-Laird/);
+});

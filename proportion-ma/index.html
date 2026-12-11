@@ -210,7 +210,8 @@
     function parseTable(text) {
       // CSV records, not physical lines: a quoted label may contain newlines or
       // commas and must never become (or shift) a study row.
-      return csvRecords(text).map(function (record, i) {
+      var notes = [];
+      var rows = csvRecords(text).map(function (record, i) {
         var parts = record.map(function (s) { return s.trim(); });
         if (parts.length === 1 && !parts[0] && !record.quoted) return null;   // a physical blank line, not a quoted "" record
         var x = Number(parts[0]);
@@ -220,8 +221,15 @@
             !Number.isSafeInteger(x) || !Number.isSafeInteger(n) || n <= 0 || x < 0 || x > n) {
           throw new Error('Row ' + (i + 1) + ': counts must be safe integers with 0 <= events <= total and total > 0.');
         }
+        // Extra fields: kept as main reads them (label = third field), but named, since
+        // "5, 12,500, Smith" is a thousands separator read as a column break.
+        if (parts.length > 3)
+          notes.push('Row ' + (i + 1) + ' has ' + parts.length + ' comma-separated fields; read as events = ' + x +
+            ', total = ' + n + ', label "' + (parts[2] || '') + '". If a count has a thousands separator, remove it; quote labels that contain commas.');
         return { x: x, n: n, label: parts[2] || ('Study ' + (i + 1)) };
       }).filter(Boolean);
+      rows.notes = notes;
+      return rows;
     }
 
     // --- inverse beta (Clopper-Pearson) via relation to F-distribution approximation ---
@@ -441,10 +449,13 @@
         return;
       }
 
-      // DL k<10 warning
+      // DL k<10 warning, plus any notes on rows read with extra fields
       if (kw) {
-        if (tauEst === 'DL' && rows.length < 10 && rows.length >= 2) {
-          kw.textContent = 'k = ' + rows.length + ' — DerSimonian-Laird τ² is biased low for k<10 (advanced-stats.md). Switch to Paule-Mandel for inference.';
+        var kwText = (rows.notes || []).slice();
+        if (tauEst === 'DL' && rows.length < 10 && rows.length >= 2)
+          kwText.push('k = ' + rows.length + ' — DerSimonian-Laird τ² is biased low for k<10 (advanced-stats.md). Switch to Paule-Mandel for inference.');
+        if (kwText.length) {
+          kw.textContent = kwText.join(' ');
           kw.style.display = 'block';
         } else {
           kw.style.display = 'none';
