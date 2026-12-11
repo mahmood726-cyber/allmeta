@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 from hashlib import sha256
+import base64
 import json
 import re
 import shutil
@@ -25,6 +26,12 @@ class SiteTests(unittest.TestCase):
         self.assertNotIn('<form',page.lower())
         self.assertIsNone(re.search(r'<script[^>]+src=',page,re.I))
         self.assertIn('Content-Security-Policy',page)
+    def test_csp_allows_the_inline_script_and_style(self):
+        # A stale hash makes the browser block the script, so no button works.
+        page=(ROOT/'index.html').read_bytes().replace(b'\r\n',b'\n')
+        for tag in (b'script',b'style'):
+            for body in re.findall(b'<'+tag+b'>(.*?)</'+tag+b'>',page,re.S):
+                self.assertIn(b'sha256-'+base64.b64encode(sha256(body).digest()),page)
     def test_precise_labels(self):
         page=(ROOT/'index.html').read_text(encoding='utf-8')
         self.assertIn('not a newly trained model',page)
