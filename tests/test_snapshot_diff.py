@@ -231,3 +231,35 @@ def test_relDelta_handles_zero_denominator():
     """)
     assert out["finite"] is True
     assert abs(out["abs"] - 1e-10) < 1e-15
+
+
+def test_duplicate_study_labels_do_not_hide_changes():
+    """Two studies may share a label (e.g. two cohorts "Smith 2020"). Keyed by label alone, the second
+    overwrote the first, so a change to the first, or the removal of one, was reported as "no
+    semantic changes". Duplicates are now matched by occurrence and named in a warning."""
+    out = _run_node(f"""
+        const D = require({json.dumps(str(MODULE))});
+        const a = {{ studies: [{{label: "Smith 2020", est: -0.3, se: 0.1}}, {{label: "Smith 2020", est: -0.5, se: 0.2}}, {{label: "Lee", est: 0.1, se: 0.1}}] }};
+        const b = {{ studies: [{{label: "Smith 2020", est: -0.9, se: 0.1}}, {{label: "Smith 2020", est: -0.5, se: 0.2}}, {{label: "Lee", est: 0.1, se: 0.1}}] }};
+        const c = {{ studies: [{{label: "Smith 2020", est: -0.5, se: 0.2}}, {{label: "Lee", est: 0.1, se: 0.1}}] }};
+        const ab = D.diffJson(a, b), ac = D.diffJson(a, c);
+        console.log(JSON.stringify({{
+          ab: ab.summary, ac: ac.summary,
+          abChanged: ab.studies[0] ? ab.studies[0].studies.changed.map(x => x.key) : [],
+          html: D.renderHtml(ab),
+        }}));
+    """)
+    assert out["ab"]["studiesChanged"] == 1
+    assert out["abChanged"] == ["Smith 2020"]
+    assert out["ac"]["studiesRemoved"] + out["ac"]["studiesChanged"] >= 1
+    assert out["ab"]["duplicateLabels"] == ["Smith 2020"]
+    assert "Smith 2020" in out["html"] and "share a label" in out["html"]
+
+
+def test_unique_labels_report_no_duplicates():
+    out = _run_node(f"""
+        const D = require({json.dumps(str(MODULE))});
+        const a = {{ studies: [{{label: "A", est: 0.1, se: 0.05}}, {{label: "B", est: 0.2, se: 0.05}}] }};
+        console.log(JSON.stringify(D.diffJson(a, a).summary));
+    """)
+    assert out["duplicateLabels"] == []
