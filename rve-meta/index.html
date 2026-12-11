@@ -470,7 +470,7 @@
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
-      if (window.AlmRVEWald) AlmRVEWald.renderPanel($("wald-panel"), { rows: fitRows, fit: fit, coefNames: coefNames });
+      if (window.AlmRVEWald) AlmRVEWald.renderPanel($("wald-panel"), { rows: fitRows, fit: fit, coefNames: coefNames, isStale: function () { return !$("stale-note").hidden; } });
     }
 
     function runSensitivity() {

@@ -259,3 +259,24 @@ test('16-digit numeric cluster IDs: the joint test groups clusters exactly as th
     assert.equal(a.naiveF.df2, 3);
   }
 });
+
+// m = p + 1 with study-level moderators: eta is exactly (q + 1) / 2, so for q = 3 the HTZ denominator df is exactly 0
+// and the test does not exist. Rounding put it at +-1e-14: half of such datasets reported F = 0, p = 1.000.
+// (clubSandwich 0.7.0 has the same rounding coin flip; its df_denom here is also 0 to rounding error.)
+test('HTZ denominator df of 0 up to rounding error is unavailable, whichever side of 0 it lands', () => {
+  const sets = [
+    [[1, 0.53, 0.04, 1, 43, 31], [2, 0.16, 0.09, 12, 20, 3.4], [3, -0.3, 0.05, 10, 0, 39], [3, -0.19, 0.11, 10, 0, 39], [4, 0.28, 0.07, 22, 2.5, 15], [4, 0.6, 0.08, 22, 2.5, 15], [5, -0.04, 0.03, 14, 3, 34], [5, 0.2, 0.05, 14, 3, 34], [5, 0.49, 0.06, 14, 3, 34], [5, 0.64, 0.09, 14, 3, 34]],
+    [[1, 0.58, 0.01, 35, 4.8, 47], [1, 0.06, 0.05, 35, 4.8, 47], [2, 0.06, 0.09, 2.3, 43, 25], [2, 0.49, 0.05, 2.3, 43, 25], [3, -0.17, 0.06, 18, 0.7, 14], [3, 0.26, 0.08, 18, 0.7, 14], [3, -0.12, 0.01, 18, 0.7, 14], [4, 0.43, 0.09, 43, 9, 0.4], [5, 0.52, 0.01, 5, 0, 0.5], [5, 0.42, 0.08, 5, 0, 0.5], [5, 0.43, 0.08, 5, 0, 0.5], [5, 0.57, 0.05, 5, 0, 0.5]],
+  ];
+  for (const set of sets) for (const shift of [0, 1, 7, 100]) {
+    const rows = set.map(([cluster, yi, vi, ...x]) => ({ cluster, yi, vi, X: [1, x[0] + shift, x[1], x[2]] }));
+    const r = Wald.waldTest(rows, RVE.fitCORR(rows, { rho: 0.8 }), Wald.zeroConstraints(4, [1, 2, 3]));
+    assert.ok(Math.abs(r.eta - 2) < 1e-6, `eta ${r.eta}`);
+    assert.equal(r.HTZ.F, null); assert.equal(r.HTZ.p, null);
+    assert.match(r.warnings.join(' '), /HTZ test unavailable/);
+    assert.ok(r.naiveF.p > 0 && r.naiveF.p < 1);
+    // Two of them: eta = 1.5, df2 = 0.5, still a test.
+    const r2 = Wald.waldTest(rows, RVE.fitCORR(rows, { rho: 0.8 }), Wald.zeroConstraints(4, [1, 2]));
+    assert.ok(Math.abs(r2.HTZ.df2 - 0.5) < 1e-6 && r2.HTZ.p > 0 && r2.HTZ.p < 1);
+  }
+});
