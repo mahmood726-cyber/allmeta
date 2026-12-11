@@ -375,27 +375,37 @@ class SemanticValidator {
             if (typeof v === 'string' && ExpressionParser.validate(v).valid) paramExpressions[id] = v;
         }
         {
-            // Only expressions the engine evaluates count: for each strategy, the base expressions it does not override,
-            // then its own override expressions (MarkovEngine.buildContext resolves them in those two steps).
+            // Mirror MarkovEngine.buildContext for each strategy: cycle, time, age and the numeric base parameters are
+            // in the context first; then the base expressions the strategy does not override are resolved; then its
+            // override literals are set and its override expressions resolved. evaluateExpressionMap keeps a cyclic
+            // expression whose name already has a value in the context at that step (age = age + 1, or an override
+            // p = p reading the base value) and sets the other members of a cycle to 0: report those members.
+            const numericBase = new Set();
+            for (const [id, param] of Object.entries(this.project.parameters || {})) {
+                const v = param && typeof param === 'object' ? param.value : param;
+                if (typeof v === 'number') numericBase.add(id);
+            }
             const strategies = Object.values(this.project.strategies || {});
-            const cycles = new Map();
+            const found = new Map();
+            const collect = (exprs, valued) => {
+                for (const cycle of ExpressionParser.analyzeDependencies(exprs).cycles || []) {
+                    const unresolved = [...new Set(cycle)].filter(n => Object.hasOwn(exprs, n) && !valued.has(n));
+                    if (unresolved.length) found.set(cycle.join(' → '), { cycle, unresolved });
+                }
+            };
             for (const s of strategies.length ? strategies : [{}]) {
                 const overrides = (s && s.parameter_overrides) || {}, own = {}, theirs = {};
+                const valued = new Set(['cycle', 'time', 'age', ...numericBase]);
                 for (const [id, v] of Object.entries(paramExpressions)) if (!(id in overrides)) own[id] = v;
+                collect(own, valued);
+                for (const id of Object.keys(own)) valued.add(id);
                 for (const [id, v] of Object.entries(overrides)) {
-                    if (typeof v === 'string' && ExpressionParser.validate(v).valid) theirs[id] = v;
+                    if (typeof v === 'number') valued.add(id);
+                    else if (typeof v === 'string' && ExpressionParser.validate(v).valid) theirs[id] = v;
                 }
-                for (const set of [own, theirs]) {
-                    for (const c of ExpressionParser.analyzeDependencies(set).cycles || []) cycles.set(c.join(' → '), c);
-                }
+                collect(theirs, valued);
             }
-            // The engine seeds cycle, time and age into the context before any parameter and keeps a cyclic
-            // expression whose name already has a value there (age = age + 1 reads the built-in age), so only
-            // the other members of a cycle are unresolved (the engine sets those to 0). Report those.
-            const seeded = new Set(['cycle', 'time', 'age']);
-            for (const cycle of cycles.values()) {
-                const unresolved = [...new Set(cycle)].filter(n => !seeded.has(n));
-                if (!unresolved.length) continue;
+            for (const { cycle, unresolved } of found.values()) {
                 this.addIssue(
                     Severity.ERROR,
                     ValidationCodes.CIRCULAR_DEPENDENCY,
