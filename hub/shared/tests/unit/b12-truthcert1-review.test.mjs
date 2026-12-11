@@ -234,3 +234,33 @@ test('rows that cannot be used are listed, not dropped silently', () => {
   assert.deepEqual(bad.map(r => r.name), ['A']);
   assert.match(fn(A, 'getStudyData'), /r\.events_t>=0&&r\.events_c>=0/);
 });
+
+// Review of the fixes (lane ra).
+// R: f <- rma(measure="PFT", xi=c(1,3,0,2), ni=c(12,30,9,15)); transf.ipft.hm(c(f$b, f$ci.lb, f$ci.ub), targs=list(ni=ni))
+//    -> 0.0791769319 (0.0176001229, 0.1673962011); f$b etc. are on half the page's scale.
+test('Freeman-Tukey proportions are back-transformed as R does (harmonic-mean n)', () => {
+  const c = page(['pwIpft']);
+  c.pwPftN = 1 / ((1 / 12 + 1 / 30 + 1 / 9 + 1 / 15) / 4);
+  [[0.3309188099, 0.0791769319], [0.2120785374, 0.0176001229], [0.4497590824, 0.1673962011]]
+    .forEach(([half, p]) => near(c.pwBack('PFT', 2 * half), p, 1e-8));
+});
+test('the verdict GRADE does not rate risk of bias or indirectness without input', () => {
+  const c = page(['assessGRADE'], { TruthCertConfig: {} });
+  const g = c.assessGRADE({ k: 6, I2: 20, ci_lower: -1, ci_upper: -0.2, theta: -0.6, studies: BCG.slice(0, 6) }, {});
+  assert.equal(g.domains.riskOfBias.rating, 'Not assessed');
+  assert.equal(g.domains.indirectness.rating, 'Not assessed');
+  assert.match(g.certainty, /^At most /);
+});
+test('a year is read from names like "Smith 2001a"', () => {
+  const c = page(['pairwiseStudyYears'], {}, H);
+  assert.deepEqual([...c.pairwiseStudyYears([{ name: 'Smith 2001a' }, { name: 'Smith 2001b' }])], [2001, 2001]);
+  assert.match(src(A), /e\.match\(\/\(\?<!\\d\)\(19\|20\)\\d\{2\}\(\?!\\d\)\/g\)/);
+});
+test('E-value of the interval is 1 when it includes no effect (as R EValue)', () => {
+  const c = page(['eValueRR', 'eValueOR', 'eValueHR', 'eValueRD', 'eValueSMD', 'calculateEValue']);
+  assert.equal(c.calculateEValue(0.2, -0.1, 0.5, 'SMD').ci, 1);
+});
+test('meta-regression says which tau2 it uses and where the intercept is', () => {
+  assert.match(src(H), /Intercept \(at the mean \$\{covName\}\)/);
+  assert.match(src(H), /τ² by DerSimonian-Laird/);
+});

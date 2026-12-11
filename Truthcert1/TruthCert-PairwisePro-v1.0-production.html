@@ -2447,7 +2447,7 @@ function runCumulativeAnalysis() {
 function pairwiseStudyYears(studies) {
   const ys = studies.map(s => {
     if (null != s.year && "" !== s.year && isFinite(s.year)) return Number(s.year);
-    const m = String(s.name || "").match(/\b(19|20)\d{2}\b/g);
+    const m = String(s.name || "").match(/(?<!\d)(19|20)\d{2}(?!\d)/g);
     return m && 1 === m.length ? Number(m[0]) : NaN
   });
   return ys.length && ys.every(y => isFinite(y)) ? ys : null
@@ -3014,7 +3014,7 @@ window.runMetaRegression = function() {
           </thead>
           <tbody>
             <tr style="border-bottom: 1px solid var(--border-subtle);">
-              <td style="padding: var(--space-1);">Intercept</td>
+              <td style="padding: var(--space-1);">Intercept (at the mean ${covName})</td>
               <td style="text-align: right; padding: var(--space-1);">${intercept.toFixed(4)}</td>
               <td style="text-align: right; padding: var(--space-1);">${interceptSE.toFixed(4)}</td>
               <td style="text-align: right; padding: var(--space-1);">${zIntercept.toFixed(2)}</td>
@@ -3031,6 +3031,7 @@ window.runMetaRegression = function() {
         </table>
         <div style="margin-top: var(--space-2); padding: var(--space-2); background: var(--surface-hover); border-radius: var(--radius-sm);">
           <p style="font-size: var(--text-sm);"><strong>R²:</strong> ${(r2 * 100).toFixed(1)}% of heterogeneity explained</p>
+          <p style="font-size: var(--text-xs); color: var(--text-secondary);">τ² by DerSimonian-Laird (method of moments), not the estimator chosen for the main analysis. Wald z tests.</p>
           <p style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: var(--space-1);">
             ${pSlope < 0.05 ? `${covName} significantly moderates the effect (p < 0.05)` : `${covName} does not significantly moderate the effect`}
           </p>
