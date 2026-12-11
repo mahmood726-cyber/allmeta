@@ -98,3 +98,15 @@ test("profile-likelihood CI columns appear on the built-in example (HSLS, REML)"
   expect(prof.tau[1].ub.value).toBeCloseTo(2.5549, 3);
   expect(errors).toEqual([]);
 });
+
+test("with four outcomes the profile CIs wait for a button, so Run does not freeze the page", async ({ page }) => {
+  test.setTimeout(180000);
+  const errors = []; await open(page, errors);
+  await page.click("#ex-ishak");
+  await page.click("#btn-run");
+  await expect(page.locator("#result[data-profile='offered']")).toHaveCount(1);
+  await expect(page.locator("#tbl-outcomes td[data-k='tau-ci']").first()).toHaveText("not calculated");
+  await page.click("#btn-profile");
+  await expect(page.locator("#result[data-profile='done']")).toHaveCount(1, { timeout: 150000 });
+  expect(errors).toEqual([]);
+});
