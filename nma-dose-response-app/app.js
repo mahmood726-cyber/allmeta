@@ -9604,6 +9604,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (model === "fp") {
       return fitFracPoly(points, { freeBaseline: state.freeBaseline });
     }
+    // Emax and ED50 need 2 different doses above 0 (3 doses with a free baseline); with fewer, every ED50 fits
+    // equally well and the curve is arbitrary.
+    const levels = new Set(points.map(p => p.dose).filter(d => d > 0 || state.freeBaseline)).size;
+    if (points.some(p => p.dose > 0) && levels < (state.freeBaseline ? 3 : 2)) return null;
     return finalizeFit(points, fitEmax(points, { freeBaseline: state.freeBaseline }), "emax");
   }
 
@@ -17541,8 +17545,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const sumZ = zScores.reduce((a, b) => a + b, 0);
       const combinedZ = sumZ / Math.sqrt(this.n);
 
-      // Critical z for alpha
-      const zCrit = getCriticalZ(0.95); // Two-tailed 0.05
+      // One-tailed critical z, as metafor::fsn(type = "Rosenthal"): qnorm(1 - alpha), 1.645 for alpha = 0.05
+      const zCrit = alpha === 0.05 ? 1.6448536269514722 : getCriticalZ(1 - 2 * alpha);
 
       // Failsafe N: number of null studies to bring combined z below critical
       // (sumZ + 0*Nfs) / sqrt(n + Nfs) = zCrit
@@ -17550,7 +17554,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // sumZ² = zCrit² * (n + Nfs)
       // Nfs = sumZ²/zCrit² - n
 
-      const Nfs = Math.max(0, Math.pow(sumZ / zCrit, 2) - this.n);
+      // rounded up, as metafor
+      const Nfs = Math.max(0, Math.ceil(Math.pow(sumZ / zCrit, 2) - this.n));
 
       // Tolerance level (Rosenthal's 5k + 10 rule)
       const toleranceLevel = 5 * this.n + 10;
