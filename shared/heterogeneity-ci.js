@@ -55,10 +55,11 @@
 
   // Generalised Q at a given τ².
   function _genQ(studies, t2) {
-    var sw = 0, swy = 0, i;
-    for (i = 0; i < studies.length; i++) { var w = 1 / (_v(studies[i]) + t2); sw += w; swy += w * studies[i].est; }
+    // Q does not depend on the origin. Measured from the first estimate, identical estimates give exactly 0.
+    var origin = studies[0].est, sw = 0, swy = 0, i;
+    for (i = 0; i < studies.length; i++) { var w = 1 / (_v(studies[i]) + t2); sw += w; swy += w * (studies[i].est - origin); }
     var mu = swy / sw, Q = 0;
-    for (i = 0; i < studies.length; i++) { var w2 = 1 / (_v(studies[i]) + t2); Q += w2 * (studies[i].est - mu) * (studies[i].est - mu); }
+    for (i = 0; i < studies.length; i++) { var w2 = 1 / (_v(studies[i]) + t2); var d = (studies[i].est - origin) - mu; Q += w2 * d * d; }
     return Q;
   }
 
@@ -77,7 +78,9 @@
     function solve(target) {
       if (Q0 <= target) return 0;
       var lo = 0, hi = 1, guard = 0;
-      while (_genQ(studies, hi) > target && guard++ < 200) { hi *= 2; if (hi > 1e9) break; }
+      while (_genQ(studies, hi) > target && guard++ < 200) hi *= 2;
+      // A search endpoint is a confidence bound only after the target is bracketed.
+      if (!(_genQ(studies, hi) <= target)) throw new RangeError("Q-profile search could not bracket the confidence bound");
       for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2; if (_genQ(studies, m) > target) lo = m; else hi = m; }
       return (lo + hi) / 2;
     }

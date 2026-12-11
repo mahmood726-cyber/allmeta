@@ -593,16 +593,27 @@
    * (e.g. /forest-plot/ → /webr-validator/). Apps at deeper paths should
    * pass an explicit `webrPath` arg.
    *
-   *   MaStudies.openInWebR();                          // push current bus + open
+   * Omitted studies use the saved bus. Explicit empty or failed current
+   * studies refuse navigation instead of falling back to saved data.
+   *
+   *   MaStudies.openInWebR();                          // open current bus
    *   MaStudies.openInWebR(studies);                   // push these studies + open
    *   MaStudies.openInWebR({ studies, webrPath: ... });
    */
   function openInWebR(arg, opts) {
     opts = (opts && typeof opts === "object") ? opts
          : (arg && typeof arg === "object" && !Array.isArray(arg) ? arg : {});
-    var studies = Array.isArray(arg) ? arg : (opts.studies || null);
-    if (Array.isArray(studies) && studies.length > 0) {
-      write(studies);
+    var hasStudies = Array.isArray(arg) || Object.prototype.hasOwnProperty.call(opts, "studies");
+    var studies = Array.isArray(arg) ? arg : opts.studies;
+    if (hasStudies) {
+      if (!Array.isArray(studies) || !studies.length) {
+        if (typeof global.alert === "function") global.alert("No valid current studies to open in WebR. Check your input first.");
+        return false;
+      }
+      if (!write(studies)) {
+        if (typeof global.alert === "function") global.alert("Could not save current studies to the shared bus. WebR was not opened.");
+        return false;
+      }
     }
     // sanity: if there's nothing on the bus, refuse — opening webr with
     // no studies just shows an empty form, confusing the user.
@@ -611,9 +622,28 @@
       return false;
     }
     var path = opts.webrPath || "../webr-validator/?fromBus=1";
+    // Tell the validator which app sent the studies (so it can say whether its
+    // inverse-variance re-fit is that app's model) and, when the app passes them,
+    // which estimator and test its headline used (so R fits the same model).
+    path += validatorQuery(path, opts);
     if (typeof global.open !== "function") return false;
     var w = global.open(path, "_blank", "noopener,noreferrer");
     return !!w;
+  }
+
+  function validatorQuery(path, opts) {
+    var q = [], from = opts && opts.from;
+    if (!from) {
+      try {
+        var segs = String((global.location && global.location.pathname) || "").split("/").filter(Boolean);
+        if (segs.length && /\.html?$/i.test(segs[segs.length - 1])) segs.pop();
+        from = segs.length ? segs[segs.length - 1] : "";
+      } catch (_) { from = ""; }
+    }
+    if (from && !/[?&]from=/.test(path)) q.push("from=" + encodeURIComponent(from));
+    if (opts && opts.method && !/[?&]method=/.test(path)) q.push("method=" + encodeURIComponent(opts.method));
+    if (opts && opts.test && !/[?&]test=/.test(path)) q.push("test=" + encodeURIComponent(opts.test));
+    return q.length ? (path.indexOf("?") >= 0 ? "&" : "?") + q.join("&") : "";
   }
 
   /**
@@ -626,11 +656,19 @@
     var el = typeof opts.btn === "string" ? document.querySelector(opts.btn) : opts.btn;
     if (!el) return false;
     el.addEventListener("click", function () {
-      var studies = null;
+      var request = { webrPath: opts.webrPath };
       if (typeof opts.getStudies === "function") {
-        try { studies = opts.getStudies(); } catch (_) { studies = null; }
+        try { request.studies = opts.getStudies(); } catch (_) { request.studies = null; }
       }
-      openInWebR(studies, { webrPath: opts.webrPath });
+      // The estimator/test the app's headline uses (value or function), so the
+      // validator fits the same model instead of its own PM/z default. These used
+      // to be dropped here, so callers could not pass them at all.
+      ["method", "test", "from"].forEach(function (k) {
+        var v = opts[k];
+        if (typeof v === "function") { try { v = v(); } catch (_) { v = null; } }
+        if (v) request[k] = String(v);
+      });
+      openInWebR(request);
     });
     return true;
   }

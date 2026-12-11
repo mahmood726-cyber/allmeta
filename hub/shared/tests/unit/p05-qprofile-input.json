@@ -1,12 +1,13 @@
-[
-  {"id":"tied_zero","text":"A, 0, 1\nB, 0, 1\nC, 0, 1","alpha":0.05,"empty":true},
-  {"id":"boundary","text":"A, -0.1, 1\nB, 0, 1\nC, 0.1, 1","alpha":0.05,"empty":true},
-  {"id":"nonempty_tau2_zero","text":"A, -0.5, 1\nB, 0, 1\nC, 0.5, 1","alpha":0.05,"empty":false},
-  {"id":"heterogeneous","text":"A, 0.1, 0.2\nB, 0.3, 0.25\nC, 0.5, 0.18\nD, 0.2, 0.3\nE, 0.9, 0.22\nF, 0.4, 0.28\nG, 1.1, 0.35\nH, 0.05, 0.15","alpha":0.05,"empty":false},
-  {"id":"alpha90","text":"A, -0.2, 1\nB, 0, 1\nC, 0.2, 1","alpha":0.1,"empty":true},
-  {"id":"alpha95","text":"A, -0.2, 1\nB, 0, 1\nC, 0.2, 1","alpha":0.05,"empty":false},
-  {"id":"dat.axfors2021#1","corpus":true,"alpha":0.05,"empty":true},
-  {"id":"dat.axfors2021#2","corpus":true,"alpha":0.05,"empty":true},
-  {"id":"dat.nissen2007#1","corpus":true,"alpha":0.05,"empty":true},
-  {"id":"dat.nissen2007#2","corpus":true,"alpha":0.05,"empty":true}
-]
+{
+  "ceiling": { "yi": [-1000, 1000], "vi": [1, 1] },
+  "ordinary": { "yi": [-1, 1], "vi": [1, 1] },
+  "heterogeneous": {
+    "yi": [0.8, 0.2, 0.95, -0.1, 0.55, 0.7, 0.05, 0.4],
+    "vi": [0.02, 0.03, 0.015, 0.04, 0.025, 0.02, 0.05, 0.03]
+  },
+  "homogeneous": {
+    "yi": [0.2, -0.1, 0.15, 0.05, -0.02],
+    "vi": [0.04, 0.03, 0.025, 0.02, 0.015]
+  },
+  "identical": { "yi": [0.2, 0.2, 0.2], "vi": [1, 1, 1] }
+}

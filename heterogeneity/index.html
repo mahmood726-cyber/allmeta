@@ -116,7 +116,9 @@
         <legend>Data</legend>
         <label>
           <span class="lbl">CSV: <code>label, estimate, SE</code></span>
-          <textarea id="f-data" spellcheck="false" aria-label="Studies" aria-describedby="warn-banner"></textarea></label>
+          <textarea id="f-data" spellcheck="false" aria-label="Studies" aria-describedby="input-scale-help warn-banner"></textarea>
+          <span id="input-scale-help" class="hint">For ratio measures, enter natural-log effects: <code>log(RR)</code>, <code>log(OR)</code> or <code>log(HR)</code>, with the SE of that log effect. Pooled estimates and intervals remain on the analysis scale.</span>
+        </label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.5rem">Run analysis</button>
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
@@ -295,7 +297,7 @@
       const fixed=weightedSums(studies,0);
       const typical=df>0 ? df/(fixed.sw-fixed.sw2/fixed.sw) : NaN;
       const I2Model=df>0 && tau2>0 ? 100*tau2/(tau2+typical) : 0;
-      const pQ = df > 0 ? 1 - chiSqCDF(Q0, df) : NaN;
+      const pQ = df > 0 ? chiSqSF(Q0, df) : NaN; // upper tail computed directly: 1-CDF cancels to 0 for large Q
       // V6-04: HKSJ small-sample correction (Hartung-Knapp-Sidik-Jonkman) on
       // the RE pooled estimate. q-statistic with floor at 1 to avoid CI
       // narrowing when Q < df (per Cochrane Handbook §10.10.4 + advanced-stats.md).
@@ -370,12 +372,24 @@
       if (x < 0 || s <= 0) return NaN;
       if (x === 0) return 0;
       if (x < s+1) {
+        // Run the series to convergence: the term ratio x/(s+n) is close to 1 when x is
+        // close to s, so a fixed 200-term cap truncated it for large df (df=10000 near the
+        // branch switch: 0.49511 vs R's 0.49248). It needs O(sqrt(s)) terms; the cap is a
+        // safety net far above that, never the stopping rule for any x < s+1.
         let sum=1/s, term=sum;
-        for (let n=1;n<200;n++) { term *= x/(s+n); sum += term; if (Math.abs(term) < Math.abs(sum)*1e-12) break; }
+        const maxTerms = 1000 + Math.ceil(50*Math.sqrt(s));
+        for (let n=1;n<maxTerms;n++) { term *= x/(s+n); sum += term; if (term < sum*1e-16) break; }
         return sum * Math.exp(-x + s*Math.log(x) - lnGamma(s));
       } else {
-        // continued fraction
-        const MAXIT=200, FPMIN=1e-30, EPS=1e-12;
+        return 1 - upperIncGammaCF(s,x);
+      }
+    }
+    function upperIncGammaCF(s,x) {
+      // Q(s,x) = 1 - P(s,x) by continued fraction (accurate in relative terms for x >= s+1)
+      {
+        // Iterate to convergence (needs O(sqrt(s)) steps near x = s+1, so a fixed 200 cap
+        // also truncated large df); the cap is only a safety net.
+        const MAXIT=1000 + Math.ceil(50*Math.sqrt(s)), FPMIN=1e-300, EPS=1e-15;
         let b = x+1-s, c=1/FPMIN, d=1/b, h=d;
         for (let i=1;i<=MAXIT;i++) {
           const an = -i*(i-s);
@@ -385,12 +399,18 @@
           d = 1/d; const del = d*c; h *= del;
           if (Math.abs(del-1) < EPS) break;
         }
-        return 1 - Math.exp(-x + s*Math.log(x) - lnGamma(s)) * h;
+        return Math.exp(-x + s*Math.log(x) - lnGamma(s)) * h;
       }
     }
     function chiSqCDF(x,df) {
       if (x<=0) return 0;
       return lowerIncGamma(df/2, x/2);
+    }
+    function chiSqSF(x,df) {
+      // Upper tail P(X > x) without the 1-CDF subtraction, so far-tail p-values keep relative precision.
+      if (x<=0) return 1;
+      const s=df/2, y=x/2;
+      return y < s+1 ? 1 - lowerIncGamma(s,y) : upperIncGammaCF(s,y);
     }
     // Q-profile confidence interval for τ² and I² (Viechtbauer 2007; the method
     // metafor::confint.rma.uni uses, and what advanced-stats.md prescribes for small k)
@@ -796,6 +816,16 @@
       addWarning("Could not save current studies to shared bus.");
       return false;
     }
+    // What the WebR validator needs to re-fit THIS page's analysis: the studies now on
+    // screen and the τ² estimator actually used (DL below k=10 falls back to PM), with
+    // test z (the "RE pooled (z)" row). Without these every hand-off fitted PM/z, and
+    // "Verify in R" used whatever an earlier session had left on the shared bus.
+    const VALIDATOR_METHOD = {pm:"PM",reml:"REML",ml:"ML",eb:"EB",sj:"SJ",he:"HE",hs:"HS",dl:"DL"};
+    window.__almHetValidatorModel = function () {
+      render();
+      return _lastInfo ? { method: VALIDATOR_METHOD[_lastInfo.estimator] || "PM", test: "z" } : null;
+    };
+    window.__almHetCurrentStudies = function () { render(); return _lastInfo ? _lastStudies.slice() : []; };
     // Push the HKSJ random-effects pooled estimate to GRADE SoF via ma-pooled-v1.
     // Carries the displayed point + HKSJ CI verbatim; the export-scale selector
     // back-transforms log effects (ratio) so the consumer never has to re-pool.
@@ -857,7 +887,10 @@
       }
       document.getElementById("btn-push-grade").addEventListener("click", onPushPooledToGrade);
       document.getElementById("btn-validate-webr").addEventListener("click", function () {
-        if (onBusSave()) window.open("../webr-validator/index.html?fromBus=1", "_blank");
+        if (!onBusSave()) return;
+        const vm = window.__almHetValidatorModel();
+        window.open("../webr-validator/index.html?fromBus=1&from=heterogeneity" +
+          (vm ? "&method=" + encodeURIComponent(vm.method) + "&test=" + encodeURIComponent(vm.test) : ""), "_blank");
       });
       document.getElementById("btn-import").addEventListener("click", function(){ document.getElementById("file-import").click(); });
       document.getElementById("file-import").addEventListener("change", function(e){
@@ -898,6 +931,9 @@
         const lines=rows.map(function(r,i) {
           if (!r || typeof r!=='object' || r.study==null || !String(r.study).trim() || /[\r\n\t]/.test(String(r.study)))
             throw new Error('CSV row '+(i+1)+': a single-line study label is required');
+          // The native parser ignores trimmed lines starting with # as comments.
+          if (String(r.study).trim().startsWith('#'))
+            throw new Error('CSV row '+(i+1)+': study label cannot begin with # (native comment marker); rename the label and retry');
           const yi=number(r.yi),vi=number(r.vi);
           if (!Number.isFinite(yi) || !Number.isFinite(vi) || vi<=0 || !Number.isFinite(1/vi) || !Number.isFinite(yi/vi))
             throw new Error('CSV row '+(i+1)+': finite yi and positive, representable vi are required');
@@ -913,7 +949,14 @@
     window.__almResults = function () {
       var info = window._almLastFE ? window._almLastFE() : null;
       var studies = window._almLastStudies ? window._almLastStudies() : [];
+      var build = window.AlmBuildInfo || {};
       var out = { _schema: 'heterogeneity-results-v1', k: studies.length,
+        producedBy: {
+          app: String(build.app || 'allmeta'),
+          version: String(build.version || 'unknown'),
+          sha: String(build.sha || 'unknown'),
+          builtAt: String(build.builtAt || '')
+        },
         I2_definition:'Q-based; retained for backwards compatibility',
         I2_model_definition:'100*tau2/(tau2+v_typical)',
         I2_ci_definition:'Model-based I2 obtained by transforming Q-profile tau2 limits',
@@ -940,6 +983,9 @@
         out.tau2_dl = info.tauEstimates.dl;
         out.pi_lb = info.pi.lo;
         out.pi_ub = info.pi.hi;
+        // Preserve fitted diagnostics without the plot's presentation-only annotations.
+        out.loo = info.loo.map(function(row){return Object.assign({},row);});
+        out.baujat = info.baujat.map(function(point){return {label:point.label,x:point.x,y:point.y};});
       }
       if (studies.length >= 2 && window.__almQProfileCI) {
         var qp = window.__almQProfileCI(studies);
@@ -948,8 +994,7 @@
           out.tau2_ci_ub = qp.tau2Hi;
           out.I2_ci_lb = qp.I2Lo;
           out.I2_ci_ub = qp.I2Hi;
-          out.qprofile_empty = qp.empty;
-          out.qprofile_status = qp.empty ? 'Empty confidence set: Q(0) is below the lower chi-square quantile; zero limits are boundary placeholders, not a zero-width interval.' : 'Nonempty confidence set';
+          if (qp.empty) out.qprofile_status = 'Empty confidence set: Q(0) is below the lower chi-square quantile; zero limits are boundary placeholders, not a zero-width interval.';
         }
       }
       return out;
@@ -1046,7 +1091,11 @@
   }
   ready(function () {
     if (!window.MaStudies || typeof MaStudies.attachVerifyInRButton !== "function") return;
-    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r" });
+    // Hand the validator the studies and estimator on screen, never the saved bus.
+    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r",
+      getStudies: function () { return window.__almHetCurrentStudies ? window.__almHetCurrentStudies() : []; },
+      method: function () { const vm = window.__almHetValidatorModel && window.__almHetValidatorModel(); return vm && vm.method; },
+      test: "z" });
   });
 })();
 </script>
@@ -1062,6 +1111,10 @@
       AlmFlow.attachContinueBar({
         container: "#alm-flow-mount",
         suggestions: ["forest-plot", "cumulative-subgroup", "gosh", "meta-regression", "bma-tau-priors", "webr-validator"],
+        // Push the studies on screen (not an earlier session's bus) and, for the
+        // validator, the estimator this page used.
+        getStudies: function () { return window.__almHetCurrentStudies ? window.__almHetCurrentStudies() : []; },
+        getValidatorModel: function () { return window.__almHetValidatorModel && window.__almHetValidatorModel(); },
       });
     }
   });
