@@ -353,7 +353,8 @@ Trial 8, 1, 210, 3, 215</textarea>
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'rare-events-glmm' });
+      // Default fields minus opt-in panels marked data-alm-noautosave: the saved draft stays what it was.
+      AlmAutosave.install({ appKey: 'rare-events-glmm', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]', 'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();

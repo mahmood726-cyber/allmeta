@@ -438,7 +438,7 @@
   api.parseStudies = parseStudies;
   function mount() {
     const doc = root.document, section = doc.createElement('section');
-    section.className = 'panel'; section.id = 'umrs-panel'; section.setAttribute('aria-label', 'UM.RS in-browser fit');
+    section.className = 'panel'; section.id = 'umrs-panel'; section.setAttribute('data-alm-noautosave', ''); section.setAttribute('aria-label', 'UM.RS in-browser fit');
     const details = doc.createElement('details'); section.appendChild(details);
     const el = (tag, text, parent) => { const e = doc.createElement(tag); if (text) e.textContent = text; (parent || details).appendChild(e); return e; };
     el('summary', 'UM.RS: random study effects, fitted in the browser');
