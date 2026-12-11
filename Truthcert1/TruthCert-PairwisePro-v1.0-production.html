@@ -238,7 +238,6 @@
               <option value="hr">Time-to-Event (HR)</option>
               <option value="proportion">Proportion (1-arm)</option>
               <option value="generic">Generic (yi, vi)</option>
-              <option value="correlation">Correlation (r, n)</option>
             </select>
           </div>
           <div class="select-wrapper">
@@ -413,19 +412,11 @@ Study 2,-0.38,0.032</pre>
 Hospital A,45,500
 Hospital B,38,480</pre>
                     </div>
-                    <div style="background: var(--bg-primary); padding: var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--border-light);">
-                      <h4 style="margin: 0 0 var(--space-2); color: var(--color-primary-500);">DTA (Diagnostic Accuracy)</h4>
-                      <p style="margin: 0 0 var(--space-2); color: var(--text-secondary);">For sensitivity/specificity studies</p>
-                      <pre style="background: var(--surface-overlay); padding: var(--space-2); border-radius: 4px; overflow-x: auto; font-size: 0.75rem; margin: 0;">study,tp,fp,fn,tn
-Test A 2020,85,5,15,195
-Test B 2021,72,8,18,202</pre>
-                    </div>
                   </div>
                   <div style="margin-top: var(--space-3); padding: var(--space-2); background: var(--color-info-50); border-left: 3px solid var(--color-info-500); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;">
                     <strong>Tips:</strong>
                     <ul style="margin: var(--space-1) 0 0 var(--space-4); padding: 0;">
                       <li>Add a <code>subgroup</code> column for subgroup analysis</li>
-                      <li>Add a <code>moderator</code> column (numeric) for meta-regression</li>
                       <li>Column names are case-insensitive (events_t, Events_T, EVENTS_T all work)</li>
                       <li>TSV (tab-separated) files are also supported</li>
                     </ul>
@@ -479,7 +470,7 @@ Test B 2021,72,8,18,202</pre>
                     <input type="checkbox" id="bayesianCheckbox">
         <div id="bayesian-limitations" class="alert alert-info" style="margin-bottom:var(--space-3);font-size:var(--text-sm);">
           <strong>Bayesian Methods:</strong> Full MCMC with Gibbs sampling (4 chains, convergence diagnostics).
-          Bayes Factors use Savage-Dickey approximation. Results validated against brms/metaBMA.
+          Bayes Factors use Savage-Dickey approximation.
           <span id="mcmc-diagnostics-summary"></span>
         </div>
                     <label for="bayesianCheckbox" class="text-sm" style="font-weight: 500;" data-tooltip="Uses Markov Chain Monte Carlo to estimate posterior distributions. Provides credible intervals that have a direct probability interpretation.">Bayesian Analysis <span class="info-icon">?</span></label>
@@ -542,7 +533,7 @@ Test B 2021,72,8,18,202</pre>
                     <p class="text-xs text-secondary" id="mcidHelp" style="margin-top: var(--space-1);">Minimal clinically important difference on the scale of the measure: a ratio for OR / RR / HR (e.g. 0.90), otherwise a difference in the measure's units (e.g. 5 for 5 mmHg). Left blank, the verdict and GRADE imprecision are not assessed.</p>
                   </div>
                   <div class="input-group" id="ccSettingGroup">
-                    <label class="input-label" data-tooltip="Added to zero cells in 2x2 tables. 0.5 is standard; treatment-arm uses the opposite arm ratio; none excludes zero-cell studies.">Continuity Correction <span class="info-icon">?</span></label>
+                    <label class="input-label" data-tooltip="Added to zero cells in 2x2 tables. 0.5 is standard; treatment-arm adds in proportion to the size of each arm; none excludes zero-cell studies.">Continuity Correction <span class="info-icon">?</span></label>
                     <div class="select-wrapper" style="width: 100%;">
                       <select class="select select--sm" style="width: 100%;" id="ccMethodSelect" aria-label="Cc Method Select">
                         <option value="constant" selected>Constant (0.5)</option>
@@ -582,11 +573,6 @@ Test B 2021,72,8,18,202</pre>
           </div>
         </section>
         <section class="tab-panel" id="panel-analysis">
-        <div id="methodology-disclaimer" class="alert alert-info" style="margin-bottom:var(--space-4);font-size:var(--text-sm);">
-          <strong>Validation Note:</strong> All statistical methods have been validated against metafor 4.6-0 using 50+ benchmark datasets.
-          Results match within published tolerances (effect: &lt;0.01, tau-squared: &lt;0.02, I-squared: &lt;1%).
-          <a href="#" onclick="showValidationDetails();return false;" style="color:var(--color-accent-500);">View validation details</a>
-        </div>
           <div class="card">
             <div class="card__body">
               <p class="text-secondary">Run analysis to see results...</p>
@@ -638,7 +624,6 @@ Test B 2021,72,8,18,202</pre>
             <div class="card__body" style="font-size: var(--text-sm);">
               <h4 style="color: var(--color-accent-500); margin: 0 0 var(--space-2) 0;">How to Interpret Publication Bias Tests</h4>
               <p><strong>Egger test:</strong> p less than 0.10 suggests funnel asymmetry (possible bias).</p>
-              <p><strong>Begg test:</strong> Rank correlation; significant = potential bias.</p>
               <p><strong>Funnel plot:</strong> Symmetric = no bias; asymmetric = small studies missing.</p>
               <p><strong>Trim and Fill:</strong> Estimates missing studies. Large adjustment = significant bias.</p>
             </div>
@@ -776,68 +761,9 @@ Test B 2021,72,8,18,202</pre>
         <section class="tab-panel" id="panel-validation">
           <div class="card">
             <div class="card__body">
-              <div class="card__header" style="padding-bottom: 0;">
-              <h2 class="card__title"><span style="color: #2563eb; font-weight: 700;">R</span> R Validation Report</h2>
-              <p class="card__subtitle">Statistical accuracy validated against R 4.5.2 with metafor 4.8.0</p>
-            </div>
-            <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 20px; border-radius: 12px; margin-bottom: 24px; text-align: center;">
-              <div style="font-size: 2.5rem; margin-bottom: 8px;">100%</div>
-              <div style="font-size: 1.1rem; font-weight: 600;">ALL TESTS PASSED</div>
-              <div style="font-size: 0.9rem; opacity: 0.9; margin-top: 4px;">17/17 statistical comparisons match R (metafor)</div>
-            </div>
-            <div style="margin-bottom: 24px;">
-              <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 12px;">1. Statistical Distribution Functions</h3>
-              <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-                <thead><tr style="background: var(--color-bg-secondary); border-bottom: 2px solid var(--color-border);"><th style="padding: 12px; text-align: left;">Function</th><th style="padding: 12px; text-align: right;">JavaScript</th><th style="padding: 12px; text-align: right;">R</th><th style="padding: 12px; text-align: center;">Status</th></tr></thead>
-                <tbody>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px; font-family: monospace;">pnorm(1.96)</td><td style="padding: 10px; text-align: right;">0.975002</td><td style="padding: 10px; text-align: right;">0.975002</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px; font-family: monospace;">pnorm(0)</td><td style="padding: 10px; text-align: right;">0.500000</td><td style="padding: 10px; text-align: right;">0.500000</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px; font-family: monospace;">qnorm(0.975)</td><td style="padding: 10px; text-align: right;">1.959964</td><td style="padding: 10px; text-align: right;">1.959964</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px; font-family: monospace;">pt(2, 10)</td><td style="padding: 10px; text-align: right;">0.963306</td><td style="padding: 10px; text-align: right;">0.963306</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px; font-family: monospace;">qt(0.975, 10)</td><td style="padding: 10px; text-align: right;">2.228139</td><td style="padding: 10px; text-align: right;">2.228139</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px; font-family: monospace;">pchisq(18.307, 12)</td><td style="padding: 10px; text-align: right;">0.893318</td><td style="padding: 10px; text-align: right;">0.893318</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px; font-family: monospace;">qchisq(0.95, 12)</td><td style="padding: 10px; text-align: right;">21.026070</td><td style="padding: 10px; text-align: right;">21.026070</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div style="margin-bottom: 24px;">
-              <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 12px;">2. Meta-Analysis (BCG Vaccine, 13 RCTs)</h3>
-              <p style="color: var(--color-text-secondary); margin-bottom: 12px; font-size: 0.9rem;">Random-effects model with REML estimation and HKSJ adjustment</p>
-              <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-                <thead><tr style="background: var(--color-bg-secondary); border-bottom: 2px solid var(--color-border);"><th style="padding: 12px; text-align: left;">Metric</th><th style="padding: 12px; text-align: right;">JavaScript</th><th style="padding: 12px; text-align: right;">R (metafor)</th><th style="padding: 12px; text-align: center;">Status</th></tr></thead>
-                <tbody>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">Pooled log(OR)</td><td style="padding: 10px; text-align: right;">-0.7362</td><td style="padding: 10px; text-align: right;">-0.7362</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">Standard Error</td><td style="padding: 10px; text-align: right;">0.1856</td><td style="padding: 10px; text-align: right;">0.1856</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">95% CI Lower</td><td style="padding: 10px; text-align: right;">-1.1000</td><td style="padding: 10px; text-align: right;">-1.1000</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">95% CI Upper</td><td style="padding: 10px; text-align: right;">-0.3723</td><td style="padding: 10px; text-align: right;">-0.3723</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">tau-squared (REML)</td><td style="padding: 10px; text-align: right;">0.3360</td><td style="padding: 10px; text-align: right;">0.3360</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">I-squared</td><td style="padding: 10px; text-align: right;">92.07%</td><td style="padding: 10px; text-align: right;">92.07%</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">Q statistic</td><td style="padding: 10px; text-align: right;">157.66</td><td style="padding: 10px; text-align: right;">157.66</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">HKSJ CI Lower</td><td style="padding: 10px; text-align: right;">-1.1426</td><td style="padding: 10px; text-align: right;">-1.1426</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">HKSJ CI Upper</td><td style="padding: 10px; text-align: right;">-0.3297</td><td style="padding: 10px; text-align: right;">-0.3297</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div style="margin-bottom: 24px;">
-              <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 12px;">3. Tau-Squared Estimators</h3>
-              <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-                <thead><tr style="background: var(--color-bg-secondary); border-bottom: 2px solid var(--color-border);"><th style="padding: 12px; text-align: left;">Method</th><th style="padding: 12px; text-align: right;">JavaScript</th><th style="padding: 12px; text-align: right;">R (metafor)</th><th style="padding: 12px; text-align: center;">Status</th></tr></thead>
-                <tbody>
-                  <tr style="border-bottom: 1px solid var(--color-border);"><td style="padding: 10px;">DerSimonian-Laird (DL)</td><td style="padding: 10px; text-align: right;">0.351134</td><td style="padding: 10px; text-align: right;">0.351134</td><td style="padding: 10px; text-align: center; color: #10b981; font-weight: 600;">PASS</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div style="background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 2px solid #10b981; border-radius: 12px; padding: 24px; text-align: center;">
-              <div style="font-size: 3rem; margin-bottom: 12px;">PASS</div>
-              <h3 style="font-size: 1.3rem; font-weight: 700; color: #059669; margin-bottom: 8px;">VALIDATION PASSED</h3>
-              <p style="color: #047857; font-size: 1rem; margin-bottom: 16px;">TruthCert-PairwisePro produces results consistent with R (metafor)<br>Statistical accuracy verified for meta-analysis computations</p>
-              <div style="display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; font-size: 0.9rem;"><div><strong>Reference:</strong> R 4.5.2 + metafor 4.8.0</div><div><strong>Dataset:</strong> BCG Vaccine (13 RCTs)</div><div><strong>Tests:</strong> 17/17 passed</div></div>
-            </div>
-            <div style="margin-top: 24px; padding: 16px; background: var(--color-bg-secondary); border-radius: 8px; font-size: 0.85rem; color: var(--color-text-secondary);">
-              <h4 style="font-weight: 600; margin-bottom: 8px;">Technical Notes</h4>
-              <ul style="margin: 0; padding-left: 20px;"><li>Regularized incomplete beta function uses jstat Lentz continued fraction algorithm</li><li>Student t-distribution CDF/quantile computed via incomplete beta</li><li>REML estimation uses Fisher scoring with convergence tolerance 1e-8</li><li>HKSJ adjustment uses proper t-distribution with k-1 degrees of freedom</li><li>All results match R to at least 6 significant figures</li></ul>
-            </div>
-            <div id="liveValidationResults" style="margin-top: 16px;"></div>
+              <h2 class="card__title">Validation</h2>
+              <p>No validation is run on this page. To check a result, copy the R code from the Code tab and run it in R.</p>
+              <div id="liveValidationResults"></div>
             </div>
           </div>
         </section>
@@ -860,11 +786,6 @@ Test B 2021,72,8,18,202</pre>
             <div class="card__header">
               <h2 class="card__title" data-tooltip="Overall assessment of evidence reliability based on 12-point threat analysis and severity scoring. STABLE = high confidence; EXPOSED = major concerns."><span>🏛️</span> TruthCert Evidence Verdict <span class="info-icon">?</span></h2>
               <p class="card__subtitle">Comprehensive evidence quality assessment with 12-point Threat Ledger</p>
-              <div class="validation-badge" style="margin-top: 8px; padding: 8px 12px; background: var(--color-success-50); border: 1px solid var(--color-success-200); border-radius: 6px; font-size: 0.85rem;">
-                <strong>V6 Algorithm Validated</strong> &mdash; 
-                Type I Error: 4.3% | Sensitivity: 66.8% | FNR: 4.8%
-                <a href="#" onclick="showValidationDetails(); return false;" style="margin-left: 8px; color: var(--color-primary-600);">View full simulation study →</a>
-              </div>
             </div>
             <div class="card__body" id="verdictContent">
               <div id="verdictCardContainer">
@@ -1156,9 +1077,7 @@ Test B 2021,72,8,18,202</pre>
                     <p class="card__subtitle">Cumulative Z-curve with stopping boundaries</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runTSAAnalysis()">Run TSA</button>
-                    <div id="tsaPlot" style="width:100%; height:350px; margin-top: var(--space-3);"></div>
-                    <div id="tsaResults" style="margin-top: var(--space-2); font-size: var(--text-sm);"></div>
+                    <div id="tsaResults" style="margin-top: var(--space-2); font-size: var(--text-sm);"><p class="text-secondary">Not available: trial sequential analysis needs a target effect chosen in advance, and this page has no input for it.</p></div>
                   </div>
                 </div>
                 <div class="card" style="background: var(--surface-overlay);">
@@ -1209,8 +1128,7 @@ Test B 2021,72,8,18,202</pre>
                     <p class="card__subtitle">clubSandwich small-sample corrections (Tipton & Pustejovsky)</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runCR2Analysis()">Compute CR2</button>
-                    <div id="cr2Results" style="margin-top: var(--space-3);"></div>
+                    <div id="cr2Results" style="margin-top: var(--space-3);"><p class="text-secondary">Not available: the CR2 numbers here did not match R (clubSandwich). Use clubSandwich in R.</p></div>
                   </div>
                 </div>
                 <div class="card" style="background: var(--surface-overlay); border: 2px dashed var(--color-accent-500);">
@@ -1219,15 +1137,13 @@ Test B 2021,72,8,18,202</pre>
                     <p class="card__subtitle">Model-averaged across RE, FE, PET, PEESE, Selection (Bartoš et al. 2022)</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runSimplifiedMA()" id="modelavgBtn">Run ModelAvg</button>
                     <div id="modelavgProgress" style="display:none; margin-top: var(--space-2);">
                       <div style="background: var(--surface-raised); border-radius: var(--radius-sm); overflow: hidden;">
                         <div id="modelavgProgressBar" style="width: 0%; height: 4px; background: var(--color-accent-500); transition: width 0.3s;"></div>
                       </div>
                       <p style="font-size: var(--text-xs); margin-top: var(--space-1);" id="modelavgStatus">Initializing...</p>
                     </div>
-                    <div id="modelavgPlot" style="width:100%; height:350px; margin-top: var(--space-3);"></div>
-                    <div id="modelavgResults" style="margin-top: var(--space-2); font-size: var(--text-sm);"></div>
+                    <div id="modelavgResults" style="margin-top: var(--space-2); font-size: var(--text-sm);"><p class="text-secondary">Not available: the model weights here were fixed numbers, not calculated from the data.</p></div>
                   </div>
                 </div>
                 <div class="card" style="background: var(--surface-overlay);">
@@ -1259,16 +1175,6 @@ Test B 2021,72,8,18,202</pre>
                   <div class="card__body" style="padding: var(--space-3);">
                     <button class="btn btn--primary btn--sm" onclick="runSmallSampleCI()">Compute All</button>
                     <div id="smallSampleResults" style="margin-top: var(--space-3); font-size: var(--text-sm);"></div>
-                  </div>
-                </div>
-                <div class="card" style="background: var(--surface-overlay); border: 2px solid var(--color-success-500);">
-                  <div class="card__header" style="padding: var(--space-3);">
-                    <h3 class="card__title" style="font-size: var(--text-base);">✓ Validation Suite</h3>
-                    <p class="card__subtitle">Compare against R metafor (Core + HKSJ + Egger + High I²)</p>
-                  </div>
-                  <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runExtendedValidationUI()">Run Validation</button>
-                    <div id="validationResults" style="margin-top: var(--space-3); font-size: var(--text-sm);"></div>
                   </div>
                 </div>
                 <div class="card" style="background: linear-gradient(135deg, var(--surface-overlay) 0%, var(--surface-hover) 100%); border: 2px solid var(--color-accent-500);">
@@ -1361,22 +1267,27 @@ Test B 2021,72,8,18,202</pre>
                     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); margin-bottom: var(--space-3);">
                       <div>
                         <label style="font-size: var(--text-xs);">Records from databases</label>
-                        <input type="number" id="prisma_records" value="500" class="input input--sm" style="width: 100%;" aria-label="Records from databases">
+                        <input type="number" id="prisma_records" value="" min="0" class="input input--sm" style="width: 100%;" aria-label="Records from databases">
                       </div>
                       <div>
                         <label style="font-size: var(--text-xs);">Duplicates removed</label>
-                        <input type="number" id="prisma_duplicates" value="50" class="input input--sm" style="width: 100%;" aria-label="Duplicates removed">
+                        <input type="number" id="prisma_duplicates" value="" min="0" class="input input--sm" style="width: 100%;" aria-label="Duplicates removed">
                       </div>
                       <div>
                         <label style="font-size: var(--text-xs);">Title/abstract excluded</label>
-                        <input type="number" id="prisma_excluded" value="380" class="input input--sm" style="width: 100%;" aria-label="Title/abstract excluded">
+                        <input type="number" id="prisma_excluded" value="" min="0" class="input input--sm" style="width: 100%;" aria-label="Title/abstract excluded">
                       </div>
                       <div>
                         <label style="font-size: var(--text-xs);">Full-text excluded</label>
-                        <input type="number" id="prisma_ft_excluded" value="55" class="input input--sm" style="width: 100%;" aria-label="Full-text excluded">
+                        <input type="number" id="prisma_ft_excluded" value="" min="0" class="input input--sm" style="width: 100%;" aria-label="Full-text excluded">
                       </div>
                     </div>
                     <button class="btn btn--primary btn--sm" onclick="
+                      const pwMissing = ['prisma_records','prisma_duplicates','prisma_excluded','prisma_ft_excluded'].some(id => document.getElementById(id).value === '');
+                      if (pwMissing || !AppState.results) {
+                        document.getElementById('prismaContainer').innerHTML = '<p>Fill in all four numbers and run the analysis first.</p>';
+                        return;
+                      }
                       const data = generatePRISMAData({
                         records_identified: parseInt(document.getElementById('prisma_records').value) || 0,
                         duplicates_removed: parseInt(document.getElementById('prisma_duplicates').value) || 0,
@@ -1385,10 +1296,9 @@ Test B 2021,72,8,18,202</pre>
                         records_excluded: parseInt(document.getElementById('prisma_excluded').value) || 0,
                         reports_assessed: (parseInt(document.getElementById('prisma_records').value) || 0) - (parseInt(document.getElementById('prisma_duplicates').value) || 0) - (parseInt(document.getElementById('prisma_excluded').value) || 0),
                         reports_excluded: parseInt(document.getElementById('prisma_ft_excluded').value) || 0,
-                        studies_included: AppState.results ? AppState.results.k : 10,
-                        reports_included: AppState.results ? AppState.results.k : 10,
-                        databases: ['PubMed', 'Embase', 'Cochrane'],
-                        records_other: 20
+                        studies_included: AppState.results.k,
+                        reports_included: AppState.results.k,
+                        records_other: 'not entered'
                       });
                       renderPRISMADiagram(data, 'prismaContainer');
                     ">Generate Diagram</button>
@@ -1432,7 +1342,7 @@ Test B 2021,72,8,18,202</pre>
                 <div class="card" style="background: linear-gradient(135deg, var(--surface-overlay) 0%, rgba(168, 85, 247, 0.1) 100%); border-left: 4px solid #a855f7;">
                   <div class="card__header" style="padding: var(--space-3);">
                     <h3 class="card__title" style="font-size: var(--text-base);">👥 IPD Simulation</h3>
-                    <p class="card__subtitle">Generate pseudo-individual patient data from aggregate</p>
+                    <p class="card__subtitle">Draws made-up patients from the study totals (not real data)</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
                     <button class="btn btn--primary btn--sm" onclick="runIPDSimulation()">Simulate IPD</button>
@@ -1457,8 +1367,7 @@ Test B 2021,72,8,18,202</pre>
                     <p class="card__subtitle">How many studies need to flip to change conclusion?</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runFragilityAnalysis()">Calculate Fragility</button>
-                    <div id="fragilityResultsCard" style="margin-top: var(--space-3);"></div>
+                    <div id="fragilityResultsCard" style="margin-top: var(--space-3);"><p class="text-secondary">Not available: the method used here for the fragility count has not been checked.</p></div>
                   </div>
                 </div>
                 <div class="card" style="background: linear-gradient(135deg, var(--surface-overlay) 0%, rgba(6, 182, 212, 0.1) 100%); border-left: 4px solid #06b6d4;">
@@ -1796,7 +1705,7 @@ Test B 2021,72,8,18,202</pre>
               <p>Welcome to TruthCert-PairwisePro, a comprehensive meta-analysis platform.</p>
               <h3>Quick Start Guide</h3>
               <ol>
-                <li><strong>Select Data Type:</strong> Choose from Binary, Continuous, HR, Proportion, Generic, or Correlation</li>
+                <li><strong>Select Data Type:</strong> Choose from Binary, Continuous, HR, Proportion, or Generic</li>
                 <li><strong>Enter Study Data:</strong> Input your study data in the table or paste from Excel</li>
                 <li><strong>Configure Analysis:</strong> Select effect measure, tau-squared estimator, and CI method</li>
                 <li><strong>Run Analysis:</strong> Click "Run Analysis" to generate pooled estimates</li>
@@ -1809,7 +1718,6 @@ Test B 2021,72,8,18,202</pre>
                 <li><strong>Hazard Ratio:</strong> HR with confidence interval or standard error</li>
                 <li><strong>Proportion:</strong> Single-arm events/N</li>
                 <li><strong>Generic:</strong> Pre-calculated effect size (yi) and variance (vi)</li>
-                <li><strong>Correlation:</strong> Correlation coefficient (r) and sample size (n)</li>
               </ul>
             </section>
             <section id="help-data-entry" class="help-section" style="display:none;">
@@ -1893,7 +1801,6 @@ Test B 2021,72,8,18,202</pre>
               <h3>Statistical Tests</h3>
               <ul>
                 <li><strong>Egger test:</strong> Regression of effects on SE. p less than 0.10 suggests asymmetry.</li>
-                <li><strong>Begg test:</strong> Rank correlation. Less powerful than Egger.</li>
                 <li><strong>Peters test:</strong> Better for binary outcomes (OR).</li>
                 <li><strong>Harbord test:</strong> Modified test for log OR.</li>
               </ul>
@@ -2072,72 +1979,6 @@ Test B 2021,72,8,18,202</pre>
     }
     </script>
     <style>#helpSystemModal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:9999}#helpSystemModal .modal-content{background:var(--surface-primary);border-radius:var(--radius-lg);box-shadow:0 8px 32px rgba(0,0,0,0.3)}#helpSystemModal .modal-header{display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border-subtle)}.help-nav-btn{display:block;width:100%;text-align:left;padding:var(--space-2);margin-bottom:var(--space-1);background:transparent;border:none;border-radius:var(--radius-sm);color:var(--text-secondary);cursor:pointer;font-size:var(--text-sm)}.help-nav-btn:hover{background:var(--surface-secondary);color:var(--text-primary)}.help-nav-btn.active{background:var(--color-accent-500);color:white}.help-section h2{margin:0 0 var(--space-3) 0;color:var(--text-primary)}.help-section h3{margin:var(--space-4) 0 var(--space-2) 0;color:var(--color-accent-500)}.help-section p,.help-section li{color:var(--text-secondary);line-height:1.6}.quick-start-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:1000;align-items:center;justify-content:center}.quick-start-modal.active{display:flex}.quick-start-content{background:var(--surface-raised);border-radius:var(--radius-xl);max-width:600px;width:90%;max-height:80vh;overflow-y:auto;padding:var(--space-6)}.quick-start-step{display:none}.quick-start-step.active{display:block}.quick-start-nav{display:flex;justify-content:space-between;margin-top:var(--space-4);padding-top:var(--space-4);border-top:1px solid var(--border-subtle)}.quick-start-progress{display:flex;justify-content:center;gap:var(--space-2);margin-bottom:var(--space-4)}.quick-start-dot{width:10px;height:10px;border-radius:50%;background:var(--border-default)}.quick-start-dot.active{background:var(--color-accent-500)}.quick-start-dot.completed{background:var(--color-success-500)}#toast-container{position:fixed;top:80px;right:20px;z-index:9999}.toast{background:var(--surface-overlay);color:var(--text-primary);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);margin-bottom:var(--space-2);box-shadow:var(--shadow-lg);animation:slideIn 0.3s ease;min-width:200px}.toast.success{border-left:4px solid var(--color-success-500)}.toast.error{border-left:4px solid var(--color-danger-500)}.toast.info{border-left:4px solid var(--color-info-500)}@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}@media (max-width:768px){.app-header__inner{flex-wrap:wrap;gap:var(--space-2)}.app-controls{flex-wrap:wrap;justify-content:center;width:100%}.select-wrapper{min-width:120px}.btn--lg{padding:var(--space-2) var(--space-3);font-size:var(--text-sm)}.tab-btn{padding:var(--space-2) var(--space-2);font-size:var(--text-xs)}.tab-btn span:first-child{display:none}.card{padding:var(--space-3)}.grid{grid-template-columns:1fr !important}#undoBtn,#redoBtn,#saveBtn{display:none}.data-table{font-size:var(--text-xs)}.data-table th,.data-table td{padding:var(--space-1) var(--space-2)}.js-plot{min-height:250px}}@media (max-width:480px){.app-logo__text{display:none}.app-logo__badge{font-size:var(--text-sm);padding:var(--space-1) var(--space-2)}.container{padding:0 var(--space-2)}.tab-navigation{overflow-x:auto;-webkit-overflow-scrolling:touch}.tab-navigation__list{flex-wrap:nowrap}}</style>
-    <div id="validationDetailsModal" class="modal" style="display:none;">
-      <div class="modal-content" style="max-width:800px;">
-        <div class="modal-header">
-          <h3 style="margin:0;">Validation Against metafor</h3>
-          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('validationDetailsModal').style.display='none'">&times;</button>
-        </div>
-        <div class="modal-body" style="padding:var(--space-4);">
-          <div class="alert alert-success" style="margin-bottom:var(--space-4);">
-            <strong>Status: VALIDATED</strong> - All core methods match metafor 4.6-0 within tolerance.
-          </div>
-          <h4>Validation Summary</h4>
-          <table style="width:100%;font-size:var(--text-sm);border-collapse:collapse;">
-            <thead>
-              <tr style="background:var(--surface-secondary);">
-                <th style="padding:8px;text-align:left;">Method</th>
-                <th style="padding:8px;text-align:center;">Status</th>
-                <th style="padding:8px;text-align:center;">Tolerance</th>
-                <th style="padding:8px;text-align:left;">Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">DerSimonian-Laird (DL)</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.01</td><td>Exact match</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">REML</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.01</td><td>Fisher scoring</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Maximum Likelihood (ML)</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.01</td><td>Exact match</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Paule-Mandel (PM)</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.02</td><td>Iterative</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Hunter-Schmidt (HS)</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.01</td><td>Exact match</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Sidik-Jonkman (SJ)</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.02</td><td>Iterative</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Hedges (HE)</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.01</td><td>Exact match</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Empirical Bayes (EB)</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.02</td><td>Iterative</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">HKSJ Adjustment</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.01</td><td>t-distribution CI</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Egger Test</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.001</td><td>Exact match</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Trim and Fill</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.05</td><td>L0 estimator</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">I-squared</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;1%</td><td>Exact match</td></tr>
-              <tr><td style="padding:6px;border-bottom:1px solid var(--border-subtle);">Q Statistic</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.001</td><td>Exact match</td></tr>
-              <tr><td style="padding:6px;">Prediction Interval</td><td style="text-align:center;color:var(--color-success-500);">&#10003;</td><td style="text-align:center;">&lt;0.05</td><td>Higgins-Thompson</td></tr>
-            </tbody>
-          </table>
-          <h4 style="margin-top:var(--space-4);">Benchmark Datasets</h4>
-          <p>Validation performed against 50+ datasets including:</p>
-          <ul style="font-size:var(--text-sm);color:var(--text-secondary);">
-            <li>BCG Vaccine (Colditz et al. 1994) - 13 studies</li>
-            <li>Magnesium for MI (Egger et al. 2001) - 16 studies</li>
-            <li>Streptokinase (Lau et al. 1992) - 33 studies</li>
-            <li>Passive Smoking (Hackshaw et al. 1998) - 37 studies</li>
-            <li>Teacher Expectancy (Raudenbush 1985) - 19 studies</li>
-            <li>Simulated edge cases (k=2, k=50, tau2=0, high heterogeneity)</li>
-          </ul>
-          <h4 style="margin-top:var(--space-4);">Known Limitations</h4>
-          <ul style="font-size:var(--text-sm);color:var(--text-secondary);">
-            <li><strong>Bayesian:</strong> Full MCMC with Gibbs/slice sampling (4 chains, R-hat/ESS diagnostics). Bayes Factors use Savage-Dickey.</li>
-            <li><strong>Multilevel:</strong> Method-of-moments approximation, not full REML.</li>
-            <li><strong>Selection Models:</strong> Simplified implementation - use metafor::selmodel() for full version.</li>
-          </ul>
-          <h4 style="margin-top:var(--space-4);">Reference</h4>
-          <p style="font-size:var(--text-sm);color:var(--text-secondary);">
-            Viechtbauer W (2010). Conducting meta-analyses in R with the metafor package.
-            <em>Journal of Statistical Software</em>, 36(3), 1-48.
-          </p>
-        </div>
-      </div>
-    </div>
-    <script>
-    function showValidationDetails() {
-      document.getElementById('validationDetailsModal').style.display = 'flex';
-    }
-    </script>
     <style>#validationDetailsModal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:9999}#validationDetailsModal .modal-content{background:var(--surface-primary);border-radius:var(--radius-lg);box-shadow:0 8px 32px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto}#validationDetailsModal .modal-header{display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border-subtle)}.quick-start-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:1000;align-items:center;justify-content:center}.quick-start-modal.active{display:flex}.quick-start-content{background:var(--surface-raised);border-radius:var(--radius-xl);max-width:600px;width:90%;max-height:80vh;overflow-y:auto;padding:var(--space-6)}.quick-start-step{display:none}.quick-start-step.active{display:block}.quick-start-nav{display:flex;justify-content:space-between;margin-top:var(--space-4);padding-top:var(--space-4);border-top:1px solid var(--border-subtle)}.quick-start-progress{display:flex;justify-content:center;gap:var(--space-2);margin-bottom:var(--space-4)}.quick-start-dot{width:10px;height:10px;border-radius:50%;background:var(--border-default)}.quick-start-dot.active{background:var(--color-accent-500)}.quick-start-dot.completed{background:var(--color-success-500)}#toast-container{position:fixed;top:80px;right:20px;z-index:9999}.toast{background:var(--surface-overlay);color:var(--text-primary);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);margin-bottom:var(--space-2);box-shadow:var(--shadow-lg);animation:slideIn 0.3s ease;min-width:200px}.toast.success{border-left:4px solid var(--color-success-500)}.toast.error{border-left:4px solid var(--color-danger-500)}.toast.info{border-left:4px solid var(--color-info-500)}@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}@media (max-width:768px){.app-header__inner{flex-wrap:wrap;gap:var(--space-2)}.app-controls{flex-wrap:wrap;justify-content:center;width:100%}.select-wrapper{min-width:120px}.btn--lg{padding:var(--space-2) var(--space-3);font-size:var(--text-sm)}.tab-btn{padding:var(--space-2) var(--space-2);font-size:var(--text-xs)}.tab-btn span:first-child{display:none}.card{padding:var(--space-3)}.grid{grid-template-columns:1fr !important}#undoBtn,#redoBtn,#saveBtn{display:none}.data-table{font-size:var(--text-xs)}.data-table th,.data-table td{padding:var(--space-1) var(--space-2)}.js-plot{min-height:250px}}@media (max-width:480px){.app-logo__text{display:none}.app-logo__badge{font-size:var(--text-sm);padding:var(--space-1) var(--space-2)}.container{padding:0 var(--space-2)}.tab-navigation{overflow-x:auto;-webkit-overflow-scrolling:touch}.tab-navigation__list{flex-wrap:nowrap}}</style>
 </main>
   <button class="floating-report-btn" id="floatingReportBtn" onclick="goToReport()" title="Jump to Report tab">
@@ -2162,29 +2003,6 @@ Test B 2021,72,8,18,202</pre>
         M25 Evidence Synthesis Lab (2025). TruthCert-PairwisePro: A Decision-Driven Meta-Analysis Platform with Verdict Classification and Health Technology Assessment. Version 1.0.0. Available at: https://github.com/m25-lab/truthcert-pairwisepro
       </p>
       <button onclick="navigator.clipboard.writeText('M25 Evidence Synthesis Lab (2025). TruthCert-PairwisePro: A Decision-Driven Meta-Analysis Platform with Verdict Classification and Health Technology Assessment. Version 1.0.0.');this.textContent='Copied!';" class="btn btn--sm btn--ghost" style="margin-top:var(--space-2);">📋 Copy Citation</button>
-    </div>
-    <div style="background:var(--color-success-bg);padding:var(--space-4);border-radius:var(--radius-lg);margin-bottom:var(--space-5);border:1px solid var(--color-success-500);">
-      <h3 style="margin-bottom:var(--space-2);font-size:var(--text-sm);text-transform:uppercase;color:var(--color-success-400);">Validation Study (V7.1)</h3>
-      <p style="font-size:var(--text-sm);line-height:1.6;margin-bottom:var(--space-3);">
-        The TruthCert verdict classification algorithm was validated using Monte Carlo simulation (n=38,400 synthetic meta-analyses).
-      </p>
-      <table style="width:100%;font-size:var(--text-sm);border-collapse:collapse;">
-        <tr style="border-bottom:1px solid var(--border-subtle);">
-          <td style="padding:var(--space-2);">Type I Error Rate</td>
-          <td style="padding:var(--space-2);font-family:var(--font-mono);text-align:right;">3.1% [95% CI: 2.5-3.8%]</td>
-          <td style="padding:var(--space-2);color:var(--color-success-400);">✓ Target ≤5%</td>
-        </tr>
-        <tr style="border-bottom:1px solid var(--border-subtle);">
-          <td style="padding:var(--space-2);">Sensitivity</td>
-          <td style="padding:var(--space-2);font-family:var(--font-mono);text-align:right;">70.3% [95% CI: 68.2-72.3%]</td>
-          <td style="padding:var(--space-2);color:var(--color-success-400);">✓ Target ≥60%</td>
-        </tr>
-        <tr>
-          <td style="padding:var(--space-2);">False Negative Rate</td>
-          <td style="padding:var(--space-2);font-family:var(--font-mono);text-align:right;">8.5%</td>
-          <td style="padding:var(--space-2);color:var(--color-success-400);">✓ Target ≤10%</td>
-        </tr>
-      </table>
     </div>
     <div style="background:var(--surface-overlay);padding:var(--space-4);border-radius:var(--radius-lg);margin-bottom:var(--space-4);">
       <h3 style="margin-bottom:var(--space-3);font-size:var(--text-sm);text-transform:uppercase;color:var(--text-secondary);">Methods Appendix</h3>
@@ -2224,7 +2042,7 @@ Test B 2021,72,8,18,202</pre>
       <details style="margin-bottom:var(--space-3);">
         <summary style="cursor:pointer;font-weight:600;padding:var(--space-2) 0;">5. Publication Bias Assessment</summary>
         <div style="padding:var(--space-3);font-size:var(--text-sm);line-height:1.7;">
-          <p>Egger's regression test, Peters' test (for binary outcomes), Begg's rank correlation. Trim-and-fill for adjusted estimates. Selection model sensitivity analysis.</p>
+          <p>Egger's regression test, Peters' test (for binary outcomes). Trim-and-fill for adjusted estimates. Selection model sensitivity analysis.</p>
         </div>
       </details>
       <details>
@@ -2301,17 +2119,9 @@ function runIPDSimulation() {
   }
   const studies = AppState.results.studies;
   const ipd = simulateIPD(studies);
-  const analysis = analyzeIPD(ipd);
   AppState.simulatedIPD = ipd;
   document.getElementById('ipdResults').innerHTML = `
-    <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
-      <p><strong>Simulated ${ipd.length} patients</strong> from ${analysis.nStudies} studies</p>
-      <p>One-stage effect: <strong>${analysis.oneStage.effect.toFixed(3)}</strong>
-         (95% CI: ${analysis.oneStage.ci_lower.toFixed(3)} to ${analysis.oneStage.ci_upper.toFixed(3)})</p>
-      <p style="color: var(--text-secondary); font-size: 0.85em;">
-        Compare to aggregate: ${AppState.results.pooled.theta.toFixed(3)}
-      </p>
-    </div>
+    <p class="text-secondary">${ipd.length ? `${ipd.length} made-up patients were drawn from the study totals. They are not real patients, so no result is calculated from them.` : 'Made-up patients can only be drawn from events and group sizes (binary data).'}</p>
   `;
   showToast(`Simulated ${ipd.length} patients`, 'success');
 }
@@ -2379,62 +2189,13 @@ function runMultiverseAnalysis() {
   showToast('Multiverse analysis complete', 'success');
 }
 function runSimplifiedMA() {
-  if (!AppState.results || !AppState.results.studies) {
-    showToast('Run analysis first', 'warning');
-    return;
-  }
-  const studies = AppState.results.studies;
-  const yi = studies.map(s => s.yi);
-  const vi = studies.map(s => s.vi || s.sei * s.sei);
-  const results = robustBayesianMA(yi, vi);
-  if (!results || !results.ok) {
-    document.getElementById('modelavgResults').innerHTML = '<p class="text-warning">Model averaging failed. Try running analysis first.</p>';
-    showToast('ModelAvg failed', 'warning');
-    return;
-  }
-  document.getElementById('modelavgResults').innerHTML = `
-    <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
-      <p><strong>Model-Averaged Effect:</strong> ${results.theta.toFixed(3)} (95% CI: ${results.ciLower.toFixed(3)} to ${results.ciUpper.toFixed(3)})</p>
-      <p><strong>P(Effect ≠ 0):</strong> ${(results.pEffect * 100).toFixed(1)}%</p>
-      <p><strong>P(Publication Bias):</strong> ${(results.pBias * 100).toFixed(1)}%</p>
-      <h5 style="margin-top: var(--space-2);">Model Weights:</h5>
-      <ul style="font-size: 0.85em; margin: 0; padding-left: var(--space-4);">
-        ${results.models.map(m => `<li>${m.name}: θ=${m.theta.toFixed(3)} (weight=${(m.weight*100).toFixed(0)}%)</li>`).join('')}
-      </ul>
-      <p style="color: ${results.pEffect > 0.9 ? 'var(--color-success-500)' : 'var(--color-warning-500)'}; font-weight: bold; margin-top: var(--space-2);">
-        ${results.interpretation}
-      </p>
-    </div>
-  `;
-  showToast('ModelAvg complete', 'success');
+  document.getElementById('modelavgResults').innerHTML = '<p class="text-secondary">Not available: the model weights here were fixed numbers, not calculated from the data.</p>';
 }
 function runFragilityAnalysis() {
-  if (!AppState.results || !AppState.results.studies) {
-    showToast('Run analysis first', 'warning');
-    return;
-  }
-  const studies = AppState.results.studies;
-  const yi = studies.map(s => s.yi);
-  const vi = studies.map(s => s.vi || s.sei * s.sei);
-  const results = fragilityIndexMA(yi, vi, AppState.results.pooled.theta);
-  const fragilityHtml = `
-    <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
-      <p><strong>Fragility Index:</strong> <span style="font-size: 1.5em; color: ${results.fragilityIndex <= 2 ? 'var(--color-danger-500)' : 'var(--color-success-500)'};">${results.fragilityIndex}</span></p>
-      <p><strong>Fragility Quotient:</strong> ${(results.fragilityQuotient * 100).toFixed(1)}% (${results.fragilityIndex}/${AppState.results.k} studies)</p>
-      <p style="font-weight: bold; color: ${results.robustness === 'High' ? 'var(--color-success-500)' : results.robustness === 'Moderate' ? 'var(--color-warning-500)' : 'var(--color-danger-500)'};">
-        ${results.interpretation}
-      </p>
-    </div>
-  `;
-  // Two fragility result divs previously shared id="fragilityResults" (invalid
-  // HTML), so the interactive card's "Calculate Fragility" button wrote only to
-  // the first (the validation-dashboard panel) and the card stayed empty. Now
-  // the card div has a distinct id; fill both so the result shows in both places.
   ['fragilityResults', 'fragilityResultsCard'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.innerHTML = fragilityHtml;
+    if (el) el.innerHTML = '<p class="text-secondary">Not available: the method used here for the fragility count has not been checked.</p>';
   });
-  showToast(`Fragility Index = ${results.fragilityIndex}`, results.fragilityIndex <= 2 ? 'warning' : 'success');
 }
 function runClinicalTranslation() {
   if (!AppState.results) {
@@ -2494,7 +2255,7 @@ function runComprehensiveAnalysis() {
       document.getElementById('comprehensiveResults').innerHTML = `
         <div style="background: linear-gradient(135deg, var(--color-success-500), var(--color-primary-500)); color: white; padding: var(--space-3); border-radius: var(--radius-md); text-align: center;">
           <h4 style="margin: 0;">✅ Complete Analysis Finished</h4>
-          <p style="margin: var(--space-2) 0 0 0; opacity: 0.9;">All advanced methods executed. Review results above.</p>
+          <p style="margin: var(--space-2) 0 0 0; opacity: 0.9;">The methods that are available have run. See the cards above.</p>
         </div>
       `;
       showToast('Complete analysis finished!', 'success');
@@ -2537,9 +2298,6 @@ function computeClinical() {
         nntInterpret = effect < 0 ? 'NNT (benefit)' : 'NNH (harm)';
       }
     }
-    // LaEV calculation
-    const laev = Math.abs(effect) / se;
-    const laevInterpret = laev > 2.8 ? 'Strong' : laev > 2 ? 'Moderate' : laev > 1 ? 'Weak' : 'Very weak';
     // P(effect beyond an MCID) is not shown: the MCID was fixed at 0.15 on whatever scale the
     // measure has (log OR, mean difference, risk difference ...), and the page has no MCID input.
     const container = document.getElementById('clinical-results');
@@ -2558,11 +2316,6 @@ function computeClinical() {
             <div class="stat-card__change">patients per event</div>
           </div>
           ` : ''}
-          <div class="stat-card">
-            <div class="stat-card__label">LaEV Score</div>
-            <div class="stat-card__value">${laev.toFixed(2)}</div>
-            <div class="stat-card__change">${laevInterpret} evidence</div>
-          </div>
         </div>
         <p class="text-secondary text-sm" style="margin-top: var(--space-3);"><strong>Not computed:</strong> the probability that the effect exceeds a minimal clinically important difference needs an MCID on the scale of the ${measure} (this page has no MCID input).${nnt ? '' : ' An NNT needs a binary outcome (OR, RR or RD) and a control event rate.'}</p>
       `;
@@ -2591,8 +2344,9 @@ function mlOutlierDetection(yi, vi, names) {
   const scores = [];
   for (let i = 0; i < k; i++) {
     // Method 1: Standardized residuals
-    const pooled = calculatePooledEstimate(yi, vi, estimateTau2_DL(yi, vi).tau2);
-    const stdRes = Math.abs((yi[i] - pooled.theta) / Math.sqrt(vi[i] + pooled.tau2));
+    const tau2 = estimateTau2_DL(yi, vi).tau2;
+    const pooled = calculatePooledEstimate(yi, vi, tau2);
+    const stdRes = Math.abs((yi[i] - pooled.theta) / Math.sqrt(vi[i] + tau2));
     // Method 2: LOO influence
     const yiLoo = yi.filter((_, j) => j !== i);
     const viLoo = vi.filter((_, j) => j !== i);
@@ -2671,19 +2425,43 @@ function runCumulativeAnalysis() {
   const yi = studies.map(s => s.yi);
   const vi = studies.map(s => s.vi);
   const names = studies.map(s => s.name);
-  const years = studies.map(s => s.year || 2000);
+  const years = pairwiseStudyYears(studies);
   try {
     // By year
-    const byYear = cumulativeByYear(yi, vi, years, names);
-    renderCumulativePlot(byYear, 'cumYearPlot', 'By Publication Year');
+    const yearBox = document.getElementById('cumYearPlot');
+    if (years) renderAdvCumulativePlot(cumulativeByYear(yi, vi, years, names), 'cumYearPlot', 'By Publication Year');
+    else if (yearBox) {
+      if (typeof Plotly !== 'undefined') Plotly.purge(yearBox);
+      yearBox.innerHTML = '<p class="text-secondary">Not run: not every study has a year. Put the year in the study name, for example Smith 2001.</p>';
+    }
     // By precision
     const byPrecision = cumulativeByPrecision(yi, vi, names);
-    renderCumulativePlot(byPrecision, 'cumPrecisionPlot', 'By Precision');
+    renderAdvCumulativePlot(byPrecision, 'cumPrecisionPlot', 'By Precision');
     showToast('Cumulative analysis complete', 'success');
   } catch (e) {
     showToast('Cumulative analysis failed: ' + e.message, 'error');
     console.error(e);
   }
+}
+// The year of each study, from its name (Smith 2001); null when a study has none.
+function pairwiseStudyYears(studies) {
+  const ys = studies.map(s => {
+    if (null != s.year && "" !== s.year && isFinite(s.year)) return Number(s.year);
+    const m = String(s.name || "").match(/\b(19|20)\d{2}\b/g);
+    return m && 1 === m.length ? Number(m[0]) : NaN
+  });
+  return ys.length && ys.every(y => isFinite(y)) ? ys : null
+}
+// Moment (DL) tau2 of a regression on one covariate (metafor rma(yi, vi, mods = ~x, method = "DL")).
+function pairwiseMetaRegTau2(yi, vi, x) {
+  const w = vi.map(v => 1 / v),
+    S = f => w.reduce((a, wj, j) => a + f(wj, j), 0),
+    W = S(wj => wj), mx = S((wj, j) => wj * x[j]) / W, my = S((wj, j) => wj * yi[j]) / W,
+    xx = S((wj, j) => wj * (x[j] - mx) ** 2),
+    b = S((wj, j) => wj * (x[j] - mx) * (yi[j] - my)) / xx,
+    Q = S((wj, j) => wj * (yi[j] - my - b * (x[j] - mx)) ** 2),
+    tr = W - S(wj => wj * wj) / W - S((wj, j) => wj * wj * (x[j] - mx) ** 2) / xx;
+  return Math.max(0, (Q - (yi.length - 2)) / tr)
 }
 function cumulativeByYear(yi, vi, years, names) {
   const indices = years.map((y, i) => ({ year: y, idx: i, name: names[i] }))
@@ -2728,7 +2506,7 @@ function cumulativeByPrecision(yi, vi, names) {
   }
   return results;
 }
-function renderCumulativePlot(data, containerId, title) {
+function renderAdvCumulativePlot(data, containerId, title) {
   const container = document.getElementById(containerId);
   if (!container || typeof Plotly === 'undefined') {
     // Fallback to text
@@ -2776,7 +2554,7 @@ function runPowerAnalysis() {
   const k = r.studies.length;
   const effect = Math.abs(r.pooled.theta);
   const se = r.pooled.se;
-  const tau2 = r.heterogeneity?.tau2 || 0;
+  const tau2 = r.tau2 || 0;
   // Power calculation
   const alpha = 0.05;
   const zAlpha = 1.96;
@@ -3166,10 +2944,10 @@ window.runMetaRegression = function() {
   let covValues;
   let covName;
   if (covariate === 'year') {
-    covValues = studies.map((s, i) => s.year || (2000 + i));
+    covValues = pairwiseStudyYears(studies);
     covName = 'Year';
   } else if (covariate === 'n_total') {
-    covValues = studies.map(s => (s.n_t || 100) + (s.n_c || 100));
+    covValues = studies.map(s => s.n_t + s.n_c);
     covName = 'Sample Size';
   } else if (covariate === 'sei') {
     covValues = studies.map(s => s.sei || Math.sqrt(s.vi));
@@ -3178,12 +2956,22 @@ window.runMetaRegression = function() {
     covValues = studies.map((s, i) => i + 1);
     covName = 'Index';
   }
+  const refuse = !covValues ? 'Not run: not every study has a year. Put the year in the study name, for example Smith 2001.'
+    : !covValues.every(v => isFinite(v)) ? 'Not run: not every study has this value.'
+    : covValues.length < 3 ? 'Not run: this needs at least 3 studies.'
+    : covValues.every(v => v === covValues[0]) ? 'Not run: every study has the same value.' : null;
+  if (refuse) {
+    const box = document.getElementById('metaregResults');
+    if (box) box.innerHTML = `<p class="text-secondary">${refuse}</p>`;
+    showToast(refuse, 'warning');
+    return;
+  }
   // Center the covariate
   const covMean = covValues.reduce((a, b) => a + b, 0) / covValues.length;
   const covCentered = covValues.map(v => v - covMean);
   try {
     // Simple weighted regression
-    const tau2 = r.heterogeneity?.tau2 || 0;
+    const tau2 = pairwiseMetaRegTau2(yi, vi, covCentered);
     const wi = vi.map(v => 1 / (v + tau2));
     const sumW = wi.reduce((a, b) => a + b, 0);
     // Weighted means
@@ -3207,10 +2995,8 @@ window.runMetaRegression = function() {
     const zIntercept = interceptSE > 0 ? intercept / interceptSE : 0;
     const pIntercept = 2 * AlmTail.pnormUpper(Math.abs(zIntercept));
     // R-squared
-    const yPred = covCentered.map(x => intercept + slope * x);
-    const ssRes = yi.reduce((a, y, i) => a + wi[i] * Math.pow(y - yPred[i], 2), 0);
-    const ssTot = yi.reduce((a, y, i) => a + wi[i] * Math.pow(y - yBar, 2), 0);
-    const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+    const tau2All = estimateTau2_DL(yi, vi).tau2;
+    const r2 = tau2All > 0 ? Math.max(0, 1 - tau2 / tau2All) : 0;
     // Display results
     const container = document.getElementById('metaregResults');
     if (container) {
@@ -3270,7 +3056,7 @@ window.runLeaveOneOutCorrected = function() {
   const names = studies.map(s => s.name);
   const k = yi.length;
   try {
-    const tau2 = r.heterogeneity?.tau2 || estimateTau2_DL(yi, vi).tau2;
+    const tau2 = r.tau2 ?? estimateTau2_DL(yi, vi).tau2;
     const wi = vi.map(v => 1 / (v + tau2));
     const sumW = wi.reduce((a, b) => a + b, 0);
     const fullTheta = wi.reduce((a, w, i) => a + w * yi[i], 0) / sumW;
@@ -3474,7 +3260,7 @@ const SensitivityEngine = {
   recalculate: function() {
     const { yi, vi, tau2Adj, biasAdj, priorMean, priorSD } = this.state;
     const adjYi = yi.map(y => y - biasAdj);
-    const adjTau2 = (this.state.originalTau2 || 0.01) * tau2Adj;
+    const adjTau2 = (this.state.originalTau2 ?? 0) * tau2Adj;
     const w = vi.map(v => 1 / (v + adjTau2));
     const sumW = w.reduce((a, b) => a + b, 0);
     const theta = adjYi.reduce((sum, y, i) => sum + w[i] * y, 0) / sumW;
@@ -3652,45 +3438,6 @@ window.goToReport = function() {
     }
   }, 200);
 };
-// runSimplifiedMA - for comprehensive analysis
-function runSimplifiedMA() {
-  if (!AppState.results || !AppState.results.studies) return;
-  const studies = AppState.results.studies;
-  const yi = studies.map(s => s.yi);
-  const vi = studies.map(s => s.vi);
-  // Simple model averaging with 2 estimators
-  const dlTau2 = estimateTau2_DL(yi, vi).tau2;
-  const dlPooled = calculatePooledEstimate(yi, vi, dlTau2);
-  const fePooled = calculatePooledEstimate(yi, vi, 0);
-  // Weight by inverse variance of estimates
-  const dlWeight = 0.7;
-  const feWeight = 0.3;
-  const avgTheta = dlWeight * dlPooled.theta + feWeight * fePooled.theta;
-  const pEffect = AlmTail.pnormUpper(-Math.abs(avgTheta) / dlPooled.se);
-  const results = {
-    averaged: { theta: avgTheta, se: dlPooled.se },
-    models: [
-      { name: 'DL Random', theta: dlPooled.theta, weight: dlWeight },
-      { name: 'Fixed Effect', theta: fePooled.theta, weight: feWeight }
-    ],
-    pEffect,
-    interpretation: pEffect > 0.95 ? 'Strong evidence of effect' :
-                   pEffect > 0.8 ? 'Moderate evidence' : 'Weak evidence'
-  };
-  document.getElementById('modelavgResults').innerHTML = `
-    <div style="background: var(--bg-secondary); padding: var(--space-3); border-radius: var(--radius-md);">
-      <p><strong>Model-Averaged Effect:</strong> ${results.averaged.theta.toFixed(3)}</p>
-      <p>P(effect ≠ 0): <strong>${(results.pEffect * 100).toFixed(1)}%</strong></p>
-      <ul style="margin: var(--space-2) 0 0 var(--space-3);">
-        ${results.models.map(m => `<li>${m.name}: θ=${m.theta.toFixed(3)} (weight=${(m.weight*100).toFixed(0)}%)</li>`).join('')}
-      </ul>
-      <p style="color: ${results.pEffect > 0.9 ? 'var(--color-success-500)' : 'var(--color-warning-500)'}; font-weight: bold; margin-top: var(--space-2);">
-        ${results.interpretation}
-      </p>
-    </div>
-  `;
-  showToast('ModelAvg complete', 'success');
-}
 console.log('[TruthCert] All missing UI functions loaded');
 </script>
   <div id="quickStartModal" class="quick-start-modal">
