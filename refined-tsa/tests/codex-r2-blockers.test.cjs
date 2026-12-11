@@ -88,3 +88,17 @@ test("the page's Add-trial handler calls only functions that exist", () => {
   const html = require("node:fs").readFileSync(require("node:path").join(__dirname, "../index.html"), "utf8");
   assert.doesNotMatch(html, /parseLine\(/);
 });
+test("a two-sided crossing opposite to the minimal relevant effect is flagged, not just called efficacy", () => {
+  const o = { mc: 0.8, side: 2, profile: "allmeta", fixed: true };
+  const harm = T.analyse(R("S1,80,100,40,100\nS2,180,300,100,300"), o);
+  assert.deepEqual(harm.decision, { look: 1, decision: "efficacy", against: true });
+  assert.equal(harm.looks[1].against, true);
+  const ben = T.analyse(R("S1,40,100,80,100\nS2,100,300,180,300"), o);
+  assert.equal(ben.decision.decision, "efficacy"); assert.equal(ben.decision.against, false);
+});
+test("when the tau^2 size cannot be computed, the note says the looks become fixed-effect", () => {
+  // random-effects z = -2.012 is inside the boundary (2.048); the fixed-effect z = -2.118 used instead is outside
+  const r = T.analyse(R("s1,171,389,88,185\ns2,88,227,133,274"), { mc: 0.75, profile: "allmeta" });
+  assert.equal(r.risUsed, "fixed"); assert.ok(r.meta.tau2 > 0);
+  assert.ok(r.notes.some((n) => /every look are fixed-effect/.test(n)));
+});

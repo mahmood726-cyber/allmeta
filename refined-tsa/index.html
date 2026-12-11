@@ -185,6 +185,7 @@ Wang 2002, 16, 50, 53, 88</textarea>
   }
   function card(k, v) { return '<div class="card"><span class="k">' + k + '</span><span class="v">' + v + "</span></div>"; }
   function plot(res) {
+    var dir = res.direction || 1;   // one-sided: boundaries lie on the side of the alternative (below 0 for a reduction)
     var W = 640, H = 260, m = { l: 44, r: 12, t: 12, b: 30 };
     var xs = res.looks.map(function (L) { return L.timing; }).concat(res.bounds.map(function (b) { return b.u; }));
     var xmax = Math.max.apply(null, xs.concat([1])) * 1.05;
@@ -197,10 +198,10 @@ Wang 2002, 16, 50, 53, 88</textarea>
     var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cumulative z-statistic and monitoring boundaries" style="width:100%;max-width:' + W + 'px">';
     s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="currentColor" stroke-opacity="0.3"/>';
     [1.96, -1.96].forEach(function (c) { s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(c) + '" y2="' + Y(c) + '" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="3 3"/>'; });
-    s += '<path d="' + path(res.bounds.map(function (b) { return [b.u, b.upper]; })) + '" fill="none" stroke="#c0392b" stroke-width="2"/>';
+    s += '<path d="' + path(res.bounds.map(function (b) { return [b.u, dir * b.upper]; })) + '" fill="none" stroke="#c0392b" stroke-width="2"/>';
     if (res.bounds[0] && res.bounds[0].lower !== null) s += '<path d="' + path(res.bounds.map(function (b) { return [b.u, b.lower]; })) + '" fill="none" stroke="#c0392b" stroke-width="2"/>';
     if (res.bounds.some(function (b) { return b.futUpper !== null; })) {
-      s += '<path d="' + path(res.bounds.filter(function (b) { return b.futUpper !== null; }).map(function (b) { return [b.u, b.futUpper]; })) + '" fill="none" stroke="#d68910" stroke-width="1.5" stroke-dasharray="5 3"/>';
+      s += '<path d="' + path(res.bounds.filter(function (b) { return b.futUpper !== null; }).map(function (b) { return [b.u, dir * b.futUpper]; })) + '" fill="none" stroke="#d68910" stroke-width="1.5" stroke-dasharray="5 3"/>';
       if (res.bounds[0].futLower !== null || res.bounds.some(function (b) { return b.futLower !== null; }))
         s += '<path d="' + path(res.bounds.filter(function (b) { return b.futLower !== null; }).map(function (b) { return [b.u, b.futLower]; })) + '" fill="none" stroke="#d68910" stroke-width="1.5" stroke-dasharray="5 3"/>';
     }
@@ -214,8 +215,8 @@ Wang 2002, 16, 50, 53, 88</textarea>
   }
   function render(res, livingNote) {
     clear();
-    var ratio = res.outcome !== "RD", name = res.outcome;
-    var dec = res.decision ? (res.decision.decision === "efficacy" ? "Efficacy boundary crossed at look " + (res.decision.look + 1) : "Futility boundary crossed at look " + (res.decision.look + 1)) : "No boundary crossed";
+    var dir = res.direction || 1, ratio = res.outcome !== "RD", name = res.outcome;
+    var dec = res.decision ? (res.decision.decision === "efficacy" ? (res.decision.against ? "Boundary crossed against the minimal relevant effect (opposite direction) at look " : "Efficacy boundary crossed at look ") + (res.decision.look + 1) : "Futility boundary crossed at look " + (res.decision.look + 1)) : "No boundary crossed";
     var last = res.looks[res.looks.length - 1];
     $("summary").innerHTML = card("RIS used (" + res.risUsed + ")", res.RIS.toLocaleString()) + card("Sequential inflation R", res.root.toFixed(4)) +
       card("Inflated RIS (RIS &times; R)", Math.ceil(res.SMA_RIS).toLocaleString()) + card("Participants so far", last.n.toLocaleString()) +
@@ -229,11 +230,12 @@ Wang 2002, 16, 50, 53, 88</textarea>
       var useR = !res.fixed && L.seRandom !== null;
       var naive = useR ? (L.naiveRandom) : L.naiveFixed, tsa = useR ? L.tsaRandom : L.tsaFixed;
       var pi = L.pi ? "[" + eff(L.pi.lo, ratio) + ", " + eff(L.pi.hi, ratio) + "]" : "&ndash;";
-      var cls = L.decision === "efficacy" ? "dec-efficacy" : L.decision === "futility" ? "dec-futility" : "";
+      var dc = L.against ? "opposite direction" : L.decision;
+      var cls = L.against ? "" : L.decision === "efficacy" ? "dec-efficacy" : L.decision === "futility" ? "dec-futility" : "";
       return "<tr><td>" + (j + 1) + ". " + esc(L.study ?? "") + "</td><td>" + L.n + "</td><td>" + fmt(L.timing, 3) + "</td><td>" + fmt(L.z, 3) +
-        "</td><td>" + (L.upper === null ? "(no look)" : fmt(L.upper, 3)) + "</td>" + (hasFut ? "<td>" + (L.futUpper === null ? "&ndash;" : fmt(L.futUpper, 3)) + "</td>" : "") +
+        "</td><td>" + (L.upper === null ? "(no look)" : fmt(dir * L.upper, 3)) + "</td>" + (hasFut ? "<td>" + (L.futUpper === null ? "&ndash;" : fmt(dir * L.futUpper, 3)) + "</td>" : "") +
         "<td>" + eff(L.est, ratio) + "</td><td>[" + eff(naive[0], ratio) + ", " + eff(naive[1], ratio) + "]</td><td>" +
-        (tsa ? "[" + eff(tsa[0], ratio) + ", " + eff(tsa[1], ratio) + "]" : "&ndash;") + "</td><td>" + pi + '</td><td class="' + cls + '">' + (L.decision ?? "") + "</td></tr>";
+        (tsa ? "[" + eff(tsa[0], ratio) + ", " + eff(tsa[1], ratio) + "]" : "&ndash;") + "</td><td>" + pi + '</td><td class="' + cls + '">' + (dc ?? "") + "</td></tr>";
     }).join("");
     $("looks").querySelector("tbody").innerHTML = body;
     var r = res.ris, d = "<details open><summary>Required information size</summary><ul>";
@@ -272,11 +274,20 @@ Wang 2002, 16, 50, 53, 88</textarea>
       document.body.dataset.ready = "1";
     }, 10);
   }
+  // A result never outlives the inputs it came from (the new-trial box is not an input of the current result).
+  ["src"].concat(Array.prototype.map.call(document.querySelectorAll("[id^=f-]"), function (el) { return el.id; })).forEach(function (id) {
+    if (id === "f-new") return;
+    $(id).addEventListener($(id).tagName === "SELECT" ? "change" : "input", function () {
+      clear(); living = null; $("living-status").textContent = "";
+      $("status").textContent = "Inputs changed: press Run analysis.";
+    });
+  });
   $("btn-run").addEventListener("click", run);
   $("btn-lock").addEventListener("click", function () {
     try {
       var rows = parse($("src").value), o = opts();
       living = T.livingStart(rows, o);
+      $("status").textContent = "";
       render(living.result, "Design locked: RIS " + living.opts.RIS + ", R " + living.opts.R.toFixed(4) + ".");
       $("living-status").textContent = "Design locked at " + rows.length + " trials.";
     } catch (e) { living = null; $("living-status").innerHTML = '<span class="err">' + esc(e.message) + "</span>"; }
@@ -289,6 +300,7 @@ Wang 2002, 16, 50, 53, 88</textarea>
       var row = added[0];
       living = T.livingAdd(living, row);
       $("src").value = $("src").value.replace(/\s*$/, "") + "\n" + $("f-new").value.trim();
+      $("status").textContent = "";
       render(living.result, "Living update: " + living.rows.length + " trials; design locked (RIS " + living.opts.RIS + ", R " + living.opts.R.toFixed(4) + "); earlier looks kept" +
         (living.frozenOverrides.length ? " (recomputation differed at looks " + living.frozenOverrides.map(function (i) { return i + 1; }).join(", ") + "; the earlier values are shown)" : "") + ".");
       $("living-status").textContent = "Added " + row.study + ".";

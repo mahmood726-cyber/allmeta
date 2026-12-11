@@ -69,3 +69,24 @@ test("living update: adding a trial keeps earlier boundaries", async ({ page }) 
   for (const [i, u] of before) expect(after.find((x) => x[0] === i)[1]).toBe(u);
   expect(errors).toEqual([]);
 });
+
+test("stale results clear on edit; harm is not called efficacy; a one-sided boundary sits on the tested side", async ({ page }) => {
+  await page.goto("/refined-tsa/index.html");
+  await ready(page);
+  await page.fill("#src", "S1,80,100,40,100\nS2,180,300,100,300");
+  await expect(page.locator("#looks tbody tr")).toHaveCount(0);
+  await expect(page.locator("#status")).toContainText("Inputs changed");
+  await page.selectOption("#f-adj", "fixed");
+  await rerun(page);
+  await expect(page.locator("#summary")).toContainText("opposite direction");
+  await expect(page.locator("#summary")).not.toContainText("Efficacy boundary crossed");
+
+  await page.fill("#src", "S1,5,100,40,100\nS2,5,100,40,100");
+  await page.selectOption("#f-side", "1");
+  await rerun(page);
+  await expect(page.locator("#summary")).toContainText("Efficacy boundary crossed at look 2");
+  // z = -6.495 against a boundary of -3.252: same sign in the table
+  const cells = await page.locator("#looks tbody tr").nth(1).locator("td").allInnerTexts();
+  expect(Number(cells[3])).toBeLessThan(0);
+  expect(Number(cells[4])).toBeCloseTo(-3.252, 2);
+});
