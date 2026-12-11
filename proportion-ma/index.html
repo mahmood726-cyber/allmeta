@@ -173,10 +173,50 @@
 
     // ---- engine (unchanged from pre-retrofit) ----
 
+    // RFC-4180-style records (same rules as plus-core.js csvRecords, which the
+    // GLMM path uses): a quoted field may hold commas, doubled quotes and
+    // newlines, so a quoted label can never become, or shift, a study row.
+    function csvRecords(text) {
+      var rows = [], row = [], field = '', quoted = false, closedQuote = false, anyQ = false;
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        if (quoted) {
+          if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+          else if (c === '"') { quoted = false; closedQuote = true; }
+          else field += c;
+        } else {
+          if (closedQuote && c !== ',' && c !== '\n' && c !== '\r' && c !== ' ' && c !== '\t') {
+            throw new Error('Invalid CSV: unexpected character after closing quote');
+          }
+          if (c === '"' && field.trim() === '') { field = ''; quoted = true; anyQ = true; }
+          else if (c === ',') { row.push(field); field = ''; closedQuote = false; }
+          else if (c === '\n') { row.push(field); if (anyQ) row.quoted = true; rows.push(row); row = []; field = ''; closedQuote = false; anyQ = false; }
+          // Only CRLF is a line ending; any other CR stays in the token (main's reading), so '1\r0' is refused, not 10.
+          else if (c !== '\r' || text[i + 1] !== '\n') field += c;
+        }
+      }
+      if (quoted) throw new Error('Invalid CSV: unclosed quoted field');
+      // A quoted record ('""') is a record even when its decoded value is empty: it is not a blank line, and
+      // dropping it let a dataset with a study missing its counts be fitted on the rest (Codex #755).
+      if (field.length || row.length || anyQ) { row.push(field); if (anyQ) row.quoted = true; rows.push(row); }
+      return rows;
+    }
+
+    function csvText(rows) {
+      return rows.map(function (row) {
+        return row.map(function (value) {
+          var field = String(value == null ? '' : value);
+          return /[",\r\n]/.test(field) ? '"' + field.replace(/"/g, '""') + '"' : field;
+        }).join(', ');
+      }).join('\n');
+    }
+
     function parseTable(text) {
-      return text.split(/\n/).map(function (l, i) {
-        if (!l.trim()) return null;
-        var parts = l.split(/,/).map(function (s) { return s.trim(); });
+      // CSV records, not physical lines: a quoted label may contain newlines or
+      // commas and must never become (or shift) a study row.
+      return csvRecords(text).map(function (record, i) {
+        var parts = record.map(function (s) { return s.trim(); });
+        if (parts.length === 1 && !parts[0] && !record.quoted) return null;   // a physical blank line, not a quoted "" record
         var x = Number(parts[0]);
         var n = Number(parts[1]);
         // Validate whole tokens; never truncate a count or silently drop a study.
@@ -236,6 +276,13 @@
     function betaIncReg(x, a, b) {
       if (x <= 0) return 0;
       if (x >= 1) return 1;
+      // A few events in more than 1e12: 1 - x no longer holds the digits of x, so use the Poisson form of the binomial
+      // tail (relative error about (a/b)^2).
+      if (b > 1e12 && a <= 50 && a === Math.floor(a) && x * b < 700) {
+        var lambda = -(b + (a - 1) / 2) * Math.log1p(-x), term = Math.exp(-lambda), tail = 0;
+        for (var i = 0; i < a; i++) { tail += term; term *= lambda / (i + 1); }
+        return Math.min(1, Math.max(0, 1 - tail));
+      }
       var bt = Math.exp(betaLogPrefactor(x, a, b));
       var value = x < (a + 1) / (a + b + 2) ?
         bt * betacf(x, a, b) / a : 1 - bt * betacf(1 - x, b, a) / b;
@@ -269,20 +316,23 @@
       if (p <= 0) return 0;
       if (p >= 1) return 1;
       var lo = 0, hi = 1;
-      for (var i = 0; i < 100; i++) {
+      // Bisect to a relative width: a fixed 1e-14 left the upper limit of 0/9007199254740991 at 8.7 times its value.
+      for (var i = 0; i < 1100; i++) {
         var mid = (lo + hi) / 2;
+        if (mid === lo || mid === hi) break;
         var q = betaIncReg(mid, a, b);
         if (!Number.isFinite(q) || q < 0 || q > 1) throw new Error('Invalid beta CDF during inversion');
         if (q < p) lo = mid; else hi = mid;
-        if (hi - lo < 1e-14) break;
+        if (hi - lo < 1e-15 * hi) break;
       }
       return (lo + hi) / 2;
     }
 
     function clopperPearson(x, n, alpha) {
       alpha = alpha === undefined ? 0.05 : alpha;
-      if (x === 0) return [0, qbeta(1 - alpha / 2, x + 1, n - x)];
-      if (x === n) return [qbeta(alpha / 2, x, n - x + 1), 1];
+      // The one-sided limits of 0/n and n/n have closed forms, exact at any n.
+      if (x === 0) return [0, -Math.expm1(Math.log(alpha / 2) / n)];
+      if (x === n) return [Math.exp(Math.log(alpha / 2) / n), 1];
       return [qbeta(alpha / 2, x, n - x + 1), qbeta(1 - alpha / 2, x + 1, n - x)];
     }
 
@@ -366,7 +416,18 @@
 
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src, #trans, #tau-est");
 
+    function refuseNumericRange() {
+      _lastResults = null;
+      _validationDetails = null;
+      document.getElementById('res-body').innerHTML = '<tr><td colspan="5">Unsupported numeric range. Check the event and total counts.</td></tr>';
+      document.getElementById('het').innerHTML = '';
+      document.getElementById('forest').innerHTML = '';
+      var kw = document.getElementById('k-warn');
+      if (kw) kw.style.display = 'none';
+    }
+
     function run(options) {
+      _lastResults = null;
       _validationDetails = null;
       var text = document.getElementById('src').value;
       var trans = document.getElementById('trans').value;
@@ -415,6 +476,8 @@
           var cx = ext ? r.x + 0.5 : r.x;
           var cn = ext ? r.n + 1 : r.n;
           var p = cx / cn;
+          // Kept as p(1-p)/n for metafor parity (proportion-rpar). If p rounds
+          // to 1 at huge counts, v = 0 and the finiteness gate below refuses.
           t = { y: p, v: p * (1 - p) / cn };
         }
         return Object.assign({}, r, t);
@@ -423,15 +486,33 @@
       // Pass the estimator through verbatim. ma-core leaves tau2=0 for 'FE', so 'FE' correctly yields the fixed-effect inverse-
       // variance pool. (Previously FE was remapped to 'DL', so the "Fixed-effect"
       // option silently returned the random-effects DL result whenever Q>df.)
-      var pooled = pool(transformed, tauEst);
+      if (!transformed.every(function (r) {
+        return Number.isFinite(r.y) && Number.isFinite(r.v) && r.v > 0;
+      })) return refuseNumericRange();
+
+      try {
+        var pooled = pool(transformed, tauEst);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        return refuseNumericRange();
+      }
+      if (!['mu_re', 'seRE', 'tau2', 'Q', 'df', 'i2'].every(function (key) {
+        return Number.isFinite(pooled[key]);
+      }) || !pooled.weights.every(function (w) { return Number.isFinite(w) && w > 0; })) {
+        return refuseNumericRange();
+      }
 
       // Per-study CIs on proportion scale (Clopper-Pearson)
       var totalW = pooled.weights.reduce(function (a, b) { return a + b; }, 0);
+      if (!Number.isFinite(totalW) || totalW <= 0) return refuseNumericRange();
       var perStudy = rows.map(function (r, i) {
         var cp = clopperPearson(r.x, r.n);
         var w = pooled.weights[i];
         return Object.assign({}, r, { p: r.x / r.n, lo: cp[0], hi: cp[1], w: w, rel: 100 * w / totalW });
       });
+      if (!perStudy.every(function (r) {
+        return [r.p, r.lo, r.hi, r.w, r.rel].every(Number.isFinite);
+      })) return refuseNumericRange();
 
       // Back-transform pooled estimate + 95% prediction interval. The PI (t_{k-1},
       // Cochrane v6.5) is formed on the TRANSFORM scale via the shared core, then
@@ -441,6 +522,10 @@
       var piT = (window.AlmMaCore && rows.length >= 3)
         ? window.AlmMaCore.predictionInterval({ mu: pooled.mu_re, se: pooled.seRE, tau2: pooled.tau2, k: rows.length })
         : null;
+      // Validate on the analysis scale before back-transforms/clipping can
+      // hide infinite limits as apparently valid proportions of 0 or 1.
+      if (![lo, hi].every(Number.isFinite) ||
+          (piT && ![piT.lo, piT.hi].every(Number.isFinite))) return refuseNumericRange();
       var poolP, poolLo, poolHi, poolPiLo = null, poolPiHi = null;
       if (trans === 'ft') {
         var nH = harmonicMean(rows.map(function (r) { return r.n; }));
@@ -459,6 +544,8 @@
         poolHi = Math.min(1, hi);
         if (piT) { poolPiLo = Math.max(0, piT.lo); poolPiHi = Math.min(1, piT.hi); }
       }
+      if (![poolP, poolLo, poolHi].every(Number.isFinite) ||
+          (piT && ![poolPiLo, poolPiHi].every(Number.isFinite))) return refuseNumericRange();
 
       // Snapshot the producing build so later exports retain this analysis's identity.
       var buildInfo = window.AlmBuildInfo || {};
@@ -677,12 +764,12 @@
 
     // ---- load CSV rows into textarea ----
     window.__almLoad = function (rows) {
-      var lines = rows.map(function (r) {
+      var records = rows.map(function (r) {
         return [r.events !== undefined ? r.events : (r.x !== undefined ? r.x : ''),
                 r.total  !== undefined ? r.total  : (r.n !== undefined ? r.n : ''),
-                r.label || r.study || ''].join(', ');
+                r.label || r.study || ''];
       });
-      document.getElementById('src').value = lines.join('\n');
+      document.getElementById('src').value = csvText(records);
       run();
     };
 
@@ -709,6 +796,7 @@
     // transform so the bus payload is single-scale and coherent. Recomputed from
     // current inputs so it always matches what is on screen.
     window.__propMaBusStudies = function () {
+      window.__propMaBusStudies.reason = '';
       if (!window.MaStudies) return [];
       var rows;
       try {
@@ -721,12 +809,41 @@
       for (var i = 0; i < rows.length; i++) {
         var t = logitTransform(rows[i].x, rows[i].n); // { y: logit(p), v: var }
         var se = Math.sqrt(t.v);
-        if (Number.isFinite(t.y) && Number.isFinite(se) && se > 0) {
-          out.push({ label: rows[i].label || ('Study ' + (i + 1)), est: t.y, se: se });
+        var label = rows[i].label || ('Study ' + (i + 1));
+        // One unrepresentable row empties the export: dropping it would send a
+        // partial dataset to the bus and to Verify in R (run() refuses it too).
+        if (!(Number.isFinite(t.y) && Number.isFinite(se) && se > 0)) {
+          window.__propMaBusStudies.reason = 'Study ' + (i + 1) + ' (' + label + ') has no finite logit proportion, so nothing was sent.';
+          return [];
         }
+        out.push({ label: label, est: t.y, se: se });
       }
       return out;
     };
+
+    // The shared upload parser repairs malformed CSV (drops a "" record, joins '1\r0' and '"1"2', ignores extra cells)
+    // before parseTable can see it, so an upload is checked as records first and refused whole.
+    function parseUpload(text, columns) {
+      var problem = '';
+      try {
+        var records = csvRecords(String(text).replace(/^\uFEFF/, '')), width = records.length ? records[0].length : 0;
+        records.slice(1).forEach(function (record, i) {
+          if (problem || (record.length === 1 && !record[0].trim() && !record.quoted)) return;
+          var bad = record.some(function (s) { return s.indexOf('\r') >= 0 && (!record.quoted || /^[\d\s+-]*$/.test(s)); });
+          if (bad) problem = 'row ' + (i + 1) + ' has a stray carriage return';
+          else if (record.every(function (s) { return !s.trim(); })) problem = 'row ' + (i + 1) + ' is empty';
+          else if (record.slice(width).some(function (s) { return s.trim(); })) problem = 'row ' + (i + 1) + ' has more values than the header';
+        });
+      } catch (error) { problem = error.message; }
+      if (!problem) return window.alm.csvUpload.parse(text, columns);
+      return { headers: [], rows: [], warnings: ['CSV rejected: ' + problem + '.'], rejected: problem, text: text };
+    }
+    function loadUpload(result) {
+      if (!result.rejected) { window.__almLoad(result.rows); return; }
+      document.getElementById('src').value = result.text;
+      refuseNumericRange();
+      document.getElementById('res-body').innerHTML = '<tr><td colspan="5">CSV rejected: ' + esc(result.rejected) + '. No analysis was run.</td></tr>';
+    }
 
     // ---- module init ----
 
@@ -739,8 +856,9 @@
       ],
       onParse: function (result) {
         window.alm.resetUndo.snapshot();
-        window.__almLoad(result.rows);
+        loadUpload(result);
       },
+      parse: parseUpload,
     });
 
     window.alm.plotExport({
@@ -838,7 +956,7 @@
     if (save) {
       save.addEventListener("click", function () {
         var s = current();
-        if (!s.length) { notify("Enter at least 2 valid studies before sending to the bus.", "warn"); return; }
+        if (!s.length) { notify((window.__propMaBusStudies && window.__propMaBusStudies.reason) || "Enter at least 2 valid studies before sending to the bus.", "warn"); return; }
         var ok = MaStudies.write(s);
         notify(ok
           ? ("Sent " + s.length + " per-study logit proportion" + (s.length === 1 ? "" : "s") + " to the shared bus.")
