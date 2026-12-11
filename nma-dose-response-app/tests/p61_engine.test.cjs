@@ -94,7 +94,7 @@ test('sigmoid Emax: the reported fit is a local minimum of the weighted SSE', as
   const { api } = await run({ model: 'hill', fb: true });
   const pts = api.state.data.filter(r => r.treatment === 'A').map(r => ({ dose: r.dose, value: r.value, weight: r.weight }));
   const f = api.fitModel(pts, 'hill');
-  const sse = (e0, emax, ed50, h) => pts.reduce((s, q) => { const pw = Math.pow(q.dose, h); const pr = e0 + emax * pw / (Math.pow(ed50, h) + pw); return s + q.weight * (q.value - pr) ** 2; }, 0);
+  const sse = (e0, emax, ed50, h) => pts.reduce((s, q) => { const pw = Math.pow(q.dose / ed50, h); const pr = e0 + emax * pw / (1 + pw); return s + q.weight * (q.value - pr) ** 2; }, 0);
   const base = sse(f.e0, f.emax, f.ed50, f.hill);
   for (const [i, dlt] of [[0, 1e-4], [1, 1e-4], [2, 1e-4], [3, 1e-4]]) for (const sg of [1, -1]) {
     const pr = [f.e0, f.emax, f.ed50, f.hill]; pr[i] *= (1 + sg * dlt); if (i === 0) pr[0] += sg * 1e-4;
