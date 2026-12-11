@@ -1495,6 +1495,125 @@
   });
 })();
 </script>
+<details id="cme-panel" class="panel" role="region" aria-label="Cumulative meta-analysis under any estimator"
+         style="margin:1.5rem clamp(1rem,3vw,3rem)">
+  <summary>Cumulative meta-analysis: any tau squared estimator, Wald or Hartung-Knapp, prediction intervals</summary>
+  <template id="cme-controls">
+  <p>Opt-in analysis of the studies in the main input, as the page parses them. The cumulative view and its numbers
+    above are unchanged (Paule-Mandel, Wald z); each step here refits studies 1 to k, as meta metacum() and metafor
+    cumul() do. Effects on the analysis scale; 95%. At k = 1 tau squared, I squared and the prediction interval are not
+    estimable (meta gives NA; metafor gives tau squared = 0) and the interval is Wald (both packages switch to z).
+    Prediction interval as meta's default (method.predict = "V"): estimate plus or minus t(k-1) times
+    sqrt(classic SE squared + tau squared), from k = 2.</p>
+  <label for="cme-method">Tau squared estimator</label>
+  <select id="cme-method">
+    <option value="REML">Restricted maximum likelihood (REML; meta and metafor default)</option>
+    <option value="DL">DerSimonian-Laird (DL)</option>
+    <option value="PM">Paule-Mandel (PM; the cumulative view above)</option>
+    <option value="ML">Maximum likelihood (ML)</option>
+    <option value="HE">Hedges (HE)</option>
+    <option value="SJ">Sidik-Jonkman (SJ)</option>
+    <option value="HS">Hunter-Schmidt (HS)</option>
+    <option value="EB">Empirical Bayes (EB)</option>
+    <option value="EE">Equal effects (EE, tau squared = 0; Wald only)</option>
+  </select>
+  <label for="cme-ci">Interval and test</label>
+  <select id="cme-ci">
+    <option value="classic">Wald (z): meta method.random.ci = "classic"; metafor test = "z"</option>
+    <option value="HK">Hartung-Knapp (t, k-1 df): meta method.random.ci = "HK"; metafor test = "knha"</option>
+  </select>
+  <label for="cme-order">Order of entry</label>
+  <select id="cme-order">
+    <option value="view">As the cumulative view: by year when every row has one, otherwise as entered</option>
+    <option value="row">As entered</option>
+    <option value="year">By year (ties keep their order; needs a year on every row)</option>
+  </select>
+  <div class="actions">
+    <button type="button" id="cme-run">Run cumulative meta-analysis</button>
+    <button type="button" id="cme-csv" disabled>Download CSV</button>
+  </div>
+  <p id="cme-message" role="status" aria-live="polite">No cumulative meta-analysis run.</p>
+  <div style="overflow-x:auto">
+    <table id="cme-steps" hidden>
+      <caption>Cumulative steps, as metacum() prints them (4 decimals; the CSV carries full precision)</caption>
+      <thead><tr><th scope="col">Adding</th><th scope="col">k</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">CI lower</th><th scope="col">CI upper</th><th scope="col">p</th><th scope="col">Tau squared</th><th scope="col">I squared (Q-based, meta) %</th><th scope="col">I squared (tau squared-based, metafor) %</th><th scope="col">Q</th><th scope="col">Q p</th><th scope="col">PI lower</th><th scope="col">PI upper</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="cme-r-label" hidden>R code for this analysis (data as parsed by the page):</p>
+  <pre id="cme-r" hidden style="white-space:pre-wrap;word-break:break-all;max-height:16rem;overflow:auto"></pre>
+  </template>
+</details>
+<script src="cumulative-estimators.js"></script>
+<script id="cme-ui">
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const panel = el("cme-panel");
+  // Mount on first open, as the other opt-in panels.
+  panel.addEventListener("toggle", function () {
+    if (!panel.open || panel.dataset.ready) return;
+    panel.dataset.ready = "1";
+    const template = el("cme-controls");
+    panel.appendChild(template.content.cloneNode(true));
+    template.remove();
+    const message = el("cme-message"), table = el("cme-steps"), rPre = el("cme-r");
+    let result = null, usedData = null;
+    function invalidate(why) {
+      result = null; usedData = null;
+      el("cme-csv").disabled = true;
+      table.tBodies[0].replaceChildren(); table.hidden = rPre.hidden = el("cme-r-label").hidden = true; rPre.textContent = "";
+      message.textContent = why;
+    }
+    const changed = "Inputs changed. Run the cumulative meta-analysis to update results.";
+    panel.addEventListener("input", () => invalidate(changed));
+    panel.addEventListener("change", () => invalidate(changed));
+    // The main input changes by typing, import, example, reset or undo; every change re-renders the stats.
+    el("f-data").addEventListener("input", () => { if (usedData !== null) invalidate(changed); });
+    new MutationObserver(() => { if (usedData !== null && el("f-data").value !== usedData) invalidate(changed); })
+      .observe(el("stats-wrap"), { childList: true, subtree: true });
+    const show = x => x === null || x === undefined || !Number.isFinite(x) ? "n/a" : x.toFixed(4);
+    const showP = p => !Number.isFinite(p) ? "n/a" : p < 1e-4 ? p.toExponential(2) : p.toFixed(4);
+    el("cme-run").addEventListener("click", function () {
+      invalidate("Running.");
+      const data = el("f-data").value;
+      try {
+        const studies = window.__almReceiptStudies().map(s => ({ label: s.label, yi: s.est, vi: s.v, year: s.year }));
+        let order = el("cme-order").value;
+        if (order === "view") order = studies.length && studies.every(s => s.year != null) ? "year" : "row";
+        const opts = { method: el("cme-method").value, ci: el("cme-ci").value, order: order };
+        const r = window.AlmCumulativeEstimators.analyze(studies, opts);
+        for (const s of r.steps) {
+          const tr = document.createElement("tr");
+          const th = document.createElement("th"); th.scope = "row";
+          th.textContent = s.label + (s.year !== null ? " (" + s.year + ")" : ""); tr.appendChild(th);
+          [String(s.k), show(s.est), show(s.se), show(s.ci_lo), show(s.ci_hi), showP(s.p), show(s.tau2), show(s.I2), show(s.I2_tau2),
+            show(s.Q), showP(s.Q_p), show(s.pi_lo), show(s.pi_hi)].forEach(c => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); });
+          table.tBodies[0].appendChild(tr);
+        }
+        table.hidden = false;
+        rPre.textContent = window.AlmCumulativeEstimators.rCode(studies, opts); rPre.hidden = el("cme-r-label").hidden = false;
+        result = r; usedData = data;
+        el("cme-csv").disabled = false;
+        const last = r.steps[r.steps.length - 1];
+        message.textContent = "Computed " + r.steps.length + " cumulative steps; " + opts.method + ", " +
+          (opts.ci === "HK" ? "Hartung-Knapp (t)" : "Wald (z)") + ", " + (order === "year" ? "ordered by year" : "in entered order") +
+          ". Final estimate " + show(last.est) + " [" + show(last.ci_lo) + ", " + show(last.ci_hi) + "].";
+      } catch (error) {
+        invalidate("Cumulative meta-analysis refused: " + error.message);
+      }
+    });
+    el("cme-csv").addEventListener("click", function () {
+      if (!result) return;
+      const url = URL.createObjectURL(new Blob([window.AlmCumulativeEstimators.csv(result)], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = "cumsub-cumulative-estimators.csv";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  });
+})();
+</script>
 <details id="csx-panel" class="panel" role="region" aria-label="Extended analysis"
          style="margin:1.5rem clamp(1rem,3vw,3rem)">
   <summary>Extended analysis: input formats, ordering, estimators, exclusion</summary>
