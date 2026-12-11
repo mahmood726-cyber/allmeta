@@ -53,6 +53,7 @@ const CASES = {
   all_events: [[50, 50], [38, 40], [45, 47], [60, 60], [33, 36]],
   all_zero: [[0, 30], [0, 40], [0, 25]],
   k2_zero_all: [[0, 20], [15, 15]],
+  slow_reml: [[33, 33], [22, 22], [11, 11], [1665, 1672], [37, 37], [7, 7]],   // scoring needs more than 50 steps
   zero_hetero: [[0, 100], [20, 60], [5, 90], [40, 80]],
 };
 function pageFit(rows) {
