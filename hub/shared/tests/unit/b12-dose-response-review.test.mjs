@@ -81,7 +81,7 @@ const BCG = 'study,treatment,dose,effect,se\n' + BCG_Y.map((y, i) => `T${i + 1},
 
 const ANCHOR = '  init();\n})();';
 const source = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n')
-  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity };\n' + ANCHOR);
+  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
 const page = await load(source);
 const { __p61: api, __b12: b12 } = page.ctx;
 const el = id => page.document.getElementById(id);
@@ -193,4 +193,47 @@ test('buttons that pool one effect per study refuse dose arms and still run on o
   api.state.rawData = api.parseCSV(BCG);
   el('runRosenberg').click();
   assert.match(el('failsafeResult').textContent, /370/);
+});
+
+test('a failed parse leaves nothing of the old data on the page', () => {
+  for (const bad of ['', 'study,treatment,dose,effect,se', 'a,b\n1,2']) {
+    fit(DRH, 'log_linear');
+    assert.ok(api.state.lastStats.length && api.state.inconsistency && api.state.networkMetrics);
+    el('csvInput').value = bad;
+    el('parseCsv').click();
+    assert.deepEqual([api.state.rawData.length, api.state.data.length, api.state.lastStats.length, api.state.lastCurves.length], [0, 0, 0, 0], bad);
+    assert.ok(Number.isNaN(api.state.globalTau2));
+    for (const key of ['inconsistency', 'designByTreatment', 'networkMetrics', 'loopMetrics']) assert.equal(api.state[key], null, key);
+    assert.equal(el('summaryBody').innerHTML, '');
+    assert.equal(el('tau2Result').textContent, 'Load data first.');
+  }
+});
+
+test('one shared guard stops every-row handlers on dose arms', () => {
+  // every handler of the advanced block that reads every row is under the guard (or is refused altogether)
+  const guarded = Object.values(b12.EVERY_ROW_CONTROLS).flat();
+  const block = source.slice(source.indexOf('CUTTING-EDGE STATISTICAL METHODS (2018-2025) EVENT HANDLERS'));
+  const found = [...block.matchAll(/dom\.(run\w+)\.addEventListener\("click", (?:async )?\(\) => \{\n([^\n]*)\n/g)].filter(m => !/refuseUnvalidated|refuseArms/.test(m[2])).map(m => m[1]);
+  assert.ok(found.length > 20);
+  assert.deepEqual(found.filter(id => !guarded.includes(id)), []);
+  let ran = 0, handler;
+  const button = { addEventListener: (type, fn) => { handler = fn; } };
+  b12.guardEveryRow(button, 'failsafeResult');
+  button.addEventListener('click', () => { ran += 1; });
+  api.state.rawData = api.parseCSV(DRH);
+  el('failsafeResult').textContent = '';
+  handler({});
+  assert.equal(ran, 0);
+  assert.match(el('failsafeResult').textContent, /^Not run: this method pools one effect per study/);
+  api.state.rawData = api.parseCSV(BCG);
+  handler({});
+  assert.equal(ran, 1);
+});
+
+test('the page says that log-linear depends on the dose unit, which is so only with the free baseline off', () => {
+  const target = (unit, free) => { el('baselineToggle').checked = free; const t = fit(DRH, 'log_linear', { unit }).DrugA.target; el('baselineToggle').checked = false; return t; };
+  assert.ok(Math.abs(target(1, false) - target(1000, false)) > 0.02);
+  near(target(1, true), target(1000, true), 1e-9);
+  const html = readFileSync(file('index.html'), 'utf8');
+  assert.match(html, /id="modelSelect">[\s\S]{0,700}With Free baseline off, the log-linear result changes with the dose unit/);
 });
