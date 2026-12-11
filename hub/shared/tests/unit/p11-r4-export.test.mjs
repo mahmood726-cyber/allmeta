@@ -67,3 +67,17 @@ test('P11-R4 control: shallow interior wins but the neighboring boundary case st
   assert.ok(interior.logLik > interior.boundaryLogLik);
   assert.equal(boundary.tau2, 0);
 });
+
+// Codex #400: variances of very different size. The app's tau2 must be reproduced, not lost to rounding or refused.
+for (const [id, yi, sei] of [
+  ['one near-useless study', [0, 1, 2], [1e-10, 1e-10, 1e10]],
+  ['mixed', [.1, .5, .2, .9], [1e-6, .2, .3, 1e4]],
+]) test(`P11-R4 plant: ${id} exported tau2 search`, () => {
+  const state = stateFor({ yi, vi: sei.map(s => s * s), excluded: [] });
+  const script = join(mkdtempSync(join(tmpdir(), 'p11-r4-')), 'search.R');
+  const text = build(state), from = text.indexOf('reml_tau <- function'), to = text.indexOf('\n}', from) + 2;
+  writeFileSync(script, text.slice(from, to) + `\ncat(sprintf("%.17g", reml_tau(c(${yi.join()}), c(${sei.map(s => s * s).join()}))))\n`);
+  const run = spawnSync(executable, ['--vanilla', script], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  assert.equal(run.status, 0, run.stderr);
+  near(Number(run.stdout), state.full.tau2, id);
+});

@@ -1,0 +1,769 @@
+[
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mean",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 3.33333333333333, "NA", 7],
+      [3.33333333333333, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mean",
+      "ties": "last"
+    },
+    "values": [
+      ["NA", 3.33333333333333, "NA", 7],
+      [3.33333333333333, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "sum",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 10, "NA", 7],
+      [10, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "sum",
+      "ties": "last"
+    },
+    "values": [
+      ["NA", 10, "NA", 7],
+      [10, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "min",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 2, "NA", 7],
+      [2, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "min",
+      "ties": "last"
+    },
+    "values": [
+      ["NA", 2, "NA", 7],
+      [2, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "max",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 4, "NA", 7],
+      [4, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "max",
+      "ties": "last"
+    },
+    "values": [
+      ["NA", 4, "NA", 7],
+      [4, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "median",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 4, "NA", 7],
+      [4, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "median",
+      "ties": "last"
+    },
+    "values": [
+      ["NA", 4, "NA", 7],
+      [4, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mode",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 4, "NA", 7],
+      [4, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mode",
+      "ties": "last"
+    },
+    "values": [
+      ["NA", 4, "NA", 7],
+      [4, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 6
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mode",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 2, "NA", 7],
+      [2, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": 2
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 6
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mode",
+      "ties": "last"
+    },
+    "values": [
+      ["NA", 6, "NA", 7],
+      [6, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": null
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mean",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 4, "NA", 7],
+      [4, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": null
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mode",
+      "ties": "first"
+    },
+    "values": [
+      ["NA", 4, "NA", 7],
+      [4, "NA", 8, "NA"],
+      ["NA", 8, "NA", 10],
+      [7, "NA", 10, "NA"]
+    ]
+  },
+  {
+    "input": {
+      "labels": ["A", "B", "C", "D"],
+      "rows": [
+        {
+          "from": "A",
+          "to": "B",
+          "value": null
+        },
+        {
+          "from": "B",
+          "to": "A",
+          "value": 4
+        },
+        {
+          "from": "A",
+          "to": "B",
+          "value": 4
+        },
+        {
+          "from": "B",
+          "to": "C",
+          "value": 8
+        },
+        {
+          "from": "C",
+          "to": "D",
+          "value": 10
+        },
+        {
+          "from": "A",
+          "to": "D",
+          "value": 7
+        }
+      ],
+      "func": "mode",
+      "ties": "first",
+      "levels": [2, 4, 7, 8, 10],
+      "valueLabels": ["two", "four", "seven", "eight", "ten"]
+    },
+    "values": [
+      ["NA", "four", "NA", "seven"],
+      ["four", "NA", "eight", "NA"],
+      ["NA", "eight", "NA", "ten"],
+      ["seven", "NA", "ten", "NA"]
+    ]
+  }
+]
