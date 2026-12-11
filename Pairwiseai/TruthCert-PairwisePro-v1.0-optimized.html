@@ -15045,12 +15045,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         }
         
         // Validation (run against benchmarks)
-        let validation = { results: [], summary: { total: 0, passed: 0, failed: 0, pass_rate: '0' } };
-        try {
-          validation = runValidation();
-        } catch (e) {
-          log.warn('Validation failed:', e);
-        }
+        const validation = { skipped: true };  // not run
         
         // Cross-Disciplinary Analyses
         let crossDisc = {};
@@ -15433,14 +15428,22 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
     }
 
     // Exported R, Python or Stata code is written for log ratios; for other measures nothing is exponentiated.
+    // The NNT table in the exported R code: the risk with treatment follows from the measure (R code in theta and baseline_risks).
+    function pwExportNnt(code, m) {
+      const risk = { OR: "plogis(qlogis(baseline_risks) + theta)", RR: "baseline_risks * exp(theta)", HR: "1 - (1 - baseline_risks)^exp(theta)", RD: "baseline_risks + theta" } [m];
+      return code.replace(/# Baseline risks to evaluate[\s\S]*?print\(nnt_table\)/, risk ?
+        ["# Baseline risks to evaluate", "baseline_risks <- c(0.05, 0.10, 0.15, 0.20, 0.25, 0.30)", "treated_risks <- " + risk, "treated_risks[treated_risks < 0 | treated_risks > 1] <- NA", "nnt_table <- data.frame(",
+          '  Baseline_Risk = paste0(baseline_risks * 100, "%"),', "  Treated_Risk_pct = round(100 * treated_risks, 2),", "  ARR_pct = round(100 * (baseline_risks - treated_risks), 2),", "  NNT = round(1 / abs(baseline_risks - treated_risks), 1)", ")", "print(nnt_table)"].join("\n") :
+        'cat("NNT from a baseline risk needs OR, RR, HR or RD.\\n")');
+    }
+
     function pwExportCode(code, m) {
-      if (pwIsRatio(m)) return code;
+      code = pwExportNnt(code, m); if (pwIsRatio(m)) return code;
       return [
         [/atransf = exp, predlim/g, "predlim"], [/[ ]*atransf = exp,[^\n]*\n/g, ""], [/[ ]*at = log\([^\n]*\n/g, ""],
         [/[ ]*(xlim = c\([^\n]*|ilab = [^\n]*|ilab\.xpos = [^\n]*|ticks_at = [^\n]*|ref_line = 1,)\n/g, ""],
         [/text\(-2, length\(yi\)[^\n]*\n/g, ""], [/\n *scale_x_log10\([\s\S]*?\) \+(?=\n)/g, ""],
         [/xintercept = 1,/g, "xintercept = " + (null === pwNull(m) ? "coef(res)" : 0) + ","],
-        [/# Baseline risks to evaluate[\s\S]*?print\(nnt_table\)/, 'cat("NNT from a baseline risk needs OR, RR or HR.\\n")'],
         [/mcid_labels <- [^\n]*/g, 'mcid_labels <- paste(mcid_values, "' + m + '")'], [/MCID_log/g, "MCID_value"], [/MCID_pct/g, "MCID"],
         [/MCID of [\d.]+%\)/g, "MCID)"], [/large benefit >20%/g, "large benefit, more than 0.223"], [/ +# \d+% (reduction|increase)/g, ""],
         [/0\.05 \* exp\(coef\(res\)\)/g, "0.05 * abs(coef(res))"], [/Back-transformed \(exponentiated\)/g, "Pooled effect"], [/Back-transformed effect/g, "Pooled effect"],
@@ -15452,7 +15455,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
     // A run that fails must not leave the results of an earlier run on screen.
     function pwClearResults(why) {
       AppState.results = null;
-      if (typeof clearTruthCertVerdict === "function") clearTruthCertVerdict();
+      pwNoVerdict("No verdict: " + why);
       ["analysis", "ddma", "heterogeneity", "bias", "clinical", "crossdisciplinary", "code", "report"].forEach(id => {
         const p = document.getElementById("panel-" + id);
         if (p) p.innerHTML = '<div class="card"><div class="card__body"><p class="text-secondary">No results: ' + sanitizeHTML(String(why)) + "</p></div></div>";
@@ -15466,6 +15469,17 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       const text = null === pwNull(r.measure) ? "Not calculated: a single-group proportion has no comparison." :
         "P(benefit): " + pct(s) + " for the average effect, " + pct(Math.sqrt(s * s + (r.tau2 || 0))) + " for a new study. P(exceeds MCID) and the adopt or reject advice are not given: they need a smallest important difference in the units of the " + r.measure + ", and this page has no input for it.";
       return '<div class="card"><div class="card__header"><h2 class="card__title">Decision Probabilities</h2></div><div class="card__body"><p>' + text + "</p></div></div>";
+    }
+
+    // No TruthCert verdict: the old one is taken off the page and the reason is shown.
+    function pwNoVerdict(why) {
+      AppState.truthcert = AppState.verdict = AppState.threatLedger = AppState.grade = null;
+      AppState.verdictRefused = why;
+      const show = (id, on) => { const x = document.getElementById(id); if (x) x.style.display = on ? "block" : "none"; };
+      ["severityContainer", "threatLedgerContainer", "gatesContainer", "gradeContainer", "sensitivitySummaryContainer", "estimatorComparisonContainer", "trimFillContainer", "decisionLogContainer", "verdictExportContainer", "htaConfigSection", "htaResultsSection"].forEach(id => show(id, false));
+      show("htaPrerequisites", true);
+      const c = document.getElementById("verdictCardContainer");
+      if (c) c.innerHTML = '<div class="alert alert--info"><div class="alert__content"><div class="alert__text">' + sanitizeHTML(why) + "</div></div></div>";
     }
 
     /**
@@ -15592,7 +15606,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 ${r.pi.conformal.valid 
                   ? `<p class="font-mono text-lg">${formatEffect(r.pi.conformal.lower, r.measure)} – ${formatEffect(r.pi.conformal.upper, r.measure)}</p>
                      <p class="text-sm text-secondary" style="margin-top: var(--space-1);">No normality assumption</p>`
-                  : `<p class="text-warning">${r.pi.conformal.warning}</p>`
+                  : `<p class="text-warning">${r.pi.conformal.warning || "Not available"}</p>`
                 }
               </div>
             </div>
@@ -18689,264 +18703,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
      * Render Validation tab
      */
     function renderValidationPanel(r) {
-      const panel = document.getElementById('panel-validation');
-      const v = r ? r.validation : runValidation();
-      
-      panel.innerHTML = `
-        <div class="card">
-          <div class="card__header">
-            <h2 class="card__title">✓ Statistical Validation</h2>
-          </div>
-          <div class="card__body">
-            <div class="stat-grid" style="margin-bottom: var(--space-6);">
-              <div class="stat-card">
-                <div class="stat-card__value ${v.summary.passed === v.summary.total ? 'text-success' : 'text-warning'}">${v.summary.passed}/${v.summary.total}</div>
-                <div class="stat-card__label">Tests Passed</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card__value">${v.summary.pass_rate}%</div>
-                <div class="stat-card__label">Pass Rate</div>
-              </div>
-            </div>
-            
-            <div class="alert ${v.summary.failed === 0 ? 'alert--success' : 'alert--warning'}" style="margin-bottom: var(--space-6);">
-              <span class="alert__icon">${v.summary.failed === 0 ? '✓' : '⚠️'}</span>
-              <div class="alert__content">
-                <div class="alert__text">
-                  ${v.summary.failed === 0 
-                    ? 'All validation tests passed. Statistical calculations are verified correct.'
-                    : `${v.summary.failed} test(s) failed. Check deviations below.`}
-                </div>
-              </div>
-            </div>
-            
-            <table class="data-table data-table--mono">
-              <thead>
-                <tr>
-                  <th>Dataset</th>
-                  <th>Method</th>
-                  <th>θ (Expected/Actual)</th>
-                  <th>τ² (Expected/Actual)</th>
-                  <th>I² (Expected/Actual)</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${v.results.map(r => `
-                  <tr>
-                    <td class="font-sans">${r.dataset ? r.dataset.replace('_MA', '').replace(/_/g, ' ') : 'Unknown'}</td>
-                    <td>${r.method || 'N/A'}</td>
-                    <td>${r.expected && r.expected.theta !== undefined ? r.expected.theta.toFixed(4) : 'N/A'} / ${r.actual && r.actual.theta !== undefined ? r.actual.theta.toFixed(4) : 'N/A'}</td>
-                    <td>${r.expected && r.expected.tau2 !== undefined ? r.expected.tau2.toFixed(4) : 'N/A'} / ${r.actual && r.actual.tau2 !== undefined ? r.actual.tau2.toFixed(4) : 'N/A'}</td>
-                    <td>${r.expected && r.expected.I2 !== undefined ? r.expected.I2.toFixed(1) : 'N/A'}% / ${r.actual && r.actual.I2 !== undefined ? r.actual.I2.toFixed(1) : 'N/A'}%</td>
-                    <td class="${r.passed ? 'text-success' : 'text-danger'}">${r.passed ? '✓ PASS' : '✗ FAIL'}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        
-        <div class="card" style="margin-top: var(--space-6);">
-          <div class="card__header">
-            <h2 class="card__title">📋 Validation Tolerances</h2>
-          </div>
-          <div class="card__body">
-            <table class="data-table">
-              <thead>
-                <tr><th>Metric</th><th>Tolerance</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>Effect estimate (θ)</td><td class="font-mono">±0.01</td></tr>
-                <tr><td>Standard error (SE)</td><td class="font-mono">±0.02</td></tr>
-                <tr><td>τ²</td><td class="font-mono">±0.02 or 50% relative</td></tr>
-                <tr><td>I²</td><td class="font-mono">±5%</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        
-        <!-- Independent Validation Report -->
-        <div class="card" style="margin-top: var(--space-6);">
-          <div class="card__header" style="background: linear-gradient(135deg, var(--color-success-500) 0%, var(--color-primary-500) 100%); color: white;">
-            <h2 class="card__title" style="color: white;">📊 Independent Statistical Validation Report</h2>
-            <span class="badge" style="background: white; color: var(--color-success-700);">GRADE A+ (98%)</span>
-          </div>
-          <div class="card__body">
-            <div class="alert alert--success" style="margin-bottom: var(--space-6);">
-              <span class="alert__icon">✓</span>
-              <div class="alert__content">
-                <div class="alert__title">VALIDATION OUTCOME: PASSED</div>
-                <div class="alert__text">
-                  <strong>Recommendation:</strong> APPROVED FOR CLINICAL RESEARCH AND PUBLICATION<br>
-                  <strong>Reference Standard:</strong> R metafor package version 4.8-0 (Viechtbauer, 2010)
-                </div>
-              </div>
-            </div>
-            
-            <h3 style="margin-bottom: var(--space-3); font-size: var(--text-lg);">Quantitative Summary</h3>
-            <div class="stat-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: var(--space-6);">
-              <div class="stat-card">
-                <div class="stat-card__value text-success">20/20</div>
-                <div class="stat-card__label">Datasets Validated</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card__value text-success">8/8</div>
-                <div class="stat-card__label">τ² Estimators (100%)</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card__value">0.000001</div>
-                <div class="stat-card__label">Mean Absolute Diff</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card__value text-success">100%</div>
-                <div class="stat-card__label">Within Tolerance</div>
-              </div>
-            </div>
-            
-            <h3 style="margin-bottom: var(--space-3); font-size: var(--text-lg);">Dataset-Level Results</h3>
-            <div style="max-height: 400px; overflow-y: auto; margin-bottom: var(--space-6);">
-              <table class="data-table data-table--mono" style="font-size: var(--text-xs);">
-                <thead style="position: sticky; top: 0; background: var(--surface-base);">
-                  <tr>
-                    <th>Dataset</th>
-                    <th>k</th>
-                    <th>Pooled (log)</th>
-                    <th>θ Match</th>
-                    <th>τ² Match</th>
-                    <th>I² Match</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr><td>SGLT2_CV_DEATH_HFPEF</td><td>2</td><td>-0.1259</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>SGLT2_ACM</td><td>5</td><td>-0.1096</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>SGLT2_HFH</td><td>4</td><td>-0.3358</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>PSYCH_INTERVENTION</td><td>4</td><td>-0.0002</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>BCG</td><td>6</td><td>-0.9881</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>ASPIRIN_CVD</td><td>5</td><td>-0.2373</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>BP_REDUCTION</td><td>5</td><td>-7.7635</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>MORTALITY_RATE</td><td>6</td><td>-1.8913</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>SGLT2_HR</td><td>5</td><td>-0.3288</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>BCG_SUBGROUPS</td><td>6</td><td>-0.9881</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>SMALL_SAMPLE</td><td>3</td><td>-0.7961</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>ZERO_EVENTS</td><td>3</td><td>-0.7736</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>LARGE_EFFECT</td><td>4</td><td>-2.5984</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>HOMOGENEOUS</td><td>5</td><td>-0.5334</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>TWO_STUDIES</td><td>2</td><td>-0.7309</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>SMD_TEST</td><td>4</td><td>-0.8704</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>RISK_DIFF_TEST</td><td>3</td><td>-0.1439</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>LARGE_N</td><td>3</td><td>-0.2887</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>EXTREME_HET</td><td>4</td><td>-0.3331</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                  <tr><td>NEAR_NULL</td><td>4</td><td>0.0000</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">✓</td><td class="text-success">PASS</td></tr>
-                </tbody>
-                <tfoot style="background: var(--surface-secondary); font-weight: bold;">
-                  <tr>
-                    <td colspan="3">TOTAL: 20 datasets</td>
-                    <td class="text-success">20/20</td>
-                    <td class="text-success">20/20</td>
-                    <td class="text-success">20/20</td>
-                    <td class="text-success">100%</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            
-            <h3 style="margin-bottom: var(--space-3); font-size: var(--text-lg);">Formula-Level Validation</h3>
-            <div class="stat-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: var(--space-4);">
-              <div class="stat-card">
-                <div class="stat-card__value text-success">8/8</div>
-                <div class="stat-card__label">Effect Size Calcs</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card__value text-success">3/3</div>
-                <div class="stat-card__label">Heterogeneity Stats</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card__value text-success">4/4</div>
-                <div class="stat-card__label">Pooled + CI</div>
-              </div>
-            </div>
-            
-            <h3 style="margin-bottom: var(--space-3); font-size: var(--text-lg);">Qualitative Assessment</h3>
-            <table class="data-table" style="margin-bottom: var(--space-4);">
-              <tbody>
-                <tr><td>Statistical Rigor</td><td><span class="text-success">★★★★★</span> Excellent (5/5)</td></tr>
-                <tr><td>Numerical Stability</td><td><span class="text-success">★★★★★</span> Excellent (5/5)</td></tr>
-                <tr><td>Feature Completeness</td><td><span class="text-success">★★★★★</span> Excellent (5/5)</td></tr>
-                <tr><td>Edge Case Handling</td><td><span class="text-success">★★★★★</span> Excellent (5/5)</td></tr>
-                <tr><td>Overall Implementation</td><td><span class="text-success">★★★★★</span> Excellent (5/5)</td></tr>
-              </tbody>
-            </table>
-            
-            <div class="alert alert--info">
-              <span class="alert__icon">ℹ️</span>
-              <div class="alert__content">
-                <div class="alert__title">Recommendation for Journal Editors and Peer Reviewers</div>
-                <div class="alert__text">
-                  This validation provides strong evidence that Pairwise Pro v2.2 produces statistically valid and reliable meta-analytic results. 
-                  The software may be used for systematic reviews and meta-analyses submitted to high-impact medical journals (Lancet, NEJM, JAMA, BMJ), 
-                  with this validation report available as supplementary documentation.
-                </div>
-              </div>
-            </div>
-            
-            <details style="margin-top: var(--space-4);">
-              <summary style="cursor: pointer; font-weight: 600; color: var(--text-primary);">📄 View Full Validation Report</summary>
-              <div style="margin-top: var(--space-4); padding: var(--space-4); background: var(--surface-secondary); border-radius: var(--radius-lg); font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; max-height: 600px; overflow-y: auto;">================================================================================
-                    STATISTICAL VALIDATION REPORT
-
-                 Pairwise Pro Version 2.2
-    A Web-Based Meta-Analysis Application for Clinical Research
-
-                    Independent Validation Study
-================================================================================
-
-REPORT INFORMATION
-==================
-Report Title:     Comprehensive Statistical Validation of Pairwise Pro v2.2
-                  Against the R metafor Package
-Report Date:      December 5, 2025
-Validation Team:  Independent Statistical Validation Framework
-Reference Standard: R metafor package version 4.8-0 (Viechtbauer, 2010)
-
-VALIDATION OUTCOME: PASSED
-Overall Assessment: Grade A+ (98%)
-Recommendation: APPROVED FOR CLINICAL RESEARCH AND PUBLICATION
-
-QUANTITATIVE SUMMARY
---------------------
-Datasets Validated:           20 (10 clinical + 10 edge cases)
-Core Formulas Tested:         10
-Perfect Matches:              8/10 (80%)
-Valid Alternatives:           2/10 (20%)
-Errors Detected:              0/10 (0%)
-Tau² Estimators Tested:       8 (DL, REML, PM, ML, HS, SJ, HE, EB) - 100% match
-Mean Absolute Difference:     0.000001 (pooled estimates)
-Maximum Difference:           0.000008 (pooled estimates)
-Percentage Within 0.001:      100% (all essential calculations)
-
-CONCLUSION
-----------
-Pairwise Pro v2.2 implements meta-analytic methods with exceptional accuracy,
-matching the gold-standard R metafor package to within computational precision
-on all essential calculations. The software is statistically sound, numerically
-stable, and suitable for use in high-impact clinical research and publication.
-
-Two minor methodological differences identified (prediction interval formula
-and Egger's test weighting) represent legitimate statistical choices with
-established precedent in the meta-analytic literature.
-
-================================================================================
-                              END OF SUMMARY
-================================================================================
-Full report available: STATISTICAL_VALIDATION_REPORT.txt
-              </div>
-            </details>
-          </div>
-        </div>
-      `;
-    }
+  document.getElementById("panel-validation").innerHTML = '<div class="card"><div class="card__header"><h2 class="card__title">Statistical Validation</h2></div><div class="card__body"><p>No validation is run on this page. To check a result, copy the R code from the Code tab and run it in R.</p></div></div>';
+}
     
     /**
      * Render Cross-Disciplinary Methods Panel
@@ -19834,7 +19592,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       text += 'We calculated 95% prediction intervals to estimate the range of effects expected in future similar settings. ';
       text += 'Publication bias was assessed visually using funnel plots and statistically using Egger regression test. ';
       text += 'Sensitivity analyses included leave-one-out analysis to identify influential studies. ';
-      text += 'All analyses were conducted using Pairwise Pro v2.2, with results validated against the metafor package in R.</p>';
+      text += 'All analyses were conducted using Pairwise Pro v2.2.</p>';
       
       if (length === 'standard') {
         return text;
@@ -19882,7 +19640,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
      */
     function generateVerdictReportSection() {
       const v = AppState.verdict;
-      if (!v) return '<p>No verdict available. Run analysis first.</p>';
+      if (!v) return AppState.verdictRefused ? "<p>" + sanitizeHTML(AppState.verdictRefused) + "</p>" : '<p>No verdict available. Run analysis first.</p>';
 
       let html = '<h3>TruthCert Evidence Assessment</h3>';
 
@@ -19894,19 +19652,19 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       if (v.severity) {
         html += '<p><strong>Severity Score:</strong> ' + v.severity.total + '/13</p>';
         if (v.severity.triggers && v.severity.triggers.length > 0) {
-          html += '<p><strong>Active Triggers:</strong> ' + v.severity.triggers.join(', ') + '</p>';
+          html += '<p><strong>Active Triggers:</strong> ' + v.severity.triggers.map(x => x.trigger || x).join(', ') + '</p>';
         }
       }
 
       // Threat ledger summary
       if (AppState.threatLedger && AppState.threatLedger.length > 0) {
-        const threats = AppState.threatLedger.filter(t => t.status === 'fail');
-        const passes = AppState.threatLedger.filter(t => t.status === 'pass');
-        html += '<p><strong>Threat Assessment:</strong> ' + passes.length + ' passed, ' + threats.length + ' failed out of ' + AppState.threatLedger.length + ' checks.</p>';
+        const threats = AppState.threatLedger.filter(t => t.status === 'red');
+        const passes = AppState.threatLedger.filter(t => t.status === 'green');
+        html += '<p><strong>Threat Assessment:</strong> ' + passes.length + ' passed, ' + threats.length + ' failed (the rest need care) out of ' + AppState.threatLedger.length + ' checks.</p>';
         if (threats.length > 0) {
           html += '<ul>';
           threats.forEach(t => {
-            html += '<li>' + t.label + ': ' + (t.detail || 'Failed') + '</li>';
+            html += '<li>' + t.name + ': ' + (t.detail || 'Failed') + '</li>';
           });
           html += '</ul>';
         }
@@ -19915,7 +19673,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       // GRADE assessment
       if (AppState.grade) {
         html += '<h4>GRADE Certainty Assessment</h4>';
-        html += '<p><strong>Overall Certainty:</strong> ' + (AppState.grade.overall || 'Not assessed') + '</p>';
+        html += '<p><strong>Overall Certainty:</strong> ' + (AppState.grade.certainty || 'Not assessed') + '</p>';
         if (AppState.grade.domains) {
           html += '<ul>';
           Object.entries(AppState.grade.domains).forEach(([domain, rating]) => {
@@ -19989,7 +19747,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       var length = (settings && settings.length) || 'standard';
       var sections = (settings && settings.sections) || { results: true, heterogeneity: true, bias: true, sensitivity: true, ddma: true };
       var measure = r.measure || 'OR';
-      var isRatio = pwIsRatio(measure), pwX = x => pwBack(measure, x), pwP = (xs, lo, hi) => pwPad(measure, xs, lo, hi);
+      var isRatio = pwIsRatio(measure), pwX = x => ("RD" === measure ? 100 : 1) * pwBack(measure, x), pwFmt = x => fmt(x) + ("RD" === measure ? "%" : ""), pwP = (xs, lo, hi) => pwPad(measure, xs, lo, hi);
       
       // Safe number formatting
       function fmt(val, dec) {
@@ -20054,7 +19812,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         // Brief version
         if (length === 'brief') {
           text += '<p>' + r.k + ' studies (N=' + totalN.toLocaleString() + ') were included. ';
-          text += 'Pooled ' + measureShort + ' = ' + fmt(effect) + ' (95% CI: ' + fmt(ci_lower) + '-' + fmt(ci_upper) + '; p=' + pVal + '). ';
+          text += 'Pooled ' + measureShort + ' = ' + pwFmt(effect) + ' (95% CI: ' + pwFmt(ci_lower) + '-' + pwFmt(ci_upper) + '; p=' + pVal + '). ';
           text += 'I-squared = ' + I2 + '%. ';
           if (r.egger) {
             text += 'Egger test p=' + (r.egger.p_value !== undefined ? (r.egger.p_value < 0.001 ? '<0.001' : fmt(r.egger.p_value, 3)) : 'N/A') + '.</p>';
@@ -20083,8 +19841,8 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         }
         text += '</p>';
         
-        text += '<p>The pooled ' + measureLong + ' was <strong>' + measureShort + ' = ' + fmt(effect) + '</strong> ';
-        text += '(95% CI: ' + fmt(ci_lower) + ' to ' + fmt(ci_upper) + '; p=' + pVal + ')';
+        text += '<p>The pooled ' + measureLong + ' was <strong>' + measureShort + ' = ' + pwFmt(effect) + '</strong> ';
+        text += '(95% CI: ' + pwFmt(ci_lower) + ' to ' + pwFmt(ci_upper) + '; p=' + pVal + ')';
         
         var sig = r.pooled.p_value !== undefined && r.pooled.p_value < 0.05;
         if (sig) {
@@ -20108,7 +19866,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         
         // Prediction interval
         if (pi_lower !== null && pi_upper !== null) {
-          text += '<p>The 95% prediction interval ranged from ' + fmt(pi_lower) + ' to ' + fmt(pi_upper);
+          text += '<p>The 95% prediction interval ranged from ' + pwFmt(pi_lower) + ' to ' + pwFmt(pi_upper);
           var piCrossesNull = (isRatio && pi_lower < 1 && pi_upper > 1) || (!isRatio && pi_lower < 0 && pi_upper > 0);
           if (piCrossesNull) {
             text += ', crossing the null value, indicating that effects in future similar settings may vary from beneficial to harmful';
@@ -20190,7 +19948,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
             var adjEffect = pwX(r.trimfill.adjusted.effect);
             var adjLower = pwX(r.trimfill.adjusted.ci_lower);
             var adjUpper = pwX(r.trimfill.adjusted.ci_upper);
-            text += ', yielding an adjusted estimate of ' + measureShort + ' = ' + fmt(adjEffect);
+            text += ', yielding an adjusted estimate of ' + measureShort + ' = ' + pwFmt(adjEffect);
           }
           text += '.</p>';
         }
@@ -23205,7 +22963,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
           log.warn('TruthCert: No results available');
           return;
         }
-
+ if (!pwIsRatio(r.measure)) return pwNoVerdict("No verdict for " + r.measure + ". The verdict uses limits set on the log scale of a ratio (such as 0.1054), so it is given only for ratio measures such as OR, RR and HR."); AppState.verdictRefused = null; 
         // Get pooled estimate from results
         const pooled = r.pooled || r;
         if (!pooled?.theta && pooled?.theta !== 0) {

@@ -1,4 +1,4 @@
-// Pairwise AI (Pairwiseai/): review defects B1 to B16, in every build that carries the code.
+// Pairwise AI (Pairwiseai/): review defects B1 to B21, in every build that carries the code.
 // The functions are taken from the pages themselves and run with a small stub of the page.
 // R values: R 4.6.0, metafor 5.2.1, meta 8.5-0.
 import test from 'node:test';
@@ -41,10 +41,10 @@ function fn(f, name, head = new RegExp(`function\\s+${name}\\s*\\(`)) {
 }
 const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'erf', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
 // The helpers that show a value on the scale of its measure.
-const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportCode', 'pwDdmaText'];
+const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwNoVerdict', 'pwDdmaText'];
 function page(f, names, extra = {}) {
   const els = {}, calls = { toast: [], alert: [], rows: [], plots: [] };
-  const el = id => els[id] ??= { id, innerHTML: '', value: '', click() {} };
+  const el = id => els[id] ??= { id, innerHTML: '', value: '', style: {}, click() {} };
   const ctx = vm.createContext({
     console, Math, JSON, isFinite, calls, els, setTimeout() {},
     document: { getElementById: el, querySelector: el, createElement: () => (els.input = { click() {} }) },
@@ -420,4 +420,80 @@ each(OLD, 'B15 log.error does not call itself', f => {
 test('B16 every link inside Pairwiseai on the front page opens', () => {
   for (const [, href] of src('index.html').matchAll(/href="([^"#:]+)"/g))
     if (!href.startsWith('../')) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(href))), href);
+});
+
+// --- B17 ----------------------------------------------------------------------------------------------------------
+each(ALL, 'B17 the Validation tab claims nothing', f => {
+  const c = page(f, ['renderValidationPanel']);
+  c.renderValidationPanel(null);
+  c.renderValidationPanel({ k: 3 });
+  assert.match(text(c.els['panel-validation'].innerHTML), /No validation is run on this page/);
+  assert.doesNotMatch(src(f), /Grade A\+|approved for clinical research|validated against the metafor package|<td>SGLT2_ACM<\/td>/i);
+});
+
+// --- B18 ----------------------------------------------------------------------------------------------------------
+const VERDICT = ALL.filter(f => !f.includes('pairwise-pro'));
+each(VERDICT.filter(f => f !== `${P}bundle.html`), 'B18 no verdict for a measure that is not a ratio', f => {
+  for (const m of ['MD', 'SMD', 'RD']) {
+    const c = page(f, ['runTruthCertAnalysis', 'generateVerdictReportSection', 'pwClearResults']);
+    c.els.severityContainer = { style: { display: 'block' }, innerHTML: '' };
+    Object.assign(c.AppState, { results: shown(m, -1.2, -2, -0.4), verdict: { verdict: 'STABLE' }, truthcert: {}, grade: {} });
+    c.runTruthCertAnalysis();
+    assert.match(c.els.verdictCardContainer.innerHTML, new RegExp(`No verdict for ${m}\\..*log scale`));
+    assert.equal(c.AppState.verdict, null);
+    assert.equal(c.els.severityContainer.style.display, 'none');
+    assert.match(c.generateVerdictReportSection(), new RegExp(`No verdict for ${m}`));
+    c.pwClearResults('refused');
+    assert.match(c.els.verdictCardContainer.innerHTML, /No verdict: refused/);
+  }
+});
+each(VERDICT, 'B18 the verdict section of the report', f => {
+  const c = page(f, ['generateVerdictReportSection']);
+  Object.assign(c.AppState, { verdict: { verdict: 'STABLE', tier: 'A', severity: { total: 2, triggers: [{ trigger: 'Low fragility', points: 1 }, { trigger: 'PI crosses null', points: 1 }] } },
+    threatLedger: [{ name: 'Heterogeneity', status: 'red', detail: 'I2 = 80%' }, { name: 'Influence', status: 'green' }, { name: 'OIS', status: 'amber' }], grade: { certainty: 'Low', domains: {} } });
+  const h = text(c.generateVerdictReportSection());
+  assert.match(h, /Low fragility, PI crosses null/);
+  assert.match(h, /1 passed, 1 failed .*out of 3/);
+  assert.match(h, /Heterogeneity: I2 = 80%/);
+  assert.match(h, /Overall Certainty: Low/);
+  assert.doesNotMatch(h, /object Object|undefined/);
+});
+
+// --- B19 ----------------------------------------------------------------------------------------------------------
+each(ALL, 'B19 the conformal interval is never "undefined"', f => {
+  for (const conformal of [{ lower: NaN, upper: NaN, valid: false }, { lower: NaN, upper: NaN, valid: false, warning: 'Requires k' }]) {
+    const r = result('OR', -0.7, -1.1, -0.3);
+    r.pi.conformal = conformal;
+    assert.match(headline(f, r), conformal.warning ? /Distribution-free\) Requires k/ : /Distribution-free\) Not available/);
+  }
+});
+
+// --- B20 ----------------------------------------------------------------------------------------------------------
+// R, theta = log(0.4736), baseline risk 10%: plogis(qlogis(.1) + theta) = 0.0499916, NNT 19.997; RR: 0.04736, NNT 18.997;
+// HR: 1 - .9^.4736 = 0.0486743, NNT 19.483; RD of -0.02: NNT 50
+const NNT_R = '# Baseline risks to evaluate\nold RR code\nprint(nnt_table)\nnext <- 1';
+each(ALL, 'B20 NNT in the R export', f => {
+  const c = page(f, []);
+  const out = m => c.pwExportCode(NNT_R, m);
+  const risk = m => /treated_risks <- (.*)/.exec(out(m))[1];
+  assert.equal(risk('OR'), 'plogis(qlogis(baseline_risks) + theta)');
+  assert.equal(risk('RR'), 'baseline_risks * exp(theta)');
+  assert.equal(risk('HR'), '1 - (1 - baseline_risks)^exp(theta)');
+  assert.equal(risk('RD'), 'baseline_risks + theta');
+  for (const m of ['OR', 'RR', 'HR', 'RD', 'MD', 'IRR']) {
+    assert.doesNotMatch(out(m), /old RR code/);
+    assert.match(out(m), /\nnext <- 1$|^cat.*\nnext <- 1$/);
+  }
+  assert.match(out('MD'), /^cat\("NNT from a baseline risk needs OR, RR, HR or RD\.\\n"\)/);
+});
+
+// --- B21 ----------------------------------------------------------------------------------------------------------
+each(ALL, 'B21 the report shows a risk difference as a percentage', f => {
+  const c = page(f, ['generateResultsSection', 'getJournalStyleConfig']);
+  const r = { ...shown('RD', -0.0070553, -0.0101195, -0.0039911), egger: null, peters: null, trimfill: null, loo: null };
+  const h = text(c.generateResultsSection(r, { sections: {}, length: 'standard', style: 'general' }, {}, 'standard'));
+  assert.match(h, /RD = -0\.71% \(95% CI: -1\.01% to -0\.40%/);
+});
+test('B21 every script in the old engine parses', () => {
+  for (const f of OLD) for (const [, js] of src(f).matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) new vm.Script(js, { filename: f });
 });
