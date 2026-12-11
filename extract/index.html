@@ -278,6 +278,10 @@
       while ((m = re.exec(text)) !== null) {
         var e = num(m[1]), n = num(m[2]);
         if (e == null || n == null) continue;
+        // Not counts: a month/year date ("03/2015", "12/2019") or a dose or pressure
+        // ("5/325 mg", "110/120 mmHg"). The first two pairs become the two NMA arms.
+        if (e >= 1 && e <= 12 && n >= 1900 && n <= 2100) continue;
+        if (/^\s*(?:mg|mcg|µg|μg|g|ml|mL|mmHg|IU|units?)\b/.test(text.slice(re.lastIndex, re.lastIndex + 8))) continue;
         if (e <= n && n > 0 && n <= 1000000 && !(e === 0 && n < 5)) out.push({ events: e, total: n });
       }
       return out.slice(0, 8);
