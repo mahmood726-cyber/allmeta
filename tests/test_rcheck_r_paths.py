@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHROME = Path(os.environ.get("ALM_CHROME", "C:/Program Files/Google/Chrome/Application/chrome.exe"))
 RSCRIPT = os.environ.get("ALM_RSCRIPT") or shutil.which("Rscript")
 
-POTH_PCT = "92%, Alpha\n74, Beta\n55, Gamma\n41, Delta\n23, Eps"
+POTH_PCT = "92%, Alpha\n74%, Beta\n55%, Gamma\n41%, Delta\n23%, Eps"   # marked values only: the page refuses a mix
 MMA_BCG = ("-0.889311, 0.570600, Aronson 1948\n-1.585389, 0.441114, Ferguson 1949\n"
            "-1.348073, 0.644490, Rosenthal 1960\n-1.441551, 0.141457, Hart 1977\n"
            "-0.217547, 0.226297, Frimodt-Moller 1973\n-0.786116, 0.083100, Stein 1953")
@@ -250,8 +250,8 @@ def test_exponentiated_checks_are_not_looser_than_the_display(browser, tmp_path,
     pg.close()
     rows = re.findall(r'chk\("(exp [^"]+)", ([-0-9.e+]+), ', script)
     if app == "multiplicative-ma":
-        assert sorted(q for q, _ in rows) == sorted("exp %s %s" % (m, w) for m in ("FE", "PM", "UWLS")
-                                                    for w in ("estimate", "CI lower", "CI upper"))
+        assert sorted(q for q, _ in rows) == sorted(["exp %s %s" % (m, w) for m in ("FE", "PM", "UWLS")
+                                                    for w in ("estimate", "CI lower", "CI upper")] + ["exp PM PI lower", "exp PM PI upper"])
     r, v = run_r(script, tmp_path, app + "-exp")
     assert v and re.match(r"^MATCH (\d+)/\1$", v[-1]), r.stdout[-3000:]
     for q, val in rows:
