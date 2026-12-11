@@ -614,11 +614,11 @@
     var taken = Object.create(null), guarded = Object.create(null);
     res.inputs.rows.forEach(function (r) {
       var s = r.cluster == null ? "" : String(r.cluster);
-      if (!CSV_DANGEROUS.test(s)) taken[s] = true;
+      if (!/^[=+@\t\r]/.test(s)) taken[s] = true;
     });
     function clusterCell(label) {
       var s = label == null ? "" : String(label), out;
-      if (!CSV_DANGEROUS.test(s)) return csvQuote(s);
+      if (!/^[=+@\t\r]/.test(s)) return csvQuote(s);
       if (!guarded[s]) {
         for (out = "'" + s; taken[out]; ) out = "'" + out;
         taken[out] = true; guarded[s] = out;

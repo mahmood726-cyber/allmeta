@@ -139,12 +139,17 @@ test('P07-R4 plant: extras JSON download includes the loaded build version and c
 test('P07-R4 control: main JSON preserves its schema and every numerical field', async () => {
   const h = app(), result = withoutBuild(await h.mainJSON());
   assert.deepEqual(result, withoutBuild(plain(h.context._almLastMlma())));
-  assert.deepEqual(Object.keys(result), ['_schema', 'k', 'J', 'mu', 'seMu', 'ci_lb_z', 'ci_ub_z',
+  // #763 makes REML the headline (schema v2, more keys); both schemas carry these and stay numeric.
+  const v2 = result._schema === 'mlma-results-v2';
+  const keys = v2 ? ['_schema', 'estimator', 'k', 'J', 'mu', 'seMu', 'ci_lb_z', 'ci_ub_z', 'sigma2_between',
+    'sigma2_within', 'pi_lb_z', 'pi_ub_z', 'QE', 'logLik', 'tau2_study', 'tau2_within', 'I2_study', 'I2_within', 'I2_sampling'] : null;
+  if (v2) assert.deepEqual(keys.filter(key => !(key in result)), []);
+  else assert.deepEqual(Object.keys(result), ['_schema', 'k', 'J', 'mu', 'seMu', 'ci_lb_z', 'ci_ub_z',
     'seMuHK', 'ci_lb_hk', 'ci_ub_hk', 'pi_lb', 'pi_ub', 'tau2_study', 'tau2_within',
     'I2_study', 'I2_within', 'I2_sampling']);
-  assert.equal(result._schema, 'mlma-results-v1');
+  assert.ok(v2 || result._schema === 'mlma-results-v1');
   assert.equal(result.k, 13); assert.equal(result.J, 6);
-  for (const [key, value] of Object.entries(result).filter(([key]) => key !== '_schema')) {
+  for (const [key, value] of Object.entries(result).filter(([, value]) => typeof value !== 'string' && typeof value !== 'boolean')) {
     assert.ok(Number.isFinite(value), key);
   }
   assert.ok(h.ids.get('summary').innerHTML.includes(result.mu.toFixed(3)));

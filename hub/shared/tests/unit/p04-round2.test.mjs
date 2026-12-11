@@ -131,6 +131,9 @@ function assertSaved(h, ref) {
   assert.equal(h.saved().ref, ref, 'Autosave records the effective comparator on the first render');
 }
 
+// A page with the tau-squared choice restores a file saved without it as DerSimonian-Laird.
+const tauDefault = () => /id="f-tau"/.test(html) ? { tau: 'DL' } : {};
+
 test('control: select double rejects absent options and accepts existing options', () => {
   const select = new Element('select');
   select.value = 'B';
@@ -148,7 +151,7 @@ test('plant P04-R2: JSON import into a different network preserves B through exp
   assert.ok(!h.get('f-ref').children.some(option => option.value === 'B'), 'Incoming comparator is absent initially');
   h.import(savedState());
   assertReference(h, 'B'); assertSaved(h, 'B');
-  assert.deepEqual(h.saved(), savedState(), 'All imported fields survive');
+  assert.deepEqual(h.saved(), { ...savedState(), ...tauDefault(h) }, 'All imported fields survive');
   const exported = await h.export();
   assert.equal(exported.ref, 'B');
   const reloaded = harness(exported);
@@ -161,7 +164,7 @@ test('plant P04-R2: autosave startup restores B with initially empty options and
     const h = harness(state);
     assertReference(h, 'B'); assertSaved(h, 'B');
     state = h.saved();
-    assert.deepEqual(state, savedState());
+    assert.deepEqual(state, { ...savedState(), ...tauDefault(h) });
   }
 });
 
