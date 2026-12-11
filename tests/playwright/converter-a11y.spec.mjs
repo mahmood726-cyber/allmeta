@@ -18,7 +18,7 @@ const B = ALM_BASE_URL;
 // 404s, and loopback probes from optional shared services (ERR_CONNECTION_REFUSED /
 // Failed to fetch) that aren't running locally.
 const BENIGN_PATTERNS = [
-  /frame-ancestors' is ignored when delivered via a <meta>/,
+  /frame-ancestors' is ignored when delivered via (?:a <meta>|an HTML meta) element/,
   /favicon\.ico/i,
   /ERR_CONNECTION_REFUSED/i,
   /Failed to (load resource|fetch)/i,
