@@ -6,7 +6,6 @@ if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require =
 
 /**
  * HTA Artifact Standard v0.5 - Frontier Edition
- * Cutting-edge methods that exceed ALL existing software
  *
  * Methods not available in any single platform:
  * - IPD Meta-Analysis (one-stage, two-stage, IPD-NMA)
@@ -33,7 +32,8 @@ class IPDMetaAnalysis {
 
     /**
      * One-Stage IPD Meta-Analysis
-     * Mixed-effects model on raw patient data
+     * One model on all patients, with a separate (fixed) intercept for each study, so patients are only
+     * ever compared within their own study. R: lm / glm(binomial), outcome ~ treatment + covariates + factor(study).
      * Reference: Debray et al (2015) - Individual Participant Data MA
      */
     oneStage(ipdData, options = {}) {
@@ -43,31 +43,23 @@ class IPDMetaAnalysis {
             outcomeVar = 'outcome',
             studyVar = 'study',
             covariates = [],
-            randomSlopes = false,
-            correlateIntercepts = true
+            randomSlopes = false
         } = options;
 
-        // Build design matrices
+        if (outcome === 'survival') {
+            throw new Error('Time-to-event IPD is not available here. No result is shown.');
+        }
+        if (randomSlopes) {
+            throw new Error('Random slopes are not available here. Use the two-stage method, which lets the effect vary by study.');
+        }
+
         const studies = [...new Set(ipdData.map(d => d[studyVar]))];
         const n = ipdData.length;
         const k = studies.length;
 
-        // Fixed effects design matrix
         const X = this._buildDesignMatrix(ipdData, treatmentVar, covariates);
         const y = ipdData.map(d => d[outcomeVar]);
-
-        // Random effects structure (study-level intercepts and optionally slopes)
-        const Z = this._buildRandomEffectsMatrix(ipdData, studyVar, treatmentVar, randomSlopes);
-
-        // Fit mixed-effects model using REML
-        let result;
-        if (outcome === 'continuous') {
-            result = this._fitLinearMixedModel(y, X, Z, studies);
-        } else if (outcome === 'binary') {
-            result = this._fitLogisticMixedModel(y, X, Z, studies);
-        } else if (outcome === 'survival') {
-            result = this._fitCoxMixedModel(ipdData, X, Z, studies, outcomeVar);
-        }
+        const result = this._fitStudyInterceptModel(y, X, ipdData.map(d => d[studyVar]), outcome === 'binary');
 
         // Calculate treatment effect with proper uncertainty
         const treatmentEffect = result.fixedEffects[treatmentVar];
@@ -75,28 +67,33 @@ class IPDMetaAnalysis {
         // Treatment-covariate interactions
         const interactions = this._calculateInteractions(ipdData, treatmentVar, covariates, result);
 
+        // t for a continuous outcome (as R lm), normal for a binary one (as R glm)
+        const crit = result.df ? this._tCritical(result.df) : this._normalQuantile(0.975);
+        const ratio = Math.abs(treatmentEffect.estimate / treatmentEffect.se);
+
         return {
             method: 'one-stage-ipd',
             treatmentEffect: {
                 estimate: treatmentEffect.estimate,
                 se: treatmentEffect.se,
                 ci95: [
-                    treatmentEffect.estimate - this._normalQuantile(0.975) * treatmentEffect.se,
-                    treatmentEffect.estimate + this._normalQuantile(0.975) * treatmentEffect.se
+                    treatmentEffect.estimate - crit * treatmentEffect.se,
+                    treatmentEffect.estimate + crit * treatmentEffect.se
                 ],
-                pValue: 2 * AlmTail.pnormUpper(Math.abs(treatmentEffect.estimate / treatmentEffect.se))
+                pValue: 2 * (result.df ? AlmTail.ptUpper(ratio, result.df) : AlmTail.pnormUpper(ratio))
             },
             fixedEffects: result.fixedEffects,
+            // Study intercepts are fixed, so there is no between-study variance to report.
             randomEffects: {
-                interceptVariance: result.sigma2_u0,
-                slopeVariance: randomSlopes ? result.sigma2_u1 : null,
-                correlation: correlateIntercepts && randomSlopes ? result.rho : null,
+                interceptVariance: null,
+                slopeVariance: null,
+                correlation: null,
                 residualVariance: result.sigma2_e
             },
             interactions: interactions,
             heterogeneity: {
-                icc: result.sigma2_u0 / (result.sigma2_u0 + result.sigma2_e),
-                studyEffects: result.blups
+                icc: null,
+                studyEffects: result.studyIntercepts
             },
             modelFit: {
                 logLikelihood: result.logLik,
@@ -122,6 +119,10 @@ class IPDMetaAnalysis {
             covariates = [],
             poolingMethod = 'REML'
         } = options;
+
+        if (outcome === 'survival') {
+            throw new Error('Time-to-event IPD is not available here. No result is shown.');
+        }
 
         const studies = [...new Set(ipdData.map(d => d[studyVar]))];
 
@@ -238,522 +239,110 @@ class IPDMetaAnalysis {
         });
     }
 
-    _buildRandomEffectsMatrix(data, studyVar, treatmentVar, randomSlopes) {
-        const studies = [...new Set(data.map(d => d[studyVar]))];
-        return data.map(d => {
-            const row = {};
-            studies.forEach(s => {
-                row[`intercept_${s}`] = d[studyVar] === s ? 1 : 0;
-                if (randomSlopes) {
-                    row[`slope_${s}`] = d[studyVar] === s ? d[treatmentVar] : 0;
-                }
-            });
-            return row;
+    /**
+     * Outcome ~ covariates (fixed effects) + one intercept per study.
+     * Newton / IRLS with the study intercepts profiled out (exact in one step for a continuous outcome).
+     */
+    _fitStudyInterceptModel(y, X, studyOf, binary) {
+        const names = Object.keys(X[0]).filter(v => v !== 'intercept');
+        const p = names.length;
+        const groups = new Map();
+        studyOf.forEach((s, i) => {
+            if (!groups.has(s)) groups.set(s, []);
+            groups.get(s).push(i);
         });
-    }
+        // A study where nobody, or everybody, had the event says nothing about the effect (its intercept is
+        // infinite). R glm gives the same estimate with or without it.
+        const used = [...groups].filter(([, idx]) => !binary || new Set(idx.map(i => y[i])).size > 1);
+        const x = X.map(row => names.map(v => Number(row[v]) || 0));
+        const beta = new Array(p).fill(0);
+        const alpha = new Map(used.map(([s]) => [s, 0]));
+        const eta = (i, s) => x[i].reduce((sum, v, a) => sum + v * beta[a], alpha.get(s));
+        const pr = e => 1 / (1 + Math.exp(-e));
 
-    _fitLinearMixedModel(y, X, Z, studies) {
-        // Study-blocked WLS — avoids O(n^3) full matrix inversion
-        const n = y.length;
-        const k = studies.length;
-        const varNames = Object.keys(X[0]);
-        const p = varNames.length;
-
-        // Map patients to studies using Z matrix
-        const studyIndices = new Map();
-        studies.forEach(s => studyIndices.set(s, []));
-        Z.forEach((row, i) => {
-            const sKey = Object.keys(row).find(k => k.startsWith('intercept_') && row[k] === 1);
-            if (sKey) studyIndices.get(sKey.replace('intercept_', '')).push(i);
-        });
-
-        // Initial variance estimates
-        let sigma2_e = this._variance(y);
-        let sigma2_u0 = sigma2_e * 0.5;
-
-        let beta;
-        // REML via patient-level WLS with block-diagonal weights
-        // Weight for patient i in study j: w_ij = 1/sigma2_e (within)
-        // Study random effect adds sigma2_u0 to all same-study pairs
-        // Effective per-patient weight: 1/(sigma2_e * (1 - sigma2_u0/(sigma2_e + nj*sigma2_u0)))
-        for (let iter = 0; iter < 50; iter++) {
-            const XtWX = Array.from({length: p}, () => new Float64Array(p));
-            const XtWy = new Float64Array(p);
-
-            for (const [, indices] of studyIndices) {
-                const nj = indices.length;
-                if (nj === 0) continue;
-                // Block-diagonal inverse: each patient gets weight 1/sigma2_e
-                // minus cross-study correlation correction
-                const wDiag = 1 / Math.max(sigma2_e, 1e-10);
-                const wCross = sigma2_u0 / Math.max(sigma2_e * (sigma2_e + nj * sigma2_u0), 1e-10);
-                for (const i of indices) {
-                    const xi = varNames.map(v => X[i][v] ?? 0);
-                    const yi_val = y[i];
-                    // Diagonal contribution
+        let cov = null;
+        let converged = false;
+        for (let iter = 0; iter < 50 && !converged; iter++) {
+            const A = names.map(() => new Array(p).fill(0));
+            const U = new Array(p).fill(0);
+            const raw = new Array(p).fill(0);
+            const blocks = used.map(([s, idx]) => {
+                let sw = 0, ua = 0;
+                const swx = new Array(p).fill(0);
+                for (const i of idx) {
+                    const e = eta(i, s);
+                    const m = binary ? pr(e) : e;
+                    const w = binary ? m * (1 - m) : 1;
+                    const r = y[i] - m;
+                    sw += w;
+                    ua += r;
                     for (let a = 0; a < p; a++) {
-                        XtWy[a] += wDiag * xi[a] * yi_val;
-                        for (let b = 0; b < p; b++) XtWX[a][b] += wDiag * xi[a] * xi[b];
+                        swx[a] += w * x[i][a];
+                        U[a] += r * x[i][a];
+                        raw[a] += w * x[i][a] * x[i][a];
+                        for (let b = 0; b < p; b++) A[a][b] += w * x[i][a] * x[i][b];
                     }
-                }
-                // Cross-study correction (subtract)
-                const xSum = new Float64Array(p);
-                let ySum = 0;
-                for (const i of indices) {
-                    for (let v = 0; v < p; v++) xSum[v] += (X[i][varNames[v]] ?? 0);
-                    ySum += y[i];
                 }
                 for (let a = 0; a < p; a++) {
-                    XtWy[a] -= wCross * xSum[a] * ySum;
-                    for (let b = 0; b < p; b++) XtWX[a][b] -= wCross * xSum[a] * xSum[b];
+                    U[a] -= swx[a] / sw * ua;
+                    for (let b = 0; b < p; b++) A[a][b] -= swx[a] * swx[b] / sw;
                 }
-            }
-
-            beta = this._solve(XtWX, Array.from(XtWy));
-
-            // Update variance components
-            let ssResid = 0;
-            const studyResids = [];
-            for (const [, indices] of studyIndices) {
-                let rSum = 0;
-                for (const i of indices) {
-                    let f = 0;
-                    for (let v = 0; v < p; v++) f += beta[v] * (X[i][varNames[v]] ?? 0);
-                    const r = y[i] - f;
-                    ssResid += r * r;
-                    rSum += r;
-                }
-                if (indices.length > 0) studyResids.push(rSum / indices.length);
-            }
-
-            const oldSigma2_u0 = sigma2_u0;
-            const oldSigma2_e = sigma2_e;
-            sigma2_e = ssResid / Math.max(1, n - p);
-            const varStudy = studyResids.length > 1
-                ? studyResids.reduce((a, r) => a + r * r, 0) / (studyResids.length - 1) : 0;
-            sigma2_u0 = Math.max(0, varStudy - sigma2_e / (n / k));
-
-            if (Math.abs(sigma2_u0 - oldSigma2_u0) < 1e-6 &&
-                Math.abs(sigma2_e - oldSigma2_e) < 1e-6) break;
-        }
-
-        // Final: recompute with converged variances for SEs
-        const XtWX = Array.from({length: p}, () => new Float64Array(p));
-        const XtWy = new Float64Array(p);
-        for (const [, indices] of studyIndices) {
-            const nj = indices.length;
-            if (nj === 0) continue;
-            const wDiag = 1 / Math.max(sigma2_e, 1e-10);
-            const wCross = sigma2_u0 / Math.max(sigma2_e * (sigma2_e + nj * sigma2_u0), 1e-10);
-            for (const i of indices) {
-                const xi = varNames.map(v => X[i][v] ?? 0);
-                for (let a = 0; a < p; a++) {
-                    XtWy[a] += wDiag * xi[a] * y[i];
-                    for (let b = 0; b < p; b++) XtWX[a][b] += wDiag * xi[a] * xi[b];
-                }
-            }
-            const xSum = new Float64Array(p);
-            let ySum = 0;
-            for (const i of indices) {
-                for (let v = 0; v < p; v++) xSum[v] += (X[i][varNames[v]] ?? 0);
-                ySum += y[i];
-            }
-            for (let a = 0; a < p; a++) {
-                XtWy[a] -= wCross * xSum[a] * ySum;
-                for (let b = 0; b < p; b++) XtWX[a][b] -= wCross * xSum[a] * xSum[b];
-            }
-        }
-        beta = this._solve(XtWX, Array.from(XtWy));
-        const XtWXinv = this._invertMatrix(XtWX); // Only p×p (tiny)
-
-        const fixedEffects = {};
-        varNames.forEach((name, i) => {
-            fixedEffects[name] = {
-                estimate: beta[i],
-                se: Math.sqrt(Math.max(0, XtWXinv[i]?.[i] ?? 0))
-            };
-        });
-
-        // BLUPs: shrunk study means
-        const blups = {};
-        for (const [s, indices] of studyIndices) {
-            const nj = indices.length;
-            let rSum = 0;
-            for (const i of indices) {
-                let f = 0;
-                for (let v = 0; v < p; v++) f += beta[v] * (X[i][varNames[v]] ?? 0);
-                rSum += y[i] - f;
-            }
-            const shrink = sigma2_u0 / Math.max(sigma2_u0 + sigma2_e / nj, 1e-10);
-            blups[s] = shrink * (rSum / nj);
-        }
-
-        return {
-            fixedEffects,
-            sigma2_u0,
-            sigma2_e,
-            blups,
-            logLik: -0.5 * n * Math.log(2 * Math.PI * sigma2_e) - 0.5 * k * Math.log(1 + sigma2_u0 * (n / k) / sigma2_e),
-            nParams: p + 2
-        };
-    }
-
-    _fitLogisticMixedModel(y, X, Z, studies) {
-        // Penalized quasi-likelihood for GLMM
-        const n = y.length;
-        const k = studies.length;
-
-        // Initialize
-        let beta = new Array(Object.keys(X[0]).length).fill(0);
-        let sigma2_u0 = 1;
-
-        for (let iter = 0; iter < 50; iter++) {
-            // Working response and weights
-            const eta = this._multiplyMatrixVector(X, beta);
-            const mu = eta.map(e => 1 / (1 + Math.exp(-e)));
-            const W = mu.map((m, i) => m * (1 - m));
-            const z = eta.map((e, i) => e + (y[i] - mu[i]) / W[i]);
-
-            // Weighted mixed model
-            const sqrtW = W.map(w => Math.sqrt(Math.max(w, 1e-10)));
-            const Xw = X.map((row, i) => {
-                const newRow = {};
-                Object.keys(row).forEach(k => newRow[k] = row[k] * sqrtW[i]);
-                return newRow;
+                return { s, sw, ua, swx };
             });
-            const zw = z.map((zi, i) => zi * sqrtW[i]);
-
-            // Update beta
-            const XtX = this._multiplyMatrices(this._transpose(Xw), Xw);
-            const Xtz = this._multiplyMatrixVector(this._transpose(Xw), zw);
-            const newBeta = this._solve(XtX, Xtz);
-
-            // Check convergence
-            const diff = beta.reduce((s, b, i) => s + Math.pow(b - newBeta[i], 2), 0);
-            beta = newBeta;
-            if (diff < 1e-8) break;
-        }
-
-        // Standard errors from weighted information matrix (X'WX)^{-1}
-        // where W = diag(mu_i * (1 - mu_i)) — the IRLS working weights
-        // Note: simple X'X inverse would ignore the binomial variance function
-        const varNames = Object.keys(X[0]);
-        const eta = this._multiplyMatrixVector(X, beta);
-        const mu = eta.map(e => 1 / (1 + Math.exp(-e)));
-        const W = mu.map((m) => m * (1 - m));
-
-        const sqrtW = W.map(w => Math.sqrt(Math.max(w, 1e-10)));
-        const Xw = X.map((row, i) => {
-            const newRow = {};
-            Object.keys(row).forEach(key => newRow[key] = row[key] * sqrtW[i]);
-            return newRow;
-        });
-        const XtWX = this._multiplyMatrices(this._transpose(Xw), Xw);
-        const XtWXinv = this._invertMatrix(XtWX);
-
-        const fixedEffects = {};
-        varNames.forEach((name, i) => {
-            fixedEffects[name] = {
-                estimate: beta[i],
-                se: Math.sqrt(XtWXinv[i][i])
-            };
-        });
-
-        return {
-            fixedEffects,
-            sigma2_u0,
-            sigma2_e: 1, // Residual variance fixed at 1 for logistic
-            blups: [],
-            logLik: this._computeBinomialLogLik(y, X, beta),
-            nParams: varNames.length + 1
-        };
-    }
-
-    _fitCoxMixedModel(data, X, Z, studies, outcomeVar) {
-        // Shared Gaussian frailty Cox model via EM algorithm
-        // Reference: Ripatti & Palmgren (2000), Biometrics 56:1016-1022
-        // Reference: Therneau & Grambsch (2000), Modeling Survival Data, Ch. 9
-        //
-        // Model: h_ij(t) = h0(t) * exp(X_ij' beta + u_j)
-        //   u_j ~ N(0, sigma2_u0)  — Gaussian shared frailty per study
-        //
-        // EM approach (Gaussian frailty via martingale residuals):
-        //   E-step: posterior frailty u_j = R_j / (n_j + 1/sigma2_u0)
-        //           posterior variance  v_j = 1 / (n_j + 1/sigma2_u0)
-        //   M-step: sigma2_u0 = (1/k) * sum(u_j^2 + v_j)
-
-        const times = data.map(d => d[outcomeVar].time);
-        const events = data.map(d => d[outcomeVar].event);
-        const n = data.length;
-        const k = studies.length;
-
-        // Sort by time (ascending) for risk set computation
-        const order = times.map((t, i) => i).sort((a, b) => times[a] - times[b]);
-
-        // Map each observation to its study index using Z matrix
-        const studyMap = new Array(n);
-        for (let i = 0; i < n; i++) {
-            for (let j = 0; j < studies.length; j++) {
-                if (Z[i][`intercept_${studies[j]}`] === 1) {
-                    studyMap[i] = j;
-                    break;
-                }
+            if (A.some((row, a) => !(row[a] > 1e-9 * raw[a]))) {
+                throw new Error(iter === 0
+                    ? 'The effect cannot be estimated. At least one study needs both arms, with both outcomes if binary, and covariates must vary within a study.'
+                    : 'The effect cannot be estimated: one arm has no events, or only events.');
             }
-        }
-
-        // Count patients per study
-        const nj = new Array(k).fill(0);
-        for (let i = 0; i < n; i++) {
-            nj[studyMap[i]]++;
-        }
-
-        // Variable names (exclude intercept — Cox has no intercept)
-        const varNames = Object.keys(X[0]).filter(kk => kk !== 'intercept');
-        const p = varNames.length;
-
-        // Newton-Raphson for Cox partial likelihood (initial fit without frailty)
-        let beta = new Array(p).fill(0);
-
-        for (let iter = 0; iter < 50; iter++) {
-            const { score, hessian } = this._coxScoreHessian(times, events, X, beta, order);
-            const delta = this._solve(hessian, score);
-            const newBeta = beta.map((b, i) => b + delta[i]);
-
-            const diff = beta.reduce((s, b, i) => s + Math.pow(b - newBeta[i], 2), 0);
-            beta = newBeta;
-            if (diff < 1e-8) break;
-        }
-
-        // =====================================================================
-        // EM algorithm for Gaussian shared frailty variance (sigma2_u0)
-        // =====================================================================
-        // Initialize sigma2_u0 > 0 to avoid division by zero in 1/sigma2_u0
-        let sigma2_u0 = 0.1;
-        const u = new Array(k).fill(0); // posterior frailty means
-        const v = new Array(k).fill(0); // posterior frailty variances
-
-        for (let emIter = 0; emIter < 50; emIter++) {
-            // -----------------------------------------------------------------
-            // Compute martingale residuals: r_i = event_i - predicted_hazard_i
-            // predicted_hazard_i = cumHaz(time_i) * exp(X_i' beta + u_{study(i)})
-            // where cumHaz is the Breslow baseline cumulative hazard
-            // -----------------------------------------------------------------
-
-            // Linear predictor including current frailty
-            const lp = new Array(n);
-            for (let i = 0; i < n; i++) {
-                lp[i] = u[studyMap[i]]; // frailty offset
-                for (let jj = 0; jj < p; jj++) {
-                    lp[i] += beta[jj] * (X[i][varNames[jj]] || 0);
-                }
-            }
-            const expLp = lp.map(l => Math.exp(l));
-
-            // Breslow baseline cumulative hazard at each observed time
-            // Lambda0(t_i) = sum_{t_l <= t_i, event_l=1} 1 / (sum_{t_m >= t_l} exp(lp_m))
-            const cumHaz0 = new Array(n).fill(0);
-            let runningCumHaz = 0;
-
-            for (let idx = 0; idx < n; idx++) {
-                const i = order[idx];
-
-                if (events[i]) {
-                    // Risk set sum: all subjects still at risk at time t_i
-                    let riskSum = 0;
-                    for (let idx2 = idx; idx2 < n; idx2++) {
-                        riskSum += expLp[order[idx2]];
-                    }
-                    if (riskSum > 1e-10) {
-                        runningCumHaz += 1 / riskSum;
-                    }
-                }
-
-                cumHaz0[i] = runningCumHaz;
-            }
-
-            // Predicted hazard and martingale residuals per observation
-            const predictedHaz = new Array(n);
-            const martingaleResid = new Array(n);
-            for (let i = 0; i < n; i++) {
-                predictedHaz[i] = cumHaz0[i] * expLp[i];
-                martingaleResid[i] = (events[i] ? 1 : 0) - predictedHaz[i];
-            }
-
-            // -----------------------------------------------------------------
-            // E-step: compute study-level residual R_j and posterior frailty
-            // R_j = sum(martingale residuals for patients in study j)
-            // u_j = R_j / (n_j + 1/sigma2_u0)   [shrinkage toward 0]
-            // v_j = 1 / (n_j + 1/sigma2_u0)      [posterior variance]
-            // -----------------------------------------------------------------
-            const Rj = new Array(k).fill(0);
-            for (let i = 0; i < n; i++) {
-                Rj[studyMap[i]] += martingaleResid[i];
-            }
-
-            const invSigma2 = sigma2_u0 > 1e-10 ? 1 / sigma2_u0 : 1e10;
-            for (let j = 0; j < k; j++) {
-                const denom = nj[j] + invSigma2;
-                u[j] = Rj[j] / denom;
-                v[j] = 1 / denom;
-            }
-
-            // -----------------------------------------------------------------
-            // M-step: sigma2_u0 = (1/k) * sum(u_j^2 + v_j)
-            // This is the marginal MLE update incorporating both the posterior
-            // mean and the posterior uncertainty of each frailty
-            // -----------------------------------------------------------------
-            let newSigma2 = 0;
-            for (let j = 0; j < k; j++) {
-                newSigma2 += u[j] * u[j] + v[j];
-            }
-            newSigma2 /= k;
-            // Clamp to non-negative (sigma2_u0 = 0 means no heterogeneity)
-            newSigma2 = Math.max(0, newSigma2);
-
-            // Check convergence
-            if (Math.abs(newSigma2 - sigma2_u0) < 1e-6) {
-                sigma2_u0 = newSigma2;
-                break;
-            }
-            sigma2_u0 = newSigma2;
-        }
-
-        // =====================================================================
-        // Method-of-moments fallback if EM yields zero (e.g., few studies)
-        // Uses DerSimonian-Laird estimator on study-specific log-HR proxies
-        // =====================================================================
-        if (k >= 2 && sigma2_u0 < 1e-10) {
-            const studyEffects = this._computeStudySpecificCoxEffects(data, X, studies, studyMap, outcomeVar);
-            if (studyEffects.length >= 2) {
-                const weights = studyEffects.map(s => 1 / (s.se * s.se));
-                const sumW = weights.reduce((a, b) => a + b, 0);
-                const weightedMean = studyEffects.reduce((sum, s, i) => sum + weights[i] * s.estimate, 0) / sumW;
-                const Q = studyEffects.reduce((sum, s, i) => sum + weights[i] * Math.pow(s.estimate - weightedMean, 2), 0);
-                const C = sumW - weights.reduce((sum, w) => sum + w * w, 0) / sumW;
-                sigma2_u0 = Math.max(0, (Q - (k - 1)) / C);
-            }
-        }
-
-        // =====================================================================
-        // Fixed effects SEs with frailty adjustment
-        // The naive information matrix (X'H X)^{-1} ignores the additional
-        // variability from the frailty. Inflate SEs by sqrt(1 + sigma2_u0)
-        // as a conservative sandwich-type correction.
-        // =====================================================================
-        const { hessian } = this._coxScoreHessian(times, events, X, beta, order);
-        const varMatrix = this._invertMatrix(hessian);
-
-        // SE inflation factor: accounts for frailty-induced correlation within studies
-        const seInflation = Math.sqrt(1 + sigma2_u0);
-
-        const fixedEffects = {};
-        varNames.forEach((name, i) => {
-            fixedEffects[name] = {
-                estimate: beta[i],
-                se: Math.sqrt(varMatrix[i][i]) * seInflation
-            };
-        });
-
-        // BLUPs: posterior frailty estimates (already on log-hazard scale)
-        const blups = studies.map((s, j) => ({
-            study: s,
-            blup: u[j],
-            frailty: Math.exp(u[j])
-        }));
-
-        return {
-            fixedEffects,
-            sigma2_u0, // Estimated Gaussian frailty variance (between-study)
-            sigma2_e: 1,
-            blups,
-            logLik: this._coxPartialLogLik(times, events, X, beta, order),
-            nParams: varNames.length + 1 // +1 for frailty variance
-        };
-    }
-
-    /**
-     * Compute Breslow cumulative hazard per study
-     * H_j = sum of baseline hazard increments weighted by study j's exposure
-     */
-    _computeStudyCumulativeHazard(times, events, X, beta, order, studyMap, k) {
-        const n = times.length;
-        const Hj = new Array(k).fill(0);
-
-        // Compute linear predictor for each observation
-        const varNames = Object.keys(X[0]).filter(key => key !== 'intercept');
-        const lp = new Array(n);
-        for (let i = 0; i < n; i++) {
-            lp[i] = 0;
-            varNames.forEach((name, j) => {
-                lp[i] += beta[j] * (X[i][name] || 0);
+            // Scaled to unit diagonal, so that _invertMatrix's absolute pivot test does not depend on units.
+            const d = A.map((row, a) => 1 / Math.sqrt(row[a]));
+            cov = this._invertMatrix(A.map((row, a) => row.map((v, b) => v * d[a] * d[b])))
+                .map((row, a) => row.map((v, b) => v * d[a] * d[b]));
+            const step = cov.map(row => row.reduce((sum, v, b) => sum + v * U[b], 0));
+            let size = 0;
+            step.forEach((v, a) => { beta[a] += v; });
+            blocks.forEach(({ s, sw, ua, swx }, g) => {
+                const da = (ua - swx.reduce((sum, v, a) => sum + v * step[a], 0)) / sw;
+                alpha.set(s, alpha.get(s) + da);
+                // Change in each patient's linear predictor: stays near 1 for ever if the arms separate.
+                for (const i of used[g][1]) size = Math.max(size, Math.abs(da + x[i].reduce((sum, v, a) => sum + v * step[a], 0)));
             });
+            converged = !binary || size < 1e-9;
+        }
+        if (!converged || beta.some(v => !Number.isFinite(v)) || cov.some((row, a) => !(row[a] > 0))) {
+            throw new Error('The effect cannot be estimated: one arm has no events or only events, or two covariates carry the same information.');
         }
 
-        const expLp = lp.map(l => Math.exp(l));
-
-        // Process events in time order: at each event time, dLambda0 = 1/riskSum
-        for (let idx = 0; idx < n; idx++) {
-            const i = order[idx];
-            if (!events[i]) continue;
-
-            // Risk set: all subjects with time >= times[i]
-            let riskSum = 0;
-            for (let idx2 = idx; idx2 < n; idx2++) {
-                riskSum += expLp[order[idx2]];
-            }
-
-            if (riskSum < 1e-10) continue;
-            const dLambda0 = 1 / riskSum;
-
-            // Accumulate cumulative hazard per study
-            for (let idx2 = idx; idx2 < n; idx2++) {
-                const ii = order[idx2];
-                Hj[studyMap[ii]] += expLp[ii] * dLambda0;
+        let ss = 0, logLik = 0, n = 0;
+        for (const [s, idx] of used) {
+            for (const i of idx) {
+                const e = eta(i, s);
+                n++;
+                if (binary) logLik -= Math.log1p(Math.exp(y[i] === 1 ? -e : e));
+                else ss += (y[i] - e) ** 2;
             }
         }
+        const nParams = p + used.length + (binary ? 0 : 1);
+        const df = binary ? null : n - p - used.length;
+        if (!binary && df < 1) throw new Error('Too few patients for this model.');
+        const sigma2 = binary ? 1 : ss / df;
+        if (!binary) logLik = -0.5 * n * (Math.log(2 * Math.PI * ss / n) + 1);
 
-        return Hj;
+        const fixedEffects = {};
+        names.forEach((name, a) => {
+            fixedEffects[name] = { estimate: beta[a], se: Math.sqrt(cov[a][a] * sigma2) };
+        });
+        return { fixedEffects, sigma2_e: sigma2, df, studyIntercepts: Object.fromEntries(alpha), logLik, nParams };
     }
 
-    /**
-     * Compute study-specific Cox effects for method-of-moments fallback
-     * Returns log-HR estimates + SEs per study (rate ratio approximation)
-     */
-    _computeStudySpecificCoxEffects(data, X, studies, studyMap, outcomeVar) {
-        const results = [];
-        const varNames = Object.keys(X[0]).filter(kk => kk !== 'intercept');
-        if (varNames.length === 0) return results;
-
-        for (let j = 0; j < studies.length; j++) {
-            const indices = [];
-            for (let i = 0; i < data.length; i++) {
-                if (studyMap[i] === j) indices.push(i);
-            }
-
-            if (indices.length < 2) continue;
-
-            const dEvents = indices.filter(i => data[i][outcomeVar].event).length;
-            if (dEvents < 1) continue;
-
-            const nTreat = indices.filter(i => (X[i][varNames[0]] || 0) === 1).length;
-            const nControl = indices.length - nTreat;
-            if (nTreat < 1 || nControl < 1) continue;
-
-            const eventsTreat = indices.filter(i => (X[i][varNames[0]] || 0) === 1 && data[i][outcomeVar].event).length;
-            const eventsControl = dEvents - eventsTreat;
-
-            if (eventsTreat < 1 || eventsControl < 1) continue;
-
-            // Log rate ratio as proxy for log-HR
-            const rateTreat = eventsTreat / nTreat;
-            const rateControl = eventsControl / nControl;
-            const logHR = Math.log(rateTreat / rateControl);
-            const se = Math.sqrt(1 / eventsTreat + 1 / eventsControl);
-
-            results.push({ estimate: logHR, se });
+    /** Two-sided 95% critical value of t (R qt(0.975, df)). */
+    _tCritical(df) {
+        let lo = 0, hi = 13; // qt(0.975, 1) = 12.706
+        for (let i = 0; i < 60; i++) {
+            const mid = (lo + hi) / 2;
+            if (AlmTail.ptUpper(mid, df) > 0.025) lo = mid; else hi = mid;
         }
-
-        return results;
+        return (lo + hi) / 2;
     }
 
     _calculateInteractions(data, treatmentVar, covariates, modelResult) {
@@ -917,91 +506,6 @@ class IPDMetaAnalysis {
     _solve(A, b) {
         const Ainv = this._invertMatrix(A);
         return Ainv.map(row => row.reduce((sum, val, i) => sum + val * b[i], 0));
-    }
-
-    _computeVMatrix(Z, sigma2_u, sigma2_e, n) {
-        // V = Z * G * Z' + R where G = sigma2_u * I, R = sigma2_e * I
-        const V = [];
-        for (let i = 0; i < n; i++) {
-            V[i] = [];
-            for (let j = 0; j < n; j++) {
-                V[i][j] = (i === j) ? sigma2_e : 0;
-            }
-        }
-        // Add random effects contribution
-        const Zarray = Z.map(row => Object.values(row));
-        for (let i = 0; i < n; i++) {
-            for (let j = 0; j < n; j++) {
-                for (let k = 0; k < Zarray[0].length; k++) {
-                    V[i][j] += sigma2_u * Zarray[i][k] * Zarray[j][k];
-                }
-            }
-        }
-        return V;
-    }
-
-    _estimateBetweenStudyVariance(resid, studies, Z) {
-        const studyMeans = {};
-        const studyCounts = {};
-        studies.forEach(s => { studyMeans[s] = 0; studyCounts[s] = 0; });
-
-        resid.forEach((r, i) => {
-            const study = Object.keys(Z[i]).find(k => k.startsWith('intercept_') && Z[i][k] === 1);
-            if (study) {
-                const s = study.replace('intercept_', '');
-                studyMeans[s] += r;
-                studyCounts[s]++;
-            }
-        });
-
-        Object.keys(studyMeans).forEach(s => {
-            studyMeans[s] /= studyCounts[s];
-        });
-
-        const grandMean = Object.values(studyMeans).reduce((a, b) => a + b, 0) / studies.length;
-        const betweenVar = Object.values(studyMeans).reduce((sum, m) => sum + (m - grandMean) ** 2, 0) / (studies.length - 1);
-
-        return betweenVar;
-    }
-
-    _calculateBLUPs(y, X, Z, beta, sigma2_u, sigma2_e, studies) {
-        return studies.map(s => ({ study: s, blup: 0 })); // Simplified
-    }
-
-    _computeREMLLogLik(y, X, V) {
-        const n = y.length;
-        const Vinv = this._invertMatrix(V);
-        const detV = this._determinant(V);
-
-        const Xarray = X.map(row => Object.values(row));
-        const XtVinvX = this._multiplyMatrices(
-            this._multiplyMatrices(this._transpose(Xarray), Vinv),
-            Xarray
-        );
-        const detXtVinvX = this._determinant(XtVinvX);
-
-        return -0.5 * (n * Math.log(2 * Math.PI) + Math.log(Math.abs(detV)) + Math.log(Math.abs(detXtVinvX)));
-    }
-
-    _computeBinomialLogLik(y, X, beta) {
-        const eta = this._multiplyMatrixVector(X, beta);
-        return y.reduce((sum, yi, i) => {
-            const p = 1 / (1 + Math.exp(-eta[i]));
-            return sum + yi * Math.log(p + 1e-10) + (1 - yi) * Math.log(1 - p + 1e-10);
-        }, 0);
-    }
-
-    _coxScoreHessian(times, events, X, beta, order) {
-        // Simplified Cox score and Hessian
-        const p = beta.length;
-        const score = new Array(p).fill(0);
-        const hessian = Array(p).fill(null).map(() => new Array(p).fill(0));
-
-        return { score, hessian };
-    }
-
-    _coxPartialLogLik(times, events, X, beta, order) {
-        return 0; // Simplified
     }
 
     _determinant(M) {
@@ -2747,8 +2251,9 @@ class MendelianRandomizationMA {
                 method: 'ivw-random',
                 estimate: estimateFE,
                 se: seRE,
-                ci95: [estimateFE - this._normalQuantile(0.975) * seRE, estimateFE + this._normalQuantile(0.975) * seRE],
-                pValue: 2 * AlmTail.pnormUpper(Math.abs(estimateFE / seRE)),
+                // The scale phi is estimated from the data, so t with n - 1 df (R lm(by ~ 0 + bx, weights = 1/se^2)).
+                ci95: [estimateFE - this._tCritical(df) * seRE, estimateFE + this._tCritical(df) * seRE],
+                pValue: 2 * AlmTail.ptUpper(Math.abs(estimateFE / seRE), df),
                 heterogeneity: {
                     Q,
                     df,
@@ -2766,8 +2271,10 @@ class MendelianRandomizationMA {
      */
     mrEgger(data, options = {}) {
         // Weighted regression of betaOutcome on betaExposure
-        const x = data.map(d => d.betaExposure);
-        const y = data.map(d => d.betaOutcome);
+        // Code every variant to its exposure-raising allele. Egger has an intercept, so the slope
+        // depends on this coding; a negative exposure beta would otherwise bend the line.
+        const x = data.map(d => Math.abs(d.betaExposure));
+        const y = data.map(d => d.betaExposure < 0 ? -d.betaOutcome : d.betaOutcome);
         const w = data.map(d => 1 / (d.seBetaOutcome * d.seBetaOutcome));
         const n = data.length;
 
@@ -2783,7 +2290,9 @@ class MendelianRandomizationMA {
 
         // Residuals and standard errors
         const residuals = y.map((yi, i) => yi - intercept - slope * x[i]);
-        const mse = residuals.reduce((sum, r, i) => sum + w[i] * r * r, 0) / (n - 2);
+        // Not below 1: less scatter than the standard errors predict must not narrow the interval (as ivw above).
+        const mse = Math.max(1, residuals.reduce((sum, r, i) => sum + w[i] * r * r, 0) / (n - 2));
+        const tCrit = this._tCritical(n - 2);
 
         const varSlope = mse / (sumWX2 - sumWX * sumWX / sumW);
         const varIntercept = mse * (1 / sumW + (sumWX / sumW) ** 2 / (sumWX2 - sumWX * sumWX / sumW));
@@ -2799,14 +2308,15 @@ class MendelianRandomizationMA {
             causalEstimate: {
                 estimate: slope,
                 se: seSlope,
-                ci95: [slope - this._normalQuantile(0.975) * seSlope, slope + this._normalQuantile(0.975) * seSlope],
-                pValue: 2 * AlmTail.pnormUpper(Math.abs(slope / seSlope))
+                ci95: [slope - tCrit * seSlope, slope + tCrit * seSlope],
+                pValue: 2 * AlmTail.ptUpper(Math.abs(slope / seSlope), n - 2)
             },
             pleiotropyTest: {
                 intercept,
                 se: seIntercept,
-                pValue: 2 * AlmTail.pnormUpper(Math.abs(intercept / seIntercept)),
-                interpretation: Math.abs(intercept) > this._normalQuantile(0.975) * seIntercept ?
+                ci95: [intercept - tCrit * seIntercept, intercept + tCrit * seIntercept],
+                pValue: 2 * AlmTail.ptUpper(Math.abs(intercept / seIntercept), n - 2),
+                interpretation: Math.abs(intercept) > tCrit * seIntercept ?
                     'Evidence of directional pleiotropy' : 'No evidence of directional pleiotropy'
             },
             I2NOME: I2NOME,
@@ -2976,6 +2486,17 @@ class MendelianRandomizationMA {
     }
 
     // Helper methods
+    /** Two-sided 95% critical value of t (R qt(0.975, df)). */
+    _tCritical(df) {
+        if (!(df > 0)) return NaN;
+        let lo = 0, hi = 13; // qt(0.975, 1) = 12.706
+        for (let i = 0; i < 60; i++) {
+            const mid = (lo + hi) / 2;
+            if (AlmTail.ptUpper(mid, df) > 0.025) lo = mid; else hi = mid;
+        }
+        return (lo + hi) / 2;
+    }
+
     _normalCDF(x) {
         const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
         const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
@@ -3149,6 +2670,10 @@ class HistoricalBorrowing {
             robustWeight = 0, // 0-1, weight on non-informative component
             tau2Method = 'REML'
         } = options;
+
+        if (!Array.isArray(historicalStudies) || historicalStudies.length < 2) {
+            throw new Error('A MAP prior needs at least two historical studies.');
+        }
 
         // Meta-analysis of historical studies
         const effects = historicalStudies.map(s => s.mean);
