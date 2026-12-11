@@ -1,0 +1,98 @@
+// prisma-screen: rows the page used to misread silently (its own CSV export, a title with a comma, "excluded",
+// "full-text", "full text not in English") and Cohen's kappa when both reviewers used one category.
+// The page's own inline script runs in a vm with a minimal DOM; every expected count is worked by hand.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+const HTML = fs.readFileSync(path.join(ROOT, 'prisma-screen/index.html'), 'utf8');
+
+async function open(text) {
+  const els = {}, store = {}, alerts = [], saved = [];
+  const mk = () => ({ value: '', innerHTML: '', textContent: '', on: {}, classList: { add() {}, remove() {} },
+    addEventListener(t, f) { this.on[t] = f; }, click() {} });
+  const el = (id) => (els[id] ||= mk());
+  const document = { getElementById: el, querySelector: el, createElement: mk, body: { appendChild() {}, removeChild() {} } };
+  const ctx = vm.createContext({ document, window: {}, console, setTimeout() {}, confirm: () => true,
+    alert: (m) => alerts.push(m), URL: { createObjectURL: (b) => { saved.push(b); return 'blob:x'; }, revokeObjectURL() {} },
+    Blob: class { constructor(p) { this.text = p.join(''); } },
+    FileReader: class { readAsText(f) { this.result = f.text; this.onload(); } },
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } });
+  vm.runInContext(HTML.match(/<script>([\s\S]*?)<\/script>\s*<script src/)[1], ctx);
+  const set = (t) => { el('f-data').value = t; el('f-data').on.input(); };
+  if (text !== undefined) set(text);
+  const counts = () => {
+    const o = {};
+    for (const m of el('counts').innerHTML.matchAll(/<div class="label"[^>]*>(.*?)<\/div><div class="value"[^>]*>(.*?)<\/div>/g)) o[m[1]] = +m[2];
+    return o;
+  };
+  return { el, set, counts, alerts, saved, store, agree: () => el('agreement-stats').innerHTML, warn: () => el('warn-banner').innerHTML,
+    click: (id) => el(id).on.click(), load: (name, t) => el('file-import').on.change({ target: { files: [{ name, text: t }], value: '' } }) };
+}
+
+const BASE = 'R1, Trial one, include, include, full_text, \nR2, Trial two, exclude, exclude, full_text, wrong design\nR3, Trial three, duplicate, duplicate, , ';
+
+test('the page\'s own CSV export, pasted or imported, gives the same counts', async () => {
+  const a = await open(BASE), want = a.counts();
+  assert.equal(want['Studies included'], 1);
+  assert.equal(want['Reports excluded with reasons'], 1);
+  a.click('btn-csv');
+  const csv = a.saved.at(-1).text;
+  const b = await open(csv);
+  assert.deepEqual(b.counts(), want);
+  assert.equal(b.agree(), a.agree());
+  const c = await open('');
+  c.load('prisma-screen.csv', csv);
+  assert.deepEqual(c.counts(), want);
+});
+
+test('a quoted title may contain commas, and JSON export then import keeps it', async () => {
+  const a = await open('R1, "Dapagliflozin in heart failure, reduced EF", include, include, full_text, \nR2, B, exclude, include, full_text, design, and dose');
+  assert.equal(a.counts()['Studies included'], 1);
+  assert.match(a.agree(), /50\.0%/);
+  a.click('btn-json');
+  const b = await open('');
+  b.load('x.json', a.saved.at(-1).text);
+  assert.deepEqual(b.counts(), a.counts());
+  assert.match(b.el('#records-table tbody').innerHTML, /heart failure, reduced EF/);
+});
+
+for (const [what, line] of [
+  ['an unquoted comma in the title', 'R4, Dapagliflozin in heart failure, reduced EF, include, include, full_text, '],
+  ['an unknown decision', 'R4, Trial four, rejected, rejected, title_abstract, '],
+  ['an unknown stage', 'R4, Trial four, exclude, exclude, wrong population'],
+  ['an unclosed quote', 'R4, "Trial four, include, include, full_text, '],
+]) test(what + ' is named and nothing is counted, pushed or exported', async () => {
+  const p = await open(BASE + '\n' + line);
+  assert.deepEqual(p.counts(), {});
+  assert.doesNotMatch(p.agree(), /κ<\/span><span class="v">/);
+  assert.match(p.warn(), /Line 4/);
+  p.click('btn-push-prisma'); p.click('btn-json'); p.click('btn-csv');
+  assert.equal(p.store['prisma-flow-v1'], undefined);
+  assert.equal(p.saved.length, 0);
+  p.set(BASE);
+  assert.equal(p.counts()['Studies included'], 1);
+  assert.equal(p.warn(), '');
+});
+
+test('"excluded", "included" and "full-text" are read as they are meant', async () => {
+  const c = (await open('R1, A, included, included, full-text, \nR2, B, excluded, excluded, title/abstract, \nR3, C, excluded, excluded, Full text, design')).counts();
+  assert.deepEqual([c['Excluded at screening'], c['Reports sought'], c['Reports assessed'], c['Reports excluded with reasons'], c['Studies included']], [1, 2, 2, 1, 1]);
+});
+
+test('only a retrieval failure counts as not retrieved', async () => {
+  const one = async (reason) => { const c = (await open('R1, A, exclude, exclude, full_text, ' + reason)).counts(); return [c['Reports not retrieved'], c['Reports excluded with reasons']]; };
+  for (const r of ['full text not in English', 'full text not an RCT']) assert.deepEqual(await one(r), [0, 1], r);
+  for (const r of ['full text not obtained', 'full text not obtainable', 'full text not available', 'not retrieved', 'unobtainable']) assert.deepEqual(await one(r), [1, 0], r);
+});
+
+test('kappa is undefined, not 0.000, when both reviewers used one category (R: irr::kappa2 gives NaN)', async () => {
+  const p = await open('R1, A, include, include, , \nR2, B, include, include, , ');
+  assert.match(p.agree(), /100\.0%/);
+  assert.match(p.agree(), /undefined/);
+  assert.doesNotMatch(p.agree(), /0\.000/);
+});
