@@ -145,6 +145,15 @@
       if (!window.RIPD) { vb.innerHTML = '<p class="badge none">Engine not loaded.</p>'; return; }
       // competing-risks mode is auto-detected from a per-arm `competing_events` count
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
+      // Tier B (median + HR) models one comparator and one experimental arm; the engine has no
+      // path for any other shape and threw a raw TypeError. Refuse with a reason instead.
+      var tierB = RIPD.classifyTier && RIPD.classifyTier(trial) === "B" ? tierBArmsProblem(trial.arms) : null;
+      if (tierB) {
+        vb.innerHTML = '<div class="verdict bad"><strong>Refused.</strong> ' + esc(tierB) + "</div>";
+        $("km").innerHTML = '<p class="hint">No reconstructed curve.</p>';
+        renderSurvivalSummary({}, trial); renderCIF({}, trial);
+        return;
+      }
       var r;
       try { r = (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(trial, { bootstrap: 200 }) : RIPD.reconstruct(trial, { bootstrap: 200 }); }
       catch (e) { vb.innerHTML = '<p class="badge none">Reconstruction error: ' + esc(e.message) + "</p>"; return; }
@@ -156,7 +165,7 @@
       var verdict = refused
         ? '<div class="verdict bad"><strong>Refused / not exportable.</strong> ' + esc(r.verdict || "insufficient registry data") + ' — only ' + ((r.available || []).join(", ") || "summary") + " available; the engine fails closed rather than fabricate IPD.</div>"
         : '<div class="verdict ok"><strong>Pseudo-IPD reconstructed</strong> for ' + (r.arms ? r.arms.length : 0) + " arm(s)" + (r.envelope ? " (with bootstrap envelope)" : "") + ". Verify total events / median / HR against the registry record before use.</div>";
-      vb.innerHTML = head + verdict + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
+      vb.innerHTML = head + verdict + competingShortfall(r, trial) + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
 
       var kmHost = $("km");
       if (r.arms && r.arms.length && r.exportable) {
@@ -246,6 +255,29 @@
       host.innerHTML = tbl + diff + '<p class="hint">Round-trip-consistent with the registry anchors (registry-ipd validation: RMST ~0.19% median round-trip) — this is internal consistency, not external accuracy.</p>';
     }
 
+    function tierBArmsProblem(arms) {
+      var roles = arms.map(function (a) { return a && a.role; });
+      var given = roles.filter(Boolean);
+      var ok = arms.length === 2 && (!given.length
+        || (roles.indexOf("comparator") >= 0 && roles.indexOf("experimental") >= 0));
+      if (ok) return null;
+      return "Tier B (median + HR) reconstruction models exactly two arms, one with role \"comparator\" and one with role \"experimental\"; this trial has "
+        + arms.length + " arm(s)" + (given.length ? " with roles " + given.join(", ") : "") + ". Enter one two-arm comparison at a time.";
+    }
+    // The engine codes competing events by relabelling CENSORED pseudo-IPD rows and stops when they run
+    // out, so a posted count above that was cut silently. Say how many were actually coded.
+    function competingShortfall(r, trial) {
+      if (!r.competing_risks || !r.arms) return "";
+      var msgs = [];
+      r.arms.forEach(function (arm, i) {
+        var want = Number((trial.arms[i] || {}).competing_events) || 0;
+        var got = (arm.ipd_cr || []).filter(function (x) { return x.cause === 2; }).length;
+        if (want > got) msgs.push(esc(arm.label || arm.arm_id) + ": " + want + " competing events posted, but only " + got
+          + " patients are censored in the pseudo-IPD, so only " + got + " were coded as competing");
+      });
+      return msgs.length ? '<div class="verdict bad"><strong>Competing events cut.</strong> ' + msgs.join("; ")
+        + ". The competing-cause CIF is understated; check competing_events and total_events against N.</div>" : "";
+    }
     function loadExample(tier) {
       var EX = window.RIPD_EXAMPLES || {};
       var ex = EX["tier" + tier];
@@ -257,10 +289,18 @@
     function exportCSV() {
       if (!lastResult || !lastResult.exportable || !lastResult.arms) { toast("Nothing exportable — reconstruct a Tier A/B trial first."); return; }
       function csv(v){v=String(v==null?'':v); if(/^[=+@\t\r]/.test(v))v="'"+v; return '"'+v.replace(/"/g,'""')+'"';}
-      var lines = ["arm_id,label,time,status"];
+      // Competing risks: status keeps main's meaning (1 = event of interest, 0 = anything else), so a
+      // competing event is status 0 like a censoring; the added cause column tells them apart.
+      var cr = !!lastResult.competing_risks;
+      var lines = [cr ? "arm_id,label,time,status,cause" : "arm_id,label,time,status"];
       lastResult.arms.forEach(function (arm) {
-        arm.ipd.forEach(function (r) { lines.push([csv(arm.arm_id), csv(arm.label), csv(r.time), csv(r.status)].join(",")); });
+        arm.ipd.forEach(function (r, j) {
+          var row = [csv(arm.arm_id), csv(arm.label), csv(r.time), csv(r.status)];
+          if (cr) row.push(csv(arm.ipd_cr && arm.ipd_cr[j] ? arm.ipd_cr[j].cause : (r.status === 1 ? 1 : 0)));
+          lines.push(row.join(","));
+        });
       });
+      if (cr) toast("Competing-risks CSV: status 0 means censored OR competing event; the cause column codes 0 = censored, 1 = event of interest, cause 2 = competing event.");
       var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
       var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "registry_pseudo_ipd.csv";
       document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
