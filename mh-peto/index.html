@@ -657,6 +657,44 @@ StudyE, 4, 600, 10, 600</textarea>
 
     // ---- axis state (overrideable by axis-controls) ----
     var _axisState = {};
+    var _axisMeasure; // set at module init, before the axis widget is mounted
+    var _syncingAxis = false;
+
+    function syncAxisMeasure(measure) {
+      if (_axisMeasure === undefined) { _axisMeasure = measure; return; }
+      if (_axisMeasure === measure) return;
+      _axisMeasure = measure;
+      // Update the existing inputs so autosave keeps valid element references.
+      // Their change handlers also reset the shared widget's internal state.
+      _syncingAxis = true;
+      try {
+        document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
+          if (input.dataset.edge === 'log') { input.checked = measure !== 'RD'; input.disabled = measure === 'RD'; }
+          else input.value = '';
+          input.dispatchEvent(new Event('change'));
+        });
+      } finally {
+        _syncingAxis = false;
+      }
+      _axisState = {};
+    }
+
+    // The corpus replay switches measures, which resets these controls: it saves them first and puts them back.
+    function axisInputs() { return Array.prototype.slice.call(document.getElementById('alm-axis-mount').querySelectorAll('input')); }
+    function saveAxis() {
+      return { measure: _axisMeasure, state: _axisState, inputs: axisInputs().map(function (e) { return [e.value, e.checked, !!e.disabled]; }) };
+    }
+    function restoreAxis(saved) {
+      _syncingAxis = true;
+      try {
+        axisInputs().forEach(function (e, i) {
+          if (!saved.inputs[i]) return;
+          e.value = saved.inputs[i][0]; e.checked = saved.inputs[i][1]; e.disabled = saved.inputs[i][2];
+          e.dispatchEvent(new Event('change'));
+        });
+      } finally { _syncingAxis = false; }
+      _axisMeasure = saved.measure; _axisState = saved.state;
+    }
 
     // ---- results storage for export ----
     var _lastResults = null;
@@ -721,6 +759,7 @@ StudyE, 4, 600, 10, 600</textarea>
     function run() {
       var parsed = parseInput(document.getElementById('src').value);
       var measure = document.getElementById('measure').value;
+      syncAxisMeasure(measure);
       showInputErrors(parsed);
       if (parsed.errors.length) {
         clearOutputs();
@@ -950,7 +989,9 @@ StudyE, 4, 600, 10, 600</textarea>
       // Respect axis-controls override
       var logScale = measure !== 'RD';
       var xLog = _axisState && _axisState.xLog;
-      if (xLog !== undefined) logScale = xLog;
+      // A risk difference can be zero or negative, so it has no log scale: an RD
+      // log override would put the no-effect line (0) at -Infinity (D1).
+      if (xLog !== undefined && measure !== 'RD') logScale = xLog;
 
       var plottable = function (v) { return Number.isFinite(v) && (!logScale || v > 0); };
       var mapFn = function (v) { return logScale ? Math.log(v) : v; };
@@ -971,7 +1012,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
       var pad = (hi - lo) * 0.1 || 0.3;
       var X = function (v) { return padL + (mapFn(v) - (lo - pad)) / ((hi + pad) - (lo - pad)) * plotW; };
-      var nullV = logScale ? 1 : 0;
+      var nullV = measure === 'RD' ? 0 : 1;
       var axisY = H - AXIS_H + 4;
       parts.push('<line x1="' + X(nullV) + '" y1="10" x2="' + X(nullV) + '" y2="' + axisY + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
       // x-axis: ticks at round values inside the plotted range, labelled on the data scale.
@@ -1240,7 +1281,7 @@ StudyE, 4, 600, 10, 600</textarea>
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }};
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }, saveAxis: saveAxis, restoreAxis: restoreAxis};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
@@ -1335,16 +1376,32 @@ StudyE, 4, 600, 10, 600</textarea>
       },
     });
 
+    _axisMeasure = document.getElementById('measure').value;
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis', range: [null, null], log: false },
+        { key: 'x', label: 'X axis', range: [null, null], log: _axisMeasure !== 'RD' },
       ],
       onChange: function (state) {
         _axisState = state;
-        run();
+        // RD has no log scale: the box must not stay checked while the plot is linear (Codex second opinion on
+        // #772; e.g. an autosaved or scripted check under RD). It is unchecked and disabled.
+        if (!_syncingAxis && document.getElementById('measure').value === 'RD' && state && state.xLog) { enforceRdLogBox(); return; }
+        if (!_syncingAxis) run();
       },
     });
+    function enforceRdLogBox() {
+      var rd = document.getElementById('measure').value === 'RD';
+      // No axis controls mounted (shared widget not loaded, or a DOM-less harness): nothing to disable.
+      var mount = document.getElementById('alm-axis-mount');
+      if (!mount || typeof mount.querySelectorAll !== 'function') return;
+      Array.prototype.forEach.call(mount.querySelectorAll('input'), function (input) {
+        if (input.dataset.edge !== 'log') return;
+        input.disabled = rd;
+        if (rd && input.checked) { input.checked = false; input.dispatchEvent(new Event('change')); }
+      });
+    }
+    enforceRdLogBox();
 
     window.alm.resultsExport({
       target: '#alm-export-mount',
