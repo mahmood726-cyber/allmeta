@@ -70,6 +70,9 @@
 
   // Optional heterogeneity fill from the per-study effects when the pooled
   // record doesn't carry i2/tau2 (ma-pooled-v1 carries tau2 sometimes, i2 rarely).
+  // DerSimonian-Laird: the Methods text Paper Studio writes says tau^2 "was estimated with the
+  // DerSimonian-Laird method". (Until 2026-12-11 this was REML, so a REML tau^2 / I^2 was printed under
+  // that sentence: yi .10 .55 .90 -.20, sei .10 .20 .30 .25 gave tau^2 0.149, metafor DL 0.114.)
   function heterogeneity(studies) {
     if (!global.AlmMaCore || !studies || studies.length < 2) return {};
     try {
@@ -78,7 +81,7 @@
         if (studies[i].est == null || !(studies[i].se > 0)) return {};
         yi.push(studies[i].est); vi.push(studies[i].se * studies[i].se);
       }
-      var p = global.AlmMaCore.pool(yi, vi, { method: "REML" });
+      var p = global.AlmMaCore.pool(yi, vi, { method: "DL" });
       return { i2: p.I2 != null ? p.I2 : (p.i2 != null ? p.i2 : null), tau2: p.tau2 != null ? p.tau2 : null };
     } catch (e) { return {}; }
   }
