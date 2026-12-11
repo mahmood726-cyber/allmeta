@@ -61,17 +61,25 @@
     });
   }
 
+  // Studies are keyed by label (or id). Two studies may share a label (two cohorts "Smith 2020");
+  // keyed by label alone the later one overwrote the earlier, so a change to it, or the removal of
+  // one, was silently lost. A repeated label is matched by occurrence ("Smith 2020 #2") and named
+  // in the result so the reader knows those rows were paired by order.
+  function _keyStudies(list, dups) {
+    var map = new Map(), seen = {};
+    (list || []).forEach(function (s, i) {
+      var base = String(s.label != null ? s.label : (s.id != null ? s.id : i));
+      seen[base] = (seen[base] || 0) + 1;
+      if (seen[base] === 2 && dups.indexOf(base) === -1) dups.push(base);
+      map.set(seen[base] === 1 ? base : base + ' #' + seen[base], s);
+    });
+    return map;
+  }
+
   function _diffStudies(aStudies, bStudies, path) {
-    var aMap = new Map();
-    var bMap = new Map();
-    (aStudies || []).forEach(function (s, i) {
-      var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
-      aMap.set(k, s);
-    });
-    (bStudies || []).forEach(function (s, i) {
-      var k = String(s.label != null ? s.label : (s.id != null ? s.id : i));
-      bMap.set(k, s);
-    });
+    var dups = [];
+    var aMap = _keyStudies(aStudies, dups);
+    var bMap = _keyStudies(bStudies, dups);
     var added = [];
     var removed = [];
     var changed = [];
@@ -85,7 +93,7 @@
         if (diff.changes.length > 0) changed.push({ key: k, before: aMap.get(k), after: s, changes: diff.changes });
       }
     });
-    return { added: added, removed: removed, changed: changed };
+    return { added: added, removed: removed, changed: changed, duplicateLabels: dups };
   }
 
   function _diffFields(a, b, path, surfaceProvenance) {
@@ -106,7 +114,7 @@
 
       if (_isStudyArray(aVal) || _isStudyArray(bVal)) {
         var ds = _diffStudies(aVal, bVal, keyPath);
-        if (ds.added.length || ds.removed.length || ds.changed.length) {
+        if (ds.added.length || ds.removed.length || ds.changed.length || ds.duplicateLabels.length) {
           changes.push({ path: keyPath, kind: 'studies', studies: ds });
         }
         return;
@@ -176,8 +184,12 @@
       fields: fields.length,
       studiesAdded: 0, studiesRemoved: 0, studiesChanged: 0,
       maxRelPct: 0,
+      duplicateLabels: [],
     };
     studiesEntries.forEach(function (s) {
+      (s.studies.duplicateLabels || []).forEach(function (l) {
+        if (summary.duplicateLabels.indexOf(l) === -1) summary.duplicateLabels.push(l);
+      });
       summary.studiesAdded += s.studies.added.length;
       summary.studiesRemoved += s.studies.removed.length;
       summary.studiesChanged += s.studies.changed.length;
@@ -243,6 +255,8 @@
     if (diff.studies.length) {
       diff.studies.forEach(function (s) {
         sections.push('<h3>Studies — ' + _esc(s.path) + '</h3>');
+        if ((s.studies.duplicateLabels || []).length) sections.push('<p class="d-warn" role="alert"><strong>Warning:</strong> several studies share a label (' +
+          s.studies.duplicateLabels.map(_esc).join(', ') + '); studies with the same label are paired in the order they appear (the second is shown as "#2").</p>');
         if (s.studies.added.length) sections.push('<p><strong>Added (' + s.studies.added.length + '):</strong> ' +
           s.studies.added.map(function (x) { return _esc(x.label || x.id || '?'); }).join(', ') + '</p>');
         if (s.studies.removed.length) sections.push('<p><strong>Removed (' + s.studies.removed.length + '):</strong> ' +
