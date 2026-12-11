@@ -218,7 +218,13 @@
     return lines.join('\n') + '\n';
   }
   function rCall(te, se, method, control) {
-    control = control || CONTROL;
+    if (!control) {
+      // metafor compares the absolute tau^2 step with threshold, so with large-unit effects it would leave subsets NA that
+      // the page fits. Scale it by range(yi)^2 or max(sei^2); unit-scale data keep CONTROL.
+      var r2 = Math.pow(Math.max.apply(null, te) - Math.min.apply(null, te), 2), S = Math.max(1, r2, Math.pow(Math.max.apply(null, se), 2));
+      var t = isFinite(S) ? Number((1e-10 * S).toPrecision(3)) : CONTROL.threshold;
+      control = { threshold: t, tol: t, maxiter: CONTROL.maxiter };
+    }
     var vec = function (a) { return 'c(' + a.map(function (x) { return String(x); }).join(', ') + ')'; };
     return 'library(metafor)\n' +
       'dat <- data.frame(yi = ' + vec(te) + ',\n                  sei = ' + vec(se) + ')\n' +
