@@ -181,6 +181,10 @@ test("From IPD panel fills Studies and the pooled REML result equals metafor::rm
     assert.match(box99, /tau = 99/);
     assert.strictEqual(await page.evaluate(() => window._almLastRMST()), null, "main pooling must not run on the old tau's rows");
     assert.match(await page.textContent("#ipd-studies-note"), /No study could be analysed at τ = 99.*removed/);
+    // an unreadable tau must not leave the tau-12 rows there either
+    await page.fill("#ipd-tau", "12"); await page.click("#ipd-run");
+    await page.fill("#ipd-tau", ""); await page.click("#ipd-run");
+    assert.strictEqual(await page.inputValue("#f-data"), "");
     // partial refusal: only the studies valid at the new tau stay; the refused one is named
     await page.fill("#ipd-tau", "12"); await page.click("#ipd-run");
     const ipdPart = ipd + "\nSHORT,0,1,1\nSHORT,0,3,0\nSHORT,1,2,1\nSHORT,1,4,0";

@@ -14,7 +14,15 @@
     last = null;
     var tauTxt = document.getElementById("ipd-tau").value.trim();
     var tau = /^(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(tauTxt) ? Number(tauTxt) : NaN;
-    if (!(tau > 0)) { out.textContent = "Enter τ, a positive number in the same time units as the IPD."; return; }
+    if (!(tau > 0)) {
+      out.textContent = "Enter τ, a positive number in the same time units as the IPD.";
+      var old = document.getElementById("f-data");
+      if (E.isIpdRows(old.value)) {   // rows of the previous τ: not left there to be pooled
+        old.value = ""; old.dispatchEvent(new Event("input"));
+        out.textContent += " The rows written into Studies for the previous τ were removed.";
+      }
+      return;
+    }
     var res = E.analyse(document.getElementById("ipd-data").value, tau, 0.05);
     var ok = res.studies.filter(function (s) { return !s.error; });
     var bad = res.studies.filter(function (s) { return s.error; });
