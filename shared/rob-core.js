@@ -294,12 +294,16 @@
       },
       judge: function (a) {
         var yy = function (v) { return v === "Y" || v === "PY"; }, nn = function (v) { return v === "N" || v === "PN"; };
-        // Sterne 2019 D1 algorithm: adequate sequence + concealment, with no
-        // evidence of a baseline problem (N/PN/NI on 1.3), -> Low. Only a
-        // positive baseline-imbalance signal (Y/PY on 1.3) blocks Low.
-        if (yy(a["1.1"]) && yy(a["1.2"]) && !yy(a["1.3"])) return "low";
-        if (nn(a["1.1"]) || nn(a["1.2"]) || yy(a["1.3"])) return "high";
-        return "some";
+        // RoB 2 full guidance (2019) Tables 3 and 4 for D1:
+        //   1.2 N/PN                      -> High (not concealed)
+        //   1.2 NI: 1.3 Y/PY -> High, else -> Some concerns
+        //   1.2 Y/PY: 1.3 Y/PY or 1.1 N/PN -> Some concerns
+        //             1.1 Y/PY/NI and 1.3 N/PN/NI -> Low
+        // An unanswered 1.2 is read as NI.
+        if (nn(a["1.2"])) return "high";
+        if (!yy(a["1.2"])) return yy(a["1.3"]) ? "high" : "some";
+        if (yy(a["1.3"]) || nn(a["1.1"])) return "some";
+        return "low";
       } },
     { id: "D2", name: "Deviations from intended interventions", q: ["2.1", "2.2", "2.5"],
       questions: {
