@@ -263,3 +263,40 @@ def test_unique_labels_report_no_duplicates():
         console.log(JSON.stringify(D.diffJson(a, a).summary));
     """)
     assert out["duplicateLabels"] == []
+
+
+def test_duplicate_labels_pair_unchanged_studies_first():
+    """Removing the FIRST of two same-label studies, or swapping them, must not be shown as a
+    change to a study whose data did not change. Identical studies are paired before the rest
+    are paired by order."""
+    out = _run_node(f"""
+        const D = require({json.dumps(str(MODULE))});
+        const s1 = {{label: "Smith 2020", est: -0.3, se: 0.1}}, s2 = {{label: "Smith 2020", est: -0.5, se: 0.2}};
+        const lee = {{label: "Lee", est: 0.1, se: 0.1}};
+        const ac = D.diffJson({{ studies: [s1, s2, lee] }}, {{ studies: [s2, lee] }});
+        const sw = D.diffJson({{ studies: [s1, s2, lee] }}, {{ studies: [s2, s1, lee] }});
+        const ins = D.diffJson({{ studies: [s1, lee] }}, {{ studies: [s2, s1, lee] }});
+        const st = d => d.studies[0] ? d.studies[0].studies : {{ added: [], removed: [], changed: [] }};
+        console.log(JSON.stringify({{
+          ac: ac.summary, acRemoved: st(ac).removed.map(x => x.est),
+          sw: sw.summary, ins: ins.summary, insAdded: st(ins).added.map(x => x.est),
+        }}));
+    """)
+    assert out["ac"]["studiesRemoved"] == 1 and out["ac"]["studiesChanged"] == 0
+    assert out["acRemoved"] == [-0.3]
+    assert out["sw"]["studiesChanged"] == 0 and out["sw"]["studiesAdded"] == 0 and out["sw"]["studiesRemoved"] == 0
+    assert out["ins"]["studiesAdded"] == 1 and out["ins"]["studiesChanged"] == 0
+    assert out["insAdded"] == [-0.5]
+
+
+def test_labels_named_like_object_properties_are_counted():
+    out = _run_node(f"""
+        const D = require({json.dumps(str(MODULE))});
+        const a = {{ studies: [{{label: "constructor", est: 0.1, se: 0.1}}, {{label: "constructor", est: 0.2, se: 0.1}}] }};
+        const b = {{ studies: [{{label: "constructor", est: 0.1, se: 0.1}}, {{label: "constructor", est: 0.3, se: 0.1}}] }};
+        const d = D.diffJson(a, b);
+        console.log(JSON.stringify({{ s: d.summary, keys: d.studies[0].studies.changed.map(x => x.key) }}));
+    """)
+    assert out["s"]["duplicateLabels"] == ["constructor"]
+    assert out["s"]["studiesChanged"] == 1
+    assert out["keys"] == ["constructor #2"]
