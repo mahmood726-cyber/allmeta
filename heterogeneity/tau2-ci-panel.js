@@ -399,7 +399,7 @@
       // metafor estimate column for the model in the R call (GENQ fit for BJ / J)
       var t = (m === "BJ" || m === "J") ? r.genqTau2 : r.tau2;
       r.metaforEst = { tau2: t, tau: Math.sqrt(t), I2: 100 * t / (vt + t), H2: t / vt + 1 };
-      r.metaLine = m.indexOf("PL") === 0 ? "not available in meta (it falls back to QP)" : metaLine(r, ih);
+      r.metaLine = m.indexOf("PL") === 0 ? "not available in meta (metagen has no PL interval for this model)" : metaLine(r, ih);
       r.rCall = rCall(m, est);
       return r;
     });

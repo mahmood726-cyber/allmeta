@@ -204,5 +204,5 @@ test("past R's search limit the meta line shows R's capped limit, and the CSV th
   assert.ok(Math.abs(row.QP.tau2Hi - 6243.0537) < 1e-3);
   const line = T.toCSV(res).split(/\r?\n/).find((l) => l.startsWith('QP'));
   assert.ok(!line.includes('>') && line.includes('6243.05'), line);
-  assert.match(row['PL-REML'].metaLine, /not available in meta/);   // metagen(method.tau.ci = "PL") falls back to QP
+  assert.match(row['PL-REML'].metaLine, /not available in meta/);   // metagen(method.tau.ci = "PL") uses QP or J here
 });
