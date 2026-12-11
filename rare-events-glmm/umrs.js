@@ -307,6 +307,7 @@
     opts = opts || {};
     const level = opts.level == null ? 95 : Number(opts.level);
     if (!(level > 0 && level < 100)) throw Error('Confidence level must be between 0 and 100.');
+    if (level < 1) throw Error('Type the confidence level in per cent, e.g. 95 (metafor would read ' + level + ' as a proportion).');
     const pr = prepare(rows), sts = pr.studies, k = sts.length;
     if (k < 2) throw Error('UM.RS needs at least 2 studies after removing studies with no events, or only events, in both arms (found ' + k + ').');
     // Separation. With fixed study intercepts every study having an odds ratio of 0 (or every one of infinity) would

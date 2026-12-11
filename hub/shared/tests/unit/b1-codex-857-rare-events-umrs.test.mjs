@@ -56,3 +56,9 @@ test('(b) the exported metafor calls carry the chosen confidence level; the R ch
   assert.match(s, /ci\.lb = ref\$ci\.lb, ci\.ub = ref\$ci\.ub/);
   assert.match(U.rScript(rows), /level = 95, model = "UM\.RS"\)/);
 });
+
+// metafor reads level = 0.95 as 95%, so the exported call gave a 95% CI while the panel showed a 0.95% CI.
+test('(c) a confidence level typed as a proportion (0.95) is refused, not read as 0.95%', () => {
+  for (const level of ['0.95', 0.99, '0.05']) assert.throws(() => U.fit(rows, { level }), /per cent.*95/);
+  assert.equal(U.fit(rows, { level: '95' }).level, 95);
+});
