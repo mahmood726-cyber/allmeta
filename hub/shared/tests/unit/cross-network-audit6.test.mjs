@@ -35,11 +35,13 @@ test('cross-network: default A_vs_B synthesis SE equals the R design-offset mode
 });
 
 test('cross-network: page renders the corrected SE in the table', () => {
-  const p = loadPage('cross-network/index.html', { shared: ['shared/cross-network-synthesis.js'], pick: s => s.includes('AlmCrossNetwork.fit') });
+  // the page loads shared/ma-core.js before the engine (anchor prediction interval, new/pi-fixes)
+  const p = loadPage('cross-network/index.html', { shared: ['shared/ma-core.js', 'shared/cross-network-synthesis.js'], pick: s => s.includes('AlmCrossNetwork.fit') });
   p.el('src').value = p.html.match(/<textarea[^>]*id="src"[^>]*>([\s\S]*?)<\/textarea>/)[1];
   p.fire('btn-run');
   const out = text(p.ctx.document.querySelector('#results tbody').innerHTML);
-  assert.match(out, /A_vs_B -0\.3021 \(SE 0\.083\) -0\.3021 \(SE 0\.083\)/, out);
+  // anchor, its t(k-1) 95% PI (3 RCTs), then the synthesis with the corrected SE
+  assert.match(out, /A_vs_B -0\.3021 \(SE 0\.083\) -?\d+\.\d{3}, -?\d+\.\d{3} -0\.3021 \(SE 0\.083\)/, out);
 });
 
 test('cross-network: with sigma2_obs > 0 the synthesis is never more precise than the RCT anchor', () => {
