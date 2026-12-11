@@ -26,3 +26,12 @@ test("labels with spaces stay one study", () => {
   assert.ok(r.ok, r.error);
   assert.strictEqual(r.nUnique, 5);
 });
+
+test("a refusal clears the pairwise matrix of the earlier result", () => {
+  const h = require("./page-harness.cjs")(), d = h.nodes["f-data"];
+  d.value = "A: 1, 2\nB: 2, 3"; d.handlers.input();
+  assert.match(h.nodes.matrix.innerHTML, /table/);
+  d.value = "A: 1, 2\nB: 2 3"; d.handlers.input();
+  assert.match(h.nodes.result.innerHTML, /separate them with commas/);
+  assert.strictEqual(h.nodes.matrix.innerHTML, "");
+});
