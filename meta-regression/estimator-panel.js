@@ -267,7 +267,8 @@
     let R2 = null, tau2_0 = null, r2note = null;
     try {
       tau2_0 = tau2Estimate(yi, vi, Z.map(() => [1]), method).tau2;
-      R2 = tau2_0 === 0 ? 0 : Math.max(0, 100 * (tau2_0 - tau2) / tau2_0);
+      // A tau^2 that is zero but for rounding (under 1e-10 of the typical sampling variance) explains nothing.
+      R2 = tau2_0 <= 1e-10 * vt ? 0 : Math.max(0, 100 * (tau2_0 - tau2) / tau2_0);
     } catch (e) { r2note = 'R² not available: the intercept-only ' + method + ' fit failed (' + e.message + ')'; }
     const preds = (input.newmods || []).map((row, r) => {
       if (!Array.isArray(row) || row.length !== q || !row.every(Number.isFinite)) fail('Prediction row ' + (r + 1) + ' needs ' + q + ' finite moderator value' + (q > 1 ? 's' : '') + '.');
