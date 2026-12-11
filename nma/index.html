@@ -821,14 +821,21 @@
       if (!window.MaComparisons) return null;
       const env = window.MaComparisons.read();
       if (!env || !Array.isArray(env.studies) || !env.studies.length) return null;
-      const converted = window.MaComparisons.toContrastsDetailed(env);
+      const converted = window.MaComparisons.toContrastsDetailed(env, { convention: "pairwise" }); // netmeta pairwise() defaults
       if (converted.omissions.length) {
         return { error: "Import refused. " + converted.omissions.map(o =>
           o.study + " (" + o.treatment1 + " vs " + o.treatment2 + "): " + o.reason
         ).join(" ") + " Correct the sample sizes in Extract and load again. No extraction data were imported." };
       }
       const rows = converted.rows;
-      if (!rows || !rows.length) return null;
+      if (!rows || !rows.length) {
+        // Studies are on the bus but the converter left every one of them out (e.g. all double-zero, as netmeta
+        // pairwise(allstudies = FALSE)). That is not an empty bus: say so rather than fall back to the demo network.
+        const ex = converted.excluded || [];
+        return { error: "No analysable contrasts: every study on the extraction bus was left out. " + ex.map(x =>
+          String(x.study).replace(/[\r\n]+/g, " ") + (x.treatment1 != null ? " (" + x.treatment1 + " vs " + x.treatment2 + ")" : "") + ": " + x.reason
+        ).join(" ") + " No extraction data were imported and the example network was not loaded." };
+      }
       // est convention here is treatment2 − treatment1; toContrasts te is
       // (treatment1 − treatment2), so swap the labels to keep est = t2 − t1.
       const lines = ["# study, treatment1, treatment2, est, SE  (from extraction bus, " + (env.effectMeasure || "?") + " log-scale)"];
@@ -854,12 +861,22 @@
         document.getElementById("analysis-stale").hidden = true;
       } else notice.classList.remove("is-visible");
     }
+    // Binary studies the converter leaves out as netmeta's pairwise() does (no events in any arm, etc.).
+    // Named as comment lines at the top of the imported data, so the user sees what was not analysed.
+    function busExclusionNote() {
+      const env = window.MaComparisons && window.MaComparisons.read();
+      if (!env || !Array.isArray(env.studies)) return "";
+      const ex = window.MaComparisons.toContrastsDetailed(env, { convention: "pairwise" }).excluded || [];
+      return ex.map(x => "# Left out: " + String(x.study).replace(/[\r\n]+/g, " ") +
+        (x.treatment1 != null ? " (" + x.treatment1 + " vs " + x.treatment2 + ")" : "") + ". " + x.reason + "\n").join("");
+    }
     function onLoadBus() {
       const bus = busContrastsText();
+      const note = busExclusionNote();
       if (!bus) { alert("No arm-level contrasts on the extraction bus yet. In Extract, send records with per-arm event/sample data to the comparisons bus first."); return; }
       if (bus.error) { showBusImportError(bus.error); return; }
       showBusImportError("");
-      document.getElementById("f-data").value = bus.text;
+      document.getElementById("f-data").value = note + bus.text;
       if (!document.getElementById("f-title").value) document.getElementById("f-title").value = "NMA from extraction (" + bus.measure + ")";
       render();
     }
@@ -922,7 +939,7 @@
         showBusImportError(bus.error);
         importRefused = true;
       } else if (bus) {
-        document.getElementById("f-data").value = bus.text;
+        document.getElementById("f-data").value = busExclusionNote() + bus.text;
         document.getElementById("f-title").value = "NMA from extraction (" + bus.measure + ")";
       } else {
         document.getElementById("f-data").value = EXAMPLE;
