@@ -438,9 +438,11 @@
     var g = _grid(theta * Math.sqrt(Ik), intervals, r), h = new Array(g.z.length);
     var n = s.z.length, a = new Float64Array(n), zp = new Float64Array(n);
     for (var j = 0; j < n; j++) { a[j] = s.w[j] * s.h[j]; zp[j] = s.z[j] * sp; }
-    for (var i = 0; i < g.z.length; i++) {
-      var acc = 0, xs = g.z[i] * sq - theta * d;
-      for (j = 0; j < n; j++) { var u = (xs - zp[j]) / sd; if (u > -40 && u < 40) acc += a[j] * Math.exp(-u * u / 2); }
+    // Grid points are in ascending order, so only those within 20 SD (relative weight above 1e-87) are visited.
+    for (var i = 0, j0 = 0; i < g.z.length; i++) {
+      var acc = 0, xs = g.z[i] * sq - theta * d, top = xs + 20 * sd;
+      while (j0 < n && zp[j0] < xs - 20 * sd) j0++;
+      for (j = j0; j < n && zp[j] < top; j++) { var u = (xs - zp[j]) / sd; acc += a[j] * Math.exp(-u * u / 2); }
       h[i] = acc * 0.3989422804014327 * sq / sd;
     }
     return { z: g.z, w: g.w, h: h, I: Ik };
@@ -552,7 +554,15 @@
     return NaN;
   }
   function _findRoot(g, hint) {
-    if (fin(hint)) {                                   // try a narrow bracket around a previous root first
+    if (fin(hint)) {                                   // secant steps from a previous root, kept only if they settle close by
+      var x0 = hint - 1e-4, x1 = hint, g0 = g(x0), g1 = g(x1);
+      for (var n = 0; n < 8 && fin(g0) && fin(g1) && g1 !== g0; n++) {
+        var x2 = x1 - g1 * (x1 - x0) / (g1 - g0);
+        if (!(Math.abs(x2 - hint) < 0.02)) break;
+        if (Math.abs(x2 - x1) < 1e-11) return x2;
+        x0 = x1; g0 = g1; x1 = x2; g1 = g(x1);
+      }
+      // otherwise a narrow bracket around the previous root
       var lo = hint - 0.005, hi = hint + 0.005, glo = g(lo), ghi = g(hi);
       if (fin(glo) && fin(ghi) && (glo > 0) !== (ghi > 0)) return _bisect(g, lo, hi, 1e-12);
     }
@@ -582,7 +592,9 @@
       R = _bisect(function (Rx) { return power(Rx, b, null, false) - (1 - beta); }, 0.2, 20, 1e-13);
     } else {
       var futDesign = function (bb, hint) {
-        var gfun = function (rmx) { return function (Rx) { var I = t.map(function (x) { return x * Rx; }); var za = betaBounds(I, t, bb, beta, esB, delta, rmx, pB); return bb[K - 1] - za[K - 1]; }; };
+        var gfun = function (rmx) { return function (Rx) { var I = t.map(function (x) { return x * Rx; }); var za = betaBounds(I, t, bb, beta, esB, delta, rmx, pB); var dd = bb[K - 1] - za[K - 1];
+          // Exactly 0: all the remaining mass is spent (za was set to the efficacy bound), so R is too large, not a root.
+          return dd === 0 ? -1 : dd; }; };
         var Rx = _findRoot(gfun(0), hint ? hint.R0 : null), rmx = 0, R0 = Rx;
         if (!fin(Rx)) throw RefusalError("the futility design could not be solved (no information inflation factor found)");
         var za = betaBounds(t.map(function (x) { return x * Rx; }), t, bb, beta, esB, delta, 0, pB);
@@ -604,17 +616,34 @@
         throw RefusalError("It is not possible to compute the design with futility.");
       if (fut === "binding") {
         // Fixed point: efficacy accounts for the binding futility region; futility and R depend on efficacy.
-        for (var it = 0; it < 200; it++) {
-          var lb = fd.za.map(function (x) { return fin(x) ? x : null; });
-          var bNew = efficacyBounds(t, inc, side, lb);
-          if (!fin(bNew[K - 1])) bNew[K - 1] = fd.za[K - 1];
-          var fdNew = futDesign(bNew, fd);
-          var diff = Math.abs(fdNew.R - fd.R);
-          for (var kk = 0; kk < K; kk++) { if (fin(bNew[kk]) && fin(b[kk])) diff = Math.max(diff, Math.abs(bNew[kk] - b[kk])); }
-          b = bNew; fd = fdNew;
-          if (diff < 1e-10) break;
-          if (it === 199) throw RefusalError("the binding futility design did not converge");
-        }
+        // A coarse mesh gets close (1e-7), the full mesh finishes; every third step extrapolates (Aitken), since the
+        // error shrinks by a steady factor per step. The stopping rule is a plain step that changes nothing.
+        var fine = R_MESH;
+        [Math.min(24, fine), fine].forEach(function (mesh, phase) {
+          R_MESH = mesh;
+          try {
+            var dPrev = null;
+            for (var it = 0; it < 200; it++) {
+              var lb = fd.za.map(function (x) { return fin(x) ? x : null; });
+              var bNew = efficacyBounds(t, inc, side, lb);
+              if (!fin(bNew[K - 1])) bNew[K - 1] = fd.za[K - 1];
+              var fdNew = futDesign(bNew, fd);
+              var diff = Math.abs(fdNew.R - fd.R);
+              for (var kk = 0; kk < K; kk++) { if (fin(bNew[kk]) && fin(b[kk])) diff = Math.max(diff, Math.abs(bNew[kk] - b[kk])); }
+              var step = fdNew.za.map(function (x, m) { return fin(x) && fin(fd.za[m]) ? x - fd.za[m] : 0; });
+              b = bNew; fd = fdNew;
+              if (diff < (phase ? 1e-10 : 1e-7)) break;
+              if (dPrev && it % 3 === 2) {
+                var nn = 0, np = 0;
+                for (kk = 0; kk < K; kk++) { nn += step[kk] * dPrev[kk]; np += dPrev[kk] * dPrev[kk]; }
+                var lam = np > 0 ? nn / np : 0;
+                if (Math.abs(lam) < 0.9) fd = Object.assign({}, fd, { za: fd.za.map(function (x, m) { return fin(x) ? x + step[m] * lam / (1 - lam) : x; }) });
+              }
+              dPrev = step;
+              if (phase && it === 199) throw RefusalError("the binding futility design did not converge");
+            }
+          } finally { R_MESH = fine; }
+        });
       }
       R = fd.R; l = fd.za; rm = fd.rm;
     }
