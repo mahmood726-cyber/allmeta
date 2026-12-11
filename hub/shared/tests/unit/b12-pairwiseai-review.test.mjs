@@ -1,4 +1,4 @@
-// Pairwise AI (Pairwiseai/): review defects B1 to B9, in every build that carries the code.
+// Pairwise AI (Pairwiseai/): review defects B1 to B16, in every build that carries the code.
 // The functions are taken from the pages themselves and run with a small stub of the page.
 // R values: R 4.6.0, metafor 5.2.1, meta 8.5-0.
 import test from 'node:test';
@@ -39,6 +39,9 @@ function fn(f, name, head = new RegExp(`function\\s+${name}\\s*\\(`)) {
   const p = s.indexOf('(', m.index + m[0].length - 1), b = s.indexOf('{', close(s, p));
   return s.slice(m.index, close(s, b));
 }
+const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'erf', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
+// The helpers that show a value on the scale of its measure.
+const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportCode', 'pwDdmaText'];
 function page(f, names, extra = {}) {
   const els = {}, calls = { toast: [], alert: [], rows: [], plots: [] };
   const el = id => els[id] ??= { id, innerHTML: '', value: '', click() {} };
@@ -49,12 +52,13 @@ function page(f, names, extra = {}) {
     showToast: m => calls.toast.push(m), alert: m => calls.alert.push(m),
     sanitizeHTML: String, sum: x => x.reduce((a, b) => a + b, 0),
     CONFIG: { CONTINUITY_CORRECTION: 0.5 }, AppState: { settings: { dataType: 'binary' } },
-    // Tail areas are not under test here.
-    AlmTail: { ptUpper: () => 0.1, pnormUpper: () => 0.1 }, pt: () => 0.9, pnorm: () => 0.9,
     renderPairwisePoolingSummaryCard() {}, addStudyRow: r => calls.rows.push(r), updateDataSummary() {},
     ...extra,
   });
   ctx.window = ctx;
+  // The page's own probability functions, and the shared files that some builds load.
+  for (const js of ['upper-tail.js', 'stats-qt.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, '../shared', js), 'utf8'), ctx);
+  vm.runInContext([...PROB.map(n => fn(f, n, new RegExp(`(?<=[\\n;}]) *function ${n}\\(`))), ...SCALE.map(n => fn(f, n))].join('\n'), ctx);
   vm.runInContext(names.map(n => fn(f, n)).join('\n'), ctx);
   ctx.calls = calls; ctx.els = els;
   return ctx;
@@ -196,6 +200,7 @@ each(ALL, 'B5 Peters test', f => {
   near(r.slope, -563.6882039133, 1e-4);
   near(r.se, 413.7233400208, 1e-4);
   near(r.t ?? r.t_statistic, -1.362476199);
+  near(r.p ?? r.p_value, 0.2002917923, 1e-9);
 });
 
 // --- B6 -----------------------------------------------------------------------------------------------------------
@@ -245,4 +250,174 @@ each(ALL, 'B9 E-value', f => {
   assert.ok(Number.isNaN(md.point) && Number.isNaN(md.ci));
   assert.match(md.interpretation, /could not be calculated/);
   near(c.calculateEValue(Math.log(2), 0.1, 1, 'RR', {}).point, 2 + Math.SQRT2);   // unchanged
+});
+
+// --- B1, the other panels ------------------------------------------------------------------------------------------
+// A pooled MD of -1.20 (-2.00, -0.40) must stay -1.20: exp(-1.20) is 0.301, exp(-2) 0.135, exp(-0.4) 0.670.
+const EXP = /0\.301|0\.135|0\.670|-69\.9/;
+const text = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const shown = (measure, theta, lo, hi) => ({ ...result(measure, theta, lo, hi), k: 4, yi: [-1.5, -1.1, -0.9, -1.3], vi: [.2, .2, .2, .2], sei: Array(4).fill(Math.sqrt(.2)),
+  names: ['a', 'b', 'c', 'd'], studies: [-1.5, -1.1, -0.9, -1.3].map((yi, i) => ({ name: 'abcd'[i], yi, vi: .2, sei: Math.sqrt(.2) })) });
+// Draws one plot and returns every x value in it, with the layout.
+function drawn(f, name, r) {
+  const any = new Proxy({}, { get: () => '#000' });
+  const c = page(f, [name, 'generateOrchardPlotData', 'pwJitter', 'pwHash32', 'isRatioBasedMeasure'], {
+    Plotly: { newPlot: (id, data, layout) => c0.plots.push({ data, layout }), purge() {}, react: (id, data, layout) => c0.plots.push({ data, layout }) },
+    getThemeColors: () => any, getSortedStudyIndices: s => s.map((_, i) => i), registerPlotCleanup() {}, safeTimeout() {},
+  });
+  const c0 = c.calls;
+  c.AppState.forestSettings = { xAxisScale: 'auto', digits: 2, showPooled: true, showCI: true, showNullLine: true, showEffectText: true };
+  c.AppState.funnelSettings = { showNullLine: true };
+  c.AppState.settings = { direction: 'lower' };
+  c.pwResult = r;
+  try { vm.runInContext(`${name}(pwResult)`, c); } catch (e) { c0.toast.push(e.message); }
+  assert.ok(c0.plots.length, `${name} drew nothing: ${c0.toast}`);
+  const { data, layout } = c0.plots[0];
+  return { xs: data.flatMap(d => Array.from(d.x ?? [])), layout };
+}
+for (const name of ['renderForestPlot', 'renderFunnelPlot', 'renderOrchardPlot'])
+  each(ALL, `B1 ${name}`, f => {
+    for (const m of ['MD', 'SMD', 'GEN']) {
+      const { xs, layout } = drawn(f, name, shown(m, -1.2, -2, -0.4));
+      assert.ok(xs.some(x => Math.abs(x + 1.2) < 1e-9), `${m}: no point at -1.2 in ${xs.slice(0, 20)}`);
+      assert.ok(!xs.some(x => Math.abs(x - 0.3011942) < 1e-4), `${m}: exp(-1.2) is drawn`);
+      assert.notEqual(layout.xaxis.type, 'log');
+      assert.ok(!xs.includes(1), `${m}: the line of no effect is at 1`);
+    }
+    const or = drawn(f, name, shown('OR', -1.2, -2, -0.4));
+    assert.ok(or.xs.some(x => Math.abs(x - Math.exp(-1.2)) < 1e-9));
+  });
+
+each(ALL, 'B1 the report text', f => {
+  for (const m of ['MD', 'SMD']) {
+    const r = { ...shown(m, -1.2, -2, -0.4), direction: 'lower', egger: null, peters: null, trimfill: null, loo: null };
+    const c = page(f, ['generateResultsSection', 'formatEffect', 'getJournalStyleConfig']);
+    const h = text(c.generateResultsSection(r, { sections: {}, length: 'standard', style: 'general' }, {}, 'standard'));
+    assert.match(h, new RegExp(`pooled .{0,60}${m} = -1\\.20`), h);
+    assert.doesNotMatch(h, EXP);
+    assert.doesNotMatch(h, /reduction in (the )?(risk|odds|hazard)/);
+  }
+});
+
+each(ALL, 'B1 the R export keeps the scale', f => {
+  const c = page(f, []);
+  assert.equal(c.pwExportCode('x <- exp(coef(res))', 'OR'), 'x <- exp(coef(res))');
+  assert.doesNotMatch(c.pwExportCode('x <- exp(coef(res))', 'MD'), /\bexp\b/);
+});
+
+each(ALL, 'B1 NNT is refused for a difference in means', f => {
+  const c = page(f, ['renderClinicalPanel'], { formatEffect: (x, m) => c.pooledScale(m, x) });
+  try { c.renderClinicalPanel({ ...shown('MD', -1.2, -2, -0.4), nnt_range: [] }); } catch { /* plots */ }
+  const h = text(c.els['panel-clinical'].innerHTML);
+  assert.match(h, /not calculated for MD/);
+  assert.match(h, /-1\.200 /);
+  assert.doesNotMatch(h, EXP);
+});
+
+// R: pnorm(1.2/0.4) = 0.9986501, pnorm(1.2/sqrt(0.16+0.5)) = 0.9301817
+each(ALL.filter(f => f !== `${P}bundle.html`), 'B1 no MCID or advice for a difference in means', f => {
+  const c = page(f, ['renderDDMAPanel']);
+  const r = shown('MD', -1.2, -2, -0.4);
+  c.renderDDMAPanel({ ...r, tau2: 0.5, pooled: { ...r.pooled, se: 0.4 } });
+  const h = text(c.els['panel-ddma'].innerHTML);
+  assert.match(h, /P\(benefit\): 99\.9% for the average effect, 93\.0% for a new study/);
+  assert.doesNotMatch(h, /ADOPT|REJECT|50\.0%/);
+});
+
+// The deferred panel showed 50% for every probability. R: pnorm(0.747392/0.192262) = 0.99995, pnorm(0.747392/sqrt(0.192262^2+0.366343)) = 0.8804
+each(FULL.filter(f => f !== `${P}bundle.html` && !f.includes('Main screen')), 'B1 the decision panel has no default 50%', f => {
+  assert.doesNotMatch(src(f), /P_benefit:\s*\.5\b/);
+  const c = page(f, ['renderDDMAPanel', 'calculateDDMA', 'calculateLaEV', 'generateDecisionRecommendation', 'mcidSensitivityAnalysis', 'formatPct', 'sanitizeHTML']);
+  const r = shown('OR', -0.747392, -1.124221, -0.370564);
+  c.renderDDMAPanel({ ...r, tau2: 0.366343, pooled: { ...r.pooled, se: 0.192262 }, ddma: { skipped: true }, laev: { skipped: true }, decision: { skipped: true } });
+  const h = text(c.els['panel-ddma'].innerHTML);
+  assert.match(h, /P\(Benefit\) 100\.0%/);
+  assert.match(h, /88\.0% P\(benefit\)/);
+  assert.doesNotMatch(h, /50\.0%|undefined/);
+});
+
+// --- B10 ----------------------------------------------------------------------------------------------------------
+// rma(yi, vi) of 12 studies: -0.005 (-0.033, 0.023). Crossing no effect is one step down, not three.
+each(FULL, 'B10 a tight null is not very imprecise', f => {
+  const run = r => {
+    const c = page(f, ['assessGRADEDomains', 'assessRiskOfBiasDomain', 'assessInconsistencyDomain', 'assessIndirectnessDomain', 'assessImprecisionDomain',
+      'assessPublicationBiasDomain', 'summarizeGRADEDomains', 'generateGRADESummary', 'pairwiseGRADE', 'runGRADEAssessment']);
+    c.AppState.results = { studies: BCG.slice(1), het: { I2: 0, p_Q: 0.8 }, egger: { p_value: 0.5 }, pi: { standard: { lower: -0.04, upper: 0.03 } }, ...r };
+    c.runGRADEAssessment();
+    return text(c.els.gradeResults.innerHTML);
+  };
+  let h = run({ measure: 'OR', pooled: { theta: -0.005, ci_lower: -0.033, ci_upper: 0.023 } });
+  assert.doesNotMatch(h, /Very wide|Very Low/);
+  assert.match(h, /Confidence interval crosses null/);
+  h = run({ measure: 'PLO', pooled: { theta: -1, ci_lower: -1.2, ci_upper: -0.8 } });
+  assert.match(h, /not calculated for a single-group proportion/);
+  assert.doesNotMatch(h, /At most/);
+});
+
+// --- B11 ----------------------------------------------------------------------------------------------------------
+each(ALL, 'B11 CSV columns', f => {
+  const want = [{ name: 'A', events_t: 10, n_t: 100, events_c: 20, n_c: 110 }];
+  for (const t of ['Study,CI,Events_T,N_T,Events_C,N_C\nA,0.2-0.9,10,100,20,110',
+    'Study,Non-events treatment,Events treatment,Total treatment,Non-events control,Events control,Total control\nA,90,10,100,90,20,110'])
+    assert.deepEqual(importCsv(f, t).rows, want, t);
+  // Three of the four metafor names are not enough.
+  assert.deepEqual(importCsv(f, 'study,ai,n1i,ci\nA,10,100,0.2').rows, []);
+});
+
+// --- B12 ----------------------------------------------------------------------------------------------------------
+// R: pt(2,1) 0.8524164, qt(.975,1) 12.7062, qt(.975,12) 2.178813, pt(1.5,11) 0.919121
+each(ALL, 'B12 the t distribution', f => {
+  const c = page(f, []);
+  near(c.pt(2, 1), 0.8524163823, 1e-8);
+  near(c.pt(1.5, 11), 0.9191209915, 1e-8);
+  near(c.qt(0.975, 1), 12.7062047362, 1e-5);
+  near(c.qt(0.975, 12), 2.1788128297, 1e-7);
+});
+
+// --- B13 ----------------------------------------------------------------------------------------------------------
+// R: regtest(rma(yi, vi, data=<BCG log OR>, method="DL"), model="lm") = lm(I(yi/sei) ~ I(1/sei)): -2.345341 (1.556349), p 0.1599915
+each(ALL, 'B13 Egger test', f => {
+  const c = page(f, ['eggersTest']);
+  const r = c.eggersTest(BCG.map(s => s.yi), BCG.map(s => s.sei));
+  near(r.intercept, -2.3453412421);
+  near(r.se, 1.5563490214);
+  near(r.p_value, 0.1599914851, 1e-8);
+});
+
+// --- B14 ----------------------------------------------------------------------------------------------------------
+each(FULL, 'B14 the Peters card has a result', f => {
+  const c = page(f, ['petersTest', 'pwPeters']);
+  const r = c.pwPeters(BCG);
+  near(r.slope, -563.6882039133, 1e-4);
+  near(r.p_value, 0.2002917923, 1e-9);
+  assert.match(r.interpretation, /No significant/);
+  const none = c.pwPeters([{ yi: 1, sei: 1 }]);
+  assert.equal(none.p_value, undefined);
+  assert.match(none.interpretation, /at least 3 studies/);
+  assert.match(fn(f, 'runAnalysis'), /T\s*=\s*pwPeters\(i\)/);
+});
+
+// --- B15 ----------------------------------------------------------------------------------------------------------
+each(ALL, 'B15 a failed run clears the last result', f => {
+  const c = page(f, ['pwClearResults']);
+  c.AppState.results = { k: 13 };
+  c.els['panel-analysis'] = { innerHTML: 'old result' };
+  c.pwClearResults('refused');
+  assert.equal(c.AppState.results, null);
+  assert.match(c.els['panel-analysis'].innerHTML, /No results: refused/);
+  const run = src(f);
+  assert.match(run, /Analysis failed:["'], \w+\)[;,]\s*pwClearResults\(/);
+  assert.match(run, /pwClearResults\(["']At least 2 valid studies/);
+});
+each(OLD, 'B15 log.error does not call itself', f => {
+  const m = /const log = \{[\s\S]*?\};/.exec(src(f))[0];
+  const seen = [], c = vm.createContext({ DEBUG_MODE: true, console: { info: x => seen.push(x), warn: x => seen.push(x), error: x => seen.push(x) } });
+  vm.runInContext(`${m} log.info('a'); log.warn('b'); log.error('c')`, c);
+  assert.equal(seen.length, 3);
+});
+
+// --- B16 ----------------------------------------------------------------------------------------------------------
+test('B16 every link inside Pairwiseai on the front page opens', () => {
+  for (const [, href] of src('index.html').matchAll(/href="([^"#:]+)"/g))
+    if (!href.startsWith('../')) assert.ok(fs.existsSync(path.join(ROOT, decodeURIComponent(href))), href);
 });
