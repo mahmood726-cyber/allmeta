@@ -112,13 +112,22 @@
   }
 
   const rStr = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n') + '"';
+  // metafor compares the absolute tau^2 step with threshold, so 1e-12 cannot be met when effects are in large raw
+  // units: it stopped, or left NA leave-one-out rows. Scale it by range(yi)^2 or max(vi); unit-scale data keep 1e-12.
+  function rControl(rows) {
+    const te = rows.map((r) => Number(r.te)), vi = rows.map((r) => r.se * r.se);
+    const r2 = (Math.max(...te) - Math.min(...te)) ** 2, S = Math.max(1, r2, ...vi), tmax = 100 * r2;
+    if (!(S > 1) || !Number.isFinite(S) || !Number.isFinite(tmax)) return CONTROL;
+    const num = (x) => Number(x.toPrecision(3)).toExponential().replace('e+', 'e');
+    return 'threshold = ' + num(1e-12 * S) + ', tol = ' + num(1e-12 * S) + ', maxiter = 10000, tau2.max = ' + (tmax > 1e8 ? num(tmax) : '1e8');
+  }
   function rCall(rows, method) {
     return 'library(metafor)  # 4.8-0\n' +
       'yi <- c(' + rows.map((r) => String(r.te)).join(', ') + ')\n' +
       'vi <- c(' + rows.map((r) => String(r.se * r.se)).join(', ') + ')\n' +
       'slab <- c(' + rows.map((r) => rStr(r.label)).join(', ') + ')\n' +
       'res <- rma(yi, vi, slab = slab, method = "' + method + '", test = "z",\n' +
-      '           control = list(' + CONTROL + '))\n' +
+      '           control = list(' + rControl(rows) + '))\n' +
       'res\ninfluence(res)\nleave1out(res)\n';
   }
 

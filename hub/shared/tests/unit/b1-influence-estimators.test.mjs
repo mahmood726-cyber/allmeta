@@ -110,6 +110,9 @@ test('panel markup, script hook and R call', () => {
   for (const id of ['infest-panel', 'infest-method', 'infest-run', 'infest-csv', 'infest-status', 'infest-full', 'infest-body', 'infest-r']) assert.match(html, new RegExp(`id="${id}"`));
   for (const m of E.METHODS) assert.match(html, new RegExp(`<option value="${m}"`));
   const rows = [{ te: 0.1, se: 0.2, label: 'A "q"' }, { te: 0.3, se: 0.25, label: 'B' }, { te: -0.2, se: 0.3, label: 'C' }];
+  // Large raw units: metafor cannot meet an absolute threshold of 1e-12 (REML stopped with "did not converge").
+  const big = E.rCall([494.33, 638.85, 862.6].map((te, i) => ({ label: 'S' + i, te, se: 100 + i })), 'REML');
+  assert.match(big, /threshold = 1\.36e-7, tol = 1\.36e-7/);
   const code = E.rCall(rows, 'SJ');
   assert.match(code, /rma\(yi, vi, slab = slab, method = "SJ", test = "z"/);
   assert.match(code, /influence\(res\)\nleave1out\(res\)/);
