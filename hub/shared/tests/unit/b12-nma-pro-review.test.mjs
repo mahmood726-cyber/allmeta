@@ -160,3 +160,35 @@ test('a sample size that is not a whole number above 0 is refused, row by row', 
   assert.ok(!Number.isFinite(L.FrequentistNMA.calcEffects([{ ...row, n1: 10.5, yi: 0.2, se: 0.1 }], 'OR')[0].yi));
   assert.equal(L.ArmLevelBinomialNMA.analyze([...arms(1), { ...row, name: 'X', n1: 99.5 }], { reference: 'A' }).applicable, false);
 });
+
+test('publication-bias numbers keep one direction whatever the row order, and name it', () => {
+  const rows = Y.map((yi, i) => ({ treatment1: 'B', treatment2: 'A', yi, vi: V[i] }));
+  const run = (r, reference) => L.PublicationBias.analyze({ processed: r, tau2: 0.06, reference });
+  const ref = run(rows, 'A');
+  assert.equal(ref.comparison, 'B vs A');
+  assert.equal(ref.trimFill.comparison, 'B vs A');
+  close(ref.trimFill.originalEstimate, 0.421768195, 1e-5, 'B vs A');
+  // only the first row entered the other way round: same numbers
+  const first = run(rows.map((s, i) => i === 0 ? { treatment1: 'A', treatment2: 'B', yi: -s.yi, vi: s.vi } : s), 'A');
+  for (const k of ['egger', 'begg', 'petPeese', 'selectionModel', 'trimFill']) assert.equal(JSON.stringify(first[k]), JSON.stringify(ref[k]), k);
+  // the reference decides the direction; without it (or when it is not in the pair) the first name alphabetically is the comparator
+  const other = run(rows, 'B');
+  assert.equal(other.comparison, 'A vs B');
+  close(other.trimFill.originalEstimate, -0.421768195, 1e-5, 'A vs B');
+  close(other.egger.intercept, -ref.egger.intercept, 1e-9, 'Egger');
+  assert.equal(run(rows, 'C').comparison, 'B vs A');
+});
+
+// R: trimfill(rma(c(.1,.5,.9), c(.01,.05,.1))): k0 2, side left, 0.426861465 -> 0.1
+//    trimfill(rma(c(-.3,-.1,0,.1,.3), c(.01,.04,.09,.04,.01))): k0 0, side left
+test('trim-and-fill at k = 3 and on exactly mirrored data, as metafor', () => {
+  const a = L.PublicationBias.trimAndFill([0.1, 0.5, 0.9], [0.01, 0.05, 0.1].map(Math.sqrt));
+  assert.equal(a.k0, 2);
+  assert.equal(a.side, 'left');
+  close(a.originalEstimate, 0.426861465, 1e-5, 'original');
+  close(a.adjustedEstimate, 0.1, 1e-5, 'adjusted');
+  const b = L.PublicationBias.trimAndFill([-0.3, -0.1, 0, 0.1, 0.3], [0.01, 0.04, 0.09, 0.04, 0.01].map(Math.sqrt));
+  assert.equal(b.k0, 0);
+  assert.equal(b.side, 'left');
+  close(b.adjustedEstimate, 0, 1e-9, 'adjusted');
+});
