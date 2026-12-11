@@ -1,0 +1,71 @@
+// multi-outcome-nma: a 3-arm trial entered as all three pairwise rows (A-B, A-C, B-C).
+// The engine gives a study's rows the shared-arm structure (1 on the diagonal, 1/2 off), which only holds
+// for rows that share the first-listed arm. Three pairwise rows were fitted as a 4-arm hub, so the B-C row
+// counted the trial's evidence twice, and rows whose effects do not add up (B-C != A-C - A-B) went through.
+// netmeta (R 4.6.0, netmeta 3.x; workBatch mnma3.R) on the same input:
+//   - all three rows, consistent: accepted (the redundant row carries no new effect information);
+//   - all three rows, B-C changed to 0.9: "Problem in multi-arm studies! Study with inconsistent
+//     treatment estimates: 'S1'" (tol.multiarm 0.001);
+//   - only A-B and B-C for a 3-arm study: "Study 'S1' has a wrong number of comparisons".
+// The engine now does the same: consistent full sets are cut to the rows against the first-listed arm
+// (with a note), inconsistent ones and other row sets that are not a shared-arm set are refused, naming the study.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const M = require('../../../../shared/multi-outcome-nma.js');
+
+const row = (a, b, y1, y2, s = 0.2) => ({ trtA: a, trtB: b, outcomes: [{ yi: y1, sei: s }, { yi: y2, sei: s }] });
+const others = [
+  { id: 'S2', contrasts: [row('A', 'B', 0.4, 0.3, 0.15)] },
+  { id: 'S3', contrasts: [row('A', 'C', 0.9, 0.7)] },
+  { id: 'S4', contrasts: [row('A', 'B', 0.6, 0.2, 0.25)] },
+  { id: 'S5', contrasts: [row('B', 'C', 0.2, 0.5, 0.3)] },
+];
+const hub = { id: 'S1', contrasts: [row('A', 'B', 0.5, 0.2), row('A', 'C', 0.8, 0.6, 0.25)] };
+const fitOf = (s1) => M.fit([s1].concat(others), ['A', 'B', 'C'], { K: 2 });
+
+test('all three pairwise rows of a consistent 3-arm trial fit as its two shared-arm rows, with a note', () => {
+  const ref = fitOf(hub);
+  assert.equal(ref.ok, true);
+  const full = fitOf({ id: 'S1', contrasts: hub.contrasts.concat([row('B', 'C', 0.3, 0.4)]) });
+  assert.equal(full.ok, true, full.error);
+  for (let k = 0; k < 2; k++) for (const t of ['B', 'C']) {
+    assert.ok(Math.abs(full.effects[k][t].estimate - ref.effects[k][t].estimate) < 1e-12);
+    assert.ok(Math.abs(full.effects[k][t].se - ref.effects[k][t].se) < 1e-12);
+  }
+  assert.equal(full.n_contrasts, ref.n_contrasts);
+  assert.match((full.notes || []).join(' '), /S1.*B vs C/);
+});
+
+test('rows given the other way round (C-B) are read as the same comparison', () => {
+  const full = fitOf({ id: 'S1', contrasts: hub.contrasts.concat([row('C', 'B', -0.3, -0.4)]) });
+  assert.equal(full.ok, true, full.error);
+});
+
+test('an inconsistent 3-arm trial is refused, naming the study and outcome (netmeta: inconsistent treatment estimates)', () => {
+  const bad = fitOf({ id: 'S1', contrasts: hub.contrasts.concat([row('B', 'C', 0.9, 0.4)]) });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /S1/);
+  assert.match(bad.error, /outcome 1/);
+  assert.match(bad.error, /do not add up|inconsistent/);
+});
+
+test('A-B and B-C only (no shared first arm) is refused (netmeta: wrong number of comparisons)', () => {
+  const bad = fitOf({ id: 'S1', contrasts: [row('A', 'B', 0.5, 0.2), row('B', 'C', 0.3, 0.4)] });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /S1/);
+});
+
+test('the same comparison twice in one study is refused', () => {
+  const bad = fitOf({ id: 'S1', contrasts: [row('A', 'B', 0.5, 0.2), row('A', 'B', 0.4, 0.2)] });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /S1/);
+});
+
+test('a usual shared-arm 3-arm study is unchanged and has no note', () => {
+  const f = fitOf(hub);
+  assert.equal(f.ok, true);
+  assert.equal((f.notes || []).length, 0);
+});
