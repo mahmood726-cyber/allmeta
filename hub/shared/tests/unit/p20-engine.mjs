@@ -32,7 +32,7 @@ export function loadEngine(overrides = {}) {
     for (const key of Object.keys(controls)) delete controls[key];
     Object.assign(controls, {
       'in-smd-kind': 'd', 'der-n1': '', 'der-n2': '',
-      'der-lo': '', 'der-hi': '', 'der-p': '', 'der-scale': 'raw',
+      'der-lo': '', 'der-hi': '', 'der-p': '', 'der-level': '95', 'der-scale': 'raw',
       ...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value == null ? '' : String(value)])),
     });
   }
