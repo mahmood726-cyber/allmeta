@@ -570,8 +570,12 @@
       if (!parsed.studies.length) return null;
       const fe = poolFE(parsed.studies);
       const egg = egger(parsed.studies);
+      // The same trim-and-fill as render(), so the download shows the imputed points on screen.
+      const tf = (window.AlmTrimFill && parsed.studies.length >= 3)
+        ? window.AlmTrimFill.trimAndFill(parsed.studies.map(s => s.est), parsed.studies.map(s => s.v), { method: "FE" })
+        : null;
       return { state: state, studies: parsed.studies, fe: fe, egg: egg,
-               svg: buildSvg(state, parsed.studies, fe, egg) };
+               svg: buildSvg(state, parsed.studies, fe, egg, tf) };
     }
     // TruthCert on export (shared/truthcert-export.js): bind the receipt to the
     // CURRENT parsed studies + results (never the stale bus).
