@@ -42,11 +42,13 @@
   }
   function parse(text) {
     if (!text.trim()) return [];
+    // Blank physical lines and a leading + are read as in the page's own table.
     return validateRows(csvRecords(text.trim()).map((record,i) => {
+      if (record.length === 1 && !record[0].trim() && !record.quoted) return null;
       const p = record.map(s => s.trim());
-      if (p.length < 2 || !/^\d+$/.test(p[0]) || !/^\d+$/.test(p[1])) throw new Error('Invalid counts on row ' + (i+1));
+      if (p.length < 2 || !/^\+?\d+$/.test(p[0]) || !/^\+?\d+$/.test(p[1])) throw new Error('Invalid counts on row ' + (i+1));
       return {x:Number(p[0]),n:Number(p[1]),label:p.slice(2).join(',') || 'Study '+(i+1)};
-    }));
+    }).filter(Boolean));
   }
   function validateResult(r) {
     if (!r || !['ok','refused'].includes(r.status)) throw new Error('Invalid GLMM status');

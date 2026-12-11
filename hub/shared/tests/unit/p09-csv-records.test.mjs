@@ -291,3 +291,11 @@ test('a refused one-study run clears the previous forest and heterogeneity', () 
   assert.equal(h.element('forest').innerHTML, '');
   assert.equal(h.element('het').innerHTML, '');
 });
+
+test('the GLMM reads blank lines and a leading + as the main table does, but not a quoted empty record', () => {
+  const a = app();
+  a.element('src').value = '5, 50, A\n\n8, 60, B\n+4, 40, C';
+  assert.deepEqual(a.plusRows().map(r => [r.x, r.n]), [[5, 50], [8, 60], [4, 40]]);
+  a.element('src').value = '5, 50\n""\n8, 60';
+  assert.throws(() => a.plusRows(), /Invalid counts/);
+});
