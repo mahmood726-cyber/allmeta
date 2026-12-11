@@ -189,3 +189,29 @@ test('study and treatment names such as "constructor" or "__proto__" do not brea
   for (const n of ['constructor', 'toString', '__proto__']) assert.equal(E.analyse(rows(n, 's2', 'A'), { method: 'REML', likelihood: 'netmeta' }).tau2, plain, n);
   assert.equal(E.analyse(rows('s1', 's2', 'constructor'), { method: 'REML', likelihood: 'netmeta' }).tau2, plain);
 });
+
+test('nma REML/ML: given pairwise() arm-level data, netmeta fits the full covariance, and the page says so', () => {
+  // netmeta 3.7-0 / meta 8.5-0 / R 4.6.0, two three-arm studies: pairwise(t, event = e, n = n, studlab = s, sm = "OR"),
+  // then netmeta(p, method.tau = "REML", reference.group = "A") gives tau2 0.479462021; the same contrasts passed as
+  // TE and seTE only give 0.508448243. With a zero cell the gap is wider (RR: 0.462 against 1.907).
+  const rows = [['s1', 'A', 'B', -0.944461608840851, 0.418804041762762], ['s1', 'A', 'C', -0.523248143764548, 0.436208410943413],
+    ['s1', 'B', 'C', 0.421213465076303, 0.378751080463648], ['s2', 'A', 'B', -0.730887508542792, 0.599144689515278],
+    ['s3', 'A', 'C', 0.556090934091987, 0.510275423710758], ['s4', 'A', 'B', 0.826678573184468, 0.355372596776514],
+    ['s4', 'A', 'C', 0.34294475112683, 0.317256486255258], ['s4', 'B', 'C', -0.483733822057638, 0.371554130271521],
+    ['s5', 'B', 'C', -1.05504104037447, 0.469167520328961]].map(([study, t2, t1, est, se]) => ({ study, t1, t2, est, se }));
+  const t2 = (likelihood) => E.analyse(rows, { method: 'REML', likelihood, ref: 'A' }).tau2;
+  assert.ok(Math.abs(t2('exact') - 0.479462021) < 1e-6);
+  assert.ok(Math.abs(t2('netmeta') - 0.508448243) < 1e-6);
+  const html = read('nma/index.html');
+  for (const m of ['REML', 'ML']) {
+    assert.match(html, new RegExp(`<option value="${m}">${m}, as netmeta from estimates and SEs alone`));
+    assert.match(html, new RegExp(`<option value="${m}-exact">${m}, full multi-arm covariance \\(as netmeta from pairwise\\(\\) arm data\\)`));
+  }
+  // and the result itself warns when the choice matters
+  const text = rows.map((r) => [r.study, r.t1, r.t2, r.est, r.se].join(',')).join('\n');
+  const st = { data: text, ref: 'A', model: 're', ci: 'classic', dir: 'desirable', scale: 'log', title: 'x' };
+  const warned = (tau, data = text) => { const p = page({ ...st, tau, data }); p.get('btn-run').click(); return /pairwise\(\) arm data/.test(p.get('warn-banner').innerHTML); };
+  assert.equal(warned('REML'), true); assert.equal(warned('ML'), true);
+  assert.equal(warned('REML-exact'), false); assert.equal(warned('DL'), false);
+  assert.equal(warned('REML', text.split('\n').filter((l) => !/^s[14],/.test(l)).join('\n')), false, 'no multi-arm study');
+});
