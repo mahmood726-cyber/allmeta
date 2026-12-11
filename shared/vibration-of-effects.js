@@ -176,6 +176,9 @@
     var rows = [];
     for (var r = 1; r < lines.length; r++) {
       var f = splitLine(lines[r]);
+      // A label or decimal comma splits a row into too many fields and would shift every later column.
+      if (f.length !== head.length) throw new Error("Line " + (r + 1) + ": " + f.length + " values for " + head.length +
+        " columns. Put a label that contains a comma in double quotes, use a point for decimals, and leave an empty value for a missing one.");
       var row = { study: idx("study") >= 0 ? f[idx("study")] : "Study " + r, tags: {} };
       if (type === "binary") {
         row.ai = num(f[idx("ai")]); row.n1i = num(f[idx("n1i")]); row.ci = num(f[idx("ci")]); row.n2i = num(f[idx("n2i")]);
