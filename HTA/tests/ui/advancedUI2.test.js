@@ -1408,7 +1408,7 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
                 threeLevel: jest.fn().mockReturnValue(mockResults)
             }));
 
-            ui.synthesis = { pairwiseData: () => [0, 1, 2].map(i => ({ study: `Study${i}`, effect: .3+i*.1, se: .1 })) };
+            ui.synthesis = { pairwiseData: () => [0, 0, 1].map((s, i) => ({ study: `Study${s}`, effect: .3+i*.1, se: .1 })) };
 
             await ui.runThreeLevelMA();
             expect(mockApp.showToast).toHaveBeenCalledWith(
@@ -1448,11 +1448,13 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             );
         });
 
-        test('shows warning with fewer than 3 rows', async () => {
-            ui.advancedMetaEngine = { doseResponse: jest.fn() };
+        test('refuses: the data table has no doses', async () => {
+            const doseResponse = jest.fn();
+            ui.advancedMetaEngine = { doseResponse };
             await ui.runDoseResponseMA();
+            expect(doseResponse).not.toHaveBeenCalled();
             expect(mockApp.showToast).toHaveBeenCalledWith(
-                expect.stringContaining('at least 3 rows'), 'warning'
+                expect.stringContaining('has no doses'), 'error'
             );
         });
     });
@@ -1719,7 +1721,7 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             );
         });
 
-        test('runs MAP prior when method is map', async () => {
+        test('refuses MAP: the page holds one historical study', async () => {
             const mockEngine = {
                 mapPrior: jest.fn().mockReturnValue({
                     posteriorEstimate: { mean: 5.4 },
@@ -1735,7 +1737,10 @@ describe('AdvancedFeaturesUI - Extended Coverage', () => {
             sel.value = 'map';
 
             await ui.runHistoricalMA();
-            expect(mockEngine.mapPrior).toHaveBeenCalled();
+            expect(mockEngine.mapPrior).not.toHaveBeenCalled();
+            expect(mockApp.showToast).toHaveBeenCalledWith(
+                expect.stringContaining('at least two historical studies'), 'error'
+            );
         });
 
         test('runs commensurate prior when method is commensurate', async () => {
