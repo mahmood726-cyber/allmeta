@@ -164,8 +164,17 @@
       "low": "#14a550", "some": "#f8c100", "high": "#e03b3b",
       "unclear": "#888888", "na": "#ffffff"
     };
+    // Glyphs follow robvis (rob_traffic_light, RoB 2): Low "+", Some concerns "-", High "x".
     const LETTERS = {
-      "low": "+", "some": "?", "high": "-", "unclear": "", "na": ""
+      "low": "+", "some": "\u2212", "high": "\u00d7", "unclear": "", "na": ""
+    };
+    // Shorthand whose documented reading here differs from what the symbol means on a
+    // robvis plot (robvis: "-" Some concerns, "x" High, "?" No information). The reading
+    // is kept; the cell is named in the parse notes.
+    const ROBVIS_CLASH = {
+      "-": "read as High (on robvis plots \"-\" means Some concerns)",
+      "?": "read as Some concerns (on robvis plots \"?\" means No information)",
+      "x": "read as Unclear (on robvis plots \"x\" means High)"
     };
     const ORDER = ["low", "some", "high", "unclear", "na"];
 
@@ -210,6 +219,8 @@
             bad = true;
           } else {
             ratings.push(norm);
+            const clash = ROBVIS_CLASH[String(cell).trim().toLowerCase()];
+            if (clash) warnings.push("Line " + (i+1) + " col " + (j+2) + ": \"" + String(cell).trim() + "\" " + clash);
           }
         }
         rows.push({ label: label, ratings: ratings });
