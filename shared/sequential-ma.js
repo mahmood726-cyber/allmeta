@@ -343,21 +343,24 @@
 
   // ---- Convenience: build looks from a list of cumulative pooled effects -
   //
-  // rows: [{ y_cum, se_cum, n_cum }, ...] in chronological order. Returns
-  // looks suitable for computeBoundary; information fraction t_k = n_cum_k
-  // / n_final (or sum of weights, see opts.fractionMode).
-
+  // rows: [{ y_cum, se_cum, n_cum }, ...]: cumulative pooled effect, its SE and the cumulative number of patients
+  // at each look. Returns looks for computeBoundary with z = y_cum / se_cum and the TSA information fraction
+  //   t = cumulative information / required information size  (Wetterslev 2008, 2017)
+  // opts.ris (required): the required information size, in the units of opts.fractionMode:
+  //   "n_cum" (default): patients, t = n_cum / ris;
+  //   "weight_cum": statistical information, t = (weight_cum or 1 / se_cum^2) / ris.
+  // t may exceed 1 (a look past the RIS). Before B7 t was n_cum / (n_cum of the last row): the last row was always at
+  // t = 1 and spent all of alpha, and every boundary moved when a later look was added; a missing RIS is now refused.
   function looksFromRows(rows, opts) {
     opts = opts || {};
     if (!Array.isArray(rows) || !rows.length) return [];
+    var ris = opts.ris;
+    if (!(typeof ris === "number" && isFinite(ris) && ris > 0))
+      throw new Error("a required information size (RIS > 0) is needed to compute the information fraction t = N / RIS");
     var fractionMode = opts.fractionMode || "n_cum";
-    var totals = rows.map(function (r) {
-      if (fractionMode === "weight_cum") return r.weight_cum || 1 / (r.se_cum * r.se_cum);
-      return r.n_cum;
-    });
-    var max = Math.max.apply(null, totals);
-    return rows.map(function (r, i) {
-      return { t: totals[i] / max, z: r.y_cum / r.se_cum };
+    return rows.map(function (r) {
+      var info = fractionMode === "weight_cum" ? (r.weight_cum || 1 / (r.se_cum * r.se_cum)) : r.n_cum;
+      return { t: info / ris, z: r.y_cum / r.se_cum };
     });
   }
 
