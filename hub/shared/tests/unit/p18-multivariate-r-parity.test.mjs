@@ -207,7 +207,7 @@ test('P18 planted defect: ignored within-study correlation is caught; original p
     compare(s.fit, ref, ['mu', 'muSE', 'G'], 'covariance mutation');
   };
   check(app);
-  const mutant = load(replaceOnce(source, 'return r * Math.sqrt(v1 * v2);', 'return 0;'));
+  const mutant = load(replaceOnce(source, 'function covFromR(v1, v2, r) {', 'function covFromR(v1, v2, r) { return 0;'));
   assert.throws(() => check(mutant), assert.AssertionError);
 });
 
@@ -222,6 +222,6 @@ test('P18 planted defect control: ignored within-study correlation changes R lik
     compare(s.fit, ref, ['logLik'], 'covariance likelihood mutation');
   };
   check(app);
-  const mutant = load(replaceOnce(source, 'return r * Math.sqrt(v1 * v2);', 'return 0;'));
+  const mutant = load(replaceOnce(source, 'function covFromR(v1, v2, r) {', 'function covFromR(v1, v2, r) { return 0;'));
   assert.throws(() => check(mutant), assert.AssertionError);
 });
