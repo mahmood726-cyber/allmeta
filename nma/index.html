@@ -153,12 +153,12 @@
             <span class="lbl">Heterogeneity variance τ² estimator (random effects)</span>
             <select id="f-tau" aria-label="Heterogeneity variance τ² estimator (random effects)">
               <option value="DL" selected>DerSimonian–Laird (netmeta default)</option>
-              <option value="REML">REML, as netmeta (method.tau = "REML")</option>
-              <option value="ML">ML, as netmeta (method.tau = "ML")</option>
-              <option value="REML-exact">REML, with each multi-arm study's full sampling covariance</option>
-              <option value="ML-exact">ML, with each multi-arm study's full sampling covariance</option>
+              <option value="REML">REML, as netmeta from estimates and SEs alone</option>
+              <option value="ML">ML, as netmeta from estimates and SEs alone</option>
+              <option value="REML-exact">REML, full multi-arm covariance (as netmeta from pairwise() arm data)</option>
+              <option value="ML-exact">ML, full multi-arm covariance (as netmeta from pairwise() arm data)</option>
             </select>
-            <span class="hint">netmeta's REML/ML step keeps each study's contrasts against one arm and treats their sampling errors as independent; the "full sampling covariance" options use the covariance those contrasts share through that arm (metafor <code>rma.mv</code> with the exact V). The two agree when no study has more than two arms. Q, I² and the decomposition of Q do not depend on this choice.</span>
+            <span class="hint">With multi-arm studies, netmeta's <code>method.tau = "REML"</code> or <code>"ML"</code> gives two different τ², depending on what it is given. From estimates and standard errors alone it treats a study's contrasts as independent. From a <code>pairwise()</code> object with arm data and sample sizes it uses the covariance they share through their common arm; the "full multi-arm covariance" options give that τ² for OR, RR, RD and MD, and one close to it for SMD. The two agree when no study has more than two arms. Q, I² and the decomposition of Q do not depend on this choice.</span>
           </label>
           <label>
             <span class="lbl">Random-effects confidence intervals</span>
@@ -230,7 +230,7 @@
 </section>
   </main>
 
-  <p class="footer-note">Network meta-analysis of study contrasts by generalised least squares, as the R package <code>netmeta</code> (Rücker 2012; Balduzzi et al. 2023): a multi-arm study's correlated contrasts are handled through its arm variances; random effects use a common τ² by the generalised DerSimonian–Laird estimator (netmeta's default) or by REML or ML, with τ²/2 covariance between a multi-arm study's contrasts. REML and ML are offered as netmeta computes them (<code>method.tau</code>; checked against netmeta 3.4-0 on its example datasets, and on Baker2009, where netmeta 3.4-0 stops because a per-comparison REML fit does not converge, against netmeta's own τ² step run with metafor <code>rma.mv</code>) and with each multi-arm study's full sampling covariance (checked against <code>rma.mv</code> with that covariance; <code>hub/shared/tests/unit/b4-nma-reml-ml-parity.test.mjs</code>). Studies with an incomplete, duplicated or internally inconsistent set of comparisons are refused, as in <code>netmeta</code>. Prediction intervals use t with the degrees of freedom of Q (when there are at least 2). The decomposition of Q into within-design heterogeneity and between-design inconsistency follows Krahn et al. (2013). P-scores: Rücker &amp; Schwarzer (2015). Checked against <code>netmeta</code> 3.7.0 on all its example datasets (<code>hub/shared/tests/nma-netmeta-parity.spec.mjs</code>). Node-splitting is in <a href="../nma-inconsistency/">NMA Inconsistency</a>.</p>
+  <p class="footer-note">Network meta-analysis of study contrasts by generalised least squares, as the R package <code>netmeta</code> (Rücker 2012; Balduzzi et al. 2023): a multi-arm study's correlated contrasts are handled through its arm variances; random effects use a common τ² by the generalised DerSimonian–Laird estimator (netmeta's default) or by REML or ML, with τ²/2 covariance between a multi-arm study's contrasts. REML and ML are offered as netmeta computes them from estimates and SEs alone (<code>method.tau</code>; checked against netmeta 3.4-0 on its example datasets, and on Baker2009, where netmeta 3.4-0 stops because a per-comparison REML fit does not converge, against netmeta's own τ² step run with metafor <code>rma.mv</code>) and with each multi-arm study's full sampling covariance (checked against <code>rma.mv</code> with that covariance; <code>hub/shared/tests/unit/b4-nma-reml-ml-parity.test.mjs</code>). Studies with an incomplete, duplicated or internally inconsistent set of comparisons are refused, as in <code>netmeta</code>. Prediction intervals use t with the degrees of freedom of Q (when there are at least 2). The decomposition of Q into within-design heterogeneity and between-design inconsistency follows Krahn et al. (2013). P-scores: Rücker &amp; Schwarzer (2015). Checked against <code>netmeta</code> 3.7.0 on all its example datasets (<code>hub/shared/tests/nma-netmeta-parity.spec.mjs</code>). Node-splitting is in <a href="../nma-inconsistency/">NMA Inconsistency</a>.</p>
 
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -479,7 +479,7 @@
       return { method: m, likelihood: /-exact$/.test(c) ? "exact" : "netmeta" };
     }
     function tauLabel(choice) {
-      return ({ DL: "DerSimonian–Laird", REML: "REML, as netmeta", ML: "ML, as netmeta", "REML-exact": "REML, full multi-arm covariance", "ML-exact": "ML, full multi-arm covariance" })[choice] || "DerSimonian–Laird";
+      return ({ DL: "DerSimonian–Laird", REML: "REML, as netmeta from estimates and SEs", ML: "ML, as netmeta from estimates and SEs", "REML-exact": "REML, full multi-arm covariance", "ML-exact": "ML, full multi-arm covariance" })[choice] || "DerSimonian–Laird";
     }
     function fitNMA(rows, treatments, refTreat, model, tau) {
       if (!window.AlmNmaMultiarm) return { error: "NMA engine not loaded." };
@@ -658,6 +658,7 @@
           if (a.multiArmStudies && a.multiArmStudies.length) {
             extras.push("Multi-arm correction applied to " + a.multiArmStudies.length + " stud" + (a.multiArmStudies.length === 1 ? "y" : "ies") + " (" + a.multiArmStudies.join(", ") + "): correlated contrasts, as netmeta.");
           }
+          if (model === "re" && a.likelihood === "netmeta" && a.multiArmStudies && a.multiArmStudies.length) extras.push("This " + a.method + " τ² treats each multi-arm study's contrasts as independent, as netmeta does when it has estimates and SEs alone. netmeta run on pairwise() arm data uses their covariance and gives another τ²: choose \"" + a.method + ", full multi-arm covariance\" for that.");
           (a.varianceDisclosures || []).forEach(function (d) { extras.push(d.message); });
           if (a.df === 0) extras.push("No degrees of freedom for heterogeneity (every comparison has a single study and the network has no loops): τ², I² and prediction intervals cannot be estimated.");
           else if (model === "re" && !a.predict) extras.push("Prediction intervals need at least 2 degrees of freedom for heterogeneity.");
