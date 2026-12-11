@@ -337,14 +337,20 @@
   function rCode(rows, opts) {
     const s = validate(rows), nAGQ = (opts && opts.nAGQ) === 1 ? 1 : 7;
     const v = (k) => 'c(' + s.map((r) => r[k]).join(', ') + ')';
+    const tight = `metafor::rma.glmm(measure = "PLO", xi = event, ni = n, nAGQ = ${nAGQ},
+  control = list(glmerCtrl = list(optimizer = "bobyqa", tolPwrss = 1e-12, optCtrl = list(maxfun = 1e5, rhoend = 1e-10))))`;
+    // metaprop(nAGQ = 1) does not pass nAGQ on to rma.glmm and silently returns the nAGQ = 7 fit: use rma.glmm itself.
+    if (nAGQ === 1) return `event <- ${v('x')}
+n <- ${v('n')}
+m <- ${tight}
+m; c(lower.predict = m$beta[1] - qt(0.975, m$k - 1) * sqrt(m$se^2 + m$tau2), upper.predict = m$beta[1] + qt(0.975, m$k - 1) * sqrt(m$se^2 + m$tau2))`;
     return `library(meta)
 event <- ${v('x')}
 n <- ${v('n')}
-m <- metaprop(event, n, method = "GLMM"${nAGQ === 7 ? '' : ', nAGQ = 1'})   # rma.glmm(measure = "PLO", method = "ML", nAGQ = ${nAGQ})
+m <- metaprop(event, n, method = "GLMM")   # rma.glmm(measure = "PLO", method = "ML", nAGQ = 7)
 summary(m); c(lower.predict = m$lower.predict, upper.predict = m$upper.predict)   # method.predict = "V": t(k - 1)
 # same model, optimiser run to tight convergence:
-metafor::rma.glmm(measure = "PLO", xi = event, ni = n, nAGQ = ${nAGQ},
-  control = list(glmerCtrl = list(optimizer = "bobyqa", tolPwrss = 1e-12, optCtrl = list(maxfun = 1e5, rhoend = 1e-10))))`;
+${tight}`;
   }
 
   const FIELDS = ['k', 'events', 'total', 'mu', 'se', 'z', 'p', 'ciLo', 'ciHi', 'estimate', 'estimateLo', 'estimateHi', 'tau2', 'tau',
