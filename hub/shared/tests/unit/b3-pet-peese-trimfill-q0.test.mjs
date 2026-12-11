@@ -90,3 +90,12 @@ test('R0 with no effect below the pooled one is refused, as metafor stops', () =
     assert.match(tf.reason, /R₀ estimator is undefined/);
   }
 });
+
+test('page: changing the estimator recomputes, so the row never shows another estimator than the one selected', async () => {
+  const { text } = await import('./helpers/page-vm.mjs');
+  const p = page(), te = [.9, .8, .6, .5, .4, .3, .25, .22, .2, .21], se = [.4, .35, .3, .22, .2, .15, .1, .08, .05, .06];
+  p.el('src').value = te.map((t, i) => `${t},${se[i]}`).join('\n'); p.el('alpha').value = '0.10'; p.el('tf-est').value = 'L0'; p.fire('btn-run');
+  assert.match(text(p.el('res-body').innerHTML), /k₀=5/);               // metafor 5.2-1: L0 gives 5, R0 gives 6
+  p.el('tf-est').value = 'R0'; p.fire('tf-est', 'change');
+  assert.match(text(p.el('res-body').innerHTML), /k₀=6/);
+});

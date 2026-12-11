@@ -680,6 +680,8 @@
     // which the validator can re-fit. Lane estho: before, none was sent (validator PM/z).
     window.__almValidatorModel = function () { return { method: "FE", test: "z" }; };
     document.getElementById("btn-run").addEventListener("click", run);
+    // The result row does not name its estimator: recompute when the selection changes.
+    document.getElementById("tf-est").addEventListener("change", run);
     // What the TruthCert receipt signs and the bus "Save" stores (lane rcpt2): the rows the
     // displayed result was fitted on. The shared reader splits on commas only, so a tab- or
     // space-delimited paste this page analysed was neither signed nor saved.
