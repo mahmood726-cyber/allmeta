@@ -21,7 +21,7 @@ for (const se of ['0.3', '0.2', '0.07', '0.15']) {
     assert.equal(p.ctx._almLastEgg(), null);
     const stats = text(p.el('stats-wrap').innerHTML), svg = text(p.el('svg-host').innerHTML);
     assert.doesNotMatch(stats + ' ' + svg, /Egger intercept|Egger: intercept|p-value/, stats);
-    assert.match(text(p.el('warn-banner').innerHTML), /Egger's test unavailable/i);
+    assert.match(text(p.el('warn-banner').innerHTML).replace(/&apos;/g, "'"), /Egger's test unavailable/i);
   });
 }
 
