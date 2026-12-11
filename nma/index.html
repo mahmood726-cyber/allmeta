@@ -274,7 +274,7 @@
     // CSV labels may contain commas or escaped quotes; tabs are also accepted.
     function contrastCells(raw) {
       const cells = [];
-      const cell = /\s*(?:"((?:[^"]|"")*)"|([^",\t]*))\s*(,|\t|$)/y;
+      const cell = /[^\S\r\n]*(?:"((?:[^"]|"")*)"|([^",\t\r\n]*))[^\S\r\n]*(,|\t|$)/y;
       let pos = 0;
       do {
         cell.lastIndex = pos;
@@ -293,12 +293,23 @@
       // When the header is netmeta's own (treat1, treat2, TE), each estimate is reversed and the reader is told.
       let netmetaOrder = false;
       const numberToken = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-      const lines = String(text||"").split(/\r?\n/);
+      const lines = String(text||"").split("\n");
       let first = true;
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts = contrastCells(raw);
+        const start = i;
+        let parts = contrastCells(raw);
+        // A quoted label may hold line breaks: extend the record over the following lines until its quotes close.
+        // If they never do, only this line is refused, so every later row is still checked.
+        if (!parts) {
+          for (let j = i + 1, text = lines[i]; j < lines.length; j++) {
+            text += "\n" + lines[j];
+            if (!lines[j].includes('"')) continue;
+            const joined = contrastCells(text.trim());
+            if (joined) { parts = joined; i = j; break; }
+          }
+        }
         const header = parts && parts.map(p => p.toLowerCase());
         // A header row is the first non-comment row whose five cells are ALL column names. Both this page's own
         // header and the one netmeta's pairwise() writes (studlab, treat1, treat2, TE, seTE) are accepted, because
@@ -314,7 +325,7 @@
           netmetaOrder = header[1] === "treat1" && header[2] === "treat2" && header[3] === "te";
           continue;
         }
-        const where = "Row " + (i+1) + (parts && parts[0] ? ' (study "' + parts[0] + '")' : "");
+        const where = "Row " + (start+1) + (parts && parts[0] ? ' (study "' + parts[0] + '")' : "");
         if (!parts) { warnings.push(where + ": invalid CSV quoting in study, treatment or numeric field."); continue; }
         if (parts.length !== 5) {
           warnings.push(where + ": need 5 columns: study, treatment1, treatment2, estimate, SE.");
@@ -810,8 +821,12 @@
       // est convention here is treatment2 − treatment1; toContrasts te is
       // (treatment1 − treatment2), so swap the labels to keep est = t2 − t1.
       const lines = ["# study, treatment1, treatment2, est, SE  (from extraction bus, " + (env.effectMeasure || "?") + " log-scale)"];
+      // The text is re-parsed by parseContrasts, so it must round-trip exactly. Labels are always quoted (embedded
+      // quotes doubled): a comma, tab or quote in an ID stays data, and a leading "#" is not read as a comment.
+      // Numbers are written in full (shortest exact form, e.g. 4e-7), never rounded to a fixed number of decimals.
+      const label = (s) => '"' + String(s).replace(/"/g, '""') + '"';
       for (const r of rows) {
-        lines.push([r.study, r.treatment2, r.treatment1, r.te.toFixed(6), r.se.toFixed(6)].join(", "));
+        lines.push([label(r.study), label(r.treatment2), label(r.treatment1), String(r.te), String(r.se)].join(", "));
       }
       return { text: lines.join("\n"), measure: env.effectMeasure, n: rows.length };
     }
