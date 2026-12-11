@@ -8665,6 +8665,11 @@ function displayFragilityResults(results) {
 
 function runSequentialAnalysis() {
 
+ // The required information size needs an effect chosen in advance. Taking it from the same data makes N/RIS
+ // depend only on the final z, so the result says nothing more than the p value.
+ showNotification('Not computed. Trial sequential analysis needs the effect size the trials should be able to find, and the page does not ask for it.', 'warning');
+ return;
+
  if (!APP.results || APP.results.studies.length < 3) {
 
  showNotification('Need at least 3 studies for sequential analysis', 'warning');
@@ -42574,8 +42579,7 @@ function runCombinedIPDADAnalysis() {
 
 
  let allStudyResults = [];
-
-
+ var droppedIPD = [];
 
  if (APP.data && APP.data.length > 0) {
 
@@ -42617,7 +42621,7 @@ function runCombinedIPDADAnalysis() {
 
 
 
- if (treat1.length < 5 || treat0.length < 5) return;
+ if (treat1.length < 5 || treat0.length < 5) { droppedIPD.push(studyId); return; }
 
 
 
@@ -42714,7 +42718,9 @@ function runCombinedIPDADAnalysis() {
 
 
 
- showNotification(`Combined ${APP.combinedResults.nIPD} IPD studies + ${APP.combinedResults.nAD} AD studies. Pooled OR: ${displayEffect.toFixed(2)} (${displayCI})`, 'success');
+ const measureName = APP.combinedResults.nIPD > 0 ? 'Pooled OR' : 'Pooled ratio (exp of the published log effects)';
+ const droppedText = droppedIPD.length ? ` Left out (fewer than 5 patients in an arm): ${droppedIPD.join(', ')}.` : '';
+ showNotification(`Combined ${APP.combinedResults.nIPD} IPD studies + ${APP.combinedResults.nAD} published studies. ${measureName}: ${displayEffect.toFixed(2)} (${displayCI}).${droppedText}`, droppedIPD.length ? 'warning' : 'success');
 
 
 
@@ -59342,7 +59348,7 @@ function runRMSTAnalysis() {
 
             '<p><strong>RMST Difference:</strong> ' + result.difference.toFixed(3) + '</p>' +
 
-            '<p><strong>95% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
+            '<p><strong>' + Math.round(100 * (APP.config.confLevel || 0.95)) + '% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
 
             '<p><strong>P-value:</strong> ' + (result.pValue < 0.001 ? '<0.001' : result.pValue.toFixed(4)) + '</p>' +
 
@@ -59446,7 +59452,7 @@ function runAFTModel() {
 
             '<div class="card"><p><strong>Time Ratio:</strong> ' + result.timeRatio.toFixed(3) + '</p>' +
 
-            '<p><strong>95% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
+            '<p><strong>' + Math.round(100 * (APP.config.confLevel || 0.95)) + '% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
 
             '<p><strong>Shape Parameter:</strong> ' + result.shape.toFixed(3) + '</p>' +
 
@@ -69619,7 +69625,10 @@ function runExcessSignificanceTest() {
 
     const studies = APP.results.studies;
 
-    const t = ipdExcessSignificance(studies, APP.results.pooled.pooled);
+    // true effect: the fixed-effect estimate, as metafor tes() by default
+    const trueEffect = MetaAnalysis.fixedEffect(studies.map(s => s.effect), studies.map(s => s.se * s.se)).pooled;
+
+    const t = ipdExcessSignificance(studies, trueEffect);
 
     const observedSig = t.observed;
 
@@ -69700,6 +69709,8 @@ function runExcessSignificanceTest() {
             </div>
 
 
+
+            <p style="margin-top:1rem;">True effect assumed: ${trueEffect.toFixed(3)} (fixed-effect estimate, as metafor tes)</p>
 
             <div class="alert alert-info" style="margin-top:1rem;">
 
