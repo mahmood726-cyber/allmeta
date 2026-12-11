@@ -43,8 +43,8 @@ for (const head of ['study, TP, FP, FN, TN', 'label, tp, fp, fn, tn', 'TP,FP,FN,
     assert.equal(r.banner, '');
   });
 
-test('hsroc: valid rows and tabs read as before, without a warning', () => {
-  for (const d of [ROWS.join('\n'), ROWS.join('\n').replace(/, /g, '\t')]) {
+test('hsroc: valid rows, tabs and semicolons read as before, without a warning', () => {
+  for (const d of [ROWS.join('\n'), ROWS.join('\n').replace(/, /g, '\t'), ROWS.join('\n').replace(/, /g, ';')]) {
     const r = run(d);
     assert.equal(r.res.k, 7);
     assert.equal(r.banner, '');
