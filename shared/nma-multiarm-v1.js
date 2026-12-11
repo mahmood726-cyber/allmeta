@@ -10,7 +10,8 @@
  * This module does the generalised-least-squares (GLS) fit netmeta() does:
  *   - group contrasts by study (a multi-arm study = >2 treatments / >1 row);
  *   - within each multi-arm study, recover the arm variances from the full set
- *     of pairwise contrast SEs, reduce to (m-1) independent baseline contrasts,
+ *     of pairwise contrast SEs, project ALL supplied effects onto (m-1)
+ *     baseline coordinates using the covariance's adjusted edge weights,
  *     and build the within-study covariance block
  *         Var(y_{x,base}) = v_x + v_base ,  Cov(y_{x,base}, y_{x',base}) = v_base;
  *   - assemble a block-diagonal covariance V, GLS d = (XᵀV⁻¹X)⁻¹XᵀV⁻¹y;
@@ -29,58 +30,49 @@
 (function (global) {
   "use strict";
 
+  function numericalRange(where) {
+    var error = new RangeError("NMA numerical range exceeded: " + where + ". No analysis was fitted.");
+    error.code = "NMA_NUMERICAL_RANGE";
+    return error;
+  }
+  function finite(value, where) {
+    if (!Number.isFinite(value)) throw numericalRange(where);
+    return value;
+  }
+  // Only numerical refusals become public failure results; programming errors still surface.
+  function refuseRange(compute) {
+    try { return compute(); }
+    catch (error) {
+      if (error.code !== "NMA_NUMERICAL_RANGE") throw error;
+      return { ok: false, error: error.message };
+    }
+  }
+
   // ---- small dense linear algebra (networks are small, ≤ ~30 nodes) -------
   function zeros(r, c) { var M = new Array(r); for (var i = 0; i < r; i++) M[i] = new Array(c).fill(0); return M; }
   function matmul(A, B) {
     var m = A.length, n = A[0].length, p = B[0].length, C = zeros(m, p);
-    for (var i = 0; i < m; i++) for (var j = 0; j < p; j++) { var s = 0; for (var k = 0; k < n; k++) s += A[i][k] * B[k][j]; C[i][j] = s; }
+    for (var i = 0; i < m; i++) for (var j = 0; j < p; j++) { var s = 0; for (var k = 0; k < n; k++) s += A[i][k] * B[k][j]; C[i][j] = finite(s, "GLS matrix product"); }
     return C;
   }
   function transpose(A) { var m = A.length, n = A[0].length, B = zeros(n, m); for (var i = 0; i < m; i++) for (var j = 0; j < n; j++) B[j][i] = A[i][j]; return B; }
   function invert(A) {
     var n = A.length, M = zeros(n, 2 * n), i, j, r;
-    for (i = 0; i < n; i++) { for (j = 0; j < n; j++) M[i][j] = A[i][j]; M[i][n + i] = 1; }
+    for (i = 0; i < n; i++) { for (j = 0; j < n; j++) M[i][j] = finite(A[i][j], "GLS covariance/design matrix"); M[i][n + i] = 1; }
     for (i = 0; i < n; i++) {
       var pivot = M[i][i], pr = i;
       for (r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(pivot)) { pivot = M[r][i]; pr = r; }
       if (Math.abs(pivot) < 1e-13) return null;
       if (pr !== i) { var tmp = M[i]; M[i] = M[pr]; M[pr] = tmp; }
       var inv = 1 / M[i][i];
-      for (j = 0; j < 2 * n; j++) M[i][j] *= inv;
-      for (r = 0; r < n; r++) if (r !== i) { var f = M[r][i]; if (f !== 0) for (j = 0; j < 2 * n; j++) M[r][j] -= f * M[i][j]; }
+      for (j = 0; j < 2 * n; j++) M[i][j] = finite(M[i][j] * inv, "GLS matrix inversion");
+      for (r = 0; r < n; r++) if (r !== i) { var f = M[r][i]; if (f !== 0) for (j = 0; j < 2 * n; j++) M[r][j] = finite(M[r][j] - f * M[i][j], "GLS matrix inversion"); }
     }
     var Inv = zeros(n, n);
     for (i = 0; i < n; i++) for (j = 0; j < n; j++) Inv[i][j] = M[i][n + j];
     return Inv;
   }
   function trace(A) { var s = 0; for (var i = 0; i < A.length; i++) s += A[i][i]; return s; }
-
-  // C^-1 is the reduced study Laplacian. Its off-diagonals (and row sums
-  // for edges to the baseline) recover netmeta's adjusted all-edge weights.
-  // Project every supplied effect, retaining the cycle residual in Q. Merely
-  // selecting baseline rows loses accepted rounding information and depends on
-  // treatment labels. Random effects must repeat this projection with C + tau2 R.
-  function projectEdges(cov, edges) {
-    var precision = invert(cov);
-    if (!precision) return null;
-    var h = new Array(cov.length).fill(0), weights = [];
-    for (var e = 0; e < edges.length; e++) {
-      var edge = edges[e], w = 0;
-      if (edge.a === 0) {
-        for (var k = 0; k < cov.length; k++) w += precision[edge.b - 1][k];
-      } else w = -precision[edge.a - 1][edge.b - 1];
-      weights.push(w);
-      h[edge.b - 1] += w * edge.est;
-      if (edge.a !== 0) h[edge.a - 1] -= w * edge.est;
-    }
-    var y = matmul(cov, h.map(function (v) { return [v]; })).map(function (r) { return r[0]; });
-    var q = 0;
-    for (var i = 0; i < edges.length; i++) {
-      var ed = edges[i], residual = ed.est - y[ed.b - 1] + (ed.a === 0 ? 0 : y[ed.a - 1]);
-      q += weights[i] * residual * residual;
-    }
-    return { y: y, q: q };
-  }
 
   // ---- group rows into studies; build independent baseline contrasts ------
   // rows: [{study, t1, t2, est, se}] where est is (t2 - t1) on the analysis scale.
@@ -134,7 +126,7 @@
       var T = 0;
       for (var ii = 0; ii < m; ii++) for (var jj = ii + 1; jj < m; jj++) {
         var pr = pairKey[[arms[ii], arms[jj]].sort().join("|")];
-        var v = pr.se * pr.se;
+        var v = finite(pr.se * pr.se, "study variance");
         s2[ii][jj] = v; s2[jj][ii] = v; T += v;
       }
       var S = T / (m - 1);                       // Σ arm variances
@@ -143,7 +135,7 @@
         var rowsum = 0; for (var y = 0; y < m; y++) if (y !== x) rowsum += s2[x][y];
         varArm[arms[x]] = (rowsum - S) / (m - 2);
       }
-      // Reduce to (m-1) baseline contrasts vs arms[0] using every supplied edge.
+      // Reduce to (m-1) baseline contrasts vs arms[0]; recover est from rows.
       var base = arms[0];
       // Covariance of the baseline contrasts implied by the SUPPLIED pairwise variances:
       //   Cov(y_{a,base}, y_{b,base}) = (s2[base][a] + s2[base][b] - s2[a][b]) / 2.
@@ -157,19 +149,24 @@
       for (var ca = 1; ca < m; ca++) for (var cb = 1; cb < m; cb++) {
         cov[ca - 1][cb - 1] = (s2[0][ca] + s2[0][cb] - (ca === cb ? 0 : s2[ca][cb])) / 2;
       }
-      var edges = [];
-      for (var ea = 0; ea < m; ea++) for (var eb = ea + 1; eb < m; eb++) {
-        var er = pairKey[[arms[ea], arms[eb]].join("|")];
-        edges.push({ a: ea, b: eb, est: er.t1 === arms[ea] ? er.est : -er.est });
-      }
-      var projected = projectEdges(cov, edges);
-      if (!projected) { errors.push("study " + id2 + ": singular multi-arm covariance"); continue; }
       var contrasts = [];
       for (var z = 1; z < m; z++) {
-        contrasts.push({ to: arms[z], from: base, est: projected.y[z - 1] });
+        var toArm = arms[z];
+        var prow = pairKey[[base, toArm].sort().join("|")];
+        var estVal = prow.est;                   // est = t2 - t1
+        // want (toArm - base):
+        if (prow.t1 === toArm && prow.t2 === base) estVal = -estVal;       // row is (base - toArm) ⇒ flip
+        else if (prow.t1 === base && prow.t2 === toArm) { /* already toArm-base */ }
+        else estVal = (prow.t2 === toArm) ? estVal : -estVal;             // generic fallback
+        contrasts.push({ to: toArm, from: base, est: estVal });
       }
-      studies.push({ id: id2, arms: arms, multiArm: true, contrasts: contrasts, v: varArm,
-        cov: cov, base: base, edges: edges, roundingQ: projected.q });
+      // Keep every accepted effect: rounded cliques need not lie exactly in
+      // the baseline-contrast space. Selecting only baseline rows loses data.
+      // Index -1 denotes the implicit zero baseline coordinate.
+      var effects = rs.map(function (r) {
+        return { from: arms.indexOf(r.t1) - 1, to: arms.indexOf(r.t2) - 1, est: r.est };
+      });
+      studies.push({ id: id2, arms: arms, multiArm: true, contrasts: contrasts, effects: effects, v: varArm, cov: cov, base: base });
     }
     return { studies: studies, errors: errors };
   }
@@ -199,13 +196,49 @@
       // covariance block
       if (!st.multiArm) {
         var se = st.contrasts[0].se;
-        V[start][start] = se * se;
+        V[start][start] = finite(se * se, "study variance");
       } else {
         for (var a = 0; a < len; a++) for (var b = 0; b < len; b++) V[start + a][start + b] = st.cov[a][b];
       }
-      blocks.push({ start: start, len: len, multiArm: st.multiArm, edges: st.edges, roundingQ: st.roundingQ || 0 });
+      blocks.push({ start: start, len: len, multiArm: st.multiArm, effects: st.effects });
     }
     return { X: X, y: y, V: V, nonref: nonref, K: K, N: N, rowStudy: rowStudy, blocks: blocks };
+  }
+
+  // Compress the all-edge weighted fit into baseline coordinates without
+  // discarding rounded effects. If C is the baseline covariance, C^-1 is
+  // the reduced study Laplacian: edge weights are -C^-1_ij (nonbaseline
+  // pairs) and its row sums (baseline pairs), as in netmeta::multiarm.
+  // The projected observations are C B' W y; retain the orthogonal residual
+  // contribution to Q as well. Recompute for V + tau2 R in random effects.
+  function projectObservations(asm, V) {
+    var y = asm.y.slice(), extraQ = 0;
+    asm.blocks.forEach(function (bl) {
+      if (!bl.multiArm) return;
+      var C = zeros(bl.len, bl.len);
+      for (var a = 0; a < bl.len; a++) for (var b = 0; b < bl.len; b++) C[a][b] = V[bl.start + a][bl.start + b];
+      var W = invert(C);
+      if (!W) return; // gls subsequently reports the singular covariance
+      var score = new Array(bl.len).fill(0), weights = [];
+      function effect(e, obs) {
+        return (e.to < 0 ? 0 : obs[bl.start + e.to]) - (e.from < 0 ? 0 : obs[bl.start + e.from]);
+      }
+      bl.effects.forEach(function (e) {
+        var w = e.from < 0 || e.to < 0 ? W[Math.max(e.from, e.to)].reduce(function (s, v) { return s + v; }, 0) : -W[e.from][e.to];
+        weights.push(w);
+        var r = e.est - effect(e, asm.y);
+        if (e.to >= 0) score[e.to] += w * r;
+        if (e.from >= 0) score[e.from] -= w * r;
+      });
+      // Apply a correction to the original coordinates to avoid cancellation
+      // when a clique is already consistent to floating-point precision.
+      for (a = 0; a < bl.len; a++) for (b = 0; b < bl.len; b++) y[bl.start + a] = finite(y[bl.start + a] + C[a][b] * score[b], "multi-arm projected effect");
+      bl.effects.forEach(function (e, i) {
+        var r = e.est - effect(e, y);
+        extraQ = finite(extraQ + weights[i] * r * r, "multi-arm residual Q");
+      });
+    });
+    return { y: y, extraQ: extraQ };
   }
 
   // GLS solve given covariance V. Returns {d, cov, Vinv}.
@@ -225,29 +258,29 @@
   }
 
   // Generalised DerSimonian-Laird τ² for a variance component with a known
-  // within-study correlation structure R (Jackson-White-Riley 2012). This is
-  // exactly what netmeta delegates to metafor::rma.mv(method="DL",
-  // random=~factor(comparison)|studlab, rho=0.5): a single τ² added with the
+  // within-study correlation structure R (Jackson-White-Riley 2012): a single
+  // variance component tau2 added with the
   // multi-arm compound-symmetric correlation (1 on the diagonal, ρ=0.5 within
   // a multi-arm study's contrasts).
   //   Q  = (y-Xβ_FE)ᵀ W (y-Xβ_FE),  W = V_FE⁻¹
   //   P  = W − W X (XᵀWX)⁻¹ Xᵀ W       (the residual/projection weight)
   //   E[Q] = df + τ²·tr(P R)  ⇒  τ² = max(0, (Q − df)/tr(P R))
   // R = I for a network with no multi-arm trials, so tr(P R)=tr(P) and this
-  // reduces to the ordinary generalised DL.
-  function generalisedDL(X, y, V, feFit, blocks) {
+  // reduces to the ordinary generalised DL. For rounded multi-arm effects,
+  // add the all-edge projection residual to Q; df and tr(P R) still use the
+  // independent contrast space, matching netmeta's default DL estimator.
+  function generalisedDL(X, y, V, feFit, blocks, extraQ) {
     var W = feFit.Vinv;                        // N×N
     var N = X.length, K = X[0].length, i, j;
     // residual
     var resid = new Array(N);
     for (i = 0; i < N; i++) {
       var yhat = 0; for (var k = 0; k < K; k++) yhat += X[i][k] * feFit.d[k];
-      resid[i] = y[i] - yhat;
+      resid[i] = finite(y[i] - yhat, "GLS residual");
     }
     // Q = residᵀ W resid
-    var Q = 0;
-    for (var a = 0; a < N; a++) { var wr = 0; for (var b = 0; b < N; b++) wr += W[a][b] * resid[b]; Q += resid[a] * wr; }
-    if (Array.isArray(blocks)) blocks.forEach(function (bk) { Q += bk.roundingQ || 0; });
+    var Q = extraQ == null ? 0 : finite(extraQ, "multi-arm residual Q");
+    for (var a = 0; a < N; a++) { var wr = 0; for (var b = 0; b < N; b++) wr += W[a][b] * resid[b]; Q = finite(Q + resid[a] * wr, "residual Q"); }
     var df = N - K;
     // P = W − W X (XᵀWX)⁻¹ Xᵀ W
     var Xt = transpose(X);
@@ -275,7 +308,8 @@
     // C = tr(P R) = Σ_ij P[i][j] R[i][j]   (R symmetric)
     var C = 0;
     for (i = 0; i < N; i++) for (j = 0; j < N; j++) C += P[i][j] * R[i][j];
-    var tau2 = C > 0 ? Math.max(0, (Q - df) / C) : 0;
+    finite(C, "DL variance denominator");
+    var tau2 = finite(C > 0 ? Math.max(0, (Q - df) / C) : 0, "DL tau2");
     return { tau2: tau2, Q: Q, df: df, C: C };
   }
 
@@ -288,11 +322,11 @@
     for (var b = 0; b < asm.blocks.length; b++) {
       var bl = asm.blocks[b];
       for (var a = 0; a < bl.len; a++) {
-        Vr[bl.start + a][bl.start + a] += tau2;
+        Vr[bl.start + a][bl.start + a] = finite(Vr[bl.start + a][bl.start + a] + tau2, "random-effects covariance");
         if (bl.multiArm) {
           for (var c = a + 1; c < bl.len; c++) {
-            Vr[bl.start + a][bl.start + c] += tau2 / 2;
-            Vr[bl.start + c][bl.start + a] += tau2 / 2;
+            Vr[bl.start + a][bl.start + c] = finite(Vr[bl.start + a][bl.start + c] + tau2 / 2, "random-effects covariance");
+            Vr[bl.start + c][bl.start + a] = finite(Vr[bl.start + c][bl.start + a] + tau2 / 2, "random-effects covariance");
           }
         }
       }
@@ -300,15 +334,86 @@
     return Vr;
   }
 
+  // log|A| for a symmetric positive-definite A by Cholesky; null if A is not positive definite.
+  function logDetSPD(A) {
+    var n = A.length, L = zeros(n, n), ld = 0;
+    for (var i = 0; i < n; i++) {
+      for (var j = 0; j <= i; j++) {
+        var s = A[i][j];
+        for (var k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+        if (i === j) { if (!(s > 0)) return null; L[i][i] = Math.sqrt(s); ld += Math.log(s); }
+        else L[i][j] = s / L[j][j];
+      }
+    }
+    return ld;
+  }
+
+  // (Restricted) log-likelihood of the consistency model with covariance V + tau2*R (R as in
+  // reCovariance), the model netmeta fits for method.tau = "REML"/"ML" (metafor rma.mv, rho = 0.5).
+  function profileLogLik(asm, tau2, restricted) {
+    var Vr = reCovariance(asm, tau2);
+    var proj = projectObservations(asm, Vr);
+    var f = gls(asm.X, proj.y, Vr);
+    if (!f) return -Infinity;
+    var ldV = logDetSPD(Vr);
+    if (ldV === null) return -Infinity;
+    var N = asm.N, K = asm.K, rss = proj.extraQ || 0, r = new Array(N);
+    for (var a = 0; a < N; a++) { r[a] = proj.y[a]; for (var k = 0; k < K; k++) r[a] -= asm.X[a][k] * f.d[k]; }
+    for (a = 0; a < N; a++) for (var b = 0; b < N; b++) rss += r[a] * f.Vinv[a][b] * r[b];
+    var ll = -0.5 * (ldV + rss);
+    if (restricted) {
+      var ldX = logDetSPD(f.XtViX);
+      if (ldX === null) return -Infinity;
+      ll -= 0.5 * ldX;
+    }
+    return ll;
+  }
+
+  // REML/ML tau2: maximise the (restricted) likelihood over tau2 >= 0. A log-spaced scan brackets the
+  // maximum, golden-section search refines it; tau2 = 0 is returned when the boundary is the maximum.
+  function likelihoodTau2(asm, restricted, dlTau2) {
+    var maxV = 0;
+    for (var i = 0; i < asm.N; i++) maxV = Math.max(maxV, asm.V[i][i]);
+    var hi = Math.max(100 * dlTau2, 100 * maxV, 1), lo = 1e-10 * Math.max(maxV, 1e-8);
+    var f = function (u) { return profileLogLik(asm, Math.exp(u), restricted); };
+    var G = 80, ulo = Math.log(lo), uhi, best, bestV, us;
+    // Scan; if the maximum sits at the upper end, raise the ceiling (x1e4) and rescan, so it never caps tau2.
+    for (var expand = 0; expand < 20; expand++) {
+      uhi = Math.log(hi); best = -1; bestV = -Infinity; us = [];
+      for (var g = 0; g <= G; g++) {
+        var u = ulo + (uhi - ulo) * g / G, v = f(u); us.push(u);
+        if (v > bestV) { bestV = v; best = g; }
+      }
+      if (best < G) break;
+      hi *= 1e4;
+    }
+    if (best === G) throw numericalRange((restricted ? "REML" : "ML") + " tau2 has no finite maximum");
+    var f0 = profileLogLik(asm, 0, restricted);
+    if (best <= 0 && f0 >= bestV) return 0;
+    var a = us[Math.max(0, best - 1)], b = us[Math.min(G, best + 1)];
+    var gr = (Math.sqrt(5) - 1) / 2, c = b - gr * (b - a), d = a + gr * (b - a), fc = f(c), fd = f(d);
+    for (var it = 0; it < 200 && b - a > 1e-12; it++) {
+      if (fc > fd) { b = d; d = c; fd = fc; c = b - gr * (b - a); fc = f(c); }
+      else { a = c; c = d; fc = fd; d = a + gr * (b - a); fd = f(d); }
+    }
+    var uOpt = (a + b) / 2;
+    if (f0 >= f(uOpt)) return 0;
+    return finite(Math.exp(uOpt), (restricted ? "REML" : "ML") + " tau2");
+  }
+
   /**
    * fit(rows, opts) — contrast-level NMA with multi-arm correction.
    *   rows: [{study, t1, t2, est, se}]   (est = t2 - t1, analysis scale)
-   *   opts: { ref, model: "fe"|"re", seDecimals }  (seDecimals: decimal places the SEs were reported
+   *   opts: { ref, model: "fe"|"re", method: "DL"|"REML"|"ML" (tau2 estimator, default "DL" as netmeta), seDecimals }
+   *   (seDecimals: decimal places the SEs were reported
    *   to; per-row r.seDecimals overrides; default inferred per study, see auditStudies)
    * Returns { ok, nonref, refTreat, d, cov, tau2, Q, df, multiArmStudies, varianceDisclosures, error }.
    * d[k]/cov are relative to refTreat (ref implicit zero), in nonref order.
    */
   function fit(rows, opts) {
+    return refuseRange(function () { return fitFinite(rows, opts); });
+  }
+  function fitFinite(rows, opts) {
     opts = opts || {};
     if (!Array.isArray(rows) || rows.length === 0) return { ok: false, error: "no contrasts" };
     // Refuse, as netmeta's chkmultiarm() does, rather than fitting a network with a study left out
@@ -330,38 +435,32 @@
     var asm = assemble(built.studies, treatments, ref);
     if (asm.N < asm.K) return { ok: false, error: "insufficient contrasts (N=" + asm.N + " < K=" + asm.K + ")" };
 
-    var feFit = gls(asm.X, asm.y, asm.V);
+    var obs = projectObservations(asm, asm.V);
+    var feFit = gls(asm.X, obs.y, asm.V);
     if (!feFit) return { ok: false, error: "singular design (disconnected network?)", warnings: built.errors };
 
     var model = (opts.model || "fe").toLowerCase();
+    var method = String(opts.method || "DL").toUpperCase();
+    if (method !== "DL" && method !== "REML" && method !== "ML") return { ok: false, error: "unknown tau2 method " + opts.method + " (DL, REML or ML)" };
     var tau2 = 0, Qinfo = null;
     var fitUse = feFit;
     if (model === "re" || model === "random") {
-      Qinfo = generalisedDL(asm.X, asm.y, asm.V, feFit, asm.blocks);
-      tau2 = Qinfo.tau2;
+      Qinfo = generalisedDL(asm.X, obs.y, asm.V, feFit, asm.blocks, obs.extraQ);
+      tau2 = method === "DL" ? Qinfo.tau2 : likelihoodTau2(asm, method === "REML", Qinfo.tau2);
       if (tau2 > 0) {
         var Vr = reCovariance(asm, tau2);
-        var yr = asm.y.slice();
-        for (var rb = 0; rb < asm.blocks.length; rb++) {
-          var block = asm.blocks[rb];
-          if (!block.multiArm) continue;
-          var covr = Vr.slice(block.start, block.start + block.len).map(function (row) {
-            return row.slice(block.start, block.start + block.len);
-          });
-          var projected = projectEdges(covr, block.edges);
-          if (!projected) return { ok: false, error: "singular multi-arm random-effects covariance" };
-          for (var ry = 0; ry < block.len; ry++) yr[block.start + ry] = projected.y[ry];
-        }
-        var reFit = gls(asm.X, yr, Vr);
-        if (reFit) fitUse = reFit;
+        var reObs = projectObservations(asm, Vr);
+        var reFit = gls(asm.X, reObs.y, Vr);
+        if (!reFit) throw numericalRange("random-effects GLS could not be solved");
+        fitUse = reFit;
       }
     } else {
       // still expose Q/df for reporting
-      Qinfo = generalisedDL(asm.X, asm.y, asm.V, feFit, asm.blocks);
+      Qinfo = generalisedDL(asm.X, obs.y, asm.V, feFit, asm.blocks, obs.extraQ);
     }
 
     var multiArmStudies = built.studies.filter(function (s) { return s.multiArm; }).map(function (s) { return s.id; });
-    return {
+    var result = {
       ok: true,
       nonref: asm.nonref,
       refTreat: ref,
@@ -375,6 +474,8 @@
       warnings: built.errors,
       varianceDisclosures: audit.disclosures,
     };
+    if (opts.method != null && (model === "re" || model === "random")) result.method = method;  // only when requested
+    return result;
   }
 
   // ---- precision of a supplied SE ----------------------------------------
@@ -575,7 +676,8 @@
   function decompDesign(built, Q, df, nTreat) {
     if (nTreat <= 2) return null;
     var designs = {}, keys = [];
-    built.studies.forEach(function (st) { var k = st.arms.join(":"); if (!designs[k]) { designs[k] = []; keys.push(k); } designs[k].push(st); });
+    // Arms are sorted; serialize the array so punctuation in names cannot merge distinct designs.
+    built.studies.forEach(function (st) { var k = JSON.stringify(st.arms); if (!designs[k]) { designs[k] = []; keys.push(k); } designs[k].push(st); });
     var Qw = 0, dfw = 0;
     keys.forEach(function (k) {
       var sts = designs[k], p = sts[0].arms.length - 1;
@@ -607,24 +709,28 @@
    *   "undesirable" (direction of benefit for P-scores; netmeta's default is "desirable") }.
    */
   function analyse(rows, opts) {
+    return refuseRange(function () { return analyseFinite(rows, opts); });
+  }
+  function analyseFinite(rows, opts) {
     opts = opts || {};
     var fe = fit(rows, { model: "fe", seDecimals: opts.seDecimals });
     if (!fe.ok) return fe;
     var re = fit(rows, { model: "re", ref: fe.refTreat, seDecimals: opts.seDecimals }), df = fe.df, Q = fe.Q, tr = fe.treatments, n = tr.length;
+    if (!re.ok) return re;
     var tDist = opts.randomCi === "t-dist" && df > 0, desirable = opts.smallValues !== "undesirable";
     var tq = tDist ? qtUpper(0.025, df) : Z975, tau2 = df > 0 ? re.tau2 : null;
     function league(f, isRandom) {
-      var ix = {}; f.nonref.forEach(function (t, k) { ix[t] = k; });
+      var ix = Object.create(null); f.nonref.forEach(function (t, k) { ix[t] = k; });
       var M = function () { return tr.map(function () { return new Array(n).fill(null); }); };
       var o = { TE: M(), seTE: M(), lower: M(), upper: M(), pval: M() };
       for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
         var a = ix[tr[i]], b = ix[tr[j]], di = a === undefined ? 0 : f.d[a], dj = b === undefined ? 0 : f.d[b], v = 0;
         if (a !== undefined) v += f.cov[a][a]; if (b !== undefined) v += f.cov[b][b]; if (a !== undefined && b !== undefined) v -= 2 * f.cov[a][b];
-        var te = di - dj, se = Math.sqrt(Math.max(0, v)), crit = isRandom && tDist ? tq : Z975;
+        var te = finite(di - dj, "league effect"), se = Math.sqrt(Math.max(0, finite(v, "league variance"))), crit = isRandom && tDist ? tq : Z975;
         o.TE[i][j] = te; o.seTE[i][j] = se;
         if (i === j) continue;
-        o.lower[i][j] = te - crit * se; o.upper[i][j] = te + crit * se;
-        o.pval[i][j] = isRandom && tDist ? 2 * ptUpper(Math.abs(te / se), df) : 2 * pnormUpper(Math.abs(te / se));
+        o.lower[i][j] = finite(te - crit * se, "league confidence limit"); o.upper[i][j] = finite(te + crit * se, "league confidence limit");
+        o.pval[i][j] = finite(isRandom && tDist ? 2 * ptUpper(Math.abs(te / se), df) : 2 * pnormUpper(Math.abs(te / se)), "league p-value");
       }
       return o;
     }
@@ -634,8 +740,8 @@
       predict = { lower: random.TE.map(function (row) { return row.slice(); }), upper: random.TE.map(function (row) { return row.slice(); }) };
       for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) {
         if (i === j) { predict.lower[i][j] = predict.upper[i][j] = null; continue; }
-        var sp = Math.sqrt(random.seTE[i][j] * random.seTE[i][j] + tau2);
-        predict.lower[i][j] = random.TE[i][j] - tp * sp; predict.upper[i][j] = random.TE[i][j] + tp * sp;
+        var sp = Math.sqrt(finite(random.seTE[i][j] * random.seTE[i][j] + tau2, "prediction variance"));
+        predict.lower[i][j] = finite(random.TE[i][j] - tp * sp, "prediction limit"); predict.upper[i][j] = finite(random.TE[i][j] + tp * sp, "prediction limit");
       }
     }
     function pscores(L) { // netrank: mean over j != i of P(i better than j), from the two-sided p-values
@@ -650,11 +756,17 @@
       });
     }
     var I = isquared(Q, df), built = buildStudies(rows);
+    // netmeta::decomp.design uses independent baseline contrasts. With
+    // rounded effects its total can differ from netmeta()'s all-edge Q.
+    // Preserve that diagnostic's existing convention and compute its own Q.
+    var designAsm = assemble(built.studies, tr, fe.refTreat);
+    var designFit = gls(designAsm.X, designAsm.y, designAsm.V);
+    var designQ = generalisedDL(designAsm.X, designAsm.y, designAsm.V, designFit, designAsm.blocks).Q;
     return {
       ok: true, treatments: tr, k: built.studies.length, m: rows.length, n: n, df: df, Q: Q,
       pvalQ: df > 0 ? pchisqUpper(Q, df) : null, tau2: tau2, tau: tau2 === null ? null : Math.sqrt(tau2),
       I2: I.I2, lowerI2: I.lower, upperI2: I.upper, randomCi: tDist ? "t-dist" : "classic", smallValues: desirable ? "desirable" : "undesirable",
-      common: common, random: random, predict: predict, decomp: decompDesign(built, Q, df, n),
+      common: common, random: random, predict: predict, decomp: decompDesign(built, designQ, df, n),
       pscore: { common: pscores(common), random: pscores(random) }, multiArmStudies: fe.multiArmStudies,
       varianceDisclosures: fe.varianceDisclosures,
     };
