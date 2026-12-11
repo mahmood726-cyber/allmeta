@@ -42,7 +42,7 @@ cat('ALMJSON:{',paste(sprintf('"%s":%s',names(z),ifelse(is.na(z),'null',sprintf(
     const names=corpus.flatMap(c=>['logit','ft','raw'].flatMap(t=>['PM','DL','FE'].map(m=>c.id+'|'+t+'|'+m)));
     if(names.length!==2160||new Set(names).size!==2160||Object.keys(refs).length!==2160||names.some(n=>!Object.hasOwn(refs,n)))throw new Error('Corpus configuration mismatch');
     const inputs=['src','trans','tau-est'].map(id=>[document.getElementById(id),document.getElementById(id).value]);
-    const dom=['res-body','het','forest','k-warn','forest-axis-error'].map(id=>{const e=document.getElementById(id);return [e,e.innerHTML,[...e.attributes].map(a=>[a.name,a.value])];});
+    const dom=['res-body','het','forest','k-warn','forest-axis-error'].map(id=>document.getElementById(id)).filter(Boolean).map(e=>{return [e,e.innerHTML,[...e.attributes].map(a=>[a.name,a.value])];});
     const saved=api.save();let checks=0,passed=0,count=0;
     const failed=[],maxima={},refusals=[];
     function check(id,quantity,app,ref,tol) {
