@@ -65,7 +65,8 @@ test.describe(`${APP} usability`, () => {
     await page.locator('#btn-run').click();
     await coreVisible(page);
     expect(w.external).toEqual([]);
-    expect(w.errors).toEqual([]);
+    // WebKit reports a file:// fetch of the optional glossary as a page error; the page handles it.
+    expect(w.errors.filter((e) => !/glossary\.json due to access control/.test(e))).toEqual([]);
   });
 
   test('2 example dataset: "Load example" restores and analyses the example in one click', async ({ page }) => {
