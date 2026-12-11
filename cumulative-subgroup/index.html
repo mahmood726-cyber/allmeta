@@ -1216,9 +1216,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      // The module's default fields, minus the extended-analysis panel (#csx-panel): the saved draft stays what it was.
+      // The module's default fields, minus the opt-in panels (#csx-panel, #sgt-panel): the saved draft stays what it was.
       AlmAutosave.install({ appKey: 'cumulative-subgroup', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#csx-panel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#csx-panel *):not(#sgt-panel *)'; }) });
     }
   });
 })();
@@ -1987,6 +1987,140 @@
     el("csx-json").addEventListener("click", () => download("json"));
     el("csx-csv").addEventListener("click", () => download("csv"));
     el("csx-r").addEventListener("click", () => download("R"));
+  });
+})();
+</script>
+<details id="sgt-panel" class="panel" role="region" aria-label="Tests of subgroup differences"
+         style="margin:1.5rem clamp(1rem,3vw,3rem)">
+  <summary>Tests of subgroup differences: any tau squared estimator, common or separate tau squared, Hartung-Knapp</summary>
+  <template id="sgt-controls">
+  <p>Opt-in analysis of the studies and groups in the main input, read as the subgroup view reads them
+    (a row without a group joins "(ungrouped)"). The subgroup view and its numbers above are unchanged; it equals
+    this panel with Paule-Mandel, separate tau squared and Wald (z). Effects on the analysis scale; 95%.</p>
+  <label for="sgt-method">Tau squared estimator</label>
+  <select id="sgt-method">
+    <option value="REML">Restricted maximum likelihood (REML; meta and metafor default)</option>
+    <option value="DL">DerSimonian-Laird (DL)</option>
+    <option value="PM">Paule-Mandel (PM)</option>
+    <option value="EB">Empirical Bayes (EB)</option>
+    <option value="ML">Maximum likelihood (ML)</option>
+    <option value="HE">Hedges (HE)</option>
+    <option value="HS">Hunter-Schmidt (HS)</option>
+    <option value="HSk">Hunter-Schmidt, small-sample corrected (HSk; metafor only)</option>
+    <option value="SJ">Sidik-Jonkman (SJ)</option>
+    <option value="EE">Equal effects (EE, tau squared = 0)</option>
+  </select>
+  <label for="sgt-tau">Tau squared across subgroups</label>
+  <select id="sgt-tau">
+    <option value="common">Common (pooled within subgroups): meta tau.common = TRUE; metafor rma(mods = ~ factor(group))</option>
+    <option value="separate">Separate per subgroup: meta tau.common = FALSE</option>
+  </select>
+  <label for="sgt-ci">Subgroup intervals and test</label>
+  <select id="sgt-ci">
+    <option value="classic">Wald (z): meta method.random.ci = "classic"; metafor test = "z"</option>
+    <option value="HK">Hartung-Knapp: meta method.random.ci = "HK"; metafor test = "knha"</option>
+  </select>
+  <div class="actions">
+    <button type="button" id="sgt-run">Test subgroup differences</button>
+    <button type="button" id="sgt-csv" disabled>Download CSV</button>
+    <button type="button" id="sgt-json" disabled>Download JSON</button>
+  </div>
+  <p id="sgt-message" role="status" aria-live="polite">No test of subgroup differences run.</p>
+  <div style="overflow-x:auto">
+    <table id="sgt-groups" hidden>
+      <caption>Subgroups (as meta TE.random.w, seTE.random.w; 4 decimals, exports carry full precision)</caption>
+      <thead><tr><th scope="col">Subgroup</th><th scope="col">k</th><th scope="col">Tau squared</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">CI lower</th><th scope="col">CI upper</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <table id="sgt-tests" hidden>
+      <caption>Tests</caption>
+      <thead><tr><th scope="col">Test</th><th scope="col">Statistic</th><th scope="col">df</th><th scope="col">p</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p id="sgt-r-label" hidden>R code for this analysis (data as parsed by the page):</p>
+  <pre id="sgt-r" hidden style="white-space:pre-wrap;word-break:break-all;max-height:16rem;overflow:auto"></pre>
+  </template>
+</details>
+<script src="subgroup-tests.js"></script>
+<script id="sgt-ui">
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const panel = el("sgt-panel");
+  // Mount on first open, as the other opt-in panels (autosave never sees these controls).
+  panel.addEventListener("toggle", function () {
+    if (!panel.open || panel.dataset.ready) return;
+    panel.dataset.ready = "1";
+    const template = el("sgt-controls");
+    panel.appendChild(template.content.cloneNode(true));
+    template.remove();
+    const message = el("sgt-message"), groups = el("sgt-groups"), tests = el("sgt-tests"), rPre = el("sgt-r");
+    let result = null, usedData = null;
+    function invalidate(why) {
+      result = null; usedData = null;
+      el("sgt-csv").disabled = el("sgt-json").disabled = true;
+      groups.tBodies[0].replaceChildren(); tests.tBodies[0].replaceChildren();
+      groups.hidden = tests.hidden = rPre.hidden = el("sgt-r-label").hidden = true; rPre.textContent = "";
+      message.textContent = why;
+    }
+    const changed = "Inputs changed. Run the test of subgroup differences to update results.";
+    panel.addEventListener("input", () => invalidate(changed));
+    panel.addEventListener("change", () => invalidate(changed));
+    // The main input changes by typing, import, example, reset or undo; every change re-renders the stats.
+    el("f-data").addEventListener("input", () => { if (usedData !== null) invalidate(changed); });
+    new MutationObserver(() => { if (usedData !== null && el("f-data").value !== usedData) invalidate(changed); })
+      .observe(el("stats-wrap"), { childList: true, subtree: true });
+    // NaN (0/0, e.g. Hartung-Knapp with identical effects within subgroups; R gives NA) shows as n/a.
+    const show = x => x === null || x === undefined || !Number.isFinite(x) ? "n/a" : x.toFixed(4);
+    const showP = p => !Number.isFinite(p) ? "n/a" : p < 1e-4 ? p.toExponential(2) : p.toFixed(4);
+    function addRow(body, cells) {
+      const tr = document.createElement("tr");
+      cells.forEach((c, i) => { const td = document.createElement(i ? "td" : "th"); if (!i) td.scope = "row"; td.textContent = c; tr.appendChild(td); });
+      body.appendChild(tr);
+    }
+    el("sgt-run").addEventListener("click", function () {
+      invalidate("Running.");
+      const data = el("f-data").value;
+      try {
+        const parsed = window.__almReceiptStudies();
+        if (!parsed.some(s => s.group)) throw new RangeError("No group column detected in the main input; add a group to every study.");
+        const studies = parsed.map(s => ({ label: s.label, yi: s.est, vi: s.v, group: s.group || "(ungrouped)" }));
+        const opts = { method: el("sgt-method").value, tau: el("sgt-tau").value, ci: el("sgt-ci").value };
+        const r = window.AlmSubgroupTests.analyze(studies, opts);
+        for (const g of r.groups) addRow(groups.tBodies[0], [g.name, String(g.k), show(g.tau2), show(g.est), show(g.se), show(g.lo), show(g.hi)]);
+        addRow(tests.tBodies[0], ["Between subgroups, Q (meta " + (opts.method === "EE" && opts.ci !== "HK" ? "Q.b.common" : "Q.b.random") + (opts.ci === "HK" ? ", Hartung-Knapp subgroup SEs" : "") + "; chi-square)",
+          show(r.between.Q), String(r.between.df), showP(r.between.p)]);
+        if (r.moderator) {
+          const m = r.moderator;
+          if (m.test === "knha") addRow(tests.tBodies[0], ["Moderator test (metafor QM, test = \"knha\"; F)", show(m.F), m.df1 + ", " + m.df2, showP(m.p)]);
+          else addRow(tests.tBodies[0], ["Moderator test (metafor QM, test = \"z\"; chi-square)", show(m.QM), String(m.df), showP(m.p)]);
+          addRow(tests.tBodies[0], ["Residual heterogeneity (metafor QE)", show(r.residual.QE), String(r.residual.df), showP(r.residual.p)]);
+        }
+        groups.hidden = tests.hidden = false;
+        rPre.textContent = window.AlmSubgroupTests.rCode(studies, opts); rPre.hidden = el("sgt-r-label").hidden = false;
+        result = Object.assign({ schema: "cumsub-subgroup-tests-v1", studies: studies }, r);
+        usedData = data;
+        el("sgt-csv").disabled = el("sgt-json").disabled = false;
+        const ung = studies.filter(s => s.group === "(ungrouped)").length;
+        message.textContent = "Computed: " + r.groups.length + " subgroups, k = " + r.k + "; " + opts.method + ", " +
+          (opts.tau === "common" ? "common tau squared = " + show(r.tau2) : "separate tau squared") + ", " +
+          (opts.ci === "HK" ? "Hartung-Knapp" : "Wald (z)") + "." + (ung ? " " + ung + " row(s) without a group form the subgroup \"(ungrouped)\"." : "");
+      } catch (error) {
+        invalidate("Test of subgroup differences refused: " + error.message);
+      }
+    });
+    function download(kind) {
+      if (!result) return;
+      const text = kind === "json" ? JSON.stringify(result, null, 2) + "\n" : window.AlmSubgroupTests.csv(result);
+      const url = URL.createObjectURL(new Blob([text], { type: kind === "json" ? "application/json" : "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = "cumsub-subgroup-tests." + kind;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    el("sgt-csv").addEventListener("click", () => download("csv"));
+    el("sgt-json").addEventListener("click", () => download("json"));
   });
 })();
 </script>
