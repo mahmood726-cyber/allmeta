@@ -101,11 +101,19 @@
     Domains per RoB 2 (Sterne 2019): D1 randomization, D2 deviations from intended intervention, D3 missing outcome data, D4 outcome measurement, D5 selection of reported result. Overall (deterministic part of the algorithm): <strong>Low</strong> if all domains low; <strong>High</strong> if any domain is High; otherwise <strong>Some concerns</strong>. Sterne 2019 notes that "some concerns" in multiple domains <em>may</em> warrant an upgrade to High — this is left to reviewer judgment and is <strong>not</strong> applied automatically here. Behaviourally pinned in <code>hub/shared/tests/rob2-behavior.spec.mjs</code>.
   </footer>
   <script>
-    // Simplified but faithful RoB 2 per-domain algorithms.
+    // RoB 2 per-domain algorithms, following the mapping tables of the RoB 2
+    // full guidance (Higgins, Savovic, Page, Sterne 2019; Tables 4, 6, 10, 12, 14)
+    // for the effect of assignment to intervention.
     // Signaling answers: Y / PY / PN / N / NI.
     // "Yes-ish" = Y or PY; "No-ish" = N or PN.
+    // Each judge reads answers through g(id); a question that the algorithm
+    // reaches but that is unanswered makes the domain "ni" (not judged).
+    // Questions the algorithm does not reach (NA in the guidance) need no answer.
 
     const Y = "Y", PY = "PY", PN = "PN", N = "N", NI = "NI";
+    const yy = v => v === Y || v === PY;
+    const nn = v => v === N || v === PN;
+    const worse = (p, q) => (p === "high" || q === "high") ? "high" : (p === "some" || q === "some") ? "some" : "low";
 
     const DOMAINS = [
       {
@@ -113,58 +121,61 @@
         name: "D1: Randomization process",
         questions: [
           { id: "1.1", prompt: "Was the allocation sequence random?" },
-          { id: "1.2", prompt: "Was the allocation sequence concealed until participants were enrolled?" },
-          { id: "1.3", prompt: "Did baseline differences suggest a problem with the randomization process?" },
+          { id: "1.2", prompt: "Was the allocation sequence concealed until participants were enrolled and assigned to interventions?" },
+          { id: "1.3", prompt: "Did baseline differences between intervention groups suggest a problem with the randomization process?" },
         ],
-        judge: (a) => {
-          const yy = v => v === Y || v === PY;
-          const nn = v => v === N || v === PN;
-          if (yy(a["1.1"]) && yy(a["1.2"]) && nn(a["1.3"])) return "low";
-          if (nn(a["1.1"]) || nn(a["1.2"]) || yy(a["1.3"])) return "high";
-          return "some";
+        judge: (g) => {
+          // Table 4 / Table 3
+          const c = g("1.2");
+          if (nn(c)) return "high";
+          if (c === NI) return yy(g("1.3")) ? "high" : "some";
+          if (yy(g("1.3"))) return "some";
+          if (nn(g("1.1"))) return "some";
+          return "low"; // 1.1 Y/PY/NI, 1.2 Y/PY, 1.3 N/PN/NI
         },
       },
       {
         id: "D2",
         name: "D2: Deviations from intended interventions (assignment)",
         questions: [
-          { id: "2.1", prompt: "Were participants aware of their assigned intervention?" },
-          { id: "2.2", prompt: "Were carers and people delivering the interventions aware?" },
-          { id: "2.3", prompt: "If so, were there deviations that arose because of the trial context?" },
-          { id: "2.4", prompt: "Were these deviations likely to have affected the outcome?" },
-          { id: "2.5", prompt: "Was an appropriate analysis used (e.g., ITT) to estimate the effect of assignment?" },
+          { id: "2.1", prompt: "Were participants aware of their assigned intervention during the trial?" },
+          { id: "2.2", prompt: "Were carers and people delivering the interventions aware of participants' assigned intervention during the trial?" },
+          { id: "2.3", prompt: "If Y/PY/NI to 2.1 or 2.2: Were there deviations from the intended intervention that arose because of the trial context?" },
+          { id: "2.4", prompt: "If Y/PY to 2.3: Were these deviations likely to have affected the outcome?" },
+          { id: "2.5", prompt: "If Y/PY/NI to 2.4: Were these deviations from intended intervention balanced between groups?" },
+          { id: "2.6", prompt: "Was an appropriate analysis used to estimate the effect of assignment to intervention?" },
+          { id: "2.7", prompt: "If N/PN/NI to 2.6: Was there potential for a substantial impact (on the result) of the failure to analyse participants in the group to which they were randomized?" },
         ],
-        judge: (a) => {
-          const yy = v => v === Y || v === PY;
-          const nn = v => v === N || v === PN;
-          const aware = yy(a["2.1"]) || yy(a["2.2"]);
-          const deviationsAffected = yy(a["2.3"]) && yy(a["2.4"]);
-          // High whenever ITT/appropriate analysis was NOT used, or deviations that arose
-          // AND affected the outcome are present (Sterne 2019 decision tree).
-          if (nn(a["2.5"])) return "high";
-          if (deviationsAffected) return "high";
-          if (!aware && yy(a["2.5"])) return "low";
-          if (aware && !deviationsAffected && yy(a["2.5"])) return "low";
-          return "some";
+        judge: (g) => {
+          // Table 6: Part 1 (2.1-2.5) and Part 2 (2.6-2.7); domain = worse of the two.
+          let p1;
+          if (nn(g("2.1")) && nn(g("2.2"))) p1 = "low";
+          else {
+            const dev = g("2.3");
+            if (nn(dev)) p1 = "low";
+            else if (dev === NI) p1 = "some";
+            else if (nn(g("2.4"))) p1 = "some";
+            else p1 = yy(g("2.5")) ? "some" : "high";
+          }
+          const p2 = yy(g("2.6")) ? "low" : (nn(g("2.7")) ? "some" : "high");
+          return worse(p1, p2);
         },
       },
       {
         id: "D3",
         name: "D3: Missing outcome data",
         questions: [
-          { id: "3.1", prompt: "Were data for the outcome available for all, or nearly all, participants randomized?" },
-          { id: "3.2", prompt: "Is there evidence that the result was not biased by missing outcome data?" },
-          { id: "3.3", prompt: "Could missingness in the outcome depend on its true value?" },
-          { id: "3.4", prompt: "Is it likely that missingness in the outcome depended on its true value?" },
+          { id: "3.1", prompt: "Were data for this outcome available for all, or nearly all, participants randomized?" },
+          { id: "3.2", prompt: "If N/PN/NI to 3.1: Is there evidence that the result was not biased by missing outcome data?" },
+          { id: "3.3", prompt: "If N/PN to 3.2: Could missingness in the outcome depend on its true value?" },
+          { id: "3.4", prompt: "If Y/PY/NI to 3.3: Is it likely that missingness in the outcome depended on its true value?" },
         ],
-        judge: (a) => {
-          const yy = v => v === Y || v === PY;
-          const nn = v => v === N || v === PN;
-          if (yy(a["3.1"])) return "low";
-          if (yy(a["3.2"])) return "low";
-          if (nn(a["3.3"])) return "low";
-          if (yy(a["3.4"])) return "high";
-          return "some";
+        judge: (g) => {
+          // Table 10. The guidance offers no NI answer for 3.2; NI is read as "not Yes".
+          if (yy(g("3.1"))) return "low";
+          if (yy(g("3.2"))) return "low";
+          if (nn(g("3.3"))) return "low";
+          return nn(g("3.4")) ? "some" : "high";
         },
       },
       {
@@ -172,38 +183,46 @@
         name: "D4: Measurement of the outcome",
         questions: [
           { id: "4.1", prompt: "Was the method of measuring the outcome inappropriate?" },
-          { id: "4.2", prompt: "Could measurement have differed between intervention groups?" },
-          { id: "4.3", prompt: "Were outcome assessors aware of the intervention received?" },
-          { id: "4.4", prompt: "Could assessment have been influenced by knowledge of intervention?" },
-          { id: "4.5", prompt: "Is it likely that assessment was influenced by knowledge?" },
+          { id: "4.2", prompt: "Could measurement or ascertainment of the outcome have differed between intervention groups?" },
+          { id: "4.3", prompt: "If N/PN/NI to 4.1 and 4.2: Were outcome assessors aware of the intervention received by study participants?" },
+          { id: "4.4", prompt: "If Y/PY/NI to 4.3: Could assessment of the outcome have been influenced by knowledge of intervention received?" },
+          { id: "4.5", prompt: "If Y/PY/NI to 4.4: Is it likely that assessment of the outcome was influenced by knowledge of intervention received?" },
         ],
-        judge: (a) => {
-          const yy = v => v === Y || v === PY;
-          const nn = v => v === N || v === PN;
-          if (yy(a["4.1"]) || yy(a["4.2"])) return "high";
-          if (nn(a["4.3"]) && nn(a["4.1"]) && nn(a["4.2"])) return "low";
-          if (yy(a["4.5"])) return "high";
-          if (yy(a["4.4"])) return "some";
-          return "low";
+        judge: (g) => {
+          // Table 12. With 4.2 = NI the best attainable judgement is Some concerns.
+          if (yy(g("4.1"))) return "high";
+          const diff = g("4.2");
+          if (yy(diff)) return "high";
+          const ok = nn(diff) ? "low" : "some";
+          if (nn(g("4.3"))) return ok;
+          if (nn(g("4.4"))) return ok;
+          return nn(g("4.5")) ? "some" : "high";
         },
       },
       {
         id: "D5",
         name: "D5: Selection of the reported result",
         questions: [
-          { id: "5.1", prompt: "Were the data that produced this result analyzed per a pre-specified plan?" },
+          { id: "5.1", prompt: "Were the data that produced this result analysed in accordance with a pre-specified analysis plan that was finalized before unblinded outcome data were available for analysis?" },
           { id: "5.2", prompt: "Is the numerical result likely to have been selected, from multiple eligible outcome measurements, based on the results?" },
-          { id: "5.3", prompt: "Is the numerical result likely to have been selected, from multiple analyses, based on the results?" },
+          { id: "5.3", prompt: "Is the numerical result likely to have been selected, from multiple eligible analyses of the data, based on the results?" },
         ],
-        judge: (a) => {
-          const yy = v => v === Y || v === PY;
-          const nn = v => v === N || v === PN;
-          if (yy(a["5.1"]) && nn(a["5.2"]) && nn(a["5.3"])) return "low";
-          if (yy(a["5.2"]) || yy(a["5.3"])) return "high";
+        judge: (g) => {
+          // Table 14
+          const m = g("5.2"), an = g("5.3");
+          if (yy(m) || yy(an)) return "high";
+          if (nn(m) && nn(an)) return yy(g("5.1")) ? "low" : "some";
           return "some";
         },
       },
     ];
+
+    // Run a domain's judge on an answer map; "ni" if a reached question is unanswered.
+    const MISSING = {};
+    function judgeDomain(d, a) {
+      const g = id => { const v = a ? a[id] : null; if (v == null) throw MISSING; return v; };
+      try { return d.judge(g); } catch (e) { if (e === MISSING) return "ni"; throw e; }
+    }
 
     function overall(domainVerdicts) {
       const values = Object.values(domainVerdicts);
@@ -262,13 +281,10 @@
       const answers = collect();
       const verdicts = {};
       for (const d of DOMAINS) {
-        const a = answers[d.id];
-        const allAnswered = d.questions.every(q => a[q.id] !== null);
-        if (!allAnswered) { verdicts[d.id] = "ni"; continue; }
-        verdicts[d.id] = d.judge(a);
+        verdicts[d.id] = judgeDomain(d, answers[d.id]);
         // update badge
         const badge = document.querySelector(`#dom-${d.id} [data-verdict]`);
-        badge.textContent = verdicts[d.id].toUpperCase();
+        badge.textContent = verdicts[d.id] === "ni" ? "—" : verdicts[d.id].toUpperCase();
         badge.className = "verdict " + verdicts[d.id];
       }
       verdicts.overall = overall(verdicts);
@@ -328,9 +344,7 @@
     window.__almRoB2 = function (answers) {
       const verdicts = {};
       for (const d of DOMAINS) {
-        const a = (answers && answers[d.id]) || {};
-        const allAnswered = d.questions.every(q => a[q.id] != null);
-        verdicts[d.id] = allAnswered ? d.judge(a) : "ni";
+        verdicts[d.id] = judgeDomain(d, (answers && answers[d.id]) || {});
       }
       verdicts.overall = overall(verdicts);
       return verdicts;
