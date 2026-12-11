@@ -65,6 +65,7 @@
                   font-size: 0.74rem; max-height: 24rem; overflow: auto; white-space: pre; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     .fm-sig { font-weight: 700; }
+    .fm-unreliable { font-weight: 700; text-decoration: underline wavy; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
@@ -170,11 +171,15 @@ Trial C,57,19,,46,,79</textarea>
         <label><span class="lbl">Mean method</span><select id="fm-mean">
           <option value="default">Luo/Wan/Shi (default)</option><option value="luo2016">Luo et al. 2018 (luo2016)</option>
           <option value="wan2014">Wan et al. 2014</option><option value="hozo2005">Hozo et al. 2005 (min/median/max only)</option>
-          <option value="walter2007">Walter &amp; Yao 2007: median (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option></select></label>
+          <option value="walter2007">Walter &amp; Yao 2007: median (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option>
+          <option value="qe">QE: quantile estimation (McGrath 2020; mean and SD)</option><option value="bc">BC: Box-Cox (McGrath 2020; mean and SD)</option>
+          <option value="mln">MLN: Box-Cox maximum likelihood (Cai 2021; mean and SD)</option></select></label>
         <label><span class="lbl">SD method</span><select id="fm-sd">
           <option value="default">Luo/Wan/Shi (default)</option><option value="shi2020">Shi et al. 2020 (five-number only)</option>
           <option value="wan2014">Wan et al. 2014</option><option value="hozo2005">Hozo et al. 2005 (min/median/max only)</option>
-          <option value="walter2007">Walter &amp; Yao 2007 (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option></select></label>
+          <option value="walter2007">Walter &amp; Yao 2007 (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option>
+          <option value="qe">QE: quantile estimation (McGrath 2020; mean and SD)</option><option value="bc">BC: Box-Cox (McGrath 2020; mean and SD)</option>
+          <option value="mln">MLN: Box-Cox maximum likelihood (Cai 2021; mean and SD)</option></select></label>
         <label><span class="lbl">Distribution (rows without dist)</span><select id="fm-dist">
           <option value="norm">normal</option><option value="lnorm">log-normal (Shi et al. 2020b; Luo/Wan/Shi only)</option></select></label>
       </div>
@@ -190,7 +195,7 @@ Trial C,57,19,,46,,79</textarea>
       </div>
       <button type="button" id="fm-download-csv" disabled>Download results CSV</button>
       <button type="button" id="fm-download-r" disabled>Download R check script (metafor)</button>
-      <p class="rcheck-hint">Checked against metafor 4.8-0 conv.fivenum to 1e-10 (tests/fivenum-methods.test.cjs). Not available here: the estmeansd methods (qe, bc, mln; the Box-Cox panel above follows estmeansd separately) and metaBLUE (blue).</p>
+      <p class="rcheck-hint">Checked against metafor 4.8-0 conv.fivenum to 1e-10 (tests/fivenum-methods.test.cjs). QE, BC and MLN follow estmeansd 1.0.1, the package conv.fivenum calls (one method for both mean and SD; skewness test off, except for QE rows with a negative value; BC and MLN refuse non-positive values; tied quantiles are estimated with a warning, as estmeansd does). QE uses estmeansd's starts, bounds and R's own L-BFGS-B, so it selects the same distribution and matches estmeansd to about 1e-6. Where estmeansd's nlminb search for the Weibull start warns, the page uses estmeansd's fallback start, as estmeansd does. BC shows estmeansd's deterministic avoid.mc = TRUE result (exact moments of the fitted Box-Cox normal). conv.fivenum instead uses estmeansd's default, the sample mean and SD of n + 1000 simulated draws: a different approximation, not the same value plus noise, and for skewed data the two can differ a lot (e.g. min 0.0122, median 1.22, max 1190, n = 100: avoid.mc 19.48 / 272.9, default 16.63 / 95.90). MLN follows estmeansd's lambda search and its Nelder-Mead fit exactly (R's optimisers, ported; location/scale to about 1e-12); its mean and SD are the exact expectation of estmeansd's 10,000-draw Monte Carlo back-transform, so R's own MLN answer adds Monte Carlo error. Degenerate MLN fits (lambda at the top of estmeansd's search interval, or a negligible scale) are flagged: R's answer is unreliable there (tests/estmeansd-pc2-reference.test.cjs). Not available here: metaBLUE (blue).</p>
     </div>
   </section>
   <script src="workflow.js"></script>
@@ -457,6 +462,9 @@ Trial C,57,19,,46,,79</textarea>
     M2MWorkflow.wire();
   </script>
 <script src="r-check.js"></script>
+<script src="../shared/copas-core.js"></script>
+<script src="fivenum-weibull-start.js"></script>
+<script src="fivenum-estmeansd.js"></script>
 <script src="fivenum-engine.js"></script>
 <script src="fivenum-batch.js"></script>
 <script src="parity-b1.js"></script>
