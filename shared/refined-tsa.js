@@ -738,8 +738,11 @@
         ris.minTrial = mt;
         if (mt.refused) ris.NR_tau_full = null;
         else if (mt.warHet && !(mt.minTrial !== 0)) ris.NR_tau_full = null;
-        else if (!(mt.total[0] > 0)) ris.NR_tau_full = null;   // RTSA's minTrial() gives negative participants here
-        else ris.NR_tau_full = mt.total[0] + nObsOrg;
+        else if (!(mt.total[0] > 0) && profile === "allmeta") ris.NR_tau_full = null;
+        else {
+          ris.NR_tau_full = mt.total[0] + nObsOrg;
+          if (mt.total[0] < 0) notes.push("RTSA conventions: RTSA's tau^2 adjustment gives a negative number of further participants here (the data already exceed what it asks for), so this information size is below the participants already analysed; it is shown only to match RTSA.");
+        }
         if (profile === "allmeta" && ris.D2 >= 1) throw RefusalError("D^2 = 1: the diversity-adjusted RIS is infinite");
       }
       if (!syn.random || fixed || (ris.minTrial && ris.minTrial.warHet && randomAdj === "tau2" && ris.NR_tau_full == null)) {
