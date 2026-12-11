@@ -13,7 +13,7 @@
 import { test, expect } from '@playwright/test';
 const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 const URL = ALM_BASE_URL + '/p-curve/index.html';
-const BENIGN = /frame-ancestors' is ignored when delivered via a <meta>/;
+const BENIGN = /frame-ancestors' is ignored when delivered via (?:a <meta>|an HTML meta) element/;
 
 const CASES = [
   { name: 'k=3', ps: [0.01, 0.02, 0.005], T: 9.656627, df: 6, fisher_p: 0.13987696 },
