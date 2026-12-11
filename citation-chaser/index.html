@@ -233,7 +233,7 @@
         if (seeds.length === 0) { status("No valid DOIs/OpenAlex IDs found in input." + (unread.length ? " Not recognised: " + unread.slice(0, 3).join(" | ") : ""), "error"); return; }
         const notes = [];
         if (unread.length) notes.push(`${unread.length} line(s) not recognised as a DOI or OpenAlex ID and skipped: ${unread.slice(0, 3).join(" | ")}${unread.length > 3 ? " …" : ""}`);
-        let seedFailed = 0, refMissing = 0, citeNotFetched = 0;
+        let seedFailed = 0, refMissing = 0, citeNotFetched = 0, refFailed = 0, citeFailed = 0;
         const direction = document.getElementById("direction").value;
         const maxCites = parseInt(document.getElementById("max-cites").value, 10) || 50;
         let refCount = 0, citeCount = 0;
@@ -262,7 +262,7 @@
               for (const r of refs) {
                 if (!DEDUP.has(r.id)) { DEDUP.set(r.id, { work: r, source: "references" }); refCount++; }
               }
-            } catch (e) { status(`Ref error: ${e.message}`, "error"); }
+            } catch (e) { if (!(e && e.name === "AbortError")) refFailed++; status(`Ref error: ${e.message}`, "error"); }
           }
           if (ABORT.signal.aborted) return;
           if (direction === "cites" || direction === "both") {
@@ -273,12 +273,14 @@
               for (const c of cites) {
                 if (!DEDUP.has(c.id)) { DEDUP.set(c.id, { work: c, source: "cited-by" }); citeCount++; }
               }
-            } catch (e) { status(`Cite error: ${e.message}`, "error"); }
+            } catch (e) { if (!(e && e.name === "AbortError")) citeFailed++; status(`Cite error: ${e.message}`, "error"); }
           }
           render();
         }
         if (seedFailed) notes.push(`${seedFailed} seed(s) could not be resolved and were not chased`);
         if (refMissing) notes.push(`${refMissing} listed reference(s) could not be retrieved`);
+        if (refFailed) notes.push(`reference list(s) could not be fetched for ${refFailed} seed(s)`);
+        if (citeFailed) notes.push(`cited-by list(s) could not be fetched for ${citeFailed} seed(s)`);
         if (citeNotFetched) notes.push(`${citeNotFetched} citing work(s) not fetched (cap of ${maxCites} per seed)`);
         status((ABORT.signal.aborted
           ? `Cancelled. ${DEDUP.size} unique works collected so far.`
