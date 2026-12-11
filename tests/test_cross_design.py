@@ -141,20 +141,41 @@ def test_alpha_one_matches_independent_exact_dl_all_fields():
         assert out[field] == pytest.approx(expected, abs=1e-12, rel=1e-12)
 
 
+def _exact_genq(rows, alpha):
+    """Rational moment (generalised Q) tau2 with weights a_i/v_i, a_i = alpha for obs
+    (metafor rma(method="GENQ", weights=a/v)); then mu, SE with weights a_i/(v_i+tau2)."""
+    alpha = Fraction(str(alpha))
+    y = [Fraction(str(r["yi"])) for r in rows]
+    v = [Fraction(str(r["vi"])) for r in rows]
+    a = [alpha if r["design"] == "obs" else Fraction(1) for r in rows]
+    w = [ai / vi for ai, vi in zip(a, v)]
+    sw = sum(w)
+    mean = sum(wi * yi for wi, yi in zip(w, y)) / sw
+    q = sum(wi * (yi - mean) ** 2 for wi, yi in zip(w, y))
+    expected = sum(wi * vi for wi, vi in zip(w, v)) - sum(wi * wi * vi for wi, vi in zip(w, v)) / sw
+    c = sw - sum(wi * wi for wi in w) / sw
+    tau = max(Fraction(0), (q - expected) / c)
+    wr = [ai / (vi + tau) for ai, vi in zip(a, v)]
+    return dict(tau2=float(tau), mu=float(sum(wi * yi for wi, yi in zip(wr, y)) / sum(wr)),
+                sePost=math.sqrt(float(1 / sum(wr))))
+
+
+# 2026-12-11: this test used to pin tau2 to the all-rows DL value for every alpha > 0,
+# i.e. the observational studies entered heterogeneity at full weight and the fit jumped
+# at alpha = 0. tau2 now downweights them by alpha too.
 @pytest.mark.parametrize("alpha", [0.000001, 0.25, 0.5, 0.75])
-def test_positive_alpha_preserves_existing_weighting(alpha):
+def test_positive_alpha_downweights_obs_in_tau2_and_pool(alpha):
     rows = RCTS + OBS
-    tau = _exact_dl(rows)["tau2"]
-    weights = [(alpha if r["design"] == "obs" else 1) / (r["vi"] + tau) for r in rows]
-    mu = sum(w * r["yi"] for w, r in zip(weights, rows)) / sum(weights)
-    se = math.sqrt(1 / sum(weights))
+    exp = _exact_genq(rows, alpha)
     out = _run_node(f"""
         const M = require({json.dumps(str(MODULE))});
         console.log(JSON.stringify(M.fit_powerPrior({json.dumps(rows)}, {alpha})));
     """)
-    assert out["tau2"] == pytest.approx(tau, abs=1e-12)
-    assert out["mu"] == pytest.approx(mu, abs=1e-12)
-    assert out["sePost"] == pytest.approx(se, abs=1e-12)
+    for field in ("tau2", "mu", "sePost"):
+        assert out[field] == pytest.approx(exp[field], abs=1e-10, rel=1e-12), field
+    # continuity at alpha = 0: the RCT-only DL value
+    if alpha == 0.000001:
+        assert out["tau2"] == pytest.approx(_exact_dl(RCTS)["tau2"], abs=1e-3)
 
 
 def test_pinned_metafor_reference_cases():

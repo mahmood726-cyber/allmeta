@@ -218,6 +218,38 @@
     }
     if (!rows.length) throw new Error("No contrast rows in input");
 
+    // The between-study block below gives every pair of rows of one study
+    // +τ²/2, which is right only when all its rows are against one shared arm
+    // (A-B, A-C, ...: k arms as k-1 rows). Rows that chain (A-B, B-C) need
+    // −τ²/2, and all pairs (A-B, A-C, B-C) repeat the same data, so both are
+    // refused rather than fitted with the wrong covariance.
+    var armsByStudy = Object.create(null), studyOrder = [];
+    for (var ri = 0; ri < rows.length; ri++) {
+      var sr = rows[ri];
+      if (!armsByStudy[sr.studyId]) { armsByStudy[sr.studyId] = []; studyOrder.push(sr.studyId); }
+      armsByStudy[sr.studyId].push(sr);
+    }
+    for (var so = 0; so < studyOrder.length; so++) {
+      var srows = armsByStudy[studyOrder[so]];
+      if (srows.length < 2) continue;
+      var arms = Object.create(null), nArms = 0;
+      srows.forEach(function (r) {
+        if (!arms[r.trtA]) { arms[r.trtA] = 1; nArms++; }
+        if (!arms[r.trtB]) { arms[r.trtB] = 1; nArms++; }
+      });
+      var how = " Enter a study with k arms as k−1 rows that all start with the same arm (e.g. A, B then A, C for arms A, B, C).";
+      if (srows.length >= nArms) {
+        return { ok: false, error: "Nothing was calculated. Study " + studyOrder[so] + " has " + srows.length +
+          " rows for " + nArms + " arms, so the same data would be counted more than once." + how };
+      }
+      for (var sj = 1; sj < srows.length; sj++) {
+        if (srows[sj].trtA !== srows[0].trtA) {
+          return { ok: false, error: "Nothing was calculated. The rows of study " + studyOrder[so] +
+            " do not all start with the same arm (" + srows[0].trtA + ", " + srows[sj].trtA + ")." + how };
+        }
+      }
+    }
+
     // Per-outcome row-pool for τ² seed.
     var perOutcomeRows = [];
     for (var k = 0; k < K; k++) {

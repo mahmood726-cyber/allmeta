@@ -75,3 +75,24 @@ test("multi-outcome NMA: decimal commas, short rows and bad SEs are refused by l
     await expect(page.locator("#effects tbody tr")).toHaveCount(0);
   }
 });
+
+test("nmi: two subgroups at the same EM level are pooled, not cut to subgroup 1 (R rma FE 1.0645, SE 0.2128)", async ({ page }) => {
+  await page.goto("/nmi/index.html");
+  await page.locator("#rows tr").nth(1).locator("input").nth(3).fill("1");
+  await page.locator("button", { hasText: /run|fit|interpolate/i }).first().click();
+  const row = page.locator("#interprows tr").nth(1);
+  await expect(row).toContainText("same EM level: both subgroups pooled");
+  await expect(row).toContainText("1.065");
+  await expect(row).toContainText("0.213");
+});
+
+test("multi-outcome NMA: a multi-arm study whose rows chain or list every pair is refused, naming it", async ({ page }) => {
+  const base = "S1, A, B, -0.30, 0.10\nS2, A, C, -0.45, 0.12\nS3, B, C, -0.15, 0.11\n";
+  for (const [m, why] of [["M, A, B, -0.2, 0.12\nM, B, C, -0.3, 0.13", "do not all start with the same arm"],
+    ["M, A, B, -0.2, 0.12\nM, A, C, -0.5, 0.13\nM, B, C, -0.3, 0.13", "3 rows for 3 arms"]]) {
+    await set(page, "/multi-outcome-nma/index.html", "#src", base + m);
+    await expect(page.locator("#meta")).toContainText(/[Ss]tudy M\b/);
+    await expect(page.locator("#meta")).toContainText(why);
+    await expect(page.locator("#effects tbody tr")).toHaveCount(0);
+  }
+});

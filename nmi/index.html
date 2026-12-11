@@ -119,7 +119,7 @@
           </label>
           <label><span class="lbl">&nbsp;</span><button type="button" id="run" class="primary" style="width:100%">Run NMI</button></label>
         </div>
-        <div class="note"><strong>Reduction:</strong> a single EM with two subgroup points (Independent covariance) makes each study's interpolation identical to ordinary subgroup meta-regression <code>rma(yi, vi, mods=~x)</code> evaluated at x&#42;; a network with no EM variation reduces to the plain anchored (Bucher) NMA. Both are pinned in <code>tests/test_nmi.py</code>.</div>
+        <div class="note"><strong>Reduction:</strong> a single EM with two subgroup points (Independent covariance) makes each study's interpolation identical to ordinary subgroup meta-regression <code>rma(yi, vi, mods=~x)</code> evaluated at x&#42;; a network with no EM variation reduces to the plain anchored (Bucher) NMA. A study whose two subgroups have the same EM level gives no slope: its two subgroup effects are pooled by inverse variance (fixed effect) and that pool is used at any x&#42;. Both reductions are pinned in <code>tests/test_nmi.py</code>.</div>
         <p id="err" class="err"></p>
       </div>
     </section>
@@ -229,7 +229,7 @@
       });
       if (bad) { err.textContent = "Each study needs two treatments, both effect-modifier levels, both effects, and SEs above 0. Nothing was calculated."; return; }
 
-      var fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha });
+      var fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha, points: "subgroups" });
       if (!fit.ok) { err.textContent = "NMI/NMA failed: " + fit.error; return; }
       var naive = AlmNmaMultiarm.fit(naiveRows, { ref: fit.refTreat, model: model });
 
@@ -243,7 +243,7 @@
       fit.interpolated.forEach(function (it, i) {
         var tr = document.createElement("tr");
         tr.innerHTML = "<td>" + it.study + "</td><td class=mono>" + it.t1 + "→" + it.t2 + "</td>" +
-          "<td class=mono>" + (it.degenerate ? "— (no EM var.)" : fmt(it.slope)) + "</td>" +
+          "<td class=mono>" + (it.degenerate ? (it.pooled ? "— (same EM level: both subgroups pooled)" : "— (no EM var.)") : fmt(it.slope)) + "</td>" +
           "<td class=mono>" + fmt(it.est) + "</td><td class=mono>" + fmt(it.se) + "</td>";
         tb.appendChild(tr);
       });
