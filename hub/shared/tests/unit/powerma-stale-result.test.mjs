@@ -71,7 +71,7 @@ test('powerma: a relative risk increase, and D² of 100% or blank, are still acc
 
 test('powerma: editing an input clears the result computed from the old inputs', () => {
   const t = page();
-  t.set('outcome', 'continuous'); t.p.fire('outcome', 'change');
+  t.set('outcome', 'continuous'); t.p.fire('outcome', 'input');
   assert.doesNotMatch(t.out(), /2031|5416/);
   assert.equal(t.last(), null);
   t.set('outcome', 'binary'); t.run();

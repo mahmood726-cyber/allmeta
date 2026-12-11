@@ -203,6 +203,30 @@
       return sampleSize(outcome, inputs);
     };
 
+    // Why these inputs give no sample size, or "" when they do. NaN (a blank field) fails every test below.
+    function inputError(outcome, x, i2, d2) {
+      if (!(x.alpha > 0 && x.alpha < 1)) return "α must be between 0 and 1 (0.05, not 5).";
+      if (!(x.power > x.alpha / 2 && x.power < 1)) return "Power must be above α/2 and below 1 (0.80, not 80).";
+      if (!(x.ratio > 0 && Number.isFinite(x.ratio))) return "The allocation ratio must be greater than 0.";
+      if (outcome === "binary") {
+        if (!(x.p0 > 0 && x.p0 < 1)) return "The control event rate must be between 0 and 1 (0.15, not 15).";
+        const p1 = x.p0 * (1 - x.rrr);
+        if (!(p1 > 0 && p1 < 1 && x.rrr !== 0)) return "The relative risk reduction must be a non-zero fraction (0.25, not 25) that leaves the experimental event rate between 0 and 1.";
+      } else {
+        if (!(Number.isFinite(x.md) && x.md !== 0)) return "The mean difference must be a number other than 0.";
+        if (!(x.sdC > 0 && Number.isFinite(x.sdC))) return "The SD must be greater than 0.";
+      }
+      if (i2 < 0) return "I² must not be negative.";
+      if (d2 < 0) return "D² must not be negative.";
+      return "";
+    }
+    // No number, curve or export of an earlier analysis may stay beside inputs it was not computed from.
+    function clearResult(message) {
+      _lastPowerMA = null;
+      document.getElementById("tbl-body").innerHTML = '<tr><td colspan="4" role="status">' + message + "</td></tr>";
+      document.getElementById("plot").innerHTML = "";
+    }
+
     function run() {
       const outcome = document.getElementById("outcome").value;
       const alpha = parseFloat(document.getElementById("alpha").value);
@@ -219,8 +243,10 @@
       };
       const bm = document.getElementById("binary-method");
       if (outcome === "binary" && bm && bm.value === "pooled") inputs.binaryMethod = "pooled";
+      const refused = inputError(outcome, inputs, i2, d2);
+      if (refused) return clearResult("Not computed: " + refused);
       const base = sampleSize(outcome, inputs);
-      if (!base) return;
+      if (!base) return clearResult("Not computed: these inputs do not give a sample size.");
       const body = document.getElementById("tbl-body");
       const __bodyParts = [""];
       __bodyParts.push(`<tr><td><code>Single-study RCT</code></td><td>${base.nPerArm}</td><td>${base.totalN}</td><td>${base.eventsTarget || "—"}</td></tr>`);
@@ -296,6 +322,9 @@
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
+    for (const id of ["outcome", "p0", "rrr", "binary-method", "md", "sd-c", "alpha", "power", "ratio", "i2", "d2"]) {
+      document.getElementById(id).addEventListener("input", () => clearResult("Inputs changed. Press Compute."));
+    }
     // R user path: re-render from the current inputs, then hand R exactly those inputs and the table on screen.
     if (window.AlmPowerRCheck) AlmPowerRCheck.attach({ verifyBtn: "#btn-verify-in-r", downloadBtn: "#btn-r-script",
       filename: "powerma-check.R", packages: [],
