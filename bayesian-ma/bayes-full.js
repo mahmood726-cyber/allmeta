@@ -202,7 +202,22 @@
   function Mixture(w, m, s) {
     const keep = [], mw = Math.max(...w);
     for (let j = 0; j < w.length; j++) if (w[j] > 1e-17 * mw) keep.push(j);
-    this.w = keep.map(j => w[j]); this.m = keep.map(j => m[j]); this.s = keep.map(j => s[j]);
+    // Most nodes sit at tau far below the standard errors, where the component no longer changes: thousands of
+    // equal normals that made the page freeze for seconds. A run of neighbours whose mean and SD stay within EQ
+    // SDs of its first member becomes one component at the weighted means; the density changes by about EQ^2.
+    const EQ = 1e-7;
+    this.w = []; this.m = []; this.s = [];
+    for (let a = 0; a < keep.length;) {
+      const m0 = m[keep[a]], s0 = s[keep[a]];
+      let sw = 0, dm = 0, ds = 0, e = a;
+      for (; e < keep.length; e++) {
+        const j = keep[e];
+        if (e > a && !(Math.abs(m[j] - m0) <= EQ * s0 && Math.abs(s[j] - s0) <= EQ * s0)) break;
+        sw += w[j]; dm += w[j] * (m[j] - m0); ds += w[j] * (s[j] - s0);
+      }
+      this.w.push(sw); this.m.push(m0 + dm / sw); this.s.push(s0 + ds / sw);
+      a = e;
+    }
     const tw = this.w.reduce((a, b) => a + b, 0);
     this.w = this.w.map(x => x / tw);
   }
