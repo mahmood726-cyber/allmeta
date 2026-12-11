@@ -125,12 +125,22 @@ A, B, -0.32, 0.08</textarea>
     function parse(text) {
       // Declared inside parse() so the parser is self-contained.
       var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      // A first row naming its columns (treat1, treat2, TE, seTE) is a header, skipped as on main. Both the effect and
+      // the SE field must be a column name, so a study row with a bad value there is still refused.
+      const EFFECT_NAME = /^(?:(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)|yi?|te|es|est|estimate|effect(?:[ _.]*size)?|theta|d|g|beta|coef(?:ficient)?)$/i;
+      const SE_NAME = /^(?:s[.]?e[.]?|se[ _.]*(?:te|yi?|i)|std[.]?[ _.]*err(?:or)?[.]?|standard[ _.]*error|se[ _.]*[(]?(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)[)]?)$/i;
+      let first = true;
       const rows = [], errors = [], warnings = [];
       String(text == null ? "" : text).split(/\r?\n/).forEach((l, i) => {
         const t = l.trim();
         if (!t) return;
         const raw = t.split(",");
         const parts = raw.map(s => s.trim());
+        if (t.charAt(0) !== "#") {
+          const header = first && parts.length === 4 && EFFECT_NAME.test(parts[2]) && SE_NAME.test(parts[3]);
+          first = false;
+          if (header) return;
+        }
         let reason = "";
         // Six or more fields with an integer, a bare comma and digits in the effect/SE region ("A, B, -0,32, 0,08")
         // is certain evidence of decimal commas or thousands separators: refused. Treatment codes ("1,2,...") are
