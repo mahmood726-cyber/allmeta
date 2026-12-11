@@ -13,13 +13,14 @@ const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').repla
 
 const APP_URL = ALM_BASE_URL + '/rob2/';
 
-// Per-domain answer presets hitting each judge() branch.
+// Per-domain answer presets, each checked against the RoB 2 guidance
+// mapping tables (Higgins et al. 2019 full guidance, Tables 4, 6, 10, 12, 14).
 const L1 = { '1.1': 'Y', '1.2': 'Y', '1.3': 'N' };
-const S1 = { '1.1': 'Y', '1.2': 'Y', '1.3': 'NI' };
-const H1 = { '1.1': 'N', '1.2': 'Y', '1.3': 'N' };
-const L2 = { '2.1': 'N', '2.2': 'N', '2.3': 'N', '2.4': 'N', '2.5': 'Y' };
-const S2 = { '2.1': 'Y', '2.2': 'N', '2.3': 'N', '2.4': 'N', '2.5': 'NI' };
-const H2 = { '2.1': 'N', '2.2': 'N', '2.3': 'N', '2.4': 'N', '2.5': 'N' };
+const S1 = { '1.1': 'N', '1.2': 'Y', '1.3': 'N' };   // concealed but not random -> Some
+const H1 = { '1.1': 'Y', '1.2': 'N', '1.3': 'N' };   // not concealed -> High
+const L2 = { '2.1': 'N', '2.2': 'N', '2.3': 'N', '2.4': 'N', '2.5': 'N', '2.6': 'Y', '2.7': 'N' };
+const S2 = { '2.1': 'Y', '2.2': 'N', '2.3': 'NI', '2.4': 'N', '2.5': 'N', '2.6': 'Y', '2.7': 'N' };
+const H2 = { '2.1': 'N', '2.2': 'N', '2.3': 'N', '2.4': 'N', '2.5': 'N', '2.6': 'N', '2.7': 'Y' };
 const L3 = { '3.1': 'Y', '3.2': 'N', '3.3': 'Y', '3.4': 'Y' };
 const S3 = { '3.1': 'N', '3.2': 'N', '3.3': 'Y', '3.4': 'N' };
 const H3 = { '3.1': 'N', '3.2': 'N', '3.3': 'Y', '3.4': 'Y' };
@@ -86,4 +87,76 @@ test.describe('rob2', () => {
       expect(r.D1, 'D1 unanswered → ni').toBe('ni');
       expect(r.overall, 'ni precedence over high').toBe('ni');
     });
+  // Rows of the guidance mapping tables that the earlier simplified rules got wrong.
+  test('guidance table rows (D1-D4)', async ({ page }) => {
+    await page.goto(APP_URL);
+    await page.waitForFunction(() => typeof window.__almRoB2 === 'function',
+      { timeout: 10_000 });
+    const one = async (id, a) => (await page.evaluate((x) => window.__almRoB2(x), { [id]: a }))[id];
+    // Table 4: 1.1 Y/PY/NI, 1.2 Y/PY, 1.3 N/PN/NI -> Low
+    expect(await one('D1', { '1.1': 'Y', '1.2': 'Y', '1.3': 'NI' })).toBe('low');
+    expect(await one('D1', { '1.1': 'NI', '1.2': 'PY', '1.3': 'N' })).toBe('low');
+    // Table 3: concealed AND (not random OR baseline problem) -> Some concerns
+    expect(await one('D1', { '1.1': 'N', '1.2': 'Y', '1.3': 'N' })).toBe('some');
+    expect(await one('D1', { '1.1': 'Y', '1.2': 'Y', '1.3': 'Y' })).toBe('some');
+    // Table 6 part 2: no appropriate analysis but no substantial impact -> Some, not High
+    expect(await one('D2', { '2.1': 'N', '2.2': 'N', '2.6': 'N', '2.7': 'N' })).toBe('some');
+    // Table 6 part 1: deviations affected the outcome but were balanced -> Some
+    expect(await one('D2', { '2.1': 'Y', '2.2': 'Y', '2.3': 'Y', '2.4': 'Y', '2.5': 'Y', '2.6': 'Y' })).toBe('some');
+    // ... and unbalanced -> High
+    expect(await one('D2', { '2.1': 'Y', '2.2': 'Y', '2.3': 'Y', '2.4': 'Y', '2.5': 'N', '2.6': 'Y' })).toBe('high');
+    // Questions the algorithm does not reach need no answer
+    expect(await one('D2', { '2.1': 'N', '2.2': 'N', '2.6': 'Y' })).toBe('low');
+    // Table 10: 3.3 Y/PY/NI and 3.4 NI -> High
+    expect(await one('D3', { '3.1': 'N', '3.2': 'N', '3.3': 'Y', '3.4': 'NI' })).toBe('high');
+    // Table 12: 4.4 N/PN -> Low whatever 4.5 says; 4.2 NI caps at Some
+    expect(await one('D4', { '4.1': 'N', '4.2': 'N', '4.3': 'Y', '4.4': 'N', '4.5': 'Y' })).toBe('low');
+    expect(await one('D4', { '4.1': 'N', '4.2': 'NI', '4.3': 'N', '4.4': 'N', '4.5': 'N' })).toBe('some');
+    expect(await one('D4', { '4.1': 'N', '4.2': 'N', '4.3': 'Y', '4.4': 'NI', '4.5': 'NI' })).toBe('high');
+  });
+
+  // Every answer combination of every domain against an independent
+  // implementation written from the guidance mapping tables.
+  test('every signalling-answer combination matches the guidance tables', async ({ page }) => {
+    await page.goto(APP_URL);
+    await page.waitForFunction(() => typeof window.__almRoB2 === 'function',
+      { timeout: 10_000 });
+    const bad = await page.evaluate(() => {
+      const Y = v => v === 'Y' || v === 'PY', Nn = v => v === 'N' || v === 'PN', NI = v => v === 'NI';
+      const worst = (a, b) => (a === 'high' || b === 'high') ? 'high' : (a === 'some' || b === 'some') ? 'some' : 'low';
+      const O = {
+        D1: a => Nn(a['1.2']) ? 'high' : NI(a['1.2']) ? (Y(a['1.3']) ? 'high' : 'some')
+          : (Y(a['1.3']) || Nn(a['1.1'])) ? 'some' : 'low',
+        D2: a => {
+          const p1 = (Nn(a['2.1']) && Nn(a['2.2'])) ? 'low' : Nn(a['2.3']) ? 'low' : NI(a['2.3']) ? 'some'
+            : Nn(a['2.4']) ? 'some' : Y(a['2.5']) ? 'some' : 'high';
+          const p2 = Y(a['2.6']) ? 'low' : Nn(a['2.7']) ? 'some' : 'high';
+          return worst(p1, p2);
+        },
+        D3: a => (Y(a['3.1']) || Y(a['3.2']) || Nn(a['3.3'])) ? 'low' : Nn(a['3.4']) ? 'some' : 'high',
+        D4: a => (Y(a['4.1']) || Y(a['4.2'])) ? 'high'
+          : (Nn(a['4.3']) || Nn(a['4.4'])) ? (Nn(a['4.2']) ? 'low' : 'some')
+          : Nn(a['4.5']) ? 'some' : 'high',
+        D5: a => (Y(a['5.2']) || Y(a['5.3'])) ? 'high'
+          : (Nn(a['5.2']) && Nn(a['5.3'])) ? (Y(a['5.1']) ? 'low' : 'some') : 'some',
+      };
+      const QS = { D1: ['1.1', '1.2', '1.3'], D2: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'],
+        D3: ['3.1', '3.2', '3.3', '3.4'], D4: ['4.1', '4.2', '4.3', '4.4', '4.5'], D5: ['5.1', '5.2', '5.3'] };
+      const V = ['Y', 'PY', 'PN', 'N', 'NI'];
+      const out = [];
+      for (const [d, qs] of Object.entries(QS)) {
+        const rec = (i, a) => {
+          if (i === qs.length) {
+            const got = window.__almRoB2({ [d]: a })[d], want = O[d](a);
+            if (got !== want && out.length < 10) out.push(d + ' ' + JSON.stringify(a) + ' got ' + got + ' want ' + want);
+            return;
+          }
+          for (const v of V) rec(i + 1, { ...a, [qs[i]]: v });
+        };
+        rec(0, {});
+      }
+      return out;
+    });
+    expect(bad).toEqual([]);
+  });
 });
