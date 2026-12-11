@@ -239,6 +239,13 @@
     var factors = [], notes = [];
     (cfg.inclusion || []).forEach(function (f) {
       if (data.tagColumns.indexOf(f.column) < 0) throw new Error("Inclusion factor '" + f.column + "' is not a column of the data.");
+      // a mistyped value matches no study: 'exclude' would then repeat the 'all' analyses under another name, so say so
+      var present = [];
+      data.rows.forEach(function (r) { var v = r.tags[f.column]; if (v !== null && present.indexOf(v) < 0) present.push(v); });
+      f.levels.forEach(function (l) { l.values.forEach(function (v) {
+        if (present.indexOf(v) < 0) notes.push("Check inclusion factor '" + f.column + "': no study has the value '" + v + "' (upper and lower case count), so '" + l.label + "' " +
+          (l.type === "exclude" ? "does not exclude it and may repeat other analyses" : "keeps no study for it") + ". Values: " + present.join(", ") + ".");
+      }); });
       var name = f.column, taken = function (s) { return RESERVED.indexOf(s) >= 0 || factors.some(function (g) { return g.name === s; }); };
       if (taken(name)) { name = "inclusion: " + f.column; for (var dup = 2; taken(name); dup++) name = "inclusion: " + f.column + " (" + dup + ")"; }
       factors.push({ name: name, column: f.column, kind: "inclusion", levels: f.levels.map(function (l) { return { label: l.label, type: l.type, values: l.values }; }) });
@@ -363,6 +370,16 @@
     };
   }
 
+  // One sentence on direction, from the shares themselves: with few specifications the 1st and 99th percentiles are
+  // interpolated and can agree in sign although a specification points the other way.
+  function directionText(S, nul) {
+    var pc = function (x) { return (100 * x).toFixed(1) + "%"; };
+    if (S.janus) return "The direction itself depends on the choices (a Janus effect): some analyses point below " + nul + ", others above.";
+    if (S.shareBelow > 0 && S.shareAbove > 0) return pc(S.shareBelow) + " of them point below " + nul + " and " + pc(S.shareAbove) + " above it, but the 1st and 99th percentiles are on the same side (no Janus effect).";
+    if (S.shareAt > 0) return "None of them point in opposite directions.";
+    return "All of them point " + (S.shareBelow > 0 ? "below " : "above ") + nul + ".";
+  }
+
   function factorContributions(grid, specs, scale, alpha) {
     var out = [];
     function add(name, note, levelOf, labels) {
@@ -442,7 +459,7 @@
   }
 
   var api = {
-    parseTable: parseTable, parseFactors: parseFactors, buildGrid: buildGrid, decode: decode, run: run,
+    parseTable: parseTable, parseFactors: parseFactors, buildGrid: buildGrid, decode: decode, run: run, directionText: directionText,
     quantile7: quantile7, logPNorm2: logPNorm2, logPT2: logPT2, lnGamma: lnGamma, makeRng: makeRng,
     TAU2_METHODS: TAU2_METHODS, CI_METHODS: CI_METHODS, MEASURES: MEASURES, CC_LEVELS: CC_LEVELS, DEFAULT_LIMIT: DEFAULT_LIMIT,
   };

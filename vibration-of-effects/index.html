@@ -235,15 +235,14 @@
     h.push(card("Direction", pct(S.shareBelow) + " below", pct(S.shareAbove) + " above" + (S.shareAt ? ", " + pct(S.shareAt) + " at" : "") + " no effect"));
     h.push('</div>');
     var msgs = r.notes.slice();
-    if (r.nRefused) msgs.unshift("Refused specifications (kept in the denominator): " + Object.keys(r.refusalReasons).map(function (k) { return r.refusalReasons[k] + " x " + k; }).join("; ") + ".");
+    if (r.nRefused) msgs.unshift("Refused specifications (the percentages are of the fitted specifications only): " + Object.keys(r.refusalReasons).map(function (k) { return r.refusalReasons[k] + " x " + k; }).join("; ") + ".");
     if (r.nDLsmallK) msgs.push(r.nDLsmallK + " fitted specifications use DerSimonian-Laird with fewer than 10 studies, where it underestimates tau2.");
     msgs.forEach(function (m) { h.push('<p class="hint">' + esc(m) + '</p>'); });
     var nul = ratio ? "1" : "0";
     h.push('<p class="plain" id="plain">Across ' + r.nFit + ' analyses that could each have been reported, the pooled ' + eff + ' ranged from ' +
       f(S.P1bt) + ' (1st percentile) to ' + f(S.P99bt) + ' (99th percentile), median ' + f(S.P50bt) + '. ' +
       pct(S.shareSig) + ' of them reached p &lt; ' + r.alpha + '. ' +
-      (S.janus ? 'The direction itself depends on the choices (a Janus effect): some analyses point below ' + nul + ', others above.'
-               : 'All but the extreme 1% at each end point the same way.') + '</p>');
+      V.directionText(S, nul) + '</p>');
     $("result").innerHTML = h.join("");
     drawPlot(r);
     renderDetail(r);
@@ -268,9 +267,11 @@
     by = by || (facs.length ? facs[0] : null);
     var W = 680, H = 420, L = 56, R = 16, T = 16, B = 46;
     var xs = fits.map(function (s) { return s.estimate; }), ys = fits.map(function (s) { return s.mlog10p; });
-    var xmin = Math.min(0, Math.min.apply(null, xs)), xmax = Math.max(0, Math.max.apply(null, xs));
+    function lo(a) { return a.reduce(function (p, v) { return Math.min(p, v); }, Infinity); }
+    function hi(a) { return a.reduce(function (p, v) { return Math.max(p, v); }, -Infinity); }
+    var xmin = Math.min(0, lo(xs)), xmax = Math.max(0, hi(xs));
     var pad = (xmax - xmin) * 0.06 || 0.1; xmin -= pad; xmax += pad;
-    var ymax = Math.max(Math.max.apply(null, ys), -Math.log10(r.alpha)) * 1.06 || 1;
+    var ymax = Math.max(hi(ys), -Math.log10(r.alpha)) * 1.06 || 1;
     function X(v) { return L + (v - xmin) / (xmax - xmin) * (W - L - R); }
     function Y(v) { return H - B - v / ymax * (H - T - B); }
     var levels = [], col = {};
