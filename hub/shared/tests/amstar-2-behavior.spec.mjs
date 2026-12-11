@@ -78,4 +78,19 @@ test.describe('amstar-2', () => {
     o = await r({ ...allY, '4': 'NA', '7': 'NA' });
     expect(o).toMatchObject({ critical: 0, nonc: 0, rating: 'High' });
   });
+  // Shea 2017 does not say whether "Partial Yes" is a weakness; this page
+  // counts it as a non-critical weakness, so the result panel must say so
+  // where the counts and rating are shown.
+  test('result panel states that Partial Yes counts as a non-critical weakness',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      const note = page.locator('#py-note');
+      await expect(note).toBeVisible();
+      await expect(note).toContainText(/Partial Yes/);
+      await expect(note).toContainText(/non-critical weakness/);
+      // the note sits in the same panel as the rating and the counts
+      expect(await page.evaluate(() =>
+        document.getElementById('py-note').closest('section') ===
+        document.getElementById('rating').closest('section'))).toBe(true);
+    });
 });
