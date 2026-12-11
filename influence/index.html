@@ -104,6 +104,7 @@
   <script src="r-script.js"></script>
   <script src="influence-options.js"></script>
   <script src="influence-residuals.js"></script>
+  <script src="estimator-panel.js"></script>
   <style data-parity>
     #par-panel { margin-top: 1rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; }
     #par-panel > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
@@ -265,6 +266,23 @@
           </div>
         </section>
       </details>
+      <section id="infest-panel" data-alm-noautosave aria-labelledby="infest-h">
+        <h2 id="infest-h" style="margin-top:0.6rem">Influence under any &tau;&sup2; estimator</h2>
+        <p class="hint" id="infest-note">Optional. Everything above is for the REML model. This panel gives <code>metafor::influence()</code> and <code>leave1out()</code> for the estimator you choose, refitting the model without each study in turn with that estimator (z test, 95% CI). The REML choice gives the same numbers as the table above. Studies marked * meet metafor's rule: |DFFITS| &gt; 3&radic;(1/(k&minus;1)), Cook's D above the median of &chi;&sup2;(1), hat &gt; 3/k, or |DFBETAS| &gt; 1.</p>
+        <label for="infest-method">&tau;&sup2; estimator</label>
+        <select id="infest-method" aria-describedby="infest-note"><option value="EE">Equal (fixed) effect, EE</option><option value="DL">DerSimonian&ndash;Laird, DL</option><option value="HE">Hedges, HE</option><option value="HS">Hunter&ndash;Schmidt, HS</option><option value="SJ">Sidik&ndash;Jonkman, SJ</option><option value="ML">Maximum likelihood, ML</option><option value="REML" selected>REML (as the table above)</option><option value="EB">Empirical Bayes, EB</option><option value="PM">Paule&ndash;Mandel, PM</option></select>
+        <button type="button" id="infest-run">Calculate influence for this estimator</button>
+        <button type="button" id="infest-csv" disabled>Download influence CSV</button>
+        <p id="infest-status" role="status" aria-live="polite">Not calculated.</p>
+        <p id="infest-full"></p>
+        <div class="table-wrap">
+          <table id="infest-table" class="diag" aria-labelledby="infest-h">
+            <thead><tr><th scope="col">Study</th><th scope="col">rstudent</th><th scope="col">dffits</th><th scope="col">cook.d</th><th scope="col">cov.r</th><th scope="col">tau2.del</th><th scope="col">QE.del</th><th scope="col">hat</th><th scope="col">weight %</th><th scope="col">dfbetas</th><th scope="col">inf</th><th scope="col">Leave-one-out estimate</th><th scope="col">SE</th><th scope="col">95% CI</th><th scope="col">&tau;&sup2;</th><th scope="col">I&sup2; %</th></tr></thead>
+            <tbody id="infest-body"></tbody>
+          </table>
+        </div>
+        <details><summary>R code that reproduces this panel</summary><pre id="infest-r"></pre></details>
+      </section>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
@@ -747,7 +765,12 @@
       window.__almRestore = function (snap) {
         const isEmpty = !snap || Object.keys(snap).length === 0;
         const ta = document.getElementById('src');
-        if (ta) ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+        if (ta) {
+          ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+          // Undo / Clear all / URL restore set #src programmatically (no event): tell its input listeners
+          // (estimator and parity panels) the data changed.
+          (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true })));
+        }
         run();
       };
 
@@ -840,7 +863,7 @@
       document.getElementById("btn-reset").addEventListener("click", function () {
         if (confirm("Reset all studies?")) {
           const ta = document.getElementById('src');
-          if (ta) ta.value = '';
+          if (ta) { ta.value = ''; (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true }))); }
           run();
         }
       });
@@ -882,6 +905,8 @@
       var ta = document.getElementById('src');
       if (!ta) return;
       ta.value = lines.join('\n');
+      // A programmatic .value set fires no event: tell the input listeners (estimator panel, parity panels) the data changed.
+      (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true })));
       var btn = document.getElementById('btn-run');
       if (btn) btn.click();
     };
@@ -1091,7 +1116,7 @@
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The module's default fields, minus the index-plot options (#par-*): the saved draft stays what it was.
       AlmAutosave.install({ appKey: 'influence', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
