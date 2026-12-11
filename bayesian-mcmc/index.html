@@ -94,6 +94,7 @@
     </section>
     <section class="panel">
       <h2>Posterior summary</h2>
+      <div id="input-warn" role="alert" style="display:none;margin:0 0 0.75rem;padding:0.6rem 0.8rem;background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:4px;font-weight:600"></div>
       <table>
         <thead><tr><th>Parameter</th><th>Mean</th><th>SD</th><th>95% CrI</th><th>R-hat</th><th>ESS</th></tr></thead>
         <tbody id="body"></tbody>
@@ -139,7 +140,7 @@
           reason = "effect and SE must each be a whole decimal number (for example -0.25, 0.08)";
         else if (!(Number(parts[1]) > 0)) reason = "SE must be positive";
         if (reason) { errors.push({ line, reason }); return; }
-        if (dc) notes.push({ line, reason: `"${dc[1]}" was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator` });
+        if (dc) notes.push({ line, reason: `"${dc[1]}" looks like decimal commas, use dots. It was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator` });
         rows.push({ te: Number(parts[0]), se: Number(parts[1]), label: parts[2] || `Study ${i + 1}` });
       });
       return { rows, errors, notes };
@@ -294,7 +295,13 @@
       const tauPrior = Number(tauRaw);
       const chainsN = whole("chains");
       const status = document.getElementById("status");
+      const showInputWarn = (notes) => {
+        const box = document.getElementById("input-warn"), list = notes || [];
+        box.textContent = list.length ? "\u26a0 Check your data, the results may be wrong: " + list.map(e => `line ${e.line}: ${e.reason}`).join("; ") + "." : "";
+        box.style.display = list.length ? "block" : "none";
+      };
       const refuse = (msg) => {
+        showInputWarn([]);
         status.textContent = msg;
         document.getElementById("body").innerHTML = "";
         ["mu-density", "tau-density", "trace"].forEach(id => {
@@ -370,6 +377,7 @@
           `<tr><td><code>predictive</code></td><td>${fmt(sPred.mean)}</td><td>${fmt(sPred.sd)}</td><td>[${fmt(sPred.lo)}, ${fmt(sPred.hi)}]</td><td>—</td><td>—</td></tr>`,
         ].join("");
         document.getElementById("body").innerHTML = html;
+        showInputWarn(parsed.notes);
         // What the R check (r-check.js) recomputes: this run's inputs, its seed and every displayed summary.
         _rcheck = { rows: rows.map(r => ({ label: r.label, te: r.te, se: r.se })), iter: iter, burn: burn, tauPrior: tauPrior,
           chains: chainsN, seed: base, page: { mu: sMu, tau: sTau, pred: sPred, rhatMu: rMu, rhatTau: rTau, essMu: essMu, essTau: essTau } };

@@ -139,7 +139,7 @@ Trial 5, -0.38, 0.022</textarea>
           reason = "yi and vi must each be a whole decimal number (for example -0.42, 0.012)";
         else if (!(Number(viTok) > 0)) reason = "vi (the variance) must be positive";
         if (reason) { errors.push({ line: i + 1, reason: reason }); continue; }
-        if (dc) notes.push({ line: i + 1, reason: '"' + dc[1] + '" was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator' });
+        if (dc) notes.push({ line: i + 1, reason: '"' + dc[1] + '" looks like decimal commas, use dots. It was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator' });
         out.push({ label: parts.length === 2 ? "Study " + (out.length + 1) : parts[0], yi: Number(yiTok), vi: Number(viTok) });
       }
       return { rows: out, errors: errors, notes: notes };
@@ -185,14 +185,14 @@ Trial 5, -0.38, 0.022</textarea>
         return;
       }
       document.getElementById("summary-card").innerHTML =
+        (parsed.notes && parsed.notes.length ? '<div class="card" role="alert" style="grid-column:1/-1;background:var(--warn-soft);border-left:4px solid var(--warn);font-weight:600">&#9888; Check your data, the results below may be wrong: ' +
+          parsed.notes.map(function (e) { return "line " + e.line + ": " + e.reason; }).join("; ").replace(/&/g, "&amp;").replace(/</g, "&lt;") + '.</div>' : '') +
         '<div class="card"><span class="k">μ̂ (BMA)</span><span class="v">' + fmt(result.muHat, 4) + '</span></div>' +
         '<div class="card"><span class="k">SE (post)</span><span class="v">' + fmt(result.sePost, 4) + '</span></div>' +
         '<div class="card"><span class="k">95 % CrI low</span><span class="v">' + fmt(result.ci_lo, 4) + '</span></div>' +
         '<div class="card"><span class="k">95 % CrI hi</span><span class="v">' + fmt(result.ci_hi, 4) + '</span></div>' +
         '<div class="card"><span class="k">k (studies)</span><span class="v">' + rows.length + '</span></div>' +
-        '<div class="card"><span class="k">Models</span><span class="v">' + result.perModel.length + '</span></div>' +
-        (parsed.notes && parsed.notes.length ? '<div class="card" role="status" style="grid-column:1/-1;color:var(--warn,#b05a1c)">Check these rows: ' +
-          parsed.notes.map(function (e) { return "line " + e.line + ": " + e.reason; }).join("; ").replace(/&/g, "&amp;").replace(/</g, "&lt;") + '.</div>' : '');
+        '<div class="card"><span class="k">Models</span><span class="v">' + result.perModel.length + '</span></div>';
 
       var html = "";
       for (var i = 0; i < result.perModel.length; i++) {

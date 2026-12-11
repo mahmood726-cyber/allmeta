@@ -19,7 +19,7 @@
       // spaced or tabs may be a decimal comma or a thousands separator. The comma is still a field break, as on main
       // (a compact row "A,0,1" is label, 0, 1), and the row is named in a note shown beside the result.
       const dc=commaInNumber(raw);
-      if (dc) notes.push("Line "+(i+1)+" ("+parts[0]+"): \""+dc+"\" was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator");
+      if (dc) notes.push("Line "+(i+1)+" ("+parts[0]+"): \""+dc+"\" looks like decimal commas, use dots. It was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator");
       if (parts.length<3) { fail("expected label, estimate, SE"); continue; }
       const tokens=parts.slice(-2);
       const est=Number(tokens[0]), se=Number(tokens[1]);
