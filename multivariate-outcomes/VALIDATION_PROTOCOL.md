@@ -150,3 +150,47 @@ separately). Failures are listed by class. Browser runs (Chromium, Firefox, WebK
   with a negative eigenvalue and mvmeta errors.
 - **A6 (not done).** The profile-likelihood CI for between-study correlations (optional in the task) is not
   implemented; no claim.
+- **A7 (profile-likelihood CIs for between-study SDs and correlations; added after the PR #797 validation, before
+  any profile comparison).** A6 recorded that profile CIs were not done; this amendment pre-registers them. It adds
+  checks and does not change any earlier check.
+  - *Quantity.* For each of C1-C6 and each method (REML, ML), and for E1, E2, E4 (REML): the 95% profile-likelihood
+    CI of each between-study SD tau_j and of each identified between-study correlation rho_jl. A bound is the value
+    x at which the profile deviance 2 (l(hat) - max l | parameter = x) equals qchisq(0.95, 1) = 3.841 (i.e. the
+    (restricted) log-likelihood drops by 3.841 / 2 = 1.921), with every other variance/correlation parameter
+    re-optimised at each x (mu is profiled out by GLS as in the fit). REML profiles use the restricted likelihood,
+    ML profiles the ML likelihood, each from a fit by the same method. The CI is reported for tau_j (metafor's
+    tau2 bounds are square-rooted; they are monotone so this is the same interval).
+  - *References.* (a) Primary: metafor 5.2.1 `confint(rma.mv(..., struct = "UN"), tau2 = j)` and
+    `confint(..., rho = m)` on the node desktop-iljmsi3 (R 4.6.0), with `control = list(tol = 1e-10)` (the default
+    uniroot tolerance .Machine$double.eps^0.25 = 1.2e-4 is coarser than the tolerance below). metafor profiles over
+    its own (tau2, rho) parameterisation without a joint positive-semi-definite constraint on G. (b) Secondary,
+    independent: a profile written directly in R in `tests/oracle-profile.R` (own restricted / ML likelihood, the
+    target parameter fixed by a constrained Cholesky parameterisation that keeps G positive semi-definite, the
+    other parameters re-optimised by `optim` from two starts, bounds by `uniroot` with tol 1e-10). It is scored as a
+    second, separately reported denominator. Both are written to `tests/fixtures/oracle-profile.json` with versions.
+  - *Corpus.* The datasets already in `tests/fixtures/oracle.json` (C1-C6; E1, E2, E4), read from that file so the
+    data are identical.
+  - *Which correlations are scored.* Only pairs identified by the Section 4 rule. For a not-identified pair the app
+    must give no CI and a reason; that is one design check per such pair (E4 o1-o3, and any other pair the rule
+    marks), not a parity check.
+  - *Tolerances.* tau_j bound: abs diff <= 1e-4 x max(tau_j(R), sqrt(median S_i,jj)). rho_jl bound: abs diff <= 1e-3
+    (correlation profiles are flat, so a deviance error of 1e-6 moves a bound much more than for tau).
+  - *Boundary handling.* If the profile deviance at the parameter limit (tau = 0; rho = -1 or +1) is below 3.841,
+    that bound is a boundary: the app reports it as "boundary" (the limit is shown, flagged), not as a root. A
+    reference bound equal to the limit (metafor sets ci.lb = 0 for tau2 and -1/+1 for rho in that case) is scored as
+    a pass only if the app reports a boundary there, and vice versa. A metafor upper bound marked ">" (search range
+    exhausted) is not a number; it is recorded and scored against the independent reference only.
+  - *Failure classes* (Section 5 applies). In addition, when the app and a reference disagree on a bound, the
+    independent R profile deviance is evaluated at both bounds; the one whose deviance is within 0.01 of 3.841 is
+    taken as correct. App wrong -> app defect; reference wrong -> R limitation; both or neither -> specification
+    ambiguity.
+  - *Planted defects* (`tests/planted-defects-profile.test.cjs`, each must fail at least one profile check):
+    P1 cut-off 1.96 instead of 3.841 on the deviance scale; P2 nuisance parameters held at the full-model estimate
+    instead of re-optimised; P3 ML profile used for a REML fit (REML label); P4 cut-off 3.841 applied to the
+    log-likelihood instead of the deviance (7.68 on the deviance scale).
+  - *Beats-R candidates* (claimed only with a passing `tests/beats-r-profile-*.test.cjs`): (1) a not-identified
+    correlation (E4 o1-o3) gets no interval and a reason where metafor returns one, claimed only if the fixture
+    shows metafor returning numbers; (2) a bound where metafor's search fails, warns, or returns a value whose
+    independent profile deviance is not within 0.01 of 3.841 while the app's is, claimed only if the fixture shows
+    it; (3) boundaries flagged as boundaries where metafor returns the limit as an unflagged number, claimed only
+    if the fixture shows an unflagged limit. Nothing else is claimed.
