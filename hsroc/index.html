@@ -251,25 +251,45 @@
     }
 
     function parseStudies(text) {
-      var studies = [], warnings = [], first = true;
+      var studies = [], warnings = [], suspect = [], first = true, header = null, rowNo = 0;
       function isColumnName(c) { return /^"?[A-Za-z]/.test(c) && !/^(na|n\/a|nan|nr|null|none|missing)$/i.test(c); }
+      // Which count a header cell names: 0..3 for TP, FP, FN, TN, otherwise -1.
+      function countName(c) {
+        var m = c.toLowerCase().replace(/[^a-z]/g, "").match(/^(tp|fp|fn|tn|truepos|falsepos|falseneg|trueneg)(itives?|atives?)?$/);
+        return m ? ["tp", "fp", "fn", "tn", "truepos", "falsepos", "falseneg", "trueneg"].indexOf(m[1]) % 4 : -1;
+      }
       var lines = String(text || "").split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        var parts = raw.split(/\s*[,\t]\s*/), isFirst = first;
+        var parts = raw.split(/\s*[,;\t]\s*/), isFirst = first;
         first = false;
         if (parts.length < 4) { warnings.push("Line " + (i+1) + ": need at least 4 columns; row left out"); continue; }
         var cells = parts.slice(parts.length - 4);
         // Only the first row can be a header, and only if all four columns are names (not "NA" or blank):
         // a study row with one bad cell used to vanish here without a word.
-        if (isFirst && cells.every(isColumnName)) continue;
-        // Number() of the whole cell: parseFloat read "2020 Khan" as 2020 and "95%" as 95.
-        var nums = cells.map(function (c) { return c === "" ? NaN : Number(c); });
-        var tp = nums[0], fp = nums[1], fn = nums[2], tn = nums[3];
-        if (!nums.every(function (v) { return Number.isFinite(v) && v >= 0; })) {
-          warnings.push("Line " + (i+1) + ": non-numeric or negative cell; row left out"); continue;
+        if (isFirst && cells.every(isColumnName)) {
+          var order = parts.map(countName);
+          if (order.slice(-4).join() === "0,1,2,3") header = parts.length;
+          else if ([0, 1, 2, 3].every(function (j) { return order.indexOf(j) >= 0; }))
+            warnings.push("Line " + (i+1) + " (header): the counts are always read from the last four columns, in the order TP, FP, FN, TN; this header has them elsewhere, so please reorder the columns");
+          continue;
         }
+        rowNo++;
+        var named = "Line " + (i+1) + ' ("' + parts.join(", ") + '")';
+        // Number() of the whole cell: parseFloat read "2020 Khan" as 2020 and "95%" as 95.
+        var nums = cells.map(function (c) { return c === "" || /^\+?0[xbo]/i.test(c) ? NaN : Number(c); });
+        var tp = nums[0], fp = nums[1], fn = nums[2], tn = nums[3];
+        if (!nums.every(function (v) { return Number.isInteger(v) && v >= 0; })) {
+          warnings.push(named + ": the last four values are not all whole numbers of patients; row left out"); continue;
+        }
+        // Expected: a label and four whole numbers, or the columns the header names. Anything else keeps its
+        // reading, but a trailing year, a "1,200" or a missing count shifts the columns, so it must be named.
+        // A comma inside a text label shifts nothing; nor does a study numbered 1, 2, 3...
+        var before = parts.length > 4 ? parts[parts.length - 5].replace(/^"|"$/g, "") : "";
+        var shifted = parts.length === 4 || (/^[+-]?\d[\d.]*$/.test(before) && !(parts.length === 5 && before === String(rowNo)));
+        if ((shifted && header !== parts.length) || cells.some(function (c) { return /e/i.test(c); }))
+          suspect.push(named + ": TP " + tp + ", FP " + fp + ", FN " + fn + ", TN " + tn);
         var label = parts.slice(0, parts.length - 4).join(", ") || ("Study " + (studies.length + 1));
         // Continuity correction: +0.5 only if ANY cell is zero (advanced-stats.md)
         var zero = tp === 0 || fp === 0 || fn === 0 || tn === 0;
@@ -293,6 +313,7 @@
           vSe: vSe, vFPR: vFPR,
         });
       }
+      if (suspect.length) warnings.unshift("CHECK THE COUNTS. Each row should be a label and four whole numbers (TP, FP, FN, TN). These rows are not, and were read as " + suspect.join("; "));
       return { studies: studies, warnings: warnings };
     }
 
