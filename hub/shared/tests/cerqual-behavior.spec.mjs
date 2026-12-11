@@ -61,4 +61,19 @@ test.describe('cerqual', () => {
       .toEqual({ worst: 'mod', conf: 'Moderate' });
     expect(await c({})).toEqual({ worst: 'none', conf: 'High' });
   });
+  // Lewin et al. 2018, Implement Sci 13(Suppl 1) papers 3-6: each component
+  // is judged as "No or very minor concerns", "Minor concerns", "Moderate
+  // concerns" or "Serious concerns".
+  test('component levels use the GRADE-CERQual names; series cited correctly',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      const opts = await page.locator('select[data-k="method"]').first()
+        .locator('option').allTextContents();
+      expect(opts.map(t => t.trim())).toEqual([
+        'No or very minor concerns', 'Minor concerns',
+        'Moderate concerns', 'Serious concerns']);
+      const header = await page.textContent('header');
+      expect(header).toMatch(/Implement Sci 2018;13\(Suppl 1\)/);
+      expect(header).not.toMatch(/PLOS Med 2018/);
+    });
 });
