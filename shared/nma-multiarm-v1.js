@@ -56,13 +56,16 @@
     return C;
   }
   function transpose(A) { var m = A.length, n = A[0].length, B = zeros(n, m); for (var i = 0; i < m; i++) for (var j = 0; j < n; j++) B[j][i] = A[i][j]; return B; }
+  // Singularity is judged relative to each column's own magnitude (largest |A_ri|), never against an
+  // absolute 1e-13: variances of 1e-14 (SE 1e-7, a small outcome unit) or weights of 1e-14 (SE 1e7) are
+  // ordinary data, and an absolute floor refused them as a "disconnected network".
   function invert(A) {
-    var n = A.length, M = zeros(n, 2 * n), i, j, r;
-    for (i = 0; i < n; i++) { for (j = 0; j < n; j++) M[i][j] = finite(A[i][j], "GLS covariance/design matrix"); M[i][n + i] = 1; }
+    var n = A.length, M = zeros(n, 2 * n), colScale = new Array(n).fill(0), i, j, r;
+    for (i = 0; i < n; i++) { for (j = 0; j < n; j++) { M[i][j] = finite(A[i][j], "GLS covariance/design matrix"); colScale[j] = Math.max(colScale[j], Math.abs(M[i][j])); } M[i][n + i] = 1; }
     for (i = 0; i < n; i++) {
       var pivot = M[i][i], pr = i;
       for (r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(pivot)) { pivot = M[r][i]; pr = r; }
-      if (Math.abs(pivot) < 1e-13) return null;
+      if (!(Math.abs(pivot) > 1e-13 * colScale[i])) return null;
       if (pr !== i) { var tmp = M[i]; M[i] = M[pr]; M[pr] = tmp; }
       var inv = 1 / M[i][i];
       for (j = 0; j < 2 * n; j++) M[i][j] = finite(M[i][j] * inv, "GLS matrix inversion");
@@ -374,7 +377,9 @@
   function likelihoodTau2(asm, restricted, dlTau2) {
     var maxV = 0;
     for (var i = 0; i < asm.N; i++) maxV = Math.max(maxV, asm.V[i][i]);
-    var hi = Math.max(100 * dlTau2, 100 * maxV, 1), lo = 1e-10 * Math.max(maxV, 1e-8);
+    // Bracket relative to the largest within-study variance only (no absolute 1 or 1e-8 floor: with SEs
+    // of 1e-9 such a floor put the whole scan above the maximum and returned tau2 = 1e-18 for 6.5e-19).
+    var hi = Math.max(100 * dlTau2, 100 * maxV), lo = 1e-10 * maxV;
     var f = function (u) { return profileLogLik(asm, Math.exp(u), restricted); };
     var G = 80, ulo = Math.log(lo), uhi, best, bestV, us;
     // Scan; if the maximum sits at the upper end, raise the ceiling (x1e4) and rescan, so it never caps tau2.

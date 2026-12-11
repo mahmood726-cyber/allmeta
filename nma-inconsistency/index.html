@@ -1084,7 +1084,19 @@ A, D, -0.48, 0.14</textarea>
           ". Multi-arm studies are unsupported: correlated contrasts require study covariance.");
         return;
       }
-      var rows = MaComparisons.toContrasts(env);
+      // toContrastsDetailed names what cannot be converted: a continuous pair without sample sizes is an input
+      // error (refused, as the nma page does; toContrasts used to drop it silently and the smaller network was
+      // analysed as the bus network); a binary pair with a zero or non-finite SE is named under the input box.
+      var converted = typeof MaComparisons.toContrastsDetailed === "function" ? MaComparisons.toContrastsDetailed(env) : { rows: MaComparisons.toContrasts(env), omissions: [], excluded: [] };
+      if (converted.omissions && converted.omissions.length) {
+        busRefuse(converted.omissions.slice(0, 3).map(function (o) { return "“" + String(o.study) + "” (" + o.treatment1 + " vs " + o.treatment2 + "): " + o.reason; }).join(" ") +
+          (converted.omissions.length > 3 ? " And " + (converted.omissions.length - 3) + " more." : "") + " Correct the sample sizes in Extract and load again.");
+        return;
+      }
+      var rows = converted.rows, left = converted.excluded || [], note = document.getElementById("inco-example-note");
+      if (note && left.length) note.textContent = "Loaded from the shared bus. Left out: " + left.map(function (x) {
+        return "“" + String(x.study) + "”" + (x.treatment1 != null ? " (" + x.treatment1 + " vs " + x.treatment2 + ")" : "") + ": " + x.reason;
+      }).join(" ");
       if (!rows.length) { busRefuse("the shared network has no supported contrasts."); notify("Bus measure " + (env.effectMeasure || "?") + " yielded no contrasts (needs OR/RR with events/n, or MD/SMD with mean/sd/n)."); return; }
       function csv(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
       ta.value = rows.map(function (r) { return [r.treatment1, r.treatment2, r.te, r.se, r.study].map(csv).join(","); }).join("\n");
