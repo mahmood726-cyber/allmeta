@@ -25,8 +25,8 @@ reports the VoE metrics of the published method.
   cell, or dropping those studies; the factor is removed when no study has a zero cell); fixed effect; random effects
   with tau2 estimator (REML, PM, DL, ML, SJ, HE) and CI method (Wald z; HKSJ with t(k-1), with or without the q >= 1 floor).
 - Fixed effect enters the grid once, not once per tau2 estimator x CI method, so it is not up-weighted.
-- Each specification with fewer than the minimum number of studies (default 2) is refused with its reason and stays
-  in the denominator. Grids above the enumeration limit (default 20,000) are refused unless you choose sampling, which
+- Each specification with fewer than the minimum number of studies (default 2) is refused with its reason and stays listed
+  in the count; the percentages are of the fitted ones. Grids above the enumeration limit (default 20,000) are refused unless you choose sampling, which
   draws distinct specifications with a stated seed (xoshiro128**).
 - Reports: percentiles (1st, 50th, 99th), ROR (or range for differences), RP (code and text), Janus effect, share with
   p < alpha, shares below/above no effect, per-factor contributions (level medians and spread), the VoE plot,
