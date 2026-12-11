@@ -87,3 +87,37 @@ test("inverse-gamma priors recompute and the R export switches to MCMCglmm", asy
   expect(Math.abs(r.mu.mean - exact.K_P4.mu_mean)).toBeLessThan(1e-5);
   await expect(page.locator("#rcode")).toHaveValue(/MCMCglmm\(yi ~ 1/);
 });
+
+test("changing any input clears the result, so it never sits beside data it was not computed from", async ({ page }) => {
+  await page.goto(APP);
+  await ready(page);
+  const edits = [
+    () => page.fill("#src", rowsText(corpus.S2)),
+    () => page.selectOption("#f-col3", "se"),
+    () => page.fill("#f-sb-scale", "5"),
+    () => page.selectOption("#f-sw-type", "halfcauchy"),
+    () => page.selectOption("#f-mu-type", "flat"),
+    () => page.selectOption("#f-cluster", { index: 1 }),
+  ];
+  for (const edit of edits) {
+    await page.click("#btn-run");
+    await expect(page.locator("#status")).toContainText("Computed in");
+    await edit();
+    await expect(page.locator("#results")).toBeHidden();
+    await expect(page.locator("#status")).toContainText("press Compute posterior");
+    expect(await page.evaluate(() => window.__almBML().ok)).toBe(false);
+  }
+  await page.click("#btn-run");   // the cluster just chosen is the one predicted
+  await expect(page.locator("#status")).toContainText("Computed in");
+  expect(await page.evaluate(() => window.__almBML().predictive.existingCluster.cluster))
+    .toBe(await page.locator("#f-cluster").inputValue());
+});
+
+test("a blank prior mean for mu is refused, not read as 0", async ({ page }) => {
+  await page.goto(APP);
+  await ready(page);
+  await page.fill("#f-mu-mean", "");
+  await page.click("#btn-run");
+  await expect(page.locator("#refusal")).toContainText("mu prior needs a finite mean");
+  await expect(page.locator("#results")).toBeHidden();
+});

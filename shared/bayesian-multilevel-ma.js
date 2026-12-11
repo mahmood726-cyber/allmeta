@@ -377,13 +377,22 @@
     var okPred = fin(newCluster, ["mean", "lo", "hi"]) && newCluster.lo < newCluster.hi;
     if (!(okMu && okSd && okPred)) return { ok: false, reason: "The posterior summaries are not numerically valid for these data (non-finite or unordered values); nothing is reported. Rescaling the effects may help." };
     if (Q.relErr > 1e-4) return { ok: false, reason: "The 2-D quadrature did not reach the required accuracy (estimated relative error " + Q.relErr.toExponential(1) + "); nothing is reported." };
+    // A prior on the wrong scale (the default suits log ratios and SMDs) overrides the data in silence: say so when the
+    // REML estimate lies beyond the prior's 99% range.
+    var reml = remlPanel(rows, level);
+    [["between-cluster", opts.sbPrior, reml.sigma2Between], ["within-cluster", opts.swPrior, reml.sigma2Within]].forEach(function (x) {
+      var p = x[1], q = p.type === "halfnormal" ? 2.5758293035489 : p.type === "halft" ? STATS.qt(0.995, p.df) : Infinity, sd = Math.sqrt(x[2]);
+      if (sd > q * p.scale) warnings.push("The prior on the " + x[0] + " SD (scale " + p.scale + ") conflicts with the data: the REML estimate, " + Number(sd.toPrecision(3)) + ", is beyond its 99% range, so the results are pulled toward the prior. Use a scale suited to your effect measure.");
+    });
+    if (opts.muPrior.type === "normal" && Math.abs(reml.mu - opts.muPrior.mean) > 2.5758293035489 * opts.muPrior.sd)
+      warnings.push("The prior on mu (mean " + opts.muPrior.mean + ", SD " + opts.muPrior.sd + ") conflicts with the data: the REML estimate, " + Number(reml.mu.toPrecision(3)) + ", is beyond its 99% range. Use a wider or flat prior.");
     return {
       ok: true, k: k, nClusters: nC, clusterNames: G.names, clusterSizes: sizes, level: level,
       priors: { mu: opts.muPrior, sb: opts.sbPrior, sw: opts.swPrior },
       mu: mu, sigmaBetween: sbS, sigmaWithin: swS, vTypical: vt,
       icc: ratioSummary(ICC), i2Between: ratioSummary(I2b), i2Within: ratioSummary(I2w),
       predictive: { newCluster: newCluster, existingCluster: existing },
-      reml: remlPanel(rows, level),
+      reml: reml,
       quadrature: { cells: Q.cells.length, evaluations: Q.evals, relErrEstimate: Q.relErr, converged: Q.converged, nodesUsed: W.length, mapScale: [cb, cw] },
       warnings: warnings,
       _nodes: { w: W, sb: SB, sw: SW, m: M, sdm: SDm }
