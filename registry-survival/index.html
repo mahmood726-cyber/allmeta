@@ -137,11 +137,48 @@
 
     function parseTrial() { try { return JSON.parse($("f-trial").value); } catch (e) { return null; } }
 
+    // Check the trial and give it the engine's field names. Returns {trial} or {error}. Input the engine would
+    // misread without complaint (S in percent, numbers as text, follow-up shorter than the curve) is refused.
+    function prepareTrial(trial) {
+      if (!trial || !Array.isArray(trial.arms) || !trial.arms.length) return { error: "Invalid trial JSON — load an example to see the shape." };
+      var errs = [], t = JSON.parse(JSON.stringify(trial));
+      t.arms.forEach(function (a, i) {
+        if (!a || typeof a !== "object") { errs.push("arm " + (i + 1) + " is not an object"); return; }
+        var who = "arm " + (a.label || a.arm_id || i + 1) + ": ";
+        function need(v, name) { var ok = typeof v === "number" && isFinite(v); if (!ok) errs.push(who + name + " must be a number, got " + JSON.stringify(v)); return ok; }
+        function list(key) { if (a[key] == null) return []; if (!Array.isArray(a[key])) { errs.push(who + key + " must be a list"); return []; } return a[key].map(function (p) { return p || {}; }); }
+        ["N", "total_events", "competing_events", "follow_up_max"].forEach(function (key) { if (a[key] != null) need(a[key], key); });
+        var km = list("km_points");
+        km.every(function (p) { return need(p.t, "km_points t") && need(p.S, "km_points S"); });
+        if (km.some(function (p) { return p.S < 0 || p.S > 1; })) errs.push(who + "km_points S must be a proportion from 0 to 1 (CT.gov posts percentages: divide by 100)");
+        // The engine calls the number at risk nar_points. A value after the last KM point says nothing about the
+        // curve, and the engine would move it back to that point.
+        var key = Array.isArray(a.nar_points) && a.nar_points.length ? "nar_points" : "number_at_risk", nar = list(key);
+        nar.every(function (p) { return need(p.t, key + " t") && need(p.n, key + " n"); });
+        var last = Math.max.apply(null, km.map(function (p) { return p.t; }));
+        a.nar_points = nar.filter(function (p) { return p.t <= last; });
+        if (km.length && a.follow_up_max != null && a.follow_up_max < last) errs.push(who + "follow_up_max (" + a.follow_up_max + ") is before the last km_points time (" + last + "); give the longest follow-up, not the median");
+      });
+      return errs.length ? { error: "Not reconstructed: " + errs.join("; ") + "." } : { trial: t };
+    }
+
+    // What the reconstruction could not honour, in words.
+    function auditNotes(r, trial) {
+      var notes = [], name = {};
+      (r.arms || []).forEach(function (a) { name[a.arm_id] = a.label || a.arm_id; });
+      var c1 = r.audit && r.audit.checks && r.audit.checks.C1_total_events;
+      var miss = c1 ? c1.detail.filter(function (d) { return d.recon !== d.reg; }) : [];
+      if (miss.length) notes.push("Total events — " + miss.map(function (d) { return name[d.arm] + ": " + d.recon + " reconstructed, " + d.reg + " posted"; }).join("; ") + ".");
+      if (r.method === "qp" && trial.arms.some(function (a) { return a.nar_points.length; })) notes.push("The number at risk was not used: with total_events posted for every arm, the reconstruction uses the curve and the event counts.");
+      return notes;
+    }
+
     function run() {
       lastResult = null;
-      var trial = parseTrial();
-      var vb = $("verdict-box");
-      if (!trial || !trial.arms) { vb.innerHTML = '<p class="badge none">Invalid trial JSON — load an example to see the shape.</p>'; $("km").innerHTML = ""; return; }
+      var vb = $("verdict-box"), prepared = prepareTrial(parseTrial()), trial = prepared.trial;
+      // Clear every panel first: a refused trial must not leave the previous one's numbers on screen.
+      $("km").innerHTML = ""; $("surv-summary").innerHTML = ""; $("cif").innerHTML = ""; $("cif-panel").style.display = "none";
+      if (!trial) { vb.innerHTML = '<p class="badge none">' + esc(prepared.error) + "</p>"; return; }
       if (!window.RIPD) { vb.innerHTML = '<p class="badge none">Engine not loaded.</p>'; return; }
       // competing-risks mode is auto-detected from a per-arm `competing_events` count
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
@@ -156,7 +193,8 @@
       var verdict = refused
         ? '<div class="verdict bad"><strong>Refused / not exportable.</strong> ' + esc(r.verdict || "insufficient registry data") + ' — only ' + ((r.available || []).join(", ") || "summary") + " available; the engine fails closed rather than fabricate IPD.</div>"
         : '<div class="verdict ok"><strong>Pseudo-IPD reconstructed</strong> for ' + (r.arms ? r.arms.length : 0) + " arm(s)" + (r.envelope ? " (with bootstrap envelope)" : "") + ". Verify total events / median / HR against the registry record before use.</div>";
-      vb.innerHTML = head + verdict + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
+      var notes = refused ? [] : auditNotes(r, trial);
+      vb.innerHTML = head + verdict + (notes.length ? '<div class="assum">' + notes.map(esc).join("<br>") + "</div>" : "") + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
 
       var kmHost = $("km");
       if (r.arms && r.arms.length && r.exportable) {
