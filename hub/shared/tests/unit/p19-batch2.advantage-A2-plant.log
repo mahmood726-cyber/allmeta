@@ -1,0 +1,30 @@
+✔ advantage A1: additivity-test and additive-Q p-values do not underflow to 0 (R returns 0) (40.2381ms)
+✖ advantage A2: degenerate requests get a specific message instead of a silent 0/NaN or a silent match (112.4212ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5723.7228
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\p19-batch2.test.mjs:173:1
+✖ advantage A2: degenerate requests get a specific message instead of a silent 0/NaN or a silent match (112.4212ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19par2app1/hub/shared/tests/unit/p19-batch2.test.mjs:178:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /has no active component/,
+    operator: 'throws',
+    diff: 'simple'
+  }

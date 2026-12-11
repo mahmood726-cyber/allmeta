@@ -1,0 +1,1592 @@
+{
+  "version": "4.1.4",
+  "group": "selected",
+  "cases": [
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 2.3660254062635424,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": 1.8090202442206631
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2
+      },
+      "set": "selected",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "hi": 3
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 0
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": -1
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 3
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 50
+      },
+      "set": "selected",
+      "expected": {
+        "point": 99.497474487207242,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.1795804652672701,
+        "lower": 1.7493989644496273,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.1795804652672692,
+        "lower": "NA",
+        "upper": 1.4812919751927285
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.1795804652672701,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.1795804652672692,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.1795804652672701,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.1795804652672701,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 50,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 13.623067511357762,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 2.3660254062635424,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": 1.8090202442206631
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 50,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 99.497474487207242,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.6064060675023937,
+        "lower": 1.9785418418329672,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.6064060675023932,
+        "lower": "NA",
+        "upper": 1.6088639341907167
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.6064060675023937,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.6064060675023932,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.6064060675023937,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 2.6064060675023937,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 50,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "point": 20.747476937909632,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0,
+        "rare": false
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 2.3660254062635424,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": 1.8090202442206631
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 50,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "point": 99.497474487207242,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0,
+        "rare": true
+      },
+      "set": "selected",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 2.3660254062635424,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": 1.8090202442206631
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2
+      },
+      "set": "joint",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "hi": 3
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 0
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": -1
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2,
+        "lo": 3
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 50
+      },
+      "set": "joint",
+      "expected": {
+        "point": 99.497474487207242,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.1795804652672701,
+        "lower": 1.7493989644496273,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.1795804652672692,
+        "lower": "NA",
+        "upper": 1.4812919751927285
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.1795804652672701,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.1795804652672692,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.1795804652672701,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.1795804652672701,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 50,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 13.623067511357762,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 2.3660254062635424,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": 1.8090202442206631
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 50,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 99.497474487207242,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "OR",
+      "args": {
+        "est": 0,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.6064060675023937,
+        "lower": 1.9785418418329672,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.6064060675023932,
+        "lower": "NA",
+        "upper": 1.6088639341907167
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.6064060675023937,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.6064060675023932,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.6064060675023937,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 2.6064060675023937,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 50,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "point": 20.747476937909632,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0,
+        "rare": false
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 1.5,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 2.3660254062635424,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "hi": 0.80000000000000004,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": 1.8090202442206631
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 1,
+        "lo": 0.80000000000000004,
+        "hi": 1.2,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "hi": 3,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "lo": 0.20000000000000001,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0.80000000000000004,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 0,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": -1,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 3.4142140468882167,
+        "lower": 1,
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 2,
+        "lo": 3,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0.5,
+        "hi": 0.40000000000000002,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "error": "Point estimate should be inside confidence interval"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 50,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "point": 99.497474487207242,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "HR",
+      "args": {
+        "est": 0,
+        "rare": true
+      },
+      "set": "joint",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    }
+  ]
+}

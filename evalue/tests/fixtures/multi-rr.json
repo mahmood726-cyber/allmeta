@@ -1,0 +1,110 @@
+{
+  "version": "4.1.4",
+  "group": "rr",
+  "cases": [
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.01
+      },
+      "set": "combined",
+      "expected": {
+        "point": 8.7528835227998023,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0.5
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.8321705229757985,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 1
+      },
+      "set": "combined",
+      "expected": {
+        "point": 0.99999999900000003,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 1.0001
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.005790540478487,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 2
+      },
+      "set": "combined",
+      "expected": {
+        "point": 1.8321705229757985,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 50
+      },
+      "set": "combined",
+      "expected": {
+        "point": 6.8285593241417741,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 1000
+      },
+      "set": "combined",
+      "expected": {
+        "point": 19.486821870228734,
+        "lower": "NA",
+        "upper": "NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": 0
+      },
+      "set": "combined",
+      "expected": {
+        "error": "f.upper = f(upper) is NA"
+      }
+    },
+    {
+      "measure": "RR",
+      "args": {
+        "est": -1
+      },
+      "set": "combined",
+      "expected": {
+        "error": "Estimate cannot be negative"
+      }
+    }
+  ]
+}

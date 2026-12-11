@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "exports": ["Wan.std", "Luo.mean", "BLUE_c", "BLUE_s"],
+  "nonfinite": {
+    "error": false,
+    "finite": false
+  }
+}
