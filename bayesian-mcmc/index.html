@@ -283,14 +283,16 @@
     async function run() {
       const parsed = parse(document.getElementById("src").value);
       const rows = parsed.rows;
-      const iter = parseInt(document.getElementById("iter").value, 10);
-      const burn = parseInt(document.getElementById("burn").value, 10);
+      // Number, not parseInt: parseInt("2e4") is 2, and a blank box gave NaN draws.
+      const whole = (id) => { const t = String(document.getElementById(id).value == null ? "" : document.getElementById(id).value).trim(); return t === "" ? NaN : Number(t); };
+      const iter = whole("iter");
+      const burn = whole("burn");
       // [B6] N6: a blank, zero, negative or non-finite scale gave the half-normal a NaN or
       // degenerate density, so no tau proposal was ever accepted and tau stayed at its start
       // value (CrI [0.100, 0.100]). Such a scale is refused, never sampled.
       const tauRaw = String(document.getElementById("tau-prior").value == null ? "" : document.getElementById("tau-prior").value).trim();
       const tauPrior = Number(tauRaw);
-      const chainsN = parseInt(document.getElementById("chains").value, 10);
+      const chainsN = whole("chains");
       const status = document.getElementById("status");
       const refuse = (msg) => {
         status.textContent = msg;
@@ -303,6 +305,11 @@
       };
       if (parsed.errors.length) {
         refuse("Refused, nothing analysed: " + parsed.errors.map(e => `line ${e.line}: ${e.reason}`).join("; ") + ".");
+        return;
+      }
+      const badCount = [["iterations", iter, 1], ["burn-in", burn, 0], ["chains", chainsN, 1]].filter(x => !(Number.isInteger(x[1]) && x[1] >= x[2]));
+      if (badCount.length) {
+        refuse("Refused, nothing analysed: " + badCount.map(x => `${x[0]} must be a whole number of at least ${x[2]}`).join("; ") + ".");
         return;
       }
       if (!tauRaw || !Number.isFinite(tauPrior) || !(tauPrior > 0)) {
