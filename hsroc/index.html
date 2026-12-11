@@ -430,7 +430,7 @@
       return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     }
 
-    function drawSROC(studies, p, fit, title) {
+    function drawSROC(studies, p, fit, title, ccAll) {
       var W=600, H=500, padL=60, padR=20, padT=30, padB=55;
       var plotW = W-padL-padR, plotH = H-padT-padB;
       var parts = [];
@@ -466,7 +466,8 @@
       var totalNs = studies.map(function (s) { return s.tp + s.fp + s.fn + s.tn; });
       var maxN = Math.max.apply(null, totalNs);
       for (var si = 0; si < studies.length; si++) {
-        var s = studies[si];
+        var s = modelCells(studies[si], ccAll); // the same correction as the table and the model
+        s.label = studies[si].label;
         var r = 3 + (totalNs[si]/maxN) * 7;
         parts.push('<circle cx="' + X(s.fpr) + '" cy="' + Y(s.se) + '" r="' + r + '" fill="#2c5e8a" fill-opacity="0.8"><title>' + escXml(s.label) + ': Se=' + fmtPct(s.se) + ', Sp=' + fmtPct(s.sp) + '</title></circle>');
       }
@@ -632,7 +633,7 @@
         '</div>';
 
       // SROC plot
-      srocHost.innerHTML = drawSROC(studies, p, fit, state.title);
+      srocHost.innerHTML = drawSROC(studies, p, fit, state.title, ccAll);
 
       // Persist to localStorage
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
