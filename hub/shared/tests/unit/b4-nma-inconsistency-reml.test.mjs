@@ -18,6 +18,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { harness } from '../../../../nma-inconsistency/tests/numerics-harness.mjs';
 
 const root = new URL('../../../../', import.meta.url);
@@ -142,4 +143,34 @@ test('(4) the model menu offers REML and ML; the exported R script estimates the
   assert.match(script, /rma\.mv\(y, bldiag\(blocks\)/);
   assert.match(script, /1e-6 relative/);
   assert.match(P.methodsText({ base }), /restricted maximum-likelihood \(REML\) τ²/);
+});
+
+// (5) The validation panel's live R check (validate/live.js) rebuilds the analysis in R. Before this fix it had
+// no REML/ML branch: tau stayed 0, netmeta ran with tau.preset = 0, and every random-effects quantity of a
+// REML/ML analysis was reported as an R mismatch. It now certifies the page's tau2 by metafor's likelihood (as
+// the exported script's check_lik) and refits at that tau2; otherwise it falls back to metafor's tau2.
+function liveScript(state) {
+  const { c } = harness();
+  const adapter = { contract: { configurations: 0, checks: 0, rule: '' } };
+  const el = () => ({ append() {}, textContent: '' });
+  Object.assign(c, { AlmIncoValidationAdapter: adapter, AlmValidate: { mount: () => ({}) } });
+  c.document.createElement = el;
+  const get = c.document.getElementById;
+  c.document.getElementById = id => get(id) || el();
+  vm.runInContext(readFileSync(new URL('nma-inconsistency/validate/live.js', root), 'utf8'), c);
+  return adapter.live.buildScript(state);
+}
+test('(5) the live R check estimates REML/ML tau2 with metafor and refits at the certified page tau2', () => {
+  const R = cases.find(c => !c.multi && c.method === 'REML' && c.tau2 > 1e-3 * unit2(ref.networks[c.name]));
+  const rows = ref.networks[R.name], { c, r } = load(rows, 'REML');
+  const s = liveScript({ rows: c.parse(csv(rows)), state: r });
+  assert.match(s, /lik_fit <- function\(d, method, tau2 = NA\)/, 'metafor likelihood fit embedded');
+  assert.match(s, /rma\.mv\(y, bldiag\(blocks\)/);
+  assert.ok(s.includes(`app_tau2 <- ${r.tau2.toPrecision(17)}`), 'the page tau2 is passed at full precision');
+  assert.match(s, /lf <- lik_fit\(d, model\); la <- lik_fit\(d, model, app_tau2\)/);
+  assert.match(s, /tau <- sqrt\(if \(isTRUE\(ok\)\) app_tau2 else lf\$tau2\)/);
+  assert.ok(s.indexOf('lik_fit(d, model)') < s.indexOf('m <- netmeta('), 'tau is set before netmeta uses it as tau.preset');
+  // FE / DL / PM scripts are unchanged by the REML/ML branch apart from the guarded block.
+  const fe = load(rows, 'DL');
+  assert.match(liveScript({ rows: fe.c.parse(csv(rows)), state: fe.r }), /if\(model %in% c\('REML','ML'\)\)/);
 });
