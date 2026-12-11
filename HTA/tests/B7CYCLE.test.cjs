@@ -76,3 +76,28 @@ test('a self-reference that every strategy overrides is not flagged; one left in
   p.strategies.other.parameter_overrides = {c_alive: 'c_alive + 1'};
   assert.equal(e005(p), 1, 'a cycle in the override expressions');
 });
+// CI on 29ec7801: the demo model ("Load demo model") failed validation. Its Drug A strategy overrides
+// p_progression_drugA with "p_progression_drugA": the engine has the numeric base value in context before it
+// resolves overrides and keeps a self-referential override that already has a value, so it reads 0.15. Only
+// cycle members with no value in context at that step are unresolved (MarkovEngine.evaluateExpressionMap).
+test('the demo model validates without E005', () => {
+  const {HTAApp, HTAValidator} = harness();
+  const r = new HTAValidator()._validateProjectObject(HTAApp.prototype.createDemoProject.call({}));
+  assert.equal(r.errors.filter(x => x.code === 'E005').length, 0, JSON.stringify(r.errors));
+});
+test('an override cycle is an error only for members with no value when overrides resolve', () => {
+  const {HTAValidator, MarkovEngine} = harness();
+  const e005 = p => new HTAValidator()._validateProjectObject(p).errors.filter(x => x.code === 'E005');
+  const p = JSON.parse(JSON.stringify(base));
+  const comp = Object.keys(p.strategies).find(k => p.strategies[k].is_comparator) || Object.keys(p.strategies)[0];
+  const c0 = p.parameters.c_alive.value;
+  assert.equal(typeof c0, 'number');
+  p.strategies[comp].parameter_overrides = {c_alive: 'c_alive'};             // reads the numeric base value
+  assert.equal(e005(p).length, 0, JSON.stringify(e005(p)));
+  const ctx = new MarkovEngine().buildContext({c_alive: c0}, {c_alive: 'c_alive'}, {cycle_length: 1}, 0);
+  assert.equal(ctx.c_alive, c0);
+  p.strategies[comp].parameter_overrides = {c_alive: 'c_q + 1', c_q: 'c_alive * 2'};   // c_q has no value: unresolved
+  const e = e005(p);
+  assert.equal(e.length, 1, JSON.stringify(e));
+  assert.match(e[0].path, /c_q/);
+});
