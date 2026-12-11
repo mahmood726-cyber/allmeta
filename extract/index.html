@@ -225,12 +225,17 @@
     };
     // measure keyword, point, then a 95% CI with lo<sep>hi. The point and CI must be
     // adjacent (within the same clause) so we don't pair a measure with a far-away CI.
+    // A number as journals print it: optional sign (hyphen-minus, U+2212 minus, or U+2013 en dash
+    // used as minus) directly before a digit, and "." or the Lancet middle dot "·" as decimal point.
+    // A dash between two numbers is still taken as the range separator (that separator is required).
+    var EFF_NUM = "([-\\u2212\\u2013]?\\d+(?:[.\\u00B7]\\d+)?)";
+    function effNum(s) { return num(String(s).replace(/\u00B7/g, ".").replace(/^[\u2212\u2013]/, "-")); }
     var EFFECT_RE = new RegExp(
       "(hazard ratio|relative risk|risk ratio|rate ratio|incidence rate ratio|odds ratio|standardi[sz]ed mean difference|mean difference|\\bHR\\b|\\bRR\\b|\\bOR\\b|\\bIRR\\b|\\bMD\\b|\\bSMD\\b)" +
       "[\\s,:=]*(?:of\\s+|was\\s+|=\\s*|,\\s*)?" +
-      "(-?\\d+(?:\\.\\d+)?)" +                                  // point estimate
+      EFF_NUM +                                                // point estimate
       "\\s*[;,(\\[]?\\s*(?:\\d+(?:\\.\\d+)?%\\s*)?(?:CI|confidence interval)s?[\\s:,=]*\\(?\\s*" +
-      "(-?\\d+(?:\\.\\d+)?)\\s*(?:to|[-–—]|,)\\s*(-?\\d+(?:\\.\\d+)?)",
+      EFF_NUM + "\\s*(?:to|[-–—]|,)\\s*" + EFF_NUM,
       "gi");
     function extractEffects(text) {
       var out = [], m;
@@ -238,7 +243,7 @@
       while ((m = EFFECT_RE.exec(text)) !== null) {
         var key = m[1].toLowerCase().replace(/\s+/g, " ");
         var measure = MEASURE_CANON[key]; if (!measure) continue;
-        var point = num(m[2]), lo = num(m[3]), hi = num(m[4]);
+        var point = effNum(m[2]), lo = effNum(m[3]), hi = effNum(m[4]);
         if (point == null || lo == null || hi == null) continue;
         if (hi < lo) { var t = lo; lo = hi; hi = t; }
         // sanity: point should sit within (or very near) its CI
