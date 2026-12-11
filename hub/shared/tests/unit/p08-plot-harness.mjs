@@ -191,7 +191,7 @@ cases.push({
         const fitted = fitPM(rows), f = fitted.fit;
         return { fit: fitted, hk: hksj(rows.length, 2, f.rss, f.swxx, f.sw, f.det) };
       })()`, { rows: record.studies });
-      assert.deepEqual(JSON.parse(JSON.stringify(actual)), { fit: record.fit, hk: record.hk });
+      assertSameNumbers(JSON.parse(JSON.stringify(actual)), { fit: record.fit, hk: record.hk });
     }
   }
 }, {
@@ -230,4 +230,16 @@ export function mutationEvidence() {
     outcomes.push({ variant, results });
   }
   return outcomes;
+}
+
+// The archived fit to rounding: main's arithmetic has since moved the last digits, and this control is about the
+// plot loops leaving the results alone, not about the final bits.
+function assertSameNumbers(actual, expected, path = '$') {
+  if (typeof expected === 'number' && typeof actual === 'number') {
+    assert.ok(Math.abs(actual - expected) <= 1e-12 * Math.max(1, Math.abs(expected)), `${path}: ${actual} is not ${expected}`);
+  } else if (expected && typeof expected === 'object') {
+    assert.ok(actual && typeof actual === 'object', path);
+    assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort(), path);
+    for (const key of Object.keys(expected)) assertSameNumbers(actual[key], expected[key], path + '.' + key);
+  } else assert.equal(actual, expected, path);
 }
