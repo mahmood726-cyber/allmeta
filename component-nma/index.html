@@ -62,7 +62,7 @@
   <header>
     <h1>Component NMA</h1>
     <p>Additive model for multi-component interventions (Welton et al., Am J Epidemiol 2009). Each intervention is a set of components (e.g., "drug + exercise + education"). The random-effects model (default; a common-effect model can be selected) uses a generalized DerSimonian–Laird estimator or a preset τ, with normal confidence intervals (95% by default). It estimates one effect per component; any combination's effect is the sum of its components.</p>
-    <p style="margin-top:.5rem;padding:.5rem .7rem;border-left:3px solid #b8860b;background:rgba(184,134,11,.08);font-size:.9rem"><strong>Multi-arm correction off.</strong> Contrast rows are treated as independent, so a multi-arm trial entered as several rows double-counts its shared comparator (no τ²/2 off-diagonal). The bus importer refuses multi-arm trials; pasted rows must be independent two-arm contrasts. For multi-arm trials with the correct correlation, use <a href="../nma-pro-v2/">NMA Pro</a>.</p>
+    <p style="margin-top:.5rem;padding:.5rem .7rem;border-left:3px solid #b8860b;background:rgba(184,134,11,.08);font-size:.9rem"><strong>Multi-arm correction off.</strong> Contrast rows are treated as independent, so a multi-arm trial entered as several rows double-counts its shared comparator (no τ²/2 off-diagonal). The bus importer refuses multi-arm trials; pasted rows must be independent two-arm contrasts. For multi-arm trials with the correct correlation, use the <a href="#cma-panel">Multi-arm studies</a> panel below (study-labelled contrasts, as netmeta) or <a href="../nma-pro-v2/">NMA Pro</a>.</p>
   </header>
   <main>
     <section class="panel">
@@ -137,6 +137,45 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       <h2 style="margin-top:0.6rem">Forest</h2>
       <svg id="forest" viewBox="0 0 600 360" role="img" aria-label="Forest plot of component and intervention effects"></svg>
       <div class="note"><strong>Assumption:</strong> component effects are additive on the outcome scale you used. If interactions between components matter (synergy / antagonism), add interaction terms (e.g., include <code>drug&amp;exercise</code> as a separate component) or use a full interaction model.</div>
+    </section>
+
+    <section id="cma-panel" class="panel" aria-labelledby="cma-title" style="grid-column:1/-1">
+      <h2 id="cma-title">Multi-arm studies (study-labelled contrasts)</h2>
+      <p id="cma-note" class="hint">Optional; the main panel above is unchanged. Give every contrast a study label, as <code>netmeta::discomb</code> / <code>netcomb</code> take it. A study with k arms needs all k(k&minus;1)/2 contrasts; its contrasts get netmeta&rsquo;s multi-arm reduced weights, so the shared arms are not double-counted, and &tau;&sup2; uses the multi-arm generalized DerSimonian&ndash;Laird moment of netmeta. Inconsistent multi-arm effects (beyond 0.001) or negative implied arm variances are refused, as <code>netmeta()</code> refuses them. Model, confidence level and preset &tau; are taken from the controls above. The first line must be the header <code>study | treat1 | treat2 | TE | seTE</code>; without it, rows are read as on the main panel (<code>treatment 1 | treatment 2 | effect | SE</code>, each row its own study) with a warning.</p>
+      <label for="cma-src">Contrasts &mdash; <code>study | treatment 1 | treatment 2 | effect | SE</code></label>
+      <textarea id="cma-src" aria-describedby="cma-note">study | treat1 | treat2 | TE | seTE
+Abel 2001 | drug | placebo | -0.32 | 0.212
+Abel 2001 | drug+exercise | placebo | -0.50 | 0.224
+Abel 2001 | drug+exercise | drug | -0.18 | 0.235
+Baker 2004 | exercise | placebo | 0.10 | 0.187
+Cruz 2008 | drug | placebo | -0.25 | 0.245
+Cruz 2008 | exercise | placebo | -0.22 | 0.255
+Cruz 2008 | drug+exercise | placebo | -0.47 | 0.265
+Cruz 2008 | exercise | drug | 0.03 | 0.255
+Cruz 2008 | drug+exercise | drug | -0.22 | 0.265
+Cruz 2008 | drug+exercise | exercise | -0.25 | 0.274
+Dahl 2010 | drug+education | drug | -0.12 | 0.212
+Evans 2012 | education | placebo | -0.08 | 0.235
+Evans 2012 | exercise+education | placebo | -0.31 | 0.235
+Evans 2012 | exercise+education | education | -0.23 | 0.245
+Ford 2015 | drug+exercise | exercise | -0.35 | 0.200
+Gray 2017 | drug+exercise+education | placebo | -0.95 | 0.219
+Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
+      <label for="cma-inactive">Inactive component (blank: none)</label>
+      <input id="cma-inactive" type="text" value="placebo" autocomplete="off">
+      <button type="button" id="cma-run" class="primary">Fit with multi-arm studies</button>
+      <button type="button" id="cma-csv" disabled>Download multi-arm CSV</button>
+      <p id="cma-status" role="status" aria-live="polite">Not calculated.</p>
+      <p style="font-size:0.8rem">R call: <code id="cma-rcall"></code></p>
+      <table aria-label="Multi-arm component effects">
+        <thead><tr><th scope="col">Component</th><th scope="col">Effect</th><th scope="col">SE</th><th scope="col" id="cma-comp-ci">95% CI</th><th scope="col">p</th></tr></thead>
+        <tbody id="cma-comp-body"></tbody>
+      </table>
+      <table aria-label="Multi-arm implied treatment effects versus the inactive component">
+        <thead><tr><th scope="col">Treatment</th><th scope="col">Effect</th><th scope="col">SE</th><th scope="col" id="cma-comb-ci">95% CI</th><th scope="col">p</th></tr></thead>
+        <tbody id="cma-comb-body"></tbody>
+      </table>
+      <p id="cma-summary" style="font-size:0.85rem"></p>
     </section>
   
       <div id="alm-flow-mount" aria-live="polite"></div>
@@ -760,6 +799,7 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>
+  <script src="cnma-multiarm.js"></script>
   <script src="../shared/toast.js" defer></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
