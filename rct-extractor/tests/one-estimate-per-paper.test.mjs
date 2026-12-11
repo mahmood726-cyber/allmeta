@@ -61,3 +61,64 @@ test('one paper sends one study to the bus, and re-sending replaces it', async (
     server.close();
   }
 });
+
+// Follow-up: the replace must follow the paper, not the label text.
+//  (a) label left blank: the default label names the estimate, so picking another row
+//      used to add a second study from the same paper;
+//  (b) a label left over from the previous paper used to overwrite that paper's study.
+test('blank label and a new paper: one study per paper, no other study overwritten', async () => {
+  const server = http.createServer(async (req, res) => {
+    const p = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+    try { res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); res.end(await readFile(p)); }
+    catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {});
+  try {
+    const page = await browser.newPage();
+    await page.route(/^http:\/\/(127\.0\.0\.1|localhost):(8000|11434)\//, r => r.abort());
+    await page.goto(`http://127.0.0.1:${server.address().port}/rct-extractor/`);
+    await page.evaluate(() => localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x',
+      studies: [{ label: 'Earlier trial', est: -0.1, se: 0.1 }] })));
+    await page.evaluate(() => { window.Toast = window.Toast || { show() {} }; });
+    const bus = () => page.evaluate(() => JSON.parse(localStorage.getItem('ma-studies-v1')).studies);
+    await page.check('#use-native');
+    await page.fill('#text', ABSTRACT);
+    await page.click('#btn-run');
+    await page.waitForFunction(() => (window.LAST_EXTRACTIONS || []).length >= 4, null, { timeout: 10000 });
+
+    // (a) blank label, send, pick another row, send again: still one study from this paper.
+    await page.click('#btn-send-workbench');
+    await page.locator('input[name="pool-pick"]').nth(2).check();
+    await page.click('#btn-send-workbench');
+    let b = await bus();
+    assert.equal(b.length, 2, 'one study for this paper: ' + JSON.stringify(b.map(s => s.label)));
+    assert.ok(Math.abs(b[1].est - Math.log(0.82)) < 1e-12);
+
+    // Name it, send: still one study, now under the typed label.
+    await page.fill('#study-label', 'Trial A');
+    await page.click('#btn-send-workbench');
+    b = await bus();
+    assert.deepEqual(b.map(s => s.label), ['Earlier trial', 'Trial A']);
+
+    // (b) a second paper: the old label must not carry over and overwrite Trial A.
+    await page.fill('#text', 'The primary outcome occurred in 300 and 320 patients (hazard ratio, 0.90; 95% CI, 0.80 to 1.01).');
+    await page.click('#btn-run');
+    await page.waitForFunction(() => (window.LAST_EXTRACTIONS || []).length === 1, null, { timeout: 10000 });
+    await page.click('#btn-send-workbench');
+    b = await bus();
+    assert.equal(b.length, 3, JSON.stringify(b.map(s => s.label)));
+    assert.equal(b[1].label, 'Trial A');
+    assert.ok(Math.abs(b[1].est - Math.log(0.82)) < 1e-12, 'Trial A keeps its own estimate');
+    assert.ok(Math.abs(b[2].est - Math.log(0.90)) < 1e-12);
+
+    // Typing a label already used by another paper asks first; declining changes nothing.
+    await page.fill('#study-label', 'Trial A');
+    page.once('dialog', d => d.dismiss());
+    await page.click('#btn-send-workbench');
+    assert.deepEqual(await bus(), b);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
