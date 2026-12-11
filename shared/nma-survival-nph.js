@@ -136,7 +136,14 @@
     intervalIds.forEach(function (iv) {
       var res = global.AlmNmaMultiarm.fit(perInterval[iv], { model: model, ref: globalRef, method: method });
       if (!res.ok) { warnings.push("interval " + iv + ": " + res.error); return; }
-      if (model === "re" && !(res.df > 0)) warnings.push("interval " + iv + ": heterogeneity not estimable without residual information");
+      if (model === "re" && !(res.df > 0)) {
+        // No residual df: the data carry no information on tau^2 (a REML/ML maximum here is a flat-likelihood
+        // artefact). netmeta and rma.mv give tau^2 = 0, i.e. the common-effect fit; do the same and say so.
+        res = global.AlmNmaMultiarm.fit(perInterval[iv], { model: "fe", ref: globalRef });
+        if (!res.ok) { warnings.push("interval " + iv + ": " + res.error); return; }
+        res.tau2 = 0;
+        warnings.push("interval " + iv + ": heterogeneity not estimable without residual information; τ² set to 0 (common-effect estimates), as netmeta");
+      }
       var poolThis = res.refTreat === globalRef;
       if (!poolThis) warnings.push("interval " + iv + ": reference " + globalRef + " absent (effects vs " + res.refTreat + "); not pooled");
       var eff = {};
