@@ -17,6 +17,8 @@ function page() {
   ctx.window = ctx; ctx.self = ctx;
   vm.createContext(ctx);
   for (const f of ["engine.js", "examples.js"]) vm.runInContext(read("shared/vendor/registry-ipd/" + f), ctx);
+  // The bootstrap only feeds the Tier B envelope; it is drawn after the pseudo-IPD and takes seconds.
+  vm.runInContext("RIPD = Object.assign({}, RIPD, { reconstruct: (f => (t, o) => f(t, Object.assign({}, o, { bootstrap: 2 })))(RIPD.reconstruct) })", ctx);
   vm.runInContext(read("registry-survival/index.html").match(/<script>([\s\S]*?)<\/script>/)[1], ctx);
   return { nodes, click: (id) => nodes[id].on.click(), text: (id) => node(id).innerHTML.replace(/<[^>]+>/g, " ") };
 }
@@ -38,11 +40,10 @@ test("Tier A example keeps the last KM anchor as its horizon", () => {
 });
 
 test("an arm whose curve reaches 0 does not shorten the horizon", () => {
-  // After S = 0 the area is 0, so RMST to the other arm's end is exact (survRM2 allows this too).
+  // Arm c ends at 6.30 with S = 0. After that the area is 0, so RMST to the other arm's end is exact (survRM2 allows this too).
   const p = page();
   const arm = (id, role, N, e, med) => ({ arm_id: id, role, N, total_events: e, follow_up_max: 10, median: { value: med } });
-  p.nodes["f-trial"].value = JSON.stringify({ nct_id: "Z", hr: { value: 0.1 }, arms: [arm("e", "experimental", 200, 60, 20), arm("c", "comparator", 200, 200, 1)] });
+  p.nodes["f-trial"].value = JSON.stringify({ nct_id: "Z39", hr: { value: 0.05 }, arms: [arm("e", "experimental", 60, 40, 20), arm("c", "comparator", 60, 60, 1)] });
   p.click("btn-run");
-  const tau = +p.text("surv-summary").match(/τ=([\d.]+)/)[1];
-  assert.ok(tau > 6, "tau " + tau);
+  assert.match(p.text("surv-summary"), /RMST\(τ=10\)/);
 });
