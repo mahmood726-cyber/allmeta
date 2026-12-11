@@ -166,6 +166,35 @@
     <table><caption class="note">Raw residual y &minus; &mu;, Pearson residual (divided by the marginal SD), standardized residual (divided by the SD of the residual) per outcome, and the per-study statistic X&sup2; = e&prime;Var(e)&minus;&sup1;e (2 df)</caption><thead><tr><th scope="col">Study</th><th scope="col">Outcome 1 raw</th><th scope="col">Outcome 1 Pearson</th><th scope="col">Outcome 1 standardized</th><th scope="col">Outcome 2 raw</th><th scope="col">Outcome 2 Pearson</th><th scope="col">Outcome 2 standardized</th><th scope="col">X&sup2;</th></tr></thead><tbody id="est-res-body"></tbody></table>
     <div class="toolbar"><button type="button" id="est-dl-r">Download R script (this panel)</button><button type="button" id="est-dl-json">Download these results (JSON)</button></div>
   </section>
+  <section id="alm-mr" class="panel" aria-labelledby="mr-title">
+    <h2 id="mr-title">Multivariate meta-regression (study-level moderators)</h2>
+    <p class="note" id="mr-note">Both outcomes regressed jointly on study-level moderators, with an unstructured between-study covariance of the residual effects: <code>mvmeta(cbind(y1, y2) ~ x1 + x2, S, method = "reml")</code> (also ML and fixed effects). Uses the studies above (same rows, outcomes and within-study covariances); moderators are matched to them by study label. Residual Q is evaluated at the fixed-effect fit with the same moderators, as mvmeta's <code>qtest</code>; Wald tests and <span class="mr-lv">95</span>% intervals are normal (z). The panel does not change any other result on the page.</p>
+    <label class="note" for="mr-data">Moderators: one row per study, <code>label, value[, value ...]</code>; an optional first row <code>label, name[, name ...]</code> names them; # starts a comment</label>
+    <textarea id="mr-data" spellcheck="false" aria-describedby="mr-note"># label, publication year
+label, pubyear
+Trial 1, 1983
+Trial 2, 1982
+Trial 3, 1979
+Trial 4, 1987
+Trial 5, 1988</textarea>
+    <div class="modes">
+      <label for="mr-method">Estimator</label><select id="mr-method"><option value="REML" selected>REML</option><option value="ML">ML</option><option value="FIXED">Fixed effects</option></select>
+      <label for="mr-level">Confidence level (%)</label><input type="number" id="mr-level" value="95" min="1" max="99.9" step="any" aria-describedby="mr-note">
+      <button type="button" id="mr-run" class="primary">Fit meta-regression</button>
+    </div>
+    <div class="toolbar" role="group" aria-label="Meta-regression examples"><button type="button" id="mr-ex-berkey">Example: Berkey 1998 on publication year</button><button type="button" id="mr-ex-hyp">Example: hypertension on isolated systolic hypertension</button></div>
+    <p id="mr-status" class="note" role="status" aria-live="polite"></p>
+    <p id="mr-warn" class="note" role="status" aria-live="polite"></p>
+    <h3>Coefficients</h3>
+    <table><caption class="note">Estimate, SE, Wald z, p and <span class="mr-lv">95</span>% confidence interval per outcome and term</caption><thead><tr><th scope="col">Outcome: term</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">z</th><th scope="col">p</th><th scope="col"><span class="mr-lv">95</span>% CI</th></tr></thead><tbody id="mr-coef-body"></tbody></table>
+    <h3>Residual between-study covariance</h3>
+    <table><caption class="note">Between-study variance (SD) per outcome, correlation and covariance after the moderators</caption><thead><tr><th scope="col">Estimator</th><th scope="col">Outcome 1 &tau;&sup2; (SD)</th><th scope="col">Outcome 2 &tau;&sup2; (SD)</th><th scope="col">Correlation</th><th scope="col">Covariance</th></tr></thead><tbody id="mr-psi-body"></tbody></table>
+    <h3>Tests</h3>
+    <table><caption class="note">Residual heterogeneity (chi-square) and Wald tests of the moderators</caption><thead><tr><th scope="col">Test</th><th scope="col">Result</th></tr></thead><tbody id="mr-tests-body"></tbody></table>
+    <h3>Fit statistics</h3>
+    <table><caption class="note">logLik, AIC and BIC on mvmeta's scale (BIC uses log(n &minus; p) for REML); the second column is the REML logLik on mixmeta/metafor's scale (+ &frac12; log|&Sigma;X&prime;X|)</caption><thead><tr><th scope="col">logLik (mvmeta)</th><th scope="col">logLik (mixmeta / metafor)</th><th scope="col">AIC</th><th scope="col">BIC</th><th scope="col">Parameters</th></tr></thead><tbody id="mr-fit-body"></tbody></table>
+    <div class="toolbar"><button type="button" id="mr-dl-r">Download R script (mvmeta)</button></div>
+  </section>
 </main>
 <footer>
   Multivariate meta-analysis via <code>shared/multivariate-ma.js</code>: y<sub>i</sub> ~ N(μ, S<sub>i</sub> + G), with known within-study covariance S<sub>i</sub> and an unstructured between-study covariance G estimated by REML (μ by GLS; G by Cholesky-parameterised Nelder-Mead, with the exact REML solution for two studies). Fitted as <code>mvmeta::mvmeta(Y~1, S, method="reml", bscov="unstr")</code> / <code>metafor::rma.mv(yi, V, mods=~outcome-1, random=~outcome|study, struct="UN", method="REML")</code>. What is tested: an independent validation (P18) compared this page with mvmeta 1.0.3 on 92 two-outcome configurations from 22 installed R datasets (iterative quantities within 1e-6 relative to max(1,|ref|); exact two-study solutions within 1e-9), with a metafor 5.2-1 <code>rma.mv</code> cross-check on Berkey&nbsp;1998; the in-repo browser test <code>multivariate-ma-parity.spec.mjs</code> checks dat.berkey1998 μ, SE and τ² to 5 decimal places and ρ and the REML log-likelihood to 4. The comparison/sensitivity panel is checked against a stored R reference (mvmeta, refined to a vanishing analytic gradient; metafor <code>rma</code> and <code>rma.mv</code>) on the same 92 configurations × 19 within-study correlations: 54,612 checks, protocol in <code>validate/README-plus.md</code>; re-run them in the validation panel above. Reference: Berkey et&nbsp;al. 1998, <em>Stat Med</em> 17:2537; Jackson, Riley &amp; White 2011.
@@ -355,6 +384,8 @@
 <script src="plus-ui.js"></script>
 <script src="inference-ui.js"></script>
 <script src="estimators-ui.js"></script>
+<script src="metareg.js"></script>
+<script src="metareg-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-contract.js"></script>
