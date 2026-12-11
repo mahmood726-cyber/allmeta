@@ -76,8 +76,10 @@
     for (let i = 0; i < k; i++) { const dx = x[i] - mx; sxx += w[i] * dx * dx; sxy += w[i] * dx * (y[i] - my); }
     if (!(sxx > 0)) return refusal('singular-design');
     const b1 = sxy / sxx, b0 = my - b1 * mx;
-    let rss = 0;
-    for (let i = 0; i < k; i++) { const e = y[i] - b0 - b1 * x[i]; rss += w[i] * e * e; }
+    let rss = 0, sse0 = 0;
+    for (let i = 0; i < k; i++) { const e = y[i] - b0 - b1 * x[i]; rss += w[i] * e * e; sse0 += w[i] * Math.max(1, y[i] * y[i]); }
+    // Residuals of 1e-12 or less (effects are of order 1) are rounding error, so t would be a ratio of rounding errors.
+    if (rss <= 1e-24 * sse0) return refusal('perfect-fit');
     const df = k - 2, s2 = rss / df, seB1 = Math.sqrt(s2 / sxx), seB0 = Math.sqrt(s2 * (1 / sw + mx * mx / sxx));
     if (!(seB1 > 0) || !Number.isFinite(seB1)) return refusal('perfect-fit');
     const t = b1 / seB1;
@@ -184,10 +186,13 @@
   }
   function attempt(fn, rows) { try { return fn(rows); } catch (e) { return refusal('numerical-failure: ' + e.message); } }
   // rows: the page's two-by-two analysis set ({e1, n1, e2, n2, te, se}).
-  function compute(rows) {
+  // allRows (optional): every input study. metabin(sm = "ASD") keeps double-zero and all-events studies by default, so
+  // when the analysis set leaves some out the arcsine test is also run on all of them (tests.ruckerAll).
+  function compute(rows, allRows) {
     if (!validRows(rows)) throw Error('Every study needs whole-number counts with 0 <= events <= group size and a positive SE.');
     const out = { k: rows.length, tests: {} };
     for (const [key, , fn] of TESTS) out.tests[key] = rows.length < MIN_K ? refusal('k-below-3') : attempt(fn, rows);
+    if (allRows && allRows.length > rows.length && validRows(allRows)) out.tests.ruckerAll = allRows.length < MIN_K ? refusal('k-below-3') : attempt(arcsine, allRows);
     return out;
   }
 

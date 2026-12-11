@@ -103,4 +103,55 @@ test('rounding noise is not ranked or fitted: values equal in exact arithmetic r
   const same = run('5,10,30,90\n4,12,9,36\n4,18,3,18');
   assert.strictEqual(same.pustejovsky.reason, 'singular-design');
   assert.strictEqual(same.rucker.reason, 'same-precision');
+  // the same odds ratio in every study: the fit is exact, and a t statistic would be a ratio of rounding errors
+  const exact = run([3, 5, 7, 11, 13, 17].map(q => `${3 * q},${10 * q},${5 * q},${10 * q}`).join('\n'));
+  const uneven = run([3, 5, 7, 11, 13, 17].map(q => `${3 * q},${10 * q},${12 * q},${30 * q}`).join('\n'));
+  for (const key of ['rucker', 'macaskill', 'deeks', 'pustejovsky']) {
+    assert.strictEqual(exact[key].reason, 'perfect-fit', 'exact ' + key);
+    assert.strictEqual(uneven[key].reason, 'perfect-fit', 'uneven ' + key);
+  }
+});
+
+// metabin(sm = "ASD") keeps double-zero and all-events studies by default, so R's arcsine test uses them.
+// R 4.6.0, meta 8.5-0: metabias(metabin(e1, n1, e2, n2, sm = "ASD"), method.bias = "Egger", k.min = 3)
+const DOUBLE_ZERO = '12,150,18,150\n8,90,14,90\n20,220,35,220\n5,60,10,60\n15,180,22,180\n3,40,9,40\n25,300,32,300\n0,500,0,500\n0,30,0,350\n20,20,20,20';
+const ASD_ALL = { statistic: -1.77088816142471, df: 8, p: 0.114530964085659, bias: -1.13185596773515, seBias: 0.639145933882439 };
+test('arcsine test on all input studies agrees with R, which keeps double-zero and all-events studies', () => {
+  const M = engine(), all = PAGE.parseBinary(DOUBLE_ZERO), kept = PAGE.binaryStudySet(all).rows;
+  const t = M.compute(kept, all).tests;
+  assert.ok(Math.abs(t.rucker.values.statistic - -3.25080255) < 1e-7, 'the 7-study test is unchanged');
+  for (const [q, rv] of Object.entries(ASD_ALL)) assert.ok(Math.abs(t.ruckerAll.values[q] - rv) < 1e-10, q + ' ' + t.ruckerAll.values[q]);
+  assert.strictEqual(M.compute(kept).tests.ruckerAll, undefined);
+  assert.strictEqual(M.compute(kept, kept).tests.ruckerAll, undefined);
+});
+
+test('the panel shows the arcsine test on all input studies when the study set leaves some out', () => {
+  const run = (text, format = 'binary') => {
+    const node = () => ({ dataset: {}, kids: [], textContent: '', append(x) { this.kids.push(x); }, replaceChildren() { this.kids = []; } });
+    const els = { 'mb-body': node(), 'mb-status': node(), format: { value: format, addEventListener() {} }, src: { value: text } };
+    const window = { AlmMetabiasBinary: engine(), __almPubBiasEngine: { parseBinary: PAGE.parseBinary, analysisSet: (b, t) => PAGE.binaryStudySet(PAGE.parseBinary(t)) } };
+    vm.runInNewContext(fs.readFileSync(path.join(app, 'metabias-binary-ui.js'), 'utf8'), { window, document: { getElementById: i => els[i], createElement: node } });
+    els['mb-body'].kids.status = els['mb-status'].textContent;
+    return els['mb-body'].kids;
+  };
+  const rows = run(DOUBLE_ZERO);
+  assert.strictEqual(rows.length, 6);
+  assert.match(rows[1].kids[0].textContent, /all 10 input studies/);
+  assert.strictEqual(rows[1].kids[1].textContent, 't(8) = -1.7709');
+  assert.strictEqual(rows[1].kids[2].textContent, '0.1145');
+  assert.strictEqual(run(DOUBLE_ZERO.split('\n').slice(0, 7).join('\n')).length, 5);
+  // wording: verdict column, the k < 10 caution, and the other input format
+  assert.deepStrictEqual(rows.slice(0, 2).map(r => r.kids[4].textContent), ['p < 0.05', 'p ≥ 0.05']);
+  assert.match(rows.status, /^k = 7 \(3 of 10 input studies excluded.*Fewer than 10 studies/);
+  const k9 = Array.from({ length: 9 }, (_, i) => `${i + 2},${40 + 7 * i},${i * 2 + 3},${45 + 5 * i}`);
+  assert.match(run(k9.join('\n')).status, /^k = 9\. Fewer than 10 studies/);
+  assert.strictEqual(run(k9.concat('9,80,12,90').join('\n')).status, 'k = 10.');
+  assert.strictEqual(run(DOUBLE_ZERO, 'te-se').length, 0);
+});
+
+test('Kendall S and its tie-corrected SE agree with meta:::kentau when both variables have ties', () => {
+  // R 4.6.0, meta 8.5-0: meta:::kentau(c(1,1,2,3,3,3,5), c(2,1,1,3,4,4,2))
+  const r = engine().kentau([1, 1, 2, 3, 3, 3, 5], [2, 1, 1, 3, 4, 4, 2]);
+  assert.strictEqual(r.ks, 7);
+  assert.ok(Math.abs(r.seKs - 6.10230245383619) < 1e-12);
 });

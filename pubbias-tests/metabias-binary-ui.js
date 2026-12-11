@@ -23,14 +23,16 @@
     if (!body || !M) return;
     body.replaceChildren(); window._almLastMetabiasBinary = null;
     if (el('format').value !== 'binary') { status.textContent = 'These tests need two-by-two input (events and group sizes); choose that input format above.'; return; }
-    let set;
-    try { set = window.__almPubBiasEngine.analysisSet(true, el('src').value); }
+    let set, all;
+    try { set = window.__almPubBiasEngine.analysisSet(true, el('src').value); all = window.__almPubBiasEngine.parseBinary(el('src').value); }
     catch (e) { status.textContent = 'Not run: ' + e.message; return; }
-    const res = M.compute(set.rows);
+    const res = M.compute(set.rows, all);
     window._almLastMetabiasBinary = res;
     status.textContent = 'k = ' + res.k + (set.excluded.length ? ' (' + set.excluded.length + ' of ' + set.kInput + ' input studies excluded, as in the main table)' : '')
       + (res.k < 10 ? '. Fewer than 10 studies: meta::metabias does not run these tests by default (k.min = 10); read them as illustrative.' : '.');
-    for (const { key, label } of M.TESTS) {
+    const shown = M.TESTS.slice();
+    if (res.tests.ruckerAll) shown.splice(1, 0, { key: 'ruckerAll', label: 'Rücker arcsine, all ' + all.length + ' input studies (as R: metabin(sm = "ASD") keeps the excluded ones)' });
+    for (const { key, label } of shown) {
       const r = res.tests[key], tr = document.createElement('tr'), th = document.createElement('th');
       th.scope = 'row'; th.textContent = label; tr.append(th);
       if (r.status !== 'ok') { const td = cell(tr, 'Refused: ' + (REASONS[r.reason] || r.reason)); td.colSpan = 4; td.dataset.mbRefusal = key; body.append(tr); continue; }
