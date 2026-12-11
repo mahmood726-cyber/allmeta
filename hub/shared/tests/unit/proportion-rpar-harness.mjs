@@ -19,7 +19,7 @@ export function replaceOnce(source, before, after) {
 // There is no copied transform, pooling, CI, PI or binomial-limit implementation.
 export function loadEngine({ page = code => code, core = code => code } = {}) {
   const elements = new Map();
-  for (const id of ['src', 'trans', 'tau-est', 'btn-run', 'k-warn', 'res-body', 'forest', 'het']) {
+  for (const id of ['src', 'trans', 'tau-est', 'btn-run', 'k-warn', 'res-body', 'forest', 'het', 'share-data-note']) {
     elements.set(id, {value: '', innerHTML: '', textContent: '', style: {},
       addEventListener() {}, setAttribute() {}});
   }

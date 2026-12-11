@@ -492,10 +492,10 @@
       // URL state
       var urlState = window.alm && window.alm.urlState;
       // Intentional write suppression must leave the URL and sharing notice alone.
-      if (!(options && options.suppressURL) && urlState && !urlState.isSuspended()) {
+      if (!(options && options.suppressURL) && urlState && !(urlState.isSuspended && urlState.isSuspended())) {
         var shared = urlState.write({ src: text, trans: trans, tau: tauEst });
-        var shareNote = document.getElementById('share-data-note');
-        if (!shared) {
+        var shareNote = document.getElementById('share-data-note') || {};
+        if (shared === false) {
           urlState.clear();
           shareNote.textContent = 'This analysis is too large for the URL. The previous share link has been cleared. To share it, copy the study data and settings.';
         } else {
