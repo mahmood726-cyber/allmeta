@@ -111,8 +111,9 @@ test('typical studies (n < 4e4) keep the finite-difference step of 1e-3: corpus 
 
 // index.html parseTable, executed as the page has it.
 const parseTable = (() => {
-  const src = html.match(/function parseTable\(text\) \{[\s\S]*?\n    \}\n/)[0];
-  const ctx = vm.createContext({}); vm.runInContext(src, ctx); return ctx.parseTable;
+  const src = html.match(/function parseTable\(text\) \{[\s\S]*?\r?\n    \}\r?\n/)[0];
+  const csv = html.match(/function csvRecords\(text\) \{[\s\S]*?\r?\n    \}\r?\n/);   // parseTable calls it once #755 is in
+  const ctx = vm.createContext({}); vm.runInContext((csv ? csv[0] : '') + src, ctx); return ctx.parseTable;
 })();
 const readAs = (f, t) => { try { return JSON.stringify(f(t)); } catch (e) { return 'Error: ' + e.message; } };
 test('the panel reads the input exactly as the main table does (blank lines, CRLF, signs, labels, row numbers)', () => {
