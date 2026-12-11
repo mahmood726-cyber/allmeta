@@ -68,5 +68,27 @@ eq(RC.overallRoB2({ D1: "low", D2: "low", D3: "low", D4: "low", D5: "low" }), "l
 eq(RC.overallRoB2({ D1: "low", D2: "high", D3: "low", D4: "low", D5: "low" }), "high", "any high -> high");
 eq(RC.overallRoB2({ D1: "low", D2: "some", D3: "low", D4: "low", D5: "low" }), "some", "any some -> some");
 
+// --- RoB 2 D1 judge vs the RoB 2 full guidance (2019) Tables 3 and 4 -------
+// Every answer combination against an implementation written from the tables:
+//   1.2 N/PN -> High; 1.2 NI -> (1.3 Y/PY ? High : Some);
+//   1.2 Y/PY -> (1.3 Y/PY or 1.1 N/PN ? Some : Low).
+{
+  const yy = v => v === "Y" || v === "PY", nn = v => v === "N" || v === "PN";
+  const want = a => nn(a["1.2"]) ? "high" : a["1.2"] === "NI" ? (yy(a["1.3"]) ? "high" : "some")
+    : (yy(a["1.3"]) || nn(a["1.1"])) ? "some" : "low";
+  const D1 = RC.ROB2_DOMAINS.filter(d => d.id === "D1")[0];
+  const V = ["Y", "PY", "PN", "N", "NI"];
+  let bad = [];
+  for (const a1 of V) for (const a2 of V) for (const a3 of V) {
+    const a = { "1.1": a1, "1.2": a2, "1.3": a3 };
+    if (D1.judge(a) !== want(a)) bad.push(JSON.stringify(a) + " got " + D1.judge(a) + " want " + want(a));
+  }
+  eq(bad.length, 0, "D1 judge matches guidance Table 4 for all 125 answer combinations" + (bad.length ? ": " + bad.slice(0, 4).join("; ") : ""));
+  // Concealed allocation, sequence method not reported, no baseline table: Table 4 row 1 -> Low.
+  const r = RC.suggestRoB2("Participants were randomised. Allocation was concealed using sequentially numbered, opaque, sealed envelopes.");
+  eq(JSON.stringify(r.answers.D1), JSON.stringify({ "1.1": "NI", "1.2": "PY", "1.3": "NI" }), "concealed, method unreported -> 1.1 NI, 1.2 PY, 1.3 NI");
+  eq(r.verdicts.D1, "low", "concealed allocation, method unreported -> D1 low (Table 4)");
+}
+
 console.log("\n" + (fails ? fails + " FAILURES" : "ALL PASS"));
 process.exit(fails ? 1 : 0);
