@@ -66,7 +66,7 @@
   <main id="main">
     <section class="panel">
       <h2>Input</h2>
-      <label style="display:block; font-size:0.85rem; margin-bottom:0.4rem">Contrasts — <code>treatmentA, treatmentB, effect, SE, design(optional)</code></label>
+      <label style="display:block; font-size:0.85rem; margin-bottom:0.4rem">Contrasts — <code>treatmentA, treatmentB, effect, SE, design(optional)</code>. Two-arm trials only: give the rows of a multi-arm trial the same design label, so that the page can tell</label>
       <textarea id="src" aria-label="Contrasts — treatment1, treatment2, effect, SE, design (one per line)">A, B, -0.30, 0.10, AB
 A, B, -0.32, 0.08, AB
 A, C, -0.20, 0.12, AC
@@ -127,15 +127,20 @@ C, D, -0.35, 0.14, CD</textarea>
         const key = JSON.stringify([parts[0], parts[1]].sort());
         if (!first[key]) first[key] = [parts[0], parts[1]];
         const [a, b] = first[key];
-        rows.push({ A: a, B: b, te: parts[0] === a ? te : -te, se, design: parts[4] || `${a}${b}`, pair: key });
+        rows.push({ A: a, B: b, te: parts[0] === a ? te : -te, se, design: parts[4] || `${a}${b}`, typed: !!parts[4], pair: key });
       }
       // One parameter per design cannot describe a multi-arm design (it has one effect per comparison).
       const pairOf = {};
       for (const r of rows) {
+        if (!r.typed) continue;
         if (pairOf[r.design] && pairOf[r.design] !== r.pair)
           return { error: `Design "${r.design}" holds more than one comparison (a multi-arm trial). This test needs two-arm designs: it would give a wrong Q, df and p. Use NMA Inconsistency or NMA Pro for networks with multi-arm trials.` };
         pairOf[r.design] = r.pair;
       }
+      // All two-arm trials of one comparison are one design, whatever they are labelled: "AB" and "BA", or study names, as
+      // separate designs would turn heterogeneity into inconsistency.
+      const labels = {};
+      for (const r of rows) r.design = labels[r.pair] || (labels[r.pair] = r.design);
       return { rows };
     }
 
