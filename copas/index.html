@@ -253,7 +253,7 @@
         <div id="par-export-mount"></div>
       </div>
     </section>
-    <section class="panel" id="orb-panel" aria-labelledby="orb-h">
+    <section class="panel" id="orb-panel" data-alm-noautosave aria-labelledby="orb-h">
       <h2 id="orb-h">Bound for outcome reporting bias (<code>metasens::orbbound</code>)</h2>
       <p style="font-size:0.8rem;color:var(--muted);margin:0.4rem 0">Copas &amp; Jackson (2004): the largest bias that <code>k.suspect</code> unreported studies could cause, and the common-effect and random-effects estimates shifted by it (their SEs unchanged). Uses the studies above, the &#964;&sup2; method and the CI level set there. Blank uses metasens&#8217;s default. Separate from the selection-model fit; nothing above changes.</p>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.4rem 0.6rem;margin:0.5rem 0">
@@ -1405,7 +1405,8 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'copas' });
+      // Default fields minus opt-in panels marked data-alm-noautosave: the saved draft stays what it was.
+      AlmAutosave.install({ appKey: 'copas', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]', 'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
