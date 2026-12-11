@@ -25,7 +25,7 @@ const source = [
 ].join('\n');
 const settings = {
   data: 'Trial 1, Placebo, Drug A, -0.22, 0.12\nTrial 2, Placebo, Drug A, -0.31, 0.14',
-  ref: 'Placebo', model: 're', ci: 'hk', dir: 'undesirable', scale: 'exp',
+  ref: 'Placebo', model: 're', tau: 'REML-exact', ci: 'hk', dir: 'undesirable', scale: 'exp',
   title: 'Trial "export", with settings',
 };
 const plain = value => JSON.parse(JSON.stringify(value));
