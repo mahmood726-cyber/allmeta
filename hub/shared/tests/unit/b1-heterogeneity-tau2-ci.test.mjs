@@ -196,3 +196,13 @@ test('the R call shown reproduces the page: tight controls on rma()/confint(), a
   // confint() ignores tol for GENQ; metagen() passes no tol: their limits are within ~1.2e-4 (absolute) of the page's.
   assert.match(script, /\.Machine\$double\.eps\^0\.25/);
 });
+
+test("past R's search limit the meta line shows R's capped limit, and the CSV the exact one without '>'", () => {
+  const res = T.compute([[10, 2], [20, 3], [35, 4]].map(([est, se]) => ({ est, se }))), row = Object.fromEntries(res.rows.map((r) => [r.method, r]));
+  // print(meta::metagen(c(10, 20, 35), c(2, 3, 4))), meta 8.5-0
+  assert.match(row.QP.metaLine, /\[32\.4065; >1465\.6470\].*\[5\.6927; >38\.2838\]/);
+  assert.ok(Math.abs(row.QP.tau2Hi - 6243.0537) < 1e-3);
+  const line = T.toCSV(res).split(/\r?\n/).find((l) => l.startsWith('QP'));
+  assert.ok(!line.includes('>') && line.includes('6243.05'), line);
+  assert.match(row['PL-REML'].metaLine, /not available in meta/);   // metagen(method.tau.ci = "PL") falls back to QP
+});

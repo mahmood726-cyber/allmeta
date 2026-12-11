@@ -399,7 +399,7 @@
       // metafor estimate column for the model in the R call (GENQ fit for BJ / J)
       var t = (m === "BJ" || m === "J") ? r.genqTau2 : r.tau2;
       r.metaforEst = { tau2: t, tau: Math.sqrt(t), I2: 100 * t / (vt + t), H2: t / vt + 1 };
-      r.metaLine = metaLine(r, ih);
+      r.metaLine = m.indexOf("PL") === 0 ? "not available in meta (it falls back to QP)" : metaLine(r, ih);
       r.rCall = rCall(m, est);
       return r;
     });
@@ -420,7 +420,17 @@
     if (a === "NA" || b === "NA") return "";
     return " [" + (slo || "") + a + (unit || "") + "; " + (shi || "") + b + (unit || "") + "]";
   }
+  // QP past R's search limit: R prints ">tau2.max", while tau2Lo/tau2Hi here are the exact roots. The R print gets
+  // R's capped limits; the table and CSV show the exact roots without R's sign.
+  function rCapped(r) {
+    var o = Object.assign({}, r);
+    if (r.ubSign === ">") { o.tau2Hi = r.tau2max; o.tauHi = Math.sqrt(r.tau2max); }
+    if (r.lbSign === ">") { o.tau2Lo = r.tau2max; o.tauLo = Math.sqrt(r.tau2max); }
+    return o;
+  }
+  function shown(r) { return r.beyondMax ? Object.assign({}, r, { lbSign: "", ubSign: "" }) : r; }
   function metaLine(r, ih) {
+    if (r.beyondMax) r = rCapped(r);
     // print.meta drops a CI only when its unrounded bounds are both 0 (a CI of tiny non-zero bounds prints [0.0000; 0.0000]).
     var lo14 = r.tau2Lo == null ? NaN : rround(r.tau2Lo, 14), hi14 = r.tau2Hi == null ? NaN : rround(r.tau2Hi, 14);
     var t2 = r.tau2, lo = rround(lo14, 4), hi = rround(hi14, 4);
@@ -467,6 +477,7 @@
       "H_meta", "H_meta_lb", "H_meta_ub", "tau2_search_max", "farebrother_faults"];
     var ih = res.metaIH;
     var lines = [head.join(",")].concat(res.rows.map(function (r) {
+      r = shown(r);
       return [r.method, r.estimator, num(r.tau2), r.lbSign, num(r.tau2Lo), r.ubSign, num(r.tau2Hi), num(r.tauLo), num(r.tauHi),
         num(r.I2Lo), num(r.I2Hi), num(r.H2Lo), num(r.H2Hi), num(100 * ih.I2), num(100 * ih.I2lo), num(100 * ih.I2hi),
         num(ih.H), num(ih.Hlo), num(ih.Hhi), num(r.tau2max), r.faults ? r.faults.length : 0].join(",");
@@ -530,6 +541,7 @@
         if (r.unreliable) note.push("Farebrother ifault " + r.faults.map(function (f) { return f.ifault; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join("/") + ": R uses this value, but it is unreliable");
         if (r.workLimit) note.push("not computed: Farebrother's series for k = " + res.k + " exceeds the panel's work limit (R's CompQuadForm takes minutes per evaluation here and returns failure codes)");
         else if (r.tau2Lo == null || r.tau2Hi == null) note.push("root search fails here (NA, as in R)");
+        r = shown(r);
         var qpLo = r.tau2Lo, qpHi = r.tau2Hi;
         return '<tr data-method="' + r.method + '"><th scope="row">' + r.method + '</th><td>' + esc(r.estimator) + '</td>' +
           '<td class="t2ci-tau2">[' + f4(qpLo, r.lbSign) + ', ' + f4(qpHi, r.ubSign) + ']</td>' +
