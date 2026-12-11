@@ -8280,13 +8280,24 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // root searches double the upper bound until the sign changes (y'P(t)y and the REML score fall to 0 and
     // below as t grows, so a bracket exists for finite data); without a sign change there is no estimate
     const noRoot = () => { if (info) info.notEstimable = 'no root bracketed'; return NaN; };
+    // [B4] Bisection to a RELATIVE width. tau2 carries the squared unit of the outcome, so an absolute stop
+    // (hi - lo <= 1e-16 * max(1, hi)) returned a tau2 below ~1e-14 with few or no correct digits (effects in
+    // units x1e-8 gave 2.8e-17 for a root of 5.3e-19). The root is > 0 here (the function is positive at 0),
+    // so halving from [0, hi] reaches it in about log2(hi / root) steps; then 52 more fix every bit.
+    const bisect = (above, lo, hi) => {
+      for (let it = 0; it < 2200 && hi - lo > 4 * Number.EPSILON * hi; it += 1) {
+        const mid = lo + (hi - lo) / 2;
+        if (mid <= lo || mid >= hi) break;
+        if (above(mid)) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    };
     const rootQ = () => {            // PM / EB: y'P(t2)y = k - p
       if (rss(0) <= k - p) return 0;
-      let lo = 0; let hi = 1;
+      let hi = 1;
       while (rss(hi) > k - p && hi < 1e300) hi *= 2;
       if (!(rss(hi) <= k - p)) return noRoot();
-      for (let it = 0; it < 400 && hi - lo > 1e-16 * Math.max(1, hi); it += 1) { const mid = (lo + hi) / 2; if (rss(mid) > k - p) lo = mid; else hi = mid; }
-      return (lo + hi) / 2;
+      return bisect(t => rss(t) > k - p, 0, hi);
     };
     if (method === "dl") return dl();
     if (method === "pm" || method === "eb") return rootQ();
@@ -8299,11 +8310,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (method === "reml") {      // root of the restricted-likelihood score y'PPy - tr(P); 0 if the score is negative at 0
       const score = t2 => { const { P, Py } = projQ(t2); return Py.reduce((a, b) => a + b * b, 0) - trace(P); };
       if (score(0) <= 0) return 0;
-      let lo = 0; let hi = 1;
+      let hi = 1;
       while (score(hi) > 0 && hi < 1e300) hi *= 2;
       if (!(score(hi) <= 0)) return noRoot();
-      for (let it = 0; it < 400 && hi - lo > 1e-16 * Math.max(1, hi); it += 1) { const mid = (lo + hi) / 2; if (score(mid) > 0) lo = mid; else hi = mid; }
-      return (lo + hi) / 2;
+      return bisect(t => score(t) > 0, 0, hi);
     }
     return dl();
   }
@@ -9042,7 +9052,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const best = {
         e0: options.freeBaseline ? result.x[0] : 0,
         emax: result.x[1],
-        ed50: Math.max(0.0001, result.x[2]),
+        // [B4] no absolute floor: ED50 is in dose units and the optimiser keeps it inside [0.01 * min positive dose,
+        // 5 * max dose]; Math.max(0.0001, .) put ED50 = 1e-4 beside the Emax/SSE of the true optimum for small dose units.
+        ed50: result.x[2] > 0 ? result.x[2] : bounds[2].min,
         sse: result.fx,
         converged: result.converged || false
       };
@@ -9107,11 +9119,23 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return state.wasm.predict_emax(dose, fit.e0, fit.emax, fit.ed50);
   }
 
+  // [B4] d^h / (ED50^h + d^h) written as the logistic of t = h * (log ED50 - log d): it depends only on ED50 / d, so it
+  // is the same in every dose unit. The d^h form overflows (Infinity / Infinity) or underflows (0 / 0) once d^h leaves
+  // the double range, which happens at ordinary Hill coefficients in a small or large dose unit (e.g. (1e-6)^60 = 0);
+  // the logs also keep ED50 / d itself from overflowing (d = 1e-200, ED50 = 1e200).
+  function hillFrac(dose, ed50, hill) {
+    if (dose > 0 && ed50 > 0) {
+      const t = hill * (Math.log(ed50) - Math.log(dose));
+      if (t > 0) { const e = Math.exp(-t); return e / (1 + e); }
+      return 1 / (1 + Math.exp(t));
+    }
+    const pow = Math.pow(dose, hill);
+    const denom = Math.pow(ed50, hill) + pow;
+    return Number.isFinite(denom) && denom !== 0 ? pow / denom : 0;
+  }
+
   function predictHill(fit, dose) {
-    const pow = Math.pow(dose, fit.hill);
-    const denom = Math.pow(fit.ed50, fit.hill) + pow;
-    if (!Number.isFinite(denom) || denom === 0) return fit.e0;
-    return fit.e0 + fit.emax * (pow / denom);
+    return fit.e0 + fit.emax * hillFrac(dose, fit.ed50, fit.hill);
   }
 
   function predictLogLinear(fit, dose) {
@@ -9136,7 +9160,26 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function fitHill(points, options) {
-    const doses = points.map(p => p.dose);
+    // [B4] The search below has absolute constants in dose units (ED50 start floor 0.001, random-walk floor 1e-4,
+    // Nelder-Mead step 0.1 * (|log ED50| + 1)). With doses in a small unit (x1e-5) every ED50 start sat above the
+    // largest dose and the fit stopped at a worse minimum (one set: SSE +120%). Fit in dose / (smallest positive
+    // dose), where those constants are relative to the data, and convert ED50 (the only parameter in dose units)
+    // back on return. The model itself is evaluated through hillFrac(), which depends only on ED50 / dose.
+    const rawPos = points.map(p => p.dose).filter(d => d > 0);
+    const rawMinPos = Math.min(...rawPos);
+    let doseScale = Number.isFinite(rawMinPos) && rawMinPos > 0 ? rawMinPos : 1;
+    // A positive-dose range over 1e150 (1e-200 .. 1e200, or 1 .. 1e308): dividing by the smallest dose would leave the
+    // search arithmetic (2 * max dose, the ED50 grid) outside the double range. Use the geometric centre of the
+    // positive doses instead, which keeps every rescaled positive dose within sqrt(max / min) of 1 (<= 1e300 below).
+    // A range over 1e600 cannot be rescaled into the double range at all (1e-320 .. 1e308): no fit (null, as for any
+    // failed fit), rather than a curve with ED50 = NaN.
+    const rawMaxPos = Math.max(...rawPos.filter(Number.isFinite));
+    if (Number.isFinite(rawMinPos) && Number.isFinite(rawMaxPos)) {
+      const logSpan = Math.log(rawMaxPos) - Math.log(rawMinPos);
+      if (logSpan > 600 * Math.LN10) return null;
+      if (logSpan > Math.log(1e150)) doseScale = Math.sqrt(rawMinPos) * Math.sqrt(rawMaxPos);
+    }
+    const doses = points.map(p => p.dose / doseScale);
     const values = points.map(p => p.value);
     const weights = points.map(p => p.weight);
     const n = points.length;
@@ -9167,10 +9210,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (ed50 <= 0 || hill <= 0) return Number.POSITIVE_INFINITY;
       let sse = 0;
       for (let i = 0; i < n; i += 1) {
-        const dose = doses[i];
-        const pow = Math.pow(dose, hill);
-        const denom = Math.pow(ed50, hill) + pow;
-        const pred = denom ? e0 + emax * (pow / denom) : e0;
+        const pred = e0 + emax * hillFrac(doses[i], ed50, hill);
         const resid = values[i] - pred;
         sse += weights[i] * resid * resid;
       }
@@ -9246,7 +9286,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const ed50 = Math.pow(10, logMin + (logMax - logMin) * i / 40);
       for (let j = 0; j <= 40; j += 1) {
         const hill = hillMin + (hillMax - hillMin) * j / 40;
-        const g = doses.map(d => { const pw = Math.pow(d, hill); const dn = Math.pow(ed50, hill) + pw; return dn ? pw / dn : 0; });
+        const g = doses.map(d => hillFrac(d, ed50, hill));
         let e0 = 0; let emax = 0;
         if (fb) {
           const mg = g.reduce((a, x, q) => a + weights[q] * x, 0) / sw0; const my = values.reduce((a, x, q) => a + weights[q] * x, 0) / sw0;
@@ -9263,7 +9303,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (gridBest.sse < best.sse) best = { ...gridBest };
     [best, gridBest, ...topStarts].filter(st => Number.isFinite(st.sse)).forEach(st => { const r = polish(st); if (r.sse < best.sse) best = r; });
 
-    return { ...best, n };
+    return { ...best, ed50: best.ed50 * doseScale, n };
   }
 
   function fitLogLinear(points, options) {
@@ -9333,7 +9373,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
    */
   function fitModel(points, model) {
     if (model === "hill") {
-      return finalizeFit(points, fitHill(points, { freeBaseline: state.freeBaseline }), "hill");
+      // [B4] a Hill fit with a NaN parameter is a failed fit, not a result (an infinite ED50 is still a flat curve)
+      const fit = fitHill(points, { freeBaseline: state.freeBaseline });
+      return fit && ["e0", "emax", "ed50", "hill"].every(key => !Number.isNaN(fit[key])) ? finalizeFit(points, fit, "hill") : null;
     }
     if (model === "log_linear") {
       return finalizeFit(points, fitLogLinear(points, { freeBaseline: state.freeBaseline }), "log_linear");

@@ -58,7 +58,7 @@
     const PROTO = new Set(Object.getOwnPropertyNames(Object.prototype));
     // name -> [R helper, allowed argument counts]
     const FUN = {
-        exp: ['exp', [1]], ln: ['log', [1]], log: ['log10', [1]], log10: ['log10', [1]], sqrt: ['sqrt', [1]],
+        exp: ['exp', [1]], ln: ['log', [1]], log: ['log', [1, 2]], log10: ['log10', [1]], sqrt: ['sqrt', [1]],
         abs: ['abs', [1]], floor: ['floor', [1]], ceil: ['ceiling', [1]], round: ['.js_round', [1]],
         sin: ['sin', [1]], cos: ['cos', [1]], tan: ['tan', [1]],
         min: ['.js_min', [1, 2, 3, 4, 5, 6, 7, 8]], max: ['.js_max', [1, 2, 3, 4, 5, 6, 7, 8]], pow: ['.js_pow', [2]],
@@ -100,7 +100,6 @@
                 const f = Object.hasOwn(FUN, n.name) ? FUN[n.name] : null;
                 if (!f) throw unsupported('function ' + n.name + '()');
                 if (!f[1].includes(args.length)) throw unsupported(n.name + '() with ' + args.length + ' arguments');
-                if (n.name === 'log') used.log10 = true;
                 return f[0] + '(' + args.join(', ') + ')';
             }
             default: throw unsupported('expression node ' + n.type);
@@ -182,7 +181,6 @@
         P('#   does not compute them: its optional heemod section (if heemod is installed) rebuilds the cohort');
         P('#   traces only, with zero-reward states, and compares them with the page at 1e-9.');
         P('# Expressions are translated from the page\'s own parse tree (fully parenthesised).');
-        const noteAt = L.length;
         P('# Run with: Rscript --vanilla hta-basecase-check.R');
         P('');
         P('tol_engine <- ' + rNum(tol) + '   # the page engine\'s mass/normalisation tolerance');
@@ -268,7 +266,6 @@
         P(')');
         P('');
         P(R_ENGINE);
-        if (used.log10) L.splice(noteAt, 0, '# NOTE: the page reads log() as base 10 (R log() is natural); translated as log10().');
         return L.join('\n') + '\n';
     }
     function rExprItemSafe(e, used) { return rExprItem(exprToR(e, used)); }
