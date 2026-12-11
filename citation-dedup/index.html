@@ -236,16 +236,17 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
     // --- parse input ---
     function parseInput(text, format) {
-      const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
       if (format === "titles") {
+        const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
         return lines.map((t, i) => ({ id: `R${i + 1}`, title: t, authors: "", year: "", journal: "", doi: "" }));
       }
-      // CSV — simple split (handles quotes minimally)
+      // CSV: split into records with quotes respected, so a quoted field may hold commas,
+      // doubled quotes ("") and line breaks, as this app's own CSV export writes them.
+      const rows = splitCSVRecords(text).filter(f => f.some(x => x.trim()));
       const records = [];
-      for (let idx = 0; idx < lines.length; idx++) {
-        const line = lines[idx];
-        if (idx === 0 && /^(id|record_?id|title)\b/i.test(line) && line.includes(",")) continue; // skip header
-        const fields = splitCSVLine(line);
+      for (let idx = 0; idx < rows.length; idx++) {
+        const fields = rows[idx].map(s => s.trim());
+        if (idx === 0 && fields.length > 1 && /^(id|record_?id|title)\b/i.test(fields[0])) continue; // skip header
         while (fields.length < 6) fields.push("");
         records.push({
           id: fields[0] || `R${idx + 1}`,
@@ -259,16 +260,22 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       return records;
     }
 
-    function splitCSVLine(line) {
-      const out = []; let cur = ""; let inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if (c === '"') { inQ = !inQ; continue; }
-        if (c === "," && !inQ) { out.push(cur); cur = ""; continue; }
-        cur += c;
+    function splitCSVRecords(text) {
+      const rows = []; let row = [], cur = "", inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQ) {
+          if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+          else cur += c;
+        } else if (c === '"') inQ = true;
+        else if (c === ",") { row.push(cur); cur = ""; }
+        else if (c === "\n" || c === "\r") {
+          if (c === "\r" && text[i + 1] === "\n") i++;
+          row.push(cur); rows.push(row); row = []; cur = "";
+        } else cur += c;
       }
-      out.push(cur);
-      return out.map(s => s.trim());
+      if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+      return rows;
     }
 
     // --- clustering via union-find ---
@@ -287,6 +294,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         doi: normDOI(r.doi),
         surname: firstAuthorSurname(r.authors),
         year: parseInt(r.year, 10) || NaN,
+        nums: (normTitle(r.title).match(/[0-9]+/g) || []).map(Number).sort((a, b) => a - b).join(","),
       }));
 
       for (let i = 0; i < n; i++) {
@@ -302,7 +310,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
             dup = !bothTitled || jaccard(feats[i].trig, feats[j].trig) >= Math.min(0.30, threshold);
           } else {
             // title similarity check
-            const sim = jaccard(feats[i].trig, feats[j].trig);
+            // Similar titles are not enough when the records name different papers: two
+            // different DOIs, or different numbers in the title ("12-month" vs "24-month",
+            // "type 1" vs "type 2"). Merging those drops a report from the screening set.
+            const doiClash = feats[i].doi && feats[j].doi && feats[i].doi !== feats[j].doi;
+            const sim = (doiClash || feats[i].nums !== feats[j].nums) ? 0 : jaccard(feats[i].trig, feats[j].trig);
             if (sim >= threshold) {
               let ok = true;
               if (requireAuthor === "yes" && feats[i].surname && feats[j].surname && feats[i].surname !== feats[j].surname) {

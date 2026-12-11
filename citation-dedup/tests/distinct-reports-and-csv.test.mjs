@@ -1,0 +1,58 @@
+// Run from the repository root: node --test citation-dedup/tests/distinct-reports-and-csv.test.mjs
+// (1) Two reports of one trial with different DOIs and different numbers in the title
+// ("12-month" vs "24-month" outcomes) are different papers; merging them drops one from the
+// screening set. True duplicates (same title, one DOI missing) must still merge.
+// (2) The app's own CSV export quotes fields with commas, doubled quotes and line breaks;
+// importing that file again must give back the same records.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const start = html.indexOf('    const STOPWORDS');
+const end = html.indexOf('    // --- render ---');
+assert.ok(start > 0 && end > start, 'script markers');
+const ctx = vm.createContext({});
+vm.runInContext(html.slice(start, end) + '\nthis.dedup = dedup; this.parseInput = parseInput;', ctx);
+const plain = x => JSON.parse(JSON.stringify(x));
+const R = (id, title, authors, year, doi) => ({ id, title, authors, year, journal: '', doi: doi || '' });
+
+test('reports with different DOIs or different title numbers are kept apart', () => {
+  const recs = [
+    R('1', 'Dapagliflozin in heart failure with reduced ejection fraction: 12-month outcomes', 'McMurray JJ', '2020', '10.1000/a'),
+    R('2', 'Dapagliflozin in heart failure with reduced ejection fraction: 24-month outcomes', 'McMurray JJ', '2020', '10.1000/b'),
+    R('3', 'Insulin degludec in type 1 diabetes: a randomised trial', 'Heller S', '2012', ''),
+    R('4', 'Insulin degludec in type 2 diabetes: a randomised trial', 'Heller S', '2012', ''),
+  ];
+  assert.deepEqual(plain(ctx.dedup(recs, 0.85, 1, 'yes')), [[0], [1], [2], [3]]);
+});
+
+test('control: true duplicates still merge', () => {
+  const recs = [
+    R('1', 'Empagliflozin in heart failure with a preserved ejection fraction', 'Anker SD', '2021', '10.1056/NEJMoa2107038'),
+    R('2', 'Empagliflozin in Heart Failure with a Preserved Ejection Fraction.', 'Anker SD', '2021', ''),
+    R('3', 'Effect of CRASH-2 tranexamic acid on death', 'Shakur H', '2010', ''),
+    R('4', 'Effect of CRASH-2 tranexamic acid on death.', 'Shakur H', '2010', ''),
+  ];
+  assert.deepEqual(plain(ctx.dedup(recs, 0.85, 1, 'yes')), [[0, 1], [2, 3]]);
+});
+
+test('quoted CSV fields with doubled quotes and line breaks are read whole', () => {
+  const csv = 'id,title,authors,year,journal,doi\r\n' +
+    '1,"The ""ACCORD"" trial, revisited","Smith, J",2010,NEJM,10.1/x\r\n' +
+    '2,"Line one\nline two",Doe A,2011,BMJ,10.1/y\r\n' +
+    '3,Plain title,Roe B,2012,JAMA,\r\n';
+  const recs = plain(ctx.parseInput(csv, 'csv'));
+  assert.equal(recs.length, 3);
+  assert.deepEqual(recs.map(r => [r.id, r.title, r.authors, r.year]), [
+    ['1', 'The "ACCORD" trial, revisited', 'Smith, J', '2010'],
+    ['2', 'Line one\nline two', 'Doe A', '2011'],
+    ['3', 'Plain title', 'Roe B', '2012'],
+  ]);
+});
+
+test('control: titles-only input is one record per line', () => {
+  assert.deepEqual(plain(ctx.parseInput('First title\n\nSecond "quoted" title\n', 'titles')).map(r => r.title),
+    ['First title', 'Second "quoted" title']);
+});
