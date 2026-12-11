@@ -27,7 +27,7 @@
   function vec(a) { return "c(" + a.map(num).join(", ") + ")"; }
   function str(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
 
-  // state: { rows: parsed input rows (kind "tz" or "ysn"), alpha, family, futility, result: computeBoundary(...) }
+  // state: { rows: parsed input rows (kind "tz" or "ysn"), ris (RIS for "ysn" rows), alpha, family, futility, result: computeBoundary(...) }
   function buildRScript(state) {
     var rows = state.rows, r = state.result, L = [];
     var tz = rows[0].kind === "tz";
@@ -48,11 +48,12 @@
       L.push("t_in <- " + vec(rows.map(function (x) { return x.t; })));
       L.push("z_in <- " + vec(rows.map(function (x) { return x.z; })));
     } else {
-      L.push("# Looks given as cumulative pooled effect, SE and N: t = N / max(N), Z = effect / SE");
+      L.push("# Looks given as cumulative pooled effect, SE and N: t = N / RIS (required information size), Z = effect / SE");
       L.push("y_cum <- " + vec(rows.map(function (x) { return x.y_cum; })));
       L.push("se_cum <- " + vec(rows.map(function (x) { return x.se_cum; })));
       L.push("n_cum <- " + vec(rows.map(function (x) { return x.n_cum; })));
-      L.push("t_in <- n_cum / max(n_cum); z_in <- y_cum / se_cum");
+      L.push("ris <- " + num(state.ris));
+      L.push("t_in <- n_cum / ris; z_in <- y_cum / se_cum");
     }
     L.push("");
     L.push("## What the page displayed (full precision)");
