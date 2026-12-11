@@ -71,6 +71,8 @@
     <select id="ens-mode"><option value="core" selected>4-model effect × heterogeneity (default)</option><option value="psma">RoBMA-PSMA: 36 models with publication bias</option></select>
     <label for="psma-scale" style="margin-top:.4rem">Scale of the effects for the bias ensemble (the priors are on Cohen's d)</label>
     <select id="psma-scale"><option value="SMD" selected>SMD / Cohen's d</option><option value="logOR">log odds ratio (converted to d by ×√3/π; estimates converted back)</option></select>
+    <label for="psma-dir" style="margin-top:.4rem">Direction publication bias is assumed to favour (one-sided weight functions, PET and PEESE)</label>
+    <select id="psma-dir"><option value="positive" selected>positive effects</option><option value="negative">negative effects (e.g. log OR below 0 = benefit)</option></select>
     <button type="button" id="btn-psma" style="margin-top:.6rem" disabled>Run publication-bias ensemble</button>
     <div id="psma-status" role="status" aria-live="polite" class="note" style="margin-top:.5rem">Select the RoBMA-PSMA ensemble to run it.</div>
     <div id="psma-headline" class="big" style="margin-top:.4rem"></div>
