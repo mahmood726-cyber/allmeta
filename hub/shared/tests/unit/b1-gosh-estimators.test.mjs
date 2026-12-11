@@ -137,6 +137,8 @@ test('CSV and R call: metafor res columns, NA for failed rows, membership matrix
   assert.equal(res[0], 'row,k,QE,I2,H2,tau2,tau,estimate,metafor_rma_fails');
   assert.equal(res.length, 8); assert.equal(incl[0], 'row,1,2,3'); assert.equal(incl[7], '7,TRUE,TRUE,TRUE');
   assert.equal(incl[1], '1,TRUE,FALSE,FALSE'); assert.equal(incl[4], '4,TRUE,TRUE,FALSE');
+  // Large raw units: the threshold follows range(yi)^2 (metafor left 4 of 31 subsets NA with 1e-10).
+  assert.match(E.rCall([912.29, 588.62, 2124.62, 917.82, 850.45], [389, 411, 419, 292, 243], 'REML'), /threshold = 0\.000236, tol = 0\.000236/);
   assert.match(E.rCall([0.1, 0.5, 0.3], [0.1, 0.2, 0.15], 'PM'), /rma\(yi, sei = sei, data = dat, method = "PM",\n\s+control = list\(threshold = 1e-10, tol = 1e-10, maxiter = 1000\)\)\nsav <- gosh\(fit\)/);
 });
 
