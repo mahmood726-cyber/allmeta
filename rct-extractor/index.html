@@ -158,6 +158,7 @@
         <tbody id="res-body"><tr><td colspan="7" style="color:var(--muted)">No extractions yet.</td></tr></tbody>
       </table>
       <div id="send-actions" style="display:none; gap:0.5rem; margin-bottom:0.8rem">
+        <input id="study-label" type="text" placeholder="Study label, e.g. DAPA-HF 2019" aria-label="Study label for the estimate sent to the meta-analysis" style="min-width:14rem">
         <button type="button" id="btn-send-workbench" class="secondary">Send to MA Workbench bus</button>
         <button type="button" id="btn-send-forest" class="secondary">Send to Forest Plot</button>
         <button type="button" id="btn-export-csv" class="secondary">Export CSV</button>
@@ -427,8 +428,11 @@
         // Slice first, then escape — slicing an escape-encoded string can truncate mid-entity
         // (`&amp;` -> `&am`) which renders as literal text. Raw text has no such hazard.
         const src = e.source_text ? `<div class="src-text">${esc(String(e.source_text).slice(0, 240))}</div>` : "";
+        // One estimate per paper goes to the bus: the radio picks it (default: the first poolable one).
+        const poolable = !!(toBusRow(e, i) && Number.isFinite(toBusRow(e, i).te) && Number.isFinite(toBusRow(e, i).se));
+        const pick = poolable ? `<label style="display:inline-flex; gap:0.3rem; align-items:center"><input type="radio" name="pool-pick" value="${i}"${i === firstPoolable(ext) ? " checked" : ""} aria-label="Use this estimate for the meta-analysis"></label> ` : "";
         return `<tr>
-          <td><code>regex</code></td>
+          <td>${pick}<code>regex</code></td>
           <td><code>${esc(e.effect_type || "?")}</code></td>
           <td>${esc(e.point_estimate ?? "—")}${e.standard_error != null ? ` <span style="color:var(--muted); font-size:0.76rem">(SE ${esc(e.standard_error)})</span>` : ""}</td>
           <td>${esc(ci)}</td>
@@ -741,29 +745,57 @@
       return { rows: all, payload: busPayloadFromRows(rows), mixedOk };
     };
 
-    document.getElementById("btn-send-workbench").addEventListener("click", () => {
-      const rows = (window.LAST_EXTRACTIONS || []).map(toBusRow).filter(r => r && Number.isFinite(r.te) && Number.isFinite(r.se));
-      if (!validatePushRows(rows, "pushing")) return;
-      const newStudies = busPayloadFromRows(rows).studies;
-      if (window.MaStudies) MaStudies.merge(newStudies);
-      else {
-        const merged = readBusStudies().concat(newStudies);
-        localStorage.setItem("ma-studies-v1", JSON.stringify({ _schema: "ma-studies-v1", _savedAt: new Date().toISOString(), studies: merged }));
+    // The extractions all come from ONE paper (its primary and secondary outcomes, subgroups).
+    // Pooling them as separate studies counts the same patients several times, so only the
+    // estimate picked in the table is sent, under one study label. Sending again (or with the
+    // other button) replaces that study on the bus instead of adding a copy.
+    function firstPoolable(ext) {
+      for (let i = 0; i < (ext || []).length; i++) {
+        const r = toBusRow(ext[i], i);
+        if (r && Number.isFinite(r.te) && Number.isFinite(r.se)) return i;
       }
-      Toast.show(`Pushed ${rows.length} extraction${rows.length === 1 ? "" : "s"} to the MA Workbench bus.`);
+      return -1;
+    }
+    function chosenStudy(ext, index, label) {
+      const e = (ext || [])[index];
+      const r = e ? toBusRow(e, index) : null;
+      if (!r || !Number.isFinite(r.te) || !Number.isFinite(r.se)) return null;
+      const lab = String(label || "").trim() ||
+        `rct-extractor: ${(e.effect_type || "").toUpperCase()} ${e.point_estimate} [${e.ci ? e.ci.lower : "?"}, ${e.ci ? e.ci.upper : "?"}]`;
+      return { label: lab, est: r.te, se: r.se };
+    }
+    function pushChosen(ext, index, label) {
+      const study = chosenStudy(ext, index, label);
+      if (!study) return null;
+      const keep = readBusStudies().filter(s => s && s.label !== study.label);
+      const studies = keep.concat([study]);
+      if (window.MaStudies) MaStudies.write(studies);
+      else localStorage.setItem("ma-studies-v1", JSON.stringify({ _schema: "ma-studies-v1", _savedAt: new Date().toISOString(), studies: studies }));
+      return { study: study, total: studies.length };
+    }
+    function pushFromPage() {
+      const ext = window.LAST_EXTRACTIONS || [];
+      const picked = document.querySelector('input[name="pool-pick"]:checked');
+      const index = picked ? Number(picked.value) : firstPoolable(ext);
+      const labelEl = document.getElementById("study-label");
+      const res = pushChosen(ext, index, labelEl ? labelEl.value : "");
+      if (!res) { Toast.show("No estimate with a usable CI to send.", "warn"); return null; }
+      return res;
+    }
+    window.__almRctPush = function (extractions, index, label) {
+      const ext = extractions || [];
+      return pushChosen(ext, index == null ? firstPoolable(ext) : index, label);
+    };
+
+    document.getElementById("btn-send-workbench").addEventListener("click", () => {
+      const res = pushFromPage(); if (!res) return;
+      Toast.show(`Sent "${res.study.label}" to the MA Workbench bus (${res.total} studies on the bus).`);
     });
     document.getElementById("btn-send-forest").addEventListener("click", () => {
-      const rows = (window.LAST_EXTRACTIONS || []).map(toBusRow).filter(r => r && Number.isFinite(r.te) && Number.isFinite(r.se));
-      if (!validatePushRows(rows, "sending to the forest plot")) return;
       // forest-plot/index.html reads the same ma-studies-v1 bus.
-      const newStudies = busPayloadFromRows(rows).studies;
-      if (window.MaStudies) MaStudies.merge(newStudies);
-      else {
-        const merged = readBusStudies().concat(newStudies);
-        localStorage.setItem("ma-studies-v1", JSON.stringify({ _schema: "ma-studies-v1", _savedAt: new Date().toISOString(), studies: merged }));
-      }
-      const lines = rows.map((r, i) => `Study ${i + 1}, ${r.te.toFixed(3)}, ${r.se.toFixed(3)}`).join("\n");
-      navigator.clipboard.writeText(lines).then(() => Toast.show(`${rows.length} rows pushed to ma-studies-v1 bus and copied to clipboard.`));
+      const res = pushFromPage(); if (!res) return;
+      const line = `${res.study.label}, ${res.study.est.toFixed(3)}, ${res.study.se.toFixed(3)}`;
+      navigator.clipboard.writeText(line).then(() => Toast.show(`Sent "${res.study.label}" to the bus and copied it to the clipboard.`));
     });
     document.getElementById("btn-export-csv").addEventListener("click", () => {
       const head = "type,estimate,ci_lower,ci_upper,p_value,standard_error,confidence,source_text\n";
