@@ -19,7 +19,7 @@
   var LOG2PI = Math.log(2 * Math.PI);
 
   function _byCluster(rows) {
-    var map = {}, order = [];
+    var map = Object.create(null), order = [];   // "constructor" etc. are ordinary cluster names
     rows.forEach(function (r) { var c = String(r.cluster); if (!map[c]) { map[c] = []; order.push(c); } map[c].push({ y: +r.y, v: +r.v }); });
     return order.map(function (c) { return map[c]; });
   }
