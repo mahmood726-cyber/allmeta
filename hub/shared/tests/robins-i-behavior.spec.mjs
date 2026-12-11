@@ -94,4 +94,23 @@ test.describe('robins-i', () => {
     expect(r.D1, 'D1 unanswered → ni').toBe('ni');
     expect(r.overall, 'ni precedence over crit').toBe('ni');
   });
+  // ROBINS-I (Sterne 2016) tool, question 1.1: "If N/PN to 1.1: the study can
+  // be considered to be at low risk of bias due to confounding and no further
+  // signalling questions need be considered."
+  test('D1: no potential for confounding (1.1 N/PN) is Low, no further questions needed',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      await page.waitForFunction(() => typeof window.__almRobinsI === 'function',
+        { timeout: 10_000 });
+      const d1 = async (a) => (await page.evaluate((x) => window.__almRobinsI(x), { ...L, D1: a })).D1;
+      // Remaining D1 questions answered "No information" (they do not apply)
+      expect(await d1({ '1.1': 'N', '1.2': 'NI', '1.3': 'NI', '1.4': 'NI', '1.5': 'NI', '1.6': 'NI' })).toBe('low');
+      // ... or "No" (no adjustment was needed)
+      expect(await d1({ '1.1': 'PN', '1.2': 'N', '1.3': 'N', '1.4': 'N', '1.5': 'N', '1.6': 'N' })).toBe('low');
+      // ... or left blank
+      expect(await d1({ '1.1': 'N' })).toBe('low');
+      // 1.1 Y/PY/NI still needs the other questions
+      expect(await d1({ '1.1': 'NI' })).toBe('ni');
+      expect(await d1({ '1.1': 'Y', '1.2': 'Y', '1.3': 'Y', '1.4': 'N', '1.5': 'Y', '1.6': 'N' })).toBe('ser');
+    });
 });
