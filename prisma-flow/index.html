@@ -200,7 +200,7 @@
         <legend>Search log (optional)</legend>
         <label><span class="lbl">Database / register list — one per line: <code>name, count[, type]</code></span>
           <textarea id="f-search-log" rows="5" placeholder="MEDLINE, 1245&#10;Embase, 1832&#10;Cochrane CENTRAL, 442&#10;ClinicalTrials.gov, 187, register" aria-label="Record counts"></textarea>
-          <span class="hint">When filled, the Databases (n) and Registers (n) below auto-recompute from this log on every edit. `type` defaults to "database"; use "register" for trial registries / WHO ICTRP. Filling the log is optional — leave it blank to type the totals directly below.</span>
+          <span class="hint">When filled, the Databases (n) and Registers (n) below auto-recompute from this log on every edit. `type` defaults to "database"; use "register" for trial registries / WHO ICTRP. Write counts without a thousands separator (1245). Filling the log is optional — leave it blank to type the totals directly below.</span>
         </label>
       </fieldset>
 
@@ -537,9 +537,10 @@
       return parts.join("");
     }
 
+    let searchLogWarnings = [];
     function render() {
       const state = readState();
-      const warnings = validate(state);
+      const warnings = searchLogWarnings.concat(validate(state));
       renderWarnings(warnings);
       const svg = buildSvg(state);
       svgHost.innerHTML = svg;
@@ -642,7 +643,7 @@
         if (!el) continue;
         el.value = el.type === "number" ? "0" : "";
       }
-      var sl = document.getElementById('f-search-log'); if (sl) sl.value = '';
+      var sl = document.getElementById('f-search-log'); if (sl) sl.value = ''; searchLogWarnings = [];
       render();
     }
 
@@ -651,24 +652,29 @@
     // type "register" / "registry" routes to f-reg; everything else to f-db.
     function recomputeFromSearchLog() {
       const ta = document.getElementById("f-search-log");
+      searchLogWarnings = [];
       if (!ta || !ta.value.trim()) return;
       let dbSum = 0, regSum = 0;
       const lines = ta.value.split(/\r?\n/);
-      for (const raw of lines) {
+      lines.forEach(function (raw, i) {
         const line = raw.trim();
-        if (!line || line.startsWith("#")) continue;
+        if (!line || line.startsWith("#")) return;
+        // name (may contain commas), whole-number count, optional type. parseInt read "1,245" as 1 and
+        // "about 1800" as nothing, and an unknown type went to Databases; those lines are now named instead.
         const parts = line.split(/\s*,\s*/);
-        if (parts.length < 2) continue;
-        const n = parseInt(parts[1], 10);
-        if (!Number.isFinite(n) || n < 0) continue;
-        const type = (parts[2] || "database").toLowerCase();
-        if (/^(register|registry|ictrp|ctgov)$/.test(type)) regSum += n;
-        else dbSum += n;
-      }
+        let type = "database";
+        if (parts.length > 2 && !/^\d+$/.test(parts[parts.length - 1])) type = parts.pop().toLowerCase();
+        const count = parts.length > 1 ? parts.pop() : "";
+        const why = !/^\d+$/.test(count) ? "the count must be a whole number with no thousands separator (1245, not 1,245)"
+          : (parts.length > 1 && /^\d{1,3}$/.test(parts[parts.length - 1]) && /^\d{3}$/.test(count)) ? "the count must have no thousands separator (1245, not 1,245)"
+          : !/^(databases?|registers?|registry|registries|ictrp|ctgov)$/.test(type) ? "the type must be database or register" : "";
+        if (why) { searchLogWarnings.push("Search log line " + (i + 1) + ' ("' + line + '"): ' + why + ". Databases and Registers are left empty until it is corrected."); return; }
+        if (/^(databases?)$/.test(type)) dbSum += +count; else regSum += +count;
+      });
       const dbEl = document.getElementById("f-db");
       const regEl = document.getElementById("f-reg");
-      if (dbEl) dbEl.value = String(dbSum);
-      if (regEl) regEl.value = String(regSum);
+      if (dbEl) dbEl.value = searchLogWarnings.length ? "" : String(dbSum);
+      if (regEl) regEl.value = searchLogWarnings.length ? "" : String(regSum);
     }
 
     function attachInputs() {
