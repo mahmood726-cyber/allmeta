@@ -247,6 +247,7 @@
       if (!rcts.length) {
         var naiveRows = ipds.concat(obs), naive = _ivPool(naiveRows, _tau2_DL(naiveRows));
         muSyn = naive.mu; seSyn = naive.se;
+        deltaIpd = deltaObs = NaN;   // not estimated, not zero
       }
 
       results[cname] = {

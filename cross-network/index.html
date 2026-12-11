@@ -107,7 +107,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
         var yi = strictNum(parts[1] || ""), vi = strictNum(parts[2] || ""), design = (parts[3] || "").toLowerCase();
-        if (!rows.length && !rows.bad.length && parts.length === 4 && /[a-z]/i.test(parts[1]) && /[a-z]/i.test(parts[2]) && !isFinite(yi) && !isFinite(vi)) continue;   // header
+        if (!rows.length && !rows.bad.length && parts.length === 4 && /[a-z]/i.test(parts[1]) && /[a-z]/i.test(parts[2]) && !/^na$/i.test(parts[1]) && !/^na$/i.test(parts[2]) && !isFinite(yi) && !isFinite(vi)) continue;   // header
         if (parts.length !== 4 || !parts[0] || !isFinite(yi) || !isFinite(vi) || vi <= 0 || !/^(rct|ipd|obs)$/.test(design)) { rows.bad.push(i + 1); continue; }
         rows.push({ contrast: parts[0], yi: yi, vi: vi, design: design });
       }

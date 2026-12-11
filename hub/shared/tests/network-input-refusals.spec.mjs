@@ -18,6 +18,8 @@ test("global inconsistency: B, A is the same comparison as A, B with the sign ch
   const fit = async (t) => { await set(page, "/nma-global-inconsistency/index.html", "#src", t); return page.evaluate(() => window._almLastNgi()); };
   const a = await fit("A, B, 0.1, 0.1\nA, B, 0.6, 0.1\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1");
   const b = await fit("A, B, 0.1, 0.1\nB, A, -0.6, 0.1\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1");
+  const c = await fit("A, B, 0.1, 0.1, AB\nB, A, -0.6, 0.1, BA\nA, C, 0.8, 0.1, AC\nB, C, 0.45, 0.1, Smith 2001");
+  expect(c.dDf).toBe(1); expect(c.p).toBeCloseTo(a.p, 10);   // labels do not split a comparison into two designs
   expect(b.dDf).toBe(1); expect(b.dQ).toBeCloseTo(a.dQ, 10); expect(b.p).toBeCloseTo(a.p, 10);
 });
 
