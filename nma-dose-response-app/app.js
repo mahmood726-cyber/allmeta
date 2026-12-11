@@ -7789,10 +7789,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   function parseCSV(text) {
     try {
       const trimmed = text.trim();
-      if (!trimmed) return [];
+      if (!trimmed) return refuseInput("The data box is empty.");
       const delimiter = detectDelimiter(trimmed);
       const rows = parseRows(trimmed, delimiter).filter(row => row.some(cell => cell.trim().length));
-      if (rows.length < 2) return [];
+      if (rows.length < 2) return refuseInput("The data need a header row and at least one data row.");
 
       // Validate row count
       Validator.validateRowCount(rows.length - 1);
@@ -7860,18 +7860,33 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       return data;
     } catch (error) {
-      state.rawData = []; state.data = []; state.fits = {}; state.treatments = [];
-      state.lastStats = []; state.lastCurves = []; state.tau2ByTreatment = {};
-      state.globalTau2 = state.globalI2 = state.globalH2 = state.residualDf = NaN;
-      state.validation = { summary: {}, warnings: [error.message] };
-      renderDataQuality(state.validation);
-      clearBootstrap("Input refused; bootstrap cleared.");
-      if (dom.summaryBody) dom.summaryBody.innerHTML = "";
-      updateDiagnostics([]);
-      updateCharts([], []);
+      refuseInput(error.message);
       handleError(error, "parseCSV");
       return [];
     }
+  }
+
+  // Refused input: nothing from the data loaded before may stay on the page.
+  function refuseInput(message) {
+    state.rawData = [];
+    state.validation = { summary: {}, warnings: [message] };
+    renderDataQuality(state.validation);
+    clearBootstrap("Input refused; bootstrap cleared.");
+    clearResults();
+    refreshTau2Panel();
+    return [];
+  }
+
+  function clearResults() {
+    state.data = []; state.fits = {}; state.treatments = [];
+    state.lastStats = []; state.lastCurves = []; state.tau2ByTreatment = {}; state.tau2NotEstimable = [];
+    state.globalTau2 = state.globalI2 = state.globalH2 = state.residualDf = NaN;
+    state.covariateBeta = state.covariateMean = NaN;
+    state.inconsistency = state.designByTreatment = state.networkMetrics = state.loopMetrics = null;
+    if (dom.summaryBody) dom.summaryBody.innerHTML = "";
+    updateDiagnostics([]);
+    Object.keys(dom).filter(key => /^diag[A-Z]/.test(key) && dom[key]).forEach(key => { dom[key].textContent = "-"; });
+    updateCharts([], []);
   }
 
   function groupByTreatment(data) {
@@ -11278,7 +11293,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
 
     if (!state.data.length) {
-      dom.summaryBody.innerHTML = "";
+      clearResults();
       setStatus("No usable rows after filtering.", "warn");
       clearBootstrap();
       return;
@@ -11818,6 +11833,28 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const pw = pairwiseRows();
     if (pw.refusal) showRefusal(document.getElementById(resultId), pw.refusal);
     return Boolean(pw.refusal);
+  }
+
+  // Buttons, by the result line they write, whose handlers pool every row of the data.
+  const EVERY_ROW_CONTROLS = {
+    heterogeneityResult: ["runBetaBinomial", "runCopula", "runMixtureModel", "runJointModel", "runGLMM"],
+    nmaResult: ["runNetworkMR", "runIPDNMA", "runDisconnectedNetworks"],
+    bayesianResult: ["runBayesianHM", "runSpatialMA", "runDynamicPrediction", "runDTA"],
+    mlResult: ["runDeepLearning", "runRandomForest", "runSVM", "runNeuralNetwork"],
+    rareEventResult: ["runExactLogistic", "runZeroInflated"],
+    thresholdResult: ["runYoudenIndex", "runCostBenefit", "runROCBased"],
+    powerResult: ["runAdaptivePower", "runPrecisionPower", "runConditionalPower"],
+    subgroupResult: ["runLatentClass", "runSpikeSlab", "runChangePoint"],
+    biasResult: ["runWeightFunction"],
+    ensembleResult: ["runStacking"],
+    multilevelResult: ["runIPDMA"]
+  };
+
+  function guardEveryRow(button, resultId) {
+    if (!button) return;
+    const add = button.addEventListener.bind(button);
+    button.addEventListener = (type, handler, ...rest) => add(type, type === "click"
+      ? event => { if (!refuseArms(resultId)) handler(event); } : handler, ...rest);
   }
 
   function showRefusal(el, message) {
@@ -15850,6 +15887,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // CUTTING-EDGE STATISTICAL METHODS (2018-2025) EVENT HANDLERS
     // 50 Advanced methods beyond standard R packages
     // =========================================================================
+
+    // These handlers read every row as one study; some also fill in numbers the data do not carry. One shared guard
+    // stops each click on dose-arm data before the handler runs.
+    for (const [resultId, ids] of Object.entries(EVERY_ROW_CONTROLS)) {
+      ids.forEach(id => guardEveryRow(dom[id], resultId));
+    }
 
     // ============================================================================
     // 1. ADVANCED HETEROGENEITY MODELING (2018-2025)
