@@ -1067,9 +1067,9 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Dose-response meta-analysis in a single distributable HTML artifact with validation and CLI support alongside it.",
-    note: "Canonical browser entry for the dose-response workspace.",
-    tags: ["dose-response", "meta-analysis", "validated"]
+    summary: "Reads and previews dose-response data. It does not fit curves: use Dose-Response MA.",
+    note: "Fitting was switched off because the model was wrong.",
+    tags: ["dose-response", "data check"]
   },
   {
     name: "TruthCert Pairwise Pro",
