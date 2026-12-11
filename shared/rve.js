@@ -130,14 +130,19 @@
     var n = Ain.length;
     var A = Ain.map(function (r) { return r.slice(); });
     var V = identity(n);
+    // Stop relative to the matrix's own size (Frobenius norm, invariant under the rotations), so the
+    // result does not depend on the measurement units; an absolute threshold stopped early or late
+    // once entries were far from 1 (e.g. vi x 1e-14).
+    var frob2 = 0;
+    for (var i0 = 0; i0 < n; i0++) for (var j0 = 0; j0 < n; j0++) frob2 += A[i0][j0] * A[i0][j0];
     for (var sweep = 0; sweep < 100; sweep++) {
       var off = 0;
       for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) off += A[i][j] * A[i][j];
-      if (off < 1e-30) break;
+      if (!(off > 1e-32 * frob2)) break;
       for (var pp = 0; pp < n; pp++) {
         for (var qq = pp + 1; qq < n; qq++) {
           var apq = A[pp][qq];
-          if (Math.abs(apq) < 1e-300) continue;
+          if (Math.abs(apq) === 0 || apq * apq <= 1e-40 * frob2) continue;
           var theta = (A[qq][qq] - A[pp][pp]) / (2 * apq);
           var tt = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
           var cc = 1 / Math.sqrt(tt * tt + 1), ss = tt * cc;
