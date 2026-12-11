@@ -78,3 +78,17 @@ test('ML takes the higher of two likelihood maxima (raw scale 8/14, 60/528, 2322
   const v = engine.run([[8, 14], [60, 528], [23223, 143357]], 'raw', 'ML').values;
   assert.ok(Math.abs(v.tau2 - 0.0205466) < 1e-6, `tau2 ${v.tau2}`);
 });
+// meta 8.5-0: metaprop(c(5,10,20,3,40), c(50,60,70,80,90)) is a GLMM by default (pooled 0.168626); only
+// method = "Inverse" is this page's REML fit (0.174492, tau2 1.12577551). The page must not promise the default.
+test('REML is not presented as the metaprop default, which is a GLMM for logit proportions', () => {
+  const rows = [[5, 50], [10, 60], [20, 70], [3, 80], [40, 90]];
+  assert.ok(Math.abs(engine.run(rows, 'logit', 'REML').values.poolP - 0.174491918986001) < 1e-6);
+  assert.doesNotMatch(html, /meta::metaprop default/);
+  assert.doesNotMatch(html, /re-run here unchanged/);
+  assert.match(html, /metaprop\(method = "Inverse"\)/);
+});
+test('fewer than 2 studies leaves no earlier heterogeneity line or forest plot on screen', () => {
+  const guard = html.slice(html.indexOf('if (rows.length < 2) {'), html.indexOf('// transform\n') > 0 ? html.indexOf('// transform\n') : html.indexOf('// transform\r\n'));
+  assert.match(guard, /getElementById\('forest'\)\.innerHTML = ''/);
+  assert.match(guard, /getElementById\('het'\)\.innerHTML = ''/);
+});
