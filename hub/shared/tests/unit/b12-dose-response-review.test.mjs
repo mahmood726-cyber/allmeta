@@ -1,0 +1,196 @@
+// nma-dose-response-app review fixes (2026-12-11): the whole-network fit, its degrees of freedom, the dose unit,
+// the Q-profile interval, Rosenberg's fail-safe N and buttons that pooled the dose arms as separate studies.
+// Runs the page's own app.js in the app's Node test harness. R values: R 4.6.0, metafor 5.2-1.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const file = rel => fileURLToPath(new URL(`../../../../nma-dose-response-app/${rel}`, import.meta.url));
+const { load } = createRequire(import.meta.url)(file('tests/limitations-helper.cjs'));
+
+// 8 studies: placebo and one drug at 5 and 20
+const DRH = `study,treatment,dose,effect,se
+S0,Placebo,0,0.0123,0.1
+S0,DrugA,5,0.7847,0.1
+S0,DrugA,20,1.1748,0.1
+S1,Placebo,0,0.1058,0.1
+S1,DrugA,5,0.9336,0.1
+S1,DrugA,20,1.3730,0.1
+S2,Placebo,0,0.4686,0.1
+S2,DrugA,5,1.0791,0.1
+S2,DrugA,20,1.6945,0.1
+S3,Placebo,0,-0.2116,0.1
+S3,DrugA,5,0.4111,0.1
+S3,DrugA,20,0.9842,0.1
+S4,Placebo,0,0.0664,0.1
+S4,DrugA,5,0.8334,0.1
+S4,DrugA,20,1.3452,0.1
+S5,Placebo,0,0.6701,0.1
+S5,DrugA,5,1.4903,0.1
+S5,DrugA,20,1.6966,0.1
+S6,Placebo,0,0.0613,0.1
+S6,DrugA,5,0.7033,0.1
+S6,DrugA,20,1.2172,0.1
+S7,Placebo,0,0.3919,0.1
+S7,DrugA,5,1.0818,0.1
+S7,DrugA,20,1.3755,0.1`;
+// 12 studies, placebo and two drugs at several doses
+const D3 = `study,treatment,dose,effect,se
+S1,Placebo,0,0.1200,0.1
+S1,DrugA,2,0.0724,0.12
+S1,DrugA,10,1.0328,0.15
+S2,Placebo,0,0.1475,0.1
+S2,DrugB,1,0.5841,0.12
+S2,DrugB,9,1.0977,0.15
+S3,Placebo,0,-0.1867,0.1
+S3,DrugA,5,0.5929,0.12
+S3,DrugA,20,1.1864,0.15
+S4,Placebo,0,-0.1977,0.1
+S4,DrugB,3,0.3060,0.12
+S4,DrugB,27,0.6323,0.15
+S5,Placebo,0,0.1982,0.1
+S5,DrugA,10,0.9810,0.12
+S5,DrugA,40,1.6758,0.15
+S6,Placebo,0,0.2595,0.1
+S6,DrugB,9,0.9098,0.12
+S6,DrugB,27,1.3596,0.15
+S7,Placebo,0,-0.2500,0.1
+S7,DrugA,2,0.0124,0.12
+S7,DrugA,40,1.3476,0.15
+S8,Placebo,0,-0.2554,0.1
+S8,DrugB,1,0.0612,0.12
+S8,DrugB,3,0.1283,0.15
+S9,Placebo,0,0.3477,0.1
+S9,DrugA,5,0.8073,0.12
+S9,DrugA,10,1.1306,0.15
+S10,Placebo,0,0.2590,0.1
+S10,DrugB,3,0.5427,0.12
+S10,DrugB,9,0.9793,0.15
+S11,Placebo,0,-0.1684,0.1
+S11,DrugA,20,0.9447,0.12
+S11,DrugA,40,1.1992,0.15
+S12,Placebo,0,-0.1947,0.1
+S12,DrugB,1,0.2419,0.12
+S12,DrugB,27,0.9553,0.15`;
+// metafor: escalc("RR", ai=tpos, bi=tneg, ci=cpos, di=cneg, data=dat.bcg)
+const BCG_Y = [-0.8893113339, -1.5853886572, -1.3480731483, -1.4415511900, -0.2175473222, -0.7861155858, -1.6208982236, 0.0119523335, -0.4694176487, -1.3713448035, -0.3393588283, 0.4459134006, -0.0173139482];
+const BCG_V = [0.3255847650, 0.1945811214, 0.4153679654, 0.0200100319, 0.0512101722, 0.0069056185, 0.2230172476, 0.0039615793, 0.0564342105, 0.0730247936, 0.0124122140, 0.5325058452, 0.0714046597];
+const BCG = 'study,treatment,dose,effect,se\n' + BCG_Y.map((y, i) => `T${i + 1},BCG,1,${y},${Math.sqrt(BCG_V[i])}`).join('\n');
+
+const ANCHOR = '  init();\n})();';
+const source = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n')
+  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity };\n' + ANCHOR);
+const page = await load(source);
+const { __p61: api, __b12: b12 } = page.ctx;
+const el = id => page.document.getElementById(id);
+const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a}, expected ${b}`);
+const inUnit = (csv, f) => csv.split('\n').map((l, i) => { const x = l.split(','); if (i) x[2] *= f; return x.join(','); }).join('\n');
+
+function fit(csv, model, { random = false, target = 10, unit = 1 } = {}) {
+  api.state.rawData = api.parseCSV(inUnit(csv, unit));
+  el('modelSelect').value = model;
+  el('randomEffectsToggle').checked = random;
+  el('targetDose').value = String(target * unit);
+  el('referenceSelect').value = 'Placebo';
+  page.ctx.seedNmaRng(42);
+  api.updateAnalysis();
+  const out = { q: Object.values(api.state.fits).reduce((a, f) => a + f.sse, 0), warnings: api.state.validation.warnings.join(' ') };
+  api.state.lastStats.forEach(r => { out[r.treatment] = r; });
+  return out;
+}
+
+// R: x <- ifelse(drug, log(dose + 2.5), 0); m <- lm(effect ~ 0 + factor(study) + x, weights = 1/se^2)
+//    effect at dose 10 = coef(m)["x"] * log(12.5) = 0.938; deviance 9.65 on 15 df
+test('log-linear: the default (auto) and random effects with tau2 = 0 give the joint fit, not a half-finished one', () => {
+  const ref = fit(DRH, 'log_linear');
+  near(ref.DrugA.target, 0.93756, 5e-5);
+  const random = fit(DRH, 'log_linear', { random: true });
+  assert.equal(Math.max(...Object.values(api.state.tau2ByTreatment)), 0);
+  near(random.DrugA.target, ref.DrugA.target, 1e-8, 'random effects');
+  const auto = fit(DRH, 'auto');
+  assert.equal(auto.DrugA.model, 'log_linear');
+  near(auto.DrugA.target, ref.DrugA.target, 1e-8, 'auto');
+});
+
+// R: f <- function(p) deviance(lm(effect ~ 0 + factor(study) + I(drug * dose/(exp(p) + dose)), weights = 1/se^2)); optimize over p
+test('Emax: ED50 and effect are the joint least-squares fit', () => {
+  const r = fit(DRH, 'emax');
+  near(r.DrugA.target, 0.9640615, 2e-5);
+  near(r.q, 9.0917, 1e-3, 'Q');
+  // R (two drugs): deviance 18.42711216; ED50 14.14834031 and 3.713799222; effect at 10: 0.8495544659 and 0.8064810014
+  const d = fit(D3, 'emax');
+  near(d.q, 18.42711216, 1e-6, 'Q');
+  near(d.DrugA.ed50, 14.14834, 1e-3); near(d.DrugB.ed50, 3.7137992, 1e-4);
+  near(d.DrugA.target, 0.8495544659, 1e-6); near(d.DrugB.target, 0.8064810014, 1e-6);
+});
+
+// R: optim over log ED50 and log Hill of the same lm(): DrugA ED50 9.373421191, Hill 1.342900416, effect at 10 0.8807813152
+test('Hill: the joint fit matches R where the doses identify the curve, and says so where they do not', () => {
+  const r = fit(D3, 'hill');
+  near(r.DrugA.ed50, 9.373421, 1e-4); near(r.DrugA.hill, 1.3429004, 1e-5); near(r.DrugA.target, 0.8807813152, 1e-5);
+  // DrugB: R runs off to ED50 11677
+  assert.match(r.warnings, /do not pin down the curve for DrugB/);
+  // two doses, three parameters: no answer rather than an arbitrary one
+  const two = fit(DRH, 'hill');
+  assert.equal(two.DrugA, undefined);
+  assert.match(two.warnings, /No curve for DrugA/);
+});
+
+// R: x <- ifelse(drug, sqrt((dose + 2.5) / 20), 0); lm() as above: 0.869795658, deviance 10.31931222
+test('fractional polynomial: the same answer whether doses are in mg or mcg', () => {
+  const mg = fit(DRH, 'fp');
+  near(mg.DrugA.target, 0.869795658, 1e-6);
+  near(fit(DRH, 'fp', { unit: 1000 }).DrugA.target, mg.DrugA.target, 1e-9);
+  for (const model of ['emax', 'hill', 'fp']) {
+    near(fit(D3, model, { unit: 1000 }).DrugA.target, fit(D3, model).DrugA.target, 1e-5, model);
+  }
+});
+
+// R: lm(effect ~ 0 + factor(study) + x) on 24 rows has 24 - 8 - 1 = 15 residual df; pchisq(9.65, 15, lower = FALSE) = 0.84
+test('diagnostics: the study offsets are taken off the degrees of freedom', () => {
+  fit(DRH, 'log_linear');
+  const h = b12.diagnosticsHeterogeneity(api.state.lastStats);
+  assert.equal(h.df, 15);
+  near(h.Qp, 0.84, 0.01);
+  fit(D3, 'emax');
+  assert.equal(b12.diagnosticsHeterogeneity(api.state.lastStats).df, 20); // 36 rows - 12 studies - 2 x (Emax, ED50)
+});
+
+// metafor: confint(rma(yi, vi, data = bcg, method = "DL")): I^2 92.1173 [81.9177, 97.6781], tau^2 [0.1197, 1.1115] (its uniroot stops at about 1e-4)
+test('Q-profile interval for I2', () => {
+  const r = new b12.I2ConfidenceInterval(BCG_Y, BCG_V.map(Math.sqrt)).qProfile();
+  near(r.I2, 0.921173, 1e-5); near(r.lower, 0.819177, 1e-4); near(r.upper, 0.976781, 1e-4);
+  near(r.tau2CI[0], 0.1197, 5e-5); near(r.tau2CI[1], 1.1115, 5e-5);
+  // homogeneous data: the interval starts at 0
+  assert.equal(new b12.I2ConfidenceInterval([0.1, 0.12, 0.11, 0.1], [0.2, 0.2, 0.2, 0.2]).qProfile().lower, 0);
+});
+
+// metafor: fsn(yi, vi, data = bcg, type = "Rosenberg") -> 370
+test("Rosenberg's fail-safe N", () => {
+  assert.equal(new b12.FailsafeN(BCG_Y, BCG_V.map(Math.sqrt)).rosenberg().failsafeN, 370);
+  assert.equal(new b12.FailsafeN([0.01, -0.02], [0.3, 0.3]).rosenberg().failsafeN, 0);
+});
+
+test('buttons whose numbers do not match R are switched off', () => {
+  for (const id of ['runSatterthwaite', 'runKenwardRoger', 'run3PSM', 'runBootstrapI2', 'runPETPEESE', 'runPETPEESESelection', 'runPermutation']) {
+    assert.ok(b12.UNVALIDATED_CONTROLS[id], id);
+    assert.equal(el(id).disabled, true, id);
+  }
+});
+
+test('buttons that pool one effect per study refuse dose arms and still run on one row per study', () => {
+  const buttons = { runPCurve: 'pcurveResult', runRosenthal: 'failsafeResult', runOrwin: 'failsafeResult', runRosenberg: 'failsafeResult',
+    runExcessSig: 'excessSigResult', runRadialPlot: 'radialResult', runHarbord: 'harbordResult', runQProfile: 'i2ciResult',
+    runVIF: 'mrDiagResult', runMRResiduals: 'mrDiagResult' };
+  for (const [id, out] of Object.entries(buttons)) {
+    api.state.rawData = api.parseCSV(DRH);
+    el(out).textContent = '';
+    el(id).click();
+    assert.match(el(out).textContent, /^Not run: this method pools one effect per study/, id);
+  }
+  api.state.rawData = api.parseCSV(BCG);
+  el('runRosenberg').click();
+  assert.match(el('failsafeResult').textContent, /370/);
+});
