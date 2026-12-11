@@ -139,7 +139,7 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       <div class="note"><strong>Assumption:</strong> component effects are additive on the outcome scale you used. If interactions between components matter (synergy / antagonism), add interaction terms (e.g., include <code>drug&amp;exercise</code> as a separate component) or use a full interaction model.</div>
     </section>
 
-    <section id="cma-panel" class="panel" aria-labelledby="cma-title" style="grid-column:1/-1">
+    <section id="cma-panel" class="panel" data-alm-noautosave aria-labelledby="cma-title" style="grid-column:1/-1">
       <h2 id="cma-title">Multi-arm studies (study-labelled contrasts)</h2>
       <p id="cma-note" class="hint">Optional; the main panel above is unchanged. Give every contrast a study label, as <code>netmeta::discomb</code> / <code>netcomb</code> take it. A study with k arms needs all k(k&minus;1)/2 contrasts; its contrasts get netmeta&rsquo;s multi-arm reduced weights, so the shared arms are not double-counted, and &tau;&sup2; uses the multi-arm generalized DerSimonian&ndash;Laird moment of netmeta. Inconsistent multi-arm effects (beyond 0.001) or negative implied arm variances are refused, as <code>netmeta()</code> refuses them. Model, confidence level and preset &tau; are taken from the controls above. The first line must be the header <code>study | treat1 | treat2 | TE | seTE</code>; without it, rows are read as on the main panel (<code>treatment 1 | treatment 2 | effect | SE</code>, each row its own study) with a warning.</p>
       <label for="cma-src">Contrasts &mdash; <code>study | treatment 1 | treatment 2 | effect | SE</code></label>
@@ -830,7 +830,8 @@ Hale 2019 | drug | placebo | -0.75 | 0.205</textarea>
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'component-nma' });
+      AlmAutosave.install({ appKey: 'component-nma', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
