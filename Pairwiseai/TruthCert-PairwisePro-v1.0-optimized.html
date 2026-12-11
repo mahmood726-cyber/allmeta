@@ -4362,7 +4362,7 @@
           return Math.pow(Math.sin(yi), 2);  // Inverse arcsine
         case 'PFT':
           // Freeman-Tukey back-transform (approximate)
-          return Math.pow((Math.sin(yi / 2)), 2);
+          return pwBack('PFT', yi);
         case 'PR':
           return yi;  // Already on proportion scale
         default:
@@ -12611,7 +12611,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
      * 
      * Reference: Nakagawa S, et al. Res Synth Methods 2021;12:4-12
      */
-    function generateOrchardPlotData(yi, vi, names, pooled, tau2, measure = 'OR') {
+    function generateOrchardPlotData(yi, vi, names, pooled, tau2, measure = 'OR', ns, hm = ns ? pwHm(ns) : undefined) {
       const k = yi.length;
       
       // Calculate weights
@@ -12630,7 +12630,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       // Study points (size proportional to weight, jittered y for visibility)
       const studyPoints = names.map((name, i) => ({
         name,
-        x: pwBack(measure, yi[i]),
+        x: pwBack(measure, yi[i], ns ? ns[i] : NaN),
         y: 0 + (Math.random() - 0.5) * 0.3,  // Jitter around y=0
         weight: weights_pct[i],
         size: 5 + weights_pct[i] * 0.8,  // Scale point size
@@ -12643,8 +12643,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         const ci_upper = yi[i] + 1.96 * Math.sqrt(vi[i]);
         return {
           name: s.name,
-          lower: pwBack(measure, ci_lower),
-          upper: pwBack(measure, ci_upper),
+          lower: pwBack(measure, ci_lower, ns ? ns[i] : NaN),
+          upper: pwBack(measure, ci_upper, ns ? ns[i] : NaN),
           y: s.y
         };
       });
@@ -12653,11 +12653,11 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         type: 'orchard',
         measure,
         pooled: {
-          x: pwBack(measure, pooled.theta),
-          ci_lower: pwBack(measure, pooled.ci_lower),
-          ci_upper: pwBack(measure, pooled.ci_upper),
-          pi_lower: pwBack(measure, pi_lower),
-          pi_upper: pwBack(measure, pi_upper)
+          x: pwBack(measure, pooled.theta, hm),
+          ci_lower: pwBack(measure, pooled.ci_lower, hm),
+          ci_upper: pwBack(measure, pooled.ci_upper, hm),
+          pi_lower: pwBack(measure, pi_lower, hm),
+          pi_upper: pwBack(measure, pi_upper, hm)
         },
         studies: studyPoints,
         study_cis: studyCIs,
@@ -12683,7 +12683,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       
       const colors = getThemeColors();
       const orchardData = (r.crossDisc && r.crossDisc.orchardPlot) || generateOrchardPlotData(
-        r.yi, r.vi, r.studies.map(s => s.name), r.pooled, r.tau2, r.measure
+        r.yi, r.vi, r.studies.map(s => s.name), r.pooled, r.tau2, r.measure, r.studies.map(s => s.n)
       );
       
       const nullLine = pwIsRatio(r.measure) ? 1 : 0;
@@ -12820,7 +12820,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       
       // 6. Orchard Plot Data
       crossDisc.orchardPlot = generateOrchardPlotData(
-        r.yi, r.vi, r.studies.map(s => s.name), r.pooled, r.tau2, r.measure
+        r.yi, r.vi, r.studies.map(s => s.name), r.pooled, r.tau2, r.measure, r.studies.map(s => s.n)
       );
       
       // 7. Heteroscedasticity test (if subgroups available)
@@ -14741,7 +14741,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         
         // Convert to effect sizes
         const measure = AppState.settings.effectMeasure;
-        const studiesWithEffects = convertToEffectSizes(studies, measure);
+        const studiesWithEffects = pwSetPftN(convertToEffectSizes(studies, measure));
         log.info('Studies with effects:', studiesWithEffects);
         
         const yi = studiesWithEffects.map(s => s.yi);
@@ -15270,7 +15270,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
     /**
      * Format effect size for display
      */
-    function formatEffect(value, measure = 'OR') {
+    function formatEffect(value, measure = 'OR', n) {
       if (value === undefined || value === null || !isFinite(value) || isNaN(value)) return '—';
       
       switch (measure) {
@@ -15288,7 +15288,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           return (Math.pow(Math.sin(value), 2) * 100).toFixed(1) + '%';
         case 'PFT':
           // Freeman-Tukey back-transform (approximate)
-          return (Math.pow(Math.sin(value / 2), 2) * 100).toFixed(1) + '%';
+          return pooledScale('PFT', value, n);
         case 'PR':
           return (value * 100).toFixed(1) + '%';
         case 'GEN':
@@ -15364,7 +15364,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
     }
     
     // A value on the analysis scale, shown on the scale of its measure (exp only for a ratio).
-    function pooledScale(m, x) {
+    function pooledScale(m, x, n) {
       if (null == x || !isFinite(x)) return "N/A";
       const c = hi => Math.min(Math.max(x, 0), hi);
       switch (String(m || "OR").toUpperCase()) {
@@ -15372,7 +15372,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         case "PR": return (100 * x).toFixed(1) + "%";
         case "PLO": return (100 / (1 + Math.exp(-x))).toFixed(1) + "%";
         case "PAS": return (100 * Math.sin(c(Math.PI / 2)) ** 2).toFixed(1) + "%";
-        case "PFT": return (100 * Math.sin(c(Math.PI) / 2) ** 2).toFixed(1) + "%";
+        case "PFT": { const p = pwIpft(x, undefined === n ? pwPftN() : n); return isFinite(p) ? (100 * p).toFixed(1) + "%" : "N/A (no group sizes)"; }
         case "MD": case "SMD": return x.toFixed(3);
         case "GEN": return x.toFixed(4);
         default: return Math.exp(x).toFixed(3)
@@ -15391,17 +15391,17 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
     }
 
     // Numbers for plots: pwBack undoes the analysis scale, pwPlotX also turns RD and proportions into percent.
-    function pwBack(m, x) {
+    function pwBack(m, x, n) {
       const p = {
         PLO: () => 1 / (1 + Math.exp(-x)),
         PAS: () => Math.sin(Math.min(Math.max(x, 0), Math.PI / 2)) ** 2,
-        PFT: () => Math.sin(Math.min(Math.max(x, 0), Math.PI) / 2) ** 2
+        PFT: () => pwIpft(x, undefined === n ? pwPftN() : n)
       } [String(m).toUpperCase()];
       return p ? p() : pwIsRatio(m) ? Math.exp(x) : x;
     }
 
-    function pwPlotX(m, x) {
-      return ["RD", "PLO", "PAS", "PFT", "PR"].includes(m) ? 100 * pwBack(m, x) : pwBack(m, x);
+    function pwPlotX(m, x, n) {
+      return ["RD", "PLO", "PAS", "PFT", "PR"].includes(m) ? 100 * pwBack(m, x, n) : pwBack(m, x, n);
     }
 
     // The value of no effect: 1 for a ratio, 0 for a difference, none for a single-group proportion.
@@ -15494,6 +15494,34 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       show("htaPrerequisites", true);
       const c = document.getElementById("verdictCardContainer");
       if (c) c.innerHTML = '<div class="alert alert--info"><div class="alert__content"><div class="alert__text">' + sanitizeHTML(why) + "</div></div></div>";
+    }
+
+    // Freeman-Tukey (PFT) back-transformation. The page's PFT yi is asin(sqrt(x/(n+1))) + asin(sqrt((x+1)/(n+1))),
+    // twice metafor's, so this is metafor's transf.ipft(y / 2, n): the Miller (1978) inverse, clamped to 0 and 1.
+    // n is the study's own group size for a study, the harmonic mean of the sizes for a pooled value; NaN without one.
+    function pwIpft(y, n) {
+      if (!(n > 0) || !isFinite(n) || null == y || !isFinite(y)) return NaN;
+      const t = y / 2, ft = p => (Math.asin(Math.sqrt(p * n / (n + 1))) + Math.asin(Math.sqrt((p * n + 1) / (n + 1)))) / 2;
+      if (t > ft(1)) return 1;
+      if (t < ft(0)) return 0;
+      const s = Math.sin(2 * t), z = (1 - Math.sign(Math.cos(2 * t)) * Math.sqrt(1 - (s + (s - 1 / s) / n) ** 2)) / 2;
+      return isFinite(z) ? z : NaN;
+    }
+    function pwHm(ns) {
+      return ns.length && ns.every(n => n > 0 && isFinite(n)) ? ns.length / ns.reduce((s, n) => s + 1 / n, 0) : NaN;
+    }
+    // The harmonic mean group size of the analysis on screen (set when the run starts), for pooled PFT values.
+    function pwPftN() {
+      const S = "undefined" != typeof AppState ? AppState : {};
+      return null != S.pftN ? S.pftN : S.results && S.results.studies ? pwHm(S.results.studies.map(s => s.n)) : NaN;
+    }
+    function pwSetPftN(st) {
+      AppState.pftN = pwHm(st.map(s => s.n));
+      return st;
+    }
+    function pwStudyN(r, j) {
+      const s = r && r.studies && r.studies[j];
+      return s && s.n > 0 ? s.n : NaN;
     }
 
     /**
@@ -15748,8 +15776,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 ${r.studies.map((s, i) => `
                   <tr>
                     <td class="font-sans">${sanitizeHTML(s.name)}</td>
-                    <td>${formatEffect(s.yi, r.measure)}</td>
-                    <td>${formatEffect(s.yi - 1.96 * s.sei, r.measure)} – ${formatEffect(s.yi + 1.96 * s.sei, r.measure)}</td>
+                    <td>${formatEffect(s.yi, r.measure, s.n)}</td>
+                    <td>${formatEffect(s.yi - 1.96 * s.sei, r.measure, s.n)} – ${formatEffect(s.yi + 1.96 * s.sei, r.measure, s.n)}</td>
                     <td>${s.sei !== undefined ? s.sei.toFixed(4) : 'N/A'}</td>
                     <td>
                       <div style="display: flex; align-items: center; gap: var(--space-2);">
@@ -16365,8 +16393,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       const r = AppState.results;
       if (!r) return;
       
-      const isRatio = pwIsRatio(r.measure), pwX = x => pwPlotX(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
-      const effects = r.studies.map(s => pwX(s.yi));
+      const isRatio = pwIsRatio(r.measure), pwX = (x, nn) => pwPlotX(r.measure, x, nn), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
+      const effects = r.studies.map(s => pwX(s.yi, s.n));
       const allEffects = [...effects, pwX(r.pooled.theta)];
       
       // Calculate data range with padding
@@ -16450,8 +16478,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       const r = AppState.results;
       if (!r) return;
       
-      const isRatio = pwIsRatio(r.measure), pwX = x => pwPlotX(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
-      const effects = r.yi.map(y => pwX(y));
+      const isRatio = pwIsRatio(r.measure), pwX = (x, nn) => pwPlotX(r.measure, x, nn), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
+      const effects = r.yi.map((y, j) => pwX(y, pwStudyN(r, j)));
       
       const [dataMin, dataMax] = pwP(effects, 0.3, 3);
       
@@ -16584,16 +16612,16 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         const sortedStudies = sortedIndices.map(i => studies[i]);
         
         // Determine scale and transformations
-        const isRatio = pwIsRatio(r.measure), pwX = x => pwPlotX(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
+        const isRatio = pwIsRatio(r.measure), pwX = (x, nn) => pwPlotX(r.measure, x, nn), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
         const useLog = fs.xAxisScale === 'log' || (fs.xAxisScale === 'auto' && isRatio);
         
         // Transform functions based on scale
         const transform = pwX;
         
         const y_positions = sortedStudies.map((_, i) => k - i);
-        const effects = sortedStudies.map(s => transform(s.yi));
-        const ci_lowers = sortedStudies.map(s => transform(s.yi - 1.96 * s.sei));
-        const ci_uppers = sortedStudies.map(s => transform(s.yi + 1.96 * s.sei));
+        const effects = sortedStudies.map(s => transform(s.yi, s.n));
+        const ci_lowers = sortedStudies.map(s => transform(s.yi - 1.96 * s.sei, s.n));
+        const ci_uppers = sortedStudies.map(s => transform(s.yi + 1.96 * s.sei, s.n));
         const weights = r.pooled.weights_pct ? sortedIndices.map(i => r.pooled.weights_pct[i] || 0) : sortedIndices.map(() => 0);
         
         const pooled_effect = r.pooled.theta !== undefined ? transform(r.pooled.theta) : null;
@@ -17380,10 +17408,10 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         }
         
         const fs = AppState.funnelSettings || {};
-        const isRatio = pwIsRatio(r.measure), pwX = x => pwPlotX(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
+        const isRatio = pwIsRatio(r.measure), pwX = (x, nn) => pwPlotX(r.measure, x, nn), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
         
         // Transform effect sizes for display
-        const effects = r.yi.map(y => pwX(y));
+        const effects = r.yi.map((y, j) => pwX(y, pwStudyN(r, j)));
         const ses = r.sei;
         const pooled = pwX(r.pooled.theta);
         const pooled_log = r.pooled.theta;  // Keep log scale for calculations
@@ -18347,7 +18375,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         
         const colors = getThemeColors();
         const cum = r.cumulative.cumulative;
-        const isRatio = pwIsRatio(r.measure), pwX = x => pwBack(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
+        const isRatio = pwIsRatio(r.measure), pwX = (x, nn) => pwBack(r.measure, x, nn), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
         
         // Transform for ratio measures
         const effects = cum.map(c => pwX(c.theta));
@@ -19761,7 +19789,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       var length = (settings && settings.length) || 'standard';
       var sections = (settings && settings.sections) || { results: true, heterogeneity: true, bias: true, sensitivity: true, ddma: true };
       var measure = r.measure || 'OR';
-      var isRatio = pwIsRatio(measure), pwX = x => ("RD" === measure ? 100 : 1) * pwBack(measure, x), pwFmt = x => fmt(x) + ("RD" === measure ? "%" : ""), pwP = (xs, lo, hi) => pwPad(measure, xs, lo, hi);
+      var isRatio = pwIsRatio(measure), pwX = (x, nn) => ("RD" === measure ? 100 : 1) * pwBack(measure, x, nn), pwFmt = x => fmt(x) + ("RD" === measure ? "%" : ""), pwP = (xs, lo, hi) => pwPad(measure, xs, lo, hi);
       
       // Safe number formatting
       function fmt(val, dec) {
