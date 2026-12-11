@@ -151,5 +151,22 @@ check('MAP weight 100%: an extreme count keeps it at 100%', () => {
   a.run('studies = __data; mapResult = deriveMAPBinary(1, 0.95); runPDC();');
   assert.match(a.run("document.getElementById('pdcContent').innerHTML"), />Posterior MAP Weight<\/td><td>100/);
 });
+// A refused observation must never leave the previous verdict on screen as if it answered the new input: a rate typed
+// as a percentage (30 for 30%) returned early and kept the last table and traffic light.
+for (const [what, type, first, bad] of [['rate typed as 30 (%)', 'binary', 0.9, '30'], ['negative rate', 'binary', 0.9, '-0.1'],
+  ['blank rate', 'binary', 0.9, ''], ['blank mean', 'continuous', 6.5, '']]) {
+  check(what + ': refused, the previous verdict is withdrawn', () => {
+    const a = load({ endpointType: type, engineMode: 'quick', wSlider: '20', confLevel: '0.95', pdcObserved: String(first), pdcNewN: '50' });
+    a.sandbox.__data = type === 'binary' ? CROHN.map(([events, n], i) => ({ trial: 'S' + i, events, n, rate: events / n }))
+      : UC.map(([mean, sd, n], i) => ({ trial: 'S' + i, mean, sd, n }));
+    a.run('studies = __data; mapResult = ' + (type === 'binary' ? 'deriveMAPBinary' : 'deriveMAPContinuous') + '(0.8, 0.95); runPDC();');
+    const html = () => a.run("document.getElementById('pdcContent').innerHTML");
+    assert.match(html(), /traffic-light/);
+    a.el('pdcObserved').value = bad;
+    a.run('runPDC()');
+    assert.doesNotMatch(html(), /traffic-light|Tail Probability/);
+    assert.match(html(), type === 'binary' ? /rate from 0 to 1/ : /observed mean/i);
+  });
+}
 console.log(pass + '/' + (pass + fail) + ' passed');
 process.exit(fail ? 1 : 0);
