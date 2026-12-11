@@ -31,7 +31,7 @@ test.before(async () => {
 });
 test.after(async () => { await browser?.close(); server?.close(); });
 
-async function chase(seeds, { failSeed = false } = {}) {
+async function chase(seeds, { failSeed = false, failCites = null } = {}) {
   const page = await browser.newPage();
   await page.route('https://api.openalex.org/**', route => {
     const u = new URL(route.request().url());
@@ -43,6 +43,7 @@ async function chase(seeds, { failSeed = false } = {}) {
     }
     const f = u.searchParams.get('filter') || '';
     if (f.startsWith('openalex_id:')) return json({ results: [work('W11'), work('W12')] });   // W13 is not returned
+    if (f.startsWith('cites:') && failCites && failCites.test(f)) return route.fulfill({ status: 429, headers: { 'access-control-allow-origin': '*' }, body: '' });
     if (f.startsWith('cites:')) return json({ meta: { count: 120 }, results: Array.from({ length: 10 }, (_, i) => work('W9' + i)) });
     return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '' });
   });
@@ -75,4 +76,11 @@ test('missing references and the cited-by cap are reported, not silently dropped
 test('a seed that cannot be resolved is reported in the final message', async () => {
   const r = await chase('10.1056/NEJMoa1911303\n10.1016/lancet.2019', { failSeed: true });
   assert.match(r.status, /1 seed\(s\) could not be resolved/);
+});
+
+test('a cited-by request that fails is reported in the final message', async () => {
+  // Two seeds; OpenAlex refuses (HTTP 429) the cited-by request of the second one.
+  const r = await chase('10.1056/NEJMoa1911303\n10.1016/lancet.2019', { failCites: /W19001/ });
+  assert.match(r.status, /^Done/);
+  assert.match(r.status, /cited-by list\(s\) could not be fetched for 1 seed\(s\)/);
 });
