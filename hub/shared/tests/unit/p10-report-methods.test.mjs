@@ -30,7 +30,7 @@ function harness() {
       setAttribute(key, value) { this[key] = value; },
       getAttribute(key) { return this[key] ?? null; },
       removeAttribute(key) { delete this[key]; },
-      appendChild() {}, removeChild() {},
+      appendChild() {}, removeChild() {}, querySelectorAll() { return []; },
     };
   }
   for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) elements.set(id, element(id));
