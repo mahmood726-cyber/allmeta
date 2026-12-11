@@ -1,0 +1,37 @@
+// Run from the repository root: node --test search/tests/dedup-distinct-trials.test.mjs
+// The title-similarity step of search's dedup must not fold two different
+// studies into one record (the folded one is dropped from Screen, RIS and JSON).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const start = html.indexOf('    function clean(s, cap)');
+const end = html.indexOf('    // ======== query expansion');
+assert.ok(start > 0 && end > start, 'dedup code markers');
+const ctx = vm.createContext({});
+vm.runInContext(html.slice(start, end) + '\nthis.dedup = dedup;', ctx);
+
+const rec = (source, title, extra = {}) => ({ source, title, doi: '', pmid: '', abstract: '', authors: [], ...extra });
+const kept = recs => ctx.dedup(recs).filter(r => !r.dup).map(r => r.title);
+
+test('different trials with near-identical titles are both kept', () => {
+  for (const [a, b] of [
+    ['Intensive versus standard blood-pressure control in type 2 diabetes', 'Intensive versus standard blood-pressure control in type 1 diabetes'],
+    ['Tranexamic acid in trauma patients (CRASH-2)', 'Tranexamic acid in trauma patients (CRASH-3)'],
+  ]) assert.equal(kept([rec('EuropePMC', a), rec('CT.gov', b)]).length, 2, `${a} | ${b}`);
+});
+
+test('records with two different DOIs are never merged on title alone', () => {
+  const r = kept([rec('EuropePMC', 'Low-dose versus high-dose aspirin', { doi: '10.1000/a1' }),
+    rec('Crossref', 'High-dose versus low-dose aspirin', { doi: '10.1000/b2' })]);
+  assert.equal(r.length, 2);
+});
+
+test('control: the same trial from two sources is still merged', () => {
+  const t = 'Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction';
+  assert.deepEqual(kept([rec('EuropePMC', t, { doi: '10.1056/nejmoa1911303' }), rec('CT.gov', t.toUpperCase() + '.')]), [t]);
+  assert.equal(kept([rec('EuropePMC', t, { doi: '10.1056/nejmoa1911303' }), rec('OpenAlex', t, { doi: '10.1056/nejmoa1911303' })]).length, 1);
+  assert.equal(kept([rec('EuropePMC', 'Effect of X in type 2 diabetes (TRIAL-2)'), rec('Crossref', 'Effect of X in type 2 diabetes: (TRIAL-2)', { doi: '10.1/x' })]).length, 1);
+});
