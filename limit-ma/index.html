@@ -212,11 +212,58 @@
     function parse(text) {
       var rows = [], errors = [], first = true;
       var numeric = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+      text = String(text);
       // Keep the original default labels while reporting physical input line numbers.
-      var leading = (String(text).match(/^\s*/) || [''])[0].split('\n').length - 1;
-      String(text).split(/\r?\n/).forEach(function (l, i) {
-        if (!l.trim()) return;
-        var parts = l.split(/,/).map(function (s) { return s.trim(); });
+      var leading = (text.match(/^\s*/) || [''])[0].split('\n').length - 1;
+      var records = [], parts = [], field = '', quoted = false, inQuotes = false, closed = false;
+      var line = 1, startLine = 1, start = 0, syntax = '';
+      function endField() {
+        parts.push(quoted ? field : field.trim());
+        field = ''; quoted = false; closed = false;
+      }
+      function endRecord(end) {
+        endField();
+        if (text.slice(start, end).trim()) records.push({ parts: parts, line: startLine, reason: syntax });
+        parts = []; syntax = ''; start = end + 1; startLine = line + 1;
+      }
+      // A label is quoted only when its closing quote ends the field: "Trial A" follow-up keeps its literal quotes.
+      function quotesWholeField(open) {
+        for (var q = open + 1; q < text.length; q++) if (text[q] === '"') {
+          if (text[q + 1] === '"') { q++; continue; }
+          return /^[ \t\r]*(,|\n|$)/.test(text.slice(q + 1, q + 200));
+        }
+        return true; // unterminated: refused below
+      }
+      // Only the optional label is quoted; numeric fields retain their strict grammar.
+      // A newline inside that label is data, never another study.
+      for (var at = 0; at < text.length; at++) {
+        var c = text[at];
+        if (inQuotes) {
+          if (c === '"' && text[at + 1] === '"') { field += '"'; at++; }
+          else if (c === '"') { inQuotes = false; closed = true; }
+          else field += c;
+        } else if (c === ',') {
+          endField();
+        } else if (c === '\n') {
+          endRecord(at);
+        } else if (closed) {
+          if (c.trim()) syntax = 'unexpected text after closing label quote';
+        } else if (parts.length === 2 && c === '"' && !field.trim() && quotesWholeField(at)) {
+          field = ''; quoted = true; inQuotes = true;
+        } else {
+          field += c;
+        }
+        if (c === '\n') line++;
+      }
+      if (inQuotes) syntax = 'unterminated quoted label';
+      endRecord(text.length);
+      records.forEach(function (record) {
+        var parts = record.parts, i = record.line - 1;
+        if (record.reason) {
+          first = false;
+          errors.push('Line ' + (i + 1) + ': ' + record.reason);
+          return;
+        }
         var header = first && /^(effect|yi|te)$/i.test(parts[0]) && /^se$/i.test(parts[1]) &&
           (parts.length === 2 || (parts.length === 3 && /^label$/i.test(parts[2])));
         first = false;
@@ -680,6 +727,9 @@
         else if (!(Number(values[1]) > 0)) reason = 'SE must be greater than 0';
         if (reason) { errors.push('CSV row ' + (i + 1) + ': ' + reason); return; }
         var label = r.study || r.label || r.Study || '';
+        // Pair CSV label escaping with parse() so decoded record boundaries survive Run/restore.
+        label = String(label);
+        if (/[",\r\n]/.test(label)) label = '"' + label.replace(/"/g, '""') + '"';
         lines.push(Number(values[0]).toString() + ', ' + Number(values[1]).toString() + (label ? ', ' + label : ''));
       });
       // Refuse the whole upload before replacing input; no subset may be analysed.
@@ -758,11 +808,30 @@
     });
 
 
-    if (window.MaStudies && MaStudies.attachButtons) {
-      MaStudies.attachButtons({
-        btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
-        textarea: "#src", format: "est-se-label",
-        onAfterLoad: run,
+    if (window.MaStudies) {
+      // The shared textarea helpers split physical lines; this page uses CSV records.
+      function notifyBus(message, kind) {
+        if (window.Toast && typeof window.Toast.show === 'function') window.Toast.show(message, kind || 'warn');
+      }
+      document.getElementById('btn-bus-load').addEventListener('click', function () {
+        var studies = MaStudies.read();
+        if (!studies.length) { notifyBus('No shared studies yet.'); return; }
+        window.__almLimitLoad(studies.map(function (r) { return { te: r.est, se: r.se, label: r.label }; }));
+        document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      document.getElementById('btn-bus-save').addEventListener('click', function () {
+        var rows;
+        try {
+          rows = parse(document.getElementById('src').value).map(function (r) {
+            return { label: r.label, est: r.te, se: r.se };
+          });
+        } catch (error) {
+          notifyBus(error.message, 'error');
+          return;
+        }
+        if (!rows.length) { notifyBus('Nothing to save.'); return; }
+        var ok = MaStudies.write(rows);
+        notifyBus(ok ? ('Saved ' + rows.length + ' studies to shared bus.') : 'Could not save to bus.', ok ? 'warn' : 'error');
       });
     }
 
