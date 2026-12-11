@@ -138,6 +138,8 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     $("result").innerHTML = msg ? '<div class="error" role="alert">' + esc(msg) + "</div>" : "";
     $("rbox").hidden = true; $("rscript").value = "";
   }
+  // Results describe the inputs at the time of the fit: any later edit removes them (and the R script).
+  function invalidate() { clearResults(); $("result").innerHTML = '<p class="hint">Press <strong>Fit</strong>.</p>'; if (window.__almMVO) window.__almMVO.last = null; }
   function corrTable(res) {
     var p = res.p, names = res.outcomes.map(function (o) { return o.name; }), h = '<div class="tablewrap"><table><caption class="hint" style="caption-side:top;text-align:left">Between-study correlations (rank of the between-study covariance: ' + res.rankSigma + " of " + p + ")</caption><tr><th></th>";
     names.forEach(function (n) { h += "<th>" + esc(n) + "</th>"; }); h += "</tr>";
@@ -157,7 +159,7 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     var h = '<div class="summary-grid"><div class="card"><span class="k">Studies</span><span class="v" data-k="k">' + res.k + '</span></div><div class="card"><span class="k">Outcomes</span><span class="v">' + res.p + '</span></div><div class="card"><span class="k">Observations</span><span class="v">' + res.N + '</span></div><div class="card"><span class="k">' + res.method + ' log-lik</span><span class="v" data-k="loglik">' + f(res.logLik, 4) + "</span></div></div>";
     h += '<div class="tablewrap"><table id="tbl-outcomes"><tr><th>Outcome</th><th>k</th><th>Pooled</th><th>SE</th><th>' + lv + '% CI</th><th>p</th><th>&tau; (between-study SD)</th><th>&tau; 95% profile CI</th><th>95% PI, t(k&minus;1)</th><th>BoS %</th></tr>';
     res.outcomes.forEach(function (o) {
-      h += "<tr><td>" + esc(o.name) + "</td><td>" + o.k + '</td><td data-k="mu">' + f(o.mu) + "</td><td>" + f(o.se) + "</td><td>" + f(o.ci_lb) + " to " + f(o.ci_ub) + "</td><td>" + f(o.pval, 4) + "</td><td>" + f(o.tau) + '</td><td data-k="tau-ci" class="pending">' + (res.p > 3 ? "not calculated" : "pending") + '</td><td data-k="pi">' + f(o.pi_lb) + " to " + f(o.pi_ub) + '</td><td data-k="bos">' + f(o.bos, 1) + "</td></tr>";
+      h += "<tr><td>" + esc(o.name) + "</td><td>" + o.k + '</td><td data-k="mu">' + f(o.mu) + "</td><td>" + f(o.se) + "</td><td>" + f(o.ci_lb) + " to " + f(o.ci_ub) + "</td><td>" + f(o.pval, 4) + "</td><td>" + f(o.tau) + '</td><td data-k="tau-ci" class="pending">' + (res.p > 3 ? "not calculated" : "pending") + '</td><td data-k="pi">' + f(o.pi_lb) + " to " + f(o.pi_ub) + '</td><td data-k="bos">' + f(Math.abs(o.bos) < 0.05 ? 0 : o.bos, 1) + "</td></tr>";
     });
     h += "</table></div>" + corrTable(res) + '<div id="prof-box"><p class="hint" id="prof-status">' + (res.p > 3 ? 'Profile-likelihood CIs for the between-study SDs and correlations are not calculated yet. With four or more outcomes they can take a minute or more, and the page does not respond meanwhile. <button type="button" id="btn-profile">Calculate them</button>' : 'Computing profile-likelihood CIs for the between-study SDs and correlations&hellip;') + '</p></div>';
     (res.warnings || []).forEach(function (w) { h += '<div class="note">' + esc(w) + "</div>"; });
@@ -217,7 +219,7 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     var pnote = (parsed.warnings || []).map(function (w) { return '<div class="note" data-k="parse-warning">' + esc(w) + "</div>"; }).join("");
     var mode = $("wmode").value, method = $("method").value, res;
     if (mode === "sens") {
-      var a = Number($("sens-from").value), b = Number($("sens-to").value), s = Number($("sens-step").value), grid = [];
+      var a = Number($("sens-from").value || NaN), b = Number($("sens-to").value || NaN), s = Number($("sens-step").value || NaN), grid = [];
       if (!(a > -1 && a < 1 && b > -1 && b < 1 && s > 0 && b >= a)) { clearResults("The correlation range must lie strictly between -1 and 1, with from <= to and a positive step."); return { ok: false }; }
       var nGrid = Math.floor((b - a) / s + 1e-9) + 1;
       if (nGrid > 101) { clearResults("That range and step give " + nGrid + " correlations; use at most 101 (a larger step or a narrower range)."); return { ok: false, error: "too many correlations" }; }
@@ -228,7 +230,7 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
       $("result").innerHTML = pnote + html;
       return { ok: true, mode: mode, grid: grid, rows: rows };
     }
-    var rho = mode === "common" ? Number($("rho-common").value) : null;
+    var rho = mode === "common" ? Number($("rho-common").value || NaN) : null;
     if (mode === "common" && !(rho > -1 && rho < 1)) { clearResults("The common within-study correlation must lie strictly between -1 and 1."); return { ok: false }; }
     var data = E.buildData(parsed.outcomes, parsed.rows, rho);
     if (mode === "riley") {
@@ -249,6 +251,9 @@ race 8, 0.2172, 0.0278, 6.4078, 0.1184, -0.6093, 0.0482, 0.23705, -0.248597, -0.
     $("rscript").value = E.rScript(data, method); $("rbox").hidden = false;
     res.mode = mode; return res;
   }
+  ["src", "rho-common", "sens-from", "sens-to", "sens-step"].forEach(function (id) { $(id).addEventListener("input", invalidate); });
+  ["method", "wmode"].forEach(function (id) { $(id).addEventListener("change", invalidate); });
+  ["ex-hsls", "ex-ishak"].forEach(function (id) { $(id).addEventListener("click", invalidate); });
   $("btn-run").addEventListener("click", function () {
     try { window.__almMVO.last = run(); } catch (e) { clearResults("Unexpected error: " + e.message); window.__almMVO.last = { ok: false, error: e.message }; }
   });
