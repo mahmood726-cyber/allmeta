@@ -100,6 +100,7 @@
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="../hub/shared/plot-export.js"></script>
+  <script src="radial-re.js"></script>
   <script src="influence-extra.js"></script>
   <script src="r-script.js"></script>
   <script src="influence-options.js"></script>
@@ -207,6 +208,22 @@
       <p class="hint">Precision (1/SE) vs standardised effect (effect/SE). The slope of the through-origin line is the fixed-effect estimate; points outside the ±2 band are outliers. Matches <code>metafor::radial</code>.</p>
       <svg id="radial-plot" viewBox="0 0 600 300" role="img" aria-label="Radial Galbraith plot of precision vs standardised effect" aria-describedby="radial-description"></svg>
       <div id="radial-summary" class="table-wrap"></div>
+      <section id="radre-panel" aria-labelledby="radre-h">
+        <h2 id="radre-h" style="margin-top:0.6rem">Radial and Baujat plots for any model</h2>
+        <p class="hint" id="radre-note">Optional. The two plots above stay as they are (Baujat for REML, radial for the fixed-effect model with a &plusmn;2 band). This panel draws <code>metafor::radial()</code> and <code>baujat()</code> for the model you choose: x = 1/&radic;(v + &tau;&sup2;), z = y/&radic;(v + &tau;&sup2;), a line through the origin with the model estimate as slope, the band &plusmn;z for your level, the effect-size arc with metafor's tick values and the confidence-interval arc. The fixed-effect choice at 95% gives the same points as the radial plot above (band &plusmn;1.96 instead of &plusmn;2).</p>
+        <label for="radre-model">Model</label>
+        <select id="radre-model" aria-describedby="radre-note"><option value="FE">Fixed (equal) effect, FE</option><option value="REML" selected>Random effects, REML</option><option value="DL">Random effects, DerSimonian&ndash;Laird, DL</option><option value="PM">Random effects, Paule&ndash;Mandel, PM</option><option value="ML">Random effects, maximum likelihood, ML</option><option value="HE">Random effects, Hedges, HE</option><option value="SJ">Random effects, Sidik&ndash;Jonkman, SJ</option><option value="EB">Random effects, empirical Bayes, EB</option><option value="HS">Random effects, Hunter&ndash;Schmidt, HS</option></select>
+        <label for="radre-level">Level (%)</label>
+        <input type="text" id="radre-level" value="95" inputmode="decimal" autocomplete="off" size="5">
+        <button type="button" id="radre-run">Draw radial and Baujat plots for this model</button>
+        <button type="button" id="radre-csv" disabled>Download coordinates CSV</button>
+        <p id="radre-status" role="status" aria-live="polite">Not calculated.</p>
+        <p id="radre-fit"></p>
+        <svg id="radre-radial" role="img" aria-label="Radial plot for the chosen model" style="display:none; max-width:640px"></svg>
+        <div id="radre-ticks" class="table-wrap"></div>
+        <svg id="radre-baujat" role="img" aria-label="Baujat plot for the chosen model" style="display:none; max-width:640px"></svg>
+        <details><summary>R code that reproduces this panel</summary><pre id="radre-r"></pre></details>
+      </section>
 
       <div id="alm-plot-mount"></div>
       <details id="par-panel">
