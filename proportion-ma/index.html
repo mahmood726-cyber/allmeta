@@ -110,11 +110,11 @@
         <select id="tau-est" aria-label="Tau est">
           <option value="PM" selected>Paule-Mandel</option>
           <option value="DL">DerSimonian-Laird</option>
-          <option value="REML">REML (metafor::rma and meta::metaprop default)</option>
+          <option value="REML">REML (metafor::rma default)</option>
           <option value="ML">Maximum likelihood</option>
           <option value="FE">Fixed-effect only</option>
         </select>
-        <span class="hint">Per advanced-stats.md, DL is biased low for k&lt;10 — Paule-Mandel is the safer default. REML reproduces <code>metafor::rma(method = "REML")</code>, the default of <code>rma</code> and of <code>meta::metaprop</code>'s inverse-variance model, so a published R analysis can be re-run here unchanged.</span>
+        <span class="hint">Per advanced-stats.md, DL is biased low for k&lt;10 — Paule-Mandel is the safer default. REML reproduces <code>metafor::rma(method = "REML")</code>, the default of <code>rma</code> and of <code>meta::metaprop(method = "Inverse")</code>. <code>metaprop</code>'s own default for logit proportions is a binomial-normal GLMM, which is fitted separately below.</span>
       </label>
 
       <!-- axis-controls mount -->
@@ -393,6 +393,8 @@
       }
       if (rows.length < 2) {
         document.getElementById('res-body').innerHTML = '<tr><td colspan="5">Need at least 2 studies.</td></tr>';
+        document.getElementById('forest').innerHTML = '';
+        document.getElementById('het').innerHTML = '';
         _lastResults = null; // do not leave a stale result exportable
         return;
       }
