@@ -957,8 +957,16 @@
       var measure = p.measure || "effect", ratio = p.scale === "ratio", nullv = ratio ? 1 : 0;
       var pt = p.pointEstimate, lo = p.ciLo, hi = p.ciHi, crosses = (lo < nullv && hi > nullv);
       var k = (p.k != null) ? p.k : d.studies;
-      var g = lsGet("grade-sof-v1"), cert = (g && Array.isArray(g.outcomes) && g.outcomes[0]) ? g.outcomes[0].certainty : null;
+      // Quote a GRADE rating only for the row that is this pooled result: the row with the
+      // same outcome label, or the only row when
+      // either side is unlabelled. Never another outcome's rating, never an unrated row.
       var CL = { high: "high", moderate: "moderate", low: "low", verylow: "very low" };
+      var g = lsGet("grade-sof-v1"), outs = (g && Array.isArray(g.outcomes)) ? g.outcomes.filter(Boolean) : [];
+      var key = function (x) { return String(x || "").trim().toLowerCase(); };
+      var same = p.label ? outs.filter(function (o) { return key(o.outcome) === key(p.label); }) : [];
+      var row = same.length === 1 ? same[0]
+        : (outs.length === 1 && !(p.label && key(outs[0].outcome)) ? outs[0] : null);
+      var cert = row && CL[row.certainty] ? row.certainty : null;
       var confPart = cert ? ", at " + (CL[cert] || cert) + "-certainty evidence" : "";
       var incPart = d.included ? " (" + d.included + " included records)" : "";
       var stem = "Across " + k + " stud" + (k === 1 ? "y" : "ies") + incPart + ", the pooled " + esc(measure)

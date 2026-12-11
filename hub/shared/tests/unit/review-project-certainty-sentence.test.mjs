@@ -33,6 +33,8 @@ test('the certainty of a different outcome is not given to the pooled result', (
   const s = sentence('Stroke', outs);
   assert.match(s, /at low-certainty evidence/, s);
   assert.doesNotMatch(s, /high-certainty/, s);
+  const one = sentence('Stroke', [{ outcome: 'Mortality', certainty: 'high' }]);
+  assert.doesNotMatch(one, /certainty evidence/, one);
   const u = sentence(null, outs);            // no label: cannot tell which row it is
   assert.doesNotMatch(u, /certainty evidence/, u);
 });
