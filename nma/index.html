@@ -268,8 +268,18 @@
     const refHost = document.getElementById("ref-host");
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
-    // A state saved before the τ² choice existed was a DerSimonian–Laird analysis: restore it as one.
-    function writeState(s) { if (s && s.ref) _pendingRef = s.ref; if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" }); for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    function writeState(s) {
+      // A state saved before the τ² choice existed was a DerSimonian–Laird analysis: restore it as one.
+      if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" });
+      for (const [k,id] of Object.entries(fields)) {
+        const el = document.getElementById(id);
+        if (el && k in s) {
+          // The incoming network's reference options are created by render.
+          if (k === "ref") _pendingRef = String(s[k]);
+          else el.value = s[k];
+        }
+      }
+    }
 
     // CSV labels may contain commas or escaped quotes; tabs are also accepted.
     function contrastCells(raw) {
@@ -864,6 +874,10 @@
           } }
         ]
       });
+      // A later manual choice supersedes an import even while parsing is refused.
+      for (const type of ["input", "change"]) {
+        document.getElementById("f-ref").addEventListener(type, function () { _pendingRef = null; });
+      }
       for (const id of Object.values(fields)) { const el = document.getElementById(id); if (el) { el.addEventListener("input", render); if (el.tagName === "SELECT") el.addEventListener("change", render); } }
       document.getElementById("f-ref").addEventListener("change", render);
       document.getElementById("btn-league").addEventListener("click", onDownloadLeague);
