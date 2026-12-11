@@ -404,23 +404,42 @@ class SemanticValidator {
             }
         }
 
-        // Check for circular dependencies
-        if (Object.keys(expressions).length > 0) {
-            try {
-                const analysis = ExpressionParser.analyzeDepedencies(expressions);
-                if (analysis.cycles && analysis.cycles.length > 0) {
-                    for (const cycle of analysis.cycles) {
-                        this.addIssue(
-                            Severity.ERROR,
-                            ValidationCodes.CIRCULAR_DEPENDENCY,
-                            cycle[0],
-                            `Circular dependency detected: ${cycle.join(' → ')}`,
-                            'Break the circular dependency by using fixed values'
-                        );
-                    }
+        // Check for circular dependencies. Expressions refer to parameters by their id,
+        // so the graph is keyed by parameter id (not by the "parameters.x" path).
+        const paramExpressions = {};
+        for (const [id, param] of Object.entries(this.project.parameters || {})) {
+            const v = param && typeof param === 'object' ? param.value : param;
+            if (typeof v === 'string' && ExpressionParser.validate(v).valid) paramExpressions[id] = v;
+        }
+        {
+            // Only expressions the engine evaluates count: for each strategy, the base expressions it does not override,
+            // then its own override expressions (MarkovEngine.buildContext resolves them in those two steps).
+            const strategies = Object.values(this.project.strategies || {});
+            const cycles = new Map();
+            for (const s of strategies.length ? strategies : [{}]) {
+                const overrides = (s && s.parameter_overrides) || {}, own = {}, theirs = {};
+                for (const [id, v] of Object.entries(paramExpressions)) if (!(id in overrides)) own[id] = v;
+                for (const [id, v] of Object.entries(overrides)) {
+                    if (typeof v === 'string' && ExpressionParser.validate(v).valid) theirs[id] = v;
                 }
-            } catch (e) {
-                // Ignore analysis errors
+                for (const set of [own, theirs]) {
+                    for (const c of ExpressionParser.analyzeDependencies(set).cycles || []) cycles.set(c.join(' → '), c);
+                }
+            }
+            // The engine seeds cycle, time and age into the context before any parameter and keeps a cyclic
+            // expression whose name already has a value there (age = age + 1 reads the built-in age), so only
+            // the other members of a cycle are unresolved (the engine sets those to 0). Report those.
+            const seeded = new Set(['cycle', 'time', 'age']);
+            for (const cycle of cycles.values()) {
+                const unresolved = [...new Set(cycle)].filter(n => !seeded.has(n));
+                if (!unresolved.length) continue;
+                this.addIssue(
+                    Severity.ERROR,
+                    ValidationCodes.CIRCULAR_DEPENDENCY,
+                    `parameters.${unresolved[0]}`,
+                    `Circular dependency detected: ${cycle.join(' → ')}`,
+                    'Break the circular dependency by using fixed values'
+                );
             }
         }
     }
