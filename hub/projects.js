@@ -386,7 +386,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Risk of Bias in Non-randomized Studies of Exposures: 7 domains with signaling questions and algorithmic judgments, plus traffic-light chart.",
+    summary: "Simplified, adapted risk-of-bias checklist organised by the 7 ROBINS-E domains (Low / Some concerns / High / Very high), plus traffic-light chart. Does not implement the official ROBINS-E signalling questions or algorithm.",
     note: "Higgins, Morgan, Rooney et al. Environ Int 2024;186:108602. For exposure epidemiology.",
     tags: ["robins-e", "exposure", "environmental", "risk-of-bias"]
   },
