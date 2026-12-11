@@ -69,6 +69,7 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+<script src="../shared/ma-core.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -117,6 +118,7 @@
         <thead><tr><th>Method</th><th>Estimate</th><th>SE</th><th>95% CI</th></tr></thead>
         <tbody id="body"></tbody>
       </table>
+      <p id="re-pi" class="hint" aria-live="polite"></p>
       <div id="limit-diagnostics" aria-live="polite"></div>
       <h2 style="margin-top:0.6rem">Funnel + R&#252;cker regression</h2>
 
@@ -206,6 +208,9 @@
     'use strict';
 
     var _lastResults = null;
+    // RE 95% prediction interval, kept outside _lastResults: that object and the #body table are the frozen
+    // metasens::limitmeta contract replayed by validate/adapter.js (metasens reports no prediction interval).
+    var _lastPi = null;
     var _axisState = null;
     var _validationRun = false;
 
@@ -371,6 +376,8 @@
 
     function refuse(message) {
       _lastResults = null;
+      _lastPi = null;
+      document.getElementById('re-pi').textContent = '';
       document.getElementById('body').innerHTML = '';
       document.getElementById('plot').innerHTML = '';
       document.getElementById('limit-error').textContent = message;
@@ -386,6 +393,8 @@
       document.getElementById('limit-error').textContent = '';
       document.getElementById('limit-range-note').textContent = '';
       document.getElementById('limit-diagnostics').textContent = '';
+      document.getElementById('re-pi').textContent = '';
+      _lastPi = null;
       var rows;
       try { rows = parse(document.getElementById('src').value); }
       catch (error) { refuse(error.message); return; }
@@ -399,6 +408,9 @@
       var lim;
       try { lim = limitMA(rows); }
       catch (error) { refuse(error.message); return; }
+      // 95% prediction interval of the DL random-effects pool: mu +/- t_{k-1} sqrt(tau2 + SE^2)
+      // (Cochrane Handbook v6.5, shared/ma-core.js); k >= 3 here. Optional: without ma-core it is null, never a refusal.
+      var rePi = window.AlmMaCore ? window.AlmMaCore.predictionInterval({ mu: re.mean, se: re.seMean, tau2: d.tau2, k: rows.length }, 0.95) : null;
 
       _lastResults = {
         k:         rows.length,
@@ -453,6 +465,10 @@
       __bodyParts.push('<tr><td><code>Random effects (DL)</code></td><td>' + fmt(re.mean) + '</td><td>' + fmt(re.seMean) + '</td><td>[' + fmt(re.mean - Z975 * re.seMean) + ', ' + fmt(re.mean + Z975 * re.seMean) + ']</td></tr>');
       __bodyParts.push('<tr style="background:var(--accent-soft); font-weight:600"><td><code>Limit (Rücker)</code></td><td>' + fmt(lim.limit) + '</td><td>' + fmt(lim.seLimit) + '</td><td>[' + fmt(lim.limit - Z975 * lim.seLimit) + ', ' + fmt(lim.limit + Z975 * lim.seLimit) + ']</td></tr>');
       body.innerHTML = __bodyParts.join('');
+      _lastPi = rePi && Number.isFinite(rePi.lo) && Number.isFinite(rePi.hi) ? { re_pi_lo: rePi.lo, re_pi_hi: rePi.hi, df: rows.length - 1 } : null;
+      document.getElementById('re-pi').textContent = _lastPi
+        ? 'Random effects (DL) 95% prediction interval: [' + fmt(_lastPi.re_pi_lo) + ', ' + fmt(_lastPi.re_pi_hi) + '] (t, ' + _lastPi.df + ' df). Not reported by metasens::limitmeta.'
+        : '';
 
       drawFunnel(rows, re, lim);
     }
@@ -698,11 +714,11 @@
 
     // Validation uses the page engine and preserves pending input separately from rendered results.
     window.__almLimitValidationSnapshot = function () {
-      return structuredClone({src:document.getElementById('src').value,result:_lastResults,axis:_axisState,
-        dom:['body','plot','limit-error','limit-range-note','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])});
+      return structuredClone({src:document.getElementById('src').value,result:_lastResults,pi:_lastPi,axis:_axisState,
+        dom:['body','plot','limit-error','limit-range-note','re-pi','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])});
     };
     window.__almLimitValidationRestore = function (s) {
-      document.getElementById('src').value=s.src;_lastResults=structuredClone(s.result);_axisState=structuredClone(s.axis);
+      document.getElementById('src').value=s.src;_lastResults=structuredClone(s.result);_lastPi=structuredClone(s.pi===undefined?null:s.pi);_axisState=structuredClone(s.axis);
       s.dom.forEach(([id,html])=>{document.getElementById(id).innerHTML=html;});
       if (window.AlmLimitLoo) window.AlmLimitLoo.restore(_lastResults);
     };
@@ -734,6 +750,7 @@
 
     // Expose for results-export
     window._almLastLimit = function () { return _lastResults; };
+    window._almLastLimitPi = function () { return _lastResults ? _lastPi : null; };
 
     // Pure access to the SAME limitMA calculation used by run(), without DOM or state mutation.
     window.AlmLimitEngine = { parse: parse, fit: function (rows) {
@@ -821,9 +838,12 @@
       basename: 'limit-ma-results',
       getResults: function () {
         var result = window._almLastLimit ? window._almLastLimit() : {};
-        if (!result || !window.AlmBuildInfo) return result;
-        // Keep provenance on the export copy, outside the fitted validation quantities.
-        return Object.assign({}, result, { producedBy: Object.assign({}, window.AlmBuildInfo) });
+        if (!result) return result;
+        // Keep the prediction interval and provenance on the export copy, outside the fitted validation quantities.
+        var extra = {};
+        if (_lastPi) { extra.re_pi_lo = _lastPi.re_pi_lo; extra.re_pi_hi = _lastPi.re_pi_hi; }
+        if (window.AlmBuildInfo) extra.producedBy = Object.assign({}, window.AlmBuildInfo);
+        return Object.keys(extra).length ? Object.assign({}, result, extra) : result;
       },
     });
 

@@ -137,6 +137,7 @@
         <thead><tr><th>Test</th><th>Statistic</th><th>p-value</th><th>Applicable to</th><th>Verdict</th></tr></thead>
         <tbody id="body"></tbody>
       </table>
+      <p id="tf-pi" class="hint" aria-live="polite"></p>
       <h2 style="margin-top:0.5rem">Funnel + regression overlay</h2>
       <svg id="funnel" viewBox="0 0 600 300" role="img" aria-label="Funnel plot with regression lines"></svg>
 
@@ -579,6 +580,15 @@
         return { te: t, se: Math.sqrt(augV[i]) }; }));
       return { k0: k0, est: fin.est, se: fin.se, tau2: fin.tau2, k: k };
     }
+    // 95% prediction interval of the (augmented) REML trim-and-fill fit: est +/- t_{n-1} sqrt(tau2 + SE^2),
+    // n = k + k0 studies in that fit (observed + imputed, as predict() on metafor's trimfill object counts them);
+    // Cochrane Handbook v6.5. Kept separate from trimFill(), whose return object is the frozen paper contract
+    // replayed by validate/adapter.js.
+    function trimFillPi(tf, k) {
+      var n = k + tf.k0;
+      var pi = window.AlmMaCore ? window.AlmMaCore.predictionInterval({ mu: tf.est, se: tf.se, tau2: tf.tau2, k: n }, 0.95) : null;
+      return { kFit: n, piLo: pi && isFinite(pi.lo) ? pi.lo : null, piHi: pi && isFinite(pi.hi) ? pi.hi : null };
+    }
 
     function feMean(rows) {
       var sw = 0, wmu = 0;
@@ -735,6 +745,7 @@
 
     function run() {
       _lastResults = null;
+      document.getElementById('tf-pi').textContent = '';
       try { runAnalysis(); }
       catch (error) {
         var body = document.getElementById('body'), tr = document.createElement('tr'), td = document.createElement('td');
@@ -802,6 +813,11 @@
       }
       // Trim-and-fill summary row
       body.innerHTML += '<tr><td><code>Trim-and-fill</code></td><td>k0=' + tf.k0 + '</td><td>&#8212;</td><td>adjusted est=' + fmt(tf.est, 3) + '</td><td><span class="chip ' + (tf.k0 > 0 ? 'bad' : 'ok') + '">' + (tf.k0 > 0 ? 'imputed ' + tf.k0 + ' studies' : 'symmetric') + smallK(rows.length) + '</span></td></tr>';
+      // Trim-and-fill 95% prediction interval, beside the table (metafor's trimfill print and meta's trimfill give no PI).
+      var tfPi = trimFillPi(tf, rows.length);
+      document.getElementById('tf-pi').textContent = tfPi.piLo != null
+        ? 'Trim-and-fill adjusted 95% prediction interval: [' + fmt(tfPi.piLo, 3) + ', ' + fmt(tfPi.piHi, 3) + '] (t, ' + (tfPi.kFit - 1) + ' df; ' + tf.k0 + ' imputed studies included).'
+        : '';
 
       // Vevea-Hedges step-function selection model (publication-bias-adjusted mean).
       var sel = (window.AlmSelModel && rows.length >= 4)
@@ -957,7 +973,7 @@
     window._almLastPubbias = function () { return _lastResults; };
     // Expose the test engine for R-parity tests (parseBinary + each test).
     window.__almPubBiasEngine = {
-      parseTESE: parseTESE, trimFill: trimFill, remlSlopeNeg: remlSlopeNeg, wls: wls,
+      parseTESE: parseTESE, trimFill: trimFill, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
       petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp,
     };

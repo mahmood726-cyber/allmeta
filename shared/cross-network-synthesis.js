@@ -39,6 +39,13 @@
 
   // ---- Per-contrast DL τ² + IV pool helpers (independent contrasts) ----
 
+  // shared/ma-core.js (prediction interval): the page loads it first; in node it is required.
+  function _core() {
+    if (global.AlmMaCore) return global.AlmMaCore;
+    if (typeof require === "function") { try { return require("./ma-core.js"); } catch (e) { return null; } }
+    return null;
+  }
+
   function _ivPool(rows, tau2) {
     var sw = 0, swy = 0;
     for (var i = 0; i < rows.length; i++) {
@@ -58,9 +65,13 @@
     var muFE = swy / sw;
     var Q = 0;
     for (var j = 0; j < k; j++) Q += w[j] * (rows[j].yi - muFE) * (rows[j].yi - muFE);
-    var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-    var denom = sw - sw2 / sw;
-    if (denom <= 1e-12) return 0;
+    // sw - sum(w^2)/sw = sum_i w_i * (sum of the other weights) / sw: positive terms, no cancellation and no
+    // absolute cutoff (denom <= 1e-12 set tau2 = 0 whenever the variances were large, e.g. vi = 1e14; round 2).
+    var denom = 0, before = 0;
+    var suffix = new Array(k + 1); suffix[k] = 0;
+    for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];
+    for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }
+    if (!(denom > 0)) return 0;
     return Math.max(0, (Q - (k - 1)) / denom);
   }
 
@@ -243,8 +254,13 @@
         seSyn = Math.sqrt(varSyn);
       }
 
+      // 95% prediction interval of the RCT anchor (a univariate DL random-effects pool): mu +/- t_{k-1}
+      // sqrt(tau2 + SE^2) (Cochrane Handbook v6.5); null for k_rct < 2 or without shared/ma-core.js.
+      var core = _core();
+      var piA = core && isFinite(anchor.mu) ? core.predictionInterval({ mu: anchor.mu, se: anchor.se, tau2: tau2Rct, k: rcts.length }, 0.95) : null;
       results[cname] = {
         mu_anchor: anchor.mu, se_anchor: anchor.se, k_rct: rcts.length,
+        pi_lo: piA ? piA.lo : null, pi_hi: piA ? piA.hi : null,
         mu_synthesis: muSyn, se_synthesis: seSyn,
         ci_lo: muSyn - Z975 * seSyn, ci_hi: muSyn + Z975 * seSyn,
         delta_ipd: deltaIpd, sigma2_ipd: sigma2Ipd, k_ipd: ipds.length,
