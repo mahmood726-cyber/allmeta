@@ -38,19 +38,20 @@ Warnings: fewer than 5 clusters, or fewer than 3 clusters with 2+ effects (an SD
 
 ## Validation
 
-Pre-registered in `VALIDATION_PROTOCOL.md` (amendments A1, A2 in the same file). Results and the beats-R tests are in
+Pre-registered in `VALIDATION_PROTOCOL.md` (amendments A1-A3 in the same file). Results and the beats-R tests are in
 the PR description and `tests/fixtures/scorecard.json` (written by `tests/parity.test.cjs`).
 
 - Frequentist parity: metafor 5.2.1 `rma.mv(method = "REML")` and `predict()`.
 - Exact reference: independent R code (full-matrix multivariate normal likelihood, generic Gaussian conditioning,
-  `cubature::hcubature`), `tests/exact-oracle.R`.
+  fixed tensor Gauss-Legendre panels, 32 x 16 nodes per dimension, with the 24 x 12 rule as the error estimate;
+  amendment A3 replaced `cubature::hcubature`), `tests/exact-oracle.R`.
 - Monte Carlo reference: MCMCglmm 2.36 with inverse-gamma priors, `tests/mcmcglmm-oracle.R`. brms could not be used:
   it cannot compile Stan models on the available machines (no C++ toolchain), see amendment A1.
 
 Regenerate the fixtures:
 
     Rscript --vanilla tests/corpus.R tests/fixtures/corpus.json
-    Rscript --vanilla tests/exact-oracle.R tests/fixtures/corpus.json tests/fixtures/exact-oracle.json      # ~1-3 h
+    Rscript --vanilla tests/exact-oracle.R tests/fixtures/corpus.json tests/fixtures/exact-oracle.json      # ~26 min (fixture run)
     Rscript --vanilla tests/mcmcglmm-oracle.R tests/fixtures/corpus.json tests/fixtures/mcmcglmm-oracle.json  # ~1 h
     Rscript --vanilla tests/t-pi-oracle.R tests/fixtures/corpus.json tests/fixtures/t-pi-oracle.json
     node --test bayesian-multilevel-ma/tests/
