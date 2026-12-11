@@ -145,10 +145,21 @@ test.describe('pet-peese: receipt and bus carry the rows the page fitted', () =>
 
   test('ordinary comma input: the receipt is the fitted rows', async ({ page }) => {
     await open(page, 'pet-peese');
-    await runWith(page, '0.22, 0.11\n-0.31, 0.14\n0.04, 0.19\n0.10, 0.20\n-0.05, 0.12\n0.30, abc', done);
+    await runWith(page, '0.22, 0.11\n-0.31, 0.14\n0.04, 0.19\n0.10, 0.20\n-0.05, 0.12', done);
     const analysed = await page.evaluate(() => window.__almValidatorStudies().map(s => [s.label, s.est, s.se]));
     expect(analysed).toEqual(WANT);
     expect(rows(await receipt(page))).toEqual(WANT);
+  });
+
+  // [B3] B11: an unreadable line ('0.30, abc') used to be dropped without a word and the other
+  // five analysed (the test above asserted that). The page now refuses the input, names the
+  // line, and leaves nothing to sign.
+  test('an unreadable line refuses the run: no receipt', async ({ page }) => {
+    await open(page, 'pet-peese');
+    await page.fill('#src', '0.22, 0.11\n-0.31, 0.14\n0.04, 0.19\n0.10, 0.20\n-0.05, 0.12\n0.30, abc');
+    await page.locator('#btn-run').click();
+    await expect(page.locator('#warn-slot')).toContainText('Line 6');
+    await noReceipt(page);
   });
 
   test('fewer than 3 studies (the page refuses): no receipt', async ({ page }) => {

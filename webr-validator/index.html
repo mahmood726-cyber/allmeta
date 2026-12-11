@@ -372,8 +372,14 @@
       for (const k of KEYS) {
         const b = browser[k], rv = r[k];
         let status, cls;
-        if (rv == null) { status = "—"; cls = ""; }
-        else if (!isFinite(b) || !isFinite(rv)) { status = "n/a"; cls = ""; allMatch = false; }
+        // Explicit number checks: isFinite(null) is true and null - x treats null as 0, so a PI the page does not
+        // compute (FE: null) "matched" an R value of 0, and an R PI of NA (missing) next to a finite page PI
+        // still certified a match (Codex second opinion on #852). Missing, unavailable and compared are distinct.
+        const bNum = typeof b === "number" && Number.isFinite(b), rNum = typeof rv === "number" && Number.isFinite(rv);
+        if (rv == null && b == null) { status = "—"; cls = ""; }
+        else if (rv == null) { status = bNum ? "missing in R output" : "—"; cls = bNum ? "mismatch" : ""; if (bNum) allMatch = false; }
+        else if (b == null) { status = "not compared (the page computes none for this model)"; cls = ""; }
+        else if (!bNum || !rNum) { status = "n/a"; cls = ""; allMatch = false; }
         else {
           const diff = Math.abs(b - rv);
           const rel = Math.abs(b) > 1e-6 ? diff/Math.abs(b) : diff;

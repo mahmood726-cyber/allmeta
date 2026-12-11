@@ -231,14 +231,17 @@ A, D, -0.48, 0.14</textarea>
       }
       if ([...studies.values()].some(group => group.length > 1 && new Set(group.flatMap(r => [r.A, r.B])).size <= 2))
         return "Repeated study IDs are unsupported: enter one independent contrast per study.";
+      if (!connected(rows)) return "The treatment network is disconnected.";
+      return null;
+    }
+    function connected(rows) {
       const all = new Set(rows.flatMap(r => [r.A, r.B]));
       const seen = new Set([rows[0].A]);
       for (let old = -1; old !== seen.size;) {
         old = seen.size;
         for (const r of rows) if (seen.has(r.A) || seen.has(r.B)) { seen.add(r.A); seen.add(r.B); }
       }
-      if (seen.size !== all.size) return "The treatment network is disconnected.";
-      return null;
+      return seen.size === all.size;
     }
 
     // --- math utils (shared) ---
@@ -285,12 +288,19 @@ A, D, -0.48, 0.14</textarea>
     function invert(M) {
       const n = M.length;
       const A = M.map((r, i) => [...r.map(finiteNumber), ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
+      // Pivot tolerance relative to the scale of its own column (n * machine epsilon * the
+      // column's largest |entry| in M). The matrices inverted here are in the units of the
+      // weights, 1 / (effect units)^2, so the former absolute 1e-14 refused well-conditioned
+      // fits as singular once effects and SEs were in large units (x1e8), in the fixed-effect
+      // model too, and accepted a rounding-error pivot of a singular matrix in ordinary units.
+      const tols = Array.from({ length: n }, (_, j) => n * Number.EPSILON * Math.max(...A.map(r => Math.abs(r[j]))));
       for (let i = 0; i < n; i++) {
+        const tol = tols[i];
         let piv = A[i][i];
-        if (Math.abs(piv) < 1e-14) {
-          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > 1e-14) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
+        if (!(Math.abs(piv) > tol)) {
+          for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > tol) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
         }
-        if (Math.abs(piv) < 1e-14) throw new Error("singular");
+        if (!(Math.abs(piv) > tol)) throw new Error("singular");
         for (let j = 0; j < 2 * n; j++) A[i][j] = finiteNumber(A[i][j] / piv);
         for (let k = 0; k < n; k++) if (k !== i) {
           const f = A[k][i]; for (let j = 0; j < 2 * n; j++) A[k][j] = finiteNumber(A[k][j] - f * A[i][j]);
@@ -305,6 +315,15 @@ A, D, -0.48, 0.14</textarea>
       return x >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
     }
     function pz(z) { return chiSqSF(z * z, 1); }
+    // Display label and identity of a compared pair (a < b). Joining " vs " is
+    // ambiguous when a name contains " vs" ("A" + "B vs C" and "A vs B" + "C"),
+    // so such names, and names starting with a double quote, are written as a
+    // quoted string with backslash and quote escaped: one label, one pair.
+    // Plain names are unchanged. Mirrored in plus-core.js (graph, R export).
+    function trtLabel(t) {
+      return t.includes(" vs") || t.startsWith('"') ? '"' + t.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"' : t;
+    }
+    function comparisonLabel(a, b) { return `${trtLabel(a)} vs ${trtLabel(b)}`; }
 
     // Inverse-variance pool of a set of rows. tau2 ≥ 0 enables RE weights;
     // default (omitted) is FE (τ²=0).
@@ -321,6 +340,9 @@ A, D, -0.48, 0.14</textarea>
     function fitNMA(rows, refTrt, tau2) {
       // V9-06 RE option: callers may pass tau2 ≥ 0 to inflate weights to
       // w_i = 1/(SE² + τ²). Defaults to tau2=0 (FE) for backward compat.
+      // A disconnected design is singular exactly; refuse it here rather than rely on a
+      // pivot test, which sees only rounding error (defence behind inputIssue's gate).
+      if (!rows.length || !connected(rows)) throw new Error("singular");
       if (hasMultiArm(rows)) return fitNMAMultiArm(rows, refTrt, tau2);
       const t2 = validTau2(tau2);
       const trtSet = new Set();
@@ -376,23 +398,37 @@ A, D, -0.48, 0.14</textarea>
       for (let a = 0; a < p; a++) for (let b = 0; b < p; b++) trCW2 = finiteNumber(trCW2 + cov[a][b] * XtW2X[b][a]);
       const sumW = finiteNumber(w.reduce((s, x) => s + x, 0));
       const denom = finiteNumber(sumW - trCW2);
-      if (denom <= 1e-12) return 0;
+      // C is in the units of the weights (1 / effect units squared): an absolute
+      // cutoff made tau2 depend on the measurement units. Zero only when C is
+      // zero to rounding relative to sum(W); netmeta has no cutoff at all.
+      if (denom <= Number.EPSILON * sumW) return 0;
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     function tau2_PM(rows) {
-      // Iterative Paule-Mandel: find τ² s.t. weighted Q(τ²) = df. Bracket via
-      // monotone bisection (Q is monotone-decreasing in τ²).
+      // Generalized Paule-Mandel: the τ² at which the weighted Q(τ²) equals df
+      // (Q is monotone decreasing in τ²), by bracketing and bisection.
+      // τ² is in effect units squared, so every constant here is relative to the
+      // data: the bracket starts at the DerSimonian-Laird estimate or the mean
+      // within-study variance, grows by doubling, and bisection stops on a width
+      // relative to the bracket. (The former hi = max(0.001, Q/df) and absolute
+      // 1e-13 stop returned τ²/s² = 271 instead of 0.0154 when effects and SEs
+      // were multiplied by 1e-8, and a bracket that never closed was returned
+      // as if it were the root.)
       const fit0 = fitNMA(rows, null, 0);
       if (fit0.df <= 0) return 0;
-      const Qat = (t2) => fitNMA(rows, null, t2).Q;
-      if (Qat(0) <= fit0.df) return 0;
-      let lo = 0, hi = Math.max(0.001, fit0.Q / fit0.df);
-      // expand until Q(hi) ≤ df
-      for (let g = 0; g < 50 && Qat(hi) > fit0.df; g++) hi *= 2;
-      for (let i = 0; i < 100; i++) {
+      const df = fit0.df, Qat = (t2) => fitNMA(rows, null, t2).Q;
+      if (fit0.Q <= df) return 0;
+      const meanV = rows.reduce((a, r) => a + r.se * r.se, 0) / rows.length;
+      let lo = 0, hi = Math.max(tau2_DL(rows), meanV);
+      if (!(hi > 0 && Number.isFinite(hi))) throw new Error("Paule-Mandel τ² has no finite positive starting scale.");
+      for (let g = 0; Qat(hi) > df; g++) {
+        if (g >= 200 || !Number.isFinite(2 * hi))
+          throw new Error("Paule-Mandel τ² could not be bracketed: Q(τ²) stays above its degrees of freedom.");
+        lo = hi; hi *= 2;
+      }
+      for (let i = 0; i < 200 && hi - lo > 4 * Number.EPSILON * hi; i++) {
         const mid = 0.5 * (lo + hi);
-        if (Qat(mid) > fit0.df) lo = mid; else hi = mid;
-        if (hi - lo < 1e-13 * Math.max(1, mid)) break;
+        if (Qat(mid) > df) lo = mid; else hi = mid;
       }
       return 0.5 * (lo + hi);
     }
@@ -550,11 +586,19 @@ A, D, -0.48, 0.14</textarea>
       const nObs = studies.reduce((a, s) => a + s.trts.length - 1, 0);
       return { trts, idx, nBasic, refTrt, beta: g.beta, cov: g.cov, Q: g.Q, df: Math.max(0, nObs - nBasic), blocks: g.blocks, tau2: t2, nObs, multiArm: true };
     }
-    // netmeta invmat(): solve(X - J/n) + J/n (pseudo-inverse of a Laplacian).
+    // Pseudo-inverse of a symmetric matrix whose null space is the ones vector (a Laplacian):
+    // solve(X - s J/n) + J/(s n), for any s > 0. netmeta invmat() uses s = 1, which mixes a
+    // unit-free 1/n into a matrix in weight (or variance) units: with effects and SEs in large
+    // or small units the 1/n swamps the Laplacian and the result loses its digits. s = the
+    // largest |entry| of X keeps both parts on the same scale; at any s the result is the same
+    // matrix, so this agrees with netmeta wherever netmeta's own arithmetic is accurate.
     function maInvmat(X) {
       const n = X.length;
-      const inv = invert(X.map(r => r.map(x => x - 1 / n)));
-      return inv.map(r => r.map(x => x + 1 / n));
+      let s = 0;
+      for (const r of X) for (const x of r) s = Math.max(s, Math.abs(finiteNumber(x)));
+      if (!(s > 0)) throw new Error("singular");
+      const inv = invert(X.map(r => r.map(x => x - s / n)));
+      return inv.map(r => r.map(x => x + 1 / (s * n)));
     }
     // Graph-theoretical fit (netmeta nma_ruecker() with prepare()/multiarm()).
     function maRuecker(rows, refTrt, t2) {
@@ -616,7 +660,8 @@ A, D, -0.48, 0.14</textarea>
         for (let b = 0; b < m; b++) { const mba = M(b, a); if (mba !== 0) denom -= G(a, b) * w[b] * mba * w[a]; }
       }
       denom = finiteNumber(denom);
-      if (denom <= 1e-12) return 0;
+      // Relative to sum(W), as in tau2_DL: no dependence on the measurement units.
+      if (denom <= Number.EPSILON * w.reduce((s, x) => s + x, 0)) return 0;
       return finiteNumber(Math.max(0, (fit0.Q - fit0.df) / denom));
     }
     // netsplit(method = "Back-calculation") semantics. Direct: inverse-variance
@@ -651,7 +696,7 @@ A, D, -0.48, 0.14</textarea>
         const seDiff = positiveNumber(Math.sqrt(dirPool.se * dirPool.se + ind.se * ind.se));
         const z = finiteNumber(diff / seDiff);
         const p = validProbability(pz(z));
-        const result = { comparison: `${a} vs ${b}`, direct: dirPool, indirect: ind, diff, seDiff, z, p,
+        const result = { comparison: comparisonLabel(a, b), direct: dirPool, indirect: ind, diff, seDiff, z, p,
           kDirect: direct.length, kIndirect: rows.length - direct.length };
         validateSplit(result);
         results.push(result);
@@ -739,7 +784,7 @@ A, D, -0.48, 0.14</textarea>
         finiteNumber(z * z);
         const p = validProbability(pz(z));
         const result = {
-          comparison: `${a} vs ${b}`,
+          comparison: comparisonLabel(a, b),
           direct: dirPool,
           indirect: ind,
           diff, seDiff, z, p,
@@ -865,7 +910,7 @@ A, D, -0.48, 0.14</textarea>
         g = dbt(rows, tau2);
         validateGlobal(g);
       }
-      catch (_) { refuse("Network fit is singular or numerically invalid."); return; }
+      catch (e) { refuse(e && /^Paule-Mandel/.test(e.message) ? e.message : "Network fit is singular or numerically invalid."); return; }
       const body = document.getElementById("ns-body");
       const __bodyParts = [""];
       for (const r of ns) {

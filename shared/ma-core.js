@@ -39,7 +39,13 @@
     var muFE = swy / sw, Q = 0;
     for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);
     var c = sw - sw2 / sw;
-    if (c <= 0) return 0;
+    // c = sum_i w_i (sum of the other weights) / sw. The subtraction loses it when one weight dominates, and sw2
+    // under- or overflows at extreme scales; only then use the sum of positive terms (ordinary results unchanged).
+    if (!(c > 1e-8 * sw) || !(sw2 > 1e-280) || !isFinite(sw2)) {
+      c = 0;
+      for (var a = 0; a < k; a++) { var oth = 0; for (var b = 0; b < k; b++) if (b !== a) oth += w[b]; c += w[a] * (oth / sw); }
+    }
+    if (!(c > 0)) return 0;
     return Math.max(0, (Q - (k - 1)) / c);
   }
 

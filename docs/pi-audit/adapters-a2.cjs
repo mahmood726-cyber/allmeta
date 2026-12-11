@@ -66,7 +66,9 @@ module.exports = function (ctx) {
         p.g.__almLimitValidationRun(teSe(n));
         const r = p.g._almLastLimit();
         if (!r || r.k !== fx(n).k) return { notRun: 'page refuses k=' + fx(n).k };
-        return { mu: r.re_est, se: r.re_se, tau2: r.tau2_dl, piLo: r.re_pi_lo ?? null, piHi: r.re_pi_hi ?? null };
+        // The PI is kept outside _almLastLimit() (frozen metasens contract): window._almLastLimitPi(), shown in #re-pi.
+        const pi = p.g._almLastLimitPi ? p.g._almLastLimitPi() : null;
+        return { mu: r.re_est, se: r.re_se, tau2: r.tau2_dl, piLo: pi ? pi.re_pi_lo : null, piHi: pi ? pi.re_pi_hi : null };
       } },
 
     'mh-peto': { kind: 'A2', input: 'label, e1, n1, e2, n2 from dat.bcg 2x2; measure OR', method: null,
@@ -96,8 +98,10 @@ module.exports = function (ctx) {
         if (Math.abs(tf.est - r.tf_est) > 1e-12) return { notRun: 'engine trimFill does not reproduce displayed tf_est' };
         // Amendment A6: the trim-and-fill fit has k + k0 studies (observed + imputed); k0 is the page's displayed count.
         const kFit = fx(n).k + r.tf_k0;
-        if (tf.kFit != null && tf.kFit !== kFit) return { notRun: 'engine kFit ' + tf.kFit + ' != k + displayed k0 ' + kFit };
-        return { mu: r.tf_est, se: r.tf_se, tau2: tf.tau2, piLo: tf.piLo ?? null, piHi: tf.piHi ?? null, k0: r.tf_k0, kFit };
+        // The PI comes from the page's trimFillPi(tf, k) (shown in #tf-pi); trimFill()'s own return is the frozen paper contract.
+        const pi = E.trimFillPi ? E.trimFillPi(tf, rows.length) : { kFit: null, piLo: null, piHi: null };
+        if (pi.kFit != null && pi.kFit !== kFit) return { notRun: 'engine kFit ' + pi.kFit + ' != k + displayed k0 ' + kFit };
+        return { mu: r.tf_est, se: r.tf_se, tau2: tf.tau2, piLo: pi.piLo, piHi: pi.piHi, k0: r.tf_k0, kFit };
       } },
 
     'spec-collapse': { kind: 'A2', input: 'effect, SE, label', method: 'REML',
