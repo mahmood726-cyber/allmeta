@@ -1,0 +1,1068 @@
+{
+  "version": "5.2.1",
+  "catalog": {
+    "ABT": "Transformed Cronbach's alpha",
+    "AHW": "Transformed Cronbach's alpha",
+    "ARAW": "Cronbach's alpha",
+    "AS": "Arcsine Transformed Risk Difference",
+    "AUC": "Area under the Curve",
+    "AUCCN": "Area under the Curve",
+    "AUCN": "Area under the Curve",
+    "CLES": "Common Language Effect Size",
+    "CLESCN": "Common Language Effect Size",
+    "CLESN": "Common Language Effect Size",
+    "COR": "Correlation Coefficient",
+    "CVLN": "Log Coefficient of Variation",
+    "CVR": "Log Coefficient of Variation Ratio",
+    "CVRC": "Log Coefficient of Variation Ratio",
+    "D2OR": "Log Odds Ratio",
+    "D2ORL": "Log Odds Ratio",
+    "D2ORN": "Log Odds Ratio",
+    "GEN": "Overall Estimate",
+    "HD": "Hazard Difference",
+    "HR": "Log Hazard Ratio",
+    "IR": "Incidence Rate",
+    "IRD": "Incidence Rate Difference",
+    "IRFT": "Freeman-Tukey Transformed Incidence Rate",
+    "IRLN": "Log Incidence Rate",
+    "IRR": "Log Incidence Rate Ratio",
+    "IRS": "Square Root Transformed Incidence Rate",
+    "IRSD": "Square Root Transformed Incidence Rate Difference",
+    "MC": "Mean Change",
+    "MD": "Mean Difference",
+    "MN": "Mean",
+    "MNLN": "Log Mean",
+    "MPOR": "Log Odds Ratio",
+    "MPORC": "Log Odds Ratio",
+    "MPORM": "Log Odds Ratio",
+    "MPPETO": "Log Odds Ratio",
+    "MPRD": "Risk Difference",
+    "MPRR": "Log Risk Ratio",
+    "OR": "Log Odds Ratio",
+    "OR2D": "Standardized Mean Difference",
+    "OR2DL": "Standardized Mean Difference",
+    "OR2DN": "Standardized Mean Difference",
+    "PAS": "Arcsine Transformed Proportion",
+    "PBIT": "Standardized Mean Difference",
+    "PCOR": "Partial Correlation Coefficient",
+    "PETO": "Log Odds Ratio",
+    "PFT": "Double Arcsine Transformed Proportion",
+    "PHI": "Phi Coefficient",
+    "PLN": "Log Proportion",
+    "PLO": "Log Odds",
+    "POMPMC": "POMP Mean Change",
+    "POMPMD": "POMP Mean Difference",
+    "POMPMN": "POMP Mean",
+    "PR": "Proportion",
+    "PRZ": "Probit Transformed Proportion",
+    "R2": "Coefficient of Determination",
+    "R2F": "Coefficient of Determination",
+    "RBIS": "Correlation Coefficient",
+    "RD": "Risk Difference",
+    "REH": "Log Relative Excess Heterozygosity",
+    "ROM": "Log Ratio of Means",
+    "ROMC": "Log Ratio of Means",
+    "RPB": "Point-Biserial Correlation Coefficient",
+    "RR": "Log Risk Ratio",
+    "RTET": "Correlation Coefficient",
+    "SDLN": "Log Standard Deviation",
+    "SMCC": "Standardized Mean Change",
+    "SMCR": "Standardized Mean Change",
+    "SMCRH": "Standardized Mean Change",
+    "SMCRP": "Standardized Mean Change",
+    "SMCRPH": "Standardized Mean Change",
+    "SMD": "Standardized Mean Difference",
+    "SMD1": "Standardized Mean Difference",
+    "SMD1H": "Standardized Mean Difference",
+    "SMDH": "Standardized Mean Difference",
+    "SMN": "Standardized Mean",
+    "SPCOR": "Semi-Partial Correlation Coefficient",
+    "UCOR": "Correlation Coefficient",
+    "VR": "Log Variability Ratio",
+    "VRC": "Log Variability Ratio",
+    "YUQ": "Yule's Q",
+    "YUY": "Yule's Y",
+    "ZBIS": "Fisher's z Transformed Correlation Coefficient",
+    "ZCOR": "Fisher's z Transformed Correlation Coefficient",
+    "ZPB": "Fisher's z Transformed Point-Biserial Correlation Coefficient",
+    "ZPCOR": "Fisher's z Transformed Partial Correlation Coefficient",
+    "ZPHI": "Fisher's z Transformed Phi Coefficient",
+    "ZR2": "z Transformed Coefficient of Determination",
+    "ZR2F": "z Transformed Coefficient of Determination",
+    "ZSPCOR": "Fisher's z Transformed Semi-Partial Correlation Coefficient",
+    "ZTET": "Fisher's z Transformed Correlation Coefficient"
+  },
+  "cases": [
+    {
+      "measure": "ABT",
+      "het": "I2",
+      "expected": {
+        "x": "Transformed Cronbach's alpha",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "AHW",
+      "het": "I2",
+      "expected": {
+        "x": "Transformed Cronbach's alpha",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ARAW",
+      "het": "I2",
+      "expected": {
+        "x": "Cronbach's alpha",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "AS",
+      "het": "I2",
+      "expected": {
+        "x": "Arcsine Transformed Risk Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "AUC",
+      "het": "I2",
+      "expected": {
+        "x": "Area under the Curve",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "AUCCN",
+      "het": "I2",
+      "expected": {
+        "x": "Area under the Curve",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "AUCN",
+      "het": "I2",
+      "expected": {
+        "x": "Area under the Curve",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "CLES",
+      "het": "I2",
+      "expected": {
+        "x": "Common Language Effect Size",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "CLESCN",
+      "het": "I2",
+      "expected": {
+        "x": "Common Language Effect Size",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "CLESN",
+      "het": "I2",
+      "expected": {
+        "x": "Common Language Effect Size",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "COR",
+      "het": "I2",
+      "expected": {
+        "x": "Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "CVLN",
+      "het": "I2",
+      "expected": {
+        "x": "Log Coefficient of Variation",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "CVR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Coefficient of Variation Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "CVRC",
+      "het": "I2",
+      "expected": {
+        "x": "Log Coefficient of Variation Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "D2OR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "D2ORL",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "D2ORN",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "I2",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "HD",
+      "het": "I2",
+      "expected": {
+        "x": "Hazard Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "HR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Hazard Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "IR",
+      "het": "I2",
+      "expected": {
+        "x": "Incidence Rate",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "IRD",
+      "het": "I2",
+      "expected": {
+        "x": "Incidence Rate Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "IRFT",
+      "het": "I2",
+      "expected": {
+        "x": "Freeman-Tukey Transformed Incidence Rate",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "IRLN",
+      "het": "I2",
+      "expected": {
+        "x": "Log Incidence Rate",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "IRR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Incidence Rate Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "IRS",
+      "het": "I2",
+      "expected": {
+        "x": "Square Root Transformed Incidence Rate",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "IRSD",
+      "het": "I2",
+      "expected": {
+        "x": "Square Root Transformed Incidence Rate Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MC",
+      "het": "I2",
+      "expected": {
+        "x": "Mean Change",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MD",
+      "het": "I2",
+      "expected": {
+        "x": "Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MN",
+      "het": "I2",
+      "expected": {
+        "x": "Mean",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MNLN",
+      "het": "I2",
+      "expected": {
+        "x": "Log Mean",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MPOR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MPORC",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MPORM",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MPPETO",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MPRD",
+      "het": "I2",
+      "expected": {
+        "x": "Risk Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "MPRR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Risk Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "OR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "OR2D",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "OR2DL",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "OR2DN",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PAS",
+      "het": "I2",
+      "expected": {
+        "x": "Arcsine Transformed Proportion",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PBIT",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PCOR",
+      "het": "I2",
+      "expected": {
+        "x": "Partial Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PETO",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PFT",
+      "het": "I2",
+      "expected": {
+        "x": "Double Arcsine Transformed Proportion",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PHI",
+      "het": "I2",
+      "expected": {
+        "x": "Phi Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PLN",
+      "het": "I2",
+      "expected": {
+        "x": "Log Proportion",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PLO",
+      "het": "I2",
+      "expected": {
+        "x": "Log Odds",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "POMPMC",
+      "het": "I2",
+      "expected": {
+        "x": "POMP Mean Change",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "POMPMD",
+      "het": "I2",
+      "expected": {
+        "x": "POMP Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "POMPMN",
+      "het": "I2",
+      "expected": {
+        "x": "POMP Mean",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PR",
+      "het": "I2",
+      "expected": {
+        "x": "Proportion",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "PRZ",
+      "het": "I2",
+      "expected": {
+        "x": "Probit Transformed Proportion",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "R2",
+      "het": "I2",
+      "expected": {
+        "x": "Coefficient of Determination",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "R2F",
+      "het": "I2",
+      "expected": {
+        "x": "Coefficient of Determination",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "RBIS",
+      "het": "I2",
+      "expected": {
+        "x": "Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "RD",
+      "het": "I2",
+      "expected": {
+        "x": "Risk Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "REH",
+      "het": "I2",
+      "expected": {
+        "x": "Log Relative Excess Heterozygosity",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ROM",
+      "het": "I2",
+      "expected": {
+        "x": "Log Ratio of Means",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ROMC",
+      "het": "I2",
+      "expected": {
+        "x": "Log Ratio of Means",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "RPB",
+      "het": "I2",
+      "expected": {
+        "x": "Point-Biserial Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "RR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Risk Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "RTET",
+      "het": "I2",
+      "expected": {
+        "x": "Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SDLN",
+      "het": "I2",
+      "expected": {
+        "x": "Log Standard Deviation",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMCC",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Change",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMCR",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Change",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMCRH",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Change",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMCRP",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Change",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMCRPH",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Change",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMD",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMD1",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMD1H",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMDH",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean Difference",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SMN",
+      "het": "I2",
+      "expected": {
+        "x": "Standardized Mean",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "SPCOR",
+      "het": "I2",
+      "expected": {
+        "x": "Semi-Partial Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "UCOR",
+      "het": "I2",
+      "expected": {
+        "x": "Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "VR",
+      "het": "I2",
+      "expected": {
+        "x": "Log Variability Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "VRC",
+      "het": "I2",
+      "expected": {
+        "x": "Log Variability Ratio",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "YUQ",
+      "het": "I2",
+      "expected": {
+        "x": "Yule's Q",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "YUY",
+      "het": "I2",
+      "expected": {
+        "x": "Yule's Y",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZBIS",
+      "het": "I2",
+      "expected": {
+        "x": "Fisher's z Transformed Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZCOR",
+      "het": "I2",
+      "expected": {
+        "x": "Fisher's z Transformed Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZPB",
+      "het": "I2",
+      "expected": {
+        "x": "Fisher's z Transformed Point-Biserial Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZPCOR",
+      "het": "I2",
+      "expected": {
+        "x": "Fisher's z Transformed Partial Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZPHI",
+      "het": "I2",
+      "expected": {
+        "x": "Fisher's z Transformed Phi Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZR2",
+      "het": "I2",
+      "expected": {
+        "x": "z Transformed Coefficient of Determination",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZR2F",
+      "het": "I2",
+      "expected": {
+        "x": "z Transformed Coefficient of Determination",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZSPCOR",
+      "het": "I2",
+      "expected": {
+        "x": "Fisher's z Transformed Semi-Partial Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "ZTET",
+      "het": "I2",
+      "expected": {
+        "x": "Fisher's z Transformed Correlation Coefficient",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "QE",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "Q"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "I2",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "I^2",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "I^2"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "H2",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "H^2"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "H^2",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "H^2"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "tau2",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "tau^2"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "tau^2",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "tau^2"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "tau",
+      "expected": {
+        "x": "Overall Estimate",
+        "y": "tau"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "I2",
+      "labels": ["Custom x", "Custom y"],
+      "expected": {
+        "x": "Custom x",
+        "y": "Custom y"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "I2",
+      "labels": ["", ""],
+      "expected": {
+        "x": "",
+        "y": ""
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "I2",
+      "labels": ["<script>&\"", "two\nlines"],
+      "expected": {
+        "x": "<script>&\"",
+        "y": "two\nlines"
+      }
+    },
+    {
+      "measure": "GEN",
+      "het": "I2",
+      "labels": ["0", "1"],
+      "expected": {
+        "x": "0",
+        "y": "1"
+      }
+    }
+  ],
+  "errors": [
+    {
+      "het": "bad",
+      "message": "'arg' should be one of \"QE\", \"I2\", \"I^2\", \"H2\", \"H^2\", \"tau2\", \"tau^2\", \"tau\""
+    },
+    {
+      "het": "",
+      "message": "'arg' should be one of \"QE\", \"I2\", \"I^2\", \"H2\", \"H^2\", \"tau2\", \"tau^2\", \"tau\""
+    },
+    {
+      "het": "tau3",
+      "message": "'arg' should be one of \"QE\", \"I2\", \"I^2\", \"H2\", \"H^2\", \"tau2\", \"tau^2\", \"tau\""
+    }
+  ],
+  "rows": [
+    {
+      "k": 1,
+      "QE": 0,
+      "I2": 0,
+      "H2": 1,
+      "tau2": 0,
+      "tau": 0,
+      "estimate": -0.69999999999999996
+    },
+    {
+      "k": 1,
+      "QE": 0,
+      "I2": 0,
+      "H2": 1,
+      "tau2": 0,
+      "tau": 0,
+      "estimate": 0.10000000000000001
+    },
+    {
+      "k": 1,
+      "QE": 0,
+      "I2": 0,
+      "H2": 1,
+      "tau2": 0,
+      "tau": 0,
+      "estimate": 0.90000000000000002
+    },
+    {
+      "k": 1,
+      "QE": 0,
+      "I2": 0,
+      "H2": 1,
+      "tau2": 0,
+      "tau": 0,
+      "estimate": -0.20000000000000001
+    },
+    {
+      "k": 2,
+      "QE": 4.9230769230769234,
+      "I2": 79.6875,
+      "H2": 4.9230769230769234,
+      "tau2": 0.25499999999999995,
+      "tau": 0.5049752469181038,
+      "estimate": -0.33124999999999999
+    },
+    {
+      "k": 2,
+      "QE": 12.799999999999999,
+      "I2": 92.187500000000014,
+      "H2": 12.799999999999999,
+      "tau2": 1.1799999999999999,
+      "tau": 1.0862780491200215,
+      "estimate": 0.062500000000000056
+    },
+    {
+      "k": 2,
+      "QE": 2.5600000000000001,
+      "I2": 60.9375,
+      "H2": 2.5600000000000001,
+      "tau2": 0.19500000000000001,
+      "tau": 0.44158804331639234,
+      "estimate": 0.45625000000000004
+    },
+    {
+      "k": 2,
+      "QE": 2.4390243902439019,
+      "I2": 58.999999999999993,
+      "H2": 2.4390243902439019,
+      "tau2": 0.073749999999999982,
+      "tau": 0.27156951228000537,
+      "estimate": -0.47249999999999992
+    },
+    {
+      "k": 2,
+      "QE": 0.59016393442622961,
+      "I2": 0,
+      "H2": 0.59016393442622961,
+      "tau2": 0,
+      "tau": 0,
+      "estimate": -0.077049180327868852
+    },
+    {
+      "k": 2,
+      "QE": 5.4382022471910112,
+      "I2": 81.611570247933884,
+      "H2": 5.4382022471910112,
+      "tau2": 0.49374999999999997,
+      "tau": 0.70267346612775983,
+      "estimate": 0.30568181818181822
+    },
+    {
+      "k": 3,
+      "QE": 14.688524590163935,
+      "I2": 86.383928571428569,
+      "H2": 7.3442622950819674,
+      "tau2": 0.5337931034482758,
+      "tau": 0.73061145860729271,
+      "estimate": 0.049626619797932613
+    },
+    {
+      "k": 3,
+      "QE": 5.6375266524520251,
+      "I2": 64.523449319213313,
+      "H2": 2.8187633262260126,
+      "tau2": 0.11077922077922077,
+      "tau": 0.33283512551895839,
+      "estimate": -0.30480585204996941
+    },
+    {
+      "k": 3,
+      "QE": 13.142857142857144,
+      "I2": 84.782608695652172,
+      "H2": 6.5714285714285721,
+      "tau2": 0.40114285714285719,
+      "tau": 0.63335839549409712,
+      "estimate": -0.066758162127480911
+    },
+    {
+      "k": 3,
+      "QE": 5.4388009991673618,
+      "I2": 63.227189222290271,
+      "H2": 2.7194004995836809,
+      "tau2": 0.16520000000000004,
+      "tau": 0.40644802865803153,
+      "estimate": 0.20034909903000783
+    },
+    {
+      "k": 4,
+      "QE": 14.722513089005236,
+      "I2": 79.623044096728307,
+      "H2": 4.9075043630017454,
+      "tau2": 0.28958259847148732,
+      "tau": 0.53812879357221477,
+      "estimate": -0.039750053830540401
+    }
+  ]
+}
