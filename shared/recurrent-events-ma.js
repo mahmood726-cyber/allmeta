@@ -87,8 +87,6 @@
   function plogis(e) { return e >= 0 ? 1 / (1 + Math.exp(-e)) : Math.exp(e) / (1 + Math.exp(e)); }
   function log1pexp(x) { return x > 0 ? x + Math.log1p(Math.exp(-x)) : Math.log1p(Math.exp(x)); }
   function lchoose(n, k) { return lfact(n) - lfact(k) - lfact(n - k); }
-  // log dbinom(x; m, plogis(eta)) computed on the logit scale (stable for extreme eta)
-  function ldbinomLogit(x, m, eta) { return lchoose(m, x) + x * eta - m * log1pexp(eta); }
 
   // Gauss-Hermite nodes/weights for integrals against exp(-x^2) (Numerical Recipes gauher).
   function gaussHermite(n) {
@@ -169,6 +167,24 @@
     var rss = sum(w.map(function (wi, i) { return wi * (y[i] - mu) * (y[i] - mu); }));
     return -0.5 * (y.length - 1) * Math.log(2 * Math.PI) - 0.5 * sum(v.map(function (vi) { return Math.log(vi + tau2); })) - 0.5 * Math.log(sw) - 0.5 * rss;
   }
+  // Used when Fisher scoring cycles (metafor's rma stops there too): the best point of a fine grid over tau^2, then
+  // bisection on the REML score between its neighbours.
+  function remlSearch(y, v) {
+    var top = Math.pow(Math.max.apply(null, y) - Math.min.apply(null, y), 2) + Math.max.apply(null, v);
+    var lo0 = 1e-6 * Math.min.apply(null, v), g = [0], n = 1000, best = 0, i;
+    for (i = 0; i <= n; i++) g.push(lo0 * Math.pow(y.length * top / lo0, i / n));
+    var ll = g.map(function (t) { return remlLL(y, v, t); });
+    for (i = 1; i < g.length; i++) if (ll[i] > ll[best]) best = i;
+    if (!isFinite(ll[best]) || best === g.length - 1) return { tau2: NaN, iterations: n, converged: false };
+    if (best === 0) return { tau2: 0, iterations: n, converged: true };
+    var score = function (t) {
+      var w = v.map(function (vi) { return 1 / (vi + t); }), sw = sum(w), mu = sum(w.map(function (wi, j) { return wi * y[j]; })) / sw;
+      return sum(w.map(function (wi, j) { return wi * wi * (y[j] - mu) * (y[j] - mu); })) - sw + sum(w.map(function (wi) { return wi * wi; })) / sw;
+    };
+    var a = g[best - 1], b = g[best + 1];
+    for (i = 0; i < 100; i++) { var m = 0.5 * (a + b); if (score(m) > 0) a = m; else b = m; }
+    return { tau2: 0.5 * (a + b), iterations: n, converged: true };
+  }
   function remlTau2(y, v) {
     var k = y.length, ybar = sum(y) / k;
     var rss = sum(y.map(function (yi) { return (yi - ybar) * (yi - ybar); }));
@@ -187,15 +203,16 @@
       tau2 = tau2 + adj; change = Math.abs(old - tau2);
       if (iter > REML_MAXITER) { conv = false; break; }
     }
-    if (conv && tau2 > REML_THRESHOLD && remlLL(y, v, 0) - remlLL(y, v, tau2) > LL0_TOL) tau2 = 0;
-    return { tau2: tau2, iterations: iter, converged: conv };
+    if (!conv) return remlSearch(y, v);
+    if (tau2 > REML_THRESHOLD && remlLL(y, v, 0) - remlLL(y, v, tau2) > LL0_TOL) tau2 = 0;
+    return { tau2: tau2, iterations: iter, converged: true };
   }
 
   function pool(y, v) {
     var k = y.length;
     if (k < 2) return { ok: false, k: k, error: "random-effects pooling needs at least 2 studies (" + k + " left after dropping studies with no events)" };
     var t = remlTau2(y, v);
-    if (!t.converged) return { ok: false, k: k, error: "the REML iteration did not converge in " + REML_MAXITER + " steps" };
+    if (!t.converged) return { ok: false, k: k, error: "the REML estimate of tau^2 was not found" };
     var w = v.map(function (vi) { return 1 / (vi + t.tau2); }), sw = sum(w);
     var mu = sum(w.map(function (wi, i) { return wi * y[i]; })) / sw, se = Math.sqrt(1 / sw);
     var w0 = v.map(function (vi) { return 1 / vi; }), sw0 = sum(w0);
@@ -212,9 +229,11 @@
   // ---------- one-stage conditional Poisson-normal GLMM (CM.EL) ----------
   // Per-study log marginal likelihood and its first two derivatives in mu (posterior moments of the score).
   function studyCMEL(x, m, off, mu, tau) {
+    // log dbinom(x; m, plogis(eta)) on the logit scale (stable for extreme eta); the constant is computed once, not per node
+    var lc = lchoose(m, x), ldb = function (eta) { return lc + x * eta - m * log1pexp(eta); };
     if (tau === 0) {
       var eta = mu + off, p = plogis(eta);
-      return { ll: ldbinomLogit(x, m, eta), d1: x - m * p, d2: -m * p * (1 - p) };
+      return { ll: ldb(eta), d1: x - m * p, d2: -m * p * (1 - p) };
     }
     // mode of the concave g(z) = log f(x | mu + tau z) + log phi(z): g' is decreasing, so Newton on g' is kept inside
     // a bracket of its root (bisection when a step leaves it). Plain Newton oscillated for large tau and the last
@@ -225,7 +244,8 @@
       if (g1 === 0) { conv = true; break; }
       if (g1 > 0) zlo = z; else zhi = z;
       var zn = z - g1 / g2;
-      if (!(zn > zlo && zn < zhi)) zn = isFinite(zlo) && isFinite(zhi) ? 0.5 * (zlo + zhi) : z + (g1 > 0 ? 1 : -1) * (1 + Math.abs(z));
+      // Newton can also creep along one end of the bracket; after 20 steps halve it instead.
+      if (!(zn > zlo && zn < zhi) || (it >= 20 && isFinite(zlo) && isFinite(zhi))) zn = isFinite(zlo) && isFinite(zhi) ? 0.5 * (zlo + zhi) : z + (g1 > 0 ? 1 : -1) * (1 + Math.abs(z));
       var dz = Math.abs(zn - z);
       z = zn;
       if (dz < 1e-12 * Math.max(1, Math.abs(z)) || zhi - zlo < 1e-12 * Math.max(1, Math.abs(z))) { conv = true; break; }
@@ -237,7 +257,7 @@
       // For a large tau a study with all or none of its events in one arm has an integrand far from normal, and
       // Gauss-Hermite nodes misjudge it. The log integrand is concave: cover it to exp(-40) below its mode and use the
       // trapezoid rule, which converges exponentially for a smooth function that vanishes at both ends.
-      var g = function (zz) { return ldbinomLogit(x, m, mu + tau * zz + off) - 0.5 * zz * zz; }, g0 = g(z), ends = [-1, 1].map(function (dir) {
+      var g = function (zz) { return ldb(mu + tau * zz + off) - 0.5 * zz * zz; }, g0 = g(z), ends = [-1, 1].map(function (dir) {
         var w = s; while (g(z + dir * w) > g0 - 40) w *= 1.5;
         return z + dir * w;
       });
@@ -250,7 +270,7 @@
     }
     for (var i = 0; i < GH_N; i++) {
       var zi = z + Math.SQRT2 * s * GH.x[i], e = mu + tau * zi + off, p = plogis(e);
-      lv[i] = Math.log(GH.w[i]) + GH.x[i] * GH.x[i] + ldbinomLogit(x, m, e) - 0.5 * zi * zi;
+      lv[i] = Math.log(GH.w[i]) + GH.x[i] * GH.x[i] + ldb(e) - 0.5 * zi * zi;
       sc[i] = x - m * p; info[i] = m * p * (1 - p);
       if (lv[i] > mx) mx = lv[i];
     }
