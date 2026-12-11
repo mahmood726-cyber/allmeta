@@ -1,0 +1,63 @@
+✔ reference fixture covers every setting and input, including a disconnected network (2.856ms)
+✔ tiny S1 (random, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (70.6468ms)
+✔ tiny S2 (common, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (13.0013ms)
+✔ tiny S3 (random, level 0.9, tau.preset none) matches discomb/netcomplex/netcomparison (22.059ms)
+✔ tiny S4 (random, level 0.95, tau.preset 0.2) matches discomb/netcomplex/netcomparison (10.0536ms)
+✔ tiny S5 (common, level 0.99, tau.preset none) matches discomb/netcomplex/netcomparison (6.4335ms)
+✔ heterogeneous S1 (random, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (4.9552ms)
+✔ heterogeneous S2 (common, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (6.378ms)
+✔ heterogeneous S3 (random, level 0.9, tau.preset none) matches discomb/netcomplex/netcomparison (5.2378ms)
+✔ heterogeneous S4 (random, level 0.95, tau.preset 0.2) matches discomb/netcomplex/netcomparison (12.4104ms)
+✔ heterogeneous S5 (common, level 0.99, tau.preset none) matches discomb/netcomplex/netcomparison (8.4328ms)
+✔ example S1 (random, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (12.3625ms)
+✔ example S2 (common, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (19.6635ms)
+✔ example S3 (random, level 0.9, tau.preset none) matches discomb/netcomplex/netcomparison (11.7937ms)
+✔ example S4 (random, level 0.95, tau.preset 0.2) matches discomb/netcomplex/netcomparison (15.7987ms)
+✔ example S5 (common, level 0.99, tau.preset none) matches discomb/netcomplex/netcomparison (6.6124ms)
+✔ saturated S1 (random, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (4.7821ms)
+✔ saturated S2 (common, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (10.6736ms)
+✔ saturated S3 (random, level 0.9, tau.preset none) matches discomb/netcomplex/netcomparison (11.4686ms)
+✔ saturated S4 (random, level 0.95, tau.preset 0.2) matches discomb/netcomplex/netcomparison (8.9708ms)
+✔ saturated S5 (common, level 0.99, tau.preset none) matches discomb/netcomplex/netcomparison (6.9587ms)
+✔ disconnected S1 (random, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (11.1168ms)
+✔ disconnected S2 (common, level 0.95, tau.preset none) matches discomb/netcomplex/netcomparison (8.3679ms)
+✔ disconnected S3 (random, level 0.9, tau.preset none) matches discomb/netcomplex/netcomparison (22.023ms)
+✔ disconnected S4 (random, level 0.95, tau.preset 0.2) matches discomb/netcomplex/netcomparison (41.7163ms)
+✔ disconnected S5 (common, level 0.99, tau.preset none) matches discomb/netcomplex/netcomparison (12.6802ms)
+✔ row labels: typed order, lower case, inactive removed; empty side shows the inactive label (29.2151ms)
+✔ refusals: invalid requests (page stricter than R where declared) (141.4146ms)
+✔ text: additivity and network summaries (4.7197ms)
+✔ export: batch 1 keys first and unchanged in order; new keys appended; empty requests give empty arrays (102.3084ms)
+✔ export: requests through the page controls (39.6609ms)
+✖ standard Q with a wide SE spread is computed, not reported as unavailable (16.0006ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 31
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1428.4796
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\p19-batch2.test.mjs:142:1
+✖ standard Q with a wide SE spread is computed, not reported as unavailable (16.0006ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19par2app1/hub/shared/tests/unit/p19-batch2.test.mjs:146:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

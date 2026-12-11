@@ -133,7 +133,14 @@
         head.textContent = "Enter at least 2 studies (label, r, n).";
         body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;
       }
-      var pooled = window.AlmMaCore.pool(rows.map(function (s) { return s.z; }), rows.map(function (s) { return s.v; }), { method: method, pi: true });
+      var pooled;
+      try {
+        pooled = window.AlmMaCore.pool(rows.map(function (s) { return s.z; }), rows.map(function (s) { return s.v; }), { method: method, pi: true });
+      } catch (e) {
+        if (!(e instanceof RangeError) || e.code !== "ERR_MA_WEIGHT_RANGE") throw e;
+        head.textContent = "Cannot pool: " + e.message + ".";
+        body.innerHTML = ""; document.getElementById("forest-host").innerHTML = ""; _last = null; return;
+      }
       var w = rows.map(function (s) { return 1 / (s.v + pooled.tau2); });
       var sw = w.reduce(function (a, b) { return a + b; }, 0);
       var r_pool = Math.tanh(pooled.mu), r_lo = Math.tanh(pooled.ciLo), r_hi = Math.tanh(pooled.ciHi);
@@ -197,7 +204,17 @@
     function ready(fn) { if (document.readyState !== "loading") fn(); else document.addEventListener("DOMContentLoaded", fn); }
     ready(function () {
       if (window.alm && window.alm.resultsExport) {
-        window.alm.resultsExport({ target: "#alm-export-mount", basename: "correlation-ma-results", getResults: function () { return _almLastCorrMA() || {}; } });
+        window.alm.resultsExport({
+          target: "#alm-export-mount", basename: "correlation-ma-results",
+          getResults: function () { return _almLastCorrMA() || {}; },
+          methods: function () {
+            var last = _almLastCorrMA();
+            if (!last) return "No main results. Enter at least 2 studies (label, r, n).";
+            // The main payload always uses Wald, independent of the panel's interval selection.
+            var cell = Object.assign({}, last, { applicable: true, test: "z" });
+            return "Main analysis (" + last.method + "). " + window.AlmCorrPlus.methodsText(cell).methods;
+          }
+        });
       }
     });
   })();

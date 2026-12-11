@@ -85,7 +85,7 @@ test('control P17-R4: metadata property insertion order does not change the cont
 for (const [name, mutate] of [
   ['missing provenance', a => { delete a.producedBy; }],
   ['wrong version', a => { a.producedBy.version = 'v0.0.0-wrong'; }],
-  ['wrong SHA', a => { a.producedBy.sha = '0'.repeat(40); }],
+  ['wrong SHA', a => { a.producedBy.sha = 'f'.repeat(40); }],
   ['missing version', a => { delete a.producedBy.version; }],
   ['missing SHA', a => { delete a.producedBy.sha; }],
   ['extra provenance key', a => { a.producedBy.unexpected = true; }],

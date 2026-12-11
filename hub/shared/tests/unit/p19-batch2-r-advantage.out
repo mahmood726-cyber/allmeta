@@ -1,0 +1,13 @@
+Warning message:
+package 'netmeta' was built under R version 4.6.2 
+netmeta 3.7.0 
+== A1: additivity test p-value, strongly non-additive input
+Q.diff = 89.999999999999972 df.Q.diff = 1 pval.Q.diff = 0 ; pchisq(Q.diff, df, lower.tail = FALSE) = 2.381600164396332e-21
+pval.Q.additive = 0 ; upper tail = 2.8625185805494346e-20
+== A2: degenerate requests on the tiny input
+netcomplex 'control' (no active component) -> TE.random = 0  seTE.random = 0  statistic = NaN  pval = NaN 
+netcomparison 'a+b' vs 'b+a' (identical sides) -> TE.random = 0  seTE.random = 0  statistic = NaN  pval = NaN 
+netcomplex 'a+a' (repeated component) -> TE.random = -0.38114604361273485  seTE.random = 0.082724159678940826  statistic = -4.607433  pval = 4.0767e-06 
+netcomplex 'a' (reference) -> TE.random = -0.38114604361273485  seTE.random = 0.082724159678940826  statistic = -4.607433  pval = 4.0767e-06 
+netcomplex 'dru' (prefix of drug) -> accepted as drug TE.random = -0.28867133208302248 
+netcomplex 'drug' -> TE.random = -0.28867133208302248 
