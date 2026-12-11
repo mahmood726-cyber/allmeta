@@ -43,6 +43,18 @@ trim-and-fill and Thompson-Sharp while Peters and Harbord dropped them, so the t
 `hub/shared/tests/pubbias-double-zero.spec.mjs`). The archived 152-configuration replay still feeds the archive's own
 inputs to the engine functions and is unchanged by this rule.
 
+## Regression and rank tests with every metafor option
+
+The **Regression and rank tests with every metafor option** panel (`regtest-variants.js`, `regtest-variants-ui.js`)
+runs `metafor::regtest()` with any model (`"rma"` or `"lm"`), predictor (`sei`, `vi`, `ni`, `ninv`, `sqrtni`,
+`sqrtninv`), tau^2 estimator of the meta-regression (REML, FE, DL, HE, HS, HSk, SJ, ML, EB, PM) and test (`z`, `t`,
+`knha`, `adhoc`), and reports the limit estimate with its 95% CI where regtest() defines one. It also gives
+`ranktest()` with the exact or the normal-approximation p-value. Sample-size predictors use n1 + n2 for 2x2 input;
+for effect/SE input the sample sizes are typed into the panel. The main results table is unchanged: the panel's
+default (`model = "rma"`, `sei`, REML, `z`) equals its Thompson-Sharp row, and `model = "lm"` with `sei` equals its
+Egger row. R check: `hub/shared/tests/_regtest_variants_gen.mjs`, fixture
+`hub/shared/tests/fixtures/regtest-variants-reference.json`, test `hub/shared/tests/unit/b3-regtest-variants.test.mjs`.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use
