@@ -251,21 +251,24 @@
     }
 
     function parseStudies(text) {
-      var studies = [], warnings = [];
+      var studies = [], warnings = [], first = true;
+      function isColumnName(c) { return /^"?[A-Za-z]/.test(c) && !/^(na|n\/a|nan|nr|null|none|missing)$/i.test(c); }
       var lines = String(text || "").split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        // Skip header rows: if any of the last 4 comma-separated tokens are non-numeric
-        var parts = raw.split(/\s*[,\t]\s*/);
-        if (parts.length < 4) { warnings.push("Line " + (i+1) + ": need at least 4 columns"); continue; }
-        var tn = parseFloat(parts[parts.length - 1]);
-        var fn = parseFloat(parts[parts.length - 2]);
-        var fp = parseFloat(parts[parts.length - 3]);
-        var tp = parseFloat(parts[parts.length - 4]);
-        if (![tp, fp, fn, tn].every(function (v) { return Number.isFinite(v) && v >= 0; })) {
-          if (studies.length === 0 && i < 3) continue; // tolerate header
-          warnings.push("Line " + (i+1) + ": non-numeric or negative cell"); continue;
+        var parts = raw.split(/\s*[,\t]\s*/), isFirst = first;
+        first = false;
+        if (parts.length < 4) { warnings.push("Line " + (i+1) + ": need at least 4 columns; row left out"); continue; }
+        var cells = parts.slice(parts.length - 4);
+        // Only the first row can be a header, and only if all four columns are names (not "NA" or blank):
+        // a study row with one bad cell used to vanish here without a word.
+        if (isFirst && cells.every(isColumnName)) continue;
+        // Number() of the whole cell: parseFloat read "2020 Khan" as 2020 and "95%" as 95.
+        var nums = cells.map(function (c) { return c === "" ? NaN : Number(c); });
+        var tp = nums[0], fp = nums[1], fn = nums[2], tn = nums[3];
+        if (!nums.every(function (v) { return Number.isFinite(v) && v >= 0; })) {
+          warnings.push("Line " + (i+1) + ": non-numeric or negative cell; row left out"); continue;
         }
         var label = parts.slice(0, parts.length - 4).join(", ") || ("Study " + (studies.length + 1));
         // Continuity correction: +0.5 only if ANY cell is zero (advanced-stats.md)
