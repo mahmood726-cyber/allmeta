@@ -744,7 +744,16 @@
       let omitNote = "";
       if (type === "RD" && Number.isFinite(p0) && !(p0 + est > 0 && p0 + est < 1))
         omitNote = " Implied p₁ = p₀ + RD = " + (p0 + est).toFixed(3) + " is outside (0,1), so the implied RR and OR are not shown.";
-      const warn = (warn0 + rangeNote + omitNote).trim();
+      // Keep the share URL in step with every successful conversion, including Derive and restore. (The first
+      // render precedes the snapshot adapter; startup writes after it is ready.) Inputs too long for a URL must
+      // not leave the previous calculation's link in the address bar.
+      let urlNote = "";
+      const url = window.alm && window.alm.urlState;
+      if (url && url.write && window.__almSnapshot && !(url.isSuspended && url.isSuspended()) && url.write(window.__almSnapshot()) === false) {
+        url.clear();
+        urlNote = " These inputs are too long for a share link, so the link was cleared.";
+      }
+      const warn = (warn0 + rangeNote + omitNote + urlNote).trim();
       render(rows, warn);
       return true;
     }
@@ -1052,10 +1061,8 @@
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
     } else {
-      // Write initial state so page link is shareable immediately.
-      if (window.__almSnapshot) {
-        window.alm.urlState.write(window.__almSnapshot());
-      }
+      // Commit the initial conversion once the snapshot adapter is available.
+      runConvert();
     }
 
     window.alm.resetUndo({
@@ -1070,17 +1077,6 @@
       glossaryUrl: '../hub/shared/glossary.json',
     });
 
-    // Update URL state after every conversion so the link stays shareable.
-    var _origRunConvert = (typeof runConvert === 'function') ? runConvert : null;
-    // Intercept the Convert button to snapshot + write URL after each run.
-    var btnConvert = document.getElementById('btn-convert');
-    if (btnConvert) {
-      btnConvert.addEventListener('click', function () {
-        if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
-        }
-      });
-    }
   })();
   </script>
 <script src="parity-b3.js"></script>
