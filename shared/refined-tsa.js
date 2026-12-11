@@ -436,11 +436,11 @@
     if (s === null) return _start(Ik, theta, intervals, r);
     var d = Ik - s.I, sd = Math.sqrt(d), sq = Math.sqrt(Ik), sp = Math.sqrt(s.I);
     var g = _grid(theta * Math.sqrt(Ik), intervals, r), h = new Array(g.z.length);
-    var a = new Array(s.z.length);
-    for (var j = 0; j < s.z.length; j++) a[j] = s.w[j] * s.h[j];
+    var n = s.z.length, a = new Float64Array(n), zp = new Float64Array(n);
+    for (var j = 0; j < n; j++) { a[j] = s.w[j] * s.h[j]; zp[j] = s.z[j] * sp; }
     for (var i = 0; i < g.z.length; i++) {
       var acc = 0, xs = g.z[i] * sq - theta * d;
-      for (j = 0; j < s.z.length; j++) { var u = (xs - s.z[j] * sp) / sd; if (u > -40 && u < 40) acc += a[j] * Math.exp(-u * u / 2); }
+      for (j = 0; j < n; j++) { var u = (xs - zp[j]) / sd; if (u > -40 && u < 40) acc += a[j] * Math.exp(-u * u / 2); }
       h[i] = acc * 0.3989422804014327 * sq / sd;
     }
     return { z: g.z, w: g.w, h: h, I: Ik };
@@ -450,12 +450,23 @@
     if (flo === 0) return lo;
     if (fhi === 0) return hi;
     if ((flo > 0) === (fhi > 0)) return NaN;
-    for (var it = 0; it < 300 && hi - lo > (tol || 1e-12); it++) {
-      var mid = (lo + hi) / 2, fm = fn(mid);
-      if (fm === 0) return mid;
-      if ((fm > 0) === (flo > 0)) { lo = mid; flo = fm; } else { hi = mid; }
+    // Chandrupatla (1997): inverse quadratic interpolation where it is safe, bisection elsewhere. Same bracket and
+    // tolerance as plain bisection, but about 10 evaluations instead of 45; one evaluation can be a whole design.
+    tol = tol || 1e-12;
+    var a = hi, fa = fhi, b = lo, fb = flo, c = hi, fc = fhi, t = 0.5;
+    for (var it = 0; it < 300; it++) {
+      var x = a + t * (b - a), fx = fn(x);
+      if (fx === 0) return x;
+      if ((fx > 0) === (fa > 0)) { c = a; fc = fa; } else { c = b; fc = fb; b = a; fb = fa; }
+      a = x; fa = fx;                               // a = latest point; the root is between a and b
+      var w = Math.abs(b - a);
+      if (w <= tol) break;
+      var edge = Math.min(0.5, 0.25 * tol / w), xi = (a - b) / (c - b), phi = (fa - fb) / (fc - fb);
+      t = phi * phi < xi && (1 - phi) * (1 - phi) < 1 - xi
+        ? fa / (fb - fa) * fc / (fb - fc) + (c - a) / (b - a) * fa / (fc - fa) * fb / (fc - fb) : 0.5;
+      t = t >= edge ? Math.min(t, 1 - edge) : edge;   // also catches NaN
     }
-    return (lo + hi) / 2;
+    return (a + b) / 2;
   }
 
   // Continuation region at a look (z-scale): side 2 -> (-b, b) minus the futility wedge (-l, l) when binding;
