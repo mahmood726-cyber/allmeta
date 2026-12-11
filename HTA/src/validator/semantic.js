@@ -388,6 +388,7 @@ class SemanticValidator {
             const strategies = Object.values(this.project.strategies || {});
             const found = new Map();
             const collect = (exprs, valued) => {
+                if (!Object.keys(exprs).length) return;   // nothing to analyse (as before #846)
                 for (const cycle of ExpressionParser.analyzeDependencies(exprs).cycles || []) {
                     const unresolved = [...new Set(cycle)].filter(n => Object.hasOwn(exprs, n) && !valued.has(n));
                     if (unresolved.length) found.set(cycle.join(' → '), { cycle, unresolved });
