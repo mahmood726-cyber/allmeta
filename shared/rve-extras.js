@@ -421,11 +421,14 @@
 
   // ----- Exports -------------------------------------------------------------------
 
-  var CSV_DANGEROUS = /^[=+@\t\r]/;
+  // A cell a spreadsheet would run as a formula gets one leading apostrophe. So does a cell that already reads as an
+  // apostrophe-protected one, or two different labels (=A and '=A) would export alike and merge on reimport.
+  var CSV_DANGEROUS = /^'*[=+@\t\r]/;
   function csvCell(v) {
     var s = (v == null) ? "" : String(v);
     if (CSV_DANGEROUS.test(s)) s = "'" + s;
-    if (/[",\n\r;]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    // Preserve boundary whitespace that splitLine trims from unquoted cells, and a first "#", which starts a comment.
+    if (/^#|[",\n\r;]|^\s|\s$/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
     return s;
   }
 
