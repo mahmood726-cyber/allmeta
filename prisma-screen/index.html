@@ -105,7 +105,7 @@
         <label>
           <span class="lbl">One record per line: <code>id, title, tag1, tag2, stage, reason</code></span>
           <textarea id="f-data" spellcheck="false" aria-label="Citations"></textarea>
-          <span class="hint"><strong>tag:</strong> <code>include | exclude | duplicate | maybe</code> (empty = undecided). <strong>stage:</strong> <code>title_abstract | full_text</code> (default: title_abstract). <code>tag2</code> is the second reviewer. Everything after <code>stage</code> is the reason string.</span>
+          <span class="hint"><strong>tag:</strong> <code>include | exclude | duplicate | maybe</code> (empty = undecided). <strong>stage:</strong> <code>title_abstract | full_text</code> (default: title_abstract). <code>tag2</code> is the second reviewer. Everything after <code>stage</code> is the reason string. Put a title that contains a comma in "quotes".</span>
         </label>
       </fieldset>
 
@@ -195,29 +195,48 @@
     function normTag(raw) {
       const t = String(raw||"").trim().toLowerCase();
       if (!t) return "";
-      if (["include","i","+","yes"].includes(t)) return "include";
-      if (["exclude","excl","x","-","no"].includes(t)) return "exclude";
+      if (["include","included","i","+","yes"].includes(t)) return "include";
+      if (["exclude","excluded","excl","x","-","no"].includes(t)) return "exclude";
       if (["duplicate","dup","d"].includes(t)) return "duplicate";
       if (["maybe","m","?","unsure"].includes(t)) return "maybe";
-      return t;  // passthrough for unknown tokens
+      return t;  // unknown token: parseRecords reports the line
     }
     function normStage(raw) {
-      const t = String(raw||"").trim().toLowerCase().replace(/\s+/g,"_");
+      const t = String(raw||"").trim().toLowerCase().replace(/[\s\/-]+/g,"_");
       if (!t) return "title_abstract";
-      if (["title","abstract","titleabstract","title_abstract","ta"].includes(t)) return "title_abstract";
+      if (["title","abstract","titleabstract","title_abstract","title_and_abstract","ta"].includes(t)) return "title_abstract";
       if (["full","fulltext","full_text","ft"].includes(t)) return "full_text";
-      return "title_abstract";
+      return "";  // unknown stage: parseRecords reports the line
     }
+    // Comma split that keeps "quoted, fields" together ("" inside quotes is one "); null when a quote never closes.
+    function csvFields(line) {
+      const out = []; let cur = "", q = false, wasQ = false;
+      for (let j = 0; j < line.length; j++) {
+        const c = line[j];
+        if (q) { if (c !== '"') cur += c; else if (line[j + 1] === '"') { cur += '"'; j++; } else q = false; }
+        else if (c === '"' && !wasQ && cur.trim() === "") { q = wasQ = true; cur = ""; }
+        else if (c === ",") { out.push(cur.trim()); cur = ""; wasQ = false; }
+        else cur += c;
+      }
+      out.push(cur.trim());
+      return q ? null : out;
+    }
+    function csvQuote(v) { const s = String(v||""); return /[",]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+    const TAGS = ["", "include", "exclude", "duplicate", "maybe"];
 
     function parseRecords(text) {
       const records=[], warnings=[];
       const lines = String(text||"").split(/\r?\n/);
+      let first = true;
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts = raw.split(/\s*,\s*/);
-        // Header detection: if first line has literal "tag" in col 2, skip
-        if (i === 0 && parts.length >= 3 && /^(id|record|rec)$/i.test(parts[0])) continue;
+        const parts = csvFields(raw);
+        if (!parts) { warnings.push("Line " + (i+1) + ": a quote is never closed."); continue; }
+        // A header row is the first row, with an id heading in column 1
+        const header = first && parts.length >= 3 && /^(id|record|rec)$/i.test(parts[0]);
+        first = false;
+        if (header) continue;
         const rec = {
           id: parts[0] || ("R" + (records.length+1).toString().padStart(3, "0")),
           title: parts[1] || "",
@@ -226,6 +245,12 @@
           stage: normStage(parts[4] || ""),
           reason: (parts.slice(5).join(", ") || "").trim()
         };
+        // A value outside the closed lists used to move the record to a wrong PRISMA box with nothing said.
+        const bad = [];
+        if (!TAGS.includes(rec.tag1)) bad.push('"' + parts[2] + '" is not a decision (include, exclude, duplicate, maybe)');
+        if (!TAGS.includes(rec.tag2)) bad.push('"' + parts[3] + '" is not a decision (include, exclude, duplicate, maybe)');
+        if (!rec.stage) bad.push('"' + parts[4] + '" is not a stage (title_abstract, full_text)');
+        if (bad.length) { warnings.push("Line " + (i+1) + ": " + bad.join("; ") + ". Put a title that contains a comma in \"quotes\"."); continue; }
         records.push(rec);
       }
       return { records, warnings };
@@ -251,7 +276,7 @@
       // text), so "included" could exceed "assessed". Funnel-by-position fixes
       // that. effectiveTag never returns "" (blank+blank -> "maybe"), so there
       // is no genuine "undecided" state; it is kept at 0 for the render shape.
-      const notRetrievedRe = /not retriev|unobtainable|full text not/i;
+      const notRetrievedRe = /not retriev|unobtainable|full[ -]?text not (obtain|avail|found|access|locat)/i;
       let identified = 0, duplicates = 0, excludedScreen = 0, pendingScreen = 0,
           notRetrieved = 0, excludedFull = 0, included = 0, pendingFull = 0;
       for (const r of records) {
@@ -300,7 +325,8 @@
         const p2 = pairs.filter(r => r.tag2 === c).length / n;
         pe += p1 * p2;
       }
-      const kappa = (po - pe) / (1 - pe || 1);
+      // Both reviewers used one category: pe = 1 and kappa is 0/0 (undefined), not 0.
+      const kappa = 1 - pe < 1e-12 ? null : (po - pe) / (1 - pe);
       return { n, agree, po, pe, kappa };
     }
 
@@ -352,12 +378,14 @@
 
       // Agreement
       const k = cohensKappa(records);
-      if (k) {
+      if (parsed.warnings.length) {
+        agreementHost.innerHTML = "<p>Not calculated: correct the lines listed in the notes first.</p>";
+      } else if (k) {
         agreementHost.innerHTML = [
           "<div class=\"stats\">",
           "<div class=\"stat\"><span class=\"k\">Dual-tagged</span><span class=\"v\">" + k.n + "</span></div>",
           "<div class=\"stat\"><span class=\"k\">Agreement %</span><span class=\"v\">" + (k.po*100).toFixed(1) + "%</span></div>",
-          "<div class=\"stat\"><span class=\"k\">Cohen's κ</span><span class=\"v\">" + fmt(k.kappa, 3) + "</span></div>",
+          "<div class=\"stat\"><span class=\"k\">Cohen's κ</span><span class=\"v\">" + (k.kappa === null ? "undefined (one category)" : fmt(k.kappa, 3)) + "</span></div>",
           "</div>"
         ].join("");
       } else {
@@ -366,7 +394,7 @@
 
       // Counts
       const c = computeCounts(records);
-      countsHost.innerHTML = [
+      countsHost.innerHTML = parsed.warnings.length ? "" : [
         "<div class=\"counts-grid\">",
         '<div class="label">Identified (total)</div><div class="value">' + c.identified + '</div>',
         '<div class="label">Duplicates removed</div><div class="value">' + c.duplicates + '</div>',
@@ -391,9 +419,16 @@
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
     }
 
+    // Nothing is pushed or exported while a line cannot be read: the totals would be wrong.
+    function blocked(parsed) {
+      if (!parsed.warnings.length) return false;
+      alert("Correct these lines first:\n" + parsed.warnings.join("\n"));
+      return true;
+    }
     function onPushPrisma() {
       const state = readState();
       const parsed = parseRecords(state.data);
+      if (blocked(parsed)) return;
       const c = computeCounts(parsed.records);
       // Build a prisma-flow-v1 payload. The prisma-flow app writes its own
       // state under the same key; we match its field shape.
@@ -437,6 +472,7 @@
     function onDownloadJson() {
       const state = readState();
       const parsed = parseRecords(state.data);
+      if (blocked(parsed)) return;
       const out = {
         "_schema": "prisma-screen-v1",
         "_savedAt": new Date().toISOString(),
@@ -448,6 +484,7 @@
     }
     function onDownloadCsv() {
       const parsed = parseRecords(readState().data);
+      if (blocked(parsed)) return;
       const header = "id,title,tag1,tag2,stage,reason";
       const rows = parsed.records.map(r => [r.id, r.title, r.tag1, r.tag2, r.stage, r.reason]
         .map(v => { let s = String(v||""); if (/^[=+@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }).join(","));
@@ -457,11 +494,16 @@
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
+        if (/\.csv$/i.test(file.name || "")) {   // e.g. this page's own CSV export
+          document.getElementById("f-data").value = r.result;
+          render();
+          return;
+        }
         try {
           const p = JSON.parse(r.result);
           if (p && Array.isArray(p.records)) {
             const header = "id, title, tag1, tag2, stage, reason";
-            const rows = p.records.map(rec => [rec.id||"", rec.title||"", rec.tag1||"", rec.tag2||"", rec.stage||"", rec.reason||""].join(", "));
+            const rows = p.records.map(rec => [rec.id||"", rec.title||"", rec.tag1||"", rec.tag2||"", rec.stage||"", rec.reason||""].map(csvQuote).join(", "));
             document.getElementById("f-data").value = [header].concat(rows).join("\n");
             render();
           }
