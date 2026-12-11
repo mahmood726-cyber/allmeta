@@ -1,8 +1,6 @@
 """Engine + benchmark reproducibility tests.
 
-These pin the HONEST headline claim: the deterministic engine must keep beating
-RobotReviewer's published Macro-F1 on the committed RoBBR RobotReviewer subset.
-Truth-first: if the engine regresses below RobotReviewer, this test fails.
+These compare frozen benchmark metrics without asserting superiority.
 """
 import json
 import subprocess
@@ -26,9 +24,8 @@ def test_engine_unit_spec_passes():
     assert r.returncode == 0, "rob_core_spec.mjs failed:\n" + r.stdout + r.stderr
 
 
-def test_benchmark_reproduces_and_beats_robotreviewer(tmp_path):
-    """Re-run the benchmark from the committed (gzipped) RR subset and assert
-    allmeta's measured avg Macro-F1 still exceeds RobotReviewer's published 56.7."""
+def test_benchmark_reproduces_robotreviewer_comparison(tmp_path):
+    """Reproduce the frozen metrics; descriptive comparisons do not establish superiority."""
     out = tmp_path / "res.json"
     r = _node(BENCH, "--json", out)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -36,9 +33,10 @@ def test_benchmark_reproduces_and_beats_robotreviewer(tmp_path):
     h2h = res["head_to_head"]
     rr = json.loads(RR_BASE.read_text(encoding="utf-8"))["models"]["RobotReviewer"]["avg"]
     assert h2h["robotreviewer_avg"] == rr
-    assert h2h["avgMacroF1"] > rr, (
-        f"REGRESSION: allmeta {h2h['avgMacroF1']} no longer beats RobotReviewer {rr}")
-    assert h2h["verdict"] == "BEATS RobotReviewer"
+    # The old assertion tested a superiority claim, not reproducibility.
+    frozen = json.loads(RESULTS.read_text(encoding="utf-8"))["head_to_head"]
+    assert h2h == frozen
+
 
 
 def test_committed_results_match_live_run(tmp_path):

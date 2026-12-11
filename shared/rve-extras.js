@@ -32,7 +32,7 @@
     // Field starts depend on the candidate delimiter: punctuation in a TSV
     // label must not make an embedded literal quote open a quoted field.
     function count(delim) {
-      var n = 0, inQ = false, quoted = false, atStart = true;
+      var n = 0, clean = true, inQ = false, quoted = false, atStart = true;
       for (var i = 0; i < line.length; i++) {
         var ch = line.charAt(i);
         if (inQ) {
@@ -45,13 +45,20 @@
         // Match splitLine's field-start, escaped-quote and no-reopen rules.
         if (ch === '"' && !quoted && atStart) { inQ = true; quoted = true; continue; }
         if (ch === delim) { n++; quoted = false; atStart = true; continue; }
+        // A quote inside a field, or text after a closing quote, is not how CSV quoting works with this delimiter.
+        if (ch === '"' || (quoted && ch.trim() !== "")) clean = false;
         if (ch.trim() !== "") atStart = false;
       }
-      return n;
+      return { delim: delim, n: n, clean: clean && !inQ };
     }
-    var tab = count("\t"), semi = count(";"), comma = count(",");
-    if (tab > 0) return "\t";
-    if (semi > 0 && semi >= comma) return ";";
+    // Prefer the delimiters under which every quote is proper quoting: the semicolons of
+    // cluster,yi,vi,"dose;mg;per;day" are text, because splitting at them would leave stray quotes.
+    var found = [count("\t"), count(";"), count(",")].filter(function (c) { return c.n > 0; });
+    var clean = found.filter(function (c) { return c.clean; });
+    if (clean.length) found = clean;
+    var get = function (d) { var c = found.find(function (x) { return x.delim === d; }); return c ? c.n : 0; };
+    if (get("\t")) return "\t";
+    if (get(";") && get(";") >= get(",")) return ";";
     return ",";
   }
 

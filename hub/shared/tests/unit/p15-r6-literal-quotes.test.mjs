@@ -73,3 +73,9 @@ test('control P15-R6 review: malformed quoting still has a row-specific refusal'
       e => e.userFacing === true && /Line 2: unclosed double quote/.test(e.message));
   }
 });
+
+test('plant P15-R6 (Codex #424): semicolons inside a quoted CSV heading do not choose the delimiter', () => {
+  const parsed = E.parseStudies('cluster,yi,vi,"dose;mg;per;day"\nA,0.2,0.04,1\nB,-0.1,0.09,2');
+  assert.equal(parsed.delimiter, 'comma');
+  assert.equal(parsed.rows.length, 2);
+});
