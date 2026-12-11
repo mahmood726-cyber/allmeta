@@ -142,14 +142,24 @@
       }
     }
 
+    // One seed per line. DOIs are accepted in the forms reference lists and databases
+    // print them ("doi:10…", "DOI: 10…", "http(s)://(dx.)doi.org/10…"), with a trailing
+    // full stop removed. A line that is none of these is reported, never dropped silently.
+    function parseSeedLine(s) {
+      s = s.trim();
+      let m = /^(?:https?:\/\/)?(?:www\.)?openalex\.org\/(W\d+)$/i.exec(s);
+      if (m) return { type: "openalex", id: m[1].toUpperCase() };
+      if (/^W\d+$/i.test(s)) return { type: "openalex", id: s.toUpperCase() };
+      m = /^(?:doi:\s*|(?:https?:\/\/)?(?:dx\.)?doi\.org\/)?(10\.\d{4,9}\/\S+)$/i.exec(s);
+      if (m) return { type: "doi", id: m[1].replace(/[.,;]+$/, "") };
+      return null;
+    }
+    function seedLines(text) { return String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean); }
     function parseSeedInput(text) {
-      return text.trim().split(/\n/).map(s => s.trim()).filter(Boolean).map(s => {
-        if (/^https:\/\/openalex\.org\/W\d+/i.test(s)) return { type: "openalex", id: s.split("/").pop() };
-        if (/^W\d+$/i.test(s)) return { type: "openalex", id: s.toUpperCase() };
-        if (/^10\./.test(s)) return { type: "doi", id: s };
-        if (s.startsWith("https://doi.org/")) return { type: "doi", id: s.slice("https://doi.org/".length) };
-        return null;
-      }).filter(Boolean);
+      return seedLines(text).map(parseSeedLine).filter(Boolean);
+    }
+    function unreadSeedLines(text) {
+      return seedLines(text).filter(s => !parseSeedLine(s));
     }
 
     async function resolveSeed(seed) {
@@ -174,9 +184,11 @@
       };
     }
 
+    // Returns the reference works found, and how many listed references were NOT
+    // retrieved (failed request, or a work OpenAlex no longer returns) so the count can be shown.
     async function fetchBackwards(seedWork) {
       const ids = seedWork.referenced_works || [];
-      if (ids.length === 0) return [];
+      if (ids.length === 0) { const none = []; none.missing = 0; return none; }
       // Fetch in batches via the ids filter (up to 50 per request via pipe-separated)
       const short = ids.map(shortId);
       const batches = [];
@@ -187,15 +199,20 @@
         try {
           const data = await fetchJSON(url);
           for (const w of data.results || []) out.push(normalize(w));
-        } catch (e) { /* skip batch on error */ }
+        } catch (e) { if (e && e.name === "AbortError") throw e; /* counted as missing below */ }
       }
+      out.missing = Math.max(0, short.length - out.length);
       return out;
     }
 
     async function fetchForwards(seedId, max) {
       const url = `${API}/works?filter=cites:${seedId}&per-page=${Math.min(200, max)}&sort=cited_by_count:desc`;
       const data = await fetchJSON(url);
-      return (data.results || []).slice(0, max).map(normalize);
+      const out = (data.results || []).slice(0, max).map(normalize);
+      // OpenAlex reports how many works cite the seed: say when the cap left some out.
+      const total = data.meta && Number.isFinite(data.meta.count) ? data.meta.count : out.length;
+      out.notFetched = Math.max(0, total - out.length);
+      return out;
     }
 
     let ABORT = null;
@@ -210,8 +227,13 @@
       btnCancel.style.display = "block";
       DEDUP.clear();
       try {
-        const seeds = parseSeedInput(document.getElementById("seeds").value);
-        if (seeds.length === 0) { status("No valid DOIs/OpenAlex IDs found in input.", "error"); return; }
+        const seedText = document.getElementById("seeds").value;
+        const seeds = parseSeedInput(seedText);
+        const unread = unreadSeedLines(seedText);
+        if (seeds.length === 0) { status("No valid DOIs/OpenAlex IDs found in input." + (unread.length ? " Not recognised: " + unread.slice(0, 3).join(" | ") : ""), "error"); return; }
+        const notes = [];
+        if (unread.length) notes.push(`${unread.length} line(s) not recognised as a DOI or OpenAlex ID and skipped: ${unread.slice(0, 3).join(" | ")}${unread.length > 3 ? " …" : ""}`);
+        let seedFailed = 0, refMissing = 0, citeNotFetched = 0;
         const direction = document.getElementById("direction").value;
         const maxCites = parseInt(document.getElementById("max-cites").value, 10) || 50;
         let refCount = 0, citeCount = 0;
@@ -225,7 +247,7 @@
             seedWorks.push(w);
             const n = normalize(w);
             DEDUP.set(n.id, { work: n, source: "seed" });
-          } catch (e) { status(`Seed error: ${e.message}`, "error"); }
+          } catch (e) { seedFailed++; status(`Seed error: ${e.message}`, "error"); }
         }
         render();
 
@@ -236,6 +258,7 @@
             status(`Fetching references for ${sid}...`);
             try {
               const refs = await fetchBackwards(sw);
+              refMissing += refs.missing || 0;
               for (const r of refs) {
                 if (!DEDUP.has(r.id)) { DEDUP.set(r.id, { work: r, source: "references" }); refCount++; }
               }
@@ -246,6 +269,7 @@
             status(`Fetching cited-by for ${sid}...`);
             try {
               const cites = await fetchForwards(sid, maxCites);
+              citeNotFetched += cites.notFetched || 0;
               for (const c of cites) {
                 if (!DEDUP.has(c.id)) { DEDUP.set(c.id, { work: c, source: "cited-by" }); citeCount++; }
               }
@@ -253,9 +277,13 @@
           }
           render();
         }
-        status(ABORT.signal.aborted
+        if (seedFailed) notes.push(`${seedFailed} seed(s) could not be resolved and were not chased`);
+        if (refMissing) notes.push(`${refMissing} listed reference(s) could not be retrieved`);
+        if (citeNotFetched) notes.push(`${citeNotFetched} citing work(s) not fetched (cap of ${maxCites} per seed)`);
+        status((ABORT.signal.aborted
           ? `Cancelled. ${DEDUP.size} unique works collected so far.`
-          : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by.`, "active");
+          : `Done. ${DEDUP.size} unique works, ${refCount} refs, ${citeCount} cited-by.`) +
+          (notes.length ? " Incomplete: " + notes.join("; ") + "." : ""), notes.length ? "error" : "active");
       } catch (err) {
         status(`Unexpected error: ${err.message}`, "error");
       } finally {
@@ -352,6 +380,7 @@
     // them are not tested here).
     window.__almChase = {
       parseSeedInput: t => parseSeedInput(t || ""),
+      unreadSeedLines: t => unreadSeedLines(t || ""),
       normalize: w => normalize(w || {}),
       shortId: u => shortId(u || ""),
     };
