@@ -45,7 +45,7 @@ function loadPage() {
       },
     };
   }
-  const ids = new Map(['src', 'btn-run', 'summary', 'body', 'forest',
+  const ids = new Map(['src', 'btn-run', 'summary', 'body', 'forest', 'forest-axis-error',
     'analysis-status', 'analysis-stale', 'alm-export-mount'].map(id => [id, element(id)]));
   ids.get('src').value = html.match(/<textarea\b[^>]*id="src"[^>]*>([\s\S]*?)<\/textarea>/)[1];
   const textNode = markup => ({ textContent: markup.replace(/<[^>]*>/g, ' ') });
