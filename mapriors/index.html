@@ -71,6 +71,7 @@ table.dt input {
   font-family: var(--mono); font-size:0.82rem; padding:2px;
 }
 table.dt input:focus { outline:none; background: var(--accent-light); }
+table.dt input[aria-invalid="true"] { outline: 2px solid var(--danger); outline-offset: -2px; }
 .tbl-ctrl { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
 .section-title {
   font-size:1rem; font-weight:700; color: var(--text-heading);
@@ -92,6 +93,8 @@ table.dt input:focus { outline:none; background: var(--accent-light); }
 }
 .metric-card .val { font-size:1.3rem; font-weight:700; font-family: var(--mono); color: var(--accent); }
 .metric-card .lbl { font-size:0.78rem; color: var(--text-muted); margin-top:2px; }
+/* RBesT-model mode writes <p><table><p> into this grid (engineSummaryHTML): give each its own full-width row */
+.metrics-grid > :not(.metric-card) { grid-column: 1 / -1; }
 /* Plot */
 .plot-container {
   background: var(--bg-input); border:1px solid var(--border);
@@ -353,6 +356,8 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
         <tbody id="dataBody"></tbody>
       </table>
     </div>
+    <div id="tableNotice" role="status" style="display:none;margin:8px 0;padding:8px 12px;border-left:3px solid var(--warning);background:var(--bg-input);font-size:.9rem"></div>
+    <div id="csvImportNotice" role="status" style="display:none;margin:8px 0;padding:8px 12px;border-left:3px solid var(--warning);background:var(--bg-input);font-size:.9rem"></div>
     <div class="tbl-ctrl">
       <button onclick="addRow()">+ Add Study</button>
       <button onclick="addRows(3)">+ Add 3</button>
@@ -572,8 +577,15 @@ body.dark .truthcert-badge.fail { background:#7f1d1d; color:#fca5a5; }
             <input type="number" id="ocNSim" value="1000" min="100" max="5000" step="100">
           </div>
           <div class="input-group">
-            <label for="ocThreshold">Decision threshold P(&delta;&gt;0):</label>
+            <label for="ocThreshold">Decision threshold P(treatment better):</label>
             <input type="number" id="ocThreshold" value="0.975" min="0.5" max="0.999" step="0.005">
+          </div>
+          <div class="input-group">
+            <label for="ocDirection">Treatment success when the outcome is:</label>
+            <select id="ocDirection">
+              <option value="lower" selected>Lower is better (lower event rate / mean)</option>
+              <option value="higher">Higher is better (higher event rate / mean)</option>
+            </select>
           </div>
         </div>
       </div>
@@ -676,6 +688,45 @@ function normalQuantile(p) {
   q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
 }
 
+// Student-t quantile qt(p, df) for p in (0.5, 1), integer or real df > 0. Closed forms for df = 1, 2; otherwise the
+// upper tail P(T > x) = I_{df/(df+x^2)}(df/2, 1/2) / 2 (MAPEngine's incomplete beta) is solved by safeguarded Newton.
+function studentTQuantile(p, df) {
+  if (!(df > 0) || !(p > 0 && p < 1)) return NaN;
+  if (p < 0.5) return -studentTQuantile(1 - p, df);
+  if (p === 0.5) return 0;
+  if (df === 1) return Math.tan(Math.PI * (p - 0.5));
+  if (df === 2) return (2 * p - 1) / Math.sqrt(2 * p * (1 - p));
+  const E = MAPEngine, a = 1 - p;
+  const upper = x => E.incompleteBeta(df / (df + x * x), df / 2, 0.5) / 2;
+  const logc = E.logGamma((df + 1) / 2) - E.logGamma(df / 2) - 0.5 * Math.log(df * Math.PI);
+  const dens = x => Math.exp(logc - (df + 1) / 2 * Math.log1p(x * x / df));
+  let lo = 0, hi = Math.max(1, E.normalQuantile(p));
+  while (upper(hi) > a) { lo = hi; hi *= 2; if (hi > 1e12) return Infinity; }
+  let x = (lo + hi) / 2;
+  for (let i = 0; i < 200; i++) {
+    const f = upper(x) - a;                      // decreasing in x
+    if (f > 0) lo = x; else hi = x;
+    let y = x + f / dens(x);                      // Newton step on upper(x) = a
+    if (!(y > lo && y < hi)) y = (lo + hi) / 2;
+    if (Math.abs(y - x) <= 1e-15 * Math.max(1, Math.abs(x))) return y;
+    x = y;
+  }
+  return x;
+}
+
+// Frequentist prediction interval for a new study's true effect from a random-effects pool:
+// mu +/- qt(1 - (1 - level)/2, k - 1) * sqrt(tau2 + SE(mu)^2) (Higgins, Thompson & Spiegelhalter 2009;
+// Cochrane Handbook v6.5, 10.10.4.3). Undefined (null) for k < 2. This is what metafor
+// predict(rma(..., test = "t")) returns.
+function freqPredictionInterval(mu, se, tau2, k, level) {
+  if (!(k >= 2) || ![mu, se, tau2, level].every(Number.isFinite) || se < 0 || tau2 < 0 || !(level > 0 && level < 1)) return null;
+  const df = k - 1;
+  const crit = studentTQuantile(1 - (1 - level) / 2, df);
+  const half = crit * Math.hypot(Math.sqrt(tau2), se);      // se * se would overflow or underflow
+  if (!Number.isFinite(mu - half) || !Number.isFinite(mu + half)) return null;
+  return { lower: mu - half, upper: mu + half, df, crit };
+}
+
 function escapeHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
 }
@@ -754,7 +805,8 @@ function addRow(d) {
   sync();
 }
 function addRows(n) { for(let i=0;i<n;i++) addRow(); }
-function clearAll() { document.getElementById('dataBody').innerHTML=''; rowNum=0; studies=[]; sync(); }
+function clearCsvImportNotice() { const el = document.getElementById('csvImportNotice'); if (el) { el.textContent = ''; el.style.display = 'none'; } }
+function clearAll() { document.getElementById('dataBody').innerHTML=''; rowNum=0; studies=[]; clearCsvImportNotice(); sync(); }
 
 // ---- CSV Import with auto-detection ----
 function handleCSVImport(event) {
@@ -766,15 +818,115 @@ function handleCSVImport(event) {
   reader.readAsText(file);
 }
 
+// A whole cell that is a decimal number: optional sign, digits with an optional point (or a leading point), optional
+// exponent. Nothing else in the cell (no units, thousands separators or decimal commas).
+const NUM_CELL = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+// [B6 review 2] Read one cell. A count is accepted only if the decimal WRITTEN in the cell is exactly a non-negative
+// whole number, decided from its digits and exponent (not from the double: Number("9007199254740993") rounds to
+// ...992 and Number("1e-400") to 0, both of which look whole), and only if it is a safe integer. "1.0" and "1e2" are
+// whole (1 and 100, as R's as.numeric reads them). A non-count is Number(cell), but a written non-zero value that
+// underflows to 0 or overflows to Infinity is refused. Returns { v } or { why }. R oracle: tests/strict_cells.R.
+function readCell(raw, count) {
+  if (raw === '') return { why: 'is empty' };
+  if (!NUM_CELL.test(raw)) return { why: '"' + raw + '" is not a number' };
+  const m = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(raw);
+  const frac = m[3] || '';
+  const core = (m[2] + frac).replace(/^0+/, '');            // significant digits; '' means the written value is 0
+  const v = Number(raw);
+  if (!count) {
+    if (!isFinite(v)) return { why: '"' + raw + '" is not a finite number' };
+    if (v === 0 && core !== '') return { why: '"' + raw + '" is too small to store (it would read as 0)' };
+    return { v: v };
+  }
+  if (core === '') return { v: 0 };
+  const sig = core.replace(/0+$/, '');
+  const e2 = Number(m[4] || '0') - frac.length + (core.length - sig.length);  // written value = sig * 10^e2, exactly
+  if (!(e2 >= 0)) return { why: '"' + raw + '" is not a whole number' };
+  if (m[1] === '-') return { why: '"' + raw + '" is negative' };
+  if (sig.length + e2 > 16 || !Number.isSafeInteger(v)) return { why: '"' + raw + '" is too large to be an exact count' };
+  return { v: v };
+}
+// [B6 review 3/4] Tokenise the WHOLE CSV text into records, RFC 4180 style (comma, semicolon or tab; LF or CRLF).
+// A field wrapped in double quotes may hold the delimiter, doubled quotes ("" = one quote) and newlines: the quote state
+// is carried across lines, so a quoted newline stays inside its field and text inside quotes can never become a record
+// of its own. The surrounding quotes are removed and the quoted content kept as written; an unquoted field is trimmed.
+// Blank lines, and lines starting with # (outside quotes), are skipped. Each record carries the line it starts on, the
+// fields, and whether a field holds a newline or has text after its closing quote. A quote still open at the end of the
+// text is returned as { unclosed: <line it opened on> }. Per-line splitting turned '"A;1";2;10' into trial A, events 1,
+// n 2, and imported a row hidden inside a quoted name. R oracle: tests/strict_cells.R (count.fields + read.csv).
+function parseCSVRecords(text, delim) {
+  const t = text.replace(/\r\n?/g, '\n');
+  const records = [];
+  const isPad = c => c === ' ' || (c === '\t' && delim !== '\t');
+  let i = 0, line = 1;
+  while (i < t.length) {
+    const start = line;
+    if (t[i] === '#') { while (i < t.length && t[i] !== '\n') i++; i++; line++; continue; }
+    const fields = [];
+    let quotedAny = false, multiline = false, malformed = false;
+    for (;;) {                                               // one field per pass
+      let j = i;
+      while (j < t.length && isPad(t[j])) j++;
+      let v;
+      if (t[j] === '"') {
+        quotedAny = true;
+        const openedOn = line;
+        v = '';
+        i = j + 1;
+        for (;;) {
+          if (i >= t.length) return { unclosed: openedOn };
+          const c = t[i];
+          if (c === '"') {
+            if (t[i + 1] === '"') { v += '"'; i += 2; continue; }
+            i++; break;
+          }
+          if (c === '\n') { line++; multiline = true; }
+          v += c; i++;
+        }
+        while (i < t.length && t[i] !== delim && t[i] !== '\n') {   // only padding may follow a closing quote
+          if (!isPad(t[i])) { malformed = true; v += t[i]; }
+          i++;
+        }
+      } else {
+        let k = i;
+        while (k < t.length && t[k] !== delim && t[k] !== '\n') k++;
+        v = t.slice(i, k).trim();
+        i = k;
+      }
+      fields.push(v);
+      if (i < t.length && t[i] === delim) { i++; continue; }
+      if (i < t.length && t[i] === '\n') { i++; line++; }
+      break;
+    }
+    if (fields.length === 1 && fields[0] === '' && !quotedAny) continue;   // a blank line
+    records.push({ line: start, fields, multiline, malformed });
+  }
+  return { records };
+}
 function parseCSVAndLoad(text, fileName) {
+  clearCsvImportNotice();
+  // A UTF-8 byte-order mark is not part of the first header: left in, it hid a quoted first field ('\uFEFF"n"').
+  text = String(text).replace(/^\uFEFF/, '');
   // Detect delimiter (comma, tab, semicolon)
   const firstLine = text.split(/\r?\n/)[0];
   const delim = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ',';
-  const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.startsWith('#'));
+  const parsed = parseCSVRecords(text, delim);
+  if (parsed.unclosed) {
+    // Nothing is imported and the table is left as it was: every row after the open quote is inside it.
+    const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has a quote opened on line ' + parsed.unclosed
+      + ' that is not closed, so no row was loaded.';
+    const st = document.getElementById('liveStatus');
+    if (st) st.textContent = refusal;
+    const nt = document.getElementById('csvImportNotice');
+    if (nt) { nt.textContent = refusal; nt.style.display = ''; }
+    return;
+  }
+  const lines = parsed.records;
   if (lines.length < 2) { alert('CSV must have at least a header row and one data row.'); return; }
 
   // Parse header with fuzzy matching
-  const rawHeaders = lines[0].split(delim).map(h => h.trim().replace(/^["']|["']$/g, '').toLowerCase());
+  const headerCells = lines[0].fields;
+  const rawHeaders = headerCells.map(h => h.trim().replace(/^'(.*)'$/, '$1').trim().toLowerCase());   // 'n' in single quotes is still n
 
   // Auto-detect column mapping
   const COL_MAP = {
@@ -827,60 +979,131 @@ function parseCSVAndLoad(text, fileName) {
   clearAll();
   const type = getEndpointType();
   let loaded = 0;
+  const excluded = [];
 
   for (let i = 1; i < lines.length; i++) {
-    const cells = lines[i].split(delim).map(c => c.trim().replace(/^["']|["']$/g, ''));
-    if (cells.length < 2) continue;
+    const rec = lines[i], cells = rec.fields, at = 'line ' + rec.line;
+    const named = at + (colTrial !== -1 && cells[colTrial] && !rec.multiline ? ' (' + cells[colTrial] + ')' : '');
+    // A record is loaded only if it has exactly the header's fields (a longer row was truncated in silence: A,2,5,100
+    // loaded events 2, n 5), no field holding a newline (it would not fit a one-line input; refused, never split), and
+    // nothing after a closing quote.
+    if (cells.length !== headerCells.length) {
+      excluded.push(named + ': ' + cells.length + ' field' + (cells.length === 1 ? '' : 's') + ', header has ' + headerCells.length);
+      continue;
+    }
+    if (rec.multiline) { excluded.push(at + ': a quoted field spans lines (this record was not loaded)'); continue; }
+    if (rec.malformed) { excluded.push(named + ': text after a closing quote'); continue; }
 
     const trial = colTrial !== -1 ? cells[colTrial] : ('Study ' + i);
 
+    // [B6] A cell is read only if the WHOLE cell is a decimal number (parseInt/parseFloat read "23.7" events as 23,
+    // "5abc" as 5, "1e2" n as 1 and "2,5" as 2 without a word); counts must be whole numbers with 0 <= events <= n.
+    // A row that is not loaded is named in the status line (it used to vanish). Test: tests/strict_cells.test.js.
+    const why = [];
+    const num = (name, col, whole) => {
+      const r = readCell(col === -1 ? '' : (cells[col] ?? '').trim(), whole);
+      if (r.why) { why.push(name + ' ' + r.why); return NaN; }
+      return r.v;
+    };
+    const skip = () => excluded.push(named + ': ' + why.join(', '));
     if (type === 'binary') {
-      const events = parseInt(cells[colEvents]);
-      const n = parseInt(cells[colN]);
-      if (isFinite(events) && isFinite(n) && n > 0) {
-        addRow({ trial: trial, events: events, n: n });
-        loaded++;
+      const events = num('events', colEvents, true);
+      const n = num('n', colN, true);
+      if (!why.length) {
+        if (!(n > 0)) why.push('n is not positive');
+        else if (events < 0) why.push('events is negative');
+        else if (events > n) why.push('events (' + events + ') is greater than n (' + n + ')');
       }
+      if (!why.length) { addRow({ trial: trial, events: events, n: n }); loaded++; } else skip();
     } else {
-      const mean = parseFloat(cells[colMean]);
-      const sd   = parseFloat(cells[colSD]);
-      const n    = parseInt(cells[colN]);
-      if (isFinite(mean) && isFinite(sd) && isFinite(n) && n > 0 && sd > 0) {
-        addRow({ trial: trial, mean: mean, sd: sd, n: n });
-        loaded++;
+      const mean = num('mean', colMean, false);
+      const sd   = num('sd', colSD, false);
+      const n    = num('n', colN, true);
+      if (!why.length) {
+        if (!(n > 0)) why.push('n is not positive');
+        else if (!(sd > 0)) why.push('sd is not positive');
       }
+      if (!why.length) { addRow({ trial: trial, mean: mean, sd: sd, n: n }); loaded++; } else skip();
     }
   }
 
   const status = document.getElementById('liveStatus');
-  if (status) status.textContent = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV');
+  const msg = 'Imported ' + loaded + ' studies from ' + (fileName ?? 'CSV')
+    + (excluded.length ? '; ' + excluded.length + ' row' + (excluded.length === 1 ? ' was' : 's were') + ' not loaded: ' + excluded.join('; ') : '');
+  if (status) status.textContent = msg;
+  // textContent only: trial names come from the file. Its own element, because sync() rewrites #tableNotice from the
+  // table, and a row that was not loaded is not in the table; cleared at the next import or by clearAll().
+  const notice = document.getElementById('csvImportNotice');
+  if (notice && excluded.length) { notice.textContent = msg + '.'; notice.style.display = ''; }
   sync();
 }
 
 function sync() {
   const type = getEndpointType();
   studies = [];
+  // A typed cell is used only if the WHOLE cell is a decimal number, and counts only if it is a whole number (the CSV
+  // import rule, NUM_CELL). parseInt/parseFloat read the numeric PREFIX: "12.7" events was used as 12, "5abc" as 5,
+  // "50.5" n as 50, "0.5x" mean as 0.5, "1,5" as 1 and "1e2" n as 1, with no notice. A non-blank row that is not used is
+  // now marked (aria-invalid) and named in #tableNotice; a blank row is still ignored. Test: lane packprep p36_typed.cjs.
+  const unused = [];
+  let rowNo = 0;
   document.getElementById('dataBody').querySelectorAll('tr').forEach(tr => {
-    const g = f => { const el = tr.querySelector(`[data-f="${f}"]`); return el && el.tagName === 'INPUT' ? el.value.trim() : ''; };
+    rowNo++;
+    const input = f => { const el = tr.querySelector(`[data-f="${f}"]`); return el && el.tagName === 'INPUT' ? el : null; };
+    const g = f => { const el = input(f); return el ? el.value.trim() : ''; };
+    const fields = type === 'binary' ? ['events', 'n'] : ['mean', 'sd', 'n'];
+    const whole = { events: true, n: true };
+    const why = [], bad = [];
+    const num = f => {
+      const r = readCell(g(f), !!whole[f]);
+      if (r.why) { why.push(f + ' ' + r.why); bad.push(f); return NaN; }
+      return r.v;
+    };
+    tr.querySelectorAll('input[data-f]').forEach(el => el.removeAttribute('aria-invalid'));
+    if (fields.every(f => g(f) === '')) { // a blank row (e.g. from "+ Add 3") is not data; clear a stale rate
+      const rateCell = tr.querySelector('[data-f="rate"]');
+      if (rateCell && rateCell.tagName !== 'INPUT') rateCell.textContent = '—';
+      return;
+    }
+    const label = g('trial');
     if (type === 'binary') {
-      const events = parseInt(g('events'));
-      const n = parseInt(g('n'));
-      if (isFinite(events) && isFinite(n) && n > 0 && events >= 0 && events <= n) {
+      const events = num('events');
+      const n = num('n');
+      if (!why.length) {
+        if (!(n > 0)) { why.push('n is not positive'); bad.push('n'); }
+        else if (events < 0) { why.push('events is negative'); bad.push('events'); }
+        else if (events > n) { why.push('events (' + events + ') is greater than n (' + n + ')'); bad.push('events', 'n'); }
+      }
+      if (!why.length) {
         const rate = events / n;
-        studies.push({ trial: g('trial') || `Trial ${studies.length+1}`, events, n, rate });
+        studies.push({ trial: label || `Trial ${studies.length+1}`, events, n, rate });
         // Update rate display
         const rateCell = tr.querySelector('[data-f="rate"]');
         if (rateCell && rateCell.tagName !== 'INPUT') rateCell.textContent = (rate*100).toFixed(1)+'%';
       }
     } else {
-      const mean = parseFloat(g('mean'));
-      const sd = parseFloat(g('sd'));
-      const n = parseInt(g('n'));
-      if (isFinite(mean) && isFinite(sd) && sd > 0 && isFinite(n) && n > 0) {
-        studies.push({ trial: g('trial') || `Trial ${studies.length+1}`, mean, sd, n });
+      const mean = num('mean');
+      const sd = num('sd');
+      const n = num('n');
+      if (!why.length) {
+        if (!(sd > 0)) { why.push('sd is not positive'); bad.push('sd'); }
+        if (!(n > 0)) { why.push('n is not positive'); bad.push('n'); }
       }
+      if (!why.length) studies.push({ trial: label || `Trial ${studies.length+1}`, mean, sd, n });
+    }
+    if (why.length) {
+      bad.forEach(f => { const el = input(f); if (el) el.setAttribute('aria-invalid', 'true'); });
+      const rateCell = tr.querySelector('[data-f="rate"]');
+      if (rateCell && rateCell.tagName !== 'INPUT') rateCell.textContent = '—';
+      unused.push('row ' + rowNo + (label ? ' (' + label + ')' : '') + ': ' + why.join(', '));
     }
   });
+  // textContent only: trial names are typed by the user.
+  const notice = document.getElementById('tableNotice');
+  if (notice) {
+    notice.textContent = unused.length ? (unused.length + ' row' + (unused.length === 1 ? ' is' : 's are') + ' not used: ' + unused.join('; ') + '.') : '';
+    notice.style.display = unused.length ? '' : 'none';
+  }
   document.getElementById('studyBadge').textContent = `${studies.length} studies`;
   document.getElementById('runBtn').disabled = studies.length < 1;
 }
@@ -1043,11 +1266,12 @@ function deriveMAPBinary(w, confLevel) {
   // yi = logit(rate_i), vi = 1/(events_i * (1 - rate_i/n_i)) approximately
   const yi = [], vi = [];
   for (const s of studies) {
-    // Add 0.5 continuity correction if needed
-    const e = s.events === 0 ? 0.5 : (s.events === s.n ? s.n - 0.5 : s.events);
-    const p = e / s.n;
-    const logitP = Math.log(p / (1 - p));
-    const v = 1 / (s.n * p * (1 - p));
+    // metafor escalc("PLO") defaults (add = 1/2, to = "only0"): a study with 0 or all events gets 0.5 added
+    // to its events AND its non-events (n + 1); other studies are not corrected.
+    const a = (s.events === 0 || s.events === s.n) ? 0.5 : 0;
+    const xi = s.events + a, non = (s.n - s.events) + a;   // not (n + 2a) - xi, which loses a at very large n
+    const logitP = Math.log(xi / non);
+    const v = 1 / xi + 1 / non;
     yi.push(logitP);
     vi.push(v);
   }
@@ -1062,7 +1286,7 @@ function deriveMAPBinary(w, confLevel) {
 
   // REML refinement
   let tau2 = tau2_dl;
-  for (let iter = 0; iter < 50; iter++) {
+  for (let iter = 0; iter < 1000; iter++) {
     const wi2 = vi.map(v => 1/(v+tau2));
     const sw2 = wi2.reduce((a,b)=>a+b,0);
     const mu = wi2.reduce((s,w,i)=>s+w*yi[i],0)/sw2;
@@ -1104,7 +1328,7 @@ function deriveMAPBinary(w, confLevel) {
   // Mixture: w * MAP + (1-w) * Vague
   const robust_mu = w * mu_post + (1 - w) * vague_mu;
   const robust_var = w * (map_var + mu_post * mu_post) + (1 - w) * (vague_var + vague_mu * vague_mu) - robust_mu * robust_mu;
-  const robust_se = Math.sqrt(Math.max(0.001, robust_var));
+  const robust_se = Math.sqrt(robust_var);
 
   // Back-transform to probability scale
   const p_hat = 1 / (1 + Math.exp(-mu_post));
@@ -1156,7 +1380,7 @@ function deriveMAPContinuous(w, confLevel) {
   let tau2 = Math.max(0, (Q-(k-1))/C);
 
   // REML
-  for (let iter = 0; iter < 50; iter++) {
+  for (let iter = 0; iter < 1000; iter++) {
     const wi2 = vi.map(v=>1/(v+tau2));
     const sw2 = wi2.reduce((a,b)=>a+b,0);
     const mu = wi2.reduce((s,w,i)=>s+w*yi[i],0)/sw2;
@@ -1182,12 +1406,18 @@ function deriveMAPContinuous(w, confLevel) {
 
   // Vague: centered on grand mean with very large variance
   const grand_sd = Math.sqrt(vi.reduce((s,v)=>s+v,0)/k) * 10;
-  const vague_mu = 0; // Reference prior centered at 0 (mirrors binary case at logit(0.5)=0)
+  // Vague component centred on the MAP mean, as RBesT robustify() does for a normal mixture (default mean = prior
+  // mean) and as the RBesT-model mode of this page does. It was centred at 0, which is not a reference value for a
+  // mean on an arbitrary scale: the robust prior then depended on where the outcome's zero is (UC example: robust
+  // mean 4.12 for a MAP mean of 5.15). Test: tests/quick_robust_center.test.js.
+  const vague_mu = mu_post;
   const vague_var = grand_sd * grand_sd;
 
   const robust_mu = w*mu_post + (1-w)*vague_mu;
-  const robust_var = w*(map_var + mu_post*mu_post) + (1-w)*(vague_var+vague_mu*vague_mu) - robust_mu*robust_mu;
-  const robust_se = Math.sqrt(Math.max(0.001, robust_var));
+  // Both components share the centre mu_post, so the mixture variance is the weighted component variance. The
+  // second-moment form w*(v1+mu^2)+(1-w)*(v2+mu^2)-mu^2 cancelled to 0 at large means (1e8).
+  const robust_var = w*map_var + (1-w)*vague_var;
+  const robust_se = Math.sqrt(robust_var);
 
   // ESS: Morita method — use per-patient Fisher information (1/sigma^2)
   const avg_sigma2 = studies.reduce((s,st) => s + st.sd * st.sd, 0) / k;
@@ -1914,7 +2144,9 @@ function runOCSimulation() {
   document.getElementById('ocRunBtn').disabled = true;
   document.getElementById('ocStatus').textContent = 'Running simulations...';
 
-  const results = { map: [], vague: [] };
+  // The run uses the settings it started with: the direction and effect menus may change while it runs.
+  const lowerBetter = ocLowerBetter();
+  const results = { map: [], vague: [], settings: { isBin, trueEffect, lowerBetter } };
   const rng = xoshiro128ss(20260319); // fixed seed for reproducibility
   const BATCH = 50;
   let done = 0;
@@ -1926,7 +2158,7 @@ function runOCSimulation() {
     }
     const end = Math.min(done + BATCH, nSim);
     for (let sim = done; sim < end; sim++) {
-      const simResult = runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold);
+      const simResult = runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold, lowerBetter);
       results.map.push(simResult.map);
       results.vague.push(simResult.vague);
     }
@@ -1945,15 +2177,19 @@ function runOCSimulation() {
   setTimeout(runBatch, 10);
 }
 
-function runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold) {
+// [B6] One success direction for both endpoints (RBesT decision2S lower.tail; default TRUE = lower is better).
+// Binary used to mean "treatment rate lower" and continuous "treatment mean higher", so the shared -0.50 default
+// showed 0% power for continuous endpoints.
+function ocLowerBetter() { const el = document.getElementById('ocDirection'); return !el || el.value !== 'higher'; }
+function runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold, lowerBetter = true) {
   if (isBin) {
-    return runSingleSimBinary(rng, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold);
+    return runSingleSimBinary(rng, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold, lowerBetter);
   } else {
-    return runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold);
+    return runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrl, trueEffect, r, threshold, lowerBetter);
   }
 }
 
-function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, threshold) {
+function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, threshold, lowerBetter = true) {
   // Generate data
   const trueTrtRate = 1 / (1 + Math.exp(-(Math.log(trueCtrlRate / (1 - trueCtrlRate)) + trueLogOR)));
   const eventsCtrl = seededBinomial(rng, nCtrl, trueCtrlRate);
@@ -2001,7 +2237,7 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
   // Posterior on delta with MAP prior on control
   const post_delta_map_mu = logit_ctrl_map - logit_trt_map;
   const post_delta_map_se = Math.sqrt(se_ctrl_map ** 2 + se_trt_map ** 2);
-  const pSuccess_map = normalCDF(post_delta_map_mu / Math.max(1e-10, post_delta_map_se));
+  const pSuccess_map = normalCDF((lowerBetter ? 1 : -1) * post_delta_map_mu / Math.max(1e-10, post_delta_map_se));
 
   // Point estimate: log-OR of treatment vs control, the scale of the true effect drawn above (trueLogOR) and shown as
   // "True treatment effect (log-OR)". post_delta_* (control minus treatment) is only the success criterion; using it
@@ -2019,7 +2255,7 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
 
   const post_delta_v_mu = logit_ctrl_v - logit_trt_map;
   const post_delta_v_se = Math.sqrt(se_ctrl_v ** 2 + se_trt_map ** 2);
-  const pSuccess_v = normalCDF(post_delta_v_mu / Math.max(1e-10, post_delta_v_se));
+  const pSuccess_v = normalCDF((lowerBetter ? 1 : -1) * post_delta_v_mu / Math.max(1e-10, post_delta_v_se));
 
   const est_v = logit_trt_map - logit_ctrl_v;   // = metafor escalc("OR", add = 1/2, to = "all")
   const ci_width_v = 2 * normalQuantile(1 - (1 - r.confLevel) / 2) * post_delta_v_se;
@@ -2048,7 +2284,7 @@ function runSingleSimBinary(rng, nCtrl, nTrt, trueCtrlRate, trueLogOR, r, thresh
   };
 }
 
-function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, threshold) {
+function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, threshold, lowerBetter = true) {
   // Average SD from historical data
   const avgSD = Math.sqrt(r.vi.reduce((a, b) => a + b, 0) / r.k * (studies.reduce((s, st) => s + st.n, 0) / r.k));
 
@@ -2078,7 +2314,7 @@ function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, th
   // Delta = treatment - control
   const deltaMean_map = trtMean - postMean;
   const deltaSE_map = Math.sqrt(trtVar + postVar);
-  const pDelta_map = normalCDF(deltaMean_map / Math.max(1e-10, deltaSE_map));
+  const pDelta_map = normalCDF((lowerBetter ? -1 : 1) * deltaMean_map / Math.max(1e-10, deltaSE_map));
 
   const z = normalQuantile(1 - (1 - r.confLevel) / 2);
   const ciWidth_map = 2 * z * deltaSE_map;
@@ -2091,7 +2327,7 @@ function runSingleSimContinuous(rng, nCtrl, nTrt, trueCtrlMean, trueDelta, r, th
 
   const deltaMean_v = trtMean - postMeanV;
   const deltaSE_v = Math.sqrt(trtVar + postVarV);
-  const pDelta_v = normalCDF(deltaMean_v / Math.max(1e-10, deltaSE_v));
+  const pDelta_v = normalCDF((lowerBetter ? -1 : 1) * deltaMean_v / Math.max(1e-10, deltaSE_v));
 
   const ciWidth_v = 2 * z * deltaSE_v;
 
@@ -2141,10 +2377,10 @@ function finishOC(results) {
   const coverage_map = results.map.reduce((s, r) => s + r.covers, 0) / nSim * 100;
   const coverage_v = results.vague.reduce((s, r) => s + r.covers, 0) / nSim * 100;
 
-  const isBin = mapResult.type === 'binary';
-  const trueEff = isBin
-    ? parseInt(document.getElementById('ocTrueEff').value) / 100
-    : parseInt(document.getElementById('ocTrueEff').value) / 100;
+  // The settings the run started with (runOCSimulation); results without them read the current controls.
+  const settings = results.settings || { trueEffect: parseInt(document.getElementById('ocTrueEff').value) / 100, lowerBetter: ocLowerBetter() };
+  const trueEff = settings.trueEffect;
+  const lowerBetter = settings.lowerBetter;
   const isNull = Math.abs(trueEff) < 0.001;
 
   // Compute bias = mean estimate - true effect
@@ -2155,7 +2391,7 @@ function finishOC(results) {
   let html = `<table class="oc-table">
     <thead><tr><th>Metric</th><th>MAP Prior</th><th>Vague Prior</th></tr></thead>
     <tbody>
-      <tr><td>${isNull ? 'Type I Error' : 'Power'} (at effect=${trueEff.toFixed(2)})</td>
+      <tr><td>${isNull ? 'Type I Error' : 'Power'} (at effect=${trueEff.toFixed(2)}; ${lowerBetter ? 'lower' : 'higher'} is better)</td>
           <td>${power_map.toFixed(1)}%</td><td>${power_v.toFixed(1)}%</td></tr>
       <tr><td>Bias</td><td>${bias_map.toFixed(4)}</td><td>${bias_v.toFixed(4)}</td></tr>
       <tr><td>Mean Estimate</td><td>${meanEst_map.toFixed(4)}</td><td>${meanEst_v.toFixed(4)}</td></tr>
@@ -2212,6 +2448,7 @@ function runPowerCurve() {
   let ptIdx = 0;
   const rng = xoshiro128ss(42);
   const BATCH = 50;
+  const lowerBetter = ocLowerBetter();   // fixed for the whole curve
 
   function runPtBatch() {
     if (ocWorkerAbort || ptIdx >= effectPts.length) {
@@ -2223,7 +2460,7 @@ function runPowerCurve() {
     const eff = effectPts[ptIdx];
     let mapSucc = 0, vagueSucc = 0;
     for (let sim = 0; sim < nSimPerPt; sim++) {
-      const res = runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, eff, r, threshold);
+      const res = runSingleSim(rng, isBin, nCtrl, nTrt, trueCtrl, eff, r, threshold, lowerBetter);
       mapSucc += res.map.success;
       vagueSucc += res.vague.success;
     }
@@ -2338,7 +2575,8 @@ function exportReport() {
   csv += `ess_map,${r.ess_map.toFixed(2)}\ness_robust,${r.ess_robust.toFixed(2)}\n\n`;
   csv += '# Historical studies\ntrial,yi,vi\n';
   for (let i=0; i<studies.length; i++) {
-    csv += `"${studies[i].trial}",${r.yi[i].toFixed(6)},${r.vi[i].toFixed(6)}\n`;
+    // [B6] RFC 4180: quote the name and double embedded quotes (commas and newlines are then safe inside the quotes).
+    csv += `"${String(studies[i].trial).replace(/"/g, '""')}",${r.yi[i].toFixed(6)},${r.vi[i].toFixed(6)}\n`;
   }
   const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -2665,7 +2903,7 @@ function exportRCode() {
   L.push('# Generated: ' + new Date().toISOString());
   L.push('# Recomputes the numbers this page displays in "Quick normal approximation" mode from the same studies');
   L.push('# and settings, and prints each next to the page value. The pool is metafor rma(method = "REML") on');
-  L.push('# ' + (isBin ? 'logit event rates (0.5 added to the events of a study with 0 or all events)' : 'study means with variance sd^2 / n') + ';');
+  L.push('# ' + (isBin ? 'escalc("PLO") logit event rates (its default: 0.5 added to events and non-events of a study with 0 or all events)' : 'study means with variance sd^2 / n') + ';');
   L.push('# the predictive variance (tau^2 + SE^2), the ESS and the robust-mixture (Morita-type) ESS are the page\'s');
   L.push('# published formulas, written here in base R. For the RBesT-model prior switch Method to "RBesT model"');
   L.push('# and export again (that script needs RBesT).');
@@ -2674,8 +2912,7 @@ function exportRCode() {
   if (isBin) {
     L.push('r <- ' + vec(S.map(s => s.events)) + '   # events');
     L.push('n <- ' + vec(S.map(s => s.n)) + '   # patients');
-    L.push('e <- ifelse(r == 0, 0.5, ifelse(r == n, n - 0.5, r)); p <- e / n');
-    L.push('yi <- log(p / (1 - p)); vi <- 1 / (n * p * (1 - p))');
+    L.push('es <- escalc("PLO", xi = r, ni = n); yi <- as.numeric(es$yi); vi <- as.numeric(es$vi)');
   } else {
     L.push('m  <- ' + vec(S.map(s => s.mean)) + '   # means');
     L.push('sd <- ' + vec(S.map(s => s.sd)) + '   # SDs');
@@ -2693,7 +2930,7 @@ function exportRCode() {
     L.push('vague_mu <- 0; vague_var <- 100                 # vague component N(0, 10^2) on the logit scale');
     L.push('p_hat <- 1 / (1 + exp(-mu)); info <- p_hat * (1 - p_hat)   # per-patient information on the logit scale');
   } else {
-    L.push('vague_mu <- 0; vague_var <- (sqrt(mean(vi)) * 10)^2');
+    L.push('vague_mu <- mu; vague_var <- (sqrt(mean(vi)) * 10)^2   # vague component centred on the MAP mean');
     L.push('info <- 1 / mean(sd^2)                         # per-patient information');
   }
   L.push('# Robust MAP: w * N(mu, map_var) + (1 - w) * N(vague_mu, vague_var); precision = -d2 log f at its mode');
@@ -2977,7 +3214,8 @@ yi <- c(${yiStr})
 vi <- c(${viStr})
 res_reml <- rma(yi, vi, method="REML", control=list(threshold=1e-10, maxiter=1000))  # to convergence, like the page (default threshold 1e-5 stops short)
 res_dl <- rma(yi, vi, method="DL")
-pred <- predict(res_reml, level=${100 * confLevel})
+res_t <- rma(yi, vi, method="REML", test="t", control=list(threshold=1e-10, maxiter=1000))  # same REML fit; test="t" makes predict() use qt(k-1)
+pred <- predict(res_t, level=${100 * confLevel})
 pi_lb <- if (!is.null(pred$pi.lb)) pred$pi.lb else pred$cr.lb
 pi_ub <- if (!is.null(pred$pi.ub)) pred$pi.ub else pred$cr.ub
 cat(paste(
@@ -3004,11 +3242,13 @@ cat(paste(
       const rDL = { mu: vals[4], tau2: vals[5], se_mu: vals[6], I2: vals[7] };
       const rPred = { lower: vals[8], upper: vals[9] };
 
-      // Frequentist predictive interval of the REML pool: mu +/- z*sqrt(tau2 + se^2), the same z-based
-      // interval metafor predict() returns for a default (test="z") fit, at the same level.
-      const z = normalQuantile(1 - (1 - confLevel) / 2);
-      const jsPredLower = pool.mu - z * pool.map_se;
-      const jsPredUpper = pool.mu + z * pool.map_se;
+      // Frequentist prediction interval of the REML pool: mu +/- qt(k-1)*sqrt(tau2 + se^2), the interval metafor
+      // predict() returns for a test="t" fit (R code above), at the same level. (A z-based interval here equals the
+      // confidence interval whenever tau2 = 0, and is far too narrow for small k.)
+      const jsPred = freqPredictionInterval(pool.mu, pool.se_mu, pool.tau2, pool.yi.length, confLevel);
+      if (!jsPred) throw new Error('prediction interval undefined (needs k >= 2 and finite pool estimates)');
+      const jsPredLower = jsPred.lower;
+      const jsPredUpper = jsPred.upper;
 
       // Build comparisons
       const comparisons = [];
@@ -3021,9 +3261,10 @@ cat(paste(
       // The page's I2 is Q-based, 100*max(0,(Q-(k-1))/Q) (0 when Q <= k-1), which is metafor's DL I2 (not its REML I2).
       comparisons.push({ label: 'I2 (Q-based, = DL)', js: pool.I2, r: rDL.I2, tol: 0.1 });
 
-      // REML-pool predictive interval vs R predict() prediction interval, same level
-      comparisons.push({ label: 'REML pred lower' + scaleLabel, js: jsPredLower, r: rPred.lower, tol: 0.05 });
-      comparisons.push({ label: 'REML pred upper' + scaleLabel, js: jsPredUpper, r: rPred.upper, tol: 0.05 });
+      // REML-pool prediction interval (t, k-1 df) vs R predict(test="t"), same level. Same formula on both sides, so
+      // the tolerance is that of mu/SE (the former 0.05 could not tell a z interval from a t interval at k = 8).
+      comparisons.push({ label: 'REML pred lower, t(k-1)' + scaleLabel, js: jsPredLower, r: rPred.lower, tol: 1e-4 });
+      comparisons.push({ label: 'REML pred upper, t(k-1)' + scaleLabel, js: jsPredUpper, r: rPred.upper, tol: 1e-4 });
 
       // DL cross-check (informational)
       // Compute JS DL for comparison
@@ -3070,7 +3311,8 @@ cat(paste(
       const allMatch = matchCount === totalCount;
       html += `<div class="webr-summary ${allMatch ? 'pass' : 'fail'}">
         ${allMatch ? 'PASS' : 'DISCREPANCIES'}: ${matchCount}/${totalCount} frequentist-pool metrics match R metafor${posteriorMode ? ' (the RBesT-model posterior is not part of this check)' : ''}
-        (tolerance: 1e-4 for mu/SE, 1e-3 for tau2, 0.1 for I2, 0.05 for predictive CI)
+        (tolerance: 1e-4 for mu/SE and the prediction interval, 1e-3 for tau2, 0.1 for I2).
+        Prediction interval: mu &plusmn; t<sub>${jsPred.df}</sub> &times; &radic;(&tau;&sup2; + SE&sup2;), t quantile ${jsPred.crit.toFixed(4)} with k &minus; 1 = ${jsPred.df} df
       </div>`;
 
       results.innerHTML = html;
@@ -3406,6 +3648,47 @@ function updateSlider() {
 // FEATURE 3: Enhanced Prior-Data Conflict Detection
 // ============================================================
 
+// REML random-effects pool (metafor rma(method = "REML")): Fisher scoring on tau^2 from the DerSimonian-Laird start,
+// to |change| < 1e-12, at most 1000 steps. Returns mu, its variance se2 = 1 / sum(w) and tau2. One study: tau2 = 0.
+// REML pool of the given studies, with tau2 at the GLOBAL maximum of the restricted likelihood over tau2 >= 0. Plain
+// Fisher scoring from the DL start can cycle without converging (and the last iterate was used as if it had), or
+// stop at a boundary local maximum when the likelihood is bimodal. The maximum lies below sum((y - ybar)^2) / (k - 1),
+// so a 2000-point log grid on (0, 100 * (range(y)^2 + max(v))] finds its basin, golden-section search between the
+// grid neighbours of the best point refines it, and tau2 = 0 is kept when it is at least as likely.
+// Test: tests/banner_study_conflict.test.js (H8, H9).
+function remlPoolForConflict(yi, vi) {
+  const k = yi.length;
+  const pool = t2 => { const w = vi.map(v => 1 / (v + t2)), sw = w.reduce((a, b) => a + b, 0);
+    return { w, sw, mu: w.reduce((s, x, i) => s + x * yi[i], 0) / sw }; };
+  const ll = t2 => { const f = pool(t2); let s = Math.log(f.sw);
+    for (let i = 0; i < k; i++) s += Math.log(vi[i] + t2) + f.w[i] * (yi[i] - f.mu) ** 2;
+    return -0.5 * s; };
+  let tau2 = 0;
+  if (k > 1) {
+    const hi = 100 * ((Math.max(...yi) - Math.min(...yi)) ** 2 + Math.max(...vi));
+    if (hi > 0 && Number.isFinite(hi)) {
+      // The grid starts below the smallest sampling variance, so one enormous variance cannot lift it past the maximum.
+      const span = Math.max(12, Math.ceil(Math.log10(hi / Math.min(...vi))) + 8);
+      const N = Math.max(2000, 100 * span), g = j => hi * Math.pow(10, -span + span * j / (N - 1));
+      let best = -1, bestLL = ll(0);
+      for (let j = 0; j < N; j++) { const L = ll(g(j)); if (L > bestLL) { bestLL = L; best = j; } }
+      if (best >= 0) {
+        let a = best > 0 ? g(best - 1) : 0, b = best < N - 1 ? g(best + 1) : g(best);
+        const r = (Math.sqrt(5) - 1) / 2;
+        let c = b - r * (b - a), d = a + r * (b - a), fc = ll(c), fd = ll(d);
+        for (let it = 0; it < 200 && b - a > 1e-15 * Math.max(1, b); it++) {
+          if (fc >= fd) { b = d; d = c; fd = fc; c = b - r * (b - a); fc = ll(c); }
+          else { a = c; c = d; fc = fd; d = a + r * (b - a); fd = ll(d); }
+        }
+        const t = (a + b) / 2;
+        tau2 = ll(t) > ll(0) ? t : 0;
+      }
+    }
+  }
+  const f = pool(tau2);
+  return { mu: f.mu, se2: 1 / f.sw, tau2 };
+}
+
 // Auto-detect conflict when results are rendered
 function runAutoConflictDetection() {
   if (!mapResult) return;
@@ -3417,11 +3700,14 @@ function runAutoConflictDetection() {
   let maxConflict = 0;
   let conflictingStudies = [];
 
-  for (let i = 0; i < studies.length; i++) {
-    const dev = Math.abs(r.yi[i] - r.map_mu);
-    const studySE = Math.sqrt(r.vi[i]);
-    // Standardized deviation (z-score relative to MAP)
-    const zScore = dev / Math.max(0.001, r.map_se);
+  // A study is out of line with the others when its studentized deleted residual (metafor rstudent(), Viechtbauer &
+  // Cheung 2010) is beyond +/-1.96: z_i = (y_i - mu_(-i)) / sqrt(v_i + tau2_(-i) + SE(mu_(-i))^2), the REML pool of the
+  // OTHER studies. |y_i - map_mu| / map_se left out the study's own variance v_i and let the study inflate map_mu and
+  // tau: homogeneous small studies were named and a real outlier could be missed. k = 1: nothing to compare with.
+  // Test: tests/banner_study_conflict.test.js.
+  for (let i = 0; i < studies.length && r.yi.length > 1; i++) {
+    const others = remlPoolForConflict(r.yi.filter((_, j) => j !== i), r.vi.filter((_, j) => j !== i));
+    const zScore = Math.abs(r.yi[i] - others.mu) / Math.sqrt(r.vi[i] + others.tau2 + others.se2);
     const tailP = 2 * (1 - normalCDF(zScore));
     if (tailP < 0.05) {
       conflictingStudies.push({ study: studies[i].trial, z: zScore, tailP: tailP });
@@ -3451,7 +3737,7 @@ function runAutoConflictDetection() {
     lightClass = 'traffic-red';
     msg = '<span class="traffic-light traffic-red"></span> <strong>Potential prior-data conflict.</strong> ';
     if (conflictingStudies.length > 0) {
-      msg += conflictingStudies.length + ' studies show significant deviation from MAP: ';
+      msg += conflictingStudies.length + (conflictingStudies.length === 1 ? ' study is' : ' studies are') + ' out of line with the other studies (studentized deleted residual |z| > 1.96): ';
       msg += conflictingStudies.map(s => '"' + escapeHtml(s.study) + '" (z=' + s.z.toFixed(2) + ')').join(', ') + '. ';
     }
     msg += 'Cochran Q p=' + qPval.toFixed(4) + '. <strong>Recommend robust MAP with higher vague weight or power prior with low ' + String.fromCharCode(945) + '<sub>0</sub>.</strong>';
@@ -3506,59 +3792,152 @@ function chi2CDF(x, df) { return chi2Tails(x, df).p; }
 
 // Enhanced runPDC with multiple diagnostic measures
 const _origRunPDC = runPDC;
+// Prior predictive of the event count X in a new binary trial of n patients under a normal prior N(mu, sd^2) on the
+// logit of the event rate: P(X = k) = integral of Binom(k; n, expit(t)) N(t; mu, sd^2) dt (RBesT preddist of a binary
+// MAP prior). Integrals by composite Simpson on panels of 1/4 prior SD over mu +/- 12 SD, refined to half the binomial
+// likelihood's width around the relevant count, so a narrow likelihood (large n) or a narrow prior is resolved.
+// R oracle: integrate() in tests/pdc_predictive_variance.test.js.
+function binaryPredictive(mu, sd, n) {
+  const lf = [0];
+  for (let i = 1; i <= n; i++) lf[i] = lf[i - 1] + Math.log(i);
+  const lchoose = k => lf[n] - lf[k] - lf[n - k];
+  const logp = t => (t >= 0 ? -Math.log1p(Math.exp(-t)) : t - Math.log1p(Math.exp(t)));
+  const phi = t => Math.exp(-0.5 * ((t - mu) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI));
+  const lo = mu - 12 * sd, hi = mu + 12 * sd;
+  const breaks = k => {
+    const b = [];
+    for (let i = 0; i <= 96; i++) b.push(lo + (hi - lo) * i / 96);
+    if (k != null) {
+      const p = (k + 0.5) / (n + 1), c = Math.log(p) - Math.log1p(-p), w = 1 / Math.sqrt((n + 1) * p * (1 - p));
+      for (let i = -64; i <= 64; i++) { const t = c + i * w / 4; if (t > lo && t < hi) b.push(t); }
+    }
+    return b.sort((a, z) => a - z);
+  };
+  const integrate = (f, k) => {
+    const b = breaks(k);
+    let sum = 0;
+    for (let j = 0; j + 1 < b.length; j++) {
+      const a = b[j], z = b[j + 1], m = 16, h = (z - a) / m;
+      if (!(h > 0)) continue;
+      let s = f(a) + f(z);
+      for (let i = 1; i < m; i++) s += (i % 2 ? 4 : 2) * f(a + i * h);
+      sum += s * h / 3;
+    }
+    return sum;
+  };
+  // log P(X = k): the log integrand L(t) is concave, so it is integrated around its own peak (not around the prior's
+  // centre, which can be far from it) and relative to the peak's height, so an extreme count does not underflow to 0.
+  const logPmf = k => {
+    if (k < 0 || k > n) return -Infinity;
+    const L = t => k * logp(t) + (n - k) * logp(-t) - 0.5 * ((t - mu) / sd) ** 2;
+    const bisect = (above, a, b) => { for (let i = 0; i < 200; i++) { const c = (a + b) / 2; if (above(c)) a = c; else b = c; } return (a + b) / 2; };
+    const mode = bisect(t => k - n * Math.exp(logp(t)) > (t - mu) / (sd * sd), mu - n * sd * sd, mu + n * sd * sd);
+    const Lm = L(mode), M = 400;   // Simpson on each side, out to where the integrand is exp(-60) of its peak
+    let sum = 0;
+    for (const side of [-1, 1]) {
+      let far = sd;
+      while (L(mode + side * far) > Lm - 60) far *= 2;
+      const h = bisect(d => L(mode + side * d) > Lm - 60, 0, far) / M;
+      for (let i = 0; i <= M; i++) sum += (i === 0 || i === M ? 1 : i % 2 ? 4 : 2) * Math.exp(L(mode + side * i * h) - Lm) * h / 3;
+    }
+    return lchoose(k) + Lm + Math.log(sum) - Math.log(sd * Math.sqrt(2 * Math.PI));
+  };
+  const pmf = k => Math.exp(logPmf(k));
+  // P(X <= x | t) = I_{1-p}(n - x, x + 1), by the incomplete beta's continued fraction (modified Lentz). Summing the
+  // binomial terms took thousands of terms at every node and froze the page for seconds at n = 10000.
+  const betaCF = (a, b, u) => {
+    const tiny = 1e-300;
+    let c = 1, d = 1 - (a + b) * u / (a + 1);
+    d = 1 / (Math.abs(d) < tiny ? tiny : d);
+    let h = d;
+    for (let m = 1; m <= 1000; m++) {
+      for (const num of [m * (b - m) * u / ((a + 2 * m - 1) * (a + 2 * m)), -(a + m) * (a + b + m) * u / ((a + 2 * m) * (a + 2 * m + 1))]) {
+        d = 1 + num * d; d = 1 / (Math.abs(d) < tiny ? tiny : d);
+        c = 1 + num / c; if (Math.abs(c) < tiny) c = tiny;
+        h *= d * c;
+      }
+      if (Math.abs(d * c - 1) < 1e-15) break;
+    }
+    return h;
+  };
+  const pbinLE = (x, t) => {
+    if (x >= n) return 1;
+    const a = n - x, b = x + 1, q = Math.exp(logp(-t)), p = Math.exp(logp(t));
+    const front = Math.exp(lf[n] - lf[a - 1] - lf[x] + a * logp(-t) + b * logp(t));   // q^a p^b / B(a, b)
+    return q < (a + 1) / (a + b + 2) ? front * betaCF(a, b, q) / a : Math.max(0, 1 - front * betaCF(b, a, p) / b);
+  };
+  const cdfLE = x => (x >= n ? 1 : x < 0 ? 0 : integrate(t => pbinLE(x, t) * phi(t), x));
+  const Ep = integrate(t => Math.exp(logp(t)) * phi(t));
+  const Ep2 = integrate(t => Math.exp(2 * logp(t)) * phi(t));
+  const mean = n * Ep, variance = n * (Ep - Ep2) + n * n * (Ep2 - Ep * Ep);
+  return { pmf, logPmf, cdfLE, mean, sd: Math.sqrt(variance), n };
+}
+
 function runPDC() {
   if (!mapResult) return;
   const r = mapResult;
   const isBin = r.type === 'binary';
 
   const obsRaw = parseFloat(document.getElementById('pdcObserved').value);
-  if (!isFinite(obsRaw)) return;
+  // A refused value withdraws the last verdict: left on screen it would read as the answer to the new input.
+  if (!isFinite(obsRaw) || (isBin && !(obsRaw >= 0 && obsRaw <= 1))) {
+    const refused = isBin ? 'Enter the observed rate from 0 to 1 (for example 0.30 for 30%).' : 'Enter the observed mean as a number.';
+    document.getElementById('pdcContent').innerHTML = '<p>Not checked. ' + refused + '</p>';
+    announce('Prior-data conflict not checked. ' + refused);
+    return;
+  }
 
-  const newN = parseInt(document.getElementById('pdcNewN').value) || 50;
+  const newN = Math.max(1, parseInt(document.getElementById('pdcNewN').value) || 50);   // N < 1 would make the predictive variance negative
 
-  let obs_logit, obs_display;
+  // The observed value comes from a new trial of newN patients; under the MAP prior it follows the prior predictive
+  // (Box 1980). Continuous: y ~ N(map_mu, map_var + s^2 / newN) (RBesT preddist(map, n = newN), exact for a normal
+  // MAP). Binary: the observed rate times newN is an event count x, and X follows the logit-normal binomial prior
+  // predictive P(X = k) = integral of Binom(k; newN, expit(t)) N(t; map_mu, map_var) dt (RBesT preddist for a binary
+  // MAP). A normal approximation with a variance taken at the observed rate depended on the observation, was not
+  // monotone and called 0/5 at an expected 50% "No Conflict". Tests: tests/pdc_predictive_variance.test.js.
+  let obs_logit, obs_display, tailProb, boxMeasure, bayesPval, standardizedResid, postW_map, binPlot = null;
+  let pred_se = NaN, dev = NaN;
   if (isBin) {
-    const obs_p = Math.max(0.001, Math.min(0.999, obsRaw));
-    obs_logit = Math.log(obs_p / (1 - obs_p));
-    obs_display = (obs_p * 100).toFixed(1) + '%';
+    const x = Math.round(obsRaw * newN);
+    const map = binaryPredictive(r.map_mu, Math.sqrt(r.map_var), newN);
+    const vague = binaryPredictive(r.vague_mu, 10, newN);   // vague component N(vague_mu, 10^2) on the logit scale
+    const lpx = map.logPmf(x), lpv = vague.logPmf(x), px = Math.exp(lpx);
+    const le = map.cdfLE(x), ge = 1 - le + px;
+    tailProb = Math.max(0, Math.min(1, 2 * Math.min(le, ge)));
+    bayesPval = tailProb;
+    boxMeasure = -2 * (lpx - lpv);
+    standardizedResid = (x - map.mean) / map.sd;
+    postW_map = 1 / (1 + Math.exp(Math.log((1 - r.w) / r.w) + lpv - lpx));   // on the log scale: both can underflow
+    obs_display = x + '/' + newN + ' (' + (x / newN * 100).toFixed(1) + '%)';
+    binPlot = { map, x, lowerTail: le <= ge };
   } else {
     obs_logit = obsRaw;
     obs_display = obsRaw.toFixed(3);
-  }
-
-  // ---- Diagnostic 1: Tail probability ----
-  const dev = Math.abs(obs_logit - r.map_mu);
-  const tailProb = 2 * (1 - normalCDF(dev / r.map_se));
-
-  // ---- Diagnostic 2: Box's conflict measure ----
-  // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)]
-  // For normal priors: difference in log-likelihoods
-  const logLik_MAP = -0.5 * Math.log(2 * Math.PI * r.map_var) - 0.5 * (obs_logit - r.map_mu) ** 2 / r.map_var;
-  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
-  const logLik_vague = -0.5 * Math.log(2 * Math.PI * vague_var) - 0.5 * (obs_logit - r.vague_mu) ** 2 / vague_var;
-  const boxMeasure = -2 * (logLik_MAP - logLik_vague);
-  // Positive Box measure = MAP fits worse than vague -> conflict
-
-  // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
-  // P(|T(y_rep)| >= |T(y_obs)|) where T = standardized residual
-  const standardizedResid = (obs_logit - r.map_mu) / r.map_se;
-  const bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
-
-  // ---- Diagnostic 4: Posterior borrowing weight ----
-  // Under a mixture model: what posterior weight would the MAP component get?
-  // P(MAP | data) proportional to w * N(obs | MAP_mu, MAP_var + se_new^2)
-  // P(vague | data) proportional to (1-w) * N(obs | vague_mu, vague_var + se_new^2)
-  let se_new_sq;
-  if (isBin) {
-    const p = Math.max(0.01, Math.min(0.99, obsRaw));
-    se_new_sq = 1 / (newN * p * (1 - p));
-  } else {
     const avg_sd = Math.sqrt(studies.reduce((s, st) => s + st.sd * st.sd, 0) / r.k);
-    se_new_sq = (avg_sd * avg_sd) / newN;
+    const se_new_sq = (avg_sd * avg_sd) / newN;
+    const pred_var = r.map_var + se_new_sq;
+    pred_se = Math.sqrt(pred_var);
+
+    // ---- Diagnostic 1: Tail probability of the prior predictive ----
+    dev = Math.abs(obs_logit - r.map_mu);
+    tailProb = 2 * (1 - normalCDF(dev / pred_se));
+
+    // ---- Diagnostic 2: Box's conflict measure ----
+    // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)], p(y_new | .) the prior predictive densities
+    const vague_var = parseFloat(r.vague_se) ** 2;
+    const logLik_MAP = -0.5 * Math.log(2 * Math.PI * pred_var) - 0.5 * (obs_logit - r.map_mu) ** 2 / pred_var;
+    const logLik_vague = -0.5 * Math.log(2 * Math.PI * (vague_var + se_new_sq)) - 0.5 * (obs_logit - r.vague_mu) ** 2 / (vague_var + se_new_sq);
+    boxMeasure = -2 * (logLik_MAP - logLik_vague);
+    // Positive Box measure = MAP fits worse than vague -> conflict
+
+    // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
+    standardizedResid = (obs_logit - r.map_mu) / pred_se;
+    bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
+
+    // ---- Diagnostic 4: Posterior borrowing weight ----
+    // P(MAP | y) proportional to w * N(y | map_mu, map_var + se_new^2); P(vague | y) likewise with the vague component
+    postW_map = 1 / (1 + Math.exp(Math.log((1 - r.w) / r.w) + logLik_vague - logLik_MAP));
   }
-  const lik_map = normalPDF(obs_logit, r.map_mu, Math.sqrt(r.map_var + se_new_sq));
-  const lik_vague = normalPDF(obs_logit, r.vague_mu, Math.sqrt(vague_var + se_new_sq));
-  const postW_map = (r.w * lik_map) / (r.w * lik_map + (1 - r.w) * lik_vague);
 
   // Traffic light
   let lightClass, lightLabel, lightDesc;
@@ -3610,55 +3989,88 @@ function runPDC() {
   const pW = W - margin.left - margin.right;
   const pH_plot = H_plot - margin.top - margin.bottom;
 
-  const xMin = Math.min(r.map_mu - 4 * r.map_se, obs_logit - r.map_se);
-  const xMax = Math.max(r.map_mu + 4 * r.map_se, obs_logit + r.map_se);
-  const nPts = 150;
-  const dx = (xMax - xMin) / nPts;
-  const xs = [], dens = [];
-  let yMaxD = 0;
-  for (let i = 0; i <= nPts; i++) {
-    const x = xMin + i * dx;
-    xs.push(x);
-    const d = normalPDF(x, r.map_mu, r.map_se);
-    dens.push(d);
-    if (d > yMaxD) yMaxD = d;
-  }
-  yMaxD *= 1.15;
-
-  const xScale = x => margin.left + ((x - xMin) / (xMax - xMin)) * pW;
-  const yScaleP = y => margin.top + (1 - y / yMaxD) * pH_plot;
-
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H_plot + '" style="font-family:var(--font);max-width:500px" role="img" aria-label="Prior-data conflict density overlay plot">';
-
-  let fillPath = 'M ' + xScale(xs[0]) + ' ' + yScaleP(0);
-  for (let i = 0; i < xs.length; i++) fillPath += ' L ' + xScale(xs[i]) + ' ' + yScaleP(dens[i]);
-  fillPath += ' L ' + xScale(xs[xs.length - 1]) + ' ' + yScaleP(0) + ' Z';
-  svg += '<path d="' + fillPath + '" fill="var(--map-color)" fill-opacity="0.12" stroke="var(--map-color)" stroke-width="1.5"/>';
-
-  // Shade rejection region
-  for (let i = 0; i < xs.length; i++) {
-    if (Math.abs(xs[i] - r.map_mu) >= dev) {
-      const barW = xScale(xs[0] + dx) - xScale(xs[0]);
-      svg += '<rect x="' + (xScale(xs[i]) - barW / 2) + '" y="' + yScaleP(dens[i]) + '" width="' + barW + '" height="' + (yScaleP(0) - yScaleP(dens[i])) + '" fill="var(--danger)" fill-opacity="0.25"/>';
+  if (binPlot) {
+    // Binary: the prior predictive pmf of the event count (bars at the rate k / N); the shaded bars are the tail on the
+    // observed side, whose doubled sum is the tail probability shown above.
+    const { map, x, lowerTail } = binPlot, n = newN;
+    const kLo = Math.max(0, Math.min(x, Math.floor(map.mean - 6 * map.sd))), kHi = Math.min(n, Math.max(x, Math.ceil(map.mean + 6 * map.sd)));
+    const step = Math.max(1, Math.ceil((kHi - kLo + 1) / 120));
+    const ks = [];
+    for (let k = kLo; k <= kHi; k += step) ks.push(k);
+    if (!ks.includes(x)) ks.push(x);
+    ks.sort((a, b) => a - b);
+    const ps = ks.map(k => map.pmf(k));
+    const yMax = Math.max(...ps) * 1.15 || 1;
+    const xMin = kLo / n, xMax = Math.max(kHi / n, xMin + 1 / n);
+    const xScale = v => margin.left + ((v - xMin) / (xMax - xMin)) * pW;
+    const yScaleP = y => margin.top + (1 - y / yMax) * pH_plot;
+    const barW = Math.max(1, Math.min(12, pW / (ks.length + 1) * 0.8));
+    let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H_plot + '" style="font-family:var(--font);max-width:500px" role="img" aria-label="Prior predictive distribution of the event count with the observed count">';
+    ks.forEach((k, i) => {
+      const inTail = lowerTail ? k <= x : k >= x;
+      svg += '<rect x="' + (xScale(k / n) - barW / 2) + '" y="' + yScaleP(ps[i]) + '" width="' + barW + '" height="' + (yScaleP(0) - yScaleP(ps[i])) + '" fill="' + (inTail ? 'var(--danger)' : 'var(--map-color)') + '" fill-opacity="' + (inTail ? '0.45' : '0.35') + '"/>';
+    });
+    svg += '<line x1="' + xScale(x / n) + '" y1="' + margin.top + '" x2="' + xScale(x / n) + '" y2="' + (margin.top + pH_plot) + '" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5,3"/>';
+    svg += '<text x="' + xScale(x / n) + '" y="' + (margin.top - 3) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--danger)">Observed: ' + obs_display + '</text>';
+    for (let i = 0; i <= 5; i++) {
+      const v = xMin + (xMax - xMin) * i / 5;
+      svg += '<text x="' + xScale(v) + '" y="' + (H_plot - 5) + '" text-anchor="middle" font-size="8" fill="var(--text-muted)">' + (v * 100).toFixed(0) + '%</text>';
     }
+    svg += '</svg>';
+    html += '<div class="plot-container" style="margin-top:12px">' + svg + '</div>';
+  } else {
+
+    // The prior predictive density of the observed value, so the shaded area is the tail probability shown above
+    const xMin = Math.min(r.map_mu - 4 * pred_se, obs_logit - pred_se);
+    const xMax = Math.max(r.map_mu + 4 * pred_se, obs_logit + pred_se);
+    const nPts = 150;
+    const dx = (xMax - xMin) / nPts;
+    const xs = [], dens = [];
+    let yMaxD = 0;
+    for (let i = 0; i <= nPts; i++) {
+      const x = xMin + i * dx;
+      xs.push(x);
+      const d = normalPDF(x, r.map_mu, pred_se);
+      dens.push(d);
+      if (d > yMaxD) yMaxD = d;
+    }
+    yMaxD *= 1.15;
+
+    const xScale = x => margin.left + ((x - xMin) / (xMax - xMin)) * pW;
+    const yScaleP = y => margin.top + (1 - y / yMaxD) * pH_plot;
+
+    let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H_plot + '" style="font-family:var(--font);max-width:500px" role="img" aria-label="Prior-data conflict density overlay plot">';
+
+    let fillPath = 'M ' + xScale(xs[0]) + ' ' + yScaleP(0);
+    for (let i = 0; i < xs.length; i++) fillPath += ' L ' + xScale(xs[i]) + ' ' + yScaleP(dens[i]);
+    fillPath += ' L ' + xScale(xs[xs.length - 1]) + ' ' + yScaleP(0) + ' Z';
+    svg += '<path d="' + fillPath + '" fill="var(--map-color)" fill-opacity="0.12" stroke="var(--map-color)" stroke-width="1.5"/>';
+
+    // Shade rejection region
+    for (let i = 0; i < xs.length; i++) {
+      if (Math.abs(xs[i] - r.map_mu) >= dev) {
+        const barW = xScale(xs[0] + dx) - xScale(xs[0]);
+        svg += '<rect x="' + (xScale(xs[i]) - barW / 2) + '" y="' + yScaleP(dens[i]) + '" width="' + barW + '" height="' + (yScaleP(0) - yScaleP(dens[i])) + '" fill="var(--danger)" fill-opacity="0.25"/>';
+      }
+    }
+
+    // Observed value line
+    svg += '<line x1="' + xScale(obs_logit) + '" y1="' + margin.top + '" x2="' + xScale(obs_logit) + '" y2="' + (margin.top + pH_plot) + '" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5,3"/>';
+    svg += '<text x="' + xScale(obs_logit) + '" y="' + (margin.top - 3) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--danger)">Observed: ' + obs_display + '</text>';
+
+    // X-axis labels
+    const nTicks = 5;
+    for (let i = 0; i <= nTicks; i++) {
+      const v = xMin + (xMax - xMin) * i / nTicks;
+      const x = xScale(v);
+      let label = v.toFixed(2);
+      if (isBin) label = (1 / (1 + Math.exp(-v)) * 100).toFixed(0) + '%';
+      svg += '<text x="' + x + '" y="' + (H_plot - 5) + '" text-anchor="middle" font-size="8" fill="var(--text-muted)">' + label + '</text>';
+    }
+
+    svg += '</svg>';
+    html += '<div class="plot-container" style="margin-top:12px">' + svg + '</div>';
   }
-
-  // Observed value line
-  svg += '<line x1="' + xScale(obs_logit) + '" y1="' + margin.top + '" x2="' + xScale(obs_logit) + '" y2="' + (margin.top + pH_plot) + '" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5,3"/>';
-  svg += '<text x="' + xScale(obs_logit) + '" y="' + (margin.top - 3) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--danger)">Observed: ' + obs_display + '</text>';
-
-  // X-axis labels
-  const nTicks = 5;
-  for (let i = 0; i <= nTicks; i++) {
-    const v = xMin + (xMax - xMin) * i / nTicks;
-    const x = xScale(v);
-    let label = v.toFixed(2);
-    if (isBin) label = (1 / (1 + Math.exp(-v)) * 100).toFixed(0) + '%';
-    svg += '<text x="' + x + '" y="' + (H_plot - 5) + '" text-anchor="middle" font-size="8" fill="var(--text-muted)">' + label + '</text>';
-  }
-
-  svg += '</svg>';
-  html += '<div class="plot-container" style="margin-top:12px">' + svg + '</div>';
   html += '</div>';
 
   document.getElementById('pdcContent').innerHTML = html;
@@ -3804,17 +4216,20 @@ function importJSON(event) {
       const data = JSON.parse(e.target.result);
       const arr = Array.isArray(data) ? data : (data.studies ?? data.data ?? []);
       if (!arr.length) { announce('No study data found.'); return; }
+      // [B6] Time-to-event is not available yet (its endpoint option is disabled): refuse before touching the table.
+      if (arr.some(d => d && d.median != null)) {
+        const msg = 'Time-to-event data (rows with "median") cannot be analysed yet: nothing was imported and the current table is unchanged.';
+        alert(msg); announce(msg); return;
+      }
       clearAll();
-      const epType = arr[0].median != null ? 'tte' : (arr[0].events != null ? 'binary' : 'continuous');
+      const epType = arr[0].events != null ? 'binary' : 'continuous';
       document.getElementById('endpointType').value = epType;
       renderHeader();   // the header of the imported type, not of the type the page had
       for (const d of arr) {
         if (epType === 'binary') {
           addRow({ trial: d.study ?? d.trial ?? d.name, events: d.events ?? d.r, n: d.n ?? d.N });
-        } else if (epType === 'continuous') {
-          addRow({ trial: d.study ?? d.trial ?? d.name, mean: d.mean ?? d.yi, sd: d.sd, n: d.n ?? d.N });
         } else {
-          addRow({ trial: d.study ?? d.trial ?? d.name, median: d.median, events: d.events, n: d.n ?? d.N });
+          addRow({ trial: d.study ?? d.trial ?? d.name, mean: d.mean ?? d.yi, sd: d.sd, n: d.n ?? d.N });
         }
       }
       announce(`Loaded ${studies.length} studies from JSON`);

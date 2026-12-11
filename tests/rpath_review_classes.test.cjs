@@ -92,7 +92,7 @@ const C1 = {
   "spec-collapse": { A: click("#btn-example"), verify: "#btn-webr", B: set("#scheme", "reml_only") + click("#btn-run"), show: ["#r-status", "#r-out"] },
   // merged later (#630 pa8, #631 pa2)
   "bayesian-ma": { A: click("#btn-example"), verify: "#btn-r-webr", B: set("#f-mu0", "0.7"), show: ["#r-check-status", "#r-check-out"] },
-  "bayesian-mcmc": { A: set("#iter", "600") + set("#burn", "100") + click("#btn-run"), waitA: 5000, verify: "#btn-r-webr", B: click("#btn-run"), waitB: 5000, show: ["#r-check-status", "#r-check-out"] },
+  "bayesian-mcmc": { A: set("#iter", "1000") + set("#burn", "500") + click("#btn-run"), waitA: 5000, verify: "#btn-r-webr", B: click("#btn-run"), waitB: 5000, show: ["#r-check-status", "#r-check-out"] },
   "bma-tau-priors": { A: click("#btn-run"), waitA: 1500, verify: "#btn-r-webr", B: set("#src", ["A, 0.30, 0.012", "B, 0.12, 0.020", "C, 0.55, 0.018", "D, -0.08, 0.025"].join(String.fromCharCode(10))) + click("#btn-run"), waitB: 1500, show: ["#r-check-status", "#r-check-out"] },
   "robma": { A: "0", waitA: 1500, verify: "#btn-r-webr", B: set("#f-data", ["A, 0.30, 0.12", "B, 0.12, 0.20", "C, 0.55, 0.18", "D, -0.08, 0.25"].join(String.fromCharCode(10))), waitB: 1500, show: ["#r-check-status", "#r-check-out"] },
   "poth": { A: click("#btn-example"), verify: "#btn-verify-r", B: set("#data", ["0.9, A", "0.5, B", "0.1, C"].join(String.fromCharCode(10))), show: ["#rcheck-status", "#rcheck-verdict", "#rcheck-out"] },

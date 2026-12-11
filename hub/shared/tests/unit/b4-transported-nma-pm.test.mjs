@@ -12,7 +12,8 @@
 //      (tests/fixtures/b4-transported-nma-pm-reference.R -> .json; metafor 5.2.1, PM root by uniroot);
 //  (3) the root is a root: Q(tau2) = df to 1e-9 relative at every factor;
 //  (4) the bracket starts at the data's own scale: SEs of 1e-40 with tau2 ~ 0.1 are fitted, not refused.
-// x1e8 is refused by a separate root cause (an absolute 1e-14 pivot in inverse()); it is not tested here.
+// x1e8 was refused by a separate root cause (an absolute 1e-14 pivot in inverse()), fixed and tested in
+// b4-multiplicative-nma-pivot.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -101,15 +102,24 @@ test('(3) the Paule-Mandel tau2 solves Q(tau2) = df at every factor', () => {
 });
 
 // ---------------------------------------------------------------- (4) the bracket starts at the data's scale
+// SEs of 1e-6 with effects of order 1: tau2 ~ 1e-1 is 1e11 times the mean sampling variance, so a bracket that grows from
+// the mean variance needs ~37 doublings; one that started at max(0.01, Q/df) mis-scaled it.
+// SEs of 1e-40 (tau2 / v ~ 1e79) are fitted too, as on main: the random-effects fit is rescaled by its own variances when
+// tau2 >> v (Codex/agy review of #827 head 8f4d5557, which refused them as "singular").
 test('(4) very precise studies with large heterogeneity: the bracket starts at the data scale, the root is found', () => {
-  // SEs of 1e-40 with effects of order 1: tau2 is ~1e-1, 2^260 times the mean sampling variance. A bracket that
-  // grows from the mean variance alone would need 260 doublings; one that started at max(0.01, Q/df) = 1e79
-  // made every weight ~1e-79 and the absolute pivot refused the design as "singular".
   const N = engines().AlmMultiplicativeNMA;
-  const d = N._buildDesign(ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-40 })), ref.treatments);
+  const d = N._buildDesign(ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-6 })), ref.treatments);
   let t2, err;
   try { t2 = N._tau2_PM(d.X, d.y, d.v); } catch (e) { err = e; }
   assert.ok(!err, `refused: ${err && err.message}`);
   const Q = N._fitWLS(d.X, d.y, d.v, t2).Q, df = d.y.length - d.p;
   assert.ok(t2 > 0 && Math.abs(Q - df) <= TOL * df, `tau2 ${t2}, Q(tau2) = ${Q}, df = ${df}`);
+  const d40 = N._buildDesign(ref.rows.map(r => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-40 })), ref.treatments);
+  const t40 = N._tau2_PM(d40.X, d40.y, d40.v), Q40 = N._fitWLS(d40.X, d40.y, d40.v, t40).Q;
+  assert.ok(t40 > 0 && Math.abs(Q40 - df) <= TOL * df, `SEs 1e-40: tau2 ${t40}, Q(tau2) = ${Q40}, df = ${df}`);
+  assert.ok(Math.abs(t40 - t2) <= 1e-6 * t2, `SEs 1e-40 and 1e-6 give the same tau2 to 1e-6: ${t40} vs ${t2}`);
+  const c40 = engines(), r40 = c40.AlmTransportedNMA.run({ studies: ref.rows.map(r => ({ label: r.study, cov: { age: r.age } })),
+    rows: ref.rows.map((r, i) => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: 1e-40, study: i, _label: r.study })),
+    treatments: ref.treatments, target: ref.target, higherIsBetter: true });
+  assert.equal(r40.ok, true, `transported NMA, SEs 1e-40: ${r40.error}`);
 });

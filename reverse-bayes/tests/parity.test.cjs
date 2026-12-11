@@ -36,7 +36,7 @@ test('exports carry all inputs, settings, raw results, display, versions and det
   assert.deepEqual(a, b);
   assert.equal(a.payload.analysis.est, 1.6);
   assert.equal(a.payload.settings.ciLevel, 0.95);
-  assert.equal(a.payload.build.version, 'v1.8.0');
+  assert.match(a.payload.build.version, /^v\d+\.\d+\.\d+$/);
   assert.equal(a.payload.analysis.r.intrinsic.scepticalP, context._almLastRevBayes.r.intrinsic.scepticalP);
   assert.match(a.checksum.value, /^[0-9a-f]{64}$/);
   const hash = require('node:crypto').createHash('sha256').update(JSON.stringify(a.payload)).digest('hex');

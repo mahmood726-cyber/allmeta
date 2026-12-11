@@ -122,8 +122,8 @@ Readers must:
 | `MaComparisons.fromPairwise(rows, effectMeasure)` | Build an envelope from per-row `{name, t1, e1, n1, t2, e2, n2}`. |
 | `MaComparisons.fromBinaryTriplets(studies)`       | Build from nma-pro-v2's `{name, treatment1, events1, n1, treatment2, events2, n2}` shape. |
 | `MaComparisons.toNmaProStudies(env)`              | Inverse: flatten arms back to nma-pro-v2's per-row shape.        |
-| `MaComparisons.toContrasts(env, opts)`           | Flatten supported arm data into contrast rows; continuous pairs require finite positive sample sizes on both arms. |
-| `MaComparisons.toContrastsDetailed(env, opts)`   | Same rows, plus `omissions` for continuous pairs without finite positive sample sizes: `{rows, omissions: [{study, treatment1, treatment2, reason}]}`. NMA refuses an extraction import if these omissions are present. |
+| `MaComparisons.toContrasts(env, opts)`           | Flatten supported arm data into contrast rows; continuous pairs require finite positive sample sizes on both arms. Binary (OR/RR): 0.5 added to every arm of a study with a zero cell; by default RR adds it to every cell (n + 1, metafor `escalc`) and double zeros are kept. `opts.convention: "pairwise"` follows netmeta `pairwise()` defaults instead (RR increment once to n; a study with no events in any arm, OR also only events, left out; `opts.allstudies: true` keeps it). |
+| `MaComparisons.toContrastsDetailed(env, opts)`   | Same rows, plus `omissions` for continuous pairs without finite positive sample sizes: `{rows, omissions: [{study, treatment1, treatment2, reason}]}`. NMA refuses an extraction import if these omissions are present. Also `excluded: [{study, treatment1?, treatment2?, reason}]`: binary studies or pairs left out by the conventions above (not input errors; NMA names them in the imported data). |
 
 ## Apps that should participate
 

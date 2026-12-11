@@ -28,23 +28,60 @@
 
   // ----- Parsing -------------------------------------------------------------
 
+  function numericRow(line, delim) {
+    var f;
+    try { f = splitLine(line, delim, 1); } catch (e) { return false; }
+    return f.length >= 3 && [f[1], f[2]].every(function (s) {
+      s = s.trim();
+      if (delim === ";") s = s.replace(",", "."); // a decimal comma, refused later with its own message
+      return s !== "" && isFinite(Number(s));
+    });
+  }
+
   function sniffDelimiter(line) {
-    if (line.indexOf("\t") >= 0) return "\t";
-    // Count delimiters outside double quotes.
-    var inQ = false, semi = 0, comma = 0;
-    for (var i = 0; i < line.length; i++) {
-      var ch = line.charAt(i);
-      if (ch === '"') inQ = !inQ;
-      else if (!inQ && ch === ";") semi++;
-      else if (!inQ && ch === ",") comma++;
+    // Count each candidate delimiter outside quoted fields, using splitLine's
+    // rules for that delimiter (a quote opens a field only at the field start;
+    // "" is an escaped quote). A tab inside a quoted CSV label therefore does
+    // not make the line look like TSV, and a literal quote inside an unquoted
+    // TSV label does not hide the tabs after it (B21, from draft PR #424).
+    // A field starts after the counted delimiter and, for ";" and ",", after the other one too: a quoted field
+    // that follows a comma ('...,"a;b;c;d"') hides its semicolons, so a comma-separated header naming a column
+    // "a;b;c;d" is not read as semicolon-separated (Codex #779; R's read.csv reads it). The tab count keeps
+    // field starts at tabs only, so a quote inside an unquoted TSV label still does not hide the tabs after it.
+    function count(delim) {
+      var starts = delim === "\t" ? "\t" : ",;";
+      var n = 0, inQ = false, quoted = false, atStart = true;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line.charAt(i);
+        if (inQ) {
+          if (ch === '"') {
+            if (line.charAt(i + 1) === '"') { i++; continue; }
+            inQ = false;
+          }
+          continue;
+        }
+        if (ch === '"' && !quoted && atStart) { inQ = true; quoted = true; continue; }
+        if (starts.indexOf(ch) >= 0) { if (ch === delim) n++; quoted = false; atStart = true; continue; }
+        if (ch.trim() !== "") atStart = false;
+      }
+      return n;
     }
-    if (semi > 0 && semi >= comma) return ";";
+    var tab = count("\t"), semi = count(";"), comma = count(",");
+    if (tab > 0) return "\t";
+    if (semi > 0 && semi >= comma) {
+      // Commas and semicolons both occur: when only the comma reading gives a numeric yi and vi, the semicolons
+      // belong to a label ('Study "a;b;c",.1,.04', whose quotes are literal because they open mid-field).
+      if (comma > 1 && numericRow(line, ",") && !numericRow(line, ";")) return ",";
+      return ";";
+    }
     return ",";
   }
 
   // Quote-aware split. Fields may be wrapped in double quotes; "" inside quotes is
-  // a literal quote. Surrounding whitespace is trimmed outside quotes.
-  function splitLine(line, delim, lineNo) {
+  // a literal quote. Surrounding whitespace is trimmed outside quotes, unless
+  // keepSpace is set: then a field keeps it, as R's read.csv (strip.white =
+  // FALSE) does, including whitespace before an opening or after a closing quote.
+  function splitLine(line, delim, lineNo, keepSpace) {
     var out = [], cur = "", inQ = false, quoted = false, i = 0;
     while (i < line.length) {
       var ch = line.charAt(i);
@@ -55,16 +92,17 @@
         }
         cur += ch; i++; continue;
       }
-      if (ch === '"' && !quoted && cur.trim() === "") { inQ = true; quoted = true; cur = ""; i++; continue; }
-      if (ch === delim) { out.push(quoted ? cur : cur.trim()); cur = ""; quoted = false; i++; continue; }
+      if (ch === '"' && !quoted && cur.trim() === "") { inQ = true; quoted = true; if (!keepSpace) cur = ""; i++; continue; }
+      if (ch === delim) { out.push(quoted || keepSpace ? cur : cur.trim()); cur = ""; quoted = false; i++; continue; }
       if (quoted) {
         if (ch.trim() !== "") throw UserError("Line " + lineNo + ": text after a closing quote; check the quoting of this row.");
-        i++; continue; // Whitespace outside the closing quote is not field content.
+        if (keepSpace) cur += ch;
+        i++; continue; // Whitespace outside the closing quote is field content only with keepSpace.
       }
       cur += ch; i++;
     }
     if (inQ) throw UserError("Line " + lineNo + ": unclosed double quote.");
-    out.push(quoted ? cur : cur.trim());
+    out.push(quoted || keepSpace ? cur : cur.trim());
     return out;
   }
 
@@ -115,27 +153,93 @@
     return true;
   }
 
+  // Text cluster labels that differ only by surrounding whitespace or letter
+  // case ("A " and "A"; "B" and "b") are different labels to read.csv, so they
+  // stay separate clusters, as in robumeta. Name each such group of labels, in
+  // order of first appearance, so a typo cannot split a study silently.
+  function similarLabelNotes(rows) {
+    var groups = new Map(), order = [];   // a Map: "__proto__" is an ordinary label (Codex #779)
+    rows.forEach(function (r) {
+      var label = String(r.cluster), key = label.trim().toLowerCase();
+      if (!groups.has(key)) { groups.set(key, []); order.push(key); }
+      if (groups.get(key).indexOf(label) < 0) groups.get(key).push(label);
+    });
+    var notes = [];
+    order.forEach(function (key) {
+      var labels = groups.get(key);
+      if (labels.length < 2) return;
+      var trimmed = labels.map(function (l) { return l.trim(); });
+      var space = trimmed.some(function (t, i) { return t !== labels[i]; });
+      var kase = trimmed.some(function (t) { return t !== trimmed[0]; });
+      var how = space && kase ? "surrounding whitespace and letter case" : (space ? "surrounding whitespace" : "letter case");
+      notes.push("Cluster labels " + labels.map(function (l) { return JSON.stringify(l); }).join(", ") + " differ only by " + how +
+        ". R's read.csv reads them as different labels, so they are kept as separate clusters, as robumeta and clubSandwich would. If they are the same study, make the labels identical.");
+    });
+    return notes;
+  }
+
   // Returns { rows, predictorNames (from header or null), header, delimiter,
-  //           seColumn, columnLabels }
+  //           seColumn, roleNotes, clusterLabelNotes, nPredictors }
   function parseStudies(text) {
-    var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+    // A byte-order mark at the start of the document is an encoding marker, not part of the first cluster label
+    // ("\uFEFFA" and "A" were two clusters: 5 instead of 4, pooled 0.44 instead of 0.45; Codex #779). R's
+    // read.csv(fileEncoding = "UTF-8-BOM") drops it the same way. Label whitespace is untouched.
+    var lines = String(text == null ? "" : text).replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
     var data = [];
     for (var i = 0; i < lines.length; i++) {
       var raw = lines[i];
-      if (!raw.trim() || raw.trim().charAt(0) === "#") continue;
+      // A line starting with "#" is data (a cluster label may start with "#"),
+      // exactly as R's read.csv (comment.char = "") reads it. Every non-blank
+      // line reaches validation: it is read, or the input is refused (B21).
+      if (!raw.trim()) continue;
       data.push({ no: i + 1, text: raw });
     }
     if (!data.length) throw UserError("No data rows. Paste one row per effect: cluster, yi, vi, then any predictors.");
+    // Leading lines with fewer than 3 fields (for example "# comment") refuse
+    // the input. Name each one, and also report the first error in the table
+    // that follows, so a note line cannot hide a malformed observation below
+    // it. No rows are returned when any error is found (from draft PR #419).
+    var errors = [], start = 0;
+    for (; start < data.length; start++) {
+      var leading = data[start], leadingDelim = sniffDelimiter(leading.text), fields;
+      try { fields = splitLine(leading.text, leadingDelim, leading.no); }
+      catch (e) {
+        if (!e.userFacing) throw e;
+        break; // parseStudyTable reports this quoting error below.
+      }
+      if (fields.length >= 3) break;
+      var leadingName = leadingDelim === "\t" ? "tab" : (leadingDelim === ";" ? "semicolon" : "comma");
+      errors.push("Line " + leading.no + ": needs at least 3 " + leadingName + "-separated columns (cluster, yi, vi); found " + fields.length + ".");
+    }
+    if (!errors.length) return parseStudyTable(data);
+    if (start < data.length) {
+      try { parseStudyTable(data.slice(start)); }
+      catch (e) {
+        if (!e.userFacing) throw e;
+        errors.push(e.message);
+      }
+    }
+    throw UserError(errors.join("\n"));
+  }
+
+  function parseStudyTable(data) {
     var delim = sniffDelimiter(data[0].text);
     var delimName = delim === "\t" ? "tab" : (delim === ";" ? "semicolon" : "comma");
-    var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no) }; });
+    // Cluster labels keep their surrounding whitespace (raw), as read.csv keeps
+    // it: "A " and "A" are two clusters in robumeta (owner decision, B2).
+    var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no), raw: splitLine(d.text, delim, d.no, true) }; });
 
     var header = null, colCluster = 0, colY = 1, colV = 2, colSE = -1, predCols = null;
+    var roleNotes = [];
     var first = parsed[0].f;
     // Remove a header only when all required roles have recognized names.
     // Otherwise validate the first row as data, including any malformed values.
     var c = first.map(canon);
-    function find(list) { for (var a = 0; a < c.length; a++) if (list.indexOf(c[a]) >= 0) return a; return -1; }
+    // Several columns can match one role ("id" and "study"; "g" and "yi"). Take
+    // the best name in the role's list (most specific first), not the leftmost
+    // column: otherwise an effect-size id becomes the cluster, or a moderator
+    // named "g" becomes the effect size, and the intended column a slope.
+    function find(list) { for (var n = 0; n < list.length; n++) { var a = c.indexOf(list[n]); if (a >= 0) return a; } return -1; }
     var fc = find(NAMES.cluster), fy = find(NAMES.yi), fv = find(NAMES.vi), fs = find(NAMES.se);
     if (fc >= 0 && fy >= 0 && (fv >= 0 || fs >= 0)) {
       header = first.map(function (h) { return String(h).trim(); });
@@ -144,6 +248,18 @@
       predCols = [];
       for (var hc = 0; hc < header.length; hc++) if (hc !== colCluster && hc !== colY && hc !== colV && hc !== colSE) predCols.push(hc);
       if (!parsed.length) throw UserError("Only a header row was found; add data rows below it.");
+      // A column that also matches a role but was not chosen is fitted as a
+      // predictor; robumeta would fit only the formula's terms, so say so.
+      var roleOf = function (list, chosen, role) {
+        var others = [];
+        for (var a = 0; a < c.length; a++) if (a !== chosen && list.indexOf(c[a]) >= 0) others.push("'" + header[a] + "' (column " + (a + 1) + ")");
+        if (others.length) roleNotes.push("Header: '" + header[chosen] + "' (column " + (chosen + 1) + ") is the " + role + "; " + others.join(", ") +
+          (others.length > 1 ? " also match" : " also matches") + " that role and " + (others.length > 1 ? "are" : "is") + " fitted as a predictor. Remove or rename the column if it is not a moderator.");
+      };
+      roleOf(NAMES.cluster, colCluster, "cluster");
+      roleOf(NAMES.yi, colY, "effect size");
+      if (colSE < 0) roleOf(NAMES.vi.concat(NAMES.se), colV, "sampling variance");
+      else roleOf(NAMES.se, colSE, "standard error");
     }
     if (!header) {
       if (first.length < 3) {
@@ -165,7 +281,7 @@
         var hint = (delim === "," && f.length > width) ? " If a cluster label contains a comma, wrap it in double quotes." : "";
         throw UserError("Line " + r.no + ": inconsistent number of columns (" + f.length + ", expected " + width + ")." + hint);
       }
-      var cluster = f[colCluster];
+      var cluster = r.raw[colCluster];
       if (!cluster || !String(cluster).trim()) throw UserError("Line " + r.no + ": empty cluster label.");
       if (/[\u0000]/.test(cluster)) throw UserError("Line " + r.no + ": cluster label contains a NUL character.");
       var ys = f[colY];
@@ -197,12 +313,14 @@
     });
     var clusterNumeric = typeClusters(rows, lineNos);
     return {
+      clusterLabelNotes: clusterNumeric ? [] : similarLabelNotes(rows),
       rows: rows,
       clusterNumeric: clusterNumeric,
       predictorNames: header ? predCols.map(function (cc) { return header[cc]; }) : null,
       header: !!header,
       delimiter: delimName,
       seColumn: colSE >= 0,
+      roleNotes: roleNotes,
       nPredictors: predCols.length
     };
   }
@@ -219,11 +337,43 @@
     return M;
   }
 
+  // Eigenvalues of a symmetric matrix by cyclic Jacobi with a RELATIVE stopping rule: rotate until every off-diagonal
+  // entry is negligible against its own two diagonal entries. (An absolute rule leaves a small block unrotated when
+  // another entry is much larger, and reports half or less of its condition number.)
+  function jacobiValues(A) {
+    var n = A.length;
+    A = A.map(function (r) { return r.slice(); });
+    for (var sweep = 0, moved = true; moved && sweep < 100; sweep++) {
+      moved = false;
+      for (var p = 0; p < n; p++) for (var q = p + 1; q < n; q++) {
+        var apq = A[p][q];
+        if (apq === 0 || Math.abs(apq) <= 1e-17 * Math.sqrt(Math.abs(A[p][p])) * Math.sqrt(Math.abs(A[q][q]))) continue;
+        moved = true;
+        var theta = (A[q][q] - A[p][p]) / (2 * apq);
+        var t = isFinite(theta * theta) ? (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1)) : 1 / (2 * theta);
+        var c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        A[p][p] -= t * apq; A[q][q] += t * apq; A[p][q] = A[q][p] = 0;
+        for (var r = 0; r < n; r++) if (r !== p && r !== q) {
+          var arp = A[r][p], arq = A[r][q];
+          A[r][p] = A[p][r] = c * arp - s * arq;
+          A[r][q] = A[q][r] = s * arp + c * arq;
+        }
+      }
+    }
+    return A.map(function (r, i) { return r[i]; });
+  }
+
   function kappaXtWX(rows, weights) {
     if (!rows.length) return NaN;
     var M = xtwx(rows, weights);
     if (M.length === 1) return 1;
-    var eig = global.AlmRVE._symEig(M).values.map(Math.abs);
+    // Normalize so a common fitted-weight scale cannot underflow or overflow; it cancels in the ratio.
+    var scale = 0;
+    for (var r = 0; r < M.length; r++) for (var c = 0; c < M.length; c++) scale = Math.max(scale, Math.abs(M[r][c]));
+    if (scale > 0 && isFinite(scale)) {
+      for (var a = 0; a < M.length; a++) for (var b = 0; b < M.length; b++) M[a][b] /= scale;
+    }
+    var eig = jacobiValues(M).map(Math.abs);
     var mx = Math.max.apply(null, eig), mn = Math.min.apply(null, eig);
     return mn > 0 ? mx / mn : Infinity;
   }
@@ -389,11 +539,19 @@
 
   // ----- Exports -------------------------------------------------------------------
 
-  var CSV_DANGEROUS = /^[=+@\t\r]/;
+  // A cell a spreadsheet would run as a formula gets one leading apostrophe. So does a cell that already reads as an
+  // apostrophe-protected one, or two different labels (=A and '=A) would export alike and merge on reimport.
+  var CSV_DANGEROUS = /^'*[=+@\t\r]/;
   function csvCell(v) {
     var s = (v == null) ? "" : String(v);
+    // Formula guard: a leading ' is added before = + @ tab CR.
     if (CSV_DANGEROUS.test(s)) s = "'" + s;
-    if (/[",\n\r;]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return csvQuote(s);
+  }
+  function csvQuote(s) {
+    // Quote boundary whitespace too: splitLine trims it from unquoted cells, so
+    // " A" and "A" would merge into one cluster on re-import (B21, draft PR #420).
+    if (/^#|[",\n\r;]|^\s|\s$/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
     return s;
   }
 
@@ -450,8 +608,25 @@
   function toInputCSV(res) {
     var names = res.inputs.predictor_names;
     var L = [["cluster", "yi", "vi"].concat(names).map(csvCell).join(",")];
+    // The formula guard must not merge two clusters on re-import (Codex #779: "\tA" and "'\tA"). A label that needs no
+    // guard is written as it is, so "'=1+1" comes back as "'=1+1" however often the file is exported; a guarded
+    // label takes as many apostrophes as it needs to stay apart from the others.
+    var taken = Object.create(null), guarded = Object.create(null);
     res.inputs.rows.forEach(function (r) {
-      L.push([csvCell(r.cluster), r.yi, r.vi].concat(r.x).map(String).join(","));
+      var s = r.cluster == null ? "" : String(r.cluster);
+      if (!/^[=+@\t\r]/.test(s)) taken[s] = true;
+    });
+    function clusterCell(label) {
+      var s = label == null ? "" : String(label), out;
+      if (!/^[=+@\t\r]/.test(s)) return csvQuote(s);
+      if (!guarded[s]) {
+        for (out = "'" + s; taken[out]; ) out = "'" + out;
+        taken[out] = true; guarded[s] = out;
+      }
+      return csvQuote(guarded[s]);
+    }
+    res.inputs.rows.forEach(function (r) {
+      L.push([clusterCell(r.cluster), r.yi, r.vi].concat(r.x).map(String).join(","));
     });
     return L.join("\r\n") + "\r\n";
   }

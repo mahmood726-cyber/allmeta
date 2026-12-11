@@ -1,0 +1,77 @@
+// Network pages: a row that cannot be read is refused by line, never dropped or shifted, and a refusal clears the last result.
+import { test, expect } from "@playwright/test";
+
+async function set(page, path, box, text) {
+  await page.goto(path);
+  await page.locator(box).fill(text);
+  await page.locator("#btn-run").click();
+}
+
+test("global inconsistency: a multi-arm design is refused (R decomp.design: p = 0.0036, the page gave 1.000)", async ({ page }) => {
+  await set(page, "/nma-global-inconsistency/index.html", "#src", "A, B, -1.5, 0.2, ABC\nA, C, -3.0, 0.2, ABC\nB, C, -1.5, 0.2, ABC\nA, B, -0.2, 0.3, AB\nA, C, -2, 0.3, AC");
+  await expect(page.locator("#lr-result")).toContainText("more than one comparison");
+  await expect(page.locator("#cmp-body tr")).toHaveCount(0);
+  expect(await page.evaluate(() => window._almLastNgi())).toBeNull();
+});
+
+test("global inconsistency: B, A is the same comparison as A, B with the sign changed", async ({ page }) => {
+  const fit = async (t) => { await set(page, "/nma-global-inconsistency/index.html", "#src", t); return page.evaluate(() => window._almLastNgi()); };
+  const a = await fit("A, B, 0.1, 0.1\nA, B, 0.6, 0.1\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1");
+  const b = await fit("A, B, 0.1, 0.1\nB, A, -0.6, 0.1\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1");
+  const c = await fit("A, B, 0.1, 0.1, AB\nB, A, -0.6, 0.1, BA\nA, C, 0.8, 0.1, AC\nB, C, 0.45, 0.1, Smith 2001");
+  expect(c.dDf).toBe(1); expect(c.p).toBeCloseTo(a.p, 10);   // labels do not split a comparison into two designs
+  expect(b.dDf).toBe(1); expect(b.dQ).toBeCloseTo(a.dQ, 10); expect(b.p).toBeCloseTo(a.p, 10);
+});
+
+test("global inconsistency: a network with no loop is not testable, not consistent", async ({ page }) => {
+  await set(page, "/nma-global-inconsistency/index.html", "#src", "A, B, 0.1, 0.1\nA, B, 0.2, 0.1\nA, C, 0.3, 0.1\nA, C, 0.5, 0.1");
+  await expect(page.locator("#lr-result")).toContainText("not testable");
+  await expect(page.locator("#lr-result")).not.toContainText("no evidence of inconsistency");
+});
+
+test("cross-network: with no RCT the naive pool has its own standard error", async ({ page }) => {
+  await set(page, "/cross-network/index.html", "#src", "A_vs_B, -0.55, 0.014, obs\nA_vs_B, -0.50, 0.012, obs");
+  const x = await page.evaluate(() => window.__almLastCrossNetwork().contrasts.A_vs_B);
+  expect(x.mu_synthesis).toBeCloseTo(-0.523077, 5);
+  expect(x.se_synthesis).toBeCloseTo(Math.sqrt(1 / (1 / 0.014 + 1 / 0.012)), 8);
+});
+
+test("cross-network and cross-design: an unreadable row is refused and the last result is cleared", async ({ page }) => {
+  for (const [path, fn] of [["/cross-network/index.html", "__almLastCrossNetwork"], ["/cross-design/index.html", "__almLastCrossDesign"]]) {
+    await set(page, path, "#src", "A, -0.1, 0.01, rct\nSmith, 2010, -0.3, 0.02, rct\nC, -0.2, 0.02, obs");
+    await expect(page.locator("#results tbody")).toContainText("Line 2");
+    expect(await page.evaluate((f) => window[f](), fn)).toBeNull();
+  }
+});
+
+test("quantile-ma: extra fields, a bad quantile and junk numbers are refused", async ({ page }) => {
+  const row = (n) => Array.from({ length: n }, (_, i) => `S${i}, -1, 0.2, -2, 0.2, -3, 0.2`).join("\n");
+  const go = async (q, d) => { await page.goto("/quantile-ma/index.html"); await page.fill("#f-quantiles", q); await page.fill("#f-data", d); await page.click("#btn-run"); };
+  await go("0.25, 0.5, 0.75", row(3).replace("S1, -1, 0.2", "S1, -1, 0.2, -1.5, 0.2"));
+  await expect(page.locator("#result")).toContainText("Line 2");
+  await go("10%, 0.5, 0.75, 0.9", row(3));
+  await expect(page.locator("#result")).toContainText("not a quantile");
+  await go("0.25, 0.5, 0.75", row(3).replace("S2, -1", "S2, -1x"));
+  await expect(page.locator("#result")).toContainText("Line 3");
+  await go("0.25, 0.5, 0.75", row(3));
+  await expect(page.locator("#result table tr")).toHaveCount(4);
+});
+
+test("nmi: a blank effect is refused, not read as 0, and the last network is cleared", async ({ page }) => {
+  await page.goto("/nmi/index.html");
+  await page.locator("button", { hasText: /run|fit|interpolate/i }).first().click();
+  await expect(page.locator("#net tr").first()).toBeVisible();
+  await page.locator("#rows tr").first().locator("input").nth(4).fill("");
+  await page.locator("button", { hasText: /run|fit|interpolate/i }).first().click();
+  await expect(page.locator("#err")).toContainText("Nothing was calculated");
+  await expect(page.locator("#net tr")).toHaveCount(0);
+});
+
+test("multi-outcome NMA: decimal commas, short rows and bad SEs are refused by line", async ({ page }) => {
+  const ok = "S1, A, B, -0.3, 0.1, -0.35, 0.12\nS2, A, B, -0.25, 0.11, -0.32, 0.13\n";
+  for (const bad of ["S3, A, C, -0,45, 0,12, -0,50, 0,15", "S3, A, C, -0.45, 0.12", "S3, A, C, -0.45, -0.1, -0.5, 0.15", "S3, A, C, -0.45, NA, -0.5, 0.15"]) {
+    await set(page, "/multi-outcome-nma/index.html", "#src", ok + bad);
+    await expect(page.locator("#meta")).toContainText("Line 3");
+    await expect(page.locator("#effects tbody tr")).toHaveCount(0);
+  }
+});

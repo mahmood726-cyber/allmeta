@@ -7,7 +7,7 @@ const H = require('../../../shared/hero-examples.js');
 // Parser citations and precise static proofs are in the lane's SWEEP.md.
 const cases = [
   {app:'bayesian-ma', result:'#svg-host svg', kind:'effect', files:['bayesian-ma/input-checks.js']},
-  {app:'bma-tau-priors', result:'#per-model tr', run:true, kind:'variance'},
+  {app:'bma-tau-priors', result:'#per-model tr', run:true, kind:'variance', deps:['STRICT_NUMBER','COMMA_IN_NUMBER','HEADER']},
   {app:'copas', result:'#body tr', run:true, kind:'effect', deps:['CC', 'num']},
   {app:'cross-design', result:'#results tbody tr', run:true, kind:'variance'},
   {app:'cross-network', result:'#results tbody tr', run:true, kind:'network'},
@@ -19,7 +19,7 @@ const cases = [
   {app:'influence', result:'#body tr', run:true, kind:'effect', deps:['NUM'], se:'full'},
   {app:'limit-ma', result:'#body tr', kind:'effect'},
   {app:'meta-regression', result:'#svg-host svg', run:true, kind:'moderator'},
-  {app:'personalised-te', result:'#subgroups tbody tr', run:true, kind:'personalised'},
+  {app:'personalised-te', result:'#subgroups tbody tr', run:true, kind:'personalised', deps:['NUM', 'MISSING', 'isName']},
   {app:'pet-peese', result:'#res-body tr', run:true, kind:'effect'},
   {app:'pubbias-tests', result:'#body tr', run:true, kind:'effect', deps:['parseLines'], se:'full'},
   {app:'rare-events-glmm', result:'#compare tbody tr', run:true, kind:'glmm'},
@@ -88,8 +88,10 @@ function contract(c, suppliedText) {
     expected = dataset.effect_se.map(r => [r.yi, c.se === 'full' ? Math.sqrt(r.vi) : Number(Math.sqrt(r.vi).toFixed(4))]);
   } else if (c.kind === 'moderator') {
     // meta-regression reads "label, estimate, SE, moderator"; BCG's moderator is latitude.
-    actual = rows.map(r => [r.est, r.se, r.x]);
-    expected = dataset.effect_se.map(r => [r.yi, Number(Math.sqrt(r.vi).toFixed(4)), r.latitude]);
+    // The page writes BCG at full precision; the canonical effects and variances are rounded to 4 dp.
+    const dp4 = v => Number(v.toFixed(4));
+    actual = rows.map(r => [dp4(r.est), dp4(r.se * r.se), r.x]);
+    expected = dataset.effect_se.map(r => [r.yi, r.vi, r.latitude]);
   } else if (c.kind === 'variance') {
     actual = rows.map(r => [r.yi, r.vi]); expected = dataset.effect_se.map(r => [r.yi, r.vi]);
   } else if (c.kind === 'network') {

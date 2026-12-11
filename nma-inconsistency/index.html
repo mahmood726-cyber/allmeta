@@ -125,6 +125,8 @@ A, D, -0.48, 0.14</textarea>
           <option value="FE">Fixed-effect (common τ²=0)</option>
           <option value="PM">Random-effects (Paule-Mandel τ²)</option>
           <option value="DL">Random-effects (DerSimonian-Laird τ²)</option>
+          <option value="REML">Random-effects (REML τ²)</option>
+          <option value="ML">Random-effects (maximum-likelihood τ²)</option>
         </select>
         <span class="hint" id="model-hint" style="display:block;color:var(--muted);font-size:0.78rem;margin-top:0.25rem">
           RE models estimate shared τ² from consistency-model residuals before testing inconsistency — addresses the "FE Q-statistics inflated under heterogeneity" caveat below.
@@ -176,7 +178,7 @@ A, D, -0.48, 0.14</textarea>
       <section id="alm-validate" style="grid-column:1/-1"></section>
 </main>
   <footer>
-    For independent two-arm studies, removing each direct comparison gives the same split as netmeta back-calculation / SIDE at a fixed shared τ². <strong>Multi-arm studies (2026-11-02):</strong> accepted and fitted as netmeta does (tol.multiarm = 0.001 on effects; graph-theoretical fit, Rücker 2012; within-study covariance implied by the contrasts); node-splits use netsplit back-calculation and the global test uses decomp.design designs (each study's full treatment set); validated against netmeta 3.6-1 to 1e-6 absolute (<code>validate/multiarm-oracle.R</code>, <code>tests/multiarm-parity.mjs</code>). RE global Q uses this consistency-model τ² as a preset; it is not the default within-design τ² test from decomp.design. Node-splitting: Dias S et al. <em>Stat Med</em> 2010;29:932-944. Design-by-treatment inconsistency model: Higgins JPT, Jackson D, Barrett JK et al. <em>Res Synth Methods</em> 2012;3:98-110. <strong>R-parity:</strong> the fixed-effect engine matches <code>netmeta(common=TRUE)</code> + <code>netsplit()</code> + <code>decomp.design()</code> to 1e-9 (relative; p-values 1e-9 absolute) on network estimates, per-comparison direct/indirect/diff/z/p, and the design-by-treatment Q/df/p (exact χ²; pinned replay in <code>validate/</code>; see <code>hub/shared/tests/nma-inconsistency-parity.spec.mjs</code>). <strong>Random-effects (2026-06-03):</strong> select PM or DL above to use shared τ² inflated weights (τ² from the consistency-model residuals) for both consistency and inconsistency models — addresses the prior FE-only caveat. The DL path matches <code>netmeta(random=TRUE, method.tau="DL")</code> τ², network estimates and <code>netsplit()</code> using the generalized DerSimonian-Kacker/Jackson moment denominator (see <code>hub/shared/tests/nma-inconsistency-re-parity.spec.mjs</code>); PM uses the generalized Paule-Mandel <code>Q(τ²)=df</code> moment condition (validated to 1e-6 relative against the uncentred metafor equation, p-values 1e-9 absolute). Recommended k≥5 per design.
+    For independent two-arm studies, removing each direct comparison gives the same split as netmeta back-calculation / SIDE at a fixed shared τ². <strong>Multi-arm studies (2026-11-02):</strong> accepted and fitted as netmeta does (tol.multiarm = 0.001 on effects; graph-theoretical fit, Rücker 2012; within-study covariance implied by the contrasts); node-splits use netsplit back-calculation and the global test uses decomp.design designs (each study's full treatment set); validated against netmeta 3.6-1 to 1e-6 absolute (<code>validate/multiarm-oracle.R</code>, <code>tests/multiarm-parity.mjs</code>). RE global Q uses this consistency-model τ² as a preset; it is not the default within-design τ² test from decomp.design. Node-splitting: Dias S et al. <em>Stat Med</em> 2010;29:932-944. Design-by-treatment inconsistency model: Higgins JPT, Jackson D, Barrett JK et al. <em>Res Synth Methods</em> 2012;3:98-110. <strong>R-parity:</strong> the fixed-effect engine matches <code>netmeta(common=TRUE)</code> + <code>netsplit()</code> + <code>decomp.design()</code> to 1e-9 (relative; p-values 1e-9 absolute) on network estimates, per-comparison direct/indirect/diff/z/p, and the design-by-treatment Q/df/p (exact χ²; pinned replay in <code>validate/</code>; see <code>hub/shared/tests/nma-inconsistency-parity.spec.mjs</code>). <strong>Random-effects (2026-06-03):</strong> select PM or DL above to use shared τ² inflated weights (τ² from the consistency-model residuals) for both consistency and inconsistency models — addresses the prior FE-only caveat. The DL path matches <code>netmeta(random=TRUE, method.tau="DL")</code> τ², network estimates and <code>netsplit()</code> using the generalized DerSimonian-Kacker/Jackson moment denominator (see <code>hub/shared/tests/nma-inconsistency-re-parity.spec.mjs</code>); PM uses the generalized Paule-Mandel <code>Q(τ²)=df</code> moment condition (validated to 1e-6 relative against the uncentred metafor equation, p-values 1e-9 absolute). <strong>REML and ML (2026-12-09):</strong> τ² maximises the (restricted) likelihood of the consistency model with each study's exact within-study covariance and a shared τ² (correlation ½ between a multi-arm study's contrasts), as metafor <code>rma.mv(struct = "CS", rho = 0.5)</code>; with two-arm studies only this is <code>netmeta(method.tau = "REML"/"ML")</code>. netmeta 3.x leaves out a multi-arm study's sampling covariance when it estimates τ² by REML/ML, so with multi-arm studies its τ² differs from this exact-likelihood estimate. Validated against R on the validation corpus and simulated networks (<code>tests/fixtures/b4-nma-inconsistency-reml-reference.json</code>). Recommended k≥5 per design.
   </footer>
   <script>
     // Cycle 7.1: exact qnorm(0.975) for 95% CIs (was 1.96; ~1.3e-5 drift vs metafor).
@@ -432,9 +434,118 @@ A, D, -0.48, 0.14</textarea>
       }
       return 0.5 * (lo + hi);
     }
+    // REML / ML τ²: maximise the (restricted) log-likelihood of the consistency model
+    //   y_i ~ N(X_i d, S_i + τ² R_i),
+    // y_i a study's basic contrasts against its first arm, S_i their sampling covariance
+    // (multi-arm: Cov = (v_0a + v_0b − v_ab)/2, nma_krahn) and R_i = 1 on the diagonal, 1/2 off it
+    // (the shared-τ² network model). This is metafor rma.mv(y, S, mods = X, random = ~ contrast | study,
+    // struct = "CS", rho = 0.5) and, when no study has more than two arms, netmeta(method.tau = "REML"/"ML").
+    // (netmeta 3.x drops the covariance a multi-arm study's contrasts share through their common arm
+    // when it estimates τ² by REML/ML, so for networks with multi-arm studies its τ² differs; the exact
+    // likelihood is used here.) Everything is relative to the data's own variance scale.
+    function logDetSPD(M) {
+      const n = M.length, L = zeros(n, n);
+      let ld = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) {
+        let s = M[i][j];
+        for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+        if (i === j) { if (!(s > 0)) return null; L[i][i] = Math.sqrt(s); ld += 2 * Math.log(L[i][i]); }
+        else L[i][j] = s / L[j][j];
+      }
+      return ld;
+    }
+    function tau2LogLik(studies, t2, restricted) {
+      let cons;
+      try { cons = maConsistency(studies, null, t2); } catch (_) { return -Infinity; }
+      let ll = -0.5 * cons.Q;
+      for (const s of studies) { const ld = logDetSPD(maBlock(s, t2)); if (ld === null) return -Infinity; ll -= 0.5 * ld; }
+      if (restricted) {
+        const XtWX = invert(cons.cov), ld = logDetSPD(XtWX);
+        if (ld === null) return -Infinity;
+        ll -= 0.5 * ld;
+      }
+      return Number.isFinite(ll) ? ll : -Infinity;
+    }
+    // Score (derivative in τ²) of the (restricted) log-likelihood, from the full stacked model:
+    //   ML:   −½ tr(V⁻¹R) + ½ rᵀV⁻¹RV⁻¹r,  r = y − Xd̂;   REML: −½ tr(PR) + ½ yᵀPRPy,
+    //   P = V⁻¹ − V⁻¹X(XᵀV⁻¹X)⁻¹XᵀV⁻¹.
+    // The maximum is located as the root of the score, which is accurate to rounding; locating it from
+    // likelihood values alone is only accurate to about √ε, where the likelihood is flat.
+    function tau2Score(studies, t2, restricted) {
+      const trts = [...new Set(studies.flatMap(s => s.trts))].sort(byCodeUnit), ix = Object.fromEntries(trts.map((t, i) => [t, i]));
+      const p = trts.length - 1, X = [], y = [], blk = [];
+      for (const s of studies) {
+        const n = s.trts.length - 1, start = y.length;
+        for (let j = 1; j <= n; j++) {
+          const x = Array(p).fill(0), hi = ix[s.trts[j]], lo = ix[s.trts[0]];
+          if (hi > 0) x[hi - 1] += 1; if (lo > 0) x[lo - 1] -= 1;
+          X.push(x); y.push(s.y[j]);
+        }
+        blk.push({ start, n, Vi: invert(maBlock(s, t2)) });
+      }
+      const N = y.length, Vi = zeros(N, N), R = zeros(N, N);
+      for (const b of blk) for (let a = 0; a < b.n; a++) for (let c = 0; c < b.n; c++) {
+        Vi[b.start + a][b.start + c] = b.Vi[a][c]; R[b.start + a][b.start + c] = a === c ? 1 : 0.5;
+      }
+      const ViX = Vi.map(r => Array.from({ length: p }, (_, k) => r.reduce((acc, v, m) => acc + v * X[m][k], 0)));
+      const XtViX = Array.from({ length: p }, (_, k) => Array.from({ length: p }, (_, l) => X.reduce((acc, xr, m) => acc + xr[k] * ViX[m][l], 0)));
+      const C = invert(XtViX);
+      // P (REML) or V⁻¹ (ML) for the trace; P y = V⁻¹ r for both quadratic forms.
+      const ViXC = ViX.map(r => Array.from({ length: p }, (_, l) => r.reduce((acc, v, k) => acc + v * C[k][l], 0)));
+      const P = Vi.map((r, a) => r.map((v, b) => v - ViXC[a].reduce((acc, w, k) => acc + w * ViX[b][k], 0)));
+      const Py = P.map(r => r.reduce((acc, v, m) => acc + v * y[m], 0));
+      const M = restricted ? P : Vi;
+      let tr = 0;
+      for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (R[b][a] !== 0) tr += M[a][b] * R[b][a];
+      let q = 0;
+      for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) if (R[a][b] !== 0) q += Py[a] * R[a][b] * Py[b];
+      return finiteNumber(0.5 * (q - tr));
+    }
+    function tau2_LIK(rows, restricted) {
+      const name = restricted ? "REML" : "ML";
+      const studies = maStudies(rows);
+      const nObs = studies.reduce((a, s) => a + s.trts.length - 1, 0);
+      const nBasic = new Set(studies.flatMap(s => s.trts)).size - 1;
+      if (nObs - nBasic <= 0) return 0;
+      let maxV = 0;
+      for (const s of studies) { const B = maBlock(s, 0); for (let i = 0; i < B.length; i++) maxV = Math.max(maxV, B[i][i]); }
+      if (!(maxV > 0 && Number.isFinite(maxV))) throw new Error(`${name} τ² has no finite positive variance scale.`);
+      // The (restricted) likelihood can have more than one local maximum, nearly tied (a boundary
+      // maximum at τ² = 0 and an interior one). Every local maximum is located: the score is scanned on
+      // a log-spaced grid from 0 (the ceiling grows while the score is still positive at the top), each
+      // sign change from + to − is refined by bisection to the score's root, τ² = 0 is a candidate when
+      // the score is ≤ 0 there, and the candidate with the largest likelihood is returned.
+      const score = t2 => tau2Score(studies, t2, restricted);
+      const G = 120;
+      const lo = 1e-10 * maxV;
+      let hiT = Math.max(100 * tau2_DL(rows), 100 * maxV);
+      for (let expand = 0; score(hiT) > 0; expand++) {
+        if (expand >= 20 || !Number.isFinite(hiT * 1e4)) throw new Error(`${name} τ² has no finite maximum: the likelihood keeps rising with τ².`);
+        hiT *= 1e4;
+      }
+      const ts = [0, ...Array.from({ length: G + 1 }, (_, i) => Math.exp(Math.log(lo) + (Math.log(hiT) - Math.log(lo)) * i / G))];
+      const sc = ts.map(score);
+      const cands = [];
+      if (sc[0] <= 0) cands.push(0);
+      for (let i = 0; i + 1 < ts.length; i++) if (sc[i] > 0 && sc[i + 1] <= 0) {
+        let a = ts[i], b = ts[i + 1];
+        for (let it = 0; it < 400 && b - a > 2 * Number.EPSILON * b; it++) {
+          const mid = 0.5 * (a + b);
+          if (score(mid) > 0) a = mid; else b = mid;
+        }
+        cands.push(0.5 * (a + b));
+      }
+      if (!cands.length) throw new Error(`${name} τ² could not be estimated: no maximum of the likelihood was found.`);
+      let best = cands[0], bestLL = tau2LogLik(studies, best, restricted);
+      for (const t of cands.slice(1)) { const v = tau2LogLik(studies, t, restricted); if (v > bestLL) { best = t; bestLL = v; } }
+      if (!Number.isFinite(bestLL)) throw new Error(`${name} τ² could not be estimated: the likelihood is not finite.`);
+      return finiteNumber(best);
+    }
     function estimateTau2(rows, method) {
       if (method === "DL") return tau2_DL(rows);
       if (method === "PM") return tau2_PM(rows);
+      if (method === "REML") return tau2_LIK(rows, true);
+      if (method === "ML") return tau2_LIK(rows, false);
       return 0;  // FE
     }
 
@@ -910,7 +1021,7 @@ A, D, -0.48, 0.14</textarea>
         g = dbt(rows, tau2);
         validateGlobal(g);
       }
-      catch (e) { refuse(e && /^Paule-Mandel/.test(e.message) ? e.message : "Network fit is singular or numerically invalid."); return; }
+      catch (e) { refuse(e && /^(Paule-Mandel|REML|ML) /.test(e.message) ? e.message : "Network fit is singular or numerically invalid."); return; }
       const body = document.getElementById("ns-body");
       const __bodyParts = [""];
       for (const r of ns) {
@@ -1084,7 +1195,19 @@ A, D, -0.48, 0.14</textarea>
           ". Multi-arm studies are unsupported: correlated contrasts require study covariance.");
         return;
       }
-      var rows = MaComparisons.toContrasts(env);
+      // toContrastsDetailed names what cannot be converted: a continuous pair without sample sizes is an input
+      // error (refused, as the nma page does; toContrasts used to drop it silently and the smaller network was
+      // analysed as the bus network); a binary pair with a zero or non-finite SE is named under the input box.
+      var converted = typeof MaComparisons.toContrastsDetailed === "function" ? MaComparisons.toContrastsDetailed(env) : { rows: MaComparisons.toContrasts(env), omissions: [], excluded: [] };
+      if (converted.omissions && converted.omissions.length) {
+        busRefuse(converted.omissions.slice(0, 3).map(function (o) { return "“" + String(o.study) + "” (" + o.treatment1 + " vs " + o.treatment2 + "): " + o.reason; }).join(" ") +
+          (converted.omissions.length > 3 ? " And " + (converted.omissions.length - 3) + " more." : "") + " Correct the sample sizes in Extract and load again.");
+        return;
+      }
+      var rows = converted.rows, left = converted.excluded || [], note = document.getElementById("inco-example-note");
+      if (note && left.length) note.textContent = "Loaded from the shared bus. Left out: " + left.map(function (x) {
+        return "“" + String(x.study) + "”" + (x.treatment1 != null ? " (" + x.treatment1 + " vs " + x.treatment2 + ")" : "") + ": " + x.reason;
+      }).join(" ");
       if (!rows.length) { busRefuse("the shared network has no supported contrasts."); notify("Bus measure " + (env.effectMeasure || "?") + " yielded no contrasts (needs OR/RR with events/n, or MD/SMD with mean/sd/n)."); return; }
       function csv(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
       ta.value = rows.map(function (r) { return [r.treatment1, r.treatment2, r.te, r.se, r.study].map(csv).join(","); }).join("\n");

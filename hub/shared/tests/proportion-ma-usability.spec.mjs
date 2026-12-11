@@ -55,15 +55,18 @@ test.describe(`${APP} usability`, () => {
     expect(w.errors).toEqual([]);
   });
 
-  test('1b zero install: file:// with the network offline', async ({ page, context }) => {
+  test('1b zero install: file:// with the network offline', async ({ page, context, browserName }) => {
     const w = watch(page);
-    await context.setOffline(true);
+    // Playwright's WebKit cannot open a file:// page while offline (an internal error on any file): go offline after the load there.
+    if (browserName !== 'webkit') await context.setOffline(true);
     await page.goto(FILE_URL);
+    await context.setOffline(true);
     await coreVisible(page);
     await page.locator('#btn-run').click();
     await coreVisible(page);
     expect(w.external).toEqual([]);
-    expect(w.errors).toEqual([]);
+    // WebKit reports a file:// fetch of the optional glossary as a page error; the page handles it.
+    expect(w.errors.filter((e) => !/glossary\.json due to access control/.test(e))).toEqual([]);
   });
 
   test('2 example dataset: "Load example" restores and analyses the example in one click', async ({ page }) => {
@@ -114,7 +117,6 @@ test.describe(`${APP} usability`, () => {
   }
 
   test('4 refusal does not leave the previous result on screen', async ({ page }) => {
-    test.fail(true, 'ISSUE: after a refusal ("Need at least 2 studies.") the previous data set\'s heterogeneity line (#het) and forest-plot diamond stay on screen.');
     await page.goto(PAGE);
     await coreVisible(page);
     await enter(page, '12, 150, A');
@@ -140,6 +142,8 @@ test.describe(`${APP} usability`, () => {
     await page.goto(PAGE);
     await coreVisible(page);
     await page.evaluate(() => { const t = document.getElementById('src'); t.value = t.value.replace('12, 150, Study A', '60, 150, Study A'); });
+    // Read the settled focus style: the ring fades in over 150 ms, longer than a wait on a busy CI machine.
+    await page.addStyleTag({ content: '*{transition:none !important}' });
     let tabsToRun = 0;
     while (tabsToRun < 25 && !(await page.evaluate(() => document.activeElement && document.activeElement.id === 'btn-run'))) { await page.keyboard.press('Tab'); tabsToRun++; }
     expect(tabsToRun).toBeLessThan(25);

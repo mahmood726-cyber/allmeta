@@ -137,6 +137,7 @@
         <thead><tr><th>Test</th><th>Statistic</th><th>p-value</th><th>Applicable to</th><th>Verdict</th></tr></thead>
         <tbody id="body"></tbody>
       </table>
+      <p id="tf-pi" class="hint" aria-live="polite"></p>
       <h2 style="margin-top:0.5rem">Funnel + regression overlay</h2>
       <svg id="funnel" viewBox="0 0 600 300" role="img" aria-label="Funnel plot with regression lines"></svg>
 
@@ -154,6 +155,48 @@
 
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
+    <section id="alm-regtest" class="panel" aria-labelledby="rtv-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-regtest .rtv-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-regtest button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-regtest button.primary { background:var(--accent); color:#fff; }
+        #alm-regtest button:focus-visible, #alm-regtest select:focus-visible, #alm-regtest input:focus-visible, #alm-regtest textarea:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-regtest button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-regtest textarea { min-height:3rem; }
+        #alm-regtest [hidden] { display:none; }
+        #alm-regtest table { font-size:0.85rem; }
+        #alm-regtest tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; }
+        #alm-regtest pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; }
+      </style>
+      <h2 id="rtv-title">Regression and rank tests with every metafor option (<code>regtest</code>, <code>ranktest</code>)</h2>
+      <p id="rtv-help">Optional. The table above has two fixed regression tests: Egger is <code>regtest(model = "lm", predictor = "sei")</code> and Thompson&ndash;Sharp is <code>regtest(model = "rma", predictor = "sei")</code> with a REML &tau;&sup2; and a z test. Here you choose every option of <code>metafor::regtest()</code>: the model, the predictor (standard error, variance, sample size, its inverse, square root or inverse square root), the &tau;&sup2; estimator and the test of the meta-regression. You also get the limit estimate (the fitted effect where the predictor is 0) with its 95% CI, and <code>ranktest()</code> with the exact or the normal-approximation p-value. Same studies as the table above. Matched to metafor 4.8-0 (<code>hub/shared/tests/unit/b3-regtest-variants.test.mjs</code>).</p>
+      <div class="rtv-controls">
+        <label for="rtv-model">Model
+          <select id="rtv-model" aria-describedby="rtv-help"><option value="rma" selected>Meta-regression (model = "rma")</option><option value="lm">Weighted regression (model = "lm")</option></select></label>
+        <label for="rtv-pred">Predictor
+          <select id="rtv-pred"><option value="sei" selected>Standard error (sei)</option><option value="vi">Sampling variance (vi)</option><option value="ni">Sample size (ni)</option><option value="ninv">1 / sample size (ninv)</option><option value="sqrtni">&radic;sample size (sqrtni)</option><option value="sqrtninv">1 / &radic;sample size (sqrtninv)</option></select></label>
+        <label for="rtv-method">&tau;&sup2; estimator (model = "rma")
+          <select id="rtv-method"><option value="REML" selected>REML (rma default)</option><option value="FE">Fixed effect (FE)</option><option value="DL">DerSimonian&ndash;Laird (DL)</option><option value="HE">Hedges (HE)</option><option value="HS">Hunter&ndash;Schmidt (HS)</option><option value="HSk">Hunter&ndash;Schmidt, small-sample (HSk)</option><option value="SJ">Sidik&ndash;Jonkman (SJ)</option><option value="ML">Maximum likelihood (ML)</option><option value="EB">Empirical Bayes (EB)</option><option value="PM">Paule&ndash;Mandel (PM)</option></select></label>
+        <label for="rtv-test">Test (model = "rma")
+          <select id="rtv-test"><option value="z" selected>z (rma default)</option><option value="t">t</option><option value="knha">Knapp&ndash;Hartung (knha)</option><option value="adhoc">Knapp&ndash;Hartung, ad hoc (adhoc)</option></select></label>
+        <label for="rtv-exact" style="display:flex;gap:0.4rem;align-items:center"><input type="checkbox" id="rtv-exact" checked> Exact rank test p-value (ranktest default; not available with ties)</label>
+      </div>
+      <label id="rtv-ni-wrap" for="rtv-ni" hidden>Sample sizes, one per study in the order of the studies above
+        <textarea id="rtv-ni" spellcheck="false" placeholder="e.g. 120, 85, 240, 60, 150"></textarea></label>
+      <p id="rtv-ni-binary" hidden>Two-by-two input: the sample size of each study is n1 + n2, as <code>escalc()</code> stores it.</p>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.5rem 0">
+        <button type="button" id="rtv-run" class="primary">Run regression and rank tests</button>
+        <button type="button" id="rtv-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="rtv-status" role="status" aria-live="polite">Not calculated.</p>
+      <p id="rtv-note" role="note"></p>
+      <table aria-labelledby="rtv-title">
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+        <tbody id="rtv-body"></tbody>
+      </table>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same tests:</p>
+      <pre id="rtv-rcall" role="region" tabindex="0" aria-label="R code for these tests"></pre>
+    </section>
     <section id="alm-plus" class="panel" aria-labelledby="plus-title" style="grid-column:1/-1;min-width:0">
       <style>
         #alm-plus .plus-actions { display:flex; gap:0.5rem; flex-wrap:wrap; margin:0.5rem 0; }
@@ -197,9 +240,160 @@
       </div>
       <div id="alm-plus-validate" aria-label="Validate the extras in R"></div>
     </section>
+    <section id="alm-metabias-binary" class="panel" aria-labelledby="mb-title" style="grid-column:1/-1;min-width:0">
+      <h2 id="mb-title">More tests for two-by-two data (meta::metabias)</h2>
+      <p>Small-study-effect tests in <code>meta::metabias</code> for odds-ratio data that the table above does not run: R&uuml;cker&rsquo;s arcsine test (Egger&rsquo;s regression on the arcsine difference, which needs no continuity correction), Schwarzer&rsquo;s rank correlation on the non-central hypergeometric scale, and the Macaskill (total sample size), Deeks (effective sample size) and Pustejovsky (modified standard error) regressions; t tests on k&minus;2 degrees of freedom except Schwarzer (z). Same studies as the table above; when that leaves out studies with no events (or only events) in both groups, the arcsine test is also shown on all input studies, because R keeps them for the arcsine difference. Checked against meta 8.3-0 on 114 two-by-two data sets (<code>validate/b3-metabias-binary.R</code>), except Macaskill, which uses the published weights 1/(1/events + 1/non-events) and is checked against R <code>lm</code> (<code>validate/b3-macaskill-fpv.R</code>): meta 8.3-0 weighted it by inverse variance, which its authors list as a bug.</p>
+      <p id="mb-status" role="status" aria-live="polite"></p>
+      <table aria-labelledby="mb-title">
+        <thead><tr><th scope="col">Test</th><th scope="col">Statistic</th><th scope="col">p-value</th><th scope="col">Bias coefficient (SE)</th><th scope="col">Two-sided 5%</th></tr></thead>
+        <tbody id="mb-body"></tbody>
+      </table>
+    </section>
+    <section id="alm-fsn" class="panel" data-alm-noautosave aria-labelledby="fsn-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-fsn .fsn-actions { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end; margin:0.5rem 0; }
+        #alm-fsn .fsn-actions label { flex:0 1 13rem; }
+        #alm-fsn [hidden] { display:none !important; }
+        #alm-fsn button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-fsn button.primary { background:var(--accent); color:#fff; }
+        #alm-fsn button:focus-visible, #alm-fsn select:focus-visible, #alm-fsn input:focus-visible, #alm-fsn [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-fsn button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-fsn table { font-size:0.85rem; max-width:44rem; }
+        #alm-fsn pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; max-height:14rem; }
+      </style>
+      <h2 id="fsn-title">Fail-safe N (metafor <code>fsn</code>)</h2>
+      <p id="fsn-note">Optional. How many unpublished null studies would overturn the result, as <code>metafor::fsn(yi, vi, type = ...)</code> (metafor 4.8-0) on the studies above (<code>vi</code> = SE&sup2;; log odds ratios for 2&times;2 input, the same study set as the main table). <strong>Rosenthal</strong> (the <code>fsn</code> default): Stouffer&rsquo;s combined z, one-sided at level &alpha; as metafor (enter &alpha; = 0.10 for a two-sided 5% test), or Fisher&rsquo;s pooling. <strong>Binomial</strong>: sign test. <strong>Orwin</strong>: studies needed to bring the average effect down to the target (default: half the average); the average is inverse-variance weighted, as <code>fsn</code> does when <code>vi</code> is given, or unweighted (Orwin 1983, <code>weighted = FALSE</code>). <strong>Rosenberg</strong>: fixed-effect weighted z test, two-sided at &alpha;. <strong>General</strong>: random-effects model with the &tau;&sup2; estimator you choose; added studies have effect 0 and the harmonic-mean variance, and N is searched as metafor does (<code>uniroot</code>, then rounded up), so N can exceed the smallest number that crosses &alpha; or the target by one, exactly as in R. Fail-safe N describes robustness to hypothetical null studies; it is not a test for publication bias. Matched to metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).</p>
+      <div class="fsn-actions">
+        <label for="fsn-type"><span>Type</span>
+          <select id="fsn-type" aria-describedby="fsn-note">
+            <option value="Rosenthal" selected>Rosenthal (fsn default)</option>
+            <option value="Binomial">Binomial</option>
+            <option value="Orwin">Orwin</option>
+            <option value="Rosenberg">Rosenberg</option>
+            <option value="General">General (random effects)</option>
+          </select></label>
+        <label id="fsn-alpha-wrap" for="fsn-alpha"><span>&alpha; (0 to 0.5)</span>
+          <input id="fsn-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+        <label id="fsn-pool-wrap" for="fsn-pool"><span>Pooling of p-values</span>
+          <select id="fsn-pool"><option value="stouffer" selected>Stouffer (default)</option><option value="fisher">Fisher</option></select></label>
+        <label id="fsn-weighted-wrap" for="fsn-weighted" hidden><span>Average effect</span>
+          <select id="fsn-weighted"><option value="true" selected>Weighted by 1/vi (fsn default with vi)</option><option value="false">Unweighted (weighted = FALSE)</option></select></label>
+        <label id="fsn-method-wrap" for="fsn-method" hidden><span>&tau;&sup2; estimator</span>
+          <select id="fsn-method">
+            <option value="REML" selected>REML (fsn default)</option><option value="ML">Maximum likelihood</option><option value="PM">Paule&ndash;Mandel</option>
+            <option value="DL">DerSimonian&ndash;Laird</option><option value="HE">Hedges</option><option value="HS">Hunter&ndash;Schmidt</option>
+            <option value="SJ">Sidik&ndash;Jonkman</option><option value="EE">Equal effects (&tau;&sup2; = 0)</option>
+          </select></label>
+        <label id="fsn-target-wrap" for="fsn-target" hidden><span>Target effect (blank: default)</span>
+          <input id="fsn-target" type="text" value="" inputmode="decimal" autocomplete="off"></label>
+        <button type="button" id="fsn-run" class="primary">Calculate fail-safe N</button>
+        <button type="button" id="fsn-csv" disabled>Download fail-safe N (CSV)</button>
+      </div>
+      <p id="fsn-status" role="status" aria-live="polite">Not calculated.</p>
+      <div style="overflow-x:auto">
+        <table aria-label="Fail-safe N result">
+          <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+          <tbody id="fsn-body"></tbody>
+        </table>
+      </div>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same calculation:</p>
+      <pre id="fsn-rcall" role="region" tabindex="0" aria-label="R code for this fail-safe N"></pre>
+    </section>
+    <section id="alm-tes" class="panel" data-alm-noautosave aria-labelledby="tes-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-tes .tes-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-tes button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-tes button.primary { background:var(--accent); color:#fff; }
+        #alm-tes button:focus-visible, #alm-tes select:focus-visible, #alm-tes input:focus-visible, #alm-tes [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-tes button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-tes [hidden] { display:none; }
+        #alm-tes table { font-size:0.85rem; }
+        #alm-tes tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; }
+        #alm-tes pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; }
+      </style>
+      <h2 id="tes-title">Test of excess significance (<code>tes</code>)</h2>
+      <p id="tes-help">Optional. Compares the number of studies with a significant result with the number expected from each study&rsquo;s power to detect &theta; (Ioannidis and Trikalinos 2007), as <code>metafor::tes()</code>: the chi-square, binomial or exact test (by default exact when that needs at most 10<sup>6</sup> terms, otherwise chi-square), and the limit estimate &theta;<sub>lim</sub>, the &theta; at which the test&rsquo;s p-value equals tes.alpha. &theta; is the fixed-effect estimate (metafor&rsquo;s default for <code>tes(yi, vi)</code>), the estimate of a random-effects fit (<code>tes(rma(...))</code>; the power is then averaged over N(&theta;, &tau;&sup2;)), or a value you give. Same studies as the table above. Matched to metafor 4.8-0 (<code>hub/shared/tests/unit/b3-tes.test.mjs</code>).</p>
+      <div class="tes-controls">
+        <label for="tes-src">&theta; from
+          <select id="tes-src" aria-describedby="tes-help"><option value="FE" selected>Fixed-effect estimate (tes(yi, vi) default)</option><option value="REML">Random-effects fit, REML (rma default)</option><option value="DL">Random-effects fit, DerSimonian&ndash;Laird</option><option value="PM">Random-effects fit, Paule&ndash;Mandel</option><option value="value">A value I give</option></select></label>
+        <label id="tes-theta-wrap" for="tes-theta" hidden>&theta; (effect scale)
+          <input type="text" id="tes-theta" value="0" inputmode="decimal"></label>
+        <label for="tes-reltol">Integration tolerance (random-effects &theta;)
+          <select id="tes-reltol"><option value="default" selected>metafor default (rel.tol = 1.2e-4)</option><option value="tight">Tight (rel.tol = 1e-12)</option></select></label>
+        <label for="tes-test">Test
+          <select id="tes-test"><option value="" selected>metafor default (exact if feasible, else chi2)</option><option value="chi2">Chi-square (chi2)</option><option value="binom">Binomial (binom)</option><option value="exact">Exact (exact)</option></select></label>
+        <label for="tes-tesalt">tes.alternative
+          <select id="tes-tesalt"><option value="greater" selected>greater: more significant than expected (default)</option><option value="less">less</option><option value="two.sided">two.sided</option></select></label>
+        <label for="tes-tesalpha">tes.alpha (for &theta;<sub>lim</sub>)
+          <input type="text" id="tes-tesalpha" value="0.1" inputmode="decimal"></label>
+        <label for="tes-alt">Alternative of each study&rsquo;s test
+          <select id="tes-alt"><option value="two.sided" selected>two.sided (default)</option><option value="greater">greater</option><option value="less">less</option></select></label>
+        <label for="tes-alpha">alpha of each study&rsquo;s test
+          <input type="text" id="tes-alpha" value="0.05" inputmode="decimal"></label>
+        <label for="tes-h0">H0 (null value of each study&rsquo;s test)
+          <input type="text" id="tes-h0" value="0" inputmode="decimal"></label>
+        <label for="tes-correct" style="display:flex;gap:0.4rem;align-items:center"><input type="checkbox" id="tes-correct"> Continuity correction (chi2 only; default off)</label>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.5rem 0">
+        <button type="button" id="tes-run" class="primary">Run test of excess significance</button>
+        <button type="button" id="tes-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="tes-status" role="status" aria-live="polite">Not calculated.</p>
+      <table aria-labelledby="tes-title">
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+        <tbody id="tes-body"></tbody>
+      </table>
+      <p id="tes-note" role="note"></p>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same test:</p>
+      <pre id="tes-rcall" role="region" tabindex="0" aria-label="R code for the test of excess significance"></pre>
+    </section>
+    <section id="alm-selpanel" class="panel" aria-labelledby="selp-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-selpanel .selp-actions { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end; margin:0.5rem 0; }
+        #alm-selpanel button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-selpanel button.primary { background:var(--accent); color:#fff; }
+        #alm-selpanel button:focus-visible, #alm-selpanel select:focus-visible, #alm-selpanel input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-selpanel button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-selpanel table { font-size:0.8rem; }
+        #alm-selpanel th, #alm-selpanel td { white-space:nowrap; }
+        #alm-selpanel pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; }
+        #selp-warn { color:var(--warn); font-weight:600; }
+      </style>
+      <h2 id="selp-title">Selection models (metafor <code>selmodel</code>)</h2>
+      <p id="selp-note">Optional. Fits a selection model to the studies above, as <code>metafor::selmodel(rma(yi, vi, method = "ML"), type = ...)</code> with metafor&rsquo;s defaults (one-sided p-values, <code>alternative = "greater"</code>): a step function with your own p-value cut-points (1 is added as the last one), or a beta, half-normal, negative-exponential, logistic or power weight function. You get the adjusted mean &mu;, &tau;&sup2;, the selection parameters &delta; with standard errors from the Hessian, and the likelihood-ratio test against the unadjusted ML random-effects model. Matched to metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-selmodel-panel.test.mjs</code>). The main table&rsquo;s selection-model row is unchanged.</p>
+      <div class="selp-actions">
+        <label for="selp-type"><span>Selection model type</span>
+          <select id="selp-type" aria-describedby="selp-note">
+            <option value="stepfun" selected>Step function (stepfun)</option>
+            <option value="beta">Beta (beta)</option>
+            <option value="halfnorm">Half-normal (halfnorm)</option>
+            <option value="negexp">Negative exponential (negexp)</option>
+            <option value="logistic">Logistic (logistic)</option>
+            <option value="power">Power (power)</option>
+          </select></label>
+        <label id="selp-steps-wrap" for="selp-steps"><span>Cut-points (one-sided p-values, comma-separated)</span>
+          <input id="selp-steps" type="text" value="0.025" inputmode="decimal" autocomplete="off"></label>
+        <button type="button" id="selp-run" class="primary">Fit selection model</button>
+        <button type="button" id="selp-csv" disabled>Download selection model (CSV)</button>
+      </div>
+      <p id="selp-status" role="status" aria-live="polite">Not calculated.</p>
+      <p id="selp-warn" role="alert"></p>
+      <div style="overflow-x:auto">
+        <table aria-label="Selection model: adjusted mean and heterogeneity">
+          <thead><tr><th scope="col">Parameter</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI lower</th><th scope="col">95% CI upper</th><th scope="col">z</th><th scope="col">p-value</th></tr></thead>
+          <tbody id="selp-body"></tbody>
+        </table>
+        <table aria-label="Selection model: selection parameters delta">
+          <thead><tr><th scope="col">Selection parameter</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI lower</th><th scope="col">95% CI upper</th><th scope="col">z (H0: no selection)</th><th scope="col">p-value</th></tr></thead>
+          <tbody id="selp-delta-body"></tbody>
+        </table>
+      </div>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same fit (<code>yi</code> = effects, <code>vi</code> = SE&sup2;):</p>
+      <pre id="selp-rcall" role="region" tabindex="0" aria-label="R code for this selection model"></pre>
+    </section>
   </main>
   <footer>
-    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor.
+    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor. The <em>Fail-safe N</em> panel is a port of <code>metafor::fsn</code> (Rosenthal, Binomial, Orwin, Rosenberg and General) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -579,6 +773,15 @@
         return { te: t, se: Math.sqrt(augV[i]) }; }));
       return { k0: k0, est: fin.est, se: fin.se, tau2: fin.tau2, k: k };
     }
+    // 95% prediction interval of the (augmented) REML trim-and-fill fit: est +/- t_{n-1} sqrt(tau2 + SE^2),
+    // n = k + k0 studies in that fit (observed + imputed, as predict() on metafor's trimfill object counts them);
+    // Cochrane Handbook v6.5. Kept separate from trimFill(), whose return object is the frozen paper contract
+    // replayed by validate/adapter.js.
+    function trimFillPi(tf, k) {
+      var n = k + tf.k0;
+      var pi = window.AlmMaCore ? window.AlmMaCore.predictionInterval({ mu: tf.est, se: tf.se, tau2: tf.tau2, k: n }, 0.95) : null;
+      return { kFit: n, piLo: pi && isFinite(pi.lo) ? pi.lo : null, piHi: pi && isFinite(pi.hi) ? pi.hi : null };
+    }
 
     function feMean(rows) {
       var sw = 0, wmu = 0;
@@ -735,6 +938,7 @@
 
     function run() {
       _lastResults = null;
+      document.getElementById('tf-pi').textContent = '';
       try { runAnalysis(); }
       catch (error) {
         var body = document.getElementById('body'), tr = document.createElement('tr'), td = document.createElement('td');
@@ -802,6 +1006,11 @@
       }
       // Trim-and-fill summary row
       body.innerHTML += '<tr><td><code>Trim-and-fill</code></td><td>k0=' + tf.k0 + '</td><td>&#8212;</td><td>adjusted est=' + fmt(tf.est, 3) + '</td><td><span class="chip ' + (tf.k0 > 0 ? 'bad' : 'ok') + '">' + (tf.k0 > 0 ? 'imputed ' + tf.k0 + ' studies' : 'symmetric') + smallK(rows.length) + '</span></td></tr>';
+      // Trim-and-fill 95% prediction interval, beside the table (metafor's trimfill print and meta's trimfill give no PI).
+      var tfPi = trimFillPi(tf, rows.length);
+      document.getElementById('tf-pi').textContent = tfPi.piLo != null
+        ? 'Trim-and-fill adjusted 95% prediction interval: [' + fmt(tfPi.piLo, 3) + ', ' + fmt(tfPi.piHi, 3) + '] (t, ' + (tfPi.kFit - 1) + ' df; ' + tf.k0 + ' imputed studies included).'
+        : '';
 
       // Vevea-Hedges step-function selection model (publication-bias-adjusted mean).
       var sel = (window.AlmSelModel && rows.length >= 4)
@@ -904,6 +1113,8 @@
       if (!snap) return;
       if (snap.format !== undefined) document.getElementById('format').value = snap.format;
       if (snap.src    !== undefined) document.getElementById('src').value    = snap.src;
+      // Undo / Clear all set #src programmatically (no event): tell its input listeners (the regtest panel) too.
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     }
 
@@ -918,6 +1129,11 @@
       });
       document.getElementById('src').value = lines.join('\n');
       document.getElementById('format').value = 'te-se';
+      // A programmatic .value set fires no event: tell #src's input listeners (the regtest panel) the data changed.
+      // No 'change' on #format: its handler would replace the loaded rows with the example data.
+      // A programmatic value change fires no event: tell the input listeners (the fail-safe N panel clears its
+      // results and download, autosave saves) that the studies changed, as typing would. run() then refreshes the rest.
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     };
 
@@ -957,7 +1173,7 @@
     window._almLastPubbias = function () { return _lastResults; };
     // Expose the test engine for R-parity tests (parseBinary + each test).
     window.__almPubBiasEngine = {
-      parseTESE: parseTESE, trimFill: trimFill, remlSlopeNeg: remlSlopeNeg, wls: wls,
+      parseTESE: parseTESE, trimFill: trimFill, trimFillPi: trimFillPi, remlSlopeNeg: remlSlopeNeg, wls: wls,
       parseBinary: parseBinary, binaryStudySet: binaryStudySet, analysisSet: analysisSet, eggerGeneric: eggerGeneric, beggMazumdar: beggMazumdar,
       petersTest: petersTest, harbordTest: harbordTest, thompsonSharp: thompsonSharp,
     };
@@ -989,6 +1205,7 @@
       } else {
         document.getElementById('src').value = '0.25, 0.08\n0.18, 0.10\n0.40, 0.15\n0.30, 0.09\n0.12, 0.07\n0.55, 0.20\n0.22, 0.08\n0.32, 0.12\n0.45, 0.17\n0.28, 0.10';
       }
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     });
 
@@ -1046,6 +1263,7 @@
     if (restored && Object.keys(restored).length > 0) {
       if (restored.format !== undefined) document.getElementById('format').value = restored.format;
       if (restored.src    !== undefined) document.getElementById('src').value    = restored.src;
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     } else {
       run();
@@ -1063,6 +1281,8 @@
   })();
   </script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<script src="trimfill-options.js"></script>
+<script src="trimfill-options-ui.js"></script>
 
 <script>
 (function () {
@@ -1120,6 +1340,7 @@
           if (!ds || !Array.isArray(ds.effect_se)) return;
           document.getElementById('format').value = 'te-se';
           document.getElementById('src').value = ds.effect_se.map(function (r) { return String(r.yi) + ', ' + String(Math.sqrt(r.vi)); }).join('\n');
+          (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
           document.getElementById('btn-run').click();
         },
       });
@@ -1150,10 +1371,10 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      // The shared default selectors, restricted to the original page: #alm-plus controls are not autosaved,
-      // so the saved key set and positional indices are those of the page without the extras.
+      // The shared default selectors, restricted to the original page: #alm-plus and #alm-trimfill controls are not
+      // autosaved, so the saved key set and positional indices are those of the page without the extras.
       AlmAutosave.install({ appKey: 'pubbias-tests', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *):not(#alm-trimfill *):not(#alm-regtest *):not(#alm-selpanel *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -1161,10 +1382,20 @@
 <div id="alm-validate"></div>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
+<script src="regtest-variants.js"></script>
+<script src="regtest-variants-ui.js"></script>
 <script src="plus-engine.js"></script>
 <script src="plus-ui.js"></script>
+<script src="metabias-binary.js"></script>
+<script src="metabias-binary-ui.js"></script>
 <script src="validate/plus-compare.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="fsn.js"></script>
+<script src="fsn-ui.js"></script>
+<script src="tes.js"></script>
+<script src="tes-ui.js"></script>
+<script src="selmodel-panel.js"></script>
 </body>
 </html>

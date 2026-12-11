@@ -203,6 +203,11 @@
             <option value="raw">raw scale (e.g. MD)</option>
           </select>
         </label>
+        <label>
+          <span class="lbl">CI level (%)</span>
+          <input id="der-level" type="number" step="any" min="0" max="100" value="95" aria-describedby="der-level-hint">
+          <span class="hint" id="der-level-hint">Level of the entered interval (e.g. 90, 95, 99), as metafor::conv.wald's level; blank = 95. The table's intervals stay 95%.</span>
+        </label>
         <p class="hint" style="margin:0 0 0.7rem">t/F: independent two-sample pooled-variance design only; derives Hedges' g and its SE, not the SE of an OR, RR or HR. F must have numerator df=1 and needs the group direction. CI/p: normal/Wald approximation on the analysis scale.</p>
         <button type="button" id="btn-derive" class="primary">Derive estimate / SE</button>
       </fieldset>
@@ -289,6 +294,7 @@
           <option value="IRSD">IRSD: square-root incidence rate difference (events, person-time)</option>
           </optgroup>
           <optgroup label="Two groups, means, SDs and n">
+          <option value="SMD">SMD: standardised mean difference, Hedges' g (means, SDs, n)</option>
           <option value="MD">MD: mean difference, unequal variances (means, SDs, n)</option>
           <option value="ROM">ROM: log ratio of means (means, SDs, n)</option>
           <option value="SMDH">SMDH: SMD, heteroscedastic (means, SDs, n)</option>
@@ -309,6 +315,11 @@
           <option value="PAS">PAS: arcsine square-root proportion (events, n)</option>
           <option value="PFT">PFT: Freeman-Tukey double arcsine proportion (events, n)</option>
           </optgroup>
+          <optgroup label="One group, mean, SD and n">
+          <option value="MNLN">MNLN: log mean (mean, SD, n)</option>
+          <option value="CVLN">CVLN: log coefficient of variation (mean, SD, n)</option>
+          <option value="SDLN">SDLN: log standard deviation (SD, n)</option>
+          </optgroup>
           <optgroup label="One group, events and person-time">
           <option value="IR">IR: incidence rate (events, person-time)</option>
           <option value="IRLN">IRLN: log incidence rate (events, person-time)</option>
@@ -325,7 +336,9 @@
         <tbody id="esp-body"></tbody>
       </table>
     </section>
+    <section id="corr-escalc" class="panel results" style="grid-column:1/-1" aria-label="Correlation-type effect sizes"></section>
     <section id="parity-b3" class="panel results" style="grid-column:1/-1" aria-label="Single-group means and paired changes"></section>
+    <section id="prepost-escalc" class="panel results" style="grid-column:1/-1" aria-label="Pre-post change measures"></section>
   </main>
   <footer>
     References: Borenstein et al., <em>Introduction to Meta-Analysis</em> (2009); Hedges (1981); <a href="https://wviechtb.github.io/metafor/reference/escalc.html">metafor::escalc(SMD, vtype="LS")</a> and <a href="https://wviechtb.github.io/metafor/reference/cmicalc.html">metafor::cmicalc(exact)</a>. The logit constant <code>√3/π ≈ 0.5513</code> (Hasselblad &amp; Hedges, 1995) relates OR and a latent continuous SMD under distributional assumptions. There is <strong>no general HR/IRR-to-OR conversion</strong>. SE is on the log scale for ratios.
@@ -491,7 +504,10 @@
     // --- derive SE from one of several sources ---
     function deriveSE(input) {
       // Extraction can validate a complete candidate before committing form fields.
-      const { lo, hi, scale, p, type, est } = input || {
+      const lvEl = document.getElementById("der-level");
+      const { lo, hi, scale, p, type, est, level: lvl } = input || {
+        level: !lvEl ? 95 : lvEl.validity && lvEl.validity.badInput ? NaN
+          : String(lvEl.value).trim() === "" ? 95 : Number(lvEl.value),
         lo: parseFloat(document.getElementById("der-lo").value),
         hi: parseFloat(document.getElementById("der-hi").value),
         scale: document.getElementById("der-scale").value,
@@ -503,6 +519,13 @@
       if (Number.isFinite(lo) || Number.isFinite(hi)) {
         if (!(Number.isFinite(lo) && Number.isFinite(hi) && lo < hi))
           throw new RangeError("Enter both CI bounds with lower < upper.");
+        // B8: the interval's own level (metafor::conv.wald level); a 90% CI read as 95% gave an SE 16% too small.
+        const level = lvl === undefined ? 95 : lvl;
+        if (!(Number.isFinite(level) && level > 0 && level < 100))
+          throw new RangeError("The CI level must be a number between 0 and 100 (exclusive), e.g. 90, 95 or 99.");
+        if (level < 1)   // 0.95 means 95%, not 0.95%: as a level of 0.95% it gave an SE about 160 times too large
+          throw new RangeError("Enter the CI level as a percentage (e.g. 95, not 0.95).");
+        const zc = level === 95 ? Z95 : AlmEffectAccuracy.qnorm(1 - (1 - level / 100) / 2);
         if (ratio && scale !== "log")
           throw new RangeError("For ratios, choose log-scale SE and enter positive CI bounds on the ratio scale.");
         if (!ratio && scale !== "raw")
@@ -511,11 +534,11 @@
           if (!(lo > 0 && hi > 0)) throw new RangeError("Ratio CI bounds must be strictly positive.");
           if (!(est >= lo && est <= hi))
             throw new RangeError("The ratio estimate must lie between the entered CI bounds.");
-          return (Math.log(hi) - Math.log(lo)) / (2 * Z95);
+          return (Math.log(hi) - Math.log(lo)) / (2 * zc);
         }
         if (!(est >= lo && est <= hi))
           throw new RangeError("The estimate must lie between the entered CI bounds.");
-        return (hi - lo) / (2 * Z95);
+        return (hi - lo) / (2 * zc);
       }
       if (Number.isFinite(p)) {
         if (!(Number.isFinite(est) && (!ratio || est > 0)))
@@ -689,6 +712,7 @@
       } catch (error) {
         render([], null); // Never retain apparently valid results after bad inputs.
         setWarn(error && error.message ? error.message : String(error), "err");
+        refuse();
       }
     });
 
@@ -696,7 +720,24 @@
     document.getElementById("in-type").addEventListener("change", runConvert);
     document.getElementById("in-smd-kind").addEventListener("change", runConvert);
 
+    // C12: a refused Derive or CSV leaves no result on screen although the fields still hold usable numbers, so the
+    // share link must say so; otherwise reopening it would calculate a result nobody saw.
+    function refuse() {
+      window.__escRefused = true;
+      if (typeof window.__almCommitShare === "function") window.__almCommitShare();
+    }
+
+    // C12: the share link follows every conversion, not only a Convert click. Derive, a type or
+    // estimator change, Undo and Clear all re-run the conversion, and the link used to keep the
+    // previous calculation. __almCommitShare is defined by the URL-state adapter below (optional).
     function runConvert() {
+      window.__escRefused = false;
+      const ok = runConvertCore();
+      if (typeof window.__almCommitShare === "function") window.__almCommitShare();
+      return ok;
+    }
+
+    function runConvertCore() {
       const type = document.getElementById("in-type").value;
       document.getElementById("smd-kind-field").hidden = type !== "SMD";
       const est = parseFloat(document.getElementById("in-est").value);
@@ -824,6 +865,7 @@
           if (ci) {
             el("der-lo").value = String(ci.lo);
             el("der-hi").value = String(ci.hi);
+            el("der-level").value = "95";   // deriveSE(ci) read the extracted interval as a 95% CI
           }
           runConvert();
         } catch (error) {
@@ -875,8 +917,12 @@
         window.__almLastEValue = function () { return r; };
       }
       ['ev-measure', 'ev-point', 'ev-lo', 'ev-hi', 'ev-rare'].forEach(function (id) {
-        var el = document.getElementById(id); if (el) el.addEventListener('input', evRender);
+        var el = document.getElementById(id); if (el) el.addEventListener('input', function () {
+          evRender();
+          if (typeof window.__almCommitShare === 'function') window.__almCommitShare();
+        });
       });
+      window.__almEvRender = evRender;   // C12: Clear all and Undo re-render the widget through this
       if (document.readyState !== 'loading') evRender(); else document.addEventListener('DOMContentLoaded', evRender);
     })();
   </script>
@@ -900,7 +946,7 @@
     window.__almSnapshot = function () {
       var ids = ['in-type','in-smd-kind','in-est','in-se','ctx-p0','ctx-sd',
                  'der-t','der-n1','der-f','der-f-sign','der-n2','der-p',
-                 'der-lo','der-hi','der-scale'];
+                 'der-lo','der-hi','der-scale','der-level'];
       var snap = {};
       ids.forEach(function (id) {
         var el = document.getElementById(id);
@@ -909,12 +955,30 @@
       return snap;
     };
 
+    // C12: the E-value widget is part of "Clear all", so Undo must be able to bring it back and a
+    // share link must not fall back to its default numbers.
+    var EV_IDS = ['ev-measure', 'ev-point', 'ev-lo', 'ev-hi'];
+    function evSnapshot() {
+      var snap = {};
+      EV_IDS.forEach(function (id) { var el = document.getElementById(id); if (el) snap[id] = el.value; });
+      var rare = document.getElementById('ev-rare');
+      if (rare) snap['ev-rare'] = rare.checked ? '1' : '';
+      return snap;
+    }
+
+    // The whole screen: conversion fields, E-value fields, and whether the last input was refused.
+    function screenState() {
+      var snap = Object.assign(window.__almSnapshot(), evSnapshot());
+      if (window.__escRefused) snap.refused = '1';
+      return snap;
+    }
+
     // Restore: apply snapshot back to form controls and re-render.
     window.__almRestore = function (snap) {
       var isEmpty = !snap || Object.keys(snap).length === 0;
       var ids = ['in-type','in-smd-kind','in-est','in-se','ctx-p0','ctx-sd',
                  'der-t','der-n1','der-f','der-f-sign','der-n2','der-p',
-                 'der-lo','der-hi','der-scale'];
+                 'der-lo','der-hi','der-scale','der-level'];
       ids.forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
@@ -925,7 +989,24 @@
           if (snap[id] != null) el.value = snap[id];
         }
       });
+      // E-value widget: Clear all empties it; a state carrying its fields restores them. An
+      // older share link or saved draft has no E-value fields and leaves the widget as it is.
+      var evTouched = isEmpty;
+      EV_IDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (isEmpty) el.value = el.tagName === 'SELECT' ? el.options[0].value : '';
+        else if (snap[id] != null) { el.value = snap[id]; evTouched = true; }
+      });
+      var rare = document.getElementById('ev-rare');
+      if (rare && (isEmpty || snap['ev-rare'] != null)) { rare.checked = !isEmpty && snap['ev-rare'] === '1'; evTouched = true; }
+      if (evTouched && typeof window.__almEvRender === 'function') window.__almEvRender();
       if (typeof runConvert === 'function') runConvert();
+      if (!isEmpty && snap.refused === '1') {
+        render([], null);
+        setWarn('The last input here was refused, so there is no result. Correct the inputs and convert again.', 'err');
+        refuse();
+      }
     };
 
     // Return the current conversion table rows as a results object.
@@ -1000,15 +1081,14 @@
         ['der-t','der-f','der-f-sign','der-p','der-lo','der-hi'].forEach(function (id) {
           var el = document.getElementById(id); if (el) el.value = '';
         });
-        var converted = runConvert();
-        if (window.alm && window.alm.urlState)
-          window.alm.urlState.write(window.__almSnapshot());
+        var converted = runConvert();   // also commits the share link (C12)
         if (converted) setWarn('Imported metafor-compatible Hedges g and LS variance from the first means/SDs CSV row (n1=' +
           r.n1 + ', n2=' + r.n2 + ', df=' + stat.df + '). No additional J correction applied.' +
           (rows.length > 1 ? ' This single-estimate tool imported only the first of ' + rows.length + ' rows.' : ''));
       } catch (error) {
         render([], null);
         setWarn('CSV rejected: ' + (error && error.message ? error.message : String(error)), 'err');
+        refuse();
       }
     };
 
@@ -1054,13 +1134,13 @@
     } else {
       // Write initial state so page link is shareable immediately.
       if (window.__almSnapshot) {
-        window.alm.urlState.write(window.__almSnapshot());
+        window.alm.urlState.write(screenState());
       }
     }
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
-      snapshot: function () { return window.__almSnapshot(); },
+      snapshot: function () { return screenState(); },
       restore:  function (snap) { return window.__almRestore(snap); },
       capacity: 20,
     });
@@ -1070,22 +1150,20 @@
       glossaryUrl: '../hub/shared/glossary.json',
     });
 
-    // Update URL state after every conversion so the link stays shareable.
-    var _origRunConvert = (typeof runConvert === 'function') ? runConvert : null;
-    // Intercept the Convert button to snapshot + write URL after each run.
-    var btnConvert = document.getElementById('btn-convert');
-    if (btnConvert) {
-      btnConvert.addEventListener('click', function () {
-        if (window.alm && window.alm.urlState && window.__almSnapshot) {
-          window.alm.urlState.write(window.__almSnapshot());
-        }
-      });
-    }
+    // Update URL state after every conversion (runConvert calls this), so the link reproduces the
+    // conversion on screen and not the previous one.
+    window.__almCommitShare = function () {
+      if (window.alm && window.alm.urlState && window.__almSnapshot) {
+        window.alm.urlState.write(screenState());
+      }
+    };
   })();
   </script>
 <script src="parity-b3.js"></script>
+<script src="prepost-escalc.js"></script>
 <script src="es-plus.js"></script>
 <script src="r-check.js"></script>
+<script src="correlation-escalc.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 
 <script>
@@ -1101,9 +1179,6 @@
         onRestore: function () {
           // Select events can convert before the numeric fields are restored.
           if (typeof runConvert === 'function') runConvert();
-          if (window.alm && window.alm.urlState && window.__almSnapshot) {
-            window.alm.urlState.write(window.__almSnapshot());
-          }
         }
       });
     }

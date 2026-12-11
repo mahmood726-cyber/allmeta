@@ -86,6 +86,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
 <script src="../shared/heterogeneity-ci.js"></script>
+<script src="tau2-ci-panel.js"></script>
 <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -187,6 +188,8 @@
       <p id="baujat-range-note" class="hint" role="status" aria-live="polite"></p>
       <h2>Leave-one-out</h2>
       <div id="loo-table"></div>
+      <!-- tau2-ci-panel.js: tau^2 CIs by QP, BJ, J and PL beside the frozen Q-profile card -->
+      <div id="tau2ci-mount"></div>
 
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
@@ -599,8 +602,10 @@
       parts.push(statCard("Q (df=" + sum.df + ")", fmt(sum.Q, 2) + "  " + (sum.pQ < 0.0005 ? "p<0.001" : "p=" + fmt(sum.pQ, 3))));
       parts.push(statCard("I² (Q-based)",fmt(sum.I2,1)+"%"));
       parts.push(statCard("I² (model-based)",fmt(sum.I2Model,1)+"%"+
-        (qpci ? " ["+fmt(qpci.I2Lo,1)+", "+fmt(qpci.I2Hi,1)+"] (Q-profile)" : "")));
+        (qpci ? (qpci.empty ? "; empty confidence set; boundary limits " : " ")+
+          "["+fmt(qpci.I2Lo,1)+", "+fmt(qpci.I2Hi,1)+"] (Q-profile)" : "")));
       if (qpci) parts.push(statCard("τ² 95% CI (Q-profile)",
+        (qpci.empty ? "empty confidence set; boundary limits " : "")+
         "[" + fmt(qpci.tau2Lo, 4) + ", " + fmt(qpci.tau2Hi, 4) + "]"));
       parts.push(statCard("τ² (PM)", fmt(tauEstimates.pm, 4)));
       parts.push(statCard("τ² (REML)", fmt(tauEstimates.reml, 4)));
@@ -612,6 +617,7 @@
       parts.push(statCard("95% PI (model SE + t)", "[" + fmt(piLo, 3) + ", " + fmt(piHi, 3) + "]"));
 
       statsWrap.innerHTML = "<div class=\"stats\">" + parts.join("") + "</div>";
+      if (qpci && qpci.empty) statsWrap.innerHTML += "<p>The Q-profile confidence set is empty because Q(0) is below the lower chi-square quantile. The displayed zero boundary limits are placeholders, not a zero-width interval. Point estimates are still shown.</p>";
 
       // Leave-one-out
       const rows = [];
@@ -991,6 +997,7 @@
           out.tau2_ci_ub = qp.tau2Hi;
           out.I2_ci_lb = qp.I2Lo;
           out.I2_ci_ub = qp.I2Hi;
+          if (qp.empty) out.qprofile_status = 'Empty confidence set: Q(0) is below the lower chi-square quantile; zero limits are boundary placeholders, not a zero-width interval.';
         }
       }
       return out;
@@ -1157,7 +1164,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'heterogeneity' });
+      // Panels marked data-alm-noautosave (the tau^2 CI panel) are not part of the page's saved draft.
+      AlmAutosave.install({ appKey: 'heterogeneity', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();

@@ -79,7 +79,7 @@
       </label>
       <div class="grid-2">
         <label><span>Iterations</span><input id="iter" type="number" step="1000" min="1000" value="10000" aria-label="Iterations"></label>
-        <label><span>Burn-in</span><input id="burn" type="number" step="500" min="100" value="2000" aria-label="Burn-in"></label>
+        <label><span>Burn-in</span><input id="burn" type="number" step="500" min="500" value="2000" aria-label="Burn-in"></label>
       </div>
       <div class="grid-2">
         <label><span>τ prior scale</span><input id="tau-prior" type="number" step="0.1" min="0.01" value="1" aria-label="τ prior scale"><span class="hint">Half-normal SD.</span></label>
@@ -112,13 +112,37 @@
     Gibbs sampler: alternating conditional draws on μ | θ, τ, y; τ² via Metropolis-Hastings with normal proposal; θ_i | μ, τ, y_i. Convergence diagnostics: R-hat (Gelman-Rubin split chains) and ESS (effective sample size via autocorrelation). Chains are reproducible from a seed (mulberry32 PRNG; independent per-chain seeds). <strong>R-parity:</strong> seeded summaries are bitwise-reproducible and the posterior for μ and τ matches R <code>bayesmeta</code>'s exact (deterministic) posterior within Monte-Carlo error when the run has converged (R-hat≈1, adequate ESS), as in the parity test (<code>hub/shared/tests/bayesian-mcmc-parity.spec.mjs</code>). A short run, including the default one, can be labelled Not converged: increase the iterations before using its summaries. For serious Bayesian meta-analysis use <code>bayesmeta</code>, <code>RoBMA</code>, or Stan directly.
   </footer>
   <script>
+    // [B6] N5: each of effect and SE must be a whole decimal number (point decimal; the same token
+    // rule as bayesian-ma/input-checks.js and robma/input.js). parseFloat read "0,25, 0,08, Smith"
+    // as effect 0, SE 25, and dropped any other unreadable row without a word. A row that is not
+    // read exactly is now refused by line number, and run() analyses nothing while any is refused.
+    const STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+    // Parser rule (keep main's reading and warn; refuse only on certain evidence): in a row whose separators are
+    // spaced or tabs, an integer, a comma with no space and digits ("0,25", "1,200", "1,200.5", "-0,12e-2") may be a
+    // decimal comma or thousands separator. The comma is still a field break, as on main, and the row is named in a
+    // note beside the result. A compact row ("0,1,Smith") says nothing by its spacing and is not flagged.
+    const COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)[ \t]*(?=[,\t]|$)/;
     function parse(text) {
-      return text.trim().split(/\n/).map((l, i) => {
+      const src = String(text == null ? "" : text);
+      const lead = (src.match(/^\s*/)[0].match(/\n/g) || []).length;  // line numbers count leading blank lines
+      const rows = [], errors = [], notes = [];
+      let first = true;
+      src.trim().split(/\n/).forEach((l, i) => {
+        const t = l.trim();
+        if (!t || t.charAt(0) === "#") return;
         const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[0]), se = parseFloat(parts[1]);
-        if (!Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
-        return { te, se, label: parts[2] || `Study ${i + 1}` };
-      }).filter(Boolean);
+        if (first && /^(effect|est|estimate|te|yi)$/i.test(parts[0]) && /^(se|sei)$/i.test(parts[1] || "")) { first = false; return; }
+        first = false;
+        const line = i + 1 + lead, dc = /,[ \t]|\t/.test(t) ? COMMA_IN_NUMBER.exec(t) : null;
+        let reason = "";
+        if (parts.length < 2 || !STRICT_NUMBER.test(parts[0]) || !STRICT_NUMBER.test(parts[1]) || !Number.isFinite(Number(parts[0])) || !Number.isFinite(Number(parts[1])))
+          reason = "effect and SE must each be a whole decimal number (for example -0.25, 0.08)";
+        else if (!(Number(parts[1]) > 0)) reason = "SE must be positive";
+        if (reason) { errors.push({ line, reason }); return; }
+        if (dc) notes.push({ line, reason: `"${dc[1]}" was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator` });
+        rows.push({ te: Number(parts[0]), se: Number(parts[1]), label: parts[2] || `Study ${i + 1}` });
+      });
+      return { rows, errors, notes };
     }
 
     // Seeded PRNG (mulberry32) so a given `seed` yields reproducible
@@ -256,26 +280,78 @@
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
+    // [B6] Settings are read exactly or refused. parseInt read a blank burn-in as NaN (no draw kept,
+    // yet "Done." over a table of dashes that the export carried), threw on blank or 0 chains, read
+    // "2.5" chains as 2 and accepted a negative burn-in. gibbs() adapts the τ step size during its
+    // first 500 iterations, so a burn-in below 500 would keep draws from a changing kernel.
+    // A setting is a whole number when the whole field is one number with an integer value, however written
+    // (1000, 1000.0, 1e3); the run uses that validated number, never a parseInt prefix.
+    function readSettings() {
+      const whole = id => { const v = document.getElementById(id).value; const t = String(v == null ? "" : v).trim();
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(t)) return NaN;
+        // Judged on the digits: Number("1000.00000000000001") is 1000, so a check after conversion would pass it.
+        const p = /^[+-]?(\d*)\.?(\d*)(?:e(.+))?$/i.exec(t), scale = Number(p[3] || 0) - p[2].length;
+        if (scale < 0 && /[1-9]/.test((p[1] + p[2]).slice(scale))) return NaN;
+        const n = Number(t); return Number.isSafeInteger(n) ? n : NaN; };
+      const iter = whole("iter"), burn = whole("burn"), chains = whole("chains");
+      let error = "";
+      if (!(iter >= 1000)) error = "Iterations must be a whole number of at least 1000.";
+      else if (!(burn >= 500)) error = "Burn-in must be a whole number of at least 500 (the τ step size adapts during the first 500 iterations, and those draws are discarded).";
+      else if (!(chains >= 1 && chains <= 4)) error = "Chains must be a whole number from 1 to 4.";
+      return { iter, burn, chains, error };
+    }
+    function settingsError() { return readSettings().error; }
+
     async function run() {
-      const rows = parse(document.getElementById("src").value);
-      const iter = parseInt(document.getElementById("iter").value, 10);
-      const burn = parseInt(document.getElementById("burn").value, 10);
-      const tauPrior = parseFloat(document.getElementById("tau-prior").value);
-      const chainsN = parseInt(document.getElementById("chains").value, 10);
+      const parsed = parse(document.getElementById("src").value);
+      const rows = parsed.rows;
+      const settings = readSettings();
+      const iter = settings.iter;
+      const burn = settings.burn;
+      // [B6] N6: a blank, zero, negative or non-finite scale gave the half-normal a NaN or
+      // degenerate density, so no tau proposal was ever accepted and tau stayed at its start
+      // value (CrI [0.100, 0.100]). Such a scale is refused, never sampled.
+      const tauRaw = String(document.getElementById("tau-prior").value == null ? "" : document.getElementById("tau-prior").value).trim();
+      const tauPrior = Number(tauRaw);
+      const chainsN = settings.chains;
       const status = document.getElementById("status");
-      if (rows.length < 3) {
-        status.textContent = "Need at least 3 valid studies (est,se per line) to sample.";
+      const refuse = (msg) => {
+        status.textContent = msg;
         document.getElementById("body").innerHTML = "";
         ["mu-density", "tau-density", "trace"].forEach(id => {
           const s = document.getElementById(id);
           if (s) s.innerHTML = "";
         });
         _lastMCMC = null; _rcheck = null;
+      };
+      if (parsed.errors.length) {
+        refuse("Refused, nothing analysed: " + parsed.errors.map(e => `line ${e.line}: ${e.reason}`).join("; ") + ".");
+        return;
+      }
+      const badCount = [["iterations", iter, 1], ["burn-in", burn, 0], ["chains", chainsN, 1]].filter(x => !(Number.isInteger(x[1]) && x[1] >= x[2]));
+      if (badCount.length) {
+        refuse("Refused, nothing analysed: " + badCount.map(x => `${x[0]} must be a whole number of at least ${x[2]}`).join("; ") + ".");
+        return;
+      }
+      if (!tauRaw || !Number.isFinite(tauPrior) || !(tauPrior > 0)) {
+        refuse("Refused, nothing analysed: the τ prior scale must be a positive number (it is blank, zero, negative or not a number).");
+        return;
+      }
+      if (rows.length < 3) {
+        refuse("Need at least 3 valid studies (est,se per line) to sample.");
         return;
       }
 
       const btnRun = document.getElementById("btn-run");
       const resultsPanel = btnRun.closest(".panel").nextElementSibling;
+      const badSetting = settings.error;
+      if (badSetting) {
+        status.textContent = "Refused, nothing analysed: " + badSetting;
+        document.getElementById("body").innerHTML = "";
+        ["mu-density", "tau-density", "trace"].forEach(id => { const s = document.getElementById(id); if (s) s.innerHTML = ""; });
+        _lastMCMC = null; _rcheck = null;
+        return;
+      }
       btnRun.disabled = true;
       if (resultsPanel) resultsPanel.setAttribute("aria-busy", "true");
       status.textContent = "Sampling…";
@@ -338,9 +414,10 @@
         drawDensity("tau-density", tauAll, "τ posterior");
         drawTrace(chains.map(c => c.mu));
 
-        const doneMsg = `Done. ${chainsN} chain(s) × ${iter} iter. Acceptance ≈ ${(chains[0].acceptance * 100).toFixed(0)}%.`;
+        const doneMsg = `Done. ${chainsN} chain(s) × ${iter} iter. Acceptance ≈ ${(chains[0].acceptance * 100).toFixed(0)}%.` +
+          (parsed.notes && parsed.notes.length ? " Check these rows: " + parsed.notes.map(e => `line ${e.line}: ${e.reason}`).join("; ") + "." : "");
         if (convWarn) {
-          status.innerHTML = `<span style="color:#dc2626;font-weight:700">&#9888; ${convWarn}</span> <span>${doneMsg}</span>`;
+          status.innerHTML = `<span style="color:#dc2626;font-weight:700">&#9888; ${convWarn}</span> <span>${doneMsg.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span>`;
         } else {
           status.textContent = doneMsg;
         }

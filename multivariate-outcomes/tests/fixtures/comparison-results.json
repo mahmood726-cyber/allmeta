@@ -1,0 +1,7161 @@
+{
+ "generated_from": {
+  "oracle_meta": {
+   "R": "R version 4.6.0 (2026-04-24 ucrt)",
+   "metafor": "5.2.1",
+   "mvmeta": "1.0.3",
+   "metadat": "1.6.0",
+   "metamisc": "0.4.0",
+   "generated": "2026-12-04 20:24:12 GMT",
+   "bos_functions_in_metafor_mvmeta": []
+  },
+  "engine": "shared/multivariate-outcomes.js"
+ },
+ "counts": {
+  "corpus/metafor": {
+   "pass": 410,
+   "fail": 0,
+   "unscored": 0
+  },
+  "corpus/mvmeta": {
+   "pass": 194,
+   "fail": 0,
+   "unscored": 0
+  },
+  "edge/metafor": {
+   "pass": 56,
+   "fail": 0,
+   "unscored": 1
+  },
+  "edge/design": {
+   "pass": 3,
+   "fail": 0,
+   "unscored": 0
+  },
+  "sensitivity/metafor": {
+   "pass": 32,
+   "fail": 0,
+   "unscored": 0
+  },
+  "riley/metamisc": {
+   "pass": 10,
+   "fail": 4,
+   "unscored": 0
+  }
+ },
+ "failures": [
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:se[0]",
+   "qty": "se",
+   "pass": false,
+   "app": 0.05810015938058821,
+   "r": 0.0594400755013307,
+   "cls": "specification ambiguity",
+   "note": "metamisc takes SEs from the inverse numerical Hessian of the REML criterion over (beta, psi, rhoT) jointly; the app reports the GLS variance (sum A_i' V_i^-1 A_i)^-1 at the estimate, as rma.mv and mvmeta do"
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:se[1]",
+   "qty": "se",
+   "pass": false,
+   "app": 0.08650261666156032,
+   "r": 0.0867198669452171,
+   "cls": "specification ambiguity",
+   "note": "metamisc takes SEs from the inverse numerical Hessian of the REML criterion over (beta, psi, rhoT) jointly; the app reports the GLS variance (sum A_i' V_i^-1 A_i)^-1 at the estimate, as rma.mv and mvmeta do"
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:se[0]",
+   "qty": "se",
+   "pass": false,
+   "app": 0.23206008343389573,
+   "r": 0.243435270421121,
+   "cls": "specification ambiguity",
+   "note": "metamisc takes SEs from the inverse numerical Hessian of the REML criterion over (beta, psi, rhoT) jointly; the app reports the GLS variance (sum A_i' V_i^-1 A_i)^-1 at the estimate, as rma.mv and mvmeta do"
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:se[1]",
+   "qty": "se",
+   "pass": false,
+   "app": 0.3376884270122593,
+   "r": 0.357671402259722,
+   "cls": "specification ambiguity",
+   "note": "metamisc takes SEs from the inverse numerical Hessian of the REML criterion over (beta, psi, rhoT) jointly; the app reports the GLS variance (sum A_i' V_i^-1 A_i)^-1 at the estimate, as rma.mv and mvmeta do"
+  }
+ ],
+ "unscored": [
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "pass": null,
+   "note": "not identified (protocol Section 4 rule); not scored",
+   "app_status": "not identified: no study reports both outcomes",
+   "r": 0
+  }
+ ],
+ "checks": [
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": -0.03473190794200409,
+   "r": -0.0347318147624756,
+   "tol": 0.000244739728884445,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.24472982764230394,
+   "r": 0.244729728884445,
+   "tol": 0.000244729728884445,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.4652925087458112,
+   "r": 0.465292252816691,
+   "tol": 0.000465292252816691,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -0.5143935560636147,
+   "r": -0.51439326932224,
+   "tol": 0.000244739728884445,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.4449297401796065,
+   "r": 0.444929639797289,
+   "tol": 0.000244739728884445,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": -1.277880810427595,
+   "r": -1.27788007293274,
+   "tol": 0.002445222419061595,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 1.2084169945435868,
+   "r": 1.20841644340779,
+   "tol": 0.002445222419061595,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 6.672696970697823,
+   "r": 6.67270760099836,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": 6.177982052574897,
+   "r": 6.17798154871979,
+   "tol": 0.00043424623672554303,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.434236613758865,
+   "r": 0.434236236725543,
+   "tol": 0.00043423623672554304,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.8276059405023499,
+   "r": 0.827604829868606,
+   "tol": 0.0008577004138975334,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": 5.326893928838892,
+   "r": 5.32689416395552,
+   "tol": 0.00043424623672554303,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 7.029070176310903,
+   "r": 7.02906893348406,
+   "tol": 0.00043424623672554303,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": 3.967984151498533,
+   "r": 3.96798638742696,
+   "tol": 0.004490524635332046,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": 8.387979953651262,
+   "r": 8.38797671001262,
+   "tol": 0.004490524635332046,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 14.463656879216025,
+   "r": 14.4636695021726,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.6885448592221861,
+   "r": -0.688544572502638,
+   "tol": 0.000186430554237802,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.18642073894460118,
+   "r": 0.186420554237802,
+   "tol": 0.000186420554237802,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.2045311466874107,
+   "r": 0.204530370175757,
+   "tol": 0.000544196655631032,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -1.0539227935249478,
+   "r": -1.05392214478673,
+   "tol": 0.000186430554237802,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": -0.32316692491942445,
+   "r": -0.323167000218549,
+   "tol": 0.000186430554237802,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -1.3429337698465826,
+   "r": -1.34293183186246,
+   "tol": 0.002760071773319421,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": -0.03415594859778959,
+   "r": -0.0341573131428111,
+   "tol": 0.002760071773319421,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 11.138064718626072,
+   "r": 11.1380490271746,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": -0.7397356976136952,
+   "r": -0.739735765696532,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.9766847888717433,
+   "r": 0.976684624534852,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": -0.8669451827923711,
+   "r": -0.866945614575882,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": -26.235781071615833,
+   "r": -26.2357810716932,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": -0.03473190794200409,
+   "r": -0.0347318520892063,
+   "tol": 0.000244739767993349,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.24472982764230394,
+   "r": 0.244729767993349,
+   "tol": 0.000244729767993349,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.4652925087458112,
+   "r": 0.465292439503487,
+   "tol": 0.000465292439503487,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": 6.177982052574897,
+   "r": 6.17798177621207,
+   "tol": 0.000434247052966531,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.434236613758865,
+   "r": 0.434237052966531,
+   "tol": 0.000434237052966531,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.8276059405023499,
+   "r": 0.827607631965516,
+   "tol": 0.0008577004138975334,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": -0.6885448592221861,
+   "r": -0.688544418884415,
+   "tol": 0.000186430525294408,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 0.18642073894460118,
+   "r": 0.186420525294408,
+   "tol": 0.000186420525294408,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 0.2045311466874107,
+   "r": 0.204530434197729,
+   "tol": 0.000544196655631032,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": -0.7397356976136952,
+   "r": -0.739735292263034,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": 0.9766847888717433,
+   "r": 0.976683848002506,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/REML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": -0.8669451827923711,
+   "r": -0.866947066873722,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:mu[0]",
+   "qty": "mu",
+   "app": -0.008872617618191025,
+   "r": -0.00887264727720748,
+   "tol": 0.000208946868549981,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.20893659248706606,
+   "r": 0.208936868549981,
+   "tol": 0.000208936868549981,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.35678869863411006,
+   "r": 0.356789587191239,
+   "tol": 0.00045453272709454045,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -0.4183808139453625,
+   "r": -0.418381384677749,
+   "tol": 0.000208946868549981,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.4006355787089804,
+   "r": 0.400636090123334,
+   "tol": 0.000208946868549981,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": -0.9865601792376334,
+   "r": -0.986562351865091,
+   "tol": 0.002358545087810664,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 0.9688149440012513,
+   "r": 0.968817057310676,
+   "tol": 0.002358545087810664,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 7.023077136043887,
+   "r": 7.02308420840884,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:mu[1]",
+   "qty": "mu",
+   "app": 6.148807354391717,
+   "r": 6.14880627436746,
+   "tol": 0.000393640558943166,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.39363109873562785,
+   "r": 0.393630558943166,
+   "tol": 0.000393630558943166,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.6921753423372499,
+   "r": 0.692173916068856,
+   "tol": 0.0008577004138975334,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": 5.377304577674957,
+   "r": 5.37730455562448,
+   "tol": 0.000393640558943166,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 6.920310131108478,
+   "r": 6.92030799311044,
+   "tol": 0.000393640558943166,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": 4.265918745969473,
+   "r": 4.26592122860868,
+   "tol": 0.004449918957549669,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": 8.031695962813961,
+   "r": 8.03169132012624,
+   "tol": 0.004449918957549669,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 14.069121264043227,
+   "r": 14.0691684529564,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.6785928906341336,
+   "r": -0.678592165627222,
+   "tol": 0.000178293734932173,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.1782841303783711,
+   "r": 0.178283734932173,
+   "tol": 0.000178283734932173,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.1638497580513742,
+   "r": 0.163847983999647,
+   "tol": 0.000544196655631032,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -1.0280233651907842,
+   "r": -1.02802186512357,
+   "tol": 0.000178293734932173,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": -0.32916241607748303,
+   "r": -0.329162466130878,
+   "tol": 0.000178293734932173,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -1.2511639578723823,
+   "r": -1.2511597057669,
+   "tol": 0.0027519349540137917,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": -0.10602182339588506,
+   "r": -0.106024625487544,
+   "tol": 0.0027519349540137917,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 9.132848529073856,
+   "r": 9.13281894731716,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": -0.7110293267521159,
+   "r": -0.711027751961427,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.9694617290094963,
+   "r": 0.969460579057912,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": -0.861761117640077,
+   "r": -0.861762360130179,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C1/ML/metafor:logLik",
+   "qty": "logLik",
+   "app": -27.350154572100728,
+   "r": -27.3501545722157,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": -0.008872617618191025,
+   "r": -0.00887243370357826,
+   "tol": 0.0002089458148769,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.20893659248706606,
+   "r": 0.2089358148769,
+   "tol": 0.0002089358148769,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.35678869863411006,
+   "r": 0.356785881197924,
+   "tol": 0.00045453272709454045,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": 6.148807354391717,
+   "r": 6.14880932126405,
+   "tol": 0.000393640880795622,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.39363109873562785,
+   "r": 0.393630880795622,
+   "tol": 0.000393630880795622,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.6921753423372499,
+   "r": 0.692173303651568,
+   "tol": 0.0008577004138975334,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": -0.6785928906341336,
+   "r": -0.678594848681955,
+   "tol": 0.000178295075478169,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 0.1782841303783711,
+   "r": 0.178285075478169,
+   "tol": 0.000178285075478169,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 0.1638497580513742,
+   "r": 0.163853699086681,
+   "tol": 0.000544196655631032,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": -0.7110293267521159,
+   "r": -0.711027843297964,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": 0.9694617290094963,
+   "r": 0.969463680595069,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": -0.861761117640077,
+   "r": -0.861756010127531,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C1/ML/mvmeta:logLik",
+   "qty": "logLik",
+   "app": -27.350154572100728,
+   "r": -27.3501545728211,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.5671448658905017,
+   "r": 0.567144598194817,
+   "tol": 0.000036685086976103,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.036675158109635286,
+   "r": 0.036675086976103,
+   "tol": 0.000036675086976103,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.06828924948905626,
+   "r": 0.0682889257342793,
+   "tol": 0.00009547355759580765,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": 0.4952628768683045,
+   "r": 0.495262748591781,
+   "tol": 0.000036685086976103,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.639026854912699,
+   "r": 0.639026447797853,
+   "tol": 0.000036685086976103,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": 0.3883962406193302,
+   "r": 0.388396708262085,
+   "tol": 0.000477009924213269,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 0.7458934911616732,
+   "r": 0.745892488127549,
+   "tol": 0.000477009924213269,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 11.873385562045014,
+   "r": 11.8733848082048,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": -0.4888281192788523,
+   "r": -0.488827932244913,
+   "tol": 0.000050904400116336004,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.05089438215246301,
+   "r": 0.050894400116336,
+   "tol": 0.000050894400116336,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.11188071965472998,
+   "r": 0.111880772569819,
+   "tol": 0.000111880772569819,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": -0.5885792753130978,
+   "r": -0.588579123487702,
+   "tol": 0.000050904400116336004,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": -0.3890769632446067,
+   "r": -0.389076741002123,
+   "tol": 0.000050904400116336004,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": -0.7794704873019125,
+   "r": -0.779470431750549,
+   "tol": 0.000580016376327391,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": -0.19818575125579208,
+   "r": -0.198185432739276,
+   "tol": 0.000580016376327391,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 11.566302961786533,
+   "r": 11.566289074868,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.06001596058201031,
+   "r": -0.0600159949681872,
+   "tol": 0.00014076434112094902,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.14075437595219534,
+   "r": 0.140754341120949,
+   "tol": 0.00014075434112094902,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.40140198147699196,
+   "r": 0.401401873020347,
+   "tol": 0.00040140187302034706,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -0.3358894681147238,
+   "r": -0.335889434232912,
+   "tol": 0.00014076434112094902,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": 0.2158575469507032,
+   "r": 0.215857444296537,
+   "tol": 0.00014076434112094902,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -1.0409093061656596,
+   "r": -1.04090907796144,
+   "tol": 0.0019920330992481633,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": 0.9208773850016388,
+   "r": 0.920877088025062,
+   "tol": 0.0019920330992481633,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 1.2422983400193877,
+   "r": 1.24229924064621,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:mu[3]",
+   "qty": "mu",
+   "app": -0.47499161873397056,
+   "r": -0.474991536225491,
+   "tol": 0.000050594361464319004,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:se[3]",
+   "qty": "se",
+   "app": 0.050584468884433076,
+   "r": 0.050584361464319,
+   "tol": 0.000050584361464319,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:tau[3]",
+   "qty": "tau",
+   "app": 0.10522063590446812,
+   "r": 0.105220245815959,
+   "tol": 0.000105220245815959,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_lb[3]",
+   "qty": "ci_lb",
+   "app": -0.5741353559245463,
+   "r": -0.574135062876512,
+   "tol": 0.000050594361464319004,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_ub[3]",
+   "qty": "ci_ub",
+   "app": -0.37584788154339477,
+   "r": -0.37584800957447,
+   "tol": 0.000050594361464319004,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_lb[3]",
+   "qty": "pi_lb",
+   "app": -0.7510575324972582,
+   "r": -0.751056508598636,
+   "tol": 0.0005482070514942546,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_ub[3]",
+   "qty": "pi_ub",
+   "app": -0.1989257049706829,
+   "r": -0.198926563852346,
+   "tol": 0.0005482070514942546,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:bos[3]",
+   "qty": "bos",
+   "app": 6.135398786783175,
+   "r": 6.13540520515348,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:mu[4]",
+   "qty": "mu",
+   "app": -0.14233986089939776,
+   "r": -0.142339844110861,
+   "tol": 0.00009168264292540319,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:se[4]",
+   "qty": "se",
+   "app": 0.09167274643951465,
+   "r": 0.0916726429254032,
+   "tol": 0.0000916726429254032,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:tau[4]",
+   "qty": "tau",
+   "app": 0.24586104688258642,
+   "r": 0.245860699761076,
+   "tol": 0.000245860699761076,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_lb[4]",
+   "qty": "ci_lb",
+   "app": -0.3220151422847189,
+   "r": -0.322014922612252,
+   "tol": 0.00009168264292540319,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_ub[4]",
+   "qty": "ci_ub",
+   "app": 0.037335420485923365,
+   "r": 0.0373352343905297,
+   "tol": 0.00009168264292540319,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_lb[4]",
+   "qty": "pi_lb",
+   "app": -0.7474256210204827,
+   "r": -0.747424770813543,
+   "tol": 0.0012255942235918525,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_ub[4]",
+   "qty": "pi_ub",
+   "app": 0.4627458992216872,
+   "r": 0.462745082591821,
+   "tol": 0.0012255942235918525,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:bos[4]",
+   "qty": "bos",
+   "app": 6.90144831045616,
+   "r": 6.90145513721628,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:mu[5]",
+   "qty": "mu",
+   "app": 0.3167210245910974,
+   "r": 0.316721134421614,
+   "tol": 0.00008470941161461269,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:se[5]",
+   "qty": "se",
+   "app": 0.08469958815692999,
+   "r": 0.0846994116146127,
+   "tol": 0.0000846994116146127,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:tau[5]",
+   "qty": "tau",
+   "app": 0.2162894815400141,
+   "r": 0.216288862232879,
+   "tol": 0.000216288862232879,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_lb[5]",
+   "qty": "ci_lb",
+   "app": 0.15071288229813937,
+   "r": 0.15071333814524,
+   "tol": 0.00008470941161461269,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:ci_ub[5]",
+   "qty": "ci_ub",
+   "app": 0.4827291668840554,
+   "r": 0.482728930697989,
+   "tol": 0.00008470941161461269,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_lb[5]",
+   "qty": "pi_lb",
+   "app": -0.23253980941497832,
+   "r": -0.232538183762635,
+   "tol": 0.0011075931895851527,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:pi_ub[5]",
+   "qty": "pi_ub",
+   "app": 0.8659818585971731,
+   "r": 0.865980452605864,
+   "tol": 0.0011075931895851527,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:bos[5]",
+   "qty": "bos",
+   "app": 10.194218837503378,
+   "r": 10.1941950992116,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": -0.6961307718310737,
+   "r": -0.696126124200127,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.5490672934433349,
+   "r": 0.549070679669875,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[0,3]",
+   "qty": "rho",
+   "app": -0.08908299344188379,
+   "r": -0.089079676784239,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[0,4]",
+   "qty": "rho",
+   "app": 0.46044065078539814,
+   "r": 0.460441857545836,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[0,5]",
+   "qty": "rho",
+   "app": -0.9345331921089273,
+   "r": -0.934533529198498,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": 0.04323167700207397,
+   "r": 0.0432348855423609,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[1,3]",
+   "qty": "rho",
+   "app": 0.4193173792933566,
+   "r": 0.419317261521435,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[1,4]",
+   "qty": "rho",
+   "app": -0.049493842747892126,
+   "r": -0.0494897675405929,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[1,5]",
+   "qty": "rho",
+   "app": 0.70229378967893,
+   "r": 0.702295441758113,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[2,3]",
+   "qty": "rho",
+   "app": 0.35324124306698934,
+   "r": 0.353241377431824,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[2,4]",
+   "qty": "rho",
+   "app": 0.9497262796140619,
+   "r": 0.949725801873074,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[2,5]",
+   "qty": "rho",
+   "app": -0.6177884314643018,
+   "r": -0.617785187862079,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[3,4]",
+   "qty": "rho",
+   "app": 0.2688154566522816,
+   "r": 0.268814808817751,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[3,5]",
+   "qty": "rho",
+   "app": -0.1310882300415146,
+   "r": -0.131085448830981,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:rho[4,5]",
+   "qty": "rho",
+   "app": -0.5969282270215567,
+   "r": -0.596924353392299,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": 20.256794407566794,
+   "r": 20.2567944071732,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": 0.5671448658905017,
+   "r": 0.567144911508484,
+   "tol": 0.0000366851649797129,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.036675158109635286,
+   "r": 0.0366751649797129,
+   "tol": 0.0000366751649797129,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.06828924948905626,
+   "r": 0.0682892855665022,
+   "tol": 0.00009547355759580765,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": -0.4888281192788523,
+   "r": -0.488828140164949,
+   "tol": 0.000050904418446438604,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.05089438215246301,
+   "r": 0.0508944184464386,
+   "tol": 0.0000508944184464386,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.11188071965472998,
+   "r": 0.111880853104187,
+   "tol": 0.000111880853104187,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": -0.06001596058201031,
+   "r": -0.0600159228730035,
+   "tol": 0.000140764465530637,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 0.14075437595219534,
+   "r": 0.140754465530637,
+   "tol": 0.000140754465530637,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 0.40140198147699196,
+   "r": 0.401402262966419,
+   "tol": 0.000401402262966419,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:mu[3]",
+   "qty": "mu",
+   "app": -0.47499161873397056,
+   "r": -0.474991626819485,
+   "tol": 0.0000505944788891317,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:se[3]",
+   "qty": "se",
+   "app": 0.050584468884433076,
+   "r": 0.0505844788891317,
+   "tol": 0.0000505844788891317,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:tau[3]",
+   "qty": "tau",
+   "app": 0.10522063590446812,
+   "r": 0.105220673241412,
+   "tol": 0.000105220673241412,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:mu[4]",
+   "qty": "mu",
+   "app": -0.14233986089939776,
+   "r": -0.142339869647309,
+   "tol": 0.00009168281689168889,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:se[4]",
+   "qty": "se",
+   "app": 0.09167274643951465,
+   "r": 0.0916728168916889,
+   "tol": 0.0000916728168916889,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:tau[4]",
+   "qty": "tau",
+   "app": 0.24586104688258642,
+   "r": 0.245861285010295,
+   "tol": 0.000245861285010295,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:mu[5]",
+   "qty": "mu",
+   "app": 0.3167210245910974,
+   "r": 0.316721043914583,
+   "tol": 0.0000847096130361418,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:se[5]",
+   "qty": "se",
+   "app": 0.08469958815692999,
+   "r": 0.0846996130361418,
+   "tol": 0.00008469961303614181,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:tau[5]",
+   "qty": "tau",
+   "app": 0.2162894815400141,
+   "r": 0.216289568968897,
+   "tol": 0.00021628956896889702,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": -0.6961307718310737,
+   "r": -0.696131367388574,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": 0.5490672934433349,
+   "r": 0.549066753253087,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[0,3]",
+   "qty": "rho",
+   "app": -0.08908299344188379,
+   "r": -0.0890839174381333,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[0,4]",
+   "qty": "rho",
+   "app": 0.46044065078539814,
+   "r": 0.460440555127285,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[0,5]",
+   "qty": "rho",
+   "app": -0.9345331921089273,
+   "r": -0.934533505563221,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": 0.04323167700207397,
+   "r": 0.0432320847261441,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[1,3]",
+   "qty": "rho",
+   "app": 0.4193173792933566,
+   "r": 0.419318277989449,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[1,4]",
+   "qty": "rho",
+   "app": -0.049493842747892126,
+   "r": -0.0494932386676416,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[1,5]",
+   "qty": "rho",
+   "app": 0.70229378967893,
+   "r": 0.702293194899999,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[2,3]",
+   "qty": "rho",
+   "app": 0.35324124306698934,
+   "r": 0.353240978653436,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[2,4]",
+   "qty": "rho",
+   "app": 0.9497262796140619,
+   "r": 0.949726457441137,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[2,5]",
+   "qty": "rho",
+   "app": -0.6177884314643018,
+   "r": -0.617788641696297,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[3,4]",
+   "qty": "rho",
+   "app": 0.2688154566522816,
+   "r": 0.268815473634184,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[3,5]",
+   "qty": "rho",
+   "app": -0.1310882300415146,
+   "r": -0.131087753232179,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/REML/mvmeta:rho[4,5]",
+   "qty": "rho",
+   "app": -0.5969282270215567,
+   "r": -0.596928345067414,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.5688222414325684,
+   "r": 0.568822217599182,
+   "tol": 0.0000362664805919405,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.03625656699080302,
+   "r": 0.0362564805919405,
+   "tol": 0.0000362564805919405,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.06717934232796834,
+   "r": 0.0671789445375585,
+   "tol": 0.00009547355759580765,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": 0.49776067592753076,
+   "r": 0.497760821432803,
+   "tol": 0.0000362664805919405,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.639883806937606,
+   "r": 0.639883613765561,
+   "tol": 0.0000362664805919405,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": 0.39278479946040373,
+   "r": 0.39278567749732,
+   "tol": 0.00047659131782910646,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 0.7448596834047332,
+   "r": 0.744858757701044,
+   "tol": 0.00047659131782910646,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 12.718236713645936,
+   "r": 12.7182359610493,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:mu[1]",
+   "qty": "mu",
+   "app": -0.4887393114284607,
+   "r": -0.488739408698743,
+   "tol": 0.0000484960621496707,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.04848601389037538,
+   "r": 0.0484860621496707,
+   "tol": 0.0000484860621496707,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.10314366517733198,
+   "r": 0.103143821312277,
+   "tol": 0.000103143821312277,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": -0.5837701524075052,
+   "r": -0.583770344264269,
+   "tol": 0.0000484960621496707,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": -0.3937084704494162,
+   "r": -0.393708473133218,
+   "tol": 0.0000484960621496707,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": -0.758239150679141,
+   "r": -0.758239630621118,
+   "tol": 0.0005362888247035905,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": -0.21923947217778045,
+   "r": -0.219239186776369,
+   "tol": 0.0005362888247035905,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 12.034293239059867,
+   "r": 12.034263739251,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.059824418967628024,
+   "r": -0.0598243724291708,
+   "tol": 0.000133766940643103,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.13375697956832525,
+   "r": 0.133756940643103,
+   "tol": 0.000133756940643103,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.37949507401327526,
+   "r": 0.379494950911044,
+   "tol": 0.00037949495091104405,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -0.3219832816024053,
+   "r": -0.321983158771915,
+   "tol": 0.000133766940643103,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": 0.20233444366714926,
+   "r": 0.202334413913573,
+   "tol": 0.000133766940643103,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -0.9877079911948382,
+   "r": -0.987707647087029,
+   "tol": 0.0018840007928230217,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": 0.8680591532595822,
+   "r": 0.868058902228687,
+   "tol": 0.0018840007928230217,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 1.3995431583366469,
+   "r": 1.39954363355607,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:mu[3]",
+   "qty": "mu",
+   "app": -0.4748920277589136,
+   "r": -0.47489205633648,
+   "tol": 0.0000471072666967698,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:se[3]",
+   "qty": "se",
+   "app": 0.04709719797922106,
+   "r": 0.0470972666967698,
+   "tol": 0.0000470972666967698,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:tau[3]",
+   "qty": "tau",
+   "app": 0.09270630523546516,
+   "r": 0.0927065461454368,
+   "tol": 0.00009270654614543681,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_lb[3]",
+   "qty": "ci_lb",
+   "app": -0.5672008395709395,
+   "r": -0.567201002832427,
+   "tol": 0.0000471072666967698,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_ub[3]",
+   "qty": "ci_ub",
+   "app": -0.3825832159468877,
+   "r": -0.382583109840534,
+   "tol": 0.0000471072666967698,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_lb[3]",
+   "qty": "pi_lb",
+   "app": -0.7207743522250376,
+   "r": -0.720774962279455,
+   "tol": 0.00048553956129057527,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_ub[3]",
+   "qty": "pi_ub",
+   "app": -0.22900970329278952,
+   "r": -0.229009150393506,
+   "tol": 0.00048553956129057527,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:bos[3]",
+   "qty": "bos",
+   "app": 6.78296428510926,
+   "r": 6.78293920520007,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:mu[4]",
+   "qty": "mu",
+   "app": -0.14708558112979375,
+   "r": -0.147085681401707,
+   "tol": 0.00008730884038269819,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:se[4]",
+   "qty": "se",
+   "app": 0.08729877868377481,
+   "r": 0.0872988403826982,
+   "tol": 0.0000872988403826982,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:tau[4]",
+   "qty": "tau",
+   "app": 0.23227937960186593,
+   "r": 0.232279581747756,
+   "tol": 0.000232279581747756,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_lb[4]",
+   "qty": "ci_lb",
+   "app": -0.3181880432443253,
+   "r": -0.318188264443907,
+   "tol": 0.00008730884038269819,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_ub[4]",
+   "qty": "ci_ub",
+   "app": 0.02401688098473781,
+   "r": 0.024016901640492,
+   "tol": 0.00008730884038269819,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_lb[4]",
+   "qty": "pi_lb",
+   "app": -0.7193036148327746,
+   "r": -0.719304201508553,
+   "tol": 0.0011585841924503248,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_ub[4]",
+   "qty": "pi_ub",
+   "app": 0.4251324525731871,
+   "r": 0.425132838705138,
+   "tol": 0.0011585841924503248,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:bos[4]",
+   "qty": "bos",
+   "app": 7.895322164569407,
+   "r": 7.89531346992229,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:mu[5]",
+   "qty": "mu",
+   "app": 0.32164378417537653,
+   "r": 0.321643860993426,
+   "tol": 0.0000806559158678705,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:se[5]",
+   "qty": "se",
+   "app": 0.08064609838632342,
+   "r": 0.0806459158678705,
+   "tol": 0.0000806459158678705,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:tau[5]",
+   "qty": "tau",
+   "app": 0.20374467328529425,
+   "r": 0.203744097672722,
+   "tol": 0.000203744097672722,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_lb[5]",
+   "qty": "ci_lb",
+   "app": 0.1635803358445089,
+   "r": 0.163580770392153,
+   "tol": 0.0000806559158678705,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:ci_ub[5]",
+   "qty": "ci_ub",
+   "app": 0.47970723250624414,
+   "r": 0.4797069515947,
+   "tol": 0.0000806559158678705,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_lb[5]",
+   "qty": "pi_lb",
+   "app": -0.196504070349812,
+   "r": -0.19650256911874,
+   "tol": 0.0010442123848194735,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:pi_ub[5]",
+   "qty": "pi_ub",
+   "app": 0.8397916387005651,
+   "r": 0.839790291105593,
+   "tol": 0.0010442123848194735,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:bos[5]",
+   "qty": "bos",
+   "app": 10.774099246081526,
+   "r": 10.7741205062157,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": -0.6994210018514759,
+   "r": -0.699422406530084,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.5709320669639818,
+   "r": 0.570931059580368,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[0,3]",
+   "qty": "rho",
+   "app": -0.0716348743126224,
+   "r": -0.0716367319963125,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[0,4]",
+   "qty": "rho",
+   "app": 0.4822980475289582,
+   "r": 0.482296365358886,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[0,5]",
+   "qty": "rho",
+   "app": -0.9430403290165876,
+   "r": -0.943039080863248,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": 0.049206521088718806,
+   "r": 0.0492039055627642,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[1,3]",
+   "qty": "rho",
+   "app": 0.41022081300191493,
+   "r": 0.410222876438221,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[1,4]",
+   "qty": "rho",
+   "app": 0.013670763725731129,
+   "r": 0.0136685874405633,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[1,5]",
+   "qty": "rho",
+   "app": 0.6874108542292748,
+   "r": 0.687410980451973,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[2,3]",
+   "qty": "rho",
+   "app": 0.3642114158838839,
+   "r": 0.364209029636716,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[2,4]",
+   "qty": "rho",
+   "app": 0.9675269967083543,
+   "r": 0.967527033922116,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[2,5]",
+   "qty": "rho",
+   "app": -0.6370404825234351,
+   "r": -0.637041650469049,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[3,4]",
+   "qty": "rho",
+   "app": 0.32940840765187257,
+   "r": 0.329405245375013,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[3,5]",
+   "qty": "rho",
+   "app": -0.15006430579691085,
+   "r": -0.150063986951024,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:rho[4,5]",
+   "qty": "rho",
+   "app": -0.6028649171048619,
+   "r": -0.602866034540837,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C2/ML/metafor:logLik",
+   "qty": "logLik",
+   "app": 26.403287349553857,
+   "r": 26.4032873490865,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": 0.5688222414325684,
+   "r": 0.568822518534425,
+   "tol": 0.000036266591585470106,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.03625656699080302,
+   "r": 0.0362565915854701,
+   "tol": 0.000036256591585470105,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.06717934232796834,
+   "r": 0.0671794729521513,
+   "tol": 0.00009547355759580765,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": -0.4887393114284607,
+   "r": -0.488739387530102,
+   "tol": 0.0000484959861585906,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.04848601389037538,
+   "r": 0.0484859861585906,
+   "tol": 0.0000484859861585906,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.10314366517733198,
+   "r": 0.1031435923939,
+   "tol": 0.0001031435923939,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": -0.059824418967628024,
+   "r": -0.0598242454976625,
+   "tol": 0.00013376737731865,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 0.13375697956832525,
+   "r": 0.13375737731865,
+   "tol": 0.00013375737731865,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 0.37949507401327526,
+   "r": 0.379496328377131,
+   "tol": 0.000379496328377131,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:mu[3]",
+   "qty": "mu",
+   "app": -0.4748920277589136,
+   "r": -0.47489227068374,
+   "tol": 0.000047107212267039207,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:se[3]",
+   "qty": "se",
+   "app": 0.04709719797922106,
+   "r": 0.0470972122670392,
+   "tol": 0.000047097212267039205,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:tau[3]",
+   "qty": "tau",
+   "app": 0.09270630523546516,
+   "r": 0.0927063691555391,
+   "tol": 0.00009270636915553911,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:mu[4]",
+   "qty": "mu",
+   "app": -0.14708558112979375,
+   "r": -0.147085844046896,
+   "tol": 0.0000873090490798282,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:se[4]",
+   "qty": "se",
+   "app": 0.08729877868377481,
+   "r": 0.0872990490798282,
+   "tol": 0.0000872990490798282,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:tau[4]",
+   "qty": "tau",
+   "app": 0.23227937960186593,
+   "r": 0.232280328471202,
+   "tol": 0.000232280328471202,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:mu[5]",
+   "qty": "mu",
+   "app": 0.32164378417537653,
+   "r": 0.321643634268454,
+   "tol": 0.0000806561052650355,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:se[5]",
+   "qty": "se",
+   "app": 0.08064609838632342,
+   "r": 0.0806461052650355,
+   "tol": 0.0000806461052650355,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:tau[5]",
+   "qty": "tau",
+   "app": 0.20374467328529425,
+   "r": 0.203744729794993,
+   "tol": 0.000203744729794993,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": -0.6994210018514759,
+   "r": -0.699431467803982,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": 0.5709320669639818,
+   "r": 0.570926675130663,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[0,3]",
+   "qty": "rho",
+   "app": -0.0716348743126224,
+   "r": -0.0716522310570595,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[0,4]",
+   "qty": "rho",
+   "app": 0.4822980475289582,
+   "r": 0.482293454339015,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[0,5]",
+   "qty": "rho",
+   "app": -0.9430403290165876,
+   "r": -0.94303999366778,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": 0.049206521088718806,
+   "r": 0.0492034913069812,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[1,3]",
+   "qty": "rho",
+   "app": 0.41022081300191493,
+   "r": 0.410222198452899,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[1,4]",
+   "qty": "rho",
+   "app": 0.013670763725731129,
+   "r": 0.0136727764395375,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[1,5]",
+   "qty": "rho",
+   "app": 0.6874108542292748,
+   "r": 0.687414412854777,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[2,3]",
+   "qty": "rho",
+   "app": 0.3642114158838839,
+   "r": 0.364204869313309,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[2,4]",
+   "qty": "rho",
+   "app": 0.9675269967083543,
+   "r": 0.96752805188277,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[2,5]",
+   "qty": "rho",
+   "app": -0.6370404825234351,
+   "r": -0.637040417250668,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[3,4]",
+   "qty": "rho",
+   "app": 0.32940840765187257,
+   "r": 0.329406732068081,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[3,5]",
+   "qty": "rho",
+   "app": -0.15006430579691085,
+   "r": -0.150055586087129,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:rho[4,5]",
+   "qty": "rho",
+   "app": -0.6028649171048619,
+   "r": -0.602863948072146,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C2/ML/mvmeta:logLik",
+   "qty": "logLik",
+   "app": 26.403287349553857,
+   "r": 26.4032873488294,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": -0.04755707080695268,
+   "r": -0.0475570699849157,
+   "tol": 0.000138838461989911,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.13882846232204815,
+   "r": 0.138828461989911,
+   "tol": 0.000138828461989911,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.3939057382563087,
+   "r": 0.393905737194948,
+   "tol": 0.000393905737194948,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -0.31965585698724286,
+   "r": -0.319655855514228,
+   "tol": 0.000138838461989911,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.22454171537333753,
+   "r": 0.224541715544397,
+   "tol": 0.000138838461989911,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": -1.0106694984998965,
+   "r": -1.01066949511495,
+   "tol": 0.0019555349796942807,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 0.9155553568859912,
+   "r": 0.915555355145117,
+   "tol": 0.0019555349796942807,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 0.6198396964058217,
+   "r": 0.619839692106683,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": -0.1339544754342111,
+   "r": -0.133954473948565,
+   "tol": 0.0000910905327767859,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.09108053193394072,
+   "r": 0.0910805327767859,
+   "tol": 0.00009108053277678591,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.24285504936904476,
+   "r": 0.242855052002481,
+   "tol": 0.000242855052002481,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": -0.31246903771748513,
+   "r": -0.312469037883785,
+   "tol": 0.0000910905327767859,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 0.04456008684906296,
+   "r": 0.0445600899866557,
+   "tol": 0.0000910905327767859,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": -0.7320691755462244,
+   "r": -0.73206918042908,
+   "tol": 0.0012111400411226607,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": 0.46416022467780216,
+   "r": 0.464160232531951,
+   "tol": 0.0012111400411226607,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 6.337945271528844,
+   "r": 6.33794510297334,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:mu[2]",
+   "qty": "mu",
+   "app": 0.296736114516399,
+   "r": 0.29673611269293,
+   "tol": 0.000090105322987655,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.09009532151886178,
+   "r": 0.090095322987655,
+   "tol": 0.00009009532298765501,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.22299716763614616,
+   "r": 0.222997172302951,
+   "tol": 0.000222997172302951,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": 0.1201525291638734,
+   "r": 0.120152524461623,
+   "tol": 0.000090105322987655,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": 0.4733196998689245,
+   "r": 0.473319700924238,
+   "tol": 0.000090105322987655,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -0.2719788955578854,
+   "r": -0.271978908914125,
+   "tol": 0.0011447143663159873,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": 0.8654511245906833,
+   "r": 0.865451134299986,
+   "tol": 0.0011447143663159873,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 3.1030313216387273,
+   "r": 3.1030313324784,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 0.9997203841204053,
+   "r": 0.999720383989794,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": -0.4725483228210704,
+   "r": -0.472548328841696,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": -0.4932559007110234,
+   "r": -0.493255911458476,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": 0.2135496863643418,
+   "r": 0.213549686364317,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": -0.04755707080695268,
+   "r": -0.0475568991151779,
+   "tol": 0.00013883908525428898,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.13882846232204815,
+   "r": 0.138829085254289,
+   "tol": 0.000138829085254289,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.3939057382563087,
+   "r": 0.393907667111593,
+   "tol": 0.000393907667111593,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": -0.1339544754342111,
+   "r": -0.133955325485281,
+   "tol": 0.0000910902830605896,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.09108053193394072,
+   "r": 0.0910802830605896,
+   "tol": 0.0000910802830605896,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.24285504936904476,
+   "r": 0.242854325126878,
+   "tol": 0.000242854325126878,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": 0.296736114516399,
+   "r": 0.296734949424715,
+   "tol": 0.0000901071712375699,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 0.09009532151886178,
+   "r": 0.0900971712375699,
+   "tol": 0.0000900971712375699,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 0.22299716763614616,
+   "r": 0.223002810290304,
+   "tol": 0.00022300281029030401,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": 0.9997203841204053,
+   "r": 0.999720542124697,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": -0.4725483228210704,
+   "r": -0.472533696407773,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/REML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": -0.4932559007110234,
+   "r": -0.493234609648983,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:mu[0]",
+   "qty": "mu",
+   "app": -0.049175372741515316,
+   "r": -0.0491753736124176,
+   "tol": 0.000130986340973614,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.13097634489948679,
+   "r": 0.130976340973614,
+   "tol": 0.000130976340973614,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.36915205675121543,
+   "r": 0.369152044320259,
+   "tol": 0.00036915204432025903,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -0.3058842915712058,
+   "r": -0.305884284747539,
+   "tol": 0.000130986340973614,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.20753354608817512,
+   "r": 0.207533537522704,
+   "tol": 0.000130986340973614,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": -0.9524347020097859,
+   "r": -0.952434672837748,
+   "tol": 0.001833518622416772,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 0.8540839565267553,
+   "r": 0.854083925612912,
+   "tol": 0.001833518622416772,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 0.704690199938951,
+   "r": 0.704690234805583,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:mu[1]",
+   "qty": "mu",
+   "app": -0.13505789522125244,
+   "r": -0.135057901155098,
+   "tol": 0.00008656805565097619,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.08655805889121838,
+   "r": 0.0865580556509762,
+   "tol": 0.0000865580556509762,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.22766185369844097,
+   "r": 0.227661843378245,
+   "tol": 0.000227661843378245,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": -0.30470857321973743,
+   "r": -0.304708572802825,
+   "tol": 0.00008656805565097619,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 0.034592782777232545,
+   "r": 0.0345927704926289,
+   "tol": 0.00008656805565097619,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": -0.6967117824946514,
+   "r": -0.696711763528208,
+   "tol": 0.0011365463601678363,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": 0.4265959920521465,
+   "r": 0.426595961218012,
+   "tol": 0.0011365463601678363,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 6.664238848520543,
+   "r": 6.66423947210275,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:mu[2]",
+   "qty": "mu",
+   "app": 0.3014042961156398,
+   "r": 0.301404299289015,
+   "tol": 0.0000846982792107197,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.0846882796362752,
+   "r": 0.0846882792107197,
+   "tol": 0.0000846882792107197,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.2060358436653372,
+   "r": 0.206035841287686,
+   "tol": 0.00020603584128768603,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": 0.13541831811588356,
+   "r": 0.135418322123332,
+   "tol": 0.0000846982792107197,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": 0.467390274115396,
+   "r": 0.467390276454698,
+   "tol": 0.0000846982792107197,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -0.22534394532901791,
+   "r": -0.225343936572982,
+   "tol": 0.0010590929732230763,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": 0.8281525375602975,
+   "r": 0.828152535151012,
+   "tol": 0.0010590929732230763,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 3.2645925501209705,
+   "r": 3.2645918214831,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 0.9997267509297011,
+   "r": 0.999726752592958,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": -0.48313647193353626,
+   "r": -0.483136385878407,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": -0.5034709363080042,
+   "r": -0.503470789909027,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C3/ML/metafor:logLik",
+   "qty": "logLik",
+   "app": 2.2030930065210192,
+   "r": 2.20309300652086,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": -0.049175372741515316,
+   "r": -0.0491753961539707,
+   "tol": 0.000130986445534847,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.13097634489948679,
+   "r": 0.130976445534847,
+   "tol": 0.000130976445534847,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.36915205675121543,
+   "r": 0.369152376681002,
+   "tol": 0.000369152376681002,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": -0.13505789522125244,
+   "r": -0.135057895432222,
+   "tol": 0.00008656809496856929,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.08655805889121838,
+   "r": 0.0865580949685693,
+   "tol": 0.0000865580949685693,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.22766185369844097,
+   "r": 0.227661977571671,
+   "tol": 0.000227661977571671,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": 0.3014042961156398,
+   "r": 0.301404358523974,
+   "tol": 0.00008469822005179789,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 0.0846882796362752,
+   "r": 0.0846882200517979,
+   "tol": 0.0000846882200517979,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 0.2060358436653372,
+   "r": 0.206035665792085,
+   "tol": 0.00020603566579208499,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": 0.9997267509297011,
+   "r": 0.999726742457035,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": -0.48313647193353626,
+   "r": -0.483137246734291,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": -0.5034709363080042,
+   "r": -0.503472011070686,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C3/ML/mvmeta:logLik",
+   "qty": "logLik",
+   "app": 2.2030930065210192,
+   "r": 2.20309300552191,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": -25.78581016328461,
+   "r": -25.7858124408862,
+   "tol": 0.000950050068138212,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.9500402475575606,
+   "r": 0.950040068138212,
+   "tol": 0.000950040068138212,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 4.497526548539821,
+   "r": 4.49753017963734,
+   "tol": 0.00449753017963734,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -27.647854832360945,
+   "r": -27.6478567583071,
+   "tol": 0.000950050068138212,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": -23.923765494208272,
+   "r": -23.9237681234653,
+   "tol": 0.000950050068138212,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": -35.29495950358405,
+   "r": -35.2949690537971,
+   "tol": 0.019557750136531524,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": -16.276660822985168,
+   "r": -16.2766558279753,
+   "tol": 0.019557750136531524,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 36.75841686323624,
+   "r": 36.7585083756664,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": -27.684178578897267,
+   "r": -27.6841794873352,
+   "tol": 0.0011237882524553198,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 1.1237743584711788,
+   "r": 1.12377825245532,
+   "tol": 0.0011237782524553199,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 5.647260059879118,
+   "r": 5.64728666920215,
+   "tol": 0.00564728666920215,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": -29.88673584825038,
+   "r": -29.886744388757,
+   "tol": 0.0011237882524553198,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": -25.481621309544153,
+   "r": -25.4816145859135,
+   "tol": 0.0011237882524553198,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": -39.65856818835859,
+   "r": -39.6586249502381,
+   "tol": 0.024612139337293972,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": -15.709788969435941,
+   "r": -15.7097340244324,
+   "tol": 0.024612139337293972,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 42.22326898598693,
+   "r": 42.2232657760375,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -28.63495463933059,
+   "r": -28.6349548794681,
+   "tol": 0.00103923807633407,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:se[2]",
+   "qty": "se",
+   "app": 1.0392276590448477,
+   "r": 1.03922807633407,
+   "tol": 0.00103922807633407,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 5.072300861365676,
+   "r": 5.07230634747193,
+   "tol": 0.00507230634747193,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -30.671803422796362,
+   "r": -30.6718044808057,
+   "tol": 0.00103923807633407,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": -26.59810585586482,
+   "r": -26.5981052781305,
+   "tol": 0.00103923807633407,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -39.32113303549238,
+   "r": -39.3211445408406,
+   "tol": 0.021976689625703427,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": -17.9487762431688,
+   "r": -17.9487652180956,
+   "tol": 0.021976689625703427,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 29.53309969494552,
+   "r": 29.5331530568146,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:mu[3]",
+   "qty": "mu",
+   "app": -26.991915209499343,
+   "r": -26.9919107700402,
+   "tol": 0.0013170272233380099,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:se[3]",
+   "qty": "se",
+   "app": 1.3170210587277036,
+   "r": 1.31701722333801,
+   "tol": 0.00131701722333801,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:tau[3]",
+   "qty": "tau",
+   "app": 5.8320006015379615,
+   "r": 5.83198980521687,
+   "tol": 0.005831989805216871,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:ci_lb[3]",
+   "qty": "ci_lb",
+   "app": -29.573229051486454,
+   "r": -29.5732170948016,
+   "tol": 0.0013170272233380099,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:ci_ub[3]",
+   "qty": "ci_ub",
+   "app": -24.410601367512232,
+   "r": -24.4106044452788,
+   "tol": 0.0013170272233380099,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:pi_lb[3]",
+   "qty": "pi_lb",
+   "app": -40.313647065932,
+   "r": -40.3136172791954,
+   "tol": 0.02730599336212085,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:pi_ub[3]",
+   "qty": "pi_ub",
+   "app": -13.67018335306668,
+   "r": -13.670204260885,
+   "tol": 0.02730599336212085,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:bos[3]",
+   "qty": "bos",
+   "app": 64.49644372488797,
+   "r": 64.496560971675,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 0.9054159919118255,
+   "r": 0.905416765920022,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.7819959152861465,
+   "r": 0.781997811688027,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:rho[0,3]",
+   "qty": "rho",
+   "app": 0.8719506837644707,
+   "r": 0.871953471534457,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": 0.82378830349861,
+   "r": 0.823788728303668,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:rho[1,3]",
+   "qty": "rho",
+   "app": 0.7122869642533759,
+   "r": 0.712291022095787,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:rho[2,3]",
+   "qty": "rho",
+   "app": 0.8870607193448381,
+   "r": 0.887062380867338,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": -229.70198643791764,
+   "r": -229.701986439203,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": -25.78581016328461,
+   "r": -25.7858175740254,
+   "tol": 0.0009500517056891471,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.9500402475575606,
+   "r": 0.950041705689147,
+   "tol": 0.0009500417056891471,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 4.497526548539821,
+   "r": 4.49754585006521,
+   "tol": 0.00449754585006521,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": -27.684178578897267,
+   "r": -27.6841957918509,
+   "tol": 0.00112379252390762,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 1.1237743584711788,
+   "r": 1.12378252390762,
+   "tol": 0.00112378252390762,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 5.647260059879118,
+   "r": 5.64733320990785,
+   "tol": 0.00564733320990785,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": -28.63495463933059,
+   "r": -28.6349590247911,
+   "tol": 0.00103922622348129,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 1.0392276590448477,
+   "r": 1.03921622348129,
+   "tol": 0.00103921622348129,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 5.072300861365676,
+   "r": 5.07223984803622,
+   "tol": 0.0050722398480362195,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:mu[3]",
+   "qty": "mu",
+   "app": -26.991915209499343,
+   "r": -26.9919155549841,
+   "tol": 0.0013170184608718798,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:se[3]",
+   "qty": "se",
+   "app": 1.3170210587277036,
+   "r": 1.31700846087188,
+   "tol": 0.0013170084608718799,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:tau[3]",
+   "qty": "tau",
+   "app": 5.8320006015379615,
+   "r": 5.83194142109208,
+   "tol": 0.00583194142109208,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": 0.9054159919118255,
+   "r": 0.905418130932428,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": 0.7819959152861465,
+   "r": 0.782000142405973,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:rho[0,3]",
+   "qty": "rho",
+   "app": 0.8719506837644707,
+   "r": 0.871952210338946,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": 0.82378830349861,
+   "r": 0.823796397600712,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:rho[1,3]",
+   "qty": "rho",
+   "app": 0.7122869642533759,
+   "r": 0.712296282346423,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/REML/mvmeta:rho[2,3]",
+   "qty": "rho",
+   "app": 0.8870607193448381,
+   "r": 0.88706376774861,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:mu[0]",
+   "qty": "mu",
+   "app": -25.795508778286912,
+   "r": -25.7955266313375,
+   "tol": 0.0009339185361990211,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.9339061962381633,
+   "r": 0.933908536199021,
+   "tol": 0.0009339085361990211,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 4.391496682519692,
+   "r": 4.3915074252193,
+   "tol": 0.0043915074252193,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -27.62593128785251,
+   "r": -27.6259537271421,
+   "tol": 0.0009339185361990211,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": -23.965086268721315,
+   "r": -23.9650995355329,
+   "tol": 0.0009339185361990211,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": -35.08316495388766,
+   "r": -35.083205550704,
+   "tol": 0.01910296904898337,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": -16.507852602686167,
+   "r": -16.5078477119709,
+   "tol": 0.01910296904898337,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 36.937639396105304,
+   "r": 36.9375253745756,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:mu[1]",
+   "qty": "mu",
+   "app": -27.682687910518467,
+   "r": -27.6827349599777,
+   "tol": 0.00110095076823655,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:se[1]",
+   "qty": "se",
+   "app": 1.1009386236326126,
+   "r": 1.10094076823655,
+   "tol": 0.00110094076823655,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 5.507292684991864,
+   "r": 5.50730570011635,
+   "tol": 0.005507305700116351,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": -29.840487962027485,
+   "r": -29.8405392148332,
+   "tol": 0.00110095076823655,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": -25.52488785900945,
+   "r": -25.5249307051222,
+   "tol": 0.00110095076823655,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": -39.36233296068897,
+   "r": -39.3624074257215,
+   "tol": 0.024007089130456728,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": -16.003042860347968,
+   "r": -16.0030624942339,
+   "tol": 0.024007089130456728,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 42.48970035990015,
+   "r": 42.4896726519675,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -28.640694860810235,
+   "r": -28.6406667136764,
+   "tol": 0.00102218780262673,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:se[2]",
+   "qty": "se",
+   "app": 1.0221794036935496,
+   "r": 1.02217780262673,
+   "tol": 0.00102217780262673,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 4.9710153603529,
+   "r": 4.97099590808415,
+   "tol": 0.00497099590808415,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -30.64412967778822,
+   "r": -30.6440983926211,
+   "tol": 0.00102218780262673,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": -26.63726004383225,
+   "r": -26.6372350347317,
+   "tol": 0.00102218780262673,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -39.11502468311562,
+   "r": -39.1149565456863,
+   "tol": 0.02154145041173538,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": -18.16636503850485,
+   "r": -18.1663768816664,
+   "tol": 0.02154145041173538,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 29.822061542508514,
+   "r": 29.8218886567531,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:mu[3]",
+   "qty": "mu",
+   "app": -26.981558631538405,
+   "r": -26.9815317274121,
+   "tol": 0.00128119326749231,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:se[3]",
+   "qty": "se",
+   "app": 1.2811858210048035,
+   "r": 1.28118326749231,
+   "tol": 0.00128118326749231,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:tau[3]",
+   "qty": "tau",
+   "app": 5.6378999250752715,
+   "r": 5.63780741579364,
+   "tol": 0.00563780741579364,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:ci_lb[3]",
+   "qty": "ci_lb",
+   "app": -29.4926366982112,
+   "r": -29.4926047892924,
+   "tol": 0.00128119326749231,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:ci_ub[3]",
+   "qty": "ci_ub",
+   "app": -24.47048056486561,
+   "r": -24.4704586655319,
+   "tol": 0.00128119326749231,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:pi_lb[3]",
+   "qty": "pi_lb",
+   "app": -39.86385372195454,
+   "r": -39.8636245580891,
+   "tol": 0.026404828753784304,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:pi_ub[3]",
+   "qty": "pi_ub",
+   "app": -14.099263541122268,
+   "r": -14.0994388967352,
+   "tol": 0.026404828753784304,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:bos[3]",
+   "qty": "bos",
+   "app": 64.83221653384585,
+   "r": 64.8315857187269,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 0.908067275214359,
+   "r": 0.908071341783056,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.7891910694481539,
+   "r": 0.789192402907836,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:rho[0,3]",
+   "qty": "rho",
+   "app": 0.8756323686107694,
+   "r": 0.875606806382257,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": 0.8287580665945745,
+   "r": 0.82875232041593,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:rho[1,3]",
+   "qty": "rho",
+   "app": 0.7211426381456826,
+   "r": 0.721106958898682,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:rho[2,3]",
+   "qty": "rho",
+   "app": 0.8922072102334198,
+   "r": 0.892201859254233,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C4/ML/metafor:logLik",
+   "qty": "logLik",
+   "app": -238.23488201851228,
+   "r": -238.234882031006,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": -25.795508778286912,
+   "r": -25.7953693824668,
+   "tol": 0.0009338260202784451,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.9339061962381633,
+   "r": 0.933816020278445,
+   "tol": 0.000933816020278445,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 4.391496682519692,
+   "r": 4.39069558600673,
+   "tol": 0.00439069558600673,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": -27.682687910518467,
+   "r": -27.6827168368479,
+   "tol": 0.0011008199302827198,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 1.1009386236326126,
+   "r": 1.10080993028272,
+   "tol": 0.00110080993028272,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 5.507292684991864,
+   "r": 5.50626845628006,
+   "tol": 0.0055062684562800605,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": -28.640694860810235,
+   "r": -28.6406607332642,
+   "tol": 0.00102208855934959,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 1.0221794036935496,
+   "r": 1.02207855934959,
+   "tol": 0.0010220785593495901,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 4.9710153603529,
+   "r": 4.97022611851935,
+   "tol": 0.00497022611851935,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:mu[3]",
+   "qty": "mu",
+   "app": -26.981558631538405,
+   "r": -26.9815065221079,
+   "tol": 0.0012810501762905299,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:se[3]",
+   "qty": "se",
+   "app": 1.2811858210048035,
+   "r": 1.28104017629053,
+   "tol": 0.00128104017629053,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:tau[3]",
+   "qty": "tau",
+   "app": 5.6378999250752715,
+   "r": 5.63681400787678,
+   "tol": 0.00563681400787678,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": 0.908067275214359,
+   "r": 0.908016658724526,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": 0.7891910694481539,
+   "r": 0.789129589666092,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:rho[0,3]",
+   "qty": "rho",
+   "app": 0.8756323686107694,
+   "r": 0.875607680831294,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": 0.8287580665945745,
+   "r": 0.828722723208365,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:rho[1,3]",
+   "qty": "rho",
+   "app": 0.7211426381456826,
+   "r": 0.721060753420027,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:rho[2,3]",
+   "qty": "rho",
+   "app": 0.8922072102334198,
+   "r": 0.892175603869784,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C4/ML/mvmeta:logLik",
+   "qty": "logLik",
+   "app": -238.23488201851228,
+   "r": -238.234882809274,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.3534281695294935,
+   "r": 0.353428169946361,
+   "tol": 0.000058858631075180406,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.05884863139261532,
+   "r": 0.0588486310751804,
+   "tol": 0.000058848631075180404,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.10831908999468831,
+   "r": 0.108319089133064,
+   "tol": 0.000108319089133064,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": 0.23808697146049432,
+   "r": 0.238086972499523,
+   "tol": 0.000058858631075180406,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.46876936759849275,
+   "r": 0.4687693673932,
+   "tol": 0.000058858631075180406,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": 0.011167968466156197,
+   "r": 0.0111679714058166,
+   "tol": 0.0006603426407211289,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 0.6956883705928308,
+   "r": 0.695688368486906,
+   "tol": 0.0006603426407211289,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 0.3736751087161094,
+   "r": 0.373675064497181,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": -0.3392151784111831,
+   "r": -0.339215179199715,
+   "tol": 0.0000879151359694187,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.08790513605338124,
+   "r": 0.0879051359694187,
+   "tol": 0.0000879051359694187,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.18069679653848175,
+   "r": 0.18069679630709,
+   "tol": 0.00018069679630709003,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": -0.5115060791319037,
+   "r": -0.511506079755872,
+   "tol": 0.0000879151359694187,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": -0.16692427769046247,
+   "r": -0.166924278643558,
+   "tol": 0.0000879151359694187,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": -0.89712622814553,
+   "r": -0.897126228254379,
+   "tol": 0.0010913046072328883,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": 0.21869587132316382,
+   "r": 0.218695869854948,
+   "tol": 0.0010913046072328883,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 0.17435308711056807,
+   "r": 0.174353052985343,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 0.608798684350862,
+   "r": 0.608798661600001,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": 3.6917676943703297,
+   "r": 3.69176769437032,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/REML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": 0.3534281695294935,
+   "r": 0.353428169364445,
+   "tol": 0.000058858630741022906,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/REML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.05884863139261532,
+   "r": 0.0588486307410229,
+   "tol": 0.000058848630741022904,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/REML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.10831908999468831,
+   "r": 0.108319088310775,
+   "tol": 0.000108319088310775,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/REML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": -0.3392151784111831,
+   "r": -0.339215179151732,
+   "tol": 0.0000879151383128568,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/REML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.08790513605338124,
+   "r": 0.0879051383128568,
+   "tol": 0.0000879051383128568,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/REML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.18069679653848175,
+   "r": 0.18069680177802,
+   "tol": 0.00018069680177802,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/REML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": 0.608798684350862,
+   "r": 0.608798678890655,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.34483916787559793,
+   "r": 0.344839146557769,
+   "tol": 0.000049469796558747304,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.04945984490021729,
+   "r": 0.0494597965587473,
+   "tol": 0.0000494597965587473,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.08367794593636761,
+   "r": 0.0836778138253229,
+   "tol": 0.00008367781382532289,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": 0.247899653190235,
+   "r": 0.247899726619947,
+   "tol": 0.000049469796558747304,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.44177868256096087,
+   "r": 0.441778566495592,
+   "tol": 0.000049469796558747304,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": 0.07496249251589515,
+   "r": 0.0749628552567635,
+   "tol": 0.0005141235097766799,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 0.6147158432353007,
+   "r": 0.614715437858775,
+   "tol": 0.0005141235097766799,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 1.0709178635928573,
+   "r": 1.07092018190709,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:mu[1]",
+   "qty": "mu",
+   "app": -0.3379381148295193,
+   "r": -0.337938145646877,
+   "tol": 0.00007977315600071028,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.07976315425623833,
+   "r": 0.0797631560007103,
+   "tol": 0.00007976315600071029,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.16169266545383779,
+   "r": 0.161692668021198,
+   "tol": 0.000161692668021198,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": -0.4942710244650591,
+   "r": -0.494271058701519,
+   "tol": 0.00007977315600071028,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": -0.1816052051939795,
+   "r": -0.181605232592235,
+   "tol": 0.00007977315600071028,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": -0.8385203019194132,
+   "r": -0.838520341272152,
+   "tol": 0.00097763478934835,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": 0.16264407226037458,
+   "r": 0.162644049978398,
+   "tol": 0.00097763478934835,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 0.22619913917256707,
+   "r": 0.226197516246585,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 0.6992304643318269,
+   "r": 0.699230259619274,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C5/ML/metafor:logLik",
+   "qty": "logLik",
+   "app": 5.8406568847750755,
+   "r": 5.8406568847713,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/ML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": 0.34483916787559793,
+   "r": 0.344842573681705,
+   "tol": 0.000049475121162804,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/ML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.04945984490021729,
+   "r": 0.049465121162804,
+   "tol": 0.000049465121162804,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/ML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.08367794593636761,
+   "r": 0.0836923478630497,
+   "tol": 0.0000836923478630497,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/ML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": -0.3379381148295193,
+   "r": -0.337936699171925,
+   "tol": 0.0000797787361935125,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/ML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.07976315425623833,
+   "r": 0.0797687361935125,
+   "tol": 0.00007976873619351251,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/ML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.16169266545383779,
+   "r": 0.161705799704769,
+   "tol": 0.000161705799704769,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/ML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": 0.6992304643318269,
+   "r": 0.699232779591452,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C5/ML/mvmeta:logLik",
+   "qty": "logLik",
+   "app": 5.8406568847750755,
+   "r": 5.84065683417739,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.08282472054414636,
+   "r": 0.0828247598131981,
+   "tol": 0.000305925053678068,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.30591515202622854,
+   "r": 0.305915053678068,
+   "tol": 0.000305915053678068,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.5655932132161142,
+   "r": 0.565592981917414,
+   "tol": 0.0005655929819174141,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -0.5167579597523568,
+   "r": -0.516757727724453,
+   "tol": 0.000305925053678068,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.6824074008406495,
+   "r": 0.682407247350849,
+   "tol": 0.000305925053678068,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": -1.490598132505274,
+   "r": -1.49059748093296,
+   "tol": 0.003073837394434318,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 1.6562475735935667,
+   "r": 1.65624700055936,
+   "tol": 0.003073837394434318,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 8.702423925045476,
+   "r": 8.70243225303278,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": 6.053552472841946,
+   "r": 6.05355257326626,
+   "tol": 0.000375004440695295,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.3749943519196464,
+   "r": 0.374994440695295,
+   "tol": 0.000374994440695295,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.621998743723178,
+   "r": 0.621999006809892,
+   "tol": 0.0008577004138975334,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": 5.3185770486735,
+   "r": 5.31857697510074,
+   "tol": 0.000375004440695295,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 6.7885278970103915,
+   "r": 6.78852817143178,
+   "tol": 0.000375004440695295,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": 4.336139697570616,
+   "r": 4.3361391568423,
+   "tol": 0.004431282839301798,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": 7.770965248113276,
+   "r": 7.77096598969022,
+   "tol": 0.004431282839301798,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 12.950617842983213,
+   "r": 12.9506131648655,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.7091063274671852,
+   "r": -0.709106385339254,
+   "tol": 0.00018430808007637798,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.1842980234233636,
+   "r": 0.184298080076378,
+   "tol": 0.00018429808007637799,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.16264598334436212,
+   "r": 0.162646274137791,
+   "tol": 0.0005379591062525107,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -1.070323815798897,
+   "r": -1.07032398470883,
+   "tol": 0.00018430808007637798,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": -0.3478888391354733,
+   "r": -0.347888785969675,
+   "tol": 0.00018430808007637798,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -1.340964950042824,
+   "r": -1.34096561172512,
+   "tol": 0.002950043893772038,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": -0.07724770489154642,
+   "r": -0.077247158953384,
+   "tol": 0.002950043893772038,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 14.644141477289718,
+   "r": 14.6441613238929,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": -0.7956140310519237,
+   "r": -0.795614509290361,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.9837183888293383,
+   "r": 0.983718429191425,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": -0.6737870165610594,
+   "r": -0.673787765849795,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": -22.382005226432145,
+   "r": -22.3820052264342,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": 0.08282472054414636,
+   "r": 0.0828248916060095,
+   "tol": 0.000305926384766995,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.30591515202622854,
+   "r": 0.305916384766995,
+   "tol": 0.000305916384766995,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.5655932132161142,
+   "r": 0.565596740709028,
+   "tol": 0.000565596740709028,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": 6.053552472841946,
+   "r": 6.05355256351019,
+   "tol": 0.000375004617960974,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.3749943519196464,
+   "r": 0.374994617960974,
+   "tol": 0.000374994617960974,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.621998743723178,
+   "r": 0.621999990556953,
+   "tol": 0.0008577004138975334,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": -0.7091063274671852,
+   "r": -0.70910648879732,
+   "tol": 0.00018430802384913499,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 0.1842980234233636,
+   "r": 0.184298023849135,
+   "tol": 0.000184298023849135,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 0.16264598334436212,
+   "r": 0.162645772255109,
+   "tol": 0.0005379591062525107,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": -0.7956140310519237,
+   "r": -0.79561501273694,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": 0.9837183888293383,
+   "r": 0.98371704668066,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/REML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": -0.6737870165610594,
+   "r": -0.673782695768336,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.09778229472942912,
+   "r": 0.0977823251414037,
+   "tol": 0.00025510567435913997,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.25509568127892274,
+   "r": 0.25509567435914,
+   "tol": 0.00025509567435914,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.4252808750854567,
+   "r": 0.425280860919558,
+   "tol": 0.0005028916384272063,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -0.40219605318896784,
+   "r": -0.402196009214468,
+   "tol": 0.00025510567435913997,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.5977606426478261,
+   "r": 0.597760659497276,
+   "tol": 0.00025510567435913997,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:pi_lb[0]",
+   "qty": "pi_lb",
+   "app": -1.1156926553952777,
+   "r": -1.11569258654838,
+   "tol": 0.002716168694177592,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:pi_ub[0]",
+   "qty": "pi_ub",
+   "app": 1.311257244854136,
+   "r": 1.31125723683119,
+   "tol": 0.002716168694177592,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:bos[0]",
+   "qty": "bos",
+   "app": 8.628086461747909,
+   "r": 8.62808776277472,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:mu[1]",
+   "qty": "mu",
+   "app": 6.064314925102289,
+   "r": 6.06431494040975,
+   "tol": 0.00035178299997446296,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.35177303553705086,
+   "r": 0.351772999974463,
+   "tol": 0.00035177299997446297,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.5375908834345361,
+   "r": 0.537590762540523,
+   "tol": 0.0008577004138975334,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": 5.374852444717341,
+   "r": 5.37485252972619,
+   "tol": 0.00035178299997446296,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 6.753777405487238,
+   "r": 6.75377735109331,
+   "tol": 0.00035178299997446296,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:pi_lb[1]",
+   "qty": "pi_lb",
+   "app": 4.545150620603664,
+   "r": 4.54515092116364,
+   "tol": 0.0044080613985809656,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:pi_ub[1]",
+   "qty": "pi_ub",
+   "app": 7.583479229600915,
+   "r": 7.58347895965585,
+   "tol": 0.0044080613985809656,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:bos[1]",
+   "qty": "bos",
+   "app": 12.097963099453912,
+   "r": 12.0979631830728,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.7104044710423985,
+   "r": -0.710404477591314,
+   "tol": 0.000178890715358469,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.17888072203415975,
+   "r": 0.178880715358469,
+   "tol": 0.00017888071535846902,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.13201147473011396,
+   "r": 0.13201143178678,
+   "tol": 0.0005379591062525107,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -1.061004243757872,
+   "r": -1.06100423722267,
+   "tol": 0.000178890715358469,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": -0.35980469832692497,
+   "r": -0.359804717959954,
+   "tol": 0.000178890715358469,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:pi_lb[2]",
+   "qty": "pi_lb",
+   "app": -1.281891367161811,
+   "r": -1.28189129435451,
+   "tol": 0.002944626529054129,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:pi_ub[2]",
+   "qty": "pi_ub",
+   "app": -0.13891757492298584,
+   "r": -0.138917660828122,
+   "tol": 0.002944626529054129,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:bos[2]",
+   "qty": "bos",
+   "app": 12.321512916620181,
+   "r": 12.3215092464873,
+   "tol": 0.5,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": -0.794860657601403,
+   "r": -0.79486073104238,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.9774596667235308,
+   "r": 0.97745959395483,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": -0.6488369469894812,
+   "r": -0.648836776812978,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "metafor",
+   "id": "C6/ML/metafor:logLik",
+   "qty": "logLik",
+   "app": -23.520834121759357,
+   "r": -23.5208341217595,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:mu[0]",
+   "qty": "mu",
+   "app": 0.09778229472942912,
+   "r": 0.0977822570401206,
+   "tol": 0.000255105433202367,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:se[0]",
+   "qty": "se",
+   "app": 0.25509568127892274,
+   "r": 0.255095433202367,
+   "tol": 0.000255095433202367,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:tau[0]",
+   "qty": "tau",
+   "app": 0.4252808750854567,
+   "r": 0.425280162066411,
+   "tol": 0.0005028916384272063,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:mu[1]",
+   "qty": "mu",
+   "app": 6.064314925102289,
+   "r": 6.06431487481495,
+   "tol": 0.00035178312096459104,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:se[1]",
+   "qty": "se",
+   "app": 0.35177303553705086,
+   "r": 0.351773120964591,
+   "tol": 0.00035177312096459104,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:tau[1]",
+   "qty": "tau",
+   "app": 0.5375908834345361,
+   "r": 0.537591120594874,
+   "tol": 0.0008577004138975334,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:mu[2]",
+   "qty": "mu",
+   "app": -0.7104044710423985,
+   "r": -0.710404408004018,
+   "tol": 0.000178890736120568,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:se[2]",
+   "qty": "se",
+   "app": 0.17888072203415975,
+   "r": 0.178880736120568,
+   "tol": 0.000178880736120568,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:tau[2]",
+   "qty": "tau",
+   "app": 0.13201147473011396,
+   "r": 0.132011603178024,
+   "tol": 0.0005379591062525107,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:rho[0,1]",
+   "qty": "rho",
+   "app": -0.794860657601403,
+   "r": -0.794860307498469,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:rho[0,2]",
+   "qty": "rho",
+   "app": 0.9774596667235308,
+   "r": 0.977460165137434,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:rho[1,2]",
+   "qty": "rho",
+   "app": -0.6488369469894812,
+   "r": -0.648838304639238,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "corpus",
+   "ref": "mvmeta",
+   "id": "C6/ML/mvmeta:logLik",
+   "qty": "logLik",
+   "app": -23.520834121759357,
+   "r": -23.5208341218033,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.05477039694496022,
+   "r": 0.0547703863518861,
+   "tol": 0.000135313057876235,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.1353030227906235,
+   "r": 0.135303057876235,
+   "tol": 0.000135303057876235,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.40882933315775083,
+   "r": 0.408829470117925,
+   "tol": 0.000408829470117925,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -0.2104186547240639,
+   "r": -0.210418734083673,
+   "tol": 0.000135313057876235,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.31995944861398434,
+   "r": 0.319959506787445,
+   "tol": 0.000135313057876235,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": 0.46159170690549645,
+   "r": 0.461591705742709,
+   "tol": 0.0000810805282369336,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.08107054033134688,
+   "r": 0.0810705282369336,
+   "tol": 0.0000810705282369336,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.19010193717407428,
+   "r": 0.190101876789477,
+   "tol": 0.00022066085820552454,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": 0.3026963676488547,
+   "r": 0.302696390190682,
+   "tol": 0.0000810805282369336,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 0.6204870461621381,
+   "r": 0.620487021294736,
+   "tol": 0.0000810805282369336,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.11085145649363615,
+   "r": -0.11085147979669,
+   "tol": 0.000101435161197183,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.10142520048426126,
+   "r": 0.101425161197183,
+   "tol": 0.000101425161197183,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.28229327170436286,
+   "r": 0.282293108469536,
+   "tol": 0.000282293108469536,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -0.30964119656754263,
+   "r": -0.309641142869339,
+   "tol": 0.000101435161197183,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": 0.08793828358027034,
+   "r": 0.0879381832759586,
+   "tol": 0.000101435161197183,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 1,
+   "r": 0.999999999999384,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 1,
+   "r": 0.999999999999436,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": 1,
+   "r": 0.999999999999681,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E1/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": 0.5145968531765988,
+   "r": 0.514596853161349,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.07302320179239777,
+   "r": 0.0730232658684654,
+   "tol": 0.0000947748427275448,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.09476486277874231,
+   "r": 0.0947648427275448,
+   "tol": 0.0000947648427275448,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.21479542135489588,
+   "r": 0.214795333400375,
+   "tol": 0.00022557932417741338,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": -0.11271251625381742,
+   "r": -0.112712412878125,
+   "tol": 0.0000947748427275448,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.258758919838613,
+   "r": 0.258758944615056,
+   "tol": 0.0000947748427275448,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": 0.4526259644792468,
+   "r": 0.452626119384558,
+   "tol": 0.0000892406412424263,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.08923062461325246,
+   "r": 0.0892306412424263,
+   "tol": 0.0000892306412424263,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.16176071289937724,
+   "r": 0.161760787710264,
+   "tol": 0.00025909671556706074,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": 0.27773715391925874,
+   "r": 0.277737276231989,
+   "tol": 0.0000892406412424263,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 0.6275147750392349,
+   "r": 0.627514962537128,
+   "tol": 0.0000892406412424263,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.05758101949574826,
+   "r": -0.0575810147005913,
+   "tol": 0.0000691609599376832,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.06915087352076726,
+   "r": 0.0691509599376832,
+   "tol": 0.0000691509599376832,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.06193547438298272,
+   "r": 0.0619363179166003,
+   "tol": 0.0002208147615632207,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -0.19311424109593656,
+   "r": -0.193114405674823,
+   "tol": 0.0000691609599376832,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": 0.07795220210444004,
+   "r": 0.0779523762736399,
+   "tol": 0.0000691609599376832,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 0.7845765385424749,
+   "r": 0.784574935435019,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "app": 0.7223785247971171,
+   "r": 0.722371066897139,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": 0.13801046631230632,
+   "r": 0.137997223650623,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E2/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": -2.0064367161358483,
+   "r": -2.00643671618488,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "design",
+   "id": "E3:refusal",
+   "qty": "refusal",
+   "pass": true,
+   "note": "Outcome o3 is reported by 1 study; at least 2 are needed to estimate its between-study variance and its prediction interval. Remove the outcome or add studies."
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:mu[0]",
+   "qty": "mu",
+   "app": 0.21932088223919813,
+   "r": 0.219320880943734,
+   "tol": 0.00008576760001097619,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:se[0]",
+   "qty": "se",
+   "app": 0.08575759991738857,
+   "r": 0.0857576000109762,
+   "tol": 0.00008575760001097619,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:tau[0]",
+   "qty": "tau",
+   "app": 0.0186442787177331,
+   "r": 0.0186442856553731,
+   "tol": 0.00020498634787588822,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:ci_lb[0]",
+   "qty": "ci_lb",
+   "app": 0.05123907500052144,
+   "r": 0.0512390735216285,
+   "tol": 0.00008576760001097619,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:ci_ub[0]",
+   "qty": "ci_ub",
+   "app": 0.3874026894778748,
+   "r": 0.387402688365839,
+   "tol": 0.00008576760001097619,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:mu[1]",
+   "qty": "mu",
+   "app": 0.4376061657564185,
+   "r": 0.437606166024992,
+   "tol": 0.0000669249763942317,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:se[1]",
+   "qty": "se",
+   "app": 0.06691497764705756,
+   "r": 0.0669149763942317,
+   "tol": 0.0000669149763942317,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:tau[1]",
+   "qty": "tau",
+   "app": 0.09001860503023595,
+   "r": 0.0900185952371898,
+   "tol": 0.00022220373910050446,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:ci_lb[1]",
+   "qty": "ci_lb",
+   "app": 0.30645521954188293,
+   "r": 0.30645522226595,
+   "tol": 0.0000669249763942317,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:ci_ub[1]",
+   "qty": "ci_ub",
+   "app": 0.568757111970954,
+   "r": 0.568757109784034,
+   "tol": 0.0000669249763942317,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:mu[2]",
+   "qty": "mu",
+   "app": -0.20969567417154025,
+   "r": -0.209695674160488,
+   "tol": 0.00009197100764540879,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:se[2]",
+   "qty": "se",
+   "app": 0.09196100778344503,
+   "r": 0.0919610076454088,
+   "tol": 0.0000919610076454088,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:tau[2]",
+   "qty": "tau",
+   "app": 0.04920433527006286,
+   "r": 0.0492043322757004,
+   "tol": 0.00022991755335145065,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:ci_lb[2]",
+   "qty": "ci_lb",
+   "app": -0.38993593740910004,
+   "r": -0.389935937127502,
+   "tol": 0.00009197100764540879,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:ci_ub[2]",
+   "qty": "ci_ub",
+   "app": -0.029455410933980464,
+   "r": -0.0294554111934742,
+   "tol": 0.00009197100764540879,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:rho[0,1]",
+   "qty": "rho",
+   "app": 1,
+   "r": 0.999999999999976,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:rho[0,2]",
+   "qty": "rho",
+   "pass": null,
+   "note": "not identified (protocol Section 4 rule); not scored",
+   "app_status": "not identified: no study reports both outcomes",
+   "r": 0
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:rho[1,2]",
+   "qty": "rho",
+   "app": 0.9999999999999998,
+   "r": 0.999999999999492,
+   "tol": 0.005,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "metafor",
+   "id": "E4/REML/metafor:logLik",
+   "qty": "logLik",
+   "app": 5.2548271420332,
+   "r": 5.25482714203308,
+   "tol": 0.0001,
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "design",
+   "id": "E4:rho13-not-identified",
+   "qty": "not-identified",
+   "pass": true
+  },
+  {
+   "group": "edge",
+   "ref": "design",
+   "id": "E4:Sigma-PSD",
+   "qty": "psd",
+   "pass": true,
+   "app": 9.105766407768525e-21
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0:mu[0]",
+   "qty": "mu",
+   "pass": true,
+   "app": -25.95778245112821,
+   "r": -25.9577898060854
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0:se[0]",
+   "qty": "se",
+   "pass": true,
+   "app": 0.9677277636297424,
+   "r": 0.967727915005934
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0:mu[1]",
+   "qty": "mu",
+   "pass": true,
+   "app": -27.309971144823344,
+   "r": -27.3099768098941
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0:se[1]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.2155509118896544,
+   "r": 1.21555063971013
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0:mu[2]",
+   "qty": "mu",
+   "pass": true,
+   "app": -28.5543328240299,
+   "r": -28.5543255705544
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0:se[2]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.038846204560162,
+   "r": 1.03884141406297
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0:mu[3]",
+   "qty": "mu",
+   "pass": true,
+   "app": -25.792265378512354,
+   "r": -25.7922274099994
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0:se[3]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.6491860627986445,
+   "r": 1.64916820248637
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.3:mu[0]",
+   "qty": "mu",
+   "pass": true,
+   "app": -25.963900357522032,
+   "r": -25.9638987342461
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.3:se[0]",
+   "qty": "se",
+   "pass": true,
+   "app": 0.931784263727226,
+   "r": 0.931784711519705
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.3:mu[1]",
+   "qty": "mu",
+   "pass": true,
+   "app": -27.19594974180304,
+   "r": -27.1959466438939
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.3:se[1]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.1973589918417857,
+   "r": 1.19735925311128
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.3:mu[2]",
+   "qty": "mu",
+   "pass": true,
+   "app": -28.56702955084764,
+   "r": -28.5670311768732
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.3:se[2]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.0383314321988664,
+   "r": 1.03833229802482
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.3:mu[3]",
+   "qty": "mu",
+   "pass": true,
+   "app": -25.975426070103083,
+   "r": -25.9754316667812
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.3:se[3]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.5201751882184933,
+   "r": 1.52017548922851
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.6:mu[0]",
+   "qty": "mu",
+   "pass": true,
+   "app": -25.81727002088324,
+   "r": -25.8172768636088
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.6:se[0]",
+   "qty": "se",
+   "pass": true,
+   "app": 0.9346077926015333,
+   "r": 0.934601885817766
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.6:mu[1]",
+   "qty": "mu",
+   "pass": true,
+   "app": -27.083651656564008,
+   "r": -27.0836198619005
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.6:se[1]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.178349261565758,
+   "r": 1.17834655063808
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.6:mu[2]",
+   "qty": "mu",
+   "pass": true,
+   "app": -28.705921242304377,
+   "r": -28.705920175775
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.6:se[2]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.0567706333477458,
+   "r": 1.05676690177239
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.6:mu[3]",
+   "qty": "mu",
+   "pass": true,
+   "app": -26.295981379115226,
+   "r": -26.2960017615113
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.6:se[3]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.3920820163133911,
+   "r": 1.39207422768625
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.9:mu[0]",
+   "qty": "mu",
+   "pass": true,
+   "app": -25.73918212214684,
+   "r": -25.7391808327348
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.9:se[0]",
+   "qty": "se",
+   "pass": true,
+   "app": 0.9297014834453414,
+   "r": 0.929698822467467
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.9:mu[1]",
+   "qty": "mu",
+   "pass": true,
+   "app": -27.330223203517914,
+   "r": -27.3302171105463
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.9:se[1]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.1412226963964265,
+   "r": 1.14122103149677
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.9:mu[2]",
+   "qty": "mu",
+   "pass": true,
+   "app": -28.75576801439448,
+   "r": -28.7557673364849
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.9:se[2]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.047139180218754,
+   "r": 1.0471377014322
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.9:mu[3]",
+   "qty": "mu",
+   "pass": true,
+   "app": -26.893430833962924,
+   "r": -26.8934350018654
+  },
+  {
+   "group": "sensitivity",
+   "ref": "metafor",
+   "id": "S1/rho=0.9:se[3]",
+   "qty": "se",
+   "pass": true,
+   "app": 1.3250286234993105,
+   "r": 1.3250269482732
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:mu[0]",
+   "qty": "mu",
+   "pass": true,
+   "app": 0.35814574552082257,
+   "r": 0.358126405945316
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:psi[0]",
+   "qty": "psi",
+   "pass": true,
+   "app": 0.1061274825832049,
+   "r": 0.10610623002233
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:se[0]",
+   "qty": "se",
+   "pass": false,
+   "app": 0.05810015938058821,
+   "r": 0.0594400755013307,
+   "cls": "specification ambiguity",
+   "note": "metamisc takes SEs from the inverse numerical Hessian of the REML criterion over (beta, psi, rhoT) jointly; the app reports the GLS variance (sum A_i' V_i^-1 A_i)^-1 at the estimate, as rma.mv and mvmeta do"
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:mu[1]",
+   "qty": "mu",
+   "pass": true,
+   "app": -0.34510747934472275,
+   "r": -0.345094759357487
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:psi[1]",
+   "qty": "psi",
+   "pass": true,
+   "app": 0.17730442582175326,
+   "r": 0.177304331283017
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:se[1]",
+   "qty": "se",
+   "pass": false,
+   "app": 0.08650261666156032,
+   "r": 0.0867198669452171,
+   "cls": "specification ambiguity",
+   "note": "metamisc takes SEs from the inverse numerical Hessian of the REML criterion over (beta, psi, rhoT) jointly; the app reports the GLS variance (sum A_i' V_i^-1 A_i)^-1 at the estimate, as rma.mv and mvmeta do"
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C5:rho",
+   "qty": "rho",
+   "pass": true,
+   "app": 0.4575885435385927,
+   "r": 0.457392535698395
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:mu[0]",
+   "qty": "mu",
+   "pass": true,
+   "app": -0.04109046842058506,
+   "r": -0.0411475690772023
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:psi[0]",
+   "qty": "psi",
+   "pass": true,
+   "app": 0.4058714648720451,
+   "r": 0.405828395075727
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:se[0]",
+   "qty": "se",
+   "pass": false,
+   "app": 0.23206008343389573,
+   "r": 0.243435270421121,
+   "cls": "specification ambiguity",
+   "note": "metamisc takes SEs from the inverse numerical Hessian of the REML criterion over (beta, psi, rhoT) jointly; the app reports the GLS variance (sum A_i' V_i^-1 A_i)^-1 at the estimate, as rma.mv and mvmeta do"
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:mu[1]",
+   "qty": "mu",
+   "pass": true,
+   "app": 6.135739423319968,
+   "r": 6.13587828693671
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:psi[1]",
+   "qty": "psi",
+   "pass": true,
+   "app": 0.4195763679404271,
+   "r": 0.419204617609352
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:se[1]",
+   "qty": "se",
+   "pass": false,
+   "app": 0.3376884270122593,
+   "r": 0.357671402259722,
+   "cls": "specification ambiguity",
+   "note": "metamisc takes SEs from the inverse numerical Hessian of the REML criterion over (beta, psi, rhoT) jointly; the app reports the GLS variance (sum A_i' V_i^-1 A_i)^-1 at the estimate, as rma.mv and mvmeta do"
+  },
+  {
+   "group": "riley",
+   "ref": "metamisc",
+   "id": "R1/C1:rho",
+   "qty": "rho",
+   "pass": true,
+   "app": -0.5740642492456004,
+   "r": -0.574197735121038
+  }
+ ]
+}

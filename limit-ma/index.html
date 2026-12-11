@@ -69,6 +69,7 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+<script src="../shared/ma-core.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" style="position:absolute;left:-9999px;top:-9999px;z-index:99999;padding:6px 10px;background:#000;color:#fff;border-radius:4px;text-decoration:none" onfocus="this.style.left='12px';this.style.top='12px'" onblur="this.style.left='-9999px';this.style.top='-9999px'">Skip to main content</a>
@@ -117,6 +118,7 @@
         <thead><tr><th>Method</th><th>Estimate</th><th>SE</th><th>95% CI</th></tr></thead>
         <tbody id="body"></tbody>
       </table>
+      <p id="re-pi" class="hint" aria-live="polite"></p>
       <div id="limit-diagnostics" aria-live="polite"></div>
       <h2 style="margin-top:0.6rem">Funnel + R&#252;cker regression</h2>
 
@@ -155,6 +157,21 @@
         </table>
       </div>
       <svg id="loo-plot" role="img" aria-label="Leave-one-out limit estimates and 95% confidence intervals; dashed reference line at the full limit estimate. Refusals are listed in the table." hidden></svg>
+    </section>
+    <section id="alm-adjust" class="panel" aria-labelledby="ladj-title" style="grid-column:1/-1">
+      <h2 id="ladj-title">All limitmeta adjustments and &tau;&sup2; estimators</h2>
+      <p id="ladj-note">Optional. The main table is the <code>beta0</code> adjustment with a DerSimonian&ndash;Laird &tau;&sup2;. This panel gives all three adjustments of <code>metasens::limitmeta(method.adjust = ...)</code> for the &tau;&sup2; estimator you choose. R&rsquo;s <code>metagen()</code> default is REML, so choose REML to reproduce <code>limitmeta(metagen(TE, seTE))</code> with R&rsquo;s defaults. Effects and 95% normal confidence intervals use the entered scale. The adjustments answer the same question with different estimators; a difference between them is a sensitivity result, not an error.</p>
+      <label for="ladj-tau">&tau;&sup2; estimator</label>
+      <select id="ladj-tau" aria-describedby="ladj-note"><option value="DL">DerSimonian&ndash;Laird (as the main table)</option><option value="REML" selected>REML (metagen default)</option><option value="PM">Paule&ndash;Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik&ndash;Jonkman</option></select>
+      <button id="ladj-run" type="button">Calculate all adjustments</button>
+      <button id="ladj-csv" type="button" disabled>Download adjustments CSV</button>
+      <p id="ladj-status" role="status" aria-live="polite">Not calculated.</p>
+      <div style="overflow-x:auto">
+        <table aria-label="Limit meta-analysis adjusted estimates by adjustment method">
+          <thead><tr><th scope="col">Adjustment</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI lower</th><th scope="col">95% CI upper</th><th scope="col">p-value</th></tr></thead>
+          <tbody id="ladj-body"></tbody>
+        </table>
+      </div>
     </section>
     <section id="alm-validate" aria-label="Independent R validation" style="grid-column:1/-1"></section>
     <section id="alm-plus" class="panel" aria-labelledby="plus-title" style="grid-column:1/-1">
@@ -195,7 +212,7 @@
     </section>
   </main>
   <footer>
-    R&#252;cker G, Schwarzer G, Carpenter JR, Binder H, Schumacher M. Treatment-effect estimates adjusted for small-study effects via a limit meta-analysis. Biostatistics 2011;12:122&#8211;142. Browser implementation: the full Rücker limit meta-analysis &mdash; DL &tau;&#178;, radial (Galbraith) regression of TE on the &tau;-inflated SE, limit estimate <code>&beta;<sub>r</sub> + &tau;&middot;&alpha;<sub>r</sub></code> (<code>method.adjust='beta0'</code>) with closed-form SE and the small-study/residual Q decomposition. R-parity: matches <code>metasens::limitmeta(metagen(TE=yi, seTE=sei, method.tau='DL'))</code> to 1e-9 on TE.adjust, seTE.adjust, &alpha;<sub>r</sub>, &beta;<sub>r</sub>, Q.small, Q.resid and G&#178; (pinned <code>meta 8.5-0 / metasens 1.5-3</code> oracle; see <code>limit-ma/validate/README.md</code>).
+    R&#252;cker G, Schwarzer G, Carpenter JR, Binder H, Schumacher M. Treatment-effect estimates adjusted for small-study effects via a limit meta-analysis. Biostatistics 2011;12:122&#8211;142. Browser implementation: the full Rücker limit meta-analysis &mdash; DL &tau;&#178;, radial (Galbraith) regression of TE on the &tau;-inflated SE, limit estimate <code>&beta;<sub>r</sub> + &tau;&middot;&alpha;<sub>r</sub></code> (<code>method.adjust='beta0'</code>) with closed-form SE and the small-study/residual Q decomposition. R-parity: matches <code>metasens::limitmeta(metagen(TE=yi, seTE=sei, method.tau='DL'))</code> to 1e-9 on TE.adjust, seTE.adjust, &alpha;<sub>r</sub>, &beta;<sub>r</sub>, Q.small, Q.resid and G&#178; (pinned <code>meta 8.5-0 / metasens 1.5-3</code> oracle; see <code>limit-ma/validate/README.md</code>). The <em>All limitmeta adjustments</em> panel adds <code>method.adjust = 'betalim'</code> and <code>'mulim'</code> and the DL, REML, PM, ML, HE and SJ &tau;&sup2; estimators, matched to <code>metasens 1.5-3</code> over the pinned corpus (<code>hub/shared/tests/unit/b3-limit-adjust.test.mjs</code>).
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -206,17 +223,67 @@
     'use strict';
 
     var _lastResults = null;
+    // RE 95% prediction interval, kept outside _lastResults: that object and the #body table are the frozen
+    // metasens::limitmeta contract replayed by validate/adapter.js (metasens reports no prediction interval).
+    var _lastPi = null;
     var _axisState = null;
     var _validationRun = false;
 
     function parse(text) {
       var rows = [], errors = [], first = true;
       var numeric = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+      text = String(text);
       // Keep the original default labels while reporting physical input line numbers.
-      var leading = (String(text).match(/^\s*/) || [''])[0].split('\n').length - 1;
-      String(text).split(/\r?\n/).forEach(function (l, i) {
-        if (!l.trim()) return;
-        var parts = l.split(/,/).map(function (s) { return s.trim(); });
+      var leading = (text.match(/^\s*/) || [''])[0].split('\n').length - 1;
+      var records = [], parts = [], field = '', quoted = false, inQuotes = false, closed = false;
+      var line = 1, startLine = 1, start = 0, syntax = '';
+      function endField() {
+        parts.push(quoted ? field : field.trim());
+        field = ''; quoted = false; closed = false;
+      }
+      function endRecord(end) {
+        endField();
+        if (text.slice(start, end).trim()) records.push({ parts: parts, line: startLine, reason: syntax });
+        parts = []; syntax = ''; start = end + 1; startLine = line + 1;
+      }
+      // A label is quoted only when its closing quote ends the field: "Trial A" follow-up keeps its literal quotes.
+      function quotesWholeField(open) {
+        for (var q = open + 1; q < text.length; q++) if (text[q] === '"') {
+          if (text[q + 1] === '"') { q++; continue; }
+          return /^[ \t\r]*(,|\n|$)/.test(text.slice(q + 1, q + 200));
+        }
+        return true; // unterminated: refused below
+      }
+      // Only the optional label is quoted; numeric fields retain their strict grammar.
+      // A newline inside that label is data, never another study.
+      for (var at = 0; at < text.length; at++) {
+        var c = text[at];
+        if (inQuotes) {
+          if (c === '"' && text[at + 1] === '"') { field += '"'; at++; }
+          else if (c === '"') { inQuotes = false; closed = true; }
+          else field += c;
+        } else if (c === ',') {
+          endField();
+        } else if (c === '\n') {
+          endRecord(at);
+        } else if (closed) {
+          if (c.trim()) syntax = 'unexpected text after closing label quote';
+        } else if (parts.length === 2 && c === '"' && !field.trim() && quotesWholeField(at)) {
+          field = ''; quoted = true; inQuotes = true;
+        } else {
+          field += c;
+        }
+        if (c === '\n') line++;
+      }
+      if (inQuotes) syntax = 'unterminated quoted label';
+      endRecord(text.length);
+      records.forEach(function (record) {
+        var parts = record.parts, i = record.line - 1;
+        if (record.reason) {
+          first = false;
+          errors.push('Line ' + (i + 1) + ': ' + record.reason);
+          return;
+        }
         var header = first && /^(effect|yi|te)$/i.test(parts[0]) && /^se$/i.test(parts[1]) &&
           (parts.length === 2 || (parts.length === 3 && /^label$/i.test(parts[2])));
         first = false;
@@ -371,6 +438,8 @@
 
     function refuse(message) {
       _lastResults = null;
+      _lastPi = null;
+      document.getElementById('re-pi').textContent = '';
       document.getElementById('body').innerHTML = '';
       document.getElementById('plot').innerHTML = '';
       document.getElementById('limit-error').textContent = message;
@@ -383,9 +452,12 @@
 
     function run() {
       if (window.AlmLimitLoo) window.AlmLimitLoo.invalidate(_validationRun);
+      if (window.AlmLimitAdjust && !_validationRun) window.AlmLimitAdjust.sync();
       document.getElementById('limit-error').textContent = '';
       document.getElementById('limit-range-note').textContent = '';
       document.getElementById('limit-diagnostics').textContent = '';
+      document.getElementById('re-pi').textContent = '';
+      _lastPi = null;
       var rows;
       try { rows = parse(document.getElementById('src').value); }
       catch (error) { refuse(error.message); return; }
@@ -399,6 +471,9 @@
       var lim;
       try { lim = limitMA(rows); }
       catch (error) { refuse(error.message); return; }
+      // 95% prediction interval of the DL random-effects pool: mu +/- t_{k-1} sqrt(tau2 + SE^2)
+      // (Cochrane Handbook v6.5, shared/ma-core.js); k >= 3 here. Optional: without ma-core it is null, never a refusal.
+      var rePi = window.AlmMaCore ? window.AlmMaCore.predictionInterval({ mu: re.mean, se: re.seMean, tau2: d.tau2, k: rows.length }, 0.95) : null;
 
       _lastResults = {
         k:         rows.length,
@@ -453,6 +528,10 @@
       __bodyParts.push('<tr><td><code>Random effects (DL)</code></td><td>' + fmt(re.mean) + '</td><td>' + fmt(re.seMean) + '</td><td>[' + fmt(re.mean - Z975 * re.seMean) + ', ' + fmt(re.mean + Z975 * re.seMean) + ']</td></tr>');
       __bodyParts.push('<tr style="background:var(--accent-soft); font-weight:600"><td><code>Limit (Rücker)</code></td><td>' + fmt(lim.limit) + '</td><td>' + fmt(lim.seLimit) + '</td><td>[' + fmt(lim.limit - Z975 * lim.seLimit) + ', ' + fmt(lim.limit + Z975 * lim.seLimit) + ']</td></tr>');
       body.innerHTML = __bodyParts.join('');
+      _lastPi = rePi && Number.isFinite(rePi.lo) && Number.isFinite(rePi.hi) ? { re_pi_lo: rePi.lo, re_pi_hi: rePi.hi, df: rows.length - 1 } : null;
+      document.getElementById('re-pi').textContent = _lastPi
+        ? 'Random effects (DL) 95% prediction interval: [' + fmt(_lastPi.re_pi_lo) + ', ' + fmt(_lastPi.re_pi_hi) + '] (t, ' + _lastPi.df + ' df). Not reported by metasens::limitmeta.'
+        : '';
 
       drawFunnel(rows, re, lim);
     }
@@ -680,6 +759,9 @@
         else if (!(Number(values[1]) > 0)) reason = 'SE must be greater than 0';
         if (reason) { errors.push('CSV row ' + (i + 1) + ': ' + reason); return; }
         var label = r.study || r.label || r.Study || '';
+        // Pair CSV label escaping with parse() so decoded record boundaries survive Run/restore.
+        label = String(label);
+        if (/[",\r\n]/.test(label)) label = '"' + label.replace(/"/g, '""') + '"';
         lines.push(Number(values[0]).toString() + ', ' + Number(values[1]).toString() + (label ? ', ' + label : ''));
       });
       // Refuse the whole upload before replacing input; no subset may be analysed.
@@ -698,11 +780,11 @@
 
     // Validation uses the page engine and preserves pending input separately from rendered results.
     window.__almLimitValidationSnapshot = function () {
-      return structuredClone({src:document.getElementById('src').value,result:_lastResults,axis:_axisState,
-        dom:['body','plot','limit-error','limit-range-note','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])});
+      return structuredClone({src:document.getElementById('src').value,result:_lastResults,pi:_lastPi,axis:_axisState,
+        dom:['body','plot','limit-error','limit-range-note','re-pi','limit-diagnostics'].map(id=>[id,document.getElementById(id).innerHTML])});
     };
     window.__almLimitValidationRestore = function (s) {
-      document.getElementById('src').value=s.src;_lastResults=structuredClone(s.result);_axisState=structuredClone(s.axis);
+      document.getElementById('src').value=s.src;_lastResults=structuredClone(s.result);_lastPi=structuredClone(s.pi===undefined?null:s.pi);_axisState=structuredClone(s.axis);
       s.dom.forEach(([id,html])=>{document.getElementById(id).innerHTML=html;});
       if (window.AlmLimitLoo) window.AlmLimitLoo.restore(_lastResults);
     };
@@ -734,6 +816,7 @@
 
     // Expose for results-export
     window._almLastLimit = function () { return _lastResults; };
+    window._almLastLimitPi = function () { return _lastResults ? _lastPi : null; };
 
     // Pure access to the SAME limitMA calculation used by run(), without DOM or state mutation.
     window.AlmLimitEngine = { parse: parse, fit: function (rows) {
@@ -758,11 +841,30 @@
     });
 
 
-    if (window.MaStudies && MaStudies.attachButtons) {
-      MaStudies.attachButtons({
-        btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
-        textarea: "#src", format: "est-se-label",
-        onAfterLoad: run,
+    if (window.MaStudies) {
+      // The shared textarea helpers split physical lines; this page uses CSV records.
+      function notifyBus(message, kind) {
+        if (window.Toast && typeof window.Toast.show === 'function') window.Toast.show(message, kind || 'warn');
+      }
+      document.getElementById('btn-bus-load').addEventListener('click', function () {
+        var studies = MaStudies.read();
+        if (!studies.length) { notifyBus('No shared studies yet.'); return; }
+        window.__almLimitLoad(studies.map(function (r) { return { te: r.est, se: r.se, label: r.label }; }));
+        document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      document.getElementById('btn-bus-save').addEventListener('click', function () {
+        var rows;
+        try {
+          rows = parse(document.getElementById('src').value).map(function (r) {
+            return { label: r.label, est: r.te, se: r.se };
+          });
+        } catch (error) {
+          notifyBus(error.message, 'error');
+          return;
+        }
+        if (!rows.length) { notifyBus('Nothing to save.'); return; }
+        var ok = MaStudies.write(rows);
+        notifyBus(ok ? ('Saved ' + rows.length + ' studies to shared bus.') : 'Could not save to bus.', ok ? 'warn' : 'error');
       });
     }
 
@@ -821,9 +923,12 @@
       basename: 'limit-ma-results',
       getResults: function () {
         var result = window._almLastLimit ? window._almLastLimit() : {};
-        if (!result || !window.AlmBuildInfo) return result;
-        // Keep provenance on the export copy, outside the fitted validation quantities.
-        return Object.assign({}, result, { producedBy: Object.assign({}, window.AlmBuildInfo) });
+        if (!result) return result;
+        // Keep the prediction interval and provenance on the export copy, outside the fitted validation quantities.
+        var extra = {};
+        if (_lastPi) { extra.re_pi_lo = _lastPi.re_pi_lo; extra.re_pi_hi = _lastPi.re_pi_hi; }
+        if (window.AlmBuildInfo) extra.producedBy = Object.assign({}, window.AlmBuildInfo);
+        return Object.keys(extra).length ? Object.assign({}, result, extra) : result;
       },
     });
 
@@ -940,6 +1045,7 @@
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 <script src="../shared/ma-core.js"></script>
+<script src="limit-adjust.js"></script>
 <script src="../shared/trimfill.js"></script>
 <script src="../shared/selmodel.js"></script>
 <script src="plus-opt.js"></script>

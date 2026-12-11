@@ -730,8 +730,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Sensitivity",
-    summary: "Multiverse / many-analyst meta-analysis done right: run one dataset across a 36-specification grid (3 τ² × 2 CI × 3 outlier × raw/trim-fill) and compare the anti-conservative naive IV-RE pool against a coverage-calibrated weighted-likelihood interval. Flags 'false robustness' when the naive pool's significance is an artefact of pooling re-analyses of one dataset.",
-    note: "Port of the Spec-Collapse Atlas aggregator (validated vs metafor across 473 Cochrane reviews); JS engine cross-checked to the Python to 1e-6. Never IV-RE-pool multiverse results.",
+    summary: "Multiverse / many-analyst meta-analysis done right: run one dataset across a 36-specification grid (3 τ² × 2 CI × 3 outlier × raw/trim-fill) and compare the anti-conservative naive IV-RE pool against a weighted-likelihood mixture interval. Flags 'false robustness' when the naive pool's significance is an artefact of pooling re-analyses of one dataset.",
+    note: "Port of the Spec-Collapse Atlas aggregator; validated against R metafor (31,262 of 31,262 checks on 23 datasets and 180 simulated datasets); aggregators cross-checked to the Python engine to 1e-6. Never IV-RE-pool multiverse results.",
     tags: ["multiverse", "spec-curve", "many-analyst", "robustness", "weighted-likelihood", "false-robustness"]
   },
   {
@@ -1067,9 +1067,9 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Evidence Synthesis",
-    summary: "Dose-response meta-analysis in a single distributable HTML artifact with validation and CLI support alongside it.",
-    note: "Canonical browser entry for the dose-response workspace.",
-    tags: ["dose-response", "meta-analysis", "validated"]
+    summary: "Reads and previews dose-response data. It does not fit curves: use Dose-Response MA.",
+    note: "Fitting was switched off because the model was wrong.",
+    tags: ["dose-response", "data check"]
   },
   {
     name: "TruthCert Pairwise Pro",
@@ -1467,6 +1467,102 @@ window.HTML_APPS_PROJECTS = [
     tags: ["bayesian", "conjugate", "posterior"]
   },
   {
+    name: "Bayesian three-level MA",
+    folder: "allmeta/bayesian-multilevel-ma",
+    path: "./bayesian-multilevel-ma/index.html",
+    added: "2026-12-11",
+    collection: "new",
+    mode: "file",
+    category: "Evidence Synthesis",
+    summary: "Bayesian three-level meta-analysis for dependent effect sizes (several effects per study), computed by deterministic quadrature with no Monte Carlo error.",
+    note: "Same model as metafor rma.mv(yi, vi, random = ~ 1 | study/es_id).",
+    tags: ["bayesian", "multilevel", "dependent effects"]
+  },
+  {
+    name: "Beta-binomial MA (rare events)",
+    folder: "allmeta/beta-binomial-ma",
+    path: "./beta-binomial-ma/index.html",
+    added: "2026-12-11",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Meta-analysis of rare events from 2x2 counts with the common-rho beta-binomial model (Kuss 2015), double-zero studies included, with Wald and profile-likelihood confidence intervals.",
+    note: "Fitted by maximum likelihood in the browser.",
+    tags: ["rare events", "beta-binomial", "double-zero"]
+  },
+  {
+    name: "Competing-risks MA",
+    folder: "allmeta/competing-risks-ma",
+    path: "./competing-risks-ma/index.html",
+    added: "2026-12-11",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Per-study cumulative incidence (Aalen-Johansen), cause-specific and Fine-Gray subdistribution hazard ratios, pooled by REML with a t(k-1) prediction interval.",
+    note: "Runs entirely in the browser.",
+    tags: ["competing risks", "fine-gray", "cumulative incidence"]
+  },
+  {
+    name: "Multivariate outcomes MA",
+    folder: "allmeta/multivariate-outcomes",
+    path: "./multivariate-outcomes/index.html",
+    added: "2026-12-11",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Random-effects meta-analysis of three or more correlated outcomes: REML or ML with an unstructured between-study covariance, studies reporting a subset of outcomes, and t-based prediction intervals.",
+    note: "For two outcomes see also the bivariate app.",
+    tags: ["multivariate", "correlated outcomes", "reml"]
+  },
+  {
+    name: "Recurrent-events MA",
+    folder: "allmeta/recurrent-events-ma",
+    path: "./recurrent-events-ma/index.html",
+    added: "2026-12-11",
+    collection: "new",
+    mode: "file",
+    category: "Pooling",
+    summary: "Rate ratios for repeated hospitalisations or disease episodes from events and person-time, with Poisson and overdispersion-corrected variances and a one-stage Poisson-normal GLMM.",
+    note: "Runs entirely in the browser.",
+    tags: ["recurrent events", "rate ratio", "negative binomial"]
+  },
+  {
+    name: "Refined TSA",
+    folder: "allmeta/refined-tsa",
+    path: "./refined-tsa/index.html",
+    added: "2026-12-11",
+    collection: "new",
+    mode: "file",
+    category: "Trial Sequential Analysis",
+    summary: "Trial sequential analysis with heterogeneity-adjusted required information size, binding and non-binding futility, TSA-adjusted confidence intervals and living updates.",
+    note: "Follows RTSA 0.2.2.",
+    tags: ["tsa", "required information size", "futility"]
+  },
+  {
+    name: "Synthesis author check",
+    folder: "allmeta/synthesis-preflight",
+    path: "./synthesis-preflight/index.html",
+    added: "2026-12-11",
+    collection: "new",
+    mode: "file",
+    category: "Reporting",
+    summary: "An author-side scientific verification prompt for source, statistics, protocol and code checks. Copy or download it; no data are uploaded.",
+    note: "Version 1.2.",
+    tags: ["reporting", "verification", "prompt"]
+  },
+  {
+    name: "Vibration of effects",
+    folder: "allmeta/vibration-of-effects",
+    path: "./vibration-of-effects/index.html",
+    added: "2026-12-11",
+    collection: "new",
+    mode: "file",
+    category: "Sensitivity",
+    summary: "Pool every combination of inclusion criteria and analytic choices and report how far the pooled result moves (ROR, RP, Janus effect).",
+    note: "After Patel, Burford and Ioannidis 2015 and Palpacuer et al. 2019.",
+    tags: ["sensitivity", "multiverse", "vibration of effects"]
+  },
+  {
     name: "PRISMA Screening",
     subcategory: "Reporting",
     course: "https://mahmood726-cyber.github.io/synthesis-courses/meta-sprint-course.html",
@@ -1610,8 +1706,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "new",
     mode: "file",
     category: "Publication bias",
-    summary: "Robust Bayesian model-averaging over presence/absence of effect and heterogeneity (4 models), giving inclusion Bayes factors for effect and for heterogeneity via adaptive-Simpson marginal likelihoods. Core BFs verified against R integrate(); one-click deep-link to the full RoBMA R package for the publication-bias-adjusted ensemble.",
-    tags: ["bayesian", "model-averaging", "bayes-factor", "publication-bias"]
+    summary: "Robust Bayesian model-averaging over presence/absence of effect and heterogeneity (4 models), giving inclusion Bayes factors for effect and for heterogeneity via adaptive-Simpson marginal likelihoods. Core BFs verified against R integrate(). Optional 36-model RoBMA-PSMA publication-bias ensemble (six weight functions, PET, PEESE; Bartoš et al. 2022) computed deterministically in the browser, with inclusion Bayes factors for effect, heterogeneity and publication bias; not compared against the RoBMA R package, which needs JAGS. One-click deep-link to that package.",
+    tags: ["bayesian", "model-averaging", "bayes-factor", "publication-bias", "robma-psma", "selection-model", "pet-peese"]
   },
   {
     name: "Project Workspace",

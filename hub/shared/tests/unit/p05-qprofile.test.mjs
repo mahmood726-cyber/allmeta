@@ -67,3 +67,21 @@ test('control: Q-profile remains unavailable for fewer than two studies', () => 
   assert.equal(HetCI.qProfileCI([]), null);
   assert.equal(HetCI.qProfileCI([{ est: 1, v: 1 }]), null);
 });
+
+// Q falls as tau2 rises, so when Q(0) is below the lower chi-square quantile no tau2 >= 0 is in the set
+// (metafor's confint prints "null set" for these).
+test('plant P05-R5: an empty Q-profile set is reported as empty, and a nonempty one is not', () => {
+  const set = (ests, se) => HetCI.qProfileCI(ests.map(est => ({ est, v: se * se })));
+  for (const empty of [set([0, 0, 0], 1), set([-0.1, 0, 0.1], 1), set(Array(5).fill(1e16), 3)]) {
+    assert.equal(empty.empty, true);
+    assert.deepEqual([empty.tau2Lo, empty.tau2Hi], [0, 0]);
+  }
+  assert.equal(set([-0.5, 0, 0.5], 1).empty, false); // tau2 estimate 0, nonempty set
+  for (const name of ['ordinary', 'heterogeneous']) assert.equal(HetCI.qProfileCI(studies(inputs[name])).empty, false, name);
+});
+
+test('plant P05-R5: the page and its exports say when the set is empty', () => {
+  const page = read('../../../../heterogeneity/index.html').toString();
+  assert.match(page, /qpci\.empty \? "empty confidence set; boundary limits "/);
+  assert.match(page, /if \(qp\.empty\) out\.qprofile_status = 'Empty confidence set/);
+});

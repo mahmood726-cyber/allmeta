@@ -100,10 +100,12 @@
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
   <script src="../hub/shared/plot-export.js"></script>
+  <script src="radial-re.js"></script>
   <script src="influence-extra.js"></script>
   <script src="r-script.js"></script>
   <script src="influence-options.js"></script>
   <script src="influence-residuals.js"></script>
+  <script src="estimator-panel.js"></script>
   <style data-parity>
     #par-panel { margin-top: 1rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; }
     #par-panel > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
@@ -207,6 +209,22 @@
       <p class="hint">Precision (1/SE) vs standardised effect (effect/SE). The slope of the through-origin line is the fixed-effect estimate; points outside the ±2 band are outliers. Matches <code>metafor::radial</code>.</p>
       <svg id="radial-plot" viewBox="0 0 600 300" role="img" aria-label="Radial Galbraith plot of precision vs standardised effect" aria-describedby="radial-description"></svg>
       <div id="radial-summary" class="table-wrap"></div>
+      <section id="radre-panel" aria-labelledby="radre-h">
+        <h2 id="radre-h" style="margin-top:0.6rem">Radial and Baujat plots for any model</h2>
+        <p class="hint" id="radre-note">Optional. The two plots above stay as they are (Baujat for REML, radial for the fixed-effect model with a &plusmn;2 band). This panel draws <code>metafor::radial()</code> and <code>baujat()</code> for the model you choose: x = 1/&radic;(v + &tau;&sup2;), z = y/&radic;(v + &tau;&sup2;), a line through the origin with the model estimate as slope, the band &plusmn;z for your level, the effect-size arc with metafor's tick values and the confidence-interval arc. The fixed-effect choice at 95% gives the same points as the radial plot above (band &plusmn;1.96 instead of &plusmn;2).</p>
+        <label for="radre-model">Model</label>
+        <select id="radre-model" aria-describedby="radre-note"><option value="FE">Fixed (equal) effect, FE</option><option value="REML" selected>Random effects, REML</option><option value="DL">Random effects, DerSimonian&ndash;Laird, DL</option><option value="PM">Random effects, Paule&ndash;Mandel, PM</option><option value="ML">Random effects, maximum likelihood, ML</option><option value="HE">Random effects, Hedges, HE</option><option value="SJ">Random effects, Sidik&ndash;Jonkman, SJ</option><option value="EB">Random effects, empirical Bayes, EB</option><option value="HS">Random effects, Hunter&ndash;Schmidt, HS</option></select>
+        <label for="radre-level">Level (%)</label>
+        <input type="text" id="radre-level" value="95" inputmode="decimal" autocomplete="off" size="5">
+        <button type="button" id="radre-run">Draw radial and Baujat plots for this model</button>
+        <button type="button" id="radre-csv" disabled>Download coordinates CSV</button>
+        <p id="radre-status" role="status" aria-live="polite">Not calculated.</p>
+        <p id="radre-fit"></p>
+        <svg id="radre-radial" role="img" aria-label="Radial plot for the chosen model" style="display:none; max-width:640px"></svg>
+        <div id="radre-ticks" class="table-wrap"></div>
+        <svg id="radre-baujat" role="img" aria-label="Baujat plot for the chosen model" style="display:none; max-width:640px"></svg>
+        <details><summary>R code that reproduces this panel</summary><pre id="radre-r"></pre></details>
+      </section>
 
       <div id="alm-plot-mount"></div>
       <details id="par-panel">
@@ -265,6 +283,23 @@
           </div>
         </section>
       </details>
+      <section id="infest-panel" data-alm-noautosave aria-labelledby="infest-h">
+        <h2 id="infest-h" style="margin-top:0.6rem">Influence under any &tau;&sup2; estimator</h2>
+        <p class="hint" id="infest-note">Optional. Everything above is for the REML model. This panel gives <code>metafor::influence()</code> and <code>leave1out()</code> for the estimator you choose, refitting the model without each study in turn with that estimator (z test, 95% CI). The REML choice gives the same numbers as the table above. Studies marked * meet metafor's rule: |DFFITS| &gt; 3&radic;(1/(k&minus;1)), Cook's D above the median of &chi;&sup2;(1), hat &gt; 3/k, or |DFBETAS| &gt; 1.</p>
+        <label for="infest-method">&tau;&sup2; estimator</label>
+        <select id="infest-method" aria-describedby="infest-note"><option value="EE">Equal (fixed) effect, EE</option><option value="DL">DerSimonian&ndash;Laird, DL</option><option value="HE">Hedges, HE</option><option value="HS">Hunter&ndash;Schmidt, HS</option><option value="SJ">Sidik&ndash;Jonkman, SJ</option><option value="ML">Maximum likelihood, ML</option><option value="REML" selected>REML (as the table above)</option><option value="EB">Empirical Bayes, EB</option><option value="PM">Paule&ndash;Mandel, PM</option></select>
+        <button type="button" id="infest-run">Calculate influence for this estimator</button>
+        <button type="button" id="infest-csv" disabled>Download influence CSV</button>
+        <p id="infest-status" role="status" aria-live="polite">Not calculated.</p>
+        <p id="infest-full"></p>
+        <div class="table-wrap">
+          <table id="infest-table" class="diag" aria-labelledby="infest-h">
+            <thead><tr><th scope="col">Study</th><th scope="col">rstudent</th><th scope="col">dffits</th><th scope="col">cook.d</th><th scope="col">cov.r</th><th scope="col">tau2.del</th><th scope="col">QE.del</th><th scope="col">hat</th><th scope="col">weight %</th><th scope="col">dfbetas</th><th scope="col">inf</th><th scope="col">Leave-one-out estimate</th><th scope="col">SE</th><th scope="col">95% CI</th><th scope="col">&tau;&sup2;</th><th scope="col">I&sup2; %</th></tr></thead>
+            <tbody id="infest-body"></tbody>
+          </table>
+        </div>
+        <details><summary>R code that reproduces this panel</summary><pre id="infest-r"></pre></details>
+      </section>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
@@ -450,6 +485,7 @@
         _lastStudies = rows;
         const full = pool(rows);
         Object.assign(full, X.summarize(full, rows.map(r => r.se * r.se)));
+        withPi(full);
         _lastFull = full;
         const k = rows.length;
 
@@ -540,7 +576,15 @@
       // table stay those of the full data (as in metafor, where a refit is a separate rma() call).
       function repool(keepRows) {
         const p = pool(keepRows);
-        return Object.assign({ mu: p.mu, seMu: p.seMu, tau2: p.tau2, Q: p.Q, df: p.df }, X.summarize(p, keepRows.map(r => r.se * r.se)));
+        return withPi(Object.assign({ mu: p.mu, seMu: p.seMu, tau2: p.tau2, Q: p.Q, df: p.df }, X.summarize(p, keepRows.map(r => r.se * r.se))));
+      }
+      // 95% prediction interval: mu +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane Handbook v6.5, shared/ma-core.js);
+      // null for k < 2.
+      function withPi(o) {
+        const pi = (Number.isFinite(o.mu) && Number.isFinite(o.seMu) && o.k >= 2)
+          ? window.AlmMaCore.predictionInterval({ mu: o.mu, se: o.seMu, tau2: o.tau2, k: o.k }, 0.95) : null;
+        o.piLo = pi ? pi.lo : null; o.piHi = pi ? pi.hi : null;
+        return o;
       }
       function setExcluded(indices) {
         if (!_lastDiag) return;
@@ -583,6 +627,9 @@
           ["Standard error", full.seMu, kept && kept.seMu, x => fmt(x, 4), true],
           ["95% CI lower", full.ciLo, kept && kept.ciLo, x => fmt(x, 4), true],
           ["95% CI upper", full.ciHi, kept && kept.ciHi, x => fmt(x, 4), true],
+          // t with k-1 df; "—" when not defined (k < 2)
+          ["95% PI lower (t, k−1 df)", full.piLo, kept && kept.piLo, x => fmt(x, 4), true],
+          ["95% PI upper (t, k−1 df)", full.piHi, kept && kept.piHi, x => fmt(x, 4), true],
           ["z", full.z, kept && kept.z, x => fmt(x, 3), true],
           ["p (two-sided)", full.p, kept && kept.p, fmtP, false],
           ["τ² (REML)", full.tau2, kept && kept.tau2, fmtS, true],
@@ -747,7 +794,12 @@
       window.__almRestore = function (snap) {
         const isEmpty = !snap || Object.keys(snap).length === 0;
         const ta = document.getElementById('src');
-        if (ta) ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+        if (ta) {
+          ta.value = isEmpty ? '' : (snap.data != null ? snap.data : '');
+          // Undo / Clear all / URL restore set #src programmatically (no event): tell its input listeners
+          // (estimator and parity panels) the data changed.
+          (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true })));
+        }
         run();
       };
 
@@ -840,7 +892,7 @@
       document.getElementById("btn-reset").addEventListener("click", function () {
         if (confirm("Reset all studies?")) {
           const ta = document.getElementById('src');
-          if (ta) ta.value = '';
+          if (ta) { ta.value = ''; (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true }))); }
           run();
         }
       });
@@ -873,6 +925,17 @@
     // textarea using the app's native "effect, SE, label" line format, then
     // trigger run().
     window.__almLoad = function (rows) {
+      // Native input has one study per line; decoded label newlines would become records.
+      if (rows.some(function (r) { return r.study != null && /[\r\n]/.test(r.study); })) {
+        // Clearing is intended: after a refused import the page must not show the previous analysis,
+        // which a reader would take for the imported file's result (the plant tests in
+        // hub/shared/tests/unit/p11-csv-labels.test.mjs pin k = 0). The refusal says how to repair the file.
+        window.__almRestore({}); // Clear input and stale results through the normal run lifecycle.
+        var error = document.getElementById('input-error');
+        error.textContent = 'CSV import refused: study labels cannot contain line breaks. Replace label line breaks with spaces and import again.';
+        error.hidden = false;
+        return;
+      }
       // Keep one native line per CSV data row: invalid input must reach the
       // all-or-nothing validator, which reports line numbers and clears results.
       var lines = rows.map(function (r) {
@@ -882,6 +945,8 @@
       var ta = document.getElementById('src');
       if (!ta) return;
       ta.value = lines.join('\n');
+      // A programmatic .value set fires no event: tell the input listeners (estimator panel, parity panels) the data changed.
+      (typeof Event === 'function' && ta.dispatchEvent && ta.dispatchEvent(new Event('input', { bubbles: true })));
       var btn = document.getElementById('btn-run');
       if (btn) btn.click();
     };
@@ -1091,7 +1156,7 @@
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The module's default fields, minus the index-plot options (#par-*): the saved draft stays what it was.
       AlmAutosave.install({ appKey: 'influence', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();

@@ -55,9 +55,9 @@ test('each adapter emits its specified row layout through attachHero', () => {
     // was read as vi = 0.5706 for 0.3256 (13/13 rows accepted, every variance wrong).
     bma: ['bcg', 'Aronson 1948, -0.8893, 0.3256'],
     'effect-se-label': ['bcg', '-0.8893, 0.5706, Aronson 1948'],
-    glmm: ['eltrombopag', 'TRA-100773A, 0, 38, 4, 35'],
+    glmm: ['nissen2007', '49653/011, 2, 357, 0, 176'],
     'cross-design': ['bcg', 'Aronson 1948, -0.8893, 0.3256, rct'],
-    'meta-regression': ['bcg', 'Aronson 1948, -0.8893, 0.5706, 44'],
+    'meta-regression': ['bcg', 'Aronson 1948, -0.8893113339202054, 0.5706003548929507, 44'],
     'cross-network': ['bcg', 'BCG_vs_placebo, -0.8893, 0.3256, rct'],
     sequential: ['sequential_demo', '-0.4, 0.2, 200'],
     personalised: ['subgroup_demo', 'S1, young/bm-, -0.3, 0.02'],

@@ -12,7 +12,7 @@ const draft = {
   'in-type': 'OR', 'in-smd-kind': 'd', 'in-est': '2', 'in-se': '0.3',
   'ctx-p0': '0.2', 'ctx-sd': '4', 'der-t': '', 'der-n1': '',
   'der-f': '', 'der-f-sign': '', 'der-n2': '', 'der-p': '',
-  'der-lo': '', 'der-hi': '', 'der-scale': 'log',
+  'der-lo': '', 'der-hi': '', 'der-scale': 'log', 'der-level': '95',   // B8: the CI level is part of the state
 };
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -154,12 +154,17 @@ for (const [label, values, scale] of [
   });
 }
 
+// The link also carries the E-value fields (C12); here the conversion part must be the whole snapshot.
+function conversionUrl(h) {
+  return Object.fromEntries(Object.entries(h.urlState()).filter(([key]) => !key.startsWith('ev-')));
+}
+
 test('plant P20-R5: installed Restore commits the complete snapshot to the shareable URL', () => {
   const h = harness(draft);
   assert.equal(h.urlState()['in-est'], '0.75');
   h.clickBanner('Restore');
-  assert.deepEqual(h.urlState(), h.snapshot());
-  assert.deepEqual(h.urlState(), draft);
+  assert.deepEqual(conversionUrl(h), h.snapshot());
+  assert.deepEqual(conversionUrl(h), draft);
 });
 
 test('plant P20-R5: restoring invalid SE clears intermediate results and shows validation', () => {
@@ -206,5 +211,5 @@ test('control P20-R5: no saved draft keeps initial results and manual Convert wo
   h.field('btn-convert').click();
   assert.equal(h.rows()[0].point, 2);
   assert.equal(h.rows()[0].se, 0.3);
-  assert.deepEqual(h.urlState(), h.snapshot());
+  assert.deepEqual(conversionUrl(h), h.snapshot());
 });

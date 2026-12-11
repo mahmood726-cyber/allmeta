@@ -2,6 +2,8 @@
 
 Interactive forest plot for pairwise meta-analysis. Paste study-level effect sizes and standard errors; the app pools via fixed effect and Paule-Mandel random effects (modified Hartung-Knapp CI with variance floor 1, = metafor `test="adhoc"`) and renders a publication-quality forest plot with heterogeneity statistics (I², τ², Q).
 
+An opt-in **Pooling options** panel (`pooling-options.js`) gives the pooled rows of R meta `print(metagen(...))` under any τ² estimator (REML, DL, PM, ML, HE, SJ, HS, EB), classic or Hartung-Knapp intervals (with meta's `adhoc.hakn.ci` = `se`, `ci`, `IQWiG6`) and prediction intervals (`V`, `HTS`, `HK`, `HK` ad hoc `se`), with I²/H CIs, the Q test, study weights, the R call, a CSV and an optional separately drawn forest plot; the main plot and its pooled rows are unchanged. Checked against meta 8.3 on the limit-ma corpus (`hub/shared/tests/unit/b1-forest-pooling-options.test.mjs`).
+
 ## Tests
 
 ```

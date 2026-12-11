@@ -115,27 +115,44 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
   (function () {
     "use strict";
 
+    // One row per study: label, y1, se1, y2, se2 (NA = outcome not reported). Every row must be
+    // right: a row is never dropped, and no field is guessed. Throws on the first bad row.
     function parse(text) {
-      var rows = [];
-      var lines = text.split(/\r?\n/);
+      var rows = [], first = true;
+      var lines = String(text || "").split(/\r?\n/);
+      function num(s, what, n) {
+        if (/^NA$/i.test(s)) return NaN;
+        if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s) || !isFinite(Number(s))) {
+          throw new Error("Line " + n + ": " + what + " must be a complete number or NA.");
+        }
+        return Number(s);
+      }
       for (var i = 0; i < lines.length; i++) {
-        var line = lines[i].trim();
+        var line = lines[i].trim(), n = i + 1;
         if (!line || line.startsWith("#")) continue;
-        var parts = line.split(/\s*,\s*/);
-        if (parts.length < 5) continue;
-        var label = parts[0];
-        function p(s) { var v = s.toUpperCase() === "NA" ? NaN : parseFloat(s); return isFinite(v) ? v : NaN; }
-        var y1 = p(parts[1]), se1 = p(parts[2]);
-        var y2 = p(parts[3]), se2 = p(parts[4]);
-        if (!isFinite(y1) && !isFinite(y2)) continue;
-        rows.push({
-          label: label,
-          y: [y1, y2],
-          se: [
-            isFinite(se1) && se1 > 0 ? se1 : NaN,
-            isFinite(se2) && se2 > 0 ? se2 : NaN,
-          ],
-        });
+        var parts = line.split(/\s*[,\t]\s*/);
+        // A header can only be the first row, and is one only if it has no digit-led or NA field after the label.
+        var header = first && parts.length === 5 && parts.slice(1).every(function (x) { return /^[a-z]/i.test(x) && !/^NA$/i.test(x); });
+        first = false;
+        if (header) continue;
+        if (parts.length !== 5) throw new Error("Line " + n + ": need exactly 5 fields: label, y1, se1, y2, se2 (NA for a missing outcome).");
+        var row = { label: parts[0], y: [], se: [] };
+        for (var k = 0; k < 2; k++) {
+          var y = num(parts[1 + 2 * k], "y" + (k + 1), n), se = num(parts[2 + 2 * k], "se" + (k + 1), n);
+          if (isFinite(y) !== isFinite(se)) throw new Error("Line " + n + ": give both y" + (k + 1) + " and se" + (k + 1) + ", or NA for both.");
+          if (isFinite(se) && !(se > 0 && se * se > 0 && isFinite(1 / (se * se)) && isFinite(se * se))) {
+            throw new Error("Line " + n + ": se" + (k + 1) + " must be positive and numerically representable.");
+          }
+          row.y.push(y); row.se.push(se);
+        }
+        if (!isFinite(row.y[0]) && !isFinite(row.y[1])) throw new Error("Line " + n + ": at least one outcome is needed.");
+        rows.push(row);
+      }
+      if (rows.length < 2) throw new Error("Need \u2265 2 studies with at least one outcome each.");
+      for (var o = 0; o < 2; o++) {
+        if (rows.filter(function (r) { return isFinite(r.y[o]); }).length < 2) {
+          throw new Error("Need \u2265 2 studies reporting outcome " + (o + 1) + " for a joint fit.");
+        }
       }
       return rows;
     }
@@ -154,15 +171,26 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       return V;
     }
 
+    // Nothing from an earlier fit may stay on screen, or in the export, beside input it does not belong to.
+    function refuse(message) {
+      var box = document.getElementById("bivariate-summary");
+      box.innerHTML = '<div class="card" role="alert" style="grid-column:1/-1;color:var(--bad)">' +
+        String(message).replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</div>';
+      document.querySelector("#sigma-table tbody").innerHTML = "";
+      document.querySelector("#compare-table tbody").innerHTML = "";
+      window.__almLastMultiOutcome = function () { return null; };
+    }
+
     function run() {
+      try { fitAndShow(); }
+      catch (e) { refuse(e && e.message === "singular" ? "No fit: the covariance of these data cannot be inverted. Check the standard errors and \u03c1_within." : (e && e.message || String(e))); }
+    }
+
+    function fitAndShow() {
       var rows = parse(document.getElementById("src").value);
-      var rhoW = parseFloat(document.getElementById("f-rho-within").value);
-      if (!isFinite(rhoW)) rhoW = 0;
-      if (rows.length < 2) {
-        document.getElementById("bivariate-summary").innerHTML =
-          '<div class="card" style="grid-column:1/-1;color:var(--bad)">Need ≥ 2 studies with at least one outcome each.</div>';
-        return;
-      }
+      var rhoText = String(document.getElementById("f-rho-within").value).trim();
+      var rhoW = Number(rhoText);
+      if (!rhoText || !(rhoW > -1 && rhoW < 1)) throw new Error("\u03c1_within must be a number strictly between \u22121 and 1.");
       // Build study objects with V.
       var studies = rows.map(function (r) {
         return { label: r.label, y: r.y, se: r.se, V: buildStudyV(r, rhoW) };

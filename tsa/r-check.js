@@ -2,7 +2,9 @@
  * The script is built from the page's CURRENT analysed inputs (studies in order, RIS settings) and
  * the numbers the page displays, and recomputes each of them in R, as paper 46 validates them:
  *  - RIS = (z_{1-a/2} + z_{1-b})^2 / delta^2 x D (or manual RIS x D): published closed form, base R qnorm;
- *  - pooled mu, its 95% CI and the cumulative Z: fixed-effect inverse-variance pool, metafor::rma(method = "FE");
+ *  - pooled mu, its 95% CI and the cumulative Z: fixed-effect inverse-variance pool, metafor::rma(method = "FE"),
+ *    or, with the page's random-effects option, the DerSimonian-Laird pool metafor::rma(method = "DL"), its tau^2,
+ *    the diversity D^2 = (V_DL - V_FE) / V_DL and the diversity-adjusted RIS = RIS / (1 - D^2) (Wetterslev 2009);
  *  - cumulative information = sum(1/SE^2) and its fraction of the RIS: base R;
  *  - O'Brien-Fleming boundary: Lan-DeMets O'Brien-Fleming-type alpha-spending with the page's (total,
  *    Lan-DeMets 1983) convention a(t) = 2 - 2 Phi(z_{1-a/2}/sqrt t), solved exactly at every look with
@@ -39,10 +41,12 @@
   ].join("\n");
 
   // state: { studies:[{label,est,se}], ris:{mode,delta,alpha,power,manual,D}, alpha (boundary alpha),
-  //          page:{k, ris, info, pct, z, mu, lo, hi, bnd (null if not computed), crossed (bool|null), tlo, thi} }
+  //          page:{k, ris, info, pct, z, mu, lo, hi, bnd (null if not computed), crossed (bool|null), tlo, thi,
+  //                tau2, D2 (random effects)}, model: "FE" (default) | "DL" }
   function buildScript(state) {
     var S = state.studies, R = state.ris, p = state.page;
     var hasB = typeof p.bnd === "number" && isFinite(p.bnd);
+    var model = state.model === "DL" ? "DL" : "FE";
     var L = [
       "# allmeta tsa: R check of the trial sequential analysis currently on the page",
       "# Generated " + new Date().toISOString() + " from the page's current inputs.",
@@ -60,11 +64,15 @@
       "ris_mode <- " + str(R.mode) + "; delta <- " + num(R.delta) + "; alpha <- " + num(R.alpha) + "; power <- " + num(R.power) +
         "; ris_manual <- " + num(R.manual) + "; D <- " + num(R.D),
       "alpha_b <- " + num(state.alpha) + "   # two-sided alpha of the monitoring boundary",
-      "## ---- required information size ----",
-      "ris <- if (ris_mode == \"manual\") ris_manual * D else (qnorm(1 - alpha/2) + qnorm(power))^2 / delta^2 * D",
-      "## ---- fixed-effect inverse-variance pool of all studies (the page's 'Pooled mu' and 'Cumulative Z') ----",
-      "fit <- rma(yi = est, sei = se, method = \"FE\", slab = label)",
+      "model <- " + str(model) + "   # cumulative model: FE (fixed effect) or DL (DerSimonian-Laird random effects)",
+      "## ---- pool of all studies (the page's 'Pooled mu' and 'Cumulative Z'): FE inverse variance or DL ----",
+      "fit <- rma(yi = est, sei = se, method = model, slab = label)",
       "print(fit)",
+      "fit_fe <- rma(yi = est, sei = se, method = \"FE\")",
+      "D2 <- (fit$se^2 - fit_fe$se^2) / fit$se^2   # diversity (Wetterslev 2009); 0 for FE",
+      "## ---- required information size (DL: diversity-adjusted, RIS / (1 - D^2); the manual D is not applied) ----",
+      "ris_base <- if (ris_mode == \"manual\") ris_manual else (qnorm(1 - alpha/2) + qnorm(power))^2 / delta^2",
+      "ris <- if (model == \"DL\") ris_base / (1 - D2) else ris_base * D",
       "info <- cumsum(1 / se^2); tt <- info / ris; K <- length(tt)",
       "## ---- Lan-DeMets O'Brien-Fleming-type boundary, total spending, exact at every look ----",
       "## per-side cumulative spend a(t)/2 = upper tail of N(0,1) at z_{1-a/2}/sqrt(t) (computed as an upper tail, so a",
@@ -100,10 +108,14 @@
       "chk(\"current information\", info[K], page$info, 1)",
       "chk(\"information (% of RIS)\", 100 * info[K] / ris, page$pct, 1)",
       "chk(\"cumulative Z\", fit$zval, page$z, 2)",
-      "chk(\"pooled mu (FE)\", as.numeric(fit$b), page$mu, 3)",
+      "chk(paste0(\"pooled mu (\", model, \")\"), as.numeric(fit$b), page$mu, 3)",
       "chk(\"95% CI lower\", fit$ci.lb, page$lo, 3)",
       "chk(\"95% CI upper\", fit$ci.ub, page$hi, 3)"
     ];
+    if (model === "DL") L.push(
+      "chk(\"tau^2 (DL)\", fit$tau2, " + num(p.tau2) + ", 4)",
+      "chk(\"diversity D^2 (%)\", 100 * D2, " + num(100 * p.D2) + ", 1)"
+    );
     if (hasB) L.push(
       "page_b <- list(bnd = " + num(p.bnd) + ", crossed = " + (p.crossed ? "TRUE" : "FALSE") + ", tlo = " + num(p.tlo) + ", thi = " + num(p.thi) + ")",
       "chk(\"OF boundary (now)\", bnd, page_b$bnd, 2)",
@@ -132,7 +144,7 @@
     var bs = "padding:.45rem .85rem;border:1px solid var(--border-strong);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer;font:inherit;font-size:.85rem";
     host.innerHTML = '<h2 style="margin-top:1rem">Check in R</h2>' +
       '<div style="display:flex;gap:.5rem;flex-wrap:wrap">' +
-      '<button type="button" id="rcheck-dl" style="' + bs + '" title="Download an R script that recomputes RIS, the fixed-effect pool, the cumulative Z and the exact O\'Brien-Fleming boundary (metafor + mvtnorm) and compares every displayed number">Download R script</button>' +
+      '<button type="button" id="rcheck-dl" style="' + bs + '" title="Download an R script that recomputes RIS, the fixed-effect (or DerSimonian-Laird) pool, the cumulative Z and the exact O\'Brien-Fleming boundary (metafor + mvtnorm) and compares every displayed number">Download R script</button>' +
       '<button type="button" id="rcheck-webr" style="' + bs + '" title="Run the same R script in this page (WebR; the first run loads R, a few minutes)">Verify in R here (WebR)</button></div>' +
       '<div id="rcheck-status" class="hint" role="status" style="margin-top:.4rem;font-size:.8rem;color:var(--muted)"></div>' +
       '<pre id="rcheck-out" style="white-space:pre-wrap;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;max-height:28rem;overflow:auto;display:none"></pre>';

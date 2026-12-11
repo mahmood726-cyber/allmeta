@@ -174,11 +174,12 @@
     }
     if ((entered("der-lo") || entered("der-hi") || entered("der-p")) && typeof window.deriveSE === "function") {
       try {
+        var lvEl = el("der-level"), level = !lvEl || String(lvEl.value).trim() === "" ? 95 : Number(lvEl.value);
         var se = window.deriveSE({ lo: parseFloat(el("der-lo").value), hi: parseFloat(el("der-hi").value), scale: el("der-scale").value,
-          p: parseFloat(el("der-p").value), type: a.type, est: a.est });
+          p: parseFloat(el("der-p").value), type: a.type, est: a.est, level: level });
         if (se === a.se) {
           var ci = Number.isFinite(parseFloat(el("der-lo").value)) || Number.isFinite(parseFloat(el("der-hi").value));
-          return ci ? { kind: "ci", lo: parseFloat(el("der-lo").value), hi: parseFloat(el("der-hi").value), ratio: ["OR", "RR", "HR", "IRR"].indexOf(a.type) >= 0 }
+          return ci ? { kind: "ci", lo: parseFloat(el("der-lo").value), hi: parseFloat(el("der-hi").value), level: level, ratio: ["OR", "RR", "HR", "IRR"].indexOf(a.type) >= 0 }
             : { kind: "p", p: parseFloat(el("der-p").value), ratio: ["OR", "RR", "HR", "IRR"].indexOf(a.type) >= 0 };
         }
       } catch (_) { /* not derived from these fields */ }
@@ -202,7 +203,7 @@
     var rows = (window.__almResultRows || []).slice();
     var ev = evState();
     var esp = window.__espResult || null;
-    if ((!a || !rows.length) && !ev && !esp && !(window.ParityB3 && window.ParityB3.result)) throw new Error("The page shows no converted value or E-value for these inputs, so there is nothing to check in R.");
+    if ((!a || !rows.length) && !ev && !esp && !(window.ParityB3 && window.ParityB3.result) && !(window.AlmPrePost && window.AlmPrePost.result)) throw new Error("The page shows no converted value or E-value for these inputs, so there is nothing to check in R.");
     var prov = a && rows.length ? provenance(a) : null;
     var build = window.AlmBuildInfo ? (window.AlmBuildInfo.version + " " + (window.AlmBuildInfo.shortSha || "")) : "unknown";
     var L = [];
@@ -249,7 +250,11 @@
           L.push("  check(\"" + prov.kind + " statistic: SE of g (escalc vtype LS)\", sqrt(as.numeric(e$vi)), inp$se)");
         } else if (prov.kind === "ci") {
           L.push("  ci <- c(lo = " + rnum(prov.lo) + ", hi = " + rnum(prov.hi) + ")" + (prov.ratio ? "   # on the ratio scale" : ""));
-          L.push("  check(\"SE derived from the 95% CI\", " + (prov.ratio ? "(log(ci[[\"hi\"]]) - log(ci[[\"lo\"]])) / (2 * z)" : "(ci[[\"hi\"]] - ci[[\"lo\"]]) / (2 * z)") + ", inp$se)");
+          if (prov.level === 95) L.push("  check(\"SE derived from the 95% CI\", " + (prov.ratio ? "(log(ci[[\"hi\"]]) - log(ci[[\"lo\"]])) / (2 * z)" : "(ci[[\"hi\"]] - ci[[\"lo\"]]) / (2 * z)") + ", inp$se)");
+          else {   // B8: a CI of another level, checked with metafor::conv.wald(level = ...)
+            L.push("  cw <- suppressWarnings(metafor::conv.wald(out = inp$est, ci.lb = ci[[\"lo\"]], ci.ub = ci[[\"hi\"]], level = " + rnum(prov.level) + (prov.ratio ? ", transf = log" : "") + ", check = FALSE))");
+            L.push("  check(\"SE derived from the " + String(prov.level) + "% CI (metafor::conv.wald)\", sqrt(cw$vi), inp$se)");
+          }
         } else if (prov.kind === "p") {
           L.push("  p <- " + rnum(prov.p) + "   # two-sided Wald p-value");
           L.push("  check(\"SE derived from the Wald p-value\", " + (prov.ratio ? "abs(log(inp$est))" : "abs(inp$est)") + " / qnorm(p / 2, lower.tail = FALSE), inp$se)");
@@ -318,6 +323,7 @@
       L.push("}");
     }
     if (window.ParityB3 && window.ParityB3.result) L.push(window.ParityB3.rScript(window.ParityB3.result));
+    if (window.AlmPrePost && window.AlmPrePost.result) L.push(window.AlmPrePost.rScript(window.AlmPrePost.result));
     L.push("finish()");
     return L.join("\n") + "\n";
   }
@@ -365,7 +371,7 @@
   function snapshot() {
     return [typeof window.__escAnalysed === "function" ? window.__escAnalysed() : null, window.__almResultRows,
       typeof window.__almLastEValue === "function" ? window.__almLastEValue() : null, window.__espResult || null,
-      window.ParityB3 ? window.ParityB3.result : null];
+      window.ParityB3 ? window.ParityB3.result : null, window.AlmPrePost ? window.AlmPrePost.result : null];
   }
   function sameSnapshot(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
   var STALE = "R result discarded: the analysis on the page changed while R was running, so the verdict R returned (for the earlier analysis) is not shown. Press Verify in R again.";

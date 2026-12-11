@@ -237,6 +237,33 @@ StudyE, 4, 600, 10, 600</textarea>
         <button type="button" id="btn-truthcert-key" title="Set or generate the TruthCert signing key (shared across all allmeta apps)." style="border:1px solid var(--border);border-radius:6px;padding:0.45rem 0.85rem;cursor:pointer;background:transparent;color:inherit">&#128273; Key</button>
       </div>
     </section>
+    <section id="mh-random" class="panel" aria-labelledby="mhre-title" style="grid-column:1/-1">
+      <h2 id="mhre-title">Random-effects model (meta::metabin)</h2>
+      <p class="note" id="mhre-note">Optional, and separate from the common-effect results above, which are unchanged. This gives the random-effects lines of <code>meta::metabin(..., method = "MH")</code> with meta 8.3's defaults: each table's estimate gets 0.5 added to every cell only if the table has a zero cell; tables with no events in either group are left out for OR and RR (and, for OR, tables with events in every participant of both groups); every table is kept for RD. The tables are then pooled by inverse variance with the &tau;&sup2; estimator you choose (REML is meta's default; DL centres Q on meta's Mantel-Haenszel estimate, as meta's default <code>Q.Cochrane = TRUE</code> does). I&sup2; and H come from Q. The prediction interval uses t with k&minus;1 df and the classic standard error (<code>method.predict = "V"</code>). The Hartung-Knapp interval uses t with k&minus;1 df and no ad hoc correction.</p>
+      <div class="actions" style="flex-wrap:wrap;gap:0.6rem;align-items:flex-end">
+        <label for="mhre-sm">Random-effects summary measure
+          <select id="mhre-sm" aria-describedby="mhre-note"><option value="OR" selected>Odds ratio (OR)</option><option value="RR">Risk ratio (RR)</option><option value="RD">Risk difference (RD)</option></select></label>
+        <label for="mhre-tau">&tau;&sup2; estimator
+          <select id="mhre-tau"><option value="REML" selected>REML (meta default)</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik-Jonkman</option><option value="HS">Hunter-Schmidt</option><option value="EB">Empirical Bayes</option></select></label>
+        <label for="mhre-ci">Confidence interval
+          <select id="mhre-ci"><option value="classic" selected>Classic (z)</option><option value="HK">Hartung-Knapp (t, k&minus;1 df)</option></select></label>
+        <button type="button" id="mhre-run" class="secondary">Fit random-effects model</button>
+        <button type="button" id="mhre-csv" class="secondary" disabled>Download random-effects results (CSV)</button>
+      </div>
+      <p id="mhre-status" role="status" aria-live="polite" class="note">Not calculated.</p>
+      <div class="table-wrap">
+      <table id="mhre-table">
+        <caption>Random-effects model; OR and RR are shown on the ratio scale</caption>
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th><th scope="col">Detail</th></tr></thead>
+        <tbody id="mhre-body"></tbody>
+      </table>
+      </div>
+      <p class="note" id="mhre-excl"></p>
+      <div id="mhre-r" hidden>
+        <p class="note">Reproduce in R:</p>
+        <pre style="white-space:pre-wrap;font-size:0.78rem;overflow-x:auto"><code id="mhre-rcall"></code></pre>
+      </div>
+    </section>
     <section id="alm-validate" class="panel" style="grid-column:1/-1"></section>
   </main>
   <footer>
@@ -266,23 +293,26 @@ StudyE, 4, 600, 10, 600</textarea>
     // dropped. One invalid line stops the whole analysis (no partial pooling).
     function splitFields(line) {
       var delim = line.indexOf('\t') >= 0 ? '\t' : (line.indexOf(',') >= 0 ? ',' : (line.indexOf(';') >= 0 ? ';' : ','));
-      var out = [], cur = '', q = false, quoted = false;
+      var out = [], cur = '', q = false, quoted = false, firstQuoted = false, fieldQuoted = false;
       for (var i = 0; i < line.length; i++) {
         var ch = line.charAt(i);
         if (q) {
           if (ch === '"') { if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; }
           else cur += ch;
-        } else if (ch === '"' && !cur.trim()) { q = true; quoted = true; cur = ''; }
-        else if (ch === delim) { out.push(cur.trim()); cur = ''; }
+        } else if (ch === '"' && !cur.trim()) { q = true; quoted = true; fieldQuoted = true; if (!out.length) firstQuoted = true; cur = ''; }
+        else if (ch === delim) { out.push(cur.trim()); cur = ''; fieldQuoted = false; }
         else cur += ch;
       }
       if (q) return { error: 'has an opening double quote with no closing quote' };
       out.push(cur.trim());
-      return { fields: out, quoted: quoted };
+      return { fields: out, quoted: quoted, firstQuoted: firstQuoted, lastQuoted: fieldQuoted };
     }
     var COUNT_RE = /^\d+$/;
     function isCount(s) { return COUNT_RE.test(s); }
     function looksNumeric(s) { return s !== '' && Number.isFinite(Number(s)); }
+    // A trailing label that can only be a label: it has a letter, holds no "#" error code (#N/A), and is not a number in
+    // any spelling (1e3, 0x10, Infinity) or a missing-value word.
+    function isTextLabel(s) { return /\p{L}/u.test(s) && !/^#/.test(s) && !looksNumeric(s) && !/^[-+]?inf(inity)?$/i.test(s) && !/^(na|n\/a|n\.a\.?|nr|n\.r\.?|nan|nil|null|none|missing|unknown|not reported|not available)$/i.test(s); }
     function isHeader(fields) {
       var f = fields.map(function (s) { return s.toLowerCase(); });
       if (f.length === 5 && f[0] === 'study') f = f.slice(1);
@@ -291,7 +321,7 @@ StudyE, 4, 600, 10, 600</textarea>
     }
     function parseInput(text) {
       var lines = String(text).replace(/\r\n?/g, '\n').split('\n');
-      var rows = [], errors = [], notes = [], seenData = false;
+      var rows = [], errors = [], notes = [], seenData = false, columnOrder = '';
       for (var i = 0; i < lines.length; i++) {
         var raw = lines[i], lineNo = i + 1;
         if (!raw.trim()) continue;
@@ -300,12 +330,29 @@ StudyE, 4, 600, 10, 600</textarea>
         var f = sp.fields;
         // Only an explicit supported header on the first nonblank line is ignored and reported.
         if (!seenData && isHeader(f)) {
+          // An explicit header fixes the column order for every data row (B8, ports #396).
+          if (f.length === 5) columnOrder = f[0].toLowerCase() === 'e1' ? 'legacy' : 'canonical';
+          // A four-count header puts the counts first: a numeric first field followed by
+          // an empty fifth field is e1 (an all-numeric 5-field row stays label-first).
+          else columnOrder = 'counts';
           seenData = true; notes.push('Line ' + lineNo + ' looks like a header row and was ignored.'); continue;
         }
         seenData = true;
         var label, counts;
-        if (f.length === 5 && !(looksNumeric(f[0]) && !looksNumeric(f[4]))) { label = f[0]; counts = f.slice(1, 5); }
-        else if ((f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
+        // Headers resolve ambiguity. Without one, a numeric first field and a named
+        // fifth field remain legacy; a quoted first field with an empty fifth field
+        // remains canonical so that a missing n2 is refused rather than shifted.
+        // A four-count header (e1,n1,e2,n2) declares counts first: a 5-field row starting with a number is read
+        // so, the fifth field being a trailing label (a row starting with text is a label-first row) ("1,10,20,100,200" was read label-first, MH OR 2.2 instead of 0.31; Codex second
+        // opinion on #766). Without a header a row is read counts-first (legacy) only when its fifth field is a real
+        // text label: a missing-value word or a number-like field ("NA", "1,000") is a bad n2, so '"1",10,20,100,NA'
+        // is refused instead of being shifted into counts 1,10,20,100 with label "NA". A fifth field that is quoted while
+        // the first is not ('1,10,2,20,"None"') is a label whatever it says, as on main (Codex on #832).
+        if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0])))) { counts = f.slice(0, 4); label = f[4]; }
+        else if (f.length === 5 && (columnOrder === 'canonical' || !(looksNumeric(f[0]) && (isTextLabel(f[4]) || (sp.lastQuoted && !sp.firstQuoted && f[4] !== '' && !looksNumeric(f[4])) || (f[4] === '' && !sp.firstQuoted))))) { label = f[0]; counts = f.slice(1, 5); }
+        // A header with a study column needs all five fields: a 4-field row is short a
+        // label or a count and is never read counts-first (Codex/agy review of #766).
+        else if (columnOrder !== 'canonical' && (f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
         else {
           errors.push({ line: lineNo, text: raw, message: 'expected 5 values (study, e1, n1, e2, n2) but found ' + f.length + '.' });
           continue;
@@ -401,7 +448,7 @@ StudyE, 4, 600, 10, 600</textarea>
         var n1 = r.n1, n2 = r.n2, n = n1 + n2;
         num += a * n2 / n - c * n1 / n;
         denom += n1 * n2 / n;
-        // Greenland-Robins variance used by metafor::rma.mh(measure="RD").
+        // Sato-Greenland-Robins (1989) variance used by metafor::rma.mh(measure="RD").
         va += c * Math.pow(n1 / n, 2) - a * Math.pow(n2 / n, 2)
           + (n1 / n) * (n2 / n) * (n2 - n1) / 2;
         vb += (a * (n2 - c) / n + c * (n1 - a) / n) / 2;
@@ -637,6 +684,44 @@ StudyE, 4, 600, 10, 600</textarea>
 
     // ---- axis state (overrideable by axis-controls) ----
     var _axisState = {};
+    var _axisMeasure; // set at module init, before the axis widget is mounted
+    var _syncingAxis = false;
+
+    function syncAxisMeasure(measure) {
+      if (_axisMeasure === undefined) { _axisMeasure = measure; return; }
+      if (_axisMeasure === measure) return;
+      _axisMeasure = measure;
+      // Update the existing inputs so autosave keeps valid element references.
+      // Their change handlers also reset the shared widget's internal state.
+      _syncingAxis = true;
+      try {
+        document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
+          if (input.dataset.edge === 'log') { input.checked = measure !== 'RD'; input.disabled = measure === 'RD'; }
+          else input.value = '';
+          input.dispatchEvent(new Event('change'));
+        });
+      } finally {
+        _syncingAxis = false;
+      }
+      _axisState = {};
+    }
+
+    // The corpus replay switches measures, which resets these controls: it saves them first and puts them back.
+    function axisInputs() { return Array.prototype.slice.call(document.getElementById('alm-axis-mount').querySelectorAll('input')); }
+    function saveAxis() {
+      return { measure: _axisMeasure, state: _axisState, inputs: axisInputs().map(function (e) { return [e.value, e.checked, !!e.disabled]; }) };
+    }
+    function restoreAxis(saved) {
+      _syncingAxis = true;
+      try {
+        axisInputs().forEach(function (e, i) {
+          if (!saved.inputs[i]) return;
+          e.value = saved.inputs[i][0]; e.checked = saved.inputs[i][1]; e.disabled = saved.inputs[i][2];
+          e.dispatchEvent(new Event('change'));
+        });
+      } finally { _syncingAxis = false; }
+      _axisMeasure = saved.measure; _axisState = saved.state;
+    }
 
     // ---- results storage for export ----
     var _lastResults = null;
@@ -701,6 +786,7 @@ StudyE, 4, 600, 10, 600</textarea>
     function run() {
       var parsed = parseInput(document.getElementById('src').value);
       var measure = document.getElementById('measure').value;
+      syncAxisMeasure(measure);
       showInputErrors(parsed);
       if (parsed.errors.length) {
         clearOutputs();
@@ -930,7 +1016,9 @@ StudyE, 4, 600, 10, 600</textarea>
       // Respect axis-controls override
       var logScale = measure !== 'RD';
       var xLog = _axisState && _axisState.xLog;
-      if (xLog !== undefined) logScale = xLog;
+      // A risk difference can be zero or negative, so it has no log scale: an RD
+      // log override would put the no-effect line (0) at -Infinity (D1).
+      if (xLog !== undefined && measure !== 'RD') logScale = xLog;
 
       var plottable = function (v) { return Number.isFinite(v) && (!logScale || v > 0); };
       var mapFn = function (v) { return logScale ? Math.log(v) : v; };
@@ -951,7 +1039,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
       var pad = (hi - lo) * 0.1 || 0.3;
       var X = function (v) { return padL + (mapFn(v) - (lo - pad)) / ((hi + pad) - (lo - pad)) * plotW; };
-      var nullV = logScale ? 1 : 0;
+      var nullV = measure === 'RD' ? 0 : 1;
       var axisY = H - AXIS_H + 4;
       parts.push('<line x1="' + X(nullV) + '" y1="10" x2="' + X(nullV) + '" y2="' + axisY + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
       // x-axis: ticks at round values inside the plotted range, labelled on the data scale.
@@ -1191,16 +1279,38 @@ StudyE, 4, 600, 10, 600</textarea>
     }
 
     // ---- load CSV rows into textarea ----
+    // The textarea parser treats each physical line as a separate study.
+    // Reject unsupported labels before changing input, the undo history or any
+    // analysis (B8, ports #328). Returns true when the rows were refused.
+    function refuseImport(rows) {
+      for (var i = 0; i < rows.length; i++) {
+        if (/[\r\n]/.test(rows[i].study || '')) {
+          var box = document.getElementById('input-errors');
+          box.textContent = 'CSV not loaded: the study label in data record ' + (i + 1) +
+            ' contains a line break. Put each study label on a single line and import again. Existing input and results are unchanged.';
+          box.hidden = false;
+          return true;
+        }
+      }
+      return false;
+    }
+    // Write the import with a header and every label quoted, so the textarea parser reads
+    // label-first whatever the label looks like ("7", "Smith, J") and a missing count stays
+    // missing (refused) instead of shifting the others (Codex/agy review round 3 of #766).
+    function csvCell(v) { return v === null || v === undefined ? '' : String(v); }
     window.__almLoad = function (rows) {
+      if (refuseImport(rows)) return;
       var lines = rows.map(function (r) {
-        return [r.study || '', r.e1, r.n1, r.e2, r.n2].join(', ');
+        return ['"' + String(r.study || '').replace(/"/g, '""') + '"', csvCell(r.e1), csvCell(r.n1), csvCell(r.e2), csvCell(r.n2)].join(',');
       });
-      document.getElementById('src').value = lines.join('\n');
+      document.getElementById('src').value = 'study,e1,n1,e2,n2\n' + lines.join('\n');
+      // A programmatic .value set fires no event: tell the input listeners (random-effects panel) the data changed.
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }};
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }, saveAxis: saveAxis, restoreAxis: restoreAxis};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
@@ -1237,6 +1347,39 @@ StudyE, 4, 600, 10, 600</textarea>
         { name: 'n2',    required: true,  type: 'int',    example: '500' },
       ],
       onParse: function (result) {
+        // A refused upload (e.g. duplicate or ambiguous count headers) arrives with no
+        // rows and the reason already shown by the shared widget. Keep the current input,
+        // results and undo snapshot instead of loading an empty dataset (B8, ports #327).
+        // Handled here so the shared csv-upload.js behaviour for other apps is unchanged.
+        if (!(result.rows || []).length && (result.warnings || []).length) return;
+        // Headers that differ only in letter case or surrounding spaces ("e1" and "E1") name the same column:
+        // the shared widget maps the exact one and passes the other through, so one column was dropped
+        // silently (Codex second opinion on #766). Refuse, keeping the current input and results.
+        var seenHead = {}, dupHead = null;
+        (result.headers || []).forEach(function (h) {
+          var k = String(h).trim().toLowerCase();
+          if (['study', 'e1', 'n1', 'e2', 'n2'].indexOf(k) >= 0) { if (seenHead[k] && !dupHead) dupHead = k; seenHead[k] = true; }
+        });
+        if (dupHead) {
+          var hbox = document.getElementById('input-errors');
+          hbox.textContent = 'CSV not loaded: more than one column is headed "' + dupHead + '" (letter case and spaces are ignored). ' +
+            'Keep one such column and import again. Existing input and results are unchanged.';
+          hbox.hidden = false;
+          return;
+        }
+        // Any row the shared widget had to warn about (a missing or non-integer count) refuses
+        // the whole upload: loading the other rows, or this one, would pool a partial or shifted
+        // dataset (Codex/agy review round 3 of #766). Header-mapping notes do not refuse.
+        var rowWarnings = (result.warnings || []).filter(function (w) { return /^row \d+/i.test(String(w)); });
+        if (rowWarnings.length) {
+          var box = document.getElementById('input-errors');
+          box.textContent = 'CSV not loaded: ' + rowWarnings.slice(0, 5).join('; ') +
+            (rowWarnings.length > 5 ? '; and ' + (rowWarnings.length - 5) + ' more' : '') +
+            '. Correct those rows and import again. Existing input and results are unchanged.';
+          box.hidden = false;
+          return;
+        }
+        if (refuseImport(result.rows || [])) return;
         window.alm.resetUndo.snapshot();
         window.__almLoad(result.rows);
       },
@@ -1262,20 +1405,49 @@ StudyE, 4, 600, 10, 600</textarea>
       },
     });
 
+    _axisMeasure = document.getElementById('measure').value;
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis', range: [null, null], log: false },
+        { key: 'x', label: 'X axis', range: [null, null], log: _axisMeasure !== 'RD' },
       ],
       onChange: function (state) {
         _axisState = state;
-        run();
+        // RD has no log scale: the box must not stay checked while the plot is linear (Codex second opinion on
+        // #772; e.g. an autosaved or scripted check under RD). It is unchecked and disabled.
+        if (!_syncingAxis && document.getElementById('measure').value === 'RD' && state && state.xLog) { enforceRdLogBox(); return; }
+        if (!_syncingAxis) run();
       },
     });
+    function enforceRdLogBox() {
+      var rd = document.getElementById('measure').value === 'RD';
+      // No axis controls mounted (shared widget not loaded, or a DOM-less harness): nothing to disable.
+      var mount = document.getElementById('alm-axis-mount');
+      if (!mount || typeof mount.querySelectorAll !== 'function') return;
+      Array.prototype.forEach.call(mount.querySelectorAll('input'), function (input) {
+        if (input.dataset.edge !== 'log') return;
+        input.disabled = rd;
+        if (rd && input.checked) { input.checked = false; input.dispatchEvent(new Event('change')); }
+      });
+    }
+    enforceRdLogBox();
 
     window.alm.resultsExport({
       target: '#alm-export-mount',
       basename: 'mhpeto-results',
+      // Describe the completed analysis, even if the selector has since changed.
+      get description() {
+        var measure = _lastResults ? _lastResults.measure : 'OR';
+        return 'Fixed-effect Mantel-Haenszel pooling of the ' + MEASURE_NAME[measure] +
+          (measure === 'OR' ? ', with Peto one-step odds ratio pooling.' : '.');
+      },
+      methods: function () {
+        var measure = _lastResults ? _lastResults.measure : 'OR';
+        if (measure === 'RD') return 'The pooled Mantel-Haenszel risk difference uses Sato-Greenland-Robins (1989) variance and no continuity correction.';
+        if (measure === 'RR') return 'The pooled Mantel-Haenszel risk ratio uses the log-scale MH variance and no continuity correction.';
+        return 'MH OR uses Robins-Breslow-Greenland variance. Peto OR is exp(sum(O-E) / sum(V)). ' +
+          'Both pooled estimates use no continuity correction; Peto requires roughly balanced arms.';
+      },
       getResults: function () { return window._almLastMhPeto ? window._almLastMhPeto() : {}; },
     });
 
@@ -1311,8 +1483,9 @@ StudyE, 4, 600, 10, 600</textarea>
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The leave-one-out view filter is not autosaved: it was added after main, and saving it would shift the
       // positional idx:N keys of the later plot controls, so drafts saved by the earlier page would restore wrongly.
+      // The random-effects panel's settings (#mhre-*) are not autosaved either, for the same reason.
       AlmAutosave.install({ appKey: 'mh-peto', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#loo-only-flagged):not([id^="mhre-"])'; }) });
     }
   });
 })();
@@ -1358,6 +1531,7 @@ StudyE, 4, 600, 10, 600</textarea>
   });
 })();
 </script>
+<script src="random-effects.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 </body>

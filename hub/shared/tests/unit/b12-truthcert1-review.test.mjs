@@ -1,0 +1,266 @@
+// TruthCert1 (sibling build of the Pairwise app): review defects. The page a visitor reaches is
+// Truthcert1/index.html, which links to TruthCert-PairwisePro-v1.0-production.html; that page loads app.min.js.
+// The functions are taken from those two files and run with a small stub of the page.
+// R values: R 4.6.0, metafor 5.0.1, meta 8.x (calls in the comments).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+// TC1_ROOT points the test at another copy of Truthcert1 (used to show that it fails on the old code).
+const ROOT = process.env.TC1_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../Truthcert1');
+const A = 'app.min.js', H = 'TruthCert-PairwisePro-v1.0-production.html';
+const cache = {};
+const src = f => cache[f] ??= fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+
+// End of the bracketed group that opens at i.
+function close(s, i) {
+  const o = s[i], c = { '(': ')', '{': '}' }[o];
+  for (let d = 0, j = i; j < s.length; j++) {
+    if (s[j] === o) d++;
+    else if (s[j] === c && --d === 0) return j + 1;
+  }
+  throw new Error('not closed');
+}
+// Source of the named function, or '' when the file has none.
+function fn(f, name) {
+  const s = src(f), m = new RegExp(`(?<=[\\n;}]) *function ${name}\\s*\\(`).exec(s);
+  if (!m) return '';
+  const p = s.indexOf('(', m.index + m[0].length - 1), b = s.indexOf('{', close(s, p));
+  return s.slice(m.index, close(s, b));
+}
+const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
+const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange',
+  'pwDroppedNote', 'pwGradeInput', 'formatEffect'];
+function page(names, extra = {}, f = A) {
+  const els = {}, calls = { toast: [], alert: [], rows: [] };
+  const el = id => els[id] ??= { id, innerHTML: '', textContent: '', value: '', style: {}, click() {} };
+  const ctx = vm.createContext({
+    console, Math, JSON, isFinite, calls, els, setTimeout() {},
+    document: { getElementById: el, querySelector: el, querySelectorAll: () => [] },
+    log: { error() {}, warn() {}, info() {} },
+    showToast: m => calls.toast.push(m), alert: m => calls.alert.push(m),
+    sanitizeHTML: String, sum: x => x.reduce((a, b) => a + b, 0),
+    CONFIG: { CONTINUITY_CORRECTION: 0.5 }, AppState: { settings: { dataType: 'binary', continuityCorrection: 'constant' } },
+    addStudyRow: r => calls.rows.push(r), updateDataSummary() {}, updateEffectMeasures() {}, updateTableHeaders() {},
+    updateFloatingNav() {}, Plotly: undefined,
+    ...extra,
+  });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(path.join(ROOT, '../shared/upper-tail.js'), 'utf8'), ctx);
+  vm.runInContext([...PROB, ...SCALE].map(n => fn(A, n)).join('\n'), ctx);
+  vm.runInContext(names.map(n => fn(f, n) || `/* missing ${n} */`).join('\n'), ctx);
+  return ctx;
+}
+const near = (a, b, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${a} is not ${b}`);
+const text = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+// BCG vaccine trials (metafor dat.bcg), log odds ratios.
+const BCG = [[4, 123, 11, 139], [6, 306, 29, 303], [3, 231, 11, 220], [62, 13598, 248, 12867], [33, 5069, 47, 5808],
+  [180, 1541, 372, 1451], [8, 2545, 10, 629], [505, 88391, 499, 88391], [29, 7499, 45, 7277], [17, 1716, 65, 1665],
+  [186, 50634, 141, 27338], [5, 2498, 3, 2341], [27, 16913, 29, 17854]].map(([a, n1, c, n2], i) => {
+  const b = n1 - a, d = n2 - c, vi = 1 / a + 1 / b + 1 / c + 1 / d;
+  return { events_t: a, n_t: n1, events_c: c, n_c: n2, yi: Math.log(a * d / (b * c)), vi, sei: Math.sqrt(vi), name: `Trial ${i + 1}` };
+});
+const result = (measure, theta, lo, hi, hk) => ({
+  measure, direction: 'lower', k: 3, tau2: 0, tau2Result: { method: 'REML' }, studies: [], yi: [], vi: [], sei: [], names: [],
+  pooled: { theta, ci_lower: lo, ci_upper: hi, p_value: 1e-4, se: 1, weights: [], weightsPercent: [] },
+  hksj: hk ? { ci_lower: hk[0], ci_upper: hk[1], p_value: hk[2], df: 2 } : null,
+  het: { I2: 0, Q: 1, df: 2, p_Q: 0.5, interpretation: 'Low', I2_ci: { lower: 0, upper: 1 } },
+  pi: { standard: { lower: lo, upper: hi, df: 2, valid: true } }, droppedRows: [],
+  bayesian: { summary: { theta: { mean: theta, ci_lower: lo, ci_upper: hi }, tau2: null }, diagnostics: null },
+});
+
+// 1. The headline showed exp() of every measure except RD.
+// R: rma(yi, vi, method="DL", data=escalc("MD", m1i=c(128,130,126), sd1i=c(14,14,15), n1i=c(40,60,50),
+//    m2i=c(138,139,138), sd2i=c(14,14,15), n2i=c(40,55,52)))  ->  -10.2216 (-13.4804, -6.9629)
+test('1 the headline is on the scale of the measure', () => {
+  const c = page(['renderAnalysisPanel']);
+  const show = r => { try { c.renderAnalysisPanel(r) } catch { /* plots are not stubbed */ } return text(c.els['panel-analysis'].innerHTML) };
+  let h = show(result('MD', -10.22163, -13.48039, -6.96288));
+  assert.match(h, /-10\.222 MD/);
+  assert.match(h, /-13\.480 .{1,3} -6\.963/);
+  assert.match(h, /MD=-10\.222 suggests treatment benefit/);
+  assert.doesNotMatch(h, /0\.000 MD|Infinity/);
+  h = show(result('OR', -0.747392, -1.124221, -0.370564));   // exp: 0.474 (0.325, 0.690)
+  assert.match(h, /0\.474 OR/);
+  assert.match(h, /0\.325 .{1,3} 0\.690/);
+  // a proportion is not tested against a null value
+  h = show(result('PLO', -2.2591, -2.5544, -1.9638, [-2.8995, -1.6189, 1e-3]));
+  assert.match(h, /9\.5% PLO/);
+  assert.match(h, /no null value/);
+});
+
+// 2. The page showed REML as the estimator and ran DL.
+test('2 the estimator that runs is the one shown (REML)', () => {
+  assert.match(src(A), /effectMeasure:"OR",\ntau2Method:"REML",/);
+  assert.match(src(H), /<option value="REML" selected>/);
+});
+
+// 3. The report said Hartung-Knapp and printed the Wald interval and p.
+// R: rma(yi, vi, data=dat.bcg[1:6] as escalc("OR"), method="REML", test="adhoc") -> 0.3497 (0.1889, 0.6475), p = 0.0071
+test('3 the report prints the interval and p-value in use', () => {
+  const c = page(['generateResultsSection']);
+  const r = result('OR', Math.log(0.3497), Math.log(0.2190), Math.log(0.5586), [Math.log(0.1889), Math.log(0.6475), 0.0071]);
+  r.studies = BCG.slice(0, 6); r.k = 6;
+  const h = text(c.generateResultsSection(r, { length: 'standard' }));
+  assert.match(h, /Hartung-Knapp\):0\.19 to 0\.65;p=0\.0071/);
+  assert.doesNotMatch(h, /CI:0\.22 to 0\.56/);
+});
+
+// 4. CSV import read every file as events/N, put blank cells in as 0, and export dropped the other data types.
+test('4 CSV import keeps the columns of the file', () => {
+  const c = page(['pairwiseCsvColumns', 'pairwiseCsvRows', 'pairwiseCsvText']);
+  assert.equal(typeof c.pairwiseCsvRows, 'function', 'no CSV reader');
+  const md = c.pairwiseCsvRows('study,mean_t,sd_t,n_t,mean_c,sd_c,n_c\r\n"Adams, 2001",128,14,40,138,14,40\r\nBell 2005,130,14,60,139,,55\r\n');
+  assert.equal(md.type, 'continuous');
+  assert.equal(md.rows[0].name, 'Adams, 2001');
+  assert.equal(md.rows[0].mean_c, 138);
+  assert.equal(md.rows[1].sd_c, '');                                  // blank stays blank, it is not 0
+  assert.equal(c.pairwiseCsvRows('study\tevents_t\tn_t\tevents_c\tn_c\nA\t4\t123\t11\t139\n').rows[0].n_c, 139);
+  assert.equal(c.pairwiseCsvRows('a,b,c\n1,2,3\n'), null);           // unknown columns: nothing is imported
+  const out = c.pairwiseCsvText([{ name: 'A', yi: 0.5, vi: 0.04, subgroup: '' }], ['name', 'yi', 'vi', 'subgroup']);
+  assert.equal(c.pairwiseCsvRows(out).rows[0].vi, 0.04);
+  assert.doesNotMatch(src(A), /e\.key\.includes\("mean"\)\|\|"yi"===e\.key \? NaN:0/);
+});
+
+// 5. Peters' test was unweighted. R: metabias(metabin(event.e, n.e, event.c, n.c, data=dat.bcg, sm="OR",
+//    method="Inverse"), method.bias="Peters")  ->  t = -1.362476199, p = 0.2002917923; slope -563.688, se 413.723
+test("5 Peters' test matches R", () => {
+  const c = page(['petersTest']);
+  const p = c.petersTest(BCG);
+  near(p.slope, -563.6882039133, 1e-4);
+  near(p.se, 413.7233400208, 1e-4);
+  near(p.t, -1.362476199, 1e-6);
+  near(p.p, 0.2002917923, 1e-6);
+});
+
+// 6. "Assess GRADE" read fields the results do not have, so it always said High.
+test('6 GRADE reads the results of the run', () => {
+  const names = ['assessGRADEDomains', 'assessRiskOfBiasDomain', 'assessInconsistencyDomain', 'assessIndirectnessDomain',
+    'assessImprecisionDomain', 'assessPublicationBiasDomain', 'generateGRADEDomainSummary', 'pairwiseGRADE', 'runGRADEAssessment'];
+  const c = page(names);
+  const r = result('OR', Math.log(0.35), Math.log(0.22), Math.log(0.56), [Math.log(0.189), Math.log(0.648), 0.007]);
+  Object.assign(r.het, { I2: 82.8, p_Q: 0.0002 }); r.studies = BCG.slice(0, 6); r.egger = { p_value: 0.95 };
+  r.pi.standard = { lower: Math.log(0.089), upper: Math.log(1.375) };
+  c.AppState.results = r;
+  c.runGRADEAssessment();
+  const h = text(c.els.gradeResults.innerHTML);
+  assert.match(h, /At most Low/);
+  assert.match(h, /Inconsistency Very serious/);
+  assert.doesNotMatch(h, /High/);
+});
+
+// 7. Studies without a year were given 2000 (cumulative) or 2000 + row (meta-regression).
+// R: rma(yi, vi, mods=~c(2001,2005,2009), method="DL", data=the MD data in 1)  ->  slope -0.2606 (0.5392)
+test('7 no invented years', () => {
+  const c = page(['pairwiseStudyYears', 'pairwiseMetaRegTau2'], {}, H);
+  assert.equal(typeof c.pairwiseStudyYears, 'function', 'no year reader');
+  assert.equal(c.pairwiseStudyYears([{ name: 'A' }, { name: 'B 2001' }]), null);
+  assert.deepEqual([...c.pairwiseStudyYears([{ name: 'Adams 2001' }, { name: 'Bell 2005' }])], [2001, 2005]);
+  assert.doesNotMatch(src(H), /s\.year \|\| 2000|s\.year \|\| \(2000 \+ i\)/);
+  assert.doesNotMatch(src(A), /return t \? parseInt\(t\[0\]\):2020/);
+  // R: rma(yi, vi, mods=~year, data=dat.bcg (escalc OR), method="DL")  ->  tau2 = 0.296826
+  const x = [1948, 1949, 1960, 1977, 1973, 1953, 1973, 1980, 1968, 1961, 1974, 1969, 1976];
+  near(c.pairwiseMetaRegTau2(BCG.map(s => s.yi), BCG.map(s => s.vi), x), 0.296826, 1e-5);
+});
+
+// 8 and 9. CR2 and TSA gave wrong numbers: now a plain refusal.
+test('8, 9 CR2 and TSA refuse', () => {
+  const c = page(['runCR2Analysis', 'runTSAAnalysis']);
+  c.AppState.results = result('OR', -0.7, -1, -0.4); c.AppState.results.studies = BCG;
+  c.runCR2Analysis(); c.runTSAAnalysis();
+  assert.match(c.els.cr2Results.innerHTML, /Not available/);
+  assert.match(c.els.tsaResults.innerHTML, /Not available/);
+});
+
+// 10. The treatment-arm correction was reversed and the empirical one ignored the pooled odds ratio.
+// R: escalc("OR", ai, n1i, ci, n2i, add = 0.5 cc) with treatment-arm (Sweeting 2004) and empirical corrections,
+//    data (events_t, n_t, events_c, n_c): (0,200,4,100) (3,400,0,100) (5,300,4,150) (0,600,2,200)
+test('10 continuity corrections match R', () => {
+  const ZERO = [[0, 200, 4, 100], [3, 400, 0, 100], [5, 300, 4, 150], [0, 600, 2, 200]]
+    .map(([a, n1, c, n2], i) => ({ events_t: a, n_t: n1, events_c: c, n_c: n2, name: `S${i}` }));
+  const names = ['pairwiseNonZeroOR', 'getContinuityCorrection', 'convertToEffectSizes', 'calculateLogOR'];
+  const run = cc => {
+    const c = page(names);
+    c.AppState.settings.continuityCorrection = cc;
+    return c.convertToEffectSizes(ZERO, 'OR');
+  };
+  let r = run('treatment');
+  [-2.605632934, 1.565657801, -0.4802251833, -2.207262303].forEach((y, i) => near(r[i].yi, y, 1e-8));
+  [1.746133242, 5.275651761, 0.4602391456, 1.7844865].forEach((v, i) => near(r[i].vi, v, 1e-8));
+  r = run('empirical');
+  [-2.81665076, 1.179411399, -0.4802251833, -2.393467922].forEach((y, i) => near(r[i].yi, y, 1e-8));
+  [2.048446014, 3.756444346, 0.4602391456, 1.971024289].forEach((v, i) => near(r[i].vi, v, 1e-8));
+  // "None": the zero-cell studies are left out, not kept as NaN
+  r = run('none').filter(s => s.yi !== null && isFinite(s.yi));
+  assert.equal(r.length, 1);
+});
+
+// Also wrong there.
+// E-value of an SMD: R EValue::evalues.MD(0.427, se) -> point 2.311752499 (RR = exp(0.91 d)); none for an MD.
+test('E-value: SMD uses exp(0.91 d); none for MD', () => {
+  const c = page(['eValueRR', 'eValueOR', 'eValueHR', 'eValueRD', 'eValueSMD', 'calculateEValue']);
+  near(c.eValueSMD(0.427), 2.311752499, 1e-8);
+  assert.ok(!isFinite(c.calculateEValue(-10.2, -13.5, -7, 'MD').point));
+});
+test('no fixed validation results or invented inputs are shown', () => {
+  const h = src(H);
+  assert.doesNotMatch(h, /validated against metafor 4\.6-0|V6 Algorithm Validated|Validation Study \(V7\.1\)|validated against brms/);
+  assert.doesNotMatch(h, /id="prisma_records" value="500"|records_other: 20/);
+  assert.doesNotMatch(h, /<option value="correlation">/);
+  assert.doesNotMatch(h, /Math\.sqrt\(vi\[i\] \+ pooled\.tau2\)/);   // outliers: pooled has no tau2, so NaN
+  assert.doesNotMatch(src(A), /function runValidation\(\)\{\nshowToast\("Running/);
+  assert.doesNotMatch(fn(A, 'renderHeterogeneityPanel'), /Noma 2023|Conformal/);
+  assert.doesNotMatch(src(A), /tau2Method\]:p,\nskipped:!0/);       // the estimator table said "Error"
+});
+test('a run with fewer than 2 studies clears the old results', () => {
+  const ra = fn(A, 'runAnalysis');
+  assert.match(ra, /pwClearResults\("at least 2 valid studies are needed\."\)/);
+  assert.match(ra, /log\.error\("Analysis failed:",n\),pwClearResults\(n\.message\)/);
+  const c = page(['pwClearResults'], { clearTruthCertVerdict() { c.cleared = 1 } });
+  c.AppState.results = { k: 3 };
+  c.pwClearResults('test');
+  assert.equal(c.AppState.results, null);
+  assert.match(c.els['panel-analysis'].innerHTML, /No results: test/);
+  assert.equal(c.cleared, 1);
+});
+test('rows that cannot be used are listed, not dropped silently', () => {
+  const c = page(['getTableColumns', 'pwBadRows']);
+  const bad = c.pwBadRows([{ index: 1, name: 'A', events_t: 30, n_t: 20, events_c: 5, n_c: 100, valid: false },
+    { index: 2, name: 'Study 2', events_t: NaN, n_t: NaN, events_c: NaN, n_c: NaN, valid: false }]);
+  assert.deepEqual(bad.map(r => r.name), ['A']);
+  assert.match(fn(A, 'getStudyData'), /r\.events_t>=0&&r\.events_c>=0/);
+});
+
+// Review of the fixes (lane ra).
+// R: f <- rma(measure="PFT", xi=c(1,3,0,2), ni=c(12,30,9,15)); transf.ipft.hm(c(f$b, f$ci.lb, f$ci.ub), targs=list(ni=ni))
+//    -> 0.0791769319 (0.0176001229, 0.1673962011); f$b etc. are on half the page's scale.
+test('Freeman-Tukey proportions are back-transformed as R does (harmonic-mean n)', () => {
+  const c = page(['pwIpft']);
+  c.pwPftN = 1 / ((1 / 12 + 1 / 30 + 1 / 9 + 1 / 15) / 4);
+  [[0.3309188099, 0.0791769319], [0.2120785374, 0.0176001229], [0.4497590824, 0.1673962011]]
+    .forEach(([half, p]) => near(c.pwBack('PFT', 2 * half), p, 1e-8));
+});
+test('the verdict GRADE does not rate risk of bias or indirectness without input', () => {
+  const c = page(['assessGRADE'], { TruthCertConfig: {} });
+  const g = c.assessGRADE({ k: 6, I2: 20, ci_lower: -1, ci_upper: -0.2, theta: -0.6, studies: BCG.slice(0, 6) }, {});
+  assert.equal(g.domains.riskOfBias.rating, 'Not assessed');
+  assert.equal(g.domains.indirectness.rating, 'Not assessed');
+  assert.match(g.certainty, /^At most /);
+});
+test('a year is read from names like "Smith 2001a"', () => {
+  const c = page(['pairwiseStudyYears'], {}, H);
+  assert.deepEqual([...c.pairwiseStudyYears([{ name: 'Smith 2001a' }, { name: 'Smith 2001b' }])], [2001, 2001]);
+  assert.match(src(A), /e\.match\(\/\(\?<!\\d\)\(19\|20\)\\d\{2\}\(\?!\\d\)\/g\)/);
+});
+test('E-value of the interval is 1 when it includes no effect (as R EValue)', () => {
+  const c = page(['eValueRR', 'eValueOR', 'eValueHR', 'eValueRD', 'eValueSMD', 'calculateEValue']);
+  assert.equal(c.calculateEValue(0.2, -0.1, 0.5, 'SMD').ci, 1);
+});
+test('meta-regression says which tau2 it uses and where the intercept is', () => {
+  assert.match(src(H), /Intercept \(at the mean \$\{covName\}\)/);
+  assert.match(src(H), /τ² by DerSimonian-Laird/);
+});

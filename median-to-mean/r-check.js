@@ -21,7 +21,7 @@
   // error of 0.002), so the tolerance is capped at half a unit of the displayed 3rd decimal.
   var TOL_NOTE = "|R - page| <= min(5e-4, 1e-9 * max(1, |page|)): never looser than half a unit of the 3 decimals shown";
   // Packages the script can use; the in-page run passes to WebR only those in its pinned repository.
-  var OPTIONAL_PACKAGES = ["metaBLUE"];
+  var OPTIONAL_PACKAGES = ["metaBLUE", "metafor"];
 
   function rnum(x) { return (typeof x === "number" && isFinite(x)) ? String(x) : "NA"; }
   function rstr(s) {
@@ -145,6 +145,26 @@
     L.push("    if (!is.null(mm)) cat(sprintf(\"info (not counted): meta %s metamean Luo/Wan mean %s sd %s\\n\",");
     L.push("        packageVersion(\"meta\"), fmtv(mm$mean[1]), fmtv(mm$sd[1])))");
     L.push("  }");
+    // The skewness test and log-normal estimates shown under the table, against metafor::conv.fivenum itself.
+    var fv = typeof window.__almM2MFivenum === "function" ? window.__almM2MFivenum() : null;
+    var sk = fv && fv.skew, ln = fv && fv.lnorm;
+    L.push("  # metafor::conv.fivenum: Shi et al. (2023) skewness test and Shi et al. (2020b) log-normal estimates (test = FALSE).");
+    L.push("  fv <- c(tval = " + rnum(sk ? sk.tval : NaN) + ", crit = " + rnum(sk ? sk.crit : NaN) + ", ln_mean = " + rnum(ln ? ln.mean : NaN) +
+      ", ln_sd = " + rnum(ln ? ln.sd : NaN) + ", ln_tval = " + rnum(ln ? ln.skew.tval : NaN) + ", ln_crit = " + rnum(ln ? ln.skew.crit : NaN) + ")");
+    L.push("  if (n < 5) {");
+    L.push("    not_checked(\"conv.fivenum skewness test and log-normal\", \"conv.fivenum needs n >= 5; the page shows neither\")");
+    L.push("  } else if (requireNamespace(\"metafor\", quietly = TRUE)) {");
+    L.push("    cf <- function(dist) suppressWarnings(metafor::conv.fivenum(min = if (scenario != \"C3\") a else NA, q1 = if (scenario != \"C2\") q1 else NA,");
+    L.push("      median = m, q3 = if (scenario != \"C2\") q3 else NA, max = if (scenario != \"C3\") b else NA, n = n, dist = dist, test = FALSE))");
+    L.push("    nr <- cf(\"norm\")");
+    L.push("    check(\"conv.fivenum skewness T\", attr(nr$mean, \"tval\")[1], fv[[\"tval\"]])");
+    L.push("    check(\"conv.fivenum skewness critical value\", attr(nr$mean, \"crit\")[1], fv[[\"crit\"]])");
+    L.push("    if (all(X > 0)) {");
+    L.push("      lr <- cf(\"lnorm\")");
+    L.push("      check(\"conv.fivenum log-normal mean\", lr$mean[1], fv[[\"ln_mean\"]]); check(\"conv.fivenum log-normal SD\", lr$sd[1], fv[[\"ln_sd\"]])");
+    L.push("      check(\"conv.fivenum log-scale skewness T\", attr(lr$mean, \"tval\")[1], fv[[\"ln_tval\"]])");
+    L.push("    } else check(\"log-normal refused for a non-positive quantile (1 = yes)\", 1, as.numeric(is.na(fv[[\"ln_mean\"]])), est = FALSE)");
+    L.push("  } else not_checked(\"conv.fivenum skewness test and log-normal\", \"package metafor is not installed\")");
     L.push("})");
     L.push("finish()");
     return L.join("\n") + "\n";

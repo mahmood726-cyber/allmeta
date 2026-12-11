@@ -50,6 +50,17 @@ random-effects weights use it. Failed inputs clear tables, plot and export
 state and reset the table headers to their defaults. JSON/CSV/Markdown and prose reports are generic results exports;
 this page does not supply a signed receipt or build-identity field.
 
+## Multi-arm studies panel
+
+An optional panel below the main results takes study-labelled contrasts (`study | treat1 | treat2 | TE | seTE`, all
+k(k-1)/2 contrasts of a k-arm study; the header line with the study column is required, and without it the rows are
+read as on the main panel, one two-arm study per row, with a warning) and fits the additive model as `netmeta::discomb` / `netcomb` do, with
+netmeta's multi-arm reduced weights and its multi-arm generalized DL tau-squared. Common and random components,
+implied treatment effects, Q, tau-squared, I-squared, the standard-NMA Q and additivity test and the network counts are
+shown, with the R call and a CSV download. Inconsistent multi-arm effects (tol 0.001) and negative implied arm
+variances are refused, as `netmeta()` refuses them. The main panel and its exports are unchanged. Checked against
+netmeta 3.4 on Linde2016, Linde2015 and the page fixtures (`hub/shared/tests/unit/cnma-multiarm.test.mjs`).
+
 ## Beyond netmeta (tested)
 
 - The additive-Q and additivity-test p-values are computed as upper tails, so strong evidence is reported as a small

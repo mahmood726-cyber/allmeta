@@ -16,21 +16,60 @@
 
   // ----- Pairwise effect-size datasets (forest / BMA / RVE / GLMM) -------
 
-  // Stijnen-Hamza-Ozdemir 2010 Table 1: 7 trials of eltrombopag vs placebo
-  // for thrombocytopenia. Used as the rare-events GLMM benchmark.
-  var STIJNEN_ELTROMBOPAG = {
-    name: "Eltrombopag (Stijnen 2010)",
-    description: "7 trials, thrombocytopenia bleeding events, rare-event OR",
-    citation: "Stijnen, Hamza, Ozdemir 2010 (Stat Med 29:3046-3067) Table 1",
+  // Nissen & Wolski 2007: 42 trials of rosiglitazone vs control (placebo or another
+  // diabetes drug), myocardial infarction counts. Used as the rare-events GLMM benchmark
+  // (30 of 42 trials have a zero cell, 4 have no events in either arm). Rows are
+  // metadat::dat.nissen2007 (metadat 1.6-0) row for row: label = study,
+  // T = treat.infarction / treat.total, C = cont.infarction / cont.total.
+  // R provenance: hub/shared/tests/fixtures/hero-nissen2007-reference.R.
+  var NISSEN_ROSIGLITAZONE_MI = {
+    name: "Rosiglitazone and myocardial infarction (Nissen & Wolski 2007)",
+    description: "42 trials, rosiglitazone vs control, myocardial infarction, rare-event OR",
+    citation: "Nissen SE, Wolski K. N Engl J Med 2007;356:2457-2471; data as metadat::dat.nissen2007 (metadat 1.6-0)",
     measure: "OR",
     binary_2x2: [
-      { label: "TRA-100773A", events_T: 0, n_T: 38,  events_C: 4, n_C: 35 },
-      { label: "TRA-100773B", events_T: 0, n_T: 35,  events_C: 4, n_C: 31 },
-      { label: "TRA-102537",  events_T: 2, n_T: 73,  events_C: 8, n_C: 36 },
-      { label: "RAISE",       events_T: 4, n_T: 135, events_C: 19, n_C: 62 },
-      { label: "EXTEND",      events_T: 2, n_T: 100, events_C: 9, n_C: 50 },
-      { label: "REPEAT",      events_T: 0, n_T: 65,  events_C: 4, n_C: 32 },
-      { label: "TRA-105325",  events_T: 1, n_T: 84,  events_C: 3, n_C: 42 },
+      { label: "49653/011",      events_T:  2, n_T:  357, events_C:  0, n_C:  176 },
+      { label: "49653/020",      events_T:  2, n_T:  391, events_C:  1, n_C:  207 },
+      { label: "49653/024",      events_T:  1, n_T:  774, events_C:  1, n_C:  185 },
+      { label: "49653/093",      events_T:  0, n_T:  213, events_C:  1, n_C:  109 },
+      { label: "49653/094",      events_T:  1, n_T:  232, events_C:  0, n_C:  116 },
+      { label: "100684",         events_T:  0, n_T:   43, events_C:  1, n_C:   47 },
+      { label: "49653/143",      events_T:  1, n_T:  121, events_C:  0, n_C:  124 },
+      { label: "49653/211",      events_T:  5, n_T:  110, events_C:  2, n_C:  114 },
+      { label: "49653/284",      events_T:  1, n_T:  382, events_C:  0, n_C:  384 },
+      { label: "712753/008",     events_T:  1, n_T:  284, events_C:  0, n_C:  135 },
+      { label: "AVM100264",      events_T:  0, n_T:  294, events_C:  1, n_C:  302 },
+      { label: "BRL 49653C/185", events_T:  2, n_T:  563, events_C:  0, n_C:  142 },
+      { label: "BRL 49653/334",  events_T:  2, n_T:  278, events_C:  1, n_C:  279 },
+      { label: "BRL 49653/347",  events_T:  2, n_T:  418, events_C:  0, n_C:  212 },
+      { label: "49653/015",      events_T:  2, n_T:  395, events_C:  1, n_C:  198 },
+      { label: "49653/079",      events_T:  1, n_T:  203, events_C:  1, n_C:  106 },
+      { label: "49653/080",      events_T:  1, n_T:  104, events_C:  2, n_C:   99 },
+      { label: "49653/082",      events_T:  2, n_T:  212, events_C:  0, n_C:  107 },
+      { label: "49653/085",      events_T:  3, n_T:  138, events_C:  1, n_C:  139 },
+      { label: "49653/095",      events_T:  0, n_T:  196, events_C:  0, n_C:   96 },
+      { label: "49653/097",      events_T:  0, n_T:  122, events_C:  1, n_C:  120 },
+      { label: "49653/125",      events_T:  0, n_T:  175, events_C:  1, n_C:  173 },
+      { label: "49653/127",      events_T:  1, n_T:   56, events_C:  0, n_C:   58 },
+      { label: "49653/128",      events_T:  1, n_T:   39, events_C:  0, n_C:   38 },
+      { label: "49653/134",      events_T:  0, n_T:  561, events_C:  2, n_C:  276 },
+      { label: "49653/135",      events_T:  2, n_T:  116, events_C:  3, n_C:  111 },
+      { label: "49653/136",      events_T:  1, n_T:  148, events_C:  0, n_C:  143 },
+      { label: "49653/145",      events_T:  1, n_T:  231, events_C:  0, n_C:  242 },
+      { label: "49653/147",      events_T:  1, n_T:   89, events_C:  0, n_C:   88 },
+      { label: "49653/162",      events_T:  1, n_T:  168, events_C:  0, n_C:  172 },
+      { label: "49653/234",      events_T:  0, n_T:  116, events_C:  0, n_C:   61 },
+      { label: "49653/330",      events_T:  1, n_T: 1172, events_C:  0, n_C:  377 },
+      { label: "49653/331",      events_T:  0, n_T:  706, events_C:  0, n_C:  325 },
+      { label: "49653/137",      events_T:  1, n_T:  204, events_C:  2, n_C:  185 },
+      { label: "SB-712753/002",  events_T:  1, n_T:  288, events_C:  0, n_C:  280 },
+      { label: "SB-712753/003",  events_T:  1, n_T:  254, events_C:  0, n_C:  272 },
+      { label: "SB-712753/007",  events_T:  1, n_T:  314, events_C:  0, n_C:  154 },
+      { label: "SB-712753/009",  events_T:  0, n_T:  162, events_C:  0, n_C:  160 },
+      { label: "49653/132",      events_T:  1, n_T:  442, events_C:  0, n_C:  112 },
+      { label: "AVA100193",      events_T:  1, n_T:  394, events_C:  0, n_C:  124 },
+      { label: "DREAM",          events_T: 15, n_T: 2635, events_C:  9, n_C: 2634 },
+      { label: "ADOPT",          events_T: 27, n_T: 1456, events_C: 41, n_C: 2895 },
     ],
   };
 
@@ -59,6 +98,24 @@
       { label: "Comstock 1974",     yi: -0.3394, vi: 0.0124, year: 1974, latitude: 18, design: "rct" },
       { label: "Comstock + Webster",yi:  0.4459, vi: 0.5325, year: 1969, latitude: 33, design: "obs" },
       { label: "Comstock 1976",     yi: -0.0173, vi: 0.0714, year: 1976, latitude: 33, design: "obs" },
+    ],
+    // Full-precision regression rows from metadat::dat.bcg and metafor::escalc("RR").
+    // Native R provenance and all row values: hub/shared/tests/unit/p08-bcg-reference.{R,json}.
+    // Keep the rounded effect_se records above unchanged for existing pairwise adapters.
+    meta_regression: [
+      { label: "Aronson 1948", yi: -0.88931133392020545, vi: 0.32558476500396133, ablat: 44 },
+      { label: "Ferguson & Simes 1949", yi: -1.5853886572014306, vi: 0.19458112139814385, ablat: 55 },
+      { label: "Rosenthal et al 1960", yi: -1.3480731482996933, vi: 0.41536796536796539, ablat: 42 },
+      { label: "Hart & Sutherland 1977", yi: -1.4415511900213054, vi: 0.020010031902247573, ablat: 52 },
+      { label: "Frimodt-Moller et al 1973", yi: -0.21754732221129558, vi: 0.051210172169630863, ablat: 13 },
+      { label: "Stein & Aronson 1953", yi: -0.78611558581886398, vi: 0.0069056184559087574, ablat: 44 },
+      { label: "Vandiviere et al 1973", yi: -1.6208982235983918, vi: 0.22301724757231517, ablat: 19 },
+      { label: "TPT Madras 1980", yi: 0.011952333523840508, vi: 0.0039615792978177295, ablat: 13 },
+      { label: "Coetzee & Berjak 1968", yi: -0.4694176487381494, vi: 0.056434210463248966, ablat: 27 },
+      { label: "Rosenthal et al 1961", yi: -1.3713448034727844, vi: 0.07302479361302891, ablat: 42 },
+      { label: "Comstock et al 1974", yi: -0.33935882833839059, vi: 0.01241221397155972, ablat: 18 },
+      { label: "Comstock & Webster 1969", yi: 0.44591340057137874, vi: 0.53250584520015276, ablat: 33 },
+      { label: "Comstock et al 1976", yi: -0.017313948216879815, vi: 0.071404659683986293, ablat: 33 },
     ],
   };
 
@@ -137,6 +194,7 @@
     description: "5 looks at 20/40/60/80/100% information; cumulative log-OR + SE",
     citation: "Synthetic illustrative example (matches the trajectory used in Wetterslev et al. 2008 Fig. 2)",
     measure: "log-OR",
+    ris: 1000,          // required information size (patients): the 5 looks are at t = N / RIS = 0.2 ... 1.0
     looks_ysn: [
       { y_cum: -0.40, se_cum: 0.20, n_cum: 200 },
       { y_cum: -0.35, se_cum: 0.14, n_cum: 400 },
@@ -146,12 +204,12 @@
     ],
   };
 
-  // Subgroup-shrinkage example: hypothetical 4-subgroup x 5-trial data
-  // matching the PATH 2018 demonstration style.
+  // Subgroup-shrinkage example: hypothetical data, 13 rows from 5 trials across 4 subgroups
+  // (not every trial reports every subgroup), in the style of the PATH Statement (2020).
   var SUBGROUP_DEMO = {
     name: "Subgroup HTE (PATH-style)",
-    description: "5 trials × 4 subgroups (age × biomarker); the rare biomarker+ × old subgroup heavily shrunk",
-    citation: "Synthetic example illustrating Kent et al. 2018 PATH Statement (Ann Intern Med 172:35-45)",
+    description: "13 rows: 5 trials, 4 subgroups (age × biomarker), not every trial reports every subgroup; the rare old/bm+ subgroup (1 trial) is heavily shrunk",
+    citation: "Synthetic example illustrating Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45)",
     measure: "log-OR",
     rows: [
       { study: "S1", subgroup: "young/bm-",  yi: -0.30, vi: 0.020 },
@@ -173,7 +231,7 @@
   // ----- Index --------------------------------------------------------------
 
   var DATASETS = {
-    eltrombopag:        STIJNEN_ELTROMBOPAG,
+    nissen2007:         NISSEN_ROSIGLITAZONE_MI,
     bcg:                BCG_VACCINE,
     smoking:            HASSELBLAD_SMOKING,
     thrombolytics:      THROMBOLYTICS,
@@ -227,7 +285,13 @@
   // "label, estimate, SE, moderator" -- meta-regression/index.html parseStudies() needs
   // four columns; BCG's moderator is absolute latitude (Berkey 1995; metafor dat.bcg ablat).
   function toMetaRegressionText(dataset) {
-    if (!dataset || !dataset.effect_se) return "";
+    if (!dataset) return "";
+    if (Array.isArray(dataset.meta_regression)) return !dataset.meta_regression.every(function (s) {
+      return s && Number.isFinite(s.yi) && s.vi > 0 && Number.isFinite(s.vi) && Number.isFinite(s.ablat);
+    }) ? "" : dataset.meta_regression.map(function (s) {
+      return s.label + ", " + s.yi + ", " + Math.sqrt(s.vi) + ", " + s.ablat;
+    }).join("\n");
+    if (!dataset.effect_se) return "";
     return dataset.effect_se.map(function (s) {
       return s.label + ", " + s.yi + ", " + Math.sqrt(s.vi).toFixed(4) + ", " + s.latitude;
     }).join("\n");

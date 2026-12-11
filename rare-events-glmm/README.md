@@ -13,7 +13,7 @@ uses +0.5 in all four cells only when a cell is zero; it does not change the GLM
 likelihood. Rows dropped by the likelihood remain labelled in this table.
 
 Click **Run optional analysis** after changing its inputs. Results above the panel
-are unaffected. UM.RS remains R-only. Events/non-events mapping is not exposed:
+are unaffected. UM.RS is not offered in this panel (see the UM.RS panel below). Events/non-events mapping is not exposed:
 R accepts fractional and missing counts that the existing integer-only engine
 cannot reproduce. The input format does not support commas inside study labels.
 
@@ -37,7 +37,7 @@ with `Rscript --vanilla tests/parity-b2-oracle.R <output.json>` from this app's
 directory, using metafor 5.2-1 and meta 8.5-0. Correction and residual comparisons
 use `abs(app-R)/max(1,abs(R)) <= 1e-6`. The oracle includes negative corrections,
 undefined variances, and refused configurations. No forest, funnel, L'Abbe,
-radial, or convergence display is added by this batch; UM.RS remains R-only.
+radial, or convergence display is added by this batch; UM.RS is not part of this batch.
 
 Batch 3 adds a separate collapsed **Optional forest, funnel, L’Abbe and radial
 plots** panel. It draws equal-size symbols (no GLMM weights), study and pooled
@@ -61,7 +61,7 @@ forest confidence segments at `abs(app-R)/max(1,abs(R)) <= 1e-6`, with R
 coefficients supplied to isolate plotting from fitting. Fixtures are synthetic
 software examples. No new claim of numerical GLMM estimator parity is made.
 Convergence diagnostics and leave-one-out remain unavailable in the batch-3 panel;
-UM.RS remains R-only. Browser/pixel review is separate from offline DOM tests.
+UM.RS is not part of this batch. Browser/pixel review is separate from offline DOM tests.
 
 ## Optional batch-4 tools
 
@@ -87,7 +87,34 @@ inputs are software fixtures, not research findings. Tests use
 reference fit. This adds no claim of general numerical solver parity.
 Leave-one-out and cumulative GLMM sensitivity are not offered: the existing
 engine does not cover R's accepted fractional-count and one-study inputs.
-UM.RS remains R-only. Default results and earlier plots are unchanged.
+UM.RS is not part of this batch. Default results and earlier plots are unchanged.
+
+## UM.RS in the browser
+
+`umrs.js` adds a collapsed panel at the end of the page, **UM.RS: random study effects, fitted in
+the browser**. It fits metafor's `rma.glmm(measure = "OR", model = "UM.RS")` with its defaults: two rows
+per study, random study intercepts (sigma²) and an independent random treatment effect (tau²,
+`(group || study)` with group = ±1/2), and lme4's Laplace approximation (metafor sets `nAGQ = 1` for
+this model). It reports the log OR, SE, z, p, CI, tau², sigma², I², H², the Wald and likelihood-ratio
+heterogeneity tests (k - 1 df), logLik, deviance, AIC, BIC and AICc, with the metafor call to check it in
+R and a JSON download. The result clears when its inputs change. The main table above, its UM.RS R
+script and every earlier panel are unchanged.
+
+The SE follows lme4's `vcov()`: the finite-difference Hessian when lme4 computes one (fewer than 20
+parameters, no sd parameter below 1e-4, positive definite), otherwise the RX approximation. When a
+treatment arm has no events or only events, that study's own log OR is infinite in the saturated model:
+the likelihood-ratio test uses the supremum of its likelihood and the Wald test its limit (that study's
+term vanishes; glmer's Hessian is then singular and lme4 uses RX), which R approaches where glmer stops
+the diverging coefficient. The panel says when this applies.
+
+Reference: `hub/shared/tests/fixtures/rare-events-umrs-reference.json` (metafor 4.8-0, lme4 2.0-1,
+R 4.5.1), built by `hub/shared/tests/_umrs_gen.mjs` from this page's fixtures and metadat 2×2 datasets;
+test: `node --test hub/shared/tests/unit/b1-rare-events-umrs.test.mjs`. The page agrees with metafor run
+with a tight glmer control (PIRLS `tolPwrss` 1e-12) to 2.5e-5 relative or better (QE.Wld: 1.5e-3 where
+glmer could only run the saturated model's PIRLS to 1e-11, so its own Hessian is noisier). With lme4's default
+PIRLS tolerance (1e-7) glmer's log-likelihood is not the converged Laplace value and its Hessian, so
+metafor's default SE, can differ from the page by up to about 1e-2 (relative); the page's
+log-likelihood is never below glmer's.
 
 Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 

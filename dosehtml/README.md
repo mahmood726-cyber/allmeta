@@ -1,76 +1,19 @@
 # Dose Response Pro
 
-**Canonical browser entry:** `dose-response-pro.html`
-
-Version-labelled HTML files in this repository are retained as historical snapshots or experimental builds. For normal use, the hub, tests, and documentation now point to `dose-response-pro.html`.
+> **The browser page no longer fits curves.** It used the wrong model: it ignored each study's
+> reference dose, so its relative risks could be wrong, even in direction. Use
+> [Dose-Response MA](../dose-response-ma/) instead; it is checked against the R package dosresmeta.
+> Earlier claims in this folder that the page matches R came from `dose-response-cli.py`, a
+> separate Python program. They never tested the page.
 
 ## Installation
 Use the dependency files in this directory (for example `requirements.txt`, `environment.yml`, `DESCRIPTION`, or equivalent project-specific files) to create a clean local environment before running analyses.
 Document any package-version mismatch encountered during first run.
 
-**A comprehensive browser-based dose-response meta-analysis tool that implements the Greenland & Longnecker two-stage method.**
-
-## Release Status (2026-03-08)
-
-- Release decision: the canonical browser entry (`dose-response-pro.html`) supports broad public release.
-- Deterministic CLI parity vs `dosresmeta`: 3/3 passed, with grid checks 3/3 passed.
-- Strict benchmark vs R: `beats_r = true` on 120/120 comparable datasets.
-- Strict benchmark runtime: median speedup `1.9157x` versus R under the benchmark harness.
-- Browser regression surface: main Selenium suite now includes an explicit Validation-tab round-trip R JSON load-path check.
-
-Current release evidence:
-- [Release Notes](docs/RELEASE_NOTES_2026-03-08.md)
-- [Strict Benchmark Report](docs/STRICT_BEAT_R_BENCHMARK_2026-03-08.md)
-- [R Validation Artifact](tests/r_validation_results.json)
-- [Strict Benchmark Artifact](tests/strict_beat_r_benchmark_results.json)
-
-Historical 2026-02-28 package (archival context, not the current release basis):
-- [Release Notes](docs/RELEASE_NOTES_2026-02-28.md)
-- [RSM Manuscript Draft](docs/RSM_MANUSCRIPT_DRAFT_2026-02-28.md)
-- [Reproducibility Appendix](docs/REPRODUCIBILITY_APPENDIX_2026-02-28.md)
-- [RSM Submission Checklist](docs/RSM_SUBMISSION_CHECKLIST_2026-02-28.md)
-- [Cross-Package Multipersona Review](docs/CROSS_PACKAGE_MULTIPERSONA_REVIEW_2026-02-28.md)
-- [Strict Benchmark Report](docs/STRICT_BEAT_R_BENCHMARK_2026-02-28.md)
-- [Machine Readiness Summary](tests/release_validation_2026-02-28/release_readiness_summary.json)
-
----
-
-## Quick Start (5 Minutes)
-
-1. **Open the application**: Double-click `dose-response-pro.html`
-2. **Load sample data**: Click "Load Demo Data" button
-3. **Run analysis**: Click "Run Analysis"
-4. **Explore results**: Check Results, Plots, and Sensitivity tabs
-
-**New to dose-response meta-analysis?** Read the [Getting Started Guide](docs/Getting_Started_Guide.md)
-
----
-
 ## Features
 
-### Statistical Methods
-| Feature | Description | Status |
-|---------|-------------|--------|
-| **GLS Method** | Greenland & Longnecker two-stage method | ✅ |
-| **Linear Model** | Simple linear trend | ✅ |
-| **Quadratic Model** | Non-linear with curvature | ✅ |
-| **Spline Model** | Restricted cubic spline subgroup analysis | ⚠️ Exploratory |
-| **Exponential Model** | Experimental helper code path | ⚠️ Not exposed in main UI |
-| **Sensitivity Analysis** | Leave-one-out with change metrics and heuristic Cook's D / DFITS | ✅ |
-| **Subgroup Analysis** | Explore heterogeneity | ✅ |
-
-### Validation
-- ✅ Built-in regression checks and simulation diagnostics in the browser app
-- ✅ External `dosresmeta` comparator script for the CLI path
-- ✅ Current-analysis round-trip JSON export/load workflow for R-side comparison
-- ✅ Selenium/browser smoke suites plus Python/JS syntax checks
-
-### User Features
-- **Interactive Visualizations**: Dose-response curves, tabular forest summaries, funnel/bias plots, influence explorer
-- **CSV Import**: Smart parsing with flexible column detection
-- **R Code Export**: `metafor`-based reproducibility export for linear/quadratic fits
-- **CLI Tool**: Batch processing via `dose-response-cli.py`
-- **HTTP-Friendly Validation**: external validation artifacts load when served via `http://localhost`
+- The browser page reads and previews a data file. It does not fit curves.
+- `dose-response-cli.py` is a separate command-line program.
 
 ---
 
@@ -78,9 +21,9 @@ Historical 2026-02-28 package (archival context, not the current release basis):
 
 ```
 dosehtml/
-├── dose-response-pro.html              # Canonical browser entry ⭐ USE THIS
-├── dose-response-pro-v18.3-fixed.html  # Historical named snapshot
-├── dose-response-pro-v19.0.html        # Experimental snapshot
+├── dose-response-pro.html              # Data check only
+├── dose-response-pro-v18.3-fixed.html  # Old copy, switched off
+├── dose-response-pro-v19.0.html        # Old copy, switched off
 ├── dose-response-cli.py                # Command-line tool
 ├── dose-response-worker.js             # Prototype worker module (not wired into active UI)
 │
@@ -123,16 +66,6 @@ dosehtml/
 ---
 
 ## Usage Examples
-
-### Interactive (Browser)
-```bash
-# Double-click to open
-dose-response-pro.html
-
-# Or serve locally
-python -m http.server 8000
-# Then visit: http://localhost:8000/dose-response-pro.html
-```
 
 ### Command-Line (Python)
 ```bash
@@ -217,38 +150,6 @@ If you use Dose Response Pro in your research:
   version = {18.1 Ultimate}
 }
 ```
-
-In your methods section:
-
-> "Dose-response meta-analysis was performed using Dose Response Pro v18.1 (M25 Evidence Synthesis Lab), which implements the Greenland & Longnecker two-stage generalized least squares method for linear and quadratic dose-response meta-analysis."
-
----
-
-## Comparison with R Packages
-
-| Feature | Dose Response Pro | dosresmeta | metafor | mvmeta |
-|---------|-------------------|------------|---------|--------|
-| GLS Method | ✅ | ✅ | ⚠️ Manual | ✅ |
-| Interactive UI | ✅ | ❌ | ❌ | ❌ |
-| Real-time plots | ✅ | ❌ | ❌ | ❌ |
-| No installation | ✅ | ❌ | ❌ | ❌ |
-| Sensitivity analysis | ✅ GUI | ⚠️ Manual | ⚠️ Manual | ⚠️ Manual |
-| CLI tool | ✅ | ❌ | ❌ | ❌ |
-| Metafor R export | ✅ | N/A | N/A | N/A |
-| **Cost** | **Free** | **Free** | **Free** | **Free** |
-
----
-
-## Performance
-
-| Dataset Size | GLS Time |
-|--------------|----------|
-| 5 studies | < 0.1s |
-| 10 studies | 0.5s |
-| 20 studies | 2s |
-| 50 studies | 5s |
-
-See [Computational Complexity](docs/Computational_Complexity.md) for details.
 
 ---
 

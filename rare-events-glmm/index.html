@@ -43,6 +43,7 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/rare-events-glmm.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/canonical-datasets.js"></script>
@@ -54,7 +55,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Rare-events GLMM</h1>
-    <p>Odds-ratio meta-analysis of rare events with the binomial-normal GLMMs of metafor's <code>rma.glmm</code> (UM.FS, CM.EL and CM.AL fitted in your browser by maximum likelihood; UM.RS as an R script). As in metafor, studies with no events, or only events, in both arms are removed; this page names them. The fits are iterative and were compared with metafor 5.2.1 on a test corpus, where they agreed in most but not all configurations within the pre-registered tolerances: use <strong>Check in R</strong> below to verify a result.</p>
+    <p>Odds-ratio meta-analysis of rare events with the binomial-normal GLMMs of metafor's <code>rma.glmm</code> (UM.FS, CM.EL and CM.AL fitted in your browser by maximum likelihood; UM.RS as an R script here and fitted in the optional UM.RS panel at the end of the page). As in metafor, studies with no events, or only events, in both arms are removed; this page names them. The fits are iterative and were compared with metafor 5.2.1 on a test corpus, where they agreed in most but not all configurations within the pre-registered tolerances: use <strong>Check in R</strong> below to verify a result.</p>
   </header>
   <main>
     <section class="panel">
@@ -218,9 +219,13 @@ Trial 8, 1, 210, 3, 215</textarea>
         return;
       }
       var iv = ivPoolWithCC(rows);
+      // 95% prediction interval of the GLMM log OR, shown by default: theta +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane
+      // Handbook v6.5, shared/ma-core.js), the same interval as the optional P30 panel's "Show intercept-only PI".
+      var piG = window.AlmMaCore ? window.AlmMaCore.predictionInterval({ mu: glmm.theta, se: glmm.se_theta, tau2: glmm.tau2, k: glmm.k }, 0.95) : null;
       document.getElementById("summary").innerHTML =
         '<div class="card"><span class="k">OR (GLMM)</span><span class="v">' + fmt(glmm.OR, 3) + '</span></div>' +
         '<div class="card"><span class="k">95% CI</span><span class="v">' + fmt(glmm.OR_lo, 3) + ', ' + fmt(glmm.OR_hi, 3) + '</span></div>' +
+        '<div class="card"><span class="k">95% PI (OR; t, k−1 df)</span><span class="v">' + (piG ? fmt(Math.exp(piG.lo), 3) + ', ' + fmt(Math.exp(piG.hi), 3) : '— (needs ≥ 2 studies)') + '</span></div>' +
         '<div class="card"><span class="k">log-OR θ̂</span><span class="v">' + fmt(glmm.theta, 4) + '</span></div>' +
         '<div class="card"><span class="k">τ²</span><span class="v">' + fmt(glmm.tau2, 4) + '</span></div>' +
         '<div class="card"><span class="k">k studies</span><span class="v">' + glmm.k + '</span></div>' +
@@ -233,7 +238,7 @@ Trial 8, 1, 210, 3, 215</textarea>
         '<tr><td>GLMM ' + model + '</td><td>' + fmt(glmm.OR, 3) + '</td><td>' + fmt(glmm.OR_lo, 3) + ', ' + fmt(glmm.OR_hi, 3) + '</td><td>' + fmt(glmm.tau2, 4) + '</td></tr>' +
         '<tr><td>IV pool + 0.5 CC</td><td>' + fmt(iv.OR, 3) + '</td><td>' + fmt(iv.OR_lo, 3) + ', ' + fmt(iv.OR_hi, 3) + '</td><td>' + fmt(iv.tau2, 4) + '</td></tr>';
 
-      window.__almLastRareEventsGLMM = function () { return { glmm: glmm, iv: iv }; };
+      window.__almLastRareEventsGLMM = function () { return { glmm: glmm, iv: iv, pi: piG }; };
       _rstate = { model: model, rows: rows, page: { OR: glmm.OR, OR_lo: glmm.OR_lo, OR_hi: glmm.OR_hi, theta: glmm.theta, tau2: glmm.tau2, k: glmm.k,
         zero: glmm.n_zero_cell_studies,
         iv: { OR: iv.OR, OR_lo: iv.OR_lo, OR_hi: iv.OR_hi, tau2: iv.tau2 } } };
@@ -268,7 +273,7 @@ Trial 8, 1, 210, 3, 215</textarea>
       document.getElementById("summary").innerHTML =
         '<div class="card" style="grid-column:1/-1">' +
         '<span class="k">UM.RS — random study effects (R-only)</span>' +
-        '<p style="margin:.4rem 0;font-size:.82rem;color:var(--muted)">UM.RS adds a random study intercept on top of the random treatment effect, so metafor fits it with <code>glmer</code> (Laplace approximation). This page does not implement that fit, so it gives you the exact metafor script to run in R instead of an unverified number — use <strong>UM.FS</strong>, <strong>CM.EL</strong> or <strong>CM.AL</strong> for an in-browser fit.</p>' +
+        '<p style="margin:.4rem 0;font-size:.82rem;color:var(--muted)">UM.RS adds a random study intercept on top of the random treatment effect, so metafor fits it with <code>glmer</code> (Laplace approximation). This table shows no UM.RS number: here you get the exact metafor script to run in R. The optional <strong>UM.RS: random study effects, fitted in the browser</strong> panel at the end of the page fits it (Laplace, as metafor) with its own R check.</p>' +
         '<textarea id="umrs-code" readonly rows="12" aria-label="UM.RS metafor R script" style="width:100%;font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--input-bg);color:var(--ink);border:1px solid var(--border);border-radius:6px;padding:.5rem">' + esc(code) + '</textarea>' +
         '<div style="margin-top:.4rem;display:flex;gap:.5rem;flex-wrap:wrap">' +
         '<button type="button" id="umrs-copy" style="padding:.4rem .8rem;border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer">Copy R script</button>' +
@@ -365,5 +370,6 @@ Trial 8, 1, 210, 3, 215</textarea>
 <script src="parity-b3.js"></script>
 <script src="parity-b4.js"></script>
 <!-- P30-PARITY-END -->
+<script src="umrs.js"></script>
 </body>
 </html>

@@ -1,0 +1,96 @@
+// registry-survival page: what the page tells people to type must reach the engine, and input the engine would
+// misread must be refused. Runs the page's own inline script on a minimal document (not a browser test).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
+
+function page() {
+  const nodes = {};
+  const node = (id) => (nodes[id] ||= { value: "", innerHTML: "", style: {}, on: {}, addEventListener(k, f) { this.on[k] = f; } });
+  const ctx = { console, document: { getElementById: node } };
+  ctx.window = ctx; ctx.self = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(read("shared/vendor/registry-ipd/engine.js"), ctx);
+  const html = read("registry-survival/index.html");
+  vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], ctx);
+  return {
+    ctx, nodes,
+    run(x) { node("f-trial").value = typeof x === "string" ? x : JSON.stringify(x); return ctx.__almRegistryIpd.run(); },
+    text: (id) => node(id).innerHTML.replace(/<[^>]+>/g, ""),
+  };
+}
+const events = (r) => Array.from(r.arms, (a) => a.ipd.filter((x) => x.status === 1).length);
+
+// Simulated two-arm trial with staggered censoring; KM and number at risk from survival::survfit (R 4.6.0).
+// The data behind it have 86 + 128 events.
+const T = [0, 3, 6, 9, 12, 15, 18];
+const arm = (id, role, fu, S, n) => ({ arm_id: id, label: id, role, N: 200, follow_up_max: fu,
+  km_points: T.map((t, i) => ({ t, S: S[i] })), number_at_risk: T.map((t, i) => ({ t, n: n[i] })) });
+const TRIAL = () => ({ nct_id: "R-SIM", time_unit: "months", arms: [
+  arm("e", "experimental", 23.87, [1, .895, .791, .646, .585, .54, .455], [200, 179, 141, 95, 70, 48, 28]),
+  arm("c", "comparator", 23.9, [1, .785, .586, .45, .345, .244, .215], [200, 157, 101, 61, 36, 19, 12])] });
+const TRUE_EVENTS = [86, 128];
+
+test("number_at_risk, the field the page documents, reaches the engine", () => {
+  const p = page(), ev = events(p.run(TRIAL()));
+  // main ignored the field and returned 109 and 157 events.
+  ev.forEach((e, i) => assert.ok(Math.abs(e - TRUE_EVENTS[i]) <= 0.06 * TRUE_EVENTS[i], `arm ${i}: ${e} events, R data ${TRUE_EVENTS[i]}`));
+  const alt = TRIAL(); alt.arms.forEach((a) => { a.nar_points = a.number_at_risk; delete a.number_at_risk; });
+  assert.deepEqual(events(page().run(alt)), ev);
+});
+
+test("a number at risk after the last KM point is not read as if it were at that point", () => {
+  const a = TRIAL(), b = TRIAL();
+  a.arms.forEach((x) => x.number_at_risk.push({ t: 22, n: 2 }));
+  // Compare every row: censoring times move when the t = 22 count is applied at t = 18.
+  const ipd = (r) => JSON.stringify(Array.from(r.arms, (x) => x.ipd));
+  assert.equal(ipd(page().run(a)), ipd(page().run(b)));
+});
+
+test("when the event count decides the method, the page says the at-risk table was not used and names missed counts", () => {
+  const t = TRIAL(); t.arms[0].total_events = 150; t.arms[1].total_events = 128;
+  const p = page(), r = p.run(t);
+  assert.equal(r.method, "qp");
+  assert.match(p.text("verdict-box"), new RegExp(`e: ${events(r)[0]} reconstructed, 150 posted`));
+  assert.match(p.text("verdict-box"), /number at risk was not used/i);
+});
+
+test("survival in percent is refused, not clamped to 1", () => {
+  const t = TRIAL(); t.arms.forEach((a) => a.km_points.forEach((q) => { q.S *= 100; }));
+  const p = page();
+  assert.equal(p.run(t), null);          // main: "Pseudo-IPD reconstructed", S = 1 throughout, 0 events
+  assert.match(p.text("verdict-box"), /proportion/);
+});
+
+test("numbers given as text are refused", () => {
+  // main: "4" + 0.5 became the string "40.5" and those times went into the CSV.
+  const t = TRIAL(); t.arms.forEach((a) => { a.total_events = 90; a.km_points.forEach((q) => { q.t = String(q.t); }); });
+  const p = page();
+  assert.equal(p.run(t), null);
+  assert.match(p.text("verdict-box"), /must be a number/);
+});
+
+test("follow-up ending before the last KM point is refused", () => {
+  const t = TRIAL(); t.arms[0].follow_up_max = 10;
+  const p = page();
+  assert.equal(p.run(t), null);
+  assert.match(p.text("verdict-box"), /follow_up_max/);
+});
+
+test("invalid input clears the previous trial's results", () => {
+  for (const bad of ['{"arms":', "{}", '{"arms":{}}', '{"arms":[null]}']) {
+    const p = page();
+    p.run(TRIAL());
+    assert.match(p.text("surv-summary"), /RMST difference/);
+    assert.equal(p.run(bad), null, bad);
+    assert.doesNotMatch(p.text("surv-summary"), /RMST difference/, bad);
+    assert.equal(p.nodes["cif-panel"].style.display, "none", bad);
+    assert.doesNotMatch(p.nodes.km.innerHTML, /<svg/, bad);
+  }
+});

@@ -49,6 +49,7 @@
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/cross-design.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
@@ -98,8 +99,8 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     <section class="panel">
       <h2>Comparison</h2>
       <table id="results">
-        <thead><tr><th>Method</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>τ²</th><th>δ_obs</th><th>k</th></tr></thead>
-        <tbody><tr><td colspan="7" style="color:var(--muted)">Click "Run all three" to compare.</td></tr></tbody>
+        <thead><tr><th>Method</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>95% PI</th><th>τ²</th><th>δ_obs</th><th>k</th></tr></thead>
+        <tbody><tr><td colspan="8" style="color:var(--muted)">Click "Run all three" to compare.</td></tr></tbody>
       </table>
       <h2 style="margin-top:1rem">Forest preview</h2>
       <div class="forest" id="forest-host"></div>
@@ -116,20 +117,23 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
   (function () {
     "use strict";
 
+    // A whole field that is one finite number ("0,5", "-20x" and "" are not).
+    function strictNum(s) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; }
+    // Rows, with the lines that cannot be used in out.bad: dropping one silently changes the pooled effect.
     function parse(text) {
       var out = [];
+      out.bad = [];
       var lines = text.split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 4) continue;
         var label = parts[0];
-        var yi = parseFloat(parts[1]);
-        var vi = parseFloat(parts[2]);
-        var design = parts[3].toLowerCase();
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
-        if (design !== "rct" && design !== "obs") continue;
+        var yi = strictNum(parts[1] || "");
+        var vi = strictNum(parts[2] || "");
+        var design = (parts[3] || "").toLowerCase();
+        if (!out.length && !out.bad.length && parts.length === 4 && /[a-z]/i.test(parts[1]) && /[a-z]/i.test(parts[2]) && !/^na$/i.test(parts[1]) && !/^na$/i.test(parts[2]) && !isFinite(yi) && !isFinite(vi)) continue;   // header
+        if (parts.length !== 4 || !isFinite(yi) || !isFinite(vi) || vi <= 0 || (design !== "rct" && design !== "obs")) { out.bad.push(i + 1); continue; }
         out.push({ label: label, yi: yi, vi: vi, design: design });
       }
       return out;
@@ -139,12 +143,15 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
 
     function rowHtml(result, methodLabel) {
       if (result.mu === null) methodLabel += "<br><small>Not estimable: no poolable studies.</small>";
+      else if (result.warning) methodLabel += "<br><small>" + result.warning + "</small>";
       return "<tr><td><strong>" + methodLabel + "</strong></td>" +
         "<td>" + fmt(result.mu, 4) + "</td>" +
         "<td>" + fmt(result.sePost, 4) + "</td>" +
         "<td>" + fmt(result.ci_lo, 3) + ", " + fmt(result.ci_hi, 3) + "</td>" +
+        // 95% prediction interval (t, k-1 df) for the naive RE pool; the bias-adjusted methods do not define one here.
+        "<td>" + (result.method !== "NAIVE_POOL" ? "<small>not defined for this method</small>" : (result.pi_lo != null && isFinite(result.pi_lo)) ? fmt(result.pi_lo, 3) + ", " + fmt(result.pi_hi, 3) : (result.k_rct + result.k_obs) < 2 ? "<small>— (needs ≥ 2 studies)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
         "<td>" + fmt(result.tau2, 4) + "</td>" +
-        "<td>" + (result.deltaObs != null ? fmt(result.deltaObs, 3) : "—") + "</td>" +
+        "<td>" + (result.deltaObs != null && result.k_rct && result.k_obs ? fmt(result.deltaObs, 3) : "—") + "</td>" +
         "<td><span class='badge rct'>" + result.k_rct + " rct</span> <span class='badge obs'>" + result.k_obs + " obs</span></td></tr>";
     }
 
@@ -205,17 +212,30 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
 
     function run() {
       var rows = parse(document.getElementById("src").value);
+      if (rows.bad.length || rows.length < 2) window.__almLastCrossDesign = function () { return null; };
+      if (rows.bad.length) {
+        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">Nothing was calculated. Line ' + rows.bad.join(", ") + ': expected label, yi, vi (above 0), and rct or obs. Use a point for decimals and no commas in labels.</td></tr>';
+        document.getElementById("forest-host").innerHTML = "";
+        return;
+      }
       if (rows.length < 2) {
-        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">Need ≥ 2 studies (mix RCT + obs ideally).</td></tr>';
+        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">Need ≥ 2 studies (mix RCT + obs ideally).</td></tr>';
         document.getElementById("forest-host").innerHTML = "";
         return;
       }
       var alpha = parseFloat(document.getElementById("f-alpha").value);
       if (!isFinite(alpha)) alpha = 0.5;
+      // The engine would silently use 0.5 for such a value while the row was labelled with the value typed.
+      if (alpha < 0 || alpha > 1) {
+        document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">Nothing was calculated. The power-prior α must be between 0 and 1 (0.5 for half weight).</td></tr>';
+        document.getElementById("forest-host").innerHTML = "";
+        window.__almLastCrossDesign = function () { return null; };
+        return;
+      }
       var fits = AlmCrossDesign.fitAll(rows, { alpha: alpha });
       document.querySelector("#results tbody").innerHTML =
         rowHtml(fits.naive, "Naive pool") +
-        rowHtml(fits.powerPrior, "Power prior (α=" + fmt(alpha, 2) + ")") +
+        rowHtml(fits.powerPrior, "Power prior (α=" + alpha + ")") +
         rowHtml(fits.designBias, "Design-bias RE");
       drawForest(rows, fits);
       window.__almLastCrossDesign = function () { return { rows: rows, fits: fits, alpha: alpha }; };
@@ -229,7 +249,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     window.__almValidatorStudies = function () {
       try {
         var rows = parse(document.getElementById("src").value);
-        if (rows.length < 2) return [];
+        if (rows.bad.length || rows.length < 2) return [];
         return rows.map(function (r) { return { label: r.label, est: r.yi, se: Math.sqrt(r.vi), group: r.design }; });
       } catch (_) { return []; }
     };
@@ -248,6 +268,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     document.getElementById("btn-bus-save").addEventListener("click", function () {
       if (!window.MaStudies) { alert("Bus helper not loaded"); return; }
       var rows = parse(document.getElementById("src").value);
+      if (rows.bad.length) { busNotify("Not saved: line " + rows.bad.join(", ") + " cannot be read.", "error"); return; }
       if (rows.length < 1) { busNotify("Nothing to save — paste label, yi, vi, design rows first.", "error"); return; }
       var studies = rows.map(function (r) {
         return { label: r.label, est: r.yi, se: Math.sqrt(r.vi), group: r.design };
@@ -261,7 +282,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       if (!studies.length) { busNotify("No shared studies on the bus.", "error"); return; }
       var lines = studies.map(function (s) {
         var design = (typeof s.group === "string" && s.group.toLowerCase().indexOf("obs") === 0) ? "obs" : "rct";
-        return [s.label || "Study", s.est, s.se * s.se, design].join(", ");
+        return [String(s.label || "Study").replace(/\s*[,\r\n]\s*/g, " ").replace(/^#+\s*/, "") || "Study", s.est, s.se * s.se, design].join(", ");
       });
       document.getElementById("src").value = lines.join("\n");
       run();

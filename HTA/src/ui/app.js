@@ -125,9 +125,11 @@ class HTAApp {
             'psa-mean-icer', 'psa-ci-lower', 'psa-ci-upper', 'psa-prob-ce', 'evpi-per-patient', 'evpi-population-value', 'evpi-prob-wrong', 'evpi-optimal']) {
             const node = document.getElementById(id); if (node) node.textContent = '-';
         }
-        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body']) {
+        for (const id of ['r-check-output', 'r-check-status', 'model-runtime-warnings', 'dsa-results-body',
+            'result-icer-quadrant', 'psa-icer-quadrant', 'result-frontier']) {
             const node = document.getElementById(id); if (node) node.textContent = '';
         }
+        const icerUnit = document.getElementById('result-icer-unit'); if (icerUnit) icerUnit.textContent = 'per QALY gained';
         for (const id of ['evpi-results', 'convergence-panel']) {
             const node = document.getElementById(id); if (node) node.style.display = 'none';
         }
@@ -716,6 +718,36 @@ class HTAApp {
         }
     }
 
+    /** Quadrant label and decision under an ICER card (SW reverses the rule); comparison = {incremental_costs, incremental_qalys}. */
+    showIcerQuadrant(id, comparison, wtp, unitId) {
+        const q = comparison ? HTAOutputFormat.icerQuadrant(comparison.incremental_costs, comparison.incremental_qalys, wtp, this.currencyCode())
+            : { text: '', unit: 'per QALY gained' };
+        const el = document.getElementById(id);
+        if (el) el.textContent = q.text;
+        const unit = unitId && document.getElementById(unitId);
+        if (unit) unit.textContent = q.unit;
+        return q;
+    }
+
+    /**
+     * PSA quadrant caption. The quadrant, the threshold rule and the decision all refer to the mean increments,
+     * so the caption states their ratio (the ICER the rule is applied to); the Mean ICER card is a mean of
+     * per-draw ICERs and can sit on the other side of the threshold.
+     */
+    psaQuadrantText(s, wtp) {
+        const cur = this.currencyCode();
+        const dC = s?.mean_incremental_costs, dE = s?.mean_incremental_qalys;
+        const q = HTAOutputFormat.icerQuadrant(dC, dE, wtp, cur);
+        if (!q.text) return '';
+        let text = q.text.replace(/^(\w+) quadrant:/, '$1 quadrant (mean increments):');
+        if (q.quadrant === 'NE' || q.quadrant === 'SW') {
+            const ratio = `${cur} ${Math.round(Math.abs(dC / dE)).toLocaleString()} ${q.unit}`;
+            text = text.replace(/(threshold\.)/, `$1 ICER of the ratio of the mean increments: ${ratio}` +
+                ' (the Mean ICER card averages per-draw ICERs and is not the value compared with the threshold).');
+        }
+        return text;
+    }
+
     currencyCode() {
         return HTAOutputFormat.currencyCode(this.project?.settings);
     }
@@ -745,6 +777,9 @@ class HTAApp {
         document.getElementById('result-qalys-int').textContent = (intResults?.total_qalys || 0).toFixed(3);
         document.getElementById('result-qalys-comp').textContent = (compResults?.total_qalys || 0).toFixed(3);
 
+        // ICER quadrant and decision (the ICER cell below stays a bare number for the R check)
+        this.showIcerQuadrant('result-icer-quadrant', r.incremental?.comparisons?.[0], r.primary_wtp, 'result-icer-unit');
+
         // ICER
         if (r.incremental && r.incremental.comparisons.length > 0) {
             const comp = r.incremental.comparisons[0];
@@ -755,11 +790,47 @@ class HTAApp {
             }
         }
 
+        this.renderFrontier(r);
+
         // Render trace chart
         this.renderTraceChart(intResults);
 
         // Navigate to results
         this.navigateToSection('deterministic');
+    }
+
+    /**
+     * 3 or more strategies: the frontier (dampack::calculate_icers) under the pairwise ICER card.
+     * Two strategies: nothing (the card above is the whole incremental analysis).
+     */
+    renderFrontier(r) {
+        const el = document.getElementById('result-frontier');
+        if (!el) return;
+        const rows = r?.frontier;
+        if (!rows || rows.length < 3) { el.innerHTML = ''; return; }
+        const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const cur = esc(this.currencyCode());
+        const money = v => v === null ? '-' : `${cur} ${Math.round(v).toLocaleString()}`;
+        const qaly = v => v === null ? '-' : v.toFixed(3);
+        const status = {ND: 'non-dominated (on the frontier)', ED: 'extendedly dominated', D: 'dominated'};
+        const nd = rows.filter(x => x.status === 'ND');
+        const name = id => r.strategies?.[id]?.label || id;
+        const body = rows.map((x, i) => {
+            const prev = x.status === 'ND' && x.icer !== null ? nd[nd.indexOf(x) - 1] : null;
+            const icer = x.status !== 'ND' ? '-' : x.icer === null ? 'reference' : `${money(x.icer)} vs ${esc(name(prev.strategy))}`;
+            return `<tr><td>${esc(x.label || x.strategy)}</td><td>${money(x.cost)}</td><td>${qaly(x.effect)}</td>` +
+                `<td>${money(x.inc_cost)}</td><td>${qaly(x.inc_effect)}</td><td>${icer}</td>` +
+                `<td title="${status[x.status]}">${x.status}</td></tr>`;
+        }).join('');
+        const cmp = r.incremental?.comparisons?.[0];
+        el.innerHTML = `<h3 style="margin: 24px 0 8px;">Cost-effectiveness frontier (${rows.length} strategies)</h3>` +
+            `<p style="color: #64748b; font-size: 0.85rem; margin: 0 0 8px;">The ICER card above compares ${esc(cmp ? name(cmp.strategy) : '-')} with ` +
+            `${esc(name(r.incremental?.comparator || '-'))} only. With ${rows.length} strategies, the incremental analysis is this frontier ` +
+            `(as dampack::calculate_icers): strategies sorted by cost; D = dominated (another strategy costs no more and gives at least as many QALYs), ` +
+            `ED = extendedly dominated (a mix of its neighbours on the frontier is better), ND = non-dominated; each ND ICER is against the previous ND strategy.</p>` +
+            `<table class="data-table"><thead><tr><th scope="col">Strategy</th><th scope="col">Total costs</th><th scope="col">Total QALYs</th>` +
+            `<th scope="col">Incremental costs</th><th scope="col">Incremental QALYs</th><th scope="col">ICER</th><th scope="col">Status</th></tr></thead>` +
+            `<tbody>${body}</tbody></table>`;
     }
 
     chartDataTable(canvasId, headers, rows) {
@@ -917,6 +988,9 @@ class HTAApp {
         document.getElementById('psa-prob-ce-label').textContent = 'Probability CE at ' + r.primary_wtp + ' ' + this.currencyCode() + '/QALY';
         document.getElementById('psa-prob-ce').textContent =
             HTAOutputFormat.hasSummaryValue(s.prob_ce?.[r.primary_wtp]) ? `${(s.prob_ce[r.primary_wtp] * 100).toFixed(1)}%` : '-';
+
+        const pqEl = document.getElementById('psa-icer-quadrant');
+        if (pqEl) pqEl.textContent = this.psaQuadrantText(s, r.primary_wtp);
 
         this.renderCEPlane();
         this.renderCEAC();
@@ -1302,9 +1376,17 @@ class HTAApp {
             if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
             return s;
         };
-        let csv = 'Strategy,Total Costs,Total QALYs,Life Years\n';
+        // 3+ strategies: each row also carries its frontier result (dampack::calculate_icers columns)
+        const frontier = this.results.frontier ? Object.fromEntries(this.results.frontier.map(f => [f.strategy, f])) : null;
+        const fx = (v, d) => v === null ? '' : v.toFixed(d);
+        let csv = 'Strategy,Total Costs,Total QALYs,Life Years' + (frontier ? ',Incremental Costs (frontier),Incremental QALYs (frontier),ICER (frontier),Status' : '') + '\n';
         for (const [id, r] of Object.entries(this.results.strategies)) {
-            csv += `${csvCell(r.label || id)},${r.total_costs.toFixed(2)},${r.total_qalys.toFixed(4)},${r.life_years.toFixed(4)}\n`;
+            csv += `${csvCell(r.label || id)},${r.total_costs.toFixed(2)},${r.total_qalys.toFixed(4)},${r.life_years.toFixed(4)}`;
+            if (frontier && frontier[id]) {
+                const f = frontier[id];
+                csv += `,${fx(f.inc_cost, 2)},${fx(f.inc_effect, 4)},${fx(f.icer, 2)},${f.status}`;
+            }
+            csv += '\n';
         }
 
         this.downloadFile(csv, 'hta-results.csv', 'text/csv');
@@ -1420,6 +1502,15 @@ Incremental Analysis:
   Incremental Costs: ${this.currencyCode()} ${comp.incremental_costs?.toFixed(2) || '-'}
   Incremental QALYs: ${comp.incremental_qalys?.toFixed(4) || '-'}
   ICER: ${typeof comp.icer === 'number' ? `${this.currencyCode()} ${comp.icer.toFixed(2)}` : comp.icer || '-'}
+  Quadrant: ${HTAOutputFormat.icerQuadrant(comp.incremental_costs, comp.incremental_qalys, r.primary_wtp, this.currencyCode()).text || '-'}
+`;
+            }
+            if (r.frontier?.length >= 3) {
+                const fx = (v, d) => v === null ? '-' : v.toFixed(d);
+                report += `
+Cost-effectiveness frontier (${r.frontier.length} strategies; as dampack::calculate_icers):
+  ND = non-dominated, ED = extendedly dominated, D = dominated; ICER vs the previous ND strategy.
+${r.frontier.map(f => `  ${f.label || f.strategy}: Costs ${this.currencyCode()} ${f.cost.toFixed(2)}, QALYs ${f.effect.toFixed(4)}, Inc. costs ${fx(f.inc_cost, 2)}, Inc. QALYs ${fx(f.inc_effect, 4)}, ICER ${fx(f.icer, 2)}, ${f.status}`).join('\n')}
 `;
             }
         } else {
@@ -1443,15 +1534,17 @@ PSA Configuration:
 PSA Results:
   Mean Incremental Costs: ${this.currencyCode()} ${s.mean_incremental_costs?.toFixed(2) || '-'}
   Mean Incremental QALYs: ${s.mean_incremental_qalys?.toFixed(4) || '-'}
-  Mean ICER: ${this.currencyCode()} ${s.mean_icer?.toFixed(2) || '-'}
+  ICER (mean dC / mean dE): ${this.currencyCode()} ${s.mean_icer?.toFixed(2) || '-'}
 
-95% Credible Intervals:
-  ICER Lower: ${this.currencyCode()} ${s.ci_lower_icer?.toFixed(2) || '-'}
-  ICER Upper: ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
+Per-draw ICER percentiles:
+  Per-draw ICER 2.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_lower_icer?.toFixed(2) || '-'}
+  Per-draw ICER 97.5th percentile (not a CI of the ICER): ${this.currencyCode()} ${s.ci_upper_icer?.toFixed(2) || '-'}
 
 Cost-Effectiveness Probabilities:
   P(CE) at ${this.currencyCode()} 20,000/QALY: ${s.prob_ce_20k ? (s.prob_ce_20k * 100).toFixed(1) + '%' : '-'}
   P(CE) at ${this.currencyCode()} 30,000/QALY: ${HTAOutputFormat.hasSummaryValue(s.prob_ce_30k) ? (s.prob_ce_30k * 100).toFixed(1) + '%' : '-'}
+`;
+            report += `  Quadrant (mean increments): ${this.psaQuadrantText(s, psa.primary_wtp).replace(' quadrant (mean increments):', ' quadrant:') || '-'}
 `;
             if (psa.convergence) {
                 report += `

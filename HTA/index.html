@@ -1241,7 +1241,7 @@
                 <div class="logo-icon">HTA</div>
                 <div class="logo-text">
                     <h1>HTA Artifact Standard</h1>
-                    <span>Version 0.5 - Frontier Edition (Exceeds ALL Existing Software)</span>
+                    <span>Version 0.5 - Frontier Edition</span>
                 </div>
             </div>
             <div class="header-actions">
@@ -1633,7 +1633,8 @@
                         <div class="result-highlight">
                             <label>Incremental Cost-Effectiveness Ratio (ICER)</label>
                             <div class="value" id="result-icer">-</div>
-                            <div class="unit">per QALY gained</div>
+                            <div class="unit" id="result-icer-unit">per QALY gained</div>
+                            <p id="result-icer-quadrant" role="status" style="font-size: 0.85rem; margin: 8px 0 0;"></p>
                         </div>
 
                         <div class="summary-grid">
@@ -1654,6 +1655,8 @@
                                 <div class="summary-card-value" id="result-qalys-comp">-</div>
                             </div>
                         </div>
+
+                        <div id="result-frontier" role="region" aria-label="Cost-effectiveness frontier"></div>
 
                         <h3 style="margin: 24px 0 16px;">State Occupancy Trace</h3>
                         <div class="chart-container">
@@ -1690,15 +1693,15 @@
                     <div class="content-body">
                         <div class="summary-grid">
                             <div class="summary-card">
-                                <div class="summary-card-label">Mean ICER</div>
+                                <div class="summary-card-label" title="Probabilistic ICER: mean incremental cost / mean incremental QALY (as BCEA and dampack)">ICER (mean ΔC / mean ΔE)</div>
                                 <div class="summary-card-value" id="psa-mean-icer">-</div>
                             </div>
                             <div class="summary-card">
-                                <div class="summary-card-label">95% CI Lower</div>
+                                <div class="summary-card-label" title="2.5th and 97.5th percentiles of the per-draw ICERs (dC/dE of each draw). They mix quadrants and are not a confidence interval for the ICER; see the CEAC.">Per-draw ICER, 2.5th percentile</div>
                                 <div class="summary-card-value" id="psa-ci-lower">-</div>
                             </div>
                             <div class="summary-card">
-                                <div class="summary-card-label">95% CI Upper</div>
+                                <div class="summary-card-label" title="2.5th and 97.5th percentiles of the per-draw ICERs (dC/dE of each draw). They mix quadrants and are not a confidence interval for the ICER; see the CEAC.">Per-draw ICER, 97.5th percentile</div>
                                 <div class="summary-card-value" id="psa-ci-upper">-</div>
                             </div>
                             <div class="summary-card success">
@@ -1706,6 +1709,8 @@
                                 <div class="summary-card-value" id="psa-prob-ce">-</div>
                             </div>
                         </div>
+
+                        <p id="psa-icer-quadrant" role="status" style="font-size: 0.85rem; margin: 0 0 16px;"></p>
 
                         <div id="psa-progress" style="display: none; margin: 20px 0;">
                             <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
@@ -3852,7 +3857,7 @@
                                 <div class="info-item">
                                     <label>Method</label>
                                     <select id="ipd-method" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Method">
-                                        <option value="one-stage">One-Stage (Mixed Effects)</option>
+                                        <option value="one-stage">One-Stage (one intercept per study)</option>
                                         <option value="two-stage">Two-Stage (Traditional)</option>
                                         <option value="ipd-nma">IPD Network MA</option>
                                     </select>
@@ -3873,8 +3878,8 @@
                                     </select>
                                 </div>
                                 <div class="info-item">
-                                    <label>Covariates for Interaction</label>
-                                    <input type="text" id="ipd-covariates" placeholder="age, sex, baseline" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Covariates for Interaction">
+                                    <label>Covariates to Adjust For (one-stage)</label>
+                                    <input type="text" id="ipd-covariates" placeholder="age, sex, baseline" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Covariates to Adjust For (one-stage)">
                                 </div>
                             </div>
                         </div>
@@ -4914,16 +4919,21 @@
 
                 console.log('🧪 Running HTA Test Suite...');
 
+                // Every check runs the engines this page uses; reference values from R 4.6.0 / metafor (dat.bcg, log risk
+                // ratios and SEs to 6 decimals) and the R comparator of reference-models/markov_simple.
+                const near = (a, b, tol) => typeof a === 'number' && Math.abs(a - b) <= tol;
+                const BCG = [[-0.889311,0.570600],[-1.585389,0.441114],[-1.348073,0.644490],[-1.441551,0.141457],[-0.217547,0.226297],[-0.786116,0.083100],[-1.620898,0.472247],[0.011952,0.062941],[-0.469418,0.237559],[-1.371345,0.270231],[-0.339359,0.111410],[0.445913,0.729730],[-0.017314,0.267217]]
+                    .map(([effect, se], i) => ({ id: 'S' + (i + 1), effect, se }));
+                const markovProject = () => ({version: "0.1", metadata: {id: "markov_simple", name: "Simple Two-State Markov Model", description: "Minimal Markov cohort model for validation testing (Alive \u2192 Dead)", author: "HTA Standard Reference", created: "2024-01-01T00:00:00Z", version: "1.0.0", tags: ["reference", "golden-fixture", "markov"]}, settings: {time_horizon: 10, cycle_length: 1, discount_rate_costs: 0.035, discount_rate_qalys: 0.035, half_cycle_correction: "trapezoidal", currency: "GBP", starting_age: 60}, model: {type: "markov_cohort"}, parameters: {p_death: {value: 0.1, label: "Annual mortality probability", description: "Probability of death per cycle", distribution: {type: "beta", alpha: 10, beta: 90}}, c_alive: {value: 1000, label: "Annual cost in Alive state", unit: "GBP", distribution: {type: "gamma", mean: 1000, se: 100}}, u_alive: {value: 0.8, label: "Utility in Alive state", distribution: {type: "beta", alpha: 80, beta: 20}}}, states: {alive: {label: "Alive", description: "Patient is alive", type: "transient", initial_probability: 1.0, cost: "c_alive", utility: "u_alive"}, dead: {label: "Dead", description: "Absorbing state", type: "absorbing", initial_probability: 0, cost: 0, utility: 0}}, transitions: {alive_to_alive: {from: "alive", to: "alive", probability: "1 - p_death"}, alive_to_dead: {from: "alive", to: "dead", probability: "p_death"}, dead_to_dead: {from: "dead", to: "dead", probability: 1.0}}, strategies: {base: {label: "Base Case", description: "Standard mortality", is_comparator: true}}});
+
                 // Core math tests
-                this.test('Kahan summation accuracy', () => {
-                    if (typeof KahanSum === 'undefined') return { skip: true };
+                await this.test('Kahan summation accuracy', () => {
                     const ks = new KahanSum();
                     for (let i = 0; i < 10000; i++) ks.add(0.1);
-                    return Math.abs(ks.total() - 1000) < 0.0001;
+                    return near(ks.total(), 1000, 1e-9);
                 });
 
-                this.test('PCG32 determinism', () => {
-                    if (typeof PCG32 === 'undefined') return { skip: true };
+                await this.test('PCG32 determinism', () => {
                     const rng1 = new PCG32(12345);
                     const rng2 = new PCG32(12345);
                     for (let i = 0; i < 100; i++) {
@@ -4932,128 +4942,74 @@
                     return true;
                 });
 
-                this.test('PCG32 golden sequence', () => {
-                    if (typeof PCG32 === 'undefined' || !PCG32.verifyDeterminism) return { skip: true };
-                    return PCG32.verifyDeterminism();
-                });
+                await this.test('PCG32 golden sequence', () => PCG32.verifyDeterminism());
 
                 // Meta-analysis tests
-                this.test('DerSimonian-Laird τ² calculation', () => {
-                    if (typeof MetaAnalysisMethods === 'undefined') return { skip: true };
-                    const effects = [0.5, 0.3, 0.7, 0.4, 0.6];
-                    const variances = [0.04, 0.09, 0.06, 0.08, 0.05];
-                    const ma = new MetaAnalysisMethods();
-                    const result = ma.analyze(effects, variances, { method: 'DL' });
-                    return result && typeof result.tau2 === 'number' && result.tau2 >= 0;
+                await this.test('DerSimonian-Laird τ² and pooled effect match R', () => {
+                    const r = new MetaAnalysisMethods().calculatePooledEffect(BCG, { method: 'DL' });
+                    return near(r.heterogeneity.tauSquared, 0.308759962573, 1e-9) &&
+                        near(r.random.effect, -0.714117324115, 1e-9) && near(r.random.se, 0.178742028695, 1e-9);
                 });
 
-                this.test('I² calculation range [0, 100]', () => {
-                    if (typeof MetaAnalysisMethods === 'undefined') return { skip: true };
-                    const effects = [0.5, 0.3, 0.7, 0.4, 0.6, 0.55, 0.45];
-                    const variances = [0.04, 0.09, 0.06, 0.08, 0.05, 0.07, 0.06];
-                    const ma = new MetaAnalysisMethods();
-                    const result = ma.analyze(effects, variances);
-                    return result && result.I2 >= 0 && result.I2 <= 100;
+                await this.test('I² matches R', () => {
+                    const r = new MetaAnalysisMethods().calculatePooledEffect(BCG, { method: 'DL' });
+                    return near(r.heterogeneity.I2, 92.1173440605, 1e-6);
                 });
 
-                this.test('Prediction interval uses t-distribution', () => {
-                    if (typeof MetaAnalysisMethods === 'undefined') return { skip: true };
-                    const effects = [0.5, 0.3, 0.7];
-                    const variances = [0.04, 0.09, 0.06];
-                    const ma = new MetaAnalysisMethods();
-                    const result = ma.analyze(effects, variances, { predictionInterval: true });
-                    // With k=3 studies, PI should be wider than CI (uses t(1) vs z)
-                    if (!result || !result.predictionInterval) return { skip: true };
-                    const ciWidth = result.ci[1] - result.ci[0];
-                    const piWidth = result.predictionInterval[1] - result.predictionInterval[0];
-                    return piWidth > ciWidth;
+                await this.test('Prediction interval uses t with k−1 df, as R', () => {
+                    const pi = new MetaAnalysisMethods().calculatePooledEffect(BCG, { method: 'DL' }).heterogeneity.predictionInterval;
+                    return near(pi.lower, -1.98589594466, 1e-6) && near(pi.upper, 0.557661296433, 1e-6);
                 });
 
                 // Markov model tests
-                this.test('Markov trace sums to 1.0', () => {
-                    if (typeof MarkovEngine === 'undefined') return { skip: true };
-                    const engine = new MarkovEngine();
-                    const result = engine.run({
-                        states: [
-                            { id: 'healthy', initial: 1.0 },
-                            { id: 'sick', initial: 0 },
-                            { id: 'dead', initial: 0, absorbing: true }
-                        ],
-                        transitions: [
-                            { from: 'healthy', to: 'sick', probability: 0.1 },
-                            { from: 'healthy', to: 'dead', probability: 0.01 },
-                            { from: 'sick', to: 'dead', probability: 0.05 }
-                        ],
-                        cycles: 10
-                    });
-                    if (!result || !result.trace) return { skip: true };
-                    const lastCycle = result.trace[result.trace.length - 1];
-                    const sum = Object.values(lastCycle).reduce((a, b) => a + b, 0);
-                    return Math.abs(sum - 1.0) < 0.0001;
+                await this.test('Markov costs and QALYs match R; every cycle sums to 1', () => {
+                    const r = new MarkovEngine().run(markovProject());
+                    const rows = Object.values(r.trace.states);
+                    const sums = r.trace.cycles.map((_, i) => rows.reduce((s, occ) => s + occ[i], 0));
+                    return sums.length === 11 && sums.every(s => near(s, 1, 1e-9)) &&
+                        near(r.total_costs, 5395.1763, 1e-3) && near(r.total_qalys, 4.3161, 1e-4);
                 });
 
                 // PSA tests
-                this.test('PSA produces n iterations', () => {
-                    if (typeof PSAEngine === 'undefined') return { skip: true };
-                    const psa = new PSAEngine();
-                    const results = psa.run({
-                        parameters: [
-                            { id: 'p1', distribution: { type: 'beta', alpha: 10, beta: 90 } }
-                        ],
-                        iterations: 100
-                    });
-                    return results && results.samples && results.samples.length === 100;
+                await this.test('PSA runs every iteration and repeats with the same seed', async () => {
+                    const run = () => new PSAEngine({ iterations: 100, seed: 7 }).run(markovProject(), {}, { p_death: 0.2 });
+                    const a = await run(), b = await run();
+                    const draws = r => r.scatter.incremental_costs;
+                    return draws(a).length === 100 && new Set(draws(a)).size > 90 && draws(a).every((x, i) => x === draws(b)[i]);
                 });
 
                 // Validator tests
-                this.test('Validator detects missing required fields', () => {
-                    if (typeof HTAValidator === 'undefined') return { skip: true };
-                    const validator = new HTAValidator();
-                    const result = validator._validateProjectObject({});
-                    return result && result.errors && result.errors.length > 0;
-                });
+                await this.test('Validator detects missing required fields', () =>
+                    new HTAValidator()._validateProjectObject({}).errors.length > 0);
 
-                this.test('Validator accepts valid project', () => {
-                    if (typeof HTAValidator === 'undefined') return { skip: true };
-                    const validator = new HTAValidator();
-                    const result = validator._validateProjectObject({
-                        version: '0.5',
-                        metadata: { name: 'Test', author: 'Test' },
-                        model: { type: 'markov', states: [], transitions: [] },
-                        parameters: []
-                    });
-                    return result && result.errors.length === 0;
-                });
+                await this.test('Validator accepts a valid project', () =>
+                    new HTAValidator()._validateProjectObject(markovProject()).errors.length === 0);
 
                 // NMA tests
-                this.test('NMA graph connectivity check', () => {
-                    if (typeof NetworkMetaAnalysis === 'undefined') return { skip: true };
-                    const nma = new NetworkMetaAnalysis();
-                    const data = [
-                        { study: 'S1', treatment1: 'A', treatment2: 'B', effect: 0.5, se: 0.1 },
-                        { study: 'S2', treatment1: 'B', treatment2: 'C', effect: 0.3, se: 0.15 }
-                    ];
-                    const network = nma.buildNetwork(data);
-                    return network && network.isConnected;
+                await this.test('NMA tells a connected network from a disconnected one', () => {
+                    const connected = arms => {
+                        const nma = new NetworkMetaAnalysis();
+                        nma.setData(arms.flatMap(([study, t1, t2]) => [
+                            { study, treatment: t1, events: 10, n: 100 }, { study, treatment: t2, events: 15, n: 100 }]));
+                        return nma.buildNetworkStructure().isConnected;
+                    };
+                    return connected([['S1', 'A', 'B'], ['S2', 'B', 'C']]) === true &&
+                        connected([['S1', 'A', 'B'], ['S2', 'C', 'D']]) === false;
                 });
 
                 // Publication bias tests
-                this.test('Egger test returns valid p-value', () => {
-                    if (typeof PublicationBiasTests === 'undefined') return { skip: true };
-                    const bias = new PublicationBiasTests();
-                    const effects = [0.5, 0.3, 0.7, 0.4, 0.6, 0.55, 0.45, 0.35, 0.65, 0.5];
-                    const se = [0.1, 0.15, 0.12, 0.14, 0.11, 0.13, 0.16, 0.18, 0.1, 0.12];
-                    const result = bias.eggersTest(effects, se);
-                    return result && result.pValue >= 0 && result.pValue <= 1;
+                await this.test("Egger's test matches R", () => {
+                    const r = new PublicationBiasTests().eggerTest(BCG.map(s => s.effect), BCG.map(s => s.se));
+                    return near(r.intercept, -2.112043049110, 1e-9) && near(r.pValue, 0.188706390525, 1e-9);
                 });
 
                 this.displayResults();
                 return { passed: this.passed, failed: this.failed, total: this.results.length };
             },
 
-            test: function(name, fn) {
+            test: async function(name, fn) {
                 try {
-                    const result = fn();
+                    const result = await fn();
                     if (result && result.skip) {
                         this.results.push({ name, status: 'skip', message: 'Module not loaded' });
                     } else if (result === true) {

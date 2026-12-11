@@ -78,6 +78,7 @@
   <script src="../shared/hero-examples.js"></script>
   <script src="../shared/citation.js"></script>
   <script src="../shared/autosave.js"></script>
+  <script src="../shared/ma-core.js"></script>
   <script src="../shared/sequential-ma.js"></script>
 </head>
 <body>
@@ -100,6 +101,14 @@
         <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 
           <span class="hint">Studies are cumulated in the order given. Effect size should be logOR / logRR / MD / SMD.</span>
+        </label>
+        <label>
+          <span class="lbl">Cumulative model</span>
+          <select id="f-model" aria-label="Cumulative model">
+            <option value="FE">Fixed effect (inverse variance)</option>
+            <option value="DL">Random effects (DerSimonian-Laird)</option>
+          </select>
+          <span class="hint">Random effects: DerSimonian-Laird pool of the studies so far at each look (metafor <code>cumul(rma(yi, vi, method = "DL"))</code>), and the RIS adjusted for the diversity D² of that meta-analysis: DARIS = RIS / (1 − D²), D² = (V<sub>DL</sub> − V<sub>FE</sub>) / V<sub>DL</sub> (Wetterslev 2009). The manual D below is then not applied.</span>
         </label>
       </fieldset>
 
@@ -132,8 +141,8 @@
         </label>
         <label>
           <span class="lbl">Diversity adjustment D (≥1, from random-effects)</span>
-          <input type="number" id="f-diversity" step="0.01" min="1" value="1.00" aria-label="Diversity adjustment D (≥1, from random-effects)">
-          <span class="hint">RIS is multiplied by D. Use 1.0 for fixed-effect plan.</span>
+          <input type="text" inputmode="decimal" id="f-diversity" value="1.00" aria-label="Diversity adjustment D (≥1, from random-effects)">
+          <span class="hint">RIS is multiplied by D = 1/(1 − D²), e.g. 1.43 for D² = 30%. Use 1.0 for fixed-effect plan.</span>
         </label>
       </fieldset>
 
@@ -171,7 +180,7 @@
 </section>
   </main>
 
-  <p class="footer-note">Monitoring boundary: Lan-DeMets O'Brien-Fleming-type α-spending, a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) spent over both sides, solved exactly at every look (each trial) with t<sub>k</sub> = cumulative information / RIS (<code>shared/sequential-ma.js</code>). No futility boundary is computed on this page. <strong>R-parity:</strong> RIS and cumulative Z match R to 1e-9; boundaries match an exact multivariate-normal (mvtnorm) solution to 1e-6 and, with RTSA's per-side spending convention, RTSA 0.2.2 (<code>tsa/tests/test_tsa_engine.py</code>).</p>
+  <p class="footer-note">Monitoring boundary: Lan-DeMets O'Brien-Fleming-type α-spending, a(t) = 2 − 2Φ(z<sub>α/2</sub>/√t) spent over both sides, solved exactly at every look (each trial) with t<sub>k</sub> = cumulative information / RIS (<code>shared/sequential-ma.js</code>). Cumulative model: fixed effect (default) or DerSimonian-Laird random effects with the diversity-adjusted RIS (DARIS = RIS / (1 − D²); metafor <code>cumul(rma(method = "DL"))</code>, <code>tsa/tests/test_tsa_random_effects.py</code>). No futility boundary is computed on this page. <strong>R-parity:</strong> RIS and cumulative Z match R to 1e-9; boundaries match an exact multivariate-normal (mvtnorm) solution to 1e-6 and, with RTSA's per-side spending convention, RTSA 0.2.2 (<code>tsa/tests/test_tsa_engine.py</code>).</p>
 
   <script>
     // Cycle 7.1: exact qnorm(0.975) for 95% CIs (was 1.96; ~1.3e-5 drift vs metafor).
@@ -183,7 +192,7 @@
 
     const fields = {
       data:"f-data", risMode:"f-ris-mode", delta:"f-delta", alpha:"f-alpha",
-      power:"f-power", risManual:"f-ris-manual", diversity:"f-diversity", title:"f-title"
+      power:"f-power", risManual:"f-ris-manual", diversity:"f-diversity", title:"f-title", model:"f-model"
     };
     const EXAMPLE = "# Cumulative trials (logOR, SE)\nTrial A 2015, -0.18, 0.22\nTrial B 2017, -0.25, 0.18\nTrial C 2019, -0.28, 0.12\nTrial D 2021, -0.22, 0.08\nTrial E 2023, -0.19, 0.06";
 
@@ -192,7 +201,10 @@
     const statsWrap = document.getElementById("stats-wrap");
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
-    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k] == null ? "" : String(s[k]); } }
+    // A state saved before the random-effects option (no "model" field) was a fixed-effect analysis: read it as one,
+    // not under whichever model is on screen.
+    function writeSavedState(s) { writeState(Object.assign({ model: "FE" }, s)); }
 
     function parseStudies(text) {
       const studies=[], warnings=[];
@@ -228,9 +240,21 @@
         { alpha: alpha, family: "OBF", sided: 2, spendingConvention: conv || "total" }).looks.map(l => l.alpha_boundary);
     }
 
+    // Diversity factor D = 1/(1 - D^2) >= 1; blank means 1. A value below 1 (for instance the diversity D^2 itself,
+    // 0.30) is refused, never silently replaced by 1 (no adjustment).
+    function readDiversity(state) {
+      const raw = String(state.diversity == null ? "" : state.diversity).trim();
+      if (raw === "") return { D: 1, error: null };
+      const D = Number(raw);
+      if (!Number.isFinite(D) || D < 1)
+        return { D: NaN, error: "Diversity adjustment D must be a number ≥ 1: it multiplies the RIS by 1/(1 − D²). For a diversity D² of " +
+          (Number.isFinite(D) && D > 0 && D < 1 ? Math.round(D * 100) + "% enter " + (1 / (1 - D)).toFixed(2) : "30% enter 1.43") + "." };
+      return { D: D, error: null };
+    }
     function computeRIS(state) {
       const manual = parseFloat(state.risManual);
-      const D = Math.max(1, parseFloat(state.diversity) || 1);
+      const D = readDiversity(state).D;
+      if (!Number.isFinite(D)) return null;
       if (state.risMode === "manual") {
         return isFinite(manual) && manual > 0 ? manual * D : null;
       }
@@ -244,18 +268,39 @@
       return baseRIS * D;
     }
 
-    function cumulative(studies) {
+    // Cumulative meta-analysis after each study. model "FE" (default): fixed-effect inverse-variance pool.
+    // model "DL": DerSimonian-Laird random-effects pool of the studies so far (tau^2 re-estimated at every look, as
+    // metafor cumul(rma(yi, vi, method = "DL"))), with the diversity D^2 = (V_DL - V_FE) / V_DL of that look
+    // (Wetterslev 2009). cumInfo is always the fixed-effect information sum(1/SE^2): the information axis of TSA.
+    function modelOf(state) { return state && state.model === "DL" ? "DL" : "FE"; }
+    function cumulative(studies, model) {
       const out = [];
-      let sw=0, swy=0;
+      let sw=0, swy=0, sw2=0, swyy=0;
       for (const s of studies) {
         const w = 1/s.v;
-        sw += w; swy += s.est * w;
+        sw += w; swy += s.est * w; sw2 += w * w; swyy += w * s.est * s.est;
         const mu = swy/sw;
         const se = Math.sqrt(1/sw);
-        const z = mu / se;
-        out.push({ label: s.label, est: s.est, se: s.se, cumInfo: sw, cumMu: mu, cumSE: se, z: z });
+        if (model !== "DL") { out.push({ label: s.label, est: s.est, se: s.se, cumInfo: sw, cumMu: mu, cumSE: se, z: mu / se }); continue; }
+        const k = out.length + 1;
+        const so = studies.slice(0, k);
+        const tau2 = window.AlmMaCore.tau2DL(so.map(t => t.est), so.map(t => t.v));
+        let rw = 0, rwy = 0;
+        for (let i = 0; i < k; i++) { const wi = 1 / (studies[i].v + tau2); rw += wi; rwy += wi * studies[i].est; }
+        const muR = rwy / rw, seR = Math.sqrt(1 / rw);
+        out.push({ label: s.label, est: s.est, se: s.se, cumInfo: sw, cumMu: muR, cumSE: seR, z: muR / seR,
+                   tau2: tau2, D2: 1 - (se * se) / (seR * seR) });
       }
       return out;
+    }
+    // RIS of the analysis: fixed effect, computeRIS (x the manual D); random effects (DL), the diversity-adjusted
+    // DARIS = RIS / (1 - D^2) with D^2 of the meta-analysis of all studies so far (the manual D is not applied).
+    function analysisRIS(state, series) {
+      if (modelOf(state) !== "DL") return computeRIS(state);
+      const base = computeRIS(Object.assign({}, state, { diversity: "1" }));
+      if (base == null) return null;
+      const D2 = series.length ? series[series.length - 1].D2 : 0;
+      return D2 < 1 ? base / (1 - D2) : null;
     }
 
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
@@ -313,7 +358,7 @@
 
       // RIS vertical line
       parts.push("<line x1=\""+x(ris)+"\" y1=\""+T+"\" x2=\""+x(ris)+"\" y2=\""+(T+plotH)+"\" stroke=\"#2c5e8a\" stroke-dasharray=\"5 3\" stroke-width=\"1\"/>");
-      parts.push("<text x=\""+x(ris)+"\" y=\""+(T-6)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#2c5e8a\">RIS</text>");
+      parts.push("<text x=\""+x(ris)+"\" y=\""+(T-6)+"\" text-anchor=\"middle\" font-size=\"10\" fill=\"#2c5e8a\">"+(modelOf(state) === "DL" ? "DARIS" : "RIS")+"</text>");
 
       // Cumulative Z path
       if (series.length) {
@@ -355,8 +400,9 @@
       rState = null;
       const state = readState();
       const parsed = parseStudies(state.data);
-      const ris = computeRIS(state);
-      const series = cumulative(parsed.studies);
+      const model = modelOf(state);
+      const series = cumulative(parsed.studies, model);
+      const ris = analysisRIS(state, series);
       const alpha = parseFloat(state.alpha) || 0.05;
 
       // Stats
@@ -364,18 +410,27 @@
       let boundaryError = null;
       parts.push(statCard("k", String(parsed.studies.length)));
       if (ris != null) {
-        parts.push(statCard("RIS", fmt(ris, 1)));
+        parts.push(statCard(model === "DL" ? "DARIS = RIS/(1−D²)" : "RIS", fmt(ris, 1)));
+        if (model === "DL" && series.length) {
+          const last = series[series.length-1];
+          parts.push(statCard("Model", "Random effects (DL)"));
+          parts.push(statCard("τ² (DL)", fmt(last.tau2, 4)));
+          parts.push(statCard("Diversity D²", fmt(100*last.D2, 1) + "%"));
+        }
         if (series.length) {
           const cur = series[series.length-1];
           parts.push(statCard("Current info", fmt(cur.cumInfo, 1) + " (" + fmt(100*cur.cumInfo/ris, 1) + "%)"));
           parts.push(statCard("Cumulative Z", fmt(cur.z, 2)));
-          parts.push(statCard("Pooled μ", fmt(cur.cumMu, 3) + " [" + fmt(cur.cumMu-Z975 *cur.cumSE,3) + ", " + fmt(cur.cumMu+Z975 *cur.cumSE,3) + "]"));
+          parts.push(statCard(model === "DL" ? "Pooled μ (DL)" : "Pooled μ", fmt(cur.cumMu, 3) + " [" + fmt(cur.cumMu-Z975 *cur.cumSE,3) + ", " + fmt(cur.cumMu+Z975 *cur.cumSE,3) + "]"));
           rState = { studies: parsed.studies.map(s => ({ label: s.label, est: s.est, se: s.se })),
             ris: { mode: state.risMode === "manual" ? "manual" : "auto", delta: parseFloat(state.delta), alpha: parseFloat(state.alpha),
-                   power: parseFloat(state.power), manual: parseFloat(state.risManual), D: Math.max(1, parseFloat(state.diversity) || 1) },
+                   power: parseFloat(state.power), manual: parseFloat(state.risManual), D: readDiversity(state).D },
             alpha: alpha,
             page: { k: parsed.studies.length, ris: ris, info: cur.cumInfo, pct: 100*cur.cumInfo/ris, z: cur.z, mu: cur.cumMu,
                     lo: cur.cumMu-Z975*cur.cumSE, hi: cur.cumMu+Z975*cur.cumSE, bnd: null, crossed: null, tlo: null, thi: null } };
+
+          rState.model = model;
+          if (model === "DL") Object.assign(rState.page, { tau2: cur.tau2, D2: cur.D2 });
           // Boundary at the current look; once the information has passed the RIS (t >= 1) all alpha is spent, and
           // later looks are compared with the final boundary (the boundary of the first look with t >= 1).
           let bAll = null;
@@ -399,11 +454,24 @@
 
       // Warnings
       const extras = [];
-      if (ris == null) extras.push("RIS cannot be computed — check target effect, α, and power values.");
+      const dError = readDiversity(state).error;
+      if (dError) extras.push(dError);
+      else if (ris == null) extras.push("RIS cannot be computed — check target effect, α, and power values.");
       if (boundaryError) extras.push(boundaryError);
       if (parsed.studies.length && ris != null) {
         const info = series[series.length-1].cumInfo;
         if (info < 0.05 * ris) extras.push("Information fraction < 5% — boundary is plotted from t=0.05 onward only.");
+      }
+
+      if (model === "DL" && String(state.diversity == null ? "" : state.diversity).trim() !== "" && Number(state.diversity) !== 1)
+        extras.push("Random-effects model: the RIS is adjusted by the diversity D² estimated from the studies (DARIS = RIS / (1 − D²)); the manual D (" + state.diversity + ") is not applied.");
+      if (model === "DL" && parsed.studies.length > 1) {
+        // Double precision carries ~16 significant digits of each estimate; tau^2 is built from the spread of the
+        // estimates on the scale of their SEs, so |estimate| / SE near 1e8 or more leaves few reliable digits in tau^2 and D^2.
+        let scale = 0;
+        for (const st of parsed.studies) scale = Math.max(scale, Math.abs(st.est) / st.se);
+        if (scale >= 1e8) extras.push("Random-effects model: the estimates are very large relative to their SEs (|estimate| / SE up to " +
+          scale.toExponential(1) + "), so τ², D² and the DARIS lose precision in double-precision arithmetic. Rescale the effects (e.g. other units) for reliable random-effects results.");
       }
       const all = parsed.warnings.concat(extras);
       if (!all.length) { warnEl.classList.remove("is-visible"); warnEl.innerHTML = ""; }
@@ -425,7 +493,7 @@
         const raw = localStorage.getItem(LS_KEY);
         if (!raw) return false;
         const p = JSON.parse(raw);
-        if (p && typeof p === "object") { writeState(p); return true; }
+        if (p && typeof p === "object") { writeSavedState(p); return true; }
       } catch(e) {}
       return false;
     }
@@ -440,9 +508,9 @@
     function currentSvg() {
       const state = readState();
       const parsed = parseStudies(state.data);
-      const ris = computeRIS(state);
+      const series = cumulative(parsed.studies, modelOf(state));
+      const ris = analysisRIS(state, series);
       if (!parsed.studies.length || ris == null) return null;
-      const series = cumulative(parsed.studies);
       const alpha = parseFloat(state.alpha) || 0.05;
       return { state, svg: buildSvg(state, parsed.studies, series, ris, alpha) };
     }
@@ -476,7 +544,7 @@
     function onImportJson(file) {
       const r = new FileReader();
       r.onload = function () {
-        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeState(p); render(); } }
+        try { const p = JSON.parse(r.result); if (p && typeof p === "object") { writeSavedState(p); render(); } }
         catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); }
       };
       r.readAsText(file);
@@ -490,6 +558,7 @@
       document.getElementById("f-power").value = "0.80";
       document.getElementById("f-ris-manual").value = "200";
       document.getElementById("f-diversity").value = "1.00";
+      document.getElementById("f-model").value = "FE";
       document.getElementById("f-title").value = "";
       render();
     }
@@ -532,9 +601,9 @@
       return computeRIS(st) == null ? [] : parseStudies(st.data).studies;
     };
     // The model of this page's "Pooled μ" card (cumulative() after the last study): a
-    // fixed-effect inverse-variance pool with a z CI, which the validator can re-fit.
-    // Lane estho: before, none was sent and the validator fitted PM/z.
-    window.__almValidatorModel = function () { return { method: "FE", test: "z" }; };
+    // fixed-effect inverse-variance pool (default) or a DerSimonian-Laird pool (random-effects option), with a
+    // z CI, which the validator can re-fit. Lane estho: before, none was sent and the validator fitted PM/z.
+    window.__almValidatorModel = function () { return { method: modelOf(readState()), test: "z" }; };
     function attach() {
       for (const id of Object.values(fields)) { const el = document.getElementById(id); if (el) el.addEventListener("input", render); }
       document.getElementById("btn-svg").addEventListener("click", onDownloadSvg);
@@ -560,19 +629,22 @@
     }
 
     // Pure-compute hook for R-parity tests (deterministic). Independent of
-    // UI state. RIS x D; cumulative fixed-effect Z; Lan-DeMets O'Brien-Fleming-type alpha-spending boundary for
-    // the look schedule tGrid (o.spendingConvention: "total" default, or "per-side" as in RTSA).
+    // UI state. RIS x D; cumulative fixed-effect Z (o.model "DL": DerSimonian-Laird cumulative Z, and the RIS is the
+    // diversity-adjusted DARIS = RIS / (1 - D^2), D^2 of all studies, D not applied); Lan-DeMets O'Brien-Fleming-type
+    // alpha-spending boundary for the look schedule tGrid (o.spendingConvention: "total" default, or "per-side" as in RTSA).
     window.__almTsaCompute = function (o) {
       const za = normQuantile(1 - o.alpha / 2);
       const zb = normQuantile(o.power);
-      const ris = Math.pow(za + zb, 2) / (o.delta * o.delta) * (o.D || 1);
+      const model = o.model === "DL" ? "DL" : "FE";
       const cum = cumulative((o.studies || []).map(s => ({
-        label: s.label, est: s.est, se: s.se, v: s.se * s.se })));
+        label: s.label, est: s.est, se: s.se, v: s.se * s.se })), model);
+      const D2 = model === "DL" && cum.length ? cum[cum.length - 1].D2 : null;
+      const ris = Math.pow(za + zb, 2) / (o.delta * o.delta) * (model === "DL" ? 1 / (1 - D2) : (o.D || 1));
       const ob = ldBoundaries(o.tGrid || [], o.alpha, o.spendingConvention);
       return {
-        za, zb, ris,
-        cumulative: cum.map(c => ({
-          cumInfo: c.cumInfo, cumMu: c.cumMu, cumSE: c.cumSE, z: c.z })),
+        za, zb, ris, model, D2,
+        cumulative: cum.map(c => Object.assign({
+          cumInfo: c.cumInfo, cumMu: c.cumMu, cumSE: c.cumSE, z: c.z }, model === "DL" ? { tau2: c.tau2, D2: c.D2 } : {})),
         ob,
       };
     };
@@ -671,7 +743,13 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'tsa' });
+      AlmAutosave.install({ appKey: 'tsa', onRestore: function (n, values) {
+        // A draft saved before the random-effects option has no f-model: it was a fixed-effect analysis.
+        if (values && !Object.prototype.hasOwnProperty.call(values, 'f-model')) {
+          const el = document.getElementById('f-model');
+          if (el && el.value !== 'FE') { el.value = 'FE'; el.dispatchEvent(new Event('input', { bubbles: true })); }
+        }
+      } });
     }
   });
 })();

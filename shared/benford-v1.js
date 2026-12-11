@@ -40,9 +40,8 @@
   function firstDigit(v) {
     v = Math.abs(+v);
     if (!isFinite(v) || v === 0) return null;
-    while (v < 1) v *= 10;
-    while (v >= 10) v /= 10;
-    return Math.floor(v);
+    // the first character of the shortest decimal form: scaling by 10 drifts (0.0003 -> 2.9999999999999996 -> 2)
+    return Number(v.toExponential()[0]);
   }
 
   // Nigrini (2012) first-digit MAD conformity classes.

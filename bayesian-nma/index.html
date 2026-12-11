@@ -105,6 +105,7 @@ A, B, -0.32, 0.08</textarea>
       <h2>Network diagram</h2>
       <svg id="network" viewBox="0 0 600 340" role="img" aria-label="Network of comparisons"></svg>
       <div class="note" id="fit-note"><span id="fit-summary"></span> <strong>Caveat:</strong> this is a consistency-only frequentist model with a Bayesian-style posterior approximation. It does not formally test loop inconsistency (use node-splitting or design-by-treatment in dedicated NMA software). Heterogeneity is captured via a pooled τ² across all contrasts; τ² is the network DerSimonian–Laird estimator (generalised Q about the consistency fit, trace denominator), which equals <code>netmeta</code>'s DL when every study has two arms; the input has no study column, so contrasts from a multi-arm study are treated as independent. <strong>R-parity:</strong> on a consistent network (τ²=0) the WLS point estimates and SE match <code>netmeta()</code> to 1e-4 and the MVN-posterior SUCRA tracks <code>netrank()</code> P-score within Monte-Carlo error (<code>hub/shared/tests/bayesian-nma-parity.spec.mjs</code>).</div>
+      <div id="parse-warn" style="display:none;background:var(--warn-soft);border-left:3px solid var(--warn);color:var(--warn);padding:0.55rem 0.8rem;border-radius:4px;font-size:0.82rem;margin-top:0.6rem" role="status" aria-live="polite"></div>
       <div id="k-warn" style="display:none;background:var(--warn-soft);border-left:3px solid var(--warn);color:var(--warn);padding:0.55rem 0.8rem;border-radius:4px;font-size:0.82rem;margin-top:0.6rem" role="status" aria-live="polite"></div>
     </section>
   
@@ -118,15 +119,62 @@ A, B, -0.32, 0.08</textarea>
     var Z975 = 1.959963984540054;
 
     // --- parsing ---
+    // [B6] A row that is not read exactly is refused by line number, and run() analyses nothing
+    // while any row is refused (parseFloat read "A, B, -0,32, 0,08" as effect -0, SE 32, read
+    // "-0.32x" as -0.32, dropped unreadable rows silently, and analysed "B, B" as A vs B).
     function parse(text) {
-      return text.trim().split(/\n/).map(l => {
-        const parts = l.split(/,/).map(s => s.trim());
-        const te = parseFloat(parts[2]), se = parseFloat(parts[3]);
-        if (!parts[0] || !parts[1] || !Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return null;
-        return { A: parts[0], B: parts[1], te, se };
-      }).filter(Boolean);
+      // Declared inside parse() so the parser is self-contained.
+      var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      // A first row naming its columns (treat1, treat2, TE, seTE) is a header, skipped as on main. Both the effect and
+      // the SE field must be a column name, so a study row with a bad value there is still refused.
+      const EFFECT_NAME = /^(?:(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)|yi?|te|es|est|estimate|effect(?:[ _.]*size)?|theta|d|g|beta|coef(?:ficient)?)$/i;
+      const SE_NAME = /^(?:s[.]?e[.]?|se[ _.]*(?:te|yi?|i)|std[.]?[ _.]*err(?:or)?[.]?|standard[ _.]*error|se[ _.]*[(]?(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)[)]?)$/i;
+      let first = true;
+      const rows = [], errors = [], warnings = [];
+      String(text == null ? "" : text).split(/\r?\n/).forEach((l, i) => {
+        const t = l.trim();
+        if (!t) return;
+        const raw = t.split(",");
+        const parts = raw.map(s => s.trim());
+        if (t.charAt(0) !== "#") {
+          const header = first && parts.length === 4 && EFFECT_NAME.test(parts[2]) && SE_NAME.test(parts[3]);
+          first = false;
+          if (header) return;
+        }
+        let reason = "";
+        // Six or more fields with an integer, a bare comma and digits in the effect/SE region ("A, B, -0,32, 0,08")
+        // is certain evidence of decimal commas or thousands separators: refused. Treatment codes ("1,2,...") are
+        // fields 1-2 and are not inspected.
+        for (let j = 2; raw.length > 4 && j + 1 < raw.length && !reason; j++) {
+          if (/^\s*[+-]?\d+$/.test(raw[j]) && /^\d+\s*$/.test(raw[j + 1]))
+            reason = `"${raw[j].trim()},${raw[j + 1].trim()}" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator`;
+        }
+        if (!reason && parts.length !== 4) reason = `expected treatmentA, treatmentB, effect, SE: found ${parts.length} fields`;
+        else if (!reason && (!parts[0] || !parts[1])) reason = "each treatment must be named";
+        else if (!reason && parts[0] === parts[1]) reason = `the same treatment (${parts[0]}) is on both sides of the contrast`;
+        else if (!reason && (!STRICT_NUMBER.test(parts[2]) || !STRICT_NUMBER.test(parts[3]) || !Number.isFinite(Number(parts[2])) || !Number.isFinite(Number(parts[3]))))
+          reason = "effect and SE must each be a whole decimal number (for example -0.30, 0.10)";
+        else if (!reason && !(Number(parts[3]) > 0)) reason = "SE must be positive";
+        // A line starting with # that is not a contrast row is a comment (main dropped it too). One that IS a
+        // valid contrast row is read, as on main ("#Drug" is a treatment name), and named in a warning.
+        if (t.charAt(0) === "#") {
+          // Four or more fields, the third and fourth both starting as numbers, are a contrast with a mistake in it
+          // ("#Drug, A, -2x, 0.1"), not a comment: dropped, its treatment would vanish from the ranking unsaid.
+          const numberish = s => /^[+-]?\.?\d/.test(s || "");
+          if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) return;
+          if (reason) { errors.push({ line: i + 1, reason }); return; }
+          warnings.push({ line: i + 1, reason: `starts with # but is a valid contrast, so it was analysed (treatment "${parts[0]}"); delete the line if it is a comment` });
+        }
+        if (reason) { errors.push({ line: i + 1, reason }); return; }
+        // Four fields are read as four fields, as on main, whatever the spacing. When the last comma breaks a spaced
+        // row's pattern ("A, B, 0,1") it may be a decimal comma: the row is analysed and named in a warning.
+        if (/^\s/.test(raw[1]) && /^\s/.test(raw[2]) && !/^\s/.test(raw[3]) && /^[+-]?\d+$/.test(parts[2]) && /^\d+$/.test(parts[3]))
+          warnings.push({ line: i + 1, reason: `"${parts[2]},${parts[3]}" was read as effect ${parts[2]} and SE ${parts[3]}; if it is one number with a decimal comma, write it with a decimal point` });
+        rows.push({ A: parts[0], B: parts[1], te: Number(parts[2]), se: Number(parts[3]) });
+      });
+      return { rows, errors, warnings };
     }
-
+    function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     // --- matrix math ---
     function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }
     function transpose(A) { return A[0].map((_, j) => A.map(r => r[j])); }
@@ -299,6 +347,8 @@ A, B, -0.32, 0.08</textarea>
 
     // --- render ---
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+    // [B6] Treatment names are data (textarea, CSV import, shared bus): escape them wherever they are rendered as HTML/SVG.
+    function escapeName(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
     function clearOutputs() {
       ["sucra", "sucra-plot", "network", "fit-summary"].forEach(id => {
@@ -310,7 +360,8 @@ A, B, -0.32, 0.08</textarea>
 
     function run() {
       clearOutputs();
-      const rows = parse(document.getElementById("src").value);
+      const parsed = parse(document.getElementById("src").value);
+      const rows = parsed.rows;
       const refTrt = document.getElementById("ref").value.trim() || "A";
       const direction = document.getElementById("direction").value;
       // V9-D-2 — DL k<10 banner.
@@ -322,6 +373,17 @@ A, B, -0.32, 0.08</textarea>
         } else {
           kw.style.display = "none";
         }
+      }
+      const pw = document.getElementById("parse-warn");
+      if (pw) {
+        pw.textContent = parsed.warnings.length && !parsed.errors.length
+          ? "Check these rows: " + parsed.warnings.map(w => `line ${w.line}: ${w.reason}`).join("; ") + "." : "";
+        pw.style.display = pw.textContent ? "block" : "none";
+      }
+      if (parsed.errors.length) {
+        if (kw) kw.style.display = "none";
+        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5" role="alert">Refused, nothing analysed: ${escapeHtml(parsed.errors.map(e => `line ${e.line}: ${e.reason}`).join("; "))}.</td></tr>`;
+        return;
       }
       if (rows.length < 2) { document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Need at least 2 contrasts.</td></tr>`; return; }
       // Disconnected-network guard: every treatment must reach the reference through
@@ -336,7 +398,7 @@ A, B, -0.32, 0.08</textarea>
       while (stack.length) { const t = stack.pop(); (adj[t] || []).forEach(u => { if (!seen.has(u)) { seen.add(u); stack.push(u); } }); }
       if (seen.size < allTrts.length) {
         const missing = allTrts.filter(t => !seen.has(t));
-        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Network is <strong>disconnected</strong> — ${missing.join(", ")} not linked to the reference (${start}) through the comparison graph. NMA needs a single connected network; add a contrast joining the components.</td></tr>`;
+        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Network is <strong>disconnected</strong> — ${missing.map(escapeName).join(", ")} not linked to the reference (${escapeName(start)}) through the comparison graph. NMA needs a single connected network; add a contrast joining the components.</td></tr>`;
         return;
       }
       let fit;
@@ -360,14 +422,14 @@ A, B, -0.32, 0.08</textarea>
         const pBetter = direction === "negative"
           ? draws_i.filter(x => x < 0).length / draws_i.length
           : draws_i.filter(x => x > 0).length / draws_i.length;
-        __bodyParts.push(`<tr><td><code>${fit.trts[i + 1]} vs ${fit.refTrt}</code></td><td>${fmt(est)}</td><td>${fmt(se)}</td><td>[${fmt(lo)}, ${fmt(hi)}]</td><td>${fmt(pBetter, 3)}</td></tr>`);
+        __bodyParts.push(`<tr><td><code>${escapeName(fit.trts[i + 1])} vs ${escapeName(fit.refTrt)}</code></td><td>${fmt(est)}</td><td>${fmt(se)}</td><td>[${fmt(lo)}, ${fmt(hi)}]</td><td>${fmt(pBetter, 3)}</td></tr>`);
       }
 
       // SUCRA list
       const sucraDiv = document.getElementById("sucra");
       const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);
       sucraDiv.innerHTML = "<table><thead><tr><th>Treatment</th><th>SUCRA</th></tr></thead><tbody>" +
-        ranked.map(r => `<tr><td><code>${r.t}</code></td><td>${(r.sucra * 100).toFixed(1)}%</td></tr>`).join("") + "</tbody></table>";
+        ranked.map(r => `<tr><td><code>${escapeName(r.t)}</code></td><td>${(r.sucra * 100).toFixed(1)}%</td></tr>`).join("") + "</tbody></table>";
 
       drawSucraBars(ranked);
       drawNetwork(rows, fit.trts);
@@ -376,6 +438,7 @@ A, B, -0.32, 0.08</textarea>
       if (summaryEl) summaryEl.innerHTML = `<strong>Fit:</strong> τ² = ${fmt(fit.tau2, 4)}, I² ≈ ${fit.I2.toFixed(1)}%.`;
       body.innerHTML = __bodyParts.join("");
       _lastBNMA = { _schema: "bayesian-nma-results-v1", reference: fit.refTrt, direction: direction,
+        parse_warnings: parsed.warnings.map(w => ({ line: w.line, reason: w.reason })),
         n_contrasts: rows.length, tau2: fit.tau2, I2: fit.I2,
         effects: fit.beta.map((est, i) => ({ contrast: fit.trts[i + 1] + " vs " + fit.refTrt,
           estimate: est, se: Math.sqrt(fit.cov[i][i]) })),
@@ -394,7 +457,7 @@ A, B, -0.32, 0.08</textarea>
       ranked.forEach((r, i) => {
         const y = 20 + i * 30;
         const w = r.sucra * plotW;
-        __svgParts.push(`<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="12" fill="currentColor">${r.t}</text>`);
+        __svgParts.push(`<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="12" fill="currentColor">${escapeName(r.t)}</text>`);
         __svgParts.push(`<rect x="${padL}" y="${y + 4}" width="${w}" height="18" fill="var(--accent)" opacity="0.85"/>`);
         __svgParts.push(`<text x="${padL + w + 6}" y="${y + 15}" font-size="11" fill="currentColor">${(r.sucra * 100).toFixed(1)}%</text>`);
       });
@@ -429,7 +492,7 @@ A, B, -0.32, 0.08</textarea>
       // Nodes
       for (const n of nodes) {
         svg.innerHTML += `<circle cx="${n.x}" cy="${n.y}" r="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>`;
-        svg.innerHTML += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">${n.t}</text>`;
+        svg.innerHTML += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">${escapeName(n.t)}</text>`;
       }
     }
 
@@ -437,7 +500,9 @@ A, B, -0.32, 0.08</textarea>
     // cov, DL tau2) are deterministic -> tight netmeta parity; SUCRA is
     // MVN-sampled (Laplace approx) -> compared loosely to netrank P-score.
     window.__almBNMA = function (text, refTrt, direction) {
-      const rows = parse(text);
+      const parsed = parse(text);
+      if (parsed.errors.length) throw new Error("line " + parsed.errors[0].line + ": " + parsed.errors[0].reason);
+      const rows = parsed.rows;
       const fit = fitNMA(rows, refTrt || "A");
       const est = {};
       fit.trts.forEach((t, i) => {

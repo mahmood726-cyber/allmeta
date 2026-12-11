@@ -58,14 +58,22 @@
       <label>
         <span>Two formats accepted:<br>
               (1) <code>t, z</code> — information fraction (0,1] and cumulative Z<br>
-              (2) <code>y_cum, se_cum, n_cum</code> — cumulative pooled effect, SE, total N</span>
-        <textarea id="src" aria-label="Looks (one per row)">0.30, 4.2, 100
-0.55, 4.5, 200
-0.80, 4.8, 350
-1.00, 5.0, 500</textarea>
+              (2) <code>y_cum, se_cum, n_cum</code> — cumulative pooled effect, SE, total N; then t = n_cum / RIS and z = y_cum / se_cum<br>
+              Lines starting with <code>#</code> are ignored.</span>
+        <textarea id="src" aria-label="Looks (one per row)"># Magnesium in acute MI (metafor dat.egger2001): cumulative fixed-effect log OR, SE
+# (metafor rma() on the trials so far) and patients, after trials 3, 8, 13 and 14 (LIMIT-2)
+-1.080435, 0.353405, 746
+-0.764204, 0.261630, 1344
+-0.893485, 0.197228, 2026
+-0.510732, 0.117643, 4342</textarea>
         <div id="alm-hero-mount" aria-label="Load a famous benchmark dataset"></div>
         <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 
+      </label>
+      <label>
+        <span>Required information size (RIS, patients) — for y_cum, se_cum, n_cum rows</span>
+        <input id="f-ris" type="number" min="0" step="1" value="4011" aria-label="Required information size (RIS, patients)">
+        <small style="color:var(--muted)">Information fraction t = cumulative N / RIS (Wetterslev 2008). Example: control risk 10 %, RRR 25 %, α 5 %, power 80 % → 4011.</small>
       </label>
       <label>
         <span>Family</span>
@@ -182,9 +190,18 @@
       document.getElementById("plot-host").innerHTML = "";
       document.getElementById("overall").textContent = "";
       if (!rowsParsed.length) { document.getElementById("overall").textContent = "No looks to analyse: enter t, z or y_cum, se_cum, n_cum rows."; return; }
-      var looks;
+      var looks, ris = null;
       if (rowsParsed[0].kind === "tz") looks = rowsParsed.map(function (r) { return { t: r.t, z: r.z }; });
-      else looks = AlmSequentialMA.looksFromRows(rowsParsed);
+      else {
+        // t = cumulative N / RIS (TSA). Before B7 t was N / (last N): the last row always spent all alpha.
+        var risText = document.getElementById("f-ris").value.trim();
+        ris = risText === "" ? NaN : Number(risText);
+        if (!(isFinite(ris) && ris > 0)) {
+          document.getElementById("overall").textContent = "Cannot compute boundaries: enter the required information size (RIS > 0, in patients) for y_cum, se_cum, n_cum rows; t = n_cum / RIS.";
+          return;
+        }
+        looks = AlmSequentialMA.looksFromRows(rowsParsed, { ris: ris });
+      }
       var alpha = parseFloat(document.getElementById("f-alpha").value);
       var family = document.getElementById("f-family").value;
       var futility = document.getElementById("f-futility").value === "1";
@@ -192,9 +209,9 @@
       try { r = AlmSequentialMA.computeBoundary(looks, { alpha: alpha, family: family, futility: futility, beta: 0.20 }); }
       catch (e) { document.getElementById("overall").textContent = "Cannot compute boundaries: " + e.message; return; }
       // What the R user path re-checks: the rows this run analysed, its settings and the result it displays.
-      lastState = { rows: rowsParsed, alpha: alpha, family: family, futility: futility, result: r };
+      lastState = { rows: rowsParsed, ris: ris, alpha: alpha, family: family, futility: futility, result: r };
       var color = r.decision === "reject-H0" ? "var(--accent)" : r.decision === "futility" ? "var(--warn)" : "var(--ink)";
-      document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + ')';
+      document.getElementById("overall").innerHTML = 'Overall decision: <span style="color:' + color + '">' + r.decision + '</span> (' + family + ' family, α=' + alpha + (ris !== null ? '; t = N / RIS, RIS = ' + ris : '') + ')';
       var html = "";
       for (var i = 0; i < r.looks.length; i++) {
         var l = r.looks[i];
@@ -223,6 +240,7 @@
     document.getElementById("f-family").addEventListener("change", run);
     document.getElementById("f-alpha").addEventListener("input", run);
     document.getElementById("f-futility").addEventListener("change", run);
+    document.getElementById("f-ris").addEventListener("input", run);
     run();
   })();
   </script>
@@ -259,6 +277,10 @@
         container: "#alm-hero-mount",
         textarea: "#src",
         adapter: "sequential",
+        // a dataset that states its required information size sets the RIS field, then the page re-runs
+        onAfterLoad: function (ds) {
+          if (ds && ds.ris > 0) { var f = document.getElementById("f-ris"); f.value = ds.ris; f.dispatchEvent(new Event("input", { bubbles: true })); }
+        },
       });
     }
   });

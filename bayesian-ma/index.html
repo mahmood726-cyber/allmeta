@@ -352,8 +352,9 @@
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
       svgHost.innerHTML = svg;
 
-      if (parsed.warnings.length) {
-        warnEl.innerHTML = "<strong>Parse notes</strong><ul>"+parsed.warnings.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>";
+      const shown = parsed.warnings.concat(parsed.notes || []);
+      if (shown.length) {
+        warnEl.innerHTML = "<strong>Parse notes</strong><ul>"+shown.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>";
         warnEl.classList.add("is-visible");
       } else {
         warnEl.classList.remove("is-visible"); warnEl.innerHTML = "";
@@ -635,6 +636,7 @@
 <!-- P47 opt-in start -->
 <script src="parity-b1.js"></script>
 <script src="parity-b2.js"></script>
+<script src="bayes-full.js"></script>
 <!-- P47 opt-in end -->
 </body>
 </html>
