@@ -1374,7 +1374,7 @@
       // The shared default selectors, restricted to the original page: #alm-plus and #alm-trimfill controls are not
       // autosaved, so the saved key set and positional indices are those of the page without the extras.
       AlmAutosave.install({ appKey: 'pubbias-tests', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *):not(#alm-trimfill *):not(#alm-regtest *):not([data-alm-noautosave] *):not(#alm-selpanel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *):not(#alm-trimfill *):not(#alm-regtest *):not(#alm-selpanel *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();

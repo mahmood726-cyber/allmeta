@@ -79,3 +79,9 @@ test("DL with k < 10 is flagged; no fitted specification means no metrics", () =
   const none = V.run(d, { inclusion: V.parseFactors("design: only quasi"), models: ["FE"] });
   assert.equal(none.ok, false); assert.equal(none.summary, null); assert.match(none.reason, /No specification could be fitted/);
 });
+
+test("a row whose number of values differs from the header is refused, not read from shifted columns", () => {
+  for (const row of ["Smith, 2001,0.5,0.1", "A,0,5,0,1", "A,0.5"])
+    assert.throws(() => V.parseTable("study,yi,vi\n" + row), /Line 2: \d values for 3 columns/);
+  assert.equal(V.parseTable('study,yi,vi\n"Smith, 2001",0.5,0.1').rows[0].yi, 0.5);
+});
