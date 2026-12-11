@@ -521,6 +521,8 @@
         const level = lvl === undefined ? 95 : lvl;
         if (!(Number.isFinite(level) && level > 0 && level < 100))
           throw new RangeError("The CI level must be a number between 0 and 100 (exclusive), e.g. 90, 95 or 99.");
+        if (level < 1)   // 0.95 means 95%, not 0.95%: as a level of 0.95% it gave an SE about 160 times too large
+          throw new RangeError("Enter the CI level as a percentage (e.g. 95, not 0.95).");
         const zc = level === 95 ? Z95 : AlmEffectAccuracy.qnorm(1 - (1 - level / 100) / 2);
         if (ratio && scale !== "log")
           throw new RangeError("For ratios, choose log-scale SE and enter positive CI bounds on the ratio scale.");

@@ -605,10 +605,12 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const threshold = parseFloat(document.getElementById("threshold").value) || 0.85;
       const yearTol = parseInt(document.getElementById("year-tol").value, 10) || 0;
       const requireAuthor = document.getElementById("req-author").value;
+      // Nothing from an earlier run may stay on screen or in the exports when this input is refused.
+      const clearRun = () => { LAST_STATE = { records: [], groups: [] }; render(); };
       let records;
       try { records = parseInput(text, format); }
-      catch (e) { if (!(e instanceof RangeError)) throw e; Toast.show(e.message, "error"); return; }
-      if (records.length === 0) { Toast.show("No citations parsed.", "warn"); return; }
+      catch (e) { if (!(e instanceof RangeError)) throw e; clearRun(); Toast.show(e.message, "error"); return; }
+      if (records.length === 0) { clearRun(); Toast.show("No citations parsed.", "warn"); return; }
       const groups = dedup(records, threshold, yearTol, requireAuthor);
       LAST_STATE = { records, groups };
       render();

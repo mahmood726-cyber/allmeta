@@ -73,7 +73,7 @@ def test_se_from_ci_of_stated_level_matches_conv_wald(page, c):
         assert len(line) == 1 and line[0].rstrip().endswith("ok"), out
 
 
-@pytest.mark.parametrize("level", ["0", "100", "120", "-5"])
+@pytest.mark.parametrize("level", ["0", "100", "120", "-5", "0.95", "0.9"])
 def test_impossible_level_is_refused(page, level):
     pg, _ = page
     c = ORACLE["cases"][0]
