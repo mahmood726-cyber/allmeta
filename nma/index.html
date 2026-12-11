@@ -98,7 +98,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Network Meta-Analysis</h1>
-    <p>Frequentist network meta-analysis of study contrasts, as the R package <code>netmeta</code>: common- and random-effects (DerSimonian–Laird) estimates with multi-arm studies handled, league table, prediction intervals, heterogeneity and the design-based decomposition of Q, and P-scores. Checked against <code>netmeta</code> on every dataset it ships.</p>
+    <p>Frequentist network meta-analysis of study contrasts, as the R package <code>netmeta</code>: common- and random-effects estimates (τ² by DerSimonian–Laird, REML or ML) with multi-arm studies handled, league table, prediction intervals, heterogeneity and the design-based decomposition of Q, and P-scores. Checked against <code>netmeta</code> on every dataset it ships.</p>
     <p style="margin-top:.5rem;padding:.5rem .7rem;border-left:3px solid #b8860b;background:rgba(184,134,11,.08);font-size:.9rem"><strong>Test consistency before interpreting.</strong> The league table and P-scores assume the network is consistent (direct and indirect evidence agree). Run a node-split / design-by-treatment check in <a href="../nma-inconsistency/">NMA Inconsistency</a> first; if inconsistency is present, the pooled estimates and rankings can be misleading.</p>
   </header>
 
@@ -146,8 +146,19 @@
             <span class="lbl">Model</span>
             <select id="f-model" aria-label="Model">
               <option value="fe" selected>Common effect (inverse-variance)</option>
-              <option value="re">Random effects (DerSimonian–Laird τ²)</option>
+              <option value="re">Random effects</option>
             </select>
+          </label>
+          <label>
+            <span class="lbl">Heterogeneity variance τ² estimator (random effects)</span>
+            <select id="f-tau" aria-label="Heterogeneity variance τ² estimator (random effects)">
+              <option value="DL" selected>DerSimonian–Laird (netmeta default)</option>
+              <option value="REML">REML, as netmeta from estimates and SEs alone</option>
+              <option value="ML">ML, as netmeta from estimates and SEs alone</option>
+              <option value="REML-exact">REML, full multi-arm covariance (as netmeta from pairwise() arm data)</option>
+              <option value="ML-exact">ML, full multi-arm covariance (as netmeta from pairwise() arm data)</option>
+            </select>
+            <span class="hint">With multi-arm studies, netmeta's <code>method.tau = "REML"</code> or <code>"ML"</code> gives two different τ², depending on what it is given. From estimates and standard errors alone it treats a study's contrasts as independent. From a <code>pairwise()</code> object with arm data and sample sizes it uses the covariance they share through their common arm; the "full multi-arm covariance" options give that τ² for OR, RR, RD and MD, and one close to it for SMD. The two agree when no study has more than two arms. Q, I² and the decomposition of Q do not depend on this choice.</span>
           </label>
           <label>
             <span class="lbl">Random-effects confidence intervals</span>
@@ -219,7 +230,7 @@
 </section>
   </main>
 
-  <p class="footer-note">Network meta-analysis of study contrasts by generalised least squares, as the R package <code>netmeta</code> (Rücker 2012; Balduzzi et al. 2023): a multi-arm study's correlated contrasts are handled through its arm variances; random effects use a common τ² by the generalised DerSimonian–Laird estimator, with τ²/2 covariance between a multi-arm study's contrasts. Studies with an incomplete, duplicated or internally inconsistent set of comparisons are refused, as in <code>netmeta</code>. Prediction intervals use t with the degrees of freedom of Q (when there are at least 2). The decomposition of Q into within-design heterogeneity and between-design inconsistency follows Krahn et al. (2013). P-scores: Rücker &amp; Schwarzer (2015). Checked against <code>netmeta</code> 3.7.0 on all its example datasets (<code>hub/shared/tests/nma-netmeta-parity.spec.mjs</code>). Node-splitting is in <a href="../nma-inconsistency/">NMA Inconsistency</a>.</p>
+  <p class="footer-note">Network meta-analysis of study contrasts by generalised least squares, as the R package <code>netmeta</code> (Rücker 2012; Balduzzi et al. 2023): a multi-arm study's correlated contrasts are handled through its arm variances; random effects use a common τ² by the generalised DerSimonian–Laird estimator (netmeta's default) or by REML or ML, with τ²/2 covariance between a multi-arm study's contrasts. REML and ML are offered as netmeta computes them from estimates and SEs alone (<code>method.tau</code>; checked against netmeta 3.4-0 on its example datasets, and on Baker2009, where netmeta 3.4-0 stops because a per-comparison REML fit does not converge, against netmeta's own τ² step run with metafor <code>rma.mv</code>) and with each multi-arm study's full sampling covariance (checked against <code>rma.mv</code> with that covariance; <code>hub/shared/tests/unit/b4-nma-reml-ml-parity.test.mjs</code>). Studies with an incomplete, duplicated or internally inconsistent set of comparisons are refused, as in <code>netmeta</code>. Prediction intervals use t with the degrees of freedom of Q (when there are at least 2). The decomposition of Q into within-design heterogeneity and between-design inconsistency follows Krahn et al. (2013). P-scores: Rücker &amp; Schwarzer (2015). Checked against <code>netmeta</code> 3.7.0 on all its example datasets (<code>hub/shared/tests/nma-netmeta-parity.spec.mjs</code>). Node-splitting is in <a href="../nma-inconsistency/">NMA Inconsistency</a>.</p>
 
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -232,7 +243,7 @@
     // The arm-level contrast bus is read via window.MaComparisons (see
     // busContrastsText); no raw localStorage key is referenced here.
 
-    const fields = { data:"f-data", ref:"f-ref", model:"f-model", ci:"f-ci", dir:"f-dir", scale:"f-scale", title:"f-title" };
+    const fields = { data:"f-data", ref:"f-ref", model:"f-model", tau:"f-tau", ci:"f-ci", dir:"f-dir", scale:"f-scale", title:"f-title" };
     let _pendingRef = null, _lastAnalysis = null;
     const EXAMPLE = [
       "# study, treatment1, treatment2, est, SE   (logOR)",
@@ -257,7 +268,8 @@
     const refHost = document.getElementById("ref-host");
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
-    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    // A state saved before the τ² choice existed was a DerSimonian–Laird analysis: restore it as one.
+    function writeState(s) { if (s && s.ref) _pendingRef = s.ref; if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" }); for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
     // CSV labels may contain commas or escaped quotes; tabs are also accepted.
     function contrastCells(raw) {
@@ -439,9 +451,18 @@
     // those contrasts as independent — a unit-of-analysis error (Handbook
     // §23.3.4). Returns the same shape the rest of this file expects
     // ({K, nonref, refTreat, d, cov, tau2}) plus {warnings, multiArmStudies}.
-    function fitNMA(rows, treatments, refTreat, model) {
+    // Page τ² choice -> engine options: "DL", "REML"/"ML" (as netmeta), "REML-exact"/"ML-exact".
+    function tauOptions(choice) {
+      const c = String(choice || "DL"), m = c.replace(/-exact$/, "");
+      if (m !== "REML" && m !== "ML") return { method: "DL" };
+      return { method: m, likelihood: /-exact$/.test(c) ? "exact" : "netmeta" };
+    }
+    function tauLabel(choice) {
+      return ({ DL: "DerSimonian–Laird", REML: "REML, as netmeta from estimates and SEs", ML: "ML, as netmeta from estimates and SEs", "REML-exact": "REML, full multi-arm covariance", "ML-exact": "ML, full multi-arm covariance" })[choice] || "DerSimonian–Laird";
+    }
+    function fitNMA(rows, treatments, refTreat, model, tau) {
       if (!window.AlmNmaMultiarm) return { error: "NMA engine not loaded." };
-      const fit = window.AlmNmaMultiarm.fit(rows, { ref: refTreat, model: model === "re" ? "re" : "fe" });
+      const fit = window.AlmNmaMultiarm.fit(rows, Object.assign({ ref: refTreat, model: model === "re" ? "re" : "fe" }, model === "re" ? tauOptions(tau) : {}));
       if (!fit.ok) return { error: fit.error || "Design matrix is singular (disconnected network or insufficient contrasts)." };
       return {
         K: fit.nonref.length, nonref: fit.nonref, refTreat: fit.refTreat,
@@ -459,7 +480,7 @@
         piLo: model === "re" && a.predict ? a.predict.lower[i][j] : null, piHi: model === "re" && a.predict ? a.predict.upper[i][j] : null };
     }
     function analyseState(rows, state) {
-      return window.AlmNmaMultiarm.analyse(rows, { randomCi: state.ci || "classic", smallValues: state.dir || "desirable" });
+      return window.AlmNmaMultiarm.analyse(rows, Object.assign({ randomCi: state.ci || "classic", smallValues: state.dir || "desirable", ref: state.ref || undefined }, tauOptions(state.tau)));
     }
 
     // MC SUCRA: sample d from MVN(estimate, cov), rank each sample, aggregate
@@ -587,6 +608,8 @@
 
       populateRef(treatments, _pendingRef || state.ref); _pendingRef = null;
       const refTreat = document.getElementById("f-ref").value || treatments[0] || "";
+      // netmeta's REML/ML step depends on the reference, so analyse with the one now selected (Codex/agy #854).
+      state.ref = refTreat;
 
       const extras = [...parsed.warnings, ...(parsed.notes || [])];
       let connected = true;
@@ -614,12 +637,13 @@
           if (a.multiArmStudies && a.multiArmStudies.length) {
             extras.push("Multi-arm correction applied to " + a.multiArmStudies.length + " stud" + (a.multiArmStudies.length === 1 ? "y" : "ies") + " (" + a.multiArmStudies.join(", ") + "): correlated contrasts, as netmeta.");
           }
+          if (model === "re" && a.likelihood === "netmeta" && a.multiArmStudies && a.multiArmStudies.length) extras.push("This " + a.method + " τ² treats each multi-arm study's contrasts as independent, as netmeta does when it has estimates and SEs alone. netmeta run on pairwise() arm data uses their covariance and gives another τ²: choose \"" + a.method + ", full multi-arm covariance\" for that.");
           (a.varianceDisclosures || []).forEach(function (d) { extras.push(d.message); });
           if (a.df === 0) extras.push("No degrees of freedom for heterogeneity (every comparison has a single study and the network has no loops): τ², I² and prediction intervals cannot be estimated.");
           else if (model === "re" && !a.predict) extras.push("Prediction intervals need at least 2 degrees of freedom for heterogeneity.");
           // heterogeneity and inconsistency
           const h = ["<table class=\"het\"><tbody>"];
-          h.push("<tr><th scope=\"row\">τ² (DerSimonian–Laird), τ</th><td>" + (a.tau2 === null ? "not estimable" : fmt(a.tau2, 4) + ", " + fmt(a.tau, 4)) + "</td></tr>");
+          h.push("<tr><th scope=\"row\">τ² (" + escapeXml(tauLabel(state.tau)) + "), τ</th><td>" + (a.tau2 === null ? "not estimable" : fmt(a.tau2, 4) + ", " + fmt(a.tau, 4)) + "</td></tr>");
           h.push("<tr><th scope=\"row\">I² (95% CI)</th><td>" + (a.I2 === null ? "not estimable" : fmt(100 * a.I2, 1) + "% " + (a.lowerI2 === null || a.upperI2 === null || !isFinite(a.lowerI2) || !isFinite(a.upperI2) ? "(95% CI not estimable)" : "(" + fmt(100 * a.lowerI2, 1) + "% to " + fmt(100 * a.upperI2, 1) + "%)")) + "</td></tr>");
           const qrow = (lab, q, d, p) => "<tr><th scope=\"row\">" + lab + "</th><td>Q = " + fmt(q, 2) + ", df = " + d + ", p " + (p === null ? "--" : (p < 0.0001 ? "< 0.0001" : "= " + fmt(p, 4))) + "</td></tr>";
           h.push(qrow("Total", a.Q, a.df, a.pvalQ));
@@ -637,7 +661,7 @@
           refHost.innerHTML = r.join("");
           // P-scores (netmeta netrank) and the simulated probability of being best (fixed seed)
           const ps = model === "re" ? a.pscore.random : a.pscore.common, smaller = (state.dir || "desirable") === "desirable";
-          const fit = fitNMA(rows, treatments, refTreat, model), mc = fit.error ? null : mcSucra(fit, treatments, 10000, smaller);
+          const fit = fitNMA(rows, treatments, refTreat, model, state.tau), mc = fit.error ? null : mcSucra(fit, treatments, 10000, smaller);
           const ranked = treatments.map((t, i) => ({ t, ps: ps[a.treatments.indexOf(t)], pb: mc ? mc.pBest[i] : null })).sort((x, y) => y.ps - x.ps);
           sucraHost.innerHTML = "<div class=\"sucra-row\" style=\"font-size:0.72rem;color:var(--muted)\"><div>Treatment</div><div></div><div class=\"sucra-val\">P-score</div><div class=\"sucra-val\">P(best)</div></div>" +
             ranked.map(p => "<div class=\"sucra-row\"><div>" + escapeXml(p.t) + "</div><div class=\"sucra-bar\"><span style=\"width:" + (p.ps * 100).toFixed(1) + "%\"></span></div><div class=\"sucra-val\">" + (p.ps * 100).toFixed(1) + "%</div><div class=\"sucra-val\">" + (p.pb === null ? "--" : (p.pb * 100).toFixed(1) + "%") + "</div></div>").join("") +
@@ -744,6 +768,7 @@
       if (!confirm("Clear inputs?")) return;
       document.getElementById("f-data").value = "";
       document.getElementById("f-model").value = "fe";
+      document.getElementById("f-tau").value = "DL";
       document.getElementById("f-title").value = "";
       _pendingRef = null;
       render();
@@ -844,9 +869,10 @@
       const { rows, warnings } = parseContrasts(text);
       if (warnings.length) return { error: warnings.join(" ") };
       const o = opts || {};
-      const a = window.AlmNmaMultiarm.analyse(rows, { randomCi: o.randomCi || "classic" });
+      const tauOpt = tauOptions(o.tau);
+      const a = window.AlmNmaMultiarm.analyse(rows, Object.assign({ randomCi: o.randomCi || "classic", ref: refTreat || undefined }, tauOpt));
       if (!a.ok) return { error: a.error };
-      const b = window.AlmNmaMultiarm.analyse(rows, { randomCi: o.randomCi || "classic", smallValues: "undesirable" });
+      const b = window.AlmNmaMultiarm.analyse(rows, Object.assign({ randomCi: o.randomCi || "classic", smallValues: "undesirable", ref: refTreat || undefined }, tauOpt));
       const ref = refTreat || a.treatments[0], r = a.treatments.indexOf(ref);
       const pack = (L, tau2) => ({ tau2, est: Object.fromEntries(a.treatments.map((t, i) => [t, { d: L.TE[i][r], se: L.seTE[i][r] }])) });
       const named = (v) => Object.fromEntries(a.treatments.map((t, i) => [t, v[i]]));

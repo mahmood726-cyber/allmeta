@@ -133,9 +133,9 @@ async function runCorpus(files, onProgress) {
 }
 function currentState() {
   const read = id => document.getElementById(id).value;
-  const state = {note:'Browser netmeta 3.4-0; validated version in the paper: netmeta 3.7-0. Differences beyond 1e-6 are FAIL, including version differences.', text:read('f-data'), ref:read('f-ref'), model:read('f-model'), ci:read('f-ci'), dir:read('f-dir'), scale:read('f-scale')};
+  const state = {note:'Browser netmeta 3.4-0; validated version in the paper: netmeta 3.7-0. Differences beyond 1e-6 are FAIL, including version differences.', text:read('f-data'), ref:read('f-ref'), model:read('f-model'), tau:(document.getElementById('f-tau')||{value:'DL'}).value, ci:read('f-ci'), dir:read('f-dir'), scale:read('f-scale')};
   // Reuse the page's parser and the exact engine used to render its results.
-  state.result = window.__almNmaCompute(state.text, state.ref, {randomCi:state.ci});
+  state.result = window.__almNmaCompute(state.text, state.ref, {randomCi:state.ci, tau:state.model === 're' ? state.tau : 'DL'});
   if (state.result.error) throw new Error(state.result.error);
   // The page's own parsed contrasts (in its direction; netmeta pairwise() input already reversed). Re-parsing the text
   // here missed that reversal and quoted fields, so R was sent different data from what the page analysed.
@@ -161,11 +161,36 @@ function buildScript(state) {
   const qs = quantities(state);
   const vector = (key, numeric=false) => 'c('+state.rows.map(r=>numeric?r[key].toPrecision(17):JSON.stringify(r[key])).join(',')+')';
   const assignments = qs.map(q=>`${JSON.stringify(q.key)} = ${q.exp?'exp(':''}${q.rank?'rank':'fit'}$${q.r}${q.exp?')':''}`).join(',\n');
+  const tau = state.model === 're' ? (state.tau || 'DL') : 'DL', method = tau.replace(/-exact$/, ''), exact = /-exact$/.test(tau);
+  const ref = JSON.stringify(state.result.ref);
+  const call = (extra) => `netmeta(TE, seTE, treat1, treat2, studlab, data=p, sm="MD", common=TRUE, random=TRUE, ${extra}, prediction=TRUE, method.random.ci=${JSON.stringify(state.ci)}, reference.group=${ref})`;
+  // REML/ML: netmeta's own tau2 step (netmeta 3.x source) is reproduced by handtau(); exact=TRUE uses each
+  // multi-arm study's full sampling covariance. netmeta(tau.preset) then gives the league table.
+  const handtau = method === 'DL' ? '' : `suppressPackageStartupMessages(library(metafor))
+handtau <- function(p, ref, method, exact) {
+  d <- p[order(p$studlab, p$treat1, p$treat2), ]; keep <- logical(0); wo <- logical(0)
+  for (s in unique(d$studlab)) { di <- d[d$studlab == s, ]; tr <- unique(sort(c(di$treat1, di$treat2))); r <- if (ref %in% tr) ref else rev(tr)[1]
+    keep <- c(keep, !(di$treat1 != r & di$treat2 != r)); wo <- c(wo, di$treat1 == r) }
+  full <- d; d <- d[keep, ]; wo <- wo[keep]; d$TE[wo] <- -d$TE[wo]; t2 <- d$treat2; d$treat2[wo] <- d$treat1[wo]; d$treat1[wo] <- t2[wo]
+  V <- diag(d$seTE^2, nrow(d))
+  if (exact) for (ix in split(seq_len(nrow(d)), d$studlab)) for (i in ix) for (j in ix) if (i != j) {
+    a <- d$treat1[i]; b <- d$treat1[j]; s <- d$studlab[i]
+    vab <- full$seTE[full$studlab == s & ((full$treat1 == a & full$treat2 == b) | (full$treat1 == b & full$treat2 == a))]^2
+    V[i, j] <- (d$seTE[i]^2 + d$seTE[j]^2 - vab) / 2 }
+  X <- contrmat(d[, c("treat1", "treat2")], grp1 = "treat1", grp2 = "treat2", append = FALSE); X <- X[, -ncol(X), drop = FALSE]
+  dd <- data.frame(TE = d$TE, cmp = paste(d$treat1, d$treat2), studlab = d$studlab)
+  rma.mv(TE, V, mods = X, intercept = FALSE, random = ~ factor(cmp) | studlab, rho = 0.5, method = method, data = dd)$tau2
+}
+`;
+  const fitLine = method === 'DL' ? `fit <- ${call('method.tau="DL"')}`
+    : exact ? `fit <- ${call(`tau.preset=sqrt(handtau(p, ${ref}, "${method}", TRUE))`)}`
+    : `fit <- try(${call(`method.tau="${method}"`)}, silent=TRUE)
+if (inherits(fit, "try-error")) fit <- ${call(`tau.preset=sqrt(handtau(p, ${ref}, "${method}", FALSE))`)}  # netmeta stopped (e.g. a per-comparison REML fit); its own tau2 step by hand`;
   return `suppressPackageStartupMessages(library(netmeta))
 # Browser netmeta 3.4-0; validated version in the paper: netmeta 3.7-0.
 # App t2 - t1 corresponds to netmeta treat1 - treat2: swap treatment columns.
 p <- data.frame(TE=${vector('est',true)}, seTE=${vector('se',true)}, treat1=${vector('t2')}, treat2=${vector('t1')}, studlab=${vector('study')})
-fit <- netmeta(TE, seTE, treat1, treat2, studlab, data=p, sm="MD", common=TRUE, random=TRUE, method.tau="DL", prediction=TRUE, method.random.ci=${JSON.stringify(state.ci)}, reference.group=${JSON.stringify(state.result.ref)})
+${handtau}${fitLine}
 # Inputs are already on the analysis scale; MD prevents implicit exponentiation.
 rank <- netrank(fit, small.values=${JSON.stringify(state.dir)})
 values <- list(${assignments})
