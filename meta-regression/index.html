@@ -872,6 +872,7 @@
       document.getElementById("f-data").value = EXAMPLE;
       document.getElementById("f-title").value = "Example meta-regression";
       document.getElementById("f-modlabel").value = "Baseline LVEF (%)";
+      document.getElementById("f-effectlabel").value = "Effect (logOR)";
       render();
     }
 
@@ -1212,6 +1213,7 @@
         // parseStudies needs "label, estimate, SE, moderator"; the 3-column forest layout
         // was refused line by line ("need 4 columns", k = 0). Adapter only: no engine change.
         adapter: "meta-regression",
+        extras: { "f-modlabel": "Absolute latitude (degrees)", "f-effectlabel": "Effect (logRR)", "f-title": "BCG vaccine (Berkey 1995, log-RR vs latitude)" },
       });
     }
   });
