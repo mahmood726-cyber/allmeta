@@ -256,3 +256,23 @@ def test_a_suffix_test_file_really_runs(fake_repo):
     rc, out = run(fake_repo, "--max-all-skipped", "1")
     line = [l for l in out.splitlines() if "ok/tests" in l and "rc=" in l][0]
     assert rc == 1 and line.startswith("FAIL"), out
+
+
+@pytest.mark.parametrize("body", [
+    "import pytest\ndef test_x(): pytest.exit('bye', returncode=0)\n",   # pytest: "no tests ran", exit 0
+    "import os\ndef test_x(): os._exit(0)\n",                            # the process ends, no summary at all
+])
+def test_exit_0_with_no_test_run_is_a_failure(fake_repo, body):
+    (fake_repo / "quiet" / "tests").mkdir(parents=True)
+    (fake_repo / "quiet" / "tests" / "test_quiet.py").write_text(body, encoding="utf-8")
+    rc, out = run(fake_repo, "--max-all-skipped", "99")
+    assert rc == 1
+    assert "FAIL rc=0" in "".join(l for l in out.splitlines() if "quiet/tests" in l and "rc=" in l), out
+
+
+def test_a_collect_only_folder_is_a_failure(fake_repo):
+    (fake_repo / "quiet" / "tests").mkdir(parents=True)
+    (fake_repo / "quiet" / "tests" / "test_quiet.py").write_text("def test_x(): pass\n", encoding="utf-8")
+    (fake_repo / "quiet" / "tests" / "pytest.ini").write_text("[pytest]\naddopts = --collect-only\n", encoding="utf-8")
+    rc, out = run(fake_repo, "--max-all-skipped", "99")
+    assert rc == 1 and "FAIL rc=0" in out, out

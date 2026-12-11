@@ -308,7 +308,8 @@ def classify(rc, c: dict[str, int]) -> str:
     all_skipped = c.get("skipped", 0) > 0 and not ran
     if rc in (0, 5) and all_skipped:
         return "SKIP"
-    return "PASS" if rc == 0 else "FAIL"
+    # exit 0 with no test run (pytest.exit(returncode=0), os._exit(0), --collect-only in an app's addopts) is not a pass
+    return "PASS" if rc == 0 and ran else "FAIL"
 
 
 RS_SKIP_RE = re.compile(r"^SKIPPED \[\d+\] .*?:\d+: (.*)$")
@@ -466,7 +467,7 @@ def main() -> int:
         dt = time.time() - t0
         last = summary_line(sout)
         c, skip_reasons = phase_counts(phases)
-        if not c:
+        if not c and not phases.exists():   # a test cut short by pytest.exit has a setup report only; JUnit calls it passed
             c, skip_reasons = junit_counts(junit)   # no phase reports (plugin not loaded)
         if not c:
             c = counts(last)   # no report (timeout, crash before the session finished)
