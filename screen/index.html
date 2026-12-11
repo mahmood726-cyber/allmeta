@@ -711,14 +711,40 @@
       }
       out.push(cur); return out;
     }
+    // Tab-delimited exports (Web of Science savedrecs.txt, Excel "Text (Tab delimited)"): one
+    // record per line, cells split on tabs, a cell wrapped in quotes is unwrapped.
+    function tsvRows(text) {
+      return String(text).replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return l.trim(); })
+        .map(function (l) {
+          return l.split("\t").map(function (c) {
+            return (c.length > 1 && c.charAt(0) === '"' && c.charAt(c.length - 1) === '"') ? c.slice(1, -1).replace(/""/g, '"') : c;
+          });
+        });
+    }
+    function isTabDelimited(text) {
+      var first = String(text).replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0];
+      return first.split("\t").length > 2 && first.split("\t").length > first.split(",").length;
+    }
+    // PubMed's CSV writes authors as "McMurray JJV, Solomon SD": commas between authors,
+    // each a surname followed by initials. Other files keep "Surname, Given" inside one author.
+    function splitAuthorCell(s) {
+      var parts = String(s || "").split(/,\s*/);
+      if (parts.length > 1 && !/;/.test(s) && parts.every(function (p) { return /^\S.*\s\p{Lu}{1,4}$/u.test(p.trim()); })) {
+        return parts.map(function (p) { return p.trim(); }).filter(Boolean);
+      }
+      return splitAuthors(s);
+    }
     function parseCSVRecords(text) {
-      var lines = W.csvRows(text);
+      var lines = isTabDelimited(text) ? tsvRows(text) : W.csvRows(text);
       if (!lines.length) return [];
       var header = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function idx(names) { for (var n = 0; n < names.length; n++) { var i = header.indexOf(names[n]); if (i >= 0) return i; } return -1; }
-      var iT = idx(["title", "ti"]), iA = idx(["abstract", "ab"]), iAu = idx(["authors", "author", "au"]),
-        iY = idx(["year", "py", "pubyear", "publication year"]), iJ = idx(["journal", "source", "jo", "publication"]),
-        iD = idx(["doi"]), iId = idx(["id", "record id", "key", "refid"]), iP = idx(["pmid"]), iK = idx(["keywords", "kw"]);
+      // Column names cover generic files plus Scopus ("Source title", "PubMed ID", "Author
+      // Keywords"), PubMed ("Journal/Book") and the Web of Science field codes (SO, DI, PM, UT, DE).
+      var iT = idx(["title", "ti", "article title"]), iA = idx(["abstract", "ab"]), iAu = idx(["authors", "author", "au"]),
+        iY = idx(["year", "py", "pubyear", "publication year"]), iJ = idx(["journal", "source", "jo", "publication", "source title", "journal/book", "so"]),
+        iD = idx(["doi", "di"]), iId = idx(["id", "record id", "key", "refid", "ut", "ut (unique wos id)"]), iP = idx(["pmid", "pubmed id", "pm"]),
+        iK = idx(["keywords", "kw", "author keywords", "de"]);
       var recs = [], start = iT >= 0 ? 1 : 0, r, c;
       for (r = start; r < lines.length; r++) {
         c = lines[r]; if (!c.length) continue;
@@ -726,7 +752,7 @@
         var rec;
         if (iT >= 0) {
           rec = {
-            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthors(get(iAu)),
+            id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthorCell(get(iAu)),
             year: get(iY), journal: get(iJ), doi: get(iD), pmid: get(iP),
             keywords: get(iK) ? get(iK).split(/[;|]/).map(function (s) { return s.trim(); }).filter(Boolean) : []
           };
@@ -740,6 +766,15 @@
 
     function parseRIS(text) {
       var recs = [], cur = null, last = null;
+      // Some exporters write the title under both T1 and TI, or the abstract under both AB and
+      // N2. Keep the first tag's text; only a repeat of that same tag continues the field.
+      function put(field, tag, val) {
+        var k = "_" + field;
+        if (!cur[field]) { cur[field] = val; cur[k] = tag; }
+        else if (cur[k] === tag) cur[field] += " " + val;
+        else return;
+        last = field;
+      }
       function flush() { if (cur && (cur.title || cur.abstract)) recs.push(cur); cur = null; last = null; }
       var lines = String(text).split(/\r?\n/), i, m, tag, val;
       for (i = 0; i < lines.length; i++) {
@@ -750,8 +785,8 @@
         if (!cur) cur = { authors: [], keywords: [] };
         last = null;
         switch (tag) {
-          case "TI": case "T1": cur.title = (cur.title ? cur.title + " " : "") + val; last = "title"; break;
-          case "AB": case "N2": cur.abstract = (cur.abstract ? cur.abstract + " " : "") + val; last = "abstract"; break;
+          case "TI": case "T1": put("title", tag, val); break;
+          case "AB": case "N2": put("abstract", tag, val); break;
           case "AU": case "A1": case "A2": if (val) cur.authors.push(val); break;
           case "PY": case "Y1": cur.year = (val.match(/\d{4}/) || [""])[0]; break;
           case "JO": case "JF": case "JA": case "T2": if (!cur.journal) cur.journal = val; break;
@@ -790,6 +825,35 @@
       return recs.map(normalizeImported);
     }
 
+    // Web of Science plain-text export: "TI title", continuation lines indented by three
+    // spaces; under AU each continuation line is another author.
+    function parseWoS(text) {
+      var recs = [], cur = null, tag = null, lines = String(text).split(/\r?\n/), i, m, val;
+      var LIST = { AU: 1, DE: 1, ID: 1 };
+      function add(tg, v) {
+        if (!cur || !v) return;
+        if (LIST[tg]) { (cur[tg] = cur[tg] || []).push(v); if (tg !== "AU") cur[tg] = cur[tg].join("; ").split(/;\s*/); }
+        else cur[tg] = cur[tg] ? cur[tg] + " " + v : v;
+      }
+      for (i = 0; i < lines.length; i++) {
+        if (/^ {3}\S/.test(lines[i])) { add(tag, lines[i].trim()); continue; }
+        m = lines[i].match(/^([A-Z][A-Z0-9])(?: (.*))?$/);
+        if (!m) continue;
+        tag = m[1]; val = (m[2] || "").trim();
+        if (tag === "PT") { cur = {}; continue; }
+        if (tag === "ER") {
+          if (cur && (cur.TI || cur.AB)) recs.push({
+            id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
+            year: cur.PY || "", journal: cur.SO || "", doi: cur.DI || "", pmid: cur.PM || "",
+            keywords: (cur.DE || []).filter(Boolean)
+          });
+          cur = null; tag = null; continue;
+        }
+        add(tag, val);
+      }
+      return recs.map(normalizeImported);
+    }
+
     function detectAndParse(text, name) {
       var t = text.replace(/^﻿/, ""), trimmed = t.replace(/^\s+/, "");
       // JSON
@@ -808,6 +872,8 @@
       }
       // RIS: starts with "TY  -"
       if (/^\s*TY\s\s?-\s/m.test(t)) return parseRIS(t);
+      // Web of Science plain text: two-letter field codes, records end with "ER"
+      if (/^(FN |PT [A-Z]\s*$)/m.test(t) && /^ER\s*$/m.test(t)) return parseWoS(t);
       // nbib / MEDLINE: has "PMID-" lines
       if (/^PMID\s*-\s/m.test(t)) return parseNbib(t);
       // by extension

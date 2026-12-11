@@ -1,0 +1,74 @@
+// Screen import of the files the main databases actually export. On main, a Web of Science
+// export (tab-delimited or plain text) came in as one garbage record, an RIS file that carries
+// the title under both T1 and TI doubled every title (so cross-database duplicates were
+// missed), and PubMed's CSV kept all authors as one string.
+import { test, expect } from "@playwright/test";
+
+async function hook(page) {
+  await page.goto("/screen/index.html");
+  await page.waitForFunction(() => !!window.__almScreenpro);
+}
+const pick = r => ({ title: r.title, authors: r.authors, year: r.year, journal: r.journal, doi: r.doi, pmid: r.pmid, abstract: r.abstract });
+
+test("Web of Science tab-delimited export (savedrecs.txt)", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse(
+    "﻿PT\tAU\tTI\tSO\tDE\tAB\tPY\tDI\tPM\tUT\r\n" +
+    "J\tMcMurray, JJV; Solomon, SD\tDapagliflozin in Patients with Heart Failure\tNEW ENGLAND JOURNAL OF MEDICINE\tSGLT2; heart failure\tBackground, with a comma.\t2019\t10.1056/NEJMoa1911303\t31535829\tWOS:000497046400002\r\n" +
+    "J\tPacker, M\tCardiovascular and Renal Outcomes with Empagliflozin\tNEW ENGLAND JOURNAL OF MEDICINE\t\tAbstract two\t2020\t10.1056/NEJMoa2022190\t32865377\tWOS:000577137400004\r\n",
+    "savedrecs.txt"));
+  expect(out.length).toBe(2);
+  expect(pick(out[0])).toEqual({ title: "Dapagliflozin in Patients with Heart Failure", authors: ["McMurray, JJV", "Solomon, SD"], year: "2019",
+    journal: "NEW ENGLAND JOURNAL OF MEDICINE", doi: "10.1056/NEJMoa1911303", pmid: "31535829", abstract: "Background, with a comma." });
+  expect(out[1].title).toBe("Cardiovascular and Renal Outcomes with Empagliflozin");
+});
+
+test("Web of Science plain-text export", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse(
+    "FN Clarivate Analytics Web of Science\nVR 1.0\n" +
+    "PT J\nAU McMurray, JJV\n   Solomon, SD\nTI Dapagliflozin in Patients with Heart Failure and Reduced\n   Ejection Fraction\nSO NEW ENGLAND JOURNAL OF MEDICINE\n" +
+    "DE SGLT2; heart\n   failure\nAB Background text.\nPY 2019\nDI 10.1056/NEJMoa1911303\nPM 31535829\nUT WOS:000497046400002\nER\n\n" +
+    "PT J\nAU Packer, M\nTI Empagliflozin in heart failure\nPY 2020\nER\n\nEF\n", "savedrecs.txt"));
+  expect(out.length).toBe(2);
+  expect(pick(out[0])).toEqual({ title: "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction", authors: ["McMurray, JJV", "Solomon, SD"],
+    year: "2019", journal: "NEW ENGLAND JOURNAL OF MEDICINE", doi: "10.1056/NEJMoa1911303", pmid: "31535829", abstract: "Background text." });
+  expect(out[1].authors).toEqual(["Packer, M"]);
+});
+
+test("RIS with the title under both T1 and TI and the abstract under AB and N2", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse(
+    "TY  - JOUR\r\nT1  - Dapagliflozin in heart failure\r\nTI  - Dapagliflozin in heart failure\r\nAU  - McMurray, J\r\nPY  - 2019\r\n" +
+    "AB  - Abstract here\r\nN2  - Abstract here\r\nER  - \r\n" +
+    "TY  - JOUR\r\nTI  - A title split over\r\nTI  - two TI lines\r\nAB  - Wrapped abstract\r\n  continues here\r\nER  - \r\n", "x.ris"));
+  expect(out.map(r => [r.title, r.abstract])).toEqual([
+    ["Dapagliflozin in heart failure", "Abstract here"],
+    ["A title split over two TI lines", "Wrapped abstract continues here"],
+  ]);
+});
+
+test("PubMed CSV: authors split; Scopus CSV: journal and PubMed ID kept", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => ({
+    pubmed: window.__almScreenpro.parse(
+      "PMID,Title,Authors,Citation,First Author,Journal/Book,Publication Year,Create Date,PMCID,NIHMS ID,DOI\r\n" +
+      '31535829,Dapagliflozin in Heart Failure.,"McMurray JJV, Solomon SD, Inzucchi SE",N Engl J Med. 2019,McMurray JJV,N Engl J Med,2019,2019/09/20,,,10.1056/NEJMoa1911303\r\n', "csv-x.csv"),
+    scopus: window.__almScreenpro.parse(
+      '﻿"Authors","Title","Year","Source title","DOI","Abstract","PubMed ID"\r\n' +
+      '"McMurray J.J.V.; Solomon S.D.","Dapagliflozin in heart failure","2019","New England Journal of Medicine","10.1056/NEJMoa1911303","Background","31535829"\r\n', "scopus.csv"),
+    rayyan: window.__almScreenpro.parse(
+      "key,title,authors,journal,year,abstract,doi\r\nr1,A trial,\"McMurray, J and Solomon, S\",N Engl J Med,2019,Text,10.1/x\r\n", "rayyan.csv"),
+  }));
+  expect(out.pubmed[0].authors).toEqual(["McMurray JJV", "Solomon SD", "Inzucchi SE"]);
+  expect(out.pubmed[0].journal).toBe("N Engl J Med");
+  expect([out.scopus[0].journal, out.scopus[0].pmid]).toEqual(["New England Journal of Medicine", "31535829"]);
+  expect(out.scopus[0].authors).toEqual(["McMurray J.J.V.", "Solomon S.D."]);
+  expect(out.rayyan[0].authors).toEqual(["McMurray, J", "Solomon, S"]);   // control: unchanged
+});
+
+test("control: a comma CSV whose first line has a tab inside a title is still read as CSV", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse("id,title,abstract,year\r\n1,Plain title,Some abstract,2019\r\n", "x.csv"));
+  expect(out.map(r => [r.title, r.year])).toEqual([["Plain title", "2019"]]);
+});
