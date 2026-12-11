@@ -139,3 +139,17 @@ test('a CSV upload (no input event) clears the previous adjustments and their do
   window.AlmLimitAdjust.run();
   near(window.AlmLimitAdjust.last().adjust.beta0.est, 1.3, 1e-9, 'second beta0');
 });
+
+test('the beta0 row is labelled "as the main table" (DerSimonian-Laird) only when the estimator is DL', () => {
+  const els = {}, el = (id) => els[id] || (els[id] = { value: '', innerHTML: '', textContent: '', disabled: false });
+  const saved = [globalThis.document, globalThis.AlmLimitEngine];
+  try {
+    globalThis.document = { getElementById: el };
+    globalThis.AlmLimitEngine = { parse: () => rowsOf(corpus[0]) };
+    for (const m of L.METHODS) {
+      el('ladj-tau').value = m; L.run();
+      assert.match(el('ladj-body').innerHTML, /beta0/);
+      assert.equal(/as the main table/.test(el('ladj-body').innerHTML), m === 'DL', m);
+    }
+  } finally { [globalThis.document, globalThis.AlmLimitEngine] = saved; }
+});

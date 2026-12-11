@@ -81,7 +81,7 @@
   const el = (id) => document.getElementById(id);
   const fmt = (v) => (Number.isFinite(v) ? Number(v).toPrecision(6) : '—');
   const fmtP = (p) => (p < 1e-4 ? '< 0.0001' : p.toFixed(4));
-  const LABEL = { beta0: 'beta0 (as the main table)', betalim: 'betalim: slope of the shrunken radial regression', mulim: 'mulim: common-effect mean of the shrunken estimates' };
+  const LABEL = { beta0: 'beta0', betalim: 'betalim: slope of the shrunken radial regression', mulim: 'mulim: common-effect mean of the shrunken estimates' };
   let last = null, source = null;
   function run() {
     last = null;
@@ -90,7 +90,7 @@
     el('ladj-csv').disabled = true;
     try {
       const rows = g.AlmLimitEngine.parse(el('src').value), method = el('ladj-tau').value, r = fit(rows, { method });
-      body.innerHTML = ADJUST.map((a) => { const x = r.adjust[a]; return '<tr><th scope="row">' + LABEL[a] + '</th><td>' + fmt(x.est) + '</td><td>' + fmt(x.se) +
+      body.innerHTML = ADJUST.map((a) => { const x = r.adjust[a]; return '<tr><th scope="row">' + LABEL[a] + (a === 'beta0' && method === 'DL' ? ' (as the main table)' : '') + '</th><td>' + fmt(x.est) + '</td><td>' + fmt(x.se) +
         '</td><td>' + fmt(x.lower) + '</td><td>' + fmt(x.upper) + '</td><td>' + fmtP(x.p) + '</td></tr>'; }).join('');
       status.textContent = 'k = ' + r.k + ', tau² (' + method + ') = ' + fmt(r.tau2) + '. R: metasens::limitmeta(metagen(TE, seTE, method.tau = "' + method + '"), method.adjust = ...).';
       last = r; source = el('src').value; el('ladj-csv').disabled = false;
