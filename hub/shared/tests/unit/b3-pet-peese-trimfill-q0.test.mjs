@@ -78,3 +78,24 @@ test('Q0 does not depend on rounding or on the unit: trimmed effects all equal l
     near(tf.adjusted.mean / s, 18, 1e-9, 'mean'); near(tf.adjusted.se / s, 2.0924574974, 1e-9, 'se');
   }
 });
+
+// R 4.6.0, metafor 5.2-1: trimfill(rma(yi, sei = sei, method = "FE"), estimator = "R0") stops on all-equal effects
+// ("argument must be coercible to non-negative integer"): no effect lies below the pooled one, so R0 has no largest
+// negative rank. The page reported k0 = k - 1 and an SE shrunk by that many invented studies.
+test('R0 with no effect below the pooled one is refused, as metafor stops', () => {
+  const p = page();
+  for (const rows of [[[1, 0.15], [1, 0.38], [1, 0.11]], [[4.18, 0.2], [4.18, 0.3], [4.18, 0.5], [4.18, 0.21], [4.18, 0.8]]]) {
+    const tf = p.ctx.trimAndFill(rows.map(([te, se]) => ({ te, se })), 'R0');
+    assert.ok(tf.refused, `k0 = ${tf.k0}`);
+    assert.match(tf.reason, /R₀ estimator is undefined/);
+  }
+});
+
+test('page: changing the estimator recomputes, so the row never shows another estimator than the one selected', async () => {
+  const { text } = await import('./helpers/page-vm.mjs');
+  const p = page(), te = [.9, .8, .6, .5, .4, .3, .25, .22, .2, .21], se = [.4, .35, .3, .22, .2, .15, .1, .08, .05, .06];
+  p.el('src').value = te.map((t, i) => `${t},${se[i]}`).join('\n'); p.el('alpha').value = '0.10'; p.el('tf-est').value = 'L0'; p.fire('btn-run');
+  assert.match(text(p.el('res-body').innerHTML), /k₀=5/);               // metafor 5.2-1: L0 gives 5, R0 gives 6
+  p.el('tf-est').value = 'R0'; p.fire('tf-est', 'change');
+  assert.match(text(p.el('res-body').innerHTML), /k₀=6/);
+});

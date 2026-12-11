@@ -479,6 +479,8 @@
         if (est === "R0") {
           let maxNeg = 0;
           for (let i = 0; i < k; i++) if (c[i] < 0 && rank[i] > maxNeg) maxNeg = rank[i];
+          // No effect below the pooled one (all effects equal): R0 is undefined and metafor stops.
+          if (maxNeg === 0) return { refused: true, reason: "the R₀ estimator is undefined for these studies (no effect lies below the pooled one)", k0: null, side, mu: NaN, adjusted: null, imputed: [], direction: s };
           k0new = (k - maxNeg) - 1;
         } else {
           let Sr = 0;
@@ -678,6 +680,8 @@
     // which the validator can re-fit. Lane estho: before, none was sent (validator PM/z).
     window.__almValidatorModel = function () { return { method: "FE", test: "z" }; };
     document.getElementById("btn-run").addEventListener("click", run);
+    // The result row does not name its estimator: recompute when the selection changes.
+    document.getElementById("tf-est").addEventListener("change", run);
     // What the TruthCert receipt signs and the bus "Save" stores (lane rcpt2): the rows the
     // displayed result was fitted on. The shared reader splits on commas only, so a tab- or
     // space-delimited paste this page analysed was neither signed nor saved.
