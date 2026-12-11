@@ -88,8 +88,10 @@ function contract(c, suppliedText) {
     expected = dataset.effect_se.map(r => [r.yi, c.se === 'full' ? Math.sqrt(r.vi) : Number(Math.sqrt(r.vi).toFixed(4))]);
   } else if (c.kind === 'moderator') {
     // meta-regression reads "label, estimate, SE, moderator"; BCG's moderator is latitude.
-    actual = rows.map(r => [r.est, r.se, r.x]);
-    expected = dataset.effect_se.map(r => [r.yi, Number(Math.sqrt(r.vi).toFixed(4)), r.latitude]);
+    // The page writes BCG at full precision; the canonical effects and variances are rounded to 4 dp.
+    const dp4 = v => Number(v.toFixed(4));
+    actual = rows.map(r => [dp4(r.est), dp4(r.se * r.se), r.x]);
+    expected = dataset.effect_se.map(r => [r.yi, r.vi, r.latitude]);
   } else if (c.kind === 'variance') {
     actual = rows.map(r => [r.yi, r.vi]); expected = dataset.effect_se.map(r => [r.yi, r.vi]);
   } else if (c.kind === 'network') {
