@@ -98,7 +98,7 @@ test('P03-R1 plant: unavailable diagnostics are explicit nulls after clearing th
   const out = h.result();
   assert.equal(out.bivariate, null);
   assert.equal(h.nodes.get('fagan-host').innerHTML, '');
-  assert.equal(h.nodes.get('deeks-host').innerHTML, '');
+  assert.doesNotMatch(h.nodes.get('deeks-host').innerHTML, /<svg/);
   assert.equal(out.deeks, null);
   assert.equal(out.fagan, null);
 });

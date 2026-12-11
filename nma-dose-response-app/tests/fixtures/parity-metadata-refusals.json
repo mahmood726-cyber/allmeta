@@ -1,0 +1,20 @@
+[
+  {
+    "options": {
+      "func": "unknown"
+    },
+    "error": "Argument 'func' must be \"mode\", \"min\", \"max\", \"mean\", \"median\", or \"sum\"."
+  },
+  {
+    "options": {
+      "ties.method": "invalid"
+    },
+    "error": "Argument 'ties.method' must be \"first\", \"last\", or \"random\"."
+  },
+  {
+    "options": {
+      "var": ["high", "high", "high", "high", "high", "high"]
+    },
+    "error": "invalid 'type' (character) of argument"
+  }
+]
