@@ -3,8 +3,11 @@
 Runs the real page in headless Chrome served from this checkout on a private port.
 Skips (never passes) when no Chromium is available.
 """
+import csv
 import functools
 import http.server
+import io
+import json
 import socket
 import threading
 from pathlib import Path
@@ -127,6 +130,97 @@ def test_a01_csv_blank_cell_is_rejected_not_read_as_zero(page, blank):
     page.evaluate("row => window.__almLoadCSV([row])", row)
     assert _rows(page) == []
     assert "csv rejected" in _warn(page).lower()
+
+
+# ---- B24 (KNOWN_BUGS; draft PRs #442, #345): regression guards ------------------------------
+# Number('') and Number(null) are 0, so a blank, whitespace or absent mean used to become a mean
+# of zero and produce a confident g. Every such cell must refuse, and nothing may be exported.
+_CSV_OK = {"m1": "52.5", "sd1": "8.2", "n1": "30", "m2": "47.1", "sd2": "7.9", "n2": "30"}
+
+
+@pytest.mark.parametrize("field", ["m1", "m2"])
+@pytest.mark.parametrize("bad", ["", "   ", "abc", "NaN", "Infinity", "1e400", None, "null"])
+def test_b24_csv_invalid_or_missing_mean_is_refused_not_zero(page, field, bad):
+    _wait(page, "typeof window.__almLoadCSV === 'function'")
+    row = dict(_CSV_OK)
+    if bad is None:
+        del row[field]                      # column absent from the file
+    elif bad == "null":
+        row[field] = None                   # what the page's CSV parser returns for a blank or unreadable cell
+    else:
+        row[field] = bad
+    page.evaluate("row => window.__almLoadCSV([row])", row)
+    assert _rows(page) == []
+    assert "csv rejected" in _warn(page).lower()
+    res = page.evaluate("window.__almResults()")
+    assert res["rows"] == [] and res["input_estimate"] is None, res
+
+
+@pytest.mark.parametrize("field", ["m1", "m2"])
+@pytest.mark.parametrize("bad", ["", "   ", "abc"])
+def test_b24_parsed_csv_file_with_invalid_mean_is_refused(page, field, bad):
+    # The whole upload path: file text through the shared CSV parser, then the loader.
+    _wait(page, "typeof window.__almLoadCSV === 'function' && !!(window.alm && window.alm.csvUpload)")
+    row = dict(_CSV_OK, **{field: bad})
+    text = ",".join(row) + "\n" + ",".join(row.values()) + "\n"
+    parsed = page.evaluate("""text => {
+        const cols = ['m1','sd1','n1','m2','sd2','n2'].map(name => ({ name, required: true, type: 'float' }));
+        const p = window.alm.csvUpload.parse(text, cols);
+        window.__almLoadCSV(p.rows);
+        return p.rows;
+    }""", text)
+    assert len(parsed) == 1 and parsed[0][field] is None, parsed
+    assert _rows(page) == []
+    assert "csv rejected" in _warn(page).lower()
+    res = page.evaluate("window.__almResults()")
+    assert res["rows"] == [] and res["input_estimate"] is None, res
+
+
+def test_b24_control_csv_zero_mean_is_a_real_value(page):
+    # A typed 0 is a valid mean; only blank/absent/non-numeric cells are refused.
+    _wait(page, "typeof window.__almLoadCSV === 'function'")
+    row = dict(_CSV_OK, m2="0")
+    page.evaluate("row => window.__almLoadCSV([row])", row)
+    assert "SMD" in " ".join(_rows(page))
+    assert page.evaluate("window.__almResults()")["input_estimate"] > 0
+
+
+def _export_cells(txt):
+    # The CSV export is one "name,value" line per result field; arrays are JSON in the value cell.
+    cells = {r[0]: (r[1] if len(r) > 1 else "") for r in csv.reader(io.StringIO(txt.lstrip("\ufeff"))) if r}
+    assert "rows" in cells and "input_estimate" in cells, txt
+    return cells
+
+
+def test_b24_control_export_reader_sees_stale_rows():
+    stale = _export_cells('input_estimate,\nrows,"[{""scale"":""OR"",""point"":0.75}]"\n')
+    assert json.loads(stale["rows"]) and stale["input_estimate"] == ""
+
+
+@pytest.mark.parametrize("lo,hi", [("3", "1.5"), ("-1", "3"), ("2.5", "3")])
+def test_b24_rejected_derive_is_not_revived_by_export(page, lo, hi):
+    # #345: export used to re-run the conversion, reviving the table a rejected Derive had cleared.
+    _wait(page, "typeof window.__almResults === 'function'")
+    assert _rows(page)                                   # a valid conversion is on screen
+    _set(page, **{"in-type": "OR", "in-est": "2", "der-lo": lo, "der-hi": hi, "der-scale": "log"})
+    page.click("#btn-derive")
+    assert _rows(page) == []
+    assert "error" in _warn(page).lower()
+    res = page.evaluate("window.__almResults()")
+    assert res["rows"] == [] and res["input_estimate"] is None, res
+    with page.expect_download() as d:
+        page.click('#alm-export-mount [data-action="csv"]')
+    txt = open(d.value.path(), encoding="utf-8").read()
+    cells = _export_cells(txt)
+    assert json.loads(cells["rows"]) == [] and cells["input_estimate"] == "", txt
+
+
+def test_b24_control_successful_derive_exports_its_conversion(page):
+    _wait(page, "typeof window.__almResults === 'function'")
+    _set(page, **{"in-type": "OR", "in-est": "2", "der-lo": "1.5", "der-hi": "3", "der-scale": "log"})
+    page.click("#btn-derive")
+    res = page.evaluate("window.__almResults()")
+    assert res["input_estimate"] == 2 and res["rows"], res
 
 
 # ---- A07: an R verdict covers exactly what is shown, and only while it is shown ------------
