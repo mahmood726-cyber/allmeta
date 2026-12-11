@@ -194,7 +194,7 @@
         // RTSA 0.2.2's RD variance expression, reproduced as written for parity (it cubes the whole count product)
         num = sum(data.map(function (d, i) { return (Math.pow(A[i] * B[i] * d.nI, 3) + Math.pow(C[i] * D[i] * d.nC, 3)) / Math.pow(d.nI * d.nC * N[i], 2); }));
       } else {
-        // Greenland-Robins MH RD variance as metafor rma.mh: sum (a b n0^3 + c d n1^3) / (n1 n0 N^2) / (sum n1 n0 / N)^2
+        // Greenland-Robins MH RD variance as meta::metabin: sum (a b n0^3 + c d n1^3) / (n1 n0 N^2) / (sum n1 n0 / N)^2
         num = sum(data.map(function (d, i) { return (A[i] * B[i] * Math.pow(d.nC, 3) + C[i] * D[i] * Math.pow(d.nI, 3)) / (d.nI * d.nC * N[i] * N[i]); }));
       }
       svpe = num / den;
@@ -743,7 +743,7 @@
     }
     var prep = metaPrepare(rows, { outcome: outcome, zeroAdj: opts.zeroAdj, profile: profile });
     var notes = notes0;
-    if (outcome === "RD" && profile === "rtsa") notes.push("RTSA conventions: the Mantel-Haenszel RD variance is RTSA 0.2.2's expression, which overstates it; choose the allmeta conventions for the Greenland-Robins variance (metafor rma.mh).");
+    if (outcome === "RD" && profile === "rtsa") notes.push("RTSA conventions: the Mantel-Haenszel RD variance is RTSA 0.2.2's expression, which overstates it; choose the allmeta conventions for the Greenland-Robins variance (as meta::metabin).");
     if (prep.removed.length) notes.push("Removed (no events in both arms or all events): " + prep.removed.map(function (x) { return rows[x.index].study ?? ("study " + (x.index + 1)); }).join(", "));
     var syn = synthesize(prep, { re: re, profile: profile, conf: opts.conf });
     // participants: RTSA uses the original rows, minus the double-zero rows when some were removed
@@ -787,7 +787,7 @@
       }
       if (!syn.random || fixed || (ris.minTrial && ris.minTrial.warHet && randomAdj === "tau2" && ris.NR_tau_full == null)) {
         RIS = ris.NF_full; used = "fixed";
-        if (syn.random && !fixed) notes.push("Heterogeneity is present but the tau^2-adjusted RIS could not be computed; the fixed-effect RIS is used (" + ((ris.minTrial && (ris.minTrial.refused || ris.minTrial.warHet)) || "") + ")");
+        if (syn.random && !fixed) notes.push("Heterogeneity is present but the tau^2-adjusted RIS could not be computed; the fixed-effect RIS is used, and the estimates, z-values and intervals at every look are fixed-effect (" + ((ris.minTrial && (ris.minTrial.refused || ris.minTrial.warHet)) || "") + ")");
         fixed = true;
       } else if (randomAdj === "D2") { RIS = ris.NR_D2_full; used = "D2"; }
       else if (randomAdj === "I2") { RIS = ris.NR_I2_full; used = "I2"; }
@@ -877,7 +877,9 @@
         var z = L.z, zd = dir * z;
         if (side === 2 ? (z > bd.upper || z < -bd.upper) : zd > bd.upper) d = "efficacy";
         else if (bd.futUpper != null && (side === 2 ? (z > -bd.futUpper && z < bd.futUpper) : zd < bd.futUpper)) d = "futility";
-        if (d !== "continue") decided = { look: bd.index, decision: d };
+        // "against": a two-sided crossing on the side opposite the minimal relevant effect (e.g. harm when mc < 1)
+        if (d !== "continue") decided = { look: bd.index, decision: d, against: d === "efficacy" && side === 2 && zd < 0 };
+        L.against = !!(decided && decided.against);
       }
       L.decision = d;
     });
