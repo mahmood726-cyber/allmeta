@@ -585,14 +585,20 @@
     const NUM_RE = /^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?$/;
     function readInput(text) {
       const tokens = String(text).split(/[ \t\r\n]+/).filter(t => t.length > 0);
-      const invalid = [], used = [];
+      const invalid = [], used = [], bounds = [];
       let excluded = 0;
-      for (const t of tokens) {
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
         if (!NUM_RE.test(t)) { invalid.push(t); continue; }
         const x = Number(t);
-        if (x > 0 && x < 0.05) used.push(x); else excluded++;
+        if (x > 0 && x < 0.05) {
+          used.push(x);
+          // "p < .001" is a bound, not an exact p-value: the number is still used, as before, but it is named.
+          const sign = i > 0 ? tokens[i - 1].match(/(<=?|=<|\u2264)$/) : null;
+          if (sign) bounds.push(sign[1] + " " + t);
+        } else excluded++;
       }
-      return { n_tokens: tokens.length, invalid, n_numeric_excluded: excluded, used };
+      return { n_tokens: tokens.length, invalid, n_numeric_excluded: excluded, used, bounds };
     }
 
     function analyze(raw, testType, dfVal) {
@@ -649,6 +655,9 @@
       if (inp.invalid.length) parts.push(`${inp.invalid.length} not read as numbers: ` +
         inp.invalid.slice(0, 5).map(t => `<code>${t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch])}</code>`).join(", ") +
         (inp.invalid.length > 5 ? `, … (first 5 shown)` : ""));
+      const escT = (t) => t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+      if (inp.bounds.length) parts.unshift(`<strong style="color:var(--warn)">Check: ${inp.bounds.length === 1 ? "this is a bound, not an exact p-value" : "these are bounds, not exact p-values"}: ` +
+        inp.bounds.map(t => `<code>${escT(t)}</code>`).join(", ") + `. Each was used as if the p-value equalled the bound; p-curve needs exact p-values (recompute them from the test statistics)</strong>`);
       if (note) note.innerHTML = parts.join("; ") + ".";
       const refuse = (why) => {
         document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">${why}</td></tr>`;
@@ -676,6 +685,7 @@
         n_tokens: inp.n_tokens,
         n_invalid: inp.invalid.length,
         n_numeric_excluded: inp.n_numeric_excluded,
+        p_bounds: inp.bounds,
       }, A, {
         // back-compatible names (schema v1)
         flat_ncp33: A.ncp33,
