@@ -123,6 +123,9 @@ class IPDMetaAnalysis {
         if (outcome === 'survival') {
             throw new Error('Time-to-event IPD is not available here. No result is shown.');
         }
+        if (covariates.length > 0) {
+            throw new Error('The two-stage method cannot adjust for covariates. Use the one-stage method.');
+        }
 
         const studies = [...new Set(ipdData.map(d => d[studyVar]))];
 
@@ -135,6 +138,15 @@ class IPDMetaAnalysis {
         // Stage 2: Pool estimates using standard meta-analysis
         const effects = studyResults.map(r => r.treatmentEffect);
         const variances = studyResults.map(r => r.variance);
+
+        // An empty cell gives an infinite log odds ratio; one arm alone gives no effect at all.
+        studies.forEach((study, i) => {
+            if (!Number.isFinite(effects[i]) || !(variances[i] > 0 && Number.isFinite(variances[i]))) {
+                throw new Error(`Study "${study}" has no usable effect: ` + (outcome === 'binary'
+                    ? 'an arm is missing, or has no events or only events. Use the one-stage method, or leave this study out.'
+                    : 'an arm is missing, or there are too few patients or no spread. Use the one-stage method, or leave this study out.'));
+            }
+        });
 
         // Use REML pooling
         const pooled = this._remlPooling(effects, variances);
@@ -254,7 +266,11 @@ class IPDMetaAnalysis {
         // A study where nobody, or everybody, had the event says nothing about the effect (its intercept is
         // infinite). R glm gives the same estimate with or without it.
         const used = [...groups].filter(([, idx]) => !binary || new Set(idx.map(i => y[i])).size > 1);
-        const x = X.map(row => names.map(v => Number(row[v]) || 0));
+        const x = X.map(row => names.map(v => {
+            const value = row[v] === null || row[v] === '' ? NaN : Number(row[v]);
+            if (!Number.isFinite(value)) throw new Error('An arm or covariate value is missing or is not a number.');
+            return value;
+        }));
         const beta = new Array(p).fill(0);
         const alpha = new Map(used.map(([s]) => [s, 0]));
         const eta = (i, s) => x[i].reduce((sum, v, a) => sum + v * beta[a], alpha.get(s));
@@ -2251,9 +2267,9 @@ class MendelianRandomizationMA {
                 method: 'ivw-random',
                 estimate: estimateFE,
                 se: seRE,
-                // The scale phi is estimated from the data, so t with n - 1 df (R lm(by ~ 0 + bx, weights = 1/se^2)).
-                ci95: [estimateFE - this._tCritical(df) * seRE, estimateFE + this._tCritical(df) * seRE],
-                pValue: 2 * AlmTail.ptUpper(Math.abs(estimateFE / seRE), df),
+                // Normal, the default of TwoSampleMR and MendelianRandomization for random-effects IVW
+                ci95: [estimateFE - this._normalQuantile(0.975) * seRE, estimateFE + this._normalQuantile(0.975) * seRE],
+                pValue: 2 * AlmTail.pnormUpper(Math.abs(estimateFE / seRE)),
                 heterogeneity: {
                     Q,
                     df,

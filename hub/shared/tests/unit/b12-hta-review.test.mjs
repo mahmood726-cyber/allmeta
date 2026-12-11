@@ -1,4 +1,4 @@
-// HTA: wrong or invented numbers found in review (B10 to B15).
+// HTA: wrong or invented numbers found in review (B10 to B15, and R1 to R5 from a second reviewer).
 // Reference values: R 4.6.0, metafor 5.0.1. The R call is beside each value.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,11 @@ const require = createRequire(import.meta.url);
 
 // A minimal page: elements by id, with the tables the panels read.
 const els = {};
-const el = id => (els[id] ??= { id, value: '', textContent: '', innerHTML: '', style: {}, addEventListener() {} });
+const el = id => (els[id] ??= {
+    id, value: '', innerHTML: '', style: {}, addEventListener() {}, text: '',
+    get textContent() { return this.text; },
+    set textContent(v) { this.text = v; this.innerHTML = ''; } // as a browser does
+});
 let outcomeNames = [];
 globalThis.document = {
     addEventListener() {},
@@ -181,13 +185,13 @@ test('B13 MR-Egger: too little scatter does not narrow the interval below the st
     near(r.causalEstimate.se, 100 * 0.290334820441 / 1.62464486112, 1e-8, 'se at scale 1');
 });
 
-test('E3 IVW: R lm(o ~ 0 + b, weights = 1 / so^2), t with n - 1 df', () => {
+test('E3, R4 random-effects IVW: m <- lm(o ~ 0 + b, weights = 1 / so^2); se / min(1, sigma); normal', () => {
     const r = new MendelianRandomizationMA().ivw(mr);
     near(r.estimate, 0.436154513216, 1e-10, 'estimate');
     near(r.se, 0.0942235714892, 1e-10, 'se');
-    near(r.ci95[0], 0.193945111857, 1e-9, 'lower');
-    near(r.ci95[1], 0.678363914574, 1e-9, 'upper');
-    near(r.pValue, 0.00568926696541, 1e-10, 'p');
+    near(r.ci95[0], 0.2514797066024, 1e-8, 'lower'); // estimate -/+ qnorm(.975) * se
+    near(r.ci95[1], 0.6208293198296, 1e-8, 'upper');
+    near(r.pValue, 3.675562782757e-06, 1e-12, 'p');
 });
 
 test('B13 page: the intercept interval is the t interval', async () => {
@@ -229,4 +233,100 @@ test('E2 the header makes no claim to exceed all other software', () => {
     for (const f of ['index.html', 'Submission/index.html']) {
         assert.doesNotMatch(readFileSync(join(HTA, f), 'utf8'), /exceeds all/i, f);
     }
+});
+
+/* ------------------------------------------------- R1: IPD arms ---------- */
+const ipdCsv = (arm, data = cont) => 'study,arm,outcome\n' + data.map(d => `${d.study},${arm[d.treatment]},${d.outcome}`).join('\n');
+const flip = csv => { const [h, ...rows] = csv.split('\n'); return [h, ...rows.reverse()].join('\n'); };
+async function runIPD(csv, extra = {}) {
+    const ui = page({ 'ipd-data-input': csv, 'ipd-method': 'one-stage', ...extra });
+    el('ipd-results').innerHTML = 'OLD';
+    await ui.runIPDMetaAnalysis();
+    return { ui, html: el('ipd-results').innerHTML, text: el('ipd-results').textContent };
+}
+
+test('R1 the sign of the IPD effect does not depend on row order', async () => {
+    // [arm of treatment 0, arm of treatment 1], what is shown, estimate
+    for (const [arm, title, est] of [
+        [['Placebo', 'Drug'], 'Drug vs Placebo', '1.016'],
+        [['usual_care', 'Active'], 'Active vs usual_care', '1.016'],
+        [['Zeta control group', 'Alpha'], 'Alpha vs Zeta control group', '1.016'],
+        [['0', '1'], '1 vs 0', '1.016'],
+        [['1', '2'], '2 vs 1', '1.016'],
+        [['Drug B', 'Drug A'], 'Drug B vs Drug A', '-1.016']
+    ]) {
+        const csv = ipdCsv(arm);
+        for (const text of [csv, flip(csv)]) {
+            const { ui, html } = await runIPD(text);
+            assert.equal(ui.toasts[0][0], 'success', JSON.stringify(ui.toasts));
+            assert.ok(html.includes(`${title}: mean difference`), html);
+            assert.ok(html.includes(`"value">${est}<`), html);
+            assert.equal(/first by name/.test(html), title === '2 vs 1' || title === 'Drug B vs Drug A', title);
+        }
+    }
+});
+
+test('R1 three arms, or one, are refused', async () => {
+    const csv = ipdCsv(['Placebo', 'Low']).replace('S0,Low', 'S0,High');
+    refused((await runIPD(csv)).ui, /exactly two treatment arms.*Found 3/);
+    refused((await runIPD(ipdCsv(['Drug', 'Drug']))).ui, /exactly two treatment arms.*Found 1/);
+});
+
+/* ------------------------------------------------- R2: covariates -------- */
+test('R2 covariates: R lm(outcome ~ treatment + age + site + factor(study)) with one missing age', async () => {
+    const site = ['north', 'east', 'west'];
+    const csv = 'study,arm,outcome,age,site\n' + cont.map((d, i) =>
+        `${d.study},${d.treatment},${d.outcome},${i === 10 ? 'NA' : d.age},${site[i % 3]}`).join('\n');
+    const { html } = await runIPD(csv, { 'ipd-covariates': 'age, site' });
+    // 1.154178685199911, confint 0.5745496384175 to 1.7338077319823, 17 observations
+    assert.match(html, /"value">1\.154</);
+    assert.match(html, /0\.575 to 1\.734/);
+    assert.match(html, /Patients: 17 /);
+    assert.match(html, /1 row left out/);
+    refused((await runIPD(csv, { 'ipd-covariates': 'weight' })).ui, /no column called "weight"/);
+    refused((await runIPD(csv, { 'ipd-covariates': 'age', 'ipd-method': 'two-stage' })).ui, /two-stage method cannot adjust/);
+    const e = new IPDMetaAnalysis();
+    assert.throws(() => e.twoStage(cont, { covariates: ['age'] }), /cannot adjust/);
+    assert.throws(() => e.oneStage(cont.map((d, i) => (i ? d : { ...d, age: undefined })), { covariates: ['age'] }), /missing or is not a number/);
+});
+
+test('R2 a blank outcome, arm or study is left out, not read as 0', async () => {
+    const csv = ipdCsv(['0', '1']) + '\nS1,1,\nS1,,3\n,0,2\nS1,0,NA';
+    const { html } = await runIPD(csv);
+    assert.match(html, /"value">1\.016</);
+    assert.match(html, /4 rows left out/);
+    assert.equal(page({}).parseNumber(''), NaN);
+});
+
+/* ------------------------------------------------- R3: old results ------- */
+test('R3 a run that stops early leaves no old result', async () => {
+    const few = await runIPD('study,arm,outcome\nA,0,1\nA,1,2');
+    assert.equal(few.ui.toasts[0][0], 'warning');
+    assert.equal(few.html, '');
+
+    const ui = page({ 'mr-data-input': 'snp,beta_exposure,se_exposure,beta_outcome,se_outcome\nr1,.1,.01,.05,.02\nr2,.1,.01,,.02\nr3,.1,.01,.05,' });
+    el('mr-results-table').innerHTML = 'OLD';
+    await ui.runMRMetaAnalysis();
+    assert.match(ui.toasts[0][1], /at least 3 valid SNP rows/);
+    assert.equal(el('mr-results-table').innerHTML, '');
+
+    const good = { 'current-n': '50', 'current-mean': '1.2', 'current-sd': '1', 'historical-n': '100', 'historical-mean': '.8', 'historical-sd': '1.1', 'historical-method': 'power-prior', 'historical-a0': '0.5' };
+    for (const bad of [{ 'current-mean': '' }, { 'current-n': '0' }, { 'historical-n': '-5' }, { 'historical-sd': '0' }, { 'historical-a0': '' }, { 'historical-a0': '2' }]) {
+        const h = page({ ...good, ...bad });
+        for (const id of ['hist-current-only', 'hist-with-borrowing', 'hist-effective-n']) el(id).textContent = 'OLD';
+        await h.runHistoricalMA();
+        assert.notEqual(h.toasts[0][0], 'success', JSON.stringify(bad));
+        assert.equal(el('hist-current-only').textContent, '-', JSON.stringify(bad));
+        assert.equal(el('hist-with-borrowing').textContent, '-');
+        assert.equal(el('hist-effective-n').textContent, '-');
+    }
+});
+
+/* ------------------------------------------------- R5: empty cell -------- */
+test('R5 two-stage binary: a study with an empty cell is named', async () => {
+    const data = [['A', 0, 10, 3, 10], ['B', 4, 12, 6, 12], ['C', 3, 10, 5, 11]].flatMap(([s, e1, n1, e0, n0]) =>
+        [[1, e1, n1], [0, e0, n0]].flatMap(([t, e, n]) => Array.from({ length: n }, (_, i) => `${s},${t},${i < e ? 1 : 0}`)));
+    const { ui, text } = await runIPD('study,arm,outcome\n' + data.join('\n'), { 'ipd-method': 'two-stage', 'ipd-outcome': 'binary' });
+    refused(ui, /Study "A" has no usable effect/);
+    assert.match(text, /Study "A"/);
 });
