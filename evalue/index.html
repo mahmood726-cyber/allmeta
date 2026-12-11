@@ -36,6 +36,8 @@
     input, select { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; }
+    .row4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0.6rem; }
+    [hidden] { display: none !important; }
     .check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; }
     .check input { width: auto; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
@@ -50,10 +52,17 @@
             border-radius: 4px; font-size: 0.82rem; margin-top: 0.75rem; }
     .note strong { color: var(--warn); }
     #interp { font-size: 0.92rem; margin: 0.4rem 0 0.8rem; }
+    .rcheck-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .rcheck-hint { color: var(--muted); font-size: 0.8rem; margin: 0.4rem 0; }
+    .rcheck-verdict { font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+    .rcheck-verdict.ok { background: var(--accent-soft); border-left-color: var(--accent); }
+    .rcheck-out { background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.8rem;
+                  font-size: 0.74rem; max-height: 24rem; overflow: auto; white-space: pre; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
+  <link rel="stylesheet" href="layout.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/evalue.js"></script>
 </head>
@@ -72,13 +81,29 @@
           <option value="OR">Odds ratio (OR)</option>
           <option value="HR">Hazard ratio (HR)</option>
           <option value="SMD">Standardised mean difference (d)</option>
+          <option value="OLS">Linear regression coefficient (continuous outcome)</option>
+          <option value="RD">Risk difference (2&times;2 counts)</option>
         </select>
+        <span class="hint" id="measure-hint">Values already entered are kept when the measure changes (hidden fields are ignored, not cleared): check that each visible value is on the new measure's scale, and clear the CI before giving an SMD's standard error.</span>
       </label>
-      <div class="row3">
+      <div class="row3" id="grp-point">
         <label><span class="lbl">Point</span><input id="point" type="number" step="any" value="2.0"></label>
-        <label><span class="lbl">CI lower</span><input id="lo" type="number" step="any" value="1.5"></label>
-        <label><span class="lbl">CI upper</span><input id="hi" type="number" step="any" value="2.7"></label>
+        <label id="grp-lo"><span class="lbl">CI lower</span><input id="lo" type="number" step="any" value="1.5"></label>
+        <label id="grp-hi"><span class="lbl">CI upper</span><input id="hi" type="number" step="any" value="2.7"></label>
       </div>
+      <div class="row3" id="grp-reg" hidden>
+        <label id="grp-se"><span class="lbl">Standard error</span><input id="se" type="number" step="any" min="0" aria-describedby="se-hint"><span class="hint" id="se-hint">optional; instead of a CI (EValue's convention)</span></label>
+        <label id="grp-sd"><span class="lbl">Outcome SD</span><input id="sd" type="number" step="any" min="0"></label>
+        <label id="grp-delta"><span class="lbl">Contrast &delta;</span><input id="delta" type="number" step="any" value="1"><span class="hint">exposure units compared; its sign is ignored (&#124;&delta;&#124;, as evalues.OLS)</span></label>
+      </div>
+      <div class="row4" id="grp-rd" hidden>
+        <label><span class="lbl">Exposed, event</span><input id="n11" type="number" step="any" min="0"></label>
+        <label><span class="lbl">Exposed, no event</span><input id="n10" type="number" step="any" min="0"></label>
+        <label><span class="lbl">Unexposed, event</span><input id="n01" type="number" step="any" min="0"></label>
+        <label><span class="lbl">Unexposed, no event</span><input id="n00" type="number" step="any" min="0"></label>
+      </div>
+      <label id="grp-grid" hidden><span class="lbl">RD grid step (optional)</span><input id="grid" type="number" step="any" min="0" placeholder="0.0001"><span class="hint">Blank = 0.0001; positive finite step. The browser search cap still applies.</span></label>
+      <label id="grp-true"><span class="lbl">True value (optional)</span><input id="truev" type="number" step="any" aria-describedby="true-hint"><span class="hint" id="true-hint">Blank = the null (1 for ratios, 0 for d or a risk difference). A non-null value gives the E-value to move the estimate and CI to it, as EValue's <code>true</code> argument; for a regression coefficient it is on the standardised-difference (d) scale, as in <code>evalues.OLS</code>.</span></label>
       <label class="check"><input id="rare" type="checkbox"> Rare outcome (&lt;~15%) — affects OR/HR → RR mapping</label>
       <button type="button" id="btn-run" class="primary" style="width:100%;margin-top:0.6rem">Compute E-value</button>
       <div class="note"><strong>Scope:</strong> the E-value is for <em>observational</em> estimates where residual confounding is plausible. A confidence interval is optional, but must contain the point estimate when supplied; incomplete or inconsistent intervals are refused. A missing CI never implies that the null is included. This sensitivity measure does not address selection bias, measurement error, or model misspecification.</div>
@@ -89,19 +114,35 @@
         <thead><tr><th>Quantity</th><th>Value</th></tr></thead>
         <tbody id="tbody"></tbody>
       </table>
-      <p id="interp"></p>
+      <p id="interp" role="status" aria-live="polite"></p>
+      <p id="refusal-status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></p>
       <h2 style="margin-top:0.7rem">On the risk-ratio scale</h2>
-      <svg id="plot" viewBox="0 0 600 150" role="img" aria-label="Observed risk ratio and E-value on a log scale"></svg>
+      <svg id="plot" viewBox="0 0 600 150" role="img" aria-label="Observed risk ratio (its reciprocal, 1/RR, for a protective effect) and E-value on a log scale"></svg>
+      <div class="rcheck-row"><button type="button" id="btn-download-json" class="primary">Download result JSON</button><button type="button" id="btn-download-svg" class="primary">Download plot SVG</button></div>
+      <p id="export-status" class="rcheck-hint" role="status" aria-live="polite"></p>
+      <h2 style="margin-top:1rem">Check these numbers in R</h2>
+      <p class="rcheck-hint">One R script, written from the inputs above, recomputes every number in the table with the R package EValue and ends with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
+      <div class="rcheck-row">
+        <button type="button" id="btn-verify-r" class="primary">Verify in R</button>
+        <button type="button" id="btn-download-r" class="primary">Download R script</button>
+      </div>
+      <p id="rcheck-status" class="rcheck-hint" role="status" aria-live="polite"></p>
+      <p id="rcheck-verdict" class="note rcheck-verdict" hidden></p>
+      <pre id="rcheck-out" class="rcheck-out" hidden></pre>
     </section>
   </main>
   <footer>
     E-value(RR) = RR + √(RR·(RR−1)) for RR ≥ 1 (use 1/RR for RR &lt; 1); the CI E-value uses the
     confidence limit nearest the null (= 1 if that limit crosses the null). Non-RR measures are mapped
     to an approximate RR: OR → √OR (common) or OR (rare); HR via VanderWeele-Ding; d → exp(0.91·d) (Chinn 2000).
+    With a standard error instead of a CI, d's limits are exp(0.91·d ∓ 1.78·SE), as in EValue's <code>evalues.MD</code>;
+    a regression coefficient b is first converted to d = b·|δ|/SD, the absolute contrast (<code>evalues.OLS</code> recodes δ to |δ|); a risk difference uses the
+    bias-factor method of Ding &amp; VanderWeele (2016) with EValue's grid search (<code>evalues.RD</code>).
     Reference: VanderWeele TJ, Ding P. Sensitivity Analysis in Observational Research: Introducing the
     E-Value. Ann Intern Med. 2017;167(4):268-274. doi:10.7326/M16-2607. Computed client-side by the audited
     <code>shared/evalue.js</code>, verified vs the <code>EValue</code> R package to ~1e-6 in
-    <code>hub/shared/tests/evalue-parity.spec.mjs</code>.
+    <code>hub/shared/tests/evalue-parity.spec.mjs</code> and, for the true value, SE, regression and risk-difference
+    options, to 1e-9 in <code>evalue/tests/test_evalue_r_parity_extended.py</code>.
   </footer>
   <script>
     function num(id) {
@@ -112,7 +153,101 @@
       var raw = input.value.trim();
       return raw === "" ? null : Number(raw);
     }
-    function fmt(x) { return (x == null || !isFinite(x)) ? "—" : x.toFixed(4).replace(/\.?0+$/, ""); }
+    // LIM-P22 F12: toFixed(4) shows a positive value below 5e-5 as "0", and above 1e21
+    // returns exponent text whose trailing zeros the strip then removed (1e30 -> "1e+3").
+    // Outside [1e-4, 1e6) show 4 significant digits in exponent form; inside, unchanged.
+    function fmt(x) {
+      if (x == null || !isFinite(x)) return "—";
+      var a = Math.abs(x);
+      if (x !== 0 && (a < 1e-4 || a >= 1e6)) return x.toExponential(3).replace(/\.?0+e/, "e");
+      return x.toFixed(4).replace(/\.?0+$/, "");
+    }
+
+    function show(id, on) { document.getElementById(id).hidden = !on; }
+    function layout(measure) {
+      var rd = measure === "RD", ols = measure === "OLS", smd = measure === "SMD";
+      show("grp-point", !rd); show("grp-lo", !rd && !ols); show("grp-hi", !rd && !ols);
+      show("grp-reg", smd || ols); show("grp-se", smd || ols); show("grp-sd", ols); show("grp-delta", ols);
+      show("grp-rd", rd); show("grp-grid", rd);
+    }
+
+    // Non-null true value, SMD with a standard error, regression coefficient and
+    // risk difference: EValue's evalues.RR/OR/HR/MD (true, se), evalues.OLS and
+    // evalues.RD, through shared/evalue.js. Hidden fields are ignored.
+    function runExtended(measure, tv, refuse) {
+      var tbody = document.getElementById("tbody"), E = window.AlmEValue, r, rows = "", what, tvTxt;
+      try {
+        if (tv !== null && !Number.isFinite(tv)) throw new RangeError("the true value must be a finite number.");
+        if (measure === "RD") {
+          var c = ["n11", "n10", "n01", "n00"].map(num);
+          if (c.some(function (v) { return v === null; })) throw new RangeError("all four cell counts are required.");
+          // LIM-P22 F08: counts are whole numbers of people; a fractional or unsafe-integer
+          // entry is a typo, not data. A risk difference lies strictly between -1 and 1.
+          if (c.some(function (v) { return !(Number.isSafeInteger(v) && v >= 0); }))
+            throw new RangeError("cell counts must be whole numbers of 0 or more.");
+          if (tv !== null && !(tv > -1 && tv < 1))
+            throw new RangeError("a risk-difference true value must lie between -1 and 1 (exclusive).");
+          var grid = num("grid");
+          if (grid !== null && !(Number.isFinite(grid) && grid > 0))
+            throw new RangeError("the RD grid step must be a positive finite number.");
+          r = E.eValuesRD(c[0], c[1], c[2], c[3], { "true": tv, grid: grid });
+          rows = "<tr><td>Risk difference (95% CI)</td><td><code>" + fmt(r.rd) + "</code> (CI <code>" + fmt(r.rdLo) + "</code>&ndash;<code>" + fmt(r.rdHi) + "</code>)</td></tr>"
+            + "<tr><td>Bias factor to reach the true value</td><td><code>" + fmt(r.biasFactor) + "</code></td></tr>";
+          what = "risk difference";
+        } else {
+          var point = num("point"), se = (measure === "SMD" || measure === "OLS") ? num("se") : null;
+          if (point === null) throw new RangeError("an estimate is required.");
+          if (se !== null && !Number.isFinite(se)) throw new RangeError("the standard error must be a finite number.");
+          if (measure === "OLS") {
+            var sd = num("sd"), delta = num("delta");
+            if (sd === null) throw new RangeError("the outcome standard deviation is required for a regression coefficient.");
+            r = E.eValuesOLS(point, se, sd, delta === null ? 1 : delta, { "true": tv });
+            rows = "<tr><td>Standardised difference d (SE)</td><td><code>" + fmt(r.d) + "</code>" + (r.seD != null ? " (<code>" + fmt(r.seD) + "</code>)" : "") + "</td></tr>";
+            what = "coefficient";
+          } else {
+            var lo = num("lo"), hi = num("hi");
+            if (lo !== null && !Number.isFinite(lo) || hi !== null && !Number.isFinite(hi)) throw new RangeError("confidence limits must be finite numbers.");
+            r = E.eValues(measure, point, lo, hi, { rare: document.getElementById("rare").checked, "true": tv, se: measure === "SMD" ? se : null });
+            what = "estimate";
+          }
+          rows += "<tr><td>Approx. risk ratio used</td><td><code>" + fmt(r.rr.point) + "</code>"
+            + (r.rr.lo != null ? " (CI <code>" + fmt(r.rr.lo) + "</code>&ndash;<code>" + fmt(r.rr.hi) + "</code>)" : "") + "</td></tr>";
+          if (tv !== null) rows += "<tr><td>True value on the risk-ratio scale</td><td><code>" + fmt(r.rr["true"]) + "</code></td></tr>";
+        }
+      } catch (e) {
+        refuse(String(e && e.message || e).replace(/^\w/, function (ch) { return ch.toLowerCase(); }));
+        return;
+      }
+      if (!Number.isFinite(r.point) || (r.ci != null && !Number.isFinite(r.ci))) {
+        refuse("derived risk ratio or E-value was non-finite.");
+        return;
+      }
+      // LIM-P22 F11: every DISPLAYED derived quantity must be usable, not only the E-values
+      // (an SMD SE of 1000 gives risk-ratio limits exp(0.91 d -/+ 1.78 SE) = 0 and Infinity).
+      var shown = measure === "RD" ? [r.rd, r.rdLo, r.rdHi, r.biasFactor]
+        : [r.rr.point].concat(r.rr.lo != null ? [r.rr.lo, r.rr.hi] : [], tv !== null ? [r.rr["true"]] : [],
+            measure === "OLS" ? [r.d].concat(r.seD != null ? [r.seD] : []) : []);
+      var ratioOk = measure === "RD" || (r.rr.point > 0 && (r.rr.lo == null || (r.rr.lo > 0 && r.rr.hi > 0)));
+      if (shown.some(function (v) { return !Number.isFinite(v); }) || !ratioOk) {
+        refuse("a derived quantity (risk ratio, its limits, d or the bias factor) is non-finite or out of numerical range.");
+        return;
+      }
+      window.__almLastEValue = function () { return r; };
+      tbody.innerHTML =
+        "<tr><td>E-value (point estimate)</td><td class='big'>" + fmt(r.point) + "</td></tr>"
+        + "<tr><td>E-value (CI limit nearest " + (tv === null ? "null" : "true value") + ")</td><td class='big'>" + fmt(r.ci) + "</td></tr>" + rows;
+      tvTxt = tv === null ? "fully explain away the " + what
+        : "move the " + what + " to the true value " + (measure === "OLS" ? "d = " : "") + fmt(tv);
+      var ciTxt = r.ci == null
+        ? "no confidence interval or standard error was supplied; a CI E-value cannot be assessed."
+        : (r.ci <= 1)
+          ? "the confidence interval already includes " + (tv === null ? "the null" : "the true value") + ", so the CI E-value is 1."
+          : "a confounder associated with both exposure and outcome by a risk ratio of <strong>" + fmt(r.ci) + "</strong>-fold each (above measured covariates) could shift the CI limit nearest " + (tv === null ? "the null to it" : "the true value to it") + ".";
+      document.getElementById("interp").innerHTML =
+        "To " + tvTxt + ", an unmeasured confounder would need to be associated with both the exposure and the outcome by a risk ratio of <strong>" + fmt(r.point)
+        + "</strong>-fold each, above and beyond the measured covariates. For the interval: " + ciTxt;
+      drawPlot(r, measure);
+    }
 
     function run() {
       var measure = document.getElementById("measure").value;
@@ -123,10 +258,20 @@
       var ratio = (measure !== "SMD");
       var hasLo = lo !== null, hasHi = hi !== null;
       window.__almLastEValue = function () { return null; };
+      document.getElementById("refusal-status").textContent = "";
       function refuse(reason) {
         tbody.textContent = "Analysis refused: " + reason;
+        // LIM-P22 F23: a refusal is announced in its own polite live region; the
+        // interpretation (#interp) is cleared, so no stale result text remains.
         document.getElementById("interp").textContent = "";
+        document.getElementById("refusal-status").textContent = "Analysis refused: " + reason;
         document.getElementById("plot").replaceChildren();
+      }
+      layout(measure);
+      var tv = num("truev"), se = measure === "SMD" ? num("se") : null;
+      if (measure === "OLS" || measure === "RD" || tv !== null || se !== null) {
+        runExtended(measure, tv, refuse);
+        return;
       }
       if (!["RR", "OR", "HR", "SMD"].includes(measure) ||
           point === null || !Number.isFinite(point) || (ratio && point <= 0) ||
@@ -159,12 +304,18 @@
         "To fully explain away the point estimate, an unmeasured confounder would need to be associated with both the exposure and the outcome by a risk ratio of <strong>" + fmt(r.point)
         + "</strong>-fold each, above and beyond the measured covariates. For the interval: " + ciTxt;
 
-      drawPlot(r);
+      drawPlot(r, measure);
     }
 
-    function drawPlot(r) {
-      // Log-scale axis from RR=1 to a bit past the point E-value.
-      var maxV = Math.max(r.point, r.rr.point, 3) * 1.15;
+    function drawPlot(r, measure) {
+      // Log-scale axis from RR=1 to a bit past the point E-value AND the plotted marker
+      // (LIM-P22 F14: with a non-null true value 1/RR can exceed the E-value).
+      var obs = r.rr.point > 0 ? (r.rr.point >= 1 ? r.rr.point : 1 / r.rr.point) : 1;
+      var maxV = Math.max(r.point, obs, 3) * 1.15;
+      var rd = measure === "RD";  // for a risk difference the marker is EValue's bias factor, not a risk ratio
+      document.getElementById("plot").setAttribute("aria-label", rd
+        ? "Bias factor (risk-difference method) and E-value on a log scale"
+        : "Observed risk ratio (its reciprocal, 1/RR, for a protective effect) and E-value on a log scale");
       var W = 600, H = 150, padL = 30, padR = 20, y = 70;
       var x = function (v) { return padL + (Math.log(v) / Math.log(maxV)) * (W - padL - padR); };
       var parts = [];
@@ -178,7 +329,7 @@
       // observed RR marker
       if (r.rr.point > 0) {
         parts.push("<circle cx='" + x(Math.max(1, r.rr.point >= 1 ? r.rr.point : 1 / r.rr.point)) + "' cy='" + y + "' r='5' fill='var(--accent)'/>");
-        parts.push("<text x='" + x(Math.max(1, r.rr.point >= 1 ? r.rr.point : 1 / r.rr.point)) + "' y='" + (y - 12) + "' text-anchor='middle' font-size='10' fill='var(--accent)'>RR</text>");
+        parts.push("<text x='" + x(Math.max(1, r.rr.point >= 1 ? r.rr.point : 1 / r.rr.point)) + "' y='" + (y - 12) + "' text-anchor='middle' font-size='10' fill='var(--accent)'>" + (rd ? "bias factor" : r.rr.point >= 1 ? "RR" : "1/RR = " + fmt(1 / r.rr.point)) + "</text>");
       }
       // E-value marker
       parts.push("<line x1='" + x(r.point) + "' y1='" + (y - 28) + "' x2='" + x(r.point) + "' y2='" + (y + 8) + "' stroke='var(--warn)' stroke-width='2'/>");
@@ -187,12 +338,119 @@
     }
 
     document.getElementById("btn-run").addEventListener("click", run);
-    ["measure", "point", "lo", "hi", "rare"].forEach(function (id) {
+    ["measure", "point", "lo", "hi", "rare", "se", "sd", "delta", "truev", "n11", "n10", "n01", "n00", "grid"].forEach(function (id) {
       document.getElementById(id).addEventListener("input", run);
       document.getElementById(id).addEventListener("change", run);
     });
     run();
   </script>
+<details class="panel" style="margin:1.5rem" id="parity-panel" role="region" aria-label="Optional interval calculator">
+  <summary>Optional interval calculator (EValue 4.1.4 parity)</summary>
+  <p>Separate calculation: accepts either confidence limit alone, including zero. Omitted relevant limits are reported as null, not as evidence of no confounding. The main form and its exports above are independent.</p>
+  <label>Function <select id="parity-function"><option value="evalues.RR">RR E-value</option><option value="evalues.OR">OR E-value</option><option value="evalues.HR">HR E-value</option><option value="evalues.RD">RD E-value from counts</option><option value="twoXtwoRR">RR and Wald CI from counts</option></select></label>
+  <div class="row4"><label>Estimate <input id="parity-est" type="number" step="any" value="2"></label><label>Lower (optional) <input id="parity-lo" type="number" step="any"></label><label>Upper (optional) <input id="parity-hi" type="number" step="any"></label><label>True value (optional) <input id="parity-true" type="number" step="any"></label></div>
+  <label><input id="parity-rare" type="checkbox"> Rare outcome (OR/HR)</label>
+  <p>Count methods use the four cells and alpha; RD also uses true value and grid. Ratio E-values use estimate and limits. Blank alpha = 0.05. RR count output order: point, upper, lower. Undefined results appear as NaN; unbounded results as Infinity. Counts below are synthetic examples.</p>
+  <div class="row4"><label>n11: exposed, outcome <input id="parity-n11" type="number" step="any" value="40"></label><label>n10: exposed, no outcome <input id="parity-n10" type="number" step="any" value="60"></label><label>n01: unexposed, outcome <input id="parity-n01" type="number" step="any" value="20"></label><label>n00: unexposed, no outcome <input id="parity-n00" type="number" step="any" value="80"></label></div>
+  <label>Alpha (optional) <input id="parity-alpha" type="number" step="any"></label>
+  <label>RD grid step (optional; blank = 0.0001) <input id="parity-grid" type="number" step="any"></label>
+  <button id="parity-run" type="button">Calculate optional result</button><pre id="parity-output" role="status" aria-live="polite"></pre>
+</details>
+<!-- selection-b2:start -->
+<details class="panel" style="margin:1.5rem" id="selection-panel" role="region" aria-label="Optional selection bias calculator">
+ <summary>Optional selection-bias E-values</summary>
+ <p>Independent of the confounding calculator above. Synthetic example inputs. Selection bounds follow Smith and VanderWeele (2019), as in EValue 4.1.4. These bounds assess selection bias alone.</p>
+ <label>Measure <select id="selection-measure"><option value="RR">RR</option><option value="OR">OR</option><option value="HR">HR</option></select></label>
+ <div class="row4"><label>Estimate <input id="selection-est" type="number" step="any" value="2"></label><label>Lower (optional) <input id="selection-lo" type="number" step="any"></label><label>Upper (optional) <input id="selection-hi" type="number" step="any"></label></div>
+ <label><input id="selection-rare" type="checkbox"> Rare outcome (OR/HR; unchecked uses common-outcome approximation)</label>
+ <label><input id="selection-sel_pop" type="checkbox"> Inference for selected population only (RR_UY|S=1 and RR_AU|S=1)</label>
+ <label><input id="selection-S_eq_U" type="checkbox"> S = U: selection defines the unmeasured factor (RR_UY in both exposure groups)</label>
+ <label><input id="selection-risk_inc" type="checkbox"> Selection increases outcome risk in both exposure groups (A=1 associations)</label>
+ <label><input id="selection-risk_dec" type="checkbox"> Selection decreases outcome risk in both exposure groups (A=0 associations)</label>
+ <label>True value on input measure scale (blank = 1) <input id="selection-true" type="number" step="any"></label>
+ <!-- selection-controls -->
+ <p>Point and nearest confidence-limit E-values are shown separately; null means no applicable limit, never evidence that the target is included. Infinity is unbounded. Copyable JSON preserves inputs and assumptions. General population bounds use four selection associations; stronger assumptions change which associations the bound describes.</p>
+ <button id="selection-run" type="button">Calculate selection-bias result</button><pre id="selection-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="parity-b2.js"></script>
+<!-- selection-b2:end -->
+<!-- multi-b3:start -->
+<details class="panel" style="margin:1.5rem" id="multi-panel" role="region" aria-label="Optional multiple bias calculator">
+ <summary>Optional multiple-bias E-values</summary>
+ <p>Independent calculation using equal-strength confounding and selection bounds. Example inputs are synthetic. General selection uses two bias-factor terms; confounding adds one. Selected-population selection with confounding uses one joint term. No misclassification or other selection assumptions are offered here.</p>
+<label>Measure <select id="multi-measure"><option>RR</option><option>OR</option><option>HR</option></select></label>
+<label>Bias set <select id="multi-set"><option value="combined">Confounding + general selection</option><option value="confounding">Confounding only</option><option value="general">General selection only</option><option value="selected">Selected-population selection</option><option value="joint">Confounding + selected-population selection (joint)</option></select></label>
+<label>Estimate <input id="multi-est" type="number" step="any" value="2"></label>
+<label>Lower limit (optional) <input id="multi-lo" type="number" step="any"></label>
+<label>Upper limit (optional) <input id="multi-hi" type="number" step="any"></label>
+<label>True value (blank = 1) <input id="multi-true" type="number" step="any"></label>
+<label><input id="multi-rare" type="checkbox"> Rare outcome (OR/HR); otherwise approximate on the RR scale</label>
+<p>Null output means the relevant confidence limit is absent or undefined. The result records the inputs and bias set. Press Calculate to update.</p>
+<button id="multi-run" type="button">Calculate multiple-bias result</button><pre id="multi-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="parity-b3.js"></script>
+<!-- multi-b3:end -->
+<!-- bias-set-b4:start -->
+<details class="panel" style="margin:1.5rem" id="bias-set-panel" role="region" aria-label="Optional bias-set specifications">
+<summary>Bias-set specifications (optional)</summary>
+<p>Describe one bias component and its named parameters. This panel does not calculate a bias bound or combine components. Existing calculators above are separate.</p>
+<label>Component <select id="bias-set-mode"><option value="general">General selection</option><option value="selected">Selected-population selection</option><option value="S = U">Selection: S = U</option><option value="increased risk">Selection: increased risk</option><option value="decreased risk">Selection: decreased risk</option><option value="outcome">Outcome misclassification</option><option value="exposure">Exposure misclassification</option></select></label>
+<label><input id="bias-set-su" type="checkbox"> Also assume S = U (general-population selection only)</label>
+<label><input id="bias-set-rare-outcome" type="checkbox"> Rare outcome (required for exposure misclassification)</label>
+<label><input id="bias-set-rare-exposure" type="checkbox"> Rare exposure (exposure misclassification only)</label>
+<p>n and d describe the equal-strength polynomial x^n / (2x - 1)^d. The JSON records the assumptions and parameter names; it is a model specification, not a research result.</p>
+<button id="bias-set-run" type="button">Describe bias set</button><pre id="bias-set-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="parity-b4.js"></script>
+<!-- bias-set-b4:end -->
+<!-- interaction-b5:start -->
+<details class="panel" style="margin:1.5rem" id="ic-b5-panel" role="region" aria-label="Optional additive interaction sensitivity">
+<summary>Optional additive interaction E-value</summary>
+<p>Difference of risk differences: stratum 1 minus stratum 0. Recode strata if negative. Inputs below are illustrative, not study data. Probabilities may be covariate-adjusted. The bound field is the absolute solver residual; null means no additional bias is needed. Bias-corrected RD inference is not offered here.</p>
+<div class="row4"><label>Stratum 1, treated probability <input id="ic-b5-p1_1" type="number" step="any" value="0.3"></label><label>Stratum 1, untreated probability <input id="ic-b5-p1_0" type="number" step="any" value="0.1"></label><label>Stratum 1, treated n <input id="ic-b5-n1_1" type="number" step="any" value="1000"></label><label>Stratum 1, untreated n <input id="ic-b5-n1_0" type="number" step="any" value="1000"></label></div>
+<label>Stratum 1, exposure prevalence <input id="ic-b5-f1" type="number" step="any" value="0.5"></label>
+<div class="row4"><label>Stratum 0, treated probability <input id="ic-b5-p0_1" type="number" step="any" value="0.15"></label><label>Stratum 0, untreated probability <input id="ic-b5-p0_0" type="number" step="any" value="0.1"></label><label>Stratum 0, treated n <input id="ic-b5-n0_1" type="number" step="any" value="1000"></label><label>Stratum 0, untreated n <input id="ic-b5-n0_0" type="number" step="any" value="1000"></label></div>
+<label>Stratum 0, exposure prevalence <input id="ic-b5-f0" type="number" step="any" value="0.5"></label>
+<label>Statistic <select id="ic-b5-stat"><option value="est">Point estimate</option><option value="CI">Lower confidence limit</option></select></label>
+<label>Bias direction <select id="ic-b5-direction"><option value="multi">Potentially multidirectional</option><option value="positive">Unidirectional positive</option><option value="negative">Unidirectional negative</option><option value="unknown">Unidirectional, direction unknown (both candidates)</option></select></label>
+<label>Target true interaction contrast <input id="ic-b5-true" type="number" step="any" value="0"></label>
+<label>Alpha <input id="ic-b5-alpha" type="number" step="any" value="0.05"></label>
+<button id="ic-b5-run" type="button">Calculate interaction sensitivity</button>
+<pre id="ic-b5-output" role="status" aria-live="polite"></pre>
+</details>
+<details class="panel" style="margin:1.5rem" id="ic-b5-prop-panel" role="region" aria-label="Optional parametric meta-analysis sensitivity">
+<summary>Optional meta-analysis proportion beyond a threshold</summary>
+<p>Parametric point estimate with homogeneous bias (sigB = 0), correcting bias away from the null. All effect inputs are on the log-RR scale; t2 is tau squared. Tail defaults to above when yr is positive and below when negative. Intended for meta-analyses with at least 10 studies and positive heterogeneity. No inference, Tmin or Gmin is offered here. Inputs are illustrative, not study data.</p>
+<div class="row4"><label>Pooled log-RR (yr) <input id="ic-b5-yr" type="number" step="any" value="0.4"></label><label>Heterogeneity (t2) <input id="ic-b5-t2" type="number" step="any" value="0.1"></label><label>Log-RR threshold (q) <input id="ic-b5-q" type="number" step="any" value="0.1"></label><label>Mean log-bias (muB) <input id="ic-b5-muB" type="number" step="any" value="0.2"></label></div>
+<button id="ic-b5-prop-run" type="button">Calculate proportion</button><pre id="ic-b5-prop-output" role="status" aria-live="polite"></pre>
+</details>
+<script src="parity-b5.js"></script>
+<!-- interaction-b5:end -->
+<!-- meta-b6:start -->
+<section class="panel" style="margin:1.5rem" aria-label="Optional expanded parametric sensitivity">
+<details id="meta-b6-panel"><summary>Optional meta-analysis Tmin and Gmin</summary>
+<p>Log-RR inputs; illustrative values, not study data. Normal population effects assumed; intended for at least 10 studies and positive heterogeneity. Blank muB omits Prop; blank r omits Tmin/Gmin. Results include the input record for reproducibility. NA means unavailable; Inf and NaN preserve R boundary results.</p>
+<label>Pooled log-RR (yr) <input id="meta-b6-yr" type="number" step="any" value="0.4"></label>
+<label>Heterogeneity (t2) <input id="meta-b6-t2" type="number" step="any" value="0.1"></label>
+<label>Threshold log-RR (q) <input id="meta-b6-q" type="number" step="any" value="0.1"></label>
+<label>Mean log-bias (muB, optional) <input id="meta-b6-muB" type="number" step="any" value="0.2"></label>
+<label>Target proportion (r, optional) <input id="meta-b6-r" type="number" step="any" value="0.2"></label>
+<p>SE and Wald intervals follow EValue 4.1.4, clipped to [0, 1] for Prop and bounded below by 1 for Tmin/Gmin. Blank either variance to request points only. In R, give.CI does not suppress parametric inference when both variances are supplied.</p>
+<label>Variance of pooled log-RR (vyr, optional) <input id="meta-b6-vyr" type="number" step="any" value=""></label>
+<label>Variance of t2 (vt2, optional) <input id="meta-b6-vt2" type="number" step="any" value=""></label>
+<label>Confidence level <input id="meta-b6-CI.level" type="number" step="any" value="0.95"></label>
+<label>SD of log-bias (sigB) <input id="meta-b6-sigB" type="number" step="any" value="0"></label>
+<label>Tail <select id="meta-b6-tail"><option value="">Default (above for positive yr; below for negative yr)</option><option value="above">Above q</option><option value="below">Below q</option></select></label>
+<label><input id="meta-b6-toward" type="checkbox"> Bias shifted estimates toward the null (Prop only)</label>
+<p>Tmin/Gmin use the direction required by the chosen tail, independently of this checkbox. The output flags Prop intervals whose R-compatible SE uses a different bias direction from the point correction.</p>
+<button id="meta-b6-run" type="button">Calculate meta-analysis sensitivity</button>
+<pre id="meta-b6-output" role="status" aria-live="polite"></pre>
+</details></section>
+<script src="parity-b6.js"></script>
+<!-- meta-b6:end -->
+<script src="../shared/stats-qt.js"></script><script src="parity-b1.js"></script><script src="parity-b1-ui.js"></script>
+<script src="r-check.js"></script>
+<script src="result-export.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

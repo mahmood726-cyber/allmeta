@@ -68,6 +68,7 @@ function harness(hash = '', modules = true) {
   return {
     context, hooks,
     get hash() { return context.location.hash; },
+    get warn() { return elements.get('warn-slot').innerHTML; },
     get rows() { return plain(context.__almResultRows); },
     set(values) { for (const [id, value] of Object.entries(values)) elements.get(id).value = String(value); },
     value: id => elements.get(id).value,
@@ -174,13 +175,13 @@ test('plant P20-R8: accepted AI inputs share the committed conversion', () => {
   assertSharedConversion(h);
 });
 
-test('plant P20-R8: export-triggered conversion shares the committed inputs', () => {
-  const h = harness();
+test('control: export reports the last conversion, not inputs edited since, and leaves its share link alone', () => {
+  const h = harness(), committed = h.hash;
   h.set({ 'in-est': '2', 'in-se': '0.3' });
   const exported = h.hooks.export.getResults();
-  assert.equal(exported.input_estimate, 2);
-  assert.equal(exported.input_se, 0.3);
-  assertSharedConversion(h);
+  assert.equal(exported.input_estimate, 0.75);
+  assert.equal(exported.input_se, 0.12);
+  assert.equal(h.hash, committed);
 });
 
 test('plant P20-R8: invalid Convert does not replace the last committed share URL', () => {
@@ -208,4 +209,13 @@ test('control: conversion and Derive still work without optional UX modules', ()
   assert.equal(h.rows[0].point, 2);
   assert.ok(h.rows[0].se > 0);
   assert.equal(h.hash, '');
+});
+
+test('plant P20-R8 (Codex #342): inputs too long for a URL clear the previous link and say so', () => {
+  const h = harness();
+  h.set({ 'in-type': 'OR', 'in-est': '2.' + '0'.repeat(3000), 'der-lo': '1.5', 'der-hi': '3' });
+  h.click('btn-derive');
+  assert.ok(h.rows.length > 0);
+  assert.equal(h.hash, '');
+  assert.match(h.warn, /too long for a share link/);
 });
