@@ -89,3 +89,27 @@ test('a CSV upload with CRLF line ends clears the fit; two studies of 118,417 ar
   await expect(page.locator('#gb-body tr[data-key="random"] td').first()).toHaveText('0.4708 [0.4625; 0.4790]');
   await expect(page.locator('#gb-body tr[data-key="tau2"] td').first()).toHaveText('0.0000 ; 0.0000');
 });
+
+// Review of #872: the panel's quadrature <select> was saved into the page's autosave draft (key gb-nagq) and shifted
+// main's positional keys (idx:7 -> idx:8 ... idx:11), so a draft saved by main restored into the wrong fields. The
+// section is data-alm-noautosave and the page's AlmAutosave.install selectors exclude it.
+const MAIN_AUTOSAVE_KEYS = ['alm-plot-1-format', 'alm-plot-1-physical-width', 'alm-plot-1-resolution', 'idx:1', 'idx:10', 'idx:7',
+  'idx:8', 'idx:9', 'src', 'tau-est', 'trans'];
+test('autosave keys are exactly those on main; the quadrature choice is not saved', async ({ page }) => {
+  const keys = () => page.evaluate(() => Object.keys((JSON.parse(localStorage.getItem('alm-autosave:proportion-ma') || '{}').values) || {}).sort());
+  await page.evaluate(() => { localStorage.clear(); document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect.poll(keys, { timeout: 10000 }).toEqual(MAIN_AUTOSAVE_KEYS);
+  await page.evaluate(() => localStorage.clear());
+  await page.selectOption('#gb-nagq', '1');
+  await page.waitForTimeout(1500);
+  expect(await keys()).toEqual([]);
+});
+
+// Review of #872: the main table skips blank lines; the panel used the R panel's parser, which refused them
+// ("Invalid counts on row 3"), so the panel would not fit studies the main table analyses.
+test('a blank line between studies is read as the main table reads it', async ({ page }) => {
+  await page.fill('#src', '0, 20, A\n3, 40, B\n\n10, 50, C\n25, 60, D\n');
+  await run(page).click();
+  await expect(page.locator('#gb-status')).toContainText('k = 4.');
+  await expect(page.locator('#gb-body tr[data-key="random"] td').nth(1)).toHaveText('0.1286 [0.0348; 0.3765]');
+});

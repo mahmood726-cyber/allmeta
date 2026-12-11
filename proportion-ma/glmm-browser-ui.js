@@ -1,6 +1,6 @@
 /* proportion-ma/glmm-browser-ui.js -- panel #alm-glmm-browser: the binomial-normal GLMM fitted in the browser
  * (glmm-browser.js), beside the R-executed #alm-plus panel, whose results and contracts it does not touch.
- * Input is read with the GLMM panel's own parser (AlmPropPlusCore.parse); results clear whenever the input or
+ * Input is read as the main table reads it (AlmPropGlmmBrowser.parse: blank lines skipped); results clear whenever the input or
  * the quadrature choice changes. */
 (function () {
   'use strict';
@@ -44,7 +44,7 @@
   }
   function run() {
     let rows;
-    try { rows = window.AlmPropPlusCore.parse(el('src').value); } catch (e) { clear('Not fitted: ' + e.message); return null; }
+    try { rows = G.parse(el('src').value); } catch (e) { clear('Not fitted: ' + e.message); return null; }
     const nAGQ = Number(el('gb-nagq').value), r = G.fit(rows, { nAGQ });
     render(r);
     last = r; lastSig = signature();

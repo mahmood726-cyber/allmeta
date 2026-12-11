@@ -95,14 +95,19 @@
 
   // ---------------------------------------------------------------------------------------------------------------
   // Minimisation over (tau, mu). D is even in tau, so tau is unconstrained and |tau| reported.
-  function grad2(f, p, h) {                   // central differences, value, gradient and Hessian
-    const f0 = f(p[0], p[1]), fp0 = f(p[0] + h, p[1]), fm0 = f(p[0] - h, p[1]), fp1 = f(p[0], p[1] + h), fm1 = f(p[0], p[1] - h);
-    const fpp = f(p[0] + h, p[1] + h), fpm = f(p[0] + h, p[1] - h), fmp = f(p[0] - h, p[1] + h), fmm = f(p[0] - h, p[1] - h);
-    return { f: f0, g: [(fp0 - fm0) / (2 * h), (fp1 - fm1) / (2 * h)],
-      H: [[(fp0 - 2 * f0 + fm0) / (h * h), (fpp - fpm - fmp + fmm) / (4 * h * h)], [0, (fp1 - 2 * f0 + fm1) / (h * h)]] };
+  function grad2(f, p, h) {                   // central differences (step h[0] in tau, h[1] in mu): value, gradient, Hessian
+    const [a, b] = h;
+    const f0 = f(p[0], p[1]), fp0 = f(p[0] + a, p[1]), fm0 = f(p[0] - a, p[1]), fp1 = f(p[0], p[1] + b), fm1 = f(p[0], p[1] - b);
+    const fpp = f(p[0] + a, p[1] + b), fpm = f(p[0] + a, p[1] - b), fmp = f(p[0] - a, p[1] + b), fmm = f(p[0] - a, p[1] - b);
+    return { f: f0, g: [(fp0 - fm0) / (2 * a), (fp1 - fm1) / (2 * b)],
+      H: [[(fp0 - 2 * f0 + fm0) / (a * a), (fpp - fpm - fmp + fmm) / (4 * a * b)], [0, (fp1 - 2 * f0 + fm1) / (b * b)]] };
   }
-  function derivs(f, p) {                     // Richardson-extrapolated (h = 1e-3, 5e-4)
-    const a = grad2(f, p, 1e-3), b = grad2(f, p, 5e-4), r = (x, y) => (4 * y - x) / 3;
+  // Richardson-extrapolated (steps h and h / 2). h = 1e-3 in each coordinate, shrunk for large studies to a tenth of
+  // the natural scale of the deviance (mu: 1 / sqrt(sum W); tau: (sum W^2)^(-1/4), W = n p (1 - p)), so that the
+  // quadratic model holds over the stencil when n reaches 1e5-1e7.
+  function derivs(f, p, h) {
+    h = h || [1e-3, 1e-3];
+    const a = grad2(f, p, h), b = grad2(f, p, [h[0] / 2, h[1] / 2]), r = (x, y) => (4 * y - x) / 3;
     const H01 = r(a.H[0][1], b.H[0][1]);
     return { f: a.f, g: [r(a.g[0], b.g[0]), r(a.g[1], b.g[1])], H: [[r(a.H[0][0], b.H[0][0]), H01], [H01, r(a.H[1][1], b.H[1][1])]] };
   }
@@ -121,10 +126,10 @@
     }
     return { mu, f };
   }
-  function minimise(D, tau0, mu0) {
+  function minimise(D, tau0, mu0, hs) {
     let p = [tau0, mu0], f = D(tau0, mu0), lam = 0, conv = false, it;
     for (it = 0; it < 200; it++) {
-      const r = derivs(D, p);
+      const r = derivs(D, p, hs);
       let accepted = false;
       for (let tries = 0; tries < 60 && !accepted; tries++) {
         const A = [[r.H[0][0] + lam, r.H[0][1]], [r.H[1][0], r.H[1][1] + lam]], det = A[0][0] * A[1][1] - A[0][1] * A[1][0];
@@ -145,8 +150,9 @@
     return { tau: Math.abs(p[0]), mu: p[1], f, conv, iterations: it + 1 };
   }
 
-  // Scale-aware stationarity test at the optimiser's end point (see fit()).
-  function stationary(D, m, fin) {
+  // Scale-aware stationarity test at the optimiser's end point (see fit()). floor: the rounding level of the deviance,
+  // whose per-study terms are of size n (64 eps sum n): a predicted gain below it cannot be resolved.
+  function stationary(D, m, fin, floor) {
     const g = fin.g, H = fin.H;
     let d, dec;
     if (m.tau === 0) {
@@ -161,6 +167,7 @@
     if (!(dec >= 0)) return false;
     if (dec < 1e-12) return true;
     if (!(dec < 1e-6)) return false;
+    if (dec / 2 <= floor) return true;
     const fn = D(m.tau + d[0], m.mu + d[1]);
     return !(fn < m.f - 1e-12 * Math.max(1, Math.abs(m.f)));
   }
@@ -233,6 +240,19 @@
     return rows.map((r) => ({ x: r.x, n: r.n }));
   }
 
+  // The page's own reading of the input (index.html parseTable): blank lines are skipped, each other line is
+  // "events, total[, label]" with whole-token integer counts, 0 <= events <= total, total > 0; rows are numbered by
+  // their line. The panel fits exactly the studies of the main table.
+  function parse(text) {
+    return String(text).split(/\n/).map((l, i) => {
+      if (!l.trim()) return null;
+      const parts = l.split(/,/).map((s) => s.trim()), x = Number(parts[0]), n = Number(parts[1]);
+      if (!/^[+-]?\d+$/.test(parts[0]) || !/^[+-]?\d+$/.test(parts[1]) || !Number.isSafeInteger(x) || !Number.isSafeInteger(n) || n <= 0 || x < 0 || x > n)
+        throw new Error('Row ' + (i + 1) + ': counts must be safe integers with 0 <= events <= total and total > 0.');
+      return { x: x + 0, n, label: parts[2] || ('Study ' + (i + 1)) };
+    }).filter(Boolean);
+  }
+
   function fit(rows, opts) {
     const nAGQ = (opts && opts.nAGQ) === 1 ? 1 : 7;
     const studies = validate(rows), k = studies.length;
@@ -254,16 +274,20 @@
     // Random-intercept ML fit.
     const D = (tau, mu) => deviance(studies, tau, mu, nAGQ);
     const muStart = qlogis(studies.reduce((a, s) => a + s.x, 0) / studies.reduce((a, s) => a + s.n, 0));
+    let sW = 0, sW2 = 0;
+    { const pc = plogis(muStart); for (const st of studies) { const w = st.n * pc * (1 - pc); sW += w; sW2 += w * w; } }
+    const hs = [Math.min(1e-3, 0.1 * Math.pow(sW2, -0.25)), Math.min(1e-3, 0.1 / Math.sqrt(sW))];
     const grid = [0, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1, 1.5, 2, 3, 5, 8, 13, 20, 35, TAU_MAX];
     let best = null, mu = muStart;
     for (const t of grid) { const pr = profileMu(D, t, mu); mu = pr.mu; if (!best || pr.f < best.f) best = { tau: t, mu: pr.mu, f: pr.f }; }
     if (best.tau === TAU_MAX) return refuse('unbounded_tau2');
-    let m = minimise(D, best.tau === 0 ? 0.01 : best.tau, best.mu);
+    let m = minimise(D, best.tau === 0 ? 0.01 : best.tau, best.mu, hs);
     if (!(m.f <= best.f)) m = { ...m, tau: best.tau, mu: best.mu, f: best.f };
     if (m.tau > TAU_MAX) return refuse('unbounded_tau2');
-    // lme4 check.boundary (boundary.tol 1e-5): take tau = 0 when it is that close and no worse there.
-    if (m.tau < 1e-5) { const p0 = profileMu(D, 0, m.mu); if (p0.f <= m.f) m = { ...m, tau: 0, mu: p0.mu, f: p0.f }; }
-    const fin = derivs(D, [m.tau, m.mu]);
+    // lme4 check.boundary (boundary.tol 1e-5): take tau = 0 when it is that close and no worse there. "No worse" up to
+    // rounding (1e-10 relative): at tau ~ 1e-13 the quadrature path and the tau = 0 path differ by ~1e-11 of rounding.
+    if (m.tau < 1e-5) { const p0 = profileMu(D, 0, m.mu); if (p0.f <= m.f + 1e-10 * Math.max(1, Math.abs(m.f))) m = { ...m, tau: 0, mu: p0.mu, f: p0.f }; }
+    const fin = derivs(D, [m.tau, m.mu], hs);
     const gmax = m.tau === 0 ? Math.abs(fin.g[1]) : Math.max(Math.abs(fin.g[0]), Math.abs(fin.g[1]));
     // Stationarity, scale-aware. An absolute gradient bound alone cannot be met with large studies (n ~ 1e4-1e5):
     // the curvature in mu is ~ 2 sum n p (1 - p), so a mu within rounding of the optimum already gives |g| > 1e-6,
@@ -271,7 +295,7 @@
     // point where, at a positive-definite Hessian, the Newton decrement g' H^-1 g (twice the predicted deviance
     // gain; the squared distance to the optimum in standard-error units) is below 1e-12, or below 1e-6 when the
     // full Newton step does not lower the deviance (the predicted gain is rounding, not a direction of descent).
-    if (!(gmax < 1e-6) && !stationary(D, m, fin)) return refuse('nonconvergence');
+    if (!(gmax < 1e-6) && !stationary(D, m, fin, 64 * EPS * base.total)) return refuse('nonconvergence');
 
     // SE as lme4::vcov.merMod. lme4:::optwrap computes the finite-difference Hessian only when the fit is not
     // singular (theta >= getSingTol() = 1e-4); otherwise, or when the beta block of solve(H) is not positive,
@@ -341,7 +365,7 @@ ${tight}`;
     return lines.join('\n') + '\n';
   }
 
-  const api = { fit, rCode, csv, deviance: (rows, tau, mu, nAGQ) => deviance(validate(rows), tau, mu, nAGQ === 1 ? 1 : 7),
+  const api = { fit, parse, rCode, csv, deviance: (rows, tau, mu, nAGQ) => deviance(validate(rows), tau, mu, nAGQ === 1 ? 1 : 7),
     glmFit: (rows, saturated) => glmFit(validate(rows), saturated), hetQ, FIELDS, REASONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.AlmPropGlmmBrowser = api;
