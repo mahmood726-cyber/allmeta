@@ -41,6 +41,10 @@ test('keyboard user gets QP, BJ, J and PL rows; QP equals the frozen Q-profile c
   await expect(page.locator('#t2ci-rcall')).toContainText('weights = 1/seTE, method = "GENQ"');
   await expect(page.locator('#t2ci-rcall')).toContainText('type = "PL"');
   await expect(page.locator('#t2ci-csv')).toBeEnabled();
+  // The table's horizontal scroller (narrow screens) is a named, keyboard-focusable region (axe scrollable-region-focusable).
+  const region = page.getByRole('region', { name: 'tau squared confidence intervals by method' });
+  await region.focus();
+  await expect(region).toBeFocused();
 });
 
 test('editing the data, re-running or changing the panel estimator clears the results', async ({ page }) => {
@@ -80,4 +84,19 @@ test('CSV download carries every method with full precision', async ({ page }) =
   expect(lines.slice(1).map((l) => l.split(',')[0])).toEqual(['QP', 'BJ', 'J', 'PL-REML', 'PL-ML']);
   const qp = await page.evaluate(() => window._almLastFE().qpci.tau2Lo);
   expect(Number(lines[1].split(',')[4])).toBe(qp);
+});
+
+// The page's autosave keys exactly as on origin/main (AlmAutosave.install with the default selectors); the panel's controls
+// must neither be saved nor shift the positional idx:N keys of the page's own fields.
+const MAIN_AUTOSAVE_KEYS = ['alm-plot-1-format', 'alm-plot-1-physical-width', 'alm-plot-1-resolution', 'f-data', 'f-grade-outcome',
+  'f-grade-scale', 'f-tau2', 'idx:1', 'idx:10', 'idx:11', 'idx:12', 'idx:13', 'idx:16', 'idx:2', 'idx:8'];
+test('autosave keeps main\'s keys; using the panel never writes to it', async ({ page }) => {
+  const keys = () => page.evaluate(() => Object.keys((JSON.parse(localStorage.getItem('alm-autosave:heterogeneity') || '{}').values) || {}).sort());
+  await page.evaluate(() => { localStorage.clear(); document.getElementById('f-data').dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect.poll(keys, { timeout: 10000 }).toEqual(MAIN_AUTOSAVE_KEYS);
+  await page.evaluate(() => localStorage.clear());
+  await page.selectOption('#t2ci-estimator', 'PM');
+  await page.locator('.t2ci-method').first().uncheck();
+  await page.waitForTimeout(1500);
+  expect(await keys()).toEqual([]);
 });
