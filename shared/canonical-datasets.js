@@ -216,17 +216,6 @@
     }).join("\n");
   }
 
-  function toMetaRegressionText(dataset) {
-    if (!dataset || !Array.isArray(dataset.meta_regression)) return "";
-    var rows = dataset.meta_regression;
-    if (!rows.every(function (s) {
-      return s && Number.isFinite(s.yi) && Number.isFinite(s.vi) && s.vi > 0 && Number.isFinite(s.ablat);
-    })) return "";
-    return rows.map(function (s) {
-      return s.label + ", " + s.yi + ", " + Math.sqrt(s.vi) + ", " + s.ablat;
-    }).join("\n");
-  }
-
   function toGlmmTextarea(dataset) {
     if (!dataset || !dataset.binary_2x2) return "";
     return dataset.binary_2x2.map(function (r) {
@@ -234,11 +223,37 @@
     }).join("\n");
   }
 
+  // cross-design/index.html parses "label, yi, vi, design" (vi = VARIANCE, as its own
+  // default rows and shared/cross-design.js use). It once wrote SE here, which the page
+  // accepted as a variance: every BCG row parsed, every vi was sqrt(vi).
   function toCrossDesignText(dataset) {
     if (!dataset || !dataset.effect_se) return "";
     return dataset.effect_se.map(function (s) {
-      var se = Math.sqrt(s.vi);
-      return s.label + ", " + s.yi + ", " + se.toFixed(4) + ", " + (s.design || "rct");
+      return s.label + ", " + s.yi + ", " + s.vi + ", " + (s.design || "rct");
+    }).join("\n");
+  }
+
+  // "label, yi, vi" -- bma-tau-priors/index.html parse() reads the third column as the
+  // variance ("Paste label, yi, vi"); the forest layout writes SE there.
+  function toLabelEffectVarianceText(dataset) {
+    if (!dataset || !dataset.effect_se) return "";
+    return dataset.effect_se.map(function (s) {
+      return s.label + ", " + s.yi + ", " + s.vi;
+    }).join("\n");
+  }
+
+  // "label, estimate, SE, moderator" -- meta-regression/index.html parseStudies() needs
+  // four columns; BCG's moderator is absolute latitude (Berkey 1995; metafor dat.bcg ablat).
+  function toMetaRegressionText(dataset) {
+    if (!dataset) return "";
+    if (Array.isArray(dataset.meta_regression)) return !dataset.meta_regression.every(function (s) {
+      return s && Number.isFinite(s.yi) && s.vi > 0 && Number.isFinite(s.vi) && Number.isFinite(s.ablat);
+    }) ? "" : dataset.meta_regression.map(function (s) {
+      return s.label + ", " + s.yi + ", " + Math.sqrt(s.vi) + ", " + s.ablat;
+    }).join("\n");
+    if (!dataset.effect_se) return "";
+    return dataset.effect_se.map(function (s) {
+      return s.label + ", " + s.yi + ", " + Math.sqrt(s.vi).toFixed(4) + ", " + s.latitude;
     }).join("\n");
   }
 
@@ -269,10 +284,11 @@
     list: function () { return Object.keys(DATASETS); },
     get: function (key) { return DATASETS[key] || null; },
     toForestPlotText: toForestPlotText,
-    toMetaRegressionText: toMetaRegressionText,
     toEffectSeLabelText: toEffectSeLabelText,
     toGlmmTextarea: toGlmmTextarea,
     toCrossDesignText: toCrossDesignText,
+    toLabelEffectVarianceText: toLabelEffectVarianceText,
+    toMetaRegressionText: toMetaRegressionText,
     toCrossNetworkText: toCrossNetworkText,
     toSequentialMaText: toSequentialMaText,
     toPersonalisedTeText: toPersonalisedTeText,

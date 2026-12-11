@@ -22,6 +22,7 @@ export function loadPage({ sourceRoot = root, hash = '', saved = null, overrides
     readyState: 'complete', getElementById: id => elements.get(id) || null,
     querySelector(selector) {
       if (selector.includes('[data-alm-hero]')) return picker;
+      if (selector === '#alm-hero-mount') return elements.get('alm-hero-mount');
       return elements.get(selector.replace(/^#/, '')) || null;
     },
     createElement: () => new Element(), addEventListener() {},

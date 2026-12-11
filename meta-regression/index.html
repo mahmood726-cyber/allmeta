@@ -110,15 +110,7 @@
       <div id="analysis-status" role="status" aria-live="polite" hidden>Analysis updated</div>
       <div id="analysis-stale" hidden>Results out of date — press Run analysis</div>
       <div id="alm-csv-mount"></div>
-        <div id="alm-hero-mount" aria-label="Load a famous benchmark dataset">
-          <div class="alm-hero-bar" style="display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center;margin-top:0.5rem;font-size:0.85rem">
-            <label for="metareg-dataset" style="color:var(--muted,#5c6470);font-weight:600">Try with:</label>
-            <select id="metareg-dataset" data-alm-hero aria-label="Load a benchmark dataset" style="padding:0.3rem 0.5rem;border:1px solid var(--border,#d9d5cc);background:var(--input-bg,#fbfaf6);color:var(--ink,#15181d);border-radius:4px;font-size:0.83rem">
-              <option value="">— pick a dataset —</option>
-              <option value="bcg">BCG vaccine (Berkey 1995, log-RR)</option>
-            </select>
-          </div>
-        </div>
+        <div id="alm-hero-mount" aria-label="Load a famous benchmark dataset"></div>
         <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 
           <span class="hint">Four columns required. Lines starting with <code>#</code> are ignored. One numeric moderator only; use the four-column format shown above.</span>
@@ -191,22 +183,36 @@
     const svgHost = document.getElementById("svg-host");
     const statsWrap = document.getElementById("stats-wrap");
 
-    function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value||""; } return o; }
-    function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
+    function readState() {
+      const o={};
+      for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value||""; }
+      o.scale = document.getElementById("f-scale").checked;
+      return o;
+    }
+    function writeState(s) {
+      for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; }
+      // Older saved states omit scale; restore their original unchecked default.
+      document.getElementById("f-scale").checked = s.scale === true;
+    }
 
     function parseStudies(text) {
       const studies=[], warnings=[];
+      const decimal = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+      let firstRecord = true;
       const lines = String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {
         const raw = lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
+        // Only the documented header may be skipped, before any data record.
+        const isHeader = firstRecord && parts.length === 4 &&
+          parts.every((part, j) => part.toLowerCase() === ["label", "estimate", "se", "moderator"][j]);
+        firstRecord = false;
+        if (isHeader) continue;
         if (parts.length < 4) { warnings.push("Line "+(i+1)+": need 4 columns"); continue; }
-        const x = parseFloat(parts[parts.length-1]);
-        const se = parseFloat(parts[parts.length-2]);
-        const est = parseFloat(parts[parts.length-3]);
-        if (![est,se,x].every(Number.isFinite)) {
-          if (studies.length === 0 && i < 3) continue;
+        const values = parts.slice(-3);
+        const [est, se, x] = values.map(Number);
+        if (!values.every(value => decimal.test(value)) || ![est,se,x].every(Number.isFinite)) {
           warnings.push("Line "+(i+1)+": non-numeric"); continue;
         }
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }
@@ -231,6 +237,32 @@
       return {b0,b1,rss,sw,swx,swxx:sxx+sw*xMean*xMean,det,xMean,sxx};
     }
 
+    // Solve the PM equation only inside a finite sign bracket. Starting from a
+    // sampling variance makes the search follow changes in outcome units.
+    function pmTau2(studies, target, q0, Qat) {
+      if (!Number.isFinite(q0)) return null;
+      if (q0 <= target) return 0;
+      let lo = 0, hi = Infinity;
+      for (const s of studies) hi = Math.min(hi, s.v);
+      if (!Number.isFinite(hi) || hi <= 0) return null;
+      let qHi = Qat(hi);
+      while (Number.isFinite(qHi) && qHi > target) {
+        lo = hi;
+        if (hi === Number.MAX_VALUE) return null;
+        hi = Math.min(Number.MAX_VALUE, hi * 2);
+        qHi = Qat(hi);
+      }
+      if (!Number.isFinite(qHi)) return null;
+      // Here Q(lo) > target >= Q(hi). Never treat a search limit as a root.
+      while (true) {
+        const mid = lo + (hi - lo) / 2;
+        const qMid = Qat(mid);
+        if (!Number.isFinite(qMid)) return null;
+        if (mid === lo || mid === hi || hi - lo <= 1e-15 * Math.max(Number.MIN_VALUE, hi)) return mid;
+        if (qMid > target) lo = mid; else hi = mid;
+      }
+    }
+
     // PM τ² for the intercept-only (null) model. Used to compute R² (V6-03).
     function fitPMNull(studies) {
       const k = studies.length;
@@ -244,15 +276,8 @@
         for (const s of studies) q += (s.est - muFE)*(s.est - muFE)/s.v;
         return q;
       })();
-      if (Q0 <= targetN) return 0;
-      let lo = 0, hi = 100, guard = 0;
       const Qat = (t) => { let sw=0, swy=0; for (const s of studies) { const w=1/(s.v+t); sw+=w; swy+=w*s.est; } const mu=swy/sw; let q=0; for (const s of studies) { const w=1/(s.v+t); q+=w*(s.est-mu)*(s.est-mu); } return q; };
-      while (guard < 60 && hi < 1e9 && Qat(hi) > targetN) { hi *= 2; guard++; }
-      for (let i = 0; i < 80; i++) {
-        const mid = 0.5*(lo+hi);
-        if (Qat(mid) > targetN) lo = mid; else hi = mid;
-      }
-      return 0.5*(lo+hi);
+      return pmTau2(studies, targetN, Q0, Qat);
     }
 
     // τ² via Paule-Mandel: find τ² s.t. weighted RSS = k-2.
@@ -262,23 +287,13 @@
       if (k < 3) return null;
       const f0 = fit(studies, 0);
       if (!f0) return null;
-      if (f0.rss <= target) return { tau2: 0, fit: f0 };
-      let lo = 0, hi = 100, guard = 0;
-      while (guard < 60 && hi < 1e9) {
-        const fh = fit(studies, hi);
-        if (!fh) return null;
-        if (fh.rss <= target) break;
-        hi *= 2; guard++;
-      }
-      for (let i=0; i<100; i++) {
-        const mid = (lo+hi)/2;
-        const fm = fit(studies, mid);
-        if (!fm) return null;
-        if (fm.rss > target) lo = mid; else hi = mid;
-        if (hi-lo < 1e-15 * Math.max(Number.MIN_VALUE, hi)) break;
-      }
-      const tau2 = (lo+hi)/2;
-      return { tau2, fit: fit(studies, tau2) };
+      const tau2 = pmTau2(studies, target, f0.rss, t => {
+        const f = fit(studies, t);
+        return f ? f.rss : NaN;
+      });
+      if (tau2 === null) return null;
+      const fitted = tau2 === 0 ? f0 : fit(studies, tau2);
+      return fitted && Number.isFinite(fitted.rss) ? { tau2, fit: fitted } : null;
     }
 
     // Knapp-Hartung variance with HKSJ floor
@@ -481,13 +496,14 @@
 
     // Last-computed result cache — populated by render(), read by __almResults().
     // Exposed on window so the alm-init IIFE (separate script block) can access them.
-    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
+    let _lastFitted = null, _lastStudies = [], _lastHK = null, _lastSlopeTest = null, _lastR2 = 0, _lastQE = null, _lastPI = null, _lastPerm = null, _lastLocScale = null;
     function _pnorm(x){ var t=1/(1+0.2316419*Math.abs(x)); var d=0.3989422804014327*Math.exp(-x*x/2); var p=d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)))); return x>=0?1-p:p; }
     window.__almLocScale = function(){ return _lastLocScale; };
     window._almLastPerm = function () { return _lastPerm; };
     window._almLastFitted  = function () { return _lastFitted; };
     window._almLastStudies = function () { return _lastStudies; };
     window._almLastHK      = function () { return _lastHK; };
+    window._almLastSlopeTest = function () { return _lastSlopeTest; };
     window._almLastR2      = function () { return _lastR2; };
     window._almLastQE      = function () { return _lastQE; };
     window._almLastPI      = function () { return _lastPI; };
@@ -503,6 +519,7 @@
       _lastStudies = parsed.studies;
       _lastFitted  = fitted;
 
+      const extras = [];
       const parts = [];
       parts.push(statCard("k", String(parsed.studies.length)));
       if (fitted) {
@@ -514,6 +531,7 @@
         const seB0 = Math.sqrt(hk.varB0), seB1 = Math.sqrt(hk.varB1);
         const tB1 = f.b1 / seB1;
         const pB1 = tTwoSidedP(Math.abs(tB1), hk.df);
+        _lastSlopeTest = { t: tB1, p: pB1 };
         parts.push(statCard("β₀ (intercept)", fmt(f.b0,3) + " [" + fmt(f.b0 - tCrit*seB0, 3) + ", " + fmt(f.b0 + tCrit*seB0, 3) + "]"));
         parts.push(statCard("β₁ (slope)", fmt(f.b1,4) + " [" + fmt(f.b1 - tCrit*seB1, 4) + ", " + fmt(f.b1 + tCrit*seB1, 4) + "]"));
         parts.push(statCard("β₁ test", "t(" + hk.df + ") = " + fmt(tB1,2) + ", p = " + fmt(pB1,3)));
@@ -541,9 +559,10 @@
         // V6-03: R² = proportion of between-study τ² explained by the moderator.
         // Q_E (residual heterogeneity) tests whether residual heterogeneity remains.
         const tau2Null = fitPMNull(parsed.studies);
-        const r2 = tau2Null > 0 ? Math.max(0, 1 - fitted.tau2 / tau2Null) : 0;
+        const r2 = tau2Null === null ? null : (tau2Null > 0 ? Math.max(0, 1 - fitted.tau2 / tau2Null) : 0);
         _lastR2 = r2;
-        parts.push(statCard("R² (τ² explained)", fmt(100 * r2, 1) + "%"));
+        parts.push(statCard("R² (τ² explained)", r2 === null ? "--" : fmt(100 * r2, 1) + "%"));
+        if (tau2Null === null) extras.push("Paule-Mandel null-model fit failed; R² is unavailable because no finite estimate could be obtained.");
         // Residual heterogeneity test: Q_E = sum w_i * r_i² with w from null
         // model (Cochrane Handbook §10.11.4 follow-up). df = k-2.
         if (parsed.studies.length >= 3) {
@@ -557,7 +576,7 @@
           parts.push(statCard("Q_E (residual)", fmt(qE, 2) + " (df " + dfE + "), p = " + fmt(pQE, 3)));
         }
       } else {
-        _lastHK = null; _lastR2 = 0; _lastQE = null; _lastPI = null; _lastPerm = null;
+        _lastHK = null; _lastSlopeTest = null; _lastR2 = 0; _lastQE = null; _lastPI = null; _lastPerm = null;
       }
       // Location-scale model (ML): log τ² = α₀ + α₁·x — heterogeneity varies with the moderator.
       _lastLocScale = null;
@@ -578,7 +597,9 @@
       }
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
 
-      const extras = [];
+      if (!fitted && parsed.studies.length >= 3) {
+        extras.push("Paule-Mandel could not obtain a finite fit; check the input scale and moderator variation.");
+      }
       if (parsed.studies.length && parsed.studies.length < 4) {
         extras.push("k = " + parsed.studies.length + " — meta-regression with 1 moderator needs k ≥ 4 to be informative.");
       }
@@ -608,7 +629,12 @@
         "yi <- c(" + studies.map(s => s.est).join(", ") + ")",
         "se <- c(" + studies.map(s => s.se).join(", ") + ")",
         "x  <- c(" + studies.map(s => s.x).join(", ") + ")",
-        "labels <- c(" + studies.map(s => '"' + String(s.label).replace(/"/g, '\\"') + '"').join(", ") + ")",
+        // Escape backslashes before introducing R escapes for controls and quotes.
+        "labels <- c(" + studies.map(s => '"' + String(s.label)
+          .replace(/\\/g, '\\\\')
+          .replace(/\x07/g, '\\a').replace(/\x08/g, '\\b').replace(/\f/g, '\\f')
+          .replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')
+          .replace(/\v/g, '\\v').replace(/"/g, '\\"') + '"').join(", ") + ")",
         "",
         "# PM tau^2 is solved by uniroot(); tol = 1e-12 matches the page's convergence",
         "# (metafor's default tol, .Machine$double.eps^0.25, can differ from the page at 1e-6).",
@@ -730,15 +756,30 @@
         render();
       } catch (e) { Toast.show("Could not load shared: " + e.message, "warn"); }
     }
+    // Current input as shared-bus studies for "Verify in R" (the same rows onBusSave
+    // writes), so the validator always opens with the analysis on screen and never
+    // with whatever an earlier dataset or another app left on the bus.
+    function busStudies() {
+      return parseStudies(document.getElementById("f-data").value).studies.map(s => ({
+        label: s.label, est: s.est, se: s.se,
+        moderator: s.x == null ? null : s.x, group: null, year: null
+      }));
+    }
+    window.__almMetaregBusStudies = busStudies;
+    // What the WebR validator is handed: the studies on screen, and only when render()
+    // fits the regression (fitPM null: k < 3, no moderator variation / singular design,
+    // no tau2). Pure: no page state changes. [] -> the validator is not opened.
+    window.__almValidatorStudies = function () {
+      try {
+        const parsed = parseStudies(document.getElementById("f-data").value);
+        return fitPM(parsed.studies) ? busStudies() : [];
+      } catch (_) { return []; }
+    };
     function onBusSave() {
       const parsed = parseStudies(document.getElementById("f-data").value);
       if (!parsed.studies.length) { Toast.show("Nothing to save.", "warn"); return; }
       if (!window.MaStudies) { Toast.show("Bus helper not loaded.", "error"); return; }
-      const rows = parsed.studies.map(s => ({
-        label: s.label, est: s.est, se: s.se,
-        moderator: s.x == null ? null : s.x, group: null, year: null
-      }));
-      const ok = MaStudies.write(rows);
+      const ok = MaStudies.write(busStudies());
       if (ok) Toast.show("Saved " + parsed.studies.length + " studies to shared bus.", "warn");
       else Toast.show("Could not save to shared bus.", "warn");
     }
@@ -761,8 +802,11 @@
       document.getElementById("btn-bus-load").addEventListener("click", onBusLoad);
       document.getElementById("btn-bus-save").addEventListener("click", onBusSave);
       document.getElementById("btn-validate-webr").addEventListener("click", function () {
-        onBusSave();
-        window.open("../webr-validator/index.html?fromBus=1", "_blank");
+        // Hand over the studies on screen only when the regression was fitted; openInWebR
+        // refuses (and says why) on [] instead of opening an earlier session's bus.
+        if (!window.MaStudies || typeof MaStudies.openInWebR !== "function") { Toast.show("Bus helper not loaded.", "error"); return; }
+        MaStudies.openInWebR({ studies: window.__almValidatorStudies(), from: "meta-regression",
+          webrPath: "../webr-validator/index.html?fromBus=1" });
       });
       document.getElementById("btn-import").addEventListener("click", function(){ document.getElementById("file-import").click(); });
       document.getElementById("file-import").addEventListener("change", function(e){
@@ -821,7 +865,7 @@
       ta.dispatchEvent(new Event('input', { bubbles: true }));
     };
 
-    // Return the last computed meta-regression coefficients as a flat dict
+    // Return the last computed meta-regression results as a flat dict
     // for results-export. Reads via window accessors exposed from the main IIFE.
     window.__almResults = function () {
       var fitted  = window._almLastFitted  ? window._almLastFitted()  : null;
@@ -829,7 +873,11 @@
       var hk      = window._almLastHK      ? window._almLastHK()      : null;
       var r2      = window._almLastR2      ? window._almLastR2()      : 0;
       var qeObj   = window._almLastQE      ? window._almLastQE()      : null;
+      var slopeTest = window._almLastSlopeTest ? window._almLastSlopeTest() : null;
+      var perm    = window._almLastPerm    ? window._almLastPerm()    : null;
+      var pi      = window._almLastPI      ? window._almLastPI()      : null;
       var out = { _schema: 'meta-regression-results-v1', k: studies.length };
+      if (window.AlmBuildInfo) out.producedBy = Object.assign({}, window.AlmBuildInfo);
       if (fitted && fitted.fit && hk) {
         var f = fitted.fit;
         var df = hk.df;
@@ -847,6 +895,21 @@
         out.slope_se     = seB1;
         out.slope_ci_lb  = isFinite(tCrit) ? f.b1 - tCrit * seB1 : NaN;
         out.slope_ci_ub  = isFinite(tCrit) ? f.b1 + tCrit * seB1 : NaN;
+        if (slopeTest) {
+          out.slope_t = slopeTest.t;
+          out.slope_p = slopeTest.p;
+        }
+        if (perm) {
+          out.perm_p = perm.p;
+          out.perm_exact = perm.exact;
+          out.perm_nperm = perm.nperm;
+        }
+        if (pi) {
+          out.pred_x = pi.xbar;
+          out.pred = pi.pred;
+          out.pi_lb = pi.lo;
+          out.pi_ub = pi.hi;
+        }
         out.tau2_pm      = fitted.tau2;
         out.hksj_q       = hk.q;
         out.hksj_q_df    = df;
@@ -958,7 +1021,11 @@
   }
   ready(function () {
     if (!window.MaStudies || typeof MaStudies.attachVerifyInRButton !== "function") return;
-    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r" });
+    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r", getStudies: function () {
+      // An empty list makes openInWebR say "No valid current studies"; it never
+      // falls back to whatever another app left on the bus.
+      try { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; } catch (e) { return []; }
+    } });
     if (window.TruthCertUI) {
       TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
       TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "meta-regression", textarea: "#f-data", format: "label-est-se" });
@@ -978,6 +1045,8 @@
       AlmFlow.attachContinueBar({
         container: "#alm-flow-mount",
         suggestions: ["forest-plot", "heterogeneity", "gosh-metareg", "bma-tau-priors", "webr-validator"],
+        // Push the studies on screen, never an earlier dataset left on the bus.
+        getStudies: function () { try { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; } catch (e) { return []; } },
       });
     }
   });
@@ -991,20 +1060,16 @@
     else document.addEventListener("DOMContentLoaded", fn);
   }
   ready(function () {
-    var picker = document.querySelector("#alm-hero-mount [data-alm-hero]");
-    if (!picker || !window.AlmDatasets) return;
-    picker.addEventListener("change", function () {
-      var ds = window.AlmDatasets.get(picker.value);
-      var text = window.AlmDatasets.toMetaRegressionText(ds);
-      if (!text) return;
-      // Set all example fields before input triggers analysis and URL-state persistence.
-      document.getElementById("f-title").value = ds.name;
-      document.getElementById("f-modlabel").value = "Absolute latitude (degrees)";
-      document.getElementById("f-effectlabel").value = "Effect (logRR)";
-      var data = document.getElementById("f-data");
-      data.value = text;
-      data.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    if (window.AlmHero && typeof AlmHero.attachHero === "function") {
+      AlmHero.attachHero({
+        container: "#alm-hero-mount",
+        textarea: "#f-data",
+        // parseStudies needs "label, estimate, SE, moderator"; the 3-column forest layout
+        // was refused line by line ("need 4 columns", k = 0). Adapter only: no engine change.
+        adapter: "meta-regression",
+        extras: { "f-modlabel": "Absolute latitude (degrees)", "f-effectlabel": "Effect (logRR)", "f-title": "BCG vaccine (Berkey 1995, log-RR vs latitude)" },
+      });
+    }
   });
 })();
 </script>
