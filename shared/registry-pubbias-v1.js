@@ -40,13 +40,15 @@
 
     var eg = global.AlmEgger ? global.AlmEgger.eggerTest(published.map(function (r) { return { y: r.est, se: r.se }; })) : null;
     var eggerAsym = !!(eg && eg.p < 0.10);
+    // Egger needs >= 3 published studies whose SEs differ; otherwise it was not run, which is not "no asymmetry".
+    var NO_EGGER = "the Egger test is unavailable (it needs at least 3 published studies whose SEs differ)";
 
     var classification, verdict;
     if (!hasGhostData) {
       classification = "inference-only";
       verdict = eggerAsym
         ? "No observed ghost trials supplied — only Egger inference is available; it flags asymmetry (p=" + eg.p.toFixed(3) + ") but cannot separate true suppression from small-study heterogeneity. Add the registry's posted-but-unpublished trials to MEASURE the bias directly."
-        : "No observed ghosts; Egger shows no asymmetry (p=" + (eg ? eg.p.toFixed(3) : "n/a") + "). Whether unpublished trials exist is unknown — check the registry (CT.gov) for completed-but-unreported trials.";
+        : "No observed ghosts; " + (eg ? "Egger shows no asymmetry (p=" + eg.p.toFixed(3) + ")" : "t" + NO_EGGER.slice(1)) + ". Whether unpublished trials exist is unknown — check the registry (CT.gov) for completed-but-unreported trials.";
     } else if (meaningfulShift) {
       classification = "measured-bias";
       verdict = "MEASURED reporting bias: adding the observed ghost trial(s) shifts the pool from " + pub.mu.toFixed(2) + " to " + complete.mu.toFixed(2) + " (" + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + "), beyond the published-set precision. A real missing-evidence effect — measured, not inferred.";
@@ -55,7 +57,7 @@
       verdict = "Egger flags funnel asymmetry (p=" + eg.p.toFixed(3) + ") on the published set — but the registry OBSERVES the ghost trial(s), whose pooled contribution is negligible (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ", within published precision). The asymmetry is small-study HETEROGENEITY, not suppression: a trim-and-fill correction here would be SPURIOUS. The registry prevents a wrong 'correction'.";
     } else {
       classification = "no-bias";
-      verdict = "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ") and Egger shows no asymmetry (p=" + (eg ? eg.p.toFixed(3) : "n/a") + ").";
+      verdict = "No meaningful reporting bias: the observed ghost trial(s) barely move the pool (shift " + (measuredShift > 0 ? "+" : "") + measuredShift.toFixed(2) + ")" + (eg ? " and Egger shows no asymmetry (p=" + eg.p.toFixed(3) + ")." : "; " + NO_EGGER + ".");
     }
 
     return {
