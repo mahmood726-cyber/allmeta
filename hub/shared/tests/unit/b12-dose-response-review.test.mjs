@@ -237,3 +237,34 @@ test('the page says that log-linear depends on the dose unit, which is so only w
   const html = readFileSync(file('index.html'), 'utf8');
   assert.match(html, /id="modelSelect">[\s\S]{0,700}With Free baseline off, the log-linear result changes with the dose unit/);
 });
+
+// R: for (p in log(c(.806, 5, 10, 50))) deviance(lm(effect ~ 0 + factor(study) + I(drug * dose/(exp(p) + dose)), weights = 1/se^2))
+//    is 2.989124 for every ED50: one dose above 0 does not identify the curve.
+test('Emax with one dose above 0 (two with a free baseline) gives no curve', () => {
+  const one = `study,treatment,dose,effect,se
+S1,Placebo,0,0.1,0.1
+S1,DrugA,10,0.8,0.1
+S2,Placebo,0,0.0,0.1
+S2,DrugA,10,0.9,0.12
+S3,Placebo,0,0.2,0.1
+S3,DrugA,10,0.75,0.1
+S4,Placebo,0,-0.1,0.1
+S4,DrugA,10,0.7,0.15`;
+  const r = fit(one, 'emax');
+  assert.equal(api.state.fits.DrugA, undefined);
+  assert.match(r.warnings, /No curve for DrugA/);
+  el('baselineToggle').checked = true;
+  const two = one + '\nS5,Placebo,0,0.05,0.1\nS5,DrugA,20,1.0,0.1';
+  fit(two, 'emax');
+  assert.equal(api.state.fits.DrugA, undefined, 'free baseline, doses 0, 10, 20');
+  el('baselineToggle').checked = false;
+  assert.ok(fit(two, 'emax').DrugA, 'no free baseline, doses 10 and 20');
+  assert.ok(fit(DRH, 'emax').DrugA);
+});
+
+// R: fsn(yi, vi, type = "Rosenthal")$fsnum -> 598 on dat.bcg (log RR); 4 for y = .3 .5 .2, v = .04 .09 .05; 2 for y = .2 .21 .19 .2, v = .04 .05 .04 .06
+test("Rosenthal's fail-safe N matches metafor (one-tailed alpha, rounded up)", () => {
+  assert.equal(new b12.FailsafeN(BCG_Y, BCG_V.map(Math.sqrt)).rosenthal().failsafeN, 598);
+  assert.equal(new b12.FailsafeN([0.3, 0.5, 0.2], [0.04, 0.09, 0.05].map(Math.sqrt)).rosenthal().failsafeN, 4);
+  assert.equal(new b12.FailsafeN([0.2, 0.21, 0.19, 0.2], [0.04, 0.05, 0.04, 0.06].map(Math.sqrt)).rosenthal().failsafeN, 2);
+});
