@@ -36,7 +36,7 @@ test('limit-ma replay restores after engine failure',async({page})=>{
 });
 test('limit-ma invalid current rows are not silently dropped',async({page})=>{
  await page.goto(url);await page.locator('#src').fill('0.1,0.1,A\n0.2,0.2,B\nbad,0.3,C');
- await expect(page.evaluate(()=>AlmLimitValidation.runLive())).rejects.toThrow('valid effect rows');
+ await expect(page.evaluate(()=>AlmLimitValidation.runLive())).rejects.toThrow('Line 3: effect must be a complete number');
 });
 
 for(const mutation of ['swap estimate/SE','reverse CI endpoints','append digit','change row label','swap headers','rename header','add header','remove column','extra header row','body whitespace','header whitespace']) {
