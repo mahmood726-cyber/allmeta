@@ -469,7 +469,7 @@
     if (tau2Free && est.tau2 < ZERO_TOL && iH) notes.push('tau\u00b2 (' + est.tau2.toExponential(2) + ') is below 1.8e-5: metafor\'s numerical Hessian (numDeriv) steps across tau\u00b2 = 0 there, so selmodel()\'s standard errors can differ from these; the panel uses steps relative to each parameter (in R, control = list(hessianCtrl = list(r = 6, zero.tol = 0)) gives these).');
     const lows = optima.filter((v) => Number.isFinite(v) && v < ll - 1e-3 && v >= ml.ll - 1e-6);
     if (lows.length) notes.push('The likelihood has more than one local maximum: ' + lows.length + ' of ' + optima.length + ' starting points ended lower (logLik down to ' +
-      Math.min(...lows).toFixed(4) + '). The highest maximum is shown; selmodel() in R starts from one point and can report a lower one (compare its logLik).');
+      Math.min(...lows).toFixed(4) + '). The highest one found is shown; selmodel() in R starts from one point and can report a lower one (compare its logLik).');
     const res = {
       type, steps: sp.steps || null, k, alternative: 'greater',
       mu: est.mu, se, lower: est.mu - Z975 * se, upper: est.mu + Z975 * se, z, p: 2 * pnorm(-Math.abs(z)),
