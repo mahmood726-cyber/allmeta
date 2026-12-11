@@ -176,9 +176,20 @@ AND
         if (key.includes("randomized controlled trial")) return "'randomized controlled trial'/de";
         if (key.includes("meta-analysis")) return "'meta analysis'/de";
         if (key.includes("systematic review")) return "'systematic review'/de";
+        // Any other publication type (Editorial, Letter, Comment, Case Reports …) has no
+        // mapping here; as free text it would match the word in titles and abstracts, which
+        // changes what NOT "Editorial"[pt] removes. Say so.
+        warnings.push(`Unmapped publication type: "${term}"[pt] became the free-text word '${term}':ti,ab in Embase, which is not a publication-type filter. Use Embase's own publication-type field instead.`);
         return `'${term}':ti,ab`;
       });
       central = central.replace(ptRe, (_, term) => `("${term}"):pt`);
+
+      // Embase reserves the apostrophe, so 'Crohn's disease' ends the phrase early and the
+      // query breaks or changes. Name each such term so it can be rewritten.
+      const apostrophes = Array.from(new Set((s.match(/"[^"]*['\u2019][^"]*"/g) || [])));
+      if (apostrophes.length) {
+        warnings.push(`Embase reserves the apostrophe: ${apostrophes.join(", ")} will break the Embase phrase. Rewrite without it (e.g. 'crohn disease') or use the Emtree term.`);
+      }
 
       // Silent-passthrough guard: any PubMed field tag still present in the Embase
       // output was NOT translated (an unsupported tag like [Majr]/[la]/[ad], or an
