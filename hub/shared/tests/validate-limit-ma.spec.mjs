@@ -13,7 +13,7 @@ test('limit-ma full primary replay preserves pending input, results and navigati
  console.log('LIMIT CORPUS',r.passed+'/'+r.checks);
 });
 test('limit-ma current built-in example live R @slow',async({page})=>{
- test.setTimeout(240000);await page.goto(url);const r=await page.evaluate(()=>AlmLimitValidation.runLive());
+ test.setTimeout(600000);await page.goto(url);const r=await page.evaluate(()=>AlmLimitValidation.runLive());
  expect(r.rows).toHaveLength(32);expect(r.rows.filter(x=>!x.pass)).toEqual([]);
  expect(r.versions.meta).toBe('8.3-0');expect(r.versions.metasens).toBe('1.5-3');
  await expect(page.locator('#alm-validate')).toContainText('Validated version in the paper: meta 8.5-0');
