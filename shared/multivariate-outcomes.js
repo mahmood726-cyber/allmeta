@@ -240,6 +240,12 @@
     var out = [];
     [1, 0.1, 4].forEach(function (f) { out.push(tau2.map(function (t, a) { return tau2.map(function (_, b) { return a === b ? f * t : 0; }); })); });
     [0.5, -0.5].forEach(function (r) { out.push(tau2.map(function (t, a) { return tau2.map(function (t2, b) { return a === b ? t : r * Math.sqrt(t * t2); }); })); });
+    // Strongly correlated starts with every sign pattern (first 8): the starts above give every pair the same sign, and
+    // with few or incomplete studies the likelihood can have a lower maximum they all run into.
+    for (var m = 0; m < Math.min(1 << (p - 1), 8); m++) {
+      var sg = tau2.map(function (_, a) { return a > 0 && ((m >> (a - 1)) & 1) ? -1 : 1; });
+      out.push(tau2.map(function (t, a) { return tau2.map(function (t2, b) { return a === b ? t : 0.95 * sg[a] * sg[b] * Math.sqrt(t * t2); }); }));
+    }
     return { list: out, msd: msd };
   }
 
