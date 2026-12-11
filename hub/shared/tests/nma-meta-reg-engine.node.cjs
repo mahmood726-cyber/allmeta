@@ -128,8 +128,12 @@ test("three-arm reference-baseline keep rule and mean of kept rows", () => {
   for (let s = 0; s < 4; s++) {
     rows.push(row("S" + s, "A", "B", 0.3 + s * 0.1, s));
     rows.push(row("S" + s, "A", "C", 0.6 - s * 0.1, s));
-    rows.push(row("S" + s, "B", "C", 100, 99));
+    // the dropped non-baseline contrast is CONSISTENT (C-B = (C-A) - (B-A)) but carries another covariate value;
+    // it used to be 100, which netmeta refuses as inconsistent multi-arm input (tol.multiarm), so the page now does too
+    rows.push(row("S" + s, "B", "C", (0.6 - s * 0.1) - (0.3 + s * 0.1), 99));
   }
+  assert.throws(() => engine.fit(rows.map(r => r.trtA === "B" ? { ...r, yi: 100 } : r), ["A", "B", "C"], { method: "FE" }),
+    /inconsistent treatment estimates/);
   const f = engine.fit(rows, ["A", "B", "C"], { method: "FE" });
   assert.equal(f.n, 8);
   assert.equal(f.studies, 4);

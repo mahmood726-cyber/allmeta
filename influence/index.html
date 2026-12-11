@@ -66,7 +66,7 @@
                    border-radius: 6px; color: var(--ink); background: var(--warn-soft); font-size: 0.85rem; }
     .row-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0.6rem; }
     #model-summary td.num, #model-summary th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    #excl-sentence { font-size: 0.86rem; margin: 0.2rem 0 0.8rem; }
+    #excl-sentence { font-size: 0.86rem; margin: 0.2rem 0 0.8rem; overflow-wrap: anywhere; }
     svg { width: 100%; height: auto; display: block; max-width: 100%; }
     header { padding-top: 3rem; }
     main, .panel { min-width: 0; }
@@ -102,6 +102,17 @@
   <script src="../hub/shared/plot-export.js"></script>
   <script src="influence-extra.js"></script>
   <script src="r-script.js"></script>
+  <script src="influence-options.js"></script>
+  <script src="influence-residuals.js"></script>
+  <style data-parity>
+    #par-panel { margin-top: 1rem; border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.9rem; }
+    #par-panel > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+    #par-panel .par-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.4rem 1rem; margin: 0.6rem 0; }
+    #par-panel select, #par-panel input[type=text] { width: 100%; max-width: 100%; }
+    #par-panel .par-fig { margin: 0 0 0.8rem; overflow-x: auto; max-width: 100%; }
+    #par-resid .par-resid-name { overflow-wrap: anywhere; max-width: 16rem; }
+    #par-resid .par-resid-warn { color: var(--danger, #b00020); }
+  </style>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -198,6 +209,62 @@
       <div id="radial-summary" class="table-wrap"></div>
 
       <div id="alm-plot-mount"></div>
+      <details id="par-panel">
+        <summary>Index plots and Baujat options</summary>
+        <p class="hint">The diagnostics of the table above, for the same REML model (z test), drawn one study at a time. Influential studies (the table's rule) are red diamonds; dashed lines are the reference values: residuals 0 and &plusmn;1.96 (97.5% normal quantile), DFFITS 0 and &plusmn;3/&radic;(k&minus;1), Cook's D median &chi;&sup2;(1), covariance ratio 1, full-data &tau;&sup2;, full-data Q and its df, hat 1/k and 3/k, weight 100/k, DFBETAS 0 and &plusmn;1. These options change nothing above.</p>
+        <div class="par-controls">
+          <label><span class="lbl">Index plots to draw</span><select id="par-idx-select" multiple size="9"><option value="rstudent" selected>Studentized deleted residuals</option><option value="dffits" selected>DFFITS</option><option value="cook" selected>Cook's distance</option><option value="covr" selected>Covariance ratio</option><option value="tau2del" selected>Leave-one-out tau-squared</option><option value="qedel" selected>Leave-one-out Q</option><option value="hat" selected>Hat values</option><option value="weight" selected>Weights in %</option><option value="dfbetas" selected>DFBETAS</option></select></label>
+          <div>
+            <label><input type="checkbox" id="par-idx-logcov" checked> Covariance ratio on a log scale</label>
+            <label><span class="lbl">Study labels</span><select id="par-idx-label"><option value="number" selected>Number</option><option value="name">Name</option></select></label>
+            <label><input type="checkbox" id="par-idx-infonly"> Table: influential studies only</label>
+            <label><span class="lbl">Digits in the table below (0 to 12)</span><input type="text" id="par-digits" value="4" inputmode="numeric" autocomplete="off"></label>
+          </div>
+        </div>
+        <p id="par-idx-note" role="status" aria-live="polite"></p>
+        <div class="table-wrap"><table id="par-infl-table"></table></div>
+        <div class="par-fig" hidden><svg id="par-idx-rstudent" role="img" aria-label="Studentized deleted residuals index plot"></svg></div>
+        <div class="par-fig" hidden><svg id="par-idx-dffits" role="img" aria-label="DFFITS index plot"></svg></div>
+        <div class="par-fig" hidden><svg id="par-idx-cook" role="img" aria-label="Cook's distance index plot"></svg></div>
+        <div class="par-fig" hidden><svg id="par-idx-covr" role="img" aria-label="Covariance ratio index plot"></svg></div>
+        <div class="par-fig" hidden><svg id="par-idx-tau2del" role="img" aria-label="Leave-one-out tau-squared index plot"></svg></div>
+        <div class="par-fig" hidden><svg id="par-idx-qedel" role="img" aria-label="Leave-one-out Q index plot"></svg></div>
+        <div class="par-fig" hidden><svg id="par-idx-hat" role="img" aria-label="Hat values index plot"></svg></div>
+        <div class="par-fig" hidden><svg id="par-idx-weight" role="img" aria-label="Weights in % index plot"></svg></div>
+        <div class="par-fig" hidden><svg id="par-idx-dfbetas" role="img" aria-label="DFBETAS index plot"></svg></div>
+        <h2 style="margin-top:0.6rem">Baujat plot with options</h2>
+        <div class="par-controls">
+          <label><span class="lbl">Symbol</span><select id="par-baujat-symbol"><option value="number" selected>Study number</option><option value="label">Study name</option><option value="point">Point</option></select></label>
+          <label><span class="lbl">x limits (min, max; blank = automatic)</span><input type="text" id="par-baujat-xlim" autocomplete="off"></label>
+          <label><span class="lbl">y limits (min, max; blank = automatic)</span><input type="text" id="par-baujat-ylim" autocomplete="off"></label>
+          <label><span class="lbl">x axis label</span><input type="text" id="par-baujat-xlab" autocomplete="off"></label>
+          <label><span class="lbl">y axis label</span><input type="text" id="par-baujat-ylab" autocomplete="off"></label>
+          <label><input type="checkbox" id="par-baujat-grid"> Grid lines</label>
+        </div>
+        <div class="par-fig"><svg id="par-baujat" role="img" aria-label="Baujat plot with chosen symbol, limits and labels"></svg></div>
+        <div class="row-actions" role="group" aria-label="Export index plot values">
+          <button type="button" id="par-export-json">Index plot values (JSON)</button>
+          <button type="button" id="par-export-csv">Index plot values (CSV)</button>
+          <button type="button" id="par-export-r">R script for these plots (.R)</button>
+        </div>
+        <div class="par-plot-mount"></div>
+        <section id="par-resid" aria-labelledby="par-resid-h">
+          <h2 id="par-resid-h" style="margin-top:0.6rem">Residuals and model matrices</h2>
+          <p class="hint">For the same REML model (z test). Deleted residuals use the fit without the study (metafor rstudent); standardized residuals use the full fit (rstandard); conditional residuals subtract the study's estimated random effect (rstandard, type "conditional"); raw and Pearson residuals are residuals(type "response" / "pearson"). The hat matrix and the weight matrix are shown 10 rows by 10 columns at a time from the chosen start; the JSON download holds them in full. Digits follow the setting above.</p>
+          <p id="par-resid-note" class="hint" role="status" aria-live="polite"></p>
+          <div id="par-resid-table"></div>
+          <div class="par-controls">
+            <label><span class="lbl">Matrix: first row shown</span><input type="number" id="par-matrix-row" value="1" min="1" step="1" autocomplete="off"></label>
+            <label><span class="lbl">Matrix: first column shown</span><input type="number" id="par-matrix-col" value="1" min="1" step="1" autocomplete="off"></label>
+          </div>
+          <div id="par-hat-matrix"></div>
+          <div id="par-weight-matrix"></div>
+          <div class="row-actions" role="group" aria-label="Export residuals and matrices">
+            <button type="button" id="par-resid-json" disabled>Residuals and full matrices (JSON)</button>
+            <button type="button" id="par-resid-r" disabled>R script that checks them (.R)</button>
+          </div>
+        </section>
+      </details>
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
   </main>
@@ -288,6 +355,8 @@
       let _lastDiag = null;
       let _lastFull = null;
       let _lastStudies = [];
+      let _par = null; // index plots and Baujat options (influence-options.js): reads results, writes only into #par-panel
+      let _res = null; // residuals and model matrices (influence-residuals.js): reads results, writes only into #par-resid
       window._almLastInfluence = function () { return _lastFull; };
       window._almLastDiag      = function () { return _lastDiag; };
       window._almStudies       = function () { return _lastStudies; };
@@ -302,7 +371,7 @@
           autosave: localStorage.getItem('alm-autosave:influence'),
           lifecycle: run.snapshot(),
           diag: _lastDiag, full: _lastFull, studies: _lastStudies,
-          baujat: window.__almBaujat, radial: window.__almRadial,
+          baujat: window.__almBaujat, radial: window.__almRadial, par: _par ? _par.saved() : null, res: _res ? _res.saved() : null,
           excluded: [..._excluded], exclusion: _lastExclusion,
           html: Object.fromEntries(SNAPSHOT_IDS.map(id => [id, document.getElementById(id).innerHTML])),
           hidden: Object.fromEntries(HIDDEN_IDS.map(id => [id, document.getElementById(id).hidden])),
@@ -321,6 +390,8 @@
         document.querySelectorAll('#body input.excl').forEach((cb, i) => { cb.checked = state.checked[i]; });
         EXCL_BUTTONS.forEach((id, i) => { document.getElementById(id).disabled = state.disabled[i]; });
         run.restore(state.lifecycle);
+        if (_par) _par.restore(state.par);
+        if (_res) _res.restore(state.res);
       };
 
     run = window.alm.analysisLifecycle(run, function (result) { return _lastStudies.length >= 3 && !!_lastFull; }, "#src");
@@ -344,6 +415,8 @@
         document.getElementById("excl-sentence").textContent = "";
         document.getElementById("excl-msg").textContent = "";
         document.querySelectorAll("#model-summary .excl-col").forEach(el => { el.hidden = true; });
+        if (_par) _par.clear();
+        if (_res) _res.clear();
       }
 
       function run() {
@@ -439,12 +512,16 @@
           </tr>`);
         });
         __bodyParts.push(`<tr style="background:var(--accent-soft); font-weight:700"><td></td><td>All ${k} studies pooled</td><td></td><td>100.00</td><td></td><td></td><td></td><td></td><td class="mc"></td><td></td><td>${fmt(full.mu)} (${fmt(full.seMu)})</td><td class="mc">${fmt(full.ciLo)} to ${fmt(full.ciHi)}</td><td class="mc">${fmtP(full.p)}</td><td class="mc">${fmtS(full.tau2)}</td><td class="mc">${fmt(full.I2, 1)}</td><td class="mc">${fmt(full.Q, 2)}</td><td class="mc">${fmtP(full.Qp)}</td><td></td></tr>`);
-        drawLOO(diag, full);
-        drawInfluence(diag);
+        // Baujat and radial first: their shared pool refuses out-of-range weights (RangeError), and nothing may be
+        // drawn from a fit that is then refused (review P2: SE 1e-160 drew NaN lines into the LOO and influence plots).
         drawBaujat(rows);
         drawRadial(rows);
+        drawLOO(diag, full);
+        drawInfluence(diag);
         body.innerHTML = __bodyParts.join("");
         updateExclusion();
+        if (_par) _par.update();
+        if (_res) _res.update();
       }
 
       function fmtP(p) {
@@ -569,7 +646,7 @@
         window.__almRadial = rad;
         const W = 600, H = 300, padL = 50, padR = 20, padT = 20, padB = 42, pw = W - padL - padR, ph = H - padT - padB;
         const xMax = Math.max(...rad.x) * 1.08;
-        const zAbs = Math.max(...rad.z.map(Math.abs), rad.slope * xMax + 2, 2) * 1.05;
+        const zAbs = Math.max(...rad.z.map(Math.abs), Math.abs(rad.slope * xMax) + 2, 2) * 1.05; // |slope|: the band also holds for a negative pooled effect
         const X = v => padL + v / xMax * pw, Y = v => padT + ph / 2 - v / zAbs * (ph / 2);
         const s = [`<title>Radial (Galbraith) plot: precision against standardised effect, one point per study</title>`];
         s.push(`<desc id="radial-description">Fixed-effect radial plot. Residual = (effect - fixed-effect estimate) / SE; outliers have absolute residual &gt; 2. The table below lists each study's residual and outlier status.</desc>`);
@@ -751,6 +828,14 @@
         try { download(window.__almInfluenceStudyCsv(), "influence-studies.csv", "text/csv"); }
         catch (e) { document.getElementById("excl-msg").textContent = "Table not exported: " + e.message; }
       });
+      if (window.AlmInfluenceOptions) _par = window.AlmInfluenceOptions.attach({
+        getFull: () => _lastFull, getDiag: () => _lastDiag, getRows: () => _lastStudies, getBaujat: () => window.__almBaujat,
+        isLocked: pageLocked, csvCell, download, buildR: x => window.AlmInfluenceR.buildParity(x),
+        version: () => (window.AlmBuildInfo && window.AlmBuildInfo.version) || "" });
+      if (window.AlmInfluenceResiduals) _res = window.AlmInfluenceResiduals.attach(document, {
+        getFull: () => _lastFull, getDiag: () => _lastDiag, getRows: () => _lastStudies, isLocked: pageLocked, download,
+        digits: () => window.AlmInfluenceOptions.parseDigits(document.getElementById('par-digits').value),
+        version: () => (window.AlmBuildInfo && window.AlmBuildInfo.version) || "" });
       window.__almInfluenceRedrawLOO = function () { if (_lastDiag && _lastFull) { drawLOO(_lastDiag, _lastFull); updateExclusion(); } };
       document.getElementById("btn-reset").addEventListener("click", function () {
         if (confirm("Reset all studies?")) {
@@ -1004,7 +1089,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'influence' });
+      // The module's default fields, minus the index-plot options (#par-*): the saved draft stays what it was.
+      AlmAutosave.install({ appKey: 'influence', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *)'; }) });
     }
   });
 })();

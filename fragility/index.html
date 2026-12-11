@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Fragility index for a binary-outcome meta-analysis (Atal 2019): the fewest single-patient event changes needed to flip the pooled result's statistical significance.">
+  <meta name="description" content="Fragility index for a binary-outcome meta-analysis (Atal 2019): the number of single-patient event changes, chosen greedily as in fragility::frag.ma, needed to flip the pooled result's statistical significance.">
   <meta name="color-scheme" content="light dark">
   <title>Fragility index — meta-analysis</title>
   <style>
     :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
-            --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
+            --button-ink:#fff; --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
             --warn-soft:#fbeedd; --border:#d9d5cc; --input-bg:#fbfaf6; }
     @media (prefers-color-scheme:dark) {
       :root { --bg:#141618; --panel:#1c1f23; --ink:#e7e4dc; --muted:#98a0ae;
-              --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
+              --button-ink:#141618; --accent:#6aa6d4; --accent-soft:#223044; --warn:#e0a268;
               --warn-soft:#3a2d1c; --border:#2f343a; --input-bg:#23272c; }
     }
     * { box-sizing: border-box; }
@@ -37,7 +37,7 @@
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: 0.85rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; }
     select { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
-    button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
+    button.primary { background: var(--accent); color: var(--button-ink); border: none; padding: 0.5rem 1rem;
                      border-radius: 6px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
     button.ghost { background: var(--panel); color: var(--accent); border: 1px solid var(--border);
                    padding: 0.45rem 0.8rem; border-radius: 6px; font-size: 0.85rem; cursor: pointer; }
@@ -52,17 +52,26 @@
     #mods { font-size: 0.82rem; color: var(--muted); max-height: 11rem; overflow: auto; margin: 0; padding-left: 1.1rem; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
+    #mods, #rcheck-out { overflow-wrap: anywhere; }
+    @media (forced-colors: active) {
+      button.primary, button.ghost, #rcheck-mount button {
+        background: ButtonFace !important; color: ButtonText !important;
+        border: 1px solid ButtonText !important;
+      }
+    }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-core.js"></script>
   <script src="../shared/fragility.js"></script>
+  <script src="page-policy.js"></script>
+  <script src="result-export.js"></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Fragility index — meta-analysis</h1>
-    <p>How many single-patient event-status changes, added greedily across studies, would it take to flip the pooled result's statistical significance? A small fragility index means a "significant" meta-analysis hangs on very few events (Atal et al. 2019). Pooling matches <code>metafor</code> DL; the algorithm matches the <code>fragility</code> R package.</p>
+    <p>How many single-patient event-status changes, added greedily across studies, would it take to flip the pooled result's statistical significance? A small fragility index means a "significant" meta-analysis hangs on very few events (Atal et al. 2019). Pooling matches <code>metafor</code> DL; the greedy search follows <code>fragility::frag.ma</code> (its FI and FQ were reproduced on the validated inputs; the modification path can differ after floating-point near-ties). It gives a count of greedy changes, not a guaranteed minimum.</p>
   </header>
   <main>
     <section class="panel">
@@ -80,23 +89,25 @@
       </label>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
         <button type="button" id="btn-run" class="primary">Compute fragility index</button>
+        <button type="button" id="btn-export" class="ghost" disabled>Download result JSON</button>
         <button type="button" id="btn-example" class="ghost">Load example</button>
       </div>
     </section>
     <section class="panel">
       <h2>Result</h2>
       <table>
-        <tbody id="tbody"></tbody>
+        <tbody id="tbody" aria-live="polite" aria-atomic="true"></tbody>
       </table>
       <h2 style="margin-top:0.5rem">Modifications applied</h2>
-      <ol id="mods"></ol>
+      <ol id="mods" tabindex="0" aria-label="Applied event modifications"></ol>
+      <div id="rcheck-mount"></div>
       <div class="note"><strong>Read with care:</strong> the fragility index is a transparency metric, not a significance test. It is defined for a statistically significant pooled result (a non-significant result reports no FI here). Greedy event changes are a worst-case device — they do not represent a plausible data-generating process.</div>
     </section>
   </main>
   <footer>
     Greedy procedure matching <code>fragility::frag.ma(method="DL")</code>: each step applies the single ±1
     event change (across any study, either arm) that pushes the watched DerSimonian-Laird 95% CI bound furthest
-    toward the null, stopping when significance flips. FI = number of changes; FQ = FI ÷ total sample size.
+    toward the null (or the earliest that reaches the null), stopping when significance flips. FI = number of changes; FQ = FI ÷ total sample size.
     Zero-cell handling follows <code>frag.ma</code>'s defaults for <code>metafor</code> (add ½ to studies with a zero cell;
     double-zero studies are kept, <code>drop00 = FALSE</code>); at least two studies are required; the DL pool
     delegates to the audited <code>shared/ma-core.js</code>. Reference: Atal I, Porcher R, Boutron I, Ravaud P.
@@ -115,21 +126,31 @@
     ].join("\n");
 
     function parse(text) {
-      var studies = [], labels = [], errs = [];
+      var studies = [], labels = [], errs = [], N = 0;
       text.split(/\r?\n/).forEach(function (line, i) {
         var t = line.trim();
         if (!t || t[0] === "#") return;
-        var f = t.split(/[,\t]/).map(function (s) { return s.trim(); });
+        // four counts, then the label = everything after the 4th separator (a label may
+        // contain commas; one pair of enclosing double quotes is removed). Splitting the
+        // whole line kept only the text up to the label's first comma and dropped the rest.
+        var m = /^([^,\t]*)[,\t]([^,\t]*)[,\t]([^,\t]*)[,\t]([^,\t]*)(?:[,\t]([\s\S]*))?$/.exec(t);
+        var f = m ? m.slice(1, 5).map(function (s) { return s.trim(); }) : [];
+        var lab = m && m[5] != null ? m[5].trim() : "";
+        if (/^"[\s\S]*"$/.test(lab)) lab = lab.slice(1, -1).replace(/""/g, '"').trim();
         // counts must be complete non-negative integers ("" must not read as 0, 2.5 is not a count)
         if (!f.slice(0, 4).every(function (s) { return /^\d+$/.test(s); }) || f.length < 4) {
           errs.push("line " + (i + 1)); return;
         }
         var e1 = +f[0], n1 = +f[1], e0 = +f[2], n0 = +f[3];
-        if (![e1, n1, e0, n0].every(isFinite) || n1 <= 0 || n0 <= 0 || e1 < 0 || e0 < 0 || e1 > n1 || e0 > n0) {
+        // exact integers only (2^53 + 1 would be read as 2^53, which can hide events > total),
+        // and the summed N used for FQ must stay exact too
+        if (![e1, n1, e0, n0].every(Number.isSafeInteger) || !Number.isSafeInteger(N + n1 + n0)
+            || n1 <= 0 || n0 <= 0 || e1 < 0 || e0 < 0 || e1 > n1 || e0 > n0) {
           errs.push("line " + (i + 1)); return;
         }
+        N += n1 + n0;
         studies.push({ e1: e1, n1: n1, e0: e0, n0: n0 });
-        labels.push(f[4] || ("Study " + studies.length));
+        labels.push(lab || ("Study " + studies.length));
       });
       return { studies: studies, labels: labels, errs: errs };
     }
@@ -137,19 +158,38 @@
     function fmt(x, d) { return (x == null || !isFinite(x)) ? "—" : (+x).toFixed(d == null ? 3 : d); }
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
+    var _rstate = null; // inputs + displayed numbers for the R check (r-check.js)
+    window.__almFragilityRState = function () { return _rstate; };
     function run() {
+      _rstate = null;
+      document.getElementById("btn-export").disabled = true;
+      // any re-run makes a displayed R verdict describe an earlier analysis
+      if (window.AlmFragilityRCheck && AlmFragilityRCheck.invalidate) AlmFragilityRCheck.invalidate();
       var measure = document.getElementById("measure").value;
       var p = parse(document.getElementById("data").value);
       var tbody = document.getElementById("tbody");
       var modsEl = document.getElementById("mods");
       modsEl.innerHTML = "";
+      var inputError = FragilityPagePolicy.inputError(p.errs);
+      if (inputError) { tbody.innerHTML = "<tr><td>" + esc(inputError) + "</td></tr>"; return; }
       if (!p.studies.length) {
         tbody.innerHTML = "<tr><td>Paste at least one valid 2×2 study" + (p.errs.length ? " (check " + p.errs.join(", ") + ")" : "") + ".</td></tr>";
         return;
       }
-      var r = window.AlmFragility.fragility(p.studies, { measure: measure });
+      var r;
+      // a numerical failure in the engine must replace the result, never leave the
+      // previous analysis's table on screen beside the new input
+      try { r = window.AlmFragility.fragility(p.studies, { measure: measure }); }
+      catch (e) {
+        tbody.innerHTML = "<tr><td>Not computed: the calculation failed for these data (" + esc(e && e.message || e) + ").</td></tr>";
+        return;
+      }
       var ratio = (measure !== "RD");
       var tx = function (v) { return v == null ? null : ratio ? Math.exp(v) : v; };
+      if (r.pooled && r.pooled.est != null && p.studies.length >= 2) _rstate = { measure: measure, studies: p.studies, labels: p.labels,
+        page: { est: tx(r.pooled.est), lo: tx(r.pooled.lo), hi: tx(r.pooled.hi), sig: (r.pooled.hi < 0) || (r.pooled.lo > 0),
+                FI: Number.isFinite(r.FI) ? r.FI : null, FQ: Number.isFinite(r.FQ) ? r.FQ : null, dir: r.dir, mods: r.modifications || [] } };
+      document.getElementById("btn-export").disabled = !_rstate;
       var pooled = r.pooled
         ? "<code>" + fmt(tx(r.pooled.est)) + "</code> (95% CI <code>" + fmt(tx(r.pooled.lo)) + "</code>–<code>" + fmt(tx(r.pooled.hi)) + "</code>)"
         : "—";
@@ -157,6 +197,7 @@
         ? "<td class='big'>" + r.FI + "</td>"
         : "<td>n/a</td>";
       tbody.innerHTML =
+        "<tr><th>Studies / total participants</th><td>" + p.studies.length + " / " + p.studies.reduce(function(n,s) { return n+s.n1+s.n0; },0) + "</td></tr>" +
         "<tr><th>Pooled " + measure + " (DL)</th><td>" + pooled + "</td></tr>"
         + "<tr><th>Fragility index</th>" + fiCell + "</tr>"
         + "<tr><th>Fragility quotient (FI ÷ N)</th><td>" + (Number.isFinite(r.FQ) ? fmt(r.FQ, 5) : "n/a") + "</td></tr>"
@@ -165,22 +206,53 @@
       if (r.modifications && r.modifications.length) {
         modsEl.innerHTML = r.modifications.map(function (m) {
           var lbl = p.labels[m.study - 1] || ("Study " + m.study);
-          return "<li>" + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
+          return "<li>Row " + m.study + " · " + esc(lbl) + " · " + m.arm + " arm · " + (m.dir > 0 ? "+1" : "−1") + " event</li>";
         }).join("");
       } else {
         modsEl.innerHTML = "<li>(none — result is not significant or cannot be flipped)</li>";
       }
     }
 
+    document.getElementById("btn-export").addEventListener("click", function () {
+      if (!_rstate) return;
+      var record = FragilityExport.build(_rstate, document.getElementById("data").value);
+      var url = URL.createObjectURL(new Blob([JSON.stringify(record, null, 2)], {type:"application/json;charset=utf-8"}));
+      var a = document.createElement("a"); a.href=url; a.download="fragility-result.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+    });
     document.getElementById("btn-run").addEventListener("click", run);
     document.getElementById("btn-example").addEventListener("click", function () {
       document.getElementById("data").value = EXAMPLE; run();
     });
-    document.getElementById("data").addEventListener("input", run);
-    document.getElementById("measure").addEventListener("change", run);
+    function invalidateInput() {
+      _rstate = null;
+      document.getElementById("btn-export").disabled = true;
+      if (window.AlmFragilityRCheck) AlmFragilityRCheck.invalidate();
+      document.getElementById("tbody").innerHTML = "<tr><td>Input changed. Press Compute fragility index.</td></tr>";
+      document.getElementById("mods").innerHTML = "";
+    }
+    document.getElementById("data").addEventListener("input", invalidateInput);
+    document.getElementById("measure").addEventListener("change", invalidateInput);
     document.getElementById("data").value = EXAMPLE;
     run();
   </script>
+<script src="../shared/webr-runner.js"></script>
+<script src="r-check.js"></script>
+<script>
+  if (window.AlmFragilityRCheck) AlmFragilityRCheck.attach({ mount: "#rcheck-mount", filename: "fragility-r-check.R", getState: function () { return window.__almFragilityRState(); } });
+</script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
+<!-- BEGIN FRAGILITY PARITY -->
+<script src="parity-engine.js"></script>
+<script src="parity-panel.js"></script>
+<!-- END FRAGILITY PARITY -->
+<!-- BEGIN FRAGILITY B2 -->
+<script src="parity-b2.js"></script>
+<script src="parity-b2-panel.js"></script>
+<!-- END FRAGILITY B2 -->
+<!-- BEGIN FRAGILITY B3 -->
+<script src="parity-b3.js"></script>
+<!-- END FRAGILITY B3 -->
 </body>
 </html>

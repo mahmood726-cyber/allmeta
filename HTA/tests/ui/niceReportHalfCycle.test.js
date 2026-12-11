@@ -59,7 +59,9 @@ describe('NICE report: half-cycle correction wording', () => {
 
     test('an absent setting is reported as the engine default (trapezoidal, applied)', () => {
         const ls = lines(report(undefined));
-        expect(ls.length).toBe(2);
+        // One line since P43 F22 (30 Nov): section 6 lists configured settings instead of a compliance verdict and no
+        // longer repeats the half-cycle line. The requirement (every statement says trapezoidal, applied) is unchanged.
+        expect(ls.length).toBe(1);
         for (const l of ls) expect(l).toMatch(/trapezoidal/);
         for (const l of ls) expect(l).not.toMatch(/NOT APPLIED|: None/);
     });

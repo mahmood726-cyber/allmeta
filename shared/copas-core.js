@@ -2112,7 +2112,9 @@
     for (i = 0; i < opts.TE.length; i++)
       if (isFin(opts.TE[i]) && isFin(opts.seTE[i])) { TE.push(opts.TE[i]); seTE.push(opts.seTE[i]); }
     var k = TE.length;
-    var ngrid = opts.ngrid || 20, nlevels = opts.nlevels || 10;
+    // nlevels = 0 is R's pretty(n = 0), not 'unset': only an absent value takes the default.
+    var ngrid = opts.ngrid || 20,
+        nlevels = (opts.nlevels === undefined || opts.nlevels === null) ? 10 : opts.nlevels;
     var rhoBound = opts.rho_bound === undefined ? 0.9999 : opts.rho_bound;
     var signRsb = opts.sign_rsb === undefined ? 0.1 : opts.sign_rsb;
     var levelMa = opts.level_ma === undefined ? 0.95 : opts.level_ma;

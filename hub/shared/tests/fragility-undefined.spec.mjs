@@ -19,11 +19,12 @@ for (const [label, data, pooledText] of [
     await page.goto('/fragility/index.html');
     await page.locator('#data').fill(data);
     await page.locator('#btn-run').click();
-    const rows = page.locator('#tbody tr');
-    await expect(rows.nth(1).locator('td')).toHaveText('n/a');   // fragility index
-    await expect(rows.nth(2).locator('td')).toHaveText('n/a');   // fragility quotient
-    if (pooledText === null) await expect(rows.nth(0).locator('td')).not.toContainText('1.000');
-    else if (pooledText) await expect(rows.nth(0).locator('td')).toHaveText(pooledText);
+    // rows are found by their header, not position (P33 L19 added a 'Studies / total participants' row on top)
+    const row = h => page.locator('#tbody tr').filter({ has: page.locator('th', { hasText: h }) });
+    await expect(row('Fragility index').locator('td')).toHaveText('n/a');
+    await expect(row('Fragility quotient').locator('td')).toHaveText('n/a');
+    if (pooledText === null) await expect(row('Pooled').locator('td')).not.toContainText('1.000');
+    else if (pooledText) await expect(row('Pooled').locator('td')).toHaveText(pooledText);
     expect(await page.locator('#tbody').innerText()).not.toContain('null');
     expect(errors).toEqual([]);
   });

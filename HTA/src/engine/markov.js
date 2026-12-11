@@ -294,10 +294,14 @@ class MarkovEngine {
         const transitions = project.transitions;
 
         // Determine number of cycles
-        const cycles = Math.min(
-            Math.ceil(settings.time_horizon / settings.cycle_length),
-            this.options.maxCycles
-        );
+        const requestedCycles = settings.time_horizon / settings.cycle_length;
+        if (!Number.isFinite(settings.time_horizon) || settings.time_horizon <= 0 ||
+            !Number.isFinite(settings.cycle_length) || settings.cycle_length <= 0 ||
+            !Number.isFinite(requestedCycles) || requestedCycles > this.options.maxCycles ||
+            Math.abs(requestedCycles - Math.round(requestedCycles)) > 1e-9) {
+            throw new Error('Use a positive horizon containing whole positive cycles within maxCycles.');
+        }
+        const cycles = Math.round(requestedCycles);
 
         // Initialize state occupancy (cohort distribution)
         const stateIds = Object.keys(states);
@@ -491,7 +495,7 @@ class MarkovEngine {
         const context = {
             cycle: cycle,
             time: cycle * settings.cycle_length,
-            age: (settings.starting_age || 50) + cycle * settings.cycle_length
+            age: (settings.starting_age ?? 50) + cycle * settings.cycle_length
         };
 
         // STEP 1: Add all numeric base parameters to context first
