@@ -45,15 +45,24 @@
 
   var DEFAULT_BIAS_MAP = {
     low: 0, "some": 0.25, "some-concerns": 0.25, moderate: 0.25,
-    high: 0.5, critical: 0.5, "very-high": 0.7,
-    unclear: 0.25, "no-info": 0.25,
+    high: 0.5, serious: 0.5, critical: 0.5, "very-high": 0.7,
+    unclear: 0.25, "no-info": 0.25, "no-information": 0.25,
   };
 
+  // "Some concerns", "some_concerns" and "High risk" are the same ratings as some-concerns and high
+  // (they were looked up verbatim and fell through to bias 0, i.e. low risk).
+  function robKey(rob) {
+    return rob.toLowerCase().trim().replace(/[\s_]+/g, "-").replace(/-risk(-of-bias)?$/, "");
+  }
   function biasFromRob(rob, customMap) {
     var m = customMap || DEFAULT_BIAS_MAP;
     if (typeof rob !== "string") return 0;
-    var v = m[rob.toLowerCase().trim()];
+    var v = m[robKey(rob)];
     return isFinite(v) ? v : 0;
+  }
+  // True when the rating is in the map; an unknown rating would otherwise count as low risk.
+  function isKnownRob(rob, customMap) {
+    return typeof rob === "string" && isFinite((customMap || DEFAULT_BIAS_MAP)[robKey(rob)]);
   }
 
   // ---- Resolve the RoB rating effective at `asOf` for a study -----------
@@ -149,8 +158,9 @@
     var prev = null;
     return sorted.map(function (d) {
       var snap = _poolSnapshot(rows, d, opts);
+      // No change is defined next to a snapshot without a pooled estimate (null, not 0).
       snap.drift_vs_prev = (prev && isFinite(snap.mu) && isFinite(prev.mu))
-        ? (snap.mu - prev.mu) : 0;
+        ? (snap.mu - prev.mu) : (prev ? null : 0);
       prev = snap;
       return snap;
     });
@@ -181,6 +191,7 @@
 
   var api = {
     biasFromRob: biasFromRob,
+    isKnownRob: isKnownRob,
     DEFAULT_BIAS_MAP: DEFAULT_BIAS_MAP,
     poolOverTime: poolOverTime,
     defaultSnapshots: defaultSnapshots,
