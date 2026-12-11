@@ -34,6 +34,7 @@
   var Z975 = 1.959963984540054;            // qnorm(0.975)
   var CHI1_95 = 3.841458820694124;          // qchisq(0.95, 1)
   var GAMMA_MAX = 1e6;                      // rho = 1 - 1e-6: treated as the upper boundary
+  var MAX_COUNT = 1e7;                      // largest arm accepted
   var PROFILE_SPAN = 30;                    // profile search limit on |b1 - b1_hat|
   var START_RHO = [0, 1e-4, 1e-3, 0.01, 0.05, 0.2, 0.5];
 
@@ -59,6 +60,7 @@
       for (var j = 0; j < 4; j++) {
         if (typeof v[j] !== "number" || !isFinite(v[j])) return { ok: false, error: lab + ": " + names[j] + " is not a number." };
         if (v[j] < 0) return { ok: false, error: lab + ": " + names[j] + " is negative (" + v[j] + ")." };
+        if (v[j] > MAX_COUNT) return { ok: false, error: lab + ": " + names[j] + " = " + v[j] + " is larger than 10,000,000, the largest arm this page fits." };
         if (!isCount(v[j])) return { ok: false, error: lab + ": " + names[j] + " = " + v[j] + " is not a whole number; the beta-binomial likelihood is defined for counts only." };
       }
       if (v[1] < 1 || v[3] < 1) return { ok: false, error: lab + ": each arm needs at least one participant." };
@@ -104,10 +106,31 @@
     return s + r + 0.5 * r2 + r * r2 * (1 / 6 - r2 * (1 / 30 - r2 * (1 / 42 - r2 * (1 / 30 - r2 * (5 / 66 - r2 * (691 / 2730 - r2 * 7 / 6))))));
   }
 
+  // N_j(m) = sum_{k<m} (k / m)^j by Faulhaber's formula, j = 0 ... SERIES + 2 (kept per m: the arms do not change
+  // during a fit). Used only for m > 64, where 24 Bernoulli terms are far beyond double precision.
+  var SERIES = 62, BERN = [1, -1 / 2, 1 / 6, 0, -1 / 30, 0, 1 / 42, 0, -1 / 30, 0, 5 / 66, 0, -691 / 2730, 0, 7 / 6, 0, -3617 / 510, 0,
+    43867 / 798, 0, -174611 / 330, 0, 854513 / 138, 0, -236364091 / 2730];
+  var POWER_SUMS = new Map();
+  function powerSums(m) {
+    var N = POWER_SUMS.get(m);
+    if (N) return N;
+    N = [];
+    for (var j = 0; j <= SERIES + 2; j++) {
+      var t = 1, s = 1;                                    // t = C(j + 1, i) / m^i
+      for (var i = 1; i <= j && i < BERN.length; i++) { t *= (j + 2 - i) / (i * m); s += t * BERN[i]; }
+      N.push(m * s / (j + 1));
+    }
+    if (POWER_SUMS.size > 2000) POWER_SUMS.clear();
+    POWER_SUMS.set(m, N);
+    return N;
+  }
+
   // T(a, g, m) = sum_{k<m} log(a + k g) and its derivatives:
   // [T, sum 1/u, sum k/u, -sum 1/u^2, -sum k/u^2, -sum k^2/u^2] with u = a + k g.
   // Long sums with a / g <= 2 m use the closed forms through log Gamma / digamma / trigamma at z = a / g
-  // (no catastrophic cancellation in that range); short sums and near-binomial ones (g small) are summed directly.
+  // (no catastrophic cancellation in that range); long near-binomial ones (a / g > 2 m, so x = m g / a < 1/2) use the
+  // power series of 1 / (1 + x k / m) and its relatives, whose sums over k are the N_j above; short sums are direct.
+  // Every form costs the same whatever m is: a trial of 10,000 patients must not freeze the page.
   // loga is log(a), supplied by the caller so the k = 0 term is accurate when a is tiny.
   function sumTerms(a, loga, g, m) {
     if (m <= 0) return [0, 0, 0, 0, 0, 0];
@@ -115,6 +138,17 @@
       var z = a / g, s1 = (digam(z + m) - digam(z)) / g, s2 = (trigam(z) - trigam(z + m)) / (g * g);
       var T = m * Math.log(g) + lgam(z + m) - lgam(z);
       return [T, s1, (m - a * s1) / g, -s2, -(s1 - a * s2) / g, -(m - 2 * a * s1 + a * a * s2) / (g * g)];
+    }
+    if (m > 64) {
+      var N = powerSums(m), x = m * g / a, p = 1, A0 = 0, A1 = 0, B0 = 0, B1 = 0, B2 = 0, L = 0;
+      for (var j = 0; j <= SERIES; j++) {                  // p = (-x)^j
+        A0 += p * N[j]; A1 += p * N[j + 1];
+        B0 += (j + 1) * p * N[j]; B1 += (j + 1) * p * N[j + 1]; B2 += (j + 1) * p * N[j + 2];
+        L += p * x * N[j + 1] / (j + 1);
+        p *= -x;
+        if (Math.abs(p) * (j + 2) < 1e-18) break;
+      }
+      return [m * loga + L, A0 / a, m * A1 / a, -B0 / (a * a), -m * B1 / (a * a), -m * m * B2 / (a * a)];
     }
     var t = loga, sa = 1 / a, sg = 0, saa = -1 / (a * a), sag = 0, sgg = 0, u, iu;
     for (var k = 1; k < m; k++) {
@@ -399,7 +433,7 @@
     return { rows: rows, errors: errors, header: header };
   }
 
-  var api = { fit: fit, parseText: parseText, prepare: prepare, loglik: loglik, evalAll: evalAll, profileAt: profileAt, rScript: rScript,
+  var api = { fit: fit, parseText: parseText, prepare: prepare, loglik: loglik, evalAll: evalAll, profileAt: profileAt, rScript: rScript, _sumTerms: sumTerms,
               _erfc: erfc, CHI1_95: CHI1_95 };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmBetaBinomialMA = api;
