@@ -1830,9 +1830,9 @@
     
     // Debug logging utility
     const log = {
-      info: (...args) => DEBUG_MODE && log.info('[PairwisePro]', ...args),
-      warn: (...args) => DEBUG_MODE && log.warn('[PairwisePro]', ...args),
-      error: (...args) => log.error('[PairwisePro]', ...args)  // Always show errors
+      info: (...args) => DEBUG_MODE && console.info('[PairwisePro]', ...args),
+      warn: (...args) => DEBUG_MODE && console.warn('[PairwisePro]', ...args),
+      error: (...args) => console.error('[PairwisePro]', ...args)  // Always show errors
     };
     
     // Cleanup registry for memory management
@@ -2155,7 +2155,7 @@
         if (Math.abs(delta - 1) < eps) break;
       }
       
-      return front * f;
+      return front * (f - 1);
     }
     
     /**
@@ -3533,15 +3533,15 @@
     
     // Columns of an imported 2x2 CSV: [study, events T, N T, events C, N C]; -1 = not found.
     function pairwiseCsvColumns(header) {
-      const tok = header.map(h => String(h).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
+      const low = header.map(h => String(h).trim().toLowerCase()), bare = ["ai", "n1i", "ci", "n2i"].every(x => low.includes(x)); const tok = header.map(h => String(h).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
         has = (w, re) => w.some(x => re.test(x)),
         T = /^(t|tx|trt|treat.*|exp|experimental|int|interv.*|active|1)$/,
         C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
         E = /^(events?|deaths?|cases?)$/,
         N = /^(n|totals?|size|sample|patients|participants)$/,
         find = (exact, ev, arm, other) => {
-          const i = tok.findIndex(w => 1 === w.length && w[0] === exact);
-          return i >= 0 ? i : tok.findIndex(w => (ev ? has(w, E) : has(w, N) && !has(w, E)) && has(w, arm) && !has(w, other))
+          const i = bare ? low.indexOf(exact) : -1;
+          return i >= 0 ? i : tok.findIndex(w => (ev ? has(w, E) && !has(w, /^(non|no|without)$/) : has(w, N) && !has(w, E)) && has(w, arm) && !has(w, other))
         };
       return [header.findIndex(h => /study|name|author/.test(String(h).toLowerCase())), find("ai", !0, T, C), find("n1i", !1, T, C), find("ci", !0, C, T), find("n2i", !1, C, T)]
     }
@@ -7573,9 +7573,9 @@
       
       const precision = sei.map(se => 1 / se);
       const std_effect = yi.map((y, i) => y / sei[i]);
-      const weights = precision.map(p => p * p);
+      const weights = precision.map(() => 1);
       
-      // Weighted linear regression
+      // Egger 1997: ordinary least squares of y/se on 1/se, as R metafor regtest(model = "lm")
       const sumW = sum(weights);
       const sumWX = sum(precision.map((x, i) => weights[i] * x));
       const sumWY = sum(std_effect.map((y, i) => weights[i] * y));
@@ -8390,7 +8390,6 @@
       // Peters' test only applicable to binary outcomes
       if (AppState.settings.dataType !== 'binary') {
         return {
-          slope: NaN, se: NaN, t_statistic: NaN, p_value: 1,
           interpretation: 'Peters test only applicable to binary outcomes'
         };
       }
@@ -11834,7 +11833,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       // Study points (size proportional to weight, jittered y for visibility)
       const studyPoints = names.map((name, i) => ({
         name,
-        x: measure === 'RD' ? yi[i] : Math.exp(yi[i]),
+        x: pwBack(measure, yi[i]),
         y: 0 + (Math.random() - 0.5) * 0.3,  // Jitter around y=0
         weight: weights_pct[i],
         size: 5 + weights_pct[i] * 0.8,  // Scale point size
@@ -11847,8 +11846,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         const ci_upper = yi[i] + 1.96 * Math.sqrt(vi[i]);
         return {
           name: s.name,
-          lower: measure === 'RD' ? ci_lower : Math.exp(ci_lower),
-          upper: measure === 'RD' ? ci_upper : Math.exp(ci_upper),
+          lower: pwBack(measure, ci_lower),
+          upper: pwBack(measure, ci_upper),
           y: s.y
         };
       });
@@ -11857,11 +11856,11 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         type: 'orchard',
         measure,
         pooled: {
-          x: measure === 'RD' ? pooled.theta : Math.exp(pooled.theta),
-          ci_lower: measure === 'RD' ? pooled.ci_lower : Math.exp(pooled.ci_lower),
-          ci_upper: measure === 'RD' ? pooled.ci_upper : Math.exp(pooled.ci_upper),
-          pi_lower: measure === 'RD' ? pi_lower : Math.exp(pi_lower),
-          pi_upper: measure === 'RD' ? pi_upper : Math.exp(pi_upper)
+          x: pwBack(measure, pooled.theta),
+          ci_lower: pwBack(measure, pooled.ci_lower),
+          ci_upper: pwBack(measure, pooled.ci_upper),
+          pi_lower: pwBack(measure, pi_lower),
+          pi_upper: pwBack(measure, pi_upper)
         },
         studies: studyPoints,
         study_cis: studyCIs,
@@ -11890,7 +11889,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         r.yi, r.vi, r.studies.map(s => s.name), r.pooled, r.tau2, r.measure
       );
       
-      const nullLine = r.measure === 'RD' ? 0 : 1;
+      const nullLine = pwIsRatio(r.measure) ? 1 : 0;
       
       // Traces
       const traces = [];
@@ -11971,7 +11970,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         },
         xaxis: {
           title: r.measure === 'RD' ? 'Risk Difference' : r.measure,
-          type: r.measure === 'RD' ? 'linear' : 'log',
+          type: pwIsRatio(r.measure) ? "log" : "linear",
           zeroline: false,
           gridcolor: colors.grid,
           color: colors.text
@@ -13902,6 +13901,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           log.info('Valid studies:', studies);
           
           if (studies.length < 2) {
+            pwClearResults('At least 2 valid studies are required.');
             alert('At least 2 valid studies are required for meta-analysis.');
             runBtn.classList.remove('btn--loading');
             runBtn.innerHTML = originalHTML;
@@ -14020,7 +14020,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         // Bias assessment - pass heterogeneity for context
         const egger = eggersTest(yi, sei, het.I2, AppState.settings.dataType);
         
-        let peters = { slope: 0, se: 0, t_statistic: 0, p_value: 1, interpretation: 'Not calculated' };
+        let peters = { interpretation: 'Not calculated' };
         try {
           peters = petersTest(studiesWithEffects);
         } catch (e) {
@@ -14076,7 +14076,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           lower: Math.exp(pooled.ci_lower), 
           upper: Math.exp(pooled.ci_upper) 
         };
-        const nnt_range = calculateNNT_range(effect_exp, measure === 'RD' ? 'RR' : measure, effect_ci_exp);
+        const nnt_range = ['OR', 'RR', 'HR'].includes(measure) ? calculateNNT_range(effect_exp, measure, effect_ci_exp) : [];
         
         // All τ² estimators
         const tau2_all = estimateTau2_All(yi, vi);
@@ -14421,6 +14421,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         
       } catch (error) {
         log.error('Analysis failed:', error);
+        pwClearResults(error.message);
         alert('Analysis failed: ' + error.message + '\n\nCheck console for details.');
         runBtn.classList.remove('btn--loading');
         runBtn.innerHTML = originalHTML;
@@ -14548,6 +14549,98 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
     function pooledDirection(r) {
       if (["PLO", "PAS", "PFT", "PR"].includes(r.measure)) return "";
       return " suggests treatment " + (("lower" === r.direction) === (r.pooled.theta < 0) ? "benefit" : "harm");
+    }
+
+    // Ratio measures (and unknown ones) are pooled on the log scale; these are not.
+    function pwIsRatio(m) {
+      return !["RD", "MD", "SMD", "SMDH", "SMCC", "SMCR", "SMCRH", "GEN", "PLO", "PAS", "PFT", "PR"].includes(String(m || "OR").toUpperCase());
+    }
+
+    // Numbers for plots: pwBack undoes the analysis scale, pwPlotX also turns RD and proportions into percent.
+    function pwBack(m, x) {
+      const p = {
+        PLO: () => 1 / (1 + Math.exp(-x)),
+        PAS: () => Math.sin(Math.min(Math.max(x, 0), Math.PI / 2)) ** 2,
+        PFT: () => Math.sin(Math.min(Math.max(x, 0), Math.PI) / 2) ** 2
+      } [String(m).toUpperCase()];
+      return p ? p() : pwIsRatio(m) ? Math.exp(x) : x;
+    }
+
+    function pwPlotX(m, x) {
+      return ["RD", "PLO", "PAS", "PFT", "PR"].includes(m) ? 100 * pwBack(m, x) : pwBack(m, x);
+    }
+
+    // The value of no effect: 1 for a ratio, 0 for a difference, none for a single-group proportion.
+    function pwNull(m) {
+      return pwIsRatio(m) ? 1 : ["PLO", "PAS", "PFT", "PR"].includes(m) ? null : 0;
+    }
+
+    function pwAxis(m) {
+      return "RD" === m ? "Risk Difference (%)" : null === pwNull(m) ? "Proportion (%)" : m;
+    }
+
+    // Axis range around xs: times lo and hi for a ratio, else a margin of a quarter of the spread.
+    function pwPad(m, xs, lo, hi) {
+      const a = Math.min(...xs), b = Math.max(...xs), g = (b - a) / 4 || Math.abs(a) / 4 || 1;
+      return pwIsRatio(m) ? [a * lo, b * hi] : [a - g, b + g];
+    }
+
+    // Change between two values on the analysis scale: percent for a ratio, else in the units of the measure.
+    function pooledChange(m, from, to) {
+      if (null == from || null == to || !isFinite(to - from)) return "N/A";
+      const d = pwPlotX(m, to) - pwPlotX(m, from), s = x => x > 0 ? "+" : "";
+      if (pwIsRatio(m)) return s(to - from) + (100 * (Math.exp(to - from) - 1)).toFixed(1) + "%";
+      return ["RD", "PLO", "PAS", "PFT", "PR"].includes(m) ? s(d) + d.toFixed(2) + " percentage points" : s(d) + d.toFixed(3);
+    }
+
+    // Cross-disciplinary results without the numbers that only a ratio measure can have.
+    function pwCrossDisc(cd, m) {
+      if (!cd || pwIsRatio(m)) return cd;
+      const out = { ...cd }, w = cd.winnersCurse, d = cd.responseDistribution;
+      if (w && w.available) {
+        const drop = c => c && { ...c, inflation_pct: undefined }, b = w.bootstrap_correction;
+        out.winnersCurse = { ...w, bootstrap_correction: drop(b), conditional_correction: drop(w.conditional_correction),
+          interpretation: b && w.observed ? "an effect of " + pooledScale(m, w.observed.theta) + " before and " + pooledScale(m, b.theta_corrected) + " after the bootstrap correction (percent inflation needs a ratio measure)" : "" };
+      }
+      if (d && d.available) out.responseDistribution = { ...d, response_rates: { ...d.response_rates, P_mcid: undefined },
+        clinical_summary: { ...d.clinical_summary, nnt_standard: "Needs a ratio measure", nnt_responder_adjusted: "Needs a ratio measure" } };
+      return out;
+    }
+
+    // Exported R, Python or Stata code is written for log ratios; for other measures nothing is exponentiated.
+    function pwExportCode(code, m) {
+      if (pwIsRatio(m)) return code;
+      return [
+        [/atransf = exp, predlim/g, "predlim"], [/[ ]*atransf = exp,[^\n]*\n/g, ""], [/[ ]*at = log\([^\n]*\n/g, ""],
+        [/[ ]*(xlim = c\([^\n]*|ilab = [^\n]*|ilab\.xpos = [^\n]*|ticks_at = [^\n]*|ref_line = 1,)\n/g, ""],
+        [/text\(-2, length\(yi\)[^\n]*\n/g, ""], [/\n *scale_x_log10\([\s\S]*?\) \+(?=\n)/g, ""],
+        [/xintercept = 1,/g, "xintercept = " + (null === pwNull(m) ? "coef(res)" : 0) + ","],
+        [/# Baseline risks to evaluate[\s\S]*?print\(nnt_table\)/, 'cat("NNT from a baseline risk needs OR, RR or HR.\\n")'],
+        [/mcid_labels <- [^\n]*/g, 'mcid_labels <- paste(mcid_values, "' + m + '")'], [/MCID_log/g, "MCID_value"], [/MCID_pct/g, "MCID"],
+        [/MCID of [\d.]+%\)/g, "MCID)"], [/large benefit >20%/g, "large benefit, more than 0.223"], [/ +# \d+% (reduction|increase)/g, ""],
+        [/0\.05 \* exp\(coef\(res\)\)/g, "0.05 * abs(coef(res))"], [/Back-transformed \(exponentiated\)/g, "Pooled effect"], [/Back-transformed effect/g, "Pooled effect"],
+        [/ \(\{np\.exp\(theta_re\):\.4f\}\)/g, ""], [/PI \(log\)/g, "PI"], [/log scale for ratio measures|log scale/g, m + ", analysis scale"],
+        [/yi_exp/g, "yi_value"], [/sm = "GEN"/g, 'sm = ""'], [/\bexp\(/g, "identity("]
+      ].reduce((s, [a, b]) => s.replace(a, b), code);
+    }
+
+    // A run that fails must not leave the results of an earlier run on screen.
+    function pwClearResults(why) {
+      AppState.results = null;
+      if (typeof clearTruthCertVerdict === "function") clearTruthCertVerdict();
+      ["analysis", "ddma", "heterogeneity", "bias", "clinical", "crossdisciplinary", "code", "report"].forEach(id => {
+        const p = document.getElementById("panel-" + id);
+        if (p) p.innerHTML = '<div class="card"><div class="card__body"><p class="text-secondary">No results: ' + sanitizeHTML(String(why)) + "</p></div></div>";
+      });
+    }
+
+    // The decision panel for a measure that is not a ratio: the MCID of 0.15 and the "large" benefit of 0.25 are log-ratio constants.
+    function pwDdmaText(r) {
+      const t = r.pooled.theta, s = r.pooled.se, up = "higher" === r.direction ? 1 : -1;
+      const pct = se => (100 * pnorm(up * t / se)).toFixed(1) + "%";
+      const text = null === pwNull(r.measure) ? "Not calculated: a single-group proportion has no comparison." :
+        "P(benefit): " + pct(s) + " for the average effect, " + pct(Math.sqrt(s * s + (r.tau2 || 0))) + " for a new study. P(exceeds MCID) and the adopt or reject advice are not given: they need a smallest important difference in the units of the " + r.measure + ", and this page has no input for it.";
+      return '<div class="card"><div class="card__header"><h2 class="card__title">Decision Probabilities</h2></div><div class="card__body"><p>' + text + "</p></div></div>";
     }
 
     /**
@@ -15419,13 +15512,12 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       const r = AppState.results;
       if (!r) return;
       
-      const isRatio = r.measure !== 'RD';
-      const effects = r.studies.map(s => isRatio ? Math.exp(s.yi) : s.yi * 100);
-      const allEffects = [...effects, isRatio ? Math.exp(r.pooled.theta) : r.pooled.theta * 100];
+      const isRatio = pwIsRatio(r.measure), pwX = x => pwPlotX(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
+      const effects = r.studies.map(s => pwX(s.yi));
+      const allEffects = [...effects, pwX(r.pooled.theta)];
       
       // Calculate data range with padding
-      const dataMin = Math.min(...allEffects) * 0.5;
-      const dataMax = Math.max(...allEffects) * 2;
+      const [dataMin, dataMax] = pwP(allEffects, 0.5, 2);
       
       // Convert slider value (0-100) to actual value
       const sliderToValue = (sliderVal) => {
@@ -15505,11 +15597,10 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       const r = AppState.results;
       if (!r) return;
       
-      const isRatio = r.measure !== 'RD';
-      const effects = r.yi.map(y => isRatio ? Math.exp(y) : y * 100);
+      const isRatio = pwIsRatio(r.measure), pwX = x => pwPlotX(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
+      const effects = r.yi.map(y => pwX(y));
       
-      const dataMin = Math.min(...effects) * 0.3;
-      const dataMax = Math.max(...effects) * 3;
+      const [dataMin, dataMax] = pwP(effects, 0.3, 3);
       
       const sliderToValue = (sliderVal) => {
         const t = sliderVal / 100;
@@ -15640,13 +15731,11 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         const sortedStudies = sortedIndices.map(i => studies[i]);
         
         // Determine scale and transformations
-        const isRatio = r.measure !== 'RD';
+        const isRatio = pwIsRatio(r.measure), pwX = x => pwPlotX(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
         const useLog = fs.xAxisScale === 'log' || (fs.xAxisScale === 'auto' && isRatio);
         
         // Transform functions based on scale
-        const transform = useLog && isRatio 
-          ? (x) => Math.exp(x)  // exp for log OR/RR
-          : (x) => r.measure === 'RD' ? x * 100 : x;  // RD as percentage
+        const transform = pwX;
         
         const y_positions = sortedStudies.map((_, i) => k - i);
         const effects = sortedStudies.map(s => transform(s.yi));
@@ -15816,7 +15905,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         
         // X-axis label
         const xAxisLabel = fs.xAxisLabel === 'auto' 
-          ? (r.measure === 'RD' ? 'Risk Difference (%)' : r.measure)
+          ? pwAxis(r.measure)
           : fs.xAxisLabel;
         
         // Calculate x-axis range
@@ -15826,8 +15915,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           const autoMin = Math.min(...allEffects);
           const autoMax = Math.max(...allEffects);
           
-          const xMin = fs.xAxisMin !== null ? fs.xAxisMin : autoMin * 0.9;
-          const xMax = fs.xAxisMax !== null ? fs.xAxisMax : autoMax * 1.1;
+          const xMin = fs.xAxisMin !== null ? fs.xAxisMin : pwP(allEffects, 0.9, 1.1)[0];
+          const xMax = fs.xAxisMax !== null ? fs.xAxisMax : pwP(allEffects, 0.9, 1.1)[1];
           
           if (useLog && isRatio) {
             xAxisRange = [Math.log10(Math.max(0.01, xMin)), Math.log10(xMax)];
@@ -15961,6 +16050,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
      */
     function renderDDMAPanel(r) {
       const panel = document.getElementById('panel-ddma');
+      if (!pwIsRatio(r.measure)) { panel.innerHTML = pwDdmaText(r); return; }
       const d = r.ddma;
       const dec = r.decision;
       
@@ -16002,7 +16092,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 <div class="prob-bar__track">
                   <div class="prob-bar__fill" style="width: ${d.predictive.P_mcid * 100}%;"></div>
                 </div>
-                <div class="prob-bar__desc">Effect exceeds ${d.mcid !== undefined ? ((1 - Math.exp(-d.mcid)) * 100).toFixed(0) : 'N/A'}% threshold</div>
+                <div class="prob-bar__desc">Effect exceeds ${pwIsRatio(r.measure) ? (d.mcid !== undefined ? ((1 - Math.exp(-d.mcid)) * 100).toFixed(0) : 'N/A') + "%" : pooledScale(r.measure, d.mcid)} threshold</div>
               </div>
               
               <div class="prob-bar prob-bar--success">
@@ -16013,7 +16103,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 <div class="prob-bar__track">
                   <div class="prob-bar__fill" style="width: ${d.predictive.P_large_benefit * 100}%;"></div>
                 </div>
-                <div class="prob-bar__desc">Effect > 22% reduction</div>
+                <div class="prob-bar__desc">${pwIsRatio(r.measure) ? "Effect > 22% reduction" : "Benefit of more than " + pooledScale(r.measure, .25)}</div>
               </div>
               
               <!-- Confidence vs Predictive -->
@@ -16062,16 +16152,16 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
               <div class="card__body">
                 <div class="stat-grid">
                   <div class="stat-card">
-                    <div class="stat-card__value">${r.laev.standard_EV_exp !== undefined ? r.laev.standard_EV_exp.toFixed(3) : 'N/A'}</div>
+                    <div class="stat-card__value">${r.laev.standard_EV_exp !== undefined ? pooledScale(r.measure, r.laev.standard_EV) : 'N/A'}</div>
                     <div class="stat-card__label">Standard EV</div>
                   </div>
                   <div class="stat-card">
-                    <div class="stat-card__value">${r.laev.LaEV_exp !== undefined ? r.laev.LaEV_exp.toFixed(3) : 'N/A'}</div>
+                    <div class="stat-card__value">${r.laev.LaEV_exp !== undefined ? pooledScale(r.measure, r.laev.LaEV) : 'N/A'}</div>
                     <div class="stat-card__label">LaEV (λ=${r.laev.lambda || 'N/A'})</div>
                   </div>
                 </div>
                 <p class="text-sm text-secondary" style="margin-top: var(--space-3);">
-                  Risk adjustment: ${r.laev.risk_adjustment_pct !== undefined ? `${r.laev.risk_adjustment_pct > 0 ? '+' : ''}${r.laev.risk_adjustment_pct.toFixed(1)}%` : 'N/A'}
+                  Risk adjustment: ${pooledChange(r.measure, r.laev.standard_EV, r.laev.LaEV)}
                 </p>
               </div>
             </div>
@@ -16096,10 +16186,10 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 </tr>
               </thead>
               <tbody>
-                ${r.mcid_sens.results.map(m => `
+                ${r.mcid_sens.results.map(x => pwIsRatio(r.measure) ? x : { ...x, mcid_pct: null }).map(m => `
                   <tr>
                     <td class="font-mono">${m.mcid !== undefined ? m.mcid.toFixed(2) : 'N/A'}</td>
-                    <td>${m.mcid_pct || 'N/A'}%</td>
+                    <td>${m.mcid_pct ? m.mcid_pct + "%" : "Ratio measures only"}</td>
                     <td>
                       <div style="display: flex; align-items: center; gap: var(--space-2);">
                         <div style="flex: 1; max-width: 120px; height: 8px; background: var(--surface-overlay); border-radius: var(--radius-full); overflow: hidden;">
@@ -16272,7 +16362,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                   <td class="font-sans">Standard (HTS)</td>
                   <td>${formatEffect(r.pi.standard.lower, r.measure)}</td>
                   <td>${formatEffect(r.pi.standard.upper, r.measure)}</td>
-                  <td>${r.measure === 'RD' || r.measure === 'MD' || r.measure === 'SMD' ? (r.pi.standard.upper - r.pi.standard.lower).toFixed(3) : (Math.exp(r.pi.standard.upper) - Math.exp(r.pi.standard.lower)).toFixed(3)}</td>
+                  <td>${(pwBack(r.measure, r.pi.standard.upper) - pwBack(r.measure, r.pi.standard.lower)).toFixed(3)}</td>
                   <td class="text-secondary">df = k-2</td>
                 </tr>
                 ${r.pi.noma ? `
@@ -16280,7 +16370,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                   <td class="font-sans">Noma 2023</td>
                   <td>${formatEffect(r.pi.noma.lower, r.measure)}</td>
                   <td>${formatEffect(r.pi.noma.upper, r.measure)}</td>
-                  <td>${r.measure === 'RD' || r.measure === 'MD' || r.measure === 'SMD' ? (r.pi.noma.upper - r.pi.noma.lower).toFixed(3) : (Math.exp(r.pi.noma.upper) - Math.exp(r.pi.noma.lower)).toFixed(3)}</td>
+                  <td>${(pwBack(r.measure, r.pi.noma.upper) - pwBack(r.measure, r.pi.noma.lower)).toFixed(3)}</td>
                   <td class="text-secondary">Accounts for τ² uncertainty</td>
                 </tr>
                 ` : ''}
@@ -16288,7 +16378,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                   <td class="font-sans">Conformal</td>
                   <td>${r.pi.conformal && r.pi.conformal.valid ? formatEffect(r.pi.conformal.lower, r.measure) : 'N/A'}</td>
                   <td>${r.pi.conformal && r.pi.conformal.valid ? formatEffect(r.pi.conformal.upper, r.measure) : 'N/A'}</td>
-                  <td>${r.pi.conformal && r.pi.conformal.valid ? (r.measure === 'RD' || r.measure === 'MD' || r.measure === 'SMD' ? (r.pi.conformal.upper - r.pi.conformal.lower).toFixed(3) : (Math.exp(r.pi.conformal.upper) - Math.exp(r.pi.conformal.lower)).toFixed(3)) : '—'}</td>
+                  <td>${r.pi.conformal && r.pi.conformal.valid ? ((pwBack(r.measure, r.pi.conformal.upper) - pwBack(r.measure, r.pi.conformal.lower)).toFixed(3)) : '—'}</td>
                   <td class="text-secondary">${r.pi.conformal && r.pi.conformal.valid ? 'Distribution-free' : 'Requires k≥10'}</td>
                 </tr>
               </tbody>
@@ -16437,12 +16527,12 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         }
         
         const fs = AppState.funnelSettings || {};
-        const isRatio = r.measure !== 'RD';
+        const isRatio = pwIsRatio(r.measure), pwX = x => pwPlotX(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
         
         // Transform effect sizes for display
-        const effects = r.yi.map(y => isRatio ? Math.exp(y) : y * 100);
+        const effects = r.yi.map(y => pwX(y));
         const ses = r.sei;
-        const pooled = isRatio ? Math.exp(r.pooled.theta) : r.pooled.theta * 100;
+        const pooled = pwX(r.pooled.theta);
         const pooled_log = r.pooled.theta;  // Keep log scale for calculations
         
         // Get axis limits
@@ -16450,17 +16540,18 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         const seMin = 0;
         
         // Calculate effect range
+        const funnelRange = pwP(isRatio ? effects : [...effects, pwX(pooled_log - 1.96 * seMax), pwX(pooled_log + 1.96 * seMax)], 0.7, 1.4);
         let effectMin, effectMax;
         if (fs.xAxisMin !== null && fs.xAxisMin !== undefined) {
           effectMin = fs.xAxisMin;
         } else {
-          effectMin = Math.min(...effects) * 0.7;
+          effectMin = funnelRange[0];
           if (isRatio) effectMin = Math.max(0.1, effectMin);
         }
         if (fs.xAxisMax !== null && fs.xAxisMax !== undefined) {
           effectMax = fs.xAxisMax;
         } else {
-          effectMax = Math.max(...effects) * 1.4;
+          effectMax = funnelRange[1];
         }
         
         // Get theme-aware colors
@@ -16488,13 +16579,13 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
             // Left boundary (pooled - z*SE)
             const leftX = seValues.map(se => {
               const logEffect = pooled_log - z * se;
-              return isRatio ? Math.exp(logEffect) : logEffect * 100;
+              return pwX(logEffect);
             });
             
             // Right boundary (pooled + z*SE)
             const rightX = seValues.map(se => {
               const logEffect = pooled_log + z * se;
-              return isRatio ? Math.exp(logEffect) : logEffect * 100;
+              return pwX(logEffect);
             });
             
             // Create filled region
@@ -16550,9 +16641,9 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         }
         
         // === NULL EFFECT LINE (for ratio measures) ===
-        if (isRatio) {
+        if (pwNull(r.measure) !== null) {
           traces.push({
-            x: [1, 1],
+            x: [pwNull(r.measure), pwNull(r.measure)],
             y: [seMin, seMax],
             mode: 'lines',
             type: 'scatter',
@@ -16574,7 +16665,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           const eggerX = ses.map((se, i) => {
             const stdEffect = eggerIntercept + eggerSlope * (1/se);
             const effect = stdEffect * se;  // Unstandardize
-            return isRatio ? Math.exp(effect) : effect * 100;
+            return pwX(effect);
           });
           
           traces.push({
@@ -16593,8 +16684,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         // Identify outliers (outside 95% CI bands)
         const outliers = effects.map((e, i) => {
           const z95 = 1.96;
-          const lowerBound = isRatio ? Math.exp(pooled_log - z95 * ses[i]) : (pooled_log - z95 * ses[i]) * 100;
-          const upperBound = isRatio ? Math.exp(pooled_log + z95 * ses[i]) : (pooled_log + z95 * ses[i]) * 100;
+          const lowerBound = pwX(pooled_log - z95 * ses[i]);
+          const upperBound = pwX(pooled_log + z95 * ses[i]);
           return e < lowerBound || e > upperBound;
         });
         
@@ -16640,7 +16731,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         if (fs.showTrimFill && r.trimfill && r.trimfill.k0_imputed > 0 && r.trimfill.imputed_studies) {
           const imputed = r.trimfill.imputed_studies;
           traces.push({
-            x: imputed.map(s => isRatio ? Math.exp(s.yi) : s.yi * 100),
+            x: imputed.map(s => pwX(s.yi)),
             y: imputed.map(s => s.sei),
             mode: 'markers',
             type: 'scatter',
@@ -16658,7 +16749,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         
         const layout = {
           xaxis: {
-            title: fs.xAxisLabel === 'auto' ? (r.measure === 'RD' ? 'Risk Difference (%)' : r.measure) : fs.xAxisLabel,
+            title: fs.xAxisLabel === 'auto' ? pwAxis(r.measure) : fs.xAxisLabel,
             type: isRatio ? 'log' : 'linear',
             range: isRatio ? [Math.log10(effectMin), Math.log10(effectMax)] : [effectMin, effectMax],
             zeroline: false,
@@ -16838,15 +16929,15 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 <div class="stat-card__label">Side</div>
               </div>
               <div class="stat-card">
-                <div class="stat-card__value">${r.trimfill.original && r.trimfill.original.effect_exp !== undefined ? r.trimfill.original.effect_exp.toFixed(3) : 'N/A'}</div>
+                <div class="stat-card__value">${r.trimfill.original && r.trimfill.original.effect_exp !== undefined ? pooledScale(r.measure, r.trimfill.original.effect) : 'N/A'}</div>
                 <div class="stat-card__label">Original Effect</div>
               </div>
               <div class="stat-card">
-                <div class="stat-card__value stat-card__value--accent">${r.trimfill.adjusted && r.trimfill.adjusted.effect_exp !== undefined ? r.trimfill.adjusted.effect_exp.toFixed(3) : 'N/A'}</div>
+                <div class="stat-card__value stat-card__value--accent">${r.trimfill.adjusted && r.trimfill.adjusted.effect_exp !== undefined ? pooledScale(r.measure, r.trimfill.adjusted.effect) : 'N/A'}</div>
                 <div class="stat-card__label">Adjusted Effect</div>
               </div>
               <div class="stat-card">
-                <div class="stat-card__value ${r.trimfill.change_pct !== undefined && Math.abs(r.trimfill.change_pct) > 10 ? 'text-warning' : ''}">${r.trimfill.change_pct !== undefined ? `${r.trimfill.change_pct > 0 ? '+' : ''}${r.trimfill.change_pct.toFixed(1)}%` : 'N/A'}</div>
+                <div class="stat-card__value ${pwIsRatio(r.measure) && r.trimfill.change_pct !== undefined && Math.abs(r.trimfill.change_pct) > 10 ? 'text-warning' : ''}">${pooledChange(r.measure, r.trimfill.original && r.trimfill.original.effect, r.trimfill.adjusted && r.trimfill.adjusted.effect)}</div>
                 <div class="stat-card__label">Change</div>
               </div>
             </div>
@@ -16857,7 +16948,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 <div class="alert__content">
                   <div class="alert__text">
                     ${r.trimfill.k0_imputed} missing studies imputed on the ${r.trimfill.side || 'unknown'} side, 
-                    adjusting the effect by ${r.trimfill.change_pct !== undefined ? Math.abs(r.trimfill.change_pct).toFixed(1) : 'N/A'}%.
+                    adjusting the effect by ${pooledChange(r.measure, r.trimfill.original && r.trimfill.original.effect, r.trimfill.adjusted && r.trimfill.adjusted.effect).replace(/^[+-]/, '')}.
                     This suggests potential publication bias.
                   </div>
                 </div>
@@ -16987,7 +17078,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                     <td>${formatEffect(l.effect, r.measure)}</td>
                     <td>${formatEffect(l.ci_lower, r.measure)} – ${formatEffect(l.ci_upper, r.measure)}</td>
                     <td>${l.I2 !== undefined ? l.I2.toFixed(1) : 'N/A'}%</td>
-                    <td class="${l.effect_change !== undefined && Math.abs(l.effect_change) > 0.05 ? 'text-warning' : ''}">${l.effect_change !== undefined ? `${l.effect_change > 0 ? '+' : ''}${(l.effect_change * 100).toFixed(2)}%` : 'N/A'}</td>
+                    <td class="${l.effect_change !== undefined && Math.abs(l.effect_change) > 0.05 ? 'text-warning' : ''}">${pooledChange(r.measure, l.effect - l.effect_change, l.effect)}</td>
                     <td>${l.I2_change !== undefined ? `${l.I2_change > 0 ? '+' : ''}${l.I2_change.toFixed(1)}pp` : 'N/A'}</td>
                   </tr>
                 `).join('')}
@@ -17131,7 +17222,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                   </div>
                 </div>
                 <div class="text-xs text-secondary" style="margin-top: var(--space-2);">
-                  Change: ${r.selectionModelStep.changePct !== undefined ? r.selectionModelStep.changePct.toFixed(1) : 'N/A'}%
+                  Change: ${pwIsRatio(r.measure) ? (r.selectionModelStep.changePct !== undefined ? r.selectionModelStep.changePct.toFixed(1) : 'N/A') + "%" : pooledChange(r.measure, (r.selectionModelStep.unadjusted || {}).theta, (r.selectionModelStep.adjusted || {}).theta)}
                 </div>
               </div>
               ` : ''}
@@ -17403,12 +17494,12 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         
         const colors = getThemeColors();
         const cum = r.cumulative.cumulative;
-        const isRatio = r.measure !== 'RD' && r.measure !== 'MD' && r.measure !== 'SMD';
+        const isRatio = pwIsRatio(r.measure), pwX = x => pwBack(r.measure, x), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
         
         // Transform for ratio measures
-        const effects = cum.map(c => isRatio ? Math.exp(c.theta) : c.theta);
-        const ciLower = cum.map(c => isRatio ? Math.exp(c.ci_lower) : c.ci_lower);
-        const ciUpper = cum.map(c => isRatio ? Math.exp(c.ci_upper) : c.ci_upper);
+        const effects = cum.map(c => pwX(c.theta));
+        const ciLower = cum.map(c => pwX(c.ci_lower));
+        const ciUpper = cum.map(c => pwX(c.ci_upper));
         const nullLine = isRatio ? 1 : 0;
         
         const xLabels = cum.map(c => `${c.k}: ${c.study}`);
@@ -17670,7 +17761,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                       <td class="${n.type === 'NNT' ? 'text-success' : 'text-danger'}">${n.NNT === Infinity ? '∞' : n.NNT || 'N/A'}</td>
                       <td>${n.type || 'N/A'}</td>
                     </tr>
-                  `).join('')}
+                  `).join('') || `<tr><td colspan="5">NNT by baseline risk needs OR, RR or HR. It is not calculated for ${r.measure}.</td></tr>`}
                 </tbody>
               </table>
             </div>
@@ -18049,7 +18140,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         return;
       }
       
-      const cd = r.crossDisc;
+      const cd = pwCrossDisc(r.crossDisc, r.measure);
       
       panel.innerHTML = `
         <!-- Introduction -->
@@ -18142,7 +18233,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
                 <div class="text-xs text-secondary">(1.0 = no inflation needed)</div>
               </div>
               <div class="stat-card">
-                <div class="stat-card__value">${cd.pdgScaleFactor.theta_exp !== undefined ? cd.pdgScaleFactor.theta_exp.toFixed(3) : 'N/A'}</div>
+                <div class="stat-card__value">${cd.pdgScaleFactor.theta_exp !== undefined ? pooledScale(r.measure, cd.pdgScaleFactor.theta) : 'N/A'}</div>
                 <div class="stat-card__label">Effect (${r.measure})</div>
               </div>
               <div class="stat-card">
@@ -18158,11 +18249,11 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
             <div class="grid" style="grid-template-columns: 1fr 1fr; gap: var(--space-4);">
               <div style="padding: var(--space-3); background: var(--surface-overlay); border-radius: var(--radius-md);">
                 <p class="text-sm font-semibold" style="margin-bottom: var(--space-2);">Original 95% CI</p>
-                <p class="font-mono">${cd.pdgScaleFactor.ci_original ? `${cd.pdgScaleFactor.ci_original.lower_exp.toFixed(3)} – ${cd.pdgScaleFactor.ci_original.upper_exp.toFixed(3)}` : 'N/A'}</p>
+                <p class="font-mono">${cd.pdgScaleFactor.ci_original ? `${pooledScale(r.measure, cd.pdgScaleFactor.ci_original.lower)} – ${pooledScale(r.measure, cd.pdgScaleFactor.ci_original.upper)}` : 'N/A'}</p>
               </div>
               <div style="padding: var(--space-3); background: var(--surface-highlight); border-radius: var(--radius-md);">
                 <p class="text-sm font-semibold" style="margin-bottom: var(--space-2);">PDG-Scaled 95% CI</p>
-                <p class="font-mono">${cd.pdgScaleFactor.ci_scaled ? `${cd.pdgScaleFactor.ci_scaled.lower_exp.toFixed(3)} – ${cd.pdgScaleFactor.ci_scaled.upper_exp.toFixed(3)}` : 'N/A'}</p>
+                <p class="font-mono">${cd.pdgScaleFactor.ci_scaled ? `${pooledScale(r.measure, cd.pdgScaleFactor.ci_scaled.lower)} – ${pooledScale(r.measure, cd.pdgScaleFactor.ci_scaled.upper)}` : 'N/A'}</p>
               </div>
             </div>
             
@@ -18188,11 +18279,11 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
             </p>
             <div class="stat-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: var(--space-4);">
               <div class="stat-card">
-                <div class="stat-card__value">${cd.winnersCurse.observed && cd.winnersCurse.observed.theta_exp !== undefined ? cd.winnersCurse.observed.theta_exp.toFixed(3) : 'N/A'}</div>
+                <div class="stat-card__value">${cd.winnersCurse.observed && cd.winnersCurse.observed.theta_exp !== undefined ? pooledScale(r.measure, cd.winnersCurse.observed.theta) : 'N/A'}</div>
                 <div class="stat-card__label">Observed Effect</div>
               </div>
               <div class="stat-card">
-                <div class="stat-card__value stat-card__value--accent">${cd.winnersCurse.consensus_estimate && cd.winnersCurse.consensus_estimate.theta_exp !== undefined ? cd.winnersCurse.consensus_estimate.theta_exp.toFixed(3) : 'N/A'}</div>
+                <div class="stat-card__value stat-card__value--accent">${cd.winnersCurse.consensus_estimate && cd.winnersCurse.consensus_estimate.theta_exp !== undefined ? pooledScale(r.measure, cd.winnersCurse.consensus_estimate.theta) : 'N/A'}</div>
                 <div class="stat-card__label">Corrected (Consensus)</div>
               </div>
               <div class="stat-card">
@@ -18212,17 +18303,17 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
               <tbody>
                 <tr>
                   <td class="font-sans">Bootstrap Bias</td>
-                  <td>${cd.winnersCurse.bootstrap_correction && cd.winnersCurse.bootstrap_correction.theta_corrected_exp !== undefined ? cd.winnersCurse.bootstrap_correction.theta_corrected_exp.toFixed(3) : 'N/A'}</td>
-                  <td>${cd.winnersCurse.bootstrap_correction && cd.winnersCurse.bootstrap_correction.inflation_pct !== undefined ? cd.winnersCurse.bootstrap_correction.inflation_pct.toFixed(1) : 'N/A'}%</td>
+                  <td>${cd.winnersCurse.bootstrap_correction && cd.winnersCurse.bootstrap_correction.theta_corrected_exp !== undefined ? pooledScale(r.measure, cd.winnersCurse.bootstrap_correction.theta_corrected) : 'N/A'}</td>
+                  <td>${cd.winnersCurse.bootstrap_correction && cd.winnersCurse.bootstrap_correction.inflation_pct !== undefined ? cd.winnersCurse.bootstrap_correction.inflation_pct.toFixed(1) + "%" : 'N/A'}</td>
                 </tr>
                 <tr>
                   <td class="font-sans">Conditional Likelihood</td>
-                  <td>${cd.winnersCurse.conditional_correction && cd.winnersCurse.conditional_correction.theta_corrected_exp !== undefined ? cd.winnersCurse.conditional_correction.theta_corrected_exp.toFixed(3) : 'N/A'}</td>
-                  <td>${cd.winnersCurse.conditional_correction && cd.winnersCurse.conditional_correction.inflation_pct !== undefined ? cd.winnersCurse.conditional_correction.inflation_pct.toFixed(1) : 'N/A'}%</td>
+                  <td>${cd.winnersCurse.conditional_correction && cd.winnersCurse.conditional_correction.theta_corrected_exp !== undefined ? pooledScale(r.measure, cd.winnersCurse.conditional_correction.theta_corrected) : 'N/A'}</td>
+                  <td>${cd.winnersCurse.conditional_correction && cd.winnersCurse.conditional_correction.inflation_pct !== undefined ? cd.winnersCurse.conditional_correction.inflation_pct.toFixed(1) + "%" : 'N/A'}</td>
                 </tr>
                 <tr>
                   <td class="font-sans">Empirical Bayes</td>
-                  <td>${cd.winnersCurse.empirical_bayes && cd.winnersCurse.empirical_bayes.theta_corrected_exp !== undefined ? cd.winnersCurse.empirical_bayes.theta_corrected_exp.toFixed(3) : 'N/A'}</td>
+                  <td>${cd.winnersCurse.empirical_bayes && cd.winnersCurse.empirical_bayes.theta_corrected_exp !== undefined ? pooledScale(r.measure, cd.winnersCurse.empirical_bayes.theta_corrected) : 'N/A'}</td>
                   <td>—</td>
                 </tr>
               </tbody>
@@ -18283,13 +18374,13 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
               <tbody>
                 <tr>
                   <td class="font-sans">Effect</td>
-                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p5 ? cd.responseDistribution.percentiles.p5.effect.toFixed(3) : 'N/A'}</td>
-                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p10 ? cd.responseDistribution.percentiles.p10.effect.toFixed(3) : 'N/A'}</td>
-                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p25 ? cd.responseDistribution.percentiles.p25.effect.toFixed(3) : 'N/A'}</td>
-                  <td class="font-semibold">${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p50 ? cd.responseDistribution.percentiles.p50.effect.toFixed(3) : 'N/A'}</td>
-                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p75 ? cd.responseDistribution.percentiles.p75.effect.toFixed(3) : 'N/A'}</td>
-                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p90 ? cd.responseDistribution.percentiles.p90.effect.toFixed(3) : 'N/A'}</td>
-                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p95 ? cd.responseDistribution.percentiles.p95.effect.toFixed(3) : 'N/A'}</td>
+                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p5 ? pooledScale(r.measure, cd.responseDistribution.percentiles.p5.theta) : 'N/A'}</td>
+                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p10 ? pooledScale(r.measure, cd.responseDistribution.percentiles.p10.theta) : 'N/A'}</td>
+                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p25 ? pooledScale(r.measure, cd.responseDistribution.percentiles.p25.theta) : 'N/A'}</td>
+                  <td class="font-semibold">${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p50 ? pooledScale(r.measure, cd.responseDistribution.percentiles.p50.theta) : 'N/A'}</td>
+                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p75 ? pooledScale(r.measure, cd.responseDistribution.percentiles.p75.theta) : 'N/A'}</td>
+                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p90 ? pooledScale(r.measure, cd.responseDistribution.percentiles.p90.theta) : 'N/A'}</td>
+                  <td>${cd.responseDistribution.percentiles && cd.responseDistribution.percentiles.p95 ? pooledScale(r.measure, cd.responseDistribution.percentiles.p95.theta) : 'N/A'}</td>
                 </tr>
               </tbody>
             </table>
@@ -18492,7 +18583,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
               <p class="text-xs text-secondary" style="margin-bottom: var(--space-2);">
                 Includes: main analysis, 6+ forest plot styles, heterogeneity, bias tests, DDMA probabilities, cross-disciplinary methods, NNT, templates for subgroups & meta-regression.
               </p>
-              <pre id="rCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(rCode)}</pre>
+              <pre id="rCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(rCode, r.measure))}</pre>
             </div>
             
             <!-- R Forest Options -->
@@ -18504,7 +18595,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
               <p class="text-xs text-secondary" style="margin-bottom: var(--space-2);">
                 Additional forest plot styles using forestploter, meta, and ggplot2 packages. Publication-quality themed plots.
               </p>
-              <pre id="rForestCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(rForestCode)}</pre>
+              <pre id="rForestCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(rForestCode, r.measure))}</pre>
             </div>
             
             <!-- Python Code -->
@@ -18513,7 +18604,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
                 <h3 class="text-base font-semibold">Python</h3>
                 <button class="btn btn--ghost btn--sm" onclick="copyCode('python')">📋 Copy</button>
               </div>
-              <pre id="pythonCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pyCode)}</pre>
+              <pre id="pythonCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(pyCode, r.measure))}</pre>
             </div>
             
             <!-- Stata Code -->
@@ -18522,7 +18613,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
                 <h3 class="text-base font-semibold">Stata</h3>
                 <button class="btn btn--ghost btn--sm" onclick="copyCode('stata')">📋 Copy</button>
               </div>
-              <pre id="stataCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(stataCode)}</pre>
+              <pre id="stataCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(stataCode, r.measure))}</pre>
             </div>
           </div>
         </div>
@@ -18856,7 +18947,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       // === STANDARD (~200 words) ===
       text += '<p>We performed a pairwise meta-analysis following established methodological guidelines. ';
       text += 'Effect sizes were expressed as ' + measureName;
-      if (measure !== 'RD' && measure !== 'MD') {
+      if (pwIsRatio(measure)) {
         text += ' on the natural logarithm scale for analysis, then back-transformed for presentation';
       }
       text += '. ';
@@ -18903,7 +18994,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       text += 'We calculated posterior probabilities of clinically meaningful effects using both the confidence distribution (for the population-average effect) ';
       text += 'and predictive distribution (for effects expected in future clinical settings). ';
       var mcidPct = AppState.settings.mcid ? Math.round((1 - Math.exp(-AppState.settings.mcid)) * 100) : 15;
-      text += 'The minimum clinically important difference (MCID) threshold was set at a ' + mcidPct + '% relative change. ';
+      text += 'The minimum clinically important difference (MCID) threshold was set at ' + (pwIsRatio(measure) ? 'a ' + mcidPct + '% relative change' : pooledScale(measure, AppState.settings.mcid || 0.15) + ' (' + measure + ')') + '. ';
       text += 'This approach provides clinicians with more actionable information than dichotomous p-value interpretation.</p>';
       
       text += '<p>We also applied several cross-disciplinary methodological approaches to enhance robustness: ';
@@ -18927,7 +19018,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       var length = (settings && settings.length) || 'standard';
       var sections = (settings && settings.sections) || { results: true, heterogeneity: true, bias: true, sensitivity: true, ddma: true };
       var measure = r.measure || 'OR';
-      var isRatio = (measure !== 'RD' && measure !== 'MD');
+      var isRatio = pwIsRatio(measure), pwX = x => pwBack(measure, x), pwP = (xs, lo, hi) => pwPad(measure, xs, lo, hi);
       
       // Safe number formatting
       function fmt(val, dec) {
@@ -18935,15 +19026,15 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         return Number(val).toFixed(dec === undefined ? 2 : dec);
       }
       
-      var effect = isRatio ? Math.exp(r.pooled.theta) : r.pooled.theta;
-      var ci_lower = isRatio ? Math.exp(r.pooled.ci_lower) : r.pooled.ci_lower;
-      var ci_upper = isRatio ? Math.exp(r.pooled.ci_upper) : r.pooled.ci_upper;
+      var effect = pwX(r.pooled.theta);
+      var ci_lower = pwX(r.pooled.ci_lower);
+      var ci_upper = pwX(r.pooled.ci_upper);
       
       // Prediction intervals
       var pi_lower = null, pi_upper = null;
       if (r.pi && r.pi.standard) {
-        pi_lower = isRatio ? Math.exp(r.pi.standard.lower) : r.pi.standard.lower;
-        pi_upper = isRatio ? Math.exp(r.pi.standard.upper) : r.pi.standard.upper;
+        pi_lower = pwX(r.pi.standard.lower);
+        pi_upper = pwX(r.pi.standard.upper);
       }
       
       var measureNamesShort = { 'OR': 'OR', 'RR': 'RR', 'HR': 'HR', 'RD': 'RD', 'SMD': 'SMD', 'MD': 'MD' };
@@ -19040,7 +19131,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         // Relative risk reduction
         if (isRatio && effect !== 1) {
           var rrr = Math.abs((1 - effect) * 100);
-          text += 'This corresponds to a <strong>' + fmt(rrr, 0) + '% relative ' + (effect < 1 ? 'reduction' : 'increase') + '</strong> in risk. ';
+          text += 'This corresponds to a <strong>' + fmt(rrr, 0) + '% relative ' + (effect < 1 ? 'reduction' : 'increase') + '</strong> in ' + ({ OR: "the odds", HR: "the hazard" }[measure] || "risk") + ". ";
         }
         text += '</p>';
         
@@ -19051,7 +19142,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
           if (piCrossesNull) {
             text += ', crossing the null value, indicating that effects in future similar settings may vary from beneficial to harmful';
           } else {
-            text += ', suggesting consistent ' + (isRatio ? (pi_upper < 1 ? 'benefit' : 'harm') : (pi_upper < 0 ? 'benefit' : 'harm')) + ' across settings';
+            text += (pwNull(measure) === null ? '' : ', suggesting consistent ' + ((pi_upper <= pwNull(measure)) === (r.direction !== 'higher') ? 'benefit' : 'harm') + ' across settings');
           }
           text += '.</p>';
         }
@@ -19109,7 +19200,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         text += '(intercept = ' + eggerInt + ', SE = ' + eggerSE + ', p=' + eggerP + '), ';
         text += (eggerSig ? 'suggesting possible publication bias or small-study effects' : 'providing no strong evidence of publication bias') + '. ';
         
-        if (length !== 'brief' && r.peters) {
+        if (length !== 'brief' && r.peters && isFinite(r.peters.p_value)) {
           var petersP = (r.peters.p_value !== undefined) ? (r.peters.p_value < 0.001 ? '<0.001' : fmt(r.peters.p_value, 4)) : 'N/A';
           text += 'Peters test (less affected by heterogeneity): p=' + petersP + '. ';
         }
@@ -19125,10 +19216,10 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
         if (r.trimfill) {
           text += '<p>Trim-and-fill analysis imputed ' + (r.trimfill.k0_imputed || 0) + ' potentially missing studies';
           if (r.trimfill.k0_imputed > 0 && r.trimfill.adjusted) {
-            var adjEffect = isRatio ? Math.exp(r.trimfill.adjusted.theta) : r.trimfill.adjusted.theta;
-            var adjLower = isRatio ? Math.exp(r.trimfill.adjusted.ci_lower) : r.trimfill.adjusted.ci_lower;
-            var adjUpper = isRatio ? Math.exp(r.trimfill.adjusted.ci_upper) : r.trimfill.adjusted.ci_upper;
-            text += ', yielding an adjusted estimate of ' + measureShort + ' = ' + fmt(adjEffect) + ' (95% CI: ' + fmt(adjLower) + ' to ' + fmt(adjUpper) + ')';
+            var adjEffect = pwX(r.trimfill.adjusted.effect);
+            var adjLower = pwX(r.trimfill.adjusted.ci_lower);
+            var adjUpper = pwX(r.trimfill.adjusted.ci_upper);
+            text += ', yielding an adjusted estimate of ' + measureShort + ' = ' + fmt(adjEffect);
           }
           text += '.</p>';
         }
@@ -19160,7 +19251,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       if (sections.ddma !== false && (length === 'detailed' || length === 'extended') && r.ddma) {
         text += '<h3>Decision-Driven Analysis</h3>';
         text += '<p>Using the confidence distribution, the probability of any beneficial effect (' + measureShort + ' ';
-        text += (isRatio ? '<1' : '<0') + ') was ';
+        text += (("higher" === r.direction ? ">" : "<") + (isRatio ? 1 : 0)) + ') was ';
         var pBenefit = r.ddma.P_benefit_conf !== undefined ? fmt(r.ddma.P_benefit_conf * 100, 1) : 'N/A';
         text += pBenefit + '%. ';
         
@@ -19255,7 +19346,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
       const riskOfBias = 'Not assessed';  // Would need RoB data
       const inconsistency = r.het.I2 > 75 ? 'Serious (-1)' : r.het.I2 > 50 ? 'Moderate' : 'Not serious';
       const indirectness = 'Not assessed';  // Would need PICO data
-      const imprecision = r.pooled.ci_upper / r.pooled.ci_lower > 2 ? 'Serious (-1)' : 'Not serious';
+      const imprecision = !pwIsRatio(r.measure) ? 'Not assessed' : Math.exp(r.pooled.ci_upper - r.pooled.ci_lower) > 2 ? 'Serious (-1)' : 'Not serious';
       const publicationBias = r.egger.p_value < 0.10 ? 'Suspected (-1)' : 'Undetected';
       
       return `
@@ -19283,7 +19374,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
                   <tr>
                     <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">Inconsistency</td>
                     <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">${inconsistency}</td>
-                    <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">I² = ${r.het && r.het.I2 !== undefined ? r.het.I2.toFixed(0) : 'N/A'}%, PI crosses null: ${r.pi && r.pi.standard ? ((r.pi.standard.lower < 0 && r.pi.standard.upper > 0) || (Math.exp(r.pi.standard.lower) < 1 && Math.exp(r.pi.standard.upper) > 1) ? 'Yes' : 'No') : 'N/A'}</td>
+                    <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">I² = ${r.het && r.het.I2 !== undefined ? r.het.I2.toFixed(0) : 'N/A'}%, PI crosses null: ${r.pi && r.pi.standard ? (pwNull(r.measure) !== null && r.pi.standard.lower < 0 && r.pi.standard.upper > 0 ? 'Yes' : 'No') : 'N/A'}</td>
                   </tr>
                   <tr>
                     <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">Indirectness</td>
@@ -19293,7 +19384,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
                   <tr>
                     <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">Imprecision</td>
                     <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">${imprecision}</td>
-                    <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">CI width ratio: ${r.pooled && r.pooled.ci_upper !== undefined && r.pooled.ci_lower !== undefined ? (Math.exp(r.pooled.ci_upper) / Math.exp(r.pooled.ci_lower)).toFixed(2) : 'N/A'}</td>
+                    <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">CI width${pwIsRatio(r.measure) ? " ratio" : ""}: ${r.pooled && r.pooled.ci_upper !== undefined && r.pooled.ci_lower !== undefined ? pwIsRatio(r.measure) ? Math.exp(r.pooled.ci_upper - r.pooled.ci_lower).toFixed(2) : (r.pooled.ci_upper - r.pooled.ci_lower).toFixed(3) : 'N/A'}</td>
                   </tr>
                   <tr>
                     <td style="padding: var(--space-2); border-bottom: 1px solid var(--border-muted);">Publication bias</td>
@@ -19306,7 +19397,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
               <div style="margin-top: var(--space-4); padding: var(--space-3); background: var(--surface-secondary); border-radius: var(--radius-md);">
                 <strong>Summary of Findings:</strong><br>
                 ${r.k} studies, N = ${r.studies.reduce((sum, s) => sum + (s.n_t || 0) + (s.n_c || 0), 0).toLocaleString()}<br>
-                Effect: ${r.measure} ${r.pooled && r.pooled.theta !== undefined ? Math.exp(r.pooled.theta).toFixed(2) : 'N/A'} (95% CI: ${r.pooled && r.pooled.ci_lower !== undefined ? Math.exp(r.pooled.ci_lower).toFixed(2) : 'N/A'} to ${r.pooled && r.pooled.ci_upper !== undefined ? Math.exp(r.pooled.ci_upper).toFixed(2) : 'N/A'})<br>
+                Effect: ${r.measure} ${r.pooled && r.pooled.theta !== undefined ? pooledScale(r.measure, r.pooled.theta) : 'N/A'} (95% CI: ${r.pooled && r.pooled.ci_lower !== undefined ? pooledScale(r.measure, r.pooled.ci_lower) : 'N/A'} to ${r.pooled && r.pooled.ci_upper !== undefined ? pooledScale(r.measure, r.pooled.ci_upper) : 'N/A'})<br>
                 Certainty: Requires full GRADE assessment
               </div>
             </div>
@@ -19630,7 +19721,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
             ci_upper: r.pooled.ci_upper,
             z: r.pooled.z,
             p_value: r.pooled.p_value,
-            effect_exp: Math.exp(r.pooled.theta)
+            effect_exp: pwIsRatio(r.measure) ? Math.exp(r.pooled.theta) : null
           },
           heterogeneity: {
             tau2: r.het.tau2,
@@ -19642,7 +19733,7 @@ Full report available: STATISTICAL_VALIDATION_REPORT.txt
           },
           ddma: {
             P_benefit: r.ddma.predictive.P_benefit,
-            P_mcid: r.ddma.predictive.P_mcid,
+            P_mcid: !pwIsRatio(r.measure) ? null : r.ddma.predictive.P_mcid,
             P_harm: r.ddma.predictive.P_harm
           },
           decision: r.decision
