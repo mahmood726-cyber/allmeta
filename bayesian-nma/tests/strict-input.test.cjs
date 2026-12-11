@@ -122,3 +122,21 @@ test('a malformed contrast that starts with # is refused; a comment is still ski
     h.run(note+'\n'+EX.join('\n')); assert.equal(h.c.__almLastBNMA().n_contrasts, 8, note);
   }
 });
+// A header row pasted with the data (from a spreadsheet, or netmeta's treat1, treat2, TE, seTE) was dropped on main; the
+// strict parser refused the whole paste because of it. Only a first row whose effect and SE fields are column names is
+// a header: a study row with a bad value there is still refused.
+test('a header row pasted above the contrasts is skipped, as on main', () => {
+  const h=load();
+  for (const head of ['treat1, treat2, TE, seTE','treatmentA, treatmentB, effect, SE','A, B, logOR, SE','t1,t2,yi,sei','Treatment 1, Treatment 2, log OR, Standard error','# exported 2026\n\ntreat1,treat2,TE,seTE']) {
+    h.run(head+'\n'+EX.join('\n'));
+    const r=h.c.__almLastBNMA(); assert.ok(r, head+' -> '+h.el('eff-body').innerHTML);
+    assert.equal(r.n_contrasts, 8, head);
+    assert.equal(h.el('parse-warn').textContent, '', head);
+  }
+});
+test('a row that is not a header is still refused where a header would be skipped', () => {
+  const h=load();
+  for (const bad of ['A, B, NA, NA','A, B, -0.3, se','A, B, TE, 0.1','A, B, missing, missing','treat1, treat2, TE, p'])
+    refused(h, bad+'\n'+EX.join('\n'), ['line 1']);
+  refused(h, EX.join('\n')+'\ntreat1, treat2, TE, seTE', ['line 9']);   // only the first row can be a header
+});
