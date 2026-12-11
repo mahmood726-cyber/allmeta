@@ -101,7 +101,7 @@ function assertMeasure(report, action, measure) {
 }
 
 for (const action of ['report-txt', 'report-md']) {
-  test(`P10-R3 plant: RD ${action} describes Greenland-Robins variance, not OR methods`, async () => {
+  test(`P10-R3 plant: RD ${action} describes Sato-Greenland-Robins variance, not OR methods`, async () => {
     const h = harness();
     h.select('RD');
     const report = await h.download(action);
@@ -109,7 +109,7 @@ for (const action of ['report-txt', 'report-md']) {
     const prose = methods(report.text, action);
     assert.match(prose, /risk difference/i);
     assert.match(prose, /Mantel-Haenszel/i);
-    assert.match(prose, /Greenland[-–]Robins variance/);
+    assert.match(prose, /Sato-Greenland-Robins [(]1989[)] variance/);
     assert.match(prose, /no continuity correction/i);
     assert.doesNotMatch(prose, /log[- ]OR|odds ratio|Peto|Robins[-–]Breslow[-–]Greenland/i);
   });
