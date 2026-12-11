@@ -66,13 +66,31 @@ test.describe('quadas-2', () => {
     expect((await ev({ D4:
       { '4.1': 'Y', '4.2': 'Y', '4.3': 'Y', '4.4': 'N' } })).D4,
       '4.4=N → high').toBe('high');
+    // Every domain: any "No" suggests High by default (as D1 always did);
+    // "Unclear" only when no answer is "No" and not all are "Yes".
     expect((await ev({ D4:
-      { '4.1': 'N', '4.2': 'Y', '4.3': 'N', '4.4': 'Y' } })).D4,
-      'not all Y, 4.2/4.4 not N → unclear').toBe('unclear');
+      { '4.1': 'N', '4.2': 'Y', '4.3': 'Y', '4.4': 'Y' } })).D4,
+      '4.1=N (inappropriate interval) → high').toBe('high');
+    expect((await ev({ D4:
+      { '4.1': 'Y', '4.2': 'Y', '4.3': 'N', '4.4': 'Y' } })).D4,
+      '4.3=N (differential verification) → high').toBe('high');
+    expect((await ev({ D4:
+      { '4.1': 'U', '4.2': 'Y', '4.3': 'Y', '4.4': 'Y' } })).D4,
+      'U without N → unclear').toBe('unclear');
+    expect((await ev({ D2: { '2.1': 'Y', '2.2': 'N' } })).D2,
+      '2.2=N (threshold not pre-specified) → high').toBe('high');
+    expect((await ev({ D3: { '3.1': 'Y', '3.2': 'N' } })).D3,
+      '3.2=N (reference read with index result known) → high').toBe('high');
 
     // Unspecified domains default to unclear (no answers).
     const all = await ev({});
     expect([all.D1, all.D2, all.D3, all.D4])
       .toEqual(['unclear', 'unclear', 'unclear', 'unclear']);
+  });
+  test('page says a "No" suggests High and the reviewer can override it', async ({ page }) => {
+    await page.goto(APP_URL);
+    const t = await page.textContent('body');
+    expect(t).toMatch(/"No" answer[^.]*suggests High/i);
+    expect(t).toMatch(/override/i);
   });
 });
