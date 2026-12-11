@@ -3005,10 +3005,10 @@ Test B 2021,72,8,18,202</pre>
                 <div class="card" style="background: var(--surface-overlay);">
                   <div class="card__header" style="padding: var(--space-3);">
                     <h3 class="card__title" style="font-size: var(--text-base);">🛡️ CR2 Robust Inference</h3>
-                    <p class="card__subtitle">clubSandwich small-sample corrections (Tipton & Pustejovsky)</p>
+                    <p class="card__subtitle">Not available: the CR2 numbers here did not match R (clubSandwich). Use clubSandwich in R.</p>
                   </div>
                   <div class="card__body" style="padding: var(--space-3);">
-                    <button class="btn btn--primary btn--sm" onclick="runCR2Analysis()">Compute CR2</button>
+                    <button class="btn btn--primary btn--sm" disabled>Compute CR2</button>
                     <div id="cr2Results" style="margin-top: var(--space-3);"></div>
                   </div>
                 </div>
@@ -5144,6 +5144,30 @@ function renderOutlierDetection(results, containerId = 'outlierResults') {
 }
 
 // Cumulative Meta-Analysis
+// Year of every study (a year field, else the one year in the study name); null if any study has none.
+function pairwiseStudyYears(studies) {
+  const ys = studies.map(s => {
+    if (null != s.year && "" !== s.year && isFinite(s.year)) return Number(s.year);
+    const m = String(s.name || "").match(/\b(19|20)\d{2}\b/g);
+    return m && 1 === m.length ? Number(m[0]) : NaN
+  });
+  return ys.length && ys.every(y => isFinite(y)) ? ys : null
+}
+
+// DerSimonian-Laird residual tau2 of a meta-regression on one covariate.
+function pairwiseMetaRegTau2(yi, vi, x) {
+  const w = vi.map(v => 1 / v),
+    S = f => w.reduce((a, wj, j) => a + f(wj, j), 0),
+    W = S(wj => wj),
+    mx = S((wj, j) => wj * x[j]) / W,
+    my = S((wj, j) => wj * yi[j]) / W,
+    xx = S((wj, j) => wj * (x[j] - mx) ** 2),
+    b = S((wj, j) => wj * (x[j] - mx) * (yi[j] - my)) / xx,
+    Q = S((wj, j) => wj * (yi[j] - my - b * (x[j] - mx)) ** 2),
+    tr = W - S(wj => wj * wj) / W - S((wj, j) => wj * wj * (x[j] - mx) ** 2) / xx;
+  return Math.max(0, (Q - (yi.length - 2)) / tr)
+}
+
 function runCumulativeAnalysis() {
   if (!AppState.results || !AppState.results.studies) {
     showToast('Run analysis first', 'warning');
@@ -5154,12 +5178,16 @@ function runCumulativeAnalysis() {
   const yi = studies.map(s => s.yi);
   const vi = studies.map(s => s.vi);
   const names = studies.map(s => s.name);
-  const years = studies.map(s => s.year || 2000);
+  const years = pairwiseStudyYears(studies);
 
   try {
     // By year
-    const byYear = cumulativeByYear(yi, vi, years, names);
-    renderCumulativePlot(byYear, 'cumYearPlot', 'By Publication Year');
+    const yearBox = document.getElementById('cumYearPlot');
+    if (years) renderCumulativePlot(cumulativeByYear(yi, vi, years, names), 'cumYearPlot', 'By Publication Year');
+    else if (yearBox) {
+      if (typeof Plotly !== 'undefined') Plotly.purge(yearBox);
+      yearBox.innerHTML = '<p class="text-warning">Not run: not every study has a year. Put the year in the study name, for example Smith 2001.</p>';
+    }
 
     // By precision
     const byPrecision = cumulativeByPrecision(yi, vi, names);
@@ -5274,7 +5302,7 @@ function runPowerAnalysis() {
   const k = r.studies.length;
   const effect = Math.abs(r.pooled.theta);
   const se = r.pooled.se;
-  const tau2 = r.heterogeneity?.tau2 || 0;
+  const tau2 = r.tau2 ?? 0;
 
   // Power calculation
   const alpha = 0.05;
@@ -5484,10 +5512,10 @@ window.runMetaRegression = function() {
   let covName;
 
   if (covariate === 'year') {
-    covValues = studies.map((s, i) => s.year || (2000 + i));
+    covValues = pairwiseStudyYears(studies);
     covName = 'Year';
   } else if (covariate === 'n_total') {
-    covValues = studies.map(s => (s.n_t || 100) + (s.n_c || 100));
+    covValues = studies.map(s => s.n_t + s.n_c);
     covName = 'Sample Size';
   } else if (covariate === 'sei') {
     covValues = studies.map(s => s.sei || Math.sqrt(s.vi));
@@ -5497,13 +5525,24 @@ window.runMetaRegression = function() {
     covName = 'Index';
   }
 
+  const refuse = covariate === 'year' && !covValues ? 'Not run: not every study has a year. Put the year in the study name, for example Smith 2001.'
+    : !covValues.every(v => isFinite(v)) ? 'Not run: not every study has this value.'
+    : covValues.length < 3 ? 'Not run: this needs at least 3 studies.'
+    : covValues.every(v => v === covValues[0]) ? 'Not run: every study has the same value.' : null;
+  if (refuse) {
+    const box = document.getElementById('metaregResults');
+    if (box) box.innerHTML = `<p class="text-warning">${refuse}</p>`;
+    showToast(refuse, 'warning');
+    return;
+  }
   // Center the covariate
   const covMean = covValues.reduce((a, b) => a + b, 0) / covValues.length;
   const covCentered = covValues.map(v => v - covMean);
 
   try {
     // Simple weighted regression
-    const tau2 = r.heterogeneity?.tau2 || 0;
+    // Residual tau2 by DerSimonian-Laird, as metafor rma(yi, vi, mods = ~ x, method = "DL")
+    const tau2 = pairwiseMetaRegTau2(yi, vi, covCentered);
     const wi = vi.map(v => 1 / (v + tau2));
     const sumW = wi.reduce((a, b) => a + b, 0);
 
@@ -5533,10 +5572,8 @@ window.runMetaRegression = function() {
     const pIntercept = 2 * (1 - pnorm(Math.abs(zIntercept)));
 
     // R-squared
-    const yPred = covCentered.map(x => intercept + slope * x);
-    const ssRes = yi.reduce((a, y, i) => a + wi[i] * Math.pow(y - yPred[i], 2), 0);
-    const ssTot = yi.reduce((a, y, i) => a + wi[i] * Math.pow(y - yBar, 2), 0);
-    const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+    const tau2Null = estimateTau2_DL(yi, vi).tau2;
+    const r2 = tau2Null > 0 ? Math.max(0, 1 - tau2 / tau2Null) : null;
 
     // Display results
     const container = document.getElementById('metaregResults');
@@ -5571,7 +5608,7 @@ window.runMetaRegression = function() {
           </tbody>
         </table>
         <div style="margin-top: var(--space-2); padding: var(--space-2); background: var(--surface-hover); border-radius: var(--radius-sm);">
-          <p style="font-size: var(--text-sm);"><strong>R²:</strong> ${(r2 * 100).toFixed(1)}% of heterogeneity explained</p>
+          <p style="font-size: var(--text-sm);"><strong>R²:</strong> ${r2 === null ? 'not defined (no heterogeneity)' : (r2 * 100).toFixed(1) + '% of heterogeneity explained'}; residual τ² = ${tau2.toFixed(4)} (DL)</p>
           <p style="font-size: var(--text-xs); color: var(--text-secondary); margin-top: var(--space-1);">
             ${pSlope < 0.05 ? `${covName} significantly moderates the effect (p < 0.05)` : `${covName} does not significantly moderate the effect`}
           </p>
