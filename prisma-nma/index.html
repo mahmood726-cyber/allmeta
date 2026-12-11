@@ -338,7 +338,7 @@
       note.hidden = false;
     }
 
-    // Debounced persist (P1-15) — typing into 33 textareas should not pay
+    // Debounced persist (P1-15) — typing into 32 textareas should not pay
     // for a full DOM walk + JSON.stringify per keystroke.
     let persistTimer = null;
     function persist() {
@@ -477,7 +477,8 @@
       if (!confirm("Clear all responses? This cannot be undone.")) return;
       document.querySelectorAll("textarea[data-num]").forEach(t => { t.value = ""; });
       Object.keys(saved).forEach(k => delete saved[k]);
-      try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+      // Drop the old-layout copy too, or the next load would migrate it back.
+      try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(V1_KEY); } catch { /* ignore */ }
       updateProgress();
       showToast("Cleared");
     });
