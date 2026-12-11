@@ -157,3 +157,42 @@ test('edge conventions: homogeneous data give the null set "<0" for QP/BJ/J and 
   }
   assert.equal(row['PL-REML'].tau2Lo, 0); assert.ok(row['PL-REML'].tau2Hi > 0);
 });
+
+// Review fixes (independent review of #873).
+test('identical estimates (Q = 0 exactly): BJ / J give the null set "<0" with no false Farebrother warning', () => {
+  // R (metafor 4.8-0): confint(rma(yi, vi, weights = 1/vi | 1/sqrt(vi), method = "GENQ")) gives lb = ub = 0, both "<",
+  // ci.null = TRUE, for yi = c(0.5, 0.5, 0.5), sei = c(0.2, 0.3, 0.4) (farebrother ifault 0 there: R's Q is ~1e-31, not 0).
+  for (const st of [[0.5, 0.5, 0.5].map((est, i) => ({ est, se: [0.2, 0.3, 0.4][i] })), [0.1, 0.1].map((est, i) => ({ est, se: [0.2, 0.3][i] }))]) {
+    const row = Object.fromEntries(T.compute(st).rows.map((r) => [r.method, r]));
+    for (const m of ['BJ', 'J']) {
+      assert.equal(row[m].ciNull, true); assert.equal(row[m].lbSign, '<'); assert.equal(row[m].ubSign, '<');
+      assert.equal(row[m].tau2Lo, 0); assert.equal(row[m].tau2Hi, 0);
+      assert.equal(row[m].unreliable, false, `k = ${st.length} ${m}: P(Q > 0) = 1 is exact, not a Farebrother failure`);
+      assert.deepEqual(row[m].faults, []);
+    }
+  }
+});
+
+test('meta-style line keeps the tau^2 CI when its bounds are non-zero but round to 0.0000 (print.meta tests the unrounded bounds)', () => {
+  // meta 8.3-0: a metagen() object with lower.tau2 = 8.75e-9, upper.tau2 = 1.2e-6 (tau = their square roots) prints
+  //  tau^2 < 0.0001 [0.0000; 0.0000]; tau = 0.0003 [0.0001; 0.0011]
+  //  I^2 = 79.0% [44.0%; 92.2%]; H = 2.18 [1.34; 3.57]
+  const ih = { Q: 14.319587628865978, k: 4, H: 2.1847644898909948, Hlo: 1.3362391364731627, Hhi: 3.5721120164815079,
+    I2: 0.79049676025917925, I2lo: 0.43994377971504461, I2hi: 0.92162999736067941 };
+  const line = T.metaLine({ tau2: 6.6404106262646948e-08, tau2Lo: 8.75e-9, tau2Hi: 1.2e-6, lbSign: '', ubSign: '',
+    tauLo: Math.sqrt(8.75e-9), tauHi: Math.sqrt(1.2e-6) }, ih);
+  assert.equal(line, ' tau^2 < 0.0001 [0.0000; 0.0000]; tau = 0.0003 [0.0001; 0.0011]\n I^2 = 79.0% [44.0%; 92.2%]; H = 2.18 [1.34; 3.57]');
+});
+
+test('the R call shown reproduces the page: tight controls on rma()/confint(), and meta/GENQ tolerance limits are stated', () => {
+  const st = [0.1, 0.5, 1.2].map((est, i) => ({ est, se: [0.2, 0.25, 0.3][i] }));
+  const res = T.compute(st, { estimator: 'DL' }), script = T.rScript(st, res);
+  assert.match(script, /tol <- 1e-12 \* max\(1, diff\(range\(TE\)\)\^2, max\(seTE\^2\)\)/);
+  assert.match(script, /type = "QP", control = list\(tol = tol, maxiter = 10000\)/);
+  assert.match(script, /type = "PL", control = list\(tol = tol, maxiter = 10000\)/);
+  assert.match(script, /method = "REML", control = list\(threshold = tol, maxiter = 10000\)\), type = "PL"/);
+  // meta 8.3-0 metagen(method.tau.ci = "PL") on a two-level model uses "J" when method.tau = "DL", else "QP".
+  assert.match(script, /"J" when method.tau = "DL"/);
+  // confint() ignores tol for GENQ; metagen() passes no tol: their limits are within ~1.2e-4 (absolute) of the page's.
+  assert.match(script, /\.Machine\$double\.eps\^0\.25/);
+});

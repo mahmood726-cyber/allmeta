@@ -305,6 +305,9 @@
     var fit = genqFit(d, weights), faults = [];
     var tmin = Math.min(0, fit.tau2), tmax = Math.max(100, fit.tau2 * 10, tmin * 10);
     function Qq(t) {
+      // Q = 0 (identical estimates): P(Q(tau^2) > 0) = 1 exactly for every tau^2. AS 204 rejects c <= 0 (ifault 2, Qq = 3),
+      // which would give the same null set but flag it as a Farebrother failure.
+      if (!(fit.Q > 0)) return 1;
       var fb = farebrother(fit.Q, genqEigen(d.vi, fit.a, t), opts);
       if (fb.ifault !== 0) faults.push({ tau2: t, ifault: fb.ifault, Qq: fb.Qq });
       return fb.Qq;
@@ -418,10 +421,13 @@
     return " [" + (slo || "") + a + (unit || "") + "; " + (shi || "") + b + (unit || "") + "]";
   }
   function metaLine(r, ih) {
-    var t2 = r.tau2, lo = r.tau2Lo == null ? NaN : rround(rround(r.tau2Lo, 14), 4), hi = r.tau2Hi == null ? NaN : rround(rround(r.tau2Hi, 14), 4);
-    var tlo = r.tauLo == null ? NaN : rround(r.tauLo, 4), thi = r.tauHi == null ? NaN : rround(r.tauHi, 4);
-    var p2ci = !(isNaN(lo) && isNaN(hi)) && !(lo === 0 && hi === 0);
-    var ptci = !(isNaN(tlo) && isNaN(thi)) && !(tlo === 0 && thi === 0);
+    // print.meta drops a CI only when its unrounded bounds are both 0 (a CI of tiny non-zero bounds prints [0.0000; 0.0000]).
+    var lo14 = r.tau2Lo == null ? NaN : rround(r.tau2Lo, 14), hi14 = r.tau2Hi == null ? NaN : rround(r.tau2Hi, 14);
+    var t2 = r.tau2, lo = rround(lo14, 4), hi = rround(hi14, 4);
+    var tlo14 = r.tauLo == null ? NaN : rround(r.tauLo, 14), thi14 = r.tauHi == null ? NaN : rround(r.tauHi, 14);
+    var tlo = rround(tlo14, 4), thi = rround(thi14, 4);
+    var p2ci = !(isNaN(lo) && isNaN(hi)) && !(lo14 === 0 && hi14 === 0);
+    var ptci = !(isNaN(tlo) && isNaN(thi)) && !(tlo14 === 0 && thi14 === 0);
     var line1 = " " + formatPT("tau^2", t2, 4) + (p2ci ? pasteCI(lo, hi, 4, r.lbSign, r.ubSign) : "") +
       "; " + formatPT("tau", Math.sqrt(t2), 4) + (ptci ? pasteCI(tlo, thi, 4, r.lbSign, r.ubSign) : "");
     var I2 = rround(100 * ih.I2, 1), lI2 = rround(100 * ih.I2lo, 1), uI2 = rround(100 * ih.I2hi, 1);
@@ -433,18 +439,25 @@
     return (p2ci || ptci) ? line1 + "\n" + line2 : line1 + ";" + line2;
   }
 
+  // R calls that reproduce the page: rma() and confint() get tight controls (tol scaled to the data). Two limits of R itself
+  // are stated in the script: confint() does not pass tol to uniroot() for GENQ (BJ / J), and metagen() takes none.
+  var RMA_CTL = 'control = list(threshold = tol, maxiter = 10000)', CI_CTL = 'control = list(tol = tol, maxiter = 10000)';
   function rCall(m, est) {
     if (m === "QP" || m === "BJ" || m === "J")
       return 'meta::metagen(TE, seTE, method.tau = "' + est + '", method.tau.ci = "' + m + '")\n' +
-        (m === "QP" ? 'confint(metafor::rma(yi = TE, sei = seTE, method = "' + est + '"), type = "QP")'
-          : 'confint(metafor::rma(yi = TE, sei = seTE, weights = ' + (m === "BJ" ? "1/seTE^2" : "1/seTE") + ', method = "GENQ"))');
+        (m === "QP" ? 'confint(metafor::rma(yi = TE, sei = seTE, method = "' + est + '", ' + RMA_CTL + '), type = "QP", ' + CI_CTL + ')'
+          : '# confint() ignores tol for GENQ: uniroot() default tol (.Machine$double.eps^0.25, ~1.2e-4 absolute)\n' +
+            'confint(metafor::rma(yi = TE, sei = seTE, weights = ' + (m === "BJ" ? "1/seTE^2" : "1/seTE") + ', method = "GENQ"))');
     var e = m.slice(3);
-    return '# meta 8.3 metagen() has no two-level "PL" (it falls back to "QP"); metafor:\n' +
-      'confint(metafor::rma(yi = TE, sei = seTE, method = "' + e + '"), type = "PL")';
+    return '# meta 8.3 metagen() has no two-level "PL" (it uses "QP", or "J" when method.tau = "DL"); metafor:\n' +
+      'confint(metafor::rma(yi = TE, sei = seTE, method = "' + e + '", ' + RMA_CTL + '), type = "PL", ' + CI_CTL + ')';
   }
   function rScript(studies, res) {
     var d = prep(studies);
-    var head = "TE <- c(" + d.yi.map(String).join(", ") + ")\nseTE <- c(" + d.se.map(String).join(", ") + ")\n";
+    var head = "TE <- c(" + d.yi.map(String).join(", ") + ")\nseTE <- c(" + d.se.map(String).join(", ") + ")\n" +
+      "tol <- 1e-12 * max(1, diff(range(TE))^2, max(seTE^2))\n" +
+      "# meta::metagen() solves tau^2 limits with uniroot()'s default tol (.Machine$double.eps^0.25, ~1.2e-4 absolute);\n" +
+      "# the page solves them to machine precision, so meta's limits can differ from the page's by up to that.\n";
     return head + res.rows.map(function (r) { return "# " + r.method + "\n" + r.rCall; }).join("\n");
   }
   function num(x) { return x == null || !isFinite(x) ? "NA" : String(x); }
@@ -476,7 +489,7 @@
     if (!host || host.dataset.ready) return;
     host.dataset.ready = "1";
     host.innerHTML =
-      '<section class="tau2ci-panel" aria-labelledby="tau2ci-title" style="margin-top:1rem;border-top:1px solid var(--border,#ccc);padding-top:0.6rem">' +
+      '<section class="tau2ci-panel" data-alm-noautosave aria-labelledby="tau2ci-title" style="margin-top:1rem;border-top:1px solid var(--border,#ccc);padding-top:0.6rem">' +
       '<h3 id="tau2ci-title" style="margin:0 0 0.3rem">τ² confidence intervals: four methods (QP, BJ, J, PL)</h3>' +
       '<p class="hint">Adds the Biggerstaff-Jackson, Jackson and profile-likelihood intervals that R offers beside the page\'s Q-profile CI (unchanged above). Uses the studies of the last analysis run.</p>' +
       '<fieldset><legend>Methods</legend>' +
@@ -526,7 +539,7 @@
           '<td><pre class="t2ci-meta" style="margin:0;white-space:pre;text-align:left">' + esc(r.metaLine) + '</pre></td>' +
           '<td>' + esc(note.join("; ")) + '</td></tr>';
       });
-      out.innerHTML = '<div style="overflow-x:auto"><table class="t2ci-table"><caption>95% CIs for τ² (k = ' + res.k + '; point τ² = ' + res.tau2.toFixed(4) + ' by ' + esc(est) +
+      out.innerHTML = '<div style="overflow-x:auto" role="region" tabindex="0" aria-label="tau squared confidence intervals by method"><table class="t2ci-table"><caption>95% CIs for τ² (k = ' + res.k + '; point τ² = ' + res.tau2.toFixed(4) + ' by ' + esc(est) +
         '). metafor <code>confint()</code> rows: τ², τ, I²(%), H² from the τ² limits. Last column: the heterogeneity lines as <code>print(meta::metagen(...))</code> shows them (its I² and H intervals are Q-based, method.I2 = "Q").</caption>' +
         '<tr><th>Method</th><th>τ² estimator</th><th>τ² 95% CI</th><th>τ CI</th><th>I² (%) CI</th><th>H² CI</th><th>meta print</th><th>Notes</th></tr>' + rows.join("") + '</table></div>' +
         '<details><summary>R call</summary><pre id="t2ci-rcall">' + esc(rScript(studies, res)) + '</pre></details>';
