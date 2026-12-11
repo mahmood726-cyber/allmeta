@@ -143,10 +143,19 @@ test('keeps the documented format: comments, blank lines, tabs, quoted labels an
 for (const header of ['study, treatment1, treatment2, est, SE', 'study,treatment1,treatment2,estimate,se',
                       'studlab, treat1, treat2, TE, seTE', 'trial\tt1\tt2\tyi\tse']) {
   test(`skips the header row ${JSON.stringify(header)}`, async ({ page }) => {
-    const rows = (await DEFAULT(page)).split('\n').filter(line => !line.startsWith('#')).join('\n');
+    const lines = (await DEFAULT(page)).split('\n').filter(line => !line.startsWith('#'));
+    // [B4] KNOWN_BUGS A1: under netmeta's own header the rows are netmeta's, whose TE is treat1 minus treat2.
+    // The same data written that way (treatment columns swapped) must give the same results, and the page must
+    // say it converted the direction. (This test used to paste page-direction rows under netmeta's header and
+    // require identical results, which asserted the sign reversal.)
+    const netmeta = /^studlab/.test(header);
+    const rows = netmeta
+      ? lines.map(line => { const c = line.split(','); return [c[0], c[2], c[1], c[3], c[4]].join(','); }).join('\n')
+      : lines.join('\n');
     await page.locator('#f-data').fill(header + '\n' + rows);
     expect(await cards(page)).toEqual(CARDS);
     expect(await vsReference(page)).toEqual(VS_REFERENCE);
+    if (netmeta) await expect(page.locator('#warn-banner')).toContainText('treat1 minus treat2');
   });
 }
 
