@@ -403,7 +403,7 @@
         // still certified a match (Codex second opinion on #852). Missing, unavailable and compared are distinct.
         const bNum = typeof b === "number" && Number.isFinite(b), rNum = typeof rv === "number" && Number.isFinite(rv);
         if (rv == null && b == null) { status = "—"; cls = ""; }
-        else if (b != null && (rv == null || Number.isNaN(rv))) { status = bNum ? "missing in R output" : "—"; cls = bNum ? "mismatch" : ""; if (bNum) { allMatch = false; missing.push(k); } }
+        else if (b != null && (rv == null || Number.isNaN(rv))) { status = !bNum ? "—" : rv == null ? "not in the R output" : "not a number in the R output"; cls = bNum ? "mismatch" : ""; if (bNum) { allMatch = false; if (rv == null) missing.push(k); } }
         else if (b == null) { status = "not compared (the page computes none for this model)"; cls = ""; }
         else if (!bNum || !rNum) { status = "n/a"; cls = ""; allMatch = false; }
         else {

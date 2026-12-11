@@ -40,7 +40,7 @@ vm.runInContext(main, sb, { filename: "webr-validator/index.html" });
 function rOut(method, test) {
   const s = sb.__almValidatorFit(sb.__studies(), method, test), f = x => x.toFixed(10);
   return "estimate=" + f(s.estimate) + "\nse=" + f(s.se) + "\nci.lb=" + f(s.ci_lb) + "\nci.ub=" + f(s.ci_ub) +
-    "\ntau^2=" + f(s.tau2) + "\nI^2=" + f(s.I2) + "\nQE=" + f(s.QE) + "\n";
+    "\ntau^2=" + f(s.tau2) + "\nI^2=" + f(s.I2) + "\nQE=" + f(s.QE) + "\npi.lb=" + f(s.pi_lb) + "\npi.ub=" + f(s.pi_ub) + "\n";
 }
 sb.__studies = () => el("f-data").value.split("\n").filter(l => l.trim() && l[0] !== "#").map(l => { const p = l.split(/\s*,\s*/); return { est: +p[1], se: +p[2], v: p[2] * p[2] }; });
 function setSel(id, v) { el(id).value = v; el(id).fire("input"); el(id).fire("change"); }

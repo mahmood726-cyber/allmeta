@@ -33,7 +33,7 @@ vm.runInContext(main, sb, { filename: "webr-validator/index.html" });
 // The example's R output exactly as the page's own script prints it (built from the browser fit, so it matches).
 const studies = el("f-data").value.split("\n").filter(l => l.trim() && l[0] !== "#").map(l => { const p = l.split(/\s*,\s*/); return { est: +p[1], se: +p[2], v: p[2] * p[2] }; });
 const fit = sb.__almValidatorFit(studies, "PM", "z");
-const FIELDS = [["estimate", "estimate"], ["se", "se"], ["ci_lb", "ci.lb"], ["ci_ub", "ci.ub"], ["tau2", "tau^2"], ["I2", "I^2"], ["QE", "QE"]];
+const FIELDS = [["estimate", "estimate"], ["se", "se"], ["ci_lb", "ci.lb"], ["ci_ub", "ci.ub"], ["tau2", "tau^2"], ["I2", "I^2"], ["QE", "QE"], ["pi_lb", "pi.lb"], ["pi_ub", "pi.ub"]];
 const out = {};
 for (const c of JSON.parse(process.argv[2])) {
   const text = FIELDS.filter(([k]) => !(c.drop || []).includes(k))

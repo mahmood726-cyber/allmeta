@@ -18,7 +18,7 @@ import pytest
 
 HARNESS = Path(__file__).resolve().parent / "incomplete_r_harness.cjs"
 NODE = shutil.which("node")
-CASES = [{"name": "full"}, {"name": "estimate_only", "drop": ["se", "ci_lb", "ci_ub", "tau2", "I2", "QE"]},
+CASES = [{"name": "full"}, {"name": "estimate_only", "drop": ["se", "ci_lb", "ci_ub", "tau2", "I2", "QE", "pi_lb", "pi_ub"]},
          {"name": "no_qe", "drop": ["QE"]}, {"name": "se_na", "replace": {"se": "NA"}},
          {"name": "ci_nan", "replace": {"ci_lb": "NaN"}}, {"name": "ub_inf", "replace": {"ci_ub": "Inf"}},
          # Codex review of #843: a decimal comma, another quantity's name, and a second, different value
