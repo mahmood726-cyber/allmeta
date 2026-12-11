@@ -198,6 +198,15 @@
       </div>
       <div id="alm-plus-validate" aria-label="Validate the extras in R"></div>
     </section>
+    <section id="alm-metabias-binary" class="panel" aria-labelledby="mb-title" style="grid-column:1/-1;min-width:0">
+      <h2 id="mb-title">More tests for two-by-two data (meta::metabias)</h2>
+      <p>Small-study-effect tests in <code>meta::metabias</code> for odds-ratio data that the table above does not run: R&uuml;cker&rsquo;s arcsine test (Egger&rsquo;s regression on the arcsine difference, which needs no continuity correction), Schwarzer&rsquo;s rank correlation on the non-central hypergeometric scale, and the Macaskill (total sample size), Deeks (effective sample size) and Pustejovsky (modified standard error) regressions; t tests on k&minus;2 degrees of freedom except Schwarzer (z). Same studies as the table above. Checked against meta 8.3-0 on 114 two-by-two data sets (<code>validate/b3-metabias-binary.R</code>), except Macaskill, which uses the published weights 1/(1/events + 1/non-events) and is checked against R <code>lm</code> (<code>validate/b3-macaskill-fpv.R</code>): meta 8.3-0 weighted it by inverse variance, which its authors list as a bug.</p>
+      <p id="mb-status" role="status" aria-live="polite"></p>
+      <table aria-labelledby="mb-title">
+        <thead><tr><th scope="col">Test</th><th scope="col">Statistic</th><th scope="col">p-value</th><th scope="col">Bias coefficient (SE)</th><th scope="col">Two-sided 5%</th></tr></thead>
+        <tbody id="mb-body"></tbody>
+      </table>
+    </section>
   </main>
   <footer>
     Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor.
@@ -1179,6 +1188,8 @@
 <script src="validate/adapter.js"></script>
 <script src="plus-engine.js"></script>
 <script src="plus-ui.js"></script>
+<script src="metabias-binary.js"></script>
+<script src="metabias-binary-ui.js"></script>
 <script src="validate/plus-compare.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
