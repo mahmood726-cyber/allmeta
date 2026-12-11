@@ -104,3 +104,18 @@ test('blank, fractional, negative or zero iterations, burn-in or chains are refu
   await h.run(EX,'1');
   assert.equal(h.c.__almLastMCMC().iter, 4000);
 });
+// Standing parser rule: a suspect row is read as main reads it, but the warning must be beside the results, name the
+// row, and go away when the data is fixed or the run is refused.
+test('a possible decimal comma is warned about beside the results, naming the row', async () => {
+  const h=await load();
+  assert.match(h.html, /<h2>Posterior summary<\/h2>\s*<div id="input-warn" role="alert"/);
+  const box=() => h.el('input-warn');
+  await h.run(EX.replace('0.40, 0.15, Khan','0,40, 0,15, Khan'),'1');
+  assert.ok(h.c.__almLastMCMC(), 'still analysed');
+  assert.equal(box().style.display, 'block');
+  for (const s of ['line 3','0,40','looks like decimal commas, use dots']) assert.ok(box().textContent.includes(s), s+': '+box().textContent);
+  await h.run(EX,'1');
+  assert.equal(box().style.display, 'none'); assert.equal(box().textContent, '');
+  await h.run(EX.replace('0.25, 0.08, Smith','0,25, 0,08, Smith'),'1'); assert.equal(box().style.display, 'block');
+  await h.run(EX.replace('0.25, 0.08, Smith','abc, 0.08, Smith'),'1'); assert.equal(box().style.display, 'none');
+});

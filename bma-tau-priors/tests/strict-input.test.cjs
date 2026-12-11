@@ -111,3 +111,11 @@ test('the page parser runs on its own and reads the hero example exactly (hero-s
   assert.ok(r.actual.length>0);
   assert.deepEqual(r.actual, r.expected);
 });
+test('a possible decimal comma is warned about above the numbers, naming the row', () => {
+  const h=load();
+  h.run(EX.replace('Trial 3, -0.55, 0.025', '-0,55, 0.025'));
+  const card=h.el('summary-card').innerHTML;
+  assert.ok(card.includes('line 3') && card.includes('looks like decimal commas, use dots'), card);
+  assert.ok(card.indexOf('role="alert"') > -1 && card.indexOf('role="alert"') < card.indexOf('μ̂ (BMA)'), 'alert comes before the results: '+card);
+  h.run(EX); assert.ok(!h.el('summary-card').innerHTML.includes('decimal commas'));
+});

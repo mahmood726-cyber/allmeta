@@ -58,3 +58,10 @@ test('point-decimal input, including labels that contain a comma or a year, is r
     assert.deepEqual([q.studies[0].label, q.studies[0].est, q.studies[0].se], [label, est, se], row);
   }
 });
+test('a possible decimal comma is warned about above the results, naming the row', () => {
+  const h=load(), banner=() => h.el('warn-banner').innerHTML;
+  assert.match(h.html, /id="warn-banner"[^>]*role="alert"[\s\S]*id="stats-wrap"/);
+  h.el('f-data').value=EX.replace('Trial A, -0.12, 0.20', 'Trial A, -0,12, 0.20'); h.api.render();
+  assert.match(banner(), /Check your data/); assert.match(banner(), /Line 1 \(Trial A\)/); assert.match(banner(), /looks like decimal commas, use dots/);
+  h.el('f-data').value=EX; h.api.render(); assert.doesNotMatch(banner(), /Check your data/);
+});
