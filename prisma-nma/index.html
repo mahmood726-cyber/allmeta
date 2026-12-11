@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="PRISMA-NMA reporting checklist — Hutton 2015 NMA extension over the PRISMA 2009 base. 29 base items (27 PRISMA 2009 + 2 NMA inline at items 18 and 19) plus 5 supplementary NMA items (S1-S5). Fillable, exports to Markdown.">
+  <meta name="description" content="PRISMA-NMA reporting checklist — Hutton 2015 NMA extension over the PRISMA 2009 base. 32 items: the 27 PRISMA 2009 items (1-27) plus 5 NMA items (S1-S5), with the published numbering. Fillable, exports to Markdown.">
   <meta name="color-scheme" content="light dark">
   <title>PRISMA-NMA Checklist</title>
   <style>
@@ -154,6 +154,7 @@
       width: 0%;
       transition: width 0.3s;
     }
+    .migrate-note { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 4px solid #b26b00; background: #fff4e0; color: #3d2a00; border-radius: 4px; }
     .toast {
       position: fixed;
       bottom: 1rem;
@@ -189,7 +190,7 @@
   <nav class="crumbs"><a href="../">← allmeta</a> · PRISMA-NMA Checklist</nav>
   <header>
     <h1>PRISMA-NMA Checklist</h1>
-    <p>Reporting checklist for systematic reviews with network meta-analysis. Implements the Hutton et al. (2015) PRISMA-NMA extension over the PRISMA 2009 base. The checklist contains 29 base items (the 27 PRISMA 2009 items plus two NMA-integrated additions inline at items 18 "Presentation of network structure" and 19 "Summary of network geometry") and 5 supplementary NMA items (S1-S5) interleaved with their relevant section. Item ordering and wording follow Hutton 2015; there is no official PRISMA-NMA over PRISMA 2020 yet. For the PRISMA 2020 statement itself, see the separate <a href="../prisma-checklist/index.html">PRISMA 2020 Checklist</a> tool. Fill each box; export the completed checklist as Markdown for supplementary material.</p>
+    <p>Reporting checklist for systematic reviews with network meta-analysis. Implements the Hutton et al. (2015) PRISMA-NMA extension over the PRISMA 2009 base. The checklist contains 32 items: the 27 PRISMA 2009 items (numbered 1-27) and 5 NMA items (S1-S5) placed in their sections, with the published numbers, ordering and wording of Hutton 2015; there is no official PRISMA-NMA over PRISMA 2020 yet. For the PRISMA 2020 statement itself, see the separate <a href="../prisma-checklist/index.html">PRISMA 2020 Checklist</a> tool. Fill each box; export the completed checklist as Markdown for supplementary material.</p>
   </header>
 
   <main id="main">
@@ -202,11 +203,12 @@
 
     <div class="progress-bar" id="progressBar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Checklist completion"><div class="progress-fill" id="progressFill"></div></div>
 
+    <div id="migrateNote" class="migrate-note" role="alert" hidden></div>
     <div id="checklist"></div>
   </main>
 
   <footer>
-    Hutton B, Salanti G, Caldwell DM, et al. The PRISMA Extension Statement for Reporting of Systematic Reviews Incorporating Network Meta-analyses of Health Care Interventions: Checklist and Explanations. <em>Ann Intern Med</em> 2015;162(11):777-784. Hutton 2015 is built on the PRISMA 2009 base (Moher D et al. <em>BMJ</em> 2009;339:b2535) and this generator follows Hutton 2015's item ordering and wording; for the PRISMA 2020 update see Page MJ et al. <em>BMJ</em> 2021;372:n71. Item S5 (confidence in the evidence) reflects a post-Hutton extension — the CINeMA framework was introduced by Nikolakopoulou A et al. <em>PLoS Med</em> 2020;17(4):e1003082; GRADE-for-NMA guidance is also accepted in the same role. NMA-specific items carry a purple badge. Stored client-side in <code>localStorage</code>; no data leaves the browser.
+    Hutton B, Salanti G, Caldwell DM, et al. The PRISMA Extension Statement for Reporting of Systematic Reviews Incorporating Network Meta-analyses of Health Care Interventions: Checklist and Explanations. <em>Ann Intern Med</em> 2015;162(11):777-784. Hutton 2015 is built on the PRISMA 2009 base (Moher D et al. <em>BMJ</em> 2009;339:b2535) and this generator follows Hutton 2015's item ordering and wording; for the PRISMA 2020 update see Page MJ et al. <em>BMJ</em> 2021;372:n71. Confidence in each NMA comparison (part of item 24, strength of evidence) is now often rated with CINeMA (Nikolakopoulou A et al. <em>PLoS Med</em> 2020;17(4):e1003082) or GRADE for NMA. NMA-specific items carry a purple badge. Stored client-side in <code>localStorage</code>; no data leaves the browser.
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -214,61 +216,94 @@
   <script>
     "use strict";
 
-    // PRISMA-NMA = Hutton 2015 NMA extension over PRISMA 2009 (the original combination).
-    // Item numbering and wording follow Hutton 2015; section ordering follows PRISMA 2020
-    // for ease of cross-reference. NMA-specific items (S1-S5) carry isNma:true.
+    // PRISMA-NMA = Hutton 2015 NMA extension over PRISMA 2009: 32 items, the 27 PRISMA 2009 items
+    // (numbered 1-27) plus 5 NMA items S1-S5, in the published order and with the published
+    // numbers (PRISMA NMA checklist, prisma-statement.org). Items whose wording was extended for NMA,
+    // and S1-S5, carry isNma:true.
     const ITEMS = [
       { section: "Title", items: [
-        { num: "1",   title: "Title", prompt: "Identify the report as a systematic review incorporating a network meta-analysis (or related form of meta-analysis)." , isNma: true }
+        { num: "1",   title: "Title", prompt: "Identify the report as a systematic review incorporating a network meta-analysis (or related form of meta-analysis).", isNma: true }
       ]},
       { section: "Abstract", items: [
-        { num: "2",   title: "Structured summary", prompt: "Provide a structured summary including, as applicable, background, objectives, data sources, study eligibility criteria, participants, interventions, study appraisal, synthesis methods, results, limitations, conclusions and implications, systematic review registration. List the interventions/comparisons included." }
+        { num: "2",   title: "Structured summary", prompt: "Provide a structured summary including, as applicable: background (main objectives); methods (data sources; study eligibility criteria, participants, and interventions; study appraisal; and synthesis methods, such as network meta-analysis); results (number of studies and participants identified; summary estimates with corresponding confidence/credible intervals; treatment rankings may also be discussed; authors may choose to summarize pairwise comparisons against a chosen treatment included in their analyses for brevity); discussion/conclusions (limitations; conclusions and implications of findings); other (primary source of funding; systematic review registration number with registry name).", isNma: true }
       ]},
       { section: "Introduction", items: [
-        { num: "3",   title: "Rationale", prompt: "Describe the rationale for the review in the context of what is already known, including mention of why a NMA has been conducted." , isNma: true },
-        { num: "4",   title: "Objectives", prompt: "Provide an explicit statement of the question(s) the review addresses with reference to participants, interventions, comparisons, outcomes and study design (PICOS)." }
+        { num: "3",   title: "Rationale", prompt: "Describe the rationale for the review in the context of what is already known, including mention of why a network meta-analysis has been conducted.", isNma: true },
+        { num: "4",   title: "Objectives", prompt: "Provide an explicit statement of questions being addressed, with reference to participants, interventions, comparisons, outcomes, and study design (PICOS)." }
       ]},
       { section: "Methods", items: [
-        { num: "5",   title: "Protocol and registration", prompt: "Indicate whether a review protocol exists, where it can be accessed (URL/DOI), and the registration number." },
-        { num: "6",   title: "Eligibility criteria", prompt: "Specify study characteristics (e.g., PICOS, length of follow-up) and report characteristics used as criteria for eligibility, giving rationale. Clearly describe eligible treatments, including how to handle classes of treatments and combination therapy." , isNma: true },
-        { num: "7",   title: "Information sources", prompt: "Describe all information sources (e.g., databases with dates of coverage, registers, grey literature, contact with study authors) and date last searched." },
-        { num: "8",   title: "Search strategy", prompt: "Present full electronic search strategy for at least one database, including any limits used, such that it could be repeated." },
-        { num: "9",   title: "Study selection", prompt: "State the process for selecting studies (i.e., screening, eligibility, included in network meta-analysis, and, if applicable, included in the meta-analysis)." , isNma: true },
-        { num: "10",  title: "Data collection process", prompt: "Describe the method of data extraction from reports (e.g., piloted forms, independently, in duplicate) and any processes for obtaining and confirming data from investigators." },
+        { num: "5",   title: "Protocol and registration", prompt: "Indicate whether a review protocol exists and if and where it can be accessed (e.g., Web address); and, if available, provide registration information, including registration number." },
+        { num: "6",   title: "Eligibility criteria", prompt: "Specify study characteristics (e.g., PICOS, length of follow-up) and report characteristics (e.g., years considered, language, publication status) used as criteria for eligibility, giving rationale. Clearly describe eligible treatments included in the treatment network, and note whether any have been clustered or merged into the same node (with justification).", isNma: true },
+        { num: "7",   title: "Information sources", prompt: "Describe all information sources (e.g., databases with dates of coverage, contact with study authors to identify additional studies) in the search and date last searched." },
+        { num: "8",   title: "Search", prompt: "Present full electronic search strategy for at least one database, including any limits used, such that it could be repeated." },
+        { num: "9",   title: "Study selection", prompt: "State the process for selecting studies (i.e., screening, eligibility, included in systematic review, and, if applicable, included in the meta-analysis)." },
+        { num: "10",  title: "Data collection process", prompt: "Describe method of data extraction from reports (e.g., piloted forms, independently, in duplicate) and any processes for obtaining and confirming data from investigators." },
         { num: "11",  title: "Data items", prompt: "List and define all variables for which data were sought (e.g., PICOS, funding sources) and any assumptions and simplifications made." },
-        { num: "S1",  title: "Geometry of the network (NMA)", prompt: "Describe methods used to explore the geometry of the treatment network under study and potential biases related to it. This should include how the evidence base has been graphically summarized for presentation, and what characteristics were compiled and used to describe the evidence base to readers." , isNma: true },
-        { num: "12",  title: "Risk of bias in individual studies", prompt: "Describe methods used for assessing risk of bias in individual studies (including specification of whether this was done at the study or outcome level, or both); state how this information is to be used in any data synthesis." },
-        { num: "13",  title: "Summary measures", prompt: "State the principal summary measures (e.g., risk ratio, difference in means). Also describe the use of additional summary measures assessed, such as treatment rankings and surface under the cumulative ranking curve (SUCRA) values, as well as modified approaches used to present summary findings from meta-analyses." , isNma: true },
-        { num: "14",  title: "Planned methods of analysis", prompt: "Describe the methods of handling data and combining results of studies for each network meta-analysis. This should include, but not be limited to: (a) Handling of multi-arm trials; (b) Selection of variance structure; (c) Selection of prior distributions if a Bayesian approach is used; (d) Assessment of model fit." , isNma: true },
-        { num: "S2",  title: "Assumptions about the transitivity (NMA)", prompt: "Describe the assessment of assumptions in the underlying network meta-analysis (transitivity / similarity assumption — that effect modifiers are balanced across direct comparisons in the network)." , isNma: true },
+        { num: "S1",  title: "Geometry of the network", prompt: "Describe methods used to explore the geometry of the treatment network under study and potential biases related to it. This should include how the evidence base has been graphically summarized for presentation, and what characteristics were compiled and used to describe the evidence base to readers.", isNma: true },
+        { num: "12",  title: "Risk of bias within individual studies", prompt: "Describe methods used for assessing risk of bias of individual studies (including specification of whether this was done at the study or outcome level), and how this information is to be used in any data synthesis." },
+        { num: "13",  title: "Summary measures", prompt: "State the principal summary measures (e.g., risk ratio, difference in means). Also describe the use of additional summary measures assessed, such as treatment rankings and surface under the cumulative ranking curve (SUCRA) values, as well as modified approaches used to present summary findings from meta-analyses.", isNma: true },
+        { num: "14",  title: "Planned methods of analysis", prompt: "Describe the methods of handling data and combining results of studies for each network meta-analysis. This should include, but not be limited to: handling of multi-arm trials; selection of variance structure; selection of prior distributions in Bayesian analyses; and assessment of model fit.", isNma: true },
+        { num: "S2",  title: "Assessment of inconsistency", prompt: "Describe the statistical methods used to evaluate the agreement of direct and indirect evidence in the treatment network(s) studied. Describe efforts taken to address its presence when found.", isNma: true },
         { num: "15",  title: "Risk of bias across studies", prompt: "Specify any assessment of risk of bias that may affect the cumulative evidence (e.g., publication bias, selective reporting within studies)." },
-        { num: "S3",  title: "Inconsistency assessment (NMA)", prompt: "Describe statistical methods used to evaluate inconsistency between direct and indirect evidence in the treatment network(s) studied (e.g., design-by-treatment interaction, node-splitting, loop-specific approaches). Describe efforts taken to address its presence should it occur." , isNma: true },
-        { num: "16",  title: "Additional analyses", prompt: "Describe methods of additional analyses (e.g., sensitivity, subgroup, meta-regression analyses), if done, indicating which were pre-specified. This may include, but not be limited to, the methods described above." }
+        { num: "16",  title: "Additional analyses", prompt: "Describe methods of additional analyses if done, indicating which were pre-specified. This may include, but not be limited to, the following: sensitivity or subgroup analyses; meta-regression analyses; alternative formulations of the treatment network; and use of alternative prior distributions for Bayesian analyses (if applicable).", isNma: true }
       ]},
       { section: "Results", items: [
-        { num: "17",  title: "Study selection", prompt: "Give numbers of studies screened, assessed for eligibility, and included in the review (and in each network meta-analysis, if applicable), with reasons for exclusions at each stage, ideally with a flow diagram." , isNma: true },
-        { num: "18",  title: "Presentation of network structure", prompt: "Provide a network graph of the included studies to enable visualization of the geometry of the treatment network." , isNma: true },
-        { num: "19",  title: "Summary of network geometry", prompt: "Provide a brief overview of characteristics of the treatment network. This may include commentary on the abundance of trials and randomized patients for the different interventions and pairwise comparisons in the network, the geometric features of the network (e.g., diameter), and potential biases related to the network." , isNma: true },
-        { num: "20",  title: "Study characteristics", prompt: "For each study, present characteristics for which data were extracted (e.g., study size, PICOS, follow-up period) and provide the citations." },
-        { num: "21",  title: "Risk of bias within studies", prompt: "Present data on risk of bias of each study and, if available, any outcome-level assessment." },
-        { num: "22",  title: "Results of individual studies", prompt: "For all outcomes considered (benefits or harms), present, for each study: (1) simple summary data for each intervention group, and (2) effect estimates and confidence/credible intervals. Forest plots may be considered." },
-        { num: "23",  title: "Synthesis of results (NMA)", prompt: "Present results of each network meta-analysis conducted, including summary effect size estimates (with credible/confidence intervals). Treatment rankings (e.g., SUCRA) may be considered. If meta-regression or network meta-regression has been conducted, present the summary effect estimates with credible/confidence intervals from such analyses, separating these by ‘type’ of treatment comparison." , isNma: true },
-        { num: "S4",  title: "Exploration for inconsistency (NMA)", prompt: "Describe results from the assessment of inconsistency between direct and indirect evidence." , isNma: true },
-        { num: "24",  title: "Risk of bias across studies", prompt: "Present results of any assessment of risk of bias across studies for the evidence base under consideration." },
-        { num: "S5",  title: "Confidence in the evidence (CINeMA / GRADE — post-Hutton 2015)", prompt: "Provide an assessment of confidence in the cumulative evidence supporting each treatment comparison, ideally using a structured approach. The Hutton 2015 NMA extension predates CINeMA (Nikolakopoulou 2020 PLoS Med 17:e1003082); modern reviews typically use CINeMA or GRADE-for-NMA in this role." , isNma: true },
-        { num: "25",  title: "Results of additional analyses", prompt: "Give results of additional analyses, if done (e.g., sensitivity, subgroup analyses, meta-regression, alternative network geometries studied, alternative choice of prior distributions for Bayesian analyses, etc.)." }
+        { num: "17",  title: "Study selection", prompt: "Give numbers of studies screened, assessed for eligibility, and included in the review, with reasons for exclusions at each stage, ideally with a flow diagram." },
+        { num: "S3",  title: "Presentation of network structure", prompt: "Provide a network graph of the included studies to enable visualization of the geometry of the treatment network.", isNma: true },
+        { num: "S4",  title: "Summary of network geometry", prompt: "Provide a brief overview of characteristics of the treatment network. This may include commentary on the abundance of trials and randomized patients for the different interventions and pairwise comparisons in the network, gaps of evidence in the treatment network, and potential biases reflected by the network structure.", isNma: true },
+        { num: "18",  title: "Study characteristics", prompt: "For each study, present characteristics for which data were extracted (e.g., study size, PICOS, follow-up period) and provide the citations." },
+        { num: "19",  title: "Risk of bias within studies", prompt: "Present data on risk of bias of each study and, if available, any outcome level assessment." },
+        { num: "20",  title: "Results of individual studies", prompt: "For all outcomes considered (benefits or harms), present, for each study: 1) simple summary data for each intervention group, and 2) effect estimates and confidence intervals. Modified approaches may be needed to deal with information from larger networks.", isNma: true },
+        { num: "21",  title: "Synthesis of results", prompt: "Present results of each meta-analysis done, including confidence/credible intervals. In larger networks, authors may focus on comparisons versus a particular comparator (e.g. placebo or standard care), with full findings presented in an appendix. League tables and forest plots may be considered to summarize pairwise comparisons. If additional summary measures were explored (such as treatment rankings), these should also be presented.", isNma: true },
+        { num: "S5",  title: "Exploration for inconsistency", prompt: "Describe results from investigations of inconsistency. This may include such information as measures of model fit to compare consistency and inconsistency models, P values from statistical tests, or summary of inconsistency estimates from different parts of the treatment network.", isNma: true },
+        { num: "22",  title: "Risk of bias across studies", prompt: "Present results of any assessment of risk of bias across studies for the evidence base being studied." },
+        { num: "23",  title: "Results of additional analyses", prompt: "Give results of additional analyses, if done (e.g., sensitivity or subgroup analyses, meta-regression analyses, alternative network geometries studied, alternative choice of prior distributions for Bayesian analyses, and so forth).", isNma: true }
       ]},
       { section: "Discussion", items: [
-        { num: "26",  title: "Summary of evidence", prompt: "Summarize the main findings, including the strength of evidence for each main outcome; consider their relevance to key groups (e.g., health care providers, users, and policy makers)." },
-        { num: "27",  title: "Limitations", prompt: "Discuss limitations at study and outcome level (e.g., risk of bias), and at review level (e.g., incomplete retrieval of identified research, reporting bias)." },
-        { num: "28",  title: "Conclusions", prompt: "Provide a general interpretation of the results in the context of other evidence and implications for future research." }
+        { num: "24",  title: "Summary of evidence", prompt: "Summarize the main findings, including the strength of evidence for each main outcome; consider their relevance to key groups (e.g., healthcare providers, users, and policy-makers)." },
+        { num: "25",  title: "Limitations", prompt: "Discuss limitations at study and outcome level (e.g., risk of bias), and at review level (e.g., incomplete retrieval of identified research, reporting bias). Comment on the validity of the assumptions, such as transitivity and consistency. Comment on any concerns regarding network geometry (e.g., avoidance of certain comparisons).", isNma: true },
+        { num: "26",  title: "Conclusions", prompt: "Provide a general interpretation of the results in the context of other evidence, and implications for future research." }
       ]},
       { section: "Funding", items: [
-        { num: "29",  title: "Funding", prompt: "Describe sources of funding for the systematic review and other support (e.g., supply of data); role of funders for the systematic review. This should also include information regarding whether funding has been received from manufacturers of treatments in the network and/or whether some of the authors are content experts with professional conflicts of interest that could affect use of treatments in the network." , isNma: true }
+        { num: "27",  title: "Funding", prompt: "Describe sources of funding for the systematic review and other support (e.g., supply of data); role of funders for the systematic review. This should also include information regarding whether funding has been received from manufacturers of treatments in the network and/or whether some of the authors are content experts with professional conflicts of interest that could affect use of treatments in the network.", isNma: true }
       ]}
     ];
 
-    const STORAGE_KEY = "allmeta:prisma-nma:v1";
+    // BEGIN migrate-v1
+    // Answers saved by the earlier page (key allmeta:prisma-nma:v1) used its own numbering
+    // (1-29 + S1-S5). Move each to the published item; the two earlier items with no published
+    // counterpart (S2 transitivity, S5 confidence in the evidence) are appended, labelled, to the
+    // published item that asks for that content (25 Limitations, 24 Summary of evidence).
+    const V1_TO_HUTTON = {
+      "S3": "S2", "18": "S3", "19": "S4", "20": "18", "21": "19", "22": "20", "23": "21",
+      "S4": "S5", "24": "22", "25": "23", "26": "24", "27": "25", "28": "26", "29": "27",
+    };
+    const V1_MERGED = { "S2": ["25", "transitivity"], "S5": ["24", "confidence in the evidence"] };
+    function migrateV1(old) {
+      const saved = {};
+      let moved = 0;
+      const merged = [];
+      for (const k of Object.keys(old || {})) {
+        const v = old[k];
+        if (typeof v !== "string" || !v.trim() || V1_MERGED[k]) continue;
+        const to = Object.prototype.hasOwnProperty.call(V1_TO_HUTTON, k) ? V1_TO_HUTTON[k] : k;
+        if (to !== k) moved++;
+        saved[to] = v;
+      }
+      for (const k of Object.keys(V1_MERGED)) {
+        const v = old && old[k];
+        if (typeof v !== "string" || !v.trim()) continue;
+        const [to, what] = V1_MERGED[k];
+        const note = "[From the former item " + k + " (" + what + "), which is not a published PRISMA-NMA item:] " + v;
+        saved[to] = saved[to] ? saved[to] + "\n\n" + note : note;
+        merged.push(k);
+      }
+      return { saved, moved, merged };
+    }
+    // END migrate-v1
+
+    const STORAGE_KEY = "allmeta:prisma-nma:v2";
+    const V1_KEY = "allmeta:prisma-nma:v1";
 
     const checklistEl = document.getElementById("checklist");
     const filledCountEl = document.getElementById("filledCount");
@@ -280,10 +315,28 @@
     ITEMS.forEach(s => totalItems += s.items.length);
     totalCountEl.textContent = String(totalItems);
 
+    let migration = null;
     const saved = (() => {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
-      catch { return {}; }
+      try {
+        const cur = localStorage.getItem(STORAGE_KEY);
+        if (cur != null) return JSON.parse(cur) || {};
+        const old = localStorage.getItem(V1_KEY);
+        if (old == null) return {};
+        // Earlier layout: renumber to the published items. The v1 copy is left in place.
+        migration = migrateV1(JSON.parse(old));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(migration.saved)); } catch { /* quota */ }
+        return migration.saved;
+      } catch { return {}; }
     })();
+    if (migration && (migration.moved || migration.merged.length)) {
+      const note = document.getElementById("migrateNote");
+      note.textContent = "This checklist now uses the published PRISMA-NMA numbering (32 items: 1-27 and S1-S5). " +
+        "Answers you saved under the earlier numbering were moved to the matching item" +
+        (migration.merged.length ? "; your answers to the former item(s) " + migration.merged.join(" and ") +
+          ", which are not published PRISMA-NMA items, were added, labelled, to item(s) " +
+          migration.merged.map(k => V1_MERGED[k][0]).join(" and ") + ". Please check them." : ". Please check them.");
+      note.hidden = false;
+    }
 
     // Debounced persist (P1-15) — typing into 33 textareas should not pay
     // for a full DOM walk + JSON.stringify per keystroke.
@@ -368,7 +421,7 @@
     }
 
     function buildMarkdown() {
-      const lines = ["# PRISMA-NMA Checklist", "", "_Generated with allmeta — Hutton 2015 NMA extension over PRISMA 2009 (29 base items including 2 NMA inline at items 18 and 19, plus 5 supplementary items S1-S5; ordering and wording follow Hutton 2015)._", ""];
+      const lines = ["# PRISMA-NMA Checklist", "", "_Generated with allmeta — Hutton 2015 NMA extension over PRISMA 2009 (32 items: the 27 PRISMA items numbered 1-27 plus NMA items S1-S5; published numbering, ordering and wording)._", ""];
       ITEMS.forEach(section => {
         lines.push(`## ${section.section}`, "");
         section.items.forEach(item => {
