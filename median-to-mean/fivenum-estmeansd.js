@@ -340,7 +340,7 @@
   var QF = {
     normal: function (p, a, b) { return a + b * C().qnorm(p); },
     "log-normal": function (p, a, b) { return Math.exp(a + b * C().qnorm(p)); },
-    gamma: function (p, a, b) { return (a > 0 && b > 0) ? qgammaStd(p, a) / b : NaN; },
+    gamma: function (p, a, b) { return (a > 0 && b > 0) ? qgammaStd(p, a) * (1 / b) : NaN; },
     weibull: function (p, a, b) { return (a > 0 && b > 0) ? b * Math.pow(-Math.log1p(-p), 1 / a) : NaN; },
     // R's qbeta() warns "qbeta(a, *) =: x0 with |pbeta(x0,*) - alpha| = ... is not accurate" when the quantile is
     // closer to 1 than the largest double below 1 (1 - x < 2^-53; e.g. shape2 = 0.001), and estmeansd drops the beta
@@ -445,6 +445,7 @@
         }
       });
     }
+    if (sel === "gamma") warnings.push("gamma fit: R's optimiser may stop at a slightly different point, so R's mean and SD can differ by about 0.1%");
     if (fits[sel].convergence !== 0) warnings.push("optim() for the selected " + sel + " fit stopped with code " + fits[sel].convergence + " (R reports the same fit; its last digits depend on the optimiser's path)");
     return { mean: mo[0], sd: mo[1], dist: sel, par: t, S: S, scenario: sc, warnings: warnings, notes: notes,
       weibullStart: { value: ksAll.list[0], cls: ksAll.classes[0], unstable: ksAll.unstable }, weibullStartUncertain: uncertain, pathSensitive: pathSensitive };

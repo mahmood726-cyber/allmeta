@@ -171,3 +171,15 @@ test("fivenum-weibull-start.js embeds the table that tests/fixtures/weibull-star
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
   assert.ok(html.indexOf('src="fivenum-weibull-start.js"') >= 0 && html.indexOf('src="fivenum-weibull-start.js"') < html.indexOf('src="fivenum-estmeansd.js"'));
 });
+
+test("QE gamma fits stop where R's do (estmeansd 1.0.1), and say R may differ slightly", () => {
+  const QE = require("../fivenum-estmeansd.js").qe;
+  for (const [s, mean, sd] of [[{ min: 21.1, median: 122, max: 412, n: 50 }, 149.27648, 97.58062],
+    [{ min: 1590, q1: 1890, median: 2030, q3: 2200, max: 2570, n: 100 }, 2046.3855, 210.7819],
+    [{ min: 3.18, median: 31.4, max: 137, n: 250 }, 37.32019, 25.16068]]) {
+    const r = QE(s);
+    assert.equal(r.dist, "gamma");
+    assert.ok(Math.abs(r.mean / mean - 1) < 1e-6 && Math.abs(r.sd / sd - 1) < 1e-6, `${r.mean} / ${r.sd}`);
+    assert.match(r.warnings.join(), /gamma fit: R's .* can differ by about 0\.1%/);
+  }
+});

@@ -180,7 +180,7 @@
     L.push("# median-to-mean: check the 'More methods (metafor conv.fivenum)' panel against metafor::conv.fivenum.");
     if (est) {
       L.push("# method = \"" + m + "\" calls estmeansd::" + m + ".mean.sd for every study (install.packages(\"estmeansd\")).");
-      if (m === "qe") L.push("# qe is deterministic: means, SDs and the selected distribution are compared to 1e-6 (relative).");
+      if (m === "qe") L.push("# qe is deterministic: means, SDs and the selected distribution are compared to 1e-6 (relative); 2e-3 for a gamma fit, where R's optimiser can stop elsewhere.");
       else {
         if (m === "bc") {
           L.push("# The page's value is estmeansd's avoid.mc = TRUE branch: checked directly to 1e-6 (mean, SD, location, scale, lambda).");
@@ -249,7 +249,7 @@
       L.push("  e <- try(suppressWarnings(do.call(estmeansd::" + m + ".mean.sd, c(d$args" + (m === "bc" ? ", list(avoid.mc = TRUE)" : "") + "))), silent = TRUE)");
       L.push("  if (inherits(e, \"try-error\") || is.null(d$page)) { if (inherits(e, \"try-error\") != is.null(d$page)) report(paste(d$study, \"estmeansd fails\"), inherits(e, \"try-error\"), is.null(d$page)); next }");
       if (m === "qe") {
-        L.push("  for (k in c(\"mean\", \"sd\")) if (!same(fld(e, paste0(\"est.\", k)), d$page[[k]], 1e-6)) report(paste(d$study, \"qe.mean.sd\", k), fld(e, paste0(\"est.\", k)), d$page[[k]])");
+        L.push("  for (k in c(\"mean\", \"sd\")) if (!same(fld(e, paste0(\"est.\", k)), d$page[[k]], if (identical(d$dist, \"gamma\")) 2e-3 else 1e-6)) report(paste(d$study, \"qe.mean.sd\", k), fld(e, paste0(\"est.\", k)), d$page[[k]])");
         L.push("  if (!identical(tolower(as.character(e$selected.dist)), d$dist)) report(paste(d$study, \"qe.mean.sd selected.dist\"), e$selected.dist, d$dist)");
       } else if (m === "bc") {
         L.push("  for (k in c(\"mean\", \"sd\")) if (!same(fld(e, paste0(\"est.\", k)), d$page[[k]], 1e-6)) report(paste(d$study, \"bc.mean.sd(avoid.mc = TRUE)\", k), fld(e, paste0(\"est.\", k)), d$page[[k]])");
