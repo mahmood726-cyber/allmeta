@@ -3879,7 +3879,13 @@ function runPDC() {
   const isBin = r.type === 'binary';
 
   const obsRaw = parseFloat(document.getElementById('pdcObserved').value);
-  if (!isFinite(obsRaw)) return;
+  // A refused value withdraws the last verdict: left on screen it would read as the answer to the new input.
+  if (!isFinite(obsRaw) || (isBin && !(obsRaw >= 0 && obsRaw <= 1))) {
+    const refused = isBin ? 'Enter the observed rate from 0 to 1 (for example 0.30 for 30%).' : 'Enter the observed mean as a number.';
+    document.getElementById('pdcContent').innerHTML = '<p>Not checked. ' + refused + '</p>';
+    announce('Prior-data conflict not checked. ' + refused);
+    return;
+  }
 
   const newN = Math.max(1, parseInt(document.getElementById('pdcNewN').value) || 50);   // N < 1 would make the predictive variance negative
 
@@ -3892,7 +3898,6 @@ function runPDC() {
   let obs_logit, obs_display, tailProb, boxMeasure, bayesPval, standardizedResid, postW_map, binPlot = null;
   let pred_se = NaN, dev = NaN;
   if (isBin) {
-    if (!(obsRaw >= 0 && obsRaw <= 1)) return;
     const x = Math.round(obsRaw * newN);
     const map = binaryPredictive(r.map_mu, Math.sqrt(r.map_var), newN);
     const vague = binaryPredictive(r.vague_mu, 10, newN);   // vague component N(vague_mu, 10^2) on the logit scale
