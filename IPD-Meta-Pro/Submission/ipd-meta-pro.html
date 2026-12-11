@@ -1038,7 +1038,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="networkNodes">4</div>
+                            <div class="stat-value" id="networkNodes">-</div>
 
                             <div class="stat-label">Treatments</div>
 
@@ -1046,7 +1046,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="networkEdges">6</div>
+                            <div class="stat-value" id="networkEdges">-</div>
 
                             <div class="stat-label">Comparisons</div>
 
@@ -1636,7 +1636,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value badge-success" id="globalConsistency">CONSISTENT</div>
+                            <div class="stat-value" id="globalConsistency">Not computed</div>
 
                             <div class="stat-label">Global Test</div>
 
@@ -1644,7 +1644,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="consistencyQ">5.23</div>
+                            <div class="stat-value" id="consistencyQ">Not computed</div>
 
                             <div class="stat-label">Q Inconsistency</div>
 
@@ -1652,7 +1652,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="consistencyP">0.387</div>
+                            <div class="stat-value" id="consistencyP">Not computed</div>
 
                             <div class="stat-label">P-value</div>
 
@@ -1862,7 +1862,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesMean">0.71</div>
+                            <div class="stat-value" id="bayesMean">-</div>
 
                             <div class="stat-label">Posterior Mean</div>
 
@@ -1870,7 +1870,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesMedian">0.70</div>
+                            <div class="stat-value" id="bayesMedian">-</div>
 
                             <div class="stat-label">Posterior Median</div>
 
@@ -1878,7 +1878,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesCrI">0.54-0.91</div>
+                            <div class="stat-value" id="bayesCrI">-</div>
 
                             <div class="stat-label">95% CrI</div>
 
@@ -1886,7 +1886,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesProb">98.2%</div>
+                            <div class="stat-value" id="bayesProb">-</div>
 
                             <div class="stat-label">P(HR < 1)</div>
 
@@ -1900,7 +1900,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesDIC">234.5</div>
+                            <div class="stat-value" id="bayesDIC">Not computed</div>
 
                             <div class="stat-label">DIC</div>
 
@@ -1908,7 +1908,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesRhat">1.002</div>
+                            <div class="stat-value" id="bayesRhat">-</div>
 
                             <div class="stat-label">R-hat (convergence)</div>
 
@@ -1928,7 +1928,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesESS">4521</div>
+                            <div class="stat-value" id="bayesESS">-</div>
 
                             <div class="stat-label">Effective Sample Size</div>
 
@@ -1936,7 +1936,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesGeweke">0.42</div>
+                            <div class="stat-value" id="bayesGeweke">-</div>
 
                             <div class="stat-label">Geweke z-score</div>
 
@@ -2286,7 +2286,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregR2">34.2%</div>
+                            <div class="stat-value" id="metaregR2">-</div>
 
                             <div class="stat-label">R-squared</div>
 
@@ -2294,7 +2294,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregTau2">0.0156</div>
+                            <div class="stat-value" id="metaregTau2">-</div>
 
                             <div class="stat-label">Residual Tau²</div>
 
@@ -2302,9 +2302,9 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregQM">8.45</div>
+                            <div class="stat-value" id="metaregQM">-</div>
 
-                            <div class="stat-label">QM (p=0.015)</div>
+                            <div class="stat-label">QM (p value)</div>
 
                         </div>
 
@@ -18213,6 +18213,7 @@ function exportProtocol() {
  var html = '<div class="analysis-results">';
 
  html += '<h3>Simulation Validation Results</h3>';
+ return html + '<p>Not computed. This page has not run these simulations.</p></div>';
 
  html += '<p><em>Performance of statistical methods under controlled conditions</em></p>';
 
@@ -105539,7 +105540,7 @@ function runBeyondR40(method) {
                         result = { error: 'Could not infer observed/predicted/study inputs for calibration hierarchy.' };
                         return;
                     }
-                    result = BeyondR40.calibrationHierarchy(cal.observed, cal.predicted, cal.studyGroups);
+                    result = { error: 'Not computed. Calibration needs predicted risks from a real model. This page has none.' };
                 })();
 
                 break;
@@ -105719,7 +105720,7 @@ function runBeyondR40(method) {
 
             case 'generatePseudoIPD':
 
-                result = BeyondR40.generatePseudoIPD({ n: 100, mean: 0.5, sd: 1.2, study: "Example" });
+                result = { error: 'Not computed. This page has no form for the published mean, SD and group sizes, so it would have to make them up.' };
 
                 break;
 
