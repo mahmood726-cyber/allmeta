@@ -48,7 +48,9 @@ test("number_at_risk, the field the page documents, reaches the engine", () => {
 test("a number at risk after the last KM point is not read as if it were at that point", () => {
   const a = TRIAL(), b = TRIAL();
   a.arms.forEach((x) => x.number_at_risk.push({ t: 22, n: 2 }));
-  assert.deepEqual(events(page().run(a)), events(page().run(b)));
+  // Compare every row: censoring times move when the t = 22 count is applied at t = 18.
+  const ipd = (r) => JSON.stringify(Array.from(r.arms, (x) => x.ipd));
+  assert.equal(ipd(page().run(a)), ipd(page().run(b)));
 });
 
 test("when the event count decides the method, the page says the at-risk table was not used and names missed counts", () => {
