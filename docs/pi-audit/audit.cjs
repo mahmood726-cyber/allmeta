@@ -36,6 +36,9 @@ function classifyRun(k, out) {
   const lo = num(out.piLo), hi = num(out.piHi);
   if (k < 2) return { cls: lo !== null && hi !== null ? 'SHOWN_K_LT_2' : 'NONE_K_LT_2' };
   if (lo === null || hi === null) return num(out.tau2) === null ? { cls: 'NOT_RUN', note: 'no finite tau2: no RE fit observed' } : { cls: 'MISSING', tau2: out.tau2 };
+  const mid = (lo + hi) / 2, half = (hi - lo) / 2;
+  if (num(out.mu) === null || num(out.tau2) === null || out.tau2 < 0) return { cls: 'OTHER', note: 'mu or tau2 is not a finite number' };
+  if (Math.abs(mid - out.mu) > 1e-6 * Math.max(half, Math.abs(out.mu))) return { cls: 'OTHER', note: 'interval is not centred on mu' };
   const ses = [out.se, out.seAlt].filter((s) => num(s) !== null);
   const cand = [['T_K1', qt975(k - 1)], ['Z', Z975]];
   if (k >= 3) cand.push(['T_K2', qt975(k - 2)]);
@@ -58,7 +61,11 @@ function folderClass(runs) {
   // is T_K1 with the flag k2Missing (a conservative display choice, not a wrong interval).
   const big = Object.entries(runs).filter(([n]) => kOf(n) >= 3).map(([, r]) => r.cls).filter((c) => c !== 'NOT_RUN');
   if (worst === 'MISSING' && runs.F2_k2 && runs.F2_k2.cls === 'MISSING' && big.length && big.every((c) => c === 'T_K1')) { worst = 'T_K1'; k2Missing = true; }
-  return { cls: worst || 'NOT_CALLABLE', kLt2, k2Missing, notRun };
+  // a fixture that did not run is missing evidence, so the interval cannot be certified (Codex #802)
+  // (a page that says it needs k >= 3 has answered the k = 2 fixture: recorded as k2Refused, not as a failure)
+  const k2Refused = !!(runs.F2_k2 && runs.F2_k2.cls === 'NOT_RUN' && /^page refuses/.test(runs.F2_k2.note || ''));
+  if (notRun.filter((n) => !(k2Refused && n === 'F2_k2')).length && worst === 'T_K1') worst = 'INCOMPLETE';
+  return { cls: worst || 'NOT_CALLABLE', kLt2, k2Missing, k2Refused, notRun };
 }
 
 // Secondary check: page PI vs R reference for the same estimator (abs 1e-6).

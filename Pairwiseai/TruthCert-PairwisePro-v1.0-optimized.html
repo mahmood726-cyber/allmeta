@@ -11101,6 +11101,11 @@ cat("95% CI:", round(exp(res$ci.lb), 4), "-", round(exp(res$ci.ub), 4), "\\n")
 
 # --- 2.2 Prediction interval ---
 pred <- predict(res)
+# The page uses t with k - 1 df (Cochrane Handbook v6.5); predict() alone uses the normal quantile when test = "z",
+# and so does the interval that addpred = TRUE draws on the forest plots below.
+pi_half <- qt(0.975, res$k - 1) * sqrt(res$tau2 + res$se^2)
+pred$pi.lb <- pred$pred - pi_half
+pred$pi.ub <- pred$pred + pi_half
 cat("\\n--- Prediction Interval ---\\n")
 cat("95% PI (log):", round(pred$pi.lb, 4), "-", round(pred$pi.ub, 4), "\\n")
 cat("95% PI (${measure}):", round(exp(pred$pi.lb), 4), "-", round(exp(pred$pi.ub), 4), "\\n")

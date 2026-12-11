@@ -55,11 +55,13 @@ const PAGES = [
   { app: "living-rob-pool", url: "/living-rob-pool/index.html", col: "95% PI" },
   { app: "personalised-te", url: "/personalised-te/index.html", after: "95% PI (new subgroup)" },
   { app: "influence", url: "/influence/index.html", after: "95% PI lower (t, k", re: /-?\d+\.\d+[\s\S]{0,60}95% PI upper[\s\S]{0,30}?-?\d+\.\d+/i },
-  { app: "limit-ma", url: "/limit-ma/index.html", after: "RE 95% prediction interval" },
-  { app: "pubbias-tests", url: "/pubbias-tests/index.html", after: "95% PI" },
+  { app: "limit-ma", url: "/limit-ma/index.html", after: "Random effects (DL) 95% prediction interval:" },
+  { app: "pubbias-tests", url: "/pubbias-tests/index.html", after: "Trim-and-fill adjusted 95% prediction interval:" },
   { app: "multiplicative-ma", url: "/multiplicative-ma/index.html", after: "95% prediction interval", prep: click("#btn-example") },
   { app: "rare-events-glmm", url: "/rare-events-glmm/index.html", after: "95% PI (OR; t, k" },
-  { app: "cumulative-subgroup", url: "/cumulative-subgroup/index.html", after: "95% prediction interval", prep: click("#btn-example") },
+  // The PI is on the subgroup view's overall pool; the cumulative view's summary cards are a frozen R-replay contract.
+  { app: "cumulative-subgroup", url: "/cumulative-subgroup/index.html", after: "95% prediction interval",
+    prep: seq(click("#btn-example"), async (p) => { await p.selectOption("#f-view", "subgroup"); }) },
   { app: "living-meta", url: "/living-meta/living-meta-complete.html#/project/demo/analysis", after: "95% prediction interval (t, k",
     prep: async (p) => { await p.getByRole("button", { name: "Run Analysis" }).click(); } },
 ];
@@ -102,15 +104,20 @@ for (const f of PAIRWISE) {
     const r = await page.evaluate(() => {
       if (typeof predictionInterval_Standard !== "function") return null;
       const a = predictionInterval_Standard(0.2, 0.1, 0.05, 10), b = predictionInterval_Standard(0.2, 0.1, 0.05, 1);
-      return { df10: a.df, finite1: Number.isFinite(b.lower), q: (a.upper - a.lower) / (2 * Math.sqrt(0.06)), pageQt9: qt(0.975, 9) };
+      return { df10: a.df, finite1: Number.isFinite(b.lower), q: (a.upper - a.lower) / (2 * Math.sqrt(0.06)), pageQt9: qt(0.975, 9), lo: a.lower, hi: a.upper };
     });
     expect(r, "predictionInterval_Standard not found in the page").not.toBeNull();
     expect(r.df10).toBe(9);
-    // The PI uses t with k-1 df and the page's own t quantile. qt(.975, 9) = 2.2621571627982; -optimized and
-    // pairwise-pro-v2_2 returned 2.4906 here (24.006 for df = 1) until fix/pairwise-pro-qt (Pairwiseai/QT_FIX_PROTOCOL.md;
-    // tests/playwright/pairwise-qt.spec.mjs asserts the corrected value against R).
+    // The PI uses t with k-1 df and the page's own t quantile, which must be R's: qt(.975, 9) = 2.2621571627982049.
+    // -optimized and pairwise-pro-v2_2 returned 2.4906 here (24.006 for df = 1) until fix/pairwise-pro-qt
+    // (Pairwiseai/QT_FIX_PROTOCOL.md); this test compared the PI with the page's own qt() and so hid it
+    // (Codex/agy review of #808).
     expect(Math.abs(r.q - r.pageQt9)).toBeLessThan(1e-9);
-    console.log(`${f}: df ${r.df10}, page qt(.975, 9) = ${r.pageQt9}${Math.abs(r.pageQt9 - 2.2621571627982) > 1e-6 ? ' (WRONG: R gives 2.2621571627982)' : ''}`);
+    expect(Math.abs(r.pageQt9 - 2.2621571627982049)).toBeLessThan(1e-9);
+    // R: 0.2 -/+ qt(.975, 9) * sqrt(0.05 + 0.1^2)
+    expect(Math.abs(r.lo - (-0.35411307668376985))).toBeLessThan(1e-9);
+    expect(Math.abs(r.hi - 0.75411307668376981)).toBeLessThan(1e-9);
+    console.log(`${f}: df ${r.df10}, page qt(.975, 9) = ${r.pageQt9}`);
     expect(r.finite1).toBe(false);
     // page errors only: these legacy monoliths log their own non-fatal console messages, which are not part of this change
     expect(w.errors.filter((e) => e.startsWith("pageerror")), w.errors.join("\n")).toEqual([]);
