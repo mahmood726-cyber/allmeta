@@ -132,6 +132,12 @@ test('6: excess significance matches metafor tes', () => {
   setResults([.1, .5, .6, .55, .7, .62, .2, .58, .9, .66], [.04, .06, .08, .07, .1, .09, .03, .08, .15, .1].map(Math.sqrt));
   out = popup('runExcessSignificanceTest()');
   assert.match(out, /More significant studies than expected/); assert.match(out, />8</); assert.match(out, />3\.9</); assert.match(out, />0\.004</);
+  // BCG rounded as in test 5: tes(yi, vi, test="chi2") uses the fixed-effect estimate: theta -0.4321372401, O 8, E 6.1121541909, p 0.1470758029
+  const by = [-0.8893, -1.5854, -1.3481, -1.4416, -0.2175, -0.7861, -1.6209, 0.0120, -0.4694, -1.3713, -0.3394, 0.4459, -0.0173];
+  const bv = [.3256, .1946, .4154, .02, .0512, .0069, .2230, .0040, .0564, .0730, .0124, .5325, .0714];
+  setResults(by, bv.map(Math.sqrt), { pooled: -0.7145 });
+  out = popup('runExcessSignificanceTest()');
+  assert.match(out, />8</); assert.match(out, />6\.1</); assert.match(out, />0\.147</); assert.match(out, /-0\.432/);
 });
 
 test('7: Smart Interpretation uses the interval of the main result', () => {
@@ -140,15 +146,13 @@ test('7: Smart Interpretation uses the interval of the main result', () => {
   assert.match(t, /0\.50/); assert.match(t, /1\.35/);
 });
 
-test('8: the sequential boundary follows the required size', () => {
-  setResults([-0.2, -0.3, -0.25], [0.2, 0.2, 0.2]);
-  p.run('var __seq = null; displaySequentialResults = r => { __seq = r; }; runSequentialAnalysis()');
+test('8: sequential analysis is refused without an effect chosen in advance', () => {
+  // A required size taken from the same data's effect and SE makes N/RIS = (z/2.80)^2 whatever the n.
+  setResults([-0.3, -0.2, -0.25, -0.22], [0.2, 0.2, 0.2, 0.2]);
+  p.run('var __seq = null; displaySequentialResults = r => { __seq = r; }; __notes = []; runSequentialAnalysis()');
   runTimers();
-  const r = call('__seq');
-  const last = r.cumulative.at(-1);
-  assert.equal(r.risReached, false);
-  near(last.infoFraction, r.currentN / r.ris, 1e-9);
-  near(last.boundary, 1.959963984540 / Math.sqrt(r.currentN / r.ris), 1e-6); // qnorm(.975)/sqrt(N/RIS)
+  assert.equal(call('__seq'), null);
+  assert.ok(call('__notes').some(n => /Not computed/.test(n[0])));
   assert.match(dispatch('trialSequentialAnalysis'), /Not computed/);
 });
 
@@ -198,6 +202,12 @@ test('13: the IPD and published data button runs, for yes/no outcomes only', () 
   assert.doesNotMatch(html, /MetaAnalysis\.randomEffects\(/);
   const body = p.run('String(runCombinedIPDADAnalysis)');
   assert.match(body, /outcomeType !== 'binary'/); assert.match(body, /ipdMainInputIssues/);
+  // a trial with fewer than 5 patients in an arm is named when it is left out
+  p.sandbox.__d = ['A', 'B', 'C'].flatMap((study, s) => Array.from({ length: s === 2 ? 6 : 24 }, (_, i) => ({ study, treatment: i % 2, event: Math.floor(i / 2) % 3 === 0 ? 1 : 0, time: 1 + i })));
+  p.run(`APP.data = __d; APP.aggregateData = []; __notes = []`);
+  for (const [id, v] of Object.entries({ varStudy: 'study', varTreatment: 'treatment', varEvent: 'event', outcomeType: 'binary' })) el(id).value = v;
+  p.run('runCombinedIPDADAnalysis()');
+  assert.ok(call('__notes').some(n => /Left out.*\bC\b/.test(n[0]) && /Pooled OR/.test(n[0])), JSON.stringify(call('__notes')));
 });
 
 test('14: unlinked toolbar buttons do not say Run analysis first', () => {
