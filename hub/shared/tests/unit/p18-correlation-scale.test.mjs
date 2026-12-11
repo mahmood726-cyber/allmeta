@@ -5,13 +5,9 @@ import vm from 'node:vm';
 import MV from '../../../../shared/multivariate-ma.js';
 
 // Execute the shipped pure parser without a browser or a copy of its arithmetic.
-const html = readFileSync(new URL('../../../../multivariate-ma/index.html', import.meta.url), 'utf8');
-const parserStart = html.indexOf('    function number(s)');
-const parserEnd = html.indexOf('    // The mode is kept', parserStart);
-assert.ok(parserStart >= 0 && parserEnd > parserStart, 'Locate the shipped parser');
-const parse = vm.runInNewContext(`${html.slice(parserStart, parserEnd)}\nparse;`, {
-  window: { AlmMultivariate: MV }
-});
+const context = vm.createContext({ window: { AlmMultivariate: MV } });
+vm.runInContext(readFileSync(new URL('../../../../multivariate-ma/input.js', import.meta.url), 'utf8'), context);
+const parse = context.window.AlmMvInput.parse;
 
 // Analytical identities, not R-parity fixtures: for equal variances v, cov = r*v.
 // Compare relatively with no absolute floor: zero must not pass for tiny covariances.

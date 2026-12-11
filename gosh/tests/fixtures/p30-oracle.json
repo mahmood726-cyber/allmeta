@@ -1,0 +1,1244 @@
+{
+  "version": "5.2.1",
+  "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001],
+  "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625],
+  "large": {
+    "res": [
+      {
+        "k": 3,
+        "QE": 0.74226804123711354,
+        "I2": 0,
+        "H2": 0.37113402061855677,
+        "tau2": 0,
+        "tau": 0,
+        "estimate": -0.12268041237113403
+      },
+      {
+        "k": 4,
+        "QE": 3.2967032967032961,
+        "I2": 8.9999999999999822,
+        "H2": 1.0989010989010988,
+        "tau2": 0.0043902439024390161,
+        "tau": 0.066258915644907865,
+        "estimate": -0.60943020651903446
+      },
+      {
+        "k": 4,
+        "QE": 14.722513089005236,
+        "I2": 79.623044096728307,
+        "H2": 4.9075043630017454,
+        "tau2": 0.28958259847148732,
+        "tau": 0.53812879357221477,
+        "estimate": -0.039750053830540401
+      },
+      {
+        "k": 4,
+        "QE": 6.4513224535734386,
+        "I2": 53.497906489881366,
+        "H2": 2.1504408178578127,
+        "tau2": 0.096686215159540914,
+        "tau": 0.3109440707901357,
+        "estimate": 0.070090019336300671
+      },
+      {
+        "k": 4,
+        "QE": 15.79220779220779,
+        "I2": 81.00328947368422,
+        "H2": 5.2640692640692635,
+        "tau2": 0.35108910891089107,
+        "tau": 0.59252772838989665,
+        "estimate": 0.046916942267384479
+      },
+      {
+        "k": 5,
+        "QE": 8.458233890214796,
+        "I2": 52.708803611738148,
+        "H2": 2.114558472553699,
+        "tau2": 0.061187723148481754,
+        "tau": 0.24736152317707327,
+        "estimate": -0.38562785786434584
+      },
+      {
+        "k": 5,
+        "QE": 6.5300872760679844,
+        "I2": 38.745075970737211,
+        "H2": 1.6325218190169961,
+        "tau2": 0.053516832777710625,
+        "tau": 0.23133705448481579,
+        "estimate": 0.060263085993148655
+      },
+      {
+        "k": 5,
+        "QE": 18.437854048650451,
+        "I2": 78.305501337381628,
+        "H2": 4.6094635121626126,
+        "tau2": 0.22792214623882168,
+        "tau": 0.47741192511166042,
+        "estimate": -0.19718482629266379
+      },
+      {
+        "k": 5,
+        "QE": 15.796881247500998,
+        "I2": 74.678546117242078,
+        "H2": 3.9492203118752496,
+        "tau2": 0.22395816640661234,
+        "tau": 0.47324218578505062,
+        "estimate": -0.022707152876740327
+      },
+      {
+        "k": 5,
+        "QE": 22.049871023215818,
+        "I2": 81.859304320698797,
+        "H2": 5.5124677558039545,
+        "tau2": 0.37717237507018525,
+        "tau": 0.61414361111240523,
+        "estimate": 0.1359327976700293
+      },
+      {
+        "k": 6,
+        "QE": 38.399999999999999,
+        "I2": 86.979166666666671,
+        "H2": 7.6799999999999997,
+        "tau2": 0.46068965517241378,
+        "tau": 0.67874122843128792,
+        "estimate": 0.014391143911439235
+      },
+      {
+        "k": 6,
+        "QE": 22.547322083639031,
+        "I2": 77.824417545229721,
+        "H2": 4.5094644167278064,
+        "tau2": 0.29345762220839972,
+        "tau": 0.5417172899293502,
+        "estimate": 0.1185650785248664
+      },
+      {
+        "k": 6,
+        "QE": 22.588235294117649,
+        "I2": 77.864583333333329,
+        "H2": 4.5176470588235293,
+        "tau2": 0.31589141599413068,
+        "tau": 0.5620421834650231,
+        "estimate": 0.17735794957359999
+      },
+      {
+        "k": 6,
+        "QE": 18.860497623707012,
+        "I2": 73.489564804932996,
+        "H2": 3.7720995247414022,
+        "tau2": 0.17327317461870739,
+        "tau": 0.41626094534403224,
+        "estimate": -0.21008650715951219
+      },
+      {
+        "k": 6,
+        "QE": 11.613846903949295,
+        "I2": 56.947942905121756,
+        "H2": 2.3227693807898588,
+        "tau2": 0.14350490016015521,
+        "tau": 0.37882040620874058,
+        "estimate": 0.37683513723999135
+      },
+      {
+        "k": 6,
+        "QE": 22.588235294117649,
+        "I2": 77.864583333333329,
+        "H2": 4.5176470588235293,
+        "tau2": 0.31589141599413068,
+        "tau": 0.5620421834650231,
+        "estimate": 0.17735794957359999
+      },
+      {
+        "k": 6,
+        "QE": 22.325581395348834,
+        "I2": 77.604166666666657,
+        "H2": 4.4651162790697665,
+        "tau2": 0.24381818181818182,
+        "tau": 0.4937794870366547,
+        "estimate": -0.097531682999298236
+      },
+      {
+        "k": 6,
+        "QE": 20.672743310790938,
+        "I2": 75.813563179154571,
+        "H2": 4.1345486621581875,
+        "tau2": 0.20757518064990688,
+        "tau": 0.45560419296787302,
+        "estimate": -0.15430779092368418
+      },
+      {
+        "k": 6,
+        "QE": 14.408621463852716,
+        "I2": 65.298553976564449,
+        "H2": 2.8817242927705431,
+        "tau2": 0.18932949005823643,
+        "tau": 0.43512008693949816,
+        "estimate": 0.32316224742733485
+      },
+      {
+        "k": 6,
+        "QE": 21.356725146198833,
+        "I2": 76.588170865279295,
+        "H2": 4.2713450292397663,
+        "tau2": 0.23950506283047548,
+        "tau": 0.4893925447230224,
+        "estimate": 0.00077906468353108925
+      },
+      {
+        "k": 6,
+        "QE": 6.5844004656577431,
+        "I2": 24.06294200848658,
+        "H2": 1.3168800931315485,
+        "tau2": 0.026986358108465402,
+        "tau": 0.16427525105281501,
+        "estimate": 0.054509469644073397
+      },
+      {
+        "k": 6,
+        "QE": 36.173913043478265,
+        "I2": 86.177884615384613,
+        "H2": 7.234782608695653,
+        "tau2": 0.5094138543516874,
+        "tau": 0.713732340833514,
+        "estimate": 0.1687463346536783
+      },
+      {
+        "k": 7,
+        "QE": 22.157561817136283,
+        "I2": 72.921208346309555,
+        "H2": 3.692926969522714,
+        "tau2": 0.20170238883594718,
+        "tau": 0.44911289097057455,
+        "estimate": 0.0062238618389357306
+      },
+      {
+        "k": 7,
+        "QE": 28.031562335612836,
+        "I2": 78.595556222789369,
+        "H2": 4.6719270559354724,
+        "tau2": 0.25318238628721346,
+        "tau": 0.50317232265617851,
+        "estimate": -0.066683758148046293
+      },
+      {
+        "k": 7,
+        "QE": 28.268383598780073,
+        "I2": 78.774874130903868,
+        "H2": 4.7113972664633454,
+        "tau2": 0.33344430741040904,
+        "tau": 0.57744636756187928,
+        "estimate": 0.22269369095133246
+      },
+      {
+        "k": 7,
+        "QE": 26.479638009049779,
+        "I2": 77.341079972658932,
+        "H2": 4.4132730015082968,
+        "tau2": 0.22374649314696041,
+        "tau": 0.47301849133724194,
+        "estimate": -0.1165882906197121
+      },
+      {
+        "k": 7,
+        "QE": 22.691701998788613,
+        "I2": 73.55861627162075,
+        "H2": 3.7819503331314355,
+        "tau2": 0.22025837656889644,
+        "tau": 0.469316925508655,
+        "estimate": 0.05631751503034306
+      },
+      {
+        "k": 7,
+        "QE": 28.031562335612836,
+        "I2": 78.595556222789369,
+        "H2": 4.6719270559354724,
+        "tau2": 0.25318238628721346,
+        "tau": 0.50317232265617851,
+        "estimate": -0.066683758148046293
+      },
+      {
+        "k": 7,
+        "QE": 29.15481171548117,
+        "I2": 79.420206659012621,
+        "H2": 4.8591352859135286,
+        "tau2": 0.23419134372255898,
+        "tau": 0.4839332017154423,
+        "estimate": -0.19514791964054981
+      },
+      {
+        "k": 7,
+        "QE": 26.479638009049779,
+        "I2": 77.341079972658932,
+        "H2": 4.4132730015082968,
+        "tau2": 0.22374649314696041,
+        "tau": 0.47301849133724194,
+        "estimate": -0.1165882906197121
+      },
+      {
+        "k": 7,
+        "QE": 22.691701998788613,
+        "I2": 73.55861627162075,
+        "H2": 3.7819503331314355,
+        "tau2": 0.22025837656889644,
+        "tau": 0.469316925508655,
+        "estimate": 0.05631751503034306
+      },
+      {
+        "k": 7,
+        "QE": 28.217983651226159,
+        "I2": 78.736964078794898,
+        "H2": 4.7029972752043596,
+        "tau2": 0.29509798599424575,
+        "tau": 0.54322922049006694,
+        "estimate": 0.12056360949587171
+      },
+      {
+        "k": 8,
+        "QE": 29.445026178010473,
+        "I2": 76.226884779516354,
+        "H2": 4.2064323111443533,
+        "tau2": 0.22708022644726772,
+        "tau": 0.47652935528387724,
+        "estimate": -0.05188476518234595
+      },
+      {
+        "k": 8,
+        "QE": 23.144246353322526,
+        "I2": 69.754901960784309,
+        "H2": 3.3063209076175037,
+        "tau2": 0.1846846034876217,
+        "tau": 0.42974946595385283,
+        "estimate": 0.05400924200499712
+      },
+      {
+        "k": 8,
+        "QE": 35.628865979381445,
+        "I2": 80.353009259259252,
+        "H2": 5.0898379970544925,
+        "tau2": 0.2516760022657184,
+        "tau": 0.50167320265858173,
+        "estimate": -0.19004588580987214
+      },
+      {
+        "k": 8,
+        "QE": 29.445026178010473,
+        "I2": 76.226884779516354,
+        "H2": 4.2064323111443533,
+        "tau2": 0.22708022644726772,
+        "tau": 0.47652935528387724,
+        "estimate": -0.05188476518234595
+      },
+      {
+        "k": 8,
+        "QE": 42.538922155688631,
+        "I2": 83.544481981981988,
+        "H2": 6.07698887938409,
+        "tau2": 0.36765034844704469,
+        "tau": 0.60634177527780875,
+        "estimate": 0.023116089262762388
+      },
+      {
+        "k": 8,
+        "QE": 28.70428125886022,
+        "I2": 75.613393915448441,
+        "H2": 4.1006116084086033,
+        "tau2": 0.26260307736522159,
+        "tau": 0.51244812163303088,
+        "estimate": 0.15352789747931125
+      },
+      {
+        "k": 8,
+        "QE": 29.445026178010473,
+        "I2": 76.226884779516354,
+        "H2": 4.2064323111443533,
+        "tau2": 0.22708022644726772,
+        "tau": 0.47652935528387724,
+        "estimate": -0.05188476518234595
+      },
+      {
+        "k": 8,
+        "QE": 29.445026178010473,
+        "I2": 76.226884779516354,
+        "H2": 4.2064323111443533,
+        "tau2": 0.22708022644726772,
+        "tau": 0.47652935528387724,
+        "estimate": -0.05188476518234595
+      },
+      {
+        "k": 8,
+        "QE": 30.611028315946349,
+        "I2": 77.132424537487836,
+        "H2": 4.3730040451351924,
+        "tau2": 0.25023220102883592,
+        "tau": 0.50023214713654296,
+        "estimate": -0.0081466431002849022
+      },
+      {
+        "k": 8,
+        "QE": 23.144246353322526,
+        "I2": 69.754901960784309,
+        "H2": 3.3063209076175037,
+        "tau2": 0.1846846034876217,
+        "tau": 0.42974946595385283,
+        "estimate": 0.05400924200499712
+      },
+      {
+        "k": 8,
+        "QE": 29.445026178010473,
+        "I2": 76.226884779516354,
+        "H2": 4.2064323111443533,
+        "tau2": 0.22708022644726772,
+        "tau": 0.47652935528387724,
+        "estimate": -0.05188476518234595
+      },
+      {
+        "k": 8,
+        "QE": 28.408236347358997,
+        "I2": 75.359258792386242,
+        "H2": 4.0583194781941421,
+        "tau2": 0.27313101829084507,
+        "tau": 0.52261938185532797,
+        "estimate": 0.19795364299822632
+      },
+      {
+        "k": 8,
+        "QE": 36.177799851005709,
+        "I2": 80.651117456482339,
+        "H2": 5.1682571215722444,
+        "tau2": 0.31054035803625818,
+        "tau": 0.55726148084741889,
+        "estimate": 0.046222864935157128
+      },
+      {
+        "k": 8,
+        "QE": 24.075456223087961,
+        "I2": 70.924746201539818,
+        "H2": 3.4393508890125659,
+        "tau2": 0.14753108023679204,
+        "tau": 0.38409774828393883,
+        "estimate": -0.25097453983181678
+      },
+      {
+        "k": 9,
+        "QE": 36.318466642093618,
+        "I2": 77.972638330694593,
+        "H2": 4.5398083302617023,
+        "tau2": 0.21736553699734165,
+        "tau": 0.46622477089633668,
+        "estimate": -0.19964698261604796
+      },
+      {
+        "k": 9,
+        "QE": 24.523014854208689,
+        "I2": 67.37758367981813,
+        "H2": 3.0653768567760862,
+        "tau2": 0.12504599206700451,
+        "tau": 0.35361842721640585,
+        "estimate": -0.25191948670086517
+      },
+      {
+        "k": 9,
+        "QE": 24.523014854208689,
+        "I2": 67.37758367981813,
+        "H2": 3.0653768567760862,
+        "tau2": 0.12504599206700451,
+        "tau": 0.35361842721640585,
+        "estimate": -0.25191948670086517
+      },
+      {
+        "k": 9,
+        "QE": 33.815758526068208,
+        "I2": 76.34239080033386,
+        "H2": 4.226969815758526,
+        "tau2": 0.21059317001606262,
+        "tau": 0.45890431466272208,
+        "estimate": -0.13789562090483026
+      },
+      {
+        "k": 9,
+        "QE": 42.647863607661549,
+        "I2": 81.241733293850558,
+        "H2": 5.3309829509576936,
+        "tau2": 0.30643938081584005,
+        "tau": 0.5535696711488447,
+        "estimate": -0.01360100050175266
+      },
+      {
+        "k": 9,
+        "QE": 33.815758526068208,
+        "I2": 76.34239080033386,
+        "H2": 4.226969815758526,
+        "tau2": 0.21059317001606262,
+        "tau": 0.45890431466272208,
+        "estimate": -0.13789562090483026
+      },
+      {
+        "k": 9,
+        "QE": 30.612777053455012,
+        "I2": 73.867120954003397,
+        "H2": 3.8265971316818765,
+        "tau2": 0.20456401749912437,
+        "tau": 0.45228753851850084,
+        "estimate": -0.040411449814478077
+      },
+      {
+        "k": 9,
+        "QE": 28.925897631779986,
+        "I2": 72.343122755123602,
+        "H2": 3.6157372039724982,
+        "tau2": 0.22216564826025306,
+        "tau": 0.47134451122321669,
+        "estimate": 0.13960211238451875
+      },
+      {
+        "k": 9,
+        "QE": 42.647863607661549,
+        "I2": 81.241733293850558,
+        "H2": 5.3309829509576936,
+        "tau2": 0.30643938081584005,
+        "tau": 0.5535696711488447,
+        "estimate": -0.01360100050175266
+      },
+      {
+        "k": 9,
+        "QE": 36.318466642093618,
+        "I2": 77.972638330694593,
+        "H2": 4.5398083302617023,
+        "tau2": 0.21736553699734165,
+        "tau": 0.46622477089633668,
+        "estimate": -0.19964698261604796
+      },
+      {
+        "k": 9,
+        "QE": 30.612777053455012,
+        "I2": 73.867120954003397,
+        "H2": 3.8265971316818765,
+        "tau2": 0.20456401749912437,
+        "tau": 0.45228753851850084,
+        "estimate": -0.040411449814478077
+      },
+      {
+        "k": 9,
+        "QE": 29.017791859614917,
+        "I2": 72.430707206450535,
+        "H2": 3.6272239824518646,
+        "tau2": 0.21325887318111481,
+        "tau": 0.46179960283776211,
+        "estimate": 0.10024812510551757
+      },
+      {
+        "k": 9,
+        "QE": 26.410460488914154,
+        "I2": 69.708971930428788,
+        "H2": 3.3013075611142693,
+        "tau2": 0.14438908006059806,
+        "tau": 0.37998563138702768,
+        "estimate": -0.2162156857488356
+      },
+      {
+        "k": 9,
+        "QE": 23.309957924263674,
+        "I2": 65.679903730445247,
+        "H2": 2.9137447405329593,
+        "tau2": 0.14815580005059473,
+        "tau": 0.38491011944426029,
+        "estimate": 0.013775103041650312
+      },
+      {
+        "k": 9,
+        "QE": 32.031830238726791,
+        "I2": 75.024842663133484,
+        "H2": 4.0039787798408488,
+        "tau2": 0.18891628568896579,
+        "tau": 0.43464501111707909,
+        "estimate": -0.17589241916039022
+      },
+      {
+        "k": 9,
+        "QE": 42.647863607661549,
+        "I2": 81.241733293850558,
+        "H2": 5.3309829509576936,
+        "tau2": 0.30643938081584005,
+        "tau": 0.5535696711488447,
+        "estimate": -0.01360100050175266
+      },
+      {
+        "k": 10,
+        "QE": 34.811265781806405,
+        "I2": 74.14630063608972,
+        "H2": 3.8679184202007115,
+        "tau2": 0.17049134055768761,
+        "tau": 0.41290597060067757,
+        "estimate": -0.24053547769443867
+      },
+      {
+        "k": 10,
+        "QE": 42.733245729303555,
+        "I2": 78.939114391143917,
+        "H2": 4.7481384143670615,
+        "tau2": 0.26072956002421782,
+        "tau": 0.51061684267581486,
+        "estimate": -0.042518204616590193
+      },
+      {
+        "k": 10,
+        "QE": 30.614136732329083,
+        "I2": 70.601816805450426,
+        "H2": 3.4015707480365647,
+        "tau2": 0.17061316599637533,
+        "tau": 0.41305346626844247,
+        "estimate": -0.06576043388264298
+      },
+      {
+        "k": 10,
+        "QE": 27.030379348339363,
+        "I2": 66.704129882835247,
+        "H2": 3.003375483148818,
+        "tau2": 0.11533300725925034,
+        "tau": 0.33960713664357872,
+        "estimate": -0.30641161079852353
+      },
+      {
+        "k": 10,
+        "QE": 35.637949836423118,
+        "I2": 74.746022031823742,
+        "H2": 3.9597722040470131,
+        "tau2": 0.19837545317736804,
+        "tau": 0.44539359355222885,
+        "estimate": -0.11811487838588534
+      },
+      {
+        "k": 10,
+        "QE": 31.593762495001997,
+        "I2": 71.513364381897333,
+        "H2": 3.5104180550002217,
+        "tau2": 0.18497234078595864,
+        "tau": 0.43008410896702359,
+        "estimate": -0.031268692808897512
+      },
+      {
+        "k": 10,
+        "QE": 37.951522684897455,
+        "I2": 76.285536486309439,
+        "H2": 4.2168358538774946,
+        "tau2": 0.24680338033276458,
+        "tau": 0.49679309610014166,
+        "estimate": 0.045530106172880787
+      },
+      {
+        "k": 11,
+        "QE": 44.63657957244655,
+        "I2": 77.596849723286496,
+        "H2": 4.4636579572446546,
+        "tau2": 0.27927123227330003,
+        "tau": 0.52846119277890224,
+        "estimate": 0.11764518485498472
+      },
+      {
+        "k": 11,
+        "QE": 44.140387637506542,
+        "I2": 77.345010918067018,
+        "H2": 4.4140387637506544,
+        "tau2": 0.24210667303406419,
+        "tau": 0.49204336499343654,
+        "estimate": -0.033810139493578577
+      },
+      {
+        "k": 11,
+        "QE": 44.89909762100082,
+        "I2": 77.727837462544755,
+        "H2": 4.4899097621000816,
+        "tau2": 0.29197935284613291,
+        "tau": 0.54035113847028482,
+        "estimate": 0.15020303249741521
+      },
+      {
+        "k": 11,
+        "QE": 44.140387637506542,
+        "I2": 77.345010918067018,
+        "H2": 4.4140387637506544,
+        "tau2": 0.24210667303406419,
+        "tau": 0.49204336499343654,
+        "estimate": -0.033810139493578577
+      },
+      {
+        "k": 11,
+        "QE": 37.97667962243198,
+        "I2": 73.66805076320253,
+        "H2": 3.7976679622431981,
+        "tau2": 0.20973770645721598,
+        "tau": 0.45797129435939105,
+        "estimate": 0.013284003784758374
+      },
+      {
+        "k": 11,
+        "QE": 37.213148085394778,
+        "I2": 73.127777373060383,
+        "H2": 3.7213148085394776,
+        "tau2": 0.18652436955466856,
+        "tau": 0.43188467159030841,
+        "estimate": -0.10203905966208483
+      },
+      {
+        "k": 12,
+        "QE": 44.167539267015705,
+        "I2": 75.094831673779041,
+        "H2": 4.0152308424559733,
+        "tau2": 0.21098548199601652,
+        "tau": 0.45933155998256481,
+        "estimate": -0.055795293634996586
+      },
+      {
+        "k": 12,
+        "QE": 45.36379957564877,
+        "I2": 75.75159024839536,
+        "H2": 4.123981779604434,
+        "tau2": 0.22521940619174105,
+        "tau": 0.47457286710445323,
+        "estimate": -0.026594405023772874
+      },
+      {
+        "k": 12,
+        "QE": 44.167539267015705,
+        "I2": 75.094831673779041,
+        "H2": 4.0152308424559733,
+        "tau2": 0.21098548199601652,
+        "tau": 0.45933155998256481,
+        "estimate": -0.055795293634996586
+      },
+      {
+        "k": 12,
+        "QE": 28.736271782105725,
+        "I2": 61.720852017937219,
+        "H2": 2.6123883438277931,
+        "tau2": 0.10335655726746813,
+        "tau": 0.32149114648379995,
+        "estimate": -0.20115669397216207
+      },
+      {
+        "k": 13,
+        "QE": 55.965850882185549,
+        "I2": 78.558353333604529,
+        "H2": 4.6638209068487955,
+        "tau2": 0.24921525631166747,
+        "tau": 0.49921463952058481,
+        "estimate": -0.056722184499406456
+      }
+    ],
+    "incl": [
+      [false, false, false, false, false, false, false, true, false, true, false, true, false, false, false, false],
+      [true, false, false, false, true, false, false, false, false, false, false, true, true, false, false, false],
+      [false, false, false, true, true, false, false, false, false, false, false, false, false, true, true, false],
+      [false, false, false, false, false, false, true, false, false, true, false, true, false, false, false, true],
+      [true, false, false, false, false, true, false, false, false, false, true, false, false, true, false, false],
+      [false, false, false, true, false, false, false, false, true, true, false, true, true, false, false, false],
+      [false, false, false, true, false, true, true, false, false, true, false, false, false, false, false, true],
+      [false, true, true, false, true, false, false, false, true, false, false, false, false, false, false, true],
+      [false, true, false, false, false, true, false, true, true, false, true, false, false, false, false, false],
+      [false, false, false, false, false, true, true, false, true, false, true, false, false, false, false, true],
+      [true, false, true, false, false, false, false, false, true, false, true, false, true, false, true, false],
+      [false, true, false, false, false, false, true, false, false, true, false, true, true, false, true, false],
+      [false, true, false, false, false, true, false, false, true, true, true, false, false, false, true, false],
+      [false, true, false, false, true, false, true, false, false, false, false, true, true, false, false, true],
+      [false, false, true, true, false, true, true, false, false, false, false, false, false, true, true, false],
+      [false, true, true, false, false, false, false, false, false, true, true, false, true, true, false, false],
+      [false, false, false, false, true, true, true, false, false, true, false, false, true, true, false, false],
+      [false, true, false, false, true, false, false, false, true, false, false, true, false, true, true, false],
+      [false, false, false, true, false, true, true, false, false, false, true, true, false, false, true, false],
+      [false, false, true, true, false, false, true, true, false, false, false, true, true, false, false, false],
+      [false, true, true, true, false, false, false, false, false, true, false, true, false, true, false, false],
+      [false, false, true, false, true, false, true, false, true, false, true, false, false, true, false, false],
+      [false, false, false, true, true, false, true, true, false, false, false, false, false, true, true, true],
+      [true, false, false, true, false, false, false, false, false, true, true, false, true, false, true, true],
+      [false, false, true, false, false, false, true, false, true, true, false, true, false, true, true, false],
+      [false, false, true, true, false, false, false, true, true, false, true, true, true, false, false, false],
+      [false, false, true, false, true, false, true, true, false, true, false, false, false, true, false, true],
+      [false, false, false, false, false, true, true, true, true, false, false, false, true, false, true, true],
+      [true, false, false, false, true, false, true, true, false, false, true, true, true, false, false, false],
+      [true, false, false, true, false, false, true, true, true, false, false, true, false, false, true, false],
+      [false, true, true, true, true, false, false, false, false, false, false, false, false, true, true, true],
+      [true, false, true, true, false, false, true, false, false, false, false, true, false, false, true, true],
+      [true, false, false, false, true, true, false, true, false, false, true, false, false, true, true, true],
+      [false, false, true, false, true, true, true, true, false, true, false, true, false, true, false, false],
+      [true, true, false, false, true, true, false, false, true, false, true, false, true, false, true, false],
+      [false, false, true, true, true, true, false, false, true, true, true, true, false, false, false, false],
+      [true, true, true, false, true, false, true, false, false, true, false, false, true, false, true, false],
+      [true, false, true, true, false, true, true, false, false, false, true, true, false, true, false, false],
+      [true, true, true, true, false, false, false, true, true, true, true, false, false, false, false, false],
+      [true, false, false, true, true, false, true, false, false, true, true, true, false, true, false, false],
+      [true, true, true, false, false, true, false, true, false, true, true, false, true, false, false, false],
+      [false, true, true, true, false, true, false, false, false, true, false, true, true, false, true, false],
+      [false, true, true, false, true, false, false, true, false, false, false, false, true, true, true, true],
+      [true, true, true, false, false, false, false, true, false, true, true, false, false, true, true, false],
+      [true, true, false, true, false, false, true, false, false, false, true, true, true, false, true, false],
+      [true, false, false, true, false, false, false, false, true, true, true, true, true, true, false, false],
+      [true, false, false, false, true, true, true, true, true, true, false, false, true, false, true, false],
+      [true, true, false, true, false, false, false, true, true, false, true, false, true, true, false, true],
+      [true, false, false, true, false, false, false, false, true, true, true, true, true, true, false, true],
+      [false, true, true, true, true, false, false, false, true, false, false, false, true, true, true, true],
+      [true, false, false, false, true, true, true, false, true, false, true, true, false, true, true, false],
+      [false, true, true, false, true, false, true, true, true, true, false, true, true, false, false, false],
+      [false, true, false, true, true, true, false, true, false, false, true, false, true, true, true, false],
+      [false, true, true, false, false, false, true, false, true, true, true, true, false, true, false, true],
+      [true, false, true, true, true, true, false, false, true, true, true, false, false, false, true, false],
+      [true, true, false, true, true, false, true, false, true, true, true, false, true, false, false, false],
+      [false, false, false, true, false, true, true, true, true, true, true, false, true, true, false, false],
+      [false, false, true, false, false, true, true, true, false, true, false, true, true, false, true, true],
+      [true, false, false, false, true, true, true, true, true, true, false, true, false, true, false, false],
+      [false, true, false, false, false, true, false, true, false, true, true, true, true, false, true, true],
+      [true, true, true, true, false, false, false, false, true, false, false, true, true, false, true, true],
+      [false, true, true, false, true, false, true, true, true, true, true, false, true, false, false, false],
+      [true, false, false, false, true, false, true, true, true, false, true, true, true, true, false, true],
+      [true, true, false, true, false, true, true, false, true, false, true, true, true, false, true, false],
+      [true, true, false, false, false, true, false, true, true, true, true, true, false, false, true, true],
+      [true, false, false, true, true, true, false, false, true, true, false, true, true, false, true, true],
+      [true, true, true, false, true, true, true, false, true, false, false, true, false, true, false, true],
+      [true, true, false, true, false, true, false, true, false, true, true, false, true, true, true, false],
+      [false, true, true, false, true, false, true, false, true, true, true, true, false, true, false, true],
+      [false, true, true, true, true, true, true, false, true, true, true, false, false, false, true, true],
+      [true, false, false, true, true, true, true, false, false, true, true, false, true, true, true, true],
+      [true, true, true, true, false, true, true, false, false, true, true, false, true, true, true, false],
+      [true, true, true, true, true, false, false, false, false, true, true, true, true, true, true, false],
+      [true, true, true, true, false, false, true, true, false, true, true, false, true, true, false, true],
+      [true, true, false, false, true, true, false, false, false, true, true, true, true, true, true, true],
+      [true, true, true, true, true, true, true, true, true, false, true, true, false, true, false, false],
+      [true, true, true, false, true, true, false, false, false, true, true, true, true, true, true, true],
+      [true, true, true, true, false, false, false, false, true, true, true, true, true, true, true, true],
+      [true, true, true, true, true, true, false, true, true, true, false, true, false, true, false, true],
+      [true, true, true, true, true, false, true, false, true, false, true, true, true, true, true, true]
+    ]
+  },
+  "records": {
+    "FE": {
+      "res": [
+        {
+          "k": 1,
+          "QE": 0,
+          "I2": 0,
+          "H2": 1,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.69999999999999996
+        },
+        {
+          "k": 1,
+          "QE": 0,
+          "I2": 0,
+          "H2": 1,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": 0.10000000000000001
+        },
+        {
+          "k": 1,
+          "QE": 0,
+          "I2": 0,
+          "H2": 1,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": 0.90000000000000002
+        },
+        {
+          "k": 1,
+          "QE": 0,
+          "I2": 0,
+          "H2": 1,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.20000000000000001
+        },
+        {
+          "k": 2,
+          "QE": 4.9230769230769234,
+          "I2": 79.6875,
+          "H2": 4.9230769230769234,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.45384615384615384
+        },
+        {
+          "k": 2,
+          "QE": 12.799999999999999,
+          "I2": 92.187500000000014,
+          "H2": 12.799999999999999,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.38
+        },
+        {
+          "k": 2,
+          "QE": 2.5600000000000001,
+          "I2": 60.9375,
+          "H2": 2.5600000000000001,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": 0.38800000000000001
+        },
+        {
+          "k": 2,
+          "QE": 2.4390243902439019,
+          "I2": 58.999999999999993,
+          "H2": 2.4390243902439019,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.50487804878048781
+        },
+        {
+          "k": 2,
+          "QE": 0.59016393442622961,
+          "I2": 0,
+          "H2": 0.59016393442622961,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.077049180327868852
+        },
+        {
+          "k": 2,
+          "QE": 5.4382022471910112,
+          "I2": 81.611570247933884,
+          "H2": 5.4382022471910112,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": 0.10898876404494381
+        },
+        {
+          "k": 3,
+          "QE": 14.688524590163935,
+          "I2": 86.383928571428569,
+          "H2": 7.3442622950819674,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.25409836065573771
+        },
+        {
+          "k": 3,
+          "QE": 5.6375266524520251,
+          "I2": 64.523449319213313,
+          "H2": 2.8187633262260126,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.37590618336886988
+        },
+        {
+          "k": 3,
+          "QE": 13.142857142857144,
+          "I2": 84.782608695652172,
+          "H2": 6.5714285714285721,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.31904761904761902
+        },
+        {
+          "k": 3,
+          "QE": 5.4388009991673618,
+          "I2": 63.227189222290271,
+          "H2": 2.7194004995836809,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": 0.10599500416319732
+        },
+        {
+          "k": 4,
+          "QE": 14.722513089005236,
+          "I2": 79.623044096728307,
+          "H2": 4.9075043630017454,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.23926701570680625
+        }
+      ],
+      "incl": [
+        [true, false, false, false],
+        [false, true, false, false],
+        [false, false, true, false],
+        [false, false, false, true],
+        [true, true, false, false],
+        [true, false, true, false],
+        [false, true, true, false],
+        [true, false, false, true],
+        [false, true, false, true],
+        [false, false, true, true],
+        [true, true, true, false],
+        [true, true, false, true],
+        [true, false, true, true],
+        [false, true, true, true],
+        [true, true, true, true]
+      ]
+    },
+    "DL": {
+      "res": [
+        {
+          "k": 1,
+          "QE": 0,
+          "I2": 0,
+          "H2": 1,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.69999999999999996
+        },
+        {
+          "k": 1,
+          "QE": 0,
+          "I2": 0,
+          "H2": 1,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": 0.10000000000000001
+        },
+        {
+          "k": 1,
+          "QE": 0,
+          "I2": 0,
+          "H2": 1,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": 0.90000000000000002
+        },
+        {
+          "k": 1,
+          "QE": 0,
+          "I2": 0,
+          "H2": 1,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.20000000000000001
+        },
+        {
+          "k": 2,
+          "QE": 4.9230769230769234,
+          "I2": 79.6875,
+          "H2": 4.9230769230769234,
+          "tau2": 0.25499999999999995,
+          "tau": 0.5049752469181038,
+          "estimate": -0.33124999999999999
+        },
+        {
+          "k": 2,
+          "QE": 12.799999999999999,
+          "I2": 92.187500000000014,
+          "H2": 12.799999999999999,
+          "tau2": 1.1799999999999999,
+          "tau": 1.0862780491200215,
+          "estimate": 0.062500000000000056
+        },
+        {
+          "k": 2,
+          "QE": 2.5600000000000001,
+          "I2": 60.9375,
+          "H2": 2.5600000000000001,
+          "tau2": 0.19500000000000001,
+          "tau": 0.44158804331639234,
+          "estimate": 0.45625000000000004
+        },
+        {
+          "k": 2,
+          "QE": 2.4390243902439019,
+          "I2": 58.999999999999993,
+          "H2": 2.4390243902439019,
+          "tau2": 0.073749999999999982,
+          "tau": 0.27156951228000537,
+          "estimate": -0.47249999999999992
+        },
+        {
+          "k": 2,
+          "QE": 0.59016393442622961,
+          "I2": 0,
+          "H2": 0.59016393442622961,
+          "tau2": 0,
+          "tau": 0,
+          "estimate": -0.077049180327868852
+        },
+        {
+          "k": 2,
+          "QE": 5.4382022471910112,
+          "I2": 81.611570247933884,
+          "H2": 5.4382022471910112,
+          "tau2": 0.49374999999999997,
+          "tau": 0.70267346612775983,
+          "estimate": 0.30568181818181822
+        },
+        {
+          "k": 3,
+          "QE": 14.688524590163935,
+          "I2": 86.383928571428569,
+          "H2": 7.3442622950819674,
+          "tau2": 0.5337931034482758,
+          "tau": 0.73061145860729271,
+          "estimate": 0.049626619797932613
+        },
+        {
+          "k": 3,
+          "QE": 5.6375266524520251,
+          "I2": 64.523449319213313,
+          "H2": 2.8187633262260126,
+          "tau2": 0.11077922077922077,
+          "tau": 0.33283512551895839,
+          "estimate": -0.30480585204996941
+        },
+        {
+          "k": 3,
+          "QE": 13.142857142857144,
+          "I2": 84.782608695652172,
+          "H2": 6.5714285714285721,
+          "tau2": 0.40114285714285719,
+          "tau": 0.63335839549409712,
+          "estimate": -0.066758162127480911
+        },
+        {
+          "k": 3,
+          "QE": 5.4388009991673618,
+          "I2": 63.227189222290271,
+          "H2": 2.7194004995836809,
+          "tau2": 0.16520000000000004,
+          "tau": 0.40644802865803153,
+          "estimate": 0.20034909903000783
+        },
+        {
+          "k": 4,
+          "QE": 14.722513089005236,
+          "I2": 79.623044096728307,
+          "H2": 4.9075043630017454,
+          "tau2": 0.28958259847148732,
+          "tau": 0.53812879357221477,
+          "estimate": -0.039750053830540401
+        }
+      ],
+      "incl": [
+        [true, false, false, false],
+        [false, true, false, false],
+        [false, false, true, false],
+        [false, false, false, true],
+        [true, true, false, false],
+        [true, false, true, false],
+        [false, true, true, false],
+        [true, false, false, true],
+        [false, true, false, true],
+        [false, false, true, true],
+        [true, true, true, false],
+        [true, true, false, true],
+        [true, false, true, true],
+        [false, true, true, true],
+        [true, true, true, true]
+      ]
+    }
+  },
+  "two": {
+    "res": [
+      {
+        "k": 1,
+        "QE": 0,
+        "I2": 0,
+        "H2": 1,
+        "tau2": 0,
+        "tau": 0,
+        "estimate": -0.69999999999999996
+      },
+      {
+        "k": 1,
+        "QE": 0,
+        "I2": 0,
+        "H2": 1,
+        "tau2": 0,
+        "tau": 0,
+        "estimate": 0.10000000000000001
+      },
+      {
+        "k": 2,
+        "QE": 4.9230769230769234,
+        "I2": 79.6875,
+        "H2": 4.9230769230769234,
+        "tau2": 0.25499999999999995,
+        "tau": 0.5049752469181038,
+        "estimate": -0.33124999999999999
+      }
+    ],
+    "incl": [
+      [true, false],
+      [false, true],
+      [true, true]
+    ]
+  },
+  "small": {
+    "res": [
+      {
+        "k": 1,
+        "QE": 0,
+        "I2": 0,
+        "H2": 1,
+        "tau2": 0,
+        "tau": 0,
+        "estimate": 0.90000000000000002
+      },
+      {
+        "k": 1,
+        "QE": 0,
+        "I2": 0,
+        "H2": 1,
+        "tau2": 0,
+        "tau": 0,
+        "estimate": 0.90000000000000002
+      },
+      {
+        "k": 2,
+        "QE": 4.9230769230769234,
+        "I2": 79.6875,
+        "H2": 4.9230769230769234,
+        "tau2": 0.25499999999999995,
+        "tau": 0.5049752469181038,
+        "estimate": -0.33124999999999999
+      },
+      {
+        "k": 3,
+        "QE": 5.6375266524520251,
+        "I2": 64.523449319213313,
+        "H2": 2.8187633262260126,
+        "tau2": 0.11077922077922077,
+        "tau": 0.33283512551895839,
+        "estimate": -0.30480585204996941
+      },
+      {
+        "k": 3,
+        "QE": 5.4388009991673618,
+        "I2": 63.227189222290271,
+        "H2": 2.7194004995836809,
+        "tau2": 0.16520000000000004,
+        "tau": 0.40644802865803153,
+        "estimate": 0.20034909903000783
+      },
+      {
+        "k": 3,
+        "QE": 13.142857142857144,
+        "I2": 84.782608695652172,
+        "H2": 6.5714285714285721,
+        "tau2": 0.40114285714285719,
+        "tau": 0.63335839549409712,
+        "estimate": -0.066758162127480911
+      },
+      {
+        "k": 4,
+        "QE": 14.722513089005236,
+        "I2": 79.623044096728307,
+        "H2": 4.9075043630017454,
+        "tau2": 0.28958259847148732,
+        "tau": 0.53812879357221477,
+        "estimate": -0.039750053830540401
+      }
+    ],
+    "incl": [
+      [false, false, true, false],
+      [false, false, true, false],
+      [true, true, false, false],
+      [true, true, false, true],
+      [false, true, true, true],
+      [true, false, true, true],
+      [true, true, true, true]
+    ]
+  },
+  "seedRepeat": true,
+  "prob": {
+    "2": [0.66666666666666663, 0.33333333333333331],
+    "4": [0.26666666666666666, 0.40000000000000002, 0.26666666666666661, 0.066666666666666666],
+    "16": [0.00024414435034714291, 0.0018310826276035726, 0.0085450522621499988, 0.027771419851987496, 0.066651407644770025, 0.122194247348745, 0.17456321049820703, 0.19638361181048294, 0.17456321049820703, 0.122194247348745, 0.066651407644770025, 0.027771419851987496, 0.0085450522621499988, 0.001831082627603571, 0.00024414435034714291, 1.5259021896696422e-05],
+    "100": [7.8886090522101786e-29, 3.9048614808440199e-27, 1.2755880837423811e-25, 3.0933011030752628e-24, 5.9391381179045289e-23, 9.4036353533488172e-22, 1.2627738903068285e-20, 1.4679746474817013e-19, 1.5005963063146086e-18, 1.3655426387462991e-17, 1.1172621589742506e-16, 8.2863610123924191e-16, 5.6092289930040636e-15, 3.4857351599382202e-14, 1.9984881583645955e-13, 1.0616968341311894e-12, 5.2460314157070374e-12, 2.4190033750205051e-11, 1.0439909302719978e-10, 4.2281632676015086e-10, 1.6107288638482053e-09, 5.7839809201821949e-09, 1.9615239642356992e-08, 6.2932227185895608e-08, 1.9131397064512397e-07, 5.5186722301478164e-07, 1.5125249815960675e-06, 3.9433687020183031e-06, 9.7904326394938251e-06, 2.3170690580135065e-05, 5.2320914213208507e-05, 0.00011281697127222893, 0.00023247133474277884, 0.00045810527728723554, 0.00086385566574165361, 0.0015597393964779964, 0.0026979276047186754, 0.0044728799762441115, 0.0071107322699265636, 0.010843866711637968, 0.015869073236543404, 0.02229226954657286, 0.030068642644214577, 0.038952559789096147, 0.048474296626430768, 0.057958398140297643, 0.066590499990980254, 0.073527010406707366, 0.078028664105077222, 0.079589237387178768, 0.078028664105077222, 0.073527010406707366, 0.066590499990980226, 0.057958398140297643, 0.048474296626430768, 0.038952559789096147, 0.030068642644214577, 0.02229226954657287, 0.015869073236543404, 0.010843866711637968, 0.0071107322699265575, 0.004472879976244108, 0.0026979276047186754, 0.0015597393964779964, 0.00086385566574165361, 0.00045810527728723597, 0.00023247133474277884, 0.00011281697127222893, 5.2320914213208507e-05, 2.3170690580135065e-05, 9.7904326394938251e-06, 3.9433687020183031e-06, 1.5125249815960675e-06, 5.5186722301478164e-07, 1.9131397064512429e-07, 6.2932227185895608e-08, 1.9615239642356992e-08, 5.7839809201821949e-09, 1.6107288638482053e-09, 4.2281632676015236e-10, 1.0439909302719978e-10, 2.4190033750205051e-11, 5.2460314157070374e-12, 1.0616968341311931e-12, 1.9984881583645955e-13, 3.4857351599382202e-14, 5.6092289930040636e-15, 8.2863610123924191e-16, 1.1172621589742506e-16, 1.3655426387462991e-17, 1.5005963063146086e-18, 1.4679746474817013e-19, 1.2627738903068285e-20, 9.403635353348883e-22, 5.9391381179044866e-23, 3.0933011030752628e-24, 1.275588083742372e-25, 3.9048614808440199e-27, 7.8886090522101786e-29, 7.8886090522101181e-31]
+  }
+}

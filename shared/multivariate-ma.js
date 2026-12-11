@@ -232,6 +232,11 @@
         if (a === b) { if (!(v > 0)) throw new Error("Within-study covariance must be positive definite."); L[a][b] = Math.sqrt(v); }
         else L[a][b] = v / L[b][b];
       }
+      // The Cholesky pivots above can round to a tiny positive value for an exactly singular
+      // S (e.g. v1 = v2 = cov, |r| = 1, depending on the input's last digit). The likelihood
+      // inverts S_i + G by elimination (_logdet/_matInv), and the G = 0 boundary needs S_i
+      // itself invertible, so refuse when that same elimination finds S singular.
+      if (_logdet(s.S) === -Infinity || !_matInv(s.S)) throw new Error("Within-study covariance must be positive definite.");
     });
     // warm-start G: diag = max(0, between-study var − mean within var), off-diag 0.
     var ybar = new Array(m).fill(0); studies.forEach(function (s) { for (a = 0; a < m; a++) ybar[a] += s.y[a] / k; });
@@ -261,6 +266,7 @@
       var factor = q > 1 ? 0.5 * (1 - 1 / q) : 0;
       G = delta.map(function (v) { return delta.map(function (w) { return factor * v * w; }); });
       pr = _profile(studies, G);
+      if (!pr) throw new Error("REML fit did not produce finite results.");
       var value = pr.logdetV + _logdet(pr.sumW);
       studies.forEach(function (s, i) { var dv = s.y.map(function (v, j) { return v - pr.mu[j]; }), w = _matVec(pr.Ws[i], dv); value += dv.reduce(function (t, v, j) { return t + v * w[j]; }, 0); });
       opt = { f: 0.5 * value };
@@ -338,6 +344,7 @@
       // Confirm the exact zero boundary by its covariance score, not an arbitrary rho.
       var zero = G.map(function (row) { return row.map(function () { return 0; }); });
       var zp = _profile(studies, zero), score = zero.map(function (row) { return row.slice(); });
+      if (!zp) throw new Error("REML fit did not produce finite results.");
       studies.forEach(function (s, i) {
         var W = zp.Ws[i], dv = s.y.map(function (v, j) { return v - zp.mu[j]; }), wr = _matVec(W, dv);
         for (var a = 0; a < m; a++) for (var b = 0; b < m; b++) {
@@ -359,6 +366,11 @@
     // for balanced data, so ½log|X'X| = (m/2)·log(k).
     var N = k * m, p = m;
     var logLik = -opt.f - 0.5 * (N - p) * Math.log(2 * Math.PI) + 0.5 * m * Math.log(k);
+    if (!pr.mu.every(Number.isFinite) || !muSE.every(function (x) { return Number.isFinite(x) && x > 0; }) ||
+        !G.every(function (row) { return row.every(Number.isFinite); }) ||
+        !pr.sumWinv.every(function (row) { return row.every(Number.isFinite); }) || !Number.isFinite(logLik)) {
+      throw new Error("REML fit did not produce finite results; check input scale.");
+    }
     var rho = (m === 2 && G[0][0] > 0 && G[1][1] > 0) ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
     if (boundary === "two-study-exact" && G.every(function (row) { return row.every(function (v) { return v === 0; }); })) boundary = "two-study-exact-zero";
     return { mu: pr.mu, muSE: muSE, muVcov: pr.sumWinv, G: G, rho: rho, logLik: logLik, m: m, k: k, optimizer: { boundary: boundary, polish: polish },
@@ -377,6 +389,9 @@
     if (!Number.isFinite(x) || x < 0 || !(df > 0)) throw new Error("invalid chi-square argument");
     if (x === 0) return 1;
     var a = df / 2, z = x / 2, scale = Math.exp(-z + a * Math.log(z) - _lgamma(a)), n;
+    // For df=1 and z>=1.5, the upper tail is smaller than scale/z. Once
+    // scale underflows, avoid a needless continued fraction at extreme finite z.
+    if (df === 1 && z >= a + 1 && scale === 0) return 0;
     if (z < a + 1) { var term = 1 / a, sum = term; for (n = 1; n < 10000; n++) { term *= z / (a + n); sum += term; if (Math.abs(term) < Math.abs(sum) * 2e-16) return Math.max(0, 1 - sum * scale); } }
     else { var b = z + 1 - a, cc = 1e300, d = 1 / b, h = d; for (n = 1; n < 10000; n++) { var an = -n * (n - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; cc = b + an / cc; if (Math.abs(cc) < 1e-300) cc = 1e-300; d = 1 / d; var del = d * cc; h *= del; if (Math.abs(del - 1) < 2e-16) return scale * h; } }
     throw new Error("incomplete gamma did not converge");
@@ -384,7 +399,9 @@
   // Two-sided Wald test of mu = 0 using the normal distribution (as mvmeta and rma.mv with test="z").
   function zTest(mu, se) {
     if (!Number.isFinite(mu) || !Number.isFinite(se) || !(se > 0)) return { status: "refused", reason: "SE must be positive and finite" };
-    var z = mu / se; return { status: "ok", z: z, p: chisqSF(z * z, 1) };
+    var z = mu / se, square = z * z;
+    // A finite normal statistic whose square overflows has a zero double tail.
+    return { status: "ok", z: z, p: Number.isFinite(z) && square === Infinity ? 0 : chisqSF(square, 1) };
   }
 
   // ---- univariate REML (m = 1) on the same rows: y_i ~ N(mu, v_i + tau2) ----

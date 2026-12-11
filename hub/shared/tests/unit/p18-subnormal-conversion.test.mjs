@@ -11,9 +11,9 @@ function extract(start, end) {
   assert.ok(a >= 0 && b > a, `Locate ${start}`);
   return html.slice(a, b);
 }
-const parse = vm.runInNewContext(extract('    function number(s)', '    // The mode is kept') + '\nparse;', {
-  window: { AlmMultivariate: MV }
-});
+const context = vm.createContext({ window: { AlmMultivariate: MV } });
+vm.runInContext(readFileSync(new URL('../../../../multivariate-ma/input.js', import.meta.url), 'utf8'), context);
+const parse = context.window.AlmMvInput.parse;
 function derivedTable(parsed) {
   const element = () => ({ children: [], attributes: {},
     appendChild(child) { this.children.push(child); },
