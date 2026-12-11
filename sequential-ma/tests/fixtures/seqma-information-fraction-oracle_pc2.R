@@ -9,13 +9,14 @@
 ##    checks the oracle's recursive integration for exactly these looks (both families) -- the decisive check.
 ##  * ldbounds::ldBounds(t = spending time, t2 = information time) recomputes the spending and the boundaries.
 ##    ldbounds spends per side; its iuse = 1 / 2 functions for alpha = 0.05 two-sided are the "per-side" convention,
-##    so the TOTAL-convention oracle is compared through a user asf = (total spending) / 2 (iuse = 5),
+##    so the TOTAL-convention oracle is compared through a user asf = total two-sided spending (iuse = 5; in
+##    ldbounds 2.0.2 a symmetric two-sided bound takes alpha = asf(1)), to 1e-4: its integration grid is coarser,
 ##    and the per-side convention is printed for information only.
 suppressPackageStartupMessages({ library(jsonlite); library(gsDesign); library(ldbounds) })
 O <- fromJSON("sequential-ma/tests/fixtures/seqma-information-fraction-oracle.json")
 tol <- 1e-5; ok <- TRUE
-report <- function(what, got, want) {
-  d <- max(abs(got - want)); pass <- is.finite(d) && d < tol; ok <<- ok && pass
+report <- function(what, got, want, tolerance = tol) {
+  d <- max(abs(got - want)); pass <- is.finite(d) && d < tolerance; ok <<- ok && pass
   cat(sprintf("%-55s max|diff| = %.2e  %s\n", what, d, if (pass) "ok" else "FAIL"))
 }
 t <- O$t_ris; ts <- pmin(t, 1)
@@ -24,18 +25,11 @@ for (fam in c("obf", "pocock")) {
   per_side <- O[[fam]]$spent / 2
   g <- gsBound(I = t, trueneg = per_side, falsepos = per_side, tol = 1e-10, r = 80)
   report(sprintf("gsDesign::gsBound %s (information t = N/RIS)", fam), c(g$b, -g$a), rep(O[[fam]]$bound, 2))
-  asf <- if (fam == "obf") function(x, ...) (2 - 2 * pnorm(qnorm(1 - 0.05 / 2) / sqrt(x))) / 2
-         else function(x, ...) 0.05 * log(1 + (exp(1) - 1) * x) / 2
-  # symmetric two-sided bounds with the per-side spending asf (asf(1) = 0.025); how ldBounds splits alpha with a
-  # user asf is version-dependent, so both alpha arguments are tried and the closer one is reported
-  best <- NULL
-  for (a in c(0.05, 0.025)) {
-    lb <- tryCatch(ldBounds(t = ts, t2 = t, iuse = 5, asf = asf, alpha = a, sides = 2),
-                   error = function(e) { cat("ldBounds error (alpha =", a, "):", conditionMessage(e), "\n"); NULL })
-    if (!is.null(lb) && (is.null(best) || max(abs(lb$upper.bounds - O[[fam]]$bound)) < max(abs(best - O[[fam]]$bound))))
-      best <- lb$upper.bounds
-  }
-  if (!is.null(best)) report(sprintf("ldbounds::ldBounds %s, total spending, two-sided", fam), best, O[[fam]]$bound)
+  asf <- if (fam == "obf") function(x, ...) (2 - 2 * pnorm(qnorm(1 - 0.05 / 2) / sqrt(x)))
+         else function(x, ...) 0.05 * log(1 + (exp(1) - 1) * x)
+  lb <- tryCatch(ldBounds(t = ts, t2 = t, iuse = 5, asf = asf, sides = 2),
+                 error = function(e) { cat("ldBounds error:", conditionMessage(e), "\n"); NULL })
+  if (!is.null(lb)) report(sprintf("ldbounds::ldBounds %s, total spending, two-sided", fam), lb$upper.bounds, O[[fam]]$bound, 1e-4)
   else { ok <- FALSE; cat("ldbounds: no result\n") }
 }
 # first two looks alone (before the later trials): same boundaries as in the 4-look analysis
