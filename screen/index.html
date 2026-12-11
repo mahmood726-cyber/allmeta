@@ -551,12 +551,18 @@
       var live = [];
       for (i = 0; i < recs.length; i++) if (!recs[i].dup) {
         var nt = normTitle(recs[i].title);
-        live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [] });
+        live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [],
+          nums: (nt.match(/[0-9]+/g) || []).map(Number).sort(function (x, y) { return x - y; }).join(",") });
       }
       function tryMerge(a, b) {
         info.comparisons++;
         if (a.r.dup || b.r.dup) return;
         if (!a.t.size || !b.t.size) return;
+        // Titles that differ in their numbers name different papers or trials ("CRASH-2" vs
+        // "CRASH-3", "type 1" vs "type 2", "12-month" vs "24-month"); a duplicate flag would
+        // drop one from screening, and the same author and year is common for such reports.
+        // A title that lost its numbers (truncated) can still match on the other fields.
+        if (a.nums && b.nums && a.nums !== b.nums) return;
         var jac = jaccard(a.t, b.t), merge = false;
         if (jac >= DEDUP_T_STRICT) merge = true;
         else if (!bruteOnly && jac >= DEDUP_T_ASSIST) {
