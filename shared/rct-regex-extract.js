@@ -27,8 +27,11 @@
   "use strict";
 
   // A number: integer or decimal, accepting the Lancet middle dot (·) as a decimal point.
-  var N = "(\\d+(?:[.\\u00B7]\\d+)?)";
-  function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".")); }
+  // Optional sign: hyphen-minus, U+2212 minus, or U+2013 en dash (used for minus by several
+  // journals). Only directly before a digit; a dash between two numbers is consumed as the
+  // range separator first, so "0.62-0.91" stays a range.
+  var N = "([-\\u2212\\u2013]?\\d+(?:[.\\u00B7]\\d+)?)";
+  function num(s) { return s == null ? null : parseFloat(String(s).replace(/·/g, ".").replace(/^[\u2212\u2013]/, "-")); }
 
   // Measure families, most-specific first (SMD before MD, IRR before RR/rate ratio).
   // `kw` matches the spelled-out name OR a bracketed/standalone abbreviation.
