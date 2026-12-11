@@ -99,6 +99,31 @@
     return null;
   }
   function _label(el, tag) { return _attr(el, tag) || _childText(el, tag); }
+  // The subgroup (DICH_SUBGROUP, CONT_SUBGROUP, ...) a data row sits in, if any.
+  function _subgroupOf(d, outcomeNode) {
+    for (var p = d.parentNode; p && p !== outcomeNode; p = p.parentNode) {
+      if (p.nodeType === 1 && /_SUBGROUP$/.test(p.nodeName)) return _label(p, "NAME") || ("subgroup " + (_attr(p, "NO") || "?"));
+    }
+    return null;
+  }
+  // A study can sit in more than one subgroup of one outcome (men and women, two doses). Each row is its own
+  // two-arm comparison; under one id the bus (which keys studies by id) would read them as one study. Rows of a
+  // study that appears more than once are named "id (subgroup)".
+  function _uniqueStudyIds(outcome) {
+    var count = Object.create(null);
+    outcome.studies.forEach(function (s) { count[s.id] = (count[s.id] || 0) + 1; });
+    var used = Object.create(null);
+    outcome.studies.forEach(function (s, i) {
+      if (count[s.id] > 1) {
+        var tag = s.subgroup || ("row " + (i + 1));
+        if (used[s.id + "|" + tag]) tag += ", row " + (i + 1);
+        used[s.id + "|" + tag] = 1;
+        s.id = s.id + " (" + tag + ")";
+        s.name = s.name + " (" + tag + ")";
+      }
+    });
+    return outcome;
+  }
   function _textOf(parent, tag) {
     if (!parent) return null;
     var el = parent.getElementsByTagName(tag)[0];
@@ -130,6 +155,7 @@
     var t1 = _label(node, "GROUP_LABEL_1") || group1 || "Group 1";
     var t2 = _label(node, "GROUP_LABEL_2") || group2 || "Group 2";
 
+    var swap = /^(YES|TRUE)$/i.test(_attr(node, "SWAP_EVENTS") || "");
     var studies = [];
     var dataNodes = node.getElementsByTagName("DICH_DATA");
     for (var i = 0; i < dataNodes.length; i++) {
@@ -138,9 +164,11 @@
       var e1 = _numAttr(d, "EVENTS_1"), n1 = _numAttr(d, "TOTAL_1");
       var e2 = _numAttr(d, "EVENTS_2"), n2 = _numAttr(d, "TOTAL_2");
       if (e1 == null || n1 == null || e2 == null || n2 == null) continue;
+      // SWAP_EVENTS="YES": RevMan analyses the non-events (n - events) of both arms, as meta::metacr does.
+      if (swap) { e1 = n1 - e1; e2 = n2 - e2; }
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({
-        id: meta.id, name: meta.name, year: meta.year,
+        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node),
         scale: em,
         arms: [
           { treatment: t1, events: e1, n: n1 },
@@ -149,8 +177,8 @@
       });
     }
     return {
-      name: _label(node, "NAME") || "Outcome",
-      type: "binary",
+      name: (_label(node, "NAME") || "Outcome") + (swap ? " (non-events: RevMan swaps events for this outcome)" : ""),
+      type: "binary", swapEvents: swap,
       effectMeasure: em,
       arm1Name: t1, arm2Name: t2,
       studies: studies,
@@ -175,7 +203,7 @@
       if (sd1 <= 0 || sd2 <= 0 || n1 <= 0 || n2 <= 0) continue;
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({
-        id: meta.id, name: meta.name, year: meta.year,
+        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node),
         scale: em,
         arms: [
           { treatment: t1, mean: m1, sd: sd1, n: n1 },
@@ -215,7 +243,7 @@
       // Peto/O-E log estimate is oe/va; SE is 1/sqrt(va).
       var yi = oe / va, se = 1 / Math.sqrt(va);
       studies.push({
-        id: meta.id, name: meta.name, year: meta.year,
+        id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node),
         scale: em,
         precomputed: { est: yi, se: se },
         arms: [
@@ -243,7 +271,7 @@
       var est = _numAttr(d, "ESTIMATE"), se = _numAttr(d, "SE");
       if (est == null || se == null || !(se > 0)) continue;
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
-      studies.push({ id: meta.id, name: meta.name, year: meta.year, scale: (_attr(node, "EFFECT_MEASURE") || "").toUpperCase(),
+      studies.push({ id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node), scale: (_attr(node, "EFFECT_MEASURE") || "").toUpperCase(),
         precomputed: { est: est, se: se }, arms: [] });
     }
     return {
@@ -261,17 +289,17 @@
     var outcomes = [];
 
     var dichNodes = node.getElementsByTagName("DICH_OUTCOME");
-    for (var i = 0; i < dichNodes.length; i++) outcomes.push(_readDichOutcome(dichNodes[i], studyIndex, g1, g2));
+    for (var i = 0; i < dichNodes.length; i++) outcomes.push(_uniqueStudyIds(_readDichOutcome(dichNodes[i], studyIndex, g1, g2)));
     ["CONT_OUTCOME", "CONTINUOUS_OUTCOME"].forEach(function (tag) {
       var contNodes = node.getElementsByTagName(tag);
-      for (var j = 0; j < contNodes.length; j++) outcomes.push(_readContinuousOutcome(contNodes[j], studyIndex, g1, g2));
+      for (var j = 0; j < contNodes.length; j++) outcomes.push(_uniqueStudyIds(_readContinuousOutcome(contNodes[j], studyIndex, g1, g2)));
     });
     ["IPD_OUTCOME", "O_E_AND_VARIANCE_OUTCOME"].forEach(function (tag) {
       var oeNodes = node.getElementsByTagName(tag);
-      for (var k = 0; k < oeNodes.length; k++) outcomes.push(_readOEVarianceOutcome(oeNodes[k], studyIndex, g1, g2));
+      for (var k = 0; k < oeNodes.length; k++) outcomes.push(_uniqueStudyIds(_readOEVarianceOutcome(oeNodes[k], studyIndex, g1, g2)));
     });
     var ivNodes = node.getElementsByTagName("IV_OUTCOME");
-    for (var v = 0; v < ivNodes.length; v++) outcomes.push(_readIVOutcome(ivNodes[v], studyIndex, g1, g2));
+    for (var v = 0; v < ivNodes.length; v++) outcomes.push(_uniqueStudyIds(_readIVOutcome(ivNodes[v], studyIndex, g1, g2)));
 
     return {
       id: _attr(node, "ID") || ("comp_" + Math.random().toString(36).slice(2, 8)),
