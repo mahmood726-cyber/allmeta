@@ -1,0 +1,927 @@
+{
+  "versions": {
+    "metafor": "5.2.1",
+    "meta": "8.5.0"
+  },
+  "rankcases": [
+    {
+      "kind": "zeros",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 0,
+          "n_T": 250,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 2",
+          "events_T": 2,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 3",
+          "events_T": 0,
+          "n_T": 180,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 4",
+          "events_T": 1,
+          "n_T": 320,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 5",
+          "events_T": 3,
+          "n_T": 600,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 6",
+          "events_T": 0,
+          "n_T": 95,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 7",
+          "events_T": 2,
+          "n_T": 450,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 8",
+          "events_T": 1,
+          "n_T": 210,
+          "events_C": 3,
+          "n_C": 215
+        }
+      ],
+      "tau": -0.42857142857142855,
+      "p": 0.17886904761904762,
+      "asymP": 0.13764584551826481
+    },
+    {
+      "kind": "positive",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 1,
+          "n_T": 250,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 2",
+          "events_T": 2,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 3",
+          "events_T": 1,
+          "n_T": 180,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 4",
+          "events_T": 1,
+          "n_T": 320,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 5",
+          "events_T": 3,
+          "n_T": 600,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 6",
+          "events_T": 1,
+          "n_T": 95,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 7",
+          "events_T": 2,
+          "n_T": 450,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 8",
+          "events_T": 1,
+          "n_T": 210,
+          "events_C": 3,
+          "n_C": 215
+        }
+      ],
+      "tau": 0.2857142857142857,
+      "p": 0.39875992063492061,
+      "asymP": 0.32229959587191914
+    },
+    {
+      "kind": "ties",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 0,
+          "n_T": 250,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 2",
+          "events_T": 0,
+          "n_T": 250,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 3",
+          "events_T": 0,
+          "n_T": 180,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 4",
+          "events_T": 1,
+          "n_T": 320,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 5",
+          "events_T": 3,
+          "n_T": 600,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 6",
+          "events_T": 0,
+          "n_T": 95,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 7",
+          "events_T": 2,
+          "n_T": 450,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 8",
+          "events_T": 1,
+          "n_T": 210,
+          "events_C": 3,
+          "n_C": 215
+        }
+      ],
+      "tau": -0.33333333333333331,
+      "p": 0.25822903627430172,
+      "asymP": 0.25822903627430172
+    },
+    {
+      "kind": "fractional",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 0,
+          "n_T": 250,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 2",
+          "events_T": 1.5,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 3",
+          "events_T": 0,
+          "n_T": 180,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 4",
+          "events_T": 1,
+          "n_T": 320,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 5",
+          "events_T": 3,
+          "n_T": 600,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 6",
+          "events_T": 0,
+          "n_T": 95,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 7",
+          "events_T": 2,
+          "n_T": 450,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 8",
+          "events_T": 1,
+          "n_T": 210,
+          "events_C": 3,
+          "n_C": 215
+        }
+      ],
+      "tau": -0.42857142857142855,
+      "p": 0.17886904761904762,
+      "asymP": 0.13764584551826481
+    },
+    {
+      "kind": "missing",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 0,
+          "n_T": 250,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 2",
+          "events_T": null,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 3",
+          "events_T": 0,
+          "n_T": 180,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 4",
+          "events_T": 1,
+          "n_T": 320,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 5",
+          "events_T": 3,
+          "n_T": 600,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 6",
+          "events_T": 0,
+          "n_T": 95,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 7",
+          "events_T": 2,
+          "n_T": 450,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 8",
+          "events_T": 1,
+          "n_T": 210,
+          "events_C": 3,
+          "n_C": 215
+        }
+      ],
+      "tau": -0.42857142857142855,
+      "p": 0.2388888888888889,
+      "asymP": 0.17647429077406893
+    },
+    {
+      "kind": "excluded",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 0,
+          "n_T": 250,
+          "events_C": 0,
+          "n_C": 248
+        },
+        {
+          "label": "Study 2",
+          "events_T": 2,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 3",
+          "events_T": 0,
+          "n_T": 180,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 4",
+          "events_T": 1,
+          "n_T": 320,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 5",
+          "events_T": 3,
+          "n_T": 600,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 6",
+          "events_T": 0,
+          "n_T": 95,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 7",
+          "events_T": 2,
+          "n_T": 450,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 8",
+          "events_T": 1,
+          "n_T": 210,
+          "events_C": 3,
+          "n_C": 215
+        }
+      ],
+      "tau": -0.61904761904761907,
+      "p": 0.069047619047619052,
+      "asymP": 0.050885741216391306
+    },
+    {
+      "kind": "two",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 0,
+          "n_T": 250,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 2",
+          "events_T": 2,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        }
+      ],
+      "tau": -0.99999999999999978,
+      "p": 1,
+      "asymP": null
+    },
+    {
+      "kind": "constant",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 2,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 2",
+          "events_T": 2,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 3",
+          "events_T": 2,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 4",
+          "events_T": 2,
+          "n_T": 500,
+          "events_C": 5,
+          "n_C": 510
+        }
+      ],
+      "tau": null,
+      "p": null,
+      "asymP": null
+    },
+    {
+      "kind": "large",
+      "rows": [
+        {
+          "label": "Study 1",
+          "events_T": 0,
+          "n_T": 251,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 2",
+          "events_T": 2,
+          "n_T": 502,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 3",
+          "events_T": 0,
+          "n_T": 183,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 4",
+          "events_T": 1,
+          "n_T": 324,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 5",
+          "events_T": 3,
+          "n_T": 605,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 6",
+          "events_T": 0,
+          "n_T": 101,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 7",
+          "events_T": 2,
+          "n_T": 457,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 8",
+          "events_T": 1,
+          "n_T": 218,
+          "events_C": 3,
+          "n_C": 215
+        },
+        {
+          "label": "Study 9",
+          "events_T": 0,
+          "n_T": 259,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 10",
+          "events_T": 2,
+          "n_T": 510,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 11",
+          "events_T": 0,
+          "n_T": 191,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 12",
+          "events_T": 1,
+          "n_T": 332,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 13",
+          "events_T": 3,
+          "n_T": 613,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 14",
+          "events_T": 0,
+          "n_T": 109,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 15",
+          "events_T": 2,
+          "n_T": 465,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 16",
+          "events_T": 1,
+          "n_T": 226,
+          "events_C": 3,
+          "n_C": 215
+        },
+        {
+          "label": "Study 17",
+          "events_T": 0,
+          "n_T": 267,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 18",
+          "events_T": 2,
+          "n_T": 518,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 19",
+          "events_T": 0,
+          "n_T": 199,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 20",
+          "events_T": 1,
+          "n_T": 340,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 21",
+          "events_T": 3,
+          "n_T": 621,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 22",
+          "events_T": 0,
+          "n_T": 117,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 23",
+          "events_T": 2,
+          "n_T": 473,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 24",
+          "events_T": 1,
+          "n_T": 234,
+          "events_C": 3,
+          "n_C": 215
+        },
+        {
+          "label": "Study 25",
+          "events_T": 0,
+          "n_T": 275,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 26",
+          "events_T": 2,
+          "n_T": 526,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 27",
+          "events_T": 0,
+          "n_T": 207,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 28",
+          "events_T": 1,
+          "n_T": 348,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 29",
+          "events_T": 3,
+          "n_T": 629,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 30",
+          "events_T": 0,
+          "n_T": 125,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 31",
+          "events_T": 2,
+          "n_T": 481,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 32",
+          "events_T": 1,
+          "n_T": 242,
+          "events_C": 3,
+          "n_C": 215
+        },
+        {
+          "label": "Study 33",
+          "events_T": 0,
+          "n_T": 283,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 34",
+          "events_T": 2,
+          "n_T": 534,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 35",
+          "events_T": 0,
+          "n_T": 215,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 36",
+          "events_T": 1,
+          "n_T": 356,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 37",
+          "events_T": 3,
+          "n_T": 637,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 38",
+          "events_T": 0,
+          "n_T": 133,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 39",
+          "events_T": 2,
+          "n_T": 489,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 40",
+          "events_T": 1,
+          "n_T": 250,
+          "events_C": 3,
+          "n_C": 215
+        },
+        {
+          "label": "Study 41",
+          "events_T": 0,
+          "n_T": 291,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 42",
+          "events_T": 2,
+          "n_T": 542,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 43",
+          "events_T": 0,
+          "n_T": 223,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 44",
+          "events_T": 1,
+          "n_T": 364,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 45",
+          "events_T": 3,
+          "n_T": 645,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 46",
+          "events_T": 0,
+          "n_T": 141,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 47",
+          "events_T": 2,
+          "n_T": 497,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 48",
+          "events_T": 1,
+          "n_T": 258,
+          "events_C": 3,
+          "n_C": 215
+        },
+        {
+          "label": "Study 49",
+          "events_T": 0,
+          "n_T": 299,
+          "events_C": 1,
+          "n_C": 248
+        },
+        {
+          "label": "Study 50",
+          "events_T": 2,
+          "n_T": 550,
+          "events_C": 5,
+          "n_C": 510
+        },
+        {
+          "label": "Study 51",
+          "events_T": 0,
+          "n_T": 231,
+          "events_C": 3,
+          "n_C": 182
+        },
+        {
+          "label": "Study 52",
+          "events_T": 1,
+          "n_T": 372,
+          "events_C": 4,
+          "n_C": 325
+        },
+        {
+          "label": "Study 53",
+          "events_T": 3,
+          "n_T": 653,
+          "events_C": 7,
+          "n_C": 605
+        },
+        {
+          "label": "Study 54",
+          "events_T": 0,
+          "n_T": 149,
+          "events_C": 2,
+          "n_C": 98
+        },
+        {
+          "label": "Study 55",
+          "events_T": 2,
+          "n_T": 505,
+          "events_C": 6,
+          "n_C": 445
+        },
+        {
+          "label": "Study 56",
+          "events_T": 1,
+          "n_T": 266,
+          "events_C": 3,
+          "n_C": 215
+        }
+      ],
+      "tau": -0.31428571428571428,
+      "p": 0.00053192319946722129,
+      "asymP": 0.00062463198091062926
+    }
+  ],
+  "diagnostic": {
+    "rows": [
+      {
+        "label": "Study 1",
+        "events_T": 0,
+        "n_T": 250,
+        "events_C": 1,
+        "n_C": 248
+      },
+      {
+        "label": "Study 2",
+        "events_T": 2,
+        "n_T": 500,
+        "events_C": 5,
+        "n_C": 510
+      },
+      {
+        "label": "Study 3",
+        "events_T": 0,
+        "n_T": 180,
+        "events_C": 3,
+        "n_C": 182
+      },
+      {
+        "label": "Study 4",
+        "events_T": 1,
+        "n_T": 320,
+        "events_C": 4,
+        "n_C": 325
+      },
+      {
+        "label": "Study 5",
+        "events_T": 3,
+        "n_T": 600,
+        "events_C": 7,
+        "n_C": 605
+      },
+      {
+        "label": "Study 6",
+        "events_T": 0,
+        "n_T": 95,
+        "events_C": 2,
+        "n_C": 98
+      },
+      {
+        "label": "Study 7",
+        "events_T": 2,
+        "n_T": 450,
+        "events_C": 6,
+        "n_C": 445
+      },
+      {
+        "label": "Study 8",
+        "events_T": 1,
+        "n_T": 210,
+        "events_C": 3,
+        "n_C": 215
+      }
+    ],
+    "theta": -1.236014757333022,
+    "se": 0.37973372438043884,
+    "tau2": 0,
+    "k": 8
+  },
+  "sensitivity": {
+    "loo": [-1.2027455430899692, -1.3143150305155389, -1.1337253213461032, -1.2164243711332359, -1.3858437523370086, -1.1699371830681065, -1.266896043305582, -1.253493931734035],
+    "cum": [-22.71037272501917, -1.0885525245915013, -1.4978858836492768, -1.460141376161022, -1.1996443357895763, -1.2943494670914559, -1.253493931734035, -1.236014757333022],
+    "fractional": {
+      "accepted": true,
+      "loo": [-1.2602942865387452, -1.3143150305155389, -1.1912912499128523, -1.2814111934291244, -1.4733557058295175, -1.2275007936920266, -1.3413803481331763, -1.3184671909036694],
+      "cum": [-22.71037272501917, -1.3771780051541278, -1.7864383984981176, -1.6430985779988621, -1.2871334204327187, -1.381798042954965, -1.3184671909036694, -1.2935517875434848]
+    }
+  },
+  "advantage": {
+    "metafor": "One or more counts are negative.",
+    "meta": "One or more counts are negative."
+  }
+}

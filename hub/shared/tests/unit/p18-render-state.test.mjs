@@ -40,7 +40,7 @@ function harness() {
     document: { getElementById: el, createElement: () => new Element() },
     setTimeout, clearTimeout
   });
-  for (const file of ['shared/multivariate-ma.js', 'multivariate-ma/plus.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['shared/multivariate-ma.js', 'shared/stats-qt.js', ...['inference', 'estimators', 'plus', 'input', 'page-tools'].map(name => `multivariate-ma/${name}.js`)]) vm.runInContext(read(file), context, { filename: file });
   vm.runInContext(inline, context, { filename: 'multivariate-ma/index.html' });
   vm.runInContext(read('multivariate-ma/plus-ui.js'), context, { filename: 'multivariate-ma/plus-ui.js' });
   return { window, context, el, page: window.AlmMvPage, ui: window.AlmMvPlusUI, plus: window.AlmMvPlus };
@@ -108,7 +108,7 @@ test('P18-R3 control: ordinary refusal clears the preceding report and sweep', (
   assert.equal(h.el('plus-results').value, '');
   assert.equal(h.el('plus-methods').value, '');
   assert.match(h.el('plus-cmp-body').textContent, /Not available/);
-  assert.match(h.el('plus-interpretation').textContent, /No model was fitted/);
+  assert.match(h.el('plus-interpretation').textContent, /main bivariate model was refused/);
   assertSweepCleared(h);
 });
 
@@ -180,4 +180,11 @@ test('P18-R3 plant: unexpected plot error clears reports and exports, then recov
   h.page.run();
   assertCurrentFit(h);
   assert.match(h.el('plot-host').innerHTML, /<svg /);
+});
+
+test('P18-R3 plant (Codex #435): tiny variances keep the correlation that was entered', () => {
+  const h = harness(), close = (a, b) => assert.ok(Math.abs(a / b - 1) < 1e-9, `${a} vs ${b}`);
+  h.page.load('A,0,1e-204,0,1e-204,0.5\nB,0,1e-204,0,1e-204,0.5', 'r', 'First', 'Second');
+  const fit = h.window._almLastMultivariate();
+  close(fit.muVcov[0][0], 5e-205); close(fit.muVcov[0][1], 2.5e-205); close(fit.logLik, 468.0333229406018);
 });
