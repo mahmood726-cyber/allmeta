@@ -274,13 +274,27 @@
 
     // ---- event counts (n/N) ----
     function extractEvents(text) {
-      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g;
+      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g, lastDateEnd = -1;
       while ((m = re.exec(text)) !== null) {
         var e = num(m[1]), n = num(m[2]);
         if (e == null || n == null) continue;
         // Not counts: a month/year date ("03/2015", "12/2019") or a dose or pressure
-        // ("5/325 mg", "110/120 mmHg"). The first two pairs become the two NMA arms.
-        if (e >= 1 && e <= 12 && n >= 1900 && n <= 2100) continue;
+        // ("5/325 mg", "150/90 mmHg"). The first two pairs become the two NMA arms.
+        // A pair that only looks like m/yyyy (4 events in a 1950-patient arm) is skipped
+        // as a date only with date context: a zero-padded month, a date word before it,
+        // or a range ("1/2015 to 6/2018", "3/2016-11/2019").
+        if (e >= 1 && e <= 12 && n >= 1900 && n <= 2100) {
+          var before = text.slice(Math.max(0, m.index - 16), m.index);
+          var after = text.slice(re.lastIndex, re.lastIndex + 16);
+          var rangeEnd = lastDateEnd >= 0 && m.index - lastDateEnd <= 12 &&
+            /(?:\b(?:and|to|through|until)|[-–])\s*$/i.test(before);
+          if (/^0\d$/.test(m[1]) || rangeEnd ||
+              /\b(?:between|from|since|until|till|through|during|before|after|dated)\s*$/i.test(before) ||
+              /^\s*(?:to|until|through|and|[-–])\s*\d{1,2}\s*\/\s*(?:19|20)\d\d\b/i.test(after)) {
+            lastDateEnd = re.lastIndex;
+            continue;
+          }
+        }
         if (/^\s*(?:mg|mcg|µg|μg|g|ml|mL|mmHg|IU|units?)\b/.test(text.slice(re.lastIndex, re.lastIndex + 8))) continue;
         if (e <= n && n > 0 && n <= 1000000 && !(e === 0 && n < 5)) out.push({ events: e, total: n });
       }
