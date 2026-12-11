@@ -7,9 +7,21 @@ const el=id=>document.getElementById(id),fmt=x=>x.toPrecision(12);
 let state=null;
 function number(parent,key,x){const span=document.createElement('span');span.dataset.plusNumber=key;span.textContent=fmt(x);parent.append(span);return span;}
 function cell(row,text){const td=document.createElement('td');td.textContent=text;row.append(td);return td;}
+// 3PSM selection direction (metafor alternative): the row is labelled when it is not the
+// default, and a pooled estimate on the other side of zero raises a visible warning.
+const direction=results=>results.selection&&results.selection.alternative==='less'?'less':'greater';
+const label=(key,results)=>key==='selection'&&direction(results)==='less'?'3PSM (ML, step .025, negative)':names[key];
+function directionWarning(results){
+ const box=el('plus-direction-warning');if(!box)return;const alt=direction(results),re=results.RE;
+ const mu=re&&re.status==='ok'?re.values.mu:NaN,against=alt==='greater'?mu<0:mu>0;
+ box.hidden=!against;
+ box.textContent=against?(alt==='greater'
+  ?'Direction check: the pooled random-effects estimate is negative, but 3PSM is modelling selection for significantly positive effects. If lower values are favourable (for example log RR or log OR below 0), choose "Negative effects favourable" for the 3PSM selection direction.'
+  :'Direction check: the pooled random-effects estimate is positive, but 3PSM is modelling selection for significantly negative effects. If higher values are favourable, choose "Positive effects favourable" for the 3PSM selection direction.'):'';
+}
 function render(results,c,limit){
- state={results,c,limit};const body=el('plus-body');body.replaceChildren();
- for(const key of methods){const r=results[key],row=document.createElement('tr');row.dataset.plusMethod=key;cell(row,names[key]);
+ state={results,c,limit};const body=el('plus-body');body.replaceChildren();directionWarning(results);
+ for(const key of methods){const r=results[key],row=document.createElement('tr');row.dataset.plusMethod=key;cell(row,label(key,results));
   if(r.status!=='ok'){const td=cell(row,'Refused: '+r.reason);td.colSpan=4;td.dataset.plusRefusal=key;}
   else {for(const q of ['mu','se','ciLo','ciHi'])number(cell(row,''),key+'.'+q,r.values[q]);}
   body.append(row);
@@ -18,7 +30,7 @@ function render(results,c,limit){
  // Every remaining scalar, array element and categorical result is inspectable.
  for(const [key,r] of Object.entries(results)){
   const item=document.createElement('div');item.dataset.plusDetail=key;
-  const strong=document.createElement('strong');strong.textContent=names[key]+': ';item.append(strong);
+  const strong=document.createElement('strong');strong.textContent=label(key,results)+': ';item.append(strong);
   if(r.status!=='ok'){const s=document.createElement('span');s.dataset.plusRefusal=key;s.textContent='Refused: '+r.reason;item.append(s);}
   else {
    if(r.branch){const span=document.createElement('span');span.dataset.plusCategory=key+'.branch';span.textContent=r.branch;item.append(span,document.createTextNode('; '));}
@@ -59,7 +71,7 @@ function draw(plotState=state,lookup=el){
  let lo=Math.min(0,...fits.map(k=>r[k].values.ciLo)),hi=Math.max(0,...fits.map(k=>r[k].values.ciHi));if(lo===hi)hi=lo+1;
  const X=x=>220+450*(x-lo)/(hi-lo);
  svgNode(forest,'line',{x1:X(0),x2:X(0),y1:5,y2:240,stroke:'gray','stroke-dasharray':'3 3'});
- fits.forEach((key,i)=>{const v=r[key].values,y=25+i*30;svgNode(forest,'text',{x:5,y:y+4,fill:'currentColor','font-size':12}).textContent=names[key];svgNode(forest,'line',{x1:X(v.ciLo),x2:X(v.ciHi),y1:y,y2:y,stroke:'#0072B2','stroke-width':2});svgNode(forest,'circle',{cx:X(v.mu),cy:y,r:4,fill:'#0072B2'});});
+ fits.forEach((key,i)=>{const v=r[key].values,y=25+i*30;svgNode(forest,'text',{x:5,y:y+4,fill:'currentColor','font-size':12}).textContent=label(key,r);svgNode(forest,'line',{x1:X(v.ciLo),x2:X(v.ciHi),y1:y,y2:y,stroke:'#0072B2','stroke-width':2});svgNode(forest,'circle',{cx:X(v.mu),cy:y,r:4,fill:'#0072B2'});});
  tick(forest,'x',lo,220,245);tick(forest,'x',hi,670,245);
  const svg=lookup('plus-funnel');svg.replaceChildren();
  const maxS=Math.max(...c.se)*1.1;
@@ -86,17 +98,18 @@ function current(){
  return c;
 }
 function clear(message='Run comparisons using the current input. Independent validation is separate below.'){
- state=null;
+ state=null;const box=el('plus-direction-warning');if(box){box.hidden=true;box.textContent='';}
  for(const id of ['plus-body','plus-details','plus-forest','plus-funnel','plus-interpretation'])el(id).replaceChildren();
  el('plus-status').textContent=message;
 }
 function run(){
  try {window.__almLimitValidationRun(el('src').value,false);const c=current(),limit=window._almLastLimit();
-  render(AlmLimitPlus.compute(c,limit,+el('plus-alpha').value,el('limit-error').textContent||undefined),c,limit);el('plus-status').textContent='Sensitivity calculations complete. Check the independent validation panel before interpreting results.';
+  render(AlmLimitPlus.compute(c,limit,+el('plus-alpha').value,el('limit-error').textContent||undefined,el('plus-direction').value||'greater'),c,limit);el('plus-status').textContent='Sensitivity calculations complete. Check the independent validation panel before interpreting results.';
  }catch(e){clear('Refused: '+e.message);}
 }
 root.querySelectorAll('input[type=checkbox]').forEach(n=>n.addEventListener('change',()=>draw()));
 el('plus-run').addEventListener('click',run);
 el('plus-alpha').addEventListener('change',()=>{if(state)run();});
+el('plus-direction').addEventListener('change',()=>{if(state)run();});
 window.AlmLimitPlusUI={render,run,clear,drawReference:(results,c,limit,lookup)=>draw({results,c,limit},lookup),snapshot:()=>state,restore:s=>{if(s)render(s.results,s.c,s.limit);else clear();}};
 })();

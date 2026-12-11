@@ -124,11 +124,6 @@ def test_nissen2007_glmm_umfs_matches_metafor_on_its_analysis_set():
     _assert_matches_r(out, ref)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "Known engine defect, reported 2026-11-02, fix needs Mahmood's decision because it changes "
-    "served numbers: fitUnconditional keeps studies with no events in either arm and profiles "
-    "their baseline only within seed+/-4, so they still pull theta (app 0.35279 vs metafor "
-    "0.35535 with or without drop00). The one-click example serves all 42 rows."))
 def test_nissen2007_glmm_served_rows_match_metafor():
     """Rewritten 2026-11-02 (was a self-referential UM.FS-vs-CM.AL consistency check).
     What the page serves after the one-click load (all 42 rows, including the 4
