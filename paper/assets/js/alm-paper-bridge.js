@@ -164,6 +164,14 @@
       measure: pooled.measure || "", scale: pooled.scale || "",
       k: pooled.k != null ? pooled.k : (included.length || studies.length)
     } : null;
+    // Paper Studio (paper-studio.js autofill, paper-figures.js forest) reads RapidMeta's names: or / lci / uci
+    // for the pooled estimate and CI, and isContinuous (else study effects are exponentiated as log ratios).
+    // Without them the pooled numbers never reached the paper and MD studies were drawn as exp(MD).
+    if (results) {
+      results.or = results.estimate; results.lci = results.ciLow; results.uci = results.ciHigh;
+      results.isContinuous = pooled.scale !== "ratio";
+      if (/^(MD|SMD)$/i.test(results.measure)) results.measureType = results.measure.toUpperCase();
+    }
 
     return {
       protocol: {
