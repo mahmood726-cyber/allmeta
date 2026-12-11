@@ -591,7 +591,7 @@
         '<tr><td><strong>Pooled Sensitivity</strong></td><td><strong>' + fmtPct(sumSe) + '</strong></td><td>95% CI ' + fmtPct(ciSe[0]) + ' – ' + fmtPct(ciSe[1]) + '</td></tr>' +
         '<tr><td><strong>Pooled Specificity</strong></td><td><strong>' + fmtPct(sumSp) + '</strong></td><td>95% CI ' + fmtPct(ciSp[0]) + ' – ' + fmtPct(ciSp[1]) + '</td></tr>' +
         '<tr><td>τ²(logit Se)</td><td>' + fmt(p.tauSe2, 4) + '</td><td>τ²(logit FPR) = ' + fmt(p.tauFPR2, 4) + '</td></tr>' +
-        '<tr><td>Corr(logit Se, logit FPR)</td><td>' + fmt(p.rho, 3) + '</td><td>|ρ|&gt;0.6 → threshold effect: SROC is the right summary (advanced-stats.md).</td></tr>' +
+        '<tr><td>Corr(logit Se, logit FPR)</td><td>' + fmt(p.rho, 3) + '</td><td>' + (p.rho > 0.6 ? 'ρ &gt; 0.6: threshold effect likely; SROC is the right summary.' : p.rho < -0.6 ? 'Strongly negative: not a threshold effect, which would make Se and FPR rise together (ρ &gt; 0). Studies differ in accuracy.' : 'ρ &gt; 0.6 would suggest a threshold effect.') + '</td></tr>' +
         '<tr><td>Diagnostic OR (<abbr data-gloss="DOR">DOR</abbr>)</td><td>' + fmt(dorVal, 2) + '</td><td>95% CI ' + fmt(ciDOR[0], 2) + ' to ' + fmt(ciDOR[1], 2) + '</td></tr>' +
         '<tr><td>Positive LR (LR+)</td><td>' + fmt(lrPos, 2) + '</td><td>95% CI ' + fmt(ciLRp[0], 2) + ' to ' + fmt(ciLRp[1], 2) + ' &nbsp;Se/(1-Sp)</td></tr>' +
         '<tr><td>Negative LR (LR-)</td><td>' + fmt(lrNeg, 2) + '</td><td>95% CI ' + fmt(ciLRn[0], 2) + ' to ' + fmt(ciLRn[1], 2) + ' &nbsp;(1-Se)/Sp</td></tr>' +

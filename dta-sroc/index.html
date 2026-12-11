@@ -601,7 +601,7 @@
         parts.push(statCard("Moses α (intercept)", fmt(a.moses.A1, 3)));
         parts.push(statCard("Moses β (slope)", fmt(a.moses.B1, 3)));
       }
-      if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3) + (Math.abs(a.rho) > 0.6 ? " ⚠" : "")));
+      if (a.rho != null) parts.push(statCard("Spearman ρ (threshold)", fmt(a.rho, 3) + (a.rho > 0.6 ? " ⚠" : "")));
       if (a.deeks) parts.push(statCard("Deeks' test p", fmt(a.deeks.p, 3) + (a.deeks.p < 0.10 ? " ⚠" : "")));
       _lastBivar = b; _lastDeeks = a.deeks; _lastMetareg = a.metareg;
       let tables = "";
@@ -613,7 +613,8 @@
       if (dh) dh.innerHTML = a.deeks ? deeksSvg(a.deeks) : "<p>Deeks test unavailable: slope inference could not be estimated (for example, when effective sample sizes are constant).</p>";
 
       const extras = a.errors.slice();
-      if (a.rho != null && Math.abs(a.rho) > 0.6) extras.push("Spearman |ρ| > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
+      // A threshold effect moves Se and FPR together, so only a positive rho suggests one.
+      if (a.rho != null && a.rho > 0.6) extras.push("Spearman ρ > 0.6 — threshold effect likely. Report the SROC curve rather than a single pooled Se/Sp pair.");
       const nz = studies.filter(s => s.zero).length;
       if (nz && a.opts.correctionControl === "all") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell, so 0.5 was added to every cell of every study (mada's default rule).");
       if (nz && a.opts.correctionControl === "single") extras.push(nz + " stud" + (nz === 1 ? "y has" : "ies have") + " a zero cell; 0.5 was added to the cells of " + (nz === 1 ? "that study" : "those studies") + " only.");
