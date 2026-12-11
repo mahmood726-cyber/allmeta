@@ -100,13 +100,14 @@
     return { ll: _marginal(rows, rowBias, bySt, col, nPar, m.gls, tau2, false).ll, beta: m.gls, cov: m.cov, tau2: tau2 };
   }
 
-  // Gauss-Jordan inverse with partial pivoting; null if singular.
+  // Gauss-Jordan inverse with partial pivoting; null if singular (a pivot below 1e-12 of the
+  // largest diagonal entry: rounding leaves an exactly collinear design slightly above 0).
   function _inv(M) {
-    var n = M.length, A = M.map(function (r, i) { var e = new Array(n).fill(0); e[i] = 1; return r.slice().concat(e); });
+    var n = M.length, tiny = 1e-12 * Math.max.apply(null, M.map(function (r, i) { return Math.abs(r[i]); })), A = M.map(function (r, i) { var e = new Array(n).fill(0); e[i] = 1; return r.slice().concat(e); });
     for (var c = 0; c < n; c++) {
       var piv = c;
       for (var r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
-      if (!(Math.abs(A[piv][c]) > 1e-300)) return null;
+      if (!(Math.abs(A[piv][c]) > tiny)) return null;
       var t = A[c]; A[c] = A[piv]; A[piv] = t;
       var d = A[c][c];
       for (var k = 0; k < 2 * n; k++) A[c][k] /= d;
@@ -247,16 +248,27 @@
     // SEs from the GLS covariance (X' V^-1 X)^-1 at the ML tau2 - equal to
     // metafor::rma.mv(method = "ML") SEs. (The former sqrt(1 / sum 1/(v+tau2)) per outcome
     // ignored gamma_t estimation and the delta_i shared by a study's outcomes.)
-    // The EM moves tau2 very slowly when the ML optimum is at (or near) tau2 = 0 (default
-    // example: tau2 still 3e-5 after 200 iterations). Polish with a golden-section search of
-    // the profile ML log-likelihood over [0, U] and take the parameters there; the EM result
-    // is kept if it is better (it never is by more than rounding).
+    // The EM moves tau2 very slowly when the ML optimum is near 0, and also when the sampling
+    // variances are large (it starts at 0.05: effects in metres stayed near there). So maximise the
+    // profile ML log-likelihood over tau2 itself: scan [0, U] on a log grid, then golden-section
+    // between the neighbours of the best grid point. U = the squared range of the effects (plus the
+    // EM value) exceeds any plausible optimum, and grid and bound scale with the units of the effects.
     var Z975 = 1.959963984540054;
     var best = _profile(rows, rowBias, bySt, col, nPar, tau2);
-    var U = Math.max(10 * tau2, 1e-3), gr = (Math.sqrt(5) - 1) / 2, lo = 0, hi = U;
+    if (!best) return { ok: false, error: "The outcome and time effects cannot be separated (for example, an outcome reported in only one time period that has no other outcome). Merge time periods or drop the outcome." };
+    var yLo = Infinity, yHi = -Infinity;
+    rows.forEach(function (r, i) { var yb = r.yi - rowBias[i]; yLo = Math.min(yLo, yb); yHi = Math.max(yHi, yb); });
+    var U = Math.max(10 * (yHi - yLo) * (yHi - yLo), 10 * tau2), gr = (Math.sqrt(5) - 1) / 2;
+    var grid = [0], gBest = 0, gLL = -Infinity;
+    for (var ge = -120; ge <= 0; ge++) grid.push(U * Math.pow(10, ge / 10));
+    for (var gg = 0; gg < grid.length; gg++) {
+      var fg = _profile(rows, rowBias, bySt, col, nPar, grid[gg]);
+      if (fg && fg.ll > gLL) { gLL = fg.ll; gBest = gg; }
+    }
+    var lo = grid[Math.max(0, gBest - 1)], hi = grid[Math.min(grid.length - 1, gBest + 1)];
     var x1 = hi - gr * (hi - lo), x2 = lo + gr * (hi - lo);
     var f1 = _profile(rows, rowBias, bySt, col, nPar, x1), f2 = _profile(rows, rowBias, bySt, col, nPar, x2);
-    for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * (1 + U); gi++) {
+    for (var gi = 0; gi < 200 && f1 && f2 && hi - lo > 1e-12 * hi; gi++) {
       if (f1.ll >= f2.ll) { hi = x2; x2 = x1; f2 = f1; x1 = hi - gr * (hi - lo); f1 = _profile(rows, rowBias, bySt, col, nPar, x1); }
       else { lo = x1; x1 = x2; f1 = f2; x2 = lo + gr * (hi - lo); f2 = _profile(rows, rowBias, bySt, col, nPar, x2); }
     }
