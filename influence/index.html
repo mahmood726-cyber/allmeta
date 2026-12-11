@@ -208,7 +208,7 @@
       <p class="hint">Precision (1/SE) vs standardised effect (effect/SE). The slope of the through-origin line is the fixed-effect estimate; points outside the ±2 band are outliers. Matches <code>metafor::radial</code>.</p>
       <svg id="radial-plot" viewBox="0 0 600 300" role="img" aria-label="Radial Galbraith plot of precision vs standardised effect" aria-describedby="radial-description"></svg>
       <div id="radial-summary" class="table-wrap"></div>
-      <section id="radre-panel" aria-labelledby="radre-h">
+      <section id="radre-panel" data-alm-noautosave aria-labelledby="radre-h">
         <h2 id="radre-h" style="margin-top:0.6rem">Radial and Baujat plots for any model</h2>
         <p class="hint" id="radre-note">Optional. The two plots above stay as they are (Baujat for REML, radial for the fixed-effect model with a &plusmn;2 band). This panel draws <code>metafor::radial()</code> and <code>baujat()</code> for the model you choose: x = 1/&radic;(v + &tau;&sup2;), z = y/&radic;(v + &tau;&sup2;), a line through the origin with the model estimate as slope, the band &plusmn;z for your level, the effect-size arc with metafor's tick values and the confidence-interval arc. The fixed-effect choice at 95% gives the same points as the radial plot above (band &plusmn;1.96 instead of &plusmn;2).</p>
         <label for="radre-model">Model</label>
@@ -1108,7 +1108,7 @@
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
       // The module's default fields, minus the index-plot options (#par-*): the saved draft stays what it was.
       AlmAutosave.install({ appKey: 'influence', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#par-panel *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
