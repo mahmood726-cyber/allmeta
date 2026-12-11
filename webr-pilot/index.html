@@ -37,7 +37,7 @@
     <button id="b-metafor" disabled>5. install metafor</button>
     <button id="b-rma" disabled>6. rma() with metafor</button>
     <button id="b-plot" disabled>7. capture a plot</button>
-    <button id="b-session" disabled>8. session ID</button>
+    <button id="b-session">8. session ID</button>
     <button id="b-all" style="background:#2c5e8a;color:#fff;border-color:#2c5e8a">Run all in order</button>
   </div>
 
@@ -56,6 +56,8 @@
 
     let port = null;
     let initialised = false;
+    // Run all: the reply for the step in flight resolves its wait (the log text is not parsed for it).
+    let pending = null;
 
     function open() {
       if (!("SharedWorker" in self)) {
@@ -75,6 +77,7 @@
             const tag = d.ok ? "OK  " : "FAIL";
             const cls = d.ok ? "ok" : "fail";
             log(`${tag} ${d.cmd}: ${JSON.stringify(d)}`);
+            if (pending && pending.cmd === d.cmd) { const p = pending; pending = null; p.resolve(); }
             if (d.cmd === "import" && d.ok) {
               document.getElementById("b-init").disabled = false;
             }
@@ -118,20 +121,14 @@
       // Send sequentially, waiting between for any in-flight reply
       const cmds = ["session","import","init","math","vector","metafor","rma","plot","session"];
       for (const c of cmds) {
-        send(c);
-        // wait for the reply matching this cmd (or 90 s timeout per step)
+        // wait for the worker's reply to this cmd (or 90 s timeout per step)
         await new Promise((resolve) => {
-          const start = Date.now();
-          const tick = setInterval(() => {
-            const text = logEl.textContent;
-            // Match the most recent line for this cmd that's a reply (not the "-> cmd" send line)
-            const lines = text.split("\n").slice(-8);
-            if (lines.some(l => (l.includes(`OK  ${c}:`) || l.includes(`FAIL ${c}:`)))) {
-              clearInterval(tick); resolve();
-            } else if (Date.now() - start > 90000) {
-              clearInterval(tick); log(`TIMEOUT waiting for ${c}`); resolve();
-            }
-          }, 250);
+          const timer = setTimeout(() => {
+            if (pending && pending.cmd === c) pending = null;
+            log(`TIMEOUT waiting for ${c}`); resolve();
+          }, 90000);
+          pending = { cmd: c, resolve: () => { clearTimeout(timer); resolve(); } };
+          send(c);
         });
       }
       log("--- run-all complete ---");
