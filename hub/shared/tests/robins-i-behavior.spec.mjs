@@ -94,4 +94,28 @@ test.describe('robins-i', () => {
     expect(r.D1, 'D1 unanswered → ni').toBe('ni');
     expect(r.overall, 'ni precedence over crit').toBe('ni');
   });
+  // The page's signalling questions and rules are its own (ROBINS-I 2016
+  // publishes no answer-to-judgement algorithm), so it must say so, and the
+  // badges must use the ROBINS-I judgement names, not internal codes.
+  test('says it is a simplified, adapted tool; badges use the judgement names',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      await page.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
+      const pick = async (d, a) => {
+        for (const [q, v] of Object.entries(a))
+          await page.check(`input[name="${d}-${q}"][value="${v}"]`, { force: true });
+      };
+      for (const d of Object.keys(L)) await pick(d, L[d]);
+      await pick('D4', P.D4.mod);
+      await pick('D3', P.D3.ser);
+      await pick('D7', P.D7.crit);
+      await page.click('#btn-eval');
+      expect(await page.textContent('#dom-D4 [data-verdict]')).toBe('MODERATE');
+      expect(await page.textContent('#dom-D3 [data-verdict]')).toBe('SERIOUS');
+      expect(await page.textContent('#dom-D7 [data-verdict]')).toBe('CRITICAL');
+      const header = await page.textContent('header');
+      expect(header).toMatch(/simplified, adapted tool/i);
+      expect(header).toMatch(/does not implement the official ROBINS-I/i);
+      expect(header).toMatch(/BMJ\s*2016;355:i4919/);
+    });
 });
