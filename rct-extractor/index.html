@@ -281,6 +281,7 @@
       const ext = DEMO_FIXTURE;
       LAST_EXTRACTIONS = ext;
       window.LAST_EXTRACTIONS = ext;
+      newPaper();
       renderRegexRows(ext);
       renderConsensus(ext, null);
       drawConfidenceBar(ext);
@@ -585,6 +586,7 @@
 
         LAST_EXTRACTIONS = ext;
         window.LAST_EXTRACTIONS = ext;
+        newPaper();
         renderRegexRows(ext);
         renderConsensus(ext, llmRes && !llmRes.error ? llmRes : null);
         drawConfidenceBar(ext);
@@ -764,10 +766,18 @@
         `rct-extractor: ${(e.effect_type || "").toUpperCase()} ${e.point_estimate} [${e.ci ? e.ci.lower : "?"}, ${e.ci ? e.ci.upper : "?"}]`;
       return { label: lab, est: r.te, se: r.se };
     }
-    function pushChosen(ext, index, label) {
+    // Label this paper's study was last sent under; reset by newPaper() on each extraction,
+    // so a re-send replaces this paper's study even when the (default) label changed.
+    let SENT_LABEL = null;
+    function newPaper() {
+      SENT_LABEL = null;
+      const labelEl = document.getElementById("study-label");
+      if (labelEl) labelEl.value = "";
+    }
+    function pushChosen(ext, index, label, replaceLabel) {
       const study = chosenStudy(ext, index, label);
       if (!study) return null;
-      const keep = readBusStudies().filter(s => s && s.label !== study.label);
+      const keep = readBusStudies().filter(s => s && s.label !== study.label && !(replaceLabel != null && s.label === replaceLabel));
       const studies = keep.concat([study]);
       if (window.MaStudies) MaStudies.write(studies);
       else localStorage.setItem("ma-studies-v1", JSON.stringify({ _schema: "ma-studies-v1", _savedAt: new Date().toISOString(), studies: studies }));
@@ -778,8 +788,14 @@
       const picked = document.querySelector('input[name="pool-pick"]:checked');
       const index = picked ? Number(picked.value) : firstPoolable(ext);
       const labelEl = document.getElementById("study-label");
-      const res = pushChosen(ext, index, labelEl ? labelEl.value : "");
-      if (!res) { Toast.show("No estimate with a usable CI to send.", "warn"); return null; }
+      const label = labelEl ? labelEl.value : "";
+      const study = chosenStudy(ext, index, label);
+      if (!study) { Toast.show("No estimate with a usable CI to send.", "warn"); return null; }
+      // A study with this label that this paper did not send belongs to another paper: ask first.
+      if (study.label !== SENT_LABEL && readBusStudies().some(s => s && s.label === study.label) &&
+          !confirm(`A study labelled "${study.label}" is already on the bus. Replace it with this paper's estimate?`)) return null;
+      const res = pushChosen(ext, index, label, SENT_LABEL);
+      if (res) SENT_LABEL = res.study.label;
       return res;
     }
     window.__almRctPush = function (extractions, index, label) {
