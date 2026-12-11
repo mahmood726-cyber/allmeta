@@ -30,5 +30,6 @@ test('proportion lists and plain percent lists are unchanged', () => {
   assert.deepEqual(s('0,1.00\n6,0.88\n12,0.75'), [[0, 1], [6, 0.88], [12, 0.75]]);
   assert.deepEqual(s('0,100\n6,88'), [[0, 1], [6, 0.88]]);
   assert.deepEqual(s('6, 0.5\n0, 1'), [[0, 1], [6, 0.5]]);
+  assert.deepEqual(s('0, 1\n6, 88\n12, 75'), [[0, 1], [6, 0.88], [12, 0.75]]);   // S(0)=1 then percent
   assert.deepEqual(s('# header\n\n0 100\n6 50'), [[0, 1], [6, 0.5]]);
 });
