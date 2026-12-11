@@ -116,3 +116,52 @@ test('the inflation does not depend on the size of n.fix', () => {
     }
   }
 });
+
+// Numbers below: R 4.6.0, gsDesign 4.0.0.
+test('binding futility (test.type 3) with 3:1 allocation matches gsDesign', () => {
+  // nf <- nEvents(hr=.7, alpha=.025, beta=.1, ratio=3)
+  // gsDesign(k=3, test.type=3, alpha=.025, beta=.1, timing=c(.4,.7,1), n.fix=nf, sfu=sfHSD, sfupar=-4, sfl=sfHSD, sflpar=-2)
+  const r = S().size({ alpha: 0.025, beta: 0.1, infoFracs: [0.4, 0.7, 1], spend: 'hsd', param: -4, futility: 'betaspend', futSpend: 'hsd', futParam: -2, binding: true },
+    { type: 'survival', hr: 0.7, ratio: 3 });
+  assert.equal(r.testType, 3);
+  close(r.nFix, 440.503885285, 1e-8, 'n.fix');
+  [185.239223119, 324.168640459, 463.098057798].forEach((n, k) => close(r.nI[k], n, 1e-5 * n, `n.I[${k + 1}]`));
+  [271.911756583, 338.666530924].forEach((n, j) => close(r.en[j], n, 1e-5 * n, `E[N] ${j}`));
+  [2.90371323820, 2.50113029090, 1.96465060667].forEach((b, k) => close(r.design.upper.bound[k], b, 1e-5, `upper ${k + 1}`));
+  [0.0310869537022, 1.0185781937449, 1.9646506066661].forEach((b, k) => close(r.design.lower.bound[k], b, 1e-5, `lower ${k + 1}`));
+});
+
+function panel(p) {
+  const all = e => [e, ...e.children.flatMap(all)], els = () => all(p.els['ss-mount']);
+  return {
+    text: () => p.els['ss-mount'].textContent,
+    size: () => els().find(e => e.tagName === 'button').click(),
+    set: async (label, v) => { const i = els().find(e => e.tagName === 'input' && (e.attrs['aria-label'] || '').startsWith(label)); i.value = v; await i.fire('input'); },
+    cells: () => els().filter(e => e.tagName === 'td').map(e => e.textContent),
+  };
+}
+test('the panel puts each number under its own heading, and withdraws it when an input changes', async () => {
+  const p = require('./page-harness.cjs').open(), s = panel(p);
+  await p.set('K', '2'); await p.els.run.click();
+  await s.set('Allocation ratio', '2');
+  await s.size();   // sd2 left blank = the control SD
+  const r = p.context.AlmGSDSampleSizePanel.current();
+  assert.deepEqual(s.cells().slice(0, 6), ['1', '0.500', r.nI[0].toFixed(2), String(Math.ceil(r.nI[0])), r.perArm[0][0].toFixed(2), r.perArm[0][1].toFixed(2)]);
+  assert.notEqual(Math.ceil(r.nI[0]), Math.floor(r.nI[0]));
+  assert.ok(s.text().includes(`${r.en[0].toFixed(1)} under H0 and ${r.en[1].toFixed(1)} under H1`), s.text());
+  await s.set('SD, control', '2');
+  assert.equal(s.cells().length, 0, 'a sample size for the earlier inputs is still shown');
+});
+test('"Compute boundaries" clears a message asking for it', async () => {
+  const p = require('./page-harness.cjs').open(), s = panel(p);
+  await p.set('K', '99'); await p.els.run.click(); await s.size();
+  assert.match(s.text(), /Compute boundaries first/);
+  await p.set('K', '3'); await p.els.run.click();
+  assert.doesNotMatch(s.text(), /Compute boundaries first/, 'still asks for boundaries that are on screen');
+  await s.size(); await p.set('K', '2');
+  await s.set('SD, control', '2');
+  assert.match(s.text(), /press Compute boundaries to size/);
+  await p.els.run.click();
+  assert.doesNotMatch(s.text(), /press Compute boundaries to size/);
+  assert.match(s.text(), /press Size this design/i);
+});

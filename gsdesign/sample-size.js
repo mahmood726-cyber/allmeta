@@ -131,7 +131,8 @@
   var runBtn = doc.getElementById("run");
   if (runBtn) runBtn.addEventListener("click", function () {
     if (lastEndpoint) { var e = lastEndpoint; if (!compute(e)) lastEndpoint = null; }
-    else if (lastResult) clearOut("");
+    else if (status.textContent) clearOut(global._almLastGSD ? "Press Size this design to size the design shown." :
+      "Compute boundaries first: the sample size is for the design shown in the Boundaries table.");
   });
   buildFields();
   global.AlmGSDSampleSizePanel = { compute: compute, withdraw: withdraw, current: function () { return lastResult; } };
