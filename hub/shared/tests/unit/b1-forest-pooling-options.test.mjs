@@ -131,7 +131,7 @@ function pageEngine() {
   const s = read('forest-plot/index.html');
   const a = s.indexOf('    function computeQ('), b = s.indexOf('    function escapeXml(');
   assert.ok(a > 0 && b > a, 'page engine located');
-  return new Function('window', s.slice(a, b) + '; return { poolRE_PM };')({ AlmMaCore: globalThis.AlmMaCore, AlmHetCI: globalThis.AlmHetCI });
+  return new Function('window', 'parseStudies', s.slice(a, b) + '; return { poolRE_PM };')({ AlmMaCore: globalThis.AlmMaCore, AlmHetCI: globalThis.AlmHetCI }, () => { throw new Error('not used here'); });
 }
 
 test("PM + Hartung-Knapp ad hoc se (+ HK-se prediction interval) equals the page's pooled row on every dataset", () => {

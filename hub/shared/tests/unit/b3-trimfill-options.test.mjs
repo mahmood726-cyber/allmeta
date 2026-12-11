@@ -198,7 +198,7 @@ test('R0 p-value for k0 is 1 - sum over m = -1..k0-1 of 0.5^(m+2) = 0.5^(k0+1); 
 test('the panel is wired into pubbias-tests without touching the frozen trimFill() contract or autosave keys', () => {
   const html = read('pubbias-tests/index.html');
   assert.match(html, /<script src="trimfill-options\.js"><\/script>\s*<script src="trimfill-options-ui\.js"><\/script>/);
-  assert.match(html, /:not\(#alm-plus \*\):not\(#alm-trimfill \*\)/);
+  assert.match(html, /:not\(#alm-plus \*\)[^']*:not\(#alm-trimfill \*\)/);
   assert.match(html, /function trimFill\(rows\) \{/);
   const ui = read('pubbias-tests/trimfill-options-ui.js');
   for (const id of ['tfo-est', 'tfo-side', 'tfo-method', 'tfo-macommon', 'tfo-run', 'tfo-csv', 'tfo-status', 'tfo-body', 'tfo-rcall']) assert.ok(ui.includes(`id="${id}"`), id);

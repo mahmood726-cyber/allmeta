@@ -181,7 +181,7 @@ test('panel markup: own section outside autosave, R code region, scripts loaded'
   const sec = html.match(/<section id="alm-fsn"[^>]*>/);
   assert.ok(sec, 'the fail-safe N panel exists');
   assert.match(sec[0], /data-alm-noautosave/);
-  assert.match(html, /return sel \+ ':not\(#alm-plus \*\):not\(\[data-alm-noautosave\] \*\)'/);
+  assert.match(html, /return sel \+ ':not\(#alm-plus \*\)[^']*:not\(\[data-alm-noautosave\] \*\)'/);
   assert.match(html, /<pre id="fsn-rcall" role="region" tabindex="0" aria-label="[^"]+"><\/pre>/);
   for (const id of ['fsn-type', 'fsn-alpha', 'fsn-pool', 'fsn-weighted', 'fsn-method', 'fsn-target', 'fsn-run', 'fsn-csv', 'fsn-status', 'fsn-body'])
     assert.match(html, new RegExp('id="' + id + '"'), id);
