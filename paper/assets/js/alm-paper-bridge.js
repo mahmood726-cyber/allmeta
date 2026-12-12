@@ -164,6 +164,22 @@
       measure: pooled.measure || "", scale: pooled.scale || "",
       k: pooled.k != null ? pooled.k : (included.length || studies.length)
     } : null;
+    // Paper Studio (paper-studio.js autofill, paper-figures.js forest) reads RapidMeta's names: or / lci / uci
+    // for the pooled estimate and CI, and isContinuous (else study effects are exponentiated as log ratios).
+    // Without them the pooled numbers never reached the paper and MD studies were drawn as exp(MD).
+    if (results) {
+      results.or = results.estimate; results.lci = results.ciLow; results.uci = results.ciHigh;
+      results.isContinuous = pooled.scale !== "ratio";
+      if (/^(MD|SMD)$/i.test(results.measure)) results.measureType = results.measure.toUpperCase();
+      // A linear scale is not always a mean difference: name the measure for the text and the forest axis.
+      if (results.isContinuous) {
+        var M = String(results.measure || "").toUpperCase().replace(/^LOG\s*/, "");
+        var LIN = { MD: "mean difference", SMD: "standardised mean difference", RD: "risk difference", ZCOR: "Fisher's z" };
+        var LOGN = { OR: "odds ratio", RR: "risk ratio", HR: "hazard ratio", IRR: "incidence rate ratio", ROM: "ratio of means" };
+        results.measureLabel = LIN[M] || (LOGN[M] ? "log " + LOGN[M] : (results.measure || "effect"));
+        results.effectMeasure = results.measureLabel;
+      }
+    }
 
     return {
       protocol: {
