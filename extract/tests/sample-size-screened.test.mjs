@@ -53,3 +53,10 @@ test('sixth round: "(n=240) were screened and included" keeps N', () => {
   // control: screened only, still not N
   assert.equal(total('Patients (n=600) were screened; 240 patients were randomized.'), 240);
 });
+
+test('seventh round: "screened, randomized and treated" keeps N (main read 240 too)', () => {
+  assert.equal(total('All 240 patients were screened, randomized and treated (n=120 per group).'), 240);
+  assert.equal(total('Patients (n=240) were screened, randomized and treated (n=120 per group).'), 240);
+  // control: a count after the comma is still the screening split
+  assert.equal(total('Of 812 patients screened, 400 patients were randomized.'), 400);
+});

@@ -257,7 +257,7 @@
         // "screened for eligibility (n=6152)" / "Assessed for eligibility (n=812)": a screening count, not N.
         if (/\b(?:screened|(?:assessed|approached)\s+for\s+(?:eligibility|inclusion))\b(?:(?!randomi|allocat|enrol|includ)[^;.])*$/i.test(text.slice(Math.max(0, m.index - 45), m.index))) continue;
         // "Patients (n=600) were screened for eligibility": the screened count written before the verb.
-        if (/^[\d,]*\s*\)?\s*(?:were\s+|was\s+)?(?:screened\b(?!\s+and\s+(?:included|enrol|randomi|allocated))|(?:assessed|approached)\s+for\s+eligibility\b)/i.test(text.slice(re.lastIndex, re.lastIndex + 45))) continue;
+        if (/^[\d,]*\s*\)?\s*(?:were\s+|was\s+)?(?:screened\b(?!(?:\s*,\s*|\s+and\s+)(?:included|enrol|randomi|allocated))|(?:assessed|approached)\s+for\s+eligibility\b)/i.test(text.slice(re.lastIndex, re.lastIndex + 45))) continue;
         var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v);
       }
       re = /([\d,]{2,7})\s+(?:patients|participants|subjects|individuals|adults|men|women|people)\b/gi;
@@ -269,8 +269,8 @@
         var post = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
         var pre25 = text.slice(Math.max(0, m.index - 25), m.index);
         var forElig = /^[^;.]*?\b(?:for\s+(?:eligibility|inclusion|enrol\w*|participation|the\s+(?:study|trial))|to\s+(?:participate|take\s+part|join))\b/i.test(post);
-        // "screened and included/enrolled/randomised" names the sample, not a screening count.
-        var screenedPost = /^\s*(?:were\s+|was\s+)?screened\b(?!\s+and\s+(?:included|enrol|randomi|allocated))/i.test(post);
+        // "screened and included/enrolled/randomised" (or "screened, randomised and ...") names the sample, not a screening count.
+        var screenedPost = /^\s*(?:were\s+|was\s+)?screened\b(?!(?:\s*,\s*|\s+and\s+)(?:included|enrol|randomi|allocated))/i.test(post);
         if (/\bscreened\s+(?:a\s+total\s+of\s+|all\s+|about\s+|approximately\s+|over\s+|some\s+)?$/i.test(pre25 + " ") || screenedPost ||
             (forElig && (/\bassessed\s+(?:a\s+total\s+of\s+|all\s+)?$/i.test(pre25 + " ") ||
               /^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post)))) continue;
