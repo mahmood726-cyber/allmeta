@@ -96,7 +96,7 @@ test("Codex #980: each arm keeps its own level (header 90% vs a cell stating 95%
   const r=out.records[0];
   close(r.sd1i,3.2235527359164635,"intervention SD at 90%");
   close(r.sd2i,2.6780491844134318,"control SD at the cell's 95%");
-  assert.ok(warnings(out).some(f=>f.code==="ci-level-conflict"&&/Study 1/.test(f.text)),"cell/header conflict still warned");
+  assert.ok(warnings(out).some(f=>f.code==="ci-level-conflict"&&/^A: .*column 4/.test(f.text)),"cell/header conflict still warned");
 });
 
 // Blocker 2: an unreadable header level must give the 95% reading its warning promises, even when another

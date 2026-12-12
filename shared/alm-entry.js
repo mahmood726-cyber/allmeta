@@ -727,16 +727,17 @@
     // Confidence level stated in the headers of mapped columns. One level for the table is used wherever a
     // cell states none; an unreadable level, or columns that state different levels, keep the 95% reading
     // and warn naming the columns (parser rule: keep and warn; refuse only what cannot be read).
-    const colLevel={},colName=k=>`column ${+k+1} ("${(table.header||[])[k]}")`;
+    const colLevel={},colName=k=>`column ${+k+1} ("${(table.header||[])[k]}")`;let unreadLevel=false;
     Object.keys(map).filter(k=>map[k]&&map[k]!=="ignore"&&!["study","treatment","t1","t2"].includes(map[k])).forEach(k=>{
       const hl=headerLevel((table.header||[])[k]);if(!hl)return;
-      if(hl.unread!==undefined)flags.push(flag("ci-level-unread",`Cannot read the confidence level in ${colName(k)}: ${hl.unread}. Intervals in this column are read as 95% CIs; check the source.`,false,{column:+k}));
+      if(hl.unread!==undefined){unreadLevel=true;flags.push(flag("ci-level-unread",`Cannot read the confidence level in ${colName(k)}: ${hl.unread}. Intervals in this column are read as 95% CIs; check the source.`,false,{column:+k}));}
       else colLevel[k]=hl;
     });
     let tableLevel=null;
     const levelCols=Object.keys(colLevel),levelValues=[...new Set(levelCols.map(k=>colLevel[k].pct))];
     if(levelValues.length>1)flags.push(flag("ci-level-conflict",`Column headers state different confidence levels: ${levelCols.map(k=>`${colName(k)} ${colLevel[k].pct}%`).join(", ")}. Intervals without a level in the cell are read as 95% CIs; check the source.`,false,{columns:levelCols.map(Number)}));
-    else if(levelValues.length===1){
+    // An unreadable level anywhere keeps the 95% reading for the table, as its warning says.
+    else if(levelValues.length===1&&!unreadLevel){
       tableLevel=colLevel[levelCols[0]];
       steps.push({row:null,study:null,text:`Confidence level ${tableLevel.pct}% read from the header of ${levelCols.map(colName).join(", ")}; used for every interval whose cell states no level`,method:"level from header",citation:"Column header",inputs:{level:tableLevel.level,columns:levelCols.map(Number)},flags:[]});
     }
@@ -794,12 +795,13 @@
           else {r.lo=token.lo;r.hi=token.hi;if(present(token.est)){r.est=token.est;r.roundingUnit=roundingUnit(cell);}}
           const own=colLevel[col]||tableLevel;
           if(token.level&&own&&Math.abs(token.level-own.level)>1e-9)flags.push(flag("ci-level-conflict",`${r.study}: the cell states a ${pctOf(token.level)}% CI but ${colName(col)} states ${own.pct}%. The cell's ${pctOf(token.level)}% is used; check the source.`,false,{row:i,column:+col}));
-          if(token.level)r.level=token.level;
+          // A level stated in one arm's cell applies to that arm only (Codex #980).
+          if(token.level)r["level"+suffix]=token.level;
           return;
         }
         pending.push({field,...token,...(token.kind==="mean_sd"?{meanText:cell.slice(...token.spans.mean)}:{})});
       });
-      if(r.level===undefined&&tableLevel)r.level=tableLevel.level;
+      if(tableLevel)for(const k of ["level","level1","level2"])if(r[k]===undefined&&(k==="level"||r["lo"+k.slice(-1)]!==undefined))r[k]=tableLevel.level;
       for(const q of pending){
         const suffix=/[12](?:i)?$/.test(q.field)?q.field.match(/([12])(?:i)?$/)[1]:"";
         const meanKey=suffix?"m"+suffix+"i":name==="continuous"?"m1i":"mean";
@@ -839,7 +841,7 @@
       for(const suffix of name==="continuous"?["1","2"]:name==="arm-nma"?[""]:[]){
         const sdKey=suffix?"sd"+suffix+"i":"sd",nKey=suffix?"n"+suffix+"i":"n";
         if(!present(r[sdKey])&&present(r["se"+suffix]))r[sdKey]=log(sdFromSE({se:r["se"+suffix],n:r[nKey]}),"SD estimated from SE");
-        if(!present(r[sdKey])&&present(r["lo"+suffix])&&present(r["hi"+suffix]))r[sdKey]=log(sdFromCI({lo:r["lo"+suffix],hi:r["hi"+suffix],n:r[nKey],level:r.level}),`SD estimated from mean ${pctOf(levelOf({level:r.level}))}% CI`);
+        if(!present(r[sdKey])&&present(r["lo"+suffix])&&present(r["hi"+suffix]))r[sdKey]=log(sdFromCI({lo:r["lo"+suffix],hi:r["hi"+suffix],n:r[nKey],level:r["level"+suffix]??r.level}),`SD estimated from mean ${pctOf(levelOf({level:r["level"+suffix]??r.level}))}% CI`);
       }
       if(present(r.median)&&!pending.some(q=>/^median_/.test(q.kind))){
         try{
