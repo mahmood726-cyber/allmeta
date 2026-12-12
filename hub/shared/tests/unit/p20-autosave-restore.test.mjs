@@ -27,11 +27,14 @@ function harness(savedValues, { evalue = false } = {}) {
   function element(tagName, attrs = {}) {
     const listeners = new Map();
     let markup = '';
+    let text = '';
     return {
       tagName: tagName.toUpperCase(), id: '', type: '', value: '', checked: false,
       disabled: false, hidden: false, dataset: {}, style: {}, children: [], ...attrs,
       get innerHTML() { return markup; },
-      set innerHTML(value) { markup = value; this.children = []; },
+      set innerHTML(value) { markup = value; text = ''; this.children = []; },
+      get textContent() { return text; },
+      set textContent(value) { text = String(value); markup = ''; },
       setAttribute(key, value) { this[key] = String(value); },
       appendChild(child) { this.children.push(child); child.parent = this; return child; },
       remove() {
@@ -66,6 +69,7 @@ function harness(savedValues, { evalue = false } = {}) {
     if (tag === 'select') {
       const options = markup.slice(match.index + match[0].length).split('</select>')[0];
       el.value = /<option\b[^>]*\bvalue="([^"]*)"/.exec(options)?.[1] || '';
+      el.options = [{ value: el.value }];
     }
     elements.set(id, el);
   }
@@ -104,6 +108,7 @@ function harness(savedValues, { evalue = false } = {}) {
   for (const name of ['csvUpload', 'axisControls', 'resultsExport', 'resetUndo', 'tooltips']) {
     context.alm[name] = () => {};
   }
+  context.alm.resetUndo = config => { context.__resetUndoConfig = config; };   // keep the page's own snapshot/restore
   for (const marker of ['function runConvert()'].concat(evalue ? ['window.__almEvRender = evRender'] : [], ['window.__almSnapshot =', 'AlmAutosave.install('])) {
     const scripts = inline.filter(script => script.includes(marker));
     assert.equal(scripts.length, 1, 'find actual app script: ' + marker);
@@ -228,4 +233,55 @@ test('C12: an E-value edit keeps the displayed conversion in the share link, not
   h.field('btn-convert').click();                      // converting then commits the new estimate
   assert.equal(h.urlState()['in-est'], '2');
   assert.equal(h.urlState()['ev-point'], '2.5');
+});
+
+// Codex review of #771 @5e9244cd: Clear all then Undo (and the share link) restored only the VALUE of an
+// E-value bound. A number input holding unparseable text ("2e") reports value "" with validity.badInput,
+// so the refused widget came back as an ordinary blank bound with numeric E-values.
+function badBound(h, id) {
+  const el = h.field(id);
+  let value = '', bad = true;                           // what a browser exposes for "2e"
+  Object.defineProperty(el, 'value', { get: () => value, set: v => { value = String(v); bad = false; } });
+  Object.defineProperty(el, 'validity', { get: () => ({ badInput: bad }) });
+  el.dispatchEvent({ type: 'input' });
+  return el;
+}
+
+test('C12: Clear all then Undo keeps a refused E-value refused', () => {
+  const h = harness(undefined, { evalue: true });
+  badBound(h, 'ev-hi');
+  assert.match(h.field('ev-out').textContent, /^Refused/);
+  assert.equal(h.context.__almLastEValue(), null);
+  const undo = h.context.__resetUndoConfig;
+  const before = plain(undo.snapshot());
+  undo.restore({});                                      // Clear all
+  undo.restore(before);                                  // Undo
+  assert.match(h.field('ev-out').textContent, /^Refused/, 'Undo must not turn the refusal into numbers');
+  assert.equal(h.context.__almLastEValue(), null, 'no E-value reaches the export');
+  // Typing a valid bound afterwards lifts the refusal.
+  h.field('ev-hi').value = '2.7';
+  h.field('ev-hi').dispatchEvent({ type: 'input' });
+  assert.ok(Math.abs(h.context.__almLastEValue().point - (2 + Math.sqrt(2))) < 1e-12);
+});
+
+test('C12: a share link made while the E-value was refused reopens refused', () => {
+  const h = harness(undefined, { evalue: true });
+  badBound(h, 'ev-hi');
+  const link = h.urlState();
+  const h2 = harness(undefined, { evalue: true });
+  h2.context.__almRestore(link);
+  assert.match(h2.field('ev-out').textContent, /^Refused/);
+  assert.equal(h2.context.__almLastEValue(), null);
+});
+
+test('C12 control: Clear all then Undo restores a valid E-value with a blank upper bound', () => {
+  const h = harness(undefined, { evalue: true });
+  h.field('ev-hi').value = '';
+  h.field('ev-hi').dispatchEvent({ type: 'input' });
+  const undo = h.context.__resetUndoConfig;
+  const before = plain(undo.snapshot());
+  undo.restore({});
+  undo.restore(before);
+  assert.ok(Math.abs(h.context.__almLastEValue().point - (2 + Math.sqrt(2))) < 1e-12);
+  assert.ok(Math.abs(h.context.__almLastEValue().ci - (1.5 + Math.sqrt(0.75))) < 1e-12);
 });
