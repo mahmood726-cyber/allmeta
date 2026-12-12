@@ -779,7 +779,9 @@ function readCell(raw, count) {
 function parseCSVRecords(text, delim) {
   const t = text.replace(/\r\n?/g, '\n');
   const records = [];
-  const isPad = c => c === ' ' || (c === '\t' && delim !== '\t');
+  // Any whitespace but the newline and the delimiter is padding, so a non-breaking space before a quote ('\u00a0"n"') does
+  // not hide the quote (Codex review of #767 @8baa590b).
+  const isPad = c => c !== '\n' && c !== delim && /\s/.test(c);
   let i = 0, line = 1;
   while (i < t.length) {
     const start = line;
