@@ -73,3 +73,31 @@ test('too few studies clears the earlier plot', () => {
   assert.notEqual(run(H + two + 'low', '2021-03-01, 2021-06-01').svg, '');
   assert.equal(run(H + '-0.30,0.010,2021-01-15,2021-01-15|low', '').svg, '');
 });
+
+// A row parse() drops (yi "NA") used to take the next study's place in the check, so that study was not checked.
+const NA = H + 'NA,0.010,2021-01-15,2021-01-15|low\n';
+for (const [what, text, snaps] of [
+  ['an unknown rating after a row without numbers', NA + '-0.30,0.010,2021-01-15,2021-01-15|some concern\n-0.10,0.020,2021-02-01,2021-02-01|low', '2022-01-01'],
+  ['an impossible date after a row without numbers', NA + '-0.30,0.010,2021-01-15,2021-13-15|high\n-0.10,0.020,2021-02-01,2021-02-01|low', '2022-01-01'],
+  ['an impossible date after a row without numbers (automatic snapshots)', NA + '-0.30,0.010,2021-01-15,2021-13-15|high\n-0.10,0.020,2021-02-01,2021-02-01|low', ''],
+]) test(what + ' is still named on its own line', () => {
+  const run = open();
+  run(H + two + 'low', '2022-01-01');
+  const out = run(text, snaps);
+  assert.equal(rows(out.body).length, 1);
+  assert.match(out.body, /Line 3/);
+  assert.doesNotMatch(out.body, /-0\.[12][0-9]{3}/);
+  assert.equal(out.svg, '');
+});
+
+test('a custom bias map keyed as on main ("some concerns") still applies (as main: -0.2379)', () => {
+  const c = vm.createContext({ console, Math, isFinite, Date, JSON }); c.window = c;
+  vm.runInContext(read('shared/ma-core.js'), c); vm.runInContext(read('shared/living-rob-pool.js'), c);
+  const L = c.AlmLivingRoB;
+  const rs = [{ yi: -0.3, vi: 0.01, published_date: '2021-01-15', rob_history: [{ date: '2021-01-15', rob: 'low' }] },
+              { yi: -0.1, vi: 0.02, published_date: '2021-02-01', rob_history: [{ date: '2021-02-01', rob: 'some concerns' }] }];
+  const s = L._poolSnapshot(rs, '2022-01-01', { biasMap: { low: 0, 'some concerns': 0.25 } });
+  assert.equal(s.mu.toFixed(4), '-0.2379');
+  assert.equal(L.biasFromRob('Some Concerns', { low: 0, 'some concerns': 0.25 }), 0.25);
+  assert.equal(L.biasFromRob('some_concerns', { low: 0, 'some concerns': 0.25 }), 0.25);
+});
