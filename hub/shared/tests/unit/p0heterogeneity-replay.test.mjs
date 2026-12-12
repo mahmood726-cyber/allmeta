@@ -71,12 +71,17 @@ test('regression: verified BCG and ordinary-label corpus cases retain numerical 
   assert.equal(select.value, 'reml');
 });
 
-test('control: user input still rejects ambiguous surplus fields; quoted labels preserve values', () => {
+test('control: surplus fields keep main\'s reading with a note naming the row; quoted labels preserve values', () => {
   const ctx = harness();
+  // Parser rule (as stacked #283): keep main's reading of a suspect row and warn naming it.
   for (const row of ['Jones,-0.12,0,15', 'Aronson, 1948,-0.12,0.15', 'Site A, Trial B,-0.12,0.15']) {
     const result = ctx.window.__almHetCompute(row + '\nOther,0.05,0.30', 'pm');
-    assert.equal(result.notPooled, true);
-    assert.equal(result.k, 0);
+    assert.notEqual(result.notPooled, true);
+    assert.equal(result.k, 2);
+    const parsed = ctx.parseStudies(row + '\nOther,0.05,0.30');
+    assert.equal(parsed.warnings.length, 0);
+    assert.equal(parsed.notes.length, 1);
+    assert.match(parsed.notes[0], /^Line 1 .*more than 3 fields/);
   }
   const parsed = ctx.parseStudies('"Aronson, 1948",-0.12,0.15\n"Study ""A"", team",0.05,0.30');
   assert.equal(parsed.warnings.length, 0);
