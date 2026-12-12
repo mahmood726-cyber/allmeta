@@ -810,10 +810,19 @@ function parseCSVAndLoad(text, fileName) {
   // The label is also released for one endpoint when its column holds only numbers, so it cannot be the label: a
   // Continuous import headed "Study mean,SD,events,N" kept "Study mean" as the label, the binary mapping alone was
   // complete and the import switched to binary (Codex review of c877b7f1). A text label ("Author X") is kept (I13).
-  const numericCol = j => j !== -1 && lines.length > 1 && lines.slice(1).every(l => {
-    const c = (l.split(delim)[j] ?? '').trim().replace(/^["']|["']$/g, '');
-    return c !== '' && isFinite(Number(c));
-  });
+  // A missing value (empty, NA, NR, ".") does not make it a text column, as long as at least one row holds a number:
+  // one NA under "Study mean" kept it as the label and switched the import to binary (Codex review of 0c84593b).
+  const numericCol = j => {
+    if (j === -1 || lines.length < 2) return false;
+    let numbers = 0;
+    for (const l of lines.slice(1)) {
+      const c = (l.split(delim)[j] ?? '').trim().replace(/^["']|["']$/g, '');
+      if (/^(|na|n\/a|nan|nr|null|\.|-)$/i.test(c)) continue;
+      if (!isFinite(Number(c))) return false;
+      numbers++;
+    }
+    return numbers > 0;
+  };
   let mapBin = mapRoles(BIN, false), mapCon = mapRoles(CON, false);
   const neither = !complete(mapBin, BIN) && !complete(mapCon, CON);
   if (!complete(mapBin, BIN) && (neither || numericCol(mapBin.trial))) mapBin = mapRoles(BIN, true);
