@@ -278,14 +278,22 @@
       const headWidth = header >= 0 ? filled(rows[header]) : 0;   // "label, est, se," is 3 wide
       const YEAR_RE = /^(year|yr|years|pub(lication)?[ _.-]?(year|yr|date)|order|time|date|seq(uence)?)$/;
       const GROUP_RE = /^((sub[ _-]?)?groups?|grp|strat(um|a)|categor(y|ies)|cat|arm|class|cluster|subset|moderator|level)$/;
-      const roleOf = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
+      const nameRole = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
+      // One column per role. When two header columns are named like the year (or the group), the one main
+      // read by position (4th the year, 5th the group) keeps the role, else the first so named; the other
+      // is reported and left out. "study,est,se,year,group,arm" grouped by arm, where main groups by the
+      // 5th column (Codex review of #832 @3819e6f3).
+      const roleCol = (r, pref) => { if (nameRole(pref) === r) return pref; for (let j = 3; j < headNames.length; j++) if (nameRole(j) === r) return j; return -1; };
+      const yearCol = roleCol("year", 3), groupCol = roleCol("group", 4);
+      const roleOf = j => { const r = nameRole(j); return r && j === (r === "year" ? yearCol : groupCol) ? r : null; };
       let yearNamed = false, groupNamed = false;
       for (let j = 3; j < headNames.length; j++) { const r = roleOf(j); if (r === "year") yearNamed = true; else if (r === "group") groupNamed = true; }
       const pos3 = header >= 0 && !roleOf(3) && !yearNamed, pos4 = header >= 0 && !roleOf(4) && !groupNamed;
       if (header >= 0) for (let j = 3; j < headNames.length; j++) {
         if (!headNames[j] || roleOf(j)) continue;
         const name = 'Header column "' + rows[header][j].trim() + '"';
-        if (j === 3 && pos3) warnings.push(name + ' is not a column name the page knows: read by its position (4th field) as without a header, the year, or on a 4-field row the group unless it is a number of 4+ characters. Name it year (or order) or group (or stratum, category) to settle it');
+        if (nameRole(j)) { const r = nameRole(j), c = r === "year" ? yearCol : groupCol; warnings.push(name + ' is not used: "' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r); }
+        else if (j === 3 && pos3) warnings.push(name + ' is not a column name the page knows: read by its position (4th field) as without a header, the year, or on a 4-field row the group unless it is a number of 4+ characters. Name it year (or order) or group (or stratum, category) to settle it');
         else if (j === 4 && pos4) warnings.push(name + ' is not a column name the page knows: read by its position (5th field) as the group. Name it group (or stratum, category) to settle it');
         else warnings.push(name + ' is not used: name it year (or order) or group (or stratum, category) to use it');
       }
@@ -340,8 +348,11 @@
             warnings.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+"; "+(headWidth < 5 ? "the fields past the header are read by position (4th the year, 5th the group; in a 4-field row a 4th field that is not a number of 4+ characters is the group), as without a header"+(n > 5 ? ", and fields after the 5th are ignored" : "") : "the fields past the header are ignored")+". If a comma inside an unquoted label shifted the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"; otherwise name the columns in the header row");
           // Text in the year column is not a lost value: with no group after it, it is the group (a row that left
           // out its missing year, as main and the headerless rule read it); beside a group it is named on the line.
+          // With an empty 5th field after it the row has neither, as on main, and is named ("A,-0.2,0.1,Unknown,"
+          // became its own subgroup; Codex review of #768 @236000f1).
           if (year === null && yearText && !isNum(yearText) && !MISSING_RE.test(yearText)) {
-            if (!group) group = yearText;
+            if (!group && parts.length === 4) group = yearText;
+            else if (!group) warnings.push("Line "+lineNo[i]+": "+yearWhere+" \""+yearText.slice(0,20)+"\" is not a number, so the row has no year, and the field after it is empty, so it has no group (read as before). If it is the group, remove the trailing comma");
             else warnings.push("Line "+lineNo[i]+": "+yearWhere+" holds \""+yearText+"\", not a year; not used");
           }
         } else if (parts.length === 4) {
@@ -351,8 +362,9 @@
         } else if (parts.length >= 5) {
           setYear(parts[3]);
           group = parts[4] || null;
-          // Text in the year column with nothing after it is the group, not a lost value.
-          if (year === null && !group && parts[3] && !isNum(parts[3]) && !MISSING_RE.test(parts[3])) group = parts[3];
+          // Text in the year column before an empty 5th field: no year and no group, as on main, and named.
+          if (year === null && !group && parts[3] && !isNum(parts[3]) && !MISSING_RE.test(parts[3]))
+            warnings.push("Line "+lineNo[i]+": 4th field \""+parts[3].slice(0,20)+"\" is not a number, so the row has no year, and its 5th field is empty, so it has no group (read as before). If it is the group, remove the trailing comma or write the row as label, est, se, year, group");
         }
         // Ambiguous: keep the reading, warn on the line.
         // With a header the same shifted row still fits when it has fewer fields than the header names
