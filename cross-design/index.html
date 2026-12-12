@@ -131,7 +131,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         var yi = strictNum(parts[1] || "");
         var vi = strictNum(parts[2] || "");
         var design = (parts[3] || "").toLowerCase();
-        if (!out.length && !out.bad.length && parts.length === 4 && [parts[1], parts[2]].every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\/?a|nan|null|none|nr|missing|[+-]?inf(?:inity)?)$/i.test(v); }) && !isFinite(yi) && !isFinite(vi)) continue;   // header: names, not missing or junk numbers
+        if (!out.length && !out.bad.length && parts.length === 4 && [parts[1], parts[2]].every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }) && !isFinite(yi) && !isFinite(vi)) continue;   // header: names, not missing or junk numbers
         if (parts.length !== 4 || !isFinite(yi) || !isFinite(vi) || vi <= 0 || (design !== "rct" && design !== "obs")) { out.bad.push(i + 1); continue; }
         out.push({ label: label, yi: yi, vi: vi, design: design });
       }
