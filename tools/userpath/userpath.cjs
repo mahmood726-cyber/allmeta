@@ -203,8 +203,15 @@ function judgeInpageVerdict(r) {
     // A line that was there before but missing from some state the output passed through was removed by the run:
     // printed again, it is this run's output, so a repeated MISMATCH still fails (Codex review of 7dcb8433). A line
     // on screen throughout (another panel's old result) is still not counted.
-    const removed = new Set(linesOf(beforeTxt).filter((l) => states.some((t) => !linesOf(t).includes(l))));
-    const old = linesOf(beforeTxt).filter((l) => !removed.has(l));
+    // Copies are counted: of n identical lines before, only as many as every state still showed stayed on screen, so
+    // another panel's identical line does not hide a copy this run removed and printed again (Codex review of ca60ecf8).
+    const count = (arr, l) => arr.reduce((n, x) => n + (x === l ? 1 : 0), 0);
+    const stateLines = states.map((t) => linesOf(t)), left = new Map();
+    const old = linesOf(beforeTxt).filter((l) => {
+      if (!left.has(l)) left.set(l, Math.min(...stateLines.map((ls) => count(ls, l)), Infinity));
+      if (left.get(l) > 0) { left.set(l, left.get(l) - 1); return true; }
+      return false;
+    });
     fresh = cleared ? linesOf(outAfter) : linesOf(outAfter).filter((l) => { const i = old.indexOf(l); if (i >= 0) { old.splice(i, 1); return false; } return true; });
   } else fresh = freshLines(outBefore, outAfter);
   const verdicts = fresh.map(classifyLine).filter(Boolean);
