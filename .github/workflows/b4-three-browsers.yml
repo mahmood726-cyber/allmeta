@@ -1,0 +1,63 @@
+name: b4-three-browsers
+
+# [B4] bug-fix specs (network meta-analysis bundle) in Chromium, Firefox and WebKit.
+# Every [B4] PR adds this same file byte for byte, so the PRs merge in any order.
+on:
+  pull_request:
+    paths:
+      - "tests/playwright/b4-*.spec.mjs"
+      - "tests/playwright/b4.config.mjs"
+      - "tests/fixtures/b4-*"
+      - "hub/shared/tests/unit/b4-*"
+      - ".github/workflows/b4-three-browsers.yml"
+      - "nma/**"
+      - "nma-inconsistency/**"
+      - "poth/**"
+      - "nma-meta-reg/**"
+      - "transportability/**"
+      - "nma-dose-response-app/**"
+      - "shared/**"
+  workflow_dispatch:
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: B4 unit tests
+        run: |
+          shopt -s nullglob
+          files=(hub/shared/tests/unit/b4-*.test.mjs)
+          if [ ${#files[@]} -eq 0 ]; then echo "no B4 unit tests"; exit 1; fi
+          node --test "${files[@]}"
+  browsers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
+    defaults:
+      run:
+        working-directory: tests/playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: tests/playwright/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.project }}
+      - run: npx playwright test -c b4.config.mjs --project ${{ matrix.project }}
+        env:
+          CI: "true"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: b4-${{ matrix.project }}
+          path: tests/playwright/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
