@@ -50,7 +50,7 @@ test('a four-field row with irregular spacing is read as four fields and named i
   // controls: base reading, B vs A from the two A-B rows alone is 0.5 (Codex): check against a 2-row network
   h.run(['A, B, 0,1','A, B, -1, 1'].join('\n'));
   const r2=h.c.__almLastBNMA(); assert.ok(r2);
-  assert.ok(Math.abs(r2.effects[0].estimate-(-0.5))<1e-12 || Math.abs(r2.effects[0].estimate-0.5)<1e-12, JSON.stringify(r2.effects));
+  assert.ok(Math.abs(r2.effects[0].estimate-0.5)<1e-12, JSON.stringify(r2.effects));   // B vs A = -(mean of A-B effects)
   assert.ok(Math.abs(r2.effects[0].se-Math.SQRT1_2)<1e-6, JSON.stringify(r2.effects));
   h.run(EX.join('\n'));
   assert.equal(h.el('parse-warn').textContent, '', 'a clean run clears the warning');
@@ -139,4 +139,13 @@ test('a row that is not a header is still refused where a header would be skippe
   for (const bad of ['A, B, NA, NA','A, B, -0.3, se','A, B, TE, 0.1','A, B, missing, missing','treat1, treat2, TE, p'])
     refused(h, bad+'\n'+EX.join('\n'), ['line 1']);
   refused(h, EX.join('\n')+'\ntreat1, treat2, TE, seTE', ['line 9']);   // only the first row can be a header
+});
+// Codex second review of #837: a broken row for a treatment named "#Drug" on another row was taken as a comment and
+// dropped, so "#Drug vs A" was estimated from the other row alone with nothing said.
+test('a broken row whose first field is a treatment analysed elsewhere is refused, whatever its numbers look like', () => {
+  const h=load();
+  for (const bad of ['#Drug, A, -0.9,','#Drug, A, -0.9, NA','#Drug, A, \u22120.9, 0.1','#Drug, A, NA, NA'])
+    refused(h, '#Drug, A, -0.3, 0.1\n'+bad+'\nA, B, -0.2, 0.1', ['line 2']);
+  // the same treatment, refused even when the broken row comes first
+  refused(h, '#Drug, A, -0.9,\n#Drug, A, -0.3, 0.1\nA, B, -0.2, 0.1', ['line 1']);
 });
