@@ -165,7 +165,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         return;
       }
       if (!fit.ok) {
-        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + (fit.error || "Fit failed") + '</span>';
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + String(fit.error || "Fit failed").replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }) + '</span>';
         return;
       }
       document.getElementById("meta").innerHTML =

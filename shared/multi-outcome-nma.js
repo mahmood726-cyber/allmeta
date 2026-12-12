@@ -198,11 +198,13 @@
   var TOL_MULTIARM = 0.001;
   function _sharedArmRows(s, K, notes) {
     var cs = s.contrasts || [];
+    for (var i0 = 0; i0 < cs.length; i0++) {
+      if (cs[i0].trtA === cs[i0].trtB) return { error: "Study " + s.id + ": a row compares " + cs[i0].trtA + " with itself." };
+    }
     if (cs.length < 2) return { contrasts: cs };
     var arms = [], seen = Object.create(null), pairs = Object.create(null);
     for (var i = 0; i < cs.length; i++) {
       var a = cs[i].trtA, b = cs[i].trtB;
-      if (a === b) return { error: "Study " + s.id + ": a row compares " + a + " with itself." };
       [a, b].forEach(function (t) { if (!seen[t]) { seen[t] = 1; arms.push(t); } });
       var key = a < b ? a + "\u0000" + b : b + "\u0000" + a;
       if (pairs[key]) return { error: "Study " + s.id + ": the comparison " + a + " vs " + b + " is given twice." };
@@ -223,6 +225,25 @@
       if (!o || !isFinite(o.yi)) return NaN;
       return r.trtB === t ? o.yi : -o.yi;
     }
+    // netmeta (chkmultiarm) checks the residuals of the rows' least-squares fit, TE - B ginv(B) TE, against
+    // tol.multiarm. For a complete set of pairwise rows the fitted arm effect is the sum of its signed row
+    // effects over the number of arms. Used for each outcome where all rows are given.
+    var EPS = 1e-12, checkedK = [];
+    for (var kk = 0; kk < K; kk++) {
+      var all = cs.every(function (r) { return r.outcomes[kk] && isFinite(r.outcomes[kk].yi); });
+      if (!all) continue;
+      checkedK[kk] = true;
+      var th = Object.create(null);
+      arms.forEach(function (t) { th[t] = 0; });
+      cs.forEach(function (r) { th[r.trtB] += r.outcomes[kk].yi / c; th[r.trtA] -= r.outcomes[kk].yi / c; });
+      for (var q = 0; q < cs.length; q++) {
+        var rq = cs[q], res = rq.outcomes[kk].yi - (th[rq.trtB] - th[rq.trtA]);
+        if (Math.abs(res) > TOL_MULTIARM + EPS) {
+          return { error: "Study " + s.id + ", outcome " + (kk + 1) + ": the pairwise effects do not add up (inconsistent treatment estimates): " +
+            rq.trtA + " vs " + rq.trtB + " is " + rq.outcomes[kk].yi + ", " + (+res.toFixed(6)) + " away from the fit of the study's rows (netmeta tolerance " + TOL_MULTIARM + "). Check the data." };
+        }
+      }
+    }
     var kept = [], dropped = [];
     for (var j = 0; j < cs.length; j++) {
       var r = cs[j], other;
@@ -235,12 +256,12 @@
       }
       for (var k = 0; k < K; k++) {
         var o = r.outcomes[k];
-        if (!o || !isFinite(o.yi)) continue;
+        if (!o || !isFinite(o.yi) || checkedK[k]) continue;
         var implied = vsHub(r.trtB, k) - vsHub(r.trtA, k);
         if (!isFinite(implied)) {
           return { error: "Study " + s.id + ", outcome " + (k + 1) + ": " + r.trtA + " vs " + r.trtB + " is given but a row against " + hubArm + " is missing, so it cannot be checked or used. Give the rows against the first-listed arm." };
         }
-        if (Math.abs(o.yi - implied) > TOL_MULTIARM) {
+        if (Math.abs(o.yi - implied) > TOL_MULTIARM + EPS) {
           return { error: "Study " + s.id + ", outcome " + (k + 1) + ": the pairwise effects do not add up (inconsistent treatment estimates): " +
             r.trtA + " vs " + r.trtB + " is " + o.yi + " but the rows against " + hubArm + " give " + (+implied.toFixed(6)) + ". Check the data." };
         }
