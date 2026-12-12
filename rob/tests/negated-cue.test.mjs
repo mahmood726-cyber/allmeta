@@ -77,3 +77,24 @@ test('a negation in a because/who clause leaves blinding as main read it', () =>
   r = RC.suggestRoB2('A double-blind, placebo-controlled trial in patients who were not responding to metformin.');
   assert.deepEqual([r.answers.D2['2.1'], r.answers.D2['2.2'], r.answers.D4['4.3'], r.verdicts.D4], ['PN', 'PN', 'PN', 'low']);
 });
+
+// Final-round review: a negation inside an "as they ..." or ", which ..." clause belongs to
+// that clause (main: D4 Low, 4.3 PN); a negated main verb after a who-clause still negates the
+// cue (main: D1 Some concerns).
+test('a negation in an as/which clause leaves blinding as main read it', () => {
+  for (const t of [
+    'Outcome assessors were blinded to allocation as they were not involved in treatment delivery.',
+    'Outcome assessors were blinded to allocation, which was not disclosed until after database lock.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.answers.D4['4.3'], 'PN', t);
+    assert.equal(r.verdicts.D4, 'low', t);
+  }
+});
+test('a negated verb after a who-clause still negates the concealment cue', () => {
+  const t = 'Opaque sealed envelopes prepared by staff who were independent of the trial were not used.';
+  const r = RC.suggestRoB2(t);
+  assert.equal(r.answers.D1['1.2'], 'NI');
+  assert.equal(r.verdicts.D1, 'some');
+  assert.ok(r.warnings.D1.length > 0);
+});
