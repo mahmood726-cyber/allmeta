@@ -23,17 +23,22 @@ function harness() {
 }
 const valid = 'Smith,-0.31,0.21\nLee,0.05,0.30';
 
-for (const row of [
-  'Jones\t\t-0.12\t0.15',
-  'Jones\t-0.12\t\t0.15',
-  'Jones\t-0.12\t0.15\t',
-  '\tJones\t-0.12\t0.15',
-  'Jones,\t-0.12,0.15',
+// Parser rule: keep main's reading (main's split collapses blank tab/comma cells)
+// and warn naming the row when a blank cell was collapsed.
+for (const [row, noted] of [
+  ['Jones\t\t-0.12\t0.15', true],
+  ['Jones\t-0.12\t\t0.15', true],
+  ['Jones\t-0.12\t0.15\t', false],
+  ['\tJones\t-0.12\t0.15', false],
+  ['Jones,\t-0.12,0.15', true],
 ]) {
-  test('empty surplus fields cannot bypass validation: ' + JSON.stringify(row), () => {
+  test('blank cells keep main\'s reading and are named: ' + JSON.stringify(row), () => {
     const result = harness().parse(valid + '\n' + row);
-    assert.deepEqual(result.studies, []);
-    assert.match(result.warnings.join(' '), /Line 3.*exactly.*3.*fields/);
+    assert.deepEqual(result.warnings, []);
+    assert.equal(result.studies.length, 3);
+    assert.deepEqual([result.studies[2].label, result.studies[2].est, result.studies[2].se], ['Jones', -0.12, 0.15]);
+    if (noted) assert.match(result.notes.join(' '), /Line 3 \(Jones\): empty field/);
+    else assert.deepEqual(result.notes, []);
   });
 }
 
@@ -76,7 +81,7 @@ for (const label of ['Study, A', 'Study "A", team', 'Ordinary study']) {
 test('control: quoting a label does not hide extra numeric fields or a decimal comma', () => {
   for (const row of ['"Study, A",-0.12,0,15', '"Study, A",extra,-0.12,0.15']) {
     const result = harness().parse(valid + '\n' + row);
-    assert.deepEqual(result.studies, []);
-    assert.match(result.warnings.join(' '), /exactly.*3.*fields/);
+    assert.equal(result.studies.length, 3);
+    assert.match(result.notes.join(' '), /Line 3.*more than 3 fields.*decimal comma/);
   }
 });
