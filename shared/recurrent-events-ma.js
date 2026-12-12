@@ -311,6 +311,14 @@
         " arm, so the maximum-likelihood rate ratio is " + (d.every(function (s) { return s.x === 0; }) ? "0" : "infinite") +
         " (separation): no finite estimate exists. The two-stage analyses above use the 0.5 correction instead." };
     }
+    // One event per study and one follow-up ratio: each study is a single Bernoulli trial with the same offset, so the
+    // likelihood depends on (mu, tau) only through the marginal event probability; every point on that ridge fits
+    // equally well and no estimate of mu, tau or SE(mu) exists (Codex #795).
+    if (d.every(function (s) { return s.m === 1 && Math.abs(s.off - d[0].off) < 1e-12; })) {
+      return { ok: false, dropped00: dropped, error: "every study has a single event and the same follow-up ratio, so the " +
+        "mean and the between-study variance are not identifiable (only the overall event proportion is); no one-stage " +
+        "random-effects estimate is reported" };
+    }
     // start: pooled conditional (tau = 0) estimate
     var start = Math.log(sum(d.map(function (s) { return s.x; })) / sum(d.map(function (s) { return s.m - s.x; }))) -
                 Math.log(sum(d.map(function (s) { return Math.exp(s.off); })) / d.length);

@@ -12,7 +12,7 @@ Bundle B5 (time-to-event and IPD synthesis); it can be a section of that bundle.
 |---|---|---|
 | Two-stage, Poisson variance | log IRR per study, variance 1/eT + 1/eC; REML tau^2 (metafor's Fisher scoring), Wald CI | Cochrane Handbook v6.5, 6.7.1; metafor `escalc("IRR")` + `rma()` |
 | Two-stage, overdispersion-corrected | variance 1/eT + phi/nT + 1/eC + phi/nC, or the variance implied by a reported NB CI | Keene et al. 2007, Pharm Stat 6:89-97; Zhu & Lakkis 2014, Stat Med 33:376-387 |
-| One-stage Poisson-normal GLMM | eT given eT + eC is Binomial with logit p = theta_i + log(tT/tC), theta_i ~ N(mu, tau^2); ML with 40-point adaptive Gauss-Hermite quadrature | Stijnen, Hamza & Ozdemir 2010, Stat Med 29:3046-3067; Bagos & Nikolopoulos 2009, Int J Biostat 5:21; metafor `rma.glmm(measure="IRR", model="CM.EL")` |
+| One-stage Poisson-normal GLMM | eT given eT + eC is Binomial with logit p = theta_i + log(tT/tC), theta_i ~ N(mu, tau^2); ML with 40-point adaptive Gauss-Hermite quadrature (a 400-panel trapezoid rule over the adaptive mode when tau > 0.7); refused when every study has one event and the same follow-up ratio (not identifiable) | Stijnen, Hamza & Ozdemir 2010, Stat Med 29:3046-3067; Bagos & Nikolopoulos 2009, Int J Biostat 5:21; metafor `rma.glmm(measure="IRR", model="CM.EL")` |
 
 Every analysis reports a 95% prediction interval mu +/- qt(.975, k-1) * sqrt(tau^2 + se^2) (undefined for k < 2).
 0.5 is added to both counts of a study only when one arm has zero events; a study with zero events in both arms is

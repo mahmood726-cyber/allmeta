@@ -26,6 +26,21 @@ test("a maximum with tau inside (0, 0.05) is found, not reported as tau2 = 0", (
   assert.ok(r.tau2 > 0);
 });
 
+// Codex review of fe939b02: with one event per study and equal follow-up, only the marginal event probability is
+// identified; (tau2 0, RR 0.5), (4, 0.321) and (16, 0.152) have the same log-likelihood (-1.909542504884, R).
+test("one event per study with equal follow-up: the one-stage random-effects fit is refused, not reported", () => {
+  for (const pairs of [[[0, 1], [0, 1], [1, 0]], [[0, 1], [1, 0], [1, 0], [0, 1]]]) {
+    const r = E.fitCMEL(rowsOf(pairs, 100));
+    assert.equal(r.ok, false, JSON.stringify(pairs) + " gave RR " + Math.exp(r.mu) + ", tau2 " + r.tau2);
+    assert.match(r.error, /not identifiable/);
+  }
+  const flat = [0, 4, 16].map((t2) => E._cmelLL([{ x: 0, m: 1, off: 0 }, { x: 0, m: 1, off: 0 }, { x: 1, m: 1, off: 0 }],
+    t2 === 0 ? Math.log(0.5) : (t2 === 4 ? Math.log(0.3210213) : Math.log(0.151847)), Math.sqrt(t2)).ll);
+  flat.forEach((ll) => assert.ok(Math.abs(ll - -1.90954250488444) < 1e-5, String(ll)));
+  // a study with two or more events still gives a fit
+  assert.equal(E.fitCMEL(rowsOf([[0, 1], [0, 1], [1, 0], [3, 5]], 100)).ok, true);
+});
+
 // minimal DOM for the page script
 function loadPage() {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
