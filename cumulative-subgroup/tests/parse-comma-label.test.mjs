@@ -452,3 +452,16 @@ test('an unrecognised 4th header column keeps main\'s positional reading, with a
   const d = parse('study,est,se,dose\nA,0.1,0.1,1\nB,0.2,0.2,2000');
   assert.deepEqual(d.studies.map(s => [s.year, s.group]), [[null, '1'], [2000, null]]);
 });
+
+// Codex review of #768 @23ece2ac: a spreadsheet paste can leave the 4th header cell blank. Main reads the 4th
+// column as the year by position (cumulative order B, C, A; step 2 = -0.028571 per metafor::rma); the blank
+// name dropped every year with no note.
+test('a blank 4th header cell before a 5th column is still the year by position, with a note', () => {
+  const r = parse('Study,logOR,SE,,Region\nA,-0.2,0.1,2003,Europe\nB,-0.4,0.2,2001,Europe\nC,0.3,0.1,2002,Asia');
+  assert.deepEqual(compact(r.studies), [['A', -0.2, 0.1, 2003, 'Europe'], ['B', -0.4, 0.2, 2001, 'Europe'], ['C', 0.3, 0.1, 2002, 'Asia']]);
+  assert.match(r.warnings.join(' '), /unnamed 4th header column is read by position as the year/i);
+  // a year named elsewhere keeps the blank column unused, and says so
+  const g = parse('Study,est,se,,year\nA,-0.2,0.1,7,2003\nB,-0.4,0.2,8,2001');
+  assert.deepEqual(g.studies.map(s => s.year), [2003, 2001]);
+  assert.match(g.warnings.join(' '), /unnamed 4th header column is not used/i);
+});
