@@ -199,7 +199,7 @@
         try {
           const data = await fetchJSON(url);
           for (const w of data.results || []) out.push(normalize(w));
-        } catch (e) { if (e && e.name === "AbortError") throw e; /* counted as missing below */ }
+        } catch (e) { if (e && e.name === "AbortError") { out.aborted = true; break; } /* counted as missing below */ }
       }
       out.missing = Math.max(0, short.length - out.length);
       return out;
@@ -241,7 +241,7 @@
         status(`Resolving ${seeds.length} seed(s)...`);
         const seedWorks = [];
         for (const s of seeds) {
-          if (ABORT.signal.aborted) return;
+          if (ABORT.signal.aborted) break;
           try {
             const w = await resolveSeed(s);
             seedWorks.push(w);
@@ -252,7 +252,7 @@
         render();
 
         for (const sw of seedWorks) {
-          if (ABORT.signal.aborted) return;
+          if (ABORT.signal.aborted) break;
           const sid = shortId(sw.id);
           if (direction === "refs" || direction === "both") {
             status(`Fetching references for ${sid}...`);
@@ -264,7 +264,7 @@
               }
             } catch (e) { if (!(e && e.name === "AbortError")) refFailed++; status(`Ref error: ${e.message}`, "error"); }
           }
-          if (ABORT.signal.aborted) return;
+          if (ABORT.signal.aborted) { render(); break; }
           if (direction === "cites" || direction === "both") {
             status(`Fetching cited-by for ${sid}...`);
             try {
