@@ -273,3 +273,39 @@ test('controls: concealment stated as done, or with its method, still gives D1 L
   const both = RC.suggestRoB2('The sequence was computer-generated. Allocation concealment was unclear.');
   assert.deepEqual([both.answers.D1['1.1'], both.answers.D1['1.2'], both.verdicts.D1], ['PY', 'PY', 'low']);
 });
+// Review of #953 @6555153d: a sequence that is predictable (odd or even day, day of the week, quasi-random, order
+// of admission) has no cue on the concealment side, so the engine filled 1.1 PN, 1.2 NI. Main's rule gave High for
+// 1.1 PN; under the guidance table 1.2 NI gives Some concerns. The guidance answers 1.2 "No" when the next
+// allocation can be known in advance, so 1.2 is PN and D1 stays High, as on main; the sentence is named.
+test('quasi-random allocation with no concealment cue keeps D1 High (1.2 PN) and names the sentence', () => {
+  for (const t of [
+    'Patients were allocated quasi-randomly according to the day of the week of admission.',
+    'Allocation was by odd or even day of presentation.',
+    'Patients were assigned in order of admission to the ward.',
+    'Quasi-randomised trial: patients were allocated according to odd or even days of admission.',
+    'Patients were assigned to groups in order of enrolment.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.deepEqual([r.answers.D1['1.1'], r.answers.D1['1.2'], r.verdicts.D1, r.verdicts.overall], ['PN', 'PN', 'high', 'high'], t);
+    assert.deepEqual(r.warnings.D1, ["predictable allocation: '" + t + "' — 1.2 set to Probably no; check manually"], t);
+    // the RoB 1 reading of the allocation domain is unchanged
+    assert.equal(RC.scoreDomain(t, RC.DOMAINS.allocation).judgment, 'unclear', t);
+  }
+  // a weak concealment cue beside a predictable sequence: main gave High, and still does
+  const weak = RC.suggestRoB2('Allocation was by odd or even day of presentation. Allocation concealment was unclear.');
+  assert.deepEqual([weak.answers.D1['1.1'], weak.answers.D1['1.2'], weak.verdicts.D1], ['PN', 'PN', 'high']);
+});
+test('controls: predictable methods with their own concealment cue, and a concealed quasi-random trial, are not touched', () => {
+  for (const t of ['Patients were allocated alternately.', 'Allocation was by date of birth.', 'Allocation was by hospital number.']) {
+    const r = RC.suggestRoB2(t);
+    assert.deepEqual([r.answers.D1['1.1'], r.answers.D1['1.2'], r.verdicts.D1], ['PN', 'PN', 'high'], t);
+    assert.deepEqual(r.warnings.D1, [], t);
+  }
+  // Table 3: concealed but not random is Some concerns (the change this PR makes on purpose)
+  const c = RC.suggestRoB2('This was a quasi-randomised trial. Allocation was concealed using sealed opaque envelopes.');
+  assert.deepEqual([c.answers.D1['1.1'], c.answers.D1['1.2'], c.verdicts.D1], ['PN', 'PY', 'some']);
+  assert.deepEqual(c.warnings.D1, []);
+  // no sequence cue at all: 1.2 stays NI
+  const n = RC.suggestRoB2('Participants were randomised. No details given.');
+  assert.deepEqual([n.answers.D1['1.1'], n.answers.D1['1.2'], n.verdicts.D1], ['NI', 'NI', 'some']);
+});
