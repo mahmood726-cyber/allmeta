@@ -29,3 +29,19 @@ test("QE: rows where beta was dropped but would not win anyway are not flagged f
   const r = M.estimate("qe", { n: 84, min: 1, q1: 3, median: 5, q3: 9, max: 41 });
   assert.ok(!r.qbetaUncertain);
 });
+
+// Codex review of 63609840: the flag and the beta alternative were shown, but the primary Mean/SD cells and the CSV still
+// held the Weibull result (1540.2 / 337757), which R does not give when its qbeta() does not warn (beta 0.19672 / 0.37240).
+// The page cannot tell which R does, so it withholds the estimate there and names both candidates in the row notes.
+test("QE: when R's qbeta() path decides the family, the row's mean and SD are withheld (NA), both candidates in the notes", () => {
+  const res = B.analyse(B.parseStudies("study,n,min,q1,median,q3,max\nQB,6,0.0003573,0.004062,0.01614,0.05265,0.8219\nOK,84,1,3,5,9,41").studies, { meanMethod: "qe", sdMethod: "qe" });
+  const r = res.rows[0];
+  assert.ok(Number.isNaN(r.mean) && Number.isNaN(r.sd), `withheld: ${r.mean} / ${r.sd}`);
+  const notes = r.notes.join(" ");
+  assert.match(notes, /withheld/);
+  assert.match(notes, /beta 0\.19671\d* \/ 0\.37239\d*/);
+  assert.match(notes, /weibull 1540\.2\d* \/ 337757/);
+  const line = B.toCSV(res).split("\r\n")[1].split(",");
+  assert.equal(line[9], "NA"); assert.equal(line[10], "NA");
+  assert.ok(Number.isFinite(res.rows[1].mean) && Number.isFinite(res.rows[1].sd), "other rows keep their estimates");
+});

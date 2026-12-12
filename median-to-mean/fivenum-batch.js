@@ -139,7 +139,11 @@
       }
       if (o.case && o.tval !== o.tval && !o.excluded && !o.error) notes.push("skewness T is not a number (tied quantiles); not significant, as in R");
       var flag = o.sig === null ? "not assessed" : o.sig ? "significant skewness" : "no significant skewness";
-      return { study: s.study, line: s.line, n: s.n, case: o.case, dist: o.dist === null ? "NA" : o.dist, mean: o.mean, sd: o.sd, tval: o.tval, crit: o.crit,
+      // QE where only R's qbeta() path (whether it warns) decides between two families: the page cannot tell which R
+      // gives, so the mean and SD are withheld rather than shown as R's (Codex #880); both candidates are in the notes.
+      var withhold = !!(o.estmeansd && o.estmeansd.qbetaUncertain);
+      if (withhold) notes.push("mean and SD withheld: R gives one of the two fits named above (beta or " + o.estmeansd.dist + "), depending on whether its qbeta() warns; the page cannot tell which");
+      return { study: s.study, line: s.line, n: s.n, case: o.case, dist: o.dist === null ? "NA" : o.dist, mean: withhold ? NaN : o.mean, sd: withhold ? NaN : o.sd, tval: o.tval, crit: o.crit,
         sig: o.sig, flag: flag, excluded: o.excluded, error: o.error, notes: notes, estmeansd: o.estmeansd || null,
         // estmeansd's own answer is unreliable (degenerate MLN fit) or path-dependent (QE Weibull start): shown visibly
         unreliable: !!(o.estmeansd && (o.estmeansd.degenerate || o.estmeansd.weibullStartUncertain || o.estmeansd.pathSensitive || o.estmeansd.qbetaUncertain)),
