@@ -75,7 +75,7 @@ test("a spaced id with no PMID is an unlinked trial; with and without the space 
 test("a first field with no digit followed by numbers is kept as a trial, with a warning on the page", () => {
   const { r, shown } = page("NCT00000001, 11111111\nSmith 2020, 22222222\nNCT00000003, 33333333", "11111111");
   assert.equal(r.n, 3);
-  assert.equal(cats(r).Smith, "published-not-found");
+  assert.equal(cats(r)["Smith 2020"], "published-not-found");
   assert.match(shown, /Line 2/);
   assert.match(shown, /Smith/);
 });
@@ -90,4 +90,44 @@ test("a later line with no number at all is skipped and the page says so; a head
     assert.equal(h.r.n, 2, head);
     assert.doesNotMatch(h.shown, /Line \d/, head);
   }
+});
+
+// A label is the whole first comma/semicolon/tab field, as on main: cutting it at its first space pooled "Smith 2020"
+// and "Smith 2021" into one trial "Smith", and read the digits of the rest of the label as PMIDs.
+test("two labels that share a first word are two trials, and a label's own digits are not PMIDs", () => {
+  const { r, shown } = page("Smith 2020, 11111111\nSmith 2021, 22222222\nNCT00000003, 33333333", "11111111");
+  assert.equal(r.n, 3); assert.equal(r.found, 1);
+  assert.deepEqual(cats(r), { "Smith 2020": "found", "Smith 2021": "published-not-found", NCT00000003: "published-not-found" });
+  assert.match(shown, /Line 1/); assert.match(shown, /Line 2/); assert.doesNotMatch(shown, /Line 3/);
+  // a registry prefix the page does not know: one trial per row, and "501234" is part of the id, not a PMID
+  const q = assess("XYZ 2023-501234-12-00, 11111111\nXYZ 2023-505678-34-00; 22222222\nNCT00000003, 33333333", "11111111");
+  assert.deepEqual(cats(q), { "XYZ 2023-501234-12-00": "found", "XYZ 2023-505678-34-00": "published-not-found", NCT00000003: "published-not-found" });
+  assert.equal(q.perTrial.map((t) => t.linkedPmids).join(), "1,1,1");
+  // only spaces on the line: the PMIDs are the numbers at its end
+  const s = assess("Smith 2020 22222222 44444444\nSmith 2021 33333333", "33333333");
+  assert.deepEqual(cats(s), { "Smith 2020": "published-not-found", "Smith 2021": "found" });
+  assert.equal(s.perTrial.map((t) => t.linkedPmids).join(), "2,1");
+});
+
+test("a CTIS (EU) trial number written after its prefix is one trial id", () => {
+  const r = assess("CTIS 2023-501234-12-00, 11111111\nCTIS 2023-505678-34-00, 22222222\nNCT00000003, 33333333", "11111111");
+  assert.equal(r.n, 3); assert.equal(r.found, 1);
+  assert.deepEqual(cats(r), { "CTIS2023-501234-12-00": "found", "CTIS2023-505678-34-00": "published-not-found", NCT00000003: "published-not-found" });
+  assert.equal(r.perTrial.map((t) => t.linkedPmids).join(), "1,1,1");
+});
+
+test("a registry prefix and its number in two tab-separated columns are one trial id", () => {
+  const { r, shown } = page("ISRCTN\t12345678\t11111111\nISRCTN\t87654321\t22222222\nNCT00000002\t33333333", "22222222");
+  assert.equal(r.n, 3); assert.equal(r.found, 1);
+  assert.deepEqual(cats(r), { ISRCTN12345678: "published-not-found", ISRCTN87654321: "found", NCT00000002: "published-not-found" });
+  assert.equal(r.perTrial.map((t) => t.linkedPmids).join(), "1,1,1");
+  assert.doesNotMatch(shown, /Line \d/);
+});
+
+test("a row with a PMID but a blank trial id is skipped with a note; a row of separators only stays quiet", () => {
+  const { r, shown } = page("NCT00000001, 11111111\n, 22222222\nNCT00000002, 33333333\n,,", "22222222");
+  assert.equal(r.n, 2); assert.equal(r.found, 0);
+  assert.match(shown, /Line 2/);
+  assert.match(shown, /22222222/);
+  assert.doesNotMatch(shown, /Line 4/);
 });
