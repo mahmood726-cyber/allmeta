@@ -117,7 +117,14 @@
     document.getElementById("b-plot").onclick = () => send("plot");
     document.getElementById("b-session").onclick = () => send("session");
 
+    let runningAll = false;
     document.getElementById("b-all").onclick = async () => {
+      // One run at a time: a second click while a run is in flight would replace its waiter.
+      if (runningAll) { log("Run all is already running."); return; }
+      runningAll = true;
+      const btnAll = document.getElementById("b-all");
+      btnAll.disabled = true;
+      try {
       // Send sequentially, waiting between for any in-flight reply
       const cmds = ["session","import","init","math","vector","metafor","rma","plot","session"];
       for (const c of cmds) {
@@ -132,6 +139,7 @@
         });
       }
       log("--- run-all complete ---");
+      } finally { runningAll = false; btnAll.disabled = false; }
     };
   </script>
 </main>
