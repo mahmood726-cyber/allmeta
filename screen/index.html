@@ -741,9 +741,11 @@
       function idx(names) { for (var n = 0; n < names.length; n++) { var i = header.indexOf(names[n]); if (i >= 0) return i; } return -1; }
       // Column names cover generic files plus Scopus ("Source title", "PubMed ID", "Author
       // Keywords"), PubMed ("Journal/Book") and the Web of Science field codes (SO, DI, PM, UT, DE).
+      // Scopus also has a "Source" column that always reads "Scopus", and in Web of Science "ID" is
+      // Keywords Plus, so "source title" and "ut" are tried before "source" and "id".
       var iT = idx(["title", "ti", "article title"]), iA = idx(["abstract", "ab"]), iAu = idx(["authors", "author", "au"]),
-        iY = idx(["year", "py", "pubyear", "publication year"]), iJ = idx(["journal", "source", "jo", "publication", "source title", "journal/book", "so"]),
-        iD = idx(["doi", "di"]), iId = idx(["id", "record id", "key", "refid", "ut", "ut (unique wos id)"]), iP = idx(["pmid", "pubmed id", "pm"]),
+        iY = idx(["year", "py", "pubyear", "publication year"]), iJ = idx(["journal", "source title", "journal/book", "source", "jo", "publication", "so"]),
+        iD = idx(["doi", "di"]), iId = idx(["ut", "ut (unique wos id)", "id", "record id", "key", "refid"]), iP = idx(["pmid", "pubmed id", "pm"]),
         iK = idx(["keywords", "kw", "author keywords", "de"]);
       var recs = [], start = iT >= 0 ? 1 : 0, r, c;
       for (r = start; r < lines.length; r++) {
