@@ -139,6 +139,11 @@ for (const dataset of ['built-in', 'edited']) {
       assert.match(methods, /REML[^.]*not included/i, 'Explain the separately displayed REML fit');
       assert.doesNotMatch(methods, /Two estimators are shown|REML is the recommended result/);
       assert.match(methods, /not cluster-robust/i, 'Retain the inference limitation');
+      // Codex #382: the fit weights each effect independently, so it is not Cheung's three-level model.
+      assert.doesNotMatch(methods, /use the iterated method-of-moments \(MoM\) three-level meta-analysis \(Cheung/,
+        'Do not present the independent-weight fit as Cheung\'s model');
+      assert.match(methods, /omits? the within-study covariance/i, 'Name the omitted covariance');
+      assert.match(methods, /too narrow/i, 'Say which way the SE errs');
       assert.match(methods, /descriptive[^.]*< 10/i, 'Retain the small-cluster caveat');
     });
   }
