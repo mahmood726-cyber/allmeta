@@ -107,3 +107,22 @@ test("nar_points that is not a list is refused, not dropped", () => {
   assert.equal(r, null);
   assert.match(p.text("verdict-box"), /nar_points must be a list/);
 });
+
+// Codex second review of #911: every event on a table time. 100 per arm, 20 events at month 3, 30 at month 6 (7),
+// 50 censored at 12; survival::survfit (R 4.6.0) gives S 1/.8/.5/.5 and n.risk 100/100/80/50 at 0/3/6(7)/9, and
+// coxph(ties = "breslow") HR 1.150590414. The Guyot fit censored 30 too early (20 at risk at 9, HR 1.49) and was
+// still exportable; the risk table must be honoured (C6) when a method can do so.
+test("events on the table times: the reconstruction keeps the posted number at risk", () => {
+  const a = (id, role, t2) => ({ arm_id: id, label: id, role, N: 100, follow_up_max: 12,
+    km_points: [0, 3, t2, 9].map((t, i) => ({ t, S: [1, .8, .5, .5][i] })),
+    number_at_risk: [0, 3, t2, 9].map((t, i) => ({ t, n: [100, 100, 80, 50][i] })) });
+  const p = page(), r = p.run({ nct_id: "TIES", time_unit: "months", arms: [a("e", "experimental", 6), a("c", "comparator", 7)] });
+  assert.ok(r && r.exportable, p.text("verdict-box"));
+  assert.equal(r.audit.checks.C6_nar.pass, true, p.text("verdict-box"));
+  r.arms.forEach((arm, i) => {
+    const t2 = i ? 7 : 6, ipd = arm.ipd;
+    assert.equal(ipd.filter((x) => x.time >= 9).length, 50, arm.arm_id + " at risk at 9");
+    assert.equal(ipd.filter((x) => x.status === 1 && x.time === 3).length, 20, arm.arm_id);
+    assert.equal(ipd.filter((x) => x.status === 1 && x.time === t2).length, 30, arm.arm_id);
+  });
+});
