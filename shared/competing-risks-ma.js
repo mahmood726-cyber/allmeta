@@ -41,7 +41,9 @@
   // A header row: every numeric column holds a word (letters), none of them a missing-value token. Only the first
   // non-comment line can be a header; a row of NA values is data and is refused by line.
   var MISSING = /^(|na|n\/a|nan|null|none|missing|\.|-)$/i;
-  function isHeaderCells(cells) { return cells.every(function (c) { return /[a-z]/i.test(c) && !MISSING.test(c) && !isNum(c); }); }
+  // Inf / NaN spellings are values (refused by line as non-finite), never header words.
+  var NONFINITE = /^[-+]?(inf|infinity|nan)$/i;
+  function isHeaderCells(cells) { return cells.every(function (c) { return /[a-z]/i.test(c) && !MISSING.test(c) && !NONFINITE.test(c) && !isNum(c); }); }
 
   // IPD text: columns study, time, event, arm (header optional). Returns { ok, studies:[{label,time,status,arm}] }.
   function parseIPD(text) {
@@ -90,7 +92,7 @@
         if (!(v[1] >= 0 && v[3] >= 0)) { errors.push("line " + (i + 1) + ": SE must be >= 0"); continue; }
         out.push({ label: f[0], F1: v[0], se1: v[1], F0: v[2], se0: v[3] });
       } else {
-        if (!(v[1] * v[1] > 0 && isFinite(v[1] * v[1]))) { errors.push("line " + (i + 1) + ": SE must be > 0 (and its square a finite number)"); continue; }
+        if (!(v[1] > 0 && v[1] * v[1] > 0 && isFinite(v[1] * v[1]))) { errors.push("line " + (i + 1) + ": SE must be > 0 (and its square a finite number)"); continue; }
         out.push({ label: f[0], yi: v[0], sei: v[1] });
       }
     }
