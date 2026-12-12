@@ -266,7 +266,10 @@
     // which way depends on how TEsum was rounded; R then splits the tie by that rounding (Codex #878: yi 1.1, 1.2, 0.9).
     // Distances within rounding error of TE - TEsum are ranked as ties (average ranks, as rank() does for exact ties).
     const scale = Math.max(Math.abs(TEsum), ...TE.map(Math.abs));
-    const c = TE.map((x) => x - TEsum), n = c.length, r = ranksAverage(c.map(Math.abs), 64 * Number.EPSILON * scale), rs = c.map((x, i) => r[i] * Math.sign(x));
+    // A distance within that rounding error of zero has no sign (identical effects: TEsum 0.9999999999999999 made every
+    // TE - TEsum +1e-16, a positive rank each, k0 3 where meta gives 0; Codex #878, second round).
+    const tol = 64 * Number.EPSILON * scale;
+    const c = TE.map((x) => x - TEsum), n = c.length, r = ranksAverage(c.map(Math.abs), tol), rs = c.map((x, i) => (Math.abs(x) <= tol ? 0 : r[i] * Math.sign(x)));
     let res0;
     if (type === 'L') res0 = (4 * rs.reduce((a, x) => (x > 0 ? a + x : a), 0) - n * (n + 1)) / (2 * n - 1);
     else res0 = n - Math.abs(Math.min(...rs)) - 1.5;
