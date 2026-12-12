@@ -213,7 +213,11 @@
       if (!terms.length) return "";
       // A term the reviewer already quoted is kept as typed: one pair of quotes (PubMed does not read
       // ""x""), and a quoted single word stays quoted (that switches off automatic term mapping).
-      return "(" + terms.map(function (t) { return /^".*"$/.test(t) ? t : (/\s/.test(t) ? '"' + t + '"' : t); }).join(" OR ") + ")";
+      // A trailing field tag ([tiab], [MeSH Terms]) stays outside the quotes: "heart failure"[tiab].
+      return "(" + terms.map(function (t) {
+        var m = /^(.*?)\s*((?:\[[^\[\]"]*\])+)$/.exec(t), core = m && m[1] ? m[1] : t, tag = m && m[1] ? m[2] : "";
+        return (/^".*"$/.test(core) ? core : (/\s/.test(core) ? '"' + core + '"' : core)) + tag;
+      }).join(" OR ") + ")";
     }
     function buildBoolean() {
       var parts = [orGroup(val("pop")), orGroup(val("int")), orGroup(val("comp")), orGroup(val("out"))].filter(Boolean);
