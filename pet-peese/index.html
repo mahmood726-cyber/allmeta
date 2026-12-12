@@ -36,7 +36,8 @@
                border: 1px solid var(--border); background: var(--input-bg); color: var(--ink);
                border-radius: 6px; font: 0.86rem/1.4 "SF Mono", Consolas, monospace; }
     label { display: block; font-size: 0.85rem; margin-bottom: 0.55rem; }
-    label .hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    label .hint, p.hint { display: block; color: var(--muted); font-size: 0.72rem; margin-top: 0.1rem; }
+    p.hint { margin: -0.3rem 0 0.55rem; }
     select, input[type="number"] { width: 100%; padding: 0.35rem 0.55rem; border: 1px solid var(--border);
       background: var(--input-bg); color: var(--ink); border-radius: 6px; font: inherit; }
     button.primary { background: var(--accent); color: #fff; border: none; padding: 0.5rem 1rem;
@@ -60,6 +61,7 @@
   <script src="../hub/shared/url-state.js"></script>
   <script src="../hub/shared/reset-undo.js"></script>
   <script src="../hub/shared/tooltips.js"></script>
+  <script src="../shared/upper-tail.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -74,13 +76,14 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>PET-PEESE + Trim-and-Fill</h1>
-    <p>Publication-bias adjustments. <abbr data-gloss="PET">PET</abbr> regresses the effect on <abbr data-gloss="SE">SE</abbr>; <abbr data-gloss="PEESE">PEESE</abbr> regresses on SE². The Stanley–Doucouliagos conditional procedure uses PET first and switches to PEESE if PET rejects H₀. Duval–Tweedie trim-and-fill imputes missing studies symmetric around the median.</p>
+    <p>Publication-bias adjustments. <abbr data-gloss="PET">PET</abbr> regresses the effect on <abbr data-gloss="SE">SE</abbr>; <abbr data-gloss="PEESE">PEESE</abbr> regresses on SE². The Stanley–Doucouliagos conditional procedure uses PET first and switches to PEESE if PET rejects H₀. Duval–Tweedie trim-and-fill imputes the missing studies as mirror images about the trimmed pooled mean.</p>
   </header>
   <main>
     <section class="panel">
       <h2>Input</h2>
       <label>
         <span>Studies — one per line: <code>effect, SE</code></span>
+        <span class="hint" id="pet-input-rule">Fields are separated by a comma, a semicolon, a tab or spaces; an optional label follows the SE. Use a point as the decimal mark (0.20). A decimal comma is read only between two digits with no space (0,20) and only when the fields are separated by semicolons or tabs (0,20;0,10). A comma followed by a space always separates fields; whole numbers joined by a bare comma (0,20) with comma or space separation are refused, since they may be decimal commas. A line that cannot be read stops the analysis and is named.</span>
         <textarea id="src" aria-label="Input">0.18, 0.12
 0.22, 0.08
 0.30, 0.14
@@ -100,8 +103,9 @@
       <label>
         <span>PET significance threshold</span>
         <input id="alpha" type="number" step="0.01" min="0.01" max="0.5" value="0.10" aria-label="PET significance threshold">
-        <span class="hint">Stanley &amp; Doucouliagos recommend 0.10 for the conditional switch.</span>
+        <span class="hint">Stanley &amp; Doucouliagos (2014): use PEESE when PET rejects H₀: β₀ = 0; the paper fixes no level or tailedness. The one-sided t(k−2) test in the direction of the pooled effect, at this level (default 0.10), is this page's choice.</span>
       </label>
+      <p class="hint" id="pet-switch-rule">PEESE is chosen when the PET intercept's one-sided p-value, in the direction of the fixed-effect estimate (t with k−2 df), is below this threshold (default 0.10); otherwise PET. Other allmeta pages use different rules: the publication-bias tests page uses the two-sided p-value at a fixed 0.05, and the limit meta-analysis page the two-sided p-value at a threshold the user sets (default 0.10); so the pages can choose differently on the same data.</p>
       <label>
         <span>Trim-and-fill estimator</span>
         <select id="tf-est" aria-label="Tf est">
@@ -139,12 +143,193 @@
     var Z975 = 1.959963984540054;
 
     // --- parse input ---
+    // Line reader, one fixed rule (replaces the delimited-row reader of #787, whose
+    // whole-input delimiter choice kept producing edge cases). Each line is read on its own:
+    //  - one study per non-empty line; a line starting with # is a comment; the FIRST data line
+    //    is a header (skipped) when one of its first two fields holds letters and neither is
+    //    empty, a missing code (NA, N/A, NaN, .) or starts like a number ("NA,,Study A" is data,
+    //    refused as missing);
+    //  - fields: effect, SE, then an optional label that is the rest of the line;
+    //  - separator, chosen per line from text outside quotes: commas and/or runs of spaces when
+    //    the line starts with two numbers separated by spaces or a comma ("0.2 0.1 Smith; Jones",
+    //    "0.2,0.1,Smith; Jones"); else a
+    //    tab if the line has one, else ";" if it has one, else commas and/or runs of spaces
+    //    ("0.2, 0.1", "0.2 0.1", "0.2,0.1");
+    //  - a field may be quoted ("Smith, 2001"); a quoted field may hold any separator; text after
+    //    a closing quote, or a quote left open, refuses the line (a label cannot run on to the
+    //    next line, so its continuation can never be read as a study);
+    //  - a decimal comma is read only under ";" or a tab ("0,20;0,10"); under commas/spaces it is
+    //    ambiguous ("0,20 0,10" was read as effect 0, SE 20) and the line is refused;
+    //  - a number is a complete token (no "2001" out of a label), and SE must be > 0.
+    // Any unreadable line refuses the whole run, naming the lines; nothing is skipped.
     function parseTable(text) {
-      return text.trim().split(/\n/).map(l => {
-        const parts = l.split(/[\s,]+/).map(x => parseFloat(x));
-        if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1]) || parts[1] <= 0) return null;
-        return { te: parts[0], se: parts[1] };
-      }).filter(Boolean);
+      // Helpers live inside parseTable so the function is self-contained (hero-sweep-contract.cjs extracts it alone).
+      function csvRefuse(errors) {
+        var e = new Error("Input refused, nothing was computed. " + errors.slice(0, 6).join(" | ") + (errors.length > 6 ? " | and " + (errors.length - 6) + " more" : ""));
+        e.csvErrors = errors; throw e;
+      }
+      // One line -> { sep, fields, starts, quoted, open, junk }. sep: "\t", ";" or "," (commas and/or spaces).
+      function splitLine(line) {
+        const bare = line.replace(/"(?:[^"]|"")*("|$)/g, "");
+        // The separator is chosen from the part of the line before the label: a line that starts
+        // with two complete numbers separated by white space and/or a comma ("0.2 0.1 Smith; Jones",
+        // "0.2\t0.1 Smith", "0.2,0.1,Smith; Jones") is read with commas/spaces whatever the label
+        // holds; a tab or ";" is used only otherwise. Two whole numbers joined by a comma and
+        // followed by white space and another number ("0,2\t0,1") may be decimal commas, so they
+        // do not count here; followed by a word ("0,1\tSmith") they can only be effect 0, SE 1.
+        // Either number may be quoted ('"0.2","0.1",Smith; Jones').
+        const lead = /^\s*"?([^\s;,"]+)"?(\s*,\s*|\s+)"?([^\s;,"]+)"?(?=([\s,]|$))/.exec(line);
+        const PLAIN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, WHOLE = /^[+-]?\d+$/;
+        // Two tabs between the leading numbers are an empty column ("0.2\t\t2001": no SE, label
+        // 2001), not one separator; such a line is split on tabs and refused (Codex review).
+        // Likewise a tab before the first number is an empty first column ("\t0.2\t0.1": no
+        // effect), so that line is split on tabs and refused, not read as 0.2, 0.1.
+        const numLead = !!lead && PLAIN.test(lead[1]) && PLAIN.test(lead[3])
+          && (lead[2].match(/\t/g) || []).length < 2 && !/^[^\S\t]*\t/.test(line)
+          && !(lead[2].indexOf(",") >= 0 && WHOLE.test(lead[1]) && WHOLE.test(lead[3]) && /\s/.test(lead[4])
+            && /^\s+"?[+-]?[.,]?\d/.test(line.slice(lead.index + lead[0].length)))
+          // An explicit ";" after the leading pair ("0,20 ; 0,10") keeps semicolon splitting (agy review).
+          && !(lead[2].indexOf(",") >= 0 && /^\s*;/.test(line.slice(lead.index + lead[0].length)))
+          // A tab between the pair with ",<digit>" right after it ("0.20\t1,10") is a tab-separated
+          // line with a decimal comma in the second field: keep tab splitting (Codex review).
+          && !(lead[2].indexOf("\t") >= 0 && /^,\d/.test(line.slice(lead.index + lead[0].length)));
+        // First valid reading wins (review rounds): ";" and then tab are tried first, and are used
+        // when the line's first two fields under that separator are complete numbers (a decimal
+        // comma allowed: "0,20;0,10;Smith\tJones", "0,20e-1\t0.10", "1,5e-2\t0.10"). Only then do
+        // the comma/space rules and their decimal-comma guards apply.
+        const NUMDC = /^[+-]?(\d+(\.\d*)?|\.\d+|\d+,\d+)([eE][+-]?\d+)?$/;
+        const strip = v => v.trim().replace(/^"(.*)"$/, "$1").trim();
+        const fits = c => { const f = line.split(c); return f.length >= 2 && NUMDC.test(strip(f[0])) && NUMDC.test(strip(f[1])); };
+        const sep = (bare.indexOf(";") >= 0 && fits(";")) ? ";"
+          : (bare.indexOf("\t") >= 0 && fits("\t")) ? "\t"
+          : numLead ? ","
+          : (bare.indexOf("\t") >= 0 ? "\t" : (bare.indexOf(";") >= 0 ? ";" : ","));
+        const isSep = c => (sep === "," ? (c === "," || /\s/.test(c)) : c === sep);
+        const out = { sep, fields: [], starts: [], quoted: [], open: false, junk: false };
+        let k = 0;
+        const n = line.length;
+        const skipSpace = () => { while (k < n && line.charAt(k) !== sep && /\s/.test(line.charAt(k))) k++; };
+        skipSpace();
+        while (true) {
+          const start = k;
+          let f = "", q = false;
+          if (line.charAt(k) === '"') {
+            q = true; k++;
+            let closed = false;
+            while (k < n) {
+              const c = line.charAt(k);
+              if (c === '"' && line.charAt(k + 1) === '"') { f += '"'; k += 2; }
+              else if (c === '"') { k++; closed = true; break; }
+              else { f += c; k++; }
+            }
+            if (!closed) { out.open = true; }
+            // Under commas/spaces a space after the closing quote is itself a separator.
+            if (sep !== ",") skipSpace();
+            if (k < n && !isSep(line.charAt(k))) { out.junk = true; while (k < n && !isSep(line.charAt(k))) k++; }
+          } else {
+            while (k < n && !isSep(line.charAt(k))) { f += line.charAt(k); k++; }
+            if (sep !== ",") f = f.replace(/\s+$/, "");
+          }
+          out.fields.push(f); out.starts.push(start); out.quoted.push(q);
+          if (k >= n) break;
+          // consume one separator: under "," a run of spaces with at most one comma in it.
+          if (sep === ",") { while (k < n && /\s/.test(line.charAt(k))) k++; if (line.charAt(k) === ",") { k++; } while (k < n && /\s/.test(line.charAt(k))) k++; }
+          else { k++; skipSpace(); }
+          if (k >= n) { out.fields.push(""); out.starts.push(k); out.quoted.push(false); break; }
+        }
+        return out;
+      }
+      // "effect, SE[, label]" (the bus writes est, se, label).
+      const lines = String(text == null ? "" : text).replace(/^﻿/, "").split(/\r\n|\n|\r/);
+      const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/, DEC_COMMA = /^[+-]?\d+,\d+([eE][+-]?\d+)?$/;  // a digit on both sides (",20" is not a number)
+      const MISSING = /^(NA|N\/A|NaN|\.)$/i;
+      const rows = [], errors = [];
+      let first = true;
+      lines.forEach((raw, i) => {
+        const ln = i + 1, line = raw.replace(/^[  ]+|[  \t]+$/g, "");
+        if (line.trim() === "" || line.trim().charAt(0) === "#") return;
+        const s = splitLine(line);
+        const num = v => {
+          v = String(v).trim();
+          if (s.sep !== "," && DEC_COMMA.test(v)) v = v.replace(",", ".");
+          return NUM.test(v) ? Number(v) : NaN;
+        };
+        // Quote errors first, also on a header-like first line: '"Study label' with no closing
+        // quote must not be skipped as a header while its continuation is read as studies.
+        if (s.open) { errors.push("Line " + ln + ": a quote is not closed on this line; put each study on one line"); first = false; return; }
+        if (s.junk) { errors.push("Line " + ln + ": text after a closing quote; quote whole fields, e.g. \"Smith, 2001\""); first = false; return; }
+        if (first) {
+          first = false;
+          // A header only when each of its first two fields (one, if the line has one) is
+          // present, is not a missing code and does not read as a number, and one holds
+          // letters. "NA,,Study A" or "yi,,study" is a data line with values missing and is
+          // refused, not skipped.
+          // At least two fields: a lone word ("oops", "Studies") names no columns and is refused
+          // as an unreadable line, not skipped (Codex review).
+          const f2 = s.fields.slice(0, 2).map(v => v.trim());
+          if (f2.length >= 2 && f2.some(v => /[A-Za-z]/.test(v))
+            && f2.every(v => v !== "" && !MISSING.test(v) && !/^[+-]?[.,]?\d/.test(v) && !isFinite(num(v)))) return;
+        }
+        const fs = s.fields;
+        // "0,20 0,10": a decimal comma between numbers separated by spaces cannot be told
+        // apart from a comma separator (it was read as effect 0, SE 20). "0,1 Smith" (no second
+        // number after the space) can only be effect 0, SE 1 and is read. A quoted second
+        // number ('0,20 "0,10"') is still a number.
+        const ws = line.trim().split(/\s+/);
+        if (s.sep === "," && ws.length > 1 && DEC_COMMA.test(ws[0]) && /^"?[+-]?[.,]?\d/.test(ws[1])) {
+          errors.push("Line " + ln + ": \"" + line.trim().slice(0, 20) + "\" mixes decimal commas and spaces; use points (0.20 0.10) or separate with semicolons (0,20;0,10)");
+          return;
+        }
+        const te = num(fs[0] || ""), se = num(fs[1] || ""), bad = [];
+        if (!(fs[0] || "").trim() || MISSING.test((fs[0] || "").trim())) bad.push("effect is missing");
+        else if (!isFinite(te)) bad.push("effect \"" + fs[0].trim().slice(0, 20) + "\" is not a number");
+        if (fs.length < 2 || !(fs[1] || "").trim() || MISSING.test((fs[1] || "").trim())) bad.push("SE is missing");
+        else if (!isFinite(se)) bad.push("SE \"" + fs[1].trim().slice(0, 20) + "\" is not a number");
+        else if (!(se > 0)) bad.push("SE must be greater than 0");
+        // "0,18,0,12" under commas: effect 0, SE 18 and a label "0,12" that starts with a
+        // number. A whole number before a numeric unquoted label is a decimal comma read as a
+        // separator, so it is refused rather than guessed: two whole numbers joined by a bare
+        // comma ("0,18", "1,5") among the first three fields, with a numeric label. "0.18, 0.12,
+        // 2001", "1 0.1 2001" and "1,0.1,2001" are read.
+        const INT = /^[+-]?\d+$/;
+        const glued = m => line.charAt(s.starts[m] - 1) === "," && INT.test(fs[m - 1].trim()) && INT.test(fs[m].trim());
+        if (!bad.length && s.sep === "," && fs.length > 2 && !s.quoted[2] && /^[+-]?\.?\d/.test(fs[2].trim())
+          && (glued(1) || glued(2))) {
+          bad.push("whole numbers joined by a comma before a number look like a decimal comma; use points (0.18, 0.12), separate with semicolons (0,18;0,12), or quote the label");
+        }
+        // General form (agy review): a bare comma right after a whole number, followed by a
+        // number with no decimal point ("1,5e-2", "1,10;note"), may be a decimal comma inside
+        // the effect or SE; refused. "1,0.1" cannot be one number and stays a separator.
+        if (!bad.length && s.sep === ",") {
+          for (let m = 1; m < Math.min(fs.length, 3); m++) {
+            if (s.quoted[m] || s.quoted[m - 1] || line.charAt(s.starts[m] - 1) !== ",") continue;
+            const right = (fs[m].trim().match(/^[+-]?[\d.]+([eE][+-]?\d+)?/) || [""])[0];
+            if (INT.test(fs[m - 1].trim()) && right && /^[+-]?\d/.test(right) && right.indexOf(".") < 0) {
+              bad.push("\"" + fs[m - 1].trim() + "," + fs[m].trim().slice(0, 12) + "\" may be a decimal comma; use points, semicolons between fields, or a comma and a space");
+              break;
+            }
+          }
+        }
+        // Four whole numbers separated by commas ("0, 20, 0, 10") are two decimal-comma values
+        // as plausibly as effect 0, SE 20 and a label "0, 10": refused, not guessed (Codex review).
+        const intField = m => m < fs.length && !s.quoted[m] && INT.test(fs[m].trim());
+        // Only real commas between the fields count ("1 2 2001 2020" is effect 1, SE 2 and a label).
+        // Only a bare comma (no space) can be a decimal comma; "0, 20" is two fields by the stated grammar.
+        const commaBefore = m => { const t = line.slice(s.starts[m - 1], s.starts[m]); const i = t.lastIndexOf(","); return i >= 0 && !/\s/.test(t.slice(i)); };
+        if (!bad.length && s.sep === "," && ((fs.length >= 4 && [0, 1, 2, 3].every(intField) && [1, 2, 3].every(commaBefore))
+          || (fs.length === 3 && [0, 1].every(intField) && [1, 2].every(commaBefore) && !s.quoted[2] && /^[+-]?\d+\s*,\s*[+-]?\d+$/.test(fs[2].trim())))) {
+          bad.push("four whole numbers separated by commas may be decimal commas; use points (0.20, 0.10), separate with semicolons (0,20;0,10), or quote the label");
+        }
+        // The stated rule in full: an effect and SE that are whole numbers joined by a bare comma
+        // ("0,20") are refused under comma or space separation, whatever follows (Codex review).
+        if (!bad.length && s.sep === "," && fs.length >= 2 && [0, 1].every(intField) && commaBefore(1)) {
+          bad.push("\"" + fs[0].trim() + "," + fs[1].trim() + "\" may be a decimal comma; use points (0.20), separate with semicolons (0,20;0,10), or a comma and a space (0, 20)");
+        }
+        if (bad.length) errors.push("Line " + ln + ": " + bad.join("; "));
+        else rows.push({ te, se });
+      });
+      if (errors.length) csvRefuse(errors);
+      return rows;
     }
 
     // --- fixed-effect (inverse-variance) mean ---
@@ -157,25 +342,30 @@
     }
 
     // --- weighted linear regression of y on x with weights w ---
+    // Lane low605: centred form (was the normal equations sw*swxx - swx^2, which cancels to
+    // noise when the x are nearly equal: relative spread 1e-6 gave PET -114052.6 vs lm
+    // -113999.764). The slope is NOT IDENTIFIED - as lm(y ~ x, weights = w) drops it (NA) -
+    // when the weighted x has (almost) no variation left after the intercept: lm's
+    // dqrdc2 rule, residual norm < 1e-7 * column norm. All SEs equal is the usual case;
+    // then every coefficient here is NaN and `identified` is false (callers label it).
     function wls(xs, ys, ws) {
-      let sw = 0, swx = 0, swy = 0, swxx = 0, swxy = 0;
-      for (let i = 0; i < xs.length; i++) {
-        sw += ws[i]; swx += ws[i] * xs[i]; swy += ws[i] * ys[i];
-        swxx += ws[i] * xs[i] * xs[i]; swxy += ws[i] * xs[i] * ys[i];
+      const n = xs.length;
+      let sw = 0, swx = 0, swy = 0, swxx = 0;
+      for (let i = 0; i < n; i++) { sw += ws[i]; swx += ws[i] * xs[i]; swy += ws[i] * ys[i]; swxx += ws[i] * xs[i] * xs[i]; }
+      const xb = swx / sw, yb = swy / sw;
+      let sxx = 0, sxy = 0;
+      for (let i = 0; i < n; i++) { const dx = xs[i] - xb; sxx += ws[i] * dx * dx; sxy += ws[i] * dx * (ys[i] - yb); }
+      if (!(Math.sqrt(sxx) >= 1e-7 * Math.sqrt(swxx))) {
+        return { b0: NaN, b1: NaN, seB0: NaN, seB1: NaN, n, identified: false };
       }
-      const det = sw * swxx - swx * swx;
-      const b0 = (swxx * swy - swx * swxy) / det;  // intercept
-      const b1 = (sw * swxy - swx * swy) / det;   // slope
-      // residuals and SE on intercept
+      const b1 = sxy / sxx;            // slope
+      const b0 = yb - b1 * xb;          // intercept
       let rss = 0;
-      for (let i = 0; i < xs.length; i++) {
-        const res = ys[i] - (b0 + b1 * xs[i]);
-        rss += ws[i] * res * res;
-      }
-      const sigma2 = rss / (xs.length - 2);
-      const varB0 = sigma2 * swxx / det;
-      const varB1 = sigma2 * sw / det;
-      return { b0, b1, seB0: Math.sqrt(Math.max(varB0, 0)), seB1: Math.sqrt(Math.max(varB1, 0)), n: xs.length };
+      for (let i = 0; i < n; i++) { const res = ys[i] - (b0 + b1 * xs[i]); rss += ws[i] * res * res; }
+      const sigma2 = rss / (n - 2);
+      const varB0 = sigma2 * (1 / sw + xb * xb / sxx);
+      const varB1 = sigma2 / sxx;
+      return { b0, b1, seB0: Math.sqrt(Math.max(varB0, 0)), seB1: Math.sqrt(Math.max(varB1, 0)), n, identified: true };
     }
 
     // Cycle 7.6: PET/PEESE p-values should use a t-distribution with
@@ -224,13 +414,20 @@
       return betaInc(df / 2, 0.5, x);
     }
 
-    // normal CDF for z→p (two-sided)
-    function pnorm(x) {
-      const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2);
-      const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
-      return x >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+    // Normal CDF and two-sided p from z, R pnorm (shared/upper-tail.js). pnorm was Abramowitz-Stegun 7.1.26
+    // (relative error 5e-5 at x = -3) and pFromZ was 2 * (1 - pnorm(|z|)), which cancels to 0 for z > ~8.3.
+    function pnorm(x) { return AlmTail.pnormUpper(-x); }
+    function pFromZ(z) { return AlmTail.p2norm(z); }
+
+    // qt(0.975, df) by bisection on R's pt upper tail (shared/upper-tail.js).
+    function qt975(df) {
+      let lo = 0, hi = 1e4;
+      for (let i = 0; i < 200; i++) {
+        const mid = (lo + hi) / 2;
+        if (AlmTail.ptUpper(mid, df) > 0.025) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
     }
-    function pFromZ(z) { return 2 * (1 - pnorm(Math.abs(z))); }
 
     function petPeese(rows) {
       const xs = rows.map(r => r.se);
@@ -242,69 +439,69 @@
       return { pet, peese };
     }
 
-    // --- trim-and-fill (Duval-Tweedie L₀) ---
+    // --- trim-and-fill (Duval & Tweedie 2000), metafor::trimfill rule on the FE model ---
+    // Lane audit8: matches metafor::trimfill(rma(yi, vi, method = "FE"), estimator = ...)
+    // (R 4.6.0 / metafor 5.2.1; hub/shared/tests/unit/pet-peese-r-audit8.test.mjs).
+    //  - side: sign of the slope of yi on sqrt(vi) (weights 1/vi): slope < 0 -> "right",
+    //    else "left" (missing studies imputed on that side). Was: sign of a rank sum.
+    //  - work in z = s*yi sorted ascending (s = +1 left, -1 right); iterate: FE-pool the
+    //    k - k0 smallest z; centred ranks rank(|z - beta|) (ties: first);
+    //    L0 = (4*Sr - k(k+1)) / (2k - 1), Sr = sum of ranks with z - beta > 0;
+    //    R0 = k - (largest rank with z - beta < 0) - 1 (was: the run of NEGATIVE ranks);
+    //    k0 = max(0, round(.)) until it repeats.
+    //  - impute 2*beta - z for the k0 largest z (SE carried over), back on the yi scale.
     function trimAndFill(rows, est = "L0") {
-      let mu = fePool(rows).mean;
-      let k0 = 0;
-      let direction = 1;
-      {
-        const initial = rows.map(r => ({ ...r, r: r.te - mu }))
-          .sort((a, b) => Math.abs(a.r) - Math.abs(b.r))
-          .map((rr, i) => ({ ...rr, rank: i + 1 }));
-        const Tn0 = initial.filter(rr => rr.r > 0).reduce((s, rr) => s + rr.rank, 0);
-        const n0 = initial.length;
-        const expected = n0 * (n0 + 1) / 4;
-        direction = (Tn0 - expected) >= 0 ? 1 : -1;
+      const k = rows.length;
+      const reg = wls(rows.map(r => r.se), rows.map(r => r.te), rows.map(r => 1 / (r.se * r.se)));
+      // Lane low605: no slope (all SEs equal) -> no side. metafor::trimfill stops here
+      // ("missing value where TRUE/FALSE needed"); the page refuses instead of defaulting
+      // to "left" with k0 = 0.
+      if (!reg.identified) {
+        return { refused: true, reason: "funnel side cannot be determined (all standard errors equal)", k0: null, side: null, mu: NaN, adjusted: null, imputed: [], direction: 0 };
       }
-      for (let iter = 0; iter < 30; iter++) {
-        const residuals = rows.map(r => ({ ...r, r: r.te - mu }));
-        residuals.sort((a, b) => Math.abs(a.r) - Math.abs(b.r));
-        residuals.forEach((rr, i) => rr.rank = i + 1);
-        const Tn = residuals.filter(rr => direction * rr.r > 0).reduce((s, rr) => s + rr.rank, 0);
-        const signs = residuals.map(rr => (direction * rr.r) >= 0 ? 1 : -1);
-        let k0_new = 0;
-        if (est === "L0") {
-          const n = residuals.length;
-          const Lnum = 4 * Tn - n * (n + 1);
-          const Lden = 2 * n - 1;
-          k0_new = Math.max(0, Math.round(Math.max(0, Lnum / Lden)));
+      const side = reg.b1 < 0 ? "right" : "left";
+      const s = side === "left" ? 1 : -1;
+      const z = rows.map(r => ({ z: s * r.te, se: r.se })).sort((a, b) => a.z - b.z);
+      let k0 = 0, k0sav = -1, iter = 0, beta = fePool(rows.map(r => ({ te: s * r.te, se: r.se }))).mean;
+      while (k0 !== k0sav && iter < 100) {
+        k0sav = k0; iter++;
+        beta = fePool(z.slice(0, k - k0).map(r => ({ te: r.z, se: r.se }))).mean;
+        const c = z.map(r => r.z - beta);
+        const order = c.map((_, i) => i).sort((i, j) => Math.abs(c[i]) - Math.abs(c[j]) || i - j);
+        const rank = new Array(k);
+        order.forEach((i, j) => { rank[i] = j + 1; });
+        let k0new;
+        if (est === "R0") {
+          let maxNeg = 0;
+          for (let i = 0; i < k; i++) if (c[i] < 0 && rank[i] > maxNeg) maxNeg = rank[i];
+          k0new = (k - maxNeg) - 1;
         } else {
-          let gamma = 0;
-          for (let i = signs.length - 1; i >= 0; i--) {
-            if (signs[i] > 0) break;
-            gamma++;
-          }
-          k0_new = Math.max(0, gamma - 1);
+          let Sr = 0;
+          for (let i = 0; i < k; i++) if (c[i] > 0) Sr += rank[i];
+          k0new = (4 * Sr - k * (k + 1)) / (2 * k - 1);
         }
-        if (k0_new === k0 && iter > 0) break;
-        k0 = k0_new;
-        if (k0 <= 0) break;
-        const sorted = [...rows].sort((a, b) => Math.abs(b.te - mu) - Math.abs(a.te - mu));
-        const trimmedIdx = new Set();
-        for (const r of sorted) {
-          if (direction * (r.te - mu) > 0 && trimmedIdx.size < k0) trimmedIdx.add(r);
-        }
-        const remaining = rows.filter(r => !trimmedIdx.has(r));
-        if (remaining.length < 2) break;
-        mu = fePool(remaining).mean;
+        // L0's denominator is odd, so it is never exactly x.5: Math.round == R's round here.
+        k0 = Math.min(k - 1, Math.max(0, Math.round(k0new)));
       }
-      const heavySide = rows
-        .filter(r => direction * (r.te - mu) > 0)
-        .sort((a, b) => direction * ((b.te - mu) - (a.te - mu)))
-        .slice(0, k0);
-      const imputed = heavySide.map(r => ({ te: 2 * mu - r.te, se: r.se, imputed: true }));
-      const combined = [...rows, ...imputed];
-      const adjusted = fePool(combined);
-      return { k0, mu, adjusted, imputed, direction };
+      const imputed = z.slice(k - k0).map(r => ({ te: s * (2 * beta - r.z), se: r.se, imputed: true }));
+      const adjusted = fePool([...rows, ...imputed]);
+      return { k0, side, mu: s * beta, adjusted, imputed, direction: s };
     }
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+    // p-values: three decimals, "<0.001" below that (a p is never "0.000"; funnel-plot convention).
+    function fmtP(p) { return !Number.isFinite(p) ? "—" : (p < 0.001 ? "&lt;0.001" : p.toFixed(3)); }
 
     // Last-computed result cache — populated by run(), read by __almResults().
     var _lastPET = null;
     var _lastPEESE = null;
     var _lastFE = null;
     var _lastRows = [];
+    // What the WebR validator re-fits: the studies of the LAST ANALYSED run, set by run()
+    // together with the "FE meta-analysis" row it fitted (review of PR #537). The input box
+    // can be edited after Run without re-running, and the validator must check the row the
+    // page shows, not the edited input.
+    var _validatorStudies = null;
     // Expose via window accessors so the deferred alm block can cross scope.
     window._almLastPET     = function () { return _lastPET; };
     window._almLastPEESE   = function () { return _lastPEESE; };
@@ -313,22 +510,49 @@
 
     function run() {
       const text = document.getElementById("src").value;
-      const alpha = parseFloat(document.getElementById("alpha").value) || 0.10;
       const tfEst = document.getElementById("tf-est").value;
-      const rows = parseTable(text);
-      _lastRows = rows;
       const warnSlot = document.getElementById("warn-slot");
+      // A refusal computes nothing and leaves no earlier result, plot, export or validator rows behind.
+      const refuseRun = (msg) => {
+        const esc = String(msg).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        warnSlot.innerHTML = `<div class="note" role="alert"><strong>Refused:</strong> ${esc}</div>`;
+        document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Correct the input above and run again.</td></tr>`;
+        document.getElementById("funnel").innerHTML = "";
+        _lastRows = []; _lastPET = null; _lastPEESE = null; _lastFE = null; _validatorStudies = null;
+      };
+      // PET significance threshold, read strictly. It was parseFloat(...) || 0.10: 5 (a
+      // percentage typed as a number) ran as alpha = 5, and 0 or an empty box became 0.10.
+      const alphaText = String(document.getElementById("alpha").value).trim();
+      // Exponent notation (1e-1) is a complete number too; main accepted it (Codex review).
+      const alpha = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(alphaText) ? Number(alphaText) : NaN;
+      if (!(alpha > 0 && alpha <= 0.5)) {
+        return refuseRun(alphaText === ""
+          ? "The PET significance threshold is empty or not a number. Type a proportion above 0 and at most 0.5, e.g. 0.10. Nothing was computed."
+          : (alpha > 0.5 && alpha < 100
+            ? `A PET significance threshold of ${alphaText} is not a proportion. For ${alphaText}% type ${alpha / 100}. Nothing was computed.`
+            : `The PET significance threshold must be above 0 and at most 0.5 (you typed ${alphaText}), e.g. 0.10. Nothing was computed.`));
+      }
+      // Rows that cannot be read (a decimal comma under comma delimiters, a shifted label, an
+      // SE of 0) refuse the run with their line numbers; they were split on commas and spaces
+      // and "0,20 0,10" became effect 0, SE 20.
+      let rows;
+      try { rows = parseTable(text); } catch (e) {
+        if (!e.csvErrors) throw e;
+        return refuseRun(e.message);
+      }
+      _lastRows = rows;
       warnSlot.innerHTML = "";
       if (rows.length < 5) {
-        warnSlot.innerHTML = `<div class="note"><strong>Note:</strong> publication-bias diagnostics have very low power with k &lt; 10.</div>`;
+        warnSlot.innerHTML = `<div class="note" role="note"><strong>Note:</strong> publication-bias diagnostics have very low power with k &lt; 10.</div>`;
       }
       if (rows.length < 3) {
         document.getElementById("res-body").innerHTML = `<tr><td colspan="5">Need at least 3 studies.</td></tr>`;
-        _lastPET = null; _lastPEESE = null; _lastFE = null;
+        _lastPET = null; _lastPEESE = null; _lastFE = null; _validatorStudies = null;
         return;
       }
       const fe = fePool(rows);
       _lastFE = fe;
+      _validatorStudies = rows.map((r, i) => ({ label: "Study " + (i + 1), est: r.te, se: r.se }));
       const { pet, peese } = petPeese(rows);
       _lastPET = pet;
       _lastPEESE = peese;
@@ -339,23 +563,35 @@
       // normal (pnorm was anti-conservative by ~2x at small k, and disagreed with the
       // export which already used t). One-sided p = two-sided pt2/2 in the effect direction.
       const petIntP = (direction * petZ > 0) ? (pt2(petZ, pet.n - 2) / 2) : 0.5;
-      const conditional = petIntP < alpha
+      const NOT_ID = "not identified: all standard errors equal";
+      const conditional = !pet.identified
+        ? `not available (PET ${NOT_ID}: the SE regressor is constant, so the slope cannot be estimated - lm drops it)`
+        : petIntP < alpha
         ? `PEESE (PET intercept one-sided p < ${alpha})`
         : `PET (PET intercept one-sided p ≥ ${alpha})`;
       const tf = trimAndFill(rows, tfEst);
+      // PET/PEESE intercept CI on the same t(k-2) as its p-value (= confint(lm)); was z.
+      const tq = qt975(pet.n - 2);
 
       const resRows = [
         { name: "FE meta-analysis", est: fe.mean, se: fe.se, ci: fe.ci, p: fe.p },
-        { name: "PET intercept", est: pet.b0, se: pet.seB0, ci: [pet.b0 - Z975 * pet.seB0, pet.b0 + Z975 * pet.seB0], p: pt2(petZ, pet.n - 2) },
-        { name: "PEESE intercept", est: peese.b0, se: peese.seB0, ci: [peese.b0 - Z975 * peese.seB0, peese.b0 + Z975 * peese.seB0], p: pt2(peeseZ, peese.n - 2) },
-        { name: `Trim-and-fill (k₀=${tf.k0}, sensitivity only)`, est: tf.adjusted.mean, se: tf.adjusted.se, ci: tf.adjusted.ci, p: tf.adjusted.p },
+        pet.identified
+          ? { name: "PET intercept", est: pet.b0, se: pet.seB0, ci: [pet.b0 - tq * pet.seB0, pet.b0 + tq * pet.seB0], p: pt2(petZ, pet.n - 2) }
+          : { name: "PET intercept", refused: NOT_ID },
+        peese.identified
+          ? { name: "PEESE intercept", est: peese.b0, se: peese.seB0, ci: [peese.b0 - tq * peese.seB0, peese.b0 + tq * peese.seB0], p: pt2(peeseZ, peese.n - 2) }
+          : { name: "PEESE intercept", refused: NOT_ID },
+        tf.refused
+          ? { name: "Trim-and-fill", refused: `not computed: ${tf.reason}` }
+          : { name: `Trim-and-fill (k₀=${tf.k0}, sensitivity only)`, est: tf.adjusted.mean, se: tf.adjusted.se, ci: tf.adjusted.ci, p: tf.adjusted.p },
       ];
       const body = document.getElementById("res-body");
       const __bodyParts = [""];
       for (const r of resRows) {
-        __bodyParts.push(`<tr><td><code>${r.name}</code></td><td>${fmt(r.est)}</td><td>${fmt(r.se)}</td><td>[${fmt(r.ci[0])}, ${fmt(r.ci[1])}]</td><td>${fmt(r.p)}</td></tr>`);
+        if (r.refused) { __bodyParts.push(`<tr><td><code>${r.name}</code></td><td colspan="4">${r.refused}</td></tr>`); continue; }
+        __bodyParts.push(`<tr><td><code>${r.name}</code></td><td>${fmt(r.est)}</td><td>${fmt(r.se)}</td><td>[${fmt(r.ci[0])}, ${fmt(r.ci[1])}]</td><td>${fmtP(r.p)}</td></tr>`);
       }
-      warnSlot.innerHTML += `<div class="note"><strong>Conditional estimator:</strong> ${conditional}.</div>`;
+      warnSlot.innerHTML += `<div class="note" role="note"><strong>Conditional estimator:</strong> ${conditional}.</div>`;
       drawFunnel(rows, pet, peese, tf);
       body.innerHTML = __bodyParts.join("");
 
@@ -384,15 +620,23 @@
       svg.innerHTML += `<text x="15" y="${padT + plotH / 2}" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7" transform="rotate(-90 15 ${padT + plotH / 2})">SE</text>`;
       // zero line
       svg.innerHTML += `<line x1="${X(0)}" y1="${padT}" x2="${X(0)}" y2="${padT + plotH}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.35"/>`;
-      // PET / PEESE regression lines
-      function drawLine(b0, b1, color, dash) {
-        if (!Number.isFinite(b1) || b1 === 0) return;
-        const s1 = 0, s2 = seMax;
-        const e1 = b0 + b1 * s1, e2 = b0 + b1 * s2;
-        svg.innerHTML += `<line x1="${X(e1)}" y1="${Y(s1)}" x2="${X(e2)}" y2="${Y(s2)}" stroke="${color}" stroke-width="1.5" opacity="0.8" stroke-dasharray="${dash || ''}"/>`;
+      // PET / PEESE fitted curves, effect = b0 + b1 * SE^pow over SE in [0, seMax].
+      // PET is fitted on SE (pow 1, a straight line); PEESE on SE^2 = vi (pow 2, a parabola),
+      // so it is drawn as a curve: the straight segment b0 + b1 * SE showed a different model
+      // (far end wrong for every input; off the plot on the built-in example). Both are clipped
+      // to the plot area, where a steep curve leaves the effect range.
+      svg.innerHTML += `<defs><clipPath id="pp-plot-area"><rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}"/></clipPath></defs>`;
+      function drawFit(fit, pow, color, dash) {
+        if (!fit.identified || !Number.isFinite(fit.b0) || !Number.isFinite(fit.b1)) return;
+        const n = pow === 1 ? 1 : 64, pts = [];
+        for (let i = 0; i <= n; i++) {
+          const s = seMax * i / n;
+          pts.push(`${X(fit.b0 + fit.b1 * Math.pow(s, pow))},${Y(s)}`);
+        }
+        svg.innerHTML += `<polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="1.5" opacity="0.8" stroke-dasharray="${dash || ''}" clip-path="url(#pp-plot-area)"/>`;
       }
-      drawLine(pet.b0, pet.b1, "var(--accent)", "");
-      drawLine(peese.b0, peese.b1, "var(--warn)", "4 2");
+      drawFit(pet, 1, "var(--accent)", "");
+      drawFit(peese, 2, "var(--warn)", "4 2");
       // observed studies
       for (const r of rows) {
         svg.innerHTML += `<circle cx="${X(r.te)}" cy="${Y(r.se)}" r="4.5" fill="var(--accent)" opacity="0.85"/>`;
@@ -405,14 +649,38 @@
       const lyB = padT + 12;
       svg.innerHTML += `<rect x="${padL + plotW - 140}" y="${lyB - 9}" width="8" height="8" fill="var(--accent)"/><text x="${padL + plotW - 128}" y="${lyB - 2}" font-size="10" fill="currentColor">observed</text>`;
       svg.innerHTML += `<rect x="${padL + plotW - 70}" y="${lyB - 9}" width="8" height="8" fill="none" stroke="var(--imputed)" stroke-width="1.5"/><text x="${padL + plotW - 58}" y="${lyB - 2}" font-size="10" fill="currentColor">imputed</text>`;
+      const lyC = lyB + 14;
+      svg.innerHTML += `<line class="pp-legend" x1="${padL + plotW - 142}" y1="${lyC - 5}" x2="${padL + plotW - 130}" y2="${lyC - 5}" stroke="var(--accent)" stroke-width="1.5"/><text x="${padL + plotW - 128}" y="${lyC - 2}" font-size="10" fill="currentColor">PET (SE)</text>`;
+      svg.innerHTML += `<line class="pp-legend" x1="${padL + plotW - 72}" y1="${lyC - 5}" x2="${padL + plotW - 60}" y2="${lyC - 5}" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 2"/><text x="${padL + plotW - 58}" y="${lyC - 2}" font-size="10" fill="currentColor">PEESE (SE²)</text>`;
     }
 
+    // What the WebR validator re-fits (lane rc5, RC5): the studies on screen, never the
+    // saved shared bus ("Verify in R" used to read the bus: a new user got only an alert, a
+    // returning user an earlier session's studies).
+    window.__almValidatorStudies = function () {
+      // Only when the page shows a result (run() refuses k < 3): the studies that result
+      // was fitted on, never a re-read of the input box.
+      return (!_lastFE || !_validatorStudies) ? [] : _validatorStudies.map((s) => Object.assign({}, s));
+    };
+    // The model of the "FE meta-analysis" row (fePool: inverse-variance fixed effect, z CI),
+    // which the validator can re-fit. Lane estho: before, none was sent (validator PM/z).
+    window.__almValidatorModel = function () { return { method: "FE", test: "z" }; };
     document.getElementById("btn-run").addEventListener("click", run);
+    // What the TruthCert receipt signs and the bus "Save" stores (lane rcpt2): the rows the
+    // displayed result was fitted on. The shared reader splits on commas only, so a tab- or
+    // space-delimited paste this page analysed was neither signed nor saved.
+    window.__almReceiptStudies = function () { return window.__almValidatorStudies(); };
     if (window.MaStudies && MaStudies.attachButtons) {
       MaStudies.attachButtons({
-        btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
+        btnLoad: "#btn-bus-load",
         textarea: "#src", format: "est-se-label",
         onAfterLoad: run,
+      });
+      document.getElementById("btn-bus-save").addEventListener("click", function () {
+        const rows = window.__almReceiptStudies();
+        if (!rows.length) { if (window.Toast) Toast.show("Nothing to save.", "warn"); return; }
+        const ok = MaStudies.write(rows);
+        if (window.Toast) Toast.show(ok ? ("Saved " + rows.length + " studies to shared bus.") : "Could not save to bus.", ok ? "warn" : "error");
       });
     }
     run();
@@ -461,6 +729,8 @@
         out.fe_ci_ub = fe.ci[1];
         out.fe_p     = fe.p;
       }
+      if (pet) out.pet_identified = pet.identified !== false;
+      if (peese) out.peese_identified = peese.identified !== false;
       if (pet) {
         // Cycle 7.6: PET regression is a WLS with k - 2 df, so p uses a
         // t-distribution (was incorrectly using pnorm — anti-conservative
@@ -572,10 +842,15 @@
   }
   ready(function () {
     if (!window.MaStudies || typeof MaStudies.attachVerifyInRButton !== "function") return;
-    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r" });
+    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r",
+      getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; },
+      method: function () { return window.__almValidatorModel && window.__almValidatorModel().method; },
+      test: function () { return window.__almValidatorModel && window.__almValidatorModel().test; } });
     if (window.TruthCertUI) {
       TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
-      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "pet-peese", textarea: "#src", format: "est-se-label" });
+      // Sign the studies this page analysed, not a re-read of the input with the shared reader (lane rcpt2).
+      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "pet-peese",
+        getStudies: function () { return window.__almReceiptStudies ? window.__almReceiptStudies() : []; } });
     }
   });
 })();
@@ -609,7 +884,10 @@
       AlmHero.attachHero({
         container: "#alm-hero-mount",
         textarea: "#src",
-        adapter: "forest",
+        // parseTable reads "effect, SE" from the first two numbers; the forest adapter
+        // writes "label, effect, SE", so all 13 BCG rows were refused ("Need at least 3
+        // studies"). effect-se-label puts the label last, as copas (ffed7772) does.
+        adapter: "effect-se-label",
       });
     }
   });
