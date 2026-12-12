@@ -364,9 +364,19 @@
           var single = window.AlmMultilevelREML.fit(rows.map(function (r, i) { return { cluster: i, y: r.te, v: r.se * r.se }; }));
           reml = Object.assign({}, single, { sigma2Between: 0, sigma2Within: single.sigma2Between + single.sigma2Within, nClusters: 1 });
         }
+        var allSingletons = !oneStudy && reml.nClusters === rows.length;
+        if (allSingletons) {
+          // One effect per study: only the sum of the two variances is identifiable
+          // (the likelihood is flat along any split). Keep main's convention: within-study
+          // variance 0, the whole REML variance between studies, as
+          // metafor::rma.mv(..., sigma2 = c(NA, 0)) gives.
+          reml = Object.assign({}, reml, { sigma2Between: reml.sigma2Between + reml.sigma2Within, sigma2Within: 0 });
+        }
         _lastReml = reml;
         if (oneStudy) document.getElementById('summary').innerHTML +=
           '<p class="note" role="note">Only one study: the between-study variance cannot be estimated and is fixed to 0 (as <code>metafor::rma.mv</code> does).</p>';
+        if (allSingletons) document.getElementById('summary').innerHTML +=
+          '<p class="note" role="note">One effect per study: the between- and within-study variances cannot be separated, so the within-study variance is fixed to 0 and the total is reported as between-study (as <code>metafor::rma.mv</code> with <code>sigma2 = c(NA, 0)</code>).</p>';
         document.getElementById('summary').innerHTML +=
           '<table style="margin-top:.6rem"><caption style="text-align:left;font-weight:600;font-size:.85rem;padding:.2rem 0">REML (exact &mdash; matches <code>metafor::rma.mv</code>)</caption><tbody>' +
           '<tr><td><strong>Pooled estimate</strong></td><td><strong>' + fmt(reml.mu) + '</strong></td><td>SE = ' + fmt(reml.se) + '</td></tr>' +
