@@ -142,3 +142,18 @@ test('comparison CSV: diff (verdict scale) and abs_diff; not-computed rows say s
   ok(csv[2].endsWith(',NOT COMPUTED (app and R)'), csv[2]);
   console.log('ALMVERIFYR checks ' + checks);
 });
+
+// Codex verdict on #177 (c7fdc036): the panel said it "compares every reported quantity", but study-level
+// proportions, intervals and weights are not compared (0/40, 9/60, 75/75, 2/30, logit + PM: 16/16 PASS while
+// R's forest draws study 1 as 0.0122 [0.00076, 0.167] and the page shows 0 [0, 0.0881]). The panel's own
+// description must say what is and is not compared.
+test('the panel description does not claim more than the comparison table covers', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../../../../shared/alm-verify-r.js', import.meta.url), 'utf8');
+  ok(typeof V.INTRO === 'string' && V.INTRO.length > 0, 'INTRO is exported');
+  ok(!/every reported quantity/i.test(src), 'no "every reported quantity" claim in the panel');
+  ok(/quantities listed in the table below/.test(V.INTRO));
+  ok(/study-level values, is not compared/.test(V.INTRO));
+  ok(/plots are shown side by side but are not compared/.test(V.INTRO));
+  ok(/class: 'alm-f-note' \}, INTRO, panel\)/.test(src), 'render() shows INTRO');
+});
