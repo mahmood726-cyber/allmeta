@@ -496,7 +496,11 @@
 
     // ---- load CSV rows into textarea ----
     window.__almLoad = function (rows) {
-      var lines = rows.map(function (r) {
+      // A wholly empty CSV record (a blank separator line) is skipped, as main and the textarea do;
+      // a partly filled one still reaches parse() and its line error.
+      var lines = rows.filter(function (r) {
+        return [r.study, r.effect ?? r.te, r.SE ?? r.se, r.label].some(function (v) { return String(v ?? '').trim() !== ''; });
+      }).map(function (r) {
         // Quote text fields that contain a comma or quote; line breaks become spaces.
         var text = function (v) {
           var t = String(v ?? '').replace(/\r\n|\r|\n/g, ' ');
