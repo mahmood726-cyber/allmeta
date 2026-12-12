@@ -289,3 +289,20 @@ test('CSV and RIS export stay fast after bulk removal of 2,000 exact-DOI pairs',
   t0=Date.now();a.ui.exportRIS();ms=Date.now()-t0;
   assert.ok(ms<3000,`RIS export took ${ms} ms`);
 });
+
+// Review of #237 (42a1d9fc): after "Remove all exact matches" on 20,000 records in 10,000 exact-DOI pairs,
+// one Include took ~13 s (main: ~0.2 s), because every pair re-scanned the whole decision history in the
+// counts, the duplicate panel and the flow. Screening must stay responsive after duplicate review.
+test('screening one record stays fast after bulk removal of 10,000 exact-DOI pairs',()=>{
+  const a=app(),records=[];
+  for(let i=0;i<10000;i++)for(const s of ['a','b'])records.push(record(`rev_${i}_${s}`,{title:`__control_rev ${i} ${s} ${i*7919%100003}`,doi:`10.5555/rev${i}`}));
+  set(a,records);
+  assert.equal(a.api.removeAllExactMatches(),true);
+  assert.equal(a.api.flow().duplicates,10000);
+  assert.equal(a.api.counts().possibleDuplicates,0);
+  for(let k=0;k<2;k++){
+    const t0=Date.now();a.ui.decide('include');const ms=Date.now()-t0;
+    assert.ok(ms<3000,`Include ${k+1} took ${ms} ms`);
+  }
+  assert.equal(a.api.flow().screened,2);
+});
