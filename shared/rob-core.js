@@ -224,18 +224,22 @@
   var NEG_VERB_RE = /\b(?:was|were|is|are|had|has|have|be|been|did|does|do)\s*(?:,[^,.;:!?\n]{0,40},\s*)?(?:not|never)\b|\b(?:was|were|is|are|had|has|have|did|does|do)n't\b/i;
   // After the cue, a causal "as they/it ..." clause and a ", which ..." clause also end the
   // cue's clause: "assessors were blinded as they were not involved" stays blinded.
-  var AFTER_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who|which)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
-  var AFTER_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who|which)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
+  var AFTER_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|whose|so\s+that|who|which|that)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
+  var AFTER_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|whose|so\s+that|who|which|that)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
   // A who/which clause has its own first verb; a negated verb after that one belongs to the
   // cue: "envelopes prepared by staff who were independent of the trial were not used".
   var REL_FIRST_VERB_RE = /\b(?:was|were|is|are|had|has|have|be|been|did|does|do)(?:n't)?\b(?:\s+(?:not|never)\b)?/i;
+
+  // "a statistician not involved in the trial", "patients not responding to metformin": the "not"
+  // describes that person, not the cue before it.
+  var NOT_OF_PERSON_RE = /\b(?:statistician|pharmacist|pharmacy|researcher|investigator|nurse|person|staff|member|personnel|coordinator|clinician|physician|individual|someone|party|those|patient|participant|subject|people)s?\s+not\s+(?:\w+\s+)?(?:involved|participating|responding|responsive|taking\s+part|engaged|connected|associated|affiliated)\b/ig;
 
   function clauseNegated(text, idx, len) {
     var from = Math.max(0, idx - 400), before = text.slice(from, idx), m, cut = 0;
     CLAUSE_BREAK_RE.lastIndex = 0;
     while ((m = CLAUSE_BREAK_RE.exec(before))) cut = m.index + m[0].length;
     if (NEG_BEFORE_RE.test(before.slice(cut))) return true;
-    var after = text.slice(idx + len, idx + len + 400);
+    var after = text.slice(idx + len, idx + len + 400).replace(NOT_OF_PERSON_RE, " ");
     AFTER_BREAK_RE.lastIndex = 0;
     m = AFTER_BREAK_RE.exec(after);
     if (NEG_AFTER_RE.test(m ? after.slice(0, m.index) : after)) return true;
@@ -248,7 +252,7 @@
     AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
     m = AFTER_BREAK_NO_COMMA_RE.exec(rest);
     if (NEG_VERB_RE.test(m ? rest.slice(0, m.index) : rest)) return true;
-    if (m && /^(?:who|which)$/i.test(m[0])) {
+    if (m && /^(?:who|which|that)$/i.test(m[0])) {
       var rel = rest.slice(m.index + m[0].length), v = REL_FIRST_VERB_RE.exec(rel);
       // The clause's own first verb is skipped only when it directly follows who/which
       // (an adverb may come between). After an ordinary verb ("who worked independently
