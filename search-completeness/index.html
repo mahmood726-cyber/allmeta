@@ -143,6 +143,19 @@
           }
           else { if (!firstLine) notes.push("Line " + (i + 1) + " (“" + ln + "”) has no trial id and was skipped."); return; }
         }
+        else {
+          // The first field holds more than its first word ("NCT00000001 / EudraCT 2019-001234-56", "COVID-19 trial A").
+          // It is the trial id as a whole, as on main, and its own digits are not PMIDs. Only a single word followed
+          // by 5-9 digit numbers ("NCT00000001 11111111 22222222") is an id with its PMIDs; on a line with spaces
+          // only, the PMIDs are the numbers at its end. A kept id with a space in it is named in notes.
+          var ff = /^([^,;\t]+)[,;\t]*(.*)$/.exec(ln), field = ff[1].trim();
+          if (field !== id) {
+            var ft = /^(.*?)((?: +\d{5,9})+)$/.exec(field);
+            if (ft && (!ff[2] || !/\s/.test(ft[1].trim()))) { id = ft[1].trim(); rest = ft[2] + " " + ff[2]; }
+            else { id = field; rest = ff[2]; }
+            if (/\s/.test(id)) notes.push("Line " + (i + 1) + ": “" + id + "” is not a single registry id; the whole field is counted as one trial. Check the row.");
+          }
+        }
         var nct = normId(id);
         var pmids = rest.match(/\d{5,9}/g) || [];
         if (!linkage[nct]) { cohort.push(nct); linkage[nct] = []; }
