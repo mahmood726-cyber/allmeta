@@ -14,7 +14,7 @@ const start = html.indexOf('    const STOPWORDS');
 const end = html.indexOf('    // --- render ---');
 assert.ok(start > 0 && end > start, 'script markers');
 const ctx = vm.createContext({});
-vm.runInContext(html.slice(start, end) + '\nthis.dedup = dedup; this.parseInput = parseInput;', ctx);
+vm.runInContext(html.slice(start, end) + '\nthis.dedup = dedup; this.parseInput = parseInput; this.titleNumbers = titleNumbers;', ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 const R = (id, title, authors, year, doi) => ({ id, title, authors, year, journal: '', doi: doi || '' });
 
@@ -144,4 +144,18 @@ test('a dose written ".5 mg" is 0.5 mg', () => {
   const t = d => `Effects of melatonin ${d} mg on sleep quality in adults with insomnia`;
   assert.deepEqual(plain(ctx.dedup([R('1', t('.5'), 'Smith J', '2020'), R('2', t('5'), 'Smith J', '2020')], 0.85, 1, 'yes')), [[0], [1]]);
   assert.deepEqual(plain(ctx.dedup([R('1', t('.5'), 'Smith J', '2020'), R('2', t('0.5'), 'Smith J', '2020')], 0.85, 1, 'yes')), [[0, 1]]);
+});
+
+test('"1 000 IU" is 1000 IU (space or thin-space thousands), but "D3 800" stays two numbers', () => {
+  const t = d => `Vitamin D ${d} IU daily in older adults with low bone density: a randomized trial`;
+  for (const sp of ['1 000', '1\u2009000', '1\u00a0000'])
+    assert.deepEqual(plain(ctx.dedup([R('1', t(sp), 'Smith J', '2020'), R('2', t('1000'), 'Smith J', '2020')], 0.85, 1, 'yes')), [[0, 1]]);
+  assert.equal(ctx.titleNumbers('Vitamin D3 800 IU'), '3,800');
+});
+
+test('a DOI link with a query string or fragment is the same DOI', () => {
+  const t = 'Effects of melatonin on sleep quality in adults with insomnia';
+  for (const d of ['https://doi.org/10.1000/a?utm_source=pubmed', 'https://doi.org/10.1000/a#abstract'])
+    assert.deepEqual(plain(ctx.dedup([R('1', t, 'Smith J', '2020', '10.1000/a'), R('2', t, 'Smith J', '2020', d)], 0.85, 1, 'yes')), [[0, 1]]);
+  assert.deepEqual(plain(ctx.dedup([R('1', t, 'Smith J', '2020', '10.1000/a'), R('2', t, 'Smith J', '2020', 'https://doi.org/10.1000/b?x=1')], 0.85, 1, 'yes')), [[0], [1]]);
 });
