@@ -176,8 +176,19 @@ test('round 2/7: a stray trailing comma keeps main\'s reading (year) and is flag
   const r = parse('A,0.1,0.1,1\nB,0.2,0.2,2,\nC,0.3,0.15,1');
   assert.match(r.warnings.join(' | '), /Line 2:[^|]*trailing comma/);
   assert.deepEqual(compact(r.studies).map(x => [x[3], x[4]]), [[null,'1'],[2,null],[null,'1']]);
+  // Text in the year column before an empty 5th field: main reads no year and no group. Round 2 moved the
+  // text into the group; that is undone below (Codex review of #768 @236000f1).
   const t = parse('A,0.1,0.1,G1,\nB,0.2,0.2,2001,G2\nC,0.3,0.15,2002,G1');
-  assert.deepEqual(compact(t.studies)[0], ['A',0.1,0.1,null,'G1']);
+  assert.deepEqual(compact(t.studies)[0], ['A',0.1,0.1,null,null]);
+  assert.match(t.warnings.join(' | '), /Line 1:[^|]*"G1" is not a number/);
+});
+test('Codex 236000f1: text in the year column with an empty group field is not made a subgroup (main reading, warned)', () => {
+  const r = parse('# label,logOR,SE,year,group\nA,-0.2,0.1,Unknown,\nB,-0.4,0.2,2001,\nC,0.3,0.1,2002,Asia');
+  assert.deepEqual(compact(r.studies), [['A',-0.2,0.1,null,null],['B',-0.4,0.2,2001,null],['C',0.3,0.1,2002,'Asia']]);
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0], /^Line 2: 4th field "Unknown" is not a number/);
+  // A missing-value token in the year column stays silent, as before.
+  assert.deepEqual(parse('A,-0.2,0.1,NA,\nB,-0.4,0.2,2001,\nC,0.3,0.1,2002,Asia').warnings, []);
 });
 test('round 2: a header after three or more comment lines is still the header', () => {
   const r = parse('# one\n# two\n# three\nlabel, est, se, year\nA,1500,20,0.5\nB,1600,30,0.25');
