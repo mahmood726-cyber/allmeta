@@ -29,3 +29,32 @@ test('the rob page renders each domain warning', () => {
   assert.match(h, /st\.suggestion\.warnings/);
   assert.match(h, /class='support cue-warn'/);
 });
+
+// The cue's own clause can be interrupted by commas ("envelopes, numbered
+// sequentially, were not used"); the negation still belongs to the cue.
+test('a negation after commas in the same sentence still stops the cue awarding Low, with a warning', () => {
+  for (const t of [
+    'Opaque sealed envelopes, numbered sequentially, were not used.',
+    'Sequentially numbered, opaque, sealed envelopes were not used.',
+    'Concealment of allocation, however, was not done.',
+    'Allocation concealment, which is recommended, was not used.',
+    'Central randomisation, as planned, was not used.',
+  ]) {
+    const s = RC.scoreDomain(t, RC.DOMAINS.allocation);
+    assert.notEqual(s.judgment, 'low', t);
+    assert.ok(s.warnings.length > 0, 'warning expected: ' + t);
+    assert.notEqual(RC.suggestRoB2(t).verdicts.D1, 'low', t);
+  }
+});
+
+test('commas alone do not negate a cue', () => {
+  for (const t of [
+    'Sequentially numbered, opaque, sealed envelopes were used.',
+    'A double-blind, placebo-controlled trial in patients not responding to metformin.',
+    'Allocation was concealed, and envelopes were opaque.',
+  ]) {
+    const s = RC.scoreDomain(t, /double-blind/.test(t) ? RC.DOMAINS.performance : RC.DOMAINS.allocation);
+    assert.equal(s.judgment, 'low', t);
+    assert.deepEqual(s.warnings, [], t);
+  }
+});
