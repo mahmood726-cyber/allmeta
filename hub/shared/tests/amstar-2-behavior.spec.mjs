@@ -92,5 +92,13 @@ test.describe('amstar-2', () => {
       expect(await page.evaluate(() =>
         document.getElementById('py-note').closest('section') ===
         document.getElementById('rating').closest('section'))).toBe(true);
+      // One Partial Yes is enough when there is one other non-critical weakness:
+      // item 4 = PY and item 10 = N gives Moderate here, High if PY counted as met.
+      const Y16 = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String(i + 1), 'Y']));
+      const rate = s => page.evaluate(x => window.__almAmstar(x).rating, s);
+      expect(await rate({ ...Y16, '4': 'PY', '10': 'N' })).toBe('Moderate');
+      expect(await rate({ ...Y16, '10': 'N' })).toBe('High');
+      await expect(note).not.toContainText(/two or more Partial Yes/);
+      await expect(note).toContainText(/a single Partial Yes/);
     });
 });
