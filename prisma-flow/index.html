@@ -537,11 +537,22 @@
       return parts.join("");
     }
 
-    let searchLogWarnings = [];
+    let searchLogWarnings = [], searchLogNotes = [];
+    // An unreadable search-log line leaves Databases/Registers empty; no diagram, export or autosave may then
+    // show or keep 0 records for them.
+    function searchLogBlocked() {
+      if (!searchLogWarnings.length) return false;
+      if (typeof alert === "function") alert("Correct the search log first: " + searchLogWarnings.join(" "));
+      return true;
+    }
     function render() {
       const state = readState();
-      const warnings = searchLogWarnings.concat(validate(state));
+      const warnings = searchLogWarnings.concat(searchLogNotes, validate(state));
       renderWarnings(warnings);
+      if (searchLogWarnings.length) {
+        svgHost.innerHTML = '<p class="hint" role="alert">No diagram until the search log line(s) named above are corrected.</p>';
+        return;
+      }
       const svg = buildSvg(state);
       svgHost.innerHTML = svg;
       try {
@@ -579,6 +590,7 @@
     }
 
     function onDownloadSvg() {
+      if (searchLogBlocked()) return;
       const state = readState();
       const svg = buildSvg(state);
       const blob = new Blob([svg], {type: "image/svg+xml;charset=utf-8"});
@@ -586,6 +598,7 @@
     }
 
     function onDownloadPng() {
+      if (searchLogBlocked()) return;
       const state = readState();
       const svg = buildSvg(state);
       const scale = 2;
@@ -614,6 +627,7 @@
     }
 
     function onDownloadJson() {
+      if (searchLogBlocked()) return;
       const state = readState();
       const out = Object.assign({_schema: "prisma-flow-v1", _savedAt: new Date().toISOString()}, state);
       const blob = new Blob([JSON.stringify(out, null, 2)], {type: "application/json"});
@@ -643,7 +657,7 @@
         if (!el) continue;
         el.value = el.type === "number" ? "0" : "";
       }
-      var sl = document.getElementById('f-search-log'); if (sl) sl.value = ''; searchLogWarnings = [];
+      var sl = document.getElementById('f-search-log'); if (sl) sl.value = ''; searchLogWarnings = []; searchLogNotes = [];
       render();
     }
 
@@ -652,7 +666,7 @@
     // type "register" / "registry" routes to f-reg; everything else to f-db.
     function recomputeFromSearchLog() {
       const ta = document.getElementById("f-search-log");
-      searchLogWarnings = [];
+      searchLogWarnings = []; searchLogNotes = [];
       if (!ta || !ta.value.trim()) return;
       let dbSum = 0, regSum = 0;
       const lines = ta.value.split(/\r?\n/);
@@ -664,11 +678,18 @@
         const parts = line.split(/\s*,\s*/);
         let type = "database";
         if (parts.length > 2 && !/^\d+$/.test(parts[parts.length - 1])) type = parts.pop().toLowerCase();
-        const count = parts.length > 1 ? parts.pop() : "";
-        const why = !/^\d+$/.test(count) ? "the count must be a whole number with no thousands separator (1245, not 1,245)"
-          : (parts.length > 1 && /^\d{1,3}$/.test(parts[parts.length - 1]) && /^\d{3}$/.test(count)) ? "the count must have no thousands separator (1245, not 1,245)"
+        // Trailing whole-number fields: one is the count; several are a thousands-separated count ("1,245",
+        // "12,345,678") when every group after the first has 3 digits, and otherwise unreadable ("1245,0", "12,5").
+        const nums = [];
+        while (parts.length > 1 && /^\d+$/.test(parts[parts.length - 1])) nums.unshift(parts.pop());
+        let count = nums.length === 1 ? nums[0] : "";
+        const grouped = nums.length > 1 && /^\d{1,3}$/.test(nums[0]) && nums.slice(1).every(function (g) { return /^\d{3}$/.test(g); });
+        if (grouped) count = nums.join("");
+        const why = nums.length > 1 && !grouped ? "the count is not a whole number (a decimal comma?); write it as a whole number such as 1245"
+          : !/^\d+$/.test(count) ? "the count must be a whole number (1245)"
           : !/^(databases?|registers?|registry|registries|ictrp|ctgov)$/.test(type) ? "the type must be database or register" : "";
         if (why) { searchLogWarnings.push("Search log line " + (i + 1) + ' ("' + line + '"): ' + why + ". Databases and Registers are left empty until it is corrected."); return; }
+        if (grouped) searchLogNotes.push("Search log line " + (i + 1) + ' ("' + line + '"): read ' + nums.join(",") + " as " + count + " (thousands separator); check this is right.");
         if (/^(databases?)$/.test(type)) dbSum += +count; else regSum += +count;
       });
       const dbEl = document.getElementById("f-db");
