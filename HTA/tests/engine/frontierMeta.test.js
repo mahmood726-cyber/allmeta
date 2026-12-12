@@ -180,24 +180,15 @@ describe('IPDMetaAnalysis', () => {
         expect(Object.keys(X[0])).toHaveLength(3);
     });
 
-    test('_fitLinearMixedModel returns fixedEffects and sigma2_u0', () => {
+    test('_fitStudyInterceptModel: effect within studies, as R lm(outcome ~ treatment + factor(study))', () => {
         const data = createSmallIPDData();
         const X = ipd._buildDesignMatrix(data, 'treatment', []);
-        const y = data.map(d => d.outcome);
-        const Z = ipd._buildRandomEffectsMatrix(data, 'study', 'treatment', false);
-        const studies = ['S1', 'S2'];
+        const result = ipd._fitStudyInterceptModel(data.map(d => d.outcome), X, data.map(d => d.study), false);
 
-        const result = ipd._fitLinearMixedModel(y, X, Z, studies);
-
-        expect(result.fixedEffects).toBeDefined();
-        expect(result.fixedEffects.treatment).toBeDefined();
-        expect(typeof result.fixedEffects.treatment.estimate).toBe('number');
-        expect(typeof result.fixedEffects.treatment.se).toBe('number');
+        // Each study: one treated patient 2.5 above the mean of its two controls.
+        expect(result.fixedEffects.treatment.estimate).toBeCloseTo(2.5, 10);
         expect(result.fixedEffects.treatment.se).toBeGreaterThan(0);
-        expect(typeof result.sigma2_u0).toBe('number');
-        expect(result.sigma2_u0).toBeGreaterThanOrEqual(0);
-        expect(typeof result.sigma2_e).toBe('number');
-        expect(result.sigma2_e).toBeGreaterThan(0);
+        expect(result.df).toBe(3);
     });
 });
 
