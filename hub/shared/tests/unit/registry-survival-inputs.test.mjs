@@ -214,3 +214,33 @@ test("competing risks: a number_at_risk table that a method can meet is used, wi
   assert.equal(q.audit.checks.C6_nar.pass, true);
   Array.from(q.arms).forEach((a) => assert.equal(a.ipd.filter((x) => x.time >= 9).length, 50, a.arm_id + " at risk at 9"));
 });
+
+// Codex review of #911 @5f3ac43a: survival::survfit of, experimental, 10 events + 30 censored at 3, 25 events at 6,
+// 5 events at 9, 30 censored at 12; comparator, 5 events + 20 censored at 3, 30 events + 5 censored at 7, 40 censored
+// at 12 (R 4.6.0, re-run for this test). Neither method meets the table. The table-driven fit is 16 off at month 9
+// against 17 for the curve-only fit, so it was kept, but it leaves the posted curve: S(9) 0.387 where 0.45 is posted.
+// coxph(ties = "breslow"): cohort HR 1.689525, main's curve-only fit 1.667266, the table-driven fit 2.259108.
+// A table-driven fit that misses the table and also moves off a posted KM point is not used.
+test("a table-driven fit that misses the table and leaves the posted curve is not used, with a note", () => {
+  const arm = (id, role, ts, S, n) => ({ arm_id: id, label: id, role, N: 100, follow_up_max: 12,
+    km_points: ts.map((t, i) => ({ t, S: S[i] })), number_at_risk: ts.map((t, i) => ({ t, n: n[i] })) });
+  const trial = (cr) => { const t = { nct_id: "R-CENS3", time_unit: "months", arms: [
+    arm("e", "experimental", [0, 3, 6, 9], [1, .9, .525, .45], [100, 100, 60, 35]),
+    arm("c", "comparator", [0, 3, 7, 9], [1, .95, .57, .57], [100, 100, 75, 40])] };
+    if (cr) t.arms.forEach((a) => { a.competing_events = 5; }); return t; };
+  const ipd = (r) => JSON.stringify(Array.from(r.arms, (x) => x.ipd));
+  for (const cr of [false, true]) {
+    const curveOnly = trial(cr); curveOnly.arms.forEach((a) => { delete a.number_at_risk; });
+    const p = page(), r = p.run(trial(cr));
+    assert.equal(ipd(r), ipd(page().run(curveOnly)), "competing risks: " + cr);
+    // the reconstructed curve stays on the posted S(9) = 0.45 in the experimental arm (events 55, as on main)
+    const km = p.ctx.RIPD._.kmFromIPD(r.arms[0].ipd);
+    assert.ok(Math.abs(p.ctx.RIPD._.evalKM(km, 9) - 0.45) < 0.01);
+    assert.match(p.text("verdict-box"), /number at risk could not be matched/i);
+    assert.match(p.text("verdict-box"), /posted survival/i);
+  }
+  // the R-SIM table-driven fit stays within 0.01 of every posted KM point, and is still used
+  const q = page(), s = q.run(TRIAL());
+  assert.doesNotMatch(q.text("verdict-box"), /could not be matched/i);
+  events(s).forEach((e, i) => assert.ok(Math.abs(e - TRUE_EVENTS[i]) <= 0.06 * TRUE_EVENTS[i]));
+});
