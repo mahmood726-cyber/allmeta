@@ -283,8 +283,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         const words = segs[0].split(/\s+/);
         const initials = /^(?:\p{L}\.?){1,3}$/u;   // any letter case: "ingram o, pell v" (Codex review @d3c7b7c7)
         const next = (segs[1] || "").split(/\s+/).filter(Boolean);
-        const nextIsAuthor = next.length >= 2 && initials.test(next[next.length - 1]) &&
-          next.slice(0, -1).every(w => /\p{L}{2,}/u.test(w));
+        // The next author's initials may be spaced ("Pell V. A.", "Pell V A"): drop its last initials group, then any
+        // one-letter initials before it, and require a name word to remain (Codex review of #752 @e0c1bf8a).
+        let nk = next.length;
+        if (nk && initials.test(next[nk - 1])) { nk--; while (nk > 0 && /^\p{L}\.?$/u.test(next[nk - 1])) nk--; }
+        const nextIsAuthor = nk < next.length && nk >= 1 && next.slice(0, nk).every(w => /\p{L}{2,}/u.test(w));
         // No letter-case condition: only a one-letter or dotted group is ever dropped (below), so "VAN DER LEE, Jan A"
         // keeps "LEE", and "INGRAM O, Pell V" and "Ingram O, Pell V" agree (Codex review of #752 @8b72aa5f).
         // Never cut a surname down to particles alone: in "VAN DER LEE, JAN A" the 3-capital "LEE" is the surname,
