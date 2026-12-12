@@ -35,3 +35,11 @@ test('control: the same trial from two sources is still merged', () => {
   assert.equal(kept([rec('EuropePMC', t, { doi: '10.1056/nejmoa1911303' }), rec('OpenAlex', t, { doi: '10.1056/nejmoa1911303' })]).length, 1);
   assert.equal(kept([rec('EuropePMC', 'Effect of X in type 2 diabetes (TRIAL-2)'), rec('Crossref', 'Effect of X in type 2 diabetes: (TRIAL-2)', { doi: '10.1/x' })]).length, 1);
 });
+
+test('different decimal doses in the title are different trials', () => {
+  const a = 'Melatonin 0.5 mg for sleep disorders in children: a randomized controlled trial';
+  const b = 'Melatonin 5.0 mg for sleep disorders in children: a randomized controlled trial';
+  assert.equal(kept([rec('CT.gov', a, { nct: 'NCT00000001' }), rec('CT.gov', b, { nct: 'NCT00000002' })]).length, 2);
+  // control: "5.0 mg" and "5 mg" are the same number, so the same trial still merges
+  assert.equal(kept([rec('EuropePMC', 'Melatonin 5.0 mg for sleep disorders in children'), rec('CT.gov', 'Melatonin 5 mg for sleep disorders in children')]).length, 1);
+});
