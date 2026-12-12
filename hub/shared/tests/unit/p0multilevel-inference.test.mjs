@@ -142,3 +142,23 @@ for (const [input, mu, se, within] of [
     assert.match(a.node('summary').innerHTML, /one study.*fixed to 0/i);
   });
 }
+
+// Codex review (final round): with one effect per study only the SUM of the two
+// variance components is identifiable. main exports within = 0 and puts the whole
+// variance between studies; keep that convention instead of an arbitrary optimiser split.
+// References: R 4.6.0, metafor 5.2.1, rma.mv(y, v, random = ~1 | s/es, sigma2 = c(NA, 0)).
+for (const [input, mu, se, between] of [
+  ['A,0.1,0.1\nB,0.5,0.1\nC,0.9,0.1', 0.5, 0.2309401619, 0.1500000751],
+  ['A,0.1,0.1\nB,0.5,0.12\nC,-0.3,0.15', 0.1067460608, 0.2266899881, 0.1387034731],
+]) {
+  test('one effect per study: within-study variance fixed to 0 as on main: ' + JSON.stringify(input), () => {
+    const a = app(input), r = a.result;
+    assert.equal(r.method, 'REML');
+    assert.equal(r.tau2_within, 0);
+    assert.equal(r.I2_within, 0);
+    assert.ok(Math.abs(r.tau2_study - between) < 1e-5, r.tau2_study + ' vs ' + between);
+    assert.ok(Math.abs(r.mu - mu) < 1e-5, r.mu + ' vs ' + mu);
+    assert.ok(Math.abs(r.seMu - se) < 1e-5, r.seMu + ' vs ' + se);
+    assert.match(a.node('summary').innerHTML, /one effect.*within-study variance.*fixed to 0/i);
+  });
+}
