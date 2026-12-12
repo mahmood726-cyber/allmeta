@@ -84,3 +84,36 @@ test('a cited-by request that fails is reported in the final message', async () 
   assert.match(r.status, /^Done/);
   assert.match(r.status, /cited-by list\(s\) could not be fetched for 1 seed\(s\)/);
 });
+
+// Cancelling during the 2nd reference batch must keep the 40 references the 1st batch returned
+// (as on main) and end on the "Cancelled" message.
+test('cancelling mid-chase keeps the references already retrieved', async () => {
+  const page = await browser.newPage();
+  const refs = Array.from({ length: 41 }, (_, i) => 'https://openalex.org/W' + (2 + i));
+  let batch = 0;
+  await page.route('https://api.openalex.org/**', route => {
+    const u = new URL(route.request().url());
+    const json = body => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    if (u.pathname === '/works/W1') return json(work('W1', { referenced_works: refs }));
+    const f = u.searchParams.get('filter') || '';
+    if (f.startsWith('openalex_id:')) {
+      batch++;
+      if (batch === 1) return json({ results: f.slice('openalex_id:'.length).split('|').map(id => work(id)) });
+      setTimeout(() => route.abort().catch(() => {}), 8000);   // hangs until the user cancels
+      return;
+    }
+    return route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '' });
+  });
+  await page.goto(base + '/citation-chaser/');
+  await page.fill('#seeds', 'W1');
+  await page.selectOption('#direction', 'refs');
+  await page.click('#btn-run');
+  await new Promise(r => { const t = setInterval(() => { if (batch >= 2) { clearInterval(t); r(); } }, 20); });
+  await page.click('#btn-cancel');
+  await page.waitForFunction(() => document.getElementById('btn-run').disabled === false, null, { timeout: 10000 });
+  const status = await page.textContent('#status');
+  const n = Number(await page.textContent('#m-n'));
+  await page.close();
+  assert.equal(n, 41, 'seed + 40 retrieved references: ' + status);
+  assert.match(status, /^Cancelled\. 41 unique works/);
+});
