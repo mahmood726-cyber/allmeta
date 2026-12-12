@@ -184,14 +184,17 @@
       return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
     }
     function checkRows(text, rows) {
-      var errs = [], n = 0, startIdx = 0, lines = text.split(/\r?\n/);
+      var errs = [], startIdx = 0, lines = text.split(/\r?\n/);
       if (lines[0] && /yi.*vi.*rob/i.test(lines[0])) startIdx = 1;
       for (var i = startIdx; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
-        var parts = line.split(/\s*,\s*/), r = null;
-        if (parts.length >= 4 && rows[n] && rows[n].published_date === parts[2]) r = rows[n++];
-        if (!r) continue;
+        var parts = line.split(/\s*,\s*/);
+        // Check exactly the lines parse() keeps, each on its own line number (a dropped row, e.g. yi "NA",
+        // must not shift the check onto the wrong line).
+        var yi = parseFloat(parts[0]), vi = parseFloat(parts[1]);
+        if (parts.length < 4 || !isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
+        var r = { published_date: parts[2] };
         var bad = [];
         if (r.published_date && !isoDate(r.published_date)) bad.push("published date \"" + r.published_date + "\" is not YYYY-MM-DD");
         (parts[3] || "").split(/\s*;\s*/).forEach(function (h) {

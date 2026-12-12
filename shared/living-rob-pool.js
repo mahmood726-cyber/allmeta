@@ -54,15 +54,24 @@
   function robKey(rob) {
     return rob.toLowerCase().trim().replace(/[\s_]+/g, "-").replace(/-risk(-of-bias)?$/, "");
   }
+  // The rating as written (lower case, as main looked it up), else its normalised form, else a map key
+  // that normalises to the same rating: a custom map keyed "some concerns" keeps working.
+  function lookupRob(rob, m) {
+    if (typeof rob !== "string") return undefined;
+    var v = m[rob.toLowerCase().trim()];
+    if (isFinite(v)) return v;
+    var k = robKey(rob);
+    if (isFinite(m[k])) return m[k];
+    for (var key in m) if (Object.prototype.hasOwnProperty.call(m, key) && robKey(key) === k && isFinite(m[key])) return m[key];
+    return undefined;
+  }
   function biasFromRob(rob, customMap) {
-    var m = customMap || DEFAULT_BIAS_MAP;
-    if (typeof rob !== "string") return 0;
-    var v = m[robKey(rob)];
+    var v = lookupRob(rob, customMap || DEFAULT_BIAS_MAP);
     return isFinite(v) ? v : 0;
   }
   // True when the rating is in the map; an unknown rating would otherwise count as low risk.
   function isKnownRob(rob, customMap) {
-    return typeof rob === "string" && isFinite((customMap || DEFAULT_BIAS_MAP)[robKey(rob)]);
+    return isFinite(lookupRob(rob, customMap || DEFAULT_BIAS_MAP));
   }
 
   // ---- Resolve the RoB rating effective at `asOf` for a study -----------
