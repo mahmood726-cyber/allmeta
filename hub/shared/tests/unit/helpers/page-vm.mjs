@@ -44,7 +44,7 @@ export function loadPage(page, { shared = [], pick = () => true, storage = {} } 
   const c = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
-    requestAnimationFrame: () => 0, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
+    requestAnimationFrame: () => 0, scrollTo() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return true; },
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     navigator: { userAgent: 'node' }, location: { href: 'http://localhost/', search: '', hash: '', pathname: '/' },
