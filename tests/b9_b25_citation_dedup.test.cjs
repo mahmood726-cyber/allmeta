@@ -240,3 +240,26 @@ test("(e) all-caps compound surname ending in a 3-letter word keeps it; case var
     { id: "R2", title: "Treatment outcomes", authors: "Garcia Gil, Jose M", year: "2020", doi: "" },
   ], 0.85, 1, "yes").length, 1);
 });
+
+// Codex review of #752 @567e820a: in all-caps text a 2-letter last word ("SÁ" in "SILVA SÁ, JOSE M") was dropped as
+// initials, so "SILVA SÁ" and "SILVA" merged and the cleaned CSV lost R2, and "SILVA SÁ" no longer matched
+// "Silva Sá". Main kept the whole text before the comma. Only a one-letter or dotted initials group is dropped now,
+// whatever the letter case, so a 2-3 letter group keeps main's reading in every case variant.
+test("(e) a 2-letter last surname word is kept in any letter case; only 1-letter or dotted initials are dropped", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("SILVA SÁ, JOSE M"), "silva sá");
+  assert.strictEqual(s("SILVA SÁ, JOSE M"), s("Silva Sá, Jose M"));
+  assert.strictEqual(s("INGRAM OP, PELL V"), s("Ingram OP, Pell V"));   // case variants agree (main: "ingram op")
+  assert.strictEqual(s("INGRAM O, PELL V"), "ingram");
+  assert.strictEqual(s("Ingram O.P., Pell V"), "ingram");
+  const dedup = vm.runInContext("dedup", p.ctx);
+  assert.strictEqual(dedup([
+    { id: "R1", title: "Treatment outcomes", authors: "SILVA SÁ, JOSE M", year: "2020", doi: "" },
+    { id: "R2", title: "Treatment outcomes", authors: "SILVA, ANA M", year: "2020", doi: "" },
+  ], 0.85, 1, "yes").length, 2);
+  assert.strictEqual(dedup([
+    { id: "R1", title: "Treatment outcomes", authors: "SILVA SÁ, JOSE M", year: "2020", doi: "" },
+    { id: "R2", title: "Treatment outcomes", authors: "Silva Sá, Jose M", year: "2020", doi: "" },
+  ], 0.85, 1, "yes").length, 1);
+});
