@@ -219,3 +219,80 @@ test('review CSV control: quoted decimal fields, exponents, zero and optional la
   assert.equal(h.elements.get('analysis-status').hidden, false);
   assert.match(h.elements.get('forest').innerHTML, /polygon/);
 });
+
+// Replay the existing browser regression with its assertions and annotations.
+// Only the page adapter is stubbed; Run uses the real app harness above.
+async function refusalWalkthrough({ staleSummary = false } = {}) {
+  const name = '4 refusal does not leave the previous result on screen';
+  const source = readFileSync(new URL('hub/shared/tests/multilevel-ma-usability.spec.mjs', root), 'utf8');
+  const cases = new Map();
+  let expectedFailure = false;
+  const register = (title, body) => cases.set(title, body);
+  register.describe = (_title, body) => body();
+  register.describe.configure = () => {};
+  register.fail = condition => { expectedFailure = Boolean(condition); };
+  const expect = locator => ({
+    async toContainText(text) { assert.ok(locator.text().includes(text), `expected summary to contain ${text}`); },
+    not: {
+      async toContainText(text) { assert.ok(!locator.text().includes(text), `stale summary still contains ${text}`); },
+    },
+  });
+  vm.runInNewContext(source.replace(/^import .*;\r?\n/gm, '')
+    .replaceAll('import.meta.url', JSON.stringify(new URL('hub/shared/tests/multilevel-ma-usability.spec.mjs', root).href)),
+  { test: register, expect, URL }, { filename: 'multilevel-ma-usability.spec.mjs' });
+  assert.ok(cases.has(name), 'the existing browser refusal regression must be registered');
+  let h;
+  const page = {
+    async goto(path) {
+      assert.equal(path, '/multilevel-ma/index.html');
+      h = app();
+    },
+    locator(selector) {
+      assert.ok(h, 'the app must be loaded first');
+      const element = h.elements.get(selector.slice(1));
+      assert.ok(element, `missing element ${selector}`);
+      return {
+        text: () => element.innerHTML.replace(/<[^>]*>/g, ''),
+        async fill(value) { assert.equal(selector, '#src'); element.value = value; },
+        async click() {
+          assert.equal(selector, '#btn-run');
+          const previous = h.elements.get('summary').innerHTML;
+          element.handlers.click();
+          // Plant the historical stale-output defect only in the control.
+          if (staleSummary) h.elements.get('summary').innerHTML = previous;
+        },
+      };
+    },
+  };
+  await cases.get(name)({ page });
+  return expectedFailure;
+}
+
+test('CI #259: refusal walkthrough is required to pass', async () => {
+  assert.equal(await refusalWalkthrough(), false,
+    'the passing refusal regression must not be marked as an expected failure');
+});
+
+test('CI #259 control: refusal walkthrough rejects a planted stale summary', async () => {
+  await assert.rejects(refusalWalkthrough({ staleSummary: true }), /stale summary still contains/);
+});
+
+// Codex review of #282/#284: a valid CSV label containing a comma (or a line break)
+// must keep its field boundaries through __almLoad; main analysed this file.
+// R 4.6.0, metafor 5.2.1: rma.mv(y, se^2, random = ~1 | study/es, method = "REML")
+// gives mu = 0.0675309518204, SE = 0.245976249649.
+test('review CSV: quoted labels with commas or line breaks are analysed and kept', () => {
+  const h = app();
+  h.importCsv('study,effect,SE,label\nA,0.35,0.12,"Depression, 6 months"\nA,0.28,0.11,"follow\nup"\n"B, trial",-0.18,0.09,primary');
+  assert.equal(h.elements.get('input-error').hidden, true, h.elements.get('input-error').textContent);
+  assert.equal(h.context._almLastMlma()?.k, 3);
+  const rows = h.context.__almMlmaParse(h.elements.get('src').value);
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.map(r => [r.study, r.te, r.se, r.label]))), [
+    ['A', 0.35, 0.12, 'Depression, 6 months'],
+    ['A', 0.28, 0.11, 'follow up'],
+    ['B, trial', -0.18, 0.09, 'primary'],
+  ]);
+  const reml = h.context.__almReml();
+  assert.ok(Math.abs(reml.mu - 0.0675309518204) < 1e-6, String(reml.mu));
+  assert.ok(Math.abs(reml.se - 0.245976249649) < 1e-5, String(reml.se));
+});
