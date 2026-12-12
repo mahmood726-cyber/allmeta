@@ -41,3 +41,21 @@ test('a tilde means about, not minus', () => {
   assert.equal(clusters(sub(t, '~20'), sub(t, '-20')), TWO);
   assert.equal(clusters(sub(t, '~20'), sub(t, '20')), ONE);
 });
+// Final-round review: readings that main merges must still merge; only numbers that differ
+// under every reading keep two records apart (shared with screen, #964).
+test('spaced mixed numbers and spaced fractions read as their value', () => {
+  const t = 'Effects of melatonin %s mg on sleep quality in adults with insomnia';
+  assert.equal(clusters(sub(t, '1 1/2'), sub(t, '1.5')), ONE);
+  assert.equal(clusters(sub(t, '1 ½'), sub(t, '1½')), ONE);
+  assert.equal(clusters(sub(t, '1/2'), sub(t, '1 / 2')), ONE);
+  assert.equal(clusters(sub(t, '1 1/2'), sub(t, '2.5')), TWO);
+});
+test('a slash between numbers may separate them, not divide', () => {
+  assert.equal(clusters('Efficacy and safety of interleukin 12/23 blockade in adults with psoriasis: a randomized controlled trial',
+    'Efficacy and safety of interleukin 12 and 23 blockade in adults with psoriasis: a randomized controlled trial'), ONE);
+});
+test('a minus after "≈" is a sign', () => {
+  const t = 'Effects of storage at %s degrees C on vaccine potency and stability in clinical practice';
+  assert.equal(clusters(sub(t, '≈−20'), sub(t, '≈ −20')), ONE);
+  assert.equal(clusters(sub(t, '≈−20'), sub(t, '≈20')), TWO);
+});
