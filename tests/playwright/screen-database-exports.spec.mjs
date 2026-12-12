@@ -72,3 +72,23 @@ test("control: a comma CSV whose first line has a tab inside a title is still re
   const out = await page.evaluate(() => window.__almScreenpro.parse("id,title,abstract,year\r\n1,Plain title,Some abstract,2019\r\n", "x.csv"));
   expect(out.map(r => [r.title, r.year])).toEqual([["Plain title", "2019"]]);
 });
+
+// Real exports carry more columns than the fixtures above: Scopus ends with "Source" (always
+// "Scopus") and "EID"; Web of Science has "ID" (Keywords Plus) before "UT" (the accession number).
+test("Scopus CSV with its Source and EID columns: journal is the Source title", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse(
+    '﻿"Authors","Title","Year","Source title","DOI","Abstract","PubMed ID","Document Type","Source","EID"\r\n' +
+    '"McMurray J.J.V.; Solomon S.D.","Dapagliflozin in heart failure","2019","New England Journal of Medicine","10.1056/NEJMoa1911303","Background","31535829","Article","Scopus","2-s2.0-85072628224"\r\n', "scopus.csv"));
+  expect([out[0].journal, out[0].pmid]).toEqual(["New England Journal of Medicine", "31535829"]);
+});
+
+test("Web of Science tab-delimited with Keywords Plus (ID): the record id is the UT", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse(
+    "PT\tAU\tTI\tSO\tDE\tID\tAB\tPY\tDI\tPM\tUT\r\n" +
+    "J\tMcMurray, JJV\tDapagliflozin in Patients with Heart Failure\tNEW ENGLAND JOURNAL OF MEDICINE\tSGLT2\tHEART-FAILURE; MORTALITY\tBackground.\t2019\t10.1056/NEJMoa1911303\t31535829\tWOS:000497046400002\r\n",
+    "savedrecs.txt"));
+  expect(out[0].id).toBe("WOS:000497046400002");
+  expect(out[0].journal).toBe("NEW ENGLAND JOURNAL OF MEDICINE");
+});
