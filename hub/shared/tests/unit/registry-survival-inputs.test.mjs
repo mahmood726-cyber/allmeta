@@ -145,3 +145,27 @@ test("a number_at_risk table that neither method can meet falls back to main's c
   const q = page(); q.run(TRIAL());
   assert.doesNotMatch(q.text("verdict-box"), /could not be matched/i);
 });
+
+// Codex review of #911 @2276f15d: survival::survfit of, experimental, 20 events + 20 censored at 3, 30 events at 6,
+// 30 censored at 12; comparator, 20 events + 40 censored at 3, 30 events at 7, 10 censored at 12. The table-driven
+// fit moved the last censorings to month 6/7 and left 0/0 at risk at month 9 (posted 30/10): coxph(ties = "breslow")
+// HR 2.119632981 against 0.965690212 for the cohort and 1.000000000 for main's curve-only fit (R, from the review).
+// Its total miss (40) is smaller than the curve-only fit's (80), so the page kept it. A table-driven fit that is
+// further from any posted count than main's reading is not used.
+test("a table-driven fit that is further from a posted count than main's curve-only fit is not used, with a note", () => {
+  const arm = (id, role, ts, S, n) => ({ arm_id: id, label: id, role, N: 100, follow_up_max: 12,
+    km_points: ts.map((t, i) => ({ t, S: S[i] })), number_at_risk: ts.map((t, i) => ({ t, n: n[i] })) });
+  const trial = () => ({ nct_id: "R-CENS2", time_unit: "months", arms: [
+    arm("e", "experimental", [0, 3, 6, 9], [1, .8, .4, .4], [100, 100, 60, 30]),
+    arm("c", "comparator", [0, 3, 7, 9], [1, .8, .2, .2], [100, 100, 40, 10])] });
+  const curveOnly = trial(); curveOnly.arms.forEach((a) => { delete a.number_at_risk; });
+  const ipd = (r) => JSON.stringify(Array.from(r.arms, (x) => x.ipd));
+  const p = page(), r = p.run(trial());
+  assert.equal(ipd(r), ipd(page().run(curveOnly)));
+  assert.match(p.text("verdict-box"), /number at risk could not be matched/i);
+  assert.match(p.text("verdict-box"), /left 0 at risk at 9 in arm e where 30 are posted/);
+  // the R-SIM table is closer than the curve-only fit at every posted time, and is still used
+  const q = page(), s = q.run(TRIAL());
+  assert.doesNotMatch(q.text("verdict-box"), /could not be matched/i);
+  events(s).forEach((e, i) => assert.ok(Math.abs(e - TRUE_EVENTS[i]) <= 0.06 * TRUE_EVENTS[i]));
+});
