@@ -1221,7 +1221,20 @@ StudyE, 4, 600, 10, 600</textarea>
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }};
+    // axisSnapshot/axisRestore let the corpus replay (validate/adapter.js) put back the user's forest-axis
+    // bounds and scale: run() resets them whenever the replay switches the measure (Codex review of a487cb8d).
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; },
+      axisSnapshot: function () {
+        var inputs = Array.prototype.slice.call(document.getElementById('alm-axis-mount').querySelectorAll('input'));
+        return { measure: _axisMeasure, inputs: inputs.map(function (i) { return [i, i.value, i.checked]; }) };
+      },
+      axisRestore: function (snap) {
+        _axisMeasure = snap.measure;
+        _syncingAxis = true; // the widget and _axisState follow the inputs; nothing is rerun here
+        try {
+          snap.inputs.forEach(function (x) { x[0].value = x[1]; x[0].checked = x[2]; x[0].dispatchEvent(new Event('change')); });
+        } finally { _syncingAxis = false; }
+      }};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
