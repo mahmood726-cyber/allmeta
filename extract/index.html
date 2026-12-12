@@ -253,11 +253,27 @@
     function extractSampleSizes(text) {
       var cand = [], m, re;
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
-      while ((m = re.exec(text)) !== null) { var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v); }
+      while ((m = re.exec(text)) !== null) {
+        // "screened for eligibility (n=6152)" / "Assessed for eligibility (n=812)": a screening count, not N.
+        if (/\b(?:screened|(?:assessed|approached)\s+for\s+(?:eligibility|inclusion))\b(?:(?!randomi|allocat|enrol|includ)[^;.])*$/i.test(text.slice(Math.max(0, m.index - 45), m.index))) continue;
+        // "Patients (n=600) were screened for eligibility": the screened count written before the verb.
+        if (/^[\d,]*\s*\)?\s*(?:were\s+|was\s+)?(?:screened\b(?!(?:\s*,\s*|\s+and\s+)(?:included|enrol|randomi|allocated))|(?:assessed|approached)\s+for\s+eligibility\b)/i.test(text.slice(re.lastIndex, re.lastIndex + 45))) continue;
+        var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v);
+      }
       re = /([\d,]{2,7})\s+(?:patients|participants|subjects|individuals|adults|men|women|people)\b/gi;
       while ((m = re.exec(text)) !== null) {
         var pre = text.slice(Math.max(0, m.index - 18), m.index);
         if (NEG.test(pre)) continue;                         // skip "not randomized 1807" style traps
+        // People screened or assessed are not the sample: "we screened 6152 patients, 4744 randomised".
+        // "Assessed" etc. count only with eligibility wording: "240 patients were assessed at 12 months" is the sample.
+        var post = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
+        var pre25 = text.slice(Math.max(0, m.index - 25), m.index);
+        var forElig = /^[^;.]*?\b(?:for\s+(?:eligibility|inclusion|enrol\w*|participation|the\s+(?:study|trial))|to\s+(?:participate|take\s+part|join))\b/i.test(post);
+        // "screened and included/enrolled/randomised" (or "screened, randomised and ...") names the sample, not a screening count.
+        var screenedPost = /^\s*(?:were\s+|was\s+)?screened\b(?!(?:\s*,\s*|\s+and\s+)(?:included|enrol|randomi|allocated))/i.test(post);
+        if (/\bscreened\s+(?:a\s+total\s+of\s+|all\s+|about\s+|approximately\s+|over\s+|some\s+)?$/i.test(pre25 + " ") || screenedPost ||
+            (forElig && (/\bassessed\s+(?:a\s+total\s+of\s+|all\s+)?$/i.test(pre25 + " ") ||
+              /^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post)))) continue;
         var v2 = num(m[1]); if (v2 && v2 >= 4 && v2 <= 5000000) cand.push(v2);
       }
       if (!cand.length) return { total: null, perArm: [] };
@@ -269,11 +285,35 @@
     }
 
     // ---- event counts (n/N) ----
-    function extractEvents(text) {
-      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g;
+    // Every n/N pair is read, as before. A pair that looks like a month/year date ("4/1950" can be 4 events
+    // in a 1950-patient arm) is kept, with a warning naming it. It is left out only when the text says it
+    // is a date: a zero-padded month ("03/2015"), "since/until/till/dated" before it, or the end of a
+    // range opened by such a date ("between 03/2015 and 12/2019"). A dose or pressure ("5/325 mg",
+    // "150/90 mmHg") is left out too. Each of these is named in a warning (optional array `warn`).
+    // The first two pairs become the two NMA arms.
+    function extractEvents(text, warn) {
+      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g, lastDateEnd = -1;
+      warn = warn || [];
       while ((m = re.exec(text)) !== null) {
         var e = num(m[1]), n = num(m[2]);
         if (e == null || n == null) continue;
+        var pair = m[1] + "/" + m[2];
+        if (e >= 1 && e <= 12 && n >= 1900 && n <= 2100) {
+          var before = text.slice(Math.max(0, m.index - 16), m.index);
+          var rangeEnd = lastDateEnd >= 0 && m.index - lastDateEnd <= 12 &&
+            /(?:\b(?:and|to|through|until)|[-\u2013])\s*$/i.test(before);
+          if (/^0\d$/.test(m[1]) || rangeEnd || /\b(?:since|until|till|dated)\s*$/i.test(before)) {
+            lastDateEnd = re.lastIndex;
+            warn.push(pair + " is written as a date, so it was left out of the event counts.");
+            continue;
+          }
+          warn.push(pair + " looks like a date; remove it if it is not an event count (check the arms in the NMA app).");
+        }
+        var unit = /^\s*(mg|mcg|µg|μg|g|ml|mL|mmHg|IU|units?)\b/.exec(text.slice(re.lastIndex, re.lastIndex + 8));
+        if (unit) {
+          if (e <= n && n > 0) warn.push(pair + " " + unit[1] + " is a dose or measurement, so it was left out of the event counts.");
+          continue;
+        }
         if (e <= n && n > 0 && n <= 1000000 && !(e === 0 && n < 5)) out.push({ events: e, total: n });
       }
       return out.slice(0, 8);
@@ -351,11 +391,11 @@
     }
 
     function extractRecord(r) {
-      var text = recordText(r);
+      var text = recordText(r), evWarn = [];
       return {
         id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
         design: extractDesign(text), pico: extractPICO(text),
-        sampleSizes: extractSampleSizes(text), events: extractEvents(text),
+        sampleSizes: extractSampleSizes(text), events: extractEvents(text, evWarn), eventWarnings: evWarn,
         demographics: extractDemographics(text, r),
         effects: extractEffects(text), followup: extractFollowup(text), rob: extractRoB(text),
         // the chosen primary effect for meta-analysis (auto unless overridden)
@@ -461,7 +501,7 @@
           "<td>" + (ex.design ? '<span class="badge">' + escapeHtml(ex.design) + "</span>" : "—") + "</td>" +
           "<td>" + (n == null ? "—" : n) + "</td>" +
           "<td>" + (eff ? '<span class="badge ' + (ex.manual ? "warn" : "ok") + '">' + escapeHtml(effLabel(eff)) + "</span>" + (ex.effects.length > 1 ? ' <span class="hint">+' + (ex.effects.length - 1) + "</span>" : "") : '<span class="badge err">none found</span>') + "</td>" +
-          "<td>" + robBadges(ex.rob) + "</td></tr>";
+          "<td>" + robBadges(ex.rob) + (ex.eventWarnings && ex.eventWarnings.length ? ' <span class="badge warn" title="' + escapeHtml(ex.eventWarnings.join(" ")) + '">check events</span>' : "") + "</td></tr>";
         if (!open[r.id]) return main;
         return main + detailRow(r, ex);
       });
@@ -503,6 +543,12 @@
     function demogField(r, key, label, val) {
       return '<label><span class="lbl">' + label + '</span><input type="text" data-dm="' + key + '" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(val == null ? "" : val) + '"></label>';
     }
+    // Event-count doubts (a pair that looks like a date, a dose left out) are named, never dropped silently.
+    function evWarnHtml(ex) {
+      var w = Array.isArray(ex.eventWarnings) ? ex.eventWarnings : [];
+      return w.length ? '<p class="hint evwarn" style="margin:0 0 0.2rem;color:var(--warn)">Check the event counts: ' +
+        w.map(escapeHtml).join(" ") + "</p>" : "";
+    }
     function detailRow(r, ex) {
       var eff = pickPrimary(ex), man = ex.manual || (eff || {});
       var pico = ex.pico;
@@ -527,6 +573,7 @@
         '<label><span class="lbl">Outcome</span><input type="text" data-f="outcome" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(pico.outcome) + '"></label>' +
         "</div>" +
         '<p class="hint" style="margin:0.5rem 0 0.2rem">Effect for meta-analysis (edit to override the auto-pick). All detected: ' + effList + ". Event counts: " + escapeHtml(evts) + (ex.followup ? ". Follow-up: " + ex.followup.value + " " + ex.followup.unit : "") + ".</p>" +
+        evWarnHtml(ex) +
         '<div class="field-grid">' +
         '<label><span class="lbl">Measure</span><select data-m="measure" data-id="' + escapeHtml(r.id) + '">' + ["HR", "RR", "OR", "MD", "SMD"].map(function (mz) { return '<option value="' + mz + '"' + (man.measure === mz ? " selected" : "") + ">" + mz + "</option>"; }).join("") + "</select></label>" +
         '<label><span class="lbl">Point</span><input type="text" data-m="point" data-id="' + escapeHtml(r.id) + '" value="' + escapeHtml(man.point == null ? "" : man.point) + '"></label>' +
@@ -630,8 +677,21 @@
 
     // CSV/RIS/JSON parse (compact; reuses Screen's field conventions)
     function splitCSVLine(line) { var out = [], cur = "", q = false, i, ch; for (i = 0; i < line.length; i++) { ch = line[i]; if (q) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else { if (ch === ",") { out.push(cur); cur = ""; } else if (ch === '"') q = true; else cur += ch; } } out.push(cur); return out; }
+    // Split into records on line breaks OUTSIDE double quotes: exports quote abstracts that
+    // contain line breaks, and a plain line split cut those records into bogus extra rows.
+    function splitCSVRecords(text) {
+      var out = [], cur = "", q = false, i, ch, t = String(text);
+      for (i = 0; i < t.length; i++) {
+        ch = t[i];
+        if (ch === '"') q = !q;
+        if (!q && (ch === "\n" || ch === "\r")) { out.push(cur); cur = ""; if (ch === "\r" && t[i + 1] === "\n") i++; continue; }
+        cur += ch;
+      }
+      out.push(cur);
+      return out;
+    }
     function parseCSV(text) {
-      var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ""; }); if (!lines.length) return [];
+      var lines = splitCSVRecords(text).filter(function (l) { return l.trim() !== ""; }); if (!lines.length) return [];
       var H = splitCSVLine(lines[0]).map(function (h) { return h.trim().toLowerCase(); });
       function ix(names) { for (var i = 0; i < names.length; i++) { var j = H.indexOf(names[i]); if (j >= 0) return j; } return -1; }
       var iT = ix(["title", "ti"]), iA = ix(["abstract", "ab"]), iAu = ix(["authors", "author"]), iY = ix(["year", "py"]), iJ = ix(["journal", "source"]), iD = ix(["doi"]), iP = ix(["pmid"]), iId = ix(["id", "record id", "record_id"]);
