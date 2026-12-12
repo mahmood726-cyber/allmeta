@@ -258,8 +258,10 @@
     function tierBArmsProblem(arms) {
       var roles = arms.map(function (a) { return a && a.role; });
       var given = roles.filter(Boolean);
-      var ok = arms.length === 2 && (!given.length
-        || (roles.indexOf("comparator") >= 0 && roles.indexOf("experimental") >= 0));
+      // The engine's own default: comparator = the arm so labelled, else arms[0]; experimental = the arm
+      // so labelled, else arms[1]. Two arms are fine unless that default puts both roles on one arm.
+      var ci = roles.indexOf("comparator"), ei = roles.indexOf("experimental");
+      var ok = arms.length === 2 && (ci >= 0 ? ci : 0) !== (ei >= 0 ? ei : 1);
       if (ok) return null;
       return "Tier B (median + HR) reconstruction models exactly two arms, one with role \"comparator\" and one with role \"experimental\"; this trial has "
         + arms.length + " arm(s)" + (given.length ? " with roles " + given.join(", ") : "") + ". Enter one two-arm comparison at a time.";
