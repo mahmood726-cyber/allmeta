@@ -80,3 +80,44 @@ test('wide rows: six are named on their lines, the rest are counted in one summa
     assert.equal(r.warnings.filter(w => /^3 more rows are wider/.test(w)).length, 1);
   }
 });
+// Season and range years (review of #768 @3a07602e): main read "2016/17" as 2016 (the number the field
+// starts with). The reading is kept and each row is named.
+const yearsOf = r => r.studies.map(s => s.year), groupsOf = r => r.studies.map(s => s.group);
+test('season years on 4-field rows without a header are the year main read, not a subgroup each, and each line is named', () => {
+  const r = run('Study A,-0.40,0.10,2016/17\nStudy B,0.10,0.15,2012/13\nStudy C,0.00,0.20,2014/15\nStudy D,-0.30,0.20,2010/11');
+  assert.deepEqual(yearsOf(r), [2016, 2012, 2014, 2010]);
+  assert.deepEqual(groupsOf(r), [null, null, null, null]);
+  const w = r.warnings.join(' | ');
+  for (const [line, text, yr] of [[1, '2016/17', 2016], [2, '2012/13', 2012], [3, '2014/15', 2014], [4, '2010/11', 2010]])
+    assert.match(w, new RegExp('Line ' + line + ': year "' + text + '" is read as ' + yr + '\\b'));
+});
+test('season years under a header ("Season", "date", "year") keep the year main read, and each line is named', () => {
+  const r = run('Study,logOR,SE,Season,Region\nA,-0.4,0.1,2016-17,North\nB,0.1,0.15,2012-13,South');
+  assert.deepEqual(compact(r), [['A', -0.4, 0.1, 2016, 'North'], ['B', 0.1, 0.15, 2012, 'South']]);
+  assert.match(r.warnings.join(' | '), /Line 2: year "2016-17" is read as 2016\b/);
+  assert.match(r.warnings.join(' | '), /Line 3: year "2012-13" is read as 2012\b/);
+  const d = run('study,est,se,date\nA,0.1,0.2,2001-03\nB,0.3,0.1,1999-11');
+  assert.deepEqual(compact(d), [['A', 0.1, 0.2, 2001, null], ['B', 0.3, 0.1, 1999, null]]);
+  assert.match(d.warnings.join(' | '), /Line 2: year "2001-03" is read as 2001\b/);
+  const s4 = run('Study,logOR,SE,Season\nA,-0.4,0.1,2016/17\nB,0.1,0.15,2012/13');   // 4th column by position
+  assert.deepEqual(compact(s4), [['A', -0.4, 0.1, 2016, null], ['B', 0.1, 0.15, 2012, null]]);
+  assert.match(s4.warnings.join(' | '), /Line 3: year "2012\/13" is read as 2012\b/);
+});
+test('season years on 5-field rows without a header, and on a row wider than its header, keep the year main read', () => {
+  const r = run('A,0.1,0.2,2005-06,Eu\nB,0.3,0.1,2003\u201304,As\nC,0.2,0.1,2007/2008,Eu');
+  assert.deepEqual(compact(r), [['A', 0.1, 0.2, 2005, 'Eu'], ['B', 0.3, 0.1, 2003, 'As'], ['C', 0.2, 0.1, 2007, 'Eu']]);
+  assert.equal(r.warnings.filter(w => /^Line [123]: year "/.test(w)).length, 3);
+  const w = run('study,est,se\nA,0.1,0.2,2016/17,X\nB,0.3,0.1,2014/15');
+  assert.deepEqual(compact(w), [['A', 0.1, 0.2, 2016, 'X'], ['B', 0.3, 0.1, 2014, null]]);
+  assert.match(w.warnings.join(' | '), /Line 2: year "2016\/17" is read as 2016\b/);
+  assert.match(w.warnings.join(' | '), /Line 3: year "2014\/15" is read as 2014\b/);
+});
+test('season years: six lines are named, the rest counted; plain years get no note; "1st" and "100mg" stay as they were', () => {
+  const r = run(Array.from({ length: 9 }, (_, i) => `S${i},0.${i + 1},0.2,201${i}/1${i + 1}`).join('\n'));
+  assert.deepEqual(yearsOf(r), [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018]);
+  assert.equal(r.warnings.filter(w => /^Line \d+: year "/.test(w)).length, 6);
+  assert.equal(r.warnings.filter(w => /^3 more rows have a year that is not a single number/.test(w)).length, 1);
+  assert.deepEqual(run('A,0.1,0.2,2014\nB,0.3,0.1,2016\nC,0.3,0.1,1994a').warnings, []);
+  const c = run('A,0.1,0.1,1st,G1\nB,0.2,0.2,100mg');
+  assert.deepEqual(compact(c), [['A', 0.1, 0.1, null, 'G1'], ['B', 0.2, 0.2, null, '100mg']]);
+});
