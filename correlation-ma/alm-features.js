@@ -140,6 +140,9 @@
     verify: {
       adapter: function () { return global.AlmValidate.adapters[APP]; },
       rObjects: 'r, n, k, e (ZCOR escalc), m (rma fit), mu, se, tau, pi',
+      // A fixed-effect fit has no prediction interval (the app shows none; the R script gives NA). Listed as
+      // "not applicable" only when both sides are missing (shared/alm-verify-r.js).
+      optional: function (state) { return state && state.method === 'FE' ? ['r_pi_lo', 'r_pi_hi'] : []; },
       plots: [{
         id: 'forest', title: 'Forest plot', width_in: 8, height_in: 6,
         r: function (state) {
