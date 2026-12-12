@@ -100,3 +100,15 @@ test("allmeta tau2 RIS counts the participants, not the continuity-correction ps
     { study: "C", eI: 10, nI: 100, eC: 20, nC: 100 }], { outcome: "RR", mc: 0.5, pC: 0.2, profile: "allmeta" });
   assert.equal(r.RIS, 53660);
 });
+
+test("allmeta: the observed control risk uses the counts as entered when a trial is removed (Codex #801, e5d6e960)", () => {
+  // A and B have 2 control events in 50 participants: pC 2/50 = 0.04. With the double-zero trial removed the page used
+  // the continuity-corrected counts (2.5/51 = 0.0490) and gave RIS 2,478. R, two-arm formula at pC 0.04, RR 0.5: 3,058.
+  const A = { study: "A", eI: 0, nI: 25, eC: 1, nC: 25 }, B = { study: "B", eI: 1, nI: 25, eC: 1, nC: 25 };
+  const o = { outcome: "RR", mc: 0.5, profile: "allmeta", fixed: true };
+  const two = T.analyse([A, B], o);
+  const three = T.analyse([A, B, { study: "Zero", eI: 0, nI: 50, eC: 0, nC: 50 }], o);
+  assert.equal(two.RIS, 3058);
+  assert.equal(three.ris.pC, 0.04);
+  assert.equal(three.RIS, 3058);
+});
