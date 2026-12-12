@@ -788,28 +788,31 @@ function parseCSVAndLoad(text, fileName) {
     return idx;
   }
 
-  let colTrial  = findCol(COL_MAP.trial);
-  let colEvents = findCol(COL_MAP.events);
-  let colN      = findCol(COL_MAP.n);
-  let colMean   = findCol(COL_MAP.mean);
-  let colSD     = findCol(COL_MAP.sd);
-
-  // An optional label must not prevent a complete endpoint mapping. Keep a
-  // usable label-first mapping (e.g. "Author X,mean,sd,n"), otherwise release
-  // that column and let missing numeric roles use it before finding a label.
-  if (colTrial !== -1 && !(colEvents !== -1 && colN !== -1) &&
-      !(colMean !== -1 && colSD !== -1 && colN !== -1)) {
-    taken.delete(colTrial);
-    if (colEvents === -1) colEvents = findCol(COL_MAP.events);
-    if (colN === -1) colN = findCol(COL_MAP.n);
-    if (colMean === -1) colMean = findCol(COL_MAP.mean);
-    if (colSD === -1) colSD = findCol(COL_MAP.sd);
-    colTrial = findCol(COL_MAP.trial);
+  // Map the binary roles (events, n) and the continuous roles (mean, sd, n) separately, each with its own taken set,
+  // so a header both can read ("Mean events") stays available to both mappings and the selected type decides, as on
+  // main (Codex review of 5594be06: events took it first, the import switched to binary and cut 2.6 to 2).
+  // An optional label must not prevent a complete endpoint mapping. Keep a usable label-first mapping
+  // (e.g. "Author X,mean,sd,n"); if neither mapping is complete, release the label column and let missing
+  // numeric roles use it before finding a label. Test: tests/csv_import.test.js I8, I9, I13, I16.
+  function mapRoles(roles, releaseLabel) {
+    taken.clear();
+    const m = { trial: findCol(COL_MAP.trial) };
+    for (const r of roles) m[r] = findCol(COL_MAP[r]);
+    if (releaseLabel && m.trial !== -1 && roles.some(r => m[r] === -1)) {
+      taken.delete(m.trial);
+      for (const r of roles) if (m[r] === -1) m[r] = findCol(COL_MAP[r]);
+      m.trial = findCol(COL_MAP.trial);
+    }
+    return m;
   }
+  const complete = (m, roles) => roles.every(r => m[r] !== -1);
+  const BIN = ['events', 'n'], CON = ['mean', 'sd', 'n'];
+  let mapBin = mapRoles(BIN, false), mapCon = mapRoles(CON, false);
+  if (!complete(mapBin, BIN) && !complete(mapCon, CON)) { mapBin = mapRoles(BIN, true); mapCon = mapRoles(CON, true); }
 
   // Auto-detect endpoint type from columns present
-  const hasBinary     = colEvents !== -1 && colN !== -1;
-  const hasContinuous = colMean !== -1 && colSD !== -1 && colN !== -1;
+  const hasBinary     = complete(mapBin, BIN);
+  const hasContinuous = complete(mapCon, CON);
 
   if (!hasBinary && !hasContinuous) {
     alert('Could not auto-detect columns.\n\nBinary: needs "events" + "n" columns.\nContinuous: needs "mean" + "sd" + "n" columns.\n\nFound headers: ' + rawHeaders.join(', '));
@@ -830,6 +833,8 @@ function parseCSVAndLoad(text, fileName) {
   // Clear existing data and load
   clearAll();
   const type = getEndpointType();
+  const cols = type === 'binary' ? mapBin : mapCon;
+  const colTrial = cols.trial, colEvents = cols.events, colN = cols.n, colMean = cols.mean, colSD = cols.sd;
   let loaded = 0;
   const excluded = [];
 
