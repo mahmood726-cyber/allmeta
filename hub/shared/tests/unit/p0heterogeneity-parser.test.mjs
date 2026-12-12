@@ -11,28 +11,51 @@ vm.runInContext(html.slice(start, end), ctx);
 const parse = text => JSON.parse(JSON.stringify(ctx.parseStudies(text)));
 const valid = 'Smith 2019,-0.31,0.21\nLee 2021,0.05,0.30';
 
-for (const row of [
-  'Jones 2020,-0.12,0,15',
-  'Jones 2020,-0,12,0.15',
-  'Jones 2020,extra,-0.12,0.15',
-  'Jones 2020,-0.12,0.15,',
-  'Jones 2020\textra\t-0.12\t0.15',
-  'Jones 2020\t-0.12\t0,15',
+// Parser rule (owner, 9 Dec): keep main's reading of a suspect row and warn naming
+// the row; refuse only rows that cannot be read at all. Main read surplus leading
+// fields as part of the label (e.g. "Aronson, 1948, -0.2, 0.1"), which the BCG,
+// Colditz and Molloy corpus inputs rely on.
+for (const [row, label, est, se] of [
+  ['Jones 2020,-0.12,0,15', 'Jones 2020, -0.12', 0, 15],
+  ['Jones 2020,-0,12,0.15', 'Jones 2020, -0', 12, 0.15],
+  ['Jones 2020,extra,-0.12,0.15', 'Jones 2020, extra', -0.12, 0.15],
+  ['Jones 2020\textra\t-0.12\t0.15', 'Jones 2020, extra', -0.12, 0.15],
+  ['Jones 2020\t-0.12\t0,15', 'Jones 2020, -0.12', 0, 15],
 ]) {
-  test('P0-4: surplus fields block the entire dataset: ' + JSON.stringify(row), () => {
+  test('surplus fields keep main\'s reading and warn naming the row: ' + JSON.stringify(row), () => {
     const result = parse(valid + '\n' + row);
-    assert.deepEqual(result.studies, []);
-    assert.match(result.warnings[0], /Analysis blocked/);
-    assert.match(result.warnings.join(' '), /Line 3/);
-    assert.match(result.warnings.join(' '), /exactly.*3.*fields/i);
-    assert.match(result.warnings.join(' '), /decimal comma/i);
+    assert.deepEqual(result.warnings, []);
+    assert.deepEqual(result.studies.map(({label, est, se}) => ({label, est, se}))[2], {label, est, se});
+    assert.equal(result.studies.length, 3);
+    const notes = result.notes.join(' ');
+    assert.match(notes, /Line 3/);
+    assert.match(notes, /more than 3 fields/i);
+    assert.match(notes, /decimal comma/i);
   });
 }
 
-test('P0-4: surplus header fields cannot bypass row validation', () => {
-  const result = parse('study,extra,estimate,se\n' + valid);
+test('surplus fields that leave no readable SE still block the dataset', () => {
+  const result = parse(valid + '\nJones 2020,-0.12,0.15,');
   assert.deepEqual(result.studies, []);
-  assert.match(result.warnings.join(' '), /Line 1.*exactly.*3.*fields/i);
+  assert.match(result.warnings[0], /Analysis blocked/);
+  assert.match(result.warnings.join(' '), /Line 3/);
+});
+
+test('unquoted author/year labels are analysed as on main (BCG-style rows)', () => {
+  const result = parse('Aronson, 1948, -0.2, 0.1\nSmith, 1950, 0.2, 0.1');
+  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(result.studies.map(({label, est, se}) => ({label, est, se})), [
+    {label: 'Aronson, 1948', est: -0.2, se: 0.1},
+    {label: 'Smith, 1950', est: 0.2, se: 0.1},
+  ]);
+  assert.match(result.notes.join(' '), /Line 1 \(Aronson, 1948\)/);
+  assert.match(result.notes.join(' '), /Line 2 \(Smith, 1950\)/);
+});
+
+test('surplus header fields are skipped as a header, as on main', () => {
+  const result = parse('study,extra,estimate,se\n' + valid);
+  assert.deepEqual(result.warnings, []);
+  assert.equal(result.studies.length, 2);
 });
 
 for (const delimiter of [',', '\t']) {

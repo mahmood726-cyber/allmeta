@@ -54,12 +54,12 @@ check('control: the unchanged built-in example retains all eight studies', () =>
   assert.deepEqual(result.warnings, []);
 });
 
-check('control: decimal commas and extra columns still block the whole dataset', () => {
+check('control: decimal commas and extra columns keep main\'s reading and are named in a note', () => {
   for (const row of ['Jones 2020,-0.12,0,15', 'Jones 2020,-0,12,0.15',
     'Jones 2020,extra,-0.12,0.15', 'Jones 2020, extra, -0.12, 0.15']) {
     const result = parse(example + '\n' + row);
-    assert.deepEqual(result.studies, []);
-    assert.match(result.warnings.join(' '), /exactly.*3.*fields/);
+    assert.equal(result.studies.length, 9);
+    assert.match(result.notes.join(' '), /Line 10 .*more than 3 fields.*decimal comma/);
   }
 });
 
