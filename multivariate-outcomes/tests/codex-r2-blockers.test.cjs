@@ -100,3 +100,18 @@ test("Riley: an unconverged boundary fit is refused, so the outcome order cannot
   }
   for (const f of fits) if (!f.ok) assert.match(f.error, /boundary/);
 });
+
+// Codex review of e9e6dc09: a Riley fit on the boundary (a correlation of -1) passed the gradient check, and its SE and
+// CI then depended on the row order: outcome b 0.00124627, SE 0.00056554, CI [0.00013783, 0.00235470] (rows s0, s1, s2)
+// vs 0.00125223, SE 0.00105060, CI [-0.00080691, 0.00331136] (rows s1, s2, s0). Along the boundary path the REML
+// likelihood still rises while the conditional SE collapses to 0 (Codex, R restricted contrasts), so no finite CI is a
+// stable result: a boundary Riley fit is refused, whatever its gradient.
+test("Riley: a boundary fit is refused, so row order cannot change its SE and CI", () => {
+  const rows = ["s0,0.298,0.01603,0.0299,0.02605", "s1,-0.4352,0.01252,0.3523,0.12785", "s2,NA,NA,0.0359,0.03559"];
+  for (const r of [rows, [rows[1], rows[2], rows[0]]]) {
+    const p = E.parseText(["outcomes: b,a"].concat(r).join("\n")), f = E.fitRiley(E.buildData(p.outcomes, p.rows));
+    assert.equal(f.ok, false, "accepted: " + JSON.stringify(f.outcomes && f.outcomes[0]));
+    assert.equal(f.boundary, true);
+    assert.match(f.error, /boundary/);
+  }
+});

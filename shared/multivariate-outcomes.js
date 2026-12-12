@@ -406,8 +406,10 @@
     // only approached. Such a fit used to be accepted with a gradient up to 0.1, but its estimates, SEs and CIs then
     // depended on where the search stopped (e.g. on the order of the outcome columns; Codex #797), so it is refused.
     var ev = jacobiEigen(build(best.x).R).values, boundary = !(ev[p - 1] > 1e-6);
-    if (!(gn <= 1e-3)) return { ok: false, boundary: boundary, refused: "not_converged", error: boundary
-      ? "The Riley likelihood still rises towards a singular correlation matrix (boundary; gradient norm " + gn.toExponential(2) + " in standardised units): its maximum is not reached, and the estimates and SEs depend on where the search stops, so none are reported. Use the full multivariate model."
+    // A boundary fit is refused even when the gradient is small: along the boundary the likelihood can still rise while
+    // the SEs collapse, so its SEs and CIs depend on where the search stopped (row order; Codex #797, review of e9e6dc09).
+    if (!(gn <= 1e-3) || boundary) return { ok: false, boundary: boundary, refused: boundary ? "boundary" : "not_converged", error: boundary
+      ? "The Riley fit is at a singular correlation matrix (boundary; gradient norm " + gn.toExponential(2) + " in standardised units): the likelihood can still rise along the boundary while the SEs shrink, so the estimates, SEs and CIs depend on where the search stops, and none are reported. Use the full multivariate model."
       : "The Riley model did not converge (gradient norm " + (Number.isFinite(gn) ? gn.toExponential(2) : "not finite") + " in standardised units), so no estimates are reported." };
     var e = Fof(best.x.map(function (v, j) { return j < p ? v * scl[j] : v; }), Praw), z = Stats.qnorm(1 - (1 - level) / 2);
     var ldXX = P.kj.reduce(function (t, k) { return t + Math.log(k); }, 0);
