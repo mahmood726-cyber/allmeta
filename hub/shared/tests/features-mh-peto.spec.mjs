@@ -363,6 +363,37 @@ const reviewRegressions = (() => {
       assert.equal(f.spec.share.get().entryLog.length, 0);
       assert.equal(f.context.AlmFeaturesState.provenance.length, 0);
     },
+    // Codex verdict on #228 (d4763c74): the RevMan importer (mh-peto/alm-revman.js entry.apply, then
+    // shared/alm-revman.js applySelection) writes #src itself and then installs its provenance and import log.
+    // Reading the report results or creating a share deleted those records straight after the import.
+    'provenance installed by the RevMan importer for the current rows is kept until the rows change': () => {
+      const f = fixture(), st = f.context.AlmFeaturesState;
+      vm.runInNewContext(fs.readFileSync(path.join(root, 'shared/alm-revman.js'), 'utf8'), f.context);
+      const rows = [{ study: '\u00c9tude \u03b1', ai: 0, n1i: 40, ci: 4, n2i: 42 }, { study: '\u8a66\u9a13 \u03b2', ai: 7, n1i: 60, ci: 11, n2i: 61 }];
+      const imported = () => {
+        // mh-peto/alm-revman.js entry.apply, then shared/alm-revman.js applySelection.
+        f.elements.src.value = f.context.AlmRevmanReader.csvRows(rows.map(r => [r.study, r.ai, r.n1i, r.ci, r.n2i]));
+        st.provenance = rows.map((r, i) => ({ id: 'revman:' + i, label: r.study }));
+        st.entryLog = [{ text: 'Imported 2 rows from multi.rm5, subgroup A. No numerical conversion.', method: 'RevMan import', citation: 'Source file: multi.rm5' }];
+        st.revman = { records: JSON.parse(JSON.stringify(rows)) };
+      };
+      imported();
+      f.spec.text.results();
+      assert.equal(st.provenance.length, 2);
+      assert.equal(st.entryLog.length, 1);
+      f.spec.text.results();
+      assert.equal(st.provenance.length, 2);
+      // The rows are then replaced (example button): the import records no longer describe the analysis.
+      f.elements.src.value = 'Balcon, 14, 56, 15, 58\nClausen, 18, 66, 19, 64';
+      f.spec.text.results();
+      assert.equal(st.provenance.length, 0);
+      assert.equal(st.entryLog.length, 0);
+      // Rows edited straight after an import, before anything read the records: also dropped.
+      imported();
+      f.elements.src.value = f.elements.src.value.replace('0,40', '1,40');
+      f.spec.text.results();
+      assert.equal(st.provenance.length, 0);
+    },
     'Methods text describes the heterogeneity statistics the page shows': () => {
       const { out } = fixture().render();
       assert.doesNotMatch(out.methods.text, /No heterogeneity statistics/, out.methods.text);
