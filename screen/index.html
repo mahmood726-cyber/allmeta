@@ -668,7 +668,20 @@
     function removalAllowed(drop,keep,removed) {
       return drop && keep && drop!==keep && !drop.dup && !keep.dup && !differentDois(drop,keep) &&
         !(removed && (removed.has(drop.id) || removed.has(keep.id))) &&
-        !S.records.some(function(r){return r.dup && r.dupOf===drop.id;});
+        !S.records.some(function(r){return r.dup && r.dupOf===drop.id;}) &&
+        !knownDistinctSibling(drop,keep,removed);
+    }
+    // A record already removed (or planned for removal) into the same kept record must not be known to
+    // differ from this one: different DOIs, or an active "Keep both" for that pair.
+    function knownDistinctSibling(drop,keep,removed) {
+      return S.records.some(function(r){
+        if(r===drop || r===keep)return false;
+        var intoKeep=(r.dup && r.dupOf===keep.id) || (removed && removed.get && removed.get(r.id)===keep.id);
+        if(!intoKeep)return false;
+        if(differentDois(r,drop))return true;
+        var d=activeDuplicateDecision({id:pairId(r,drop)});
+        return !!(d && d.action==="keep");
+      });
     }
     // User handlers are the only writers of a true duplicate flag.
     function applyDuplicateDecision(pair,choice,removeId,bulk) {
@@ -716,12 +729,12 @@
       });
     }
     function exactRemovalPlan() {
-      var removed=new Set(), anchors=new Set(), plan=[];
+      var removed=new Map(), anchors=new Set(), plan=[];
       unresolvedPairs().filter(function(p){return p.exact;}).forEach(function(p){
         var drop=duplicateRecord(duplicateSwap[p.id] ? p.firstId:p.secondId);
         var keep=duplicateRecord(duplicateSwap[p.id] ? p.secondId:p.firstId);
         if(!anchors.has(drop.id) && removalAllowed(drop,keep,removed)){
-          plan.push({pair:p,removeId:drop.id});removed.add(drop.id);anchors.add(keep.id);
+          plan.push({pair:p,removeId:drop.id});removed.set(drop.id,keep.id);anchors.add(keep.id);
         }
       });
       return plan;
