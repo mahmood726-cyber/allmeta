@@ -335,7 +335,10 @@
       "                  y2 = " + col(data.y.map(function (r) { return r[1]; })) + "," ];
     names.forEach(function (nm, j) { lines.push("                  " + nm + " = " + col(data.X.map(function (r) { return r[j]; })) + ","); });
     lines.push("                  v1 = " + col(S.map(function (r) { return r[0]; })) + ", c12 = " + col(S.map(function (r) { return r[1]; })) + ", v2 = " + col(S.map(function (r) { return r[2]; })) + ")");
-    lines.push("fit <- mvmeta(cbind(y1, y2) ~ " + names.join(" + ") + ", S = dat[, c(\"v1\", \"c12\", \"v2\")], data = dat, method = \"" + method + "\", control = list(reltol = 1e-14, maxiter = 10000))");
+    // Start mvmeta at the page's fitted Psi: its default single start can stop at another local optimum.
+    var P = opts && opts.Psi, start = "";
+    if (method !== "fixed" && P && [P[0][0], P[0][1], P[1][0], P[1][1]].every(isFinite)) start = ", initPsi = matrix(c(" + [P[0][0], P[1][0], P[0][1], P[1][1]].map(function (v) { return String(v); }).join(", ") + "), 2)";
+    lines.push("fit <- mvmeta(cbind(y1, y2) ~ " + names.join(" + ") + ", S = dat[, c(\"v1\", \"c12\", \"v2\")], data = dat, method = \"" + method + "\", control = list(reltol = 1e-14, maxiter = 10000" + start + "))");
     var lv = opts && opts.level != null ? Number(opts.level) : 95;
     lines.push("summary(fit, ci.level = " + String(lv / 100) + ")", "qtest(fit)", "fit$Psi", "logLik(fit)");
     return lines.join("\n") + "\n";
