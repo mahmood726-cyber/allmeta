@@ -280,8 +280,15 @@
       // Main read the 5th column as the group by position: a 5th header column with another name ("Region") still is,
       // unless another column is named as the group (Codex review of #768 @47f28424).
       const groupByPosition = header >= 0 && !!headNames[4] && !namedRole(4) && !headNames.some((n, j) => j >= 3 && namedRole(j) === "group");
-      const roleOf = j => namedRole(j) || (j === 4 && groupByPosition ? "group" : null);
+      // The same for the 4th column (Codex review of #768 @03e6704d: "Study,logOR,SE,Region" lost its groups and
+      // "Year of publication" its order): with a 5th column it is the year, as main reads it; as the last column
+      // it is main's 4-field rule (a number of 4+ characters is the year, anything else the group).
+      const named = r => headNames.some((n, j) => j >= 3 && namedRole(j) === r);
+      const fourthByPosition = header >= 0 && !!headNames[3] && !namedRole(3)
+        ? (headWidth >= 5 ? (!named("year") ? "year" : null) : (!named("year") && !named("group") ? "pos4" : null)) : null;
+      const roleOf = j => namedRole(j) || (j === 4 && groupByPosition ? "group" : null) || (j === 3 ? fourthByPosition : null);
       if (groupByPosition) warnings.push('Header column "' + rows[header][4].trim() + '" is read as the group (5th column, as before); name it group (or stratum, category) to make this explicit');
+      if (fourthByPosition) warnings.push('Header column "' + rows[header][3].trim() + '" is read by position as ' + (fourthByPosition === "year" ? 'the year' : 'the year when it holds a number of 4 or more characters, otherwise the group') + ' (4th column, as before); name it year (or order) or group (or stratum, category) to make this explicit');
       if (header >= 0) for (let j = 3; j < headNames.length; j++)
         if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
       const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
@@ -319,6 +326,7 @@
             const role = roleOf(j);
             if (role === "year") setYear(parts[j]);
             else if (role === "group") group = parts[j] || null;
+            else if (role === "pos4") { const t = parts[j]; if ((isNum(t) && t.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(String(t).trim())) year = yearOf(t); else group = t || null; }
           }
         } else if (parts.length === 4) {
           const trail = parts[3];

@@ -240,10 +240,12 @@ test('round 4: stratum / category / arm header columns are the group; yr is the 
     assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[2001, 'X'], [2002, 'Y']], y);
   }
 });
-test('round 4: an unrecognised header column is reported, never read as the year', () => {
+// Superseded by the Codex review of #768 @03e6704d: an unrecognised 4th column is read by position as on main
+// (here a short number is the group), with a note naming the column.
+test('round 4: an unrecognised header column is reported and read by position as on main', () => {
   const r = parse('study,est,se,dose\nA,0.1,0.1,1\nB,0.2,0.2,2');
-  assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[null, null], [null, null]]);
-  assert.match(r.warnings.join(' '), /column "dose" is not used/i);
+  assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[null, '1'], [null, '2']]);
+  assert.match(r.warnings.join(' '), /column "dose" is read by position/i);
 });
 test('round 4: estimates 1000-2100 with fractional orders are read when the rows show no split', () => {
   const r = parse('A,0.1,0.1,1.5,G\nB,1500,30,2.5,G\nC,0.3,0.15,3.5,H');
