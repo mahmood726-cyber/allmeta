@@ -263,3 +263,24 @@ test("(e) a 2-letter last surname word is kept in any letter case; only 1-letter
     { id: "R2", title: "Treatment outcomes", authors: "Silva Sá, Jose M", year: "2020", doi: "" },
   ], 0.85, 1, "yes").length, 1);
 });
+
+// Claude API review of #752 @af73a526: in mixed-case text a 2-3 capital group is always initials ("McMurray JJV",
+// "Smith JA"), because a surname word there has lower-case letters ("Gil", "Sá"). Only all-caps text is ambiguous.
+// One-letter or dotted initials after a particle-only surname ("Le T", "Du X") are initials too.
+test("(e) mixed-case Vancouver initials of 2-3 letters are dropped; 'Le T' and 'Du X' give 'le' and 'du'", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("McMurray JJV, Solomon SD"), "mcmurray");
+  assert.strictEqual(s("Smith JA, Doe B"), "smith");
+  assert.strictEqual(s("Le T, Nguyen V"), "le");
+  assert.strictEqual(s("Du X, Wang Y"), "du");
+  // controls: all-caps stays ambiguous; mixed-case surname words are kept; particle-only surnames are never cut
+  assert.strictEqual(s("INGRAM OA, PELL V"), "ingram oa");
+  assert.strictEqual(s("Garcia Gil, Jose M"), "garcia gil");
+  assert.strictEqual(s("Van Der LEE, Jan A"), "van der lee");
+  assert.strictEqual(s("VAN DER LEE, JAN A"), "van der lee");
+  const dedup = vm.runInContext("dedup", p.ctx);
+  const R = (id, a) => ({ id, title: "Effect of drug X on outcome Y", authors: a, year: "2019", doi: "" });
+  assert.strictEqual(dedup([R("a", "McMurray JJV, Solomon SD"), R("b", "McMurray JJV; Solomon SD")], 0.85, 0, "yes").length, 1);
+  assert.strictEqual(dedup([R("a", "Le T, Nguyen V"), R("b", "Le T; Nguyen V")], 0.85, 0, "yes").length, 1);
+});
