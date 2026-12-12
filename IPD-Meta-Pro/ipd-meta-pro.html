@@ -239,6 +239,8 @@
 
                     <button class="dropdown-item" onclick="HelpSystem.showFeatureGuide()">&#x2B50; Feature Guide</button>
 
+                    <button class="dropdown-item" id="helpMenuVerifyInR" onclick="openValidationPanel()" title="Check this page's numbers against R: run the analysis in WebR, or download an R script that prints page value, R value and MATCH / MISMATCH">&#x2714;&#xFE0F; Statistical Validation (Verify in R)</button>
+
                     <div class="dropdown-divider"></div>
 
                     <button class="dropdown-item" onclick="HelpSystem.showKeyboardShortcuts()">&#x2328;&#xFE0F; Keyboard Shortcuts</button>
@@ -549,7 +551,7 @@
 
                             <label class="form-label">Event/Outcome Variable</label>
 
-                            <select class="form-select" id="varEvent" aria-label="Event/Outcome Variable"></select>
+                            <select class="form-select" id="varEvent" aria-label="Event/Outcome Variable" onchange="ipd80NoteUserSelect('varEvent', this.value)"></select>
 
                         </div>
 
@@ -643,7 +645,7 @@
 
                                 <option value="FE">Fixed Effect (Inverse Variance)</option>
 
-                                <option value="REML">REML (Restricted Maximum Likelihood)</option>
+                                <option value="REML" selected>REML (Restricted Maximum Likelihood)</option>
 
                                 <option value="DL">DerSimonian-Laird</option>
 
@@ -2382,7 +2384,7 @@
 
     
 
-    <div class="modal-overlay" id="helpModal">
+    <div class="modal-overlay" id="helpModal" data-persistent="true">
 
         <div class="modal" style="max-width: 900px; max-height: 90vh;">
 
@@ -25423,9 +25425,13 @@ const ModalManager = {
 
  closeAll: function() {
 
+  // A static overlay of the page's own markup (data-persistent: #helpModal, which holds the Statistical
+  // Validation / Verify-in-R panel) is hidden, never removed: removing it made the panel unreachable until
+  // reload after any ModalManager dialog (Method Guide, results dialogs; review of PR #639).
   document.querySelectorAll('.modal-overlay').forEach(m => {
 
-   m.remove();
+   if (m.hasAttribute('data-persistent')) m.classList.remove('active');
+   else m.remove();
 
   });
 
@@ -28335,7 +28341,7 @@ const SessionManager = {
 
                         <h4>🔄 Random-Effects Models</h4>
 
-                        <p>7 estimators: REML, DL, PM, SJ, HE, ML, EB</p>
+                        <p>Fixed effect and 6 between-study variance estimators: REML, DL, PM, SJ, HE, ML</p>
 
                     </div>
 
@@ -28659,7 +28665,7 @@ const SessionManager = {
 
                     <ul>
 
-                        <li>7 heterogeneity estimators (REML, DL, PM, SJ, HE, ML, EB)</li>
+                        <li>Fixed effect and 6 between-study variance estimators (REML, DL, PM, SJ, HE, ML)</li>
 
                         <li>Bayesian MCMC with convergence diagnostics</li>
 
@@ -28715,7 +28721,10 @@ const SessionManager = {
 
     showModal: function(title, content, size = 'medium') {
 
-        const modalId = 'helpModal';
+        // Its own overlay, created on first use. It used to be #helpModal, whose innerHTML it rewrote: the
+        // first Help menu item destroyed the Statistical Validation (Verify in R) tab that lives there
+        // (dev/tests/webr_panel_reachable_ui.test.cjs).
+        const modalId = 'helpSystemModal';
 
         // Save previously focused element for focus restoration
         this._previousFocus = document.activeElement;
@@ -28893,7 +28902,7 @@ const SessionManager = {
 
     closeModal: function() {
 
-        const modal = document.getElementById('helpModal');
+        const modal = document.getElementById('helpSystemModal');
 
         if (modal) {
 
@@ -35719,6 +35728,12 @@ function showNotification(message, type = 'info') {
 
  notif.className = 'notification';
 
+ // LIM-P60 L33: announce it -- refusals and errors as alerts, other messages as status
+ const urgent = type === 'error' || type === 'warning';
+ notif.setAttribute('role', urgent ? 'alert' : 'status');
+ notif.setAttribute('aria-live', urgent ? 'assertive' : 'polite');
+ notif.setAttribute('aria-atomic', 'true');
+
  notif.textContent = message;
 
  notif.style.cssText = `position:fixed;top:80px;right:20px;padding:1rem 1.5rem;border-radius:8px;z-index:1001;
@@ -35838,8 +35853,17 @@ function runAdoptionBoosterAfterDataLoad(source, options) {
  const alreadyAnalyzed = !!(APP.results && APP.results.pooled) && APP.lastAnalysisDataFingerprint === fingerprint;
  const qcPassForRun = qcReport ? !!qcReport.pass : true;
  const enoughStudies = report.studyCount >= 2;
+ // No column is named as the outcome (ipd80AutoMapVariables: outcomeConfident false): no analysis is run by itself;
+ // the user is asked to map the columns (dev/tests/auto_map_identifier_columns.test.cjs).
+ const outcomeIdentified = !(mapReport && mapReport.outcomeConfident === false);
 
- if (allowAutoRun && !alreadyAnalyzed && !APP.analysisRunning && qcPassForRun && enoughStudies && typeof runAnalysis === 'function') {
+ if (!outcomeIdentified) {
+ report.skippedReason = report.skippedReason || 'outcome_not_identified';
+ const guess = mapReport.outcomeGuess;
+ showNotification(guess
+ ? 'No column is named as the outcome, so no analysis was run. Suggested outcome variable: "' + guess + '" (' + mapReport.outcomeType + '). Check the outcome type and the Event/Outcome column mapping, then press Run Analysis.'
+ : 'No column is named as the outcome, so no analysis was run. Map the columns: choose the outcome type and the Event/Outcome variable, then press Run Analysis.', 'warning');
+ } else if (allowAutoRun && !alreadyAnalyzed && !APP.analysisRunning && qcPassForRun && enoughStudies && typeof runAnalysis === 'function') {
  const preservePanel = APP.config.firstRunAdoptionBoosterPreservePanel !== false;
  const activeTab = preservePanel ? document.querySelector('.nav-tab.active') : null;
  const activePanel = activeTab && activeTab.dataset ? activeTab.dataset.panel : '';
@@ -38007,6 +38031,67 @@ function ipdConfiguredStudyEstimates(data, config, surface) {
  return { refused: false, outcomeType: type, measure: IPD_STUDY_MEASURES[type], estimates: estimates };
 }
 
+// The analysis settings as the form shows them now (the controls runAnalysis reads), recorded with each
+// successful run (APP.analysisFormSnapshot) so Help > Statistical Validation can say when the analysis it validates
+// was not produced by the settings now on the form.
+function ipdReadAnalysisFormSettings() {
+ const ids = { outcomeType: 'outcomeType', analysisApproach: 'analysisApproach', effectMeasure: 'effectMeasure',
+  reMethod: 'reMethod', confLevel: 'confLevel', useHKSJ: 'useHKSJ', studyVar: 'varStudy', treatmentVar: 'varTreatment',
+  timeVar: 'varTime', eventVar: 'varEvent' };
+ const out = {};
+ Object.keys(ids).forEach(function(k) {
+  const el = (typeof document !== 'undefined' && document.getElementById) ? document.getElementById(ids[k]) : null;
+  if (!el) { out[k] = null; return; }
+  out[k] = (k === 'useHKSJ') ? !!el.checked : String(el.value == null ? '' : el.value);
+ });
+ return out;
+}
+
+// L07: refuse malformed events before fitting; report input row numbers and mapped fields.
+// One-stage input contract: never turn absent numeric cells into zero or recode an unknown arm.
+function ipdOneStageInputIssues(data, outcomeVar, treatmentVar, studyVar, covariates, binary) {
+ const issues = [];
+ const numeric = v => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(Number(v));
+ const arm = v => {
+  if (v === true || v === false) return true;
+  if (numeric(v) && (Number(v) === 0 || Number(v) === 1)) return true;
+  return typeof v === 'string' && /^(treatment|treated|tx|active|control|placebo)$/i.test(v.trim());
+ };
+ (data || []).forEach((row, i) => {
+  const bad = (field, reason) => issues.push('row ' + (i + 1) + ', ' + field + ': ' + reason);
+  if (binary ? ![0, 1, '0', '1', true, false].includes(row[outcomeVar]) : !numeric(row[outcomeVar])) bad(outcomeVar, binary ? 'expected binary 0/1' : 'expected a finite number');
+  if (!arm(row[treatmentVar])) bad(treatmentVar, 'unsupported treatment code');
+  const sid = row[studyVar];
+  if (sid == null || (typeof sid === 'string' && !sid.trim())) bad(studyVar, 'missing study label');
+  (covariates || []).forEach(field => { if (!numeric(row[field])) bad(field, 'expected a finite number'); });
+ });
+ if (!issues.length && data && data.length) {
+  if (new Set(data.map(row => String(row[studyVar]))).size < 2) issues.push('At least 2 studies required');
+  if (new Set(data.map(row => parseBinary(row[treatmentVar]))).size < 2) issues.push('Both treatment arms are required');
+ }
+ return issues;
+}
+
+function ipdMainInputIssues(rows, cfg) {
+ const issues = [];
+ rows.forEach((row, i) => {
+  [cfg.studyVar, cfg.treatmentVar].forEach(field => {
+   const value = row[field];
+   if (value == null || (typeof value === 'string' && !value.trim())) {
+    issues.push('row ' + (i + 1) + ', ' + field + ': missing study or treatment label');
+   }
+  });
+  if (cfg.outcomeType === 'continuous' && !Number.isFinite(row[cfg.eventVar])) {
+   issues.push('row ' + (i + 1) + ' (' + String(row[cfg.studyVar]) + '), ' + cfg.eventVar + ': expected a finite numeric outcome');
+  }
+  if ((cfg.outcomeType === 'binary' || cfg.outcomeType === 'survival') &&
+      row[cfg.eventVar] !== 0 && row[cfg.eventVar] !== 1) {
+   issues.push('row ' + (i + 1) + ' (' + String(row[cfg.studyVar]) + '), ' + cfg.eventVar + ': expected numeric 0 or 1');
+  }
+ });
+ return issues;
+}
+
 function runAnalysis() {
 
  // Prevent concurrent analysis requests
@@ -38020,6 +38105,9 @@ function runAnalysis() {
  }
 
  APP.analysisRunning = true;
+ // true until this run produces APP.results: a refused (one-stage, QC, SOP, arm mapping, < 2 studies) or failed Run
+ // leaves the earlier results on the page, and Help > Statistical Validation says so (webrStaleAnalysisWhy).
+ APP.lastRunRefused = true;
 
 
 
@@ -38067,7 +38155,9 @@ function runAnalysis() {
 
  // Get study variable for validation
 
- const studyVarForValidation = APP.config.studyVar || document.getElementById('varStudy').value;
+ // The drop-down is what this run will analyse (APP.config.studyVar is only refreshed from it below, so it can
+ // still name the PREVIOUS data's column, e.g. an example's study_id after the user uploads their own file).
+ const studyVarForValidation = document.getElementById('varStudy').value || APP.config.studyVar;
 
 
 
@@ -38137,6 +38227,38 @@ function runAnalysis() {
 
 
 
+ // Review of PR #655: the approach and effect measure are checked BEFORE any form value is written to
+ // APP.config, so a refused choice never sits in APP.config next to the earlier results (code reading
+ // APP.config -- E-value, ratio labels -- described OR results as RR after a refused RR run).
+ const formApproach = document.getElementById('analysisApproach').value;
+ const formMeasure = document.getElementById('effectMeasure').value;
+ if (formApproach === 'one-stage') {
+ // P60 fix: this button runs the two-stage pipeline only; do not present its result as a one-stage model
+ showNotification('The Run Analysis button fits the two-stage model. Choose "Two-Stage" here, or fit one-stage models from the One-Stage analyses.', 'warning');
+ return;
+ }
+ if (formApproach !== 'two-stage') {
+ // LIM-P60 L01: "Both approaches" used to run the two-stage fit alone, with no one-stage model and no message
+ showNotification('The Run Analysis button fits the two-stage model only; it does not fit both approaches. Choose "Two-Stage" here, and fit one-stage models from the One-Stage analyses.', 'warning');
+ return;
+ }
+
+ // LIM-P60 L02: the two-stage pipeline estimates a log odds ratio (binary), a mean difference (continuous)
+ // and a Cox log hazard ratio (time-to-event). RR, RD and SMD used to be fitted as the log OR / MD and shown
+ // under the chosen label (e.g. exp(log OR) as "Pooled RR"); they are refused instead.
+ if (['RR', 'RD', 'SMD'].indexOf(formMeasure) !== -1) {
+ const fitted = document.getElementById('outcomeType').value === 'continuous' ? 'Mean Difference (MD)' : 'Odds Ratio (OR)';
+ showNotification('Run Analysis does not fit ' + formMeasure + ': for this outcome it estimates the ' + fitted + '. Choose ' + fitted + ' as the effect measure.', 'warning');
+ return;
+ }
+
+ // Refuse input before changing settings belonging to the last successful fit.
+ const inputIssues = ipdMainInputIssues(APP.data, ipdFormAnalysisConfig());
+ if (inputIssues.length) {
+ showNotification('Analysis refused: ' + inputIssues.join('; '), 'error');
+ return;
+ }
+
  // Save config values
 
  APP.config.studyVar = document.getElementById('varStudy').value;
@@ -38149,14 +38271,9 @@ function runAnalysis() {
 
  APP.config.outcomeType = document.getElementById('outcomeType').value;
 
- APP.config.analysisApproach = document.getElementById('analysisApproach').value;
- if (APP.config.analysisApproach === 'one-stage') {
- // P60 fix: this button runs the two-stage pipeline only; do not present its result as a one-stage model
- showNotification('The Run Analysis button fits the two-stage model. Choose "Two-Stage" here, or fit one-stage models from the One-Stage analyses.', 'warning');
- return;
- }
+ APP.config.analysisApproach = formApproach;
 
- APP.config.effectMeasure = document.getElementById('effectMeasure').value;
+ APP.config.effectMeasure = formMeasure;
 
  APP.config.reMethod = document.getElementById('reMethod').value;
 
@@ -38211,6 +38328,7 @@ function runAnalysis() {
  const studies = [...new Set(APP.data.map(d => d[APP.config.studyVar]))];
 
  const studyResults = [];
+ const excludedStudies = [];
 
 
 
@@ -38227,6 +38345,10 @@ function runAnalysis() {
 
 
  let effect, variance, se;
+ if (APP.config.outcomeType === 'continuous' && (treat1.length < 2 || treat0.length < 2)) {
+  excludedStudies.push({ study: studyId, n: studyData.length, reason: 'continuous analysis requires at least 2 observations in each arm (treatment: ' + treat1.length + ', control: ' + treat0.length + ')' });
+  return;
+ }
  const est = ipdStudyEstimate(studyData, APP.config, armMapping);
 
  effect = est.effect;
@@ -38269,6 +38391,12 @@ function runAnalysis() {
 
 
 
+ if (excludedStudies.length) showNotification('Excluded from fit: ' + excludedStudies.map(s => String(s.study) + ': ' + s.reason).join('; '), 'warning');
+ if (studyResults.length < 2) {
+  showNotification('Analysis refused: fewer than 2 studies remain after exclusions.', 'error');
+  return;
+ }
+
  const effects = studyResults.map(s => s.effect);
 
  const variances = studyResults.map(s => s.variance);
@@ -38299,7 +38427,7 @@ function runAnalysis() {
 
  // Edge case: Check for extreme/invalid variances with explicit study reporting
 
- const invalidStudies = studyResults.filter(s => s.variance == null || isNaN(s.variance) || s.variance <= 0 || !isFinite(s.variance));
+ const invalidStudies = studyResults.filter(s => !Number.isFinite(s.effect) || !Number.isFinite(s.variance) || s.variance < MetaAnalysis.MIN_VARIANCE);
 
  if (invalidStudies.length > 0) {
 
@@ -38315,7 +38443,8 @@ function runAnalysis() {
 
  });
 
- showNotification('⚠️ ' + invalidStudies.length + ' studies have invalid/zero variance (' + studyNames + ') and will use fallback estimation', 'warning');
+ showNotification('Analysis refused: invalid effect or variance below the supported floor (' + studyNames + '). Check data or rescale the outcome.', 'error');
+ return;
 
  }
 
@@ -38373,14 +38502,17 @@ function runAnalysis() {
  APP.results = normalizeResultsSchema({
 
  studies: studyResults,
+ excludedStudies: excludedStudies,
 
  pooled: result,
 
- pi: MetaAnalysis.predictionInterval(result, APP.config.confLevel)
+ pi: selectedMethod === 'FE' ? null : MetaAnalysis.predictionInterval(result, APP.config.confLevel)
 
  });
  APP.lastResults = APP.results;
  APP.analysisSettings = { ...APP.config };
+ APP.lastRunRefused = false;
+ APP.analysisFormSnapshot = ipdReadAnalysisFormSettings();
 
  APP.lastAnalysisDataFingerprint = analysisDataFingerprint;
  APP.lastAnalysisAt = new Date().toISOString();
@@ -39017,6 +39149,7 @@ function updateResults() {
  </tr>`;
 
  }).join('');
+ tbody.innerHTML += (r.excludedStudies || []).map(s => `<tr><td>${escapeHTML(String(s.study))}</td><td>${s.n}</td><td colspan="5">Excluded: ${escapeHTML(s.reason)}</td></tr>`).join('');
 
 
 
@@ -39593,6 +39726,26 @@ function runMetaRegression(moderatorArg) {
 
  }
 
+// Help > "Statistical Validation (Verify in R)": the only control that opens the WebR panel (Validate Current
+// Analysis, Download R script), which lives in #helpModal's Statistical Validation tab. Before it, showHelp()
+// had no caller in the UI, so a user could not reach the panel at all.
+function openValidationPanel() {
+ document.querySelectorAll('.dropdown').forEach(function (d) {
+  d.classList.remove('open');
+  var t = d.querySelector('.dropdown-toggle');
+  if (t) t.setAttribute('aria-expanded', 'false');
+ });
+ if (!document.getElementById('helpModal') || !document.getElementById('webrBtnCurrent')) {
+  // never expected (ModalManager.closeAll keeps #helpModal); say so rather than throw on a null element
+  if (typeof showNotification === 'function') showNotification('The validation panel is not available; please reload the page.', 'warning');
+  return;
+ }
+ showHelp();
+ var tab = document.querySelector('#helpTabs .inner-tab[onclick*="\'validation\'"]');
+ if (tab) { tab.click(); tab.setAttribute('aria-selected', 'true'); tab.focus(); }
+ else switchHelpTab('validation');
+}
+
 
 
 function closeHelp() {
@@ -39856,6 +40009,8 @@ function exportPDF() {
  writeWrapped(row, { fontSize: 8, lineGap: 4.5 });
  });
 
+ (APP.results.excludedStudies || []).forEach(s => writeWrapped(String(s.study) + ' | Excluded: ' + s.reason, { fontSize: 8, lineGap: 4.5 }));
+
  writeSection('Reporting Completeness and Governance');
  const completenessRows = [
  { label: 'Data loaded', ok: snapshot.hasData, detail: (snapshot.rows || 0) + ' rows' },
@@ -39942,14 +40097,21 @@ function exportPDF() {
 function exportRCode() {
 
  const r = APP.results;
+ // LIM-P60 L23: refit the DISPLAYED analysis -- the settings saved with these results (not the form's
+ // current, possibly never-analysed settings), the study estimates at full precision (String(x)
+ // round-trips a double), study labels as valid R strings, and only the packages the script uses.
+ const tied = !!(APP.analysisSettings && APP.lastResults === r);
+ const cfg = tied ? APP.analysisSettings : APP.config;
+ const rNum = x => Number.isFinite(x) ? String(x) : 'NA';
+ const rLabel = x => JSON.stringify(String(x == null ? '' : x));
+ const level = Number.isFinite(Number(cfg.confLevel)) && cfg.confLevel > 0 && cfg.confLevel < 1 ? Number(cfg.confLevel) : 0.95;
+ const method = cfg.reMethod || 'REML';
 
  const code = `# IPD Meta-Analysis R Code
 
 # Generated by IPD Meta-Analysis Pro
+${tied ? '' : '# NOTE: the settings these results were computed under are not recorded; the settings now on the form are used.\n'}
 
-
-
-library(meta)
 
 library(metafor)
 
@@ -39961,21 +40123,21 @@ library(survival)
 
 study_data <- data.frame(
 
- study = c(${r.studies.map(s => `"${s.study}"`).join(', ')}),
+ study = c(${r.studies.map(s => rLabel(s.study)).join(', ')}),
 
  n = c(${r.studies.map(s => s.n).join(', ')}),
 
- effect = c(${r.studies.map(s => s.effect.toFixed(4)).join(', ')}),
+ effect = c(${r.studies.map(s => rNum(s.effect)).join(', ')}),
 
- se = c(${r.studies.map(s => s.se.toFixed(4)).join(', ')})
+ se = c(${r.studies.map(s => rNum(s.se)).join(', ')})
 
 )
 
 
 
-# Random-effects meta-analysis
+# Meta-analysis with the page's saved settings (test = "adhoc" is the page's HKSJ: variance scale floored at 1)
 
-res <- rma(yi = effect, sei = se, data = study_data, method = "${APP.config.reMethod}")
+res <- rma(yi = effect, sei = se, data = study_data, method = ${JSON.stringify(method)}, test = ${cfg.useHKSJ ? '"adhoc"' : '"z"'}, level = ${level})
 
 summary(res)
 
@@ -39995,7 +40157,7 @@ funnel(res)
 
 # Publication bias tests
 
-regtest(res) # Egger\'s test
+regtest(res, model = "lm", predictor = "sei") # Egger\'s test (classical weighted regression, as the page computes it)
 
 
 
@@ -40755,6 +40917,8 @@ function generateReport() {
  </tbody>
  </table>
 
+ ${(APP.results.excludedStudies || []).map(s => '<p>' + esc(String(s.study)) + ': Excluded: ' + esc(s.reason) + '</p>').join('')}
+
  <h2>Heterogeneity</h2>
  <p>Q = ${reportingFormatNumber(pooled.Q, 2)}, df = ${Number.isFinite(Number(pooled.df)) ? Number(pooled.df) : 'NA'}, p = ${reportingFormatNumber(pooled.pQ, 4)}</p>
  <p>I² = ${reportingFormatNumber(pooled.I2, 1)}%, τ² = ${reportingFormatNumber(pooled.tau2, 4)}</p>
@@ -41221,6 +41385,8 @@ function clearData() {
  APP.results = null;
  APP.lastResults = null;
  APP.analysisSettings = null;
+ APP.analysisFormSnapshot = null;
+ APP.lastRunRefused = false;
 
  document.getElementById('dataPreviewCard').style.display = 'none';
 
@@ -68132,11 +68298,11 @@ const TOOLTIPS = {
 
     'outcomeType': 'Survival: time-to-event with censoring. Binary: yes/no outcomes. Continuous: numeric measures.',
 
-    'analysisApproach': 'Two-stage: analyze each study, then pool. One-stage: single mixed model. Both recommended.',
+    'analysisApproach': 'Two-stage: analyze each study, then pool. Run Analysis fits the two-stage model only; fit one-stage mixed models from the One-Stage analyses.',
 
-    'effectMeasure': 'HR for survival, OR/RR for binary, MD/SMD for continuous outcomes.',
+    'effectMeasure': 'Run Analysis fits HR (Cox, per study) for survival, OR for binary and MD for continuous outcomes; other measures are refused.',
 
-    'reMethod': 'REML is default and most accurate. DL is classic but can underestimate variance.',
+    'reMethod': 'Check the method selected here before running. REML and ML are likelihood-based; DL is the classic moment estimator and can underestimate between-study variance.',
 
     'confLevel': 'Confidence level for intervals. 95% is standard, 99% for stricter inference.',
 
@@ -68296,7 +68462,7 @@ function showContextualHelp(section) {
 
             <ul>
 
-                <li><strong>REML:</strong> Default, most accurate</li>
+                <li><strong>REML:</strong> Restricted maximum likelihood</li>
 
                 <li><strong>DL:</strong> Classic method, may underestimate variance</li>
 
@@ -72889,6 +73055,8 @@ function runOneStageIPD(data, outcomeVar, treatmentVar, clusterVar, covariates =
 
     try {
         covariates = covariates || [];
+        const inputIssues = ipdOneStageInputIssues(data, outcomeVar, treatmentVar, clusterVar, covariates, false);
+        if (inputIssues.length) return { error: 'One-stage IPD refused: ' + inputIssues.join('; ') };
 
         function invert2x2(mat) {
             var a = Number(mat && mat[0] && mat[0][0]);
@@ -74049,11 +74217,20 @@ function showClusteredIPDAnalysis() {
 
 
 
+    // LIM-P60 L32: a keyboard-usable dialog (role, name, focus in, Tab contained, Escape, named close, focus back)
+    const stale = document.getElementById('clusteredIPDModal');
+    if (stale) stale.remove();
+    const opener = document.activeElement;
+
     const modal = document.createElement('div');
 
     modal.className = 'modal';
 
     modal.id = 'clusteredIPDModal';
+
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'clusteredIPDTitle');
 
     modal.style.cssText = 'display:block;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:10000;overflow:auto;';
 
@@ -74065,9 +74242,9 @@ function showClusteredIPDAnalysis() {
 
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
 
-                <h2 style="margin:0;color:var(--text-primary);">Clustered IPD Analysis</h2>
+                <h2 id="clusteredIPDTitle" style="margin:0;color:var(--text-primary);">Clustered IPD Analysis</h2>
 
-                <button onclick="this.closest('.modal').remove()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-secondary);">&times;</button>
+                <button type="button" id="clusteredIPDClose" aria-label="Close Clustered IPD Analysis" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-secondary);">&times;</button>
 
             </div>
 
@@ -74179,6 +74356,29 @@ function showClusteredIPDAnalysis() {
 
     document.body.appendChild(modal);
 
+    const focusables = () => Array.from(modal.querySelectorAll('button, select, input, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+        .filter(el => !el.disabled && el.offsetParent !== null);
+    const onKey = (e) => {
+        if (!document.body.contains(modal)) { document.removeEventListener('keydown', onKey, true); return; }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDialog(); return; }
+        if (e.key !== 'Tab') return;
+        const f = focusables();
+        if (!f.length) { e.preventDefault(); return; }
+        const first = f[0], last = f[f.length - 1];
+        if (!modal.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    function closeDialog() {
+        document.removeEventListener('keydown', onKey, true);
+        modal.remove();
+        if (opener && typeof opener.focus === 'function' && document.body.contains(opener)) opener.focus();
+    }
+    document.addEventListener('keydown', onKey, true);
+    modal.querySelector('#clusteredIPDClose').addEventListener('click', closeDialog);
+    const firstControl = modal.querySelector('#ipdOutcomeVar') || focusables()[0];
+    if (firstControl) firstControl.focus();
+
 }
 
 
@@ -74205,6 +74405,18 @@ function runClusteredIPDAnalysis() {
     const clusterVar = document.getElementById('ipdClusterVar').value;
 
     const method = document.getElementById('ipdMethod').value;
+    // These runners fit Gaussian outcomes; binary and survival endpoints are unsupported.
+    const cfgNow = ipdFormAnalysisConfig();
+    const outVals = APP.currentData.map(r => r[outcomeVar])
+        .filter(v => v != null && String(v).trim() !== '').map(Number).filter(Number.isFinite);
+    const binaryOutcome = outVals.length > 0 && outVals.every(v => v === 0 || v === 1);
+    const survivalPart = cfgNow.outcomeType === 'survival' && (outcomeVar === cfgNow.eventVar || outcomeVar === cfgNow.timeVar);
+    if (binaryOutcome || survivalPart) {
+        document.getElementById('clusteredIPDResults').innerHTML = '<p style="color:var(--accent-danger);">The Clustered IPD dialog fits continuous-outcome (Gaussian) models only. ' + (binaryOutcome ? 'The outcome "' + escapeHTML(outcomeVar) + '" is a 0/1 variable' : 'The outcome is part of a time-to-event outcome') + '; it is not analysed here.</p>';
+        document.getElementById('clusteredIPDDiagnostics').style.display = 'none';
+        return;
+    }
+
 
 
 
@@ -74268,9 +74480,15 @@ function formatClusteredIPDResults(result, iccResult) {
 
 
 
-    const effect = result.pooled_effect || result.treatment_effect;
+    // LIM-P60 L21: ?? keeps an exact 0 (|| dropped it and toFixed() then threw); the label states the level
+    // getConfZ() used (APP.config.confLevel), and a fit that did not converge says so.
+    const effect = result.pooled_effect ?? result.treatment_effect;
 
-    const se = result.SE || result.SE_robust;
+    const se = result.SE ?? result.SE_robust;
+
+    const ciPct = Math.round(100 * ((typeof APP !== 'undefined' && APP.config && APP.config.confLevel) ? APP.config.confLevel : 0.95));
+
+    const notConverged = result.converged === false || !!(result.convergence && result.convergence.converged === false);
 
     const ci = result.CI_lower !== undefined ?
 
@@ -74298,7 +74516,7 @@ function formatClusteredIPDResults(result, iccResult) {
 
             <div style="color:var(--text-secondary);">
 
-                95% CI: [${ci[0].toFixed(4)}, ${ci[1].toFixed(4)}]
+                ${ciPct}% CI: [${ci[0].toFixed(4)}, ${ci[1].toFixed(4)}]
 
             </div>
 
@@ -74307,6 +74525,7 @@ function formatClusteredIPDResults(result, iccResult) {
                 SE: ${se.toFixed(4)} | p = ${(result.p_value ?? (result.p_robust ?? 0)).toFixed(4)}
 
             </div>
+${notConverged ? '            <div style="color:var(--accent-danger);font-weight:600;margin-top:6px;">Warning: the fit did not converge; do not interpret these estimates.</div>' : ''}
 
         </div>
 
@@ -75577,7 +75796,7 @@ function displayValidationResults(results) {
     },
     "dev/benchmarks/latest_ipd_superiority_snapshot.json": {
       "algorithm": "SHA-256",
-      "digest": "eeaf4ef362281b7c38bdf1e9c8a425f596fa75d85a32915f649a10c2858aada9",
+      "digest": "3342e4bc5b85c1f99b080f0f5ac414db084774c1e97b3105ffaea7ebd2cb28f1",
       "summary_only": true,
       "source_filename": "latest_ipd_superiority_snapshot.json",
       "source_generated_at": "2026-03-12T10:20:40Z"
@@ -76983,10 +77202,10 @@ function displayValidationResults(results) {
       "generated_at": "2026-03-12T10:20:40Z",
       "app_build_id": "2026-03-07-fixall-1",
       "source_artifacts": {
-        "parity_json": "C:\\HTML apps\\IPD-Meta-Pro\\dev\\benchmarks\\latest_ipd_parity_gate.json",
-        "frontier_json": "C:\\HTML apps\\IPD-Meta-Pro\\dev\\benchmarks\\latest_frontier_gap_methods_benchmark.json",
-        "simulation_json": "C:\\HTML apps\\IPD-Meta-Pro\\dev\\benchmarks\\latest_ipd_simulation_lab_benchmark.json",
-        "replication_json": "C:\\HTML apps\\IPD-Meta-Pro\\dev\\benchmarks\\latest_publication_replication_gate.json"
+        "parity_json": "dev/benchmarks/latest_ipd_parity_gate.json",
+        "frontier_json": "dev/benchmarks/latest_frontier_gap_methods_benchmark.json",
+        "simulation_json": "dev/benchmarks/latest_ipd_simulation_lab_benchmark.json",
+        "replication_json": "dev/benchmarks/latest_publication_replication_gate.json"
       },
       "artifact_availability": {
         "parity": true,
@@ -77153,7 +77372,7 @@ function displayValidationResults(results) {
     "type": "stable-json-digest",
     "algorithm": "SHA-256",
     "signer": "IPD Meta-Analysis Pro build pipeline",
-    "digest": "8f3b0c67f140fe6c5852933abfe0e2ddcf458a61023b247d1fcf6c30db5654ba"
+    "digest": "93ab0a2b592089902920520e0b195a7566522b741fa1f3754697d49b6c29d4e0"
   }
 };
   if (typeof window !== 'undefined') {
@@ -77245,6 +77464,7 @@ function displayValidationResults(results) {
       var overallTotalCount   = 0;
       var overallSkipCount    = 0;
       var overallROnlyCount   = 0;
+      var overallNotCheckedCount = 0;   // scenarios R ran but the page gave no value to compare: never a pass
       var allTierResults      = {};
       var lastMethod  = (typeof APP !== 'undefined' && APP && APP.config) ? (APP.config.reMethod  || 'REML') : 'REML';
       var lastK       = (typeof APP !== 'undefined' && APP && APP.results && APP.results.studies) ? APP.results.studies.length : null;
@@ -77307,15 +77527,14 @@ function displayValidationResults(results) {
             continue;
           }
 
-          // Check data edge cases (k < 3 for prediction interval scenarios)
+          // Check data edge cases (k < 2 for prediction interval scenarios)
           if (sc.id && (sc.id === 'ref_pi' || sc.id === 'cur_pi')) {
-            var kStudies = (typeof APP !== 'undefined' && APP && APP.results && APP.results.studies)
-              ? APP.results.studies.length : (mode === 'reference' ? 13 : 0);
-            if (kStudies < 3) {
+            var kStudies = rCheckPiStudies(sc);
+            if (kStudies < 2) {
               tierResults.push({
                 scenario:   sc,
                 status:     'skip',
-                skipReason: 'Need k≥3 for prediction interval.'
+                skipReason: 'Need k≥2 for prediction interval.'
               });
               overallSkipCount++;
               continue;
@@ -77329,6 +77548,10 @@ function displayValidationResults(results) {
 
           // Run R code
           try {
+            // The JavaScript values of the SAME analysis the R code was just built from: read them now, before
+            // awaiting R. (They used to be read after R returned, so an analysis re-run while R was busy was
+            // compared with R's answer for the earlier one.)
+            var jsValues = sc.getJSValues ? sc.getJSValues() : null;
             var proxy  = await webRInstance.evalR(rCode);
             var rRaw;
             try {
@@ -77337,9 +77560,6 @@ function displayValidationResults(results) {
               if (proxy && typeof proxy.destroy === 'function') { try { await proxy.destroy(); } catch(_){} }
             }
             var rValues = extractRValues(rRaw);
-
-            // Get JS values
-            var jsValues = sc.getJSValues ? sc.getJSValues() : null;
 
             // Compare
             var rows = compareResults(
@@ -77352,10 +77572,11 @@ function displayValidationResults(results) {
             // Count pass/R-only per scenario
             var comparedRows = rows.filter(function(r) { return r.pass !== null; });
             var rOnlyRows    = rows.filter(function(r) { return r.pass === null; });
-            var scenarioPass = comparedRows.length === 0 || comparedRows.every(function(r) { return r.pass === true; });
+            // Nothing compared (the page's JavaScript gave no value, e.g. it refused the scenario) is NOT CHECKED, not a pass.
+            var scenarioPass = comparedRows.length > 0 && comparedRows.every(function(r) { return r.pass === true; });
 
-            overallTotalCount++;
-            if (scenarioPass) overallPassCount++;
+            if (comparedRows.length === 0) overallNotCheckedCount++;
+            else { overallTotalCount++; if (scenarioPass) overallPassCount++; }
             overallROnlyCount += rOnlyRows.length;
 
             tierResults.push({
@@ -77380,10 +77601,11 @@ function displayValidationResults(results) {
 
       // (e) Render all results
       var overallText = overallTotalCount === 0
-        ? 'No scenarios ran'
+        ? (overallNotCheckedCount > 0 ? 'Nothing compared: ' + overallNotCheckedCount + ' NOT CHECKED' : 'No scenarios ran')
         : (overallPassCount + '/' + overallTotalCount + ' PASS' +
+           (overallNotCheckedCount > 0 ? ', ' + overallNotCheckedCount + ' NOT CHECKED' : '') +
            (overallSkipCount  > 0 ? ', ' + overallSkipCount  + ' skipped'  : '') +
-           (overallROnlyCount > 0 ? ' (' + (overallTotalCount - overallROnlyCount) + ' verified, ' + overallROnlyCount + ' R-only)' : ''));
+           (overallROnlyCount > 0 ? '; ' + overallROnlyCount + ' R-only quantit' + (overallROnlyCount === 1 ? 'y' : 'ies') + ' not compared' : ''));
 
       var summaryColor = (overallTotalCount > 0 && overallPassCount === overallTotalCount)
         ? 'var(--accent-success,#2e7d32)'
@@ -77420,6 +77642,7 @@ function displayValidationResults(results) {
 
       // (g) Generate R script and show preview
       var script = generateRScript();
+      webRLastScript = script; webRLastScriptFor = webRLastResults;
       if (webrScriptDetails) webrScriptDetails.style.display = '';
       if (webrScriptCode) webrScriptCode.textContent = script;
 
@@ -77445,7 +77668,7 @@ function displayValidationResults(results) {
       if (webrProgressText) webrProgressText.textContent = 'Done — ' + overallText;
       if (webrStatusBadge) {
         var allPass = overallTotalCount > 0 && overallPassCount === overallTotalCount;
-        webrStatusBadge.textContent = allPass ? 'All PASS' : overallText;
+        webrStatusBadge.textContent = (allPass && overallSkipCount === 0 && overallNotCheckedCount === 0) ? 'All PASS' : overallText;
         webrStatusBadge.style.background = allPass
           ? 'var(--accent-success,#2e7d32)'
           : 'var(--accent-danger,#c62828)';
@@ -77469,6 +77692,7 @@ function displayValidationResults(results) {
       console.error('[WebR] runWebRValidation error:', err);
     } finally {
       validationRunning = false;
+      updateWebRStaleWarning();
       // Re-enable buttons
       var hasResults = !!(typeof APP !== 'undefined' && APP && APP.results && APP.results.pooled);
       if (webrBtnCurrent)   webrBtnCurrent.disabled   = !hasResults;
@@ -77478,7 +77702,7 @@ function displayValidationResults(results) {
   };
 
   // ─── Task 6: generateRScript ──────────────────────────────────────────────
-  var generateRScript = function() {
+  var generateRScriptForEmbeddedAnalysis = function() {
     var hasResults = !!(typeof APP !== 'undefined' && APP && APP.results);
     var method   = (hasResults && APP.config && APP.config.reMethod)   ? APP.config.reMethod   : 'REML';
     var confLevel = (hasResults && APP.config && APP.config.confLevel != null)
@@ -77509,11 +77733,14 @@ function displayValidationResults(results) {
     lines.push('cat("Expected: all pooled estimates, SEs, and heterogeneity stats should match.\\n\\n")');
     lines.push('');
 
-    // ── Package install guards ───────────────────────────────────────────────
-    lines.push('# ── Package setup ─────────────────────────────────────────────');
-    lines.push('if (!require("metafor", quietly=TRUE))  install.packages("metafor")');
-    lines.push('if (!require("survival", quietly=TRUE)) install.packages("survival")');
-    lines.push('if (!require("lme4", quietly=TRUE))     install.packages("lme4")');
+    // ── Package check: the script never installs software ────────────────────
+    // It used to run install.packages() for metafor, survival and lme4 whenever require() failed, so
+    // running a downloaded script could silently install packages. It now stops and names what is
+    // missing; lme4 is not needed here (the tier-C check reports it NOT CHECKED via requireNamespace).
+    lines.push('# ── Package check (this script installs nothing) ───────────────');
+    lines.push('.ipd_need <- c("metafor", "survival")');
+    lines.push('.ipd_miss <- .ipd_need[!vapply(.ipd_need, requireNamespace, logical(1), quietly = TRUE)]');
+    lines.push('if (length(.ipd_miss)) stop("R package not installed: ", paste(.ipd_miss, collapse = ", "), ". This script does not install packages: install it yourself (install.packages) and run the script again.", call. = FALSE)');
     lines.push('library(metafor)');
     lines.push('library(survival)');
     lines.push('');
@@ -77725,7 +77952,290 @@ function displayValidationResults(results) {
     lines.push('cat("R:", R.version.string, "\\n")');
     lines.push('');
 
+    // Page vs R: page value, R value, |diff|, the panel's tolerance, and a final MATCH n/n / MISMATCH.
+    appendPageVsRCheck(lines);
+
     return lines.join('\n');
+  };
+
+  // ─── The settings of the analysis the script embeds ───────────────────────
+  // runAnalysis() writes the form into APP.config BEFORE it can refuse a run, and sets APP.results
+  // together with APP.analysisSettings only when the run succeeds. After a refused rerun APP.config
+  // therefore holds settings that were never analysed, while APP.results still holds the last
+  // successful analysis (Codex review of PR #635: REML page values were exported next to
+  // rma(method="DL", test="adhoc")). Every getter the script uses reads APP.config, so the script is
+  // generated with APP.config set to the saved settings for this one synchronous pass, then restored.
+  // The panel's own runs are not affected.
+  var RCHECK_SETTING_KEYS = ['reMethod', 'useHKSJ', 'confLevel', 'outcomeType', 'effectMeasure', 'studyVar', 'treatmentVar', 'timeVar', 'eventVar'];
+  function rCheckSettingsNote(cfg, saved) {
+    var diff = RCHECK_SETTING_KEYS.filter(function(k) { return saved[k] !== cfg[k]; });
+    if (!diff.length) return null;
+    return diff.map(function(k) { return k + ': analysed ' + JSON.stringify(saved[k]) + ', form ' + JSON.stringify(cfg[k]); }).join('; ');
+  }
+  // ─── Warning: the analysis validated is not the one the form describes ────
+  // Validate Current Analysis and the downloaded R script check APP.results, the last SUCCESSFUL analysis, with the
+  // settings saved with it. After a refused Run (e.g. one-stage selected: runAnalysis returns before analysing) or
+  // a form changed since, the panel still validated that earlier analysis as "All PASS" and only the R script's
+  // header NOTE said so (user path, Lee 2004 PONV upload). This warning is shown above the results; it changes no
+  // number, verdict or count (dev/tests/webr_stale_analysis_warning_ui.test.cjs).
+  function webrStaleAnalysisWhy() {
+    if (typeof APP === 'undefined' || !APP || !APP.results || !APP.results.pooled) return null;
+    var why = [];
+    if (APP.lastRunRefused === true) why.push('the last Run Analysis was refused or did not finish, so the page still shows an earlier analysis');
+    var saved = (APP.analysisSettings && typeof APP.analysisSettings === 'object' && APP.lastResults === APP.results) ? APP.analysisSettings : null;
+    if (!saved) {
+      why.push('the settings these results were computed under are not recorded (restored by undo, from a saved session, or after the batch workflow)');
+      return why;
+    }
+    var snap = APP.analysisFormSnapshot;
+    if (snap && typeof snap === 'object' && typeof ipdReadAnalysisFormSettings === 'function') {
+      var now = ipdReadAnalysisFormSettings();
+      var survival = snap.outcomeType === 'survival' || now.outcomeType === 'survival';
+      var diff = Object.keys(snap).filter(function(k) { return (k !== 'timeVar' || survival) && snap[k] !== now[k]; });
+      if (diff.length) why.push('form now differs from the analysed settings: ' + diff.map(function(k) { return k + ' ' + JSON.stringify(now[k]) + ' (analysed ' + JSON.stringify(snap[k]) + ')'; }).join('; '));
+    } else {
+      var note = rCheckSettingsNote(APP.config || {}, saved);
+      if (note) why.push('settings last submitted differ from the analysed ones: ' + note);
+    }
+    return why.length ? why : null;
+  }
+  function updateWebRStaleWarning() {
+    var el = document.getElementById('webrStaleWarning');
+    if (!el) return;
+    var why = webrStaleAnalysisWhy();
+    if (!why) { el.style.display = 'none'; el.textContent = ''; return; }
+    el.innerHTML = '<strong>Warning: the analysis validated here was not produced by the current form settings.</strong> ' +
+      escapeHtml(why.join('; ').replace(/^./, function(c) { return c.toUpperCase(); })) + '. Validate Current Analysis and the R script check the last successful analysis, with the settings it was run with. Press Run Analysis with the settings on the form, then validate again.';
+    el.style.display = '';
+  }
+  window.updateWebRStaleWarning = updateWebRStaleWarning;
+
+  // The saved settings belong to APP.results only while APP.results is still the object that run
+  // produced: runAnalysis() sets APP.lastResults = APP.results next to APP.analysisSettings, and
+  // Clear data nulls both. Undo/redo and a loaded session replace APP.results (and APP.config) without
+  // recording the settings those results were computed under (their snapshots hold only data, config,
+  // results); the check then cannot know them and marks every current-analysis quantity NOT CHECKED
+  // rather than pair them with guessed R settings. The Beyond-R batch workflow runner analyses each
+  // example and then restores the user's APP.results/config but not lastResults/analysisSettings
+  // (restoring them changes displayed output and is held for review), so after a batch run the
+  // user's analysis is NOT CHECKED here too, never paired with the last example's settings.
+  var rCheckCurrentUnknownWhy = null;
+  var generateRScript = function() {
+    var hasCurrent = !!(typeof APP !== 'undefined' && APP && APP.results);
+    var hasSaved = hasCurrent && !!(APP.analysisSettings && typeof APP.analysisSettings === 'object' && APP.lastResults === APP.results);
+    if (!hasSaved) {
+      rCheckCurrentUnknownWhy = hasCurrent
+        ? 'the settings these page results were computed under are not recorded (restored by undo, from a saved session, or after the batch workflow ran the examples); re-run the analysis on the page and export again'
+        : null;
+      try { return generateRScriptForEmbeddedAnalysis(); } finally { rCheckCurrentUnknownWhy = null; }
+    }
+    var cfg = APP.config;
+    var note = rCheckSettingsNote(cfg || {}, APP.analysisSettings);
+    APP.config = Object.assign({}, APP.analysisSettings);
+    try {
+      var script = generateRScriptForEmbeddedAnalysis();
+    } finally {
+      APP.config = cfg;
+    }
+    if (note) {
+      script = script.replace('\n', '\n# NOTE: this script checks the last SUCCESSFUL analysis, run with the settings saved with it,\n' +
+        '# not the settings now on the form (' + note.replace(/[\r\n]/g, ' ') + ').\n' +
+        '# Re-run the analysis on the page and export again to check the form\'s settings.\n');
+    }
+    return script;
+  };
+
+  // ─── Page-vs-R check appended to the user-facing R script ─────────────────
+  // The script used to print only R's own output, so a user could check it only by reading numbers
+  // by eye. This appends, for every quantity the WebR panel compares, the page's value, R's value,
+  // |diff| and the panel's OWN tolerance for that quantity (sc.tolerances, unchanged), and a final
+  // line computed in R: "MATCH n/n" or "MISMATCH". Page values are read from the same analysis the
+  // R code is built from: getRCode() then getJSValues() for each scenario, in one synchronous pass
+  // with nothing awaited in between, in the panel's order. Full-precision values are embedded
+  // (String(x) round-trips a double exactly), so nothing is rounded before it is compared. A
+  // quantity with no value on either side, or no tolerance in the panel, is NOT CHECKED with its
+  // reason and is never counted as a MATCH.
+  var RCHECK_TIER_PACKAGES = { A: ['metafor'], B: ['survival'], C: ['lme4', 'cmprsk', 'flexsurvcure'] };
+
+  function rStr(s) {
+    var out = '';
+    var str = String(s == null ? '' : s).replace(/[–—]/g, '-');
+    for (var ch of str) {
+      var c = ch.codePointAt(0);
+      if (ch === '\\') out += '\\\\';
+      else if (ch === '"') out += '\\"';
+      else if (c < 0x20 || c === 0x7f) out += ' ';
+      else if (c > 0x7e) out += (c > 0xffff ? '\\U{' + c.toString(16) + '}' : '\\u' + ('0000' + c.toString(16)).slice(-4));
+      else out += ch;
+    }
+    return '"' + out + '"';
+  }
+
+  // A page value as an R literal. A number is embedded as it is (NaN / Inf too: R then prints NOT
+  // CHECKED, "a value is not finite"); a string is embedded only when it is a decimal number. Anything
+  // else -- null/undefined, "", "  ", a boolean, an array, an object, "abc", "0x10" -- is NULL ("the
+  // page gives no value", NOT CHECKED). It used to be coerced with Number() and the global isFinite(),
+  // so "" / [] / false became 0 and a page that gave no tau2 printed a false [MATCH] against R's
+  // tau2 = 0 (dev/tests/webr_rscript_missing_page_value.test.cjs).
+  var R_DECIMAL_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  function rNumLiteral(v) {
+    if (v === null || v === undefined) return 'NULL';
+    if (typeof v !== 'number') {
+      if (typeof v !== 'string') return 'NULL';
+      var s = v.trim();
+      if (!R_DECIMAL_RE.test(s)) return 'NULL';
+      v = Number(s);
+    }
+    if (v !== v) return 'NaN';
+    if (v === Infinity) return 'Inf';
+    if (v === -Infinity) return '-Inf';
+    return String(v);
+  }
+
+  function rNamedList(obj) {
+    if (obj === null || obj === undefined) return 'NULL';
+    var parts = Object.keys(obj).map(function(k) { return '`' + String(k).replace(/[`\\]/g, '_') + '` = ' + rNumLiteral(obj[k]); });
+    return 'list(' + parts.join(', ') + ')';
+  }
+
+  // Which scenarios the check covers is decided by what THIS script embeds, never by the mode of
+  // the panel's last run (agy r635: after "Run Reference Benchmarks" a later analysis was left out;
+  // after "Clear data" the reference benchmarks were left out). The reference benchmark data are
+  // always embedded above, so the reference scenarios are always checked; the current-analysis
+  // scenarios are checked exactly when a current analysis (pooled result + studies) is embedded.
+  function rCheckScenarios() {
+    var hasCurrent = !!(typeof APP !== 'undefined' && APP && APP.results && APP.results.pooled &&
+                        APP.results.studies && APP.results.studies.length > 0);
+    return {
+      mode: hasCurrent ? 'reference benchmarks + current analysis' : 'reference benchmarks (no current analysis)',
+      list: WEBR_SCENARIOS.filter(function(sc) {
+        if (sc.source === 'current') return hasCurrent;
+        return true;   // 'reference' and 'both'
+      })
+    };
+  }
+
+  // The number of studies behind a prediction-interval scenario: the analysis the scenario's R code
+  // is built from (agy r635: ref_pi was gated on the CURRENT analysis' k, so a loaded 2-study
+  // analysis marked the 13-study BCG benchmark NOT CHECKED).
+  function rCheckPiStudies(sc) {
+    if (sc.id === 'ref_pi') {
+      return (typeof BENCHMARK_DATASETS !== 'undefined' && BENCHMARK_DATASETS && BENCHMARK_DATASETS.bcg && BENCHMARK_DATASETS.bcg.studies)
+        ? BENCHMARK_DATASETS.bcg.studies.length : 0;
+    }
+    return (typeof APP !== 'undefined' && APP && APP.results && APP.results.studies) ? APP.results.studies.length : 0;
+  }
+
+  function appendPageVsRCheck(lines) {
+    var sel = rCheckScenarios();
+    var L = [];
+    L.push('');
+    L.push('# ════════════════════════════════════════════════════════════════════');
+    L.push('# PAGE vs R CHECK: every quantity the WebR panel compares, for the data embedded above');
+    L.push('# (' + sel.mode + ')');
+    L.push('# page = the value this page computed for the analysis below (full precision, read');
+    L.push('#        from the same analysis the R code was built from); R = the same R code the');
+    L.push('#        panel runs in WebR; tol = the panel\'s own tolerance for that quantity.');
+    L.push('# MATCH when |page - R| <= tol. NOT CHECKED (with its reason) is never counted as a MATCH.');
+    L.push('# ════════════════════════════════════════════════════════════════════');
+    L.push('.ipd_chk <- new.env()');
+    L.push('.ipd_chk$rows <- list()');
+    L.push('.ipd_row <- function(status, scen, key, page = NA, r = NA, diff = NA, tol = NA, why = "") {');
+    L.push('  fmt <- function(x) if (is.null(x) || length(x) != 1 || is.na(suppressWarnings(as.numeric(x)))) "-" else format(as.numeric(x), digits = 10)');
+    L.push('  cat(sprintf("%-12s %s :: %s | page %s | R %s | |diff| %s | tol %s%s\\n", paste0("[", status, "]"), scen, key,');
+    L.push('              fmt(page), fmt(r), if (is.na(diff)) "-" else sprintf("%.3g", diff), if (is.na(tol)) "-" else format(tol),');
+    L.push('              if (nzchar(why)) paste0(" | ", why) else ""))');
+    L.push('  .ipd_chk$rows[[length(.ipd_chk$rows) + 1]] <- status');
+    L.push('}');
+    L.push('.ipd_scenario <- function(label, pkgs, page, tol, why, code) {');
+    L.push('  if (!is.null(why)) { .ipd_row("NOT CHECKED", label, "(all)", why = why); return(invisible()) }');
+    L.push('  miss <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]');
+    L.push('  if (length(miss)) { .ipd_row("NOT CHECKED", label, "(all)", why = paste("R package not installed:", paste(miss, collapse = ", "))); return(invisible()) }');
+    L.push('  res <- tryCatch(suppressMessages(code()), error = function(e) e)');
+    L.push('  if (inherits(res, "error")) { .ipd_row("ERROR", label, "(all)", why = paste("R error:", conditionMessage(res))); return(invisible()) }');
+    L.push('  for (key in union(names(tol), names(res))) {');
+    L.push('    rv <- res[[key]]; pv <- page[[key]]; tl <- tol[[key]]');
+    L.push('    if (is.null(page)) { .ipd_row("NOT CHECKED", label, key, r = rv, why = "the page gives no value for this scenario"); next }');
+    L.push('    if (is.null(pv)) { .ipd_row("NOT CHECKED", label, key, r = rv, why = "the page gives no value"); next }');
+    L.push('    if (is.null(rv) || length(rv) == 0) { .ipd_row("NOT CHECKED", label, key, page = pv, why = "R gives no value"); next }');
+    L.push('    if (length(rv) != 1) { .ipd_row("NOT CHECKED", label, key, page = pv, why = paste("R gives", length(rv), "values, not one")); next }');
+    L.push('    rv <- suppressWarnings(as.numeric(rv))');
+    L.push('    if (is.null(tl)) { .ipd_row("NOT CHECKED", label, key, page = pv, r = rv, why = "R-only quantity: the panel has no tolerance for it"); next }');
+    L.push('    if (!is.finite(pv) || !is.finite(rv)) { .ipd_row("NOT CHECKED", label, key, page = pv, r = rv, tol = tl, why = "a value is not finite"); next }');
+    L.push('    d <- abs(pv - rv)');
+    L.push('    .ipd_row(if (d <= tl) "MATCH" else "MISMATCH", label, key, page = pv, r = rv, diff = d, tol = tl)');
+    L.push('  }');
+    L.push('}');
+    L.push('');
+
+    sel.list.forEach(function(sc) {
+      var pkgs = RCHECK_TIER_PACKAGES[sc.tier || 'A'] || [];
+      var why = null, code = null, js = null;
+      // The panel's own order and skip rules: R code first, then the page's values, same pass.
+      try { code = sc.getRCode(); } catch (e) { code = null; }
+      if (!code) {
+        var curMethod = (typeof APP !== 'undefined' && APP && APP.config && APP.config.reMethod) ? APP.config.reMethod : 'REML';
+        why = (sc.id === 'cur_pi' && curMethod === 'FE')
+          ? 'No R code generated: no prediction interval under a common-effect (FE) model.'
+          : 'No R code generated (data not available or insufficient studies).';
+      }
+      else if ((sc.id === 'ref_pi' || sc.id === 'cur_pi') && rCheckPiStudies(sc) < 2) why = 'Need k>=2 for prediction interval.';
+      if (sc.source === 'current' && rCheckCurrentUnknownWhy) why = 'Not checked: ' + rCheckCurrentUnknownWhy + '.';
+      var jsErr = null;
+      if (!why) {
+        try { js = sc.getJSValues ? sc.getJSValues() : null; } catch (e) { jsErr = (e && e.message) || String(e); }
+      }
+      L.push('# ── ' + String(sc.label || sc.id).replace(/[\r\n]/g, ' ') + ' (' + sc.id + ') ──');
+      if (jsErr !== null) {
+        L.push('.ipd_row("ERROR", ' + rStr(sc.label || sc.id) + ', "(all)", why = ' + rStr('the page threw: ' + jsErr) + ')');
+        L.push('');
+        return;
+      }
+      L.push('.ipd_scenario(' + rStr(sc.label || sc.id) + ', pkgs = c(' + pkgs.map(rStr).join(', ') + '),');
+      L.push('  page = ' + rNamedList(js) + ',');
+      L.push('  tol  = ' + rNamedList(sc.tolerances || {}) + ',');
+      L.push('  why  = ' + (why ? rStr(why) : 'NULL') + ',');
+      if (code) {
+        L.push('  code = function() {');
+        String(code).split('\n').forEach(function(ln) { L.push('    ' + ln); });
+        L.push('  })');
+      } else {
+        L.push('  code = NULL)');
+      }
+      L.push('');
+    });
+
+    L.push('.st <- unlist(.ipd_chk$rows)');
+    L.push('.n_match <- sum(.st == "MATCH"); .n_bad <- sum(.st %in% c("MISMATCH", "ERROR")); .n_nc <- sum(.st == "NOT CHECKED")');
+    L.push('cat(sprintf("\\nCompared %d quantities: %d MATCH, %d MISMATCH/ERROR; %d NOT CHECKED (listed above, not counted as MATCH)\\n",');
+    L.push('            .n_match + .n_bad, .n_match, .n_bad, .n_nc))');
+    L.push('if (.n_bad > 0) {');
+    L.push('  cat(sprintf("MISMATCH (%d of %d compared quantities outside the panel tolerance or in error)\\n", .n_bad, .n_match + .n_bad))');
+    L.push('} else if (.n_match > 0) {');
+    L.push('  cat(sprintf("MATCH %d/%d\\n", .n_match, .n_match))');
+    L.push('} else {');
+    L.push('  cat("NOT CHECKED: no quantity could be compared\\n")');
+    L.push('}');
+    Array.prototype.push.apply(lines, L);
+  }
+
+  // ─── downloadRScript ─────────────────────────────────────────────────────
+  var downloadRScript = function() {
+    var script = generateRScript();
+    if (!script) {
+      showNotification('No R script to download.', 'warning');
+      return;
+    }
+    var blob = new Blob([script], { type: 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'ipd-meta-pro-check-' + new Date().toISOString().slice(0, 10) + '.R';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    showNotification('R script downloaded.', 'success');
   };
 
   // ─── copyRScript ─────────────────────────────────────────────────────────
@@ -77857,9 +78367,12 @@ function displayValidationResults(results) {
       }
     }
 
-    // R script
+    // R script: the one generated with the validation run above, so the table and the script describe
+    // the same analysis (no text is added to the report). Only if that run's script is not available is one
+    // generated now, as before.
     html.push('<h2>Reproducible R Script</h2>');
-    html.push('<pre>' + escapeHtml(generateRScript()) + '</pre>');
+    var reportScript = (webRLastScriptFor === webRLastResults && typeof webRLastScript === 'string') ? webRLastScript : generateRScript();
+    html.push('<pre>' + escapeHtml(reportScript) + '</pre>');
 
     // Footer
     html.push('<div class="footer">');
@@ -77947,6 +78460,10 @@ function displayValidationResults(results) {
   // ─── 6. Scenario registry & last-results store ───────────────────────────
   var WEBR_SCENARIOS  = [];
   var webRLastResults = null;
+  // The R script generated together with webRLastResults (step g of the run), and the results object
+  // it belongs to: the downloaded report prints the run's JS/R table next to THIS script, so both
+  // describe the same analysis even if the page has been re-analysed since.
+  var webRLastScript = null, webRLastScriptFor = null;
 
   // ─── 3. initWebR ─────────────────────────────────────────────────────────
   /**
@@ -78107,6 +78624,8 @@ function displayValidationResults(results) {
         ' JS engine to detect numeric drift. Reviewer-only — no app computations are affected.',
       '</p>',
 
+      '<div id="webrStaleWarning" role="alert" style="display:none;margin:0 0 12px;padding:8px 12px;border-left:4px solid var(--accent-warning,#b26a00);background:var(--bg-tertiary,#fff4e5);color:var(--text-primary,#222);font-size:13px;"></div>',
+
       '<div style="margin-bottom:10px;">',
         '<button id="webrBtnCurrent" class="webr-btn webr-btn-primary" disabled',
           ' onclick="runWebRValidation(\'current\')"',
@@ -78148,6 +78667,7 @@ function displayValidationResults(results) {
         '</summary>',
         '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">',
           '<button class="webr-btn webr-btn-secondary" onclick="copyRScript()">Copy R Script</button>',
+          '<button class="webr-btn webr-btn-secondary" onclick="downloadRScript()" title="Download the R script: it prints the page value, R value and |diff| for every compared quantity and a final MATCH n/n or MISMATCH">Download R script</button>',
           '<button class="webr-btn webr-btn-secondary" onclick="copyResultsJSON()">Copy Results JSON</button>',
           '<button class="webr-btn webr-btn-secondary" onclick="downloadValidationReport()">Download Report</button>',
         '</div>',
@@ -78168,6 +78688,7 @@ function displayValidationResults(results) {
 
     // ─── 5. Lazy button-enable via MutationObserver ────────────────────────
     function checkCurrentBtn() {
+      updateWebRStaleWarning();
       var btn = document.getElementById('webrBtnCurrent');
       if (!btn) return;
       var hasResults = !!(typeof APP !== 'undefined' && APP && APP.results && APP.results.pooled);
@@ -78234,7 +78755,8 @@ function displayValidationResults(results) {
           se:     exp.se,
           tau2:   exp.tau2,
           i2:     exp.I2,
-          Q:      exp.Q
+          Q:      exp.Q,
+          pQ:     AlmTail.pchisqUpper(exp.Q, BENCHMARK_DATASETS.bcg.studies.length - 1)
         };
       },
       getRCode: function() {
@@ -78653,7 +79175,7 @@ function displayValidationResults(results) {
           '# leaveOneOutAnalysis() pools by DerSimonian-Laird whatever method is selected, so R uses DL',
           'res  <- rma(yi=yi, vi=vi, method="DL", level=' + conf + ')',
           'loo  <- leave1out(res)',
-          'list(loo_count=nrow(loo), loo_first_est=as.numeric(loo$estimate[1]))'
+          'list(loo_count=length(loo$estimate), loo_first_est=as.numeric(loo$estimate[1]))'
         ].join('\n');
       },
       tolerances: { loo_count: 0, loo_first_est: 0.001 }
@@ -78757,7 +79279,7 @@ function displayValidationResults(results) {
         var pi = APP.results.pi;
         if (!pi) {
           var studies = APP.results.studies;
-          if (!studies || studies.length < 3) return null;
+          if (!studies || studies.length < 2) return null;
           var effects = studies.map(function(s) { return studyYi(s); });
           var variances = studies.map(function(s) { return studyVi(s); });
           var method = (APP.config && APP.config.reMethod) ? APP.config.reMethod : 'REML';
@@ -78777,7 +79299,7 @@ function displayValidationResults(results) {
       getRCode: function() {
         if (typeof APP === 'undefined' || !APP || !APP.results || !APP.results.studies) return null;
         var studies = APP.results.studies;
-        if (studies.length < 3) return null;
+        if (studies.length < 2) return null;
         var conf = safeConfLevel();
         var method = (APP.config && APP.config.reMethod) ? APP.config.reMethod : 'REML';
         if (method === 'FE') return null; // no prediction interval under a common-effect model
@@ -79032,6 +79554,8 @@ function displayValidationResults(results) {
    */
   function compareResults(jsValues, rValues, tolerances, transform) {
     var rows = [];
+    const finite = value => typeof value === 'number' && Number.isFinite(value);
+    const hasComparison = jsValues != null && Object.keys(tolerances || {}).some(key => finite(jsValues[key]) && finite((rValues || {})[key]));
     var keys = Object.keys(tolerances || {}).concat(
       Object.keys(rValues || {}).filter(function(k) {
         return !tolerances || !(k in tolerances);
@@ -79047,7 +79571,7 @@ function displayValidationResults(results) {
       var tol   = (tolerances && key in tolerances) ? tolerances[key] : null;
 
       // R-only row
-      if (jsValues === null || jsVal === null) {
+      if (jsValues == null || (!finite(jsVal) && !hasComparison)) {
         var dispR = (rVal != null && isFinite(rVal)) ? rVal.toFixed(4) : String(rVal);
         if (transform === 'exp' && rVal != null && isFinite(rVal)) {
           dispR = Math.exp(rVal).toFixed(4) + ' (exp)';
@@ -79056,10 +79580,10 @@ function displayValidationResults(results) {
         return;
       }
 
-      var diff = (jsVal != null && rVal != null && isFinite(jsVal) && isFinite(rVal))
+      var diff = (finite(jsVal) && finite(rVal))
         ? Math.abs(jsVal - rVal)
         : null;
-      var pass = (tol != null && diff != null) ? (diff <= tol) : null;
+      var pass = (tol != null && diff != null) ? (diff <= tol) : (tol != null && hasComparison ? false : null);
 
       var fmt = function(x) {
         if (x == null || !isFinite(x)) return String(x);
@@ -79094,6 +79618,7 @@ function displayValidationResults(results) {
     var passCount    = 0;
     var totalCount   = 0;
     var skippedCount = 0;
+    var notCheckedCount = 0;   // R ran, the page gave nothing to compare: listed, never counted as a pass
     var bodyHtml     = '';
 
     scenarioResults.forEach(function(sr) {
@@ -79137,13 +79662,14 @@ function displayValidationResults(results) {
       var rows       = sr.rows || [];
       var comparedRows = rows.filter(function(r) { return r.pass !== null; });
       var rOnlyRows    = rows.filter(function(r) { return r.pass === null; });
-      var scenarioPass = comparedRows.length === 0 ? true : comparedRows.every(function(r) { return r.pass === true; });
+      var notChecked   = comparedRows.length === 0;   // every row R-only: nothing was compared
+      var scenarioPass = !notChecked && comparedRows.every(function(r) { return r.pass === true; });
 
-      totalCount++;
-      if (scenarioPass) passCount++;
+      if (notChecked) notCheckedCount++;
+      else { totalCount++; if (scenarioPass) passCount++; }
 
-      var statusCls  = scenarioPass ? 'webr-tier-pass' : 'webr-tier-fail';
-      var statusText = scenarioPass ? 'PASS' : 'FAIL';
+      var statusCls  = notChecked ? 'webr-tier-skip' : scenarioPass ? 'webr-tier-pass' : 'webr-tier-fail';
+      var statusText = notChecked ? 'NOT CHECKED' : scenarioPass ? 'PASS' : 'FAIL';
       var rOnlyNote  = rOnlyRows.length > 0
         ? ' <span style="font-size:11px;color:var(--text-secondary);">+' + rOnlyRows.length + ' R-only</span>'
         : '';
@@ -79209,9 +79735,11 @@ function displayValidationResults(results) {
 
     // Tier header
     var tierPass = (totalCount > 0) ? (passCount === totalCount) : true;
-    var tierBadgeCls  = skippedCount === scenarioResults.length ? 'webr-tier-skip' :
+    var noneCompared  = totalCount === 0 && notCheckedCount > 0;
+    var tierBadgeCls  = (skippedCount === scenarioResults.length || noneCompared) ? 'webr-tier-skip' :
                         tierPass ? 'webr-tier-pass' : 'webr-tier-fail';
     var tierBadgeTxt  = skippedCount === scenarioResults.length ? 'SKIPPED' :
+                        noneCompared ? 'NOT CHECKED' :
                         tierPass ? (passCount + '/' + totalCount + ' PASS') :
                                    (passCount + '/' + totalCount + ' FAIL');
 
@@ -79220,6 +79748,7 @@ function displayValidationResults(results) {
         escapeHtml(tierLabel),
         ' <span class="webr-tier-badge ' + tierBadgeCls + '">' + escapeHtml(tierBadgeTxt) + '</span>',
         skippedCount > 0 ? ' <span style="font-size:11px;color:var(--text-secondary);">' + skippedCount + ' skipped</span>' : '',
+        notCheckedCount > 0 ? ' <span style="font-size:11px;color:var(--text-secondary);">' + notCheckedCount + ' NOT CHECKED (nothing to compare)</span>' : '',
       '</div>',
       bodyHtml
     ].join('');
@@ -79229,11 +79758,27 @@ function displayValidationResults(results) {
   window.runWebRValidation      = runWebRValidation;
   window.generateRScript        = generateRScript;
   window.copyRScript            = copyRScript;
+  window.downloadRScript        = downloadRScript;
   window.copyResultsJSON        = copyResultsJSON;
   window.downloadValidationReport = downloadValidationReport;
   window.getWebRScenarioCount   = function() { return WEBR_SCENARIOS.length; };
 
   // ─── Internal exports for subsequent task modules ─────────────────────────
+  // L26: live checks and script exports must use the same saved-fit contract.
+  // Getters are synchronous: restore mutable form configuration before awaiting R.
+  WEBR_SCENARIOS.filter(sc => sc.source === 'current').forEach(sc => {
+    ['getRCode', 'getJSValues'].forEach(key => {
+      const getter = sc[key];
+      if (typeof getter !== 'function') return;
+      sc[key] = function() {
+        if (!APP.analysisSettings || APP.lastResults !== APP.results) return null;
+        const formConfig = APP.config;
+        APP.config = Object.assign({}, APP.analysisSettings);
+        try { return getter.call(sc); } finally { APP.config = formConfig; }
+      };
+    });
+  });
+
   window._webrInternals = {
     initWebR:       initWebR,
     extractRValues: extractRValues,
@@ -88546,6 +89091,9 @@ function runBeyondR40(method) {
         }
         for (let i = 0; i < keys.length; i++) {
             const k = keys[i];
+            // never an identifier (patient_id, record, a different integer on every row): with no preferred name
+            // this returned the first numeric column, patient_id (dev/tests/auto_map_identifier_columns.test.cjs)
+            if (typeof ipd80IsIdentifierField === 'function' && ipd80IsIdentifierField(k, data)) continue;
             const vals = data.slice(0, 200).map(r => Number(r[k])).filter(v => Number.isFinite(v));
             if (vals.length >= Math.min(20, Math.max(5, Math.floor(data.length * 0.1)))) return k;
         }
@@ -91044,6 +91592,74 @@ function ipd80LooksBinaryField(field) {
     return p.binaryLikeRate >= 0.95;
 }
 
+// An identifier column is never an outcome or an automatically chosen covariate. User path (Lee 2004 acupoint PONV
+// upload: patient_id, study_id, treatment, nausea, age, female): no column name contains an outcome keyword, so the
+// continuous branch of ipd80AutoMapVariables took the first numeric column that was not study/treatment/time/year,
+// patient_id, and the post-upload booster pooled a mean difference of patient numbers
+// (dev/tests/auto_map_identifier_columns.test.cjs).
+// By name: id / patient / subject / record / row / serial ..., a name ending in _id, or an id-like head (patient,
+// subject, record, participant, ...) followed by no / num / number / code / key. Not any name ending in code / no /
+// num: response_code, status_code, event_no are outcomes (review of #644: response_code (0/1) was dropped and the
+// continuous baseline_score was mapped and run). Name only; ipd80IsIdentifierByName also keeps a 0/1 column.
+function ipd80IsIdentifierName(field) {
+    const tokens = String(field || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const norm = tokens.join('');
+    if (!norm) return false;
+    const whole = ['id', 'ids', 'uid', 'uuid', 'pid', 'ptid', 'usubjid', 'subjid', 'mrn', 'row', 'rowid', 'rownum', 'rowno',
+        'index', 'idx', 'serial', 'seq', 'patient', 'patients', 'subject', 'subjects', 'participant', 'participants', 'record',
+        'records', 'case', 'caseid'];
+    if (whole.includes(norm)) return true;
+    const last = tokens[tokens.length - 1];
+    if (tokens.length > 1 && ['id', 'ids', 'uid', 'uuid'].includes(last)) return true;
+    const head = tokens.slice(0, -1).join('');
+    if (tokens.length > 1 && ['no', 'nr', 'num', 'number', 'code', 'key'].includes(last) &&
+        /^(id|patient|subject|subj|participant|record|case|person|pt|study|trial|site|center|centre|row)$/.test(head)) return true;
+    return /^(patient|subject|subj|participant|record|case|person|pt|study|trial|site|center|centre)(id|no|nr|num|number|code|key)$/.test(norm);
+}
+// Identifier by name, unless the column holds at most two distinct values (a 0/1 column such as "case" is an outcome
+// or a covariate, never an identifier by its name alone).
+function ipd80IsIdentifierByName(field, dataRows) {
+    if (!ipd80IsIdentifierName(field)) return false;
+    const rows = Array.isArray(dataRows) ? dataRows : (Array.isArray(APP.data) ? APP.data : []);
+    const limit = Math.min(rows.length, 12000);
+    const seen = new Set();
+    for (let i = 0; i < limit; i++) {
+        const v = rows[i] ? rows[i][field] : undefined;
+        if (v == null || v === '') continue;
+        seen.add(String(v).trim().toLowerCase());
+        if (seen.size > 2) return true;
+    }
+    return seen.size === 0;
+}
+// By name, or by its values: a column with a different integer (or text) value on every one of at least 20 rows.
+function ipd80IsIdentifierField(field, dataRows) {
+    if (ipd80IsIdentifierName(field)) return ipd80IsIdentifierByName(field, dataRows);
+    const rows = Array.isArray(dataRows) ? dataRows : (Array.isArray(APP.data) ? APP.data : []);
+    const limit = Math.min(rows.length, 12000);
+    const seen = new Set();
+    let nonMissing = 0;
+    for (let i = 0; i < limit; i++) {
+        const v = rows[i] ? rows[i][field] : undefined;
+        if (v == null || v === '') continue;
+        nonMissing += 1;
+        const n = Number(v);
+        if (Number.isFinite(n) && !Number.isInteger(n)) return false;   // a measured (non-integer) value is not an id
+        const key = String(v).trim().toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+    }
+    return nonMissing >= 20;
+}
+// Column names that are patient characteristics (covariates), not outcomes: used only when no column is named as an
+// outcome, to see whether exactly one candidate outcome column is left.
+function ipd80LooksCovariateName(field) {
+    const tokens = String(field || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const words = ['age', 'sex', 'female', 'male', 'gender', 'bmi', 'weight', 'height', 'race', 'ethnicity', 'ethnic',
+        'smoker', 'smoking', 'site', 'centre', 'center', 'country', 'region', 'baseline', 'year', 'dob', 'education',
+        'married', 'employed', 'diabetes', 'hypertension'];
+    return tokens.some(function(t) { return words.includes(t) || t.indexOf('baseline') === 0; });
+}
+
 function ipd80PickField(columns, patterns, avoidPatterns, options) {
     const pats = (patterns || []).map(ipd80NormalizeFieldName).filter(Boolean);
     const avoids = (avoidPatterns || []).map(ipd80NormalizeFieldName).filter(Boolean);
@@ -91099,6 +91715,21 @@ function ipd80PickTreatmentField(columns) {
     });
 }
 
+// Records a value the user picked by hand on a mapping control (its onchange), so auto-map can tell it from one set by
+// code. Tied to the data loaded at the time: a choice made for another file does not count for this one.
+function ipd80DataFingerprintOrEmpty() {
+    try { return typeof computeCurrentDataFingerprint === 'function' ? String(computeCurrentDataFingerprint()) : ''; } catch (e) { return ''; }
+}
+function ipd80NoteUserSelect(selectId, value) {
+    if (!selectId) return;
+    APP.ipd80UserSelected = APP.ipd80UserSelected || {};
+    APP.ipd80UserSelected[selectId] = { value: value, fingerprint: ipd80DataFingerprintOrEmpty() };
+}
+function ipd80UserSelectedValue(selectId) {
+    const rec = APP.ipd80UserSelected ? APP.ipd80UserSelected[selectId] : null;
+    return rec && rec.fingerprint === ipd80DataFingerprintOrEmpty() ? rec.value : undefined;
+}
+
 function ipd80SetSelectValue(selectId, value) {
     const el = document.getElementById(selectId);
     if (!el || !value) return false;
@@ -91124,7 +91755,8 @@ function ipd80GetCurrentVars() {
     };
 }
 
-function ipd80InferOutcomeType(columns) {
+function ipd80InferOutcomeType(allColumns) {
+    const columns = (allColumns || []).filter(function(c) { return !ipd80IsIdentifierByName(c); });
     const timeCandidate = ipd80PickField(columns,
         ['time_months', 'followup', 'follow_up', 'survival_time', 'os_time', 'pfs_time', 'time'],
         ['study_year', 'year', 'days_from_randomization']
@@ -91160,7 +91792,7 @@ function ipd80AutoMapVariables(options) {
     const decl = APP.declaredOutcome;
     const declaredOk = !!(decl && decl.outcomeType && decl.fingerprint && typeof computeCurrentDataFingerprint === 'function' &&
         decl.fingerprint === computeCurrentDataFingerprint());
-    const outcome = declaredOk ? decl.outcomeType : ipd80InferOutcomeType(columns);
+    let outcome = declaredOk ? decl.outcomeType : ipd80InferOutcomeType(columns);
     const outcomeEl = document.getElementById('outcomeType');
     if (outcomeEl && outcomeEl.value !== outcome) {
         outcomeEl.value = outcome;
@@ -91179,41 +91811,64 @@ function ipd80AutoMapVariables(options) {
         return ipd80FieldProfile(col, 3000).numericMostly;
     });
 
+    // Outcome candidates never include an identifier column (ipd80IsIdentifierByName).
+    const outcomeCols = columns.filter(function(col) { return !ipd80IsIdentifierByName(col); });
     let timeVar = '';
     let eventVar = '';
+    // false when no column is named as the outcome: the booster then does not run an analysis by itself
+    let outcomeConfident = true;
+    let outcomeGuess = '';
     if (outcome === 'survival') {
         timeVar = ipd80PickField(columns,
             ['time_months', 'time', 'followup', 'follow_up', 'survival_time', 'os_time', 'pfs_time'],
             ['study_year', 'year', 'enroll', 'calendar']
         );
-        eventVar = ipd80PickField(columns,
+        eventVar = ipd80PickField(outcomeCols,
             ['event', 'status', 'death', 'mortality', 'failure', 'recurrence'],
             ['study_year', 'year', 'time']
         );
+        outcomeConfident = !!(timeVar && eventVar);
     } else if (outcome === 'binary') {
-        eventVar = ipd80PickField(columns,
+        eventVar = ipd80PickField(outcomeCols,
             ['event', 'outcome', 'response', 'mortality', 'mace', 'status', 'remission'],
             ['study_year', 'year', 'time']
         );
         if (eventVar && !ipd80LooksBinaryField(eventVar)) {
-            const binaryCandidates = columns.filter(ipd80LooksBinaryField);
+            const binaryCandidates = outcomeCols.filter(ipd80LooksBinaryField);
             eventVar = ipd80PickField(binaryCandidates,
                 ['event', 'outcome', 'response', 'mortality', 'mace', 'status', 'remission'],
                 ['study_year', 'year', 'time']
             ) || eventVar;
         }
+        outcomeConfident = !!eventVar;
     } else {
-        eventVar = ipd80PickField(numericCols,
+        eventVar = ipd80PickField(numericCols.filter(function(col) { return !ipd80IsIdentifierByName(col); }),
             ['change', 'delta', 'endpoint', 'outcome', 'score', 'value', 'measure'],
             ['study', 'trial', 'treatment', 'arm', 'group', 'time', 'year'],
             { numericOnly: true }
         );
         if (!eventVar) {
-            eventVar = numericCols.find(function(col) {
+            // No column is named as an outcome. This used to take the first numeric column that was not
+            // study/treatment/time/year (patient_id in the user's file). Now: a suggestion only when exactly one
+            // column is left after removing identifiers (by name or by a different integer on every row), the study
+            // and treatment columns and patient characteristics; never confident, so nothing is run by itself.
+            outcomeConfident = false;
+            const left = numericCols.filter(function(col) {
                 const n = ipd80NormalizeFieldName(col);
-                return !(n.includes('study') || n.includes('trial') || n.includes('treatment') ||
-                    n.includes('arm') || n.includes('group') || n.includes('time') || n.includes('year'));
-            }) || '';
+                if (col === studyVar || col === treatmentVar) return false;
+                if (n.includes('study') || n.includes('trial') || n.includes('treatment') ||
+                    n.includes('arm') || n.includes('group') || n.includes('time') || n.includes('year')) return false;
+                return !ipd80IsIdentifierField(col) && !ipd80LooksCovariateName(col);
+            });
+            eventVar = left.length === 1 ? left[0] : '';
+            outcomeGuess = eventVar;
+            if (eventVar && !declaredOk && ipd80LooksBinaryField(eventVar)) {
+                outcome = 'binary';
+                if (outcomeEl && outcomeEl.value !== outcome) {
+                    outcomeEl.value = outcome;
+                    if (typeof updateOutcomeVars === 'function') updateOutcomeVars();
+                }
+            }
         }
     }
 
@@ -91228,7 +91883,26 @@ function ipd80AutoMapVariables(options) {
     ipd80SetSelectValue('varStudy', mapped.varStudy);
     ipd80SetSelectValue('varTreatment', mapped.varTreatment);
     if (outcome === 'survival') ipd80SetSelectValue('varTime', mapped.varTime);
-    ipd80SetSelectValue('varEvent', mapped.varEvent);
+    // A column the user picked by hand on the Event control for the data now loaded (ipd80NoteUserSelect, with the data
+    // fingerprint) and still showing there is never overwritten by a suggestion, and its record is kept: Fast Path and
+    // the SOP lock call this, and used to revert the user's correction and then lock it
+    // (dev/tests/auto_map_identifier_columns.test.cjs). The user's pick is the mapping, and it is confirmed.
+    const userEventNow = ipd80UserSelectedValue('varEvent');
+    const eventElNow = document.getElementById('varEvent');
+    if (userEventNow && eventElNow && eventElNow.value === userEventNow) {
+        mapped.varEvent = userEventNow;
+        outcomeConfident = true;
+    } else {
+        ipd80SetSelectValue('varEvent', mapped.varEvent);
+    }
+    if (!mapped.varEvent) {
+        // nothing identified: an identifier left on the outcome control by code (e.g. pre-selected on upload) is
+        // cleared to "-- Select --", so a Run cannot analyse it. A column the user chose by hand (ipd80NoteUserSelect,
+        // the control's onchange) is never cleared, whatever it looks like: Fast Path and the SOP lock call this too.
+        const evEl = document.getElementById('varEvent');
+        const userValue = ipd80UserSelectedValue('varEvent');
+        if (evEl && evEl.value && evEl.value !== userValue && ipd80IsIdentifierField(evEl.value)) evEl.value = '';
+    }
 
     const required = outcome === 'survival'
         ? ['varStudy', 'varTreatment', 'varTime', 'varEvent']
@@ -91239,6 +91913,8 @@ function ipd80AutoMapVariables(options) {
         generatedAt: new Date().toISOString(),
         outcomeType: outcome,
         outcomeTypeSource: declaredOk ? ('declared by ' + decl.source) : 'inferred from column names',
+        outcomeConfident: outcomeConfident,
+        outcomeGuess: outcomeGuess,
         mapped: mapped,
         required: required,
         missing: missing,
@@ -91542,6 +92218,12 @@ function runIPD80FastPath() {
     if (!mapReport.pass) {
         ipd80UpdatePanelStatus('map', 'warn', 'Missing ' + mapReport.missing.join(', '));
         showNotification('IPD80 Fast Path stopped: incomplete variable mapping', 'warning');
+        return;
+    }
+    if (mapReport.outcomeConfident === false) {
+        // no column is named as the outcome: a suggested column is not analysed without the user confirming it
+        ipd80UpdatePanelStatus('map', 'warn', 'Outcome not identified from column names');
+        showNotification('IPD80 Fast Path stopped: no column is named as the outcome. Check the Event/Outcome column mapping, then press Run Analysis.', 'warning');
         return;
     }
     ipd80UpdatePanelStatus('map', 'pass', 'Auto-mapping complete');
@@ -95922,6 +96604,8 @@ var OneStageGLMM = (function() {
         fitBinary: function(data, outcomeVar, treatmentVar, studyVar, covariates, options) {
             covariates = covariates || [];
             options = options || {};
+            const inputIssues = ipdOneStageInputIssues(data, outcomeVar, treatmentVar, studyVar, covariates, true);
+            if (inputIssues.length) return { error: 'Binary one-stage refused: ' + inputIssues.join('; ') };
 
             // Clean and structure data
             var cleaned = [];
@@ -95929,7 +96613,7 @@ var OneStageGLMM = (function() {
                 var yRaw = d[outcomeVar];
                 var y = (yRaw === 1 || yRaw === '1' || yRaw === true) ? 1 : (yRaw === 0 || yRaw === '0' || yRaw === false) ? 0 : null;
                 if (y === null) return;
-                var t = (d[treatmentVar] === 1 || d[treatmentVar] === '1' || d[treatmentVar] === true) ? 1 : 0;
+                var t = parseBinary(d[treatmentVar]);
                 var sid = d[studyVar];
                 if (sid === null || sid === undefined || sid === '') return;
 
@@ -99472,9 +100156,12 @@ function escapeCSV(value, options = {}) {
 
 
 
- // Prevent CSV formula injection in spreadsheet tools.
+ // Prevent CSV formula injection in spreadsheet tools. A plain decimal number (e.g. a negative log OR)
+ // is not a formula: it used to be prefixed too, so every negative estimate was exported as text (LIM-P60 L24).
+ const plainNumber = (typeof value === 'number' && Number.isFinite(value)) ||
+  /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(cell);
 
- if (preventFormulaInjection && /^[\t ]*[=+\-@]/.test(cell)) {
+ if (preventFormulaInjection && !plainNumber && /^[\t ]*[=+\-@]/.test(cell)) {
 
   cell = "'" + cell;
 
@@ -99845,6 +100532,12 @@ function exportResults(format) {
  ]);
 
  }));
+
+ if ((APP.results.excludedStudies || []).length) {
+  rows[0] += ',Status,Reason';
+  for (let i = 1; i < rows.length; i++) rows[i] += ',Included,';
+  rows.push(...APP.results.excludedStudies.map(s => buildCSVRow([s.study, s.n, '', '', '', '', '', '', '', 'Excluded', s.reason])));
+ }
 
  const csv = rows.join(NL);
 

@@ -138,6 +138,16 @@
       <h2 style="margin-top:0.5rem">p-curve distribution (significant p only)</h2>
       <svg id="plot" viewBox="0 0 600 250" role="img" aria-label="Observed and expected p-curve distribution"></svg>
     </section>
+    <section class="panel" id="rcheck-panel">
+      <h2>Check in R</h2>
+      <p class="hint">Both controls use the inputs of the analysis shown above. The R script recomputes every displayed quantity (base-R p-curve formulas; puniform 0.2.8 for p-uniform) and prints each next to the page's value with an honest MATCH/MISMATCH line. <em>Verify in R</em> runs the same script in this browser with WebR; puniform is not available in WebR, so there the five p-uniform quantities are reported as not checked.</p>
+      <div class="actions">
+        <button type="button" id="btn-rscript">Download R script</button>
+        <button type="button" id="btn-rverify">Verify in R (WebR)</button>
+      </div>
+      <p id="rcheck-status" class="hint" aria-live="polite"></p>
+      <pre id="rcheck-out" style="white-space:pre-wrap;font-size:0.75rem;overflow-x:auto"></pre>
+    </section>
   </main>
   <footer>
     <abbr data-gloss="p-curve">p-curve</abbr>: Simonsohn U, Nelson LD, Simmons JP. p-curve: a key to the file-drawer. <em>J Exp Psychol Gen</em> 2014;143:534-547. Simonsohn U, Simmons JP, Nelson LD. Better p-curves. <em>J Exp Psychol Gen</em> 2015;144:1146-1152. <strong>Methods:</strong> inputs are two-sided <em>p</em>-values; 0&nbsp;&lt;&nbsp;<em>p</em>&nbsp;&lt;&nbsp;.05 are used. Right skew is tested by <abbr data-gloss="Fisher">Fisher's method</abbr> on pp&nbsp;=&nbsp;<em>p</em>/.05 (the 2014 paper) and by <abbr data-gloss="Stouffer">Stouffer's method</abbr> <code>Z = &Sigma;&Phi;&#8315;&sup1;(pp)/&radic;k</code> on pp&nbsp;=&nbsp;20<em>p</em> (full) and 40<em>p</em> (half, <em>p</em>&lt;.025), as in the p-curve app 4.x. Flatness is the 33%-power test of the app 4.x: the non-centrality giving 1/3 two-sided power at &alpha;=.05 (normal for <em>z</em>; non-central <em>t</em> at the common df), pp33 conditional on <em>p</em>&lt;.05 (full) or <em>p</em>&lt;.025 (half), combined by Stouffer; a small flatness <em>p</em> means the curve is <em>flatter</em> than 33% power. pp-values are bounded to [2.2&times;10&#8315;&sup1;&#8310;, 1&minus;2.2&times;10&#8315;&sup1;&#8310;] as in the app 4.x. Binomial tests and the power estimate of the app 4.x are not computed. <abbr data-gloss="p-uniform">p-uniform</abbr>: van Assen MALM, van Aert RCM, Wicherts JM. <em>Psychol Methods</em> 2015;20:293-309 &mdash; computed as puniform 0.2.8 <code>puniform(yi = z, vi = 1, side = "right", method = "P")</code> with z = &Phi;&#8315;&sup1;(1 &minus; <em>p</em>/2) (estimate, Irwin-Hall 95% CI, test of no effect; &delta; in z-units). Normal, <em>t</em> and non-central <em>t</em> distributions are ports of the R nmath algorithms. (A legacy binomial pp&le;0.5 screen is retained in the exported JSON only, for schema back-compat, and is not shown.)
@@ -548,9 +558,12 @@
     }
     function puniformP(z) {
       const k = z.length, tol = 1e-12;
-      const maxz = Math.max(...z);
+      // Loops, not Math.max(...z): spread arguments overflow the call stack for large k (RangeError).
+      // Same value as the spread form, including NaN propagation.
+      const arrMax = (xs) => xs.reduce((a, b) => Math.max(a, b), -Infinity);
+      const maxz = arrMax(z);
       const bo = [maxz - 38, maxz + 3];
-      const boExtLb = Math.max(...z.map(zi => (-(700 - 0.5 * (zi - PU_ZCV) ** 2) / (zi - PU_ZCV) + PU_ZCV)));
+      const boExtLb = arrMax(z.map(zi => (-(700 - 0.5 * (zi - PU_ZCV) ** 2) / (zi - PU_ZCV) + PU_ZCV)));
       const f = (target) => (d) => puSumQ(z, d) - target;
       let est = puBisect(f(k / 2), bo[0], bo[1], tol);
       if (Number.isNaN(est)) est = puBisect(f(k / 2), boExtLb, bo[1], tol);
@@ -625,6 +638,8 @@
     window._almLastPcurve = function () { return _lastResults; };
 
     function run() {
+      // A completed R verdict describes the analysis it was run on: every new analysis removes it (rcheck.js).
+      if (window.PCurveRCheck && typeof window.PCurveRCheck.invalidate === "function") window.PCurveRCheck.invalidate();
       const inp = readInput(document.getElementById("src").value);
       const raw = inp.used;
       const nSig = raw.length;
@@ -633,18 +648,27 @@
       if (inp.n_numeric_excluded) parts.push(`${inp.n_numeric_excluded} excluded (not 0 &lt; p &lt; .05)`);
       if (inp.invalid.length) parts.push(`${inp.invalid.length} not read as numbers: ` +
         inp.invalid.slice(0, 5).map(t => `<code>${t.replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch])}</code>`).join(", ") +
-        (inp.invalid.length > 5 ? ", …" : ""));
+        (inp.invalid.length > 5 ? `, … (first 5 shown)` : ""));
       if (note) note.innerHTML = parts.join("; ") + ".";
-      if (nSig < 3) {
-        document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">Need at least 3 significant (p &lt; 0.05) p-values.</td></tr>`;
-        document.getElementById("pu-body").innerHTML = `<tr><td colspan="2">Not computed (fewer than 3 significant p-values).</td></tr>`;
+      const refuse = (why) => {
+        document.getElementById("tests-body").innerHTML = `<tr><td colspan="4">${why}</td></tr>`;
+        document.getElementById("pu-body").innerHTML = `<tr><td colspan="2">Not computed (${why.replace(/\.$/, "")}).</td></tr>`;
         document.getElementById("plot").innerHTML = "";
         _lastResults = null;
-        return;
-      }
+      };
+      if (nSig < 3) return refuse("Need at least 3 significant (p &lt; 0.05) p-values.");
+      // p-uniform uses z = qnorm(p/2, upper tail): below ~1e-323 p/2 underflows to 0 and z is infinite.
+      const tiny = raw.filter(p => !(p / 2 > 0));
+      if (tiny.length) return refuse(`${tiny.length} p-value${tiny.length === 1 ? " is" : "s are"} too small to analyse in double precision (p/2 underflows to 0); the smallest usable p is about 1e-323.`);
       const testType = document.getElementById("test").value;
-      const dfVal = parseInt(document.getElementById("df").value, 10);
-      const useT = (testType === "t" && Number.isFinite(dfVal) && dfVal >= 1);
+      // The common df is used exactly as typed: Number(), not parseInt() (which made 30.9 -> 30 and 1e2 -> 1),
+      // and a t-test without a usable df is refused instead of silently becoming the z family.
+      const dfText = String(document.getElementById("df").value).trim();
+      const dfVal = dfText === "" ? NaN : Number(dfText);
+      if (testType === "t" && !(Number.isInteger(dfVal) && dfVal >= 1)) {
+        return refuse("For the t-test the common df must be a whole number of at least 1.");
+      }
+      const useT = testType === "t";
       const A = analyze(raw, useT ? "t" : "z", dfVal);
 
       _lastResults = Object.assign({
@@ -760,16 +784,40 @@
 
     // Load rows from csv-upload (format: [{study, p}, ...]) into the
     // textarea using the app's native "one p per line" format, then trigger run().
+    // Every row must hold a p-value (0 < p <= 1); otherwise the whole upload is refused with
+    // the rows named and nothing is computed. This loader used to keep only 0 < p < .05 and
+    // drop the rest without a word, so a row shifted by a comma in its label ("Smith, 2001,0.01"
+    // under study,p,n gives p = 2001), a decimal comma ("0,01") or an empty cell vanished and
+    // the analysis ran on the remainder. Valid p-values of .05 or more are passed on, and the
+    // page reports them as excluded, exactly as for typed input.
     window.__almLoad = function (rows) {
-      var lines = rows.filter(function (r) {
-        return isFinite(r.p) && r.p > 0 && r.p < 0.05;
-      }).map(function (r) {
-        return r.p;
-      });
       var ta = document.getElementById('src');
       if (!ta) return;
-      ta.value = lines.join('\n');
+      rows = rows || [];
+      var bad = [], lines = [];
+      rows.forEach(function (r, i) {
+        var p = r.p;
+        if (typeof p !== 'number' || !Number.isFinite(p)) bad.push('row ' + (i + 1) + ': p is missing or not a number');
+        else if (!(p > 0 && p <= 1)) bad.push('row ' + (i + 1) + ': p = ' + p + ' is not a p-value' +
+          (p > 1 ? ' (a comma inside an unquoted study label shifts the row; quote such labels)' : ''));
+        else lines.push(String(p));
+      });
+      if (!rows.length) bad.push('the upload has no rows that could be read');
       var btn = document.getElementById('btn-run');
+      if (bad.length) {
+        // Clear the input and any earlier result through the page's own refusal path, then say why.
+        ta.value = '';
+        if (btn) btn.click();
+        var note = document.getElementById('input-note');
+        if (note) {
+          var esc = function (s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); };
+          note.setAttribute('role', 'alert');
+          note.innerHTML = '<strong>Upload refused, nothing was computed:</strong> ' +
+            esc(bad.slice(0, 5).join('; ') + (bad.length > 5 ? '; and ' + (bad.length - 5) + ' more' : '')) + '.';
+        }
+        return;
+      }
+      ta.value = lines.join('\n');
       if (btn) btn.click();
     };
 
@@ -841,5 +889,7 @@
   });
 })();
 </script>
+<script src="../shared/webr-runner.js"></script>
+<script src="rcheck.js"></script>
 </body>
 </html>
