@@ -104,3 +104,15 @@ test('plant P15-R6 (Codex review of b2bb8e1b): a literal quote in a CSV or semic
     assert.deepEqual(parsed.rows.map(r => [r.cluster, r.yi, r.vi, r.X[1]]), body, head);
   }
 });
+
+test('plant P15-R6 (Codex review of bfba90e9): a heading with two punctuation marks around a literal quote keeps main\'s delimiter', () => {
+  // main chose commas for cluster,yi,vi,dose; "mg"; daily (and semicolons for the mirror case) and fitted the data;
+  // the head chose the other mark, which gives three "clean" columns in the heading but none in the data rows.
+  for (const [head, delim, name] of [['cluster,yi,vi,dose; "mg"; daily', ',', 'comma'], ['cluster;yi;vi;dose, "mg", daily', ';', 'semicolon']]) {
+    const body = [['A', 0.2, 0.04, 1], ['B', -0.1, 0.09, 2], ['C', 0.3, 0.05, 3], ['D', 0.4, 0.06, 4]];
+    const parsed = E.parseStudies(head + '\n' + body.map(r => r.join(delim)).join('\n'));
+    assert.equal(parsed.delimiter, name, head);
+    assert.deepEqual(parsed.predictorNames, [head.split(delim)[3]], head);
+    assert.deepEqual(parsed.rows.map(r => [r.cluster, r.yi, r.vi, r.X[1]]), body, head);
+  }
+});
