@@ -76,4 +76,14 @@ test.describe('cerqual', () => {
       expect(header).toMatch(/Implement Sci 2018;13\(Suppl 1\)/);
       expect(header).not.toMatch(/PLOS Med 2018/);
     });
+  // Lewin 2018 paper 2, Table 4, example B1: minor concerns in all four components -> Moderate.
+  // The automatic rating gives High there, so the page must not claim it reproduces the guidance.
+  test('footer presents the automatic rating as a starting point, not the CERQual judgement',
+    async ({ page }) => {
+      await page.goto(APP_URL);
+      const f = await page.textContent('footer');
+      expect(f).not.toMatch(/reproduces the qualitative reasoning/i);
+      expect(f).toMatch(/starting point/i);
+      expect(f).toMatch(/several components can lower/i);
+    });
 });
