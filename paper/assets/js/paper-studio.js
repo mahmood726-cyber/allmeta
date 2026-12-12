@@ -93,7 +93,7 @@
         // ourselves — otherwise a negative MD prints as an impossible "RR -2.40".
         var isCont = !!(r.isContinuous || r.continuous || r.measureType === "MD" || r.measureType === "SMD");
         var label = (RM.emLabel ? RM.emLabel("short") : "") || "";
-        if (isCont) label = (r.measureType === "SMD") ? "standardised mean difference" : "mean difference";
+        if (isCont) label = r.measureLabel || ((r.measureType === "SMD") ? "standardised mean difference" : "mean difference");
         a.effectMeasure = label || a.effectMeasure || "effect";
 
         a.kStudies = (r.k != null ? r.k : a.kStudies);
