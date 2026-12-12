@@ -63,7 +63,7 @@
     const call = F.rCall(o).split('\n');
     return call[0] + '\n# Studies as analysed on this page (' + (s.binary ? 'log odds ratios and their variances from the 2x2 input' : 'effects and SE²') + ')\n'
       + 'yi <- c(' + s.yi.map(r17).join(', ') + ')\nvi <- c(' + s.vi.map(r17).join(', ') + ')\n' + call.slice(1).join('\n')
-      + (o.type === 'General' ? '\n# fsn() fits rma() with metafor\'s default convergence control; this page solves for tau^2 exactly, which can differ in the last digits.' : '') + '\n';
+      + (o.type === 'General' ? '\n# fsn() fits rma() with metafor\'s default convergence control; this page solves for tau^2 exactly, so N can differ (by one or more where the default stopping rule moves tau^2).' : '') + '\n';
   }
 
   function clear(msg) {
