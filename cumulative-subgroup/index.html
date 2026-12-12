@@ -306,12 +306,8 @@
         if (parts.length < 3) { warnings.push("Line "+lineNo[i]+": <3 columns"); continue; }
         if (i === header) continue;
         const n = filled(parts), q = parts.labelQuoted;
-        // Certain evidence: refuse. Only without a header: under a header a wider row is read as main
-        // read it (fields after the 5th ignored) and named on its line below; never worse than main.
-        if (header < 0 && n > 5) {
-          refused.push("Line "+lineNo[i]+": "+n+" fields where a row has at most 5 (label, est, se, year, group). If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; otherwise start the input with a header row naming every column, e.g. label, est, se, year, group");
-          continue;
-        }
+        // Nothing main read is refused: a row wider than its header, or of more than five fields, is read
+        // as main read it (by position, fields after the 5th ignored) and named on its line below.
         // A text estimate followed by two numbers ("Smith, J, 0.22, 0.11") may be a label split by its
         // comma, but it may also be a bad value ("C, x, 0.1, 2003"): not certain, so the row is skipped as
         // on main, and the warning names the repair (CI review of the round-7 build). Missing-value
@@ -343,6 +339,19 @@
             setYear(parts[3]);
             if (year === null) { yearText = (parts[3] || "").trim(); yearWhere = "4th field"; }
           }
+          // A row wider than a header of fewer than five columns is not described by it: main's positional
+          // reading for the whole row ("study,est,se,group" with 5-field rows put the year value in the group).
+          if (n > headWidth && headWidth < 5) {
+            year = null; group = null; yearText = "";
+            if (parts.length === 4) {
+              const trail = parts[3];
+              if ((isNum(trail) && trail.length >= 4) || (!isNum(trail) && yearOf(trail) !== null)) year = yearOf(trail);
+              else group = trail || null;
+            } else {
+              setYear(parts[3]); group = parts[4] || null;
+              if (year === null) { yearText = (parts[3] || "").trim(); yearWhere = "4th field"; }
+            }
+          }
           // The header and the row disagree: the row is read (main read it), and named.
           if (n > headWidth && ++wideRows <= 6)
             warnings.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+"; "+(headWidth < 5 ? "the fields past the header are read by position (4th the year, 5th the group; in a 4-field row a 4th field that is not a number of 4+ characters is the group), as without a header"+(n > 5 ? ", and fields after the 5th are ignored" : "") : "the fields past the header are ignored")+". If a comma inside an unquoted label shifted the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"; otherwise name the columns in the header row");
@@ -373,11 +382,16 @@
         // read by its column names); the repair then is quoting.
         if (header >= 0 && !q && Number.isFinite(est) && Number.isFinite(se) && parts.length >= 4 && (parts.length < headNames.length || n > headWidth) && wholeYear(est))
           warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+", 4th field "+parts[3]+"; the estimate looks like a year. If a comma inside an unquoted label split it, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"");
+        // Without a header a row of more than five fields is read as main read it (label, est, SE, year,
+        // group; the rest ignored) and named, whatever its label or estimate.
+        if (header < 0 && n > 5 && ++wideRows <= 6)
+          warnings.push("Line "+lineNo[i]+": "+n+" fields where a row has at most 5 (label, est, se, year, group); read as est "+parts[1]+", SE "+parts[2]+", year "+parts[3]+", group "+parts[4]+", and the fields after the 5th are ignored (as before). "+repair(parts));
         if (header < 0 && !q && Number.isFinite(est) && Number.isFinite(se)) {
           const fourth = parts.length >= 4 ? parts[3] : "";
           // An estimate that is a whole calendar year on a row with a 4th field is flagged whatever that
           // field holds ("Smith,2020,0.22,1": the intended SE was 1; round 8).
-          if (parts.length >= 4 && wholeYear(est))
+          if (n > 5) { /* named above */ }
+          else if (parts.length >= 4 && wholeYear(est))
             warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+(fourth !== "" ? ", 4th field "+fourth : "")+"; the estimate looks like a year. "+repair(parts));
           else if (common !== Infinity && n > common && Number.isInteger(est))
             warnings.push("Line "+lineNo[i]+": "+n+" fields where most rows have "+common+"; read as est "+parts[1]+", SE "+parts[2]+". "+repair(parts));
@@ -393,7 +407,7 @@
         // keeps "NA" too (Codex review of 508614b5). Missing-value tokens only mean "missing" in number columns.
         studies.push({ label, est, se, year, group, v: se*se });
       }
-      if (wideRows > 6) warnings.push((wideRows - 6) + " more rows are wider than the header and were read the same way");
+      if (wideRows > 6) warnings.push((wideRows - 6) + " more rows are wider than the header or than 5 fields and were read the same way");
       if (refused.length) return { studies: [], warnings: ["Input refused, nothing was computed. " + refused.slice(0, 6).join(" | ") + (refused.length > 6 ? " | and " + (refused.length - 6) + " more" : "")] };
       return { studies, warnings };
     }
