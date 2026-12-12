@@ -182,8 +182,9 @@
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value||""; } return o; }
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value = s[k]; } }
 
+    const COLUMN_NAME = /^["']?(?:(?:log|ln)[ _.]*)?(?:y|yi|est|estimate|effect(?:[ _.]*(?:size|estimate))?|te|es|theta|beta|or|rr|hr|rd|md|smd|irr|g|d|se|sei|sem|s\.e\.?|std\.?[ _.]*err(?:or)?\.?|standard[ _.]*error|var|vi|(?:odds|risk|hazard)[ _.]*ratio|mean[ _.]*difference)(?:[ _.]+\(?[a-z]+\)?|\([a-z]+\))?[ _.]*\d?["']?$/i;
     function parseStudies(text) {
-      const studies=[], warnings=[];
+      const studies=[], warnings=[], notes=[];
       const lines = String(text||"").split(/\r?\n/);
       let firstRecord = true;
       for (let i=0;i<lines.length;i++) {
@@ -193,8 +194,9 @@
         const estStr = (parts[parts.length-2] || "").trim(), seStr = (parts[parts.length-1] || "").trim();
         // A header can only be the first row, and neither of its number columns holds a digit. A missing-data
         // marker (NA, NR, n/a, "not reported", ".", "-") is a study with missing numbers, not a column name.
-        const missing = s => /^["']?\s*(n\/?a|nr|nd|ne|nan|null|none|missing|unknown|not reported|not available|\.|-+|\?)\s*["']?$/i.test(s);
-        const header = firstRecord && parts.length >= 3 && estStr && seStr && !/\d/.test(estStr + seStr) && !missing(estStr) && !missing(seStr);
+        // Only column names count ("logOR", "SE", "yi", "Std. error"): any other text ("not estimable", "N.A.") is a study.
+        const colName = s => COLUMN_NAME.test(s.trim());
+        const header = firstRecord && parts.length >= 3 && colName(estStr) && colName(seStr);
         firstRecord = false;
         if (header) continue;
         if (parts.length < 3) { warnings.push("Line "+(i+1)+": need label, estimate, SE"); continue; }
@@ -206,12 +208,21 @@
         if (!(se > 0 && Number.isFinite(v) && v > 0 && Number.isFinite(1/v) && Number.isFinite(est/v))) {
           warnings.push("Line "+(i+1)+": SE must be positive and numerically representable"); continue;
         }
+        // A decimal comma splits a number into the label ("Trial A, -0,22" -> label "Trial A, -0", estimate 22).
+        // A signed number as the last label part is certain evidence: refused. An unsigned one before a whole-number
+        // estimate or SE may be a year ("Smith, 2010"): read as on main and named.
+        const lastLab = parts.length > 3 ? parts[parts.length-3] : "";
+        if (/^[+-]\d+(\.\d+)?$/.test(lastLab)) {
+          warnings.push("Line "+(i+1)+': "'+lastLab+","+estStr+'" looks like a number with a decimal comma; write decimals with a point'); continue;
+        }
+        if (/^\d+(\.\d+)?$/.test(lastLab) && (/^\d+$/.test(estStr) || /^\d+$/.test(seStr)))
+          notes.push("Line "+(i+1)+': read as label "'+parts.slice(0, parts.length-2).join(", ")+'", estimate '+estStr+", SE "+seStr+"; if a number has a decimal comma, write it with a point");
         const label = parts.slice(0, parts.length-2).join(", ") || ("Study "+(studies.length+1));
         studies.push({ label, est, se, v });
       }
       // No silently selected subset: every row must be right before anything is pooled, saved or exported.
       if (warnings.length) warnings.unshift("Analysis blocked: correct all invalid study rows; no partial dataset has been pooled.");
-      return { studies: warnings.length ? [] : studies, warnings };
+      return { studies: warnings.length ? [] : studies, warnings, notes: warnings.length ? [] : notes };
     }
 
     // --- Pooling and stats (shared with dedicated apps) ---
@@ -499,8 +510,9 @@
         for (const id of ["tile-forest-stat", "tile-funnel-stat", "tile-het-stat", "tile-tsa-stat"]) document.getElementById(id).textContent = "";
       }
 
-      if (parsed.warnings.length) {
-        warnEl.innerHTML = "<strong>Notes</strong><ul>"+parsed.warnings.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>";
+      const shown = parsed.warnings.length ? parsed.warnings : (parsed.notes || []);
+      if (shown.length) {
+        warnEl.innerHTML = "<strong>Notes</strong><ul>"+shown.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>";
         warnEl.classList.add("is-visible");
       } else {
         warnEl.classList.remove("is-visible"); warnEl.innerHTML = "";

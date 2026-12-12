@@ -117,6 +117,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
 
     // One row per study: label, y1, se1, y2, se2 (NA = outcome not reported). Every row must be
     // right: a row is never dropped, and no field is guessed. Throws on the first bad row.
+    var COLUMN_NAME = /^["']?(?:(?:log|ln)[ _.]*)?(?:y|yi|est|estimate|effect(?:[ _.]*(?:size|estimate))?|te|es|theta|beta|or|rr|hr|rd|md|smd|irr|g|d|se|sei|sem|s\.e\.?|std\.?[ _.]*err(?:or)?\.?|standard[ _.]*error|var|vi|(?:odds|risk|hazard)[ _.]*ratio|mean[ _.]*difference)(?:[ _.]+\(?[a-z]+\)?|\([a-z]+\))?[ _.]*\d?["']?$/i;
     function parse(text) {
       var rows = [], first = true;
       var lines = String(text || "").split(/\r?\n/);
@@ -133,8 +134,8 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         var parts = line.split(/\s*[,\t]\s*/);
         // A header can only be the first row, and is one only if it has no digit-led or NA field after the label.
         // NR, n/a, "not reported" and similar mark a study with missing numbers, not a column name.
-        var header = first && parts.length === 5 && parts.slice(1).every(function (x) {
-          return /^[a-z]/i.test(x) && !/^(n\/?a|nr|nd|ne|nan|null|none|missing|unknown|not reported|not available)$/i.test(x); });
+        // Only column names ("y1", "se1", "logOR 2") count; "not estimable", "N.A." and the like are a study.
+        var header = first && parts.length === 5 && parts.slice(1).every(function (x) { return COLUMN_NAME.test(x); });
         first = false;
         if (header) continue;
         if (parts.length !== 5) throw new Error("Line " + n + ": need exactly 5 fields: label, y1, se1, y2, se2 (NA for a missing outcome).");
