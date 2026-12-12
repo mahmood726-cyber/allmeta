@@ -1,0 +1,5 @@
+cat(R.version.string, "\n")
+stopifnot(requireNamespace("ReplicationSuccess", quietly=TRUE))
+cat("ReplicationSuccess ", as.character(packageVersion("ReplicationSuccess")), "\n", sep="")
+print(ReplicationSuccess::ci2se)
+print(ReplicationSuccess::pIntrinsic)
