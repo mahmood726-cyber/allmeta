@@ -102,7 +102,7 @@ test('panel markup, script hook, R call and CSV', () => {
   const rows = [{ te: 0.1, se: 0.2, label: 'A "q"' }, { te: 0.3, se: 0.25, label: 'B' }, { te: -0.2, se: 0.3, label: 'C' }];
   const code = R.rCall(rows, { model: 'PM', level: 90 });
   assert.match(code, /rma\(yi, vi, slab = slab, method = "PM", level = 90, test = "z"/);
-  assert.match(code, /rad <- radial\(res\)/); assert.match(code, /bj <- baujat\(res\)/);
+  assert.match(code, /rad <- radial\(res\)/); assert.match(code, /bj <- baujat\(res\)|bj <- data\.frame\(x = resid\(res\)\^2/);
   assert.match(code, /"A \\"q\\""/);
   const csv = R.csv(R.radial(rows, { model: 'DL' }), R.baujat(rows, { model: 'DL' })).trim().split(/\r\n/);
   assert.equal(csv[0], 'part,model,level,ids,slab,x,y,value,label');

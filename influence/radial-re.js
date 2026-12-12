@@ -209,6 +209,26 @@
     try { t = tau2Of(model, rows.map((r) => r.te), rows.map((r) => r.se * r.se)); } catch (e) { return ''; }
     return Number.isFinite(t) && t > 0 ? ', tau2.init = ' + Number(t.toPrecision(17)) : '';
   }
+  // baujat(res) refits each deleted-study model from res's tau2.init, and Fisher scoring can then stop at a lower mode
+  // than the panel's (Codex #885: REML on 7.5, 1, -5.5, -5.2, SE 4.669, .055, .062, .087 gave tau^2 29.74 without B, not
+  // 0.0406, and B's y 0.0495, not 569.6). The replay refits each deletion as baujat() does, started at the panel's own
+  // deleted-study tau^2, and computes baujat()'s x and y from them.
+  function baujatR(rows, model, levelPct) {
+    if (!['ML', 'REML', 'EB'].includes(model)) return 'bj <- baujat(res)    # returns x, y, ids, slab\n';   // no Fisher scoring, no start
+    const init = rows.map((_, i) => {
+      const sub = rows.filter((__, j) => j !== i);
+      let t; try { t = tau2Of(model, sub.map((r) => r.te), sub.map((r) => r.se * r.se)); } catch (e) { return 'NA'; }
+      return Number.isFinite(t) && t > 0 ? String(Number(t.toPrecision(17))) : 'NA';
+    });
+    return '# Baujat: baujat(res) would refit each deletion from res\'s tau^2 and can stop at a lower likelihood mode;\n' +
+      '# each deleted-study fit here starts at the panel\'s own tau^2 for it (NA: metafor\'s start). Same x and y as baujat().\n' +
+      'init.del <- c(' + init.join(', ') + ')\n' +
+      'del <- t(sapply(seq_along(yi), function(i) tryCatch({\n' +
+      '  cl <- list(' + controlFor(rows) + '); if (!is.na(init.del[i])) cl$tau2.init <- init.del[i]\n' +
+      '  r <- rma(yi[-i], vi[-i], method = "' + model + '", level = ' + levelPct + ', test = "z", control = cl); c(coef(r), r$se)\n' +
+      '}, error = function(e) c(NA, NA))))\n' +
+      'bj <- data.frame(x = resid(res)^2 / (res$tau2 + vi), y = (del[, 1] - coef(res))^2 / del[, 2]^2, ids = seq_along(yi), slab = slab)\n';
+  }
   function rCall(rows, opts) {
     const { model, levelPct } = checkOpts(opts);
     return 'library(metafor)  # 4.8-0\n' +
@@ -218,7 +238,7 @@
       'res <- rma(yi, vi, slab = slab, method = "' + model + '", level = ' + levelPct + ', test = "z",\n' +
       '           control = list(' + controlFor(rows) + initFor(rows, model) + '))\n' +
       'rad <- radial(res)   # galbraith(res); returns x, y, ids, slab\n' +
-      'bj <- baujat(res)    # returns x, y, ids, slab\n' +
+      baujatR(rows, model, levelPct) +
       'print(rad, digits = 15); print(bj, digits = 15)\n';
   }
 
