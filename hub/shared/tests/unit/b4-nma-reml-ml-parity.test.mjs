@@ -215,3 +215,37 @@ test('nma REML/ML: given pairwise() arm-level data, netmeta fits the full covari
   assert.equal(warned('REML-exact'), false); assert.equal(warned('DL'), false);
   assert.equal(warned('REML', text.split('\n').filter((l) => !/^s[14],/.test(l)).join('\n')), false, 'no multi-arm study');
 });
+
+// Codex review of #854 @7ce850ca: with the common-effect model selected the page still shows the tau^2 of the chosen
+// estimator, but the validator re-ran the analysis with DL and sent R a DL call, so it "passed" 0.46 against a page
+// showing 0.2100. Two equal-variance studies (v = 0.04, effects 0.5 and 1.5): ML tau^2 = 0.5/2 - 0.04 = 0.21,
+// DL tau^2 = (12.5 - 1)/25 = 0.46 (by hand).
+test('nma validator: with the common-effect model the check uses the tau^2 estimator the page shows', () => {
+  const text = 's1,A,B,0.5,0.2\ns2,A,B,1.5,0.2';
+  const p = page({ data: text, ref: 'A', model: 'fe', tau: 'ML', ci: 'classic', dir: 'desirable', scale: 'log', title: 'x' });
+  p.get('btn-run').click();
+  assert.match(p.get('het-host').innerHTML, /0\.2100/);
+  runInContext(read('nma/validate/adapter.js'), createContext({ window: p.window, document: { getElementById: p.get, createElement: () => ({}) } }));
+  const A = p.window.AlmNmaValidateAdapter, state = A.live.currentState();
+  const tau2 = A.live.appValues(state).find((q) => q.key === 'tau2').value;
+  assert.ok(Math.abs(tau2 - 0.21) < 1e-6, `validated tau2 ${tau2}, page shows 0.2100`);
+  assert.match(A.live.buildScript(state), /method\.tau="ML"/);
+  assert.doesNotMatch(A.live.buildScript(state), /method\.tau="DL"/);
+});
+
+// Codex review of #854 @7ce850ca: with a zero cell in a multi-arm study the "full multi-arm covariance" tau^2 is close
+// to, not equal to, netmeta's from pairwise() arm data (netmeta builds that study's covariance from the corrected arm
+// counts). netmeta 3.7-0 / R 4.6.0: pairwise(treat, event, n, studlab, sm = "RR") on s1 A 0/100, B 20/90, C 15/95;
+// s2 A 5/60, B 10/63; s3 A 15/72, C 10/76; s4 A 30/100, B 15/95, C 25/90; s5 B 8/50, C 20/55, then
+// netmeta(p, method.tau = "REML", reference.group = "C") gives tau2 0.4645503159. The hint must not claim equality there.
+test('nma REML-exact: with a zero cell in a multi-arm study the result is close to netmeta from arm data, and the hint says so', () => {
+  const rows = [['s1', 'A', 'B', -3.81837994349756, 1.42400158542459], ['s1', 'A', 'C', -3.48501868449759, 1.42971839048379],
+    ['s1', 'B', 'C', 0.333361258999966, 0.302945026187505], ['s2', 'A', 'B', -0.644357016390513, 0.517165657657503],
+    ['s3', 'A', 'C', 0.45953232937844, 0.373657440767524], ['s4', 'A', 'B', 0.641853886172395, 0.281910773491412],
+    ['s4', 'A', 'C', 0.0769610411361282, 0.228521820013368], ['s4', 'B', 'C', -0.564892845036266, 0.291597736215633],
+    ['s5', 'B', 'C', -0.82098055206983, 0.369889418364708]].map(([study, t2, t1, est, se]) => ({ study, t1, t2, est, se }));
+  const gap = Math.abs(E.analyse(rows, { method: 'REML', likelihood: 'exact', ref: 'C' }).tau2 - 0.4645503159);
+  assert.ok(gap < 1e-3, `close to netmeta: gap ${gap}`);
+  assert.ok(gap > 1e-6, `not equal to netmeta within the 1e-6 tolerance: gap ${gap}`);
+  assert.match(read('nma/index.html'), /full multi-arm covariance" options give that τ² for OR, RR, RD and MD \(close to it, not equal, when a multi-arm study has a zero cell that <code>pairwise\(\)<\/code> corrects\)/);
+});
