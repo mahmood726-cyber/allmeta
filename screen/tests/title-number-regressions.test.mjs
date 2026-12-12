@@ -42,4 +42,22 @@ for (const filler of [false, true]) {
     assert.equal(dups(sub(t, '≤−20'), sub(t, '≤ −20'), filler), '- a');
     assert.equal(dups(sub(t, '≤−20'), sub(t, '≤20'), filler), '- -');
   });
+  // Final-round review: readings that main merges must still merge; only numbers that differ
+  // under every reading block a merge.
+  test('a slash between numbers may separate them, not divide' + path, () => {
+    assert.equal(dups('Efficacy and safety of interleukin 12/23 blockade in adults with psoriasis: a randomized controlled trial',
+      'Efficacy and safety of interleukin 12 and 23 blockade in adults with psoriasis: a randomized controlled trial', filler), '- a');
+  });
+  test('spaced mixed numbers and spaced fractions read as their value' + path, () => {
+    const t = 'Efficacy and safety of haloperidol %s mg for delirium: a randomized controlled trial';
+    assert.equal(dups(sub(t, '1 1/2'), sub(t, '1.5'), filler), '- a');
+    assert.equal(dups(sub(t, '1 ½'), sub(t, '1½'), filler), '- a');
+    assert.equal(dups(sub(t, '1/2'), sub(t, '1 / 2'), filler), '- a');
+    assert.equal(dups(sub(t, '1 1/2'), sub(t, '2.5'), filler), '- -');
+  });
+  test('a minus after "≈" is a sign' + path, () => {
+    const t = 'Effects of storage at %s degrees C on vaccine potency and stability in clinical practice';
+    assert.equal(dups(sub(t, '≈−20'), sub(t, '≈ −20'), filler), '- a');
+    assert.equal(dups(sub(t, '≈−20'), sub(t, '≈20'), filler), '- -');
+  });
 }
