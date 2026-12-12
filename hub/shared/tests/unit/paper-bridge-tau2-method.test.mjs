@@ -52,8 +52,10 @@ test('paper: the Methods text names REML for a REML tau^2, and never DerSimonian
   assert.doesNotMatch(p2, /DerSimonian/);
 });
 
+// The record sends its own tau2 and I2 (with tau2 alone the I2 shown is the bridge's REML one, and the
+// text says so: see paper-pooling-method-f4.test.mjs).
 test('paper: with no known estimator the Methods text does not name one', () => {
-  const ctx = load(studies, [{ ...pooled[0], tau2: 0.2 }], [...BRIDGE, 'paper/assets/js/paper-studio.js']);
+  const ctx = load(studies, [{ ...pooled[0], tau2: 0.2, i2: 60 }], [...BRIDGE, 'paper/assets/js/paper-studio.js']);
   ctx.PaperStudio.__softRefresh();
   const p2 = ctx.PaperStudio.state.studentText.methodsAutoPara2 || '';
   assert.match(p2, /τ²/);

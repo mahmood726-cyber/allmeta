@@ -40,6 +40,9 @@ producer push APPENDS (`add`); the consumer reads the whole queue at once. Cap: 
 | `k` | int ≥ 1 | number of studies pooled |
 | `nTotal` | int > 0? | total participants, if known |
 | `model` | `"random"` \| `"fixed"`? | |
+| `tau2` | number ≥ 0? | between-study variance the producer pooled with (analysis scale) |
+| `i2` | 0–100? | I² (%) the producer showed with it |
+| `tau2Method` | string? | estimator of `tau2`: `PM`, `REML`, `DL`, … Paper Studio names it in Methods. A bad `tau2`/`i2`/`tau2Method` is dropped; the record is kept. forest-plot sends all three (PM). |
 | `label` | string? | outcome name; drives replace-by-label + consumer merge |
 
 ## Reader contract (consumer)

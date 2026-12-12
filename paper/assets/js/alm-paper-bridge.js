@@ -70,9 +70,10 @@
 
   // Optional heterogeneity fill from the per-study effects when the pooled
   // record doesn't carry i2/tau2 (ma-pooled-v1 carries tau2 sometimes, i2 rarely).
-  // REML, as the analysis apps use. The record says so (results.tau2Method) and Paper Studio's Methods
-  // text names that estimator; it used to say DerSimonian-Laird under this REML value
-  // (yi .10 .55 .90 -.20, sei .10 .20 .30 .25: tau^2 0.149 = metafor REML; DL would be 0.114).
+  // REML (yi .10 .55 .90 -.20, sei .10 .20 .30 .25: tau^2 0.149 = metafor REML). This is NOT what the
+  // analysis apps pool with (forest-plot, workbench and heterogeneity: Paule-Mandel; review-project:
+  // DerSimonian-Laird), so the result marks these values as re-estimated (tau2Recomputed /
+  // i2Recomputed) and Paper Studio says so instead of naming REML as the method of the analysis.
   function heterogeneity(studies) {
     if (!global.AlmMaCore || !studies || studies.length < 2) return {};
     try {
@@ -164,9 +165,14 @@
       ciHigh: pooled.ciHi != null ? pooled.ciHi : (pooled.ciHigh != null ? pooled.ciHigh : null),
       tau2: pooled.tau2 != null ? pooled.tau2 : (het.tau2 != null ? het.tau2 : null),
       i2: pooled.i2 != null ? pooled.i2 : (het.i2 != null ? het.i2 : null),
-      // Which estimator gave tau2: known only when the bridge computed it (REML); a tau2 sent on the
+      // Which estimator gave the tau2 shown: REML when the bridge re-estimated it; a tau2 sent on the
       // pooled record names its method only if the record does.
       tau2Method: pooled.tau2 != null ? (pooled.tau2Method || pooled.tauMethod || null) : (het.tau2 != null ? "REML" : null),
+      // True when the value shown was re-estimated here (REML) and is not the producer's own.
+      tau2Recomputed: pooled.tau2 == null && het.tau2 != null,
+      i2Recomputed: pooled.i2 == null && het.i2 != null,
+      // The estimator the producer says it pooled with, whether or not it sent its tau2.
+      poolMethod: pooled.tau2Method || pooled.tauMethod || null,
       measure: pooled.measure || "", scale: pooled.scale || "",
       k: pooled.k != null ? pooled.k : (included.length || studies.length)
     } : null;
