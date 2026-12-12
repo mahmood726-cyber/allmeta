@@ -1010,7 +1010,8 @@
           var el = document.getElementById(id); if (el) el.value = '';
         });
         var converted = runConvert();
-        if (window.alm && window.alm.urlState)
+        // A successful runConvert() has already written the share URL; keep main's write for a refused one.
+        if (!converted && window.alm && window.alm.urlState)
           window.alm.urlState.write(window.__almSnapshot());
         if (converted) setWarn('Imported metafor-compatible Hedges g and LS variance from the first means/SDs CSV row (n1=' +
           r.n1 + ', n2=' + r.n2 + ', df=' + stat.df + '). No additional J correction applied.' +
