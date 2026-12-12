@@ -35,3 +35,9 @@ test('a screened count written as n= is not the sample size', () => {
   assert.equal(total('Patients were screened for eligibility (n=6152); 4744 patients were randomized.'), 4744);
   assert.equal(total('Assessed for eligibility (n=812). Randomised (n=400): n=200 and n=200.'), 400);
 });
+
+test('fourth round: screened-and-included keeps N; other screening wordings are not N', () => {
+  assert.equal(total('Patients were screened and included (n=240; n=120 per group).'), 240);
+  assert.equal(total('We screened a total of 600 patients; 240 patients were randomized.'), 240);
+  assert.equal(total('Patients (n=600) were screened for eligibility; 240 patients were randomized.'), 240);
+});

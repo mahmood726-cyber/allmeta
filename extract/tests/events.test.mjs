@@ -51,3 +51,17 @@ test('two rare-event counts joined by "and" are counts, not a date range', () =>
   assert.deepEqual(plain(ctx.extractEvents('Enrolled between 1/2015 and 6/2018. Deaths 7/120 vs 9/118.')),
     [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
 });
+
+// Fourth round: "from" / "between" read a pair as a date only when a later m/yyyy closes the range,
+// and a range must run forward in time; otherwise the pairs are counts, as on main.
+test('"ranged from a/N ... to b/N" counts are kept; a real date range is still skipped', () => {
+  assert.deepEqual(plain(ctx.extractEvents('Mortality ranged from 4/1950 with treatment to 9/1948 with placebo. ' +
+    'Hospitalizations occurred in 40/1950 and 70/1948 patients.')),
+    [{ events: 4, total: 1950 }, { events: 9, total: 1948 }, { events: 40, total: 1950 }, { events: 70, total: 1948 }]);
+  assert.deepEqual(plain(ctx.extractEvents('Mortality ranged from 4/1950 to 9/1948.')),
+    [{ events: 4, total: 1950 }, { events: 9, total: 1948 }]);
+  assert.deepEqual(plain(ctx.extractEvents('Patients were enrolled from 3/2015 to 12/2019. Deaths 7/120 vs 9/118.')),
+    [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
+  assert.deepEqual(plain(ctx.extractEvents('Enrolled since 3/2016; deaths 7/120 vs 9/118.')),
+    [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
+});
