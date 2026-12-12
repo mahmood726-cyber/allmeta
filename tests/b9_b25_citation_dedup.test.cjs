@@ -154,7 +154,7 @@ test("(e) compound surnames keep the whole surname: hyphenated and particle name
   // Vancouver lists: trailing initials are dropped, the compound surname is kept.
   assert.strictEqual(s("Smith-Jones A, Pell V"), "smith-jones");
   assert.strictEqual(s("van der Berg J, Pell V"), "van der berg");
-  assert.strictEqual(s("INGRAM OP, PELL V"), "ingram");
+  assert.strictEqual(s("INGRAM OP, PELL V"), "ingram op");   // 2-letter group: main's reading (Codex @567e820a)
   assert.strictEqual(s("Li X, Wang Y"), "li");
   assert.strictEqual(s("Ng, A"), "ng");
   // A hyphenated surname must not collapse onto one of its parts.
@@ -229,7 +229,7 @@ test("(e) all-caps compound surname ending in a 3-letter word keeps it; case var
   assert.strictEqual(s("GARCIA GIL, JOSE M"), "garcia gil");
   assert.strictEqual(s("GARCIA GIL, JOSE M"), s("Garcia Gil, Jose M"));
   assert.strictEqual(s("VAN DAM J, PELL V"), "van dam");          // one-letter Vancouver initials still dropped
-  assert.strictEqual(s("INGRAM OA, PELL V"), "ingram");           // two-letter Vancouver initials still dropped
+  assert.strictEqual(s("INGRAM OA, PELL V"), "ingram oa");        // two-letter group keeps main's reading (Codex @567e820a)
   const dedup = vm.runInContext("dedup", p.ctx);
   assert.strictEqual(dedup([
     { id: "R1", title: "Treatment outcomes", authors: "GARCIA GIL, JOSE M", year: "2020", doi: "" },
