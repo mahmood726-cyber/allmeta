@@ -61,3 +61,23 @@ test('the exported R code prints the panel\'s between-subgroup Q and p (one-stud
   assert.deepEqual(hsk.groups.map((g) => +g.se.toFixed(12)), [0.1, 0.3]);
   assert.ok(Math.abs(hsk.between.Q - 1.6) < 1e-9 && Math.abs(hsk.between.p - 0.205903210732068) < 1e-9);
 });
+
+// Codex review of 8c88816c: REML with common tau^2 has two likelihood peaks on 4.7, -3.39, -3.57, -4.37, 0.99 (SE 2.71,
+// .22, .12, .26, .5; groups a, a, a, a, b). The panel takes the higher (tau^2 0.266355, Q 34.7735, p 3.7e-9); metagen()
+// and rma() from their default start stopped at tau^2 6.2295 (Q 1.5930, p 0.2069). Started at the panel's tau^2
+// (tau2.init in ctl) R 4.6.0 / meta 8.5 / metafor 5.2-1 give the panel's: metagen Q.b.random 34.77352, rma tau2 0.2663553.
+test('the export starts R at the panel\'s common tau^2 (REML with two likelihood peaks)', { skip: noR }, () => {
+  const d = mk([4.7, -3.39, -3.57, -4.37, 0.99], [2.71, 0.22, 0.12, 0.26, 0.5], ['a', 'a', 'a', 'a', 'b']);
+  const res = S.analyze(d, { method: 'REML', tau: 'common', ci: 'classic' });
+  assert.ok(Math.abs(res.between.Q - 34.77352354606284) < 1e-6, String(res.between.Q));
+  const code = S.rCode(d, { method: 'REML', tau: 'common', ci: 'classic' });
+  const f = path.join(mkdtempSync(path.join(os.tmpdir(), 'sgq-')), 'q.R');
+  writeFileSync(f, 'suppressPackageStartupMessages({library(meta); library(metafor)})\n' + code.replace(/^library\(meta\); library\(metafor\)\n/, '') +
+    'cat("QB", sprintf("%.12g", c(m$Q.b.random, r$tau2, r$QM)), "\\n")\n');
+  const out = spawnSync('Rscript', ['--vanilla', f], { encoding: 'utf8' });
+  assert.equal(out.status, 0, out.stderr);
+  const [qb, t2, qm] = /QB (.*)/.exec(out.stdout)[1].trim().split(/\s+/).map(Number);
+  assert.ok(Math.abs(qb - res.between.Q) < 1e-6 * res.between.Q, `metagen Q ${qb} vs panel ${res.between.Q}`);
+  assert.ok(Math.abs(t2 - res.tau2) < 1e-8, `rma tau2 ${t2} vs panel ${res.tau2}`);
+  assert.ok(Math.abs(qm - res.between.Q) < 1e-6 * res.between.Q, `rma QM ${qm}`);
+});

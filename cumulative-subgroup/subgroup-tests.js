@@ -261,6 +261,14 @@
     return out;
   }
 
+  // Fisher scoring (REML, ML, EB) climbs to the likelihood peak nearest its start; with common tau^2 the panel takes the
+  // highest, so R is started there (Codex #871: REML on 4.7, -3.39, -3.57, -4.37, 0.99 gave tau^2 6.23 and Q 1.59 from
+  // R's default start, 0.266 and Q 34.8 from this one). Separate tau^2 has one start per subgroup and is left as it is.
+  function initR(studies, opts) {
+    if (opts.tau !== "common" || ["REML", "ML", "EB"].indexOf(opts.method) < 0) return "";
+    var t; try { t = analyze(studies, opts).tau2; } catch (e) { return ""; }
+    return isFinite(t) && t > 0 ? ", tau2.init = " + Number(t.toPrecision(17)) : "";
+  }
   // R code that reproduces the analysis (data as parsed by the page).
   function rCode(studies, opts) {
     var f = function (x) { return Number(x).toPrecision(17); };
@@ -269,7 +277,7 @@
       "yi <- c(" + studies.map(function (s) { return f(s.yi); }).join(", ") + ")",
       "vi <- c(" + studies.map(function (s) { return f(s.vi); }).join(", ") + ")",
       "g  <- c(" + studies.map(function (s) { return str(s.group); }).join(", ") + ")",
-      "ctl <- list(threshold = 1e-12, tol = 1e-12, maxiter = 10000)"];
+      "ctl <- list(threshold = 1e-12, tol = 1e-12, maxiter = 10000" + initR(studies, opts) + ")"];
     var m = opts.method, tc = opts.tau === "common" ? "TRUE" : "FALSE", hk = opts.ci === "HK";
     if (META_METHODS.indexOf(m) >= 0)
       L.push("m <- metagen(yi, sqrt(vi), subgroup = g, method.tau = \"" + m + "\", tau.common = " + tc +
