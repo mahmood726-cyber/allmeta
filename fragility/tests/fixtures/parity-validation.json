@@ -1,0 +1,460 @@
+[
+  {
+    "id": "alpha-zero",
+    "options": {
+      "alpha": 0
+    },
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": ".onLoad failed in loadNamespace() for 'netmeta', details:\n  call: unique(val)\n  error: reached elapsed time limit"
+  },
+  {
+    "id": "alpha-one",
+    "options": {
+      "alpha": 1
+    },
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "alpha must be between 0 and 1."
+  },
+  {
+    "id": "alpha-negative",
+    "options": {
+      "alpha": -0.10000000000000001
+    },
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "alpha must be between 0 and 1."
+  },
+  {
+    "id": "alpha-over-one",
+    "options": {
+      "alpha": 1.01
+    },
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "alpha must be between 0 and 1."
+  },
+  {
+    "id": "OR-zero",
+    "options": {
+      "measure": "OR",
+      "nullValue": 0
+    },
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "The null value of OR must be positive."
+  },
+  {
+    "id": "RR-negative",
+    "options": {
+      "measure": "RR",
+      "nullValue": -1
+    },
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "The null value of RR must be positive."
+  },
+  {
+    "id": "RD-over-one",
+    "options": {
+      "measure": "RD",
+      "nullValue": 1.01
+    },
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "The null value of RD must be between -1 and 1."
+  },
+  {
+    "id": "RD-under-minus-one",
+    "options": {
+      "measure": "RD",
+      "nullValue": -1.01
+    },
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "The null value of RD must be between -1 and 1."
+  },
+  {
+    "id": "row-two-events",
+    "options": [],
+    "field": "e1",
+    "value": 31,
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 31,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "Event counts must not be larger than sample sizes."
+  },
+  {
+    "id": "row-two-negative",
+    "options": [],
+    "field": "e0",
+    "value": -1,
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 30,
+        "e0": -1,
+        "n0": 30
+      }
+    ],
+    "error": "Event counts and sample sizes must be nonnegative."
+  },
+  {
+    "id": "row-two-total",
+    "options": [],
+    "field": "n1",
+    "value": 0,
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3,
+        "n1": 0,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "error": "Event counts must not be larger than sample sizes."
+  },
+  {
+    "id": "row-two-fractional",
+    "options": [],
+    "field": "e1",
+    "value": 3.5,
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 3.5,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "accepted": {
+      "data": [
+        {
+          "e0": 10,
+          "ne0": 10,
+          "n0": 20,
+          "e1": 2,
+          "ne1": 18,
+          "n1": 20
+        },
+        {
+          "e0": 12,
+          "ne0": 18,
+          "n0": 30,
+          "e1": 4,
+          "ne1": 26,
+          "n1": 30
+        }
+      ],
+      "est": -1.7303860241918345,
+      "lo": -2.7543819996409731,
+      "hi": -0.70639004874269617,
+      "FI": 3
+    }
+  },
+  {
+    "id": "row-two-fractional-even",
+    "options": [],
+    "field": "e1",
+    "value": 2.5,
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 2.5,
+        "n1": 30,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "accepted": {
+      "data": [
+        {
+          "e0": 10,
+          "ne0": 10,
+          "n0": 20,
+          "e1": 2,
+          "ne1": 18,
+          "n1": 20
+        },
+        {
+          "e0": 12,
+          "ne0": 18,
+          "n0": 30,
+          "e1": 2,
+          "ne1": 28,
+          "n1": 30
+        }
+      ],
+      "est": -2.2164376723698895,
+      "lo": -3.3865117615845746,
+      "hi": -1.0463635831552045,
+      "FI": 5
+    }
+  },
+  {
+    "id": "zero-arm",
+    "options": [],
+    "zero": true,
+    "studies": [
+      {
+        "e1": 2,
+        "n1": 20,
+        "e0": 10,
+        "n0": 20
+      },
+      {
+        "e1": 0,
+        "n1": 0,
+        "e0": 12,
+        "n0": 30
+      }
+    ],
+    "accepted": {
+      "data": [
+        {
+          "e0": 10,
+          "ne0": 10,
+          "n0": 20,
+          "e1": 2,
+          "ne1": 18,
+          "n1": 20
+        },
+        {
+          "e0": 12,
+          "ne0": 18,
+          "n0": 30,
+          "e1": 0,
+          "ne1": 0,
+          "n1": 0
+        }
+      ],
+      "est": -1.5549957545241804,
+      "lo": -3.7466910909289459,
+      "hi": 0.63669958188058517,
+      "FI": 3
+    }
+  },
+  {
+    "id": "RD-minus-one",
+    "options": {
+      "measure": "RD",
+      "nullValue": -1
+    },
+    "tiny": true,
+    "studies": [
+      {
+        "e1": 0,
+        "n1": 2,
+        "e0": 1,
+        "n0": 2
+      },
+      {
+        "e1": 1,
+        "n1": 3,
+        "e0": 2,
+        "n0": 3
+      }
+    ],
+    "accepted": {
+      "data": [
+        {
+          "e0": 1,
+          "ne0": 1,
+          "n0": 2,
+          "e1": 0,
+          "ne1": 2,
+          "n1": 2
+        },
+        {
+          "e0": 2,
+          "ne0": 1,
+          "n0": 3,
+          "e1": 1,
+          "ne1": 2,
+          "n1": 3
+        }
+      ],
+      "est": -0.33333333333333348,
+      "lo": -0.84868014686847937,
+      "hi": 0.18201348020181241,
+      "FI": 1
+    }
+  },
+  {
+    "id": "RD-one",
+    "options": {
+      "measure": "RD",
+      "nullValue": 1
+    },
+    "tiny": true,
+    "studies": [
+      {
+        "e1": 0,
+        "n1": 2,
+        "e0": 1,
+        "n0": 2
+      },
+      {
+        "e1": 1,
+        "n1": 3,
+        "e0": 2,
+        "n0": 3
+      }
+    ],
+    "accepted": {
+      "data": [
+        {
+          "e0": 1,
+          "ne0": 1,
+          "n0": 2,
+          "e1": 0,
+          "ne1": 2,
+          "n1": 2
+        },
+        {
+          "e0": 2,
+          "ne0": 1,
+          "n0": 3,
+          "e1": 1,
+          "ne1": 2,
+          "n1": 3
+        }
+      ],
+      "est": -0.33333333333333348,
+      "lo": -0.84868014686847937,
+      "hi": 0.18201348020181241,
+      "FI": 3
+    }
+  }
+]

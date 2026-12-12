@@ -1,0 +1,7 @@
+.libPaths(c(Sys.getenv('R_LIBS_USER'), .libPaths()))
+if (!requireNamespace('robvis', quietly=TRUE)) stop('robvis is not installed; no comparison run')
+cat('robvis version:', as.character(packageVersion('robvis')), '\n')
+d <- data.frame(Study='Unconfirmed study', D1='Low', D2='Low', D3='Low', D4='Low', D5='Low', Overall='Low')
+p <- robvis::rob_traffic_light(d, tool='ROB2')
+stopifnot(inherits(p, 'ggplot'))
+cat('Default rob_traffic_light produced a plot from ratings without any confirmation field.\n')

@@ -16,7 +16,7 @@ const html = readFileSync(new URL('mh-peto/index.html', root), 'utf8').replace(/
 const start = html.indexOf('    function parseInput(text) {');
 const end = html.indexOf('    // Rows only when the whole input is valid;', start);
 assert.ok(start >= 0 && end > start, 'parser boundaries must exist');
-const tests = readFileSync(new URL('unit/p10-review-defects.test.mjs', import.meta.url));
+const tests = readFileSync(new URL('unit/p10-r1-numeric-label.test.mjs', import.meta.url));
 const temporaryParent = realpathSync(tmpdir());
 const temporaryRoot = mkdtempSync(join(temporaryParent, 'p10-pr396-before-'));
 try {
@@ -25,7 +25,7 @@ try {
   mkdirSync(pageDirectory, { recursive: true });
   mkdirSync(testDirectory, { recursive: true });
   writeFileSync(join(pageDirectory, 'index.html'), html.slice(0, start) + before + html.slice(end));
-  const testPath = join(testDirectory, 'p10-review-defects.test.mjs');
+  const testPath = join(testDirectory, 'p10-r1-numeric-label.test.mjs');
   writeFileSync(testPath, tests);
   console.log(`Before-fix parser SHA-256 (LF): ${snapshot.sha256}; Node ${process.version}`);
   const result = spawnSync(process.execPath, ['--test', '--test-reporter=tap', testPath], {

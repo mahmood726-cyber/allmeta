@@ -22,15 +22,15 @@
     },
     {
       "path": "validate/corpus/reference.json",
-      "sha256": "aa0e07ae7f6885dcd0f6c5eeff93b4d01658ad82858ed7dcf4184723c16f8787",
-      "bytes": 852554
+      "sha256": "ec8a17a7a99ed319e1f9d0bbbb068be0233783c303ec80caeb6c7df13b212637",
+      "bytes": 1038697
     }
   ],
   "configurations": 153,
   "loop_configurations": 144,
   "drop_fits": 5016,
   "estimator_triples": 97,
-  "checks": 643413,
+  "checks": 643443,
   "referenceVersions": {
     "R": "4.6.0",
     "netmeta": "3.7.0",

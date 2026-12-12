@@ -1,5 +1,6 @@
 /* Influence v2: build a standalone metafor script that reproduces the page's analysis and checks
- * every displayed number against R. The script embeds the app's values, refits with metafor using the
+ * the displayed model, leave-one-out and influence numbers against R (the Baujat and radial plots are redrawn by R
+ * for inspection only; their values are not compared). The script embeds the app's values, refits with metafor using the
  * archive's tightened REML policy, prints the R output, and ends with
  *   "ALL n/n app values reproduced"   (exit status 0)  or
  *   "FAIL m/n app values differ ..."  (exit status 1).
@@ -27,7 +28,8 @@
     p('# Generated ' + new Date().toISOString() + '. Tested with R 4.6.0 and metafor 5.2-1.');
     p('# Run with:  Rscript influence-analysis.R   (needs the metafor package).');
     p('# It refits the REML random-effects model, leave1out(), influence(), baujat() and radial(),');
-    p('# then compares every value shown by the app with R and exits with status 1 if any differ.');
+    p('# then compares the model, leave-one-out and influence values with R and exits with status 1 if any differ.');
+    p('# The Baujat and radial values are drawn by R for inspection only and are not compared.');
     p('suppressMessages(library(metafor))');
     p('dat <- data.frame(study = ' + vec(rows, function (r) { return rstr(r.label); }) + ',');
     p('  yi = ' + vec(rows.map(function (r) { return r.te; })) + ',');
@@ -124,7 +126,82 @@
     p('}');
     return L.join('\n') + '\n';
   }
-  var api = { build: build };
+  function buildParity(obj) {
+    if (!obj || obj.schema !== 'influence-parity-v1') throw new Error('Unsupported parity schema');
+    if (!Array.isArray(obj.input) || !obj.input.length) throw new Error('Non-empty input required');
+    obj.input.forEach(function (r) {
+      if (!r || !Number.isFinite(r.yi) || !Number.isFinite(r.sei)) throw new Error('Non-finite input cannot be exported to R');
+    });
+    var o = obj.options;
+    if (!o || !Array.isArray(o.panels) || !o.baujat) throw new Error('Invalid parity options');
+    var keys = ['rstudent', 'dffits', 'cook', 'covr', 'tau2del', 'qedel', 'hat', 'weight', 'dfbetas'];
+    if (o.panels.some(function (k) { return keys.indexOf(k) < 0; })) throw new Error('Unknown panel');
+    if (!Number.isInteger(o.digits) || o.digits < 0 || o.digits > 12) throw new Error('Invalid digits');
+    var b = o.baujat, symbols = { number: '"ids"', label: '"slab"', point: '19' };
+    if (!Object.prototype.hasOwnProperty.call(symbols, b.symbol)) throw new Error('Invalid Baujat symbol');
+    function bool(v) { return v ? 'TRUE' : 'FALSE'; }
+    var L = [], p = function (s) { L.push(s); };
+    p('# Influence parity batch 1');
+    p('suppressMessages(library(metafor))');
+    p('dat <- data.frame(study = ' + vec(obj.input, function (r) { return rstr(r.study); }) + ',');
+    p('  yi = ' + vec(obj.input.map(function (r) { return r.yi; })) + ',');
+    p('  sei = ' + vec(obj.input.map(function (r) { return r.sei; })) + ')');
+    p('dat$vi <- dat$sei^2');
+    p('# Archive REML policy: independent scalar-score starting value; threshold 1e-12*max(1, start).');
+    p('start_tau <- function(y, v) {');
+    p('  score <- function(t) {w <- 1/(v+t); mu <- sum(w*y)/sum(w); sum(w*w*(y-mu)^2) - sum(w) + sum(w*w)/sum(w)}');
+    p('  if (score(0) <= 0) return(0)');
+    p('  hi <- max(var(y), max(v), 1e-8); while (score(hi) > 0) hi <- hi*2');
+    p('  uniroot(score, c(0, hi), tol = 1e-14, maxiter = 1000)$root');
+    p('}');
+    p('fit <- function(y, v, slab) {');
+    p('  ctl <- list(threshold = 1e-12, maxiter = 10000, stepadj = 1)');
+    p('  ctl$tau2.init <- start_tau(y, v); ctl$threshold <- 1e-12*max(1, ctl$tau2.init)');
+    p('  rma(y, v, slab = slab, method = "REML", test = "z", control = ctl)');
+    p('}');
+    p('code <- "x$control$tau2.init <- start_tau(x$yi[-i], x$vi[-i]); x$control$threshold <- 1e-12*max(1, x$control$tau2.init)"');
+    p('# metafor 5.2.1 rma.uni (REML, Fisher scoring) takes the step adj <- (Y\'PPY - tr(P))/tr(PP), resets only NA steps to 0, then');
+    p('# halves while tau2 + adj < 0. When tr(PP) underflows to 0 (for example one sampling variance near 1e300) the step is -Inf and');
+    p('# that loop never ends, so rma(), influence() and baujat() never return. The same iterations are repeated here first.');
+    p('fs_hangs <- function(y, v, init) {');
+    p('  k <- length(y); X <- cbind(rep(1, k)); Y <- as.matrix(scale(y, center = TRUE, scale = FALSE))');
+    p('  tau2 <- init; threshold <- 1e-12*max(1, init); change <- threshold + 1; iter <- 0');
+    p('  while (change > threshold) {');
+    p('    iter <- iter + 1; old <- tau2; wi <- 1/(v + tau2); if (any(is.infinite(wi))) return(FALSE)');
+    p('    W <- diag(wi, nrow = k); P <- W - W %*% X %*% tcrossprod(qr.solve(sqrt(W) %*% X, diag(k))) %*% crossprod(X, W); PP <- P %*% P');
+    p('    adj <- c(crossprod(Y, PP) %*% Y - sum(diag(P)))/sum(diag(PP)); if (is.na(adj)) adj <- 0');
+    p('    if (adj == -Inf) return(TRUE)');
+    p('    while (tau2 + adj < 0) adj <- adj/2');
+    p('    tau2 <- tau2 + adj; change <- abs(old - tau2); if (iter > 10000) return(FALSE)');
+    p('  }');
+    p('  FALSE');
+    p('}');
+    p('hang <- c(fs_hangs(dat$yi, dat$vi, start_tau(dat$yi, dat$vi)),');
+    p('  sapply(seq_len(nrow(dat)), function(i) fs_hangs(dat$yi[-i], dat$vi[-i], start_tau(dat$yi[-i], dat$vi[-i]))))');
+    p('if (any(hang)) stop(paste0("metafor cannot fit ", paste(c("the full data", paste("the data without", dat$study))[hang], collapse = "; "),');
+    p('  ": its Fisher-scoring step is -Inf and rma() would never return (see the comment above). No R check of these values is possible with metafor\'s default REML algorithm."), call. = FALSE)');
+    p('res <- fit(dat$yi, dat$vi, dat$study)');
+    p('inf <- influence(res, code2 = code)');
+    p('print(inf, digits = ' + o.digits + ', infonly = ' + bool(o.infonly) + ')');
+    p('pdf("influence-parity-plots.pdf")');
+    var panels = keys.slice(0, 8).map(function (k, i) { return o.panels.indexOf(k) >= 0 ? i + 1 : null; }).filter(function (v) { return v !== null; });
+    if (o.panels.length) p('plot(inf, plotinf = ' + (panels.length ? vec(panels) : 'FALSE') + ', plotdfbs = ' + bool(o.panels.indexOf('dfbetas') >= 0) + ', logcov = ' + bool(o.logcov) + ', slab.style = ' + (o.label === 'name' ? 2 : 1) + ')');
+    var args = ['res', 'code2 = code', 'symbol = ' + symbols[b.symbol]];
+    ['xlim', 'ylim'].forEach(function (k) {
+      if (b[k] !== null && b[k] !== undefined) {
+        var v = b[k];
+        if (!Array.isArray(v) || v.length !== 2 || !v.every(Number.isFinite) || !(v[1] - v[0] > 1e-9 * Math.max(Math.abs(v[0]), Math.abs(v[1]))) || !Number.isFinite(v[1] - v[0])) throw new Error(k + ' limits invalid');
+        args.push(k + ' = ' + vec(v));
+      }
+    });
+    ['xlab', 'ylab'].forEach(function (k) { if (b[k]) args.push(k + ' = ' + rstr(b[k])); });
+    args.push('grid = ' + bool(b.grid));
+    p('baujat(' + args.join(', ') + ')');
+    p('invisible(dev.off())');
+    p('cat(sprintf("metafor %s, %s\\n", packageVersion("metafor"), R.version.string))');
+    return L.join('\n') + '\n';
+  }
+  var api = { build: build, buildParity: buildParity };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.AlmInfluenceR = api;
 })(typeof window !== 'undefined' ? window : globalThis);

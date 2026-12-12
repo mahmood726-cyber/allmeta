@@ -61,7 +61,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Component NMA</h1>
-    <p>Additive model for multi-component interventions (Welton et al., Am J Epidemiol 2009). Each intervention is a set of components (e.g., "drug + exercise + education"). The random-effects model uses a generalized DerSimonian–Laird estimator and normal 95% confidence intervals. It estimates one effect per component; any combination's effect is the sum of its components.</p>
+    <p>Additive model for multi-component interventions (Welton et al., Am J Epidemiol 2009). Each intervention is a set of components (e.g., "drug + exercise + education"). The random-effects model (default; a common-effect model can be selected) uses a generalized DerSimonian–Laird estimator or a preset τ, with normal confidence intervals (95% by default). It estimates one effect per component; any combination's effect is the sum of its components.</p>
     <p style="margin-top:.5rem;padding:.5rem .7rem;border-left:3px solid #b8860b;background:rgba(184,134,11,.08);font-size:.9rem"><strong>Multi-arm correction off.</strong> Contrast rows are treated as independent, so a multi-arm trial entered as several rows double-counts its shared comparator (no τ²/2 off-diagonal). The bus importer refuses multi-arm trials; pasted rows must be independent two-arm contrasts. For multi-arm trials with the correct correlation, use <a href="../nma-pro-v2/">NMA Pro</a>.</p>
   </header>
   <main>
@@ -77,25 +77,63 @@ drug+exercise+education | control | -0.55 | 0.15
 exercise+education | control | -0.30 | 0.13
 drug | exercise | -0.12 | 0.10
 drug+exercise | drug | -0.18 | 0.11</textarea>
-        <span class="hint">Components separated by <code>+</code>. Choose the inactive label below; it is removed even inside combinations. Labels are case-insensitive. Empty or repeated components and malformed rows are refused. At least two contrasts and an identifiable component design are required. With zero residual degrees of freedom, heterogeneity is not estimable (exported as null); effects use sampling variances.</span>
+        <span class="hint">Components separated by <code>+</code>. Choose the inactive label below; it is removed even inside combinations. Labels are case-insensitive. Empty or repeated components and malformed rows are refused. At least two contrasts and an identifiable component design are required. With zero residual degrees of freedom, heterogeneity is not estimable (exported as null); effects use sampling variances unless τ is preset.</span>
       </label>
       <label for="inactive">Inactive treatment</label>
       <select id="inactive" aria-describedby="inactive-help inactive-note"></select>
       <p id="inactive-help" class="hint">Select the component with no effect, or None if all components are active.</p>
       <div id="inactive-note" class="note" role="status" hidden></div>
+      <label for="model" style="margin-top:0.6rem">Model</label>
+      <select id="model" aria-describedby="model-help">
+        <option value="random" selected>Random effects</option>
+        <option value="common">Common effect</option>
+      </select>
+      <p id="model-help" class="hint">Tables, forest and exports show the selected model (netmeta <code>common</code> or <code>random</code>).</p>
+      <label for="level">Confidence level</label>
+      <input id="level" type="number" min="0" max="1" step="any" value="0.95" inputmode="decimal" aria-describedby="level-help">
+      <p id="level-help" class="hint">Strictly between 0 and 1 (netmeta <code>level.ma</code>); also used for the I² interval.</p>
+      <label for="tau-preset">Preset τ (optional)</label>
+      <input id="tau-preset" type="number" min="0" step="any" placeholder="blank: estimate" inputmode="decimal" aria-describedby="tau-preset-help">
+      <p id="tau-preset-help" class="hint">Blank estimates τ² (generalized DerSimonian–Laird). A value ≥ 0 fixes τ in the random-effects weights (netmeta <code>tau.preset</code>).</p>
+      <label style="display:flex;gap:0.45rem;align-items:center"><input type="checkbox" id="show-tests" style="width:auto;margin:0"> Show z statistics and p-values</label>
+      <label for="complex-src" style="margin-top:0.6rem">Combinations to estimate (optional)</label>
+      <textarea id="complex-src" rows="3" style="min-height:3.6rem" placeholder="drug+exercise+education" aria-describedby="complex-help"></textarea>
+      <p id="complex-help" class="hint">One combination per line, components separated by <code>+</code>: its effect versus the inactive treatment (netmeta <code>netcomplex</code>). Names must match fitted components (case-insensitive).</p>
+      <label for="compare-src">Comparisons (optional)</label>
+      <textarea id="compare-src" rows="3" style="min-height:3.6rem" placeholder="drug+exercise | education" aria-describedby="compare-help"></textarea>
+      <p id="compare-help" class="hint">One per line: <code>combination 1 | combination 2</code>, the effect of 1 versus 2 (netmeta <code>netcomparison</code>). The inactive label stands for no components.</p>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit</button>
     </section>
     <section class="panel">
       <h2>Component effects</h2>
       <table id="comp-tbl">
-        <thead><tr><th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th></tr></thead>
+        <thead><tr id="comp-head"><th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th></tr></thead>
         <tbody id="comp-body"></tbody>
       </table>
       <h2 id="intervention-heading" style="margin-top:0.6rem">Implied intervention effects vs control</h2>
       <table id="int-tbl">
-        <thead><tr><th>Intervention</th><th>Effect</th><th>95% CI</th></tr></thead>
+        <thead><tr id="int-head"><th>Intervention</th><th>Effect</th><th>95% CI</th></tr></thead>
         <tbody id="int-body"></tbody>
       </table>
+      <h2 style="margin-top:0.6rem">Heterogeneity</h2>
+      <p id="het-summary" style="margin:0 0 1rem;font-size:0.85rem"></p>
+      <h2 style="margin-top:0.6rem">Additivity and network</h2>
+      <p id="additivity-summary" style="margin:0 0 0.4rem;font-size:0.85rem"></p>
+      <p id="network-summary" style="margin:0 0 1rem;font-size:0.85rem"></p>
+      <div id="complex-block" hidden>
+        <h2 id="complex-heading" style="margin-top:0.6rem">Requested combinations</h2>
+        <table id="complex-tbl">
+          <thead><tr id="complex-head"><th>Combination</th><th>Effect</th><th>SE</th><th>95% CI</th></tr></thead>
+          <tbody id="complex-body"></tbody>
+        </table>
+      </div>
+      <div id="compare-block" hidden>
+        <h2 style="margin-top:0.6rem">Requested comparisons</h2>
+        <table id="compare-tbl">
+          <thead><tr id="compare-head"><th>Comparison</th><th>Effect</th><th>SE</th><th>95% CI</th></tr></thead>
+          <tbody id="compare-body"></tbody>
+        </table>
+      </div>
       <h2 style="margin-top:0.6rem">Forest</h2>
       <svg id="forest" viewBox="0 0 600 360" role="img" aria-label="Forest plot of component and intervention effects"></svg>
       <div class="note"><strong>Assumption:</strong> component effects are additive on the outcome scale you used. If interactions between components matter (synergy / antagonism), add interaction terms (e.g., include <code>drug&amp;exercise</code> as a separate component) or use a full interaction model.</div>
@@ -129,6 +167,8 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
     }
 
     let inactiveLabelsKey = null;
+    // The user's explicit Inactive treatment choice (change event); kept across data edits while that label exists.
+    let userInactive = null;
     function syncInactive() {
       const text = document.getElementById("src").value;
       const labels = [...new Set(text.split(/\n/).flatMap(line =>
@@ -147,9 +187,10 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
           option.textContent = label || "None (all components active)";
           select.appendChild(option);
         }
-        select.value = automatic;
+        const keep = userInactive !== null && ["", "control", ...labels].includes(userInactive);
+        select.value = keep ? userInactive : automatic;
         const note = document.getElementById("inactive-note");
-        note.hidden = automatic === "control";
+        note.hidden = keep || automatic === "control";
         note.textContent = note.hidden ? "" :
           'Detected placebo-like label "' + automatic + '" without control; pre-selected it as inactive. Review or change Inactive treatment before fitting.';
       }
@@ -157,15 +198,22 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
     }
 
     // --- matrix math (copy from NMA tool) ---
+    // Finite input scalars can still underflow or overflow in derived arithmetic.
+    function checkedNumber(value, positive = false) {
+      if (!Number.isFinite(value) || (positive && value <= 0)) {
+        throw new Error("Effects or SEs exceed the supported numerical range. Check their values and measurement scale.");
+      }
+      return value;
+    }
     function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }
     function transpose(A) { return A[0].map((_, j) => A.map(r => r[j])); }
     function matMul(A, B) {
       const n = A.length, m = B[0].length, k = B.length;
       const C = zeros(n, m);
-      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] += A[i][p] * B[p][j];
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (let p = 0; p < k; p++) C[i][j] = checkedNumber(C[i][j] + A[i][p] * B[p][j]);
       return C;
     }
-    function matVec(A, v) { return A.map(r => r.reduce((s, x, j) => s + x * v[j], 0)); }
+    function matVec(A, v) { return A.map(r => r.reduce((s, x, j) => checkedNumber(s + x * v[j]), 0)); }
     function invert(M) {
       const n = M.length;
       const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => i === j ? 1 : 0)]);
@@ -175,16 +223,106 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
           for (let k = i + 1; k < n; k++) if (Math.abs(A[k][i]) > 1e-14) { [A[i], A[k]] = [A[k], A[i]]; piv = A[i][i]; break; }
         }
         if (Math.abs(piv) < 1e-14) throw new Error("singular — check that components are identifiable from the contrasts");
-        for (let j = 0; j < 2 * n; j++) A[i][j] /= piv;
+        for (let j = 0; j < 2 * n; j++) A[i][j] = checkedNumber(A[i][j] / piv);
         for (let k = 0; k < n; k++) if (k !== i) {
           const f = A[k][i];
-          for (let j = 0; j < 2 * n; j++) A[k][j] -= f * A[i][j];
+          for (let j = 0; j < 2 * n; j++) A[k][j] = checkedNumber(A[k][j] - f * A[i][j]);
         }
       }
       return A.map(r => r.slice(n));
     }
 
+    // --- distribution functions (z/p values, Q p-value, I² interval, non-default levels) ---
+    // Lanczos log-gamma (g = 7, 9 terms); relative error about 1e-15 for x > 0.
+    var LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+      -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+    function logGamma(x) {
+      if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x);
+      x -= 1;
+      let a = LANCZOS[0];
+      const t = x + 7.5;
+      for (let i = 1; i < 9; i++) a += LANCZOS[i] / (x + i);
+      return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+    }
+    // Regularized upper incomplete gamma Q(a, x): series for x < a + 1, Lentz continued fraction otherwise.
+    function gammaQ(a, x) {
+      if (!(a > 0) || !(x >= 0)) return NaN;
+      if (x === 0) return 1;
+      if (x === Infinity) return 0;
+      const front = Math.exp(-x + a * Math.log(x) - logGamma(a));
+      if (x < a + 1) {
+        let ap = a, del = 1 / a, sum = del;
+        for (let n = 0; n < 100000; n++) {
+          ap += 1; del *= x / ap; sum += del;
+          if (Math.abs(del) < Math.abs(sum) * 1e-17) break;
+        }
+        return Math.max(0, 1 - sum * front);
+      }
+      const tiny = 1e-300;
+      let b = x + 1 - a, c = 1 / tiny, d = 1 / b, h = d;
+      for (let i = 1; i < 100000; i++) {
+        const an = -i * (i - a);
+        b += 2;
+        d = an * d + b; if (Math.abs(d) < tiny) d = tiny;
+        c = b + an / c; if (Math.abs(c) < tiny) c = tiny;
+        d = 1 / d;
+        const del = d * c;
+        h *= del;
+        if (Math.abs(del - 1) < 1e-17) break;
+      }
+      return Math.min(1, front * h);
+    }
+    // Two-sided normal p-value 2 * P(Z > |z|) = Q(1/2, z^2 / 2).
+    function pTwoSided(z) { return Number.isFinite(z) ? gammaQ(0.5, z * z / 2) : (Number.isNaN(z) ? NaN : 0); }
+    function normCdf(x) { const q = 0.5 * gammaQ(0.5, x * x / 2); return x >= 0 ? 1 - q : q; }
+    // Upper-tail chi-square probability.
+    function chisqUpper(x, df) { return gammaQ(df / 2, x / 2); }
+    // Normal quantile: Acklam's rational approximation refined by two Halley steps.
+    function normQuantile(p) {
+      if (!(p > 0 && p < 1)) return NaN;
+      const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+      const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+      const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+      const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+      let x;
+      if (p < 0.02425) {
+        const q = Math.sqrt(-2 * Math.log(p));
+        x = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+      } else if (p <= 1 - 0.02425) {
+        const q = p - 0.5, r = q * q;
+        x = (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+      } else {
+        const q = Math.sqrt(-2 * Math.log(1 - p));
+        x = -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+      }
+      for (let i = 0; i < 2; i++) {
+        // Residual Phi(x) - p, formed from the smaller tail so it keeps its precision.
+        const tail = 0.5 * gammaQ(0.5, x * x / 2);
+        const e = x > 0 ? (1 - p) - tail : tail - p;
+        const u = e * Math.sqrt(2 * Math.PI) * Math.exp(x * x / 2);
+        x = x - u / (1 + x * u / 2);
+      }
+      return x;
+    }
+    // I² and its interval from Q and df, as meta:::isquared / calcH (Higgins and Thompson 2002).
+    function isquared(Q, df, zq) {
+      // Mirrors meta 8.5 calcH: the interval is centred on log(max(H, 1)); selogH is NA (null here)
+      // for k = 2 with Q <= k, so I² is then reported without an interval.
+      const k = df + 1;
+      const H = Math.sqrt(Q / (k - 1));
+      let seLogH = null;
+      if (Q > k) { if (k >= 2) seLogH = 0.5 * (Math.log(Q) - Math.log(k - 1)) / (Math.sqrt(2 * Q) - Math.sqrt(2 * k - 3)); }
+      else if (k > 2) seLogH = Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) ** 2)));
+      const logH = Math.log(Math.max(H, 1));
+      const t = v => (v * v - 1) / (v * v);
+      const bound = s => (seLogH === null ? null : t(Math.max(Math.exp(logH + s * zq * seLogH), 1)));
+      return { I2: t(Math.exp(logH)), lower: bound(-1), upper: bound(1) };
+    }
+
     function fit(rows) {
+      // Optional second argument { tauPreset }: tau fixed for the random-effects weights (netmeta tau.preset).
+      const options = arguments.length > 1 && arguments[1] ? arguments[1] : {};
+      const tauPreset = options.tauPreset === undefined ? null : options.tauPreset;
       // Collect components
       const compsSet = new Set();
       for (const r of rows) { for (const c of r.A) compsSet.add(c); for (const c of r.B) compsSet.add(c); }
@@ -211,7 +349,8 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       }
       if (!p || rank < p) throw new Error("Components are not identifiable from the contrasts.");
       const y = rows.map(r => r.te);
-      const w = rows.map(r => 1 / (r.se * r.se));
+      const variances = rows.map(r => checkedNumber(r.se * r.se, true));
+      const w = variances.map(v => checkedNumber(1 / v, true));
       const Xt = transpose(X);
       function wls(weights) {
         const W = weights;
@@ -219,25 +358,38 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
         const XtWX = matMul(XtW, X);
         const XtWy = matVec(XtW, y);
         const cov = invert(XtWX);
+        cov.forEach((r, i) => checkedNumber(r[i], true));
         const beta = matVec(cov, XtWy);
         return { beta, cov };
       }
       let { beta, cov: covFE } = wls(w);
-      const res = y.map((yi, i) => yi - X[i].reduce((s, x, j) => s + x * beta[j], 0));
-      const Q = res.reduce((s, r, i) => s + w[i] * r * r, 0);
+      const res = y.map((yi, i) => checkedNumber(yi - X[i].reduce((s, x, j) => checkedNumber(s + x * beta[j]), 0)));
+      const residualQ = res.reduce((s, r, i) => checkedNumber(s + w[i] * r * r), 0);
       const df = rows.length - p;
-      const sumW = w.reduce((a, b) => a + b, 0);
-      // Generalized DerSimonian–Laird moment denominator for multi-component WLS:
-      // denom = sumW − trace(cov · X'W²X); reduces to sumW − sumW²/sumW when p=1.
-      const XtW2 = Xt.map(r => r.map((x, j) => x * w[j] * w[j]));
-      const XtW2X = matMul(XtW2, X);
-      let tr = 0;
-      for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) tr += covFE[i][j] * XtW2X[j][i];
-      const denom = sumW - tr;
-      const tau2 = df === 0 ? null : (denom <= 1e-12 ? 0 : Math.max(0, (Q - df) / denom));
-      const wRE = rows.map(r => 1 / (r.se * r.se + tau2));
+      // Full-rank square designs have a zero residual projection. Subtracting
+      // rounded fitted values can leave spurious Q; retain the arithmetic
+      // checks above, then use the exact identity only for saturated designs.
+      const Q = df === 0 ? 0 : residualQ;
+      let tau2 = null;
+      // Saturated fits use sampling variances; their unused DL intermediates
+      // can overflow even when every quantity needed for the fit is finite.
+      if (df > 0) {
+        const sumW = w.reduce((a, b) => checkedNumber(a + b), 0);
+        // Generalized DerSimonian–Laird moment denominator for multi-component WLS:
+        // denom = sumW − trace(cov · X'W²X); reduces to sumW − sumW²/sumW when p=1.
+        const XtW2 = Xt.map(r => r.map((x, j) => checkedNumber(x * w[j] * w[j])));
+        const XtW2X = matMul(XtW2, X);
+        let tr = 0;
+        for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) tr = checkedNumber(tr + covFE[i][j] * XtW2X[j][i]);
+        const denom = checkedNumber(sumW - tr);
+        // DL denominator has inverse-variance units; an absolute cutoff incorrectly depends on effect units.
+        tau2 = checkedNumber(denom <= 0 ? 0 : Math.max(0, (Q - df) / denom));
+      }
+      const tau2Weights = tauPreset === null ? tau2 : checkedNumber(tauPreset * tauPreset);
+      const wRE = variances.map(v => checkedNumber(1 / checkedNumber(v + tau2Weights, true), true));
       const res2 = wls(wRE);
-      return { comps, beta: res2.beta, cov: res2.cov, tau2, Q, df };
+      return { comps, beta: res2.beta, cov: res2.cov, tau2, Q, df,
+        betaCommon: beta, covCommon: covFE, tau2Weights };
     }
 
     // Floating-point roundoff of an exact zero (|x| < 1e-12) has an arbitrary sign:
@@ -249,12 +401,236 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
 
     let _lastCnma = null;
 
+    // Static default table headers (the markup above); a failed fit must not keep the last run's level or z/p columns.
+    const DEFAULT_HEADS = {
+      "comp-head": "<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>",
+      "int-head": "<th>Intervention</th><th>Effect</th><th>95% CI</th>",
+    };
     function clearResults() {
       _lastCnma = null;
-      for (const id of ["comp-body", "int-body", "forest"]) document.getElementById(id).innerHTML = "";
+      for (const id of ["comp-body", "int-body", "forest", "het-summary", "additivity-summary", "network-summary", "complex-body", "compare-body"]) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = "";
+      }
+      for (const id of ["complex-block", "compare-block"]) {
+        const el = document.getElementById(id);
+        if (el) el.hidden = true;
+      }
+      for (const [id, markup] of Object.entries(DEFAULT_HEADS)) {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = markup;
+      }
     }
     function escapeLabel(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    // zq: normal quantile for the chosen level; the default is the exact qnorm(0.975) above.
+    function effectRow(name, e, variance, zq = Z975) {
+      checkedNumber(e);
+      const se = checkedNumber(Math.sqrt(checkedNumber(variance)));
+      const margin = checkedNumber(zq * se);
+      const z = e / se;
+      return { name, e, se, lo: checkedNumber(e - margin), hi: checkedNumber(e + margin), z, p: pTwoSided(z) };
+    }
+    // Model options from the controls. Blank fields mean the defaults; invalid values are refused.
+    function readOptions() {
+      const el = id => document.getElementById(id);
+      const text = node => (node && node.value !== undefined && node.value !== null ? String(node.value).trim() : "");
+      const bad = node => !!(node && node.validity && node.validity.badInput);
+      const model = text(el("model")) === "common" ? "common" : "random";
+      const levelText = text(el("level"));
+      const level = levelText === "" && !bad(el("level")) ? 0.95 : Number(levelText);
+      if (!(Number.isFinite(level) && level > 0 && level < 1)) {
+        throw new Error("Confidence level must be a number strictly between 0 and 1.");
+      }
+      const tauText = text(el("tau-preset"));
+      let tauPreset = null;
+      if (tauText !== "" || bad(el("tau-preset"))) {
+        tauPreset = Number(tauText);
+        if (tauText === "" || !(Number.isFinite(tauPreset) && tauPreset >= 0)) {
+          throw new Error("Preset τ must be blank or a non-negative number.");
+        }
+      }
+      const showTests = !!(el("show-tests") && el("show-tests").checked);
+      return { model, level, tauPreset, showTests };
+    }
+    // Standard (full-interaction) NMA of the same contrasts and the network counts, as netmeta discomb reports them:
+    // Q.standard/df/p from the common-effect standard NMA (one subnetwork only, else NA), Q.diff = Q.additive - Q.standard
+    // (0 when |Q.diff| < eps^0.75), df.Q.diff = n - 1 - rank(X), p = NA when df.Q.diff = 0. A treatment is its component set.
+    var EPS075 = Math.pow(Number.EPSILON, 0.75);
+    function networkSummary(rows, f) {
+      const key = arm => arm.slice().sort().join("+");
+      const trts = [...new Set(rows.flatMap(r => [key(r.A), key(r.B)]))].sort();
+      const parent = new Map(trts.map(t => [t, t]));
+      const find = t => { while (parent.get(t) !== t) t = parent.get(t); return t; };
+      for (const r of rows) { const a = find(key(r.A)), b = find(key(r.B)); if (a !== b) parent.set(a, b); }
+      const s = new Set(trts.map(find)).size;
+      const designs = new Set(rows.map(r => JSON.stringify([key(r.A), key(r.B)].sort())));
+      const n = trts.length, m = rows.length;
+      const network = { k: m, m, n, d: designs.size, c: f.comps.length, s };
+      const out = { network, Q_standard: null, df_Q_standard: null, pval_Q_standard: null,
+        Q_diff: null, df_Q_diff: null, pval_Q_diff: null, standardFailed: false };
+      if (s !== 1) return out;
+      try {
+        const idx = new Map(trts.map((t, i) => [t, i]));
+        // Basic parameters: every treatment but the first; +1 for arm A, -1 for arm B.
+        const Xs = rows.map(r => {
+          const x = Array(n - 1).fill(0), a = idx.get(key(r.A)), b = idx.get(key(r.B));
+          if (a > 0) x[a - 1] += 1;
+          if (b > 0) x[b - 1] -= 1;
+          return x;
+        });
+        // Same inverse-variance weights and solver as fit() (no rescaling: invert() has an absolute pivot floor).
+        const w = rows.map(r => checkedNumber(1 / checkedNumber(r.se * r.se, true), true));
+        const dfs = m - (n - 1);
+        let Qs = 0; // a spanning tree (df 0) fits exactly: Q.standard = 0 without a solve
+        if (dfs > 0) {
+          const Xt = transpose(Xs);
+          const XtW = Xt.map(r => r.map((x, j) => x * w[j]));
+          const beta = matVec(invert(matMul(XtW, Xs)), matVec(XtW, rows.map(r => r.te)));
+          Qs = rows.reduce((acc, r, i) => {
+            const e = checkedNumber(r.te - Xs[i].reduce((t, x, j) => checkedNumber(t + x * beta[j]), 0));
+            return checkedNumber(acc + w[i] * e * e);
+          }, 0);
+        }
+        let Qd = checkedNumber(f.Q - Qs);
+        if (Math.abs(Qd) < EPS075) Qd = 0;
+        const dfd = n - 1 - f.comps.length;
+        Object.assign(out, { Q_standard: Qs, df_Q_standard: dfs, pval_Q_standard: dfs === 0 ? null : chisqUpper(Qs, dfs),
+          Q_diff: Qd, df_Q_diff: dfd, pval_Q_diff: dfd === 0 ? null : (Qd <= 0 ? 1 : chisqUpper(Qd, dfd)) });
+      } catch (_) {
+        out.standardFailed = true;
+      }
+      return out;
+    }
+    // Requested combinations and comparisons (netmeta netcomplex / netcomparison). Names must match a fitted component
+    // exactly, ignoring case (R also accepts unique prefixes; refused here). The inactive label means no components.
+    function parseCombinationText(text) {
+      return String(text || "").split(/\n/).map(l => l.trim()).filter(Boolean);
+    }
+    function parseComparisonText(text) {
+      return String(text || "").split(/\n/).map(l => l.trim()).filter(Boolean).map(l => {
+        const sides = l.split("|").map(x => x.trim());
+        if (sides.length !== 2 || sides.some(x => !x)) {
+          throw new Error("Each comparison needs exactly two sides: combination 1 | combination 2.");
+        }
+        return sides;
+      });
+    }
+    function requestVector(label, comps, inactive, allowEmpty) {
+      const names = String(label).trim().split(/\s*\+\s*/).map(c => c.trim().toLowerCase());
+      if (names.some(c => !c)) throw new Error("Empty component in requested combination \"" + label + "\".");
+      if (new Set(names).size !== names.length) throw new Error("Repeated component in requested combination \"" + label + "\".");
+      const off = String(inactive || "").toLowerCase();
+      const active = names.filter(c => !(off && c === off));
+      for (const c of active) {
+        if (!comps.includes(c)) {
+          throw new Error("Unknown component \"" + c + "\" in requested combination \"" + label + "\". Components: " + comps.join(", ") + ".");
+        }
+      }
+      if (!active.length && !allowEmpty) throw new Error("Requested combination \"" + label + "\" has no active component.");
+      return { name: active.length ? active.join("+") : String(inactive || ""), vec: comps.map(c => (active.includes(c) ? 1 : 0)) };
+    }
+    function linearRow(name, vec, beta, cov, zq) {
+      let est = 0, v = 0;
+      for (let i = 0; i < vec.length; i++) {
+        if (!vec[i]) continue;
+        est = checkedNumber(est + vec[i] * beta[i]);
+        for (let j = 0; j < vec.length; j++) if (vec[j]) v = checkedNumber(v + vec[i] * vec[j] * cov[i][j]);
+      }
+      return effectRow(name, est, Math.max(v, 0), zq);
+    }
+    // Fit plus every reported quantity for one model, level and preset tau (netmeta discomb).
+    function cnmaResults(rows, options) {
+      const opts = options || {};
+      const model = opts.model === "common" ? "common" : "random";
+      const level = opts.level === undefined ? 0.95 : opts.level;
+      const tauPreset = opts.tauPreset === undefined ? null : opts.tauPreset;
+      // qnorm(1 - alpha / 2) as in meta::ci, alpha = 1 - level.
+      const zq = level === 0.95 ? Z975 : normQuantile(1 - (1 - level) / 2);
+      const f = fit(rows, { tauPreset });
+      const beta = model === "common" ? f.betaCommon : f.beta;
+      const cov = model === "common" ? f.covCommon : f.cov;
+
+      const compRows = f.comps.map((c, i) => effectRow(c, beta[i], cov[i][i], zq));
+
+      // Implied intervention effects: all unique combinations present in input
+      const intSet = new Set();
+      for (const r of rows) {
+        if (r.A.length) intSet.add(r.A.slice().sort().join("+"));
+        if (r.B.length) intSet.add(r.B.slice().sort().join("+"));
+      }
+      const intRows = [...intSet].sort().map(name => {
+        const parts = name.split("+");
+        // sum of components; var = sum + 2·cov
+        let mean = 0, varSum = 0;
+        for (const p1 of parts) {
+          const i = f.comps.indexOf(p1);
+          mean = checkedNumber(mean + beta[i]);
+          varSum = checkedNumber(varSum + cov[i][i]);
+        }
+        for (let a = 0; a < parts.length; a++) for (let b = a + 1; b < parts.length; b++) {
+          const ia = f.comps.indexOf(parts[a]), ib = f.comps.indexOf(parts[b]);
+          varSum = checkedNumber(varSum + checkedNumber(2 * cov[ia][ib]));
+        }
+        return effectRow(name, mean, Math.max(varSum, 0), zq);
+      });
+
+      // Heterogeneity of the additive model (netmeta nma_additive): undefined without residual df.
+      const estimable = f.df > 0;
+      const i2 = estimable ? isquared(f.Q, f.df, zq) : null;
+      const tau = tauPreset !== null ? tauPreset : (estimable ? Math.sqrt(f.tau2) : null);
+      const net = networkSummary(rows, f);
+      const complexRows = (opts.complex || []).map(label => {
+        const r = requestVector(label, f.comps, opts.inactive, false);
+        return linearRow(r.name, r.vec, beta, cov, zq);
+      });
+      const compareRows = (opts.compare || []).map(pair => {
+        const a = requestVector(pair[0], f.comps, opts.inactive, true), b = requestVector(pair[1], f.comps, opts.inactive, true);
+        const vec = a.vec.map((x, i) => x - b.vec[i]);
+        if (vec.every(x => x === 0)) {
+          throw new Error("Requested comparison \"" + pair[0] + " | " + pair[1] + "\": both sides have identical components.");
+        }
+        return Object.assign(linearRow(a.name + " vs " + b.name, vec, beta, cov, zq), { treat1: a.name, treat2: b.name });
+      });
+      return {
+        f, comps: f.comps, model, level, tauPreset, zq, compRows, intRows,
+        Q: f.Q, df: f.df, pval_Q: estimable ? chisqUpper(f.Q, f.df) : null,
+        tau, tau2: tau === null ? null : tau * tau,
+        I2: i2 ? i2.I2 : null, I2_lower: i2 ? i2.lower : null, I2_upper: i2 ? i2.upper : null,
+        Q_standard: net.Q_standard, df_Q_standard: net.df_Q_standard, pval_Q_standard: net.pval_Q_standard,
+        Q_diff: net.Q_diff, df_Q_diff: net.df_Q_diff, pval_Q_diff: net.pval_Q_diff, standardFailed: net.standardFailed,
+        network: net.network, complexRows, compareRows,
+      };
+    }
+    function fmtP(p) {
+      if (!Number.isFinite(p)) return "—";
+      return p < 0.0001 ? "< 0.0001" : p.toFixed(4);
+    }
+    function fmtPct(x) { return Number.isFinite(x) ? (100 * x).toFixed(1) + "%" : "—"; }
+    function levelLabel(level) { return String(Number((100 * level).toPrecision(12))) + "%"; }
+    function heterogeneityText(res) {
+      const modelName = res.model === "common" ? "Common-effect model" : "Random-effects model";
+      const tauText = res.tauPreset !== null ? `τ = ${fmt(res.tau, 4)} (preset)` : null;
+      if (res.df === 0) {
+        return `${modelName}. Additive Q = ${fmt(res.Q)}, df = 0: heterogeneity is not estimable (no residual degrees of freedom)` +
+          (tauText ? `; ${tauText}.` : ".");
+      }
+      return `${modelName}. Additive Q = ${fmt(res.Q)}, df = ${res.df}, p = ${fmtP(res.pval_Q)}; ` +
+        (tauText ? `${tauText}, τ² = ${fmt(res.tau2, 4)}` : `τ² = ${fmt(res.tau2, 4)}, τ = ${fmt(res.tau, 4)}`) +
+        `; I² = ${fmtPct(res.I2)} (${levelLabel(res.level)} CI ${fmtPct(res.I2_lower)} to ${fmtPct(res.I2_upper)}).`;
+    }
+    function additivityText(res) {
+      const s = res.network.s;
+      if (s > 1) return `Standard NMA Q and the additivity test are not available: the network has ${s} subnetworks (netmeta reports NA).`;
+      if (res.standardFailed) return "Standard NMA Q could not be computed (numerically singular weights).";
+      return `Standard NMA: Q = ${fmt(res.Q_standard)}, df = ${res.df_Q_standard}, p = ${fmtP(res.pval_Q_standard)}. ` +
+        `Additivity test (additive vs standard model): Q difference = ${fmt(res.Q_diff)}, df = ${res.df_Q_diff}, p = ${fmtP(res.pval_Q_diff)}.`;
+    }
+    function networkText(res) {
+      const n = res.network;
+      return `Network: k = ${n.k} studies, m = ${n.m} pairwise comparisons, n = ${n.n} treatments, d = ${n.d} designs, ` +
+        `c = ${n.c} components, s = ${n.s} subnetwork${n.s === 1 ? "" : "s"}.`;
     }
     function run() {
       clearResults();
@@ -265,58 +641,69 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
         document.getElementById("intervention-heading").textContent =
           "Implied intervention effects vs " + (inactive || "no components");
         if (rows.length < 2) throw new Error("At least 2 valid contrasts are required.");
-        f = fit(rows);
+        const opts = readOptions();
+        const requestText = id => { const node = document.getElementById(id); return node && node.value ? String(node.value) : ""; };
+        const res = cnmaResults(rows, Object.assign({}, opts, { inactive,
+          complex: parseCombinationText(requestText("complex-src")), compare: parseComparisonText(requestText("compare-src")) }));
+        f = res.f;
+        const compRows = res.compRows, intRows = res.intRows;
+        const cBody = document.getElementById("comp-body");
+        const iBody = document.getElementById("int-body");
+        cBody.innerHTML = "";
+        iBody.innerHTML = "";
+
+        // Validate all derived values and plot arithmetic before publishing.
+        drawForest([...compRows.map(r => ({ ...r, kind: "component" })), ...intRows.map(r => ({ ...r, kind: "intervention" }))]);
+        const ciHead = `${levelLabel(res.level)} CI`;
+        const testHead = opts.showTests ? "<th>z</th><th>p</th>" : "";
+        const testCells = r => opts.showTests ? `<td>${fmt(r.z, 2)}</td><td>${fmtP(r.p)}</td>` : "";
+        const compHead = document.getElementById("comp-head"), intHead = document.getElementById("int-head");
+        if (compHead) compHead.innerHTML = `<th>Component</th><th>Effect</th><th>SE</th><th>${ciHead}</th>${testHead}`;
+        if (intHead) intHead.innerHTML = `<th>Intervention</th><th>Effect</th><th>${ciHead}</th>${testHead}`;
+        for (const r of compRows) {
+          cBody.innerHTML += `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>${fmt(r.se)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td>${testCells(r)}</tr>`;
+        }
+        for (const r of intRows) {
+          iBody.innerHTML += `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td>${testCells(r)}</tr>`;
+        }
+        const het = document.getElementById("het-summary");
+        if (het) het.textContent = heterogeneityText(res);
+        const additivity = document.getElementById("additivity-summary"), network = document.getElementById("network-summary");
+        if (additivity) additivity.textContent = additivityText(res);
+        if (network) network.textContent = networkText(res);
+        const requestRow = r => `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>${fmt(r.se)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td>${testCells(r)}</tr>`;
+        for (const [block, head, body, first, list] of [["complex-block", "complex-head", "complex-body", "Combination", res.complexRows],
+          ["compare-block", "compare-head", "compare-body", "Comparison", res.compareRows]]) {
+          const headEl = document.getElementById(head), bodyEl = document.getElementById(body), blockEl = document.getElementById(block);
+          if (headEl) headEl.innerHTML = `<th>${first}</th><th>Effect</th><th>SE</th><th>${ciHead}</th>${testHead}`;
+          if (bodyEl) bodyEl.innerHTML = list.map(requestRow).join("");
+          if (blockEl) blockEl.hidden = !list.length;
+        }
+        const complexHeading = document.getElementById("complex-heading");
+        if (complexHeading) complexHeading.textContent = "Requested combinations vs " + (inactive || "no components");
+
+        // Engine-state exposure for R-parity tests (do-no-harm). Keys before "model" are unchanged.
+        const finite = x => (Number.isFinite(x) ? x : null);
+        const tests = list => Object.fromEntries(list.map(r => [r.name, { lo: r.lo, hi: r.hi, z: finite(r.z), p: finite(r.p) }]));
+        _lastCnma = {
+          inactive: document.getElementById("inactive").value,
+          comps: f.comps, // With a preset, netmeta reports tau = tau.preset; the default keeps the DL estimate.
+          tau2: res.tauPreset === null ? f.tau2 : res.tau2, Q: f.Q, df: f.df,
+          components: Object.fromEntries(compRows.map(r => [r.name, { est: r.e, se: r.se }])),
+          combinations: Object.fromEntries(intRows.map(r => [r.name, { est: r.e, se: r.se }])),
+          model: res.model, level: res.level, tau_preset: res.tauPreset, tau: res.tau,
+          pval_Q: res.pval_Q, I2: res.I2, I2_lower: res.I2_lower, I2_upper: res.I2_upper,
+          component_tests: tests(compRows), combination_tests: tests(intRows),
+          Q_standard: res.Q_standard, df_Q_standard: res.df_Q_standard, pval_Q_standard: res.pval_Q_standard,
+          Q_diff: res.Q_diff, df_Q_diff: res.df_Q_diff, pval_Q_diff: res.pval_Q_diff, network: res.network,
+          complex: res.complexRows.map(r => ({ name: r.name, est: r.e, se: r.se, lo: r.lo, hi: r.hi, z: finite(r.z), p: finite(r.p) })),
+          comparisons: res.compareRows.map(r => ({ treat1: r.treat1, treat2: r.treat2, est: r.e, se: r.se, lo: r.lo, hi: r.hi,
+            z: finite(r.z), p: finite(r.p) })),
+        };
       } catch (e) {
+        clearResults();
         if (window.Toast) window.Toast.show(e.message, "warn");
-        return;
       }
-
-      // Component table
-      const cBody = document.getElementById("comp-body");
-      cBody.innerHTML = "";
-      const compRows = f.comps.map((c, i) => {
-        const e = f.beta[i], se = Math.sqrt(f.cov[i][i]);
-        return { name: c, e, se, lo: e - Z975 * se, hi: e + Z975 * se };
-      });
-      for (const r of compRows) {
-        cBody.innerHTML += `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>${fmt(r.se)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td></tr>`;
-      }
-
-      // Implied intervention effects: all unique combinations present in input
-      const intSet = new Set();
-      for (const r of rows) {
-        if (r.A.length) intSet.add(r.A.slice().sort().join("+"));
-        if (r.B.length) intSet.add(r.B.slice().sort().join("+"));
-      }
-      const iBody = document.getElementById("int-body");
-      iBody.innerHTML = "";
-      const intRows = [...intSet].sort().map(name => {
-        const parts = name.split("+");
-        // sum of components; var = sum + 2·cov
-        let mean = 0, varSum = 0;
-        for (const p1 of parts) {
-          const i = f.comps.indexOf(p1); mean += f.beta[i]; varSum += f.cov[i][i];
-        }
-        for (let a = 0; a < parts.length; a++) for (let b = a + 1; b < parts.length; b++) {
-          const ia = f.comps.indexOf(parts[a]), ib = f.comps.indexOf(parts[b]);
-          varSum += 2 * f.cov[ia][ib];
-        }
-        const se = Math.sqrt(Math.max(varSum, 0));
-        return { name, e: mean, se, lo: mean - Z975 * se, hi: mean + Z975 * se };
-      });
-      for (const r of intRows) {
-        iBody.innerHTML += `<tr><td><code>${escapeLabel(r.name)}</code></td><td>${fmt(r.e)}</td><td>[${fmt(r.lo)}, ${fmt(r.hi)}]</td></tr>`;
-      }
-
-      drawForest([...compRows.map(r => ({ ...r, kind: "component" })), ...intRows.map(r => ({ ...r, kind: "intervention" }))]);
-
-      // Engine-state exposure for R-parity tests (do-no-harm).
-      _lastCnma = {
-        inactive: document.getElementById("inactive").value,
-        comps: f.comps, tau2: f.tau2, Q: f.Q, df: f.df,
-        components: Object.fromEntries(compRows.map(r => [r.name, { est: r.e, se: r.se }])),
-        combinations: Object.fromEntries(intRows.map(r => [r.name, { est: r.e, se: r.se }])),
-      };
     }
 
     window.__almCnmaLoad = function (text) {
@@ -334,8 +721,10 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       const plotW = W - padL - padR;
       const allLo = items.map(r => r.lo), allHi = items.map(r => r.hi);
       const lo = Math.min(0, ...allLo), hi = Math.max(0, ...allHi);
-      const pad = (hi - lo) * 0.1 || 0.5;
-      const X = x => padL + (x - (lo - pad)) / ((hi + pad) - (lo - pad)) * plotW;
+      const pad = checkedNumber(hi - lo) * 0.1 || 0.5;
+      const axisLo = checkedNumber(lo - pad), axisHi = checkedNumber(hi + pad);
+      const span = checkedNumber(axisHi - axisLo, true);
+      const X = x => checkedNumber(padL + checkedNumber(x - axisLo) / span * plotW);
       const y0 = 30;
       // zero line
       __svgParts.push(`<line x1="${X(0)}" y1="${y0 - 10}" x2="${X(0)}" y2="${y0 + items.length * 26}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>`);
@@ -360,9 +749,14 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
       clearResults();
     });
     document.getElementById("inactive").addEventListener("change", function () {
+      userInactive = document.getElementById("inactive").value;
       document.getElementById("inactive-note").hidden = true;
       run();
     });
+    for (const id of ["model", "level", "tau-preset", "show-tests", "complex-src", "compare-src"]) {
+      const control = document.getElementById(id);
+      if (control) control.addEventListener("change", run);
+    }
     document.getElementById("btn-run").addEventListener("click", run);
     run();
   </script>
@@ -427,14 +821,25 @@ drug+exercise | drug | -0.18 | 0.11</textarea>
     runBtn.insertAdjacentElement("afterend", btn);
     function notify(msg) { if (window.Toast && typeof Toast.show === "function") Toast.show(msg, "warn"); }
     btn.addEventListener("click", function () {
-      var env = MaComparisons.read();
-      if (!env || !Array.isArray(env.studies) || !env.studies.length) { clearResults(); notify("Shared network bus is empty."); return; }
-      if (env.studies.some(s => Array.isArray(s.arms) && s.arms.length > 2) || new Set(env.studies.map(s => s.id)).size !== env.studies.length) {
-        clearResults(); notify("Multi-arm or repeated-study bus inputs are unsupported: contrast covariance is required."); return;
+      clearResults();
+      var text, rows;
+      try {
+        var env = MaComparisons.read();
+        if (!env || !Array.isArray(env.studies) || !env.studies.length) { notify("Shared network bus is empty."); return; }
+        var validation = MaComparisons.validate(env);
+        if (!validation.ok) { notify("Invalid shared network bus: " + validation.errors.join("; ")); return; }
+        if (env.studies.some(s => Array.isArray(s.arms) && s.arms.length > 2) || new Set(env.studies.map(s => s.id)).size !== env.studies.length) {
+          notify("Multi-arm or repeated-study bus inputs are unsupported: contrast covariance is required."); return;
+        }
+        rows = MaComparisons.toContrasts(env);
+        if (!rows.length) { notify("Bus measure " + (env.effectMeasure || "?") + " yielded no contrasts (needs OR/RR with events/n, or MD/SMD with mean/sd/n)."); return; }
+        if (rows.length !== env.studies.length) { notify("Import refused: only " + rows.length + " of " + env.studies.length + " studies yielded contrasts; every study needs complete data, including mean/sd/n for MD/SMD, yielding a finite effect and positive standard error."); return; }
+        text = rows.map(function (r) { return r.treatment1 + " | " + r.treatment2 + " | " + r.te + " | " + r.se; }).join("\n");
+      } catch (_) {
+        notify("Cannot import shared network bus: invalid data or conversion failure.");
+        return;
       }
-      var rows = MaComparisons.toContrasts(env);
-      if (!rows.length) { clearResults(); notify("Bus measure " + (env.effectMeasure || "?") + " yielded no contrasts (needs OR/RR with events/n, or MD/SMD with mean/sd/n)."); return; }
-      ta.value = rows.map(function (r) { return r.treatment1 + " | " + r.treatment2 + " | " + r.te + " | " + r.se; }).join("\n");
+      ta.value = text;
       ta.dispatchEvent(new Event("input", { bubbles: true }));
       runBtn.click();
       notify("Loaded " + rows.length + " contrasts from the shared bus.");
