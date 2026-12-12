@@ -415,7 +415,7 @@
         'The joint plot uses a bivariate normal confidence ellipse. Effects are used on their supplied scale without transformation or continuity correction. ',
         'Incomplete rows are omitted by the app; positive-definite within-study covariance matrices and at least two complete studies are required. ',
         'Between-study correlation is undefined if either between-study variance is zero. The restricted log likelihood includes the outcome-design normalisation. ',
-        'No hypothesis-test p-values, heterogeneity Q or I-squared statistics, or prediction intervals are computed. ',
+        'Each pooled mean is tested against zero with a two-sided z test (normal distribution). No heterogeneity Q or I-squared statistics, or prediction intervals, are computed. ',
         T.entry(), T.when(T.entry(), ' '), T.software(), T.when(T.verify(), [' ', T.verify()])];
     },
     results: function (T) {
