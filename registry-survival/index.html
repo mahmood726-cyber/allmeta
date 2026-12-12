@@ -176,6 +176,21 @@
       return miss;
     }
 
+    // The first posted count that reconstruction r misses by more than reconstruction r0 does (null when there is none).
+    function narWorseAt(r, r0, trial) {
+      var out = null, at = function (x, a, t) {
+        var rec = (x.arms || []).filter(function (y) { return y.arm_id === a.arm_id; })[0];
+        return rec && rec.ipd ? rec.ipd.filter(function (y) { return y.time >= t; }).length : 0;
+      };
+      trial.arms.forEach(function (a) {
+        (a.nar_points || []).forEach(function (p) {
+          var n = at(r, a, p.t), n0 = at(r0, a, p.t);
+          if (!out && Math.abs(n - p.n) > Math.abs(n0 - p.n)) out = { arm: a.label || a.arm_id, t: p.t, posted: p.n, recon: n, curve: n0 };
+        });
+      });
+      return out;
+    }
+
     // What the reconstruction could not honour, in words.
     function auditNotes(r, trial) {
       var notes = [], name = {};
@@ -213,7 +228,12 @@
             var bare = JSON.parse(JSON.stringify(trial));
             bare.arms.forEach(function (a) { a.nar_points = []; });
             var r3 = RIPD.reconstruct(bare, { bootstrap: 200 });
+            // The total miss alone is not enough: a table-driven fit with a smaller total can still leave nobody at risk
+            // where 30 are posted (censoring moved to the last event), which main's reading did not (Codex review of #911
+            // @2276f15d). So the table-driven fit is kept only when it is no further from any posted count than main's.
+            var worse = narWorseAt(r, r3, trial);
             if (r3.exportable && narMiss(r3, trial) < narMiss(r, trial)) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before, which is closer to the posted counts. Check the risk table against the registry record."; }
+            else if (r3.exportable && worse) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before. Using the table left " + worse.recon + " at risk at " + worse.t + " in arm " + worse.arm + " where " + worse.posted + " are posted, further off than the curve-only reconstruction (" + worse.curve + "). Check the risk table against the registry record."; }
           }
         }
       }
