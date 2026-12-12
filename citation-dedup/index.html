@@ -232,7 +232,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         // Never cut a surname down to particles alone: in "VAN DER LEE, JAN A" the 3-capital "LEE" is the surname,
         // not an initials group (Codex review of #752).
         const PARTICLES = /^(?:van|von|der|den|de|del|della|di|da|das|dos|du|la|le|lo|ter|ten|op|het|al|el|bin|ibn|mac|st|saint)$/i;
-        if (words.length > 1 && initials.test(words[words.length - 1]) && nextIsAuthor &&
+        // In all-caps text a 3-letter word ("GARCIA GIL, JOSE M") may be a surname, so there only a 1-2 letter or dotted
+        // group counts as initials (Codex review of #752 @cb1f6c23); main kept the whole text before the comma.
+        const lastW = words[words.length - 1];
+        const capsInitials = segs[0] !== segs[0].toUpperCase() || /\./.test(lastW) || lastW.length <= 2;
+        if (words.length > 1 && initials.test(lastW) && capsInitials && nextIsAuthor &&
             !words.slice(0, -1).every(w => PARTICLES.test(w))) words.pop();
         return words.join(" ").toLowerCase();
       }
