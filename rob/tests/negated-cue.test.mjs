@@ -98,3 +98,26 @@ test('a negated verb after a who-clause still negates the concealment cue', () =
   assert.equal(r.verdicts.D1, 'some');
   assert.ok(r.warnings.D1.length > 0);
 });
+
+// Later review: the who-clause's own verb need not be an auxiliary ("who worked independently");
+// the negated auxiliary further on is then the main verb and negates the cue.
+test('a negated main verb after a who-clause with an ordinary verb negates the concealment cue', () => {
+  for (const t of [
+    'Opaque sealed envelopes prepared by staff who worked independently of the trial were not used.',
+    'Opaque sealed envelopes prepared by a pharmacist who took no part in recruitment were not used.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.answers.D1['1.2'], 'NI', t);
+    assert.equal(r.verdicts.D1, 'some', t);
+    assert.ok(r.warnings.D1.length > 0, t);
+  }
+  // controls: an un-negated main verb after such a clause stays concealed
+  for (const t of [
+    'Opaque sealed envelopes prepared by staff who worked independently of the trial were used.',
+    'Opaque sealed envelopes prepared by staff who were independent of the trial were used.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.answers.D1['1.2'], 'PY', t);
+    assert.deepEqual(r.warnings.D1, [], t);
+  }
+});
