@@ -141,19 +141,21 @@
     let IPD = [];
 
     // Survival in 0..1 or 0..100. The scale is decided once for the whole list, by the same rule as
-    // AlmKmFusion.parsePoints (shared/km-fusion-v1.js, the anchors box): any value above 1 that is
-    // readable as a percent means percent, so in a percent list a late "24, 0.8" is 0.8%, not 80%.
+    // AlmKmFusion.parsePoints (shared/km-fusion-v1.js, the anchors box): a value readable as a percent means
+    // percent, so in a percent list a late "24, 0.8" is 0.8%, not 80%. Digitizer overshoot just above 1 does not.
     function parseCurve(text) {
       const rows = text.trim().split(/\n/).map(l => {
         const p = l.split(/[,\s]+/).filter(Boolean).map(parseFloat);
         return Number.isFinite(p[0]) && Number.isFinite(p[1]) ? p : null;
       }).filter(Boolean);
-      const percent = rows.some(p => p[0] >= 0 && p[1] > 1.0001 && p[1] <= 100.01);
+      // A digitized proportion curve can overshoot 1 a little ("0, 1.004"): that is noise, not a percent list, so
+      // only a value above 1.5 makes the list percent (a percent curve starts near 100). Overshoot up to 1.5 reads as 1.
+      const percent = rows.some(p => p[0] >= 0 && p[1] > 1.5 && p[1] <= 100.01);
       return rows.map(p => {
         let s = p[1];
         if (percent) { if (!(p[0] === 0 && s === 1)) s = s / 100; }   // S(0) = 1 may still be written as a proportion
-        else if (s > 1.0001) s = s / 100;   // a row parsePoints skips (above 100, or a negative time): read as before
-        if (s > 1 && s <= 1.0001) s = 1;
+        else if (s > 1.5) s = s / 100;   // a row parsePoints skips (above 100, or a negative time): read as before
+        if (s > 1 && s <= 1.5) s = 1;
         return { t: p[0], s };
       }).sort((a, b) => a.t - b.t);
     }
