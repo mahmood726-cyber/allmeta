@@ -14,8 +14,8 @@ vm.runInContext(html.slice(start, end) + '\nthis.extractSampleSizes = extractSam
 const total = t => ctx.extractSampleSizes(t).total;
 
 test('patients screened or assessed for eligibility are not the sample size', () => {
-  // No count of randomised patients is named here, so the field is left empty rather than 6152.
-  assert.equal(total('We screened 6,152 patients, of whom 4,744 were randomly assigned to dapagliflozin or placebo.'), null);
+  // The randomised count is in the text, without a noun after it: it is N, not the 6152 screened and not empty.
+  assert.equal(total('We screened 6,152 patients, of whom 4,744 were randomly assigned to dapagliflozin or placebo.'), 4744);
   assert.equal(total('We screened 6,152 patients, of whom 4,744 patients were randomly assigned.'), 4744);
   assert.equal(total('Of 3,412 patients assessed for eligibility, 1,124 patients were randomized.'), 1124);
   assert.equal(total('A total of 2,900 patients were screened and 1,200 participants underwent randomization.'), 1200);
