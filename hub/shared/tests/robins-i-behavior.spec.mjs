@@ -116,6 +116,9 @@ test.describe('robins-i', () => {
       const header = await page.textContent('header');
       expect(header).toMatch(/simplified, adapted tool/i);
       expect(header).toMatch(/does not implement the official ROBINS-I/i);
+      // Most of the questions DO follow the published wording; only some are adapted or added.
+      expect(header).not.toMatch(/most of its signalling questions are adapted/i);
+      expect(header).toMatch(/adapted or added/i);
       expect(header).toMatch(/BMJ\s*2016;355:i4919/);
     });
 });
