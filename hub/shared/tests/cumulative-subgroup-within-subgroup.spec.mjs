@@ -116,8 +116,10 @@ test('planted negative controls fail; unplanted evidence passes', async ({ page 
 const MANY = Array.from({ length: 30 }, (_, i) => `S${i + 1}, ${(0.05 * (i % 7) - 0.1).toFixed(2)}, 0.${10 + (i % 9)}, ${2000 + (i % 11)}, G${String(Math.floor(i / 1)).padStart(2, '0')}`).join('\n');
 const BIG = Array.from({ length: 64 }, (_, i) => `S${i + 1}, ${(Math.sin(i) * 0.3).toFixed(3)}, 0.${12 + (i % 7)}, ${1990 + i}, ${i % 2 ? 'A rather long subgroup label that will not fit in one panel title' : 'B'}`).join('\n');
 async function setData(page, text, mode) {
-  await page.locator('#f-data').fill(text); await page.locator('#f-data').dispatchEvent('input');
+  // Layout first, data second: the page now redraws at once on input, so with the data first a refusal drawn
+  // in the previous layout (30 subgroups in overlay) satisfied the wait below before the new layout was drawn.
   if (mode) await page.selectOption('#subcum-mode', mode);
+  await page.locator('#f-data').fill(text); await page.locator('#f-data').dispatchEvent('input');
   await page.waitForFunction(t => window.__almSubCumLast && window.__almSubCumLast.k === __almParseStudies(t).studies.length, text);
   await page.waitForFunction(m => { const s = document.querySelector('#subcum-svg svg'); return s && (s.dataset.subcumMode === m || s.dataset.subcumRefusal); }, mode || 'multiples');
 }
