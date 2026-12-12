@@ -89,7 +89,7 @@
         { re: /identical\s+(?:in\s+)?appearance/i, w: 0.7, note: "identical containers", neg: true },
         { re: /allocation\s+(?:was\s+)?conceal/i, w: 0.82, note: "allocation concealed", neg: true },
         { re: /conceal(?:ed|ment)\s+(?:of\s+)?(?:the\s+)?allocation/i, w: 0.82, note: "concealment of allocation", neg: true },
-        { re: /\bSNOSE\b/, w: 0.85, note: "SNOSE" },
+        { re: /\bSNOSE\b/, w: 0.85, note: "SNOSE", neg: true },
         // central / off-site / independent randomisation implies concealment (Handbook)
         { re: /central(?:ly)?\s+(?:randomi[sz]|allocat|administered)/i, w: 0.85, note: "central randomisation", neg: true },
         { re: /(?:off[\s-]?site|remote|third[\s-]?party)\s+randomi[sz]/i, w: 0.82, note: "off-site randomisation", neg: true },
@@ -217,10 +217,10 @@
   // The clause ends at a sentence end, ; : or a newline, at a comma, or at a
   // joining word, so "No, the sequence was computer-generated" and "opaque
   // envelopes and assessors were not blinded" are not read as negated.
-  var CLAUSE_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however)\b/ig;
+  var CLAUSE_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who)\b/ig;
   var NEG_BEFORE_RE = /\b(?:neither|nor)\b|(?:\b(?:not|never|cannot)|n't)\s+(?:been\s+|be\s+)?(?:determined|reported|stated|described|clear|known|mentioned|specified|documented|possible)\b|\bunable\s+to\s+(?:determine|tell|know|confirm)\b|\bunclear\s+(?:whether|if)\b/i;
   var NEG_AFTER_RE = /\b(?:not|never|neither|nor|cannot)\b|n't\b/i;
-  var CLAUSE_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however)\b/ig;
+  var CLAUSE_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who)\b/ig;
   var NEG_VERB_RE = /\b(?:was|were|is|are|had|has|have|be|been|did|does|do)\s*(?:,[^,.;:!?\n]{0,40},\s*)?(?:not|never)\b|\b(?:was|were|is|are|had|has|have|did|does|do)n't\b/i;
 
   function clauseNegated(text, idx, len) {
