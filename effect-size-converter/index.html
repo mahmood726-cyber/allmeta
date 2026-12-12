@@ -899,7 +899,10 @@
         if (!isFinite(pt) || (ratio && pt <= 0)) { out.textContent = 'Enter a positive estimate.'; return; }
         var r;
         try {
-          if ((loInput.validity && loInput.validity.badInput) || (hiInput.validity && hiInput.validity.badInput))
+          // A bound restored by Undo or a share link comes back as an ordinary blank; __escEvBad remembers it was unreadable.
+          var kept = window.__escEvBad || {};
+          if ((loInput.validity && loInput.validity.badInput) || (hiInput.validity && hiInput.validity.badInput) ||
+              (kept['ev-lo'] && loInput.value === '') || (kept['ev-hi'] && hiInput.value === ''))
             throw new RangeError('Invalid confidence interval: bounds must be finite numbers.');
           r = window.AlmEValue.eValues(meas, pt, lo, hi, { rare: rare });
         } catch (error) {
@@ -916,6 +919,7 @@
       }
       ['ev-measure', 'ev-point', 'ev-lo', 'ev-hi', 'ev-rare'].forEach(function (id) {
         var el = document.getElementById(id); if (el) el.addEventListener('input', function () {
+          if (window.__escEvBad) delete window.__escEvBad[id];   // the user has retyped this field
           evRender();
           // Only the E-value changed: the link keeps the conversion on screen, not fields typed but not converted.
           if (typeof window.__almCommitEValue === 'function') window.__almCommitEValue();
@@ -961,6 +965,13 @@
     function evSnapshot() {
       var snap = {};
       EV_IDS.forEach(function (id) { var el = document.getElementById(id); if (el) snap[id] = el.value; });
+      // A number input holding unparseable text reports value "" with validity.badInput: keep that it was
+      // unreadable, or Undo and the share link would bring a refused bound back as an ordinary blank.
+      var kept = window.__escEvBad || {};
+      ['ev-lo', 'ev-hi'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && ((el.validity && el.validity.badInput) || (kept[id] && el.value === ''))) snap[id + '-bad'] = '1';
+      });
       var rare = document.getElementById('ev-rare');
       if (rare) snap['ev-rare'] = rare.checked ? '1' : '';
       return snap;
@@ -992,6 +1003,9 @@
       // E-value widget: Clear all empties it; a state carrying its fields restores them. An
       // older share link or saved draft has no E-value fields and leaves the widget as it is.
       var evTouched = isEmpty;
+      var evBad = {};
+      if (!isEmpty) ['ev-lo', 'ev-hi'].forEach(function (id) { if (snap[id + '-bad'] === '1') evBad[id] = true; });
+      if (isEmpty || EV_IDS.some(function (id) { return snap[id] != null; })) window.__escEvBad = evBad;
       EV_IDS.forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
