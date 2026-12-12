@@ -276,3 +276,23 @@ test('CI #259: refusal walkthrough is required to pass', async () => {
 test('CI #259 control: refusal walkthrough rejects a planted stale summary', async () => {
   await assert.rejects(refusalWalkthrough({ staleSummary: true }), /stale summary still contains/);
 });
+
+// Codex review of #282/#284: a valid CSV label containing a comma (or a line break)
+// must keep its field boundaries through __almLoad; main analysed this file.
+// R 4.6.0, metafor 5.2.1: rma.mv(y, se^2, random = ~1 | study/es, method = "REML")
+// gives mu = 0.0675309518204, SE = 0.245976249649.
+test('review CSV: quoted labels with commas or line breaks are analysed and kept', () => {
+  const h = app();
+  h.importCsv('study,effect,SE,label\nA,0.35,0.12,"Depression, 6 months"\nA,0.28,0.11,"follow\nup"\n"B, trial",-0.18,0.09,primary');
+  assert.equal(h.elements.get('input-error').hidden, true, h.elements.get('input-error').textContent);
+  assert.equal(h.context._almLastMlma()?.k, 3);
+  const rows = h.context.__almMlmaParse(h.elements.get('src').value);
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.map(r => [r.study, r.te, r.se, r.label]))), [
+    ['A', 0.35, 0.12, 'Depression, 6 months'],
+    ['A', 0.28, 0.11, 'follow up'],
+    ['B, trial', -0.18, 0.09, 'primary'],
+  ]);
+  const reml = h.context.__almReml();
+  assert.ok(Math.abs(reml.mu - 0.0675309518204) < 1e-6, String(reml.mu));
+  assert.ok(Math.abs(reml.se - 0.245976249649) < 1e-5, String(reml.se));
+});
