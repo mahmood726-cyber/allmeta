@@ -77,3 +77,18 @@ test('workbench: a header row is skipped and does not change the result', () => 
   const a = wb(WB + '\n').el('headline').innerHTML;
   assert.equal(wb('Study, logOR, SE\n' + WB).el('headline').innerHTML, a);
 });
+
+// A first study whose numbers are missing markers (NA, NR, "not reported") is a study, not a header.
+for (const mark of ['NA', 'NR', 'n/a', '"NA"', 'not reported', '.', '-']) {
+  test(`workbench: a first study with ${mark} is refused by line, not skipped as a header`, () => {
+    const p = wb(`Trial X, ${mark}, ${mark}\n` + WB.replace('# logOR\n', ''));
+    for (const id of STATS) assert.equal(p.el(id).textContent, '', id);
+    assert.match(p.el('warn-banner').innerHTML, /Line 1: /);
+    assert.match(p.el('warn-banner').innerHTML, /Analysis blocked/);
+  });
+  test(`multi-outcome-ma: a first study with ${mark} is refused by line, not skipped as a header`, () => {
+    const run = mo(); run(GOOD);
+    const r = run(`Trial X, ${mark}, ${mark}, ${mark}, ${mark}\n` + GOOD);
+    assert.match(r.summary, /Line 1: /); assert.equal(r.out, null);
+  });
+}
