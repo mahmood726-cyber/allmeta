@@ -115,7 +115,7 @@
       String($("f-data").value || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var c = ln.split(",").map(function (s) { return s.trim(); });
-        if (seen++ === 0 && c.length > 1 && c.slice(1).every(function (v) { return num(v) == null && /[a-z]/i.test(v) && !/^na$/i.test(v); })) return;   // header
+        if (seen++ === 0 && c.length > 1 && c.slice(1).every(function (v) { return num(v) == null && /^[a-z]/i.test(v) && !/^(?:n\/?a|nan|null|none|nr|missing|[+-]?inf(?:inity)?)$/i.test(v); })) return;   // header: names, not missing or junk numbers
         if (c.length !== 1 + 2 * nQ) throw new Error("Line " + (i + 1) + " has " + c.length + " values. With " + nQ + " quantiles it needs " + (1 + 2 * nQ) + ": a label, then an estimate and an SE for each quantile.");
         var est = [], se = [], missing = function (v) { return v === "" || /^na$/i.test(v); };
         for (var j = 0; j < nQ; j++) {

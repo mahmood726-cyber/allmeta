@@ -116,7 +116,7 @@ C, D, -0.35, 0.14, CD</textarea>
         if (!line || line[0] === "#") continue;
         const parts = line.split(",").map(s => s.trim());
         const te = strictNum(parts[2] || ""), se = strictNum(parts[3] || "");
-        if (seen++ === 0 && /[a-z]/i.test(parts[2] || "") && /[a-z]/i.test(parts[3] || "") && !Number.isFinite(te) && !Number.isFinite(se)) continue;  // header
+        if (seen++ === 0 && [parts[2] || "", parts[3] || ""].every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\/?a|nan|null|none|nr|missing|[+-]?inf(?:inity)?)$/i.test(v); }) && !Number.isFinite(te) && !Number.isFinite(se)) continue;  // header: names, not missing or junk numbers
         const bad = (why) => ({ error: `Line ${n + 1}: ${why}` });
         if (parts.length < 4 || parts.length > 5) return bad("expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals and no commas in names.");
         if (!parts[0] || !parts[1]) return bad("a treatment name is missing.");

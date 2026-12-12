@@ -114,7 +114,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (seen++ === 0 && parts.length >= 5 && parts.slice(3).every(function (v) { return !isFinite(strictNum(v)) && /[a-z]/i.test(v) && v.toUpperCase() !== "NA"; })) continue;   // header
+        if (seen++ === 0 && parts.length >= 5 && parts.slice(3).every(function (v) { return !isFinite(strictNum(v)) && /^[a-z]/i.test(v) && !/^(?:n\/?a|nan|null|none|nr|missing|[+-]?inf(?:inity)?)$/i.test(v); })) continue;   // header: names, not missing or junk numbers
         var nOutcomes = (parts.length - 3) / 2;
         if (parts.length < 5 || nOutcomes % 1 !== 0) return bad(i, "expected study, two treatments, then an effect and an SE for each outcome. Use a point for decimals.");
         if (K === null) K = nOutcomes;
