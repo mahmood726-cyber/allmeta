@@ -77,3 +77,14 @@ test('superscript and subscript digits match plain digits', () => {
   assert.equal(pair('Effect of SGLT2 inhibitors in patients with BMI \u226530 kg/m\u00b2',
     'Effect of SGLT2 inhibitors in patients with BMI \u226530 kg/m2'), 'a:- b:a');
 });
+
+// Fourth round: thousands written with a space or thin space ("1 000 IU") are the same number.
+test('space-separated thousands match', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  const v = d => 'Vitamin D ' + d + ' IU daily in older adults with low bone density: a randomized controlled trial';
+  assert.equal(pair(v('1 000'), v('1000')), 'a:- b:a');
+  assert.equal(pair(v('1\u2009000'), v('1000')), 'a:- b:a');
+  // control: two separate numbers stay two numbers
+  const t = (a, b) => 'Insulin in type ' + a + ' diabetes: ' + b + ' patients in a randomized controlled trial';
+  assert.equal(pair(t(1, 200), t(2, 200)), 'a:- b:-');
+});
