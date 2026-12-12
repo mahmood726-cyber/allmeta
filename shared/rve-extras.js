@@ -163,6 +163,32 @@
     }
     if (!data.length) throw UserError("No data rows. Paste one row per effect: cluster, yi, vi, then any predictors.");
     var delim = sniffDelimiter(data[0].text, data.length > 1 ? data[1].text : undefined);
+    // A table that the delimiter rule before this one read in full is read the same way. The newer rule decides
+    // only where the older one refuses the table, so no heading or label can turn a table that was read into a refusal
+    // (cluster,yi,vi,dose; "mg"; daily over Smith; 2020; trial 1,0.2,0.04,1).
+    var earlier = sniffDelimiterEarlier(data[0].text);
+    if (earlier !== delim) {
+      try { return parseRows(data, earlier); } catch (e) { if (!e || !e.userFacing) throw e; }
+    }
+    return parseRows(data, delim);
+  }
+
+  // The delimiter rule this file had before stray quotes were looked at: a tab anywhere, else semicolons
+  // against commas counted outside any pair of double quotes.
+  function sniffDelimiterEarlier(line) {
+    if (line.indexOf("\t") >= 0) return "\t";
+    var inQ = false, semi = 0, comma = 0;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (ch === '"') inQ = !inQ;
+      else if (!inQ && ch === ";") semi++;
+      else if (!inQ && ch === ",") comma++;
+    }
+    if (semi > 0 && semi >= comma) return ";";
+    return ",";
+  }
+
+  function parseRows(data, delim) {
     var delimName = delim === "\t" ? "tab" : (delim === ";" ? "semicolon" : "comma");
     var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no) }; });
 
