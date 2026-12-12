@@ -53,3 +53,67 @@ test('control: a reformatted duplicate and a same-DOI duplicate still merge, as 
   ctx.dedupCore(recs, {});
   assert.equal(dupMap(recs), 'p:- q:p r:- s:r t:- u:t v:- w:v');
 });
+
+// Follow-up (review findings): numbers are read whole, in order. "0.5 mg" and "5.0 mg" are different
+// doses; "2 mg"/"2.0 mg", "0.5"/"0.50" and "1,000 IU"/"1000 IU" are the same number written differently.
+test('decimal doses stay apart; number formatting alone does not block a merge', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  const t = d => 'Efficacy and safety of haloperidol ' + d + ' for delirium: a randomized controlled trial';
+  assert.equal(pair(t('0.5 mg'), t('5.0 mg')), 'a:- b:-');
+  const s = d => 'Efficacy and safety of semaglutide ' + d + ' in adults with obesity: a randomized controlled trial';
+  assert.equal(pair(s('2 mg'), s('2.0 mg')), 'a:- b:a');
+  assert.equal(pair(t('0.5 mg'), t('0.50 mg')), 'a:- b:a');
+  const v = d => 'Vitamin D ' + d + ' daily in older adults with low bone density: a randomized controlled trial';
+  assert.equal(pair(v('1,000 IU'), v('1000 IU')), 'a:- b:a');
+  const y = (a, b) => 'Exercise in type ' + a + ' diabetes: ' + b + '-year outcomes of a randomized controlled trial';
+  assert.equal(pair(y(1, 2), y(2, 1)), 'a:- b:-');
+});
+
+// Third round: Unicode superscript/subscript digits are the same numbers (NFKC), so these still merge.
+test('superscript and subscript digits match plain digits', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020', '10.1/x'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  assert.equal(pair('Vitamin D\u2083 supplementation and 25-hydroxyvitamin D in 2000 older adults',
+    'Vitamin D3 supplementation and 25-hydroxyvitamin D in 2000 older adults'), 'a:- b:a');
+  assert.equal(pair('Effect of SGLT2 inhibitors in patients with BMI \u226530 kg/m\u00b2',
+    'Effect of SGLT2 inhibitors in patients with BMI \u226530 kg/m2'), 'a:- b:a');
+});
+
+// Fourth round added a join of space-separated thousands ("1 000 IU"); the fifth round removed it again
+// (it read "D3 800 IU" as 3800, see below). Two separate numbers stay two numbers.
+test('two separate numbers stay two numbers', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  const t = (a, b) => 'Insulin in type ' + a + ' diabetes: ' + b + ' patients in a randomized controlled trial';
+  assert.equal(pair(t(1, 200), t(2, 200)), 'a:- b:-');
+});
+
+// Fifth round. Joining space-separated digits read "D3 800 IU" as 3800, so it no longer matched
+// "D3 (800 IU)" and a true duplicate stayed in. Only comma thousands are joined now (simpler; a missed
+// "1 000" vs "1000" duplicate is recoverable). ".5 mg" is 0.5, not 5.
+test('numbers next to each other stay separate numbers', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  const v = d => 'Vitamin D3 ' + d + ' daily in older adults with low bone density: a randomized controlled trial';
+  assert.equal(pair(v('800 IU'), v('(800 IU)')), 'a:- b:a');
+  assert.equal(pair(v('800 IU'), v(', 800 IU')), 'a:- b:a');
+});
+
+test('a dose written ".5 mg" is 0.5 mg', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  const t = d => 'Efficacy and safety of haloperidol ' + d + ' mg for delirium: a randomized controlled trial';
+  assert.equal(pair(t('.5'), t('5')), 'a:- b:-');
+  assert.equal(pair(t('.5'), t('0.5')), 'a:- b:a');
+});
+
+// Sixth round. "1 000 IU" (space or thin-space thousands) is 1000 again, as main merged it; a space joins
+// digit groups only when the first group stands alone, so "D3 800 IU" is still 3 and 800 (test above).
+test('"1 000 IU" is 1000 IU, on both dedup paths', () => {
+  const v = d => 'Vitamin D ' + d + ' IU daily in older adults with low bone density: a randomized controlled trial';
+  for (const sp of ['1 000', '1\u2009000', '1\u00a0000']) {
+    const recs = [R('a', v(sp), 'Smith J', '2020'), R('b', v('1000'), 'Smith J', '2020')];
+    ctx.dedupCore(recs, {});
+    assert.equal(dupMap(recs), 'a:- b:a');
+    const big = [R('a', v(sp), 'Smith J', '2020'), R('b', v('1000'), 'Smith J', '2020')];
+    for (let i = 0; i < 70; i++) big.push(R('z' + i, 'Unrelated filler record number ' + 'abcdefghij'[i % 10] + ' about topic ' + 'klmnopqrst'[(i / 10) | 0], 'Filler F', '1999'));
+    ctx.dedupCore(big, {});
+    assert.equal(dupMap(big.slice(0, 2)), 'a:- b:a');
+  }
+});
