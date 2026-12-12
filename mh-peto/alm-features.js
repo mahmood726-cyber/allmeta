@@ -87,8 +87,9 @@
           r.n1i <= 0 || r.n2i <= 0 || r.ai > r.n1i || r.ci > r.n2i) {
         throw new Error('Events must be nonnegative whole counts no greater than positive arm totals.');
       }
-      // Numeric labels must use the app's legacy numeric-first format.
-      return Number.isFinite(Number(label)) ? counts.concat(label).join(', ') : [label].concat(counts).join(', ');
+      // Label first: the page reads a 5-field row as label-first whenever the last
+      // field is numeric, so numeric labels (e.g. years) must not be moved last.
+      return [label].concat(counts).join(', ');
     });
     el('src').value = lines.join('\n');
     el('src').dispatchEvent(new Event('input', { bubbles: true }));
@@ -151,7 +152,7 @@
         r.measure === 'RD'
           ? 'Per-study risk differences and Wald intervals use uncorrected binomial proportions and variances. '
           : ['Per-study ratios and Wald intervals add ', T.num('cc', 1), ' to every cell of a study if any cell is zero; other studies are uncorrected. '],
-        'No heterogeneity statistics, between-study variance, or prediction interval are computed for MH/Peto. ',
+        'Cochran\'s Q with its chi-squared p-value, I-squared and H-squared are computed for each pooled method as shown in the heterogeneity table; no between-study variance or prediction interval is computed for MH/Peto. ',
         'The separately displayed fragility index uses greedy single-event modifications toward the null until a DerSimonian–Laird inverse-variance Wald interval includes zero on the analysis scale. This calculation drops studies with no events in both arms or all events in both arms, and corrects every cell of remaining zero-cell studies by ',
         T.num('cc', 1), '. The fragility quotient divides the index by the total participants in all input studies. Non-significant starting results have no fragility index. ',
         'The L’Abbé curve uses a separate inverse-variance fixed-effect risk ratio for the risk-ratio selection and odds ratio otherwise. ',
