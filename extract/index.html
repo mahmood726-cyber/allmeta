@@ -256,8 +256,13 @@
     var NOT_MONITORING = "(?!\\s+(?:for|at|during|throughout|every|each|weekly|monthly|daily|regularly|annually|periodically)\\b" +
       "(?!\\s+(?:eligibility|inclusion|enrol|participation|entry|recruitment|the\\s+(?:study|trial))))";
     var SCREEN_PRE_N = new RegExp("\\b(?:screened" + NOT_MONITORING + "|(?:assessed|approached)\\s+for\\s+(?:eligibility|inclusion))\\b(?:(?!randomi|randomly|assign|allocat|enrol|includ|consent|treat)[^;.])*$", "i");
-    var SCREEN_POST_N = new RegExp("^[\\d,]*\\s*\\)?\\s*(?:were\\s+|was\\s+)?(?:screened" + NOT_MONITORING + "\\b(?!(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat))|(?:assessed|approached)\\s+for\\s+eligibility\\b)", "i");
-    var SCREEN_POST_PEOPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?screened" + NOT_MONITORING + "\\b(?!(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat))", "i");
+    // "screened and randomised" names the sample; so does "screened / assessed for eligibility and randomised (included...)"
+    // in one clause (Codex review of #945 @f5967e34). "...for eligibility and 300 participants were randomized" still skips.
+    var ELIG_PHRASE = "(?:\\s+for\\s+(?:eligibility|inclusion|enrol\\w*|participation|entry|recruitment|the\\s+(?:study|trial)))?";
+    var THEN_SAMPLE = "(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat)";
+    var SCREEN_POST_N = new RegExp("^[\\d,]*\\s*\\)?\\s*(?:were\\s+|was\\s+)?(?:screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")|(?:assessed|approached)\\s+for\\s+eligibility\\b(?!" + THEN_SAMPLE + "))", "i");
+    var SCREEN_POST_PEOPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")", "i");
+    var ASSESSED_THEN_SAMPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?(?:assessed|approached|invited|considered)" + ELIG_PHRASE + THEN_SAMPLE, "i");
     var ELIGIBILITY_NEXT = new RegExp("^" + NOT_MONITORING, "i");
     function extractSampleSizes(text) {
       var cand = [], m, re;
@@ -282,7 +287,7 @@
         var screenedPost = SCREEN_POST_PEOPLE.test(post);
         if ((/\bscreened\s+(?:a\s+total\s+of\s+|all\s+|about\s+|approximately\s+|over\s+|some\s+)?$/i.test(pre25 + " ") && ELIGIBILITY_NEXT.test(post)) || screenedPost ||
             (forElig && (/\bassessed\s+(?:a\s+total\s+of\s+|all\s+)?$/i.test(pre25 + " ") ||
-              /^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post)))) continue;
+              (/^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post) && !ASSESSED_THEN_SAMPLE.test(post))))) continue;
         var v2 = num(m[1]); if (v2 && v2 >= 4 && v2 <= 5000000) cand.push(v2);
       }
       if (!cand.length) return { total: null, perArm: [] };
