@@ -13,7 +13,9 @@ plus_reference <- function(c) {
   if(qr(cbind(1,Z),tol=1e-10)$rank<ncol(X)) return(list(status='refused',reason='Moderator design is rank deficient'))
   # Fit in informative-study units so absolute optimizer defaults are unit-independent.
   unit <- sqrt(min(v))
-  fit <- function(M) metafor::rma(yi=y/unit,vi=v/unit^2,mods=M[,-1,drop=FALSE],method='ML',test='z',control=list(threshold=1e-12,maxiter=10000,stepadj=.5))
+  # Same stopping rule as plus-engine.js, in these units: a fixed 1e-12 here is too tight to converge.
+  threshold <- 1e-12*max(length(v)/sum(1/v), var(y))/unit^2
+  fit <- function(M) metafor::rma(yi=y/unit,vi=v/unit^2,mods=M[,-1,drop=FALSE],method='ML',test='z',control=list(threshold=threshold,maxiter=10000,stepadj=.5))
   tryCatch({
     full<-fit(X); reducedX<-if(isTRUE(c$interaction)) X[,-ncol(X),drop=FALSE] else X[,1:2,drop=FALSE]
     reduced<-fit(reducedX)

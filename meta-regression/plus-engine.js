@@ -88,8 +88,9 @@
       if(k<=X[0].length)return {status:'refused',reason:'Need more studies than coefficients'};
       const full=fit(y,v,X),reducedX=X.map(r=>c.interaction?r.slice(0,-1):r.slice(0,2)),reduced=fit(y,v,reducedX);
       const likelihoodGain=full.values.logLik-reduced.values.logLik;
-      const likelihoodRoundoff=64*Number.EPSILON*Math.max(1,Math.abs(full.values.logLik),Math.abs(reduced.values.logLik));
-      // A nested full model cannot have a lower optimum; only clamp floating-point roundoff.
+      // A nested full model cannot have a lower optimum. Allow roundoff and the optimizer's
+      // stopping error near tau2 = 0 (a gap below 1e-8 means LRT ~ 0, p ~ 1); refuse larger gaps.
+      const likelihoodRoundoff=1e-8*Math.max(1,Math.abs(full.values.logLik),Math.abs(reduced.values.logLik));
       if(likelihoodGain < -likelihoodRoundoff)throw Error('Full-model likelihood is lower than reduced-model likelihood; ML optimization did not converge.');
       const df=full.values.p-reduced.values.p,LRT=Math.max(0,2*likelihoodGain);
       const means=c.names.map((_,j)=>sum(z.map(r=>r[j]))/k),lo=Math.min(...z.map(r=>r[0])),hi=Math.max(...z.map(r=>r[0]));

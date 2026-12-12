@@ -213,11 +213,13 @@ Keep `baseline-dom.json` unchanged: it was captured before the page edit.
 
 The archived corpus, manifest controls, hashes and numerical evidence above
 describe the original reference run and remain unchanged. The current-input
-`reference.R` now fits in units of `sqrt(min(vi))` with threshold `1e-12`, then
-converts estimates, uncertainty, predictions and likelihood statistics back to
-the entered units. Its executable copy in `plus-pins.js` is identical. The
-JavaScript variance-step threshold is `1e-12 * min(vi)`, so an imprecise study
-cannot inflate the stopping tolerance.
+`reference.R` now fits in units of `sqrt(min(vi))`, then converts estimates,
+uncertainty, predictions and likelihood statistics back to the entered units.
+Its executable copy in `plus-pins.js` is identical. Both it and the JavaScript
+engine stop when the variance step is at most
+`1e-12 * max(harmonic mean(vi), var(yi))` (in the entered units), so an
+imprecise study cannot inflate the stopping tolerance. A fixed `1e-12` in
+`sqrt(min(vi))` units was too tight: 16 corpus models failed to converge.
 
 Run `Rscript hub/shared/tests/unit/fixtures/p08-check-live-reference.R` from the
 repository root to compare the repaired current-input function with independent
