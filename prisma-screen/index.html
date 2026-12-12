@@ -276,8 +276,10 @@
       // text), so "included" could exceed "assessed". Funnel-by-position fixes
       // that. effectiveTag never returns "" (blank+blank -> "maybe"), so there
       // is no genuine "undecided" state; it is kept at 0 for the render shape.
-      // Main's reading ("full text not ...") except the two clear exclusions: "not a/an <design>" and "not (written) in English".
-      const notRetrievedRe = /not retriev|unobtainable|full[ -]?text not\b(?!\s+(an?|(written\s+)?in\s+english)\b)/i;
+      // "full text not ..." (with a space, as main read it) is not retrieved except the two clear exclusions,
+      // "not a/an <design>" and "not (written) in English". Main did not read "full-text"/"fulltext" at all, so
+      // there only a retrieval wording counts ("full-text not eligible" stays an exclusion, as on main).
+      const notRetrievedRe = /not retriev|unobtainable|full text not\b(?!\s+(an?|(written\s+)?in\s+english)\b)|full-?text not\s+(obtain|avail|found|access|locat|provided|yet|received|supplied|sent|retriev|possible|returned|held)/i;
       let identified = 0, duplicates = 0, excludedScreen = 0, pendingScreen = 0,
           notRetrieved = 0, excludedFull = 0, included = 0, pendingFull = 0;
       for (const r of records) {
