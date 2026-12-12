@@ -228,7 +228,13 @@
     var t = String(s == null ? "" : s).trim();
     if (_missing(t)) return { ok: true, value: null };
     // "2015.0" (a spreadsheet export) is the whole year 2015; "0.19" is not a year.
-    return /^[+-]?\d+(\.0*)?$/.test(t) ? { ok: true, value: Math.trunc(Number(t)) } : { ok: false };
+    if (/^[+-]?\d+(\.0*)?$/.test(t)) return { ok: true, value: Math.trunc(Number(t)) };
+    // "1994a" tells same-year studies apart; main's parseFloat read 1994.
+    var m = /^(\d{4})[a-z]{1,2}$/i.exec(t);
+    if (m) return { ok: true, value: Number(m[1]) };
+    // Only a number that is not a whole year is evidence of a shifted row. Text ("NR", "Unknown") is an
+    // unavailable year: main kept the study with year null (Codex review of 9ac10cae).
+    return isFiniteNumber(_num(t)) ? { ok: false } : { ok: true, value: null };
   }
   // Trailing empty fields (a pasted spreadsheet's empty last columns, "A,0.1,0.2,,,")
   // are absent columns, not extra ones.
