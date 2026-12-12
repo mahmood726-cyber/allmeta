@@ -89,7 +89,7 @@
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some=0.25, high=0.5, critical=0.5, unclear=0.25. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses.
+    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some concerns/moderate=0.25, high/serious/critical=0.5, very high=0.7, unclear/no information=0.25; any other rating, and any date not written YYYY-MM-DD, is refused. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses.
   </footer>
   <script>
   (function () {
@@ -175,9 +175,51 @@
         '<text x="22" y="' + ((padT + H - padB) / 2) + '" text-anchor="middle" font-size="12" fill="currentColor" transform="rotate(-90 22 ' + ((padT + H - padB) / 2) + ')">Pooled effect</text>');
     }
 
+    // A real calendar date as YYYY-MM-DD; anything else (15/01/2021, 2021-13-15) used to drop the study
+    // from every snapshot without a word, or stop the automatic snapshots with an error.
+    function isoDate(s) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "").trim());
+      if (!m) return false;
+      var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+      return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+    }
+    function checkRows(text, rows) {
+      var errs = [], startIdx = 0, lines = text.split(/\r?\n/);
+      if (lines[0] && /yi.*vi.*rob/i.test(lines[0])) startIdx = 1;
+      for (var i = startIdx; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line || line.startsWith("#")) continue;
+        var parts = line.split(/\s*,\s*/);
+        // Check exactly the lines parse() keeps, each on its own line number (a dropped row, e.g. yi "NA",
+        // must not shift the check onto the wrong line).
+        var yi = parseFloat(parts[0]), vi = parseFloat(parts[1]);
+        if (parts.length < 4 || !isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
+        var r = { published_date: parts[2] };
+        var bad = [];
+        if (r.published_date && !isoDate(r.published_date)) bad.push("published date \"" + r.published_date + "\" is not YYYY-MM-DD");
+        (parts[3] || "").split(/\s*;\s*/).forEach(function (h) {
+          if (!h) return;
+          var bits = h.split(/\s*\|\s*/);
+          if (bits.length !== 2 || !isoDate(bits[0])) bad.push("rating \"" + h + "\" is not YYYY-MM-DD|rating");
+          else if (!AlmLivingRoB.isKnownRob(bits[1])) bad.push("rating \"" + bits[1] + "\" is not one of low, some concerns, moderate, high, serious, critical, very high, unclear, no information");
+        });
+        if (bad.length) errs.push("Line " + (i + 1) + ": " + bad.join("; "));
+      }
+      return errs;
+    }
+    function showError(msg) {
+      document.querySelector("#series tbody").innerHTML = '<tr><td colspan="7" role="alert" style="color:var(--warn)">'
+        + msg.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</td></tr>";
+      document.getElementById("plot-host").innerHTML = "";
+    }
+
     function run() {
-      var rows = parse(document.getElementById("src").value);
+      var text = document.getElementById("src").value;
+      var rows = parse(text);
+      var errs = checkRows(text, rows);
+      if (errs.length) { showError("Nothing was pooled. " + errs.join(" | ")); return; }
       if (rows.length < 2) {
+        document.getElementById("plot-host").innerHTML = "";
         document.querySelector("#series tbody").innerHTML =
           '<tr><td colspan="7" style="color:var(--warn)">Need ≥ 2 studies.</td></tr>';
         return;
@@ -186,10 +228,13 @@
       var snaps;
       if (snapInput) {
         snaps = snapInput.split(/\s*,\s*/).filter(Boolean);
+        var badSnaps = snaps.filter(function (d) { return !isoDate(d); });
+        if (badSnaps.length) { showError("Nothing was pooled. Snapshot dates must be YYYY-MM-DD: " + badSnaps.join(", ")); return; }
       } else {
         snaps = AlmLivingRoB.defaultSnapshots(rows, 90);
       }
       if (!snaps.length) {
+        document.getElementById("plot-host").innerHTML = "";
         document.querySelector("#series tbody").innerHTML =
           '<tr><td colspan="7" style="color:var(--warn)">No snapshot dates derivable from data.</td></tr>';
         return;
@@ -205,7 +250,7 @@
           "<td>" + fmt(s.se, 4) + "</td>" +
           "<td>" + ci + "</td>" +
           "<td>" + fmt(s.tau2, 4) + "</td>" +
-          "<td>" + (i === 0 ? "—" : fmt(s.drift_vs_prev, 4)) + (s.warning ? '<br><span style="color:var(--warn);font-size:0.8em">' + s.warning + '</span>' : "") + "</td></tr>";
+          "<td>" + (i === 0 || s.drift_vs_prev == null ? "—" : fmt(s.drift_vs_prev, 4)) + (s.warning ? '<br><span style="color:var(--warn);font-size:0.8em">' + s.warning + '</span>' : "") + "</td></tr>";
       }
       document.querySelector("#series tbody").innerHTML = html;
       drawPlot(series);
