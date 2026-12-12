@@ -81,3 +81,22 @@ test("the efficacy boundary at a look depends only on earlier looks (Lan-DeMets)
   assert.equal(a.upper[0], b.upper[0]);
   assert.equal(a.upper[1], b.upper[1]);
 });
+
+test("living update: an added trial just short of the terminal point is still a look (Codex #801, 03f4b236)", () => {
+  // Locked RIS 3,878, R 1.0118; C brings the information to 3,900 (1.0057). The page dropped C's look in favour of
+  // the terminal look, so C had no boundary and no decision. Reference boundary 2.081494691 by independent R integration.
+  const o = { outcome: "RR", mc: 0.8, pC: 0.2, profile: "allmeta", fixed: true };
+  let st = T.livingStart([{ study: "A", eI: 90, nI: 500, eC: 100, nC: 500 }, { study: "B", eI: 260, nI: 1400, eC: 280, nC: 1400 }], o);
+  assert.equal(st.result.RIS, 3878);
+  st = T.livingAdd(st, { study: "C", eI: 1, nI: 50, eC: 25, nC: 50 });
+  const c = st.result.looks[2];
+  assert.ok(c.upper != null && Math.abs(c.upper - 2.081494691) < 1e-6, "boundary at C: " + c.upper);
+  assert.ok(Math.abs(c.z + 2.175633343) < 1e-8);
+});
+
+test("allmeta tau2 RIS counts the participants, not the continuity-correction pseudo-counts (Codex #801, 03f4b236)", () => {
+  // R: tau2 3.284876208454 asks for 70 further trials of 758 = 53,060; plus the 600 participants analysed = 53,660.
+  const r = T.analyse([{ study: "A", eI: 0, nI: 100, eC: 20, nC: 100 }, { study: "B", eI: 40, nI: 100, eC: 20, nC: 100 },
+    { study: "C", eI: 10, nI: 100, eC: 20, nC: 100 }], { outcome: "RR", mc: 0.5, pC: 0.2, profile: "allmeta" });
+  assert.equal(r.RIS, 53660);
+});
