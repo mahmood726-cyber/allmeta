@@ -77,8 +77,8 @@
         bibtex: '@article{efthimiou_2017_getreal,\n  author = {Efthimiou, Orestis and Mavridis, Dimitris and Debray, Thomas P. and others},\n  title = {Combining randomized and non-randomized evidence in network meta-analysis},\n  journal = {Statistics in Medicine},\n  volume = {36},\n  number = {8},\n  pages = {1210--1226},\n  year = {2017},\n  doi = {10.1002/sim.7223}\n}' },
     ],
     "multi-outcome-ma": [
-      { vancouver: "Riley RD, Thompson JR, Abrams KR. An alternative model for bivariate random-effects meta-analysis when the within-study correlations are unknown. Biostatistics. 2007;8(3):441-451. doi:10.1093/biostatistics/kxm023",
-        bibtex: '@article{riley_2007_bivariate,\n  author = {Riley, Richard D. and Thompson, John R. and Abrams, Keith R.},\n  title = {An alternative model for bivariate random-effects meta-analysis when the within-study correlations are unknown},\n  journal = {Biostatistics},\n  volume = {8},\n  number = {3},\n  pages = {441--451},\n  year = {2007},\n  doi = {10.1093/biostatistics/kxm023}\n}' },
+      { vancouver: "Riley RD, Thompson JR, Abrams KR. An alternative model for bivariate random-effects meta-analysis when the within-study correlations are unknown. Biostatistics. 2008;9(1):172-186. doi:10.1093/biostatistics/kxm023",
+        bibtex: '@article{riley_2008_bivariate,\n  author = {Riley, Richard D. and Thompson, John R. and Abrams, Keith R.},\n  title = {An alternative model for bivariate random-effects meta-analysis when the within-study correlations are unknown},\n  journal = {Biostatistics},\n  volume = {9},\n  number = {1},\n  pages = {172--186},\n  year = {2008},\n  doi = {10.1093/biostatistics/kxm023}\n}' },
     ],
     "multi-outcome-nma": [
       { vancouver: "Achana FA, Cooper NJ, Bujkiewicz S, Hubbard SJ, Kendrick D, Jones DR, Sutton AJ. Network meta-analysis of multiple outcome measures accounting for borrowing of information across outcomes. BMC Med Res Methodol. 2014;14:92. doi:10.1186/1471-2288-14-92",

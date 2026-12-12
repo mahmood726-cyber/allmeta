@@ -24,10 +24,11 @@ describe('index.html Structure', () => {
     expect([...duplicates]).toEqual([]);
   });
 
-  test('CDN scripts include integrity and crossorigin attributes', () => {
+  // The page already vendors these dependencies; require their pinned paths and SRI, not obsolete CDN URLs.
+  test('vendored scripts include integrity and crossorigin attributes', () => {
     const html = loadIndexHtml();
-    expect(html).toMatch(/<script[^>]+chart\.umd\.min\.js[^>]+integrity="sha384-[^"]+"[^>]+crossorigin="anonymous"[^>]*><\/script>/);
-    expect(html).toMatch(/<script[^>]+docx@7\.1\.0\/build\/index\.js[^>]+integrity="sha384-[^"]+"[^>]+crossorigin="anonymous"[^>]*><\/script>/);
+    expect(html).toMatch(/<script[^>]+\.\.\/shared\/vendor\/chart-4\.4\.1\.umd\.min\.js[^>]+integrity="sha384-[^"]+"[^>]+crossorigin="anonymous"[^>]*><\/script>/);
+    expect(html).toMatch(/<script[^>]+\.\.\/shared\/vendor\/docx-7\.1\.0\.js[^>]+integrity="sha384-[^"]+"[^>]+crossorigin="anonymous"[^>]*><\/script>/);
   });
 
   test('app.js is loaded with defer', () => {
