@@ -225,7 +225,8 @@
       surv.mergedSources = surv.mergedSources || [surv.source];
       if (dup.source && surv.mergedSources.indexOf(dup.source) < 0) surv.mergedSources.push(dup.source);
     }
-    function titleNumbers(t) { return (String(t || "").match(/[0-9]+/g) || []).map(Number).sort(function (a, b) { return a - b; }).join(","); }
+    // Decimals are whole numbers here ("0.5 mg" is not "5 mg"; "5.0" equals "5"; Lancet "0·5" too).
+    function titleNumbers(t) { return (String(t || "").match(/[0-9]+(?:[.\u00b7][0-9]+)?/g) || []).map(function (x) { return Number(x.replace("\u00b7", ".")); }).sort(function (a, b) { return a - b; }).join(","); }
     function dedup(recs) {
       var i, j, k;
       for (i = 0; i < recs.length; i++) { recs[i].dup = false; }
