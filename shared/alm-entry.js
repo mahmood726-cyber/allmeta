@@ -519,9 +519,11 @@
       if(/standard deviation|\bsd\b/.test(h))return "sd"+suffix+"i";
       if(/mean/.test(h))return "m"+suffix+"i";
     }
-    if(/^(?:95% )?(?:ci|confidence interval)$/.test(h))return "ci_bounds";
-    if(/^(ll|llci|lower|lower ci|ci lower|ci lb|lower bound|95% ci lower)$/.test(h))return "lo";
-    if(/^(ul|ulci|upper|upper ci|ci ub|upper bound|95% ci upper)$/.test(h))return "hi";
+    // A stated level ("lower 90% CI", "CI 90%", "CI (0.90)") does not change the field; headerLevel reads it.
+    const hl=h.replace(/\(?\s*\d+(?:\.\d+)?\s*%\s*\)?/g," ").replace(/\(?(?<![\d.])0?\.\d+(?![\d.])\)?/g," ").replace(/\s+/g," ").trim();
+    if(/^(?:ci|confidence interval)$/.test(hl))return "ci_bounds";
+    if(/^(ll|llci|lower|lower ci|ci lower|ci lb|lower bound)$/.test(hl))return "lo";
+    if(/^(ul|ulci|upper|upper ci|ci upper|ci ub|upper bound)$/.test(hl))return "hi";
     if(/^(p|p value|pvalue)$/.test(h))return "p";
     if(/^(se|standard error|se of effect)$/.test(h))return fields.includes("sei")?"sei":schemaName(schema)==="continuous"?"se1":"se";
     if(/^(sd|standard deviation)$/.test(h))return fields.includes("sd")?"sd":schemaName(schema)==="continuous"?"sd1i":"sd";
@@ -555,6 +557,24 @@
     const difference=named.some(h=>ruleRegex("R-MEASURE-DIFFERENCE").test(h)||ruleRegex("R-MEASURE-DIFFERENCE-WORDS").test(h));
     return ratio&&!difference?"ratio":difference&&!ratio?"difference":null;
   }
+  // Confidence level stated in a column header: "Mean difference (90% CI)", "lower 90% CI", "CI 90%",
+  // "CI (0.90)". Read only when the header names a CI or a limit. Returns null (no level stated),
+  // {level,pct} for one level from 50% to 99.9%, or {unread} for anything else (kept at 95% with a warning).
+  defineRule("R-HEADER-CI-CUE","context",/\b(?:ci|cis|confidence|interval|lower|upper|ll|ul|llci|ulci|lcl|ucl|limits?|bounds?)\b/i,"Header names a confidence interval or one of its limits");
+  defineRule("R-HEADER-LEVEL-PCT","context",/(\d+(?:\.\d+)?)\s*%/g,"Confidence level as a percent in a CI header");
+  defineRule("R-HEADER-LEVEL-DEC","context",/(?<![\d.])(0?\.\d+)(?![\d.%])/g,"Confidence level as a proportion (0.5 to 0.999) in a CI header");
+  function headerLevel(raw) {
+    const h=norm(String(raw||""));
+    if(!h||!ruleRegex("R-HEADER-CI-CUE").test(h))return null;
+    const pct=x=>+(+x).toPrecision(12);
+    const found=[...[...h.matchAll(ruleRegex("R-HEADER-LEVEL-PCT"))].map(m=>({pct:pct(m[1]),text:m[0]})),
+      ...[...h.matchAll(ruleRegex("R-HEADER-LEVEL-DEC"))].map(m=>({pct:pct(m[1]*100),text:m[1]})).filter(d=>d.pct>=50&&d.pct<100)];
+    if(!found.length)return null;
+    const values=[...new Set(found.map(f=>f.pct))];
+    if(values.length!==1||!(values[0]>=50&&values[0]<=99.9))return {unread:found.map(f=>f.text).join(", ")};
+    return {level:pct(values[0]/100),pct:values[0]};
+  }
+  const pctOf=level=>+(level*100).toPrecision(12);
   function detect(table,schema) {
     const mapping={},confidence={},questions=[],used=new Set(),width=Math.max(0,(table.header||[]).length,...table.rows.map(r=>r.length));
     // One choice per plain-word meaning: a source alias with the same words as a schema field ("n" vs "ni",
@@ -704,6 +724,23 @@
       const a=ask(q);ratio=a==="ratio";
       if(q.choices.includes(a))steps.push({row:null,study:null,text:`Effect measure confirmed as a ${a}`,method:"measure confirmed",citation:"User confirmation",inputs:{measure:a},flags:[]});
     }
+    // Confidence level stated in the headers of mapped columns. One level for the table is used wherever a
+    // cell states none; an unreadable level, or columns that state different levels, keep the 95% reading
+    // and warn naming the columns (parser rule: keep and warn; refuse only what cannot be read).
+    const colLevel={},colName=k=>`column ${+k+1} ("${(table.header||[])[k]}")`;let unreadLevel=false;
+    Object.keys(map).filter(k=>map[k]&&map[k]!=="ignore"&&!["study","treatment","t1","t2"].includes(map[k])).forEach(k=>{
+      const hl=headerLevel((table.header||[])[k]);if(!hl)return;
+      if(hl.unread!==undefined){unreadLevel=true;flags.push(flag("ci-level-unread",`Cannot read the confidence level in ${colName(k)}: ${hl.unread}. Intervals in this column are read as 95% CIs; check the source.`,false,{column:+k}));}
+      else colLevel[k]=hl;
+    });
+    let tableLevel=null;
+    const levelCols=Object.keys(colLevel),levelValues=[...new Set(levelCols.map(k=>colLevel[k].pct))];
+    if(levelValues.length>1)flags.push(flag("ci-level-conflict",`Column headers state different confidence levels: ${levelCols.map(k=>`${colName(k)} ${colLevel[k].pct}%`).join(", ")}. Intervals without a level in the cell are read as 95% CIs; check the source.`,false,{columns:levelCols.map(Number)}));
+    // An unreadable level anywhere keeps the 95% reading for the table, as its warning says.
+    else if(levelValues.length===1&&!unreadLevel){
+      tableLevel=colLevel[levelCols[0]];
+      steps.push({row:null,study:null,text:`Confidence level ${tableLevel.pct}% read from the header of ${levelCols.map(colName).join(", ")}; used for every interval whose cell states no level`,method:"level from header",citation:"Column header",inputs:{level:tableLevel.level,columns:levelCols.map(Number)},flags:[]});
+    }
     // answers.fivenumMethod: one FIVENUM_METHODS entry or a [mean, sd] pair (metafor conv.fivenum names).
     const fivenumOption=answers.fivenumMethod?{method:answers.fivenumMethod}:{};
     const fivenumNote=answers.fivenumMethod?` using ${[].concat(answers.fivenumMethod).join(" / ")} (user-selected method)`:"";
@@ -756,11 +793,15 @@
           const suffix=/[12]$/.test(field)?field.slice(-1):"";
           if(suffix){r["lo"+suffix]=token.lo;r["hi"+suffix]=token.hi;if(present(token.est))r["m"+suffix+"i"]=token.est;}
           else {r.lo=token.lo;r.hi=token.hi;if(present(token.est)){r.est=token.est;r.roundingUnit=roundingUnit(cell);}}
-          if(token.level)r.level=token.level;
+          const own=colLevel[col]||tableLevel;
+          if(token.level&&own&&Math.abs(token.level-own.level)>1e-9)flags.push(flag("ci-level-conflict",`${r.study}: the cell states a ${pctOf(token.level)}% CI but ${colName(col)} states ${own.pct}%. The cell's ${pctOf(token.level)}% is used; check the source.`,false,{row:i,column:+col}));
+          // A level stated in one arm's cell applies to that arm only (Codex #980).
+          if(token.level)r["level"+suffix]=token.level;
           return;
         }
         pending.push({field,...token,...(token.kind==="mean_sd"?{meanText:cell.slice(...token.spans.mean)}:{})});
       });
+      if(tableLevel)for(const k of ["level","level1","level2"])if(r[k]===undefined&&(k==="level"||r["lo"+k.slice(-1)]!==undefined))r[k]=tableLevel.level;
       for(const q of pending){
         const suffix=/[12](?:i)?$/.test(q.field)?q.field.match(/([12])(?:i)?$/)[1]:"";
         const meanKey=suffix?"m"+suffix+"i":name==="continuous"?"m1i":"mean";
@@ -793,14 +834,14 @@
         if(r.scale==="log")steps.push({row:i,study:r.study,text:`${r.study}: ratio values confirmed on log scale`,method:"scale confirmed",citation:"User confirmation or explicit header",inputs:{scale:"log"},flags:[]});
         const a={lo:r.lo,hi:r.hi,ratio:ratio&&r.scale!=="log",level:r.level};
         if(!present(r.est)&&present(r.lo)&&present(r.hi))r.est=log(estFromCI(a),"Estimate taken as CI midpoint");
-        if(!present(r.sei)&&present(r.lo)&&present(r.hi))r.sei=log(seFromCI(a),"SE estimated from CI");
+        if(!present(r.sei)&&present(r.lo)&&present(r.hi))r.sei=log(seFromCI(a),`SE estimated from ${pctOf(levelOf(a))}% CI`);
         if(!present(r.sei)&&present(r.p))r.sei=log(seFromP({est:r.est,p:r.p,ratio:a.ratio}),"SE estimated from p");
         r.yi=ratio&&r.scale!=="log"&&r.est>0?Math.log(r.est):r.est;
       }
       for(const suffix of name==="continuous"?["1","2"]:name==="arm-nma"?[""]:[]){
         const sdKey=suffix?"sd"+suffix+"i":"sd",nKey=suffix?"n"+suffix+"i":"n";
         if(!present(r[sdKey])&&present(r["se"+suffix]))r[sdKey]=log(sdFromSE({se:r["se"+suffix],n:r[nKey]}),"SD estimated from SE");
-        if(!present(r[sdKey])&&present(r["lo"+suffix])&&present(r["hi"+suffix]))r[sdKey]=log(sdFromCI({lo:r["lo"+suffix],hi:r["hi"+suffix],n:r[nKey],level:r.level}),"SD estimated from mean CI");
+        if(!present(r[sdKey])&&present(r["lo"+suffix])&&present(r["hi"+suffix]))r[sdKey]=log(sdFromCI({lo:r["lo"+suffix],hi:r["hi"+suffix],n:r[nKey],level:r["level"+suffix]??r.level}),`SD estimated from mean ${pctOf(levelOf({level:r["level"+suffix]??r.level}))}% CI`);
       }
       if(present(r.median)&&!pending.some(q=>/^median_/.test(q.kind))){
         try{
@@ -835,7 +876,7 @@
           const col=Object.keys(map).find(k=>["yi","est","ci_bounds"].includes(map[k])&&["ci","est_ci"].includes(parseCell(rows[i][k],{header:(table.header||[])[k]}).kind));
           if(col!==undefined){
             const token=parseCell(rows[i][col],{header:(table.header||[])[col]});
-            rows[i][col]=(present(token.est)?`${token.est}; `:"")+`${(token.level||.95)*100}% CI ${token.hi} to ${token.lo}`;
+            rows[i][col]=(present(token.est)?`${token.est}; `:"")+`${pctOf(token.level||(tableLevel?tableLevel.level:.95))}% CI ${token.hi} to ${token.lo}`;
             rerun=true;delete nextAnswers[q.id];
           }
         }
