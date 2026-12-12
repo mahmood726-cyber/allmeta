@@ -309,3 +309,51 @@ test('controls: predictable methods with their own concealment cue, and a concea
   const n = RC.suggestRoB2('Participants were randomised. No details given.');
   assert.deepEqual([n.answers.D1['1.1'], n.answers.D1['1.2'], n.verdicts.D1], ['NI', 'NI', 'some']);
 });
+// Review of #953 @6555153d, edge cases ruled regressions (12 Dec): three more sentences where a concealment cue
+// fires on something that is not concealment from the recruiters. Main gave D1 Some concerns (Low also needed a
+// sequence cue); under the guidance table 1.2 PY alone gives Low. Main's reading is kept (1.2 NI, Some concerns)
+// with the weak-cue warning naming the sentence.
+const weakSome = t => {
+  const r = RC.suggestRoB2(t);
+  assert.deepEqual([r.answers.D1['1.2'], r.verdicts.D1], ['NI', 'some'], t);
+  assert.deepEqual(r.warnings.D1, ["weak concealment cue: '" + t + "' — check manually"], t);
+  assert.equal(RC.scoreDomain(t, RC.DOMAINS.allocation).judgment, 'low', t);   // the RoB 1 reading is unchanged
+};
+const lowNoWarning = t => {
+  const r = RC.suggestRoB2(t);
+  assert.deepEqual([r.answers.D1['1.2'], r.verdicts.D1], ['PY', 'low'], t);
+  assert.deepEqual(r.warnings.D1, [], t);
+};
+test('a drug that is "centrally administered" is not central randomisation: D1 Some concerns, sentence named', () => {
+  for (const t of ['The study drug was centrally administered.', 'Infusions were centrally administered by the hospital pharmacy.']) weakSome(t);
+  for (const t of ['Randomisation was centrally administered.', 'Patients were centrally randomised.', 'The allocation list was centrally administered by the trials unit.']) lowNoWarning(t);
+});
+test('allocation "concealed from" assessors, participants or patients is blinding, not concealment: D1 Some concerns, sentence named', () => {
+  for (const t of [
+    'Allocation was concealed from the outcome assessors.',
+    'Allocation was concealed from participants and outcome assessors.',
+    'Concealment of allocation from the patients was maintained throughout.',
+    'Treatment allocation was concealed from the statistician.',
+  ]) weakSome(t);
+  for (const t of [
+    'Allocation was concealed from the recruiting investigators.',
+    'Allocation was concealed from investigators and participants.',
+    'Allocation was concealed from those enrolling patients.',
+    'Allocation was concealed.',
+  ]) lowNoWarning(t);
+});
+test('envelopes said to be not sealed, not opaque or not numbered do not give D1 Low: Some concerns, sentence named', () => {
+  for (const t of [
+    'Opaque envelopes were used but were not sealed.',
+    'Allocation used opaque sealed envelopes, which were not sequentially numbered.',
+    'Sealed opaque envelopes that were not numbered were used.',
+    'Unsealed opaque envelopes were used.',
+  ]) weakSome(t);
+  for (const t of [
+    'Sequentially numbered, opaque, sealed envelopes were used.',
+    'Opaque sealed envelopes were not opened until consent was obtained.',
+  ]) lowNoWarning(t);
+  // with a sequence cue main gave Low, and still does
+  const both = RC.suggestRoB2('The sequence was computer-generated. Opaque envelopes were used but were not sealed.');
+  assert.deepEqual([both.answers.D1['1.1'], both.answers.D1['1.2'], both.verdicts.D1], ['PY', 'PY', 'low']);
+});
