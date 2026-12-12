@@ -715,14 +715,28 @@
     // on tabs. A cell that starts with a quote is a quoted cell (Excel): it may hold tabs, line breaks
     // and doubled quotes. If a quote is never closed, fall back to one record per line.
     function tsvRows(text) {
-      var t = String(text).replace(/^\uFEFF/, ""), rows = [], row = [], cur = "", inQ = false, cellStart = true, i, ch, line = 1, qLine = 0;
+      var t = String(text).replace(/^\uFEFF/, ""), rows = [], row = [], cur = "", inQ = false, cellStart = true, i, ch, line = 1, qLine = 0, qAt = 0, nx, nl;
       for (i = 0; i < t.length; i++) {
         ch = t.charAt(i);
         if (ch === "\n" || (ch === "\r" && t.charAt(i + 1) !== "\n")) line++;
         if (inQ) {
-          if (ch === '"') { if (t.charAt(i + 1) === '"') { cur += '"'; i++; } else inQ = false; }
+          if (ch === '"') {
+            if (t.charAt(i + 1) === '"') { cur += '"'; i++; }
+            else {
+              inQ = false;
+              nx = t.charAt(i + 1);
+              // A quoted cell ends at a tab, a line end or the file end. Text after the closing quote
+              // means it was not a quoted cell (a lost closing quote, or a title that starts with a
+              // quoted word): read the cell as written, up to the end of its own line.
+              if (nx !== "" && nx !== "\t" && nx !== "\n" && nx !== "\r") {
+                nl = t.slice(qAt, i).search(/[\r\n]/);
+                if (nl >= 0) { cur = t.slice(qAt, qAt + nl); i = qAt + nl - 1; line = qLine; }
+                else cur = t.slice(qAt, i + 1);
+              }
+            }
+          }
           else cur += ch;
-        } else if (ch === '"' && cellStart) { inQ = true; cellStart = false; qLine = line; }
+        } else if (ch === '"' && cellStart) { inQ = true; cellStart = false; qLine = line; qAt = i; }
         else if (ch === "\t") { row.push(cur); cur = ""; cellStart = true; }
         else if (ch === "\n" || ch === "\r") {
           if (ch === "\r" && t.charAt(i + 1) === "\n") { i++; line++; }
@@ -844,7 +858,7 @@
     // Web of Science plain-text export: "TI title", continuation lines indented by three
     // spaces; under AU each continuation line is another author.
     function parseWoS(text) {
-      var recs = [], cur = null, tag = null, lines = String(text).split(/\r?\n/), i, m, val;
+      var recs = [], cur = null, tag = null, lines = String(text).split(/\r?\n/), i, m, val, curLine = 0;
       var LIST = { AU: 1, DE: 1, ID: 1 };
       function add(tg, v) {
         if (!cur || !v) return;
@@ -856,7 +870,7 @@
         m = lines[i].match(/^([A-Z][A-Z0-9])(?: (.*))?$/);
         if (!m) continue;
         tag = m[1]; val = (m[2] || "").trim();
-        if (tag === "PT") { cur = {}; continue; }
+        if (tag === "PT") { cur = {}; curLine = i + 1; continue; }
         if (tag === "ER") {
           if (cur && (cur.TI || cur.AB)) recs.push({
             id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
@@ -867,6 +881,8 @@
         }
         add(tag, val);
       }
+      // A file that stops inside a record (no ER) was cut off: refuse it rather than import it short.
+      if (cur) throw new Error("Web of Science file ends inside the record that starts on line " + curLine + " (no ER line): the export may be cut off; export it again.");
       return recs.map(normalizeImported);
     }
 
