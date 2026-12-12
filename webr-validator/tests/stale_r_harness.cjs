@@ -86,5 +86,13 @@ const snap = () => ({ status: el("status").textContent, compare: el("compare-hos
   setSel("f-method", "REML"); sb.__toasts.length = 0; el("btn-parse-r").fire("click");
   obs.recompareStale = snap(); sb.__blob = null; await el("btn-cert")._h.click[0](); obs.recompareStaleBlob = sb.__blob;
   setSel("f-method", "PM"); el("btn-parse-r").fire("click"); obs.recompareBack = snap();
+  // Codex review of #845 @c50a4f16: a fresh R run for the new inputs can print the same text (FE and PM with
+  // tau^2 = 0 on the example). Re-pasting it into the box (an input event) after the inputs changed must be accepted.
+  setSel("f-method", "PM"); el("btn-example")._h.click[0](); el("f-r-output").value = rOut("PM", "z"); el("btn-parse-r").fire("click");
+  setSel("f-method", "FE");
+  obs.feSameText = rOut("FE", "z") === el("f-r-output").value;
+  el("f-r-output").value = rOut("FE", "z"); el("f-r-output").fire("paste"); el("f-r-output").fire("input");
+  el("btn-parse-r").fire("click"); obs.repastedFresh = snap();
+  sb.__blob = null; await el("btn-cert")._h.click[0](); obs.repastedFreshBlob = sb.__blob ? JSON.parse(sb.__blob) : null;
   process.stdout.write(JSON.stringify(obs));
 })().catch(e => { console.error(e); process.exit(1); });

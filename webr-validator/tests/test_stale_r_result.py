@@ -83,3 +83,12 @@ def test_recompare_of_stale_pasted_output_is_refused(obs):
 
 def test_same_text_for_the_inputs_it_was_pasted_for_still_matches(obs):
     assert obs["recompareBack"]["status"] == "Match", obs["recompareBack"]
+
+
+# Codex review of #845 @c50a4f16: fresh R output whose text happens to equal the earlier output (FE and PM with
+# tau^2 = 0) is accepted once the user has pasted or edited the box after the inputs changed. Main accepts it.
+def test_fresh_output_repasted_after_the_change_is_accepted(obs):
+    assert obs["feSameText"] is True, "the example should print the same text for FE and PM"
+    assert obs["repastedFresh"]["status"] == "Match", obs["repastedFresh"]
+    b = obs["repastedFreshBlob"]
+    assert b is not None and b["method"] == "FE" and b["match"] is True, b
