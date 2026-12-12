@@ -44,6 +44,18 @@ test("r3 blocker 2: a busy reset that does not clear the output does not inherit
   assert.equal(v.total, 3);
 });
 
+// Codex review of 7dcb8433: a line the run itself removed (replaced by busy text, or a cleared <pre> inside an ancestor
+// that still holds the button) and then printed again is this run's output. Subtracting it as "already there" turned
+// a repeated MISMATCH into a PASS; 7b300117 failed it.
+test("r4 blocker 1: a MISMATCH the run removed and printed again is counted: FAIL, not PASS", () => {
+  const busy = U.judge(verify, inpage("MISMATCH 1/2", "MISMATCH 1/2\nMATCH 3/3",
+    { sync: "Running R ...", snaps: ["Running R ...", "MISMATCH 1/2", "MISMATCH 1/2\nMATCH 3/3"] }));
+  assert.equal(busy.verdict, "FAIL", JSON.stringify(busy));
+  const pre = U.judge(verify, inpage("Verify in R\nMISMATCH 1/2", "Verify in R\nMISMATCH 1/2\nMATCH 3/3",
+    { sync: "Verify in R", snaps: ["Verify in R", "Verify in R\nMISMATCH 1/2", "Verify in R\nMISMATCH 1/2\nMATCH 3/3"] }));
+  assert.equal(pre.verdict, "FAIL", JSON.stringify(pre));
+});
+
 let chromium = null;
 try { chromium = require(process.env.PLAYWRIGHT_CORE || "playwright").chromium; } catch (e) { try { chromium = require("playwright-core").chromium; } catch (e2) { chromium = null; } }
 test("lifecycle recorder in a real page: Codex's two-panel page is UNKNOWN, a clearing rerun with a repeated MISMATCH is FAIL",
