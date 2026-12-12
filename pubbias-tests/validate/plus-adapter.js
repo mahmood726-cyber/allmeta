@@ -166,7 +166,7 @@
   }
   function currentState() {
     const E = window.__almPubBiasEngine, binary = document.getElementById('format').value === 'binary';
-    const parsed = (binary ? E.parseBinary : E.parseTESE)(document.getElementById('src').value);
+    const parsed = E.analysisSet(binary, document.getElementById('src').value).rows; // [B17] the page's study set
     if (parsed.length < 3) throw new Error('Need at least three studies with positive standard errors.');
     if (parsed.length > 100) throw new Error('Live R check of leave-one-out is limited to 100 studies.');
     const rows = parsed.map(r => ({ te: r.te, se: r.se }));

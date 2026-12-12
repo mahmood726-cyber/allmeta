@@ -78,7 +78,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">&#8592; allmeta</a>
   <header>
     <h1>GOSH plot &#8212; all-subset meta-analysis</h1>
-    <p>Graphical display of study heterogeneity (Olkin, Dahabreh, Trikalinos 2012). For every non-empty subset of studies, compute the pooled estimate and <span data-gloss="i2">I&#178;</span> under a fixed-effect or DL random-effects model. Each subset becomes one dot; clusters suggest influential studies or subgroup structure. For k &gt; 15 the page enumerates every subset exactly by streaming (no subset is stored) when that is fast enough, and otherwise draws random subsets; the result is labelled.</p>
+    <p>Graphical display of study heterogeneity (Olkin, Dahabreh, Trikalinos 2012). For every non-empty subset of studies, compute the pooled estimate and <span data-gloss="i2">I&#178;</span> under a fixed-effect or DL random-effects model. Subsets are dots (streamed exact results: a density grid); patterns are exploratory, not tests of subgroups. For k &gt; 15 every subset is enumerated by streaming when that is fast enough, otherwise subsets are sampled; the result is labelled. The BCG demo uses rounded inputs.</p>
   </header>
   <main id="main">
     <section class="panel">
@@ -165,16 +165,18 @@
         <div id="alm-export-mount"></div>
       </div>
 
-      <div class="note"><strong>Interpretation:</strong> multimodal clustering indicates subgroup heterogeneity (the meta-analysis averages two or more distinct populations). A thick &#8220;horizontal band&#8221; at one estimate means most subsets converge on the same answer &#8212; homogeneous evidence. Streaks along the <span data-gloss="i2">I&#178;</span> axis often indicate one or two highly influential outliers.</div>
+      <div class="note"><strong>Interpretation:</strong> Multiple modes can suggest sensitivity to study inclusion; they do not establish distinct populations. A thick horizontal band, where most subsets give a similar estimate, does not by itself establish homogeneous evidence. Streaks along the <span data-gloss="i2">I&#178;</span> axis can point to one or two influential studies and motivate further influence diagnostics.</div>
     </section>
 
       <div id="alm-flow-mount" aria-live="polite"></div>
+<section id="alm-summary"></section>
 <section id="alm-exact"></section>
 <section id="alm-validate"></section>
 <section id="alm-plus"></section>
+<section id="alm-parity-b2"></section>
 </main>
   <footer>
-    Olkin I, Dahabreh IJ, Trikalinos TA. GOSH &#8212; a graphical display of study heterogeneity. <em>Res Synth Methods</em> 2012;3(3):214&#8211;23. Subgroup structure interpretation aligns with <em>Cochrane Handbook v6.5 &#167;10.10.2</em> on detecting influential studies; <span data-gloss="i2">I&#178;</span> interpretation per &#167;10.10.2 (low &lt;30%, moderate 30&#8211;60%, substantial 50&#8211;90%, considerable 75&#8211;100%). For k &gt; 15 the sampled preview draws 5,000 subsets by default, choosing sizes uniformly from 2 to k, with replacement, using a fixed seed; the exact mode then enumerates all non-empty subsets by streaming. This differs from <code>metafor::gosh()</code>, which enumerates all non-empty subsets when 2^k - 1 is at most 1,000,000 (k up to 19), and otherwise draws 1,000,000 subsets by default with binomial size probabilities. Full enumeration here includes single-study subsets.
+    Olkin I, Dahabreh IJ, Trikalinos TA. GOSH &#8212; a graphical display of study heterogeneity. <em>Res Synth Methods</em> 2012;3(3):214&#8211;23. Subgroup structure interpretation aligns with <em>Cochrane Handbook v6.5 &#167;10.10.2</em> on detecting influential studies; <span data-gloss="i2">I&#178;</span> interpretation per &#167;10.10.2 (low &lt;30%, moderate 30&#8211;60%, substantial 50&#8211;90%, considerable 75&#8211;100%). For k &gt; 15 the sampled preview draws 5,000 subsets by default, choosing sizes uniformly from 2 to k, with replacement, using a fixed seed; Auto may replace the preview with streamed exact enumeration, subject to workload limits; Random sampling only retains the preview. This differs from <code>metafor::gosh()</code>, which enumerates all non-empty subsets when 2^k - 1 is at most 1,000,000 (k up to 19), and otherwise draws 1,000,000 subsets by default with binomial size probabilities. Full enumeration here includes single-study subsets.
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -208,23 +210,34 @@
       return rows;
     }
 
+    function fitNumber(value, positive) {
+      if (!Number.isFinite(value) || (positive && !(value > 0))) {
+        throw new RangeError('Analysis refused: effect/SE arithmetic is outside the preview\'s supported numerical range.');
+      }
+      return value;
+    }
+
     function pool(rows, model) {
-      var w = rows.map(function (r) { return 1 / (r.se * r.se); });
-      var sw = w.reduce(function (a, b) { return a + b; }, 0);
-      var muFE = rows.reduce(function (a, r, i) { return a + w[i] * r.te; }, 0) / sw;
-      var Q = rows.reduce(function (a, r, i) { return a + w[i] * (r.te - muFE) * (r.te - muFE); }, 0);
+      // Finite positive SEs can still yield zero/infinite variances or weights.
+      var w = rows.map(function (r) { return fitNumber(1 / fitNumber(r.se * r.se, true), true); });
+      var sw = fitNumber(w.reduce(function (a, b) { return a + b; }, 0), true);
+      var muFE = fitNumber(rows.reduce(function (a, r, i) { return a + w[i] * r.te; }, 0) / sw);
+      var Q = fitNumber(rows.reduce(function (a, r, i) { return a + w[i] * (r.te - muFE) * (r.te - muFE); }, 0));
       var df = rows.length - 1;
-      var I2 = (df > 0 && Q > df) ? 100 * (Q - df) / Q : 0;
+      // Check Q before the comparison: NaN must never fall through to I2 = 0.
+      var I2 = fitNumber((df > 0 && Q > df) ? 100 * (Q - df) / Q : 0);
       if (model === 'FE' || rows.length < 2) {
-        return { mu: muFE, se: Math.sqrt(1 / sw), Q: Q, I2: I2, k: rows.length };
+        return { mu: muFE, se: fitNumber(Math.sqrt(1 / sw), true), Q: Q, I2: I2, k: rows.length };
       }
       // DL tau2
-      var swSq = w.reduce(function (a, b) { return a + b * b; }, 0);
-      var tau2 = df > 0 ? Math.max(0, (Q - df) / (sw - swSq / sw)) : 0;
-      var wRE = rows.map(function (r) { return 1 / (r.se * r.se + tau2); });
-      var swRE = wRE.reduce(function (a, b) { return a + b; }, 0);
-      var mu = rows.reduce(function (a, r, i) { return a + wRE[i] * r.te; }, 0) / swRE;
-      return { mu: mu, se: Math.sqrt(1 / swRE), Q: Q, I2: I2, tau2: tau2, k: rows.length };
+      var swSq = fitNumber(w.reduce(function (a, b) { return a + b * b; }, 0), true);
+      var denominator = fitNumber(sw - swSq / sw, true);
+      // Validate before clamping, which would otherwise conceal -Infinity.
+      var tau2 = Math.max(0, fitNumber((Q - df) / denominator));
+      var wRE = rows.map(function (r) { return fitNumber(1 / fitNumber(r.se * r.se + tau2, true), true); });
+      var swRE = fitNumber(wRE.reduce(function (a, b) { return a + b; }, 0), true);
+      var mu = fitNumber(rows.reduce(function (a, r, i) { return a + wRE[i] * r.te; }, 0) / swRE);
+      return { mu: mu, se: fitNumber(Math.sqrt(1 / swRE), true), Q: Q, I2: I2, tau2: tau2, k: rows.length };
     }
 
     // Full enumeration for k <= 15
@@ -287,6 +300,7 @@
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src, #model, #n-sample, #enum-mode");
 
     function run() {
+      if (!_exactSuppressed && window.AlmGoshPlus) window.AlmGoshPlus.clear();
       document.getElementById('plot-note').textContent = '';
       document.getElementById('plot-error').textContent = '';
       document.getElementById('input-error').textContent = '';
@@ -304,11 +318,14 @@
         clearInputResults('Enter at least 3 valid studies (effect, SE[, label]); found ' + rows.length + '.');
         return;
       }
-      if (rows.length < 3 || rows.length > 100) {
+      if (rows.length > 100) {
+        // Kept exactly as on main (no message, extras untouched): the archived replay corpus includes k > 100
+        // configurations and requires empty error/status messages during replay (validate/adapter.js CONTRACT).
+        // A named "at most 100" message is HELD for that reason (lane p30take review of PR 681).
         document.getElementById('m-n').textContent = '—';
         _lastResults = null; // do not leave a stale result exportable
-        document.getElementById('m-est').textContent = '\u2014';
-        document.getElementById('m-i2').textContent = '\u2014';
+        document.getElementById('m-est').textContent = '—';
+        document.getElementById('m-i2').textContent = '—';
         document.getElementById('plot').innerHTML = '';
         document.getElementById('sample-label').style.display = 'none';
         exactRequest(null);
@@ -336,9 +353,13 @@
           document.getElementById('plot').innerHTML = '';
           return;
         }
-        results = sampledSubsets(rows, nSample, model);
-      } else {
-        results = allSubsets(rows, model);
+      }
+      try {
+        results = isSampled ? sampledSubsets(rows, nSample, model) : allSubsets(rows, model);
+      } catch (error) {
+        clearInputResults(error.message);
+        exactRequest(null);
+        return;
       }
 
       if (results.length === 0) {
@@ -432,6 +453,18 @@
       window.AlmGoshExact.labelResult(_lastResults);
     }
 
+    // Shared by the sampled scatter and exact density so distinct ticks retain distinct labels.
+    function labels(ticks, fixedDigits) {
+      var magnitude = Math.max.apply(null, ticks.map(Math.abs));
+      var scientific = magnitude !== 0 && (magnitude < 1e-4 || magnitude >= 1e7);
+      for (var digits = scientific ? 2 : fixedDigits; digits <= 17; digits++) {
+        var values = ticks.map(function (v) { return scientific ? v.toExponential(digits) : v.toFixed(digits); });
+        if (values.every(function (v, i) { return i === 0 || ticks[i] === ticks[i - 1] || v !== values[i - 1]; })) return values;
+      }
+      return ticks.map(String);
+    }
+    window.__almGoshTickLabels = labels;
+
     function draw(pts) {
       var svg = document.getElementById('plot');
       var W = 600, H = 420;
@@ -478,15 +511,6 @@
         var dl = Math.abs(v - lo), dh = Math.abs(v - hi);
         if (Math.min(dl, dh) <= eps) return dl <= dh ? lo : hi;
         return v;
-      }
-      function labels(ticks, fixedDigits) {
-        var magnitude = Math.max.apply(null, ticks.map(Math.abs));
-        var scientific = magnitude !== 0 && (magnitude < 1e-4 || magnitude >= 1e7);
-        for (var digits = scientific ? 2 : fixedDigits; digits <= 17; digits++) {
-          var values = ticks.map(function (v) { return scientific ? v.toExponential(digits) : v.toFixed(digits); });
-          if (values.every(function (v, i) { return i === 0 || ticks[i] === ticks[i - 1] || v !== values[i - 1]; })) return values;
-        }
-        return ticks.map(String);
       }
       var X = function (v) { return padL + fraction(v, xMin, xMax) * plotW; };
       var Y = function (v) { return padT + (1 - fraction(v, yMin, yMax)) * plotH; };
@@ -569,6 +593,7 @@
     }
 
     function clearInputResults(message) {
+      exactRequest(null);
       _lastResults = null;
       document.getElementById('plot').innerHTML = '';
       ['m-n', 'm-est', 'm-i2'].forEach(function (id) { document.getElementById(id).textContent = '\u2014'; });
@@ -580,19 +605,46 @@
     // ---- CSV load: accept study,yi,vi or study,yi,sei columns ----
     window.__almGoshLoad = function (rows) {
       if (!rows || rows.length < 1) { document.getElementById('src').value = ''; run(); return; }
-      var lines = [];
-      rows.forEach(function (r) {
-        var te  = parseFloat(r.yi  !== undefined ? r.yi  : (r.effect !== undefined ? r.effect : (r.TE !== undefined ? r.TE : r.te)));
-        // Accept vi (variance) or sei/SE (standard error)
-        var se;
-        if (r.vi !== undefined && Number.isFinite(parseFloat(r.vi)) && parseFloat(r.vi) > 0) {
-          se = Math.sqrt(parseFloat(r.vi));
-        } else {
-          se = parseFloat(r.sei !== undefined ? r.sei : (r.SE !== undefined ? r.SE : (r.seTE !== undefined ? r.seTE : r.se)));
-        }
-        if (!Number.isFinite(te) || !Number.isFinite(se) || se <= 0) return;
-        var label = r.study || r.label || r.Study || '';
-        lines.push(te.toString() + ', ' + se.toString() + (label ? ', ' + label : ''));
+      // CSV labels can contain quoted newlines; the study textarea is line-based.
+      // Refuse the whole import before a label can become another study.
+      if (rows.some(function (r) { return /[\r\n]/.test(r.study || r.label || r.Study || ''); })) {
+        document.getElementById('src').value = '';
+        exactRequest(null);
+        run(); // Clear previous results, extras and the analysis lifecycle status.
+        document.getElementById('input-error').textContent =
+          'Import refused: study labels must be single-line. Remove line breaks from labels and import again.';
+        return;
+      }
+      var validated = [], errors = [];
+      function number(value) {
+        if (typeof value === 'number') return value;
+        if (typeof value !== 'string' || !/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(value.trim())) return NaN;
+        return Number(value);
+      }
+      rows.forEach(function (r, i) {
+        var te = number(r.yi !== undefined ? r.yi : (r.effect !== undefined ? r.effect : (r.TE !== undefined ? r.TE : r.te)));
+        // A supplied variance takes precedence, including when it is invalid.
+        var variance = r.vi !== undefined;
+        var uncertainty = number(variance ? r.vi : (r.sei !== undefined ? r.sei : (r.SE !== undefined ? r.SE : (r.seTE !== undefined ? r.seTE : r.se))));
+        var name = variance ? 'variance' : 'SE', reasons = [];
+        if (!Number.isFinite(te)) reasons.push('effect must be a finite number');
+        if (!Number.isFinite(uncertainty)) reasons.push(name + ' must be a finite number');
+        else if (uncertainty <= 0) reasons.push(name + ' must be greater than 0');
+        // The CSV parser keeps every data record, including interior blank rows.
+        if (reasons.length) errors.push('row ' + (i + 2) + ': ' + reasons.join(', '));
+        else validated.push({ te: te, se: variance ? Math.sqrt(uncertainty) : uncertainty, label: r.study || r.label || r.Study || '' });
+      });
+      if (errors.length) {
+        exactRequest(null);
+        clearInputResults('CSV analysis refused. ' + errors.join('; ') + '. Correct the CSV and import again.');
+        document.getElementById('enum-label').style.display = 'none';
+        ['plot-note', 'plot-error', 'sample-error'].forEach(function (id) { document.getElementById(id).textContent = ''; });
+        ['analysis-status', 'analysis-stale'].forEach(function (id) { document.getElementById(id).hidden = true; });
+        return;
+      }
+      // Commit only after every imported record passes validation.
+      var lines = validated.map(function (r) {
+        return r.te.toString() + ', ' + r.se.toString() + (r.label ? ', ' + r.label : '');
       });
 
       document.getElementById('src').value = lines.join('\n');
@@ -603,7 +655,23 @@
     window._almLastGosh = function () { return _lastResults; };
     // The controller loads after this inline script; rerun restored/default inputs once it is ready.
     window.__almGoshExactReady = function () { run(); };
+    // What the WebR validator re-fits (lane rc5, RC5): the studies on screen, never the
+    // saved shared bus ("Verify in R" used to read the bus: a new user got only an alert, a
+    // returning user an earlier session's studies).
+    window.__almValidatorStudies = function () {
+      var rows; try { rows = parse(document.getElementById('src').value); } catch (e) { return []; } // parse throws on unreadable input; the page refuses it
+      // Only when the page shows a result (run() refuses k < 3 and k > 100).
+      if (rows.length < 3 || rows.length > 100 || !_lastResults) return [];
+      if (_lastResults.model !== document.getElementById('model').value ||
+          JSON.stringify(rows.map(function (r) { return [r.label,r.te,r.se]; })) !==
+          JSON.stringify(_lastResults.studies.map(function (r) { return [r.label,r.te,r.se]; })) ||
+          (_lastResults.sampled && Number(document.getElementById('n-sample').value) !== _lastResults.n_subsets)) return [];
+      return rows.map(function (r) { return { label: r.label, est: r.te, se: r.se }; });
+    };
 
+
+    window.__almGoshParse = function (text) { return parse(text); };
+    window.__almGoshParityFit = function (rows, model) { return pool(rows, model); };
 
     // Validation observes calls to the unchanged parser and pooling engine.
     window.__almGoshValidationRun = function(text, model, draws, axes) {
@@ -640,9 +708,14 @@
 
     if (window.MaStudies && MaStudies.attachButtons) {
       MaStudies.attachButtons({
-        btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
+        btnLoad: "#btn-bus-load",
         textarea: "#src", format: "est-se-label",
         onAfterLoad: run,
+      });
+      document.getElementById('btn-bus-save').addEventListener('click', function () {
+        var rows = window.__almValidatorStudies();
+        if (!rows.length) { document.getElementById('input-error').textContent = 'Run valid current inputs before saving to the bus.'; return; }
+        if (!MaStudies.write(rows)) document.getElementById('input-error').textContent = 'Could not save to bus.';
       });
     }
 
@@ -730,10 +803,12 @@
   }
   ready(function () {
     if (!window.MaStudies || typeof MaStudies.attachVerifyInRButton !== "function") return;
-    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r" });
+    MaStudies.attachVerifyInRButton({ btn: "#btn-verify-in-r",
+      method: function () { return document.getElementById('model').value; }, test: "z",
+      getStudies: function () { return window.__almValidatorStudies ? window.__almValidatorStudies() : []; } });
     if (window.TruthCertUI) {
       TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
-      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "gosh", textarea: "#src", format: "est-se-label" });
+      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "gosh", getStudies: function () { return window.__almValidatorStudies().map(function (r) { return Object.assign({moderator:null,group:null,year:null},r); }); } });
     }
   });
 })();
@@ -805,10 +880,25 @@
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 <script src="plus.js"></script>
+<script src="summary.js"></script>
+<script src="parity-b2.js"></script>
 <script src="validate/manifest-plus.js"></script>
 <script src="validate/adapter-plus.js"></script>
 <script src="exact-enum.js"></script>
 <script src="validate/exact/compare.js"></script>
 <script src="exact-ui.js"></script>
+<!-- P31 optional workspace begin -->
+<section id="alm-parity-p31" aria-label="Large GOSH analysis"></section><script src="parity-p31.js"></script>
+<!-- P31 optional workspace end -->
+<!-- P32 optional workspace begin -->
+<section id="alm-parity-p32" aria-label="Optional marginal kernel densities"></section><script src="parity-p32.js"></script>
+<!-- P32 optional workspace end -->
+<!-- P33 optional workspace begin -->
+<section id="alm-parity-p33" aria-label="Optional study-split marginals"></section><script src="parity-p33.js"></script>
+<!-- P33 optional workspace end -->
+<!-- P34 optional workspace begin -->
+<section id="alm-parity-p34" aria-label="Optional GOSH axis labels"></section><script src="parity-p34.js"></script>
+<!-- P34 optional workspace end -->
+<div id="alm-parity-p30" role="region" aria-label="Optional metafor-distribution sampling"></div><script src="parity-p30.js"></script>
 </body>
 </html>

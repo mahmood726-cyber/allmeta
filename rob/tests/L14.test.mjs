@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read = p => readFileSync(new URL('../../'+p, import.meta.url),'utf8');
+import Ai from '../RobAi.js';
+import RC from '../../shared/rob-core.js';
+const study = () => ({id:'s1',label:'Same',framework:'RoB2',domains:RC.ROB2_DOMAINS.map(({id,name})=>({id,name})),suggestion:RC.suggestRoB2(''),override:{D1:'low'},confirmed:{D1:true}});
+test('invalid later row refuses atomically and names the row',()=>{const studies=[study()], before=JSON.stringify(studies);assert.throws(()=>Ai.applyAi(studies,[{id:'s1',framework:'RoB2',domains:{D1:{judgment:'high'}}},{id:'absent',framework:'RoB2',domains:{D1:{judgment:'low'}}}],RC),/AI row 2.*absent/);assert.equal(JSON.stringify(studies),before);});
+test('strict identities, frameworks, domains and ratings',()=>{for(const o of [{id:'s1',framework:'ROBINS-I',domains:{D1:{judgment:'low'}}},{id:'s1',framework:'RoB2',domains:{overall:{judgment:'low'}}},{id:'s1',framework:'RoB2',domains:{D1:{judgment:'<img>'}}},{label:'Same',framework:'RoB2',domains:{D1:{judgment:'low'}}}]) assert.throws(()=>Ai.applyAi([study()],[o],RC));});
+test('valid AI replacement clears stale support, confidence and override',()=>{const st=study();st.suggestion.support.D1='old';const [out]=Ai.applyAi([st],[{id:'s1',framework:'RoB2',domains:{D1:{judgment:'high'}}}],RC);assert.equal(out.override.D1,undefined);assert.equal(out.suggestion.support.D1,'');assert.equal(out.suggestion.confidence.D1,undefined);assert.equal(out.confirmed.D1,false);assert.equal(st.confirmed.D1,true);});
