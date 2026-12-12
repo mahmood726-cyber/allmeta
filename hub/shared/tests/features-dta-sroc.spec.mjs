@@ -277,8 +277,7 @@ test('SHARE: data, every option, provenance and conversion log round-trip; corru
   await page.selectOption('#f-method', 'ml');
   await page.selectOption('#f-cc', 'single');
   await page.fill('#f-title', 'Diagnostic accuracy — shared');
-  await page.locator('#alm-axis-mount input[data-axis=x][data-edge=min]').fill('0.02');
-  await page.locator('#alm-axis-mount input[data-axis=x][data-edge=min]').dispatchEvent('change');
+  // The ROC axes are fixed at [0,1] on the page and their controls are disabled, so no axis value is set here.
   await page.evaluate(p => {
     AlmFeaturesState.provenance = p;
     AlmFeaturesState.entryLog = [{ study: 'Study A', text: 'Counts copied without conversion', method: 'direct counts' }];
@@ -298,6 +297,15 @@ test('SHARE: data, every option, provenance and conversion log round-trip; corru
     expect(actual).toEqual(expected);
     expect(await fresh.evaluate(() => AlmFeaturesState.provenance)).toEqual(PROVENANCE);
     expect(new URL(fresh.url()).hash).toBe(new URL(link).hash);
+    // A link that carries other axis values (made before the axes were fixed) must not change the disabled controls.
+    const axes = await fresh.evaluate(() => {
+      const read = () => [...document.querySelectorAll('#alm-axis-mount input')].map(el => el.type === 'checkbox' ? el.checked : el.value);
+      const before = read(), share = AlmFeatures.get('dta-sroc').share, s = share.get();
+      s.axes = s.axes.map(v => typeof v === 'string' ? '0.02' : v); share.set(s);
+      return { before, after: read(), disabled: [...document.querySelectorAll('#alm-axis-mount input')].every(el => el.disabled) };
+    });
+    expect(axes.disabled).toBe(true); expect(axes.before.some(v => typeof v === 'string')).toBe(true);
+    expect(axes.after).toEqual(axes.before);
     // PLANTED malformed option: validation happens before even the title changes.
     const bad = await fresh.evaluate(async () => {
       const s = AlmFeatures.get('dta-sroc').share.get(); s.title = 'must not apply'; s.method = 'bad';

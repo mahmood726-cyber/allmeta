@@ -293,6 +293,8 @@
         if (!Array.isArray(s.entryLog) || s.entryLog.some(function (e) { return !e || typeof e !== 'object' || Array.isArray(e); })) throw new Error('Invalid conversion log');
         FIELDS.forEach(function (k) { byId('f-' + k).value = s[k]; });
         axes.forEach(function (el, i) {
+          // The page fixes the ROC axes at [0,1] and disables these controls; a link must not change a disabled control.
+          if (el.disabled) return;
           if (el.type === 'checkbox') el.checked = s.axes[i]; else el.value = s.axes[i];
           el.dispatchEvent(new Event('change', { bubbles: true }));
         });
