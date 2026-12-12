@@ -302,8 +302,9 @@
         const label = parts[0];
         // The year must be a number in the field ("1st" is not a year; round 9), or a four-digit year with
         // a letter suffix: "1994a"/"1994b" is how same-year studies are told apart (metafor's dat.curtin2002
-        // and dat.spooner2002 in the R-pinned corpus), and R's analysis orders them by 1994.
-        const yearOf = v => { const t = String(v == null ? "" : v).trim(); if (isNum(t)) return Number(t); const m = /^(\d{4})[a-z]{1,2}$/i.exec(t); return m ? Number(m[1]) : null; };
+        // and dat.spooner2002 in the R-pinned corpus), and R's analysis orders them by 1994. A range or season ("1998-2001", "2019/20") orders by its first year, as main's
+        // parseFloat read it (Fable review of #832).
+        const yearOf = v => { const t = String(v == null ? "" : v).trim(); if (isNum(t)) return Number(t); const m = /^(\d{4})(?:[a-z]{1,2}|\s*[-\u2013\/]\s*\d{2,4})$/i.exec(t); return m ? Number(m[1]) : null; };
         const setYear = v => { year = yearOf(v); };
         if (header >= 0) {
           // A header names the columns: read each field by its column name, not its position.
@@ -321,7 +322,7 @@
           }
         } else if (parts.length === 4) {
           const trail = parts[3];
-          if ((isNum(trail) && trail.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(trail.trim())) year = yearOf(trail);
+          if ((isNum(trail) && trail.length >= 4) || (!isNum(trail) && yearOf(trail) !== null)) year = yearOf(trail);
           else group = trail;
         } else if (parts.length >= 5) {
           setYear(parts[3]);
