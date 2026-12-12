@@ -33,3 +33,10 @@ test('proportion lists and plain percent lists are unchanged', () => {
   assert.deepEqual(s('0, 1\n6, 88\n12, 75'), [[0, 1], [6, 0.88], [12, 0.75]]);   // S(0)=1 then percent
   assert.deepEqual(s('# header\n\n0 100\n6 50'), [[0, 1], [6, 0.5]]);
 });
+
+test('a row that is skipped anyway (survival above 100, or a negative time) does not switch the list to percent', () => {
+  // Main skipped these rows and kept 0.88 and 0.75; they must not turn the valid proportions into 0.88% and 0.75%.
+  assert.deepEqual(s('0, 1\n6, 0.88\n12, 0.75\n18, 101'), [[0, 1], [6, 0.88], [12, 0.75]]);
+  assert.deepEqual(s('0, 1\n6, 0.88\n12, 0.75\n-6, 80'), [[0, 1], [6, 0.88], [12, 0.75]]);
+  assert.deepEqual(s('0, 100\n6, 88\n12, 75\n18, 101'), [[0, 1], [6, 0.88], [12, 0.75]]);
+});
