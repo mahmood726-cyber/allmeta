@@ -17,7 +17,8 @@
  *     textarea: "#src",              // the target textarea
  *     adapter: "forest",              // "forest" | "glmm" | "cross-design" |
  *                                     // "cross-network" | "sequential" |
- *                                     // "personalised"
+ *                                     // "personalised" | "effect-se-label" |
+ *                                     // "bma" (label, yi, vi) | "meta-regression"
  *     onAfterLoad: () => …,           // optional callback (re-render plot)
  *     extras: { "f-rho": "0.5" },     // optional field setters after load
  *   });
@@ -28,6 +29,9 @@
   // ---- Per-adapter manifest (dataset key + label per app type) ----------
 
   var MANIFESTS = {
+    "effect-se-label": [
+      { key: "bcg", label: "BCG vaccine (Berkey 1995, log-RR)" },
+    ],
     forest: [
       { key: "bcg", label: "BCG vaccine (Berkey 1995, log-RR)" },
     ],
@@ -49,14 +53,19 @@
     bma: [
       { key: "bcg", label: "BCG vaccine (Berkey 1995, log-RR)" },
     ],
+    "meta-regression": [
+      { key: "bcg", label: "BCG vaccine (Berkey 1995, log-RR vs latitude)" },
+    ],
   };
 
   function _adapterFn(adapter) {
     if (!global.AlmDatasets) return null;
     var D = global.AlmDatasets;
     switch (adapter) {
-      case "forest":
-      case "bma":          return D.toForestPlotText;
+      case "effect-se-label": return D.toEffectSeLabelText;
+      case "forest":       return D.toForestPlotText;
+      case "bma":          return D.toLabelEffectVarianceText;
+      case "meta-regression": return D.toMetaRegressionText;
       case "glmm":         return D.toGlmmTextarea;
       case "cross-design": return D.toCrossDesignText;
       case "cross-network":return D.toCrossNetworkText;
