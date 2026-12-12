@@ -131,3 +131,19 @@ test('regression: a header after three comment lines is recognised', () => {
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,'1'],['B',0.2,0.2,null,null],['C',0.3,0.15,null,null]]);
 });
+
+// Review of c831cd07: a first row with a missing estimate/SE names no columns, so it is not a header.
+// Main keeps A, B, C (group "1" on A); metafor::rma(method="PM") on them gives 0.1672131147540983.
+test('regression: a missing-data first row is not a header and refuses nothing', () => {
+  for (const first of ['Missing,,', 'Missing,NA,NA', 'Missing, n/a, NR']) {
+    const r = parse(first + '\nA,0.1,0.1,1\nB,0.2,0.2\nC,0.3,0.15');
+    assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,'1'],['B',0.2,0.2,null,null],['C',0.3,0.15,null,null]], first);
+    assert.doesNotMatch(r.warnings.join(' '), /refused/, first);
+  }
+  const w = parse('Missing,,\nA,0.1,0.1\nB,0.2,0.2\nC,0.3,0.15');
+  assert.equal(w.studies.length, 3);
+  assert.match(w.warnings.join(' '), /^Line 1: non-numeric est or SE/);
+  // a real header is still a header
+  const h = parse('label, est, se\nSmith,2020,0.22,0.11\nB,0.2,0.2');
+  assert.match(h.warnings.join(' '), /Input refused, nothing was computed\. Line 2:/);
+});
