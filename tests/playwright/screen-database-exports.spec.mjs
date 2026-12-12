@@ -67,10 +67,10 @@ test("PubMed CSV: authors split; Scopus CSV: journal and PubMed ID kept", async 
   expect(out.rayyan[0].authors).toEqual(["McMurray, J", "Solomon, S"]);   // control: unchanged
 });
 
-test("control: a comma CSV whose first line has a tab inside a title is still read as CSV", async ({ page }) => {
+test("control: a comma CSV with a tab inside a title is still read as CSV", async ({ page }) => {
   await hook(page);
-  const out = await page.evaluate(() => window.__almScreenpro.parse("id,title,abstract,year\r\n1,Plain title,Some abstract,2019\r\n", "x.csv"));
-  expect(out.map(r => [r.title, r.year])).toEqual([["Plain title", "2019"]]);
+  const out = await page.evaluate(() => window.__almScreenpro.parse("id,title,abstract,year\r\n1,Plain\ttitle,Some abstract,2019\r\n", "x.csv"));
+  expect(out.map(r => [r.title.replace(/\s+/g, " "), r.year])).toEqual([["Plain title", "2019"]]);
 });
 
 // Real exports carry more columns than the fixtures above: Scopus ends with "Source" (always
@@ -104,4 +104,21 @@ test("tab-delimited file with a quoted multi-line abstract is one record", async
   expect(out[0].year).toBe("2020");
   expect(out[0].abstract.replace(/\s+/g, " ")).toBe('Background. Methods: randomized "blinded" trial.');
   expect(out[1].title).toBe("B trial");
+});
+
+// Fourth round: an unclosed quote must not turn valid multi-line records into extra studies. The import
+// is refused with a message naming the line (as main refused it), so nothing half-read is added.
+test("tab-delimited file with an unclosed quote is refused, naming the line", async ({ page }) => {
+  await hook(page);
+  const err = await page.evaluate(() => { try { window.__almScreenpro.parse(
+    "Title\tAbstract\tYear\r\nA trial\t\"Background.\r\nMethods: randomized trial.\"\t2020\r\nB trial\t\"Incomplete abstract\r\n", "screening.txt"); return null; }
+    catch (e) { return e.message; } });
+  expect(err).toMatch(/quote/i);
+  expect(err).toMatch(/line 4/);
+});
+
+test("two-column tab-delimited file is read", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse("Title\tAbstract\nA trial\tRandomized study\n", "two.txt"));
+  expect(out.map(r => [r.title, r.abstract])).toEqual([["A trial", "Randomized study"]]);
 });
