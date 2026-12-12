@@ -83,3 +83,26 @@ test('decimal doses are different numbers; number formatting is not', () => {
   assert.equal(D('Vitamin D 1,000 IU daily in older adults with low bone density: a randomized trial',
     'Vitamin D 1000 IU daily in older adults with low bone density: a randomized trial'), 1);
 });
+
+// Third round (review findings).
+test('a stray quote in a pasted CSV does not swallow the records after it', () => {
+  const inch = 'R1,Effect of a 5" stent on restenosis,Smith J,2010,JACC,\nR2,Second paper,Doe A,2011,BMJ,\nR3,Third paper,Roe B,2012,JAMA,\n';
+  const a = plain(ctx.parseInput(inch, 'csv'));
+  assert.deepEqual(a.map(r => [r.id, r.title]), [['R1', 'Effect of a 5" stent on restenosis'], ['R2', 'Second paper'], ['R3', 'Third paper']]);
+  // a quote at the start of a field that never closes: earlier rows kept, the rest read line by line, with a warning
+  const open = 'R1,"Quoted, fine",Smith J,2010,JACC,\nR2,"Never closed,Doe A,2011,BMJ,\nR3,Third paper,Roe B,2012,JAMA,\n';
+  const recs = ctx.parseInput(open, 'csv');
+  assert.deepEqual(plain(recs).map(r => r.id), ['R1', 'R2', 'R3']);
+  assert.equal(recs[0].title, 'Quoted, fine');
+  assert.match(String(recs.warning || ''), /line 2/i);
+});
+
+test('number and DOI formatting alone do not keep duplicates apart', () => {
+  const D = (a, b, da = '', db = '') => plain(ctx.dedup([R('1', a, 'Smith J', '2020', da), R('2', b, 'Smith J', '2020', db)], 0.85, 1, 'yes')).length;
+  assert.equal(D('Vitamin D\u2083 supplementation and 25-hydroxyvitamin D in 2000 older adults',
+    'Vitamin D3 supplementation and 25-hydroxyvitamin D in 2000 older adults'), 1);
+  const t = 'Effects of melatonin on sleep quality in adults with insomnia';
+  for (const [x, y] of [['10.1000/abc', 'doi.org/10.1000/abc'], ['10.1000/abc', 'https://www.doi.org/10.1000/abc'],
+    ['10.1000/abc', '10.1000/abc [doi]'], ['10.1000/abc', '10.1000/abc.'], ['10.1000/abc', 'DOI 10.1000/abc']])
+    assert.equal(D(t, t, x, y), 1, x + ' | ' + y);
+});
