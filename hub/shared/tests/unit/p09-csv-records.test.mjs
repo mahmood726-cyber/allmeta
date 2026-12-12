@@ -299,3 +299,22 @@ test('the GLMM reads blank lines and a leading + as the main table does, but not
   a.element('src').value = '5, 50\n""\n8, 60';
   assert.throws(() => a.plusRows(), /Invalid counts/);
 });
+
+// Codex review of c3a2c1c9: the upload was validated as records, then re-read by the shared parser, which does not
+// treat a space before an opening quote the same way, so a quoted multi-line label became an extra 90/100 study.
+test('an uploaded label quoted after a space stays one label (k = 2, metafor PLO/PM 0.1465667)', () => {
+  const h = app();
+  h.upload('events,total,label\n10,100, "A\n90,100,Injected"\n20,100,B\n');
+  const r = h.result();
+  assert.equal(r.k, 2);
+  // R 4.6.0, metafor 5.2.1: transf.ilogit(coef(rma(measure="PLO", xi=c(10,20), ni=c(100,100), method="PM"))) = 0.1465666764
+  assert.ok(Math.abs(r.poolP - 0.1465666764) < 1e-6, String(r.poolP));
+});
+test('a rejected upload hides the previous "Analysis updated" notice', () => {
+  const h = app();
+  h.run();
+  h.element('analysis-status').hidden = false;
+  h.upload('events,total,label\n10,100,A\n20,100,B\n""');
+  assert.match(h.element('res-body').innerHTML, /CSV rejected/);
+  assert.equal(h.element('analysis-status').hidden, true);
+});

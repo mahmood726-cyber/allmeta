@@ -761,9 +761,10 @@
     // The shared upload parser repairs malformed CSV (drops a "" record, joins '1\r0' and '"1"2', ignores extra cells)
     // before parseTable can see it, so an upload is checked as records first and refused whole.
     function parseUpload(text, columns) {
-      var problem = '';
+      var problem = '', records = [];
       try {
-        var records = csvRecords(String(text).replace(/^\uFEFF/, '')), width = records.length ? records[0].length : 0;
+        records = csvRecords(String(text).replace(/^\uFEFF/, ''));
+        var width = records.length ? records[0].length : 0;
         records.slice(1).forEach(function (record, i) {
           if (problem || (record.length === 1 && !record[0].trim() && !record.quoted)) return;
           var bad = record.some(function (s) { return s.indexOf('\r') >= 0 && (!record.quoted || /^[\d\s+-]*$/.test(s)); });
@@ -772,13 +773,18 @@
           else if (record.slice(width).some(function (s) { return s.trim(); })) problem = 'row ' + (i + 1) + ' has more values than the header';
         });
       } catch (error) { problem = error.message; }
-      if (!problem) return window.alm.csvUpload.parse(text, columns);
+      // The shared parser reads the validated records, re-quoted, not the original text: it does not allow a space
+      // before an opening quote, so re-reading the text could split a quoted label into extra studies (Codex #755).
+      if (!problem) return window.alm.csvUpload.parse(records.map(function (record) {
+        return record.map(function (field) { return /[",\r\n]/.test(field) ? '"' + field.replace(/"/g, '""') + '"' : field; }).join(',');
+      }).join('\n'), columns);
       return { headers: [], rows: [], warnings: ['CSV rejected: ' + problem + '.'], rejected: problem, text: text };
     }
     function loadUpload(result) {
       if (!result.rejected) { window.__almLoad(result.rows); return; }
       document.getElementById('src').value = result.text;
       refuseNumericRange();
+      document.getElementById('analysis-status').hidden = true;
       document.getElementById('res-body').innerHTML = '<tr><td colspan="5">CSV rejected: ' + esc(result.rejected) + '. No analysis was run.</td></tr>';
     }
 
