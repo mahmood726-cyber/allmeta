@@ -297,3 +297,14 @@ test("(e) lower-case one-letter initials are dropped like capital ones", () => {
   assert.strictEqual(s("Ingram O, Pell v"), s("Ingram O, Pell V"));
   assert.strictEqual(s("van der lee, jan a"), "van der lee");
 });
+
+// Codex review of #752 @e0c1bf8a: spacing inside the second author's initials ("Pell V. A.", "Pell V A") must not
+// change how the first author is read.
+test("(e) spaced initials in the next author still mark a Vancouver list", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("Ingram O, Pell V. A."), s("Ingram O, Pell V.A."));
+  assert.strictEqual(s("Ingram O, Pell V A"), s("Ingram O, Pell VA"));
+  assert.strictEqual(s("SMITH J, LI X"), "smith");
+  assert.strictEqual(s("VAN DER LEE, JAN A"), "van der lee");
+});
