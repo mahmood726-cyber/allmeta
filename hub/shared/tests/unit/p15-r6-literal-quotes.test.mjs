@@ -116,3 +116,19 @@ test('plant P15-R6 (Codex review of bfba90e9): a heading with two punctuation ma
     assert.deepEqual(parsed.rows.map(r => [r.cluster, r.yi, r.vi, r.X[1]]), body, head);
   }
 });
+
+test('plant P15-R6 (review of 0ed02640): a first study label with the same punctuation as the heading keeps main\'s delimiter', () => {
+  // main chose commas for cluster,yi,vi,dose; "mg"; daily over a first row Smith; 2020; trial 1,0.2,0.04,1 and fitted the
+  // data; the head found two semicolons in both rows, chose them and refused the table at yi 'mg'. A table main read
+  // in full is read the same way here.
+  for (const [head, label, delim, name] of [
+    ['cluster,yi,vi,dose; "mg"; daily', 'Smith; 2020; trial 1', ',', 'comma'],
+    ['cluster;yi;vi;dose, "mg", daily', 'Smith, 2020, trial 1', ';', 'semicolon'],
+  ]) {
+    const body = [[label, 0.2, 0.04, 1], ['B', -0.1, 0.09, 2], ['C', 0.3, 0.05, 3], ['D', 0.4, 0.06, 4]];
+    const parsed = E.parseStudies(head + '\n' + body.map(r => r.join(delim)).join('\n'));
+    assert.equal(parsed.delimiter, name, head);
+    assert.deepEqual(parsed.predictorNames, [head.split(delim)[3]], head);
+    assert.deepEqual(parsed.rows.map(r => [r.cluster, r.yi, r.vi, r.X[1]]), body, head);
+  }
+});
