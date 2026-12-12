@@ -328,6 +328,25 @@ const reviewRegressions = (() => {
     'confirmed provenance UI passes exact counts through the real adapter': async () => {
       await confirmedWorkflow(process.argv.includes('--plant-row-drift'));
       await assert.rejects(() => confirmedWorkflow(true), /Applied 2 confirmed rows/);
+    },
+    'numeric study labels keep their counts through the entry adapter (metafor rma.mh reference)': () => {
+      const { context: c, elements: e } = analysisFixture();
+      c.Event = class { constructor(type) { this.type = type; } };
+      e.src.dispatchEvent = () => {}; e['btn-run'].click = () => {};
+      c.AlmMhPetoFeatures.entry.apply([{ study: '2020', ai: 10, n1i: 20, ci: 40, n2i: 100 },
+        { study: '2021', ai: 12, n1i: 25, ci: 50, n2i: 120 }]);
+      e.measure.value = 'OR'; c.__mhValidation.run();
+      const r = c._almLastMhPeto();
+      assert.ok(r && r.k === 2, 'both studies analysed');
+      // R 4.6.0, metafor: rma.mh(ai=c(10,12), n1i=c(20,25), ci=c(40,50), n2i=c(100,120), measure="OR")
+      for (const [key, ref] of [['mh_est', 1.3808824], ['mh_lo', 0.7257817], ['mh_hi', 2.6272861], ['mh_p', 0.3254307]]) {
+        assert.ok(Math.abs(r[key] - ref) < 1e-6, key + ' = ' + r[key] + ', R gives ' + ref);
+      }
+    },
+    'Methods text describes the heterogeneity statistics the page shows': () => {
+      const { out } = fixture().render();
+      assert.doesNotMatch(out.methods.text, /No heterogeneity statistics/, out.methods.text);
+      assert.match(out.methods.text, /Cochran's Q/, out.methods.text);
     }
   };
 
