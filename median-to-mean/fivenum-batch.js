@@ -142,7 +142,7 @@
       return { study: s.study, line: s.line, n: s.n, case: o.case, dist: o.dist === null ? "NA" : o.dist, mean: o.mean, sd: o.sd, tval: o.tval, crit: o.crit,
         sig: o.sig, flag: flag, excluded: o.excluded, error: o.error, notes: notes, estmeansd: o.estmeansd || null,
         // estmeansd's own answer is unreliable (degenerate MLN fit) or path-dependent (QE Weibull start): shown visibly
-        unreliable: !!(o.estmeansd && (o.estmeansd.degenerate || o.estmeansd.weibullStartUncertain)),
+        unreliable: !!(o.estmeansd && (o.estmeansd.degenerate || o.estmeansd.weibullStartUncertain || o.estmeansd.pathSensitive)),
         failed: !!(EST[m[0]] && o.notes.some(function (t) { return /^estmeansd \w+\.mean\.sd fails here/.test(t); })),
         input: { min: s.min, q1: s.q1, median: s.median, q3: s.q3, max: s.max, dist: input[i].dist } };
     });

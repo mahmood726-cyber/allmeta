@@ -183,3 +183,32 @@ test("QE gamma fits stop where R's do (estmeansd 1.0.1), and say R may differ sl
     assert.match(r.warnings.join(), /gamma fit: R's .* can differ by about 0\.1%/);
   }
 });
+
+// API second opinion on #880 @a4a8a8b1.
+// (1) A row whose QE fit is path-sensitive (perturbing the last bits changes the result) got only a row note: no
+// unreliable styling on Mean/SD and no mention in the status warning. n = 772, 1.397 / 8.512 / 2890: page 55.31,
+// R (estmeansd, pc2 fixture) 45.62.
+test("API review #880: a path-sensitive QE row is marked unreliable, like the other R-path flags", () => {
+  const { M, B } = load();
+  const s = { n: 772, min: 1.397, q1: NaN, median: 8.512, q3: NaN, max: 2890 };
+  assert.ok(M.estimate("qe", s).pathSensitive, "control: the fit is path-sensitive");
+  const res = B.analyse(B.parseStudies("study,n,min,q1,median,q3,max\nPS,772,1.397,,8.512,,2890").studies, { meanMethod: "qe", sdMethod: "qe" });
+  assert.equal(res.rows[0].unreliable, true);
+});
+// (2) R evaluates n^0.55 and (mean/SD)^1.086 with the double exponents 0.55 and 1.086 (C pow()), not the exact
+// rationals 11/20 and 543/500. Reference values printed by R 4.6.0 (ucrt) with sprintf("%.17g"): the Luo S3 mean
+// 2.2/(2.2 + n^0.75), 0.72/n^0.55 for X = 1, 3, 5, 9, 41, and (10/SD)^1.086 for SDs whose Weibull start is start.val.
+test("API review #880: n^0.55 and (mean/SD)^1.086 equal R's pow() with the double exponent", () => {
+  const { M } = load();
+  const X = [1, 3, 5, 9, 41];
+  for (const [n, R] of [[5, 11.752450695281647], [10, 9.9963913528328021], [20, 8.5809361843684204], [37, 7.6474502306584169],
+    [50, 7.2922163688788553], [100, 6.6835271825458786], [123, 6.5484317921056494], [250, 6.2063906107664515],
+    [500, 6.0025164855302435], [1000, 5.8794064124106242], [2500, 5.7892070418749633], [10000, 5.7305798371137548]])
+    assert.equal(M.luoMean(X, n, "S3"), R, "Luo S3 mean, n = " + n);
+  for (const [sh, R] of [[28.183829312644537, 0.32456374062026533], [31.622776601683796, 0.286417796990658],
+    [44.66835921509632, 0.19683394644420504], [60.25595860743578, 0.1422066808607668], [97.72372209558107, 0.08411239516107467]]) {
+    const s = M.weibullShapeStarts(10, sh);
+    assert.ok(/^[WS]$/.test(s.classes[0]), "control: start.val is used for SD " + sh);
+    assert.equal(s.list[0], R, "(10/" + sh + ")^1.086");
+  }
+});

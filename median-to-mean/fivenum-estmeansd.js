@@ -293,7 +293,7 @@
   function luoMean(X, n, sc) {
     if (sc === "S1") { var w = 4 / (4 + powRat(n, 3, 4)); return w * (X[0] + X[2]) / 2 + (1 - w) * X[1]; }
     if (sc === "S2") return (0.7 + 0.39 / n) * (X[0] + X[2]) / 2 + (0.3 - 0.39 / n) * X[1];
-    var a = 2.2 / (2.2 + powRat(n, 3, 4)), b = 0.72 / powRat(n, 11, 20);
+    var a = 2.2 / (2.2 + powRat(n, 3, 4)), b = 0.72 / Math.pow(n, 0.55);   // R: n^0.55 with the double 0.55
     return a * (X[0] + X[4]) / 2 + (0.7 - b) * (X[1] + X[3]) / 2 + (0.3 + b - a) * X[2];
   }
   function wanSD(X, n, sc) {
@@ -307,7 +307,7 @@
   function weibullCV(k) { return Math.sqrt(Math.exp(lgamma((k + 2) / k) - 2 * lgamma((k + 1) / k)) - 1); }
   // The root of CV(k) = SD/mean (CV decreases in k): where estmeansd's nlminb converges when it does (class R).
   function weibullRoot(mh, sh) {
-    var start = powRat(mh / sh, 543, 500), target = sh / mh;
+    var start = Math.pow(mh / sh, 1.086), target = sh / mh;
     if (weibullCV(0.001) <= target) return 0.001;
     var lo = Math.log(0.001), hi = Math.log(Math.max(start, 1)) + 1, f = function (u) { return weibullCV(Math.exp(u)) - target; };
     for (var j = 0; j < 200 && f(hi) > 0; j++) hi += 2;
@@ -326,7 +326,7 @@
   // where gamma() overflows). Returns the candidate starts, most likely first; more than one only where R's outcome
   // alternates within 0.002 in log10(SD/mean) (an unstable band of the table).
   function weibullShapeStarts(mh, sh) {
-    var start = powRat(mh / sh, 543, 500), r = sh / mh;
+    var start = Math.pow(mh / sh, 1.086), r = sh / mh;
     if (!(r > 0 && isFinite(r)) || !isFinite(start)) return { list: [start], classes: ["W"], unstable: false };
     var c = WS().classes(r), seen = [], list = [];
     c.list.forEach(function (k) {
