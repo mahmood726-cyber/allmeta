@@ -213,7 +213,7 @@
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value=s[k]; } }
 
     function parseStudies(text) {
-      const studies=[], warnings=[];
+      const studies=[], warnings=[], notes=[];
       const numberToken=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       let first=true;
       const lines=String(text||"").split(/\r?\n/);
@@ -221,16 +221,11 @@
         const raw=lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
         // Imported labels may contain commas; only a quoted first field can contain delimiters.
-        // Split before trimming so empty tab-separated fields remain visible to validation.
+        // Unquoted rows are split exactly as on main.
         const quoted=lines[i].match(/^[^\S\t]*"((?:[^"]|"")*)"[^\S\t]*[,\t]/);
         const parts=(quoted
           ? [quoted[1].replace(/""/g,'"'), ...lines[i].slice(quoted[0].length).split(/[,\t]/)]
-          : lines[i].split(/[,\t]/)).map(part=>part.trim());
-        if (parts.length>3) {
-          first=false;
-          warnings.push("Line "+(i+1)+" ("+parts[0]+"): expected exactly 3 fields: label, estimate and SE. Possible decimal comma? Use a decimal point and remove extra fields or delimiters from labels.");
-          continue;
-        }
+          : raw.split(/\s*[,\t]\s*/)).map(part=>part.trim());
         const ys=(parts[parts.length-2]||"").trim(), ss=(parts[parts.length-1]||"").trim();
         const header=first && parts.length>=3 && /^(yi|est|effect|estimate)$/i.test(ys) && /^(se|sei|standard[ _-]?error)$/i.test(ss);
         first=false;
@@ -249,10 +244,13 @@
         if (!(se>0 && Number.isFinite(v) && v>0 && Number.isFinite(1/v) && Number.isFinite(est/v))) {
           warnings.push(row+"positive, numerically representable SE required (SE must be greater than zero)"); continue;
         }
+        // Keep main's reading of surplus fields (leading fields form the label) and say so.
+        const blankCell=!quoted && raw.split(/[,\t]/).some(cell=>!cell.trim());
+        if (parts.length>3 || blankCell) notes.push(row+(parts.length>3?"more than 3 fields":"empty field")+"; read as label \""+label+"\", estimate "+ys+", SE "+ss+". Check for a decimal comma, an unquoted comma in the label or a missing cell.");
         studies.push({label,est,se,v});
       }
       if (warnings.length) warnings.unshift("Analysis blocked: correct all study rows; no partial dataset was pooled.");
-      return {studies:warnings.length?[]:studies,warnings};
+      return {studies:warnings.length?[]:studies,warnings,notes:warnings.length?[]:notes};
     }
 
     function weightedSums(studies, tau2) {
@@ -653,7 +651,7 @@
       _lastState=JSON.stringify(state);
       if (!info) { statsWrap.innerHTML=""; looTable.innerHTML=""; }
       document.getElementById("f-data").setAttribute("aria-invalid", String(!info));
-      renderWarnings(parsed.warnings, extras);
+      renderWarnings(parsed.warnings.concat(parsed.notes||[]), extras);
       const svg = (parsed.studies.length >= 2 && info)
         ? buildSvg(parsed.studies, info.sum, info)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-labelledby=\"baujat-empty-title baujat-empty-description\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><title id=\"baujat-empty-title\">No fitted analysis</title><desc id=\"baujat-empty-description\">Enter at least two valid study rows. See the study input notes for details.</desc><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">No fitted analysis. See input notes.</text></svg>";
