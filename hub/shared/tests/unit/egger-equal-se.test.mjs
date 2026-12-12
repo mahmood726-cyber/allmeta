@@ -48,3 +48,21 @@ test('workbench tile shows no Egger statistic for equal SEs', () => {
   assert.equal(egger(ys(7).map((est) => ({ est, se: 0.15 }))), null);
   assert.ok(egger([[-.42, .18], [-.31, .2], [-.55, .25], [-.18, .15]].map(([est, se]) => ({ est, se }))));
 });
+
+// registry-pubbias reads the shared engine too: an unavailable test (null) was worded "Egger shows no asymmetry (p=n/a)".
+test('registry-pubbias: an unavailable Egger test is not reported as "no asymmetry"', () => {
+  const ctx = vm.createContext({ console, Math, isFinite }); ctx.window = ctx;
+  for (const f of ['shared/ma-core.js', 'shared/egger.js', 'shared/registry-pubbias-v1.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
+  const pub = ys(7).map((est, i) => ({ label: 'S' + i, est, se: 0.2 }));
+  for (const input of [{ published: pub }, { published: pub, ghosts: [{ est: 0.01, se: 0.2 }] },
+                       { published: pub.slice(0, 2) }]) {
+    const r = ctx.AlmRegistryPubbias.assess(input);
+    assert.equal(r.egger, null);
+    assert.doesNotMatch(r.verdict, /no asymmetry/i, r.verdict);
+    assert.match(r.verdict, /Egger[^.]*not available/i, r.verdict);
+  }
+  // an available test keeps its wording
+  const ok = ctx.AlmRegistryPubbias.assess({ published: ys(7).map((est, i) => ({ est, se: 0.1 + 0.03 * i })) });
+  assert.ok(ok.egger && Number.isFinite(ok.egger.p));
+  assert.match(ok.verdict, /Egger (shows no asymmetry|.*flags)/);
+});
