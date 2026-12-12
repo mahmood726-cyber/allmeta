@@ -70,9 +70,9 @@
 
   // Optional heterogeneity fill from the per-study effects when the pooled
   // record doesn't carry i2/tau2 (ma-pooled-v1 carries tau2 sometimes, i2 rarely).
-  // DerSimonian-Laird: the Methods text Paper Studio writes says tau^2 "was estimated with the
-  // DerSimonian-Laird method". (Until 2026-12-11 this was REML, so a REML tau^2 / I^2 was printed under
-  // that sentence: yi .10 .55 .90 -.20, sei .10 .20 .30 .25 gave tau^2 0.149, metafor DL 0.114.)
+  // REML, as the analysis apps use. The record says so (results.tau2Method) and Paper Studio's Methods
+  // text names that estimator; it used to say DerSimonian-Laird under this REML value
+  // (yi .10 .55 .90 -.20, sei .10 .20 .30 .25: tau^2 0.149 = metafor REML; DL would be 0.114).
   function heterogeneity(studies) {
     if (!global.AlmMaCore || !studies || studies.length < 2) return {};
     try {
@@ -81,7 +81,7 @@
         if (studies[i].est == null || !(studies[i].se > 0)) return {};
         yi.push(studies[i].est); vi.push(studies[i].se * studies[i].se);
       }
-      var p = global.AlmMaCore.pool(yi, vi, { method: "DL" });
+      var p = global.AlmMaCore.pool(yi, vi, { method: "REML" });
       return { i2: p.I2 != null ? p.I2 : (p.i2 != null ? p.i2 : null), tau2: p.tau2 != null ? p.tau2 : null };
     } catch (e) { return {}; }
   }
@@ -164,6 +164,9 @@
       ciHigh: pooled.ciHi != null ? pooled.ciHi : (pooled.ciHigh != null ? pooled.ciHigh : null),
       tau2: pooled.tau2 != null ? pooled.tau2 : (het.tau2 != null ? het.tau2 : null),
       i2: pooled.i2 != null ? pooled.i2 : (het.i2 != null ? het.i2 : null),
+      // Which estimator gave tau2: known only when the bridge computed it (REML); a tau2 sent on the
+      // pooled record names its method only if the record does.
+      tau2Method: pooled.tau2 != null ? (pooled.tau2Method || pooled.tauMethod || null) : (het.tau2 != null ? "REML" : null),
       measure: pooled.measure || "", scale: pooled.scale || "",
       k: pooled.k != null ? pooled.k : (included.length || studies.length)
     } : null;

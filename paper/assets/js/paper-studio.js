@@ -111,6 +111,7 @@
 
         // τ²: render whenever finite, including a genuine 0 (homogeneity ≠ missing).
         if (typeof r.tau2 === "number" && isFinite(r.tau2)) a.tau2 = r.tau2.toFixed(3);
+        a.tau2Method = r.tau2Method || "";   // the estimator the Methods text names (none when unknown)
 
         if (r.piLCI && r.piUCI && r.piLCI !== "--" && r.piUCI !== "--") a.predictionInterval = round2(r.piLCI) + " to " + round2(r.piUCI);
         else if (r.k != null && Number(r.k) < 3) a.predictionInterval = ""; // not estimable; render notes why
@@ -416,6 +417,14 @@
     PS.render(); PS.embedFigures();
   };
 
+  // The Methods sentence on tau^2 names the estimator that produced the number shown, and none when
+  // it is not known (it used to say DerSimonian-Laird whatever the analysis used).
+  var TAU2_METHOD_NAMES = { REML: "restricted maximum likelihood (REML)", DL: "DerSimonian–Laird", PM: "Paule–Mandel", ML: "maximum likelihood", SJ: "Sidik–Jonkman", HE: "Hedges", HS: "Hunter–Schmidt", EB: "empirical Bayes" };
+  function tau2MethodName(a) {
+    var m = String((a && a.tau2Method) || "").toUpperCase();
+    return TAU2_METHOD_NAMES[m] || "";
+  }
+
   function ctx() {
     var a = PS.state.analysis, p = PS.state.pico;
     return {
@@ -439,7 +448,8 @@
     if (len !== "concise") search += W ? " Two review authors independently screened records and extracted data, resolving disagreements by discussion." : " Records were screened against predefined eligibility criteria, with study selection and data extraction performed in duplicate.";
     if (len === "detailed") search += " Reporting followed the PRISMA 2020 guidance, and the review methods were specified before data collection.";
     var synth = "Treatment effects were summarized using the " + c.measure + ", and a " + c.model + " meta-analysis was performed; heterogeneity was quantified with I² and τ². Risk of bias was assessed using " + c.rob + ", and certainty of evidence using GRADE.";
-    if (len !== "concise") synth += " Between-study variance (τ²) was estimated using a random-effects (DerSimonian–Laird) model, and a prediction interval was calculated when at least three studies contributed.";
+    var tm = tau2MethodName(PS.state.analysis);
+    if (len !== "concise") synth += " Between-study variance (τ²) was estimated " + (tm ? "with the " + tm + " method" : "within the random-effects model") + ", and a prediction interval was calculated when at least three studies contributed.";
     if (len === "detailed") synth += " Prespecified sensitivity analyses (such as leave-one-out and fixed-effect re-analysis) and small-study-effect checks (a funnel plot, with Egger's test where at least 10 studies contributed) may be reported. Analyses were performed in the RapidMeta browser engine (validated against R's metafor). <em class=\"confirm-note no-clean-pdf\">(These statistical details follow common defaults — please confirm they match the settings you actually used, and delete any analysis you did not run.)</em>";
     if (j === "jama") { // structured subheadings
       paras.push({ label: "Data Sources", text: search });
@@ -598,7 +608,7 @@
       if (!getNested(PS.state, "studentText.methodsAutoPara2")) {
         var p2 = "Treatment effects were summarised using the " + measure +
                  ", and a " + model + " meta-analysis was performed. " +
-                 "Between-study variance (τ²) was estimated with the DerSimonian–Laird method. " +
+                 "Between-study variance (τ²) was estimated " + (tau2MethodName(a) ? "with the " + tau2MethodName(a) + " method" : "within the random-effects model") + ". " +
                  "Heterogeneity was quantified with I² (the proportion of total variation attributable to true between-study differences) and τ².";
         if (len !== "concise") {
           p2 += " A 95% prediction interval was reported when at least three studies contributed, reflecting the range within which the true effect would be expected in a future study." +
