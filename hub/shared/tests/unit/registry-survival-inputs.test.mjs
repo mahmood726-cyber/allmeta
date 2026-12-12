@@ -169,3 +169,48 @@ test("a table-driven fit that is further from a posted count than main's curve-o
   assert.doesNotMatch(q.text("verdict-box"), /could not be matched/i);
   events(s).forEach((e, i) => assert.ok(Math.abs(e - TRUE_EVENTS[i]) <= 0.06 * TRUE_EVENTS[i]));
 });
+
+// Claude API review of #911 @a2cfea84: the same two cohorts with competing events posted. The competing-risks
+// engine call reconstructs from the same curve and nar_points, so an unmeetable number_at_risk table reached it too,
+// but both safeguards above ran only without competing events: the table-driven fit was exported with no note
+// (10 at risk at month 9 where 40 are posted; 0 where 30 are posted). Main did not read number_at_risk here either.
+test("competing risks: an unmeetable number_at_risk table falls back to the curve-only reconstruction, with a note", () => {
+  const arm = (id, role, ts, S, n) => ({ arm_id: id, label: id, role, N: 100, follow_up_max: 12, competing_events: 5,
+    km_points: ts.map((t, i) => ({ t, S: S[i] })), number_at_risk: ts.map((t, i) => ({ t, n: n[i] })) });
+  const S1 = [1, .8, .457142857142857, .457142857142857];
+  const cens = () => ({ nct_id: "R-CENS-CR", time_unit: "months", arms: [
+    arm("e", "experimental", [0, 3, 6, 9], S1, [100, 100, 70, 40]), arm("c", "comparator", [0, 3, 7, 9], S1, [100, 100, 70, 40])] });
+  const cens2 = () => ({ nct_id: "R-CENS2-CR", time_unit: "months", arms: [
+    arm("e", "experimental", [0, 3, 6, 9], [1, .8, .4, .4], [100, 100, 60, 30]),
+    arm("c", "comparator", [0, 3, 7, 9], [1, .8, .2, .2], [100, 100, 40, 10])] });
+  const rows = (r) => JSON.stringify(Array.from(r.arms, (x) => [x.ipd, x.ipd_cr, x.cif]));
+  for (const [trial, at9] of [[cens, [40, 40]], [cens2, [30, 10]]]) {
+    const curveOnly = trial(); curveOnly.arms.forEach((a) => { delete a.number_at_risk; });
+    const p = page(), r = p.run(trial()), r0 = page().run(curveOnly);
+    assert.equal(r.competing_risks, true);
+    Array.from(r.arms).forEach((a, i) => {
+      const n = (x) => x.ipd.filter((y) => y.time >= 9).length;
+      assert.ok(Math.abs(n(a) - at9[i]) <= Math.abs(n(r0.arms[i]) - at9[i]),
+        `${trial().nct_id} arm ${a.arm_id}: ${n(a)} at risk at 9, posted ${at9[i]}, curve-only ${n(r0.arms[i])}`);
+      assert.equal(a.ipd_cr.filter((y) => y.cause === 2).length, 5, "competing events kept");
+    });
+    assert.equal(rows(r), rows(r0), trial().nct_id);
+    assert.match(p.text("verdict-box"), /number at risk could not be matched/i);
+    assert.match(p.nodes.cif.innerHTML, /<svg/);
+  }
+});
+
+// A table the reconstruction can meet is still used with competing events.
+test("competing risks: a number_at_risk table that a method can meet is used, without the note", () => {
+  const t = TRIAL(); t.arms.forEach((a) => { a.competing_events = 10; });
+  const p = page(), r = p.run(t), ev = events(r);
+  assert.equal(r.competing_risks, true);
+  ev.forEach((e, i) => assert.ok(Math.abs(e - TRUE_EVENTS[i]) <= 0.06 * TRUE_EVENTS[i], `arm ${i}: ${e} events, R data ${TRUE_EVENTS[i]}`));
+  assert.deepEqual(ev, events(page().run(TRIAL())));
+  assert.doesNotMatch(p.text("verdict-box"), /could not be matched/i);
+  // events on the table times (TIES): the method that honours the table is used here too
+  const s = STEP([6, 7]); s.arms.forEach((a) => { a.competing_events = 5; });
+  const q = page().run(s);
+  assert.equal(q.audit.checks.C6_nar.pass, true);
+  Array.from(q.arms).forEach((a) => assert.equal(a.ipd.filter((x) => x.time >= 9).length, 50, a.arm_id + " at risk at 9"));
+});
