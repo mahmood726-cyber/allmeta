@@ -97,3 +97,28 @@ test("a study in two subgroups of one outcome goes onto the bus as two studies",
   expect(ids).toContain("STD-CDP");   // a study in one subgroup keeps its id
   expect(ids.filter((i) => /AMIS/.test(i))).toEqual(["STD-AMIS (Men)", "STD-AMIS (Women)"]);
 });
+
+// Two doses against ONE placebo group, entered as two subgroups: the placebo arm (same study, same counts) is used
+// twice. Pushed as two independent studies, a downstream pool counts those placebo patients twice and overstates
+// precision. Decision: the rows are still pushed, but flagged by study name; the shared arm is not modelled.
+const byDose = `<DICH_OUTCOME EFFECT_MEASURE="OR" SUBGROUPS="YES" ID="CMP-001.07" NO="7"><NAME>Death by dose</NAME><GROUP_LABEL_1>Aspirin</GROUP_LABEL_1><GROUP_LABEL_2>Placebo</GROUP_LABEL_2>${sub("Low dose", [["AMIS", 120, 1130, 219, 2257], ["CDP", 44, 758, 64, 771]])}${sub("High dose", [["AMIS", 126, 1137, 219, 2257]])}</DICH_OUTCOME>`;
+
+test("two subgroup rows of one study that share a control arm are flagged by name, not passed off as independent", async ({ page }) => {
+  await load(page, Buffer.from(rm5(byDose + bySex)));
+  await page.selectOption("#comparison-pick", await page.locator("#comparison-pick option", { hasText: "by dose" }).getAttribute("value"));
+  await expect(page.locator("#preview-host")).toContainText("share one Placebo arm");
+  await expect(page.locator("#preview-host")).toContainText("AMIS");
+  await page.click("#btn-push");
+  await expect(page.locator("#push-status")).toContainText("Saved");
+  await expect(page.locator("#push-status")).toContainText("not independent");
+  await expect(page.locator("#push-status")).toContainText("AMIS");
+  await expect(page.locator("#push-status")).not.toContainText("CDP");
+  expect((await bus(page)).studies.length).toBe(3);
+
+  // Men and women: different placebo groups, so no flag.
+  await page.selectOption("#comparison-pick", await page.locator("#comparison-pick option", { hasText: "by sex" }).getAttribute("value"));
+  await expect(page.locator("#preview-host")).not.toContainText("share one");
+  await page.click("#btn-push");
+  await expect(page.locator("#push-status")).toContainText("Saved");
+  await expect(page.locator("#push-status")).not.toContainText("not independent");
+});

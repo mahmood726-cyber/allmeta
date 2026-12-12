@@ -156,8 +156,21 @@
         '<div><strong>Total study rows:</strong> ' + totalStudies + '</div>';
     }
 
+    // Rows of one study in two subgroups that reuse one arm (two doses vs one placebo group) are not independent.
+    // They are pushed as separate studies, so say so by name: a pool of them counts the shared arm twice.
+    function sharedArmsNote(list) {
+      if (!list || !list.length) return "";
+      return '<div class="err" style="margin:0.4rem 0">Warning: not independent. ' + list.map(function (x) {
+        return escapeHtml(x.study) + ': its subgroup rows share one ' + escapeHtml(x.arm) + ' arm';
+      }).join("; ") + '. They go onto the bus as separate studies, and pooling them counts that arm twice, so the ' +
+        'pooled result looks more precise than it is. No adjustment is made: split the shared group between the rows ' +
+        '(Cochrane Handbook 23.3.4) or keep one row per study before pooling.</div>';
+    }
+
     function renderPreview(comparison) {
       if (!comparison) { previewEl.innerHTML = ""; return; }
+      var shared = [];
+      comparison.outcomes.forEach(function (o) { shared = shared.concat(o.sharedArms || []); });
       var rows = [];
       for (var i = 0; i < comparison.outcomes.length; i++) {
         var o = comparison.outcomes[i];
@@ -175,7 +188,7 @@
           );
         }
       }
-      previewEl.innerHTML =
+      previewEl.innerHTML = sharedArmsNote(shared) +
         '<table><thead><tr><th>Study</th><th>Outcome</th><th>Scale</th><th>Arms</th></tr></thead>' +
         '<tbody>' + (rows.join("") || '<tr><td colspan="4" style="color:var(--muted)">No data rows in this comparison.</td></tr>') + '</tbody></table>';
     }
@@ -243,7 +256,7 @@
           : '';
         pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> ' +
           env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
-          'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.';
+          'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.' + sharedArmsNote(env._sharedArms);
       } else {
         pushStatus.innerHTML = '<strong class="err">Could not save to bus.</strong> The comparison may have unsupported outcome types.';
       }

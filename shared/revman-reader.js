@@ -106,12 +106,27 @@
     }
     return null;
   }
-  // A study can sit in more than one subgroup of one outcome (men and women, two doses). Each row is its own
-  // two-arm comparison; under one id the bus (which keys studies by id) would read them as one study. Rows of a
-  // study that appears more than once are named "id (subgroup)".
+  // A study can sit in more than one subgroup of one outcome (men and women, two doses). Under one id the bus (which
+  // keys studies by id) would read the rows as one study, so rows of a study that appears more than once are named
+  // "id (subgroup)". Those rows are independent only if their arms are different people (men vs women). Two doses
+  // against ONE control group reuse that arm: the rows are correlated, and pooling them as independent counts the
+  // control patients twice. Such rows (same study, an arm with identical data) are listed in outcome.sharedArms so
+  // the importer can flag them by name. They are not modelled (no covariance, no split of the shared arm).
+  function _armKey(a) { return [a.events, a.mean, a.sd, a.n].join("|"); }
   function _uniqueStudyIds(outcome) {
     var count = Object.create(null);
     outcome.studies.forEach(function (s) { count[s.id] = (count[s.id] || 0) + 1; });
+    var shared = [];
+    Object.keys(count).forEach(function (id) {
+      if (count[id] < 2) return;
+      var rows = outcome.studies.filter(function (s) { return s.id === id && s.arms && s.arms.length === 2; });
+      for (var k = 1; k >= 0; k--) {          // the control arm (arm 2) first
+        var seen = Object.create(null), hit = false;
+        rows.forEach(function (s) { var key = _armKey(s.arms[k]); if (seen[key]) hit = true; seen[key] = 1; });
+        if (hit) { shared.push({ study: rows[0].name, arm: rows[0].arms[k].treatment }); break; }
+      }
+    });
+    outcome.sharedArms = shared;
     var used = Object.create(null);
     outcome.studies.forEach(function (s, i) {
       if (count[s.id] > 1) {
@@ -425,6 +440,8 @@
     var env = global.MaComparisons.buildEnvelope(studies, firstOutcome.effectMeasure);
     var dropped = studies.length - (env.studies ? env.studies.length : 0);
     if (dropped > 0) env._dropped = dropped;
+    // Not stored on the bus (write() rebuilds the envelope); for the importer's warning only.
+    if (firstOutcome.sharedArms && firstOutcome.sharedArms.length) env._sharedArms = firstOutcome.sharedArms;
     return env;
   }
 
