@@ -128,3 +128,66 @@ test('a full pairwise set whose first-listed arm lacks an outcome uses another s
   }
   assert.match((f.notes || []).join(' '), /rows against A/);
 });
+
+// Fifth round: an outcome missing on some rows is judged per outcome, as netmeta judges each outcome's
+// network on its own. A 3-arm study reporting outcome 1 only for A-B and outcome 2 only for B-C was refused
+// ("2 rows for 3 arms"), and A-B, A-C (outcome 1) with B-C (outcome 2) was refused as a full set with no
+// shared arm. netmeta 3.7.0 (R 4.6.0, workS/r951.R, method.tau DL) on the first, per outcome, tau^2 = 0:
+//   outcome 1: B 0.49905660 (SE 0.11655430), C 0.87452830 (0.15295825)
+//   outcome 2: B 0.22315789 (SE 0.13764944), C 0.53877193 (0.14749368)
+// (The second is outcome 1 as a 2-row shared-arm set, which netmeta does not take, so it is checked against
+// the same rows given with both outcomes split into two studies' worth of rows: tau^2 = 0 there too.)
+{
+  const na = { yi: NaN, sei: NaN };
+  const o = (y, s = 0.2) => ({ yi: y, sei: s });
+  const r2 = (a, b, o1, o2) => ({ trtA: a, trtB: b, outcomes: [o1, o2] });
+  const rest = [{ id: 'S2', contrasts: [r2('A', 'B', o(0.45), o(0.2))] }, { id: 'S3', contrasts: [r2('A', 'C', o(0.9), o(0.55))] },
+    { id: 'S4', contrasts: [r2('B', 'C', o(0.35), o(0.32))] }, { id: 'S5', contrasts: [r2('A', 'B', o(0.55, 0.3), o(0.25, 0.3))] }];
+
+  test('an outcome reported on different rows of a 3-arm study is fitted per outcome (netmeta accepts it)', () => {
+    const f = M.fit([{ id: 'S1', contrasts: [r2('A', 'B', o(0.5), na), r2('B', 'C', na, o(0.3))] }, ...rest], ['A', 'B', 'C'], { K: 2 });
+    assert.equal(f.ok, true, f.error);
+    const R = [{ B: [0.49905660, 0.11655430], C: [0.87452830, 0.15295825] }, { B: [0.22315789, 0.13764944], C: [0.53877193, 0.14749368] }];
+    for (let k = 0; k < 2; k++) for (const t of ['B', 'C']) {
+      assert.ok(Math.abs(f.effects[k][t].estimate - R[k][t][0]) < 1e-7, k + t + ' ' + f.effects[k][t].estimate);
+      assert.ok(Math.abs(f.effects[k][t].se - R[k][t][1]) < 1e-7, k + t + ' se ' + f.effects[k][t].se);
+    }
+  });
+
+  test('a shared-arm set for one outcome and another row for the other outcome is accepted', () => {
+    const f = M.fit([{ id: 'S1', contrasts: [r2('A', 'B', o(0.5), na), r2('A', 'C', o(0.85), na), r2('B', 'C', na, o(0.3))] }, ...rest], ['A', 'B', 'C'], { K: 2 });
+    assert.equal(f.ok, true, f.error);
+    // tau^2 = 0 on both outcomes, so the fit is the weighted least-squares one: the same as S1's rows given as two studies.
+    const g = M.fit([{ id: 'S1a', contrasts: [r2('A', 'B', o(0.5), na), r2('A', 'C', o(0.85), na)] }, { id: 'S1b', contrasts: [r2('B', 'C', na, o(0.3))] }, ...rest], ['A', 'B', 'C'], { K: 2 });
+    assert.equal(g.ok, true, g.error);
+    for (let k = 0; k < 2; k++) for (const t of ['B', 'C']) {
+      assert.ok(Math.abs(f.effects[k][t].estimate - g.effects[k][t].estimate) < 1e-12);
+      assert.ok(Math.abs(f.effects[k][t].se - g.effects[k][t].se) < 1e-12);
+    }
+  });
+
+  test('rows for one outcome that are neither a shared-arm set nor all pairs are still refused, naming the outcome', () => {
+    const f = M.fit([{ id: 'S1', contrasts: [r2('A', 'B', o(0.5), o(0.2)), r2('A', 'C', o(0.85), na), r2('B', 'C', na, o(0.3))] }, ...rest], ['A', 'B', 'C'], { K: 2 });
+    assert.equal(f.ok, false);
+    assert.match(f.error, /S1/);
+    assert.match(f.error, /outcome 2/);
+  });
+
+  test('rows of one study that do not share an arm get the general multi-arm covariance (A-B with B-C is -1/2)', () => {
+    // With tau > 0 and a cross-outcome correlation, A-B (outcome 1) and B-C (outcome 2) in one study covary
+    // as -rho tau1 tau2 / 2; the same rows written as B-A and B-C (sharing B) give +1/2 on the flipped row,
+    // i.e. the same model. The two inputs must give the same fit.
+    const het = [{ id: 'S2', contrasts: [r2('A', 'B', o(0.1), o(0.9))] }, { id: 'S3', contrasts: [r2('A', 'C', o(0.9), o(0.1))] },
+      { id: 'S4', contrasts: [r2('B', 'C', o(1.1), o(-0.5))] }, { id: 'S5', contrasts: [r2('A', 'B', o(1.2), o(0.2))] },
+      { id: 'S6', contrasts: [r2('A', 'C', o(0.2), o(1.3))] }, { id: 'S7', contrasts: [r2('B', 'C', o(-0.2), o(0.9))] }];
+    const f = M.fit([{ id: 'S1', contrasts: [r2('A', 'B', o(0.5), na), r2('B', 'C', na, o(0.6))] }, ...het], ['A', 'B', 'C'], { K: 2 });
+    const g = M.fit([{ id: 'S1', contrasts: [r2('B', 'A', o(-0.5), na), r2('B', 'C', na, o(0.6))] }, ...het], ['A', 'B', 'C'], { K: 2 });
+    assert.equal(g.ok, true, g.error);
+    assert.ok(g.taus[0] > 0 && g.taus[1] > 0);
+    assert.equal(f.ok, true, f.error);
+    for (let k = 0; k < 2; k++) for (const t of ['B', 'C']) {
+      assert.ok(Math.abs(f.effects[k][t].estimate - g.effects[k][t].estimate) < 1e-10, k + t);
+      assert.ok(Math.abs(f.effects[k][t].se - g.effects[k][t].se) < 1e-10, k + t + ' se');
+    }
+  });
+}
