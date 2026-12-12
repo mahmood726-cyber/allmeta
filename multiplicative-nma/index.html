@@ -237,7 +237,7 @@
 
       var res = window.AlmMultiplicativeNMA.fit(p.rows, treatments);
       if (!res.ok) {
-        out.innerHTML = "<tr><td colspan='4'>Could not fit: " + res.error + "</td></tr>";
+        out.innerHTML = "<tr><td colspan='4'>Could not fit: " + esc(res.error) + "</td></tr>";
         stats.textContent = ""; verdict.textContent = ""; forest.innerHTML = ""; return;
       }
       var ratio = document.getElementById("scale").value === "exp";
