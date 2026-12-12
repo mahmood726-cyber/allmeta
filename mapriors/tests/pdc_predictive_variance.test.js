@@ -5,7 +5,7 @@
 // (RBesT: preddist(map, n = N, sigma = s); for a normal MAP this is exact). Tail probability, Box measure,
 // Bayesian p-value and standardized residual must use that predictive variance; the page's own "Posterior MAP
 // Weight" row already did. Before this test the first four used map_var alone and ignored N: on the built-in UC
-// example an observed mean of 5.6 from 50 patients was a red "Prior-Data Conflict" (tail probability < 0.01%),
+// example an observed mean of 5.6 from 50 patients was a yellow "Possible Conflict" (tail probability 4.23%),
 // whereas its prior-predictive p is 0.218 (R, below).
 // R oracle (real Rscript): continuous -- metafor rma(REML) on the same studies gives map_mu and map_var, s^2 is the
 // mean of the study SD^2 (the page's convention), then pnorm/dnorm. Binary (Codex/agy review of #841): the observed
