@@ -148,5 +148,12 @@ test('I15 the import notice does not outlive the table it describes (cleared by 
   assert.strictEqual(r.notice.style.display, 'none', 'hidden after the table is cleared');
   assert.strictEqual(r.notice.textContent, '', 'text removed');
 });
+test('I16 a header both roles can read ("Mean events") does not turn a continuous import into binary', () => {
+  // Codex review of 5594be06: "Mean events" was given to events first, so mean was missing, the type switched to
+  // binary and parseInt cut 2.6 to 2. main keeps the selected Continuous type and loads the means; so must this page.
+  const r = importCSV('trial,Mean events,SD,N\nA,2.6,1.5,100\nB,3.4,2,80\n', 'continuous');
+  assert.strictEqual(r.type, 'continuous');
+  assert.deepStrictEqual(r.rows, [{ trial: 'A', mean: 2.6, sd: 1.5, n: 100 }, { trial: 'B', mean: 3.4, sd: 2, n: 80 }]);
+});
 console.log(passed + '/' + total + ' passed');
 process.exitCode = passed === total ? 0 : 1;
