@@ -318,3 +318,19 @@ test('Codex #779 r12: semicolons inside a label with literal quotes do not make 
   // a semicolon file with decimal commas is still read as one, and still refused for its decimal commas
   assert.throws(() => E.parseStudies('A;0,1;0,04\nB;0,2;0,04\nC;0,3;0,04\nD;0,6;0,04'), /yi '0,1' is not a number\. Decimal commas/);
 });
+test('Codex #779 r13: a label with quotes inside the text is kept as written and warned about, naming its line', () => {
+  // R's read.csv removes the quotes and merges lines 1 and 2 into one cluster (4 clusters, df 3, p 0.063);
+  // read as written they are two clusters (5, df 4, p 0.046). Keep the reading, but never without a warning.
+  const r = E.parseStudies('Smith; Jones; "pilot",.1,.04\nSmith; Jones; pilot,.7,.04\nB,.3,.04\nC,.9,.04\nD,.2,.04');
+  assert.equal(distinct(r.rows), 5);
+  const notes = r.clusterLabelNotes.join('\n');
+  assert.match(notes, /Line 1: cluster label 'Smith; Jones; "pilot"' has double quotes inside the label/);
+  assert.match(notes, /R's read\.csv removes them and reads 'Smith; Jones; pilot', the label on line 2: R puts lines 1 and 2 in one cluster/);
+  // a literal quote with no matching label is still named
+  const one = E.parseStudies('Study 12" follow-up,.2,.04\nOther,-.1,.09');
+  assert.match(one.clusterLabelNotes.join('\n'), /Line 1: cluster label 'Study 12" follow-up' has double quotes inside the label/);
+  // a field-start quoted label with an escaped quote reads the same in R: no note
+  const esc = E.parseStudies('"Study ""12""",.2,.04\nOther,-.1,.09');
+  assert.equal(esc.rows[0].cluster, 'Study "12"');
+  assert.deepEqual(esc.clusterLabelNotes, []);
+});
