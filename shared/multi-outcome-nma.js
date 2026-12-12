@@ -228,16 +228,40 @@
     // netmeta (chkmultiarm) checks the residuals of the rows' least-squares fit, TE - B ginv(B) TE, against
     // tol.multiarm. For a complete set of pairwise rows the fitted arm effect is the sum of its signed row
     // effects over the number of arms. Used for each outcome where all rows are given.
-    var EPS = 1e-12, checkedK = [];
+    var EPS = 1e-12;
+    // Least-squares fit of arm effects to the rows given for one outcome (netmeta: TE - B ginv(B) TE).
+    // Normal equations with the rows' Laplacian; a zero pivot (an arm fixed by the others or absent) is set to 0.
+    function residuals(rowsK, kk) {
+      var ix = Object.create(null), n = 0;
+      rowsK.forEach(function (r) { [r.trtA, r.trtB].forEach(function (t) { if (!(t in ix)) ix[t] = n++; }); });
+      var L = [], bv = [], i2, j2;
+      for (i2 = 0; i2 < n; i2++) { L.push(new Array(n).fill(0)); bv.push(0); }
+      rowsK.forEach(function (r) {
+        var a = ix[r.trtA], b = ix[r.trtB], y = r.outcomes[kk].yi;
+        L[a][a] += 1; L[b][b] += 1; L[a][b] -= 1; L[b][a] -= 1; bv[b] += y; bv[a] -= y;
+      });
+      var piv = [];
+      for (var col = 0, row = 0; col < n && row < n; col++) {
+        var best = row;
+        for (i2 = row + 1; i2 < n; i2++) if (Math.abs(L[i2][col]) > Math.abs(L[best][col])) best = i2;
+        if (Math.abs(L[best][col]) < 1e-10) continue;
+        var tmp = L[row]; L[row] = L[best]; L[best] = tmp; var tb = bv[row]; bv[row] = bv[best]; bv[best] = tb;
+        for (i2 = 0; i2 < n; i2++) if (i2 !== row) {
+          var fct = L[i2][col] / L[row][col];
+          if (fct) { for (j2 = col; j2 < n; j2++) L[i2][j2] -= fct * L[row][j2]; bv[i2] -= fct * bv[row]; }
+        }
+        piv.push([row, col]); row++;
+      }
+      var th = new Array(n).fill(0);
+      piv.forEach(function (pc) { th[pc[1]] = bv[pc[0]] / L[pc[0]][pc[1]]; });
+      return rowsK.map(function (r) { return r.outcomes[kk].yi - (th[ix[r.trtB]] - th[ix[r.trtA]]); });
+    }
     for (var kk = 0; kk < K; kk++) {
-      var all = cs.every(function (r) { return r.outcomes[kk] && isFinite(r.outcomes[kk].yi); });
-      if (!all) continue;
-      checkedK[kk] = true;
-      var th = Object.create(null);
-      arms.forEach(function (t) { th[t] = 0; });
-      cs.forEach(function (r) { th[r.trtB] += r.outcomes[kk].yi / c; th[r.trtA] -= r.outcomes[kk].yi / c; });
-      for (var q = 0; q < cs.length; q++) {
-        var rq = cs[q], res = rq.outcomes[kk].yi - (th[rq.trtB] - th[rq.trtA]);
+      var rowsK = cs.filter(function (r) { return r.outcomes[kk] && isFinite(r.outcomes[kk].yi); });
+      if (rowsK.length < 2) continue;
+      var resK = residuals(rowsK, kk);
+      for (var q = 0; q < rowsK.length; q++) {
+        var rq = rowsK[q], res = resK[q];
         if (Math.abs(res) > TOL_MULTIARM + EPS) {
           return { error: "Study " + s.id + ", outcome " + (kk + 1) + ": the pairwise effects do not add up (inconsistent treatment estimates): " +
             rq.trtA + " vs " + rq.trtB + " is " + rq.outcomes[kk].yi + ", " + (+res.toFixed(6)) + " away from the fit of the study's rows (netmeta tolerance " + TOL_MULTIARM + "). Check the data." };
@@ -256,14 +280,10 @@
       }
       for (var k = 0; k < K; k++) {
         var o = r.outcomes[k];
-        if (!o || !isFinite(o.yi) || checkedK[k]) continue;
+        if (!o || !isFinite(o.yi)) continue;
         var implied = vsHub(r.trtB, k) - vsHub(r.trtA, k);
         if (!isFinite(implied)) {
           return { error: "Study " + s.id + ", outcome " + (k + 1) + ": " + r.trtA + " vs " + r.trtB + " is given but a row against " + hubArm + " is missing, so it cannot be checked or used. Give the rows against the first-listed arm." };
-        }
-        if (Math.abs(o.yi - implied) > TOL_MULTIARM + EPS) {
-          return { error: "Study " + s.id + ", outcome " + (k + 1) + ": the pairwise effects do not add up (inconsistent treatment estimates): " +
-            r.trtA + " vs " + r.trtB + " is " + o.yi + " but the rows against " + hubArm + " give " + (+implied.toFixed(6)) + ". Check the data." };
         }
       }
       dropped.push(r.trtA + " vs " + r.trtB);
