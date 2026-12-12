@@ -296,3 +296,28 @@ test('review CSV: quoted labels with commas or line breaks are analysed and kept
   assert.ok(Math.abs(reml.mu - 0.0675309518204) < 1e-6, String(reml.mu));
   assert.ok(Math.abs(reml.se - 0.245976249649) < 1e-5, String(reml.se));
 });
+
+// Codex second review of #282/#284: a blank separator line in an imported CSV is skipped,
+// as on main and as in the textarea, instead of becoming ", , , " and refusing the file.
+// R 4.6.0, metafor 5.2.1: rma.mv(y, se^2, random = ~1 | study/es, method = "REML")
+// gives mu = 0.0675309518204, SE = 0.245976249649 (same three effects as above).
+test('review CSV: a blank line in an imported CSV is skipped, not refused', () => {
+  for (const csv of ['study,effect,SE,label\nA,0.35,0.12,primary\n\nA,0.28,0.11,followup\nB,-0.18,0.09,primary',
+    'study,effect,SE,label\nA,0.35,0.12,first\nA,0.28,0.11,follow-up\n\nB,-0.18,0.09,primary']) {
+    const h = app();
+    h.importCsv(csv);
+    assert.equal(h.elements.get('input-error').hidden, true, h.elements.get('input-error').textContent);
+    assert.equal(h.context._almLastMlma()?.k, 3);
+    const reml = h.context.__almReml();
+    assert.ok(Math.abs(reml.mu - 0.0675309518204) < 1e-6, String(reml.mu));
+    assert.ok(Math.abs(reml.se - 0.245976249649) < 1e-5, String(reml.se));
+  }
+});
+
+test('review CSV control: a partly filled row is still refused', () => {
+  const h = app();
+  h.importCsv('study,effect,SE,label\nA,0.35,0.12,primary\n,,,orphan label\nA,0.28,0.11,followup\nB,-0.18,0.09,primary');
+  assert.equal(h.elements.get('input-error').hidden, false);
+  assert.match(h.elements.get('input-error').textContent, /Line 2:.*study/);
+  assert.equal(h.context._almLastMlma(), null);
+});
