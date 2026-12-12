@@ -50,13 +50,22 @@
     }
     var scale = pl && pl.scale ? pl.scale : (studyMeasure ? (RATIO_MEASURES[studyMeasure] ? "ratio" : "linear") : "linear");
     var measure = pl && pl.measure ? pl.measure : studyMeasure;
+    var logScale = false;
+    if (pl && !pl.measure && scale !== "ratio" && studyMeasure && RATIO_MEASURES[studyMeasure]) {
+      // A pooled result exported on the linear scale with no measure over ratio-tagged studies holds
+      // log values (grade-push "linear (MD / SMD / log)"); read it verbatim but call it log OR/RR/HR.
+      measure = "log " + studyMeasure;
+      logScale = true;
+      notes.push("The pooled result was sent on the log scale without naming a measure; the studies are tagged " + studyMeasure +
+        ", so the values below are log " + studyMeasure + " (exponentiate for the " + studyMeasure + ").");
+    }
     if (pl && pl.measure && studyMeasure && pl.measure !== studyMeasure) {
       notes.push("The pooled result is labelled " + pl.measure + " but the studies are tagged " + studyMeasure + "; check that they come from the same analysis.");
     }
     var measureStated = !!measure;
     if (!measure) {
       measure = (scale === "ratio" ? "ratio" : "effect") + " (measure not stated)";
-      notes.push("The effect measure is not stated on the data (no measure on the pooled result or the studies)" +
+      notes.push("The effect measure is not stated on the data (" + (tagList.length > 1 ? "the studies carry different measures and the pooled result names none" : "no measure on the pooled result or the studies") + ")" +
         (scale === "ratio" ? "; values are ratios." : "; values are shown on the scale they were analysed on (for OR, RR or HR that is the log scale).") +
         " Name the measure in the app that produced the data.");
     }
@@ -71,7 +80,7 @@
     } else {
       p = pooled(studies, scale);   // no producer estimate -> compute + label it
     }
-    return { demo: false, scale: scale, measure: measure, notes: notes, measureStated: measureStated,
+    return { demo: false, scale: scale, measure: measure, notes: notes, measureStated: measureStated, logScale: logScale,
       title: pl && pl.label ? pl.label : "Evidence synthesis", deck: "", studies: studies, pooled: p };
   }
 
@@ -267,7 +276,7 @@
     html += '<div class="abstract"><h2>Abstract</h2>'
       + '<p><span class="lead">Background.</span> ' + esc(d.title) + " is assessed by pooling the available randomised evidence.</p>"
       + '<p><span class="lead">Methods.</span> ' + k + " studies were combined; the summary effect is reported on the "
-      + (d.measureStated === false ? (ratio ? "ratio" : "analysis") : (ratio ? "ratio" : "difference")) + " scale (" + esc(d.measure) + "), with a 95% confidence interval.</p>"
+      + (d.logScale ? "log" : d.measureStated === false ? (ratio ? "ratio" : "analysis") : (ratio ? "ratio" : "difference")) + " scale (" + esc(d.measure) + "), with a 95% confidence interval.</p>"
       + '<p><span class="lead">Results.</span> ' + absResult + "</p>"
       + '<p><span class="lead">Conclusions.</span> The pooled estimate indicates a ' + dir + " value than the comparator"
       + (sig ? ", with an interval that excludes no effect" : ", though the interval is compatible with no effect") + ".</p></div>";
