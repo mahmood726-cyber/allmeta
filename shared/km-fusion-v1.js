@@ -28,7 +28,9 @@
       var c = ln.split(/[,\s]+/).map(parseFloat);
       if (c.length >= 2 && isFinite(c[0]) && isFinite(c[1])) rows.push(c);
     });
-    var percent = rows.some(function (c) { return c[1] > 1.0001; });
+    // Only rows that are readable on the percent scale vote: a row skipped anyway (negative time, or
+    // survival above 100 such as a typo "101") must not turn valid proportions into percents.
+    var percent = rows.some(function (c) { return c[0] >= 0 && c[1] > 1.0001 && c[1] <= 100.01; });
     var out = [];
     rows.forEach(function (c) {
       // S(0) = 1 is the one row a percent list may still write as a proportion.
