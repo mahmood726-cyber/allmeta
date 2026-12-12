@@ -42,3 +42,27 @@ for (const filler of [false, true]) {
     assert.equal(dups(sub(t, '1/2'), sub(t, '1/4'), filler), '- -');
   });
 }
+
+// A fraction is divided only in lowest terms: "4/5 mg" and "8/10 mg" (perindopril/amlodipine) are the same quotient
+// with a denominator of 16 or less, and so are "3/6-month" and "6/12-month". A reduced fraction has one spelling.
+for (const filler of [false, true]) {
+  const path = filler ? ' (blocked path)' : '';
+  test('strengths with the same quotient and a small denominator are different numbers' + path, () => {
+    const t = 'Efficacy and safety of perindopril/amlodipine %s mg in adults with stage 2 hypertension: a randomized controlled trial';
+    assert.equal(dups(sub(t, '4/5'), sub(t, '8/10'), filler), '- -');
+    assert.equal(dups(sub(t, '5/10'), sub(t, '10/20'), filler), '- -');
+    assert.equal(dups(sub(t, '2 4/5'), sub(t, '2 8/10'), filler), '- -');
+    const f = 'Outcomes of dapagliflozin in heart failure with reduced ejection fraction: %s follow-up of a randomized trial';
+    assert.equal(dups(sub(f, '3/6-month'), sub(f, '6/12-month'), filler), '- -');
+    assert.equal(dups(sub(f, '4/8-week'), sub(f, '8/16-week'), filler), '- -');
+  });
+  test('control: the same small strength merges, and a fraction in lowest terms still reads as its value' + path, () => {
+    const t = 'Efficacy and safety of perindopril/amlodipine %s mg in adults with stage 2 hypertension: a randomized controlled trial';
+    assert.equal(dups(sub(t, '4/5'), sub(t, '4/5'), filler), '- a');
+    assert.equal(dups(sub(t, '8/10'), sub(t, '8 / 10'), filler), '- a');
+    assert.equal(dups(sub(t, '1/2'), sub(t, '0.5'), filler), '- a');
+    assert.equal(dups(sub(t, '3/16'), sub(t, '0.1875'), filler), '- a');
+    assert.equal(dups(sub(t, '1 1/2'), sub(t, '1.5'), filler), '- a');
+    assert.equal(dups(sub(t, '1 ½'), sub(t, '1 1/2'), filler), '- a');
+  });
+}
