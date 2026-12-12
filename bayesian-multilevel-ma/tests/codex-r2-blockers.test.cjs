@@ -105,3 +105,16 @@ test("the REML panel and the R script use the same clusters as the Bayesian fit"
   for (const key of ["mu", "se", "sigma2Between", "sigma2Within"]) assert.ok(Math.abs(a.reml[key] - b.reml[key]) < 1e-12, key);
   assert.equal(B.rScript(rows), B.rScript(R4));
 });
+
+// Codex review of 794ef8b4: a flat mu prior became Normal(0, 1e8) in the MCMCglmm export, which on monetary data
+// (yi 1e4..4e4, vi 1e6, IG(2, 1e8) variances) pulled the posterior mean from 25,000 to 14,492.
+test("flat mu prior in the MCMCglmm export stays negligible against the data on any scale", () => {
+  const rows = [["a", 10000], ["a", 20000], ["b", 30000], ["b", 40000]].map(([cluster, y]) => ({ cluster, y, v: 1e6 }));
+  const ig = { type: "invgamma", shape: 2, scale: 1e8 };
+  const s = B.rScript(rows, { muPrior: { type: "flat" }, sbPrior: ig, swPrior: ig });
+  const V = Number(s.match(/B = list\(mu = 0, V = diag\(1\) \* ([^)]+)\)/)[1]);
+  // precision of mu from the data at the variance priors' modes (b / (a + 1)), against the prior's precision
+  const mode = ig.scale / (ig.shape + 1), dataPrec = 2 / (mode + (mode + 1e6) / 2);
+  assert.ok((1 / V) / dataPrec < 1e-6, `prior precision ${1 / V} vs data ${dataPrec}`);
+  assert.match(s, /flat/i);
+});
