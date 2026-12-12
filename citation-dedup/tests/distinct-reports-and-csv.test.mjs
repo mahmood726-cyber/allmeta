@@ -106,3 +106,15 @@ test('number and DOI formatting alone do not keep duplicates apart', () => {
     ['10.1000/abc', '10.1000/abc [doi]'], ['10.1000/abc', '10.1000/abc.'], ['10.1000/abc', 'DOI 10.1000/abc']])
     assert.equal(D(t, t, x, y), 1, x + ' | ' + y);
 });
+
+// Fourth round: a space before a quoted field (", "Smith, J"") still opens the quote, and DOI
+// wrappers combined ("doi: https://doi.org/...", "... [doi].") still read as the same DOI.
+test('spaces before quoted fields and combined DOI wrappers', () => {
+  const csv = 'id,title,authors,year,journal,doi\nR1, "Melatonin, sleep and insomnia", "Smith, J", 2020, BMJ, 10.1000/a\n';
+  assert.deepEqual(plain(ctx.parseInput(csv, 'csv')).map(r => [r.title, r.authors, r.year, r.journal, r.doi]),
+    [['Melatonin, sleep and insomnia', 'Smith, J', '2020', 'BMJ', '10.1000/a']]);
+  const t = 'Effects of melatonin on sleep quality in adults with insomnia';
+  const D = (da, db) => plain(ctx.dedup([R('1', t, 'Smith J', '2020', da), R('2', t, 'Smith J', '2020', db)], 0.85, 1, 'yes')).length;
+  assert.equal(D('10.1000/a', 'doi: https://doi.org/10.1000/a'), 1);
+  assert.equal(D('10.1000/a', '10.1000/a [doi].'), 1);
+});
