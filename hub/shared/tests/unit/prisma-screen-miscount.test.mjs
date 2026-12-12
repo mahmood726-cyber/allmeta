@@ -110,3 +110,13 @@ test('any other "full text not ..." wording keeps main\'s reading (not retrieved
   for (const r of ['full text not in English', 'Full-text not a randomised trial', 'full text not written in English'])
     assert.deepEqual(await one(r), [0, 1, 1], r);
 });
+
+// Codex third review of #931: main matched only "full text not" with a space, so hyphenated eligibility reasons were
+// exclusions on main; the hyphen support turned them into "not retrieved".
+test('"full-text not <eligibility reason>" stays an exclusion, as on main; hyphenated retrieval failures are not retrieved', async () => {
+  const one = async (reason) => { const c = (await open('R1, A, exclude, exclude, full_text, ' + reason)).counts(); return [c['Reports not retrieved'], c['Reports assessed'], c['Reports excluded with reasons']]; };
+  for (const r of ['full-text not eligible (wrong population)', 'full-text not relevant to review question', 'full-text not randomised', 'fulltext not eligible'])
+    assert.deepEqual(await one(r), [0, 1, 1], r);
+  for (const r of ['full-text not available', 'full-text not obtained', 'full-text not held', 'full-text not possible to obtain'])
+    assert.deepEqual(await one(r), [1, 0, 0], r);
+});
