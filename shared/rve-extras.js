@@ -28,10 +28,11 @@
 
   // ----- Parsing -------------------------------------------------------------
 
-  function sniffDelimiter(line) {
+  function sniffDelimiter(line, next) {
     // Field starts depend on the candidate delimiter: punctuation in a TSV
     // label must not make an embedded literal quote open a quoted field.
-    function count(delim) {
+    function count(delim, text) {
+      var line = text;
       var n = 0, clean = true, inQ = false, quoted = false, atStart = true;
       for (var i = 0; i < line.length; i++) {
         var ch = line.charAt(i);
@@ -55,13 +56,20 @@
     // cluster,yi,vi,"dose;mg;per;day" are text, because splitting at them would leave stray quotes.
     // A tab outside quoting keeps main's TSV priority even when a heading holds a literal quote
     // (cluster<TAB>yi<TAB>vi<TAB>dose; "mg"): only a tab inside a quoted field is ignored.
-    var tab = count("\t");
+    var tab = count("\t", line);
     if (tab.n > 0) return "\t";
     // A delimiter that gives fewer than the three required columns (cluster, yi, vi) cannot be the delimiter,
     // so it never wins on cleanness alone: the comma of cluster,yi,vi,dose; "mg" (Codex review of b2bb8e1b).
-    var cand = [tab, count(";"), count(",")];
+    var cand = [tab, count(";", line), count(",", line)];
     var found = cand.filter(function (c) { return c.n >= 2; });
     if (!found.length) found = cand.filter(function (c) { return c.n > 0; });
+    // The row after it settles what the first row leaves open: a delimiter that splits the next row into as many
+    // fields as this one is kept over one that does not, before cleanness is looked at. The semicolons of
+    // cluster,yi,vi,dose; "mg"; daily give three clean heading columns but none in A,0.2,0.04,1 (Codex review of bfba90e9).
+    if (typeof next === "string") {
+      var agree = found.filter(function (c) { return count(c.delim, next).n === c.n; });
+      if (agree.length) found = agree;
+    }
     var clean = found.filter(function (c) { return c.clean; });
     if (clean.length) found = clean;
     var get = function (d) { var c = found.find(function (x) { return x.delim === d; }); return c ? c.n : 0; };
@@ -154,7 +162,7 @@
       data.push({ no: i + 1, text: raw });
     }
     if (!data.length) throw UserError("No data rows. Paste one row per effect: cluster, yi, vi, then any predictors.");
-    var delim = sniffDelimiter(data[0].text);
+    var delim = sniffDelimiter(data[0].text, data.length > 1 ? data[1].text : undefined);
     var delimName = delim === "\t" ? "tab" : (delim === ";" ? "semicolon" : "comma");
     var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no) }; });
 
