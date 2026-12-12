@@ -266,10 +266,24 @@
     var ELIGIBILITY_NEXT = new RegExp("^" + NOT_MONITORING, "i");
     // A trial COUNT, not just a trial word: "412 patients were randomised", "enrolled 300 participants", "randomized (n=".
     // "including 812 women" is a subgroup and "recruited from 12 clinics" names no sample (Claude API review of #945).
+    // The number before the verb ("412 patients were randomised", "4744 were randomly assigned") is looked at on its
+    // own: an age, a year, a duration or a threshold ("aged 30 to 65 years were enrolled", "aged 65 or older were
+    // enrolled", "over 50 were recruited", "in 2019 were included", "12 months were included") is not a trial count,
+    // so it does not set aside the screened cohort of a screening study (Claude API review of #945 @841a2010).
+    var TRIAL_COUNT_PRE = /(\d[\d,]*)\s+((?:[A-Za-z-]+\s+){0,2})(?:(?:were|was)\s+(?:then\s+|subsequently\s+)?|underwent\s+)(?:randomi[sz]|randomly|assigned|allocated|enrolled|included|recruited)/gi;
+    var NOT_A_COUNT_AFTER = /^(?:years?|yrs?|months?|weeks?|days?|hours?|or\s+(?:more|older|over|above|greater|higher|less|younger|under|below|lower))\b/i;
+    var NOT_A_COUNT_BEFORE = /(?:\b(?:aged?|ages|over|under|above|below|than|least|most|in|since|during|until|before|after|grade|stage|class|type|phase)\s+|\b[\d.]+\s*to\s+|\bbetween\s+[\d.]+\s+and\s+|\d\s*[-\u2013\u2014]\s*|[<>\u2264\u2265]\s*|[\d.,\/])$/i;
     var TRIAL_COUNT = new RegExp(
-      "\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+){0,2}(?:(?:were|was)\\s+(?:then\\s+|subsequently\\s+)?|underwent\\s+)(?:randomi[sz]|randomly|assigned|allocated|enrolled|included|recruited)" +
-      "|\\b(?:randomi[sz]ed|enrolled|included|recruited|allocated|assigned)\\s+(?:a\\s+total\\s+of\\s+|all\\s+|only\\s+)?\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+)?(?:patients|participants|subjects|individuals|adults|men|women|people|children)\\b" +
+      "\\b(?:randomi[sz]ed|enrolled|included|recruited|allocated|assigned)\\s+(?:a\\s+total\\s+of\\s+|all\\s+|only\\s+)?\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+)?(?:patients|participants|subjects|individuals|adults|men|women|people|children)\\b" +
       "|\\b(?:randomi[sz]ed|enrolled|included|allocated|assigned)\\s*\\(\\s*n\\s*=\\s*[\\d,]+(?![\\d,])(?!\\s*(?:per|each|in\\s+each)\\b)", "i");   // "(n=120 per group)" is per arm, not a total
+    function hasTrialCount(text) {
+      var m; TRIAL_COUNT_PRE.lastIndex = 0;
+      while ((m = TRIAL_COUNT_PRE.exec(text)) !== null) {
+        if (!NOT_A_COUNT_AFTER.test(m[2]) && !NOT_A_COUNT_BEFORE.test(text.slice(Math.max(0, m.index - 24), m.index))) return true;
+        TRIAL_COUNT_PRE.lastIndex = m.index + m[1].length;   // not a count: look on from just after this number
+      }
+      return TRIAL_COUNT.test(text);
+    }
     function extractSampleSizes(text) {
       var cand = [], screened = [], m, re;
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
@@ -298,7 +312,7 @@
       }
       // A screening or diagnostic study screens its sample: with no trial count in the text (randomised, assigned,
       // allocated, enrolled, included, recruited), the screened counts are the sample, as on main (Fable review of #945).
-      if (!TRIAL_COUNT.test(text)) screened.forEach(function (s) { if (s && s >= 4 && s <= 5000000) cand.push(s); });
+      if (!hasTrialCount(text)) screened.forEach(function (s) { if (s && s >= 4 && s <= 5000000) cand.push(s); });
       if (!cand.length) return { total: null, perArm: [] };
       // total = the largest plausible count; per-arm = the n= list (≤ total)
       var total = Math.max.apply(null, cand);
