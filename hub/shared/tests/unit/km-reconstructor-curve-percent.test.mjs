@@ -85,3 +85,12 @@ test('the default (digitized) source and fusion mode use the percent reading of 
   assert.deepEqual(fz.find(p => p[0] === 24), [24, 0.008]);
   assert.deepEqual(fz.find(p => p[0] === 18), [18, 0.01]);
 });
+
+// A digitized proportion curve may overshoot 1 slightly at its start ("0, 1.004"); that is noise, not a percent
+// list, so the curve stays on the 0..1 scale with the overshoot read as 1 (review of the fix above).
+test('digitizer overshoot just above 1 does not switch a proportion curve to percent', () => {
+  P.elements.curve = { value: '0, 1.004\n6, 0.88\n12, 0.75\n24, 0.5' };
+  P.elements.anchors = { value: '' };
+  P.elements['curve-source'] = { value: 'digitized' };
+  assert.deepEqual(round(P.context.effectiveCurve().curve), [[0, 1], [6, 0.88], [12, 0.75], [24, 0.5]]);
+});
