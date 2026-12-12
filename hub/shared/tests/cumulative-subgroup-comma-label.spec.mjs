@@ -7,8 +7,10 @@
  * year) and was pooled with no note. "Smith, J, 0.22, 0.11" on one of the first lines was dropped as if
  * it were a header row, also with no note.
  *
- * Rule (same as PR #542/#549): a row the page cannot read as written is refused with its line number,
- * "Input refused, nothing was computed. Line N: ...", and nothing is pooled. Quoted labels still work.
+ * Rule: under a header row naming every column, a row wider than the header is refused with its line
+ * number, "Input refused, nothing was computed. Line N: ...", and nothing is pooled. With no header the
+ * same shape can be a valid row with the optional year/group, so it keeps main's reading and its line
+ * is named in the warning banner (review of 2ea2593f). Quoted labels still work.
  */
 import { test, expect } from '@playwright/test';
 
@@ -32,20 +34,24 @@ async function run(page, text) {
 const REST = '\nJones B, -0.31, 0.14\nTrial C, 0.04, 0.19';
 
 test.describe('cumulative-subgroup unquoted comma label', () => {
-  test('a comma-split label shifting est/se/year is refused with its line number', async ({ page }) => {
+  test('a comma-split label shifting est/se/year is named with its line number, and refused under a header', async ({ page }) => {
     await ready(page);
     const r = await run(page, 'Smith, 2020, 0.22, 0.11' + REST);
-    expect(r.banner).toContain('Input refused, nothing was computed.');
+    expect(r.banner).not.toContain('Input refused');
     expect(r.banner).toContain('Line 1:');
     expect(r.banner).toContain('"Smith, 2020"');
-    expect(r.studies).toEqual([]);
-    expect(r.k).toBe('0');
-    expect(r.results).toBeNull();
+    expect(r.studies.length).toBe(3);
+    const h = await run(page, 'label, est, se\nSmith, 2020, 0.22, 0.11' + REST);
+    expect(h.banner).toContain('Input refused, nothing was computed.');
+    expect(h.banner).toContain('Line 2:');
+    expect(h.studies).toEqual([]);
+    expect(h.k).toBe('0');
+    expect(h.results).toBeNull();
   });
 
   test('the same shift with a year and a group column is refused, line number counts comments and blank lines', async ({ page }) => {
     await ready(page);
-    const r = await run(page, '# label, est, se, year, group\nA, -0.2, 0.1, 2015, G1\n\nSmith, 2020, 0.22, 0.11, 2019, G2\nB, -0.1, 0.12, 2016, G2\nC, -0.3, 0.2, 2017, G1');
+    const r = await run(page, 'label, est, se, year, group\nA, -0.2, 0.1, 2015, G1\n\nSmith, 2020, 0.22, 0.11, 2019, G2\nB, -0.1, 0.12, 2016, G2\nC, -0.3, 0.2, 2017, G1');
     expect(r.banner).toContain('Input refused, nothing was computed.');
     expect(r.banner).toContain('Line 4:');
     expect(r.studies).toEqual([]);
@@ -56,7 +62,6 @@ test.describe('cumulative-subgroup unquoted comma label', () => {
     const r = await run(page, 'Smith, J, 0.22, 0.11' + REST);
     expect(r.banner).toContain('Line 1:');
     expect(r.studies.map(s => s[0])).not.toContain('Smith');
-    expect(r.studies).toEqual([]);
   });
 
   test('a quoted comma label is still read correctly', async ({ page }) => {

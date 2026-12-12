@@ -15,21 +15,24 @@ const parse = text => JSON.parse(JSON.stringify(extracted(text)));
 const rest = '\nJones B, -0.31, 0.14\nTrial C, 0.04, 0.19';
 const compact = rows => rows.map(s => [s.label, s.est, s.se, s.year, s.group]);
 
-test('numeric comma-split label is refused with line 1 and no rows', () => {
+// Without a header these rows keep main's reading; the suspect line is named (review of 2ea2593f).
+test('numeric comma-split label without a header is named with line 1 and a quoting repair', () => {
   const r = parse('Smith, 2020, 0.22, 0.11' + rest);
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 1:/);
+  assert.equal(r.studies.length, 3);
+  assert.match(r.warnings.join(' '), /^Line 1: 4 fields where most rows have 3/);
   assert.match(r.warnings.join(' '), /"Smith, 2020"/);
 });
 test('shift with year/group counts comments and blank lines', () => {
   const r = parse('# label, est, se, year, group\nA,-0.2,0.1,2015,G1\n\nSmith,2020,0.22,0.11,2019,G2\nB,-0.1,0.12,2016,G2');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 4:/);
+  assert.match(r.warnings.join(' '), /^Line 4: 6 fields where most rows have 5/);
+  // with a real header the same row is refused
+  const h = parse('label, est, se, year, group\nA,-0.2,0.1,2015,G1\n\nSmith,2020,0.22,0.11,2019,G2\nB,-0.1,0.12,2016,G2');
+  assert.deepEqual(h.studies, []);
+  assert.match(h.warnings.join(' '), /Input refused, nothing was computed\. Line 4:/);
 });
-test('text comma-split label is refused rather than skipped as a header', () => {
+test('text comma-split label is named rather than skipped silently as a header', () => {
   const r = parse('Smith, J, 0.22, 0.11' + rest);
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Line 1:/);
+  assert.match(r.warnings.join(' '), /^Line 1: 4 fields/);
 });
 test('quoted label preserves estimate and SE', () => {
   const r = parse('"Smith, 2020",0.22,0.11' + rest);
@@ -104,4 +107,27 @@ test('line numbering is linear in the input size', () => {
   const ms = performance.now() - t0;
   assert.equal(r.studies.length, 20000);
   assert.ok(ms < 2000, 'parse of 20000 rows took ' + Math.round(ms) + ' ms');
+});
+
+// Codex review of 2ea2593f. Without a header, a row wider than most rows cannot be told from a
+// split label by its shape, so it keeps main's reading and its line is named in a warning
+// (refusing would drop valid inputs that main accepts). A header row settles it.
+test('regression: a minority wider row keeps main\'s reading and is named, not refused', () => {
+  for (const [text, first] of [
+    ['A,0.1,0.1,1\nB,0.2,0.2\nC,0.3,0.15', ['A',0.1,0.1,null,'1']],
+    ['A,0.1,0.1,1\nB,0.2,0.2', ['A',0.1,0.1,null,'1']],
+    ['"Smith, J",0.1,0.1,1\nB,0.2,0.2', ['Smith, J',0.1,0.1,null,'1']],
+    ['A,0.1,0.1,1992.5\nB,0.2,0.2\nC,0.3,0.15', ['A',0.1,0.1,1992.5,null]],
+  ]) {
+    const r = parse(text);
+    assert.equal(r.studies.length, text.split('\n').length, text);
+    assert.deepEqual(compact(r.studies)[0], first, text);
+    assert.doesNotMatch(r.warnings.join(' '), /refused/, text);
+    assert.match(r.warnings.join(' '), /^Line 1: 4 fields where most rows have 3/, text);
+  }
+});
+test('regression: a header after three comment lines is recognised', () => {
+  const r = parse('# review\n# outcome\n# source\nlabel,est,se,group\nA,0.1,0.1,1\nB,0.2,0.2\nC,0.3,0.15');
+  assert.deepEqual(r.warnings, []);
+  assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,'1'],['B',0.2,0.2,null,null],['C',0.3,0.15,null,null]]);
 });
