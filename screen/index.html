@@ -715,32 +715,29 @@
     // on tabs. A cell that starts with a quote is a quoted cell (Excel): it may hold tabs, line breaks
     // and doubled quotes. If a quote is never closed, fall back to one record per line.
     function tsvRows(text) {
-      var t = String(text).replace(/^\uFEFF/, ""), rows = [], row = [], cur = "", inQ = false, cellStart = true, i, ch;
+      var t = String(text).replace(/^\uFEFF/, ""), rows = [], row = [], cur = "", inQ = false, cellStart = true, i, ch, line = 1, qLine = 0;
       for (i = 0; i < t.length; i++) {
         ch = t.charAt(i);
+        if (ch === "\n" || (ch === "\r" && t.charAt(i + 1) !== "\n")) line++;
         if (inQ) {
           if (ch === '"') { if (t.charAt(i + 1) === '"') { cur += '"'; i++; } else inQ = false; }
           else cur += ch;
-        } else if (ch === '"' && cellStart) { inQ = true; cellStart = false; }
+        } else if (ch === '"' && cellStart) { inQ = true; cellStart = false; qLine = line; }
         else if (ch === "\t") { row.push(cur); cur = ""; cellStart = true; }
         else if (ch === "\n" || ch === "\r") {
-          if (ch === "\r" && t.charAt(i + 1) === "\n") i++;
+          if (ch === "\r" && t.charAt(i + 1) === "\n") { i++; line++; }
           row.push(cur); rows.push(row); row = []; cur = ""; cellStart = true;
         } else { cur += ch; cellStart = false; }
       }
-      if (inQ) {
-        return t.split(/\r?\n/).filter(function (l) { return l.trim(); }).map(function (l) {
-          return l.split("\t").map(function (c) {
-            return (c.length > 1 && c.charAt(0) === '"' && c.charAt(c.length - 1) === '"') ? c.slice(1, -1).replace(/""/g, '"') : c;
-          });
-        });
-      }
+      // An unclosed quote leaves the rest of the file unreadable: refuse the import (nothing is added)
+      // rather than split it into lines and invent records.
+      if (inQ) throw new Error("tab-delimited file: the quote opened on line " + qLine + " is never closed; fix the file and import it again.");
       if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
       return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
     }
     function isTabDelimited(text) {
       var first = String(text).replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0];
-      return first.split("\t").length > 2 && first.split("\t").length > first.split(",").length;
+      return first.split("\t").length > 1 && first.split("\t").length > first.split(",").length;
     }
     // PubMed's CSV writes authors as "McMurray JJV, Solomon SD": commas between authors,
     // each a surname followed by initials. Other files keep "Surname, Given" inside one author.
