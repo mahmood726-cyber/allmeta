@@ -140,3 +140,16 @@ test('"full-text not possible to <do something other than get the report>" stays
   for (const r of ['full-text not possible to obtain', 'full-text not possible to retrieve', 'fulltext not possible to access', 'full text not possible to obtain'])
     assert.deepEqual(await one(r), [1, 0, 0], r);
 });
+
+// Codex sixth review of #931: a retrieval verb after "possible to" can be about data inside a retrieved report
+// ("not possible to obtain outcome data"), an exclusion on main. Only the report itself as the object, or no object,
+// is a retrieval failure.
+test('"full-text not possible to obtain <something inside the report>" stays an exclusion, as on main', async () => {
+  const one = async (reason) => { const c = (await open('R1, Trial one, exclude, exclude, full_text, ' + reason)).counts(); return [c['Reports not retrieved'], c['Reports assessed'], c['Reports excluded with reasons']]; };
+  for (const r of ['full-text not possible to obtain outcome data', 'full-text not possible to find separate results for adults',
+    'full-text not possible to get subgroup data', 'fulltext not possible to locate the primary outcome'])
+    assert.deepEqual(await one(r), [0, 1, 1], r);
+  for (const r of ['full-text not possible to obtain', 'full-text not possible to obtain the report', 'full-text not possible to obtain from authors',
+    'full-text not possible to get a copy', 'full-text not possible to locate (journal discontinued)', 'full-text not possible to access the full text'])
+    assert.deepEqual(await one(r), [1, 0, 0], r);
+});
