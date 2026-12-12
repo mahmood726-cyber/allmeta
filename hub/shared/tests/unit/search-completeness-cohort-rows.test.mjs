@@ -36,3 +36,8 @@ test("a ghost NCT matches the cohort whatever its letter case", () => {
   const r = assess("NCT00000001,11111111\nnct00000002", "11111111", "NCT00000002");
   assert.deepEqual(cats(r), { NCT00000001: "found", NCT00000002: "ghost" });
 });
+
+test("a blank spreadsheet row (only commas) is skipped, as on main, not a crash", () => {
+  const r = assess("NCT00000001,11111111\n,\nNCT00000002,22222222\n,,", "11111111");
+  assert.equal(r.n, 2); assert.equal(r.found, 1); assert.equal(r.sensitivity, 0.5); assert.equal(r.linkageRate, 1);
+});
