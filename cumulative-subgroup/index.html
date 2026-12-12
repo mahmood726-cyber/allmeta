@@ -247,7 +247,14 @@
         if (!p) continue;   // blank and # comment lines before the header do not count
         // A header names the estimate and SE columns: an empty or missing-value cell there ("Missing,,",
         // "Missing,NA,NA") is a data row with nothing reported, not a header (review of c831cd07).
-        if (p.length >= 3 && p.every(f => !isNum(f)) && !isMissing(p[1]) && !isMissing(p[2])) header = i;
+        // The refusal below rests on the header, so a first row is a header only when its est or SE cell is a
+        // column name (est, effect, logOR, yi, SE, std err, ...) and neither cell is a number as the rows below are
+        // read (parseFloat). Other text there ("not reported", a dash, "N.R.") is skipped as before and refuses
+        // nothing; "A,0.1*,0.1*" is a study (review of 3825685b).
+        const text = f => !Number.isFinite(parseFloat(f));
+        const named = /\b(est(imates?)?|effects?|es|yi|te|theta|beta|coef\w*|log\s*\w+|ln\s*\w+|smd|w?md|or|hr|rr|rd|irr|mean|diff\w*|ratio|value)\b/i.test(p[1]) ||
+                      /\b(sei?|s\.e\.?|std\.?\s*err\w*|standard\s*errors?|stderr|errors?|variance|var)(?![\w.])/i.test(p[2]);
+        if (p.length >= 3 && p.every(f => !isNum(f)) && !isMissing(p[1]) && !isMissing(p[2]) && text(p[1]) && text(p[2]) && named) header = i;
         break;   // only the first record can be the header (later ones would follow data or another header)
       }
       let width;
