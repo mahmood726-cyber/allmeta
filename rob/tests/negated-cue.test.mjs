@@ -151,3 +151,75 @@ test('a "not" about a person or inside a that/whose/so-that clause leaves the cu
     assert.equal(r.answers.D1['1.2'], 'NI', t); assert.ok(r.warnings.D1.length > 0, t);
   }
 });
+
+// Final triage: a "not" after the cue negates it only when it says the method was not used, done, kept,
+// possible or reported. A "not" about the trial's result or about something else leaves main's reading.
+test('a "not" about the result or about something else leaves blinding and sequence as main read them', () => {
+  for (const t of [
+    'This randomised, double-blind trial did not show a significant difference between groups.',
+    'A double-blind randomised trial did not find a benefit of vitamin D on fractures.',
+    'The double-blind treatment period was not extended.',
+    'This double-blind trial did not include a run-in period.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.deepEqual([r.answers.D2['2.1'], r.answers.D2['2.2'], r.answers.D4['4.3'], r.verdicts.D4], ['PN', 'PN', 'PN', 'low'], t);
+    assert.deepEqual(r.warnings.D2.concat(r.warnings.D4), [], t);
+  }
+  for (const t of [
+    'Outcome assessors were blinded to allocation as treatment codes were not released until database lock.',
+    'Outcome assessors blinded to allocation were not told the study hypothesis.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.answers.D4['4.3'], 'PN', t); assert.equal(r.verdicts.D4, 'low', t); assert.deepEqual(r.warnings.D4, [], t);
+  }
+  const list = RC.suggestRoB2('A computer-generated randomisation list that investigators were not permitted to access was held by the pharmacy.');
+  assert.deepEqual([list.answers.D1['1.1'], list.answers.D1['1.2'], list.verdicts.D1], ['PY', 'PY', 'low']);
+  assert.deepEqual(list.warnings.D1, []);
+});
+
+test('a "not used / not done / not described" after the cue still negates it, also inside a which/whose clause', () => {
+  for (const t of [
+    'Opaque sealed envelopes, which were not used in this trial, were recommended in the protocol.',
+    'Opaque sealed envelopes whose preparation was supervised by the trial pharmacist were not used.',
+    'Allocation concealment was not described.',
+    'Allocation concealment was not reported.',
+    'Opaque sealed envelopes were not actually used.',
+    'Central randomisation was not feasible at the study sites.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.answers.D1['1.2'], 'NI', t); assert.equal(r.verdicts.D1, 'some', t); assert.ok(r.warnings.D1.length > 0, t);
+  }
+});
+
+// The guidance table gives D1 Low on concealment alone, so a concealment cue must describe concealment. "opaque"
+// without envelopes and "identical in appearance" without containers describe the drug or its packaging: main gave
+// D1 Some concerns for these sentences (it also needed a sequence cue), and that reading is kept, with a warning.
+test('"opaque" without envelopes or "identical in appearance" without containers does not give D1 Low on its own', () => {
+  for (const t of [
+    'Patients were randomly assigned to treatment. The placebo was identical in appearance to the active drug.',
+    'In this randomised, double-blind trial, study drugs were over-encapsulated in opaque capsules.',
+    'Participants were randomised to receive drug or placebo, supplied in opaque bottles.',
+    'Patients were randomly assigned. Light was excluded by wrapping infusion bags in opaque covers.',
+    'Placebo capsules were identical in appearance and not distinguishable from the active treatment.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.verdicts.D1, 'some', t);
+    assert.equal(r.answers.D1['1.2'], 'NI', t);
+    assert.equal(r.warnings.D1.length, 1, t);
+    assert.match(r.warnings.D1[0], /^weak concealment cue: '/, t);
+    // the RoB 1 reading of the allocation domain is unchanged
+    assert.equal(RC.scoreDomain(t, RC.DOMAINS.allocation).judgment, 'low', t);
+  }
+  // controls: envelopes and containers are concealment, and give Low without a sequence cue
+  for (const t of [
+    'Allocation was by sealed opaque envelopes.',
+    'Sealed, opaque, sequentially numbered envelopes were used.',
+    'Study drug was supplied in sequentially numbered containers of identical appearance.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.answers.D1['1.2'], 'PY', t); assert.equal(r.verdicts.D1, 'low', t); assert.deepEqual(r.warnings.D1, [], t);
+  }
+  // with a sequence cue main gave Low, and still does
+  const both = RC.suggestRoB2('The sequence was generated from a random number table. The placebo was identical in appearance.');
+  assert.deepEqual([both.answers.D1['1.1'], both.answers.D1['1.2'], both.verdicts.D1], ['PY', 'PY', 'low']);
+});
