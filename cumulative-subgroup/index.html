@@ -284,13 +284,16 @@
       // "Year of publication" its order): with a 5th column it is the year, as main reads it; as the last column
       // it is main's 4-field rule (a number of 4+ characters is the year, anything else the group).
       const named = r => headNames.some((n, j) => j >= 3 && namedRole(j) === r);
-      const fourthByPosition = header >= 0 && !!headNames[3] && !namedRole(3)
+      // A blank 4th header cell before a named 5th column (spreadsheet paste "Study,logOR,SE,,Region") is the
+      // same column by position (Codex review of #768 @23ece2ac).
+      const fourthByPosition = header >= 0 && (!!headNames[3] || headWidth >= 5) && !namedRole(3)
         ? (headWidth >= 5 ? (!named("year") ? "year" : null) : (!named("year") && !named("group") ? "pos4" : null)) : null;
       const roleOf = j => namedRole(j) || (j === 4 && groupByPosition ? "group" : null) || (j === 3 ? fourthByPosition : null);
       if (groupByPosition) warnings.push('Header column "' + rows[header][4].trim() + '" is read as the group (5th column, as before); name it group (or stratum, category) to make this explicit');
-      if (fourthByPosition) warnings.push('Header column "' + rows[header][3].trim() + '" is read by position as ' + (fourthByPosition === "year" ? 'the year' : 'the year when it holds a number of 4 or more characters, otherwise the group') + ' (4th column, as before); name it year (or order) or group (or stratum, category) to make this explicit');
+      if (fourthByPosition) warnings.push((headNames[3] ? 'Header column "' + rows[header][3].trim() + '"' : 'The unnamed 4th header column') + ' is read by position as ' + (fourthByPosition === "year" ? 'the year' : 'the year when it holds a number of 4 or more characters, otherwise the group') + ' (4th column, as before); name it year (or order) or group (or stratum, category) to make this explicit');
       if (header >= 0) for (let j = 3; j < headNames.length; j++)
-        if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
+        if (!headNames[j] && j === 3 && headWidth >= 5 && !roleOf(j)) warnings.push('The unnamed 4th header column is not used: name it year (or order) or group (or stratum, category) to use it');
+        else if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
       const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
       const repair = p => "If a comma inside an unquoted label split it, quote the label, e.g. \"" + p[0].slice(0,20) + ", " + String(p[1]).slice(0,20) + "\"; otherwise add a header line naming every column, e.g. label, est, se, year, group";
       for (let i=0;i<rows.length;i++) {
