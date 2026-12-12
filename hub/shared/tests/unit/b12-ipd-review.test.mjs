@@ -1,0 +1,215 @@
+// IPD-Meta-Pro review fixes (B12). Loads the page's own scripts (simulated DOM) and checks them against R.
+// Set IPD_TEST_PAGE to test another copy of the page.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const app = fileURLToPath(new URL('../../../../IPD-Meta-Pro/', import.meta.url));
+const file = process.env.IPD_TEST_PAGE || path.join(app, 'ipd-meta-pro.html');
+const html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+const { page } = createRequire(import.meta.url)(path.join(app, 'tests', 'lane-harness.cjs'));
+process.env.IPD_TEST_PAGE = file;
+const p = page();
+p.run(`var __alerts = []; alert = m => __alerts.push(String(m)); window.alert = alert;`);
+
+const near = (a, b, tol = 1e-6, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} got ${a}, R gives ${b}`);
+const call = (code, data) => { p.sandbox.__d = data; return JSON.parse(p.run(`JSON.stringify(${code})`)); };
+const el = (id) => p.document.getElementById(id);
+// Run what is queued now, once (the page's own start-up timers re-arm themselves)
+const runTimers = () => { for (const f of p.timers.splice(0)) f(); };
+p.timers.length = 0;
+// What a button writes into its pop-up window
+const popup = (code) => {
+  const made = [];
+  const old = p.document.createElement;
+  p.document.createElement = () => { const e = { style: {}, classList: { add() {} }, setAttribute() {}, appendChild() {}, querySelector: () => null, remove() {} }; made.push(e); return e; };
+  try { p.run(code); runTimers(); } finally { p.document.createElement = old; }
+  return made.map(e => e.innerHTML || '').join('\n');
+};
+const dispatch = (method) => {
+  p.run('typeof getBeyondR40MethodAvailability === "function" && (getBeyondR40MethodAvailability = () => ({}))');
+  const out = { style: {}, innerHTML: '' };
+  const old = p.document.getElementById;
+  p.document.getElementById = id => id === 'beyondR40Output' || id === 'beyondR40Results' ? out : old(id);
+  try { p.run(`runBeyondR40(${JSON.stringify(method)})`); runTimers(); } finally { p.document.getElementById = old; }
+  return out.innerHTML;
+};
+
+// Six trials (log hazard ratios and SEs), used below
+const yi = [-0.1248132019715506, -0.013405128465418829, -0.4794680694742562, 0.5838027692777582, -0.5856161510009914, -0.5712323342014761];
+const se = [0.4869487842900821, 0.3352616384606636, 0.31933362293345496, 0.23918396443017526, 0.36227070171162756, 0.23954647846025612];
+const year = [2012, 2008, 2004, 2014, 2006, 2011];
+const vi = se.map(s => s * s);
+const setResults = (y, s, extra = {}) => call(`(APP.results = __d, 1)`, {
+  studies: y.map((e, i) => ({ study: 'T' + i, effect: e, se: s[i], variance: s[i] * s[i], n: 75, events: 20, p: undefined })),
+  pooled: { pooled: 0.437948851775, se: 0.08, ci_lower: 0.1, ci_upper: 0.8, pValue: 0.01, tau2: 0.1, I2: 30, k: y.length, ...extra },
+  outcomeType: 'survival',
+});
+
+test('1: no statistic is written into the page before an analysis', () => {
+  for (const id of ['globalConsistency', 'consistencyQ', 'consistencyP', 'bayesMean', 'bayesMedian', 'bayesCrI', 'bayesProb', 'bayesDIC', 'bayesRhat', 'bayesESS', 'bayesGeweke', 'metaregR2', 'metaregTau2', 'metaregQM', 'networkNodes', 'networkEdges']) {
+    const m = html.match(new RegExp(`id="${id}"[^>]*>([^<]*)<`));
+    assert.ok(m, id);
+    assert.ok(['-', 'Not computed'].includes(m[1].trim()), `${id} shows ${m[1]}`);
+  }
+  assert.ok(!html.includes('QM (p=0.015)'));
+  for (const m of ['generatePseudoIPD', 'calibrationHierarchy']) {
+    setResults(yi, se);
+    p.run(`APP.data = [0,1,2,3,4,5].flatMap(s => Array.from({length: 20}, (_, i) => ({study_id: 'T'+s, treatment: i % 2, event: i % 3 ? 0 : 1, time: 1 + i, age: 50 + i})))`);
+    assert.match(dispatch(m), /Not computed/, m);
+  }
+});
+
+test('2: a blank, negative or text survival time is refused; 0 is kept', () => {
+  const rows = () => ['A', 'B', 'C'].flatMap((study, s) => Array.from({ length: 24 }, (_, i) => ({ study, treatment: i % 2, event: Math.floor(i / 2) % 3 === 0 ? 1 : 0, time: 1 + i + s })));
+  assert.ok(p.analyse(rows(), 'survival').results);
+  for (const bad of [null, undefined, '', ' ', -1, 'x', NaN]) {
+    const d = rows(); d[4].time = bad;
+    const o = p.analyse(d, 'survival');
+    assert.equal(o.results, null, 'accepted ' + String(bad));
+    assert.ok(o.notes.some(n => /row 5\b/.test(n[0]) && /time/.test(n[0])), JSON.stringify(o.notes));
+  }
+  const d = rows(); d[4].time = 0;
+  assert.ok(p.analyse(d, 'survival').results);
+});
+
+// d <- expand.grid(i=0:29, s=0:3); d$trt <- d$i%%2; d$time <- 1+((d$i*7+d$s*5)%%29)+d$trt*d$s; d$event <- ifelse((d$i*3+d$s)%%4==0,0,1)
+const rmstRows = [0, 1, 2, 3].flatMap(s => Array.from({ length: 30 }, (_, i) => ({ study_id: 'T' + s, trt: i % 2, time: 1 + ((i * 7 + s * 5) % 29) + (i % 2) * s, event: (i * 3 + s) % 4 === 0 ? 0 : 1 })));
+test('3: RMST standard error and the average over trials match R', () => {
+  // summary(survfit(Surv(time,event)~1, d[s==0 & trt==1,]), rmean=22)$table
+  const r = call(`computeRMSTFromRecords(__d, 22, 'time', 'event')`, rmstRows.filter(d => d.study_id === 'T0' && d.trt === 1));
+  near(r.rmst, 11.266666667); near(Math.sqrt(r.variance), 1.949282869);
+  // difference per trial, then rma(diff, sei=se, method="REML"): 2.864790743, se 3.301421171
+  p.sandbox.__d = rmstRows;
+  p.run(`APP.data = __d; APP.config.studyVar = 'study_id'; APP.config.treatmentVar = 'trt'; APP.config.timeVar = 'time'; APP.config.eventVar = 'event'; confLevel = 0.95`);
+  for (const [id, v] of Object.entries({ varStudy: 'study_id', varTreatment: 'trt', varTime: 'time', varEvent: 'event' })) el(id).value = v;
+  const out = popup('runRMSTAnalysis()') + JSON.stringify(p.run('__notes'));
+  assert.match(out, /22\.00|22\b/, out.slice(0, 300));
+  assert.match(out, /2\.865/, out.slice(0, 600));
+});
+
+test('4: meta-regression matches R; a trial without the number is left out', () => {
+  const f = (m) => call(`MetaAnalysis.metaRegression(__d.y, __d.v, __d.x, '${m}')`, { y: yi, v: vi, x: year });
+  // rma(yi, sei=se, mods=~x, method="REML"); "FE"; "DL"
+  let r = f('REML');
+  near(r.slope, 0.08445404801); near(r.seSlope, 0.05234681418); near(r.intercept, -169.87653486, 1e-2); near(r.seIntercept, 105.18384941, 1e-2); near(r.tau2, 0.10490945884, 5e-6); near(r.pValue, 0.10666718, 5e-6);
+  r = f('FE'); near(r.slope, 0.09051786607); near(r.seSlope, 0.03486748149); near(r.pValue, 0.00943012);
+  r = f('DL'); near(r.slope, 0.0843026); near(r.seSlope, 0.05321532); near(r.tau2, 0.1113628);
+  near(call('MetaAnalysis.metaRegressionR2(__d.y, __d.v, 0.10490945884)', { y: yi, v: vi }), 0.3664601, 1e-5);
+  assert.ok(f.length && call(`MetaAnalysis.metaRegression([1,2],[1,1],[1,2],'REML')`).error);
+  assert.ok(call(`MetaAnalysis.metaRegression([1,2,3],[1,1,1],[5,5,5],'REML')`).error);
+
+  // the button itself: a seventh trial has no year
+  setResults([...yi, 5], [...se, 0.2]);
+  call(`(APP.data = __d, APP.config.studyVar = 'study_id', 1)`, [...year, ''].flatMap((x, i) => [{ study_id: 'T' + i, year: x }, { study_id: 'T' + i, year: x }]));
+  el('metaregType').value = 'mixed';
+  p.run(`plotMetaRegressionBubble = function () {}; runMetaRegression('year')`);
+  assert.equal(el('metaregR2').textContent, '36.6%');
+  assert.equal(el('metaregTau2').textContent, '0.1049');
+  assert.match(String(el('metaregQM').textContent), /^2\.60/);
+});
+
+test('5: trim-and-fill matches metafor', () => {
+  const f = (y, v) => call('PublicationBias.trimAndFill(__d.y, __d.v)', { y, v });
+  // BCG: trimfill(rma(yi, vi, method="DL", data=escalc("RR", ..., data=dat.bcg))), yi and vi rounded to 4 places
+  let r = f([-0.8893, -1.5854, -1.3481, -1.4416, -0.2175, -0.7861, -1.6209, 0.0120, -0.4694, -1.3713, -0.3394, 0.4459, -0.0173], [.3256, .1946, .4154, .02, .0512, .0069, .2230, .0040, .0564, .0730, .0124, .5325, .0714]);
+  assert.equal(r.k0, 1); assert.equal(r.side, 'right'); near(r.adjusted.pooled, -0.6560545784); near(r.adjusted.se, 0.1733889151);
+  // trimfill(rma(c(.1,.15,.2,.3,.45,.5,.7,.8,.9,1.1), sei=c(.05,.08,.1,.15,.2,.25,.3,.35,.4,.5), method="DL"))
+  const y = [.1, .15, .2, .3, .45, .5, .7, .8, .9, 1.1], v = [.05, .08, .1, .15, .2, .25, .3, .35, .4, .5].map(s => s * s);
+  r = f(y, v); assert.equal(r.k0, 5); assert.equal(r.side, 'left'); near(r.adjusted.pooled, 0.1907149704); near(r.adjusted.se, 0.07816453478);
+  r = f(y.map(a => -a), v); assert.equal(r.k0, 5); assert.equal(r.side, 'right'); near(r.adjusted.pooled, -0.1907149704);
+});
+
+test('6: excess significance matches metafor tes', () => {
+  // ten trials, yi -0.4776, vi 0.1079: tes(test="chi2", alternative="greater"): O 0, E 3.068, p 0.982
+  setResults(Array(10).fill(-0.4776), Array(10).fill(Math.sqrt(0.1079)), { pooled: -0.4776 });
+  let out = popup('runExcessSignificanceTest()');
+  assert.match(out, /No excess/); assert.match(out, />3\.1</); assert.match(out, />0\.982</);
+  // O 8, E 3.8788, p 0.003740913
+  setResults([.1, .5, .6, .55, .7, .62, .2, .58, .9, .66], [.04, .06, .08, .07, .1, .09, .03, .08, .15, .1].map(Math.sqrt));
+  out = popup('runExcessSignificanceTest()');
+  assert.match(out, /More significant studies than expected/); assert.match(out, />8</); assert.match(out, />3\.9</); assert.match(out, />0\.004</);
+  // BCG rounded as in test 5: tes(yi, vi, test="chi2") uses the fixed-effect estimate: theta -0.4321372401, O 8, E 6.1121541909, p 0.1470758029
+  const by = [-0.8893, -1.5854, -1.3481, -1.4416, -0.2175, -0.7861, -1.6209, 0.0120, -0.4694, -1.3713, -0.3394, 0.4459, -0.0173];
+  const bv = [.3256, .1946, .4154, .02, .0512, .0069, .2230, .0040, .0564, .0730, .0124, .5325, .0714];
+  setResults(by, bv.map(Math.sqrt), { pooled: -0.7145 });
+  out = popup('runExcessSignificanceTest()');
+  assert.match(out, />8</); assert.match(out, />6\.1</); assert.match(out, />0\.147</); assert.match(out, /-0\.432/);
+});
+
+test('7: Smart Interpretation uses the interval of the main result', () => {
+  setResults(yi, se, { pooled: -0.2, se: 0.05, ci_lower: -0.7, ci_upper: 0.3 });
+  const t = JSON.stringify(call(`SmartInterpretation.generate(APP.results, {outcomeType: 'survival', effectMeasure: 'HR'})`));
+  assert.match(t, /0\.50/); assert.match(t, /1\.35/);
+});
+
+test('8: sequential analysis is refused without an effect chosen in advance', () => {
+  // A required size taken from the same data's effect and SE makes N/RIS = (z/2.80)^2 whatever the n.
+  setResults([-0.3, -0.2, -0.25, -0.22], [0.2, 0.2, 0.2, 0.2]);
+  p.run('var __seq = null; displaySequentialResults = r => { __seq = r; }; __notes = []; runSequentialAnalysis()');
+  runTimers();
+  assert.equal(call('__seq'), null);
+  assert.ok(call('__notes').some(n => /Not computed/.test(n[0])));
+  assert.match(dispatch('trialSequentialAnalysis'), /Not computed/);
+});
+
+test('9: IPD and published data are never split from the same trials', () => {
+  setResults(yi, se);
+  p.run('APP.aggregateData = []');
+  assert.match(dispatch('ipdADSynthesis'), /Not computed/);
+  p.run(`var __got = null; BeyondR40.ipdADSynthesis = (a, b) => { __got = [a, b]; return {}; }; APP.aggregateData = [{ study: 'Pub', effect: 0.3, variance: 0.04 }]`);
+  dispatch('ipdADSynthesis');
+  const [ipd, ad] = call('__got');
+  assert.equal(ipd.length, 6);
+  assert.deepEqual(ad, [{ study: 'Pub', yi: 0.3, vi: 0.04 }]);
+});
+
+test('10: model averaging uses maximum likelihood fits', () => {
+  // rma(yi, sei=se, method="ML"): tau2 0.1294112, ll -3.7633567; with mean 0: optimize gives tau2 0.1501930877, ll -4.1685703
+  const st = yi.map((y, i) => ({ yi: y, vi: vi[i] }));
+  p.run(`var __ll = []; { const f = BeyondR40._logLikelihood; BeyondR40._logLikelihood = function (s, m, t) { const x = f.call(this, s, m, t); __ll.push([m, t, x]); return x; }; }`);
+  const r = call(`BeyondR40.bayesianModelAveraging(__d)`, st);
+  assert.ok(r);
+  const ll = call('__ll');
+  const best = (f) => ll.filter(f).reduce((a, b) => b[2] > a[2] ? b : a, [0, 0, -Infinity]);
+  const h0 = best(x => x[0] === 0), h1 = best(() => true);
+  near(h0[1], 0.1501930877, 1e-5); near(h0[2], -4.1685703, 1e-6); near(h1[1], 0.1294112, 1e-5); near(h1[2], -3.7633567, 1e-6);
+});
+
+test('11: numbers the page cannot support are refused', () => {
+  const st = yi.map((y, i) => ({ yi: y, vi: vi[i] }));
+  assert.match(call('BeyondR40.threeParamSelectionModel(__d)', st).error, /Not computed/);
+  assert.match(call('BeyondR40.automatedGRADE({ pooled: 0.1, se: 0.1, k: 5 })').error, /Not rated/);
+  const r = call('BeyondR40.robustBayesianMA(__d)', st);
+  assert.doesNotMatch(JSON.stringify(r), /NaN/);
+  assert.ok(!r.error, r.error);
+});
+
+test('12: power with differences between trials matches R', () => {
+  // e=.3; s=sqrt(1/sum(1/(se^2+.1))); s0=sqrt(1/sum(1/se^2)); pw=function(s) pnorm(e/s-1.959964)+pnorm(-e/s-1.959964)
+  // pw(s) 0.3723758743; pw(s0) 0.6797600376; studies for 80%: ceiling(17.6389)
+  for (const e of [0.3, -0.3]) {
+    const r = call(`BeyondR40.heterogeneityPower(${e}, 0.1836023306, 0.1, 6, 0.05, 0.1236106266)`);
+    const t = JSON.stringify(r);
+    assert.match(t, /"?0?\.?372|37\.2/, t); assert.match(t, /0?\.680|68\.0|0\.6797/, t); assert.match(t, /\b18\b/, t);
+  }
+});
+
+test('13: the IPD and published data button runs, for yes/no outcomes only', () => {
+  assert.doesNotMatch(html, /MetaAnalysis\.randomEffects\(/);
+  const body = p.run('String(runCombinedIPDADAnalysis)');
+  assert.match(body, /outcomeType !== 'binary'/); assert.match(body, /ipdMainInputIssues/);
+  // a trial with fewer than 5 patients in an arm is named when it is left out
+  p.sandbox.__d = ['A', 'B', 'C'].flatMap((study, s) => Array.from({ length: s === 2 ? 6 : 24 }, (_, i) => ({ study, treatment: i % 2, event: Math.floor(i / 2) % 3 === 0 ? 1 : 0, time: 1 + i })));
+  p.run(`APP.data = __d; APP.aggregateData = []; __notes = []`);
+  for (const [id, v] of Object.entries({ varStudy: 'study', varTreatment: 'treatment', varEvent: 'event', outcomeType: 'binary' })) el(id).value = v;
+  p.run('runCombinedIPDADAnalysis()');
+  assert.ok(call('__notes').some(n => /Left out.*\bC\b/.test(n[0]) && /Pooled OR/.test(n[0])), JSON.stringify(call('__notes')));
+});
+
+test('14: unlinked toolbar buttons do not say Run analysis first', () => {
+  assert.doesNotMatch(html, /analysisResults\)\s*\{\s*alert\('Run analysis first'\)/);
+});
