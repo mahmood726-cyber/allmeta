@@ -155,5 +155,17 @@ test('I16 a header both roles can read ("Mean events") does not turn a continuou
   assert.strictEqual(r.type, 'continuous');
   assert.deepStrictEqual(r.rows, [{ trial: 'A', mean: 2.6, sd: 1.5, n: 100 }, { trial: 'B', mean: 3.4, sd: 2, n: 80 }]);
 });
+test('I17 a label-like header holding one endpoint\'s numbers does not switch away from the selected type', () => {
+  // Codex review of c877b7f1: with both outcome sets present, "Study mean" was kept as the label, so the continuous
+  // mapping lacked a mean while the binary one was complete; the import switched to binary. main kept the selected
+  // type. Each endpoint now releases the label for its own missing roles before the type is decided.
+  const strip = rows => rows.map(r => { const o = Object.assign({}, r); delete o.trial; return o; });
+  const c = importCSV('Study mean,SD,events,N\n2.6,1.5,26,100\n3.4,2,24,80\n', 'continuous');
+  assert.strictEqual(c.type, 'continuous');
+  assert.deepStrictEqual(strip(c.rows), [{ mean: 2.6, sd: 1.5, n: 100 }, { mean: 3.4, sd: 2, n: 80 }]);
+  const b = importCSV('Study events,mean,SD,N\n26,2.6,1.5,100\n24,3.4,2,80\n', 'binary');
+  assert.strictEqual(b.type, 'binary');
+  assert.deepStrictEqual(strip(b.rows), [{ events: 26, n: 100 }, { events: 24, n: 80 }]);
+});
 console.log(passed + '/' + total + ' passed');
 process.exitCode = passed === total ? 0 : 1;
