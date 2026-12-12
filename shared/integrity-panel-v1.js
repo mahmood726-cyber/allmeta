@@ -64,6 +64,12 @@
       return Object.assign(base, { status: "na", verdict: "applies to ratio / SMD measures" });
     try {
       var ev = global.AlmEValue.eValues(meas, pooled.pointEstimate, pooled.ciLo, pooled.ciHi, {});
+      if (ev.ci == null) // the CI limit nearest the null is missing: NA, not a null crossing
+        return Object.assign(base, {
+          status: "ok",
+          verdict: "E-value " + ev.point.toFixed(2) + " (nearest-CI-bound not available)",
+          detail: "the CI limit nearest the null was not supplied, so only the point E-value can be computed"
+        });
       return Object.assign(base, {
         status: "ok",
         verdict: "E-value " + ev.point.toFixed(2) + " (nearest-CI-bound " + ev.ci.toFixed(2) + ")",

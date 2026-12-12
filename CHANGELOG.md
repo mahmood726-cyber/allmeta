@@ -11,6 +11,48 @@ the section is renamed to that version and dated, and a fresh
 
 ## [Unreleased]
 
+### Added
+- RVE: `shared/numerics/LICENSES-rve-eigen.md` reproduces the licences of the
+  webR BLAS/LAPACK binaries embedded in `shared/rve-eigen.js` (R's
+  `doc/COPYRIGHTS` LAPACK/BLAS entries, the LAPACK modified-BSD licence, the
+  LLVM Apache-2.0 with LLVM Exceptions text and webR's licence statement). The
+  generated bundle's header carries the LAPACK notice.
+- RVE: rendered-browser test `hub/shared/tests/rve-meta-wasm-render.spec.mjs`
+  fits R-referenced fixtures with multi-row clusters through the page.
+
+### Changed
+- RVE (rve-meta): the engine reproduces R robumeta 2.1 / clubSandwich 0.7.0 at
+  1e-9 on the reference platform, R 4.6.0 on Windows x64 with LC_COLLATE=C.
+  Clusters follow R's `as.factor()` order (bytewise C-locale order for text
+  labels, numeric order for numeric IDs); `sum()`/`mean()` emulate Windows R's
+  long double; CR2 adjustment matrices use R's own LAPACK (DSYEVR/DGEEV)
+  through WebAssembly. Results can differ from R in the last digits on other
+  platforms or under a non-C collation.
+- RVE (rve-meta): a cluster column whose labels are all numbers is now read as
+  numeric, as R's `read.csv` does: `007` and `7` are one study, and studies are
+  ordered 1, 2, 10. The exported R script keeps such a column numeric. A
+  numeric-looking column with an `Inf`, `NaN` or `NA` label is refused.
+  Two numeric IDs are one study exactly when R's `as.character()` prints them
+  alike, so long IDs keep R's partition: `1000000000000006` and
+  `1000000000000008` are two studies, while `1000000000000004` and
+  `1000000000000005` are one (`"1e+15"`), as in R. A column of `T`/`F`/`TRUE`/
+  `FALSE` labels is read as logical, as `read.csv` does (`T` and `TRUE` are one
+  study). The cluster count in the too-few-clusters message is the fitted one.
+- RVE (rve-meta): CR2 needs WebAssembly. The page compiles the LAPACK backend
+  asynchronously at load and waits for it; if WebAssembly is unavailable or
+  blocked, CR2 fits fail with "RVE: CR2 requires WebAssembly (blocked or
+  unavailable)" instead of returning a result.
+- RVE: designs whose CR2 adjustment matrix has complex eigenvalues are refused
+  with R's message ("invalid comparison with complex values"), as robumeta
+  does. In the 16,270-configuration validation corpus this affects 7
+  configurations: 2 that previously returned a result
+  (`dat.moura2021::001::species.id::publication.year`), and 5 that were
+  already refused with "m<=p" and now report R's complex-eigen refusal.
+
+---
+
+## [1.8.0] — 2026-10-20
+
 ### Fixed
 - E-value input validation distinguishes malformed number text from omitted
   confidence limits, rejects incomplete or inconsistent intervals, and clears
@@ -19,9 +61,26 @@ the section is renamed to that version and dated, and a fresh
   RCTs alone. Observational-only input at alpha=0 displays a non-estimable result
   without crashing the plot or leaving stale export state. Earlier alpha=0
   results with mixed designs should be rerun; positive-alpha behavior is unchanged.
+- Cumulative + subgroup: in the cumulative plot the per-step study labels no
+  longer overlap the effect-axis tick numbers and axis title. The labels moved
+  to a one-row-per-step key below the chart, the step axis is numbered, and the
+  axis title sits left of the widest tick number; the chart frame and every
+  plotted mark are unchanged. Layout only: no number changes. The Validate
+  replay's plot text/position contract was re-pinned to the new layout and still
+  runs 609,398 checks with 6 refusals. Above 300 steps the key lists the first
+  300 and one row naming the rest, so PNG/PDF export keeps working at large k.
+- Cumulative + subgroup page usability: the pooled-result cards and notes sit at
+  the top of the Preview panel (inside the first 1366 x 900 viewport); "Load
+  example" is the first control under "Studies"; no horizontal scroll at 390 px;
+  the "allmeta" badge no longer covers the title; an axis tick that rounds to
+  zero prints "0.00", never "-0.00". No number changes; the Validate template
+  text pin was re-derived for the moved nodes (texts and labels identical).
 
 ### Added
-- _(items added since the most recent tag will be listed here)_
+- Merged pull requests in this release (merge order): #150, #149, #151, #133, #158, #159, #161, #162, #163,
+  #164, #165 (papers 2-10); #166, #171, #167, #170, #146, #172, #160, #157, #152, #168 and the shared-tests
+  limit-ma log fix (papers 11-19); already on main since v1.7.0: #143, #148, #153, #154 and the proportion-ma GLMM.
+  Full CI on the exact release tree: PR #199 (candidate 4, 42a94da), 12/12 checks green.
 
 ### Fixed
 - REML in the shared univariate pooling core now checks competing positive
@@ -29,7 +88,7 @@ the section is renamed to that version and dated, and a fresh
   Corrects Pairwise70 CD006536 (τ² 0 → 0.0449546737), narrow interior peaks missed
   by a fixed grid, and failures under extreme changes of units. Fresh R/metafor
   references, adversarial regressions and impact scope are recorded in
-  `docs/reml-global-validation.md`. This entry does not authorize a release.
+  `docs/reml-global-validation.md`.
 
 ---
 
