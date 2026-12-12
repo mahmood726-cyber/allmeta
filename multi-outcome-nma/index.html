@@ -138,6 +138,8 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       return { rows: rows, K: K || 0 };
     }
 
+    // Study and treatment names are pasted text: escape them wherever they go into innerHTML.
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     function run() {
@@ -146,7 +148,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       ["#effects tbody", "#sigma thead", "#sigma tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
       var parsed = parse(document.getElementById("src").value);
       if (!parsed.rows.length) {
-        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + (parsed.error || "No valid contrast rows.") + '</span>';
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + esc(parsed.error || "No valid contrast rows.") + '</span>';
         return;
       }
       var refTrt = (document.getElementById("f-ref").value || "").trim();
@@ -170,16 +172,16 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       try {
         fit = AlmMultiOutcomeNMA.fit(studies, treatments, { K: parsed.K });
       } catch (e) {
-        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">Fit failed: ' + e.message + '</span>';
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">Fit failed: ' + esc(e.message) + '</span>';
         return;
       }
       if (!fit.ok) {
-        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + (fit.error || "Fit failed") + '</span>';
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + esc(fit.error || "Fit failed") + '</span>';
         return;
       }
       document.getElementById("meta").innerHTML =
         "K = " + fit.K + " outcomes, m = " + fit.n_studies + " studies, " +
-        fit.n_contrasts + " contrast rows. Ref = <code>" + treatments[0] + "</code>. " +
+        fit.n_contrasts + " contrast rows. Ref = <code>" + esc(treatments[0]) + "</code>. " +
         "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "].";
 
       var html = "";
@@ -188,7 +190,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         for (var t = 1; t < treatments.length; t++) {
           var trt = treatments[t];
           var e = fit.effects[ko][trt];
-          html += "<tr><td>" + trt + " vs " + treatments[0] + "</td><td>" + label + "</td>" +
+          html += "<tr><td>" + esc(trt) + " vs " + esc(treatments[0]) + "</td><td>" + label + "</td>" +
             "<td>" + fmt(e.estimate, 4) + "</td>" +
             "<td>" + fmt(e.se, 4) + "</td>" +
             "<td>" + fmt(e.ci_lo, 3) + ", " + fmt(e.ci_hi, 3) + "</td></tr>";
