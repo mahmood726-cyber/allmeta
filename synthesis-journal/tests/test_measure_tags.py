@@ -115,3 +115,24 @@ def test_mixed_measures_are_warned_by_name():
     st[2]["measure"] = "RR"
     out = _render(st)
     assert re.search(r"different effect measures \(OR, RR\)", out["text"]), out["text"][:800]
+
+
+def test_linear_pooled_without_measure_over_ratio_studies_is_labelled_log():
+    # A pooled result exported on the linear (log) scale with no measure (shared/grade-push.js
+    # "linear (MD / SMD / log)" mode) over OR-tagged studies holds log ORs. It must not be called
+    # an OR: -0.40 is log OR; OR = exp(-0.4029) = 0.6684 (0.3705 to 1.2058), metafor REML adhoc.
+    pooled = {"pointEstimate": -0.402937510738, "ciLo": -0.993027771528, "ciHi": 0.1871527500531,
+              "scale": "linear", "k": 3}
+    out = _render(_or_studies("OR"), pooled)
+    measure, est, lo, hi = _keyfinding(out["text"])
+    assert measure == "log OR", measure
+    assert (est, lo, hi) == ("-0.40", "-0.99", "0.19")
+    assert "(OR)" not in out["text"]
+    assert "log OR" in out["text"] and "log scale" in out["text"]
+
+
+def test_mixed_measures_without_pooled_measure_do_not_say_no_measure():
+    st = _or_studies("OR")
+    st[2]["measure"] = "RR"
+    out = _render(st)
+    assert "no measure on the pooled result or the studies" not in out["text"]
