@@ -684,10 +684,11 @@ describe('PSAEngine branches', () => {
         expect(psa.sampleDistribution({ type: 'constant' }, 7)).toBe(7);
     });
 
-    test('sampleDistribution unknown type returns base value (default branch)', () => {
+    test('sampleDistribution unknown type is refused (default branch)', () => {
         const psa = new PSAEngine({ iterations: 10, seed: 42 });
-        const result = psa.sampleDistribution({ type: 'unknown_dist_xyz' }, 99);
-        expect(result).toBe(99);
+        // Requirement (P43 F10, lane p30take): an invalid or unknown distribution is refused, never silently replaced by
+    // the point value (the old assertion here defended that silent fallback).
+    expect(() => psa.sampleDistribution({ type: 'unknown_dist_xyz' }, 99)).toThrow(/Unsupported distribution type/);
     });
 
     test('sampleDistribution normal with mean/sd', () => {
@@ -728,11 +729,12 @@ describe('PSAEngine branches', () => {
         expect(v).toBeLessThanOrEqual(1);
     });
 
-    test('sampleDistribution beta method of moments returns mean when alpha/beta <= 0', () => {
+    test('sampleDistribution beta method of moments is refused when alpha/beta <= 0', () => {
         const psa = new PSAEngine({ seed: 42 });
         // Variance much larger than mean*(1-mean) leads to negative alpha/beta
-        const v = psa.sampleDistribution({ type: 'beta', mean: 0.5, se: 100 }, 0.5);
-        expect(v).toBe(0.5);
+        // Requirement (P43 F10, lane p30take): an invalid or unknown distribution is refused, never silently replaced by
+    // the point value (the old assertion here defended that silent fallback).
+    expect(() => psa.sampleDistribution({ type: 'beta', mean: 0.5, se: 100 }, 0.5)).toThrow(/Invalid beta moments/);
     });
 
     test('sampleDistribution gamma with shape/scale', () => {
@@ -1537,15 +1539,19 @@ describe('RCodeExporter branches', () => {
         expect(code).toContain('rma(');
     });
 
+    // Rewritten 17 Nov 2026: the old rows had no treatments, so this test asserted an export whose netmeta()
+    // call referenced treat1/treat2 columns absent from its data frame. netmeta needs both treatments per row.
     test('exportMetaAnalysis with netmeta package', () => {
         const data = [
-            { study: 'A', effect: 0.5, variance: 0.1 },
-            { study: 'B', effect: 0.3, variance: 0.2 }
+            { study: 'A', treat1: 'x', treat2: 'y', effect: 0.5, variance: 0.1 },
+            { study: 'B', treat1: 'x', treat2: 'z', effect: 0.3, variance: 0.2 }
         ];
         const code = exporter.exportMetaAnalysis(data, { package: 'netmeta' });
         expect(code).toContain('library(netmeta)');
         expect(code).toContain('library(meta)');
+        expect(code).toContain('treat1 = c("x", "x")');
         expect(code).toContain('netmeta(');
+        expect(() => exporter.exportMetaAnalysis([{ study: 'A', effect: 0.5, variance: 0.1 }], { package: 'netmeta' })).toThrow(/treat1/);
     });
 
     test('exportMarkovModel includes params with and without distributions', () => {
@@ -2637,8 +2643,11 @@ describe('ExpressionParser advanced edge cases', () => {
         expect(ExpressionParser.evaluate('tan(0)')).toBeCloseTo(0);
     });
 
-    test('log and log10 aliases', () => {
-        expect(ExpressionParser.evaluate('log(100)')).toBeCloseTo(2);
+    test('log is natural (as in R), log10 is base 10', () => {
+        // Requirement (B7 K2): log() means what it means in R and heemod. The old assertion
+        // log(100) = 2 pinned the base-10 defect.
+        expect(ExpressionParser.evaluate('log(100)')).toBeCloseTo(Math.log(100), 12);
+        expect(ExpressionParser.evaluate('log(100)')).not.toBeCloseTo(2);
         expect(ExpressionParser.evaluate('log10(100)')).toBeCloseTo(2);
     });
 

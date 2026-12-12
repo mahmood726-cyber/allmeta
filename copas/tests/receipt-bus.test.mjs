@@ -26,7 +26,7 @@ function boot(tree, overrideHtml) {
   }
   for (const [, id] of html.matchAll(/\bid="([^"]+)"/g)) elements.set(id, element(id));
   elements.get('src').value = html.match(/<textarea id="src"[^>]*>([\s\S]*?)<\/textarea>/)[1];
-  for (const [id, value] of Object.entries({'opt-ngrid': '10', 'opt-tau': 'REML', 'opt-signrsb': '0.1', 'opt-level': '0.95'})) elements.get(id).value = value;
+  for (const [id, value] of Object.entries({'opt-ngrid': '10', 'opt-tau': 'REML', 'opt-signrsb': '0.1', 'opt-level': '0.95', 'conv-mode': 'binary'})) elements.get(id).value = value;
   const storage = new Map([['truthcert-hmac-key', 'independent-local-test-key']]);
   const timers = new Map(), toasts = [], downloads = [], signing = [];
   let timerId = 0, failStorage = false;
@@ -49,7 +49,7 @@ function boot(tree, overrideHtml) {
       urlState, resetUndo: noop, tooltips: noop},
   });
   ctx.window = ctx;
-  for (const file of ['ma-core.js', 'copas-core.js', 'ma-studies-v1.js', 'truthcert-ui.js'])
+  for (const file of ['ma-core.js', 'copas-core.js', 'copas-input.js', 'ma-studies-v1.js', 'truthcert-ui.js'])
     vm.runInContext(read(`${tree}/shared/${file}`), ctx, {filename: `${tree}/shared/${file}`});
   const sign = ctx.MaStudies.toTruthCert;
   ctx.MaStudies.toTruthCert = (...args) => { const p = sign(...args); signing.push(p); return p; };

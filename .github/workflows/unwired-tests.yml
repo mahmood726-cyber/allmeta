@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +44,7 @@ jobs:
         run: python .github/scripts/run_pytest_folders.py
 
   node:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -68,12 +68,29 @@ jobs:
           #       without Rscript it prints SKIPPED and exits 2 by design (a check that did not run is
           #       not a pass), which node --test reports as a failure. This job has no R. Run it where
           #       R is installed: RSCRIPT=<path to Rscript> node <file>.
-          skip=" hub/shared/tests/hero-sweep.test.cjs hub/shared/tests/nma-inconsistency-plus.node.cjs hub/shared/tests/validate-correlation-ma-plus.node.cjs IPD-Meta-Pro/dev/tests/p60_webr_reference_scenarios.test.cjs "
+          #   IPD-Meta-Pro/dev/tests/webr_js_snapshot_same_run.test.cjs  NEEDS system Chrome + playwright-core:
+          #       without them it prints SKIPPED and exits 2 by the same rule. This job has no system
+          #       Chrome. Run it locally: CHROME=<path> PLAYWRIGHT_CORE=<path> node <file>.
+          #   IPD-Meta-Pro/dev/tests/webr_rscript_page_check.test.cjs  NEEDS system Chrome + playwright-core
+          #       AND Rscript with metafor: without them it prints SKIPPED and exits 2 by the same rule.
+          #       Run it locally: CHROME=<path> PLAYWRIGHT_CORE=<path> RSCRIPT=<path> node <file>.
+          #   IPD-Meta-Pro/dev/tests/webr_validation_report_pairing.test.cjs  NEEDS system Chrome + playwright-core:
+          #       exits 2 without them by the same rule. Run it locally: CHROME=<path> PLAYWRIGHT_CORE=<path> node <file>.
+          #   IPD-Meta-Pro/dev/tests/webr_panel_reachable_ui.test.cjs  NEEDS system Chrome + playwright-core:
+          #       exits 2 without them by the same rule. Run it locally: CHROME=<path> PLAYWRIGHT_CORE=<path> node <file>.
+          #   IPD-Meta-Pro/dev/tests/webr_rscript_no_install.test.cjs  NEEDS R (RSCRIPT=<path to Rscript>): exits 2
+          #       without it by the same rule. Run it locally: RSCRIPT=<path> node <file>.
+          #   IPD-Meta-Pro/dev/tests/clustered_ipd_keyboard_ui.test.cjs  NEEDS system Chrome + playwright-core:
+          #       exits 2 without them by the same rule. Run it locally: CHROME=<path> PLAYWRIGHT_CORE=<path> node <file>.
+          #   IPD-Meta-Pro/dev/tests/webr_stale_analysis_warning_ui.test.cjs  NEEDS system Chrome + playwright-core:
+          #       exits 2 without them by the same rule. Run it locally: CHROME=<path> PLAYWRIGHT_CORE=<path> node <file>.
+          skip=" hub/shared/tests/hero-sweep.test.cjs hub/shared/tests/nma-inconsistency-plus.node.cjs hub/shared/tests/validate-correlation-ma-plus.node.cjs IPD-Meta-Pro/dev/tests/p60_webr_reference_scenarios.test.cjs IPD-Meta-Pro/dev/tests/webr_js_snapshot_same_run.test.cjs IPD-Meta-Pro/dev/tests/webr_rscript_page_check.test.cjs IPD-Meta-Pro/dev/tests/webr_validation_report_pairing.test.cjs IPD-Meta-Pro/dev/tests/webr_panel_reachable_ui.test.cjs IPD-Meta-Pro/dev/tests/webr_stale_analysis_warning_ui.test.cjs IPD-Meta-Pro/dev/tests/clustered_ipd_keyboard_ui.test.cjs IPD-Meta-Pro/dev/tests/webr_rscript_no_install.test.cjs "
           files=()
           for f in hub/shared/tests/*.test.cjs hub/shared/tests/*.test.mjs hub/shared/tests/*.node.cjs \
                    gosh/tests/*.test.cjs limit-ma/tests/*.test.cjs p-curve/tests/*.test.cjs \
                    IPD-Meta-Pro/dev/tests/*.test.cjs meta-regression/validate/*.test.mjs \
-                   copas/tests/copas-core-lbfgsb.test.mjs shared/tests/*.test.mjs shared/tests/*.spec.mjs; do
+                   copas/tests/copas-core-lbfgsb.test.mjs shared/tests/*.test.mjs shared/tests/*.spec.mjs \
+                   multivariate-ma/tests/*.cjs multivariate-ma/validate/run-plus-node.cjs; do
             case "$skip" in *" $f "*) echo "SKIP $f";; *) files+=("$f");; esac
           done
           for s in $skip; do [ -f "$s" ] || { echo "stale skip entry: $s"; exit 1; }; done
@@ -81,7 +98,7 @@ jobs:
           node --test --test-timeout=300000 "${files[@]}"
 
   jest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
