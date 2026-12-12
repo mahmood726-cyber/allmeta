@@ -220,10 +220,11 @@
   function rCall(te, se, method, control) {
     if (!control) {
       // metafor compares the absolute tau^2 step with threshold, so with large-unit effects it would leave subsets NA that
-      // the page fits. Scale it by range(yi)^2 or max(sei^2); unit-scale data keep CONTROL.
+      // the page fits. Scale it by range(yi)^2 or max(sei^2); unit-scale data keep CONTROL. tol is not scaled: metafor
+      // also uses it to compare the ML/REML log-likelihood with tau^2 = 0, which does not grow with the units (Codex #859).
       var r2 = Math.pow(Math.max.apply(null, te) - Math.min.apply(null, te), 2), S = Math.max(1, r2, Math.pow(Math.max.apply(null, se), 2));
       var t = isFinite(S) ? Number((1e-10 * S).toPrecision(3)) : CONTROL.threshold;
-      control = { threshold: t, tol: t, maxiter: CONTROL.maxiter };
+      control = { threshold: t, tol: CONTROL.tol, maxiter: CONTROL.maxiter };
     }
     var vec = function (a) { return 'c(' + a.map(function (x) { return String(x); }).join(', ') + ')'; };
     return 'library(metafor)\n' +

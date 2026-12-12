@@ -138,7 +138,7 @@ test('CSV and R call: metafor res columns, NA for failed rows, membership matrix
   assert.equal(res.length, 8); assert.equal(incl[0], 'row,1,2,3'); assert.equal(incl[7], '7,TRUE,TRUE,TRUE');
   assert.equal(incl[1], '1,TRUE,FALSE,FALSE'); assert.equal(incl[4], '4,TRUE,TRUE,FALSE');
   // Large raw units: the threshold follows range(yi)^2 (metafor left 4 of 31 subsets NA with 1e-10).
-  assert.match(E.rCall([912.29, 588.62, 2124.62, 917.82, 850.45], [389, 411, 419, 292, 243], 'REML'), /threshold = 0\.000236, tol = 0\.000236/);
+  assert.match(E.rCall([912.29, 588.62, 2124.62, 917.82, 850.45], [389, 411, 419, 292, 243], 'REML'), /threshold = 0\.000236, tol = 1e-10/);
   assert.match(E.rCall([0.1, 0.5, 0.3], [0.1, 0.2, 0.15], 'PM'), /rma\(yi, sei = sei, data = dat, method = "PM",\n\s+control = list\(threshold = 1e-10, tol = 1e-10, maxiter = 1000\)\)\nsav <- gosh\(fit\)/);
 });
 
@@ -168,4 +168,17 @@ test('API review #859: the panel note describes the scaled control that the R ca
   assert.doesNotMatch(note, /tol = 1e-10, maxiter = 1000\)<\/code>, shown in the R call/);
   assert.match(note, /range\(yi\)/);
   assert.match(note, /max\(sei\)/);
+});
+
+// Codex review of 56d2a630 (still at 514cc53e): the R call also scaled tol, which metafor uses for its ML/REML
+// log-likelihood comparison with tau2 = 0, so on effects 95000, -7500, 68000 (SE 23000, 3100, 28000) with ML it fitted
+// subset {2,3} with tau2 9.0e8 where the panel has 0 (mean I2 34.87% vs the panel's 24.95%). Only threshold is scaled.
+// R 4.6.0 / metafor 5.2.1, gosh() with threshold = 1.05 and tol = 1e-10: all 7 ML subsets equal the panel's to 2.9e-11
+// relative (also REML, PM, EB, HE, SJ, HS, HSk, and dat.woods2010::001 raw and x 1000).
+test('Codex #859: the R call scales threshold only; tol stays 1e-10', () => {
+  const call = E.rCall([95000, -7500, 68000], [23000, 3100, 28000], 'ML');
+  assert.match(call, /threshold = 1\.05, tol = 1e-10, maxiter = 1000/);
+  const res = E.enumerate([95000, -7500, 68000], [23000, 3100, 28000], 'ML');
+  assert.equal(res.nFit, 7);
+  assert.equal(res.tau2[5], 0, 'subset {2,3}: tau2 0, as R with tol = 1e-10');
 });
