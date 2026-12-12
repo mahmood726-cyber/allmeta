@@ -209,7 +209,7 @@
       if (!(x.power > x.alpha / 2 && x.power < 1)) return "Power must be above α/2 and below 1 (0.80, not 80).";
       if (!(x.ratio > 0 && Number.isFinite(x.ratio))) return "The allocation ratio must be greater than 0.";
       if (outcome === "binary") {
-        if (!(x.p0 > 0 && x.p0 < 1)) return "The control event rate must be between 0 and 1 (0.15, not 15).";
+        if (!(x.p0 > 0 && x.p0 <= 1)) return "The control event rate must be above 0 and at most 1 (0.15, not 15).";
         const p1 = x.p0 * (1 - x.rrr);
         if (!(p1 > 0 && p1 < 1 && x.rrr !== 0)) return "The relative risk reduction must be a non-zero fraction (0.25, not 25) that leaves the experimental event rate between 0 and 1.";
       } else {
