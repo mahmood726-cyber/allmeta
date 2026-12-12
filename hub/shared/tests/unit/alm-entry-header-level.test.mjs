@@ -87,3 +87,22 @@ test("no level in the header: unchanged 95% reading, no level warning",()=>{
     assert.deepEqual(warnings(out),[],h);
   }
 });
+
+// Codex verdict on #980 (d9c775e4), blocker 1: a level stated in one arm's cell must not change the other
+// arm's interval. R 4.6.0: sqrt(30)*(3-1)/(2*qt(.95,29)) and sqrt(30)*(5-3)/(2*qt(.975,29)).
+test("Codex #980: each arm keeps its own level (header 90% vs a cell stating 95%)",()=>{
+  const out=run("Study\tIntervention (90% CI)\tn1i\tControl (90% CI)\tn2i\nA\t2 (1 to 3)\t30\t4 (95% CI 3 to 5)\t30",
+    {"column:1":"summary1","column:2":"n1i","column:3":"summary2","column:4":"n2i"},"continuous");
+  const r=out.records[0];
+  close(r.sd1i,3.2235527359164635,"intervention SD at 90%");
+  close(r.sd2i,2.6780491844134318,"control SD at the cell's 95%");
+  assert.ok(warnings(out).some(f=>f.code==="ci-level-conflict"&&/Study 1/.test(f.text)),"cell/header conflict still warned");
+});
+
+// Blocker 2: an unreadable header level must give the 95% reading its warning promises, even when another
+// column states a readable level. R: (3-1)/(2*qnorm(.975)).
+test("Codex #980: an unreadable header level keeps 95% as its warning says",()=>{
+  const out=run("Study\tMD\tlower 90% CI\tupper 95% CI (12.5% events)\nA\t2\t1\t3",{"column:1":"yi","column:2":"lo","column:3":"hi"});
+  assert.ok(warnings(out).some(f=>f.code==="ci-level-unread"&&/95%/.test(f.text)),"unreadable level warned");
+  close(out.records[0].sei,0.51021345692465403,"SE at 95%");
+});
