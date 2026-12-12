@@ -221,3 +221,17 @@ test('Codex #782 r12: axis labels stay distinct and non-zero at 1e-15', () => {
   assert.ok(y.length >= 3 && y.length <= 12 && new Set(y).size === y.length, y.join(' '));
   assert.ok(y.filter(t => Number(t) === 0).length <= 1, y.join(' '));
 });
+
+// ---------------- Codex final round on #782 ----------------
+// The full model's search stops at tau2 = 0 with logLik -8.389763623, 2.78 below the reduced model's -5.604888098,
+// which a nested model cannot be. The page showed LRT 0, p 1 as a successful fit (main does the same; so does
+// metafor 5.2.1 with its default start: rma(yi, vi, mods = ~a*b, method = "ML") gives tau2 0, logLik -8.389763623).
+// The ML optimum is tau2 0.06906, logLik -2.301137254 (metafor, control = list(tau2.init = 0.05) and 0.2), LRT 6.6075.
+// A gap this size is not optimizer tolerance: the result is refused.
+test('Codex #782 final: a full-model fit far below the reduced-model likelihood is refused, not shown as LRT 0', () => {
+  const ctx = vm.createContext({}); ctx.window = ctx; vm.runInContext(read('meta-regression/plus-engine.js'), ctx);
+  const r = JSON.parse(JSON.stringify(ctx.AlmMetaPlus.compute({ yi: [1.5, 0, 0, 1.2, 0, 0], vi: [0.0754, 0.0003, 0.265, 0.209, 0.0078, 0.687],
+    mods: [[4, 5], [2, 4], [5, 1], [1, 2], [0, 4], [1, 4]], names: ['a', 'b'], interaction: true })));
+  assert.equal(r.status, 'refused', JSON.stringify(r.comparison));
+  assert.match(r.reason, /did not converge/);
+});
