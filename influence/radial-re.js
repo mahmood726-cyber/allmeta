@@ -227,7 +227,9 @@
       '  cl <- list(' + controlFor(rows) + '); if (!is.na(init.del[i])) cl$tau2.init <- init.del[i]\n' +
       '  r <- rma(yi[-i], vi[-i], method = "' + model + '", level = ' + levelPct + ', test = "z", control = cl); c(coef(r), r$se)\n' +
       '}, error = function(e) c(NA, NA))))\n' +
-      'bj <- data.frame(x = resid(res)^2 / (res$tau2 + vi), y = (del[, 1] - coef(res))^2 / del[, 2]^2, ids = seq_along(yi), slab = slab)\n';
+      'bj <- data.frame(x = resid(res)^2 / (res$tau2 + vi), y = (del[, 1] - coef(res))^2 / del[, 2]^2, ids = seq_along(yi), slab = slab)\n' +
+      'plot(bj$x, bj$y, type = "n", xlab = "Squared Pearson Residual", ylab = "Influence on Overall Result")   # as baujat(res)\n' +
+      'text(bj$x, bj$y, bj$slab, cex = 0.8)\n';
   }
   function rCall(rows, opts) {
     const { model, levelPct } = checkOpts(opts);

@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
-import { writeFileSync, mkdtempSync } from 'node:fs';
+import { writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 const require = createRequire(import.meta.url);
@@ -26,12 +26,25 @@ test('the R replay reproduces the panel\'s Baujat points, each deleted-study fit
   for (const [data, model] of [[rows, 'REML'], [rows, 'ML'], [rows2, 'ML'], [rows, 'DL'], [rows2, 'EB']]) {
     const bj = R.baujat(data, { model, level: 95 });
     const f = path.join(dir, model + '.R');
-    writeFileSync(f, R.rCall(data, { model, level: 95 }).replace(/^rad <- radial.*$/m, '').replace(/^print\(rad.*$/m, '') +
+    writeFileSync(f, 'pdf(NULL)\n' + R.rCall(data, { model, level: 95 }).replace(/^rad <- radial.*$/m, '').replace(/^print\(rad.*$/m, '') +
       'cat("BJX", sprintf("%.15g", bj$x), "\\n"); cat("BJY", sprintf("%.15g", bj$y), "\\n")\n');
     const out = spawnSync('Rscript', ['--vanilla', f], { encoding: 'utf8' });
     assert.equal(out.status, 0, out.stderr);
     const gx = /BJX (.*)/.exec(out.stdout)[1].trim().split(/\s+/).map(Number), gy = /BJY (.*)/.exec(out.stdout)[1].trim().split(/\s+/).map(Number);
     bj.x.forEach((v, i) => assert.ok(Math.abs(gx[i] - v) <= 1e-6 * Math.max(1, Math.abs(v)), `${model} x[${i}]: R ${gx[i]} panel ${v}`));
     bj.y.forEach((v, i) => assert.ok(Math.abs(gy[i] - v) <= 1e-6 * Math.max(1, Math.abs(v)), `${model} y[${i}]: R ${gy[i]} panel ${v}`));
+  }
+});
+
+// Codex #885 (review of 4ed89f53): the ML/REML/EB replay built the Baujat coordinates without drawing them, so it drew
+// one plot (radial) where the panel shows two; the other estimators (baujat(res)) drew two.
+test('the R replay draws both plots (radial and Baujat) for every estimator', { skip: noR }, () => {
+  const data = [[0.1, 0.2, 'A'], [0.3, 0.25, 'B'], [-0.2, 0.3, 'C']].map(([te, se, label]) => ({ te, se, label }));
+  for (const model of ['REML', 'ML', 'EB', 'DL', 'FE']) {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'bjp-')), f = path.join(dir, 'replay.R');
+    writeFileSync(f, 'pdf(file.path("' + dir.replace(/\\/g, '/') + '", "p%03d.pdf"), onefile = FALSE)\n' + R.rCall(data, { model, level: 95 }) + 'invisible(dev.off())\n');
+    const out = spawnSync('Rscript', ['--vanilla', f], { encoding: 'utf8' });
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(readdirSync(dir).filter((x) => /^p\d+\.pdf$/.test(x)).length, 2, model + ': graphics pages');
   }
 });

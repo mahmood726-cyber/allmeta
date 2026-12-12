@@ -139,7 +139,7 @@ if (process.argv.includes('--report')) {
   console.log('tolerance failures', fails.length); fails.slice(0, 20).forEach((f) => console.log('  ', f));
   console.log('exact-match failures', exactFails.length); exactFails.slice(0, 20).forEach((f) => console.log('  ', f));
   console.log('FE radial x/y bitwise equal to the existing radial plot:', feSame, 'of', feN, '; REML Baujat vs existing plot max rel diff', bjMax);
-  process.exit(0);
+  process.exit(fails.length || exactFails.length ? 1 : 0);   // a mismatch fails the report (Codex #885)
 }
 // Fixture: per-study detail only for small k (see the header).
 for (const c of cases) {
