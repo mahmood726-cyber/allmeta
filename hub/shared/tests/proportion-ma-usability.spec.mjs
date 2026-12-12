@@ -55,10 +55,13 @@ test.describe(`${APP} usability`, () => {
     expect(w.errors).toEqual([]);
   });
 
-  test('1b zero install: file:// with the network offline', async ({ page, context }) => {
+  test('1b zero install: file:// with the network offline', async ({ page, context, browserName }) => {
     const w = watch(page);
-    await context.setOffline(true);
+    // WebKit's page.goto fails with "internal error" in an offline context, even for file://; there the page is
+    // loaded from file:// first and the network cut before anything runs.
+    if (browserName !== 'webkit') await context.setOffline(true);
     await page.goto(FILE_URL);
+    if (browserName === 'webkit') await context.setOffline(true);
     await coreVisible(page);
     await page.locator('#btn-run').click();
     await coreVisible(page);
@@ -136,6 +139,10 @@ test.describe(`${APP} usability`, () => {
   });
 
   test('5b keyboard only: reach Run, run, reach CSV export, download; focus is visible', async ({ page }, info) => {
+    // The focus ring is a box-shadow with a CSS transition, which headless WebKit does not advance (the computed
+    // style stays at the unfocused value). Reduced motion (the page's own prefers-reduced-motion rule) makes it
+    // immediate in every engine; the check is that a ring is painted, not that it animates.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(PAGE);
     await coreVisible(page);
     await page.evaluate(() => { const t = document.getElementById('src'); t.value = t.value.replace('12, 150, Study A', '60, 150, Study A'); });
