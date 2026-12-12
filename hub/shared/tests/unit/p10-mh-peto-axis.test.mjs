@@ -98,7 +98,7 @@ function harness(measure = 'OR', restored = null) {
     return found;
   };
   return {
-    input,
+    input, window,
     get svg() { return get('forest').innerHTML; },
     get results() { return JSON.parse(JSON.stringify(window._almLastMhPeto())); },
     edit(edge, value) {
@@ -269,4 +269,29 @@ test('control: measure changes preserve input references used by autosave', () =
   for (const [index, edge] of ['min', 'max', 'log'].entries()) {
     assert.equal(h.input(edge), inputs[index]);
   }
+});
+
+// Codex #296: the published-corpus replay loops OR -> RR -> RD through run();
+// the adapter must restore the user's axis settings afterwards.
+const adapterSource = readFileSync(new URL('mh-peto/validate/adapter.js', root), 'utf8');
+test('validation replay keeps custom forest bounds and linear scale', () => {
+  const h = harness('OR');
+  h.edit('min', 0.25);
+  h.edit('max', 4);
+  h.edit('log', false);
+  const before = h.svg;
+  const api = h.window.__mhValidation;
+  assert.equal(typeof api.axisSnapshot, 'function', 'page exposes axis snapshot');
+  const saved = api.axisSnapshot();
+  for (const m of ['OR', 'RR', 'RD']) { h.select(m); }
+  // Adapter cleanup: put the measure back, then restore the axis state.
+  h.select('OR');
+  api.axisRestore(saved);
+  h.rerun();
+  assert.equal(h.input('min').value, '0.25');
+  assert.equal(h.input('max').value, '4');
+  assert.equal(h.input('log').checked, false);
+  assert.equal(h.svg, before, 'rerun draws the same custom-bound linear forest');
+  assert.match(adapterSource, /axisSnapshot\(\)/, 'adapter saves the axis state');
+  assert.match(adapterSource, /axisRestore\(/, 'adapter restores the axis state');
 });
