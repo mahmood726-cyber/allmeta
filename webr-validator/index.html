@@ -338,12 +338,12 @@
       const NUM = "(-?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?|NA|NaN|-?Inf)(?![\\w.]|,\\d)";   // not the 0 of a decimal comma (0,9)
       const patterns = {
         estimate: new RegExp("(?<![\\w.])estimate\\s*=\\s*" + NUM),
-        se: new RegExp("\\bse\\s*=\\s*" + NUM),
+        se: new RegExp("(?<![\\w.])se\\s*=\\s*" + NUM),   // not robust.se
         ci_lb: new RegExp("(?<![\\w.])ci\\.lb\\s*=\\s*" + NUM),
         ci_ub: new RegExp("(?<![\\w.])ci\\.ub\\s*=\\s*" + NUM),
         tau2: new RegExp("(?<![\\w.])tau\\^?2\\s*=\\s*" + NUM, "i"),
         I2: new RegExp("(?<![\\w.])I\\^?2\\s*=\\s*" + NUM, "i"),
-        QE: new RegExp("\\bQE?\\s*=\\s*" + NUM)
+        QE: new RegExp("(?<![\\w.])QE?\\s*=\\s*" + NUM)   // not residual.QE
       };
       for (const [k, rx] of Object.entries(patterns)) {
         const vals = [...text.matchAll(new RegExp(rx.source, rx.flags + "g"))].map(m => m[1])
