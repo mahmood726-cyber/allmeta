@@ -21,7 +21,7 @@ test('snapshot never refits and refuses stale accessor after an unsuccessful fit
   expect(await page.evaluate(()=>{
     AlmRVE.fitCORR=()=>{throw Error('Unexpected refit');};
     const a=AlmLiveAdapters['rve-meta']; return a.appValues(a.currentState()).length;
-  })).toBe(40);
+  })).toBe(52); // 4 model values + 12 per coefficient; the built-in example on main has 4 coefficients (was 3)
   await page.fill('#f-rho','0.2');
   await expect(page.evaluate(()=>AlmLiveAdapters['rve-meta'].currentState())).rejects.toThrow(/out of date/);
   await page.fill('#src','');
