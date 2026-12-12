@@ -95,9 +95,29 @@ test('wide rows: six are named on their lines, the rest are counted in one summa
   assert.equal(r.warnings.filter(w => /^Line \d+: 6 fields where the header has 5/.test(w)).length, 6);
   assert.equal(r.warnings.filter(w => /^3 more rows are wider than the header/.test(w)).length, 1);
 });
-// Without a header the rule is unchanged: more than 5 fields is refused.
-test('control: without a header a row of more than 5 fields is still refused', () => {
+// Was "without a header a row of more than 5 fields is still refused". Main read it (extras ignored), so
+// it is read the same way and named on its line (rules of #768 @3a07602e ported, 12 Dec).
+test('without a header a row of more than 5 fields is read as on main and named, not refused', () => {
   const r = run('A,0.1,0.1,2001,G1\nDose 0.5, 2.5,0.3,0.15,2002,G2');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 2: 6 fields/);
+  assert.deepEqual(compact(r), [['A', 0.1, 0.1, 2001, 'G1'], ['Dose 0.5', 2.5, 0.3, 0.15, '2002']]);
+  assert.doesNotMatch(r.warnings.join(' | '), /refused/);
+  assert.match(r.warnings.join(' | '), /Line 2: 6 fields where a row has at most 5[^|]*"Dose 0\.5, 2\.5"/);
+  const t = run('A,0.1,0.1,2001,Europe,ok\nB,0.2,0.1,2002,Asia,ok');
+  assert.deepEqual(compact(t), [['A', 0.1, 0.1, 2001, 'Europe'], ['B', 0.2, 0.1, 2002, 'Asia']]);
+  assert.match(t.warnings.join(' | '), /Line 1: 6 fields[^|]*\| Line 2: 6 fields/);
+  // A quoted label is named too; six rows are named, the rest counted.
+  assert.match(run('"A",0.1,0.1,2001,Europe,ok').warnings.join(' | '), /Line 1: 6 fields/);
+  const many = run(Array.from({ length: 9 }, (_, i) => `S${i},0.${i + 1},0.2,200${i},G,x`).join('\n'));
+  assert.equal(many.studies.length, 9);
+  assert.equal(many.warnings.filter(w => /^Line \d+: 6 fields/.test(w)).length, 6);
+  assert.equal(many.warnings.filter(w => /^3 more rows are wider/.test(w)).length, 1);
+});
+// A row wider than a header of fewer than five columns is not described by it: main's positional reading
+// for the whole row ("study,est,se,group" with 5-field rows gave the year value as the group).
+test('a 5-field row under a 4-column header naming the group is read by position, as on main', () => {
+  const g = run('study,est,se,group\nA,0.1,0.2,2001,X\nB,0.3,0.1,2003,Y');
+  assert.deepEqual(compact(g), [['A', 0.1, 0.2, 2001, 'X'], ['B', 0.3, 0.1, 2003, 'Y']]);
+  assert.match(g.warnings.join(' | '), /Line 2:[^|]*5 fields where the header has 4/);
+  // control: rows as wide as the header keep the named reading.
+  assert.deepEqual(compact(run('study,est,se,group\nA,0.1,0.2,X\nB,0.3,0.1,Y')), [['A', 0.1, 0.2, null, 'X'], ['B', 0.3, 0.1, null, 'Y']]);
 });

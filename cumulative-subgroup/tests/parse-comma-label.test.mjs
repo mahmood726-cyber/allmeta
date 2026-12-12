@@ -22,8 +22,10 @@ test('numeric comma-split label keeps main\'s reading with a warning on line 1 (
 });
 test('shift with year/group counts comments and blank lines', () => {
   const r = parse('# label, est, se, year, group\nA,-0.2,0.1,2015,G1\n\nSmith,2020,0.22,0.11,2019,G2\nB,-0.1,0.12,2016,G2');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 4:/);
+  // Main read the 6-field row (fields after the 5th ignored): read so, and named on its line (12 Dec review).
+  assert.deepEqual(compact(r.studies), [['A',-0.2,0.1,2015,'G1'],['Smith',2020,0.22,0.11,'2019'],['B',-0.1,0.12,2016,'G2']]);
+  assert.doesNotMatch(r.warnings.join(' '), /refused/);
+  assert.match(r.warnings.join(' | '), /Line 4: 6 fields[^|]*quote the label/);
 });
 test('text comma-split label is skipped with a warning naming the repair, not silently as a header', () => {
   const r = parse('Smith, J, 0.22, 0.11' + rest);

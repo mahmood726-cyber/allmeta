@@ -7,8 +7,9 @@
  * year) and was pooled with no note. "Smith, J, 0.22, 0.11" on one of the first lines was dropped as if
  * it were a header row, also with no note.
  *
- * Rule (round-7 decision on #768): a row with more than five fields, or wider than its header, is
- * refused with its line number, "Input refused, nothing was computed. Line N: ...". A text estimate
+ * Rule (round-7 decision on #768, changed 12 Dec: nothing main read is refused): a row with more than
+ * five fields, or wider than its header, is read as main read it (by position, fields after the 5th
+ * ignored) and named on its line, "Line N: 6 fields where a row has at most 5 ...". A text estimate
  * skips its row as on main, with the repair named. An ambiguous row ("Smith, 2020, 0.22, 0.11") keeps
  * the positional reading and gets a visible warning on its line naming both repairs. Quoted labels work.
  */
@@ -44,12 +45,13 @@ test.describe('cumulative-subgroup unquoted comma label', () => {
     expect(r.studies.length).toBe(3);
   });
 
-  test('the same shift with a year and a group column is refused, line number counts comments and blank lines', async ({ page }) => {
+  test('the same shift with a year and a group column is read as on main and named, line number counts comments and blank lines', async ({ page }) => {
     await ready(page);
     const r = await run(page, '# label, est, se, year, group\nA, -0.2, 0.1, 2015, G1\n\nSmith, 2020, 0.22, 0.11, 2019, G2\nB, -0.1, 0.12, 2016, G2\nC, -0.3, 0.2, 2017, G1');
-    expect(r.banner).toContain('Input refused, nothing was computed.');
-    expect(r.banner).toContain('Line 4:');
-    expect(r.studies).toEqual([]);
+    expect(r.banner).not.toContain('Input refused');
+    expect(r.banner).toContain('Line 4: 6 fields where a row has at most 5');
+    expect(r.banner).toContain('quote the label');
+    expect(r.studies.map(s => s[0])).toEqual(['A', 'Smith', 'B', 'C']);
   });
 
   test('a comma-split label with a text second part is not dropped silently as a header', async ({ page }) => {
