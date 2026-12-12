@@ -102,3 +102,18 @@ test('a dose written ".5 mg" is 0.5 mg', () => {
   assert.equal(pair(t('.5'), t('5')), 'a:- b:-');
   assert.equal(pair(t('.5'), t('0.5')), 'a:- b:a');
 });
+
+// Sixth round. "1 000 IU" (space or thin-space thousands) is 1000 again, as main merged it; a space joins
+// digit groups only when the first group stands alone, so "D3 800 IU" is still 3 and 800 (test above).
+test('"1 000 IU" is 1000 IU, on both dedup paths', () => {
+  const v = d => 'Vitamin D ' + d + ' IU daily in older adults with low bone density: a randomized controlled trial';
+  for (const sp of ['1 000', '1\u2009000', '1\u00a0000']) {
+    const recs = [R('a', v(sp), 'Smith J', '2020'), R('b', v('1000'), 'Smith J', '2020')];
+    ctx.dedupCore(recs, {});
+    assert.equal(dupMap(recs), 'a:- b:a');
+    const big = [R('a', v(sp), 'Smith J', '2020'), R('b', v('1000'), 'Smith J', '2020')];
+    for (let i = 0; i < 70; i++) big.push(R('z' + i, 'Unrelated filler record number ' + 'abcdefghij'[i % 10] + ' about topic ' + 'klmnopqrst'[(i / 10) | 0], 'Filler F', '1999'));
+    ctx.dedupCore(big, {});
+    assert.equal(dupMap(big.slice(0, 2)), 'a:- b:a');
+  }
+});

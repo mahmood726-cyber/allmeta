@@ -548,9 +548,9 @@
         else seenDoi[d] = recs[i].id;
       }
       // live entries keep their ORIGINAL record index (oi) for survivor choice
-      // The numbers in a title, read whole and in order: "0.5" and ".5" are not "5", "2.0" is "2", "1,000" is "1000".
+      // The numbers in a title, read whole and in order: "0.5" and ".5" are not "5", "2.0" is "2", "1,000" and "1 000" are "1000" ("D3 800" stays 3 and 800).
       function titleNumbers(t) {
-        return (String(t || "").normalize("NFKC").replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d*[.\u00b7]?\d+/g) || [])
+        return (String(t || "").normalize("NFKC").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(?<![\p{L}\d.,])(\d{1,3})[ \u00a0\u2009\u202f](?=\d{3}\b)/gu, "$1").match(/\d*[.\u00b7]?\d+/g) || [])
           .map(function (x) { return Number(x.replace("\u00b7", ".")); }).join(",");
       }
       var live = [];
