@@ -120,3 +120,13 @@ test('"full-text not <eligibility reason>" stays an exclusion, as on main; hyphe
   for (const r of ['full-text not available', 'full-text not obtained', 'full-text not held', 'full-text not possible to obtain'])
     assert.deepEqual(await one(r), [1, 0, 0], r);
 });
+
+// Codex fourth review of #931: "yet" alone was taken as a retrieval failure, so "full-text not yet peer reviewed"
+// (an eligibility exclusion, read as one on main) became "not retrieved".
+test('"full-text not yet <eligibility reason>" stays an exclusion, as on main; "not yet available" is not retrieved', async () => {
+  const one = async (reason) => { const c = (await open('R1, A, exclude, exclude, full_text, ' + reason)).counts(); return [c['Reports not retrieved'], c['Reports assessed'], c['Reports excluded with reasons']]; };
+  for (const r of ['full-text not yet peer reviewed', 'full-text not yet published in a peer-reviewed journal'])
+    assert.deepEqual(await one(r), [0, 1, 1], r);
+  for (const r of ['full-text not yet available', 'full-text not yet received', 'full text not yet available'])
+    assert.deepEqual(await one(r), [1, 0, 0], r);
+});
