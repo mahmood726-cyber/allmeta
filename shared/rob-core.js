@@ -220,6 +220,8 @@
   var CLAUSE_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however)\b/ig;
   var NEG_BEFORE_RE = /\b(?:neither|nor)\b|(?:\b(?:not|never|cannot)|n't)\s+(?:been\s+|be\s+)?(?:determined|reported|stated|described|clear|known|mentioned|specified|documented|possible)\b|\bunable\s+to\s+(?:determine|tell|know|confirm)\b|\bunclear\s+(?:whether|if)\b/i;
   var NEG_AFTER_RE = /\b(?:not|never|neither|nor|cannot)\b|n't\b/i;
+  var CLAUSE_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however)\b/ig;
+  var NEG_VERB_RE = /\b(?:was|were|is|are|had|has|have|be|been|did|does|do)\s*(?:,[^,.;:!?\n]{0,40},\s*)?(?:not|never)\b|\b(?:was|were|is|are|had|has|have|did|does|do)n't\b/i;
 
   function clauseNegated(text, idx, len) {
     var from = Math.max(0, idx - 400), before = text.slice(from, idx), m, cut = 0;
@@ -229,7 +231,16 @@
     var after = text.slice(idx + len, idx + len + 400);
     CLAUSE_BREAK_RE.lastIndex = 0;
     m = CLAUSE_BREAK_RE.exec(after);
-    return NEG_AFTER_RE.test(m ? after.slice(0, m.index) : after);
+    if (NEG_AFTER_RE.test(m ? after.slice(0, m.index) : after)) return true;
+    // Commas inside the sentence do not end the cue's clause when its own verb is
+    // negated further on: "opaque envelopes, numbered sequentially, were not used".
+    // Only a negated auxiliary counts here, so "a double-blind, placebo-controlled
+    // trial in patients not responding" still reads as double-blind.
+    // ", however," is an aside here, not a new clause.
+    var rest = after.replace(/,\s*however\s*,/gi, " ");
+    CLAUSE_BREAK_NO_COMMA_RE.lastIndex = 0;
+    m = CLAUSE_BREAK_NO_COMMA_RE.exec(rest);
+    return NEG_VERB_RE.test(m ? rest.slice(0, m.index) : rest);
   }
 
   function negatedCueWarning(sentence) {
