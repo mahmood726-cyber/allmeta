@@ -222,6 +222,13 @@
   var NEG_AFTER_RE = /\b(?:not|never|neither|nor|cannot)\b|n't\b/i;
   var CLAUSE_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who)\b/ig;
   var NEG_VERB_RE = /\b(?:was|were|is|are|had|has|have|be|been|did|does|do)\s*(?:,[^,.;:!?\n]{0,40},\s*)?(?:not|never)\b|\b(?:was|were|is|are|had|has|have|did|does|do)n't\b/i;
+  // After the cue, a causal "as they/it ..." clause and a ", which ..." clause also end the
+  // cue's clause: "assessors were blinded as they were not involved" stays blinded.
+  var AFTER_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who|which)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
+  var AFTER_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who|which)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
+  // A who/which clause has its own first verb; a negated verb after that one belongs to the
+  // cue: "envelopes prepared by staff who were independent of the trial were not used".
+  var REL_FIRST_VERB_RE = /\b(?:was|were|is|are|had|has|have|be|been|did|does|do)(?:n't)?\b(?:\s+(?:not|never)\b)?/i;
 
   function clauseNegated(text, idx, len) {
     var from = Math.max(0, idx - 400), before = text.slice(from, idx), m, cut = 0;
@@ -229,8 +236,8 @@
     while ((m = CLAUSE_BREAK_RE.exec(before))) cut = m.index + m[0].length;
     if (NEG_BEFORE_RE.test(before.slice(cut))) return true;
     var after = text.slice(idx + len, idx + len + 400);
-    CLAUSE_BREAK_RE.lastIndex = 0;
-    m = CLAUSE_BREAK_RE.exec(after);
+    AFTER_BREAK_RE.lastIndex = 0;
+    m = AFTER_BREAK_RE.exec(after);
     if (NEG_AFTER_RE.test(m ? after.slice(0, m.index) : after)) return true;
     // Commas inside the sentence do not end the cue's clause when its own verb is
     // negated further on: "opaque envelopes, numbered sequentially, were not used".
@@ -238,9 +245,19 @@
     // trial in patients not responding" still reads as double-blind.
     // ", however," is an aside here, not a new clause.
     var rest = after.replace(/,\s*however\s*,/gi, " ");
-    CLAUSE_BREAK_NO_COMMA_RE.lastIndex = 0;
-    m = CLAUSE_BREAK_NO_COMMA_RE.exec(rest);
-    return NEG_VERB_RE.test(m ? rest.slice(0, m.index) : rest);
+    AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
+    m = AFTER_BREAK_NO_COMMA_RE.exec(rest);
+    if (NEG_VERB_RE.test(m ? rest.slice(0, m.index) : rest)) return true;
+    if (m && /^(?:who|which)$/i.test(m[0])) {
+      var rel = rest.slice(m.index + m[0].length), v = REL_FIRST_VERB_RE.exec(rel);
+      if (v) {
+        rel = rel.slice(v.index + v[0].length);
+        AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
+        m = AFTER_BREAK_NO_COMMA_RE.exec(rel);
+        return NEG_VERB_RE.test(m ? rel.slice(0, m.index) : rel);
+      }
+    }
+    return false;
   }
 
   function negatedCueWarning(sentence) {
