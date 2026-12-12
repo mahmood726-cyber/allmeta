@@ -54,3 +54,6 @@ hub/shared/tests/fixtures/hero-bcg-input.csv text eol=lf
 # p04-design-labels-reference.R from the LF bytes), so a CRLF checkout
 # (core.autocrlf=true) failed the provenance check on Windows.
 nma/tests/fixtures/*.json text eol=lf
+# Provenance hashes recorded from LF bytes (P04).
+/nma/validate/corpus/reference.json text eol=lf
+/nma/validate/corpus/paper-values.json text eol=lf
