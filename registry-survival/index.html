@@ -183,7 +183,17 @@
       // competing-risks mode is auto-detected from a per-arm `competing_events` count
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
       var r;
-      try { r = (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(trial, { bootstrap: 200 }) : RIPD.reconstruct(trial, { bootstrap: 200 }); }
+      try {
+        r = (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(trial, { bootstrap: 200 }) : RIPD.reconstruct(trial, { bootstrap: 200 });
+        // The curve-only best-of picks Guyot or anchor-exact by fit to the curve, which cannot see the risk table, and
+        // takes Guyot on a tie. When the pick misses the posted number at risk (C6) and the other method fits the curve
+        // equally well and meets it, use the other (events on a table time: Guyot censored them too early).
+        var c6 = r.audit && r.audit.checks && r.audit.checks.C6_nar, alt = { guyot: "anchor-exact", "anchor-exact": "guyot" }[r.method];
+        if (!hasCR && c6 && c6.applies && !c6.pass && alt) {
+          var r2 = RIPD.reconstruct(trial, { bootstrap: 200, method: alt });
+          if (r2.exportable && r2.audit.checks.C6_nar.pass && r2.wasserstein_to_anchors <= r.wasserstein_to_anchors + 1e-9) { r = r2; r.flags.push("number at risk honoured: " + alt + " used (the curve-only pick missed it)"); }
+        }
+      }
       catch (e) { vb.innerHTML = '<p class="badge none">Reconstruction error: ' + esc(e.message) + "</p>"; return; }
       lastResult = r;
       var badge = (r.audit && r.audit.badge) || "none";
