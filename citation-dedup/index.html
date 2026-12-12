@@ -223,7 +223,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         // ("VAN DER LEE, Jan", "DE VOS, J", "VAN DAM J, PELL V") keep every word.
         const segs = first.split(",").map(x => x.trim());
         const words = segs[0].split(/\s+/);
-        const initials = /^(?:\p{Lu}\.?){1,3}$/u;
+        const initials = /^(?:\p{L}\.?){1,3}$/u;   // any letter case: "ingram o, pell v" (Codex review @d3c7b7c7)
         const next = (segs[1] || "").split(/\s+/).filter(Boolean);
         const nextIsAuthor = next.length >= 2 && initials.test(next[next.length - 1]) &&
           next.slice(0, -1).every(w => /\p{L}{2,}/u.test(w));
