@@ -38,3 +38,30 @@ test('paper bridge: a ratio pooled result (natural scale) is passed as not conti
   assert.equal(r.isContinuous, false);
   assert.equal(r.estimate, 0.49);   // the bridge's own names are kept
 });
+
+// Follow-up: a linear scale is not always a mean difference. A risk difference (R metafor, RD studies
+// -0.10/-0.06, SE 0.03/0.04: pooled -0.0856 (-0.1326 to -0.0386)) was written up as "The combined mean
+// difference", and an SMD forest axis read "mean difference". The measure name must reach the text and the plot.
+function studio(studies, pooled) {
+  const ctx = { console, Math, JSON, Date, setTimeout, clearTimeout };
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.addEventListener = () => {};
+  ctx.localStorage = { getItem: () => null, setItem() {} };
+  ctx.document = { readyState: 'loading', addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+  ctx.MaStudies = { read: () => studies };
+  ctx.MaPooled = { read: () => pooled };
+  vm.createContext(ctx);
+  for (const f of ['shared/ma-core.js', 'paper/assets/js/alm-paper-bridge.js', 'paper/assets/js/paper-studio.js'])
+    vm.runInContext(readFileSync(new URL(f, root), 'utf8'), ctx, { filename: f });
+  ctx.PaperStudio.loadRapidMetaData();
+  return { text: ctx.PaperStudio.state.analysis.effectMeasure, plot: ctx.RapidMeta.state.results.effectMeasure };
+}
+const two = [{ label: 'A', est: -0.10, se: 0.03 }, { label: 'B', est: -0.06, se: 0.04 }];
+
+test('paper: a linear-scale RD or SMD is named as such, not as a mean difference', () => {
+  assert.deepEqual({ ...studio(two, [{ pointEstimate: -0.0856, ciLo: -0.132639, ciHi: -0.038561, scale: 'linear', measure: 'RD', k: 2 }]) },
+    { text: 'risk difference', plot: 'risk difference' });
+  assert.deepEqual({ ...studio(two, [{ pointEstimate: -0.34, ciLo: -0.515305, ciHi: -0.164695, scale: 'linear', measure: 'SMD', k: 2 }]) },
+    { text: 'standardised mean difference', plot: 'standardised mean difference' });
+  // control: MD stays "mean difference"
+  assert.equal(studio(md, [{ pointEstimate: -1.43, ciLo: -2.21, ciHi: -0.65, scale: 'linear', measure: 'MD', k: 4 }]).text, 'mean difference');
+});
