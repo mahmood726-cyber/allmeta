@@ -107,7 +107,7 @@
   }
 
   var NAMES = {
-    cluster: ["cluster", "study", "studyid", "study_id", "studynum", "id", "trial", "author"],
+    cluster: ["cluster", "study", "studyid", "study_id", "studynum", "trial", "author", "id"],  // "id" last: in metafor-style data it is usually the effect id
     yi: ["yi", "y", "es", "effect", "effectsize", "effect_size", "estimate", "g", "d", "smd", "lnor", "logor"],
     vi: ["vi", "v", "var", "variance", "var.eff.size", "var_eff_size", "sampling_variance"],
     se: ["se", "sei", "sete", "std.err", "std_err", "stderr", "standard_error"]
