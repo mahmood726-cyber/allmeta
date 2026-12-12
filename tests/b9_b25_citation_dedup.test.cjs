@@ -287,3 +287,13 @@ test("(e) only one-letter or dotted groups are initials; surname words are never
   assert.strictEqual(run("da SILVA SÁ, JOSE M", "da SILVA, ANA M"), 2);
   assert.strictEqual(run("INGRAM O, Pell V", "Ingram O, Pell V"), 1);
 });
+
+// Codex review of #752 @d3c7b7c7: lower-case initials ("ingram o, pell v", "Pell v") are initials too, so case
+// variants agree as on main.
+test("(e) lower-case one-letter initials are dropped like capital ones", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("ingram o, pell v"), s("INGRAM O, PELL V"));
+  assert.strictEqual(s("Ingram O, Pell v"), s("Ingram O, Pell V"));
+  assert.strictEqual(s("van der lee, jan a"), "van der lee");
+});
