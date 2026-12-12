@@ -130,7 +130,7 @@ A, B, -0.32, 0.08</textarea>
       const EFFECT_NAME = /^(?:(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)|yi?|te|es|est|estimate|effect(?:[ _.]*size)?|theta|d|g|beta|coef(?:ficient)?)$/i;
       const SE_NAME = /^(?:s[.]?e[.]?|se[ _.]*(?:te|yi?|i)|std[.]?[ _.]*err(?:or)?[.]?|standard[ _.]*error|se[ _.]*[(]?(?:log|ln)?[ _.]*(?:or|rr|hr|rd|md|smd|irr)[)]?)$/i;
       let first = true;
-      const rows = [], errors = [], warnings = [];
+      const rows = [], errors = [], warnings = [], hashed = [];
       String(text == null ? "" : text).split(/\r?\n/).forEach((l, i) => {
         const t = l.trim();
         if (!t) return;
@@ -161,7 +161,8 @@ A, B, -0.32, 0.08</textarea>
           // Four or more fields, the third and fourth both starting as numbers, are a contrast with a mistake in it
           // ("#Drug, A, -2x, 0.1"), not a comment: dropped, its treatment would vanish from the ranking unsaid.
           const numberish = s => /^[+-]?\.?\d/.test(s || "");
-          if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) return;
+          // Otherwise kept aside: it is a broken contrast if its first field is a treatment analysed on another row.
+          if (reason && !(parts.length >= 4 && numberish(parts[2]) && numberish(parts[3]))) { hashed.push({ line: i + 1, name: parts[0], reason }); return; }
           if (reason) { errors.push({ line: i + 1, reason }); return; }
           warnings.push({ line: i + 1, reason: `starts with # but is a valid contrast, so it was analysed (treatment "${parts[0]}"); delete the line if it is a comment` });
         }
@@ -172,6 +173,10 @@ A, B, -0.32, 0.08</textarea>
           warnings.push({ line: i + 1, reason: `"${parts[2]},${parts[3]}" was read as effect ${parts[2]} and SE ${parts[3]}; if it is one number with a decimal comma, write it with a decimal point` });
         rows.push({ A: parts[0], B: parts[1], te: Number(parts[2]), se: Number(parts[3]) });
       });
+      // "#Drug, A, -0.9," beside a valid "#Drug, A, -0.3, 0.1" is a contrast with a missing value, not a comment.
+      const named = new Set(); rows.forEach(r => { named.add(r.A); named.add(r.B); });
+      hashed.forEach(h => { if (named.has(h.name)) errors.push({ line: h.line, reason: h.reason }); });
+      errors.sort((x, y) => x.line - y.line);
       return { rows, errors, warnings };
     }
     function escapeHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
