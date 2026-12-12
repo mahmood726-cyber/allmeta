@@ -807,8 +807,17 @@ function parseCSVAndLoad(text, fileName) {
   }
   const complete = (m, roles) => roles.every(r => m[r] !== -1);
   const BIN = ['events', 'n'], CON = ['mean', 'sd', 'n'];
+  // The label is also released for one endpoint when its column holds only numbers, so it cannot be the label: a
+  // Continuous import headed "Study mean,SD,events,N" kept "Study mean" as the label, the binary mapping alone was
+  // complete and the import switched to binary (Codex review of c877b7f1). A text label ("Author X") is kept (I13).
+  const numericCol = j => j !== -1 && lines.length > 1 && lines.slice(1).every(l => {
+    const c = (l.split(delim)[j] ?? '').trim().replace(/^["']|["']$/g, '');
+    return c !== '' && isFinite(Number(c));
+  });
   let mapBin = mapRoles(BIN, false), mapCon = mapRoles(CON, false);
-  if (!complete(mapBin, BIN) && !complete(mapCon, CON)) { mapBin = mapRoles(BIN, true); mapCon = mapRoles(CON, true); }
+  const neither = !complete(mapBin, BIN) && !complete(mapCon, CON);
+  if (!complete(mapBin, BIN) && (neither || numericCol(mapBin.trial))) mapBin = mapRoles(BIN, true);
+  if (!complete(mapCon, CON) && (neither || numericCol(mapCon.trial))) mapCon = mapRoles(CON, true);
 
   // Auto-detect endpoint type from columns present
   const hasBinary     = complete(mapBin, BIN);
