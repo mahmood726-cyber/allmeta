@@ -637,6 +637,26 @@ StudyE, 4, 600, 10, 600</textarea>
 
     // ---- axis state (overrideable by axis-controls) ----
     var _axisState = {};
+    var _axisMeasure = document.getElementById('measure').value;
+    var _syncingAxis = false;
+
+    function syncAxisMeasure(measure) {
+      if (_axisMeasure === measure) return;
+      _axisMeasure = measure;
+      // Update the existing inputs so autosave keeps valid element references.
+      // Their change handlers also reset the shared widget's internal state.
+      _syncingAxis = true;
+      try {
+        document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
+          if (input.dataset.edge === 'log') input.checked = measure !== 'RD';
+          else input.value = '';
+          input.dispatchEvent(new Event('change'));
+        });
+      } finally {
+        _syncingAxis = false;
+      }
+      _axisState = {};
+    }
 
     // ---- results storage for export ----
     var _lastResults = null;
@@ -701,6 +721,7 @@ StudyE, 4, 600, 10, 600</textarea>
     function run() {
       var parsed = parseInput(document.getElementById('src').value);
       var measure = document.getElementById('measure').value;
+      syncAxisMeasure(measure);
       showInputErrors(parsed);
       if (parsed.errors.length) {
         clearOutputs();
@@ -930,7 +951,7 @@ StudyE, 4, 600, 10, 600</textarea>
       // Respect axis-controls override
       var logScale = measure !== 'RD';
       var xLog = _axisState && _axisState.xLog;
-      if (xLog !== undefined) logScale = xLog;
+      if (xLog !== undefined) logScale = xLog && measure !== 'RD'; // a risk difference can be 0 or negative
 
       var plottable = function (v) { return Number.isFinite(v) && (!logScale || v > 0); };
       var mapFn = function (v) { return logScale ? Math.log(v) : v; };
@@ -951,7 +972,7 @@ StudyE, 4, 600, 10, 600</textarea>
 
       var pad = (hi - lo) * 0.1 || 0.3;
       var X = function (v) { return padL + (mapFn(v) - (lo - pad)) / ((hi + pad) - (lo - pad)) * plotW; };
-      var nullV = logScale ? 1 : 0;
+      var nullV = measure === 'RD' ? 0 : 1;
       var axisY = H - AXIS_H + 4;
       parts.push('<line x1="' + X(nullV) + '" y1="10" x2="' + X(nullV) + '" y2="' + axisY + '" stroke="currentColor" stroke-dasharray="3 3" opacity="0.4"/>');
       // x-axis: ticks at round values inside the plotted range, labelled on the data scale.
@@ -1200,7 +1221,20 @@ StudyE, 4, 600, 10, 600</textarea>
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }};
+    // axisSnapshot/axisRestore let the corpus replay (validate/adapter.js) put back the user's forest-axis
+    // bounds and scale: run() resets them whenever the replay switches the measure (Codex review of a487cb8d).
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; },
+      axisSnapshot: function () {
+        var inputs = Array.prototype.slice.call(document.getElementById('alm-axis-mount').querySelectorAll('input'));
+        return { measure: _axisMeasure, inputs: inputs.map(function (i) { return [i, i.value, i.checked]; }) };
+      },
+      axisRestore: function (snap) {
+        _axisMeasure = snap.measure;
+        _syncingAxis = true; // the widget and _axisState follow the inputs; nothing is rerun here
+        try {
+          snap.inputs.forEach(function (x) { x[0].value = x[1]; x[0].checked = x[2]; x[0].dispatchEvent(new Event('change')); });
+        } finally { _syncingAxis = false; }
+      }};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
@@ -1265,10 +1299,19 @@ StudyE, 4, 600, 10, 600</textarea>
     window.alm.axisControls({
       target: '#alm-axis-mount',
       axes: [
-        { key: 'x', label: 'X axis', range: [null, null], log: false },
+        { key: 'x', label: 'X axis', range: [null, null], log: _axisMeasure !== 'RD' },
       ],
       onChange: function (state) {
         _axisState = state;
+        if (_syncingAxis) return;
+        if (state.xLog && document.getElementById('measure').value === 'RD') { // no log axis for a risk difference
+          _syncingAxis = true;
+          try {
+            document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input) {
+              if (input.dataset.edge === 'log') { input.checked = false; input.dispatchEvent(new Event('change')); }
+            });
+          } finally { _syncingAxis = false; }
+        }
         run();
       },
     });
