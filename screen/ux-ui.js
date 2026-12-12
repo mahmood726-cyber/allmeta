@@ -36,7 +36,7 @@
     $('ux-auto').checked = !!(s.hybrid && s.hybrid.auto);
     if (!g.met) gateEl.textContent = g.text;
     else if (ranked) gateEl.textContent = 'AI ranking is current' + (s.sort === 'hybrid' ? '; records are ordered by the local ranker.' : '. Choose “Hybrid local ranking” in Sort to use it.');
-    else if (!busy) gateEl.textContent = g.text;
+    else if (!busy) gateEl.textContent = s.hybrid && s.hybrid.run ? 'AI ranking is out of date: decisions, text or settings changed since it was made. Update it to rank again.' : g.text;
   }
 
   $('ux-start-ai').addEventListener('click', function () {
@@ -53,7 +53,8 @@
   // Mirror the existing hybrid status line (training progress, errors, stale results).
   var hy = $('hy-status');
   if (hy && window.MutationObserver) new MutationObserver(function () {
-    if (!busy) return;
+    // The ranker also discards its scores on its own (settings changed, auto-retrain off): show that, not "current".
+    if (!busy) { update(); return; }
     $('ux-gate').textContent = hy.textContent;
     if (/Training locally/.test(hy.textContent)) return;
     busy = false;
