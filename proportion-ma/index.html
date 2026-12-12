@@ -596,10 +596,15 @@
 
     // ---- load CSV rows into textarea ----
     window.__almLoad = function (rows) {
+      // Whole-number counts are written plain, as on main: the GLMM panel reads this textarea with its own
+      // parser, which takes unquoted digits only. Anything else, and the label, stays quoted.
+      var field = function (value, i) {
+        return i < 2 && /^\d+$/.test(String(value).trim()) ? String(value).trim() : window.AlmProportionInput.csvField(value);
+      };
       var lines = rows.map(function (r) {
         return [r.events !== undefined ? r.events : (r.x !== undefined ? r.x : ''),
                 r.total  !== undefined ? r.total  : (r.n !== undefined ? r.n : ''),
-                r.label || r.study || ''].map(window.AlmProportionInput.csvField).join(', ');
+                r.label || r.study || ''].map(field).join(', ');
       });
       document.getElementById('src').value = lines.join('\n');
       run();
