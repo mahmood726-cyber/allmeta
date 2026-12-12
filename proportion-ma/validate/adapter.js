@@ -5,12 +5,13 @@
   const keys = ['mu_re','seRE','tau2','Q','df','i2','k','lo','hi','piLo','piHi','poolP','poolLo','poolHi','poolPiLo','poolPiHi'];
   const repo='https://github.com/mahmood726-cyber/proportion-reproducible';
   const api=window.__almPropValidation;
-  function tolerance(q,method) { return method==='PM' && !['Q','df','i2','k'].includes(q) ? 1e-6 : 1e-9; }
+  // Iterative estimators (PM, REML, ML) are compared at 1e-6, closed forms at 1e-9.
+  function tolerance(q,method) { return ['PM','REML','ML'].includes(method) && !['Q','df','i2','k'].includes(q) ? 1e-6 : 1e-9; }
   function currentState() {
     const rows=api.parse(document.getElementById('src').value);
     const tr=document.getElementById('trans').value, method=document.getElementById('tau-est').value;
     if(rows.length<2)throw new Error('Need at least 2 studies.');
-    if(!['logit','ft','raw'].includes(tr)||!['PM','DL','FE'].includes(method))throw new Error('Unsupported transform or estimator');
+    if(!['logit','ft','raw'].includes(tr)||!['PM','DL','REML','ML','FE'].includes(method))throw new Error('Unsupported transform or estimator');
     api.run();const result=api.snapshot();
     if(!result)throw new Error('Current fit unavailable');
     for(const q of keys)adapter.live.compare.tolerance[q]=tolerance(q,method);
