@@ -274,7 +274,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       // was tried and reverted: every rule for when a group is initials disagreed with main on some plausible
       // author format (Codex reviews of #752), so the weaker, consistent reading is kept (KNOWN_BUGS B25 e not fixed).
       if (first.includes(",")) return first.split(",")[0].trim().toLowerCase();
-      const toks = first.toLowerCase().match(/\p{L}{2,}/gu) || [];
+      const toks = first.toLowerCase().match(/[a-z]{2,}/g) || [];
       return toks.reduce((b, t) => (t.length > b.length ? t : b), "");
     }
 
