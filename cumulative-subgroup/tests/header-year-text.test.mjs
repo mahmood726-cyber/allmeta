@@ -29,3 +29,15 @@ test('controls: NA in the year column stays a missing year; header without a gro
   const r2 = run('label, est, se, year\nA, 0.10, 0.10, 2015\nB, 0.20, 0.12, 2016');
   assert.deepEqual(r2.studies.map(s => [s.year, s.group]), [[2015, null], [2016, null]]);
 });
+// A year range or season ("1998-2001", "2019/20") orders by its first year, as main's parseFloat read it;
+// it must not become the group or be dropped (Fable review of #832 @75578603).
+test('year ranges and seasons are read by their first year, with or without a header', () => {
+  const rows = 'A, 0.10, 0.10, 1998-2001, G1\nB, 0.20, 0.12, 2019/20, G1\nC, 0.30, 0.15, 2005–2007, G2';
+  const want = [['A', 1998, 'G1'], ['B', 2019, 'G1'], ['C', 2005, 'G2']];
+  assert.deepEqual(run('label, est, se, year, group\n' + rows).studies.map(s => [s.label, s.year, s.group]), want);
+  assert.deepEqual(run(rows).studies.map(s => [s.label, s.year, s.group]), want);
+  const four = run('label, est, se, year\nA, 0.10, 0.10, 1998-2001\nB, 0.20, 0.12, 2019/20');
+  assert.deepEqual(four.studies.map(s => [s.year, s.group]), [[1998, null], [2019, null]]);
+  const bare = run('A, 0.10, 0.10, 1998-2001\nB, 0.20, 0.12, 2019/20');
+  assert.deepEqual(bare.studies.map(s => [s.year, s.group]), [[1998, null], [2019, null]]);
+});
