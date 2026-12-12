@@ -81,8 +81,11 @@
   // a literal quote. Surrounding whitespace is trimmed outside quotes, unless
   // keepSpace is set: then a field keeps it, as R's read.csv (strip.white =
   // FALSE) does, including whitespace before an opening or after a closing quote.
-  function splitLine(line, delim, lineNo, keepSpace) {
-    var out = [], cur = "", inQ = false, quoted = false, i = 0;
+  // With info, info.literalQuote[k] is true when field k holds a double quote that did not open the field: it
+  // is kept as text here (and on main), but R's read.csv removes it (Codex #779 r13).
+  function splitLine(line, delim, lineNo, keepSpace, info) {
+    var out = [], cur = "", inQ = false, quoted = false, i = 0, lit = [];
+    if (info) info.literalQuote = lit;
     while (i < line.length) {
       var ch = line.charAt(i);
       if (inQ) {
@@ -93,7 +96,7 @@
         cur += ch; i++; continue;
       }
       if (ch === '"' && !quoted && cur.trim() === "") { inQ = true; quoted = true; if (!keepSpace) cur = ""; i++; continue; }
-      if (ch === delim) { out.push(quoted || keepSpace ? cur : cur.trim()); cur = ""; quoted = false; i++; continue; }
+      if (ch === delim) { lit.push(!quoted && cur.indexOf('"') >= 0); out.push(quoted || keepSpace ? cur : cur.trim()); cur = ""; quoted = false; i++; continue; }
       if (quoted) {
         if (ch.trim() !== "") throw UserError("Line " + lineNo + ": text after a closing quote; check the quoting of this row.");
         if (keepSpace) cur += ch;
@@ -102,6 +105,7 @@
       cur += ch; i++;
     }
     if (inQ) throw UserError("Line " + lineNo + ": unclosed double quote.");
+    lit.push(!quoted && cur.indexOf('"') >= 0);
     out.push(quoted || keepSpace ? cur : cur.trim());
     return out;
   }
@@ -178,6 +182,23 @@
     return notes;
   }
 
+  // A label with double quotes inside its text ('Smith; Jones; "pilot"') is kept as written, as main reads it,
+  // but R's read.csv drops the quotes. Name each such line, R's label, and any line whose label R's reading
+  // matches: there R merges two clusters that are separate here, and the fit differs (Codex #779 r13).
+  function literalQuoteNotes(rows, lineNos, idx) {
+    return idx.map(function (i) {
+      var label = String(rows[i].cluster), rLabel = label.replace(/"/g, ""), same = [];
+      rows.forEach(function (r, j) {
+        var l = String(r.cluster);
+        if (j !== i && l !== label && l.replace(/"/g, "") === rLabel && same.indexOf(lineNos[j]) < 0) same.push(lineNos[j]);
+      });
+      return "Line " + lineNos[i] + ": cluster label '" + label + "' has double quotes inside the label. They are kept as part of the label; R's read.csv removes them and reads '" + rLabel + "'" +
+        (same.length ? ", the label on line" + (same.length > 1 ? "s " : " ") + same.join(", ") + ": R puts lines " + [lineNos[i]].concat(same).join(" and ") +
+          " in one cluster, so robumeta's result differs from this one. If they are the same study, make the labels identical." :
+          ". Wrap the whole label in double quotes (escape an inner quote as \"\") to make the reading the same in both.");
+    });
+  }
+
   // Returns { rows, predictorNames (from header or null), header, delimiter,
   //           seColumn, roleNotes, clusterLabelNotes, nPredictors }
   function parseStudies(text) {
@@ -227,7 +248,10 @@
     var delimName = delim === "\t" ? "tab" : (delim === ";" ? "semicolon" : "comma");
     // Cluster labels keep their surrounding whitespace (raw), as read.csv keeps
     // it: "A " and "A" are two clusters in robumeta (owner decision, B2).
-    var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no), raw: splitLine(d.text, delim, d.no, true) }; });
+    var parsed = data.map(function (d) {
+      var info = {};
+      return { no: d.no, f: splitLine(d.text, delim, d.no, false, info), raw: splitLine(d.text, delim, d.no, true), literalQuote: info.literalQuote };
+    });
 
     var header = null, colCluster = 0, colY = 1, colV = 2, colSE = -1, predCols = null;
     var roleNotes = [];
@@ -272,7 +296,7 @@
       return header ? "'" + header[col] + "' (column " + (col + 1) + ")" : "column " + (col + 1);
     };
 
-    var rows = [], lineNos = [];
+    var rows = [], lineNos = [], quotedLabelRows = [];
     parsed.forEach(function (r) {
       lineNos.push(r.no);
       var f = r.f;
@@ -309,11 +333,12 @@
         }
         xs.push(Number(s));
       }
+      if (r.literalQuote[colCluster]) quotedLabelRows.push(rows.length);
       rows.push({ cluster: String(cluster), yi: yi, vi: vi, X: xs });
     });
     var clusterNumeric = typeClusters(rows, lineNos);
     return {
-      clusterLabelNotes: clusterNumeric ? [] : similarLabelNotes(rows),
+      clusterLabelNotes: clusterNumeric ? [] : similarLabelNotes(rows).concat(literalQuoteNotes(rows, lineNos, quotedLabelRows)),
       rows: rows,
       clusterNumeric: clusterNumeric,
       predictorNames: header ? predCols.map(function (cc) { return header[cc]; }) : null,
