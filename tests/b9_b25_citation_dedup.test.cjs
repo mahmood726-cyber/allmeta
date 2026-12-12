@@ -250,10 +250,7 @@ test("(e) a 2-letter last surname word is kept in any letter case; only 1-letter
   const s = vm.runInContext("firstAuthorSurname", p.ctx);
   assert.strictEqual(s("SILVA SÁ, JOSE M"), "silva sá");
   assert.strictEqual(s("SILVA SÁ, JOSE M"), s("Silva Sá, Jose M"));
-  // All-caps "OP" may be a surname word, so it is kept; mixed-case "OP" can only be initials (Claude API review @af73a526).
-  // The two case variants therefore differ for 2-3 letter groups; "Ingram OP, Pell V" now agrees with "Ingram OP; Pell V".
-  assert.strictEqual(s("INGRAM OP, PELL V"), "ingram op");
-  assert.strictEqual(s("Ingram OP, Pell V"), s("Ingram OP; Pell V"));
+  assert.strictEqual(s("INGRAM OP, PELL V"), s("Ingram OP, Pell V"));   // case variants agree (main: "ingram op")
   assert.strictEqual(s("INGRAM O, PELL V"), "ingram");
   assert.strictEqual(s("Ingram O.P., Pell V"), "ingram");
   const dedup = vm.runInContext("dedup", p.ctx);
@@ -267,50 +264,26 @@ test("(e) a 2-letter last surname word is kept in any letter case; only 1-letter
   ], 0.85, 1, "yes").length, 1);
 });
 
-// Claude API review of #752 @af73a526: in mixed-case text a 2-3 capital group is always initials ("McMurray JJV",
-// "Smith JA"), because a surname word there has lower-case letters ("Gil", "Sá"). Only all-caps text is ambiguous.
-// One-letter or dotted initials after a particle-only surname ("Le T", "Du X") are initials too.
-test("(e) mixed-case Vancouver initials of 2-3 letters are dropped; 'Le T' and 'Du X' give 'le' and 'du'", () => {
+// Codex review of #752 @8b72aa5f: every rule that reads a 2-3 capital group as initials in mixed-case text dropped a
+// real surname word somewhere ("Silva SÁ", "da SILVA SÁ") or split case variants ("INGRAM O" vs "Ingram O"). Main's
+// reading is kept: only a one-letter or dotted group is initials. Known limit: "McMurray JJV, Solomon SD" and
+// "McMurray JJV; Solomon SD" give different first-author surnames, as on main.
+test("(e) only one-letter or dotted groups are initials; surname words are never dropped (main's reading)", () => {
   const p = loadPage({});
   const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("McMurray JJV, Solomon SD"), "mcmurray");
-  assert.strictEqual(s("Smith JA, Doe B"), "smith");
-  assert.strictEqual(s("Le T, Nguyen V"), "le");
-  assert.strictEqual(s("Du X, Wang Y"), "du");
-  // controls: all-caps stays ambiguous; mixed-case surname words are kept; particle-only surnames are never cut
-  assert.strictEqual(s("INGRAM OA, PELL V"), "ingram oa");
-  assert.strictEqual(s("Garcia Gil, Jose M"), "garcia gil");
-  assert.strictEqual(s("Van Der LEE, Jan A"), "van der lee");
-  assert.strictEqual(s("VAN DER LEE, JAN A"), "van der lee");
-  const dedup = vm.runInContext("dedup", p.ctx);
-  const R = (id, a) => ({ id, title: "Effect of drug X on outcome Y", authors: a, year: "2019", doi: "" });
-  assert.strictEqual(dedup([R("a", "McMurray JJV, Solomon SD"), R("b", "McMurray JJV; Solomon SD")], 0.85, 0, "yes").length, 1);
-  assert.strictEqual(dedup([R("a", "Le T, Nguyen V"), R("b", "Le T; Nguyen V")], 0.85, 0, "yes").length, 1);
-});
-
-// Codex review of #752 @0f9b9721: a lowercase particle ("da") made "da SILVA SÁ" count as mixed-case text, so the
-// all-caps surname word "SÁ" was dropped as 2-3 capital initials. "da SILVA SÁ, JOSE M" and "da SILVA, ANA M" then
-// both gave "da silva", merged, and the cleaned CSV lost R2; main kept them apart. Mixed case must come from the
-// surname words themselves, not from a particle, so this keeps main's reading.
-test("(e) a lowercase particle does not make an all-caps surname word into initials ('da SILVA SÁ')", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("Silva SÁ, Jose M"), "silva sá");
   assert.strictEqual(s("da SILVA SÁ, JOSE M"), "da silva sá");
-  assert.strictEqual(s("da SILVA SÁ, JOSE M"), s("Da Silva Sá, Jose M"));
-  assert.strictEqual(s("van der BERG JA, PELL V"), "van der berg ja");
-  // controls: mixed-case surname words still mark 2-3 capitals as initials, with or without a particle
-  assert.strictEqual(s("McMurray JJV, Solomon SD"), "mcmurray");
-  assert.strictEqual(s("de Smith JA, Doe B"), "de smith");
-  assert.strictEqual(s("Le T, Nguyen V"), "le");
-  const run = (r2) => {
+  assert.strictEqual(s("INGRAM O, Pell V"), s("Ingram O, Pell V"));
+  const run = (a1, a2) => {
     const pg = loadPage({
-      input: "id,title,authors,year,journal,doi\nR1,Treatment outcomes,\"da SILVA SÁ, JOSE M\",2020,,\n" +
-        "R2,Treatment outcomes,\"" + r2 + "\",2020,,\n",
+      input: "id,title,authors,year,journal,doi\nR1,Treatment outcomes,\"" + a1 + "\",2020,,\nR2,Treatment outcomes,\"" + a2 + "\",2020,,\n",
       format: "csv", threshold: "0.85", "year-tol": "1", "req-author": "yes",
     });
     pg.els.get("btn-run").click();
     return pg.run().groups.length;
   };
-  assert.strictEqual(run("da SILVA, ANA M"), 2, "different surnames must stay apart (main keeps R2)");
-  assert.strictEqual(run("Da Silva Sá, Jose M"), 1, "case variants of one surname must merge (as on main)");
+  assert.strictEqual(run("Silva SÁ, Jose M", "Silva, Ana M"), 2, "different surnames stay apart");
+  assert.strictEqual(run("Silva SÁ, Jose M", "Silva Sá, Jose M"), 1, "case variants merge");
+  assert.strictEqual(run("da SILVA SÁ, JOSE M", "da SILVA, ANA M"), 2);
+  assert.strictEqual(run("INGRAM O, Pell V", "Ingram O, Pell V"), 1);
 });
