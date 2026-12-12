@@ -1226,7 +1226,9 @@ StudyE, 4, 600, 10, 600</textarea>
     window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; },
       axisSnapshot: function () {
         var inputs = Array.prototype.slice.call(document.getElementById('alm-axis-mount').querySelectorAll('input'));
-        return { measure: _axisMeasure, inputs: inputs.map(function (i) { return [i, i.value, i.checked]; }) };
+        // The last accepted axis state is kept too: after a rejected edit (min >= max) the inputs do not describe it
+        // (Codex review of 7324d688).
+        return { measure: _axisMeasure, state: JSON.parse(JSON.stringify(_axisState)), inputs: inputs.map(function (i) { return [i, i.value, i.checked]; }) };
       },
       axisRestore: function (snap) {
         _axisMeasure = snap.measure;
@@ -1234,6 +1236,7 @@ StudyE, 4, 600, 10, 600</textarea>
         try {
           snap.inputs.forEach(function (x) { x[0].value = x[1]; x[0].checked = x[2]; x[0].dispatchEvent(new Event('change')); });
         } finally { _syncingAxis = false; }
+        _axisState = snap.state;
       }};
 
     // Expose last results for export
