@@ -121,7 +121,7 @@
   el("mr-ex-hyp").addEventListener("click", function () { if (window.AlmMvPage) window.AlmMvPage.load(window.AlmMvPage.EXAMPLE_HYP, "r", "SBP", "DBP"); el("mr-data").value = HYP; fitNow(); });
   el("mr-dl-r").addEventListener("click", function () {
     if (!state.result || !window.AlmMvPage) return;
-    window.AlmMvPage.download("multivariate-ma-metaregression.R", new Blob([window.AlmMvMetareg.rScript(state.data, { method: state.result.method }, state.outcomes)], { type: "text/plain" }));
+    window.AlmMvPage.download("multivariate-ma-metaregression.R", new Blob([window.AlmMvMetareg.rScript(state.data, { method: state.result.method, level: state.result.level }, state.outcomes)], { type: "text/plain" }));
   });
   window.AlmMvMetaregUI = { fit: fitNow, parseModerators: parseModerators, build: build, BERKEY: BERKEY, HYP: HYP };
   el("mr-status").textContent = "Enter moderators and press Fit meta-regression.";
