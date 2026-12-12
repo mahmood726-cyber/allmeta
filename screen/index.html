@@ -554,16 +554,18 @@
       // Fractions read as their value ("½" and "1/2" are 0.5, "1½" is 1.5); "0,125" is a decimal (thousands never start with 0);
       // a hyphen after a letter or digit ("D-3 800") starts neither a sign nor a thousands group; a minus after "≤", "≥" or "≈" is a sign.
       // "~20" is about 20, not minus 20 (the sign marker is a private-use character that titles do not contain).
+      // A Roman numeral after "phase", "stage", "type", "grade" or "class" is always read as its number, so "phase III" is "phase 3" and
+      // "type I" is not "type II"; "type-II" and the one-character "Ⅱ" are "type II".
       // mode "sep" reads "12/23" as the two numbers 12 and 23; mode "mixed" reads "1 1/2" and "1 ½" as 1.5.
       // Two databases write one number in different ways, so some rules have a second reading, named by a letter in alt:
-      // "r" reads "phase III" as "phase 3"; "p" reads PubMed's "10(9)" and "10^9" as "109" (a superscript lost in Scopus);
+      // "p" reads PubMed's "10(9)" and "10^9" as "109" (a superscript lost in Scopus);
       // "t" keeps "2 100" as 2 and 100; "c" keeps "1,25" as 1 and 25; "s" reads "- 5" as minus 5; "h" reads the hyphen in "Omega-3" as a minus.
       // A dash written for a minus ("–20", "‐20") is that minus, and "+/-" is "±". can collects the letters that apply to this title.
       function titleNumbers(t, mode, alt, can) {
         var s = String(t || "");
         function frac(a, b) { var x = Number(a), y = Number(b), r; if (!(x < y && y <= 16)) return false; while (y) { r = x % y; x = y; y = r; } return x === 1; }
         function use(flag, re) { var hit = re.test(s); if (hit && can && can.indexOf(flag) < 0) can.push(flag); return hit && String(alt || "").indexOf(flag) >= 0; }
-        if (use("r", /\b(?:phase|stage|type|grade|class)\s+[ivx]+[ab]?(?![\p{L}\d])/iu)) s = s.replace(/\b((?:phase|stage|type|grade|class)\s+)([ivx]+[ab]?(?:\s?[\/-]\s?[ivx]+[ab]?)*)(?![\p{L}\d])/giu, function (m, w, r) {
+        s = s.replace(/[\u2160-\u217f]/g, function (x) { return x.normalize("NFKC"); }).replace(/\b((?:phase|stage|type|grade|class)(?:\s+|\s?-\s?))([ivx]+[ab]?(?:\s?[\/-]\s?[ivx]+[ab]?)*)(?![\p{L}\d])/giu, function (m, w, r) {
           var ok = true, out = r.replace(/[ivx]+/gi, function (x) { var v = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"].indexOf(x.toLowerCase()) + 1; if (!v) ok = false; return String(v); });
           return ok ? w + out : m;
         });
