@@ -755,15 +755,17 @@
       if (!lines.length) return [];
       var header = lines[0].map(function (h) { return h.trim().toLowerCase(); });
       function idx(names) { for (var n = 0; n < names.length; n++) { var i = header.indexOf(names[n]); if (i >= 0) return i; } return -1; }
-      var iT = idx(["title", "ti"]), iA = idx(["abstract", "ab"]), iAu = idx(["authors", "author", "au"]),
+      var iT = idx(["title", "primary_title", "ti"]), iA = idx(["abstract", "ab"]), iAu = idx(["authors", "author", "au"]),
         iY = idx(["year", "py", "pubyear", "publication year"]), iJ = idx(["journal", "source", "jo", "publication"]),
         iD = idx(["doi"]), iId = idx(["id", "record id", "key", "refid"]), iP = idx(["pmid"]), iK = idx(["keywords", "kw"]), iL = UX.labelColumn(header);
-      var recs = [], start = iT >= 0 ? 1 : 0, r, c;
+      // A header names a title, abstract or label column (ASReview data may use primary_title or have abstracts only).
+      var hasHeader = iT >= 0 || iA >= 0 || iL >= 0;
+      var recs = [], start = hasHeader ? 1 : 0, r, c;
       for (r = start; r < lines.length; r++) {
         c = lines[r]; if (!c.length) continue;
         function get(i) { return i >= 0 && i < c.length ? c[i].trim() : ""; }
         var rec;
-        if (iT >= 0) {
+        if (hasHeader) {
           rec = {
             id: get(iId), title: get(iT), abstract: get(iA), authors: splitAuthors(get(iAu)),
             year: get(iY), journal: get(iJ), doi: get(iD), pmid: get(iP),

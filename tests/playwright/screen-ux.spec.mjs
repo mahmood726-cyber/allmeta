@@ -110,6 +110,21 @@ test('ASReview-labelled CSV and RIS imports keep labels; ASReview CSV export rou
   expect((await decisions(page)).map(x => x[1])).toEqual(['include', 'exclude', '', 'include', 'exclude', '']);
 });
 
+test('ASReview CSV with primary_title, or abstracts only, keeps its header, fields and labels', async ({ page }) => {
+  // Column names from the ASReview LAB data-format documentation (title may be primary_title; abstract-only data are valid).
+  await ready(page);
+  const csv = 'primary_title,abstract,asreview_label\nCardiac rehabilitation trial,Adults randomized to exercise,1\nMouse cardiac model,Animal experiment,0\n';
+  await page.locator('#file-import').setInputFiles({ name: 'asreview.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  expect(await page.evaluate(() => __almScreenpro.state().records.map(r => [r.title, r.abstract, r.r1.d])))
+    .toEqual([['Cardiac rehabilitation trial', 'Adults randomized to exercise', 'include'], ['Mouse cardiac model', 'Animal experiment', 'exclude']]);
+  await page.evaluate(() => { localStorage.clear(); });
+  await ready(page);
+  const abstracts = 'abstract,label_included\nAdults randomized to exercise,1\nAnimal experiment,0\n';
+  await page.locator('#file-import').setInputFiles({ name: 'abstracts.csv', mimeType: 'text/csv', buffer: Buffer.from(abstracts) });
+  expect(await page.evaluate(() => __almScreenpro.state().records.map(r => [r.title, r.abstract, r.r1.d])))
+    .toEqual([['', 'Adults randomized to exercise', 'include'], ['', 'Animal experiment', 'exclude']]);
+});
+
 test('z and Ctrl+Z undo the last decision; the overlay lists them and the ASReview key difference', async ({ page }) => {
   await ready(page);
   await page.locator('#fr-demo').click();
