@@ -197,6 +197,54 @@
       </div>
       <div id="alm-plus-validate" aria-label="Validate the extras in R"></div>
     </section>
+    <section id="alm-tes" class="panel" data-alm-noautosave aria-labelledby="tes-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-tes .tes-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:0.6rem; margin:0.5rem 0; }
+        #alm-tes button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-tes button.primary { background:var(--accent); color:#fff; }
+        #alm-tes button:focus-visible, #alm-tes select:focus-visible, #alm-tes input:focus-visible, #alm-tes [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-tes button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-tes [hidden] { display:none; }
+        #alm-tes table { font-size:0.85rem; }
+        #alm-tes tbody th { text-transform:none; letter-spacing:0; font-size:0.85rem; color:var(--ink); font-weight:500; }
+        #alm-tes pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; white-space:pre-wrap; word-break:break-all; }
+      </style>
+      <h2 id="tes-title">Test of excess significance (<code>tes</code>)</h2>
+      <p id="tes-help">Optional. Compares the number of studies with a significant result with the number expected from each study&rsquo;s power to detect &theta; (Ioannidis and Trikalinos 2007), as <code>metafor::tes()</code>: the chi-square, binomial or exact test (by default exact when that needs at most 10<sup>6</sup> terms, otherwise chi-square), and the limit estimate &theta;<sub>lim</sub>, the &theta; at which the test&rsquo;s p-value equals tes.alpha. &theta; is the fixed-effect estimate (metafor&rsquo;s default for <code>tes(yi, vi)</code>), the estimate of a random-effects fit (<code>tes(rma(...))</code>; the power is then averaged over N(&theta;, &tau;&sup2;)), or a value you give. Same studies as the table above. Matched to metafor 4.8-0 (<code>hub/shared/tests/unit/b3-tes.test.mjs</code>).</p>
+      <div class="tes-controls">
+        <label for="tes-src">&theta; from
+          <select id="tes-src" aria-describedby="tes-help"><option value="FE" selected>Fixed-effect estimate (tes(yi, vi) default)</option><option value="REML">Random-effects fit, REML (rma default)</option><option value="DL">Random-effects fit, DerSimonian&ndash;Laird</option><option value="PM">Random-effects fit, Paule&ndash;Mandel</option><option value="value">A value I give</option></select></label>
+        <label id="tes-theta-wrap" for="tes-theta" hidden>&theta; (effect scale)
+          <input type="text" id="tes-theta" value="0" inputmode="decimal"></label>
+        <label for="tes-reltol">Integration tolerance (random-effects &theta;)
+          <select id="tes-reltol"><option value="default" selected>metafor default (rel.tol = 1.2e-4)</option><option value="tight">Tight (rel.tol = 1e-12)</option></select></label>
+        <label for="tes-test">Test
+          <select id="tes-test"><option value="" selected>metafor default (exact if feasible, else chi2)</option><option value="chi2">Chi-square (chi2)</option><option value="binom">Binomial (binom)</option><option value="exact">Exact (exact)</option></select></label>
+        <label for="tes-tesalt">tes.alternative
+          <select id="tes-tesalt"><option value="greater" selected>greater: more significant than expected (default)</option><option value="less">less</option><option value="two.sided">two.sided</option></select></label>
+        <label for="tes-tesalpha">tes.alpha (for &theta;<sub>lim</sub>)
+          <input type="text" id="tes-tesalpha" value="0.1" inputmode="decimal"></label>
+        <label for="tes-alt">Alternative of each study&rsquo;s test
+          <select id="tes-alt"><option value="two.sided" selected>two.sided (default)</option><option value="greater">greater</option><option value="less">less</option></select></label>
+        <label for="tes-alpha">alpha of each study&rsquo;s test
+          <input type="text" id="tes-alpha" value="0.05" inputmode="decimal"></label>
+        <label for="tes-h0">H0 (null value of each study&rsquo;s test)
+          <input type="text" id="tes-h0" value="0" inputmode="decimal"></label>
+        <label for="tes-correct" style="display:flex;gap:0.4rem;align-items:center"><input type="checkbox" id="tes-correct"> Continuity correction (chi2 only; default off)</label>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:0.5rem 0">
+        <button type="button" id="tes-run" class="primary">Run test of excess significance</button>
+        <button type="button" id="tes-csv" disabled>Download results (CSV)</button>
+      </div>
+      <p id="tes-status" role="status" aria-live="polite">Not calculated.</p>
+      <table aria-labelledby="tes-title">
+        <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+        <tbody id="tes-body"></tbody>
+      </table>
+      <p id="tes-note" role="note"></p>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same test:</p>
+      <pre id="tes-rcall" role="region" tabindex="0" aria-label="R code for the test of excess significance"></pre>
+    </section>
   </main>
   <footer>
     Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor.
@@ -1153,7 +1201,7 @@
       // The shared default selectors, restricted to the original page: #alm-plus controls are not autosaved,
       // so the saved key set and positional indices are those of the page without the extras.
       AlmAutosave.install({ appKey: 'pubbias-tests', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -1166,5 +1214,7 @@
 <script src="validate/plus-compare.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="tes.js"></script>
+<script src="tes-ui.js"></script>
 </body>
 </html>
