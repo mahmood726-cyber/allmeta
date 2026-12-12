@@ -108,24 +108,48 @@ Trial 5, -0.38, 0.022</textarea>
   (function () {
     "use strict";
 
+    // [B6] N2/N3: yi and vi must each be a whole decimal number (point decimal; the same token rule
+    // as bayesian-ma/input-checks.js and robma/input.js). parseFloat and a silent `continue` read
+    // "Trial 1, -0,42, 0,012" as yi 0, vi 42, read "-0.42x" as -0.42, and dropped a vi = 0 row
+    // with no message. A row that is not read exactly is now refused by line number, and run()
+    // analyses nothing while any row is refused.
     function parse(text) {
-      var out = [];
-      var lines = text.split(/\r?\n/);
+      // Declared inside parse() so the parser is self-contained: the hero sweep
+      // (hub/shared/tests/hero-sweep-contract.cjs) extracts and runs this function alone.
+      var STRICT_NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+      // Parser rule (keep main's reading and warn; refuse only on certain evidence): in a row whose separators are
+      // spaced, an integer, a comma with no space and digits ("-0,42", "1,200", "1,200.5", "-0,42e-1") may be a
+      // decimal comma or thousands separator. A row of 2 or 3 fields is read as main reads it (the comma is a field
+      // break) and named in a note; one that splits into more fields than the layout allows is refused (certain).
+      var COMMA_IN_NUMBER = /(?:^|[,\t])[ \t]*([+-]?\d+,\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)[ \t]*(?=[,\t]|$)/;
+      var HEADER = /^(?:(?:label|study|name|trial)\s*,\s*)?(?:yi|y|est|estimate|effect)\s*,\s*(?:vi|v|var|variance)$/i;
+      var out = [], errors = [], notes = [], first = true;
+      var lines = String(text == null ? "" : text).split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.charAt(0) === "#") continue;
+        if (first && HEADER.test(line)) { first = false; continue; }
+        first = false;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 2) continue;
-        var yi, vi, label;
-        if (parts.length === 2) {
-          yi = parseFloat(parts[0]); vi = parseFloat(parts[1]); label = "Study " + (out.length + 1);
-        } else {
-          label = parts[0]; yi = parseFloat(parts[1]); vi = parseFloat(parts[2]);
-        }
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
-        out.push({ label: label, yi: yi, vi: vi });
+        var dc = /,\s/.test(line) ? COMMA_IN_NUMBER.exec(line) : null, reason = "";
+        var yiTok = parts.length === 2 ? parts[0] : parts[1], viTok = parts.length === 2 ? parts[1] : parts[2];
+        if (dc && parts.length > 3) reason = '"' + dc[1] + '" has a decimal comma or thousands separator; write numbers with a decimal point and no thousands separator';
+        else if (parts.length !== 2 && parts.length !== 3) reason = "expected label, yi, vi (or yi, vi): found " + parts.length + " fields";
+        else if (!STRICT_NUMBER.test(yiTok) || !STRICT_NUMBER.test(viTok) || !isFinite(Number(yiTok)) || !isFinite(Number(viTok)))
+          reason = "yi and vi must each be a whole decimal number (for example -0.42, 0.012)";
+        else if (!(Number(viTok) > 0)) reason = "vi (the variance) must be positive";
+        if (reason) { errors.push({ line: i + 1, reason: reason }); continue; }
+        if (dc) notes.push({ line: i + 1, reason: '"' + dc[1] + '" looks like decimal commas, use dots. It was read as separate fields (a comma is a field break); if it is one number with a decimal comma or thousands separator, write it with a decimal point and no thousands separator' });
+        out.push({ label: parts.length === 2 ? "Study " + (out.length + 1) : parts[0], yi: Number(yiTok), vi: Number(viTok) });
       }
-      return out;
+      return { rows: out, errors: errors, notes: notes };
+    }
+
+    // Messages hold only fixed text, line numbers and digit/comma/sign tokens, so they are safe as HTML.
+    function clearOutputs(message) {
+      document.getElementById("summary-card").innerHTML =
+        '<div class="card" role="alert" style="grid-column:1/-1;color:var(--warn,#b05a1c)">' + message + '</div>';
+      document.getElementById("per-model").innerHTML = "";
     }
 
     var _rcheck = null;
@@ -135,7 +159,14 @@ Trial 5, -0.38, 0.022</textarea>
 
     function run() {
       window.__almLastBMA = function () { return null; }; _rcheck = null;
-      var rows = parse(document.getElementById("src").value);
+      var parsed = parse(document.getElementById("src").value);
+      if (parsed.errors.length) {
+        clearOutputs("Refused, nothing analysed: " + parsed.errors.map(function (e) {
+          return "line " + e.line + ": " + e.reason;
+        }).join("; ") + ".");
+        return;
+      }
+      var rows = parsed.rows;
       if (rows.length < 2) {
         document.getElementById("summary-card").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--warn,#b05a1c)">Need ≥ 2 studies.</div>';
@@ -149,9 +180,13 @@ Trial 5, -0.38, 0.022</textarea>
         document.getElementById("summary-card").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--warn,#b05a1c)">BMA failed: ' +
           (result.error || "unknown") + '</div>';
+        // [B6] L3: the per-prior table kept the previous run's rows beside this failure.
+        document.getElementById("per-model").innerHTML = "";
         return;
       }
       document.getElementById("summary-card").innerHTML =
+        (parsed.notes && parsed.notes.length ? '<div class="card" role="alert" style="grid-column:1/-1;background:var(--warn-soft);border-left:4px solid var(--warn);font-weight:600">&#9888; Check your data, the results below may be wrong: ' +
+          parsed.notes.map(function (e) { return "line " + e.line + ": " + e.reason; }).join("; ").replace(/&/g, "&amp;").replace(/</g, "&lt;") + '.</div>' : '') +
         '<div class="card"><span class="k">μ̂ (BMA)</span><span class="v">' + fmt(result.muHat, 4) + '</span></div>' +
         '<div class="card"><span class="k">SE (post)</span><span class="v">' + fmt(result.sePost, 4) + '</span></div>' +
         '<div class="card"><span class="k">95 % CrI low</span><span class="v">' + fmt(result.ci_lo, 4) + '</span></div>' +
@@ -206,7 +241,9 @@ Trial 5, -0.38, 0.022</textarea>
     // (symmetric to the se² → vi conversion on load above).
     document.getElementById("btn-bus-save").addEventListener("click", function () {
       if (!window.MaStudies) { alert("Bus helper not loaded"); return; }
-      var rows = parse(document.getElementById("src").value);
+      var parsed = parse(document.getElementById("src").value);
+      if (parsed.errors.length) { alert("Not saved: line " + parsed.errors[0].line + ": " + parsed.errors[0].reason + "."); return; }
+      var rows = parsed.rows;
       if (rows.length < 1) { alert("Nothing to save — paste label, yi, vi rows first."); return; }
       var studies = rows.map(function (r) {
         return { label: r.label, est: r.yi, se: Math.sqrt(r.vi) };
