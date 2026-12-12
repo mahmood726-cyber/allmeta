@@ -285,8 +285,10 @@
     let Qs = null, dfs = null, Qd = null, dfd = null;
     if (s === 1) {
       dfs = nArms - k - (n - 1);
+      // computed also when dfs = 0: multi-arm contrasts consistent only up to rounding leave a residual Q there, which
+      // netmeta's Q.standard keeps (Codex #868); assuming 0 moved all of it into Q.diff
       Qs = 0;
-      if (dfs > 0) {
+      {
         const Xs = rows.map((r) => trts.slice(1).map((_, c) => (tpos.get(r.t1) === c + 1) - (tpos.get(r.t2) === c + 1)));
         const st = solveAdditive(rows, wC, Xs);
         rows.forEach((r, i) => { const e = r.te - Xs[i].reduce((a, x, c) => a + x * st.beta[c], 0); Qs += wC[i] * e * e; });
@@ -376,7 +378,7 @@
         for (const id of ['cma-comp-ci', 'cma-comb-ci']) $(id).textContent = lv + ' CI';
         const het = res.df_Q_additive > 0
           ? `Additive Q = ${fmt(res.Q_additive, 3)}, df = ${res.df_Q_additive}, p = ${fmtP(res.pval_Q_additive)}; τ² = ${fmt(res.tau2, 4)}${res.tauPreset !== null ? ' (preset)' : ''}; I² = ${fmt(100 * res.I2, 1)}%.`
-          : `Additive Q = 0, df = 0: heterogeneity is not estimable${res.tauPreset !== null ? `; τ = ${fmt(res.tau, 4)} (preset)` : ''}.`;
+          : `Additive Q = ${fmt(res.Q_additive, 3)}, df = 0: heterogeneity is not estimable${res.tauPreset !== null ? `; τ = ${fmt(res.tau, 4)} (preset)` : ''}.`;
         const std = res.network.s === 1
           ? ` Standard NMA Q = ${fmt(res.Q_standard, 3)}, df = ${res.df_Q_standard}; additivity test Q diff = ${fmt(res.Q_diff, 3)}, df = ${res.df_Q_diff}, p = ${fmtP(res.pval_Q_diff)}.`
           : ` Standard NMA Q and the additivity test are not available: ${res.network.s} subnetworks (netmeta reports NA).`;

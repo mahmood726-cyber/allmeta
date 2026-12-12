@@ -83,3 +83,18 @@ test('Windows CRLF input fits exactly as LF input', () => {
   const four = 'drug | placebo | -0.32 | 0.212\ndrug+exercise | placebo | -0.50 | 0.224\nexercise | placebo | 0.10 | 0.187';
   assert.deepEqual(M.fit(four.replace(/\n/g, '\r\n'), { inactive: 'placebo', stats }), M.fit(four, { inactive: 'placebo', stats }));
 });
+
+// Codex review of b438223e: with zero residual df the standard NMA's Q was assumed 0, but multi-arm contrasts that are
+// consistent only up to rounding leave a residual Q there, and the whole of it was reported as non-additivity.
+// R 4.6.0, netmeta 3.7.0: discomb(TE, seTE, treat1, treat2, studlab, data = d, inactive = "p") on the rows below:
+//   Q.additive 6.24999999965339 (df 1), Q.standard 6.2499999996534 (df 0), Q.diff 0 (df 1), pval.Q.diff 1
+//   (page before: Q.standard 0, Q.diff 6.25, p 0.0124: evidence against additivity that is not there).
+test('additivity test when the standard NMA has zero residual df: its Q is computed, not assumed 0', () => {
+  const t = ['study | treat1 | treat2 | TE | seTE', 'S1 | a | p | .002 | .0002', 'S1 | b | p | .004 | .0002', 'S1 | a+b | p | .006 | .0002',
+    'S1 | b | a | .001 | .0002', 'S1 | a+b | a | .004 | .0002', 'S1 | a+b | b | .002 | .0002', 'S2 | c | p | .003 | .0002'].join('\n');
+  const r = M.fit(t, { inactive: 'p', stats });
+  near(r.Q_additive, 6.24999999965339, 'Q.additive', 1e-6); assert.equal(r.df_Q_additive, 1);
+  near(r.Q_standard, 6.2499999996534, 'Q.standard', 1e-6); assert.equal(r.df_Q_standard, 0);
+  assert.ok(Math.abs(r.Q_diff) < 1e-6, 'Q.diff ' + r.Q_diff); assert.equal(r.df_Q_diff, 1);
+  assert.equal(r.pval_Q_diff, 1);
+});
