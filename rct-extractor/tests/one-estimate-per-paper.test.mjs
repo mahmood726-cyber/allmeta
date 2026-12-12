@@ -188,3 +188,47 @@ test('re-extracting the same paper and a zero-SE pick keep one valid study', asy
     server.close();
   }
 });
+
+// Fourth round: going back to a paper after extracting another one is still that paper. Its study is
+// replaced (and its label offered again), not added a second time.
+test('revisiting a paper after another one replaces its study', async () => {
+  const server = http.createServer(async (req, res) => {
+    const p = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+    try { res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); res.end(await readFile(p)); }
+    catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {});
+  try {
+    const page = await browser.newPage();
+    await page.route(/^http:\/\/(127\.0\.0\.1|localhost):(8000|11434)\//, r => r.abort());
+    await page.goto(`http://127.0.0.1:${server.address().port}/rct-extractor/`);
+    await page.evaluate(() => { localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x', studies: [] }));
+      window.Toast = window.Toast || { show() {} }; });
+    const bus = () => page.evaluate(() => JSON.parse(localStorage.getItem('ma-studies-v1')).studies);
+    const extract = async (text, n) => {
+      await page.evaluate(() => { window.LAST_EXTRACTIONS = null; });
+      await page.fill('#text', text);
+      await page.click('#btn-run');
+      await page.waitForFunction(k => (window.LAST_EXTRACTIONS || []).length === k, n, { timeout: 10000 });
+    };
+    await page.check('#use-native');
+    const A = 'The primary outcome occurred in 386 and 502 patients (hazard ratio, 0.74; 95% CI, 0.65 to 0.85). ' +
+      'Death occurred in 227 and 273 patients (hazard ratio, 0.82; 95% CI, 0.69 to 0.98).';
+    await extract(A, 2);
+    await page.fill('#study-label', 'Trial A');
+    await page.click('#btn-send-workbench');
+    await extract('The primary outcome occurred in 300 and 320 patients (hazard ratio, 0.90; 95% CI, 0.80 to 1.01).', 1);
+    await page.fill('#study-label', 'Trial B');
+    await page.click('#btn-send-workbench');
+    await extract(A, 2);
+    assert.equal(await page.inputValue('#study-label'), 'Trial A', "the paper's label is offered again");
+    await page.click('#btn-send-workbench');
+    const b = await bus();
+    assert.deepEqual(b.map(s => s.label).sort(), ['Trial A', 'Trial B'], JSON.stringify(b.map(s => s.label)));
+    assert.ok(Math.abs(b.find(s => s.label === 'Trial A').est - Math.log(0.74)) < 1e-12);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
