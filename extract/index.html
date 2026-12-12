@@ -276,13 +276,15 @@
     var TRIAL_COUNT = new RegExp(
       "\\b(?:randomi[sz]ed|enrolled|included|recruited|allocated|assigned)\\s+(?:a\\s+total\\s+of\\s+|all\\s+|only\\s+)?\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+)?(?:patients|participants|subjects|individuals|adults|men|women|people|children)\\b" +
       "|\\b(?:randomi[sz]ed|enrolled|included|allocated|assigned)\\s*\\(\\s*n\\s*=\\s*[\\d,]+(?![\\d,])(?!\\s*(?:per|each|in\\s+each)\\b)", "i");   // "(n=120 per group)" is per arm, not a total
-    function hasTrialCount(text) {
-      var m; TRIAL_COUNT_PRE.lastIndex = 0;
+    // null when the text gives no trial count; otherwise the counts written before the verb ("4744 were randomly
+    // assigned"), which may be an empty list when the count is written after it ("enrolled 300 participants").
+    function trialCounts(text) {
+      var m, counts = [], found = false; TRIAL_COUNT_PRE.lastIndex = 0;
       while ((m = TRIAL_COUNT_PRE.exec(text)) !== null) {
-        if (!NOT_A_COUNT_AFTER.test(m[2]) && !NOT_A_COUNT_BEFORE.test(text.slice(Math.max(0, m.index - 24), m.index))) return true;
-        TRIAL_COUNT_PRE.lastIndex = m.index + m[1].length;   // not a count: look on from just after this number
+        if (!NOT_A_COUNT_AFTER.test(m[2]) && !NOT_A_COUNT_BEFORE.test(text.slice(Math.max(0, m.index - 24), m.index))) { found = true; counts.push(num(m[1])); }
+        TRIAL_COUNT_PRE.lastIndex = m.index + m[1].length;   // look on from just after this number
       }
-      return TRIAL_COUNT.test(text);
+      return found || TRIAL_COUNT.test(text) ? counts : null;
     }
     function extractSampleSizes(text) {
       var cand = [], screened = [], m, re;
@@ -312,7 +314,16 @@
       }
       // A screening or diagnostic study screens its sample: with no trial count in the text (randomised, assigned,
       // allocated, enrolled, included, recruited), the screened counts are the sample, as on main (Fable review of #945).
-      if (!hasTrialCount(text)) screened.forEach(function (s) { if (s && s >= 4 && s <= 5000000) cand.push(s); });
+      // When a trial count sets the screened counts aside, it is the sample, also with no noun after it ("Of 6152
+      // patients screened, 4744 were randomly assigned to A (n=2373) or B (n=2371)": 4744, not the larger arm). It is
+      // taken only up to the largest screened count, since no more can be randomised than were screened; a text
+      // without a screened count is read as on main (Claude API review of #945 @841a2010).
+      var tc = trialCounts(text);
+      if (!tc) screened.forEach(function (s) { if (s && s >= 4 && s <= 5000000) cand.push(s); });
+      else if (screened.length) {
+        var cap = Math.max.apply(null, screened.map(function (s) { return s || 0; }));
+        tc.forEach(function (c) { if (c && c >= 4 && c <= cap) cand.push(c); });
+      }
       if (!cand.length) return { total: null, perArm: [] };
       // total = the largest plausible count; per-arm = the n= list (≤ total)
       var total = Math.max.apply(null, cand);
