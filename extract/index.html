@@ -269,7 +269,7 @@
     var TRIAL_COUNT = new RegExp(
       "\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+){0,2}(?:(?:were|was)\\s+(?:then\\s+|subsequently\\s+)?|underwent\\s+)(?:randomi[sz]|randomly|assigned|allocated|enrolled|included|recruited)" +
       "|\\b(?:randomi[sz]ed|enrolled|included|recruited|allocated|assigned)\\s+(?:a\\s+total\\s+of\\s+|all\\s+|only\\s+)?\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+)?(?:patients|participants|subjects|individuals|adults|men|women|people|children)\\b" +
-      "|\\b(?:randomi[sz]ed|enrolled|included|allocated|assigned)\\s*\\(\\s*n\\s*=", "i");
+      "|\\b(?:randomi[sz]ed|enrolled|included|allocated|assigned)\\s*\\(\\s*n\\s*=\\s*[\\d,]+(?![\\d,])(?!\\s*(?:per|each|in\\s+each)\\b)", "i");   // "(n=120 per group)" is per arm, not a total
     function extractSampleSizes(text) {
       var cand = [], screened = [], m, re;
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
