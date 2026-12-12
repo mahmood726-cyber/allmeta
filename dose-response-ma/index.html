@@ -95,7 +95,7 @@
     <h2>Predictions</h2>
     <div class="row2">
       <div><label for="f-xref">Reference dose</label><input type="text" id="f-xref" autocomplete="off" placeholder="default: lowest dose"></div>
-      <div><label for="f-modval">Covariate value</label><input type="text" id="f-modval" autocomplete="off" placeholder="meta-regression only"></div>
+      <div><label for="f-modval">Covariate value</label><input type="text" id="f-modval" autocomplete="off" placeholder="default: mean of the studies"></div>
     </div>
     <label for="f-pdoses">Doses to report (comma-separated)</label>
     <input type="text" id="f-pdoses" autocomplete="off" placeholder="default: 10th–90th percentiles of the doses">
@@ -114,6 +114,7 @@
     <div class="scroll"><table><thead><tr><th scope="col">Statistic</th><th scope="col">Value</th></tr></thead><tbody id="tests-body"></tbody></table></div>
 
     <h2>Predicted relative risks</h2>
+    <p id="pred-cov" class="note"></p>
     <div class="scroll"><table><thead><tr><th scope="col" class="num">Dose</th><th scope="col" class="num">RR</th><th scope="col" class="num">95% CI</th><th scope="col" class="num">log RR</th><th scope="col" class="num">SE</th></tr></thead><tbody id="pred-body"></tbody></table></div>
 
     <h2>Plots</h2>
@@ -243,7 +244,7 @@
     }
 
     function clearOut(msg, kind) {
-      $("headline").textContent = ""; ["coef-body", "tests-body", "pred-body", "res-body", "curve-host", "resid-host"].forEach(function (id) { $(id).innerHTML = ""; });
+      $("headline").textContent = ""; ["coef-body", "tests-body", "pred-cov", "pred-body", "res-body", "curve-host", "resid-host"].forEach(function (id) { $(id).innerHTML = ""; });
       $("msgs").innerHTML = msg ? "<div class='msg " + (kind || "err") + "' role='status'>" + esc(msg) + "</div>" : "";
       _last = null; _lastValidation = null;
     }
@@ -293,9 +294,19 @@
         + ", " + ({ gl: "Greenland–Longnecker", h: "Hamling", indep: "independent" }[r.covariance]) + " covariance";
     }
 
+    // Blank "Covariate value": predict at the mean covariate of the studies, not at covariate 0.
+    function meanCovariate(studies) {
+      return studies.reduce(function (sum, s) { return sum + s.mod; }, 0) / studies.length;
+    }
+
+    function covariateNote(modValue, isDefault) {
+      if (modValue === null) return "";
+      return "Predictions and curve are at covariate = " + sig(modValue, 6) + (isDefault ? " (the mean of the studies; type a covariate value to change it)." : ".");
+    }
+
     function render(r, ui) {
       var xrefIn = ui.xref, xref = xrefIn.length ? xrefIn[0] : r.doseRange[0];
-      var modv = ui.modv, modValue = r.mod ? (modv.length ? modv[0] : 0) : null;
+      var modv = ui.modv, modValue = r.mod ? (modv.length ? modv[0] : meanCovariate(ui.studies)) : null;
       var nonref = []; ui.studies.forEach(function (s) { s.rows.forEach(function (row) { if (row.se > 0 && isFinite(row.se)) nonref.push(row.dose); }); });
       nonref.sort(function (a, b) { return a - b; });
       var pd = ui.pd;
@@ -343,6 +354,7 @@
       $("tests-body").innerHTML = rows.map(function (x) { return "<tr><th scope='row'>" + x[0] + "</th><td>" + x[1] + "</td></tr>"; }).join("");
 
       // predictions
+      $("pred-cov").textContent = covariateNote(modValue, !modv.length);
       $("pred-body").innerHTML = "<tr><td class='num'>" + sig(xref, 4) + " (reference)</td><td class='num'>1</td><td class='num'>—</td><td class='num'>0</td><td class='num'>—</td></tr>" + preds.map(function (p) {
         return "<tr><td class='num'>" + sig(p.dose, 4) + "</td><td class='num'>" + fmt(p.rr, 3) + "</td><td class='num'>" + fmt(p.rrLo, 3) + " to " + fmt(p.rrHi, 3) + "</td><td class='num'>" + sig(p.logRR, 4) + "</td><td class='num'>" + sig(p.se, 3) + "</td></tr>";
       }).join("");
