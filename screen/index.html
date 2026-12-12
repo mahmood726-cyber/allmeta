@@ -664,17 +664,34 @@
       return result;
     }
     function runDedup() { return syncDuplicatePairs(S); }
-    function duplicateRecord(id) { return S.records.find(function(r){return r.id===id;}); }
+    // Read-only passes (panel render, bulk plan) index records once instead of scanning every record per
+    // pair, which stalled screening with thousands of unresolved pairs (Codex #237). Never held across a write.
+    var dupIdx=null;
+    function withDupIdx(fn) {
+      if(dupIdx)return fn();
+      var byId=new Map(), into=new Map();
+      S.records.forEach(function(r){
+        if(!byId.has(r.id))byId.set(r.id,r);
+        if(r.dup){var list=into.get(r.dupOf);if(!list)into.set(r.dupOf,list=[]);list.push(r);}
+      });
+      dupIdx={byId:byId,into:into};
+      try{return fn();}finally{dupIdx=null;}
+    }
+    function duplicateRecord(id) { return dupIdx ? dupIdx.byId.get(id) : S.records.find(function(r){return r.id===id;}); }
     function removalAllowed(drop,keep,removed) {
       return drop && keep && drop!==keep && !drop.dup && !keep.dup && !differentDois(drop,keep) &&
         !(removed && (removed.has(drop.id) || removed.has(keep.id))) &&
-        !S.records.some(function(r){return r.dup && r.dupOf===drop.id;}) &&
+        !(dupIdx ? dupIdx.into.has(drop.id) : S.records.some(function(r){return r.dup && r.dupOf===drop.id;})) &&
         !knownDistinctSibling(drop,keep,removed);
     }
     // A record already removed (or planned for removal) into the same kept record must not be known to
     // differ from this one: different DOIs, or an active "Keep both" for that pair.
     function knownDistinctSibling(drop,keep,removed) {
-      return S.records.some(function(r){
+      var pool=S.records;
+      if(dupIdx && (!removed || removed.into)){
+        pool=(dupIdx.into.get(keep.id) || []).concat(removed ? (removed.into.get(keep.id) || []) : []);
+      }
+      return pool.some(function(r){
         if(r===drop || r===keep)return false;
         var intoKeep=(r.dup && r.dupOf===keep.id) || (removed && removed.get && removed.get(r.id)===keep.id);
         if(!intoKeep)return false;
@@ -728,13 +745,16 @@
         if(d.action==="remove" && S.stage==="ft" && W.flow(S).pendingScreen){S.stage="ta";pushStateToSetup();}
       });
     }
-    function exactRemovalPlan() {
+    function exactRemovalPlan() { return withDupIdx(exactRemovalPlanPass); }
+    function exactRemovalPlanPass() {
       var removed=new Map(), anchors=new Set(), plan=[];
+      removed.into=new Map();
       unresolvedPairs().filter(function(p){return p.exact;}).forEach(function(p){
         var drop=duplicateRecord(duplicateSwap[p.id] ? p.firstId:p.secondId);
         var keep=duplicateRecord(duplicateSwap[p.id] ? p.secondId:p.firstId);
         if(!anchors.has(drop.id) && removalAllowed(drop,keep,removed)){
           plan.push({pair:p,removeId:drop.id});removed.set(drop.id,keep.id);anchors.add(keep.id);
+          if(!removed.into.has(keep.id))removed.into.set(keep.id,[]);removed.into.get(keep.id).push(drop);
         }
       });
       return plan;
@@ -1097,7 +1117,8 @@
         field("Record ID",r.id)+field("First author",(r.authors || [])[0])+field("Year",r.year)+field("Journal",r.journal)+
         field("DOI",r.doi)+field("PubMed ID",r.pmid)+field("Source file",r.sourceFile || r.source)+'</dl></article>';
     }
-    function renderDuplicateReview() {
+    function renderDuplicateReview() { return withDupIdx(renderDuplicateReviewPass); }
+    function renderDuplicateReviewPass() {
       var pending=unresolvedPairs(), exact=pending.filter(function(p){return p.exact;}).length;
       var warning=$("duplicate-warning"), removed=S.records.filter(function(r){return r.dup;}).length;
       warning.hidden=!pending.length;
