@@ -1091,7 +1091,9 @@
       for(const m of s.matchAll(ruleRegex("R-EFFECT-CI"))){
         if(m.groups.measure==="or")continue; // Ordinary English conjunction, not an OR label.
         const values={},spans={};for(const k of ["effect","lo","hi"]){const n=capture(m,k);values[k]=n.value;spans[k]=n.span;}
-        for(const measure of measures(m.groups.measure))push({ruleId:"R-EFFECT-CI",kind:"effect_ci",measure,values:{...values},level:m.groups.level?+m.groups.level/100:.95,spans:{...spans},cue:text.slice(...mapped.span(m.index,m.index+m[0].length))});
+        // "log HR 0.4", "log odds ratio 0.5", "ln OR": the printed values are already on the log scale.
+        const scaleCue=/\b(?:log|ln|natural[- ]log(?:arithm)?(?:\s+of)?)[\s-]*$/i.test(s.slice(Math.max(0,m.index-30),m.index))?{scaleCue:"log"}:{};
+        for(const measure of measures(m.groups.measure))push({ruleId:"R-EFFECT-CI",kind:"effect_ci",measure,values:{...values},level:m.groups.level?+m.groups.level/100:.95,spans:{...spans},cue:text.slice(...mapped.span(m.index,m.index+m[0].length)),...scaleCue});
       }
       // Explicit CI without a named measure. Never consume a preceding percentage or p value.
       for(const m of s.matchAll(ruleRegex("R-EFFECT-BARE"))){
