@@ -3506,59 +3506,152 @@ function chi2CDF(x, df) { return chi2Tails(x, df).p; }
 
 // Enhanced runPDC with multiple diagnostic measures
 const _origRunPDC = runPDC;
+// Prior predictive of the event count X in a new binary trial of n patients under a normal prior N(mu, sd^2) on the
+// logit of the event rate: P(X = k) = integral of Binom(k; n, expit(t)) N(t; mu, sd^2) dt (a logit-normal prior, not
+// RBesT's beta-mixture preddist). Integrals by composite Simpson on panels of 1/4 prior SD over mu +/- 12 SD, refined to half the binomial
+// likelihood's width around the relevant count, so a narrow likelihood (large n) or a narrow prior is resolved.
+// R oracle: integrate() in tests/pdc_predictive_variance.test.js.
+function binaryPredictive(mu, sd, n) {
+  const lf = [0];
+  for (let i = 1; i <= n; i++) lf[i] = lf[i - 1] + Math.log(i);
+  const lchoose = k => lf[n] - lf[k] - lf[n - k];
+  const logp = t => (t >= 0 ? -Math.log1p(Math.exp(-t)) : t - Math.log1p(Math.exp(t)));
+  const phi = t => Math.exp(-0.5 * ((t - mu) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI));
+  const lo = mu - 12 * sd, hi = mu + 12 * sd;
+  const breaks = k => {
+    const b = [];
+    for (let i = 0; i <= 96; i++) b.push(lo + (hi - lo) * i / 96);
+    if (k != null) {
+      const p = (k + 0.5) / (n + 1), c = Math.log(p) - Math.log1p(-p), w = 1 / Math.sqrt((n + 1) * p * (1 - p));
+      for (let i = -64; i <= 64; i++) { const t = c + i * w / 4; if (t > lo && t < hi) b.push(t); }
+    }
+    return b.sort((a, z) => a - z);
+  };
+  const integrate = (f, k) => {
+    const b = breaks(k);
+    let sum = 0;
+    for (let j = 0; j + 1 < b.length; j++) {
+      const a = b[j], z = b[j + 1], m = 16, h = (z - a) / m;
+      if (!(h > 0)) continue;
+      let s = f(a) + f(z);
+      for (let i = 1; i < m; i++) s += (i % 2 ? 4 : 2) * f(a + i * h);
+      sum += s * h / 3;
+    }
+    return sum;
+  };
+  // log P(X = k): the log integrand L(t) is concave, so it is integrated around its own peak (not around the prior's
+  // centre, which can be far from it) and relative to the peak's height, so an extreme count does not underflow to 0.
+  const logPmf = k => {
+    if (k < 0 || k > n) return -Infinity;
+    const L = t => k * logp(t) + (n - k) * logp(-t) - 0.5 * ((t - mu) / sd) ** 2;
+    const bisect = (above, a, b) => { for (let i = 0; i < 200; i++) { const c = (a + b) / 2; if (above(c)) a = c; else b = c; } return (a + b) / 2; };
+    const mode = bisect(t => k - n * Math.exp(logp(t)) > (t - mu) / (sd * sd), mu - n * sd * sd, mu + n * sd * sd);
+    const Lm = L(mode), M = 400;   // Simpson on each side, out to where the integrand is exp(-60) of its peak
+    let sum = 0;
+    for (const side of [-1, 1]) {
+      let far = sd;
+      while (L(mode + side * far) > Lm - 60) far *= 2;
+      const h = bisect(d => L(mode + side * d) > Lm - 60, 0, far) / M;
+      for (let i = 0; i <= M; i++) sum += (i === 0 || i === M ? 1 : i % 2 ? 4 : 2) * Math.exp(L(mode + side * i * h) - Lm) * h / 3;
+    }
+    return lchoose(k) + Lm + Math.log(sum) - Math.log(sd * Math.sqrt(2 * Math.PI));
+  };
+  const pmf = k => Math.exp(logPmf(k));
+  // P(X <= x | t) = I_{1-p}(n - x, x + 1), by the incomplete beta's continued fraction (modified Lentz). Summing the
+  // binomial terms took thousands of terms at every node and froze the page for seconds at n = 10000.
+  const betaCF = (a, b, u) => {
+    const tiny = 1e-300;
+    let c = 1, d = 1 - (a + b) * u / (a + 1);
+    d = 1 / (Math.abs(d) < tiny ? tiny : d);
+    let h = d;
+    for (let m = 1; m <= 1000; m++) {
+      for (const num of [m * (b - m) * u / ((a + 2 * m - 1) * (a + 2 * m)), -(a + m) * (a + b + m) * u / ((a + 2 * m) * (a + 2 * m + 1))]) {
+        d = 1 + num * d; d = 1 / (Math.abs(d) < tiny ? tiny : d);
+        c = 1 + num / c; if (Math.abs(c) < tiny) c = tiny;
+        h *= d * c;
+      }
+      if (Math.abs(d * c - 1) < 1e-15) break;
+    }
+    return h;
+  };
+  const pbinLE = (x, t) => {
+    if (x >= n) return 1;
+    const a = n - x, b = x + 1, q = Math.exp(logp(-t)), p = Math.exp(logp(t));
+    const front = Math.exp(lf[n] - lf[a - 1] - lf[x] + a * logp(-t) + b * logp(t));   // q^a p^b / B(a, b)
+    return q < (a + 1) / (a + b + 2) ? front * betaCF(a, b, q) / a : Math.max(0, 1 - front * betaCF(b, a, p) / b);
+  };
+  const cdfLE = x => (x >= n ? 1 : x < 0 ? 0 : integrate(t => pbinLE(x, t) * phi(t), x));
+  const Ep = integrate(t => Math.exp(logp(t)) * phi(t));
+  const Ep2 = integrate(t => Math.exp(2 * logp(t)) * phi(t));
+  const mean = n * Ep, variance = n * (Ep - Ep2) + n * n * (Ep2 - Ep * Ep);
+  return { pmf, logPmf, cdfLE, mean, sd: Math.sqrt(variance), n };
+}
+
 function runPDC() {
   if (!mapResult) return;
   const r = mapResult;
   const isBin = r.type === 'binary';
 
   const obsRaw = parseFloat(document.getElementById('pdcObserved').value);
-  if (!isFinite(obsRaw)) return;
+  // A refused value withdraws the last verdict: left on screen it would read as the answer to the new input.
+  if (!isFinite(obsRaw) || (isBin && !(obsRaw >= 0 && obsRaw <= 1))) {
+    const refused = isBin ? 'Enter the observed rate from 0 to 1 (for example 0.30 for 30%).' : 'Enter the observed mean as a number.';
+    document.getElementById('pdcContent').innerHTML = '<p>Not checked. ' + refused + '</p>';
+    announce('Prior-data conflict not checked. ' + refused);
+    return;
+  }
 
-  const newN = parseInt(document.getElementById('pdcNewN').value) || 50;
+  const newN = Math.max(1, parseInt(document.getElementById('pdcNewN').value) || 50);   // N < 1 would make the predictive variance negative
 
-  let obs_logit, obs_display;
+  // The observed value comes from a new trial of newN patients; under the MAP prior it follows the prior predictive
+  // (Box 1980). Continuous: y ~ N(map_mu, map_var + s^2 / newN) (RBesT preddist(map, n = newN), exact for a normal
+  // MAP). Binary: the observed rate times newN is an event count x, and X follows the logit-normal binomial prior
+  // predictive P(X = k) = integral of Binom(k; newN, expit(t)) N(t; map_mu, map_var) dt (a logit-normal prior; RBesT's binary
+  // preddist instead uses a beta mixture). A normal approximation with a variance taken at the observed rate depended on the observation, was not
+  // monotone and called 0/5 at an expected 50% "No Conflict". Tests: tests/pdc_predictive_variance.test.js.
+  let obs_logit, obs_display, tailProb, boxMeasure, bayesPval, standardizedResid, postW_map, binPlot = null;
+  let pred_se = NaN, dev = NaN;
   if (isBin) {
-    const obs_p = Math.max(0.001, Math.min(0.999, obsRaw));
-    obs_logit = Math.log(obs_p / (1 - obs_p));
-    obs_display = (obs_p * 100).toFixed(1) + '%';
+    const x = Math.round(obsRaw * newN);
+    const map = binaryPredictive(r.map_mu, Math.sqrt(r.map_var), newN);
+    const vague = binaryPredictive(r.vague_mu, 10, newN);   // vague component N(vague_mu, 10^2) on the logit scale
+    const lpx = map.logPmf(x), lpv = vague.logPmf(x), px = Math.exp(lpx);
+    const le = map.cdfLE(x), ge = 1 - le + px;
+    tailProb = Math.max(0, Math.min(1, 2 * Math.min(le, ge)));
+    bayesPval = tailProb;
+    boxMeasure = -2 * (lpx - lpv);
+    standardizedResid = (x - map.mean) / map.sd;
+    postW_map = 1 / (1 + Math.exp(Math.log((1 - r.w) / r.w) + lpv - lpx));   // on the log scale: both can underflow
+    obs_display = x + '/' + newN + ' (' + (x / newN * 100).toFixed(1) + '%)';
+    binPlot = { map, x, lowerTail: le <= ge };
   } else {
     obs_logit = obsRaw;
     obs_display = obsRaw.toFixed(3);
-  }
-
-  // ---- Diagnostic 1: Tail probability ----
-  const dev = Math.abs(obs_logit - r.map_mu);
-  const tailProb = 2 * (1 - normalCDF(dev / r.map_se));
-
-  // ---- Diagnostic 2: Box's conflict measure ----
-  // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)]
-  // For normal priors: difference in log-likelihoods
-  const logLik_MAP = -0.5 * Math.log(2 * Math.PI * r.map_var) - 0.5 * (obs_logit - r.map_mu) ** 2 / r.map_var;
-  const vague_var = isBin ? 100 : parseFloat(r.vague_se) ** 2;
-  const logLik_vague = -0.5 * Math.log(2 * Math.PI * vague_var) - 0.5 * (obs_logit - r.vague_mu) ** 2 / vague_var;
-  const boxMeasure = -2 * (logLik_MAP - logLik_vague);
-  // Positive Box measure = MAP fits worse than vague -> conflict
-
-  // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
-  // P(|T(y_rep)| >= |T(y_obs)|) where T = standardized residual
-  const standardizedResid = (obs_logit - r.map_mu) / r.map_se;
-  const bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
-
-  // ---- Diagnostic 4: Posterior borrowing weight ----
-  // Under a mixture model: what posterior weight would the MAP component get?
-  // P(MAP | data) proportional to w * N(obs | MAP_mu, MAP_var + se_new^2)
-  // P(vague | data) proportional to (1-w) * N(obs | vague_mu, vague_var + se_new^2)
-  let se_new_sq;
-  if (isBin) {
-    const p = Math.max(0.01, Math.min(0.99, obsRaw));
-    se_new_sq = 1 / (newN * p * (1 - p));
-  } else {
     const avg_sd = Math.sqrt(studies.reduce((s, st) => s + st.sd * st.sd, 0) / r.k);
-    se_new_sq = (avg_sd * avg_sd) / newN;
+    const se_new_sq = (avg_sd * avg_sd) / newN;
+    const pred_var = r.map_var + se_new_sq;
+    pred_se = Math.sqrt(pred_var);
+
+    // ---- Diagnostic 1: Tail probability of the prior predictive ----
+    dev = Math.abs(obs_logit - r.map_mu);
+    tailProb = 2 * (1 - normalCDF(dev / pred_se));
+
+    // ---- Diagnostic 2: Box's conflict measure ----
+    // Box (1980): -2 * [log p(y_new | MAP) - log p(y_new | vague)], p(y_new | .) the prior predictive densities
+    const vague_var = parseFloat(r.vague_se) ** 2;
+    const logLik_MAP = -0.5 * Math.log(2 * Math.PI * pred_var) - 0.5 * (obs_logit - r.map_mu) ** 2 / pred_var;
+    const logLik_vague = -0.5 * Math.log(2 * Math.PI * (vague_var + se_new_sq)) - 0.5 * (obs_logit - r.vague_mu) ** 2 / (vague_var + se_new_sq);
+    boxMeasure = -2 * (logLik_MAP - logLik_vague);
+    // Positive Box measure = MAP fits worse than vague -> conflict
+
+    // ---- Diagnostic 3: Bayesian p-value (calibrated) ----
+    standardizedResid = (obs_logit - r.map_mu) / pred_se;
+    bayesPval = 2 * (1 - normalCDF(Math.abs(standardizedResid)));
+
+    // ---- Diagnostic 4: Posterior borrowing weight ----
+    // P(MAP | y) proportional to w * N(y | map_mu, map_var + se_new^2); P(vague | y) likewise with the vague component
+    postW_map = 1 / (1 + Math.exp(Math.log((1 - r.w) / r.w) + logLik_vague - logLik_MAP));
   }
-  const lik_map = normalPDF(obs_logit, r.map_mu, Math.sqrt(r.map_var + se_new_sq));
-  const lik_vague = normalPDF(obs_logit, r.vague_mu, Math.sqrt(vague_var + se_new_sq));
-  const postW_map = (r.w * lik_map) / (r.w * lik_map + (1 - r.w) * lik_vague);
 
   // Traffic light
   let lightClass, lightLabel, lightDesc;
@@ -3610,55 +3703,88 @@ function runPDC() {
   const pW = W - margin.left - margin.right;
   const pH_plot = H_plot - margin.top - margin.bottom;
 
-  const xMin = Math.min(r.map_mu - 4 * r.map_se, obs_logit - r.map_se);
-  const xMax = Math.max(r.map_mu + 4 * r.map_se, obs_logit + r.map_se);
-  const nPts = 150;
-  const dx = (xMax - xMin) / nPts;
-  const xs = [], dens = [];
-  let yMaxD = 0;
-  for (let i = 0; i <= nPts; i++) {
-    const x = xMin + i * dx;
-    xs.push(x);
-    const d = normalPDF(x, r.map_mu, r.map_se);
-    dens.push(d);
-    if (d > yMaxD) yMaxD = d;
-  }
-  yMaxD *= 1.15;
-
-  const xScale = x => margin.left + ((x - xMin) / (xMax - xMin)) * pW;
-  const yScaleP = y => margin.top + (1 - y / yMaxD) * pH_plot;
-
-  let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H_plot + '" style="font-family:var(--font);max-width:500px" role="img" aria-label="Prior-data conflict density overlay plot">';
-
-  let fillPath = 'M ' + xScale(xs[0]) + ' ' + yScaleP(0);
-  for (let i = 0; i < xs.length; i++) fillPath += ' L ' + xScale(xs[i]) + ' ' + yScaleP(dens[i]);
-  fillPath += ' L ' + xScale(xs[xs.length - 1]) + ' ' + yScaleP(0) + ' Z';
-  svg += '<path d="' + fillPath + '" fill="var(--map-color)" fill-opacity="0.12" stroke="var(--map-color)" stroke-width="1.5"/>';
-
-  // Shade rejection region
-  for (let i = 0; i < xs.length; i++) {
-    if (Math.abs(xs[i] - r.map_mu) >= dev) {
-      const barW = xScale(xs[0] + dx) - xScale(xs[0]);
-      svg += '<rect x="' + (xScale(xs[i]) - barW / 2) + '" y="' + yScaleP(dens[i]) + '" width="' + barW + '" height="' + (yScaleP(0) - yScaleP(dens[i])) + '" fill="var(--danger)" fill-opacity="0.25"/>';
+  if (binPlot) {
+    // Binary: the prior predictive pmf of the event count (bars at the rate k / N); the shaded bars are the tail on the
+    // observed side, whose doubled sum is the tail probability shown above.
+    const { map, x, lowerTail } = binPlot, n = newN;
+    const kLo = Math.max(0, Math.min(x, Math.floor(map.mean - 6 * map.sd))), kHi = Math.min(n, Math.max(x, Math.ceil(map.mean + 6 * map.sd)));
+    const step = Math.max(1, Math.ceil((kHi - kLo + 1) / 120));
+    const ks = [];
+    for (let k = kLo; k <= kHi; k += step) ks.push(k);
+    if (!ks.includes(x)) ks.push(x);
+    ks.sort((a, b) => a - b);
+    const ps = ks.map(k => map.pmf(k));
+    const yMax = Math.max(...ps) * 1.15 || 1;
+    const xMin = kLo / n, xMax = Math.max(kHi / n, xMin + 1 / n);
+    const xScale = v => margin.left + ((v - xMin) / (xMax - xMin)) * pW;
+    const yScaleP = y => margin.top + (1 - y / yMax) * pH_plot;
+    const barW = Math.max(1, Math.min(12, pW / (ks.length + 1) * 0.8));
+    let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H_plot + '" style="font-family:var(--font);max-width:500px" role="img" aria-label="Prior predictive distribution of the event count with the observed count">';
+    ks.forEach((k, i) => {
+      const inTail = lowerTail ? k <= x : k >= x;
+      svg += '<rect x="' + (xScale(k / n) - barW / 2) + '" y="' + yScaleP(ps[i]) + '" width="' + barW + '" height="' + (yScaleP(0) - yScaleP(ps[i])) + '" fill="' + (inTail ? 'var(--danger)' : 'var(--map-color)') + '" fill-opacity="' + (inTail ? '0.45' : '0.35') + '"/>';
+    });
+    svg += '<line x1="' + xScale(x / n) + '" y1="' + margin.top + '" x2="' + xScale(x / n) + '" y2="' + (margin.top + pH_plot) + '" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5,3"/>';
+    svg += '<text x="' + xScale(x / n) + '" y="' + (margin.top - 3) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--danger)">Observed: ' + obs_display + '</text>';
+    for (let i = 0; i <= 5; i++) {
+      const v = xMin + (xMax - xMin) * i / 5;
+      svg += '<text x="' + xScale(v) + '" y="' + (H_plot - 5) + '" text-anchor="middle" font-size="8" fill="var(--text-muted)">' + (v * 100).toFixed(0) + '%</text>';
     }
+    svg += '</svg>';
+    html += '<div class="plot-container" style="margin-top:12px">' + svg + '</div>';
+  } else {
+
+    // The prior predictive density of the observed value, so the shaded area is the tail probability shown above
+    const xMin = Math.min(r.map_mu - 4 * pred_se, obs_logit - pred_se);
+    const xMax = Math.max(r.map_mu + 4 * pred_se, obs_logit + pred_se);
+    const nPts = 150;
+    const dx = (xMax - xMin) / nPts;
+    const xs = [], dens = [];
+    let yMaxD = 0;
+    for (let i = 0; i <= nPts; i++) {
+      const x = xMin + i * dx;
+      xs.push(x);
+      const d = normalPDF(x, r.map_mu, pred_se);
+      dens.push(d);
+      if (d > yMaxD) yMaxD = d;
+    }
+    yMaxD *= 1.15;
+
+    const xScale = x => margin.left + ((x - xMin) / (xMax - xMin)) * pW;
+    const yScaleP = y => margin.top + (1 - y / yMaxD) * pH_plot;
+
+    let svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H_plot + '" style="font-family:var(--font);max-width:500px" role="img" aria-label="Prior-data conflict density overlay plot">';
+
+    let fillPath = 'M ' + xScale(xs[0]) + ' ' + yScaleP(0);
+    for (let i = 0; i < xs.length; i++) fillPath += ' L ' + xScale(xs[i]) + ' ' + yScaleP(dens[i]);
+    fillPath += ' L ' + xScale(xs[xs.length - 1]) + ' ' + yScaleP(0) + ' Z';
+    svg += '<path d="' + fillPath + '" fill="var(--map-color)" fill-opacity="0.12" stroke="var(--map-color)" stroke-width="1.5"/>';
+
+    // Shade rejection region
+    for (let i = 0; i < xs.length; i++) {
+      if (Math.abs(xs[i] - r.map_mu) >= dev) {
+        const barW = xScale(xs[0] + dx) - xScale(xs[0]);
+        svg += '<rect x="' + (xScale(xs[i]) - barW / 2) + '" y="' + yScaleP(dens[i]) + '" width="' + barW + '" height="' + (yScaleP(0) - yScaleP(dens[i])) + '" fill="var(--danger)" fill-opacity="0.25"/>';
+      }
+    }
+
+    // Observed value line
+    svg += '<line x1="' + xScale(obs_logit) + '" y1="' + margin.top + '" x2="' + xScale(obs_logit) + '" y2="' + (margin.top + pH_plot) + '" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5,3"/>';
+    svg += '<text x="' + xScale(obs_logit) + '" y="' + (margin.top - 3) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--danger)">Observed: ' + obs_display + '</text>';
+
+    // X-axis labels
+    const nTicks = 5;
+    for (let i = 0; i <= nTicks; i++) {
+      const v = xMin + (xMax - xMin) * i / nTicks;
+      const x = xScale(v);
+      let label = v.toFixed(2);
+      if (isBin) label = (1 / (1 + Math.exp(-v)) * 100).toFixed(0) + '%';
+      svg += '<text x="' + x + '" y="' + (H_plot - 5) + '" text-anchor="middle" font-size="8" fill="var(--text-muted)">' + label + '</text>';
+    }
+
+    svg += '</svg>';
+    html += '<div class="plot-container" style="margin-top:12px">' + svg + '</div>';
   }
-
-  // Observed value line
-  svg += '<line x1="' + xScale(obs_logit) + '" y1="' + margin.top + '" x2="' + xScale(obs_logit) + '" y2="' + (margin.top + pH_plot) + '" stroke="var(--danger)" stroke-width="2" stroke-dasharray="5,3"/>';
-  svg += '<text x="' + xScale(obs_logit) + '" y="' + (margin.top - 3) + '" text-anchor="middle" font-size="9" font-weight="700" fill="var(--danger)">Observed: ' + obs_display + '</text>';
-
-  // X-axis labels
-  const nTicks = 5;
-  for (let i = 0; i <= nTicks; i++) {
-    const v = xMin + (xMax - xMin) * i / nTicks;
-    const x = xScale(v);
-    let label = v.toFixed(2);
-    if (isBin) label = (1 / (1 + Math.exp(-v)) * 100).toFixed(0) + '%';
-    svg += '<text x="' + x + '" y="' + (H_plot - 5) + '" text-anchor="middle" font-size="8" fill="var(--text-muted)">' + label + '</text>';
-  }
-
-  svg += '</svg>';
-  html += '<div class="plot-container" style="margin-top:12px">' + svg + '</div>';
   html += '</div>';
 
   document.getElementById('pdcContent').innerHTML = html;
