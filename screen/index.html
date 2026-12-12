@@ -553,19 +553,37 @@
       // a hyphen after a letter or digit ("D-3 800") starts neither a sign nor a thousands group; a minus after "≤", "≥" or "≈" is a sign.
       // "~20" is about 20, not minus 20 (the sign marker is a private-use character that titles do not contain).
       // mode "sep" reads "12/23" as the two numbers 12 and 23; mode "mixed" reads "1 1/2" and "1 ½" as 1.5.
-      function titleNumbers(t, mode) {
+      // Two databases write one number in different ways, so some rules have a second reading, named by a letter in alt:
+      // "r" reads "phase III" as "phase 3"; "p" reads PubMed's "10(9)" and "10^9" as "109" (a superscript lost in Scopus);
+      // "t" keeps "2 100" as 2 and 100; "c" keeps "1,25" as 1 and 25; "s" reads "- 5" as minus 5; "h" reads the hyphen in "Omega-3" as a minus.
+      // A dash written for a minus ("–20", "‐20") is that minus, and "+/-" is "±". can collects the letters that apply to this title.
+      function titleNumbers(t, mode, alt, can) {
         var s = String(t || "");
-        if (mode === "mixed") s = s.replace(/(?<![\d.,\/])(\d{1,3})\s+(\d{1,3})[\/\u2044](\d{1,3})(?![\d.,\/])/g, function (m, w, a, b) { return Number(b) && Number(a) < Number(b) ? String(Number(w) + Number(a) / Number(b)) : m; });
-        return (s.replace(mode === "mixed" ? /(?:(\d)\s?)?([\u00bc-\u00be\u2150-\u215e])/g : /(\d)?([\u00bc-\u00be\u2150-\u215e])/g, function (m, d, f) { var p = f.normalize("NFKC").split("\u2044"), v = Number(p[0]) / Number(p[1]); return String(d ? Number(d) + v : v); })
-          .normalize("NFKC").replace(/(?<![\d.,\/])(\d{1,3})[\/\u2044](\d{1,3})(?![\d.,\/])/g, function (m, a, b) { return mode !== "sep" && Number(b) ? String(Number(a) / Number(b)) : m; })
-          .replace(/(?<![\d.,])0,(?=\d)/g, "0.").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(?<![\p{L}\d.,])(?<![\p{L}\d][-\u2010])(\d{1,3})[ \u00a0\u2009\u202f](?=\d{3}\b)/gu, "$1").replace(/(\d),(?=\d{1,2}(?!\d))/g, "$1.").replace(/(^|[\s(\[\/:;=<>~\u2248\u2264\u2265])[-\u2212](?=[.\u00b7]?\d)/g, "$1\ue000").match(/\ue000?\d*[.\u00b7]?\d+/g) || [])
-          .map(function (x) { return (x[0] === "\ue000" ? -1 : 1) * Number(x.replace("\ue000", "").replace("\u00b7", ".")); }).join(",");
+        function use(flag, re) { var hit = re.test(s); if (hit && can && can.indexOf(flag) < 0) can.push(flag); return hit && String(alt || "").indexOf(flag) >= 0; }
+        if (use("r", /\b(?:phase|stage|type|grade|class)\s+[ivx]+[ab]?(?![\p{L}\d])/iu)) s = s.replace(/\b((?:phase|stage|type|grade|class)\s+)([ivx]+[ab]?(?:\s?[\/-]\s?[ivx]+[ab]?)*)(?![\p{L}\d])/giu, function (m, w, r) {
+          var ok = true, out = r.replace(/[ivx]+/gi, function (x) { var v = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"].indexOf(x.toLowerCase()) + 1; if (!v) ok = false; return String(v); });
+          return ok ? w + out : m;
+        });
+        if (mode === "mixed") s = s.replace(/(?<![\d.,\/])(\d{1,3})\s+(\d{1,3})[\/⁄](\d{1,3})(?![\d.,\/])/g, function (m, w, a, b) { return Number(b) && Number(a) < Number(b) ? String(Number(w) + Number(a) / Number(b)) : m; });
+        s = s.replace(mode === "mixed" ? /(?:(\d)\s?)?([¼-¾⅐-⅞])/g : /(\d)?([¼-¾⅐-⅞])/g, function (m, d, f) { var p = f.normalize("NFKC").split("⁄"), v = Number(p[0]) / Number(p[1]); return String(d ? Number(d) + v : v); })
+          .normalize("NFKC").replace(/[‐-―−]/g, "-").replace(/\+ ?\/ ?-/g, "±");
+        if (use("p", /(?<![\d.,])10(?:\^\(?|\(\^?)-?\d{1,2}/)) s = s.replace(/(?<![\d.,])10(?:\^\(?|\(\^?)(-?\d{1,2})\)?/g, "10$1");
+        s = s.replace(/(?<![\d.,\/])(\d{1,3})[\/⁄](\d{1,3})(?![\d.,\/])/g, function (m, a, b) { return mode !== "sep" && Number(b) ? String(Number(a) / Number(b)) : m; })
+          .replace(/(?<![\d.,])0,(?=\d)/g, "0.").replace(/(\d),(?=\d{3}\b)/g, "$1");
+        if (!use("t", /(?<![\p{L}\d.,])(?<![\p{L}\d]-)\d{1,3}[    ]\d{3}\b/u)) s = s.replace(/(?<![\p{L}\d.,])(?<![\p{L}\d]-)(\d{1,3})[    ](?=\d{3}\b)/gu, "$1");
+        if (!use("c", /\d,\d{1,2}(?!\d)/)) s = s.replace(/(\d),(?=\d{1,2}(?!\d))/g, "$1.");
+        if (use("h", /\p{L}-[.·]?\d/u)) s = s.replace(/(?<=\p{L})-(?=[.·]?\d)/gu, " ");
+        s = use("s", /(?:^|[\s(\[\/:;=<>~≈≤≥])-[  ][.·]?\d/) ? s.replace(/(^|[\s(\[\/:;=<>~≈≤≥])-[  ]?(?=[.·]?\d)/g, "$1") : s.replace(/(^|[\s(\[\/:;=<>~≈≤≥])-(?=[.·]?\d)/g, "$1");
+        return (s.match(/?\d*[.·]?\d+/g) || [])
+          .map(function (x) { return (x[0] === "" ? -1 : 1) * Number(x.replace("", "").replace("·", ".")); }).join(",");
       }
       // Every reading of a title's numbers. Two titles count as having different numbers only when
-      // no reading agrees, so an ambiguous slash or spacing keeps main's merge.
+      // no reading agrees, so an ambiguous slash, spacing, dash or notation keeps main's merge.
       function titleNumberKeys(t) {
-        var keys = [titleNumbers(t), titleNumbers(t, "sep"), titleNumbers(t, "mixed")];
+        var can = [], keys = [titleNumbers(t, "", "", can)], m;
         if (!keys[0]) return [];
+        if (/[\/⁄／¼-¾⅐-⅞]/.test(t)) keys.push(titleNumbers(t, "sep"), titleNumbers(t, "mixed"));
+        for (m = 1; m < (1 << can.length); m++) keys.push(titleNumbers(t, "", can.filter(function (f, n) { return m >> n & 1; }).join("")));
         return keys.filter(function (k, n) { return keys.indexOf(k) === n; });
       }
       function numbersDiffer(a, b) {
