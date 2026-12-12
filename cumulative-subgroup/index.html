@@ -754,6 +754,7 @@
         };
       }
 
+      _lastResults = withInputNotes(_lastResults, parsed.warnings);
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
       if (_axisRefusal) extras.push(_axisRefusal);
       const all = parsed.warnings.concat(extras);
@@ -768,9 +769,12 @@
       }
     }
 
-    function rScript(studies, state) {
+    function rScript(studies, state, warnings) {
+      const notes = (warnings || []).length ? ["# Input notes: check these rows before using this analysis."]
+        .concat(warnings.map(w => "# " + String(w).replace(/[\r\n]+/g, " "))) : [];
       const lines = [
         "# Auto-generated from the browser Cumulative/Subgroup app",
+        ...notes,
         "library(metafor)",
         "",
         "yi <- c(" + studies.map(s => s.est).join(", ") + ")",
@@ -801,6 +805,13 @@
         lines.push("print(cum)");
       }
       return lines.join("\n");
+    }
+
+    // The parser's row-naming notes ("Line 1: read as est 2020 ... looks like a year") travel with the exports:
+    // main's reading is kept, so an exported analysis must not drop the warning about it (Codex B20).
+    function withInputNotes(results, warnings) {
+      if (!results || !warnings || !warnings.length) return results;
+      return Object.assign({}, results, { input_warnings: warnings.slice() });
     }
 
     function loadSaved() {
@@ -863,7 +874,7 @@
       const state = readState();
       const parsed = parseStudies(state.data);
       if (!parsed.studies.length) return Toast.show("No studies.", "warn");
-      downloadBlob(new Blob([rScript(parsed.studies, state)],{type:"text/x-rsrc;charset=utf-8"}), "cumsub-validate.R");
+      downloadBlob(new Blob([rScript(parsed.studies, state, parsed.warnings)],{type:"text/x-rsrc;charset=utf-8"}), "cumsub-validate.R");
     }
     function onImportJson(file) {
       const r = new FileReader();
