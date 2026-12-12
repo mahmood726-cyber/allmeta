@@ -64,3 +64,33 @@ test('detected format names follow the import parser order', () => {
   assert.equal(UX.formatName('title,abstract\nx,y', 'a.csv'), 'CSV');
   assert.equal(UX.formatName('anything', 'export.ris'), 'RIS');
 });
+
+// Codex verdict on #147 (8c01e352): turning on semantic ranking with automatic retraining off clears every
+// score (hybrid-ui.js refresh) and changes the hybrid status line, without a screen-state event. The strip
+// kept saying "AI ranking is current" with its update button hidden. Runs ux-ui.js against DOM stand-ins.
+test('strip stops saying the ranking is current once the hybrid ranker discards its scores', () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const els = new Map(), observers = [];
+  const el = id => { if (!els.has(id)) els.set(id, {id, textContent: '', hidden: false, disabled: false, checked: false, value: '',
+    handlers: {}, addEventListener(t, f) { this.handlers[t] = f; }, click() { if (this.handlers.click) this.handlers.click(); }, dispatchEvent() {}}); return els.get(id); };
+  const records = ['include', 'include', 'exclude', 'exclude', '', ''].map((d, i) => ({id: 'r' + i, d, hybridScore: 0.5}));
+  const state = {records, mode: 'single', stage: 'ta', sort: 'hybrid', hybrid: {auto: false, run: {version: 1}}};
+  const window = {ScreenUX: UX, ScreenWorkflow: {stageData: r => ({r1: {d: r.d, at: ''}})},
+    ScreenBridge: {state: () => state, eligible: () => records, label: r => r.d === 'include' ? 1 : r.d === 'exclude' ? 0 : null, save() {}, render() {}},
+    MutationObserver: class { constructor(fn) { observers.push(fn); } observe() {} }, addEventListener() {}};
+  const context = {window, MutationObserver: window.MutationObserver, document: {getElementById: el}, Event: class {}};
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../ux-ui.js'), 'utf8'), context);
+  assert.match(el('ux-gate').textContent, /^AI ranking is current/);
+  assert.equal(el('ux-start-ai').hidden, true);
+  // hybrid-ui.js: $('hy-semantic').onchange -> refresh() nulls the scores and marks the run stale, then
+  // message('hy-status', 'Ranking settings changed; retrain.'). No training is running.
+  records.forEach(r => { r.hybridScore = null; }); state.hybrid.run.stale = true;
+  el('hy-status').textContent = 'Ranking settings changed; retrain.';
+  assert.equal(observers.length, 1);
+  observers[0]();
+  assert.doesNotMatch(el('ux-gate').textContent, /AI ranking is current/);
+  assert.match(el('ux-gate').textContent, /out of date/);
+  assert.equal(el('ux-start-ai').hidden, false);
+  assert.equal(el('ux-start-ai').disabled, false);
+  assert.equal(el('ux-start-ai').textContent, 'Update AI ranking');
+});
