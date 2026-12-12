@@ -28,6 +28,11 @@ function tree(e) {
     [...e.childNodes].map(tree).filter(x => x !== null)];
 }
 function display() { return ['ns-body','dbt','ns-plot'].map(id => tree($(id))); }
+// Pinned table snapshots predate the P0-31 wording: a non-significant node split was
+// shown as "consistent" and is now "no evidence of inconsistency". Numbers are unchanged.
+function migrateVerdict(x) {
+  return x === 'consistent' ? 'no evidence of inconsistency' : Array.isArray(x) ? x.map(migrateVerdict) : x;
+}
 function controls(model, text) {
   const ids = ['src','f-model','btn-run','btn-bus-load'];
   return eq([...$('f-model').options].map(o => [o.value,o.textContent]), [
@@ -128,7 +133,7 @@ async function replay(loaded, progress) {
       check(c.key,'controls',controls(c.model,ref.text),true);
       check(c.key,'page_text',pageText(),reference.pageText);
       check(c.key,'chart_controls',chartControls(),true);
-      display().forEach((v,j)=>check(c.key,['table','global','plot'][j],v,ref.display[j]));
+      display().forEach((v,j)=>check(c.key,['table','global','plot'][j],v,j===0?migrateVerdict(ref.display[j]):ref.display[j]));
       if(ref.reason) { refusals.expected++; const ok=s?.status==='refused'&&s.reason===ref.reason; if(ok)refusals.matched++; check(c.key,'refusal',s,{status:'refused',reason:ref.reason}); }
       if(progress)progress(i+1,corpus.length);
     });
