@@ -8,7 +8,8 @@
  *  package adds publication-bias models via MCMC — offered as a downloadable R script.)
  */
 import { test, expect } from '@playwright/test';
-const URL = 'http://localhost:8088/robma/index.html';
+const ALM_BASE_URL = (process.env.ALM_BASE_URL || 'http://localhost:8088').replace(/\/+$/, '');
+const URL = ALM_BASE_URL + '/robma/index.html';
 const BENIGN = /frame-ancestors|ERR_CONNECTION/;
 const YI = [0.10, 0.30, 0.50, 0.20, 0.90, 0.40, 1.10, 0.05];
 const SEI = [0.20, 0.25, 0.18, 0.30, 0.22, 0.28, 0.35, 0.15];
@@ -36,5 +37,10 @@ test('robma app renders + R-deep-link script is well-formed', async ({ page }) =
   expect(o.k).toBe(8);
   const code = await page.evaluate(() => window.AlmRoBMA.buildRCode([0.1, 0.3], [0.2, 0.25]));
   expect(code).toContain('library(RoBMA)');
-  expect(code).toContain('RoBMA(y = y, se = se');
+  // RoBMA 4.0.0 (the version the P56 paper validates against) has no y/se arguments:
+  // formals(RoBMA) begins yi, vi, sei, weights, ni, mods, scale, cluster, data, slab,
+  // subset, measure. The old call RoBMA(y = y, se = se ...) errors in R.
+  expect(code).toContain('RoBMA(yi = y, sei = se');
+  expect(code).toContain('measure = ');
+  expect(code).not.toContain('RoBMA(y = y, se = se');
 });
