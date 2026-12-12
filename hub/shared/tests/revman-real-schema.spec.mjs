@@ -16,7 +16,7 @@ const rm5 = (extra = "", enc = "UTF-8") => `<?xml version="1.0" encoding="${enc}
 ${cont.map((d) => `<CONT_DATA MEAN_1="${d[2]}" MEAN_2="${d[5]}" SD_1="${d[3]}" SD_2="${d[6]}" STUDY_ID="STD-${d[0]}" TOTAL_1="${d[1]}" TOTAL_2="${d[4]}"/>`).join("")}</CONT_OUTCOME>
 ${extra}</COMPARISON></ANALYSES_AND_DATA></COCHRANE_REVIEW>`;
 const ipd = '<IPD_OUTCOME EFFECT_MEASURE="HR" ID="CMP-001.03" NO="3"><NAME>Survival</NAME><GROUP_LABEL_1>Aspirin</GROUP_LABEL_1><GROUP_LABEL_2>Placebo</GROUP_LABEL_2><IPD_DATA O_E="-4.2" VAR="11" STUDY_ID="STD-AMIS" TOTAL_1="10" TOTAL_2="10"/></IPD_OUTCOME>';
-const iv = '<IV_OUTCOME EFFECT_MEASURE="OR" ID="CMP-001.04" NO="4"><NAME>Adjusted odds</NAME><GROUP_LABEL_1>Aspirin</GROUP_LABEL_1><GROUP_LABEL_2>Placebo</GROUP_LABEL_2><IV_DATA ESTIMATE="-0.2" SE="0.1" STUDY_ID="STD-CDP"/></IV_OUTCOME>';
+const iv = '<IV_OUTCOME EFFECT_MEASURE="OR" ID="CMP-001.04" NO="4"><NAME>Adjusted odds</NAME><GROUP_LABEL_1>Aspirin</GROUP_LABEL_1><GROUP_LABEL_2>Placebo</GROUP_LABEL_2><IV_DATA CI_END="0.0" CI_START="-0.4" EFFECT_SIZE="-0.2" ESTIMABLE="YES" ORDER="1" SE="0.1" STUDY_ID="STD-CDP" WEIGHT="100.0"/></IV_OUTCOME>';
 
 async function load(page, buffer) {
   await page.goto("/revman-importer/index.html");
