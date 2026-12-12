@@ -1,0 +1,7 @@
+stopifnot(as.character(packageVersion("EValue")) == "4.1.4")
+library(EValue)
+library(jsonlite)
+x <- suppressMessages(svalues.RR(2,lo=1.5,S_eq_U=TRUE,risk_inc=TRUE))
+record <- list(version=as.character(packageVersion("EValue")),class=class(x),attributes=names(attributes(x)),has_input_record=!is.null(attr(x,"inputs")),has_assumption_record=!is.null(attr(x,"assumptions")))
+write_json(record,"evalue/tests/fixtures/selection-advantage.json",auto_unbox=TRUE,pretty=TRUE)
+print(record)

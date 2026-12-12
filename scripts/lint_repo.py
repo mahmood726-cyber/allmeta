@@ -115,6 +115,11 @@ INLINE_META_MATH_EXEMPT = {
                     "(tests/test_ipd_meta_pro_tau2_parity.py). Adding a dependency + "
                     "rewriting 10+ sites is high blast radius for a validated engine — "
                     "exempted, not migrated (2026-06-07 scope).",
+    "mh-peto": "Mantel-Haenszel/Peto are fixed-effect models with no tau2: metafor rma.mh and "
+               "rma.peto report the Q-based I2 = 100*(QE-df)/QE, which the page reproduces "
+               "(I2 for MH OR/RR/RD and Peto matches the archived metafor 5.2-1 reference, "
+               "252/252 pooled configurations each, max 2.4e-13); ma-core's tau2-based I2 "
+               "would not be the statistic R prints",
 }
 
 
@@ -125,7 +130,16 @@ INLINE_META_MATH_EXEMPT = {
 # parity-verified) moved to INLINE_META_MATH_EXEMPT, and proportion-ma migrated its
 # tau2 to ma-core (only its intentional Q-based I2 remains, a non-gating info note).
 # Empty now; re-populate only if a NEW genuine migrate-someday candidate appears.
-INLINE_META_MATH_KNOWN = {}
+INLINE_META_MATH_KNOWN = {
+    "mapriors": "P36 import (2026-11-12). Its RBesT-model results come from MAPEngine, "
+                "not from this code; deriveMAPBinary/deriveMAPContinuous still compute an "
+                "inline logit/normal DL->REML tau2 and the Q-based I2 that the page shows "
+                "beside them and that its 'Validate with R' card compares with metafor's DL "
+                "I2 (mapriors/index.html ~l.3003), and the P36 validation archive replays "
+                "deriveMAP*. Migrating to ma-core would change replayed page values, so it "
+                "waits for a re-validated release; until then it is a listed migrate-someday "
+                "candidate, not an exemption.",
+}
 
 
 def inline_math_inventory(paths):

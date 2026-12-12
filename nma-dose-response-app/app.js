@@ -1,3 +1,8 @@
+// Upper-tail probabilities come from ../shared/upper-tail.js (window.AlmTail), loaded by index.html before
+// this file; under Node it is required here. Never compute an upper tail as 1 - CDF.
+if (typeof AlmTail === 'undefined' && typeof require === 'function') {
+  globalThis.AlmTail = require('../shared/upper-tail.js');
+}
 // Seeded PRNG (xoshiro128**) for reproducible results
 var _nmaRngState = new Uint32Array([0x9E3779B9, 0x243F6A88, 0xB7E15162, 0x13198A2E]);
 function seedNmaRng(seed) {
@@ -54,6 +59,8 @@ window.getCriticalZ = getCriticalZ;
       container.style.cssText = 'position:fixed;top:20px;right:20px;z-index:10000;max-width:400px;';
       document.body.appendChild(container);
     }
+    container.setAttribute('role', 'status');
+    container.setAttribute('aria-live', 'polite');
 
     const notification = document.createElement('div');
     const colors = {
@@ -573,12 +580,12 @@ window.getCriticalZ = getCriticalZ;
 
     // Compute two-sided p-value from z-statistic
     pValueFromZ(z) {
-      return 2 * (1 - this.normalCDF(Math.abs(z)));
+      return 2 * AlmTail.pnormUpper(Math.abs(z));
     },
 
     // Compute t-distribution p-value
     pValueFromT(t, df) {
-      return 2 * (1 - this.tCDF(Math.abs(t), df));
+      return 2 * AlmTail.ptUpper(Math.abs(t), df);
     }
   };
 
@@ -709,7 +716,7 @@ window.getCriticalZ = getCriticalZ;
       const random = { logLik: llRandom, AIC: -2 * llRandom + 4, BIC: -2 * llRandom + 2 * Math.log(this.n), tau2: est.tau2 };
 
       const LRT = 2 * (llRandom - llFixed);
-      const pValue = LRT > 0 ? 0.5 * (1 - StatUtils.chiSquareCDF(LRT, 1)) : 1;
+      const pValue = LRT > 0 ? 0.5 * AlmTail.pchisqUpper(LRT, 1) : 1;
 
       return { fixed, random, LRT, pValue, preferred: random.AIC < fixed.AIC ? 'random' : 'fixed' };
     }
@@ -2148,7 +2155,7 @@ S4,DrugC,35,1.02,0.16`;
       const pred = this.predictWithUncertainty(dose);
       // P(effect > threshold) assuming normal distribution
       const z = (threshold - pred.mean) / pred.se;
-      return 1 - StatUtils.normalCDF(z);
+      return AlmTail.pnormUpper(z);
     }
 
     // Find minimum effective dose (MED)
@@ -2309,7 +2316,7 @@ S4,DrugC,35,1.02,0.16`;
 
         // Power calculation
         const z_alpha = normalQuantile(1 - this.alpha / 2);
-        const power = 1 - StatUtils.normalCDF(z_alpha - ncp) + StatUtils.normalCDF(-z_alpha - ncp);
+        const power = AlmTail.pnormUpper(z_alpha - ncp) + StatUtils.normalCDF(-z_alpha - ncp);
 
         powers[comp] = {
           effect,
@@ -2595,7 +2602,7 @@ S4,DrugC,35,1.02,0.16`;
         se: se[i],
         ci_lower: beta[i] - getCriticalZ(0.95) *se[i],
         ci_upper: beta[i] + getCriticalZ(0.95) *se[i],
-        pValue: 2 * (1 - StatUtils.normalCDF(Math.abs(beta[i] / se[i])))
+        pValue: 2 * AlmTail.pnormUpper(Math.abs(beta[i] / se[i]))
       }));
     }
 
@@ -3878,7 +3885,7 @@ S4,DrugC,35,1.02,0.16`;
       // Chi-square test for uniformity
       const expected = n / 10;
       const chiSquare = digitCounts.reduce((sum, count) => sum + Math.pow(count - expected, 2) / expected, 0);
-      const pValue = 1 - this.chiSquaredCDF(chiSquare, 9);
+      const pValue = AlmTail.pchisqUpper(chiSquare, 9);
 
       // Check for excess of 0s and 5s (common rounding)
       const prop05 = (digitCounts[0] + digitCounts[5]) / n;
@@ -3958,7 +3965,7 @@ S4,DrugC,35,1.02,0.16`;
         chiSquare += Math.pow(observed[d] - expected, 2) / expected;
       }
 
-      const pValue = 1 - this.chiSquaredCDF(chiSquare, 8);
+      const pValue = AlmTail.pchisqUpper(chiSquare, 8);
 
       return {
         test: 'Benford',
@@ -4179,7 +4186,7 @@ S4,DrugC,35,1.02,0.16`;
       const obfBoundary = getCriticalZ(0.95) / Math.sqrt(infoFraction);
 
       // Lan-DeMets alpha spending
-      const alphaSpent = 2 * (1 - StatUtils.normalCDF(obfBoundary));
+      const alphaSpent = 2 * AlmTail.pnormUpper(obfBoundary);
 
       return {
         zScore,
@@ -4601,8 +4608,8 @@ S4,DrugC,35,1.02,0.16`;
         intercept, slope,
         seIntercept, seSlope,
         tIntercept, tSlope,
-        pIntercept: 2 * (1 - this.tCDF(Math.abs(tIntercept), n - 2)),
-        pSlope: 2 * (1 - this.tCDF(Math.abs(tSlope), n - 2)),
+        pIntercept: 2 * AlmTail.ptUpper(Math.abs(tIntercept), n - 2),
+        pSlope: 2 * AlmTail.ptUpper(Math.abs(tSlope), n - 2),
         df: n - 2
       };
     }
@@ -4887,7 +4894,7 @@ S4,DrugC,35,1.02,0.16`;
 
     // Compute one-tailed p-value from z-score
     pValueFromZ(z) {
-      return 1 - StatUtils.normalCDF(z);
+      return AlmTail.pnormUpper(z);
     }
 
     // Assign studies to p-value intervals
@@ -5319,7 +5326,7 @@ S4,DrugC,35,1.02,0.16`;
       const F = msBetween / (msWithin || 0.001);
 
       // Approximate p-value
-      const pValue = 1 - this.fCDF(F, dfBetween, dfWithin);
+      const pValue = AlmTail.pfUpper(F, dfBetween, dfWithin);
 
       return {
         covariate,
@@ -5579,6 +5586,36 @@ S4,DrugC,35,1.02,0.16`;
   // Reference: Veroniki et al. (2016) Research Synthesis Methods
   // ----------------------------------------------------------------------------
 
+  // Heterogeneity statistics as metafor::rma reports them for a given tau²: Q at the fixed-effect
+  // mean, I² = 100 tau²/(tau² + s²), H² = (tau² + s²)/s², s² = (k - 1) sum(w) / (sum(w)² - sum(w²)).
+  function rmaHeterogeneity(y, v, tau2) {
+    const w = v.map(vi => 1 / vi);
+    const sw = w.reduce((a, b) => a + b, 0);
+    const sw2 = w.reduce((a, b) => a + b * b, 0);
+    const k = y.length;
+    const mu = w.reduce((s, wi, i) => s + wi * y[i], 0) / sw;
+    const Q = w.reduce((s, wi, i) => s + wi * (y[i] - mu) * (y[i] - mu), 0);
+    const s2 = (k - 1) * sw / (sw * sw - sw2);
+    if (!(k > 1) || !Number.isFinite(s2) || !(s2 > 0)) return { Q, I2: 0, H2: 1 };
+    const t2 = Math.max(0, tau2);
+    return { Q, I2: 100 * t2 / (t2 + s2), H2: (t2 + s2) / s2 };
+  }
+
+  // Upper-alpha chi-square quantile, inverting AlmTail.pchisqUpper (= qchisq(alpha, df, lower.tail = FALSE)).
+  function chiSquareCritical(alpha, df) {
+    const tail = globalThis.AlmTail;
+    if (!tail || typeof tail.pchisqUpper !== 'function') {
+      throw new Error('The shared tail engine (shared/upper-tail.js) is not loaded.');
+    }
+    let lo = 0, hi = 1;
+    while (tail.pchisqUpper(hi, df) > alpha) hi *= 2;
+    for (let i = 0; i < 200 && hi - lo > 1e-12 * hi; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (tail.pchisqUpper(mid, df) > alpha) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
   class REMLEstimator {
     constructor(effects, variances, options = {}) {
       // Input validation
@@ -5611,60 +5648,15 @@ S4,DrugC,35,1.02,0.16`;
 
     // REML estimation via Fisher scoring (Viechtbauer 2005)
     estimate() {
-      // Initialize with DL estimate
-      let tau2 = this.derSimonianLaird();
-      if (!Number.isFinite(tau2)) tau2 = 0;
-
-      let converged = false;
-
-      for (let iter = 0; iter < this.maxIter; iter++) {
-        const weights = this.v.map(vi => 1 / (vi + tau2));
-        const sumW = weights.reduce((a, b) => a + b, 0);
-
-        // Guard against zero sumW
-        if (sumW < 1e-10) {
-          tau2 = 0;
-          break;
-        }
-
-        const sumW2 = weights.reduce((a, b) => a + b * b, 0);
-        const yBar = weights.reduce((sum, w, i) => sum + w * this.y[i], 0) / sumW;
-
-        // Q statistic under current tau2
-        const Q = weights.reduce((sum, w, i) => sum + w * Math.pow(this.y[i] - yBar, 2), 0);
-
-        // Correct REML score function (Viechtbauer 2005, eq. 7)
-        // U(tau2) = -0.5 * tr(P) + 0.5 * y'Py where P = W - WX(X'WX)^{-1}X'W
-        // For simple random effects: df = n - k where k = 1 (intercept)
-        const df = this.n - this.k;
-        const deriv1 = -0.5 * (sumW2 / sumW) + 0.5 * (Q - df) / (tau2 > 0 ? 1 : 1);
-
-        // Corrected: Score is (Q - df) / 2 - sumW2/(2*sumW)
-        // Simplified: 0.5 * ((Q - df) - sumW2/sumW)
-        const score = 0.5 * (Q - df - sumW2 / sumW);
-
-        // Expected Fisher information (second derivative)
-        // I(tau2) = 0.5 * tr(P^2) = 0.5 * (sumW2 - sumW3/sumW)
-        const sumW3 = weights.reduce((a, b) => a + b * b * b, 0);
-        const fisherInfo = 0.5 * (sumW2 - sumW3 / sumW);
-
-        // Guard against zero Fisher info
-        if (Math.abs(fisherInfo) < 1e-12) {
-          converged = true;
-          break;
-        }
-
-        // Fisher scoring update
-        const delta = score / fisherInfo;
-        const newTau2 = Math.max(0, tau2 + delta);
-
-        if (Math.abs(newTau2 - tau2) < this.tolerance) {
-          tau2 = newTau2;
-          converged = true;
-          break;
-        }
-        tau2 = newTau2;
+      // REML tau^2 from AllMeta's audited shared core (../shared/ma-core.js, loaded by index.html).
+      // The former Fisher-scoring loop used the score 0.5*(Q - df - sum(w^2)/sum(w)), which is not
+      // the REML score (dat.bcg: 0.223 against metafor's 0.313), and stopped on an absolute 1e-8 step.
+      const core = globalThis.AlmMaCore;
+      if (!core || typeof core.tau2REML !== 'function') {
+        throw new Error('The shared REML engine (shared/ma-core.js) is not loaded.');
       }
+      const tau2 = core.tau2REML(this.y, this.v);
+      const converged = Number.isFinite(tau2);
 
       // Compute profile likelihood CI for tau²
       const ciTau2 = this.profileLikelihoodCI(tau2);
@@ -5686,11 +5678,11 @@ S4,DrugC,35,1.02,0.16`;
       const effect = weights.reduce((sum, w, i) => sum + w * this.y[i], 0) / sumW;
       const se = sumW > 1e-10 ? Math.sqrt(1 / sumW) : Infinity;
 
-      // Compute I² and H² with proper guards
-      const Q = this.computeQ(effect);
+      // Q, I² and H² as metafor::rma reports them: Q at the fixed-effect mean (it was taken at the
+      // REML mean, dat.bcg Q 168.3 / I² 94.0% against metafor's 152.2 / 92.2%), and
+      // I² = tau²/(tau² + s²), H² = (tau² + s²)/s², s² the typical within-study variance.
+      const { Q, I2, H2 } = rmaHeterogeneity(this.y, this.v, tau2);
       const df = this.n - 1;
-      const I2 = Q > df ? ((Q - df) / Q) * 100 : 0;
-      const H2 = df > 0 ? Q / df : 1;
 
       return {
         tau2,
@@ -5731,8 +5723,10 @@ S4,DrugC,35,1.02,0.16`;
 
     // Profile likelihood CI for tau² using bisection (more robust)
     profileLikelihoodCI(tau2Est, alpha = 0.05) {
-      // Use chi-square quantile based on alpha
-      const critVal = this.chiSquareQuantile(1 - alpha, 1);
+      // Exact chi-square(1) critical value (= metafor confint(type = "PL")). It was the Wilson-Hilferty
+      // approximation evaluated at the one-sided normal quantile, about 3.70 instead of 3.84 for alpha
+      // 0.05, which narrowed the interval (dat.bcg [0.1166, 0.9503] against metafor [0.1153, 0.9647]).
+      const critVal = chiSquareCritical(alpha, 1);
       const maxLL = this.remlLogLik(tau2Est);
 
       // Binary search for lower bound
@@ -5880,15 +5874,14 @@ S4,DrugC,35,1.02,0.16`;
       // Degrees of freedom
       const df = this.n - 1;
 
-      // Sidik-Jonkman tau² estimator
-      // Formula: tau² = max(0, (Q - df + 2*sum(w²)/sum(w)) / (sum(w) - sum(w²)/sum(w)))
-      const numerator = Q - df + 2 * sumW2 / sumW;
-      const denominator = sumW - sumW2 / sumW;
-
-      let tau2 = 0;
-      if (denominator > this.tolerance && numerator > 0) {
-        tau2 = Math.max(0, numerator / denominator);
+      // Sidik-Jonkman (2005) tau^2 from the shared core (ma-core.js tau2SJ, = metafor method="SJ").
+      // The former closed form (Q - df + 2*sum(w^2)/sum(w)) / (sum(w) - sum(w^2)/sum(w)) is not the
+      // Sidik-Jonkman estimator (dat.bcg: 0.994 against metafor's 0.346).
+      const core = globalThis.AlmMaCore;
+      if (!core || typeof core.tau2SJ !== 'function') {
+        throw new Error('The shared tau^2 engine (shared/ma-core.js) is not loaded.');
       }
+      const tau2 = core.tau2SJ(this.y, this.v);
 
       // Compute random-effects weights
       const wRE = this.v.map(vi => 1 / (vi + tau2));
@@ -5898,9 +5891,9 @@ S4,DrugC,35,1.02,0.16`;
       const reEffect = wRE.reduce((sum, wi, i) => sum + wi * this.y[i], 0) / sumWRE;
       const reSE = Math.sqrt(1 / sumWRE);
 
-      // Compute I² and H²
-      const I2 = Q > df ? ((Q - df) / Q) * 100 : 0;
-      const H2 = df > 0 ? Q / df : 1;
+      // I² and H² as metafor::rma(method = "SJ") reports them (tau²/(tau² + s²)); they were the
+      // Q-based values (Q - df)/Q, which describe the DL fit, not this one (dat.bcg 92.1% vs 92.9%).
+      const { I2, H2 } = rmaHeterogeneity(this.y, this.v, tau2);
 
       return {
         tau2,
@@ -6188,7 +6181,7 @@ S4,DrugC,35,1.02,0.16`;
       }
 
       const df = designs.length - 1;
-      const pValue = 1 - chiSquaredCDF(Q_total, df);
+      const pValue = AlmTail.pchisqUpper(Q_total, df);
 
       // Decompose by comparison
       const comparisonInconsistency = this.decomposeByComparison(designEstimates, pooled);
@@ -6704,15 +6697,18 @@ S4,DrugC,35,1.02,0.16`;
         const looVariances = this.variances.filter((_, j) => j !== i);
         const looEstimate = this.pooledEstimate(looEffects, looVariances);
 
-        // DFBETAS (standardized difference in estimate)
-        const dfbetas = (fullEstimate.effect - looEstimate.effect) / fullEstimate.se;
-
-        // Standardized residual
+        // As metafor::influence(rma(method = "REML")) defines them (lane nmaparsed, 2026-11-13):
+        // DFBETAS = (b - b(-i)) / sqrt(1 / sum_j 1/(v_j + tau2(-i))), all k studies weighted with the
+        // leave-one-out tau2; studentized deleted residual = (y_i - b(-i)) / sqrt(v_i + tau2(-i) + se(-i)^2);
+        // Cook's distance = (b - b(-i))^2 / se^2. The former "DFBETAS" (b - b(-i))/se and "std
+        // residual" (y_i - b)/sqrt(v_i + tau2) are neither (dat.bcg study 4: -0.479 / -1.259 against
+        // metafor -0.514 / -1.451).
         const residual = this.effects[i] - fullEstimate.effect;
-        const stdResidual = residual / Math.sqrt(this.variances[i] + fullEstimate.tau2);
-
-        // Cook's distance analog
-        const cooksD = Math.pow(dfbetas, 2);
+        const sumWdel = this.variances.reduce((s, v) => s + 1 / (v + looEstimate.tau2), 0);
+        const dfbetas = (fullEstimate.effect - looEstimate.effect) / Math.sqrt(1 / sumWdel);
+        const stdResidual = (this.effects[i] - looEstimate.effect) /
+          Math.sqrt(this.variances[i] + looEstimate.tau2 + looEstimate.se * looEstimate.se);
+        const cooksD = Math.pow((fullEstimate.effect - looEstimate.effect) / fullEstimate.se, 2);
 
         // Hat value (leverage)
         const weight = 1 / (this.variances[i] + fullEstimate.tau2);
@@ -6750,6 +6746,12 @@ S4,DrugC,35,1.02,0.16`;
     }
 
     pooledEstimate(effects, variances) {
+      // One study is its own estimate (metafor::cumul's first step); REMLEstimator needs k >= 2.
+      if (effects.length === 1) {
+        const se = Math.sqrt(variances[0]);
+        const z = getCriticalZ(0.95);
+        return { tau2: 0, tau: 0, effect: effects[0], se, ci: [effects[0] - z * se, effects[0] + z * se], I2: 0, H2: 1, Q: 0, df: 0, method: 'REML' };
+      }
       // REML estimate
       const reml = new REMLEstimator(effects, variances);
       return reml.estimate();
@@ -6788,40 +6790,10 @@ S4,DrugC,35,1.02,0.16`;
   // ----------------------------------------------------------------------------
 
   function chiSquaredCDF(x, df) {
-    // Approximation using normal distribution for large df
-    if (df > 100) {
-      const z = Math.pow(x / df, 1/3) - (1 - 2 / (9 * df));
-      const se = Math.sqrt(2 / (9 * df));
-      return StatUtils.normalCDF(z / se);
-    }
-
-    // Wilson-Hilferty approximation
-    const gamma = (z) => {
-      const g = 7;
-      const C = [
-        0.99999999999980993, 676.5203681218851, -1259.1392167224028,
-        771.32342877765313, -176.61502916214059, 12.507343278686905,
-        -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
-      ];
-      if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
-      z -= 1;
-      let x = C[0];
-      for (let i = 1; i < g + 2; i++) x += C[i] / (z + i);
-      const t = z + g + 0.5;
-      return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
-    };
-
-    const lowerGamma = (a, x) => {
-      let sum = 0, term = 1 / a;
-      for (let n = 1; n < 100; n++) {
-        term *= x / (a + n);
-        sum += term;
-        if (Math.abs(term) < 1e-10) break;
-      }
-      return Math.pow(x, a) * Math.exp(-x) * (1 / a + sum);
-    };
-
-    return lowerGamma(df / 2, x / 2) / gamma(df / 2);
+      // Regularized lower incomplete gamma P(df/2, x/2). The old version was Wilson-Hilferty above
+      // 100 df and a 100-term series below it that never reached large x (Q >= ~454 on 1 df gave CDF ~0).
+      if (x <= 0) return 0;
+      return AlmTail._gammaPQ(df / 2, x / 2)[0];
   }
 
   // MODEL DIAGNOSTICS
@@ -7179,7 +7151,9 @@ S4,DrugC,35,1.02,0.16`;
     },
 
     sanitizeNumber(value, min = CONFIG.MIN_NUMERIC_VALUE, max = CONFIG.MAX_NUMERIC_VALUE) {
-      const num = Number.parseFloat(value);
+      const text = String(value ?? "").trim();
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)) return NaN;
+      const num = Number(text);
       if (!Number.isFinite(num)) return NaN;
       if (num < min || num > max) return NaN;
       return num;
@@ -7253,6 +7227,7 @@ S4,DrugC,35,1.02,0.16`;
     covariateMean: NaN,
     covariateBeta: NaN,
     tau2ByTreatment: {},
+    tau2NotEstimable: [],
     globalTau2: NaN,
     globalI2: NaN,
     globalH2: NaN,
@@ -7693,7 +7668,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function computeAICc(aic, n, k) {
     if (!Number.isFinite(aic)) return NaN;
-    if (n <= k + 1) return aic;
+    if (n <= k + 1) return NaN; // AICc is undefined without these residual observations.
     return aic + (2 * k * (k + 1)) / (n - k - 1);
   }
 
@@ -7749,53 +7724,37 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   function detectDelimiter(text) {
     const line = text.split(/\r?\n/).find(l => l.trim().length);
     if (!line) return ",";
-    const comma = (line.match(/,/g) || []).length;
-    const tab = (line.match(/\t/g) || []).length;
-    return tab > comma ? "\t" : ",";
+    const delimiters = [",", "\t", ";"];
+    return delimiters.reduce((best, candidate) =>
+      line.split(candidate).length > line.split(best).length ? candidate : best, ",");
   }
 
   function parseRows(text, delimiter) {
     const rows = [];
-    let row = [];
-    let field = "";
-    let inQuotes = false;
-
+    let row = [], field = "", inQuotes = false, closedQuote = false;
+    const invalid = message => { throw new AnalysisError("CSV row " + (rows.length + 1) + ": " + message, ERROR_CODES.DATA_ERROR); };
+    const endField = () => { row.push(field); field = ""; closedQuote = false; };
     for (let i = 0; i < text.length; i += 1) {
       const char = text[i];
       if (inQuotes) {
         if (char === '"') {
-          if (text[i + 1] === '"') {
-            field += '"';
-            i += 1;
-          } else {
-            inQuotes = false;
-          }
-        } else {
-          field += char;
-        }
+          if (text[i + 1] === '"') { field += '"'; i += 1; }
+          else { inQuotes = false; closedQuote = true; }
+        } else field += char;
+      } else if (char === delimiter) endField();
+      else if (char === "\n" || char === "\r") {
+        endField(); rows.push(row); row = [];
+        if (char === "\r" && text[i + 1] === "\n") i += 1;
+      } else if (char === '"') {
+        if (field.length || closedQuote) invalid("unexpected quote");
+        inQuotes = true;
       } else {
-        if (char === '"') {
-          inQuotes = true;
-        } else if (char === delimiter) {
-          row.push(field);
-          field = "";
-        } else if (char === "\n") {
-          row.push(field);
-          rows.push(row);
-          row = [];
-          field = "";
-        } else if (char === "\r") {
-          // skip
-        } else {
-          field += char;
-        }
+        if (closedQuote) invalid("characters after closing quote");
+        field += char;
       }
     }
-
-    if (field.length || row.length) {
-      row.push(field);
-      rows.push(row);
-    }
+    if (inQuotes) invalid("unclosed quote");
+    if (field.length || row.length || closedQuote) { endField(); rows.push(row); }
     return rows;
   }
 
@@ -7810,13 +7769,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       treatment: ["treatment", "arm", "drug", "tx"],
       dose: ["dose", "dosage"],
       effect: ["effect", "response", "outcome", "y"],
-      se: ["se", "stderr", "std_err", "std_error", "sd", "sigma"],
+      se: ["se", "stderr", "std_err", "std_error"],
       covariate: ["covariate", "moderator", "mod", "x", "z", "cov"]
     };
 
     headers.forEach((header, index) => {
       Object.keys(alias).forEach(key => {
         if (alias[key].includes(header)) {
+          if (map[key] !== -1) throw new AnalysisError("Ambiguous CSV column: " + key, ERROR_CODES.DATA_ERROR);
           map[key] = index;
         }
       });
@@ -7838,14 +7798,16 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       const headers = rows[0].map(normalizeHeader);
       const map = mapHeaders(headers);
-      if (map.treatment === -1 || map.dose === -1 || map.effect === -1) return [];
+      if (map.study === -1 || map.treatment === -1 || map.dose === -1 || map.effect === -1) throw new AnalysisError("Required columns: study, treatment, dose, effect.", ERROR_CODES.DATA_ERROR);
 
       const data = [];
       const uniqueTreatments = new Set();
       const uniqueStudies = new Set();
+      const inputRows = new Set();
 
       for (let i = 1; i < rows.length; i += 1) {
         const row = rows[i];
+        if (row.length !== headers.length) throw new AnalysisError("CSV row " + (i + 1) + ": wrong number of fields.", ERROR_CODES.DATA_ERROR);
         // Sanitize string inputs to prevent XSS
         const treatment = Validator.sanitizeString(row[map.treatment] || "");
         const study = map.study !== -1
@@ -7858,12 +7820,26 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const se = map.se !== -1 ? Validator.sanitizeNumber(row[map.se], 0, CONFIG.MAX_NUMERIC_VALUE) : NaN;
         const covariate = map.covariate !== -1 ? Validator.sanitizeNumber(row[map.covariate]) : NaN;
 
-        if (!treatment || !Number.isFinite(dose) || !Number.isFinite(effect)) continue;
+        if (!treatment || !Number.isFinite(dose) || !Number.isFinite(effect) ||
+            (map.se !== -1 && String(row[map.se]).trim() && !Number.isFinite(se)) ||
+            (map.covariate !== -1 && String(row[map.covariate]).trim() && !Number.isFinite(covariate))) {
+          throw new AnalysisError("Invalid CSV row " + (i + 1) + ": check treatment, finite numbers and nonnegative dose.", ERROR_CODES.DATA_ERROR);
+        }
 
+        if (!study || study !== String(row[map.study]).trim() || treatment !== String(row[map.treatment]).trim()) {
+          throw new AnalysisError("CSV row " + (i + 1) + ": identifiers must be nonempty and unchanged by sanitization.", ERROR_CODES.DATA_ERROR);
+        }
+        const inputKey = JSON.stringify([study, treatment, dose]);
+        if (inputRows.has(inputKey)) throw new AnalysisError("Duplicate study/treatment/dose at CSV row " + (i + 1), ERROR_CODES.DATA_ERROR);
+        inputRows.add(inputKey);
         uniqueTreatments.add(treatment);
         uniqueStudies.add(study);
 
-        const baseWeight = Number.isFinite(se) && se > 0 ? 1 / (se * se) : 1;
+        // A reference anchor (effect exactly 0 with an empty SE, as the ma-comparisons-v1 bus writes the lowest-dose arm)
+        // keeps the weight it had before F03, so bus imports are unchanged; every other row needs a positive finite SE.
+        const anchor = map.se !== -1 && String(row[map.se] == null ? "" : row[map.se]).trim() === "" && effect === 0;
+        if (!anchor && (!(se > 0) || !Number.isFinite(1 / (se * se)))) throw new AnalysisError("CSV row " + (i + 1) + ": positive finite SE required (not SD).", ERROR_CODES.DATA_ERROR);
+        const baseWeight = anchor ? 1 : 1 / (se * se);
         data.push({
           study,
           treatment,
@@ -7883,6 +7859,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       return data;
     } catch (error) {
+      state.rawData = []; state.data = []; state.fits = {}; state.treatments = [];
+      state.lastStats = []; state.lastCurves = []; state.tau2ByTreatment = {};
+      state.globalTau2 = state.globalI2 = state.globalH2 = NaN;
+      state.validation = { summary: {}, warnings: [error.message] };
+      renderDataQuality(state.validation);
+      clearBootstrap("Input refused; bootstrap cleared.");
+      if (dom.summaryBody) dom.summaryBody.innerHTML = "";
+      updateDiagnostics([]);
+      updateCharts([], []);
       handleError(error, "parseCSV");
       return [];
     }
@@ -8234,6 +8219,119 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
   }
 
+  // Residual heterogeneity of a weighted linear dose-response fit (yi = effect - study offset, vi = 1/weight,
+  // X = the model's design). Estimators as in metafor::rma(mods = X, intercept = FALSE): DL, REML, PM, SJ, EB.
+  function linearDesign(fit, dose, freeBaseline) {
+    if (!fit) return null;
+    if (fit.model === "log_linear") return freeBaseline ? [1, Math.log(dose + fit.shift)] : [Math.log(dose + fit.shift)];
+    if (fit.model === "rcs") return buildRcsBasis(dose, fit.knots, fit.includeIntercept);
+    if (fit.model === "fp") {
+      const x = dose + fit.shift;
+      const row = [];
+      if (fit.includeIntercept) row.push(1);
+      const t1 = buildFpTerm(x, fit.powers[0]);
+      row.push(t1);
+      if (fit.powers.length > 1) row.push(fit.powers[1] === fit.powers[0] ? t1 * Math.log(x) : buildFpTerm(x, fit.powers[1]));
+      return row;
+    }
+    return null;
+  }
+
+  // info (optional): info.notEstimable is set when the value returned is not an estimate --
+  // 'k <= p' (no residual degrees of freedom: 0 is returned, i.e. fixed-effect weights, as metafor would refuse the fit)
+  // or 'no root bracketed' (NaN is returned).
+  function residualTau2(y, v, Xin, method, info) {
+    const k = y.length;
+    // independent columns (modified Gram-Schmidt on the unweighted columns, relative tolerance)
+    const cols = [];
+    const basis = [];
+    const p0 = Xin.length ? Xin[0].length : 0;
+    for (let j = 0; j < p0; j += 1) {
+      const c = Xin.map(r => r[j]);
+      const norm0 = Math.sqrt(c.reduce((a, b) => a + b * b, 0));
+      if (!(norm0 > 0)) continue;
+      const r = c.slice();
+      basis.forEach(q => { const d = r.reduce((a, b, i) => a + b * q[i], 0); for (let i = 0; i < k; i += 1) r[i] -= d * q[i]; });
+      const nr = Math.sqrt(r.reduce((a, b) => a + b * b, 0));
+      if (nr > 1e-7 * norm0) { basis.push(r.map(x => x / nr)); cols.push(j); }
+    }
+    const p = cols.length;
+    if (k <= p) { if (info) info.notEstimable = 'k <= p'; return 0; }
+    const X = Xin.map(r => cols.map(j => r[j]));
+    const projQ = t2 => {          // returns { P, Py } for weights 1/(v + t2)
+      const w = v.map(vi => 1 / (vi + t2));
+      const P = [];
+      for (let i = 0; i < k; i += 1) { P.push(new Array(k).fill(0)); P[i][i] = w[i]; }
+      if (p > 0) {
+        const A = Array.from({ length: p }, () => new Array(p).fill(0));
+        for (let a = 0; a < p; a += 1) for (let b = 0; b < p; b += 1) { let s = 0; for (let i = 0; i < k; i += 1) s += X[i][a] * w[i] * X[i][b]; A[a][b] = s; }
+        const Ainv = invertSym(A);
+        // P = W - W X Ainv X' W
+        const WX = X.map((r, i) => r.map(x => x * w[i]));
+        const M = WX.map(r => { const o = new Array(p).fill(0); for (let a = 0; a < p; a += 1) for (let b = 0; b < p; b += 1) o[a] += r[b] * Ainv[b][a]; return o; });
+        for (let i = 0; i < k; i += 1) for (let j = 0; j < k; j += 1) { let s = 0; for (let a = 0; a < p; a += 1) s += M[i][a] * WX[j][a]; P[i][j] -= s; }
+      }
+      const Py = P.map(r => r.reduce((a, b, j) => a + b * y[j], 0));
+      return { P, Py };
+    };
+    const rss = t2 => { const { Py } = projQ(t2); return Py.reduce((a, b, i) => a + b * y[i], 0); };
+    const trace = P => P.reduce((a, r, i) => a + r[i], 0);
+    const dl = () => { const { P, Py } = projQ(0); const q = Py.reduce((a, b, i) => a + b * y[i], 0); return Math.max(0, (q - (k - p)) / trace(P)); };
+    // root searches double the upper bound until the sign changes (y'P(t)y and the REML score fall to 0 and
+    // below as t grows, so a bracket exists for finite data); without a sign change there is no estimate
+    const noRoot = () => { if (info) info.notEstimable = 'no root bracketed'; return NaN; };
+    // [B4] Bisection to a RELATIVE width. tau2 carries the squared unit of the outcome, so an absolute stop
+    // (hi - lo <= 1e-16 * max(1, hi)) returned a tau2 below ~1e-14 with few or no correct digits (effects in
+    // units x1e-8 gave 2.8e-17 for a root of 5.3e-19). The root is > 0 here (the function is positive at 0),
+    // so halving from [0, hi] reaches it in about log2(hi / root) steps; then 52 more fix every bit.
+    const bisect = (above, lo, hi) => {
+      for (let it = 0; it < 2200 && hi - lo > 4 * Number.EPSILON * hi; it += 1) {
+        const mid = lo + (hi - lo) / 2;
+        if (mid <= lo || mid >= hi) break;
+        if (above(mid)) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    };
+    const rootQ = () => {            // PM / EB: y'P(t2)y = k - p
+      if (rss(0) <= k - p) return 0;
+      let hi = 1;
+      while (rss(hi) > k - p && hi < 1e300) hi *= 2;
+      if (!(rss(hi) <= k - p)) return noRoot();
+      return bisect(t => rss(t) > k - p, 0, hi);
+    };
+    if (method === "dl") return dl();
+    if (method === "pm" || method === "eb") return rootQ();
+    if (method === "sj") {
+      const mean = y.reduce((a, b) => a + b, 0) / k;
+      const t0 = y.reduce((a, b) => a + (b - mean) * (b - mean), 0) / k;
+      if (!(t0 > 0)) return 0;
+      return Math.max(0, t0 * rss(t0) / (k - p));
+    }
+    if (method === "reml") {      // root of the restricted-likelihood score y'PPy - tr(P); 0 if the score is negative at 0
+      const score = t2 => { const { P, Py } = projQ(t2); return Py.reduce((a, b) => a + b * b, 0) - trace(P); };
+      if (score(0) <= 0) return 0;
+      let hi = 1;
+      while (score(hi) > 0 && hi < 1e300) hi *= 2;
+      if (!(score(hi) <= 0)) return noRoot();
+      return bisect(t => score(t) > 0, 0, hi);
+    }
+    return dl();
+  }
+
+  function invertSym(A) {
+    const n = A.length;
+    const M = A.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+    for (let i = 0; i < n; i += 1) {
+      let piv = i;
+      for (let r = i + 1; r < n; r += 1) if (Math.abs(M[r][i]) > Math.abs(M[piv][i])) piv = r;
+      [M[i], M[piv]] = [M[piv], M[i]];
+      const d = M[i][i];
+      for (let c = 0; c < 2 * n; c += 1) M[i][c] /= d;
+      for (let r = 0; r < n; r += 1) if (r !== i) { const f = M[r][i]; for (let c = 0; c < 2 * n; c += 1) M[r][c] -= f * M[i][c]; }
+    }
+    return M.map(r => r.slice(n));
+  }
+
   function computeTau2ByTreatment(baseData, fits, offsets, options = {}) {
     const {
       useCovariate = false,
@@ -8254,9 +8352,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (!Number.isFinite(weight) || weight <= 0) return;
       const variance = weight > 0 ? 1 / weight : 1;
       if (!agg.has(row.treatment)) {
-        agg.set(row.treatment, { resids: [], vars: [], weights: [], n: 0 });
+        agg.set(row.treatment, { resids: [], vars: [], weights: [], n: 0, ys: [], xs: [] });
       }
       const entry = agg.get(row.treatment);
+      entry.ys.push(row.effect - offset - covAdj);
+      entry.xs.push(linearDesign(fit, row.dose, state.freeBaseline));
       entry.resids.push(resid);
       entry.vars.push(variance);
       entry.weights.push(weight);
@@ -8264,7 +8364,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     });
 
     const computePauleMandel = (vars, resids, df) => {
-      if (df <= 0 || !vars.length) return 0;
+      if (!(df > 0) || !vars.length) return NaN;
       const qAt = tau2 => {
         let sum = 0;
         for (let i = 0; i < vars.length; i += 1) {
@@ -8274,16 +8374,17 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         return sum;
       };
       const q0 = qAt(0);
-      if (!Number.isFinite(q0)) return 0;
+      if (!Number.isFinite(q0)) return NaN;
       if (q0 <= df) return 0;
       let low = 0;
       let high = 1;
-      while (qAt(high) > df && high < 1e6) {
+      while (qAt(high) > df && high < 1e300) {
         high *= 2;
       }
-      if (qAt(high) > df) return high;
-      for (let i = 0; i < 40; i += 1) {
-        const mid = (low + high) / 2;
+      if (!(qAt(high) <= df)) return NaN;
+      for (let i = 0; i < 1100; i += 1) {
+        const mid = low + (high - low) / 2;
+        if (mid === low || mid === high) break;
         if (qAt(mid) > df) {
           low = mid;
         } else {
@@ -8294,6 +8395,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     };
 
     const tau2ByTreatment = {};
+    const tau2NotEstimable = [];
     let totalTau2 = 0;
     let totalN = 0;
     let totalQ = 0;
@@ -8312,8 +8414,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       totalQ += q;
       totalDf += df;
       let tau2 = 0;
-      if (tau2Method === "pm") {
+      if (entry.xs.every(x => Array.isArray(x))) {
+        // linear dose-response models: residual heterogeneity with the method the user selected
+        const info = {};
+        tau2 = residualTau2(entry.ys, entry.vars, entry.xs, tau2Method, info);
+        if (info.notEstimable) { tau2NotEstimable.push(treatment); if (!Number.isFinite(tau2)) tau2 = 0; }   // fixed-effect weights
+      } else if (tau2Method === "pm") {
         tau2 = computePauleMandel(entry.vars, entry.resids, df);
+        if (!Number.isFinite(tau2)) { tau2NotEstimable.push(treatment); tau2 = 0; }
       } else {
         const c = wsum - (wsum2 / (wsum || 1));
         tau2 = c > 0 ? Math.max(0, (q - df) / c) : 0;
@@ -8325,7 +8433,62 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const globalTau2 = totalN ? totalTau2 / totalN : NaN;
     const i2 = totalQ > totalDf ? (totalQ - totalDf) / totalQ : 0;
     const h2 = totalDf ? totalQ / totalDf : NaN;
-    return { tau2ByTreatment, globalTau2, i2, h2, totalQ, totalDf };
+    return { tau2ByTreatment, tau2NotEstimable, globalTau2, i2, h2, totalQ, totalDf };
+  }
+
+  // Fixed-effect linear dose-response models: the alternating sweeps converge (slowly) to the joint weighted
+  // least-squares solution of effect = study offset + curve(dose); solve it directly with a QR decomposition
+  // (modified Gram-Schmidt with re-orthogonalisation; dependent columns get coefficient 0).
+  function jointLinearSolve(baseData, fits, freeBaseline) {
+    const rows = baseData.filter(r => fits[r.treatment] && linearDesign(fits[r.treatment], r.dose, freeBaseline));
+    if (!rows.length) return null;
+    const studies = Array.from(new Set(rows.map(r => r.study)));
+    const trts = Array.from(new Set(rows.map(r => r.treatment)));
+    const width = {}; let p = studies.length; const start = {};
+    trts.forEach(t => { start[t] = p; width[t] = linearDesign(fits[t], 1, freeBaseline).length; p += width[t]; });
+    const n = rows.length;
+    const sw = rows.map(r => Math.sqrt(Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight));
+    const cols = [];
+    for (let j = 0; j < p; j += 1) cols.push(new Float64Array(n));
+    rows.forEach((r, i) => {
+      cols[studies.indexOf(r.study)][i] = sw[i];
+      linearDesign(fits[r.treatment], r.dose, freeBaseline).forEach((x, k) => { cols[start[r.treatment] + k][i] = x * sw[i]; });
+    });
+    const yw = rows.map((r, i) => r.effect * sw[i]);
+    const Q = []; const keep = []; const Rm = [];
+    for (let j = 0; j < p; j += 1) {
+      const c = Float64Array.from(cols[j]);
+      const n0 = Math.sqrt(c.reduce((a, b) => a + b * b, 0));
+      if (!(n0 > 0)) continue;
+      const rcol = new Array(Q.length).fill(0);
+      for (let pass = 0; pass < 2; pass += 1) {
+        Q.forEach((q, qi) => { let d = 0; for (let i = 0; i < n; i += 1) d += q[i] * c[i]; rcol[qi] += d; for (let i = 0; i < n; i += 1) c[i] -= d * q[i]; });
+      }
+      const nr = Math.sqrt(c.reduce((a, b) => a + b * b, 0));
+      if (nr <= 1e-10 * n0) continue;
+      for (let i = 0; i < n; i += 1) c[i] /= nr;
+      Q.push(c); keep.push(j); Rm.push(rcol.concat([nr]));
+    }
+    const qty = Q.map(q => q.reduce((a, b, i) => a + b * yw[i], 0));
+    const m = Q.length; const coef = new Array(m).fill(0);
+    for (let a = m - 1; a >= 0; a -= 1) {
+      let s = qty[a];
+      for (let b = a + 1; b < m; b += 1) s -= Rm[b][a] * coef[b];
+      coef[a] = s / Rm[a][a];
+    }
+    const beta = new Array(p).fill(0);
+    keep.forEach((j, a) => { beta[j] = coef[a]; });
+    const offsets = new Map();
+    studies.forEach((s, i) => offsets.set(s, beta[i]));
+    const out = {};
+    trts.forEach(t => {
+      const c = beta.slice(start[t], start[t] + width[t]);
+      const f = { ...fits[t] };
+      if (f.model === "log_linear") { if (freeBaseline) { f.e0 = c[0]; f.slope = c[1]; } else { f.slope = c[0]; } }
+      else f.betas = c;
+      out[t] = f;
+    });
+    return { offsets, fits: out };
   }
 
   function fitNetwork(baseData, modelChoice, options = {}, iterations = 3) {
@@ -8339,6 +8502,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     let covariateBeta = NaN;
     let covariateMean = NaN;
     let tau2ByTreatment = {};
+    let tau2NotEstimable = [];
     let globalTau2 = NaN;
     let globalI2 = NaN;
     let globalH2 = NaN;
@@ -8369,6 +8533,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         tau2Method
       });
       tau2ByTreatment = tau2Result.tau2ByTreatment;
+      tau2NotEstimable = tau2Result.tau2NotEstimable || [];
       globalTau2 = tau2Result.globalTau2;
       globalI2 = tau2Result.i2;
       globalH2 = tau2Result.h2;
@@ -8382,6 +8547,25 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       });
     }
 
+    // ... and replace it by the exact joint solution for fixed-effect linear models (structure from the sweeps)
+    let jointSolved = false;
+    if (!randomEffects && !useCovariate && ["log_linear", "rcs", "fp"].includes(modelChoice)) {
+      const joint = jointLinearSolve(baseData, fits, state.freeBaseline);
+      if (joint) {
+        jointSolved = true;
+        const studySet = new Set(baseData.map(r => r.study));
+        offsets = new Map(); studySet.forEach(s => { if (joint.offsets.has(s)) offsets.set(s, joint.offsets.get(s)); });
+        missingStudies = studySet.size - offsets.size;
+        Object.assign(fits, joint.fits);
+        adjusted = applyStudyOffsets(baseData, offsets, { randomEffects: false, tau2ByTreatment, useCovariate, covariateBeta, covariateMean });
+        Object.keys(joint.fits).forEach(t => {
+          const pts = adjusted.filter(r => r.treatment === t);
+          fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
+          candidateFits[t] = [fits[t]]; // The selected fixed model is now the joint solution.
+        });
+      }
+    }
+
     return {
       fits,
       treatments,
@@ -8392,9 +8576,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       covariateBeta,
       covariateMean,
       tau2ByTreatment,
+      tau2NotEstimable,
       globalTau2,
       globalI2,
-      globalH2
+      globalH2,
+      jointSolved
     };
   }
 
@@ -8430,8 +8616,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function solveLinearSystem(matrix, vector) {
     const n = matrix.length;
-    const a = matrix.map(row => row.slice());
-    const b = vector.slice();
+    const dg = matrix.map((row, i) => (row[i] > 0 ? 1 / Math.sqrt(row[i]) : 1));
+    const a = matrix.map((row, i) => row.map((v, j) => v * dg[i] * dg[j]));
+    const b = vector.map((v, i) => v * dg[i]);
     for (let i = 0; i < n; i += 1) {
       let maxRow = i;
       let max = Math.abs(a[i][i]);
@@ -8465,7 +8652,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         b[r] -= factor * b[i];
       }
     }
-    return b;
+    return b.map((v, i) => v * dg[i]);
   }
 
   function weightedLeastSquares(design, y, weights) {
@@ -8519,7 +8706,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const terms = [];
     if (includeIntercept) terms.push(1);
     terms.push(dose);
-    for (let j = 1; j < k - 1; j += 1) {
+    for (let j = 0; j < k - 2; j += 1) {
       const knot = knots[j];
       const term = Math.pow(Math.max(dose - knot, 0), 3);
       const termLastMinus = Math.pow(Math.max(dose - lastMinus, 0), 3);
@@ -8865,10 +9052,60 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const best = {
         e0: options.freeBaseline ? result.x[0] : 0,
         emax: result.x[1],
-        ed50: Math.max(0.0001, result.x[2]),
+        // [B4] no absolute floor: ED50 is in dose units and the optimiser keeps it inside [0.01 * min positive dose,
+        // 5 * max dose]; Math.max(0.0001, .) put ED50 = 1e-4 beside the Emax/SSE of the true optimum for small dose units.
+        ed50: result.x[2] > 0 ? result.x[2] : bounds[2].min,
         sse: result.fx,
         converged: result.converged || false
       };
+
+      // Emax is linear in (e0, emax) for fixed ed50: profile them out by weighted least squares (within the same
+      // bounds) and minimise over log(ed50) in its bounds (dense grid + golden-section refinement).
+      const fb = !!options.freeBaseline;
+      const lo50 = bounds[2].min; const hi50 = bounds[2].max;
+      const profile = ed50 => {
+        const g = doses.map(d => d / (ed50 + d));
+        let e0 = 0; let em;
+        const sw = weights.reduce((a, b) => a + b, 0);
+        if (fb) {
+          const mg = g.reduce((a, x, i) => a + weights[i] * x, 0) / sw; const my = effects.reduce((a, x, i) => a + weights[i] * x, 0) / sw;
+          let sxy = 0; let sxx = 0; g.forEach((x, i) => { sxy += weights[i] * (x - mg) * (effects[i] - my); sxx += weights[i] * (x - mg) * (x - mg); });
+          const sgg = g.reduce((a, x, i) => a + weights[i] * x * x, 0);
+          const cl = (v, b) => Math.min(b.max, Math.max(b.min, v));
+          const ssOf = (a0, a1) => g.reduce((a, x, i) => a + weights[i] * (effects[i] - a0 - a1 * x) ** 2, 0);
+          const emGiven = a0 => cl(sgg > 0 ? g.reduce((a, x, i) => a + weights[i] * x * (effects[i] - a0), 0) / sgg : 0, bounds[1]);
+          const e0Given = a1 => cl(my - a1 * mg, bounds[0]);
+          const cands = [];
+          const emU = sxx > 0 ? sxy / sxx : 0; const e0U = my - emU * mg;
+          if (emU >= bounds[1].min && emU <= bounds[1].max && e0U >= bounds[0].min && e0U <= bounds[0].max) cands.push([e0U, emU]);
+          [bounds[0].min, bounds[0].max].forEach(a0 => cands.push([a0, emGiven(a0)]));
+          [bounds[1].min, bounds[1].max].forEach(a1 => cands.push([e0Given(a1), a1]));
+          let bestC = null; let bestS = Infinity;
+          cands.forEach(([a0, a1]) => { const v = ssOf(a0, a1); if (v < bestS) { bestS = v; bestC = [a0, a1]; } });
+          e0 = bestC[0]; em = bestC[1];
+        } else {
+          let sxy = 0; let sxx = 0; g.forEach((x, i) => { sxy += weights[i] * x * effects[i]; sxx += weights[i] * x * x; });
+          em = sxx > 0 ? sxy / sxx : 0;
+          em = Math.min(bounds[1].max, Math.max(bounds[1].min, em));
+        }
+        let sse = 0; g.forEach((x, i) => { const r = effects[i] - e0 - em * x; sse += weights[i] * r * r; });
+        return { e0, emax: em, ed50, sse };
+      };
+      if (hi50 > lo50 && lo50 > 0) {
+        const a = Math.log(lo50); const b = Math.log(hi50); const G = 400;
+        let bi = 0; let bv = Infinity; const vals = [];
+        for (let i = 0; i <= G; i += 1) { const v = profile(Math.exp(a + (b - a) * i / G)).sse; vals.push(v); if (v < bv) { bv = v; bi = i; } }
+        let l = a + (b - a) * Math.max(0, bi - 1) / G; let u = a + (b - a) * Math.min(G, bi + 1) / G;
+        const phi = (Math.sqrt(5) - 1) / 2;
+        for (let it = 0; it < 200 && u - l > 1e-14 * Math.max(1, Math.abs(u)); it += 1) {
+          const c = u - phi * (u - l); const d = l + phi * (u - l);
+          if (profile(Math.exp(c)).sse < profile(Math.exp(d)).sse) u = d; else l = c;
+        }
+        const cand = profile(Math.exp((l + u) / 2));
+        const edge = profile(Math.exp(a + (b - a) * bi / G));
+        const pick = cand.sse <= edge.sse ? cand : edge;
+        if (pick.sse < best.sse) Object.assign(best, pick);
+      }
 
       const rmse = Math.sqrt(best.sse / Math.max(n, 1));
       return { ...best, rmse, n };
@@ -8882,11 +9119,23 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return state.wasm.predict_emax(dose, fit.e0, fit.emax, fit.ed50);
   }
 
+  // [B4] d^h / (ED50^h + d^h) written as the logistic of t = h * (log ED50 - log d): it depends only on ED50 / d, so it
+  // is the same in every dose unit. The d^h form overflows (Infinity / Infinity) or underflows (0 / 0) once d^h leaves
+  // the double range, which happens at ordinary Hill coefficients in a small or large dose unit (e.g. (1e-6)^60 = 0);
+  // the logs also keep ED50 / d itself from overflowing (d = 1e-200, ED50 = 1e200).
+  function hillFrac(dose, ed50, hill) {
+    if (dose > 0 && ed50 > 0) {
+      const t = hill * (Math.log(ed50) - Math.log(dose));
+      if (t > 0) { const e = Math.exp(-t); return e / (1 + e); }
+      return 1 / (1 + Math.exp(t));
+    }
+    const pow = Math.pow(dose, hill);
+    const denom = Math.pow(ed50, hill) + pow;
+    return Number.isFinite(denom) && denom !== 0 ? pow / denom : 0;
+  }
+
   function predictHill(fit, dose) {
-    const pow = Math.pow(dose, fit.hill);
-    const denom = Math.pow(fit.ed50, fit.hill) + pow;
-    if (!Number.isFinite(denom) || denom === 0) return fit.e0;
-    return fit.e0 + fit.emax * (pow / denom);
+    return fit.e0 + fit.emax * hillFrac(dose, fit.ed50, fit.hill);
   }
 
   function predictLogLinear(fit, dose) {
@@ -8911,7 +9160,26 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function fitHill(points, options) {
-    const doses = points.map(p => p.dose);
+    // [B4] The search below has absolute constants in dose units (ED50 start floor 0.001, random-walk floor 1e-4,
+    // Nelder-Mead step 0.1 * (|log ED50| + 1)). With doses in a small unit (x1e-5) every ED50 start sat above the
+    // largest dose and the fit stopped at a worse minimum (one set: SSE +120%). Fit in dose / (smallest positive
+    // dose), where those constants are relative to the data, and convert ED50 (the only parameter in dose units)
+    // back on return. The model itself is evaluated through hillFrac(), which depends only on ED50 / dose.
+    const rawPos = points.map(p => p.dose).filter(d => d > 0);
+    const rawMinPos = Math.min(...rawPos);
+    let doseScale = Number.isFinite(rawMinPos) && rawMinPos > 0 ? rawMinPos : 1;
+    // A positive-dose range over 1e150 (1e-200 .. 1e200, or 1 .. 1e308): dividing by the smallest dose would leave the
+    // search arithmetic (2 * max dose, the ED50 grid) outside the double range. Use the geometric centre of the
+    // positive doses instead, which keeps every rescaled positive dose within sqrt(max / min) of 1 (<= 1e300 below).
+    // A range over 1e600 cannot be rescaled into the double range at all (1e-320 .. 1e308): no fit (null, as for any
+    // failed fit), rather than a curve with ED50 = NaN.
+    const rawMaxPos = Math.max(...rawPos.filter(Number.isFinite));
+    if (Number.isFinite(rawMinPos) && Number.isFinite(rawMaxPos)) {
+      const logSpan = Math.log(rawMaxPos) - Math.log(rawMinPos);
+      if (logSpan > 600 * Math.LN10) return null;
+      if (logSpan > Math.log(1e150)) doseScale = Math.sqrt(rawMinPos) * Math.sqrt(rawMaxPos);
+    }
+    const doses = points.map(p => p.dose / doseScale);
     const values = points.map(p => p.value);
     const weights = points.map(p => p.weight);
     const n = points.length;
@@ -8942,10 +9210,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (ed50 <= 0 || hill <= 0) return Number.POSITIVE_INFINITY;
       let sse = 0;
       for (let i = 0; i < n; i += 1) {
-        const dose = doses[i];
-        const pow = Math.pow(dose, hill);
-        const denom = Math.pow(ed50, hill) + pow;
-        const pred = denom ? e0 + emax * (pow / denom) : e0;
+        const pred = e0 + emax * hillFrac(doses[i], ed50, hill);
         const resid = values[i] - pred;
         sse += weights[i] * resid * resid;
       }
@@ -8961,6 +9226,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     };
 
     const trials = 220 + Math.min(320, n * 60);
+    const topStarts = [];
     const e0Range = effRange;
     const emaxRange = effRange * 1.6;
 
@@ -8973,6 +9239,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (sse < best.sse) {
         best = { e0, emax, ed50, hill, sse };
       }
+      if (Number.isFinite(sse)) { topStarts.push({ e0, emax, ed50, hill, sse }); topStarts.sort((a, b) => a.sse - b.sse); if (topStarts.length > 5) topStarts.pop(); }
     }
 
     let stepE0 = e0Range * 0.25;
@@ -8997,7 +9264,46 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       }
     }
 
-    return { ...best, n };
+    // polish the best random-search point with Nelder-Mead (log scale for ed50 and hill keeps them positive)
+    const fb = !!options.freeBaseline;
+    const toX = b => (fb ? [b.e0] : []).concat([b.emax, Math.log(b.ed50), Math.log(b.hill)]);
+    const fromX = x => { const o = fb ? 1 : 0; return { e0: fb ? x[0] : 0, emax: x[o], ed50: Math.exp(x[o + 1]), hill: Math.exp(x[o + 2]) }; };
+    const obj = x => { const b = fromX(x); const v = evaluate(b.e0, b.emax, b.ed50, b.hill); return Number.isFinite(v) ? v : Number.MAX_VALUE; };
+    const polish = start => {
+      let cur = start;
+      for (let round = 0; round < 5; round += 1) {
+        const res = nelderMead(obj, toX(cur), { maxIterations: 2000, tolerance: 1e-16, initialStep: 0.1 });
+        const cand = fromX(res.x);
+        const sse = evaluate(cand.e0, cand.emax, cand.ed50, cand.hill);
+        if (!(sse < cur.sse * (1 - 1e-13))) { if (sse < cur.sse) cur = { ...cand, sse }; break; }
+        cur = { ...cand, sse };
+      }
+      return cur;
+    };
+    const sw0 = weights.reduce((a, b) => a + b, 0);
+    const gridBest = { sse: Number.POSITIVE_INFINITY };
+    for (let i = 0; i <= 40; i += 1) {
+      const ed50 = Math.pow(10, logMin + (logMax - logMin) * i / 40);
+      for (let j = 0; j <= 40; j += 1) {
+        const hill = hillMin + (hillMax - hillMin) * j / 40;
+        const g = doses.map(d => hillFrac(d, ed50, hill));
+        let e0 = 0; let emax = 0;
+        if (fb) {
+          const mg = g.reduce((a, x, q) => a + weights[q] * x, 0) / sw0; const my = values.reduce((a, x, q) => a + weights[q] * x, 0) / sw0;
+          let sxy = 0; let sxx = 0; g.forEach((x, q) => { sxy += weights[q] * (x - mg) * (values[q] - my); sxx += weights[q] * (x - mg) * (x - mg); });
+          emax = sxx > 0 ? sxy / sxx : 0; e0 = my - emax * mg;
+        } else {
+          let sxy = 0; let sxx = 0; g.forEach((x, q) => { sxy += weights[q] * x * values[q]; sxx += weights[q] * x * x; });
+          emax = sxx > 0 ? sxy / sxx : 0;
+        }
+        const sse = evaluate(e0, emax, ed50, hill);
+        if (sse < gridBest.sse) Object.assign(gridBest, { e0, emax, ed50, hill, sse });
+      }
+    }
+    if (gridBest.sse < best.sse) best = { ...gridBest };
+    [best, gridBest, ...topStarts].filter(st => Number.isFinite(st.sse)).forEach(st => { const r = polish(st); if (r.sse < best.sse) best = r; });
+
+    return { ...best, ed50: best.ed50 * doseScale, n };
   }
 
   function fitLogLinear(points, options) {
@@ -9056,7 +9362,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const k = Number.isFinite(fit.k) ? fit.k : (kMap[model] || 2);
     const stats = computeWeightedStats(points, dose => predictModel({ ...fit, model }, dose), k);
     if (!Number.isFinite(stats.sse)) return null;
-    return { ...fit, ...stats, model, modelLabel: MODEL_LABELS[model] || model };
+    return { ...fit, ...stats, k, model, modelLabel: MODEL_LABELS[model] || model };
   }
 
   /**
@@ -9067,7 +9373,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
    */
   function fitModel(points, model) {
     if (model === "hill") {
-      return finalizeFit(points, fitHill(points, { freeBaseline: state.freeBaseline }), "hill");
+      // [B4] a Hill fit with a NaN parameter is a failed fit, not a result (an infinite ED50 is still a flat curve)
+      const fit = fitHill(points, { freeBaseline: state.freeBaseline });
+      return fit && ["e0", "emax", "ed50", "hill"].every(key => !Number.isNaN(fit[key])) ? finalizeFit(points, fit, "hill") : null;
     }
     if (model === "log_linear") {
       return finalizeFit(points, fitLogLinear(points, { freeBaseline: state.freeBaseline }), "log_linear");
@@ -9088,7 +9396,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       : [modelChoice];
     const fits = candidates
       .map(model => fitModel(points, model))
-      .filter(Boolean);
+      .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
     if (!fits.length) return null;
     if (modelChoice !== "auto") return fits[0];
     return fits.reduce((best, current) => {
@@ -9112,7 +9420,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         : [modelChoice];
       const fitList = modelList
         .map(model => fitModel(points, model))
-        .filter(Boolean);
+        .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
       if (!fitList.length) return;
       let fit = fitList[0];
       if (modelChoice === "auto") {
@@ -9395,7 +9703,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Calculate p-value using chi-square distribution
     let pValue = NaN;
     if (df > 0 && q >= 0) {
-      pValue = 1 - StatUtils.chiSquareCDF(q, df);
+      pValue = AlmTail.pchisqUpper(q, df);
     }
 
     // Calculate consistency model fit statistics
@@ -9523,7 +9831,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pbest = bootstrap?.pBest?.[treatment];
       const tau2 = Number.isFinite(state.tau2ByTreatment[treatment]) ? state.tau2ByTreatment[treatment] : 0;
       const residualVar = Number.isFinite(fit.df) && fit.df > 0 ? fit.sse / fit.df : fit.rmse * fit.rmse;
-      const piRadius = Number.isFinite(residualVar) ? getCriticalZ(0.95) * Math.sqrt(Math.max(0, residualVar + tau2)) : NaN;
+      // No validated target-estimation variance or reference covariance is available.
+      const piRadius = NaN;
       const piLow = Number.isFinite(piRadius) ? target - piRadius : NaN;
       const piHigh = Number.isFinite(piRadius) ? target + piRadius : NaN;
 
@@ -9545,6 +9854,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         dispersion: fit.df ? fit.sse / fit.df : NaN,
         logLik: fit.logLik,
         tau2,
+        tau2Estimator: ["emax", "hill"].includes(fit.model)
+          ? (state.tau2Method === "pm" ? "pm_fixed_residuals" : "moment") : state.tau2Method,
         rmse: fit.rmse,
         r2: fit.r2,
         auc,
@@ -9820,7 +10131,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const s2 = df > 0 ? rss / df : NaN;
     const seIntercept = Number.isFinite(s2) ? Math.sqrt(s2 * (1 / n + (meanX * meanX) / sxx)) : NaN;
     const t = Number.isFinite(seIntercept) && seIntercept > 0 ? intercept / seIntercept : NaN;
-    const pRaw = Number.isFinite(t) ? 2 * (1 - normalCdf(Math.abs(t))) : NaN;
+    const pRaw = Number.isFinite(t) ? 2 * AlmTail.pnormUpper(Math.abs(t)) : NaN;
     const p = Number.isFinite(pRaw) ? Math.max(0, Math.min(1, pRaw)) : NaN;
     return { intercept, p };
   }
@@ -9906,7 +10217,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const n = rows.length;
     const varTau = n > 1 ? (2 * (2 * n + 5)) / (9 * n * (n - 1)) : NaN;
     const z = Number.isFinite(varTau) && varTau > 0 ? tau / Math.sqrt(varTau) : NaN;
-    const p = Number.isFinite(z) ? 2 * (1 - normalCdf(Math.abs(z))) : NaN;
+    const p = Number.isFinite(z) ? 2 * AlmTail.pnormUpper(Math.abs(z)) : NaN;
     return { tau, p };
   }
 
@@ -9931,7 +10242,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const diff = directDiff - indirect;
     const varSum = directVar + (Number.isFinite(indirectVar) ? indirectVar : 0);
     const z = varSum > 0 ? diff / Math.sqrt(varSum) : NaN;
-    const p = Number.isFinite(z) ? 2 * (1 - normalCdf(Math.abs(z))) : NaN;
+    const p = Number.isFinite(z) ? 2 * AlmTail.pnormUpper(Math.abs(z)) : NaN;
     return { direct: directDiff, indirect, diff, p };
   }
 
@@ -9961,7 +10272,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (!Number.isFinite(point.se) || point.se <= 0) return;
       const resid = point.value - predictModel(fit, point.dose);
       const z = Math.abs(resid / point.se);
-      const p = 2 * (1 - normalCdf(z));
+      const p = 2 * AlmTail.pnormUpper(z);
       if (p < 0.01) c01 += 1;
       else if (p < 0.05) c05 += 1;
       else if (p < 0.1) c10 += 1;
@@ -9994,22 +10305,41 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return { se, seCr2, studies: n };
   }
 
-  function updateDiagnostics(stats) {
-    if (!dom.diagQ) return;
-    const valid = stats.filter(item => Number.isFinite(item.q));
+  // The Diagnostics panel's Global Q / df / p and I² (I² as a fraction). The LaTeX and DOCX exports
+  // read this same function, so an export cannot print a heterogeneity value the panel does not show
+  // (they printed Q = N/A, "the network fit computes no global Q", and I² = 0.931\% beside the
+  // panel's Global Q = 8.148 and I² = 93.1%; re-review lane rrev61, F1/F3).
+  // With no per-treatment Q, or no residual df at all (every curve has as many parameters as
+  // points), nothing was estimated: Q, df, p and I² are NaN (shown "-", exported "not computed"),
+  // never Q = 0 on df = 0 with I² = 0% or a state.globalI2 left from an earlier run (agy, #565).
+  function diagnosticsHeterogeneity(stats) {
+    const valid = (stats || []).filter(item => Number.isFinite(item.q));
     const totalQ = valid.reduce((sum, item) => sum + item.q, 0);
     const totalDf = valid.reduce((sum, item) => sum + (Number.isFinite(item.df) ? item.df : 0), 0);
-    const dispersion = totalDf ? totalQ / totalDf : NaN;
+    if (!valid.length || !(totalDf > 0)) return { valid, computed: false, Q: NaN, df: NaN, Qp: NaN, I2: NaN };
     const i2 = Number.isFinite(state.globalI2) ? state.globalI2 : (totalQ > totalDf ? (totalQ - totalDf) / totalQ : 0);
+    return { valid, computed: true, Q: totalQ, df: totalDf, Qp: chiSquarePValue(totalQ, totalDf), I2: i2 };
+  }
+
+  function updateDiagnostics(stats) {
+    if (!dom.diagQ) return;
+    const het = diagnosticsHeterogeneity(stats);
+    const valid = het.valid;
+    const totalQ = het.Q;
+    const totalDf = het.df;
+    const dispersion = totalDf ? totalQ / totalDf : NaN;
+    const i2 = het.I2;
     const meanRmse = valid.length ? valid.reduce((sum, item) => sum + (Number.isFinite(item.rmse) ? item.rmse : 0), 0) / valid.length : NaN;
     const meanR2 = valid.length ? valid.reduce((sum, item) => sum + (Number.isFinite(item.r2) ? item.r2 : 0), 0) / valid.length : NaN;
 
     dom.diagQ.textContent = formatNumber(totalQ);
-    dom.diagQp.textContent = formatNumber(chiSquarePValue(totalQ, totalDf));
+    dom.diagQp.textContent = formatNumber(het.Qp);
     dom.diagDf.textContent = formatNumber(totalDf);
     dom.diagI2.textContent = formatProbability(i2);
     dom.diagDispersion.textContent = formatNumber(dispersion);
-    dom.diagTau2.textContent = formatNumber(state.globalTau2);
+    const notEst = state.randomEffects && Array.isArray(state.tau2NotEstimable) ? state.tau2NotEstimable : [];
+    dom.diagTau2.textContent = formatNumber(state.globalTau2) +
+      (notEst.length ? ` (not estimable for ${notEst.join(', ')}: no residual df or no root; fixed-effect weights)` : '');
     dom.diagH2.textContent = formatNumber(state.globalH2);
     dom.diagRmse.textContent = formatNumber(meanRmse);
     dom.diagR2.textContent = formatNumber(meanR2);
@@ -10131,12 +10461,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   }
 
   function computeDataSignature(rawData) {
-    let sum = 0;
-    rawData.forEach(row => {
-      const covariate = Number.isFinite(row.covariate) ? row.covariate : 0;
-      sum += row.dose * 0.01 + row.effect * 0.1 + row.weight * 0.001 + covariate * 0.05;
-    });
-    return `${rawData.length}-${sum.toFixed(3)}`;
+    return JSON.stringify(rawData.map(row => [row.study, row.treatment, row.dose,
+      row.effect, row.se, row.covariate, row.baseWeight]));
   }
 
   function computeBootstrapKey() {
@@ -10664,6 +10990,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
   function updateAnalysis() {
     if (!state.rawData.length || !state.wasm) return;
+    if (typeof seedNmaRng === "function") seedNmaRng(42);
     state.freeBaseline = dom.baselineToggle.checked;
     state.logDose = dom.logDoseToggle.checked;
     state.modelChoice = dom.modelSelect.value;
@@ -10715,6 +11042,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.covariateBeta = networkResult.covariateBeta;
     state.covariateMean = networkResult.covariateMean;
     state.tau2ByTreatment = networkResult.tau2ByTreatment || {};
+    state.tau2NotEstimable = networkResult.tau2NotEstimable || [];
     state.globalTau2 = networkResult.globalTau2;
     state.globalI2 = networkResult.globalI2;
     state.globalH2 = networkResult.globalH2;
@@ -10762,6 +11090,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       state.validation.warnings.push(`Reference ${state.reference} not fitted; showing absolute effects.`);
     }
     renderDataQuality(state.validation);
+    const nextBootstrapKey = computeBootstrapKey();
+    if (state.bootstrapResult && state.bootstrapKey !== nextBootstrapKey) {
+      clearBootstrap("Bootstrap cleared due to setting changes.");
+    }
     const curves = buildCurves(state.fits, state.range, referenceFit);
     const stats = computeStats(state.fits, state.range, state.targetDose, referenceFit);
     state.lastCurves = curves;
@@ -10773,11 +11105,6 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     } else if (dom.rankTitle) {
       dom.rankTitle.textContent = "";
     }
-    const nextBootstrapKey = computeBootstrapKey();
-    if (state.bootstrapResult && state.bootstrapKey !== nextBootstrapKey) {
-      clearBootstrap("Bootstrap cleared due to setting changes.");
-    }
-
     updateSummary(stats);
     updateDiagnostics(stats);
     updateCharts(stats, curves);
@@ -10829,7 +11156,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         rankCounts[treatment] = Array(treatments.length).fill(0);
       });
 
-      const rng = makeRng(Math.floor(Date.now() % 2147483647));
+      // The seed input must govern the study resampling (and the random starts of the nonlinear
+      // fits inside each replicate); a clock seed is used only when no seed is given.
+      const hasSeed = Boolean(seedVal && !isNaN(seedVal));
+      const effectiveSeed = hasSeed ? seedVal : Math.floor(Date.now() % 2147483647);
+      const rng = makeRng(effectiveSeed);
+      if (hasSeed && typeof seedNmaRng === "function") seedNmaRng(seedVal);
       let validIterations = 0;
       let validRankIterations = 0;
 
@@ -10855,6 +11187,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         );
         const fits = networkResult.fits;
         const referenceFit = state.reference ? fits[state.reference] : null;
+        // Relative intervals cannot include absolute predictions from a missing reference.
+        if (referenceExcluded && !referenceFit) continue;
         let hasAnyFit = false;
 
         treatments.forEach(treatment => {
@@ -10943,6 +11277,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       });
 
       state.bootstrapResult = {
+        seed: effectiveSeed,
         iterations,
         validIterations,
         validRankIterations,
@@ -10985,7 +11320,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       rankMetric: state.rankMetric,
       higherIsBetter: state.higherIsBetter,
       showBands: state.showBands,
-      bootstrapIterations: state.bootstrap.iterations
+      bootstrapIterations: state.bootstrap.iterations,
+      bootstrapSeed: dom.bootstrapSeed?.value || ""
     };
   }
 
@@ -11021,6 +11357,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (Number.isFinite(settings.targetDose)) {
       syncTargetInputs(settings.targetDose);
     }
+    if (typeof settings.bootstrapSeed === "string" && dom.bootstrapSeed) dom.bootstrapSeed.value = settings.bootstrapSeed;
     if (Number.isFinite(settings.bootstrapIterations)) {
       dom.bootstrapIter.value = settings.bootstrapIterations;
       state.bootstrap.iterations = settings.bootstrapIterations;
@@ -11108,7 +11445,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       item.dispersion,
       chiSquarePValue(item.q, item.df),
       item.tau2,
-      state.tau2Method,
+      ["emax", "hill"].includes(item.model)
+        ? (state.tau2Method === "pm" ? "pm_fixed_residuals" : "moment")
+        : state.tau2Method,
       item.piLow,
       item.piHigh,
       item.rmse,
@@ -11154,6 +11493,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       rawData: state.rawData,
       analysisData: state.data,
       diagnostics: {
+        tau2NotEstimable: state.tau2NotEstimable,
         tau2ByTreatment: state.tau2ByTreatment,
         globalTau2: state.globalTau2,
         globalI2: state.globalI2,
@@ -11235,6 +11575,188 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     }
   }
 
+  // ---------------------------------------------------------------------------------------------
+  // Data access for the analysis controls (lane nmaparsed, 2026-11-13). These controls read
+  // state.parsedData.rows, which nothing assigns, so they did nothing or alerted "Load data first."
+  // The parsed CSV rows are state.rawData. The pairwise methods pool ONE effect per study;
+  // dose-response data with several rows per study (arms / doses) are refused rather than pooled
+  // as if every row were an independent study.
+  function pairwiseRows() {
+    const rows = state.rawData || [];
+    if (!rows.length) return { refusal: "Load data first." };
+    const perStudy = new Map();
+    rows.forEach(r => perStudy.set(r.study, (perStudy.get(r.study) || 0) + 1));
+    const multi = [...perStudy.values()].filter(n => n > 1).length;
+    if (multi) {
+      return { refusal: `Not run: this method pools one effect per study, and ${multi} of ${perStudy.size} studies have more than one row (dose-response arms).` };
+    }
+    const badSe = rows.filter(r => !(Number.isFinite(r.se) && r.se > 0)).length;
+    if (badSe) return { refusal: `Not run: ${badSe} row(s) have no positive standard error.` };
+    if (rows.length < 2) return { refusal: "Not run: at least 2 studies are needed." };
+    return { rows };
+  }
+
+  function showRefusal(el, message) {
+    if (el) el.textContent = message;
+    if (dom.exportStatus && el !== dom.exportStatus) dom.exportStatus.textContent = message;
+    if (typeof showNotification === "function") showNotification(message, "warning");
+  }
+
+  // Controls whose engine does not reproduce R on a reference dataset (each checked with its data
+  // access repaired; lane nmaparsed, 2026-11-13: dat.bcg for the pairwise methods, the default
+  // sample for the network methods) are refused visibly instead of printing a number.
+  const UNVALIDATED_CONTROLS = {
+    ...NmaUiPolicy.unavailableControls(),
+    runCopas: "the Copas selection model does not reproduce metasens::copas (dat.bcg: adjusted -0.680 against -0.711; gamma0 and gamma1 stay at 1.00)",
+    copasSensitivity: "the Copas selection model does not reproduce metasens::copas",
+    runPUniformStar: "p-uniform* does not reproduce puniform::puni_star (dat.bcg: effect 0.500, outside the range of the data)",
+    runLimitMA: "limit meta-analysis fails (limitMA.estimate is not a function); metasens::limitmeta gives -0.630 on dat.bcg",
+    runRoBMA: "robust Bayesian model averaging returns placeholder values (effect 0.000, every posterior probability 0.500)",
+    runBiasSensitivity: "the publication-bias sensitivity analysis returns placeholder values (worst-case 0.000, ratio N/A)",
+    runWorstCase: "the worst-case publication-bias analysis returns a placeholder value (0.000)",
+    runWAAP: "WAAP-WLS returns N/A on dat.bcg",
+    runWLS: "WLS / FAT-PET returns N/A on dat.bcg (in R: unrestricted WLS -0.430, PET intercept -0.191)",
+    runZCurve: "the z-curve returns N/A on dat.bcg",
+    runSunset: "the sunset power analysis returns 0% power for every study of dat.bcg",
+    compareSelectionModels: "the selection-model comparison fails (object is not iterable)",
+    runBeggMazumdar: "the Begg-Mazumdar test does not reproduce metafor::ranktest (dat.bcg: tau -0.179 against 0.026)",
+    runPeters: "Peters' test needs per-arm sample sizes and events, which this data format does not carry (it imputed sizes as 4/SE^2 and returned t = 0.00)",
+    runMacaskill: "Macaskill's test needs per-study sample sizes, which this data format does not carry",
+    runDeeks: "Deeks' test needs diagnostic-accuracy data, which this data format does not carry",
+    runContourFunnel: "the contour-enhanced funnel plot fails (generatePlotData is not a function)",
+    runCumulativeMA: "this cumulative meta-analysis fails (result.steps is not iterable); use the Cumulative button under Sensitivity",
+    runLOOBias: "this leave-one-out bias analysis fails; use the Leave-one-out button under Sensitivity",
+    exportBeyondRReport: "it collects the publication-bias results above, none of which reproduces R",
+    runGOSH: "the GOSH summary has not been checked against metafor::gosh",
+    runClustering: "the study clustering is a heuristic with no R reference",
+    detectOutliers: "the outlier screen flags every study of dat.bcg (13 of 13); it does not reproduce metafor::influence",
+    runLivingReview: "the living-review simulation has no R reference",
+    findStability: "the evidence-stability estimate has no R reference",
+    exportNodeSplit: "node-splitting reports direct estimates only, from rows mapped to 'versus Placebo', with no indirect estimate and no test; it does not reproduce netmeta::netsplit",
+    runDesignByTreatment: "the design-by-treatment test takes one row per study (the first, often the reference arm with effect 0) and gives Q = 0 on the default sample; it does not reproduce netmeta::decomp.design",
+    computeContribution: "the contribution matrix takes one row per study; it does not reproduce netmeta::netcontrib",
+    runNetHeat: "the net heat plot takes one row per study (overall inconsistency 0.000 on the default sample); it does not reproduce netmeta::netheat",
+    compareModels: "the arm-based / contrast-based model comparison gives delta AIC = NaN",
+    runComponentNMA: "the component NMA has not been checked against netmeta::netcomb",
+    suggestDesign: "the network design suggestion is a heuristic with no R reference",
+    runBMA: "Bayesian model averaging of the dose-response curves reads model parameters the fit does not provide",
+    exportPosteriors: "it exports the Bayesian model averaging posteriors, which are not validated",
+    findOptimalDose: "the optimal-dose finder reads model parameters the fit does not provide (it reported a dose outside its own 95% interval)",
+    findMED: "the minimum-effective-dose finder reads model parameters the fit does not provide",
+    optimizeDose: "no fitted dose-response model is exposed to this control (state.currentModel is never set)",
+    generate3DSurface: "no fitted dose-response model is exposed to this control (state.currentModel is never set)",
+    // lane nmaguard, 2026-11-13: these read state.rawData directly, so on the default sample they pooled the
+    // 13 dose-response arms as 13 independent studies; each was clicked on the default sample and on dat.bcg.
+    fitGP: "the Gaussian-process dose-response fit has no R reference, and it fails on single-dose data (dat.bcg: Invalid array length)",
+    poolMedians: "median pooling reads each effect as a median and imputes a sample size of 100; this data format carries effects and standard errors, not medians",
+    poolIQRs: "IQR pooling imputes sample sizes (100) and IQRs from standard errors; this data format carries no quartiles",
+    estimateMeanSD: "the median/IQR to mean/SD conversion needs medians and quartiles, which this data format does not carry (it converted 0 studies)",
+    runGRIME: "GRIME checks a reported mean against its integer sample size; this data format carries effects and standard errors, not means and sample sizes (it imputed n = 100 for every row)",
+    runSPRITE: "SPRITE reconstructs raw data from means, SDs and sample sizes, which this data format does not carry (it flagged every row)",
+    runRIVETS: "the RIVETS rounding test has no R reference",
+    runBenford: "the Benford first-digit test has no R reference",
+    startLiveMA: "the live meta-analysis monitor pools every row as an independent study and has no R reference",
+    runTrimFill: "trim-and-fill does not reproduce metafor::trimfill (dat.bcg: 0 missing studies against 1, adjusted -0.714 against -0.657)",
+    runPET: "PET does not reproduce the weighted least-squares fit lm(yi ~ sqrt(vi), weights = 1/vi) (dat.bcg: 95% CI [-0.622, 0.240] from a normal quantile against [-0.675, 0.293] from t on 11 df)",
+    runPEESE: "PEESE does not reproduce the weighted least-squares fit lm(yi ~ vi, weights = 1/vi) (dat.bcg: 95% CI [-0.688, -0.072] from a normal quantile against [-0.726, -0.034] from t on 11 df)",
+    computeLFK: "the LFK index has no R reference (it reported LFK = 34.46, major asymmetry, on dat.bcg)",
+    runDoiPlot: "the Doi plot and its LFK index have no R reference (LFK = 34.46 on dat.bcg)",
+    runVeveaHedges: "the Vevea-Hedges selection model with a priori weights has not been checked against weightr or metafor::selmodel",
+    computeCooksD: "these Cook's distance outlier counts come from an engine that has not been checked against R; it does not reproduce metafor::influence; use the Influence button under Sensitivity, which equals metafor on dat.bcg",
+    computeDFFITS: "these DFFITS counts come from an engine that has not been checked against R; it does not reproduce metafor::influence; use the Influence button under Sensitivity, which equals metafor on dat.bcg",
+    computeStudentized: "these studentized-residual counts come from an engine that has not been checked against R; it does not reproduce metafor::influence; use the Influence button under Sensitivity, which equals metafor on dat.bcg",
+    runTransitivity: "the transitivity assessment compares every row with a fixed comparator 'Placebo' and imputes n = 100 and year = 2020; it has no R reference",
+    runFractionalPolynomial: "fractional-polynomial heterogeneity fails (FractionalPolynomialHeterogeneity is not defined)",
+    runBayesianNMA: "this Bayesian NMA fails (model.run is not a function)",
+    runCumulativeNMA: "the cumulative NMA fails (model.run is not a function)",
+    runNonGaussianRE: "the non-Gaussian random-effects model fails (NonGaussianRandomEffectsModel is not defined)",
+    runShrinkagePriors: "the shrinkage-prior meta-analysis fails (ShrinkagePriorsMetaAnalysis is not defined)",
+    runGradientBoosting: "gradient boosting fails (GradientBoostingHeterogeneity is not defined)",
+    runPoissonGamma: "the Poisson-gamma rare-event model fails (model.estimate is not a function), and this data format carries no event counts",
+    runBayesianPower: "the Bayesian power calculation fails (model.calculate is not a function)",
+    runMixtureSubgroup: "mixture-model subgroup detection fails (MixtureModelSubgroupDetection is not defined)",
+    runCopulaSelection: "the copula selection model fails (model.estimate is not a function)",
+    runHierarchicalSelection: "hierarchical model selection fails (model.select is not a function)",
+    runPredictiveSelection: "predictive model selection fails (model.select is not a function)",
+    runMultilevelNested: "the multilevel nested model fails (model.estimate is not a function)",
+    runRobustBayesian: "the robust Bayesian meta-analysis fails (Cannot read properties of undefined)",
+  };
+
+  function unvalidatedMessage(id) {
+    return `Not available: ${UNVALIDATED_CONTROLS[id]}. Disabled until it is validated against R.`;
+  }
+
+  function refuseUnvalidated(el, id) {
+    showRefusal(el, unvalidatedMessage(id));
+    return true;
+  }
+
+  // The refused controls said "Disabled until it is validated" but none was disabled, and feature
+  // search still offered them (re-review lane rrev61, F4). Each is now disabled (disabled +
+  // aria-disabled="true"), with the reason shown beside it and linked by aria-describedby, so the
+  // explanation is visible without clicking. Feature search (index.html) skips disabled controls.
+  // The click handlers keep their refuseUnvalidated() guard as a second line of defence.
+  function markUnvalidatedControls() {
+    for (const id of Object.keys(UNVALIDATED_CONTROLS)) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      const message = unvalidatedMessage(id);
+      el.disabled = true;
+      el.setAttribute("aria-disabled", "true");
+      el.title = message;
+      const noteId = `${id}-refusal`;
+      let note = document.getElementById(noteId);
+      if (!note) {
+        note = document.createElement("span");
+        note.id = noteId;
+        note.className = "refusal-note";
+        note.style.cssText = "display:block;margin:4px 0 8px;font-size:12px;color:var(--muted,#6b7280);";
+        el.after(note);
+      }
+      note.textContent = message;
+      el.setAttribute("aria-describedby", noteId);
+    }
+  }
+
+  // The "Tau-squared Estimation" panel: the estimator chosen in #tau2Estimator applied to the loaded
+  // data, = metafor::rma(yi, vi, method = <estimator>) tau² and I² (EB equals PM without moderators).
+  // Refreshed on every data load and on every change of the estimator or the CI box.
+  function refreshTau2Panel() {
+    if (!dom.tau2Estimator || !dom.tau2Result) return;
+    state.remlResult = null;
+    state.sjResult = null;
+    const pw = pairwiseRows();
+    if (pw.refusal) { dom.tau2Result.textContent = pw.refusal; return; }
+    const effects = pw.rows.map(r => r.effect);
+    const variances = pw.rows.map(r => r.se * r.se);
+    const method = dom.tau2Estimator.value;
+    try {
+      if (method === "REML") {
+        const result = new REMLEstimator(effects, variances).estimate();
+        state.remlResult = result;
+        let text = `REML: tau²=${safeFormat.toFixed(result.tau2, 4)}, I²=${result.I2.toFixed(1)}%`;
+        if (dom.showTau2CI?.checked && result.tau2CI) {
+          text += ` [${result.tau2CI[0].toFixed(4)}, ${result.tau2CI[1].toFixed(4)}]`;
+        }
+        dom.tau2Result.textContent = text;
+      } else if (method === "SJ") {
+        const result = new SidikJonkmanEstimator(effects, variances).estimate();
+        state.sjResult = result;
+        dom.tau2Result.textContent = `Sidik-Jonkman: tau²=${safeFormat.toFixed(result.tau2, 4)}, I²=${result.I2.toFixed(1)}%`;
+      } else {
+        const core = globalThis.AlmMaCore;
+        const fn = { DL: core?.tau2DL, PM: core?.tau2PM, EB: core?.tau2PM }[method];
+        if (typeof fn !== "function") { dom.tau2Result.textContent = `Not available: no ${method} estimator is loaded.`; return; }
+        const tau2 = fn(effects, variances);
+        const { I2 } = rmaHeterogeneity(effects, variances, tau2);
+        const label = { DL: "DerSimonian-Laird", PM: "Paule-Mandel", EB: "Empirical Bayes" }[method];
+        dom.tau2Result.textContent = `${label}: tau²=${safeFormat.toFixed(tau2, 4)}, I²=${I2.toFixed(1)}%`;
+      }
+    } catch (e) {
+      dom.tau2Result.textContent = `Not run: ${e.message}`;
+    }
+  }
+
   function bindEvents() {
     if (dom.chartTabs) {
       const tabButtons = Array.from(dom.chartTabs.querySelectorAll("[data-tab-button]"));
@@ -11283,6 +11805,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       dom.csvInput.value = SAMPLE_CSV;
       state.rawData = parseCSV(SAMPLE_CSV);
       updateAnalysis();
+      refreshTau2Panel();
       setStatus("Sample loaded.");
     });
 
@@ -11294,6 +11817,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       }
       state.rawData = parsed;
       updateAnalysis();
+      refreshTau2Panel();
       setStatus(`Parsed ${parsed.length} rows.`);
     });
 
@@ -11310,6 +11834,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         }
         state.rawData = parsed;
         updateAnalysis();
+        refreshTau2Panel();
         setStatus(`Loaded ${file.name}.`);
       };
       reader.readAsText(file);
@@ -11339,6 +11864,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         }
         state.rawData = parsed;
         updateAnalysis();
+        refreshTau2Panel();
         setStatus(`Loaded ${file.name}.`);
       };
       reader.readAsText(file);
@@ -11414,17 +11940,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       dom.exportLatex.addEventListener("click", () => {
         try {
           if (!state.lastStats || state.lastStats.length === 0) {
-            showNotification("No data to export. Run an analysis first.", "error");
+            showNotification(state.rawData && state.rawData.length ? "Nothing to export: no treatment has an eligible fitted model for these data." : "No data to export. Run an analysis first.", "error");
             return;
           }
           const data = {
             stats: state.lastStats,
             curves: state.lastCurves,
-            globalMetrics: {
-              Q: state.globalQ,
-              I2: state.globalI2,
-              tau2: state.globalTau2
-            }
+            // the Diagnostics panel's values (Global Q, df, p, I² as a fraction) and its tau²
+            globalMetrics: { ...diagnosticsHeterogeneity(state.lastStats), valid: undefined, tau2: state.globalTau2 }
           };
           const latex = exportLatexDocument(data);
           const blob = new Blob([latex], { type: "text/plain" });
@@ -11448,7 +11971,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       dom.exportDocx.addEventListener("click", async () => {
         try {
           if (!state.lastStats || state.lastStats.length === 0) {
-            showNotification("No data to export. Run an analysis first.", "error");
+            showNotification(state.rawData && state.rawData.length ? "Nothing to export: no treatment has an eligible fitted model for these data." : "No data to export. Run an analysis first.", "error");
             return;
           }
           if (typeof exportDocx === "undefined") {
@@ -11458,11 +11981,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           const data = {
             stats: state.lastStats,
             curves: state.lastCurves,
-            globalMetrics: {
-              Q: state.globalQ,
-              I2: state.globalI2,
-              tau2: state.globalTau2
-            }
+            // the Diagnostics panel's values (Global Q, df, p, I² as a fraction) and its tau²
+            globalMetrics: { ...diagnosticsHeterogeneity(state.lastStats), valid: undefined, tau2: state.globalTau2 }
           };
           showNotification("Generating DOCX...", "info");
           const blob = await exportDocx(data);
@@ -11485,7 +12005,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (dom.exportPRISMA) {
       dom.exportPRISMA.addEventListener("click", () => {
         const analysisData = {
-          treatments: state.parsedData?.treatments || [],
+          treatments: state.allTreatments || [],
           pooledResult: state.lastStats?.length > 0,
           modelFit: state.lastStats?.some(s => s.selectedModel),
           tau2: state.lastStats?.find(s => s.tau2)?.tau2
@@ -11548,11 +12068,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Node-splitting export
     if (dom.exportNodeSplit) {
       dom.exportNodeSplit.addEventListener("click", () => {
-        if (!state.parsedData || !state.parsedData.rows?.length) {
+        if (refuseUnvalidated(dom.exportStatus, "exportNodeSplit")) return;
+        if (!state.rawData.length) {
           alert("Load data first to perform node-splitting.");
           return;
         }
-        const treatments = [...new Set((state.parsedData?.rows || []).map(r => r.treatment))];
+        const treatments = [...new Set(state.rawData.map(r => r.treatment))];
         const comparisons = [];
         for (let i = 0; i < treatments.length; i++) {
           for (let j = i + 1; j < treatments.length; j++) {
@@ -11565,7 +12086,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         report += "|------------|--------------|-----------|---------------|----------|\n";
 
         for (const comp of comparisons) {
-          const result = performNodeSplitting((state.parsedData?.rows || []).map(r => ({
+          const result = performNodeSplitting(state.rawData.map(r => ({
             study: r.study,
             treatment1: r.treatment,
             treatment2: "Placebo",
@@ -11612,14 +12133,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Copas Selection Model
     if (dom.runCopas) {
       dom.runCopas.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.copasResult, "runCopas")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.copasResult) dom.copasResult.textContent = "Running Copas model...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se,
               n: r.n || Math.round(4 / (r.se * r.se))
@@ -11642,14 +12164,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.copasSensitivity) {
       dom.copasSensitivity.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.copasResult, "copasSensitivity")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.copasResult) dom.copasResult.textContent = "Running sensitivity analysis...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se,
               n: r.n || Math.round(4 / (r.se * r.se))
@@ -11682,14 +12205,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // P-uniform*
     if (dom.runPUniformStar) {
       dom.runPUniformStar.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.puniformResult, "runPUniformStar")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.puniformResult) dom.puniformResult.textContent = "Running P-uniform*...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se,
               n: r.n || Math.round(4 / (r.se * r.se))
@@ -11712,14 +12236,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Limit Meta-Analysis
     if (dom.runLimitMA) {
       dom.runLimitMA.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.limitResult, "runLimitMA")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.limitResult) dom.limitResult.textContent = "Running Limit MA...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se
             }));
@@ -11741,14 +12266,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // RoBMA (Robust Bayesian Meta-Analysis)
     if (dom.runRoBMA) {
       dom.runRoBMA.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.robmaResult, "runRoBMA")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.robmaResult) dom.robmaResult.textContent = "Running RoBMA (may take a moment)...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se
             }));
@@ -11771,14 +12297,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Publication Bias Sensitivity (Mathur & VanderWeele)
     if (dom.runBiasSensitivity) {
       dom.runBiasSensitivity.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.sensitivityResultBias, "runBiasSensitivity")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.sensitivityResultBias) dom.sensitivityResultBias.textContent = "Running sensitivity analysis...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se
             }));
@@ -11800,12 +12327,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runWorstCase) {
       dom.runWorstCase.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.sensitivityResultBias, "runWorstCase")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se
           }));
@@ -11824,12 +12352,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // WAAP-WLS
     if (dom.runWAAP) {
       dom.runWAAP.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.waapResult, "runWAAP")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se,
             n: r.n || Math.round(4 / (r.se * r.se))
@@ -11850,12 +12379,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runWLS) {
       dom.runWLS.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.waapResult, "runWLS")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se
           }));
@@ -11876,14 +12406,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Z-Curve Analysis
     if (dom.runZCurve) {
       dom.runZCurve.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.zcurveResult, "runZCurve")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.zcurveResult) dom.zcurveResult.textContent = "Running Z-curve...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se
             }));
@@ -11905,12 +12436,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runSunset) {
       dom.runSunset.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.zcurveResult, "runSunset")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se
           }));
@@ -11932,14 +12464,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Selection Model Comparison
     if (dom.compareSelectionModels) {
       dom.compareSelectionModels.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.comparisonResult, "compareSelectionModels")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.comparisonResult) dom.comparisonResult.textContent = "Comparing all models...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se,
               n: r.n || Math.round(4 / (r.se * r.se))
@@ -11975,12 +12508,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Begg-Mazumdar Rank Correlation
     if (dom.runBeggMazumdar) {
       dom.runBeggMazumdar.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.beggResult, "runBeggMazumdar")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se
           }));
@@ -12000,12 +12534,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Egger Test for Publication Bias
     if (dom.runEgger) {
       dom.runEgger.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se
           }));
@@ -12029,12 +12563,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Peters, Macaskill, Deeks Tests
     if (dom.runPeters) {
       dom.runPeters.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.regressionResult, "runPeters")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se,
             n: r.n || Math.round(4 / (r.se * r.se))
@@ -12055,12 +12590,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runMacaskill) {
       dom.runMacaskill.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.regressionResult, "runMacaskill")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se,
             n: r.n || Math.round(4 / (r.se * r.se))
@@ -12081,12 +12617,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runDeeks) {
       dom.runDeeks.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.regressionResult, "runDeeks")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se,
             n: r.n || Math.round(4 / (r.se * r.se))
@@ -12108,12 +12645,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Advanced Diagnostics
     if (dom.runContourFunnel) {
       dom.runContourFunnel.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.advDiagResult, "runContourFunnel")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         try {
-          const studies = (state.parsedData?.rows || []).map(r => ({
+          const studies = state.rawData.map(r => ({
             effect: r.effect,
             se: r.se
           }));
@@ -12161,14 +12699,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runCumulativeMA) {
       dom.runCumulativeMA.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.advDiagResult, "runCumulativeMA")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.advDiagResult) dom.advDiagResult.textContent = "Running cumulative analysis...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se,
               study: r.study || r.id
@@ -12201,14 +12740,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runLOOBias) {
       dom.runLOOBias.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.advDiagResult, "runLOOBias")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         if (dom.advDiagResult) dom.advDiagResult.textContent = "Running leave-one-out...";
         setTimeout(() => {
           try {
-            const studies = (state.parsedData?.rows || []).map(r => ({
+            const studies = state.rawData.map(r => ({
               effect: r.effect,
               se: r.se,
               study: r.study || r.id
@@ -12245,7 +12785,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Export Beyond R Report
     if (dom.exportBeyondRReport) {
       dom.exportBeyondRReport.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.exportStatus, "exportBeyondRReport")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
@@ -12253,7 +12794,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         let report = "# Comprehensive Publication Bias Analysis Report\n";
         report += "## Generated by NMA Dose-Response Pro (Beyond R)\n\n";
         report += `Date: ${new Date().toISOString().split("T")[0]}\n`;
-        report += `Studies: ${state.parsedData.rows.length}\n\n`;
+        report += `Studies: ${state.rawData.length}\n\n`;
 
         // Collect all results
         if (state.copasResult) {
@@ -12379,7 +12920,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Bayesian Model Averaging
     if (dom.runBMA) {
       dom.runBMA.addEventListener("click", () => {
-        if (!state.parsedData || !state.lastStats?.length) {
+        if (refuseUnvalidated(dom.bmaStatus, "runBMA")) return;
+        if (!state.rawData.length || !state.lastStats?.length) {
           alert("Load data and run analysis first.");
           return;
         }
@@ -12394,7 +12936,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
               { type: "quadratic" }
             ];
             const data = {
-              maxDose: Math.max(...(state.parsedData?.rows || []).map(r => r.dose))
+              maxDose: Math.max(...state.rawData.map(r => r.dose))
             };
             const bma = new BayesianModelAveraging(models, data, { nIter });
 
@@ -12402,7 +12944,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
             for (const model of models) {
               const likelihood = (params) => {
                 let ll = 0;
-                for (const row of state.parsedData.rows) {
+                for (const row of state.rawData) {
                   const pred = bma.predictModel(model.type, params, row.dose);
                   const residual = row.effect - pred;
                   ll -= 0.5 * (residual * residual) / (row.se * row.se + (params.tau2 || 0.01));
@@ -12429,12 +12971,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.exportPosteriors) {
       dom.exportPosteriors.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "exportPosteriors")) return;
         if (!state.bmaResults) {
           alert("Run BMA first.");
           return;
         }
         const doses = [];
-        const maxDose = Math.max(...(state.parsedData?.rows || []).map(r => r.dose));
+        const maxDose = Math.max(...state.rawData.map(r => r.dose));
         for (let i = 0; i <= 50; i++) doses.push(maxDose * i / 50);
 
         const predictions = state.bmaResults.bma.predictWithUncertainty(doses);
@@ -12457,12 +13000,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Optimal Dose Finding
     if (dom.findOptimalDose) {
       dom.findOptimalDose.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.optimalDoseResult, "findOptimalDose")) return;
         if (!state.lastStats?.length) {
           alert("Run analysis first.");
           return;
         }
         const stat = state.lastStats[0];
-        const maxDose = Math.max(...(state.parsedData?.rows || []).map(r => r.dose));
+        const maxDose = Math.max(...state.rawData.map(r => r.dose));
         const targetEffect = parseFloat(dom.targetEffectInput?.value) || null;
         const safetyThreshold = parseFloat(dom.safetyThreshold?.value) || null;
 
@@ -12488,13 +13032,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.findMED) {
       dom.findMED.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.optimalDoseResult, "findMED")) return;
         if (!state.lastStats?.length) {
           alert("Run analysis first.");
           return;
         }
         const minEffect = parseFloat(dom.targetEffectInput?.value) || 0.2;
         const stat = state.lastStats[0];
-        const maxDose = Math.max(...(state.parsedData?.rows || []).map(r => r.dose));
+        const maxDose = Math.max(...state.rawData.map(r => r.dose));
 
         const finder = new OptimalDoseFinder(stat.selectedModel || "emax", {
           e0: stat.e0 || 0,
@@ -12513,11 +13058,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Heterogeneity Detection
     if (dom.runClustering) {
       dom.runClustering.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.exportStatus, "runClustering")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
-        const detector = new HeterogeneityDetector(state.parsedData.rows);
+        const detector = new HeterogeneityDetector(state.rawData);
         const result = detector.clusterStudies(3);
 
         let report = "# Study Clusters\n\n";
@@ -12542,11 +13088,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.detectOutliers) {
       dom.detectOutliers.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length || !state.lastStats?.length) {
+        if (refuseUnvalidated(dom.exportStatus, "detectOutliers")) return;
+        if (!state.rawData.length || !state.lastStats?.length) {
           alert("Run analysis first.");
           return;
         }
-        const detector = new HeterogeneityDetector(state.parsedData.rows);
+        const detector = new HeterogeneityDetector(state.rawData);
         const pooledEffect = state.lastStats[0].pooledEffect || 0;
         const tau2 = state.lastStats[0].tau2 || 0;
         const outliers = detector.detectOutliers(pooledEffect, tau2);
@@ -12577,7 +13124,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // GOSH Analysis
     if (dom.runGOSH) {
       dom.runGOSH.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.exportStatus, "runGOSH")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
@@ -12585,7 +13133,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         if (dom.exportStatus) dom.exportStatus.textContent = "Running GOSH analysis...";
 
         setTimeout(() => {
-          const gosh = new GOSHAnalysis(state.parsedData.rows, { nSubsets });
+          const gosh = new GOSHAnalysis(state.rawData, { nSubsets });
           const result = gosh.run();
 
           let report = "# GOSH Analysis Results\n\n";
@@ -12619,7 +13167,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Living Review Simulation
     if (dom.runLivingReview) {
       dom.runLivingReview.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.livingReviewStatus, "runLivingReview")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
@@ -12628,7 +13177,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
         if (dom.livingReviewStatus) dom.livingReviewStatus.textContent = "Simulating...";
         setTimeout(() => {
-          const simulator = new LivingReviewSimulator(state.parsedData.rows, {
+          const simulator = new LivingReviewSimulator(state.rawData, {
             studiesPerYear,
             years
           });
@@ -12656,13 +13205,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.findStability) {
       dom.findStability.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.livingReviewStatus, "findStability")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
         const studiesPerYear = parseInt(dom.studiesPerYear?.value) || 3;
 
-        const simulator = new LivingReviewSimulator(state.parsedData.rows, {
+        const simulator = new LivingReviewSimulator(state.rawData, {
           studiesPerYear,
           years: 10
         });
@@ -12674,7 +13224,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Component NMA
     if (dom.runComponentNMA) {
       dom.runComponentNMA.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.exportStatus, "runComponentNMA")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
@@ -12686,7 +13237,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         const components = componentStr.split(",").map(c => c.trim());
 
         try {
-          const cnma = new ComponentNMA(state.parsedData.rows, components);
+          const cnma = new ComponentNMA(state.rawData, components);
           const effects = cnma.estimateComponentEffects();
 
           let report = "# Component NMA Results\n\n";
@@ -12731,11 +13282,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.suggestDesign) {
       dom.suggestDesign.addEventListener("click", () => {
-        if (!state.parsedData?.treatments?.length) {
+        if (refuseUnvalidated(dom.powerResult, "suggestDesign")) return;
+        if (!state.allTreatments.length) {
           alert("Load data first.");
           return;
         }
-        const treatments = state.parsedData.treatments;
+        const treatments = state.allTreatments;
         const budget = 10; // Example: 10 studies budget
 
         const calc = new NMAPowerCalculator({});
@@ -12767,37 +13319,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // ========================================================================
 
     // Tau² estimator change
+    // The panel and the REML report / audit exports below read the parsed CSV rows from state.rawData
+    // (set by init, Load sample, Parse, file input and drop). They used to read state.rawData,
+    // which nothing assigns, so the panel never updated and both exports alerted "Load data first."
     if (dom.tau2Estimator) {
       dom.tau2Estimator.addEventListener("change", () => {
-        if (!state.parsedData?.rows?.length) return;
-
-        const effects = (state.parsedData?.rows || []).map(r => r.effect);
-        const variances = (state.parsedData?.rows || []).map(r => r.se * r.se);
-        const method = dom.tau2Estimator.value;
-
-        let result;
-        if (method === "REML") {
-          const reml = new REMLEstimator(effects, variances);
-          result = reml.estimate();
-          state.remlResult = result;
-
-          let text = `REML: tau²=${safeFormat.toFixed(result.tau2, 4)}, I²=${result.I2.toFixed(1)}%`;
-          if (dom.showTau2CI?.checked && result.tau2CI) {
-            text += ` [${result.tau2CI[0].toFixed(4)}, ${result.tau2CI[1].toFixed(4)}]`;
-          }
-          dom.tau2Result.textContent = text;
-        } else if (method === "SJ") {
-          const sj = new SidikJonkmanEstimator(effects, variances);
-          result = sj.estimate();
-          state.sjResult = result;
-
-          const text = `Sidik-Jonkman: tau²=${safeFormat.toFixed(result.tau2, 4)}, I²=${result.I2.toFixed(1)}%`;
-          dom.tau2Result.textContent = text;
-        } else {
-          dom.tau2Result.textContent = `Using ${method} estimator`;
-        }
+        refreshTau2Panel();
         updateAnalysis();
       });
+      if (dom.showTau2CI) dom.showTau2CI.addEventListener("change", refreshTau2Panel);
     }
 
     // Robust SE toggle
@@ -12808,14 +13338,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Design-by-treatment interaction
     if (dom.runDesignByTreatment) {
       dom.runDesignByTreatment.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.inconsistencyResult, "runDesignByTreatment")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
 
         // Group by study
         const studyMap = {};
-        for (const row of state.parsedData.rows) {
+        for (const row of state.rawData) {
           if (!studyMap[row.study]) {
             studyMap[row.study] = { study: row.study, treatments: [], effect: row.effect, se: row.se };
           }
@@ -12823,7 +13354,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         }
 
         const studies = Object.values(studyMap);
-        const treatments = [...new Set((state.parsedData?.rows || []).map(r => r.treatment))];
+        const treatments = [...new Set(state.rawData.map(r => r.treatment))];
 
         const dbt = new DesignByTreatmentInteraction(studies, treatments);
         const result = dbt.test();
@@ -12857,13 +13388,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Contribution matrix
     if (dom.computeContribution) {
       dom.computeContribution.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.exportStatus, "computeContribution")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
 
         const studyMap = {};
-        for (const row of state.parsedData.rows) {
+        for (const row of state.rawData) {
           if (!studyMap[row.study]) {
             studyMap[row.study] = { study: row.study, treatments: [], effect: row.effect, se: row.se };
           }
@@ -12904,20 +13436,21 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Net heat plot
     if (dom.runNetHeat) {
       dom.runNetHeat.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.inconsistencyResult, "runNetHeat")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
 
         const studyMap = {};
-        for (const row of state.parsedData.rows) {
+        for (const row of state.rawData) {
           if (!studyMap[row.study]) {
             studyMap[row.study] = { study: row.study, treatments: [], effect: row.effect, se: row.se };
           }
           studyMap[row.study].treatments.push(row.treatment);
         }
         const network = Object.values(studyMap);
-        const treatments = [...new Set((state.parsedData?.rows || []).map(r => r.treatment))];
+        const treatments = [...new Set(state.rawData.map(r => r.treatment))];
 
         const comparisons = [];
         for (let i = 0; i < treatments.length; i++) {
@@ -12962,14 +13495,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Model comparison
     if (dom.compareModels) {
       dom.compareModels.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
+        if (refuseUnvalidated(dom.exportStatus, "compareModels")) return;
+        if (!state.rawData.length) {
           alert("Load data first.");
           return;
         }
 
         // Format data for model comparison
         const studyMap = {};
-        for (const row of state.parsedData.rows) {
+        for (const row of state.rawData) {
           if (!studyMap[row.study]) {
             studyMap[row.study] = { study: row.study, arms: [] };
           }
@@ -13013,14 +13547,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Leave-one-out analysis
     if (dom.runLeaveOneOut) {
       dom.runLeaveOneOut.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
-          alert("Load data first.");
-          return;
-        }
+        const pw = pairwiseRows();
+        if (pw.refusal) { showRefusal(dom.sensitivityResultMain, pw.refusal); return; }
+        const rows = pw.rows;
 
-        const effects = (state.parsedData?.rows || []).map(r => r.effect);
-        const variances = (state.parsedData?.rows || []).map(r => r.se * r.se);
-        const studies = (state.parsedData?.rows || []).map(r => r.study);
+        const effects = rows.map(r => r.effect);
+        const variances = rows.map(r => r.se * r.se);
+        const studies = rows.map(r => r.study);
 
         const sa = new SensitivityAnalysis(effects, variances, studies);
         const result = sa.leaveOneOut();
@@ -13052,14 +13585,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Cumulative meta-analysis
     if (dom.runCumulative) {
       dom.runCumulative.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
-          alert("Load data first.");
-          return;
-        }
+        const pw = pairwiseRows();
+        if (pw.refusal) { showRefusal(dom.sensitivityResultMain, pw.refusal); return; }
+        const rows = pw.rows;
 
-        const effects = (state.parsedData?.rows || []).map(r => r.effect);
-        const variances = (state.parsedData?.rows || []).map(r => r.se * r.se);
-        const studies = (state.parsedData?.rows || []).map(r => ({ name: r.study, year: r.year }));
+        const effects = rows.map(r => r.effect);
+        const variances = rows.map(r => r.se * r.se);
+        const studies = rows.map(r => ({ name: r.study, year: r.year }));
 
         const sa = new SensitivityAnalysis(effects, variances, studies);
         const result = sa.cumulative("precision");
@@ -13089,14 +13621,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Influence diagnostics
     if (dom.runInfluence) {
       dom.runInfluence.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
-          alert("Load data first.");
-          return;
-        }
+        const pw = pairwiseRows();
+        if (pw.refusal) { showRefusal(dom.sensitivityResultMain, pw.refusal); return; }
+        const rows = pw.rows;
 
-        const effects = (state.parsedData?.rows || []).map(r => r.effect);
-        const variances = (state.parsedData?.rows || []).map(r => r.se * r.se);
-        const studies = (state.parsedData?.rows || []).map(r => r.study);
+        const effects = rows.map(r => r.effect);
+        const variances = rows.map(r => r.se * r.se);
+        const studies = rows.map(r => r.study);
 
         const sa = new SensitivityAnalysis(effects, variances, studies);
         const result = sa.influenceDiagnostics();
@@ -13108,10 +13639,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         report += `Influential studies: ${result.summary.nInfluential}\n`;
         report += `Max |DFBETAS|: ${result.summary.maxDFBETAS.toFixed(3)}\n`;
         report += `Max Cook's D: ${result.summary.maxCooksD.toFixed(3)}\n`;
-        report += `Max |Std Residual|: ${result.summary.maxStdResidual.toFixed(3)}\n\n`;
+        report += `Max |studentized residual|: ${result.summary.maxStdResidual.toFixed(3)}\n`;
+        report += "Values as metafor::influence(rma(yi, vi, method = 'REML')) reports rstudent, dfbetas, cook.d and hat. ";
+        report += "The 'Influential' flag is this page's rule (|DFBETAS| > 1, Cook's D > 4/k or |studentized residual| > 2.5), not metafor's.\n\n";
 
         report += "## All Studies\n\n";
-        report += "| Study | Std Resid | DFBETAS | Cook's D | Hat | Influential |\n";
+        report += "| Study | Studentized resid | DFBETAS | Cook's D | Hat | Influential |\n";
         report += "|-------|-----------|---------|----------|-----|-------------|\n";
         for (const d of result.diagnostics) {
           report += `| ${d.study} | ${d.stdResidual.toFixed(3)} | ${d.dfbetas.toFixed(3)} | ${d.cooksD.toFixed(3)} | ${d.hat.toFixed(3)} | ${d.influential ? "Yes" : "No"} |\n`;
@@ -13138,13 +13671,12 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Export REML report
     if (dom.exportREMLReport) {
       dom.exportREMLReport.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
-          alert("Load data first.");
-          return;
-        }
+        const pw = pairwiseRows();
+        if (pw.refusal) { showRefusal(dom.exportStatus, pw.refusal); return; }
+        const rows = pw.rows;
 
-        const effects = (state.parsedData?.rows || []).map(r => r.effect);
-        const variances = (state.parsedData?.rows || []).map(r => r.se * r.se);
+        const effects = rows.map(r => r.effect);
+        const variances = rows.map(r => r.se * r.se);
 
         const reml = new REMLEstimator(effects, variances);
         const result = reml.estimate();
@@ -13178,14 +13710,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Export full audit trail
     if (dom.exportFullAudit) {
       dom.exportFullAudit.addEventListener("click", () => {
-        if (!state.parsedData?.rows?.length) {
-          alert("Load data first.");
-          return;
-        }
+        const pw = pairwiseRows();
+        if (pw.refusal) { showRefusal(dom.exportStatus, pw.refusal); return; }
+        const rows = pw.rows;
 
-        const effects = (state.parsedData?.rows || []).map(r => r.effect);
-        const variances = (state.parsedData?.rows || []).map(r => r.se * r.se);
-        const studies = (state.parsedData?.rows || []).map(r => r.study);
+        const effects = rows.map(r => r.effect);
+        const variances = rows.map(r => r.se * r.se);
+        const studies = rows.map(r => r.study);
 
         let report = "# Complete Analysis Audit Trail\n\n";
         report += `Generated: ${new Date().toISOString()}\n\n`;
@@ -13194,7 +13725,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         report += "## Data Summary\n\n";
         report += `- Studies: ${new Set(studies).size}\n`;
         report += `- Observations: ${effects.length}\n`;
-        report += `- Treatments: ${new Set((state.parsedData?.rows || []).map(r => r.treatment)).size}\n\n`;
+        report += `- Treatments: ${new Set(rows.map(r => r.treatment)).size}\n\n`;
 
         // REML analysis
         const reml = new REMLEstimator(effects, variances);
@@ -13458,6 +13989,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Gaussian Process Dose-Response
     if (dom.fitGP) {
       dom.fitGP.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.gpResult, "fitGP")) return;
         if (!state.studies || !state.studies.length) {
           if (state.rawData && state.rawData.length) {
             state.studies = state.rawData;
@@ -13518,6 +14050,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Quantile Meta-Analysis
     if (dom.poolMedians) {
       dom.poolMedians.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.quantileResult, "poolMedians")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -13547,6 +14080,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.poolIQRs) {
       dom.poolIQRs.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.quantileResult, "poolIQRs")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -13571,6 +14105,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.estimateMeanSD) {
       dom.estimateMeanSD.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.quantileResult, "estimateMeanSD")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -13604,6 +14139,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Personalized Dose Optimizer
     if (dom.optimizeDose) {
       dom.optimizeDose.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.personalizedResult, "optimizeDose")) return;
         if (!state.currentModel) {
           showNotification("Fit a dose-response model first", "error");
           return;
@@ -13652,6 +14188,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // 3D Surface
     if (dom.generate3DSurface) {
       dom.generate3DSurface.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "generate3DSurface")) return;
         if (!state.currentModel) {
           showNotification("Fit a dose-response model first", "error");
           return;
@@ -13707,6 +14244,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Data Quality Tests
     if (dom.runGRIME) {
       dom.runGRIME.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.dataQualityResult, "runGRIME")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -13740,6 +14278,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runSPRITE) {
       dom.runSPRITE.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.dataQualityResult, "runSPRITE")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -13774,6 +14313,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runRIVETS) {
       dom.runRIVETS.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.dataQualityResult, "runRIVETS")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -13805,6 +14345,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.runBenford) {
       dom.runBenford.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.dataQualityResult, "runBenford")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -13839,6 +14380,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     if (dom.startLiveMA) {
       dom.startLiveMA.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.liveMAStatus, "startLiveMA")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14001,6 +14543,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Trim-and-Fill
     if (dom.runTrimFill) {
       dom.runTrimFill.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.trimFillResult, "runTrimFill")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14033,6 +14576,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // PET
     if (dom.runPET) {
       dom.runPET.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.petpeeseResult, "runPET")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14061,6 +14605,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // PEESE
     if (dom.runPEESE) {
       dom.runPEESE.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.petpeeseResult, "runPEESE")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14118,6 +14663,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // LFK Index
     if (dom.computeLFK) {
       dom.computeLFK.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.lfkResult, "computeLFK")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14145,6 +14691,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Doi Plot
     if (dom.runDoiPlot) {
       dom.runDoiPlot.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.lfkResult, "runDoiPlot")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14171,6 +14718,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Vevea-Hedges Selection Model
     if (dom.runVeveaHedges) {
       dom.runVeveaHedges.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.selectionResult, "runVeveaHedges")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14200,6 +14748,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Cook's D
     if (dom.computeCooksD) {
       dom.computeCooksD.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.outlierResult, "computeCooksD")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14228,6 +14777,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // DFFITS
     if (dom.computeDFFITS) {
       dom.computeDFFITS.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.outlierResult, "computeDFFITS")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14258,6 +14808,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Studentized Residuals
     if (dom.computeStudentized) {
       dom.computeStudentized.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.outlierResult, "computeStudentized")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -14287,6 +14838,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Transitivity Assessment
     if (dom.runTransitivity) {
       dom.runTransitivity.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.transitivityResult, "runTransitivity")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("No data loaded", "error");
           return;
@@ -15093,6 +15645,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Fractional Polynomials for Heterogeneity
     if (dom.runFractionalPolynomial) {
       dom.runFractionalPolynomial.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runFractionalPolynomial")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -15237,6 +15790,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Bayesian Network Meta-Analysis
     if (dom.runBayesianNMA) {
       dom.runBayesianNMA.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runBayesianNMA")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -15301,6 +15855,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Cumulative Network Meta-Analysis
     if (dom.runCumulativeNMA) {
       dom.runCumulativeNMA.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runCumulativeNMA")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -15430,6 +15985,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Non-Gaussian Random Effects Model
     if (dom.runNonGaussianRE) {
       dom.runNonGaussianRE.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runNonGaussianRE")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -15457,6 +16013,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Shrinkage Priors Meta-Analysis
     if (dom.runShrinkagePriors) {
       dom.runShrinkagePriors.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runShrinkagePriors")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -15656,6 +16213,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Gradient Boosting for Heterogeneity
     if (dom.runGradientBoosting) {
       dom.runGradientBoosting.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runGradientBoosting")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -15717,6 +16275,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Poisson-Gamma Rare Event Model
     if (dom.runPoissonGamma) {
       dom.runPoissonGamma.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runPoissonGamma")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -15888,6 +16447,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Bayesian Power Analysis
     if (dom.runBayesianPower) {
       dom.runBayesianPower.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.powerResult, "runBayesianPower")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -16027,6 +16587,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Mixture Model Subgroup Detection
     if (dom.runMixtureSubgroup) {
       dom.runMixtureSubgroup.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runMixtureSubgroup")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -16127,7 +16688,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           const effects = state.rawData.map(d => d.effect);
           const pValues = state.rawData.map(d => {
             const z = Math.abs(d.effect / d.se);
-            return 2 * (1 - StatUtils.normalCDF(z));
+            return 2 * AlmTail.pnormUpper(z);
           });
 
           const model = new WeightFunctionPublicationBias(effects, pValues);
@@ -16151,6 +16712,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Copula Selection Model
     if (dom.runCopulaSelection) {
       dom.runCopulaSelection.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.exportStatus, "runCopulaSelection")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -16160,7 +16722,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           const ses = state.rawData.map(d => d.se);
           const pValues = state.rawData.map(d => {
             const z = Math.abs(d.effect / d.se);
-            return 2 * (1 - StatUtils.normalCDF(z));
+            return 2 * AlmTail.pnormUpper(z);
           });
 
           const model = new CopulaSelectionModel(effects, ses, pValues);
@@ -16182,33 +16744,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // 10. MODEL AVERAGING & ENSEMBLE METHODS (2019-2023)
     // ============================================================================
 
-    // Bayesian Model Averaging for Dose-Response
-    if (dom.runBMA) {
-      dom.runBMA.addEventListener("click", () => {
-        if (!state.rawData || !state.rawData.length) {
-          showNotification("Load data first", "error");
-          return;
-        }
-        try {
-          const doses = state.rawData.map(d => d.dose);
-          const effects = state.rawData.map(d => d.effect);
-          const variances = state.rawData.map(d => d.se * d.se);
-
-          const model = new BayesianModelAveragingDoseResponse(doses, effects, variances);
-          const result = model.average();
-
-          state.bmaResult = result;
-          if (dom.ensembleResult) {
-            dom.ensembleResult.textContent =
-              `BMA: ${result.nModels} models, best=${result.bestModel} (${result.bestWeight.toFixed(1)}%)`;
-          }
-          showNotification(`BMA: ${result.bestModel} with ${result.bestWeight.toFixed(1)}% weight`, "success");
-        } catch (e) {
-          showNotification("BMA failed: " + e.message, "error");
-        }
-      });
-    }
-
+    // Bayesian Model Averaging for Dose-Response: #runBMA is handled (and refused) above; a second
+    // listener here ran after that refusal and added "BMA failed: model.average is not a function".
     // Stacking Meta-Analysis
     if (dom.runStacking) {
       dom.runStacking.addEventListener("click", () => {
@@ -16239,6 +16776,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Hierarchical Model Selection
     if (dom.runHierarchicalSelection) {
       dom.runHierarchicalSelection.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.ensembleResult, "runHierarchicalSelection")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -16266,6 +16804,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Predictive Model Selection
     if (dom.runPredictiveSelection) {
       dom.runPredictiveSelection.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.ensembleResult, "runPredictiveSelection")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -16297,6 +16836,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Multilevel Nested Meta-Analysis
     if (dom.runMultilevelNested) {
       dom.runMultilevelNested.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.multilevelResult, "runMultilevelNested")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -16358,6 +16898,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Robust Bayesian Meta-Analysis
     if (dom.runRobustBayesian) {
       dom.runRobustBayesian.addEventListener("click", () => {
+        if (refuseUnvalidated(dom.multilevelResult, "runRobustBayesian")) return;
         if (!state.rawData || !state.rawData.length) {
           showNotification("Load data first", "error");
           return;
@@ -16532,7 +17073,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // Convert effect/SE to two-tailed p-value
     effectToP(effect, se) {
       const z = Math.abs(effect / se);
-      return 2 * (1 - StatUtils.normalCDF(z));
+      return 2 * AlmTail.pnormUpper(z);
     }
 
     // Get significant p-values (p < 0.05)
@@ -16583,7 +17124,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const se = Math.sqrt(1/12 / ppValues.length); // SE of uniform mean
 
       const z = (observed - expected) / se;
-      const pValue = 2 * (1 - StatUtils.normalCDF(Math.abs(z)));
+      const pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
 
       return {
         z,
@@ -16628,8 +17169,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         total,
         proportion: observed,
         z,
-        p: 1 - StatUtils.normalCDF(z), // One-tailed
-        significant: observed > 0.5 && (1 - StatUtils.normalCDF(z)) < 0.05,
+        p: AlmTail.pnormUpper(z), // One-tailed
+        significant: observed > 0.5 && AlmTail.pnormUpper(z) < 0.05,
         interpretation: observed > 0.5 ? 'More p-values in lower half: evidential value' : 'Not right-skewed'
       };
     }
@@ -16821,7 +17362,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     computePower(trueEffect, se, alpha = 0.05) {
       const zCrit = getCriticalZ(0.95); // Two-tailed
       const ncp = Math.abs(trueEffect) / se; // Non-centrality parameter
-      return 1 - StatUtils.normalCDF(zCrit - ncp) + StatUtils.normalCDF(-zCrit - ncp);
+      return AlmTail.pnormUpper(zCrit - ncp) + StatUtils.normalCDF(-zCrit - ncp);
     }
 
     run() {
@@ -16847,7 +17388,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       // Chi-square test (O - E)² / E
       const chiSquare = Math.pow(observed - expected, 2) / expected;
-      const pValue = 1 - this.chiSquareCDF(chiSquare, 1);
+      const pValue = AlmTail.pchisqUpper(chiSquare, 1);
 
       // A ratio (observed / expected)
       const aRatio = observed / expected;
@@ -17251,7 +17792,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       // Selection probability (step function at p = 0.05)
       const z = Math.abs(effect) / se;
-      const pValue = 2 * (1 - StatUtils.normalCDF(z));
+      const pValue = 2 * AlmTail.pnormUpper(z);
       const selectionProb = pValue < 0.05 ? 1 : eta;
 
       return effectLik * selectionProb;
@@ -17574,7 +18115,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         df,
         tCrit,
         ci,
-        pValue: 2 * (1 - this.tCDF(Math.abs(effect / se), df)),
+        pValue: 2 * AlmTail.ptUpper(Math.abs(effect / se), df),
         method: 'Satterthwaite'
       };
     }
@@ -17601,7 +18142,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         lambda,
         tCrit,
         ci,
-        pValue: 2 * (1 - this.tCDF(Math.abs(satt.effect / adjustedSE), df)),
+        pValue: 2 * AlmTail.ptUpper(Math.abs(satt.effect / adjustedSE), df),
         method: 'Kenward-Roger (simplified)'
       };
     }
@@ -17745,7 +18286,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const seIntercept = Math.sqrt(mse * sumWXX / denom);
 
       const t = intercept / seIntercept;
-      const pValue = 2 * (1 - this.tCDF(Math.abs(t), this.n - 2));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(t), this.n - 2);
 
       return {
         intercept,
@@ -18087,7 +18628,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     getPValues() {
       return this.effects.map((e, i) => {
         const z = Math.abs(e / this.ses[i]);
-        return 2 * (1 - StatUtils.normalCDF(z));
+        return 2 * AlmTail.pnormUpper(z);
       });
     }
 
@@ -18100,8 +18641,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const ncp = mu / se;
 
       // P(z > zObs | z > zCrit, mu)
-      const pAboveObs = 1 - StatUtils.normalCDF(zObs - ncp);
-      const pAboveCrit = 1 - StatUtils.normalCDF(zCrit - ncp);
+      const pAboveObs = AlmTail.pnormUpper(zObs - ncp);
+      const pAboveCrit = AlmTail.pnormUpper(zCrit - ncp);
 
       if (pAboveCrit < 1e-10) return 0.5;
       return pAboveObs / pAboveCrit;
@@ -18372,7 +18913,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       // Test for small-study effects (beta1 != 0)
       const tStat = reg.beta1 / reg.seBeta1;
-      const pValue = 2 * (1 - this.tCDF(Math.abs(tStat), this.n - 2));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), this.n - 2);
 
       // Shrunken estimates for each study
       const shrunken = [];
@@ -18492,7 +19033,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const fe = this.modelFE();
 
       // Simple selection adjustment
-      const pValues = this.effects.map((e, i) => 2 * (1 - StatUtils.normalCDF(Math.abs(e / this.ses[i]))));
+      const pValues = this.effects.map((e, i) => 2 * AlmTail.pnormUpper(Math.abs(e / this.ses[i])));
       const nSig = pValues.filter(p => p < 0.05).length;
       const selectionBias = (nSig / this.n > 0.5) ? 0.1 : 0;
 
@@ -18508,7 +19049,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     modelRESelection() {
       const re = this.modelRE();
 
-      const pValues = this.effects.map((e, i) => 2 * (1 - StatUtils.normalCDF(Math.abs(e / this.ses[i]))));
+      const pValues = this.effects.map((e, i) => 2 * AlmTail.pnormUpper(Math.abs(e / this.ses[i])));
       const nSig = pValues.filter(p => p < 0.05).length;
       const selectionBias = (nSig / this.n > 0.5) ? 0.15 : 0.05;
 
@@ -18663,7 +19204,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const pooled = this.getPooled();
 
       // If all non-significant studies were suppressed, what's the bias?
-      const pValues = this.effects.map((e, i) => 2 * (1 - StatUtils.normalCDF(Math.abs(e / this.ses[i]))));
+      const pValues = this.effects.map((e, i) => 2 * AlmTail.pnormUpper(Math.abs(e / this.ses[i])));
       const nSig = pValues.filter(p => p < 0.05).length;
       const nNonSig = this.n - nSig;
 
@@ -18719,7 +19260,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       for (let eta = 0.1; eta <= 1; eta += 0.1) {
         // Simplified selection-adjusted estimate
-        const pValues = this.effects.map((e, i) => 2 * (1 - StatUtils.normalCDF(Math.abs(e / this.ses[i]))));
+        const pValues = this.effects.map((e, i) => 2 * AlmTail.pnormUpper(Math.abs(e / this.ses[i])));
 
         let adjustedSum = 0, adjustedWeightSum = 0;
         for (let i = 0; i < this.n; i++) {
@@ -18862,7 +19403,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
           se: this.ses[i],
           z,
           region,
-          pValue: 2 * (1 - StatUtils.normalCDF(Math.abs(e / this.ses[i])))
+          pValue: 2 * AlmTail.pnormUpper(Math.abs(e / this.ses[i]))
         };
       });
     }
@@ -18982,7 +19523,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
     run() {
       const { tau, z, varTau } = this.kendallTau();
-      const pValue = 2 * (1 - StatUtils.normalCDF(Math.abs(z)));
+      const pValue = 2 * AlmTail.pnormUpper(Math.abs(z));
 
       return {
         tau,
@@ -19086,7 +19627,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const df = n - 2;
 
       // p-value from t-distribution
-      const pValue = 2 * (1 - this.tCDF(Math.abs(t), df));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(t), df);
 
       return {
         intercept,
@@ -19116,7 +19657,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const correctionFactor = Math.sqrt((n - 1) / df);
       const seAdjusted = basic.seIntercept * correctionFactor;
       const tAdjusted = basic.intercept / seAdjusted;
-      const pValueAdjusted = 2 * (1 - this.tCDF(Math.abs(tAdjusted), df));
+      const pValueAdjusted = 2 * AlmTail.ptUpper(Math.abs(tAdjusted), df);
 
       return {
         ...basic,
@@ -19178,7 +19719,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const seBeta1 = Math.sqrt(mse * sumW / denom);
 
       const t = beta1 / seBeta1;
-      const pValue = 2 * (1 - this.tCDF(Math.abs(t), this.n - 2));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(t), this.n - 2);
 
       return {
         intercept: beta0,
@@ -19273,7 +19814,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // For each significant z, compute probability of replication
       const repProbs = significant.map(z => {
         // Power at observed z
-        return 1 - StatUtils.normalCDF(getCriticalZ(0.95) - z);
+        return AlmTail.pnormUpper(getCriticalZ(0.95) - z);
       });
 
       const err = repProbs.reduce((a, b) => a + b, 0) / repProbs.length;
@@ -19533,7 +20074,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     computePower(trueEffect, se) {
       const zCrit = getCriticalZ(0.95);
       const ncp = Math.abs(trueEffect) / se;
-      return 1 - StatUtils.normalCDF(zCrit - ncp) + StatUtils.normalCDF(-zCrit - ncp);
+      return AlmTail.pnormUpper(zCrit - ncp) + StatUtils.normalCDF(-zCrit - ncp);
     }
 
     // WAAP: Weight only adequately powered studies
@@ -19818,7 +20359,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       const powers = this.ses.map(se => {
         const ncp = Math.abs(pooled) / se;
-        return 1 - StatUtils.normalCDF(getCriticalZ(0.95) - ncp);
+        return AlmTail.pnormUpper(getCriticalZ(0.95) - ncp);
       });
 
       powers.sort((a, b) => a - b);
@@ -19879,7 +20420,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // Study points with power
       const points = this.effects.map((e, i) => {
         const ncp = Math.abs(pooled) / this.ses[i];
-        const power = 1 - StatUtils.normalCDF(getCriticalZ(0.95) - ncp);
+        const power = AlmTail.pnormUpper(getCriticalZ(0.95) - ncp);
         return {
           effect: e,
           se: this.ses[i],
@@ -19980,7 +20521,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const seIntercept = Math.sqrt(mse * sumWXX / denom);
 
       const t = intercept / seIntercept;
-      const pValue = 2 * (1 - this.tCDF(Math.abs(t), n - 2));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(t), n - 2);
 
       return { intercept, t, pValue };
     }
@@ -20085,7 +20626,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const seBeta1 = Math.sqrt(mse * sumW / denom);
 
       const t = beta1 / seBeta1;
-      const pValue = 2 * (1 - this.tCDF(Math.abs(t), this.n - 2));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(t), this.n - 2);
 
       return {
         slope: beta1,
@@ -20132,7 +20673,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const seBeta1 = Math.sqrt(mse * sumW / denom);
 
       const t = beta1 / seBeta1;
-      const pValue = 2 * (1 - this.tCDF(Math.abs(t), this.n - 2));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(t), this.n - 2);
 
       return {
         slope: beta1,
@@ -20173,7 +20714,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       // Test significance
       const t = rho * Math.sqrt((this.n - 2) / (1 - rho * rho));
-      const pValue = 2 * (1 - this.tCDF(Math.abs(t), this.n - 2));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(t), this.n - 2);
 
       return {
         rho,
@@ -20271,7 +20812,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const seBeta1 = Math.sqrt(mse * sumW / denom);
 
       const t = beta1 / seBeta1;
-      const pValue = 2 * (1 - this.tCDF(Math.abs(t), this.n - 2));
+      const pValue = 2 * AlmTail.ptUpper(Math.abs(t), this.n - 2);
 
       return {
         intercept: beta0,
@@ -20420,6 +20961,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   window.showQuickStartGuide = showQuickStartGuide;
 
   async function init() {
+    // before the engine loads, so a refused control is never clickable, even if WASM fails
+    markUnvalidatedControls();
     try {
       state.wasm = await loadWasm();
       setStatus("Engine ready.");
@@ -20433,6 +20976,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.rawData = parseCSV(SAMPLE_CSV);
     applySettingsFromHash();
     updateAnalysis();
+    refreshTau2Panel();
     setStatus("Sample loaded.");
 
     // Show quick-start guide for new users
@@ -20453,6 +20997,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.lastStats = [];
     state.lastCurves = [];
     updateAnalysis();
+    refreshTau2Panel();
     if (!state.lastStats || !state.lastStats.length) {
       return { ok: false, message: 'No valid comparisons were available for plotting. Check the input data.' };
     }
@@ -20519,6 +21064,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   window.TrimAndFill = TrimAndFill;
   window.EggerTest = EggerTest;
   window.REMLEstimator = REMLEstimator;
+  window.SidikJonkmanEstimator = SidikJonkmanEstimator;
   window.BeggMazumdarTest = BeggMazumdarTest;
   window.PetersTest = PetersTest;
   window.PETPEESE = PETPEESE;
@@ -21538,7 +22084,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     _testSplitSignificance(Q, n, alpha) {
       // Chi-square test for heterogeneity reduction
       const df = 1;
-      const pValue = 1 - StatUtils.chiSquareCDF(Q, df);
+      const pValue = AlmTail.pchisqUpper(Q, df);
       return pValue < alpha;
     }
 
@@ -21645,7 +22191,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         df += 1;
       }
 
-      const pValue = 1 - StatUtils.chiSquareCDF(Q, df);
+      // No closed loop (df = 0, Q = 0): p = 1 as before; R pchisq(0, 0, lower.tail = FALSE) = 1. AlmTail (as R) gives 0 for rounding noise > 0 at df = 0, hence the guard.
+      const pValue = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
 
       return { Q, df, pValue };
     }
@@ -21663,7 +22210,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     _combineIncoherence(loop, splitNode, sideSplit) {
       const totalQ = loop.Q + splitNode.Q + sideSplit.Q;
       const totalDf = loop.df + splitNode.df + sideSplit.df;
-      const pValue = 1 - StatUtils.chiSquareCDF(totalQ, totalDf);
+      // No closed loop (df = 0, Q = 0): p = 1 as before; R pchisq(0, 0, lower.tail = FALSE) = 1. AlmTail (as R) gives 0 for rounding noise > 0 at df = 0, hence the guard.
+      const pValue = totalDf > 0 ? AlmTail.pchisqUpper(totalQ, totalDf) : 1;
 
       return { Q: totalQ, df: totalDf, pValue };
     }
@@ -21856,7 +22404,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         se: se,
         ciLower: effect - getCriticalZ(0.95) *se,
         ciUpper: effect + getCriticalZ(0.95) *se,
-        pValue: 2 * (1 - StatUtils.normalCDF(Math.abs(effect / se))),
+        pValue: 2 * AlmTail.pnormUpper(Math.abs(effect / se)),
         nStudies: relevantStudies.length
       };
     }
@@ -23760,7 +24308,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const totalVar = se * se + tau * tau;
       const z = effect / Math.sqrt(totalVar / currentN);
 
-      return 1 - StatUtils.normalCDF(getCriticalZ(0.95) - z) + StatUtils.normalCDF(-getCriticalZ(0.95) - z);
+      return AlmTail.pnormUpper(getCriticalZ(0.95) - z) + StatUtils.normalCDF(-getCriticalZ(0.95) - z);
     }
 
     _checkFutility(effect, currentN, tau) {
@@ -24284,7 +24832,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const n = effects.length;
       const pValues = effects.map((e, i) => {
         const z = e / Math.sqrt(variances[i]);
-        return 2 * (1 - StatUtils.normalCDF(Math.abs(z)));
+        return 2 * AlmTail.pnormUpper(Math.abs(z));
       });
 
       // Define weight function
@@ -24411,7 +24959,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
 
       // P-value for beta1
       const t1 = beta1 / se1;
-      const pValue1 = 2 * (1 - StatUtils.normalCDF(Math.abs(t1)));
+      const pValue1 = 2 * AlmTail.pnormUpper(Math.abs(t1));
 
       return { beta0, beta1, se0, se1, pValue1 };
     }
@@ -24423,7 +24971,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // Calculate probability of selection based on p-value
       const pValues = effects.map((e, i) => {
         const z = e / Math.sqrt(variances[i]);
-        return 2 * (1 - StatUtils.normalCDF(Math.abs(z)));
+        return 2 * AlmTail.pnormUpper(Math.abs(z));
       });
 
       const selectionWeights = pValues.map(p => {
@@ -24541,7 +25089,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       // Calculate p-values
       const pValues = effects.map((e, i) => {
         const z = e / Math.sqrt(variances[i]);
-        return 2 * (1 - StatUtils.normalCDF(Math.abs(z)));
+        return 2 * AlmTail.pnormUpper(Math.abs(z));
       });
 
       // Estimate selection probability
