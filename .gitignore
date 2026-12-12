@@ -70,3 +70,6 @@ integration-evidence/
 
 /integration-evidence/
 /limit-ma/inspect-plus.R
+
+# pytest temporary directories (accidentally committed in 333079a7, removed 30 Nov)
+.pytest_tmp/

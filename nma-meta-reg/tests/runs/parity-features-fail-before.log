@@ -1,0 +1,162 @@
+✖ F1 common slope: one shared interaction, only on contrasts against the reference (netmetareg nonref:covar) (12.2828ms)
+✔ F1 common slope refuses when the covariate does not vary on contrasts with the reference (0.8427ms)
+✖ F2 UMIE independent: slope per comparison with >= 2 retained contrasts, uncentred, d at covariate 0 (2.0249ms)
+✖ F3 UMIE common: one slope on every retained contrast (1.7377ms)
+✔ F1-F3 REML: tau2 maximises the restricted likelihood (score ~ 0 or tau2 = 0) (24.2254ms)
+✔ Defaults are unchanged: no options equals consistency + independent, contrast input (5.2712ms)
+✖ F4 binary arms -> contrasts as pairwise(): OR/RR/RD values, study-wide 0.5 increment, double zero (0.3799ms)
+✖ F4 baseline-arm covariance: retained multi-arm contrasts share netmetareg's calcV off-diagonal (0.3388ms)
+✖ F4 continuous arms -> MD and SMD as pairwise() (SMD: study-pooled SD over all arms) (0.2938ms)
+✖ F4 arm input refusals: covariate must be constant within a study; one arm per treatment per study (0.5908ms)
+✖ Page offers the new options with labels; defaults select the existing model (0.4454ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 3
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4284.2625
+
+✖ failing tests:
+
+test at nma-meta-reg\tests\parity-features.test.cjs:67:1
+✖ F1 common slope: one shared interaction, only on contrasts against the reference (netmetareg nonref:covar) (12.2828ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'common'
+  
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:72:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.start (node:internal/test_runner/test:1096:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:385:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'common',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at nma-meta-reg\tests\parity-features.test.cjs:89:1
+✖ F2 UMIE independent: slope per comparison with >= 2 retained contrasts, uncentred, d at covariate 0 (2.0249ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + undefined
+  - 'umie'
+  
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:96:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'umie',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at nma-meta-reg\tests\parity-features.test.cjs:109:1
+✖ F3 UMIE common: one slope on every retained contrast (1.7377ms)
+  TypeError: Cannot read properties of undefined (reading 'estimate')
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:114:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
+
+test at nma-meta-reg\tests\parity-features.test.cjs:138:1
+✖ F4 binary arms -> contrasts as pairwise(): OR/RR/RD values, study-wide 0.5 increment, double zero (0.3799ms)
+  TypeError: NMR.armsToContrasts is not a function
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:139:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
+
+test at nma-meta-reg\tests\parity-features.test.cjs:152:1
+✖ F4 baseline-arm covariance: retained multi-arm contrasts share netmetareg's calcV off-diagonal (0.3388ms)
+  TypeError: NMR.armsToContrasts is not a function
+      at F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:155:19
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:154:20)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
+
+test at nma-meta-reg\tests\parity-features.test.cjs:169:1
+✖ F4 continuous arms -> MD and SMD as pairwise() (SMD: study-pooled SD over all arms) (0.2938ms)
+  TypeError: NMR.armsToContrasts is not a function
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:170:18)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7)
+
+test at nma-meta-reg\tests\parity-features.test.cjs:179:1
+✖ F4 arm input refusals: covariate must be constant within a study; one arm per treatment per study (0.5908ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /covariate/. Input:
+  
+  'TypeError: NMR.armsToContrasts is not a function'
+  
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:181:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: NMR.armsToContrasts is not a function
+        at F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:181:27
+        at getActual (node:assert:611:5)
+        at ok.throws (node:assert:759:24)
+        at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:181:10)
+        at Test.runInAsyncScope (node:async_hooks:227:14)
+        at Test.run (node:internal/test_runner/test:1201:25)
+        at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+        at Test.postRun (node:internal/test_runner/test:1330:19)
+        at Test.run (node:internal/test_runner/test:1258:12)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:831:7),
+    expected: /covariate/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at nma-meta-reg\tests\parity-features.test.cjs:188:1
+✖ Page offers the new options with labels; defaults select the existing model (0.4454ms)
+  AssertionError [ERR_ASSERTION]: f-input selector present
+      at F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:191:12
+      at Array.forEach (<anonymous>)
+      at TestContext.<anonymous> (F:\claude-temp\wt\p28app1\nma-meta-reg\tests\parity-features.test.cjs:189:106)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

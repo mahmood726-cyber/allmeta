@@ -6,6 +6,31 @@ Part of the [allmeta](https://github.com/mahmood726-cyber/allmeta) collection.
 
 Live: https://mahmood726-cyber.github.io/allmeta/pubbias-tests/
 
+## Extras: PET-PEESE and leave-one-out sensitivity
+
+The **PET-PEESE and leave-one-out sensitivity** section gives PET and PEESE limit estimates with 95% t intervals, the
+conditional PET-PEESE choice (PEESE when PET's intercept test rejects at two-sided 5%, otherwise PET), and a one-click
+leave-one-out table of Egger, Begg, trim-and-fill, PET/PEESE, Thompson-Sharp and, for 2x2 data, Peters and Harbord, flagging omissions
+that move a p-value across 0.05, change trim-and-fill k0 or change the PET-PEESE branch. It has its own
+"Validate the extras in R" panel; see [validate/README-plus.md](validate/README-plus.md).
+
+The Thompson-Sharp row of the main results table is now the REML random-effects meta-regression test of
+`metafor::regtest(rma(yi, vi, method="REML"), model="rma", predictor="sei")`; the previous build tested a different
+quantity and agreed with R in none of the 152 paper configurations. It now agrees in 151 (largest difference 6e-13) and
+refuses together with R in the remaining one; the comparison is part of the extras replay.
+
+## Two-by-two input: one study set for every test
+
+In two-by-two (events, n) mode a study with no events in either group, or with events in every participant of both
+groups, is excluded before **every** test (Egger, Begg, trim-and-fill, Peters, Harbord, Thompson-Sharp, the selection
+model, the funnel plot, the PET-PEESE / leave-one-out extras, "Verify in R" and the shared bus). The page states how many
+and which input lines were excluded above the results table. This is `meta::metabin`'s default (`allstudies = FALSE`) and
+`metafor::escalc(drop00 = TRUE)`. Earlier builds kept such studies (as log OR 0 after the 0.5 correction) for Egger, Begg,
+trim-and-fill and Thompson-Sharp while Peters and Harbord dropped them, so the tests analysed different data. R check:
+[validate/b3-double-zero.R](validate/b3-double-zero.R) (fixture `validate/b3-double-zero.json`, spec
+`hub/shared/tests/pubbias-double-zero.spec.mjs`). The archived 152-configuration replay still feeds the archive's own
+inputs to the engine functions and is unchanged by this rule.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use
