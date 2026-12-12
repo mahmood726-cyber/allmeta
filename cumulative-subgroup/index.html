@@ -239,12 +239,15 @@
       // PR #590). A row as wide as most rows cannot be told from a split label by its shape; a header
       // row settles it either way.
       const isNum = v => /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(v||"").trim());
+      const isMissing = v => /^(|na|n\/a|nan|nr|null|none|missing|\.|-+|\?)$/i.test(String(v||"").trim());
       const filled = p => { let n = p.length; while (n > 3 && p[n-1] === "") n--; return n; };
       let header = -1;
       for (let i=0;i<rows.length;i++) {
         const p = rows[i];
         if (!p) continue;   // blank and # comment lines before the header do not count
-        if (p.length >= 3 && p.every(f => !isNum(f))) header = i;
+        // A header names the estimate and SE columns: an empty or missing-value cell there ("Missing,,",
+        // "Missing,NA,NA") is a data row with nothing reported, not a header (review of c831cd07).
+        if (p.length >= 3 && p.every(f => !isNum(f)) && !isMissing(p[1]) && !isMissing(p[2])) header = i;
         break;   // only the first record can be the header (later ones would follow data or another header)
       }
       let width;
