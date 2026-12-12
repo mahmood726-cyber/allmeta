@@ -17,6 +17,18 @@
   }
   var APP = 'mh-peto', axisApplied = false, defaultAxisOverride = false;
   function el(id) { return document.getElementById(id); }
+  // Entry provenance (conversion log, confirmed-entry records) describes the rows it was applied with. Remember that
+  // #src text; once the data are replaced (example button, typing, file upload, undo), drop the records so Methods
+  // and shares never describe rows that are no longer analysed.
+  var provenanceSrc = typeof document !== 'undefined' && el('src') ? el('src').value : null;
+  function dropStaleProvenance() {
+    var st = global.AlmFeaturesState, src = el('src');
+    if (!st || !src || src.value === provenanceSrc) return;
+    if ((st.entryLog && st.entryLog.length) || (st.provenance && st.provenance.length)) {
+      st.entryLog = []; st.provenance = [];
+      delete st.provenanceSummary; delete st.entryMethods;
+    }
+  }
   function axis(edge) { return document.querySelector('#alm-axis-mount [data-edge="' + edge + '"]'); }
   // Share state carries the axis minimum, maximum and log mounted by index.html axisControls. If page setup stopped
   // before the axis controls mounted (e.g. a script failed to load), refuse with an actionable message, changing nothing.
@@ -92,12 +104,14 @@
       return [label].concat(counts).join(', ');
     });
     el('src').value = lines.join('\n');
+    provenanceSrc = el('src').value;
     el('src').dispatchEvent(new Event('input', { bubbles: true }));
     el('btn-run').click();
     return { ok: true, n: records.length };
   }
 
   function results() {
+    dropStaleProvenance();
     var last = typeof global._almLastMhPeto === 'function' && global._almLastMhPeto();
     if (!last) return null;
     var r = Object.assign({}, last, { ciLevel: 95, cc: 0.5, nullValue: last.measure === 'RD' ? 0 : 1 });
@@ -237,7 +251,7 @@
     },
     share: {
       get: function () {
-        shareAxes();
+        shareAxes(); dropStaleProvenance();
         return { src: el('src').value, measure: el('measure').value,
           axis: { min: axis('min').value, max: axis('max').value, log: axis('log').checked, applied: axisApplied },
           entryLog: global.AlmFeaturesState.entryLog };
@@ -257,7 +271,7 @@
         if (typeof global.__almMhPetoParse !== 'function') throw new Error('The app row checker is not available.');
         var parsed = global.__almMhPetoParse(s.src);
         if (parsed.errors.length) throw new Error('Line ' + parsed.errors[0].line + ': ' + parsed.errors[0].message);
-        el('src').value = s.src; el('measure').value = s.measure;
+        el('src').value = s.src; el('measure').value = s.measure; provenanceSrc = s.src;
         // An untouched axis follows the measure automatically in the app. Preserve
         // that behaviour on fresh links; only emit overrides if one was used.
         if (a.applied || axisApplied || defaultAxisOverride) {
@@ -289,6 +303,7 @@
         heading.textContent = 'Conversion log'; panel.appendChild(heading); panel.appendChild(log); panel.appendChild(empty);
         empty.textContent = 'No numerical conversions recorded. Raw event counts and arm totals are passed to the app.';
         function refresh() {
+          dropStaleProvenance();
           var steps = global.AlmFeaturesState.entryLog || [];
           log.replaceChildren();
           steps.forEach(function (s) {

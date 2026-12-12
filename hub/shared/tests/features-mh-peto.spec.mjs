@@ -100,6 +100,7 @@ const reviewRegressions = (() => {
     assert.equal(f.elements.src.value, 'Smith 2019, 12, 150, 20, 148\nJones 2020, 7, 100, 11, 102');
     assert.ok(f.context.AlmFeaturesState.provenance.every(r => r.confirmed));
     assert.ok(f.context.AlmFeaturesState.provenance.every(r => r.confirmedBy === 'EE' && r.confirmedVia === 'row' && r.confirmedAt));
+    return f;
   }
 
   // Execute the real page analysis and live adapter with only rendering widgets
@@ -342,6 +343,25 @@ const reviewRegressions = (() => {
       for (const [key, ref] of [['mh_est', 1.3808824], ['mh_lo', 0.7257817], ['mh_hi', 2.6272861], ['mh_p', 0.3254307]]) {
         assert.ok(Math.abs(r[key] - ref) < 1e-6, key + ' = ' + r[key] + ', R gives ' + ref);
       }
+    },
+    'replacing the data drops provenance that belonged to the earlier rows': async () => {
+      const f = await confirmedWorkflow();
+      // The page's own AlmText reads AlmFeaturesState from the page global.
+      vm.runInNewContext(fs.readFileSync(path.join(root, 'shared/alm-text.js'), 'utf8'), f.context);
+      const T = f.context.AlmText;
+      const methods = () => {
+        const r = f.spec.text.results();
+        return T.render(f.spec.text.templates, r, T.context('mh-peto', f.spec.text)).methods.text;
+      };
+      assert.match(methods(), /extracted from 2 reports/);
+      // Same rows: the record still describes the analysed data.
+      assert.match(methods(), /extracted from 2 reports/);
+      // The page's example button (index.html) writes 21 other trials into #src and runs.
+      f.elements.src.value = 'Balcon, 14, 56, 15, 58\nClausen, 18, 66, 19, 64\nMulticentre, 15, 100, 12, 95';
+      const text = methods();
+      assert.doesNotMatch(text, /extracted from|randomisation was not stated/, text);
+      assert.equal(f.spec.share.get().entryLog.length, 0);
+      assert.equal(f.context.AlmFeaturesState.provenance.length, 0);
     },
     'Methods text describes the heterogeneity statistics the page shows': () => {
       const { out } = fixture().render();
@@ -593,6 +613,9 @@ test('SHARE: data, measure, axis options, provenance and log survive; corrupt li
     await page.getByLabel('X axis maximum').dispatchEvent('change');
     await page.locator('#alm-axis-mount [data-edge=log]').check();
     await page.evaluate(() => {
+      // Logs describe the rows applied with them (rows typed afterwards drop them), so apply the same rows first.
+      AlmMhPetoFeatures.entry.apply([['Alpha', 2, 60, 8, 60], ['Beta', 1, 80, 6, 80], ['Gamma', 3, 90, 9, 90]]
+        .map(([study, ai, n1i, ci, n2i]) => ({ study, ai, n1i, ci, n2i })));
       AlmFeaturesState.entryLog = [{ text: 'Counts transcribed without conversion', method: 'transcription' }];
       AlmFeaturesState.provenance = [{ label: 'Alpha', reference: 'Example fixture', location: 'Table', confirmed: true }];
     });
