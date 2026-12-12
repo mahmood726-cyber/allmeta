@@ -84,15 +84,18 @@
 
   // ---- cell-means meta-regression: y ~ factor(g), residual tau^2 ----
   // gi[i] is the subgroup index of study i, G subgroups (all non-empty).
-  // same[g] = the common value when every effect in subgroup g is identical, else null.
+  // same[g] = the subgroup's first effect when every effect in subgroup g is identical up to arithmetic rounding
+  // (max - min <= 64 eps max|y|: 0.1 and 0.10000000000000002, Codex #871), else null.
   function sameIn(y, gi, G) {
-    var same = new Array(G).fill(undefined), i;
+    var lo = new Array(G).fill(Infinity), hi = new Array(G).fill(-Infinity), first = new Array(G).fill(undefined), i;
     for (i = 0; i < y.length; i++) {
       var g = gi[i];
-      if (same[g] === undefined) same[g] = y[i]; else if (same[g] !== null && same[g] !== y[i]) same[g] = null;
+      if (first[g] === undefined) first[g] = y[i];
+      lo[g] = Math.min(lo[g], y[i]); hi[g] = Math.max(hi[g], y[i]);
     }
-    return same;
+    return first.map(function (f, g) { return hi[g] - lo[g] <= 64 * EPS * Math.max(Math.abs(lo[g]), Math.abs(hi[g])) ? f : null; });
   }
+  var EPS = 2.220446049250313e-16;
   function sums(y, v, gi, G, t2) {
     var S1 = new Array(G).fill(0), S2 = new Array(G).fill(0), Sy = new Array(G).fill(0), i;
     for (i = 0; i < y.length; i++) { var w = 1 / (v[i] + t2); S1[gi[i]] += w; S2[gi[i]] += w * w; Sy[gi[i]] += w * y[i]; }
@@ -103,7 +106,7 @@
     for (var g0 = 0; g0 < G; g0++) if (same[g0] !== null) mu[g0] = same[g0];
     var rss = 0, wr2 = 0, sw = 0, slog = 0;
     for (i = 0; i < y.length; i++) {
-      var w2 = 1 / (v[i] + t2), r = y[i] - mu[gi[i]];
+      var w2 = 1 / (v[i] + t2), r = same[gi[i]] !== null ? 0 : y[i] - mu[gi[i]];
       rss += w2 * r * r; wr2 += w2 * w2 * r * r; sw += w2; slog += Math.log(v[i] + t2);
     }
     var trX = 0, logS1 = 0; for (var g = 0; g < G; g++) { trX += S2[g] / S1[g]; logS1 += Math.log(S1[g]); }
@@ -231,7 +234,7 @@
       // Hartung-Knapp within a subgroup needs k_g >= 2; for a one-study subgroup meta keeps the Wald SE and z.
       if (ci === "HK" && kg[g] > 1) {
         var rss = 0;
-        for (i = 0; i < k; i++) if (gi[i] === g) rss += (y[i] - est) * (y[i] - est) / (v[i] + t2g[g]);
+        if (same[g] === null) for (i = 0; i < k; i++) if (gi[i] === g) rss += (y[i] - est) * (y[i] - est) / (v[i] + t2g[g]);
         df = kg[g] - 1; se = Math.sqrt(rss / df / S1); crit = qtUpper(0.025, df);
       }
       return { name: name, k: kg[g], tau2: t2g[g], est: est, se: se, lo: est - crit * se, hi: est + crit * se, df: df };
@@ -246,7 +249,8 @@
       out.residual = { QE: s0.rss, df: k - G, p: chi2Upper(s0.rss, k - G) };
       if (ci === "HK") {
         // s2 = 0 (identical effects within every subgroup): metafor's knha QM and QMp are NA (0/0 or x/0), so F is NaN.
-        var s2 = s.rss / (k - G), F = s2 > 0 ? QMz / s2 / (G - 1) : NaN, tc = qtUpper(0.025, k - G);
+        // metafor sets s2 to 0 when RSS.knha <= .Machine$double.eps (rounding-level residuals), so QM is NA there too.
+        var s2 = s.rss <= EPS ? 0 : s.rss / (k - G), F = s2 > 0 ? QMz / s2 / (G - 1) : NaN, tc = qtUpper(0.025, k - G);
         out.moderator = { test: "knha", F: F, df1: G - 1, df2: k - G, p: fUpper(F, G - 1, k - G), s2: s2,
           coef: levels.map(function (name, g) { var se = seZ[g] * Math.sqrt(s2); return { name: name, est: s.mu[g], se: se, lo: s.mu[g] - tc * se, hi: s.mu[g] + tc * se }; }) };
       } else {
@@ -277,10 +281,16 @@
     else if (m === "EE")
       L.push("m <- metagen(yi, sqrt(vi), subgroup = g, common = TRUE, random = FALSE)", "m$Q.b.common; m$pval.Q.b.common; m$TE.common.w; m$seTE.common.w");
     else L.push("# meta has no method.tau = \"" + m + "\"; metafor gives the same model:");
+    var sameR = "same <- tapply(yi, g, function(x) diff(range(x)) <= 64 * .Machine$double.eps * max(abs(x)))";
     if (hk && (META_METHODS.indexOf(m) >= 0 || m === "EE"))
       L.push("# Hartung-Knapp: a subgroup whose effects are all identical has SE 0; meta replaces it by NA (\"Zero values in",
         "# seTE replaced by NAs\") and leaves it out of Q, keeping df; with every subgroup so, Q and p are NA. meta's own",
-        "# SE there can be rounding noise (~1e-17) instead of 0, which it then keeps; the panel uses the exact 0.");
+        "# SE there can be rounding noise (~1e-17) instead of 0, which it then keeps (Q ~1e31, p 0); the panel uses the",
+        "# exact 0, also for effects equal up to rounding. The panel's Q, from meta's subgroup estimates with that rule:",
+        sameR + "[m$subgroup.levels]",
+        "est <- m$TE.random.w; se <- ifelse(same, 0, m$seTE.random.w); ok <- se > 0",
+        "Q <- if (sum(ok) > 1) sum((est[ok] - weighted.mean(est[ok], 1 / se[ok]^2))^2 / se[ok]^2) else if (any(ok)) 0 else NA",
+        "c(Q = Q, p = pchisq(Q, length(est) - 1, lower.tail = FALSE))  # the panel's Q");
     if (opts.tau === "common")
       L.push("r <- rma(yi, vi, mods = ~ factor(g), method = \"" + m + "\", test = \"" + (hk ? "knha" : "z") + "\", control = ctl)",
         "r$tau2; r$QM; r$QMdf; r$QMp; r$QE; r$QEp",
@@ -289,7 +299,8 @@
       L.push("fits <- lapply(split(seq_along(yi), g), function(i) rma(yi[i], vi[i], method = \"" + m + "\"" + (hk ? ", test = \"knha\"" : "") + "))",
         "# between-subgroup Q of the subgroup estimates, as meta's Q.b.random: a subgroup whose SE is 0 (Hartung-Knapp with",
         "# identical effects) is dropped, df stays G - 1, and with none left Q and p are NA (rma(sei = 0) would stop here)",
-        "est <- sapply(fits, coef); se <- sapply(fits, function(x) x$se); ok <- se > 0",
+        (hk ? sameR + "[names(fits)]  # effects identical up to rounding: Hartung-Knapp SE 0 (the panel's rule)\n" : "") +
+        "est <- sapply(fits, coef); se <- sapply(fits, function(x) x$se); ok <- se > 0" + (hk ? " & !same" : ""),
         "Q <- if (any(ok)) sum((est[ok] - weighted.mean(est[ok], 1 / se[ok]^2))^2 / se[ok]^2) else NA",
         "c(Q = Q, p = pchisq(Q, length(fits) - 1, lower.tail = FALSE))");
     return L.join("\n") + "\n";
