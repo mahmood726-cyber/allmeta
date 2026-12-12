@@ -33,3 +33,16 @@ test('screening studies: the screened cohort is N when no trial count follows', 
   assert.equal(ss('In total 850 patients were screened by ultrasound and 120 had the condition.').total, 850);
   assert.equal(ss('Women (n=2400) were screened for cervical cancer.').total, 2400);
 });
+
+// The screened cohort is dropped only when the text gives a trial COUNT (a number with randomised, assigned, allocated,
+// enrolled, included or recruited); a trial word alone, or "including 812 women" (a subgroup), keeps main's N
+// (Claude API review of #945 @aecbf2b5).
+test('screening studies: a trial word without a trial count keeps the screened N', () => {
+  assert.equal(ss('Women were recruited from 12 primary care clinics. 5432 women were screened using HPV testing.').total, 5432);
+  assert.equal(ss('In this cohort, 5432 women were screened with HPV testing, including 812 women aged over 50.').total, 5432);
+  assert.equal(ss('Overall 3,200 adults were screened with the PHQ-9, including 410 adults with diabetes.').total, 3200);
+  assert.equal(ss('5432 women were screened using HPV testing; the study included women aged 30 to 65 years.').total, 5432);
+  // controls: a real trial count still wins over the screened count
+  assert.equal(ss('We screened 6,152 patients, of whom 4,744 patients were randomly assigned.').total, 4744);
+  assert.equal(ss('A total of 900 patients were screened and the trial enrolled 300 participants.').total, 300);
+});
