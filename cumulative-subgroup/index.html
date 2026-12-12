@@ -237,8 +237,10 @@
       // estimate skips its row as on main (with the repair named when the rest of the row is numbers).
       // A label counts as quoted only when the whole field is quoted ('Smith "Jr"' is not).
       const isNum = v => /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(v||"").trim());
-      // est and SE must be whole numbers in the field: parseFloat("2020a") is 2020, which pooled
-      // "Smith, 2020a, 0.22, 0.11" as est 2020 (Codex/agy review of #768).
+      // An estimate or SE that is not a whole number in the field ("0.1*", "0.2%", "2020a") is read as main
+      // read it, the number the cell starts with (parseFloat), and its line is named with the cell quoted
+      // (12 Dec ruling on the review of #768 @3a07602e: main pooled these rows, so they are not skipped; an
+      // earlier round skipped "Smith, 2020a, 0.22, 0.11"). A cell that starts with no number is NaN, as on main.
       const strictNum = v => isNum(v) ? Number(String(v).trim()) : NaN;
       const filled = p => { let n = p.length; while (n > 3 && p[n-1] === "") n--; return n; };
       // Missing-value tokens: never a header name, a split label, a year or a group.
@@ -303,7 +305,7 @@
         if (!headNames[j] && j === 3 && headWidth >= 5 && !roleOf(j)) warnings.push('The unnamed 4th header column is not used: name it year (or order) or group (or stratum, category) to use it');
         else if (headNames[j] && !roleOf(j) && nameRole(j)) { const r = nameRole(j), c = r === "year" ? yearCol : groupCol; warnings.push('Header column "' + rows[header][j].trim() + '" is not used: "' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r); }
         else if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
-      let wideRows = 0, seasonRows = 0;
+      let wideRows = 0, seasonRows = 0, trailingRows = 0;
       // A season or range year ("2016/17", "2005-06", "2001-03", "2014 (interim)"): four digits, then something
       // that is not a digit, a letter or a decimal point. Main read the number the field starts with
       // (parseFloat), so that reading is kept and the row is named (review of #768 @3a07602e: with no year
@@ -325,7 +327,9 @@
         // on main, and the warning names the repair (CI review of the round-7 build). Missing-value
         // tokens (NA, NR, ".") get main's plain warning.
         const splitHint = header < 0 && !q && parts.length >= 4 && parts[1] !== "" && !isNum(parts[1]) && !MISSING_RE.test(parts[1]) && isNum(parts[2]) && isNum(parts[3]) && Number(parts[3]) > 0;
-        let est = strictNum(parts[1]), se = strictNum(parts[2]), year = null, group = null;
+        const trailing = [];
+        const mainNum = (v, what) => { const x = strictNum(v); if (Number.isFinite(x)) return x; const y = parseFloat(v); if (Number.isFinite(y)) trailing.push(what + " \"" + String(v).slice(0,20) + "\" read as " + y); return y; };
+        let est = mainNum(parts[1], "estimate"), se = mainNum(parts[2], "SE"), year = null, group = null;
         const label = parts[0];
         // The year must be a number in the field ("1st" is not a year; round 9), or a four-digit year with
         // a letter suffix: "1994a"/"1994b" is how same-year studies are told apart (metafor's dat.curtin2002
@@ -392,6 +396,8 @@
         if (!Number.isFinite(est) || !Number.isFinite(se)) {
           warnings.push("Line "+lineNo[i]+": non-numeric est or SE"+(splitHint ? "; row skipped. "+repair(parts) : "")); continue;
         }
+        if (trailing.length && ++trailingRows <= 6)
+          warnings.push("Line "+lineNo[i]+": "+trailing.join(", ")+", the number the cell starts with (as before); remove the other characters to make this explicit");
         if (se <= 0) { warnings.push("Line "+lineNo[i]+": SE≤0"); continue; }
         if (seasonText !== null && year !== null && ++seasonRows <= 6)
           warnings.push("Line "+lineNo[i]+": year \""+seasonText.slice(0,20)+"\" is read as "+year+", the number it starts with (as before); write a single year to make this explicit");
@@ -400,6 +406,7 @@
         // keeps "NA" too (Codex review of 508614b5). Missing-value tokens only mean "missing" in number columns.
         studies.push({ label, est, se, year, group, v: se*se });
       }
+      if (trailingRows > 6) warnings.push((trailingRows - 6) + " more rows have an estimate or SE with trailing characters and were read the same way (the number the cell starts with)");
       if (seasonRows > 6) warnings.push((seasonRows - 6) + " more rows have a year that is not a single number and were read the same way (the number it starts with)");
       if (wideRows > 6) warnings.push((wideRows - 6) + " more rows are wider than the header or than 5 fields and were read the same way");
       if (refused.length) return { studies: [], warnings: ["Input refused, nothing was computed. " + refused.slice(0, 6).join(" | ") + (refused.length > 6 ? " | and " + (refused.length - 6) + " more" : "")] };
