@@ -812,16 +812,18 @@ function parseCSVAndLoad(text, fileName) {
   // complete and the import switched to binary (Codex review of c877b7f1). A text label ("Author X") is kept (I13).
   // A missing value (empty, NA, NR, ".") does not make it a text column, as long as at least one row holds a number:
   // one NA under "Study mean" kept it as the label and switched the import to binary (Codex review of 0c84593b).
+  // Any other text for a missing value ("Not reported", a dash) does not make it a label column either: one number in
+  // the column is enough, and so is a column with no value at all, which names no study (review of 5021521a). The
+  // selected type is then kept, as on main, and each row without a usable value is named in the notice.
   const numericCol = j => {
     if (j === -1 || lines.length < 2) return false;
-    let numbers = 0;
+    let numbers = 0, text = 0;
     for (const l of lines.slice(1)) {
       const c = (l.split(delim)[j] ?? '').trim().replace(/^["']|["']$/g, '');
       if (/^(|na|n\/a|nan|nr|null|\.|-)$/i.test(c)) continue;
-      if (!isFinite(Number(c))) return false;
-      numbers++;
+      if (isFinite(Number(c))) numbers++; else text++;
     }
-    return numbers > 0;
+    return numbers > 0 || text === 0;
   };
   let mapBin = mapRoles(BIN, false), mapCon = mapRoles(CON, false);
   const neither = !complete(mapBin, BIN) && !complete(mapCon, CON);
