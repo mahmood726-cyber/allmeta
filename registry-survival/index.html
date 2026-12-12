@@ -141,7 +141,7 @@
     // misread without complaint (S in percent, numbers as text, follow-up shorter than the curve) is refused.
     function prepareTrial(trial) {
       if (!trial || !Array.isArray(trial.arms) || !trial.arms.length) return { error: "Invalid trial JSON — load an example to see the shape." };
-      var errs = [], t = JSON.parse(JSON.stringify(trial));
+      var errs = [], t = JSON.parse(JSON.stringify(trial)), fromNumberAtRisk = false;
       t.arms.forEach(function (a, i) {
         if (!a || typeof a !== "object") { errs.push("arm " + (i + 1) + " is not an object"); return; }
         var who = "arm " + (a.label || a.arm_id || i + 1) + ": ";
@@ -154,12 +154,26 @@
         // The engine calls the number at risk nar_points. A value after the last KM point says nothing about the
         // curve, and the engine would move it back to that point.
         var key = a.nar_points != null && !(Array.isArray(a.nar_points) && !a.nar_points.length) ? "nar_points" : "number_at_risk", nar = list(key);
+        if (key === "number_at_risk" && nar.length) fromNumberAtRisk = true;
         nar.every(function (p) { return need(p.t, key + " t") && need(p.n, key + " n"); });
         var last = Math.max.apply(null, km.map(function (p) { return p.t; }));
         a.nar_points = nar.filter(function (p) { return p.t <= last; });
         if (km.length && a.follow_up_max != null && a.follow_up_max < last) errs.push(who + "follow_up_max (" + a.follow_up_max + ") is before the last km_points time (" + last + "); give the longest follow-up, not the median");
       });
-      return errs.length ? { error: "Not reconstructed: " + errs.join("; ") + "." } : { trial: t };
+      return errs.length ? { error: "Not reconstructed: " + errs.join("; ") + "." } : { trial: t, fromNumberAtRisk: fromNumberAtRisk };
+    }
+
+    // Total distance between the reconstructed and the posted number at risk, over every arm and posted time.
+    function narMiss(r, trial) {
+      var miss = 0;
+      trial.arms.forEach(function (a) {
+        var rec = (r.arms || []).filter(function (x) { return x.arm_id === a.arm_id; })[0];
+        (a.nar_points || []).forEach(function (p) {
+          var n = rec && rec.ipd ? rec.ipd.filter(function (x) { return x.time >= p.t; }).length : 0;
+          miss += Math.abs(n - p.n);
+        });
+      });
+      return miss;
     }
 
     // What the reconstruction could not honour, in words.
@@ -175,7 +189,7 @@
 
     function run() {
       lastResult = null;
-      var vb = $("verdict-box"), prepared = prepareTrial(parseTrial()), trial = prepared.trial;
+      var vb = $("verdict-box"), prepared = prepareTrial(parseTrial()), trial = prepared.trial, narNote = "";
       // Clear every panel first: a refused trial must not leave the previous one's numbers on screen.
       $("km").innerHTML = ""; $("surv-summary").innerHTML = ""; $("cif").innerHTML = ""; $("cif-panel").style.display = "none";
       if (!trial) { vb.innerHTML = '<p class="badge none">' + esc(prepared.error) + "</p>"; return; }
@@ -192,6 +206,15 @@
         if (!hasCR && c6 && c6.applies && !c6.pass && alt) {
           var r2 = RIPD.reconstruct(trial, { bootstrap: 200, method: alt });
           if (r2.exportable && r2.audit.checks.C6_nar.pass && r2.wasserstein_to_anchors <= r.wasserstein_to_anchors + 1e-9) { r = r2; r.flags.push("number at risk honoured: " + alt + " used (the curve-only pick missed it)"); }
+          // Neither method meets a number_at_risk table. Main did not read that field and reconstructed from the curve
+          // only; when that reading is closer to the posted at-risk counts than the table-driven one, keep main's reading
+          // and say so (a table forced in wrongly left 10 at risk instead of 40; Codex review of #911 @dec3aa13).
+          else if (prepared.fromNumberAtRisk) {
+            var bare = JSON.parse(JSON.stringify(trial));
+            bare.arms.forEach(function (a) { a.nar_points = []; });
+            var r3 = RIPD.reconstruct(bare, { bootstrap: 200 });
+            if (r3.exportable && narMiss(r3, trial) < narMiss(r, trial)) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before, which is closer to the posted counts. Check the risk table against the registry record."; }
+          }
         }
       }
       catch (e) { vb.innerHTML = '<p class="badge none">Reconstruction error: ' + esc(e.message) + "</p>"; return; }
@@ -203,7 +226,7 @@
       var verdict = refused
         ? '<div class="verdict bad"><strong>Refused / not exportable.</strong> ' + esc(r.verdict || "insufficient registry data") + ' — only ' + ((r.available || []).join(", ") || "summary") + " available; the engine fails closed rather than fabricate IPD.</div>"
         : '<div class="verdict ok"><strong>Pseudo-IPD reconstructed</strong> for ' + (r.arms ? r.arms.length : 0) + " arm(s)" + (r.envelope ? " (with bootstrap envelope)" : "") + ". Verify total events / median / HR against the registry record before use.</div>";
-      var notes = refused ? [] : auditNotes(r, trial);
+      var notes = refused ? [] : auditNotes(r, trial).concat(narNote ? [narNote] : []);
       vb.innerHTML = head + verdict + (notes.length ? '<div class="assum">' + notes.map(esc).join("<br>") + "</div>" : "") + (r.flags && r.flags.length ? '<p class="hint">flags: ' + esc(r.flags.join(", ")) + "</p>" : "");
 
       var kmHost = $("km");
