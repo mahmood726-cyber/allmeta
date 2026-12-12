@@ -445,10 +445,11 @@
           if (out.rho == null) errors.push("Spearman threshold correlation is undefined: sensitivity or false-positive rate has no rank variation.");
         } catch (e) { errors.push("Spearman threshold correlation unavailable: " + e.message); }
       }
-      // mada::reitsma fits k = 1..3 too (warning "There are very few primary studies!"), so the page does as well
-      // (Mahmood 2026-10-31: match R, warn visibly); the warning is part of the exported errors list.
-      if (B && finite && rows.length >= 1 && rows.length < 4) {
-        errors.push("Only k = " + rows.length + " stud" + (rows.length === 1 ? "y" : "ies") + ": mada::reitsma fits the bivariate model with this few studies (it warns \"There are very few primary studies!\") and so does this page, but the between-study covariance Ψ is barely identified (it usually sits on its boundary, near zero), so the confidence and prediction regions and the SROC curve are unreliable; interpret with great caution.");
+      // mada::reitsma fits k = 2, 3 too (warning "There are very few primary studies!"), so the page does as well
+      // (Mahmood 2026-10-31: match R, warn visibly); the warning is part of the exported errors list. A single
+      // study is refused by the engine with its reason (no between-study information: the numbers would be noise).
+      if (B && finite && rows.length >= 2 && rows.length < 4) {
+        errors.push("Only k = " + rows.length + " studies: mada::reitsma fits the bivariate model with this few studies (it warns \"There are very few primary studies!\") and so does this page, but the between-study covariance Ψ is barely identified (it usually sits on its boundary, near zero), so the confidence and prediction regions and the SROC curve are unreliable; interpret with great caution.");
       }
       if (B && finite && rows.length >= 1) {
         try { out.bivar = B.fit(rows, opts); } catch (e) { errors.push("Bivariate model: " + e.message); }

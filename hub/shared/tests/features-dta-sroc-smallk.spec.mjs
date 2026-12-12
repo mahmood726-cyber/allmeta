@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-// k = 1..3 (Mahmood 2026-10-31: where R fits, fit exactly as R does and warn visibly; where R fails, refuse and say why).
-// Reference: R 4.6.0, mada 0.5.12 reitsma() (mvmeta 1.0.3), correction 0.5, correction.control "all". mada fits every
-// case below and warns "There are very few primary studies!" (checkdata, k < 5); at k = 1 its "mm" and "vc" fits fail
-// ("non-conformable arrays", "infinite or missing values in 'x'").
+// k = 2, 3 (Mahmood 2026-10-31: where R fits, fit exactly as R does and warn visibly; where R fails, refuse and say why).
+// Reference: R 4.6.0, mada 0.5.12 reitsma() (mvmeta 1.0.3), correction 0.5, correction.control "all". mada fits the
+// k = 2, 3 cases below and warns "There are very few primary studies!" (checkdata, k < 5).
+// A single study and a saturated meta-regression (as many coefficients per outcome as studies) are refused, as on
+// main: mada still returns numbers there, but they are numerical residue (review of PR 222: AUC 0.622 against mada's
+// 0.584 for one study; an FPR intercept SE of 1.0e7 for 3 studies with a 3-level covariate).
 const APP = 'dta-sroc';
 const ROWS = [[80, 12, 20, 138], [60, 14, 19, 105], [115, 22, 37, 205]];
 async function run(page, rows, method = 'reml', cov = '') {
@@ -52,21 +54,39 @@ test('SMALLK k = 2 with each estimator matches mada', async ({ page }) => {
   close(r.bivariate.mu_logit_se, 1.27193840812629, T); close(r.bivariate.mu_logit_fpr, -2.22036536405468, T); close(r.bivariate.Psi[0][0], 0.0117118028892578, T);
 });
 
-test('SMALLK k = 1 (REML, ML) matches mada; mm and vc stay refused with the reason, as mada fails', async ({ page }) => {
-  const one = ROWS.slice(0, 1);
-  let r = await run(page, one, 'reml');
-  close(r.bivariate.mu_logit_se, 1.38629436111989, T); close(r.bivariate.mu_logit_fpr, -2.4423470353692, T);
-  close(r.bivariate.sens, 0.8, T); close(r.bivariate.sens_ci[0], 0.710189242944263, T); close(r.bivariate.sens_ci[1], 0.867183876512509, T);
-  close(r.bivariate.vcov[0][0], 0.06250001, T); close(r.bivariate.logLik, 4.44169171699562, T);
-  await smallKWarning(page, r, 1);
-  r = await run(page, one, 'ml');
-  close(r.bivariate.sens_ci[0], 0.710189250247258, T); close(r.bivariate.logLik, 5.1908715186906, T);
-  for (const m of ['mm', 'vc']) {
-    r = await run(page, one, m);
-    expect(r.bivariate).toBeNull();
-    await expect(page.locator('#warn-banner')).toContainText('needs at least 2 studies');
-    await expect(page.locator('#warn-banner')).toContainText('mada fails at k = 1 too');
+test('SMALLK k = 1 is refused with the reason by every estimator: no summary point, SROC curve or AUC', async ({ page }) => {
+  for (const one of [[[57, 131, 87, 239]], ROWS.slice(0, 1)]) {
+    for (const m of ['reml', 'ml', 'fixed', 'mm', 'vc']) {
+      const r = await run(page, one, m);
+      expect(r.bivariate, m + ': a single study must not be fitted').toBeNull();
+      const w = page.locator('#warn-banner');
+      await expect(w).toContainText('Bivariate model:');
+      await expect(w).toContainText('needs at least 2 studies (got k=1)');
+      await expect(w).toContainText('not estimable');
+      await expect(w).not.toContainText('Only k = 1');
+      await expect(w).not.toContainText('so does this page');
+      expect(r.errors.join(' ')).toContain('needs at least 2 studies (got k=1)');
+      await expect(page.locator('#stats-wrap')).not.toContainText('Summary Se');
+      await expect(page.locator('#stats-wrap')).not.toContainText('AUC');
+    }
   }
+});
+
+test('SMALLK saturated meta-regression (3 studies, 3-level covariate) is refused by every estimator; the plain fit stays', async ({ page }) => {
+  const rows = ROWS.map((x, i) => x.concat(['ABC'[i]]));
+  for (const m of ['mm', 'reml', 'ml', 'fixed', 'vc']) {
+    const r = await run(page, rows, m, 'last');
+    expect(r.meta_regression, m + ': a saturated meta-regression must not be fitted').toBeNull();
+    const w = page.locator('#warn-banner');
+    await expect(w).toContainText('Meta-regression: too few studies for this many covariates');
+    await expect(w).toContainText('k=3 studies and 3 regression coefficients per outcome');
+    expect(r.bivariate, m + ': the k = 3 fit without the covariate is kept').not.toBeNull();
+    await expect(w).toContainText('Only k = 3 studies');
+  }
+  // 2 studies with a numeric covariate (intercept + slope) is saturated too.
+  const r2 = await run(page, ROWS.slice(0, 2).map((x, i) => x.concat([i])), 'reml', 'last');
+  expect(r2.meta_regression).toBeNull();
+  await expect(page.locator('#warn-banner')).toContainText('too few studies for this many covariates');
 });
 
 test('SMALLK k = 3 bivariate meta-regression (REML) matches mada', async ({ page }) => {

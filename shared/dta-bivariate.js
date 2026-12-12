@@ -269,22 +269,24 @@
   // fit(rows, opts) — rows: [{tp, fp, fn, tn}]; opts: { method: "reml" (default) | "ml" | "fixed" |
   //   "mm" | "vc", correction: 0.5, correctionControl: "all" (default) | "single" | "none",
   //   X: [[1, x1, ...], ...] (optional design, one row per study, intercept first: bivariate
-  //   meta-regression), covariateNames: ["(Intercept)", ...] }. Fits every k that mada::reitsma fits (Mahmood
-  //   2026-10-31: match R): k >= 1 for REML / ML / fixed, k >= 2 for mm / vc (mada fails at k = 1 there).
-  //   The page warns visibly below k = 4.
+  //   meta-regression), covariateNames: ["(Intercept)", ...] }. Needs more studies than regression coefficients
+  //   per outcome (k > p): k >= 2 without covariates (Mahmood 2026-10-31: fit k = 2, 3 as mada::reitsma does; the page
+  //   warns visibly below k = 4). k <= p (a single study, or a saturated meta-regression) leaves no residual
+  //   information for the between-study covariance; mvmeta still returns numbers there but they are numerical
+  //   residue (e.g. SE 1e7, an AUC set by rounding noise), so those fits are refused, as before k = 1..3 was opened.
   function fit(rows, opts) {
     opts = opts || {};
     var method = String(opts.method || "reml").toLowerCase();
     if (["reml", "ml", "fixed", "mm", "vc"].indexOf(method) < 0) throw new DTAError("unknown method '" + method + "'");
     var k = rows.length;
     if (k < 1) throw new DTAError("dta-bivariate: no studies");
-    if (k < 2 && (method === "mm" || method === "vc")) throw new DTAError("the " + (method === "mm" ? "method-of-moments" : "variance-components") +
-      " estimator needs at least 2 studies (mada fails at k = 1 too: " + (method === "mm" ? "'non-conformable arrays'" : "'infinite or missing values in x'") + "). Use REML, ML or the fixed-effect model.");
     var st = _prep(rows, opts);
     var Xd = opts.X || rows.map(function () { return [1]; }), p = Xd[0].length;
     if (Xd.length !== k || Xd.some(function (r) { return r.length !== p; })) throw new DTAError("the design matrix must have one row per study");
-    // mvmeta fits saturated designs (k = p) as well; only more coefficients than studies is impossible.
-    if (k < p) throw new DTAError("too few studies for this many covariates");
+    // No fit without residual information (k <= p), for every estimator: never return numbers for these.
+    if (k <= p) throw new DTAError(p === 1
+      ? "dta-bivariate: the bivariate model needs at least 2 studies (got k=" + k + "); a single study carries no between-study information, so the between-study covariance, the SROC curve and its AUC are not estimable."
+      : "too few studies for this many covariates: k=" + k + " studies and " + p + " regression coefficients per outcome (intercept included) leave no residual information to estimate the between-study covariance; the model needs more than " + p + " studies.");
     var ctx = { m: k, P: 2 * p, nall: 2 * k, y: st.map(function (s) { return s.y; }), S: st.map(function (s) { return s.S; }),
       X: Xd.map(function (x) { var z = new Array(p).fill(0); return [x.concat(z), z.concat(x)]; }) };
     var Psi, g, ll = NaN, converged = null, niter = null, negeigen = null;
