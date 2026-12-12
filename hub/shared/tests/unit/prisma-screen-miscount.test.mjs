@@ -102,3 +102,11 @@ test('kappa is undefined, not 0.000, when both reviewers used one category (R: i
   assert.match(p.agree(), /undefined/);
   assert.doesNotMatch(p.agree(), /0\.000/);
 });
+
+test('any other "full text not ..." wording keeps main\'s reading (not retrieved); only "not a/an ..." and "not in English" are exclusions', async () => {
+  const one = async (reason) => { const c = (await open('R1, A, exclude, exclude, full_text, ' + reason)).counts(); return [c['Reports not retrieved'], c['Reports assessed'], c['Reports excluded with reasons']]; };
+  for (const r of ['full text not possible to obtain', 'full text not returned by authors', 'full text not in library', 'full-text not held'])
+    assert.deepEqual(await one(r), [1, 0, 0], r);
+  for (const r of ['full text not in English', 'Full-text not a randomised trial', 'full text not written in English'])
+    assert.deepEqual(await one(r), [0, 1, 1], r);
+});
