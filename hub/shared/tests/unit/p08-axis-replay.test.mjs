@@ -19,8 +19,18 @@ function replaceOnce(source, pattern, replacement) {
   return source.replace(pattern, () => replacement);
 }
 
+// The later tick-label fix (labels take the decimals their tick step needs) is undone first, so the hash below is
+// still the supplied pre-fix head's.
+function fixedLabels(source) {
+  let original = replaceOnce(source, /    \/\/ Decimals a tick label needs[\s\S]*?\n    \}\n(?=    function niceTicks)/, '');
+  original = replaceOnce(original, /, xDec = tickDecimals\(xTicks, 1\)/, '');
+  original = replaceOnce(original, /fmt\(t,xDec\)/, 'fmt(t,1)');
+  original = replaceOnce(original, /, yDec = tickDecimals\(yTicks, 2\)/, '');
+  return replaceOnce(original, /fmt\(t,yDec\)/, 'fmt(t,2)');
+}
+
 function originalLoops(source) {
-  let original = replaceOnce(lf(source),
+  let original = replaceOnce(fixedLabels(lf(source)),
     /    function niceTicks\(lo,hi,n\) \{[\s\S]*?\n    \}/, fixture.niceTicks);
   original = replaceOnce(original,
     /        \/\/ Sample by index:[^\n]*\n        const intervals = 200;\n        for \(let i = 0; i <= intervals; i\+\+\) \{\n          const xv = [^\n]+;/,
@@ -85,13 +95,15 @@ test('P08-R1 replay: original loops time out on all five plants; ordinary axis c
     // Pass 1 exposed this mislabeled control's five-versus-nine-tick assumption.
     // Keep its assertion unchanged and report its baseline failure explicitly.
     'P08-R1 control: ordinary tick domains retain their readable steps',
+    // Added later with the tick-label fix; the pre-fix head labels x ticks 0.1, 0.1, 0.1, 0.2, 0.2, 0.2.
+    'P08-R5 plant: decimal axis limits get tick labels with enough decimals to tell the ticks apart',
   ];
   assert.deepEqual(result.failures, expected, result.output);
   assert.equal([...result.output.matchAll(/code: 'ERR_SCRIPT_EXECUTION_TIMEOUT'/g)].length, 5,
     result.output);
-  assert.match(result.output, /^# pass 10$/m);
-  assert.match(result.output, /^# fail 6$/m);
-  t.diagnostic('Supplied pre-fix head: 10 PASS, 6 FAIL (five VM timeouts and the known tick-count assertion).');
+  assert.match(result.output, /^# pass 11$/m);
+  assert.match(result.output, /^# fail 7$/m);
+  t.diagnostic('Supplied pre-fix head: 11 PASS, 7 FAIL (five VM timeouts, the known tick-count assertion, and the later tick-label plant).');
   for (const name of result.failures) t.diagnostic('Observed old-code FAIL: ' + name);
 });
 
