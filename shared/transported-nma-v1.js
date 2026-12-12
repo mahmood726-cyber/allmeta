@@ -70,6 +70,9 @@
     var covNames = Object.keys(target || {});
     if (!Array.isArray(studies) || studies.length < 2) return { ok: false, error: "need ≥2 studies" };
     if (!covNames.length) return { ok: false, error: "target population profile is empty" };
+    if (covNames.some(function (name) { return !Number.isFinite(target[name]); }))
+      return { ok: false, error: "target covariates must be finite numbers" };
+    if (Array.from(studies).some(function (s) { return !s || !s.cov; })) return { ok: false, error: "every study needs covariates" };
     var n = studies.length, j;
 
     // centred covariate matrix Z (n × p): X − target
@@ -84,8 +87,19 @@
       Z.push(row);
     }
     var p = covNames.length;
+    for (j = 0; j < p; j++) {
+      var values = studies.map(function (s) { return s.cov[covNames[j]]; });
+      if (target[covNames[j]] < Math.min.apply(null, values) || target[covNames[j]] > Math.max.apply(null, values))
+        return { ok: false, error: "Entropy balancing did not converge: target outside an observed covariate range" };
+    }
 
     // Newton on dual F(λ)=log Σ exp(λ'Z_j); gradient = Σ w_i Z_i, Hessian = weighted cov(Z).
+    // The stop rule is in each covariate's own units: gradient component j relative to spread[j] = max_i |Z_ij|.
+    // (An absolute ||g|| < 1e-10 stopped Newton with the weighted mean 4e-3 % off the target when the covariate was
+    // in units 1e-8 times smaller, and never converged when they were 1e8 times larger; the weights themselves do
+    // not depend on the unit. Test: hub/shared/tests/unit/b4-transported-nma-balance.test.mjs.)
+    var spread = new Array(p).fill(0);
+    for (i = 0; i < n; i++) for (j = 0; j < p; j++) spread[j] = Math.max(spread[j], Math.abs(Z[i][j]));
     var lam = new Array(p).fill(0), w = new Array(n).fill(1 / n), iter, converged = false;
     for (iter = 0; iter < 200; iter++) {
       var eta = [], mx = -Infinity;
@@ -95,8 +109,8 @@
 
       var g = new Array(p).fill(0);                          // gradient = weighted mean of Z
       for (i = 0; i < n; i++) for (j = 0; j < p; j++) g[j] += w[i] * Z[i][j];
-      var gnorm = 0; for (j = 0; j < p; j++) gnorm += g[j] * g[j];
-      if (Math.sqrt(gnorm) < 1e-10) { converged = true; break; }
+      var gnorm = 0; for (j = 0; j < p; j++) { var gj = spread[j] > 0 ? g[j] / spread[j] : 0; gnorm += gj * gj; }
+      if (Math.sqrt(gnorm) < 1e-12) { converged = true; break; }
 
       var H = [];                                            // Hessian = weighted cov(Z)
       for (var a = 0; a < p; a++) { H[a] = new Array(p).fill(0); }
@@ -144,6 +158,12 @@
     if (!NMA) return { ok: false, error: "AlmMultiplicativeNMA (network solver) not loaded" };
     if (!global.AlmMaCore) return { ok: false, error: "AlmMaCore not loaded" };
     if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "no contrast rows" };
+    if (!Array.isArray(treatments) || treatments.length < 2 || new Set(treatments).size !== treatments.length)
+      return { ok: false, error: "need distinct treatment names" };
+    if (Array.from(rows).some(function (r) { return !r || !Number.isFinite(r.yi) || !Number.isFinite(r.sei) || !(r.sei > 0) || !Number.isFinite(r.sei * r.sei) || r.sei * r.sei === 0 || !treatments.includes(r.trtA) || !treatments.includes(r.trtB) || r.trtA === r.trtB; }))
+      return { ok: false, error: "invalid contrast; no rows were dropped" };
+    if (w && (!Array.isArray(w) || !w.length || Array.from(w).some(function (v) { return !Number.isFinite(v) || !(v > 0); }) || Array.from(rows).some(function (r) { return !Number.isInteger(r.study) || r.study < 0 || r.study >= w.length; })))
+      return { ok: false, error: "positive finite weights and valid study indices are required" };
     // P58: the contrast-based solver treats contrasts as independent, so a study with more than one contrast
     // (a multi-arm trial, whose contrasts share an arm) cannot be fitted correctly here; refuse it.
     var seen = Object.create(null);
@@ -171,6 +191,7 @@
     try {
       d = NMA._buildDesign(rows2, treatments);
       if (d.y.length < d.p) throw new Error("under-identified: " + d.y.length + " contrasts for " + d.p + " parameters");
+      if (d.y.length <= d.p) throw new Error("residual degrees of freedom are zero; random-effects inference is not estimable");
       tau2 = NMA._tau2_PM(d.X, d.y, d.v);
       re = NMA._fitWLS(d.X, d.y, d.v, tau2);
     } catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
@@ -220,6 +241,11 @@
     input = input || {};
     var wr = weights(input.studies, input.target, input);
     if (!wr.ok) return { ok: false, error: wr.error };
+    if (!wr.converged || wr.weights.some(function (w) { return !Number.isFinite(w) || !(w > 0); }))
+      return { ok: false, error: "Entropy balancing did not converge to positive finite weights; no transported NMA returned" };
+    if (!Array.isArray(input.rows) || input.rows.length !== input.studies.length ||
+        Array.from(input.rows).some(function (r) { return !r || !Number.isInteger(r.study) || r.study < 0 || r.study >= input.studies.length; }))
+      return { ok: false, error: "each study needs one contrast with a valid study index" };
     var source = fit(input.rows, input.treatments, null, input);
     if (!source.ok) return { ok: false, error: "source NMA: " + source.error };
     var transported = fit(input.rows, input.treatments, wr.weights, input);
@@ -239,7 +265,7 @@
       verdict: !wr.converged
         ? "Entropy balancing did NOT converge — the target may lie outside the studies' covariate hull. Treat the transported league as an unreliable extrapolation."
         : "Effective sample size after transport: " + wr.ess.toFixed(1) + " of " + wr.n + " studies (" + (100 * wr.essRatio).toFixed(0) + "%)."
-          + (caution ? " CAUTION: low ESS / residual imbalance — the transport is an extrapolation; read the source league alongside it." : " Target moments matched; the transported league is the population-relevant ranking.")
+          + (caution ? " CAUTION: low ESS / residual imbalance — the transport is an extrapolation; read the source league alongside it." : " Target moments matched; interpretation still depends on the supplied modifiers and model assumptions.")
     };
   }
 

@@ -6,7 +6,8 @@
  * or to shift the CI bound closest to the null to 1.
  *
  * E-value(RR) = RR + √(RR·(RR−1)) for RR ≥ 1 (use 1/RR for RR < 1). The CI E-value uses
- * the bound nearest the null (lower if RR>1, upper if RR<1); = 1 if that bound crosses 1.
+ * the bound nearest the null (lower if RR>1, upper if RR<1); = 1 if that bound crosses 1;
+ * null (EValue's NA) if that bound was not supplied.
  * Non-RR measures are mapped to an approximate RR (VanderWeele-Ding / Chinn):
  *   OR  → √OR (common outcome) or OR (rare);
  *   HR  → (1−0.5^√HR)/(1−0.5^√(1/HR)) (common) or HR (rare);
@@ -41,22 +42,28 @@
   }
 
   // eValues(measure, point, lo, hi, {rare}) → { rr:{point,lo,hi}, point, ci }.
-  // `ci` is the E-value for the CI bound nearest the null (1 if the CI crosses the null).
+  // `ci` is the E-value for the CI bound nearest the null (1 if the CI crosses the null;
+  // null, as EValue's NA, if that bound is missing: a missing limit is not a crossing one).
   // Impossible complete intervals throw RangeError before any scale conversion.
   function eValues(measure, point, lo, hi, opts) {
     opts = opts || {};
     // Non-null true value or an SMD standard error: EValue's evalues.RR/OR/HR/MD
     // semantics (eValuesTrue below). Without either, the legacy path is unchanged.
     if (opts["true"] != null || opts.se != null) return eValuesTrue(measure, point, lo, hi, opts);
-    if (lo != null && hi != null) {
+    // Validate EACH supplied limit, also when its companion is blank: a lone lower
+    // limit above the estimate is as impossible as a reversed complete interval
+    // (EValue's evalues.RR refuses both: "Point estimate should be inside confidence interval").
+    if (lo != null || hi != null) {
       var scale = (measure || "RR").toUpperCase();
-      if (!Number.isFinite(point) || !Number.isFinite(lo) || !Number.isFinite(hi))
+      var ratioScale = scale !== "SMD" && scale !== "D";
+      var given = [lo, hi].filter(function (b) { return b != null; });
+      if (!Number.isFinite(point) || given.some(function (b) { return !Number.isFinite(b); }))
         throw new RangeError("Invalid confidence interval: estimate and bounds must be finite numbers.");
-      if (scale !== "SMD" && scale !== "D" && !(point > 0 && lo > 0 && hi > 0))
+      if (ratioScale && !(point > 0 && given.every(function (b) { return b > 0; })))
         throw new RangeError("Invalid confidence interval: ratio estimates and bounds must be positive.");
-      if (lo > hi)
+      if (lo != null && hi != null && lo > hi)
         throw new RangeError("Invalid confidence interval: lower bound must not exceed upper bound.");
-      if (point < lo || point > hi)
+      if ((lo != null && point < lo) || (hi != null && point > hi))
         throw new RangeError("Invalid confidence interval: bounds must contain the point estimate.");
     }
     var rare = !!opts.rare;
@@ -64,8 +71,10 @@
     var rrLo = (lo != null && isFinite(lo)) ? approxRR(measure, lo, rare) : null;
     var rrHi = (hi != null && isFinite(hi)) ? approxRR(measure, hi, rare) : null;
     var ePoint = _e(rr);
-    var eCI = 1;
-    if (rr >= 1) { // effect above null → the lower CI bound is nearest the null
+    var eCI = null;
+    if (rr === 1) {  // estimate at the null: EValue gives 1 when either limit is supplied
+      if (rrLo != null || rrHi != null) eCI = 1;
+    } else if (rr > 1) { // effect above null → the lower CI bound is nearest the null
       if (rrLo != null) eCI = (rrLo <= 1) ? 1 : _e(rrLo);
     } else {       // effect below null → the upper CI bound is nearest the null
       if (rrHi != null) eCI = (rrHi >= 1) ? 1 : _e(rrHi);
@@ -168,10 +177,6 @@
   function eValuesRD(n11, n10, n01, n00, opts) {
     opts = opts || {};
     var tv = opts["true"] == null ? 0 : opts["true"], grid = opts.grid == null ? 1e-4 : opts.grid;
-    // R's seq(1, est.BF, grid) stops on a non-positive or non-finite step ("wrong sign in
-    // 'by' argument" / "invalid '(to - from)/by'"); refuse it here rather than letting the
-    // loop below run zero times and report the CI E-value as null.
-    if (!(Number.isFinite(grid) && grid > 0)) throw new RangeError("The grid step must be a positive finite number (EValue's evalues.RD grid argument).");
     var Z = 1.959963984540054; // qnorm(1 - 0.05/2)
     [n11, n10, n01, n00].forEach(function (n) { if (!Number.isFinite(n)) throw new RangeError("All four cell counts are required."); });
     if (n11 < 0 || n10 < 0 || n01 < 0 || n00 < 0) throw new RangeError("Negative cell counts are impossible.");
@@ -191,12 +196,19 @@
       point: estE, ci: 1, rr: { point: estBF, lo: null, hi: null } };
     if (lowerCI <= tv) return out;
     if (!Number.isFinite(estBF)) { out.ci = null; return out; }
+    // grid is consulted only here, as in EValue (which returns lower.Evalue = 1 above without
+    // ever reaching seq). R's seq(1, est.BF, grid) checks, in seq.default's order:
+    var steps = (estBF - 1) / grid;
+    if (!(steps === steps && Math.abs(steps) !== Infinity) && !(grid === 0 && estBF === 1))
+      throw new RangeError("invalid '(to - from)/by' in seq(): the grid step must be a positive number (EValue's evalues.RD grid argument).");
+    if (steps < 0) throw new RangeError("wrong sign in 'by' argument of seq(): the grid step must be positive (EValue's evalues.RD grid argument).");
     var maxGrid = opts.maxGrid == null ? 5e7 : opts.maxGrid;
     if ((estBF - 1) / grid > 2147483647) throw new RangeError("'by' argument is much too small (as R's seq() reports): the bias factor is too large for EValue's grid search.");
     var n = seqLength(1, estBF, grid), found = null;
     if (n > maxGrid) throw new RangeError("the grid search would need " + n + " steps (bias factor " + estBF.toPrecision(6) + "); this browser page stops at " + maxGrid + ". Use EValue::evalues.RD in R.");
     for (var i = 0; i < n; i++) {
-      var bf = Math.min(1 + i * grid, estBF);
+      var bf = Math.min(1 + i * grid, estBF);   // grid = +-Infinity: 0 * Inf is NaN, as in R -> lower.Evalue NA
+      if (bf !== bf) break;
       var rdS = p1 - p0 * bf, fS = f + (1 - f) / bf, a = 1 - 1 / bf;
       var low = rdS * fS - Z * Math.sqrt((s2p1 + s2p0 * (bf * bf)) * (fS * fS) + (rdS * rdS) * (a * a) * s2f);
       if (low <= tv) { found = bf; break; }

@@ -45,7 +45,7 @@ Exported R script round trip (`roundtrip-export.cjs` -> Rscript on each script -
 
 ## What this does not validate
 
-Missing-outcome (partially observed) multivariate meta-analysis, more than two outcomes, ML/fixed/method-of-moments estimators, Knapp-Hartung or t-based tests, and prediction regions are not offered and not validated. Rendering in browsers other than those the Playwright specs run, screen-reader output and print layout are not validated by this corpus.
+Missing-outcome (partially observed) multivariate meta-analysis, more than two outcomes, Knapp-Hartung or t-based tests of the pooled means, and joint prediction regions are not offered and not validated. The common-effect (fixed) fit, per-outcome t prediction intervals, and the ML, method-of-moments and variance-components estimators with BLUPs and residuals are offered in the two panels added after this archive ("Heterogeneity, fit statistics and further inference"; "Estimators, study-specific estimates (BLUPs) and residuals"); they are validated by the P18 parity batch archives, not by this one. Rendering in browsers other than those the Playwright specs run, screen-reader output and print layout are not validated by this corpus.
 
 ## Re-running
 
