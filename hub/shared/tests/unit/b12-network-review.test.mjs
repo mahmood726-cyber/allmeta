@@ -76,6 +76,45 @@ test('multi-outcome-nma page: shows the refusal and says how to enter a multi-ar
   assert.equal(text(p.ctx.document.querySelector('#effects tbody').innerHTML), '');
 });
 
+// Names come from pasted text; the page writes its messages and tables with innerHTML.
+test('multi-outcome-nma page: a study name with markup or & in a refusal is shown as text, not HTML', () => {
+  const p = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
+  const rest = BASE.map(r => r.join(', ')).join('\n');
+  for (const name of ['<img src=x onerror=alert(1)>', 'A & B <2020>']) {
+    for (const extra of [
+      [[name, 'A', 'B', -0.20, 0.12], [name, 'B', 'C', -0.30, 0.13]],                                   // rows chain
+      [[name, 'A', 'B', -0.20, 0.12], [name, 'A', 'B', -0.25, 0.12]]]) {                                // rows >= arms
+      p.el('src').value = rest + '\n' + extra.map(r => r.join(', ')).join('\n');
+      p.el('f-ref').value = 'A';
+      p.fire('btn-run');
+      const raw = p.el('meta').innerHTML;
+      assert.match(text(raw), /Nothing was calculated\./);
+      assert.ok(text(raw).includes(name), 'the name is still shown: ' + raw);
+      assert.ok(!raw.includes(name), 'raw name in innerHTML: ' + raw);
+      assert.ok(raw.includes(name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')), raw);
+      assert.doesNotMatch(raw, /<img/i);
+    }
+  }
+});
+
+test('multi-outcome-nma page: a treatment name with markup is shown as text in the refusal and in the results', () => {
+  const p = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
+  const T = '<b id=inj>B</b>', E = '&lt;b id=inj&gt;B&lt;/b&gt;';
+  const rows = BASE.map(r => r.map(v => v === 'B' ? T : v));
+  p.el('src').value = rows.map(r => r.join(', ')).join('\n') + '\nM, ' + T + ', A, -0.20, 0.12\nM, C, A, -0.30, 0.13';
+  p.el('f-ref').value = T;
+  p.fire('btn-run');
+  const refusal = p.el('meta').innerHTML;
+  assert.match(text(refusal), /do not all start with the same arm/);
+  assert.ok(refusal.includes(E) && !refusal.includes(T), refusal);
+  p.el('src').value = rows.map(r => r.join(', ')).join('\n');
+  p.fire('btn-run');
+  const meta = p.el('meta').innerHTML, eff = p.ctx.document.querySelector('#effects tbody').innerHTML;
+  assert.match(text(meta), /K = 1 outcomes, m = 7 studies/);
+  assert.ok(meta.includes('Ref = <code>' + E + '</code>') && !meta.includes(T), meta);
+  assert.ok(eff.includes('A vs ' + E) && !eff.includes(T), eff);
+});
+
 // ---------------------------------------------------------------- nmi
 const st = (s, t1, t2, xa, ea, sa, xb, eb, sb) => ({ study: s, t1, t2, X: [[xa], [xb]], TE: [ea, eb], se: [sa, sb] });
 const DEGEN = [st('T1', 'A', 'B', 0, 0.30, 0.44, 1, 1.30, 0.22), st('T2', 'A', 'B', 1, 0.42, 0.46, 1, 1.24, 0.24),
