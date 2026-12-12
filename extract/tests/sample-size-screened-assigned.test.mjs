@@ -46,3 +46,14 @@ test('screening studies: a trial word without a trial count keeps the screened N
   assert.equal(ss('We screened 6,152 patients, of whom 4,744 patients were randomly assigned.').total, 4744);
   assert.equal(ss('A total of 900 patients were screened and the trial enrolled 300 participants.').total, 300);
 });
+
+// A per-arm "(n=120 per group)" is not a trial total, so it does not set aside a screened count that main read as N
+// (Claude API review of #945 @407af7c9).
+test('screened <where/how> and randomized (n=… per group) keeps the total', () => {
+  assert.equal(ss('All 240 patients were screened in the emergency department and randomized (n=120 per group).').total, 240);
+  assert.equal(ss('Patients (n=240) were screened by telephone and randomized (n=120 per group).').total, 240);
+  assert.equal(ss('A total of 240 patients were screened in primary care and randomised (n=120 per arm).').total, 240);
+  assert.equal(ss('All 240 patients were screened for eligibility and then randomized (n=120 per group).').total, 240);
+  // control: a trial total still sets the screened count aside
+  assert.equal(ss('Patients (n=600) were screened for eligibility; 412 patients were randomised (n=206 per group).').total, 412);
+});
