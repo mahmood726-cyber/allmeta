@@ -27,6 +27,23 @@ test("a control's own run (busy state, then result) still PASSes; a synchronous 
   assert.equal(U.judge(verify, inpage("Ready", "MATCH 8/8", { sync: "MATCH 8/8", snaps: ["MATCH 8/8"] })).verdict, "PASS");
 });
 
+// Codex review of 7b300117, two more blockers in the reset test: busy-looking text that was already in the output
+// before the click (static help, or another panel's line) was taken as this control's reset.
+test("r3 blocker 1: unchanged help text that looks busy is not a reset: another panel's later MATCH is UNKNOWN, not PASS", () => {
+  const before = "Loading Data: paste rows below\nReady";
+  const v = U.judge(verify, inpage(before, "Loading Data: paste rows below\nMATCH 8/8",
+    { sync: before, snaps: ["Loading Data: paste rows below\nMATCH 8/8"] }));
+  assert.equal(v.verdict, "UNKNOWN", JSON.stringify(v));
+});
+
+test("r3 blocker 2: a busy reset that does not clear the output does not inherit another panel's old MISMATCH", () => {
+  // Shared ancestor: panel A's old "MISMATCH 1/2" stays; panel B goes Ready -> Running R ... -> MATCH 3/3.
+  const v = U.judge(verify, inpage("MISMATCH 1/2\nReady", "MISMATCH 1/2\nMATCH 3/3",
+    { sync: "MISMATCH 1/2\nRunning R ...", snaps: ["MISMATCH 1/2\nRunning R ...", "MISMATCH 1/2\nMATCH 3/3"] }));
+  assert.equal(v.verdict, "PASS", JSON.stringify(v));
+  assert.equal(v.total, 3);
+});
+
 let chromium = null;
 try { chromium = require(process.env.PLAYWRIGHT_CORE || "playwright").chromium; } catch (e) { try { chromium = require("playwright-core").chromium; } catch (e2) { chromium = null; } }
 test("lifecycle recorder in a real page: Codex's two-panel page is UNKNOWN, a clearing rerun with a repeated MISMATCH is FAIL",
