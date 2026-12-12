@@ -92,3 +92,42 @@ for (const mark of ['NA', 'NR', 'n/a', '"NA"', 'not reported', '.', '-']) {
     assert.match(r.summary, /Line 1: /); assert.equal(r.out, null);
   });
 }
+
+// Codex second review of #903: any non-numeric first row that was not on the missing-marker list was still skipped as a
+// header ("not estimable", RevMan's wording), and the rest pooled. Only a row whose number columns are column names
+// is a header now.
+for (const mark of ['not estimable', 'N.A.', 'unavailable']) {
+  test(`workbench: a first study with "${mark}" is refused by line, not skipped as a header`, () => {
+    const p = wb(`Trial X, ${mark}, ${mark}\n` + WB.replace('# logOR\n', ''));
+    for (const id of STATS) assert.equal(p.el(id).textContent, '', id);
+    assert.match(p.el('warn-banner').innerHTML, /Line 1: /);
+  });
+  test(`multi-outcome-ma: a first study with "${mark}" is refused by line, not skipped as a header`, () => {
+    const run = mo(); run(GOOD);
+    const r = run(`Trial X, ${mark}, ${mark}, ${mark}, ${mark}\n` + GOOD);
+    assert.match(r.summary, /Line 1: /); assert.equal(r.out, null);
+  });
+}
+test('workbench and multi-outcome-ma: common header spellings are still skipped', () => {
+  const a = wb(WB + '\n').el('headline').innerHTML;
+  for (const h of ['Study, Effect estimate, Std. error', 'study,yi,sei', 'Trial, log OR, SE(logOR)', 'Study, MD, SE'])
+    assert.equal(wb(h + '\n' + WB.replace('# logOR\n', '')).el('headline').innerHTML, a, h);
+  const run = mo(), m = run(GOOD).out.bivariate.mu;
+  assert.deepEqual(run('Study, est1, se1, est2, se2\n' + GOOD).out.bivariate.mu, m);
+});
+// Codex second review of #903: "Trial A, -0,22, 0.11" was read as label "Trial A, -0", estimate 22, and pooled 5.388.
+test('workbench: a decimal comma that leaves a signed number at the end of the label is refused by line', () => {
+  for (const row of ['Trial A, -0,22, 0.11', 'Trial A, -0.22, 0,11']) {
+    const p = wb(WB.replace('Trial A, -0.22, 0.11', row));
+    for (const id of STATS) assert.equal(p.el(id).textContent, '', id);
+    assert.match(p.el('warn-banner').innerHTML, /Line 2: [^<]*decimal comma/);
+  }
+});
+test('workbench: an unsigned number before whole-number values is analysed as on main and named in a note', () => {
+  const p = wb(WB.replace('Trial A, -0.22, 0.11', 'Trial A, 0,22, 0.11'));
+  assert.match(p.el('tile-forest-stat').textContent, /^Pooled/);
+  assert.match(p.el('warn-banner').innerHTML, /Line 2: [^<]*decimal comma/);
+  const q = wb('Smith, 2010, -0.22, 0.11\n' + WB.replace('# logOR\nTrial A, -0.22, 0.11\n', ''));
+  assert.match(q.el('tile-forest-stat').textContent, /^Pooled/);
+  assert.equal(q.el('warn-banner').innerHTML, '');
+});
