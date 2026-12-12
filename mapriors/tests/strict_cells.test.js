@@ -193,6 +193,13 @@ ok('Z1 a row whose events and n are cleared shows no rate ("—"), not the stale
     r.studies.length === 1 && r.studies[0].n === 100 && r.studies[0].events === 10 && r.studies[0].trial === 'A', r);
   const r2 = csv('binary', '\uFEFFtrial,events,n\nB,3,30\n');
   ok('BOM2 a BOM before an unquoted header is removed', r2.studies.length === 1 && r2.studies[0].trial === 'B' && r2.studies[0].n === 30, r2); }
+// Codex review of #767 @8baa590b: a non-breaking space before a quoted header ('\u00a0"n"') left the quotes on, so n was
+// taken from "total" (999, not 100) with no warning. Main read n = 100.
+{ const r = csv('binary', '\u00a0"n",events,total,trial\n100,10,999,A\n');
+  ok('NBSP1 a non-breaking space before a quoted header is padding: n is the "n" column (100), not "total"',
+    r.studies.length === 1 && r.studies[0].n === 100 && r.studies[0].events === 10 && r.studies[0].trial === 'A', r);
+  const r2 = csv('binary', 'trial,events,n\nB,\u00a0"3",30\n');
+  ok('NBSP2 a non-breaking space before a quoted count is padding', r2.studies.length === 1 && r2.studies[0].events === 3 && r2.studies[0].n === 30, r2); }
 const passed = checks.filter(Boolean).length;
 console.log(passed + '/' + checks.length + ' passed');
 process.exit(passed === checks.length ? 0 : 1);
