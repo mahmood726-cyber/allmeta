@@ -208,7 +208,9 @@
         const est = csvNumber(parts[parts.length-2]);
         const se = csvNumber(parts[parts.length-1]);
         if (!isFinite(est) || !isFinite(se)) {
-          if (studies.length === 0 && i < 3) continue;
+          // Header shortcut only for a line whose estimate and SE cells do not start with a number ("study, est, se"):
+          // a data row with an unreadable number ("0.4*") on lines 1-3 is warned about like any later row (rev542 round 2).
+          if (studies.length === 0 && i < 3 && isNaN(parseFloat(parts[parts.length-2])) && isNaN(parseFloat(parts[parts.length-1]))) continue;
           warnings.push("Line "+(i+1)+": non-numeric"); continue;
         }
         if (se <= 0) { warnings.push("Line "+(i+1)+": SE≤0"); continue; }

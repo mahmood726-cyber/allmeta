@@ -221,10 +221,14 @@
   }
   // Year, when given, must be a whole number; a decimal there means an unquoted
   // comma in the label shifted the row ("Smith et al., 2001, 0.04, 0.19").
+  // A missing-value token ("NA", "N/A", ".", "-", "NaN", "null") in an optional cell is a missing
+  // value, as main read it, never a reason to drop the study (rev542 round 2).
+  function _missing(t) { return !t.length || /^(na|n\/a|nan|null|none|\.|-|\u2014|\u2013)$/i.test(t); }
   function _year(s) {
     var t = String(s == null ? "" : s).trim();
-    if (!t.length) return { ok: true, value: null };
-    return /^[+-]?\d+$/.test(t) ? { ok: true, value: Number(t) } : { ok: false };
+    if (_missing(t)) return { ok: true, value: null };
+    // "2015.0" (a spreadsheet export) is the whole year 2015; "0.19" is not a year.
+    return /^[+-]?\d+(\.0*)?$/.test(t) ? { ok: true, value: Math.trunc(Number(t)) } : { ok: false };
   }
   // Trailing empty fields (a pasted spreadsheet's empty last columns, "A,0.1,0.2,,,")
   // are absent columns, not extra ones.
@@ -274,8 +278,10 @@
       var yr = _year(parts[3]);
       if (!yr.ok) continue;
       var group = parts.length > 4 && parts[4].length ? parts[4] : null;
-      var moderator = parts.length > 5 && parts[5].length ? _num(parts[5]) : null;
-      if (moderator !== null && !isFiniteNumber(moderator)) continue;
+      // An optional moderator that is missing ("NA") or not a complete number is recorded as
+      // null, as main read a non-number, and never removes the study's effect data.
+      var moderator = parts.length > 5 && !_missing(parts[5]) ? _num(parts[5]) : null;
+      if (moderator !== null && !isFiniteNumber(moderator)) moderator = null;
       rows.push({
         label: parts[0] || ("Study " + (rows.length + 1)),
         est: est,
