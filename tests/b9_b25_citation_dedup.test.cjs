@@ -220,3 +220,23 @@ test("(e) all-caps compound surname with all-caps given names keeps its last wor
     { id: "R2", title: "Treatment outcomes", authors: "VAN DER HAM, PETER A", year: "2020", doi: "" },
   ], 0.85, 0, "yes").length, 2);
 });
+
+// Codex review of #752 @cb1f6c23: in all-caps text a 3-letter last word ("GIL" in "GARCIA GIL, JOSE M") was dropped as
+// initials, so "GARCIA GIL" and "GARCIA" merged and the cleaned CSV lost R2. Main kept the whole text before the comma.
+test("(e) all-caps compound surname ending in a 3-letter word keeps it; case variants agree", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("GARCIA GIL, JOSE M"), "garcia gil");
+  assert.strictEqual(s("GARCIA GIL, JOSE M"), s("Garcia Gil, Jose M"));
+  assert.strictEqual(s("VAN DAM J, PELL V"), "van dam");          // one-letter Vancouver initials still dropped
+  assert.strictEqual(s("INGRAM OA, PELL V"), "ingram");           // two-letter Vancouver initials still dropped
+  const dedup = vm.runInContext("dedup", p.ctx);
+  assert.strictEqual(dedup([
+    { id: "R1", title: "Treatment outcomes", authors: "GARCIA GIL, JOSE M", year: "2020", doi: "" },
+    { id: "R2", title: "Treatment outcomes", authors: "GARCIA, ANA M", year: "2020", doi: "" },
+  ], 0.85, 1, "yes").length, 2);
+  assert.strictEqual(dedup([
+    { id: "R1", title: "Treatment outcomes", authors: "GARCIA GIL, JOSE M", year: "2020", doi: "" },
+    { id: "R2", title: "Treatment outcomes", authors: "Garcia Gil, Jose M", year: "2020", doi: "" },
+  ], 0.85, 1, "yes").length, 1);
+});
