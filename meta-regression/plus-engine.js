@@ -68,7 +68,7 @@
     }
     if(!converged)throw Error("Fisher scoring algorithm did not converge. See 'help(rma)' for possible remedies.");
     const at=t=>{const f=wls(y,Z,v.map(vi=>1/(vi+t)));return {...f,ll:-.5*(k*Math.log(2*Math.PI)+sum(v.map(vi=>Math.log(vi+t)))+f.rss)};};
-    let f=at(tau2);const zero=at(0);if(zero.ll-f.ll>Math.pow(2,-13)&&tau2>threshold){tau2=0;f=zero;}
+    let f=at(tau2);const zero=at(0);if((zero.ll-f.ll>Math.pow(2,-13)&&tau2>threshold)||(tau2>0&&zero.ll>f.ll)){tau2=0;f=zero;}
     const beta=T.map(r=>dot(r,f.b));
     const vcov=T.map(r=>T.map(s=>dot(r,f.vcov.map(t=>dot(t,s)))));
     const se=vcov.map((r,i)=>Math.sqrt(r[i])),z=beta.map((b,i)=>b/se[i]);
