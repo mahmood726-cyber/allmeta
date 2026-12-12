@@ -100,6 +100,12 @@ function harness({ src = studies, trans = 'logit', tau = 'PM', urlState } = {}) 
       dialog.returnValue = value;
       dialog.fire('close'); // real reset-undo confirmation handler
     },
+    escapeClear() {
+      clear.fire('click');
+      assert.equal(opened, true, 'Clear all opens the confirmation dialog');
+      opened = false;
+      dialog.fire('close'); // Escape closes without setting returnValue
+    },
     run: () => window.__almPropValidation.run(),
   };
 }
@@ -191,4 +197,16 @@ test('Clear all also clears the link, so a reload does not bring the analysis ba
   assert.equal(h.window.alm.urlState.read(), null);
   h.undo.fire('click');
   assert.equal(h.window.alm.urlState.read().src, studies);
+});
+
+test('Escape on a reopened Clear all dialog does not reuse the earlier confirmation', () => {
+  const h = harness();
+  assertPopulated(h);
+  const before = h.state();
+  h.closeClear('confirm');
+  h.undo.fire('click');
+  assert.deepEqual(h.state(), before);
+  h.escapeClear();
+  assert.deepEqual(h.state(), before, 'input and results are kept');
+  assert.equal(h.window.alm.resetUndo.size(), 0, 'no extra undo entry');
 });
