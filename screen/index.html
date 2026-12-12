@@ -766,9 +766,24 @@
       if(!confirm("Remove "+plan.length+" exact matches ("+plan.length+" records)?\n"+reasons.join("\n")+"\nSimilar matches will remain for review. Each removal can be undone."))return false;
       return action(function(){plan.forEach(function(x){applyDuplicateDecision(x.pair,"remove",x.removeId,true);});runDedup();});
     }
-    function duplicateExportNote(r) {
-      var decisions=S.duplicateDecisions.filter(function(d){return d.firstId===r.id || d.secondId===r.id;});
-      return JSON.stringify({decisions:decisions,unresolvedPairs:unresolvedPairs().filter(function(p){return p.firstId===r.id || p.secondId===r.id;})});
+    // One export indexes decisions and unresolved pairs by record id once. Recomputing the unresolved pairs
+    // for every exported row stalled CSV export after duplicate review (Codex #237). Same note as before.
+    function duplicateExportIndex() {
+      var decided=new Map(), pending=new Map(), active=new Set();
+      function add(map,id,x){var list=map.get(id);if(!list)map.set(id,list=[]);if(list[list.length-1]!==x)list.push(x);}
+      (S.duplicateDecisions || []).forEach(function(d){
+        add(decided,d.firstId,d);add(decided,d.secondId,d);
+        if(!d.undoneAt)active.add(d.pairId);
+      });
+      (S.duplicatePairs || []).forEach(function(p){
+        if(active.has(p.id))return;
+        add(pending,p.firstId,p);add(pending,p.secondId,p);
+      });
+      return {decided:decided,pending:pending};
+    }
+    function duplicateExportNote(r,idx) {
+      idx=idx || duplicateExportIndex();
+      return JSON.stringify({decisions:idx.decided.get(r.id) || [],unresolvedPairs:idx.pending.get(r.id) || []});
     }
 
     // ---- relevance score (transparent TF over user terms) ----
@@ -1546,6 +1561,7 @@
       if(!S.records.length){toast("No records to export.");return;}
       if (S.mode === "dual" && S.blind) { workflowMessage("Turn off blind mode before exporting combined decisions, or export your own reviewer file."); return; }
       var header = ["id", "title", "abstract", "authors", "year", "journal", "doi", "pmid", "decision", "r1", "r2", "resolved", "reason", "labels", "term_score", "ml_score", "rct_score", "ai_suggestion", "ai_confidence", "ai_rationale", "duplicate", "ta_decision", "ft_decision", "ft_r1", "ft_r2", "ft_reason_r1", "ft_reason_r2", "ft_resolution", "ft_retrieval", "ft_url", "ft_note", "app_version", "build_commit", "duplicate_review"];
+      var dupNotes = duplicateExportIndex();
       var rows = S.records.filter(function(r){return !r.dup;}).map(function (r) {
         var rct = rctScore(r);
         return [r.id, r.title, r.abstract, (r.authors || []).join("; "), r.year, r.journal, r.doi, r.pmid,
@@ -1553,7 +1569,7 @@
           (r.labels || []).join("; "), (r.score == null ? "" : r.score),
           (r.mlScore == null ? "" : r.mlScore.toFixed(4)), (rct == null ? "" : rct.toFixed(4)), r.aiSuggestion || "",
           (r.aiConfidence == null ? "" : r.aiConfidence), r.aiRationale || "",
-          r.dup ? "1" : "", W.effective(r,S,"ta"), W.effective(r,S,"ft"), r.fullText.r1.d, r.fullText.r2.d, r.fullText.r1.reason, r.fullText.r2.reason, r.fullText.resolution ? r.fullText.resolution.reason : "", r.fullText.retrieval, r.fullText.url, r.fullText.note, exportProvenance().version, exportProvenance().buildCommit, duplicateExportNote(r)].map(csvCell).join(",");
+          r.dup ? "1" : "", W.effective(r,S,"ta"), W.effective(r,S,"ft"), r.fullText.r1.d, r.fullText.r2.d, r.fullText.r1.reason, r.fullText.r2.reason, r.fullText.resolution ? r.fullText.resolution.reason : "", r.fullText.retrieval, r.fullText.url, r.fullText.note, exportProvenance().version, exportProvenance().buildCommit, duplicateExportNote(r,dupNotes)].map(csvCell).join(",");
       });
       downloadBlob(new Blob([[header.map(csvCell).join(",")].concat(rows).join("\n")], { type: "text/csv;charset=utf-8" }), "screen-decisions.csv");
     }
@@ -1561,8 +1577,9 @@
       if(S.mode === "dual" && S.blind){workflowMessage("Turn off blind mode to export final includes.");return;}
       var inc = S.records.filter(function (r) { return W.effective(r,S,"ft") === "include"; });
       if (!inc.length) { toast("No included records to export."); return; }
+      var dupNotes = duplicateExportIndex();
       var ris = inc.map(function (r) {
-        var lines = ["TY  - JOUR", "N1  - Exported by " + exportStamp(), "N1  - Duplicate review: " + duplicateExportNote(r)];
+        var lines = ["TY  - JOUR", "N1  - Exported by " + exportStamp(), "N1  - Duplicate review: " + duplicateExportNote(r,dupNotes)];
         if (r.title) lines.push("TI  - " + r.title);
         (r.authors || []).forEach(function (a) { lines.push("AU  - " + a); });
         if (r.year) lines.push("PY  - " + r.year);
