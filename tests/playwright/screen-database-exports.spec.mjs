@@ -127,12 +127,29 @@ test("two-column tab-delimited file is read", async ({ page }) => {
 // written up to the line end (as main read lines), so a lost closing quote cannot merge two records.
 // The same rule reads an unquoted title that starts with a quoted word. (2) A Web of Science file that
 // stops inside a record (no ER) is refused, not imported short.
-test("a TSV cell whose closing quote is lost does not swallow the next record", async ({ page }) => {
+// Sixth round: a lost closing quote on a multi-line cell cannot be repaired safely (the continuation
+// lines would become studies), so the import is refused, naming the line, as main refused it. A cell
+// on one line that starts with a quoted word is still read as written.
+test("a TSV cell whose closing quote is lost is refused, not split into studies", async ({ page }) => {
   await hook(page);
+  const parseErr = text => page.evaluate(t => { try { window.__almScreenpro.parse(t, "screening.txt"); return null; }
+    catch (e) { return e.message; } }, text);
+  let err = await parseErr("Title\tAbstract\tYear\nA trial\t\"Background.\nB trial\t\"Other abstract.\"\t2021\n");
+  expect(err).toMatch(/quote/i);
+  expect(err).toMatch(/line 2/);
+  err = await parseErr("Title\tAbstract\tYear\nA trial\t\"Background.\nMethods: randomized trial.\nB trial\t\"Other abstract.\"\t2021\n");
+  expect(err).toMatch(/line 2/);
   const out = await page.evaluate(() => window.__almScreenpro.parse(
-    "Title\tAbstract\tYear\nA trial\t\"Background.\nB trial\t\"Other abstract.\"\t2021\n" +
-    "\"Choosing Wisely\" in primary care\tPlain\t2022\n", "screening.txt"));
-  expect(out.map(r => [r.title, r.year])).toEqual([["A trial", ""], ["B trial", "2021"], ['"Choosing Wisely" in primary care', "2022"]]);
+    "Title\tAbstract\tYear\n\"Choosing Wisely\" in primary care\tPlain\t2022\nB trial\t\"Other abstract.\"\t2021\n", "screening.txt"));
+  expect(out.map(r => [r.title, r.year])).toEqual([['"Choosing Wisely" in primary care', "2022"], ["B trial", "2021"]]);
+});
+
+test("a Web of Science file cut off before its first ER is refused", async ({ page }) => {
+  await hook(page);
+  const err = await page.evaluate(() => { try { window.__almScreenpro.parse(
+    "FN Clarivate Analytics Web of Science\nVR 1.0\nPT J\nAU Smith, AB\n   Jones, CD\nTI A trial\nPY 2020\n", "savedrecs.txt"); return null; }
+    catch (e) { return e.message; } });
+  expect(err).toMatch(/line 3/);
 });
 
 test("a truncated Web of Science file is refused", async ({ page }) => {

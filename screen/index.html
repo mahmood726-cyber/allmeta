@@ -726,12 +726,13 @@
               inQ = false;
               nx = t.charAt(i + 1);
               // A quoted cell ends at a tab, a line end or the file end. Text after the closing quote
-              // means it was not a quoted cell (a lost closing quote, or a title that starts with a
-              // quoted word): read the cell as written, up to the end of its own line.
+              // means it was not a quoted cell. On one line (a title that starts with a quoted word)
+              // the cell is read as written. Across lines it is a lost closing quote: the lines after
+              // it cannot be told apart from records, so the import is refused (nothing is added).
               if (nx !== "" && nx !== "\t" && nx !== "\n" && nx !== "\r") {
                 nl = t.slice(qAt, i).search(/[\r\n]/);
-                if (nl >= 0) { cur = t.slice(qAt, qAt + nl); i = qAt + nl - 1; line = qLine; }
-                else cur = t.slice(qAt, i + 1);
+                if (nl >= 0) throw new Error("tab-delimited file: the quote opened on line " + qLine + " does not close its cell; fix the file and import it again.");
+                cur = t.slice(qAt, i + 1);
               }
             }
           }
@@ -905,7 +906,8 @@
       // RIS: starts with "TY  -"
       if (/^\s*TY\s\s?-\s/m.test(t)) return parseRIS(t);
       // Web of Science plain text: two-letter field codes, records end with "ER"
-      if (/^(FN |PT [A-Z]\s*$)/m.test(t) && /^ER\s*$/m.test(t)) return parseWoS(t);
+      // (a file that starts with the "FN" header is Web of Science even if cut off before its first ER)
+      if ((/^(FN |PT [A-Z]\s*$)/m.test(t) && /^ER\s*$/m.test(t)) || (/^FN \S/.test(trimmed) && /^PT [A-Z]\s*$/m.test(t))) return parseWoS(t);
       // nbib / MEDLINE: has "PMID-" lines
       if (/^PMID\s*-\s/m.test(t)) return parseNbib(t);
       // by extension
