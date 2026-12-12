@@ -20,11 +20,24 @@ const LOCAL = /^(https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\/|file:|data
 const INPUT = '#src';
 const MESSAGES = ['#parse-warn', '#res-body', '#het', '#k-warn'];
 const DEFAULT_POOLED = /8\.\d%/;
+// Under file:// WebKit refuses fetch() of a sibling file and logs its own console error,
+// "Fetch API cannot load file:///.../hub/shared/glossary.json due to access control checks.".
+// Playwright's WebKit driver reports any console error from source "javascript" as a pageerror,
+// split at the first ':' (name "Fetch API cannot load file", message "//.../glossary.json ...").
+// The page catches the rejected fetch (tooltips.js logs a console.warn and goes on without the
+// glossary), so for this one file, in WebKit only, it is not a page fault. Rebuilt from name +
+// message and matched whole, so no other error can pass for it.
+const WEBKIT_FILE_GLOSSARY = /^Fetch API cannot load file:\/\/\/\S*\/hub\/shared\/glossary\.json due to access control checks\.$/;
+const GLOSSARY_HANDLED = /^\[alm\.tooltips\] glossary fetch failed:/;
 
 function watch(page) {
-  const w = { external: [], errors: [] };
+  const w = { external: [], errors: [], webkitFileGlossary: 0, warnings: [] };
   page.on('request', (r) => { if (!LOCAL.test(r.url())) w.external.push(r.url()); });
-  page.on('pageerror', (e) => w.errors.push(e.message));
+  page.on('pageerror', (e) => {
+    if (page.context().browser()?.browserType().name() === 'webkit' && WEBKIT_FILE_GLOSSARY.test(`${e.name}:/${e.message}`)) w.webkitFileGlossary++;
+    else w.errors.push(e.message);
+  });
+  page.on('console', (m) => { if (m.type() === 'warning') w.warnings.push(m.text()); });
   return w;
 }
 async function shown(page) {
@@ -55,15 +68,20 @@ test.describe(`${APP} usability`, () => {
     expect(w.errors).toEqual([]);
   });
 
-  test('1b zero install: file:// with the network offline', async ({ page, context }) => {
+  test('1b zero install: file:// with the network offline', async ({ page, context, browserName }) => {
     const w = watch(page);
-    await context.setOffline(true);
+    // WebKit's page.goto fails with "internal error" in an offline context, even for file://; there the page is
+    // loaded from file:// first and the network cut before anything runs.
+    if (browserName !== 'webkit') await context.setOffline(true);
     await page.goto(FILE_URL);
+    if (browserName === 'webkit') await context.setOffline(true);
     await coreVisible(page);
     await page.locator('#btn-run').click();
     await coreVisible(page);
     expect(w.external).toEqual([]);
     expect(w.errors).toEqual([]);
+    // WebKit's file:// glossary refusal is let through only if the page handled it: tooltips.js warned and went on.
+    if (w.webkitFileGlossary) await expect.poll(() => w.warnings.filter((t) => GLOSSARY_HANDLED.test(t)).length).toBe(w.webkitFileGlossary);
   });
 
   test('2 example dataset: "Load example" restores and analyses the example in one click', async ({ page }) => {
@@ -137,13 +155,24 @@ test.describe(`${APP} usability`, () => {
   });
 
   test('5b keyboard only: reach Run, run, reach CSV export, download; focus is visible', async ({ page }, info) => {
+    // The focus ring is a box-shadow with a CSS transition, which headless WebKit does not advance (the computed
+    // style stays at the unfocused value). Reduced motion (the page's own prefers-reduced-motion rule) makes it
+    // immediate in every engine; the check is that a ring is painted, not that it animates.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(PAGE);
     await coreVisible(page);
     await page.evaluate(() => { const t = document.getElementById('src'); t.value = t.value.replace('12, 150, Study A', '60, 150, Study A'); });
+    // WebKit matches :focus and :focus-visible only while the page's window is the active one; headless WebKit on
+    // Linux does not activate it by itself, so a keyboard-focused control computes its unfocused style.
+    // bringToFront() activates the window (a no-op for a lone page in Chromium and Firefox).
+    await page.bringToFront();
     let tabsToRun = 0;
     while (tabsToRun < 25 && !(await page.evaluate(() => document.activeElement && document.activeElement.id === 'btn-run'))) { await page.keyboard.press('Tab'); tabsToRun++; }
     expect(tabsToRun).toBeLessThan(25);
     await page.waitForTimeout(300);
+    // Reached by Tab, so the browser must treat the focus as keyboard focus (:focus-visible), in every engine.
+    const kb = await page.locator('#btn-run').evaluate((e) => ({ focusVisible: e.matches(':focus-visible'), docFocus: document.hasFocus() }));
+    expect(kb.focusVisible, `#btn-run reached by Tab must match :focus-visible (document.hasFocus() = ${kb.docFocus})`).toBe(true);
     const focused = await page.locator('#btn-run').evaluate((e) => { const s = getComputedStyle(e); return s.outlineStyle + s.outlineWidth + s.boxShadow; });
     // A focus indicator must be painted (outline or box-shadow) and differ from the unfocused state (checked below).
     // On the frozen page it is a 3 px box-shadow ring; the 2 px solid outline was part of the page edit split off from #156.
