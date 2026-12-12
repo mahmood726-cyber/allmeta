@@ -227,6 +227,25 @@ test('revisiting a paper after another one replaces its study', async () => {
     const b = await bus();
     assert.deepEqual(b.map(s => s.label).sort(), ['Trial A', 'Trial B'], JSON.stringify(b.map(s => s.label)));
     assert.ok(Math.abs(b.find(s => s.label === 'Trial A').est - Math.log(0.74)) < 1e-12);
+
+    // Fifth round: paper B takes over the label "Trial A" (confirmed). Paper A no longer owns it, so
+    // sending A again under a new label must not delete B's study.
+    await page.evaluate(() => localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x', studies: [] })));
+    await extract('The primary outcome occurred in 300 and 320 patients (hazard ratio, 0.90; 95% CI, 0.80 to 1.01).', 1);
+    await page.evaluate(() => localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x', studies: [] })));
+    await extract(A, 2);
+    await page.fill('#study-label', 'Trial A');
+    await page.click('#btn-send-workbench');
+    await extract('The primary outcome occurred in 300 and 320 patients (hazard ratio, 0.90; 95% CI, 0.80 to 1.01).', 1);
+    await page.fill('#study-label', 'Trial A');
+    page.once('dialog', d => d.accept());
+    await page.click('#btn-send-workbench');
+    await extract(A, 2);
+    await page.fill('#study-label', 'Recovered A');
+    await page.click('#btn-send-workbench');
+    const c = await bus();
+    assert.deepEqual(c.map(s => s.label).sort(), ['Recovered A', 'Trial A'], JSON.stringify(c.map(s => s.label)));
+    assert.ok(Math.abs(c.find(s => s.label === 'Trial A').est - Math.log(0.90)) < 1e-12, "B keeps the label it took over");
   } finally {
     await browser.close();
     server.close();
