@@ -236,9 +236,14 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         // as initials, in any letter case (Codex reviews of #752 @cb1f6c23 and @567e820a); anything else keeps main's
         // reading, the whole text before the comma, so case variants always agree.
         const lastW = words[words.length - 1];
-        const certainInitials = lastW.length === 1 || /\./.test(lastW);
+        // In mixed-case text a 2-3 capital group can only be initials ("McMurray JJV", "Smith JA"): a surname word
+        // there has lower-case letters ("Gil", "Sá"). Only all-caps text is ambiguous (Claude API review of #752).
+        const oneOrDotted = lastW.length === 1 || /\./.test(lastW);
+        const certainInitials = oneOrDotted || segs[0] !== segs[0].toUpperCase();
+        // The particle guard protects a word that might be the surname ("LEE"); a one-letter or dotted group after a
+        // particle-only surname ("Le T", "Du X") is plainly initials.
         if (words.length > 1 && initials.test(lastW) && certainInitials && nextIsAuthor &&
-            !words.slice(0, -1).every(w => PARTICLES.test(w))) words.pop();
+            (oneOrDotted || !words.slice(0, -1).every(w => PARTICLES.test(w)))) words.pop();
         return words.join(" ").toLowerCase();
       }
       const toks = first.toLowerCase().match(/\p{L}{2,}/gu) || [];
