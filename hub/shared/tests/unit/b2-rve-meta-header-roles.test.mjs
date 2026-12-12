@@ -91,3 +91,38 @@ test('control: no note when each role has one candidate, or without a header', (
   assert.deepEqual(E.parseStudies('study,yi,se\nA,0.1,0.1\nB,0.2,0.2').roleNotes, []);
   assert.deepEqual(E.parseStudies('A,0.1,0.01\nB,0.2,0.02').roleNotes, []);
 });
+
+// "g", "d" and "y" are also ordinary moderator names (group, dose, year). When
+// the header also has a specific effect-size name (logor, lnor, smd), that
+// column is the effect size, as on main where it was the leftmost match.
+// R reference (robumeta 2.1, clubSandwich 0.7.0): read.csv of the same text,
+// robu(logor ~ g, studynum = study, var.eff.size = vi, modelweights = "CORR",
+// rho = 0.8, small = TRUE); coef_test(vcov = "CR2", test = "Satterthwaite").
+test('plant: a moderator named g, d or y does not displace a logor, lnor or smd effect-size column', () => {
+  const body = '\nA,0.1,0.01,1\nA,0.2,0.02,0\nB,0.3,0.01,1\nC,0.5,0.02,0\nC,0.4,0.01,1\nD,0.2,0.03,0';
+  const R = { beta: [0.294285714285714, -0.016024844720497], se: [0.0965792473588822, 0.068426034400585],
+    df: [1.98620689655172, 2.85313538753288], tau2: 0.00666666666666667 };
+  for (const [es, mod] of [['logor', 'g'], ['smd', 'd'], ['lnor', 'y'], ['logor', 'd']]) {
+    const p = E.parseStudies(`study,${es},vi,${mod}${body}`);
+    assert.deepEqual(p.rows.map(r => r.yi), [0.1, 0.2, 0.3, 0.5, 0.4, 0.2], `${es} is the effect size, not ${mod}`);
+    assert.deepEqual(p.predictorNames, [mod]);
+    assert.equal(p.roleNotes.length, 1);
+    assert.match(p.roleNotes[0], new RegExp(`'${es}' \\(column 2\\) is the effect size.*'${mod}' \\(column 4\\).*fitted as a predictor`));
+    const fit = RVE.fitCORR(p.rows, { rho: 0.8 });
+    for (let j = 0; j < 2; j++) {
+      close(fit.beta[j], R.beta[j], `${es}/${mod} beta[${j}]`);
+      close(fit.se_robust[j], R.se[j], `${es}/${mod} CR2 SE[${j}]`);
+      close(fit.df[j], R.df[j], `${es}/${mod} Satterthwaite df[${j}]`);
+    }
+    close(fit.tau2, R.tau2, 'tau2');
+  }
+});
+
+test('control: g, d or y alone is still the effect size', () => {
+  for (const es of ['g', 'd', 'y']) {
+    const p = E.parseStudies(`study,${es},vi,dose\nA,0.1,0.01,1\nB,0.2,0.02,2`);
+    assert.deepEqual(p.rows.map(r => r.yi), [0.1, 0.2]);
+    assert.deepEqual(p.predictorNames, ['dose']);
+    assert.deepEqual(p.roleNotes, []);
+  }
+});
