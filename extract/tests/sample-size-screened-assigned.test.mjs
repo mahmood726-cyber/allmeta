@@ -24,3 +24,12 @@ test('controls: a screening count is still not the sample', () => {
   assert.equal(ss('Patients (n=600) were screened for eligibility; 412 patients were randomised.').total, 412);
   assert.equal(ss('A total of 900 patients were screened and 300 participants were randomized.').total, 300);
 });
+
+// In a screening or diagnostic study the screened cohort is the sample: with no randomised, assigned, allocated,
+// enrolled, included or recruited count in the text, a screened count stays N, as on main (Fable review of #945 @07e53cbc).
+test('screening studies: the screened cohort is N when no trial count follows', () => {
+  assert.equal(ss('5432 women were screened using HPV testing, of whom 312 women tested positive.').total, 5432);
+  assert.equal(ss('A total of 1200 participants were screened with low-dose CT.').total, 1200);
+  assert.equal(ss('In total 850 patients were screened by ultrasound and 120 had the condition.').total, 850);
+  assert.equal(ss('Women (n=2400) were screened for cervical cancer.').total, 2400);
+});
