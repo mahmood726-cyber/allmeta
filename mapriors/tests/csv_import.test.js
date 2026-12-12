@@ -167,5 +167,20 @@ test('I17 a label-like header holding one endpoint\'s numbers does not switch aw
   assert.strictEqual(b.type, 'binary');
   assert.deepStrictEqual(strip(b.rows), [{ events: 26, n: 100 }, { events: 24, n: 80 }]);
 });
+test('I18 a missing value in a label-like numeric column does not switch away from the selected type', () => {
+  // Codex review of 0c84593b: numericCol needed a number in every row, so one NA kept "Study mean" as the label and
+  // the import switched to binary (26/100, 24/80). main keeps Continuous, loads row 1 and names the row without a mean.
+  const strip = rows => rows.map(r => { const o = Object.assign({}, r); delete o.trial; return o; });
+  for (const miss of ['NA', '', 'NR', '.']) {
+    const c = importCSV('Study mean,SD,events,N\n2.6,1.5,26,100\n' + miss + ',2,24,80\n', 'continuous');
+    assert.strictEqual(c.type, 'continuous', miss);
+    assert.deepStrictEqual(strip(c.rows), [{ mean: 2.6, sd: 1.5, n: 100 }], miss);
+    assert.ok(/Imported 1 of 2/.test(c.notice.textContent) && /line 3[^;]*mean is not a number/.test(c.notice.textContent), c.notice.textContent);
+    const b = importCSV('Study events,mean,SD,N\n26,2.6,1.5,100\n' + miss + ',3.4,2,80\n', 'binary');
+    assert.strictEqual(b.type, 'binary', miss);
+    assert.deepStrictEqual(strip(b.rows), [{ events: 26, n: 100 }], miss);
+    assert.ok(/line 3[^;]*events is not a number/.test(b.notice.textContent), b.notice.textContent);
+  }
+});
 console.log(passed + '/' + total + ' passed');
 process.exitCode = passed === total ? 0 : 1;
