@@ -96,7 +96,10 @@
       // tau2 must reach the reduced log-likelihood. If it does, the gap is optimizer tolerance and the
       // LRT is 0; only if it does not is the fit refused (after #311).
       const tol=64*Number.EPSILON*Math.max(1,Math.abs(full.values.logLik),Math.abs(reduced.values.logLik));
-      if(gain < -tol && !(full.llAt(reduced.values.tau2) >= reduced.values.logLik - tol))throw Error('Full-model likelihood is lower than reduced-model likelihood; ML optimization did not converge.');
+      // The nesting check passes for any data, so it cannot excuse a large gap: a full fit more than 2^-13 (the
+      // margin the tau2 = 0 comparison in fit() uses; log-likelihood gaps are unit-free) below the reduced fit
+      // is a search that stopped away from the optimum, and showing it as LRT 0 would be wrong (Codex #782).
+      if(gain < -tol && (gain < -Math.pow(2,-13) || !(full.llAt(reduced.values.tau2) >= reduced.values.logLik - tol)))throw Error('Full-model likelihood is lower than reduced-model likelihood; ML optimization did not converge.');
       const df=full.values.p-reduced.values.p,LRT=Math.max(0,2*gain);
       const means=c.names.map((_,j)=>sum(z.map(r=>r[j]))/k),lo=Math.min(...z.map(r=>r[0])),hi=Math.max(...z.map(r=>r[0]));
       const x=Array.from({length:41},(_,i)=>lo+(hi-lo)*i/40),pred=[],se=[];
