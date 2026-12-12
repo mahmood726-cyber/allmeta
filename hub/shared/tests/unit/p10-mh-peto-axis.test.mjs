@@ -301,3 +301,22 @@ test('plant P10-D3 (Codex review of a487cb8d): corpus replay keeps the user\'s f
   assert.equal(h.input('log').checked, false);
   assert.equal(h.svg, before);
 });
+
+test('plant P10-D3 (Codex review of 7324d688): replay after a rejected bound edit keeps the last accepted axis', () => {
+  // min 5 >= max 4 is rejected and the plot keeps 0.25-4 linear. Replaying the inputs one by one passed through an
+  // accepted intermediate state [5, null] that stayed active once max 4 was rejected again, so the next Run plotted
+  // the studies reversed and off the axis. Base kept the geometry.
+  const h = harness('RR');
+  h.edit('min', 0.25);
+  h.edit('max', 4);
+  h.edit('log', false);
+  h.edit('min', 5);
+  const before = h.svg;
+  const hooks = h.window.__mhValidation, sel = h.measure;
+  const snap = hooks.axisSnapshot();
+  for (const m of ['OR', 'RR', 'RD']) { sel.value = m; hooks.run(); }
+  sel.value = 'RR';
+  hooks.axisRestore(snap);
+  h.rerun();
+  assert.equal(h.svg, before);
+});
