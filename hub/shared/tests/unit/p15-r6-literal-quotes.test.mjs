@@ -91,3 +91,16 @@ test('plant P15-R6 (Codex review of efa4d854): a literal quote in a TSV heading 
       [['A', 0.2, 0.04, 1], ['B', -0.1, 0.09, 2], ['C', 0.3, 0.05, 3], ['D', 0.4, 0.06, 4]], name);
   }
 });
+
+test('plant P15-R6 (Codex review of b2bb8e1b): a literal quote in a CSV or semicolon heading keeps main\'s delimiter', () => {
+  // main chose commas for cluster,yi,vi,dose; "mg" (and semicolons for the mirror case) and fitted the data; the head
+  // dropped the real delimiter as "not clean" and refused the table. A delimiter that gives fewer than the three
+  // required columns cannot be the delimiter.
+  for (const [head, delim, name] of [['cluster,yi,vi,dose; "mg"', ',', 'comma'], ['cluster;yi;vi;dose, "mg"', ';', 'semicolon']]) {
+    const body = [['A', 0.2, 0.04, 1], ['B', -0.1, 0.09, 2], ['C', 0.3, 0.05, 3], ['D', 0.4, 0.06, 4]];
+    const parsed = E.parseStudies(head + '\n' + body.map(r => r.join(delim)).join('\n'));
+    assert.equal(parsed.delimiter, name, head);
+    assert.deepEqual(parsed.predictorNames, [head.split(delim)[3]], head);
+    assert.deepEqual(parsed.rows.map(r => [r.cluster, r.yi, r.vi, r.X[1]]), body, head);
+  }
+});
