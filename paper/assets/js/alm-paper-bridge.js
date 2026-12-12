@@ -172,13 +172,13 @@
       results.isContinuous = pooled.scale !== "ratio";
       if (/^(MD|SMD)$/i.test(results.measure)) results.measureType = results.measure.toUpperCase();
       // A linear scale is not always a mean difference: name the measure for the text and the forest axis.
-      if (results.isContinuous) {
-        var M = String(results.measure || "").toUpperCase().replace(/^LOG\s*/, "");
-        var LIN = { MD: "mean difference", SMD: "standardised mean difference", RD: "risk difference", ZCOR: "Fisher's z" };
-        var LOGN = { OR: "odds ratio", RR: "risk ratio", HR: "hazard ratio", IRR: "incidence rate ratio", ROM: "ratio of means" };
-        results.measureLabel = LIN[M] || (LOGN[M] ? "log " + LOGN[M] : (results.measure || "effect"));
-        results.effectMeasure = results.measureLabel;
-      }
+      // A ratio result is named too, so a label left from an earlier linear run is replaced.
+      var M = String(results.measure || "").toUpperCase().replace(/^LOG\s*/, "");
+      var LIN = { MD: "mean difference", SMD: "standardised mean difference", RD: "risk difference", ZCOR: "Fisher's z" };
+      var LOGN = { OR: "odds ratio", RR: "risk ratio", HR: "hazard ratio", IRR: "incidence rate ratio", ROM: "ratio of means" };
+      if (results.isContinuous) results.measureLabel = LIN[M] || (LOGN[M] ? "log " + LOGN[M] : (results.measure || "effect"));
+      else results.measureLabel = LOGN[M] || results.measure || "ratio";
+      results.effectMeasure = results.measureLabel;
     }
 
     return {

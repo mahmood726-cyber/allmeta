@@ -94,6 +94,7 @@
         var isCont = !!(r.isContinuous || r.continuous || r.measureType === "MD" || r.measureType === "SMD");
         var label = (RM.emLabel ? RM.emLabel("short") : "") || "";
         if (isCont) label = r.measureLabel || ((r.measureType === "SMD") ? "standardised mean difference" : "mean difference");
+        else if (r.measureLabel) label = r.measureLabel;
         a.effectMeasure = label || a.effectMeasure || "effect";
 
         a.kStudies = (r.k != null ? r.k : a.kStudies);
