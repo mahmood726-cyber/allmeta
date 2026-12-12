@@ -17,7 +17,7 @@ unequal$tp[1:3] <- c(40, 50, 60)
 unequal$fn[1:3] <- 75 - unequal$tp[1:3]
 unequal$tn[1:3] <- 150 - unequal$fp[1:3]
 corrected <- balanced(100)
-corrected[1, ] <- c(0, 20, 99, 79) # +0.5 gives the same ESS as the other rows
+corrected[1, ] <- c(0, 20, 100, 80) # same ESS as the other rows: +0.5 must not enter it
 near <- function(step) {
   n <- 1e8 + (0:5) * step
   data.frame(tp = tp * 1e6, fp = fp * 1e6,
@@ -32,8 +32,8 @@ cases <- lapply(names(inputs), function(id) {
   z <- rows
   needs_correction <- apply(z == 0, 1, any)
   z[needs_correction, ] <- z[needs_correction, ] + 0.5
-  n1 <- z$tp + z$fn
-  n0 <- z$fp + z$tn
+  n1 <- rows$tp + rows$fn # patients studied: no continuity correction in ESS
+  n0 <- rows$fp + rows$tn
   ess <- 4 * n1 * n0 / (n1 + n0)
   x <- 1 / sqrt(ess)
   y <- log((z$tp * z$tn) / (z$fp * z$fn))
@@ -51,7 +51,7 @@ cases <- lapply(names(inputs), function(id) {
 out <- list(R = R.version.string,
             packages = list(stats = as.character(packageVersion("stats")),
                             jsonlite = as.character(packageVersion("jsonlite"))),
-            method = "stats::lm(y ~ x, weights = ESS, tol = 1e-7); y = ln(DOR), x = 1/sqrt(ESS); +0.5 only to rows with a zero cell",
+            method = "stats::lm(y ~ x, weights = ESS, tol = 1e-7); y = ln(DOR), x = 1/sqrt(ESS); +0.5 in ln(DOR) only, for rows with a zero cell",
             cases = cases)
 destination <- "dta-sroc/tests/fixtures/deeks-reference.json"
 encoded <- jsonlite::toJSON(out, pretty = TRUE, auto_unbox = TRUE,
