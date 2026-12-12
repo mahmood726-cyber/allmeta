@@ -286,6 +286,9 @@ StudyE, 4, 600, 10, 600</textarea>
     // A trailing label that can only be a label: it has a letter, holds no "#" error code (#N/A), and is not a number in
     // any spelling (1e3, 0x10, Infinity) or a missing-value word.
     function isTextLabel(s) { return /\p{L}/u.test(s) && !/^#/.test(s) && !looksNumeric(s) && !/^[-+]?inf(inity)?$/i.test(s) && !/^(na|n\/a|n\.a\.?|nr|n\.r\.?|nan|nil|null|none|missing|unknown|not reported|not available)$/i.test(s); }
+    // A fifth field with no letter that is still not a number in any spelling (a year range such as 2019-2020 or
+    // 2019/20): main read such a row counts-first with this label, so it still is, with a note naming the line.
+    function isOtherLabel(s) { return /\d/.test(s) && !/\p{L}/u.test(s) && !/^#/.test(s) && !looksNumeric(s) && !/^[-+]?[\d.,\s']+$/.test(s); }
     function isHeader(fields) {
       var f = fields.map(function (s) { return s.toLowerCase(); });
       if (f.length === 5 && f[0] === 'study') f = f.slice(1);
@@ -322,10 +325,13 @@ StudyE, 4, 600, 10, 600</textarea>
         // is refused instead of being shifted into counts 1,10,20,100 with label "NA". A fifth field that is quoted while
         // the first is not ('1,10,2,20,"None"') is a label whatever it says, as on main (Codex on #832).
         if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0])))) { counts = f.slice(0, 4); label = f[4]; }
-        else if (f.length === 5 && (columnOrder === 'canonical' || !(looksNumeric(f[0]) && (isTextLabel(f[4]) || (sp.lastQuoted && !sp.firstQuoted && f[4] !== '' && !looksNumeric(f[4])) || (f[4] === '' && !sp.firstQuoted))))) { label = f[0]; counts = f.slice(1, 5); }
+        else if (f.length === 5 && (columnOrder === 'canonical' || !(looksNumeric(f[0]) && (isTextLabel(f[4]) || isOtherLabel(f[4]) || (sp.lastQuoted && !sp.firstQuoted && f[4] !== '' && !looksNumeric(f[4])) || (f[4] === '' && !sp.firstQuoted))))) { label = f[0]; counts = f.slice(1, 5); }
         // A header with a study column needs all five fields: a 4-field row is short a
         // label or a count and is never read counts-first (Codex/agy review of #766).
-        else if (columnOrder !== 'canonical' && (f.length === 5 || f.length === 4) && looksNumeric(f[0])) { counts = f.slice(0, 4); label = f.length === 5 ? f[4] : ''; }
+        else if (columnOrder !== 'canonical' && (f.length === 5 || f.length === 4) && looksNumeric(f[0])) {
+          counts = f.slice(0, 4); label = f.length === 5 ? f[4] : '';
+          if (f.length === 5 && !columnOrder && isOtherLabel(f[4])) notes.push('Line ' + lineNo + ': "' + f[4] + '" was read as the study label (counts first, as before).');
+        }
         else {
           errors.push({ line: lineNo, text: raw, message: 'expected 5 values (study, e1, n1, e2, n2) but found ' + f.length + '.' });
           continue;
