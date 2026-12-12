@@ -69,3 +69,26 @@ test('a usual shared-arm 3-arm study is unchanged and has no note', () => {
   assert.equal(f.ok, true);
   assert.equal((f.notes || []).length, 0);
 });
+
+// Follow-up. netmeta's check is on the projection residuals TE - B ginv(B) TE (chkmultiarm), not on the
+// gap to the first-listed arm: for 3 arms each residual is 1/3 of the loop gap. netmeta 3.7.0 (R 4.6.0,
+// this S1 with S2-S5 above): B-C 0.299, 0.301, 0.302, 0.3029 accepted; 0.304, 0.305 refused.
+test('pairwise rows within netmeta tolerance are accepted (residual check as chkmultiarm)', () => {
+  const ref = fitOf(hub);
+  for (const bc of [0.299, 0.301, 0.302, 0.3029]) {
+    const f = fitOf({ id: 'S1', contrasts: hub.contrasts.concat([row('B', 'C', bc, 0.4)]) });
+    assert.equal(f.ok, true, bc + ': ' + f.error);
+    assert.ok(Math.abs(f.effects[0].B.estimate - ref.effects[0].B.estimate) < 1e-12);
+  }
+  for (const bc of [0.304, 0.305]) {
+    const f = fitOf({ id: 'S1', contrasts: hub.contrasts.concat([row('B', 'C', bc, 0.4)]) });
+    assert.equal(f.ok, false, String(bc));
+  }
+});
+
+test('a single-row study comparing an arm with itself is refused', () => {
+  const f = M.fit([{ id: 'S1', contrasts: [row('B', 'B', 0.5, 0.5)] }, { id: 'S2', contrasts: [row('A', 'B', 0.4, 0.4)] }], ['A', 'B'], { K: 2 });
+  assert.equal(f.ok, false);
+  assert.match(f.error, /S1/);
+  assert.match(f.error, /itself/);
+});
