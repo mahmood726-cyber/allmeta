@@ -42,7 +42,8 @@
     const dlg = target.querySelector('dialog');
     _btnUndo.addEventListener('click', () => init.undo());
     btnClear.addEventListener('click', () => {
-      if (typeof dlg.showModal === 'function') dlg.showModal();
+      // Escape leaves returnValue untouched: clear the previous 'confirm'.
+      if (typeof dlg.showModal === 'function') { dlg.returnValue = ''; dlg.showModal(); }
       else if (confirm('Clear all data?')) init.clear();
     });
     dlg.addEventListener('close', () => {
