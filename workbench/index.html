@@ -191,8 +191,10 @@
         if (!raw || raw.startsWith("#")) continue;
         const parts = raw.split(/\s*[,\t]\s*/);
         const estStr = (parts[parts.length-2] || "").trim(), seStr = (parts[parts.length-1] || "").trim();
-        // A header can only be the first row, and neither of its number columns holds a digit.
-        const header = firstRecord && parts.length >= 3 && estStr && seStr && !/\d/.test(estStr + seStr);
+        // A header can only be the first row, and neither of its number columns holds a digit. A missing-data
+        // marker (NA, NR, n/a, "not reported", ".", "-") is a study with missing numbers, not a column name.
+        const missing = s => /^["']?\s*(n\/?a|nr|nd|ne|nan|null|none|missing|unknown|not reported|not available|\.|-+|\?)\s*["']?$/i.test(s);
+        const header = firstRecord && parts.length >= 3 && estStr && seStr && !/\d/.test(estStr + seStr) && !missing(estStr) && !missing(seStr);
         firstRecord = false;
         if (header) continue;
         if (parts.length < 3) { warnings.push("Line "+(i+1)+": need label, estimate, SE"); continue; }

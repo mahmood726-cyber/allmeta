@@ -132,7 +132,9 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*[,\t]\s*/);
         // A header can only be the first row, and is one only if it has no digit-led or NA field after the label.
-        var header = first && parts.length === 5 && parts.slice(1).every(function (x) { return /^[a-z]/i.test(x) && !/^NA$/i.test(x); });
+        // NR, n/a, "not reported" and similar mark a study with missing numbers, not a column name.
+        var header = first && parts.length === 5 && parts.slice(1).every(function (x) {
+          return /^[a-z]/i.test(x) && !/^(n\/?a|nr|nd|ne|nan|null|none|missing|unknown|not reported|not available)$/i.test(x); });
         first = false;
         if (header) continue;
         if (parts.length !== 5) throw new Error("Line " + n + ": need exactly 5 fields: label, y1, se1, y2, se2 (NA for a missing outcome).");
