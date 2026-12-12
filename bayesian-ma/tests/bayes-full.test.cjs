@@ -204,3 +204,17 @@ test('flat effect prior: the tau = 0 Bayes factor is still shown, with a visible
   const hn=BF.renderHTML(jn,[]);
   assert.ok(!/bf-flat-note/.test(hn));assert.match(hn,/<th scope="row">BF for tau = 0<\/th>/);
 });
+
+// Heavy tau tail just inside the moment boundary: the grid stops at RMS(SE) * e^80, and with
+// p(tau | y) ~ tau^-3.01 that cut drops ~46% of E[tau^2]. One study and a flat mu prior: the tau
+// posterior is the prior, so (R, exact): E[tau] = 0.70400455 (integrate), E[tau^2] = 0.25*2.01/0.01 = 50.25,
+// SD(tau) = 7.05367830, SD(mu) = sqrt(0.04 + 50.25) = 7.09154426, SD(pred) = sqrt(0.04 + 2*50.25) = 10.02696365.
+test('moments near the existence boundary include the tail beyond the grid', () => {
+  const j = BF.fit([{ est: 0.1, se: 0.2 }], { tauPrior: { type: 'halft', scale: 0.5, df: 2.01 }, muPrior: { type: 'flat' } });
+  const rel = (a, b) => Math.abs(a - b) / Math.abs(b);
+  assert.ok(rel(j.tau.mean, 0.70400455) < 1e-5, 'tau mean ' + j.tau.mean);
+  assert.ok(rel(j.tau.sd, 7.05367830) < 1e-4, 'tau sd ' + j.tau.sd);
+  assert.ok(rel(j.mu.sd, 7.09154426) < 1e-4, 'mu sd ' + j.mu.sd);
+  assert.ok(rel(j.pred.sd, 10.02696365) < 1e-4, 'pred sd ' + j.pred.sd);
+  assert.ok(Math.abs(j.mu.mean - 0.1) < 1e-9, 'mu mean ' + j.mu.mean);
+});
