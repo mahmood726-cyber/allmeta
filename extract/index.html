@@ -264,7 +264,12 @@
     var SCREEN_POST_PEOPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?screened" + NOT_MONITORING + "\\b(?!" + ELIG_PHRASE + THEN_SAMPLE + ")", "i");
     var ASSESSED_THEN_SAMPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?(?:assessed|approached|invited|considered)" + ELIG_PHRASE + THEN_SAMPLE, "i");
     var ELIGIBILITY_NEXT = new RegExp("^" + NOT_MONITORING, "i");
-    var TRIAL_FLOW = /\b(?:randomi[sz]|randomly|assign|allocat|enrol|includ|recruit)/i;
+    // A trial COUNT, not just a trial word: "412 patients were randomised", "enrolled 300 participants", "randomized (n=".
+    // "including 812 women" is a subgroup and "recruited from 12 clinics" names no sample (Claude API review of #945).
+    var TRIAL_COUNT = new RegExp(
+      "\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+){0,2}(?:(?:were|was)\\s+(?:then\\s+|subsequently\\s+)?|underwent\\s+)(?:randomi[sz]|randomly|assigned|allocated|enrolled|included|recruited)" +
+      "|\\b(?:randomi[sz]ed|enrolled|included|recruited|allocated|assigned)\\s+(?:a\\s+total\\s+of\\s+|all\\s+|only\\s+)?\\d[\\d,]*\\s+(?:[A-Za-z-]+\\s+)?(?:patients|participants|subjects|individuals|adults|men|women|people|children)\\b" +
+      "|\\b(?:randomi[sz]ed|enrolled|included|allocated|assigned)\\s*\\(\\s*n\\s*=", "i");
     function extractSampleSizes(text) {
       var cand = [], screened = [], m, re;
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
@@ -293,7 +298,7 @@
       }
       // A screening or diagnostic study screens its sample: with no trial count in the text (randomised, assigned,
       // allocated, enrolled, included, recruited), the screened counts are the sample, as on main (Fable review of #945).
-      if (!TRIAL_FLOW.test(text)) screened.forEach(function (s) { if (s && s >= 4 && s <= 5000000) cand.push(s); });
+      if (!TRIAL_COUNT.test(text)) screened.forEach(function (s) { if (s && s >= 4 && s <= 5000000) cand.push(s); });
       if (!cand.length) return { total: null, perArm: [] };
       // total = the largest plausible count; per-arm = the n= list (≤ total)
       var total = Math.max.apply(null, cand);
