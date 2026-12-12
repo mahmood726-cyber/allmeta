@@ -603,21 +603,41 @@
       studies.forEach(function (st) {
         var rows = st.rows, type = (rows[0] && rows[0].type) || opts.type || "cc";
         var L = rows.map(function (r) { var se = (r.se == null || r.se === "") ? NaN : +r.se; var v = isNaN(se) ? 0 : se * se;
-          return { dose: +r.dose, cases: +r.cases, n: +r.n, y: (r.logrr == null || r.logrr === "" || isNaN(+r.logrr)) ? 0 : +r.logrr, v: v }; });
+          // A missing count is missing, not 0 (+null and +"" are 0; Codex #764): it fails the covariance check below.
+          var cnt = function (x) { return x == null || x === "" ? NaN : +x; };
+          return { dose: +r.dose, cases: cnt(r.cases), n: cnt(r.n), y: (r.logrr == null || r.logrr === "" || isNaN(+r.logrr)) ? 0 : +r.logrr, v: v }; });
         var nref = L.filter(function (l) { return l.v === 0; }).length;
         if (nref !== 1) { out.excluded.push({ id: st.id, reason: nref ? "more than one reference row" : "no reference row (SE blank)" }); return; }
         if (L.length < 2) { out.excluded.push({ id: st.id, reason: "no non-reference dose" }); return; }
         if (covariance !== "indep") {
           for (var row = 0; row < L.length; row++) {
             var l = L[row], reason = null;
-            if (!isFinite(l.cases) || !isFinite(l.n) || !(l.cases > 0) || !(l.n > 0)) reason = "cases and n must be finite and greater than 0 for covariance reconstruction";
+            if (!isFinite(l.cases) || !isFinite(l.n) || l.cases < 0 || !(l.n > 0)) reason = "cases must be finite and non-negative; n must be finite and greater than 0 for covariance reconstruction";
             else if ((type === "cc" || type === "ci") && l.cases > l.n) reason = "cases must not exceed n for " + type + " covariance reconstruction";
             if (reason) { out.excluded.push({ id: st.id, reason: "row " + (row + 1) + ": " + reason }); return; }
           }
         }
+        // dosresmeta does not add a continuity correction to supplied counts.
+        // Hamling can reconstruct a zero non-reference category; GL cannot.
+        if (covariance !== "indep" && L.some(function (l) { return l.cases === 0; })) {
+          if (covariance === "gl" || L.some(function (l) { return l.v === 0 && l.cases === 0; })) {
+            throw new DRError("study " + st.id + ": zero cases prevent " + (covariance === "gl" ? "Greenland-Longnecker" : "Hamling reference-cell") +
+              " covariance reconstruction in dosresmeta; no continuity correction is applied. The analysis was not fitted and the study was not dropped.");
+          }
+          out.warnings.push("Study " + st.id + ": zero-case category retained using Hamling reconstruction, as in dosresmeta; no continuity correction applied.");
+        }
         S.push({ id: st.id, type: type, L: L, mod: st.mod });
       });
-      if (S.length < 2) throw new DRError("at least 2 studies are needed (" + S.length + " usable)");
+      if (S.length < 1) throw new DRError("at least 1 usable study is needed (0 usable)");
+      // dosresmeta fits a single study by switching to proc = "1stage", method = "fixed",
+      // whatever was requested (dosresmeta 2.2.0: `if (length(unique(id)) == 1L)`).
+      if (S.length === 1) {
+        if (useMod) throw new DRError("meta-regression needs at least 2 studies (1 usable)");
+        if (proc !== "1stage" || method !== "fixed") {
+          out.warnings.push("A single study was fitted as a one-stage fixed-effect analysis, as dosresmeta does; between-study heterogeneity cannot be estimated from one study.");
+        }
+        proc = out.proc = "1stage"; method = out.method = "fixed";
+      }
       var allDoses = []; S.forEach(function (s) { s.L.forEach(function (l) { allDoses.push(l.dose); }); });
       var knots = null;
       if (model === "rcs") {
