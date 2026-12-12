@@ -79,3 +79,15 @@ test('plant P15-R6 (Codex #424): semicolons inside a quoted CSV heading do not c
   assert.equal(parsed.delimiter, 'comma');
   assert.equal(parsed.rows.length, 2);
 });
+
+test('plant P15-R6 (Codex review of efa4d854): a literal quote in a TSV heading keeps main\'s tab reading', () => {
+  // main reads any tab outside quoting as the delimiter; a quoted unit after a semicolon or comma in a TSV
+  // heading made the head choose that punctuation and refuse the table (or split it wrongly).
+  for (const name of ['dose; "mg"', 'dose, "mg"']) {
+    const parsed = E.parseStudies(`cluster\tyi\tvi\t${name}\nA\t0.2\t0.04\t1\nB\t-0.1\t0.09\t2\nC\t0.3\t0.05\t3\nD\t0.4\t0.06\t4`);
+    assert.equal(parsed.delimiter, 'tab', name);
+    assert.deepEqual(parsed.predictorNames, [name]);
+    assert.deepEqual(parsed.rows.map(r => [r.cluster, r.yi, r.vi, r.X[1]]),
+      [['A', 0.2, 0.04, 1], ['B', -0.1, 0.09, 2], ['C', 0.3, 0.05, 3], ['D', 0.4, 0.06, 4]], name);
+  }
+});
