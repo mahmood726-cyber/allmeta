@@ -152,11 +152,25 @@
         '<div><strong>Title:</strong> ' + escapeHtml(parsed.title || "(untitled)") + '</div>' +
         '<div><strong>Version:</strong> ' + escapeHtml(parsed.version || "?") + '</div>' +
         '<div><strong>Comparisons:</strong> ' + parsed.comparisons.length + '</div>' +
+        '<div><strong>Outcomes:</strong> ' + parsed.comparisons.reduce(function (n, c) { return n + c.outcomes.length; }, 0) + '</div>' +
         '<div><strong>Total study rows:</strong> ' + totalStudies + '</div>';
+    }
+
+    // Rows of one study in two subgroups that reuse one arm (two doses vs one placebo group) are not independent.
+    // They are pushed as separate studies, so say so by name: a pool of them counts the shared arm twice.
+    function sharedArmsNote(list) {
+      if (!list || !list.length) return "";
+      return '<div class="err" style="margin:0.4rem 0">Warning: not independent. ' + list.map(function (x) {
+        return escapeHtml(x.study) + ': its subgroup rows share one ' + escapeHtml(x.arm) + ' arm';
+      }).join("; ") + '. They go onto the bus as separate studies, and pooling them counts that arm twice, so the ' +
+        'pooled result looks more precise than it is. No adjustment is made: split the shared group between the rows ' +
+        '(Cochrane Handbook 23.3.4) or keep one row per study before pooling.</div>';
     }
 
     function renderPreview(comparison) {
       if (!comparison) { previewEl.innerHTML = ""; return; }
+      var shared = [];
+      comparison.outcomes.forEach(function (o) { shared = shared.concat(o.sharedArms || []); });
       var rows = [];
       for (var i = 0; i < comparison.outcomes.length; i++) {
         var o = comparison.outcomes[i];
@@ -174,31 +188,37 @@
           );
         }
       }
-      previewEl.innerHTML =
+      previewEl.innerHTML = sharedArmsNote(shared) +
         '<table><thead><tr><th>Study</th><th>Outcome</th><th>Scale</th><th>Arms</th></tr></thead>' +
         '<tbody>' + (rows.join("") || '<tr><td colspan="4" style="color:var(--muted)">No data rows in this comparison.</td></tr>') + '</tbody></table>';
     }
 
+    // One entry per outcome: the bus holds one outcome, so a comparison with several outcomes used to push only its
+    // first one while the preview listed the studies of all of them.
     function populateComparisons(parsed) {
-      comparisonSel.innerHTML = parsed.comparisons.length
-        ? parsed.comparisons.map(function (c, i) {
-            return '<option value="' + i + '">' + escapeHtml(c.name || ("Comparison " + (i + 1))) + '</option>';
-          }).join("")
-        : '<option value="">(no comparisons found)</option>';
-      comparisonSel.disabled = !parsed.comparisons.length;
-      pushBtn.disabled = !parsed.comparisons.length;
-      if (parsed.comparisons.length) {
-        STATE.selectedComparisonIdx = 0;
-        comparisonSel.value = "0";
-        renderPreview(parsed.comparisons[0]);
-      }
+      STATE.entries = [];
+      parsed.comparisons.forEach(function (c, i) {
+        c.outcomes.forEach(function (o) {
+          STATE.entries.push({ name: (c.name || ("Comparison " + (i + 1))) + ": " + (o.name || "Outcome"), id: c.id, outcomes: [o] });
+        });
+      });
+      var n = STATE.entries.length;
+      comparisonSel.innerHTML = n
+        ? STATE.entries.map(function (e, i) { return '<option value="' + i + '">' + escapeHtml(e.name) + '</option>'; }).join("")
+        : '<option value="">(no outcomes found)</option>';
+      comparisonSel.disabled = !n;
+      pushBtn.disabled = !n;
+      STATE.selectedComparisonIdx = n ? 0 : null;
+      if (n) comparisonSel.value = "0";
+      renderPreview(n ? STATE.entries[0] : null);
     }
 
     comparisonSel.addEventListener("change", function () {
       var idx = parseInt(comparisonSel.value, 10);
       STATE.selectedComparisonIdx = isNaN(idx) ? null : idx;
+      pushStatus.style.display = "none";
       if (STATE.parsed && STATE.selectedComparisonIdx != null) {
-        renderPreview(STATE.parsed.comparisons[STATE.selectedComparisonIdx]);
+        renderPreview(STATE.entries[STATE.selectedComparisonIdx]);
       }
     });
 
@@ -209,8 +229,13 @@
         pushStatus.innerHTML = '<strong class="err">Bus helper not loaded.</strong>';
         return;
       }
-      var comparison = STATE.parsed.comparisons[STATE.selectedComparisonIdx];
+      var comparison = STATE.entries[STATE.selectedComparisonIdx];
       var env = window.RevmanReader.comparisonToBus(comparison);
+      if (env && env._unsupported === "iv") {
+        pushStatus.style.display = "block";
+        pushStatus.innerHTML = '<strong class="err">Not pushed.</strong> This is a generic inverse-variance outcome (' + escapeHtml(env.effectMeasure || "effect") + ' and SE per study), not arm-level counts or means, so it cannot go on the arm-based bus. Pool the estimates and SEs in a pairwise tool.';
+        return;
+      }
       if (env && env._unsupported === "o_e_var") {
         pushStatus.style.display = "block";
         pushStatus.innerHTML = '<strong class="err">Not pushed.</strong> This comparison only has an O&#8211;E &amp; Variance outcome (' + env.effectMeasure + ', e.g. Peto / log&#8209;hazard&#8209;ratio) &#8212; a summary effect, not 2&#215;2 counts, so it cannot go on the counts&#8209;based bus without corrupting the result. Pool it in a dedicated time&#8209;to&#8209;event / HR tool.';
@@ -231,7 +256,7 @@
           : '';
         pushStatus.innerHTML = '<strong style="color:var(--ok)">✓ Saved.</strong> ' +
           env.studies.length + ' studies pushed to <code>ma-comparisons-v1</code>.' + note + ' ' +
-          'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.';
+          'Open <a href="../nma-pro-v2/">NMA Pro</a> and click <strong>Load from bus</strong>.' + sharedArmsNote(env._sharedArms);
       } else {
         pushStatus.innerHTML = '<strong class="err">Could not save to bus.</strong> The comparison may have unsupported outcome types.';
       }
