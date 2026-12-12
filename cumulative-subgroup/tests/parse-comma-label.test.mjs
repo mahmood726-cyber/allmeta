@@ -147,3 +147,26 @@ test('regression: a missing-data first row is not a header and refuses nothing',
   const h = parse('label, est, se\nSmith,2020,0.22,0.11\nB,0.2,0.2');
   assert.match(h.warnings.join(' '), /Input refused, nothing was computed\. Line 2:/);
 });
+
+// Review of 3825685b. A first row is a header for the refusal only when its est or SE cell is a column
+// name; other text there ("not reported", a dash, "N.R.") is skipped as main skips it and refuses nothing.
+// A row main reads with parseFloat ("0.1*") is data. metafor::rma(method="PM") on A, B, C gives 0.1672131147540983.
+test('regression: a first row of free text in est/SE is not a header for the refusal', () => {
+  for (const first of ['Missing,not reported,not reported', 'Missing,\u2014,\u2014', 'Missing,N.R.,N.R.', 'Smith 2019,not estimable,see note']) {
+    const r = parse(first + '\nA,0.1,0.1,1\nB,0.2,0.2\nC,0.3,0.15');
+    assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,'1'],['B',0.2,0.2,null,null],['C',0.3,0.15,null,null]], first);
+    assert.doesNotMatch(r.warnings.join(' '), /refused/, first);
+    assert.match(r.warnings.join(' '), /^Line 2: 4 fields where most rows have 3/, first);
+  }
+});
+test('regression: a first row with footnote marks on its numbers is a study, as on main', () => {
+  const r = parse('A,0.1*,0.1*\nB,0.2,0.2\nC,0.3,0.15');
+  assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,null],['B',0.2,0.2,null,null],['C',0.3,0.15,null,null]]);
+});
+test('named headers still refuse a row wider than the header', () => {
+  for (const head of ['label, est, se', 'Study,logHR,SE', 'study;yi;sei'.replace(/;/g, ','), 'Trial,Effect size,Standard error', 'name,d,std.err']) {
+    const r = parse(head + '\nSmith, 2020, 0.22, 0.11' + rest);
+    assert.deepEqual(r.studies, [], head);
+    assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 2:/, head);
+  }
+});
