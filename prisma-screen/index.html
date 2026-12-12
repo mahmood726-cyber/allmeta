@@ -202,9 +202,13 @@
       return t;  // unknown token: parseRecords reports the line
     }
     function normStage(raw) {
-      const t = String(raw||"").trim().toLowerCase().replace(/[\s\/-]+/g,"_");
+      const t = String(raw||"").trim().toLowerCase().replace(/[\s\/&+-]+/g,"_");
       if (!t) return "title_abstract";
       if (["title","abstract","titleabstract","title_abstract","title_and_abstract","ta"].includes(t)) return "title_abstract";
+      // Main read every stage it did not know as title/abstract. The usual names of that stage ("TiAb", "T/A",
+      // "Ti/Ab", "screening", "abstract screening", "title and abstract screening") keep that reading; anything
+      // else (a reason in the stage column, "full text screening") is named by parseRecords.
+      if (/^(?:(?:ti(?:tles?)?(?:_?(?:and_)?ab(?:stracts?)?)?|ab(?:stracts?)?|t_?a)(?:_(?:screen(?:ing)?|stage|review))?|screen(?:ing)?)$/.test(t)) return "title_abstract";
       if (["full","fulltext","full_text","ft"].includes(t)) return "full_text";
       return "";  // unknown stage: parseRecords reports the line
     }
