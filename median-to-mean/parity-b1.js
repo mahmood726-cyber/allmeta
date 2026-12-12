@@ -41,12 +41,18 @@
         if(j&&input[k]<input[fields[j-1]])throw new Error(`row 1: quantile ${k}=${input[k]} is below ${fields[j-1]}=${input[fields[j-1]]}`);
       }
       if(input[fields[0]]===input[fields.at(-1)])throw new Error(`row 1: quantile ${fields[0]}=${input[fields[0]]}; all quantiles are equal`);
+      // With the median at 0 the lower quantiles are 0 too, the symmetry criterion is 0/0 and estmeansd stops.
+      if(input['med.val']===0)throw new Error('row 1: quantile med.val=0; a zero median cannot be fitted by the Box-Cox method');
       const pairs=[...(range?[['min.val','max.val']]:[]),...(iqr?[['q1.val','q3.val']]:[])];
       function transform(x,l){return l===0?Math.log(x):Math.expm1(l*Math.log(x))/l;}
       function objective(l){
         const m=transform(input['med.val'],l);
         let sum=0;
-        for(const [a,b] of pairs){const ratio=(transform(input[b],l)-m)/(m-transform(input[a],l));sum+=(ratio-1)**2;}
+        for(const [a,b] of pairs){
+          const low=transform(input[a],l);
+          if(!Number.isFinite(low))return Number.MAX_VALUE; // log or negative power of a zero quantile: as R's optimize()
+          const ratio=(transform(input[b],l)-m)/(m-low);sum+=(ratio-1)**2;
+        }
         return Number.isFinite(sum)?sum:Number.MAX_VALUE;
       }
       const shape=Math.max(0,minimize(objective,-2,3));
