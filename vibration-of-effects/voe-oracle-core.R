@@ -86,7 +86,8 @@ voe_fit_one <- function(case, f, lv) {
                                control = list(tol = 1e-12, threshold = 1e-12, maxiter = 1000)), error = function(e) e)
   if (inherits(fit, "error")) { res$status <- "r_error"; res$reason <- conditionMessage(fit); res$yi <- yi; res$vi <- vi; return(res) }
   # same guard as the page: a non-finite estimate or a zero SE (e.g. HKSJ with identical estimates) is refused
-  if (!is.finite(as.numeric(fit$b)) || !is.finite(fit$se) || !(fit$se > 0)) {
+  zeroHK <- an$model != "FE" && test == "knha" && diff(range(yi)) <= 64 * .Machine$double.eps * max(abs(yi))   # identical up to rounding: HKSJ SE 0
+  if (!is.finite(as.numeric(fit$b)) || !is.finite(fit$se) || !(fit$se > 0) || zeroHK) {
     res$status <- "refused"; res$reason <- "non-finite pooled estimate"; return(res) }
   st <- as.numeric(fit$zval)
   lnp <- if (test == "z") log(2) + pnorm(-abs(st), log.p = TRUE) else log(2) + pt(-abs(st), df = k - 1, log.p = TRUE)

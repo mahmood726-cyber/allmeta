@@ -327,6 +327,12 @@
         : MaCore.pool(es.yi, es.vi, { method: an.tau2, knha: an.ci !== "wald", knhaFloor: an.ci === "hksj-floor" });
     } catch (e) { res.status = "refused"; res.reason = "pooling failed: " + e.message; return res; }
     if (!isFinite(fit.mu) || !isFinite(fit.se) || !(fit.se > 0)) { res.status = "refused"; res.reason = "non-finite pooled estimate"; return res; }
+    // HKSJ without the floor: estimates identical up to rounding have residual variance 0, so the SE is 0, not the
+    // ~1e-17 rounding leaves (which gave p ~1e-32, Codex #792); refused as the zero SE is.
+    if (an.model === "RE" && an.ci === "hksj") {
+      var lo = Math.min.apply(null, es.yi), hi = Math.max.apply(null, es.yi);
+      if (hi - lo <= 64 * 2.220446049250313e-16 * Math.max(Math.abs(lo), Math.abs(hi))) { res.status = "refused"; res.reason = "non-finite pooled estimate"; return res; }
+    }
     var stat = fit.mu / fit.se, lnp;
     if (an.model === "RE" && an.ci !== "wald") { res.df = res.k - 1; lnp = logPT2(stat, res.k - 1); }
     else lnp = logPNorm2(stat);

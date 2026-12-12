@@ -124,7 +124,7 @@ Mutations applied to the engine source in memory; each must make the fixture com
 A claim is made only with a `tests/beats-r-*.test.cjs` that shows it against the committed fixture. Pre-registered
 candidates (each reported as shown or not shown):
 - B1 per-specification refusal at k = 1: a naive `rma()` loop returns a "random-effects" estimate and p-value for a
-  single study; the app refuses that specification with a reason and keeps it in the denominator.
+  single study; the app refuses that specification with a reason (counted in the specification total, not in the percentages).
 - B2 if any specification makes `rma()` error or fail to converge while the app returns an estimate confirmed by an
   independent check (profile likelihood via `optimize()`), that is a beats-R item; otherwise reported as not shown.
 - B3 both RP definitions reported, with the code definition matching the authors' `summary_vibration()`; the authors'

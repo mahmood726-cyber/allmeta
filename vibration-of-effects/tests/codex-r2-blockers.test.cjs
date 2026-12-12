@@ -119,3 +119,14 @@ test("the exported R check refuses a zero-SE HKSJ fit, as the page does", { skip
   assert.ok(Math.abs(want[4] - 0.803273466662) < 1e-9, String(want[4]));
   got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-6, `${i}: R ${g}, page ${want[i]}`));
 });
+
+// Codex review of 426cf56f: three identical estimates under HKSJ (no floor) have residual variance 0, but the pooled
+// mean of 0.1, 0.1, 0.1 rounds to 0.10000000000000002, so the page's SE was 9.8e-18 (p 9.6e-33): fitted and significant.
+// The exported R check refuses it (R 4.6.0, metafor 5.2-1): 1 fitted, 1 refused, 0% significant, RP 0.
+test("HKSJ with estimates identical up to rounding is refused, not a significant fit from a rounding-level SE", () => {
+  const d = V.parseTable("study,yi,vi\nA,0.1,0.03\nB,0.1,0.03\nC,0.1,0.03"), r = V.run(d, { models: ["FE", "RE"], tau2: ["REML"], ci: ["hksj"], kMin: 2, alpha: 0.05 });
+  assert.deepEqual(r.specs.map((s) => s.status), ["fit", "refused"]);
+  assert.equal(r.summary.shareSig, 0); assert.equal(r.summary.RP, 0); assert.equal(r.summary.RP_text, 0);
+  // the floored HKSJ (q >= 1) keeps a positive SE and is fitted
+  assert.equal(V.run(d, { models: ["RE"], tau2: ["REML"], ci: ["hksj-floor"], kMin: 2 }).specs[0].status, "fit");
+});
