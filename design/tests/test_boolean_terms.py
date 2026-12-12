@@ -92,3 +92,18 @@ def test_quoted_single_word_keeps_its_quotes():
 def test_or_inside_a_quoted_phrase_is_kept():
     out = _boolean([dict(BLANK, pop='"heart failure with or without diabetes", HFrEF')])[0]
     assert out == '("heart failure with or without diabetes" OR HFrEF)'
+
+
+def test_quoted_phrase_with_field_tag_is_not_double_quoted():
+    # "heart failure"[tiab] was wrapped again because the term ends in ] not ":
+    # ""heart failure"[tiab]" is not a PubMed phrase search.
+    out = _boolean([dict(BLANK, pop='"heart failure"[tiab], "cardiac failure"[Title/Abstract], HFrEF[tiab]'),
+                    dict(BLANK, int='"sodium-glucose transporter 2 inhibitors"[MeSH Terms] OR dapagliflozin')])
+    assert out[0] == '("heart failure"[tiab] OR "cardiac failure"[Title/Abstract] OR HFrEF[tiab])'
+    assert out[1] == '("sodium-glucose transporter 2 inhibitors"[MeSH Terms] OR dapagliflozin)'
+    assert all('""' not in o for o in out)
+
+
+def test_unquoted_phrase_with_field_tag_quotes_the_phrase_only():
+    out = _boolean([dict(BLANK, pop="heart failure[tiab], HFrEF")])[0]
+    assert out == '("heart failure"[tiab] OR HFrEF)'
