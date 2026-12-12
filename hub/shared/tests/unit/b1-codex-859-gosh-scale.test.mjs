@@ -56,3 +56,23 @@ test('dat.woods2010::001 x 1000: subsets R fits are no longer dropped', () => {
   }
 });
 
+
+// Codex review of 8efbd045: Fisher scoring started with change = threshold + 1 (about 1), below the scale-aware floor
+// (about 1.07 here), so no step was taken and the HE start was reported as the ML fit. R 4.6.0, metafor 5.2.1:
+//   yi <- c(0, 3e7, 0); sei <- rep(1e7, 3)
+//   gosh(rma(yi, sei = sei, method = "ML", control = list(threshold = 90000, tol = 1e-10, maxiter = 1000)))$res$tau2
+//     0 0 0 125000000000000.02 0 125000000000000.02 100000000000000.03   (I2 rows 4, 6, 7: 55.5556, 55.5556, 50)
+//   (page before the fix: rows 4, 6, 7 = 3.5e14, 3.5e14, 2e14, the HE start; mean I2 31.7460 instead of 23.0159)
+//   REML and EB on the same data: 0 0 0 3.5e14 0 3.5e14 2e14 (equal to HE here).
+test('first Fisher-scoring step is always taken: ML on large-unit effects is not the HE start', () => {
+  const te = [0, 3e7, 0], se = [1e7, 1e7, 1e7];
+  const R = { ML: [0, 0, 0, 125000000000000.02, 0, 125000000000000.02, 100000000000000.03],
+    REML: [0, 0, 0, 350000000000000.06, 0, 350000000000000.06, 199999999999999.84], EB: [0, 0, 0, 3.5e14, 0, 3.5e14, 199999999999999.91] };
+  for (const m of Object.keys(R)) {
+    const res = E.enumerate(te, se, m);
+    assert.equal(res.nFit, 7, m); assert.equal(res.nRFails, 0, m);
+    R[m].forEach((t, r) => assert.ok(Math.abs(res.tau2[r] - t) <= 1e-9 * 1e14, m + ' tau2 row ' + (r + 1) + ': ' + res.tau2[r] + ' vs R ' + t));
+  }
+  const ml = E.enumerate(te, se, 'ML'), i2 = E.summary(ml).find((s) => s.key === 'I2').stats.mean;
+  near(i2, (2 * 55.555555555555557 + 50.000000000000021) / 7, 1e-9, 'mean I2');
+});

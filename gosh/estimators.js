@@ -63,7 +63,7 @@
   }
   // metafor 4.8 rma.uni Fisher scoring for ML / REML / EB (intercept only), from tau2.init = max(0, HE).
   function fisher(yc, v, method, start, control) {
-    var n = yc.length, tau2 = Math.max(0, start), change = control.threshold + 1, iter = 0, conv = true, i;
+    var n = yc.length, tau2 = Math.max(0, start), change = Infinity, iter = 0, conv = true, i; // always take the first step, as rma() (change = threshold + 1 there is always above its threshold)
     // Stop at |change| <= threshold, as metafor, but never ask for less than the rounding noise of a step. A step is
     // (score / information) with score and information sums of 1/(v + tau2) powers, so its rounding error is about
     // eps (tau2 + max v): on large-scale effects (tau2 or v ~ 1e5 and up) that exceeds 1e-10 and the absolute rule
