@@ -770,13 +770,17 @@
     // Label this paper's study was last sent under; reset by newPaper() on each extraction,
     // so a re-send replaces this paper's study even when the (default) label changed.
     // Extracting the same text again is the same paper: keep its label and replace target.
+    // Going back to a paper sent earlier (after other papers) is that paper again: its study is
+    // replaced and the label typed for it is offered again.
     let SENT_LABEL = null, PAPER_TEXT = null;
+    const PAPER_SENT = new Map();   // paper text -> { sent: label on the bus, typed: label typed for it }
     function newPaper(text) {
       if (text != null && text === PAPER_TEXT) return;
       PAPER_TEXT = text == null ? null : text;
-      SENT_LABEL = null;
+      const prev = text != null ? PAPER_SENT.get(text) : null;
+      SENT_LABEL = prev ? prev.sent : null;
       const labelEl = document.getElementById("study-label");
-      if (labelEl) labelEl.value = "";
+      if (labelEl) labelEl.value = prev ? prev.typed : "";
     }
     function pushChosen(ext, index, label, replaceLabel) {
       const study = chosenStudy(ext, index, label);
@@ -799,7 +803,10 @@
       if (study.label !== SENT_LABEL && readBusStudies().some(s => s && s.label === study.label) &&
           !confirm(`A study labelled "${study.label}" is already on the bus. Replace it with this paper's estimate?`)) return null;
       const res = pushChosen(ext, index, label, SENT_LABEL);
-      if (res) SENT_LABEL = res.study.label;
+      if (res) {
+        SENT_LABEL = res.study.label;
+        if (PAPER_TEXT != null) PAPER_SENT.set(PAPER_TEXT, { sent: res.study.label, typed: String(label || "").trim() });
+      }
       return res;
     }
     window.__almRctPush = function (extractions, index, label) {
