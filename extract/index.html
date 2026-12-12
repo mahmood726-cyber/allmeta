@@ -253,15 +253,23 @@
     function extractSampleSizes(text) {
       var cand = [], m, re;
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
-      while ((m = re.exec(text)) !== null) { var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v); }
+      while ((m = re.exec(text)) !== null) {
+        // "screened for eligibility (n=6152)" / "Assessed for eligibility (n=812)": a screening count, not N.
+        if (/\b(?:screened|(?:assessed|approached)\s+for\s+eligibility)\b(?:(?!randomi|allocat|enrol)[^;.])*$/i.test(text.slice(Math.max(0, m.index - 45), m.index))) continue;
+        var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v);
+      }
       re = /([\d,]{2,7})\s+(?:patients|participants|subjects|individuals|adults|men|women|people)\b/gi;
       while ((m = re.exec(text)) !== null) {
         var pre = text.slice(Math.max(0, m.index - 18), m.index);
         if (NEG.test(pre)) continue;                         // skip "not randomized 1807" style traps
         // People screened or assessed are not the sample: "we screened 6152 patients, 4744 randomised".
-        var post = text.slice(m.index + m[0].length, m.index + m[0].length + 30);
-        if (/\b(?:screened|assessed)\s*$/i.test(text.slice(Math.max(0, m.index - 25), m.index)) ||
-            /^\s*(?:were\s+|was\s+)?(?:screened|assessed|approached|invited|considered)\b/i.test(post)) continue;
+        // "Assessed" etc. count only with eligibility wording: "240 patients were assessed at 12 months" is the sample.
+        var post = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
+        var pre25 = text.slice(Math.max(0, m.index - 25), m.index);
+        var forElig = /^[^;.]*?\b(?:for\s+(?:eligibility|inclusion|enrol\w*|participation|the\s+(?:study|trial))|to\s+(?:participate|take\s+part|join))\b/i.test(post);
+        if (/\bscreened\s*$/i.test(pre25) || /^\s*(?:were\s+|was\s+)?screened\b/i.test(post) ||
+            (forElig && (/\bassessed\s*$/i.test(pre25) ||
+              /^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post)))) continue;
         var v2 = num(m[1]); if (v2 && v2 >= 4 && v2 <= 5000000) cand.push(v2);
       }
       if (!cand.length) return { total: null, perArm: [] };
@@ -290,7 +298,7 @@
             /(?:\b(?:and|to|through|until)|[-–])\s*$/i.test(before);
           if (/^0\d$/.test(m[1]) || rangeEnd ||
               /\b(?:between|from|since|until|till|through|during|before|after|dated)\s*$/i.test(before) ||
-              /^\s*(?:to|until|through|and|[-–])\s*\d{1,2}\s*\/\s*(?:19|20)\d\d\b/i.test(after)) {
+              /^\s*(?:to|until|through|[-–])\s*\d{1,2}\s*\/\s*(?:19|20)\d\d\b/i.test(after)) {
             lastDateEnd = re.lastIndex;
             continue;
           }
