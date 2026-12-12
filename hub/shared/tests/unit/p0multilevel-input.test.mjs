@@ -219,3 +219,86 @@ test('review CSV control: quoted decimal fields, exponents, zero and optional la
   assert.equal(h.elements.get('analysis-status').hidden, false);
   assert.match(h.elements.get('forest').innerHTML, /polygon/);
 });
+
+// Replay the failing browser case's own assertions against the real app script.
+// Only Playwright registration and the three DOM operations it uses are adapted;
+// no browser, installed Playwright package, or copied assertion is needed.
+function refusalUsabilityCase(h) {
+  const specUrl = new URL('../multilevel-ma-usability.spec.mjs', import.meta.url);
+  const cases = new Map();
+  let expectedStatus = 'passed';
+  const register = (name, body) => cases.set(name, body);
+  register.describe = Object.assign((_name, body) => body(), { configure() {} });
+  register.fail = condition => { if (condition) expectedStatus = 'failed'; };
+  register.skip = register.fixme = () => assert.fail('the refusal regression must run');
+  const expect = element => ({
+    toContainText(text) {
+      assert.ok(element.innerHTML.includes(text), `expected summary to contain ${text}`);
+    },
+    not: { toContainText(text) {
+      assert.ok(!element.innerHTML.includes(text), `previous result ${text} remains visible`);
+    } },
+  });
+  const code = readFileSync(specUrl, 'utf8')
+    .replace(/^import .*;\r?$/gm, '')
+    .replaceAll('import.meta.url', JSON.stringify(specUrl.href));
+  vm.runInNewContext(code, { test: register, expect, URL }, { filename: specUrl.pathname });
+  const body = cases.get('4 refusal does not leave the previous result on screen');
+  assert.equal(typeof body, 'function', 'the original browser regression must remain registered');
+  const page = {
+    async goto(path) { assert.equal(path, '/multilevel-ma/index.html'); },
+    locator(selector) {
+      const element = h.elements.get(selector.slice(1));
+      assert.ok(element, `missing app element ${selector}`);
+      return {
+        get innerHTML() { return element.innerHTML; },
+        async fill(text) { element.value = text; },
+        async click() { element.handlers.click(); },
+      };
+    },
+  };
+  return { run: () => body({ page }), get expectedStatus() { return expectedStatus; } };
+}
+
+test('CI #259: refusal usability case passes as an ordinary test on the real app', async () => {
+  const h = app();
+  const regression = refusalUsabilityCase(h);
+  await regression.run();
+  assert.equal(regression.expectedStatus, 'passed',
+    'the repaired refusal must not be marked test.fail (Playwright treats its pass as a failure)');
+  for (const id of ['summary', 'body', 'forest']) assert.equal(h.elements.get(id).innerHTML, '');
+  assert.equal(h.context._almLastMlma(), null);
+});
+
+test('CI #259 control: refusal usability assertion rejects a retained previous summary', async () => {
+  const h = app();
+  const summary = h.elements.get('summary');
+  let previous = summary.innerHTML;
+  // Plant the original stale-display defect without modifying production code.
+  Object.defineProperty(summary, 'innerHTML', {
+    get: () => previous,
+    set(value) { if (value !== '') previous = value; },
+  });
+  await assert.rejects(refusalUsabilityCase(h).run(), /previous result .* remains visible/);
+  assert.equal(h.context._almLastMlma(), null, 'the plant affects display, not export invalidation');
+});
+
+// Codex review of #282/#284: a valid CSV label containing a comma (or a line break)
+// must keep its field boundaries through __almLoad; main analysed this file.
+// R 4.6.0, metafor 5.2.1: rma.mv(y, se^2, random = ~1 | study/es, method = "REML")
+// gives mu = 0.0675309518204, SE = 0.245976249649.
+test('review CSV: quoted labels with commas or line breaks are analysed and kept', () => {
+  const h = app();
+  h.importCsv('study,effect,SE,label\nA,0.35,0.12,"Depression, 6 months"\nA,0.28,0.11,"follow\nup"\n"B, trial",-0.18,0.09,primary');
+  assert.equal(h.elements.get('input-error').hidden, true, h.elements.get('input-error').textContent);
+  assert.equal(h.context._almLastMlma()?.k, 3);
+  const rows = h.context.__almMlmaParse(h.elements.get('src').value);
+  assert.deepEqual(JSON.parse(JSON.stringify(rows.map(r => [r.study, r.te, r.se, r.label]))), [
+    ['A', 0.35, 0.12, 'Depression, 6 months'],
+    ['A', 0.28, 0.11, 'follow up'],
+    ['B, trial', -0.18, 0.09, 'primary'],
+  ]);
+  const reml = h.context.__almReml();
+  assert.ok(Math.abs(reml.mu - 0.0675309518204) < 1e-6, String(reml.mu));
+  assert.ok(Math.abs(reml.se - 0.245976249649) < 1e-5, String(reml.se));
+});
