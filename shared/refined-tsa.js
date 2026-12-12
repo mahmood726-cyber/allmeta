@@ -780,7 +780,9 @@
     var orgKept = prep.data.map(function (d) { return rows[d.index]; });
     var subjects = [], acc = 0;
     orgKept.forEach(function (r) { acc += r.nI + r.nC; subjects.push(acc); });
-    var dataForPc = prep.removed.length ? prep.data : rows;
+    // Observed control risk: the allmeta conventions use the counts as entered for the analysed trials; the RTSA
+    // profile keeps RTSA's continuity-corrected counts when a trial is removed (parity).
+    var dataForPc = prep.removed.length ? (profile === "rtsa" ? prep.data : orgKept) : rows;
     var pC = opts.pC ?? (sum(dataForPc.map(function (r) { return r.eC; })) / sum(dataForPc.map(function (r) { return r.nC; })));
     var fixed = !!opts.fixed, randomAdj = opts.randomAdj || "tau2";
     var nObsAdj = sum(prep.data.map(function (d) { return d.nI + d.nC; }));
