@@ -50,8 +50,50 @@
     // literals ('0x1F' -> 31), so a pasted radix literal would be analysed instead of refused;
     // the same pattern is used by the meta-regression extras parser.
     const lines=document.getElementById('src').value.trim().split(/\r?\n/).filter(x=>x.trim());
-    return lines.map((line,i)=>{const a=line.split(',').map(x=>x.trim());if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
+    // Fields are split, refused and warned on as the page's own parser does (index.html splitRows, the same code
+    // below): a row the page warns on is computed as the page reads it, with the warning beside the extras' status.
+    warnings=[];
+    const split=splitRows(lines);
+    return lines.map((line,i)=>{
+      const {sep,other}=split[i]; let a=split[i].parts;
+      if(sep!==',')a=a.map((x,j)=>j===1||j===2?x.replace(',','.'):x);
+      if(a.length<3||!a[0]||!a[1]||!a[2]||!DECIMAL.test(a[1])||!DECIMAL.test(a[2])||!Number.isFinite(Number(a[1]))||!Number.isFinite(Number(a[2]))||Number(a[2])<=0)throw Error(`Row ${i+1}: need a study label, a finite effect and a positive standard error`);
+      if(other)warnings.push(`row ${i+1} read as study "${a[0]}", effect ${a[1]}, SE ${a[2]}; it could also be study "${other[0]}", effect ${other[1]}, SE ${other[2]}; use one separator that is not in the labels`);
+      else if(sep===','&&a.length>=4&&((/^[-+]?\d+$/.test(a[1])&&DECIMAL.test(a[3]))||(/^\d+$/.test(a[2])&&/^\d+$/.test(a[3]))))warnings.push(`row ${i+1} read as effect ${a[1]}, SE ${a[2]}, label "${a.slice(3).join(', ')}"; if a decimal comma was meant, use "." or separate fields with ";"`);
+      return {cluster:a[0],y:Number(a[1]),v:Number(a[2])**2};});
   }
+  function splitRows(lines) {
+    var cut = function (line, s) { return line.split(s).map(function (x) { return x.trim(); }); };
+    var reads = function (p, s) {
+      var n = function (x) { return DECIMAL.test(s === ',' ? x : x.replace(',', '.')); };
+      return p.length >= 3 && !!p[0] && n(p[1]) && n(p[2]);
+    };
+    var all = lines.map(function (line) {
+      var parts = {}, ok = [], wide = [];
+      [',', ';', '\t'].forEach(function (s) {
+        if (line.indexOf(s) < 0) return;
+        parts[s] = cut(line, s);
+        if (parts[s].length >= 3) wide.push(s);
+        if (reads(parts[s], s)) ok.push(s);
+      });
+      return { parts: parts, ok: ok, wide: wide };
+    });
+    var votes = { ',': 0, ';': 0, '\t': 0 };
+    all.forEach(function (r) { if (r.ok.length === 1 && r.wide.length === 1) votes[r.ok[0]]++; });
+    var used = [',', ';', '\t'].filter(function (s) { return votes[s] > 0; }).sort(function (x, y) { return votes[y] - votes[x]; });
+    var lead = used.length && (used.length === 1 || votes[used[0]] > votes[used[1]]) ? used[0] : null;
+    return all.map(function (r, i) {
+      var sep = r.ok[0], other = null;
+      if (r.ok.length > 1) {
+        sep = lead && r.ok.indexOf(lead) >= 0 ? lead : r.ok[0];
+        other = r.ok.filter(function (s) { return s !== sep; })[0];
+      } else if (r.ok.length === 1 && used.length === 1 && used[0] !== sep && r.wide.indexOf(used[0]) >= 0) sep = used[0];
+      if (!sep) sep = r.wide[0] || [',', ';', '\t'].filter(function (s) { return r.parts[s]; })[0];
+      return sep ? { sep: sep, parts: r.parts[sep], other: other ? r.parts[other] : null } : { sep: ',', parts: [lines[i].trim()], other: null };
+    });
+  }
+  let warnings=[];
+  function warnText(){return warnings.length?' Check '+warnings.length+' row(s): '+warnings.slice(0,5).join('; ')+(warnings.length>5?'; …':'')+'.':'';}
   let result=null,source=null;
   node('h2','Cluster-robust inference and variance profiles',mount);
   node('p','Intercept-only three-level REML with diagonal sampling variances. CR2 uses study clusters and Satterthwaite degrees of freedom. Variance intervals are 95% profile-likelihood intervals. These extras fit the current input separately.',mount);
@@ -65,7 +107,7 @@
   node('div',undefined,mount).id='alm-plus-validate';
   function calculate(){
     source=document.getElementById('src').value;
-    try {result=AlmMultilevelPlusEngine.fit(rows());render(result);status.textContent=result.robust.status==='unavailable'?'Variance profiles calculated. '+result.robust.reason:'Extras calculated.';download.disabled=false;return result;}
+    try {result=AlmMultilevelPlusEngine.fit(rows());render(result);status.textContent=(result.robust.status==='unavailable'?'Variance profiles calculated. '+result.robust.reason:'Extras calculated.')+warnText();download.disabled=false;return result;}
     catch(e){result=null;download.disabled=true;render({status:'refused',reason:e.message});status.textContent='Extras refused: '+e.message;throw e;}
   }
   run.onclick=()=>{status.textContent='Calculating extras… large inputs can take a minute or more.';run.disabled=true;setTimeout(()=>{try{calculate();}catch{}finally{run.disabled=false;}},0);};
@@ -77,5 +119,5 @@
   document.getElementById('src').addEventListener('input',stale);setInterval(stale,150);
   function capture(){return {result,source,status:status.textContent,html:document.getElementById('alm-plus-output').innerHTML,disabled:download.disabled};}
   function restore(s){result=s.result;source=s.source;status.textContent=s.status;document.getElementById('alm-plus-output').innerHTML=s.html;download.disabled=s.disabled;}
-  window.AlmMultilevelPlus={quantities,label,display,notEstimable:NOT_ESTIMABLE,plot,render,rows,calculate,exportText,capture,restore};
+  window.AlmMultilevelPlus={quantities,label,display,notEstimable:NOT_ESTIMABLE,plot,render,rows,warnings:()=>warnings.slice(),calculate,exportText,capture,restore};
 })();
