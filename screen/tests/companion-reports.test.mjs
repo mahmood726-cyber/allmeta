@@ -53,3 +53,18 @@ test('control: a reformatted duplicate and a same-DOI duplicate still merge, as 
   ctx.dedupCore(recs, {});
   assert.equal(dupMap(recs), 'p:- q:p r:- s:r t:- u:t v:- w:v');
 });
+
+// Follow-up (review findings): numbers are read whole, in order. "0.5 mg" and "5.0 mg" are different
+// doses; "2 mg"/"2.0 mg", "0.5"/"0.50" and "1,000 IU"/"1000 IU" are the same number written differently.
+test('decimal doses stay apart; number formatting alone does not block a merge', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  const t = d => 'Efficacy and safety of haloperidol ' + d + ' for delirium: a randomized controlled trial';
+  assert.equal(pair(t('0.5 mg'), t('5.0 mg')), 'a:- b:-');
+  const s = d => 'Efficacy and safety of semaglutide ' + d + ' in adults with obesity: a randomized controlled trial';
+  assert.equal(pair(s('2 mg'), s('2.0 mg')), 'a:- b:a');
+  assert.equal(pair(t('0.5 mg'), t('0.50 mg')), 'a:- b:a');
+  const v = d => 'Vitamin D ' + d + ' daily in older adults with low bone density: a randomized controlled trial';
+  assert.equal(pair(v('1,000 IU'), v('1000 IU')), 'a:- b:a');
+  const y = (a, b) => 'Exercise in type ' + a + ' diabetes: ' + b + '-year outcomes of a randomized controlled trial';
+  assert.equal(pair(y(1, 2), y(2, 1)), 'a:- b:-');
+});
