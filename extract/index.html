@@ -255,7 +255,9 @@
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
       while ((m = re.exec(text)) !== null) {
         // "screened for eligibility (n=6152)" / "Assessed for eligibility (n=812)": a screening count, not N.
-        if (/\b(?:screened|(?:assessed|approached)\s+for\s+eligibility)\b(?:(?!randomi|allocat|enrol)[^;.])*$/i.test(text.slice(Math.max(0, m.index - 45), m.index))) continue;
+        if (/\b(?:screened|(?:assessed|approached)\s+for\s+eligibility)\b(?:(?!randomi|allocat|enrol|includ)[^;.])*$/i.test(text.slice(Math.max(0, m.index - 45), m.index))) continue;
+        // "Patients (n=600) were screened for eligibility": the screened count written before the verb.
+        if (/^[\d,]*\s*\)?\s*(?:were\s+|was\s+)?(?:screened|(?:assessed|approached)\s+for\s+eligibility)\b/i.test(text.slice(re.lastIndex, re.lastIndex + 45))) continue;
         var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v);
       }
       re = /([\d,]{2,7})\s+(?:patients|participants|subjects|individuals|adults|men|women|people)\b/gi;
@@ -267,7 +269,7 @@
         var post = text.slice(m.index + m[0].length, m.index + m[0].length + 60);
         var pre25 = text.slice(Math.max(0, m.index - 25), m.index);
         var forElig = /^[^;.]*?\b(?:for\s+(?:eligibility|inclusion|enrol\w*|participation|the\s+(?:study|trial))|to\s+(?:participate|take\s+part|join))\b/i.test(post);
-        if (/\bscreened\s*$/i.test(pre25) || /^\s*(?:were\s+|was\s+)?screened\b/i.test(post) ||
+        if (/\bscreened\s+(?:a\s+total\s+of\s+|all\s+|about\s+|approximately\s+|over\s+|some\s+)?$/i.test(pre25 + " ") || /^\s*(?:were\s+|was\s+)?screened\b/i.test(post) ||
             (forElig && (/\bassessed\s*$/i.test(pre25) ||
               /^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post)))) continue;
         var v2 = num(m[1]); if (v2 && v2 >= 4 && v2 <= 5000000) cand.push(v2);
@@ -296,9 +298,13 @@
           var after = text.slice(re.lastIndex, re.lastIndex + 16);
           var rangeEnd = lastDateEnd >= 0 && m.index - lastDateEnd <= 12 &&
             /(?:\b(?:and|to|through|until)|[-–])\s*$/i.test(before);
+          // A range closes right after with a later m/yyyy ("1/2015 to 6/2018"); a range that runs
+          // back in time ("from 4/1950 to 9/1948") is two counts. "From"/"between" alone are not enough.
+          var nx = after.match(/^\s*(to|until|through|and|[-–])\s*(\d{1,2})\s*\/\s*((?:19|20)\d\d)\b/i);
+          var forward = nx && (+nx[3] > n || (+nx[3] === n && +nx[2] >= e));
           if (/^0\d$/.test(m[1]) || rangeEnd ||
-              /\b(?:between|from|since|until|till|through|during|before|after|dated)\s*$/i.test(before) ||
-              /^\s*(?:to|until|through|[-–])\s*\d{1,2}\s*\/\s*(?:19|20)\d\d\b/i.test(after)) {
+              /\b(?:since|until|till|during|before|after|dated)\s*$/i.test(before) ||
+              (forward && (nx[1].toLowerCase() !== "and" || /\bbetween\s*$/i.test(before)))) {
             lastDateEnd = re.lastIndex;
             continue;
           }
