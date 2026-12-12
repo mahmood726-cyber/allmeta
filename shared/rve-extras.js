@@ -53,7 +53,11 @@
     }
     // Prefer the delimiters under which every quote is proper quoting: the semicolons of
     // cluster,yi,vi,"dose;mg;per;day" are text, because splitting at them would leave stray quotes.
-    var found = [count("\t"), count(";"), count(",")].filter(function (c) { return c.n > 0; });
+    // A tab outside quoting keeps main's TSV priority even when a heading holds a literal quote
+    // (cluster<TAB>yi<TAB>vi<TAB>dose; "mg"): only a tab inside a quoted field is ignored.
+    var tab = count("\t");
+    if (tab.n > 0) return "\t";
+    var found = [tab, count(";"), count(",")].filter(function (c) { return c.n > 0; });
     var clean = found.filter(function (c) { return c.clean; });
     if (clean.length) found = clean;
     var get = function (d) { var c = found.find(function (x) { return x.delim === d; }); return c ? c.n : 0; };
