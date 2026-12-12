@@ -118,3 +118,30 @@ test('spaces before quoted fields and combined DOI wrappers', () => {
   assert.equal(D('10.1000/a', 'doi: https://doi.org/10.1000/a'), 1);
   assert.equal(D('10.1000/a', '10.1000/a [doi].'), 1);
 });
+
+// Sixth round. (a) Excel and many tools write a byte-order mark first; main's trim() removed it, and the
+// quote after it must still open a quoted field. (b) "N/A" in the DOI column is a missing DOI, and a
+// percent-encoded DOI URL is the same DOI; neither may block a merge as a "different DOI".
+// (c) ".5 mg" is 0.5, not 5, so it is kept apart from 5 mg and merged with 0.5 mg.
+test('a CSV that starts with a byte-order mark keeps its fields', () => {
+  const recs = plain(ctx.parseInput('\uFEFF"Smith, 2020","Effects of melatonin on sleep quality","Smith J","2020","BMJ","10.1000/a"\n', 'csv'));
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0].id, 'Smith, 2020');
+  assert.equal(recs[0].title, 'Effects of melatonin on sleep quality');
+  assert.equal(recs[0].doi, '10.1000/a');
+});
+
+test('"N/A" and a percent-encoded DOI do not count as a different DOI', () => {
+  const t = 'Effects of melatonin on sleep quality in adults with insomnia';
+  for (const d2 of ['N/A', 'https://doi.org/10.1000%2Fa', 'none', '-']) {
+    assert.deepEqual(plain(ctx.dedup([R('1', t, 'Smith J', '2020', '10.1000/a'), R('2', t, 'Smith J', '2020', d2)], 0.85, 1, 'yes')), [[0, 1]], d2);
+  }
+  // control: a real different DOI still keeps them apart
+  assert.deepEqual(plain(ctx.dedup([R('1', t, 'Smith J', '2020', '10.1000/a'), R('2', t, 'Smith J', '2020', '10.1000/b')], 0.85, 1, 'yes')), [[0], [1]]);
+});
+
+test('a dose written ".5 mg" is 0.5 mg', () => {
+  const t = d => `Effects of melatonin ${d} mg on sleep quality in adults with insomnia`;
+  assert.deepEqual(plain(ctx.dedup([R('1', t('.5'), 'Smith J', '2020'), R('2', t('5'), 'Smith J', '2020')], 0.85, 1, 'yes')), [[0], [1]]);
+  assert.deepEqual(plain(ctx.dedup([R('1', t('.5'), 'Smith J', '2020'), R('2', t('0.5'), 'Smith J', '2020')], 0.85, 1, 'yes')), [[0, 1]]);
+});
