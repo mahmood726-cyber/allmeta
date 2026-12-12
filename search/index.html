@@ -225,6 +225,8 @@
       surv.mergedSources = surv.mergedSources || [surv.source];
       if (dup.source && surv.mergedSources.indexOf(dup.source) < 0) surv.mergedSources.push(dup.source);
     }
+    // Decimals are whole numbers here ("0.5 mg" is not "5 mg"; "5.0" equals "5"; Lancet "0·5" too).
+    function titleNumbers(t) { return (String(t || "").match(/[0-9]+(?:[.\u00b7][0-9]+)?/g) || []).map(function (x) { return Number(x.replace("\u00b7", ".")); }).sort(function (a, b) { return a - b; }).join(","); }
     function dedup(recs) {
       var i, j, k;
       for (i = 0; i < recs.length; i++) { recs[i].dup = false; }
@@ -243,11 +245,15 @@
         if (doiSurv[d] != null) { r.dup = true; mergeDupInto(recs[doiSurv[d]], r); }
         else doiSurv[d] = order[k];
       }
-      for (k = 0; k < order.length; k++) { var rr = recs[order[k]]; if (!rr.dup) live.push({ r: rr, t: trigrams(normTitle(rr.title)) }); }
+      for (k = 0; k < order.length; k++) { var rr = recs[order[k]]; if (!rr.dup) live.push({ r: rr, t: trigrams(normTitle(rr.title)), n: titleNumbers(rr.title) }); }
       for (i = 0; i < live.length; i++) {
         if (live[i].r.dup) continue;
         for (j = i + 1; j < live.length; j++) {
           if (live[j].r.dup) continue;
+          // Similar titles are not enough when the records name different trials: two different
+          // DOIs, or different numbers in the title ("type 1" vs "type 2", "CRASH-2" vs "CRASH-3").
+          if (live[i].r.doi && live[j].r.doi && live[i].r.doi !== live[j].r.doi) continue;
+          if (live[i].n !== live[j].n) continue;
           if (live[i].t.size && live[j].t.size && jaccard(live[i].t, live[j].t) >= 0.85) {
             live[j].r.dup = true; mergeDupInto(live[i].r, live[j].r);
           }
