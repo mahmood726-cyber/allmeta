@@ -167,3 +167,16 @@ test('ma-studies: parseCSV keeps a study whose optional year/moderator is "2015.
   // The shift guard still holds: a fractional "year" is not read as a year.
   assert.ok(!MS.parseCSV('Smith et al., 2001, 0.04, 0.19').some(r => r.est === 2001));
 });
+
+// ---------------------------------------------------------------- Codex review of 9ac10cae, blocker 3
+// Other markers an extraction sheet uses for an unavailable year ("NR", "Unknown", "not reported") still
+// removed the study; main kept it with year null. Only a fractional number in the year cell is evidence
+// of a shifted row. "1994a" (same-year studies told apart by a letter) is the year 1994, as main read it.
+test('ma-studies: parseCSV keeps a study whose year cell is text, with year null', () => {
+  const pick = rows => rows.map(r => [r.label, r.est, r.se, r.year, r.group, r.moderator]);
+  for (const y of ['NR', 'Unknown', 'not reported', 'n.d.', '?'])
+    assert.deepEqual(pick(MS.parseCSV('A,0.2,0.1,' + y)), [['A', 0.2, 0.1, null, null, null]], y);
+  assert.deepEqual(pick(MS.parseCSV('A,0.2,0.1,NR,low,1.5')), [['A', 0.2, 0.1, null, 'low', 1.5]]);
+  assert.deepEqual(pick(MS.parseCSV('A,0.2,0.1,1994a')), [['A', 0.2, 0.1, 1994, null, null]]);
+  assert.ok(!MS.parseCSV('Smith et al., 2001, 0.04, 0.19').some(r => r.est === 2001));
+});
