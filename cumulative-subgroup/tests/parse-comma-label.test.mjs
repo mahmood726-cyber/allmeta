@@ -212,9 +212,10 @@ test('round 3: a trailing comma marks the 5-column layout, so a whole-number 4th
   const h = parse('label,est,se,year,group\nA,0.1,0.1\nC,0.3,0.15,1,');
   assert.deepEqual(compact(h.studies)[1], ['C',0.3,0.15,1,null]);
 });
-test('round 3: a 6-field row with a fractional estimate under a 5-column header is refused', () => {
+// Was "is refused". Main read the row (extra field ignored), so it is read the same way and named (12 Dec).
+test('round 3: a 6-field row with a fractional estimate under a 5-column header is named and read as on main', () => {
   const r = parse('label,est,se,year,group\nA,0.1,0.1,2001,G1\nDose 0.5, 2.5,0.3,0.15,2002,G2');
-  assert.deepEqual(r.studies, []);
+  assert.deepEqual(compact(r.studies)[1], ['Dose 0.5', 2.5, 0.3, 0.15, '2002']);
   assert.match(r.warnings.join(' '), /Line 3: 6 fields where the header has 5/);
 });
 test('round 3: under a group header a trailing comma keeps the group a group', () => {

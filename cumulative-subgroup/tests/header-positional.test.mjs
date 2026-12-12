@@ -57,7 +57,7 @@ test('a row wider than its header is named once; a header as wide as its rows is
   assert.equal(r.warnings.filter(w => /^Line 3:/.test(w)).length, 1);
   assert.equal(r.warnings.filter(w => /^Line 2:/.test(w)).length, 0);
 });
-test('controls: recognised names still win over position; more than 5 fields is still refused', () => {
+test('controls: recognised names still win over position; a 6th header column is reported', () => {
   // group named in the 4th column: it is the group; the unknown 5th column cannot also be the group.
   const g = run('study,est,se,group,notes\nA,0.1,0.2,RCT,ok\nB,0.3,0.1,Cohort,late');
   assert.deepEqual(compact(g), [['A', 0.1, 0.2, null, 'RCT'], ['B', 0.3, 0.1, null, 'Cohort']]);
@@ -69,7 +69,35 @@ test('controls: recognised names still win over position; more than 5 fields is 
   const six = run('study,est,se,year,group,dose\nA,0.1,0.2,2001,RCT,5');
   assert.deepEqual(compact(six), [['A', 0.1, 0.2, 2001, 'RCT']]);
   assert.match(six.warnings.join(' | '), /"dose" is not used/);
-  const wide = run('label,est,se,year,group\nA,0.1,0.1,2001,G1\nDose 0.5, 2.5,0.3,0.15,2002,G2');
-  assert.deepEqual(wide.studies, []);
-  assert.match(wide.warnings.join(' '), /Input refused, nothing was computed\. Line 3: 6 fields/);
+});
+// Never worse than main: main read a row of more than 5 fields (label, est, se, year, group, extras
+// ignored), so under a header it is read the same way and named, not refused (coordinator, 12 Dec).
+test('under a header a row with more than 5 fields is read as on main and named, not refused', () => {
+  const r = run('label,est,se,year,group\nA,0.1,0.1,2001,G1\nDose 0.5, 2.5,0.3,0.15,2002,G2');
+  assert.deepEqual(compact(r), [['A', 0.1, 0.1, 2001, 'G1'], ['Dose 0.5', 2.5, 0.3, 0.15, '2002']]);
+  const w = r.warnings.join(' | ');
+  assert.doesNotMatch(w, /refused/);
+  assert.match(w, /Line 3:[^|]*6 fields where the header has 5[^|]*ignored[^|]*"Dose 0\.5, 2\.5"/);
+  // a trailing notes field under a short header: main ignored it.
+  const s = run('study,est,se\nA,0.1,0.2,2001,X,note one\nB,0.3,0.1,2003,Y,note two,more');
+  assert.deepEqual(compact(s), [['A', 0.1, 0.2, 2001, 'X'], ['B', 0.3, 0.1, 2003, 'Y']]);
+  assert.match(s.warnings.join(' | '), /Line 2:[^|]*6 fields where the header has 3/);
+  assert.match(s.warnings.join(' | '), /Line 3:[^|]*7 fields where the header has 3/);
+  // a 7-field row under a 6-column header.
+  const h6 = run('study,est,se,year,group,dose\nA,0.1,0.2,2001,RCT,5\nB,0.3,0.1,2003,Cohort,10,extra');
+  assert.deepEqual(compact(h6), [['A', 0.1, 0.2, 2001, 'RCT'], ['B', 0.3, 0.1, 2003, 'Cohort']]);
+  assert.match(h6.warnings.join(' | '), /Line 3:[^|]*7 fields where the header has 6/);
+});
+test('wide rows: six are named on their lines, the rest are counted in one summary line', () => {
+  const rows = Array.from({ length: 9 }, (_, i) => `S${i},0.${i + 1},0.2,200${i},G,x`).join('\n');
+  const r = run('label,est,se,year,group\n' + rows);
+  assert.equal(r.studies.length, 9);
+  assert.equal(r.warnings.filter(w => /^Line \d+: 6 fields where the header has 5/.test(w)).length, 6);
+  assert.equal(r.warnings.filter(w => /^3 more rows are wider than the header/.test(w)).length, 1);
+});
+// Without a header the rule is unchanged: more than 5 fields is refused.
+test('control: without a header a row of more than 5 fields is still refused', () => {
+  const r = run('A,0.1,0.1,2001,G1\nDose 0.5, 2.5,0.3,0.15,2002,G2');
+  assert.deepEqual(r.studies, []);
+  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 2: 6 fields/);
 });
