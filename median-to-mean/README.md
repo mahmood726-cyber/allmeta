@@ -48,3 +48,17 @@ Shi log-normal or SE estimator. Shi's C3 SD repeats Wan; C2 has no separate
 Shi row. Estimates depend on distributional assumptions; summary data cannot
 recover an arbitrary underlying distribution. Tied quantiles can reflect rounding.
 The plot shows mean +/- SD, not confidence intervals. The optional Box-Cox outputs are separate from that plot. See `../PARITY_BATCH.md` for the limitation audit and test results.
+
+Optional "More methods and many studies (metafor conv.fivenum)" panel (B8, `fivenum-engine.js`,
+`fivenum-batch.js`): one study per CSV/TSV line (study, n, min, q1, median, q3, max, optional dist).
+Reproduces `metafor::conv.fivenum` 4.8-0: means `luo/wan/shi` (default), `luo2016`, `wan2014`,
+`hozo2005`, `walter2007`, `bland2015`; SDs `luo/wan/shi`, `shi2020`, `wan2014`, `hozo2005`,
+`walter2007` (range / expected normal range, by a port of R's `integrate()` QUADPACK dqagi),
+`bland2015`; `dist = "lnorm"` per study or for all; `test` and `transf`. Every study shows the
+Shi et al. (2023) skewness T, critical value and flag. As in R: n < 5 is excluded, a method
+that conv.fivenum does not define for a summary gives no estimate (the row says why), and any
+lnorm study switches the methods to Luo/Wan/Shi with a warning. Unlike R, an unordered row or a
+non-positive log-normal value is refused on that row only (R stops the whole call; the row says
+so). Results CSV and an R script that re-runs conv.fivenum on the same data are downloadable.
+Checked against R in `tests/fivenum-methods.test.cjs` (fixture `tests/fixtures/fivenum-methods-oracle.R`).
+Not implemented: estmeansd `qe`/`mln` (and conv.fivenum's `bc` route) and metaBLUE `blue`.

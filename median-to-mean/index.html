@@ -64,6 +64,7 @@
     .rcheck-out { background: var(--input-bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.8rem;
                   font-size: 0.74rem; max-height: 24rem; overflow: auto; white-space: pre; }
     footer { padding: 1rem clamp(1rem, 3vw, 3rem) 2rem; color: var(--muted); font-size: 0.8rem; }
+    .fm-sig { font-weight: 700; }
     footer code { background: var(--accent-soft); padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
   <link rel="stylesheet" href="../hub/app-style.css">
@@ -152,6 +153,44 @@
       <button type="button" id="bc-run">Run Box-Cox</button>
       <button type="button" id="bc-download" disabled>Download Box-Cox JSON</button>
       <pre id="bc-output" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+    </div>
+  </section>
+  <section id="fm-methods" aria-label="More methods (metafor conv.fivenum)" style="margin:1rem clamp(1rem,3vw,3rem)">
+    <button type="button" id="fm-open" aria-expanded="false" aria-controls="fm-panel">More methods and many studies (metafor conv.fivenum)</button>
+    <div id="fm-panel" class="panel" hidden>
+      <h2>More methods, with a skewness flag per study</h2>
+      <p id="fm-help">Separate from the estimates above, which it does not change. One study per line, with a header: study, n, min, q1, median, q3, max and an optional dist column (norm or lnorm). Leave unused quantiles empty. As in metafor::conv.fivenum: min/median/max, q1/median/q3 or all five values are needed, studies with n &lt; 5 are excluded, and the Shi et al. (2023) skewness test is run for every study.</p>
+      <label for="fm-input">Studies (CSV or tab-separated)</label>
+      <textarea id="fm-input" aria-describedby="fm-help" spellcheck="false" rows="6" style="width:100%">study,n,min,q1,median,q3,max
+Trial A,84,1,3,5,9,41
+Trial B,212,,4.2,11.5,38,
+Trial C,57,19,,46,,79</textarea>
+      <button type="button" id="fm-use-current">Use the inputs above</button>
+      <div class="grid-3">
+        <label><span class="lbl">Mean method</span><select id="fm-mean">
+          <option value="default">Luo/Wan/Shi (default)</option><option value="luo2016">Luo et al. 2018 (luo2016)</option>
+          <option value="wan2014">Wan et al. 2014</option><option value="hozo2005">Hozo et al. 2005 (min/median/max only)</option>
+          <option value="walter2007">Walter &amp; Yao 2007: median (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option></select></label>
+        <label><span class="lbl">SD method</span><select id="fm-sd">
+          <option value="default">Luo/Wan/Shi (default)</option><option value="shi2020">Shi et al. 2020 (five-number only)</option>
+          <option value="wan2014">Wan et al. 2014</option><option value="hozo2005">Hozo et al. 2005 (min/median/max only)</option>
+          <option value="walter2007">Walter &amp; Yao 2007 (min/median/max only)</option><option value="bland2015">Bland 2015 (five-number only)</option></select></label>
+        <label><span class="lbl">Distribution (rows without dist)</span><select id="fm-dist">
+          <option value="norm">normal</option><option value="lnorm">log-normal (Shi et al. 2020b; Luo/Wan/Shi only)</option></select></label>
+      </div>
+      <label><input type="checkbox" id="fm-test" checked> Leave significantly skewed studies without an estimate (test = TRUE, the conv.fivenum default)</label>
+      <label><input type="checkbox" id="fm-transf" checked> Back-transform log-normal estimates to the original scale (transf = TRUE)</label>
+      <button type="button" id="fm-run" class="primary">Estimate with these methods</button>
+      <p id="fm-status" role="status" aria-live="polite"></p>
+      <div class="table-scroll" role="region" aria-label="conv.fivenum results table" tabindex="0">
+      <table id="fm-table">
+        <thead><tr><th>Study</th><th>n</th><th>Case</th><th>Dist</th><th>Mean</th><th>SD</th><th>Skewness T</th><th>Critical value</th><th>Skewness (Shi 2023)</th><th>Notes</th></tr></thead>
+        <tbody id="fm-body"></tbody>
+      </table>
+      </div>
+      <button type="button" id="fm-download-csv" disabled>Download results CSV</button>
+      <button type="button" id="fm-download-r" disabled>Download R check script (metafor)</button>
+      <p class="rcheck-hint">Checked against metafor 4.8-0 conv.fivenum to 1e-10 (tests/fivenum-methods.test.cjs). Not available here: the estmeansd methods (qe, bc, mln; the Box-Cox panel above follows estmeansd separately) and metaBLUE (blue).</p>
     </div>
   </section>
   <script src="workflow.js"></script>
@@ -418,6 +457,8 @@
     M2MWorkflow.wire();
   </script>
 <script src="r-check.js"></script>
+<script src="fivenum-engine.js"></script>
+<script src="fivenum-batch.js"></script>
 <script src="parity-b1.js"></script>
 <script src="../hub/shared/a11y-landmarks.js"></script>
 <script src="../hub/shared/results-export.js"></script>
