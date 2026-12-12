@@ -769,6 +769,14 @@
     // when run() would analyse them. Mirrors run()'s refusals (parse errors, k < 3,
     // identical SEs, limitMA errors, non-finite results) without touching page state
     // (re-running would discard leave-one-out results). [] -> the validator is not opened.
+    // Signed receipts use the page parser, so a quoted multiline label stays one study.
+    window.__almReceiptStudies = function () {
+      try {
+        return parse(document.getElementById('src').value).map(function (r) {
+          return { label: r.label, est: r.te, se: r.se, moderator: null, group: null, year: null };
+        });
+      } catch (_) { return []; }
+    };
     window.__almValidatorStudies = function () {
       try {
         var rows = parse(document.getElementById('src').value);
@@ -937,7 +945,8 @@
     });
     if (window.TruthCertUI) {
       TruthCertUI.attachSettingsButton({ btn: "#btn-truthcert-key" });
-      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "limit-ma", textarea: "#src", format: "est-se-label" });
+      TruthCertUI.attachReceiptButton({ btn: "#btn-truthcert", basename: "limit-ma",
+        getStudies: function () { return window.__almReceiptStudies ? window.__almReceiptStudies() : []; } });
     }
   });
 })();
