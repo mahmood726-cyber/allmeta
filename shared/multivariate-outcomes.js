@@ -420,7 +420,16 @@
       for (j = 0; j < p; j++) { s1[0][j] *= sc; s1[j][0] *= sc; }
       if (!(t0 > 0)) s1[0][0] = x * x;
       s2[0][0] = x * x;
-      return [profTheta(cholPSD(psdProject(s1)), "tau"), profTheta(cholPSD(s2), "tau")];
+      var outT = [profTheta(cholPSD(psdProject(s1)), "tau"), profTheta(cholPSD(s2), "tau")];
+      // As for correlations below: starts with the correlations near +/-1 (one-factor pattern anchored on each outcome),
+      // as the two above can stop at an inferior constrained optimum with a nuisance correlation on the boundary
+      // (Codex #816: B's SD upper bound 3.471, where the deviance is 3.506; correct 3.690). Used to verify bounds.
+      if (extra && p > 2) for (var an = 0; an < p; an++) [0.95, -0.95].forEach(function (r) {
+        var sd = Sh.map(function (row, k) { return k === 0 ? x : Math.sqrt(Math.max(row[k], 1e-12)); }), C = zeros(p), a, b;
+        for (a = 0; a < p; a++) for (b = 0; b < p; b++) C[a][b] = (a === b ? 1 : (a === an ? 1 : r) * (b === an ? 1 : r)) * sd[a] * sd[b];
+        outT.push(profTheta(cholPSD(psdProject(C)), "tau"));
+      });
+      return outT;
     }
     var ta = Math.sqrt(Math.max(Sh[0][0], 1e-12)), tb = Math.sqrt(Math.max(Sh[1][1], 1e-12));
     s1[0][1] = s1[1][0] = x * ta * tb;
@@ -493,8 +502,17 @@
       var x = brent(g, lo, hi, Dlo - cut, Dhi - cut, 1e-10 * span);
       var gx = g(x);   // the reported bound must sit on the cut-off; otherwise say so instead of reporting it
       // verified with the extra starts: a lower constrained deviance there means the bound is not the cut-off crossing
-      var zx = profileMin(Pp, remlP, mode, x, Sh, warmRef.th, reopt, mode === "rho");
-      if (zx.f < gx + Fhat + cut) gx = zx.f - Fhat - cut;
+      var zx = profileMin(Pp, remlP, mode, x, Sh, warmRef.th, reopt, true);
+      if (reopt && zx.f < gx + Fhat + cut - 1e-8) {
+        // the extra starts found a lower constrained deviance: search again with them at every point (slower, rare)
+        var gE = function (y) { var z = profileMin(Pp, remlP, mode, y, Sh, null, reopt, true); return z.f - Fhat - cut; };
+        var fl = gE(lo), fh = gE(hi);
+        if ((fl < 0) !== (fh < 0)) {
+          x = brent(gE, lo, hi, fl, fh, 1e-10 * span);
+          zx = profileMin(Pp, remlP, mode, x, Sh, null, reopt, true);
+          gx = zx.f - Fhat - cut;
+        } else gx = zx.f - Fhat - cut;
+      } else if (zx.f < gx + Fhat + cut) gx = zx.f - Fhat - cut;
       if (!(Math.abs(gx) <= 0.01) || (reopt && !(zx.gradNorm <= 1e-2))) return { value: null, boundary: false, devAtLimit: gx + cut, note: "the profile search did not converge to the cut-off" };
       return { value: x, boundary: false };
     }

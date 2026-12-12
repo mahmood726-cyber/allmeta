@@ -111,3 +111,23 @@ test("profile CI: the A-B correlation lower limit is the boundary -1, the devian
   assert.equal(ab.lb.value, -1); assert.equal(ab.lb.boundary, true);
   assert.ok(Math.abs(ab.lb.devAtLimit - 3.239620209) < 1e-6, String(ab.lb.devAtLimit));
 });
+
+// Codex review of #816 (49844e4a): the extra starts verified correlation bounds only, so an SD bound could sit at an
+// inferior constrained optimum: B's SD upper bound 3.471 (independent R profiling: deviance 3.506 there, below
+// 3.841); correct 3.690473727 (deviance 3.841458821 there). Fail-first on 49844e4a.
+test("SD profile bounds are verified with the extra starts (B upper bound 3.6905, not 3.4710)", () => {
+  const txt = ["outcomes: A,B,C,D",
+    "s0,-0.7908,0.1313,1.0061,0.9717,-1.2869,0.0452,-0.5372,0.5517,0.4,0.4,0.4,0.4,0.4,0.4",
+    "s1,2.5468,0.1611,0.7041,0.2634,-0.262,0.0687,-0.949,0.025,0.4,0.4,0.4,0.4,0.4,0.4",
+    "s2,-0.4716,0.1036,NA,NA,-0.7061,0.0257,1.6817,0.1483,0.4,0.4,0.4,0.4,0.4,0.4",
+    "s3,-0.0826,0.0149,0.4109,0.2047,NA,NA,0.2345,0.0129,0.4,0.4,0.4,0.4,0.4,0.4",
+    "s4,0.5597,0.0657,NA,NA,-0.5023,0.012,NA,NA,0.4,0.4,0.4,0.4,0.4,0.4",
+    "s5,0.3906,0.0396,-1.457,0.1103,NA,NA,-0.3774,0.2167,0.4,0.4,0.4,0.4,0.4,0.4",
+    "s6,1.2073,0.328,-0.3883,0.0151,-0.3535,0.0158,NA,NA,0.4,0.4,0.4,0.4,0.4,0.4"].join("\n");
+  const p = E.parseText(txt), d = E.buildData(p.outcomes, p.rows, null);
+  const pr = E.profileCI(d, { fit: E.fit(d, { method: "REML" }) });
+  const b = pr.tau[1];
+  assert.equal(b.name, "B");
+  assert.ok(Math.abs(b.ub.value - 3.690473727) < 1e-5, String(b.ub.value));
+  assert.ok(Math.abs(b.lb.value - 0.3606) < 1e-4, String(b.lb.value));
+});
