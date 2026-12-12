@@ -101,3 +101,19 @@ test("ordinary CSV keeps main's four columns", () => {
   p.nodes["btn-export"].on.click();
   assert.equal(p.saved[0].split("\n")[0], "arm_id,label,time,status");
 });
+
+// Main reconstructs two arms when only one role is given (engine default: comparator arms[0], experimental arms[1]).
+for (const [name, roles] of [["comparator only", ["comparator", undefined]], ["experimental only", [undefined, "experimental"]]]) {
+  test(`Tier B with two arms and the ${name} role given: reconstructs like the fully labelled trial`, () => {
+    const full = page().run(TB([TB_ARM("c", "comparator", 10, 200), TB_ARM("e", "experimental", 16, 165)]));
+    const p = page(), r = p.run(TB([TB_ARM("c", roles[0], 10, 200), TB_ARM("e", roles[1], 16, 165)]));
+    assert.doesNotMatch(p.text("verdict-box"), /two arms|Refused\. /, p.text("verdict-box"));
+    assert.ok(r && r.tier === "B");
+    assert.equal(JSON.stringify(r.arms.map((a) => a.ipd)), JSON.stringify(full.arms.map((a) => a.ipd)));
+  });
+}
+test("Tier B with two arms where the one given role puts both on the same arm is refused", () => {
+  const p = page(), r = p.run(TB([TB_ARM("e", "experimental", 16, 165), TB_ARM("c", undefined, 10, 200)]));
+  assert.match(p.text("verdict-box"), /Tier B[^.]*two arms/i);
+  assert.equal(r, null);
+});
