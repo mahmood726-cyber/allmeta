@@ -772,8 +772,28 @@
     // Extracting the same text again is the same paper: keep its label and replace target.
     // Going back to a paper sent earlier (after other papers) is that paper again: its study is
     // replaced and the label typed for it is offered again.
+    // The map is kept in localStorage (keyed by a hash of the paper text), so a reload or another tab
+    // still knows which study a paper sent. A remembered label is used as the replace target only while
+    // the bus still holds that paper's estimate under it: if another paper (in this or another tab) has
+    // taken the label since, this paper no longer owns it and nothing is replaced without asking.
     let SENT_LABEL = null, PAPER_TEXT = null;
-    const PAPER_SENT = new Map();   // paper text -> { sent: label on the bus, typed: label typed for it }
+    const PAPER_KEY = "rct-extractor-paper-sent-v1";
+    function paperHash(text) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+      return h.toString(16) + ":" + text.length;
+    }
+    // paper hash -> { sent: label on the bus, typed: label typed for it, est, se: what was sent }
+    const PAPER_SENT = {
+      _m: (() => { try { return new Map(Object.entries(JSON.parse(localStorage.getItem(PAPER_KEY) || "{}"))); } catch (e) { return new Map(); } })(),
+      _save() { try { const o = {}; Array.from(this._m.entries()).slice(-200).forEach(([k, v]) => { o[k] = v; }); localStorage.setItem(PAPER_KEY, JSON.stringify(o)); } catch (e) { /* storage full or blocked */ } },
+      get(text) { return this._m.get(paperHash(text)); },
+      set(text, v) { const k = paperHash(text); this._m.delete(k); this._m.set(k, v); this._save(); },
+      dropLabel(text, label) { const k = paperHash(text); this._m.forEach((v, kk) => { if (kk !== k && v.sent === label) this._m.delete(kk); }); this._save(); }
+    };
+    function ownsLabel(prev) {
+      return !!(prev && readBusStudies().some(s => s && s.label === prev.sent && s.est === prev.est && s.se === prev.se));
+    }
     function newPaper(text) {
       if (text != null && text === PAPER_TEXT) return;
       PAPER_TEXT = text == null ? null : text;
@@ -799,6 +819,8 @@
       const label = labelEl ? labelEl.value : "";
       const study = chosenStudy(ext, index, label);
       if (!study) { Toast.show("No estimate with a usable CI to send.", "warn"); return null; }
+      // Re-check ownership: another paper (here or in another tab) may have taken this label since.
+      if (SENT_LABEL != null && PAPER_TEXT != null && !ownsLabel(PAPER_SENT.get(PAPER_TEXT))) SENT_LABEL = null;
       // A study with this label that this paper did not send belongs to another paper: ask first.
       if (study.label !== SENT_LABEL && readBusStudies().some(s => s && s.label === study.label) &&
           !confirm(`A study labelled "${study.label}" is already on the bus. Replace it with this paper's estimate?`)) return null;
@@ -806,8 +828,10 @@
       if (res) {
         SENT_LABEL = res.study.label;
         // A label belongs to the paper that sent it last: other papers no longer own (or replace) it.
-        PAPER_SENT.forEach((v, k) => { if (k !== PAPER_TEXT && v.sent === res.study.label) PAPER_SENT.delete(k); });
-        if (PAPER_TEXT != null) PAPER_SENT.set(PAPER_TEXT, { sent: res.study.label, typed: String(label || "").trim() });
+        if (PAPER_TEXT != null) {
+          PAPER_SENT.dropLabel(PAPER_TEXT, res.study.label);
+          PAPER_SENT.set(PAPER_TEXT, { sent: res.study.label, typed: String(label || "").trim(), est: res.study.est, se: res.study.se });
+        }
       }
       return res;
     }

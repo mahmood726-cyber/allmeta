@@ -251,3 +251,71 @@ test('revisiting a paper after another one replaces its study', async () => {
     server.close();
   }
 });
+
+// Sixth round: what a paper sent is remembered in localStorage, so (a) after a reload, the same paper
+// sent with a blank label replaces its study instead of adding a copy, and (b) a label another tab
+// has taken over is no longer this paper's to replace, so that tab's study is kept.
+test('reload and a second tab: one study per paper, no study lost', async () => {
+  const server = http.createServer(async (req, res) => {
+    const p = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+    try { res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); res.end(await readFile(p)); }
+    catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {});
+  try {
+    const context = await browser.newContext();
+    const url = `http://127.0.0.1:${server.address().port}/rct-extractor/`;
+    const open = async () => {
+      const page = await context.newPage();
+      await page.route(/^http:\/\/(127\.0\.0\.1|localhost):(8000|11434)\//, r => r.abort());
+      await page.goto(url);
+      await page.evaluate(() => { window.Toast = window.Toast || { show() {} }; });
+      await page.check('#use-native');
+      return page;
+    };
+    const extract = async (page, text, n) => {
+      await page.evaluate(() => { window.LAST_EXTRACTIONS = null; });
+      await page.fill('#text', text);
+      await page.click('#btn-run');
+      await page.waitForFunction(k => (window.LAST_EXTRACTIONS || []).length === k, n, { timeout: 10000 });
+    };
+    const A = 'HR 0.74; 95% CI 0.65 to 0.85. HR 0.82; 95% CI 0.69 to 0.98.';
+    const B = 'HR 0.90; 95% CI 0.80 to 1.01.';
+    let p1 = await open();
+    await p1.evaluate(() => localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x', studies: [] })));
+    const bus = () => p1.evaluate(() => JSON.parse(localStorage.getItem('ma-studies-v1')).studies);
+    await extract(p1, A, 2);
+    await p1.fill('#study-label', 'Trial A');
+    await p1.click('#btn-send-workbench');
+    // (a) reload, same paper, label cleared
+    await p1.reload();
+    await p1.evaluate(() => { window.Toast = window.Toast || { show() {} }; });
+    await p1.check('#use-native');
+    await extract(p1, A, 2);
+    await p1.fill('#study-label', '');
+    await p1.click('#btn-send-workbench');
+    let b = await bus();
+    assert.equal(b.length, 1, JSON.stringify(b.map(s => s.label)));
+    assert.ok(Math.abs(b[0].est - Math.log(0.74)) < 1e-12);
+    // (b) tab 2 takes the label "Trial A" for paper B; tab 1 then sends A as "Recovered A"
+    await p1.evaluate(() => localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x', studies: [] })));
+    await extract(p1, 'HR 0.70; 95% CI 0.59 to 0.83.', 1);
+    await extract(p1, A, 2);
+    await p1.fill('#study-label', 'Trial A');
+    await p1.click('#btn-send-workbench');
+    const p2 = await open();
+    await extract(p2, B, 1);
+    await p2.fill('#study-label', 'Trial A');
+    p2.once('dialog', d => d.accept());
+    await p2.click('#btn-send-workbench');
+    await p1.fill('#study-label', 'Recovered A');
+    await p1.click('#btn-send-workbench');
+    b = await bus();
+    assert.deepEqual(b.map(s => s.label).sort(), ['Recovered A', 'Trial A'], JSON.stringify(b.map(s => s.label)));
+    assert.ok(Math.abs(b.find(s => s.label === 'Trial A').est - Math.log(0.90)) < 1e-12, "tab 2's study keeps its label");
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
