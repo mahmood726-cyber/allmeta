@@ -79,3 +79,16 @@ test('powerma: editing an input clears the result computed from the old inputs',
   assert.doesNotMatch(t.out(), /2031|5416/);
   assert.equal(t.last(), null);
 });
+
+test('powerma: a control event rate of 1 (every control patient has the event) is still computed', () => {
+  // Same numbers as main, and as the formulas evaluated with R's qnorm: arcsine 19/37/RIS 50, pooled 36/71/RIS 95.
+  const t = page();
+  t.set('p0', 1); t.run();
+  assert.match(t.out(), /19 37/, t.out());
+  assert.equal(t.last().ris_total_n, 50);
+  t.set('binary-method', 'pooled'); t.run();
+  assert.match(t.out(), /36 71/, t.out());
+  assert.equal(t.last().ris_total_n, 95);
+  t.set('rrr', -0.2); t.run();
+  assert.match(t.out(), /^Not computed: .*relative risk reduction/i, t.out());
+});
