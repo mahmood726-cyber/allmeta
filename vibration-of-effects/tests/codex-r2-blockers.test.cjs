@@ -81,3 +81,20 @@ test("the exported R check reads tag columns whose names are not R identifiers, 
   assert.equal(got.length, 4);
   got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-8, `${i}: R ${g}, page ${want[i]}`));
 });
+
+// Codex review of aa54ba31: the exported R check rebuilt -log10 p from p after it had underflowed to 0.
+test("the exported R check keeps -log10 p when p underflows (RP 0, -log10 p 436.04), as the page does", { skip: require("node:child_process").spawnSync("Rscript", ["-e", "library(metafor); library(jsonlite)"]).status !== 0 && "R with metafor and jsonlite not found" }, () => {
+  const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
+  const d = V.parseTable("study,yi,vi\nA,1,0.001\nB,1,0.001"), cfg = { models: ["FE"], kMin: 2, alpha: 0.05 };
+  const rows = d.rows.map((r) => ({ study: r.study, yi: r.yi, vi: r.vi }));
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "voe-")), "t.R");
+  fs.writeFileSync(f, "suppressMessages(library(metafor)); library(jsonlite)\n" + fs.readFileSync(path.join(__dirname, "../voe-oracle-core.R"), "utf8") +
+    "\ncase <- fromJSON(" + JSON.stringify(JSON.stringify({ type: "generic", scale: "ratio", rows, cfg })) + ", simplifyVector = FALSE)\n" +
+    "case$rows <- do.call(rbind, lapply(case$rows, as.data.frame))\n" +
+    'S <- voe_run(case)$summary\ncat("SUM", sprintf("%.9f", c(S$RP, S$RP_text, S$mlog10p_P1, S$mlog10p_P50, S$mlog10p_P99)), "\\n")\n');
+  const out = cp.execFileSync("Rscript", ["--vanilla", f], { encoding: "utf8" });
+  const got = out.match(/SUM (.*)/)[1].trim().split(/\s+/).map(Number), S = V.run(d, cfg).summary;
+  const want = [S.RP, S.RP_text, S.mlog10p_P1, S.mlog10p_P50, S.mlog10p_P99];
+  assert.ok(Math.abs(want[2] - 436.043273716) < 1e-6, String(want[2]));
+  got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-6, `${i}: R ${g}, page ${want[i]}`));
+});

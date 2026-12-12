@@ -92,17 +92,22 @@ voe_fit_one <- function(case, f, lv) {
   res
 }
 
-voe_summary <- function(est, p, scale, alpha) {
+voe_summary <- function(est, p, scale, alpha, ml = -log10(p)) {
   n <- length(est); if (n == 0) return(NULL)
   q <- function(x, pr) as.numeric(quantile(x, pr, type = 7, names = FALSE))
-  ml <- -log10(p)
+  # log10 of the type-7 quantile of p, from log10 p: finite when p underflows to 0 (Codex #792)
+  lq <- function(l, pr) {
+    l <- sort(l); m <- length(l); if (m == 1) return(l[1])
+    h <- (m - 1) * pr; lo <- floor(h); hi <- min(lo + 1, m - 1); w <- h - lo; a <- l[lo + 1]; b <- l[hi + 1]
+    if (w == 0 || a == b) a else b + log10(w + (1 - w) * 10^(a - b))
+  }
   P1 <- q(est, .01); P50 <- q(est, .5); P99 <- q(est, .99); ratio <- scale == "ratio"
   sig <- p < alpha
   list(n = n, P1 = P1, P50 = P50, P99 = P99,
        P1bt = if (ratio) exp(P1) else P1, P50bt = if (ratio) exp(P50) else P50, P99bt = if (ratio) exp(P99) else P99,
        ROR = if (ratio) exp(P99 - P1) else NULL, range = P99 - P1,
        p01 = q(p, .01), p50 = q(p, .5), p99 = q(p, .99),
-       RP = -log10(q(p, .01)) + log10(q(p, .99)), RP_text = q(ml, .99) - q(ml, .01),
+       RP = lq(-ml, .99) - lq(-ml, .01), RP_text = q(ml, .99) - q(ml, .01),
        mlog10p_P1 = q(ml, .01), mlog10p_P50 = q(ml, .5), mlog10p_P99 = q(ml, .99),
        janus = P1 < 0 && P99 > 0,
        shareSig = mean(sig), shareBelow = mean(est < 0), shareAbove = mean(est > 0), shareAt = mean(est == 0),
@@ -144,10 +149,11 @@ voe_run <- function(case) {
   specs <- lapply(seq_len(size) - 1, function(ix) { s <- voe_fit_one(case, f, voe_decode(f, ix)); s$index <- ix; s })
   fits <- Filter(function(s) s$status == "fit", specs)
   est <- vapply(fits, function(s) s$estimate, 0); p <- vapply(fits, function(s) s$p, 0)
+  ml <- vapply(fits, function(s) s$mlog10p, 0)
   alpha <- if (is.null(case$cfg$alpha)) 0.05 else case$cfg$alpha
   scale <- if (case$type == "binary") "ratio" else case$scale
   list(size = size, factors = vapply(f, function(x) x$name, ""), specs = specs,
        nFit = length(fits), nRefused = sum(vapply(specs, function(s) s$status == "refused", TRUE)),
        nRError = sum(vapply(specs, function(s) s$status == "r_error", TRUE)),
-       summary = voe_summary(est, p, scale, alpha), contributions = voe_contrib(f, specs, scale, alpha))
+       summary = voe_summary(est, p, scale, alpha, ml), contributions = voe_contrib(f, specs, scale, alpha))
 }
