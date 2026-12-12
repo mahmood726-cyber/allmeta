@@ -119,3 +119,46 @@ test('a possible decimal comma is warned about beside the results, naming the ro
   await h.run(EX.replace('0.25, 0.08, Smith','0,25, 0,08, Smith'),'1'); assert.equal(box().style.display, 'block');
   await h.run(EX.replace('0.25, 0.08, Smith','abc, 0.08, Smith'),'1'); assert.equal(box().style.display, 'none');
 });
+// Settings follow the page's own minimums (#836): iterations >= 1000, burn-in >= 500 (the tau step size adapts during
+// the first 500 iterations), chains 1 to 4, each a whole number judged on the digits typed. The refusal names the real
+// minimum, never "at least 1" or "at least 0", whether or not #836's own settings check is also present.
+test('settings below the page minimums are refused with the real minimum named', async () => {
+  const h=await load();
+  for (const [id, bad, words] of [
+    ['iter','', ['Iterations','at least 1000']], ['iter','999', ['Iterations','at least 1000']],
+    ['iter','1500.5', ['Iterations','at least 1000']], ['iter','1000.00000000000001', ['Iterations','at least 1000']],
+    ['burn','', ['Burn-in','at least 500']], ['burn','0', ['Burn-in','at least 500']], ['burn','499', ['Burn-in','at least 500']],
+    ['burn','499.99999999999999', ['Burn-in','at least 500']],
+    ['chains','', ['Chains','1 to 4']], ['chains','0', ['Chains','1 to 4']], ['chains','5', ['Chains','1 to 4']],
+    ['chains','2.5', ['Chains','1 to 4']]]) {
+    const keep=h.el(id).value;
+    await h.run(EX,'1'); assert.ok(h.c.__almLastMCMC(), 'baseline run');
+    h.el(id).value=bad;
+    await h.run(EX,'1');
+    const st=h.el('status').textContent;
+    assert.equal(h.c.__almLastMCMC(), null, id+'='+JSON.stringify(bad));
+    for (const w of words) assert.ok(st.includes(w), id+'='+JSON.stringify(bad)+': '+st);
+    assert.ok(!/at least [01]\b/.test(st), id+'='+JSON.stringify(bad)+': '+st);
+    h.el(id).value=keep;
+  }
+  for (const [iter, burn, chains] of [['1000','500','1'], ['1000.0','5e2','4'], ['+2000','500.','2.0']]) {
+    h.el('iter').value=iter; h.el('burn').value=burn; h.el('chains').value=chains;
+    await h.run(EX,'1');
+    const r=h.c.__almLastMCMC(); assert.ok(r, [iter,burn,chains]+': '+h.el('status').textContent);
+    assert.deepEqual([r.iter, r.burn, r.chains], [Number(iter), Number(burn), Number(chains)]);
+  }
+});
+test('the decimal-comma warning is cleared by every settings refusal', async () => {
+  const h=await load();
+  const box=() => h.el('input-warn');
+  for (const [id, bad] of [['iter','999'],['burn','100'],['chains','5'],['iter','1000.00000000000001'],['chains','']]) {
+    h.el('iter').value='2000'; h.el('burn').value='500'; h.el('chains').value='2';
+    await h.run(EX.replace('0.40, 0.15, Khan','0,40, 0,15, Khan'),'1');
+    assert.equal(box().style.display, 'block', 'warning shown first');
+    h.el(id).value=bad;
+    await h.run(null,'1');
+    assert.equal(h.c.__almLastMCMC(), null, id+'='+bad);
+    assert.equal(box().style.display, 'none', id+'='+bad+': warning left on screen');
+    assert.equal(box().textContent, '', id+'='+bad);
+  }
+});
