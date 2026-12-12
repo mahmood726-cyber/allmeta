@@ -232,7 +232,7 @@
       // 5-field row the year then the group. Where a row is ambiguous (it may be an unquoted
       // "Author, Year" label split by its comma) it keeps that reading and gets a visible warning naming
       // its line and both repairs: quote the label, or add a header line. Only certain evidence refuses
-      // the input: a row with more than five filled fields, or a row wider than its header. A text
+      // the input: a headerless row with more than five filled fields (under a header a wider row is read as on main and named). A text
       // estimate skips its row as on main (with the repair named when the rest of the row is numbers).
       // A label counts as quoted only when the whole field is quoted ('Smith "Jr"' is not).
       const isNum = v => /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(v||"").trim());
@@ -298,11 +298,8 @@
         if (parts.length < 3) { warnings.push("Line "+lineNo[i]+": <3 columns"); continue; }
         if (i === header) continue;
         const n = filled(parts), q = parts.labelQuoted;
-        // Certain evidence: refuse.
-        if (header >= 0 && n > headWidth && n > 5) {
-          refused.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+" and a row has at most 5. If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, name them in the header row");
-          continue;
-        }
+        // Certain evidence: refuse. Only without a header: under a header a wider row is read as main
+        // read it (fields after the 5th ignored) and named on its line below; never worse than main.
         if (header < 0 && n > 5) {
           refused.push("Line "+lineNo[i]+": "+n+" fields where a row has at most 5 (label, est, se, year, group). If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; otherwise start the input with a header row naming every column, e.g. label, est, se, year, group");
           continue;
@@ -340,7 +337,7 @@
           }
           // The header and the row disagree: the row is read (main read it), and named.
           if (n > headWidth && ++wideRows <= 6)
-            warnings.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+"; the fields past the header are read by position (4th the year, 5th the group; in a 4-field row a 4th field that is not a number of 4+ characters is the group), as without a header. If a comma inside an unquoted label shifted the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"; otherwise name the columns in the header row");
+            warnings.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+"; "+(headWidth < 5 ? "the fields past the header are read by position (4th the year, 5th the group; in a 4-field row a 4th field that is not a number of 4+ characters is the group), as without a header"+(n > 5 ? ", and fields after the 5th are ignored" : "") : "the fields past the header are ignored")+". If a comma inside an unquoted label shifted the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"; otherwise name the columns in the header row");
           // Text in the year column is not a lost value: with no group after it, it is the group (a row that left
           // out its missing year, as main and the headerless rule read it); beside a group it is named on the line.
           if (year === null && yearText && !isNum(yearText) && !MISSING_RE.test(yearText)) {
