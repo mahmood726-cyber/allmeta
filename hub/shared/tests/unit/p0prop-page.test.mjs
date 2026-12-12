@@ -126,3 +126,22 @@ test('plant: restoring validation state preserves a prior refusal; valid-run con
   assert.equal(page.el('analysis-stale').hidden,true);
   assert.ok(page.buttons.every(b=>!b.disabled));
 });
+
+// Review of #277: the CSV loader wrote every field quoted ("12", "150", "A"). The GLMM panel reads the same
+// textarea with its own parser, which takes unquoted digits only, so "Fit GLMM in R" refused every CSV import
+// with "Invalid counts on row 1". On main the loader writes plain counts.
+test('plant: a CSV import leaves counts the GLMM panel parser can read',()=>{
+  const page=pageHarness();
+  const glmm={};
+  vm.runInNewContext(fs.readFileSync(new URL('../../../../proportion-ma/plus-core.js',import.meta.url),'utf8'),glmm);
+  const result=page.widgets.csvUpload.parse('events,total,label\n12,150,A\n8,90,B\n20,220,C');
+  page.widgets.csvUpload.onParse(result);
+  assert.equal(page.context._almLastPropMA().k,3);
+  const rows=JSON.parse(JSON.stringify(glmm.AlmPropPlusCore.parse(page.el('src').value)));
+  assert.deepEqual(rows.map(r=>[r.x,r.n]),[[12,150],[8,90],[20,220]]);
+});
+test('control: a label with a comma or quote still round-trips through the CSV import',()=>{
+  const page=pageHarness();
+  page.widgets.csvUpload.onParse(page.widgets.csvUpload.parse('label,total,events\n"Study, A",150,12\n"Study ""B""",90,8'));
+  assert.deepEqual(JSON.parse(JSON.stringify(page.context.__almPropValidation.snapshot().studies.map(s=>s.label))),['Study, A','Study "B"']);
+});
