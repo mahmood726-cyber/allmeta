@@ -182,5 +182,33 @@ test('I18 a missing value in a label-like numeric column does not switch away fr
     assert.ok(/line 3[^;]*events is not a number/.test(b.notice.textContent), b.notice.textContent);
   }
 });
+test('I19 free text for a missing value in a label-like number column does not switch away from the selected type', () => {
+  // Review of 5021521a: "Not reported" or a dash under "Study mean" made it a text column, it stayed the label and the
+  // import switched to binary (26/100, 24/80). main keeps the selected type, loads row 1 and drops the row without a value.
+  const strip = rows => rows.map(r => { const o = Object.assign({}, r); delete o.trial; return o; });
+  for (const miss of ['Not reported', '\u2014', 'n/r', 'missing']) {
+    const c = importCSV('Study mean,SD,events,N\n2.6,1.5,26,100\n' + miss + ',2,24,80\n' + miss + ',2,20,70\n', 'continuous');
+    assert.strictEqual(c.type, 'continuous', miss);
+    assert.deepStrictEqual(strip(c.rows), [{ mean: 2.6, sd: 1.5, n: 100 }], miss);
+    assert.ok(/Imported 1 of 3/.test(c.notice.textContent) && /line 3[^;]*mean is not a number/.test(c.notice.textContent), c.notice.textContent);
+    const b = importCSV('Study events,mean,SD,N\n26,2.6,1.5,100\n' + miss + ',3.4,2,80\n', 'binary');
+    assert.strictEqual(b.type, 'binary', miss);
+    assert.deepStrictEqual(strip(b.rows), [{ events: 26, n: 100 }], miss);
+    assert.ok(/line 3[^;]*events is not a number/.test(b.notice.textContent), b.notice.textContent);
+  }
+});
+test('I20 a label-like column with no value in any row keeps the selected type and names every row', () => {
+  // Review of 5021521a: with every "Study mean" cell NA the column was kept as the label and the counts were imported
+  // as binary. main keeps Continuous and loads nothing; the rows are now named.
+  const c = importCSV('Study mean,SD,events,N\nNA,1.5,26,100\nNA,2,24,80\n', 'continuous');
+  assert.strictEqual(c.type, 'continuous');
+  assert.deepStrictEqual(c.rows, []);
+  assert.ok(/Imported 0 of 2/.test(c.notice.textContent) && /line 2[^;]*mean is not a number/.test(c.notice.textContent), c.notice.textContent);
+});
+test('I21 a text label column is still the label when one endpoint is incomplete', () => {
+  const r = importCSV('Author X,mean,sd,n\nSmith 2020,1.5,2,50\nJones,0.8,1.9,40\n', 'binary');
+  assert.strictEqual(r.type, 'continuous');
+  assert.deepStrictEqual(r.rows, [{ trial: 'Smith 2020', mean: 1.5, sd: 2, n: 50 }, { trial: 'Jones', mean: 0.8, sd: 1.9, n: 40 }]);
+});
 console.log(passed + '/' + total + ' passed');
 process.exitCode = passed === total ? 0 : 1;
