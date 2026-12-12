@@ -424,8 +424,24 @@
       if (Number.isFinite(r.f) && (!best || r.f < best.f)) { best = r; best.G = G; }
     }
     if (!best) throw Error('The selection model likelihood could not be evaluated for these studies.');
+    // At tau^2 = 0 the gradient in log tau^2 is zero, so a search that reaches (or starts at) tau^2 = 0 cannot leave it
+    // even where raising tau^2 increases the likelihood (Codex #860: beta, logLik 28.897 at tau^2 = 0 against 29.052
+    // at tau^2 8.7e-6). Where the one-sided slope in tau^2 says so, restart from small positive tau^2.
+    const risesFromZero = (b) => {
+      const e = unpack(sp, b.G.nat(b.x)); if (e.tau2 > 0) return false;
+      const r = nll(M, e.mu, 0, e.delta, true); return Number.isFinite(r.g[1]) && r.g[1] * u < -1e-6;
+    };
+    if (risesFromZero(best)) {
+      const e = unpack(sp, best.G.nat(best.x));
+      for (const t of [1e-6, 1e-4, 1e-2, 0.05]) {
+        const r = bfgs(Gu.fun, [e.mu / Gu.c, Math.log(t * u)].concat(best.x.slice(2)), { lo, hi, maxit: 1000, gtol: sp.cont ? 1e-7 : 1e-11 });
+        optima.push(-r.f);
+        if (Number.isFinite(r.f) && r.f < best.f) { best = r; best.G = Gu; }
+      }
+    }
     M.relTol = 1e-12;
     if (sp.cont) { const G = best.G, r = bfgs(G.fun, best.x, { lo, hi, maxit: 1000 }); if (Number.isFinite(r.f)) { best = r; best.G = G; } }
+    if (risesFromZero(best)) throw Error('The fit stopped at tau\u00b2 = 0, but a larger tau\u00b2 gives a higher likelihood there, so it is not a maximum; no estimates are reported.');
     const est = unpack(sp, best.G.nat(best.x)), ll = -best.f;
     // Every model nests the ML random-effects model (delta = H0), so a maximum below its logLik is a failed search,
     // not an estimate: refuse rather than report it.

@@ -134,3 +134,20 @@ test('beta: the fit does not depend on the units (yi / c, vi / c^2); logLik - k 
   const rx = S.fit(ex.map((x) => x[0] / 100), ex.map((x) => x[1] * x[1] / 1e4), { type: 'beta' });
   assert.ok(Math.abs(rx.ll - 10 * Math.log(100) - 14.10911427) < 1e-5, 'page example / 100: ' + (rx.ll - 10 * Math.log(100)));
 });
+
+// Codex review of d822552c: the tau^2 = 0 start cannot leave tau^2 = 0 (the log tau^2 gradient is zero there), and the
+// panel reported that point (logLik 28.8973, LRT p 0.3361) although raising tau^2 to 1e-7 already increases the
+// likelihood. R 4.6.0, metafor 5.2.1: selmodel(rma(yi, sei^2, method = "ML"), type = "beta", skiphet = TRUE) stops at
+// logLik 28.476151 by default; restarted (beta.init -0.0074, tau2.init 1e-5, delta.init c(0.13, 1.2)) it reaches
+// logLik 29.051705, mu -0.0075506, tau2 8.744e-6, LRT p 0.288019 (Codex's tighter run: 29.051861723, tau2 8.5452e-6).
+test('beta, risk differences: a tau^2 = 0 point that is not a maximum is not reported', () => {
+  const yi = [-.0075, .0419, .0404, .0242, .0007, .0504, .0359, .0614, .0375, .0033, -.0096, -.0056];
+  const vi = [.0041, .0225, .0202, .0111, .0243, .0292, .0087, .0316, .0167, .0096, .0096, .0301].map((s) => s * s);
+  const r = S.fit(yi, vi, { type: 'beta' });
+  assert.ok(r.ll >= 29.051705 - 1e-6, 'logLik ' + r.ll);
+  assert.ok(r.tau2 > 0, 'tau2 ' + r.tau2);
+  assert.ok(Math.abs(r.LRTp - 0.287974117) < 2e-4, 'LRT p ' + r.LRTp);
+  // the same fit on data x 10 (the scale on which the higher maximum was already found): logLik - k log 10
+  const r10 = S.fit(yi.map((x) => 10 * x), vi.map((v) => 100 * v), { type: 'beta' });
+  assert.ok(Math.abs(r10.ll + 12 * Math.log(10) - r.ll) < 1e-6, r10.ll + 12 * Math.log(10) + ' vs ' + r.ll);
+});
