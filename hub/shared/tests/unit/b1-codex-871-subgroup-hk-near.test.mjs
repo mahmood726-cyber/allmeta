@@ -40,7 +40,7 @@ test('(1) genuinely different effects are untouched (0.1 vs 0.1000001 is not a t
 test('(2) the R export applies the panel\'s zero-spread rule to Q', () => {
   for (const [tau, method] of [['common', 'REML'], ['separate', 'REML'], ['common', 'DL'], ['separate', 'DL'], ['common', 'EE'], ['separate', 'EE'], ['separate', 'HSk']]) {
     const code = S.rCode(h, { method, tau, ci: 'HK' });
-    assert.match(code, /same <- tapply\(yi, g, function\(x\) diff\(range\(x\)\) <= 64 \* \.Machine\$double\.eps \* max\(abs\(x\)\)\)/, method + ' ' + tau);
+    assert.match(code, /same <- tapply\(yi, g, function\(x\) length\(x\) > 1 && diff\(range\(x\)\) <= 64 \* \.Machine\$double\.eps \* max\(abs\(x\)\)\)/, method + ' ' + tau);
     assert.match(code, /the panel's Q|the panel's rule/, method + ' ' + tau);
   }
   assert.doesNotMatch(S.rCode(h, { method: 'REML', tau: 'common', ci: 'classic' }), /same <- tapply/);

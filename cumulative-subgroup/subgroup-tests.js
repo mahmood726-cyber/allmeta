@@ -281,7 +281,8 @@
     else if (m === "EE")
       L.push("m <- metagen(yi, sqrt(vi), subgroup = g, common = TRUE, random = FALSE)", "m$Q.b.common; m$pval.Q.b.common; m$TE.common.w; m$seTE.common.w");
     else L.push("# meta has no method.tau = \"" + m + "\"; metafor gives the same model:");
-    var sameR = "same <- tapply(yi, g, function(x) diff(range(x)) <= 64 * .Machine$double.eps * max(abs(x)))";
+    // a one-study subgroup is not "identical effects": it keeps its Wald SE, as in meta and the panel (Codex #871)
+    var sameR = "same <- tapply(yi, g, function(x) length(x) > 1 && diff(range(x)) <= 64 * .Machine$double.eps * max(abs(x)))";
     if (hk && (META_METHODS.indexOf(m) >= 0 || m === "EE"))
       L.push("# Hartung-Knapp: a subgroup whose effects are all identical has SE 0; meta replaces it by NA (\"Zero values in",
         "# seTE replaced by NAs\") and leaves it out of Q, keeping df; with every subgroup so, Q and p are NA. meta's own",
@@ -295,6 +296,16 @@
       L.push("r <- rma(yi, vi, mods = ~ factor(g), method = \"" + m + "\", test = \"" + (hk ? "knha" : "z") + "\", control = ctl)",
         "r$tau2; r$QM; r$QMdf; r$QMp; r$QE; r$QEp",
         "rma(yi, vi, mods = ~ factor(g) - 1, method = \"" + m + "\", test = \"" + (hk ? "knha" : "z") + "\", control = ctl)  # subgroup means");
+    if (opts.tau === "common" && META_METHODS.indexOf(m) < 0 && m !== "EE")
+      // meta has no such method.tau, and metafor's knha SEs above use one pooled s2, not each subgroup's own HK factor:
+      // the panel's subgroup estimates, SEs and Q, written out with the common tau^2 (Codex #871)
+      L.push("# the panel's subgroup results with this common tau^2" + (hk ? " (Hartung-Knapp within each subgroup of 2 or more studies)" : "") + ":",
+        (hk ? sameR + "\n" : "") + "t2 <- r$tau2",
+        "sub <- sapply(split(seq_along(yi), g), function(i) { w <- 1 / (vi[i] + t2); est <- sum(w * yi[i]) / sum(w); se <- sqrt(1 / sum(w))" +
+          (hk ? "\n  if (length(i) > 1) se <- if (same[[g[i[1]]]]) 0 else sqrt(sum(w * (yi[i] - est)^2) / (length(i) - 1) / sum(w))" : "") + "\n  c(est = est, se = se) })",
+        "est <- sub[\"est\", ]; se <- sub[\"se\", ]; ok <- se > 0; print(sub)",
+        "Q <- if (sum(ok) > 1) sum((est[ok] - weighted.mean(est[ok], 1 / se[ok]^2))^2 / se[ok]^2) else if (any(ok)) 0 else NA",
+        "c(Q = Q, p = pchisq(Q, length(est) - 1, lower.tail = FALSE))  # the panel's Q");
     else if (META_METHODS.indexOf(m) < 0)
       L.push("fits <- lapply(split(seq_along(yi), g), function(i) rma(yi[i], vi[i], method = \"" + m + "\"" + (hk ? ", test = \"knha\"" : "") + "))",
         "# between-subgroup Q of the subgroup estimates, as meta's Q.b.random: a subgroup whose SE is 0 (Hartung-Knapp with",
