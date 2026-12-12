@@ -230,3 +230,29 @@ test('overlapping pairs stay unresolved without silent decisions; bulk undo and 
   assert.equal(a.ui.confirmDuplicate('__control_b','__control_a'),false);
   assert.equal(a.api.flow().duplicates,1);
 });
+
+// Codex review of #237: bulk removal must not resolve two records that are known to be
+// distinct (different DOIs, or an active "Keep both") by removing both into one retained record.
+test('bulk never removes two known-distinct records into the same retained record',()=>{
+  const title='__control_Exercise training for chronic heart failure';
+  const a=app();
+  set(a,[record('a',{title}),record('b',{title,doi:'10.1000/journal'}),record('c',{title,doi:'10.1000/conference'})]);
+  assert.equal(a.api.suspectedPairs().length,2);
+  assert.equal(a.api.removeAllExactMatches(),true);
+  assert.match(a.confirmations[0],/Remove 1 exact matches/);
+  assert.equal(a.api.flow().duplicates,1);
+  assert.equal(a.api.flow().unresolvedDuplicatePairs,1);
+  assert.ok(!(a.api.recordById('__control_b').dup && a.api.recordById('__control_c').dup));
+
+  const k=app();
+  set(k,[record('a',{title}),record('b',{title}),record('c',{title})]);
+  const bc=k.api.suspectedPairs().find(p=>[p.firstId,p.secondId].sort().join()==='__control_b,__control_c');
+  assert.equal(k.api.decideDuplicate(bc.id,'keep'),true);
+  assert.equal(k.api.removeAllExactMatches(),true);
+  assert.equal(k.api.flow().duplicates,1);
+  assert.ok(!(k.api.recordById('__control_b').dup && k.api.recordById('__control_c').dup));
+  // The manual path keeps the same guard.
+  const left=k.api.suspectedPairs().find(p=>!k.api.state().duplicateDecisions.some(d=>d.pairId===p.id && !d.undoneAt));
+  assert.equal(k.api.decideDuplicate(left.id,'remove',left.secondId),false);
+  assert.equal(k.api.flow().duplicates,1);
+});
