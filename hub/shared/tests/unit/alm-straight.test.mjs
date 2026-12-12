@@ -93,7 +93,7 @@ const CASES = {
   },
 };
 
-test('rule table: exactly the 8 rules + 2 uncertainty statements of STRAIGHT_PATH_RULES_v1, placed per app', () => {
+test('rule table: exactly the 7 rules + 2 uncertainty statements of STRAIGHT_PATH_RULES_v1, placed per app', () => {
   eq(S.RULES.map(r => r.id).sort(), Object.keys(PLACEMENTS).sort());
   for (const r of S.RULES) {
     eq(r.apps, PLACEMENTS[r.id], r.id + ' placement');
@@ -109,7 +109,8 @@ test('rule table: exactly the 8 rules + 2 uncertainty statements of STRAIGHT_PAT
   eq([count('proportion-ma'), count('proportion-ma', 'uncertainty')], [3, 2]);
   eq([count('nma-inconsistency'), count('nma-inconsistency', 'uncertainty')], [1, 1]);
   eq([count('correlation-ma'), count('correlation-ma', 'uncertainty')], [3, 2]);
-  eq([count('multivariate-ma'), count('multivariate-ma', 'uncertainty')], [2, 1]);
+  // P18 = 1 since the 21 Oct approval dropped SP-PIT-WITHINCOR (#8); see the approval test below.
+  eq([count('multivariate-ma'), count('multivariate-ma', 'uncertainty')], [1, 1]);
   for (const [name, t] of Object.entries(S.THRESHOLDS)) ok(typeof t.value === 'number' && typeof t.source === 'string' && t.source.length > 10, 'threshold ' + name + ' has value + source');
 });
 
