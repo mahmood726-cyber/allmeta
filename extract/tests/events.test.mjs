@@ -35,10 +35,44 @@ test('rare-event counts in arms of 1900-2100 are kept when nothing says they are
     [{ events: 5, total: 2010 }, { events: 9, total: 1995 }]);
 });
 
-test('dates with date wording or a date range are still skipped', () => {
-  assert.deepEqual(plain(ctx.extractEvents('Recruited from 1/2015 to 6/2018. Deaths 7/120 vs 9/118.')),
+// Sixth round (parser rule): every n/N pair main reads is kept. A pair that looks like a month/year date
+// is kept with a warning naming it; it is left out only when the text says it is a date (a zero-padded
+// month, "since/until/till/dated" before it, or the end of a range opened by such a date), and that is
+// named in a warning too. Doses ("5/325 mg") are left out with a warning.
+const run = t => { const w = []; const ev = plain(ctx.extractEvents(t, w)); return { ev, w: plain(w) }; };
+
+test('date-like pairs are kept, with a warning naming each', () => {
+  let r = run('Mortality ranged from 4/1950 to 9/1950 in the treatment and placebo groups, respectively. ' +
+    'Hospitalizations occurred in 40/1950 and 70/1950 patients.');
+  assert.deepEqual(r.ev, [{ events: 4, total: 1950 }, { events: 9, total: 1950 }, { events: 40, total: 1950 }, { events: 70, total: 1950 }]);
+  assert.equal(r.w.length, 2);
+  assert.match(r.w[0], /^4\/1950 looks like a date/);
+  assert.match(r.w[1], /^9\/1950 looks like a date/);
+  r = run('Mortality ranged from 4/1950 to 40/1950 in the treatment and placebo groups. Hospitalizations occurred in 60/1950 and 70/1950 patients.');
+  assert.deepEqual(r.ev.slice(0, 2), [{ events: 4, total: 1950 }, { events: 40, total: 1950 }]);
+  assert.equal(r.w.length, 1);
+  r = run('Recruited from 1/2015 to 6/2018. Deaths 7/120 vs 9/118.');
+  assert.deepEqual(r.ev, [{ events: 1, total: 2015 }, { events: 6, total: 2018 }, { events: 7, total: 120 }, { events: 9, total: 118 }]);
+  assert.deepEqual(r.w.map(x => x.split(' ')[0]), ['1/2015', '6/2018']);
+});
+
+test('pairs the text marks as dates are left out, with a warning', () => {
+  let r = run('Enrolled since 3/2016; deaths 7/120 vs 9/118.');
+  assert.deepEqual(r.ev, [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
+  assert.equal(r.w.length, 1);
+  assert.match(r.w[0], /^3\/2016 .*date.*left out/);
+  r = run('Patients enrolled between 03/2015 and 12/2019 received oxycodone/paracetamol 5/325 mg. Deaths 12/150 vs 20/148.');
+  assert.deepEqual(r.ev, [{ events: 12, total: 150 }, { events: 20, total: 148 }]);
+  assert.deepEqual(r.w.map(x => x.split(' ')[0]), ['03/2015', '12/2019', '5/325']);
+  assert.match(r.w[2], /dose/);
+  // control: ordinary counts give no warning
+  assert.deepEqual(run('Events: 45/2012 vs 60/2010; deaths 7/120 vs 9/118.').w, []);
+});
+
+test('dates written as dates (zero-padded month, a range opened by one) are still skipped', () => {
+  assert.deepEqual(plain(ctx.extractEvents('Recruited from 01/2015 to 6/2018. Deaths 7/120 vs 9/118.')),
     [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
-  assert.deepEqual(plain(ctx.extractEvents('Enrolment 3/2016-11/2019; deaths 7/120 vs 9/118.')),
+  assert.deepEqual(plain(ctx.extractEvents('Enrolment 03/2016-11/2019; deaths 7/120 vs 9/118.')),
     [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
 });
 
@@ -47,20 +81,20 @@ test('two rare-event counts joined by "and" are counts, not a date range', () =>
   assert.deepEqual(plain(ctx.extractEvents('Deaths occurred in 4/1950 and 3/1948 patients, respectively. ' +
     'Hospitalizations occurred in 40/1950 and 70/1948 patients.')),
     [{ events: 4, total: 1950 }, { events: 3, total: 1948 }, { events: 40, total: 1950 }, { events: 70, total: 1948 }]);
-  // control: with a date word the pair is still a date range
-  assert.deepEqual(plain(ctx.extractEvents('Enrolled between 1/2015 and 6/2018. Deaths 7/120 vs 9/118.')),
+  // control: a range opened by a zero-padded month is still a date range
+  assert.deepEqual(plain(ctx.extractEvents('Enrolled between 01/2015 and 6/2018. Deaths 7/120 vs 9/118.')),
     [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
 });
 
-// Fourth round: "from" / "between" read a pair as a date only when a later m/yyyy closes the range,
-// and a range must run forward in time; otherwise the pairs are counts, as on main.
-test('"ranged from a/N ... to b/N" counts are kept; a real date range is still skipped', () => {
+// Fourth round: a range of counts is read as counts, as on main. (Sixth round: a range of plain m/yyyy
+// pairs is kept too, with warnings; see below.)
+test('"ranged from a/N ... to b/N" counts are kept; a range written as dates is still skipped', () => {
   assert.deepEqual(plain(ctx.extractEvents('Mortality ranged from 4/1950 with treatment to 9/1948 with placebo. ' +
     'Hospitalizations occurred in 40/1950 and 70/1948 patients.')),
     [{ events: 4, total: 1950 }, { events: 9, total: 1948 }, { events: 40, total: 1950 }, { events: 70, total: 1948 }]);
   assert.deepEqual(plain(ctx.extractEvents('Mortality ranged from 4/1950 to 9/1948.')),
     [{ events: 4, total: 1950 }, { events: 9, total: 1948 }]);
-  assert.deepEqual(plain(ctx.extractEvents('Patients were enrolled from 3/2015 to 12/2019. Deaths 7/120 vs 9/118.')),
+  assert.deepEqual(plain(ctx.extractEvents('Patients were enrolled from 03/2015 to 12/2019. Deaths 7/120 vs 9/118.')),
     [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
   assert.deepEqual(plain(ctx.extractEvents('Enrolled since 3/2016; deaths 7/120 vs 9/118.')),
     [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
