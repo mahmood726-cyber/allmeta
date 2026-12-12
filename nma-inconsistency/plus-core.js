@@ -112,11 +112,15 @@
     for (let i = 0; i < plan.n; i++) drops.push(looDrop(E, plan, i));
     return looFinish(plan, drops);
   }
+  // The page engine's label of a compared pair (index.html comparisonLabel, same rule): a name
+  // containing " vs" or starting with a double quote is quoted, so one label names one pair.
+  const trtLabel = t => t.includes(' vs') || t.startsWith('"') ? '"' + t.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"' : t;
+  const comparisonLabel = (a, b) => trtLabel(a) + ' vs ' + trtLabel(b);
   // D: network graph edges. One edge per directly compared pair; k = number of studies,
   // p = node-split p of that pair (null when the pair cannot be split).
   function graphEdges(base, rows) {
     const m = new Map();
-    for (const r of rows) { const [a, b] = [r.A, r.B].sort(), c = a + ' vs ' + b; if (!m.has(c)) m.set(c, { comparison: c, a, b, k: 0 }); m.get(c).k++; }
+    for (const r of rows) { const [a, b] = [r.A, r.B].sort(), c = comparisonLabel(a, b); if (!m.has(c)) m.set(c, { comparison: c, a, b, k: 0 }); m.get(c).k++; }
     const sp = new Map(base.nodeSplit.map(x => [x.comparison, x.p]));
     return [...m.values()].sort(byLabel).map(e => Object.assign(e, { p: sp.has(e.comparison) ? sp.get(e.comparison) : null }));
   }
@@ -225,8 +229,42 @@
   // is 1). PM tau2 is the root of netmeta's own random-effects quadratic form
   // Q(tau2) = df, computed with its internal prepare()/nma_ruecker() (rows
   // oriented treat1 < treat2 first, as netmeta() does).
+  // Both fit functions solve PM through R_PM below, which is unit-free like the
+  // page's tau2_PM(): the former upper <- max(1, var(te)) bracket and absolute
+  // uniroot tolerance (~1.8e-12 effect units squared) returned a tau2 made of
+  // tolerance when effects and SEs were multiplied by 1e-8.
+  const R_PM = `# Paule-Mandel tau2: the root of Q(tau2) = df, where q(t2, te, se) = Q(t2) - df
+# decreases in t2. Q is unit-free (Q(te/u, se/u, t2/u^2) = Q(te, se, t2)), so the
+# root is found on the data divided by u, the power of 2 nearest the root-mean-
+# square SE (an exact rescaling, so metafor's and netmeta's internals work at
+# ordinary magnitudes whatever the units), and returned in the data's units. The
+# bracket starts at the mean within-study variance and doubles (or halves) to
+# [upper/2, upper]; uniroot solves for tau2/upper, so its tolerance is relative.
+# A root that cannot be bracketed stops with a named error instead of returning a bound.
+pm_tau2 <- function(q, te, se) {
+  u <- 2^round(log2(sqrt(mean(se^2))))
+  f <- function(t2) q(t2, te / u, se / u)
+  fail <- function(why) stop(paste0("Paule-Mandel tau2 could not be bracketed: ", why), call. = FALSE)
+  f0 <- f(0)
+  if (!is.finite(f0)) fail("Q(0) is not finite.")
+  if (f0 <= 0) return(0)
+  upper <- mean((se / u)^2); n <- 0
+  repeat {
+    fu <- f(upper)
+    if (!is.finite(fu)) fail("Q(tau2) is not finite.")
+    if (fu <= 0) break
+    n <- n + 1; upper <- upper * 2
+    if (n > 200 || !is.finite(upper)) fail("Q(tau2) stays above its degrees of freedom.")
+  }
+  n <- 0; while (n < 200 && isTRUE(f(upper / 2) <= 0)) { upper <- upper / 2; n <- n + 1 }
+  u^2 * upper * uniroot(function(x) f(x * upper), c(0, 1), tol = 1e-15, maxiter = 1000)$root
+}
+`;
   const R_FIT_MA = `fit <- function(d, model) {
   A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
+  # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
+  dq <- '"'; bs <- intToUtf8(92L)
+  lab1 <- function(x) if (grepl(" vs", x, fixed = TRUE) || startsWith(x, dq)) paste0(dq, gsub(dq, paste0(bs, dq), gsub(bs, paste0(bs, bs), x, fixed = TRUE), fixed = TRUE), dq) else x
   tr <- sort(unique(c(A, B)), method = "radix")
   reached <- tr[1]
   repeat { nxt <- unique(c(reached, B[A %in% reached], A[B %in% reached])); if (length(nxt) == length(reached)) break; reached <- nxt }
@@ -242,16 +280,13 @@
   if (model == "PM") {
     lv <- sort(unique(c(A, B))); sw <- match(A, lv) > match(B, lv)
     A2 <- ifelse(sw, B, A); B2 <- ifelse(sw, A, B); te2 <- ifelse(sw, -te, te)
-    qre <- function(t2) {
+    dfq <- sum(ntr - 1) - (length(tr) - 1)
+    qre <- function(t2, te2, se) {
       p1 <- netmeta:::prepare(te2, se, A2, B2, study, tau = sqrt(t2), func.inverse = netmeta:::invmat); x <- p1$data
       netmeta:::nma_ruecker(x$TE, as.matrix(p1$W), sqrt(1 / x$weights), x$treat1, x$treat2, x$treat1.pos, x$treat2.pos,
-        x$narms, x$studlab, "MD", 0.95, 0.95, x$seTE, 0, ":", "DL", netmeta:::invmat, Cov0 = p1$Cov)$Q
+        x$narms, x$studlab, "MD", 0.95, 0.95, x$seTE, 0, ":", "DL", netmeta:::invmat, Cov0 = p1$Cov)$Q - dfq
     }
-    dfq <- sum(ntr - 1) - (length(tr) - 1)
-    if (dfq > 0 && qre(0) > dfq) {
-      upper <- max(1, var(te)); while (qre(upper) > dfq) upper <- upper * 2
-      tau <- sqrt(uniroot(function(t2) qre(t2) - dfq, c(0, upper), tol = .Machine$double.eps^0.75, maxiter = 1000)$root)
-    }
+    if (dfq > 0) tau <- sqrt(pm_tau2(qre, te2, se))
   }
   m <- netmeta(TE = te, seTE = se, treat1 = A, treat2 = B, studlab = study, sm = "MD", reference.group = tr[1],
                common = TRUE, random = TRUE, method.tau = "DL", tau.preset = if (model == "DL") NULL else tau,
@@ -264,7 +299,7 @@
   for (j in seq_len(nrow(cmp))) {
     pair <- strsplit(cmp$comparison[j], " ~~ ", fixed = TRUE)[[1]]; ord <- sort(pair, method = "radix"); sgn <- if (pair[1] == ord[1]) 1 else -1
     if (!is.finite(direct$TE[j]) || !is.finite(indirect$TE[j])) next
-    name <- paste(ord, collapse = " vs ")
+    name <- paste(lab1(ord[1]), lab1(ord[2]), sep = " vs ")
     splits[[name]] <- list(direct = sgn * direct$TE[j], direct.se = direct$seTE[j], indirect = sgn * indirect$TE[j], indirect.se = indirect$seTE[j],
                            diff = sgn * cmp$TE[j], diff.se = cmp$seTE[j], z = sgn * cmp$statistic[j], p = cmp$p[j])
   }
@@ -279,6 +314,9 @@
   function rVector(xs, f) { return 'c(' + xs.map(f).join(', ') + ')'; }
   const R_FIT = `fit <- function(d, model) {
   A <- d$A; B <- d$B; te <- d$te; se <- d$se; study <- d$study
+  # The app's pair label: a name containing " vs" or starting with a quote is quoted (backslash, quote escaped).
+  dq <- '"'; bs <- intToUtf8(92L)
+  lab1 <- function(x) if (grepl(" vs", x, fixed = TRUE) || startsWith(x, dq)) paste0(dq, gsub(dq, paste0(bs, dq), gsub(bs, paste0(bs, bs), x, fixed = TRUE), fixed = TRUE), dq) else x
   tr <- sort(unique(c(A, B)), method = "radix")
   reached <- tr[1]
   repeat { nxt <- unique(c(reached, B[A %in% reached], A[B %in% reached])); if (length(nxt) == length(reached)) break; reached <- nxt }
@@ -292,11 +330,8 @@
     X <- sapply(tr[-1], function(t) as.numeric(A == t) - as.numeric(B == t))
     if (nrow(d) > ncol(as.matrix(X))) {
       qe <- get(".QE.func", asNamespace("metafor"))
-      f <- function(t2) qe(t2, Y = as.matrix(te), vi = se^2, X = as.matrix(X), k = nrow(d), objective = nrow(d) - ncol(as.matrix(X)))
-      if (f(0) > 0) {
-        upper <- max(1, var(te)); while (f(upper) > 0) upper <- upper * 2
-        tau <- sqrt(uniroot(f, c(0, upper), tol = .Machine$double.eps^0.75, maxiter = 1000)$root)
-      }
+      f <- function(t2, te, se) qe(t2, Y = as.matrix(te), vi = se^2, X = as.matrix(X), k = nrow(d), objective = nrow(d) - ncol(as.matrix(X)))
+      tau <- sqrt(pm_tau2(f, te, se))
     }
   }
   # DL tau2 is netmeta's own estimate; FE/PM supply tau as a preset.
@@ -314,7 +349,7 @@
   for (j in seq_len(nrow(cmp))) {
     pair <- strsplit(cmp$comparison[j], " ~~ ", fixed = TRUE)[[1]]; ord <- sort(pair, method = "radix"); sgn <- if (pair[1] == ord[1]) 1 else -1
     if (!is.finite(direct$TE[j]) || !path(ord[1], ord[2])) next
-    name <- paste(ord, collapse = " vs ")
+    name <- paste(lab1(ord[1]), lab1(ord[2]), sep = " vs ")
     splits[[name]] <- list(direct = sgn * direct$TE[j], direct.se = direct$seTE[j], indirect = sgn * indirect$TE[j], indirect.se = indirect$seTE[j],
                            diff = sgn * cmp$TE[j], diff.se = cmp$seTE[j], z = sgn * cmp$statistic[j], p = cmp$p[j])
   }
@@ -332,21 +367,23 @@
     const multi = multiArmCount(rows) > 0;
     const relTol = model === 'PM' || multi ? '1e-6' : '1e-9';
     const lines = [];
-    const add = (label, kind, app, rexpr) => lines.push(`check(${str(label)}, ${str(kind)}, ${app === null ? 'NA_real_' : typeof app === 'string' ? str(app) : typeof app === 'boolean' ? (app ? 'TRUE' : 'FALSE') : num(app)}, ${rexpr})`);
+    // unit: the floor of a relative check, in the quantity's own units (see check() in the script);
+    // check() caps it at 1, so it only ever tightens the former max(1, |R|) rule.
+    const add = (label, kind, app, rexpr, unit) => lines.push(`check(${str(label)}, ${str(kind)}, ${app === null ? 'NA_real_' : typeof app === 'string' ? str(app) : typeof app === 'boolean' ? (app ? 'TRUE' : 'FALSE') : num(app)}, ${rexpr}${unit ? ', ' + unit : ''})`);
     function fitChecks(prefix, f, rx) {
-      add(prefix + 'tau2', 'rel', f.tau2, `${rx}$tau2`);
+      add(prefix + 'tau2', 'rel', f.tau2, `${rx}$tau2`, 'unit^2');
       add(prefix + 'global Q', 'rel', f.dbt.Q, `${rx}$global$Q`);
       add(prefix + 'global df', 'exact', f.dbt.df, `${rx}$global$df`);
       add(prefix + 'global p', 'abs', f.dbt.p, `${rx}$global$p`);
       lines.push(`check(${str(prefix + 'node-split comparisons')}, "exact", ${str(f.nodeSplit.map(s => s.comparison).sort().join(' | '))}, paste(sort(as.character(names(${rx}$splits)), method = "radix"), collapse = " | "))`);
       for (const s of f.nodeSplit) {
         const sx = `${rx}$splits[[${str(s.comparison)}]]`;
-        add(`${prefix}${s.comparison}: direct`, 'rel', s.direct.mean, `${sx}$direct`);
-        add(`${prefix}${s.comparison}: direct SE`, 'rel', s.direct.se, `${sx}$direct.se`);
-        add(`${prefix}${s.comparison}: indirect`, 'rel', s.indirect.mean, `${sx}$indirect`);
-        add(`${prefix}${s.comparison}: indirect SE`, 'rel', s.indirect.se, `${sx}$indirect.se`);
-        add(`${prefix}${s.comparison}: difference`, 'rel', s.diff, `${sx}$diff`);
-        add(`${prefix}${s.comparison}: difference SE`, 'rel', s.seDiff, `${sx}$diff.se`);
+        add(`${prefix}${s.comparison}: direct`, 'rel', s.direct.mean, `${sx}$direct`, 'unit');
+        add(`${prefix}${s.comparison}: direct SE`, 'rel', s.direct.se, `${sx}$direct.se`, 'unit');
+        add(`${prefix}${s.comparison}: indirect`, 'rel', s.indirect.mean, `${sx}$indirect`, 'unit');
+        add(`${prefix}${s.comparison}: indirect SE`, 'rel', s.indirect.se, `${sx}$indirect.se`, 'unit');
+        add(`${prefix}${s.comparison}: difference`, 'rel', s.diff, `${sx}$diff`, 'unit');
+        add(`${prefix}${s.comparison}: difference SE`, 'rel', s.seDiff, `${sx}$diff.se`, 'unit');
         add(`${prefix}${s.comparison}: z`, 'rel', s.z, `${sx}$z`);
         add(`${prefix}${s.comparison}: p`, 'abs', s.p, `${sx}$p`);
       }
@@ -370,8 +407,11 @@
 # supplied): netmeta derives the within-study covariance; PM tau2 is the root of
 # netmeta's own random-effects Q(tau2) = df. Multi-arm tolerance: 1e-6 relative.` : ''}
 # Checked against R 4.6.0, netmeta 3.7-0, metafor 5.2-1. Tolerances: estimates,
-# SEs, Q, z and tau2 ${relTol} relative to max(1, |R|); p-values 1e-9 absolute;
-# df, comparison sets and refusal reasons exact.
+# SEs, Q, z and tau2 ${relTol} relative to |R|, floored in each quantity's own
+# units so that the check does not depend on the measurement units: the root-
+# mean-square SE (unit) for estimates and SEs, unit^2 for tau2, 1 for the unit-
+# free Q and z, and never above 1, so the check is never looser than relative to
+# max(1, |R|); p-values 1e-9 absolute; df, comparison sets and refusal reasons exact.
 suppressPackageStartupMessages({ library(netmeta); library(metafor) })
 for (p in c("netmeta", "metafor")) cat(p, as.character(packageVersion(p)), "\\n")
 if (packageVersion("netmeta") != "3.7.0" || packageVersion("metafor") != "5.2.1")
@@ -384,18 +424,19 @@ d <- data.frame(
   study = ${rVector(rows, r => str(r.study))},
   stringsAsFactors = FALSE)
 model <- ${str(model)}
-${multi ? R_FIT_MA : R_FIT}
+unit <- sqrt(mean(d$se^2))
+${R_PM}${multi ? R_FIT_MA : R_FIT}
 full <- fit(d, model)
 stopifnot(full$status == "ok")
 print(full$netsplit)
 print(full$decomp)
 ${withLoo ? (multi ? 'loo <- lapply(unique(d$study), function(s) fit(d[d$study != s, , drop = FALSE], model))\n' : 'loo <- lapply(seq_len(nrow(d)), function(i) fit(d[-i, , drop = FALSE], model))\n') : ''}n_checks <- 0; n_ok <- 0; bad <- character()
-check <- function(label, kind, app, r) {
+check <- function(label, kind, app, r, scale = 1) {
   n_checks <<- n_checks + 1
   ok <- if (kind == "exact") identical(as.character(app), as.character(r))
     else if (is.na(app) || is.null(r) || is.na(r)) is.na(app) && !is.null(r) && is.na(r)
     else if (kind == "abs") abs(app - r) <= 1e-9
-    else abs(app - r) / max(1, abs(r)) <= ${relTol}
+    else abs(app - r) <= ${relTol} * min(max(abs(r), scale), max(abs(r), 1))
   if (isTRUE(ok)) n_ok <<- n_ok + 1 else bad <<- c(bad, sprintf("%s: app %s, R %s", label, format(app, digits = 17), format(r, digits = 17)))
 }
 ${lines.join('\n')}
@@ -404,5 +445,5 @@ if (n_ok != n_checks) { cat("Mismatches:\\n", paste(bad, collapse = "\\n"), "\\n
 `;
   }
 
-  return { ALPHA, MODELS, MODEL_NAME, SINGULAR, fmt, fmtP, fmtSigned, sig, fitAll, graphEdges, normalizeFit, summarizeDrop, compareFits, looPlan, looDrop, looFinish, loo, looSummary, compare3, compareSummary, interpret, methodsText, buildRScript };
+  return { ALPHA, MODELS, MODEL_NAME, SINGULAR, fmt, fmtP, fmtSigned, sig, fitAll, graphEdges, comparisonLabel, normalizeFit, summarizeDrop, compareFits, looPlan, looDrop, looFinish, loo, looSummary, compare3, compareSummary, interpret, methodsText, buildRScript };
 });

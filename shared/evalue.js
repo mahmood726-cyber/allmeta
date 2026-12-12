@@ -6,7 +6,8 @@
  * or to shift the CI bound closest to the null to 1.
  *
  * E-value(RR) = RR + √(RR·(RR−1)) for RR ≥ 1 (use 1/RR for RR < 1). The CI E-value uses
- * the bound nearest the null (lower if RR>1, upper if RR<1); = 1 if that bound crosses 1.
+ * the bound nearest the null (lower if RR>1, upper if RR<1); = 1 if that bound crosses 1;
+ * null (EValue's NA) if that bound was not supplied.
  * Non-RR measures are mapped to an approximate RR (VanderWeele-Ding / Chinn):
  *   OR  → √OR (common outcome) or OR (rare);
  *   HR  → (1−0.5^√HR)/(1−0.5^√(1/HR)) (common) or HR (rare);
@@ -41,22 +42,28 @@
   }
 
   // eValues(measure, point, lo, hi, {rare}) → { rr:{point,lo,hi}, point, ci }.
-  // `ci` is the E-value for the CI bound nearest the null (1 if the CI crosses the null).
+  // `ci` is the E-value for the CI bound nearest the null (1 if the CI crosses the null;
+  // null, as EValue's NA, if that bound is missing: a missing limit is not a crossing one).
   // Impossible complete intervals throw RangeError before any scale conversion.
   function eValues(measure, point, lo, hi, opts) {
     opts = opts || {};
     // Non-null true value or an SMD standard error: EValue's evalues.RR/OR/HR/MD
     // semantics (eValuesTrue below). Without either, the legacy path is unchanged.
     if (opts["true"] != null || opts.se != null) return eValuesTrue(measure, point, lo, hi, opts);
-    if (lo != null && hi != null) {
+    // Validate EACH supplied limit, also when its companion is blank: a lone lower
+    // limit above the estimate is as impossible as a reversed complete interval
+    // (EValue's evalues.RR refuses both: "Point estimate should be inside confidence interval").
+    if (lo != null || hi != null) {
       var scale = (measure || "RR").toUpperCase();
-      if (!Number.isFinite(point) || !Number.isFinite(lo) || !Number.isFinite(hi))
+      var ratioScale = scale !== "SMD" && scale !== "D";
+      var given = [lo, hi].filter(function (b) { return b != null; });
+      if (!Number.isFinite(point) || given.some(function (b) { return !Number.isFinite(b); }))
         throw new RangeError("Invalid confidence interval: estimate and bounds must be finite numbers.");
-      if (scale !== "SMD" && scale !== "D" && !(point > 0 && lo > 0 && hi > 0))
+      if (ratioScale && !(point > 0 && given.every(function (b) { return b > 0; })))
         throw new RangeError("Invalid confidence interval: ratio estimates and bounds must be positive.");
-      if (lo > hi)
+      if (lo != null && hi != null && lo > hi)
         throw new RangeError("Invalid confidence interval: lower bound must not exceed upper bound.");
-      if (point < lo || point > hi)
+      if ((lo != null && point < lo) || (hi != null && point > hi))
         throw new RangeError("Invalid confidence interval: bounds must contain the point estimate.");
     }
     var rare = !!opts.rare;
@@ -64,8 +71,10 @@
     var rrLo = (lo != null && isFinite(lo)) ? approxRR(measure, lo, rare) : null;
     var rrHi = (hi != null && isFinite(hi)) ? approxRR(measure, hi, rare) : null;
     var ePoint = _e(rr);
-    var eCI = 1;
-    if (rr >= 1) { // effect above null → the lower CI bound is nearest the null
+    var eCI = null;
+    if (rr === 1) {  // estimate at the null: EValue gives 1 when either limit is supplied
+      if (rrLo != null || rrHi != null) eCI = 1;
+    } else if (rr > 1) { // effect above null → the lower CI bound is nearest the null
       if (rrLo != null) eCI = (rrLo <= 1) ? 1 : _e(rrLo);
     } else {       // effect below null → the upper CI bound is nearest the null
       if (rrHi != null) eCI = (rrHi >= 1) ? 1 : _e(rrHi);
