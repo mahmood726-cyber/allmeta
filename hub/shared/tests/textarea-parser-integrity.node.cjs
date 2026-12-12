@@ -133,3 +133,23 @@ for (const app of APPS) {
     assert.ok(r.rejected.some(m => /^Line 6:/.test(m)), JSON.stringify(r.rejected));
   });
 }
+
+// ------------------------------------------------------------- rev542 round 2, blocker 3
+// An invalid number on one of the first three lines ("0.4*", a footnote marker) met the early-line
+// header shortcut and the study vanished with no warning; main read it as 0.4. The shortcut is for
+// header lines only: a line whose estimate/SE cells start with a number is a data row, and when it
+// cannot be read it is listed in the warnings like any later row.
+for (const app of ['funnel-plot', 'tsa', 'webr-validator', 'workbench', 'bayesian-ma']) {
+  const parseStudies = app === 'bayesian-ma'
+    ? (() => { const g = {}; new Function('window', fs.readFileSync(path.join(root, 'bayesian-ma/input-checks.js'), 'utf8'))(g); return g.BayesInput.parseStudies; })()
+    : extract(app + '/index.html', 'parseStudies');
+  test(app + ': an unreadable number on line 1 is reported, never silently dropped as a header', () => {
+    const r = parseStudies('Trial A, 0.4*, 0.1\nTrial B, 0.1, 0.1\nTrial C, 0.2, 0.1');
+    const kept = r.studies.some(s => /Trial A/.test(s.label));
+    assert.ok(kept || r.warnings.some(w => /Line 1\b/.test(w)), JSON.stringify(r));
+    // A real header line is still skipped without a warning.
+    const h = parseStudies('study, estimate, se\nTrial B, 0.1, 0.1\nTrial C, 0.2, 0.1');
+    assert.equal(h.studies.length, 2);
+    assert.deepEqual(h.warnings, []);
+  });
+}

@@ -153,3 +153,17 @@ test('csv-upload: refusals name the physical file line; a BOM before a quoted he
   assert.deepEqual(bom.warnings, []);
   assert.deepEqual(bom.headers, ['study', 'yi', 'vi']);
 });
+
+// ---------------------------------------------------------------- rev542 round 2, blocker 4
+// The whole-year and complete-number checks in parseCSV dropped usable studies that main kept:
+// a year written "2015.0" (spreadsheet export) and an "NA" in an optional year/moderator cell each
+// removed the study. Optional metadata must never remove usable effect data; main's reading stays.
+test('ma-studies: parseCSV keeps a study whose optional year/moderator is "2015.0" or missing (NA)', () => {
+  const pick = rows => rows.map(r => [r.label, r.est, r.se, r.year, r.group, r.moderator]);
+  assert.deepEqual(pick(MS.parseCSV('A,0.2,0.1,2015.0')), [['A', 0.2, 0.1, 2015, null, null]]);
+  assert.deepEqual(pick(MS.parseCSV('A,0.2,0.1,NA')), [['A', 0.2, 0.1, null, null, null]]);
+  assert.deepEqual(pick(MS.parseCSV('A,0.2,0.1,2015,low,NA')), [['A', 0.2, 0.1, 2015, 'low', null]]);
+  assert.deepEqual(pick(MS.parseCSV('A,0.2,0.1,n/a,low,')), [['A', 0.2, 0.1, null, 'low', null]]);
+  // The shift guard still holds: a fractional "year" is not read as a year.
+  assert.ok(!MS.parseCSV('Smith et al., 2001, 0.04, 0.19').some(r => r.est === 2001));
+});
