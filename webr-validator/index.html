@@ -245,6 +245,9 @@
     // The R script (studies, estimator, test) lastR was computed for. An R result describes those inputs only:
     // once the inputs change, it is cleared, never compared with a fit of other inputs (stale "Match"/"Mismatch").
     let lastRFor = null;
+    // Pasted output is tied to the inputs it was first compared for: once those inputs change, the same text in the
+    // box is not taken as R output for the new inputs (it carries no estimator or test the page could check).
+    let pastedText = null, pastedFor = null;
     function currentScript() {
       const state = readState(), parsed = parseStudies(state.data);
       return parsed.studies.length ? rScript(parsed.studies, state.method, state.test) : null;
@@ -513,8 +516,17 @@
       const text = document.getElementById("f-r-output").value;
       if (!text.trim()) { Toast.show("Paste the R output first.", "warn"); return; }
       if (!lastBrowser) { Toast.show("There is no browser result to compare it with.", "warn"); return; }
+      const now = currentScript();
+      if (pastedText !== null && text === pastedText && pastedFor !== now) {
+        lastR = null; lastRFor = null;
+        renderCompare(lastBrowser, null);
+        Toast.show("This pasted output was compared for other inputs (studies, estimator or test). Run the script shown in R and paste its output.", "warn");
+        setStatus("idle", "Inputs changed: run R again");
+        return;
+      }
       const r = parseROutput(text);
-      lastR = r; lastRFor = currentScript();   // pasted output is taken to be for the inputs shown now
+      lastR = r; lastRFor = now;   // pasted output is taken to be for the inputs shown now
+      pastedText = text; pastedFor = now;
       if (!Object.values(r).some(v => v != null)) {
         Toast.show("Could not find any expected fields in the pasted output.", "error");
         setStatus("error", "Parse failed");
