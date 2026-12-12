@@ -223,3 +223,53 @@ test('"opaque" without envelopes or "identical in appearance" without containers
   const both = RC.suggestRoB2('The sequence was generated from a random number table. The placebo was identical in appearance.');
   assert.deepEqual([both.answers.D1['1.1'], both.answers.D1['1.2'], both.verdicts.D1], ['PY', 'PY', 'low']);
 });
+// Review of #953 @3d64d653: the cue for "allocation concealment" / "concealment of allocation" matches the noun
+// phrase whatever the sentence says about it. Main gave D1 Some concerns for these sentences (Low also needed a
+// sequence cue). That reading is kept (1.2 NI), with a warning naming the sentence.
+test('a sentence saying concealment was inadequate, unclear or not reported does not give D1 Low; the sentence is named', () => {
+  for (const t of [
+    'Allocation concealment was inadequate.',
+    'Allocation concealment was unclear.',
+    'Allocation concealment was absent.',
+    'Allocation concealment was lacking.',
+    'Allocation concealment was poor.',
+    'Allocation concealment: not reported.',
+    'Allocation concealment: not described.',
+    'Allocation concealment: unclear.',
+    'Allocation concealment: no.',
+    'Details of allocation concealment were not given.',
+    'Allocation concealment was not provided in the paper.',
+    'Allocation concealment is not addressed in the report.',
+    'Information on allocation concealment was unavailable.',
+    'Concealment of allocation: inadequate (open list).',
+    // the noun phrase with nothing said about a method
+    'Two reviewers assessed allocation concealment.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.verdicts.D1, 'some', t);
+    assert.equal(r.answers.D1['1.2'], 'NI', t);
+    assert.deepEqual(r.warnings.D1, ["weak concealment cue: '" + t + "' — check manually"], t);
+    // the RoB 1 reading of the allocation domain is unchanged
+    assert.equal(RC.scoreDomain(t, RC.DOMAINS.allocation).judgment, 'low', t);
+  }
+  const two = RC.suggestRoB2('Patients were randomised. Concealment of allocation: inadequate (open list).');
+  assert.equal(two.verdicts.D1, 'some');
+  assert.deepEqual(two.warnings.D1, ["weak concealment cue: 'Concealment of allocation: inadequate (open list).' — check manually"]);
+});
+test('controls: concealment stated as done, or with its method, still gives D1 Low with no warning', () => {
+  for (const t of [
+    'Allocation was concealed.',
+    'Allocation concealment was adequate.',
+    'Allocation concealment was achieved using sealed envelopes.',
+    'Allocation concealment: central telephone system.',
+    'Allocation concealment was ensured by a central pharmacy.',
+    'Concealment of allocation was maintained until assignment.',
+    'Allocation concealment was by a web-based system.',
+  ]) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.answers.D1['1.2'], 'PY', t); assert.equal(r.verdicts.D1, 'low', t); assert.deepEqual(r.warnings.D1, [], t);
+  }
+  // with a sequence cue main gave Low, and still does
+  const both = RC.suggestRoB2('The sequence was computer-generated. Allocation concealment was unclear.');
+  assert.deepEqual([both.answers.D1['1.1'], both.answers.D1['1.2'], both.verdicts.D1], ['PY', 'PY', 'low']);
+});
