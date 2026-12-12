@@ -118,193 +118,38 @@ test("(d) controls: identical titles still merge; a shared DOI with missing titl
 });
 
 // --- (e) comma-separated author lists -------------------------------------------------------------------------------
-test("(e) 'INGRAM O, PELL V' gives surname 'ingram'", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("INGRAM O, PELL V"), "ingram");
-  assert.strictEqual(s("Ingram O, Pell V, Smith J"), "ingram");
-});
-
-test("(e) duplicates written 'INGRAM O, PELL V' and 'Ingram O; Pell V' merge with surname matching on", () => {
-  const p = loadPage({});
-  const groups = vm.runInContext("dedup", p.ctx)([
-    { id: "a", title: "Effect of drug X on outcome Y", authors: "INGRAM O, PELL V", year: "2019", doi: "" },
-    { id: "b", title: "Effect of drug X on outcome Y", authors: "Ingram O; Pell V", year: "2019", doi: "" },
-  ], 0.85, 0, "yes");
-  assert.strictEqual(groups.length, 1);
-});
-
-test("(e) controls: 'Smith, John A' and 'Smith JA' and 'J Smith' all give 'smith'; different surnames still differ", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("Smith, John A; Doe, Jane"), "smith");
-  assert.strictEqual(s("Smith JA; Doe A"), "smith");
-  assert.strictEqual(s("J Smith & A Doe"), "smith");
-  assert.strictEqual(s("Müller, K"), "müller");
-  assert.notStrictEqual(s("Ingram O, Pell V"), s("Pell V, Ingram O"));
-});
-
-test("(e) compound surnames keep the whole surname: hyphenated and particle names before a comma", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  // "Surname, Given": the surname is everything before the comma (as on main).
-  assert.strictEqual(s("Smith-Jones, A"), "smith-jones");
-  assert.strictEqual(s("van der Berg, J"), "van der berg");
-  assert.strictEqual(s("De La Cruz, Maria"), "de la cruz");
-  // Vancouver lists: trailing initials are dropped, the compound surname is kept.
-  assert.strictEqual(s("Smith-Jones A, Pell V"), "smith-jones");
-  assert.strictEqual(s("van der Berg J, Pell V"), "van der berg");
-  assert.strictEqual(s("INGRAM OP, PELL V"), "ingram op");   // 2-letter group: main's reading (Codex @567e820a)
-  assert.strictEqual(s("Li X, Wang Y"), "li");
-  assert.strictEqual(s("Ng, A"), "ng");
-  // A hyphenated surname must not collapse onto one of its parts.
-  assert.notStrictEqual(s("Smith-Jones, A"), s("Smith, B"));
-  assert.notStrictEqual(s("van der Berg, J"), s("Berg, J"));
-});
-
-test("(e) 'Smith-Jones, A' and 'Smith, B' with the same title stay apart when surname matching is on", () => {
-  const p = loadPage({});
-  const groups = vm.runInContext("dedup", p.ctx)([
-    { id: "a", title: "Effect of drug X on outcome Y", authors: "Smith-Jones, A", year: "2019", doi: "" },
-    { id: "b", title: "Effect of drug X on outcome Y", authors: "Smith, B", year: "2019", doi: "" },
-  ], 0.85, 0, "yes");
-  assert.strictEqual(groups.length, 2);
-});
-
 // Codex/agy review of #752: all-caps particle surnames end in a short word that looks like initials. Before a comma
 // that is "Surname, Given" (main's reading) unless the next text is another Vancouver author, and then only ONE
 // initials group is dropped.
-test("(e) all-caps compound surnames are not truncated", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("VAN DER LEE, Jan"), "van der lee");
-  assert.strictEqual(s("VAN DER HAM, Peter"), "van der ham");
-  assert.strictEqual(s("DE VOS, J"), "de vos");
-  assert.strictEqual(s("DE WIT, J"), "de wit");
-  assert.strictEqual(s("DE LA PAZ, M"), "de la paz");
-  assert.strictEqual(s("VAN DER POL, J"), "van der pol");
-  assert.strictEqual(s("DEL RIO, A"), "del rio");
-  assert.strictEqual(s("VAN DAM J, PELL V"), "van dam");
-  assert.strictEqual(s("VAN DER LEE, Jan"), s("van der Lee, Jan"));
-  assert.strictEqual(s("DE VOS, J"), s("De Vos, J"));
-});
-
-test("(e) 'VAN DER LEE, Jan' and 'VAN DER HAM, Peter' with the same title stay apart; case variants merge", () => {
-  const p = loadPage({});
-  const dedup = vm.runInContext("dedup", p.ctx);
-  assert.strictEqual(dedup([
-    { id: "R1", title: "Treatment outcomes", authors: "VAN DER LEE, Jan", year: "2020", doi: "" },
-    { id: "R2", title: "Treatment outcomes", authors: "VAN DER HAM, Peter", year: "2020", doi: "" },
-  ], 0.85, 0, "yes").length, 2);
-  assert.strictEqual(dedup([
-    { id: "R1", title: "Treatment outcomes", authors: "VAN DER LEE, Jan", year: "2020", doi: "" },
-    { id: "R2", title: "Treatment outcomes", authors: "van der Lee, Jan", year: "2020", doi: "" },
-  ], 0.85, 0, "yes").length, 1);
-});
-
 // Codex review of #752 @98e3399f: with ALL-CAPS given names too ("VAN DER LEE, JAN A") the text after the comma looks
 // like a Vancouver author ("JAN A"), so the 3-capital last word "LEE" was dropped as initials: both "VAN DER LEE" and
 // "VAN DER HAM" became "van der" and two different papers merged (R2 silently dropped). A surname is never cut down
 // to particles alone.
-test("(e) all-caps compound surname with all-caps given names keeps its last word", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("VAN DER LEE, JAN A"), "van der lee");
-  assert.strictEqual(s("VAN DER HAM, PETER A"), "van der ham");
-  assert.strictEqual(s("DE LA PAZ, MARIA J"), "de la paz");
-  assert.strictEqual(s("VAN DER LEE J, PELL V"), "van der lee");   // plain Vancouver still drops the initials
-  assert.strictEqual(s("INGRAM O, PELL V"), "ingram");
-  const dedup = vm.runInContext("dedup", p.ctx);
-  assert.strictEqual(dedup([
-    { id: "R1", title: "Treatment outcomes", authors: "VAN DER LEE, JAN A", year: "2020", doi: "" },
-    { id: "R2", title: "Treatment outcomes", authors: "VAN DER HAM, PETER A", year: "2020", doi: "" },
-  ], 0.85, 0, "yes").length, 2);
-});
-
 // Codex review of #752 @cb1f6c23: in all-caps text a 3-letter last word ("GIL" in "GARCIA GIL, JOSE M") was dropped as
 // initials, so "GARCIA GIL" and "GARCIA" merged and the cleaned CSV lost R2. Main kept the whole text before the comma.
-test("(e) all-caps compound surname ending in a 3-letter word keeps it; case variants agree", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("GARCIA GIL, JOSE M"), "garcia gil");
-  assert.strictEqual(s("GARCIA GIL, JOSE M"), s("Garcia Gil, Jose M"));
-  assert.strictEqual(s("VAN DAM J, PELL V"), "van dam");          // one-letter Vancouver initials still dropped
-  assert.strictEqual(s("INGRAM OA, PELL V"), "ingram oa");        // two-letter group keeps main's reading (Codex @567e820a)
-  const dedup = vm.runInContext("dedup", p.ctx);
-  assert.strictEqual(dedup([
-    { id: "R1", title: "Treatment outcomes", authors: "GARCIA GIL, JOSE M", year: "2020", doi: "" },
-    { id: "R2", title: "Treatment outcomes", authors: "GARCIA, ANA M", year: "2020", doi: "" },
-  ], 0.85, 1, "yes").length, 2);
-  assert.strictEqual(dedup([
-    { id: "R1", title: "Treatment outcomes", authors: "GARCIA GIL, JOSE M", year: "2020", doi: "" },
-    { id: "R2", title: "Treatment outcomes", authors: "Garcia Gil, Jose M", year: "2020", doi: "" },
-  ], 0.85, 1, "yes").length, 1);
-});
-
 // Codex review of #752 @567e820a: in all-caps text a 2-letter last word ("SÁ" in "SILVA SÁ, JOSE M") was dropped as
 // initials, so "SILVA SÁ" and "SILVA" merged and the cleaned CSV lost R2, and "SILVA SÁ" no longer matched
 // "Silva Sá". Main kept the whole text before the comma. Only a one-letter or dotted initials group is dropped now,
 // whatever the letter case, so a 2-3 letter group keeps main's reading in every case variant.
-test("(e) a 2-letter last surname word is kept in any letter case; only 1-letter or dotted initials are dropped", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("SILVA SÁ, JOSE M"), "silva sá");
-  assert.strictEqual(s("SILVA SÁ, JOSE M"), s("Silva Sá, Jose M"));
-  assert.strictEqual(s("INGRAM OP, PELL V"), s("Ingram OP, Pell V"));   // case variants agree (main: "ingram op")
-  assert.strictEqual(s("INGRAM O, PELL V"), "ingram");
-  assert.strictEqual(s("Ingram O.P., Pell V"), "ingram");
-  const dedup = vm.runInContext("dedup", p.ctx);
-  assert.strictEqual(dedup([
-    { id: "R1", title: "Treatment outcomes", authors: "SILVA SÁ, JOSE M", year: "2020", doi: "" },
-    { id: "R2", title: "Treatment outcomes", authors: "SILVA, ANA M", year: "2020", doi: "" },
-  ], 0.85, 1, "yes").length, 2);
-  assert.strictEqual(dedup([
-    { id: "R1", title: "Treatment outcomes", authors: "SILVA SÁ, JOSE M", year: "2020", doi: "" },
-    { id: "R2", title: "Treatment outcomes", authors: "Silva Sá, Jose M", year: "2020", doi: "" },
-  ], 0.85, 1, "yes").length, 1);
-});
-
 // Codex review of #752 @8b72aa5f: every rule that reads a 2-3 capital group as initials in mixed-case text dropped a
 // real surname word somewhere ("Silva SÁ", "da SILVA SÁ") or split case variants ("INGRAM O" vs "Ingram O"). Main's
 // reading is kept: only a one-letter or dotted group is initials. Known limit: "McMurray JJV, Solomon SD" and
 // "McMurray JJV; Solomon SD" give different first-author surnames, as on main.
-test("(e) only one-letter or dotted groups are initials; surname words are never dropped (main's reading)", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("Silva SÁ, Jose M"), "silva sá");
-  assert.strictEqual(s("da SILVA SÁ, JOSE M"), "da silva sá");
-  assert.strictEqual(s("INGRAM O, Pell V"), s("Ingram O, Pell V"));
-  const run = (a1, a2) => {
-    const pg = loadPage({
-      input: "id,title,authors,year,journal,doi\nR1,Treatment outcomes,\"" + a1 + "\",2020,,\nR2,Treatment outcomes,\"" + a2 + "\",2020,,\n",
-      format: "csv", threshold: "0.85", "year-tol": "1", "req-author": "yes",
-    });
-    pg.els.get("btn-run").click();
-    return pg.run().groups.length;
-  };
-  assert.strictEqual(run("Silva SÁ, Jose M", "Silva, Ana M"), 2, "different surnames stay apart");
-  assert.strictEqual(run("Silva SÁ, Jose M", "Silva Sá, Jose M"), 1, "case variants merge");
-  assert.strictEqual(run("da SILVA SÁ, JOSE M", "da SILVA, ANA M"), 2);
-  assert.strictEqual(run("INGRAM O, Pell V", "Ingram O, Pell V"), 1);
-});
-
 // Codex review of #752 @d3c7b7c7: lower-case initials ("ingram o, pell v", "Pell v") are initials too, so case
 // variants agree as on main.
-test("(e) lower-case one-letter initials are dropped like capital ones", () => {
-  const p = loadPage({});
-  const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("ingram o, pell v"), s("INGRAM O, PELL V"));
-  assert.strictEqual(s("Ingram O, Pell v"), s("Ingram O, Pell V"));
-  assert.strictEqual(s("van der lee, jan a"), "van der lee");
-});
-
 // Codex review of #752 @e0c1bf8a: spacing inside the second author's initials ("Pell V. A.", "Pell V A") must not
 // change how the first author is read.
-test("(e) spaced initials in the next author still mark a Vancouver list", () => {
+
+// KNOWN_BUGS B25 e is not fixed: with a comma, the first-author surname is the whole text before it, as on main.
+// Every rule tried for dropping trailing initials ("INGRAM O, PELL V" -> "ingram") read some plausible author format
+// differently from another (Codex reviews of #752), so the PR keeps main's reading, which is always consistent.
+test("(e) with a comma the surname is the whole text before it (main's reading)", () => {
   const p = loadPage({});
   const s = vm.runInContext("firstAuthorSurname", p.ctx);
-  assert.strictEqual(s("Ingram O, Pell V. A."), s("Ingram O, Pell V.A."));
-  assert.strictEqual(s("Ingram O, Pell V A"), s("Ingram O, Pell VA"));
-  assert.strictEqual(s("SMITH J, LI X"), "smith");
-  assert.strictEqual(s("VAN DER LEE, JAN A"), "van der lee");
+  assert.strictEqual(s("INGRAM O, PELL V"), "ingram o");
+  assert.strictEqual(s("Ingram O, Pell V.-A."), s("Ingram O, Pell V.A."));
+  assert.strictEqual(s("Silva SÁ, Jose M"), "silva sá");
+  assert.strictEqual(s("Smith-Jones, A"), "smith-jones");
+  assert.strictEqual(s("van der Berg, J"), "van der berg");
+  assert.strictEqual(s("Smith JA"), "smith");
 });
