@@ -41,3 +41,9 @@ test('fourth round: screened-and-included keeps N; other screening wordings are 
   assert.equal(total('We screened a total of 600 patients; 240 patients were randomized.'), 240);
   assert.equal(total('Patients (n=600) were screened for eligibility; 240 patients were randomized.'), 240);
 });
+
+test('fifth round: "screened and included" keeps N; CONSORT "assessed ... for eligibility/inclusion" is not N', () => {
+  assert.equal(total('All 240 patients were screened and included (n=120 per group).'), 240);
+  assert.equal(total('We assessed a total of 600 patients for eligibility; 240 patients were randomized.'), 240);
+  assert.equal(total('Assessed for inclusion (n=600); randomized (n=240).'), 240);
+});
