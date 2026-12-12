@@ -128,6 +128,7 @@ cat('ALMJSON:{',paste(paste0('"',names(v),'":',v),collapse=','),'}\\n',sep='')`;
     const controls=[...document.querySelectorAll('main input,main textarea,main select,main button')].map(e=>[e,e.disabled]);
     const writer=window.alm&&alm.urlState&&alm.urlState.write;
     if(typeof writer!=='function')throw new Error('URL state write guard unavailable');
+    const axis=window.__mhValidation.axisSnapshot?window.__mhValidation.axisSnapshot():null;
     const fragility=AlmFragility.fragility;let frag;
     // Synchronous page renders all call this API; suppress writes before any render.
     alm.urlState.write=()=>{};
@@ -186,7 +187,7 @@ cat('ALMJSON:{',paste(paste0('"',names(v),'":',v),collapse=','),'}\\n',sep='')`;
         await new Promise(resolve=>setTimeout(resolve,0));
       }
     } finally {
-      src.value=original.src;sel.value=original.measure;
+      src.value=original.src;sel.value=original.measure;if(axis)window.__mhValidation.axisRestore(axis);
       window.__mhValidation.restoreResult(original.result);window.__almLabbe=original.labbe;if(window.__mhPetoLoo)window.__mhPetoLoo.restore(original.loo);
       for(const [e,html,viewBox,hidden] of panels){e.innerHTML=html;if(viewBox!==null)e.setAttribute('viewBox',viewBox);e.hidden=hidden;}
       [['aria-invalid',srcAria[0]],['aria-describedby',srcAria[1]]].forEach(([k,v])=>{if(v===null)src.removeAttribute(k);else src.setAttribute(k,v);});

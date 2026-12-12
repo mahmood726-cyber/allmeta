@@ -1189,7 +1189,30 @@ StudyE, 4, 600, 10, 600</textarea>
     };
 
     // Validation hooks use the page parser and rendering path.
-    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; }};
+    // Validation replays switch measures; let them put the user's axis settings back.
+    function axisSnapshot() {
+      return {measure: _axisMeasure, state: JSON.parse(JSON.stringify(_axisState)),
+        inputs: Array.prototype.map.call(document.getElementById('alm-axis-mount').querySelectorAll('input'),
+          function (input) { return {value: input.value, checked: input.checked}; })};
+    }
+    function axisRestore(snap) {
+      if (!snap) return;
+      _axisMeasure = snap.measure;
+      _syncingAxis = true;
+      try {
+        document.getElementById('alm-axis-mount').querySelectorAll('input').forEach(function (input, i) {
+          var v = snap.inputs[i];
+          if (!v) return;
+          input.value = v.value; input.checked = v.checked;
+          input.dispatchEvent(new Event('change'));
+        });
+      } finally {
+        _syncingAxis = false;
+      }
+      _axisState = snap.state;
+    }
+    window.__mhValidation = {parse: parse, parseInput: parseInput, run: run, restoreResult: function (r) { _lastResults = r; },
+      axisSnapshot: axisSnapshot, axisRestore: axisRestore};
 
     // Expose last results for export
     window._almLastMhPeto = function () { return _lastResults; };
