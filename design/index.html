@@ -186,7 +186,16 @@
 
     function clean(s, cap) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); cap = cap || 4000; return s.length > cap ? s.slice(0, cap) : s; }
     function escapeHtml(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
-    function splitTerms(text) { return String(text || "").split(/[\n,;]| OR /i).map(function (t) { return t.trim(); }).filter(Boolean); }
+    // Synonyms are separated by commas, semicolons, new lines or " or " (any case), as before. The idiom
+    // "with or without" and anything inside the reviewer's own double quotes are kept whole, so
+    // "adults with or without type 2 diabetes" stays one phrase.
+    function splitTerms(text) {
+      var kept = [];
+      var s = String(text || "").replace(/"[^"\n]*"|\bwith or without\b/gi, function (m) { kept.push(m); return "\u0000" + (kept.length - 1) + "\u0000"; });
+      return s.split(/[\n,;]| OR /i).map(function (t) {
+        return t.replace(/\u0000(\d+)\u0000/g, function (_, i) { return kept[+i]; }).trim();
+      }).filter(Boolean);
+    }
     function splitLines(text) { return String(text || "").split(/\r?\n/).map(function (t) { return t.trim(); }).filter(Boolean); }
 
     var F = {
@@ -202,7 +211,9 @@
     function orGroup(text) {
       var terms = splitTerms(text);
       if (!terms.length) return "";
-      return "(" + terms.map(function (t) { return /\s/.test(t) ? '"' + t + '"' : t; }).join(" OR ") + ")";
+      // A term the reviewer already quoted is kept as typed: one pair of quotes (PubMed does not read
+      // ""x""), and a quoted single word stays quoted (that switches off automatic term mapping).
+      return "(" + terms.map(function (t) { return /^".*"$/.test(t) ? t : (/\s/.test(t) ? '"' + t + '"' : t); }).join(" OR ") + ")";
     }
     function buildBoolean() {
       var parts = [orGroup(val("pop")), orGroup(val("int")), orGroup(val("comp")), orGroup(val("out"))].filter(Boolean);
