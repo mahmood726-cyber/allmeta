@@ -285,10 +285,12 @@ StudyE, 4, 600, 10, 600</textarea>
     function looksNumeric(s) { return s !== '' && Number.isFinite(Number(s)); }
     // A trailing label that can only be a label: it has a letter, holds no "#" error code (#N/A), and is not a number in
     // any spelling (1e3, 0x10, Infinity) or a missing-value word.
-    function isTextLabel(s) { return /\p{L}/u.test(s) && !/^#/.test(s) && !looksNumeric(s) && !/^[-+]?inf(inity)?$/i.test(s) && !/^(na|n\/a|n\.a\.?|nr|n\.r\.?|nan|nil|null|none|missing|unknown|not reported|not available)$/i.test(s); }
+    // Only spreadsheet error codes are excluded: a numbered ID such as "#1" or "#A1" is a label, as on main (Codex on 2e87fd34).
+    var SHEET_ERR_RE = /^#(n\/a|value!|ref!|div\/0!|num!|name\?|null!|spill!|calc!|field!|getting_data|blocked!|connect!|busy!|unknown!)$/i;
+    function isTextLabel(s) { return /\p{L}/u.test(s) && !SHEET_ERR_RE.test(s) && !looksNumeric(s) && !/^[-+]?inf(inity)?$/i.test(s) && !/^(na|n\/a|n\.a\.?|nr|n\.r\.?|nan|nil|null|none|missing|unknown|not reported|not available)$/i.test(s); }
     // A fifth field with no letter that is still not a number in any spelling (a year range such as 2019-2020 or
     // 2019/20): main read such a row counts-first with this label, so it still is, with a note naming the line.
-    function isOtherLabel(s) { return /\d/.test(s) && !/\p{L}/u.test(s) && !/^#/.test(s) && !looksNumeric(s) && !/^[-+]?[\d.,\s']+$/.test(s); }
+    function isOtherLabel(s) { return /\d/.test(s) && !/\p{L}/u.test(s) && !SHEET_ERR_RE.test(s) && !looksNumeric(s) && !/^[-+]?[\d.,\s']+$/.test(s); }
     function isHeader(fields) {
       var f = fields.map(function (s) { return s.toLowerCase(); });
       if (f.length === 5 && f[0] === 'study') f = f.slice(1);
