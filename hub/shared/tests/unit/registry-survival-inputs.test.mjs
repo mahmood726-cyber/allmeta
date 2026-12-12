@@ -94,3 +94,16 @@ test("invalid input clears the previous trial's results", () => {
     assert.doesNotMatch(p.nodes.km.innerHTML, /<svg/, bad);
   }
 });
+
+// Main refused a malformed nar_points (not a list) with a reconstruction error; it must not be silently dropped.
+const STEP = (t6) => ({ nct_id: "R-STEP", time_unit: "months", arms: ["e", "c"].map((id, j) => ({
+  arm_id: id, label: id, role: j ? "comparator" : "experimental", N: 100, follow_up_max: 12,
+  km_points: [0, 3, t6[j], 9].map((t, i) => ({ t, S: [1, .8, .5, .5][i] })),
+  number_at_risk: [0, 3, t6[j], 9].map((t, i) => ({ t, n: [100, 100, 80, 50][i] })) })) });
+test("nar_points that is not a list is refused, not dropped", () => {
+  const t = STEP([6, 7]);
+  t.arms.forEach((a) => { delete a.number_at_risk; a.nar_points = { 0: 100, 3: 100, 6: 80, 9: 50 }; });
+  const p = page(), r = p.run(t);
+  assert.equal(r, null);
+  assert.match(p.text("verdict-box"), /nar_points must be a list/);
+});
