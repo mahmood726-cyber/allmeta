@@ -198,10 +198,14 @@ test('round 2: a header after three or more comment lines is still the header', 
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies).map(x => x[3]), [0.5, 0.25]);
 });
-test('round 2: "Smith, 2020a" labels are not pooled as est 2020', () => {
+// 12 Dec: main pooled these as est 2020 / 2019 / 2018, so the reading is kept; each line quotes the cell and names the repair.
+test('round 2: "Smith, 2020a" labels are read as on main (est 2020; a negative SE skips its row) and every line is named', () => {
   const r = parse('Smith, 2020a, 0.22, 0.11\nJones, 2019b, -0.31, 0.14\nTrial, 2018c, 0.04, 0.19');
-  assert.deepEqual(r.studies, []);
-  assert.equal(r.warnings.filter(w => /non-numeric est or SE; row skipped/.test(w)).length, 3);
+  // Line 2 reads est 2019, SE -0.31, and is skipped for its SE, as on main.
+  assert.deepEqual(r.studies.map(s => s.est), [2020, 2018]);
+  assert.equal(r.warnings.filter(w => /^Line 2: SE≤0/.test(w)).length, 1);
+  assert.equal(r.warnings.filter(w => /^Line \d: estimate "20\d\d[abc]" read as 20\d\d\b/.test(w)).length, 3);
+  assert.equal(r.warnings.filter(w => /the estimate looks like a year\. If a comma inside an unquoted label split it, quote the label/.test(w)).length, 3);
 });
 // Codex/agy review round 3 of #768 (9 Dec 2026): wider rows are refused, not guessed at; a header
 // names the columns; a trailing comma is an empty 5th field unless the rows are 4 fields wide.

@@ -121,3 +121,37 @@ test('season years: six lines are named, the rest counted; plain years get no no
   const c = run('A,0.1,0.1,1st,G1\nB,0.2,0.2,100mg');
   assert.deepEqual(compact(c), [['A', 0.1, 0.1, null, 'G1'], ['B', 0.2, 0.2, null, '100mg']]);
 });
+// An estimate or SE with trailing characters ("0.1*", "0.2%", "2020a"; review of #768 @3a07602e, coordinator's
+// ruling 12 Dec): main pooled the number the cell starts with. That reading is kept, and the line is named with
+// the cell quoted. A cell that starts with no number ("J", "NA") still skips its row, as on main.
+test('an estimate or SE with trailing characters is read as on main (the leading number) and the line quotes the cell', () => {
+  const r = run('A,0.1*,0.2\nB,0.2,0.2%\nC,-0.3**,0.15 \nD,0.4,0.1');
+  assert.deepEqual(compact(r), [['A', 0.1, 0.2, null, null], ['B', 0.2, 0.2, null, null], ['C', -0.3, 0.15, null, null], ['D', 0.4, 0.1, null, null]]);
+  const w = r.warnings.join(' | ');
+  assert.match(w, /Line 1: estimate "0\.1\*" read as 0\.1\b/);
+  assert.match(w, /Line 2: SE "0\.2%" read as 0\.2\b/);
+  assert.match(w, /Line 3: estimate "-0\.3\*\*" read as -0\.3\b/);
+  assert.equal(r.warnings.filter(x => /^Line 4:/.test(x)).length, 0);
+  assert.doesNotMatch(w, /non-numeric/);
+  // under a header too
+  const h = run('study,est,se,year,group\nA,0.1*,0.2,2001,X\nB,0.3,0.1†,2003,Y');
+  assert.deepEqual(compact(h), [['A', 0.1, 0.2, 2001, 'X'], ['B', 0.3, 0.1, 2003, 'Y']]);
+  assert.match(h.warnings.join(' | '), /Line 2: estimate "0\.1\*" read as 0\.1\b/);
+  assert.match(h.warnings.join(' | '), /Line 3: SE "0\.1†" read as 0\.1\b/);
+});
+test('"2020a" in the estimate column is read as main read it (est 2020) and the line quotes the cell', () => {
+  const r = run('Smith, 2020a, 0.22, 0.11\nJones B, 0.31, 0.14, 2019');
+  assert.deepEqual(compact(r), [['Smith', 2020, 0.22, 0.11, null], ['Jones B', 0.31, 0.14, 2019, null]]);
+  const w = r.warnings.join(' | ');
+  assert.match(w, /Line 1: estimate "2020a" read as 2020\b/);
+  assert.match(w, /Line 1:[^|]*the estimate looks like a year/);   // and the split-label repair is still named
+});
+test('trailing characters: six lines are named, the rest counted; a cell with no leading number still skips its row', () => {
+  const r = run(Array.from({ length: 9 }, (_, i) => `S${i},0.${i + 1}*,0.2`).join('\n'));
+  assert.equal(r.studies.length, 9);
+  assert.equal(r.warnings.filter(w => /^Line \d+: estimate "/.test(w)).length, 6);
+  assert.equal(r.warnings.filter(w => /^3 more rows have an estimate or SE with trailing characters/.test(w)).length, 1);
+  const s = run('A,x,0.2\nB,NA,0.1\nC,0.1,*\nD,0.2,0.1');
+  assert.deepEqual(compact(s), [['D', 0.2, 0.1, null, null]]);
+  assert.equal(s.warnings.filter(w => /non-numeric est or SE/.test(w)).length, 3);
+});
