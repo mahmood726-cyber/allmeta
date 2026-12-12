@@ -281,7 +281,7 @@
       const ext = DEMO_FIXTURE;
       LAST_EXTRACTIONS = ext;
       window.LAST_EXTRACTIONS = ext;
-      newPaper();
+      newPaper("\u0000demo");
       renderRegexRows(ext);
       renderConsensus(ext, null);
       drawConfidenceBar(ext);
@@ -430,7 +430,7 @@
         // (`&amp;` -> `&am`) which renders as literal text. Raw text has no such hazard.
         const src = e.source_text ? `<div class="src-text">${esc(String(e.source_text).slice(0, 240))}</div>` : "";
         // One estimate per paper goes to the bus: the radio picks it (default: the first poolable one).
-        const poolable = !!(toBusRow(e, i) && Number.isFinite(toBusRow(e, i).te) && Number.isFinite(toBusRow(e, i).se));
+        const poolable = sendable(toBusRow(e, i));
         const pick = poolable ? `<label style="display:inline-flex; gap:0.3rem; align-items:center"><input type="radio" name="pool-pick" value="${i}"${i === firstPoolable(ext) ? " checked" : ""} aria-label="Use this estimate for the meta-analysis"></label> ` : "";
         return `<tr>
           <td>${pick}<code>regex</code></td>
@@ -586,7 +586,7 @@
 
         LAST_EXTRACTIONS = ext;
         window.LAST_EXTRACTIONS = ext;
-        newPaper();
+        newPaper(text);
         renderRegexRows(ext);
         renderConsensus(ext, llmRes && !llmRes.error ? llmRes : null);
         drawConfidenceBar(ext);
@@ -751,25 +751,29 @@
     // Pooling them as separate studies counts the same patients several times, so only the
     // estimate picked in the table is sent, under one study label. Sending again (or with the
     // other button) replaces that study on the bus instead of adding a copy.
+    // A zero or negative SE cannot be weighted (the bus drops it), so such a row is not offered.
+    function sendable(r) { return !!(r && Number.isFinite(r.te) && Number.isFinite(r.se) && r.se > 0); }
     function firstPoolable(ext) {
       for (let i = 0; i < (ext || []).length; i++) {
-        const r = toBusRow(ext[i], i);
-        if (r && Number.isFinite(r.te) && Number.isFinite(r.se)) return i;
+        if (sendable(toBusRow(ext[i], i))) return i;
       }
       return -1;
     }
     function chosenStudy(ext, index, label) {
       const e = (ext || [])[index];
       const r = e ? toBusRow(e, index) : null;
-      if (!r || !Number.isFinite(r.te) || !Number.isFinite(r.se)) return null;
+      if (!sendable(r)) return null;
       const lab = String(label || "").trim() ||
         `rct-extractor: ${(e.effect_type || "").toUpperCase()} ${e.point_estimate} [${e.ci ? e.ci.lower : "?"}, ${e.ci ? e.ci.upper : "?"}]`;
       return { label: lab, est: r.te, se: r.se };
     }
     // Label this paper's study was last sent under; reset by newPaper() on each extraction,
     // so a re-send replaces this paper's study even when the (default) label changed.
-    let SENT_LABEL = null;
-    function newPaper() {
+    // Extracting the same text again is the same paper: keep its label and replace target.
+    let SENT_LABEL = null, PAPER_TEXT = null;
+    function newPaper(text) {
+      if (text != null && text === PAPER_TEXT) return;
+      PAPER_TEXT = text == null ? null : text;
       SENT_LABEL = null;
       const labelEl = document.getElementById("study-label");
       if (labelEl) labelEl.value = "";
