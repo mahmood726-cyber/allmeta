@@ -193,10 +193,14 @@ function judgeInpageVerdict(r) {
     const L = r.lifecycle, beforeTxt = outBefore == null ? "" : outBefore;
     const syncChange = L.sync != null && L.sync !== beforeTxt;
     const states = (L.sync != null ? [L.sync] : []).concat(L.snaps || []).filter((t) => t !== outAfter);
-    const reset = states.some((t) => linesOf(t).length === 0 || linesOf(t).some(isBusy));
+    // Only busy text NEW since the click counts as a reset: busy-looking help or another panel's line that was
+    // already there is not this control's run (Codex review of 7b300117). Only a cleared output makes the whole
+    // current output this run's; otherwise lines already there (another panel's old result) are not counted.
+    const cleared = states.some((t) => linesOf(t).length === 0);
+    const reset = cleared || states.some((t) => freshLines(beforeTxt, t).some(isBusy));
     if (!syncChange && !reset)
       return { verdict: "UNKNOWN", why: "the output changed after the click without a run that can be attributed to this control (no change during the click, no reset or busy state before the result)" + where };
-    fresh = reset ? linesOf(outAfter) : freshLines(outBefore, outAfter);
+    fresh = cleared ? linesOf(outAfter) : freshLines(outBefore, outAfter);
   } else fresh = freshLines(outBefore, outAfter);
   const verdicts = fresh.map(classifyLine).filter(Boolean);
   // 2. MISMATCH and errors in the new output fail it, whatever else printed
