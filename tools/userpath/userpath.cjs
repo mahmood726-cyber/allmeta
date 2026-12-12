@@ -200,7 +200,12 @@ function judgeInpageVerdict(r) {
     const reset = cleared || states.some((t) => freshLines(beforeTxt, t).some(isBusy));
     if (!syncChange && !reset)
       return { verdict: "UNKNOWN", why: "the output changed after the click without a run that can be attributed to this control (no change during the click, no reset or busy state before the result)" + where };
-    fresh = cleared ? linesOf(outAfter) : freshLines(outBefore, outAfter);
+    // A line that was there before but missing from some state the output passed through was removed by the run:
+    // printed again, it is this run's output, so a repeated MISMATCH still fails (Codex review of 7dcb8433). A line
+    // on screen throughout (another panel's old result) is still not counted.
+    const removed = new Set(linesOf(beforeTxt).filter((l) => states.some((t) => !linesOf(t).includes(l))));
+    const old = linesOf(beforeTxt).filter((l) => !removed.has(l));
+    fresh = cleared ? linesOf(outAfter) : linesOf(outAfter).filter((l) => { const i = old.indexOf(l); if (i >= 0) { old.splice(i, 1); return false; } return true; });
   } else fresh = freshLines(outBefore, outAfter);
   const verdicts = fresh.map(classifyLine).filter(Boolean);
   // 2. MISMATCH and errors in the new output fail it, whatever else printed
