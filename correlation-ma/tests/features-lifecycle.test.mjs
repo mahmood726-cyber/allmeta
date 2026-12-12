@@ -69,3 +69,33 @@ for (const key of ['entry', 'text']) {
     assert.throws(() => closedPanel(harness, key), /a hidden tab must not mount/);
   });
 }
+
+// Codex verdict on #219 (d7c1734a): with the fixed-effect estimator (A 0.3/40, B 0.4/60) the app and R agree on
+// all 10 computed quantities, and neither computes a prediction interval, but Verify in R said
+// "10 of 10 computed quantities match R; 2 not computed — FAIL". R: pooled r 0.361600286,
+// CI 0.174758436 to 0.523305126, mu_z 0.378725685, SE 0.103142125 (re-run: R 4.6.0, metafor 5.2.1, rma(method='FE') on ZCOR).
+test('fixed-effect Verify in R passes: prediction limits are declared not applicable', async () => {
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  const V = require('../../shared/alm-verify-r.js');
+  require('../../shared/alm-validate.js');
+  const spec = load().context.AlmFeatures.get(app);
+  assert.equal(typeof spec.verify.optional, 'function');
+  assert.deepEqual(Array.from(spec.verify.optional({ method: 'REML' })), []);
+  const notApplicable = Array.from(spec.verify.optional({ method: 'FE' }));
+  assert.deepEqual(notApplicable, ['r_pi_lo', 'r_pi_hi']);
+  const fit = { mu_z: 0.378725685, se_z: 0.103142125, tau2_z: 0, I2: 0, r: 0.361600286, r_lo: 0.174758436, r_hi: 0.523305126,
+    r_pi_lo: null, r_pi_hi: null, k: 2, display: true, controls: true };
+  const kind = { k: 'exact', display: 'exact', controls: 'exact' };
+  const values = Object.keys(fit).map(key => ({ key, label: key, value: fit[key] }));
+  const run = extra => V.evaluate(values, { ...fit }, { kind, tolerance: { default: 1e-9 } },
+    { compare: globalThis.AlmValidate.compare, hook: null, ...extra });
+  assert.match(V.summaryText(run({})), /2 not computed — FAIL/);
+  const res = run({ notApplicable });
+  assert.equal(res.passed, true);
+  assert.match(V.summaryText(res), /^10 of 10 computed quantities match R; 0 not computed/);
+  // A limit computed on one side only is still a failure, even when declared not applicable.
+  const oneSided = V.evaluate(values, { ...fit, r_pi_lo: 0.1 }, { kind, tolerance: { default: 1e-9 } },
+    { compare: globalThis.AlmValidate.compare, hook: null, notApplicable });
+  assert.equal(oneSided.passed, false);
+});
