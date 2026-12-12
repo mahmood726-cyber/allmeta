@@ -250,6 +250,15 @@
     if (NEG_VERB_RE.test(m ? rest.slice(0, m.index) : rest)) return true;
     if (m && /^(?:who|which)$/i.test(m[0])) {
       var rel = rest.slice(m.index + m[0].length), v = REL_FIRST_VERB_RE.exec(rel);
+      // The clause's own first verb is skipped only when it directly follows who/which
+      // (an adverb may come between). After an ordinary verb ("who worked independently
+      // of the trial were not used") the auxiliary found is the main verb, so it is tested.
+      if (v && !/^\s*(?:\w+ly\s+)?$/.test(rel.slice(0, v.index))) v = null;
+      if (!v) {
+        AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
+        m = AFTER_BREAK_NO_COMMA_RE.exec(rel);
+        return NEG_VERB_RE.test(m ? rel.slice(0, m.index) : rel);
+      }
       if (v) {
         rel = rel.slice(v.index + v[0].length);
         AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
