@@ -214,37 +214,6 @@
     var hubArm = cs[0].trtA, c = arms.length;
     var isHub = cs.every(function (r) { return r.trtA === hubArm; }) && cs.length === c - 1;
     if (isHub) return { contrasts: cs };
-    if (cs.length !== c * (c - 1) / 2) {
-      return { error: "Study " + s.id + ": " + cs.length + " rows for " + c + " arms (" + arms.join(", ") + "). Give either the " +
-        (c - 1) + " rows against the first-listed arm " + hubArm + ", or all " + (c * (c - 1) / 2) + " pairwise rows." };
-    }
-    // Complete set: effect of t against arm h, per outcome (row value is trtB minus trtA).
-    function vsArm(h, t, k) {
-      if (t === h) return 0;
-      var key = h < t ? h + "\u0000" + t : t + "\u0000" + h;
-      var r = pairs[key], o = r.outcomes[k];
-      if (!o || !isFinite(o.yi)) return NaN;
-      return r.trtB === t ? o.yi : -o.yi;
-    }
-    // The shared arm: the first arm (in the order given) that has, for each outcome, a row to both arms of
-    // every other row given for that outcome. An arm without an outcome (or missing a row) cannot carry it.
-    function usable(h) {
-      return cs.every(function (r) {
-        if (r.trtA === h || r.trtB === h) return true;
-        for (var k = 0; k < K; k++) {
-          var o = r.outcomes[k];
-          if (o && isFinite(o.yi) && !(isFinite(vsArm(h, r.trtA, k)) && isFinite(vsArm(h, r.trtB, k)))) return false;
-        }
-        return true;
-      });
-    }
-    var firstArm = hubArm;
-    hubArm = null;
-    for (var ai = 0; ai < arms.length && hubArm === null; ai++) if (usable(arms[ai])) hubArm = arms[ai];
-    function vsHub(t, k) { return vsArm(hubArm, t, k); }
-    // netmeta (chkmultiarm) checks the residuals of the rows' least-squares fit, TE - B ginv(B) TE, against
-    // tol.multiarm. For a complete set of pairwise rows the fitted arm effect is the sum of its signed row
-    // effects over the number of arms. Used for each outcome where all rows are given.
     var EPS = 1e-12;
     // Least-squares fit of arm effects to the rows given for one outcome (netmeta: TE - B ginv(B) TE).
     // Normal equations with the rows' Laplacian; a zero pivot (an arm fixed by the others or absent) is set to 0.
@@ -273,22 +242,86 @@
       piv.forEach(function (pc) { th[pc[1]] = bv[pc[0]] / L[pc[0]][pc[1]]; });
       return rowsK.map(function (r) { return r.outcomes[kk].yi - (th[ix[r.trtB]] - th[ix[r.trtA]]); });
     }
+    function has(r, k) { var o = r.outcomes[k]; return !!(o && isFinite(o.yi)); }
+    function inconsistent(rq, kk, res) {
+      return { error: "Study " + s.id + ", outcome " + (kk + 1) + ": the pairwise effects do not add up (inconsistent treatment estimates): " +
+        rq.trtA + " vs " + rq.trtB + " is " + rq.outcomes[kk].yi + ", " + (+res.toFixed(6)) + " away from the fit of the study's rows (netmeta tolerance " + TOL_MULTIARM + "). Check the data." };
+    }
+    // An outcome missing on some rows: netmeta reads each outcome's network on its own, so each outcome's
+    // rows are judged on their own here too. For each outcome the rows that report it must be a shared-arm
+    // set (one first-listed arm) or all pairs of the arms they cover (checked to add up, then cut to the
+    // rows against the first-listed of those arms, the others left out for that outcome only). The rows
+    // need not share an arm across outcomes: fit() gives every pair of rows in a study the general
+    // multi-arm covariance.
+    function perOutcome() {
+      var use = cs.map(function (r) { return r.outcomes.slice(); }), left = [];
+      for (var k = 0; k < K; k++) {
+        var idx = [], armsK = [];
+        cs.forEach(function (r, j) {
+          if (!has(r, k)) return;
+          idx.push(j);
+          [r.trtA, r.trtB].forEach(function (t) { if (armsK.indexOf(t) < 0) armsK.push(t); });
+        });
+        var nk = idx.length, mk = armsK.length;
+        if (nk < 2) continue;
+        var a0 = cs[idx[0]].trtA;
+        if (nk === mk - 1 && idx.every(function (j) { return cs[j].trtA === a0; })) continue;
+        if (nk !== mk * (mk - 1) / 2) {
+          return { error: "Study " + s.id + ", outcome " + (k + 1) + ": " + nk + " rows for " + mk + " arms (" + armsK.join(", ") + "). For each outcome give either the " +
+            (mk - 1) + " rows against one first-listed arm, or all " + (mk * (mk - 1) / 2) + " pairwise rows." };
+        }
+        var rowsK = idx.map(function (j) { return cs[j]; }), resK = residuals(rowsK, k);
+        for (var q = 0; q < nk; q++) if (Math.abs(resK[q]) > TOL_MULTIARM + EPS) return inconsistent(rowsK[q], k, resK[q]);
+        var h = armsK[0];
+        idx.forEach(function (j) {
+          var r = cs[j];
+          if (r.trtA !== h && r.trtB !== h) { use[j][k] = { yi: NaN, sei: NaN }; left.push(r.trtA + " vs " + r.trtB + " (outcome " + (k + 1) + ")"); }
+        });
+      }
+      var out = [];
+      cs.forEach(function (r, j) { if (use[j].some(function (o) { return o && isFinite(o.yi); })) out.push({ trtA: r.trtA, trtB: r.trtB, outcomes: use[j] }); });
+      if (left.length) notes.push("Study " + s.id + ": outcomes are given on different rows, so each outcome uses its own rows; " + left.join(", ") +
+        " left out (the rows against the outcome's first-listed arm add up to it; its SE is not used).");
+      return { contrasts: out };
+    }
+    if (cs.length !== c * (c - 1) / 2) return perOutcome();
+    // Complete set: effect of t against arm h, per outcome (row value is trtB minus trtA).
+    function vsArm(h, t, k) {
+      if (t === h) return 0;
+      var key = h < t ? h + "\u0000" + t : t + "\u0000" + h;
+      var r = pairs[key], o = r.outcomes[k];
+      if (!o || !isFinite(o.yi)) return NaN;
+      return r.trtB === t ? o.yi : -o.yi;
+    }
+    // The shared arm: the first arm (in the order given) that has, for each outcome, a row to both arms of
+    // every other row given for that outcome. An arm without an outcome (or missing a row) cannot carry it.
+    function usable(h) {
+      return cs.every(function (r) {
+        if (r.trtA === h || r.trtB === h) return true;
+        for (var k = 0; k < K; k++) {
+          var o = r.outcomes[k];
+          if (o && isFinite(o.yi) && !(isFinite(vsArm(h, r.trtA, k)) && isFinite(vsArm(h, r.trtB, k)))) return false;
+        }
+        return true;
+      });
+    }
+    hubArm = null;
+    for (var ai = 0; ai < arms.length && hubArm === null; ai++) if (usable(arms[ai])) hubArm = arms[ai];
+    function vsHub(t, k) { return vsArm(hubArm, t, k); }
+    // netmeta (chkmultiarm) checks the residuals of the rows' least-squares fit, TE - B ginv(B) TE, against
+    // tol.multiarm. For a complete set of pairwise rows the fitted arm effect is the sum of its signed row
+    // effects over the number of arms. Used for each outcome where all rows are given.
     for (var kk = 0; kk < K; kk++) {
       var rowsK = cs.filter(function (r) { return r.outcomes[kk] && isFinite(r.outcomes[kk].yi); });
       if (rowsK.length < 2) continue;
       var resK = residuals(rowsK, kk);
       for (var q = 0; q < rowsK.length; q++) {
         var rq = rowsK[q], res = resK[q];
-        if (Math.abs(res) > TOL_MULTIARM + EPS) {
-          return { error: "Study " + s.id + ", outcome " + (kk + 1) + ": the pairwise effects do not add up (inconsistent treatment estimates): " +
-            rq.trtA + " vs " + rq.trtB + " is " + rq.outcomes[kk].yi + ", " + (+res.toFixed(6)) + " away from the fit of the study's rows (netmeta tolerance " + TOL_MULTIARM + "). Check the data." };
-        }
+        if (Math.abs(res) > TOL_MULTIARM + EPS) return inconsistent(rq, kk, res);
       }
     }
-    if (hubArm === null) {
-      return { error: "Study " + s.id + ": all pairwise rows were given, but no arm has rows to every other arm for each outcome a row reports " +
-        "(starting with " + firstArm + "), so the rows cannot be cut to a shared-arm set. Give the rows against one shared arm." };
-    }
+    // No one arm carries every outcome: judge and cut each outcome's rows on their own.
+    if (hubArm === null) return perOutcome();
     var kept = [], dropped = [];
     for (var j = 0; j < cs.length; j++) {
       var r = cs[j], other;
@@ -448,15 +481,18 @@
     }
     for (var sid2 in rowsByStudy) {
       var rowIdx = rowsByStudy[sid2];
-      var kArms = rowIdx.length + 1;   // a study with c contrasts has c+1 arms (assuming a hub design)
-      var Sstudy = buildStudySigma(rowIdx.length, K, SigmaOut);  // n_rows × K block
+      // G between two rows of a study (contrasts a1->b1 and a2->b2 of arm-level random effects):
+      // ([a1=a2] + [b1=b2] - [a1=b2] - [b1=a2]) / 2. Rows sharing their first arm give 1/2 (the shared-arm
+      // G_arm of buildStudySigma) and 1 on the diagonal; rows that do not share it (A-B with B-C, as when
+      // outcomes are given on different rows) get the right sign: -1/2.
       for (var a = 0; a < rowIdx.length; a++) {
         for (var b = 0; b < rowIdx.length; b++) {
+          var ra = rows[rowIdx[a]], rb = rows[rowIdx[b]];
+          var g = ((ra.trtA === rb.trtA) + (ra.trtB === rb.trtB) - (ra.trtA === rb.trtB) - (ra.trtB === rb.trtA)) / 2;
+          if (!g) continue;
           for (var o = 0; o < K; o++) {
             for (var op = 0; op < K; op++) {
-              var rr = rowIdx[a] * K + o;
-              var cc = rowIdx[b] * K + op;
-              Sigma[rr][cc] += Sstudy[a * K + o][b * K + op];
+              Sigma[rowIdx[a] * K + o][rowIdx[b] * K + op] += g * SigmaOut[o][op];
             }
           }
         }
