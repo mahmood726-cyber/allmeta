@@ -228,8 +228,10 @@
       // An unquoted comma inside a label splits it, so that row carries one field more than its
       // neighbours and every later column moves one place right ("Smith, 2020, 0.22, 0.11" was read
       // as est 2020, se 0.22, year 0.11). Such a row cannot be read as written and is refused with its
-      // line (same rule as PR #542/#549): it has more filled fields than the input's own width, its
-      // 3rd and 4th fields are numbers, and the 4th is not a 4-digit whole year.
+      // line when a header row names every column (the row is wider than the header, its 3rd and 4th
+      // fields are numbers, and the 4th is not a 4-digit whole year). With no header the same shape
+      // is a valid row with the optional year/group as often as a split label, so it keeps main's
+      // reading and its line is named in a warning (review of PR #590, 2ea2593f).
       // The width is the header row's when there is one (a header names the optional year/group
       // columns, so a row may omit them), else the most common width of the rows that read cleanly
       // (the narrowest of those on a tie). It is NOT the narrowest row: year and group are
@@ -239,9 +241,9 @@
       const isNum = v => /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(String(v||"").trim());
       const filled = p => { let n = p.length; while (n > 3 && p[n-1] === "") n--; return n; };
       let header = -1;
-      for (let i=0;i<rows.length && i<3;i++) {
+      for (let i=0;i<rows.length;i++) {
         const p = rows[i];
-        if (!p) continue;
+        if (!p) continue;   // blank and # comment lines before the header do not count
         if (p.length >= 3 && p.every(f => !isNum(f))) header = i;
         break;   // only the first record can be the header (later ones would follow data or another header)
       }
@@ -257,7 +259,11 @@
         const parts = rows[i];
         if (!parts) continue;
         if (parts.length < 3) { warnings.push("Line "+lineNo[i]+": <3 columns"); continue; }
-        if (filled(parts) > width && isNum(parts[2]) && isNum(parts[3]) && !(Number.isInteger(Number(parts[3])) && Math.abs(Number(parts[3])) >= 1000)) {
+        if (i === header) continue;
+        if (header < 0 && filled(parts) > width && isNum(parts[2]) && isNum(parts[3]) && !(Number.isInteger(Number(parts[3])) && Math.abs(Number(parts[3])) >= 1000)) {
+          warnings.push("Line "+lineNo[i]+": "+filled(parts)+" fields where most rows have "+width+"; read as label, est, SE, then the optional year/group. If a comma inside an unquoted label shifted the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\", or start the input with a header row naming every column, e.g. label, est, se, year, group");
+        }
+        else if (filled(parts) > width && isNum(parts[2]) && isNum(parts[3]) && !(Number.isInteger(Number(parts[3])) && Math.abs(Number(parts[3])) >= 1000)) {
           refused.push("Line "+lineNo[i]+": "+filled(parts)+" fields where "+(header >= 0 ? "the header has " : "most rows have ")+width+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, start the input with a header row naming every column, e.g. label, est, se, year, group");
           continue;
         }
