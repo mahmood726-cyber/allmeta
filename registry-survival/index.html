@@ -238,8 +238,14 @@
             // where 30 are posted (censoring moved to the last event), which main's reading did not (Codex review of #911
             // @2276f15d). So the table-driven fit is kept only when it is no further from any posted count than main's.
             var worse = narWorseAt(r, r3, trial);
+            var rT = r, c2max = function (x) { var c = x.audit && x.audit.checks && x.audit.checks.C2_anchor_fidelity; return c && isFinite(c.maxDiff) ? c.maxDiff : 0; };
             if (r3.exportable && narMiss(r3, trial) < narMiss(r, trial)) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before, which is closer to the posted counts. Check the risk table against the registry record."; }
             else if (r3.exportable && worse) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before. Using the table left " + worse.recon + " at risk at " + worse.t + " in arm " + worse.arm + " where " + worse.posted + " are posted, further off than the curve-only reconstruction (" + worse.curve + "). Check the risk table against the registry record."; }
+            // Closer to the table at every count is still not enough when the table-driven fit, which does not meet the
+            // table, also leaves the posted KM curve (S(9) 0.387 where 0.45 is posted; HR 2.26 against 1.69 for the
+            // cohort and 1.67 for main's reading; Codex review of #911 @5f3ac43a). It is kept only while it stays
+            // within 0.01 of the curve-only fit's largest miss of a posted KM point.
+            else if (r3.exportable && c2max(r) > c2max(r3) + 0.01) { r = r3; narNote = "The posted number at risk could not be matched by either reconstruction method, so it was not used: the reconstruction uses the curve only, as before. Using the table moved the reconstructed curve " + c2max(rT).toFixed(3) + " away from a posted survival value."; }
           }
         }
       }
