@@ -46,6 +46,13 @@
       if (!ids.length) empty.push((r && r.label) || ("Review " + (ix + 1)));
     });
     if (empty.length) return { ok: false, error: "every review needs at least one study id; none listed for: " + empty.join(", ") };
+    // An "id" made only of PMIDs / NCT numbers / DOIs with spaces between them is a space-separated list on a page read
+    // by commas: counted as one study it would hide every match, so it is refused by name. ("Smith 2010" is a label.)
+    for (var m = 0; m < revs.length; m++) for (var q = 0; q < revs[m].study_ids.length; q++) {
+      if (/^(?:\d+|NCT\d+|10\.\d+\/\S+)(?:\s+(?:\d+|NCT\d+|10\.\d+\/\S+))+$/i.test(String(revs[m].study_ids[q]).trim()))
+        return { ok: false, error: (revs[m].label || ("Review " + (m + 1))) + ": \u201c" + String(revs[m].study_ids[q]).trim() +
+          "\u201d looks like several study ids separated by spaces; separate them with commas" };
+    }
     var c = revs.length;
     if (c < 2) return { ok: false, error: "need ≥2 reviews to quantify overlap" };
 
