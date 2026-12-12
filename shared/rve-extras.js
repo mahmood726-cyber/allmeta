@@ -112,7 +112,7 @@
 
   var NAMES = {
     cluster: ["cluster", "study", "studyid", "study_id", "studynum", "trial", "author", "id"],  // "id" last: in metafor-style data it is usually the effect id
-    yi: ["yi", "y", "es", "effect", "effectsize", "effect_size", "estimate", "g", "d", "smd", "lnor", "logor"],
+    yi: ["yi", "es", "effect", "effectsize", "effect_size", "estimate", "smd", "lnor", "logor", "y", "g", "d"],  // one-letter names last: with a specific name present, "y", "g" or "d" is usually a moderator
     vi: ["vi", "v", "var", "variance", "var.eff.size", "var_eff_size", "sampling_variance"],
     se: ["se", "sei", "sete", "std.err", "std_err", "stderr", "standard_error"]
   };
