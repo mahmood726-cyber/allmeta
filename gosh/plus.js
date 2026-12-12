@@ -87,8 +87,11 @@
     table();draw();return state;
   }
   function capture(text,model,draws) {
-    const input=text===undefined?el('src').value:text, lines=input.trim().split(/\n/);
-    if(lines.length<3||lines.length>100||lines.some(l=>{const v=l.split(',');return v.length<2||!v[0].trim()||!v[1].trim()||!Number.isFinite(Number(v[0]))||!Number.isFinite(Number(v[1]))||Number(v[1])<=0;}))throw Error('Need 3 through 100 valid effect rows; invalid lines refused');
+    const input=text===undefined?el('src').value:text;
+    // The page parser names the first malformed line; keep the extras contract wording around it
+    // (hub/shared/tests/gosh-plus.spec.mjs: "valid effect rows").
+    let rows;try{rows=window.__almGoshParse(input);}catch(e){throw Error('Need 3 through 100 valid effect rows; '+e.message);}
+    if(rows.length<3||rows.length>100)throw Error('Need 3 through 100 valid effect rows');
     if(document.querySelector('#alm-axis-mount [data-error]')?.textContent)throw Error('Correct invalid axis limits before validating');
     const snap=__almGoshValidationSnapshot();let a;
     try {alm.urlState.withoutWrites(()=>{a=__almGoshValidationRun(input,model,draws);});}

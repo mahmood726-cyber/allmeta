@@ -39,7 +39,10 @@ const PLAIN = 'Trial A, -0.22, 0.11\nTrial B, -0.31, 0.14\nTrial C, 0.04, 0.19';
 const WANT = [['Trial A', -0.22, 0.11], ['Trial B', -0.31, 0.14], ['Trial C', 0.04, 0.19]];
 
 for (const app of APPS) {
-  const parseStudies = extract(app + '/index.html', 'parseStudies');
+  // bayesian-ma's page now delegates parseStudies to bayesian-ma/input-checks.js (BayesInput).
+  const parseStudies = app === 'bayesian-ma'
+    ? (() => { const g = {}; new Function('window', fs.readFileSync(path.join(root, 'bayesian-ma/input-checks.js'), 'utf8'))(g); return g.BayesInput.parseStudies; })()
+    : extract(app + '/index.html', 'parseStudies');
   const rows = r => r.studies.map(s => [s.label, s.est, s.se]);
 
   test(app + ': plain, tab, CRLF, BOM, sci-notation and "label, with comma" rows parse to the same numbers', () => {

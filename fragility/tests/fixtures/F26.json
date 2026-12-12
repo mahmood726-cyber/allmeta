@@ -1,0 +1,4481 @@
+{
+  "feature": "F26",
+  "versions": {
+    "fragility": "2.0",
+    "metafor": "5.2.1",
+    "meta": "8.5.0"
+  },
+  "cases": [
+    {
+      "id": "example OR 0.01 1",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.92857321146283689,
+        "lo": -1.4889459057989423,
+        "hi": -0.36820051712673163,
+        "tau2": 0
+      },
+      "FI": 12,
+      "FQ": 0.012461059190031152,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "example OR 0.1 1",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.92857321146283689,
+        "lo": -1.2864117753200686,
+        "hi": -0.57073464760560522,
+        "tau2": 0
+      },
+      "FI": 20,
+      "FQ": 0.020768431983385256,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "example OR 0.2 1",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.92857321146283689,
+        "lo": -1.2073752666787789,
+        "hi": -0.64977115624689485,
+        "tau2": 0
+      },
+      "FI": 27,
+      "FQ": 0.028037383177570093,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "example RR 0.01 1",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.82041803083400344,
+        "lo": -1.3234182775409766,
+        "hi": -0.31741778412703037,
+        "tau2": 0
+      },
+      "FI": 11,
+      "FQ": 0.01142263759086189,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "example RR 0.1 1",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.82041803083400344,
+        "lo": -1.1416201302951503,
+        "hi": -0.49921593137285669,
+        "tau2": 0
+      },
+      "FI": 20,
+      "FQ": 0.020768431983385256,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "example RR 0.2 1",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.82041803083400344,
+        "lo": -1.0706755897291145,
+        "hi": -0.57016047193889241,
+        "tau2": 0
+      },
+      "FI": 27,
+      "FQ": 0.028037383177570093,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "example RD 0.01 0",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.090901668725749202,
+        "lo": -0.14308266192210117,
+        "hi": -0.03872067552939723,
+        "tau2": 0
+      },
+      "FI": 17,
+      "FQ": 0.017653167185877467,
+      "path": [
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "example RD 0.1 0",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.090901668725749202,
+        "lo": -0.12422301335005934,
+        "hi": -0.057580324101439068,
+        "tau2": 0
+      },
+      "FI": 15,
+      "FQ": 0.015576323987538941,
+      "path": [
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "example RD 0.2 0",
+      "studies": [
+        {
+          "e1": 8,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.090901668725749202,
+        "lo": -0.11686326231051118,
+        "hi": -0.064940075140987222,
+        "tau2": 0
+      },
+      "FI": 13,
+      "FQ": 0.013499480789200415,
+      "path": [
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed OR 0.01 1",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": 0.92857321146283689,
+        "lo": 0.36820051712673163,
+        "hi": 1.4889459057989423,
+        "tau2": 0
+      },
+      "FI": 12,
+      "FQ": 0.012461059190031152,
+      "path": [
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed OR 0.1 1",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": 0.92857321146283689,
+        "lo": 0.57073464760560522,
+        "hi": 1.2864117753200686,
+        "tau2": 0
+      },
+      "FI": 20,
+      "FQ": 0.020768431983385256,
+      "path": [
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed OR 0.2 1",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": 0.92857321146283689,
+        "lo": 0.64977115624689485,
+        "hi": 1.2073752666787789,
+        "tau2": 0
+      },
+      "FI": 27,
+      "FQ": 0.028037383177570093,
+      "path": [
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed RR 0.01 1",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": 0.82041803083400344,
+        "lo": 0.31741778412703037,
+        "hi": 1.3234182775409766,
+        "tau2": 0
+      },
+      "FI": 11,
+      "FQ": 0.01142263759086189,
+      "path": [
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed RR 0.1 1",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": 0.82041803083400344,
+        "lo": 0.49921593137285669,
+        "hi": 1.1416201302951503,
+        "tau2": 0
+      },
+      "FI": 20,
+      "FQ": 0.020768431983385256,
+      "path": [
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed RR 0.2 1",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": 0.82041803083400344,
+        "lo": 0.57016047193889241,
+        "hi": 1.0706755897291145,
+        "tau2": 0
+      },
+      "FI": 27,
+      "FQ": 0.028037383177570093,
+      "path": [
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed RD 0.01 0",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": 0.090901668725749202,
+        "lo": 0.03872067552939723,
+        "hi": 0.14308266192210117,
+        "tau2": 0
+      },
+      "FI": 17,
+      "FQ": 0.017653167185877467,
+      "path": [
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 1,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed RD 0.1 0",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": 0.090901668725749202,
+        "lo": 0.057580324101439068,
+        "hi": 0.12422301335005934,
+        "tau2": 0
+      },
+      "FI": 15,
+      "FQ": 0.015576323987538941,
+      "path": [
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "reversed RD 0.2 0",
+      "studies": [
+        {
+          "e1": 18,
+          "n1": 100,
+          "e0": 8,
+          "n0": 100
+        },
+        {
+          "e1": 14,
+          "n1": 95,
+          "e0": 5,
+          "n0": 90
+        },
+        {
+          "e1": 21,
+          "n1": 118,
+          "e0": 11,
+          "n0": 120
+        },
+        {
+          "e1": 9,
+          "n1": 62,
+          "e0": 3,
+          "n0": 60
+        },
+        {
+          "e1": 16,
+          "n1": 108,
+          "e0": 7,
+          "n0": 110
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": 0.090901668725749202,
+        "lo": 0.064940075140987222,
+        "hi": 0.11686326231051118,
+        "tau2": 0
+      },
+      "FI": 13,
+      "FQ": 0.013499480789200415,
+      "path": [
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": 1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous OR 0.01 1",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.4649821134039254,
+        "lo": -2.8874159367551453,
+        "hi": -0.04254829005270544,
+        "tau2": 1.0595435660863857
+      },
+      "FI": 1,
+      "FQ": 0.0010384215991692627,
+      "path": [
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous OR 0.1 1",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.4649821134039254,
+        "lo": -2.3733091637306463,
+        "hi": -0.55665506307720436,
+        "tau2": 1.0595435660863857
+      },
+      "FI": 10,
+      "FQ": 0.010384215991692628,
+      "path": [
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous OR 0.2 1",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.4649821134039254,
+        "lo": -2.1726851784664203,
+        "hi": -0.75727904834143056,
+        "tau2": 1.0595435660863857
+      },
+      "FI": 14,
+      "FQ": 0.014537902388369679,
+      "path": [
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous RR 0.01 1",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.3296345283379309,
+        "lo": -2.656674599103428,
+        "hi": -0.002594457572433928,
+        "tau2": 0.91644029766748702
+      },
+      "FI": 1,
+      "FQ": 0.0010384215991692627,
+      "path": [
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous RR 0.1 1",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.3296345283379309,
+        "lo": -2.1770457564426771,
+        "hi": -0.4822233002331846,
+        "tau2": 0.91644029766748702
+      },
+      "FI": 10,
+      "FQ": 0.010384215991692628,
+      "path": [
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous RR 0.2 1",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.3296345283379309,
+        "lo": -1.989876368853841,
+        "hi": -0.66939268782202077,
+        "tau2": 0.91644029766748702
+      },
+      "FI": 15,
+      "FQ": 0.015576323987538941,
+      "path": [
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous RD 0.01 0",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.11468431247038771,
+        "lo": -0.18423145417141373,
+        "hi": -0.045137170769361704,
+        "tau2": 0.0017379836384332752
+      },
+      "FI": 6,
+      "FQ": 0.0062305295950155761,
+      "path": [
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous RD 0.1 0",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.11468431247038771,
+        "lo": -0.15909520107757563,
+        "hi": -0.070273423863199791,
+        "tau2": 0.0017379836384332752
+      },
+      "FI": 11,
+      "FQ": 0.01142263759086189,
+      "path": [
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "heterogeneous RD 0.2 0",
+      "studies": [
+        {
+          "e1": 1,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 12,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 3,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 5,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 2,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.11468431247038771,
+        "lo": -0.14928608060902324,
+        "hi": -0.080082544331752187,
+        "tau2": 0.0017379836384332752
+      },
+      "FI": 14,
+      "FQ": 0.014537902388369679,
+      "path": [
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero OR 0.01 1",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.0232515109465583,
+        "lo": -1.6817598168875234,
+        "hi": -0.3647432050055931,
+        "tau2": 0.020415154405329063
+      },
+      "FI": 8,
+      "FQ": 0.0083073727933541015,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero OR 0.1 1",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.0232515109465583,
+        "lo": -1.4437567726548304,
+        "hi": -0.60274624923828612,
+        "tau2": 0.020415154405329063
+      },
+      "FI": 15,
+      "FQ": 0.015576323987538941,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 2,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero OR 0.2 1",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "OR",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -1.0232515109465583,
+        "lo": -1.3508789469882441,
+        "hi": -0.69562407490487266,
+        "tau2": 0.020415154405329063
+      },
+      "FI": 17,
+      "FQ": 0.017653167185877467,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero RR 0.01 1",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.89787568005045171,
+        "lo": -1.4861220630213436,
+        "hi": -0.30962929707955977,
+        "tau2": 0.011981342570000648
+      },
+      "FI": 7,
+      "FQ": 0.0072689511941848393,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero RR 0.1 1",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.89787568005045171,
+        "lo": -1.2735136135259562,
+        "hi": -0.52223774657494726,
+        "tau2": 0.011981342570000648
+      },
+      "FI": 14,
+      "FQ": 0.014537902388369679,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero RR 0.2 1",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RR",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 1
+      },
+      "pooled": {
+        "est": -0.89787568005045171,
+        "lo": -1.1905457230473377,
+        "hi": -0.60520563705356578,
+        "tau2": 0.011981342570000648
+      },
+      "FI": 16,
+      "FQ": 0.016614745586708203,
+      "path": [
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 3,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 4,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero RD 0.01 0",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.01,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.11097261978656295,
+        "lo": -0.16112173851628958,
+        "hi": -0.060823501056836322,
+        "tau2": 0
+      },
+      "FI": 10,
+      "FQ": 0.010384215991692628,
+      "path": [
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero RD 0.1 0",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.10000000000000001,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.11097261978656295,
+        "lo": -0.14299646535636118,
+        "hi": -0.078948774216764731,
+        "tau2": 0
+      },
+      "FI": 15,
+      "FQ": 0.015576323987538941,
+      "path": [
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        }
+      ]
+    },
+    {
+      "id": "zero RD 0.2 0",
+      "studies": [
+        {
+          "e1": 0,
+          "n1": 100,
+          "e0": 18,
+          "n0": 100
+        },
+        {
+          "e1": 5,
+          "n1": 90,
+          "e0": 14,
+          "n0": 95
+        },
+        {
+          "e1": 11,
+          "n1": 120,
+          "e0": 21,
+          "n0": 118
+        },
+        {
+          "e1": 3,
+          "n1": 60,
+          "e0": 9,
+          "n0": 62
+        },
+        {
+          "e1": 7,
+          "n1": 110,
+          "e0": 16,
+          "n0": 108
+        }
+      ],
+      "options": {
+        "measure": "RD",
+        "method": "DL",
+        "alpha": 0.20000000000000001,
+        "nullValue": 0
+      },
+      "pooled": {
+        "est": -0.11097261978656295,
+        "lo": -0.13592329548941939,
+        "hi": -0.086021944083706489,
+        "tau2": 0
+      },
+      "FI": 19,
+      "FQ": 0.019730010384215992,
+      "path": [
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "control",
+          "dir": -1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        },
+        {
+          "study": 5,
+          "arm": "treatment",
+          "dir": 1
+        }
+      ]
+    }
+  ]
+}
