@@ -200,9 +200,12 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
     function normDOI(s) {
       if (!s) return "";
-      return s.toLowerCase()
-              .replace(/^\s*https?:\/\/(dx\.)?doi\.org\//, "")
-              .replace(/^doi:\s*/, "")
+      // Common DOI spellings: (http(s)://)(www.|dx.)doi.org/, "doi:" / "DOI ", MEDLINE "[doi]", a trailing full stop.
+      return s.toLowerCase().trim()
+              .replace(/^(?:https?:\/\/)?(?:www\.|dx\.)?doi\.org\//, "")
+              .replace(/^doi\s*:?\s*/, "")
+              .replace(/\s*\[doi\]$/, "")
+              .replace(/[.,;]+$/, "")
               .trim();
     }
 
@@ -242,8 +245,10 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       }
       // CSV: split into records with quotes respected, so a quoted field may hold commas,
       // doubled quotes ("") and line breaks, as this app's own CSV export writes them.
-      const rows = splitCSVRecords(text).filter(f => f.some(x => x.trim()));
+      const split = splitCSVRecords(text);
+      const rows = split.filter(f => f.some(x => x.trim()));
       const records = [];
+      if (split.warning) records.warning = split.warning;
       for (let idx = 0; idx < rows.length; idx++) {
         const fields = rows[idx].map(s => s.trim());
         if (idx === 0 && fields.length > 1 && /^(id|record[ _]?id|title)$/i.test(fields[0])) continue; // skip header (the whole field, so "ID-001" is data)
@@ -260,19 +265,40 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       return records;
     }
 
+    // A quote opens a quoted field only at the start of a field; elsewhere (an inch mark, 5" stent)
+    // it is a literal character. If a quoted field never closes, the rows before it are kept and
+    // the rest is read line by line, as before quoted line breaks were supported, with a warning.
+    function splitCSVLine(line) {
+      const out = []; let cur = "", inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (c === '"') { inQ = !inQ; continue; }
+        if (c === "," && !inQ) { out.push(cur); cur = ""; continue; }
+        cur += c;
+      }
+      out.push(cur);
+      return out;
+    }
     function splitCSVRecords(text) {
-      const rows = []; let row = [], cur = "", inQ = false;
+      const rows = []; let row = [], cur = "", inQ = false, fieldStart = true, line = 1, rowStart = 0, rowLine = 1;
       for (let i = 0; i < text.length; i++) {
         const c = text[i];
         if (inQ) {
           if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
-          else cur += c;
-        } else if (c === '"') inQ = true;
-        else if (c === ",") { row.push(cur); cur = ""; }
+          else { if (c === "\n") line++; cur += c; }
+        } else if (c === '"' && fieldStart) { inQ = true; fieldStart = false; }
+        else if (c === ",") { row.push(cur); cur = ""; fieldStart = true; }
         else if (c === "\n" || c === "\r") {
           if (c === "\r" && text[i + 1] === "\n") i++;
-          row.push(cur); rows.push(row); row = []; cur = "";
-        } else cur += c;
+          row.push(cur); rows.push(row); row = []; cur = ""; fieldStart = true;
+          line++; rowStart = i + 1; rowLine = line;
+        } else { cur += c; fieldStart = false; }
+      }
+      if (inQ) {
+        const rest = text.slice(rowStart).split(/\r?\n/).map(splitCSVLine);
+        const out = rows.concat(rest);
+        out.warning = "Line " + rowLine + ": a quote is never closed; from there on each line was read as one record. Check the file.";
+        return out;
       }
       if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
       return rows;
@@ -286,7 +312,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     }
     // The numbers in a title, read whole and in order: "0.5" is not "5", "2.0" is "2", "1,000" is "1000".
     function titleNumbers(t) {
-      return (String(t || "").replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:[.\u00b7]\d+)?/g) || [])
+      return (String(t || "").normalize("NFKC").replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:[.\u00b7]\d+)?/g) || [])
         .map(x => Number(x.replace("\u00b7", "."))).join(",");
     }
 
@@ -473,6 +499,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const requireAuthor = document.getElementById("req-author").value;
       const records = parseInput(text, format);
       if (records.length === 0) { Toast.show("No citations parsed.", "warn"); return; }
+      if (records.warning) Toast.show(records.warning, "warn");
       const groups = dedup(records, threshold, yearTol, requireAuthor);
       LAST_STATE = { records, groups };
       render();
