@@ -261,14 +261,16 @@
     };
   }
 
-  // Generic inverse-variance outcomes (IV_OUTCOME / IV_DATA: ESTIMATE, SE) carry a study effect, not arm data.
+  // Generic inverse-variance outcomes (IV_OUTCOME / IV_DATA: EFFECT_SIZE, SE, as RevMan writes them and meta::read.rm5
+  // reads them) carry a study effect, not arm data.
   // The arm-level bus cannot hold them, but they are listed so that the importer can say so.
   function _readIVOutcome(node, studyIndex, group1, group2) {
     var studies = [];
     var dataNodes = node.getElementsByTagName("IV_DATA");
     for (var i = 0; i < dataNodes.length; i++) {
       var d = dataNodes[i], sid = _attr(d, "STUDY_ID");
-      var est = _numAttr(d, "ESTIMATE"), se = _numAttr(d, "SE");
+      var est = _numAttr(d, "EFFECT_SIZE"), se = _numAttr(d, "SE");
+      if (est == null) est = _numAttr(d, "ESTIMATE");
       if (est == null || se == null || !(se > 0)) continue;
       var meta = studyIndex[sid] || { id: sid, name: sid, year: null };
       studies.push({ id: meta.id, name: meta.name, year: meta.year, subgroup: _subgroupOf(d, node), scale: (_attr(node, "EFFECT_MEASURE") || "").toUpperCase(),
