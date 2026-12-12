@@ -322,6 +322,19 @@
     };
   }
 
+  // A positive definite starting value next to a fitted Psi (2 x 2): variances floored at 1e-6 of the larger of the
+  // largest variance in Psi and the mean within-study variance, correlation pulled inside +/-(1 - 1e-6). An interior
+  // Psi is returned unchanged (moved = false).
+  function pdStart(P, S) {
+    var sc = 0, n = 0;
+    (S || []).forEach(function (r) { [r[0], r[2]].forEach(function (v) { if (isFinite(v) && v > 0) { sc += v; n++; } }); });
+    var lo = 1e-6 * Math.max(P[0][0], P[1][1], n ? sc / n : 0, 1e-300);
+    var a = Math.max(P[0][0], lo), d = Math.max(P[1][1], lo), lim = (1 - 1e-6) * Math.sqrt(a * d);
+    var c0 = (P[0][1] + P[1][0]) / 2, c = Math.max(-lim, Math.min(lim, c0));
+    var moved = a !== P[0][0] || d !== P[1][1] || c !== c0;
+    return { Psi: moved ? [[a, c], [c, d]] : P, moved: moved };
+  }
+
   // R script reproducing the fit with mvmeta (labels are not interpolated; studies are numbered).
   function rScript(data, opts, outcomes) {
     var method = String((opts && opts.method) || "REML").toLowerCase(), names = data.names.map(function (s, j) { return "x" + (j + 1); });
@@ -335,12 +348,47 @@
       "                  y2 = " + col(data.y.map(function (r) { return r[1]; })) + "," ];
     names.forEach(function (nm, j) { lines.push("                  " + nm + " = " + col(data.X.map(function (r) { return r[j]; })) + ","); });
     lines.push("                  v1 = " + col(S.map(function (r) { return r[0]; })) + ", c12 = " + col(S.map(function (r) { return r[1]; })) + ", v2 = " + col(S.map(function (r) { return r[2]; })) + ")");
-    // Start mvmeta at the page's fitted Psi: its default single start can stop at another local optimum.
-    var P = opts && opts.Psi, start = "";
-    if (method !== "fixed" && P && [P[0][0], P[0][1], P[1][0], P[1][1]].every(isFinite)) start = ", initPsi = matrix(c(" + [P[0][0], P[1][0], P[0][1], P[1][1]].map(function (v) { return String(v); }).join(", ") + "), 2)";
+    // Start mvmeta at the page's fitted Psi: its default single start can stop at another local optimum. mvmeta needs
+    // a positive definite start (checkPD, then chol), and on the boundary the page's Psi is singular or, by rounding,
+    // indefinite, so only the starting value is moved just inside (pdStart); the page's own Psi is compared below.
+    var P = opts && opts.Psi, start = "", st = null;
+    if (method !== "fixed" && P && [P[0][0], P[0][1], P[1][0], P[1][1]].every(isFinite)) {
+      st = pdStart(P, S);
+      start = ", initPsi = matrix(c(" + [st.Psi[0][0], st.Psi[1][0], st.Psi[0][1], st.Psi[1][1]].map(function (v) { return String(v); }).join(", ") + "), 2)";
+      if (st.moved) lines.push("# The page's between-study covariance is on the boundary (singular). mvmeta needs a positive definite starting", "# value, so initPsi below is the page's Psi moved just inside the boundary; it is only where the search starts.");
+    }
     lines.push("fit <- mvmeta(cbind(y1, y2) ~ " + names.join(" + ") + ", S = dat[, c(\"v1\", \"c12\", \"v2\")], data = dat, method = \"" + method + "\", control = list(reltol = 1e-14, maxiter = 10000" + start + "))");
     var lv = opts && opts.level != null ? Number(opts.level) : 95;
     lines.push("summary(fit, ci.level = " + String(lv / 100) + ")", "qtest(fit)", "fit$Psi", "logLik(fit)");
+    // Comparison with the page. The log-likelihood decides: on the boundary it is flat in Psi, so Psi (and with it the
+    // coefficients) can differ where the likelihood does not, and mvmeta's Cholesky search only approaches the boundary.
+    var ll = opts && opts.logLik, b = opts && opts.beta;
+    if (typeof ll === "number" && isFinite(ll) && Array.isArray(b) && b.length && b.every(function (v) { return typeof v === "number" && isFinite(v); })) {
+      var bd = !!(st && st.moved);
+      lines.push(
+        "",
+        "# ---- Check against the page ----",
+        "page_logLik <- " + String(ll),
+        "page_coef <- " + col(b) + "  # outcome 1 (intercept, x1, ..), then outcome 2",
+        "page_boundary <- " + (bd ? "TRUE" : "FALSE") + "  # the page's Psi is singular (variance near 0 or correlation near +/-1)",
+        "d_ll <- as.numeric(logLik(fit)) - page_logLik",
+        "d_b <- max(abs(as.numeric(coef(fit)) - page_coef) / sqrt(diag(vcov(fit))))",
+        "tol_ll <- (if (page_boundary) 1e-5 else 1e-6) * max(1, abs(page_logLik))",
+        "tol_b <- if (page_boundary) 1e-2 else 2e-3  # in standard errors",
+        "cat(sprintf(\"\\nlogLik: mvmeta %.8f, page %.8f (difference %.2e, tolerance %.0e)\\n\", as.numeric(logLik(fit)), page_logLik, d_ll, tol_ll))",
+        "cat(sprintf(\"largest coefficient difference: %.2e standard errors (tolerance %.0e)\\n\", d_b, tol_b))",
+        "if (!is.finite(d_ll) || !is.finite(d_b)) {",
+        "  cat(\"CHECK: NOT CHECKED - mvmeta did not return a finite log-likelihood or coefficients.\\n\")",
+        "} else if (d_ll > tol_ll) {",
+        "  cat(\"CHECK: MISMATCH - mvmeta reached a higher log-likelihood than the page, so the page is not at the optimum.\\n\")",
+        "} else if (d_ll < -tol_ll) {",
+        "  cat(\"CHECK: NOT CHECKED - mvmeta stopped at a lower log-likelihood than the page from this starting value, so this run neither confirms nor contradicts the page.\\n\")",
+        "} else if (d_b > tol_b) {",
+        "  cat(\"CHECK: NOT CHECKED - the log-likelihoods agree but the coefficients differ: the likelihood is flat between the two estimates\", if (page_boundary) \" (boundary fit)\" else \"\", \", and this run cannot decide between them.\\n\", sep = \"\")",
+        "} else {",
+        "  cat(\"CHECK: MATCH - mvmeta reproduces the page's log-likelihood and coefficients within tolerance\", if (page_boundary) \" (boundary fit: Psi itself is not compared).\\n\" else \".\\n\", sep = \"\")",
+        "}");
+    }
     return lines.join("\n") + "\n";
   }
 
