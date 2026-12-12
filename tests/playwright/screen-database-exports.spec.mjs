@@ -92,3 +92,16 @@ test("Web of Science tab-delimited with Keywords Plus (ID): the record id is the
   expect(out[0].id).toBe("WOS:000497046400002");
   expect(out[0].journal).toBe("NEW ENGLAND JOURNAL OF MEDICINE");
 });
+
+// Follow-up: a quoted tab-delimited cell may hold line breaks (Excel "Text (Tab delimited)" with a
+// multi-line abstract). Splitting lines first made two phantom records out of one.
+test("tab-delimited file with a quoted multi-line abstract is one record", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse(
+    "Title\tAbstract\tYear\r\nA trial\t\"Background.\r\nMethods: randomized \"\"blinded\"\" trial.\"\t2020\r\nB trial\tPlain\t2021\r\n", "screening.txt"));
+  expect(out.length).toBe(2);
+  expect(out[0].title).toBe("A trial");
+  expect(out[0].year).toBe("2020");
+  expect(out[0].abstract.replace(/\s+/g, " ")).toBe('Background. Methods: randomized "blinded" trial.');
+  expect(out[1].title).toBe("B trial");
+});
