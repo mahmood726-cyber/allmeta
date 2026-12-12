@@ -481,7 +481,24 @@
     // tau moments
     const tailText = 'p(tau | y) decays like tau^-' + b + ' (tau prior tail tau^-' + prior.tail + ', k = ' + k + ', ' + (flat ? 'flat' : 'normal') + ' effect prior)';
     const why = (what, need, extra) => what + ' does not exist' + (extra || '') + ': ' + tailText + ', and it needs an exponent above ' + need + '.';
-    const mom = m => nodes.reduce((a, n, j) => a + W[j] * Math.pow(n.t, m), 0);
+    // Tail beyond the grid's upper end T: there p(tau | y) ~ tau^-b, so for f(tau) ~ tau^r the omitted
+    // part of E[f] is p(T) T f(T) / (b - 1 - r) (relative to the grid mass). Near a moment's existence
+    // boundary (b just above r + 1) this is a large share and must be added, not dropped.
+    const T = Math.exp(uHi);
+    const hasTail = !Number.isFinite(prior.upper) && Number.isFinite(b);
+    const lpT = hasTail ? logpost(T) : -Infinity;
+    const dT = Number.isFinite(lpT) ? Math.exp(lpT - C) / Z : 0;
+    const nodeT = { t: T, c: cond(T) }, nodeTe = { t: T / Math.E, c: cond(T / Math.E) };
+    const tailOf = f => {
+      if (!(dT > 0)) return 0;
+      const fT = f(nodeT), fe = f(nodeTe);
+      if (!Number.isFinite(fT) || fT === 0) return 0;
+      const ratio = fT / fe, r = ratio > 0 && Number.isFinite(ratio) ? Math.log(ratio) : 0;
+      return b - 1 - r > 0 ? dT * T * fT / (b - 1 - r) : 0;
+    };
+    const tail0 = tailOf(() => 1);
+    const avg = (vals, f) => (vals.reduce((a, x, j) => a + W[j] * x, 0) + tailOf(f)) / (1 + tail0);
+    const mom = m => avg(nodes.map(n => Math.pow(n.t, m)), n => Math.pow(n.t, m));
     const tmean = b > 2 ? mom(1) : null;
     const tsd = b > 3 ? Math.sqrt(Math.max(0, mom(2) - tmean * tmean)) : null;
     // tau modes: every local maximum of p(tau | y) on the quadrature grid
@@ -515,8 +532,8 @@
     // has1 / has2: whether the mean / SD exist (decided analytically above)
     function summarise(mf, vf, has1, has2, full, what) {
       const m = nodes.map(n => mf(n)), s2 = nodes.map(n => vf(n));
-      const mean = has1 ? m.reduce((a, x, j) => a + W[j] * x, 0) : null;
-      const sd = has1 && has2 ? Math.sqrt(Math.max(0, s2.reduce((a, x, j) => a + W[j] * (x + m[j] * m[j]), 0) - mean * mean)) : null;
+      const mean = has1 ? avg(m, mf) : null;
+      const sd = has1 && has2 ? Math.sqrt(Math.max(0, avg(s2.map((x, j) => x + m[j] * m[j]), n => vf(n) + mf(n) * mf(n)) - mean * mean)) : null;
       const mix = new Mixture(W, m, s2.map(Math.sqrt));
       const q = p => mix.quantile(p);
       const out = { mean, sd, median: q(0.5), lower: q(lowerP), upper: q(1 - lowerP), notes: {} };
