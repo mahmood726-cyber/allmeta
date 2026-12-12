@@ -153,3 +153,12 @@ test("(e) with a comma the surname is the whole text before it (main's reading)"
   assert.strictEqual(s("van der Berg, J"), "van der berg");
   assert.strictEqual(s("Smith JA"), "smith");
 });
+
+// Codex review of #752 @91251733: without a comma the surname is chosen exactly as on main ([a-z] tokens), so
+// precomposed and decomposed accents ("Müller" / "Müller") and "André Smith" / "Smith A" read the same as on main.
+test("(e) without a comma the surname is main's reading", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("Müller K"), s("Müller K"));
+  assert.strictEqual(s("André Smith"), s("Smith A"));
+});
