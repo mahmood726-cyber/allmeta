@@ -412,7 +412,7 @@
     };
   }
   // starting factors for the constrained problem at x, from the full estimate Sh (already permuted)
-  function profStarts(Sh, mode, x) {
+  function profStarts(Sh, mode, x, extra) {
     var p = Sh.length, s1 = Sh.map(function (r) { return r.slice(); }), s2 = zeros(p), j;
     for (j = 0; j < p; j++) s2[j][j] = Math.max(Sh[j][j], 1e-6 * Math.max(1e-12, Sh.reduce(function (t, r, k) { return Math.max(t, r[k]); }, 0)));
     if (mode === "tau") {
@@ -425,10 +425,22 @@
     var ta = Math.sqrt(Math.max(Sh[0][0], 1e-12)), tb = Math.sqrt(Math.max(Sh[1][1], 1e-12));
     s1[0][1] = s1[1][0] = x * ta * tb;
     var th1 = profTheta(cholPSD(psdProject(s1)), "rho"); th1[0] = ta; th1[1] = tb;
-    return [th1, profTheta(cholPSD(s2), "rho")];
+    var out = [th1, profTheta(cholPSD(s2), "rho")];
+    // Starts with the other correlations near +/-1 and consistent with x (one-factor pattern anchored on either outcome
+    // of the pair): from the two starts above the search can stop at an inferior constrained optimum when the better
+    // one has a nuisance correlation on the boundary, which made a CI too narrow (Codex #816: A-B lower bound -0.70
+    // where the deviance at -1 is 3.24, below the cut-off). Used where a wrong deviance changes the answer: at -1, +1
+    // and the estimate (boundary or not), and to verify each bound found (they cost about three times as much).
+    if (extra && p > 2) [0, 1].forEach(function (anchor) { [0.95, -0.95].forEach(function (r) {
+      var sd = Sh.map(function (row, k) { return Math.sqrt(Math.max(row[k], 1e-12)); }), C = zeros(p), a, b;
+      var load = sd.map(function (_, k) { return k === anchor ? 1 : k === 1 - anchor ? x : r; });
+      for (a = 0; a < p; a++) for (b = 0; b < p; b++) C[a][b] = (a === b ? 1 : load[a] * load[b]) * sd[a] * sd[b];
+      var th = profTheta(cholPSD(psdProject(C)), "rho"); th[0] = ta; th[1] = tb; out.push(th);
+    }); });
+    return out;
   }
-  function profileMin(Pp, reml, mode, x, Sh, warm, reoptimise) {
-    var fg = profObj(Pp, reml, mode, x), starts = profStarts(Sh, mode, x), best = null;
+  function profileMin(Pp, reml, mode, x, Sh, warm, reoptimise, extra) {
+    var fg = profObj(Pp, reml, mode, x), starts = profStarts(Sh, mode, x, extra), best = null;
     if (warm) starts.push(warm);
     if (!reoptimise) { var f0 = fg(starts[0], false).f; return { f: f0, x: starts[0] }; }
     starts.forEach(function (s0) {
@@ -480,7 +492,10 @@
       // relative tolerance only: an absolute floor made bounds inaccurate for outcomes on a small scale (Codex #816)
       var x = brent(g, lo, hi, Dlo - cut, Dhi - cut, 1e-10 * span);
       var gx = g(x);   // the reported bound must sit on the cut-off; otherwise say so instead of reporting it
-      if (!(Math.abs(gx) <= 0.01) || (reopt && !(profileMin(Pp, remlP, mode, x, Sh, warmRef.th, reopt).gradNorm <= 1e-2))) return { value: null, boundary: false, devAtLimit: gx + cut, note: "the profile search did not converge to the cut-off" };
+      // verified with the extra starts: a lower constrained deviance there means the bound is not the cut-off crossing
+      var zx = profileMin(Pp, remlP, mode, x, Sh, warmRef.th, reopt, mode === "rho");
+      if (zx.f < gx + Fhat + cut) gx = zx.f - Fhat - cut;
+      if (!(Math.abs(gx) <= 0.01) || (reopt && !(zx.gradNorm <= 1e-2))) return { value: null, boundary: false, devAtLimit: gx + cut, note: "the profile search did not converge to the cut-off" };
       return { value: x, boundary: false };
     }
     function permSigma(ord) { return ord.map(function (a) { return ord.map(function (b) { return Sig[a][b]; }); }); }
@@ -505,7 +520,7 @@
       if (!/^estimated/.test(st)) { rhoOut.push({ a: a, b: b, names: [P.names[a], P.names[b]], est: null, lb: null, ub: null, status: st }); continue; }
       var ordr = [a, b]; for (q = 0; q < p; q++) if (q !== a && q !== b) ordr.push(q);
       var Pr = permuteP(P, ordr), Sr = permSigma(ordr), est = fitRes.rho[a][b];
-      var dR = function (x) { return profileMin(Pr, remlP, "rho", x, Sr, null, reopt).f - Fhat; };
+      var dR = function (x) { return profileMin(Pr, remlP, "rho", x, Sr, null, reopt, true).f - Fhat; };
       var Dm = dR(-1), Dp = dR(1), De = Math.min(0, dR(est)), rlb, rub;
       rlb = Dm < cut ? { value: -1, boundary: true, devAtLimit: Dm } : solveSide(Pr, "rho", Sr, -1, est, Dm, De, { th: null });
       rub = Dp < cut ? { value: 1, boundary: true, devAtLimit: Dp } : solveSide(Pr, "rho", Sr, est, 1, De, Dp, { th: null });

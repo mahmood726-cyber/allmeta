@@ -96,3 +96,18 @@ test("profile CIs do not change when the outcomes are rescaled", () => {
     for (const k of ["lb", "ub"]) near(r.rho[0][k].value, base.rho[0][k].value, 1e-5, `${s} rho ${k}`);
   }
 });
+
+// Codex review of e7247d20: the constrained fits at A-B = -1 stopped at an inferior optimum, so the profile deviance
+// there looked above the cut-off and the lower bound was reported as -0.7016 without warning. Codex, independent R
+// optimisation (bounded SDs, partial correlations): deviance 3.239620209 at -1, below 3.841458821, so the CI is
+// [-1 (boundary), 1 (boundary)]. The profile now also starts from patterns with the other correlations near +/-1.
+test("profile CI: the A-B correlation lower limit is the boundary -1, the deviance there 3.2396 (below the cut-off)", () => {
+  const txt = ["outcomes: A,B,C", "s0,1.5266,0.5982,-0.0521,0.0041,NA,NA,0.4,0.4,0.4", "s1,0.6232,0.0998,NA,NA,-2.5417,0.6564,0.4,0.4,0.4",
+    "s2,NA,NA,-0.4054,0.0214,-0.0863,0.0128,0.4,0.4,0.4", "s3,0.9092,0.0077,0.3753,0.089,-0.9657,0.1411,0.4,0.4,0.4",
+    "s4,0.1217,0.0125,-0.098,0.6473,0.8634,0.1244,0.4,0.4,0.4", "s5,0.837,0.3255,NA,NA,-1.0581,0.7229,0.4,0.4,0.4"].join("\n");
+  const p = E.parseText(txt), d = E.buildData(p.outcomes, p.rows), f = E.fit(d);
+  assert.equal(f.ok, true);
+  const ab = E.profileCI(d, { fit: f }).rho.find((r) => r.names.join("-") === "A-B");
+  assert.equal(ab.lb.value, -1); assert.equal(ab.lb.boundary, true);
+  assert.ok(Math.abs(ab.lb.devAtLimit - 3.239620209) < 1e-6, String(ab.lb.devAtLimit));
+});

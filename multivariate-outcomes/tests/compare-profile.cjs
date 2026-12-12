@@ -38,7 +38,8 @@ function boundCheck(out, id, appB, rb, tol, extra) {
   if (rb.unscored) { out.push(Object.assign({ id, pass: null, note: rb.unscored }, extra)); return; }
   if (!appB) { out.push(Object.assign({ id, pass: false, note: "app gave no bound", r: rb.value }, extra)); return; }
   let pass;
-  if (rb.boundary || appB.boundary) pass = rb.boundary === !!appB.boundary;
+  // a boundary must match as a flag and as a value (Codex #816: a flag alone passed {value 123} against {value 0})
+  if (rb.boundary || appB.boundary) pass = rb.boundary === !!appB.boundary && Number.isFinite(appB.value) && Math.abs(appB.value - rb.value) <= tol;
   else pass = Number.isFinite(appB.value) && Math.abs(appB.value - rb.value) <= tol;
   out.push(Object.assign({ id, pass, app: appB.value, app_boundary: !!appB.boundary, r: rb.value, r_boundary: !!rb.boundary, tol }, extra));
 }
