@@ -130,3 +130,21 @@ test('the page loads the module and its panel beside the frozen main table', () 
   for (const id of ['rtv-model', 'rtv-pred', 'rtv-method', 'rtv-test', 'rtv-exact', 'rtv-ni', 'rtv-run', 'rtv-csv', 'rtv-body', 'rtv-rcall']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /<tbody id="body"><\/tbody>/);
 });
+
+// API review of 758b4268: above k = 170 R's exact Kendall p is NaN (it divides by gamma(k + 1)), and ranktest() then
+// re-runs cor.test(exact = FALSE); the panel showed the exact Mahonian p beside the printed ranktest(yi, vi) call, so the
+// call gave a different number (k = 171: app 0.6292 vs R 0.6277). R 4.6.0, metafor 5.2-1, on the data below
+// (yi = sin(1.7 i)/2 + 0.002 i to 6 dp, vi = 0.01 + ((37 i) mod 101)/1000 + 1e-6 i to 6 dp, i = 1..k):
+//   ranktest(yi, vi)$pval: k 170 0.987118358518279 (exact), 171 0.958451318203487, 200 0.484201903541233 (both normal)
+//   ranktest(yi, vi, exact = FALSE)$pval: k 170 0.986022802826561
+test('ranktest() above k = 170 falls back to the normal approximation, as metafor does', () => {
+  const mkd = (k) => { const yi = [], vi = []; for (let i = 1; i <= k; i++) { yi.push(+(Math.sin(i * 1.7) * 0.5 + 0.002 * i).toFixed(6)); vi.push(+(0.01 + ((i * 37) % 101) / 1000 + i * 1e-6).toFixed(6)); } return [yi, vi]; };
+  const want = { 170: [0.987118358518279, true], 171: [0.958451318203487, false], 200: [0.484201903541233, false] };
+  for (const [k, [p, exact]] of Object.entries(want)) {
+    const a = R.ranktest(...mkd(+k));
+    assert.equal(a.exact, exact, 'k = ' + k + ' ' + a.method);
+    assert.ok(Math.abs(a.pval - p) <= 1e-10, `k = ${k}: app ${a.pval} vs R ${p}`);
+    if (!exact) assert.match(a.method, /170/);
+  }
+  assert.ok(Math.abs(R.ranktest(...mkd(170), { exact: false }).pval - 0.986022802826561) <= 1e-10);
+});

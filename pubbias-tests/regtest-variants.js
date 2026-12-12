@@ -258,7 +258,10 @@
     const tau = S / Math.sqrt((n0 - tx) * (n0 - ty));
     const ties = tx > 0 || ty > 0;
     let pval, method;
-    if (exact && !ties) {
+    // Above k = 170 R's exact p is NaN (gamma(k + 1) overflows) and ranktest() re-runs cor.test(exact = FALSE): the
+    // normal approximation, so that ranktest(yi, vi) gives the panel's number (API review #874).
+    const big = k > 170;
+    if (exact && !ties && !big) {
       // q = number of concordant pairs; two-sided exact p from the Mahonian distribution (R's ckendall).
       const q = Math.round((tau + 1) * k * (k - 1) / 4);
       const lower = q > k * (k - 1) / 4 ? k * (k - 1) / 2 - q : q; // by symmetry P(T >= q) = P(T <= n0 - q)
@@ -279,7 +282,7 @@
       const s3 = (gs) => sum(gs.map((t) => t * (t - 1) * (t - 2)));
       const varS = (k * (k - 1) * (2 * k + 5) - s1(gx) - s1(gy)) / 18 + s3(gx) * s3(gy) / (9 * k * (k - 1) * (k - 2)) + s2(gx) * s2(gy) / (2 * k * (k - 1));
       const z = S / Math.sqrt(varS);
-      pval = pz2(z); method = exact ? 'normal (ties: exact p not available, as cor.test)' : 'normal';
+      pval = pz2(z); method = !exact ? 'normal' : ties ? 'normal (ties: exact p not available, as cor.test)' : 'normal (k > 170: exact p not available in R, ranktest() falls back to it)';
     }
     return { tau, pval, S, exact: method === 'exact', method, k };
   }
