@@ -122,3 +122,23 @@ test("two-column tab-delimited file is read", async ({ page }) => {
   const out = await page.evaluate(() => window.__almScreenpro.parse("Title\tAbstract\nA trial\tRandomized study\n", "two.txt"));
   expect(out.map(r => [r.title, r.abstract])).toEqual([["A trial", "Randomized study"]]);
 });
+
+// Fifth round. (1) A quote that "closes" with text after it is not a quoted cell: read that cell as
+// written up to the line end (as main read lines), so a lost closing quote cannot merge two records.
+// The same rule reads an unquoted title that starts with a quoted word. (2) A Web of Science file that
+// stops inside a record (no ER) is refused, not imported short.
+test("a TSV cell whose closing quote is lost does not swallow the next record", async ({ page }) => {
+  await hook(page);
+  const out = await page.evaluate(() => window.__almScreenpro.parse(
+    "Title\tAbstract\tYear\nA trial\t\"Background.\nB trial\t\"Other abstract.\"\t2021\n" +
+    "\"Choosing Wisely\" in primary care\tPlain\t2022\n", "screening.txt"));
+  expect(out.map(r => [r.title, r.year])).toEqual([["A trial", ""], ["B trial", "2021"], ['"Choosing Wisely" in primary care', "2022"]]);
+});
+
+test("a truncated Web of Science file is refused", async ({ page }) => {
+  await hook(page);
+  const err = await page.evaluate(() => { try { window.__almScreenpro.parse(
+    "FN Clarivate Analytics Web of Science\nVR 1.0\nPT J\nTI A trial\nPY 2020\nER\nPT J\nTI B trial\nPY 2021\n", "savedrecs.txt"); return null; }
+    catch (e) { return e.message; } });
+  expect(err).toMatch(/line 7/);
+});
