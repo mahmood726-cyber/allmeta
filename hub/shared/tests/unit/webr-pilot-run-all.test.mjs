@@ -13,14 +13,14 @@ import vm from 'node:vm';
 const html = readFileSync(new URL('../../../../webr-pilot/index.html', import.meta.url), 'utf8');
 const script = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
 
-function load() {
+function load(delays = {}) {
   const els = {};
   const el = id => (els[id] ||= { id, textContent: id === 'log' ? 'start' : '', disabled: /^b-(init|math|vector|metafor|rma|plot|session)$/.test(id) && html.includes(`id="${id}" disabled`), scrollTop: 0, scrollHeight: 0, onclick: null });
   const replies = { session: { ok: true, sessionId: 'abc' }, import: { ok: true, ms: 1 }, init: { ok: false, error: 'ReferenceError: Worker is not defined' } };
   class SharedWorker {
     constructor() {
       const port = this.port = { onmessage: null, start() {},
-        postMessage(cmd) { setTimeout(() => port.onmessage({ data: { cmd, ...(replies[cmd] || { ok: false, error: 'WebR not initialised' }) } }), 5); } };
+        postMessage(cmd) { setTimeout(() => port.onmessage({ data: { cmd, ...(replies[cmd] || { ok: false, error: 'WebR not initialised' }) } }), delays[cmd] || 5); } };
     }
   }
   const ctx = { document: { getElementById: el }, console: { log() {} }, setTimeout, clearTimeout, setInterval, clearInterval, Date, JSON, Promise, SharedWorker };
@@ -44,4 +44,19 @@ test('webr-pilot: Run all finishes promptly and logs no TIMEOUT for steps the wo
 test('webr-pilot: the session probe can be sent without WebR (second-tab check)', () => {
   const el = load();
   assert.equal(el('b-session').disabled, false);
+});
+
+// Follow-up: a second "Run all" click while a run is in flight used to replace the shared waiter, so the
+// first run's import step waited the full 90 s and logged a false TIMEOUT although the worker answered.
+test('webr-pilot: a second Run all click during a run causes no TIMEOUT or 90 s stall', async () => {
+  const el = load({ import: 300 });
+  const t0 = Date.now();
+  const first = el('b-all').onclick();
+  await new Promise(r => setTimeout(r, 100));
+  const second = el('b-all').onclick();
+  const done = Promise.all([first, second]).then(() => 'done');
+  const res = await Promise.race([done, new Promise(r => setTimeout(() => r('stalled'), 5000).unref())]);
+  assert.equal(res, 'done', 'Run all stalled; log:\n' + el('log').textContent);
+  assert.ok(!/TIMEOUT/.test(el('log').textContent), el('log').textContent);
+  assert.ok(Date.now() - t0 < 5000);
 });
