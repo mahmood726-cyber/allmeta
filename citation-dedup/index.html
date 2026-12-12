@@ -320,8 +320,8 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     }
     // The numbers in a title, read whole and in order: "0.5" and ".5" are not "5", "2.0" is "2", "1,000" and "1 000" are "1000".
     function titleNumbers(t) {
-      return (String(t || "").normalize("NFKC").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(?<![\p{L}\d.,])(\d{1,3})[ \u00a0\u2009\u202f](?=\d{3}\b)/gu, "$1").match(/\d*[.\u00b7]?\d+/g) || [])
-        .map(x => Number(x.replace("\u00b7", "."))).join(",");
+      return (String(t || "").normalize("NFKC").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(?<![\p{L}\d.,])(\d{1,3})[ \u00a0\u2009\u202f](?=\d{3}\b)/gu, "$1").replace(/(\d),(?=\d{1,2}(?!\d))/g, "$1.").replace(/(^|[\s(\[\/:;=<>~])[-\u2212](?=[.\u00b7]?\d)/g, "$1~").match(/~?\d*[.\u00b7]?\d+/g) || [])
+        .map(x => (x[0] === "~" ? -1 : 1) * Number(x.replace("~", "").replace("\u00b7", "."))).join(",");
     }
 
     function dedup(records, threshold, yearTol, requireAuthor) {
