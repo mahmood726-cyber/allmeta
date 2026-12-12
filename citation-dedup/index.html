@@ -200,10 +200,20 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
     function normDOI(s) {
       if (!s) return "";
-      return s.toLowerCase()
-              .replace(/^\s*https?:\/\/(dx\.)?doi\.org\//, "")
-              .replace(/^doi:\s*/, "")
-              .trim();
+      // Common DOI spellings: (http(s)://)(www.|dx.)doi.org/, "doi:" / "DOI ", MEDLINE "[doi]", a trailing full stop.
+      let d = s.toLowerCase().trim(), prev;
+      do {   // wrappers may be combined ("doi: https://doi.org/10...", "10... [doi].")
+        prev = d;
+        d = d.replace(/^((?:https?:\/\/)?(?:www\.|dx\.)?doi\.org\/[^?#]*)[?#].*$/, "$1")   // a link's ?query / #fragment is not part of the DOI
+             .replace(/^(?:https?:\/\/)?(?:www\.|dx\.)?doi\.org\//, "")
+             .replace(/^doi\s*:?\s*/, "")
+             .replace(/\s*\[doi\]$/, "")
+             .replace(/[.,;]+$/, "")
+             .trim();
+      } while (d !== prev);
+      if (/%[0-9a-f]{2}/.test(d)) { try { d = decodeURIComponent(d).toLowerCase().trim(); } catch (e) { /* keep as is */ } }
+      // Anything that is not a DOI ("N/A", "none", "-") is a missing DOI, not a different one.
+      return /^10\.\d+\//.test(d) ? d : "";
     }
 
     function firstAuthorSurname(authors) {
@@ -236,16 +246,19 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
 
     // --- parse input ---
     function parseInput(text, format) {
-      const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
       if (format === "titles") {
+        const lines = text.trim().split(/\r?\n/).filter(l => l.trim());
         return lines.map((t, i) => ({ id: `R${i + 1}`, title: t, authors: "", year: "", journal: "", doi: "" }));
       }
-      // CSV — simple split (handles quotes minimally)
+      // CSV: split into records with quotes respected, so a quoted field may hold commas,
+      // doubled quotes ("") and line breaks, as this app's own CSV export writes them.
+      const split = splitCSVRecords(String(text).replace(/^\uFEFF/, ""));   // a byte-order mark (Excel) is not data
+      const rows = split.filter(f => f.some(x => x.trim()));
       const records = [];
-      for (let idx = 0; idx < lines.length; idx++) {
-        const line = lines[idx];
-        if (idx === 0 && /^(id|record_?id|title)\b/i.test(line) && line.includes(",")) continue; // skip header
-        const fields = splitCSVLine(line);
+      if (split.warning) records.warning = split.warning;
+      for (let idx = 0; idx < rows.length; idx++) {
+        const fields = rows[idx].map(s => s.trim());
+        if (idx === 0 && fields.length > 1 && /^(id|record[ _]?id|title)$/i.test(fields[0])) continue; // skip header (the whole field, so "ID-001" is data)
         while (fields.length < 6) fields.push("");
         records.push({
           id: fields[0] || `R${idx + 1}`,
@@ -259,8 +272,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       return records;
     }
 
+    // A quote opens a quoted field only at the start of a field; elsewhere (an inch mark, 5" stent)
+    // it is a literal character. If a quoted field never closes, the rows before it are kept and
+    // the rest is read line by line, as before quoted line breaks were supported, with a warning.
     function splitCSVLine(line) {
-      const out = []; let cur = ""; let inQ = false;
+      const out = []; let cur = "", inQ = false;
       for (let i = 0; i < line.length; i++) {
         const c = line[i];
         if (c === '"') { inQ = !inQ; continue; }
@@ -268,7 +284,32 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         cur += c;
       }
       out.push(cur);
-      return out.map(s => s.trim());
+      return out;
+    }
+    function splitCSVRecords(text) {
+      const rows = []; let row = [], cur = "", inQ = false, fieldStart = true, line = 1, rowStart = 0, rowLine = 1;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQ) {
+          if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
+          else { if (c === "\n") line++; cur += c; }
+        } else if (c === '"' && fieldStart) { inQ = true; fieldStart = false; cur = ""; }   // spaces before the quote are dropped
+        else if (c === ",") { row.push(cur); cur = ""; fieldStart = true; }
+        else if ((c === " " || c === "\t") && fieldStart) cur += c;   // still at the field start
+        else if (c === "\n" || c === "\r") {
+          if (c === "\r" && text[i + 1] === "\n") i++;
+          row.push(cur); rows.push(row); row = []; cur = ""; fieldStart = true;
+          line++; rowStart = i + 1; rowLine = line;
+        } else { cur += c; fieldStart = false; }
+      }
+      if (inQ) {
+        const rest = text.slice(rowStart).split(/\r?\n/).map(splitCSVLine);
+        const out = rows.concat(rest);
+        out.warning = "Line " + rowLine + ": a quote is never closed; from there on each line was read as one record. Check the file.";
+        return out;
+      }
+      if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+      return rows;
     }
 
     // --- clustering via union-find ---
@@ -276,6 +317,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       constructor(n) { this.p = Array.from({ length: n }, (_, i) => i); }
       find(x) { while (this.p[x] !== x) { this.p[x] = this.p[this.p[x]]; x = this.p[x]; } return x; }
       union(a, b) { const ra = this.find(a), rb = this.find(b); if (ra !== rb) this.p[ra] = rb; }
+    }
+    // The numbers in a title, read whole and in order: "0.5" and ".5" are not "5", "2.0" is "2", "1,000" and "1 000" are "1000".
+    function titleNumbers(t) {
+      return (String(t || "").normalize("NFKC").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(?<![\p{L}\d.,])(\d{1,3})[ \u00a0\u2009\u202f](?=\d{3}\b)/gu, "$1").match(/\d*[.\u00b7]?\d+/g) || [])
+        .map(x => Number(x.replace("\u00b7", "."))).join(",");
     }
 
     function dedup(records, threshold, yearTol, requireAuthor) {
@@ -287,7 +333,10 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         doi: normDOI(r.doi),
         surname: firstAuthorSurname(r.authors),
         year: parseInt(r.year, 10) || NaN,
+        nums: titleNumbers(r.title),
       }));
+      // A cluster holds at most one DOI: a record without a DOI must not chain two different DOIs together.
+      const clusterDoi = feats.map(f => f.doi);
 
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < n; j++) {
@@ -302,7 +351,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
             dup = !bothTitled || jaccard(feats[i].trig, feats[j].trig) >= Math.min(0.30, threshold);
           } else {
             // title similarity check
-            const sim = jaccard(feats[i].trig, feats[j].trig);
+            // Similar titles are not enough when the records name different papers: two
+            // different DOIs, or different numbers in the title ("12-month" vs "24-month",
+            // "type 1" vs "type 2"). Merging those drops a report from the screening set.
+            const doiClash = feats[i].doi && feats[j].doi && feats[i].doi !== feats[j].doi;
+            const sim = (doiClash || feats[i].nums !== feats[j].nums) ? 0 : jaccard(feats[i].trig, feats[j].trig);
             if (sim >= threshold) {
               let ok = true;
               if (requireAuthor === "yes" && feats[i].surname && feats[j].surname && feats[i].surname !== feats[j].surname) {
@@ -315,7 +368,10 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
               if (ok) dup = true;
             }
           }
-          if (dup) uf.union(i, j);
+          if (dup) {
+            const ri = uf.find(i), rj = uf.find(j), di = clusterDoi[ri], dj = clusterDoi[rj];
+            if (ri !== rj && !(di && dj && di !== dj)) { uf.union(i, j); clusterDoi[uf.find(i)] = di || dj; }
+          }
         }
       }
 
@@ -451,6 +507,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const requireAuthor = document.getElementById("req-author").value;
       const records = parseInput(text, format);
       if (records.length === 0) { Toast.show("No citations parsed.", "warn"); return; }
+      if (records.warning) Toast.show(records.warning, "warn");
       const groups = dedup(records, threshold, yearTol, requireAuthor);
       LAST_STATE = { records, groups };
       render();
