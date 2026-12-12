@@ -107,14 +107,21 @@
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
+    // The trial id is the first field (comma, tab, semicolon or space separated); the PMIDs are the numbers after it.
+    // A trial may come on several lines (one per trial-publication pair, as AACT study_references gives it): its PMIDs
+    // are pooled, not replaced by the last line's. A first field with no digit (a header such as "nct_id") is skipped.
+    // NCT ids are compared in upper case, so a ghost "NCT..." matches a cohort "nct...".
+    function normId(id) { return /^nct\d+$/i.test(id) ? id.toUpperCase() : id; }
     function parseCohort(text) {
       var cohort = [], linkage = {};
       String(text || "").split(/\r?\n/).forEach(function (ln) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
-        var parts = ln.split(",");
-        var nct = parts[0].trim(); if (!nct) return;
-        var pmids = (parts.slice(1).join(" ").match(/\d{5,9}/g)) || [];
-        cohort.push(nct); linkage[nct] = pmids;
+        var m = /^([^,;\t ]+)[,;\t ]*(.*)$/.exec(ln);
+        if (!m) return; // a row of separators only, e.g. a blank spreadsheet row ",,"
+        var nct = normId(m[1].trim()); if (!nct || !/\d/.test(nct)) return;
+        var pmids = m[2].match(/\d{5,9}/g) || [];
+        if (!linkage[nct]) { cohort.push(nct); linkage[nct] = []; }
+        pmids.forEach(function (p) { if (linkage[nct].indexOf(p) < 0) linkage[nct].push(p); });
       });
       return { cohort: cohort, linkage: linkage };
     }
@@ -127,7 +134,7 @@
       window.__lastSC = null;
       var cl = parseCohort($("f-cohort").value);
       var hits = parseIds($("f-hits").value, /\d{5,9}/g);
-      var ghosts = parseIds($("f-ghosts").value, /NCT\d{8}/gi);
+      var ghosts = parseIds($("f-ghosts").value, /NCT\d{8}/gi).map(normId);
       var host = $("result");
       if (!cl.cohort.length) { host.innerHTML = '<p class="hint">Add at least one registry trial (NCT id).</p>'; $("per-trial").innerHTML = ""; return; }
       var r = window.AlmSearchCompleteness.assess({ cohort: cl.cohort, searchHits: hits, linkage: cl.linkage, ghosts: ghosts });
