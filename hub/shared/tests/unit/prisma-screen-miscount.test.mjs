@@ -153,3 +153,26 @@ test('"full-text not possible to obtain <something inside the report>" stays an 
     'full-text not possible to get a copy', 'full-text not possible to locate (journal discontinued)', 'full-text not possible to access the full text'])
     assert.deepEqual(await one(r), [1, 0, 0], r);
 });
+
+// Main read every stage it did not know as title/abstract. Naming "TiAb", "T/A" or "screening" as an unknown stage
+// withheld all counts for a file main counted correctly. The usual names of the title/abstract stage are read as
+// main read them; a stage that is none of them (a reason in the stage column) is still named.
+test('the usual abbreviations of the title/abstract stage are read as title/abstract, as on main', async () => {
+  const rows = (stage) => 'R1, Trial one, include, include, full_text, \nR2, Trial two, exclude, exclude, ' + stage + ', wrong design\nR3, Trial three, include, exclude, ' + stage + ', ';
+  const want = (await open(rows('title_abstract'))).counts();
+  assert.equal(want['Excluded at screening'], 1); assert.equal(want['Studies included'], 1);
+  for (const stage of ['TiAb', 'T/A', 'screening', 'Ti/Ab', 'TIAB', 'title/abstract', 'Title & Abstract', 'title and abstract screening',
+    'abstract screening', 'title screening', 'TiAb screening', 'Screen', 'titles/abstracts', 'title-abstract', 'TA']) {
+    const p = await open(rows(stage));
+    assert.deepEqual(p.counts(), want, stage);
+    assert.equal(p.warn(), '', stage);
+    assert.match(p.el('#records-table tbody').innerHTML, /<td>title_abstract<\/td>/, stage);
+  }
+  // controls: a full-text name is not read as title/abstract, and a reason in the stage column is still named
+  assert.equal((await open(rows('full-text'))).counts()['Excluded at screening'], 0);
+  for (const stage of ['wrong population', 'full text screening', 'stage 2']) {
+    const p = await open(rows(stage));
+    assert.deepEqual(p.counts(), {}, stage);
+    assert.match(p.warn(), /Line 2/, stage);
+  }
+});
