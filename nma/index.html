@@ -158,7 +158,7 @@
               <option value="REML-exact">REML, full multi-arm covariance (as netmeta from pairwise() arm data)</option>
               <option value="ML-exact">ML, full multi-arm covariance (as netmeta from pairwise() arm data)</option>
             </select>
-            <span class="hint">With multi-arm studies, netmeta's <code>method.tau = "REML"</code> or <code>"ML"</code> gives two different τ², depending on what it is given. From estimates and standard errors alone it treats a study's contrasts as independent. From a <code>pairwise()</code> object with arm data and sample sizes it uses the covariance they share through their common arm; the "full multi-arm covariance" options give that τ² for OR, RR, RD and MD, and one close to it for SMD. The two agree when no study has more than two arms. Q, I² and the decomposition of Q do not depend on this choice.</span>
+            <span class="hint">With multi-arm studies, netmeta's <code>method.tau = "REML"</code> or <code>"ML"</code> gives two different τ², depending on what it is given. From estimates and standard errors alone it treats a study's contrasts as independent. From a <code>pairwise()</code> object with arm data and sample sizes it uses the covariance they share through their common arm; the "full multi-arm covariance" options give that τ² for OR, RR, RD and MD (close to it, not equal, when a multi-arm study has a zero cell that <code>pairwise()</code> corrects), and one close to it for SMD. The two agree when no study has more than two arms. Q, I² and the decomposition of Q do not depend on this choice.</span>
           </label>
           <label>
             <span class="lbl">Random-effects confidence intervals</span>
