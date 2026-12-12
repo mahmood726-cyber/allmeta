@@ -76,3 +76,16 @@ test('first Fisher-scoring step is always taken: ML on large-unit effects is not
   const ml = E.enumerate(te, se, 'ML'), i2 = E.summary(ml).find((s) => s.key === 'I2').stats.mean;
   near(i2, (2 * 55.555555555555557 + 50.000000000000021) / 7, 1e-9, 'mean I2');
 });
+
+// Codex review of ac99a22a: on 1364, 1026, -2336, 0 (SE 372, 228, 1194, 500), ML, the page records subset {1,2,3} as NA
+// after 1000 iterations (as tight-control R does), but the displayed call's scaled threshold (0.00137) lets rma() fit it
+// (tau2 0, estimate 1029.1): 15/15 fits in R vs 14/15 on the page, mean I2 30.25% vs 32.42%. The panel no longer says
+// its call "reproduces" the panel; it says where the two can differ.
+test('the panel does not claim its R call reproduces the failed-subset pattern', () => {
+  const ui = readFileSync(new URL('../../../../gosh/estimators-ui.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(ui, /R call that reproduces this panel/);
+  assert.match(ui, /can fit a subset the page records as NA/);
+  assert.match(ui, /Record NA/);
+  const r = E.enumerate([1364, 1026, -2336, 0], [372, 228, 1194, 500], 'ML');
+  assert.equal(r.nFit, 14);
+});

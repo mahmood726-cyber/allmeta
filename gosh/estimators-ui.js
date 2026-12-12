@@ -22,6 +22,7 @@
     'REML is metafor’s default. It enumerates all 2<sup>k</sup> − 1 subsets for 3 to 15 studies; it does not sample. ' +
     'Iterative estimators stop at <code>threshold = 1e-10</code> (never below a step’s rounding noise), <code>maxiter = 1000</code>. ' +
     'The R call below scales <code>threshold</code> by max(1, range(yi)², max(sei)²), so that <code>rma()</code> does not stop on large-unit subsets the page fits (on unit-scale data it is 1e-10); <code>tol</code> stays 1e-10. ' +
+    'With that looser threshold R can fit a subset the page records as NA after <code>maxiter</code> (tight-control R stops there too), so the count of failed subsets and the summary can differ; and with “Record NA” unchecked, the page’s own fits of failed subsets are not in R’s output. ' +
     'metafor’s defaults (threshold 1e-5, PM root tolerance about 1e-4) stop earlier, so default-control R output can differ in about the 5th decimal.</p>' +
     '<div class="gest-row"><label for="gest-method">τ² estimator <select id="gest-method" aria-describedby="gest-note">' +
     E.METHODS.map(function (m) { return '<option value="' + m + '"' + (m === 'REML' ? ' selected' : '') + '>' + E.LABELS[m] + '</option>'; }).join('') +
@@ -34,7 +35,7 @@
     '<svg id="gest-plot" viewBox="0 0 600 420" role="img" aria-label="GOSH scatter for the chosen estimator: subset estimate against I²" hidden></svg>' +
     '<p><button type="button" id="gest-dl-res" disabled>Download per-subset results (CSV)</button> ' +
     '<button type="button" id="gest-dl-incl" disabled>Download study membership (CSV)</button></p>' +
-    '<details id="gest-r-box" hidden><summary>R call that reproduces this panel</summary><pre id="gest-r"></pre></details>';
+    '<details id="gest-r-box" hidden><summary>R call for this panel (same model and estimator; see the note on where it can differ)</summary><pre id="gest-r"></pre></details>';
 
   var state = null;
   function inputsKey() { return JSON.stringify([el('src') ? el('src').value : '', el('gest-method').value, el('gest-mirror').checked]); }
