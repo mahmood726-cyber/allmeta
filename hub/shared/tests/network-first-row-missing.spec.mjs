@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 const run = async (page, path, box, text) => { await page.goto(path); await page.locator(box).fill(text); await page.locator("#btn-run").click(); };
 const tri = "A, B, 0.1, 0.1\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1";
 
-for (const bad of ["NA, NA", "NaN, NaN", "N/A, N/A", "0.1x, 0.1x"]) {
+for (const bad of ["NA, NA", "NaN, NaN", "N/A, N/A", "0.1x, 0.1x", "Not reported, Not reported", "N.R., N.R.", "ND, ND", "NR, not stated"]) {
   test(`global inconsistency: a first row "A, B, ${bad}" is refused by line`, async ({ page }) => {
     await run(page, "/nma-global-inconsistency/index.html", "#src", `A, B, ${bad}\n${tri}`);
     await expect(page.locator("body")).toContainText("Line 1");
