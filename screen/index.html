@@ -875,20 +875,22 @@
         if (LIST[tg]) { (cur[tg] = cur[tg] || []).push(v); if (tg !== "AU") cur[tg] = cur[tg].join("; ").split(/;\s*/); }
         else cur[tg] = cur[tg] ? cur[tg] + " " + v : v;
       }
+      function finish() {
+        if (cur && (cur.TI || cur.AB)) recs.push({
+          id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
+          year: cur.PY || "", journal: cur.SO || "", doi: cur.DI || "", pmid: cur.PM || "",
+          keywords: (cur.DE || []).filter(Boolean)
+        });
+      }
       for (i = 0; i < lines.length; i++) {
         if (/^ {3}\S/.test(lines[i])) { add(tag, lines[i].trim()); continue; }
         m = lines[i].match(/^([A-Z][A-Z0-9])(?: (.*))?$/);
         if (!m) continue;
         tag = m[1]; val = (m[2] || "").trim();
-        if (tag === "PT") { cur = {}; curLine = i + 1; continue; }
-        if (tag === "ER") {
-          if (cur && (cur.TI || cur.AB)) recs.push({
-            id: cur.UT || "", title: cur.TI || "", abstract: cur.AB || "", authors: cur.AU || [],
-            year: cur.PY || "", journal: cur.SO || "", doi: cur.DI || "", pmid: cur.PM || "",
-            keywords: (cur.DE || []).filter(Boolean)
-          });
-          cur = null; tag = null; continue;
-        }
+        // A "PT" line while a record is still open (its ER was lost in editing or combining files)
+        // starts a new record; the open one is kept, not overwritten.
+        if (tag === "PT") { finish(); cur = {}; curLine = i + 1; continue; }
+        if (tag === "ER") { finish(); cur = null; tag = null; continue; }
         add(tag, val);
       }
       // A file that stops inside a record (no ER) was cut off: refuse it rather than import it short.
