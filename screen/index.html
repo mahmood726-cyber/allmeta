@@ -550,7 +550,7 @@
       // live entries keep their ORIGINAL record index (oi) for survivor choice
       // The numbers in a title, read whole and in order: "0.5" is not "5", "2.0" is "2", "1,000" is "1000".
       function titleNumbers(t) {
-        return (String(t || "").replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:[.\u00b7]\d+)?/g) || [])
+        return (String(t || "").normalize("NFKC").replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:[.\u00b7]\d+)?/g) || [])
           .map(function (x) { return Number(x.replace("\u00b7", ".")); }).join(",");
       }
       var live = [];
