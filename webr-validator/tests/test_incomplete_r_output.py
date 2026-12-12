@@ -23,7 +23,9 @@ CASES = [{"name": "full"}, {"name": "estimate_only", "drop": ["se", "ci_lb", "ci
          {"name": "ci_nan", "replace": {"ci_lb": "NaN"}}, {"name": "ub_inf", "replace": {"ci_ub": "Inf"}},
          # Codex review of #843: a decimal comma, another quantity's name, and a second, different value
          {"name": "comma", "replace": {"tau2": "0,9"}}, {"name": "other", "rename": {"estimate": "other_estimate"}},
-         {"name": "two_se", "append": "se=NA\n"}, {"name": "repeated", "append": "QE=%QE%\n"}]
+         {"name": "two_se", "append": "se=NA\n"}, {"name": "repeated", "append": "QE=%QE%\n"},
+         # Codex second pass: a dotted name ending in se / QE is a different statistic, not the missing one
+         {"name": "robust_se", "rename": {"se": "robust.se"}}, {"name": "residual_qe", "rename": {"QE": "residual.QE"}}]
 
 
 @pytest.fixture(scope="module")
@@ -39,7 +41,7 @@ def test_complete_output_matches(obs):
     assert obs["full"]["status"] == "Match", obs["full"]
 
 
-@pytest.mark.parametrize("case", ["estimate_only", "no_qe"])
+@pytest.mark.parametrize("case", ["estimate_only", "no_qe", "robust_se", "residual_qe"])
 def test_missing_quantities_are_not_a_match(obs, case):
     o = obs[case]
     assert o["status"] != "Match", o
