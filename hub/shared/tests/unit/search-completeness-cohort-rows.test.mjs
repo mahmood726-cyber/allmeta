@@ -131,3 +131,34 @@ test("a row with a PMID but a blank trial id is skipped with a note; a row of se
   assert.match(shown, /22222222/);
   assert.doesNotMatch(shown, /Line 4/);
 });
+
+// Main took the whole first comma field as the trial id. Cutting an id that holds a digit at its first space read the
+// digits of a second registry id as a PMID, and pooled labels that share a first word ("COVID-19 trial A" / "... B").
+test("a first field with a space in it is one trial id, as on main: a second registry id is not a PMID", () => {
+  const { r, shown } = page("NCT00000001 / EudraCT 2019-001234-56,\nNCT00000002, 33333333\nNCT00000003, 44444444", "33333333");
+  assert.equal(r.n, 3); assert.equal(r.linkageRate, 2 / 3);
+  assert.deepEqual(cats(r), { "NCT00000001 / EudraCT 2019-001234-56": "no-link", NCT00000002: "found", NCT00000003: "published-not-found" });
+  assert.match(shown, /Line 1/); assert.doesNotMatch(shown, /Line 2/);
+  const q = assess("NCT00000001 (ISRCTN12345678),\nNCT00000002, 33333333", "33333333");
+  assert.equal(q.linkageRate, 0.5);
+  assert.equal(cats(q)["NCT00000001 (ISRCTN12345678)"], "no-link");
+  const s = assess("NCT00000001 (EudraCT 2019-001234-56), 11111111\nNCT00000002\t33333333", "11111111");
+  assert.equal(s.perTrial.map((t) => t.linkedPmids).join(), "1,1");
+});
+
+test("labels that share a first word holding a digit are separate trials", () => {
+  const { r, shown } = page("COVID-19 trial A, 11111111\nCOVID-19 trial B, 22222222", "11111111");
+  assert.equal(r.n, 2); assert.equal(r.sensitivity, 0.5);
+  assert.deepEqual(cats(r), { "COVID-19 trial A": "found", "COVID-19 trial B": "published-not-found" });
+  assert.match(shown, /Line 1/); assert.match(shown, /Line 2/);
+  const q = assess("2020 Smith, 11111111\n2021 Jones, 22222222\n2020 Lee, 33333333", "11111111");
+  assert.equal(q.n, 3); assert.equal(q.found, 1);
+  // only spaces on the line: the PMIDs are the numbers at its end, the rest is the label
+  const s = assess("COVID-19 trial A 11111111\nCOVID-19 trial B 22222222", "11111111");
+  assert.deepEqual(cats(s), { "COVID-19 trial A": "found", "COVID-19 trial B": "published-not-found" });
+  // controls: a plain id followed by space-separated PMIDs is still read, with or without a later comma field
+  const c = page("NCT00000001 11111111 22222222\nNCT00000002 33333333, 44444444", "11111111");
+  assert.deepEqual(cats(c.r), { NCT00000001: "found", NCT00000002: "published-not-found" });
+  assert.equal(c.r.perTrial.map((t) => t.linkedPmids).join(), "2,2");
+  assert.doesNotMatch(c.shown, /Line \d/);
+});
