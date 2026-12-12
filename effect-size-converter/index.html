@@ -895,7 +895,9 @@
       ['ev-measure', 'ev-point', 'ev-lo', 'ev-hi', 'ev-rare'].forEach(function (id) {
         var el = document.getElementById(id); if (el) el.addEventListener('input', function () {
           evRender();
-          if (typeof window.__almCommitShare === 'function') window.__almCommitShare();
+          // Only the E-value changed: the link keeps the conversion on screen, not fields typed but not converted.
+          if (typeof window.__almCommitEValue === 'function') window.__almCommitEValue();
+          else if (typeof window.__almCommitShare === 'function') window.__almCommitShare();
         });
       });
       window.__almEvRender = evRender;   // C12: Clear all and Undo re-render the widget through this
@@ -1104,12 +1106,17 @@
     });
 
     window.alm.urlState({ version: 1 });
+    // The conversion fields of the last conversion shown (Codex review of #771): an E-value edit writes these, so a
+    // conversion typed but not yet converted never reaches the link.
+    var committedConv = null;
     var restored = window.alm.urlState.read();
     if (restored && Object.keys(restored).length > 0) {
       window.__almRestore(restored);
+      committedConv = window.__almSnapshot();
     } else {
       // Write initial state so page link is shareable immediately.
       if (window.__almSnapshot) {
+        committedConv = window.__almSnapshot();
         window.alm.urlState.write(screenState());
       }
     }
@@ -1130,8 +1137,15 @@
     // conversion on screen and not the previous one.
     window.__almCommitShare = function () {
       if (window.alm && window.alm.urlState && window.__almSnapshot) {
+        committedConv = window.__almSnapshot();
         window.alm.urlState.write(screenState());
       }
+    };
+    window.__almCommitEValue = function () {
+      if (!(window.alm && window.alm.urlState && window.__almSnapshot)) return;
+      var snap = Object.assign({}, committedConv || window.__almSnapshot(), evSnapshot());
+      if (window.__escRefused) snap.refused = '1';
+      window.alm.urlState.write(snap);
     };
   })();
   </script>
