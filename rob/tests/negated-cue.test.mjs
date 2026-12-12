@@ -58,3 +58,22 @@ test('commas alone do not negate a cue', () => {
     assert.deepEqual(s.warnings, [], t);
   }
 });
+
+// Second review: a negated SNOSE is not concealment evidence (main: D1 Some concerns), and a
+// negation that belongs to another subject ("because they were not involved", "patients who
+// were not responding") does not undo explicit blinding (main: D4 Low, 4.3 PN).
+test('a negated SNOSE does not give D1 Low', () => {
+  for (const t of ['Sequentially numbered opaque sealed envelopes (SNOSE) were not used.', 'SNOSE were not used.']) {
+    const r = RC.suggestRoB2(t);
+    assert.equal(r.answers.D1['1.2'], 'NI', t);
+    assert.equal(r.verdicts.D1, 'some', t);
+  }
+});
+
+test('a negation in a because/who clause leaves blinding as main read it', () => {
+  let r = RC.suggestRoB2('Outcome assessors were blinded to allocation because they were not involved in treatment delivery.');
+  assert.equal(r.answers.D4['4.3'], 'PN');
+  assert.equal(r.verdicts.D4, 'low');
+  r = RC.suggestRoB2('A double-blind, placebo-controlled trial in patients who were not responding to metformin.');
+  assert.deepEqual([r.answers.D2['2.1'], r.answers.D2['2.2'], r.answers.D4['4.3'], r.verdicts.D4], ['PN', 'PN', 'PN', 'low']);
+});
