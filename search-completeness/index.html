@@ -114,22 +114,33 @@
     // A first field with no digit is one of three things:
     //  - a registry prefix written apart from its number ("ISRCTN 12345678", "NCT 01234567", "EudraCT 2019-001234-56"):
     //    the two are joined into one id, so the number is not then counted as a PMID;
-    //  - a label followed by numbers ("Smith 2020, 12345678"): kept as a trial, and named in notes;
+    //    the two are joined whether a space, a colon or a tab (two spreadsheet columns) stands between them;
+    //  - a label followed by numbers ("Smith 2020, 12345678"): kept as a trial, and named in notes. The label is the
+    //    whole first comma/semicolon/tab field, so "Smith 2020" and "Smith 2021" stay two trials and the label's own
+    //    digits are not PMIDs; on a line with spaces only, the PMIDs are the 5-9 digit numbers at its end;
     //  - a line with no number field at all: a header ("nct_id,pmid") if it is the first line, skipped quietly;
     //    anywhere else it is skipped and named in notes. A skipped row changes the denominator, so it is never silent.
-    var REGISTRY = /^(?:NCT|ISRCTN|EudraCT|EUCTR|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT|PACTR|IRCT|KCT|NTR|TCTR|RBR|SLCTR|LBCTR|RPCEC)$/i;
+    // A row that starts with a separator has no trial id: it is skipped, and named in notes if it holds a number.
+    var REGISTRY = /^(?:NCT|ISRCTN|EudraCT|EUCTR|CTIS|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT|PACTR|IRCT|KCT|NTR|TCTR|RBR|SLCTR|LBCTR|RPCEC)$/i;
     function normId(id) { return /^nct\d+$/i.test(id) ? id.toUpperCase() : id; }
     function parseCohort(text) {
       var cohort = [], linkage = {}, notes = [], seen = 0;
       String(text || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var m = /^([^,;\t ]+)[,;\t ]*(.*)$/.exec(ln);
-        if (!m) return; // a row of separators only, e.g. a blank spreadsheet row ",,"
+        if (!m) { // a row of separators only (a blank spreadsheet row ",,") is skipped quietly; one with a number in it is named
+          if (/\d/.test(ln)) notes.push("Line " + (i + 1) + " (“" + ln + "”) has no trial id and was skipped.");
+          return;
+        }
         var id = m[1].trim(), rest = m[2], firstLine = seen++ === 0;
         if (!/\d/.test(id)) {
-          var sp = /^([^,;\t :#]+)[:#]? +(\d[^,;\t ]*)[,;\t ]*(.*)$/.exec(ln);
+          var sp = /^([^,;\t :#]+)[:#]?[ \t]+(\d[^,;\t ]*)[,;\t ]*(.*)$/.exec(ln);
           if (sp && REGISTRY.test(sp[1])) { id = sp[1] + sp[2]; rest = sp[3]; }
-          else if (/(?:^|[,;\t ])\d/.test(rest)) notes.push("Line " + (i + 1) + ": “" + id + "” has no number in it; it is counted as a trial id. Check the row.");
+          else if (/(?:^|[,;\t ])\d/.test(rest)) {
+            var lf = /^([^,;\t]+)[,;\t]*(.*)$/.exec(ln), tail = /^(.*?)((?: +\d{5,9})+)$/.exec(lf[1]);
+            if (!lf[2] && tail) { id = tail[1].trim(); rest = tail[2]; } else { id = lf[1].trim(); rest = lf[2]; }
+            notes.push("Line " + (i + 1) + ": “" + id + "” does not look like a registry id; it is counted as one trial. Check the row.");
+          }
           else { if (!firstLine) notes.push("Line " + (i + 1) + " (“" + ln + "”) has no trial id and was skipped."); return; }
         }
         var nct = normId(id);
