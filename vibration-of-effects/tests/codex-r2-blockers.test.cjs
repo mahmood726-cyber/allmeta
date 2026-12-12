@@ -98,3 +98,24 @@ test("the exported R check keeps -log10 p when p underflows (RP 0, -log10 p 436.
   assert.ok(Math.abs(want[2] - 436.043273716) < 1e-6, String(want[2]));
   got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-6, `${i}: R ${g}, page ${want[i]}`));
 });
+
+// Codex review of 704e2e11: the exported R check marked a zero-SE HKSJ fit (identical estimates) as fitted, which the page refuses.
+test("the exported R check refuses a zero-SE HKSJ fit, as the page does", { skip: require("node:child_process").spawnSync("Rscript", ["-e", "library(metafor); library(jsonlite)"]).status !== 0 && "R with metafor and jsonlite not found" }, () => {
+  const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), cp = require("node:child_process");
+  const d = V.parseTable("study,yi,vi\nA,0.2,0.04\nB,0.2,0.04"), cfg = { models: ["FE", "RE"], tau2: ["REML"], ci: ["hksj"], kMin: 2, alpha: 0.05 };
+  const rows = d.rows.map((r) => ({ study: r.study, yi: r.yi, vi: r.vi }));
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "voe-")), "t.R");
+  fs.writeFileSync(f, "suppressMessages(library(metafor)); library(jsonlite)\n" + fs.readFileSync(path.join(__dirname, "../voe-oracle-core.R"), "utf8") +
+    "\ncase <- fromJSON(" + JSON.stringify(JSON.stringify({ type: "generic", scale: "ratio", rows, cfg })) + ", simplifyVector = FALSE)\n" +
+    "case$rows <- do.call(rbind, lapply(case$rows, as.data.frame))\n" +
+    'res <- voe_run(case); S <- res$summary\ncat("ST", vapply(res$specs, function(s) s$status, ""), "\\n")\n' +
+    'cat("SUM", sprintf("%.9f", c(S$n, S$shareSig, S$RP, S$RP_text, S$mlog10p_P1, S$mlog10p_P50, S$mlog10p_P99)), "\\n")\n');
+  const out = cp.execFileSync("Rscript", ["--vanilla", f], { encoding: "utf8" });
+  const page = V.run(d, cfg), S = page.summary;
+  assert.deepEqual(out.match(/ST (.*)/)[1].trim().split(/\s+/), page.specs.map((s) => s.status));
+  assert.equal(page.specs.filter((s) => s.status === "fit").length, 1);
+  const got = out.match(/SUM (.*)/)[1].trim().split(/\s+/).map(Number);
+  const want = [1, S.shareSig, S.RP, S.RP_text, S.mlog10p_P1, S.mlog10p_P50, S.mlog10p_P99];
+  assert.ok(Math.abs(want[4] - 0.803273466662) < 1e-9, String(want[4]));
+  got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-6, `${i}: R ${g}, page ${want[i]}`));
+});

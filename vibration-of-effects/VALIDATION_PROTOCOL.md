@@ -45,7 +45,8 @@ Specification grid = Cartesian product of:
 Per specification: k used, pooled estimate (analysis scale), SE, 95% CI, tau2, p (two-sided; z for wald and FE,
 t(k-1) for hksj and hksj-floor). Pooling uses the audited `shared/ma-core.js`.
 
-Refusal (per specification, stated reason, kept in the denominator): k < kMin (default 2), or an invalid variance.
+Refusal (per specification, stated reason; counted in the specification total, left out of the percentages, which use fitted
+specifications only): k < kMin (default 2), an invalid variance, or a non-finite estimate or zero SE (e.g. HKSJ with identical estimates).
 Grid above the enumeration limit (default 20000 specifications): refused unless the user chooses sampling, which draws
 a fixed number of distinct specifications with a seeded PRNG (seed stated on the page).
 

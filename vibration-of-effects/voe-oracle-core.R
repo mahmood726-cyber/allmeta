@@ -85,6 +85,9 @@ voe_fit_one <- function(case, f, lv) {
   fit <- tryCatch(metafor::rma(yi = yi, vi = vi, method = method, test = test,
                                control = list(tol = 1e-12, threshold = 1e-12, maxiter = 1000)), error = function(e) e)
   if (inherits(fit, "error")) { res$status <- "r_error"; res$reason <- conditionMessage(fit); res$yi <- yi; res$vi <- vi; return(res) }
+  # same guard as the page: a non-finite estimate or a zero SE (e.g. HKSJ with identical estimates) is refused
+  if (!is.finite(as.numeric(fit$b)) || !is.finite(fit$se) || !(fit$se > 0)) {
+    res$status <- "refused"; res$reason <- "non-finite pooled estimate"; return(res) }
   st <- as.numeric(fit$zval)
   lnp <- if (test == "z") log(2) + pnorm(-abs(st), log.p = TRUE) else log(2) + pt(-abs(st), df = k - 1, log.p = TRUE)
   res$status <- "fit"; res$estimate <- as.numeric(fit$b); res$se <- fit$se; res$ciLo <- fit$ci.lb; res$ciHi <- fit$ci.ub
