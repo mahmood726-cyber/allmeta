@@ -423,3 +423,15 @@ test('Codex f08b581e: a bad first study is skipped, not taken for a header that 
     assert.equal(r.studies[0].group, 'G2', head);
   }
 });
+// Codex review of #768 @47f28424: main reads the 5th column as the group by position, so a header naming it
+// "Region" worked on main (two groups); requiring a group-like name dropped every group.
+test('a 5th header column with another name is still the group by position, as on main, with a note', () => {
+  const r = parse('Study,logOR,SE,Year,Region\nA,-0.2,0.1,2001,Europe\nB,-0.4,0.2,2002,Europe\nC,0.3,0.1,2003,Asia');
+  assert.deepEqual(compact(r.studies), [['A', -0.2, 0.1, 2001, 'Europe'], ['B', -0.4, 0.2, 2002, 'Europe'], ['C', 0.3, 0.1, 2003, 'Asia']]);
+  assert.doesNotMatch(r.warnings.join(' '), /"Region" is not used/);
+  assert.match(r.warnings.join(' '), /"Region" is read as the group/);
+  // a named group column elsewhere keeps the 5th column unused, as before
+  const g = parse('Study,est,se,group,Region\nA,-0.2,0.1,X,Europe\nB,-0.4,0.2,Y,Asia');
+  assert.deepEqual(g.studies.map(s => s.group), ['X', 'Y']);
+  assert.match(g.warnings.join(' '), /"Region" is not used/);
+});
