@@ -102,6 +102,8 @@ function harness(measure = 'OR', restored = null) {
   };
   return {
     input,
+    window,
+    measure: get('measure'),
     get svg() { return get('forest').innerHTML; },
     get results() { return JSON.parse(JSON.stringify(window._almLastMhPeto())); },
     edit(edge, value) {
@@ -275,4 +277,27 @@ test('control: measure changes preserve input references used by autosave', () =
   for (const [index, edge] of ['min', 'max', 'log'].entries()) {
     assert.equal(h.input(edge), inputs[index]);
   }
+});
+
+test('plant P10-D3 (Codex review of a487cb8d): corpus replay keeps the user\'s forest-axis settings', () => {
+  // The replay (validate/adapter.js) sets the measure without a change event and calls run() for OR, RR and RD.
+  // run() then cleared the bounds and the explicit scale, and its cleanup did not put them back.
+  const h = harness('OR');
+  h.edit('min', 0.25);
+  h.edit('max', 4);
+  h.edit('log', false);
+  const before = h.svg;
+  const adapter = readFileSync(new URL('mh-peto/validate/adapter.js', root), 'utf8');
+  assert.match(adapter, /axisSnapshot\(\)/, 'replay takes an axis snapshot');
+  assert.match(adapter, /axisRestore\(/, 'replay cleanup restores the axis');
+  const hooks = h.window.__mhValidation, sel = h.measure;
+  const snap = hooks.axisSnapshot();
+  for (const m of ['OR', 'RR', 'RD']) { sel.value = m; hooks.run(); }
+  sel.value = 'OR';
+  hooks.axisRestore(snap);
+  h.rerun();
+  assert.equal(h.input('min').value, '0.25');
+  assert.equal(h.input('max').value, '4');
+  assert.equal(h.input('log').checked, false);
+  assert.equal(h.svg, before);
 });
