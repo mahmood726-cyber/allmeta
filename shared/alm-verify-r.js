@@ -270,10 +270,14 @@
     return Array.from(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
 
+  // Says only what the comparison covers: the rows of the table. Study-level values and the plots are not compared.
+  var INTRO = 'Re-runs this analysis in R (webR, inside this browser, no server) and compares the quantities listed in the table below with the app. ' +
+    'Anything not listed there, including study-level values, is not compared. The R and app plots are shown side by side but are not compared, ' +
+    'and R may draw study intervals by a different method. Verification only.';
   function render(panel, ctx) {
     var app = ctx.app, spec = ctx.spec, block = ctx.block;
     var plots = Array.isArray(block.plots) ? block.plots : [];
-    el('p', { class: 'alm-f-note' }, 'Re-runs this analysis in R (webR, inside this browser, no server) and compares every reported quantity with the app. Verification only.', panel);
+    el('p', { class: 'alm-f-note' }, INTRO, panel);
     var button = el('button', { type: 'button', class: 'alm-f-btn alm-f-primary' }, 'Verify this analysis in R', panel);
     var status = el('p', { role: 'status', 'aria-live': 'polite', class: 'alm-f-note' }, 'Ready. The first run loads R in the browser (about 30 MB).', panel);
     var summary = el('p', { class: 'alm-f-summary', 'data-testid': 'verify-summary' }, null, panel);
@@ -552,7 +556,7 @@
   }
 
   var mod = { label: 'Verify in R', render: render };
-  var api = { evaluate: evaluate, summaryText: summaryText, testHookActive: testHookActive, serializeSvg: serializeSvg, comparisonCsv: comparisonCsv, provenanceCsv: provenanceCsv, PROVENANCE_COLUMNS: PROV_COLS, csvCell: csvCell, downloadScript: downloadScript, receiptJSON: receiptJSON, module: mod };
+  var api = { INTRO: INTRO, evaluate: evaluate, summaryText: summaryText, testHookActive: testHookActive, serializeSvg: serializeSvg, comparisonCsv: comparisonCsv, provenanceCsv: provenanceCsv, PROVENANCE_COLUMNS: PROV_COLS, csvCell: csvCell, downloadScript: downloadScript, receiptJSON: receiptJSON, module: mod };
   global.AlmVerifyR = api;
   if (global.AlmFeatures && typeof global.AlmFeatures.registerModule === 'function') global.AlmFeatures.registerModule('verify', mod);
   else (global.AlmFeaturesPending = global.AlmFeaturesPending || []).push(['verify', mod]);
