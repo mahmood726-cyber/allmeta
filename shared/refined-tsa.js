@@ -156,7 +156,9 @@
     });
     var removed = [], data = [];
     rows.forEach(function (r, i) {
-      if (r.eI === 0 && r.eC === 0) { removed.push({ index: i, reason: "no events in either arm" }); return; }
+      // A double-zero trial carries information on the risk difference (RD 0) and Mantel-Haenszel keeps it, as metafor
+      // rma.mh and meta::metabin do (Codex #801); RTSA 0.2.2 removes it, so only its profile does.
+      if (r.eI === 0 && r.eC === 0 && !(outcome === "RD" && opts.profile !== "rtsa")) { removed.push({ index: i, reason: "no events in either arm" }); return; }
       if ((outcome === "RR" || outcome === "OR") && r.eI === r.nI && r.eC === r.nC) { removed.push({ index: i, reason: "all participants had the event in both arms" }); return; }
       var d = { index: i, study: r.study, eI: r.eI, nI: r.nI, eC: r.eC, nC: r.nC, adjusted: false };
       if (r.eI === 0 || r.eC === 0) {           // RTSA: continuity correction only when an arm has zero events
@@ -220,17 +222,29 @@
     return (lo + hi) / 2;
   }
   function tau2REML(y, v) {
-    var t = Math.max(0, tau2DL(y, v).tau2);
+    var t = Math.max(0, tau2DL(y, v).tau2), conv = false;
     for (var it = 0; it < 500; it++) {
       var w = v.map(function (x) { return 1 / (x + t); }), sw = sum(w), mu = sum(w.map(function (wi, i) { return wi * y[i]; })) / sw;
       var num = sum(w.map(function (wi, i) { return wi * wi * ((y[i] - mu) * (y[i] - mu) - v[i]); })) + 0;
       var sw2 = sum(w.map(function (wi) { return wi * wi; }));
       var tn = num / sw2 + 1 / sw;       // REML fixed-point (Viechtbauer 2005, eq. 9)
       tn = Math.max(0, tn);
-      if (Math.abs(tn - t) < 1e-12 * Math.max(1, t)) { t = tn; break; }
+      if (Math.abs(tn - t) < 1e-12 * Math.max(1, t)) { t = tn; conv = true; break; }
       t = tn;
     }
-    return t;
+    if (conv) return t;
+    // The fixed point can creep towards 0 for thousands of steps; its last iterate is not an estimate (Codex #801: 0.113
+    // where the REML optimum is 0). Solve the REML score equation instead: 0 when the score at 0 is not positive, else
+    // the root bracketed between 0 and a doubled upper bound.
+    function score(t) {
+      var w = v.map(function (x) { return 1 / (x + t); }), sw = sum(w), mu = sum(w.map(function (wi, i) { return wi * y[i]; })) / sw;
+      return sum(w.map(function (wi, i) { return wi * wi * (y[i] - mu) * (y[i] - mu); })) - sw + sum(w.map(function (wi) { return wi * wi; })) / sw;
+    }
+    if (!(score(0) > 0)) return 0;
+    var lo = 0, hi = Math.max(1e-8, t);
+    for (var d = 0; score(hi) > 0; d++) { if (d > 200) throw RefusalError("the REML estimate of tau^2 could not be found"); lo = hi; hi *= 2; }
+    for (var b = 0; b < 200 && hi - lo > 1e-14 * Math.max(1e-300, hi); b++) { var m = 0.5 * (lo + hi); if (score(m) > 0) lo = m; else hi = m; }
+    return 0.5 * (lo + hi);
   }
 
   // synthesize(): fixed and random effects as RTSA's synthesize(), plus the prediction interval.

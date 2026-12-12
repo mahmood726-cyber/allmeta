@@ -102,3 +102,21 @@ test("when the tau^2 size cannot be computed, the note says the looks become fix
   assert.equal(r.risUsed, "fixed"); assert.ok(r.meta.tau2 > 0);
   assert.ok(r.notes.some((n) => /every look are fixed-effect/.test(n)));
 });
+
+// Codex review of 658fa4f5.
+test("REML tau2 converges: 0 where metafor's REML optimum is 0 (it stopped at 0.1134 after 500 fixed-point steps)", () => {
+  // R 4.6.0, metafor 5.2.1: rma(escalc("RR", ...), method = "REML", control = list(threshold = 1e-12)) gives tau2 4.5e-14
+  const r = T.analyse(R("A,1,22,6,25\nB,2,21,4,110\nC,190,1227,56,320"), { outcome: "RR", mc: 0.8, profile: "allmeta", randomAdj: "D2" });
+  const last = r.looks[r.looks.length - 1];
+  assert.ok(last.tau2 < 1e-8, String(last.tau2));
+  assert.ok(Math.abs(r.RIS - 5669) <= 1, String(r.RIS));
+});
+
+test("risk difference keeps a double-zero trial (metafor rma.mh RD -0.05; meta::metabin with 0.5 correction -0.0497512)", () => {
+  const r = T.analyse(R("A,0,100,0,100\nB,10,100,20,100"), { outcome: "RD", mc: -0.1, pC: 0.2, profile: "allmeta", fixed: true });
+  const last = r.looks[r.looks.length - 1];
+  assert.equal(last.n, 400);
+  // the page applies its 0.5 correction to a trial with a zero arm, as metabin(..., sm = "RD", method = "MH") does
+  assert.ok(Math.abs(last.estFixed - -0.04975124378) < 1e-9, String(last.estFixed));
+  assert.equal(r.removed.length, 0);
+});
