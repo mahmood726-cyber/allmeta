@@ -145,3 +145,62 @@ test('control: repairing a blank first study restores all four studies and clear
   assert.equal(a.element('src').attributes['aria-invalid'], undefined);
   assert.match(a.element('per-body').innerHTML, /MissingTrial/);
 });
+
+// Codex/agy review of #766 (9 Dec 2026): under an explicit four-count header the
+// counts come first, so a quoted first count followed by an empty label is data,
+// not a label-first row with a missing n2.
+test('plant B8 review: quoted first count with an empty label is kept under an e1,n1,e2,n2 header', () => {
+  const a = app();
+  const input = 'e1,n1,e2,n2\n"1",10,2,10,\n"2",20,3,20,\n3,30,4,30';
+  const parsed = a.ctx.parseInput(input);
+  assert.deepEqual(plain(parsed.errors), []);
+  assert.deepEqual(plain(a.ctx.parse(input)), expected.map((r, i) => ({ ...r, label: 'Study ' + (i + 1) })));
+  // Without a header the documented headerless rule still refuses the shifted row.
+  assert.equal(a.ctx.parseInput('"1",10,2,10,\nB,2,20,3,20').errors.length, 1);
+  // Under the same header, a label-first row still reads as label + counts.
+  assert.deepEqual(plain(a.ctx.parse('e1,n1,e2,n2\nA,1,10,2,10\nB,2,20,3,20')), expected.slice(0, 2));
+});
+
+// Codex/agy review round 2 of #766 (9 Dec 2026).
+// Codex second opinion on #766 @8184073d: the header declares counts first, so an all-numeric 5-field row is
+// counts + a trailing label (the label-first reading gave MH OR 2.2 where the declared columns give 0.3086).
+test('Codex #766: an all-numeric 5-field row under e1,n1,e2,n2 is read counts-first, as the header declares', () => {
+  const a = app();
+  const rows = plain(a.ctx.parse('e1,n1,e2,n2\n1,10,20,100,200\n2,20,30,100,300'));
+  assert.deepEqual(rows, [
+    { label: '200', e1: 1, n1: 10, e2: 20, n2: 100 },
+    { label: '300', e1: 2, n1: 20, e2: 30, n2: 100 },
+  ]);
+});
+test('Codex #766: without a header a quoted first field is the label, so a bad n2 is refused, not shifted', () => {
+  const a = app();
+  // Round 2: 1e3 and 0x10 are numbers to JS (base refused them as n2); isTextLabel took them as labels.
+  for (const bad of ['"1",10,20,100,NA', '"1",10,20,100,"1,000"', '"1",10,20,100,1e3', '1,10,20,100,1e3', '"1",10,20,100,0x10', '"1",10,20,100,0x100']) {
+    const p = a.ctx.parseInput(bad + '\nB,2,50,3,50');
+    assert.equal(p.errors.length, 1, bad);
+    assert.match(p.errors[0].message, /n2/, bad);
+    assert.deepEqual(plain(a.ctx.parse(bad + '\nB,2,50,3,50')), [], 'nothing is pooled: ' + bad);
+  }
+  // a quoted numeric label with valid counts is still read label-first
+  assert.deepEqual(plain(a.ctx.parse('"1",10,20,30,100\nB,2,50,3,50'))[0], { label: '1', e1: 10, n1: 20, e2: 30, n2: 100 });
+});
+test('plant B8 review 2: a study header refuses a 4-field row instead of shifting its counts', () => {
+  const a = app();
+  for (const input of ['study,e1,n1,e2,n2\n1,10,2,10\nB,2,20,3,20', 'study,e1,n1,e2,n2\nA,1,10,2,10\n7,1,10,2']) {
+    const parsed = a.ctx.parseInput(input);
+    assert.equal(parsed.errors.length, 1, input);
+    assert.match(parsed.errors[0].message, /expected 5 values .* found 4/);
+    assert.deepEqual(plain(a.ctx.parse(input)), []);
+  }
+});
+
+// Codex/agy review round 3 of #766: what the loader writes parses label-first, and a missing count is refused.
+test('B8 review 3: loader text with a numeric quoted label and an empty n2 is refused, not shifted', () => {
+  const a = app();
+  assert.deepEqual(plain(a.ctx.parse('study,e1,n1,e2,n2\n"7",1,10,2,20\n"Smith, J",2,20,3,20')), [
+    { label: '7', e1: 1, n1: 10, e2: 2, n2: 20 }, { label: 'Smith, J', e1: 2, n1: 20, e2: 3, n2: 20 },
+  ]);
+  const parsed = a.ctx.parseInput('study,e1,n1,e2,n2\n"7",1,10,2,\n"B",2,20,3,20');
+  assert.equal(parsed.errors.length, 1);
+  assert.match(parsed.errors[0].message, /n2 is empty/);
+});
