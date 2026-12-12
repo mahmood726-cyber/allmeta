@@ -204,3 +204,14 @@ for (const [field, aliases] of [['vi', ['variance', 'se']], ['sei', ['se', 'stan
       'two recognized dispersion columns must block until the source columns are disambiguated');
   });
 }
+
+test('TEXT Methods describes the z tests the page computes instead of denying p-values', () => {
+  const h = page();
+  const fit = h.context._almLastMultivariate();
+  assert.ok(fit.p.every(p => typeof p === 'number' && p >= 0 && p <= 1), 'the page computes a p-value per outcome');
+  const r = h.spec.text.results();
+  const methods = h.context.AlmText.render(h.spec.text.templates, r,
+    { app, build: { version: 'v', shortSha: 's' }, provenance: [] }).methods.text;
+  assert.doesNotMatch(methods, /No hypothesis-test p-values/, methods);
+  assert.match(methods, /two-sided z test/, methods);
+});
