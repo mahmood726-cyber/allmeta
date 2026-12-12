@@ -14,7 +14,9 @@ The new engine is a separate file, and the new page is a separate folder.
 ## What it does
 - **Meta-analysis as RTSA computes it**: Mantel-Haenszel fixed effect (RR, OR, RD), DerSimonian-Laird tau^2,
   random effects with the DL or DL + Hartung-Knapp-Sidik-Jonkman variance, I^2 and diversity D^2. A zero-event arm
-  gets +0.5 per cell (only then); trials with no events in either arm are removed and named.
+  gets +0.5 per cell (only then); trials with no events in either arm are removed and named, and so are
+  trials where everyone in both arms had the event (RR, OR). The allmeta profile keeps a double-zero trial for the RD
+  and an all-event trial for the RR, each with the +0.5 correction, as `meta::metabin` does.
 - **Required information size (RIS)**: the fixed-effect RIS from the pooled-variance formula
   `2 (z_{1-a/s} + z_{1-b})^2 2 p(1-p) / (pC - pI)^2`, and the heterogeneity-adjusted RIS three ways:
   `RIS / (1 - D^2)`, `RIS / (1 - I^2)`, and the tau^2 adjustment (RTSA's `minTrial()`): the smallest number of further

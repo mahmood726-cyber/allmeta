@@ -159,9 +159,12 @@
       // A double-zero trial carries information on the risk difference (RD 0) and Mantel-Haenszel keeps it, as metafor
       // rma.mh and meta::metabin do (Codex #801); RTSA 0.2.2 removes it, so only its profile does.
       if (r.eI === 0 && r.eC === 0 && !(outcome === "RD" && opts.profile !== "rtsa")) { removed.push({ index: i, reason: "no events in either arm" }); return; }
-      if ((outcome === "RR" || outcome === "OR") && r.eI === r.nI && r.eC === r.nC) { removed.push({ index: i, reason: "all participants had the event in both arms" }); return; }
+      // An all-event trial carries information on the risk ratio (RR 1): meta::metabin keeps it with its 0.5 correction
+      // (Codex #801). RTSA 0.2.2 removes it, so its profile does; for the odds ratio it carries no MH weight.
+      var allEv = r.eI === r.nI && r.eC === r.nC, keepAll = allEv && outcome === "RR" && opts.profile !== "rtsa";
+      if ((outcome === "RR" || outcome === "OR") && allEv && !keepAll) { removed.push({ index: i, reason: "all participants had the event in both arms" }); return; }
       var d = { index: i, study: r.study, eI: r.eI, nI: r.nI, eC: r.eC, nC: r.nC, adjusted: false };
-      if (r.eI === 0 || r.eC === 0) {           // RTSA: continuity correction only when an arm has zero events
+      if (r.eI === 0 || r.eC === 0 || keepAll) { // RTSA: continuity correction only when an arm has zero events
         d.eI += zeroAdj; d.nI += 2 * zeroAdj; d.eC += zeroAdj; d.nC += 2 * zeroAdj; d.adjusted = true;
       }
       data.push(d);
@@ -221,7 +224,18 @@
     for (var it = 0; it < 200; it++) { var m = (lo + hi) / 2; if (gq(m) > 0) lo = m; else hi = m; if (hi - lo < 1e-14 * Math.max(1, hi)) break; }
     return (lo + hi) / 2;
   }
+  // REML restricted log-likelihood (up to a constant) at tau^2 = t.
+  function remlLL(y, v, t) {
+    var w = v.map(function (x) { return 1 / (x + t); }), sw = sum(w), mu = sum(w.map(function (wi, i) { return wi * y[i]; })) / sw;
+    return -0.5 * (sum(v.map(function (x) { return Math.log(x + t); })) + Math.log(sw) + sum(w.map(function (wi, i) { return wi * (y[i] - mu) * (y[i] - mu); })));
+  }
+  // A stationary point of the REML likelihood can be an inferior local maximum (Codex #801: 0.654 where the likelihood is
+  // higher at 0). As metafor's check, return 0 when the restricted likelihood at 0 is higher.
   function tau2REML(y, v) {
+    var t = tau2REMLroot(y, v);
+    return t > 0 && remlLL(y, v, 0) > remlLL(y, v, t) ? 0 : t;
+  }
+  function tau2REMLroot(y, v) {
     var t = Math.max(0, tau2DL(y, v).tau2), conv = false;
     for (var it = 0; it < 500; it++) {
       var w = v.map(function (x) { return 1 / (x + t); }), sw = sum(w), mu = sum(w.map(function (wi, i) { return wi * y[i]; })) / sw;

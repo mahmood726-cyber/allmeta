@@ -22,10 +22,11 @@ test("MH RD variance is the Greenland-Robins variance (0.0025 for 10/100 vs 20/1
 });
 
 test("a removed all-event study does not shift labels or participants", () => {
+  // removed for the odds ratio (no MH weight) and in the RTSA profile; the allmeta RR keeps it (Codex review of 001b8026)
   const rows = R("All,10,10,10,10\nA,10,100,20,100");
-  const r1 = T.analyse(rows, { mc: 0.8, profile: "allmeta", fixed: true });
+  const r1 = T.analyse(rows, { outcome: "OR", mc: 0.8, profile: "allmeta", fixed: true });
   assert.deepEqual(r1.looks.map((l) => [l.study, l.n]), [["A", 200]]);
-  const r2 = T.analyse(rows, { mc: 0.8, profile: "allmeta", fixed: true, RIS: 1000, R: 0.1 });
+  const r2 = T.analyse(rows, { outcome: "OR", mc: 0.8, profile: "allmeta", fixed: true, RIS: 1000, R: 0.1 });
   assert.deepEqual(r2.looks.map((l) => [l.study, l.n]), [["A", 200]]);
 });
 
@@ -119,4 +120,27 @@ test("risk difference keeps a double-zero trial (metafor rma.mh RD -0.05; meta::
   // the page applies its 0.5 correction to a trial with a zero arm, as metabin(..., sm = "RD", method = "MH") does
   assert.ok(Math.abs(last.estFixed - -0.04975124378) < 1e-9, String(last.estFixed));
   assert.equal(r.removed.length, 0);
+});
+
+// Codex review of 001b8026.
+test("REML tau2 is not an inferior local maximum: 0 where the restricted likelihood is higher there", () => {
+  // R 4.6.0, metafor 5.2.1: rma(escalc("RR", ...), method = "REML") gives tau2 0 ("stuck at a local maximum ... Setting tau^2 = 0");
+  // REML log-likelihood -4.754767 at 0 versus -4.851527 at 0.653686, the fixed point the page returned (RIS 85,451).
+  const r = T.analyse(R("A,18,29,1,21\nB,16,22,31,44\nC,36,304,70,511\nD,1,44,1,66"), { outcome: "RR", mc: 0.8, profile: "allmeta", randomAdj: "D2" });
+  const last = r.looks[r.looks.length - 1];
+  assert.equal(last.tau2, 0);
+  assert.ok(Math.abs(r.RIS - 5044) <= 1, String(r.RIS));
+});
+
+test("fixed-effect RR keeps a trial with every participant an event in both arms (meta::metabin MH RR 0.9475066)", () => {
+  // R 4.6.0, meta 8.5: metabin(c(100, 80), c(100, 100), c(100, 90), c(100, 100), sm = "RR", method = "MH") keeps both trials
+  // (0.5 added to the all-event trial's cells) and gives RR 0.9475066; metafor rma.mh, uncorrected, 0.9473684.
+  // The page removed the trial: RR 0.8888889 from 200 participants.
+  const r = T.analyse(R("A,100,100,100,100\nB,80,100,90,100"), { outcome: "RR", mc: 0.8, profile: "allmeta", fixed: true, RIS: 10000 });
+  const last = r.looks[r.looks.length - 1];
+  assert.equal(r.removed.length, 0);
+  assert.equal(last.n, 400);
+  assert.ok(Math.abs(Math.exp(last.estFixed) - 0.9475065617) < 1e-9, String(Math.exp(last.estFixed)));
+  // the RTSA profile keeps RTSA 0.2.2's removal
+  assert.equal(T.analyse(R("A,100,100,100,100\nB,80,100,90,100"), { outcome: "RR", mc: 0.8, profile: "rtsa", fixed: true, RIS: 10000 }).removed.length, 1);
 });
