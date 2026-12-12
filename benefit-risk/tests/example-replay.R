@@ -1,8 +1,9 @@
 # Benefit-risk MCDA (SMAA + EVPI) - independent R check of the allmeta benefit-risk page.
 # Generated from the page's CURRENT inputs. Runs in base R (no packages needed).
 # Method (published formulas, written out in base R): linear partial value functions on each
-# criterion's observed range (benefit: higher better; harm: lower better; equal endpoints -> +-0.5),
-# normalised weights, total value = sum w_j v_j; SMAA (Tervonen & Lahdelma 2007) P(best) with ties
+# criterion's range (benefit: higher better; harm: lower better; equal endpoints -> +-0.5). Where worst and
+# best are not entered, the range spans the treatments' 95% intervals, mean -/+ qnorm(0.975)*SE (JSMAA/ADDIS).
+# Normalised weights, total value = sum w_j v_j; SMAA (Tervonen & Lahdelma 2007) P(best) with ties
 # sharing the best rank (smaa::smaa.ranks convention); EVPI = E[max_t V_t] - max_t E[V_t].
 # The Monte Carlo replays the page's seeded generator exactly (mulberry32 + Box-Muller), so P(best)
 # and EVPI are compared to the page at 1e-9, not to Monte Carlo error.
@@ -20,10 +21,10 @@ perf_se   <- matrix(c(0.7, 2, 0.6, 2, 0.5, 2), nrow = 3, byrow = TRUE)
 iters <- 10000; seed <- 12345
 
 # page values (full precision, as computed by the page)
-page_det_value <- c(0.6, 0.6053763440860215, 0.4)
-page_det_rank  <- c(2, 1, 3)
-page_pbest     <- c(0.4583, 0.484, 0.0577)
-page_evpi      <- 0.07784890779937614
+page_det_value <- c(0.6574921540241334, 0.5534684139237952, 0.32656449136676236)
+page_det_rank  <- c(1, 2, 3)
+page_pbest     <- c(0.8778, 0.1222, 0)
+page_evpi      <- 0.005364691873756877
 
 .n <- 0L; .bad <- 0L
 chk <- function(what, page, r, tol = TOL) {
@@ -34,12 +35,14 @@ chk <- function(what, page, r, tol = TOL) {
 }
 
 K <- length(trt); C <- length(crit_id)
-# criterion ranges from the treatments' means
+# criterion ranges: entered endpoints, else the span of the treatments' 95% intervals (the mean where no SE)
+Z95 <- 1.959963984540054   # qnorm(0.975)
+se0 <- ifelse(is.na(perf_se), 0, perf_se)
 worst <- best <- numeric(C)
 entered <- is.finite(crit_worst) & is.finite(crit_best)   # only endpoints entered by the user bound the simulated draws
 for (j in 1:C) {
   if (is.finite(crit_worst[j]) && is.finite(crit_best[j])) { worst[j] <- crit_worst[j]; best[j] <- crit_best[j]; next }
-  lo <- min(perf_mean[, j]); hi <- max(perf_mean[, j])
+  lo <- min(perf_mean[, j] - Z95 * se0[, j]); hi <- max(perf_mean[, j] + Z95 * se0[, j])
   if (lo == hi) { lo <- lo - 0.5; hi <- hi + 0.5 }
   if (crit_type[j] == "harm") { worst[j] <- hi; best[j] <- lo } else { worst[j] <- lo; best[j] <- hi }
 }

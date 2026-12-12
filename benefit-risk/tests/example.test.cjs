@@ -1,14 +1,16 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const {page}=require('./page-harness.cjs');
-test('built-in example: scores at the means, weights and ranges equal the untouched baseline; simulated results are not cut at the means',()=>{
+test('built-in example: inputs and weights equal the untouched baseline; the default scale spans the 95% intervals',()=>{
  const before=page(p=>execFileSync('git',['show','7a790ada:'+p],{encoding:'utf8'})).example();
  const after=page().example();
  assert.deepEqual(after.input,before.input);
- for(const k of ['deterministic','weightsNorm','ranges','iterations','seed'])assert.deepEqual(after.result[k],before.result[k]);
- assert.deepEqual(after.result.smaa.map(x=>(x.pBest*100).toFixed(0)),['48','46','6']);
- assert.equal(after.result.evpi.toFixed(4),'0.0778');
- assert.deepEqual(after.result.deterministic.map(x=>x.value.toFixed(3)),['0.605','0.600','0.400']);
+ for(const k of ['weightsNorm','iterations','seed'])assert.deepEqual(after.result[k],before.result[k]);
+ assert.deepEqual(after.result.smaa.map(x=>(x.pBest*100).toFixed(0)),['88','12','0']);
+ assert.deepEqual(after.result.smaa.map(x=>x.id),['Tirzepatide','Semaglutide','Liraglutide']);
+ assert.equal(after.result.evpi.toFixed(4),'0.0054');
+ assert.deepEqual(after.result.deterministic.map(x=>x.value.toFixed(3)),['0.657','0.553','0.327']);
+ assert.deepEqual(after.result.ranges.map(x=>[x.worst.toFixed(3),x.best.toFixed(3)]),[['4.420','19.172'],['27.920','14.080']]);
 });
 test('page loads pure modules, uses endpoints, refuses malformed rows and clears export state on edits',()=>{
  const p=page();p.example();

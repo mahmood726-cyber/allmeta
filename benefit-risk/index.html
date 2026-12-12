@@ -101,7 +101,7 @@
       </section>
       <section class="panel">
         <h2>Caveats (read before deciding)</h2>
-        <div class="assum"><strong>MCDA is a structured value judgement, not a fact.</strong> The <em>weights</em> encode whose preferences matter and should be elicited/varied, not guessed. The partial value functions are <em>linear</em> over the observed range (a simplification). SMAA propagates the <em>statistical</em> uncertainty in each effect (mean ± SE) but not structural/model uncertainty or uncertain weights. Finite Monte Carlo estimates depend on seed and draw count; no Monte Carlo error intervals are shown. EVPI is on the entered value scale, conditional on this model; it is not a population or monetary EVPI. Vary the weights and re-run before acting.</div>
+        <div class="assum"><strong>MCDA is a structured value judgement, not a fact.</strong> The <em>weights</em> encode whose preferences matter and should be elicited/varied, not guessed. The partial value functions are <em>linear</em> over each criterion's range (a simplification). SMAA propagates the <em>statistical</em> uncertainty in each effect (mean ± SE) but not structural/model uncertainty or uncertain weights. Finite Monte Carlo estimates depend on seed and draw count; no Monte Carlo error intervals are shown. EVPI is on the entered value scale, conditional on this model; it is not a population or monetary EVPI. Vary the weights and re-run before acting.</div>
       </section>
       <section class="panel" id="r-panel" aria-label="Check in R">
         <h2>Check in R</h2>
@@ -113,7 +113,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Method: linear partial value functions v(x)∈[0,1] (benefit: higher better; harm: lower better) over each criterion's range at the entered means; simulated draws are cut at 0 or 1 only where you enter worst and best endpoints; total value = Σ&nbsp;wⱼ·vⱼ. SMAA (Tervonen &amp; Lahdelma 2007) samples each treatment×criterion ~ N(mean, SE) and counts strictly better alternatives for rank-acceptability; ties share the best rank they occupy, so P(best) can sum above one; EVPI = E[maxₜ Vₜ] − maxₜ E[Vₜ] from the same draws. Deterministic (seeded PRNG) so runs reproduce. Idea integrated from the glp1-obesity-mbnma benefit-risk arm; generalised to a standard MCDA + VOI workflow (linear value functions, statistical-uncertainty SMAA). Everything runs on your device.</p>
+  <p class="footer-note">Method: linear partial value functions v(x)∈[0,1] (benefit: higher better; harm: lower better) over each criterion's range. Where you enter no worst and best endpoints, the range runs from the lowest lower 95% limit to the highest upper 95% limit of the entered values (mean ± 1.96 SE; the highest and lowest mean if no SE is entered), so the scores depend on the SEs; simulated draws are cut at 0 or 1 only where you enter worst and best endpoints; total value = Σ&nbsp;wⱼ·vⱼ. SMAA (Tervonen &amp; Lahdelma 2007) samples each treatment×criterion ~ N(mean, SE) and counts strictly better alternatives for rank-acceptability; ties share the best rank they occupy, so P(best) can sum above one; EVPI = E[maxₜ Vₜ] − maxₜ E[Vₜ] from the same draws. Deterministic (seeded PRNG) so runs reproduce. Idea integrated from the glp1-obesity-mbnma benefit-risk arm; generalised to a standard MCDA + VOI workflow (linear value functions, statistical-uncertainty SMAA). Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
