@@ -153,7 +153,7 @@
         if (km.some(function (p) { return p.S < 0 || p.S > 1; })) errs.push(who + "km_points S must be a proportion from 0 to 1 (CT.gov posts percentages: divide by 100)");
         // The engine calls the number at risk nar_points. A value after the last KM point says nothing about the
         // curve, and the engine would move it back to that point.
-        var key = Array.isArray(a.nar_points) && a.nar_points.length ? "nar_points" : "number_at_risk", nar = list(key);
+        var key = a.nar_points != null && !(Array.isArray(a.nar_points) && !a.nar_points.length) ? "nar_points" : "number_at_risk", nar = list(key);
         nar.every(function (p) { return need(p.t, key + " t") && need(p.n, key + " n"); });
         var last = Math.max.apply(null, km.map(function (p) { return p.t; }));
         a.nar_points = nar.filter(function (p) { return p.t <= last; });
