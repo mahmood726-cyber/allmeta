@@ -70,3 +70,16 @@ def test_a_receipt_is_one_snapshot(obs):
 def test_removing_every_study_drops_the_old_verdict(obs):
     assert obs["beforeEmpty"]["status"] == "Match"
     assert obs["afterEmpty"]["status"] not in ("Match", "Mismatch"), obs["afterEmpty"]
+
+
+# Claude API review of #845 @554fd8d4: the PM output left in the textarea must not be re-attributed to REML by a
+# second click on Compare; going back to PM, the same text is valid again.
+def test_recompare_of_stale_pasted_output_is_refused(obs):
+    o = obs["recompareStale"]
+    assert o["status"] not in ("Match", "Mismatch"), o
+    assert "\u2713" not in o["compare"] and "\u2717" not in o["compare"], o
+    assert obs["recompareStaleBlob"] is None, "no receipt for R output of another estimator"
+
+
+def test_same_text_for_the_inputs_it_was_pasted_for_still_matches(obs):
+    assert obs["recompareBack"]["status"] == "Match", obs["recompareBack"]

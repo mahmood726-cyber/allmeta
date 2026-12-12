@@ -81,5 +81,10 @@ const snap = () => ({ status: el("status").textContent, compare: el("compare-hos
   // 7. Every study is removed after a match.
   el("btn-parse-r").fire("click"); obs.beforeEmpty = snap();
   el("f-data").value = ""; el("f-data").fire("input"); obs.afterEmpty = snap();
+  // Claude API review of #845 @554fd8d4: Compare again, without touching the textarea, after the estimator changed.
+  setSel("f-method", "PM"); el("btn-example")._h.click[0](); el("f-r-output").value = rOut("PM", "z"); el("btn-parse-r").fire("click");
+  setSel("f-method", "REML"); sb.__toasts.length = 0; el("btn-parse-r").fire("click");
+  obs.recompareStale = snap(); sb.__blob = null; await el("btn-cert")._h.click[0](); obs.recompareStaleBlob = sb.__blob;
+  setSel("f-method", "PM"); el("btn-parse-r").fire("click"); obs.recompareBack = snap();
   process.stdout.write(JSON.stringify(obs));
 })().catch(e => { console.error(e); process.exit(1); });
