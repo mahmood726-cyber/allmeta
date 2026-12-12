@@ -84,9 +84,9 @@
         { re: /(?:telephone|phone|web[\s-]?based|internet|online|pharmacy[\s-]?controlled|interactive\s+voice)\s*(?:[\s-]?(?:based|controlled))?\s*randomi[sz]/i, w: 0.9, note: "telephone/web/pharmacy randomisation", neg: true },
         { re: /sequentially\s+numbered,?\s+opaque,?\s+sealed\s+envelope/i, w: 0.95, note: "SNOSE (opaque sealed envelopes)", neg: true },
         { re: /opaque,?\s+sealed\s+envelope/i, w: 0.9, note: "opaque sealed envelopes", neg: true },
-        { re: /\bopaque\b/i, w: 0.78, note: "opaque envelopes", neg: true },
+        { re: /\bopaque\b/i, w: 0.78, note: "opaque envelopes", neg: true, needs: /envelope/i },
         { re: /sequentially\s+numbered\s+(?:drug\s+)?container/i, w: 0.85, note: "sequentially numbered containers", neg: true },
-        { re: /identical\s+(?:in\s+)?appearance/i, w: 0.7, note: "identical containers", neg: true },
+        { re: /identical\s+(?:in\s+)?appearance/i, w: 0.7, note: "identical containers", neg: true, needs: /container|envelope|numbered|\bpack(?:s|ets?|ages?)?\b|\bkits?\b/i },
         { re: /allocation\s+(?:was\s+)?conceal/i, w: 0.82, note: "allocation concealed", neg: true },
         { re: /conceal(?:ed|ment)\s+(?:of\s+)?(?:the\s+)?allocation/i, w: 0.82, note: "concealment of allocation", neg: true },
         { re: /\bSNOSE\b/, w: 0.85, note: "SNOSE", neg: true },
@@ -219,16 +219,20 @@
   // envelopes and assessors were not blinded" are not read as negated.
   var CLAUSE_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who)\b/ig;
   var NEG_BEFORE_RE = /\b(?:neither|nor)\b|(?:\b(?:not|never|cannot)|n't)\s+(?:been\s+|be\s+)?(?:determined|reported|stated|described|clear|known|mentioned|specified|documented|possible)\b|\bunable\s+to\s+(?:determine|tell|know|confirm)\b|\bunclear\s+(?:whether|if)\b/i;
-  var NEG_AFTER_RE = /\b(?:not|never|neither|nor|cannot)\b|n't\b/i;
+  // After the cue, a negation is the cue's own only when it says the method was not used, done, kept, possible or
+  // reported ("envelopes were not used", "concealment was not described"). "This double-blind trial did not show a
+  // difference" and "codes were not released until database lock" say nothing against the cue: main's reading stays.
+  var NEG_USE = "(?=(?:\\s+(?:been|be|being|ever|always|in\\s+fact|\\w+ly))*\\s+(?:used?|using|utili[sz]ed?|done|performed|applied|implemented|employed|adopted|undertaken|" +
+    "carried\\s+out|conducted|attempted|ensured|achieved|maintained|preserved|kept|possible|feasible|practicable|practical|sealed|opaque|" +
+    "concealed|blinded|masked|randomi[sz]ed|generated|adequate|reported|described|stated|mentioned|specified|documented|detailed|clear|known|" +
+    "available|successful|effective)\\b)";
+  var NEG_AFTER_RE = new RegExp("(?:\\b(?:not|never|neither|nor|cannot)\\b|n't\\b)" + NEG_USE, "i");
   var CLAUSE_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who)\b/ig;
-  var NEG_VERB_RE = /\b(?:was|were|is|are|had|has|have|be|been|did|does|do)\s*(?:,[^,.;:!?\n]{0,40},\s*)?(?:not|never)\b|\b(?:was|were|is|are|had|has|have|did|does|do)n't\b/i;
+  var NEG_VERB_RE = new RegExp("(?:\\b(?:was|were|is|are|had|has|have|be|been|did|does|do)\\s*(?:,[^,.;:!?\\n]{0,40},\\s*)?(?:not|never)\\b|\\b(?:was|were|is|are|had|has|have|did|does|do)n't\\b)" + NEG_USE, "i");
   // After the cue, a causal "as they/it ..." clause and a ", which ..." clause also end the
   // cue's clause: "assessors were blinded as they were not involved" stays blinded.
   var AFTER_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|whose|so\s+that|who|which|that)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
   var AFTER_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|whose|so\s+that|who|which|that)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
-  // A who/which clause has its own first verb; a negated verb after that one belongs to the
-  // cue: "envelopes prepared by staff who were independent of the trial were not used".
-  var REL_FIRST_VERB_RE = /\b(?:was|were|is|are|had|has|have|be|been|did|does|do)(?:n't)?\b(?:\s+(?:not|never)\b)?/i;
 
   // "a statistician not involved in the trial", "patients not responding to metformin": the "not"
   // describes that person, not the cue before it.
@@ -252,23 +256,14 @@
     AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
     m = AFTER_BREAK_NO_COMMA_RE.exec(rest);
     if (NEG_VERB_RE.test(m ? rest.slice(0, m.index) : rest)) return true;
-    if (m && /^(?:who|which|that)$/i.test(m[0])) {
-      var rel = rest.slice(m.index + m[0].length), v = REL_FIRST_VERB_RE.exec(rel);
-      // The clause's own first verb is skipped only when it directly follows who/which
-      // (an adverb may come between). After an ordinary verb ("who worked independently
-      // of the trial were not used") the auxiliary found is the main verb, so it is tested.
-      if (v && !/^\s*(?:\w+ly\s+)?$/.test(rel.slice(0, v.index))) v = null;
-      if (!v) {
-        AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
-        m = AFTER_BREAK_NO_COMMA_RE.exec(rel);
-        return NEG_VERB_RE.test(m ? rel.slice(0, m.index) : rel);
-      }
-      if (v) {
-        rel = rel.slice(v.index + v[0].length);
-        AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
-        m = AFTER_BREAK_NO_COMMA_RE.exec(rel);
-        return NEG_VERB_RE.test(m ? rel.slice(0, m.index) : rel);
-      }
+    // A who/which/that/whose clause after the cue: a "not used" inside it ("envelopes, which were not used in this
+    // trial, ...") or after it ("envelopes prepared by staff who were independent of the trial were not used")
+    // negates the cue. Any other "not" there ("which was not disclosed", "who were not involved") does not.
+    if (m && /^(?:who|which|that|whose)$/i.test(m[0])) {
+      var rel = rest.slice(m.index + m[0].length);
+      AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
+      m = AFTER_BREAK_NO_COMMA_RE.exec(rel);
+      return NEG_VERB_RE.test(m ? rel.slice(0, m.index) : rel);
     }
     return false;
   }
@@ -323,6 +318,8 @@
         if (cue.neg && NEG_IN_SPAN_RE.test(m[0])) { skipNegated(m); continue; }
         if (cue.neg && clauseNegated(t, m.index, m[0].length)) { skipNegated(m); continue; }
         var rec = { side: side, w: cue.w, note: cue.note, idx: m.index, match: m[0] };
+        // A cue that needs a companion word ("opaque" needs envelopes) and has none in its sentence is weak.
+        if (cue.needs && !cue.needs.test(sentenceAround(t, m.index, m[0].length))) rec.weak = true;
         votes.push(rec);
         if (!best[side] || cue.w > best[side].w) best[side] = rec;
       }
@@ -347,7 +344,10 @@
     var conf = winner.w;
     if (opp) conf = Math.max(0.45, winner.w - 0.6 * opp.w);
     var sentence = sentenceAround(t, winner.idx, winner.match.length);
-    return { judgment: judgment, confidence: +conf.toFixed(2), sentence: sentence, cue: winner.note, votes: votes, warnings: warnings };
+    var out = { judgment: judgment, confidence: +conf.toFixed(2), sentence: sentence, cue: winner.note, votes: votes, warnings: warnings };
+    // weakOnly: Low rests only on weak cues. The judgment is unchanged; suggestRoB2 reads the flag for 1.2.
+    if (judgment === "low" && votes.every(function (v) { return v.side !== "low" || v.weak; })) out.weakOnly = true;
+    return out;
   }
 
   // Map RoBBR/Cochrane bias string -> canonical domain key (for benchmarking).
@@ -461,6 +461,11 @@
       D4: { "4.1": "PN", "4.3": det.judgment === "low" ? "PN" : (det.judgment === "high" ? "PY" : "NI") },
       D5: { "5.1": answerFromJudgment(rep.judgment, "lowIsYes"), "5.2": rep.judgment === "high" ? "PY" : "PN" },
     };
+    // Under the guidance table 1.2 Y/PY gives D1 Low without a sequence cue. "opaque capsules" or "placebo identical
+    // in appearance" describe the drug, not concealment: with no sequence cue main gave Some concerns, and that is
+    // kept (1.2 NI) with a warning naming the sentence.
+    var weakD1 = alloc.weakOnly && seq.judgment !== "low" ? ["weak concealment cue: '" + alloc.sentence + "' \u2014 check manually"] : [];
+    if (weakD1.length) answers.D1["1.2"] = "NI";
     var support = { D1: seq.sentence || alloc.sentence, D2: perf.sentence, D3: attr.sentence, D4: det.sentence, D5: rep.sentence };
     var cues = { D1: seq.cue || alloc.cue, D2: perf.cue, D3: attr.cue, D4: det.cue, D5: rep.cue };
     var conf = { D1: Math.max(seq.confidence, alloc.confidence), D2: perf.confidence, D3: attr.confidence, D4: det.confidence, D5: rep.confidence };
@@ -469,7 +474,7 @@
       for (var a = 0; a < arguments.length; a++) (arguments[a].warnings || []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
       return out;
     };
-    var warnings = { D1: w(seq, alloc), D2: w(perf, attr), D3: w(attr), D4: w(det), D5: w(rep) };
+    var warnings = { D1: w(seq, alloc).concat(weakD1), D2: w(perf, attr), D3: w(attr), D4: w(det), D5: w(rep) };
 
     var verdicts = {};
     for (var i = 0; i < ROB2_DOMAINS.length; i++) {
