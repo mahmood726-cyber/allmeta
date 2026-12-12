@@ -31,7 +31,8 @@ The new engine is a separate file, and the new page is a separate folder.
 - **TSA-adjusted confidence interval** at each look: estimate +/- efficacy boundary x SE (RTSA's definition).
 - **Prediction interval** at each look with k >= 2: `mu +/- t_{k-1} sqrt(tau^2 + SE^2)` (RTSA reports none).
 - **Living update**: lock the design (RIS and R) at the current analysis, then add trials one at a time; each trial is a
-  new look and earlier looks keep their boundaries. (RTSA's retrospective analysis re-estimates the RIS from all data
+  new look (also when it adds 1% of the RIS or less, which RTSA's retrospective analysis merges into the next look)
+  and earlier looks keep their boundaries. (RTSA's retrospective analysis re-estimates the RIS from all data
   every time, which moves every earlier look.)
 
 Two profiles: **RTSA 0.2.2** (DL + HKSJ, D^2 as RTSA computes it, minimum trial count = ceiling of the root) for parity,

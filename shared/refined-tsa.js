@@ -808,7 +808,9 @@
         else if (mt.warHet && !(mt.minTrial !== 0)) ris.NR_tau_full = null;
         else if (!(mt.total[0] > 0) && profile === "allmeta") ris.NR_tau_full = null;
         else {
-          ris.NR_tau_full = mt.total[0] + nObsOrg;
+          // RTSA adds every input row (org_data); allmeta only the analysed trials, which are all the looks count
+          // (Codex #801: a removed double-zero trial of 1,000 raised the RIS from 7,013 to 8,013)
+          ris.NR_tau_full = mt.total[0] + (profile === "allmeta" ? nObsAdj : nObsOrg);
           if (mt.total[0] < 0) notes.push("RTSA conventions: RTSA's tau^2 adjustment gives a negative number of further participants here (the data already exceed what it asks for), so this information size is below the participants already analysed; it is shown only to match RTSA.");
         }
         if (profile === "allmeta" && ris.D2 >= 1) throw RefusalError("D^2 = 1: the diversity-adjusted RIS is infinite");
@@ -839,6 +841,14 @@
     timing.forEach(function (x, i) { if (x < R) { at.push(x); aIdx.push(i); } });
     at.push(R); aIdx.push(null);
     var fl2 = _filterLooks(at, aIdx);
+    if (opts.frozen) {   // living update: the added trial is a look, and looks already made stay looks, even at <= 1% (Codex #801)
+      var keep = {}, last = timing.length - 1;
+      opts.frozen.forEach(function (pb) { if (pb.index != null) keep[pb.index] = 1; });
+      if (timing[last] < R) keep[last] = 1;
+      var t3 = [], i3 = [];
+      at.forEach(function (x, k) { var ix = aIdx[k]; if (fl2.idx.indexOf(ix) >= 0 || (ix !== null && keep[ix])) { t3.push(x); i3.push(ix); } });
+      fl2 = { t: t3, idx: i3 };
+    }
     var u = fl2.t.slice(), uIdx = fl2.idx.slice();
     if (Math.max.apply(null, u) < 1 && Math.max.apply(null, u) < R) { u.push(R); uIdx.push(null); }
     if (profile === "allmeta" && u[u.length - 1] < R) {     // the 1% filter dropped the terminal look: it replaces the looks within 1% of it

@@ -144,3 +144,24 @@ test("fixed-effect RR keeps a trial with every participant an event in both arms
   // the RTSA profile keeps RTSA 0.2.2's removal
   assert.equal(T.analyse(R("A,100,100,100,100\nB,80,100,90,100"), { outcome: "RR", mc: 0.8, profile: "rtsa", fixed: true, RIS: 10000 }).removed.length, 1);
 });
+
+// Codex review of c03490f5, two blockers. Fail-first on that head.
+test("allmeta tau^2-adjusted RIS counts only the analysed trials (a removed double-zero RR trial adds nothing)", () => {
+  const r = T.analyse(R("A,10,100,20,100\nB,40,100,20,100\nC,10,100,20,100\nZero,0,500,0,500"), { outcome: "RR", mc: 0.5, pC: 0.2, profile: "allmeta" });
+  assert.equal(r.removed.length, 1); assert.equal(r.risUsed, "tau2");
+  // 600 analysed + 11 further trials of 583 (independent REML + RIS formula in R)
+  assert.equal(r.RIS, 7013);
+  assert.ok(Math.abs(r.looks[2].upper - 6.700765669) < 1e-6, String(r.looks[2].upper));
+});
+
+test("living update: an added trial is a look even when it adds <= 1% of the RIS, and its crossing is reported", () => {
+  let s = T.livingStart(R("A,77,500,100,500\nB,77,500,100,500"), { outcome: "RR", mc: 0.8, pC: 0.2, profile: "allmeta", fixed: true });
+  assert.equal(s.result.RIS, 3878);
+  const before = s.result.looks.map((l) => l.upper);
+  s = T.livingAdd(s, R("C,1,18,10,18")[0]);
+  const L = s.result.looks[2];
+  assert.ok(Math.abs(L.upper - 2.805619636) < 1e-6, String(L.upper));
+  assert.equal(L.decision, "efficacy"); assert.equal(s.result.decision.look, 2);
+  assert.ok(Math.abs(Math.exp(L.tsaFixed[0]) - 0.5632363) < 1e-6 && Math.abs(Math.exp(L.tsaFixed[1]) - 0.9672399) < 1e-6, String(L.tsaFixed.map(Math.exp)));
+  assert.deepEqual(s.result.looks.slice(0, 2).map((l) => l.upper), before);   // earlier looks keep their boundaries
+});
