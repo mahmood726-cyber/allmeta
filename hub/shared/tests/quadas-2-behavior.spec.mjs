@@ -92,5 +92,9 @@ test.describe('quadas-2', () => {
     const t = await page.textContent('body');
     expect(t).toMatch(/"No" answer[^.]*suggests High/i);
     expect(t).toMatch(/override/i);
+    // The default applies once every question in the domain is answered; a blank keeps it Unclear.
+    expect(t).toMatch(/question left blank stays Unclear/i);
+    const ev = a => page.evaluate(x => window.__almQuadas(x), a);
+    expect((await ev({ D2: { '2.2': 'N' } })).D2, '2.1 blank, 2.2=N → unclear (incomplete)').toBe('unclear');
   });
 });
