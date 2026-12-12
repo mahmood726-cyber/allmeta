@@ -711,15 +711,32 @@
       }
       out.push(cur); return out;
     }
-    // Tab-delimited exports (Web of Science savedrecs.txt, Excel "Text (Tab delimited)"): one
-    // record per line, cells split on tabs, a cell wrapped in quotes is unwrapped.
+    // Tab-delimited exports (Web of Science savedrecs.txt, Excel "Text (Tab delimited)"): cells split
+    // on tabs. A cell that starts with a quote is a quoted cell (Excel): it may hold tabs, line breaks
+    // and doubled quotes. If a quote is never closed, fall back to one record per line.
     function tsvRows(text) {
-      return String(text).replace(/^\uFEFF/, "").split(/\r?\n/).filter(function (l) { return l.trim(); })
-        .map(function (l) {
+      var t = String(text).replace(/^\uFEFF/, ""), rows = [], row = [], cur = "", inQ = false, cellStart = true, i, ch;
+      for (i = 0; i < t.length; i++) {
+        ch = t.charAt(i);
+        if (inQ) {
+          if (ch === '"') { if (t.charAt(i + 1) === '"') { cur += '"'; i++; } else inQ = false; }
+          else cur += ch;
+        } else if (ch === '"' && cellStart) { inQ = true; cellStart = false; }
+        else if (ch === "\t") { row.push(cur); cur = ""; cellStart = true; }
+        else if (ch === "\n" || ch === "\r") {
+          if (ch === "\r" && t.charAt(i + 1) === "\n") i++;
+          row.push(cur); rows.push(row); row = []; cur = ""; cellStart = true;
+        } else { cur += ch; cellStart = false; }
+      }
+      if (inQ) {
+        return t.split(/\r?\n/).filter(function (l) { return l.trim(); }).map(function (l) {
           return l.split("\t").map(function (c) {
             return (c.length > 1 && c.charAt(0) === '"' && c.charAt(c.length - 1) === '"') ? c.slice(1, -1).replace(/""/g, '"') : c;
           });
         });
+      }
+      if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
     }
     function isTabDelimited(text) {
       var first = String(text).replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0];
