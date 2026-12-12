@@ -95,7 +95,8 @@
 
   /**
    * Build a receipt that binds an export to its analysis.
-   *   opts: { studies, method, results, label?, artifactHash?, key? }
+   *   opts: { studies, method, results, label?, artifactHash?, key?, keyless? }
+   *   keyless: true skips the HMAC signer (it keeps only effect/SE records) and seals every study keylessly.
    * Returns (Promise):
    *   { signed: true,  receipt }                          (HMAC-signed)
    *   { signed: false, reason, manifest }                 (no key / no signer)
@@ -105,6 +106,7 @@
     opts = opts || {};
     var MaStudies = global.MaStudies;
     var extra = _extra(opts);
+    if (opts.keyless) return await _sealManifest(opts, extra, "keyless: records are not effect/SE pairs");
     if (!MaStudies || typeof MaStudies.toTruthCert !== "function") {
       return await _sealManifest(opts, extra, "MaStudies signer not loaded");
     }

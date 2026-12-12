@@ -512,12 +512,7 @@
           results.verifiedInputsHash = inputsAtRun;
           results.currentInputsHash = currentInputs;
           if (results.currentRevision === null) results.currentRevisionNote = 'inputs changed since the run; current revision not computed (would re-run the analysis)';
-          var receipt;
-          if (global.AlmTruthCertExport && typeof global.AlmTruthCertExport.buildReceipt === 'function') {
-            receipt = global.AlmTruthCertExport.sidecarJSON(await global.AlmTruthCertExport.buildReceipt({ studies: Array.isArray(state.rows) ? state.rows : [], method: 'Verify in R (webR)', label: app + '-verify-in-r', results: results }));
-          } else {
-            receipt = JSON.stringify({ signed: false, contentHash: null, reason: 'shared/truthcert-export.js not loaded', extra: { results: results } }, null, 2);
-          }
+          var receipt = await receiptJSON(state.rows, app, results);
           all.push({ name: 'truthcert.json', string: receipt });
           saveBlob(new Blob([global.AlmZip.zip(all)], { type: 'application/zip' }), app + '-verify-in-r.zip');
         });
@@ -541,8 +536,23 @@
     return { onShow: function () { checkStale(true); } };
   }
 
+  // truthcert.json for the ZIP. The HMAC signer (MaStudies.toTruthCert, used when a 'truthcert-hmac-key' is set)
+  // keeps only effect/SE records, so rows of counts would be signed as studies: []. Those get the keyless seal.
+  async function receiptJSON(rows, app, results) {
+    var studies = Array.isArray(rows) ? rows : [];
+    var TC = global.AlmTruthCertExport;
+    if (!TC || typeof TC.buildReceipt !== 'function') {
+      return JSON.stringify({ signed: false, contentHash: null, reason: 'shared/truthcert-export.js not loaded', extra: { results: results } }, null, 2);
+    }
+    var effectSe = studies.every(function (r) {
+      return r && typeof r.est === 'number' && isFinite(r.est) && typeof r.se === 'number' && isFinite(r.se) && r.se > 0;
+    });
+    return TC.sidecarJSON(await TC.buildReceipt({ studies: studies, method: 'Verify in R (webR)', label: app + '-verify-in-r',
+      results: results, keyless: !effectSe }));
+  }
+
   var mod = { label: 'Verify in R', render: render };
-  var api = { evaluate: evaluate, summaryText: summaryText, testHookActive: testHookActive, serializeSvg: serializeSvg, comparisonCsv: comparisonCsv, provenanceCsv: provenanceCsv, PROVENANCE_COLUMNS: PROV_COLS, csvCell: csvCell, downloadScript: downloadScript, module: mod };
+  var api = { evaluate: evaluate, summaryText: summaryText, testHookActive: testHookActive, serializeSvg: serializeSvg, comparisonCsv: comparisonCsv, provenanceCsv: provenanceCsv, PROVENANCE_COLUMNS: PROV_COLS, csvCell: csvCell, downloadScript: downloadScript, receiptJSON: receiptJSON, module: mod };
   global.AlmVerifyR = api;
   if (global.AlmFeatures && typeof global.AlmFeatures.registerModule === 'function') global.AlmFeatures.registerModule('verify', mod);
   else (global.AlmFeaturesPending = global.AlmFeaturesPending || []).push(['verify', mod]);
