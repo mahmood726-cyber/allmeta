@@ -246,7 +246,8 @@
     // once the inputs change, it is cleared, never compared with a fit of other inputs (stale "Match"/"Mismatch").
     let lastRFor = null;
     // Pasted output is tied to the inputs it was first compared for: once those inputs change, the same text in the
-    // box is not taken as R output for the new inputs (it carries no estimator or test the page could check).
+    // box is not taken as R output for the new inputs (it carries no estimator or test the page could check), unless
+    // the box was pasted into or edited after that comparison (see attach()).
     let pastedText = null, pastedFor = null;
     function currentScript() {
       const state = readState(), parsed = parseStudies(state.data);
@@ -733,6 +734,9 @@
 
     function attach() {
       for (const id of Object.values(fields)) { const el = document.getElementById(id); if (el) el.addEventListener("input", render); }
+      // A paste or edit in the output box after the inputs changed is the user supplying output for the inputs shown
+      // now, even when the text is identical (FE and a tau^2 = 0 RE print the same): the stale-paste refusal is lifted.
+      for (const t of ["input", "paste"]) document.getElementById("f-r-output").addEventListener(t, () => { pastedText = null; pastedFor = null; });
       document.getElementById("btn-run-webr").addEventListener("click", onRunWebR);
       document.getElementById("btn-export-r").addEventListener("click", onExportR);
       document.getElementById("btn-parse-r").addEventListener("click", onParseR);
