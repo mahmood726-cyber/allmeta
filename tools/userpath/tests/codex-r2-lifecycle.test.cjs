@@ -56,6 +56,21 @@ test("r4 blocker 1: a MISMATCH the run removed and printed again is counted: FAI
   assert.equal(pre.verdict, "FAIL", JSON.stringify(pre));
 });
 
+// Codex review of ca60ecf8: the removed-line check looked only at whether the line was still present somewhere, so
+// another panel's identical line (its own old "MISMATCH 1/2", unchanged throughout) hid that this run removed its
+// copy and printed it again. Copies are counted: one copy stayed on screen, the second copy in the result is new.
+test("r5 blocker 2: a repeated MISMATCH is counted although another panel shows the same line: FAIL, not PASS", () => {
+  const v = U.judge(verify, inpage("MISMATCH 1/2\nMISMATCH 1/2", "MISMATCH 1/2\nMISMATCH 1/2\nMATCH 3/3",
+    { sync: "MISMATCH 1/2\nRunning R ...", snaps: ["MISMATCH 1/2\nRunning R ...", "MISMATCH 1/2\nMISMATCH 1/2", "MISMATCH 1/2\nMISMATCH 1/2\nMATCH 3/3"] }));
+  assert.equal(v.verdict, "FAIL", JSON.stringify(v));
+});
+test("r5 control: two identical old lines that both stay on screen are not this run's output", () => {
+  const v = U.judge(verify, inpage("MISMATCH 1/2\nMISMATCH 1/2\nReady", "MISMATCH 1/2\nMISMATCH 1/2\nMATCH 3/3",
+    { sync: "MISMATCH 1/2\nMISMATCH 1/2\nRunning R ...", snaps: ["MISMATCH 1/2\nMISMATCH 1/2\nRunning R ...", "MISMATCH 1/2\nMISMATCH 1/2\nMATCH 3/3"] }));
+  assert.equal(v.verdict, "PASS", JSON.stringify(v));
+  assert.equal(v.total, 3);
+});
+
 let chromium = null;
 try { chromium = require(process.env.PLAYWRIGHT_CORE || "playwright").chromium; } catch (e) { try { chromium = require("playwright-core").chromium; } catch (e2) { chromium = null; } }
 test("lifecycle recorder in a real page: Codex's two-panel page is UNKNOWN, a clearing rerun with a repeated MISMATCH is FAIL",
