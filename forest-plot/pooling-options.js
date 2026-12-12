@@ -197,13 +197,15 @@
   // iterative tau^2 early (ML tau^2 0 where the optimum is 1.6e-5), and a fixed threshold of 1e-12 cannot be met
   // when tau^2 is large in raw units (metafor compares the absolute tau^2 step), so threshold/tol are 1e-12 times
   // S = max(1, range(TE)^2, max(seTE^2)), maxiter 10000, tau2.max = max(1e8, 100 * range^2).
-  function rControl(studies, tau2Init) {
+  // tau2Hi: the panel's Q-profile upper bound; R's confint search stops at tau2.max, so it is raised to 10 x that
+  // bound when 100 range^2 is below it (Codex #881: TE 0, 2000, SE 100, 100 gave "> 4e8" in R, 2.04e9 on the panel).
+  function rControl(studies, tau2Init, tau2Hi) {
     var lo = Infinity, hi = -Infinity, vmax = 0;
     studies.forEach(function (s) {
       if (finite(s.est)) { lo = Math.min(lo, s.est); hi = Math.max(hi, s.est); }
       var v = finite(s.se) ? s.se * s.se : s.v; if (finite(v)) vmax = Math.max(vmax, v);
     });
-    var r2 = hi > lo ? (hi - lo) * (hi - lo) : 0, S = Math.max(1, r2, vmax), tmax = Math.max(1e8, 100 * r2);
+    var r2 = hi > lo ? (hi - lo) * (hi - lo) : 0, S = Math.max(1, r2, vmax), tmax = Math.max(1e8, 100 * r2, finite(tau2Hi) ? 10 * tau2Hi : 0);
     var num = function (x) { var t = Number(x.toPrecision(3)), l = Math.log10(t); return (Math.abs(l - Math.round(l)) < 1e-12 ? "1e" + Math.round(l) : t.toExponential()).replace("e+", "e"); };
     if (!finite(S) || !finite(tmax)) S = 1, tmax = 1e8;
     // tau2.init: Fisher scoring (ML, REML, EB) climbs to the nearest mode; started from the page's estimate (the
@@ -222,9 +224,13 @@
     if (c[1]) args.push('adhoc.hakn.ci = "' + c[1] + '"');
     if (p) { args.push("prediction = TRUE", 'method.predict = "' + p[0] + '"'); if (p[1]) args.push('adhoc.hakn.pi = "' + p[1] + '"'); }
     else args.push("prediction = FALSE");
-    var t2init = null;
-    if (["ML", "REML", "EB"].indexOf(method) >= 0) { try { t2init = analyze(studies, { method: method, ci: "classic", pi: "V" }).het.tau2; } catch (e) { t2init = null; } }
-    args.push("control = " + rControl(studies, t2init));
+    var t2init = null, t2hi = null;
+    try {
+      var het = analyze(studies, { method: method, ci: "classic", pi: "V" }).het;
+      if (["ML", "REML", "EB"].indexOf(method) >= 0) t2init = het.tau2;
+      t2hi = het.tau2_hi;
+    } catch (e) { t2init = null; t2hi = null; }
+    args.push("control = " + rControl(studies, t2init, t2hi));
     var L = ["library(meta)",
       "TE    <- c(" + studies.map(function (s) { return f(s.est); }).join(", ") + ")",
       "seTE  <- c(" + studies.map(function (s) { return f(finite(s.se) ? s.se : Math.sqrt(s.v)); }).join(", ") + ")",
