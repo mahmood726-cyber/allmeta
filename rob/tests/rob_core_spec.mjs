@@ -90,5 +90,56 @@ eq(RC.overallRoB2({ D1: "low", D2: "some", D3: "low", D4: "low", D5: "low" }), "
   eq(r.verdicts.D1, "low", "concealed allocation, method unreported -> D1 low (Table 4)");
 }
 
+// --- negation AFTER a cue, or anywhere earlier in its clause ---------------
+// A low cue whose own clause negates it must not award Low; the domain is left
+// unclear (Some concerns in RoB 2) with a warning that names the sentence.
+{
+  const warnFor = s => "negated cue: '" + s + "' \u2014 check manually";
+  const ex = "Allocation was not concealed; opaque envelopes were not used.";
+  let s = RC.scoreDomain(ex, RC.DOMAINS.allocation);
+  eq(s.judgment, "unclear", "'opaque envelopes were not used' -> allocation not low");
+  eq(JSON.stringify(s.warnings), JSON.stringify([warnFor(ex)]), "negated opaque cue -> warning naming the sentence");
+  let r = RC.suggestRoB2(ex);
+  eq(r.answers.D1["1.2"], "NI", "negated concealment -> 1.2 NI");
+  eq(r.verdicts.D1, "some", "negated concealment -> D1 Some concerns");
+  eq(JSON.stringify((r.warnings || {}).D1), JSON.stringify([warnFor(ex)]), "RoB 2 D1 carries the negated-cue warning");
+
+  for (const t of ["Allocation was concealed using sealed opaque envelopes.", "allocation was concealed using sealed opaque envelopes"]) {
+    s = RC.scoreDomain(t, RC.DOMAINS.allocation);
+    eq(s.judgment, "low", "'" + t + "' -> allocation still low");
+    eq((s.warnings || []).length, 0, "'" + t + "' -> no warning");
+  }
+  eq((RC.scoreDomain(lowText, RC.DOMAINS.allocation).warnings || []).length, 0, "low-risk RCT text -> no warning");
+
+  s = RC.scoreDomain("Participants were not randomised.", RC.DOMAINS.sequence);
+  ok(s.judgment !== "low", "'not randomised' -> sequence not low");
+  eq(RC.suggestRoB2("Participants were not randomised.").verdicts.D1 !== "low", true, "'not randomised' -> D1 not low");
+  const nr = "Participants were not randomised; a computer-generated list was not used.";
+  s = RC.scoreDomain(nr, RC.DOMAINS.sequence);
+  eq(s.judgment, "unclear", "'computer-generated list was not used' -> sequence unclear");
+  eq(JSON.stringify(s.warnings), JSON.stringify([warnFor(nr)]), "negated computer-generated cue -> warning");
+
+  const cnd = "It could not be determined whether allocation was concealed.";
+  s = RC.scoreDomain(cnd, RC.DOMAINS.allocation);
+  eq(s.judgment, "unclear", "'could not be determined whether allocation was concealed' -> unclear");
+  eq(JSON.stringify(s.warnings), JSON.stringify([warnFor(cnd)]), "'could not be determined' -> warning");
+  const dbl = "It is not clear that opaque envelopes were not used.";
+  s = RC.scoreDomain(dbl, RC.DOMAINS.allocation);
+  eq(s.judgment, "unclear", "double negative -> unclear");
+  eq(JSON.stringify(s.warnings), JSON.stringify([warnFor(dbl)]), "double negative -> warning");
+  const nn = "Neither participants nor personnel were blinded.";
+  s = RC.scoreDomain(nn, RC.DOMAINS.performance);
+  ok(s.judgment !== "low", "neither/nor -> performance not low");
+  eq(JSON.stringify(s.warnings), JSON.stringify([warnFor(nn)]), "neither/nor -> warning");
+  // A negation in another clause, or after a comma before the cue, is not this cue's.
+  eq(RC.scoreDomain("No, the investigators said the sequence was computer-generated.", RC.DOMAINS.sequence).judgment, "low", "'No,' then cue -> still low");
+}
+
+// --- sentence boundaries: a period inside a URL/domain is not a sentence end;
+//     a newline before the cue is.
+eq(RC.sentenceAround("The trial was registered at ClinicalTrials.gov (NCT01234567) before enrolment. Next.", 14, 10),
+   "The trial was registered at ClinicalTrials.gov (NCT01234567) before enrolment.", "ClinicalTrials.gov does not end the sentence");
+eq(RC.sentenceAround("line one\nopaque here", 9, 6), "opaque here", "newline before the cue is a boundary");
+
 console.log("\n" + (fails ? fails + " FAILURES" : "ALL PASS"));
 process.exit(fails ? 1 : 0);
