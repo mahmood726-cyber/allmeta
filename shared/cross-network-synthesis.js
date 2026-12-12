@@ -119,7 +119,7 @@
         anchor = _ivPool(rcts, tau2Rct);
       } else {
         anchor = { mu: NaN, se: NaN, k: 0 };
-        warnings.push(cname + ": no RCT anchor — synthesis falls back to naive pool");
+        warnings.push(cname + ": no RCT anchor — synthesis falls back to naive pool (DerSimonian-Laird random effects, not bias-corrected)");
       }
 
       // (b) IPD bias offset (typically ~0 if IPD is the same trials, but
@@ -241,6 +241,13 @@
           });
         });
         seSyn = Math.sqrt(varSyn);
+      }
+      // No RCT: no bias offset is estimable, so this is the plain random-effects pool of the rows as given (see the
+      // warning). The variance formula above is for a pool that includes an anchor and would give 0 here.
+      if (!rcts.length) {
+        var naiveRows = ipds.concat(obs), naive = _ivPool(naiveRows, _tau2_DL(naiveRows));
+        muSyn = naive.mu; seSyn = naive.se;
+        deltaIpd = deltaObs = NaN;   // not estimated, not zero
       }
 
       results[cname] = {

@@ -76,7 +76,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit multi-outcome NMA</button>
       <div class="note">
-        Multi-arm trials with 3+ arms: contribute 2 contrast rows per outcome (same studyId across rows triggers the τ²/2 between-study off-diagonals; rows must share the first-listed arm). Only contrast SEs are entered, so the WITHIN-study covariance of a multi-arm trial's contrasts (the shared arm's variance) is not modelled and its SEs are optimistic — e.g. a 3-arm A/B/C trial gives B vs A −0.476 (SE 0.240) here vs netmeta −0.460 (SE 0.246). The Σ_RE^outcomes estimate uses DL τ² per outcome + sample-correlation of per-row residuals — fast and good for typical clinical data. Use the K-variate REML in <code>multi-outcome-ma/</code> for slow-but-exact estimation on small networks.
+        Multi-arm trials: enter a trial with k arms as k−1 rows with the same study name, every row starting with the same shared arm (arms A, B, C: <code>M, A, B, …</code> and <code>M, A, C, …</code>). Rows of one study get the τ²/2 between-study off-diagonals. Rows that chain (A, B then B, C) or list every pair (A-B, A-C and B-C) are refused, naming the study. Only contrast SEs are entered, so the WITHIN-study covariance of a multi-arm trial's contrasts (the shared arm's variance) is not modelled and its SEs are optimistic — e.g. a 3-arm A/B/C trial gives B vs A −0.476 (SE 0.240) here vs netmeta −0.460 (SE 0.246). The Σ_RE^outcomes estimate uses DL τ² per outcome + sample-correlation of per-row residuals — fast and good for typical clinical data. Use the K-variate REML in <code>multi-outcome-ma/</code> for slow-but-exact estimation on small networks.
       </div>
     </section>
     <section class="panel">
@@ -103,28 +103,34 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
   (function () {
     "use strict";
 
+    // A whole field that is one finite number ("0,5", "-20x" and "" are not).
+    function strictNum(s) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; }
+    // Rows, or an error naming the first line that cannot be used: a skipped or shifted row changes the fit.
     function parse(text) {
-      var rows = [];
+      var rows = [], K = null, seen = 0;
       var lines = text.split(/\r?\n/);
-      var K = null;
+      function bad(i, why) { return { rows: [], K: 0, error: "Nothing was calculated. Line " + (i + 1) + ": " + why }; }
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 5 || ((parts.length - 3) % 2 !== 0)) continue;
-        var studyId = parts[0], trtA = parts[1], trtB = parts[2];
+        if (seen++ === 0 && parts.length >= 5 && parts.slice(3).every(function (v) { return !isFinite(strictNum(v)) && /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); })) continue;   // header: names, not missing or junk numbers
         var nOutcomes = (parts.length - 3) / 2;
+        if (parts.length < 5 || nOutcomes % 1 !== 0) return bad(i, "expected study, two treatments, then an effect and an SE for each outcome. Use a point for decimals.");
         if (K === null) K = nOutcomes;
-        if (nOutcomes !== K) continue;   // mixed-K rows would be ambiguous
+        if (nOutcomes !== K) return bad(i, "it has " + nOutcomes + " outcomes but the first row has " + K + ". Use NA for a missing outcome.");
+        var studyId = parts[0], trtA = parts[1], trtB = parts[2];
+        if (!studyId || !trtA || !trtB) return bad(i, "a study or treatment name is missing.");
+        if (trtA === trtB) return bad(i, "the two treatments are the same.");
         var outcomes = [];
         var anyObserved = false;
         for (var k = 0; k < K; k++) {
-          var yStr = parts[3 + 2 * k];
-          var seStr = parts[4 + 2 * k];
-          var yv = (yStr.toUpperCase() === "NA") ? NaN : parseFloat(yStr);
-          var sv = (seStr.toUpperCase() === "NA") ? NaN : parseFloat(seStr);
-          if (isFinite(yv) && isFinite(sv) && sv > 0) anyObserved = true;
-          outcomes.push({ yi: yv, sei: isFinite(sv) ? sv : NaN });
+          var yStr = parts[3 + 2 * k], seStr = parts[4 + 2 * k];
+          if (yStr.toUpperCase() === "NA" && seStr.toUpperCase() === "NA") { outcomes.push({ yi: NaN, sei: NaN }); continue; }
+          var yv = strictNum(yStr), sv = strictNum(seStr);
+          if (!isFinite(yv) || !isFinite(sv) || sv <= 0) return bad(i, "outcome " + (k + 1) + " needs a number and an SE above 0 (or NA for both).");
+          anyObserved = true;
+          outcomes.push({ yi: yv, sei: sv });
         }
         if (!anyObserved) continue;
         rows.push({ studyId: studyId, trtA: trtA, trtB: trtB, outcomes: outcomes });
@@ -135,9 +141,12 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     function run() {
+      // Clear first, so a refusal never leaves the previous fit on screen.
+      window.__almLastMultiOutcomeNMA = function () { return null; };
+      ["#effects tbody", "#sigma thead", "#sigma tbody"].forEach(function (q) { document.querySelector(q).innerHTML = ""; });
       var parsed = parse(document.getElementById("src").value);
       if (!parsed.rows.length) {
-        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">No valid contrast rows.</span>';
+        document.getElementById("meta").innerHTML = '<span style="color:var(--bad)">' + (parsed.error || "No valid contrast rows.") + '</span>';
         return;
       }
       var refTrt = (document.getElementById("f-ref").value || "").trim();

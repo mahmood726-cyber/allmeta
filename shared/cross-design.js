@@ -90,14 +90,36 @@
   //   w_eff = (design === "obs" ? α : 1) / (v_i + τ²)
   // α=1 ⇒ naive pool. α=0 ⇒ RCT-only.
 
+  // Moment (generalised Q) τ² with weights w_i = a_i / v_i (DerSimonian & Kacker
+  // 2007; metafor rma(method = "GENQ", weights = a / v)):
+  //   τ² = max(0, (Q_w − (Σw v − Σw² v / Σw)) / (Σw − Σw² / Σw)).
+  // With every a_i = 1 this is exactly DL; a_i → 0 removes study i smoothly.
+  function _tau2_weighted(yi, vi, ai) {
+    var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;
+    var w = new Array(yi.length);
+    for (i = 0; i < yi.length; i++) {
+      w[i] = ai[i] / vi[i];
+      sw += w[i]; swy += w[i] * yi[i]; swv += w[i] * vi[i];
+      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];
+    }
+    if (!(sw > 0)) return 0;
+    var mu = swy / sw, Q = 0;
+    for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);
+    var denom = sw - sw2 / sw;
+    if (denom <= 1e-12 * sw) return 0;
+    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);
+  }
+
   function fit_powerPrior(rows, alpha) {
     if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;
-    // 2026-10-18: zero borrowing excludes obs from both DL heterogeneity
-    // and pooling. Preserve the existing estimator for every positive alpha.
+    // Observational studies are downweighted by α in τ² as well as in the
+    // pool, so the fit tends to the RCT-only fit as α → 0 (α=0 drops them)
+    // and equals the naive DL pool at α=1.
     var activeRows = alpha === 0 ? rows.filter(function (r) { return r.design === "rct"; }) : rows;
     var yi = activeRows.map(function (r) { return r.yi; });
     var vi = activeRows.map(function (r) { return r.vi; });
-    var tau2 = _tau2_DL(yi, vi);
+    var ai = activeRows.map(function (r) { return r.design === "obs" ? alpha : 1; });
+    var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);
     var sw = 0, swy = 0;
     for (var i = 0; i < activeRows.length; i++) {
       var mult = activeRows[i].design === "obs" ? alpha : 1;
@@ -117,12 +139,19 @@
       };
     }
     var mu = swy / sw, se = Math.sqrt(1 / sw);
-    return {
+    var out = {
       method: "POWER_PRIOR",
       mu: mu, sePost: se,
       ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,
       tau2: tau2, alpha: alpha, k_rct: k_rct, k_obs: k_obs,
     };
+    // The moment τ² is scale-free in the weights, so with fewer than two RCTs
+    // the observational studies set τ² at any α > 0 and the fit does not tend
+    // to the RCT-only fit as α → 0.
+    if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {
+      out.warning = "Fewer than two RCTs: τ² comes from the observational studies at any α above 0.";
+    }
+    return out;
   }
 
   // ---- Method 3: DESIGN-BIAS RE (Welton 2009) --------------------------

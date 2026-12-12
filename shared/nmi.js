@@ -212,15 +212,24 @@
    *   TE, se: length-n effect estimates and SEs at those points.
    *   xTarget: length-p target EM vector.
    *   opts.cov: "independent" (default, exact for disjoint subgroups) | "minnorm" (reference).
-   * If the EM design is rank-deficient (no EM variation) the study is a passthrough:
-   * returns its first row's TE/se unchanged (degenerate:true).
+   *   opts.points: "overall-first" (default: row 0 is the study's overall estimate, as in
+   *     the reference) | "subgroups" (every row is a disjoint subgroup, no overall row).
+   * If the EM design is rank-deficient (no EM variation) the study is a passthrough
+   * (degenerate:true): with "overall-first" it returns row 0's TE/se unchanged; with
+   * "subgroups" it returns the inverse-variance pool of all rows (pooled:true), since
+   * the subgroups together are the whole study and row 0 alone is only part of it.
    */
   function interpolateStudy(study, xTarget, opts) {
     opts = opts || {};
     var X = study.X.map(function (r) { return r.slice(); }), TE = study.TE.slice(), se = study.se.slice();
     var p = X[0].length, xs = [1].concat(xTarget), i;
     if (!emFullRank(X)) {
-      return { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true };
+      if (opts.points === "subgroups") {
+        var sw = 0, swy = 0;
+        for (i = 0; i < TE.length; i++) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * TE[i]; }
+        return { TE: swy / sw, se: Math.sqrt(1 / sw), beta: null, cov: null, degenerate: true, pooled: true };
+      }
+      return { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true, pooled: false };
     }
     var ols = olsBeta(X, TE);
     var point = 0; for (i = 0; i <= p; i++) point += ols.beta[i] * xs[i];
@@ -277,7 +286,8 @@
    *            (or supply a full design per study via {X,TE,se}). t1->t2 is the
    *            reported contrast (est = effect of t2 vs t1 at the study population).
    *   xTarget: length-p common EM vector to evaluate the network at.
-   *   opts: { ref, model:"fe"|"re", cov:"independent"|"minnorm", rho, alpha }.
+   *   opts: { ref, model:"fe"|"re", cov:"independent"|"minnorm", rho, alpha,
+   *           points:"overall-first"|"subgroups" (how to read a supplied X; see interpolateStudy) }.
    * Returns { ok, refTreat, treatments, nonref, d, cov, tau2, contrasts:[...],
    *           interpolated:[{study,t1,t2,est,se}], xTarget }.
    */
@@ -289,9 +299,10 @@
     for (var i = 0; i < studies.length; i++) {
       var st = studies[i];
       var design = _studyToDesign(st, rho);
-      var r = interpolateStudy(design, xTarget, { cov: opts.cov || "independent" });
+      var r = interpolateStudy(design, xTarget, { cov: opts.cov || "independent",
+        points: st.X ? opts.points : "overall-first" });
       interp.push({ study: st.study, t1: st.t1, t2: st.t2, est: r.TE, se: r.se,
-        degenerate: r.degenerate, beta: r.beta, slope: r.beta ? r.beta[1] : null });
+        degenerate: r.degenerate, pooled: !!r.pooled, beta: r.beta, slope: r.beta ? r.beta[1] : null });
       rows.push({ study: st.study, t1: st.t1, t2: st.t2, est: r.TE, se: r.se });
     }
     var nmaFit = NMA.fit(rows, { ref: opts.ref, model: opts.model || "fe" });

@@ -95,23 +95,32 @@ A_vs_C, -0.62, 0.014, obs</textarea>
   <script>
   (function () {
     "use strict";
+    // A whole field that is one finite number ("0,5", "-20x" and "" are not).
+    function strictNum(s) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; }
+    // Rows, with the lines that cannot be used in rows.bad: dropping one silently changes the pooled effect.
     function parse(text) {
       var rows = [];
+      rows.bad = [];
       var lines = text.split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 4) continue;
-        var yi = parseFloat(parts[1]), vi = parseFloat(parts[2]);
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
-        rows.push({ contrast: parts[0], yi: yi, vi: vi, design: parts[3].toLowerCase() });
+        var yi = strictNum(parts[1] || ""), vi = strictNum(parts[2] || ""), design = (parts[3] || "").toLowerCase();
+        if (!rows.length && !rows.bad.length && parts.length === 4 && [parts[1], parts[2]].every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }) && !isFinite(yi) && !isFinite(vi)) continue;   // header: names, not missing or junk numbers
+        if (parts.length !== 4 || !parts[0] || !isFinite(yi) || !isFinite(vi) || vi <= 0 || !/^(rct|ipd|obs)$/.test(design)) { rows.bad.push(i + 1); continue; }
+        rows.push({ contrast: parts[0], yi: yi, vi: vi, design: design });
       }
       return rows;
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
     function run() {
       var rows = parse(document.getElementById("src").value);
+      if (rows.bad.length || !rows.length) {
+        window.__almLastCrossNetwork = function () { return null; };
+        document.getElementById("warnings").innerHTML = "";
+      }
+      if (rows.bad.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">Nothing was calculated. Line ' + rows.bad.join(", ") + ': expected contrast, yi, vi (above 0), and rct, ipd or obs. Use a point for decimals and no commas in names.</td></tr>'; return; }
       if (!rows.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="7" style="color:var(--bad)">No valid rows.</td></tr>'; return; }
       var r = AlmCrossNetwork.fit(rows);
       var html = "";
