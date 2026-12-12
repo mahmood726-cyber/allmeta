@@ -53,14 +53,14 @@ test("PubMed CSV: authors split; Scopus CSV: journal and PubMed ID kept", async 
   const out = await page.evaluate(() => ({
     pubmed: window.__almScreenpro.parse(
       "PMID,Title,Authors,Citation,First Author,Journal/Book,Publication Year,Create Date,PMCID,NIHMS ID,DOI\r\n" +
-      '31535829,Dapagliflozin in Heart Failure.,"McMurray JJV, Solomon SD, Inzucchi SE",N Engl J Med. 2019,McMurray JJV,N Engl J Med,2019,2019/09/20,,,10.1056/NEJMoa1911303\r\n', "csv-x.csv"),
+      '31535829,Dapagliflozin in Heart Failure.,"McMurray JJV, Solomon SD, Inzucchi SE; DAPA-HF Trial Committees and Investigators.",N Engl J Med. 2019,McMurray JJV,N Engl J Med,2019,2019/09/20,,,10.1056/NEJMoa1911303\r\n', "csv-x.csv"),
     scopus: window.__almScreenpro.parse(
       '﻿"Authors","Title","Year","Source title","DOI","Abstract","PubMed ID"\r\n' +
       '"McMurray J.J.V.; Solomon S.D.","Dapagliflozin in heart failure","2019","New England Journal of Medicine","10.1056/NEJMoa1911303","Background","31535829"\r\n', "scopus.csv"),
     rayyan: window.__almScreenpro.parse(
       "key,title,authors,journal,year,abstract,doi\r\nr1,A trial,\"McMurray, J and Solomon, S\",N Engl J Med,2019,Text,10.1/x\r\n", "rayyan.csv"),
   }));
-  expect(out.pubmed[0].authors).toEqual(["McMurray JJV", "Solomon SD", "Inzucchi SE"]);
+  expect(out.pubmed[0].authors).toEqual(["McMurray JJV", "Solomon SD", "Inzucchi SE", "DAPA-HF Trial Committees and Investigators"]);
   expect(out.pubmed[0].journal).toBe("N Engl J Med");
   expect([out.scopus[0].journal, out.scopus[0].pmid]).toEqual(["New England Journal of Medicine", "31535829"]);
   expect(out.scopus[0].authors).toEqual(["McMurray J.J.V.", "Solomon S.D."]);

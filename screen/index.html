@@ -795,14 +795,19 @@
       var first = String(text).replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0];
       return first.split("\t").length > 1 && first.split("\t").length > first.split(",").length;
     }
-    // PubMed's CSV writes authors as "McMurray JJV, Solomon SD": commas between authors,
-    // each a surname followed by initials. Other files keep "Surname, Given" inside one author.
+    // PubMed's CSV writes authors as "McMurray JJV, Solomon SD, Langkilde AM; DAPA-HF Trial Committees and
+    // Investigators.": commas between authors, each a surname followed by initials, any group author after a
+    // semicolon (kept whole), and a full stop that ends the cell. Other files keep "Surname, Given" inside one author.
     function splitAuthorCell(s) {
-      var parts = String(s || "").split(/,\s*/);
-      if (parts.length > 1 && !/;/.test(s) && parts.every(function (p) { return /^\S.*\s\p{Lu}{1,4}$/u.test(p.trim()); })) {
-        return parts.map(function (p) { return p.trim(); }).filter(Boolean);
-      }
-      return splitAuthors(s);
+      var person = /^\S.*\s\p{Lu}{1,4}(?: (?:Jr|Sr|2nd|3rd|4th|II|III|IV))?$/u;
+      function people(list) { return list.length > 0 && list.every(function (p) { return person.test(p); }); }
+      var segs = String(s || "").trim().replace(/\.$/, "").split(/\s*;\s*/).filter(Boolean);
+      var first = segs.length ? segs[0].split(/\s*,\s*/) : [];
+      if (!people(first) || (first.length < 2 && !/\.\s*$/.test(s))) return splitAuthors(s);
+      return segs.slice(1).reduce(function (out, seg) {
+        var more = seg.split(/ and |&/).map(function (p) { return p.trim(); });
+        return out.concat(people(more) ? more : [seg]);
+      }, first);
     }
     function parseCSVRecords(text) {
       var lines = isTabDelimited(text) ? tsvRows(text) : W.csvRows(text);
