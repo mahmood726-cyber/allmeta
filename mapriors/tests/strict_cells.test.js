@@ -200,6 +200,13 @@ ok('Z1 a row whose events and n are cleared shows no rate ("—"), not the stale
     r.studies.length === 1 && r.studies[0].n === 100 && r.studies[0].events === 10 && r.studies[0].trial === 'A', r);
   const r2 = csv('binary', 'trial,events,n\nB,\u00a0"3",30\n');
   ok('NBSP2 a non-breaking space before a quoted count is padding', r2.studies.length === 1 && r2.studies[0].events === 3 && r2.studies[0].n === 30, r2); }
+// Codex review of #767 @6733f1b6: a header cell spanning lines ('"n\nanalysed"') was not checked (only data records were),
+// so n was taken from "total" (120, not the analysed 100) with no warning. Main refused the import; it is refused again,
+// and the table is left as it was.
+{ csv('binary', 'trial,events,n\nKeep,5,50\n');
+  const r = csv('binary', '"n\nanalysed",events,total,trial\n100,10,120,A\n');
+  ok('MLH1 a header cell spanning lines refuses the import and keeps the table',
+    r.studies.length === 1 && r.studies[0].trial === 'Keep' && /refused/i.test(r.status) && /header/i.test(r.status), r); }
 const passed = checks.filter(Boolean).length;
 console.log(passed + '/' + checks.length + ' passed');
 process.exit(passed === checks.length ? 0 : 1);
