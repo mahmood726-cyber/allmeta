@@ -147,7 +147,10 @@
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
       // Tier B (median + HR) models one comparator and one experimental arm; the engine has no
       // path for any other shape and threw a raw TypeError. Refuse with a reason instead.
-      var tierB = RIPD.classifyTier && RIPD.classifyTier(trial) === "B" ? tierBArmsProblem(trial.arms) : null;
+      // Inside the error boundary: a malformed arm record (e.g. null) must not leave an earlier verdict up.
+      var tierB;
+      try { tierB = RIPD.classifyTier && RIPD.classifyTier(trial) === "B" ? tierBArmsProblem(trial.arms) : null; }
+      catch (e) { vb.innerHTML = '<p class="badge none">Reconstruction error: ' + esc(e.message) + "</p>"; $("km").innerHTML = ""; renderSurvivalSummary({}, trial); renderCIF({}, trial); return; }
       if (tierB) {
         vb.innerHTML = '<div class="verdict bad"><strong>Refused.</strong> ' + esc(tierB) + "</div>";
         $("km").innerHTML = '<p class="hint">No reconstructed curve.</p>';
