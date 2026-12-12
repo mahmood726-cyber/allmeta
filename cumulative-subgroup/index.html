@@ -276,7 +276,12 @@
       const headWidth = header >= 0 ? filled(rows[header]) : 0;   // "label, est, se," is 3 wide
       const YEAR_RE = /^(year|yr|years|pub(lication)?[ _.-]?(year|yr|date)|order|time|date|seq(uence)?)$/;
       const GROUP_RE = /^((sub[ _-]?)?groups?|grp|strat(um|a)|categor(y|ies)|cat|arm|class|cluster|subset|moderator|level)$/;
-      const roleOf = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
+      const namedRole = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
+      // Main read the 5th column as the group by position: a 5th header column with another name ("Region") still is,
+      // unless another column is named as the group (Codex review of #768 @47f28424).
+      const groupByPosition = header >= 0 && !!headNames[4] && !namedRole(4) && !headNames.some((n, j) => j >= 3 && namedRole(j) === "group");
+      const roleOf = j => namedRole(j) || (j === 4 && groupByPosition ? "group" : null);
+      if (groupByPosition) warnings.push('Header column "' + rows[header][4].trim() + '" is read as the group (5th column, as before); name it group (or stratum, category) to make this explicit');
       if (header >= 0) for (let j = 3; j < headNames.length; j++)
         if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
       const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
