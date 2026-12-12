@@ -22,8 +22,12 @@ test('P16 control: fresh R fixture records exact inputs, script and package vers
   for (const p of ['netmeta', 'metafor', 'meta']) assert.ok(oracle.provenance.packages[p]);
   assert.match(oracle.provenance.R, /^R version /);
   for (const key of ['input', 'script', 'prepare']) {
-    const md5 = createHash('md5').update(readFileSync(new URL(oracle.provenance[key], root))).digest('hex');
-    assert.equal(md5, oracle.provenance[`${key}_md5`], `${key} must match the actual R run`);
+    // The R run hashed raw bytes on a checkout with mixed line endings (input CRLF, script LF).
+    // Accept the recorded hash for the same text with either line ending, so the check
+    // passes on LF and CRLF checkouts alike; any other byte change still fails.
+    const lf = readFileSync(new URL(oracle.provenance[key], root), 'utf8').replace(/\r\n/g, '\n');
+    const md5s = [lf, lf.replace(/\n/g, '\r\n')].map(t => createHash('md5').update(t).digest('hex'));
+    assert.ok(md5s.includes(oracle.provenance[`${key}_md5`]), `${key} must match the actual R run (md5 ${md5s[0]} with LF)`);
   }
   for (const c of input.networks) assert.deepEqual(oracle.cases[c.id].rows, c.rows, c.id);
   for (const c of input.binary) for (const measure of ['OR', 'RR']) {
