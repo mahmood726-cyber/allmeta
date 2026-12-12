@@ -149,3 +149,18 @@ be 1, 0 and 1. The source engine is never modified by that diagnostic.
 All three adapters, additive index script tags, six browser tests, portable
 exporter and desktop checker are implemented. The remaining work is resolving
 the base-branch scope conflict and obtaining fresh host acceptance evidence.
+
+## Re-run after merging main (12 Dec 2026)
+
+The three pages changed on main (multi-arm studies in nma-inconsistency, new estimators and input handling in multivariate-ma, a new built-in
+example with four coefficients and the corrected t tail in rve-meta). `node scripts/xplat/dump-live.mjs` was re-run on the merged tree and the
+exports in this folder are from that run. Desktop R 4.6.0:
+
+| app | desktop R | planted copy |
+|---|---|---|
+| nma-inconsistency | 52/52 (netmeta 3.7.0) | 51/52 (detected) |
+| multivariate-ma | 10/10 (mvmeta 1.0.3) | 9/10 (detected) |
+| rve-meta | 52/52 (robumeta 2.1, clubSandwich 0.7.0) | 51/52 (detected) |
+
+The rve-meta example now gives 52 values (four coefficients), not 40, and its p-values agree with R. A network with one three-arm study
+(9 contrasts, 4 treatments) entered in nma-inconsistency also agrees with netmeta for FE, DL and PM (52/52 each); that input is not stored here.
