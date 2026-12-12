@@ -68,3 +68,12 @@ test('decimal doses stay apart; number formatting alone does not block a merge',
   const y = (a, b) => 'Exercise in type ' + a + ' diabetes: ' + b + '-year outcomes of a randomized controlled trial';
   assert.equal(pair(y(1, 2), y(2, 1)), 'a:- b:-');
 });
+
+// Third round: Unicode superscript/subscript digits are the same numbers (NFKC), so these still merge.
+test('superscript and subscript digits match plain digits', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020', '10.1/x'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  assert.equal(pair('Vitamin D\u2083 supplementation and 25-hydroxyvitamin D in 2000 older adults',
+    'Vitamin D3 supplementation and 25-hydroxyvitamin D in 2000 older adults'), 'a:- b:a');
+  assert.equal(pair('Effect of SGLT2 inhibitors in patients with BMI \u226530 kg/m\u00b2',
+    'Effect of SGLT2 inhibitors in patients with BMI \u226530 kg/m2'), 'a:- b:a');
+});
