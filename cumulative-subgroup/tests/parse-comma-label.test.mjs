@@ -435,3 +435,18 @@ test('a 5th header column with another name is still the group by position, as o
   assert.deepEqual(g.studies.map(s => s.group), ['X', 'Y']);
   assert.match(g.warnings.join(' '), /"Region" is not used/);
 });
+
+// Codex review of #768 @03e6704d: main reads the 4th and 5th columns by position whatever the header calls them.
+// "Study,logOR,SE,Region" gave two groups on main (Europe -0.24, Asia 0.30, Q = 16.2 per meta::metagen) and
+// "Year of publication" ordered the cumulative analysis on main; an unrecognised name dropped both.
+test('an unrecognised 4th header column keeps main\'s positional reading, with a note naming it', () => {
+  const r = parse('Study,logOR,SE,Region\nA,-0.2,0.1,Europe\nB,-0.4,0.2,Europe\nC,0.3,0.1,Asia');
+  assert.deepEqual(compact(r.studies), [['A', -0.2, 0.1, null, 'Europe'], ['B', -0.4, 0.2, null, 'Europe'], ['C', 0.3, 0.1, null, 'Asia']]);
+  assert.match(r.warnings.join(' '), /"Region" is read by position/);
+  const y = parse('Study,logOR,SE,Year of publication,Region\nA,-0.2,0.1,2003,Europe\nB,-0.4,0.2,2001,Europe\nC,0.3,0.1,2002,Asia');
+  assert.deepEqual(compact(y.studies), [['A', -0.2, 0.1, 2003, 'Europe'], ['B', -0.4, 0.2, 2001, 'Europe'], ['C', 0.3, 0.1, 2002, 'Asia']]);
+  assert.match(y.warnings.join(' '), /"Year of publication" is read by position as the year/);
+  // a 4-column header with a 4+ character number in the 4th column is the year, as on main
+  const d = parse('study,est,se,dose\nA,0.1,0.1,1\nB,0.2,0.2,2000');
+  assert.deepEqual(d.studies.map(s => [s.year, s.group]), [[null, '1'], [2000, null]]);
+});
