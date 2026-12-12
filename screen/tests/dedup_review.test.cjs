@@ -269,3 +269,23 @@ test('screening one record stays fast with 5,000 unresolved exact-DOI pairs',()=
   assert.ok(ms<3000,`one Include took ${ms} ms`);
   assert.equal(a.el('duplicate-remove-exact').textContent,'Remove all exact matches (5000)');
 });
+
+// Codex verdict on #237 (e2bc2476): after "Remove all exact matches" on 4,000 records in 2,000 exact-DOI
+// pairs, CSV export took ~51 s (main: ~0.1 s), because every exported row recomputed all unresolved pairs
+// and every pair re-scanned the decision history. Export must stay responsive after duplicate review.
+test('CSV and RIS export stay fast after bulk removal of 2,000 exact-DOI pairs',async()=>{
+  const a=app(),records=[];
+  for(let i=0;i<2000;i++)for(const s of ['a','b'])records.push(record(`exp_${i}_${s}`,{title:`__control_exp ${i} ${s} ${i*7919%100003}`,doi:`10.5555/exp${i}`,r1:{d:'include',reason:''},fullText:{r1:{d:'include',reason:''},retrieval:'retrieved'}}));
+  set(a,records);
+  assert.equal(a.api.removeAllExactMatches(),true);
+  assert.equal(a.api.flow().duplicates,2000);
+  let t0=Date.now();a.ui.exportCSV();let ms=Date.now()-t0;
+  assert.ok(ms<3000,`CSV export took ${ms} ms`);
+  const lines=(await download(a,'screen-decisions.csv')).split('\n');
+  assert.equal(lines.length,2001);
+  const note=lines.find(l=>l.startsWith('"__control_exp_7_a",'));
+  assert.ok(note,'kept record exported');
+  assert.match(note,/__control_exp_7_b/);assert.match(note,/""removedId"":""__control_exp_7_b""/);assert.match(note,/""unresolvedPairs"":\[\]/);
+  t0=Date.now();a.ui.exportRIS();ms=Date.now()-t0;
+  assert.ok(ms<3000,`RIS export took ${ms} ms`);
+});
