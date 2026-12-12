@@ -401,7 +401,7 @@ StudyE, 4, 600, 10, 600</textarea>
         var n1 = r.n1, n2 = r.n2, n = n1 + n2;
         num += a * n2 / n - c * n1 / n;
         denom += n1 * n2 / n;
-        // Greenland-Robins variance used by metafor::rma.mh(measure="RD").
+        // Sato-Greenland-Robins (1989) variance used by metafor::rma.mh(measure="RD").
         va += c * Math.pow(n1 / n, 2) - a * Math.pow(n2 / n, 2)
           + (n1 / n) * (n2 / n) * (n2 - n1) / 2;
         vb += (a * (n2 - c) / n + c * (n1 - a) / n) / 2;
@@ -1276,6 +1276,18 @@ StudyE, 4, 600, 10, 600</textarea>
     window.alm.resultsExport({
       target: '#alm-export-mount',
       basename: 'mhpeto-results',
+      // Describe the completed analysis, even if the selector has since changed.
+      get description() {
+        var measure = _lastResults ? _lastResults.measure : 'OR';
+        if (measure === 'OR') return document.querySelector('header p').textContent.replace(/\s+/g, ' ').trim();
+        return 'Fixed-effect Mantel-Haenszel pooling of the ' + MEASURE_NAME[measure] + '.';
+      },
+      methods: function () {
+        var measure = _lastResults ? _lastResults.measure : 'OR';
+        if (measure === 'RD') return 'The pooled Mantel-Haenszel risk difference uses Sato-Greenland-Robins (1989) variance and no continuity correction.';
+        if (measure === 'RR') return 'The pooled Mantel-Haenszel risk ratio uses the log-scale MH variance and no continuity correction.';
+        return document.querySelector('footer').textContent.replace(/\s+/g, ' ').trim();
+      },
       getResults: function () { return window._almLastMhPeto ? window._almLastMhPeto() : {}; },
     });
 
