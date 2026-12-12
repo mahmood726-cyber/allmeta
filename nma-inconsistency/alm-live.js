@@ -50,7 +50,7 @@
   function buildScript(s) {
     const vector = key => 'c(' + s.rows.map(r => JSON.stringify(r[key])).join(',') + ')';
     const tr = 'c(' + s.result.trts.map(t => JSON.stringify(t)).join(',') + ')';
-    return `# P16: independent two-arm contrasts; signed back-calculation splits.
+    return `# P16: two-arm contrasts, and multi-arm studies as netmeta fits them; signed back-calculation splits.
 # jsonlite is shipped in the same-origin webR library image, not its tarball
 # manifest. Mount that existing image only in webR; desktop R uses its library.
 if (grepl('emscripten', R.version$os) && !requireNamespace('jsonlite', quietly=TRUE)) {
@@ -59,12 +59,15 @@ if (grepl('emscripten', R.version$os) && !requireNamespace('jsonlite', quietly=T
 }
 stopifnot(requireNamespace('jsonlite', quietly=TRUE))
 cat('SERIALIZER jsonlite', as.character(utils::packageVersion('jsonlite')), '\\n')
-# PM uses the archived uncentred metafor QE equation, not centred rma(PM).
+# PM uses the archived uncentred metafor QE equation, not centred rma(PM); with a multi-arm
+# study it is the root of the generalised Q of the consistency model (see below).
 A <- ${vector('A')}; B <- ${vector('B')}
 te <- ${vector('te')}; se <- ${vector('se')}; study <- ${vector('study')}
 tr <- ${tr}; model <- ${JSON.stringify(s.result.model)}
 tau <- 0
-if (model == 'PM') {
+sep <- ' ~~ '
+while (any(grepl(sep, tr, fixed=TRUE))) sep <- paste0(sep, '~')
+if (model == 'PM' && !any(duplicated(study))) {
   X <- as.matrix(sapply(tr[-1], function(t) as.numeric(A == t) - as.numeric(B == t)))
   if (length(te) > ncol(X)) {
     qe <- get('.QE.func', asNamespace('metafor'))
@@ -75,9 +78,41 @@ if (model == 'PM') {
       tau <- sqrt(uniroot(objective, c(0, upper), tol=.Machine$double.eps^0.75, maxiter=1000)$root)
     }
   }
+} else if (model == 'PM') {
+  # A multi-arm study's contrasts are correlated, so the two-arm equation above (independent
+  # rows) does not apply. PM is then the root of the generalised Q(tau2) = df of the consistency
+  # model, fitted by generalised least squares on one basis of contrasts per study (first arm
+  # against each other arm) with the covariance the study's contrasts imply,
+  # cov(d_ab, d_ac) = (v_ab + v_ac - v_bc) / 2, plus tau2 on each contrast and tau2 / 2 between
+  # contrasts of one study. No netmeta call is needed inside the root search.
+  pair <- function(i, p, q) {
+    j <- i[(A[i] == p & B[i] == q) | (A[i] == q & B[i] == p)][1]
+    c(if (A[j] == p) te[j] else -te[j], se[j]^2)
+  }
+  yb <- numeric(0); Xb <- NULL; Vb <- list()
+  for (i in split(seq_along(study), study)) {
+    arms <- unique(c(A[i], B[i])); k <- length(arms)
+    d <- sapply(arms[-1], function(q) pair(i, arms[1], q))
+    V <- diag(d[2, ], k - 1)
+    if (k > 2) for (a in 2:(k - 1)) for (b in (a + 1):k)
+      V[a - 1, b - 1] <- V[b - 1, a - 1] <- (V[a - 1, a - 1] + V[b - 1, b - 1] - pair(i, arms[a], arms[b])[2]) / 2
+    yb <- c(yb, d[1, ]); Vb[[length(Vb) + 1]] <- V
+    Xb <- rbind(Xb, t(sapply(arms[-1], function(q) as.numeric(tr[-1] == arms[1]) - as.numeric(tr[-1] == q))))
+  }
+  qre <- function(t2) {
+    M <- matrix(0, length(yb), length(yb)); pos <- 0
+    for (V in Vb) { m <- nrow(V); M[pos + 1:m, pos + 1:m] <- V + t2 * (diag(m) + 1) / 2; pos <- pos + m }
+    W <- solve(M)
+    r <- yb - Xb %*% solve(t(Xb) %*% W %*% Xb, t(Xb) %*% W %*% yb)
+    as.numeric(t(r) %*% W %*% r)
+  }
+  df <- length(yb) - ncol(Xb)
+  if (df > 0 && qre(0) > df) {
+    upper <- max(1, var(te))
+    while (qre(upper) > df) upper <- upper * 2
+    tau <- sqrt(uniroot(function(t2) qre(t2) - df, c(0, upper), tol=.Machine$double.eps^0.75, maxiter=1000)$root)
+  }
 }
-sep <- ' ~~ '
-while (any(grepl(sep, tr, fixed=TRUE))) sep <- paste0(sep, '~')
 m <- netmeta::netmeta(TE=te, seTE=se, treat1=A, treat2=B, studlab=study,
   sm='MD', reference.group=tr[1], common=TRUE, random=TRUE, method.tau='DL',
   tau.preset=if (model == 'DL') NULL else tau, sep.trts=sep, warn=FALSE)
