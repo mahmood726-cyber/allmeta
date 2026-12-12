@@ -253,3 +253,26 @@ test('P08-R1 control: ordinary tick domains retain their readable steps', () => 
   assert.deepEqual(h.ticks(-20, 20), [-20, -10, 0, 10, 20]);
   assert.deepEqual(h.ticks(0, 1), [0, 0.2, 0.4, 0.6000000000000001, 0.8, 1]);
 });
+
+// Review of #312: with x limits 0.1 to 0.2 the ticks sit at 0.10, 0.12, ..., 0.20 but every x label was written
+// with one decimal ("0.1, 0.1, 0.1, 0.2, 0.2, 0.2"), so studies lined up with wrongly numbered ticks. The y axis
+// (two decimals) did the same for limits narrower than 0.06. Labels need the decimals their tick step needs.
+function tickLabels(svg, anchor) {
+  return [...svg.matchAll(new RegExp('text-anchor="' + anchor + '" font-size="10" fill="#5c6470">([^<]+)</text>', 'g'))].map(m => m[1]);
+}
+
+test('P08-R5 plant: decimal axis limits get tick labels with enough decimals to tell the ticks apart', () => {
+  const h = harness();
+  h.change([0.1, 0.2], [0.001, 0.002]);
+  for (const svg of [h.svg, h.exportSvg(), h.sharedExportSvg()]) {
+    assert.deepEqual(tickLabels(svg, 'middle'), ['0.10', '0.12', '0.14', '0.16', '0.18', '0.20']);
+    assert.deepEqual(tickLabels(svg, 'end'), ['0.0010', '0.0012', '0.0014', '0.0016', '0.0018', '0.0020']);
+  }
+});
+
+test('P08-R5 control: ordinary limits keep one decimal on x and two on y', () => {
+  const h = harness();
+  h.change([-10, 10], [-20, 20]);
+  assert.deepEqual(tickLabels(h.svg, 'middle'), ['-10.0', '-5.0', '0.0', '5.0', '10.0']);
+  assert.ok(tickLabels(h.svg, 'end').every(label => /^-?\d+\.\d\d$/.test(label)), tickLabels(h.svg, 'end').join(' '));
+});
