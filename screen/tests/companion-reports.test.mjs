@@ -78,13 +78,27 @@ test('superscript and subscript digits match plain digits', () => {
     'Effect of SGLT2 inhibitors in patients with BMI \u226530 kg/m2'), 'a:- b:a');
 });
 
-// Fourth round: thousands written with a space or thin space ("1 000 IU") are the same number.
-test('space-separated thousands match', () => {
+// Fourth round added a join of space-separated thousands ("1 000 IU"); the fifth round removed it again
+// (it read "D3 800 IU" as 3800, see below). Two separate numbers stay two numbers.
+test('two separate numbers stay two numbers', () => {
   const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
-  const v = d => 'Vitamin D ' + d + ' IU daily in older adults with low bone density: a randomized controlled trial';
-  assert.equal(pair(v('1 000'), v('1000')), 'a:- b:a');
-  assert.equal(pair(v('1\u2009000'), v('1000')), 'a:- b:a');
-  // control: two separate numbers stay two numbers
   const t = (a, b) => 'Insulin in type ' + a + ' diabetes: ' + b + ' patients in a randomized controlled trial';
   assert.equal(pair(t(1, 200), t(2, 200)), 'a:- b:-');
+});
+
+// Fifth round. Joining space-separated digits read "D3 800 IU" as 3800, so it no longer matched
+// "D3 (800 IU)" and a true duplicate stayed in. Only comma thousands are joined now (simpler; a missed
+// "1 000" vs "1000" duplicate is recoverable). ".5 mg" is 0.5, not 5.
+test('numbers next to each other stay separate numbers', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  const v = d => 'Vitamin D3 ' + d + ' daily in older adults with low bone density: a randomized controlled trial';
+  assert.equal(pair(v('800 IU'), v('(800 IU)')), 'a:- b:a');
+  assert.equal(pair(v('800 IU'), v(', 800 IU')), 'a:- b:a');
+});
+
+test('a dose written ".5 mg" is 0.5 mg', () => {
+  const pair = (x, y) => { const recs = [R('a', x, 'Smith J', '2020'), R('b', y, 'Smith J', '2020')]; ctx.dedupCore(recs, {}); return dupMap(recs); };
+  const t = d => 'Efficacy and safety of haloperidol ' + d + ' mg for delirium: a randomized controlled trial';
+  assert.equal(pair(t('.5'), t('5')), 'a:- b:-');
+  assert.equal(pair(t('.5'), t('0.5')), 'a:- b:a');
 });
