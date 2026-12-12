@@ -117,6 +117,7 @@
       String(text || "").split(/\r?\n/).forEach(function (ln) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var m = /^([^,;\t ]+)[,;\t ]*(.*)$/.exec(ln);
+        if (!m) return; // a row of separators only, e.g. a blank spreadsheet row ",,"
         var nct = normId(m[1].trim()); if (!nct || !/\d/.test(nct)) return;
         var pmids = m[2].match(/\d{5,9}/g) || [];
         if (!linkage[nct]) { cohort.push(nct); linkage[nct] = []; }
