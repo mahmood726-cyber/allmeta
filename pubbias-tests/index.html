@@ -197,9 +197,59 @@
       </div>
       <div id="alm-plus-validate" aria-label="Validate the extras in R"></div>
     </section>
+    <section id="alm-fsn" class="panel" data-alm-noautosave aria-labelledby="fsn-title" style="grid-column:1/-1;min-width:0">
+      <style>
+        #alm-fsn .fsn-actions { display:flex; gap:0.5rem; flex-wrap:wrap; align-items:flex-end; margin:0.5rem 0; }
+        #alm-fsn .fsn-actions label { flex:0 1 13rem; }
+        #alm-fsn [hidden] { display:none !important; }
+        #alm-fsn button { padding:0.45rem 0.85rem; border-radius:6px; border:1px solid var(--accent); background:var(--panel); color:var(--ink); font-weight:600; cursor:pointer; }
+        #alm-fsn button.primary { background:var(--accent); color:#fff; }
+        #alm-fsn button:focus-visible, #alm-fsn select:focus-visible, #alm-fsn input:focus-visible, #alm-fsn [tabindex]:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+        #alm-fsn button:disabled { opacity:0.55; cursor:not-allowed; }
+        #alm-fsn table { font-size:0.85rem; max-width:44rem; }
+        #alm-fsn pre { background:var(--accent-soft); padding:0.5rem; border-radius:6px; overflow-x:auto; font-size:0.8rem; max-height:14rem; }
+      </style>
+      <h2 id="fsn-title">Fail-safe N (metafor <code>fsn</code>)</h2>
+      <p id="fsn-note">Optional. How many unpublished null studies would overturn the result, as <code>metafor::fsn(yi, vi, type = ...)</code> (metafor 4.8-0) on the studies above (<code>vi</code> = SE&sup2;; log odds ratios for 2&times;2 input, the same study set as the main table). <strong>Rosenthal</strong> (the <code>fsn</code> default): Stouffer&rsquo;s combined z, one-sided at level &alpha; as metafor (enter &alpha; = 0.025 for a two-sided 5% test), or Fisher&rsquo;s pooling. <strong>Binomial</strong>: sign test. <strong>Orwin</strong>: studies needed to bring the average effect down to the target (default: half the average); the average is inverse-variance weighted, as <code>fsn</code> does when <code>vi</code> is given, or unweighted (Orwin 1983, <code>weighted = FALSE</code>). <strong>Rosenberg</strong>: fixed-effect weighted z test, two-sided at &alpha;. <strong>General</strong>: random-effects model with the &tau;&sup2; estimator you choose; added studies have effect 0 and the harmonic-mean variance, and N is searched as metafor does (<code>uniroot</code>, then rounded up), so N can exceed the smallest number that crosses &alpha; or the target by one, exactly as in R. Fail-safe N describes robustness to hypothetical null studies; it is not a test for publication bias. Matched to metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).</p>
+      <div class="fsn-actions">
+        <label for="fsn-type"><span>Type</span>
+          <select id="fsn-type" aria-describedby="fsn-note">
+            <option value="Rosenthal" selected>Rosenthal (fsn default)</option>
+            <option value="Binomial">Binomial</option>
+            <option value="Orwin">Orwin</option>
+            <option value="Rosenberg">Rosenberg</option>
+            <option value="General">General (random effects)</option>
+          </select></label>
+        <label id="fsn-alpha-wrap" for="fsn-alpha"><span>&alpha; (0 to 0.5)</span>
+          <input id="fsn-alpha" type="text" value="0.05" inputmode="decimal" autocomplete="off"></label>
+        <label id="fsn-pool-wrap" for="fsn-pool"><span>Pooling of p-values</span>
+          <select id="fsn-pool"><option value="stouffer" selected>Stouffer (default)</option><option value="fisher">Fisher</option></select></label>
+        <label id="fsn-weighted-wrap" for="fsn-weighted" hidden><span>Average effect</span>
+          <select id="fsn-weighted"><option value="true" selected>Weighted by 1/vi (fsn default with vi)</option><option value="false">Unweighted (weighted = FALSE)</option></select></label>
+        <label id="fsn-method-wrap" for="fsn-method" hidden><span>&tau;&sup2; estimator</span>
+          <select id="fsn-method">
+            <option value="REML" selected>REML (fsn default)</option><option value="ML">Maximum likelihood</option><option value="PM">Paule&ndash;Mandel</option>
+            <option value="DL">DerSimonian&ndash;Laird</option><option value="HE">Hedges</option><option value="HS">Hunter&ndash;Schmidt</option>
+            <option value="SJ">Sidik&ndash;Jonkman</option><option value="EE">Equal effects (&tau;&sup2; = 0)</option>
+          </select></label>
+        <label id="fsn-target-wrap" for="fsn-target" hidden><span>Target effect (blank: default)</span>
+          <input id="fsn-target" type="text" value="" inputmode="decimal" autocomplete="off"></label>
+        <button type="button" id="fsn-run" class="primary">Calculate fail-safe N</button>
+        <button type="button" id="fsn-csv" disabled>Download fail-safe N (CSV)</button>
+      </div>
+      <p id="fsn-status" role="status" aria-live="polite">Not calculated.</p>
+      <div style="overflow-x:auto">
+        <table aria-label="Fail-safe N result">
+          <thead><tr><th scope="col">Quantity</th><th scope="col">Value</th></tr></thead>
+          <tbody id="fsn-body"></tbody>
+        </table>
+      </div>
+      <p style="margin:0.5rem 0 0.2rem">R code for the same calculation:</p>
+      <pre id="fsn-rcall" role="region" tabindex="0" aria-label="R code for this fail-safe N"></pre>
+    </section>
   </main>
   <footer>
-    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor.
+    Tests: Egger (continuous), Begg-Mazumdar rank correlation, Harbord-Egger modification for binary OR with log-score transform, Peters' test for log-OR using 1/(total sample size) as predictor, Thompson-Sharp as a REML random-effects meta-regression on the standard error (z test, as metafor regtest model="rma"; agrees with metafor 5.2-1 on all 152 corpus configurations, checked by "Validate the extras in R"). See Sterne JAC, Sutton AJ, Ioannidis JPA, et al. <em>BMJ</em> 2011;343:d4002 for funnel-plot recommendations and power comparisons. Egger reports a t statistic, not a z statistic. The selection model uses ML and is experimental, not validated against metafor. The <em>Fail-safe N</em> panel is a port of <code>metafor::fsn</code> (Rosenthal, Binomial, Orwin, Rosenberg and General) checked against metafor 4.8-0 over the pinned R corpus (<code>hub/shared/tests/unit/b3-pubbias-fsn.test.mjs</code>).
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -904,6 +954,7 @@
       if (!snap) return;
       if (snap.format !== undefined) document.getElementById('format').value = snap.format;
       if (snap.src    !== undefined) document.getElementById('src').value    = snap.src;
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     }
 
@@ -918,6 +969,9 @@
       });
       document.getElementById('src').value = lines.join('\n');
       document.getElementById('format').value = 'te-se';
+      // A programmatic value change fires no event: tell the input listeners (the fail-safe N panel clears its
+      // results and download, autosave saves) that the studies changed, as typing would. run() then refreshes the rest.
+      (typeof Event === 'function' && document.getElementById('src').dispatchEvent && document.getElementById('src').dispatchEvent(new Event('input', { bubbles: true })));
       run();
     };
 
@@ -1153,7 +1207,7 @@
       // The shared default selectors, restricted to the original page: #alm-plus controls are not autosaved,
       // so the saved key set and positional indices are those of the page without the extras.
       AlmAutosave.install({ appKey: 'pubbias-tests', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (sel) { return sel + ':not(#alm-plus *):not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
@@ -1166,5 +1220,8 @@
 <script src="validate/plus-compare.js"></script>
 <script src="validate/plus-pins.js"></script>
 <script src="validate/plus-adapter.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="fsn.js"></script>
+<script src="fsn-ui.js"></script>
 </body>
 </html>
