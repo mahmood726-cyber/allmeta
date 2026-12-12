@@ -181,6 +181,9 @@
     var v = function (k) { return "c(" + ok.map(function (r) { return full(k === "n" ? r.n : r.input[k]); }).join(", ") + ")"; };
     var page = function (k) { return "c(" + ok.map(function (r) { return full(r[k]); }).join(", ") + ")"; };
     var m = result.method[0], est = !!EST[m], L = [];
+    // A QE row whose family depends on R's qbeta() path has its mean and SD withheld (NA) on the page: R returns a
+    // number there whichever family it keeps, so the script leaves that row's mean, SD and family unchecked.
+    var undecided = function (r) { return !!(r.estmeansd && r.estmeansd.qbetaUncertain); };
     L.push("# median-to-mean: check the 'More methods (metafor conv.fivenum)' panel against metafor::conv.fivenum.");
     if (est) {
       L.push("# method = \"" + m + "\" calls estmeansd::" + m + ".mean.sd for every study (install.packages(\"estmeansd\")).");
@@ -209,6 +212,7 @@
       ", transf = " + String(result.transf).toUpperCase() + (est ? ", seed = 1234" : "") + ")");
     L.push("page <- list(mean = " + page("mean") + ", sd = " + page("sd") + ",");
     L.push("  tval = " + page("tval") + ", crit = " + page("crit") + ")");
+    L.push("undecided <- c(" + ok.map(function (r) { return undecided(r) ? "TRUE" : "FALSE"; }).join(", ") + ")   # page withheld mean/SD: R's qbeta() path decides the family");
     L.push("r <- list(mean = as.numeric(res$mean), sd = res$sd, tval = attr(res$mean, \"tval\"), crit = attr(res$mean, \"crit\"))");
     L.push("bad <- 0");
     L.push("same <- function(a, b, tol) (is.na(a) && is.na(b)) || (!is.na(a) && !is.na(b) && abs(a - b) <= tol * max(1, abs(a)))");
@@ -216,12 +220,13 @@
     L.push("report <- function(what, a, b) { bad <<- bad + 1; cat(sprintf(\"DIFFERS %s: R %s page %s\\n\", what, format(a, digits = 17), format(b, digits = 17))) }");
     var checkConvValues = !est || m === "qe";
     L.push("for (k in c(" + (checkConvValues ? "\"mean\", \"sd\", " : "") + "\"tval\", \"crit\")) for (i in seq_along(study)) {");
+    L.push("  if (k %in% c(\"mean\", \"sd\") && undecided[i]) next");
     L.push("  tol <- if (k %in% c(\"tval\", \"crit\")) 1e-9 else " + (est ? "1e-6" : "1e-9"));
     L.push("  if (!same(r[[k]][i], page[[k]][i], tol)) report(paste(study[i], k), r[[k]][i], page[[k]][i])");
     L.push("}");
     if (est && !checkConvValues) L.push("for (k in c(\"mean\", \"sd\")) for (i in seq_along(study)) if (is.na(r[[k]][i]) != is.na(page[[k]][i])) report(paste(study[i], k, \"(NA pattern)\"), r[[k]][i], page[[k]][i])");
     if (m === "qe") {
-      L.push("page.dist <- c(" + ok.map(function (r) { return r.dist === "NA" || !r.estmeansd ? "NA" : '"' + r.dist + '"'; }).join(", ") + ")");
+      L.push("page.dist <- c(" + ok.map(function (r) { return r.dist === "NA" || !r.estmeansd || undecided(r) ? "NA" : '"' + r.dist + '"'; }).join(", ") + ")");
       L.push("r.dist <- attr(res$mean, \"dist\")");
       L.push("for (i in seq_along(study)) if (!is.na(page.dist[i]) && !identical(tolower(r.dist[i]), page.dist[i])) report(paste(study[i], \"selected distribution\"), r.dist[i], page.dist[i])");
     }
@@ -245,7 +250,7 @@
         var e = r.estmeansd, pv = r.failed ? "NULL" : "c(mean = " + full(r.mean) + ", sd = " + full(r.sd) +
           (m === "qe" ? "" : ", location = " + full(e.location) + ", scale = " + full(e.scale) + ", shape = " + full(e.shape)) + ")";
         return "  list(study = " + JSON.stringify(String(r.study)) + ", args = list(" + arg(r) + "), page = " + pv +
-          (m === "qe" && !r.failed ? ", dist = \"" + e.dist + "\"" : "") + ")";
+          (m === "qe" && !r.failed ? ", dist = \"" + e.dist + "\"" : "") + (undecided(r) ? ", undecided = TRUE" : "") + ")";
       }).join(",\n"));
       L.push(")");
       L.push("for (d in direct) {");
@@ -253,6 +258,7 @@
       L.push("  e <- try(suppressWarnings(do.call(estmeansd::" + m + ".mean.sd, c(d$args" + (m === "bc" ? ", list(avoid.mc = TRUE)" : "") + "))), silent = TRUE)");
       L.push("  if (inherits(e, \"try-error\") || is.null(d$page)) { if (inherits(e, \"try-error\") != is.null(d$page)) report(paste(d$study, \"estmeansd fails\"), inherits(e, \"try-error\"), is.null(d$page)); next }");
       if (m === "qe") {
+        L.push("  if (isTRUE(d$undecided)) { cat(sprintf(\"NOT CHECKED %s: the page withholds mean/SD (R's qbeta() path decides beta vs %s); R gives %s, mean %.6g, SD %.6g\\n\", d$study, d$dist, e$selected.dist, fld(e, \"est.mean\"), fld(e, \"est.sd\"))); next }");
         L.push("  for (k in c(\"mean\", \"sd\")) if (!same(fld(e, paste0(\"est.\", k)), d$page[[k]], if (identical(d$dist, \"gamma\")) 2e-3 else 1e-6)) report(paste(d$study, \"qe.mean.sd\", k), fld(e, paste0(\"est.\", k)), d$page[[k]])");
         L.push("  if (!identical(tolower(as.character(e$selected.dist)), d$dist)) report(paste(d$study, \"qe.mean.sd selected.dist\"), e$selected.dist, d$dist)");
       } else if (m === "bc") {
