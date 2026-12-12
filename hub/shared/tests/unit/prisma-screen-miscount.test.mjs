@@ -90,6 +90,12 @@ test('only a retrieval failure counts as not retrieved', async () => {
   for (const r of ['full text not obtained', 'full text not obtainable', 'full text not available', 'not retrieved', 'unobtainable']) assert.deepEqual(await one(r), [1, 0], r);
 });
 
+test('other wordings of a retrieval failure that main counted as not retrieved still are', async () => {
+  const one = async (reason) => { const c = (await open('R1, A, exclude, exclude, full_text, ' + reason)).counts(); return [c['Reports not retrieved'], c['Reports assessed'], c['Reports excluded with reasons']]; };
+  for (const r of ['full text not provided by authors', 'full text not yet available', 'full-text not received', 'Full text not supplied', 'full text not retrievable', 'full text not accessible'])
+    assert.deepEqual(await one(r), [1, 0, 0], r);
+});
+
 test('kappa is undefined, not 0.000, when both reviewers used one category (R: irr::kappa2 gives NaN)', async () => {
   const p = await open('R1, A, include, include, , \nR2, B, include, include, , ');
   assert.match(p.agree(), /100\.0%/);
