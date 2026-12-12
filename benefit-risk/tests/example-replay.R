@@ -22,8 +22,8 @@ iters <- 10000; seed <- 12345
 # page values (full precision, as computed by the page)
 page_det_value <- c(0.6, 0.6053763440860215, 0.4)
 page_det_rank  <- c(2, 1, 3)
-page_pbest     <- c(0.5869, 0.4131, 0)
-page_evpi      <- 0.03604128629421621
+page_pbest     <- c(0.4583, 0.484, 0.0577)
+page_evpi      <- 0.07784890779937614
 
 .n <- 0L; .bad <- 0L
 chk <- function(what, page, r, tol = TOL) {
@@ -36,6 +36,7 @@ chk <- function(what, page, r, tol = TOL) {
 K <- length(trt); C <- length(crit_id)
 # criterion ranges from the treatments' means
 worst <- best <- numeric(C)
+entered <- is.finite(crit_worst) & is.finite(crit_best)   # only endpoints entered by the user bound the simulated draws
 for (j in 1:C) {
   if (is.finite(crit_worst[j]) && is.finite(crit_best[j])) { worst[j] <- crit_worst[j]; best[j] <- crit_best[j]; next }
   lo <- min(perf_mean[, j]); hi <- max(perf_mean[, j])
@@ -70,13 +71,13 @@ U <- if (need > 0) mulberry32(seed, need + 64) else numeric(0)
 U <- U[U != 0]                            # Box-Muller's 'while (u === 0)' redraws = skipping exact zeros
 if (length(U) < need) stop("generator stream too short")
 Z <- if (S > 0) matrix(sqrt(-2 * log(U[seq(1, need, 2)])) * cos(2 * pi * U[seq(2, need, 2)]), nrow = iters, byrow = TRUE) else matrix(0, iters, 0)
-pvv <- function(x, wo, be) if (be == wo) rep(0.5, length(x)) else pmin(1, pmax(0, (x - wo) / (be - wo)))
+pvv <- function(x, wo, be, cut) { if (be == wo) return(rep(0.5, length(x))); y <- (x - wo) / (be - wo); if (cut) pmin(1, pmax(0, y)) else y }
 Vmat <- matrix(0, iters, K); col <- 0
 for (k in 1:K) {
   v <- numeric(iters)
   for (j in 1:C) {
     x <- if (!is.na(perf_se[k, j])) { col <- col + 1; perf_mean[k, j] + perf_se[k, j] * Z[, col] } else rep(perf_mean[k, j], iters)
-    v <- v + w[j] * pvv(x, worst[j], best[j])
+    v <- v + w[j] * pvv(x, worst[j], best[j], entered[j])
   }
   Vmat[, k] <- v
 }
