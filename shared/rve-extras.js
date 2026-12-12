@@ -57,7 +57,11 @@
     // (cluster<TAB>yi<TAB>vi<TAB>dose; "mg"): only a tab inside a quoted field is ignored.
     var tab = count("\t");
     if (tab.n > 0) return "\t";
-    var found = [tab, count(";"), count(",")].filter(function (c) { return c.n > 0; });
+    // A delimiter that gives fewer than the three required columns (cluster, yi, vi) cannot be the delimiter,
+    // so it never wins on cleanness alone: the comma of cluster,yi,vi,dose; "mg" (Codex review of b2bb8e1b).
+    var cand = [tab, count(";"), count(",")];
+    var found = cand.filter(function (c) { return c.n >= 2; });
+    if (!found.length) found = cand.filter(function (c) { return c.n > 0; });
     var clean = found.filter(function (c) { return c.clean; });
     if (clean.length) found = clean;
     var get = function (d) { var c = found.find(function (x) { return x.delim === d; }); return c ? c.n : 0; };
