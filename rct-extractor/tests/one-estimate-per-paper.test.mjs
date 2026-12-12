@@ -122,3 +122,69 @@ test('blank label and a new paper: one study per paper, no other study overwritt
     server.close();
   }
 });
+
+// Third round: (a) pressing Extract again on the same text is the same paper, so a re-send still
+// replaces its study; (b) an estimate with a zero SE is not sent and must not delete the study
+// this paper already sent (it used to empty the bus while the toast reported success).
+test('re-extracting the same paper and a zero-SE pick keep one valid study', async () => {
+  const server = http.createServer(async (req, res) => {
+    const p = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+    try { res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); res.end(await readFile(p)); }
+    catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {});
+  try {
+    const page = await browser.newPage();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, GET, OPTIONS' };
+    let apiOn = false;
+    await page.route(/^http:\/\/(127\.0\.0\.1|localhost):(8000|11434)\//, r => {
+      if (!apiOn) return r.abort();
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      return r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ extractions: [
+        { effect_type: 'HR', point_estimate: 0.74, ci: { lower: 0.65, upper: 0.85 }, source_text: 'HR 0.74' },
+        { effect_type: 'HR', point_estimate: 0.82, ci: { lower: 0.69, upper: 0.98 }, standard_error: 0, source_text: 'HR 0.82' }] }) });
+    });
+    await page.goto(`http://127.0.0.1:${server.address().port}/rct-extractor/`);
+    await page.evaluate(() => { localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x', studies: [] }));
+      window.Toast = window.Toast || { show() {} }; });
+    const bus = () => page.evaluate(() => JSON.parse(localStorage.getItem('ma-studies-v1')).studies);
+
+    // (a) native extraction, typed label, send; Extract again on unchanged text; send again.
+    await page.check('#use-native');
+    await page.fill('#text', ABSTRACT);
+    await page.click('#btn-run');
+    await page.waitForFunction(() => (window.LAST_EXTRACTIONS || []).length >= 4, null, { timeout: 10000 });
+    await page.fill('#study-label', 'DAPA-HF 2019');
+    await page.click('#btn-send-workbench');
+    await page.evaluate(() => { window.LAST_EXTRACTIONS = null; });
+    await page.click('#btn-run');
+    await page.waitForFunction(() => (window.LAST_EXTRACTIONS || []).length >= 4, null, { timeout: 10000 });
+    await page.click('#btn-send-workbench');
+    let b = await bus();
+    assert.equal(b.length, 1, 'same paper extracted twice is one study: ' + JSON.stringify(b.map(s => s.label)));
+    assert.ok(Math.abs(b[0].est - Math.log(0.74)) < 1e-12);
+
+    // (b) a new paper from the API: the second row carries a malformed SE of 0.
+    await page.evaluate(() => localStorage.setItem('ma-studies-v1', JSON.stringify({ _schema: 'ma-studies-v1', _savedAt: 'x', studies: [] })));
+    apiOn = true;
+    await page.uncheck('#use-native');
+    await page.fill('#text', 'Another paper. HR 0.74 (0.65 to 0.85); HR 0.82 (0.69 to 0.98).');
+    await page.evaluate(() => { window.LAST_EXTRACTIONS = null; });
+    await page.click('#btn-run');
+    await page.waitForFunction(() => (window.LAST_EXTRACTIONS || []).length === 2, null, { timeout: 10000 });
+    await page.fill('#study-label', 'Trial A');
+    await page.click('#btn-send-workbench');
+    b = await bus();
+    assert.deepEqual(b.map(s => s.label), ['Trial A']);
+    const pickable = await page.locator('input[name="pool-pick"]').count();
+    if (pickable > 1) { await page.locator('input[name="pool-pick"]').nth(1).check(); await page.click('#btn-send-workbench'); }
+    b = await bus();
+    assert.equal(b.length, 1, 'Trial A is still on the bus: ' + JSON.stringify(b));
+    assert.equal(b[0].label, 'Trial A');
+    assert.ok(Number.isFinite(b[0].se) && b[0].se > 0, 'a positive SE is sent');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+});
