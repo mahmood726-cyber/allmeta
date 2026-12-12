@@ -98,6 +98,10 @@ test('edge cases: identical effects give REML tau2 = 0; FE I2 is the Q-based (Q 
   // rma(c(.3,.3,.3,.3), c(.01,.04,.09,.02), method = "REML")$tau2 = 0
   assert.equal(M.pool([0.3, 0.3, 0.3, 0.3], [0.01, 0.04, 0.09, 0.02], { method: 'REML' }).tau2, 0);
   assert.equal(M.pool([0.2, 0.2, 0.2], [0.01, 0.02, 0.03], { method: 'REML' }).tau2, 0);
+  // Guards the `upper === 0` shortcut: distinct effects whose REML search bracket is not 0.
+  // rma(c(0,1,0,1), c(.01,.04,.09,.02), method = "REML") (metafor 5.2.1, threshold 1e-12)
+  const het = M.pool([0, 1, 0, 1], [0.01, 0.04, 0.09, 0.02], { method: 'REML' });
+  close(het.tau2, 0.298761334513, 1e-8, 'het tau2'); close(het.mu, 0.511682862831, 1e-8, 'het mu'); close(het.se, 0.289884374553, 1e-8, 'het se');
   // two studies: Q = 0.7^2 / (0.04 + 0.09) = 3.7692307692, I2 = 100 (Q - 1) / Q = 73.4693877551 (= rma(method = "FE")$I2)
   const two = M.pool([-0.2, 0.5], [0.04, 0.09], { method: 'FE' });
   close(two.Q, 3.7692307692, 1e-9, 'Q'); close(two.I2, 73.4693877551, 1e-9, 'I2');
