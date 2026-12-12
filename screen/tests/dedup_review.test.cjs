@@ -256,3 +256,16 @@ test('bulk never removes two known-distinct records into the same retained recor
   assert.equal(k.api.decideDuplicate(left.id,'remove',left.secondId),false);
   assert.equal(k.api.flow().duplicates,1);
 });
+
+// Codex verdict on #237 (52cd71ee): with many unresolved exact pairs, each screening action rebuilt the
+// duplicate panel with record lookups that scan every record, so one Include took ~32 s for 10,000 records
+// (main: ~0.1 s). Screening must stay responsive while duplicates await review.
+test('screening one record stays fast with 5,000 unresolved exact-DOI pairs',()=>{
+  const a=app(),records=[];
+  for(let i=0;i<5000;i++)for(const s of ['a','b'])records.push(record(`perf_${i}_${s}`,{title:`__control_perf ${i} ${s} ${i*7919%100003}`,doi:`10.5555/perf${i}`}));
+  set(a,records);
+  assert.equal(a.api.suspectedPairs().length,5000);
+  const t0=Date.now();a.ui.decide('include');const ms=Date.now()-t0;
+  assert.ok(ms<3000,`one Include took ${ms} ms`);
+  assert.equal(a.el('duplicate-remove-exact').textContent,'Remove all exact matches (5000)');
+});
