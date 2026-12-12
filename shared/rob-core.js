@@ -87,8 +87,8 @@
         { re: /\bopaque\b/i, w: 0.78, note: "opaque envelopes", neg: true, needs: /envelope/i },
         { re: /sequentially\s+numbered\s+(?:drug\s+)?container/i, w: 0.85, note: "sequentially numbered containers", neg: true },
         { re: /identical\s+(?:in\s+)?appearance/i, w: 0.7, note: "identical containers", neg: true, needs: /container|envelope|numbered|\bpack(?:s|ets?|ages?)?\b|\bkits?\b/i },
-        { re: /allocation\s+(?:was\s+)?conceal/i, w: 0.82, note: "allocation concealed", neg: true },
-        { re: /conceal(?:ed|ment)\s+(?:of\s+)?(?:the\s+)?allocation/i, w: 0.82, note: "concealment of allocation", neg: true },
+        { re: /allocation\s+(?:was\s+)?conceal/i, w: 0.82, note: "allocation concealed", neg: true, nounNeedsMethod: true },
+        { re: /conceal(?:ed|ment)\s+(?:of\s+)?(?:the\s+)?allocation/i, w: 0.82, note: "concealment of allocation", neg: true, nounNeedsMethod: true },
         { re: /\bSNOSE\b/, w: 0.85, note: "SNOSE", neg: true },
         // central / off-site / independent randomisation implies concealment (Handbook)
         { re: /central(?:ly)?\s+(?:randomi[sz]|allocat|administered)/i, w: 0.85, note: "central randomisation", neg: true },
@@ -268,6 +268,22 @@
     return false;
   }
 
+  // "allocation concealment" / "concealment of allocation" is a noun phrase: the cue matches it whatever the
+  // sentence says ("Allocation concealment was inadequate", "Allocation concealment: not reported"). It is a
+  // weak cue unless its part of the sentence (up to a semicolon) says concealment was done or names a method,
+  // and says nothing against it. "Allocation was concealed" is not the noun phrase and is not affected.
+  var CONCEAL_ADVERSE_RE = /\b(?:not|no|never|cannot|none|nor|neither|without|inadequate(?:ly)?|inappropriate(?:ly)?|unclear|uncertain|unknown|absent|absence|lack(?:s|ed|ing)?|poor(?:ly)?|insufficient(?:ly)?|unavailable|unreported|unspecified|undescribed|missing|fail(?:s|ed|ure)?|questionable|doubtful|compromised|broken|violated|high\s+risk|open[\s-]+(?:list|label|table|allocation|random))\b|n't\b/i;
+  var CONCEAL_DONE_RE = /\b(?:adequate(?:ly)?|appropriate(?:ly)?|ensured?|achieved?|maintained|guaranteed?|preserved|secured?|performed|implemented|done|yes|low\s+risk|envelopes?|central(?:ly|i[sz]ed)?|pharmac(?:y|ies|ists?)|telephone|phone|web|online|internet|interactive|ivrs|iwrs|independent(?:ly)?|third[\s-]party|off[\s-]?site|remote(?:ly)?|sealed|opaque|coded|numbered|containers?|concealed)\b/i;
+  function concealmentNounIsWeak(match, isNoun, sentence) {
+    if (!isNoun) return false;
+    var part = sentence, at = sentence.toLowerCase().indexOf(match.replace(/\s+/g, " ").toLowerCase());
+    if (at >= 0) {
+      var a = sentence.lastIndexOf(";", at), b = sentence.indexOf(";", at);
+      part = sentence.slice(a + 1, b < 0 ? sentence.length : b);
+    }
+    return CONCEAL_ADVERSE_RE.test(part) || !CONCEAL_DONE_RE.test(part);
+  }
+
   function negatedCueWarning(sentence) {
     return "negated cue: '" + sentence + "' \u2014 check manually";
   }
@@ -320,6 +336,7 @@
         var rec = { side: side, w: cue.w, note: cue.note, idx: m.index, match: m[0] };
         // A cue that needs a companion word ("opaque" needs envelopes) and has none in its sentence is weak.
         if (cue.needs && !cue.needs.test(sentenceAround(t, m.index, m[0].length))) rec.weak = true;
+        if (cue.nounNeedsMethod && concealmentNounIsWeak(m[0], /concealment/i.test(t.substr(m.index, m[0].length + 4)), sentenceAround(t, m.index, m[0].length))) rec.weak = true;
         votes.push(rec);
         if (!best[side] || cue.w > best[side].w) best[side] = rec;
       }
