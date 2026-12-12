@@ -56,3 +56,30 @@ test('control: titles-only input is one record per line', () => {
   assert.deepEqual(plain(ctx.parseInput('First title\n\nSecond "quoted" title\n', 'titles')).map(r => r.title),
     ['First title', 'Second "quoted" title']);
 });
+
+// Follow-up (review findings).
+test('a headerless quoted CSV keeps its first row (ID-001 is not a header)', () => {
+  const csv = '"ID-001","Effects of melatonin on sleep quality","Smith J","2020","BMJ","10.1000/a"\n' +
+    '"ID-002","Effects of exercise on sleep quality","Jones K","2021","BMJ","10.1000/b"\n';
+  assert.deepEqual(plain(ctx.parseInput(csv, 'csv')).map(r => r.id), ['ID-001', 'ID-002']);
+  // control: a real header row is still skipped
+  assert.deepEqual(plain(ctx.parseInput('Record ID,Title\nR1,A title\n', 'csv')).map(r => r.id), ['R1']);
+});
+
+test('a record without a DOI does not chain two different DOIs into one cluster', () => {
+  const t = 'Effects of melatonin on sleep quality in adults with insomnia';
+  const cl = plain(ctx.dedup([R('A', t, 'Smith J', '2020', '10.1000/a'), R('B', t, 'Smith J', '2020', ''),
+    R('C', t, 'Smith J', '2020', '10.1000/c')], 0.85, 1, 'yes'));
+  assert.ok(!cl.some(g => g.includes(0) && g.includes(2)), JSON.stringify(cl));
+  assert.equal(cl.length, 2);
+});
+
+test('decimal doses are different numbers; number formatting is not', () => {
+  const D = (a, b) => plain(ctx.dedup([R('1', a, 'Smith J', '2020', ''), R('2', b, 'Smith J', '2020', '')], 0.85, 1, 'yes')).length;
+  assert.equal(D('Effects of melatonin 0.5 mg on sleep quality in adults with insomnia',
+    'Effects of melatonin 5.0 mg on sleep quality in adults with insomnia'), 2);
+  assert.equal(D('Efficacy and safety of semaglutide 2 mg in adults with obesity: a randomized controlled trial',
+    'Efficacy and safety of semaglutide 2.0 mg in adults with obesity: a randomized controlled trial'), 1);
+  assert.equal(D('Vitamin D 1,000 IU daily in older adults with low bone density: a randomized trial',
+    'Vitamin D 1000 IU daily in older adults with low bone density: a randomized trial'), 1);
+});
