@@ -16,7 +16,7 @@
     const label=node("label","Paste from a paper, Excel, RevMan, Covidence or a PDF table",root);
     const textarea=node("textarea",undefined,root);textarea.id=prefix+"paste";textarea.rows=7;label.htmlFor=textarea.id;
     const parse=node("button","Preview and convert",root);parse.type="button";parse.className="alm-entry-primary";
-    node("p","Percentages and p-values are never used as counts.",root).className="alm-entry-note";
+    node("p","A percentage in an events column is converted to events (percent × total) and logged. P-values are never used as counts.",root).className="alm-entry-note";
     const decimalGroup=node("div",undefined,root),decimal={value:"point",explicit:false},decimalRadios=[];
     decimalGroup.setAttribute("role","group");decimalGroup.setAttribute("aria-label","Decimal mark");
     node("span","Decimal mark in this paste (1.5 = point, 1,5 = comma; ask = you decide each one):",decimalGroup);
@@ -259,7 +259,7 @@
         const measure=choice.measure||c.measure;
         if(!measure)row.issues.push("Choose the effect measure.");
         const ratio=["RR","OR","HR","IRR"].includes(measure),v=c.values,logScale=choice.scale==="log";
-        if(ratio&&Object.values(v).some(x=>x<=0)&&!choice.scale)row.issues.push("Confirm whether these ratio values are already on the log scale.");
+        if(ratio&&(Object.values(v).some(x=>x<=0)||c.scaleCue==="log")&&!choice.scale)row.issues.push(c.scaleCue==="log"?"The paper calls these log values. Confirm whether these ratio values are already on the log scale.":"Confirm whether these ratio values are already on the log scale.");
         const result=core.seFromCI({lo:v.lo,hi:v.hi,ratio:ratio&&!logScale,level:c.level});
         row.rec=P.applyConversion(row.rec,{...result,field:"sei",formula:ratio&&!logScale?"SE = (ln(U) - ln(L)) / (2 × z)":"SE = (U - L) / (2 × z)"});
         row.raw.yi=ratio&&!logScale?Math.log(v.effect):v.effect;row.raw.sei=result.value;
@@ -357,7 +357,7 @@
         if(name==="proportion")select("This arm is",card,[["intervention","Intervention"],["control","Control (usual care, placebo)"],["other","Other"]],value=>{set("role",value);delete row.choice.armAck;rebuild(row);});
       }
       if(candidate.kind==="effect_ci"&&!candidate.measure)select("Effect measure (RR = risk ratio; OR = odds ratio; HR = hazard ratio; MD = mean difference; SMD = standardized mean difference; IRR = incidence rate ratio; RD = risk difference)",card,["RR","OR","HR","MD","SMD","IRR","RD"].map(x=>[x,x]),value=>{row.choice.measure=value;rebuild(row);});
-      if(candidate.kind==="effect_ci"&&Object.values(candidate.values).some(x=>x<=0))select("Ratio scale (natural values are positive; log values may be negative)",card,[["natural","Natural scale"],["log","Already log transformed"]],value=>{row.choice.scale=value;rebuild(row);});
+      if(candidate.kind==="effect_ci"&&(candidate.scaleCue==="log"||Object.values(candidate.values).some(x=>x<=0)))select("Ratio scale (natural values are positive; log values may be negative)",card,[["natural","Natural scale"],["log","Already log transformed"]],value=>{row.choice.scale=value;rebuild(row);});
       // One merged timepoint control: evidence-annotated options, "Not stated" and "Other…" (nothing preselected).
       timepoint=select("Timepoint",card,timepointChoices(),value=>{
         other.wrap.hidden=value!=="__other__";
