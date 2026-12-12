@@ -212,14 +212,20 @@
       // competing-risks mode is auto-detected from a per-arm `competing_events` count
       var hasCR = (trial.arms || []).some(function (a) { return a && a.competing_events > 0; });
       var r;
+      // The competing-risks call reconstructs from the same curve and number at risk, then labels the competing events,
+      // so the number-at-risk checks below apply to it as well.
+      var recon = function (t, method) {
+        var o = { bootstrap: 200 }; if (method) o.method = method;
+        return (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(t, o) : RIPD.reconstruct(t, o);
+      };
       try {
-        r = (hasCR && RIPD.reconstructCompetingRisks) ? RIPD.reconstructCompetingRisks(trial, { bootstrap: 200 }) : RIPD.reconstruct(trial, { bootstrap: 200 });
+        r = recon(trial);
         // The curve-only best-of picks Guyot or anchor-exact by fit to the curve, which cannot see the risk table, and
         // takes Guyot on a tie. When the pick misses the posted number at risk (C6) and the other method fits the curve
         // equally well and meets it, use the other (events on a table time: Guyot censored them too early).
         var c6 = r.audit && r.audit.checks && r.audit.checks.C6_nar, alt = { guyot: "anchor-exact", "anchor-exact": "guyot" }[r.method];
-        if (!hasCR && c6 && c6.applies && !c6.pass && alt) {
-          var r2 = RIPD.reconstruct(trial, { bootstrap: 200, method: alt });
+        if (c6 && c6.applies && !c6.pass && alt) {
+          var r2 = recon(trial, alt);
           if (r2.exportable && r2.audit.checks.C6_nar.pass && r2.wasserstein_to_anchors <= r.wasserstein_to_anchors + 1e-9) { r = r2; r.flags.push("number at risk honoured: " + alt + " used (the curve-only pick missed it)"); }
           // Neither method meets a number_at_risk table. Main did not read that field and reconstructed from the curve
           // only; when that reading is closer to the posted at-risk counts than the table-driven one, keep main's reading
@@ -227,7 +233,7 @@
           else if (prepared.fromNumberAtRisk) {
             var bare = JSON.parse(JSON.stringify(trial));
             bare.arms.forEach(function (a) { a.nar_points = []; });
-            var r3 = RIPD.reconstruct(bare, { bootstrap: 200 });
+            var r3 = recon(bare);
             // The total miss alone is not enough: a table-driven fit with a smaller total can still leave nobody at risk
             // where 30 are posted (censoring moved to the last event), which main's reading did not (Codex review of #911
             // @2276f15d). So the table-driven fit is kept only when it is no further from any posted count than main's.
