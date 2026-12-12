@@ -169,6 +169,48 @@
     return 0.5 * (ld + Math.log(sd) + q);
   }
 
+  // Observational only: this never changes the selected fitted G.
+  function _diagnostic(studies, G, bestF, candidates, defaultF, startsRun) {
+    var m = G.length, llTol = 1e-8, sdTol = 1e-4, rhoTol = 1e-4, sentinel = 1e11;
+    // Only this distinctness rule is scale-free: SDs are compared relatively and correlations absolutely, so whether two
+    // candidates are distinct does not depend on outcome units. The boundary floor below, 1e-10*max(1, mean S_ii), is
+    // unit-dependent when mean S_ii < 1, so the boundary verdict (and with it the overall verdict) can change with units.
+    var distinct = function (a, b) {
+      for (var i = 0; i < m; i++) {
+        var sa = Math.sqrt(Math.max(0, a[i][i])), sb = Math.sqrt(Math.max(0, b[i][i]));
+        if (Math.abs(sa - sb) > sdTol * Math.max(sa, sb)) return true;
+        for (var j = i + 1; j < m; j++) {
+          var ta = Math.sqrt(Math.max(0, a[j][j])), tb = Math.sqrt(Math.max(0, b[j][j]));
+          if (sa > 0 && ta > 0 && sb > 0 && tb > 0 && Math.abs(a[i][j] / (sa * ta) - b[i][j] / (sb * tb)) > rhoTol) return true;
+        }
+      }
+      return false;
+    };
+    var near = [{ G: G, f: bestF }].concat(candidates).filter(function (c) { return Number.isFinite(c.f) && c.f < sentinel && Math.abs(c.f - bestF) <= llTol; });
+    var clusters = [];
+    near.forEach(function (c) { if (!clusters.some(function (d) { return !distinct(c.G, d.G); })) clusters.push(c); });
+    var zero = [], correlations = [];
+    for (var i = 0; i < m; i++) {
+      var threshold = 1e-10 * Math.max(1, studies.reduce(function (s, st) { return s + st.S[i][i] / studies.length; }, 0));
+      if (G[i][i] <= threshold) zero.push({ component: i, variance: G[i][i], threshold: threshold });
+      for (var j = i + 1; j < m; j++) if (G[i][i] > 0 && G[j][j] > 0) {
+        var r = Math.max(-1, Math.min(1, G[i][j] / Math.sqrt(G[i][i] * G[j][j])));
+        if (Math.abs(r) >= 1 - 1e-6) correlations.push({ components: [i, j], rho: r });
+      }
+    }
+    var boundary = zero.length > 0 || correlations.length > 0, multiple = clusters.length > 1;
+    // No valid fit: the best objective is the failure sentinel, so nothing is near it. Not an interior maximum.
+    var failed = near.length === 0 || !(bestF < sentinel);
+    return { schema: 'multivariate-ma-diagnostic-v2', startsRun: startsRun,
+      distinctOptimaWithinTolerance: clusters.length, nearBestCandidates: near.length,
+      bestVsDefaultStartLogLikGap: defaultF === null || !(defaultF < sentinel) || !(bestF < sentinel) ? null : defaultF - bestF,
+      defaultStart: startsRun ? 'moment start, 600-iteration screen' : 'not applicable: exact two-study solution',
+      boundary: { zeroVariances: zero, correlations: correlations },
+      tolerances: { logLik: llTol, distinctEstimates: sdTol, correlation: 1e-6 },
+      verdict: failed ? 'no valid fit' : boundary ? 'boundary maximum' : multiple ? 'multiple near-equal optima' : 'interior maximum',
+      interpretation: 'Candidates within the logLik tolerance are distinct if a between-study SD differs by more than distinctEstimates relative to the larger SD, or a correlation by more than distinctEstimates absolutely; this does not depend on outcome units. Finite multistart searches give numerical evidence, not proof of a global maximum, and "interior maximum" does not claim uniqueness.' };
+  }
+
   function fit(studies, opts) {
     opts = opts || {};
     // Fail closed: with k<2 the between-study covariance G is unidentifiable
@@ -190,6 +232,11 @@
         if (a === b) { if (!(v > 0)) throw new Error("Within-study covariance must be positive definite."); L[a][b] = Math.sqrt(v); }
         else L[a][b] = v / L[b][b];
       }
+      // The Cholesky pivots above can round to a tiny positive value for an exactly singular
+      // S (e.g. v1 = v2 = cov, |r| = 1, depending on the input's last digit). The likelihood
+      // inverts S_i + G by elimination (_logdet/_matInv), and the G = 0 boundary needs S_i
+      // itself invertible, so refuse when that same elimination finds S singular.
+      if (_logdet(s.S) === -Infinity || !_matInv(s.S)) throw new Error("Within-study covariance must be positive definite.");
     });
     // warm-start G: diag = max(0, between-study var − mean within var), off-diag 0.
     var ybar = new Array(m).fill(0); studies.forEach(function (s) { for (a = 0; a < m; a++) ybar[a] += s.y[a] / k; });
@@ -209,6 +256,7 @@
       return 0.5 * ll;
     };
     var opt, G, pr, boundary = "two-study-exact", polish = null;
+    var diagnosticCandidates = [], defaultF = null, startsRun = 0;
     if (k === 2) {
       // REML is the likelihood of the single difference d, with variance S1+S2+2G.
       // Whiten by S1+S2: the constrained optimum is rank one (or exactly zero).
@@ -218,6 +266,7 @@
       var factor = q > 1 ? 0.5 * (1 - 1 / q) : 0;
       G = delta.map(function (v) { return delta.map(function (w) { return factor * v * w; }); });
       pr = _profile(studies, G);
+      if (!pr) throw new Error("REML fit did not produce finite results.");
       var value = pr.logdetV + _logdet(pr.sumW);
       studies.forEach(function (s, i) { var dv = s.y.map(function (v, j) { return v - pr.mu[j]; }), w = _matVec(pr.Ws[i], dv); value += dv.reduce(function (t, v, j) { return t + v * w[j]; }, 0); });
       opt = { f: 0.5 * value };
@@ -237,10 +286,14 @@
       var starts = [x0].concat(startMats.slice(1).map(cholVec));
       // Screen every start with 600 simplex iterations, then run the full two-stage
       // search (2000 + 1000 iterations) from the best two screened points.
-      var screened = starts.map(function (st) { return _nelderMead(obj, st, 0.05, 600); }).sort(function (u, w) { return u.f - w.f; });
+      var screened = starts.map(function (st) { return _nelderMead(obj, st, 0.05, 600); });
+      startsRun = starts.length; defaultF = screened[0].f;
+      diagnosticCandidates = screened.map(function (o) { return { G: _fromChol(o.x, m), f: o.f }; });
+      screened.sort(function (u, w) { return u.f - w.f; });
       opt = null;
       screened.slice(0, 2).forEach(function (sc) {
         var o1 = _nelderMead(obj, sc.x, 0.05, 2000); o1 = _nelderMead(obj, o1.x, 0.005, 1000);
+        diagnosticCandidates.push({ G: _fromChol(o1.x, m), f: o1.f });
         if (!opt || o1.f < opt.f) opt = o1;
       });
       G = _fromChol(opt.x, m);
@@ -291,6 +344,7 @@
       // Confirm the exact zero boundary by its covariance score, not an arbitrary rho.
       var zero = G.map(function (row) { return row.map(function () { return 0; }); });
       var zp = _profile(studies, zero), score = zero.map(function (row) { return row.slice(); });
+      if (!zp) throw new Error("REML fit did not produce finite results.");
       studies.forEach(function (s, i) {
         var W = zp.Ws[i], dv = s.y.map(function (v, j) { return v - zp.mu[j]; }), wr = _matVec(W, dv);
         for (var a = 0; a < m; a++) for (var b = 0; b < m; b++) {
@@ -312,9 +366,15 @@
     // for balanced data, so ½log|X'X| = (m/2)·log(k).
     var N = k * m, p = m;
     var logLik = -opt.f - 0.5 * (N - p) * Math.log(2 * Math.PI) + 0.5 * m * Math.log(k);
+    if (!pr.mu.every(Number.isFinite) || !muSE.every(function (x) { return Number.isFinite(x) && x > 0; }) ||
+        !G.every(function (row) { return row.every(Number.isFinite); }) ||
+        !pr.sumWinv.every(function (row) { return row.every(Number.isFinite); }) || !Number.isFinite(logLik)) {
+      throw new Error("REML fit did not produce finite results; check input scale.");
+    }
     var rho = (m === 2 && G[0][0] > 0 && G[1][1] > 0) ? Math.max(-1, Math.min(1, G[0][1] / Math.sqrt(G[0][0] * G[1][1]))) : null;
     if (boundary === "two-study-exact" && G.every(function (row) { return row.every(function (v) { return v === 0; }); })) boundary = "two-study-exact-zero";
-    return { mu: pr.mu, muSE: muSE, muVcov: pr.sumWinv, G: G, rho: rho, logLik: logLik, m: m, k: k, optimizer: { boundary: boundary, polish: polish } };
+    return { mu: pr.mu, muSE: muSE, muVcov: pr.sumWinv, G: G, rho: rho, logLik: logLik, m: m, k: k, optimizer: { boundary: boundary, polish: polish },
+      diagnostic: _diagnostic(studies, G, opt.f, diagnosticCandidates, defaultF, startsRun) };
   }
 
   // ---- normal-theory z test (two-sided) via the regularized upper incomplete gamma ----
@@ -329,6 +389,9 @@
     if (!Number.isFinite(x) || x < 0 || !(df > 0)) throw new Error("invalid chi-square argument");
     if (x === 0) return 1;
     var a = df / 2, z = x / 2, scale = Math.exp(-z + a * Math.log(z) - _lgamma(a)), n;
+    // For df=1 and z>=1.5, the upper tail is smaller than scale/z. Once
+    // scale underflows, avoid a needless continued fraction at extreme finite z.
+    if (df === 1 && z >= a + 1 && scale === 0) return 0;
     if (z < a + 1) { var term = 1 / a, sum = term; for (n = 1; n < 10000; n++) { term *= z / (a + n); sum += term; if (Math.abs(term) < Math.abs(sum) * 2e-16) return Math.max(0, 1 - sum * scale); } }
     else { var b = z + 1 - a, cc = 1e300, d = 1 / b, h = d; for (n = 1; n < 10000; n++) { var an = -n * (n - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; cc = b + an / cc; if (Math.abs(cc) < 1e-300) cc = 1e-300; d = 1 / d; var del = d * cc; h *= del; if (Math.abs(del - 1) < 2e-16) return scale * h; } }
     throw new Error("incomplete gamma did not converge");
@@ -336,14 +399,16 @@
   // Two-sided Wald test of mu = 0 using the normal distribution (as mvmeta and rma.mv with test="z").
   function zTest(mu, se) {
     if (!Number.isFinite(mu) || !Number.isFinite(se) || !(se > 0)) return { status: "refused", reason: "SE must be positive and finite" };
-    var z = mu / se; return { status: "ok", z: z, p: chisqSF(z * z, 1) };
+    var z = mu / se, square = z * z;
+    // A finite normal statistic whose square overflows has a zero double tail.
+    return { status: "ok", z: z, p: Number.isFinite(z) && square === Infinity ? 0 : chisqSF(square, 1) };
   }
 
   // ---- univariate REML (m = 1) on the same rows: y_i ~ N(mu, v_i + tau2) ----
   function fitUnivariate(y, v, opts) {
     if (!Array.isArray(y) || !Array.isArray(v) || y.length !== v.length) throw new Error("y and v must be arrays of equal length");
     var f = fit(y.map(function (yi, i) { return { y: [yi], S: [[v[i]]] }; }), opts);
-    return { k: f.k, mu: f.mu[0], se: f.muSE[0], tau2: f.G[0][0], logLik: f.logLik, optimizer: f.optimizer };
+    return { k: f.k, mu: f.mu[0], se: f.muSE[0], tau2: f.G[0][0], logLik: f.logLik, optimizer: f.optimizer, diagnostic: f.diagnostic };
   }
 
   // ---- within-study correlation helpers ----
@@ -362,7 +427,7 @@
     });
   }
 
-  var api = { fit: fit, fitUnivariate: fitUnivariate, sweepRho: sweepRho, zTest: zTest, chisqSF: chisqSF, covFromR: covFromR, _objG: _objG, _obj2: _obj2, _scoreInfo: _scoreInfo };
+  var api = { fit: fit, fitUnivariate: fitUnivariate, sweepRho: sweepRho, zTest: zTest, chisqSF: chisqSF, covFromR: covFromR, _objG: _objG, _obj2: _obj2, _scoreInfo: _scoreInfo, _diagnostic: _diagnostic };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMultivariate = api;
 })(typeof window !== "undefined" ? window : globalThis);

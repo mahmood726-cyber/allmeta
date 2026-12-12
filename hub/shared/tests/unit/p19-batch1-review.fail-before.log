@@ -1,0 +1,126 @@
+✔ static default headers are the origin/main markup (1.4084ms)
+✖ failed fit (too few contrasts) restores default headers after a 90%/z/p run (55.5622ms)
+✖ failed fit (non-identifiable design) restores default headers after a 90%/z/p run (3.2838ms)
+✖ failed fit (invalid confidence level) restores default headers after a 90%/z/p run (4.9827ms)
+✖ failed fit (invalid preset tau) restores default headers after a 90%/z/p run (2.5745ms)
+✖ README statistical scope matches zero-df and preset-tau behaviour (0.4207ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 1
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1469.3272
+
+✖ failing tests:
+
+test at hub\shared\tests\unit\p19-batch1-review.test.mjs:38:3
+✖ failed fit (too few contrasts) restores default headers after a 90%/z/p run (55.5622ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '<th>Component</th><th>Effect</th><th>SE</th><th>90% CI</th><th>z</th><th>p</th>'
+  - '<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1-review.test.mjs:49:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<th>Component</th><th>Effect</th><th>SE</th><th>90% CI</th><th>z</th><th>p</th>',
+    expected: '<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1-review.test.mjs:38:3
+✖ failed fit (non-identifiable design) restores default headers after a 90%/z/p run (3.2838ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '<th>Component</th><th>Effect</th><th>SE</th><th>90% CI</th><th>z</th><th>p</th>'
+  - '<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1-review.test.mjs:49:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<th>Component</th><th>Effect</th><th>SE</th><th>90% CI</th><th>z</th><th>p</th>',
+    expected: '<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1-review.test.mjs:38:3
+✖ failed fit (invalid confidence level) restores default headers after a 90%/z/p run (4.9827ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '<th>Component</th><th>Effect</th><th>SE</th><th>90% CI</th><th>z</th><th>p</th>'
+  - '<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1-review.test.mjs:49:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<th>Component</th><th>Effect</th><th>SE</th><th>90% CI</th><th>z</th><th>p</th>',
+    expected: '<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1-review.test.mjs:38:3
+✖ failed fit (invalid preset tau) restores default headers after a 90%/z/p run (2.5745ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '<th>Component</th><th>Effect</th><th>SE</th><th>90% CI</th><th>z</th><th>p</th>'
+  - '<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>'
+  
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1-review.test.mjs:49:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '<th>Component</th><th>Effect</th><th>SE</th><th>90% CI</th><th>z</th><th>p</th>',
+    expected: '<th>Component</th><th>Effect</th><th>SE</th><th>95% CI</th>',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at hub\shared\tests\unit\p19-batch1-review.test.mjs:54:1
+✖ README statistical scope matches zero-df and preset-tau behaviour (0.4207ms)
+  AssertionError [ERR_ASSERTION]: outdated sentence removed
+      at TestContext.<anonymous> (file:///F:/claude-temp/wt/p19parapp1/hub/shared/tests/unit/p19-batch1-review.test.mjs:56:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1201:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:831:18)
+      at Test.postRun (node:internal/test_runner/test:1330:19)
+      at Test.run (node:internal/test_runner/test:1258:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:831:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
