@@ -307,10 +307,17 @@
         const setYear = v => { year = yearOf(v); };
         if (header >= 0) {
           // A header names the columns: read each field by its column name, not its position.
+          let yearText = "";
           for (let j = 3; j < parts.length; j++) {
             const role = roleOf(j);
-            if (role === "year") setYear(parts[j]);
+            if (role === "year") { setYear(parts[j]); if (year === null) yearText = (parts[j] || "").trim(); }
             else if (role === "group") group = parts[j] || null;
+          }
+          // Text in the year column is not a lost value: with no group after it, it is the group (a row that left
+          // out its missing year, as main and the headerless rule read it); beside a group it is named on the line.
+          if (year === null && yearText && !isNum(yearText) && !MISSING_RE.test(yearText)) {
+            if (!group) group = yearText;
+            else warnings.push("Line "+lineNo[i]+": year column holds \""+yearText+"\", not a year; not used");
           }
         } else if (parts.length === 4) {
           const trail = parts[3];
