@@ -805,6 +805,8 @@
       const res = pushChosen(ext, index, label, SENT_LABEL);
       if (res) {
         SENT_LABEL = res.study.label;
+        // A label belongs to the paper that sent it last: other papers no longer own (or replace) it.
+        PAPER_SENT.forEach((v, k) => { if (k !== PAPER_TEXT && v.sent === res.study.label) PAPER_SENT.delete(k); });
         if (PAPER_TEXT != null) PAPER_SENT.set(PAPER_TEXT, { sent: res.study.label, typed: String(label || "").trim() });
       }
       return res;
