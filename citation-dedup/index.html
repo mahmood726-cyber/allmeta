@@ -201,12 +201,16 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
     function normDOI(s) {
       if (!s) return "";
       // Common DOI spellings: (http(s)://)(www.|dx.)doi.org/, "doi:" / "DOI ", MEDLINE "[doi]", a trailing full stop.
-      return s.toLowerCase().trim()
-              .replace(/^(?:https?:\/\/)?(?:www\.|dx\.)?doi\.org\//, "")
-              .replace(/^doi\s*:?\s*/, "")
-              .replace(/\s*\[doi\]$/, "")
-              .replace(/[.,;]+$/, "")
-              .trim();
+      let d = s.toLowerCase().trim(), prev;
+      do {   // wrappers may be combined ("doi: https://doi.org/10...", "10... [doi].")
+        prev = d;
+        d = d.replace(/^(?:https?:\/\/)?(?:www\.|dx\.)?doi\.org\//, "")
+             .replace(/^doi\s*:?\s*/, "")
+             .replace(/\s*\[doi\]$/, "")
+             .replace(/[.,;]+$/, "")
+             .trim();
+      } while (d !== prev);
+      return d;
     }
 
     function firstAuthorSurname(authors) {
@@ -286,8 +290,9 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         if (inQ) {
           if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
           else { if (c === "\n") line++; cur += c; }
-        } else if (c === '"' && fieldStart) { inQ = true; fieldStart = false; }
+        } else if (c === '"' && fieldStart) { inQ = true; fieldStart = false; cur = ""; }   // spaces before the quote are dropped
         else if (c === ",") { row.push(cur); cur = ""; fieldStart = true; }
+        else if ((c === " " || c === "\t") && fieldStart) cur += c;   // still at the field start
         else if (c === "\n" || c === "\r") {
           if (c === "\r" && text[i + 1] === "\n") i++;
           row.push(cur); rows.push(row); row = []; cur = ""; fieldStart = true;
