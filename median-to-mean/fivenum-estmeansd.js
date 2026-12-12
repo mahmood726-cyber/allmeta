@@ -348,10 +348,19 @@
     beta: function (p, a, b) {
       if (!(a > 0 && b > 0)) return NaN;
       var u = qbetaLogit(p, a, b);
-      if (u > 36.7368005696771) throw new Error("qbeta(a, *) =: x0 is not accurate (R warns, estmeansd drops beta)");
+      if (u > 36.7368005696771) throw new Error(QBETA_WARN);
+      return u >= 0 ? 1 / (1 + Math.exp(-u)) : Math.exp(u) / (1 + Math.exp(u));
+    },
+    // The same quantile without the emulated warning. R does not always warn there: qbeta(1/6, 0.00642, 0.001) is 1
+    // with no warning, qbeta(1/6, 1, 0.001) is 1 - 2^-53 with one; which depends on qbeta's internal Newton path
+    // (log-x or probability scale accuracy check), not reproduced here. Used only to tell whether it matters.
+    betaNoWarn: function (p, a, b) {
+      if (!(a > 0 && b > 0)) return NaN;
+      var u = qbetaLogit(p, a, b);
       return u >= 0 ? 1 / (1 + Math.exp(-u)) : Math.exp(u) / (1 + Math.exp(u));
     }
   };
+  var QBETA_WARN = "qbeta(a, *) =: x0 is not accurate (R warns, estmeansd drops beta)";
   function qeControl(x, n, sc, ks) {
     var lohi = sc === "S3" ? [x[1], x[3]] : [x[0], x[2]];
     var mh = luoMean(x, n, sc), sh = wanSD(x, n, sc), cv2 = (sh / mh) * (sh / mh);
@@ -388,8 +397,8 @@
     if (x.every(function (v) { return v === 0; })) x = x.map(function () { return 0.01; });   // estmeansd: only when all are 0
     var mh = luoMean(x, n, sc), sh = wanSD(x, n, sc), ksAll = weibullShapeStarts(mh, sh);
     var fams = Math.min.apply(null, x) < 0 ? ["normal"] : ["normal", "log-normal", "gamma", "weibull", "beta"];
-    var fitFam = function (fam, c, notes, jitter) {
-      var qf = QF[fam];
+    var fitFam = function (fam, c, notes, jitter, qfName) {
+      var qf = QF[qfName || fam];
       var obj = function (t) {
         var d = new Array(p.length);
         for (var j = 0; j < p.length; j++) { var e = qf(p[j], t[0], t[1]) - x[j]; d[j] = e * e; }
@@ -408,7 +417,20 @@
     fams.forEach(function (fam) { var o = fitFam(fam, ct[fam], notes); fits[fam] = o; S[fam] = o ? o.value : NaN; });
     var sel = select(fits);
     if (sel === null) throw new Error("no distribution could be fitted");
-    var t = fits[sel].par, mo = qeMoments(sel, t), uncertain = false;
+    var t = fits[sel].par, mo = qeMoments(sel, t), uncertain = false, qbetaUncertain = false;
+    // Beta dropped only because a quantile came within 2^-53 of 1 (emulated qbeta() warning): if R does not warn
+    // there, estmeansd keeps beta. When the beta fit would then be selected, the row's answer depends on R's qbeta
+    // path: flagged, with both answers (Codex #880: n 6, 0.0003573 / 0.004062 / 0.01614 / 0.05265 / 0.8219).
+    if (fams.indexOf("beta") >= 0 && !fits.beta && notes.some(function (m) { return m.indexOf(QBETA_WARN) >= 0; })) {
+      var bk = fitFam("beta", ct.beta, null, 0, "betaNoWarn");
+      if (bk && isFinite(bk.value) && bk.value < fits[sel].value) {
+        var mb = qeMoments("beta", bk.par);
+        qbetaUncertain = true;
+        warnings.push("beta fit dropped because R's qbeta() may warn that a quantile within 2^-53 of 1 is not accurate (estmeansd then drops beta); " +
+          "R does not always warn there, and if it does not, estmeansd selects beta " + mb[0].toPrecision(6) + " / " + mb[1].toPrecision(6) +
+          " (page: " + sel + " " + mo[0].toPrecision(6) + " / " + mo[1].toPrecision(6) + "), so R may report that instead");
+      }
+    }
     if (ksAll.unstable && fams.indexOf("weibull") >= 0) {
       // R's nlminb outcome alternates for SD/mean ratios this close: refit the Weibull from each other candidate start
       ksAll.list.slice(1).forEach(function (ks, i) {
@@ -448,7 +470,7 @@
     if (sel === "gamma") warnings.push("gamma fit: R's optimiser may stop at a slightly different point, so R's mean and SD can differ by about 0.1%");
     if (fits[sel].convergence !== 0) warnings.push("optim() for the selected " + sel + " fit stopped with code " + fits[sel].convergence + " (R reports the same fit; its last digits depend on the optimiser's path)");
     return { mean: mo[0], sd: mo[1], dist: sel, par: t, S: S, scenario: sc, warnings: warnings, notes: notes,
-      weibullStart: { value: ksAll.list[0], cls: ksAll.classes[0], unstable: ksAll.unstable }, weibullStartUncertain: uncertain, pathSensitive: pathSensitive };
+      weibullStart: { value: ksAll.list[0], cls: ksAll.classes[0], unstable: ksAll.unstable }, weibullStartUncertain: uncertain, pathSensitive: pathSensitive, qbetaUncertain: qbetaUncertain };
   }
 
   // ---- Box-Cox helpers
