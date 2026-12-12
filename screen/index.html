@@ -647,13 +647,23 @@
     }
     function doiKey(r) { return String(r.doi || "").trim().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, "").toLowerCase(); }
     function differentDois(a,b) { return !!(doiKey(a) && doiKey(b) && doiKey(a) !== doiKey(b)); }
+    // The latest decision that is not undone, per pair, in one pass over the history. Looking the history up
+    // again for every pair stalled screening once thousands of pairs had a decision (review of #237, 42a1d9fc).
+    function activeDecisionMap(project) {
+      var map=new Map();
+      ((project || S).duplicateDecisions || []).forEach(function(d){if(!d.undoneAt)map.set(d.pairId,d);});
+      return map;
+    }
     function activeDuplicateDecision(pair, project) {
+      if(dupIdx && (!project || project===S))return (dupIdx.active || (dupIdx.active=activeDecisionMap(S))).get(pair.id);
       var decisions=(project || S).duplicateDecisions || [];
-      return decisions.slice().reverse().find(function(d){return d.pairId===pair.id && !d.undoneAt;});
+      for(var i=decisions.length-1;i>=0;i--)if(decisions[i].pairId===pair.id && !decisions[i].undoneAt)return decisions[i];
+      return undefined;
     }
     function unresolvedPairs(project) {
       project=project || S;
-      return (project.duplicatePairs || []).filter(function(p){return !activeDuplicateDecision(p,project);});
+      var active=dupIdx && project===S ? (dupIdx.active || (dupIdx.active=activeDecisionMap(S))) : activeDecisionMap(project);
+      return (project.duplicatePairs || []).filter(function(p){return !active.has(p.id);});
     }
     function syncDuplicatePairs(project) {
       var result=dedupCore(project.records,{});
@@ -674,7 +684,7 @@
         if(!byId.has(r.id))byId.set(r.id,r);
         if(r.dup){var list=into.get(r.dupOf);if(!list)into.set(r.dupOf,list=[]);list.push(r);}
       });
-      dupIdx={byId:byId,into:into};
+      dupIdx={byId:byId,into:into,active:null};
       try{return fn();}finally{dupIdx=null;}
     }
     function duplicateRecord(id) { return dupIdx ? dupIdx.byId.get(id) : S.records.find(function(r){return r.id===id;}); }

@@ -105,9 +105,9 @@
   }
   function flow(s) {
     var c={identified:s.records.length,duplicates:0,screened:0,excludedScreen:0,pendingScreen:0,sought:0,notRetrieved:0,assessed:0,pendingFull:0,excludedFull:0,included:0,reasons:Object.create(null)};
-    c.unresolvedDuplicatePairs=(s.duplicatePairs || []).filter(function(p){
-      return !(s.duplicateDecisions || []).some(function(d){return d.pairId===p.id && !d.undoneAt;});
-    }).length;
+    var decided=new Set();
+    (s.duplicateDecisions || []).forEach(function(d){if(!d.undoneAt)decided.add(d.pairId);});
+    c.unresolvedDuplicatePairs=(s.duplicatePairs || []).filter(function(p){return !decided.has(p.id);}).length;
     s.records.forEach(function(r){
       if(r.dup && r.dupManual){c.duplicates++;return;}
       var ta=effective(r,s,'ta');
