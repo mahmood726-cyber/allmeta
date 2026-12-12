@@ -189,6 +189,131 @@
   // (a closed-form approximation; for full REML use the K-variate path
   // in shared/multi-outcome-ma.js applied to the contrast residuals).
 
+  // A study's rows get the shared-arm structure (G_arm: 1 on the diagonal, 1/2 off), which holds only
+  // for rows that all share the first-listed arm (A-B, A-C, ...). netmeta takes every pairwise row of a
+  // multi-arm study and refuses rows whose effects do not add up ("inconsistent treatment estimates",
+  // tol.multiarm 0.001) or a row set that is not all pairs ("wrong number of comparisons"). Same here:
+  // a complete consistent set is cut to the rows against one shared arm (the first-listed arm that has
+  // rows for every outcome the other rows report; noted), anything else
+  // that is not a shared-arm set is refused, naming the study.
+  var TOL_MULTIARM = 0.001;
+  function _sharedArmRows(s, K, notes) {
+    var cs = s.contrasts || [];
+    for (var i0 = 0; i0 < cs.length; i0++) {
+      if (cs[i0].trtA === cs[i0].trtB) return { error: "Study " + s.id + ": a row compares " + cs[i0].trtA + " with itself." };
+    }
+    if (cs.length < 2) return { contrasts: cs };
+    var arms = [], seen = Object.create(null), pairs = Object.create(null);
+    for (var i = 0; i < cs.length; i++) {
+      var a = cs[i].trtA, b = cs[i].trtB;
+      [a, b].forEach(function (t) { if (!seen[t]) { seen[t] = 1; arms.push(t); } });
+      var key = a < b ? a + "\u0000" + b : b + "\u0000" + a;
+      if (pairs[key]) return { error: "Study " + s.id + ": the comparison " + a + " vs " + b + " is given twice." };
+      pairs[key] = cs[i];
+    }
+    var hubArm = cs[0].trtA, c = arms.length;
+    var isHub = cs.every(function (r) { return r.trtA === hubArm; }) && cs.length === c - 1;
+    if (isHub) return { contrasts: cs };
+    if (cs.length !== c * (c - 1) / 2) {
+      return { error: "Study " + s.id + ": " + cs.length + " rows for " + c + " arms (" + arms.join(", ") + "). Give either the " +
+        (c - 1) + " rows against the first-listed arm " + hubArm + ", or all " + (c * (c - 1) / 2) + " pairwise rows." };
+    }
+    // Complete set: effect of t against arm h, per outcome (row value is trtB minus trtA).
+    function vsArm(h, t, k) {
+      if (t === h) return 0;
+      var key = h < t ? h + "\u0000" + t : t + "\u0000" + h;
+      var r = pairs[key], o = r.outcomes[k];
+      if (!o || !isFinite(o.yi)) return NaN;
+      return r.trtB === t ? o.yi : -o.yi;
+    }
+    // The shared arm: the first arm (in the order given) that has, for each outcome, a row to both arms of
+    // every other row given for that outcome. An arm without an outcome (or missing a row) cannot carry it.
+    function usable(h) {
+      return cs.every(function (r) {
+        if (r.trtA === h || r.trtB === h) return true;
+        for (var k = 0; k < K; k++) {
+          var o = r.outcomes[k];
+          if (o && isFinite(o.yi) && !(isFinite(vsArm(h, r.trtA, k)) && isFinite(vsArm(h, r.trtB, k)))) return false;
+        }
+        return true;
+      });
+    }
+    var firstArm = hubArm;
+    hubArm = null;
+    for (var ai = 0; ai < arms.length && hubArm === null; ai++) if (usable(arms[ai])) hubArm = arms[ai];
+    function vsHub(t, k) { return vsArm(hubArm, t, k); }
+    // netmeta (chkmultiarm) checks the residuals of the rows' least-squares fit, TE - B ginv(B) TE, against
+    // tol.multiarm. For a complete set of pairwise rows the fitted arm effect is the sum of its signed row
+    // effects over the number of arms. Used for each outcome where all rows are given.
+    var EPS = 1e-12;
+    // Least-squares fit of arm effects to the rows given for one outcome (netmeta: TE - B ginv(B) TE).
+    // Normal equations with the rows' Laplacian; a zero pivot (an arm fixed by the others or absent) is set to 0.
+    function residuals(rowsK, kk) {
+      var ix = Object.create(null), n = 0;
+      rowsK.forEach(function (r) { [r.trtA, r.trtB].forEach(function (t) { if (!(t in ix)) ix[t] = n++; }); });
+      var L = [], bv = [], i2, j2;
+      for (i2 = 0; i2 < n; i2++) { L.push(new Array(n).fill(0)); bv.push(0); }
+      rowsK.forEach(function (r) {
+        var a = ix[r.trtA], b = ix[r.trtB], y = r.outcomes[kk].yi;
+        L[a][a] += 1; L[b][b] += 1; L[a][b] -= 1; L[b][a] -= 1; bv[b] += y; bv[a] -= y;
+      });
+      var piv = [];
+      for (var col = 0, row = 0; col < n && row < n; col++) {
+        var best = row;
+        for (i2 = row + 1; i2 < n; i2++) if (Math.abs(L[i2][col]) > Math.abs(L[best][col])) best = i2;
+        if (Math.abs(L[best][col]) < 1e-10) continue;
+        var tmp = L[row]; L[row] = L[best]; L[best] = tmp; var tb = bv[row]; bv[row] = bv[best]; bv[best] = tb;
+        for (i2 = 0; i2 < n; i2++) if (i2 !== row) {
+          var fct = L[i2][col] / L[row][col];
+          if (fct) { for (j2 = col; j2 < n; j2++) L[i2][j2] -= fct * L[row][j2]; bv[i2] -= fct * bv[row]; }
+        }
+        piv.push([row, col]); row++;
+      }
+      var th = new Array(n).fill(0);
+      piv.forEach(function (pc) { th[pc[1]] = bv[pc[0]] / L[pc[0]][pc[1]]; });
+      return rowsK.map(function (r) { return r.outcomes[kk].yi - (th[ix[r.trtB]] - th[ix[r.trtA]]); });
+    }
+    for (var kk = 0; kk < K; kk++) {
+      var rowsK = cs.filter(function (r) { return r.outcomes[kk] && isFinite(r.outcomes[kk].yi); });
+      if (rowsK.length < 2) continue;
+      var resK = residuals(rowsK, kk);
+      for (var q = 0; q < rowsK.length; q++) {
+        var rq = rowsK[q], res = resK[q];
+        if (Math.abs(res) > TOL_MULTIARM + EPS) {
+          return { error: "Study " + s.id + ", outcome " + (kk + 1) + ": the pairwise effects do not add up (inconsistent treatment estimates): " +
+            rq.trtA + " vs " + rq.trtB + " is " + rq.outcomes[kk].yi + ", " + (+res.toFixed(6)) + " away from the fit of the study's rows (netmeta tolerance " + TOL_MULTIARM + "). Check the data." };
+        }
+      }
+    }
+    if (hubArm === null) {
+      return { error: "Study " + s.id + ": all pairwise rows were given, but no arm has rows to every other arm for each outcome a row reports " +
+        "(starting with " + firstArm + "), so the rows cannot be cut to a shared-arm set. Give the rows against one shared arm." };
+    }
+    var kept = [], dropped = [];
+    for (var j = 0; j < cs.length; j++) {
+      var r = cs[j], other;
+      if (r.trtA === hubArm || r.trtB === hubArm) {
+        if (r.trtA === hubArm) kept.push(r);
+        else {   // written t-hub: turn it round so it is hub-t
+          kept.push({ trtA: hubArm, trtB: r.trtA, outcomes: r.outcomes.map(function (o) { return o ? { yi: -o.yi, sei: o.sei } : o; }) });
+        }
+        continue;
+      }
+      for (var k = 0; k < K; k++) {
+        var o = r.outcomes[k];
+        if (!o || !isFinite(o.yi)) continue;
+        var implied = vsHub(r.trtB, k) - vsHub(r.trtA, k);
+        if (!isFinite(implied)) {
+          return { error: "Study " + s.id + ", outcome " + (k + 1) + ": " + r.trtA + " vs " + r.trtB + " is given but a row against " + hubArm + " is missing, so it cannot be checked or used." };
+        }
+      }
+      dropped.push(r.trtA + " vs " + r.trtB);
+    }
+    notes.push("Study " + s.id + ": all pairwise rows were given; they add up, so the rows against " + hubArm +
+      " are used and " + dropped.join(", ") + " is left out (it repeats them; its SE is not used).");
+    return { contrasts: kept };
+  }
+
   function fit(studies, treatments, opts) {
     opts = opts || {};
     var K = (opts.K | 0) || 2;
@@ -200,6 +325,14 @@
     var trtIndex = Object.create(null);
     for (var t = 0; t < treatments.length; t++) trtIndex[treatments[t]] = t;
     var nBasic = treatments.length - 1;
+
+    var notes = [], checked = [];
+    for (var si = 0; si < studies.length; si++) {
+      var sr = _sharedArmRows(studies[si], K, notes);
+      if (sr.error) return { ok: false, error: sr.error };
+      checked.push({ id: studies[si].id, contrasts: sr.contrasts });
+    }
+    studies = checked;
 
     // Flatten contrasts into a row list across all studies; track which
     // (study, contrast) each row comes from so we can apply multi-arm
@@ -380,6 +513,7 @@
       taus: seedTaus,
       n_contrasts: rows.length,
       n_studies: Object.keys(rowsByStudy).length,
+      notes: notes,
     };
   }
 
