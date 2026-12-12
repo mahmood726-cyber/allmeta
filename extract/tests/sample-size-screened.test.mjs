@@ -60,3 +60,11 @@ test('seventh round: "screened, randomized and treated" keeps N (main read 240 t
   // control: a count after the comma is still the screening split
   assert.equal(total('Of 812 patients screened, 400 patients were randomized.'), 400);
 });
+
+test('Codex r8: patients screened for adverse events or at follow-up are still the sample (main reads 240)', () => {
+  assert.equal(total('Patients (n=240) were screened for adverse events at each follow-up (n=120 per group).'), 240);
+  assert.equal(total('All 240 patients were screened for adverse events at each visit.'), 240);
+  assert.equal(total('Patients screened for adverse events (n=240) at each follow-up.'), 240);
+  // control: eligibility screening is still not the sample
+  assert.equal(total('Patients (n=600) were screened for eligibility; 240 patients were randomized.'), 240);
+});

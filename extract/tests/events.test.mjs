@@ -99,3 +99,17 @@ test('"ranged from a/N ... to b/N" counts are kept; a range written as dates is 
   assert.deepEqual(plain(ctx.extractEvents('Enrolled since 3/2016; deaths 7/120 vs 9/118.')),
     [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
 });
+
+test('Codex r8: "and" after a date at a clause boundary does not make the next pair a date (main keeps 4/1950)', () => {
+  const warn = [];
+  const ev = plain(ctx.extractEvents('Recruitment ended in 03/2015, and 4/1950 patients died in the treatment arm versus 9/1950 in the placebo arm. ' +
+    'Hospitalizations occurred in 40/1950 and 70/1950 patients. RR 0.44 (95% CI 0.14 to 1.44).', warn));
+  assert.deepEqual(ev.slice(0, 2), [{ events: 4, total: 1950 }, { events: 9, total: 1950 }]);
+  assert.ok(warn.some(w => /^03\/2015 is written as a date/.test(w)), JSON.stringify(warn));
+  assert.ok(!warn.some(w => /^4\/1950 is written as a date/.test(w)), JSON.stringify(warn));
+  // control: a real date range is still left out
+  assert.deepEqual(plain(ctx.extractEvents('Enrolled between 03/2015 and 12/2019. Deaths 12/150 vs 20/148.')),
+    [{ events: 12, total: 150 }, { events: 20, total: 148 }]);
+  assert.deepEqual(plain(ctx.extractEvents('Enrolled from 03/2015 to 12/2019. Deaths 12/150 vs 20/148.')),
+    [{ events: 12, total: 150 }, { events: 20, total: 148 }]);
+});
