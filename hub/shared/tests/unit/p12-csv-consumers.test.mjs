@@ -163,3 +163,31 @@ test('P12 consumers control: live R refuses fewer than three rows and invalid SE
     assert.throws(() => h.live());
   }
 });
+
+// Codex #408: the signed TruthCert receipt must sign the studies the page analysed.
+const multiline = '0.1,0.1,"Trial A\n0.4,0.3,subgroup B"\n0.2,0.2,B\n-0.1,0.15,C\n0.3,0.25,D';
+test('receipt signs the page-parsed studies: multiline label is one study', () => {
+  const page = load();
+  page.nodes.src.value = multiline;
+  assert.equal(typeof page.window.__almReceiptStudies, 'function', 'page exposes receipt studies');
+  const signed = plain(page.window.__almReceiptStudies());
+  assert.equal(signed.length, 4);
+  assert.deepEqual(signed.map(r => r.label), ['Trial A\n0.4,0.3,subgroup B', 'B', 'C', 'D']);
+  assert.deepEqual(signed.map(r => [r.est, r.se]), [[0.1, 0.1], [0.2, 0.2], [-0.1, 0.15], [0.3, 0.25]]);
+  assert.match(html, /attachReceiptButton\(\{[^}]*getStudies:[^}]*__almReceiptStudies/,
+    'receipt button uses the page parser, not the line-splitting textarea reader');
+});
+
+test('control: ordinary input gives the same receipt studies as the shared textarea reader', () => {
+  const page = load();
+  const text = '0.1,0.1,A\n0.2,0.2,B\n-0.1,0.15\n0.3,0.25,D';
+  page.nodes.src.value = text;
+  assert.deepEqual(plain(page.window.__almReceiptStudies()),
+    plain(page.window.MaStudies.studiesFromTextarea(text, 'est-se-label')));
+});
+
+test('control: rows the page refuses give no receipt studies', () => {
+  const page = load();
+  page.nodes.src.value = '0.1,0.1,A\n0.2,abc,B\n0.3,0.25,D';
+  assert.deepEqual(plain(page.window.__almReceiptStudies()), []);
+});
