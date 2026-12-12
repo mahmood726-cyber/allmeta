@@ -122,9 +122,13 @@
       lw.push(v); if (v > mx) mx = v;
     }
     let s = 0, s1 = 0, s2 = 0;
-    for (let j = 0; j < lw.length; j++) { const p = Math.exp(lw[j] - mx), i = ll + j; s += p; s1 += p * i; s2 += p * i * i; }
+    const p = lw.map((v) => Math.exp(v - mx));
+    for (let j = 0; j < p.length; j++) { s += p[j]; s1 += p[j] * (ll + j); }
     const mean = s1 / s;
-    return { mean, variance: s2 / s - mean * mean };
+    // Central second moment, not E[X^2] - mean^2: the difference lost the last digits, so equal variances (e.g.
+    // complementary tables with OR 1) differed by 1e-10 relative and were ranked apart (Codex #864).
+    for (let j = 0; j < p.length; j++) { const d = ll + j - mean; s2 += p[j] * d * d; }
+    return { mean, variance: s2 / s };
   }
 
   // Mantel-Haenszel log odds ratio as metabin(method = "MH"): 0.5 added to every cell of a study with a zero cell.

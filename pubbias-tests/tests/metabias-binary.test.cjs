@@ -155,3 +155,19 @@ test('Kendall S and its tie-corrected SE agree with meta:::kentau when both vari
   assert.strictEqual(r.ks, 7);
   assert.ok(Math.abs(r.seKs - 6.10230245383619) < 1e-12);
 });
+
+// Codex review of 23e5ef4f: E[X^2] - E[X]^2 lost the hypergeometric variance's last digits, so complementary tables
+// (500 vs 9500 events of 10000, pooled OR exactly 1), whose variances are equal, were ranked apart (S 1, z 0.0909).
+// R 4.6.0, meta 8.5-0: metabias(metabin(..., sm = "OR", method = "Inverse"), method.bias = "Schwarzer") gives z 0, p 1
+// (ks 0); with the exact moments, meta:::kentau gives ks 0, se.ks 10.9544511501.
+test('Schwarzer: equal variances of complementary tables tie (z 0, p 1, SE(S) 10.9544511501)', () => {
+  const M = engine();
+  const t = [[500, 600], [4500, 4400], [750, 850], [4250, 4150], [1000, 1100], [4000, 3900], [1250, 1350], [3750, 3650], [1500, 1600], [3500, 3400]]
+    .map(([a, c]) => `${a},5000,${c},5000`).join('\n');
+  const s = M.compute(PAGE.binaryStudySet(PAGE.parseBinary(t)).rows).tests.schwarzer;
+  assert.strictEqual(s.status, 'ok');
+  assert.strictEqual(s.values.ks, 0);
+  assert.ok(Math.abs(s.values.seKs - 10.9544511501) < 1e-9, String(s.values.seKs));
+  assert.strictEqual(s.values.statistic, 0);
+  assert.strictEqual(s.values.p, 1);
+});
