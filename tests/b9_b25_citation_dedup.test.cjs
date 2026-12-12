@@ -287,3 +287,30 @@ test("(e) mixed-case Vancouver initials of 2-3 letters are dropped; 'Le T' and '
   assert.strictEqual(dedup([R("a", "McMurray JJV, Solomon SD"), R("b", "McMurray JJV; Solomon SD")], 0.85, 0, "yes").length, 1);
   assert.strictEqual(dedup([R("a", "Le T, Nguyen V"), R("b", "Le T; Nguyen V")], 0.85, 0, "yes").length, 1);
 });
+
+// Codex review of #752 @0f9b9721: a lowercase particle ("da") made "da SILVA SÁ" count as mixed-case text, so the
+// all-caps surname word "SÁ" was dropped as 2-3 capital initials. "da SILVA SÁ, JOSE M" and "da SILVA, ANA M" then
+// both gave "da silva", merged, and the cleaned CSV lost R2; main kept them apart. Mixed case must come from the
+// surname words themselves, not from a particle, so this keeps main's reading.
+test("(e) a lowercase particle does not make an all-caps surname word into initials ('da SILVA SÁ')", () => {
+  const p = loadPage({});
+  const s = vm.runInContext("firstAuthorSurname", p.ctx);
+  assert.strictEqual(s("da SILVA SÁ, JOSE M"), "da silva sá");
+  assert.strictEqual(s("da SILVA SÁ, JOSE M"), s("Da Silva Sá, Jose M"));
+  assert.strictEqual(s("van der BERG JA, PELL V"), "van der berg ja");
+  // controls: mixed-case surname words still mark 2-3 capitals as initials, with or without a particle
+  assert.strictEqual(s("McMurray JJV, Solomon SD"), "mcmurray");
+  assert.strictEqual(s("de Smith JA, Doe B"), "de smith");
+  assert.strictEqual(s("Le T, Nguyen V"), "le");
+  const run = (r2) => {
+    const pg = loadPage({
+      input: "id,title,authors,year,journal,doi\nR1,Treatment outcomes,\"da SILVA SÁ, JOSE M\",2020,,\n" +
+        "R2,Treatment outcomes,\"" + r2 + "\",2020,,\n",
+      format: "csv", threshold: "0.85", "year-tol": "1", "req-author": "yes",
+    });
+    pg.els.get("btn-run").click();
+    return pg.run().groups.length;
+  };
+  assert.strictEqual(run("da SILVA, ANA M"), 2, "different surnames must stay apart (main keeps R2)");
+  assert.strictEqual(run("Da Silva Sá, Jose M"), 1, "case variants of one surname must merge (as on main)");
+});
