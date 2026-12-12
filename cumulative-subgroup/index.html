@@ -268,14 +268,28 @@
         for (const [n, c] of count) if (c > best || (c === best && n < rawCommon)) { best = c; rawCommon = n; }
       }
       // A header names the columns it uses: year and its synonyms -> year, group and its synonyms ->
-      // group. A named column the page cannot use is reported and left out, never read as the year.
+      // group. A 4th or 5th column whose name is not recognised ("Design", "region", "Year of
+      // publication"), or that the header does not reach, is read by position exactly as main read it
+      // (main skipped the header line): the 4th field is the year, the 5th the group, and on a 4-field
+      // row the 4th is the year when it is a number of 4+ characters and otherwise the group. Position
+      // never overrides a name: when the header names a year (or group) column elsewhere, the
+      // unrecognised column is reported and left out (code-running review of #832 @3d8c7fb5).
       const headNames = header >= 0 ? rows[header].map(f => String(f).trim().toLowerCase()) : [];
       const headWidth = header >= 0 ? filled(rows[header]) : 0;   // "label, est, se," is 3 wide
       const YEAR_RE = /^(year|yr|years|pub(lication)?[ _.-]?(year|yr|date)|order|time|date|seq(uence)?)$/;
       const GROUP_RE = /^((sub[ _-]?)?groups?|grp|strat(um|a)|categor(y|ies)|cat|arm|class|cluster|subset|moderator|level)$/;
       const roleOf = j => { const n = headNames[j] || ""; return YEAR_RE.test(n) ? "year" : GROUP_RE.test(n) ? "group" : null; };
-      if (header >= 0) for (let j = 3; j < headNames.length; j++)
-        if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
+      let yearNamed = false, groupNamed = false;
+      for (let j = 3; j < headNames.length; j++) { const r = roleOf(j); if (r === "year") yearNamed = true; else if (r === "group") groupNamed = true; }
+      const pos3 = header >= 0 && !roleOf(3) && !yearNamed, pos4 = header >= 0 && !roleOf(4) && !groupNamed;
+      if (header >= 0) for (let j = 3; j < headNames.length; j++) {
+        if (!headNames[j] || roleOf(j)) continue;
+        const name = 'Header column "' + rows[header][j].trim() + '"';
+        if (j === 3 && pos3) warnings.push(name + ' is not a column name the page knows: read by its position (4th field) as without a header, the year, or on a 4-field row the group unless it is a number of 4+ characters. Name it year (or order) or group (or stratum, category) to settle it');
+        else if (j === 4 && pos4) warnings.push(name + ' is not a column name the page knows: read by its position (5th field) as the group. Name it group (or stratum, category) to settle it');
+        else warnings.push(name + ' is not used: name it year (or order) or group (or stratum, category) to use it');
+      }
+      let wideRows = 0;
       const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
       const repair = p => "If a comma inside an unquoted label split it, quote the label, e.g. \"" + p[0].slice(0,20) + ", " + String(p[1]).slice(0,20) + "\"; otherwise add a header line naming every column, e.g. label, est, se, year, group";
       for (let i=0;i<rows.length;i++) {
@@ -285,8 +299,8 @@
         if (i === header) continue;
         const n = filled(parts), q = parts.labelQuoted;
         // Certain evidence: refuse.
-        if (header >= 0 && n > headWidth) {
-          refused.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+". If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, name them in the header row");
+        if (header >= 0 && n > headWidth && n > 5) {
+          refused.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+" and a row has at most 5. If a comma inside an unquoted label shifts the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+parts[1].slice(0,20)+"\"; if the extra fields are the optional year and group, name them in the header row");
           continue;
         }
         if (header < 0 && n > 5) {
@@ -308,17 +322,30 @@
         const setYear = v => { year = yearOf(v); };
         if (header >= 0) {
           // A header names the columns: read each field by its column name, not its position.
-          let yearText = "";
+          let yearText = "", yearWhere = "year column";
           for (let j = 3; j < parts.length; j++) {
             const role = roleOf(j);
             if (role === "year") { setYear(parts[j]); if (year === null) yearText = (parts[j] || "").trim(); }
             else if (role === "group") group = parts[j] || null;
           }
+          // Columns 4 and 5 without a recognised name: main's positional reading.
+          if (pos4 && parts.length >= 5) group = parts[4] || null;
+          if (pos3 && parts.length === 4) {
+            const trail = parts[3];
+            if ((isNum(trail) && trail.length >= 4) || (!isNum(trail) && yearOf(trail) !== null)) year = yearOf(trail);
+            else if (group === null) group = trail;
+          } else if (pos3 && parts.length >= 5) {
+            setYear(parts[3]);
+            if (year === null) { yearText = (parts[3] || "").trim(); yearWhere = "4th field"; }
+          }
+          // The header and the row disagree: the row is read (main read it), and named.
+          if (n > headWidth && ++wideRows <= 6)
+            warnings.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+"; the fields past the header are read by position (4th the year, 5th the group; in a 4-field row a 4th field that is not a number of 4+ characters is the group), as without a header. If a comma inside an unquoted label shifted the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"; otherwise name the columns in the header row");
           // Text in the year column is not a lost value: with no group after it, it is the group (a row that left
           // out its missing year, as main and the headerless rule read it); beside a group it is named on the line.
           if (year === null && yearText && !isNum(yearText) && !MISSING_RE.test(yearText)) {
             if (!group) group = yearText;
-            else warnings.push("Line "+lineNo[i]+": year column holds \""+yearText+"\", not a year; not used");
+            else warnings.push("Line "+lineNo[i]+": "+yearWhere+" holds \""+yearText+"\", not a year; not used");
           }
         } else if (parts.length === 4) {
           const trail = parts[3];
@@ -335,7 +362,7 @@
         // ("Smith,2020,0.22,0.11" under label,est,se,year,group read est 2020, SE 0.22, year 0.11 with no
         // warning; Codex #768), so the year-like-estimate check runs there too for a row shorter than the header (a full-width row is
         // read by its column names); the repair then is quoting.
-        if (header >= 0 && !q && Number.isFinite(est) && Number.isFinite(se) && parts.length >= 4 && parts.length < headNames.length && wholeYear(est))
+        if (header >= 0 && !q && Number.isFinite(est) && Number.isFinite(se) && parts.length >= 4 && (parts.length < headNames.length || n > headWidth) && wholeYear(est))
           warnings.push("Line "+lineNo[i]+": read as est "+parts[1]+", SE "+parts[2]+", 4th field "+parts[3]+"; the estimate looks like a year. If a comma inside an unquoted label split it, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"");
         if (header < 0 && !q && Number.isFinite(est) && Number.isFinite(se)) {
           const fourth = parts.length >= 4 ? parts[3] : "";
@@ -357,6 +384,7 @@
         // keeps "NA" too (Codex review of 508614b5). Missing-value tokens only mean "missing" in number columns.
         studies.push({ label, est, se, year, group, v: se*se });
       }
+      if (wideRows > 6) warnings.push((wideRows - 6) + " more rows are wider than the header and were read the same way");
       if (refused.length) return { studies: [], warnings: ["Input refused, nothing was computed. " + refused.slice(0, 6).join(" | ") + (refused.length > 6 ? " | and " + (refused.length - 6) + " more" : "")] };
       return { studies, warnings };
     }

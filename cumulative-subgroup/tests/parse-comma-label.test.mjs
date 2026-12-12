@@ -86,10 +86,14 @@ test('a header row declares the optional columns, so a row that omits one is not
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,'1'],['C',0.3,0.15,null,null]]);
 });
-test('a header row still refuses a row wider than the header', () => {
+// Was "still refuses a row wider than the header". Main read this row (est 2020, SE 0.22, year 0.11), so it
+// is read the same way and named with the repair, not refused (code-running review of #832 @3d8c7fb5).
+test('a row wider than its header keeps main\'s reading and is named with the repair', () => {
   const r = parse('label, est, se\nSmith, 2020, 0.22, 0.11' + rest);
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 2:/);
+  assert.deepEqual(compact(r.studies)[0], ['Smith', 2020, 0.22, 0.11, null]);
+  assert.equal(r.studies.length, 3);
+  assert.match(r.warnings.join(' | '), /Line 2:[^|]*4 fields where the header has 3[^|]*"Smith, 2020"/);
+  assert.match(r.warnings.join(' | '), /Line 2:[^|]*the estimate looks like a year/);
 });
 test('the warning names both repairs, not only quoting', () => {
   const w = parse('Smith, 2020, 0.22, 0.11' + rest).warnings.join(' ');
@@ -240,10 +244,12 @@ test('round 4: stratum / category / arm header columns are the group; yr is the 
     assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[2001, 'X'], [2002, 'Y']], y);
   }
 });
-test('round 4: an unrecognised header column is reported, never read as the year', () => {
+// Was "is reported, never read as the year" (the column was dropped). Main read it by position, so it is
+// read by position and the header note says so (code-running review of #832 @3d8c7fb5).
+test('round 4: an unrecognised header column is reported and read by position, as on main', () => {
   const r = parse('study,est,se,dose\nA,0.1,0.1,1\nB,0.2,0.2,2');
-  assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[null, null], [null, null]]);
-  assert.match(r.warnings.join(' '), /column "dose" is not used/i);
+  assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[null, '1'], [null, '2']]);
+  assert.match(r.warnings.join(' '), /column "dose" is not a column name the page knows: read by its position/i);
 });
 test('round 4: estimates 1000-2100 with fractional orders are read when the rows show no split', () => {
   const r = parse('A,0.1,0.1,1.5,G\nB,1500,30,2.5,G\nC,0.3,0.15,3.5,H');
@@ -268,10 +274,11 @@ test('round 6: 2,000 Author-Year rows are read and flagged in linear time', () =
   assert.equal(r.warnings.length, 2000);
   assert.ok(dt < 1000, `${dt} ms`);
 });
-test('round 6: a header ending in a comma is 3 columns wide, so a split label is refused', () => {
+// Was "so a split label is refused": it is now named and read as on main (review of #832 @3d8c7fb5).
+test('round 6: a header ending in a comma is 3 columns wide, so a split label under it is named', () => {
   const r = parse('label, est, se,\nSmith, 2020, 0.22, 0.11' + rest);
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Line 2:/);
+  assert.equal(r.studies.length, 3);
+  assert.match(r.warnings.join(' | '), /Line 2:[^|]*4 fields where the header has 3/);
 });
 test('round 6: trailing commas do not hide a split Author-Year row', () => {
   const r = parse('A, 0.1, 0.1, 2001,\nB, 0.2, 0.2, 2002,\nSmith, 2020, 0.22, 0.11, 2019');
