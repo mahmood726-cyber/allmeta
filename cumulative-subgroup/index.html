@@ -335,7 +335,12 @@
         // a letter suffix: "1994a"/"1994b" is how same-year studies are told apart (metafor's dat.curtin2002
         // and dat.spooner2002 in the R-pinned corpus), and R's analysis orders them by 1994.
         let seasonText = null;
-        const yearOf = v => { const t = String(v == null ? "" : v).trim(); seasonText = null; if (isNum(t)) return Number(t); const m = /^(\d{4})[a-z]{1,2}$/i.exec(t); if (m) return Number(m[1]); const y = leadYear(t); if (y !== null) seasonText = t; return y; };
+        const yearOf = v => { const t = String(v == null ? "" : v).trim(); seasonText = null; if (isNum(t)) return Number(t); const m = /^(\d{4})[a-z]{1,2}$/i.exec(t); if (m) return Number(m[1]);
+          // Any other cell that starts with a number ("2016/17", "3a", "1st", "2005abc"): main read that number
+          // (parseFloat), so it is kept and the line is named with the cell quoted (reviews of #768 @3a07602e and
+          // @cbf6798b). This is the year column; the 4-field rule (year or group) asks yearLike first.
+          let y = leadYear(t); if (y === null) { y = parseFloat(t); if (!Number.isFinite(y)) y = null; }
+          if (y !== null) seasonText = t; return y; };
         const setYear = v => { year = yearOf(v); };
         if (header >= 0) {
           // A header names the columns: read each field by its column name, not its position.
