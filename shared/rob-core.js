@@ -483,6 +483,13 @@
     // kept (1.2 NI) with a warning naming the sentence.
     var weakD1 = alloc.weakOnly && seq.judgment !== "low" ? ["weak concealment cue: '" + alloc.sentence + "' \u2014 check manually"] : [];
     if (weakD1.length) answers.D1["1.2"] = "NI";
+    // A sequence cue that says the sequence was not random (odd or even day, day of the week, quasi-random, order
+    // of admission) names a method whose next allocation can be known in advance, which the guidance answers as
+    // 1.2 No. Some of these have no cue on the concealment side, so 1.2 was NI: main gave High for 1.1 PN, and the
+    // guidance table gives Some concerns for 1.2 NI. 1.2 is set to PN, which keeps High, and the sentence is named.
+    var predictableD1 = seq.judgment === "high" && answers.D1["1.2"] === "NI"
+      ? ["predictable allocation: '" + seq.sentence + "' \u2014 1.2 set to Probably no; check manually"] : [];
+    if (predictableD1.length) answers.D1["1.2"] = "PN";
     var support = { D1: seq.sentence || alloc.sentence, D2: perf.sentence, D3: attr.sentence, D4: det.sentence, D5: rep.sentence };
     var cues = { D1: seq.cue || alloc.cue, D2: perf.cue, D3: attr.cue, D4: det.cue, D5: rep.cue };
     var conf = { D1: Math.max(seq.confidence, alloc.confidence), D2: perf.confidence, D3: attr.confidence, D4: det.confidence, D5: rep.confidence };
@@ -491,7 +498,7 @@
       for (var a = 0; a < arguments.length; a++) (arguments[a].warnings || []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
       return out;
     };
-    var warnings = { D1: w(seq, alloc).concat(weakD1), D2: w(perf, attr), D3: w(attr), D4: w(det), D5: w(rep) };
+    var warnings = { D1: w(seq, alloc).concat(weakD1, predictableD1), D2: w(perf, attr), D3: w(attr), D4: w(det), D5: w(rep) };
 
     var verdicts = {};
     for (var i = 0; i < ROB2_DOMAINS.length; i++) {
