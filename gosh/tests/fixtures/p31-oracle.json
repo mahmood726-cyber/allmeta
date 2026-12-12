@@ -1,0 +1,699 @@
+{
+  "version": "5.2.1",
+  "cases": {
+    "FE-4": {
+      "method": "FE",
+      "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001],
+      "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625],
+      "incl": null,
+      "summary": {
+        "k": {
+          "mean": 2.1333333333333333,
+          "min": 1,
+          "q1": 1.5,
+          "median": 2,
+          "q3": 3,
+          "max": 4
+        },
+        "QE": {
+          "mean": 5.4920459979055849,
+          "min": 0,
+          "q1": 0.2950819672131148,
+          "median": 4.9230769230769234,
+          "q3": 9.2187633262260125,
+          "max": 14.722513089005236
+        },
+        "I2": {
+          "mean": 50.130952676883105,
+          "min": 0,
+          "q1": 0,
+          "median": 63.227189222290271,
+          "q3": 80.649535123966942,
+          "max": 92.187500000000014
+        },
+        "H2": {
+          "mean": 3.8074551033506694,
+          "min": 0.59016393442622961,
+          "q1": 1,
+          "median": 2.7194004995836809,
+          "q3": 5.1806395851339673,
+          "max": 12.799999999999999
+        },
+        "tau2": {
+          "mean": 0,
+          "min": 0,
+          "q1": 0,
+          "median": 0,
+          "q3": 0,
+          "max": 0
+        },
+        "tau": {
+          "mean": 0,
+          "min": 0,
+          "q1": 0,
+          "median": 0,
+          "q3": 0,
+          "max": 0
+        },
+        "estimate": {
+          "mean": -0.12674058623502682,
+          "min": -0.69999999999999996,
+          "q1": -0.37795309168443492,
+          "median": -0.23926701570680625,
+          "q3": 0.10299750208159866,
+          "max": 0.90000000000000002
+        }
+      },
+      "count": 15
+    },
+    "FE-15": {
+      "method": "FE",
+      "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002],
+      "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16],
+      "incl": null,
+      "summary": {
+        "k": {
+          "mean": 7.50022888882107,
+          "min": 1,
+          "q1": 6,
+          "median": 8,
+          "q3": 9,
+          "max": 15
+        },
+        "QE": {
+          "mean": 27.381944715491741,
+          "min": 0,
+          "q1": 20.874025647472969,
+          "median": 28.109639104613976,
+          "q3": 35.493300852618759,
+          "max": 58.863566683699545
+        },
+        "I2": {
+          "mean": 73.473935092337044,
+          "min": 0,
+          "q1": 71.256143394044528,
+          "median": 76.226884779516354,
+          "q3": 79.603240081002028,
+          "max": 92.187500000000014
+        },
+        "H2": {
+          "mean": 4.209993615774569,
+          "min": 0,
+          "q1": 3.4790042745788283,
+          "median": 4.2064323111443533,
+          "q3": 4.9027394741680457,
+          "max": 12.799999999999999
+        },
+        "tau2": {
+          "mean": 0,
+          "min": 0,
+          "q1": 0,
+          "median": 0,
+          "q3": 0,
+          "max": 0
+        },
+        "tau": {
+          "mean": 0,
+          "min": 0,
+          "q1": 0,
+          "median": 0,
+          "q3": 0,
+          "max": 0
+        },
+        "estimate": {
+          "mean": -0.22042278485786237,
+          "min": -0.69999999999999996,
+          "q1": -0.32128785651279035,
+          "median": -0.24215636177823199,
+          "q3": -0.14314266023432115,
+          "max": 0.90000000000000002
+        }
+      },
+      "count": 32767
+    },
+    "FE-16": {
+      "method": "FE",
+      "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001],
+      "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625],
+      "incl": null,
+      "summary": {
+        "k": {
+          "mean": 8.0001220721751736,
+          "min": 1,
+          "q1": 7,
+          "median": 8,
+          "q3": 9,
+          "max": 16
+        },
+        "QE": {
+          "mean": 27.548426405584348,
+          "min": 0,
+          "q1": 21.02437952998023,
+          "median": 28.268383598780073,
+          "q3": 35.493300852618759,
+          "max": 58.890052356020945
+        },
+        "I2": {
+          "mean": 71.753257836356568,
+          "min": 0,
+          "q1": 69.289075934473701,
+          "median": 74.678546117242078,
+          "q3": 78.462661153004134,
+          "max": 92.187500000000014
+        },
+        "H2": {
+          "mean": 3.9348922750776949,
+          "min": 0,
+          "q1": 3.2561703381713691,
+          "median": 3.9492203118752496,
+          "q3": 4.6430991642195618,
+          "max": 12.799999999999999
+        },
+        "tau2": {
+          "mean": 0,
+          "min": 0,
+          "q1": 0,
+          "median": 0,
+          "q3": 0,
+          "max": 0
+        },
+        "tau": {
+          "mean": 0,
+          "min": 0,
+          "q1": 0,
+          "median": 0,
+          "q3": 0,
+          "max": 0
+        },
+        "estimate": {
+          "mean": -0.22087518283056176,
+          "min": -0.69999999999999996,
+          "q1": -0.32016757312950167,
+          "median": -0.23926701570680625,
+          "q3": -0.14489795918367346,
+          "max": 0.90000000000000002
+        }
+      },
+      "count": 65535
+    },
+    "FE-17": {
+      "method": "FE",
+      "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996],
+      "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001],
+      "incl": [
+        [true, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false],
+        [false, false, false, true, false, false, false, false, true, false, true, false, false, true, false, false, false],
+        [false, false, false, true, false, false, false, false, true, false, false, true, true, false, false, false, true],
+        [false, false, true, false, true, false, false, false, false, false, true, true, true, false, false, false, false],
+        [true, false, false, false, true, false, false, false, false, true, false, false, false, false, true, false, true],
+        [true, false, false, true, false, false, false, false, true, false, true, false, false, false, false, false, true],
+        [true, false, false, false, false, true, false, false, true, false, true, false, true, false, false, false, false],
+        [false, true, false, false, false, false, true, false, false, false, true, true, false, false, true, false, false],
+        [false, false, false, false, true, false, false, false, false, false, true, true, false, true, false, false, true],
+        [true, false, false, true, false, true, true, false, false, false, false, false, false, true, false, false, false],
+        [false, false, false, false, true, false, true, true, false, false, false, false, false, true, true, false, true],
+        [false, false, true, false, true, false, true, false, false, true, false, true, false, true, false, false, false],
+        [true, false, false, false, false, false, false, false, false, true, true, true, false, false, true, false, true],
+        [false, false, true, true, false, true, true, false, false, false, false, false, false, true, true, false, false],
+        [true, true, false, false, true, false, false, true, false, false, true, false, false, false, true, false, false],
+        [false, true, true, false, true, false, false, false, false, true, false, true, false, false, false, true, false],
+        [false, false, true, true, false, false, true, false, false, false, false, true, false, false, true, false, true],
+        [true, false, false, false, false, true, false, false, true, false, false, true, true, false, true, true, false],
+        [true, true, false, false, false, false, false, true, true, true, false, true, false, false, false, true, false],
+        [true, false, false, true, false, false, false, false, false, true, true, true, true, false, false, true, false],
+        [false, false, false, false, false, true, true, false, true, true, false, true, true, false, false, true, false],
+        [false, false, false, false, false, true, true, false, true, true, true, true, false, false, false, false, true],
+        [false, false, true, true, true, false, false, false, true, true, true, true, false, false, false, false, false],
+        [false, true, false, false, false, true, true, true, true, true, false, false, false, false, true, false, false],
+        [false, false, false, true, true, true, true, false, false, false, false, true, true, false, true, false, false],
+        [false, false, false, false, true, true, false, true, true, true, true, false, false, false, false, false, true],
+        [true, false, false, false, false, true, false, false, true, true, false, true, false, false, true, true, false],
+        [true, false, false, true, true, true, false, true, false, true, false, false, true, false, false, false, false],
+        [false, true, false, false, false, true, true, false, true, true, false, true, false, false, false, true, false],
+        [false, true, true, false, false, false, false, true, false, true, false, true, false, false, true, true, false],
+        [false, true, true, false, true, false, false, true, true, false, false, false, false, false, true, false, true],
+        [true, true, true, false, false, false, false, false, true, false, true, false, false, false, false, true, true],
+        [true, true, false, false, false, false, false, true, false, false, true, false, false, false, true, true, true],
+        [true, false, false, false, false, false, false, true, true, true, true, false, false, true, false, true, true],
+        [true, false, true, false, true, false, false, true, false, false, false, true, true, false, true, false, true],
+        [true, true, false, false, true, true, false, false, true, false, true, false, true, false, false, true, false],
+        [true, false, false, true, true, false, true, false, false, true, true, false, true, false, false, true, false],
+        [false, true, true, false, false, false, true, false, true, true, false, true, false, true, false, false, true],
+        [true, true, true, false, false, false, true, false, false, true, false, false, false, true, false, true, true],
+        [true, false, true, true, true, true, false, false, true, false, true, false, false, false, false, true, false],
+        [false, false, true, false, false, true, false, true, true, false, false, true, true, true, true, false, false],
+        [false, true, false, false, true, false, true, false, true, false, true, false, true, true, false, true, false],
+        [false, true, true, false, true, false, false, true, true, true, true, false, true, false, false, false, false],
+        [true, true, false, true, false, false, true, false, true, true, true, false, true, false, false, false, false],
+        [true, false, false, false, false, true, false, true, true, false, false, true, true, true, true, false, false],
+        [true, true, false, false, true, true, true, false, true, false, false, false, false, true, false, true, false],
+        [false, true, true, false, true, false, false, false, true, false, false, true, true, false, true, false, true],
+        [true, true, false, false, true, true, false, true, false, false, false, true, true, true, true, false, false],
+        [true, false, true, false, true, true, false, false, false, true, false, true, false, true, false, true, true],
+        [false, true, true, true, true, false, false, false, false, true, false, true, true, true, true, false, false],
+        [false, false, true, false, false, false, true, true, false, true, true, false, true, false, true, true, true],
+        [true, true, true, true, true, false, true, false, false, true, false, true, false, false, false, false, true],
+        [true, true, true, true, true, false, true, true, false, true, false, false, false, false, true, false, false],
+        [true, true, true, true, true, false, false, true, false, false, false, false, false, true, true, false, true],
+        [false, true, false, true, false, true, false, true, false, true, true, false, false, true, true, true, false],
+        [true, false, true, true, false, false, false, false, true, false, false, true, true, false, true, true, true],
+        [true, false, true, true, true, false, false, false, true, true, true, false, false, true, true, false, false],
+        [true, true, false, true, false, true, false, true, false, true, false, false, true, true, false, true, false],
+        [true, true, false, true, false, false, true, false, false, true, true, false, true, false, false, true, true],
+        [false, true, true, true, true, true, true, false, true, true, true, false, false, false, false, false, true],
+        [true, false, false, false, true, true, false, true, false, true, true, false, false, true, true, true, true],
+        [false, true, true, true, true, true, false, true, true, false, false, true, true, true, false, false, false],
+        [false, true, true, false, false, true, true, false, true, true, false, true, true, false, false, true, true],
+        [true, false, true, false, false, true, true, false, true, false, false, true, true, true, false, true, true],
+        [false, true, true, false, true, false, true, true, false, false, false, true, false, true, true, true, true],
+        [true, true, false, false, true, true, false, true, false, false, true, true, false, true, true, false, true],
+        [false, false, true, true, true, true, true, true, false, true, false, false, false, true, true, true, false],
+        [true, false, false, false, true, true, true, true, true, true, true, true, true, false, true, false, false],
+        [false, true, false, true, false, true, true, false, false, false, true, true, true, true, true, true, true],
+        [false, true, false, true, false, true, false, false, true, true, true, true, true, false, true, true, true],
+        [false, true, true, true, true, true, false, true, false, true, true, false, true, false, false, true, true],
+        [true, true, true, true, false, true, true, false, false, true, true, false, true, true, true, false, false],
+        [true, false, false, false, true, true, true, true, true, true, true, false, true, false, true, true, false],
+        [false, false, true, true, false, false, true, true, false, true, true, true, false, true, true, true, true],
+        [true, true, true, false, false, true, true, true, false, true, true, false, true, false, false, true, true],
+        [false, true, true, true, false, false, true, true, true, true, true, true, true, true, false, false, false],
+        [true, true, true, true, true, false, true, false, true, false, true, true, false, true, true, false, false],
+        [true, false, true, true, false, true, false, false, true, true, false, true, true, true, true, true, false],
+        [true, true, true, false, false, true, true, true, false, true, true, true, false, true, true, true, false],
+        [true, true, true, true, false, false, false, false, true, true, true, true, true, true, true, true, true],
+        [true, true, true, true, true, true, true, false, true, true, true, false, false, true, true, true, false],
+        [true, true, true, true, false, true, false, true, true, true, true, false, true, true, true, false, true],
+        [true, true, true, false, true, true, false, false, true, true, true, false, true, true, true, true, true]
+      ],
+      "summary": {
+        "k": {
+          "mean": 8.2650602409638552,
+          "min": 3,
+          "q1": 7,
+          "median": 8,
+          "q3": 10,
+          "max": 13
+        },
+        "QE": {
+          "mean": 29.311443051537907,
+          "min": 5.6074766355140175,
+          "q1": 21.935264794332358,
+          "median": 29.445026178010473,
+          "q3": 35.637949836423118,
+          "max": 53.948034281050191
+        },
+        "I2": {
+          "mean": 73.124559471379712,
+          "min": 28.666666666666654,
+          "q1": 71.364296566716973,
+          "median": 76.002467612584823,
+          "q3": 78.595556222789369,
+          "max": 84.62291870714985
+        },
+        "H2": {
+          "mean": 4.040825618189011,
+          "min": 1.4018691588785044,
+          "q1": 3.4921938175504255,
+          "median": 4.1670951156812333,
+          "q3": 4.6719270559354724,
+          "max": 6.5031847133757958
+        },
+        "tau2": {
+          "mean": 0,
+          "min": 0,
+          "q1": 0,
+          "median": 0,
+          "q3": 0,
+          "max": 0
+        },
+        "tau": {
+          "mean": 0,
+          "min": 0,
+          "q1": 0,
+          "median": 0,
+          "q3": 0,
+          "max": 0
+        },
+        "estimate": {
+          "mean": -0.26862238413284528,
+          "min": -0.55046728971962611,
+          "q1": -0.35440592000415128,
+          "median": -0.28996728462377319,
+          "q3": -0.2104778522394527,
+          "max": 0.32241066020593578
+        }
+      },
+      "count": 83
+    },
+    "DL-4": {
+      "method": "DL",
+      "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001],
+      "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625],
+      "incl": null,
+      "summary": {
+        "k": {
+          "mean": 2.1333333333333333,
+          "min": 1,
+          "q1": 1.5,
+          "median": 2,
+          "q3": 3,
+          "max": 4
+        },
+        "QE": {
+          "mean": 5.4920459979055849,
+          "min": 0,
+          "q1": 0.2950819672131148,
+          "median": 4.9230769230769234,
+          "q3": 9.2187633262260125,
+          "max": 14.722513089005236
+        },
+        "I2": {
+          "mean": 50.130952676883105,
+          "min": 0,
+          "q1": 0,
+          "median": 63.227189222290271,
+          "q3": 80.649535123966942,
+          "max": 92.187500000000014
+        },
+        "H2": {
+          "mean": 3.8074551033506694,
+          "min": 0.59016393442622961,
+          "q1": 1,
+          "median": 2.7194004995836809,
+          "q3": 5.1806395851339673,
+          "max": 12.799999999999999
+        },
+        "tau2": {
+          "mean": 0.24653318532278939,
+          "min": 0,
+          "q1": 0,
+          "median": 0.16520000000000004,
+          "q3": 0.34536272780717225,
+          "max": 1.1799999999999999
+        },
+        "tau": {
+          "mean": 0.37656440797419183,
+          "min": 0,
+          "q1": 0,
+          "median": 0.40644802865803153,
+          "q3": 0.58574359453315594,
+          "max": 1.0862780491200215
+        },
+        "estimate": {
+          "mean": -0.0078470474217400433,
+          "min": -0.69999999999999996,
+          "q1": -0.25240292602498471,
+          "median": -0.039750053830540401,
+          "q3": 0.15017454951500392,
+          "max": 0.90000000000000002
+        }
+      },
+      "count": 15
+    },
+    "DL-15": {
+      "method": "DL",
+      "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002],
+      "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16],
+      "incl": null,
+      "summary": {
+        "k": {
+          "mean": 7.50022888882107,
+          "min": 1,
+          "q1": 6,
+          "median": 8,
+          "q3": 9,
+          "max": 15
+        },
+        "QE": {
+          "mean": 27.381944715491741,
+          "min": 0,
+          "q1": 20.874025647472969,
+          "median": 28.109639104613976,
+          "q3": 35.493300852618759,
+          "max": 58.863566683699545
+        },
+        "I2": {
+          "mean": 73.473935092337044,
+          "min": 0,
+          "q1": 71.256143394044528,
+          "median": 76.226884779516354,
+          "q3": 79.603240081002028,
+          "max": 92.187500000000014
+        },
+        "H2": {
+          "mean": 4.209993615774569,
+          "min": 0,
+          "q1": 3.4790042745788283,
+          "median": 4.2064323111443533,
+          "q3": 4.9027394741680457,
+          "max": 12.799999999999999
+        },
+        "tau2": {
+          "mean": 0.23645053983845379,
+          "min": 0,
+          "q1": 0.17208892762942121,
+          "median": 0.22708022644726772,
+          "q3": 0.28958259847148732,
+          "max": 1.1799999999999999
+        },
+        "tau": {
+          "mean": 0.47321414707731047,
+          "min": 0,
+          "q1": 0.41483602498990035,
+          "median": 0.47652935528387724,
+          "q3": 0.53812879357221477,
+          "max": 1.0862780491200215
+        },
+        "estimate": {
+          "mean": -0.032677507954284118,
+          "min": -0.69999999999999996,
+          "q1": -0.14529142473816503,
+          "median": -0.033810139493578577,
+          "q3": 0.076225744409736493,
+          "max": 0.90000000000000002
+        }
+      },
+      "count": 32767
+    },
+    "DL-16": {
+      "method": "DL",
+      "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001],
+      "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625],
+      "incl": null,
+      "summary": {
+        "k": {
+          "mean": 8.0001220721751736,
+          "min": 1,
+          "q1": 7,
+          "median": 8,
+          "q3": 9,
+          "max": 16
+        },
+        "QE": {
+          "mean": 27.548426405584348,
+          "min": 0,
+          "q1": 21.02437952998023,
+          "median": 28.268383598780073,
+          "q3": 35.493300852618759,
+          "max": 58.890052356020945
+        },
+        "I2": {
+          "mean": 71.753257836356568,
+          "min": 0,
+          "q1": 69.289075934473701,
+          "median": 74.678546117242078,
+          "q3": 78.462661153004134,
+          "max": 92.187500000000014
+        },
+        "H2": {
+          "mean": 3.9348922750776949,
+          "min": 0,
+          "q1": 3.2561703381713691,
+          "median": 3.9492203118752496,
+          "q3": 4.6430991642195618,
+          "max": 12.799999999999999
+        },
+        "tau2": {
+          "mean": 0.21321551175812678,
+          "min": 0,
+          "q1": 0.15165815877486358,
+          "median": 0.20863741331907285,
+          "q3": 0.26260307736522159,
+          "max": 1.1799999999999999
+        },
+        "tau": {
+          "mean": 0.44927296845250642,
+          "min": 0,
+          "q1": 0.38943312490704174,
+          "median": 0.4567684460632902,
+          "q3": 0.51244812163303088,
+          "max": 1.0862780491200215
+        },
+        "estimate": {
+          "mean": -0.049105739120634338,
+          "min": -0.69999999999999996,
+          "q1": -0.15430779092368418,
+          "median": -0.05188476518234595,
+          "q3": 0.05400924200499712,
+          "max": 0.90000000000000002
+        }
+      },
+      "count": 65535
+    },
+    "DL-17": {
+      "method": "DL",
+      "yi": [-0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996, 0.10000000000000001, 0.90000000000000002, -0.20000000000000001, -0.69999999999999996],
+      "vi": [0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001, 0.089999999999999997, 0.16, 0.0625, 0.040000000000000001],
+      "incl": [
+        [true, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, false],
+        [false, false, false, true, false, false, false, false, true, false, true, false, false, true, false, false, false],
+        [false, false, false, true, false, false, false, false, true, false, false, true, true, false, false, false, true],
+        [false, false, true, false, true, false, false, false, false, false, true, true, true, false, false, false, false],
+        [true, false, false, false, true, false, false, false, false, true, false, false, false, false, true, false, true],
+        [true, false, false, true, false, false, false, false, true, false, true, false, false, false, false, false, true],
+        [true, false, false, false, false, true, false, false, true, false, true, false, true, false, false, false, false],
+        [false, true, false, false, false, false, true, false, false, false, true, true, false, false, true, false, false],
+        [false, false, false, false, true, false, false, false, false, false, true, true, false, true, false, false, true],
+        [true, false, false, true, false, true, true, false, false, false, false, false, false, true, false, false, false],
+        [false, false, false, false, true, false, true, true, false, false, false, false, false, true, true, false, true],
+        [false, false, true, false, true, false, true, false, false, true, false, true, false, true, false, false, false],
+        [true, false, false, false, false, false, false, false, false, true, true, true, false, false, true, false, true],
+        [false, false, true, true, false, true, true, false, false, false, false, false, false, true, true, false, false],
+        [true, true, false, false, true, false, false, true, false, false, true, false, false, false, true, false, false],
+        [false, true, true, false, true, false, false, false, false, true, false, true, false, false, false, true, false],
+        [false, false, true, true, false, false, true, false, false, false, false, true, false, false, true, false, true],
+        [true, false, false, false, false, true, false, false, true, false, false, true, true, false, true, true, false],
+        [true, true, false, false, false, false, false, true, true, true, false, true, false, false, false, true, false],
+        [true, false, false, true, false, false, false, false, false, true, true, true, true, false, false, true, false],
+        [false, false, false, false, false, true, true, false, true, true, false, true, true, false, false, true, false],
+        [false, false, false, false, false, true, true, false, true, true, true, true, false, false, false, false, true],
+        [false, false, true, true, true, false, false, false, true, true, true, true, false, false, false, false, false],
+        [false, true, false, false, false, true, true, true, true, true, false, false, false, false, true, false, false],
+        [false, false, false, true, true, true, true, false, false, false, false, true, true, false, true, false, false],
+        [false, false, false, false, true, true, false, true, true, true, true, false, false, false, false, false, true],
+        [true, false, false, false, false, true, false, false, true, true, false, true, false, false, true, true, false],
+        [true, false, false, true, true, true, false, true, false, true, false, false, true, false, false, false, false],
+        [false, true, false, false, false, true, true, false, true, true, false, true, false, false, false, true, false],
+        [false, true, true, false, false, false, false, true, false, true, false, true, false, false, true, true, false],
+        [false, true, true, false, true, false, false, true, true, false, false, false, false, false, true, false, true],
+        [true, true, true, false, false, false, false, false, true, false, true, false, false, false, false, true, true],
+        [true, true, false, false, false, false, false, true, false, false, true, false, false, false, true, true, true],
+        [true, false, false, false, false, false, false, true, true, true, true, false, false, true, false, true, true],
+        [true, false, true, false, true, false, false, true, false, false, false, true, true, false, true, false, true],
+        [true, true, false, false, true, true, false, false, true, false, true, false, true, false, false, true, false],
+        [true, false, false, true, true, false, true, false, false, true, true, false, true, false, false, true, false],
+        [false, true, true, false, false, false, true, false, true, true, false, true, false, true, false, false, true],
+        [true, true, true, false, false, false, true, false, false, true, false, false, false, true, false, true, true],
+        [true, false, true, true, true, true, false, false, true, false, true, false, false, false, false, true, false],
+        [false, false, true, false, false, true, false, true, true, false, false, true, true, true, true, false, false],
+        [false, true, false, false, true, false, true, false, true, false, true, false, true, true, false, true, false],
+        [false, true, true, false, true, false, false, true, true, true, true, false, true, false, false, false, false],
+        [true, true, false, true, false, false, true, false, true, true, true, false, true, false, false, false, false],
+        [true, false, false, false, false, true, false, true, true, false, false, true, true, true, true, false, false],
+        [true, true, false, false, true, true, true, false, true, false, false, false, false, true, false, true, false],
+        [false, true, true, false, true, false, false, false, true, false, false, true, true, false, true, false, true],
+        [true, true, false, false, true, true, false, true, false, false, false, true, true, true, true, false, false],
+        [true, false, true, false, true, true, false, false, false, true, false, true, false, true, false, true, true],
+        [false, true, true, true, true, false, false, false, false, true, false, true, true, true, true, false, false],
+        [false, false, true, false, false, false, true, true, false, true, true, false, true, false, true, true, true],
+        [true, true, true, true, true, false, true, false, false, true, false, true, false, false, false, false, true],
+        [true, true, true, true, true, false, true, true, false, true, false, false, false, false, true, false, false],
+        [true, true, true, true, true, false, false, true, false, false, false, false, false, true, true, false, true],
+        [false, true, false, true, false, true, false, true, false, true, true, false, false, true, true, true, false],
+        [true, false, true, true, false, false, false, false, true, false, false, true, true, false, true, true, true],
+        [true, false, true, true, true, false, false, false, true, true, true, false, false, true, true, false, false],
+        [true, true, false, true, false, true, false, true, false, true, false, false, true, true, false, true, false],
+        [true, true, false, true, false, false, true, false, false, true, true, false, true, false, false, true, true],
+        [false, true, true, true, true, true, true, false, true, true, true, false, false, false, false, false, true],
+        [true, false, false, false, true, true, false, true, false, true, true, false, false, true, true, true, true],
+        [false, true, true, true, true, true, false, true, true, false, false, true, true, true, false, false, false],
+        [false, true, true, false, false, true, true, false, true, true, false, true, true, false, false, true, true],
+        [true, false, true, false, false, true, true, false, true, false, false, true, true, true, false, true, true],
+        [false, true, true, false, true, false, true, true, false, false, false, true, false, true, true, true, true],
+        [true, true, false, false, true, true, false, true, false, false, true, true, false, true, true, false, true],
+        [false, false, true, true, true, true, true, true, false, true, false, false, false, true, true, true, false],
+        [true, false, false, false, true, true, true, true, true, true, true, true, true, false, true, false, false],
+        [false, true, false, true, false, true, true, false, false, false, true, true, true, true, true, true, true],
+        [false, true, false, true, false, true, false, false, true, true, true, true, true, false, true, true, true],
+        [false, true, true, true, true, true, false, true, false, true, true, false, true, false, false, true, true],
+        [true, true, true, true, false, true, true, false, false, true, true, false, true, true, true, false, false],
+        [true, false, false, false, true, true, true, true, true, true, true, false, true, false, true, true, false],
+        [false, false, true, true, false, false, true, true, false, true, true, true, false, true, true, true, true],
+        [true, true, true, false, false, true, true, true, false, true, true, false, true, false, false, true, true],
+        [false, true, true, true, false, false, true, true, true, true, true, true, true, true, false, false, false],
+        [true, true, true, true, true, false, true, false, true, false, true, true, false, true, true, false, false],
+        [true, false, true, true, false, true, false, false, true, true, false, true, true, true, true, true, false],
+        [true, true, true, false, false, true, true, true, false, true, true, true, false, true, true, true, false],
+        [true, true, true, true, false, false, false, false, true, true, true, true, true, true, true, true, true],
+        [true, true, true, true, true, true, true, false, true, true, true, false, false, true, true, true, false],
+        [true, true, true, true, false, true, false, true, true, true, true, false, true, true, true, false, true],
+        [true, true, true, false, true, true, false, false, true, true, true, false, true, true, true, true, true]
+      ],
+      "summary": {
+        "k": {
+          "mean": 8.2650602409638552,
+          "min": 3,
+          "q1": 7,
+          "median": 8,
+          "q3": 10,
+          "max": 13
+        },
+        "QE": {
+          "mean": 29.311443051537907,
+          "min": 5.6074766355140175,
+          "q1": 21.935264794332358,
+          "median": 29.445026178010473,
+          "q3": 35.637949836423118,
+          "max": 53.948034281050191
+        },
+        "I2": {
+          "mean": 73.124559471379712,
+          "min": 28.666666666666654,
+          "q1": 71.364296566716973,
+          "median": 76.002467612584823,
+          "q3": 78.595556222789369,
+          "max": 84.62291870714985
+        },
+        "H2": {
+          "mean": 4.040825618189011,
+          "min": 1.4018691588785044,
+          "q1": 3.4921938175504255,
+          "median": 4.1670951156812333,
+          "q3": 4.6719270559354724,
+          "max": 6.5031847133757958
+        },
+        "tau2": {
+          "mean": 0.20961778530198469,
+          "min": 0.018980357536967543,
+          "q1": 0.17008095743123736,
+          "median": 0.21059317001606262,
+          "q3": 0.25023220102883592,
+          "max": 0.38967411000529678
+        },
+        "tau": {
+          "mean": 0.44962912840054992,
+          "min": 0.13776921839426812,
+          "q1": 0.41240685622683793,
+          "median": 0.45890431466272208,
+          "q3": 0.50023214713654296,
+          "max": 0.62423882449371637
+        },
+        "estimate": {
+          "mean": -0.094622165372297229,
+          "min": -0.5372514718711604,
+          "q1": -0.20854421185063715,
+          "median": -0.11811487838588534,
+          "q3": -0.010873821801018781,
+          "max": 0.45530061146628337
+        }
+      },
+      "count": 83
+    }
+  },
+  "million": {
+    "count": 1000000,
+    "k": 20,
+    "requested": 1000000
+  },
+  "scope": "Positive finite SE inputs; FE and DL; synthetic fixtures"
+}
