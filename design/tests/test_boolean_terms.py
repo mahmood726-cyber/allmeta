@@ -72,3 +72,23 @@ def test_example_strategy_unchanged():
     out = _boolean([dict(BLANK, pop="adults with chronic heart failure",
                          int="SGLT2 inhibitors, dapagliflozin", out="cardiovascular death")])[0]
     assert out == '("adults with chronic heart failure")\nAND ("SGLT2 inhibitors" OR dapagliflozin)\nAND ("cardiovascular death")'
+
+
+def test_lowercase_or_between_terms_still_separates_them():
+    # The Comparator placeholder itself reads "placebo or standard care"; main split it, and
+    # an exact phrase "placebo or standard care" ANDed onto the search would match almost nothing.
+    out = _boolean([dict(BLANK, comp="placebo or standard care"),
+                    dict(BLANK, int="dapagliflozin or empagliflozin")])
+    assert out[0] == '(placebo OR "standard care")'
+    assert out[1] == "(dapagliflozin OR empagliflozin)"
+
+
+def test_quoted_single_word_keeps_its_quotes():
+    # In PubMed a quoted single term switches off automatic term mapping; main kept the quotes.
+    out = _boolean([dict(BLANK, pop='"HFrEF", heart failure')])[0]
+    assert out == '("HFrEF" OR "heart failure")'
+
+
+def test_or_inside_a_quoted_phrase_is_kept():
+    out = _boolean([dict(BLANK, pop='"heart failure with or without diabetes", HFrEF')])[0]
+    assert out == '("heart failure with or without diabetes" OR HFrEF)'
