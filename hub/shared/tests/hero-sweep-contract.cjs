@@ -9,8 +9,8 @@ const cases = [
   {app:'bayesian-ma', result:'#svg-host svg', kind:'effect', files:['bayesian-ma/input-checks.js']},
   {app:'bma-tau-priors', result:'#per-model tr', run:true, kind:'variance'},
   {app:'copas', result:'#body tr', run:true, kind:'effect', deps:['CC', 'num']},
-  {app:'cross-design', result:'#results tbody tr', run:true, kind:'variance'},
-  {app:'cross-network', result:'#results tbody tr', run:true, kind:'network'},
+  {app:'cross-design', result:'#results tbody tr', run:true, kind:'variance', deps:['strictNum']},
+  {app:'cross-network', result:'#results tbody tr', run:true, kind:'network', deps:['strictNum']},
   {app:'cumulative-subgroup', result:'#svg-host svg', kind:'effect'},
   {app:'forest-plot', result:'#svg-host svg', kind:'effect'},
   {app:'funnel-plot', result:'#svg-host svg', kind:'effect'},
@@ -31,9 +31,14 @@ const writers = { forest:'toForestPlotText', bma:'toLabelEffectVarianceText', 'e
   glmm:'toGlmmTextarea', sequential:'toSequentialMaText' };
 // Page-scope declarations a parser calls, extracted verbatim by name: a function by its
 // declaration indentation, or a one-line var/const/let. Parsers that acquired such helpers
-// (influence da156d18: NUM; pubbias-tests 4960fa05: parseLines; copas dc2d373b: num) could
+// (influence da156d18: NUM; pubbias-tests 4960fa05: parseLines; copas dc2d373b: num; cross-design and
+// cross-network 6cb5d34d: strictNum) could
 // not run when extracted alone and died with ReferenceError before any classification.
 function declaration(html, name) {
+  // A one-line function (cross-design and cross-network strictNum, 6cb5d34d) ends on its own line; the block form below
+  // would run on to the next closing brace at that indentation and take the following function with it.
+  const one = html.match(new RegExp(`^[ \\t]*function ${name}\\([^)]*\\) \\{[^\\n]*\\}\\r?$`, 'm'));
+  if (one) return one[0].trim();
   const fn = html.match(new RegExp(`^([ \\t]*)function ${name}\\([^)]*\\) \\{[\\s\\S]*?^\\1\\}`, 'm'));
   if (fn) return fn[0].trim();
   const v = html.match(new RegExp(`^[ \\t]*(?:var|const|let) ${name} = [^\\n]*;\\r?$`, 'm'));
