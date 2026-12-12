@@ -209,30 +209,66 @@
     return NEG_RE.test(pre);
   }
 
+  // A negation in the cue's own clause also negates it: after the cue ("opaque
+  // envelopes were not used"), or further back than the 28-character window when
+  // it is neither/nor or says the method is unknown ("it could not be determined
+  // whether allocation was concealed"). A plain "not" further back is left alone:
+  // "a researcher not involved in the study ... computer-generated list" is Low.
+  // The clause ends at a sentence end, ; : or a newline, at a comma, or at a
+  // joining word, so "No, the sequence was computer-generated" and "opaque
+  // envelopes and assessors were not blinded" are not read as negated.
+  var CLAUSE_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however)\b/ig;
+  var NEG_BEFORE_RE = /\b(?:neither|nor)\b|(?:\b(?:not|never|cannot)|n't)\s+(?:been\s+|be\s+)?(?:determined|reported|stated|described|clear|known|mentioned|specified|documented|possible)\b|\bunable\s+to\s+(?:determine|tell|know|confirm)\b|\bunclear\s+(?:whether|if)\b/i;
+  var NEG_AFTER_RE = /\b(?:not|never|neither|nor|cannot)\b|n't\b/i;
+
+  function clauseNegated(text, idx, len) {
+    var from = Math.max(0, idx - 400), before = text.slice(from, idx), m, cut = 0;
+    CLAUSE_BREAK_RE.lastIndex = 0;
+    while ((m = CLAUSE_BREAK_RE.exec(before))) cut = m.index + m[0].length;
+    if (NEG_BEFORE_RE.test(before.slice(cut))) return true;
+    var after = text.slice(idx + len, idx + len + 400);
+    CLAUSE_BREAK_RE.lastIndex = 0;
+    m = CLAUSE_BREAK_RE.exec(after);
+    return NEG_AFTER_RE.test(m ? after.slice(0, m.index) : after);
+  }
+
+  function negatedCueWarning(sentence) {
+    return "negated cue: '" + sentence + "' \u2014 check manually";
+  }
+
   // --- sentence extraction around a match ----------------------------------
   function sentenceAround(text, idx, len) {
     // find sentence boundaries (. ! ? or newline) around [idx, idx+len)
     var start = idx, end = idx + len;
+    // A newline always ends a sentence; . ! ? only when whitespace (or the end of
+    // the text) follows, so "ClinicalTrials.gov" and "p=0.05" do not.
     for (var i = idx; i > 0 && idx - i < 400; i--) {
       var c = text[i - 1];
-      if ((c === "." || c === "!" || c === "?" || c === "\n") && /\s/.test(text[i] || " ")) { start = i; break; }
+      if (c === "\n" || ((c === "." || c === "!" || c === "?") && /\s/.test(text[i] || " "))) { start = i; break; }
       start = i - 1;
     }
     for (var j = end; j < text.length && j - end < 400; j++) {
       var d = text[j];
-      if (d === "." || d === "!" || d === "?" || d === "\n") { end = j + 1; break; }
+      if (d === "\n" || ((d === "." || d === "!" || d === "?") && /\s/.test(text[j + 1] || " "))) { end = j + 1; break; }
       end = j + 1;
     }
     return text.slice(start, end).replace(/\s+/g, " ").trim();
   }
 
   // --- core: score one domain over text ------------------------------------
-  // Returns { judgment: 'low'|'high'|'unclear', confidence, sentence, cue, votes }
+  // Returns { judgment: 'low'|'high'|'unclear', confidence, sentence, cue, votes, warnings }
+  // (no warnings field when there is no text to read).
   function scoreDomain(text, domain) {
     if (!text || !domain) return { judgment: "unclear", confidence: 0, sentence: "", cue: "", votes: [] };
     var t = String(text);
     var best = { low: null, high: null };
     var votes = [];
+    var negated = [];
+
+    function skipNegated(m) {
+      var s = sentenceAround(t, m.index, m[0].length);
+      if (negated.indexOf(s) < 0) negated.push(s);
+    }
 
     function scan(cues, side) {
       for (var k = 0; k < cues.length; k++) {
@@ -240,10 +276,11 @@
         cue.re.lastIndex = 0;
         var m = cue.re.exec(t);
         if (!m) continue;
-        if (cue.neg && isNegated(t, m.index)) continue; // negated low cue -> skip
+        if (cue.neg && isNegated(t, m.index)) { skipNegated(m); continue; } // negated low cue -> skip
         // A cue whose pattern spans a gap (e.g. "participants ... blinded") can contain the
         // negation itself ("participants were not blinded"); read the matched span too.
-        if (cue.neg && NEG_IN_SPAN_RE.test(m[0])) continue;
+        if (cue.neg && NEG_IN_SPAN_RE.test(m[0])) { skipNegated(m); continue; }
+        if (cue.neg && clauseNegated(t, m.index, m[0].length)) { skipNegated(m); continue; }
         var rec = { side: side, w: cue.w, note: cue.note, idx: m.index, match: m[0] };
         votes.push(rec);
         if (!best[side] || cue.w > best[side].w) best[side] = rec;
@@ -258,7 +295,10 @@
       winner = hi.w >= lo.w ? hi : lo;
     } else winner = hi || lo;
 
-    if (!winner) return { judgment: "unclear", confidence: 0.2, sentence: "", cue: "", votes: votes };
+    // A skipped (negated) low cue never awards Low. When nothing else decides the
+    // domain it stays unclear; unless High won, the reviewer is told which sentence to check.
+    var warnings = (winner && winner.side === "high") ? [] : negated.map(negatedCueWarning);
+    if (!winner) return { judgment: "unclear", confidence: 0.2, sentence: negated[0] || "", cue: negated.length ? "negated cue" : "", votes: votes, warnings: warnings };
 
     var judgment = winner.side === "low" ? "low" : "high";
     // confidence: cue strength, tempered when an opposing cue of similar strength exists
@@ -266,7 +306,7 @@
     var conf = winner.w;
     if (opp) conf = Math.max(0.45, winner.w - 0.6 * opp.w);
     var sentence = sentenceAround(t, winner.idx, winner.match.length);
-    return { judgment: judgment, confidence: +conf.toFixed(2), sentence: sentence, cue: winner.note, votes: votes };
+    return { judgment: judgment, confidence: +conf.toFixed(2), sentence: sentence, cue: winner.note, votes: votes, warnings: warnings };
   }
 
   // Map RoBBR/Cochrane bias string -> canonical domain key (for benchmarking).
@@ -383,6 +423,12 @@
     var support = { D1: seq.sentence || alloc.sentence, D2: perf.sentence, D3: attr.sentence, D4: det.sentence, D5: rep.sentence };
     var cues = { D1: seq.cue || alloc.cue, D2: perf.cue, D3: attr.cue, D4: det.cue, D5: rep.cue };
     var conf = { D1: Math.max(seq.confidence, alloc.confidence), D2: perf.confidence, D3: attr.confidence, D4: det.confidence, D5: rep.confidence };
+    var w = function () {
+      var out = [];
+      for (var a = 0; a < arguments.length; a++) (arguments[a].warnings || []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+      return out;
+    };
+    var warnings = { D1: w(seq, alloc), D2: w(perf, attr), D3: w(attr), D4: w(det), D5: w(rep) };
 
     var verdicts = {};
     for (var i = 0; i < ROB2_DOMAINS.length; i++) {
@@ -390,7 +436,7 @@
       verdicts[d.id] = d.judge(answers[d.id]);
     }
     verdicts.overall = overallRoB2(verdicts);
-    return { framework: "RoB2", answers: answers, verdicts: verdicts, support: support, cues: cues, confidence: conf,
+    return { framework: "RoB2", answers: answers, verdicts: verdicts, support: support, cues: cues, confidence: conf, warnings: warnings,
              raw: { sequence: seq, allocation: alloc, performance: perf, detection: det, attrition: attr, reporting: rep } };
   }
 
@@ -423,20 +469,20 @@
   ];
 
   function suggestRobinsI(text) {
-    var out = { framework: "ROBINS-I", verdicts: {}, support: {}, cues: {}, confidence: {} };
+    var out = { framework: "ROBINS-I", verdicts: {}, support: {}, cues: {}, confidence: {}, warnings: {} };
     for (var i = 0; i < ROBINSI_DOMAINS.length; i++) {
-      var d = ROBINSI_DOMAINS[i], j, sent = "", cue = "", conf = 0;
+      var d = ROBINSI_DOMAINS[i], j, sent = "", cue = "", conf = 0, warn = [];
       if (d.maps) {
         var s = scoreDomain(text, DOMAINS[d.maps]);
         j = s.judgment === "low" ? "low" : (s.judgment === "high" ? "serious" : "moderate");
-        sent = s.sentence; cue = s.cue; conf = s.confidence;
+        sent = s.sentence; cue = s.cue; conf = s.confidence; warn = s.warnings || [];
       } else {
         var lowM = d.cue.low.exec(text || ""), highM = d.cue.high.exec(text || "");
         if (highM) { j = "serious"; sent = sentenceAround(text, highM.index, highM[0].length); cue = "ROBINS-I high cue"; conf = 0.7; }
         else if (lowM) { j = "low"; sent = sentenceAround(text, lowM.index, lowM[0].length); cue = "ROBINS-I low cue"; conf = 0.7; }
         else { j = "moderate"; conf = 0.2; }
       }
-      out.verdicts[d.id] = j; out.support[d.id] = sent; out.cues[d.id] = cue; out.confidence[d.id] = conf;
+      out.verdicts[d.id] = j; out.support[d.id] = sent; out.cues[d.id] = cue; out.confidence[d.id] = conf; out.warnings[d.id] = warn;
     }
     var order = { low: 0, moderate: 1, serious: 2, critical: 3 }, worst = "low";
     for (var k in out.verdicts) if (order[out.verdicts[k]] > order[worst]) worst = out.verdicts[k];

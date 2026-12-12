@@ -73,6 +73,7 @@
       padding:0.4rem 0.6rem; margin:0.4rem 0; border-radius:0 6px 6px 0; }
     .support .cue { font-weight:700; color:var(--accent); }
     .support .none { color:var(--muted); font-style:italic; }
+    .support.cue-warn { background:var(--warn-soft); border-left-color:var(--warn); color:var(--ink); }
     .dom-controls { display:flex; gap:0.4rem; align-items:center; margin-top:0.35rem; flex-wrap:wrap; }
     .dom-controls select { width:auto; min-width:130px; padding:0.25rem 0.4rem; font-size:0.82rem; }
     .state-tag { font-size:0.68rem; font-weight:700; padding:0.08rem 0.45rem; border-radius:999px; }
@@ -335,6 +336,10 @@
       var supHtml = support
         ? "<div class='support'><span class='cue'>" + esc(cue || "cue") + ":</span> &ldquo;" + esc(RobEvidence.supportText(support)) + "&rdquo;</div>"
         : "<div class='support'><span class='none'>No source excerpt attached to this suggestion: <em>" + (NAMES[sug] || sug) + "</em>. Add more methods text or judge manually.</span></div>";
+      // Negated cues (e.g. "opaque envelopes were not used") are never read as Low; name the sentence.
+      supHtml += ((st.suggestion.warnings && st.suggestion.warnings[d.id]) || []).map(function (w) {
+        return "<div class='support cue-warn' role='note'>" + esc(w) + "</div>";
+      }).join("");
 
       var optHtml = opts.map(function (o) {
         var seld = (overridden ? st.override[d.id] : sug) === o[0] ? " selected" : "";
