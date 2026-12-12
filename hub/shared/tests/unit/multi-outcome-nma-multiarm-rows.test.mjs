@@ -92,3 +92,19 @@ test('a single-row study comparing an arm with itself is refused', () => {
   assert.match(f.error, /S1/);
   assert.match(f.error, /itself/);
 });
+
+// Third round: an outcome not reported for every arm is checked on the rows it has, with the same
+// least-squares residuals (netmeta drops the missing comparisons and accepts this triangle: B-C 0.302).
+test('a 4-arm study with an outcome missing for one arm uses the residual check on the rows given', () => {
+  const na = { yi: NaN, sei: NaN };
+  const r2 = (a, b, o1, o2) => ({ trtA: a, trtB: b, outcomes: [o1, o2] });
+  const o = (y, s) => ({ yi: y, sei: s });
+  const S1 = { id: 'S1', contrasts: [r2('A', 'B', o(0.5, 0.2), o(0.2, 0.2)), r2('A', 'C', o(0.8, 0.25), o(0.6, 0.25)),
+    r2('A', 'D', na, o(0.9, 0.2)), r2('B', 'C', o(0.302, 0.2), o(0.4, 0.2)), r2('B', 'D', na, o(0.7, 0.2)), r2('C', 'D', na, o(0.3, 0.2))] };
+  const S2 = { id: 'S2', contrasts: [r2('A', 'D', o(1.0, 0.2), o(0.8, 0.2))] };
+  const f = M.fit([S1, S2], ['A', 'B', 'C', 'D'], { K: 2 });
+  assert.equal(f.ok, true, f.error);
+  const bad = M.fit([{ id: 'S1', contrasts: S1.contrasts.map((r, i) => i === 3 ? r2('B', 'C', o(0.305, 0.2), o(0.4, 0.2)) : r) }, S2], ['A', 'B', 'C', 'D'], { K: 2 });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /outcome 1/);
+});
