@@ -338,8 +338,11 @@
         } else if (parts.length >= 5) {
           setYear(parts[3]);
           group = parts[4] || null;
-          // Text in the year column with nothing after it is the group, not a lost value.
-          if (year === null && !group && parts[3] && !isNum(parts[3]) && !MISSING_RE.test(parts[3])) group = parts[3];
+          // Text in the year column with an empty 5th field: main reads no year and no group, so the row
+          // keeps that reading and is named in a warning (Codex review of #768 @236000f1: moving the text
+          // into the group gave "A,-0.2,0.1,Unknown," its own subgroup and changed Q between groups).
+          if (year === null && !group && parts[3] && !isNum(parts[3]) && !MISSING_RE.test(parts[3]))
+            warnings.push("Line "+lineNo[i]+": 4th field \""+parts[3].slice(0,20)+"\" is not a number, so the row has no year, and its 5th field is empty, so it has no group (read as before). If it is the group, remove the trailing comma or write the row as label, est, se, year, group");
         }
         // Ambiguous: keep the reading, warn on the line.
         // With a header the same shifted row still fits when it has fewer fields than the header names
