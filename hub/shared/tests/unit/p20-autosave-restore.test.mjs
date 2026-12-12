@@ -19,7 +19,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 // A small DOM/event shim: run the actual converter, renderer, adapters,
 // URL-state and autosave implementation. Only unrelated UI mounts are stubbed.
 // Timers are queued without wall-clock waits or filesystem output.
-function harness(savedValues) {
+function harness(savedValues, { evalue = false } = {}) {
   const elements = new Map();
   const docListeners = new Map();
   const timers = new Map();
@@ -98,13 +98,13 @@ function harness(savedValues) {
     atob: value => Buffer.from(value, 'base64').toString('binary'),
   });
   context.window = context;
-  for (const path of ['shared/effect-size-accuracy.js', 'shared/autosave.js', 'hub/shared/url-state.js']) {
+  for (const path of ['shared/effect-size-accuracy.js', 'shared/autosave.js', 'hub/shared/url-state.js'].concat(evalue ? ['shared/evalue.js'] : [])) {
     vm.runInContext(readFileSync(new URL(path, root), 'utf8'), context, { filename: path });
   }
   for (const name of ['csvUpload', 'axisControls', 'resultsExport', 'resetUndo', 'tooltips']) {
     context.alm[name] = () => {};
   }
-  for (const marker of ['function runConvert()', 'window.__almSnapshot =', 'AlmAutosave.install(']) {
+  for (const marker of ['function runConvert()'].concat(evalue ? ['window.__almEvRender = evRender'] : [], ['window.__almSnapshot =', 'AlmAutosave.install('])) {
     const scripts = inline.filter(script => script.includes(marker));
     assert.equal(scripts.length, 1, 'find actual app script: ' + marker);
     vm.runInContext(scripts[0], context, { filename: 'effect-size-converter/index.html: ' + marker });
@@ -154,12 +154,17 @@ for (const [label, values, scale] of [
   });
 }
 
+// The link also carries the E-value fields (C12); here the conversion part must be the whole snapshot.
+function conversionUrl(h) {
+  return Object.fromEntries(Object.entries(h.urlState()).filter(([key]) => !key.startsWith('ev-')));
+}
+
 test('plant P20-R5: installed Restore commits the complete snapshot to the shareable URL', () => {
   const h = harness(draft);
   assert.equal(h.urlState()['in-est'], '0.75');
   h.clickBanner('Restore');
-  assert.deepEqual(h.urlState(), h.snapshot());
-  assert.deepEqual(h.urlState(), draft);
+  assert.deepEqual(conversionUrl(h), h.snapshot());
+  assert.deepEqual(conversionUrl(h), draft);
 });
 
 test('plant P20-R5: restoring invalid SE clears intermediate results and shows validation', () => {
@@ -206,5 +211,21 @@ test('control P20-R5: no saved draft keeps initial results and manual Convert wo
   h.field('btn-convert').click();
   assert.equal(h.rows()[0].point, 2);
   assert.equal(h.rows()[0].se, 0.3);
-  assert.deepEqual(h.urlState(), h.snapshot());
+  assert.deepEqual(conversionUrl(h), h.snapshot());
+});
+
+// Codex review of #771 @172bf856: editing the E-value widget wrote ALL current fields to the share link, so a
+// conversion estimate typed but not converted (2) reopened instead of the one displayed (0.75).
+test('C12: an E-value edit keeps the displayed conversion in the share link, not unconverted fields', () => {
+  const h = harness(undefined, { evalue: true });
+  assert.equal(h.rows()[0].point, 0.75);
+  h.field('in-est').value = '2';                       // typed, Convert not clicked
+  h.field('ev-point').value = '2.5';
+  h.field('ev-point').dispatchEvent({ type: 'input' });
+  assert.equal(h.rows()[0].point, 0.75, 'the table still shows the last conversion');
+  assert.equal(h.urlState()['in-est'], '0.75', 'the link reproduces the displayed conversion');
+  assert.equal(h.urlState()['ev-point'], '2.5', 'the link carries the new E-value');
+  h.field('btn-convert').click();                      // converting then commits the new estimate
+  assert.equal(h.urlState()['in-est'], '2');
+  assert.equal(h.urlState()['ev-point'], '2.5');
 });
