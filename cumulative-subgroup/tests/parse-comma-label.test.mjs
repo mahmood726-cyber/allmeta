@@ -22,8 +22,10 @@ test('numeric comma-split label keeps main\'s reading with a warning on line 1 (
 });
 test('shift with year/group counts comments and blank lines', () => {
   const r = parse('# label, est, se, year, group\nA,-0.2,0.1,2015,G1\n\nSmith,2020,0.22,0.11,2019,G2\nB,-0.1,0.12,2016,G2');
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 4:/);
+  // Main read the 6-field row (fields after the 5th ignored): read so, and named on its line (12 Dec review).
+  assert.deepEqual(compact(r.studies), [['A',-0.2,0.1,2015,'G1'],['Smith',2020,0.22,0.11,'2019'],['B',-0.1,0.12,2016,'G2']]);
+  assert.doesNotMatch(r.warnings.join(' '), /refused/);
+  assert.match(r.warnings.join(' | '), /Line 4: 6 fields[^|]*quote the label/);
 });
 test('text comma-split label is skipped with a warning naming the repair, not silently as a header', () => {
   const r = parse('Smith, J, 0.22, 0.11' + rest);
@@ -86,10 +88,11 @@ test('a header row declares the optional columns, so a row that omits one is not
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,'1'],['C',0.3,0.15,null,null]]);
 });
-test('a header row still refuses a row wider than the header', () => {
+test('a row wider than its header is read as on main and named on its line (was refused; 12 Dec review)', () => {
   const r = parse('label, est, se\nSmith, 2020, 0.22, 0.11' + rest);
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Input refused, nothing was computed\. Line 2:/);
+  assert.deepEqual(compact(r.studies)[0], ['Smith',2020,0.22,0.11,null]);
+  assert.equal(r.studies.length, 3);
+  assert.match(r.warnings.join(' | '), /Line 2: 4 fields where the header has 3[^|]*quote the label/);
 });
 test('the warning names both repairs, not only quoting', () => {
   const w = parse('Smith, 2020, 0.22, 0.11' + rest).warnings.join(' ');
@@ -219,9 +222,9 @@ test('round 3: a trailing comma marks the 5-column layout, so a whole-number 4th
   const h = parse('label,est,se,year,group\nA,0.1,0.1\nC,0.3,0.15,1,');
   assert.deepEqual(compact(h.studies)[1], ['C',0.3,0.15,1,null]);
 });
-test('round 3: a 6-field row with a fractional estimate under a 5-column header is refused', () => {
+test('round 3: a 6-field row with a fractional estimate under a 5-column header is named (read as on main since the 12 Dec review)', () => {
   const r = parse('label,est,se,year,group\nA,0.1,0.1,2001,G1\nDose 0.5, 2.5,0.3,0.15,2002,G2');
-  assert.deepEqual(r.studies, []);
+  assert.deepEqual(compact(r.studies), [['A',0.1,0.1,2001,'G1'],['Dose 0.5',2.5,0.3,0.15,'2002']]);
   assert.match(r.warnings.join(' '), /Line 3: 6 fields where the header has 5/);
 });
 test('round 3: under a group header a trailing comma keeps the group a group', () => {
@@ -281,10 +284,10 @@ test('round 6: 2,000 Author-Year rows are read and flagged in linear time', () =
   assert.equal(r.warnings.length, 2000);
   assert.ok(dt < 1000, `${dt} ms`);
 });
-test('round 6: a header ending in a comma is 3 columns wide, so a split label is refused', () => {
+test('round 6: a header ending in a comma is 3 columns wide, so a split label is named (read as on main since the 12 Dec review)', () => {
   const r = parse('label, est, se,\nSmith, 2020, 0.22, 0.11' + rest);
-  assert.deepEqual(r.studies, []);
-  assert.match(r.warnings.join(' '), /Line 2:/);
+  assert.equal(r.studies.length, 3);
+  assert.match(r.warnings.join(' '), /Line 2: 4 fields where the header has 3/);
 });
 test('round 6: trailing commas do not hide a split Author-Year row', () => {
   const r = parse('A, 0.1, 0.1, 2001,\nB, 0.2, 0.2, 2002,\nSmith, 2020, 0.22, 0.11, 2019');
