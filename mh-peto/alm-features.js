@@ -21,9 +21,19 @@
   // #src text; once the data are replaced (example button, typing, file upload, undo), drop the records so Methods
   // and shares never describe rows that are no longer analysed.
   var provenanceSrc = typeof document !== 'undefined' && el('src') ? el('src').value : null;
+  // The RevMan importer (alm-revman.js entry.apply, then shared/alm-revman.js applySelection) writes #src itself and
+  // then installs its own provenance and import log. Those records are current while #src is still the imported rows.
+  function importedRowsCurrent(st, src) {
+    var log = st.entryLog, R = global.AlmRevmanReader, rows = st.revman && st.revman.records;
+    if (!log || !log.length || log[0].method !== 'RevMan import' || !Array.isArray(rows) || !R || !R.csvRows) return false;
+    try {
+      return src.value === R.csvRows(rows.map(function (r) { return [r.study, r.ai, r.n1i, r.ci, r.n2i]; }));
+    } catch (e) { return false; }
+  }
   function dropStaleProvenance() {
     var st = global.AlmFeaturesState, src = el('src');
     if (!st || !src || src.value === provenanceSrc) return;
+    if (importedRowsCurrent(st, src)) { provenanceSrc = src.value; return; }
     if ((st.entryLog && st.entryLog.length) || (st.provenance && st.provenance.length)) {
       st.entryLog = []; st.provenance = [];
       delete st.provenanceSummary; delete st.entryMethods;
