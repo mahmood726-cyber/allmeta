@@ -82,16 +82,16 @@
       low: [
         { re: /central(?:i[sz]ed)?\s+(?:allocation|randomi[sz]ation|assignment)/i, w: 0.9, note: "central allocation", neg: true },
         { re: /(?:telephone|phone|web[\s-]?based|internet|online|pharmacy[\s-]?controlled|interactive\s+voice)\s*(?:[\s-]?(?:based|controlled))?\s*randomi[sz]/i, w: 0.9, note: "telephone/web/pharmacy randomisation", neg: true },
-        { re: /sequentially\s+numbered,?\s+opaque,?\s+sealed\s+envelope/i, w: 0.95, note: "SNOSE (opaque sealed envelopes)", neg: true },
-        { re: /opaque,?\s+sealed\s+envelope/i, w: 0.9, note: "opaque sealed envelopes", neg: true },
-        { re: /\bopaque\b/i, w: 0.78, note: "opaque envelopes", neg: true, needs: /envelope/i },
+        { re: /sequentially\s+numbered,?\s+opaque,?\s+sealed\s+envelope/i, w: 0.95, note: "SNOSE (opaque sealed envelopes)", neg: true, envelope: true },
+        { re: /opaque,?\s+sealed\s+envelope/i, w: 0.9, note: "opaque sealed envelopes", neg: true, envelope: true },
+        { re: /\bopaque\b/i, w: 0.78, note: "opaque envelopes", neg: true, needs: /envelope/i, envelope: true },
         { re: /sequentially\s+numbered\s+(?:drug\s+)?container/i, w: 0.85, note: "sequentially numbered containers", neg: true },
         { re: /identical\s+(?:in\s+)?appearance/i, w: 0.7, note: "identical containers", neg: true, needs: /container|envelope|numbered|\bpack(?:s|ets?|ages?)?\b|\bkits?\b/i },
-        { re: /allocation\s+(?:was\s+)?conceal/i, w: 0.82, note: "allocation concealed", neg: true, nounNeedsMethod: true },
-        { re: /conceal(?:ed|ment)\s+(?:of\s+)?(?:the\s+)?allocation/i, w: 0.82, note: "concealment of allocation", neg: true, nounNeedsMethod: true },
-        { re: /\bSNOSE\b/, w: 0.85, note: "SNOSE", neg: true },
+        { re: /allocation\s+(?:was\s+)?conceal/i, w: 0.82, note: "allocation concealed", neg: true, nounNeedsMethod: true, fromParty: true },
+        { re: /conceal(?:ed|ment)\s+(?:of\s+)?(?:the\s+)?allocation/i, w: 0.82, note: "concealment of allocation", neg: true, nounNeedsMethod: true, fromParty: true },
+        { re: /\bSNOSE\b/, w: 0.85, note: "SNOSE", neg: true, envelope: true },
         // central / off-site / independent randomisation implies concealment (Handbook)
-        { re: /central(?:ly)?\s+(?:randomi[sz]|allocat|administered)/i, w: 0.85, note: "central randomisation", neg: true },
+        { re: /central(?:ly)?\s+(?:randomi[sz]|allocat|administered)/i, w: 0.85, note: "central randomisation", neg: true, administered: true },
         { re: /(?:off[\s-]?site|remote|third[\s-]?party)\s+randomi[sz]/i, w: 0.82, note: "off-site randomisation", neg: true },
         { re: /independent\s+(?:statistician|pharmacist|pharmacy|person|researcher|party|unit|centre|center)\s+(?:who\s+)?(?:prepared|generated|held|performed|administered|randomi|kept|controlled|managed)/i, w: 0.84, note: "independent party held/prepared allocation", neg: true },
         { re: /allocation\s+(?:was\s+)?(?:performed|done|carried out|generated|managed)\s+(?:centrally|off[\s-]?site|remotely|by\s+(?:an?\s+)?independent)/i, w: 0.85, note: "allocation performed centrally/independently", neg: true },
@@ -284,6 +284,22 @@
     return CONCEAL_ADVERSE_RE.test(part) || !CONCEAL_DONE_RE.test(part);
   }
 
+  // Three more weak readings (review of #953 @6555153d). Main gave Some concerns for each; the 1.2 answer is NI.
+  // - "centrally administered" with nothing about randomisation, allocation or assignment in the sentence is a
+  //   drug or a test given centrally, not central randomisation.
+  // - Allocation "concealed from" assessors, participants, patients or the statistician is blinding. Concealment
+  //   is from those who recruit: a party that names investigators, recruiters or enrolling staff keeps the cue.
+  // - Envelopes said to be not sealed, not opaque or not numbered in the same sentence.
+  var ADMIN_CONTEXT_RE = /randomi[sz]|allocat|assign/i;
+  var FROM_OTHERS_RE = /\b(?:assessors?|evaluators?|raters?|observers?|examiners?|outcome|participants?|patients?|subjects?|volunteers?|parents?|care(?:rs?|givers?)|famil(?:y|ies)|statisticians?|analysts?|data\s+managers?|radiologists?|pathologists?|readers?)\b/i;
+  var FROM_RECRUITERS_RE = /recruit|enrol|investigator|researcher|clinician|physician|surgeon|doctor|nurse|staff|personnel|team|site|cent(?:re|er)|everyone|all\s+parties|those\s+(?:who\s+)?(?:assign|allocat|randomi[sz])/i;
+  var ENVELOPE_NOT_RE = /(?:\b(?:not|never)|n't)\s+(?:\w+ly\s+)?(?:sealed|opaque|numbered)\b|\b(?:unsealed|unnumbered|non[\s-]?opaque|translucent|transparent)\b/i;
+  function concealedFromOthers(text, idx) {
+    var tail = text.substr(idx, 300), end = tail.search(/[.;\n]/);
+    var m = /\bconceal\w*\b[^.;]*?\bfrom\s+([^.;]*)/i.exec(end < 0 ? tail : tail.slice(0, end));
+    return !!m && FROM_OTHERS_RE.test(m[1]) && !FROM_RECRUITERS_RE.test(m[1]);
+  }
+
   function negatedCueWarning(sentence) {
     return "negated cue: '" + sentence + "' \u2014 check manually";
   }
@@ -336,6 +352,9 @@
         var rec = { side: side, w: cue.w, note: cue.note, idx: m.index, match: m[0] };
         // A cue that needs a companion word ("opaque" needs envelopes) and has none in its sentence is weak.
         if (cue.needs && !cue.needs.test(sentenceAround(t, m.index, m[0].length))) rec.weak = true;
+        if (cue.administered && /administered/i.test(m[0]) && !ADMIN_CONTEXT_RE.test(sentenceAround(t, m.index, m[0].length))) rec.weak = true;
+        if (cue.fromParty && concealedFromOthers(t, m.index)) rec.weak = true;
+        if (cue.envelope && ENVELOPE_NOT_RE.test(sentenceAround(t, m.index, m[0].length))) rec.weak = true;
         if (cue.nounNeedsMethod && concealmentNounIsWeak(m[0], /concealment/i.test(t.substr(m.index, m[0].length + 4)), sentenceAround(t, m.index, m[0].length))) rec.weak = true;
         votes.push(rec);
         if (!best[side] || cue.w > best[side].w) best[side] = rec;
