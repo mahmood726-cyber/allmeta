@@ -85,6 +85,11 @@
     const js = []; for (let j = o.tesAlternative === 'greater' ? res.O : 0; j <= (o.tesAlternative === 'less' ? res.O : res.k); j++) js.push(j);
     return js;
   }
+  // metafor's two-sided theta.lim is not in numerical order (c(-0.215, -0.678) for negative effects): order a
+  // finite pair before labelling it (lower, upper); a pair with an NA stays in metafor's order, unlabelled.
+  const ordered = (lim) => (lim.length === 2 && lim.every(Number.isFinite) ? lim.slice().sort((a, b) => a - b) : lim);
+  const limLabel = (lim) => (lim.length !== 2 ? '' : lim.every(Number.isFinite) ? ' (lower, upper)' : ' (in metafor\u2019s order)');
+  const limKeys = (lim, sfx) => (lim.length !== 2 ? ['theta_lim' + sfx] : lim.every(Number.isFinite) ? ['theta_lim_lower' + sfx, 'theta_lim_upper' + sfx] : ['theta_lim_1' + sfx, 'theta_lim_2' + sfx]);
   const srcLabel = (src) => (src.kind === 'RE' ? 'random-effects fit, rma(method = "' + src.method + '"): θ = ' + fmt(src.fit.mu) + ', τ² = ' + fmt(src.fit.tau2) + (src.fit.tau2 > 0 ? ' (power averaged over N(θ, τ²))' : ' (τ² = 0: as the fixed-effect power)')
     : src.kind === 'value' ? 'given value θ = ' + fmt(src.theta) : 'fixed-effect (inverse-variance) estimate θ = ');
   function render(r) {
@@ -102,11 +107,11 @@
     row(body, 'Test of excess significance (' + res.tesAlternative + ')', 'p = ' + fmtP(res.pval) + ' (' + how + (res.autoTest ? ', metafor’s default choice' : '') + ')', 'pval', res.pval);
     if (res.test === 'chi2') row(body, 'Chi-square statistic', fmt(res.X2), 'X2', res.X2);
     if (res.thetaLim) {
-      const lim = res.thetaLim, txt = lim.map((v) => (Number.isNaN(v) ? 'not estimable' : fmt(v))).join(', ');
+      const lim = ordered(res.thetaLim), txt = lim.map((v) => (Number.isNaN(v) ? 'not estimable' : fmt(v))).join(', ');
       const where = lim.some((v) => !Number.isNaN(v)) ? ' (where p = ' + (res.tesAlternative === 'two.sided' ? res.tesAlpha / 2 : res.tesAlpha) + ')' : '';
-      row(body, 'Limit estimate θ_lim' + (lim.length === 2 ? ' (lower, upper)' : ''), txt + where, 'theta_lim', lim);
-      if (r.limPrecise) row(body, 'θ_lim to a tolerance relative to the effect scale', r.limPrecise.map((v) => (Number.isNaN(v) ? 'not estimable' : fmt(v))).join(', ') +
-        ' (metafor\u2019s uniroot() stops within an absolute 1.2e-4, coarse on this scale)', 'theta_lim_precise', r.limPrecise);
+      row(body, 'Limit estimate θ_lim' + limLabel(res.thetaLim), txt + where, 'theta_lim', lim);
+      if (r.limPrecise) row(body, 'θ_lim to a tolerance relative to the effect scale' + limLabel(r.limPrecise), ordered(r.limPrecise).map((v) => (Number.isNaN(v) ? 'not estimable' : fmt(v))).join(', ') +
+        ' (metafor\u2019s uniroot() stops within an absolute 1.2e-4, coarse on this scale)', 'theta_lim_precise', ordered(r.limPrecise));
     }
     const data = 'yi <- c(' + r.yi.map(String).join(', ') + ')\nvi <- c(' + r.vi.map(String).join(', ') + ')';
     el('tes-rcall').textContent = '# yi = effects, vi = SE^2 of the ' + r.k + ' studies analysed' + (r.binary ? ' (log odds ratios)' : '') + '\nlibrary(metafor)\n' + data + '\n' + T.rCall(o, src);
@@ -115,7 +120,7 @@
     if (res.test === 'exact' && r.terms > 1e6) notes.push('The exact test here sums the distribution by convolution; metafor enumerates every subset with combn() (' + r.terms.toExponential(2) + ' terms), which can take very long in R or stop with "Number of combinations too large".');
     if (r.tight) notes.push('metafor\u2019s default integration tolerance (rel.tol = abs.tol = 1.2e-4) is coarse for these studies: with rel.tol = 1e-12 (choose it above), E = ' + fmt(r.tight.E) + ' and p = ' + fmtP(r.tight.pval) + '.');
     if (res.thetaLim && res.thetaLim.every(Number.isNaN)) notes.push('θ_lim is not estimable: the test’s p-value does not cross tes.alpha between H0 and θ (as metafor reports).');
-    notes.push('A small p suggests more significant studies than their power predicts. The test has low power with few studies and assumes one common θ (Ioannidis and Trikalinos 2007).');
+    notes.push('A small p suggests ' + (res.tesAlternative === 'less' ? 'fewer' : res.tesAlternative === 'two.sided' ? 'more or fewer' : 'more') + ' significant studies than their power predicts' + (res.tesAlternative === 'two.sided' ? ' (compare observed with expected for the direction)' : '') + '. The test has low power with few studies and assumes one common θ (Ioannidis and Trikalinos 2007).');
     el('tes-note').textContent = notes.join(' ');
     el('tes-csv').disabled = false;
   }
@@ -135,8 +140,8 @@
     add('theta', res.theta); add('tau2', src.kind === 'RE' ? src.fit.tau2 : null); add('H0', res.H0);
     add('alternative', res.alternative); add('alpha', res.alpha); add('k', res.k); add('O', res.O); add('E', res.E); add('OEratio', res.OEratio);
     add('test', res.test); add('X2', res.X2); add('pval', res.pval); add('tes_alternative', res.tesAlternative); add('tes_alpha', res.tesAlpha);
-    (res.thetaLim || []).forEach((v, i) => add(res.thetaLim.length === 2 ? (i ? 'theta_lim_upper' : 'theta_lim_lower') : 'theta_lim', v));
-    (last.limPrecise || []).forEach((v, i) => add(last.limPrecise.length === 2 ? (i ? 'theta_lim_upper_scaled_tol' : 'theta_lim_lower_scaled_tol') : 'theta_lim_scaled_tol', v));
+    if (res.thetaLim) ordered(res.thetaLim).forEach((v, i) => add(limKeys(res.thetaLim, '')[i], v));
+    if (last.limPrecise) ordered(last.limPrecise).forEach((v, i) => add(limKeys(last.limPrecise, '_scaled_tol')[i], v));
     res.power.forEach((p, i) => add('power_study_' + (i + 1), p));
     add('r_call', T.rCall(o, src));
     const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), a = document.createElement('a');
