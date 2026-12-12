@@ -303,7 +303,13 @@
         if (!headNames[j] && j === 3 && headWidth >= 5 && !roleOf(j)) warnings.push('The unnamed 4th header column is not used: name it year (or order) or group (or stratum, category) to use it');
         else if (headNames[j] && !roleOf(j) && nameRole(j)) { const r = nameRole(j), c = r === "year" ? yearCol : groupCol; warnings.push('Header column "' + rows[header][j].trim() + '" is not used: "' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r); }
         else if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
-      let wideRows = 0;
+      let wideRows = 0, seasonRows = 0;
+      // A season or range year ("2016/17", "2005-06", "2001-03", "2014 (interim)"): four digits, then something
+      // that is not a digit, a letter or a decimal point. Main read the number the field starts with
+      // (parseFloat), so that reading is kept and the row is named (review of #768 @3a07602e: with no year
+      // the cumulative order fell back to row order, and on a 4-field row each season became a subgroup).
+      const leadYear = v => { const m = /^(\d{4})[^\d.a-z]/i.exec(String(v == null ? "" : v).trim()); return m ? Number(m[1]) : null; };
+      const yearLike = t => (isNum(t) && t.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(String(t).trim()) || leadYear(t) !== null;
       const wholeYear = x => Number.isInteger(x) && x >= 1000 && x <= 2100;
       const repair = p => "If a comma inside an unquoted label split it, quote the label, e.g. \"" + p[0].slice(0,20) + ", " + String(p[1]).slice(0,20) + "\"; otherwise add a header line naming every column, e.g. label, est, se, year, group";
       for (let i=0;i<rows.length;i++) {
@@ -324,7 +330,8 @@
         // The year must be a number in the field ("1st" is not a year; round 9), or a four-digit year with
         // a letter suffix: "1994a"/"1994b" is how same-year studies are told apart (metafor's dat.curtin2002
         // and dat.spooner2002 in the R-pinned corpus), and R's analysis orders them by 1994.
-        const yearOf = v => { const t = String(v == null ? "" : v).trim(); if (isNum(t)) return Number(t); const m = /^(\d{4})[a-z]{1,2}$/i.exec(t); return m ? Number(m[1]) : null; };
+        let seasonText = null;
+        const yearOf = v => { const t = String(v == null ? "" : v).trim(); seasonText = null; if (isNum(t)) return Number(t); const m = /^(\d{4})[a-z]{1,2}$/i.exec(t); if (m) return Number(m[1]); const y = leadYear(t); if (y !== null) seasonText = t; return y; };
         const setYear = v => { year = yearOf(v); };
         if (header >= 0) {
           // A header names the columns: read each field by its column name, not its position.
@@ -332,15 +339,15 @@
             const role = roleOf(j);
             if (role === "year") setYear(parts[j]);
             else if (role === "group") group = parts[j] || null;
-            else if (role === "pos4") { const t = parts[j]; if ((isNum(t) && t.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(String(t).trim())) year = yearOf(t); else group = t || null; }
+            else if (role === "pos4") { const t = parts[j]; if (yearLike(t)) year = yearOf(t); else group = t || null; }
           }
           // A row wider than a header of fewer than five columns is not described by it: main's positional
           // reading (4th the year, 5th the group; on a 4-field row a 4th field that is not a number of 4+
           // characters is the group). Under a wider header the fields after the 5th are ignored, as on main.
           if (n > headWidth) {
             if (headWidth < 5) {
-              year = null; group = null;
-              if (parts.length === 4) { const t = parts[3]; if ((isNum(t) && t.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(String(t).trim())) year = yearOf(t); else group = t || null; }
+              year = null; group = null; seasonText = null;
+              if (parts.length === 4) { const t = parts[3]; if (yearLike(t)) year = yearOf(t); else group = t || null; }
               else { setYear(parts[3]); group = parts[4] || null; }
             }
             if (++wideRows <= 6)
@@ -348,7 +355,7 @@
           }
         } else if (parts.length === 4) {
           const trail = parts[3];
-          if ((isNum(trail) && trail.length >= 4) || /^\d{4}[a-z]{1,2}$/i.test(trail.trim())) year = yearOf(trail);
+          if (yearLike(trail)) year = yearOf(trail);
           else group = trail;
         } else if (parts.length >= 5) {
           setYear(parts[3]);
@@ -386,11 +393,14 @@
           warnings.push("Line "+lineNo[i]+": non-numeric est or SE"+(splitHint ? "; row skipped. "+repair(parts) : "")); continue;
         }
         if (se <= 0) { warnings.push("Line "+lineNo[i]+": SE≤0"); continue; }
+        if (seasonText !== null && year !== null && ++seasonRows <= 6)
+          warnings.push("Line "+lineNo[i]+": year \""+seasonText.slice(0,20)+"\" is read as "+year+", the number it starts with (as before); write a single year to make this explicit");
         // A group is a label, kept as written, with no warning: "None" is a real subgroup in the R-pinned
         // corpus (dat.axfors2021 blinding, dat.michael2013 compensation, dat.molloy2014 controls) and main
         // keeps "NA" too (Codex review of 508614b5). Missing-value tokens only mean "missing" in number columns.
         studies.push({ label, est, se, year, group, v: se*se });
       }
+      if (seasonRows > 6) warnings.push((seasonRows - 6) + " more rows have a year that is not a single number and were read the same way (the number it starts with)");
       if (wideRows > 6) warnings.push((wideRows - 6) + " more rows are wider than the header or than 5 fields and were read the same way");
       if (refused.length) return { studies: [], warnings: ["Input refused, nothing was computed. " + refused.slice(0, 6).join(" | ") + (refused.length > 6 ? " | and " + (refused.length - 6) + " more" : "")] };
       return { studies, warnings };
