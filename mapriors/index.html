@@ -3441,8 +3441,8 @@ function chi2CDF(x, df) {
 // Enhanced runPDC with multiple diagnostic measures
 const _origRunPDC = runPDC;
 // Prior predictive of the event count X in a new binary trial of n patients under a normal prior N(mu, sd^2) on the
-// logit of the event rate: P(X = k) = integral of Binom(k; n, expit(t)) N(t; mu, sd^2) dt (RBesT preddist of a binary
-// MAP prior). Integrals by composite Simpson on panels of 1/4 prior SD over mu +/- 12 SD, refined to half the binomial
+// logit of the event rate: P(X = k) = integral of Binom(k; n, expit(t)) N(t; mu, sd^2) dt (a logit-normal prior, not
+// RBesT's beta-mixture preddist). Integrals by composite Simpson on panels of 1/4 prior SD over mu +/- 12 SD, refined to half the binomial
 // likelihood's width around the relevant count, so a narrow likelihood (large n) or a narrow prior is resolved.
 // R oracle: integrate() in tests/pdc_predictive_variance.test.js.
 function binaryPredictive(mu, sd, n) {
@@ -3540,8 +3540,8 @@ function runPDC() {
   // The observed value comes from a new trial of newN patients; under the MAP prior it follows the prior predictive
   // (Box 1980). Continuous: y ~ N(map_mu, map_var + s^2 / newN) (RBesT preddist(map, n = newN), exact for a normal
   // MAP). Binary: the observed rate times newN is an event count x, and X follows the logit-normal binomial prior
-  // predictive P(X = k) = integral of Binom(k; newN, expit(t)) N(t; map_mu, map_var) dt (RBesT preddist for a binary
-  // MAP). A normal approximation with a variance taken at the observed rate depended on the observation, was not
+  // predictive P(X = k) = integral of Binom(k; newN, expit(t)) N(t; map_mu, map_var) dt (a logit-normal prior; RBesT's binary
+  // preddist instead uses a beta mixture). A normal approximation with a variance taken at the observed rate depended on the observation, was not
   // monotone and called 0/5 at an expected 50% "No Conflict". Tests: tests/pdc_predictive_variance.test.js.
   let obs_logit, obs_display, tailProb, boxMeasure, bayesPval, standardizedResid, postW_map, binPlot = null;
   let pred_se = NaN, dev = NaN;

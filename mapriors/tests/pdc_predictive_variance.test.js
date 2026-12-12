@@ -6,11 +6,11 @@
 // Bayesian p-value and standardized residual must use that predictive variance; the page's own "Posterior MAP
 // Weight" row already did. Before this test the first four used map_var alone and ignored N: on the built-in UC
 // example an observed mean of 5.6 from 50 patients was a red "Prior-Data Conflict" (tail probability < 0.01%),
-// whereas its prior-predictive p is about 0.13.
+// whereas its prior-predictive p is 0.218 (R, below).
 // R oracle (real Rscript): continuous -- metafor rma(REML) on the same studies gives map_mu and map_var, s^2 is the
 // mean of the study SD^2 (the page's convention), then pnorm/dnorm. Binary (Codex/agy review of #841): the observed
 // rate times N is an event count x, and its prior predictive is the logit-normal binomial
-// P(X = k) = integral of dbinom(k, N, plogis(t)) dnorm(t, map_mu, sqrt(map_var)) dt (RBesT preddist for a binary MAP),
+// P(X = k) = integral of dbinom(k, N, plogis(t)) dnorm(t, map_mu, sqrt(map_var)) dt (logit-normal prior; RBesT's binary preddist uses a beta mixture instead),
 // computed in R with integrate(); tail probability = min(1, 2 min(P(X <= x), P(X >= x))), Box measure from the
 // predictive pmfs under the MAP and the vague component, standardized residual (x - E X) / SD X, MAP weight from the
 // pmfs. A variance at the observed rate depended on the observation and was non-monotone (0/5 at p = 0.5 was green).
