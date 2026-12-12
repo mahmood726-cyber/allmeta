@@ -548,11 +548,16 @@
         else seenDoi[d] = recs[i].id;
       }
       // live entries keep their ORIGINAL record index (oi) for survivor choice
+      // The numbers in a title, read whole and in order: "0.5" is not "5", "2.0" is "2", "1,000" is "1000".
+      function titleNumbers(t) {
+        return (String(t || "").replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:[.\u00b7]\d+)?/g) || [])
+          .map(function (x) { return Number(x.replace("\u00b7", ".")); }).join(",");
+      }
       var live = [];
       for (i = 0; i < recs.length; i++) if (!recs[i].dup) {
         var nt = normTitle(recs[i].title);
         live.push({ r: recs[i], oi: i, nt: nt, t: trigrams(nt), toks: nt ? nt.split(" ") : [],
-          nums: (nt.match(/[0-9]+/g) || []).map(Number).sort(function (x, y) { return x - y; }).join(",") });
+          nums: titleNumbers(recs[i].title) });
       }
       function tryMerge(a, b) {
         info.comparisons++;
