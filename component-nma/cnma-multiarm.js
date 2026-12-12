@@ -74,6 +74,10 @@
     if (f.length !== 5 || !TREAT.test(f[1]) || !TREAT.test(f[2]) || !EFFECT.test(f[3]) || !SE.test(f[4])) {
       fail(`Line 1: a header with a study column must read study | treat1 | treat2 | TE | seTE (found "${line}").`);
     }
+    // The treatment columns are read by name, as netmeta does: "treat2 | treat1" is a swapped order, not a relabel.
+    const d1 = f[1].slice(-1), d2 = f[2].slice(-1);
+    if (d1 === d2) fail(`Line 1: the header names one treatment column twice ("${f[1]}", "${f[2]}"); name them treat1 and treat2.`);
+    f.swapped = d1 === '2';
     return f;
   }
   function normLabel(s) { return String(s).trim().split(/\s*\+\s*/).map((c) => c.trim().toLowerCase()).join('+'); }
@@ -81,7 +85,10 @@
     const warn = Array.isArray(warnings) ? warnings : [];
     const lines = String(text || '').split(/\r?\n/).map((l, i) => ({ l: l.trim(), n: i + 1 })).filter((x) => x.l);
     const header = lines.length ? headerOf(lines[0].l) : null;
-    if (header) lines.shift();
+    if (header) {
+      lines.shift();
+      if (header.swapped) warn.push(`The header lists ${header[1]} before ${header[2]}: treatments are read by column name, so each TE is the ${header[2]} column vs the ${header[1]} column, as in netmeta.`);
+    }
     else if (lines.length) {
       warn.push('No header with a study column: each row is read as its own two-arm study (treatment 1 | treatment 2 | effect | SE), as on the main panel. Start with the line study | treat1 | treat2 | TE | seTE to group multi-arm studies.');
     }
@@ -93,7 +100,7 @@
       const f = header ? f0 : [`row ${n}`, ...f0];
       const te = Number(f[3]), se = Number(f[4]);
       if (!Number.isFinite(te) || !Number.isFinite(se) || !(se > 0)) fail(`Line ${n}: effect must be a number and SE a positive number.`);
-      const t1 = normLabel(f[1]), t2 = normLabel(f[2]);
+      const t1 = normLabel(f[header && header.swapped ? 2 : 1]), t2 = normLabel(f[header && header.swapped ? 1 : 2]);
       for (const t of [t1, t2]) {
         const c = t.split('+');
         if (c.some((x) => !x)) fail(`Line ${n}: empty component in "${t}".`);
