@@ -108,3 +108,23 @@ test('a 4-arm study with an outcome missing for one arm uses the residual check 
   assert.equal(bad.ok, false);
   assert.match(bad.error, /outcome 1/);
 });
+
+// Fourth round: the first-listed arm (D) lacks outcome 1, but A has rows to every arm that has it.
+// netmeta 3.7.0 accepts both outcomes (workN/r4-951.R). The shared arm is now chosen per study: the first
+// arm whose rows to every other arm are given wherever a row between two other arms is given.
+test('a full pairwise set whose first-listed arm lacks an outcome uses another shared arm', () => {
+  const na = { yi: NaN, sei: NaN };
+  const o = (y, s) => ({ yi: y, sei: s });
+  const r2 = (a, b, o1, o2) => ({ trtA: a, trtB: b, outcomes: [o1, o2] });
+  const S1 = { id: 'S1', contrasts: [r2('D', 'A', na, o(-0.9, 0.2)), r2('A', 'B', o(0.5, 0.2), o(0.2, 0.2)),
+    r2('A', 'C', o(0.8, 0.2), o(0.6, 0.2)), r2('B', 'C', o(0.3, 0.2), o(0.4, 0.2)),
+    r2('B', 'D', na, o(0.7, 0.2)), r2('C', 'D', na, o(0.3, 0.2))] };
+  const S2 = { id: 'S2', contrasts: [r2('A', 'D', o(1.0, 0.2), o(0.8, 0.2))] };
+  const f = M.fit([S1, S2], ['A', 'B', 'C', 'D'], { K: 2 });
+  assert.equal(f.ok, true, f.error);
+  for (const [t, est] of [['B', 0.5], ['C', 0.8], ['D', 1.0]]) {
+    assert.ok(Math.abs(f.effects[0][t].estimate - est) < 1e-9, t + ' ' + f.effects[0][t].estimate);
+    assert.ok(Math.abs(f.effects[0][t].se - 0.2) < 1e-9, t + ' se ' + f.effects[0][t].se);
+  }
+  assert.match((f.notes || []).join(' '), /rows against A/);
+});
