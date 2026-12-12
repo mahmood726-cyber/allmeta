@@ -246,7 +246,7 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       const records = [];
       for (let idx = 0; idx < rows.length; idx++) {
         const fields = rows[idx].map(s => s.trim());
-        if (idx === 0 && fields.length > 1 && /^(id|record_?id|title)\b/i.test(fields[0])) continue; // skip header
+        if (idx === 0 && fields.length > 1 && /^(id|record[ _]?id|title)$/i.test(fields[0])) continue; // skip header (the whole field, so "ID-001" is data)
         while (fields.length < 6) fields.push("");
         records.push({
           id: fields[0] || `R${idx + 1}`,
@@ -284,6 +284,11 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
       find(x) { while (this.p[x] !== x) { this.p[x] = this.p[this.p[x]]; x = this.p[x]; } return x; }
       union(a, b) { const ra = this.find(a), rb = this.find(b); if (ra !== rb) this.p[ra] = rb; }
     }
+    // The numbers in a title, read whole and in order: "0.5" is not "5", "2.0" is "2", "1,000" is "1000".
+    function titleNumbers(t) {
+      return (String(t || "").replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:[.\u00b7]\d+)?/g) || [])
+        .map(x => Number(x.replace("\u00b7", "."))).join(",");
+    }
 
     function dedup(records, threshold, yearTol, requireAuthor) {
       const n = records.length;
@@ -294,8 +299,10 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
         doi: normDOI(r.doi),
         surname: firstAuthorSurname(r.authors),
         year: parseInt(r.year, 10) || NaN,
-        nums: (normTitle(r.title).match(/[0-9]+/g) || []).map(Number).sort((a, b) => a - b).join(","),
+        nums: titleNumbers(r.title),
       }));
+      // A cluster holds at most one DOI: a record without a DOI must not chain two different DOIs together.
+      const clusterDoi = feats.map(f => f.doi);
 
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < n; j++) {
@@ -327,7 +334,10 @@ R004,Cardiovascular outcomes with empagliflozin,Zannad F,2020,Lancet," aria-labe
               if (ok) dup = true;
             }
           }
-          if (dup) uf.union(i, j);
+          if (dup) {
+            const ri = uf.find(i), rj = uf.find(j), di = clusterDoi[ri], dj = clusterDoi[rj];
+            if (ri !== rj && !(di && dj && di !== dj)) { uf.union(i, j); clusterDoi[uf.find(i)] = di || dj; }
+          }
         }
       }
 
