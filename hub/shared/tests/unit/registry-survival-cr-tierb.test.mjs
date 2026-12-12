@@ -117,3 +117,17 @@ test("Tier B with two arms where the one given role puts both on the same arm is
   assert.match(p.text("verdict-box"), /Tier B[^.]*two arms/i);
   assert.equal(r, null);
 });
+
+// Codex second review of #933: a null arm record threw outside the error handler (main caught it), leaving the
+// previous success verdict and curves on screen.
+test("a null arm record shows an error and clears the earlier result, as on main", () => {
+  const p = page();
+  p.run(CR(55, 48));
+  assert.match(p.text("verdict-box"), /Pseudo-IPD reconstructed/);
+  let r;
+  assert.doesNotThrow(() => { r = p.run({ arms: [null] }); });
+  assert.doesNotMatch(p.text("verdict-box"), /Pseudo-IPD reconstructed/);
+  assert.match(p.text("verdict-box"), /error/i);
+  assert.equal(p.nodes.km.innerHTML.includes("<svg"), false);
+  assert.equal(r ?? null, null);
+});
