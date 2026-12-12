@@ -41,3 +41,13 @@ test('dates with date wording or a date range are still skipped', () => {
   assert.deepEqual(plain(ctx.extractEvents('Enrolment 3/2016-11/2019; deaths 7/120 vs 9/118.')),
     [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
 });
+
+test('two rare-event counts joined by "and" are counts, not a date range', () => {
+  // Nothing marks these as dates (no date word, no zero-padded month), so they are read as on main.
+  assert.deepEqual(plain(ctx.extractEvents('Deaths occurred in 4/1950 and 3/1948 patients, respectively. ' +
+    'Hospitalizations occurred in 40/1950 and 70/1948 patients.')),
+    [{ events: 4, total: 1950 }, { events: 3, total: 1948 }, { events: 40, total: 1950 }, { events: 70, total: 1948 }]);
+  // control: with a date word the pair is still a date range
+  assert.deepEqual(plain(ctx.extractEvents('Enrolled between 1/2015 and 6/2018. Deaths 7/120 vs 9/118.')),
+    [{ events: 7, total: 120 }, { events: 9, total: 118 }]);
+});

@@ -25,3 +25,13 @@ test('control: an ordinary sample size is still read', () => {
   assert.equal(total('In this trial, 4,744 patients were randomized (n=2,373 and n=2,371).'), 4744);
   assert.deepEqual([...ctx.extractSampleSizes('In this trial, 4,744 patients were randomized (n=2,373 and n=2,371).').perArm], [2373, 2371]);
 });
+
+test('patients assessed at follow-up are the sample, not a screening count', () => {
+  assert.equal(total('All 240 patients were assessed at 12 months (n=120 in each group).'), 240);
+  assert.equal(total('In all, 1,000 patients were approached for eligibility and 400 patients were randomized.'), 400);
+});
+
+test('a screened count written as n= is not the sample size', () => {
+  assert.equal(total('Patients were screened for eligibility (n=6152); 4744 patients were randomized.'), 4744);
+  assert.equal(total('Assessed for eligibility (n=812). Randomised (n=400): n=200 and n=200.'), 400);
+});
