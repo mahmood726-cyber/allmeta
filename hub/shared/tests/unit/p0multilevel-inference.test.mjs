@@ -121,3 +121,24 @@ test('review control: valid input after refusal restores the current fit and plo
   assert.ok(a.node('body').innerHTML.includes('Pooled (REML)'));
   assert.ok(a.node('forest').innerHTML.includes('<polygon'));
 });
+
+// Codex review of #281/#287: with one study the between-study variance is not
+// identifiable. metafor::rma.mv(y, v, random = ~1 | study/es) fixes it to 0 with a
+// warning; the page must not promote an arbitrary optimiser value into primary output.
+// References: R 4.6.0, metafor 5.2.1 (mu, SE, sigma2_within).
+for (const [input, mu, se, within] of [
+  ['1,0.2,0.1\n1,0.2,0.1\n1,0.2,0.1', 0.2, 0.0577350269274, 0],
+  ['A,0.1,0.1\nA,0.2,0.1\nA,0.3,0.1', 0.2, 0.0577356290176, 0],
+  ['A,0.1,0.1\nA,0.5,0.1\nA,0.9,0.1', 0.5, 0.23094016193, 0.150000075177],
+]) {
+  test('single study: between-study variance fixed to 0 as metafor does: ' + JSON.stringify(input), () => {
+    const a = app(input), r = a.result, reml = a.ctx.__almReml();
+    assert.equal(r.method, 'REML');
+    assert.equal(r.tau2_study, 0);
+    assert.equal(reml.sigma2Between, 0);
+    assert.ok(Math.abs(r.mu - mu) < 1e-5, r.mu + ' vs ' + mu);
+    assert.ok(Math.abs(r.seMu - se) < 1e-5, r.seMu + ' vs ' + se);
+    assert.ok(Math.abs(r.tau2_within - within) < 1e-5, r.tau2_within + ' vs ' + within);
+    assert.match(a.node('summary').innerHTML, /one study.*fixed to 0/i);
+  });
+}
