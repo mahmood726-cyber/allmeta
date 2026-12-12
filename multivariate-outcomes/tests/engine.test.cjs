@@ -56,8 +56,10 @@ test("a refused fit carries no numbers (stale-result guard for the page)", () =>
   for (const k of ["mu", "outcomes", "Sigma", "logLik"]) assert.equal(f[k], undefined);
 });
 
-test("Riley mode runs for p = 3 and p = 4 with missing outcomes; R is a valid correlation matrix", () => {
-  for (const id of ["C1", "C4"]) {
+test("Riley mode runs for p = 3 and p = 6 (a missing outcome); R is a valid correlation matrix", () => {
+  // C4 (p = 4) ends on the boundary unconverged and is refused (Codex #797); C2 is p = 6 with missing outcomes
+  assert.equal(E.fitRiley(ORACLE.datasets.C4).ok, false);
+  for (const id of ["C1", "C2"]) {
     const d = ORACLE.datasets[id];
     const f = E.fitRiley(d);
     assert.equal(f.ok, true, f.error);

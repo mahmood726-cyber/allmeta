@@ -403,9 +403,12 @@
     var pol = newtonPolish(fg, best.x, 6); if (pol.f <= best.f) best = pol;
     var gr = fg(best.x, true).g, gn = gr ? Math.sqrt(gr.reduce(function (t, v) { return t + v * v; }, 0)) : NaN;
     // Where the likelihood rises towards a singular R (a correlation of +/-1, or a linear combination) the maximum is
-    // only approached, so the gradient there is small but not zero: accepted, and reported as a boundary solution.
+    // only approached. Such a fit used to be accepted with a gradient up to 0.1, but its estimates, SEs and CIs then
+    // depended on where the search stopped (e.g. on the order of the outcome columns; Codex #797), so it is refused.
     var ev = jacobiEigen(build(best.x).R).values, boundary = !(ev[p - 1] > 1e-6);
-    if (!(gn <= (boundary ? 0.1 : 1e-3))) return { ok: false, error: "The Riley model did not converge (gradient norm " + (Number.isFinite(gn) ? gn.toExponential(2) : "not finite") + " in standardised units), so no estimates are reported.", refused: "not_converged" };
+    if (!(gn <= 1e-3)) return { ok: false, boundary: boundary, refused: "not_converged", error: boundary
+      ? "The Riley likelihood still rises towards a singular correlation matrix (boundary; gradient norm " + gn.toExponential(2) + " in standardised units): its maximum is not reached, and the estimates and SEs depend on where the search stops, so none are reported. Use the full multivariate model."
+      : "The Riley model did not converge (gradient norm " + (Number.isFinite(gn) ? gn.toExponential(2) : "not finite") + " in standardised units), so no estimates are reported." };
     var e = Fof(best.x.map(function (v, j) { return j < p ? v * scl[j] : v; }), Praw), z = Stats.qnorm(1 - (1 - level) / 2);
     var ldXX = P.kj.reduce(function (t, k) { return t + Math.log(k); }, 0);
     var notId = [], R = e.b.R.map(function (row, a) { return row.map(function (v, c) {   // never reported together: not in the likelihood

@@ -74,8 +74,29 @@ test("REML fit of C4 is invariant to the outcomes' units (x1e9, x1e-9)", () => {
   });
 }
 
-test('Riley: a solution on the boundary of the correlation matrices is marked as one', () => {
+test('Riley: a solution on the boundary of the correlation matrices is marked as one (and, unconverged, refused)', () => {
   const E3 = require('../../shared/multivariate-outcomes.js'), O3 = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, 'fixtures/oracle.json'), 'utf8'));
-  assert.equal(E3.fitRiley(O3.datasets.C4).boundary, true);
+  const c4 = E3.fitRiley(O3.datasets.C4);
+  assert.equal(c4.boundary, true);
+  assert.equal(c4.ok, false);
   assert.equal(E3.fitRiley(O3.datasets.C5).boundary, false);
+});
+
+// Codex review of 5a1c4879: a Riley fit whose likelihood still rises towards a singular correlation matrix was accepted
+// with a gradient of up to 0.1, and its estimate and CI for outcome a depended on the order of the outcome columns
+// (0.23038 [0.23010, 0.23067] vs 0.23431 [0.23419, 0.23443]); R's restricted contrast reaches a higher likelihood.
+test("Riley: an unconverged boundary fit is refused, so the outcome order cannot change the estimate", () => {
+  const rows = ["s0,0.4336,0.75233,1.145,0.01597,-0.0472,0.27483,0.5642,0.06803", "s1,-0.4471,0.81704,-0.3658,0.25612,1.0428,0.51676,0.7147,0.055",
+    "s2,0.3696,0.48324,0.4926,0.1257,-0.8297,0.03258,-0.6281,0.04781", "s3,NA,NA,-0.0955,0.03218,-0.3724,0.0107,0.0245,0.66935",
+    "s4,-0.8677,0.60674,0.3193,0.02329,0.3136,0.05546,NA,NA", "s5,-0.0258,0.34823,-0.3591,0.06376,NA,NA,-1.5062,0.01721",
+    "s6,NA,NA,0.5412,0.0269,-0.5064,0.01439,-1.2827,0.0169", "s7,0.804,0.98044,NA,NA,0.1368,0.55155,0.0383,0.04985",
+    "s8,0.3657,0.01475,-0.1307,0.1597,0.0427,0.75292,-0.8887,0.04855", "s9,NA,NA,0.1389,0.01861,0.1415,0.05065,-0.6001,0.01506"];
+  const rev = rows.map((l) => { const f = l.split(","), o = [f[0]]; for (let j = 3; j >= 0; j--) o.push(f[1 + 2 * j], f[2 + 2 * j]); return o.join(","); });
+  const fits = [["outcomes: a,b,c,d", rows], ["outcomes: d,c,b,a", rev]].map(([h, r]) => { const p = E.parseText([h].concat(r).join("\n")); return E.fitRiley(E.buildData(p.outcomes, p.rows)); });
+  for (const f of fits) if (f.ok) assert.ok(f.gradNorm <= 1e-3, "accepted with gradient " + f.gradNorm);
+  if (fits[0].ok && fits[1].ok) {
+    const a = fits.map((f) => f.outcomes.find((o) => o.name === "a"));
+    assert.ok(Math.abs(a[0].mu - a[1].mu) < 1e-3 * a[0].se, `${a[0].mu} vs ${a[1].mu}`);
+  }
+  for (const f of fits) if (!f.ok) assert.match(f.error, /boundary/);
 });
