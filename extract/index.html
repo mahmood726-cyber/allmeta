@@ -250,14 +250,23 @@
 
     // ---- sample sizes ----
     var NEG = /(not|non|never)\s*$/i;
+    // "screened for adverse events / at each visit" is monitoring of the sample, not eligibility screening:
+    // after "screened", a "for/at/during/every..." phrase that does not name eligibility, inclusion, enrolment,
+    // entry or the study keeps main's reading of the count as N (Codex r8).
+    var NOT_MONITORING = "(?!\\s+(?:for|at|during|throughout|every|each|weekly|monthly|daily|regularly|annually|periodically)\\b" +
+      "(?!\\s+(?:eligibility|inclusion|enrol|participation|entry|recruitment|the\\s+(?:study|trial))))";
+    var SCREEN_PRE_N = new RegExp("\\b(?:screened" + NOT_MONITORING + "|(?:assessed|approached)\\s+for\\s+(?:eligibility|inclusion))\\b(?:(?!randomi|randomly|assign|allocat|enrol|includ|consent|treat)[^;.])*$", "i");
+    var SCREEN_POST_N = new RegExp("^[\\d,]*\\s*\\)?\\s*(?:were\\s+|was\\s+)?(?:screened" + NOT_MONITORING + "\\b(?!(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat))|(?:assessed|approached)\\s+for\\s+eligibility\\b)", "i");
+    var SCREEN_POST_PEOPLE = new RegExp("^\\s*(?:were\\s+|was\\s+)?screened" + NOT_MONITORING + "\\b(?!(?:\\s*,\\s*(?:and\\s+)?|\\s+and\\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat))", "i");
+    var ELIGIBILITY_NEXT = new RegExp("^" + NOT_MONITORING, "i");
     function extractSampleSizes(text) {
       var cand = [], m, re;
       re = /\b[nN]\s*=\s*([\d,]{2,7})/g;
       while ((m = re.exec(text)) !== null) {
         // "screened for eligibility (n=6152)" / "Assessed for eligibility (n=812)": a screening count, not N.
-        if (/\b(?:screened|(?:assessed|approached)\s+for\s+(?:eligibility|inclusion))\b(?:(?!randomi|randomly|assign|allocat|enrol|includ|consent|treat)[^;.])*$/i.test(text.slice(Math.max(0, m.index - 45), m.index))) continue;
+        if (SCREEN_PRE_N.test(text.slice(Math.max(0, m.index - 45), m.index))) continue;
         // "Patients (n=600) were screened for eligibility": the screened count written before the verb.
-        if (/^[\d,]*\s*\)?\s*(?:were\s+|was\s+)?(?:screened\b(?!(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat))|(?:assessed|approached)\s+for\s+eligibility\b)/i.test(text.slice(re.lastIndex, re.lastIndex + 45))) continue;
+        if (SCREEN_POST_N.test(text.slice(re.lastIndex, re.lastIndex + 45))) continue;
         var v = num(m[1]); if (v && v >= 4 && v <= 5000000) cand.push(v);
       }
       re = /([\d,]{2,7})\s+(?:patients|participants|subjects|individuals|adults|men|women|people)\b/gi;
@@ -270,8 +279,8 @@
         var pre25 = text.slice(Math.max(0, m.index - 25), m.index);
         var forElig = /^[^;.]*?\b(?:for\s+(?:eligibility|inclusion|enrol\w*|participation|the\s+(?:study|trial))|to\s+(?:participate|take\s+part|join))\b/i.test(post);
         // "screened and included/enrolled/randomised" (or "screened, randomised and ...") names the sample, not a screening count.
-        var screenedPost = /^\s*(?:were\s+|was\s+)?screened\b(?!(?:\s*,\s*(?:and\s+)?|\s+and\s+)(?:includ|enrol|randomi|randomly|assign|allocat|consent|treat))/i.test(post);
-        if (/\bscreened\s+(?:a\s+total\s+of\s+|all\s+|about\s+|approximately\s+|over\s+|some\s+)?$/i.test(pre25 + " ") || screenedPost ||
+        var screenedPost = SCREEN_POST_PEOPLE.test(post);
+        if ((/\bscreened\s+(?:a\s+total\s+of\s+|all\s+|about\s+|approximately\s+|over\s+|some\s+)?$/i.test(pre25 + " ") && ELIGIBILITY_NEXT.test(post)) || screenedPost ||
             (forElig && (/\bassessed\s+(?:a\s+total\s+of\s+|all\s+)?$/i.test(pre25 + " ") ||
               /^\s*(?:were\s+|was\s+)?(?:assessed|approached|invited|considered)\b/i.test(post)))) continue;
         var v2 = num(m[1]); if (v2 && v2 >= 4 && v2 <= 5000000) cand.push(v2);
@@ -292,7 +301,7 @@
     // "150/90 mmHg") is left out too. Each of these is named in a warning (optional array `warn`).
     // The first two pairs become the two NMA arms.
     function extractEvents(text, warn) {
-      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g, lastDateEnd = -1;
+      var out = [], m, re = /\b(\d{1,6})\s*\/\s*(\d{1,7})\b/g, lastDateEnd = -1, lastDateBetween = false;
       warn = warn || [];
       while ((m = re.exec(text)) !== null) {
         var e = num(m[1]), n = num(m[2]);
@@ -300,10 +309,14 @@
         var pair = m[1] + "/" + m[2];
         if (e >= 1 && e <= 12 && n >= 1900 && n <= 2100) {
           var before = text.slice(Math.max(0, m.index - 16), m.index);
-          var rangeEnd = lastDateEnd >= 0 && m.index - lastDateEnd <= 12 &&
-            /(?:\b(?:and|to|through|until)|[-\u2013])\s*$/i.test(before);
+          // The end of a range: only a connector between the two dates ("03/2015 to 12/2019"), and "and" only
+          // after "between" ("between 03/2015 and 12/2019"). "ended in 03/2015, and 4/1950 patients died" is
+          // not a range (Codex r8).
+          var gap = lastDateEnd >= 0 ? text.slice(lastDateEnd, m.index) : null;
+          var rangeEnd = gap != null && (/^\s*(?:to|through|until|[-\u2013])\s*$/i.test(gap) || (lastDateBetween && /^\s*and\s*$/i.test(gap)));
           if (/^0\d$/.test(m[1]) || rangeEnd || /\b(?:since|until|till|dated)\s*$/i.test(before)) {
             lastDateEnd = re.lastIndex;
+            lastDateBetween = /\bbetween\s*$/i.test(before);
             warn.push(pair + " is written as a date, so it was left out of the event counts.");
             continue;
           }
@@ -772,7 +785,8 @@
             id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid,
             design: ex.design || "", pico: ex.pico || {}, sampleSizes: ex.sampleSizes || {}, events: ex.events || [],
             demographics: ex.demographics || {},
-            effects: ex.effects || [], primaryEffect: eff || null, followup: ex.followup || null, rob: ex.rob || {}, useInMa: ex.useInMa !== false
+            effects: ex.effects || [], primaryEffect: eff || null, followup: ex.followup || null, rob: ex.rob || {}, useInMa: ex.useInMa !== false,
+            eventWarnings: Array.isArray(ex.eventWarnings) ? ex.eventWarnings : []
           };
         })
       };
@@ -878,6 +892,11 @@
           records = p.records.map(normRec);
           p.records.forEach(function (pr, i) {
             var r = records[i]; var ex = { id: r.id, title: r.title, year: r.year, doi: r.doi, pmid: r.pmid, design: pr.design || "", pico: pr.pico || { population: "", intervention: "", comparator: "", outcome: "" }, sampleSizes: pr.sampleSizes || { total: null, perArm: [] }, events: pr.events || [], effects: pr.effects || [], followup: pr.followup || null, rob: pr.rob || {}, manual: (pr.primaryEffect && pr.primaryEffect.measure) ? null : null, useInMa: pr.useInMa !== false };
+            // Event-count warnings stay while the suspect pairs do (Codex r8). A save made before they were
+            // stored has no source text to re-read, so each kept pair that looks like a month/year is named again.
+            ex.eventWarnings = Array.isArray(pr.eventWarnings) ? pr.eventWarnings.map(String) : ex.events.filter(function (e) {
+              return e && e.events >= 1 && e.events <= 12 && e.total >= 1900 && e.total <= 2100;
+            }).map(function (e) { return e.events + "/" + e.total + " looks like a date; remove it if it is not an event count (check the arms in the NMA app)."; });
             extractions[r.id] = ex;
           });
           return true;
