@@ -157,3 +157,15 @@ test('page integration: one marked opt-in block outside <main>; the page engine 
     assert.equal(probe(current), probe(base));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// API second opinion on #859 @56d2a630: the panel note said the run uses threshold = tol = 1e-10 "shown in the R call",
+// but the R call scales both by max(1, range(yi)^2, max(sei)^2) (2.67e-10 on BCG log RR). The note must describe the
+// scaling. R 4.6.0 / metafor 5.2.1, gosh() on the first 9 BCG studies: the scaled and the 1e-10 calls agree to 1.1e-9
+// absolute in tau2 and the estimate for REML, ML, PM, EB and SJ, with the same NA rows (none).
+test('API review #859: the panel note describes the scaled control that the R call shows', () => {
+  const ui = read('gosh/estimators-ui.js');
+  const note = ui.slice(ui.indexOf('<p id="gest-note">'), ui.indexOf('</p>', ui.indexOf('<p id="gest-note">')));
+  assert.doesNotMatch(note, /tol = 1e-10, maxiter = 1000\)<\/code>, shown in the R call/);
+  assert.match(note, /range\(yi\)/);
+  assert.match(note, /max\(sei\)/);
+});

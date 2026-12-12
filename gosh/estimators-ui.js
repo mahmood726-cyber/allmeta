@@ -20,7 +20,8 @@
     '<p id="gest-note">Optional. The scatter, cards and summary above use fixed effect or DerSimonian-Laird and do not change. ' +
     'This panel refits every non-empty subset with the estimator you choose, as <code>metafor::gosh(rma(yi, sei = sei, method = ...))</code>: ' +
     'REML is metafor’s default. It enumerates all 2<sup>k</sup> − 1 subsets for 3 to 15 studies; it does not sample. ' +
-    'Iterative estimators use <code>control = list(threshold = 1e-10, tol = 1e-10, maxiter = 1000)</code>, shown in the R call; ' +
+    'Iterative estimators stop at <code>threshold = 1e-10</code> (never below a step’s rounding noise), <code>maxiter = 1000</code>. ' +
+    'The R call below scales <code>threshold</code> and <code>tol</code> by max(1, range(yi)², max(sei)²), so that <code>rma()</code> does not stop on large-unit subsets the page fits; on unit-scale data they are 1e-10. ' +
     'metafor’s defaults (threshold 1e-5, PM root tolerance about 1e-4) stop earlier, so default-control R output can differ in about the 5th decimal.</p>' +
     '<div class="gest-row"><label for="gest-method">τ² estimator <select id="gest-method" aria-describedby="gest-note">' +
     E.METHODS.map(function (m) { return '<option value="' + m + '"' + (m === 'REML' ? ' selected' : '') + '>' + E.LABELS[m] + '</option>'; }).join('') +
