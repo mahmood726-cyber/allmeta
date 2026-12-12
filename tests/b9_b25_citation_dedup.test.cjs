@@ -250,7 +250,10 @@ test("(e) a 2-letter last surname word is kept in any letter case; only 1-letter
   const s = vm.runInContext("firstAuthorSurname", p.ctx);
   assert.strictEqual(s("SILVA SÁ, JOSE M"), "silva sá");
   assert.strictEqual(s("SILVA SÁ, JOSE M"), s("Silva Sá, Jose M"));
-  assert.strictEqual(s("INGRAM OP, PELL V"), s("Ingram OP, Pell V"));   // case variants agree (main: "ingram op")
+  // All-caps "OP" may be a surname word, so it is kept; mixed-case "OP" can only be initials (Claude API review @af73a526).
+  // The two case variants therefore differ for 2-3 letter groups; "Ingram OP, Pell V" now agrees with "Ingram OP; Pell V".
+  assert.strictEqual(s("INGRAM OP, PELL V"), "ingram op");
+  assert.strictEqual(s("Ingram OP, Pell V"), s("Ingram OP; Pell V"));
   assert.strictEqual(s("INGRAM O, PELL V"), "ingram");
   assert.strictEqual(s("Ingram O.P., Pell V"), "ingram");
   const dedup = vm.runInContext("dedup", p.ctx);
