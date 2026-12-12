@@ -847,6 +847,17 @@ function parseCSVAndLoad(text, fileName) {
   }
   const lines = parsed.records;
   if (lines.length < 2) { alert('CSV must have at least a header row and one data row.'); return; }
+  // A header cell that spans lines ("n<newline>analysed") is refused like a data record that does, before any column
+  // is mapped or the table cleared: main refused it, and reading past it took n from "total" (Codex review of #767).
+  if (lines[0].multiline) {
+    const refusal = 'Import refused: ' + (fileName ?? 'CSV') + ' has a header cell that spans lines (line ' + lines[0].line
+      + '), so no row was loaded. Put each column name on one line and import again.';
+    const st = document.getElementById('liveStatus');
+    if (st) st.textContent = refusal;
+    const nt = document.getElementById('csvImportNotice');
+    if (nt) { nt.textContent = refusal; nt.style.display = ''; }
+    return;
+  }
 
   // Parse header with fuzzy matching
   const headerCells = lines[0].fields;
