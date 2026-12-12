@@ -65,3 +65,28 @@ test('paper: a linear-scale RD or SMD is named as such, not as a mean difference
   // control: MD stays "mean difference"
   assert.equal(studio(md, [{ pointEstimate: -1.43, ciLo: -2.21, ciHi: -0.65, scale: 'linear', measure: 'MD', k: 4 }]).text, 'mean difference');
 });
+
+// Follow-up: a ratio result after a linear one kept the old label. After an MD run, an OR run (same
+// session, buses rewritten) was still written up as "The combined mean difference was 0.62 ...".
+test('paper: a ratio result after an MD run is labelled by its own measure, not "mean difference"', () => {
+  let pooled = [{ pointEstimate: -1.43, ciLo: -2.21, ciHi: -0.65, scale: 'linear', measure: 'MD', k: 4 }];
+  const ctx = { console, Math, JSON, Date, setTimeout, clearTimeout };
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.addEventListener = () => {};
+  ctx.localStorage = { getItem: () => null, setItem() {} };
+  ctx.document = { readyState: 'loading', addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+  ctx.MaStudies = { read: () => md };
+  ctx.MaPooled = { read: () => pooled };
+  vm.createContext(ctx);
+  for (const f of ['shared/ma-core.js', 'paper/assets/js/alm-paper-bridge.js', 'paper/assets/js/paper-studio.js'])
+    vm.runInContext(readFileSync(new URL(f, root), 'utf8'), ctx, { filename: f });
+  ctx.PaperStudio.loadRapidMetaData();
+  assert.equal(ctx.PaperStudio.state.analysis.effectMeasure, 'mean difference');
+  for (const [measure, name] of [['OR', 'odds ratio'], ['RR', 'risk ratio'], ['HR', 'hazard ratio']]) {
+    pooled = [{ pointEstimate: 0.62, ciLo: 0.45, ciHi: 0.85, scale: 'ratio', measure, k: 4 }];
+    ctx.RapidMeta.rebuildStateFromBuses();
+    ctx.PaperStudio.loadRapidMetaData();
+    assert.equal(ctx.PaperStudio.state.analysis.effectMeasure, name, measure + ' text label');
+    assert.equal(ctx.RapidMeta.state.results.effectMeasure, name, measure + ' plot label');
+    assert.equal(Number(ctx.PaperStudio.state.analysis.effectEstimate), 0.62);
+  }
+});
