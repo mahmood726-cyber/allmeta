@@ -377,9 +377,11 @@ test('round 9: a missing-value year never becomes a subgroup name', () => {
   const r = parse('A, 0.1, 0.1, 2015, G1\nB, 0.2, 0.2, NA,\nC, 0.3, 0.15, 2017, G1');
   assert.deepEqual(compact(r.studies)[1], ['B', 0.2, 0.2, null, null]);
 });
-test('round 9: the year must be a number in the field ("1st" is not a year)', () => {
+// 12 Dec: main read 1 and 2019 here, so the reading is kept and the lines are named (round 9 dropped these years).
+test('round 9: a year cell with trailing characters ("1st", "2019x2") is read as on main and named', () => {
   const r = parse('A, 0.1, 0.1, 1st, G1\nB, 0.2, 0.2, 2019x2, G2');
-  assert.deepEqual(r.studies.map(s => s.year), [null, null]);
+  assert.deepEqual(r.studies.map(s => s.year), [1, 2019]);
+  assert.equal(r.warnings.filter(w => /^Line [12]: year "(1st|2019x2)" is read as (1|2019)\b/.test(w)).length, 2);
 });
 test('round 9 replay: "1994a"/"1994b" same-year suffixes read as 1994, as the R-pinned corpus does', () => {
   const r = parse('A, 0.1, 0.1, 1994a, G1\nB, 0.2, 0.2, 1994b, G2\nC, 0.3, 0.1, 1990');

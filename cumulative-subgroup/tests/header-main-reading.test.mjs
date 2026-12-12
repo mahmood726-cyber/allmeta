@@ -112,13 +112,13 @@ test('season years on 5-field rows without a header, and on a row wider than its
   assert.match(w.warnings.join(' | '), /Line 2: year "2016\/17" is read as 2016\b/);
   assert.match(w.warnings.join(' | '), /Line 3: year "2014\/15" is read as 2014\b/);
 });
-test('season years: six lines are named, the rest counted; plain years get no note; "1st" and "100mg" stay as they were', () => {
+test('season years: six lines are named, the rest counted; plain years get no note; "100mg" on a 4-field row stays the group', () => {
   const r = run(Array.from({ length: 9 }, (_, i) => `S${i},0.${i + 1},0.2,201${i}/1${i + 1}`).join('\n'));
   assert.deepEqual(yearsOf(r), [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018]);
   assert.equal(r.warnings.filter(w => /^Line \d+: year "/.test(w)).length, 6);
   assert.equal(r.warnings.filter(w => /^3 more rows have a year that is not a single number/.test(w)).length, 1);
   assert.deepEqual(run('A,0.1,0.2,2014\nB,0.3,0.1,2016\nC,0.3,0.1,1994a').warnings, []);
-  const c = run('A,0.1,0.1,1st,G1\nB,0.2,0.2,100mg');
+  const c = run('A,0.1,0.1,first,G1\nB,0.2,0.2,100mg');
   assert.deepEqual(compact(c), [['A', 0.1, 0.1, null, 'G1'], ['B', 0.2, 0.2, null, '100mg']]);
 });
 // An estimate or SE with trailing characters ("0.1*", "0.2%", "2020a"; review of #768 @3a07602e, coordinator's
@@ -154,4 +154,31 @@ test('trailing characters: six lines are named, the rest counted; a cell with no
   const s = run('A,x,0.2\nB,NA,0.1\nC,0.1,*\nD,0.2,0.1');
   assert.deepEqual(compact(s), [['D', 0.2, 0.1, null, null]]);
   assert.equal(s.warnings.filter(w => /non-numeric est or SE/.test(w)).length, 3);
+});
+// A year cell with characters after its number ("3a", "1st", "2005abc"; review of #768 @cbf6798b): main read
+// the number the cell starts with, in the year column of a 5-field row and under a header. That reading is
+// kept and the line is named with the cell quoted, as for the estimate and SE cells.
+test('a year cell with trailing characters on a 5-field row is the number main read, and the line quotes the cell', () => {
+  const r = run('Trial A,0.10,0.10,3a,Europe\nTrial B,0.30,0.12,1,Europe\nTrial C,0.55,0.15,2,Asia\nTrial D,-0.20,0.10,3b,Asia');
+  assert.deepEqual(compact(r), [['Trial A', 0.1, 0.1, 3, 'Europe'], ['Trial B', 0.3, 0.12, 1, 'Europe'], ['Trial C', 0.55, 0.15, 2, 'Asia'], ['Trial D', -0.2, 0.1, 3, 'Asia']]);
+  const w = r.warnings.join(' | ');
+  assert.match(w, /Line 1: year "3a" is read as 3\b/);
+  assert.match(w, /Line 4: year "3b" is read as 3\b/);
+  assert.equal(r.warnings.length, 2);
+  const s = run('A,0.1,0.1,2005abc,G1\nB,0.2,0.2,1st,G2\nC,0.2,0.2,2019x2,G2\nD,0.2,0.2,0.5%,G2');
+  assert.deepEqual(yearsOf(s), [2005, 1, 2019, 0.5]);
+  assert.match(s.warnings.join(' | '), /Line 1: year "2005abc" is read as 2005\b/);
+  assert.match(s.warnings.join(' | '), /Line 2: year "1st" is read as 1\b/);
+  assert.match(s.warnings.join(' | '), /Line 4: year "0\.5%" is read as 0\.5\b/);
+});
+test('a year cell with trailing characters under a header is the number main read, and the line quotes the cell', () => {
+  const r = run('study,est,se,year,group\nA,0.1,0.1,3rd,X\nB,0.3,0.12,1st,X\nC,0.5,0.15,2nd,Y');
+  assert.deepEqual(compact(r), [['A', 0.1, 0.1, 3, 'X'], ['B', 0.3, 0.12, 1, 'X'], ['C', 0.5, 0.15, 2, 'Y']]);
+  assert.match(r.warnings.join(' | '), /Line 2: year "3rd" is read as 3\b/);
+  assert.match(r.warnings.join(' | '), /Line 4: year "2nd" is read as 2\b/);
+  // controls: "1994a" keeps its reading with no note; text with no leading number is no year; on a 4-field row
+  // without a header a 4th field that is not a whole number stays the group ("100mg", "2nd line")
+  assert.deepEqual(run('A,0.1,0.1,1994a,G\nB,0.1,0.1,1990,G').warnings, []);
+  assert.deepEqual(yearsOf(run('A,0.1,0.1,early,G\nB,0.1,0.1,NA,G')), [null, null]);
+  assert.deepEqual(compact(run('A,0.1,0.2,100mg\nB,0.1,0.2,2nd line')), [['A', 0.1, 0.2, null, '100mg'], ['B', 0.1, 0.2, null, '2nd line']]);
 });
