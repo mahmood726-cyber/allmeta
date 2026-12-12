@@ -109,21 +109,38 @@
 
     // The trial id is the first field (comma, tab, semicolon or space separated); the PMIDs are the numbers after it.
     // A trial may come on several lines (one per trial-publication pair, as AACT study_references gives it): its PMIDs
-    // are pooled, not replaced by the last line's. A first field with no digit (a header such as "nct_id") is skipped.
+    // are pooled, not replaced by the last line's.
     // NCT ids are compared in upper case, so a ghost "NCT..." matches a cohort "nct...".
+    // A first field with no digit is one of three things:
+    //  - a registry prefix written apart from its number ("ISRCTN 12345678", "NCT 01234567", "EudraCT 2019-001234-56"):
+    //    the two are joined into one id, so the number is not then counted as a PMID;
+    //  - a label followed by numbers ("Smith 2020, 12345678"): kept as a trial, and named in notes;
+    //  - a line with no number field at all: a header ("nct_id,pmid") if it is the first line, skipped quietly;
+    //    anywhere else it is skipped and named in notes. A skipped row changes the denominator, so it is never silent.
+    var REGISTRY = /^(?:NCT|ISRCTN|EudraCT|EUCTR|ACTRN|ChiCTR|CTRI|DRKS|UMIN|JPRN|jRCT|PACTR|IRCT|KCT|NTR|TCTR|RBR|SLCTR|LBCTR|RPCEC)$/i;
     function normId(id) { return /^nct\d+$/i.test(id) ? id.toUpperCase() : id; }
     function parseCohort(text) {
-      var cohort = [], linkage = {};
-      String(text || "").split(/\r?\n/).forEach(function (ln) {
+      var cohort = [], linkage = {}, notes = [], seen = 0;
+      String(text || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var m = /^([^,;\t ]+)[,;\t ]*(.*)$/.exec(ln);
         if (!m) return; // a row of separators only, e.g. a blank spreadsheet row ",,"
-        var nct = normId(m[1].trim()); if (!nct || !/\d/.test(nct)) return;
-        var pmids = m[2].match(/\d{5,9}/g) || [];
+        var id = m[1].trim(), rest = m[2], firstLine = seen++ === 0;
+        if (!/\d/.test(id)) {
+          var sp = /^([^,;\t :#]+)[:#]? +(\d[^,;\t ]*)[,;\t ]*(.*)$/.exec(ln);
+          if (sp && REGISTRY.test(sp[1])) { id = sp[1] + sp[2]; rest = sp[3]; }
+          else if (/(?:^|[,;\t ])\d/.test(rest)) notes.push("Line " + (i + 1) + ": “" + id + "” has no number in it; it is counted as a trial id. Check the row.");
+          else { if (!firstLine) notes.push("Line " + (i + 1) + " (“" + ln + "”) has no trial id and was skipped."); return; }
+        }
+        var nct = normId(id);
+        var pmids = rest.match(/\d{5,9}/g) || [];
         if (!linkage[nct]) { cohort.push(nct); linkage[nct] = []; }
         pmids.forEach(function (p) { if (linkage[nct].indexOf(p) < 0) linkage[nct].push(p); });
       });
-      return { cohort: cohort, linkage: linkage };
+      return { cohort: cohort, linkage: linkage, notes: notes };
+    }
+    function notesHtml(notes) {
+      return notes.length ? '<p class="hint" style="color:var(--warn)">' + notes.map(esc).join("<br>") + "</p>" : "";
     }
     function parseIds(text, re) { return (String(text || "").match(re) || []); }
 
@@ -136,9 +153,10 @@
       var hits = parseIds($("f-hits").value, /\d{5,9}/g);
       var ghosts = parseIds($("f-ghosts").value, /NCT\d{8}/gi).map(normId);
       var host = $("result");
-      if (!cl.cohort.length) { host.innerHTML = '<p class="hint">Add at least one registry trial (NCT id).</p>'; $("per-trial").innerHTML = ""; return; }
+      if (!cl.cohort.length) { host.innerHTML = '<p class="hint">Add at least one registry trial (NCT id).</p>' + notesHtml(cl.notes); $("per-trial").innerHTML = ""; return; }
       var r = window.AlmSearchCompleteness.assess({ cohort: cl.cohort, searchHits: hits, linkage: cl.linkage, ghosts: ghosts });
-      if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; return; }
+      if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>" + notesHtml(cl.notes); return; }
+      r.cohortNotes = cl.notes;
       window.__lastSC = r;
 
       host.innerHTML = '<div class="verdict ' + (r.missed ? "flag" : "ok") + '">' + esc(r.verdict) + "</div>"
@@ -148,7 +166,8 @@
         + stat("Linkage rate", (r.linkageRate * 100).toFixed(0) + "%")
         + stat("Denominator ×", r.denominatorFactor != null ? r.denominatorFactor.toFixed(2) : "—")
         + "</div>"
-        + '<p class="hint">Misses: ' + r.breakdown.ghost + " ghost · " + r.breakdown.publishedNotFound + " published-not-retrieved · " + r.breakdown.noLink + " no-link</p>";
+        + '<p class="hint">Misses: ' + r.breakdown.ghost + " ghost · " + r.breakdown.publishedNotFound + " published-not-retrieved · " + r.breakdown.noLink + " no-link</p>"
+        + notesHtml(cl.notes);
 
       $("per-trial").innerHTML = "<table><tr><th>Trial</th><th>Linked PMIDs</th><th>Status</th></tr>"
         + r.perTrial.map(function (t) {
