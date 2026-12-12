@@ -199,6 +199,16 @@
     return 'threshold = ' + num(1e-12 * S) + ', tol = ' + num(1e-12 * S) + ', maxiter = 10000, tau2.max = ' + num(tmax);
   }
   const rStr = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n') + '"';
+  // tau2.init: Fisher scoring (ML, REML, EB) climbs to the mode nearest its start; started at the panel's estimate (the
+  // global maximum, shared ma-core search) R reproduces the panel instead of a lower mode (Codex #885: ML on yi 6.8,
+  // -1.3, 0.3, 0.1, SE 5.43, .574, .088, 8.13 gave tau^2 0 from metafor's start, 0.3968 from this one). Same rule as
+  // forest-plot/pooling-options.js (#881).
+  function initFor(rows, model) {
+    if (!['ML', 'REML', 'EB'].includes(model)) return '';
+    let t;
+    try { t = tau2Of(model, rows.map((r) => r.te), rows.map((r) => r.se * r.se)); } catch (e) { return ''; }
+    return Number.isFinite(t) && t > 0 ? ', tau2.init = ' + Number(t.toPrecision(17)) : '';
+  }
   function rCall(rows, opts) {
     const { model, levelPct } = checkOpts(opts);
     return 'library(metafor)  # 4.8-0\n' +
@@ -206,7 +216,7 @@
       'vi <- c(' + rows.map((r) => String(r.se * r.se)).join(', ') + ')\n' +
       'slab <- c(' + rows.map((r) => rStr(r.label)).join(', ') + ')\n' +
       'res <- rma(yi, vi, slab = slab, method = "' + model + '", level = ' + levelPct + ', test = "z",\n' +
-      '           control = list(' + controlFor(rows) + '))\n' +
+      '           control = list(' + controlFor(rows) + initFor(rows, model) + '))\n' +
       'rad <- radial(res)   # galbraith(res); returns x, y, ids, slab\n' +
       'bj <- baujat(res)    # returns x, y, ids, slab\n' +
       'print(rad, digits = 15); print(bj, digits = 15)\n';
