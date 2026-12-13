@@ -7,11 +7,13 @@
  * outcomes (the "borrowing-of-strength" effect).
  *
  * References:
- *   - Riley RD et al. 2007. "An alternative model for bivariate random-effects
+ *   - Riley RD et al. 2008. "An alternative model for bivariate random-effects
  *     meta-analysis when the within-study correlations are unknown",
- *     Biostatistics 8(3):441-451.
- *   - Achana FA et al. 2014. "A general method for incorporating multiple
- *     correlated outcomes in network meta-analysis", Res Synth Methods 5:35-49.
+ *     Biostatistics 9(1):172-186. doi:10.1093/biostatistics/kxm023
+ *   - Achana FA, Cooper NJ, Bujkiewicz S, Hubbard SJ, Kendrick D, Jones DR,
+ *     Sutton AJ 2014. "Network meta-analysis of multiple outcome measures
+ *     accounting for borrowing of information across outcomes",
+ *     BMC Med Res Methodol 2014;14:92. doi:10.1186/1471-2288-14-92
  *   - Jackson D, Riley R, White IR 2011. "Multivariate meta-analysis:
  *     potential and promise", Stat Med 30(20):2481-2498.
  *
@@ -21,7 +23,7 @@
  * likelihood properly conditions on the observed sub-vector.
  *
  * Currently implemented:
- *   - K = 2 (bivariate, closed-form REML iteration per Riley 2007)
+ *   - K = 2 (bivariate, closed-form REML iteration per Riley 2008)
  *   - K >= 3 (general K-variate, Newton-Raphson on profiled REML — slower
  *     but still fast in JS for K up to ~8 and k_studies up to ~200)
  *
