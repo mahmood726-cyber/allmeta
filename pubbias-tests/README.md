@@ -19,6 +19,31 @@ The Thompson-Sharp row of the main results table is now the REML random-effects 
 quantity and agreed with R in none of the 152 paper configurations. It now agrees in 151 (largest difference 6e-13) and
 refuses together with R in the remaining one; the comparison is part of the extras replay.
 
+## More tests for two-by-two data (meta::metabias)
+
+In two-by-two mode a separate panel runs the `meta::metabias` tests for odds-ratio data that the main table does not:
+Rücker's arcsine test (Egger's test on `metabin(sm = "ASD")`), Schwarzer's rank correlation (non-central
+hypergeometric), and the Macaskill, Deeks and Pustejovsky regressions. Engine `metabias-binary.js`, panel
+`metabias-binary-ui.js`; same study set as the main table (when that leaves out double-zero or all-event studies, the
+arcsine test is also shown on all input studies, as R keeps them for the arcsine difference). R check: `validate/b3-metabias-binary.R` (meta 8.3-0, webR)
+on the 114 two-by-two corpus configurations plus 2 refusal cases, fixture `validate/b3-metabias-binary.json`,
+test `tests/metabias-binary.test.cjs` (max difference 2.6e-14; tolerance 1e-9 relative, p 1e-10 absolute).
+Macaskill uses its published (FPV) weights, checked against R `lm` in `validate/b3-macaskill-fpv.R`; meta 8.3-0 used
+inverse-variance weights there, which the meta development NEWS lists as a bug.
+The main table is unchanged.
+
+## Two-by-two input: one study set for every test
+
+In two-by-two (events, n) mode a study with no events in either group, or with events in every participant of both
+groups, is excluded before **every** test (Egger, Begg, trim-and-fill, Peters, Harbord, Thompson-Sharp, the selection
+model, the funnel plot, the PET-PEESE / leave-one-out extras, "Verify in R" and the shared bus). The page states how many
+and which input lines were excluded above the results table. This is `meta::metabin`'s default (`allstudies = FALSE`) and
+`metafor::escalc(drop00 = TRUE)`. Earlier builds kept such studies (as log OR 0 after the 0.5 correction) for Egger, Begg,
+trim-and-fill and Thompson-Sharp while Peters and Harbord dropped them, so the tests analysed different data. R check:
+[validate/b3-double-zero.R](validate/b3-double-zero.R) (fixture `validate/b3-double-zero.json`, spec
+`hub/shared/tests/pubbias-double-zero.spec.mjs`). The archived 152-configuration replay still feeds the archive's own
+inputs to the engine functions and is unchanged by this rule.
+
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 
 ## When to use

@@ -28,7 +28,8 @@ test('LIM-P20 A02 control: valid lone limits keep their EValue-matching value', 
   // EValue 4.1.4: evalues.RR(2, lo = 1.5) lower E-value 2.366025.
   assert.ok(Math.abs(E.eValues('RR', 2, 1.5, null).ci - 2.366025) < 1e-6);
   assert.equal(E.eValues('RR', 0.6, null, 0.9).ci, E.eValue(0.9));
-  assert.equal(E.eValues('RR', 2, null, 3).ci, 1); // only the far limit: no CI E-value
+  // A4 (KNOWN_BUGS): EValue returns NA here; these two pins asserted 1 and encoded the defect.
+  assert.equal(E.eValues('RR', 2, null, 3).ci, null); // only the far limit: no CI E-value
   assert.equal(E.eValues('SMD', -0.3, null, -0.1).ci, E.eValue(Math.exp(0.91 * -0.1)));
-  assert.equal(E.eValues('RR', 2, null, null).ci, 1);
+  assert.equal(E.eValues('RR', 2, null, null).ci, null);
 });

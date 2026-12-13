@@ -94,6 +94,12 @@
     }
 
     // Newton on dual F(λ)=log Σ exp(λ'Z_j); gradient = Σ w_i Z_i, Hessian = weighted cov(Z).
+    // The stop rule is in each covariate's own units: gradient component j relative to spread[j] = max_i |Z_ij|.
+    // (An absolute ||g|| < 1e-10 stopped Newton with the weighted mean 4e-3 % off the target when the covariate was
+    // in units 1e-8 times smaller, and never converged when they were 1e8 times larger; the weights themselves do
+    // not depend on the unit. Test: hub/shared/tests/unit/b4-transported-nma-balance.test.mjs.)
+    var spread = new Array(p).fill(0);
+    for (i = 0; i < n; i++) for (j = 0; j < p; j++) spread[j] = Math.max(spread[j], Math.abs(Z[i][j]));
     var lam = new Array(p).fill(0), w = new Array(n).fill(1 / n), iter, converged = false;
     for (iter = 0; iter < 200; iter++) {
       var eta = [], mx = -Infinity;
@@ -103,8 +109,8 @@
 
       var g = new Array(p).fill(0);                          // gradient = weighted mean of Z
       for (i = 0; i < n; i++) for (j = 0; j < p; j++) g[j] += w[i] * Z[i][j];
-      var gnorm = 0; for (j = 0; j < p; j++) gnorm += g[j] * g[j];
-      if (Math.sqrt(gnorm) < 1e-10) { converged = true; break; }
+      var gnorm = 0; for (j = 0; j < p; j++) { var gj = spread[j] > 0 ? g[j] / spread[j] : 0; gnorm += gj * gj; }
+      if (Math.sqrt(gnorm) < 1e-12) { converged = true; break; }
 
       var H = [];                                            // Hessian = weighted cov(Z)
       for (var a = 0; a < p; a++) { H[a] = new Array(p).fill(0); }
