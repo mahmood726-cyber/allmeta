@@ -162,35 +162,42 @@ test('plant B8 review: quoted first count with an empty label is kept under an e
 });
 
 // Codex/agy review round 2 of #766 (9 Dec 2026).
-// Codex second opinion on #766 @8184073d: the header declares counts first, so an all-numeric 5-field row is
-// counts + a trailing label (the label-first reading gave MH OR 2.2 where the declared columns give 0.3086).
-test('Codex #766: an all-numeric 5-field row under e1,n1,e2,n2 is read counts-first, as the header declares', () => {
+// Ruling of 13 Dec 2026 (parser rule: keep main's reading and warn, naming the row). An earlier round read an
+// all-numeric 5-field row under e1,n1,e2,n2 counts-first with the fifth number as the label; that changed rows main
+// pooled ("1,10,20,100,200": main 10/20 v 100/200) and refused others ("1,12,500,20,500": e2 500 > n2 20). Main reads
+// the first number as the study label. That reading is kept, and each such line is named.
+test('a five-number row under e1,n1,e2,n2 keeps main\'s reading (first number the label), and its line is named', () => {
   const a = app();
-  const rows = plain(a.ctx.parse('e1,n1,e2,n2\n1,10,20,100,200\n2,20,30,100,300'));
-  assert.deepEqual(rows, [
-    { label: '200', e1: 1, n1: 10, e2: 20, n2: 100 },
-    { label: '300', e1: 2, n1: 20, e2: 30, n2: 100 },
+  const input = 'e1,n1,e2,n2\n1,12,500,20,500\n2,15,400,25,400\n3,30,40,100,Trial C\n4,40,50,100';
+  const p = a.ctx.parseInput(input);
+  assert.deepEqual(plain(p.errors), [], 'nothing main read is refused');
+  assert.deepEqual(plain(a.ctx.parse(input)), [
+    { label: '1', e1: 12, n1: 500, e2: 20, n2: 500 },
+    { label: '2', e1: 15, n1: 400, e2: 25, n2: 400 },
+    { label: 'Trial C', e1: 3, n1: 30, e2: 40, n2: 100 },
+    { label: 'Study 4', e1: 4, n1: 40, e2: 50, n2: 100 },
   ]);
-});
-// Parser rule (13 Dec 2026): where the reading differs from main's, the row is named. Main read these rows
-// label-first (label "1", 10/20 against 100/200); the header's reading is kept and the page says so per line.
-test('a 5-number row read counts-first under e1,n1,e2,n2 is named in a note; rows main read the same way are not', () => {
-  const a = app();
-  const p = a.ctx.parseInput('e1,n1,e2,n2\n1,10,20,100,200\n2,20,30,100,Trial B\n3,30,40,100');
-  assert.deepEqual(plain(p.errors), []);
-  const named = plain(p.notes).filter(n => /^Line 2:/.test(n));
-  assert.equal(named.length, 1, 'line 2 is named once: ' + JSON.stringify(p.notes));
-  assert.match(named[0], /fifth value \("200"\)/);
-  assert.match(named[0], /label/);
-  assert.equal(plain(p.notes).filter(n => /^Line [34]:/.test(n)).length, 0, 'a text label and a 4-field row are read as on main');
-  // No header, or a header with a study column: main's reading is kept, so nothing is named.
-  assert.deepEqual(plain(a.ctx.parseInput('1,10,20,100,200\n2,20,30,100,300').notes), []);
-  assert.equal(plain(a.ctx.parseInput('study,e1,n1,e2,n2\n1,10,20,100,200').notes).length, 1);
+  const notes = plain(p.notes);
+  for (const [line, first] of [[2, '1'], [3, '2']]) {
+    const named = notes.filter(n => n.startsWith('Line ' + line + ':'));
+    assert.equal(named.length, 1, 'line ' + line + ' is named once: ' + JSON.stringify(notes));
+    assert.match(named[0], new RegExp('five numbers under an e1,n1,e2,n2 header.*"' + first + '" is read as the study label.*as before'));
+  }
+  assert.equal(notes.filter(n => /^Line [45]:/.test(n)).length, 0, 'a text label and a 4-field row are not named');
+  // The row the earlier round read counts-first: main's reading again (MH inputs 10/20 v 100/200).
+  assert.deepEqual(plain(a.ctx.parse('e1,n1,e2,n2\n1,10,20,100,200\n2,20,30,100,300')), [
+    { label: '1', e1: 10, n1: 20, e2: 100, n2: 200 },
+    { label: '2', e1: 20, n1: 30, e2: 100, n2: 300 },
+  ]);
+  // Without a header nothing is named: the reading was never in question.
+  assert.deepEqual(plain(a.ctx.parseInput('1,12,500,20,500\n2,15,400,25,400').notes), []);
 });
 test('Codex #766: without a header a quoted first field is the label, so a bad n2 is refused, not shifted', () => {
   const a = app();
   // Round 2: 1e3 and 0x10 are numbers to JS (base refused them as n2); isTextLabel took them as labels.
-  for (const bad of ['"1",10,20,100,NA', '"1",10,20,100,"1,000"', '"1",10,20,100,1e3', '1,10,20,100,1e3', '"1",10,20,100,0x10', '"1",10,20,100,0x100']) {
+  for (const bad of ['"1",10,20,100,NA', '"1",10,20,100,"1,000"', '"1",10,20,100,1e3', '1,10,20,100,1e3', '"1",10,20,100,0x10', '"1",10,20,100,0x100',
+    // Codex second opinion on 63413680: a label needs a letter and is not an error code or Infinity.
+    '"1",10,20,100,#N/A', '1,10,20,100,#N/A', '"1",10,20,100,Infinity', '1,10,20,100,-Inf', '1,10,20,100,?']) {
     const p = a.ctx.parseInput(bad + '\nB,2,50,3,50');
     assert.equal(p.errors.length, 1, bad);
     assert.match(p.errors[0].message, /n2/, bad);

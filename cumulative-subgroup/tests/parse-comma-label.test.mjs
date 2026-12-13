@@ -88,14 +88,11 @@ test('a header row declares the optional columns, so a row that omits one is not
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies), [['A',0.1,0.1,null,'1'],['C',0.3,0.15,null,null]]);
 });
-// Was "still refuses a row wider than the header". Main read this row (est 2020, SE 0.22, year 0.11), so it
-// is read the same way and named with the repair, not refused (code-running review of #832 @3d8c7fb5).
-test('a row wider than its header keeps main\'s reading and is named with the repair', () => {
+test('a row wider than its header is read as on main and named on its line (was refused; 12 Dec review)', () => {
   const r = parse('label, est, se\nSmith, 2020, 0.22, 0.11' + rest);
-  assert.deepEqual(compact(r.studies)[0], ['Smith', 2020, 0.22, 0.11, null]);
+  assert.deepEqual(compact(r.studies)[0], ['Smith',2020,0.22,0.11,null]);
   assert.equal(r.studies.length, 3);
-  assert.match(r.warnings.join(' | '), /Line 2:[^|]*4 fields where the header has 3[^|]*"Smith, 2020"/);
-  assert.match(r.warnings.join(' | '), /Line 2:[^|]*the estimate looks like a year/);
+  assert.match(r.warnings.join(' | '), /Line 2: 4 fields where the header has 3[^|]*quote the label/);
 });
 test('the warning names both repairs, not only quoting', () => {
   const w = parse('Smith, 2020, 0.22, 0.11' + rest).warnings.join(' ');
@@ -183,20 +180,32 @@ test('round 2/7: a stray trailing comma keeps main\'s reading (year) and is flag
   assert.match(r.warnings.join(' | '), /Line 2:[^|]*trailing comma/);
   assert.deepEqual(compact(r.studies).map(x => [x[3], x[4]]), [[null,'1'],[2,null],[null,'1']]);
   // Text in the year column before an empty 5th field: main reads no year and no group. Round 2 moved the
-  // text into the group; that is undone (Codex review of #768 @236000f1).
+  // text into the group; that is undone below (Codex review of #768 @236000f1).
   const t = parse('A,0.1,0.1,G1,\nB,0.2,0.2,2001,G2\nC,0.3,0.15,2002,G1');
   assert.deepEqual(compact(t.studies)[0], ['A',0.1,0.1,null,null]);
   assert.match(t.warnings.join(' | '), /Line 1:[^|]*"G1" is not a number/);
+});
+test('Codex 236000f1: text in the year column with an empty group field is not made a subgroup (main reading, warned)', () => {
+  const r = parse('# label,logOR,SE,year,group\nA,-0.2,0.1,Unknown,\nB,-0.4,0.2,2001,\nC,0.3,0.1,2002,Asia');
+  assert.deepEqual(compact(r.studies), [['A',-0.2,0.1,null,null],['B',-0.4,0.2,2001,null],['C',0.3,0.1,2002,'Asia']]);
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0], /^Line 2: 4th field "Unknown" is not a number/);
+  // A missing-value token in the year column stays silent, as before.
+  assert.deepEqual(parse('A,-0.2,0.1,NA,\nB,-0.4,0.2,2001,\nC,0.3,0.1,2002,Asia').warnings, []);
 });
 test('round 2: a header after three or more comment lines is still the header', () => {
   const r = parse('# one\n# two\n# three\nlabel, est, se, year\nA,1500,20,0.5\nB,1600,30,0.25');
   assert.deepEqual(r.warnings, []);
   assert.deepEqual(compact(r.studies).map(x => x[3]), [0.5, 0.25]);
 });
-test('round 2: "Smith, 2020a" labels are not pooled as est 2020', () => {
+// 12 Dec: main pooled these as est 2020 / 2019 / 2018, so the reading is kept; each line quotes the cell and names the repair.
+test('round 2: "Smith, 2020a" labels are read as on main (est 2020; a negative SE skips its row) and every line is named', () => {
   const r = parse('Smith, 2020a, 0.22, 0.11\nJones, 2019b, -0.31, 0.14\nTrial, 2018c, 0.04, 0.19');
-  assert.deepEqual(r.studies, []);
-  assert.equal(r.warnings.filter(w => /non-numeric est or SE; row skipped/.test(w)).length, 3);
+  // Line 2 reads est 2019, SE -0.31, and is skipped for its SE, as on main.
+  assert.deepEqual(r.studies.map(s => s.est), [2020, 2018]);
+  assert.equal(r.warnings.filter(w => /^Line 2: SE≤0/.test(w)).length, 1);
+  assert.equal(r.warnings.filter(w => /^Line \d: estimate "20\d\d[abc]" read as 20\d\d\b/.test(w)).length, 3);
+  assert.equal(r.warnings.filter(w => /the estimate looks like a year\. If a comma inside an unquoted label split it, quote the label/.test(w)).length, 3);
 });
 // Codex/agy review round 3 of #768 (9 Dec 2026): wider rows are refused, not guessed at; a header
 // names the columns; a trailing comma is an empty 5th field unless the rows are 4 fields wide.
@@ -217,10 +226,9 @@ test('round 3: a trailing comma marks the 5-column layout, so a whole-number 4th
   const h = parse('label,est,se,year,group\nA,0.1,0.1\nC,0.3,0.15,1,');
   assert.deepEqual(compact(h.studies)[1], ['C',0.3,0.15,1,null]);
 });
-// Was "is refused". Main read the row (extra field ignored), so it is read the same way and named (12 Dec).
-test('round 3: a 6-field row with a fractional estimate under a 5-column header is named and read as on main', () => {
+test('round 3: a 6-field row with a fractional estimate under a 5-column header is named (read as on main since the 12 Dec review)', () => {
   const r = parse('label,est,se,year,group\nA,0.1,0.1,2001,G1\nDose 0.5, 2.5,0.3,0.15,2002,G2');
-  assert.deepEqual(compact(r.studies)[1], ['Dose 0.5', 2.5, 0.3, 0.15, '2002']);
+  assert.deepEqual(compact(r.studies), [['A',0.1,0.1,2001,'G1'],['Dose 0.5',2.5,0.3,0.15,'2002']]);
   assert.match(r.warnings.join(' '), /Line 3: 6 fields where the header has 5/);
 });
 test('round 3: under a group header a trailing comma keeps the group a group', () => {
@@ -250,12 +258,12 @@ test('round 4: stratum / category / arm header columns are the group; yr is the 
     assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[2001, 'X'], [2002, 'Y']], y);
   }
 });
-// Was "is reported, never read as the year" (the column was dropped). Main read it by position, so it is
-// read by position and the header note says so (code-running review of #832 @3d8c7fb5).
-test('round 4: an unrecognised header column is reported and read by position, as on main', () => {
+// Superseded by the Codex review of #768 @03e6704d: an unrecognised 4th column is read by position as on main
+// (here a short number is the group), with a note naming the column.
+test('round 4: an unrecognised header column is reported and read by position as on main', () => {
   const r = parse('study,est,se,dose\nA,0.1,0.1,1\nB,0.2,0.2,2');
   assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[null, '1'], [null, '2']]);
-  assert.match(r.warnings.join(' '), /column "dose" is not a column name the page knows: read by its position/i);
+  assert.match(r.warnings.join(' '), /column "dose" is read by position/i);
 });
 test('round 4: estimates 1000-2100 with fractional orders are read when the rows show no split', () => {
   const r = parse('A,0.1,0.1,1.5,G\nB,1500,30,2.5,G\nC,0.3,0.15,3.5,H');
@@ -280,11 +288,10 @@ test('round 6: 2,000 Author-Year rows are read and flagged in linear time', () =
   assert.equal(r.warnings.length, 2000);
   assert.ok(dt < 1000, `${dt} ms`);
 });
-// Was "so a split label is refused": it is now named and read as on main (review of #832 @3d8c7fb5).
-test('round 6: a header ending in a comma is 3 columns wide, so a split label under it is named', () => {
+test('round 6: a header ending in a comma is 3 columns wide, so a split label is named (read as on main since the 12 Dec review)', () => {
   const r = parse('label, est, se,\nSmith, 2020, 0.22, 0.11' + rest);
   assert.equal(r.studies.length, 3);
-  assert.match(r.warnings.join(' | '), /Line 2:[^|]*4 fields where the header has 3/);
+  assert.match(r.warnings.join(' '), /Line 2: 4 fields where the header has 3/);
 });
 test('round 6: trailing commas do not hide a split Author-Year row', () => {
   const r = parse('A, 0.1, 0.1, 2001,\nB, 0.2, 0.2, 2002,\nSmith, 2020, 0.22, 0.11, 2019');
@@ -370,9 +377,11 @@ test('round 9: a missing-value year never becomes a subgroup name', () => {
   const r = parse('A, 0.1, 0.1, 2015, G1\nB, 0.2, 0.2, NA,\nC, 0.3, 0.15, 2017, G1');
   assert.deepEqual(compact(r.studies)[1], ['B', 0.2, 0.2, null, null]);
 });
-test('round 9: the year must be a number in the field ("1st" is not a year)', () => {
+// 12 Dec: main read 1 and 2019 here, so the reading is kept and the lines are named (round 9 dropped these years).
+test('round 9: a year cell with trailing characters ("1st", "2019x2") is read as on main and named', () => {
   const r = parse('A, 0.1, 0.1, 1st, G1\nB, 0.2, 0.2, 2019x2, G2');
-  assert.deepEqual(r.studies.map(s => s.year), [null, null]);
+  assert.deepEqual(r.studies.map(s => s.year), [1, 2019]);
+  assert.equal(r.warnings.filter(w => /^Line [12]: year "(1st|2019x2)" is read as (1|2019)\b/.test(w)).length, 2);
 });
 test('round 9 replay: "1994a"/"1994b" same-year suffixes read as 1994, as the R-pinned corpus does', () => {
   const r = parse('A, 0.1, 0.1, 1994a, G1\nB, 0.2, 0.2, 1994b, G2\nC, 0.3, 0.1, 1990');
@@ -407,4 +416,72 @@ test('Codex 856d86f9: a header does not hide the warning for a comma-shifted lab
   assert.deepEqual(q.warnings, []);
   // an ordinary headed input stays silent
   assert.deepEqual(parse('label,est,se,year,group\nA,0.1,0.1,2015,G1\nB,0.2,0.1,2016,G2').warnings, []);
+});
+
+test('Codex/agy f08b581e: a trailing comma under a header does not hide the shifted-label warning', () => {
+  const rest = '\nJones,-0.31,0.14,2019,G1\nTrial,0.04,0.19,2021,G2';
+  for (const row of ['Smith,2020,0.22,0.11,', 'Smith,2020,0.22,0.11', 'Smith,2020,0.22,0.11,,'])
+    for (const head of ['label,est,se,year,group', 'label,est,se,year,group,']) {
+      const r = parse(head + '\n' + row + rest);
+      assert.ok(r.warnings.some(w => /^Line 2:/.test(w) && /quote the label/.test(w)), head + ' / ' + row + ': ' + JSON.stringify(r.warnings));
+    }
+  // control: a full-width row is read by its column names without a warning
+  assert.equal(parse('label,est,se,year,group\nSmith,2020,0.22,2001,G1' + rest).warnings.length, 0);
+});
+
+test('Codex f08b581e: a bad first study is skipped, not taken for a header that refuses the rest', () => {
+  const rest = '\nB,0.2,0.1,2002,G2\nC,0.3,0.1,2001,G1';
+  for (const first of ['A,unknown,unknown', 'Trial,unclear,unclear', 'A,pending,not stated,TBC', 'A,no effect,see text']) {
+    const r = parse(first + rest);
+    assert.equal(r.studies.length, 2, first + ': ' + JSON.stringify(r.warnings));
+    assert.ok(r.warnings.some(w => /^Line 1: non-numeric est or SE/.test(w)));
+  }
+  // control: column names are still a header, so the named columns are used and nothing is reported
+  for (const head of ['label,est,se,year,group', 'study,yi,sei,year,group', 'Author,logOR,SE(logOR),Year,Group', 'trial,hr,standard error,yr,arm',
+    'Name,Effect size,Std. Error,year,subgroup', 'id,TE,seTE,year,stratum', 'x,log(RR),s.e.,order,cat', 'study,SMD,StdErr,pub year,moderator']) {
+    const r = parse(head + rest);
+    assert.equal(r.studies.length, 2, head);
+    assert.ok(!r.warnings.some(w => /^Line 1/.test(w)), head + ': ' + JSON.stringify(r.warnings));
+    assert.equal(r.studies[0].group, 'G2', head);
+  }
+});
+// Codex review of #768 @47f28424: main reads the 5th column as the group by position, so a header naming it
+// "Region" worked on main (two groups); requiring a group-like name dropped every group.
+test('a 5th header column with another name is still the group by position, as on main, with a note', () => {
+  const r = parse('Study,logOR,SE,Year,Region\nA,-0.2,0.1,2001,Europe\nB,-0.4,0.2,2002,Europe\nC,0.3,0.1,2003,Asia');
+  assert.deepEqual(compact(r.studies), [['A', -0.2, 0.1, 2001, 'Europe'], ['B', -0.4, 0.2, 2002, 'Europe'], ['C', 0.3, 0.1, 2003, 'Asia']]);
+  assert.doesNotMatch(r.warnings.join(' '), /"Region" is not used/);
+  assert.match(r.warnings.join(' '), /"Region" is read as the group/);
+  // a named group column elsewhere keeps the 5th column unused, as before
+  const g = parse('Study,est,se,group,Region\nA,-0.2,0.1,X,Europe\nB,-0.4,0.2,Y,Asia');
+  assert.deepEqual(g.studies.map(s => s.group), ['X', 'Y']);
+  assert.match(g.warnings.join(' '), /"Region" is not used/);
+});
+
+// Codex review of #768 @03e6704d: main reads the 4th and 5th columns by position whatever the header calls them.
+// "Study,logOR,SE,Region" gave two groups on main (Europe -0.24, Asia 0.30, Q = 16.2 per meta::metagen) and
+// "Year of publication" ordered the cumulative analysis on main; an unrecognised name dropped both.
+test('an unrecognised 4th header column keeps main\'s positional reading, with a note naming it', () => {
+  const r = parse('Study,logOR,SE,Region\nA,-0.2,0.1,Europe\nB,-0.4,0.2,Europe\nC,0.3,0.1,Asia');
+  assert.deepEqual(compact(r.studies), [['A', -0.2, 0.1, null, 'Europe'], ['B', -0.4, 0.2, null, 'Europe'], ['C', 0.3, 0.1, null, 'Asia']]);
+  assert.match(r.warnings.join(' '), /"Region" is read by position/);
+  const y = parse('Study,logOR,SE,Year of publication,Region\nA,-0.2,0.1,2003,Europe\nB,-0.4,0.2,2001,Europe\nC,0.3,0.1,2002,Asia');
+  assert.deepEqual(compact(y.studies), [['A', -0.2, 0.1, 2003, 'Europe'], ['B', -0.4, 0.2, 2001, 'Europe'], ['C', 0.3, 0.1, 2002, 'Asia']]);
+  assert.match(y.warnings.join(' '), /"Year of publication" is read by position as the year/);
+  // a 4-column header with a 4+ character number in the 4th column is the year, as on main
+  const d = parse('study,est,se,dose\nA,0.1,0.1,1\nB,0.2,0.2,2000');
+  assert.deepEqual(d.studies.map(s => [s.year, s.group]), [[null, '1'], [2000, null]]);
+});
+
+// Codex review of #768 @23ece2ac: a spreadsheet paste can leave the 4th header cell blank. Main reads the 4th
+// column as the year by position (cumulative order B, C, A; step 2 = -0.028571 per metafor::rma); the blank
+// name dropped every year with no note.
+test('a blank 4th header cell before a 5th column is still the year by position, with a note', () => {
+  const r = parse('Study,logOR,SE,,Region\nA,-0.2,0.1,2003,Europe\nB,-0.4,0.2,2001,Europe\nC,0.3,0.1,2002,Asia');
+  assert.deepEqual(compact(r.studies), [['A', -0.2, 0.1, 2003, 'Europe'], ['B', -0.4, 0.2, 2001, 'Europe'], ['C', 0.3, 0.1, 2002, 'Asia']]);
+  assert.match(r.warnings.join(' '), /unnamed 4th header column is read by position as the year/i);
+  // a year named elsewhere keeps the blank column unused, and says so
+  const g = parse('Study,est,se,,year\nA,-0.2,0.1,7,2003\nB,-0.4,0.2,8,2001');
+  assert.deepEqual(g.studies.map(s => s.year), [2003, 2001]);
+  assert.match(g.warnings.join(' '), /unnamed 4th header column is not used/i);
 });

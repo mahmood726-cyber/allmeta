@@ -187,3 +187,49 @@ for (const [name, delimiter] of [['comma', ','], ['tab', '\t'], ['semicolon', ';
     ]);
   });
 }
+test('Codex #832: a quoted fifth field after unquoted counts is a label whatever it says, as on main', () => {
+  const app = page();
+  for (const label of ['None', 'NA', '1,000', 'n/a']) {
+    const parsed = app.parseInput(`1,10,2,20,"${label}"\nB,2,50,3,50`);
+    assert.deepEqual(parsed.errors, [], label);
+    assert.deepEqual(app.parse(`1,10,2,20,"${label}"`), [{ label, e1: 1, n1: 10, e2: 2, n2: 20 }].map(r => ({ ...app.parse(`1,10,2,20,"x"`)[0], label: r.label })));
+  }
+  assert.equal(app.parseInput('"1",10,20,100,"1,000"').errors.length, 1, 'control: a quoted first field is the label, so n2 is bad');
+});
+
+// Codex review of #766 (10819e6c): main read a 5-field row with a numeric first field and a non-numeric fifth field
+// counts-first, so year-range labels such as 2019-2020 worked; requiring a letter in the label refused them.
+// R (metafor 5.2.1): rma.mh(ai=c(1,2), n1i=c(10,20), ci=c(2,3), n2i=c(20,20)) OR 0.7435897436; rma.peto 0.7505518118.
+test('legacy rows with a year-range label (no letter) keep main\'s reading, with a note naming the line', () => {
+  const app = page();
+  const text = '1,10,2,20,2019-2020\n2,20,3,20,2021-2022';
+  const p = app.parseInput(text);
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual(p.rows.map(r => [r.label, r.e1, r.n1, r.e2, r.n2]), [['2019-2020', 1, 10, 2, 20], ['2021-2022', 2, 20, 3, 20]]);
+  assert.ok(p.notes.some(n => /Line 1\b/.test(n) && /2019-2020/.test(n)), JSON.stringify(p.notes));
+  const r = JSON.parse(JSON.stringify(app.run(text)));
+  assert.equal(r.k, 2);
+  assert.ok(Math.abs(Math.exp(r.mh_est) - 0.7435897436) < 1e-9 || Math.abs(r.mh_est - 0.7435897436) < 1e-9, String(r.mh_est));
+  assert.ok(Math.abs(Math.exp(r.peto_est) - 0.7505518118) < 1e-9 || Math.abs(r.peto_est - 0.7505518118) < 1e-9, String(r.peto_est));
+  // the refusals this PR added stay: a missing-value word or a number-like fifth field is a bad n2
+  assert.equal(app.parseInput('"1",10,20,100,NA').errors.length, 1);
+  assert.equal(app.parseInput('1;10;20;100;1,000').errors.length, 1);
+});
+
+// Codex review of #766 (2e87fd34): main read '1,10,2,20,#1' counts-first with label "#1"; excluding every "#" prefix
+// (meant for spreadsheet error codes such as #N/A) refused numbered study IDs. Same R reference as above.
+test('legacy rows with a "#1" study ID keep main\'s reading; spreadsheet error codes are still refused', () => {
+  const app = page();
+  const text = '1,10,2,20,#1\n2,20,3,20,#2';
+  const p = app.parseInput(text);
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual(p.rows.map(r => [r.label, r.e1, r.n1, r.e2, r.n2]), [['#1', 1, 10, 2, 20], ['#2', 2, 20, 3, 20]]);
+  const r = JSON.parse(JSON.stringify(app.run(text)));
+  assert.equal(r.k, 2);
+  assert.ok(Math.abs(Math.exp(r.mh_est) - 0.7435897436) < 1e-9 || Math.abs(r.mh_est - 0.7435897436) < 1e-9, String(r.mh_est));
+  assert.ok(Math.abs(Math.exp(r.peto_est) - 0.7505518118) < 1e-9 || Math.abs(r.peto_est - 0.7505518118) < 1e-9, String(r.peto_est));
+  assert.equal(app.parseInput('1,10,2,20,#A1').errors.length, 0, 'a "#" ID with a letter is a label too');
+  for (const bad of ['1,10,20,100,#N/A', '1,10,20,100,#VALUE!', '1,10,20,100,#DIV/0!', '1,10,20,100,#REF!']) {
+    assert.equal(app.parseInput(bad).errors.length, 1, bad);
+  }
+});
