@@ -13,7 +13,9 @@
  *   FE, DL, HE, HS, HSk, SJ, ML, REML, EB and PM, with tau2.min = 0.
  * ML, REML and EB use rma.uni's Fisher scoring from the HE start with step halving at 0 and its
  * check that tau^2 = 0 does not have a higher likelihood (ll0check). PM solves Q(tau^2) = k - p,
- * as rma.uni's uniroot() does. No DOM. Validated against metafor 4.8-0
+ * as rma.uni's uniroot() does. Every sum over the design (det(X'WX), tr(P), tr(PP)) is taken with the predictor
+ * centred at its weighted mean, which leaves P and the determinant unchanged and avoids the cancellation of
+ * uncentred moments when the predictor is large and nearly constant (ni near 1e6). No DOM. Validated against metafor 4.8-0
  * (hub/shared/tests/unit/b3-regtest-variants.test.mjs). */
 (function (g) {
   'use strict';
@@ -89,29 +91,27 @@
     const b1 = sxy / sxx, b0 = t0 / s0 - b1 * xm;
     // (X'WX)^-1 for the uncentred design.
     const inv = [[1 / s0 + xm * xm / sxx, -xm / sxx], [-xm / sxx, 1 / sxx]];
-    const e = y.map((yi, i) => yi - b0 - b1 * x[i]);
-    return { b: [b0, b1], inv, e, sw: s0, sxx };
-  }
-  // tr(Ainv B) for 2x2 symmetric matrices.
-  const tr2 = (A, B) => A[0][0] * B[0][0] + 2 * A[0][1] * B[0][1] + A[1][1] * B[1][1];
-  function moments(x, a) { // X' diag(a) X
-    let m0 = 0, m1 = 0, m2 = 0;
-    for (let i = 0; i < x.length; i++) { m0 += a[i]; m1 += a[i] * x[i]; m2 += a[i] * x[i] * x[i]; }
-    return [[m0, m1], [m1, m2]];
-  }
-  function mul2(A, B) {
-    return [[A[0][0] * B[0][0] + A[0][1] * B[1][0], A[0][0] * B[0][1] + A[0][1] * B[1][1]],
-      [A[1][0] * B[0][0] + A[1][1] * B[1][0], A[1][0] * B[0][1] + A[1][1] * B[1][1]]];
+    // Residuals from the centred form, so that b0 (of the size of b1 * xm) does not enter them.
+    const ybar = t0 / s0, dx = x.map((xi) => xi - xm), e = y.map((yi, i) => yi - ybar - b1 * dx[i]);
+    return { b: [b0, b1], inv, e, sw: s0, sxx, dx };
   }
   const sum = (a) => a.reduce((s, v) => s + v, 0);
+  // tr((Xc'WXc)^-1 Xc' diag(a) Xc) for the centred design Xc = [1, x - xm] of fit f, where Xc'WXc = diag(sw, sxx).
+  // P = W - W X (X'WX)^-1 X' W is the same for X and Xc (same column space), so tr(P) and tr(PP) are taken from Xc:
+  // the uncentred moments cancel catastrophically when x is large and nearly constant (agy review of #874).
+  function cmoments(f, a) { // Xc' diag(a) Xc = [[m0, m1], [m1, m2]]
+    let m0 = 0, m1 = 0, m2 = 0;
+    for (let i = 0; i < a.length; i++) { const d = f.dx[i]; m0 += a[i]; m1 += a[i] * d; m2 += a[i] * d * d; }
+    return [m0, m1, m2];
+  }
   // Pieces of P for weights w: RSS = y'Py, trP, trPP, y'PPy.
   function pstats(y, x, w) {
-    const f = wfit(y, x, w), A = f.inv;
+    const f = wfit(y, x, w);
     const rss = f.e.reduce((s, ei, i) => s + w[i] * ei * ei, 0);
-    const B2 = moments(x, w.map((v) => v * v)), B3 = moments(x, w.map((v) => v * v * v));
-    const AB2 = mul2(A, B2);
-    const trP = f.sw - tr2(A, B2);
-    const trPP = sum(w.map((v) => v * v)) - 2 * tr2(A, B3) + (AB2[0][0] * AB2[0][0] + 2 * AB2[0][1] * AB2[1][0] + AB2[1][1] * AB2[1][1]);
+    const B2 = cmoments(f, w.map((v) => v * v)), B3 = cmoments(f, w.map((v) => v * v * v));
+    const a = B2[0] / f.sw, c = B2[2] / f.sxx; // diagonal of A B2, A = diag(1 / sw, 1 / sxx)
+    const trP = f.sw - (a + c);
+    const trPP = B2[0] - 2 * (B3[0] / f.sw + B3[2] / f.sxx) + (a * a + 2 * B2[1] * B2[1] / (f.sw * f.sxx) + c * c);
     const yPPy = f.e.reduce((s, ei, i) => s + (w[i] * ei) * (w[i] * ei), 0);
     return { f, rss, trP, trPP, yPPy };
   }
@@ -121,7 +121,7 @@
     const rss = f.e.reduce((s, ei, i) => s + w[i] * ei * ei, 0);
     const slv = sum(v.map((vi) => Math.log(vi + t2)));
     if (!reml) return -0.5 * k * Math.log(2 * Math.PI) - 0.5 * slv - 0.5 * rss;
-    const M = moments(x, w), det = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+    const det = f.sw * f.sxx; // det(X'WX), from the centred sums: it does not change when x is shifted
     return -0.5 * (k - 2) * Math.log(2 * Math.PI) - 0.5 * slv - 0.5 * Math.log(det) - 0.5 * rss;
   }
 
@@ -132,7 +132,7 @@
     const he = () => {
       const f = wfit(yc, x, y.map(() => 1));
       const rss = f.e.reduce((s, ei) => s + ei * ei, 0);
-      const trPV = sum(v) - tr2(f.inv, moments(x, v));
+      const V = cmoments(f, v), trPV = V[0] - (V[0] / f.sw + V[2] / f.sxx);
       return (rss - trPV) / (k - p);
     };
     if (method === 'FE') return { tau2: 0 };
@@ -296,7 +296,7 @@
   }
   const rankCall = (o) => 'ranktest(yi, vi' + (o && o.exact === false ? ', exact = FALSE' : '') + ')';
 
-  const api = { regtest, ranktest, rCall, rankCall, tau2Of, MODELS, PREDICTORS, METHODS, TESTS, LIMIT_PREDICTORS, N_PREDICTORS, _pt2: pt2, _qt975: qt975, _pz2: pz2 };
+  const api = { regtest, ranktest, rCall, rankCall, tau2Of, MODELS, PREDICTORS, METHODS, TESTS, LIMIT_PREDICTORS, N_PREDICTORS, _pt2: pt2, _qt975: qt975, _pz2: pz2, _loglik: loglik };
   g.AlmRegtest = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

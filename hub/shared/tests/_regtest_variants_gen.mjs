@@ -128,7 +128,11 @@ vf <- function(key, yi, vi, ni, pr, m, tt, how) {
   cat("ALMVF", key, how, paste0('{"zval":', f(d$zval[2]), ',"pval":', f(d$pval[2]), ',"ddf":', f(if (is.na(d$ddf)) NULL else d$ddf),
     ',"est":', f(if (lim) d$beta[1] else NULL), ',"ci_lb":', f(if (lim) d$ci.lb[1] else NULL), ',"ci_ub":', f(if (lim) d$ci.ub[1] else NULL), ',"tau2":', f(d$tau2), '}'), "\\n")
 }`];
-  for (const c of fixtureFits) {
+  for (const packed of fixtureFits) {
+    // The fixture file keeps only `key` ("id predictor model method test", see pack()); the in-memory fits of --from
+    // have the fields. Accept both.
+    let c = packed;
+    if (c.id === undefined && typeof c.key === 'string') { const [id, predictor, model, method, test] = c.key.split(' '); c = { ...c, id, predictor, model, method, test }; }
     if (c.model !== 'rma' || !c.ref || !c.ref.error) continue;
     const how = /full rank/.test(c.ref.error) ? 'scaled' : /Fisher scoring/.test(c.ref.error) ? 'stepadj' : null;
     if (!how) continue;

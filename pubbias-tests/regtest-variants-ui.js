@@ -81,7 +81,10 @@
     el('rtv-note').textContent = reg.note || '';
     el('rtv-csv').disabled = false;
   }
+  // Every entry point re-reads #format first: other scripts set it without an input/change event (the extended-tests
+  // example loader sets it to binary and clicks #btn-run), and the visible sample-size inputs must match what compute() reads.
   function run() {
+    syncControls();
     try { last = compute(); render(last); } catch (e) { clear('Not calculated: ' + e.message); }
   }
   function csv() {
@@ -103,7 +106,7 @@
   for (const id of ['rtv-model', 'rtv-pred', 'rtv-method', 'rtv-test', 'rtv-exact']) el(id).addEventListener('change', () => { syncControls(); clear(); });
   el('rtv-ni').addEventListener('input', () => clear());
   for (const id of ['src', 'format']) if (el(id)) { el(id).addEventListener('input', () => { syncControls(); clear(); }); el(id).addEventListener('change', () => { syncControls(); clear(); }); }
-  if (el('btn-run')) el('btn-run').addEventListener('click', () => clear());
+  if (el('btn-run')) el('btn-run').addEventListener('click', () => { syncControls(); clear(); });
   syncControls();
-  window.AlmRegtestUI = { run, csv, last: () => last, clear };
+  window.AlmRegtestUI = { run, csv, last: () => last, clear, sync: syncControls };
 })();
