@@ -83,35 +83,47 @@
   // Returns b, (X'WX)^-1, residuals e and the quantities rma.uni builds from P = W - W X (X'WX)^-1 X' W.
   function wfit(y, x, w) {
     const k = y.length;
-    let s0 = 0, s1 = 0, s2 = 0, t0 = 0, t1 = 0;
-    for (let i = 0; i < k; i++) { s0 += w[i]; s1 += w[i] * x[i]; s2 += w[i] * x[i] * x[i]; t0 += w[i] * y[i]; t1 += w[i] * x[i] * y[i]; }
-    // Centre x at its weighted mean for a stable inverse.
-    const xm = s1 / s0; let sxx = 0, sxy = 0;
-    for (let i = 0; i < k; i++) { const dx = x[i] - xm; sxx += w[i] * dx * dx; sxy += w[i] * dx * y[i]; }
-    const b1 = sxy / sxx, b0 = t0 / s0 - b1 * xm;
+    let s0 = 0, s1 = 0, t0 = 0;
+    for (let i = 0; i < k; i++) { s0 += w[i]; s1 += w[i] * x[i]; t0 += w[i] * y[i]; }
+    // Centre x and y at their weighted means for a stable inverse and slope. The rounded means leave sum(w dx) and
+    // sum(w dy) away from 0 when the weights span many orders of magnitude and the values are large (ni near 1e6,
+    // effects near 20), so a second pass removes what is left: dx and dy are small, and so is its rounding.
+    let xm = s1 / s0, ybar = t0 / s0, cx = 0, cy = 0;
+    const dx = x.map((xi) => xi - xm), dy = y.map((yi) => yi - ybar);
+    for (let i = 0; i < k; i++) { cx += w[i] * dx[i]; cy += w[i] * dy[i]; }
+    cx /= s0; cy /= s0; xm += cx; ybar += cy;
+    let sxx = 0, sxy = 0;
+    for (let i = 0; i < k; i++) { dx[i] -= cx; dy[i] -= cy; sxx += w[i] * dx[i] * dx[i]; sxy += w[i] * dx[i] * dy[i]; }
+    const b1 = sxy / sxx, b0 = ybar - b1 * xm;
     // (X'WX)^-1 for the uncentred design.
     const inv = [[1 / s0 + xm * xm / sxx, -xm / sxx], [-xm / sxx, 1 / sxx]];
     // Residuals from the centred form, so that b0 (of the size of b1 * xm) does not enter them.
-    const ybar = t0 / s0, dx = x.map((xi) => xi - xm), e = y.map((yi, i) => yi - ybar - b1 * dx[i]);
+    const e = dy.map((d, i) => d - b1 * dx[i]);
     return { b: [b0, b1], inv, e, sw: s0, sxx, dx };
   }
   const sum = (a) => a.reduce((s, v) => s + v, 0);
-  // tr((Xc'WXc)^-1 Xc' diag(a) Xc) for the centred design Xc = [1, x - xm] of fit f, where Xc'WXc = diag(sw, sxx).
-  // P = W - W X (X'WX)^-1 X' W is the same for X and Xc (same column space), so tr(P) and tr(PP) are taken from Xc:
-  // the uncentred moments cancel catastrophically when x is large and nearly constant (agy review of #874).
+  // P = W - W X (X'WX)^-1 X' W is the same for X and the centred design Xc = [1, x - xm] of fit f (same column
+  // space), for which Xc'WXc = diag(sw, sxx). Everything built from P uses Xc: the uncentred moments cancel
+  // catastrophically when x is large and nearly constant (agy review of #874).
   function cmoments(f, a) { // Xc' diag(a) Xc = [[m0, m1], [m1, m2]]
     let m0 = 0, m1 = 0, m2 = 0;
     for (let i = 0; i < a.length; i++) { const d = f.dx[i]; m0 += a[i]; m1 += a[i] * d; m2 += a[i] * d * d; }
     return [m0, m1, m2];
   }
-  // Pieces of P for weights w: RSS = y'Py, trP, trPP, y'PPy.
-  function pstats(y, x, w) {
-    const f = wfit(y, x, w);
+  // Pieces of P for weights w: RSS = y'Py, trP, y'PPy and, with full = true, trPP (only REML needs it; O(k^2)).
+  // The entries of P are P_ii = w_i (1 - w_i g_ii) and P_ij = -w_i w_j g_ij with g_ij = 1 / sw + dx_i dx_j / sxx.
+  // tr(P) is the sum of the P_ii and tr(PP) the sum of all P_ij^2: a sum of squares cannot cancel to 0 or below, as
+  // the expanded form sum(w^2) - 2 tr(A B3) + tr(A B2 A B2) did when weights differ by 2^26 (agy review of 9f28aa88).
+  function pstats(y, x, w, full) {
+    const f = wfit(y, x, w), k = y.length, g0 = 1 / f.sw, g1 = 1 / f.sxx, dx = f.dx;
     const rss = f.e.reduce((s, ei, i) => s + w[i] * ei * ei, 0);
-    const B2 = cmoments(f, w.map((v) => v * v)), B3 = cmoments(f, w.map((v) => v * v * v));
-    const a = B2[0] / f.sw, c = B2[2] / f.sxx; // diagonal of A B2, A = diag(1 / sw, 1 / sxx)
-    const trP = f.sw - (a + c);
-    const trPP = B2[0] - 2 * (B3[0] / f.sw + B3[2] / f.sxx) + (a * a + 2 * B2[1] * B2[1] / (f.sw * f.sxx) + c * c);
+    let trP = 0, trPP = full ? 0 : undefined;
+    for (let i = 0; i < k; i++) {
+      const pii = w[i] * (1 - w[i] * (g0 + dx[i] * dx[i] * g1)); trP += pii;
+      if (!full) continue;
+      let off = 0; for (let j = i + 1; j < k; j++) { const pij = w[i] * w[j] * (g0 + dx[i] * dx[j] * g1); off += pij * pij; }
+      trPP += pii * pii + 2 * off;
+    }
     const yPPy = f.e.reduce((s, ei, i) => s + (w[i] * ei) * (w[i] * ei), 0);
     return { f, rss, trP, trPP, yPPy };
   }
@@ -159,12 +171,14 @@
     if (method === 'ML' || method === 'REML' || method === 'EB') {
       let t2 = Math.max(0, he()), conv = false;
       for (let iter = 1; iter <= MAXITER; iter++) {
-        const old = t2, w = v.map((vi) => 1 / (vi + t2)), s = pstats(yc, x, w);
+        const old = t2, w = v.map((vi) => 1 / (vi + t2)), s = pstats(yc, x, w, method === 'REML');
         let adj = method === 'ML' ? (s.yPPy - s.f.sw) / sum(w.map((q) => q * q))
           : method === 'REML' ? (s.yPPy - s.trP) / s.trPP
             : (s.rss * k / (k - p) - k) / s.f.sw;
-        if (Number.isNaN(adj)) adj = 0;
-        while (t2 + adj < 0) adj /= 2;
+        if (Number.isNaN(adj)) adj = 0; // as rma.uni
+        // A step of +-Infinity (a denominator that underflowed to 0) can never be halved into range: stop, do not loop.
+        if (!Number.isFinite(adj)) throw Error('Fisher scoring algorithm did not converge (the tau^2 step is not finite: the weights are too extreme for double precision).');
+        for (let h = 0; t2 + adj < 0; h++) { if (h > 2200) throw Error('Fisher scoring algorithm did not converge (step halving did not end).'); adj /= 2; }
         t2 += adj;
         if (Math.abs(old - t2) <= THRESHOLD * Math.max(1, t2)) { conv = true; break; }
       }
@@ -296,7 +310,7 @@
   }
   const rankCall = (o) => 'ranktest(yi, vi' + (o && o.exact === false ? ', exact = FALSE' : '') + ')';
 
-  const api = { regtest, ranktest, rCall, rankCall, tau2Of, MODELS, PREDICTORS, METHODS, TESTS, LIMIT_PREDICTORS, N_PREDICTORS, _pt2: pt2, _qt975: qt975, _pz2: pz2, _loglik: loglik };
+  const api = { regtest, ranktest, rCall, rankCall, tau2Of, MODELS, PREDICTORS, METHODS, TESTS, LIMIT_PREDICTORS, N_PREDICTORS, _pt2: pt2, _qt975: qt975, _pz2: pz2, _loglik: loglik, _pstats: pstats };
   g.AlmRegtest = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
