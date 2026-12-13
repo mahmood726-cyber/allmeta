@@ -44,7 +44,7 @@ Reviewed `influence/index.html`, `influence/README.md`, and `influence/RETROFIT_
 
 | Existing statement / restriction | Verdict |
 |---|---|
-| README and footer: intercept-only REML random-effects model | REMAINS by design for this batch. Other estimators, moderators, tests and custom weights would require changes to every refit and a larger R-backed batch. |
+| README and footer: intercept-only REML random-effects model | Estimators: CLOSED beside the frozen REML output by the "Influence under any tau^2 estimator" panel (`influence/estimator-panel.js`): `influence()` and `leave1out()` for EE, DL, HE, HS, SJ, ML, REML, EB and PM, matched to metafor 4.8-0 over the pinned corpus (`hub/shared/tests/unit/b1-influence-estimators.test.mjs`). Moderators, other tests and custom weights REMAIN. |
 | At least three studies; cannot re-pool when fewer than three remain | REMAINS. k=2 influence behavior and failure semantics need the R oracle and a separate analysis-contract change. |
 | Input `effect, SE[, label]`, invalid lines refused; CSV `study, yi, vi` | REMAINS by design. Optional missing-row dropping, clusters and user weights are outside this residual batch. |
 | LOO axis comment: log scale is not offered because effects are on analysis scale | REMAINS by design; transformed axes/back-transformation are separate audit features. |
