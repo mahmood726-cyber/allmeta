@@ -243,7 +243,7 @@ test('p11fix P1: the R script checks for the metafor Fisher-scoring -Inf step be
   const r = R.buildParity(O.exportObject(s));
   const g = r.indexOf('fs_hangs <- function'), chk = r.indexOf('hang <- '), fitAt = r.indexOf('res <- fit('), inf = r.indexOf('inf <- with_code(influence, res)');
   assert.ok(g > 0 && chk > g && fitAt > chk && inf > fitAt, 'guard defined and evaluated before the first fit');
-  for (const t of ['adj == -Inf', 'sum(diag(PP))', 'start_tau(dat$yi[-i], dat$vi[-i])', 'stop(']) assert.ok(r.includes(t), t);
+  for (const t of ['adj == -Inf', 'sum(diag(PP))', 'reml_tau(dat$yi[-i], dat$vi[-i])', 'stop(']) assert.ok(r.includes(t), t);
 });
 test('p11fix (agy check 1): the influence-analysis R script does not claim to compare the Baujat and radial values it does not compare', () => {
   const rows = [0, 1, 2].map(i => ({ label: 'S' + (i + 1), te: 0.1 * i, se: 0.2 }));

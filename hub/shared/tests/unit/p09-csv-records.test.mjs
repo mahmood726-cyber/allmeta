@@ -56,8 +56,9 @@ function app(restored = null) {
     run: () => element('btn-run').listeners.click(),
     snapshot: () => copy(undoOptions.snapshot()),
     restore: state => undoOptions.restore(state),
+    upload(text) { csvOptions.onParse((csvOptions.parse || csvUpload.parse)(text, csvOptions.columns)); },
     importCSV(text) {
-      const parsed = csvUpload.parse(text, csvOptions.columns);
+      const parsed = (csvOptions.parse || csvUpload.parse)(text, csvOptions.columns);
       assert.deepEqual(copy(parsed.warnings), []);
       assert.equal(parsed.rows.length, 2, 'CSV input contains exactly two records');
       csvOptions.onParse(parsed);
@@ -256,4 +257,64 @@ test('P09-R1 control: archived corpus records and GLMM scripts are unchanged', t
     studies += rows.length;
   }
   t.diagnostic(`Replayed ${corpus.length} archived input configurations, ${studies} study rows; no R fits executed.`);
+});
+
+// Codex second opinion on ddd54c5b: the shared upload parser repaired malformed CSV before the strict parser saw it.
+for (const [name, text] of [['a quoted empty record', 'events,total,label\n10,100,A\n20,100,B\n""\n'],
+  ['a stray carriage return inside a count', 'events,total,label\n1\r0,100,A\n20,100,B'],
+  ['text after a closing quote', 'events,total,label\n"1"2,100,A\n20,100,B'],
+  ['an unclosed quote', 'events,total,label\n10,100,"A\n20,100,B'],
+  ['a thousands comma read as a column break', 'events,total,label\n1,234,10000,A\n20,100,B']]) {
+  test(`an uploaded CSV with ${name} is refused, not repaired`, () => {
+    const h = app();
+    h.run();
+    assert.ok(h.result(), 'a fit is on screen before the upload');
+    h.upload(text);
+    assert.equal(h.result(), null);
+    assert.deepEqual(h.bus(), []);
+    assert.match(h.element('res-body').innerHTML, /CSV rejected/);
+    assert.equal(h.element('forest').innerHTML, '');
+  });
+}
+for (const text of ['﻿label,events,total\r\nA,10,100\r\n\r\n"B, two",20,100\r\n', 'events,total,label\n10,100,"A\rB"\n20,100,B']) {
+  test(`control: a well-formed upload still fits ${JSON.stringify(text.slice(0, 24))}`, () => {
+    const h = app();
+    h.upload(text.replace('\r\n\r\n', '\r\n'));
+    assert.equal(h.result().k, 2);
+  });
+}
+test('a refused one-study run clears the previous forest and heterogeneity', () => {
+  const h = app();
+  h.run();
+  h.element('src').value = '10,100,A';
+  h.run();
+  assert.equal(h.element('forest').innerHTML, '');
+  assert.equal(h.element('het').innerHTML, '');
+});
+
+test('the GLMM reads blank lines and a leading + as the main table does, but not a quoted empty record', () => {
+  const a = app();
+  a.element('src').value = '5, 50, A\n\n8, 60, B\n+4, 40, C';
+  assert.deepEqual(a.plusRows().map(r => [r.x, r.n]), [[5, 50], [8, 60], [4, 40]]);
+  a.element('src').value = '5, 50\n""\n8, 60';
+  assert.throws(() => a.plusRows(), /Invalid counts/);
+});
+
+// Codex review of c3a2c1c9: the upload was validated as records, then re-read by the shared parser, which does not
+// treat a space before an opening quote the same way, so a quoted multi-line label became an extra 90/100 study.
+test('an uploaded label quoted after a space stays one label (k = 2, metafor PLO/PM 0.1465667)', () => {
+  const h = app();
+  h.upload('events,total,label\n10,100, "A\n90,100,Injected"\n20,100,B\n');
+  const r = h.result();
+  assert.equal(r.k, 2);
+  // R 4.6.0, metafor 5.2.1: transf.ilogit(coef(rma(measure="PLO", xi=c(10,20), ni=c(100,100), method="PM"))) = 0.1465666764
+  assert.ok(Math.abs(r.poolP - 0.1465666764) < 1e-6, String(r.poolP));
+});
+test('a rejected upload hides the previous "Analysis updated" notice', () => {
+  const h = app();
+  h.run();
+  h.element('analysis-status').hidden = false;
+  h.upload('events,total,label\n10,100,A\n20,100,B\n""');
+  assert.match(h.element('res-body').innerHTML, /CSV rejected/);
+  assert.equal(h.element('analysis-status').hidden, true);
 });
