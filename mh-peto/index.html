@@ -348,12 +348,16 @@ StudyE, 4, 600, 10, 600</textarea>
         // fifth field remain legacy; a quoted first field with an empty fifth field
         // remains canonical so that a missing n2 is refused rather than shifted.
         // A four-count header (e1,n1,e2,n2) declares counts first: a 5-field row starting with a number is read
-        // so, the fifth field being a trailing label (a row starting with text is a label-first row) ("1,10,20,100,200" was read label-first, MH OR 2.2 instead of 0.31; Codex second
-        // opinion on #766). Without a header a row is read counts-first (legacy) only when its fifth field is a real
+        // so when its fifth field is not a number, that field being a trailing label (a row starting with text is a
+        // label-first row). Without a header a row is read counts-first (legacy) only when its fifth field is a real
         // text label: a missing-value word or a number-like field ("NA", "1,000") is a bad n2, so '"1",10,20,100,NA'
         // is refused instead of being shifted into counts 1,10,20,100 with label "NA". A fifth field that is quoted while
         // the first is not ('1,10,2,20,"None"') is a label whatever it says, as on main (Codex on #832).
-        if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0])))) { counts = f.slice(0, 4); label = f[4]; }
+        // Ruling of 13 Dec: five numbers under that header keep main's reading (the first number is the study label),
+        // and the line is named; the counts-first reading shifted rows main pooled and refused "1,12,500,20,500".
+        var fiveNumbers = f.length === 5 && columnOrder === 'counts' && looksNumeric(f[0]) && looksNumeric(f[4]);
+        if (fiveNumbers) notes.push('Line ' + lineNo + ': five numbers under an e1,n1,e2,n2 header: "' + f[0] + '" is read as the study label and the other four as e1, n1, e2, n2 (as before). If "' + f[0] + '" is e1 and "' + f[4] + '" the label, add a study column to the header and put the label first.');
+        if (f.length === 5 && (columnOrder === 'legacy' || (columnOrder === 'counts' && looksNumeric(f[0]) && !fiveNumbers))) { counts = f.slice(0, 4); label = f[4]; }
         else if (f.length === 5 && (columnOrder === 'canonical' || !(looksNumeric(f[0]) && (isTextLabel(f[4]) || isOtherLabel(f[4]) || (sp.lastQuoted && !sp.firstQuoted && f[4] !== '' && !looksNumeric(f[4])) || (f[4] === '' && !sp.firstQuoted))))) { label = f[0]; counts = f.slice(1, 5); }
         // A header with a study column needs all five fields: a 4-field row is short a
         // label or a count and is never read counts-first (Codex/agy review of #766).
