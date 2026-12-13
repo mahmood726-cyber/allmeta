@@ -778,7 +778,10 @@
       if (!rows || !rows.length) {
         // Studies are on the bus but the converter left every one of them out (e.g. all double-zero, as netmeta
         // pairwise(allstudies = FALSE)). That is not an empty bus: say so rather than fall back to the demo network.
+        // A bus the converter does not read at all (RD or HR, studies with one arm) names nobody: that is main's
+        // "nothing on the bus" (demo at start-up, the usual alert on the button), not an empty notice.
         const ex = converted.excluded || [];
+        if (!ex.length) return null;
         return { error: "No analysable contrasts: every study on the extraction bus was left out. " + ex.map(x =>
           String(x.study).replace(/[\r\n]+/g, " ") + (x.treatment1 != null ? " (" + x.treatment1 + " vs " + x.treatment2 + ")" : "") + ": " + x.reason
         ).join(" ") + " No extraction data were imported and the example network was not loaded." };
