@@ -292,7 +292,13 @@
       if (header >= 0) for (let j = 3; j < headNames.length; j++) {
         if (!headNames[j] || roleOf(j)) continue;
         const name = 'Header column "' + rows[header][j].trim() + '"';
-        if (nameRole(j)) { const r = nameRole(j), c = r === "year" ? yearCol : groupCol; warnings.push(name + ' is not used: "' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r); }
+        if (nameRole(j)) {
+          const r = nameRole(j), c = r === "year" ? yearCol : groupCol, taken = '"' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r;
+          // Still read by position when the other role has no named column, as main read it: say so.
+          if (j === 3 && pos3) warnings.push(name + ' is not read as the ' + r + ': ' + taken + '. It is read by its position (4th field) as without a header, the year, or on a 4-field row the group unless it is a number of 4+ characters');
+          else if (j === 4 && pos4) warnings.push(name + ' is not read as the ' + r + ': ' + taken + '. It is read by its position (5th field) as the group, as without a header');
+          else warnings.push(name + ' is not used: ' + taken);
+        }
         else if (j === 3 && pos3) warnings.push(name + ' is not a column name the page knows: read by its position (4th field) as without a header, the year, or on a 4-field row the group unless it is a number of 4+ characters. Name it year (or order) or group (or stratum, category) to settle it');
         else if (j === 4 && pos4) warnings.push(name + ' is not a column name the page knows: read by its position (5th field) as the group. Name it group (or stratum, category) to settle it');
         else warnings.push(name + ' is not used: name it year (or order) or group (or stratum, category) to use it');
@@ -318,8 +324,9 @@
         // The year must be a number in the field ("1st" is not a year; round 9), or a four-digit year with
         // a letter suffix: "1994a"/"1994b" is how same-year studies are told apart (metafor's dat.curtin2002
         // and dat.spooner2002 in the R-pinned corpus), and R's analysis orders them by 1994. A range or season ("1998-2001", "2019/20") orders by its first year, as main's
-        // parseFloat read it (Fable review of #832).
-        const yearOf = v => { const t = String(v == null ? "" : v).trim(); if (isNum(t)) return Number(t); const m = /^(\d{4})(?:[a-z]{1,2}|\s*[-\u2013\/]\s*\d{2,4})$/i.exec(t); return m ? Number(m[1]) : null; };
+        // parseFloat read it (Fable review of #832), and so does a date that starts with its year ("2020-01-15",
+        // "2018/06/01", "2017-05-02T10:30", "2016 Jun"; agy review of #832 @dac9981f).
+        const yearOf = v => { const t = String(v == null ? "" : v).trim(); if (isNum(t)) return Number(t); const m = /^(\d{4})(?:[a-z]{1,2}|(?:\s*[-\u2013\/]\s*\d{1,4}){1,2}(?:[T ]\d{1,2}:\d{2}\S*)?|\s*[-\u2013\/ ]\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)$/i.exec(t); return m ? Number(m[1]) : null; };
         const setYear = v => { year = yearOf(v); };
         if (header >= 0) {
           // A header names the columns: read each field by its column name, not its position.
