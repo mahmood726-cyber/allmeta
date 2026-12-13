@@ -172,6 +172,21 @@ test('Codex #766: an all-numeric 5-field row under e1,n1,e2,n2 is read counts-fi
     { label: '300', e1: 2, n1: 20, e2: 30, n2: 100 },
   ]);
 });
+// Parser rule (13 Dec 2026): where the reading differs from main's, the row is named. Main read these rows
+// label-first (label "1", 10/20 against 100/200); the header's reading is kept and the page says so per line.
+test('a 5-number row read counts-first under e1,n1,e2,n2 is named in a note; rows main read the same way are not', () => {
+  const a = app();
+  const p = a.ctx.parseInput('e1,n1,e2,n2\n1,10,20,100,200\n2,20,30,100,Trial B\n3,30,40,100');
+  assert.deepEqual(plain(p.errors), []);
+  const named = plain(p.notes).filter(n => /^Line 2:/.test(n));
+  assert.equal(named.length, 1, 'line 2 is named once: ' + JSON.stringify(p.notes));
+  assert.match(named[0], /fifth value \("200"\)/);
+  assert.match(named[0], /label/);
+  assert.equal(plain(p.notes).filter(n => /^Line [34]:/.test(n)).length, 0, 'a text label and a 4-field row are read as on main');
+  // No header, or a header with a study column: main's reading is kept, so nothing is named.
+  assert.deepEqual(plain(a.ctx.parseInput('1,10,20,100,200\n2,20,30,100,300').notes), []);
+  assert.equal(plain(a.ctx.parseInput('study,e1,n1,e2,n2\n1,10,20,100,200').notes).length, 1);
+});
 test('Codex #766: without a header a quoted first field is the label, so a bad n2 is refused, not shifted', () => {
   const a = app();
   // Round 2: 1e3 and 0x10 are numbers to JS (base refused them as n2); isTextLabel took them as labels.
