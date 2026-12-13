@@ -44,3 +44,18 @@ test('control: a 4-field row that leaves out its year keeps its group, as on mai
   const r = run('label,est,se,year,group\nA,0.10,0.10,2015,G1\nB,0.20,0.12,G1');
   assert.deepEqual(yg(r), [['A', 2015, 'G1'], ['B', null, 'G1']]);
 });
+// agy review of #832 @dac9981f: a second column named like the year, with no group column named, is still the
+// group by position (as on main), so the note must not say it "is not used". The same for a second group name
+// in the 4th column when no year column is named.
+test('a second year-like or group-like name that is read by position is reported as read, not as "not used"', () => {
+  const r = run('study,est,se,year,order\nA,0.1,0.2,2005,2\nB,0.3,0.25,2001,1');
+  assert.deepEqual(yg(r), [['A', 2005, '2'], ['B', 2001, '1']]);
+  assert.equal(r.warnings.length, 1);
+  assert.doesNotMatch(r.warnings[0], /is not used/);
+  assert.match(r.warnings[0], /Header column "order".*"year" \(column 4\) is already the year.*read by its position \(5th field\) as the group/);
+  const r2 = run('study,est,se,arm,group\nA,0.1,0.2,2,Europe\nB,0.3,0.25,1,Asia');
+  assert.deepEqual(yg(r2), [['A', 2, 'Europe'], ['B', 1, 'Asia']]);
+  assert.equal(r2.warnings.length, 1);
+  assert.doesNotMatch(r2.warnings[0], /is not used/);
+  assert.match(r2.warnings[0], /Header column "arm".*"group" \(column 5\) is already the group.*read by its position \(4th field\)/);
+});

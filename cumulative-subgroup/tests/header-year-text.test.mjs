@@ -41,3 +41,21 @@ test('year ranges and seasons are read by their first year, with or without a he
   const bare = run('A, 0.10, 0.10, 1998-2001\nB, 0.20, 0.12, 2019/20');
   assert.deepEqual(bare.studies.map(s => [s.year, s.group]), [[1998, null], [2019, null]]);
 });
+// A full date in the year column orders by its year, as main's parseFloat read it; it must not lose the year
+// or become the group (agy review of #832 @dac9981f).
+test('dates are read by their year, with or without a header', () => {
+  const want = [['A', 2020, 'G1'], ['B', 2018, 'G2'], ['C', 2019, 'G2'], ['D', 2017, 'G1'], ['E', 2016, 'G1']];
+  const rows = 'A,0.1,0.2,2020-01-15,G1\nB,0.3,0.1,2018/06/01,G2\nC,0.2,0.1,2019-3-7,G2\nD,0.2,0.1,2017-05-02T10:30:00Z,G1\nE,0.2,0.1,2016 Jun,G1';
+  for (const head of ['study,est,se,date,group\n', 'study,est,se,year,group\n', 'study,est,se,when,group\n', '']) {
+    const r = run(head + rows);
+    assert.deepEqual(r.studies.map(s => [s.label, s.year, s.group]), want, JSON.stringify(head));
+    assert.equal(r.warnings.filter(w => /^Line/.test(w)).length, 0, JSON.stringify(head) + ' ' + r.warnings.join(' | '));
+  }
+  for (const head of ['study,est,se,date\n', '']) {
+    const r = run(head + 'A,0.1,0.2,2020-01-15\nB,0.3,0.1,2018/06/01\nC,0.3,0.1,2016 Jun');
+    assert.deepEqual(r.studies.map(s => [s.year, s.group]), [[2020, null], [2018, null], [2016, null]], JSON.stringify(head));
+  }
+  // Controls: text that only starts with digits is still not a year.
+  const c = run('A,0.1,0.1,1st,G1\nB,0.2,0.2,2019x2,G2\nC,0.2,0.2,2019 pilot,G2');
+  assert.deepEqual(c.studies.map(s => s.year), [null, null, null]);
+});
