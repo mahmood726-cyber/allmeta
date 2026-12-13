@@ -182,3 +182,20 @@ test('a year cell with trailing characters under a header is the number main rea
   assert.deepEqual(yearsOf(run('A,0.1,0.1,early,G\nB,0.1,0.1,NA,G')), [null, null]);
   assert.deepEqual(compact(run('A,0.1,0.2,100mg\nB,0.1,0.2,2nd line')), [['A', 0.1, 0.2, null, '100mg'], ['B', 0.1, 0.2, null, '2nd line']]);
 });
+// agy review of #768 @1d03aa27 (13 Dec): a blank 5th header cell before a 6th column (spreadsheet paste)
+// lost every group with no note; main reads the 5th column as the group by position.
+test('a blank 5th header cell before a 6th column is still the group by position (main: Europe/Asia), with a note', () => {
+  const r = run('Study,logOR,SE,Year,,Notes\nA,-0.2,0.1,2001,Europe,ok\nB,-0.4,0.2,2002,Europe,ok\nC,0.3,0.1,2003,Asia,ok');
+  assert.deepEqual(compact(r), [['A', -0.2, 0.1, 2001, 'Europe'], ['B', -0.4, 0.2, 2002, 'Europe'], ['C', 0.3, 0.1, 2003, 'Asia']]);
+  assert.match(r.warnings.join(' | '), /The unnamed 5th header column is read as the group \(5th column, as before\)/);
+  // Blank 4th and 5th cells: the year and the group by position, each with its note.
+  const r2 = run('Study,logOR,SE,,,Notes\nA,-0.2,0.1,2003,Europe,ok\nB,-0.4,0.2,2001,Europe,ok\nC,0.3,0.1,2002,Asia,ok');
+  assert.deepEqual(compact(r2), [['A', -0.2, 0.1, 2003, 'Europe'], ['B', -0.4, 0.2, 2001, 'Europe'], ['C', 0.3, 0.1, 2002, 'Asia']]);
+  assert.match(r2.warnings.join(' | '), /The unnamed 4th header column is read by position as the year/);
+  assert.match(r2.warnings.join(' | '), /The unnamed 5th header column is read as the group/);
+});
+test('a blank 5th header cell beside a column named group is left out, and the note says so', () => {
+  const r = run('Study,logOR,SE,Year,,Group\nA,-0.2,0.1,2001,x,Europe\nB,0.3,0.1,2003,y,Asia');
+  assert.deepEqual(compact(r), [['A', -0.2, 0.1, 2001, 'Europe'], ['B', 0.3, 0.1, 2003, 'Asia']]);
+  assert.match(r.warnings.join(' | '), /The unnamed 5th header column is not used/);
+});
