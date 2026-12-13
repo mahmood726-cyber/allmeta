@@ -223,6 +223,170 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       <div id="loo-host" role="status" aria-live="polite" style="margin-top:0.7rem"></div>
     </section>
   </main>
+  <details id="fpo-panel" class="panel" role="region" aria-label="Pooling options: tau squared estimator, interval and prediction interval"
+           style="margin:1.5rem clamp(1rem,3vw,3rem)">
+    <summary>Pooling options: any tau squared estimator, Hartung-Knapp variants and prediction intervals (as R meta)</summary>
+    <template id="fpo-controls">
+    <p class="hint">Opt-in analysis of the studies above, as the page parses them. The forest plot, its pooled rows,
+      the stats and every export above are unchanged (Paule-Mandel with modified Hartung-Knapp). Here the pooled rows
+      are those of R meta 8.3 <code>print(metagen(...))</code> and <code>forest()</code>: common effect model, random
+      effects model, prediction interval, tau squared and tau with Q-profile CI, I squared and H (Q-based, with CI),
+      the Q test and the study weights. Effects on the analysis (input) scale; 95%. The tau squared CI is the
+      Q-profile bound solved to full precision; R's confint() stops at its default tolerance (about 1e-4), so R's printout
+      can differ in the fourth decimal. Paule-Mandel with the
+      interval "Hartung-Knapp, ad hoc se" and the prediction interval "t(k-1), Hartung-Knapp SE, ad hoc se"
+      reproduces the page's own pooled row and prediction interval.</p>
+    <label for="fpo-method">Tau squared estimator (method.tau)</label>
+    <select id="fpo-method">
+      <option value="REML">Restricted maximum likelihood (REML; meta and metafor default)</option>
+      <option value="DL">DerSimonian-Laird (DL)</option>
+      <option value="PM">Paule-Mandel (PM; the page's pooled row)</option>
+      <option value="ML">Maximum likelihood (ML)</option>
+      <option value="HE">Hedges (HE)</option>
+      <option value="SJ">Sidik-Jonkman (SJ)</option>
+      <option value="HS">Hunter-Schmidt (HS)</option>
+      <option value="EB">Empirical Bayes (EB)</option>
+    </select>
+    <label for="fpo-ci">Random effects interval (method.random.ci, adhoc.hakn.ci)</label>
+    <select id="fpo-ci">
+      <option value="classic">Classic, normal (z): "classic" (meta default)</option>
+      <option value="HK">Hartung-Knapp, t(k-1): "HK"</option>
+      <option value="HK-se">Hartung-Knapp, ad hoc se: classic SE when q &lt; 1 (the page's pooled row; metafor test = "adhoc")</option>
+      <option value="HK-ci">Hartung-Knapp, ad hoc ci: classic z interval when it is wider (Jackson et al. 2017)</option>
+      <option value="HK-IQWiG6">Hartung-Knapp, ad hoc IQWiG6: classic SE when the HK interval is narrower than DerSimonian-Laird's</option>
+    </select>
+    <label for="fpo-pi">Prediction interval (method.predict, adhoc.hakn.pi)</label>
+    <select id="fpo-pi">
+      <option value="V">t(k-1), classic SE: "V" (meta default)</option>
+      <option value="HTS">t(k-2), classic SE: "HTS" (Higgins-Thompson-Spiegelhalter; k &ge; 3)</option>
+      <option value="HK">t(k-1), Hartung-Knapp SE: "HK"</option>
+      <option value="HK-se">t(k-1), Hartung-Knapp SE, ad hoc se (the page's prediction interval)</option>
+      <option value="none">None (prediction = FALSE)</option>
+    </select>
+    <label><input type="checkbox" id="fpo-draw"> Draw these settings as a separate forest plot (the plot above stays as it is)</label>
+    <div class="actions">
+      <button type="button" id="fpo-run">Pool with these settings</button>
+      <button type="button" id="fpo-csv" disabled>Download CSV</button>
+      <button type="button" id="fpo-svg" disabled hidden>Download this plot (SVG)</button>
+    </div>
+    <p id="fpo-message" role="status" aria-live="polite">No pooling run.</p>
+    <div style="overflow-x:auto">
+      <table id="fpo-summary" class="loo-table" hidden>
+        <caption>Pooled rows, as print(metagen) gives them (4 decimals; the CSV carries full precision)</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Estimate</th><th scope="col">95%-CI</th><th scope="col">z|t</th><th scope="col">p-value</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <pre id="fpo-het" hidden style="white-space:pre-wrap"></pre>
+    <div style="overflow-x:auto">
+      <table id="fpo-weights" class="loo-table" hidden>
+        <caption>Study weights (%), as the forest plot's weight columns</caption>
+        <thead><tr><th scope="col">Study</th><th scope="col">Estimate</th><th scope="col">95%-CI</th><th scope="col">%W(common)</th><th scope="col">%W(random)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="fpo-plot" hidden></div>
+    <p id="fpo-r-label" hidden>R code for this analysis (data as parsed by the page):</p>
+    <pre id="fpo-r" hidden style="white-space:pre-wrap;word-break:break-all;max-height:16rem;overflow:auto"></pre>
+    </template>
+  </details>
+  <script src="pooling-options.js"></script>
+  <script id="fpo-ui">
+  (function () {
+    "use strict";
+    const el = id => document.getElementById(id);
+    const panel = el("fpo-panel");
+    // Mount on first open: closed, the panel adds nothing to the page.
+    panel.addEventListener("toggle", function () {
+      if (!panel.open || panel.dataset.ready) return;
+      panel.dataset.ready = "1";
+      const template = el("fpo-controls");
+      panel.appendChild(template.content.cloneNode(true));
+      template.remove();
+      const message = el("fpo-message"), sumT = el("fpo-summary"), wT = el("fpo-weights"), het = el("fpo-het"), rPre = el("fpo-r"), plot = el("fpo-plot");
+      let result = null, usedSig = null, svgText = null;
+      // Everything the pooled rows and the separate plot depend on: the data, the display fields and the axis override.
+      const sig = () => JSON.stringify(["f-data", "f-scale", "f-null", "f-title", "f-effect"].map(id => el(id) ? el(id).value : null).concat([window.__almAxis || null]));
+      function invalidate(why) {
+        result = null; usedSig = null; svgText = null;
+        el("fpo-csv").disabled = true; el("fpo-svg").disabled = true; el("fpo-svg").hidden = true;
+        sumT.tBodies[0].replaceChildren(); wT.tBodies[0].replaceChildren();
+        sumT.hidden = wT.hidden = het.hidden = rPre.hidden = el("fpo-r-label").hidden = plot.hidden = true;
+        het.textContent = rPre.textContent = ""; plot.replaceChildren();
+        message.textContent = why;
+      }
+      const changed = "Inputs changed. Pool again to update the results.";
+      ["fpo-method", "fpo-ci", "fpo-pi"].forEach(id => el(id).addEventListener("change", () => invalidate(changed)));
+      // The page re-renders its plot on every input change (typing, import, example, hero data, reset, undo, axis).
+      new MutationObserver(() => { if (usedSig !== null && sig() !== usedSig) invalidate(changed); })
+        .observe(el("svg-host"), { childList: true, subtree: true });
+      const f4 = x => x === null || x === undefined || !Number.isFinite(x) ? "n/a" : x.toFixed(4);
+      const fp = p => !Number.isFinite(p) ? "n/a" : p < 1e-4 ? "< 0.0001" : p.toFixed(4);
+      const ci = (lo, hi) => lo === null || hi === null ? "n/a" : "[" + f4(lo) + "; " + f4(hi) + "]";
+      const pct = (x, lo, hi) => (100 * x).toFixed(1) + "%" + (lo === null ? "" : " [" + (100 * lo).toFixed(1) + "%; " + (100 * hi).toFixed(1) + "%]");
+      const t2 = x => x > 0 && x < 1e-4 ? "< 0.0001" : f4(x);
+      function addRow(tbody, head, cells) {
+        const tr = document.createElement("tr");
+        const th = document.createElement("th"); th.scope = "row"; th.textContent = head; tr.appendChild(th);
+        cells.forEach(c => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); });
+        tbody.appendChild(tr);
+      }
+      function drawPlot() {
+        plot.replaceChildren(); svgText = null; el("fpo-svg").hidden = el("fpo-svg").disabled = true;
+        if (!result || !el("fpo-draw").checked) { plot.hidden = true; return; }
+        const P = window.AlmForestPooling;
+        svgText = window.__almForestPoolingSvg ? window.__almForestPoolingSvg(P.plotPool(result), P.plotLabels(result)) : null;
+        // Its own title / description ids, so the page's plot keeps the only fpTitle / fpDesc.
+        if (svgText) svgText = svgText.replace(/"fpTitle"/g, '"fpoTitle"').replace(/"fpDesc"/g, '"fpoDesc"').replace('aria-labelledby="fpTitle fpDesc"', 'aria-labelledby="fpoTitle fpoDesc"');
+        if (!svgText) { plot.hidden = true; return; }
+        plot.innerHTML = svgText; // the page's own renderer; labels and values are escaped there
+        plot.hidden = false; el("fpo-svg").hidden = el("fpo-svg").disabled = false;
+      }
+      el("fpo-draw").addEventListener("change", drawPlot);
+      el("fpo-run").addEventListener("click", function () {
+        invalidate("Running.");
+        const s = sig();
+        try {
+          const studies = (window._almLastStudies ? window._almLastStudies() : []).map(x => ({ label: x.label, est: x.est, se: x.se, v: x.v }));
+          if (studies.length < 2) throw new RangeError("random-effects pooling needs at least 2 valid study rows above.");
+          const opts = { method: el("fpo-method").value, ci: el("fpo-ci").value, pi: el("fpo-pi").value };
+          const P = window.AlmForestPooling, r = P.analyze(studies, opts);
+          const tb = sumT.tBodies[0];
+          [r.common, r.random].forEach(m => addRow(tb, m.label, [f4(m.est), ci(m.lo, m.hi), m.stat.toFixed(2), fp(m.p)]));
+          if (r.predict) addRow(tb, r.predict.label, ["", ci(r.predict.lo, r.predict.hi), "", ""]);
+          const h = r.het;
+          het.textContent = "Number of studies: k = " + r.k + "\n\nQuantifying heterogeneity (with 95%-CIs):\n" +
+            " tau^2 = " + t2(h.tau2) + " " + ci(h.tau2_lo, h.tau2_hi) + "; tau = " + f4(h.tau) + " " + ci(h.tau_lo, h.tau_hi) + "\n" +
+            " I^2 = " + pct(h.I2, h.I2_lo, h.I2_hi) + "; H = " + h.H.toFixed(2) + (h.H_lo === null ? "" : " [" + h.H_lo.toFixed(2) + "; " + h.H_hi.toFixed(2) + "]") + "\n\n" +
+            "Test of heterogeneity:\n Q = " + h.Q.toFixed(2) + ", d.f. = " + h.Q_df + ", p-value " + (h.Q_p < 1e-4 ? "< 0.0001" : "= " + h.Q_p.toFixed(4)) + "\n\n" +
+            "Methods: " + P.NAMES[r.method] + " estimator for tau^2; Q-profile CI for tau^2 and tau; I^2 based on Q" +
+            (r.random.dist === "t" ? "; Hartung-Knapp (t, df = " + r.random.df + ")" : "; normal (z) interval") +
+            (r.predict ? "; prediction interval t(df = " + r.predict.df + ")" : "") + ".\n" +
+            "(For comparison: tau^2-based I^2, as metafor and the page's stats: " + h.I2_tau2.toFixed(1) + "%.)";
+          r.weights.forEach(w => addRow(wT.tBodies[0], w.label, [f4(w.est), ci(w.est - 1.959963984540054 * w.se, w.est + 1.959963984540054 * w.se), w.w_common.toFixed(1), w.w_random.toFixed(1)]));
+          sumT.hidden = wT.hidden = het.hidden = false;
+          rPre.textContent = P.rCode(studies, opts); rPre.hidden = el("fpo-r-label").hidden = false;
+          result = r; usedSig = s;
+          el("fpo-csv").disabled = false;
+          drawPlot();
+          message.textContent = "Pooled " + r.k + " studies: " + r.random.label + " " + f4(r.random.est) + " " + ci(r.random.lo, r.random.hi) +
+            (r.predict ? "; prediction interval " + ci(r.predict.lo, r.predict.hi) : "") + ".";
+        } catch (error) {
+          invalidate("Pooling refused: " + error.message);
+        }
+      });
+      function download(text, type, name) {
+        const url = URL.createObjectURL(new Blob([text], { type: type }));
+        const link = document.createElement("a");
+        link.href = url; link.download = name;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      el("fpo-csv").addEventListener("click", () => { if (result) download(window.AlmForestPooling.csv(result), "text/csv;charset=utf-8", "forest-pooling-options.csv"); });
+      el("fpo-svg").addEventListener("click", () => { if (svgText) download(svgText, "image/svg+xml", "forest-pooling-options.svg"); });
+    });
+  })();
+  </script>
 
   <p class="footer-note">Pooling: fixed-effect (inverse-variance) and random-effects (Paule-Mandel τ² + Hartung-Knapp-Sidik-Jonkman SE correction with floor q* ≥ 1, per Cochrane Handbook §10.10.4). The dashed band is the 95% prediction interval (μ ± t<sub>k−1</sub> × √(SE<sub>HKSJ</sub><sup>2</sup> + τ<sup>2</sup>) per Cochrane Handbook v6.5, matches <code>metafor::predict</code>; undefined for k&lt;2). Computed client-side; no data leaves the browser.</p>
 
@@ -487,7 +651,10 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       return ticks;
     }
 
-    function buildSvg(state, studies, fe, re) {
+    // lab (optional; the pooling-options panel's separate plot): { re, ci, pi } labels for the RE diamond, its CI
+    // wording in the accessible description and the PI row. Omitted, the plot is exactly the page's own.
+    function buildSvg(state, studies, fe, re, lab) {
+      lab = lab || {};
       const LEFT = 240, RIGHT = 180, TOP = 80, BOTTOM = 110;
       const rowH = 22;
       const k = studies.length;
@@ -538,7 +705,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       let descA11y = "";
       if (re && isFinite(re.mu)) {
         descA11y = "Random-effects pooled estimate " + re.mu.toFixed(2) +
-                   " (95% Hartung-Knapp CI " + re.lo.toFixed(2) + " to " + re.hi.toFixed(2) + ").";
+                   " (95% " + (lab.ci || "Hartung-Knapp CI") + " " + re.lo.toFixed(2) + " to " + re.hi.toFixed(2) + ").";
         if (isFinite(re.piLo) && isFinite(re.piHi)) {
           descA11y += " 95% prediction interval " + re.piLo.toFixed(2) + " to " + re.piHi.toFixed(2) + ".";
         }
@@ -609,7 +776,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
         }
         diamond(fe.mu, fe.lo, fe.hi, diamondY, "#b05a1c", "FE (IV)");
         if (re) {
-          diamond(re.mu, re.lo, re.hi, diamondY + 18, "#2c5e8a", "RE (HKSJ)");
+          diamond(re.mu, re.lo, re.hi, diamondY + 18, "#2c5e8a", lab.re || "RE (HKSJ)");
           // Prediction interval — dashed line with end-caps below the RE diamond.
           // Cochrane Handbook v6.5: PI uses t_{k-1}; undefined for k<2.
           if (isFinite(re.piLo) && isFinite(re.piHi)) {
@@ -620,7 +787,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
             // End-caps (vertical ticks)
             p.push("<line x1=\"" + xLo + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xLo + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"/>");
             p.push("<line x1=\"" + xHi + "\" y1=\"" + (piY - 4) + "\" x2=\"" + xHi + "\" y2=\"" + (piY + 4) + "\" stroke=\"#2c5e8a\" stroke-width=\"1.5\"/>");
-            p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (piY + 4) + "\" text-anchor=\"end\" font-size=\"11\" font-style=\"italic\" fill=\"#2c5e8a\">95% PI</text>");
+            p.push("<text x=\"" + (LEFT - 8) + "\" y=\"" + (piY + 4) + "\" text-anchor=\"end\" font-size=\"11\" font-style=\"italic\" fill=\"#2c5e8a\">" + escapeXml(lab.pi || "95% PI") + "</text>");
             const piT = "[" + fmt(re.piLo) + ", " + fmt(re.piHi) + "]";
             p.push("<text x=\"" + (LEFT + PLOT_W + 10) + "\" y=\"" + (piY + 4) + "\" font-size=\"10\" font-style=\"italic\" font-variant-numeric=\"tabular-nums\" fill=\"#2c5e8a\">" + escapeXml(piT) + "</text>");
           }
@@ -687,6 +854,11 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     window._almLastFE = function () { return _lastFE; };
     window._almLastRE = function () { return _lastRE; };
     window._almLastStudies = function () { return _lastStudies; };
+    // The pooling-options panel (pooling-options.js) draws its own pooled rows with this plot's renderer, on the
+    // studies and display settings of the last render; the page's plot, exports and bus are not touched.
+    window.__almForestPoolingSvg = function (re, lab) {
+      return _lastStudies.length && _lastFE ? buildSvg(readState(), _lastStudies, _lastFE, re, lab) : null;
+    };
 
     function render() {
       const state = readState();
