@@ -148,3 +148,19 @@ test('the extended-tests example loader clears the panel and its download', asyn
   await expect(page.locator('#format')).toHaveValue('binary');
   await expectCleared(page);
 });
+
+// agy review of b6bc3f78: the example loader switches #format to binary with no event on #src or #format; with an
+// ni-type predictor chosen the typed-sample-size box stayed visible, and what was typed there was ignored (2x2 input
+// uses n1 + n2). The inputs now follow #format.
+test('the extended-tests example loader switches the sample-size inputs to 2x2 mode', async ({ page }) => {
+  await expect(page.locator('#format')).toHaveValue('te-se');
+  await page.selectOption('#rtv-pred', 'ni');
+  await expect(page.locator('#rtv-ni-wrap')).toBeVisible();
+  await expect(page.locator('#rtv-ni-binary')).toBeHidden();
+  await page.locator('#plus-example').click();
+  await expect(page.locator('#format')).toHaveValue('binary');
+  await expect(page.locator('#rtv-ni-binary')).toBeVisible();
+  await expect(page.locator('#rtv-ni-wrap')).toBeHidden();
+  await run(page).click();
+  await expect(page.locator('#rtv-rcall')).toContainText('ni = sample sizes (n1 + n2)');
+});

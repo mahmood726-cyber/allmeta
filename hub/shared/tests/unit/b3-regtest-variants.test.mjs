@@ -148,3 +148,113 @@ test('ranktest() above k = 170 falls back to the normal approximation, as metafo
   }
   assert.ok(Math.abs(R.ranktest(...mkd(170), { exact: false }).pval - 0.986022802826561) <= 1e-10);
 });
+
+// ---- agy review of b6bc3f78 ----
+// (1) The panel's sample-size inputs follow #format. The extended-tests example loader (plus-ui.js example()) sets
+// #format to binary and clicks #btn-run without an input/change event on #src or #format; the #btn-run listener only
+// cleared, so after an ni-type predictor the typed-sample-size box stayed visible (and was ignored) for 2x2 input.
+// The UI script runs here on a stub DOM (no jsdom in this suite): elements with value/hidden/disabled and listeners.
+function loadPanelUi(init) {
+  const els = new Map();
+  const mk = (id) => {
+    const ls = {};
+    return { id, value: '', checked: true, hidden: false, disabled: false, textContent: '', dataset: {},
+      addEventListener: (t, fn) => { (ls[t] = ls[t] || []).push(fn); }, fire: (t) => (ls[t] || []).forEach((fn) => fn({ type: t })),
+      replaceChildren() {}, append() {} };
+  };
+  const ids = ['alm-regtest', 'rtv-model', 'rtv-pred', 'rtv-method', 'rtv-test', 'rtv-exact', 'rtv-ni', 'rtv-ni-wrap', 'rtv-ni-binary',
+    'rtv-run', 'rtv-csv', 'rtv-body', 'rtv-rcall', 'rtv-status', 'rtv-note', 'src', 'format', 'btn-run'];
+  for (const id of ids) els.set(id, mk(id));
+  Object.entries(init).forEach(([id, v]) => { els.get(id).value = v; });
+  const document = { getElementById: (id) => els.get(id) || null, createElement: () => mk(''), body: mk('body') };
+  const window = { AlmRegtest: R, __almPubBiasEngine: { analysisSet: () => { throw Error('stub: no study set'); } } };
+  new Function('window', 'document', read('pubbias-tests/regtest-variants-ui.js'))(window, document);
+  return { el: (id) => els.get(id), ui: window.AlmRegtestUI };
+}
+test('panel UI: the sample-size inputs follow #format when it is changed without an event (example loader, main Run, panel Run)', () => {
+  const shown = (p) => ({ typed: !p.el('rtv-ni-wrap').hidden, binary: !p.el('rtv-ni-binary').hidden });
+  // te-se page, user picks an ni-type predictor: the typed box shows.
+  for (const pred of R.N_PREDICTORS) {
+    const p = loadPanelUi({ format: 'te-se', 'rtv-model': 'rma', 'rtv-pred': 'sei' });
+    assert.deepEqual(shown(p), { typed: false, binary: false });
+    p.el('rtv-pred').value = pred; p.el('rtv-pred').fire('change');
+    assert.deepEqual(shown(p), { typed: true, binary: false }, pred);
+    // plus-ui.js example(): el('format').value = 'binary'; el('src').value = EXAMPLE; ... el('btn-run').click()
+    p.el('format').value = 'binary'; p.el('src').value = 'x'; p.el('btn-run').fire('click');
+    assert.deepEqual(shown(p), { typed: false, binary: true }, pred + ': after the example loader the inputs must match #format = binary');
+    assert.equal(p.el('rtv-csv').disabled, true);
+    // and back, again with no event on #format: the panel's own Run must not read a stale layout either.
+    p.el('format').value = 'te-se'; p.el('rtv-run').fire('click');
+    assert.deepEqual(shown(p), { typed: true, binary: false }, pred + ': the panel Run re-syncs');
+  }
+  // A predictor that needs no sample sizes shows neither, whatever the format.
+  const q = loadPanelUi({ format: 'te-se', 'rtv-model': 'rma', 'rtv-pred': 'vi' });
+  q.el('format').value = 'binary'; q.el('btn-run').fire('click');
+  assert.deepEqual(shown(q), { typed: false, binary: false });
+});
+
+// (2) loglik() and pstats() built det(X'WX), tr(P) and tr(PP) from uncentred moments of x. With sample sizes near 1e6
+// that differ by 1 the products cancel: det was exactly 0, the REML log-likelihood at tau^2 = 0 was +Inf, and the
+// ll0check reset tau^2 from 0.2499 to 0. They are now computed with x centred at its weighted mean (P and det do not
+// change), as wfit() already did.
+// Reference: R 4.6.0, metafor 5.2-1. rma(yi, vi, mods = ~ ni, method = m) itself stops here ("Model matrix not of
+// full rank": the eigenvalue check on X'X, as for the fixture's "scaled" cases), so the reference is the equivalent
+// fit with the predictor shifted, which leaves tau^2, the slope and its test unchanged:
+//   rma(yi, vi, mods = ~ I(ni - 1e6), method = m, control = list(threshold = 1e-12, tol = 1e-12, maxiter = 1e5))
+//   yi = c(0, 0.5, -0.5, 0.2); ni = c(1e6, 1e6, 1e6, 1e6 + 1)
+const EDGE_YI = [0, 0.5, -0.5, 0.2], EDGE_NI = [1e6, 1e6, 1e6, 1e6 + 1];
+const EDGE = [
+  { vi: [1e-4, 1e-4, 1e-4, 1], llREML: -1.451582705289455, ref: { // [tau2, zval (slope), pval]
+    REML: [0.24990000000000001, 0.17321157631279341, 0.86248512459542948], DL: [0.24989999999999996, 0.17321157631279341, 0.86248512459542948],
+    HE: [0.24990000000000001, 0.17321157631279341, 0.86248512459542948], SJ: [0.24981146304675717, 0.1732192452098166, 0.862479096810153],
+    HS: [0.16652778240725311, 0.18091804548716867, 0.85643190433197103], HSk: [0.33318889370354321, 0.16641923314426013, 0.86782703914049675],
+    ML: [0.15926407185260663, 0.18163922555273981, 0.85586586333700065], EB: [0.24990000000000007, 0.17321157631279344, 0.86248512459542948],
+    PM: [0.24989999999999993, 0.17321157631279341, 0.86248512459542948] } },
+  { vi: [1e-5, 1e-5, 1e-5, 0.1], llREML: -1.4515827052894545, ref: {
+    REML: [0.24999000000000007, 0.3038253158220463, 0.76126097866131681], DL: [0.24999000000000005, 0.30382531582204636, 0.7612609786613167],
+    HE: [0.24998999999999999, 0.30382531582204636, 0.7612609786613167], SJ: [0.24998113349935855, 0.30382946041381353, 0.76125782091872629],
+    HS: [0.16664777840738645, 0.35234407875161322, 0.72458023485586009], HSk: [0.33330888970367661, 0.27105965427473644, 0.78634515149834872],
+    ML: [0.13955350521123097, 0.3739299832740019, 0.70845640852051406], EB: [0.24998999999999999, 0.30382531582204636, 0.7612609786613167],
+    PM: [0.24999000000000002, 0.30382531582204636, 0.7612609786613167] } },
+];
+test('sample sizes near 1e6 that differ by 1: tau^2 and the slope test match metafor for every estimator; the REML log-likelihood is finite', () => {
+  for (const c of EDGE) {
+    for (const [m, [tau2, z, p]] of Object.entries(c.ref)) {
+      const a = R.regtest(EDGE_YI, c.vi, { model: 'rma', predictor: 'ni', method: m, ni: EDGE_NI }), tol = ITER.includes(m) ? 1e-7 : 1e-9, tag = `vi[4] = ${c.vi[3]} ${m}`;
+      assert.ok(Math.abs(a.tau2 - tau2) <= tol, `${tag} tau2: app ${a.tau2} vs R ${tau2}`);
+      assert.ok(Math.abs(a.zval - z) <= tol, `${tag} zval: app ${a.zval} vs R ${z}`);
+      assert.ok(Math.abs(a.pval - p) <= tol, `${tag} p: app ${a.pval} vs R ${p}`);
+      assert.equal(a.note, undefined, `${tag}: no ll0 reset`);
+    }
+    // The restricted log-likelihood the ll0check compares. metafor's logLik() adds 0.5 * log det(X'X) (REMLf = TRUE),
+    // a constant in tau^2 that the app leaves out: det(X'X) = k * sum((ni - mean(ni))^2) = 4 * 0.75 = 3.
+    const ym = EDGE_YI.reduce((s, v) => s + v, 0) / 4, yc = EDGE_YI.map((v) => v - ym);
+    const ll0 = R._loglik(yc, EDGE_NI, c.vi, 0, true), ll = R._loglik(yc, EDGE_NI, c.vi, c.ref.REML[0], true);
+    assert.ok(Number.isFinite(ll0), 'REML log-likelihood at tau^2 = 0 is finite: ' + ll0);
+    assert.ok(ll0 < ll, `tau^2 = 0 has the lower likelihood (${ll0} < ${ll})`);
+    assert.ok(Math.abs(ll + 0.5 * Math.log(3) - c.llREML) <= 1e-9, `REML log-likelihood: app ${ll + 0.5 * Math.log(3)} vs R ${c.llREML}`);
+  }
+});
+
+// (3) --print-verify-r read the packed fixture, whose fits keep only `key`, with the unpacked field names, so it
+// skipped every fit and printed a program with no vf() call.
+test('--print-verify-r prints one vf() call for every fit where the reference stops and an equivalent fit exists', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('../_regtest_variants_gen.mjs', import.meta.url)), '--print-verify-r'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  assert.equal(r.status, 0, r.stderr);
+  const calls = r.stdout.split('\n').filter((l) => l.startsWith('vf("'));
+  const want = fits.filter((c) => c.verify);
+  assert.ok(calls.length > 1, 'vf() calls: ' + calls.length);
+  assert.equal(calls.length, want.length);
+  assert.equal(want.length, 133);
+  // Each call names its fit by the fixture key, with the remedy recorded for it.
+  const got = new Map(calls.map((l) => { const m = l.match(/^vf\("([^"]+)", c\(.*, "(\w+)", "(\w+)", "(\w+)", "(scaled|stepadj)"\)$/); assert.ok(m, l.slice(0, 120)); return [m[1], m]; }));
+  for (const c of want) {
+    const m = got.get(c.key); assert.ok(m, 'no vf() call for ' + c.key);
+    assert.deepEqual([m[2], m[3], m[4], m[5]], [c.predictor, c.method, c.test, c.verify.how], c.key);
+  }
+  assert.match(r.stdout, /cat\("ALMEND\\n"\)\n$/);
+  // The program is the one whose output is in the fixture.
+  assert.equal(md5(r.stdout), fixture.provenance.verify_script_md5);
+});
