@@ -308,7 +308,7 @@
         else if (!headNames[j] && j === 4 && headWidth >= 6 && !roleOf(j)) warnings.push('The unnamed 5th header column is not used: name it group (or stratum, category) to use it');
         else if (headNames[j] && !roleOf(j) && nameRole(j)) { const r = nameRole(j), c = r === "year" ? yearCol : groupCol; warnings.push('Header column "' + rows[header][j].trim() + '" is not used: "' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r); }
         else if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
-      let wideRows = 0, seasonRows = 0, trailingRows = 0;
+      let wideRows = 0, seasonRows = 0, trailingRows = 0, yearTextRows = 0;
       // A season or range year ("2016/17", "2005-06", "2001-03", "2014 (interim)"): four digits, then something
       // that is not a digit, a letter or a decimal point. Main read the number the field starts with
       // (parseFloat), so that reading is kept and the row is named (review of #768 @3a07602e: with no year
@@ -347,9 +347,10 @@
         const setYear = v => { year = yearOf(v); };
         if (header >= 0) {
           // A header names the columns: read each field by its column name, not its position.
+          let yearText = "", yearAt = -1;
           for (let j = 3; j < parts.length; j++) {
             const role = roleOf(j);
-            if (role === "year") setYear(parts[j]);
+            if (role === "year") { setYear(parts[j]); yearAt = j; if (year === null) yearText = String(parts[j] || "").trim(); }
             else if (role === "group") group = parts[j] || null;
             else if (role === "pos4") { const t = parts[j]; if (yearLike(t)) year = yearOf(t); else group = t || null; }
           }
@@ -361,9 +362,20 @@
               year = null; group = null; seasonText = null;
               if (parts.length === 4) { const t = parts[3]; if (yearLike(t)) year = yearOf(t); else group = t || null; }
               else { setYear(parts[3]); group = parts[4] || null; }
+              yearText = "";
             }
             if (++wideRows <= 6)
               warnings.push("Line "+lineNo[i]+": "+n+" fields where the header has "+headWidth+"; "+(headWidth < 5 ? "the row is read by position (4th field the year, 5th the group; in a 4-field row a 4th field that is not a number of 4+ characters is the group), as without a header"+(n > 5 ? ", and fields after the 5th are ignored" : "") : "the fields past the header are ignored")+". If a comma inside an unquoted label shifted the columns, quote the label, e.g. \""+parts[0].slice(0,20)+", "+String(parts[1]).slice(0,20)+"\"; otherwise name the extra columns in the header row");
+          }
+          // Text in the year column that reads no year is not a lost value. On a 4-field row (the row left
+          // out its missing year) it is the group, as main read it before #768 and as the headerless 4-field
+          // rule reads it; beside a group it is named on the line; before an empty group field the row has
+          // neither, as on main, and is named. Missing-value tokens stay a missing year.
+          if (year === null && yearText && !isNum(yearText) && !MISSING_RE.test(yearText)) {
+            if (!group && parts.length === 4 && yearAt === 3) group = yearText;
+            else if (++yearTextRows > 6) { /* counted in one summary line below */ }
+            else if (!group && yearAt + 1 < parts.length && roleOf(yearAt + 1) === "group") warnings.push("Line "+lineNo[i]+": year column \""+yearText.slice(0,20)+"\" is not a number, so the row has no year, and the field after it is empty, so it has no group (read as before). If it is the group, remove the trailing comma");
+            else warnings.push("Line "+lineNo[i]+": year column holds \""+yearText.slice(0,20)+"\", not a year; not used");
           }
         } else if (parts.length === 4) {
           const trail = parts[3];
@@ -416,6 +428,7 @@
       }
       if (trailingRows > 6) warnings.push((trailingRows - 6) + " more rows have an estimate or SE with trailing characters and were read the same way (the number the cell starts with)");
       if (seasonRows > 6) warnings.push((seasonRows - 6) + " more rows have a year that is not a single number and were read the same way (the number it starts with)");
+      if (yearTextRows > 6) warnings.push((yearTextRows - 6) + " more rows hold text that is not a year in the year column and were read the same way (no year)");
       if (wideRows > 6) warnings.push((wideRows - 6) + " more rows are wider than the header or than 5 fields and were read the same way");
       if (refused.length) return { studies: [], warnings: ["Input refused, nothing was computed. " + refused.slice(0, 6).join(" | ") + (refused.length > 6 ? " | and " + (refused.length - 6) + " more" : "")] };
       return { studies, warnings };
@@ -815,6 +828,7 @@
         };
       }
 
+      _lastResults = withInputNotes(_lastResults, parsed.warnings);
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
       if (_axisRefusal) extras.push(_axisRefusal);
       const all = parsed.warnings.concat(extras);
@@ -829,9 +843,12 @@
       }
     }
 
-    function rScript(studies, state) {
+    function rScript(studies, state, warnings) {
+      const notes = (warnings || []).length ? ["# Input notes: check these rows before using this analysis."]
+        .concat(warnings.map(w => "# " + String(w).replace(/[\r\n]+/g, " "))) : [];
       const lines = [
         "# Auto-generated from the browser Cumulative/Subgroup app",
+        ...notes,
         "library(metafor)",
         "",
         "yi <- c(" + studies.map(s => s.est).join(", ") + ")",
@@ -862,6 +879,13 @@
         lines.push("print(cum)");
       }
       return lines.join("\n");
+    }
+
+    // The parser's row-naming notes ("Line 1: read as est 2020 ... looks like a year") travel with the exports:
+    // main's reading is kept, so an exported analysis must not drop the warning about it (Codex B20).
+    function withInputNotes(results, warnings) {
+      if (!results || !warnings || !warnings.length) return results;
+      return Object.assign({}, results, { input_warnings: warnings.slice() });
     }
 
     function loadSaved() {
@@ -924,7 +948,7 @@
       const state = readState();
       const parsed = parseStudies(state.data);
       if (!parsed.studies.length) return Toast.show("No studies.", "warn");
-      downloadBlob(new Blob([rScript(parsed.studies, state)],{type:"text/x-rsrc;charset=utf-8"}), "cumsub-validate.R");
+      downloadBlob(new Blob([rScript(parsed.studies, state, parsed.warnings)],{type:"text/x-rsrc;charset=utf-8"}), "cumsub-validate.R");
     }
     function onImportJson(file) {
       const r = new FileReader();
