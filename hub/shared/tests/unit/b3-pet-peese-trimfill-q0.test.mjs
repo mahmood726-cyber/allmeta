@@ -99,3 +99,25 @@ test('page: changing the estimator recomputes, so the row never shows another es
   p.el('tf-est').value = 'R0'; p.fire('tf-est', 'change');
   assert.match(text(p.el('res-body').innerHTML), /k₀=6/);
 });
+
+// Codex review of #856 (head 047f4a9f): two residuals of equal size and opposite sign. After the first trim the
+// pooled effect is exactly -0.45, the residuals are -0.15, +0.15, +0.95, and with the first-occurrence tie rule the
+// ranks are 1, 2, 3: Sr = 5 and 2k^2 - 4 Sr + 1/4 = -1.75, so Q0 is undefined. In floating point the two tied
+// residuals differ in the last bit, and which is "smaller" changed with the unit: the page gave k0 = 1 for these
+// numbers and a refusal for the same numbers times 10.
+test('Q0 does not depend on the unit when two residuals tie in size (Codex #856)', () => {
+  const p = page(), rows = [[-0.6, 0.2], [-0.3, 0.2], [0.5, 0.5]];
+  for (const s of [1, 10, 0.1, 100, 1 / 3, 7]) {
+    const tf = p.ctx.trimAndFill(rows.map(([te, se]) => ({ te: te * s, se: se * s })), 'Q0');
+    assert.ok(tf.refused, `scale ${s}: k0 = ${tf.k0}`);
+    assert.match(tf.reason, /Q₀ estimator is undefined/);
+  }
+});
+
+test('L0 and R0 give the same k0 in every unit when residuals tie in size', () => {
+  const p = page();
+  for (const rows of [[[-0.6, 0.2], [-0.3, 0.2], [0.5, 0.5]], [[0.1, 0.1], [0.3, 0.1], [0.2, 0.1], [0.9, 0.3], [0.5, 0.1], [0.4, 0.1]]]) for (const est of ['L0', 'R0']) {
+    const k0 = [1, 10, 0.1, 100, 1 / 3, 7].map((s) => { const tf = p.ctx.trimAndFill(rows.map(([te, se]) => ({ te: te * s, se: se * s })), est); return tf.refused ? 'refused' : tf.k0; });
+    assert.ok(k0.every((v) => v === k0[0]), `${est} ${JSON.stringify(rows)}: k0 by unit ${k0.join(', ')}`);
+  }
+});
