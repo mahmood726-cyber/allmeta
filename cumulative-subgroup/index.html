@@ -289,7 +289,9 @@
       const namedRole = j => { const r = nameRole(j); return r && j === (r === "year" ? yearCol : groupCol) ? r : null; };
       // Main read the 5th column as the group by position: a 5th header column with another name ("Region") still is,
       // unless another column is named as the group (Codex review of #768 @47f28424).
-      const groupByPosition = header >= 0 && !!headNames[4] && !namedRole(4) && !headNames.some((n, j) => j >= 3 && namedRole(j) === "group");
+      // A blank 5th header cell before a 6th column ("Study,logOR,SE,Year,,Notes") is the same column by position
+      // (agy review of #768 @1d03aa27).
+      const groupByPosition = header >= 0 && (!!headNames[4] || headWidth >= 6) && !namedRole(4) && !headNames.some((n, j) => j >= 3 && namedRole(j) === "group");
       // The same for the 4th column (Codex review of #768 @03e6704d: "Study,logOR,SE,Region" lost its groups and
       // "Year of publication" its order): with a 5th column it is the year, as main reads it; as the last column
       // it is main's 4-field rule (a number of 4+ characters is the year, anything else the group).
@@ -299,10 +301,11 @@
       const fourthByPosition = header >= 0 && (!!headNames[3] || headWidth >= 5) && !namedRole(3)
         ? (headWidth >= 5 ? (!named("year") ? "year" : null) : (!named("year") && !named("group") ? "pos4" : null)) : null;
       const roleOf = j => namedRole(j) || (j === 4 && groupByPosition ? "group" : null) || (j === 3 ? fourthByPosition : null);
-      if (groupByPosition) warnings.push('Header column "' + rows[header][4].trim() + '" is read as the group (5th column, as before); name it group (or stratum, category) to make this explicit');
+      if (groupByPosition) warnings.push((headNames[4] ? 'Header column "' + rows[header][4].trim() + '"' : 'The unnamed 5th header column') + ' is read as the group (5th column, as before); name it group (or stratum, category) to make this explicit');
       if (fourthByPosition) warnings.push((headNames[3] ? 'Header column "' + rows[header][3].trim() + '"' : 'The unnamed 4th header column') + ' is read by position as ' + (fourthByPosition === "year" ? 'the year' : 'the year when it holds a number of 4 or more characters, otherwise the group') + ' (4th column, as before); name it year (or order) or group (or stratum, category) to make this explicit');
       if (header >= 0) for (let j = 3; j < headNames.length; j++)
         if (!headNames[j] && j === 3 && headWidth >= 5 && !roleOf(j)) warnings.push('The unnamed 4th header column is not used: name it year (or order) or group (or stratum, category) to use it');
+        else if (!headNames[j] && j === 4 && headWidth >= 6 && !roleOf(j)) warnings.push('The unnamed 5th header column is not used: name it group (or stratum, category) to use it');
         else if (headNames[j] && !roleOf(j) && nameRole(j)) { const r = nameRole(j), c = r === "year" ? yearCol : groupCol; warnings.push('Header column "' + rows[header][j].trim() + '" is not used: "' + rows[header][c].trim() + '" (column ' + (c + 1) + ') is already the ' + r); }
         else if (headNames[j] && !roleOf(j)) warnings.push('Header column "' + rows[header][j].trim() + '" is not used: name it year (or order) or group (or stratum, category) to use it');
       let wideRows = 0, seasonRows = 0, trailingRows = 0;
