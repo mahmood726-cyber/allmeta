@@ -171,3 +171,22 @@ test('nma page: a bus whose every study is left out is reported and nothing is a
     assert.deepEqual(p.alerts, [], 'no blocking alert');
   }
 });
+
+// agy review of #850 @420300ad: a bus the converter cannot read at all (a measure it does not derive, RD or HR, or
+// studies with fewer than two arms) gives no rows and names no left-out study. Main treats that as "nothing on the
+// bus": the demo network loads at start-up and the button says there are no arm-level contrasts. The "every study
+// was left out" notice is only for studies the converter did leave out and can name.
+for (const measure of ['RD', 'HR']) {
+  test(`nma page: a ${measure} bus (not derivable here) falls back as on main: demo at start-up, the usual alert on the button`, () => {
+    const e = env(measure, [['S1', [['A', 5, 50], ['B', 10, 50]]], ['S2', [['A', 8, 55], ['C', 3, 50]]]]);
+    const start = page(e);
+    assert.ok(start.el('bus-import-error').hidden, 'no refusal notice at start-up');
+    assert.match(start.el('f-data').value, /placebo/i, 'the demo network is loaded');
+    assert.match(start.el('f-title').value, /Example/i);
+    assert.ok(start.analyses.length > 0, 'the demo is analysed');
+    start.load();
+    assert.equal(start.alerts.length, 1, 'the button reports that the bus has no arm-level contrasts');
+    assert.match(start.alerts[0], /No arm-level contrasts/);
+    assert.ok(start.el('bus-import-error').hidden, 'and shows no empty "left out" notice');
+  });
+}
