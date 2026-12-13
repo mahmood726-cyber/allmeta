@@ -79,7 +79,8 @@ test('loading a CSV file clears the random-effects result and its download', asy
   await expect(page.locator('#mhre-csv')).toBeEnabled();
   await page.locator('#alm-csv-mount input[type="file"]').setInputFiles({ name: 'new.csv', mimeType: 'text/csv',
     buffer: Buffer.from('study,e1,n1,e2,n2\nA,3,100,6,100\nB,5,120,9,118\nC,2,80,7,82\n') });
-  await expect(page.locator('#src')).toHaveValue(/^A, 3, 100, 6, 100/);
+  // The loader writes a header and quotes every label (B8, #766).
+  await expect(page.locator('#src')).toHaveValue(/^study,e1,n1,e2,n2\n"A",3,100,6,100\n/);
   await expect(page.locator('#mhre-body tr')).toHaveCount(0);
   await expect(page.locator('#mhre-status')).toHaveText('Not calculated for the current input.');
   await expect(page.locator('#mhre-r')).toBeHidden();
