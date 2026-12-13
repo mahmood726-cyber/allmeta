@@ -86,6 +86,7 @@
   <script src="../hub/shared/tooltips.js"></script>
   <script src="../shared/ma-core.js"></script>
 <script src="../shared/heterogeneity-ci.js"></script>
+<script src="tau2-ci-panel.js"></script>
 <script src="../shared/build-info.js"></script>
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/truthcert-export.js"></script>
@@ -187,6 +188,8 @@
       <p id="baujat-range-note" class="hint" role="status" aria-live="polite"></p>
       <h2>Leave-one-out</h2>
       <div id="loo-table"></div>
+      <!-- tau2-ci-panel.js: tau^2 CIs by QP, BJ, J and PL beside the frozen Q-profile card -->
+      <div id="tau2ci-mount"></div>
 
       <div id="alm-flow-mount" aria-live="polite"></div>
 </section>
@@ -1157,7 +1160,9 @@
   }
   ready(function () {
     if (window.AlmAutosave && typeof AlmAutosave.install === "function") {
-      AlmAutosave.install({ appKey: 'heterogeneity' });
+      // Panels marked data-alm-noautosave (the tau^2 CI panel) are not part of the page's saved draft.
+      AlmAutosave.install({ appKey: 'heterogeneity', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not([data-alm-noautosave] *)'; }) });
     }
   });
 })();
