@@ -148,15 +148,17 @@
         for (nm in p) q[nm] = p[nm];
         q.left = true; var rT = bound(q);
         q.left = false; var rF = bound(q);
+        // The leading k.suspect 0 (no bias) is left out of the message, unless 0 is the only value asked for.
+        var from = rT.k_suspect.length > 1 ? 1 : 0;
         var show = function (r) {
-          return 'random effects ' + r.random.TE.slice(1).map(function (t) { return t.toFixed(4); }).join(', ') +
-            '; common effect ' + r.common.TE.slice(1).map(function (t) { return t.toFixed(4); }).join(', ');
+          return 'random effects ' + r.random.TE.slice(from).map(function (t) { return t.toFixed(4); }).join(', ') +
+            '; common effect ' + r.common.TE.slice(from).map(function (t) { return t.toFixed(4); }).join(', ');
         };
         return { refused: 'left-undetermined', egger: egger, egger_tol: tolE, both: { left_true: rT, left_false: rF },
           message: 'direction undetermined: Egger\u2019s intercept is 0 within rounding; choose the side. Its estimate ' +
             egger.toExponential(2) + ' is within the rounding tolerance ' + tolE.toExponential(2) + ' for these data, ' +
             'so R\u2019s automatic left (the sign of that estimate) follows rounding noise and changes with the study order. ' +
-            'At k.suspect ' + rT.k_suspect.slice(1).join(', ') + ': left = TRUE gives ' + show(rT) +
+            'At k.suspect ' + rT.k_suspect.slice(from).join(', ') + ': left = TRUE gives ' + show(rT) +
             '; left = FALSE gives ' + show(rF) + '. Choose TRUE or FALSE for left.' };
       }
       left = Math.sign(egger) === 1;
@@ -267,11 +269,13 @@
     }
     function run() {
       var parsed = parseSettings({ k_suspect: $('orb-ks').value, tau: $('orb-tau').value, left: $('orb-left').value });
-      if (parsed.error) { clear('Not calculated: ' + parsed.error.message); return; }
+      // A refusal is about the input it was given, like a result: remember that input, so the message is cleared
+      // when the studies are replaced without an input event (agy #870).
+      if (parsed.error) { clear('Not calculated: ' + parsed.error.message); _sig = signature(); return; }
       var rows = env.rows(), o = env.opts();
       var r = fit(rows.map(function (x) { return x.te; }), rows.map(function (x) { return x.se; }),
                   { method_tau: o.method_tau, level_ma: o.level_ma, settings: parsed.settings });
-      if (r.refused) { clear('Not calculated: ' + r.message); return; }
+      if (r.refused) { clear('Not calculated: ' + r.message); _sig = signature(); return; }
       _last = r; _sig = signature();
       table('orb-common', r.common, r);
       table('orb-random', r.random, r);
@@ -298,7 +302,7 @@
       if (e) { e.addEventListener('input', function () { clear(); }); e.addEventListener('change', function () { clear(); }); }
     });
     // The page calls this whenever it refits; programmatic loads (CSV upload, examples, the bus) end there.
-    _check = function () { if (_last && signature() !== _sig) clear(); };
+    _check = function () { if (_sig !== null && signature() !== _sig) clear(); };
     clear();
   }
 
