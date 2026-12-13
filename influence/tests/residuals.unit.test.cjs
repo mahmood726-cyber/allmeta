@@ -116,7 +116,7 @@ test('export: inputs, model settings, versions and full matrices; schema influen
 });
 test('advantage A3: the residual R script refits, compares every exported value at 1e-6 and exits 1 on a difference', () => {
   const m = run(fixture()), s = M.buildR(M.exportObject(m, 'v-test'));
-  for (const call of ['rstudent(res', 'rstandard(res', 'rstandard(res, type = "conditional"', 'residuals(res, type = "response")',
+  for (const call of ['with_code(rstudent, res', 'rstandard(res', 'rstandard(res, type = "conditional"', 'residuals(res, type = "response")',
     'residuals(res, type = "pearson")', 'hatvalues(res, type = "matrix")', 'weights(res, type = "matrix")']) assert.ok(s.includes(call), call);
   assert.match(s, /quit\(status = 1\)/); assert.match(s, /1e-06/);
   assert.match(s, /app version v-test/);
