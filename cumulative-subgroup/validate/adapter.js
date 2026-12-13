@@ -317,7 +317,7 @@ function compareConfig(c, r, a, check) {
       check('cum_label', p && p.label, rec.label, 'exact'); check('cum_year', p ? p.year : undefined, rec.year, 'exact_or_null');
       comparePool('cum_', p, rec, mok, check);
     });
-    check('export_fields', exportKeysOk(ex, CUM_EXPORT, a.parsed.warnings) && ex._schema === 'cumsub-results-v1' && Array.isArray(ex.series) && ex.series.every(e => JSON.stringify(Object.keys(e)) === JSON.stringify(CUM_SERIES)), true, 'exact');
+    check('export_fields', exportKeysOk(ex, CUM_EXPORT, []) && ex._schema === 'cumsub-results-v1' && Array.isArray(ex.series) && ex.series.every(e => JSON.stringify(Object.keys(e)) === JSON.stringify(CUM_SERIES)), true, 'exact');
     check('export_k', ex.k, c.k, 'exact'); check('export_view', ex.view, 'cumulative', 'exact');
     const last = r.steps[r.steps.length - 1], fp = series[series.length - 1];
     const fref = choose({ tau2: ex.tau2_final }, last, memberString(a.pools[series.length - 1] && a.pools[series.length - 1].members) === last.members.join(','));
@@ -356,7 +356,7 @@ function compareConfig(c, r, a, check) {
   check('Q_bw', sub.Q_bw, bref.Q_bw, 'rel'); check('M_bw', sub.M_bw, bref.M_bw, 'rel');
   check('pQ', nanNull(sub.pQ), bref.pQ, 'abs'); check('I2_bw', finite(sub.I2_bw) ? sub.I2_bw / 100 : sub.I2_bw, bref.I2_bw / 100, 'abs');
   const oref = choose({ tau2: ex.overall_tau2 }, r.overall, om === r.overall.members.join(','));
-  check('export_fields', exportKeysOk(ex, SUB_EXPORT, a.parsed.warnings) && ex._schema === 'cumsub-results-v1', true, 'exact');
+  check('export_fields', exportKeysOk(ex, SUB_EXPORT, []) && ex._schema === 'cumsub-results-v1', true, 'exact');
   check('export_k', ex.k, c.k, 'exact'); check('export_view', ex.view, 'subgroup', 'exact'); check('export_groups', ex.groups, r.groups.length, 'exact');
   check('export_overall_tau2', ex.overall_tau2, r.overall.tau2, 'tau2');
   for (const [q, t] of [['mu', 'mu'], ['lo', 'lo'], ['hi', 'hi'], ['pi_lo', 'piLo'], ['pi_hi', 'piHi']]) check('export_overall_' + q, ex['overall_' + q], oref[t], 'rel');
