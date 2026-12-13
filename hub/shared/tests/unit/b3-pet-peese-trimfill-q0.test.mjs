@@ -114,10 +114,12 @@ test('Q0 does not depend on the unit when two residuals tie in size (Codex #856)
   }
 });
 
-test('L0 and R0 give the same k0 in every unit when residuals tie in size', () => {
-  const p = page();
-  for (const rows of [[[-0.6, 0.2], [-0.3, 0.2], [0.5, 0.5]], [[0.1, 0.1], [0.3, 0.1], [0.2, 0.1], [0.9, 0.3], [0.5, 0.1], [0.4, 0.1]]]) for (const est of ['L0', 'R0']) {
-    const k0 = [1, 10, 0.1, 100, 1 / 3, 7].map((s) => { const tf = p.ctx.trimAndFill(rows.map(([te, se]) => ({ te: te * s, se: se * s })), est); return tf.refused ? 'refused' : tf.k0; });
-    assert.ok(k0.every((v) => v === k0[0]), `${est} ${JSON.stringify(rows)}: k0 by unit ${k0.join(', ')}`);
-  }
+// The tie rule is for Q0 only. On the same input L0 and R0 stay as on main, which is what metafor 5.2-1 (R 4.6.0)
+// gives for these numbers: trimfill(rma(yi, sei = sei, method = "FE"), estimator = "L0") has k0 = 1 and estimate -0.45,
+// and "R0" has k0 = 0 and estimate -0.3796.
+test('L0 and R0 are unchanged on the tied-residual input (as main and metafor)', () => {
+  const p = page(), rows = [[-0.6, 0.2], [-0.3, 0.2], [0.5, 0.5]].map(([te, se]) => ({ te, se }));
+  const l0 = p.ctx.trimAndFill(rows, 'L0'), r0 = p.ctx.trimAndFill(rows, 'R0');
+  assert.equal(l0.k0, 1); near(l0.adjusted.mean, -0.45, 1e-9, 'L0 mean');
+  assert.equal(r0.k0, 0); near(r0.adjusted.mean, -0.3796, 1e-4, 'R0 mean');
 });

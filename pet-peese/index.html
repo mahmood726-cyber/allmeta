@@ -473,10 +473,12 @@
         const tiny = 4 * k * Number.EPSILON * Math.max(...z.map(r => Math.abs(r.z)));
         const c = z.map(r => Math.abs(r.z - beta) <= tiny ? 0 : r.z - beta);
         // Residuals of equal size in exact arithmetic (a pair placed symmetrically about the pooled effect) differ in
-        // the last bits here, and which of them ranked first changed with the unit of the data. Sizes within the
-        // rounding bound are a tie, ranked by first occurrence as metafor's rank(ties.method = "first") (Codex #856).
+        // the last bits here, and which of them ranked first changed with the unit of the data: for Q0 that decided
+        // between a fit and a refusal. For Q0, sizes within the rounding bound are a tie, ranked by first occurrence
+        // as rank(ties.method = "first") does with exact ties (Codex #856). L0 and R0 keep the plain ordering they
+        // have on main, which is also what metafor computes in floating point.
         const order = c.map((_, i) => i).sort((i, j) => Math.abs(c[i]) - Math.abs(c[j]) || i - j);
-        for (let a = 0, b; a < k; a = b) {
+        if (est === "Q0") for (let a = 0, b; a < k; a = b) {
           for (b = a + 1; b < k && Math.abs(c[order[b]]) - Math.abs(c[order[b - 1]]) <= tiny; b++);
           if (b - a > 1) order.splice(a, b - a, ...order.slice(a, b).sort((i, j) => i - j));
         }
