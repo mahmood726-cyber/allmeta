@@ -258,3 +258,93 @@ test('--print-verify-r prints one vf() call for every fit where the reference st
   // The program is the one whose output is in the fixture.
   assert.equal(md5(r.stdout), fixture.provenance.verify_script_md5);
 });
+
+// ---- agy review of 9f28aa88 ----
+// Each fit below runs in a child process with a time limit: the first finding was an endless loop, and a regression
+// must fail this test, not hang the suite.
+async function inChild(expr, ms = 20000) {
+  const { spawnSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const mod = fileURLToPath(new URL('../../../../pubbias-tests/regtest-variants.js', import.meta.url));
+  const code = `const R = require(${JSON.stringify(mod)}); const f = (fn) => { try { return fn(); } catch (e) { return { error: e.message }; } }; process.stdout.write(JSON.stringify(${expr}));`;
+  const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: ms });
+  assert.ok(!r.error && r.signal === null, `the fit did not end within ${ms} ms (endless loop): ${expr.slice(0, 160)}`);
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+}
+const near = (a, b, tol, tag) => assert.ok(Number.isFinite(a) && Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${tag}: app ${a} vs R ${b}`);
+
+// (4) Weights that differ by 2^26: the expanded formula for tr(PP) cancelled to exactly 0 (true value 2.25), the REML
+// step was -Infinity and `while (t2 + adj < 0) adj /= 2` never ended. tr(P) and tr(PP) are now sums over the entries
+// of P (built from the centred predictor), and a step that is not finite stops with the non-convergence message.
+// Reference: R 4.6.0, metafor 5.2-1, rma(yi, vi, mods = ~ ni, method = m, control = list(threshold = 1e-12,
+// tol = 1e-12, maxiter = 1e5)) with yi = c(0, 0, 0.5), vi = c(2^-26, 2^-26, 1), ni = c(1, 3, 2): tau^2 = 0, slope 0
+// (z = 0, p = 1) and slope SE 8.6316745750310997e-05 for every estimator but SJ (tau^2 0.012820512732340403, SE
+// 0.08006412315607285). metafor's defaults give the same.
+test('weights that differ by 2^26: every estimator ends and matches metafor; tr(P) and tr(PP) are right', async () => {
+  const W_YI = [0, 0, 0.5], W_VI = [2 ** -26, 2 ** -26, 1], W_NI = [1, 3, 2];
+  const args = `${JSON.stringify(W_YI)}, ${JSON.stringify(W_VI)}`;
+  const res = await inChild(`Object.fromEntries(R.METHODS.map((m) => [m, f(() => R.regtest(${args}, { model: 'rma', predictor: 'ni', method: m, test: 'z', ni: ${JSON.stringify(W_NI)} }))]))`);
+  for (const m of R.METHODS) {
+    const a = res[m], sj = m === 'SJ', tol = ITER.includes(m) ? 1e-7 : 1e-9;
+    assert.equal(a.error, undefined, `${m}: ${a.error}`);
+    near(a.tau2, sj ? 0.012820512732340403 : 0, tol, m + ' tau2');
+    near(a.se[1], sj ? 0.08006412315607285 : 8.6316745750310997e-05, tol, m + ' slope SE');
+    near(a.beta[1], 0, tol, m + ' slope'); near(a.zval, 0, tol, m + ' zval'); near(a.pval, 1, tol, m + ' p');
+  }
+  // P for w = (2^26, 2^26, 1), x = (1, 3, 2) is (1/4) * [1, 1, -2]' [1, 1, -2] / (1 + 2^-27) to first order:
+  // tr(P) = 1.5 and tr(PP) = 2.25, both times a factor within 1e-7 of 1.
+  const s = R._pstats([0, 0, 0.5], W_NI, W_VI.map((v) => 1 / v), true);
+  near(s.trP, 1.5, 1e-6, 'tr(P)'); near(s.trPP, 2.25, 1e-6, 'tr(PP)');
+  // On an ordinary case both equal the sums over the entries of P = W - W X (X'WX)^-1 X' W written out.
+  const x = [0.11, 0.25, 0.4, 0.18, 0.33], w = [30, 12, 4, 21, 8], k = 5;
+  let s0 = 0, s1 = 0, s2 = 0; for (let i = 0; i < k; i++) { s0 += w[i]; s1 += w[i] * x[i]; s2 += w[i] * x[i] * x[i]; }
+  const det = s0 * s2 - s1 * s1; let trP = 0, trPP = 0;
+  for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) { const p = (i === j ? w[i] : 0) - w[i] * w[j] * (s2 - s1 * (x[i] + x[j]) + s0 * x[i] * x[j]) / det; if (i === j) trP += p; trPP += p * p; }
+  const o = R._pstats([0.1, 0.3, 0.2, 0.5, 0.4], x, w, true);
+  near(o.trP, trP, 1e-12, 'ordinary tr(P)'); near(o.trPP, trPP, 1e-12, 'ordinary tr(PP)');
+});
+test('a tau^2 step that is not finite stops with the non-convergence message instead of looping (ML, sum(w^2) underflows)', async () => {
+  // vi >= 1.4e162: w^2 underflows to 0, so the ML step (y'PPy - sum(w)) / sum(w^2) is -Infinity.
+  const res = await inChild(`['ML', 'REML', 'EB'].map((m) => f(() => R.regtest([0, 1, 3], [2e162, 3e162, 4e162], { model: 'rma', predictor: 'ni', method: m, test: 'z', ni: [1, 3, 2] })))`);
+  assert.match(String(res[0].error), /Fisher scoring algorithm did not converge/);
+  for (const a of res) assert.ok(a.error === undefined ? a.tau2 >= 0 && Number.isFinite(a.zval) : /did not converge/.test(a.error), JSON.stringify(a).slice(0, 200));
+});
+
+// (5) wfit() took sxy = sum(w dx y) with y not centred. With ni near 1e6 the rounded weighted mean of x leaves
+// sum(w dx) != 0, which put ybar * sum(w dx) into the slope: -0.056 for a true +0.200 on case B. The EDGE cases above
+// have a weighted mean effect of 0 and could not see it. wfit() now centres y and removes the rounding of both means.
+// Reference: R 4.6.0, metafor 5.2-1, predictor shifted as for EDGE (rma() refuses the raw ni):
+//   sh = ni - 1e6; rma(yi, vi, mods = ~ sh, method = m, control = <tight>); lm(yi ~ sh, weights = 1 / vi)
+//   ni = c(1e6, 1e6, 1e6, 1e6 + 1), vi = c(1e-8, 1e-8, 1e-8, 1)
+const SH_NI = [1e6, 1e6, 1e6, 1e6 + 1], SH_VI = [1e-8, 1e-8, 1e-8, 1];
+const Z0 = (b, z, p) => [0, b, 1.0000000016666668, z, p]; // tau^2 = 0: [tau2, slope, SE, z, p]
+const SH = [
+  { name: 'B', yi: [20, 20.00001, 19.99999, 20.2], lm: [0.19999999999999646, 0.10000000017248745, 1.9999999965502158, 0.18350341954173008, 0.010000000001164154],
+    ref: Object.fromEntries(['REML', 'FE', 'DL', 'HE', 'HS', 'HSk', 'ML', 'EB', 'PM'].map((m) => [m, Z0(0.20000000000887752, 0.19999999967554416, 0.84148058137554615)])
+      .concat([['SJ', [9.9999866668804364e-11, 0.19999999997923368, 1.0000000017333333, 0.19999999963256704, 0.84148058140915794]]])) },
+  { name: 'C', yi: [20, 20.5, 19.5, 20.2], lm: [0.19999999999936688, 5000.0000083333343, 3.9999999933206698e-05, 0.99997171572881105, 25000000],
+    ref: { REML: [0.24999999000000006, 0.19999999999999929, 1.1547005340491248, 0.17320508140640614, 0.86249022962539645], FE: Z0(0.20000000000887752, 0.19999999967554416, 0.84148058137554615),
+      DL: [0.24999999000000001, 0.19999999999999574, 1.1547005340491248, 0.17320508140640306, 0.8624902296253989], HE: [0.24999999000000001, 0.19999999999999574, 1.1547005340491248, 0.17320508140640306, 0.8624902296253989],
+      HS: [0.16666665277777781, 0.20000000000000284, 1.1055415899173748, 0.18090680787047578, 0.85644072511617675], HSk: [0.33333331888888895, 0.20000000000000995, 1.2018504185290775, 0.16641005978496579, 0.86783425777122081],
+      SJ: [0.24999998113207691, 0.19999999999999574, 1.1547005289292267, 0.17320508217438776, 0.86249022902175865], ML: [0.15936464214632035, 0.2000000000000135, 1.1011295077608994, 0.1816316778275292, 0.85587178702453892],
+      EB: [0.24999999000000001, 0.19999999999999574, 1.1547005340491248, 0.17320508140640306, 0.8624902296253989], PM: [0.24999998999999992, 0.19999999999999218, 1.1547005340491245, 0.17320508140640001, 0.86249022962540134] } },
+  { name: 'D', yi: [2, 2.00001, 1.99999, 2.2], lm: [0.20000000000000015, 0.10000000016884947, 1.9999999966230122, 0.18350341953182375, 0.010000000000436557],
+    ref: Object.fromEntries(['REML', 'FE', 'DL', 'HE', 'HS', 'HSk', 'ML', 'EB', 'PM'].map((m) => [m, Z0(0.20000000000088791, 0.19999999966755455, 0.84148058138179471)])
+      .concat([['SJ', [9.9999867282128945e-11, 0.20000000000120299, 1.0000000017333335, 0.1999999996545363, 0.84148058139197612]]])) },
+];
+test('effects far from 0 with sample sizes near 1e6: slope, SE, test and tau^2 match metafor for lm and every estimator', async () => {
+  for (const c of SH) {
+    const res = await inChild(`Object.fromEntries(R.METHODS.map((m) => [m, f(() => R.regtest(${JSON.stringify(c.yi)}, ${JSON.stringify(SH_VI)}, { model: 'rma', predictor: 'ni', method: m, test: 'z', ni: ${JSON.stringify(SH_NI)} }))]))`);
+    assert.deepEqual(Object.keys(c.ref).sort(), R.METHODS.slice().sort());
+    for (const [m, [tau2, b, se, z, p]] of Object.entries(c.ref)) {
+      const a = res[m], tol = ITER.includes(m) ? 1e-7 : 1e-9, tag = `${c.name} ${m}`;
+      assert.equal(a.error, undefined, `${tag}: ${a.error}`);
+      near(a.tau2, tau2, tol, tag + ' tau2'); near(a.beta[1], b, tol, tag + ' slope'); near(a.se[1], se, tol, tag + ' slope SE');
+      near(a.zval, z, tol, tag + ' zval'); near(a.pval, p, tol, tag + ' p');
+    }
+    const l = R.regtest(c.yi, SH_VI, { model: 'lm', predictor: 'ni', ni: SH_NI }), [b, se, t, p, s2] = c.lm;
+    near(l.beta[1], b, 1e-9, c.name + ' lm slope'); near(l.se[1], se, 1e-9, c.name + ' lm slope SE'); near(l.zval, t, 1e-9, c.name + ' lm t');
+    near(l.pval, p, 1e-9, c.name + ' lm p'); near(l.sigma2, s2, 1e-9, c.name + ' lm sigma2');
+  }
+});
