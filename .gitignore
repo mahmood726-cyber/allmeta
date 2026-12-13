@@ -71,5 +71,13 @@ integration-evidence/
 /integration-evidence/
 /limit-ma/inspect-plus.R
 
+# F4 cross-platform verification (scripts/xplat, .github/workflows/xplat-verify.yml) outputs
+/xplat-out/
+/xplat-plots/
+/xplat-logs/
+/xplat-status/
+/result-*.json
+/xplat-results.json
+
 # pytest temporary directories (accidentally committed in 333079a7, removed 30 Nov)
 .pytest_tmp/
