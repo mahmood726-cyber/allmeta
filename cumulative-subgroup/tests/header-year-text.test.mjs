@@ -85,3 +85,13 @@ test('dates are read by their year, with or without a header', () => {
   assert.deepEqual(c.studies.map(s => s.year), [1, 2019, 2019]);
   assert.equal(c.warnings.filter(w => /^Line \d: year "/.test(w)).length, 3);
 });
+// A whole column of text read as the year (by name or by position) is named on six lines, then counted once.
+test('header: text in the year column on many rows is named six times, then summarised', () => {
+  const rows = Array.from({ length: 9 }, (_, i) => 'S' + i + ',0.1,0.2,RCT,G' + (i % 2)).join('\n');
+  for (const head of ['study,est,se,year,group\n', 'study,est,se,Design,Region\n']) {
+    const r = run(head + rows);
+    assert.deepEqual(r.studies.map(s => [s.year, s.group]), Array.from({ length: 9 }, (_, i) => [null, 'G' + (i % 2)]), head);
+    assert.equal(r.warnings.filter(w => /^Line \d+: year column holds "RCT"/.test(w)).length, 6, head);
+    assert.equal(r.warnings.filter(w => /^3 more rows hold text that is not a year/.test(w)).length, 1, head);
+  }
+});
