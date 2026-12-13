@@ -153,3 +153,18 @@ test('the beta0 row is labelled "as the main table" (DerSimonian-Laird) only whe
     }
   } finally { [globalThis.document, globalThis.AlmLimitEngine] = saved; }
 });
+
+// Codex review of #855 (head 41a5593d): on this input the shared ML tau^2 used to stop at a local maximum of the
+// likelihood (tau^2 = 0.009915745), so the ML row showed beta0 SE 0.078769 and p = 0.000826. The global maximum,
+// as meta::metagen(method.tau = "ML") and metasens 1.5-3 give it, is tau^2 = 0.495244570. Fixed in shared/ma-core.js
+// on main (global ML search); this pins the panel's result for the input.
+test('ML uses the global likelihood maximum on a two-mode input (Codex #855)', () => {
+  const rows = [[0.4, 0.07], [0.2, 0.014], [-1.5, 0.8], [2, 0.716], [-0.4, 0.352], [1.5, 0.608]].map(([te, se]) => ({ te, se }));
+  const r = L.fit(rows, { method: 'ML' }), b = r.adjust.beta0;
+  near(r.tau2, 0.495244570, 1e-6, 'tau2');
+  near(b.est, 0.256465, 1e-5, 'beta0');
+  near(b.se, 0.452548, 1e-5, 'beta0 SE');
+  near(b.lower, -0.630513, 1e-5, 'beta0 lower');
+  near(b.upper, 1.143443, 1e-5, 'beta0 upper');
+  near(b.p, 0.570909, 1e-5, 'beta0 p');
+});
