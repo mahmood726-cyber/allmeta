@@ -79,7 +79,7 @@
       </label>
       <div class="grid-2">
         <label><span>Iterations</span><input id="iter" type="number" step="1000" min="1000" value="10000" aria-label="Iterations"></label>
-        <label><span>Burn-in</span><input id="burn" type="number" step="500" min="100" value="2000" aria-label="Burn-in"></label>
+        <label><span>Burn-in</span><input id="burn" type="number" step="500" min="500" value="2000" aria-label="Burn-in"></label>
       </div>
       <div class="grid-2">
         <label><span>τ prior scale</span><input id="tau-prior" type="number" step="0.1" min="0.01" value="1" aria-label="τ prior scale"><span class="hint">Half-normal SD.</span></label>
@@ -256,12 +256,35 @@
 
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
 
+    // [B6] Settings are read exactly or refused. parseInt read a blank burn-in as NaN (no draw kept,
+    // yet "Done." over a table of dashes that the export carried), threw on blank or 0 chains, read
+    // "2.5" chains as 2 and accepted a negative burn-in. gibbs() adapts the τ step size during its
+    // first 500 iterations, so a burn-in below 500 would keep draws from a changing kernel.
+    // A setting is a whole number when the whole field is one number with an integer value, however written
+    // (1000, 1000.0, 1e3); the run uses that validated number, never a parseInt prefix.
+    function readSettings() {
+      const whole = id => { const v = document.getElementById(id).value; const t = String(v == null ? "" : v).trim();
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(t)) return NaN;
+        // Judged on the digits: Number("1000.00000000000001") is 1000, so a check after conversion would pass it.
+        const p = /^[+-]?(\d*)\.?(\d*)(?:e(.+))?$/i.exec(t), scale = Number(p[3] || 0) - p[2].length;
+        if (scale < 0 && /[1-9]/.test((p[1] + p[2]).slice(scale))) return NaN;
+        const n = Number(t); return Number.isSafeInteger(n) ? n : NaN; };
+      const iter = whole("iter"), burn = whole("burn"), chains = whole("chains");
+      let error = "";
+      if (!(iter >= 1000)) error = "Iterations must be a whole number of at least 1000.";
+      else if (!(burn >= 500)) error = "Burn-in must be a whole number of at least 500 (the τ step size adapts during the first 500 iterations, and those draws are discarded).";
+      else if (!(chains >= 1 && chains <= 4)) error = "Chains must be a whole number from 1 to 4.";
+      return { iter, burn, chains, error };
+    }
+    function settingsError() { return readSettings().error; }
+
     async function run() {
       const rows = parse(document.getElementById("src").value);
-      const iter = parseInt(document.getElementById("iter").value, 10);
-      const burn = parseInt(document.getElementById("burn").value, 10);
+      const settings = readSettings();
+      const iter = settings.iter;
+      const burn = settings.burn;
       const tauPrior = parseFloat(document.getElementById("tau-prior").value);
-      const chainsN = parseInt(document.getElementById("chains").value, 10);
+      const chainsN = settings.chains;
       const status = document.getElementById("status");
       if (rows.length < 3) {
         status.textContent = "Need at least 3 valid studies (est,se per line) to sample.";
@@ -276,6 +299,14 @@
 
       const btnRun = document.getElementById("btn-run");
       const resultsPanel = btnRun.closest(".panel").nextElementSibling;
+      const badSetting = settings.error;
+      if (badSetting) {
+        status.textContent = "Refused, nothing analysed: " + badSetting;
+        document.getElementById("body").innerHTML = "";
+        ["mu-density", "tau-density", "trace"].forEach(id => { const s = document.getElementById(id); if (s) s.innerHTML = ""; });
+        _lastMCMC = null; _rcheck = null;
+        return;
+      }
       btnRun.disabled = true;
       if (resultsPanel) resultsPanel.setAttribute("aria-busy", "true");
       status.textContent = "Sampling…";
