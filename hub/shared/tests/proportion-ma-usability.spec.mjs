@@ -139,6 +139,10 @@ test.describe(`${APP} usability`, () => {
   });
 
   test('5b keyboard only: reach Run, run, reach CSV export, download; focus is visible', async ({ page }, info) => {
+    // The focus ring is a box-shadow with a CSS transition, which headless WebKit does not advance (the computed
+    // style stays at the unfocused value). Reduced motion (the page's own prefers-reduced-motion rule) makes it
+    // immediate in every engine; the check is that a ring is painted, not that it animates.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(PAGE);
     await coreVisible(page);
     await page.evaluate(() => { const t = document.getElementById('src'); t.value = t.value.replace('12, 150, Study A', '60, 150, Study A'); });
