@@ -51,13 +51,16 @@
     for (var i = 0; i < n; i++) I[i][i] = 1;
     return I;
   }
+  // Gauss-Jordan inverse with partial pivoting, origin/main's absolute 1e-14 pivot cutoff. It is only ever applied to
+  // a RESCALED problem (see _rescaleExp below), which is what makes the page unit-invariant.
+  // Test: hub/shared/tests/unit/b4-multiplicative-nma-pivot.test.mjs.
   function inverse(A) {
-    var n = A.length, M = new Array(n), i;
+    var n = A.length, M = new Array(n), i, tol = 1e-14;
     for (i = 0; i < n; i++) M[i] = A[i].slice().concat(identity(n)[i]);
     for (var c = 0; c < n; c++) {
       var pivRow = c;
       for (var r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[pivRow][c])) pivRow = r;
-      if (Math.abs(M[pivRow][c]) < 1e-14) throw new Error("singular network design (is the network connected?)");
+      if (Math.abs(M[pivRow][c]) < tol) throw new Error("singular network design (is the network connected?)");
       if (pivRow !== c) { var tmp = M[c]; M[c] = M[pivRow]; M[pivRow] = tmp; }
       var piv = M[c][c];
       for (var j = 0; j < 2 * n; j++) M[c][j] /= piv;
@@ -72,6 +75,31 @@
     for (var ii = 0; ii < n; ii++) for (var jj = 0; jj < n; jj++) inv[ii][jj] = M[ii][n + jj];
     return inv;
   }
+  // Unit invariance (PR #827). origin/main's arithmetic -- the 1e-14 pivot cutoff above in particular -- is in the units
+  // of the data: the same network was fitted at x1 and refused as "singular" at x1e8. The page now computes every fit
+  // of a dataset on the dataset RESCALED by the power of two that brings its smallest sampling weight 1/max(v) into
+  // [0.5, 2): sampling variances (and tau2) x 2^e2, effects x 2^(e2/2), with e2 even. That is exactly main's arithmetic
+  // when the smallest weight is already in [0.5, 2) (e2 = 0: every product is by 1), and every result is scaled back by
+  // an exact power of two, so effects and SEs x 2^k give exactly the x1 results scaled (up to the last bits of values
+  // that land in the subnormal range). Rescaling also keeps X'WX, the log-likelihood and the tau2 search inside the
+  // double range at extreme units (weights near 1e308 whose sum overflowed). Ill-conditioning beyond main's behaviour
+  // on the rescaled input is out of scope. Returns e2 (0 when the variances are not usable).
+  function _rescaleExp(v) {
+    var vmax = 0;
+    for (var i = 0; i < v.length; i++) if (v[i] > vmax) vmax = v[i];
+    var wmin = 1 / vmax;
+    if (!(wmin > 0 && wmin < Infinity)) return 0;
+    var e = Math.floor(Math.log2(wmin));
+    if (Math.pow(2, e) > wmin) e--;
+    if (Math.pow(2, e + 1) <= wmin) e++;
+    var k = Math.floor((e + 1) / 2);                       // wmin in [2^(2k-1), 2^(2k+1))
+    return 2 * k;                                           // v x 2^(2k) puts wmin in [0.5, 2)
+  }
+  // x * 2^e in two exact steps, so neither factor overflows or underflows on its own.
+  function _mul2(x, e) {
+    var h = Math.trunc(e / 2);
+    return x * Math.pow(2, h) * Math.pow(2, e - h);
+  }
   function matVec(A, v) {
     var n = A.length, m = v.length, out = new Array(n);
     for (var i = 0; i < n; i++) { var s = 0; for (var j = 0; j < m; j++) s += A[i][j] * v[j]; out[i] = s; }
@@ -81,10 +109,80 @@
   // Build the contrast incidence design and fit weighted least squares at a
   // given between-study variance tau2 (tau2=0 => fixed/common effect).
   // rows: [{ trtA, trtB, yi, sei }]; treatments[0] is the reference.
+  // Every basic parameter must be linked to the reference through contrasts. A disconnected design is singular
+  // EXACTLY, so it is refused structurally (main's absolute pivot accepted some disconnected networks at ordinary
+  // scale through a rounding-error pivot). Every row reaching here has a finite, positive weight (_fitWLS refuses others).
+  function _connected(X) {
+    var p = X[0].length, parent = new Array(p + 1), i, j;
+    for (i = 0; i <= p; i++) parent[i] = i;                 // node p = the reference treatment
+    function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+    for (i = 0; i < X.length; i++) {
+      var nz = [];
+      for (j = 0; j < p; j++) if (X[i][j] !== 0) nz.push(j);
+      if (nz.length === 1) nz.push(p);                        // a contrast against the reference
+      for (j = 1; j < nz.length; j++) parent[find(nz[j])] = find(nz[0]);
+    }
+    for (i = 0; i < p; i++) if (find(i) !== find(p)) return false;
+    return true;
+  }
+
+  // The fit is computed on the problem rescaled by the sampling variances (the unit-invariance contract above), exactly
+  // as before. A random-effects fit (tau2 > 0) whose rescaled weights 1 / (v + tau2) fall below the pivot cutoff only
+  // because tau2 >> v (Codex/agy review of #827: three A-B contrasts with SE 1e-8 and tau2 ~ 1 were refused as
+  // "singular") is computed again on the problem rescaled by its own variances, max(v_i, tau2) within a factor 2 of
+  // v_i + tau2 -- but only when the common-effect normal matrix of the same design, scaled to a unit diagonal, is well
+  // conditioned (1-norm condition number below 1e12), so an ill-conditioned design (weights spanning ~1e20 along a
+  // chain, which main and this page refuse) is still refused. The unit diagonal matters: SEs 1e-8 and 1e-15 on two
+  // separate arms of a star give diag(2e16, 1e30), condition number 5e13, but the two effects do not interact at all. Every fit the contract accepts is unchanged.
   function _fitWLS(X, y, v, tau2) {
+    var e2 = _rescaleExp(v);
+    try {
+      return _fitWLSat(X, y, v, tau2, e2);
+    } catch (err) {
+      if (!(tau2 > 0) || !/singular/.test(err && err.message)) throw err;
+      var e3 = _rescaleExp(v.concat([tau2]));
+      if (e3 === e2 || !(_condFE(X, v, e2) < 1e12)) throw err;
+      return _fitWLSat(X, y, v, tau2, e3);
+    }
+  }
+  // 1-norm condition number of the common-effect normal matrix X'WX, scaled to a unit diagonal, on the problem rescaled by 2^e2 (Infinity when
+  // it cannot be inverted).
+  function _condFE(X, v, e2) {
+    var n = X.length, p = X[0].length, A = zeros(p, p), i, j, k;
+    for (i = 0; i < n; i++) {
+      var w = 1 / _mul2(v[i], e2);
+      for (j = 0; j < p; j++) for (k = 0; k < p; k++) A[j][k] += X[i][j] * w * X[i][k];
+    }
+    var d = A.map(function (row, r) { return Math.sqrt(row[r]); });
+    for (j = 0; j < p; j++) for (k = 0; k < p; k++) A[j][k] = A[j][k] / d[j] / d[k];
+    var Ai;
+    try { Ai = inverse(A); } catch (e) { return Infinity; }
+    var n1 = function (M) { var m = 0; for (var c = 0; c < p; c++) { var s = 0; for (var r = 0; r < p; r++) s += Math.abs(M[r][c]); if (s > m) m = s; } return m; };
+    return n1(A) * n1(Ai);
+  }
+  function _fitWLSat(X, y, v, tau2, e2) {
+    if (e2 === 0) return _fitWLSmain(X, y, v, tau2);
+    var h = e2 / 2, vN = v.map(function (x) { return _mul2(x, e2); }), yN = y.map(function (x) { return _mul2(x, h); });
+    var r = _fitWLSmain(X, yN, vN, _mul2(tau2, e2));
+    return {
+      beta: r.beta.map(function (x) { return _mul2(x, -h); }),
+      cov: r.cov.map(function (row) { return row.map(function (x) { return _mul2(x, -e2); }); }),
+      Q: r.Q, w: r.w.map(function (x) { return _mul2(x, e2); }), n: r.n, p: r.p,
+    };
+  }
+  // origin/main's weighted least squares, applied to the rescaled problem.
+  function _fitWLSmain(X, y, v, tau2) {
     var n = y.length, p = X[0].length, i, j, k;
     var w = new Array(n);
-    for (i = 0; i < n; i++) w[i] = 1 / (v[i] + tau2);
+    for (i = 0; i < n; i++) {
+      w[i] = 1 / (v[i] + tau2);
+      // A weight of 0 or Infinity in the rescaled problem: the SEs span more than the double-precision range (or a
+      // variance over/underflowed). Refuse it by name rather than let it count as a link or drop it silently.
+      if (!(w[i] > 0 && w[i] < Infinity))
+        throw new Error("contrast " + (i + 1) + ": its sampling variance is outside the double-precision range beside the others" +
+          " (the SEs span more than ~1e154); check the SEs");
+    }
+    if (!_connected(X)) throw new Error("singular network design (is the network connected?)");
     var XtWX = zeros(p, p), XtWy = new Array(p).fill(0);
     for (i = 0; i < n; i++) for (j = 0; j < p; j++) {
       XtWy[j] += X[i][j] * w[i] * y[i];
@@ -108,6 +206,12 @@
   // closed after 60 doublings was returned as if it were the root.)
   // Test: hub/shared/tests/unit/b4-transported-nma-pm.test.mjs.
   function _tau2_PM(X, y, v) {
+    var e2 = _rescaleExp(v);                                // solved on the rescaled problem (see _rescaleExp)
+    if (e2 === 0) return _tau2_PMmain(X, y, v);
+    var h = e2 / 2;
+    return _mul2(_tau2_PMmain(X, y.map(function (x) { return _mul2(x, h); }), v.map(function (x) { return _mul2(x, e2); })), -e2);
+  }
+  function _tau2_PMmain(X, y, v) {
     var n = y.length, p = X[0].length, df = Math.max(1, n - p);
     var Qat = function (t2) { return _fitWLS(X, y, v, t2).Q; };
     var q0 = Qat(0);
@@ -133,12 +237,25 @@
   // additive model the per-row variance is v_i + tau2; for the multiplicative
   // model it is phiML * v_i with the ML phiML = Q_FE / n (NB: /n, the ML scale,
   // not the /(n−p) moment φ used for the reported SEs).
+  // varOf(i) returns [f, u]: the variance is f * u (additive: [1, v_i + tau2]; multiplicative: [phiML, v_i]). Main's
+  // arithmetic is kept bit for bit whenever it is representable; when (y - fit)^2 or f * u would overflow or underflow
+  // (data near the ends of the double range: agy review of #827) the row is evaluated in standardized form,
+  // z = (y - fit) / (sqrt(f) sqrt(u)) and log v = log f + log u, which has the same value.
   function _logLik(X, y, v, beta, varOf) {
-    var n = y.length, p = beta.length, i, j, ll = 0, TWO_PI = 2 * Math.PI;
+    var n = y.length, p = beta.length, i, j, ll = 0, TWO_PI = 2 * Math.PI, TINY = 2.2250738585072014e-308;
     for (i = 0; i < n; i++) {
       var fit = 0; for (j = 0; j < p; j++) fit += X[i][j] * beta[j];
-      var vi = varOf(i);
-      ll += -0.5 * (Math.log(TWO_PI * vi) + (y[i] - fit) * (y[i] - fit) / vi);
+      var fu = varOf(i), vi = fu[0] * fu[1], r = y[i] - fit, r2 = r * r;
+      var safe = vi >= TINY && vi < Infinity && r2 < Infinity && (r === 0 || r2 >= TINY);
+      if (safe) {
+        // log(2 pi v), split only when the product would overflow (v > MAX_VALUE / 2 pi): bit-identical to main otherwise
+        var tpv = TWO_PI * vi, lg = tpv < Infinity ? Math.log(tpv) : Math.log(TWO_PI) + Math.log(vi);
+        ll += -0.5 * (lg + r2 / vi);
+      } else {
+        var sd = Math.sqrt(fu[0]) * Math.sqrt(fu[1]);
+        var z = Number.isFinite(r) ? r / sd : y[i] / sd - fit / sd;
+        ll += -0.5 * (Math.log(TWO_PI) + Math.log(fu[0]) + Math.log(fu[1]) + z * z);
+      }
     }
     return ll;
   }
@@ -155,7 +272,10 @@
       var row = new Array(p).fill(0);
       if (iA > 0) row[iA - 1] = -1;   // standard contrast incidence: −1 ref-side
       if (iB > 0) row[iB - 1] = +1;   //                              +1 active-side
-      X.push(row); y.push(r.yi); v.push(r.sei * r.sei); used.push(r);
+      var vi = r.sei * r.sei;   // a finite SE whose square overflows (>= 1.34e154) or underflows has no usable weight
+      if (!(vi > 0 && vi < Infinity))
+        throw new Error("contrast " + r.trtA + " vs " + r.trtB + ": SE " + r.sei + " squared is outside the double-precision range; rescale the effects and SEs");
+      X.push(row); y.push(r.yi); v.push(vi); used.push(r);
     }
     return { X: X, y: y, v: v, used: used, p: p, idx: idx };
   }
@@ -202,8 +322,8 @@
       var llAdd = null, llMult = null, aicAdd = null, aicMult = null, dAIC = null, prefer = "not-estimable";
       var phiML = n > 0 ? fe.Q / n : 1;          // ML overdispersion for the likelihood
       if (df > 0 && phiML > 0 && Number.isFinite(phiML)) {
-        llAdd = _logLik(d.X, d.y, d.v, re.beta, function (i) { return d.v[i] + tau2; });
-        llMult = _logLik(d.X, d.y, d.v, fe.beta, function (i) { return phiML * d.v[i]; });
+        llAdd = _logLik(d.X, d.y, d.v, re.beta, function (i) { return [1, d.v[i] + tau2]; });
+        llMult = _logLik(d.X, d.y, d.v, fe.beta, function (i) { return [phiML, d.v[i]]; });
         aicAdd = -2 * llAdd + 2 * (p + 1);
         aicMult = -2 * llMult + 2 * (p + 1);
         dAIC = aicAdd - aicMult;                 // >0 => multiplicative preferred
