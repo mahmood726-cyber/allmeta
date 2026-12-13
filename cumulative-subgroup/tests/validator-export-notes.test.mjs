@@ -38,5 +38,11 @@ test('controls: no notes passes; notes that differ, notes when the page has none
 });
 test('every export key check in the adapter goes through exportKeysOk', () => {
   assert.doesNotMatch(adapterSrc, /JSON\.stringify\(Object\.keys\(ex\)\) === JSON\.stringify\((CUM|SUB)_EXPORT\)/);
-  assert.equal((adapterSrc.match(/exportKeysOk\(ex, (CUM|SUB)_EXPORT, a\.parsed\.warnings\)/g) || []).length, 4);
+  // Live checks compare against the page's own notes; replay cases expect no notes at all (the 'input' check
+  // already fails a replay whose parser warns), so an altered warning record fails only 'input'
+  // (validate-cumulative-subgroup.spec.mjs "replay rejects altered parser warning record").
+  const live = adapterSrc.slice(adapterSrc.indexOf('function currentState()'));
+  const replay = adapterSrc.slice(0, adapterSrc.indexOf('function currentState()'));
+  assert.equal((live.match(/exportKeysOk\(ex, (CUM|SUB)_EXPORT, a\.parsed\.warnings\)/g) || []).length, 2);
+  assert.equal((replay.match(/exportKeysOk\(ex, (CUM|SUB)_EXPORT, \[\]\)/g) || []).length, 2);
 });
