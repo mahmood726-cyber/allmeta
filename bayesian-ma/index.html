@@ -148,8 +148,8 @@
         </label>
       </fieldset>
 
+      <div id="warn-banner" class="warn-banner" role="alert"></div>
       <div id="stats-wrap" role="status" aria-live="polite" aria-atomic="true"></div>
-      <div id="warn-banner" class="warn-banner" role="status" aria-live="polite"></div>
 
       <div class="actions">
         <button type="button" id="btn-svg" class="primary">Download SVG</button>
@@ -352,8 +352,9 @@
       statsWrap.innerHTML = "<div class=\"stats\">"+parts.join("")+"</div>";
       svgHost.innerHTML = svg;
 
-      if (parsed.warnings.length) {
-        warnEl.innerHTML = "<strong>Parse notes</strong><ul>"+parsed.warnings.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>";
+      const shown = parsed.warnings.concat(parsed.notes || []);
+      if (shown.length) {
+        warnEl.innerHTML = "<strong>"+((parsed.notes || []).length ? "⚠ Check your data, the results may be wrong" : "Parse notes")+"</strong><ul>"+shown.map(w=>"<li>"+escapeXml(w)+"</li>").join("")+"</ul>";
         warnEl.classList.add("is-visible");
       } else {
         warnEl.classList.remove("is-visible"); warnEl.innerHTML = "";
