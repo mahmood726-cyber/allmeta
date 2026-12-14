@@ -88,7 +88,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Stage 2: DerSimonian-Laird random-effects pooling (audited <code>shared/ma-core.js</code>) of the QTE at each quantile; multivariate Wald test on adjacent-difference contrasts of the pooled QTE vector, χ²<sub>q−1</sub> under H0 (flat profile). Cross-language validated against numpy/scipy. Method integrated from the IPD-QMA project. Everything runs on your device.</p>
+  <p class="footer-note">Stage 2: DerSimonian-Laird random-effects pooling (audited <code>shared/ma-core.js</code>) of the QTE at each quantile; multivariate Wald test on adjacent-difference contrasts of the pooled QTE vector, χ²<sub>q−1</sub> under H0 (flat profile). Cross-language validated against numpy/scipy. Method integrated from the IPD-QMA project. Everything runs on your device. Pooled QTEs, τ², I² and the Wald test reproduce R (metafor rma DL + the same Wald test) on 31 archived cases: <code>hub/shared/tests/unit/quantile-ma-r-validation.R</code>. A quantile entry or data row that cannot be read is refused by name.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -99,26 +99,45 @@
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function num(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
 
-    function parseQuantiles() { return ($("f-quantiles").value || "").split(/[,;\s]+/).map(num).filter(function (x) { return x != null && x > 0 && x < 1; }); }
+    // Inputs are read exactly or refused with a reason. Dropping a bad quantile entry used to shift
+    // every data column onto the wrong quantile, and rows of the wrong width were read or dropped silently.
+    function parseQuantiles() {
+      var bad = [], qs = [];
+      ($("f-quantiles").value || "").split(/[,;\s]+/).filter(function (t) { return t !== ""; }).forEach(function (t) {
+        var x = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
+        if (x > 0 && x < 1) qs.push(x); else bad.push('"' + t + '" is not a quantile between 0 and 1 (write 0.5, not 50)');
+      });
+      return { qs: qs, error: bad.length ? bad.join("; ") : null };
+    }
+    function cell(t) {
+      if (t === "" || /^na$/i.test(t)) return { v: null };
+      return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? { v: Number(t) } : { bad: true };
+    }
     function parseStudies(nQ) {
-      var out = [];
+      var out = [], errors = [], row = 0;
       String($("f-data").value || "").split(/\r?\n/).forEach(function (ln) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
+        row++;
         var c = ln.split(",").map(function (s) { return s.trim(); });
-        if (c.length < 1 + 2 * nQ) return;
+        if (c.length !== 1 + 2 * nQ) { errors.push("Row " + row + ' ("' + c[0] + '") has ' + c.length + " fields; " + nQ + " quantiles need " + (1 + 2 * nQ) + " (label, then est, SE per quantile; NA for a missing cell)"); return; }
         var est = [], se = [];
-        for (var j = 0; j < nQ; j++) { est.push(num(c[1 + 2 * j])); se.push(num(c[2 + 2 * j])); }
+        for (var j = 0; j < nQ; j++) {
+          var e = cell(c[1 + 2 * j]), s2 = cell(c[2 + 2 * j]);
+          if (e.bad || s2.bad) { errors.push("Row " + row + ' ("' + c[0] + '"), quantile ' + (j + 1) + ': "' + (e.bad ? c[1 + 2 * j] : c[2 + 2 * j]) + '" is not a number or NA'); return; }
+          est.push(e.v); se.push(s2.v);
+        }
         out.push({ label: c[0], est: est, se: se });
       });
-      return out;
+      return { studies: out, error: errors.length ? errors.join("; ") : null };
     }
-
     function run() {
       window.__lastQMA = null;
-      var qs = parseQuantiles();
+      var pq = parseQuantiles(), qs = pq.qs;
       var host = $("result");
+      if (pq.error) { host.innerHTML = '<p class="hint">Not analysed: ' + esc(pq.error) + ".</p>"; $("plot").innerHTML = ""; return; }
       if (qs.length < 2) { host.innerHTML = '<p class="hint">Enter ≥2 quantiles.</p>'; $("plot").innerHTML = ""; return; }
-      var studies = parseStudies(qs.length);
+      var ps = parseStudies(qs.length), studies = ps.studies;
+      if (ps.error) { host.innerHTML = '<p class="hint">Not analysed: ' + esc(ps.error) + ".</p>"; $("plot").innerHTML = ""; return; }
       if (studies.length < 2) { host.innerHTML = '<p class="hint">Enter ≥2 studies, each with an (est, SE) pair per quantile.</p>'; $("plot").innerHTML = ""; return; }
       var r = window.AlmQuantileMA.analyze({ quantiles: qs, studies: studies });
       if (!r.ok) { host.innerHTML = '<p class="hint">' + esc(r.error) + "</p>"; return; }
