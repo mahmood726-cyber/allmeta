@@ -29,6 +29,7 @@
   </style>
   <script src="../shared/ma-core.js"></script>
   <script src="qnorm-as241.js"></script>
+  <script src="rmst-ipd.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../hub/shared/chart-export-auto.js"></script>
 </head>
@@ -50,6 +51,15 @@
       <select id="f-method" aria-label="Model"><option value="REML" selected>Random-effects (REML)</option><option value="PM">Random-effects (PM)</option><option value="DL">Random-effects (DL)</option><option value="FE">Fixed-effect</option></select>
     </label>
     <p class="note" style="margin-top:.5rem">Inverse-variance pooling on the RMST-difference scale via the audited ma-core; 95% prediction interval (t<sub>k−1</sub>, Cochrane v6.5). State τ* (the horizon) in the report — RMST is only comparable across trials at the same τ*.</p>
+    <details id="ipd-panel" style="margin-top:.8rem">
+      <summary><strong>From IPD</strong> (or KM-reconstructed IPD): per-study RMST at τ, as <code>survRM2::rmst2</code></summary>
+      <label style="margin-top:.4rem">One subject per line: <code>study, arm, time, status</code> (arm 1 = treatment, 0 = control; status 1 = event, 0 = censored)
+        <textarea id="ipd-data" spellcheck="false" aria-label="Individual patient data" style="min-height:8rem"></textarea>
+      </label>
+      <label style="margin-top:.4rem">τ (truncation time, same units) <input id="ipd-tau" type="text" inputmode="decimal" aria-label="Truncation time tau" style="width:7rem"></label>
+      <button id="ipd-run" type="button" style="margin-top:.4rem">Compute per-study RMST and fill Studies</button>
+      <div id="ipd-out" class="note" role="status" aria-live="polite" style="overflow-x:auto"></div>
+    </details>
   </section>
   <section class="panel">
     <h2>Pooled RMST difference</h2>
@@ -223,5 +233,6 @@
 <script src="../hub/shared/results-export.js"></script>
 <script src="../shared/webr-runner.js"></script>
 <script src="r-check.js"></script>
+<script src="rmst-ipd-ui.js"></script>
 </body>
 </html>
