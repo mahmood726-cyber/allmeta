@@ -11103,7 +11103,7 @@ cat("95% CI:", round(exp(res$ci.lb), 4), "-", round(exp(res$ci.ub), 4), "\\n")
 pred <- predict(res)
 # The page uses t with k - 1 df (Cochrane Handbook v6.5); predict() alone uses the normal quantile when test = "z",
 # and so does the interval that addpred = TRUE draws on the forest plots below.
-pi_half <- qt(0.975, res$k - 1) * sqrt(res$tau2 + res$se^2)
+pi_half <- qt(0.975, res$k - 1) * sqrt(res$tau2 + 1 / sum(1 / (res$vi + res$tau2)))  # unadjusted SE, as on the page (res$se is the Knapp-Hartung SE under test = knha)
 pred$pi.lb <- pred$pred - pi_half
 pred$pi.ub <- pred$pred + pi_half
 cat("\\n--- Prediction Interval ---\\n")
