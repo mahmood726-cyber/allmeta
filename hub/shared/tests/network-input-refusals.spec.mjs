@@ -96,3 +96,28 @@ test("multi-outcome NMA: a multi-arm study whose rows chain or list every pair i
     await expect(page.locator("#effects tbody tr")).toHaveCount(0);
   }
 });
+
+test("global inconsistency: bus names with a comma keep their identity (a tree stays a tree)", async ({ page }) => {
+  await page.goto("/nma-global-inconsistency/index.html");
+  await page.waitForFunction(() => window.MaComparisons && document.getElementById("btn-bus-load"));
+  const arm = (treatment, mean) => ({ treatment, mean, sd: 1, n: 200 });
+  await page.evaluate((env) => window.MaComparisons.write(env), { _schema: "ma-comparisons-v1", effectMeasure: "MD", studies: [
+    { id: "S1", arms: [arm("Placebo", 0.1), arm("Drug, low", 0)] }, { id: "S2", arms: [arm("Drug low", 0.1), arm("C", 0)] },
+    { id: "S3", arms: [arm("Placebo", 1), arm("C", 0)] }] });
+  await page.locator("#btn-bus-load").click();
+  await expect(page.locator("#src")).toHaveValue(/"Drug, low"/);
+  const r = await page.evaluate(() => window._almLastNgi());
+  expect(r.trts.length).toBe(4); expect(r.dDf).toBe(0);
+  await expect(page.locator("#lr-result")).toContainText("not testable");
+});
+
+test("network pages: a first line of text that does not name the columns is refused, not skipped as a header", async ({ page }) => {
+  await set(page, "/nma-global-inconsistency/index.html", "#src", "A, B, unavailable, unavailable\nA, B, 0.1, 0.1\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1");
+  await expect(page.locator("#lr-result")).toContainText("Line 1");
+  expect(await page.evaluate(() => window._almLastNgi())).toBeNull();
+  await page.goto("/quantile-ma/index.html");
+  await page.fill("#f-quantiles", "0.25, 0.75");
+  await page.fill("#f-data", "S1, -1, 0.2, -2, 0.2\nS2, 1e309, 0.2, -3, 0.2\nS3, -2, 0.2, -4, 0.2");
+  await page.click("#btn-run");
+  await expect(page.locator("#result")).toContainText("Line 2");
+});
