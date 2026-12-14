@@ -75,11 +75,11 @@ class HTAAdvancedSynthesis {
 
     rows(kind) { return HTAAdvancedSynthesis.parse(document.getElementById(`${kind}-data-input`)?.value || ''); }
 
-    pairwiseData() {
+    pairwiseData({ allowRepeats = false } = {}) {
         const names = new Set();
         return this.rows('ma').map((r, i) => {
             const study = HTAAdvancedSynthesis.name(r.study ?? r.label, 'study', i);
-            if (names.has(study)) throw new Error(`Row ${i + 1}: duplicate study name; provide one independent estimate per study.`);
+            if (!allowRepeats && names.has(study)) throw new Error(`Row ${i + 1}: duplicate study name; provide one independent estimate per study.`);
             names.add(study);
             const effect = HTAAdvancedSynthesis.number(r.effect ?? r.yi, 'effect', i);
             const se = HTAAdvancedSynthesis.number(r.se ?? r.sei, 'se', i);
