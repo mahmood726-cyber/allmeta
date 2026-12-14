@@ -75,7 +75,61 @@
     return (lo + hi) / 2;
   }
 
+  // Unit invariance: the fit is computed on effects and SEs divided by u, the power of two nearest the largest finite
+  // |effect| or SE, and every effect-scale result is multiplied back by u (tau2 by u^2). Division by a power of two
+  // is exact, so effects and SEs x s give the x1 results x s, whatever s. (The tau2 bracket [0, 2^60] and the 2x2
+  // normal equations were in the data's units: from x1e9 on tau2 was "not resolved", at x1e+-150 the design
+  // "singular". Scaling by the SEs alone failed the other way: SEs of 1e-9 with effects of 10 put tau2 = 66.7 at
+  // 2^60 scaled units, past the bracket.) The factor is applied in steps of at most 2^1000, so a subnormal or
+  // near-overflow input cannot make it Infinity; a result that does not fit in a double once scaled back is refused.
+  function _ldexp(v, n) {
+    while (n > 1000) { v *= Math.pow(2, 1000); n -= 1000; }
+    while (n < -1000) { v *= Math.pow(2, -1000); n += 1000; }
+    return v * Math.pow(2, n);
+  }
+  function _allFinite(o) {
+    for (var key in o) {
+      var v = o[key];
+      if (typeof v === "boolean") continue;
+      if (v && typeof v === "object") { if (!_allFinite(v)) return false; }
+      else if (!Number.isFinite(v)) return false;
+    }
+    return true;
+  }
+  var RANGE_ERR = "the fit did not give finite estimates and intervals for these inputs (numerical range)";
   function transport(input) {
+    input = input || {};
+    var rows = input.studies, maxMag = 0;
+    if (Array.isArray(rows)) for (var i = 0; i < rows.length; i++) {
+      if (!rows[i]) continue;
+      if (rows[i].se > maxMag && rows[i].se < Infinity) maxMag = rows[i].se;
+      if (Number.isFinite(rows[i].est) && Math.abs(rows[i].est) > maxMag) maxMag = Math.abs(rows[i].est);
+    }
+    var e = maxMag > 0 ? Math.round(Math.log2(maxMag)) : 0;
+    if (e === 0 || !isFinite(e)) {
+      var r0 = transportFit(input);
+      return r0.ok && !_allFinite(r0) ? { ok: false, error: RANGE_ERR } : r0;
+    }
+    // Only finite numbers are rescaled: anything else reaches the validation below unchanged (null must not become 0).
+    var down = function (v) { return Number.isFinite(v) ? _ldexp(v, -e) : v; }, up = function (v) { return _ldexp(v, e); };
+    var scaled = Object.assign({}, input, { studies: rows.map(function (r) {
+      return r ? Object.assign({}, r, { est: down(r.est), se: down(r.se) }) : r;
+    }) });
+    var res = transportFit(scaled);
+    if (!res.ok) return res;
+    var pt = function (o) { return { x: o.x, est: up(o.est), se: up(o.se), ciLo: up(o.ciLo), ciHi: up(o.ciHi) }; };
+    res.tau2 = up(up(res.tau2));
+    res.slope = Object.assign({}, res.slope, { est: up(res.slope.est), se: up(res.slope.se), ciLo: up(res.slope.ciLo), ciHi: up(res.slope.ciHi) });
+    res.atTrialMean = pt(res.atTrialMean);
+    res.transported = pt(res.transported);
+    res.shift = up(res.shift);
+    res.sensitivity = { biasToNull: up(res.sensitivity.biasToNull), significant: res.sensitivity.significant };
+    // A scaled SE that underflowed to 0 (subnormal inputs) or a result past the double range is not a result.
+    if (!_allFinite(res) || !(res.transported.se > 0) || !(res.atTrialMean.se > 0)) return { ok: false, error: RANGE_ERR };
+    return res;
+  }
+
+  function transportFit(input) {
     input = input || {};
     var rows = input.studies;
     if (!Array.isArray(rows)) return { ok: false, error: "studies must be an array" };
@@ -101,7 +155,7 @@
     if (!isFinite(tau2)) return { ok: false, error: "the Paule-Mandel equation for tau^2 could not be resolved for these inputs (numerical range)" };
     var w = se2.map(function (v) { return 1 / (v + tau2); });
     var fit = _fit(y, xs, w);
-    if (!fit) return { ok: false, error: "design is singular" };
+    if (!fit) return { ok: false, error: RANGE_ERR };                 // x is not constant (checked above): singular only numerically
 
     var df = k - 2;
     var rss = _rss(y, xs, w, fit.beta);
@@ -129,7 +183,7 @@
     // that would move the nearer CI bound to the null (analysis scale).
     // A non-finite estimate, SE or bound is a numerical failure, not a result (negative variances were clamped to 0).
     var vals = [fit.beta[0], fit.beta[1], slopeSE, pSlope, q, xbar, atTrial.est, atTrial.ciLo, atTrial.ciHi, trans.est, trans.ciLo, trans.ciHi];
-    if (!vals.every(isFinite) || !(atTrial.se > 0) || !(trans.se > 0)) return { ok: false, error: "the fit did not give finite estimates and intervals for these inputs (numerical range)" };
+    if (!vals.every(isFinite) || !(atTrial.se > 0) || !(trans.se > 0)) return { ok: false, error: RANGE_ERR };
     var nearBound = Math.abs(trans.ciLo) < Math.abs(trans.ciHi) ? trans.ciLo : trans.ciHi;
     var biasToNull = (trans.ciLo > 0 || trans.ciHi < 0) ? Math.abs(nearBound) : 0;
 

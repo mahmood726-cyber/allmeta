@@ -22,8 +22,8 @@
     },
     {
       "path": "validate/corpus/reference.json",
-      "sha256": "ec8a17a7a99ed319e1f9d0bbbb068be0233783c303ec80caeb6c7df13b212637",
-      "bytes": 1038697
+      "sha256": "1b692975e2de0b55705335cca56f1166cda0eecf7ec4dd158f934bc608b5948d",
+      "bytes": 1039574
     }
   ],
   "configurations": 153,

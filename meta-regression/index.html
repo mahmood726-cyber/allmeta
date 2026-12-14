@@ -1097,7 +1097,7 @@
       // The #alm-plus extras are kept out of the original autosave so its keys and
       // positional idx:N indices stay exactly as before the extras were added.
       AlmAutosave.install({ appKey: 'meta-regression', selectors: ['textarea', 'select', 'input[type=text]', 'input[type=number]',
-        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *)'; }) });
+        'input[type=checkbox]', 'input[type=radio]', 'input[type=range]'].map(function (s) { return s + ':not(#alm-plus *):not(#alm-estpanel *)'; }) });
     }
   });
 })();
@@ -1134,6 +1134,10 @@
  <div id="plus-plot"></div>
  <div id="alm-plus-validate"></div>
 </section>
+<section id="alm-estpanel" aria-labelledby="mrest-title"></section>
+<link rel="stylesheet" href="estimator-panel.css">
+<script src="../shared/upper-tail.js"></script>
+<script src="estimator-panel.js"></script>
 <link rel="stylesheet" href="plus.css">
 <script src="plus-engine.js"></script>
 <script src="validate/contract.js"></script>
