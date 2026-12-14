@@ -192,8 +192,9 @@
       d = NMA._buildDesign(rows2, treatments);
       if (d.y.length < d.p) throw new Error("under-identified: " + d.y.length + " contrasts for " + d.p + " parameters");
       if (d.y.length <= d.p) throw new Error("residual degrees of freedom are zero; random-effects inference is not estimable");
-      tau2 = NMA._tau2_PM(d.X, d.y, d.v);
-      re = NMA._fitWLS(d.X, d.y, d.v, tau2);
+      // tau2 and the fit at tau2 come as one piece, so an ill-conditioned network is solved by the same solver in both
+      var ar = NMA._reFit(d.X, d.y, d.v);
+      tau2 = ar.tau2; re = ar.fit;
     } catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
 
     var p = d.p, level = opts.level || 0.95, df = Math.max(1, d.y.length - p);

@@ -130,21 +130,37 @@
   // as before. A random-effects fit (tau2 > 0) whose rescaled weights 1 / (v + tau2) fall below the pivot cutoff only
   // because tau2 >> v (Codex/agy review of #827: three A-B contrasts with SE 1e-8 and tau2 ~ 1 were refused as
   // "singular") is computed again on the problem rescaled by its own variances, max(v_i, tau2) within a factor 2 of
-  // v_i + tau2 -- but only when the common-effect normal matrix of the same design, scaled to a unit diagonal, is well
-  // conditioned (1-norm condition number below 1e12), so an ill-conditioned design (weights spanning ~1e20 along a
-  // chain, which main and this page refuse) is still refused. The unit diagonal matters: SEs 1e-8 and 1e-15 on two
-  // separate arms of a star give diag(2e16, 1e30), condition number 5e13, but the two effects do not interact at all. Every fit the contract accepts is unchanged.
-  function _fitWLS(X, y, v, tau2) {
+  // v_i + tau2. That refit only happens when tau2 is above every sampling variance (otherwise the two rescalings are
+  // the same one), and then every weight 1 / (v_i + tau2) lies in (1 / (2 tau2), 1 / tau2): the matrix solved is as
+  // well conditioned as the unweighted design, whatever the common-effect weights are. So the refit itself is never
+  // refused for the conditioning of the COMMON-effect matrix (#827 did that, and so refused a chain with SEs 1e-8 and
+  // 1e-15, tau2 0.5, that main fits). What an ill-conditioned common-effect matrix does spoil is everything computed
+  // from it by the normal equations -- the common-effect fit and Q(tau2) at small tau2 -- and that is handled where
+  // the whole analysis is put together (_reFit below). info.refit records that a refit was needed.
+  // Sums that overflow: every weight is finite, but with the smallest one in [0.5, 2) the others can lie near the top
+  // of the double range (SE near 1e-154 beside SE 1), where their SUM in X'WX is Infinity. The page (and main) then
+  // returned ok with estimate 0, SE 0 for that arm. A fit whose weights span 2^1000 or more (largest diagonal of X'WX
+  // over smallest weight) is made by the spanning-tree solver (_fitTreeMain), which forms its sums on scaled weights
+  // and does not depend on the spread of the weights; info.overflow records it.
+  function _fitWLSi(X, y, v, tau2, info) {
     var e2 = _rescaleExp(v);
     try {
-      return _fitWLSat(X, y, v, tau2, e2);
+      return _fitAt(X, y, v, tau2, e2, _fitWLSmain);
     } catch (err) {
+      if (err && err.almOverflow) {
+        if (info) info.overflow = true;
+        return _fitAt(X, y, v, tau2, e2, _fitTreeMain);
+      }
       if (!(tau2 > 0) || !/singular/.test(err && err.message)) throw err;
       var e3 = _rescaleExp(v.concat([tau2]));
-      if (e3 === e2 || !(_condFE(X, v, e2) < 1e12)) throw err;
-      return _fitWLSat(X, y, v, tau2, e3);
+      if (e3 === e2) throw err;
+      if (info) info.refit = true;
+      return _fitAt(X, y, v, tau2, e3, _fitWLSmain);
     }
   }
+  function _fitWLS(X, y, v, tau2) { return _fitWLSi(X, y, v, tau2, null); }
+  // The same fit in the spanning-tree basis (_fitTreeMain): accurate where these normal equations are not.
+  function _fitTree(X, y, v, tau2) { return _fitAt(X, y, v, tau2, _rescaleExp(v), _fitTreeMain); }
   // 1-norm condition number of the common-effect normal matrix X'WX, scaled to a unit diagonal, on the problem rescaled by 2^e2 (Infinity when
   // it cannot be inverted).
   function _condFE(X, v, e2) {
@@ -160,16 +176,19 @@
     var n1 = function (M) { var m = 0; for (var c = 0; c < p; c++) { var s = 0; for (var r = 0; r < p; r++) s += Math.abs(M[r][c]); if (s > m) m = s; } return m; };
     return n1(A) * n1(Ai);
   }
-  function _fitWLSat(X, y, v, tau2, e2) {
-    if (e2 === 0) return _fitWLSmain(X, y, v, tau2);
-    var h = e2 / 2, vN = v.map(function (x) { return _mul2(x, e2); }), yN = y.map(function (x) { return _mul2(x, h); });
-    var r = _fitWLSmain(X, yN, vN, _mul2(tau2, e2));
+  function _fitAt(X, y, v, tau2, e2, solve) {
+    var h = e2 / 2, r, g;
+    if (e2 === 0) r = solve(X, y, v, tau2);
+    else r = solve(X, y.map(function (x) { return _mul2(x, h); }), v.map(function (x) { return _mul2(x, e2); }), _mul2(tau2, e2));
+    g = r.g || 0; delete r.g;                               // the tree solver returns its covariance x 2^g
+    if (e2 === 0 && g === 0) return r;
     return {
       beta: r.beta.map(function (x) { return _mul2(x, -h); }),
-      cov: r.cov.map(function (row) { return row.map(function (x) { return _mul2(x, -e2); }); }),
+      cov: r.cov.map(function (row) { return row.map(function (x) { return _mul2(x, -e2 - g); }); }),
       Q: r.Q, w: r.w.map(function (x) { return _mul2(x, e2); }), n: r.n, p: r.p,
     };
   }
+
   // origin/main's weighted least squares, applied to the rescaled problem.
   function _fitWLSmain(X, y, v, tau2) {
     var n = y.length, p = X[0].length, i, j, k;
@@ -188,6 +207,16 @@
       XtWy[j] += X[i][j] * w[i] * y[i];
       for (k = 0; k < p; k++) XtWX[j][k] += X[i][j] * w[i] * X[i][k];
     }
+    // Finite weights whose sum is not finite, or is within 2^24 of it: not a fit these sums can give (see _fitWLSi).
+    // The test is on a ratio, largest diagonal of X'WX over smallest weight, so it does not depend on the units (the
+    // rescaling leaves the smallest weight anywhere in [0.5, 2)).
+    var wmin = Infinity, dmax = 0, over = false;
+    for (i = 0; i < n; i++) if (w[i] < wmin) wmin = w[i];
+    for (j = 0; j < p; j++) {
+      if (!(XtWX[j][j] <= dmax)) dmax = XtWX[j][j];
+      if (!Number.isFinite(XtWy[j])) over = true;
+    }
+    if (over || !(dmax / wmin < SPAN_MAX)) { var eo = new Error(RANGE_MSG); eo.almOverflow = true; throw eo; }
     var cov = inverse(XtWX);
     var beta = matVec(cov, XtWy);
     var Q = 0;
@@ -197,6 +226,90 @@
     }
     return { beta: beta, cov: cov, Q: Q, w: w, n: n, p: p };
   }
+  var SPAN_MAX = Math.pow(2, 1000);
+  var RANGE_MSG = "the weighted sums of the effects are outside the double-precision range (an effect is too many of its SEs away" +
+    " from 0 beside the other contrasts' SEs); check the effects and SEs";
+
+  // The same weighted least squares in a basis the weights cannot spoil. X'WX in treatment-vs-reference parameters
+  // is ill conditioned whenever the weights differ widely along a path (a chain with SEs 1e-8 and 1e-15: 1e14), and
+  // then the normal equations lose that many digits. Here the parameters are the contrasts theta_e along the edges
+  // of the maximum-weight spanning tree of the network (Kruskal: heaviest contrasts first). A contrast that is not in
+  // the tree is never heavier than any tree edge on its path, so each theta_e is determined by rows of its own weight
+  // or lighter: scaled to a unit diagonal, the normal matrix in this basis has a condition number that depends on the
+  // shape of the network and not on the spread of the weights. beta (treatment vs reference) is the sum of theta
+  // along the tree path, the covariance T cov(theta) T', and Q is summed from residuals y - x'theta formed in the
+  // tree basis. Every sum is formed with the weights x 2^-g (it cannot overflow); the covariance is returned x 2^g.
+  // Used where the plain normal equations cannot be: sums that overflow (_fitWLSi) and the case described at _reTau2.
+  function _fitTreeMain(X, y, v, tau2) {
+    var n = y.length, p = X[0].length, i, j, k, e, w = new Array(n);
+    for (i = 0; i < n; i++) {
+      w[i] = 1 / (v[i] + tau2);
+      if (!(w[i] > 0 && w[i] < Infinity))
+        throw new Error("contrast " + (i + 1) + ": its sampling variance is outside the double-precision range beside the others" +
+          " (the SEs span more than ~1e154); check the SEs");
+    }
+    if (!_connected(X)) throw new Error("singular network design (is the network connected?)");
+    // maximum-weight spanning tree over nodes 0..p (node p = the reference; node j = parameter j)
+    var ord = [], comp = new Array(p + 1), adj = [], tree = 0;
+    for (i = 0; i < n; i++) ord.push(i);
+    ord.sort(function (a, b) { return w[b] - w[a] || a - b; });
+    for (i = 0; i <= p; i++) { comp[i] = i; adj.push([]); }
+    function find(a) { while (comp[a] !== a) { comp[a] = comp[comp[a]]; a = comp[a]; } return a; }
+    for (k = 0; k < n && tree < p; k++) {
+      var nz = [];
+      for (j = 0; j < p; j++) if (X[ord[k]][j] !== 0) nz.push(j);
+      if (nz.length === 1) nz.push(p);
+      if (nz.length !== 2 || find(nz[0]) === find(nz[1])) continue;
+      comp[find(nz[0])] = find(nz[1]);
+      adj[nz[0]].push(nz[1]); adj[nz[1]].push(nz[0]);
+      tree++;
+    }
+    if (tree !== p) throw new Error("singular network design (is the network connected?)");
+    // T[j][e] = 1 when tree edge e (named by its child node, 0..p-1) lies on the path reference -> node j
+    var T = zeros(p, p), stack = [p], seen = new Array(p + 1).fill(false);
+    seen[p] = true;
+    while (stack.length) {
+      var a = stack.pop();
+      for (k = 0; k < adj[a].length; k++) {
+        var c = adj[a][k];
+        if (seen[c]) continue;
+        seen[c] = true;
+        if (a !== p) for (e = 0; e < p; e++) T[c][e] = T[a][e];
+        T[c][c] = 1;
+        stack.push(c);
+      }
+    }
+    var Z = zeros(n, p), g = 2 + Math.ceil(Math.log2(n)), A = zeros(p, p), b = new Array(p).fill(0), d = new Array(p);
+    for (i = 0; i < n; i++) for (e = 0; e < p; e++) { var s = 0; for (j = 0; j < p; j++) s += X[i][j] * T[j][e]; Z[i][e] = s; }
+    for (i = 0; i < n; i++) {
+      var wi = _mul2(w[i], -g);
+      for (j = 0; j < p; j++) {
+        if (Z[i][j] === 0) continue;
+        b[j] += Z[i][j] * wi * y[i];
+        for (k = 0; k < p; k++) A[j][k] += Z[i][j] * wi * Z[i][k];
+      }
+    }
+    for (j = 0; j < p; j++) { d[j] = Math.sqrt(A[j][j]); if (!(d[j] > 0 && d[j] < Infinity) || !Number.isFinite(b[j])) throw new Error(RANGE_MSG); }
+    for (j = 0; j < p; j++) { b[j] /= d[j]; for (k = 0; k < p; k++) A[j][k] = A[j][k] / d[j] / d[k]; }
+    var Ai = inverse(A), th = matVec(Ai, b), covT = zeros(p, p), beta = new Array(p), cov = zeros(p, p), Q = 0;
+    for (j = 0; j < p; j++) { th[j] /= d[j]; for (k = 0; k < p; k++) covT[j][k] = Ai[j][k] / d[j] / d[k]; }
+    for (j = 0; j < p; j++) {
+      var bj = 0;
+      for (e = 0; e < p; e++) bj += T[j][e] * th[e];
+      if (!Number.isFinite(bj)) throw new Error(RANGE_MSG);
+      beta[j] = bj;
+      for (k = 0; k < p; k++) {
+        var cjk = 0, f;
+        for (e = 0; e < p; e++) if (T[j][e] !== 0) for (f = 0; f < p; f++) cjk += T[j][e] * covT[e][f] * T[k][f];
+        cov[j][k] = cjk;
+      }
+    }
+    for (i = 0; i < n; i++) {
+      var fit = 0; for (e = 0; e < p; e++) fit += Z[i][e] * th[e];
+      Q += w[i] * (y[i] - fit) * (y[i] - fit);
+    }
+    return { beta: beta, cov: cov, Q: Q, w: w, n: n, p: p, g: g };
+  }
 
   // Paule–Mandel τ² for the additive RE comparison: solve Q(τ²) = df.
   // τ² is in effect units squared, so every constant is relative to the data: the bracket starts at the
@@ -205,15 +318,31 @@
   // τ²/s² = 3008 instead of 0.124 when effects and SEs were multiplied by 1e-8, and a bracket that never
   // closed after 60 doublings was returned as if it were the root.)
   // Test: hub/shared/tests/unit/b4-transported-nma-pm.test.mjs.
-  function _tau2_PM(X, y, v) {
-    var e2 = _rescaleExp(v);                                // solved on the rescaled problem (see _rescaleExp)
-    if (e2 === 0) return _tau2_PMmain(X, y, v);
-    var h = e2 / 2;
-    return _mul2(_tau2_PMmain(X, y.map(function (x) { return _mul2(x, h); }), v.map(function (x) { return _mul2(x, e2); })), -e2);
+  function _tau2_PM(X, y, v) { return _reTau2(X, y, v).tau2; }
+  // Returns { tau2, acc }. The search runs on the rescaled problem (see _rescaleExp) with main's arithmetic, as before.
+  // acc: the weighted sums overflow (see _fitWLSi), or the search needed a tau2 >> v refit AND the common-effect normal
+  // matrix (unit diagonal) has a 1-norm condition number of 1e12 or more. #827 refused the latter as "singular": the refit itself is sound, but the normal equations
+  // are not accurate for the common-effect fit and for Q(tau2) at small tau2 (agy review of #827: heavy pairs C-D, E-F
+  // hung off B gave Q 4e18 where Q is 0.084). Main fits some of these networks (chain with SEs 1e-8 and 1e-15), so the
+  // page now fits them too, and does it accurately: the search is run again with every Q(tau2) from the tree-basis solver.
+  // Every case #827 fitted is computed exactly as before.
+  function _reTau2(X, y, v) {
+    var e2 = _rescaleExp(v), h = e2 / 2, yN = y, vN = v, info = { refit: false, overflow: false }, t, err = null;
+    if (e2 !== 0) { yN = y.map(function (x) { return _mul2(x, h); }); vN = v.map(function (x) { return _mul2(x, e2); }); }
+    try { t = _tau2_PMmain(X, yN, vN, function (t2) { return _fitWLSi(X, yN, vN, t2, info).Q; }); } catch (e) { err = e; }
+    var acc = info.overflow || (info.refit && !(_condFE(X, vN, 0) < 1e12));
+    if (acc) t = _tau2_PMmain(X, yN, vN, function (t2) { return _fitTree(X, yN, vN, t2).Q; });
+    else if (err) throw err;
+    return { tau2: e2 === 0 ? t : _mul2(t, -e2), acc: acc };
   }
-  function _tau2_PMmain(X, y, v) {
+  // The additive random-effects analysis as one piece: Paule-Mandel tau2 and the fit at that tau2, by the tree-basis solver
+  // when _reTau2 says so (accurate: true; the caller then takes its common-effect fit from _fitTree as well).
+  function _reFit(X, y, v) {
+    var r = _reTau2(X, y, v);
+    return { tau2: r.tau2, fit: r.acc ? _fitTree(X, y, v, r.tau2) : _fitWLS(X, y, v, r.tau2), accurate: r.acc };
+  }
+  function _tau2_PMmain(X, y, v, Qat) {
     var n = y.length, p = X[0].length, df = Math.max(1, n - p);
-    var Qat = function (t2) { return _fitWLS(X, y, v, t2).Q; };
     var q0 = Qat(0);
     if (q0 <= df) return 0;
     var meanV = 0, i;
@@ -292,7 +421,11 @@
       if (n < p) throw new Error("under-identified: " + n + " contrasts for " + p + " basic parameters");
 
       // --- fixed-effect / common-effect fit (shared by both models) ---
-      var fe = _fitWLS(d.X, d.y, d.v, 0);
+      var fe = _fitWLSi(d.X, d.y, d.v, 0, {});
+      // --- additive RE comparison (Paule–Mandel τ²). When it had to use the tree-basis solver (see _reTau2), the
+      // common-effect fit is taken from that solver too.
+      var ar = _reFit(d.X, d.y, d.v), tau2 = ar.tau2, re = ar.fit;
+      if (ar.accurate) fe = _fitTree(d.X, d.y, d.v, 0);
       var df = Math.max(0, n - p);
       var phi = df > 0 ? fe.Q / df : 1;          // multiplicative overdispersion (moment, unfloored)
       var level = opts.level || 0.95;
@@ -311,10 +444,6 @@
           ciLo: est - tCrit * se, ciHi: est + tCrit * se,
         };
       }
-
-      // --- additive RE comparison (Paule–Mandel τ²) ---
-      var tau2 = _tau2_PM(d.X, d.y, d.v);
-      var re = _fitWLS(d.X, d.y, d.v, tau2);
 
       // --- AIC: additive vs multiplicative (both ML, +1 dispersion param) ---
       // With df = 0 (n = p: one contrast or a spanning tree) the fit is exact, Q is rounding noise, phiML = Q/n -> 0
@@ -351,7 +480,7 @@
     }
   }
 
-  var api = { fit: fit, _fitWLS: _fitWLS, _tau2_PM: _tau2_PM, _buildDesign: _buildDesign };
+  var api = { fit: fit, _fitWLS: _fitWLS, _tau2_PM: _tau2_PM, _reFit: _reFit, _fitTree: _fitTree, _buildDesign: _buildDesign };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMultiplicativeNMA = api;
 })(typeof window !== "undefined" ? window : globalThis);
