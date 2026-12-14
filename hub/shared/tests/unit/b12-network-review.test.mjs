@@ -221,38 +221,75 @@ test('nma-global-inconsistency: quoted fields are read as one name; a broken quo
   assert.match(b.msg, /Line 1/);
 });
 
-test('network pages: a first line is a header only when it names the documented columns', () => {
+// Owner's rule: where main accepted an input, keep main's reading and warn. A first line whose number fields are words
+// is still skipped as a header (as main did), but never silently: a warning names the line and its text. Documented
+// headers are skipped quietly; spelled-out missing markers in a first line are refused (branch rule, 482ed948).
+const WARN = /Line 1 was read as a column header and skipped: .*If it is data, its numbers are unreadable/;
+test('network pages: a first line of words is skipped with a visible warning; documented headers quietly; missing markers refused', () => {
   const p = NGI();
-  const junk = ngiRun(p, 'A, B, unavailable, unavailable\n' + TRI);
-  assert.equal(junk.r, null); assert.match(junk.msg, /Line 1/);
+  for (const h of ['A, B, unavailable, unavailable', 'A, B, mortality, mortality_se']) {
+    const w = ngiRun(p, h + '\n' + TRI);
+    assert.ok(w.r, h + ': ' + w.msg); assert.equal(w.r.dDf, 1);
+    assert.match(w.msg, WARN, h); assert.ok(w.msg.includes(h), w.msg);
+  }
   for (const h of ['treat1, treat2, logOR, seTE', 't1, t2, te, se, design', 'treatment 1, treatment 2, effect, SE']) {
     const ok = ngiRun(p, h + '\n' + TRI);
-    assert.ok(ok.r, h + ': ' + ok.msg); assert.equal(ok.r.dDf, 1);
+    assert.ok(ok.r, h + ': ' + ok.msg); assert.equal(ok.r.dDf, 1); assert.doesNotMatch(ok.msg, /column header/, h);
   }
-  for (const [page, engine, fn] of [['cross-design', 'shared/cross-design.js', '__almLastCrossDesign'], ['cross-network', 'shared/cross-network-synthesis.js', '__almLastCrossNetwork']]) {
+  const nr = ngiRun(p, 'A, B, Not reported, Not reported\n' + TRI);
+  assert.equal(nr.r, null); assert.match(nr.msg, /Line 1/);
+  const xss = ngiRun(p, 'A, B, <b>x</b>, y_se\n' + TRI);
+  assert.ok(!/<b>x<\/b>/.test(p.el('lr-result').innerHTML), 'the skipped line is escaped');
+
+  for (const [page, engine, fn, warnEl] of [['cross-design', 'shared/cross-design.js', '__almLastCrossDesign', '#results tbody'], ['cross-network', 'shared/cross-network-synthesis.js', '__almLastCrossNetwork', 'warnings']]) {
     const q = loadPage(page + '/index.html', { shared: [engine], pick: s => s.includes('function strictNum') });
+    const where = () => text(warnEl[0] === '#' ? q.ctx.document.querySelector(warnEl).innerHTML : q.el(warnEl).innerHTML);
     const data = 'A, -0.1, 0.01, rct\nA, -0.2, 0.02, rct\nA, -0.3, 0.02, obs';
     q.el('src').value = 'A, unavailable, unavailable, rct\n' + data; q.fire('btn-run');
-    assert.equal(q.ctx[fn](), null, page); assert.match(text(q.ctx.document.querySelector('#results tbody').innerHTML), /Line 1/, page);
+    assert.ok(q.ctx[fn](), page + ' skipped as main did'); assert.match(where(), WARN, page); assert.ok(where().includes('A, unavailable, unavailable, rct'), page);
     q.el('src').value = (page === 'cross-design' ? 'label, yi, vi, design\n' : 'contrast, yi, vi, design\n') + data; q.fire('btn-run');
-    assert.ok(q.ctx[fn](), page + ' documented header');
+    assert.ok(q.ctx[fn](), page + ' documented header'); assert.doesNotMatch(where(), /column header/, page);
+    q.el('src').value = 'A, Not reported, Not reported, rct\n' + data; q.fire('btn-run');
+    assert.equal(q.ctx[fn](), null, page); assert.match(text(q.ctx.document.querySelector('#results tbody').innerHTML), /Line 1/, page);
   }
   const mo = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
   const moData = BASE.map(r => r.join(', ')).join('\n');
   mo.el('f-ref').value = 'A';
-  mo.el('src').value = 'S0, A, B, unavailable, unavailable\n' + moData; mo.fire('btn-run');
-  assert.match(text(mo.el('meta').innerHTML), /Line 1/);
+  for (const h of ['study, trtA, trtB, mortality, mortality_se', 'S0, A, B, unavailable, unavailable']) {
+    mo.el('src').value = h + '\n' + moData; mo.fire('btn-run');
+    const m = text(mo.el('meta').innerHTML);
+    assert.match(m, /m = 7 studies/, h); assert.match(m, WARN, h); assert.ok(m.includes(h), m);
+  }
   for (const h of ['studyId, trtA, trtB, y_o1, se_o1', 'study, trtA, trtB, y1, se1']) {
     mo.el('src').value = h + '\n' + moData; mo.fire('btn-run');
-    assert.match(text(mo.el('meta').innerHTML), /m = 7 studies/, h);
+    const m = text(mo.el('meta').innerHTML);
+    assert.match(m, /m = 7 studies/, h); assert.doesNotMatch(m, /column header/, h);
   }
+  mo.el('src').value = 'S0, A, B, Not reported, ND\n' + moData; mo.fire('btn-run');
+  assert.match(text(mo.el('meta').innerHTML), /Line 1/);
   const qm = loadPage('quantile-ma/index.html', { shared: ['shared/ma-core.js', 'shared/quantile-ma-v1.js'], pick: s => s.includes('AlmQuantileMA.analyze') });
   const qData = 'S1, -1, 0.5, -3, 0.5\nS2, -3, 0.6, -2, 0.4\nS3, 0.5, 0.7, -4, 0.6';
   qm.el('f-quantiles').value = '0.25, 0.75';
   qm.el('f-data').value = 'S0, unavailable, unavailable, unavailable, unavailable\n' + qData; qm.fire('btn-run');
-  assert.equal(qm.ctx.__lastQMA, null); assert.match(text(qm.el('result').innerHTML), /Line 1/);
+  assert.ok(qm.ctx.__lastQMA, 'quantile-ma skipped as main did');
+  assert.match(text(qm.el('result').innerHTML), WARN); assert.ok(text(qm.el('result').innerHTML).includes('S0, unavailable'));
   qm.el('f-data').value = 'label, est, SE, est, SE\n' + qData; qm.fire('btn-run');
-  assert.ok(qm.ctx.__lastQMA, 'quantile-ma documented header');
+  assert.ok(qm.ctx.__lastQMA, 'quantile-ma documented header'); assert.doesNotMatch(text(qm.el('result').innerHTML), /column header/);
+  qm.el('f-data').value = 'S0, Not reported, NR, unknown, N.R.\n' + qData; qm.fire('btn-run');
+  assert.equal(qm.ctx.__lastQMA, null); assert.match(text(qm.el('result').innerHTML), /Line 1/);
+});
+
+// cross-network wrote contrast names (pasted text) into innerHTML unescaped, in the table and in the engine's warnings.
+test('cross-network page: a contrast name with markup is shown as text in the table and the warnings', () => {
+  const q = loadPage('cross-network/index.html', { shared: ['shared/cross-network-synthesis.js'], pick: s => s.includes('function strictNum') });
+  const N = '<img src=x onerror=alert(1)>', E = '&lt;img src=x onerror=alert(1)&gt;';
+  q.el('src').value = `${N}, -0.55, 0.014, obs\n${N}, -0.50, 0.012, obs\nA & B, -0.3, 0.02, rct\nA & B, -0.2, 0.03, rct`;
+  q.fire('btn-run');
+  const tb = q.ctx.document.querySelector('#results tbody').innerHTML, wr = q.el('warnings').innerHTML;
+  assert.ok(q.ctx.__almLastCrossNetwork());
+  for (const h of [tb, wr]) { assert.doesNotMatch(h, /<img/i, h); }
+  assert.ok(tb.includes(E) && tb.includes('A &amp; B'), tb);
+  assert.ok(wr.includes(E), wr);
 });
 
 test('network pages: a number too large to be finite (1e309) is refused, never read as Infinity', () => {
