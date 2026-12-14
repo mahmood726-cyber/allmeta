@@ -274,6 +274,15 @@
         </div>
 
         <div class="field">
+          <label for="f-model">Working model</label>
+          <select id="f-model" aria-describedby="model-help">
+            <option value="CORR" selected>Correlated effects (CORR)</option>
+            <option value="HIER">Hierarchical effects (HIER)</option>
+          </select>
+          <span class="help" id="model-help">CORR: effects in a cluster share participants (several outcomes or time points from one sample), with working correlation ρ. HIER: a cluster holds independent samples (several studies from one lab or paper), with a between-cluster variance τ² and a within-cluster variance ω²; ρ is not used. Same as robumeta's <code>modelweights</code>.</span>
+        </div>
+
+        <div class="field">
           <label for="f-rho">Working correlation ρ (0 to 1)</label>
           <input id="f-rho" type="number" step="0.05" min="0" max="1" value="0.8" inputmode="decimal" aria-describedby="rho-help">
           <span class="help" id="rho-help">Assumed correlation between effects in the same cluster; it affects the weights and τ². 0.8 is the robumeta default. CR2 standard errors protect against a wrong ρ only as the number of clusters grows; with few clusters, check that conclusions hold at other values (e.g. 0.2 and 0.5).</span>
@@ -327,7 +336,7 @@
   </main>
   <footer>
     <p>Engine: <code>shared/rve.js</code>: Hedges-Tipton-Johnson 2010 correlated-effects (CORR) working model; τ² from the CORR method-of-moments estimator; <strong>CR2 bias-reduced</strong> cluster-robust standard errors (Tipton 2015; Pustejovsky and Tipton 2018) and per-coefficient <strong>Satterthwaite degrees of freedom</strong>; Student-t confidence intervals and p-values. Reference implementation: <code>robumeta::robu(modelweights = "CORR", small = TRUE)</code>, cross-checked with <code>clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite")</code>. Designs with no more clusters than coefficients, or with collinear predictors, are refused.</p>
-    <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model is not implemented; use <code>robumeta::robu(modelweights = "HIER")</code> in R.</p>
+    <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model (between-cluster τ² and within-cluster ω² by robumeta's method-of-moments estimators, weights 1/(v + τ² + ω²), CR2 and Satterthwaite df) reproduces <code>robumeta::robu(modelweights = "HIER", small = TRUE)</code> to 6×10⁻¹⁴ on 43 archived cases, including robumeta's own <code>hierdat</code> example (<code>hub/shared/tests/unit/rve-hier-r-validation.R</code>).</p>
   </footer>
 
   <script>
@@ -350,7 +359,7 @@
 
     function setExportsEnabled(on) {
       Array.prototype.forEach.call(document.querySelectorAll("#alm-export-mount button"), function (b) { b.disabled = !on; });
-      $("btn-rho-sens").disabled = !on;
+      $("btn-rho-sens").disabled = !on || $("f-model").value === "HIER";
     }
 
     function clearResults() {
@@ -392,9 +401,11 @@
       try { parsed = E.parseStudies($("src").value); }
       catch (e) { showError(e.message); return; }
 
+      var model = $("f-model").value === "HIER" ? "HIER" : "CORR";
       var rhoText = String($("f-rho").value).trim();
       var rho = Number(rhoText);
-      if (!rhoText || !isFinite(rho) || rho < 0 || rho > 1) { showError("Working correlation ρ must be a number between 0 and 1 (got '" + rhoText + "')."); return; }
+      if (model === "HIER") rho = null;
+      else if (!rhoText || !isFinite(rho) || rho < 0 || rho > 1) { showError("Working correlation ρ must be a number between 0 and 1 (got '" + rhoText + "')."); return; }
 
       var nPred = parsed.nPredictors, names, warnings = [];
       if (parsed.predictorNames) {
@@ -418,7 +429,7 @@
 
       var fit, summary;
       try {
-        fit = AlmRVE.fitCORR(fitRows, { rho: rho });
+        fit = model === "HIER" ? AlmRVE.fitHIER(fitRows) : AlmRVE.fitCORR(fitRows, { rho: rho });
         summary = AlmRVE.summary(fit);
       } catch (e) {
         showError(friendlyEngineError(e, e && e.m_clusters, nPred + 1));
@@ -431,7 +442,9 @@
       var ill = kappa > E.KAPPA_THRESHOLD;
       if (ill) warnings.push("Ill-conditioned design: κ₂(XᵀWX) = " + E.kappaText(kappa) + " exceeds 9.0×10⁶, so results may be accurate to fewer than 9 significant digits." + (centred ? "" : " Centring the predictors usually fixes this."));
 
-      var html = '<p class="summary-line">k = ' + fit.k_total + " effects, m = " + fit.m_clusters + " clusters, p = " + fit.p + " coefficients, τ²(CORR) = <code>" + fmt(fit.tau2, 4) + "</code>, ρ = " + fmt(fit.rho, 2) +
+      var html = '<p class="summary-line">k = ' + fit.k_total + " effects, m = " + fit.m_clusters + " clusters, p = " + fit.p + " coefficients, " + (model === "HIER"
+        ? "τ²(HIER, between clusters) = <code>" + fmt(fit.tau2, 4) + "</code>, ω²(within clusters) = <code>" + fmt(fit.omega2, 4) + "</code>"
+        : "τ²(CORR) = <code>" + fmt(fit.tau2, 4) + "</code>, ρ = " + fmt(fit.rho, 2)) +
         ", condition number κ₂(XᵀWX) = <span id=\"kappa-value\" data-kappa=\"" + kappa + "\">" + kappaHtml(kappa) + "</span>" + (centred ? " (predictors centred)" : "") + ".</p>";
       if (centred) html += '<p class="note info" id="centre-note">Predictors centred at their means (' + names.map(function (n, i) { return esc(n) + " = " + fmt(means[i], 4); }).join(", ") + "). The intercept is the expected effect at these means.</p>";
       if (lowDf.length) html += '<p class="note" id="lowdf-warning"><strong>Warning: df &lt; 4</strong> for ' + esc(lowDf.join(", ")) + "; inference may be unreliable. Treat these confidence intervals and p-values with caution.</p>";
@@ -455,8 +468,8 @@
       }
       $("coef-body").innerHTML = rowsHtml;
 
-      lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred };
-      lastResult = E.buildResult({ rawRows: parsed.rows, names: names, rho: rho, centred: centred, means: means, fit: fit, summary: summary,
+      lastState = { rows: parsed.rows, fitRows: fitRows, names: names, coefNames: coefNames, rho: rho, centred: centred, model: model };
+      lastResult = E.buildResult({ rawRows: parsed.rows, names: names, rho: rho, model: model, centred: centred, means: means, fit: fit, summary: summary,
         kappa: kappa, warnings: warnings, parseInfo: parsed, buildInfo: window.AlmBuildInfo });
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
@@ -508,7 +521,7 @@
       else if (action === "input-csv") download(E.toInputCSV(res), "rve-meta-input.csv", "text/csv");
       else if (action === "report-md") download(E.toReportMarkdown(res), "rve-meta-report.md", "text/markdown");
       else if (action === "rho-csv") { if (lastSens) download(E.toRhoSensitivityCSV(lastSens, lastState.coefNames), "rve-meta-rho-sensitivity.csv", "text/csv"); }
-      else if (action === "r-script") download(E.toRScript({ rows: lastState.rows, names: lastState.names, rho: lastState.rho, centred: lastState.centred, version: bi.version || "" }), "rve-meta.R", "text/plain");
+      else if (action === "r-script") download(E.toRScript({ rows: lastState.rows, names: lastState.names, rho: lastState.rho, model: lastState.model, centred: lastState.centred, version: bi.version || "" }), "rve-meta.R", "text/plain");
     }
 
     Array.prototype.forEach.call(document.querySelectorAll("#alm-export-mount button"), function (b) {
@@ -519,12 +532,16 @@
     function loadExample(which) {
       if (which === "small") { $("src").value = SMALL_EXAMPLE; $("f-names").value = "intervention, dose_weeks"; }
       else { $("src").value = $("src").defaultValue; $("f-names").value = "males, college, binge"; }
-      $("f-rho").value = "0.8"; $("f-centre").checked = false;
+      $("f-rho").value = "0.8"; $("f-centre").checked = false; $("f-model").value = "CORR"; syncModel();
       whenEigenReady(run);
     }
     $("btn-example").addEventListener("click", function () { loadExample("corrdat"); });
     $("btn-example-small").addEventListener("click", function () { loadExample("small"); });
-    ["src", "f-rho", "f-names", "f-centre"].forEach(function (id) {
+    // HIER has no working correlation: ρ and the ρ sensitivity grid do not apply.
+    function syncModel() { var hier = $("f-model").value === "HIER"; $("f-rho").disabled = hier; if (hier) $("btn-rho-sens").disabled = true; }
+    $("f-model").addEventListener("change", syncModel);
+    syncModel();
+    ["src", "f-rho", "f-names", "f-centre", "f-model"].forEach(function (id) {
       $(id).addEventListener("input", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
       $(id).addEventListener("change", function () { if (window.__almLastRVE) $("stale-note").hidden = false; });
     });
