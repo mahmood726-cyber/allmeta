@@ -149,7 +149,7 @@
     } catch (err) {
       if (err && err.almOverflow) {
         if (info) info.overflow = true;
-        return _fitAt(X, y, v, tau2, e2, _fitTreeMain);
+        return _fitTree(X, y, v, tau2);
       }
       if (!(tau2 > 0) || !/singular/.test(err && err.message)) throw err;
       var e3 = _rescaleExp(v.concat([tau2]));
@@ -160,7 +160,9 @@
   }
   function _fitWLS(X, y, v, tau2) { return _fitWLSi(X, y, v, tau2, null); }
   // The same fit in the spanning-tree basis (_fitTreeMain): accurate where these normal equations are not.
-  function _fitTree(X, y, v, tau2) { return _fitAt(X, y, v, tau2, _rescaleExp(v), _fitTreeMain); }
+  // It is rescaled by the variances it works with, max(v_i, tau2) (as the refit above): rescaled by v alone, a
+  // tau2 >> v left its weights subnormal and its covariance overflowed (agy review of #982).
+  function _fitTree(X, y, v, tau2) { return _fitAt(X, y, v, tau2, _rescaleExp(tau2 > 0 ? v.concat([tau2]) : v), _fitTreeMain); }
   // 1-norm condition number of the common-effect normal matrix X'WX, scaled to a unit diagonal, on the problem rescaled by 2^e2 (Infinity when
   // it cannot be inverted).
   function _condFE(X, v, e2) {
