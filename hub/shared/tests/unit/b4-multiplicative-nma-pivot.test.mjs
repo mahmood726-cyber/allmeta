@@ -707,3 +707,21 @@ test('(8b) tau2 >> v with a disconnected design is still refused', () => {
   const d = N.AlmMultiplicativeNMA._buildDesign([['A', 'B', 0, 1e-8], ['A', 'B', 1, 1e-8], ['C', 'D', 0, 1e-8], ['C', 'D', 1, 1e-8]].map(([trtA, trtB, yi, sei]) => ({ trtA, trtB, yi, sei })), ['A', 'B', 'C', 'D']);
   assert.throws(() => N.AlmMultiplicativeNMA._fitWLS(d.X, d.y, d.v, 0.5), /singular network design/);
 });
+
+// (8c) The transported-NMA engine takes tau2 and the fit at tau2 from the same solver (_reFit), so the chain of (8b)
+// is fitted there too (random-effects estimates: B 0.5, C 1, tau2 0.5; SEs sqrt(0.25), sqrt(0.5)). A browser can hold
+// an older cached shared/multiplicative-nma.js beside a new transported-nma-v1.js: without _reFit the engine must
+// still fit as it did, not fail with "_reFit is not a function".
+test('(8c) transported NMA fits the chain with SEs 1e-8 and 1e-15; without _reFit it falls back to _tau2_PM and _fitWLS', () => {
+  const chain = [['A', 'B', 0, 1e-8], ['A', 'B', 1, 1e-8], ['B', 'C', 0, 1e-15], ['B', 'C', 1, 1e-15]].map(([trtA, trtB, yi, sei], i) => ({ trtA, trtB, yi, sei, study: i }));
+  const f = N.AlmTransportedNMA.fit(chain, ['A', 'B', 'C'], null);
+  assert.equal(f.ok, true, f.error);
+  assert.ok(Math.abs(f.tau2 - 0.5) < 1e-9 && Math.abs(f.effects.B.estimate - 0.5) < 1e-9 && Math.abs(f.effects.C.estimate - 1) < 1e-9, JSON.stringify(f.effects));
+  assert.ok(Math.abs(f.effects.B.se - 0.5) < 1e-9 && Math.abs(f.effects.C.se - Math.SQRT1_2) < 1e-9, JSON.stringify(f.effects));
+  const old = engines();
+  delete old.AlmMultiplicativeNMA._reFit;
+  const rows = tref.rows.map((r, i) => ({ trtA: r.trtA, trtB: r.trtB, yi: r.yi, sei: r.sei, study: i, _label: r.study }));
+  const a = N.AlmTransportedNMA.fit(rows, tref.treatments, null), b = old.AlmTransportedNMA.fit(rows, tref.treatments, null);
+  assert.equal(b.ok, true, b.error);
+  assert.equal(JSON.stringify(b), JSON.stringify(a));
+});
