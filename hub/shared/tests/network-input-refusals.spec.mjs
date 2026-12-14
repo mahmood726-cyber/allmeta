@@ -111,10 +111,14 @@ test("global inconsistency: bus names with a comma keep their identity (a tree s
   await expect(page.locator("#lr-result")).toContainText("not testable");
 });
 
-test("network pages: a first line of text that does not name the columns is refused, not skipped as a header", async ({ page }) => {
+test("network pages: a first line of words that does not name the columns is skipped with a visible warning; 1e309 is refused", async ({ page }) => {
   await set(page, "/nma-global-inconsistency/index.html", "#src", "A, B, unavailable, unavailable\nA, B, 0.1, 0.1\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1");
-  await expect(page.locator("#lr-result")).toContainText("Line 1");
-  expect(await page.evaluate(() => window._almLastNgi())).toBeNull();
+  await expect(page.locator("#lr-result")).toContainText("Line 1 was read as a column header and skipped");
+  await expect(page.locator("#lr-result")).toContainText("A, B, unavailable, unavailable");
+  expect((await page.evaluate(() => window._almLastNgi())).dDf).toBe(1);
+  await set(page, "/cross-network/index.html", "#src", "<img src=x onerror=window.__xss=1>, -0.55, 0.014, obs\n<img src=x onerror=window.__xss=1>, -0.50, 0.012, obs");
+  await expect(page.locator("#results tbody")).toContainText("<img src=x");
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
   await page.goto("/quantile-ma/index.html");
   await page.fill("#f-quantiles", "0.25, 0.75");
   await page.fill("#f-data", "S1, -1, 0.2, -2, 0.2\nS2, 1e309, 0.2, -3, 0.2\nS3, -2, 0.2, -4, 0.2");

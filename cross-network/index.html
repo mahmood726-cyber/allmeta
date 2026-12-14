@@ -101,17 +101,26 @@ A_vs_C, -0.62, 0.014, obs</textarea>
     // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
     var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
     var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
+    // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
+    function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
+    function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     // Rows, with the lines that cannot be used in rows.bad: dropping one silently changes the pooled effect.
     function parse(text) {
       var rows = [];
       rows.bad = [];
+      rows.warns = [];
       var lines = text.split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
         var yi = strictNum(parts[1] || ""), vi = strictNum(parts[2] || ""), design = (parts[3] || "").toLowerCase();
-        if (!rows.length && !rows.bad.length && parts.length === 4 && EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: contrast, yi, vi, design
+        if (!rows.length && !rows.bad.length && parts.length === 4) {
+          if (EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: contrast, yi, vi, design
+          if (wordsHeader([parts[1], parts[2]])) { rows.warns.push(headerWarning(i + 1, line)); continue; }
+        }
         if (parts.length !== 4 || !parts[0] || !isFinite(yi) || !isFinite(vi) || vi <= 0 || !/^(rct|ipd|obs)$/.test(design)) { rows.bad.push(i + 1); continue; }
         rows.push({ contrast: parts[0], yi: yi, vi: vi, design: design });
       }
@@ -130,7 +139,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       var html = "";
       for (var c in r.contrasts) {
         var x = r.contrasts[c];
-        html += "<tr><td>" + c + "</td>" +
+        html += "<tr><td>" + esc(c) + "</td>" +   // contrast names are pasted text
           "<td>" + fmt(x.mu_anchor, 4) + " (SE " + fmt(x.se_anchor, 3) + ")</td>" +
           "<td><strong>" + fmt(x.mu_synthesis, 4) + "</strong> (SE " + fmt(x.se_synthesis, 3) + ")</td>" +
           "<td>" + fmt(x.ci_lo, 3) + ", " + fmt(x.ci_hi, 3) + "</td>" +
@@ -139,7 +148,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
           "<td>" + x.k_rct + " / " + x.k_ipd + " / " + x.k_obs + "</td></tr>";
       }
       document.querySelector("#results tbody").innerHTML = html;
-      document.getElementById("warnings").innerHTML = (r.warnings || []).map(function (w) { return "⚠ " + w; }).join("<br>");
+      document.getElementById("warnings").innerHTML = rows.warns.concat(r.warnings || []).map(function (w) { return "⚠ " + esc(w); }).join("<br>");
       window.__almLastCrossNetwork = function () { return r; };
     }
     document.getElementById("btn-run").addEventListener("click", run);

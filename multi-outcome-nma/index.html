@@ -109,16 +109,23 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
     // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
     var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
     var SE_COL = /^(?:[a-z]\w*[\s_.-])?(?:se|sei|sete|stderr|std[\s_.-]?err(?:or)?|standard[\s_.-]error)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
+    // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
+    function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
+    function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
     // Rows, or an error naming the first line that cannot be used: a skipped or shifted row changes the fit.
     function parse(text) {
-      var rows = [], K = null, seen = 0;
+      var rows = [], K = null, seen = 0, warn = null;
       var lines = text.split(/\r?\n/);
       function bad(i, why) { return { rows: [], K: 0, error: "Nothing was calculated. Line " + (i + 1) + ": " + why }; }
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (seen++ === 0 && parts.length >= 5 && (parts.length - 3) % 2 === 0 && parts.slice(3).every(function (v, j) { return (j % 2 ? SE_COL : EFFECT_COL).test(v); })) continue;   // header: studyId, trtA, trtB, y_o1, se_o1, ...
+        if (seen++ === 0 && parts.length >= 5) {
+          if ((parts.length - 3) % 2 === 0 && parts.slice(3).every(function (v, j) { return (j % 2 ? SE_COL : EFFECT_COL).test(v); })) continue;   // header: studyId, trtA, trtB, y_o1, se_o1, ...
+          if (wordsHeader(parts.slice(3))) { warn = headerWarning(i + 1, line); continue; }
+        }
         var nOutcomes = (parts.length - 3) / 2;
         if (parts.length < 5 || nOutcomes % 1 !== 0) return bad(i, "expected study, two treatments, then an effect and an SE for each outcome. Use a point for decimals.");
         if (K === null) K = nOutcomes;
@@ -139,7 +146,7 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
         if (!anyObserved) continue;
         rows.push({ studyId: studyId, trtA: trtA, trtB: trtB, outcomes: outcomes });
       }
-      return { rows: rows, K: K || 0 };
+      return { rows: rows, K: K || 0, warn: warn };
     }
 
     // Study and treatment names are pasted text: escape them wherever they go into innerHTML.
@@ -186,7 +193,8 @@ S8, B, C, NA, NA, -0.16, 0.14</textarea>
       document.getElementById("meta").innerHTML =
         "K = " + fit.K + " outcomes, m = " + fit.n_studies + " studies, " +
         fit.n_contrasts + " contrast rows. Ref = <code>" + esc(treatments[0]) + "</code>. " +
-        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "].";
+        "τ̂ per outcome = [" + fit.taus.map(function (t) { return t.toFixed(3); }).join(", ") + "]." +
+        (parsed.warn ? '<br><span style="color:var(--warn)">' + esc(parsed.warn) + "</span>" : "");
 
       var html = "";
       for (var ko = 0; ko < fit.K; ko++) {

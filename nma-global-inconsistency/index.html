@@ -108,6 +108,10 @@ C, D, -0.35, 0.14, CD</textarea>
     // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
     var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
     var SE_COL = /^(?:[a-z]\w*[\s_.-])?(?:se|sei|sete|stderr|std[\s_.-]?err(?:or)?|standard[\s_.-]error)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
+    // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
+    function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
+    function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
     // Fields are split at commas; a field that starts with " is quoted ("" inside it is one "), so a name may hold a
     // comma. Returns null for a quote with no closing quote, or text after a closing quote.
     function splitFields(line) {
@@ -140,7 +144,7 @@ C, D, -0.35, 0.14, CD</textarea>
     function parse(text) {
       const rows = [], first = new Map();
       const lines = text.split(/\r?\n/);
-      let seen = 0;
+      let seen = 0, warn = null;
       for (let n = 0; n < lines.length; n++) {
         const line = lines[n].trim();
         if (!line || line[0] === "#") continue;
@@ -148,7 +152,10 @@ C, D, -0.35, 0.14, CD</textarea>
         const parts = splitFields(line);
         if (!parts) return bad('a quoted name has no closing quote, or text follows its closing quote. Write a quote inside a quoted name as "".');
         const te = strictNum(parts[2] || ""), se = strictNum(parts[3] || "");
-        if (seen++ === 0 && (parts.length === 4 || parts.length === 5) && EFFECT_COL.test(parts[2]) && SE_COL.test(parts[3])) continue;  // header: t1, t2, te, se[, design]
+        if (seen++ === 0) {
+          if ((parts.length === 4 || parts.length === 5) && EFFECT_COL.test(parts[2]) && SE_COL.test(parts[3])) continue;  // header: t1, t2, te, se[, design]
+          if (wordsHeader([parts[2] || "", parts[3] || ""])) { warn = headerWarning(n + 1, line); continue; }
+        }
         if (parts.length < 4 || parts.length > 5) return bad('expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals, and put a name that holds a comma in double quotes ("Drug, low").');
         if (!parts[0] || !parts[1]) return bad("a treatment name is missing.");
         if (parts[0] === parts[1]) return bad("the two treatments are the same.");
@@ -173,7 +180,7 @@ C, D, -0.35, 0.14, CD</textarea>
       // separate designs would turn heterogeneity into inconsistency.
       const labels = new Map();
       for (const r of rows) { if (!labels.has(r.pair)) labels.set(r.pair, r.design); r.design = labels.get(r.pair); }
-      return { rows };
+      return { rows, warn };
     }
 
     function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }
@@ -341,6 +348,7 @@ C, D, -0.35, 0.14, CD</textarea>
       lr.innerHTML = dDf <= 0
         ? `<p><span class="chip">not testable</span> The network has no closed loop of designs (Δdf = 0), so direct and indirect evidence cannot be compared. This is not evidence of consistency.</p>`
         : `<p>ΔQ = <code>${fmt(dQ, 2)}</code>, Δdf = <code>${dDf}</code>, p = <code>${fmt(p, 3)}</code>. <span class="chip ${flag}">${label}</span></p>`;
+      if (parsed.warn) lr.innerHTML = `<p style="color:var(--warn)">${escHtml(parsed.warn)}</p>` + lr.innerHTML;
 
       // Per-design residuals under consistency model
       const perBody = document.getElementById("per-body");

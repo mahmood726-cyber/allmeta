@@ -122,10 +122,16 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
     // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
     var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
     var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
+    // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
+    function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
+    function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     // Rows, with the lines that cannot be used in out.bad: dropping one silently changes the pooled effect.
     function parse(text) {
       var out = [];
       out.bad = [];
+      out.warns = [];
       var lines = text.split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
@@ -135,7 +141,10 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         var yi = strictNum(parts[1] || "");
         var vi = strictNum(parts[2] || "");
         var design = (parts[3] || "").toLowerCase();
-        if (!out.length && !out.bad.length && parts.length === 4 && EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: label, yi, vi, design
+        if (!out.length && !out.bad.length && parts.length === 4) {
+          if (EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: label, yi, vi, design
+          if (wordsHeader([parts[1], parts[2]])) { out.warns.push(headerWarning(i + 1, line)); continue; }
+        }
         if (parts.length !== 4 || !isFinite(yi) || !isFinite(vi) || vi <= 0 || (design !== "rct" && design !== "obs")) { out.bad.push(i + 1); continue; }
         out.push({ label: label, yi: yi, vi: vi, design: design });
       }
@@ -229,7 +238,8 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       document.querySelector("#results tbody").innerHTML =
         rowHtml(fits.naive, "Naive pool") +
         rowHtml(fits.powerPrior, "Power prior (α=" + fmt(alpha, 2) + ")") +
-        rowHtml(fits.designBias, "Design-bias RE");
+        rowHtml(fits.designBias, "Design-bias RE") +
+        rows.warns.map(function (w) { return '<tr><td colspan="7" style="color:var(--warn)">' + esc(w) + "</td></tr>"; }).join("");
       drawForest(rows, fits);
       window.__almLastCrossDesign = function () { return { rows: rows, fits: fits, alpha: alpha }; };
     }
