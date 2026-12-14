@@ -20,6 +20,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { loadPage, text } from './helpers/page-vm.mjs';
 
 const require = createRequire(import.meta.url);
@@ -181,4 +182,111 @@ test('cross-design: with one RCT the power prior says tau^2 comes from the obser
   assert.match(CD.fit_powerPrior(rows, 0.3).warning, /Fewer than two RCTs/);
   assert.equal(CD.fit_powerPrior(rows, 0).warning, undefined);
   assert.equal(CD.fit_powerPrior(rows, 1).warning, undefined);
+});
+
+// ---------------------------------------------------------------- PR 904 review (network input refusals, round 2)
+// 1. The bus import wrote "Drug, low" as "Drug low", merging two treatments: a tree became a triangle (dQ 21.33, p 3.9e-6).
+// 2. A first line whose number fields were any alphabetic text was skipped as a header ("A, B, unavailable, unavailable").
+// 3. "1e309" read as Infinity passed the checks and the engine dropped that estimate.
+// 4. A design label "constructor", "toString" or "__proto__" hit Object.prototype and was refused as multi-arm.
+const NGI = () => loadPage('nma-global-inconsistency/index.html', { shared: ['shared/ma-comparisons-v1.js'], pick: s => s.includes('function strictNum') || s.includes('MaComparisons.toContrasts') });
+const ngiRun = (p, src) => { p.el('src').value = src; p.fire('btn-run'); return { r: p.ctx._almLastNgi(), msg: text(p.el('lr-result').innerHTML) }; };
+const TRI = 'A, B, 0.1, 0.1\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1';
+
+test('nma-global-inconsistency: bus names with commas, quotes or a leading # keep their identity', () => {
+  const p = NGI();
+  const M = p.ctx.MaComparisons;
+  const arm = (treatment, mean) => ({ treatment, mean, sd: 1, n: 200 });
+  const env = { effectMeasure: 'MD', studies: [{ id: 'S1', arms: [arm('Placebo', 0.1), arm('Drug, low', 0)] },
+    { id: 'S2', arms: [arm('Drug low', 0.1), arm('C', 0)] }, { id: 'S3', arms: [arm('Placebo', 1), arm('C', 0)] }] };
+  const out = ngiRun(p, p.ctx.__almNgiBusText(M.toContrasts(env)));
+  assert.equal(out.r && out.r.trts.length, 4, JSON.stringify(out));          // a tree of four treatments, not a triangle of three
+  assert.equal(out.r.dDf, 0);
+  assert.match(out.msg, /not testable/);
+  const odd = { effectMeasure: 'MD', studies: [{ id: 'S1', arms: [arm('#1 "best"', 0.1), arm(' B', 0)] },
+    { id: 'S2', arms: [arm('#1 "best"', 0.3), arm('C', 0)] }, { id: 'S3', arms: [arm(' B', 1), arm('C', 0)] }] };
+  const o2 = ngiRun(p, p.ctx.__almNgiBusText(M.toContrasts(odd)));
+  assert.deepEqual([...o2.r.trts].sort(), [' B', '#1 "best"', 'C'].sort());
+  assert.equal(o2.r.dDf, 1);
+});
+
+test('nma-global-inconsistency: quoted fields are read as one name; a broken quote is refused by line', () => {
+  const p = NGI();
+  const a = ngiRun(p, '"Drug, low", B, 0.1, 0.1\n"Drug, low", C, 0.8, 0.1\nB, C, 0.45, 0.1').r;
+  assert.deepEqual([...a.trts].sort(), ['B', 'C', 'Drug, low']);
+  const b = ngiRun(p, '"Drug, low, B, 0.1, 0.1\n' + TRI);
+  assert.equal(b.r, null);
+  assert.match(b.msg, /Line 1/);
+});
+
+test('network pages: a first line is a header only when it names the documented columns', () => {
+  const p = NGI();
+  const junk = ngiRun(p, 'A, B, unavailable, unavailable\n' + TRI);
+  assert.equal(junk.r, null); assert.match(junk.msg, /Line 1/);
+  for (const h of ['treat1, treat2, logOR, seTE', 't1, t2, te, se, design', 'treatment 1, treatment 2, effect, SE']) {
+    const ok = ngiRun(p, h + '\n' + TRI);
+    assert.ok(ok.r, h + ': ' + ok.msg); assert.equal(ok.r.dDf, 1);
+  }
+  for (const [page, engine, fn] of [['cross-design', 'shared/cross-design.js', '__almLastCrossDesign'], ['cross-network', 'shared/cross-network-synthesis.js', '__almLastCrossNetwork']]) {
+    const q = loadPage(page + '/index.html', { shared: [engine], pick: s => s.includes('function strictNum') });
+    const data = 'A, -0.1, 0.01, rct\nA, -0.2, 0.02, rct\nA, -0.3, 0.02, obs';
+    q.el('src').value = 'A, unavailable, unavailable, rct\n' + data; q.fire('btn-run');
+    assert.equal(q.ctx[fn](), null, page); assert.match(text(q.ctx.document.querySelector('#results tbody').innerHTML), /Line 1/, page);
+    q.el('src').value = (page === 'cross-design' ? 'label, yi, vi, design\n' : 'contrast, yi, vi, design\n') + data; q.fire('btn-run');
+    assert.ok(q.ctx[fn](), page + ' documented header');
+  }
+  const mo = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
+  const moData = BASE.map(r => r.join(', ')).join('\n');
+  mo.el('f-ref').value = 'A';
+  mo.el('src').value = 'S0, A, B, unavailable, unavailable\n' + moData; mo.fire('btn-run');
+  assert.match(text(mo.el('meta').innerHTML), /Line 1/);
+  for (const h of ['studyId, trtA, trtB, y_o1, se_o1', 'study, trtA, trtB, y1, se1']) {
+    mo.el('src').value = h + '\n' + moData; mo.fire('btn-run');
+    assert.match(text(mo.el('meta').innerHTML), /m = 7 studies/, h);
+  }
+  const qm = loadPage('quantile-ma/index.html', { shared: ['shared/ma-core.js', 'shared/quantile-ma-v1.js'], pick: s => s.includes('AlmQuantileMA.analyze') });
+  const qData = 'S1, -1, 0.5, -3, 0.5\nS2, -3, 0.6, -2, 0.4\nS3, 0.5, 0.7, -4, 0.6';
+  qm.el('f-quantiles').value = '0.25, 0.75';
+  qm.el('f-data').value = 'S0, unavailable, unavailable, unavailable, unavailable\n' + qData; qm.fire('btn-run');
+  assert.equal(qm.ctx.__lastQMA, null); assert.match(text(qm.el('result').innerHTML), /Line 1/);
+  qm.el('f-data').value = 'label, est, SE, est, SE\n' + qData; qm.fire('btn-run');
+  assert.ok(qm.ctx.__lastQMA, 'quantile-ma documented header');
+});
+
+test('network pages: a number too large to be finite (1e309) is refused, never read as Infinity', () => {
+  const qm = loadPage('quantile-ma/index.html', { shared: ['shared/ma-core.js', 'shared/quantile-ma-v1.js'], pick: s => s.includes('AlmQuantileMA.analyze') });
+  qm.el('f-quantiles').value = '0.25, 0.75';
+  for (const d of ['S1, -1, 0.2, -2, 0.2\nS2, 1e309, 0.2, -3, 0.2\nS3, -2, 0.2, -4, 0.2', 'S1, -1, 0.2, -2, 0.2\nS2, -1, 1e309, -3, 0.2\nS3, -2, 0.2, -4, 0.2']) {
+    qm.el('f-data').value = d; qm.fire('btn-run');
+    assert.equal(qm.ctx.__lastQMA, null, d); assert.match(text(qm.el('result').innerHTML), /Line 2/);
+  }
+  const p = NGI();
+  const n = ngiRun(p, 'A, B, 0.1, 0.1\nA, C, 1e309, 0.1\nB, C, 0.45, 0.1');
+  assert.equal(n.r, null); assert.match(n.msg, /Line 2/);
+  for (const page of ['nma-global-inconsistency', 'cross-design', 'cross-network', 'multi-outcome-nma']) {
+    const src = readFileSync(new URL('../../../../' + page + '/index.html', import.meta.url), 'utf8');
+    const def = src.match(/function strictNum\(s\) \{[^\n]*\}/)[0];
+    const strictNum = new Function(def + '; return strictNum;')();
+    assert.ok(Number.isNaN(strictNum('1e309')) && Number.isNaN(strictNum('-1e400')), page);
+    assert.equal(strictNum('1e308'), 1e308, page);
+  }
+});
+
+test('nma-global-inconsistency: design labels and treatments named like Object.prototype members are ordinary names', () => {
+  const p = NGI();
+  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    const d = ngiRun(p, `A, B, 0.1, 0.1, ${name}\nA, C, 0.8, 0.1, AC\nB, C, 0.45, 0.1, BC`);
+    assert.ok(d.r, name + ': ' + d.msg); assert.equal(d.r.dDf, 1, name);
+    const t = ngiRun(p, `${name}, B, 0.1, 0.1\n${name}, C, 0.8, 0.1\nB, C, 0.45, 0.1`);
+    assert.ok(t.r, name + ' as treatment: ' + t.msg); assert.equal(t.r.dDf, 1, name);
+    assert.ok(t.r.trts.includes(name), name);
+  }
+});
+
+test('multi-outcome-nma: a treatment named __proto__ gets its own effect row', () => {
+  const rows = BASE.map(r => r.map(v => v === 'B' ? '__proto__' : v));
+  const f = MO.fit(studies(rows), ['A', '__proto__', 'C'], { K: 1 });
+  assert.equal(f.ok, true);
+  assert.ok(Object.prototype.hasOwnProperty.call(f.effects[0], '__proto__'));
+  close(f.effects[0]['__proto__'].estimate, -0.3941601, 1e-6, '__proto__ = B');
 });
