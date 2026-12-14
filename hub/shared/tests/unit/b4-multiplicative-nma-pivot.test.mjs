@@ -725,3 +725,21 @@ test('(8c) transported NMA fits the chain with SEs 1e-8 and 1e-15; without _reFi
   assert.equal(b.ok, true, b.error);
   assert.equal(JSON.stringify(b), JSON.stringify(a));
 });
+
+// agy review of #982: the tree solver was rescaled by the sampling variances alone, so with tau2 >> v its weights
+// 1 / (v + tau2) were subnormal and the random-effects covariance overflowed to Infinity (ok: true, SE Infinity).
+// Exact: Q(0) = 7.2e307, tau2 = 3.6e107 = (1.2e54)^2 / 4 - v, cov = [[tau2 / 2, tau2 / 2], [tau2 / 2, tau2]].
+test('(8d) tree solver with tau2 >> v: rescaled by its own variances, finite covariance (agy)', () => {
+  const rows = [['A', 'B', 0, 1e-100], ['A', 'B', 1.2e54, 1e-100], ['B', 'C', 0, 1e-107], ['B', 'C', 0, 1e-107]].map(([trtA, trtB, yi, sei], i) => ({ trtA, trtB, yi, sei, study: i }));
+  const T = ['A', 'B', 'C'], d = N.AlmMultiplicativeNMA._buildDesign(rows, T), r = N.AlmMultiplicativeNMA._reFit(d.X, d.y, d.v), bad = [];
+  assert.equal(r.accurate, true, 'test premise: solved in the tree basis');
+  compare(bad, 'tau2', r.tau2, 3.6e107);
+  compare(bad, 'cov BB', r.fit.cov[0][0], 1.8e107); compare(bad, 'cov BC', r.fit.cov[0][1], 1.8e107); compare(bad, 'cov CC', r.fit.cov[1][1], 3.6e107);
+  compare(bad, 'beta B', r.fit.beta[0], 0.6e54); compare(bad, 'beta C', r.fit.beta[1], 0.6e54);
+  const big = N.AlmMultiplicativeNMA._fitTree(d.X, d.y, d.v, 1e110), ex = exactWLS(rows, T, 1e110);
+  compare(bad, 'tau2 1e110: Q', big.Q, ex.Q); compare(bad, 'tau2 1e110: SE B', Math.sqrt(big.cov[0][0]), ex.se[0]); compare(bad, 'tau2 1e110: SE C', Math.sqrt(big.cov[1][1]), ex.se[1]);
+  const tr = N.AlmTransportedNMA.fit(rows, T, null);
+  assert.equal(tr.ok, true, tr.error);
+  compare(bad, 'transported SE B', tr.effects.B.se, Math.sqrt(1.8e107)); compare(bad, 'transported SE C', tr.effects.C.se, 6e53);
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
