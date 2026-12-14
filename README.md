@@ -3,7 +3,7 @@
 [![Pages](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/pages.yml)
 [![shared-tests](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/shared-tests.yml)
 [![Playwright](https://github.com/mahmood726-cyber/allmeta/actions/workflows/playwright.yml/badge.svg)](https://github.com/mahmood726-cyber/allmeta/actions/workflows/playwright.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MIT (one GPL-2.0 file, see NOTICE)](https://img.shields.io/badge/License-MIT%20%2B%201%20GPL--2.0%20file-blue.svg)](#licence)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20516880.svg)](https://doi.org/10.5281/zenodo.20516880)
 
 Open, browser-only tools for evidence synthesis.
@@ -67,3 +67,17 @@ Archived on Zenodo — concept DOI [10.5281/zenodo.20516880](https://doi.org/10.
 [10.5281/zenodo.20516881](https://doi.org/10.5281/zenodo.20516881)). See
 [`CITATION.cff`](CITATION.cff) for full metadata — "Cite this repository" also
 works directly from the GitHub project page.
+
+## Licence
+
+allmeta is released under the [MIT License](LICENSE), with one exception:
+[`shared/km-guyot-v1.js`](shared/km-guyot-v1.js) is licensed under the
+**GNU General Public License, version 2 (GPL-2.0-only)**. It is a line-by-line
+JavaScript translation of `preprocess()` and `getIPD()` from the R package
+[IPDfromKM](https://CRAN.R-project.org/package=IPDfromKM) 0.1.10 (Na Liu, J. Jack Lee,
+Yanhong Zhou; GPL-2), and it is the default "Guyot 2012" method of the
+[Kaplan-Meier reconstructor](km-reconstructor/). Its full licence text is
+[`shared/LICENSE-GPL-2.0-km-guyot`](shared/LICENSE-GPL-2.0-km-guyot); the file is served
+unminified, so it is its own complete source. If you reuse or redistribute that file,
+or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it. Every
+other file is MIT. [`NOTICE`](NOTICE) lists the exception.

@@ -41,6 +41,8 @@ keywords:
   - reproducibility
   - browser-only
   - webr
-license: MIT
+license:
+  - MIT
+  - GPL-2.0-only
 version: "v1.10.0"
 date-released: 2026-11-24
