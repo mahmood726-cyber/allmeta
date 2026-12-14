@@ -96,7 +96,11 @@ A_vs_C, -0.62, 0.014, obs</textarea>
   (function () {
     "use strict";
     // A whole field that is one finite number ("0,5", "-20x" and "" are not).
-    function strictNum(s) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; }
+    function strictNum(s) { var x = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; return isFinite(x) ? x : NaN; }
+    // A first line is a header only if its number fields name columns ("te, se", "yi, vi", "y_o1, se_o1"); any other
+    // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
+    var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
     // Rows, with the lines that cannot be used in rows.bad: dropping one silently changes the pooled effect.
     function parse(text) {
       var rows = [];
@@ -107,7 +111,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
         var yi = strictNum(parts[1] || ""), vi = strictNum(parts[2] || ""), design = (parts[3] || "").toLowerCase();
-        if (!rows.length && !rows.bad.length && parts.length === 4 && [parts[1], parts[2]].every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }) && !isFinite(yi) && !isFinite(vi)) continue;   // header: names, not missing or junk numbers
+        if (!rows.length && !rows.bad.length && parts.length === 4 && EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: contrast, yi, vi, design
         if (parts.length !== 4 || !parts[0] || !isFinite(yi) || !isFinite(vi) || vi <= 0 || !/^(rct|ipd|obs)$/.test(design)) { rows.bad.push(i + 1); continue; }
         rows.push({ contrast: parts[0], yi: yi, vi: vi, design: design });
       }

@@ -208,6 +208,8 @@ test('nma-global-inconsistency: bus names with commas, quotes or a leading # kee
   const o2 = ngiRun(p, p.ctx.__almNgiBusText(M.toContrasts(odd)));
   assert.deepEqual([...o2.r.trts].sort(), [' B', '#1 "best"', 'C'].sort());
   assert.equal(o2.r.dDf, 1);
+  const nl = { effectMeasure: 'MD', studies: [{ id: 'S1', arms: [arm('Drug\nlow', 0.1), arm('B', 0)] }, { id: 'S2', arms: [arm('B', 0.1), arm('C', 0)] }] };
+  assert.throws(() => p.ctx.__almNgiBusText(M.toContrasts(nl)), /line break/);
 });
 
 test('nma-global-inconsistency: quoted fields are read as one name; a broken quote is refused by line', () => {

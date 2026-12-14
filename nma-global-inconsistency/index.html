@@ -103,44 +103,76 @@ C, D, -0.35, 0.14, CD</textarea>
   </footer>
   <script>
     // A whole field that is one finite number ("0,5", "-20x" and "" are not).
-    function strictNum(s) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; }
+    function strictNum(s) { var x = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; return isFinite(x) ? x : NaN; }
+    // A first line is a header only if its number fields name columns ("te, se", "yi, vi", "y_o1, se_o1"); any other
+    // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
+    var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    var SE_COL = /^(?:[a-z]\w*[\s_.-])?(?:se|sei|sete|stderr|std[\s_.-]?err(?:or)?|standard[\s_.-]error)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Fields are split at commas; a field that starts with " is quoted ("" inside it is one "), so a name may hold a
+    // comma. Returns null for a quote with no closing quote, or text after a closing quote.
+    function splitFields(line) {
+      const out = [];
+      let i = 0;
+      for (;;) {
+        while (line[i] === " " || line[i] === "\t") i++;
+        if (line[i] === '"') {
+          let v = "";
+          for (i++; ; ) {
+            if (i >= line.length) return null;
+            if (line[i] === '"') { if (line[i + 1] === '"') { v += '"'; i += 2; continue; } i++; break; }
+            v += line[i++];
+          }
+          while (line[i] === " " || line[i] === "\t") i++;
+          if (i < line.length && line[i] !== ",") return null;
+          out.push(v);
+        } else {
+          const j = line.indexOf(",", i), end = j < 0 ? line.length : j;
+          out.push(line.slice(i, end).trim());
+          i = end;
+        }
+        if (i >= line.length) return out;
+        i++;
+      }
+    }
     function escHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 
     // Returns the rows, or { error } naming the first line that cannot be used: a dropped row changes the test.
     function parse(text) {
-      const rows = [], first = {};
+      const rows = [], first = new Map();
       const lines = text.split(/\r?\n/);
       let seen = 0;
       for (let n = 0; n < lines.length; n++) {
         const line = lines[n].trim();
         if (!line || line[0] === "#") continue;
-        const parts = line.split(",").map(s => s.trim());
-        const te = strictNum(parts[2] || ""), se = strictNum(parts[3] || "");
-        if (seen++ === 0 && [parts[2] || "", parts[3] || ""].every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }) && !Number.isFinite(te) && !Number.isFinite(se)) continue;  // header: names, not missing or junk numbers
         const bad = (why) => ({ error: `Line ${n + 1}: ${why}` });
-        if (parts.length < 4 || parts.length > 5) return bad("expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals and no commas in names.");
+        const parts = splitFields(line);
+        if (!parts) return bad('a quoted name has no closing quote, or text follows its closing quote. Write a quote inside a quoted name as "".');
+        const te = strictNum(parts[2] || ""), se = strictNum(parts[3] || "");
+        if (seen++ === 0 && (parts.length === 4 || parts.length === 5) && EFFECT_COL.test(parts[2]) && SE_COL.test(parts[3])) continue;  // header: t1, t2, te, se[, design]
+        if (parts.length < 4 || parts.length > 5) return bad('expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals, and put a name that holds a comma in double quotes ("Drug, low").');
         if (!parts[0] || !parts[1]) return bad("a treatment name is missing.");
         if (parts[0] === parts[1]) return bad("the two treatments are the same.");
         if (!Number.isFinite(te)) return bad("the effect is not a number.");
         if (!Number.isFinite(se) || se <= 0) return bad("the SE must be a number above 0.");
         // "B, A, x" is the same comparison as "A, B, -x": read every row in the direction first used for its pair.
         const key = JSON.stringify([parts[0], parts[1]].sort());
-        if (!first[key]) first[key] = [parts[0], parts[1]];
-        const [a, b] = first[key];
+        if (!first.has(key)) first.set(key, [parts[0], parts[1]]);
+        const [a, b] = first.get(key);
         rows.push({ A: a, B: b, te: parts[0] === a ? te : -te, se, design: parts[4] || `${a}${b}`, typed: !!parts[4], pair: key });
       }
       // One parameter per design cannot describe a multi-arm design (it has one effect per comparison).
-      const pairOf = {};
+      // Maps, not objects: a label such as "constructor" or "__proto__" must not find Object.prototype.
+      const pairOf = new Map();
       for (const r of rows) {
         if (!r.typed) continue;
-        if (pairOf[r.design] && pairOf[r.design] !== r.pair)
+        if (pairOf.has(r.design) && pairOf.get(r.design) !== r.pair)
           return { error: `Design "${r.design}" holds more than one comparison (a multi-arm trial). This test needs two-arm designs: it would give a wrong Q, df and p. Use NMA Inconsistency or NMA Pro for networks with multi-arm trials.` };
-        pairOf[r.design] = r.pair;
+        pairOf.set(r.design, r.pair);
       }
       // All two-arm trials of one comparison are one design, whatever they are labelled: "AB" and "BA", or study names, as
       // separate designs would turn heterogeneity into inconsistency.
-      const labels = {};
-      for (const r of rows) r.design = labels[r.pair] || (labels[r.pair] = r.design);
+      const labels = new Map();
+      for (const r of rows) { if (!labels.has(r.pair)) labels.set(r.pair, r.design); r.design = labels.get(r.pair); }
       return { rows };
     }
 
@@ -414,6 +446,18 @@ C, D, -0.35, 0.14, CD</textarea>
 // 5th column carries the per-trial arm-set design tag, so multi-arm studies are
 // grouped as ONE design in the design-by-treatment inconsistency model.
 (function () {
+  // The page reads its rows back by splitting at commas. A name is written in double quotes ("" for a quote inside it)
+  // when it holds a comma or a quote, starts with # or has edge spaces, so it reads back as the same name: writing
+  // "Drug, low" as "Drug low" merged two treatments. A name with a line break cannot be written on one line: refused.
+  function field(x) {
+    x = String(x);
+    if (/[\r\n]/.test(x)) throw new Error('The name "' + x.replace(/[\r\n]+/g, " ") + '" holds a line break, so it cannot be written as one row. Nothing was loaded.');
+    return /[,"]|^\s|\s$|^#/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+  }
+  function busText(rows) {
+    return rows.map(function (r) { return [field(r.treatment1), field(r.treatment2), r.te, r.se, field(r.design)].join(", "); }).join("\n");
+  }
+  window.__almNgiBusText = busText;
   function ready(fn) {
     if (document.readyState !== "loading") fn();
     else document.addEventListener("DOMContentLoaded", fn);
@@ -436,10 +480,9 @@ C, D, -0.35, 0.14, CD</textarea>
       if (!env || !Array.isArray(env.studies) || !env.studies.length) { notify("Shared network bus is empty."); return; }
       var rows = MaComparisons.toContrasts(env);
       if (!rows.length) { notify("Bus measure " + (env.effectMeasure || "?") + " yielded no contrasts (needs OR/RR with events/n, or MD/SMD with mean/sd/n)."); return; }
-      ta.value = rows.map(function (r) { 
-        // A comma inside a name would split the row into too many fields.
-        var clean = function (x) { return String(x).replace(/\s*[,\r\n]\s*/g, " "); };
-        return clean(r.treatment1) + ", " + clean(r.treatment2) + ", " + r.te + ", " + r.se + ", " + String(r.design).replace(/,\s*/g, " "); }).join("\n");
+      var text;
+      try { text = busText(rows); } catch (e) { notify(e.message); return; }
+      ta.value = text;
       ta.dispatchEvent(new Event("input", { bubbles: true }));
       runBtn.click();
       notify("Loaded " + rows.length + " contrasts from the shared bus.");

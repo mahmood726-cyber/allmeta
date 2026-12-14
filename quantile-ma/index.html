@@ -97,8 +97,12 @@
     var $ = function (id) { return document.getElementById(id); };
     var toast = function (m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (e) {} };
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-    // One finite number filling the whole field, else null ("10%", "-20x" and "" are not numbers).
-    function num(v) { return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(v) ? Number(v) : null; }
+    // One finite number filling the whole field, else null ("10%", "-20x", "" and 1e309 are not numbers).
+    function num(v) { var x = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(v) ? Number(v) : NaN; return isFinite(x) ? x : null; }
+    // A first line is a header only if its number fields name columns ("te, se", "yi, vi", "y_o1, se_o1"); any other
+    // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
+    var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    var SE_COL = /^(?:[a-z]\w*[\s_.-])?(?:se|sei|sete|stderr|std[\s_.-]?err(?:or)?|standard[\s_.-]error)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
 
     // Both parsers throw rather than skip: a dropped quantile or field attaches every later estimate to the wrong quantile.
     function parseQuantiles() {
@@ -115,7 +119,7 @@
       String($("f-data").value || "").split(/\r?\n/).forEach(function (ln, i) {
         ln = ln.trim(); if (!ln || ln[0] === "#") return;
         var c = ln.split(",").map(function (s) { return s.trim(); });
-        if (seen++ === 0 && c.length > 1 && c.slice(1).every(function (v) { return num(v) == null && /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); })) return;   // header: names, not missing or junk numbers
+        if (seen++ === 0 && c.length >= 3 && c.length % 2 === 1 && c.slice(1).every(function (v, j) { return (j % 2 ? SE_COL : EFFECT_COL).test(v); })) return;   // header: label, est, SE, est, SE, ...
         if (c.length !== 1 + 2 * nQ) throw new Error("Line " + (i + 1) + " has " + c.length + " values. With " + nQ + " quantiles it needs " + (1 + 2 * nQ) + ": a label, then an estimate and an SE for each quantile.");
         var est = [], se = [], missing = function (v) { return v === "" || /^na$/i.test(v); };
         for (var j = 0; j < nQ; j++) {

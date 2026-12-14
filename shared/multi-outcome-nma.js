@@ -390,7 +390,7 @@
     var effects = [];
     for (var ko2 = 0; ko2 < K; ko2++) {
       var base = ko2 * nBasic;
-      var perTreat = {};
+      var perTreat = Object.create(null);   // a treatment named "__proto__" must be a key, not the prototype
       perTreat[treatments[0]] = { estimate: 0, se: 0, ci_lo: 0, ci_hi: 0 };
       for (var t2 = 1; t2 < treatments.length; t2++) {
         var b = beta[base + (t2 - 1)];
