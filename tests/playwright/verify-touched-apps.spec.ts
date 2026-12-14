@@ -34,13 +34,15 @@ const VENDORED: VendoredCheck[] = [
       "shared/vendor/xlsx-0.18.5.full.min.js",
     ],
   },
+  // IPD-Meta-Pro: the old /Submission/ copy (which loaded these two from
+  // shared/vendor/) gave known wrong results and is now only a redirect to
+  // the maintained app (see "old copies redirect" test below). The
+  // maintained app carries XLSX and jsPDF inline, so there are no vendor
+  // files to fetch, but both globals must still be defined.
   {
-    path: "/IPD-Meta-Pro/Submission/ipd-meta-pro.html",
+    path: "/IPD-Meta-Pro/ipd-meta-pro.html",
     globals: ["XLSX", "jspdf"],
-    vendorFiles: [
-      "shared/vendor/xlsx-0.18.5.full.min.js",
-      "shared/vendor/jspdf-2.5.1.umd.min.js",
-    ],
+    vendorFiles: [],
   },
   {
     path: "/HTA/index.html",
@@ -214,6 +216,20 @@ for (const v of VENDORED) {
       expect(probes.failedRequests, `failed requests for ${v.path}`).toEqual([]);
       expect(probes.consoleErrors, `console errors for ${v.path}`).toEqual([]);
     }
+  });
+}
+
+// ---- Retired copies: must redirect, never run the old code ---------------
+
+const RETIRED_REDIRECTS: { from: string; to: string }[] = [
+  { from: "/IPD-Meta-Pro/Submission/ipd-meta-pro.html", to: "/IPD-Meta-Pro/ipd-meta-pro.html" },
+];
+
+for (const r of RETIRED_REDIRECTS) {
+  test(`retired copy redirects: ${r.from}`, async ({ page }) => {
+    await page.goto(r.from, { waitUntil: "load" });
+    await page.waitForURL((u) => u.pathname === r.to, { timeout: 15_000 });
+    expect(new URL(page.url()).pathname).toBe(r.to);
   });
 }
 
