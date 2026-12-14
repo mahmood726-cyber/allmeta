@@ -2135,7 +2135,7 @@ describe('frontierMeta.js branches', () => {
         expect(result.nStudies).toBe(3);
     });
 
-    test('IPDMetaAnalysis twoStage with binary data', () => {
+    test('IPDMetaAnalysis twoStage with binary data names a study with an empty cell', () => {
         const ipd = new fm.IPDMetaAnalysis();
         const data = [
             { study: 'A', treatment: 1, outcome: 1 },
@@ -2147,9 +2147,7 @@ describe('frontierMeta.js branches', () => {
             { study: 'B', treatment: 0, outcome: 0 },
             { study: 'B', treatment: 0, outcome: 1 },
         ];
-        const result = ipd.twoStage(data, { outcome: 'binary' });
-        expect(result.method).toBe('two-stage-ipd');
-        expect(result.nStudies).toBe(2);
+        expect(() => ipd.twoStage(data, { outcome: 'binary' })).toThrow(/Study "A" has no usable effect/); // 0 of 2 control events
     });
 
     test('IPDMetaAnalysis oneStage with continuous data', () => {
@@ -2643,8 +2641,11 @@ describe('ExpressionParser advanced edge cases', () => {
         expect(ExpressionParser.evaluate('tan(0)')).toBeCloseTo(0);
     });
 
-    test('log and log10 aliases', () => {
-        expect(ExpressionParser.evaluate('log(100)')).toBeCloseTo(2);
+    test('log is natural (as in R), log10 is base 10', () => {
+        // Requirement (B7 K2): log() means what it means in R and heemod. The old assertion
+        // log(100) = 2 pinned the base-10 defect.
+        expect(ExpressionParser.evaluate('log(100)')).toBeCloseTo(Math.log(100), 12);
+        expect(ExpressionParser.evaluate('log(100)')).not.toBeCloseTo(2);
         expect(ExpressionParser.evaluate('log10(100)')).toBeCloseTo(2);
     });
 

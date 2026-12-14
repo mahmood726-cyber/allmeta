@@ -158,6 +158,21 @@
       </div>
       <svg id="loo-plot" role="img" aria-label="Leave-one-out limit estimates and 95% confidence intervals; dashed reference line at the full limit estimate. Refusals are listed in the table." hidden></svg>
     </section>
+    <section id="alm-adjust" class="panel" aria-labelledby="ladj-title" style="grid-column:1/-1">
+      <h2 id="ladj-title">All limitmeta adjustments and &tau;&sup2; estimators</h2>
+      <p id="ladj-note">Optional. The main table is the <code>beta0</code> adjustment with a DerSimonian&ndash;Laird &tau;&sup2;. This panel gives all three adjustments of <code>metasens::limitmeta(method.adjust = ...)</code> for the &tau;&sup2; estimator you choose. R&rsquo;s <code>metagen()</code> default is REML, so choose REML to reproduce <code>limitmeta(metagen(TE, seTE))</code> with R&rsquo;s defaults. Effects and 95% normal confidence intervals use the entered scale. The adjustments answer the same question with different estimators; a difference between them is a sensitivity result, not an error.</p>
+      <label for="ladj-tau">&tau;&sup2; estimator</label>
+      <select id="ladj-tau" aria-describedby="ladj-note"><option value="DL">DerSimonian&ndash;Laird (as the main table)</option><option value="REML" selected>REML (metagen default)</option><option value="PM">Paule&ndash;Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik&ndash;Jonkman</option></select>
+      <button id="ladj-run" type="button">Calculate all adjustments</button>
+      <button id="ladj-csv" type="button" disabled>Download adjustments CSV</button>
+      <p id="ladj-status" role="status" aria-live="polite">Not calculated.</p>
+      <div style="overflow-x:auto">
+        <table aria-label="Limit meta-analysis adjusted estimates by adjustment method">
+          <thead><tr><th scope="col">Adjustment</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">95% CI lower</th><th scope="col">95% CI upper</th><th scope="col">p-value</th></tr></thead>
+          <tbody id="ladj-body"></tbody>
+        </table>
+      </div>
+    </section>
     <section id="alm-validate" aria-label="Independent R validation" style="grid-column:1/-1"></section>
     <section id="alm-plus" class="panel" aria-labelledby="plus-title" style="grid-column:1/-1">
       <h2 id="plus-title">Bias sensitivity comparisons</h2>
@@ -197,7 +212,7 @@
     </section>
   </main>
   <footer>
-    R&#252;cker G, Schwarzer G, Carpenter JR, Binder H, Schumacher M. Treatment-effect estimates adjusted for small-study effects via a limit meta-analysis. Biostatistics 2011;12:122&#8211;142. Browser implementation: the full Rücker limit meta-analysis &mdash; DL &tau;&#178;, radial (Galbraith) regression of TE on the &tau;-inflated SE, limit estimate <code>&beta;<sub>r</sub> + &tau;&middot;&alpha;<sub>r</sub></code> (<code>method.adjust='beta0'</code>) with closed-form SE and the small-study/residual Q decomposition. R-parity: matches <code>metasens::limitmeta(metagen(TE=yi, seTE=sei, method.tau='DL'))</code> to 1e-9 on TE.adjust, seTE.adjust, &alpha;<sub>r</sub>, &beta;<sub>r</sub>, Q.small, Q.resid and G&#178; (pinned <code>meta 8.5-0 / metasens 1.5-3</code> oracle; see <code>limit-ma/validate/README.md</code>).
+    R&#252;cker G, Schwarzer G, Carpenter JR, Binder H, Schumacher M. Treatment-effect estimates adjusted for small-study effects via a limit meta-analysis. Biostatistics 2011;12:122&#8211;142. Browser implementation: the full Rücker limit meta-analysis &mdash; DL &tau;&#178;, radial (Galbraith) regression of TE on the &tau;-inflated SE, limit estimate <code>&beta;<sub>r</sub> + &tau;&middot;&alpha;<sub>r</sub></code> (<code>method.adjust='beta0'</code>) with closed-form SE and the small-study/residual Q decomposition. R-parity: matches <code>metasens::limitmeta(metagen(TE=yi, seTE=sei, method.tau='DL'))</code> to 1e-9 on TE.adjust, seTE.adjust, &alpha;<sub>r</sub>, &beta;<sub>r</sub>, Q.small, Q.resid and G&#178; (pinned <code>meta 8.5-0 / metasens 1.5-3</code> oracle; see <code>limit-ma/validate/README.md</code>). The <em>All limitmeta adjustments</em> panel adds <code>method.adjust = 'betalim'</code> and <code>'mulim'</code> and the DL, REML, PM, ML, HE and SJ &tau;&sup2; estimators, matched to <code>metasens 1.5-3</code> over the pinned corpus (<code>hub/shared/tests/unit/b3-limit-adjust.test.mjs</code>).
   </footer>
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -390,6 +405,7 @@
 
     function run() {
       if (window.AlmLimitLoo) window.AlmLimitLoo.invalidate(_validationRun);
+      if (window.AlmLimitAdjust && !_validationRun) window.AlmLimitAdjust.sync();
       document.getElementById('limit-error').textContent = '';
       document.getElementById('limit-range-note').textContent = '';
       document.getElementById('limit-diagnostics').textContent = '';
@@ -960,6 +976,7 @@
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/adapter.js"></script>
 <script src="../shared/ma-core.js"></script>
+<script src="limit-adjust.js"></script>
 <script src="../shared/trimfill.js"></script>
 <script src="../shared/selmodel.js"></script>
 <script src="plus-opt.js"></script>

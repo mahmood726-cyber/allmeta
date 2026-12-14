@@ -6,8 +6,10 @@
  * severity, biomarker, …). When subgroup-specific effects are reported,
  * naively trusting a single subgroup's estimate is noisy; ignoring the
  * subgroup is biased. Empirical Bayes shrinkage gives each subgroup a
- * posterior estimate that's pulled toward the overall pooled effect by
- * an amount inversely proportional to its evidence.
+ * posterior estimate that's pulled toward the overall pooled effect with
+ * weight 1 - w, w = σ²_between / (σ²_between + se²): the less precise the
+ * subgroup relative to σ²_between, the more it is shrunk (not in inverse
+ * proportion to its precision).
  *
  * Two layers of estimation:
  *
@@ -25,13 +27,21 @@
  * conditional on the estimated σ²_between (it does not add σ² uncertainty).
  *
  * Personalised prediction: for a new patient with subgroup label s,
- * return θ̂_s with its posterior SE. For unobserved subgroups (no
- * studies report them), return μ̂ alone.
+ * return θ̂_s with its posterior SE. For an unobserved subgroup (no
+ * studies report it) the true effect is a new draw θ_new ~ N(μ, σ²_between),
+ * so return μ̂ with the 95% PREDICTION interval
+ *   μ̂ ± t_{k−1, 0.975} · sqrt(σ²_between + SE(μ̂)²),  k = number of subgroups
+ * (Cochrane Handbook v6.5.1 §10.10.4.3, which uses k − 1 df).
+ * This equals metafor predict() of rma(method="PM", test="t") on the subgroup
+ * pools; a default test="z" fit would use qnorm instead. Higgins, Thompson &
+ * Spiegelhalter 2009 (JRSS A 172:137-159) and Riley et al. 2011 use t with
+ * k − 2 df (metafor predtype="Riley"), which is wider. Not estimable when
+ * k < 2. The confidence interval of μ̂ is still returned as ci_lo/ci_hi.
  *
  * Reference: Brand R, Kragh Andersen P 1992 (Stat Med 11:1879-1894) on
  * empirical Bayes for clinical trials; Henderson NC, Louis TA, Wang C,
  * Varadhan R 2016 (BMC Med Res Methodol 16:128) on shrinkage in HTE
- * estimation. Modern unified framing: Kent DM et al. 2018
+ * estimation. Modern unified framing: Kent DM et al. 2020
  * "The Predictive Approaches to Treatment effect Heterogeneity (PATH)
  * Statement" (Ann Intern Med 172:35-45).
  *
@@ -71,7 +81,7 @@
     for (var j = 0; j < k; j++) Q += w[j] * (rows[j].yi - muFE) * (rows[j].yi - muFE);
     var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
     var denom = sw - sw2 / sw;
-    if (denom <= 1e-12) return 0;
+    if (!(denom > 1e-12 * sw)) return 0;   // relative to the weights, so units do not change it
     return Math.max(0, (Q - (k - 1)) / denom);
   }
 
@@ -109,17 +119,28 @@
   function fit(rowsIn, opts) {
     opts = opts || {};
     var Z975 = 1.959963984540054;
-    var rows = rowsIn.filter(function (r) {
-      return r && r.study && r.subgroup
-          && isFinite(r.yi) && isFinite(r.vi) && r.vi > 0;
-    });
+    // A label is any non-blank value (0 is a valid study or subgroup code); yi/vi must be numbers or numeric
+    // strings: null, "", "  ", booleans and arrays are NOT read as 0 (the global isFinite() coerces them).
+    function _label(v) { return (v === null || v === undefined) ? "" : String(v).trim(); }
+    function _num(v) {
+      if (typeof v === "number") return v;
+      if (typeof v === "string" && v.trim() !== "") return Number(v);
+      return NaN;
+    }
+    var rows = [];
+    for (var r0 = 0; r0 < (rowsIn || []).length; r0++) {
+      var rr = rowsIn[r0];
+      if (!rr) continue;
+      var st = _label(rr.study), sgl = _label(rr.subgroup), yv = _num(rr.yi), vv = _num(rr.vi);
+      if (st && sgl && isFinite(yv) && isFinite(vv) && vv > 0) rows.push({ study: st, subgroup: sgl, yi: yv, vi: vv });
+    }
     if (rows.length < 2) return { ok: false, error: "need ≥ 2 valid rows" };
 
     // Group by subgroup.
     var byGroup = Object.create(null);
     var groupOrder = [];
     for (var i = 0; i < rows.length; i++) {
-      var g = String(rows[i].subgroup).trim();
+      var g = rows[i].subgroup;
       if (!byGroup[g]) { byGroup[g] = []; groupOrder.push(g); }
       byGroup[g].push(rows[i]);
     }
@@ -152,7 +173,10 @@
       var name = groupOrder[s2];
       var pool = subgroupPools[name];
       var seSq = pool.se_pooled * pool.se_pooled;
-      var w = (sigma2_between + seSq) > 1e-12
+      // No absolute cutoffs: 1e-12 here (and as a floor on the variance below) changed the estimator with the
+      // units, e.g. variances of 1e-16 gave w = 0 and SE 1e-6 where metafor::blup gives w = 0.5 and SE 8.66e-9
+      // (Codex second opinion on #781).
+      var w = (sigma2_between + seSq) > 0
         ? sigma2_between / (sigma2_between + seSq)
         : 0;
       var thetaShrunk = w * pool.yi_pooled + (1 - w) * overall.mu;
@@ -161,7 +185,7 @@
       //   w·se² + (1−w)·Var(μ̂) + w(1−w)(ŷ−μ̂)², labelled "Morris 1983", is the variance of a
       //   two-component mixture, not Morris's EB variance; it has no published source.)
       var v_post = w * seSq + (1 - w) * (1 - w) * overall.se * overall.se;
-      var seShrunk = Math.sqrt(Math.max(1e-12, v_post));
+      var seShrunk = Math.sqrt(Math.max(0, v_post));
       subgroupResults[name] = {
         yi_pooled: pool.yi_pooled, se_pooled: pool.se_pooled,
         theta_shrunk: thetaShrunk, se_shrunk: seShrunk,
@@ -171,6 +195,11 @@
       };
     }
 
+    // A fit is reported only when every number in it is finite: inputs near the double maximum (yi 1e308, vi
+    // 1e-10) gave ok:true with non-finite estimates, shown as "—" and exported as null (Codex second opinion).
+    var nums = [overall.mu, overall.se, sigma2_between];
+    for (var g4 in subgroupResults) { var sr = subgroupResults[g4]; nums.push(sr.theta_shrunk, sr.se_shrunk, sr.ci_lo, sr.ci_hi, sr.shrinkage_weight); }
+    if (!nums.every(isFinite)) return { ok: false, error: "the estimates exceed the representable numeric range (rescale the effects, e.g. change units)" };
     // 95% prediction interval for the true effect in a new subgroup: mu +/- t_{G-1} sqrt(sigma2_between + SE^2),
     // G = number of subgroups pooled (Cochrane Handbook v6.5); null for G < 2 or without ma-core.
     var mcPi = _maCore();
@@ -193,11 +222,21 @@
     };
   }
 
+  // Student-t quantile from the R-checked ma-core (exact t-CDF inverted by bisection); null if ma-core is not loaded.
+  function _qt(p, df) {
+    var mc = _maCore();
+    return (mc && typeof mc._qt === "function") ? mc._qt(p, df) : null;
+  }
+
   /**
    * Predict the treatment effect for a patient described by a subgroup
-   * label. Returns { estimate, se, ci_lo, ci_hi, basis }.
-   *   basis = "subgroup-shrunk"  — used the EB posterior for that subgroup
-   *   basis = "overall-fallback" — subgroup not observed; used the overall
+   * label. Returns { estimate, se, ci_lo, ci_hi, basis, shrinkage_weight, interval }.
+   *   basis = "subgroup-shrunk"  — used the EB posterior (BLUP) for that subgroup;
+   *                                interval "blup" = ci_lo/ci_hi (metafor::blup).
+   *   basis = "overall-fallback" — subgroup not observed: estimate μ̂, interval "prediction":
+   *                                pi_lo/pi_hi = μ̂ ± t_{k−1} · se_pred, se_pred = sqrt(σ²_between + SE(μ̂)²),
+   *                                pi_df = k − 1 (k subgroups); null when k < 2. ci_lo/ci_hi stay the
+   *                                confidence interval of μ̂ (not an interval for a new subgroup).
    */
   function predict(fitResult, subgroupLabel) {
     if (!fitResult || !fitResult.ok) return null;
@@ -208,19 +247,28 @@
         estimate: sg.theta_shrunk, se: sg.se_shrunk,
         ci_lo: sg.ci_lo, ci_hi: sg.ci_hi,
         basis: "subgroup-shrunk", shrinkage_weight: sg.shrinkage_weight,
+        interval: "blup",
       };
     }
     var o = fitResult.overall;
+    var k = fitResult.n_subgroups;
+    var sePred = Math.sqrt(fitResult.sigma2_between + o.se * o.se);
+    var df = k - 1, q = df >= 1 ? _qt(0.975, df) : null;
+    if (!(typeof q === "number" && isFinite(q))) q = null;
     return {
       estimate: o.mu, se: o.se,
       ci_lo: o.ci_lo, ci_hi: o.ci_hi,
       basis: "overall-fallback", shrinkage_weight: 0,
+      interval: "prediction", se_pred: sePred,
+      pi_df: df >= 1 ? df : null, pi_q: q,
+      pi_lo: q === null ? null : o.mu - q * sePred,
+      pi_hi: q === null ? null : o.mu + q * sePred,
     };
   }
 
   var api = {
     fit: fit, predict: predict,
-    _ivPool: _ivPool, _tau2_DL: _tau2_DL, _tau2_PM: _tau2_PM,
+    _ivPool: _ivPool, _tau2_DL: _tau2_DL, _tau2_PM: _tau2_PM, _qt: _qt,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmPersonalisedTE = api;
