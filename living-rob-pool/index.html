@@ -89,7 +89,7 @@
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some=0.25, high=0.5, critical=0.5, unclear=0.25. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses.
+    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some=0.25, high=0.5, critical=0.5, unclear=0.25. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses. The (1 − bias) weights are this page's own sensitivity heuristic, not a published method; given those weights, every snapshot's μ̂, SE and τ² (Paule–Mandel) reproduce R metafor::rma to 1e-9 on 220 archived snapshots (<code>hub/shared/tests/unit/living-rob-pool-r-validation.R</code>). Dates must be yyyy-mm-dd; a date that does not parse is refused by name.
   </footer>
   <script>
   (function () {
@@ -194,7 +194,15 @@
           '<tr><td colspan="7" style="color:var(--warn)">No snapshot dates derivable from data.</td></tr>';
         return;
       }
-      var series = AlmLivingRoB.poolOverTime(rows, snaps);
+      var series;
+      try { series = AlmLivingRoB.poolOverTime(rows, snaps); }
+      catch (e) {
+        var esc = String(e.message).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; });
+        document.querySelector("#series tbody").innerHTML =
+          '<tr><td colspan="7" style="color:var(--warn)">Not pooled: ' + esc + '.</td></tr>';
+        document.getElementById("plot-host").innerHTML = "";
+        return;
+      }
       var html = "";
       for (var i = 0; i < series.length; i++) {
         var s = series[i];

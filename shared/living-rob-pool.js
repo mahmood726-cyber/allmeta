@@ -29,8 +29,9 @@
  * evidence-practice gap", PLOS Med 14(2):e1002264.  The (1 − bias)
  * down-weighting by the latest RoB rating and the default bias map below
  * are this module's own sensitivity heuristic; no published method is
- * claimed for them, and they are not validated against an external
- * reference.
+ * claimed for them. Given those weights, the pooled mu, SE and PM tau2 at
+ * every snapshot are checked against R metafor::rma (weights = (1 - bias) /
+ * (vi + tau2), tau2 fixed): hub/shared/tests/unit/living-rob-pool-r-validation.*
  */
 (function (global) {
   "use strict";
@@ -138,6 +139,35 @@
     };
   }
 
+  // ---- Date checks --------------------------------------------------------
+  // A date that does not parse used to be dropped silently: a study with such a published_date
+  // left every snapshot (NaN <= t is false), and a rating with such a date counted as dated
+  // before every snapshot (NaN > t is false). Refuse them instead, naming the row.
+  function _badDate(d) {
+    if (typeof d !== "string" || !d.trim()) return true;
+    var t = new Date(d.trim()).getTime();
+    if (!isFinite(t)) return true;
+    // yyyy-mm-dd must be a real calendar day (no 2024-02-30 rolling into March).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return new Date(t).toISOString().slice(0, 10) !== d.trim();
+    return false;
+  }
+
+  function _checkDates(rows, snapshotDates) {
+    var problems = [];
+    rows.forEach(function (r, i) {
+      if (r.published_date != null && r.published_date !== "" && _badDate(String(r.published_date))) {
+        problems.push("study " + (i + 1) + ': published date "' + r.published_date + '" is not a date (use yyyy-mm-dd)');
+      }
+      (r.rob_history || []).forEach(function (h) {
+        if (_badDate(String(h.date))) problems.push("study " + (i + 1) + ': RoB rating date "' + h.date + '" is not a date (use yyyy-mm-dd)');
+      });
+    });
+    snapshotDates.forEach(function (d) {
+      if (_badDate(String(d))) problems.push('snapshot date "' + d + '" is not a date (use yyyy-mm-dd)');
+    });
+    if (problems.length) throw new Error(problems.join("; "));
+  }
+
   /**
    * Compute pooled estimates at each of a list of snapshot dates.
    * Returns the series with drift_vs_prev = mu[i] − mu[i-1] for trend
@@ -145,6 +175,7 @@
    */
   function poolOverTime(rows, snapshotDates, opts) {
     if (!Array.isArray(snapshotDates) || !snapshotDates.length) return [];
+    _checkDates(rows, snapshotDates);
     var sorted = snapshotDates.slice().sort();
     var prev = null;
     return sorted.map(function (d) {
@@ -167,6 +198,8 @@
       if (r.published_date) dates.push(new Date(r.published_date).getTime());
       (r.rob_history || []).forEach(function (h) { dates.push(new Date(h.date).getTime()); });
     });
+    // Unparseable dates are left out here; poolOverTime refuses them by name.
+    dates = dates.filter(isFinite);
     if (!dates.length) return [];
     var lo = Math.min.apply(null, dates), hi = Math.max.apply(null, dates);
     var out = [];
