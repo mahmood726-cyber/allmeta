@@ -146,12 +146,12 @@
     ],
   };
 
-  // Subgroup-shrinkage example: hypothetical 4-subgroup x 5-trial data
-  // matching the PATH 2018 demonstration style.
+  // Subgroup-shrinkage example: hypothetical data, 13 rows from 5 trials across 4 subgroups
+  // (not every trial reports every subgroup), in the style of the PATH Statement (2020).
   var SUBGROUP_DEMO = {
     name: "Subgroup HTE (PATH-style)",
-    description: "5 trials × 4 subgroups (age × biomarker); the rare biomarker+ × old subgroup heavily shrunk",
-    citation: "Synthetic example illustrating Kent et al. 2018 PATH Statement (Ann Intern Med 172:35-45)",
+    description: "13 rows: 5 trials, 4 subgroups (age × biomarker), not every trial reports every subgroup; the rare old/bm+ subgroup (1 trial) is heavily shrunk",
+    citation: "Synthetic example illustrating Kent et al. 2020 PATH Statement (Ann Intern Med 172:35-45)",
     measure: "log-OR",
     rows: [
       { study: "S1", subgroup: "young/bm-",  yi: -0.30, vi: 0.020 },
