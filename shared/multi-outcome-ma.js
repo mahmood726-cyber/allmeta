@@ -27,12 +27,9 @@
  *   - K >= 3 (general K-variate, Newton-Raphson on profiled REML — slower
  *     but still fast in JS for K up to ~8 and k_studies up to ~200)
  *
- * Not yet implemented (roadmap):
- *   - Multi-arm × multi-outcome NMA (Achana 2014 §3.2) — requires the
- *     τ²/2 multi-arm correction layered on the multivariate Σ_RE. Use
- *     `nma-pro-v2` for multi-arm NMA + this app for multi-outcome
- *     univariate-NMA contrasts as a workaround until the joint model
- *     ships.
+ * Network multi-outcome synthesis (Achana 2014 sec. 3.2) is shared/multi-outcome-nma.js.
+ * K >= 3 is checked against metafor::rma.mv(struct = "UN"):
+ * hub/shared/tests/unit/multi-outcome-ma-kvariate-r-validation.*
  */
 (function (global) {
   "use strict";
@@ -538,8 +535,7 @@
       var t = uni[k] ? Math.sqrt(Math.max(uni[k].tau2, 1e-6)) : 0.1;
       seedTaus.push(Math.log(Math.max(t, 1e-3)));
     }
-    var theta = seedTaus.concat(new Array(K * (K - 1) / 2).fill(0));
-
+    var nOff = K * (K - 1) / 2;
     var f = function (t) { return _replObjective(studies, K, t); };
 
     // Levenberg-Marquardt-damped Newton with backtracking line search. A step is taken
@@ -548,37 +544,66 @@
     // is a descent direction (large damping -> scaled steepest descent). Until 2026-11-15
     // an ascent direction was accepted whenever the line search failed, so the iteration
     // walked uphill and stopped at a non-optimum (K = 3: -2logL_R 18.5 above metafor's).
-    var fCur = f(theta);
-    var damp = 1e-3;
-    for (var iter = 0; iter < maxIter; iter++) {
-      var g = _grad(f, theta);
-      var H = _hessian(f, theta);
-      var accepted = false, thetaNew = theta, fNew = fCur, stepMax = 0;
-      while (damp < 1e12) {
-        var Hd = H.map(function (row, a) { return row.map(function (v, b) { return a === b ? v + damp : v; }); });
-        var step = null;
-        try { step = matVec(inverse(Hd), g).map(function (x) { return -x; }); } catch (e) { step = null; }
-        var gd = 0;
-        if (step) for (var q = 0; q < nParams; q++) gd += g[q] * step[q];
-        if (!step || !(gd < 0)) { damp *= 10; continue; }
-        var alpha = 1;
-        for (var ls = 0; ls < 40; ls++, alpha *= 0.5) {
-          var cand = theta.map(function (t, i) { return t + alpha * step[i]; });
-          var fc = f(cand);
-          if (fc < fCur) { thetaNew = cand; fNew = fc; accepted = true; break; }
+    function newton(theta, iters) {
+      var fCur = f(theta);
+      var damp = 1e-3, flat = 0;
+      for (var iter = 0; iter < iters; iter++) {
+        var g = _grad(f, theta);
+        var H = _hessian(f, theta);
+        var accepted = false, thetaNew = theta, fNew = fCur, stepMax = 0;
+        while (damp < 1e12) {
+          var Hd = H.map(function (row, a) { return row.map(function (v, b) { return a === b ? v + damp : v; }); });
+          var step = null;
+          try { step = matVec(inverse(Hd), g).map(function (x) { return -x; }); } catch (e) { step = null; }
+          var gd = 0;
+          if (step) for (var q = 0; q < nParams; q++) gd += g[q] * step[q];
+          if (!step || !(gd < 0)) { damp *= 10; continue; }
+          var alpha = 1;
+          for (var ls = 0; ls < 40; ls++, alpha *= 0.5) {
+            var cand = theta.map(function (t, i) { return t + alpha * step[i]; });
+            var fc = f(cand);
+            if (fc < fCur) { thetaNew = cand; fNew = fc; accepted = true; break; }
+          }
+          if (accepted) {
+            for (var q2 = 0; q2 < nParams; q2++) stepMax = Math.max(stepMax, Math.abs(alpha * step[q2]));
+            break;
+          }
+          damp *= 10;
         }
-        if (accepted) {
-          for (var q2 = 0; q2 < nParams; q2++) stepMax = Math.max(stepMax, Math.abs(alpha * step[q2]));
-          break;
-        }
-        damp *= 10;
+        if (!accepted) break;                       // no descent possible: stationary point
+        var dF = fCur - fNew;
+        theta = thetaNew; fCur = fNew;
+        damp = Math.max(damp * 0.3, 1e-8);
+        if (dF < 1e-12 && stepMax < 1e-8) break;
+        // A tau heading to the 0 boundary moves log(L_kk) by large steps for no gain; stop
+        // once -2logL_R has improved by < 1e-11 on 3 successive steps.
+        flat = dF < 1e-11 ? flat + 1 : 0;
+        if (flat >= 3) break;
       }
-      if (!accepted) break;                       // no descent possible: stationary point
-      var dF = fCur - fNew;
-      theta = thetaNew; fCur = fNew;
-      damp = Math.max(damp * 0.3, 1e-8);
-      if (dF < 1e-12 && stepMax < 1e-8) break;
+      return { theta: theta, f: fCur };
     }
+
+    // Multi-start. One start from the per-outcome DL taus stopped at a worse REML optimum
+    // on 4 of 30 random K = 3/4 sets (archived check against metafor::rma.mv struct = "UN";
+    // -2logL_R up to 3.1 above metafor's, pooled mu off by up to 0.047): with the log-
+    // Cholesky diagonal, a tau that drifts toward 0 has a vanishing gradient and the search
+    // sticks there. Starts: the DL seed, the seed with every tau raised to at least 0.5
+    // within-study SEs, unit taus, and unit taus with +/-0.5 off-diagonal Cholesky entries.
+    // The best (lowest -2logL_R) end point is kept, so the result is never worse than before.
+    var starts = [seedTaus.concat(new Array(nOff).fill(0)),
+      seedTaus.map(function (t) { return Math.max(t, Math.log(0.5)); }).concat(new Array(nOff).fill(0)),
+      new Array(K).fill(0).concat(new Array(nOff).fill(0)),
+      new Array(K).fill(0).concat(new Array(nOff).fill(0.5)),
+      new Array(K).fill(0).concat(new Array(nOff).fill(-0.5))];
+    // Each start gets a short run; the best is then iterated to convergence (a stuck start
+    // spends most of maxIter creeping along the boundary, so full runs from all starts were slow).
+    var best = null;
+    starts.forEach(function (t0) {
+      var r = newton(t0.slice(), Math.min(8, maxIter));
+      if (isFinite(r.f) && (!best || r.f < best.f)) best = r;
+    });
+    best = newton(best.theta, maxIter);
+    var theta = best.theta, fCur = best.f;
 
     var unpackedStd = _unpackParams(K, theta);
     var muStd = _muGivenSigma(studies, unpackedStd.Sigma, K);

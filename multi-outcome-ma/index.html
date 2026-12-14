@@ -59,14 +59,14 @@
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
-    <h1>Multi-outcome meta-analysis (bivariate REML)</h1>
+    <h1>Multi-outcome meta-analysis (bivariate and multivariate REML)</h1>
     <p>Pool two correlated outcomes jointly rather than separately. The bivariate random-effects model uses REML to estimate the 2×2 between-study covariance Σ_RE (τ₁, τ₂, ρ_between), then borrows strength across outcomes via the within-study correlation ρ_within. Especially valuable when (i) outcomes are correlated, (ii) some studies report only one outcome (Riley 2008 "missing-at-random" gains), or (iii) the secondary outcome is sparse. The side-by-side panel shows per-outcome univariate REML vs the joint bivariate fit so you can see the CI tightening from borrowing.</p>
   </header>
   <main>
     <section class="panel">
       <h2>Studies</h2>
       <label>
-        <span>One row per study: <code>label, y1, se1, y2, se2</code>. Use <code>NA</code> for a missing outcome.</span>
+        <span>One row per study: <code>label, y1, se1, y2, se2</code>, and further <code>y, se</code> pairs for 3 or more outcomes (every row the same number of outcomes). Use <code>NA</code> for a missing outcome.</span>
         <textarea id="src" aria-label="Studies">Trial 1, -0.30, 0.12, -0.40, 0.15
 Trial 2, -0.22, 0.10, -0.35, 0.12
 Trial 3, -0.45, 0.18, -0.55, 0.20
@@ -108,56 +108,104 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
 </main>
 
   <footer>
-    Engine: <code>shared/multi-outcome-ma.js</code> (bivariate REML via Riley 2008 iteration; coarse-grid + coordinate-descent refinement on the 3-parameter τ₁/τ₂/ρ_between space, in units of each outcome's median within-study SE, so results do not depend on the units of the effects). Studies with one missing outcome enter via the marginal sub-vector — they still contribute to the pooled estimate of the observed outcome AND to the joint covariance estimate through ρ_between. Pooled estimates, SEs and Σ_RE reproduce <code>metafor::rma.mv(struct="UN")</code> to ~1e-6 when ρ_between is identified, including on the ρ_between=±1 boundary (verified — <code>hub/shared/tests/multi-outcome-ma-parity.spec.mjs</code>, <code>tests/test_multi_outcome_ma_scale.py</code>). When a between-study τ is 0, ρ_between is not identified and is shown as such. Roadmap: K ≥ 3, network multi-outcome (Achana 2014 §3.2).
+    Engine: <code>shared/multi-outcome-ma.js</code> (bivariate REML via Riley 2008 iteration; coarse-grid + coordinate-descent refinement on the 3-parameter τ₁/τ₂/ρ_between space, in units of each outcome's median within-study SE, so results do not depend on the units of the effects). Studies with one missing outcome enter via the marginal sub-vector — they still contribute to the pooled estimate of the observed outcome AND to the joint covariance estimate through ρ_between. Pooled estimates, SEs and Σ_RE reproduce <code>metafor::rma.mv(struct="UN")</code> to ~1e-6 when ρ_between is identified, including on the ρ_between=±1 boundary (verified — <code>hub/shared/tests/multi-outcome-ma-parity.spec.mjs</code>, <code>tests/test_multi_outcome_ma_scale.py</code>). When a between-study τ is 0, ρ_between is not identified and is shown as such. Three or more outcomes (one <code>y, se</code> pair per outcome per row) are fitted by REML with an unstructured Σ_RE and reproduce metafor::rma.mv(struct="UN") on 30 archived random 3- and 4-outcome sets (pooled μ to 1.2×10⁻⁶, −2 log L<sub>R</sub> never above metafor's: <code>hub/shared/tests/unit/multi-outcome-ma-kvariate-r-validation.R</code>). Network multi-outcome synthesis (Achana 2014) is in the <a href="../multi-outcome-nma/">multi-outcome NMA</a> app.
   </footer>
 
   <script>
   (function () {
     "use strict";
 
+    // Rows are "label, y1, se1, y2, se2[, y3, se3 ...]": K = (fields - 1) / 2 outcomes, the same
+    // K on every row. A row of another width is refused by name rather than read against the
+    // wrong outcome columns.
     function parse(text) {
-      var rows = [];
+      var rows = [], K = null, errors = [];
       var lines = text.split(/\r?\n/);
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 5) continue;
+        if (parts.length < 5 || parts.length % 2 === 0) { errors.push('line ' + (i + 1) + ' ("' + parts[0] + '") has ' + parts.length + ' fields; expected label then a y, se pair per outcome'); continue; }
+        var k = (parts.length - 1) / 2;
+        if (K === null) K = k;
+        else if (k !== K) { errors.push('line ' + (i + 1) + ' ("' + parts[0] + '") has ' + k + ' outcomes; the first row has ' + K); continue; }
         var label = parts[0];
         function p(s) { var v = s.toUpperCase() === "NA" ? NaN : parseFloat(s); return isFinite(v) ? v : NaN; }
-        var y1 = p(parts[1]), se1 = p(parts[2]);
-        var y2 = p(parts[3]), se2 = p(parts[4]);
-        if (!isFinite(y1) && !isFinite(y2)) continue;
-        rows.push({
-          label: label,
-          y: [y1, y2],
-          se: [
-            isFinite(se1) && se1 > 0 ? se1 : NaN,
-            isFinite(se2) && se2 > 0 ? se2 : NaN,
-          ],
-        });
+        var y = [], se = [];
+        for (var j = 0; j < k; j++) {
+          y.push(p(parts[1 + 2 * j]));
+          var sv = p(parts[2 + 2 * j]);
+          se.push(isFinite(sv) && sv > 0 ? sv : NaN);
+        }
+        if (!y.some(isFinite)) continue;
+        rows.push({ label: label, y: y, se: se });
       }
+      rows.K = K || 2;
+      rows.errors = errors;
       return rows;
     }
 
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
 
     function buildStudyV(row, rhoW) {
-      // 2×2 within-study covariance; NaN SE → outcome marked missing.
-      var V = [[NaN, NaN], [NaN, NaN]];
-      if (isFinite(row.se[0])) V[0][0] = row.se[0] * row.se[0];
-      if (isFinite(row.se[1])) V[1][1] = row.se[1] * row.se[1];
-      if (isFinite(row.se[0]) && isFinite(row.se[1])) {
-        V[0][1] = rhoW * row.se[0] * row.se[1];
-        V[1][0] = V[0][1];
+      // K×K within-study covariance, one ρ_within for every pair; NaN SE → outcome marked missing.
+      var K = row.se.length;
+      return row.se.map(function (a, i) {
+        return row.se.map(function (b, j) {
+          if (!isFinite(a) || !isFinite(b)) return NaN;
+          return i === j ? a * a : rhoW * a * b;
+        });
+      });
+    }
+
+    function setSigmaHead(K) {
+      var h = "<tr><th></th>";
+      for (var k = 0; k < K; k++) h += "<th>Outcome " + (k + 1) + "</th>";
+      document.querySelector("#sigma-table thead").innerHTML = h + "</tr>";
+    }
+
+    // K ≥ 3 outcomes: shared/multi-outcome-ma.js fitKvariate (REML, unstructured Σ_RE), the
+    // same model as metafor::rma.mv(struct = "UN").
+    function runK(studies, K, rhoW) {
+      var fit = AlmMultiOutcome.fitKvariate(studies, K);
+      var uni = AlmMultiOutcome.fitUnivariatePerOutcome(studies, K);
+      var g = "";
+      for (var k = 0; k < K; k++) g += '<div class="card"><span class="k">μ̂' + (k + 1) + ' (joint)</span><span class="v">' + fmt(fit.mu[k], 4) + '</span></div>';
+      for (k = 0; k < K; k++) g += '<div class="card"><span class="k">τ' + (k + 1) + '</span><span class="v">' + fmt(fit.taus[k], 3) + '</span></div>';
+      var complete = studies.filter(function (s) { return s.y.every(isFinite); }).length;
+      g += '<div class="card"><span class="k">k (complete)</span><span class="v">' + complete + ' / ' + studies.length + '</span></div>';
+      document.getElementById("bivariate-summary").innerHTML = g;
+      setSigmaHead(K);
+      var t = "";
+      for (var a = 0; a < K; a++) {
+        t += "<tr><th>Outcome " + (a + 1) + "</th>";
+        for (var b = 0; b < K; b++) t += "<td>" + fmt(fit.Sigma_RE[a][b], 4) + "</td>";
+        t += "</tr>";
       }
-      return V;
+      document.querySelector("#sigma-table tbody").innerHTML = t;
+      var rowsHtml = "";
+      for (k = 0; k < K; k++) {
+        var u = uni[k], tight = u ? (1 - fit.se[k] / u.se) * 100 : 0;
+        var bar = Math.max(0, Math.min(100, Math.round(tight))) + "px";
+        rowsHtml += '<tr><td rowspan="2"><strong>Outcome ' + (k + 1) + '</strong></td><td>Univariate RE</td>' +
+          '<td>' + (u ? fmt(u.mu, 4) : "—") + '</td><td>' + (u ? fmt(u.se, 4) : "—") + '</td><td>' + (u ? fmt(u.ci_lo, 3) + ", " + fmt(u.ci_hi, 3) : "—") + '</td>' +
+          '<td rowspan="2">' + (u ? '<span class="borrow-bar" style="width:' + bar + '"></span> ' + (tight >= 0 ? "+" : "") + tight.toFixed(1) + "%" : "—") + '</td></tr>' +
+          '<tr><td>Multivariate REML</td><td>' + fmt(fit.mu[k], 4) + '</td><td>' + fmt(fit.se[k], 4) + '</td><td>' + fmt(fit.ci_lo[k], 3) + ", " + fmt(fit.ci_hi[k], 3) + '</td></tr>';
+      }
+      document.querySelector("#compare-table tbody").innerHTML = rowsHtml;
+      window.__almLastMultiOutcome = function () { return { studies: studies, K: K, multivariate: fit, univariate: uni }; };
     }
 
     function run() {
       var rows = parse(document.getElementById("src").value);
       var rhoW = parseFloat(document.getElementById("f-rho-within").value);
       if (!isFinite(rhoW)) rhoW = 0;
+      window.__almLastMultiOutcome = null;
+      if (rows.errors.length) {
+        document.getElementById("bivariate-summary").innerHTML =
+          '<div class="card" style="grid-column:1/-1;color:var(--bad)">Not fitted: ' + rows.errors.join("; ").replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }) + '.</div>';
+        return;
+      }
       if (rows.length < 2) {
         document.getElementById("bivariate-summary").innerHTML =
           '<div class="card" style="grid-column:1/-1;color:var(--bad)">Need ≥ 2 studies with at least one outcome each.</div>';
@@ -167,6 +215,8 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       var studies = rows.map(function (r) {
         return { label: r.label, y: r.y, se: r.se, V: buildStudyV(r, rhoW) };
       });
+      if (rows.K >= 3) { runK(studies, rows.K, rhoW); return; }
+      setSigmaHead(2);
       var biv = AlmMultiOutcome.fitBivariate(studies, { rhoWithin: rhoW });
       var uni = AlmMultiOutcome.fitUnivariatePerOutcome(studies, 2);
 
