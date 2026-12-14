@@ -738,6 +738,17 @@
     // checks this set against the pages.
     const HAS_LIVE_R_CHECK = new Set(["mh-peto", "multilevel-ma", "meta-regression", "dose-response-ma",
       "dta-sroc", "nma", "proportion-ma", "pubbias-tests", "limit-ma", "gosh"]);
+    // KNOWN_BUGS E2: apps above with their OWN in-page R check (their r-check.js, which
+    // re-runs the page's own model in R), keyed to that control's visible label. The banner
+    // said these apps had no in-browser R check of their own model (bayesian-ma and
+    // bayesian-mcmc have had one since d3953c83). test_estimator_handoff.py checks each
+    // label against the page's source, and that every page loading an r-check.js is here.
+    const APP_OWN_R_CHECK = {
+      "bayesian-ma": "Verify this analysis in R (WebR)",
+      "bayesian-mcmc": "Verify this analysis in R (WebR)",
+      "bma-tau-priors": "Verify this analysis in R (WebR)",
+      "tsa": "Verify in R here (WebR)"
+    };
     // Apps whose own model is something else but whose page also shows ONE inverse-variance
     // row. They send that row's estimator and test; when they did (method in the URL), the
     // banner names the row R should equal. Keyed by the estimator sent.
@@ -764,6 +775,8 @@
                : ", so its numbers are not expected to equal the app's headline.") +
           (HAS_LIVE_R_CHECK.has(from)
             ? " To check " + from + " itself, use \"Validate this analysis in R\" on that page."
+            : Object.prototype.hasOwnProperty.call(APP_OWN_R_CHECK, from)
+            ? " To check " + from + "'s own model, use \"" + APP_OWN_R_CHECK[from] + "\" on that page."
             : " " + from + " has no in-browser R check of its own model, so nothing here checks that model.")
         : "Opened from " + from + ". This page re-fits " + model + " to the per-study effects " + from +
           " shared, and compares it with the same fit computed in the browser.";
