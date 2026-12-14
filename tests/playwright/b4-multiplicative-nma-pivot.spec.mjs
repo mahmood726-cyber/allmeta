@@ -49,6 +49,24 @@ test('multiplicative-NMA page fits the network at x1e8 and matches netmeta at x1
   expect(errors).toEqual([]);
 });
 
+// Follow-up to #827: a chain whose two edges differ by 1e7 in SE, with heterogeneity far above both (tau2 0.5), was
+// refused as "singular network design" through the conditioning gate; origin/main before #827 fits it (B 0.5, C 1).
+test('multiplicative-NMA page fits a chain with SEs 1e-8 and 1e-15 (B 0.5, C 1) at x1 and x1e8', async ({ page }) => {
+  const errors = watch(page);
+  await page.goto('/multiplicative-nma/index.html', { waitUntil: 'load' });
+  await page.waitForFunction(() => window.AlmMultiplicativeNMA, null, { timeout: 15000 });
+  for (const s of [1, 1e8]) {
+    const rows = await fitMultiplicative(page, [['A', 'B', 0, 1e-8], ['A', 'B', 1, 1e-8], ['B', 'C', 0, 1e-15], ['B', 'C', 1, 1e-15]]
+      .map(([a, b, y, se]) => [a, b, y * s, se * s].join(', ')));
+    expect(rows.flat().join(' '), `x${s}`).not.toContain('Could not fit');
+    for (const [t, want] of [['B', 0.5], ['C', 1]]) {
+      const est = Number(rows.find(r => r[0] === t)[1].split(/\s+/)[0]);
+      expect(Math.abs(est / s - want), `x${s} ${t} estimate / s = ${est / s}`).toBeLessThanOrEqual(s === 1 ? 5e-4 : 1e-6);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
 test('multiplicative-NMA page refuses a disconnected network the absolute pivot fitted at x1', async ({ page }) => {
   const errors = watch(page);
   await page.goto('/multiplicative-nma/index.html', { waitUntil: 'load' });

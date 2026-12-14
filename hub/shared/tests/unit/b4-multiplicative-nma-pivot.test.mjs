@@ -42,6 +42,67 @@ function compare(bad, what, page, expected, tol = TOL) {
   if (!(Number.isFinite(page) && (expected === 0 ? Math.abs(page) <= tol : rel(page, expected) <= tol)))
     bad.push(`${what}: page ${page}, expected ${expected}`);
 }
+// Exact reference that depends on no solver: the weighted least squares fit in rational arithmetic (BigInt fractions)
+// on exactly the doubles the page works with (y, v = fl(se * se), tau2), rounded to double only at the end.
+const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+const F = (n, d = 1n) => { if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return [n / g, d / g]; };
+const fr = x => {                                           // a double as an exact fraction
+  const dv = new DataView(new ArrayBuffer(8)); dv.setFloat64(0, x);
+  const hi = dv.getUint32(0), lo = dv.getUint32(4), ex = (hi >>> 20) & 0x7ff;
+  let m = (BigInt(hi & 0xfffff) << 32n) | BigInt(lo), e = -1074;
+  if (ex) { m |= 1n << 52n; e = ex - 1075; }
+  if (hi >>> 31) m = -m;
+  return e >= 0 ? F(m << BigInt(e)) : F(m, 1n << BigInt(-e));
+};
+const fadd = (a, b) => F(a[0] * b[1] + b[0] * a[1], a[1] * b[1]), fsub = (a, b) => F(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
+const fmul = (a, b) => F(a[0] * b[0], a[1] * b[1]), fdiv = (a, b) => F(a[0] * b[1], a[1] * b[0]);
+const fnum = a => {                                         // nearest double (to 2^-60 relative)
+  if (a[0] === 0n) return 0;
+  const neg = a[0] < 0n, n = neg ? -a[0] : a[0], sh = a[1].toString(2).length - n.toString(2).length + 64;
+  const q = Number(sh >= 0 ? (n << BigInt(sh)) / a[1] : n / (a[1] << BigInt(-sh))), h = Math.trunc(-sh / 2);
+  return (neg ? -q : q) * 2 ** h * 2 ** (-sh - h);
+};
+// rows [{trtA, trtB, yi, sei}], treatments (reference first), tau2 (double): { beta, se (common-effect SE at tau2), Q }
+function exactWLS(rows, trts, tau2 = 0) {
+  const p = trts.length - 1, idx = Object.fromEntries(trts.map((t, i) => [t, i]));
+  const A = [...Array(p)].map(() => [...Array(2 * p + 1)].map(() => [0n, 1n]));
+  const D = rows.map(r => {
+    const x = Array(p).fill(0);
+    if (idx[r.trtA] > 0) x[idx[r.trtA] - 1] = -1;
+    if (idx[r.trtB] > 0) x[idx[r.trtB] - 1] = 1;
+    return { x, y: fr(r.yi), w: fdiv([1n, 1n], fadd(fr(r.sei * r.sei), fr(tau2))) };
+  });
+  for (const { x, y, w } of D) for (let j = 0; j < p; j++) {
+    if (!x[j]) continue;
+    A[j][2 * p] = fadd(A[j][2 * p], fmul([BigInt(x[j]), 1n], fmul(w, y)));
+    for (let k = 0; k < p; k++) if (x[k]) A[j][k] = fadd(A[j][k], fmul([BigInt(x[j] * x[k]), 1n], w));
+  }
+  for (let j = 0; j < p; j++) A[j][p + j] = [1n, 1n];
+  for (let c = 0; c < p; c++) {                              // Gauss-Jordan on [X'WX | I | X'Wy]: exact, any nonzero pivot
+    const pr = A.findIndex((row, r) => r >= c && row[c][0] !== 0n);
+    if (pr < 0) throw new Error('exactly singular');
+    [A[c], A[pr]] = [A[pr], A[c]];
+    const piv = A[c][c];
+    A[c] = A[c].map(z => fdiv(z, piv));
+    for (let r = 0; r < p; r++) if (r !== c && A[r][c][0] !== 0n) { const f = A[r][c]; A[r] = A[r].map((z, q) => fsub(z, fmul(f, A[c][q]))); }
+  }
+  const beta = A.map(row => row[2 * p]);
+  let Q = [0n, 1n];
+  for (const { x, y, w } of D) {
+    let r = y;
+    for (let j = 0; j < p; j++) if (x[j]) r = x[j] > 0 ? fsub(r, beta[j]) : fadd(r, beta[j]);
+    Q = fadd(Q, fmul(w, fmul(r, r)));
+  }
+  return { beta: beta.map(fnum), se: A.map((row, j) => Math.sqrt(fnum(row[p + j]))), Q: fnum(Q) };
+}
+test('(0) the exact rational reference reproduces netmeta on the reference networks', () => {
+  for (const name of ['four', 'three']) {
+    const R = refCase(name, 1), ex = exactWLS(rowsOf(ref.networks[name], 1), R.treatments), bad = [];
+    compare(bad, 'Q', ex.Q, R.Q);
+    R.treatments.forEach((t, i) => { if (i) { compare(bad, `${t} estimate`, ex.beta[i - 1], R.estimate[i]); compare(bad, `${t} SE`, ex.se[i - 1], R.se_fe[i]); } });
+    assert.equal(bad.length, 0, `${name}: ` + bad.join('; '));
+  }
+});
 // jsonlite writes each data frame as an array of rows {A, B, te, se}; effect = B vs A
 const rowsOf = (net, s) => net.map(r => ({ trtA: r.A, trtB: r.B, yi: r.te * s, sei: r.se * s }));
 const refCase = (name, s) => ref.cases.find(c => c.network_name === name && c.scale === s);
@@ -347,15 +408,15 @@ test('(6i) smallest sampling weight in [0.5, 2): every decision and every output
     // disconnected networks are refused structurally; main's rounding-error pivot fitted some of them (meaningless output)
     if (!h.ok && /singular/.test(h.error) && m.ok && !connectedRows(c.rows, c.trts)) continue;
     // Main also refuses a random-effects fit whose weights fall below its pivot only because tau2 >> v. The page refits
-    // that one when the design is well conditioned; its tau2 must then solve main's own equation, Q(tau2) = df.
-    if (h.ok && !m.ok && /singular/.test(m.error) && h.additive.tau2 > 0) {
-      const d = N.AlmMultiplicativeNMA._buildDesign(c.rows, c.trts), df = d.y.length - d.p;
-      const Q = N.AlmMultiplicativeNMA._fitWLS(d.X, d.y, d.v, h.additive.tau2).Q;
-      if (Math.abs(Q - df) <= 1e-6 * df) { refit++; continue; }
+    // that one (in the spanning-tree basis when the common-effect matrix is ill conditioned: section (8b)); its tau2
+    // must then solve main's own equation, Q(tau2) = df (Q in exact arithmetic), or be 0 with Q(0) <= df.
+    if (h.ok && !m.ok && /singular/.test(m.error)) {
+      const df = h.n - h.p, Q = exactWLS(c.rows.filter(r => r.trtA !== r.trtB), c.trts, h.additive.tau2).Q;
+      if (h.additive.tau2 > 0 ? Math.abs(Q - df) <= 1e-6 * df : Q <= df) { refit++; continue; }
     }
     if (JSON.stringify(h) !== JSON.stringify(m)) bad.push(JSON.stringify(c.rows).slice(0, 160));
   }
-  assert.ok(refit <= 5, `${refit} refits main refuses`);
+  assert.ok(refit <= 12, `${refit} refits main refuses`);
   assert.ok(fitted > 500, `only ${fitted} of ${nets.length} fitted`);
   assert.equal(bad.length, 0, `${bad.length} of ${nets.length} differ from main:\n  ` + bad.slice(0, 5).join('\n  '));
 });
@@ -385,16 +446,23 @@ test('(6ii) effects and SEs x 2^k: the same decision and exactly the x1 outputs 
   assert.equal(bad.length, 0, `${bad.length} differences:\n  ` + bad.slice(0, 8).join('\n  '));
 });
 
-test('(6iii) agy round 5 #1 (heavy pairs C-D, E-F hung off B): refused at every scale, as main refuses it at x1', { skip: mainSkip }, () => {
+// Main refuses it only because its tau2 search starts at a tau2 whose weights fall below the absolute pivot; #827 kept
+// that refusal with a conditioning gate, because the common-effect fit by the normal equations is wrong here (Q 4e18;
+// the exact Q is 0.0842). The page now solves such a network in the spanning-tree basis (section (8b)), so it is
+// fitted, and correctly: every number against the exact rational fit of the same doubles.
+test('(6iii) agy round 5 #1 (heavy pairs C-D, E-F hung off B): main refuses it at x1; the page fits it at every scale with the exact answer', () => {
   const rows = [{ trtA: 'A', trtB: 'B', yi: 0.1, sei: 0.3 }, { trtA: 'C', trtB: 'D', yi: 0.2, sei: 1e-10 },
     { trtA: 'B', trtB: 'C', yi: 0.3, sei: 0.9 }, { trtA: 'B', trtB: 'D', yi: 0.4, sei: 1.1 },
     { trtA: 'E', trtB: 'F', yi: 0.5, sei: 1.1e-10 }, { trtA: 'B', trtB: 'E', yi: 0.6, sei: 0.9 }, { trtA: 'B', trtB: 'F', yi: 0.7, sei: 1.1 }];
   const T = ['A', 'B', 'C', 'D', 'E', 'F'];
-  assert.equal(MAIN.fit(rows, T).ok, false, 'main refuses it at x1');
+  if (MAIN) assert.equal(MAIN.fit(rows, T).ok, false, 'main refuses it at x1');
   const bad = [];
-  for (const s of [1e-8, 2 ** -26, 1, 2 ** 26, 1e8]) {
-    const f = N.AlmMultiplicativeNMA.fit(rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), T);
-    if (f.ok) bad.push(`x${s}: FITTED (Q ${f.Q})`);
+  for (const s of [1e-8, 2 ** -26, 1, 2 ** 26, 1e8, 2 ** 400, 2 ** -400]) {
+    const rs = rows.map(r => ({ ...r, yi: r.yi * s, sei: r.sei * s })), f = N.AlmMultiplicativeNMA.fit(rs, T), ex = exactWLS(rs, T);
+    if (!f.ok) { bad.push(`x${s}: refused: ${f.error}`); continue; }
+    compare(bad, `x${s} Q`, f.Q, ex.Q, 1e-7);
+    T.slice(1).forEach((t, i) => { compare(bad, `x${s} ${t} estimate`, f.effects[t].estimate, ex.beta[i]); compare(bad, `x${s} ${t} seFE`, f.effects[t].seFE, ex.se[i]); });
+    if (f.additive.tau2 !== 0 || f.prefer !== 'multiplicative') bad.push(`x${s}: tau2 ${f.additive.tau2} (Q < df: 0), prefer ${f.prefer}`);
   }
   assert.equal(bad.length, 0, bad.join('\n'));
 });
@@ -515,4 +583,127 @@ test('(7) mixed precision: a well-conditioned random-effects fit is not refused 
     assert.ok(Math.abs(f.effects.B.estimate / s - 0.5) < 1e-12 && Math.abs(f.effects.C.estimate / s) < 1e-12, `x${s}: ${JSON.stringify(f.effects)}`);
     assert.ok(Math.abs(f.additive.tau2 / (s * s) - 0.5) < 1e-9, `x${s}: tau2 ${f.additive.tau2}`);
   }
+});
+
+// ---------------------------------------------------------------- (8) follow-up to PR #827: extreme magnitudes
+// (8a) Summed weights overflow. Every single weight is finite, and the rescaling of #827 puts the SMALLEST weight in
+// [0.5, 2), but the others can then lie near the top of the double range (SE near 1e-154 beside an SE near 1: weight
+// near 1e308), where their SUM in X'WX is Infinity. The page then returned ok: true with estimate 0 and SE 0 for that
+// arm and a Q that left its studies out (as main does). Such a fit is now made by the spanning-tree solver (8b), which
+// forms its sums on scaled weights. A star network has independent arms, so each arm must give
+// exactly what it gives at unit scale: reference = the same network with the A-C arm at SE 1 (netmeta 3.7.0 common
+// effect: B 0.3, SE 0.70710678; C 0.31875, SE 0.35355339; Q 0.2046875, df 8).
+const STAR_C = [0.2, 0.4, 0.3, 0.25, 0.35, 0.1, 0.5, 0.45];
+const star = (e, s) => [{ trtA: 'A', trtB: 'B', yi: 0.5 * s, sei: s }, { trtA: 'A', trtB: 'B', yi: 0.1 * s, sei: s }]
+  .concat(STAR_C.map(y => ({ trtA: 'A', trtB: 'C', yi: y * e * s, sei: e * s })));
+test('(8a) weights whose sum overflows (SE near 1e-154 beside SE 1): each arm as at unit scale', () => {
+  const T = ['A', 'B', 'C'], f1 = N.AlmMultiplicativeNMA.fit(star(1, 1), T), bad = [];
+  assert.equal(f1.ok, true);
+  assert.ok(Math.abs(f1.effects.C.estimate - 0.31875) < 1e-14 && Math.abs(f1.effects.C.seFE - Math.sqrt(1 / 8)) < 1e-14 && Math.abs(f1.Q - 0.2046875) < 1e-13, 'unit-scale reference');
+  const close = (a, b) => a === b || Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b));
+  for (const e of [1e-150, 2 ** -511, 1.5e-154, 2e-154, 2 ** -509]) for (const s of [1, 2 ** 256, 1e77, 2 ** 498]) {
+    const rows = star(e, s);
+    if (!rows.every(r => { const v = r.sei * r.sei, w = 1 / v; return v < Infinity && w < Infinity && w > 0; })) continue;
+    const f = N.AlmMultiplicativeNMA.fit(rows, T), at = `SE ${e} beside 1, x${s}`;
+    if (!f.ok) { bad.push(`${at}: refused: ${f.error}`); continue; }
+    const got = [f.effects.B.estimate / s, f.effects.B.seFE / s, f.effects.B.se / s, f.effects.C.estimate / s / e, f.effects.C.seFE / s / e, f.effects.C.se / s / e,
+      f.effects.C.ciLo / s / e, f.effects.C.ciHi / s / e, f.Q, f.phi, f.additive.tau2];
+    const want = [f1.effects.B.estimate, f1.effects.B.seFE, f1.effects.B.se, f1.effects.C.estimate, f1.effects.C.seFE, f1.effects.C.se,
+      f1.effects.C.ciLo, f1.effects.C.ciHi, f1.Q, f1.phi, f1.additive.tau2];
+    if (!got.every((g, i) => close(g, want[i]))) bad.push(`${at}: [B est, seFE, se, C est, seFE, se, lo, hi, Q, phi, tau2] = ${got.join(', ')}`);
+    if (f.prefer !== f1.prefer || !(Math.abs(f.aicDiff - f1.aicDiff) <= 1e-9 * Math.abs(f1.aicDiff))) bad.push(`${at}: prefer ${f.prefer} (unit ${f1.prefer}), dAIC ${f.aicDiff} (unit ${f1.aicDiff})`);
+  }
+  assert.equal(bad.length, 0, `${bad.length} differ from unit scale (first is expected [${[0.3, Math.SQRT1_2, '..', 0.31875, Math.sqrt(1 / 8)].join(', ')} ..]):\n  ` + bad.slice(0, 6).join('\n  '));
+});
+// The same with the heavy contrasts coupled (a triangle B-C-D, twelve contrasts with SE 2e-154, linked to A by two
+// contrasts with SE ~1): the arms are not independent, so the reference is the exact rational fit of the same doubles.
+test('(8a) weights whose sum overflows, heavy contrasts in a loop: equal to the exact fit at every scale', () => {
+  const T = ['A', 'B', 'C', 'D'], e = 2e-154, bad = [];
+  const net = s => [['A', 'B', 0.5, 1], ['A', 'B', 0.2, 1.1]].concat([1, 3, 2, 2.5].flatMap((y, i) => [['B', 'C', y * e, e], ['C', 'D', (y - 0.5) * e, e * (1 + i / 8)], ['B', 'D', (2 * y + 1) * e, e]]))
+    .map(([trtA, trtB, yi, sei]) => ({ trtA, trtB, yi: yi * s, sei: sei * s }));
+  for (const s of [1, 2 ** 100, 1e100, 2 ** 498]) {
+    const f = N.AlmMultiplicativeNMA.fit(net(s), T), ex = exactWLS(net(s), T);
+    if (!f.ok) { bad.push(`x${s}: refused: ${f.error}`); continue; }
+    compare(bad, `x${s} Q`, f.Q, ex.Q, 1e-7);
+    T.slice(1).forEach((t, i) => { compare(bad, `x${s} ${t} estimate`, f.effects[t].estimate, ex.beta[i]); compare(bad, `x${s} ${t} seFE`, f.effects[t].seFE, ex.se[i]); });
+  }
+  assert.equal(bad.length, 0, bad.slice(0, 8).join('\n'));
+});
+test('(8a) a weighted sum that is outside the double range even after rescaling is refused, not returned as 0 or NaN', () => {
+  // z = y / SE = 1e200: w * y is 1e354 in any units. Nothing finite can be reported.
+  const f = N.AlmMultiplicativeNMA.fit([{ trtA: 'A', trtB: 'B', yi: 0.5, sei: 1 }, { trtA: 'A', trtB: 'C', yi: 1e50, sei: 1e-150 }, { trtA: 'A', trtB: 'C', yi: 2e50, sei: 1e-150 }], ['A', 'B', 'C']);
+  assert.equal(f.ok, false, JSON.stringify(f.effects));
+  assert.doesNotMatch(f.error, /is the network connected/);
+});
+
+// (8b) The conditioning gate. A random-effects fit with tau2 >> v is refitted on its own scale (#827), but only when
+// the COMMON-effect normal matrix had a condition number below 1e12; otherwise the network was refused as "singular".
+// Chain A-B (SE 1e-8), B-C (SE 1e-15), effects 0 and 1 on each edge (condition number 4e14): main fits it (B 0.5,
+// C 1, tau2 0.5; exact: each edge holds 0 and 1 with equal SEs, and Q(tau2) = 2 * 0.5 / (v + tau2) = df = 2 at
+// tau2 = 0.5 - v). The page must fit it at every scale -- and with the right numbers: main's own normal equations
+// give B 0.5033 at x1e8 (SE 7e-9), so the fit is made in a basis the weights cannot spoil (maximum-weight spanning
+// tree). netmeta 3.7.0 refuses this network ("system is exactly singular"), so the reference is the exact rational fit.
+test('(8b) chain with SEs 1e-8 and 1e-15, tau2 0.5: fitted at every scale, as main fits it at x1', () => {
+  const net = s => [['A', 'B', 0, 1e-8], ['A', 'B', 1, 1e-8], ['B', 'C', 0, 1e-15], ['B', 'C', 1, 1e-15]].map(([trtA, trtB, yi, sei]) => ({ trtA, trtB, yi: yi * s, sei: sei * s }));
+  const T = ['A', 'B', 'C'], bad = [];
+  if (MAIN) {                                               // needs full history (see mainSkip); the rest does not
+    const m = MAIN.fit(net(1), T);
+    assert.equal(m.ok, true, 'main fits it at x1 (test premise)');
+    assert.ok(Math.abs(m.additive.tau2 - 0.5) < 1e-9 && Math.abs(m.effects.C.estimate - 1) < 1e-9 && m.prefer === 'additive', 'main: tau2 0.5, C 1, additive');
+  }
+  for (const s of [1, 1e8, 1e-8, 2 ** 300, 2 ** -300]) {
+    const f = N.AlmMultiplicativeNMA.fit(net(s), T);
+    if (!f.ok) { bad.push(`x${s}: refused: ${f.error}`); continue; }
+    if (!(Math.abs(f.effects.B.estimate / s - 0.5) < 1e-9 && Math.abs(f.effects.C.estimate / s - 1) < 1e-9 && Math.abs(f.additive.tau2 / s / s - 0.5) < 1e-9 && f.prefer === 'additive'))
+      bad.push(`x${s}: B ${f.effects.B.estimate / s}, C ${f.effects.C.estimate / s}, tau2 ${f.additive.tau2 / s / s}, prefer ${f.prefer}`);
+    const ex = exactWLS(net(s), T);
+    compare(bad, `x${s} Q`, f.Q, ex.Q);
+    compare(bad, `x${s} B seFE`, f.effects.B.seFE, ex.se[0]);
+    compare(bad, `x${s} C seFE`, f.effects.C.seFE, ex.se[1]);
+  }
+  assert.equal(bad.length, 0, bad.join('\n'));
+});
+// Wherever main fits and the page accepts the common-effect fit, the page fits too, with a tau2 that solves
+// Q(tau2) = df in exact arithmetic. The networks #827 refused through the gate (condition number 1e12 or more; solved
+// in the spanning-tree basis now) must also give the exact common-effect estimates, SEs and Q -- main's own numbers
+// are not that (its normal equations lose up to all digits there). The networks #827 already fitted keep main's
+// arithmetic (Known limits). 400 seeded networks (chains, stars, loops over 3-5 treatments) with SEs from 1e-6 to
+// 1e-18 and effects of order 1; reference: exact rational arithmetic.
+test('(8b) tau2 above every sampling variance: never refused where main fits, and equal to the exact fit', () => {
+  let seed = 827001; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const bad = []; let both = 0, feRefused = 0, tree = 0;
+  for (let c = 0; c < 400; c++) {
+    const p = 2 + c % 3, T = ['A', 'B', 'C', 'D', 'E'].slice(0, p + 1), rows = [];
+    const add = (a, b) => rows.push({ trtA: T[a], trtB: T[b], yi: Math.round(rnd() * 400 - 200) / 100, sei: Math.pow(10, -6 - 12 * rnd()) });
+    for (let i = 1; i <= p; i++) { const a = c % 2 ? 0 : i - 1; add(a, i); add(a, i); }
+    for (let i = 0; i < c % 4; i++) { const a = Math.floor(rnd() * (p + 1)); let b = Math.floor(rnd() * p); if (b >= a) b++; add(a, b); }
+    const m = MAIN ? MAIN.fit(rows, T) : null;              // without full history: only the comparison with the exact fit
+    if (m && (!m.ok || !(m.additive.tau2 > 1e-10))) continue;
+    const d = N.AlmMultiplicativeNMA._buildDesign(rows, T), show = JSON.stringify(rows.map(r => [r.trtA + r.trtB, r.yi, r.sei]));
+    try { N.AlmMultiplicativeNMA._fitWLS(d.X, d.y, d.v, 0); } catch (e) { feRefused++; continue; }   // out of scope: see Known limits
+    const f = N.AlmMultiplicativeNMA.fit(rows, T);
+    if (!f.ok) { if (m) bad.push(`refused (${f.error}): ${show}`); continue; }
+    if (!(f.additive.tau2 > 0)) continue;
+    both++;
+    const b0 = bad.length, df = f.n - f.p;
+    if (N.AlmMultiplicativeNMA._reFit && N.AlmMultiplicativeNMA._reFit(d.X, d.y, d.v).accurate) {
+      const ex = exactWLS(rows, T);
+      tree++;
+      compare(bad, 'Q', f.Q, ex.Q, 1e-7);
+      T.slice(1).forEach((t, i) => {
+        if (!(Math.abs(f.effects[t].estimate - ex.beta[i]) <= 1e-9)) bad.push(`${t} estimate: page ${f.effects[t].estimate}, exact ${ex.beta[i]}`);
+        compare(bad, `${t} seFE`, f.effects[t].seFE, ex.se[i]);
+      });
+    }
+    const Qt = exactWLS(rows, T, f.additive.tau2).Q;
+    if (!(f.additive.tau2 > 0 && Math.abs(Qt - df) <= 1e-7 * df)) bad.push(`tau2 ${f.additive.tau2}: exact Q(tau2) ${Qt}, df ${df}`);
+    if (bad.length > b0) bad.push(`  ^ ${show}`);
+  }
+  assert.ok(both > 150 && feRefused < 40 && tree >= 10, `${both} networks fitted by both (${tree} in the tree basis), ${feRefused} refused at the common-effect fit`);
+  assert.equal(bad.length, 0, `${bad.length} lines:\n  ` + bad.slice(0, 8).join('\n  '));
+});
+// The refit is no longer gated; a disconnected design is still refused in it.
+test('(8b) tau2 >> v with a disconnected design is still refused', () => {
+  const d = N.AlmMultiplicativeNMA._buildDesign([['A', 'B', 0, 1e-8], ['A', 'B', 1, 1e-8], ['C', 'D', 0, 1e-8], ['C', 'D', 1, 1e-8]].map(([trtA, trtB, yi, sei]) => ({ trtA, trtB, yi, sei })), ['A', 'B', 'C', 'D']);
+  assert.throws(() => N.AlmMultiplicativeNMA._fitWLS(d.X, d.y, d.v, 0.5), /singular network design/);
 });
