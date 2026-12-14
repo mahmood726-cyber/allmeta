@@ -189,6 +189,11 @@
     let tot = 0;
     for (let i = 0; i < k; i++) for (let j = 0; j < i; j++) tot += Math.abs(W[i][j]);
     for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) if (W[i][j] < 0 && Math.abs(W[i][j]) / tot < 0.001) W[i][j] = 0;
+    // A negative weight the zero-out leaves in place: netmeta takes sqrt(1 / weight) and stops with an error
+    // ("infinite or missing values in 'x'"). Refuse by name rather than report a fit R cannot give.
+    st.rows.forEach((r) => {
+      if (W[r.i][r.j] < 0) fail(`Study "${st.id}": the contrast SEs give a negative reduced weight (${r.t1} vs ${r.t2}), so they cannot come from one multi-arm study; netmeta stops with an error on it. Check the SEs of this study.`);
+    });
     return st.rows.map((r) => fin(W[r.i][r.j] / vs));
   }
 
@@ -262,6 +267,7 @@
 
     const ci = (name, est, v) => {
       // A non-positive variance is a numerical failure, never a zero SE: refuse rather than report SE 0 and p = 0.
+      fin(est);
       if (!(v > 0)) fail(`Non-positive variance for "${name}" (${v}): numerical precision lost; results not reported.`);
       const se = Math.sqrt(v), z = est / se;
       return { name, est, se, lower: est - zq * se, upper: est + zq * se, z, p: S.pTwoSided(z) };
@@ -291,7 +297,7 @@
       {
         const Xs = rows.map((r) => trts.slice(1).map((_, c) => (tpos.get(r.t1) === c + 1) - (tpos.get(r.t2) === c + 1)));
         const st = solveAdditive(rows, wC, Xs);
-        rows.forEach((r, i) => { const e = r.te - Xs[i].reduce((a, x, c) => a + x * st.beta[c], 0); Qs += wC[i] * e * e; });
+        rows.forEach((r, i) => { const e = r.te - Xs[i].reduce((a, x, c) => a + x * st.beta[c], 0); Qs = fin(Qs + wC[i] * e * e); });
       }
       Qd = Q - Qs;
       if (Math.abs(Qd) < EPS075) Qd = 0;
