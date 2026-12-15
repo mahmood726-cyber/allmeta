@@ -185,7 +185,7 @@
   // We construct the design matrix X (n_rows × p) for basic-parameter
   // contrasts and apply the multi-outcome random-effects Σ via the
   // Kronecker structure, then solve the GLS system. Σ_RE^outcomes is
-  // estimated by per-outcome DL + sample correlation of the residuals
+  // estimated by per-outcome DL + uncentred correlation of the residuals
   // (a closed-form approximation; for full REML use the K-variate path
   // in shared/multi-outcome-ma.js applied to the contrast residuals).
 
@@ -222,15 +222,9 @@
     // "S1, A, B, NA, NA, 0.4, 0.2", which main read as one record) are merged before the arm check below; B, A is the
     // same contrast as A, B with the sign changed. An outcome given twice for one contrast is the same data counted
     // twice: refused.
-    // Every contrast is first put in one direction, set by the treatment names alone (the name that sorts first comes
-    // first, effects negated when turned), never by the reference or the treatment-list order: the between-outcome
-    // correlation below is a centred r of row residuals, so the direction a row was typed in, which of two merged rows
-    // came first, or the reference chosen would otherwise change the fit.
-    rows = rows.map(function (r) {
-      if (!(String(r.trtA) > String(r.trtB))) return r;
-      return { studyId: r.studyId, contrastIdx: r.contrastIdx, trtA: r.trtB, trtB: r.trtA,
-        outcomes: (r.outcomes || []).map(function (o) { return o ? { yi: -o.yi, sei: o.sei } : o; }) };
-    });
+    // No row is turned to a canonical direction here: the merge is direction-free (the key is the unordered pair, the
+    // sign is taken relative to the first row kept), and the between-outcome correlation below is the uncentred form,
+    // which a row entered the other way round leaves unchanged.
     var merged = [], byContrast = Object.create(null);
     for (var mi = 0; mi < rows.length; mi++) {
       var mr = rows[mi], mkey = JSON.stringify([mr.studyId, [mr.trtA, mr.trtB].sort()]), into = byContrast[mkey];
@@ -316,28 +310,28 @@
       return r.outcomes[k].yi - f;
     }
 
-    // Seed Σ_RE^outcomes as diag(τ²_k) + off-diag from sample correlation
+    // Seed Σ_RE^outcomes as diag(τ²_k) + off-diag from the uncentred correlation
     // of per-row residuals (rough but good enough for non-iterative).
     var SigmaOut = zeros(K, K);
     for (var k2 = 0; k2 < K; k2++) SigmaOut[k2][k2] = seedTaus[k2] * seedTaus[k2];
     for (var k3 = 0; k3 < K; k3++) {
       for (var k4 = k3 + 1; k4 < K; k4++) {
-        // Pearson r of per-row RESIDUAL pairs (about each outcome's FE network
-        // fit) where both outcomes observed.
+        // UNCENTRED correlation of per-row RESIDUAL pairs (about each outcome's
+        // FE network fit) where both outcomes observed:
+        //   r = sum(e1*e2) / sqrt(sum(e1^2) * sum(e2^2)).
+        // The residuals have mean zero under the model, so no sample mean is
+        // subtracted. Entering a row the other way round negates both of its
+        // residuals and leaves every product unchanged; a centred (Pearson) r
+        // subtracts a mean that does change, so it depended on the direction
+        // rows were typed in, the reference and the treatment names (PR 904).
         var paired = rows.filter(function (r) {
           return r.outcomes[k3] && r.outcomes[k4]
                  && isFinite(r.outcomes[k3].yi) && isFinite(r.outcomes[k4].yi);
         });
         if (paired.length < 3) { SigmaOut[k3][k4] = 0; SigmaOut[k4][k3] = 0; continue; }
-        var sx = 0, sy = 0;
-        for (var p = 0; p < paired.length; p++) {
-          sx += resid(paired[p], k3); sy += resid(paired[p], k4);
-        }
-        sx /= paired.length; sy /= paired.length;
         var num = 0, dx = 0, dy = 0;
         for (var p2 = 0; p2 < paired.length; p2++) {
-          var rx = resid(paired[p2], k3) - sx;
-          var ry = resid(paired[p2], k4) - sy;
+          var rx = resid(paired[p2], k3), ry = resid(paired[p2], k4);
           num += rx * ry; dx += rx * rx; dy += ry * ry;
         }
         var rho = (dx > 0 && dy > 0) ? num / Math.sqrt(dx * dy) : 0;

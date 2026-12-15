@@ -502,8 +502,10 @@ function moStudies(rows) {
 }
 const N_ = NaN;
 const MO_NETS = {
-  'four treatments, 3-arm hub, split rows': [['S1', 'A', 'B', 0.5, 0.10, 1.0, 0.20], ['S2', 'A', 'C', 0.9, 0.15, 1.6, 0.25], ['S3', 'B', 'C', 0.3, 0.20, 0.4, 0.12],
-    ['S4', 'C', 'D', 0.2, 0.11, 0.5, 0.30], ['S5', 'A', 'D', 1.4, 0.25, 2.2, 0.18], ['S6', 'B', 'D', 0.7, 0.19, 1.1, 0.14],
+  // tau > 0 on both outcomes (0.336, 0.338) so Sigma_RE^outcomes enters the fit; an earlier version had tau = 0 here.
+  'four treatments, 3-arm hub, split rows': [['S1', 'A', 'B', 0.5, 0.10, 1.0, 0.20], ['S2', 'A', 'C', 0.9, 0.15, 1.6, 0.25], ['S3', 'B', 'C', -0.3, 0.20, 0.9, 0.12],
+    ['S4', 'C', 'D', 0.8, 0.11, -0.2, 0.30], ['S5', 'A', 'D', 1.4, 0.25, 2.2, 0.18], ['S6', 'B', 'D', 0.1, 0.19, 1.9, 0.14],
+    ['S7', 'A', 'B', 1.2, 0.12, 0.4, 0.16], ['S9', 'A', 'C', 0.2, 0.13, 2.4, 0.21],
     ['M', 'A', 'B', 0.6, 0.13, 1.2, 0.22], ['M', 'A', 'C', 1.0, 0.14, 1.8, 0.20], ['P', 'B', 'D', 0.8, 0.16, N_, N_], ['P', 'D', 'B', N_, N_, -1.5, 0.27]],
   'chained 3-arm, shared second arm, reversed split': [['T1', 'Yv', 'Xa', 0.4, 0.12, -0.2, 0.18], ['T2', 'Zq', 'Xa', 1.1, 0.21, 0.6, 0.15], ['T3', 'Yv', 'Zq', 0.5, 0.17, 0.9, 0.26],
     ['T4', 'Wb', 'Xa', -0.3, 0.14, 0.2, 0.11], ['T5', 'Wb', 'Zq', 0.9, 0.23, 0.1, 0.19],
@@ -528,6 +530,7 @@ test('multi-outcome-nma: invariant to row order, entry direction, reference, tre
     const T0 = [...new Set(rows.flatMap(r => [r[1], r[2]]))].sort();
     const base = MO.fit(moStudies(rows), T0, { K: 2 });
     assert.equal(base.ok, true, name + ': ' + base.error);
+    assert.ok(base.taus[0] > 0.1 && base.taus[1] > 0.1 && Math.abs(base.Sigma_RE_outcomes[0][1]) > 0.01, name + ': heterogeneous, so Sigma matters');
     const P0 = moPairs(base), refs = new Set();
     for (let seed = 1; seed <= 24; seed++) {
       const v = moVariant(rows, seed); refs.add(Object.keys(v.name).find(o => v.name[o] === v.treatments[0]));
