@@ -299,6 +299,8 @@ A, B, -0.32, 0.08</textarea>
 
     // --- render ---
     function fmt(x, d = 3) { return Number.isFinite(x) ? x.toFixed(d) : "—"; }
+    // [B6] Treatment names are data (textarea, CSV import, shared bus): escape them wherever they are rendered as HTML/SVG.
+    function escapeName(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
     function clearOutputs() {
       ["sucra", "sucra-plot", "network", "fit-summary"].forEach(id => {
@@ -336,7 +338,7 @@ A, B, -0.32, 0.08</textarea>
       while (stack.length) { const t = stack.pop(); (adj[t] || []).forEach(u => { if (!seen.has(u)) { seen.add(u); stack.push(u); } }); }
       if (seen.size < allTrts.length) {
         const missing = allTrts.filter(t => !seen.has(t));
-        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Network is <strong>disconnected</strong> — ${missing.join(", ")} not linked to the reference (${start}) through the comparison graph. NMA needs a single connected network; add a contrast joining the components.</td></tr>`;
+        document.getElementById("eff-body").innerHTML = `<tr><td colspan="5">Network is <strong>disconnected</strong> — ${missing.map(escapeName).join(", ")} not linked to the reference (${escapeName(start)}) through the comparison graph. NMA needs a single connected network; add a contrast joining the components.</td></tr>`;
         return;
       }
       let fit;
@@ -360,14 +362,14 @@ A, B, -0.32, 0.08</textarea>
         const pBetter = direction === "negative"
           ? draws_i.filter(x => x < 0).length / draws_i.length
           : draws_i.filter(x => x > 0).length / draws_i.length;
-        __bodyParts.push(`<tr><td><code>${fit.trts[i + 1]} vs ${fit.refTrt}</code></td><td>${fmt(est)}</td><td>${fmt(se)}</td><td>[${fmt(lo)}, ${fmt(hi)}]</td><td>${fmt(pBetter, 3)}</td></tr>`);
+        __bodyParts.push(`<tr><td><code>${escapeName(fit.trts[i + 1])} vs ${escapeName(fit.refTrt)}</code></td><td>${fmt(est)}</td><td>${fmt(se)}</td><td>[${fmt(lo)}, ${fmt(hi)}]</td><td>${fmt(pBetter, 3)}</td></tr>`);
       }
 
       // SUCRA list
       const sucraDiv = document.getElementById("sucra");
       const ranked = fit.trts.map((t, i) => ({ t, sucra: sucraScores[i] })).sort((a, b) => b.sucra - a.sucra);
       sucraDiv.innerHTML = "<table><thead><tr><th>Treatment</th><th>SUCRA</th></tr></thead><tbody>" +
-        ranked.map(r => `<tr><td><code>${r.t}</code></td><td>${(r.sucra * 100).toFixed(1)}%</td></tr>`).join("") + "</tbody></table>";
+        ranked.map(r => `<tr><td><code>${escapeName(r.t)}</code></td><td>${(r.sucra * 100).toFixed(1)}%</td></tr>`).join("") + "</tbody></table>";
 
       drawSucraBars(ranked);
       drawNetwork(rows, fit.trts);
@@ -394,7 +396,7 @@ A, B, -0.32, 0.08</textarea>
       ranked.forEach((r, i) => {
         const y = 20 + i * 30;
         const w = r.sucra * plotW;
-        __svgParts.push(`<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="12" fill="currentColor">${r.t}</text>`);
+        __svgParts.push(`<text x="${padL - 8}" y="${y + 15}" text-anchor="end" font-size="12" fill="currentColor">${escapeName(r.t)}</text>`);
         __svgParts.push(`<rect x="${padL}" y="${y + 4}" width="${w}" height="18" fill="var(--accent)" opacity="0.85"/>`);
         __svgParts.push(`<text x="${padL + w + 6}" y="${y + 15}" font-size="11" fill="currentColor">${(r.sucra * 100).toFixed(1)}%</text>`);
       });
@@ -429,7 +431,7 @@ A, B, -0.32, 0.08</textarea>
       // Nodes
       for (const n of nodes) {
         svg.innerHTML += `<circle cx="${n.x}" cy="${n.y}" r="22" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>`;
-        svg.innerHTML += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">${n.t}</text>`;
+        svg.innerHTML += `<text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">${escapeName(n.t)}</text>`;
       }
     }
 
