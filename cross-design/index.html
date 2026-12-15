@@ -132,7 +132,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       var out = [];
       out.bad = [];
       out.warns = [];
-      var lines = text.split(/\r?\n/);
+      var lines = text.split(/\r?\n/), seen = 0;
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
@@ -141,7 +141,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
         var yi = strictNum(parts[1] || "");
         var vi = strictNum(parts[2] || "");
         var design = (parts[3] || "").toLowerCase();
-        if (!out.length && !out.bad.length && parts.length === 4) {
+        if (seen++ === 0 && parts.length === 4) {   // only the first non-blank, non-comment line can be a header
           if (EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: label, yi, vi, design
           if (wordsHeader([parts[1], parts[2]])) { out.warns.push(headerWarning(i + 1, line)); continue; }
         }
@@ -155,7 +155,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
 
     function rowHtml(result, methodLabel) {
       if (result.mu === null) methodLabel += "<br><small>Not estimable: no poolable studies.</small>";
-      else if (result.warning) methodLabel += "<br><small>" + result.warning + "</small>";
+      else if (result.warning) methodLabel += "<br><small>" + esc(result.warning) + "</small>";
       return "<tr><td><strong>" + methodLabel + "</strong></td>" +
         "<td>" + fmt(result.mu, 4) + "</td>" +
         "<td>" + fmt(result.sePost, 4) + "</td>" +

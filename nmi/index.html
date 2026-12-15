@@ -225,7 +225,7 @@
       // Build NMI studies (single EM, two subgroup points) and naive studies.
       var nmiStudies = [], naiveRows = [], bad = false;
       data.forEach(function (r) {
-        if (!(r.sa > 0) || !(r.sb > 0) || !r.t1 || !r.t2 || ![r.xa, r.ea, r.xb, r.eb].every(isFinite)) { bad = true; return; }
+        if (!(r.sa > 0 && isFinite(r.sa)) || !(r.sb > 0 && isFinite(r.sb)) || !r.t1 || !r.t2 || ![r.xa, r.ea, r.xb, r.eb].every(isFinite)) { bad = true; return; }
         nmiStudies.push({ study: r.s, t1: r.t1, t2: r.t2,
           X: [[r.xa], [r.xb]], TE: [r.ea, r.eb], se: [r.sa, r.sb] });
         var p = poolIV(r.ea, r.sa, r.eb, r.sb);

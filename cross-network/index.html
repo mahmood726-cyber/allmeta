@@ -111,13 +111,13 @@ A_vs_C, -0.62, 0.014, obs</textarea>
       var rows = [];
       rows.bad = [];
       rows.warns = [];
-      var lines = text.split(/\r?\n/);
+      var lines = text.split(/\r?\n/), seen = 0;
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
         var yi = strictNum(parts[1] || ""), vi = strictNum(parts[2] || ""), design = (parts[3] || "").toLowerCase();
-        if (!rows.length && !rows.bad.length && parts.length === 4) {
+        if (seen++ === 0 && parts.length === 4) {   // only the first non-blank, non-comment line can be a header
           if (EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: contrast, yi, vi, design
           if (wordsHeader([parts[1], parts[2]])) { rows.warns.push(headerWarning(i + 1, line)); continue; }
         }
