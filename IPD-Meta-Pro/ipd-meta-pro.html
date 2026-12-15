@@ -33570,7 +33570,16 @@ const Statistics = {
  const fe = MetaAnalysis.fixedEffect(effects, variances);
 
  if (side === 'auto') {
- side = MetaAnalysis.metaRegression(effects, variances, variances.map(Math.sqrt), 'DL').slope < 0 ? 'right' : 'left';
+ // the side comes from the sign of the slope on sei. When there is no slope (every trial has the same standard
+ // error, or the regression is not computed) metafor's trimfill stops (beta[2] is NA: "missing value where TRUE/FALSE
+ // needed"); an error is not a slope, and reading .slope from it (undefined < 0 is false) chose 'left' silently.
+ const mr = MetaAnalysis.metaRegression(effects, variances, variances.map(Math.sqrt), 'DL');
+ if (!mr || mr.error || !Number.isFinite(mr.slope)) {
+  return { error: 'Not computed: trim-and-fill cannot choose the side of the missing studies, because ' +
+   (mr && /same value/.test(String(mr.error)) ? 'every trial has the same standard error' : 'the regression on the standard error was not computed') +
+   ' (metafor trimfill stops here too). Choose the side explicitly.', side: null };
+ }
+ side = mr.slope < 0 ? 'right' : 'left';
  }
 
  const sign = side === 'right' ? -1 : 1;
@@ -39313,10 +39322,10 @@ if (forestCanvas && view.ci) {
 
 
  const tf = PublicationBias.trimAndFill(r.studies.map(s => s.effect), r.studies.map(s => s.variance));
- document.getElementById('imputedStudies').textContent = tf.error ? 'not converged' : tf.k0;
+ document.getElementById('imputedStudies').textContent = tf.error ? (/converge/.test(tf.error) ? 'not converged' : 'not computed') : tf.k0;
  if (tf.error) {
-  // no settled trim-and-fill result: say so, draw nothing as if adjusted
-  document.getElementById('adjustedEffect').textContent = 'Not computed: did not converge';
+  // no trim-and-fill result (did not converge, or no side to choose): say which, draw nothing as if adjusted
+  document.getElementById('adjustedEffect').textContent = /converge/.test(tf.error) ? 'Not computed: did not converge' : 'Not computed: equal standard errors, no side to choose';
   const tfCanvas = document.getElementById('trimFillPlot');
   if (tfCanvas && tfCanvas.getContext) { const c = tfCanvas.getContext('2d'); if (c) c.clearRect(0, 0, tfCanvas.width, tfCanvas.height); }
  } else {

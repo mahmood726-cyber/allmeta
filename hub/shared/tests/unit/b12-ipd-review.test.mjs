@@ -541,3 +541,36 @@ test('18: the main analysis does not depend on the outcome unit (y*c, v*c^2)', (
     r.results.studies.forEach((st, i) => { rel(st.effect, base.studies[i].effect * c, `study ${i} c=${c}`, 1e-7); rel(st.variance, base.studies[i].variance * c * c, `var ${i} c=${c}`, 1e-7); });
   }
 });
+
+test('19: trim-and-fill with equal standard errors: no automatic side (as metafor), explicit sides work', () => {
+  // R 4.6.0, metafor: trimfill(rma(c(-1,-1,1,1), rep(.1,4), method="FE")) and method="REML" both stop:
+  // "Error in if (res$beta[2] < 0) : missing value where TRUE/FALSE needed" (the sei coefficient is NA, dropped as
+  // redundant). side="left": k0 1, -0.3333333 (FE se 0.1414214); side="right": k0 1, 0.3333333.
+  // The page read .slope from the regression's {error}, undefined < 0 is false, so it chose 'left' and returned -1/3.
+  const y = [-1, -1, 1, 1], v = [.1, .1, .1, .1];
+  const r = call('PublicationBias.trimAndFill(__d.y, __d.v)', { y, v });
+  assert.match(String(r.error), /Not computed.*same standard error/, JSON.stringify(r));
+  assert.equal(r.adjusted, undefined); assert.equal(r.k0, undefined); assert.equal(r.side, null);
+  for (const [side, est] of [['left', -1 / 3], ['right', 1 / 3]]) {
+    const o = call(`PublicationBias.trimAndFill(__d.y, __d.v, '${side}')`, { y, v });
+    assert.equal(o.k0, 1, side); near(o.adjusted.pooled, est, 1e-9, side);
+  }
+  // the sensitivity summary and the main results panel say so; no adjusted number
+  const s = call('runTrimAndFill(__d)', y.map(e => ({ effect: e, se: Math.sqrt(.1) })));
+  assert.equal(s.adjustedEffect, null); assert.match(s.message, /same standard error/);
+  // the main results panel, through the real analysis: continuous IPD, four trials with the same within-arm data,
+  // treatment shifts -1, -1, +1, +1, so the trial MDs are -1, -1, 1, 1 with equal variances. It showed 1 imputed,
+  // "-0.33 (-1.43-0.76)".
+  const base = [3, 5, 4, 6, 5, 7, 4, 5, 6, 3, 5, 4];
+  const o = p.analyse(['A', 'B', 'C', 'D'].flatMap((study, k) => base.flatMap(b => [{ study, treatment: 0, event: b, time: 1 }, { study, treatment: 1, event: b + [-1, -1, 1, 1][k], time: 1 }])), 'continuous');
+  runTimers();
+  assert.equal(JSON.stringify(o.results.studies.map(st => st.effect)), '[-1,-1,1,1]');
+  assert.equal(new Set(o.results.studies.map(st => st.variance)).size, 1);
+  const txt = id => p.run(`(document.getElementById(${JSON.stringify(id)}) || {}).textContent`);
+  assert.equal(String(txt('imputedStudies')), 'not computed');
+  assert.match(String(txt('adjustedEffect')), /Not computed: equal standard errors/);
+  assert.doesNotMatch(String(txt('adjustedEffect')), /-0\.33/);
+  // one trial with a different SE: the side is chosen again
+  const ok = call('PublicationBias.trimAndFill(__d.y, __d.v)', { y, v: [.1, .1, .1, .2] });
+  assert.ok(!ok.error && (ok.side === 'left' || ok.side === 'right'), JSON.stringify(ok));
+});
