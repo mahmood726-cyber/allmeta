@@ -218,7 +218,7 @@
   }
 
   function g(v) { return typeof v === 'number' ? (isFinite(v) ? String(v) : (isNaN(v) ? 'NA' : (v > 0 ? 'Inf' : '-Inf'))) : String(v); }
-  function q(s) { s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : (/^[=+\-@]/.test(s) ? "'" + s : s); }
+  function q(s) { s = String(s); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
   function csv(r) {
     var out = [['row', 'label', 'events1', 'time1', 'events2', 'time2', 'TE', 'seTE', 'lower', 'upper', 'statistic', 'pval', 'weight.common.pct', 'weight.random.pct', 'increment', 'note']];
     r.studies.forEach(function (s) {

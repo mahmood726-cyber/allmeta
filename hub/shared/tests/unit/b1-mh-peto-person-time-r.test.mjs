@@ -149,7 +149,7 @@ test('example equals the printed meta result; R code and CSV; the page mounts th
   assert.match(code, /subset\(dat, !\(e1 == 0 & e2 == 0\)\)/); assert.match(code, /"British Doctors"/); assert.match(code, /rma\.mh\(x1i = e1, t1i = t1/);
   assert.doesNotMatch(M.rCall(rows, { sm: 'IRSD' }), /rma\.mh/);
   const csv = M.csv(M.fit([{ label: '=cmd, "x"', e1: 1, t1: 10, e2: 2, t2: 10 }, { e1: 3, t1: 10, e2: 2, t2: 12 }], {})).split('\n');
-  assert.equal(csv[0].split(',').length, 16); assert.ok(csv[1].startsWith('study,"=cmd, ""x"""'), csv[1]);
+  assert.equal(csv[0].split(',').length, 16); assert.ok(csv[1].startsWith('study,"\'=cmd, ""x"""'), csv[1]);
   assert.ok(csv.some((l) => l.startsWith('Mantel-Haenszel test')));
   const html = fs.readFileSync(path.join(root, 'mh-peto/index.html'), 'utf8');
   assert.match(html, /<section id="mh-pt"/); assert.match(html, /<script src="random-effects.js"><\/script>\n<script src="person-time.js"><\/script>/);
