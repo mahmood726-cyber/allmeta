@@ -437,3 +437,41 @@ test('cross-design page: the power prior shows its fewer-than-two-RCTs warning',
   q.el('src').value = CDROWS.map(r => [r.label, r.yi, r.vi, r.design].join(', ')).join('\n'); q.fire('btn-run');
   assert.doesNotMatch(text(q.ctx.document.querySelector('#results tbody').innerHTML), /Fewer than two RCTs/);
 });
+
+// ---------------------------------------------------------------- PR 904 review round 5
+// multi-outcome-nma: merged rows took the first row's direction, and the between-outcome correlation is a centred
+// Pearson r of row residuals, so the direction a contrast was typed in (and the row order) changed the fit
+// (outcome 2 B vs A 1.52652334 vs 1.52072688). Every contrast is put in one direction before merging.
+test('multi-outcome-nma: results do not depend on row order or on typing B, A instead of A, B', () => {
+  const ST = (rows) => { const by = {}, order = []; for (const r of rows) { if (!by[r[0]]) { by[r[0]] = []; order.push(r[0]); } by[r[0]].push({ trtA: r[1], trtB: r[2], outcomes: [{ yi: r[3], sei: r[4] }, { yi: r[5], sei: r[6] }] }); } return order.map(id => ({ id, contrasts: by[id] })); };
+  const rest = [['S2', 'A', 'B', 0.4, 0.15, 1.1, 0.3], ['S3', 'A', 'C', 0.9, 0.12, 2.6, 0.25], ['S4', 'B', 'C', 0.2, 0.2, 0.3, 0.12], ['S5', 'A', 'C', 1.3, 0.18, 1.9, 0.22]];
+  const flip = r => [r[0], r[2], r[1], -r[3], r[4], -r[5], r[6]];
+  const doc = MO.fit(ST([['S1', 'A', 'B', 1, 0.1, 2, 0.2]].concat(rest)), ['A', 'B', 'C'], { K: 2 });
+  assert.equal(doc.ok, true, doc.error);
+  const N = NaN, variants = {
+    'split A,B then B,A': [['S1', 'A', 'B', 1, 0.1, N, N], ['S1', 'B', 'A', N, N, -2, 0.2]].concat(rest),
+    'split B,A then A,B': [['S1', 'B', 'A', N, N, -2, 0.2], ['S1', 'A', 'B', 1, 0.1, N, N]].concat(rest),
+    'whole study flipped': [['S1', 'B', 'A', -1, 0.1, -2, 0.2]].concat(rest.map((r, i) => (i === 1 ? flip(r) : r))),
+    'rows reversed': [['S1', 'A', 'B', 1, 0.1, 2, 0.2]].concat(rest).reverse(),
+  };
+  for (const [name, rows] of Object.entries(variants)) {
+    const f = MO.fit(ST(rows), ['A', 'B', 'C'], { K: 2 });
+    assert.equal(f.ok, true, name + ': ' + f.error);
+    for (const k of [0, 1]) for (const t of ['B', 'C']) {
+      close(f.effects[k][t].estimate, doc.effects[k][t].estimate, 1e-10, name + ' est ' + k + t);
+      close(f.effects[k][t].se, doc.effects[k][t].se, 1e-10, name + ' se ' + k + t);
+    }
+    close(f.Sigma_RE_outcomes[0][1], doc.Sigma_RE_outcomes[0][1], 1e-10, name + ' Sigma01');
+  }
+});
+
+// nma-global-inconsistency: a typed design label "AC" on an A-B row merged with the A-C pair's generated name "AC".
+test('nma-global-inconsistency: a typed design label cannot merge with another comparison\'s generated name', () => {
+  const p = NGI();
+  const o = ngiRun(p, 'A, B, 0.1, 0.1, AC\nA, C, 0.8, 0.1\nB, C, 0.45, 0.1');
+  const t = ngiRun(p, TRI);
+  assert.ok(o.r, o.msg); assert.equal(o.r.dDf, 1);
+  close(o.r.dQ, t.r.dQ, 1e-12, 'same triangle as unlabelled');
+  const per = text(p.el('per-body').innerHTML);
+  assert.match(per, /AC/);
+});
