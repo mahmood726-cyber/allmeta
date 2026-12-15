@@ -220,7 +220,7 @@
         out = "<div class='metric'><span class='stat " + c + "'>p = " + (egger.p < 0.001 ? "<0.001" : egger.p.toFixed(3)) + "</span>"
           + "<span class='bench'>Egger intercept = " + egger.intercept.toFixed(3) + " (SE " + egger.se.toFixed(3) + "), t<sub>" + egger.df + "</sub> = " + egger.t.toFixed(2) + ", k = " + egger.k + (egger.k < 10 ? " — low power" : "") + "</span></div>";
       } else {
-        out = "<span class='hint'>Enter ≥3 studies to compute Egger's test.</span>";
+        out = "<span class='hint'>" + (rows.length >= 3 ? "Egger's test needs studies with different SEs: with the same SE for every study there is no regression slope, so no test (as R's regtest)." : "Enter ≥3 studies to compute Egger's test.") + "</span>";
       }
       document.getElementById("egger-out").innerHTML = out;
       window.__egger = egger;

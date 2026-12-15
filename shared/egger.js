@@ -64,7 +64,9 @@
     // of y on x is singular. R's lm() drops the collinear term; we fail closed
     // to the documented `null` sentinel so callers' `result===null` check fires
     // instead of receiving a NaN-poisoned object (silent "no asymmetry").
-    if (!(det > 0)) return null;
+    // Equal SEs rarely give det exactly 0: 1/0.15 rounds, leaving ~1e-16 relative spread and an SE of
+    // 4e7 (p = 1). det = n * sum((x - mean)^2); treat it as 0 below rounding size, as R's lm()/regtest() do.
+    if (!(det > 1e-12 * n * sxx)) return null;
     var b1 = (n * sxy - sx * sy) / det;        // slope
     var b0 = (sy - b1 * sx) / n;               // intercept = bias coefficient
     var rss = 0;

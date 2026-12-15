@@ -271,7 +271,7 @@
       const xbar = xs.reduce((a,b)=>a+b,0)/n, ybar = ys.reduce((a,b)=>a+b,0)/n;
       let sxx=0, sxy=0;
       for (let i=0;i<n;i++) { sxx += (xs[i]-xbar)**2; sxy += (xs[i]-xbar)*(ys[i]-ybar); }
-      if (sxx <= 0) return null;
+      if (!(sxx > 1e-12 * xs.reduce((a,x)=>a+x*x,0))) return null;   // equal SEs (up to rounding): no slope, no test
       const beta = sxy / sxx;
       const alpha = ybar - beta * xbar;
       let rss = 0;
@@ -477,7 +477,7 @@
         hetTile.innerHTML = miniHet(pool, parsed.studies);
         tsaTile.innerHTML = miniTSA(parsed.studies);
         document.getElementById("tile-forest-stat").textContent = pool ? ("Pooled " + fmt(pool.mu) + " [" + fmt(pool.lo) + ", " + fmt(pool.hi) + "]") : "";
-        document.getElementById("tile-funnel-stat").textContent = egg ? ("Egger t(" + egg.df + ") = " + fmt(egg.tAlpha, 2) + ", intercept " + fmt(egg.alpha, 2)) : "Egger needs k≥3";
+        document.getElementById("tile-funnel-stat").textContent = egg ? ("Egger t(" + egg.df + ") = " + fmt(egg.tAlpha, 2) + ", intercept " + fmt(egg.alpha, 2)) : (parsed.studies.length >= 3 ? "Egger needs SEs that differ (no test when all are equal)" : "Egger needs k≥3");
         document.getElementById("tile-het-stat").textContent = pool ? ("Q=" + fmt(pool.Q, 2) + ", I²=" + fmt(pool.I2tau, 1) + "%, τ²=" + fmt(pool.tau2, 4)) : "";
         document.getElementById("tile-tsa-stat").textContent = parsed.studies.length ? ("Cumulative info " + fmt(parsed.studies.reduce((a,s) => a + 1/s.v, 0), 1) + ", final Z shown") : "";
       } else {
