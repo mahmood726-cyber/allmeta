@@ -3089,7 +3089,8 @@ window.runLeaveOneOutCorrected = function() {
   const names = studies.map(s => s.name);
   const k = yi.length;
   try {
-    const tau2 = r.tau2 ?? estimateTau2_DL(yi, vi).tau2;
+    const method = r.tau2Result?.method || AppState.settings.tau2Method;
+    const tau2 = r.tau2 ?? estimateTau2(yi, vi, method).tau2;
     const wi = vi.map(v => 1 / (v + tau2));
     const sumW = wi.reduce((a, b) => a + b, 0);
     const fullTheta = wi.reduce((a, w, i) => a + w * yi[i], 0) / sumW;
@@ -3098,7 +3099,7 @@ window.runLeaveOneOutCorrected = function() {
     for (let i = 0; i < k; i++) {
       const yiLoo = yi.filter((_, j) => j !== i);
       const viLoo = vi.filter((_, j) => j !== i);
-      const tau2Loo = estimateTau2_DL(yiLoo, viLoo).tau2;
+      const tau2Loo = estimateTau2(yiLoo, viLoo, method).tau2;
       const wiLoo = viLoo.map(v => 1 / (v + tau2Loo));
       const sumWLoo = wiLoo.reduce((a, b) => a + b, 0);
       const thetaLoo = wiLoo.reduce((a, w, j) => a + w * yiLoo[j], 0) / sumWLoo;
