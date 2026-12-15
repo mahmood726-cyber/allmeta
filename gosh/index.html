@@ -298,6 +298,13 @@
     var _lastResults = null;
 
     run = window.alm.analysisLifecycle(run, function (result) { return !!_lastResults; }, "#src, #model, #n-sample, #enum-mode");
+    (function () {
+      var lifecycleRun = run;
+      run = function () {
+        try { return lifecycleRun.apply(this, arguments); }
+        finally { _applied = { src: document.getElementById('src').value, model: document.getElementById('model').value }; }
+      };
+    })();
 
     function run() {
       if (!_exactSuppressed && window.AlmGoshPlus) window.AlmGoshPlus.clear();
@@ -585,8 +592,27 @@
       };
     }
 
+    // Inputs as of the last analysis. "Run" and a CSV import store these for Undo, so that Undo returns
+    // to the analysis that was on screen before, not to the text that has just been run.
+    var _applied = null, _snapshotApplied = false;
+    function undoSnapshot() {
+      var current = snapshot();
+      if (_snapshotApplied && _applied) return _applied;
+      return current;
+    }
+    function rememberForUndo() {
+      if (!(window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot)) return;
+      var current = snapshot();
+      // Nothing changed since the last analysis: there is nothing to go back to.
+      if (_applied && _applied.src === current.src && _applied.model === current.model) return;
+      _snapshotApplied = true;
+      try { window.alm.resetUndo.snapshot(); } finally { _snapshotApplied = false; }
+    }
+
     function restore(snap) {
       if (!snap) return;
+      // "Clear all" passes an empty object: empty the study box and clear the results.
+      if (Object.keys(snap).length === 0) { document.getElementById('src').value = ''; run(); return; }
       if (snap.src   !== undefined) document.getElementById('src').value   = snap.src;
       if (snap.model !== undefined) document.getElementById('model').value = snap.model;
       run();
@@ -631,6 +657,9 @@
         if (!Number.isFinite(uncertainty)) reasons.push(name + ' must be a finite number');
         else if (uncertainty <= 0) reasons.push(name + ' must be greater than 0');
         // The CSV parser keeps every data record, including interior blank rows.
+        // The study box holds one study per line with comma-separated fields: a label with a comma would be a fourth field.
+        var rowLabel = String(r.study || r.label || r.Study || '');
+        if (rowLabel.indexOf(',') !== -1) reasons.push('study label "' + rowLabel + '" contains a comma, which the study box cannot hold (remove the comma from the label)');
         if (reasons.length) errors.push('row ' + (i + 2) + ': ' + reasons.join(', '));
         else validated.push({ te: te, se: variance ? Math.sqrt(uncertainty) : uncertainty, label: r.study || r.label || r.Study || '' });
       });
@@ -699,9 +728,7 @@
     // ---- module init ----
 
     document.getElementById('btn-run').addEventListener('click', function () {
-      if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
-        window.alm.resetUndo.snapshot();
-      }
+      rememberForUndo();
       run();
     });
 
@@ -730,9 +757,9 @@
       onParse: function (result) {
         // Validation observes the importer's own warning records (shown above the format table).
         window.__almGoshImportWarnings = result.warnings.slice();
-        if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
-          window.alm.resetUndo.snapshot();
-        }
+        _snapshotApplied = true;
+        try { if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot(); }
+        finally { _snapshotApplied = false; }
         window.__almGoshLoad(result.rows);
       },
     });
@@ -764,6 +791,12 @@
       },
     });
 
+    // Both axes are drawn on a linear scale only: do not offer a "log" box that changes nothing.
+    Array.prototype.forEach.call(document.querySelectorAll ? document.querySelectorAll('#alm-axis-mount input[data-edge="log"]') : [], function (box) {
+      box.disabled = true;
+      box.title = 'Not available: the GOSH plot is drawn on a linear scale (effects are already on the analysis scale)';
+    });
+
     window.alm.resultsExport({
       target: '#alm-export-mount',
       basename: 'gosh-results',
@@ -782,7 +815,7 @@
 
     window.alm.resetUndo({
       target: '#alm-undo-mount',
-      snapshot: snapshot,
+      snapshot: undoSnapshot,
       restore: restore,
       capacity: 20,
     });
