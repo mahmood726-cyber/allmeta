@@ -155,6 +155,7 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
 
     function rowHtml(result, methodLabel) {
       if (result.mu === null) methodLabel += "<br><small>Not estimable: no poolable studies.</small>";
+      else if (result.warning) methodLabel += "<br><small>" + result.warning + "</small>";
       return "<tr><td><strong>" + methodLabel + "</strong></td>" +
         "<td>" + fmt(result.mu, 4) + "</td>" +
         "<td>" + fmt(result.sePost, 4) + "</td>" +

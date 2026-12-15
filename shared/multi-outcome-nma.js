@@ -245,9 +245,12 @@
     rows = merged;
 
     // The between-study block below gives every pair of rows of one study
-    // +τ²/2, which is right only when all its rows are against one shared arm
-    // (A-B, A-C, ...: k arms as k-1 rows). Rows that chain (A-B, B-C) need
-    // −τ²/2, and all pairs (A-B, A-C, B-C) repeat the same data, so both are
+    // +τ²/2, which is right only when all its rows start from one shared arm
+    // (A-B, A-C, ...: k arms as k-1 rows). Rows that share one arm in another
+    // position (B-A, C-A; or a chain A-B, B-C, which shares B) are turned so the
+    // shared arm comes first, with the effects' signs changed: the same data, now
+    // with the right covariance. All pairs (A-B, A-C, B-C) repeat the same data,
+    // and rows with no single common arm cannot be described this way: both are
     // refused rather than fitted with the wrong covariance.
     var armsByStudy = Object.create(null), studyOrder = [];
     for (var ri = 0; ri < rows.length; ri++) {
@@ -263,17 +266,23 @@
         if (!arms[r.trtA]) { arms[r.trtA] = 1; nArms++; }
         if (!arms[r.trtB]) { arms[r.trtB] = 1; nArms++; }
       });
-      var how = " Enter a study with k arms as k−1 rows that all start with the same arm (e.g. A, B then A, C for arms A, B, C).";
+      var how = " Enter a study with k arms as k−1 rows that all contain the same shared arm (e.g. A, B then A, C for arms A, B, C).";
       if (srows.length >= nArms) {
         return { ok: false, error: "Nothing was calculated. Study " + studyOrder[so] + " has " + srows.length +
           " rows for " + nArms + " arms, so the same data would be counted more than once." + how };
       }
-      for (var sj = 1; sj < srows.length; sj++) {
-        if (srows[sj].trtA !== srows[0].trtA) {
-          return { ok: false, error: "Nothing was calculated. The rows of study " + studyOrder[so] +
-            " do not all start with the same arm (" + srows[0].trtA + ", " + srows[sj].trtA + ")." + how };
-        }
+      var hub = [srows[0].trtA, srows[0].trtB].filter(function (a) {
+        return srows.every(function (r) { return r.trtA === a || r.trtB === a; });
+      })[0];
+      if (hub === undefined) {
+        return { ok: false, error: "Nothing was calculated. The rows of study " + studyOrder[so] + " do not share one arm (" +
+          srows.map(function (r) { return r.trtA + "-" + r.trtB; }).join(", ") + ")." + how };
       }
+      srows.forEach(function (r) {
+        if (r.trtA === hub) return;
+        r.trtB = r.trtA; r.trtA = hub;
+        r.outcomes = r.outcomes.map(function (o) { return o ? { yi: -o.yi, sei: o.sei } : o; });
+      });
     }
 
     // Per-outcome row-pool for τ² seed.
