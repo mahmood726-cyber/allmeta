@@ -427,7 +427,8 @@
     String(text).split(/\r\n|\r|\n/).forEach((line, i) => {
       const t = line.trim(); if (!t || t.startsWith('#')) return;
       const p = t.split(/\s*,\s*/);
-      if (!rows.length && p.length === 5 && p.slice(1).every((s) => !/\d/.test(s))) return;   // header row
+      // header row: remembered (rows.header) so the panel can say which line it did not read as a study
+      if (!rows.length && !rows.header && p.length === 5 && p.slice(1).every((s) => !/\d/.test(s))) { rows.header = { line: i + 1, text: t }; return; }
       if (p.length !== 5) throw Error('Line ' + (i + 1) + ': expected label, events_T, n_T, events_C, n_C.');
       if (!p.slice(1).every((s) => /^\d+$/.test(s) && Number.isSafeInteger(Number(s)))) throw Error('Line ' + (i + 1) + ': counts must be whole non-negative numbers.');
       const v = p.slice(1).map(Number);
@@ -477,6 +478,7 @@
       add('logLik / deviance', fmt(r.ll, 4) + ' / ' + fmt(r.dev, 4));
       add('AIC / BIC / AICc', fmt(r.AIC, 4) + ' / ' + fmt(r.BIC, 4) + ' / ' + fmt(r.AICc, 4));
       add('SE method (lme4 vcov)', r.se_method === 'hessian' ? 'finite-difference Hessian' : 'RX approximation (singular fit, or Hessian not positive definite)');
+      if (rows.header) el('p', 'Line ' + rows.header.line + ' (“' + rows.header.text + '”) was read as a row of column names and is not a study.', out);
       if (r.dropped.length) el('p', 'Not used (no events, or only events, in both arms; metafor drop00): ' + r.dropped.join(', ') + '.', out);
       if (r.singular) el('p', 'Boundary fit: tau² or sigma² is (near) 0, as lme4 reports "boundary (singular) fit".', out);
       const pre = el('pre', rScript(rows, r), out); pre.id = 'umrs-rcode'; pre.style.whiteSpace = 'pre-wrap';
