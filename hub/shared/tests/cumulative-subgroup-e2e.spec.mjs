@@ -818,6 +818,7 @@ test('keyboard only: load the example, change the view, run a panel and reach it
 });
 
 test('no page errors or console errors while every control is used', async ({ page }) => {
+  test.setTimeout(600_000);   // several hundred option combinations; WebKit in CI needs more than the suite's 120 s
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/frame-ancestors|favicon|Failed to load resource/i.test(m.text())) errors.push('console: ' + m.text()); });
