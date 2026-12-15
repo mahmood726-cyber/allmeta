@@ -16,6 +16,13 @@ import { test, expect } from '@playwright/test';
 // for every other measure bts <- bt. R check (R 4.6.0, metafor 5.2.1), MORTALITY_RATE as PFT: the page's pooled
 // 0.130499807686921 and HKSJ CI 0.111467560892152 - 0.150772571554006 equal transf.ipft.hm in R to 1e-15, and
 // the exported script prints 0.1305, 95% CI 0.1115 - 0.1508.
+// Freeman-Tukey forests (review of #906): forest(res, atransf = bt) back-transforms every row with one n, so the
+// studies were annotated at the harmonic mean n. For PFT the studies are drawn at their own n (bts) with the pooled
+// row added at the harmonic mean n (bt), a cumulative step at the n of its studies (btc) and a leave-one-out row
+// without the study left out (btl). R check (R 4.6.0, metafor 5.2.1), MORTALITY_RATE as PFT: the exported script
+// runs (exit 0, every forest drawn); bts(yi), bts(yi -/+ 1.96 * sei) equal the page's study values and CIs to
+// 5e-13, bt(coef(res)) and the HKSJ CI equal the page, and btl(leave1out(res)$estimate) = 0.128565045736
+// 0.129643935652 0.131499454877 0.129151157979 0.135494663435 0.129556513108 equal the page's leave-one-out values.
 
 const PATH = '/Pairwiseai/TruthCert-PairwisePro-v1.0-bundle.html';
 const EXP = /(?<![A-Za-z._])exp\(/;
@@ -99,5 +106,16 @@ test('the R export back-transforms on the scale of each measure', async ({ page 
   expect(pft.study).toBeCloseTo(0.140625, 12);
   expect(pft.code).toContain('ni <- c(320, 280, 410, 195, 520, 240)');
   expect(pft.code).toContain('yi_bt = bts(yi)');
+  // the forests: no single back-transformation for all rows (only the printed regplot() example keeps atransf)
+  expect(pft.code.split('atransf = bt').length - 1).toBe(1);
+  expect(pft.code.split('pft_forest(res').length - 1).toBe(3);
+  for (const use of ['forest(bts(yi), ci.lb = bts(yi - 1.96 * sei), ci.ub = bts(yi + 1.96 * sei)',
+    'addpoly(bt(coef(res)), ci.lb = bt(res$ci.lb), ci.ub = bt(res$ci.ub)',
+    'forest(btc(res_cum$estimate), ci.lb = btc(res_cum$ci.lb), ci.ub = btc(res_cum$ci.ub)',
+    'forest(btl(res_loo$estimate)', 'refline = bt(coef(res)))', 'Estimate = round(btl(loo$estimate), 4)',
+    'btl <- function(x) sapply(seq_along(x), function(i) transf.ipft.hm(x[i] / 2, targs = list(ni = ni[-i])))',
+    'btc <- function(x) sapply(seq_along(x), function(i) transf.ipft.hm(x[i] / 2, targs = list(ni = ni[seq_len(i)])))'])
+    expect(pft.code, use).toContain(use);
+  expect(pft.code).not.toContain('round(bt(loo$estimate)');
   expect(errors).toEqual([]);
 });

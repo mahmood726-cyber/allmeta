@@ -2698,10 +2698,8 @@
               // Parse header to find column indices
               const header = rows[0].split(delimiter).map(c => c.trim().toLowerCase().replace(/"/g, ''));
               const [nameIdx, evtTIdx, nTIdx, evtCIdx, nCIdx] = pairwiseCsvColumns(header);
-              if (Math.min(evtTIdx, nTIdx, evtCIdx, nCIdx) < 0) {
-                alert('The file needs these columns: Study, Events_T, N_T, Events_C, N_C. Nothing was imported.');
-                return;
-              }
+              // As before: a column that is not recognised by name is read by its place, and the user is told so.
+              const byPlace = Math.min(evtTIdx, nTIdx, evtCIdx, nCIdx) < 0;
 
               // Clear existing data
               document.getElementById('studyTableBody').innerHTML = '';
@@ -2726,7 +2724,7 @@
               });
               
               updateDataSummary();
-              alert(`Imported ${imported} studies from ${file.name}`);
+              alert(`Imported ${imported} studies from ${file.name}` + (byPlace ? ". Some columns were not recognised by name and were read by their place (study, events T, N T, events C, N C): check the table." : ""));
               
             } catch (err) {
               log.error('CSV import failed:', err);
@@ -3574,14 +3572,18 @@
     
     // Columns of an imported 2x2 CSV: [study, events T, N T, events C, N C]; -1 = not found.
     function pairwiseCsvColumns(header) {
-      const low = header.map(h => String(h).trim().toLowerCase()), bare = ["ai", "n1i", "ci", "n2i"].every(x => low.includes(x)); const tok = header.map(h => String(h).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
+      // metafor's names (ai, n1i, ci, n2i), and the names the importer read before (ai, n1, bi, n2: bi is read as the control
+  // events, as it was then, when there is no ci column)
+  const low = header.map(h => String(h).trim().toLowerCase()),
+    alias = { ai: ["ai"], n1i: ["n1i", "n1"], ci: low.includes("ci") ? ["ci"] : ["bi"], n2i: ["n2i", "n2"] },
+    bare = Object.values(alias).every(a => a.some(x => low.includes(x))); const tok = header.map(h => String(h).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
         has = (w, re) => w.some(x => re.test(x)),
         T = /^(t|tx|trt|treat.*|exp|experimental|int|interv.*|active|1)$/,
         C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
         E = /^(events?|deaths?|cases?)$/,
         N = /^(n|totals?|size|sample|patients|participants)$/,
         find = (exact, ev, arm, other) => {
-          const i = bare ? low.indexOf(exact) : -1;
+          const i = bare ? low.findIndex(h => alias[exact].includes(h)) : -1;
           return i >= 0 ? i : tok.findIndex(w => (ev ? has(w, E) && !has(w, /^(non|no|without)$/) : has(w, N) && !has(w, E)) && has(w, arm) && !has(w, other))
         };
       return [header.findIndex(h => /study|name|author/.test(String(h).toLowerCase())), find("ai", !0, T, C), find("n1i", !1, T, C), find("ci", !0, C, T), find("n2i", !1, C, T)]
@@ -7805,6 +7807,7 @@
         if (k_sg < 2) {
           subgroupResults.push({
             name: sg,
+            included: indices,
             k: k_sg,
             theta: k_sg === 1 ? yi_sg[0] : NaN,
             theta_exp: k_sg === 1 ? Math.exp(yi_sg[0]) : NaN,
@@ -7827,6 +7830,7 @@
         
         subgroupResults.push({
           name: sg,
+          included: indices,
           k: k_sg,
           theta: pooled_sg.theta,
           theta_exp: Math.exp(pooled_sg.theta),
@@ -12139,6 +12143,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           k: n,
           year: indices[n-1].year,
           study: indices[n-1].name,
+          included: subsetIdx,
           theta: pooled.theta,
           se: pooled.se,
           ci_lower: pooled.ci_lower,
@@ -14633,9 +14638,9 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
     }
 
     // Change between two values on the analysis scale: percent for a ratio, else in the units of the measure.
-    function pooledChange(m, from, to) {
+    function pooledChange(m, from, to, nFrom, nTo) {
       if (null == from || null == to || !isFinite(to - from)) return "N/A";
-      const d = pwPlotX(m, to) - pwPlotX(m, from), s = x => x > 0 ? "+" : "";
+      const d = pwPlotX(m, to, nTo) - pwPlotX(m, from, nFrom), s = x => x > 0 ? "+" : "";
       if (pwIsRatio(m)) return s(to - from) + (100 * (Math.exp(to - from) - 1)).toFixed(1) + "%";
       return ["RD", "PLO", "PAS", "PFT", "PR"].includes(m) ? s(d) + d.toFixed(2) + " percentage points" : s(d) + d.toFixed(3);
     }
@@ -14664,19 +14669,42 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         'cat("NNT from a baseline risk needs OR, RR, HR or RD.\\n")');
     }
 
-    function pwExportCode(code, m) {
+    // R definitions that back-transform a proportion as the page does: bt() for a pooled value, bts() for each
+    // study, btl() for the leave-one-out rows. Freeman-Tukey uses metafor's Miller inverse (the page's yi are twice
+    // metafor's) at the harmonic mean n of the studies pooled, at the study's own n, and without study i.
+    function pwExportBt(m, r) {
+      if ("PLO" === m) return "bt <- function(x) metafor::transf.ilogit(x)  # PLO: yi are logit proportions, bt() gives the proportion\nbts <- bt\nbtl <- bt\n";
+      if ("PAS" === m) return "bt <- function(x) metafor::transf.iarcsin(x)  # PAS: yi are arcsine-root proportions, bt() gives the proportion\nbts <- bt\nbtl <- bt\n";
+      const ni = ((r && r.studies) || []).map((s, j) => pwStudyN(r, j));
+      return "ni <- c(" + ni.join(", ") + ")  # group sizes, for the Freeman-Tukey back-transform\n" +
+        "bt <- function(x) metafor::transf.ipft.hm(x / 2, targs = list(ni = ni))  # PFT: the page's yi are twice metafor's; Miller inverse at the harmonic mean of ni\n" +
+        "bts <- function(x) metafor::transf.ipft(x / 2, ni)  # each study at its own ni\n" +
+        "btl <- function(x) sapply(seq_along(x), function(i) metafor::transf.ipft.hm(x[i] / 2, targs = list(ni = ni[-i])))  # leave-one-out: without study i\n";
+    }
+    
+    function pwExportCode(code, m, r) {
       code = pwExportNnt(code, m); if (pwIsRatio(m)) return code;
-      return [
+      // A proportion is shown back-transformed, as on the page (lane ci1: it was printed on the analysis scale,
+      // e.g. -2.1972 for 10/100 as PLO); any other measure is on its own scale already.
+      const prop = ["PLO", "PAS", "PFT"].includes(m);
+      code = [
         [/atransf = exp, predlim/g, "predlim"], [/[ ]*atransf = exp,[^\n]*\n/g, ""], [/[ ]*at = log\([^\n]*\n/g, ""],
         [/[ ]*(xlim = c\([^\n]*|ilab = [^\n]*|ilab\.xpos = [^\n]*|ticks_at = [^\n]*|ref_line = 1,)\n/g, ""],
         [/text\(-2, length\(yi\)[^\n]*\n/g, ""], [/\n *scale_x_log10\([\s\S]*?\) \+(?=\n)/g, ""],
-        [/xintercept = 1,/g, "xintercept = " + (null === pwNull(m) ? "coef(res)" : 0) + ","],
+        [/xintercept = 1,/g, "xintercept = " + (null === pwNull(m) ? prop ? "bt(coef(res))" : "coef(res)" : 0) + ","],
         [/mcid_labels <- [^\n]*/g, 'mcid_labels <- paste(mcid_values, "' + m + '")'], [/MCID_log/g, "MCID_value"], [/MCID_pct/g, "MCID"],
         [/MCID of [\d.]+%\)/g, "MCID)"], [/large benefit >20%/g, "large benefit, more than 0.223"], [/ +# \d+% (reduction|increase)/g, ""],
-        [/0\.05 \* exp\(coef\(res\)\)/g, "0.05 * abs(coef(res))"], [/Back-transformed \(exponentiated\)/g, "Pooled effect"], [/Back-transformed effect/g, "Pooled effect"],
+        [/0\.05 \* exp\(coef\(res\)\)/g, "0.05 * abs(" + (prop ? "bt(coef(res))" : "coef(res)") + ")"], [/Back-transformed \(exponentiated\)/g, prop ? "Pooled proportion" : "Pooled effect"], [/Back-transformed effect/g, prop ? "Pooled proportion" : "Pooled effect"],
         [/ \(\{np\.exp\(theta_re\):\.4f\}\)/g, ""], [/PI \(log\)/g, "PI"], [/log scale for ratio measures|log scale/g, m + ", analysis scale"],
-        [/yi_exp/g, "yi_value"], [/sm = "GEN"/g, 'sm = ""'], [/\bexp\(/g, "identity("]
+        [/yi_exp/g, "yi_value"], [/sm = "GEN"/g, 'sm = ""']
       ].reduce((s, [a, b]) => s.replace(a, b), code);
+      if (!prop) return code.replace(/\bexp\(/g, "identity(");
+      code = code.replace(/\bexp\((?=yi\b)/g, "bts(").replace(/\bexp\((?=loo\$)/g, "btl(").replace(/\bexp\(/g, "bt(")
+        .replace(new RegExp('"(Adjusted )?' + m + ':"', "g"), (a, adj) => '"' + (adj ? "Adjusted proportion" : "Proportion") + ':"')
+        .replace(new RegExp("PI \\(" + m + "\\)", "g"), "PI (proportion)");
+      if (!/<-/.test(code) || /^bt <- /m.test(code)) return code;
+      const at = code.search(/^library\(metafor\)[^\n]*\n/m), defs = pwExportBt(m, r);
+      return at < 0 ? defs + code : code.replace(/^library\(metafor\)[^\n]*\n/m, x => x + defs);
     }
 
     // A run that fails must not leave the results of an earlier run on screen.
@@ -14725,6 +14753,22 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
       const s = r && r.studies && r.studies[j];
       return s && s.n > 0 ? s.n : NaN;
     }
+    // The n behind a pooled value of some of the studies, for the Freeman-Tukey back-transform: the harmonic mean
+    // of the studies pooled (the first k of a cumulative run, all but one for leave-one-out), not of all of them.
+    function pwSetN(r, idx) {
+      const st = r && r.studies;
+      return st && Array.isArray(idx) ? pwHm(idx.map(j => st[j] ? st[j].n : NaN)) : undefined;
+    }
+    function pwLooN(r, i) {
+      const st = r && r.studies;
+      return st && null != i ? pwHm(st.filter((s, j) => j !== i).map(s => s.n)) : undefined;
+    }
+    // The leave-one-out value with the lowest (pick -1) or highest (pick 1) back-transformed estimate.
+    function pwLooPick(r, pick) {
+      const L = r.loo.loo_results;
+      return L.reduce((a, b) => pick * (pwBack(r.measure, b.effect, pwLooN(r, b.index)) - pwBack(r.measure, a.effect, pwLooN(r, a.index))) > 0 ? b : a);
+    }
+
 
     /**
      * Render Analysis tab
@@ -17127,8 +17171,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
           <div class="card__body">
             <p class="text-sm" style="margin-bottom: var(--space-3);">
               Effect range when each study removed: 
-              <span class="font-mono">${formatEffect(Math.min(...r.loo.loo_results.map(l => l.effect)), r.measure)}</span> – 
-              <span class="font-mono">${formatEffect(Math.max(...r.loo.loo_results.map(l => l.effect)), r.measure)}</span>
+              <span class="font-mono">${(l => formatEffect(l.effect, r.measure, pwLooN(r, l.index)))(pwLooPick(r, -1))}</span> – 
+              <span class="font-mono">${(l => formatEffect(l.effect, r.measure, pwLooN(r, l.index)))(pwLooPick(r, 1))}</span>
             </p>
             
             <p class="text-sm text-secondary">
@@ -17158,10 +17202,10 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 ${r.loo.loo_results.map(l => `
                   <tr>
                     <td class="font-sans">${l.study || 'N/A'}</td>
-                    <td>${formatEffect(l.effect, r.measure)}</td>
-                    <td>${formatEffect(l.ci_lower, r.measure)} – ${formatEffect(l.ci_upper, r.measure)}</td>
+                    <td>${formatEffect(l.effect, r.measure, pwLooN(r, l.index))}</td>
+                    <td>${formatEffect(l.ci_lower, r.measure, pwLooN(r, l.index))} – ${formatEffect(l.ci_upper, r.measure, pwLooN(r, l.index))}</td>
                     <td>${l.I2 !== undefined ? l.I2.toFixed(1) : 'N/A'}%</td>
-                    <td class="${l.effect_change !== undefined && Math.abs(l.effect_change) > 0.05 ? 'text-warning' : ''}">${pooledChange(r.measure, l.effect - l.effect_change, l.effect)}</td>
+                    <td class="${l.effect_change !== undefined && Math.abs(l.effect_change) > 0.05 ? 'text-warning' : ''}">${pooledChange(r.measure, l.effect - l.effect_change, l.effect, undefined, pwLooN(r, l.index))}</td>
                     <td>${l.I2_change !== undefined ? `${l.I2_change > 0 ? '+' : ''}${l.I2_change.toFixed(1)}pp` : 'N/A'}</td>
                   </tr>
                 `).join('')}
@@ -17213,8 +17257,8 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                     <tr>
                       <td class="font-sans font-semibold">${sg.name}</td>
                       <td>${sg.k}</td>
-                      <td>${formatEffect(sg.theta, r.measure)}</td>
-                      <td>${sg.ci_lower !== undefined && !isNaN(sg.ci_lower) ? formatEffect(sg.ci_lower, r.measure) + ' – ' + formatEffect(sg.ci_upper, r.measure) : '—'}</td>
+                      <td>${formatEffect(sg.theta, r.measure, pwSetN(r, sg.included))}</td>
+                      <td>${sg.ci_lower !== undefined && !isNaN(sg.ci_lower) ? formatEffect(sg.ci_lower, r.measure, pwSetN(r, sg.included)) + ' – ' + formatEffect(sg.ci_upper, r.measure, pwSetN(r, sg.included)) : '—'}</td>
                       <td>${sg.tau2 !== undefined ? sg.tau2.toFixed(4) : '—'}</td>
                       <td>${sg.I2 !== undefined ? sg.I2.toFixed(1) + '%' : '—'}</td>
                     </tr>
@@ -17580,9 +17624,9 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
         const isRatio = pwIsRatio(r.measure), pwX = (x, nn) => pwBack(r.measure, x, nn), pwP = (xs, lo, hi) => pwPad(r.measure, xs, lo, hi);
         
         // Transform for ratio measures
-        const effects = cum.map(c => pwX(c.theta));
-        const ciLower = cum.map(c => pwX(c.ci_lower));
-        const ciUpper = cum.map(c => pwX(c.ci_upper));
+        const effects = cum.map(c => pwX(c.theta, pwSetN(r, c.included)));
+        const ciLower = cum.map(c => pwX(c.ci_lower, pwSetN(r, c.included)));
+        const ciUpper = cum.map(c => pwX(c.ci_upper, pwSetN(r, c.included)));
         const nullLine = isRatio ? 1 : 0;
         
         const xLabels = cum.map(c => `${c.k}: ${c.study}`);
@@ -18410,7 +18454,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
               <p class="text-xs text-secondary" style="margin-bottom: var(--space-2);">
                 Includes: main analysis, 6+ forest plot styles, heterogeneity, bias tests, DDMA probabilities, cross-disciplinary methods, NNT, templates for subgroups & meta-regression.
               </p>
-              <pre id="rCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(rCode, r.measure))}</pre>
+              <pre id="rCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(rCode, r.measure, r))}</pre>
             </div>
             
             <!-- R Forest Options -->
@@ -18422,7 +18466,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
               <p class="text-xs text-secondary" style="margin-bottom: var(--space-2);">
                 Additional forest plot styles using forestploter, meta, and ggplot2 packages. Publication-quality themed plots.
               </p>
-              <pre id="rForestCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(rForestCode, r.measure))}</pre>
+              <pre id="rForestCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(rForestCode, r.measure, r))}</pre>
             </div>
             
             <!-- Python Code -->
@@ -18431,7 +18475,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 <h3 class="text-base font-semibold">Python</h3>
                 <button class="btn btn--ghost btn--sm" onclick="copyCode('python')">📋 Copy</button>
               </div>
-              <pre id="pythonCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(pyCode, r.measure))}</pre>
+              <pre id="pythonCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(pyCode, r.measure, r))}</pre>
             </div>
             
             <!-- Stata Code -->
@@ -18440,7 +18484,7 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
                 <h3 class="text-base font-semibold">Stata</h3>
                 <button class="btn btn--ghost btn--sm" onclick="copyCode('stata')">📋 Copy</button>
               </div>
-              <pre id="stataCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(stataCode, r.measure))}</pre>
+              <pre id="stataCode" style="background: var(--surface-base); padding: var(--space-4); border-radius: var(--radius-lg); overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-secondary); max-height: 500px;">${escapeHtml(pwExportCode(stataCode, r.measure, r))}</pre>
             </div>
           </div>
         </div>
@@ -19266,9 +19310,11 @@ di "P(exceeds MCID): " %6.4f \`P_mcid'
     }
     
     /**
-     * Helper: Format effect based on measure
+     * Helper: Format effect based on measure. Named apart from the page's formatEffect(value, measure, n), which
+     * a second function of the same name replaced for the whole page (every effect was then shown as toFixed(2)
+     * on the analysis scale). Nothing calls it.
      */
-    function formatEffect(value, measure) {
+    function formatReportEffect(value, measure) {
       if (measure === 'RD') {
         return (value * 100).toFixed(1) + '%';
       }

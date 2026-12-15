@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../Pairwiseai');
@@ -129,10 +131,12 @@ each(ALL, 'B2 CSV import', f => {
     'Author,Treatment Events,Treatment Total,Control Events,Control Total\nA,10,100,20,110', 'study,ai,n1i,ci,n2i\nA,10,100,20,110',
     'study,events1,n1,events2,n2\nA,10,100,20,110'])
     assert.deepEqual(importCsv(f, t).rows, want, t);
-  const bad = importCsv(f, 'Study,yi,vi,x,y\nA,10,100,20,110');
-  assert.deepEqual(bad.rows, []);
-  assert.equal(bad.body, 'old rows');
-  assert.match(bad.alerts[0], /Nothing was imported/);
+  // Columns it cannot name are read by their place, as main did (the owner's rule: never newly refuse what main
+  // read), and the user is told so. #906 had refused this file ("Nothing was imported").
+  const byPlace = importCsv(f, 'Study,yi,vi,x,y\nA,10,100,20,110');
+  assert.deepEqual(byPlace.rows, want);
+  assert.match(byPlace.alerts[0], /Imported 1 studies[\s\S]*read by their place/);
+  assert.doesNotMatch(importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110').alerts[0], /read by their place/);
 });
 
 // --- B3 -----------------------------------------------------------------------------------------------------------
@@ -361,8 +365,17 @@ each(ALL, 'B11 CSV columns', f => {
   for (const t of ['Study,CI,Events_T,N_T,Events_C,N_C\nA,0.2-0.9,10,100,20,110',
     'Study,Non-events treatment,Events treatment,Total treatment,Non-events control,Events control,Total control\nA,90,10,100,90,20,110'])
     assert.deepEqual(importCsv(f, t).rows, want, t);
-  // Three of the four metafor names are not enough.
+  // Three of the four metafor names are not enough (and a row of four cells is not read, as on main).
   assert.deepEqual(importCsv(f, 'study,ai,n1i,ci\nA,10,100,0.2').rows, []);
+});
+// Review of #906: main read ai, n1, bi, n2; #906 refused them ("Nothing was imported").
+each(ALL, 'B11 CSV columns main read: ai, n1, bi, n2', f => {
+  const want = [{ name: 'A', events_t: 10, n_t: 100, events_c: 20, n_c: 110 }, { name: 'B', events_t: 2, n_t: 20, events_c: 4, n_c: 20 }];
+  for (const t of ['Study,ai,n1,bi,n2\nA,10,100,20,110\nB,2,20,4,20', 'study,n1,ai,n2,bi\nA,100,10,110,20\nB,20,2,20,4']) {
+    const r = importCsv(f, t);
+    assert.deepEqual(r.rows, want, t);
+    assert.doesNotMatch(r.alerts[0], /read by their place/, t);
+  }
 });
 
 // --- B12 ----------------------------------------------------------------------------------------------------------
@@ -576,4 +589,92 @@ test('B22 the R export of the root bundle back-transforms PFT as metafor does', 
   assert.match(d, /bt <- function\(x\) transf\.ipft\.hm\(x \/ 2, targs = list\(ni = ni\)\)/);
   assert.match(d, /bts <- function\(x\) transf\.ipft\(x \/ 2, ni\)/);
   assert.doesNotMatch(src(`${P}bundle.html`), /\bbt\(yi\b/);
+});
+
+// --- B23 (review of #906) -----------------------------------------------------------------------------------------
+// The R export showed a proportion on the analysis scale (exp() was replaced by identity() for every measure that
+// is not a ratio: 10/100 as PLO printed -2.1972). It now back-transforms as the page does: bt() for a pooled value,
+// bts() for each study at its own n, btl() for leave-one-out at the n of the studies left in.
+// R 4.6.0, metafor 5.2.1, the PFT proportions of B22: yi = 2 * escalc("PFT")$yi, vi = 1/(n + 0.5);
+// r <- rma(yi, vi, method="REML", test="z"); l <- leave1out(r);
+// transf.ipft.hm(c(r$b, r$ci.lb, r$ci.ub)/2, targs=list(ni=ni)) = 0.0791769319 0.0176001229 0.1673962011;
+// transf.ipft.hm(l$estimate[i]/2, targs=list(ni=ni[-i])) = 0.0786321681 0.0692333977 0.1016389383 0.0649027161;
+// transf.ipft(yi/2, ni) = 1/12, 0.1, 0, 2/15.
+const B23_YI = [0.684091975969, 0.683756905129, 0.321750554397, 0.809199520836];
+const B23_R = `library(metafor)
+options(digits = 15)
+yi <- c(${B23_YI.join(', ')})
+vi <- c(${PFT_N.map(n => 1 / (n + 0.5)).join(', ')})
+sei <- sqrt(vi)
+res <- rma(yi = yi, vi = vi, method = "REML", test = "z")
+cat("PFT:", round(exp(coef(res)), 10), "\\n")
+cat("CI:", round(exp(res$ci.lb), 10), round(exp(res$ci.ub), 10), "\\n")
+cat("STUDY:", round(exp(yi), 10), round(exp(yi - 1.96 * sei), 10)[1], "\\n")
+loo <- leave1out(res)
+cat("LOO:", round(exp(loo$estimate), 10), "\\n")
+`;
+const noRb23 = (() => { const r = spawnSync(process.env.RSCRIPT || 'Rscript', ['-e', 'library(metafor)']); return r.status !== 0 && 'R with metafor not found'; })();
+each(ALL, 'B23 the R export back-transforms a proportion (code)', f => {
+  const c = page(f, ['pwExportBt']);
+  const r = { measure: 'PFT', studies: PFT_N.map(n => ({ n })) };
+  const pft = c.pwExportCode(B23_R, 'PFT', r);
+  assert.doesNotMatch(pft, /\b(exp|identity)\(/);
+  assert.match(pft, /^ni <- c\(12, 30, 9, 15\)/m);
+  assert.match(pft, /bt <- function\(x\) metafor::transf\.ipft\.hm\(x \/ 2, targs = list\(ni = ni\)\)/);
+  assert.match(pft, /round\(bts\(yi\), 10\)/);
+  assert.match(pft, /round\(btl\(loo\$estimate\), 10\)/);
+  assert.match(pft, /cat\("Proportion:", round\(bt\(coef\(res\)\), 10\)/);
+  for (const [m, fn] of [['PLO', 'transf.ilogit'], ['PAS', 'transf.iarcsin']]) {
+    const t = c.pwExportCode(B23_R, m, r);
+    assert.doesNotMatch(t, /\b(exp|identity)\(/, m);
+    assert.ok(t.includes(`bt <- function(x) metafor::${fn}(x)`), m);
+    assert.doesNotMatch(t, /^ni <- /m, m);
+  }
+  assert.match(c.pwExportCode(B23_R, 'MD', r), /round\(identity\(coef\(res\)\), 10\)/);
+  assert.equal(c.pwExportCode(B23_R, 'OR', r), B23_R);
+  // the Python and Stata code has no R definitions put in front of it
+  assert.equal(c.pwExportCode('print(1)\n', 'PFT', r), 'print(1)\n');
+});
+each(ALL, 'B23 the code panel passes the result to the R export', f => {
+  assert.equal((src(f).match(/pwExportCode\(\w+, (\w)\.measure, \1\)/g) || []).length, 4);
+});
+test('B23 the exported R back-transforms PFT as the page does', { skip: noRb23 }, () => {
+  const c = page('app.js', ['pwExportBt']);
+  const code = c.pwExportCode(B23_R, 'PFT', { measure: 'PFT', studies: PFT_N.map(n => ({ n })) });
+  const file = path.join(os.tmpdir(), `b23-${process.pid}.R`);
+  fs.writeFileSync(file, code);
+  const out = spawnSync(process.env.RSCRIPT || 'Rscript', ['--vanilla', file], { encoding: 'utf8' });
+  fs.unlinkSync(file);
+  assert.equal(out.status, 0, out.stderr);
+  const line = k => out.stdout.split('\n').find(l => l.startsWith(k)).split(/\s+/).slice(1).filter(Boolean).map(Number);
+  line('Proportion:').forEach((x, i) => near(x, PFT_R[i], 1e-9));
+  line('CI:').forEach((x, i) => near(x, PFT_R[i + 1], 1e-9));
+  line('STUDY:').slice(0, 4).forEach((x, i) => near(x, PFT_X[i] / PFT_N[i], 1e-9));
+  line('LOO:').forEach((x, i) => near(x, [0.0786321681, 0.0692333977, 0.1016389383, 0.0649027161][i], 1e-9));
+});
+
+// Review of #906: a value pooled from some of the studies is back-transformed at the harmonic mean n of those
+// studies: a cumulative step, a leave-one-out row, a subgroup. A 0/9, B 0/9, C 90/900: the second cumulative step
+// pools two studies of 0/9 and is 0 (at the n of all three, 13.4, it was not).
+each(ALL, 'B23 subsets of the studies use their own harmonic mean n', f => {
+  const c = page(f, ['pwSetN', 'pwLooN', 'pwLooPick', 'calculateFreemanTukeyProportion']);
+  const r = { measure: 'PFT', studies: [9, 9, 900].map(n => ({ n })) };
+  const y0 = c.calculateFreemanTukeyProportion(0, 9).yi;
+  assert.equal(c.pwBack('PFT', y0, c.pwSetN(r, [0, 1])), 0);
+  near(c.pwSetN(r, [0, 1, 2]), 3 / (2 / 9 + 1 / 900), 1e-9);
+  near(c.pwLooN(r, 2), 9, 1e-12);
+  assert.equal(c.pwSetN(r, undefined), undefined);
+  r.loo = { loo_results: [{ index: 0, effect: 0.6 }, { index: 1, effect: 0.5 }, { index: 2, effect: 0.7 }] };
+  assert.equal(c.pwLooPick(r, -1).index, 1);
+  assert.equal(c.pwLooPick(r, 1).index, 2);
+  const s = src(f);
+  assert.match(s, /included: ?(a|subsetIdx),/);
+  // (Main screen.html has no cumulative plot of the engine)
+  if (/(e|r)\.cumulative\.cumulative/.test(s)) assert.match(s, /pwX\(c\.theta, pwSetN\((e|r), c\.included\)\)/);
+  assert.match(s, /formatEffect\((t|l)\.effect, ?(e|r)\.measure, ?pwLooN\(\2, ?\1\.index\)\)/);
+  assert.match(s, /pwSetN\((e|r), ?(t|sg)\.included\)/);
+  assert.doesNotMatch(s, /formatEffect\(Math\.m(in|ax)\(\.\.\.(e|r)\.loo\.loo_results/);
+});
+each(OLD, 'B23 the old engine has one formatEffect', f => {
+  assert.equal((src(f).match(/function formatEffect\(/g) || []).length, 1);
 });
