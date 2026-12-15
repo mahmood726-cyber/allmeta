@@ -2338,7 +2338,8 @@ function exportReport() {
   csv += `ess_map,${r.ess_map.toFixed(2)}\ness_robust,${r.ess_robust.toFixed(2)}\n\n`;
   csv += '# Historical studies\ntrial,yi,vi\n';
   for (let i=0; i<studies.length; i++) {
-    csv += `"${studies[i].trial}",${r.yi[i].toFixed(6)},${r.vi[i].toFixed(6)}\n`;
+    // [B6] RFC 4180: quote the name and double embedded quotes (commas and newlines are then safe inside the quotes).
+    csv += `"${String(studies[i].trial).replace(/"/g, '""')}",${r.yi[i].toFixed(6)},${r.vi[i].toFixed(6)}\n`;
   }
   const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
