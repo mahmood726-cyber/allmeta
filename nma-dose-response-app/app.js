@@ -8529,8 +8529,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       else f.betas = c;
       out[t] = f;
     });
+    // A dosed treatment whose curve column was dropped as a combination of the others (for example, every study has only one
+    // arm, so its study offset takes that arm) is not identified: its 0 is an eliminated column, not an estimate.
+    // (A free-baseline level column, 1 at every dose, is left out: with the study offsets one level is always a
+    // combination of the others, and dropping it only sets where the levels are measured from.)
+    const isLevel = (t, k) => [0.37, 1, 7.3].every(d => jointDesign(fits[t], d, freeBaseline)[k] === 1);
+    const unidentified = trts.filter(t => rows.some(r => r.treatment === t && r.dose > 0)
+      && Array.from({ length: width[t] }, (_, k) => k).some(k => !isLevel(t, k) && !keep.includes(start[t] + k)));
     // covariateBeta is NaN when the covariate column is a combination of the others (for example, constant within every study)
-    return { offsets, fits: out, n, rank: keep.length, covariateBeta: keep.includes(covCol) ? beta[covCol] : NaN };
+    return { offsets, fits: out, n, rank: keep.length, unidentified, covariateBeta: keep.includes(covCol) ? beta[covCol] : NaN };
   }
 
   // Best ED50 (and Hill slope) of every Emax / Hill curve for the whole network at once: study offsets and all linear
@@ -8652,7 +8659,23 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       return a + jointWeight(r, options) * (r.effect - joint.offsets.get(r.study) - cov - predictModel(joint.fits[r.treatment], r.dose)) ** 2;
     }, 0);
     joint.df = joint.n - joint.rank - Object.keys(joint.fits).reduce((a, t) => a + curved(t), 0);
+    // more parameters than rows: the ED50 / Hill slopes searched for are not determined by the data
+    if (joint.df < 0) Object.keys(joint.fits).filter(t => curved(t) && !joint.unidentified.includes(t)).forEach(t => joint.unidentified.push(t));
     return joint;
+  }
+
+  // AICc of the joint fixed-effect fit, as metafor's fitstats() for rma(..., method = "FE"): the sampling variances are
+  // known (1 / weight), so -2 log L = sum(log(2 pi v)) + Q (no residual scale is estimated), and
+  // AICc = -2 log L + 2 p max(n, p + 2) / (max(n, p + 2) - p - 1), with p = every estimated parameter (study offsets, curve
+  // coefficients, covariate slope, and the ED50 / Hill slopes searched for). Infinity when a curve is not identified.
+  function jointAICc(baseData, fits, freeBaseline, options = {}) {
+    const j = jointSolve(baseData, fits, freeBaseline, options);
+    if (!j || j.unidentified.length || !Number.isFinite(j.rss)) return { aicc: Infinity, joint: j };
+    const used = baseData.filter(r => j.fits[r.treatment]);
+    const m2ll = used.reduce((a, r) => a + Math.log(2 * Math.PI / jointWeight(r, options)), 0) + j.rss;
+    const p = j.n - j.df;
+    const nn = Math.max(j.n, p + 2);
+    return { aicc: m2ll + 2 * p * nn / (nn - p - 1), joint: j };
   }
 
   // "auto": fit the whole network with each model, then choose each treatment's model by the AICc of the joint network fit
@@ -8660,8 +8683,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   function autoSelect(baseData, options, iterations) {
     const models = ["log_linear", "emax", "hill", "rcs", "fp"];
     const candidates = {};
+    const notIdentified = new Set();
     models.forEach(model => {
-      const fits = fitNetwork(baseData, model, options, iterations).fits;
+      const network = fitNetwork(baseData, model, options, iterations);
+      (network.notIdentified || []).forEach(t => notIdentified.add(t));
+      const fits = network.fits;
       Object.keys(fits).forEach(t => {
         // with dose 0 only (placebo) there is no curve to choose
         const dosed = baseData.some(r => r.treatment === t && r.dose > 0);
@@ -8677,12 +8703,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       ? { useCovariate: true, covariateMean: covRows.reduce((a, r) => a + covW(r) * r.covariate, 0) / covWeight }
       : {};
     const score = fits => {
-      // the joint model that fitNetwork then reports: with the covariate when it is used (its slope is counted in k);
-      // fixed-effect weights, so that every candidate is scored on the same weights
-      const j = jointSolve(baseData, fits, state.freeBaseline, scoreOptions);
-      if (!j) return Infinity;
-      const k = j.n - j.df;
-      return j.n > k + 1 ? j.n * Math.log(Math.max(j.rss, 1e-300) / j.n) + 2 * k + (2 * k * (k + 1)) / (j.n - k - 1) : Infinity;
+      // the joint model that fitNetwork then reports: with the covariate when it is used (its slope is counted in p).
+      // Always the fixed-effect likelihood with the given sampling variances, also when random effects are on: the curve
+      // shapes are chosen first, and tau2 is then estimated for the chosen shapes (fitNetwork), so every candidate is
+      // compared on the same known variances.
+      return jointAICc(baseData, fits, state.freeBaseline, scoreOptions).aicc;
     };
     const treatments = Object.keys(candidates);
     let best = null;
@@ -8702,7 +8727,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       }));
       if (!(best.aicc < before)) break;
     }
-    return best.fits;
+    // treatments no model could identify are reported as such by fitNetwork
+    return { fits: best.fits, notIdentified: Array.from(notIdentified).filter(t => !candidates[t]) };
   }
 
   function fitNetwork(baseData, modelChoice, options = {}, iterations = 3) {
@@ -8725,7 +8751,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     let autoPick = null;
     if (modelChoice === "hill") iterations = 1; // slow search; the joint solution below refines it, so one sweep is enough
     if (modelChoice === "auto") {
-      autoPick = { fits: autoSelect(baseData, options, iterations), treatments: Array.from(groupByTreatment(baseData).keys()), candidates: {} };
+      const picked = autoSelect(baseData, options, iterations);
+      autoPick = { fits: picked.fits, treatments: Array.from(groupByTreatment(baseData).keys()), candidates: {}, notIdentified: picked.notIdentified };
       iterations = 1;
     }
 
@@ -8773,6 +8800,14 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // with random effects, repeat with the new tau2 until it settles.
     let jointSolved = false;
     const jointOptions = { useCovariate, covariateMean, tau2ByTreatment: randomEffects ? tau2ByTreatment : null };
+    // Curves the whole-network fit cannot identify are dropped (and named), never reported as an estimated zero.
+    const notIdentified = autoPick ? autoPick.notIdentified.slice() : [];
+    fits = { ...fits };
+    for (let guard = Object.keys(fits).length; guard > 0; guard -= 1) {
+      const probe = jointSolve(baseData, fits, state.freeBaseline, jointOptions);
+      if (!probe || !probe.unidentified.length) break;
+      probe.unidentified.forEach(t => { delete fits[t]; delete candidateFits[t]; notIdentified.push(t); });
+    }
     for (let round = 0; round < (randomEffects ? 50 : 1); round += 1) {
       const joint = jointSolve(baseData, fits, state.freeBaseline, jointOptions);
       if (!joint) break;
@@ -8819,7 +8854,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       globalI2,
       globalH2,
       residualDf,
-      jointSolved
+      jointSolved,
+      notIdentified
     };
   }
 
@@ -11317,7 +11353,11 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (atLimit.length) {
       state.validation.warnings.push(`The doses do not pin down the curve for ${atLimit.join(", ")}: the ED50 or Hill slope is at its search limit.`);
     }
-    const noCurve = state.treatments.filter(t => !state.fits[t]);
+    const notIdentified = networkResult.notIdentified || [];
+    if (notIdentified.length) {
+      state.validation.warnings.push(`No curve for ${notIdentified.join(", ")}: the data do not identify it in the whole-network fit (its arms have no other arm in the same study to be compared with, or there are more curve parameters than rows).`);
+    }
+    const noCurve = state.treatments.filter(t => !state.fits[t] && !notIdentified.includes(t));
     if (noCurve.length) {
       state.validation.warnings.push(`No curve for ${noCurve.join(", ")}: too few different doses for this model.`);
     }

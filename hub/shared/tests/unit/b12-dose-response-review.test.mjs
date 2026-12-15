@@ -81,7 +81,7 @@ const BCG = 'study,treatment,dose,effect,se\n' + BCG_Y.map((y, i) => `T${i + 1},
 
 const ANCHOR = '  init();\n})();';
 const source = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n')
-  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, jointSolve, fitNetwork, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
+  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, jointSolve, fitNetwork, jointAICc: typeof jointAICc === "function" ? jointAICc : null, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
 const page = await load(source);
 const { __p61: api, __b12: b12 } = page.ctx;
 const el = id => page.document.getElementById(id);
@@ -286,10 +286,13 @@ test('Emax: curves that share studies are searched until the joint fit has conve
   near(r.DrugA.target, 1.1741905508, 1e-6, 'A at 10'); near(r.DrugB.target, 1.2589601218, 1e-6, 'B at 10');
 });
 
-// D3 with covariate sin(2i) (row i = 1..36) added to the effect. R: the Emax model with the covariate,
-// lm(effect ~ 0 + factor(study) + gA + gB + cov) optimised over both ED50s: deviance 18.1602014323, AICc 43.365687
-// (k = 12 + 2 + 2 + 1). Auto must compare the candidates with the covariate the user asked for, as it reports them.
+// D3 with covariate sin(2i) (row i = 1..36) added to the effect. R (metafor 5.2-1, S/ci3/aicc.R):
+// rma(effect, se^2, mods = study dummies + curve columns + cov, method = "FE") at the best ED50s, AICc as fitstats() with the
+// searched ED50s counted in p: Emax deviance 18.1602014323, AICc 0.6445290851; log-linear (shift = half the lowest dose of
+// each drug) deviance 31.8782600109, AICc 0.3625876638. Auto must compare the candidates with the covariate the user asked
+// for, on the likelihood with the given sampling variances (no residual scale), as R does.
 test('Auto chooses the model with the covariate in the fit and in the parameter count', () => {
+  assert.ok(b12.jointAICc, 'jointAICc');
   const csv = D3.split('\n').map((l, i) => {
     if (!i) return l + ',covariate';
     const x = l.split(','); const c = Math.sin(2 * i); x[3] = String(Number(x[3]) + c); return x.join(',') + ',' + c;
@@ -300,22 +303,49 @@ test('Auto chooses the model with the covariate in the fit and in the parameter 
     assert.equal(api.state.useCovariate, true);
     const data = api.state.rawData;
     const options = { useCovariate: true, covariateMean: api.state.covariateMean };
-    const aicc = fits => {
-      const j = b12.jointSolve(data, fits, false, options);
-      const k = j.n - j.df;
-      return { j, k, v: j.n * Math.log(j.rss / j.n) + 2 * k + 2 * k * (k + 1) / (j.n - k - 1) };
-    };
-    const emax = aicc(b12.fitNetwork(data, 'emax', { useCovariate: true }, 3).fits);
-    near(emax.j.rss, 18.1602014323, 1e-6, 'Emax + covariate Q');
-    near(emax.v, 43.365687, 1e-5, 'Emax + covariate AICc');
-    const picked = aicc(Object.fromEntries(Object.entries(api.state.fits)));
+    const score = model => b12.jointAICc(data, b12.fitNetwork(data, model, { useCovariate: true }, 3).fits, false, options);
+    const emax = score('emax');
+    near(emax.joint.rss, 18.1602014323, 1e-6, 'Emax + covariate Q');
+    near(emax.aicc, 0.6445290851, 1e-5, 'Emax + covariate AICc');
+    near(score('log_linear').aicc, 0.3625876638, 1e-6, 'log-linear + covariate AICc');
+    const picked = b12.jointAICc(data, api.state.fits, false, options).aicc;
     for (const model of ['log_linear', 'emax', 'hill', 'rcs', 'fp']) {
-      const other = aicc(b12.fitNetwork(data, model, { useCovariate: true }, 3).fits);
-      if (Number.isFinite(other.v)) assert.ok(picked.v <= other.v + 1e-6, `auto AICc ${picked.v} > ${model} ${other.v}`);
+      const other = score(model).aicc;
+      if (Number.isFinite(other)) assert.ok(picked <= other + 1e-6, `auto AICc ${picked} > ${model} ${other}`);
     }
-    assert.ok(picked.v <= emax.v + 1e-6);
-    assert.notDeepEqual([api.state.fits.DrugA.model, api.state.fits.DrugB.model], ['log_linear', 'log_linear']);
   } finally {
     el('covariateToggle').checked = false;
   }
+});
+
+// Codex review round 2: 8 studies, SE 10; placebo 0.1i, A at 5: 0.1i + 1 + 0.01 sin(i), A at 20: 0.1i + 1.6 + 0.01 cos(i).
+// R (metafor FE, fitstats AICc, S/ci3/aicc.R): log-linear AICc 185.4903488053 (Q 7.18906456912e-05, p 9);
+// Emax at its best ED50 5.00770892: AICc 191.5562159170 (Q 4.93640821584e-06, p 10). Q falls by 7e-5 for one more
+// parameter, so log-linear wins; a score with n log(Q / n) (an estimated residual scale) picks Emax.
+const K8 = 'study,treatment,dose,effect,se\n' + Array.from({ length: 8 }, (_, i) =>
+  [`K${i},Placebo,0,${0.1 * i},10`, `K${i},A,5,${0.1 * i + 1 + 0.01 * Math.sin(i)},10`, `K${i},A,20,${0.1 * i + 1.6 + 0.01 * Math.cos(i)},10`].join('\n')).join('\n');
+test('Auto scores with the likelihood of the given sampling variances, as metafor FE', () => {
+  fit(K8, 'auto');
+  assert.equal(api.state.fits.A.model, 'log_linear');
+  const data = api.state.rawData;
+  const score = model => b12.jointAICc(data, b12.fitNetwork(data, model, {}, 3).fits, false, {});
+  near(score('log_linear').aicc, 185.4903488053, 1e-6, 'log-linear AICc');
+  const emax = score('emax');
+  near(emax.aicc, 191.556215917, 1e-5, 'Emax AICc');
+  near(emax.joint.fits.A.ed50, 5.00770892, 1e-3, 'Emax ED50');
+});
+
+// Codex review round 2: one arm per study and no free baseline -- each study offset takes its only arm, so no curve is
+// identified (R: lm(effect ~ 0 + factor(study) + g) gives g = NA). The page must say so, not report Emax = 0, effect 0, Q 0.
+test('a curve the whole-network fit cannot identify is not reported as an estimated zero', () => {
+  const csv = 'study,treatment,dose,effect,se\nS1,A,5,0.5,0.1\nS2,A,10,0.8,0.1\nS3,A,20,1.1,0.1\nS4,A,40,1.4,0.1';
+  for (const model of ['emax', 'log_linear', 'auto']) {
+    const r = fit(csv, model);
+    assert.equal(api.state.fits.A, undefined, model);
+    assert.equal(r.A, undefined, `${model}: no result row`);
+    assert.match(r.warnings, /No curve for A: the data do not identify it/, model);
+  }
+  // the same doses with a placebo arm in every study are identified
+  const ok = fit(csv.split('\n').map((l, i) => (i ? `${l}\n${l.split(',')[0]},Placebo,0,0,0.1` : l)).join('\n'), 'emax');
+  assert.ok(ok.A && Number.isFinite(ok.A.target) && ok.A.target !== 0);
 });
