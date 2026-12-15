@@ -61,3 +61,18 @@ def test_pools_reuse_pm_engine_and_report_k():
 def test_fail_closed_with_too_few_published():
     o = _run("console.log(JSON.stringify({ok:R.assess({published:[{est:-1,se:0.5}]}).ok}));")
     assert o["ok"] is False
+
+
+# Egger needs >= 3 studies with differing SEs (shared/egger.js returns null otherwise). The verdict used to say
+# "Egger shows no asymmetry (p=n/a)" then: a test that was not run reported as a negative result.
+@pytest.mark.parametrize("pub", [
+    "[{label:'A',est:-0.3,se:0.1},{label:'B',est:-0.1,se:0.2}]",                              # k = 2
+    "[{label:'A',est:-0.3,se:0.1},{label:'B',est:-0.1,se:0.1},{label:'C',est:-0.5,se:0.1}]",  # equal SEs
+])
+@pytest.mark.parametrize("ghosts", ["[]", "[{label:'G',est:-0.25,se:0.15}]"])
+def test_egger_unavailable_is_said_not_read_as_no_asymmetry(pub, ghosts):
+    o = _run(f"const r=R.assess({{published:{pub},ghosts:{ghosts}}});"
+             "console.log(JSON.stringify({egger:r.egger,cls:r.classification,v:r.verdict}));")
+    assert o["egger"] is None
+    assert "no asymmetry" not in o["v"].lower() and "n/a" not in o["v"]
+    assert "Egger test is unavailable" in o["v"]
