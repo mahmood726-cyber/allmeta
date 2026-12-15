@@ -86,6 +86,7 @@
     <p class="note" style="margin-top:0.5rem">Fisher z: <code>z = atanh(r)</code>, variance <code>1/(n−3)</code> (Fisher 1921). Pooling on the z-scale, back-transformed via <code>tanh</code>. Prediction interval uses t<sub>k−1</sub> (Cochrane v6.5).</p>
     <div id="f-tools" role="group" aria-label="Data tools"><button type="button" data-tool="example">Load example</button> <button type="button" data-tool="clear">Clear</button> <button type="button" data-tool="convert">Convert tabs/semicolons</button></div>
     <div id="f-notice" class="note" role="status" hidden></div>
+    <div id="alm-conv" role="group" aria-label="Bring in studies from a file or test statistics"></div>
   </section>
   <section class="panel">
     <h2>Pooled estimate</h2>
@@ -236,6 +237,8 @@
 <script src="../meta-regression/estimator-panel.js"></script>
 <script src="mod-core.js"></script>
 <script src="mod-ui.js"></script>
+<script src="conv-core.js"></script>
+<script src="conv-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/pins.js"></script>
 <script src="validate/adapter.js"></script>
