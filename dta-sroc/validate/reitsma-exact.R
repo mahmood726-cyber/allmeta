@@ -4,7 +4,9 @@
 # Run: Rscript reitsma-exact.R > reitsma-exact.json   (needs mada; also runs in the repo's bundled webR)
 #
 # shared/dta-bivariate.js is a port of the optimiser mada uses (mvmeta: 10 IGLS steps, then BFGS stopped at
-# reltol = sqrt(machine epsilon)), so page and mada agree to about 1e-6 by construction. This script finds the
+# reltol = sqrt(machine epsilon)); sharing that algorithm does not guarantee a numerical error bound.
+# Fixture-specific absolute tolerances and coverage limits are documented in README.md (Exact-reference checks).
+# Neither JS engine is guaranteed to be closer to the optimum than mada. This script finds the
 # optimum itself, from the exact matrix-form gradient (nlminb from several starts, then Newton steps until the
 # gradient is at rounding level), and reports mada's distance from it. The page is compared in
 # hub/shared/tests/unit/p03-dta-reitsma-exact.test.mjs.
