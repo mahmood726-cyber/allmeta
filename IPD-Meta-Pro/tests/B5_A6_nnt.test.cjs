@@ -170,3 +170,54 @@ test('A6: NNT at tiny baseline risks and just above whole numbers (Codex #770, #
   assert.ok(nnt('OR', 0.5, 1e-12).nnt >= 2000000000001);
   assert.equal(nnt('OR', 0.5, 0.5).nnt, 6, 'control: exactly 6');
 });
+
+// Codex review of PR #830: after a refused rerun the panel computed P(OR < 1) from the saved (binary) analysis
+// settings but labelled it from the form's current settings, "P(OR > 0)". Reproduction: binary_benefit with a constant
+// time = 1, run as binary OR; then continuous MD with time as the outcome is refused (zero variance) and the binary
+// result stays on screen. Requirement: every label, scale and input of the Risk Predict and Living SR panels comes
+// from the settings of the results shown, not from the form.
+function refusedOutcomeSwitch() {
+  const p = page();
+  p.run('confirm = function () { return true; }');
+  p.analyse(DATA.binary_benefit.map(r => ({ ...r, time: 1 })), 'binary');
+  const mu = p.run('APP.results.pooled.pooled');
+  for (const [id, v] of Object.entries({ outcomeType: 'continuous', effectMeasure: 'MD', varEvent: 'time' })) p.document.getElementById(id).value = v;
+  p.run('runAnalysis()');
+  assert.equal(p.run('APP.lastRunRefused'), true, 'the continuous rerun is refused');
+  assert.equal(p.run('APP.results.pooled.pooled'), mu, 'the binary result stays on screen');
+  assert.equal(p.run('APP.config.outcomeType'), 'continuous', 'the form holds the refused settings');
+  return { p, mu };
+}
+test('A6: after a refused outcome switch the probability is labelled by the measure it was computed for (Codex #830)', () => {
+  const { p } = refusedOutcomeSwitch();
+  p.sandbox.__pd = { age: 60, sex: 1, baselineRisk: 0.5, stage: 'II' };
+  const saved = p.run('IndividualRiskPredictor.predict(__pd, APP.results, Object.assign({}, APP.config, APP.analysisSettings))');
+  assert.ok(saved && saved.nnt, 'reference from the saved settings');
+  const html = rendered(p, '50');
+  assert.match(html, /Predicted OR/);
+  assert.match(html, new RegExp('>' + (saved.probabilityOfBenefit * 100).toFixed(0) + '%</div>\\s*<div[^>]*>Prob\\. of Benefit \\(ratio &lt; 1\\)'),
+    'P(OR < 1) is labelled as the probability of a ratio below 1');
+  assert.doesNotMatch(html, /P\(OR &gt; 0\)/, 'not as P(OR > 0)');
+  assert.match(html, new RegExp('>' + saved.nnt + '</div>\\s*<div[^>]*>NNT'), 'the NNT of the binary result is shown');
+  // the panel's form also follows the result: the binary result needs the baseline-risk field
+  p.run('var __m2 = null; document.body.appendChild = function (el) { __m2 = el; return el; };');
+  p.run('showRiskPredictor()');
+  assert.match(String(p.run('__m2 ? __m2.innerHTML : ""')), /id="predBaseline"/, 'baseline-risk field offered for the binary result');
+});
+test('A6: after a refused outcome switch the Living SR panel shows the pooled ratio, not the log ratio (Codex #830)', () => {
+  const { p, mu } = refusedOutcomeSwitch();
+  p.run('LivingReviewMonitor.state.history = []; var __m3 = null; document.body.appendChild = function (el) { __m3 = el; return el; };');
+  p.run('showLivingReviewDashboard()');
+  const html = String(p.run('__m3 ? __m3.innerHTML : ""'));
+  assert.match(html, new RegExp(Math.exp(mu).toFixed(3) + '\\s*</div>\\s*<div[^>]*>\\s*Pooled HR/OR'), 'exp(log OR) labelled as a ratio');
+  assert.doesNotMatch(html, new RegExp('>\\s*' + mu.toFixed(3).replace('-', '\\-') + '\\s*<'), 'the log odds ratio is not shown as the effect');
+});
+test('A6: after a refused outcome switch the CSV tables still give the odds ratio, not the log odds ratio as "MD" (Codex #830)', () => {
+  const { p, mu } = refusedOutcomeSwitch();
+  p.run('var __csv = null; Blob = function (parts) { __csv = parts.join(""); }; URL.createObjectURL = function () { return "blob:x"; }; URL.revokeObjectURL = function () {};');
+  p.run('downloadTablesCSV()');
+  const csv = String(p.run('__csv'));
+  assert.match(csv, /Study,N,Events,OR,/, 'effect column named OR');
+  assert.doesNotMatch(csv, /Study,N,Events,MD,/, 'not MD');
+  assert.ok(csv.includes(Math.exp(mu).toFixed(4)), 'pooled OR ' + Math.exp(mu).toFixed(4) + ' in the table');
+});
