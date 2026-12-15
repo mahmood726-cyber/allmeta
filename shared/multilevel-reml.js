@@ -7,7 +7,9 @@
  * i.e. a level-3 (between-cluster) variance σ²₃ shared by all rows in a cluster, plus a
  * level-2 (within-cluster, between-unit) variance σ²₂. μ is GLS; (σ²₂, σ²₃) by REML
  * (Nelder-Mead on √variance, then Newton steps on the exact gradient with the bounds ≥ 0;
- * a component on the boundary is returned as exactly 0). Each cluster block is inverted in closed form via
+ * boundary candidates are checked explicitly and accepted components are exactly 0).
+ * This local optimisation does not guarantee the global optimum for every dataset.
+ * Each cluster block is inverted in closed form via
  * Sherman-Morrison (the σ²₃ term is rank-1), so it scales to large clusters.
  *
  * fit(rows) — rows: [{ cluster, y, v }, …]. Returns
@@ -105,8 +107,10 @@
     var f = function (p) { return _negLL(clusters, p[0], p[1]).negLL; };
     var scale = Math.max(x[0] + x[1], 1e-8), fx, it, j;
     x = x.map(function (v, i) { return fixed[i] ? 0 : Math.max(0, v); });
-    // snap a component that is numerically at the boundary and pushed into it
-    for (j = 0; j < 2; j++) if (!fixed[j] && x[j] < 1e-6 * scale) {
+    // Check each boundary regardless of estimated heterogeneity: large sampling
+    // variances can flatten the objective before Nelder-Mead gets near zero, and
+    // the Newton Hessian may then be non-positive or numerically unresolved.
+    for (j = 0; j < 2; j++) if (!fixed[j]) {
       var x0 = x.slice(); x0[j] = 0;
       if (_gradient(clusters, x0[0], x0[1])[j] >= 0 && f(x0) <= f(x) + 1e-12) x = x0;
     }
