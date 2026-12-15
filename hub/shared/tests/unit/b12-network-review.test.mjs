@@ -944,3 +944,12 @@ test('only the first content line can be a header, on all five text-input pages'
     assert.ok(!mid.ok, `${page}: a word row after data is refused`);
   }
 });
+
+// cross-design wrote the engine's warning into innerHTML unescaped. Its warnings are fixed strings today, so this
+// guards the next one that quotes input.
+test('cross-design page: a pooled result warning is escaped in the results row', () => {
+  const src = readFileSync(new URL('../../../../cross-design/index.html', import.meta.url), 'utf8');
+  const row = src.slice(src.indexOf('function rowHtml('), src.indexOf('function rowHtml(') + 400);
+  assert.match(row, /esc\(result\.warning\)/, 'the warning goes through esc()');
+  assert.doesNotMatch(row, /"<small>" \+ result\.warning/, 'no raw warning in the row');
+});
