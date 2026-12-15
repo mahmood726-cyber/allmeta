@@ -32200,9 +32200,10 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  if (method !== 'FE') {
   const f0 = fit(0);
   tau2 = Math.max(0, (f0.QE - (k - 2)) / f0.trP);
-  // REML: Fisher scoring, each step halved until the restricted log-likelihood
-  // -(sum log(v + tau2) + log det X'WX + y'Py) / 2 does not fall and the score (y'PPy - tr P) / 2 shrinks (damping, as
-  // metafor's control stepadj; the score test is needed because near the top the likelihood is flat to rounding).
+  // REML: Fisher scoring, each step halved while the restricted log-likelihood
+  // -(sum log(v + tau2) + log det X'WX + y'Py) / 2 falls (damping, as metafor's control stepadj), or while it is flat to
+  // rounding (near the top) and the score (y'PPy - tr P) / 2 grows. The score alone is no guide elsewhere: on the way to
+  // a maximum at the bound tau2 = 0 it grows (-1.42 at 0.11, -4.42 at 0), and requiring it to shrink stalled there.
   // Undamped, the steps could cycle and the 1000th iterate was returned as the estimate (tau2 3.43 for an optimum of 1.72).
   if (method !== 'DL') {
    const ll = t2 => { const g = fit(t2); return -0.5 * (v.reduce((s, a) => s + Math.log(a + t2), 0) + Math.log(g.D) + g.QE); };
@@ -32211,7 +32212,12 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
    for (let it = 0; it < 1000 && !converged; it++) {
     const f = fit(tau2), l0 = ll(tau2), s0 = Math.abs(sc(tau2));
     let step = (f.yPPy - f.trP) / f.trPP, next = Math.max(0, tau2 + step);
-    for (let h = 0; h < 60 && (ll(next) < l0 - 1e-13 * (1 + Math.abs(l0)) || Math.abs(sc(next)) > s0); h++) { step /= 2; next = Math.max(0, tau2 + step); }
+    const tol = 1e-13 * (1 + Math.abs(l0));
+    for (let h = 0; h < 60; h++) {
+     const l1 = ll(next);
+     if (!(l1 < l0 - tol || (Math.abs(l1 - l0) <= tol && Math.abs(sc(next)) > s0))) break;
+     step /= 2; next = Math.max(0, tau2 + step);
+    }
     converged = Math.abs(next - tau2) <= 1e-10 * (1 + tau2);
     tau2 = next;
    }
@@ -33500,15 +33506,19 @@ const Statistics = {
 
  const sign = side === 'right' ? -1 : 1;
  const sorted = effects.map((e, i) => ({ e: sign * e, v: variances[i] })).sort((a, b) => a.e - b.e);
- let k0 = 0, centre = 0;
- for (let iter = 0, last = -1; n >= 3 && k0 !== last && iter < 100; iter++) {
+ let k0 = 0, centre = 0, settled = n < 3;
+ for (let iter = 0, last = -1; n >= 3 && !settled && iter < 100; iter++) {
  last = k0;
  const kept = sorted.slice(0, n - k0);
  centre = MetaAnalysis.randomEffectsDL(kept.map(s => s.e), kept.map(s => s.v)).pooled;
  const byDistance = sorted.map(s => s.e - centre).sort((a, b) => Math.abs(a) - Math.abs(b));
  const Sr = byDistance.reduce((sum, d, i) => sum + (d > 0 ? i + 1 : 0), 0);
  k0 = Math.min(n - 1, Math.max(0, Math.round((4 * Sr - n * (n + 1)) / (2 * n - 1))));
+ settled = k0 === last;
  }
+ // k0 can alternate (1, 2, 1, 2, ...); metafor's trimfill then stops ("did not converge" after maxiter 100). The last
+ // iterate is not an estimate, so none is returned.
+ if (!settled) return { error: 'Trim-and-fill did not converge (the number of missing studies alternates between iterations); no adjusted estimate.', side };
 
  const imputed = sorted.slice(n - k0).map(s => ({ effect: sign * (2 * centre - s.e), variance: s.v }));
 
@@ -39232,8 +39242,13 @@ if (forestCanvas && view.ci) {
 
 
  const tf = PublicationBias.trimAndFill(r.studies.map(s => s.effect), r.studies.map(s => s.variance));
-
- document.getElementById('imputedStudies').textContent = tf.k0;
+ document.getElementById('imputedStudies').textContent = tf.error ? 'not converged' : tf.k0;
+ if (tf.error) {
+  // no settled trim-and-fill result: say so, draw nothing as if adjusted
+  document.getElementById('adjustedEffect').textContent = 'Not computed: did not converge';
+  const tfCanvas = document.getElementById('trimFillPlot');
+  if (tfCanvas && tfCanvas.getContext) { const c = tfCanvas.getContext('2d'); if (c) c.clearRect(0, 0, tfCanvas.width, tfCanvas.height); }
+ } else {
 
  // Plot the same observed and imputed effects used by the displayed adjustment.
  const trimFillCanvas = document.getElementById('trimFillPlot');
@@ -39254,6 +39269,7 @@ if (forestCanvas && view.ci) {
  const adjUpper = isLogScale ? Math.exp(tf.adjusted.pooled + Stats.normalQuantile(1 - (1 - view.level) / 2) *tf.adjusted.se) : tf.adjusted.pooled + Stats.normalQuantile(1 - (1 - view.level) / 2) *tf.adjusted.se;
 
  document.getElementById('adjustedEffect').textContent = `${adjEffect.toFixed(2)} (${adjLower.toFixed(2)}-${adjUpper.toFixed(2)})`;
+ }
 
  renderIPDFittedNarratives(r, view, egger, begg);
 
@@ -42773,13 +42789,14 @@ function runCombinedIPDADAnalysis() {
 
 
 
- const displayEffect = Math.exp(pooled.pooled);
-
- const displayCI = `${Math.exp(pooled.pooled - getConfZ() *pooled.se).toFixed(2)}-${Math.exp(pooled.pooled + getConfZ() *pooled.se).toFixed(2)}`;
-
-
-
- const measureName = APP.combinedResults.nIPD > 0 ? 'Pooled OR' : 'Pooled ratio (exp of the published log effects)';
+ // the measure these effects are on (checked above): log OR with patient data, else the published trials' measure.
+ // Ratios are pooled on the log scale and shown exponentiated; MD, SMD and RD stay on their own scale.
+ const measure = APP.combinedResults.nIPD > 0 ? 'OR' : APP.aggregateData[0].measure;
+ APP.combinedResults.measure = measure;
+ const back = ['HR', 'OR', 'RR'].includes(measure) ? Math.exp : (x => x);
+ const displayEffect = back(pooled.pooled);
+ const displayCI = `${back(pooled.pooled - getConfZ() *pooled.se).toFixed(2)} to ${back(pooled.pooled + getConfZ() *pooled.se).toFixed(2)}`;
+ const measureName = 'Pooled ' + measure + ' (' + (['HR', 'OR', 'RR'].includes(measure) ? IPD_PUBLISHED_MEASURES[measure].replace(/^log /, '') : IPD_PUBLISHED_MEASURES[measure]) + ')';
  const droppedText = droppedIPD.length ? ` Left out (fewer than 5 patients in an arm): ${droppedIPD.join(', ')}.` : '';
  showNotification(`Combined ${APP.combinedResults.nIPD} IPD studies + ${APP.combinedResults.nAD} published studies. ${measureName}: ${displayEffect.toFixed(2)} (${displayCI}).${droppedText}`, droppedIPD.length ? 'warning' : 'success');
 
@@ -44704,9 +44721,8 @@ function runTrimAndFill(studies) {
  const variances = studies.map(s => s.se * s.se);
 
  const tf = PublicationBias.trimAndFill(effects, variances);
-
+ if (tf.error) return { filledStudies: null, adjustedEffect: null, originalEffect: MetaAnalysis.randomEffectsDL(effects, variances).pooled, message: tf.error };
  return {
-
  filledStudies: tf.k0,
 
  adjustedEffect: tf.adjusted.pooled,

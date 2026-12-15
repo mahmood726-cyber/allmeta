@@ -123,6 +123,12 @@ test('4: meta-regression matches R; a trial without the number is left out', () 
   assert.ok(!osc.error, osc.error);
   near(osc.tau2, 1.7226052146, 1e-6, 'tau2'); near(osc.slope, -0.3668580699, 1e-6, 'slope'); near(osc.seSlope, 0.2957682442, 1e-6, 'se');
   near(osc.pValue, 0.2148435558, 1e-6, 'p'); near(osc.intercept, 1.8077212198, 1e-6); near(osc.seIntercept, 1.5558255869, 1e-6);
+  // REML on its bound: the likelihood is highest at tau2 0 (score -4.42 there). rma(..., method="REML") gives tau2 2.8e-6
+  // (6e-13 with threshold=1e-12); rma(..., tau2=0): slope 0.1285489834 (se 0.1057496783, p 0.2241385074), intercept -1.9016451017 (se 0.0980399406)
+  const bound = call(`MetaAnalysis.metaRegression(__d.y, __d.v, __d.x, 'REML')`, { y: [-1.91, -1.74, .2, -1.65], v: [.01, .1, 1, .1], x: [0, 1, 2, 3] });
+  assert.ok(!bound.error, bound.error);
+  near(bound.tau2, 0, 1e-9, 'tau2'); near(bound.slope, 0.1285489834, 1e-8); near(bound.seSlope, 0.1057496783, 1e-8);
+  near(bound.pValue, 0.2241385074, 1e-8); near(bound.intercept, -1.9016451017, 1e-8); near(bound.seIntercept, 0.0980399406, 1e-8);
   r = f('FE'); near(r.slope, 0.09051786607); near(r.seSlope, 0.03486748149); near(r.pValue, 0.00943012);
   r = f('DL'); near(r.slope, 0.0843026); near(r.seSlope, 0.05321532); near(r.tau2, 0.1113628);
   near(call('MetaAnalysis.metaRegressionR2(__d.y, __d.v, 0.10490945884)', { y: yi, v: vi }), 0.3664601, 1e-5);
@@ -151,6 +157,16 @@ test('5: trim-and-fill matches metafor', () => {
   // Ties: metafor sorts yi, then rank(abs(yi - beta), ties.method = "first") (metafor 5.2-1 source), so tied distances
   // are NOT averaged. trimfill(rma(c(-1,-1,1,1), c(.1,.1,.1,.1), method="DL"), side="left"): k0 1, beta -0.3333333
   // (same for the inputs in any order)
+  // k0 alternating 1, 2, 1, 2: trimfill(rma(y, v, method="DL")) and side="left" stop: "Trim and fill algorithm did not
+  // converge."; side="right": k0 0, beta 0.4861355, se 0.2398857. No estimate is offered as settled.
+  const ay = [0.2, 0.3, -1.1, 2, 1.8, 0.8], av = [0.01, 10, 10, 1, 10, 0.1];
+  for (const side of ['auto', 'left']) {
+    r = call(`PublicationBias.trimAndFill(__d.y, __d.v, '${side}')`, { y: ay, v: av });
+    assert.match(String(r.error), /not converge/i, side); assert.equal(r.adjusted, undefined); assert.equal(r.k0, undefined);
+  }
+  r = call(`PublicationBias.trimAndFill(__d.y, __d.v, 'right')`, { y: ay, v: av });
+  assert.equal(r.k0, 0); near(r.adjusted.pooled, 0.4861355, 1e-6); near(r.adjusted.se, 0.2398857, 1e-6);
+  assert.match(call('runTrimAndFill(__d)', ay.map((e, i) => ({ effect: e, se: Math.sqrt(av[i]) }))).message, /not converge/i);
   for (const yy of [[-1, -1, 1, 1], [1, 1, -1, -1], [1, -1, 1, -1]]) {
     r = call("PublicationBias.trimAndFill(__d, [.1, .1, .1, .1], 'left')", yy);
     assert.equal(r.k0, 1); near(r.adjusted.pooled, -1 / 3);
@@ -276,6 +292,14 @@ test('9c: published data on another scale, or with no usable uncertainty, are re
   for (const [id, v] of Object.entries({ varStudy: 'study', varTreatment: 'treatment', varEvent: 'event', outcomeType: 'binary' })) el(id).value = v;
   p.run('__notes = []; runCombinedIPDADAnalysis()');
   assert.ok(call('__notes').some(n => /Not computed/.test(n[0]) && /\bC\b/.test(n[0]) && /HR/.test(n[0])), JSON.stringify(call('__notes')));
+  // without patient data the published measure is used and kept on its own scale: two MD studies -2 (SE .2) pool to
+  // MD -2 (REML tau2 0, SE .1414): -2.00 (-2.28 to -1.72); it used to print "Pooled ratio 0.14"
+  p.run('APP.data = []; APP.aggregateData = []; addAggregateData("M1", -2, .2, 50, null, { measure: "MD" }); addAggregateData("M2", -2, .2, 50, null, { measure: "MD" }); __notes = []; runCombinedIPDADAnalysis()');
+  const msg = call('__notes').map(n => n[0]).join(' | ');
+  assert.match(msg, /Pooled MD[^:]*: -2\.00 \(-2\.28 to -1\.72\)/, msg); assert.doesNotMatch(msg, /0\.14|ratio/i, msg);
+  // ratio measures are shown as ratios: two log HR 0.3 -> HR 1.35
+  p.run('APP.aggregateData = []; addAggregateData("H1", .3, .2, 50, null, { measure: "HR" }); addAggregateData("H2", .3, .2, 50, null, { measure: "HR" }); __notes = []; runCombinedIPDADAnalysis()');
+  assert.match(call('__notes').map(n => n[0]).join(' | '), /Pooled HR[^:]*: 1\.35 \(1\.02 to 1\.78\)/);
   // the dialog asks for the measure
   assert.match(p.run('String(showAddAggregateDataModal)'), /id="adMeasure"/);
 });
