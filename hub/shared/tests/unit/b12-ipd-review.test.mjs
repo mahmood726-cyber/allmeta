@@ -646,3 +646,53 @@ test('21: a trim-and-fill refusal says which reason applies', () => {
   assert.equal(n, 'not converged'); assert.match(a, /did not converge/); assert.doesNotMatch(a, /equal standard errors/);
   assert.equal(p.run('PublicationBias.trimAndFill'), keep);
 });
+
+test('22: minimum numbers of trials follow metafor, direct and through the buttons', () => {
+  // R 4.6.0 / metafor, boundary cases (y 0, 1; v .1, .2; x 0, 1 / y 0, 1, .4; v .1, .2, .15; x 0, 1, 2):
+  //  rma(y, v, mods=~x, method="FE") k = 2 = p: b0 0, b1 1, se1 0.5477225575 (= sqrt(.3)); DL / REML k = 2: "Number of
+  //  parameters to be estimated is larger than the number of observations"; k = 3: FE b1 0.2380952381 se 0.2488066758,
+  //  DL and REML b1 0.215625 se 0.4336925094 (tau2 0.251667)
+  //  trimfill(rma(y, v, method="DL")): k = 1 "Stopped because k = 1" (any side); k = 2 auto: stops (side regression is
+  //  DL with k = p); side="left": k0 1, 0, se 0.5176205507; side="right": k0 0, 0.45, se 0.4974937186;
+  //  k = 3 auto = left: k0 2, 0, se 0.3058613985; right: k0 0, 0.3993938653, se 0.2834071053
+  //  rma(.3, .1) (FE / DL / REML): 0.3, se 0.3162278, tau2 0
+  const mr = (y, v, x, m) => call(`MetaAnalysis.metaRegression(__d.y, __d.v, __d.x, '${m}')`, { y, v, x });
+  const y2 = [0, 1], v2 = [.1, .2], y3 = [0, 1, .4], v3 = [.1, .2, .15];
+  let r = mr(y2, v2, [0, 1], 'FE');
+  assert.ok(!r.error, r.error); near(r.slope, 1, 1e-12); near(r.seSlope, Math.sqrt(.3), 1e-12); near(r.intercept, 0, 1e-12); near(r.tau2, 0, 0);
+  for (const m of ['DL', 'REML']) assert.match(String(mr(y2, v2, [0, 1], m).error), /at least 3 trials/, m);
+  assert.match(String(mr([.3], [.1], [0], 'FE').error), /at least 2 trials/);
+  r = mr(y3, v3, [0, 1, 2], 'FE'); near(r.slope, 0.2380952381, 1e-9); near(r.seSlope, 0.2488066758, 1e-9);
+  for (const m of ['DL', 'REML']) { r = mr(y3, v3, [0, 1, 2], m); near(r.slope, 0.215625, 1e-6, m); near(r.seSlope, 0.4336925094, 1e-6, m); near(r.tau2, 0.251667, 1e-6, m); }
+  // the meta-regression button with 2 trials: fixed effect fits, random effects refuses
+  setResults(y2, v2.map(Math.sqrt));
+  p.run(`APP.config.studyVar = 'study_id'; APP.data = [{study_id: 'T0', cov: 0}, {study_id: 'T1', cov: 1}]; __alerts.length = 0;`);
+  p.run(`document.getElementById('metaregType').value = 'fixed'; runMetaRegression('cov')`);
+  assert.equal(call('__alerts').length, 0, JSON.stringify(call('__alerts')));
+  assert.match(String(p.run(`document.getElementById('metaregCoefBody').innerHTML`)), /1\.000/);
+  p.run(`document.getElementById('metaregType').value = 'random'; runMetaRegression('cov')`);
+  assert.match(call('__alerts').join(' | '), /at least 3 trials/);
+  // trim-and-fill
+  const tf = (y, v, s) => call(`PublicationBias.trimAndFill(__d.y, __d.v, '${s}')`, { y, v });
+  for (const s of ['auto', 'left', 'right']) assert.match(String(tf([.3], [.1], s).error), /at least 2 trials/, s);
+  assert.match(String(tf(y2, v2, 'auto').error), /too few trials \(2\)/);
+  r = tf(y2, v2, 'left'); assert.equal(r.k0, 1); near(r.adjusted.pooled, 0, 1e-9); near(r.adjusted.se, 0.5176205507, 1e-9);
+  r = tf(y2, v2, 'right'); assert.equal(r.k0, 0); near(r.adjusted.pooled, 0.45, 1e-9); near(r.adjusted.se, 0.4974937186, 1e-9);
+  for (const s of ['auto', 'left']) { r = tf(y3, v3, s); assert.equal(r.k0, 2, s); near(r.adjusted.pooled, 0, 1e-9, s); near(r.adjusted.se, 0.3058613985, 1e-9, s); }
+  r = tf(y3, v3, 'right'); assert.equal(r.k0, 0); near(r.adjusted.pooled, 0.3993938653, 1e-9); near(r.adjusted.se, 0.2834071053, 1e-9);
+  // runTrimAndFill (automatic side): k = 2 refused as metafor, k = 3 as metafor
+  const run = (y, v) => call('runTrimAndFill(__d)', y.map((e, i) => ({ effect: e, se: Math.sqrt(v[i]) })));
+  assert.equal(run(y2, v2).adjustedEffect, null); assert.match(run(y2, v2).message, /too few trials/);
+  r = run(y3, v3); assert.equal(r.filledStudies, 2); near(r.adjustedEffect, 0, 1e-9);
+  // the main panel, through the real analysis: 2 trials -> "too few trials (2; choosing the side needs 3)"
+  const base = [3, 5, 4, 6, 5, 7, 4, 5, 6, 3, 5, 4];
+  p.analyse([0, 1].flatMap((d, k) => base.flatMap(b => [{ study: 'S' + k, treatment: 0, event: b * (k + 1), time: 1 }, { study: 'S' + k, treatment: 1, event: b * (k + 1) + d, time: 1 }])), 'continuous');
+  runTimers();
+  assert.match(String(p.run("document.getElementById('adjustedEffect').textContent")), /too few trials \(2; choosing the side needs 3\)/);
+  // pooling one study: the published-data button and the synthesis give the trial itself (rma(.3, .1): 0.3, se 0.3162278)
+  p.run('APP.data = []; APP.aggregateData = []; addAggregateData("P1", .3, Math.sqrt(.1), 50, null, { measure: "MD" }); __notes = []; runCombinedIPDADAnalysis()');
+  assert.match(call('__notes').map(n => n[0]).join(' | '), /Pooled MD[^:]*: 0\.30 \(-0\.32 to 0\.92\)/);
+  const one = call(`BeyondR40.ipdADSynthesis([], [{ study: 'A', yi: .3, vi: .1 }])`);
+  assert.ok(!one.error, one.error); near(one.combined.estimate, 0.3, 1e-12); near(one.combined.se, Math.sqrt(.1), 1e-12); near(one.combined.tau2, 0, 0);
+  assert.match(String(call(`BeyondR40.ipdADSynthesis([], [])`).error), /no studies/);
+});

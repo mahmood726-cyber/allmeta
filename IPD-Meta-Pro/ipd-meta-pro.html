@@ -32213,7 +32213,12 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  // in other units (y * c, v * c^2; x * a + b) give the equivalent fit.
  metaRegression: (y, v, x, method) => {
  const k = y.length;
- if (k < 3) return { error: 'Meta-regression needs at least 3 trials with a number for this variable.' };
+ // metafor's minimums for intercept + slope (p = 2): fixed effect needs k >= p (rma method="FE" fits k = 2 exactly);
+ // a between-trial variance needs k >= p + 1 (DL / REML at k = 2: "Number of parameters to be estimated is larger
+ // than the number of observations").
+ const minK = method === 'FE' ? 2 : 3;
+ if (k < minK) return { error: 'Meta-regression needs at least ' + minK + ' trials with a number for this variable' +
+  (method === 'FE' ? '.' : ' (one more than the 2 coefficients, to estimate the between-trial variance).') };
  if (!v.every(a => Number.isFinite(a) && a > 0) || !y.every(Number.isFinite) || !x.every(Number.isFinite)) return { error: 'Not computed: every trial needs a finite effect, a positive variance and a finite value of the variable.' };
  // A moderator is constant only when its values are exactly equal: distinct doubles are distinct data, whatever
  // their offset (2^40 + i/1024 is a valid moderator). Centring subtracts the minimum first (exact for values this
@@ -33568,6 +33573,8 @@ const Statistics = {
  const n = effects.length;
 
  const fe = MetaAnalysis.fixedEffect(effects, variances);
+ // metafor trimfill stops at k = 1 ("Stopped because k = 1") whatever the side
+ if (n < 2) return { error: 'Not computed: trim-and-fill needs at least 2 trials (metafor trimfill stops at k = 1).', reason: 'too-few', needs: 2, side: null };
 
  if (side === 'auto') {
  // the side comes from the sign of the slope on sei. When there is no slope (every trial has the same standard
@@ -33576,19 +33583,23 @@ const Statistics = {
  const mr = MetaAnalysis.metaRegression(effects, variances, variances.map(Math.sqrt), 'DL');
  if (!mr || mr.error || !Number.isFinite(mr.slope)) {
   // reason: 'too-few' (the regression needs 3 trials), 'equal-se' (no slope), or 'no-regression' (not computed)
+  // the side regression is metafor's rma(yi, vi, mods = ~ sei, method = "DL"): it needs k >= 3 (one more than its 2
+  // coefficients); at k = 2 metafor stops too, while an explicit side still runs (below)
   const reason = n < 3 ? 'too-few' : (mr && /same value/.test(String(mr.error)) ? 'equal-se' : 'no-regression');
   const why = { 'too-few': 'there are too few trials (' + n + ') for the regression on the standard error, which needs 3',
    'equal-se': 'every trial has the same standard error', 'no-regression': 'the regression on the standard error was not computed' }[reason];
   return { error: 'Not computed: trim-and-fill cannot choose the side of the missing studies, because ' + why +
-   ' (metafor trimfill stops here too). Choose the side explicitly.', reason, side: null };
+   ' (metafor trimfill stops here too). Choose the side explicitly.', reason, needs: reason === 'too-few' ? 3 : undefined, side: null };
  }
  side = mr.slope < 0 ? 'right' : 'left';
  }
 
  const sign = side === 'right' ? -1 : 1;
  const sorted = effects.map((e, i) => ({ e: sign * e, v: variances[i] })).sort((a, b) => a.e - b.e);
- let k0 = 0, centre = 0, settled = n < 3;
- for (let iter = 0, last = -1; n >= 3 && !settled && iter < 100; iter++) {
+ // the L0 iteration runs from k = 2 when the side is given (metafor: trimfill(rma(c(0,1), c(.1,.2), method="DL"),
+ // side="left") gives k0 1, 0, se 0.5176206); it was skipped below k = 3
+ let k0 = 0, centre = 0, settled = false;
+ for (let iter = 0, last = -1; !settled && iter < 100; iter++) {
  last = k0;
  const kept = sorted.slice(0, n - k0);
  centre = MetaAnalysis.randomEffectsDL(kept.map(s => s.e), kept.map(s => s.v)).pooled;
@@ -39331,7 +39342,7 @@ if (forestCanvas && view.ci) {
   document.getElementById('adjustedEffect').textContent = ({
    'no-convergence': 'Not computed: did not converge',
    'equal-se': 'Not computed: equal standard errors, no side to choose',
-   'too-few': 'Not computed: too few trials to choose the side (needs 3)'
+   'too-few': 'Not computed: too few trials (' + r.studies.length + '; ' + (tf.needs === 2 ? 'trim-and-fill needs 2' : 'choosing the side needs 3') + ')'
   })[tf.reason] || ('Not computed: ' + String(tf.error).replace(/^Not computed:\s*/, ''));
   const tfCanvas = document.getElementById('trimFillPlot');
   if (tfCanvas && tfCanvas.getContext) { const c = tfCanvas.getContext('2d'); if (c) c.clearRect(0, 0, tfCanvas.width, tfCanvas.height); }
@@ -42842,9 +42853,9 @@ function runCombinedIPDADAnalysis() {
 
 
 
- if (allStudyResults.length < 2) {
-
- showNotification('Not computed. At least 2 studies are needed.', 'warning');
+ // metafor rma pools k = 1 (the trial itself, tau2 0); only an empty set has nothing to pool
+ if (allStudyResults.length < 1) {
+ showNotification('Not computed: no study results to pool.', 'warning');
 
  return;
 
@@ -85076,7 +85087,8 @@ function displayValidationResults(results) {
         const badVar = [...ipdStudies, ...adStudies].filter(s => !(Number.isFinite(Number(s.vi)) && Number(s.vi) > 0)).map(s => String(s.study).trim());
         if (badVar.length) overlap.problems.push('no usable standard error for ' + badVar.join(', ') + ' (it must be a positive number)');
         if (overlap.problems.length) return { error: 'Not computed: ' + overlap.problems.join('; ') + '.' };
-        if (ipdStudies.length + adStudies.length < 2) return { error: 'Not computed. At least 2 studies are needed.' };
+        // metafor rma pools k = 1 (the trial itself, tau2 0, I2 0); only an empty set has nothing to pool
+        if (ipdStudies.length + adStudies.length < 1) return { error: 'Not computed: no studies to combine.' };
 
 
 
@@ -85095,8 +85107,8 @@ function displayValidationResults(results) {
         // Combined analysis
 
         const tau2 = this._estimateTau2REML(allStudies);
-
-        const combinedResult = this._runRE(allStudies);
+        // _runRE returns estimate 0, se 0 for one study (pre-existing, shared by ~20 methods); one study is its own estimate
+        const combinedResult = k === 1 ? { estimate: Number(allStudies[0].yi), se: Math.sqrt(Number(allStudies[0].vi)), tau2: 0, I2: 0 } : this._runRE(allStudies);
 
 
 
