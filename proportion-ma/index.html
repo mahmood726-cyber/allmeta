@@ -438,6 +438,7 @@
       var text = document.getElementById('src').value;
       var trans = document.getElementById('trans').value;
       var tauEst = document.getElementById('tau-est').value;
+      if (!(options && options.suppressURL)) _ranSnap = { src: text, trans: trans, tau: tauEst };
       var rows;
       var kw = document.getElementById('k-warn');
       try {
@@ -580,7 +581,18 @@
         poolPiHi: poolPiHi,
       };
 
-      render(perStudy, { poolP: poolP, poolLo: poolLo, poolHi: poolHi, poolPiLo: poolPiLo, poolPiHi: poolPiHi, het: pooled });
+      render(perStudy, { poolP: poolP, poolLo: poolLo, poolHi: poolHi, poolPiLo: poolPiLo, poolPiHi: poolPiHi, het: pooled, fixed: tauEst === 'FE' });
+
+      // One decimal of a percentage cannot show a proportion below 0.05% or above 99.95%: say so and give the
+      // pooled values to three significant figures (the table keeps its format; exports hold full precision).
+      var hidden1 = function (v) { return (v > 0 && v < 0.0005) || (v < 1 && v > 0.9995); };
+      if (kw && (hidden1(poolP) || hidden1(poolLo) || hidden1(poolHi))) {
+        var sig3 = function (v) { return (100 * v).toPrecision(3) + '%'; };
+        kw.textContent = (kw.style.display === 'none' ? '' : kw.textContent + ' ') +
+          'Some values are too small (or too close to 100%) for the one decimal shown in the table: pooled ' + sig3(poolP) +
+          ' (95% CI ' + sig3(poolLo) + ' to ' + sig3(poolHi) + '). The JSON and CSV exports hold full precision.';
+        kw.style.display = 'block';
+      }
 
       // Read-only validation snapshot of the actual computation and render path.
       _validationDetails = {
@@ -615,6 +627,9 @@
       var piTxt = (pooled.poolPiLo != null)
         ? ' &middot; 95% prediction interval = <code>' + fmtPct(pooled.poolPiLo) + ' – ' + fmtPct(pooled.poolPiHi) + '</code>'
         : '';
+      // Under the fixed-effect option tau2 is set to 0, so this interval only reflects the uncertainty of the pooled
+      // value; metafor (method = "EE") and meta (common-effect model) report no prediction interval. Numbers unchanged.
+      if (piTxt && pooled.fixed) piTxt += ' <span id="pi-fe-note">(fixed-effect model: &tau;&sup2; is set to 0, so this is not a between-study prediction interval; metafor and meta report no prediction interval for this model)</span>';
       het.innerHTML = '<span data-gloss="tau2">&tau;&sup2;</span> = <code>' + fmt(pooled.het.tau2, 4) + '</code> &middot; Q = <code>' + fmt(pooled.het.Q, 2) + '</code> (df=' + pooled.het.df + ') &middot; <span data-gloss="i2">I&sup2;</span> = <code>' + pooled.het.i2.toFixed(1) + '%</code>' + piTxt;
 
       drawForest(rows, pooled);
@@ -622,9 +637,18 @@
 
     function drawForest(rows, pooled) {
       var svg = document.getElementById('forest');
-      var W = 600, H = Math.max(200, 50 + (rows.length + 1) * 26 + 30);
-      var padL = 160, padR = 30, padT = 20, padB = 40;
-      var plotW = W - padL - padR;
+      // Label column: 160 px fits about 23 characters at 11 px. Longer labels widen the column (up to 48
+      // characters shown, the rest elided with the full label in a <title>), so a label is never cut off at
+      // the left edge of the picture.
+      var LABEL_FIT = 23, LABEL_MAX = 48;
+      var longest = rows.reduce(function (m, r) { return Math.max(m, String(r.label).length); }, 0);
+      var padL = longest <= LABEL_FIT ? 160 : Math.ceil(20 + 6.4 * Math.min(longest, LABEL_MAX));
+      var shown = function (label) { label = String(label); return label.length > LABEL_MAX ? label.slice(0, LABEL_MAX - 1) + '…' : label; };
+      var padR = 30, padT = 20, plotW = 410, W = padL + plotW + padR;
+      // The axis sits below the pooled diamond (it used to run through it).
+      var py = padT + rows.length * 26 + 18;
+      var axisY = py + 16;
+      var H = Math.max(200, axisY + 42);
 
       // Apply axis range override if set
       var xMin = null, xMax = null;
@@ -650,41 +674,74 @@
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       var svgParts = [''];
       var X = function (p) { return padL + (p - loP) / (hiP - loP) * plotW; };
-
-      // x-axis
-      svgParts.push('<line x1="' + padL + '" y1="' + (padT + H - padT - padB - 22) + '" x2="' + (padL + plotW) + '" y2="' + (padT + H - padT - padB - 22) + '" stroke="currentColor" opacity="0.5"/>');
-
       var escSvg = esc;
-      var plotH = H - padT - padB;
+      var xL = padL, xR = padL + plotW;
+      var inside = function (p) { return p >= loP && p <= hiP; };
+      // Nothing is drawn outside the plot area: an interval that leaves the axis range is cut there and marked
+      // with an arrowhead, and an estimate outside the range is written at that edge.
+      var arrow = function (x, y, dir) {
+        return '<polygon class="forest-arrow" points="' + x + ',' + y + ' ' + (x - dir * 6) + ',' + (y - 4) + ' ' + (x - dir * 6) + ',' + (y + 4) + '" fill="currentColor" opacity="0.55"/>';
+      };
+      var offscale = function (p, y) {
+        if (inside(p)) return '';
+        return p < loP
+          ? '<text class="forest-offscale" x="' + (xL + 9) + '" y="' + (y - 4) + '" text-anchor="start" font-size="9" fill="currentColor">◄ ' + fmtPct(p) + '</text>'
+          : '<text class="forest-offscale" x="' + (xR - 9) + '" y="' + (y - 4) + '" text-anchor="end" font-size="9" fill="currentColor">' + fmtPct(p) + ' ►</text>';
+      };
 
-      // ticks
-      for (var t = 0; t <= 1.0001; t += 0.2) {
-        var xp = X(t);
-        if (xp < padL || xp > padL + plotW) continue;
-        svgParts.push('<line x1="' + xp + '" y1="' + (padT + plotH - 18) + '" x2="' + xp + '" y2="' + (padT + plotH - 26) + '" stroke="currentColor" opacity="0.5"/>');
-        svgParts.push('<text x="' + xp + '" y="' + (padT + plotH - 5) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + (t * 100).toFixed(0) + '%</text>');
+      // x-axis with ticks at round percentages that resolve the plotted range, and a title.
+      svgParts.push('<line class="forest-axis" x1="' + xL + '" y1="' + axisY + '" x2="' + xR + '" y2="' + axisY + '" stroke="currentColor" opacity="0.5"/>');
+      var span = hiP - loP, steps = [0.00001, 0.00002, 0.00005, 0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5];
+      var step = steps[steps.length - 1];
+      for (var si = 0; si < steps.length; si++) { if (span / steps[si] <= 6) { step = steps[si]; break; } }
+      var digits = Math.max(0, -Math.floor(Math.log10(step * 100) + 1e-9));
+      if (Number.isFinite(span) && span > 0) {
+        for (var ti = Math.ceil(loP / step - 1e-9); ti * step <= hiP + step * 1e-9; ti++) {
+          var tv = ti * step, xp = X(tv);
+          if (xp < xL - 0.01 || xp > xR + 0.01) continue;
+          svgParts.push('<line class="forest-tick" x1="' + xp + '" y1="' + axisY + '" x2="' + xp + '" y2="' + (axisY + 5) + '" stroke="currentColor" opacity="0.5"/>');
+          svgParts.push('<text class="forest-tick-label" x="' + xp + '" y="' + (axisY + 17) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.7">' + (tv * 100).toFixed(digits) + '%</text>');
+        }
       }
+      svgParts.push('<text class="forest-axis-label" x="' + (xL + plotW / 2) + '" y="' + (axisY + 33) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.8">Proportion (squares: studies with 95% CI; diamond: pooled)</text>');
 
       rows.forEach(function (r, i) {
         var y = padT + i * 26 + 10;
-        svgParts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' + escSvg(r.label) + '</text>');
-        svgParts.push('<line x1="' + X(r.lo) + '" y1="' + y + '" x2="' + X(r.hi) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>');
+        var lab = shown(r.label);
+        svgParts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" fill="currentColor">' +
+          (lab === String(r.label) ? escSvg(r.label) : '<title>' + escSvg(r.label) + '</title>' + escSvg(lab)) + '</text>');
+        if (r.hi >= loP && r.lo <= hiP) {
+          svgParts.push('<line x1="' + X(Math.max(r.lo, loP)) + '" y1="' + y + '" x2="' + X(Math.min(r.hi, hiP)) + '" y2="' + y + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>');
+          if (r.lo < loP) svgParts.push(arrow(xL, y, -1));
+          if (r.hi > hiP) svgParts.push(arrow(xR, y, 1));
+        }
         var sz = 3 + Math.min(r.rel / 4, 7);
-        svgParts.push('<rect x="' + (X(r.p) - sz) + '" y="' + (y - sz) + '" width="' + (sz * 2) + '" height="' + (sz * 2) + '" fill="var(--accent)"/>');
+        if (inside(r.p)) svgParts.push('<rect x="' + (X(r.p) - sz) + '" y="' + (y - sz) + '" width="' + (sz * 2) + '" height="' + (sz * 2) + '" fill="var(--accent)"/>');
+        svgParts.push(offscale(r.p, y));
       });
 
-      // pooled diamond
-      var py = padT + rows.length * 26 + 18;
-      var px = X(pooled.poolP);
-      var pl = X(pooled.poolLo);
-      var ph = X(pooled.poolHi);
+      // pooled diamond (cut at the axis range like the study intervals)
+      var clampP = function (p) { return Math.min(hiP, Math.max(loP, p)); };
+      var px = X(clampP(pooled.poolP));
+      var pl = X(clampP(pooled.poolLo));
+      var ph = X(clampP(pooled.poolHi));
       svgParts.push('<text x="' + (padL - 10) + '" y="' + (py + 4) + '" text-anchor="end" font-size="11" fill="currentColor" font-weight="600">Pooled</text>');
-      svgParts.push('<polygon points="' + pl + ',' + py + ' ' + px + ',' + (py - 8) + ' ' + ph + ',' + py + ' ' + px + ',' + (py + 8) + '" fill="var(--warn)" opacity="0.9"/>');
+      if (pooled.poolHi >= loP && pooled.poolLo <= hiP)
+        svgParts.push('<polygon points="' + pl + ',' + py + ' ' + px + ',' + (py - 8) + ' ' + ph + ',' + py + ' ' + px + ',' + (py + 8) + '" fill="var(--warn)" opacity="0.9"/>');
+      svgParts.push(offscale(pooled.poolP, py));
       svg.innerHTML = svgParts.join('');
     }
 
+    // Undo point for "Run analysis": the inputs of the previous run. Snapshotting the inputs at the click saved
+    // the text just typed, so the first Undo after a run restored what was already on screen and did nothing.
+    var _ranSnap = null, _undoOverride = null;
     document.getElementById('btn-run').addEventListener('click', function () {
-      window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot && window.alm.resetUndo.snapshot();
+      var now = snapshot();
+      if (_ranSnap && JSON.stringify(_ranSnap) !== JSON.stringify(now) && window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) {
+        _undoOverride = _ranSnap;
+        window.alm.resetUndo.snapshot();
+        _undoOverride = null;
+      }
       run();
     });
 
@@ -693,6 +750,7 @@
 
     // ---- snapshot/restore helpers for reset-undo ----
     function snapshot() {
+      if (_undoOverride) return _undoOverride;
       return {
         src:  document.getElementById('src').value,
         trans: document.getElementById('trans').value,
@@ -701,6 +759,8 @@
     }
     function restore(snap) {
       if (!snap) return;
+      // "Clear all" calls restore({}): empty the data (the options stay). It left everything as it was.
+      if (!Object.keys(snap).length) document.getElementById('src').value = '';
       if (snap.src   !== undefined) document.getElementById('src').value = snap.src;
       if (snap.trans !== undefined) document.getElementById('trans').value = snap.trans;
       if (snap.tau   !== undefined) document.getElementById('tau-est').value = snap.tau;
@@ -766,6 +826,11 @@
       try {
         records = csvRecords(String(text).replace(/^\uFEFF/, ''));
         var width = records.length ? records[0].length : 0;
+        // A header with no comma but with semicolons or tabs is a file in another delimiter (certain evidence):
+        // the comma parser found no events/total column and loaded every row blank.
+        if (width === 1 && /[;\t]/.test(records[0][0]))
+          problem = 'the header row is not comma-separated (it looks ' + (records[0][0].indexOf('\t') >= 0 ? 'tab' : 'semicolon') +
+            '-separated). Save the file as comma-separated CSV with the columns events,total,label';
         records.slice(1).forEach(function (record, i) {
           if (problem || (record.length === 1 && !record[0].trim() && !record.quoted)) return;
           var bad = record.some(function (s) { return s.indexOf('\r') >= 0 && (!record.quoted || /^[\d\s+-]*$/.test(s)); });
@@ -804,6 +869,13 @@
       },
       parse: parseUpload,
     });
+    // A browser fires no change event when the same file is chosen again, so a file corrected after a rejection
+    // could not be re-read. Forget the chosen file once it has been handed to the reader.
+    (function () {
+      var picker = null;
+      try { picker = document.getElementById('alm-csv-mount').querySelector('input[type=file]'); } catch (e) {} // no such node in DOM-less test harnesses
+      if (picker && typeof picker.addEventListener === 'function') picker.addEventListener('change', function () { setTimeout(function () { try { picker.value = ''; } catch (e) {} }, 0); });
+    })();
 
     window.alm.plotExport({
       target: '#alm-plot-mount',
@@ -830,6 +902,13 @@
         run();
       },
     });
+    // This axis is linear (declared log: false) and the plot never used the shared widget's "log" box: hide it
+    // (kept in the DOM so the positions of autosaved controls do not shift).
+    (function () {
+      var logBox = null;
+      try { logBox = document.getElementById('alm-axis-mount').querySelector('input[data-edge="log"]'); } catch (e) {} // no such node in DOM-less test harnesses
+      if (logBox && logBox.parentElement) { logBox.parentElement.hidden = true; logBox.parentElement.style.display = 'none'; }
+    })();
 
     window.alm.resultsExport({
       target: '#alm-export-mount',
