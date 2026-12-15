@@ -184,9 +184,16 @@ C, D, -0.35, 0.14, CD</textarea>
         pairOf.set(r.design, r.pair);
       }
       // All two-arm trials of one comparison are one design, whatever they are labelled: "AB" and "BA", or study names, as
-      // separate designs would turn heterogeneity into inconsistency.
-      const labels = new Map();
-      for (const r of rows) { if (!labels.has(r.pair)) labels.set(r.pair, r.design); r.design = labels.get(r.pair); }
+      // separate designs would turn heterogeneity into inconsistency. So the design key is the comparison itself, kept
+      // apart from the labels: a typed label "AC" on an A-B row must not merge with the A-C pair's generated name "AC".
+      const labels = new Map(), pairsOfLabel = new Map();
+      for (const r of rows) if (!labels.has(r.pair)) labels.set(r.pair, r.design);
+      for (const [pair, label] of labels) pairsOfLabel.set(label, (pairsOfLabel.get(label) || 0) + 1);
+      for (const r of rows) {
+        const label = labels.get(r.pair);
+        r.label = pairsOfLabel.get(label) > 1 ? `${label} (${r.A} vs ${r.B})` : label;
+        r.design = r.pair;
+      }
       return { rows, warns };
     }
 
@@ -362,8 +369,8 @@ C, D, -0.35, 0.14, CD</textarea>
       const __perBodyParts = [""];
       const designs = [...new Set(rows.map(r => r.design))];
       const residuals = [];
-      for (const d of designs) {
-        const dRows = rows.filter(r => r.design === d);
+      for (const key of designs) {
+        const dRows = rows.filter(r => r.design === key), d = dRows[0].label;
         const wTot = dRows.reduce((a, r) => a + 1 / (r.se * r.se), 0);
         const meanObs = dRows.reduce((a, r) => a + (1 / (r.se * r.se)) * r.te, 0) / wTot;
         const predArr = dRows.map((r, i) => cons.fit[rows.indexOf(r)]);

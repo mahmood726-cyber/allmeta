@@ -222,6 +222,14 @@
     // "S1, A, B, NA, NA, 0.4, 0.2", which main read as one record) are merged before the arm check below; B, A is the
     // same contrast as A, B with the sign changed. An outcome given twice for one contrast is the same data counted
     // twice: refused.
+    // Every contrast is first put in one direction (the treatment listed earlier first, effects negated when turned):
+    // the between-outcome correlation below is a centred r of row residuals, so the direction a row was typed in, or
+    // which of two merged rows came first, would otherwise change the fit.
+    rows = rows.map(function (r) {
+      if (!(trtIndex[r.trtA] > trtIndex[r.trtB])) return r;
+      return { studyId: r.studyId, contrastIdx: r.contrastIdx, trtA: r.trtB, trtB: r.trtA,
+        outcomes: (r.outcomes || []).map(function (o) { return o ? { yi: -o.yi, sei: o.sei } : o; }) };
+    });
     var merged = [], byContrast = Object.create(null);
     for (var mi = 0; mi < rows.length; mi++) {
       var mr = rows[mi], mkey = JSON.stringify([mr.studyId, [mr.trtA, mr.trtB].sort()]), into = byContrast[mkey];
