@@ -13,7 +13,7 @@ import { loadHTA, CORE, relDiff } from './_hta_load.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const AlmTail = createRequire(import.meta.url)(path.join(here, '../../../../shared/upper-tail.js'));
 const H = loadHTA([...CORE, 'engine/evppi.js', 'engine/nma.js', 'engine/editorialRevisions.js'],
-    ['HKSJMetaAnalysis', 'PublicationBiasTests', 'NumericalValidation'], { AlmTail });
+    ['HKSJMetaAnalysis', 'PublicationBiasTests', 'NumericalValidation', 'PriorSensitivityAnalysis'], { AlmTail });
 const fx = JSON.parse(fs.readFileSync(path.join(here, 'hta-editorial-r-validation.json'), 'utf8'));
 const TOL = 1e-9;
 const worst = () => { const w = { v: 0, id: '' }; w.rec = (d, id) => { if (!(d <= w.v)) { w.v = d; w.id = id; } }; return w; };
@@ -120,4 +120,50 @@ test('NumericalValidation: built-in checks pass, and its pinned five-study value
     assert.ok(relDiff(r.effect, fx.five.dl.effect) < TOL); assert.ok(relDiff(r.seStandard, fx.five.dl.se) < TOL);
     assert.equal(r.tau2, fx.five.dl.tau2); assert.equal(fx.five.reml.tau2, 0);
     assert.ok(rep !== undefined);
+});
+
+// PriorSensitivityAnalysis: reference is the exact posterior (normal likelihood y = 0.4, se = 0.15):
+// conjugate normal for normal priors, truncated normal for uniform and half-normal priors. Closed form, no R needed.
+const psaSetup = () => {
+    const y = 0.4, se = 0.15, lik = th => -0.5 * ((y - th) / se) ** 2;
+    const phi = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI), Phi = z => 1 - AlmTail.pnormUpper(z);
+    const conj = (m0, s0) => { const p = 1 / se ** 2 + 1 / s0 ** 2; return [(y / se ** 2 + m0 / s0 ** 2) / p, Math.sqrt(1 / p)]; };
+    const trunc = (m, s, a, b) => {
+        const al = (a - m) / s, be = (b - m) / s, Z = Phi(be) - Phi(al), d = (phi(al) - phi(be)) / Z;
+        const v = s * s * (1 + ((Number.isFinite(al) ? al * phi(al) : 0) - (Number.isFinite(be) ? be * phi(be) : 0)) / Z - d * d);
+        return [m + s * d, Math.sqrt(v)];
+    };
+    const hn = conj(0, 0.5);
+    return { lik, priors: [
+        { name: 'N(0,1)', distribution: 'normal', params: { mean: 0, sd: 1 }, exact: conj(0, 1) },
+        { name: 'N(0,0.1)', distribution: 'normal', params: { mean: 0, sd: 0.1 }, exact: conj(0, 0.1) },
+        { name: 'U(-1,1)', distribution: 'uniform', params: { min: -1, max: 1 }, initial: 0.2, proposalSD: 0.3, exact: trunc(y, se, -1, 1) },
+        { name: 'HN(0.5)', distribution: 'halfnormal', params: { sd: 0.5 }, initial: 0.2, proposalSD: 0.3, exact: trunc(hn[0], hn[1], 0, Infinity) },
+        { name: 'U(0.3,0.6)', distribution: 'uniform', params: { min: 0.3, max: 0.6 }, initial: 0.4, proposalSD: 0.2, exact: trunc(y, se, 0.3, 0.6) }] };
+};
+
+test('PriorSensitivityAnalysis: posterior mean and SD within Monte Carlo error of the exact posterior', () => {
+    const { lik, priors } = psaSetup();
+    for (const seed of [1, 12345, 987654]) {
+        const r = new H.PriorSensitivityAnalysis({ nSamples: 50000, seed }).analyze(lik, priors, null);
+        Array.from(r.results).forEach((x, i) => {
+            const [m, sd] = priors[i].exact;
+            assert.ok(Math.abs(x.posteriorMean - m) < 0.04 * sd, `${x.priorName} seed ${seed}: mean ${x.posteriorMean} vs ${m}`);
+            assert.ok(Math.abs(x.posteriorSD / sd - 1) < 0.03, `${x.priorName} seed ${seed}: sd ${x.posteriorSD} vs ${sd}`);
+        });
+    }
+});
+
+test('PriorSensitivityAnalysis: no systematic error over 24 seeds (the old generator gave +1.2% SD in mean and +1.0% in SD)', () => {
+    const y = 0.4, se = 0.15, lik = th => -0.5 * ((y - th) / se) ** 2;
+    const prec = 1 / se ** 2 + 1, m = (y / se ** 2) / prec, sd = Math.sqrt(1 / prec);   // prior N(0, 1)
+    let dm = 0, ds = 0; const n = 24;
+    for (let seed = 1; seed <= n; seed++) {
+        const r = new H.PriorSensitivityAnalysis({ nSamples: 40000, seed: seed * 7919 })
+            .analyze(lik, [{ name: 'n', distribution: 'normal', params: { mean: 0, sd: 1 } }], null).results[0];
+        dm += (r.posteriorMean - m) / sd / n; ds += (r.posteriorSD / sd - 1) / n;
+    }
+    // Monte Carlo SE of these averages is about 0.0025 and 0.002
+    assert.ok(Math.abs(dm) < 0.008, `average error of the posterior mean, in posterior SDs: ${dm}`);
+    assert.ok(Math.abs(ds) < 0.006, `average relative error of the posterior SD: ${ds}`);
 });
