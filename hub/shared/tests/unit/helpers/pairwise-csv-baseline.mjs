@@ -22,96 +22,110 @@ export function mainImport(n) {
   return { rows, idx: [r, o, l, d, c] };
 }
 
-// The header names the property runs over, and what each means (this table is the test's own, not the importer's).
+// The oracle is main's importer itself. A rewritten importer must give main's rows for every header, except where one of
+// the rules below says main misread the header; each rule names the field, says why main was wrong, and says where the
+// value comes from instead. Nothing else may differ.
 export const NAMED = ['study', 'trial', 'name', 'ai', 'bi', 'ci', 'di', 'n1', 'n2', 'n1i', 'n2i', 'events_t', 'n_t', 'events_c', 'n_c'];
 export const UNKNOWN = ['x', 'notes', 'patients', 'year'];
 const NAMES = [...NAMED, ...UNKNOWN];
-// Names main did not read; when a field is named twice, a name main read comes first.
-const NEW = ['n1i', 'ci', 'n2i'];
-function meaning(h, head) {
-  if (h === 'study' || h === 'name') return 'L1';
-  if (h === 'trial') return 'L2';
-  if (h === 'events_t' || h === 'ai') return 'ET';
-  if (['n_t', 'n1', 'n1i'].includes(h)) return 'NT';
-  if (h === 'events_c' || h === 'ci') return 'EC';
-  if (['n_c', 'n2', 'n2i'].includes(h)) return 'NC';
-  // metafor's 2x2 cells: bi = treatment non-events, di = control non-events; without a ci column bi is the
-  // control events, as main read it
-  if (h === 'bi') return head.includes('ci') ? 'BT' : 'EC';
-  if (h === 'di') return 'DC';
-  return '';
-}
-// What a correct reading gives: each field from the column named for it, a total from events + non-events when the
-// file gives those instead, any other field by its place (study 0, events T 1, N T 2, events C 3, N C 4) as main.
-export function truth(head, cells) {
-  const m = head.map(h => meaning(h, head)),
-    at = k => { const o = m.findIndex((x, j) => x === k && !NEW.includes(head[j])); return o >= 0 ? o : m.indexOf(k); },
-    v = k => parseInt(cells[k]);
-  const L = at('L1') >= 0 ? at('L1') : at('L2') >= 0 ? at('L2') : 0;
-  const et = at('ET') >= 0 ? v(at('ET')) : v(1), ec = at('EC') >= 0 ? v(at('EC')) : v(3);
-  const nt = at('NT') >= 0 ? v(at('NT')) : at('ET') >= 0 && at('BT') >= 0 ? et + v(at('BT')) : v(2);
-  const nc = at('NC') >= 0 ? v(at('NC')) : at('EC') >= 0 && at('DC') >= 0 ? ec + v(at('DC')) : v(4);
-  return { name: cells[L], events_t: et, n_t: nt, events_c: ec, n_c: nc };
-}
 const FIELDS = ['name', 'events_t', 'n_t', 'events_c', 'n_c'];
-const same = (a, b) => !!a && !!b && FIELDS.every(f => a[f] === b[f]);
+// a count is a whole number (or blank, which main and the rewrite both read as 0)
+const isCount = v => /^(\d+(\.0*)?)?$/.test(String(v ?? '').trim());
 
-// Why main read a header wrongly (one class per field), or null if the difference is not one of main's misreads.
-function misread(f, k, head, mi) {
-  if (f === 'name') return mi[0] < 0 && head.includes('trial') ? 'name: main does not know "trial" and read column 0' : null;
-  if (mi[k] < 0) {
-    const want = { events_t: [], n_t: ['n1i'], events_c: ['ci'], n_c: ['n2i'] }[f].find(x => head.includes(x) && meaning(x, head));
-    if (want) return `${f}: main does not know "${want}" and read place ${k}`;
-    return f === 'n_t' && head.includes('ci') && head.includes('bi') ? 'n_t: main read place 2 where the file gives ai + bi'
-      : f === 'n_c' && head.includes('di') ? 'n_c: main read place 4 where the file gives events + di' : null;
+// Where each field of main's reading comes from: a column, or the sum of two (events + non-events).
+function expected(head, cells) {
+  const L = head.map(h => String(h).trim().toLowerCase()), M = mainImport(head.join(',') + '\n' + cells.join(',')), mi = M.idx;
+  const first = names => L.findIndex(h => names.includes(h)), has = n => L.includes(n);
+  // metafor's cells only when ai, bi, ci, di are all there and hold counts, and the file gives no totals
+  const CELLS = ['ai', 'bi', 'ci', 'di'].every(x => has(x) && isCount(cells[L.indexOf(x)])) &&
+    !['n1', 'n2', 'n1i', 'n2i', 'n_t', 'n_c'].some(has);
+  const src = { name: mi[0] >= 0 ? mi[0] : 0, events_t: mi[1] >= 0 ? mi[1] : 1, n_t: mi[2] >= 0 ? mi[2] : 2, events_c: mi[3] >= 0 ? mi[3] : 3, n_c: mi[4] >= 0 ? mi[4] : 4 };
+  const why = [];
+  const fix = (cls, f, to) => { why.push(cls); src[f] = to; };
+  // the correct column for a total: its own names (main's first), then the name main did not know, then events +
+  // non-events in metafor's cells, then the place main read
+  const total = (f, own, nw, ev, non, place) => { const o = first(own); return o >= 0 ? o : has(nw) ? L.indexOf(nw) : CELLS ? [src[ev], L.indexOf(non)] : place; };
+
+  // name: a column called "trial" is the study label; main looked only for study / name / author and read column 0
+  if (mi[0] < 0 && has('trial')) fix('name: main does not know "trial" and read column 0', 'name', L.indexOf('trial'));
+  // events T: main's substring rule (contains "event" and "t") took a column that is not treatment events
+  if (mi[1] >= 0 && !['events_t', 'ai'].includes(L[mi[1]])) {
+    const o = first(['events_t', 'ai']); fix(`events_t: main's substring rule took "${L[mi[1]]}"`, 'events_t', o >= 0 ? o : 1);
   }
-  if (head[mi[k]] === 'bi' && head.includes('ci')) return `${f}: main read bi (non-events T in a file with ci) as events C`;
-  return meaning(head[mi[k]], head) === { events_t: 'ET', n_t: 'NT', events_c: 'EC', n_c: 'NC' }[f] ? null
-    : `${f}: main's substring rule took "${head[mi[k]]}"`;
+  // events C, metafor's cells: bi is the treatment non-events and ci the control events; main read bi, or the place
+  if (CELLS && L[mi[3]] === 'bi') fix('events_c: main read bi (non-events T in a file of metafor cells) as events C', 'events_c', has('events_c') ? L.indexOf('events_c') : L.indexOf('ci'));
+  // events C, metafor's ai, n1i, ci, n2i: with no bi, a ci column of counts is the control events; main read place 3
+  else if (mi[3] < 0 && !has('bi') && has('ci') && isCount(cells[L.indexOf('ci')])) fix('events_c: main does not know "ci" (metafor\'s control events) and read place 3', 'events_c', L.indexOf('ci'));
+  // N T and N C: the substring rule ("n" and "t" / "c") took a column that is not a total; or main did not know the
+  // name; or the file gives events + non-events
+  for (const [f, own, nw, ev, non, place, k] of [['n_t', ['n_t', 'n1'], 'n1i', 'events_t', 'bi', 2, 2], ['n_c', ['n_c', 'n2'], 'n2i', 'events_c', 'di', 4, 4]]) {
+    if (mi[k] >= 0 && !own.includes(L[mi[k]])) fix(`${f}: main's substring rule took "${L[mi[k]]}"`, f, total(f, own, nw, ev, non, place));
+    else if (mi[k] < 0 && has(nw)) fix(`${f}: main does not know "${nw}" and read place ${place}`, f, L.indexOf(nw));
+    else if (mi[k] < 0 && CELLS) fix(`${f}: main read place ${place} where the file gives events + ${non}`, f, [src[ev], L.indexOf(non)]);
+  }
+  // a cell that is not a whole number (a range such as 0.2-0.9, text, 12.5) is never a count; main read it as one
+  const used = FIELDS.slice(1).flatMap(f => [].concat(src[f]));
+  if (!used.every(j => isCount(cells[j]))) {
+    if (M.rows.length) why.push('row: main read a cell that is not a whole number as a count');
+    return { rows: [], why, main: M };
+  }
+  const v = j => [].concat(j).reduce((s, x) => s + (parseInt(cells[x]) || 0), 0);
+  const row = { name: cells[src.name], events_t: v(src.events_t), n_t: v(src.n_t), events_c: v(src.events_c), n_c: v(src.n_c) };
+  return { rows: row.n_t > 0 || row.n_c > 0 ? [row] : [], why, main: M };
 }
+const same = (a, b) => a.length === b.length && a.every((r, i) => FIELDS.every(f => r[f] === b[i][f]));
 
-// Every header of five different names from NAMES in every order (1,395,360), and `sample6` seeded six-name headers.
-// importer(text) -> {rows} for the PR. Returns the headers it read wrongly and, for each header it reads differently
-// from main, why main was wrong.
-export function checkImporter(importer, { sample6 = 50000, seed = 7 } = {}) {
+// Every header of five different names from NAMES in every order (1,395,360), with whole-number cells; `sample6` seeded
+// six-name headers with each name in a random case (CI, Ci, ci) and some cells that are not counts (a range, text,
+// a decimal); and `sampleCi` six-name headers that always have a CI column holding a range such as 0.2-0.9.
+// importer(text) -> {rows}. Returns the headers it read differently from the oracle and, by rule, how often each of
+// main's misreads occurred.
+export function checkImporter(importer, { sample6 = 50000, sampleCi = 20000, seed = 7 } = {}) {
   let n = 0, equal = 0; const bad = [], classes = new Map();
-  const one = head => {
+  const one = (head, cells) => {
     n++;
-    const cells = head.map((_, j) => String(3 + 7 * j)), text = head.join(',') + '\n' + cells.join(',');
-    const M = mainImport(text), P = importer(text), T = truth(head, cells), pr = P && P.rows && P.rows[0];
-    if (!same(pr, T)) { bad.length < 50 && bad.push(`${head.join(',')}: read ${JSON.stringify(pr)}, expected ${JSON.stringify(T)}`); return; }
-    if (same(M.rows[0], pr)) { equal++; return; }
-    FIELDS.forEach((f, k) => {
-      if (M.rows[0][f] === T[f]) return;
-      const cls = misread(f, k, head, M.idx);
-      if (!cls) { bad.length < 50 && bad.push(`${head.join(',')}: differs from main in ${f}, which main read right`); return; }
-      const c = classes.get(cls) || { count: 0, example: head.join(',') }; c.count++; classes.set(cls, c);
-    });
+    const text = head.join(',') + '\n' + cells.join(','), E = expected(head, cells), P = importer(text), pr = (P && P.rows) || [];
+    if (!same(pr, E.rows)) { bad.length < 50 && bad.push(`${text.replace('\n', ' | ')}: read ${JSON.stringify(pr)}, expected ${JSON.stringify(E.rows)} (${E.why.join('; ') || 'as main'})`); return; }
+    if (!E.why.length) { equal++; return; }
+    for (const cls of E.why) { const c = classes.get(cls) || { count: 0, example: text }; c.count++; classes.set(cls, c); }
   };
+  const num = head => head.map((_, j) => String(3 + 7 * j));
   const rec = (pre, used) => {
-    if (pre.length === 5) return one(pre.slice());
+    if (pre.length === 5) return one(pre.slice(), num(pre));
     for (let i = 0; i < NAMES.length; i++) if (!used[i]) { used[i] = 1; pre.push(NAMES[i]); rec(pre, used); pre.pop(); used[i] = 0; }
   };
   rec([], []);
   let s = seed; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
-  for (let q = 0; q < sample6; q++) { const pool = [...NAMES], h = []; for (let j = 0; j < 6; j++) h.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]); one(h); }
+  const CASE = [h => h, h => h.toUpperCase(), h => h[0].toUpperCase() + h.slice(1)];
+  const NOT_COUNT = ['0.2-0.9', 'see text', '12.5', 'n/a'];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const draw = (k, must) => { const pool = NAMES.filter(x => x !== must), h = must ? [must] : []; while (h.length < k) h.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]); return shuffle(h); };
+  for (let q = 0; q < sample6; q++) {
+    const h = draw(6), cells = num(h).map(c => rnd() < 0.12 ? NOT_COUNT[Math.floor(rnd() * NOT_COUNT.length)] : c);
+    one(h.map(x => CASE[Math.floor(rnd() * 3)](x)), cells);
+  }
+  for (let q = 0; q < sampleCi; q++) {
+    const h = draw(6, 'ci'), cells = num(h).map((c, j) => h[j] === 'ci' ? '0.2-0.9' : c);
+    one(h.map(x => x === 'ci' ? ['CI', 'Ci', 'ci'][q % 3] : x), cells);
+  }
   return { n, equal, bad, classes };
 }
 
-// The headers main read wrongly, by class, with the number of headers (five names, all orders) in each. A rewritten
-// importer may differ from main only in these, and must read them as `truth` does.
+// main's misreads, one rule each in `expected` (with why). A rewritten importer may differ from main only by these,
+// and the property must see each of them (so none of the rules is dead).
 export const MAIN_MISREADS = [
-  'events_c: main does not know "ci" and read place 3',
-  'events_c: main read bi (non-events T in a file with ci) as events C',
+  'events_c: main read bi (non-events T in a file of metafor cells) as events C',
+  'events_c: main does not know "ci" (metafor\'s control events) and read place 3',
   'events_t: main\'s substring rule took "events_c"',
   'n_c: main does not know "n2i" and read place 4',
   'n_c: main read place 4 where the file gives events + di',
   'n_c: main\'s substring rule took "events_c"',
   'n_t: main does not know "n1i" and read place 2',
-  'n_t: main read place 2 where the file gives ai + bi',
+  'n_t: main read place 2 where the file gives events + bi',
   'n_t: main\'s substring rule took "events_c"',
   'n_t: main\'s substring rule took "events_t"',
   'n_t: main\'s substring rule took "notes"',
   'n_t: main\'s substring rule took "patients"',
   'name: main does not know "trial" and read column 0',
+  'row: main read a cell that is not a whole number as a count',
 ];

@@ -2,8 +2,12 @@
 // column is found by its own name, a field without one is read by its place (study 0, events T 1, N T 2, events C 3,
 // N C 4), and the study comes from column 0. For every header of five names (all orders) from study, trial, name,
 // ai, bi, ci, di, n1, n2, n1i, n2i, events_t, n_t, events_c, n_c and the unknown names x, notes, patients, year
-// (plus 50,000 seeded six-name headers), the PR reads each header as the test's own table of meanings says, and
-// differs from main only where main read it wrongly, in the classes listed in MAIN_MISREADS.
+// (plus 50,000 seeded six-name headers in random case with some cells that are not counts, and 20,000 with a CI
+// column holding a range), the PR reads each header as main did, except where main misread it: the oracle is main's
+// importer with one justified rule per misread (MAIN_MISREADS, in helpers/pairwise-csv-baseline.mjs).
+// Round 3: a column named ci made bi the non-events, so `Study,ai,n1,bi,n2,CI` with 0.2-0.9 in CI imported 0 control
+// events. metafor's cells are read only when ai, bi, ci and di all hold counts and no totals are given, and a cell
+// that is not a whole number is never read as a count.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -26,7 +30,7 @@ function fn(s, name) {
   }
   return '';
 }
-const code = f => { const s = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'); return fn(s, 'pairwiseCsvColumns') + '\n' + fn(s, 'pairwiseCsvImport'); };
+const code = f => { const s = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'); return ['pairwiseCsvColumns', 'pairwiseCsvCount', 'pairwiseCsvImport'].map(n => fn(s, n)).join('\n'); };
 const load = src => { const c = vm.createContext({}); vm.runInContext(src, c); return c; };
 
 test('every build reads a CSV with the same importer, and its import handler uses it', () => {
@@ -59,15 +63,42 @@ test('the reviewed headers: each name on its own, unknown labels from column 0, 
   assert.equal(rows('study,ai,n1,bi,n2\nA,1,10,2,20').byPlace, false);
 });
 
+test('a CI column is not a count, and does not turn bi into non-events (review of #906, round 3)', () => {
+  const c = load(code('app.js'));
+  const rows = t => JSON.parse(JSON.stringify(c.pairwiseCsvImport(t)));
+  // Codex: main imported 20 control events; round 2 imported 0, with no warning
+  for (const ci of ['CI', 'Ci', 'ci']) {
+    const t = `Study,ai,n1,bi,n2,${ci}\nA,10,100,20,110,0.2-0.9`;
+    assert.deepEqual(rows(t).rows, [{ name: 'A', events_t: 10, n_t: 100, events_c: 20, n_c: 110 }], ci);
+    assert.deepEqual(rows(t).rows, mainImport(t).rows, ci);
+  }
+  // all four of ai, bi, ci, di, but ci holds a range: not metafor's cells, so bi is the control events as on main
+  assert.deepEqual(rows('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').rows, mainImport('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').rows);
+  // totals given: bi is the control events even with all four cell names
+  assert.deepEqual(rows('study,ai,bi,ci,di,n1,n2\nA,1,2,3,4,10,20').rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 20 }]);
+  // metafor's cells in any case
+  assert.deepEqual(rows('Study,AI,Bi,CI,dI\nA,1,9,2,8').rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 10 }]);
+  // a count that is not a whole number: the row is left out and named, the others are read
+  const p = rows('study,events_t,n_t,events_c,n_c\nA,1,10,2-3,20\nB,1,10,2,20\nC,1,12.5,2,20');
+  assert.deepEqual(p.rows.map(r => r.name), ['B']);
+  assert.deepEqual(p.skipped, ['A', 'C']);
+  assert.match(p.note, /Left out 2 row\(s\) with a count that is not a whole number: A, C/);
+  assert.equal(rows('study,events_t,n_t,events_c,n_c\nB,1,10,2,20').note, '');
+  // each build's import handler tells the user
+  for (const f of BUILDS) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /alert\(`Imported \$\{(p|imp)\.rows\.length\} studies from \$\{(t|file)\.name\}` \+ (p|imp)\.note\)/, f);
+});
+
 test('every header main read the same as main; every other one only where main misread it', () => {
   const c = load(code('app.js'));
   const r = checkImporter(t => c.pairwiseCsvImport(t));
   assert.deepEqual(r.bad, [], 'headers read wrongly, or differently from main where main was right');
-  assert.equal(r.n, 1395360 + 50000);
+  assert.equal(r.n, 1395360 + 50000 + 20000);
   // every difference is one of main's misreads, and each listed class does occur
   assert.deepEqual([...r.classes.keys()].sort(), [...MAIN_MISREADS].sort());
   // most headers read as main did
-  assert.ok(r.equal > 290000, String(r.equal));
+  // most headers read as main did (255,576 of 1,465,360 with round 3's sample; a reading of ci as metafor's control
+  // events where main read place 3 is one of the listed misreads, so fewer are equal than in round 2)
+  assert.ok(r.equal > 250000, String(r.equal));
 });
 
 test('the check fails on the importer it replaced (control)', () => {
@@ -91,7 +122,55 @@ function pairwiseCsvImport(n) {
   a.slice(1).forEach(e => { const t = e.split(s).map(e => e.trim().replace(/"/g, "")); if (t.length >= 5) { const e = r >= 0 ? t[r] : t[0], n = parseInt(o >= 0 ? t[o] : t[1]) || 0, a = parseInt(l >= 0 ? t[l] : t[2]) || 0, s = parseInt(d >= 0 ? t[d] : t[3]) || 0, i = parseInt(c >= 0 ? t[c] : t[4]) || 0; (a > 0 || i > 0) && rows.push({ name: e, events_t: n, n_t: a, events_c: s, n_c: i }) } });
   return { rows };
 }`);
-  const r = checkImporter(t => old.pairwiseCsvImport(t), { sample6: 0 });
+  const r = checkImporter(t => old.pairwiseCsvImport(t), { sample6: 0, sampleCi: 0 });
   assert.ok(r.bad.length > 0, 'the property must reject the round-1 importer');
   assert.ok(r.bad.some(b => b.startsWith('study,n1,ai,bi,n_c:') || /n1.*ai/.test(b)), r.bad.slice(0, 3).join('\n'));
+});
+
+test('the check fails on the round-2 importer, which read a CI column as metafor\'s ci (control)', () => {
+  // 6faf43ed: cells = low.includes("ci")
+  const r2 = load(`function pairwiseCsvColumns(header) {
+  const low = header.map(h => String(h).trim().toLowerCase().replace(/"/g, "")),
+    tok = low.map(h => h.replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
+    has = (w, re) => w.some(x => re.test(x)),
+    T = /^(t|tx|trt|treat.*|exp|experimental|int|interv.*|active|1)$/,
+    C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
+    E = /^(events?|deaths?|cases?)$/,
+    N = /^(n|totals?|size|sample|patients|participants)$/,
+    cells = low.includes("ci"),
+    // the names the importer always read come first, then metafor's other names and names such as "Control N"
+    old = { et: ["events_t", "ai"], nt: ["n_t", "n1"], ec: cells ? ["events_c"] : ["events_c", "bi"], nc: ["n_c", "n2"] },
+    named = { et: [], nt: ["n1i"], ec: cells ? ["ci"] : [], nc: ["n2i"] },
+    arm = (f, ev, a, b) => {
+      const i = low.findIndex(h => old[f].includes(h));
+      return i >= 0 ? i : low.findIndex((h, i) => named[f].includes(h) || (ev ? has(tok[i], E) && !has(tok[i], /^(non|no|without)$/) : has(tok[i], N) && !has(tok[i], E)) && has(tok[i], a) && !has(tok[i], b))
+    },
+    label = low.findIndex(h => /study|name|author/.test(h));
+  return [label >= 0 ? label : low.findIndex(h => /^trial$/.test(h)), arm("et", !0, T, C), arm("nt", !1, T, C), arm("ec", !0, C, T), arm("nc", !1, C, T), cells ? low.indexOf("bi") : -1, low.indexOf("di")]
+}
+
+// An imported 2x2 CSV as rows of the study table, read as the importer always read it (a row needs five cells,
+// counts are whole numbers, a row with no participants is skipped), with the columns found by pairwiseCsvColumns.
+// A field without a name is read by its place (study, events T, N T, events C, N C) and byPlace says so; a total
+// that is not given is events + non-events when the file has both.
+function pairwiseCsvImport(text) {
+  const lines = text.split("\\n").filter(e => e.trim());
+  if (lines.length < 2) return null;
+  const sep = text.includes("\\t") ? "\\t" : ",",
+    [r, o, l, d, c, b, di] = pairwiseCsvColumns(lines[0].split(sep)),
+    sumT = l < 0 && o >= 0 && b >= 0, sumC = c < 0 && d >= 0 && di >= 0,
+    rows = [];
+  lines.slice(1).forEach(e => {
+    const t = e.split(sep).map(e => e.trim().replace(/"/g, ""));
+    if (t.length < 5) return;
+    const int = k => parseInt(t[k]) || 0,
+      n = int(o >= 0 ? o : 1), a = sumT ? n + int(b) : int(l >= 0 ? l : 2),
+      s = int(d >= 0 ? d : 3), i = sumC ? s + int(di) : int(c >= 0 ? c : 4);
+    (a > 0 || i > 0) && rows.push({ name: r >= 0 ? t[r] : t[0], events_t: n, n_t: a, events_c: s, n_c: i })
+  });
+  return { rows, byPlace: o < 0 || l < 0 && !sumT || d < 0 || c < 0 && !sumC }
+}`);
+  const r = checkImporter(t => r2.pairwiseCsvImport(t), { sample6: 0, sampleCi: 3000 });
+  assert.ok(r.bad.some(b => /^Study,.*\bCI\b|^.*,(CI|Ci|ci),/.test(b)), r.bad.slice(0, 3).join('\n'));
+  assert.equal(r2.pairwiseCsvImport('Study,ai,n1,bi,n2,CI\nA,10,100,20,110,0.2-0.9').rows[0].events_c, 0);
 });

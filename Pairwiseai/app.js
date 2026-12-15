@@ -1097,7 +1097,7 @@ document.addEventListener("DOMContentLoaded", function() {
           const p = pairwiseCsvImport(String(e.target.result));
           if (!p) return void alert("CSV must have header row and at least one data row");
           // each column is found by its name; a field without one is read by its place, as before, and the user is told
-          document.getElementById("studyTableBody").innerHTML = "", p.rows.forEach(r => addStudyRow(r)), updateDataSummary(), alert(`Imported ${p.rows.length} studies from ${t.name}` + (p.byPlace ? ". Some columns were not recognised by name and were read by their place (study, events T, N T, events C, N C): check the table." : ""))
+          document.getElementById("studyTableBody").innerHTML = "", p.rows.forEach(r => addStudyRow(r)), updateDataSummary(), alert(`Imported ${p.rows.length} studies from ${t.name}` + p.note)
         } catch (e) {
           log.error("CSV import failed:", e), alert("Failed to parse CSV: " + e.message)
         }
@@ -1339,9 +1339,9 @@ function backTransformProportion(e, t) {
 }
 
 // Columns of an imported 2x2 CSV, each found on its own by its name: [study, events T, N T, events C, N C,
-// non-events T, non-events C]; -1 = not named. di is the control non-events (metafor's cells ai, bi, ci, di); bi is the
-// treatment non-events in a file with a ci column, and otherwise the control events, as the importer always read it.
-function pairwiseCsvColumns(header) {
+// non-events T, non-events C]; -1 = not named. bi and di are the non-events only in a file of metafor's cells ai, bi, ci,
+// di (all four given as counts, and no totals); otherwise bi is the control events, as the importer always read it.
+function pairwiseCsvColumns(header, rows) {
   const low = header.map(h => String(h).trim().toLowerCase().replace(/"/g, "")),
     tok = low.map(h => h.replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
     has = (w, re) => w.some(x => re.test(x)),
@@ -1349,38 +1349,56 @@ function pairwiseCsvColumns(header) {
     C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
     E = /^(events?|deaths?|cases?)$/,
     N = /^(n|totals?|size|sample|patients|participants)$/,
-    cells = low.includes("ci"),
+    // a column holds counts when each of its cells is a whole number or blank; a range such as 0.2-0.9, or text, is not
+    count = j => (rows || []).every(r => pairwiseCsvCount(r[j])),
+    // metafor's cells only when ai, bi, ci and di are all there, all hold counts, and the file gives no totals;
+    // otherwise bi is the control events, as the importer always read it
+    cells = ["ai", "bi", "ci", "di"].every(x => low.includes(x) && count(low.indexOf(x))) &&
+      !["n1", "n2", "n1i", "n2i", "n_t", "n_c"].some(x => low.includes(x)),
     // the names the importer always read come first, then metafor's other names and names such as "Control N"
     old = { et: ["events_t", "ai"], nt: ["n_t", "n1"], ec: cells ? ["events_c"] : ["events_c", "bi"], nc: ["n_c", "n2"] },
-    named = { et: [], nt: ["n1i"], ec: cells ? ["ci"] : [], nc: ["n2i"] },
+    // ci is the control events in metafor's cells, and in metafor's ai, n1i, ci, n2i (no bi) when it holds counts
+    named = { et: [], nt: ["n1i"], ec: cells || !low.includes("bi") && count(low.indexOf("ci")) ? ["ci"] : [], nc: ["n2i"] },
     arm = (f, ev, a, b) => {
       const i = low.findIndex(h => old[f].includes(h));
       return i >= 0 ? i : low.findIndex((h, i) => named[f].includes(h) || (ev ? has(tok[i], E) && !has(tok[i], /^(non|no|without)$/) : has(tok[i], N) && !has(tok[i], E)) && has(tok[i], a) && !has(tok[i], b))
     },
     label = low.findIndex(h => /study|name|author/.test(h));
-  return [label >= 0 ? label : low.findIndex(h => /^trial$/.test(h)), arm("et", !0, T, C), arm("nt", !1, T, C), arm("ec", !0, C, T), arm("nc", !1, C, T), cells ? low.indexOf("bi") : -1, low.indexOf("di")]
+  return [label >= 0 ? label : low.findIndex(h => /^trial$/.test(h)), arm("et", !0, T, C), arm("nt", !1, T, C), arm("ec", !0, C, T), arm("nc", !1, C, T), cells ? low.indexOf("bi") : -1, cells ? low.indexOf("di") : -1]
+}
+
+// A cell that can be read as a count: a whole number, or blank (read as 0, as the importer always did).
+function pairwiseCsvCount(v) {
+  return /^(\d+(\.0*)?)?$/.test(String(null == v ? "" : v).trim().replace(/"/g, ""))
 }
 
 // An imported 2x2 CSV as rows of the study table, read as the importer always read it (a row needs five cells,
-// counts are whole numbers, a row with no participants is skipped), with the columns found by pairwiseCsvColumns.
-// A field without a name is read by its place (study, events T, N T, events C, N C) and byPlace says so; a total
-// that is not given is events + non-events when the file has both.
+// a row with no participants is skipped), with the columns found by pairwiseCsvColumns. A field without a name is
+// read by its place (study, events T, N T, events C, N C) and byPlace says so; a total that is not given is events +
+// non-events when the file has metafor's cells. A row whose count is not a whole number (a range such as 0.2-0.9, or
+// text) is never read as counts: it is left out and named in `skipped`. `note` tells the user both.
 function pairwiseCsvImport(text) {
   const lines = text.split("\n").filter(e => e.trim());
   if (lines.length < 2) return null;
   const sep = text.includes("\t") ? "\t" : ",",
-    [r, o, l, d, c, b, di] = pairwiseCsvColumns(lines[0].split(sep)),
+    table = lines.slice(1).map(e => e.split(sep).map(e => e.trim().replace(/"/g, ""))).filter(t => t.length >= 5),
+    [r, o, l, d, c, b, di] = pairwiseCsvColumns(lines[0].split(sep), table),
     sumT = l < 0 && o >= 0 && b >= 0, sumC = c < 0 && d >= 0 && di >= 0,
-    rows = [];
-  lines.slice(1).forEach(e => {
-    const t = e.split(sep).map(e => e.trim().replace(/"/g, ""));
-    if (t.length < 5) return;
+    used = [o >= 0 ? o : 1, d >= 0 ? d : 3].concat(sumT ? [b] : [l >= 0 ? l : 2], sumC ? [di] : [c >= 0 ? c : 4]),
+    rows = [], skipped = [];
+  table.forEach(t => {
+    if (!used.every(k => pairwiseCsvCount(t[k]))) return void skipped.push(r >= 0 ? t[r] : t[0]);
     const int = k => parseInt(t[k]) || 0,
       n = int(o >= 0 ? o : 1), a = sumT ? n + int(b) : int(l >= 0 ? l : 2),
       s = int(d >= 0 ? d : 3), i = sumC ? s + int(di) : int(c >= 0 ? c : 4);
     (a > 0 || i > 0) && rows.push({ name: r >= 0 ? t[r] : t[0], events_t: n, n_t: a, events_c: s, n_c: i })
   });
-  return { rows, byPlace: o < 0 || l < 0 && !sumT || d < 0 || c < 0 && !sumC }
+  const byPlace = o < 0 || l < 0 && !sumT || d < 0 || c < 0 && !sumC;
+  return {
+    rows, byPlace, skipped,
+    note: (byPlace ? ". Some columns were not recognised by name and were read by their place (study, events T, N T, events C, N C): check the table" : "") +
+      (skipped.length ? `. Left out ${skipped.length} row(s) with a count that is not a whole number: ${skipped.join(", ")}` : "") + (byPlace || skipped.length ? "." : "")
+  }
 }
 
 // Pooled odds ratio (Mantel-Haenszel) of the studies with no zero cell, for the empirical correction.
@@ -10519,7 +10537,7 @@ function updateFunnelAxisRange() {
 function updateFunnelSliderValue(e, t) {
   const n = AppState.results;
   if (!n) return;
-  const a = pwIsRatio(n.measure), pwX = (x, nn) => pwPlotX(n.measure, x, nn), pwP = (xs, lo, hi) => pwPad(n.measure, xs, lo, hi),
+  const a = pwIsRatio(n.measure), pwX = (x, nn) => "PFT" === n.measure ? x : pwPlotX(n.measure, x, nn) /* the scale renderFunnelPlot draws */, pwP = (xs, lo, hi) => pwPad(n.measure, xs, lo, hi),
     s = n.yi.map((y, j) => pwX(y, pwStudyN(n, j))),
     [i, r] = pwP(s, .3, 3),
     o = (e => {
@@ -11176,7 +11194,7 @@ function renderFunnelPlot(e, t = 0) {
     if (!n) return void log.error("Funnel plot container not found!");
     n && n._fullLayout && Plotly.purge(n);
     const a = AppState.funnelSettings || {},
-      s = pwIsRatio(e.measure), pwX = (x, nn) => pwPlotX(e.measure, x, nn), pwP = (xs, lo, hi) => pwPad(e.measure, xs, lo, hi),
+      s = pwIsRatio(e.measure), pwX = (x, nn) => "PFT" === e.measure ? x : pwPlotX(e.measure, x, nn) /* PFT on its analysis (double arcsine) scale: back-transformed, each study would use its own n and the funnel another (review of #906, round 3) */, pwP = (xs, lo, hi) => pwPad(e.measure, xs, lo, hi),
       i = e.yi.map((y, j) => pwX(y, pwStudyN(e, j))),
       r = e.sei,
       o = pwX(e.pooled.theta),
@@ -11287,12 +11305,7 @@ function renderFunnelPlot(e, t = 0) {
         name: "Egger regression"
       })
     }
-    const v = i.map((e, t) => {
-        const n = 1.96,
-          a = pwX(l - n * r[t]),
-          i = pwX(l + n * r[t]);
-        return e < a || e > i
-      }),
+    const v = e.yi.map((y, t) => Math.abs(y - l) > 1.96 * r[t]) /* outside the 95% funnel, judged on the analysis scale */,
       g = i.map((e, t) => v[t] ? null : t).filter(e => null !== e),
       f = i.map((e, t) => v[t] ? t : null).filter(e => null !== e);
     if (h.push({
@@ -11351,7 +11364,7 @@ function renderFunnelPlot(e, t = 0) {
     }
     const _ = {
       xaxis: {
-        title: "auto" === a.xAxisLabel ? pwAxis(e.measure) : a.xAxisLabel,
+        title: "auto" === a.xAxisLabel ? ("PFT" === e.measure ? "Freeman-Tukey double arcsine" : pwAxis(e.measure)) : a.xAxisLabel,
         type: s ? "log" : "linear",
         range: s ? [Math.log10(u), Math.log10(p)] : [u, p],
         zeroline: !1,
@@ -16572,7 +16585,7 @@ function computeInfluentialStudies(e, t, n) {
 function runTruthCertAnalysis() {
   try {
     const e = AppState.results;
-    if (!e) return; if (!pwIsRatio(e.measure)) return pwNoVerdict("No verdict for " + e.measure + ". The verdict uses limits set on the log scale of a ratio (such as 0.1054), so it is given only for ratio measures such as OR, RR and HR."); AppState.verdictRefused = null; 
+    if (!e) return; if (!pwIsRatio(e.measure)) return pwNoVerdict("No verdict for " + e.measure + ". The verdict uses limits set on the log scale of a ratio (such as 0.1054), so it is given only for ratio measures such as OR, RR and HR."); AppState.verdictRefused = null;
     const t = e.pooled || e;
     if (!t?.theta && 0 !== t?.theta) return;
     const n = (AppState.studies || []).map((t, n) => ({

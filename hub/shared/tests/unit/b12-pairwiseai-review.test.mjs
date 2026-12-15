@@ -117,7 +117,7 @@ each(ALL, 'B1 the headline is on the scale of the measure', f => {
 function importCsv(f, text) {
   const s = src(f), m = /getElementById\((["'])importCsvBtn\1\)\.addEventListener\((["'])click\2,\s*\(\)\s*=>\s*\{/.exec(s);
   const b = m.index + m[0].length - 1;
-  const c = page(f, ['pairwiseCsvColumns', 'pairwiseCsvImport'], {
+  const c = page(f, ['pairwiseCsvColumns', 'pairwiseCsvCount', 'pairwiseCsvImport'], {
     FileReader: class { readAsText() { this.onload({ target: { result: text } }); } },
   });
   c.els.studyTableBody = { innerHTML: 'old rows' };
@@ -137,6 +137,11 @@ each(ALL, 'B2 CSV import', f => {
   assert.deepEqual(byPlace.rows, want);
   assert.match(byPlace.alerts[0], /Imported 1 studies[\s\S]*read by their place/);
   assert.doesNotMatch(importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110').alerts[0], /read by their place/);
+  // review of #906, round 3: a CI column (a range) neither turns bi into non-events nor is read as a count
+  assert.deepEqual(importCsv(f, 'Study,ai,n1,bi,n2,CI\nA,10,100,20,110,0.2-0.9').rows, want);
+  const bad = importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110\nB,10,100,0.2-0.9,110');
+  assert.deepEqual(bad.rows, want);
+  assert.match(bad.alerts[0], /Imported 1 studies[\s\S]*Left out 1 row\(s\) with a count that is not a whole number: B/);
 });
 
 // --- B3 -----------------------------------------------------------------------------------------------------------
@@ -716,6 +721,39 @@ test('B23 the exported R back-transforms PFT as the page does', { skip: noRb23 }
 // Review of #906: a value pooled from some of the studies is back-transformed at the harmonic mean n of those
 // studies: a cumulative step, a leave-one-out row, a subgroup. A 0/9, B 0/9, C 90/900: the second cumulative step
 // pools two studies of 0/9 and is 0 (at the n of all three, 13.4, it was not).
+// Review of #906, round 3: PFT, DL, A 1/10, B 10000/100000, C 10000/100000. Each point was back-transformed at its own
+// n and the 95% funnel at the harmonic mean n of all three (about 30), so B and C (10%) fell outside bounds of
+// 8.5%-8.9% and were drawn as outliers, though neither is outside the funnel on the analysis scale. The funnel of a
+// PFT analysis is drawn on the double-arcsine scale, and an outlier is judged there for every measure.
+function funnel(f, counts, measure = 'PFT') {
+  const plots = [], c = page(f, ['calculateFreemanTukeyProportion', 'renderFunnelPlot'], {
+    Plotly: { newPlot: (id, data, layout) => plots.push({ data, layout }), purge() {} },
+    getThemeColors: () => ({}), registerPlotCleanup() {}, showPlotError: (...a) => { throw new Error(a.join(' ')); },
+  });
+  const studies = counts.map(([x, n]) => ({ ...c.calculateFreemanTukeyProportion(x, n), n }));
+  const w = studies.map(s => 1 / s.vi), theta = studies.reduce((a, s, i) => a + w[i] * s.yi, 0) / w.reduce((a, b) => a + b);
+  c.AppState.funnelSettings = { xAxisLabel: 'auto' };
+  const r = { measure, studies, yi: studies.map(s => s.yi), sei: studies.map(s => Math.sqrt(s.vi)), vi: studies.map(s => s.vi),
+    pooled: { theta, se: Math.sqrt(1 / w.reduce((a, b) => a + b)) }, names: counts.map((_, i) => 'ABCDEFG'[i]) };
+  c.AppState.results = r;
+  c.renderFunnelPlot(r);
+  assert.deepEqual(c.calls.toast, [], f);
+  assert.equal(plots.length, 1);
+  return { r, data: JSON.parse(JSON.stringify(plots[0].data)), layout: JSON.parse(JSON.stringify(plots[0].layout)) };
+}
+each(ALL, 'B24 the PFT funnel judges outliers on the analysis scale', f => {
+  const { r, data, layout } = funnel(f, [[1, 10], [10000, 100000], [10000, 100000]]);
+  assert.equal(data.find(t => t.name === 'Outliers'), undefined, 'B and C are not outliers');
+  const pts = data.find(t => t.name === 'Studies');
+  assert.deepEqual(pts.text, ['A', 'B', 'C']);
+  // the points are the double-arcsine values, the scale of the funnel
+  pts.x.forEach((x, i) => near(x, r.yi[i], 1e-12));
+  assert.match(JSON.stringify(layout.xaxis.title), /Freeman-Tukey/);
+  // a study outside the funnel is still shown as one (control)
+  const out = funnel(f, [[11, 100], [11, 100], [11, 100], [11, 100], [11, 100], [11, 100], [40, 100]]).data.find(t => t.name === 'Outliers');
+  assert.deepEqual(out && out.text, ['G']);
+});
+
 each(ALL, 'B23 subsets of the studies use their own harmonic mean n', f => {
   const c = page(f, ['pwSetN', 'pwLooN', 'pwLooPick', 'calculateFreemanTukeyProportion']);
   const r = { measure: 'PFT', studies: [9, 9, 900].map(n => ({ n })) };
