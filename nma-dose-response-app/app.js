@@ -8529,20 +8529,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       else f.betas = c;
       out[t] = f;
     });
-    // A dosed treatment whose curve column was dropped as a combination of the others (for example, every study has only one
-    // arm, so its study offset takes that arm) is not identified: its 0 is an eliminated column, not an estimate.
-    // (A free-baseline level column, 1 at every dose, is left out: with the study offsets one level is always a
-    // combination of the others, and dropping it only sets where the levels are measured from.)
-    const isLevel = (t, k) => [0.37, 1, 7.3].every(d => jointDesign(fits[t], d, freeBaseline)[k] === 1);
-    // Flagged when NONE of its dose columns is left; a spline or FP term dropped as redundant with the treatment's own other
-    // terms (for example a term that is 0 at every dose given) leaves the curve fitted by the remaining terms, as in fitModel.
-    const unidentified = trts.filter(t => {
-      if (!rows.some(r => r.treatment === t && r.dose > 0)) return false;
-      const shape = Array.from({ length: width[t] }, (_, k) => k).filter(k => !isLevel(t, k));
-      return shape.length > 0 && !shape.some(k => keep.includes(start[t] + k));
-    });
     // covariateBeta is NaN when the covariate column is a combination of the others (for example, constant within every study)
-    return { offsets, fits: out, n, rank: keep.length, unidentified, covariateBeta: keep.includes(covCol) ? beta[covCol] : NaN };
+    return { offsets, fits: out, n, rank: keep.length, covariateBeta: keep.includes(covCol) ? beta[covCol] : NaN };
   }
 
   // Best ED50 (and Hill slope) of every Emax / Hill curve for the whole network at once: study offsets and all linear
@@ -8664,9 +8652,85 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       return a + jointWeight(r, options) * (r.effect - joint.offsets.get(r.study) - cov - predictModel(joint.fits[r.treatment], r.dose)) ** 2;
     }, 0);
     joint.df = joint.n - joint.rank - Object.keys(joint.fits).reduce((a, t) => a + curved(t), 0);
-    // more parameters than rows: the ED50 / Hill slopes searched for are not determined by the data
-    if (joint.df < 0) Object.keys(joint.fits).filter(t => curved(t) && !joint.unidentified.includes(t)).forEach(t => joint.unidentified.push(t));
+    joint.unidentified = unidentifiedCurves(baseData, joint.fits, freeBaseline, options);
     return joint;
+  }
+
+  // A free-baseline level column (1 at every dose): with the study offsets one level is always a combination of the others,
+  // so it is part of the reference, not of the curve.
+  function isLevelColumn(fit, k, freeBaseline) {
+    return [0.37, 1, 7.3].every(d => (jointDesign(fit, d, freeBaseline) || [])[k] === 1);
+  }
+
+  // Columns of the Jacobian of a curve at dose with respect to its own parameters, level excluded:
+  // Emax / Hill: d/dEmax, d/dlog ED50 (and d/dlog Hill); linear models: their dose columns.
+  function curveJacobian(fit, dose, freeBaseline) {
+    if (fit.model === "emax" || fit.model === "hill") {
+      const h = fit.model === "hill" ? fit.hill : 1;
+      const g = hillFrac(dose, fit.ed50, h);
+      const s = g * (1 - g);
+      const cols = [g, -fit.emax * h * s];
+      if (fit.model === "hill") cols.push(dose > 0 ? fit.emax * h * s * Math.log(dose / fit.ed50) : 0);
+      return cols;
+    }
+    const d = jointDesign(fit, dose, freeBaseline) || [];
+    return d.filter((_, k) => !isLevelColumn(fit, k, freeBaseline));
+  }
+
+  // Treatments whose curve the whole-network fit does not identify (local identifiability at the fitted values): only
+  // differences between arms of the same study carry information on a curve, so a curve is identified when its Jacobian
+  // columns, taken within studies (weighted), are independent of the covariate, the free-baseline levels and the other
+  // curves. Judged one treatment at a time: first against the covariate and levels alone (a curve the studies absorb by
+  // themselves, e.g. one arm per study, or two doses compared and an ED50 to find); only when there is none, against the
+  // other curves too (curves that are confounded with each other). fitNetwork drops the ones returned and asks again.
+  function unidentifiedCurves(baseData, fits, freeBaseline, options = {}) {
+    const rows = baseData.filter(r => fits[r.treatment] && jointDesign(fits[r.treatment], r.dose, freeBaseline));
+    const n = rows.length;
+    if (!n) return [];
+    const studies = Array.from(new Set(rows.map(r => r.study)));
+    const sid = rows.map(r => studies.indexOf(r.study));
+    const w = rows.map(r => jointWeight(r, options));
+    const sumW = new Array(studies.length).fill(0);
+    sid.forEach((s, i) => { sumW[s] += w[i]; });
+    const centre = col => {
+      const m = new Array(studies.length).fill(0);
+      for (let i = 0; i < n; i += 1) m[sid[i]] += w[i] * col[i];
+      return col.map((x, i) => Math.sqrt(w[i]) * (x - m[sid[i]] / sumW[sid[i]]));
+    };
+    const rawNorm = col => Math.sqrt(col.reduce((a, x, i) => a + w[i] * x * x, 0));
+    // adds col to the orthonormal basis Q; false when it is (relative to its own size) a combination of Q
+    const addTo = (Q, col) => {
+      const v = centre(col); const n0 = rawNorm(col);
+      for (let pass = 0; pass < 2; pass += 1) {
+        Q.forEach(q => { let d = 0; for (let i = 0; i < n; i += 1) d += q[i] * v[i]; for (let i = 0; i < n; i += 1) v[i] -= d * q[i]; });
+      }
+      const nr = Math.sqrt(v.reduce((a, x) => a + x * x, 0));
+      if (!(n0 > 0) || !(nr > 1e-7 * n0)) return false;
+      Q.push(v.map(x => x / nr));
+      return true;
+    };
+    const trts = Object.keys(fits).filter(t => rows.some(r => r.treatment === t));
+    const base = [];
+    if (options.useCovariate) base.push(rows.map(r => jointCovariate(r, options)));
+    trts.forEach(t => {
+      const width = (jointDesign(fits[t], 1, freeBaseline) || []).length;
+      for (let k = 0; k < width; k += 1) {
+        if (isLevelColumn(fits[t], k, freeBaseline)) base.push(rows.map(r => (r.treatment === t ? 1 : 0)));
+      }
+    });
+    const curved = trts.filter(t => rows.some(r => r.treatment === t && r.dose > 0));
+    const block = t => {
+      const jac = rows.map(r => (r.treatment === t ? curveJacobian(fits[t], r.dose, freeBaseline) : null));
+      const width = curveJacobian(fits[t], 1, freeBaseline).length;
+      return Array.from({ length: width }, (_, k) => jac.map(x => (x ? x[k] : 0)));
+    };
+    const blocks = {};
+    curved.forEach(t => { blocks[t] = block(t); });
+    const basisOf = cols => { const Q = []; cols.forEach(c => addTo(Q, c)); return Q; };
+    const identifiedGiven = (t, cols) => { const Q = basisOf(cols); return blocks[t].every(c => addTo(Q, c)); };
+    const alone = curved.filter(t => !identifiedGiven(t, base));
+    if (alone.length) return alone;
+    return curved.filter(t => !identifiedGiven(t, base.concat(...curved.filter(u => u !== t).map(u => blocks[u]))));
   }
 
   // AICc of the joint fixed-effect fit, as metafor's fitstats() for rma(..., method = "FE"): the sampling variances are
@@ -9719,9 +9783,15 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       const modelList = modelChoice === "auto"
         ? ["emax", "hill", "log_linear", "rcs", "fp"]
         : [modelChoice];
-      const fitList = modelList
+      let fitList = modelList
         .map(model => fitModel(points, model))
         .filter(fit => fit && (modelChoice !== "auto" || Number.isFinite(fit.aicc)));
+      // A reference arm (dose 0 only) has no curve to fit under any model, but its rows are the comparison every other
+      // curve is measured against: give it the curve with no dose parameter (log-linear at dose 0, as "auto" does).
+      if (!fitList.length && modelChoice !== "auto" && points.every(p => p.dose === 0)) {
+        const reference = fitModel(points, "log_linear");
+        if (reference) fitList = [reference];
+      }
       if (!fitList.length) return;
       let fit = fitList[0];
       if (modelChoice === "auto") {
@@ -11353,7 +11423,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const atLimit = Object.keys(state.fits).filter(t => {
       const f = state.fits[t];
       const top = Math.max(0, ...state.data.filter(row => row.treatment === t).map(row => row.dose));
-      return top > 0 && ["emax", "hill"].includes(f.model) && (f.ed50 >= 4.999 * top || (f.model === "hill" && (f.hill >= 99.9 || f.hill <= 0.1001)));
+      const low = Math.min(...state.data.filter(row => row.treatment === t && row.dose > 0).map(row => row.dose));
+      // the ED50 search runs from 1% of the lowest dose to 5 times the highest
+      return top > 0 && ["emax", "hill"].includes(f.model) && (f.ed50 >= 4.999 * top || f.ed50 <= 0.010001 * low
+        || (f.model === "hill" && (f.hill >= 99.9 || f.hill <= 0.1001)));
     });
     if (atLimit.length) {
       state.validation.warnings.push(`The doses do not pin down the curve for ${atLimit.join(", ")}: the ED50 or Hill slope is at its search limit.`);

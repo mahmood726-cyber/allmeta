@@ -166,16 +166,13 @@ test('restricted cubic spline with free baseline: columns of very different scal
   const f = api.fitModel(pts, 'rcs');
   assert.ok(f && f.betas.length === 4 && f.betas.every(b => Number.isFinite(b) && b !== 0),
     `A (5 doses, 4 knots) must be fitted when doses are in large units: ${JSON.stringify(f && f.betas)}`);
-  // In the network, Placebo has no spline (one dose), so only A's and D's 9 rows enter the joint fit with 5 study offsets:
-  // too few rows for both curves (PR #918 review: not identified curves are named, never shown as zero curves). The
-  // dose unit must not change that verdict.
+  // In the network the placebo arms are the reference (no dose parameter), so A's and D's splines are compared with them
+  // within every study and both are identified, at either dose unit; no all-zero curve is shown.
   const unscaled = await run({ model: 'rcs', fb: true });
   for (const r of [api, unscaled.api]) {
-    const shown = Object.keys(r.state.fits).sort().join(',');
-    assert.strictEqual(shown, Object.keys(api.state.fits).sort().join(','), 'same curves at both dose units');
-    assert.ok(!Object.values(r.state.fits).some(fit => fit.betas && fit.betas.every(b => b === 0)), 'no all-zero curve shown');
+    assert.ok(r.state.fits.A && r.state.fits.D, `A and D fitted: ${Object.keys(r.state.fits)}`);
+    assert.ok(!Object.values(r.state.fits).some(fit => fit.betas && fit.betas.length && fit.betas.every(b => b === 0)), 'no all-zero curve shown');
   }
-  assert.match(api.state.validation.warnings.join(' '), /the data do not identify it/);
 });
 
 test('sigmoid Emax: the profile grid start reaches the bounded minimum for a treatment with few doses', async () => {

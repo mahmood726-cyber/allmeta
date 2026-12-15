@@ -81,7 +81,7 @@ const BCG = 'study,treatment,dose,effect,se\n' + BCG_Y.map((y, i) => `T${i + 1},
 
 const ANCHOR = '  init();\n})();';
 const source = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n')
-  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, jointSolve, fitNetwork, jointAICc: typeof jointAICc === "function" ? jointAICc : null, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
+  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, jointSolve, jointLinearSolve, fitNetwork, curveJacobian: typeof curveJacobian === "function" ? curveJacobian : null, jointAICc: typeof jointAICc === "function" ? jointAICc : null, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
 const page = await load(source);
 const { __p61: api, __b12: b12 } = page.ctx;
 const el = id => page.document.getElementById(id);
@@ -348,4 +348,144 @@ test('a curve the whole-network fit cannot identify is not reported as an estima
   // the same doses with a placebo arm in every study are identified
   const ok = fit(csv.split('\n').map((l, i) => (i ? `${l}\n${l.split(',')[0]},Placebo,0,0,0.1` : l)).join('\n'), 'emax');
   assert.ok(ok.A && Number.isFinite(ok.A.target) && ok.A.target !== 0);
+});
+
+// ---- Codex review round 3: identification of each curve, ED50 / Hill slope included ----------------------------------
+const csvOf = rows => 'study,treatment,dose,effect,se\n' + rows.map(r => r.join(',')).join('\n');
+const fitWith = (csv, model, { fb = false, cov = false, random = false } = {}) => {
+  el('baselineToggle').checked = fb; el('covariateToggle').checked = cov;
+  try { return fit(csv, model, { random }); } finally { el('baselineToggle').checked = false; el('covariateToggle').checked = false; }
+};
+
+// R: lm(effect ~ 0 + factor(study) + I(dose/(ED50 + dose))) has deviance 0 (9.5e-30, 3.3e-29, 1.5e-29) at ED50 = 1, 10 and
+// 50, with effects at dose 10 of 3.81818182, 0.75 and 0.42777778: the profile over ED50 is flat, only the 5-vs-20 contrast
+// is identified.
+test('Emax: two doses compared within studies, and nothing else, do not identify the ED50', () => {
+  const csv = csvOf([0, 1, 2, 3, 4].flatMap(i => [[`S${i}`, 'A', 5, 1 + 0.1 * i, 0.1], [`S${i}`, 'A', 20, 1.5 + 0.1 * i, 0.1]]));
+  for (const model of ['emax', 'hill']) {
+    const r = fitWith(csv, model);
+    assert.equal(r.A, undefined, `${model}: no curve`);
+    // (Hill, with two doses, is already refused for too few different doses)
+    assert.match(r.warnings, model === 'hill' ? /No curve for A/ : /No curve for A: the data do not identify it/, model);
+  }
+  assert.ok(fitWith(csv, 'log_linear').A, 'log-linear has one parameter, which the contrast identifies');
+  assert.equal(fitWith(csv, 'auto').A.model, 'log_linear', 'auto chooses among the identified curves only');
+});
+
+// R: optimize over log ED50 of lm(effect ~ 0 + factor(study) + g) on S1, S2: ED50 5.00000000, Emax 2.00000000, deviance 4.8e-19,
+// effect at 10 1.33333333. A's one-arm studies S3, S4 carry no information on B.
+test('a curve that is not identified does not take an identified one with it', () => {
+  const rows = [['S1', 'Placebo', 0, 0, 0.1], ['S1', 'B', 5, 1, 0.1], ['S2', 'Placebo', 0, 0.1, 0.1], ['S2', 'B', 20, 1.7, 0.1]];
+  const alone = fitWith(csvOf(rows), 'emax');
+  const both = fitWith(csvOf(rows.concat([['S3', 'A', 5, 0.5, 0.1], ['S4', 'A', 20, 1, 0.1]])), 'emax');
+  for (const r of [alone, both]) {
+    near(r.B.ed50, 5, 1e-4, 'ED50'); near(r.B.emax, 2, 1e-5, 'Emax'); near(r.B.target, 1.3333333333, 1e-6, 'effect at 10');
+  }
+  assert.equal(both.A, undefined);
+  assert.match(both.warnings, /No curve for A: the data do not identify it/);
+  assert.doesNotMatch(both.warnings, /No curve for[^.]*\bB\b/);
+});
+
+// Hill: three doses but only two within-study contrasts (5 v 10, 10 v 20) for three parameters. R (S/ci3/r4.R, ED50 and Emax
+// profiled at a fixed Hill slope): Hill 0.5 -> deviance 2.9e-21, effect at 40 2.012411; Hill 1 -> 1.2e-20, 1.550769;
+// Hill 2 -> 1.8e-16, 1.099836: every slope fits exactly and they disagree.
+test('Hill: three distinct doses with two within-study contrasts do not identify the curve', () => {
+  const rows = [0, 1, 2].flatMap(i => [[`S${i}a`, 'A', 5, 0.5 + i * 0.1, 0.1], [`S${i}a`, 'A', 10, 0.8 + i * 0.1, 0.1],
+    [`S${i}b`, 'A', 10, 0.7 + i * 0.1, 0.1], [`S${i}b`, 'A', 20, 1.1 + i * 0.1, 0.1]]);
+  const r = fitWith(csvOf(rows), 'hill');
+  assert.equal(r.A, undefined);
+  assert.match(r.warnings, /No curve for A: the data do not identify it/);
+  assert.ok(fitWith(csvOf(rows), 'emax').A, 'Emax (2 parameters) is identified by the 2 contrasts');
+});
+
+// Placebo arms (dose 0 only) are the reference of every spline / FP fit: dropping them because a spline needs 3 doses leaves
+// the drugs compared only with each other.
+test('spline and FP fits keep the placebo arms in the network', () => {
+  const rows = [['S1', 'Placebo', 0, 0, 0.1], ['S1', 'A', 5, 0.3, 0.1], ['S2', 'Placebo', 0, 0.1, 0.1], ['S2', 'A', 10, 0.6, 0.1],
+    ['S3', 'Placebo', 0, -0.1, 0.1], ['S3', 'A', 20, 0.8, 0.1], ['S4', 'Placebo', 0, 0, 0.1], ['S4', 'A', 40, 1.05, 0.1],
+    ['S5', 'Placebo', 0, 0.05, 0.1], ['S5', 'A', 30, 1.0, 0.1]];
+  for (const model of ['rcs', 'fp']) {
+    const r = fitWith(csvOf(rows), model);
+    assert.ok(r.A, `${model}: A`);
+    assert.doesNotMatch(r.warnings, /No curve for Placebo/, model);
+    assert.equal(api.state.residualDf, 10 - 5 - (api.state.fits.A.betas.length), `${model}: df counts the placebo rows`);
+  }
+});
+
+// Property: in random networks (seeded), every curve shown is identified -- its parameter columns (the Jacobian: Emax,
+// log ED50, log Hill; or the linear dose columns) are independent of the study offsets, the covariate and the other curves
+// shown -- and for Emax / Hill moving the ED50 by a factor of 2 with everything else refitted raises Q.
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const logistic = (d, ed, h) => (d > 0 ? 1 / (1 + Math.pow(ed / d, h)) : 0);
+function jacobian(f, d, fb) {
+  if (f.model === 'emax' || f.model === 'hill') {
+    const h = f.model === 'hill' ? f.hill : 1; const g = logistic(d, f.ed50, h); const s = g * (1 - g);
+    return [g, -f.emax * h * s].concat(f.model === 'hill' ? [d > 0 ? f.emax * h * s * Math.log(d / f.ed50) : 0] : []);
+  }
+  if (f.model === 'log_linear') return [Math.log(d + f.shift)];
+  return b12.curveJacobian(f, d, fb); // spline / FP: their dose columns (the design is the definition of the model)
+}
+function independent(rows, blocks, test) { // weighted, within-study centred Gram-Schmidt; true if every column of test adds rank
+  const studies = [...new Set(rows.map(r => r.study))];
+  const centre = col => { const m = {}, w = {}; rows.forEach((r, i) => { m[r.study] = (m[r.study] || 0) + r.w * col[i]; w[r.study] = (w[r.study] || 0) + r.w; });
+    return col.map((x, i) => Math.sqrt(rows[i].w) * (x - m[rows[i].study] / w[rows[i].study])); };
+  const Q = []; const add = (col, raw) => { const v = centre(col); for (let pass = 0; pass < 2; pass++) Q.forEach(q => { const d = q.reduce((a, x, i) => a + x * v[i], 0); q.forEach((x, i) => { v[i] -= d * x; }); });
+    const n = Math.sqrt(v.reduce((a, x) => a + x * x, 0)); const n0 = Math.sqrt(raw.reduce((a, x, i) => a + rows[i].w * x * x, 0));
+    if (!(n > 1e-6 * n0)) return false; Q.push(v.map(x => x / n)); return true; };
+  void studies; blocks.forEach(c => add(c, c));
+  return test.every(c => add(c, c));
+}
+test('property: every curve shown in a random network is identified, and its ED50 is not flat', () => {
+  const R = rng(918);
+  let shown = 0, dropped = 0;
+  for (let trial = 0; trial < 70; trial += 1) {
+    const model = ['emax', 'hill', 'log_linear', 'emax', 'hill', 'fp', 'rcs'][trial % 7];
+    const fb = trial % 5 === 3; const cov = trial % 4 === 1; const random = trial % 6 === 4;
+    const rows = []; const nStudies = 3 + Math.floor(R() * 5);
+    for (let s = 0; s < nStudies; s += 1) {
+      const arms = [];
+      if (R() < 0.6) arms.push(['Placebo', 0]);
+      ['A', 'B'].forEach(t => { if (R() < 0.55) arms.push([t, [1, 3, 10, 30][Math.floor(R() * 4)]]); if (R() < 0.25) arms.push([t, [2, 20][Math.floor(R() * 2)]]); });
+      if (trial % 3 === 2) { arms.length = 0; arms.push(['A', 5], ['A', 20]); if (s === 0) arms.push(['Placebo', 0], ['B', 10]); } // contrast-poor designs
+      if (arms.length < 1) arms.push(['A', 10]);
+      const off = R() - 0.5; const c = R() * 2 - 1;
+      arms.forEach(([t, d]) => {
+        const truth = t === 'A' ? 1.5 * logistic(d, 6, 1.3) : t === 'B' ? 2 * logistic(d, 12, 1) : 0;
+        rows.push([`R${s}`, t, d, (off + truth + 0.3 * c + 0.05 * (R() - 0.5)).toFixed(6), 0.1].concat(cov ? [c.toFixed(6)] : []));
+      });
+    }
+    const csv = 'study,treatment,dose,effect,se' + (cov ? ',covariate' : '') + '\n' + rows.map(r => r.join(',')).join('\n');
+    fitWith(csv, model, { fb, cov, random });
+    const fits = api.state.fits; const data = api.state.rawData.filter(r => fits[r.treatment]);
+    // with random effects the weights are 1 / (v + tau2); positive weights do not change which columns are independent
+    const used = data.map(r => ({ ...r, w: 1 / r.se ** 2 }));
+    const covCol = cov && Number.isFinite(api.state.covariateBeta) ? [used.map(r => r.covariate)] : [];
+    const curved = Object.keys(fits).filter(t => used.some(r => r.treatment === t && r.dose > 0));
+    const block = t => { const j = used.map(r => (r.treatment === t ? jacobian(fits[t], r.dose, fb) : null));
+      const width = jacobian(fits[t], 1, fb).length; return Array.from({ length: width }, (_, k) => j.map(x => (x ? x[k] : 0))); };
+    curved.forEach(t => {
+      shown += 1;
+      const others = curved.filter(u => u !== t).flatMap(block);
+      const levels = fb ? Object.keys(fits).map(u => used.map(r => (r.treatment === u ? 1 : 0))) : [];
+      assert.ok(independent(used, covCol.concat(levels, others), block(t)), `trial ${trial} ${model}${fb ? ' fb' : ''}${cov ? ' cov' : ''}${random ? ' RE' : ''}: ${t} shown but not identified\n${csv}`);
+      if ((model === 'emax' || model === 'hill') && !random) {
+        const q = f => { const j = b12.jointLinearSolve(api.state.rawData, f, fb, { useCovariate: !!covCol.length, covariateMean: api.state.covariateMean });
+          return api.state.rawData.filter(r => j.fits[r.treatment]).reduce((a, r) => a + (r.effect - j.offsets.get(r.study)
+            - (Number.isFinite(j.covariateBeta) && covCol.length ? j.covariateBeta * (r.covariate - api.state.covariateMean) : 0)
+            - api.predictModel(j.fits[r.treatment], r.dose)) ** 2 / r.se ** 2, 0); };
+        const q0 = q(fits);
+        // at the upper search limit the page says the doses do not pin the curve down; only the inward move is checked
+        const top = Math.max(...used.filter(r => r.treatment === t).map(r => r.dose));
+        const low = Math.min(...used.filter(r => r.treatment === t && r.dose > 0).map(r => r.dose));
+        const atTop = fits[t].ed50 >= 4.999 * top, atLow = fits[t].ed50 <= 0.010001 * low;
+        if (atTop || atLow) assert.match(api.state.validation.warnings.join(' '), new RegExp(`search limit`), `${t} at a limit, said`);
+        for (const k of [0.5, 2].filter(k => !(atTop && k > 1) && !(atLow && k < 1))) {
+          const q1 = q({ ...fits, [t]: { ...fits[t], ed50: fits[t].ed50 * k } });
+          assert.ok(q1 > q0 + 1e-8 * (1 + q0), `trial ${trial} ${model}: ${t} ED50 x${k} leaves Q at ${q1} (${q0})\n${csv}`);
+        }
+      }
+    });
+    dropped += api.state.treatments.filter(t => t !== 'Placebo' && !fits[t]).length;
+  }
+  assert.ok(shown > 20 && dropped > 3, `the generator must exercise both outcomes: shown ${shown}, dropped ${dropped}`);
 });
