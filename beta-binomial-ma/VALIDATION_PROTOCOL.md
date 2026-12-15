@@ -123,3 +123,11 @@ the labelling now follows section 5. Example: aod's SE of b1 on nissen_death (0.
 log-likelihood within 2e-6 of IND.
 A3 (4 Dec 2026): metafor's CM.EL contrast needs the BiasedUrn package, which is not installed on the node; the
 contrast reports UM.FS only. CM.EL was a contrast, not a check, so no pass count changes.
+
+A4 (15 Dec 2026, post hoc, wider R check): `hub/shared/tests/unit/beta-binomial-ma-r-validation.R` is a second,
+exact-derivative R reference (log-likelihood, gradient and Hessian written out; Newton to a gradient of ~1e-12; the
+rho = 0 boundary decided by the exact score; SE from the exact Hessian; profile limits as exact roots), run in R 4.5.1
+on 69 datasets (11 published, 8 constructed edge cases, 50 seeded simulations; 23 on the rho = 0 boundary). The page
+agrees on 1134 of 1134 checks: log-likelihood 1.4e-10, estimates 5e-12, SE 2e-12 (relative), profile limits 1e-10,
+LR statistic 7e-10. One simulated dataset has no event in any arm; the page refuses it and the test requires that.
+No page fault was found.
