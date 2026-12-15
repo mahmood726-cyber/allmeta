@@ -30,7 +30,7 @@ test('bare-bones Hunter-Schmidt result matches psychmeta before any reliabilitie
 
 test('list labels, type reliabilities: corrected rho matches psychmeta; R script reproduces it', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'List study labels' }).click();
+  await page.locator('#alm-hs-fill').click();
   await expect(page.locator('#alm-hs-rel')).toHaveValue(/Ames 2011, , /);
   await page.locator('#alm-hs-rel').fill('# label, rxx, ryy\n' + Object.entries(REL).map(([l, [a, b]]) => `${l}, ${a}, ${b}`).join('\n'));
   const corrected = page.locator('#alm-hs-table tbody tr').nth(1);
