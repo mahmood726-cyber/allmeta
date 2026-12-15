@@ -194,3 +194,17 @@ separately). Failures are listed by class. Browser runs (Chromium, Firefox, WebK
     independent profile deviance is not within 0.01 of 3.841 while the app's is, claimed only if the fixture shows
     it; (3) boundaries flagged as boundaries where metafor returns the limit as an unflagged number, claimed only
     if the fixture shows an unflagged limit. Nothing else is claimed.
+- **A8 (15 Dec 2026, post hoc, wider R checks).** Further R references under `hub/shared/tests/unit/`, run in
+  R 4.5.1 (metafor 4.8.0, mvmeta 1.0.3).
+  (1) `multivariate-outcomes-profile-r-validation.R`: for each fixed value of a between-study SD or correlation the
+  exact criterion is minimised over all other between-study parameters through a constrained Cholesky factor from
+  many starts (BFGS on the exact gradient), and each bound is the exact root of deviance = qchisq(0.95, 1). 18
+  datasets (mvmeta hsls, berkey98, hyp, p53; 14 simulated with 2 to 4 outcomes), REML and ML. The app agrees on 350
+  of 350 checks: 171 roots to 4e-11 and 173 boundary flags, all the same.
+  (2) `multivariate-outcomes-r-validation.R` (added on the PR #797 branch): exact-gradient optimum certified by the
+  Kuhn-Tucker conditions of the positive-semi-definite cone, 31 datasets x REML / ML; the app agrees on 2518 of 2518
+  checks (log-likelihood 5e-13). mvmeta reached the same optimum in all 62 fits; metafor `rma.mv(struct = "UN")`
+  stopped more than 1e-4 below it in 23 of 62 fits and never exceeded it.
+  (3) `multivariate-outcomes-riley-r-validation.R` (same branch): our own R implementation of the Riley model for
+  p >= 2; 11 interior datasets, 140 of 140 checks.
+  No app fault was found.
