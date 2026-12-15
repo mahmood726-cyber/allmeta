@@ -601,10 +601,11 @@ test('rows that may be misread are flagged: decimal commas, thousands separators
   await enter(page, '0.25, 0.08, Smith,\n0.18, 0.10,\n0.40, 0.15, Khan,,');
   await expect(page.locator('#body td.study')).toHaveText(['Smith', 'Study 2', 'Khan']);
   await expect(warn).toBeHidden();
-  // A label that holds a comma, and a numeric label, are fine.
+  // Commas in labels are accepted; numeric labels are retained but flagged as ambiguous.
   await enter(page, '0.25, 0.08, Smith, J\n0.18, 0.10, 2019\n0.40, 0.15, Khan');
   await expect(page.locator('#body td.study')).toHaveText(['Smith, J', '2019', 'Khan']);
-  await expect(warn).toBeHidden();
+  await expect(warn).toBeVisible();
+  await expect(warn).toContainText('line 2 has 3 comma-separated fields');
   // A refused input shows no stale warning.
   await enter(page, '0,25, 0,08, Smith\n0,18, 0,10, Jones\n0,40, 0,15, Khan');
   await expect(warn).toBeVisible();
