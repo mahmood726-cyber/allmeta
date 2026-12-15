@@ -60,7 +60,7 @@ test('refusals: one study, no repeated studies, too few correlations', () => {
 
 test('parseStudyIds: label may hold commas; repeats and blanks rejected', () => {
   const p = D.parseStudyIds('# label, study\nSmith, 2010 a, S1\nSmith, 2010 b, S1\nLee, S2\nLee, S3\nNoStudy,\n');
-  assert.deepEqual(p.map, { 'Smith, 2010 a': 'S1', 'Smith, 2010 b': 'S1', Lee: 'S2' });
+  assert.deepEqual({ ...p.map }, { 'Smith, 2010 a': 'S1', 'Smith, 2010 b': 'S1', Lee: 'S2' });
   assert.equal(p.rejected.length, 2);
 });
 
