@@ -99,6 +99,68 @@
     return Sigma;
   }
 
+  // ---- symmetric eigen-decomposition (cyclic Jacobi; K is small) ------
+  // Returns { values, vectors } with values in decreasing order and vectors[i][j] = component i of eigenvector j.
+  function symEigen(A) {
+    var n = A.length, M = A.map(function (r) { return r.slice(); }), V = zeros(n, n), i, j, k;
+    for (i = 0; i < n; i++) V[i][i] = 1;
+    for (var sweep = 0; sweep < 100; sweep++) {
+      var off = 0, scale = 0;
+      for (i = 0; i < n; i++) { scale += M[i][i] * M[i][i]; for (j = i + 1; j < n; j++) off += M[i][j] * M[i][j]; }
+      if (off <= 1e-32 * Math.max(scale, 1e-300)) break;
+      for (var p = 0; p < n; p++) for (var q = p + 1; q < n; q++) {
+        if (M[p][q] === 0) continue;
+        var th = (M[q][q] - M[p][p]) / (2 * M[p][q]);
+        var t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+        var c = 1 / Math.sqrt(t * t + 1), sn = t * c, a, b;
+        for (k = 0; k < n; k++) { a = M[k][p]; b = M[k][q]; M[k][p] = c * a - sn * b; M[k][q] = sn * a + c * b; }
+        for (k = 0; k < n; k++) { a = M[p][k]; b = M[q][k]; M[p][k] = c * a - sn * b; M[q][k] = sn * a + c * b; }
+        for (k = 0; k < n; k++) { a = V[k][p]; b = V[k][q]; V[k][p] = c * a - sn * b; V[k][q] = sn * a + c * b; }
+      }
+    }
+    var ord = []; for (i = 0; i < n; i++) ord.push(i);
+    ord.sort(function (x, y) { return M[y][y] - M[x][x]; });
+    return { values: ord.map(function (o) { return M[o][o]; }),
+             vectors: V.map(function (row) { return ord.map(function (o) { return row[o]; }); }) };
+  }
+
+  // ---- nearest correlation matrix (Higham 2002) ------------------------
+  // Alternating projections with Dykstra's correction onto the PSD cone and the unit-diagonal set, then the
+  // posd.tol eigenvalue floor: the algorithm and defaults of R Matrix::nearPD(x, corr = TRUE) (eig.tol 1e-6,
+  // conv.tol 1e-7 in the infinity norm, posd.tol 1e-8, maxit 100). Returns { mat, converged }.
+  function nearCorr(x) {
+    var n = x.length, X = x.map(function (r) { return r.slice(); }), DS = zeros(n, n), i, j, k;
+    function infNorm(A) { var m = 0; for (var a = 0; a < n; a++) { var s = 0; for (var b = 0; b < n; b++) s += Math.abs(A[a][b]); if (s > m) m = s; } return m; }
+    function rebuild(e, d) {
+      var R = zeros(n, n);
+      for (var a = 0; a < n; a++) for (var b = 0; b < n; b++) { var s = 0; for (var c = 0; c < n; c++) if (d[c] !== null) s += e.vectors[a][c] * d[c] * e.vectors[b][c]; R[a][b] = s; }
+      return R;
+    }
+    var converged = false;
+    for (var iter = 0; iter < 100 && !converged; iter++) {
+      var Y = X, Rm = zeros(n, n);
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) Rm[i][j] = Y[i][j] - DS[i][j];
+      var e = symEigen(Rm), d1 = e.values[0];
+      if (!(d1 > 0)) return { mat: null, converged: false };
+      X = rebuild(e, e.values.map(function (v) { return v > 1e-6 * d1 ? v : null; }));
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) DS[i][j] = X[i][j] - Rm[i][j];
+      for (i = 0; i < n; i++) X[i][i] = 1;
+      var Dm = zeros(n, n);
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) Dm[i][j] = Y[i][j] - X[i][j];
+      converged = infNorm(Dm) / infNorm(Y) <= 1e-7;
+    }
+    var e2 = symEigen(X), eps = 1e-8 * Math.abs(e2.values[0]);
+    if (e2.values[n - 1] < eps) {
+      var od = X.map(function (r, a) { return r[a]; });
+      X = rebuild(e2, e2.values.map(function (v) { return v < eps ? eps : v; }));
+      var D = X.map(function (r, a) { return Math.sqrt(Math.max(eps, od[a]) / r[a]); });
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) X[i][j] *= D[i] * D[j];
+    }
+    for (i = 0; i < n; i++) X[i][i] = 1;
+    for (i = 0; i < n; i++) for (k = i + 1; k < n; k++) { var m2 = (X[i][k] + X[k][i]) / 2; X[i][k] = m2; X[k][i] = m2; }
+    return { mat: X, converged: converged };
+  }
+
   // ---- DL τ² per outcome (about the fitted NMA consistency effects) -----
   //
   // Generalized (Jackson) DerSimonian-Laird: Q is measured about the FE
@@ -312,7 +374,7 @@
 
     // Seed Σ_RE^outcomes as diag(τ²_k) + off-diag from the uncentred correlation
     // of per-row residuals (rough but good enough for non-iterative).
-    var SigmaOut = zeros(K, K);
+    var SigmaOut = zeros(K, K), rhoM = zeros(K, K);
     for (var k2 = 0; k2 < K; k2++) SigmaOut[k2][k2] = seedTaus[k2] * seedTaus[k2];
     for (var k3 = 0; k3 < K; k3++) {
       for (var k4 = k3 + 1; k4 < K; k4++) {
@@ -336,8 +398,33 @@
         }
         var rho = (dx > 0 && dy > 0) ? num / Math.sqrt(dx * dy) : 0;
         if (rho > 0.99) rho = 0.99; if (rho < -0.99) rho = -0.99;
+        rhoM[k3][k4] = rhoM[k4][k3] = rho;
         SigmaOut[k3][k4] = rho * seedTaus[k3] * seedTaus[k4];
         SigmaOut[k4][k3] = SigmaOut[k3][k4];
+      }
+    }
+    // Each correlation above uses only the rows reporting both outcomes, so with outcomes missing the K x K matrix
+    // need not be a correlation matrix (not positive semidefinite); GLS would then give negative variances. Among the
+    // outcomes with tau > 0 (a zero tau makes its correlations irrelevant), a matrix with a negative eigenvalue is
+    // replaced by the nearest correlation matrix (Higham 2002, as R Matrix::nearPD(corr = TRUE)), with a warning.
+    var warnings = [];
+    var live = []; for (var kl = 0; kl < K; kl++) if (seedTaus[kl] > 0) live.push(kl);
+    if (live.length > 1) {
+      var Rl = live.map(function (a) { return live.map(function (b) { return a === b ? 1 : rhoM[a][b]; }); });
+      var minEv = symEigen(Rl).values[live.length - 1];
+      if (minEv < 0) {
+        var nc = nearCorr(Rl);
+        if (!nc.mat || !nc.converged)
+          return { ok: false, error: "Nothing was calculated. The between-outcome correlations, each estimated from the studies that report both outcomes, do not form a valid correlation matrix (smallest eigenvalue " + minEv.toFixed(4) + "), and the nearest valid one could not be found." };
+        var maxChange = 0;
+        for (var la = 0; la < live.length; la++) for (var lb = 0; lb < live.length; lb++) {
+          var ka = live[la], kb = live[lb];
+          if (ka === kb) continue;
+          maxChange = Math.max(maxChange, Math.abs(nc.mat[la][lb] - rhoM[ka][kb]));
+          rhoM[ka][kb] = nc.mat[la][lb];
+          SigmaOut[ka][kb] = nc.mat[la][lb] * seedTaus[ka] * seedTaus[kb];
+        }
+        warnings.push("The between-outcome correlations, each estimated from the studies that report both outcomes, did not form a valid correlation matrix (smallest eigenvalue " + minEv.toFixed(4) + "), so they were replaced by the nearest valid correlation matrix (Higham 2002, as R Matrix::nearPD with corr = TRUE). The largest change in a correlation was " + maxChange.toFixed(4) + ".");
       }
     }
 
@@ -431,8 +518,12 @@
       var perTreat = Object.create(null);   // a treatment named "__proto__" must be a key, not the prototype
       perTreat[treatments[0]] = { estimate: 0, se: 0, ci_lo: 0, ci_hi: 0 };
       for (var t2 = 1; t2 < treatments.length; t2++) {
-        var b = beta[base + (t2 - 1)];
-        var se = Math.sqrt(Math.max(0, cov[base + (t2 - 1)][base + (t2 - 1)]));
+        var b = beta[base + (t2 - 1)], vb = cov[base + (t2 - 1)][base + (t2 - 1)];
+        // A variance of zero or less (or not finite) is a numerical failure, not a precise estimate: refuse it,
+        // never clamp it to 0 (that showed SE 0.0000 and a zero-width CI with ok:true).
+        if (!(vb > 0) || !isFinite(vb) || !isFinite(b))
+          return { ok: false, error: "Nothing was calculated. The fit gave " + treatments[t2] + " vs " + treatments[0] + ", outcome " + (ko2 + 1) + ", a variance of " + (isFinite(vb) ? vb.toPrecision(4) : String(vb)) + ", which is not a valid variance, so no standard error or confidence interval can be given." };
+        var se = Math.sqrt(vb);
         perTreat[treatments[t2]] = {
           estimate: b, se: se,
           ci_lo: b - Z975 * se, ci_hi: b + Z975 * se,
@@ -447,6 +538,7 @@
       beta: beta, cov: cov,
       effects: effects,
       Sigma_RE_outcomes: SigmaOut,
+      warnings: warnings,
       taus: seedTaus,
       n_contrasts: rows.length,
       n_studies: Object.keys(rowsByStudy).length,
@@ -457,6 +549,7 @@
     fit: fit,
     buildStudySigma: buildStudySigma,
     _tau2_DL_perOutcome: _tau2_DL_perOutcome,
+    _nearCorr: nearCorr,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmMultiOutcomeNMA = api;

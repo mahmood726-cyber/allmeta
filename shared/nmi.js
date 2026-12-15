@@ -200,10 +200,35 @@
     return { beta: beta, Z: Z, Zt: Zt, ZtZinv: ZtZinv };
   }
 
-  // rank of EM columns: number of distinct design rows must span a line (>=2 distinct, full col rank).
+  // Singular values of a matrix (one-sided Jacobi on its columns; the design is small). Accurate for tiny singular
+  // values, unlike the square roots of the eigenvalues of Z'Z.
+  function singularValues(Z) {
+    var n = Z.length, k = Z[0].length, U = Z.map(function (r) { return r.slice(); }), i, a, b;
+    for (var sweep = 0; sweep < 60; sweep++) {
+      var rotated = false;
+      for (a = 0; a < k; a++) for (b = a + 1; b < k; b++) {
+        var al = 0, be = 0, ga = 0;
+        for (i = 0; i < n; i++) { al += U[i][a] * U[i][a]; be += U[i][b] * U[i][b]; ga += U[i][a] * U[i][b]; }
+        if (Math.abs(ga) <= 1e-15 * Math.sqrt(al * be)) continue;
+        rotated = true;
+        var ze = (be - al) / (2 * ga), t = (ze >= 0 ? 1 : -1) / (Math.abs(ze) + Math.sqrt(1 + ze * ze));
+        var c = 1 / Math.sqrt(1 + t * t), sn = c * t;
+        for (i = 0; i < n; i++) { var x = U[i][a], y = U[i][b]; U[i][a] = c * x - sn * y; U[i][b] = sn * x + c * y; }
+      }
+      if (!rotated) break;
+    }
+    var sv = [];
+    for (a = 0; a < k; a++) { var ss = 0; for (i = 0; i < n; i++) ss += U[i][a] * U[i][a]; sv.push(Math.sqrt(ss)); }
+    return sv.sort(function (x, y) { return y - x; });
+  }
+  // Is [1|X] of full column rank? A relative-tolerance rank test: every singular value above 1e-10 x the largest.
+  // An absolute-pivot inverse is not enough: decimal modifiers that sum to 1 (.1+.9, .2+.8, .3+.7) are collinear with
+  // the intercept but leave a rounding-size pivot, and the inverse then gives a meaningless fit (0.8 for R lm's 1.0).
   function emFullRank(X) {
-    var p = X[0].length, ols = olsBeta(X, X.map(function () { return 0; }));
-    return !!ols; // ZtZ invertible <=> [1|X] full column rank
+    var Z = X.map(function (r) { return [1].concat(r); });
+    if (Z.length < Z[0].length) return false;
+    var sv = singularValues(Z);
+    return sv[0] > 0 && sv[sv.length - 1] > 1e-10 * sv[0] && !!olsBeta(X, X.map(function () { return 0; }));
   }
 
   function sameRow(a, b) { for (var j = 0; j < a.length; j++) if (Math.abs(a[j] - b[j]) > 1e-12) return false; return true; }
