@@ -803,8 +803,8 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Risk of Bias",
-    summary: "Risk of Bias in Non-randomized Studies of Interventions: 7 domains with signaling questions and algorithmic Low/Moderate/Serious/Critical judgments, plus traffic-light chart.",
-    note: "Sterne 2016 decision rules. For non-randomized intervention studies.",
+    summary: "Simplified, adapted risk-of-bias checklist organised by the 7 ROBINS-I domains, with suggested Low/Moderate/Serious/Critical judgments and a traffic-light chart. Does not implement the full official ROBINS-I signalling questions or algorithm.",
+    note: "Domains from Sterne et al. BMJ 2016;355:i4919; the rules are the page's own. For non-randomized intervention studies.",
     tags: ["robins-i", "non-randomized", "risk-of-bias", "appraisal"]
   },
   {
