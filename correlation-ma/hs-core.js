@@ -36,7 +36,7 @@
   // Parse the reliabilities box: one line per study, "label, rxx, ryy" (label as in the data box).
   // Returns { map: {label: {rxx, ryy}}, rejected: [{line, text, reason}] }.
   function parseReliabilities(text) {
-    var map = {}, rejected = [], seen = {};
+    var map = Object.create(null), rejected = [], seen = Object.create(null);
     String(text || "").split(/\r?\n/).forEach(function (line, i) {
       var t = line.trim(); if (!t || t.charAt(0) === "#") return;
       var p = t.split(/\s*,\s*/);

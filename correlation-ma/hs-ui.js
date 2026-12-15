@@ -22,7 +22,7 @@
     if (!studies) { _last = null; host.innerHTML = "<p role='status'>Enter at least 2 studies (label, r, n) to see the Hunter–Schmidt analysis.</p>"; note.hidden = true; return; }
     var rel = H.parseReliabilities($("alm-hs-rel").value), msgs = [];
     rel.rejected.forEach(function (x) { msgs.push("Reliability line " + x.line + " (" + x.text + "): " + x.reason + "."); });
-    var labels = {}, dup = [];
+    var labels = Object.create(null), dup = [];
     studies.forEach(function (s) { if (labels[s.label]) dup.push(s.label); labels[s.label] = true; });
     var given = Object.keys(rel.map).length;
     if (given) {
