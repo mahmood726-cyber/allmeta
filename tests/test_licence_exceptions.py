@@ -50,6 +50,13 @@ def test_readme_does_not_claim_every_other_file_is_mit():
         assert rel in section, f"README licence section does not name {rel}"
     # Vendored third-party libraries (pdf.js and SheetJS are Apache-2.0) keep their own licences.
     assert "shared/vendor" in section
+    # The webR/shinylive runtime under r-shiny/ ships R and CRAN packages under their own
+    # licences (e.g. MASS is GPL-2 | GPL-3); the scanner skips that tree, so name it.
+    assert "r-shiny/shinylive" in section
+
+
+def test_notice_names_the_bundled_webr_runtime():
+    assert "r-shiny/shinylive" in (ROOT / "NOTICE").read_text(encoding="utf-8")
 
 
 def test_every_non_mit_file_is_named_in_notice_with_its_licence():
