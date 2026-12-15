@@ -101,19 +101,22 @@
       <h2 style="margin-top:0.5rem">Modifications applied</h2>
       <ol id="mods" tabindex="0" aria-label="Applied event modifications"></ol>
       <div id="rcheck-mount"></div>
-      <div class="note"><strong>Read with care:</strong> the fragility index is a transparency metric, not a significance test. It is defined for a statistically significant pooled result (a non-significant result reports no FI here). Greedy event changes are a worst-case device — they do not represent a plausible data-generating process.</div>
+      <div class="note"><strong>Read with care:</strong> the fragility index is a transparency metric, not a significance test. For a statistically significant pooled result it counts the changes that remove significance; for a non-significant one, the changes that create it, in whichever direction needs fewer (as <code>frag.ma</code> reports). Greedy event changes are a worst-case device — they do not represent a plausible data-generating process.</div>
     </section>
   </main>
   <footer>
     Greedy procedure matching <code>fragility::frag.ma(method="DL")</code>: each step applies the single ±1
     event change (across any study, either arm) that pushes the watched DerSimonian-Laird 95% CI bound furthest
     toward the null (or the earliest that reaches the null), stopping when significance flips. FI = number of changes; FQ = FI ÷ total sample size.
+    A non-significant pooled result is searched in both directions (changes that push the pooled effect below the null, and changes that push it above),
+    each step keeping the change that moves the watched bound furthest past the null; FI is the smaller count (<code>mod.dir = "both"</code>).
     Zero-cell handling follows <code>frag.ma</code>'s defaults for <code>metafor</code> (add ½ to studies with a zero cell;
     double-zero studies are kept, <code>drop00 = FALSE</code>); at least two studies are required; the DL pool
     delegates to the audited <code>shared/ma-core.js</code>. Reference: Atal I, Porcher R, Boutron I, Ravaud P.
     The statistical significance of meta-analyses is frequently fragile. J Clin Epidemiol. 2019;111:32-40.
     doi:10.1016/j.jclinepi.2019.03.012. Verified vs the <code>fragility</code> R package in
-    <code>fragility/tests/test_frag_ma_parity.py</code>.
+    <code>fragility/tests/test_frag_ma_parity.py</code> and <code>hub/shared/tests/unit/fragility-r-validation.test.mjs</code>
+    (228 analyses run through <code>frag.ma</code> itself, significant and non-significant).
   </footer>
   <script>
     var EXAMPLE = [
@@ -204,7 +207,7 @@
             : "— (needs at least 2 studies with an estimable effect)") + "</td></tr>"
         + "<tr><th>Fragility index</th>" + fiCell + "</tr>"
         + "<tr><th>Fragility quotient (FI ÷ N)</th><td>" + (Number.isFinite(r.FQ) ? fmt(r.FQ, 5) : "n/a") + "</td></tr>"
-        + "<tr><th>Direction</th><td>" + r.dir + "</td></tr>"
+        + "<tr><th>Direction</th><td>" + r.dir + (r.toward ? " (pooled effect moved " + r.toward + ")" : "") + "</td></tr>"
         + (p.errs.length ? "<tr><th>Skipped lines</th><td>" + p.errs.join(", ") + "</td></tr>" : "");
       if (r.modifications && r.modifications.length) {
         modsEl.innerHTML = r.modifications.map(function (m) {

@@ -24,6 +24,9 @@
  * dropped from the DL fit, candidates scanned study by study (control arm, then treatment arm), no k = 1 refusal.
  * It is kept so that page's published numbers stay reproducible; it is not frag.ma. Any other value is refused.
  *
+ * A NON-SIGNIFICANT original result is handled as frag.ma(mod.dir = "both") does (_reverse below): the smallest greedy
+ * count of single-event changes that makes the pooled result significant, in either direction.
+ *
  * Reference: Atal I, Porcher R, Boutron I, Ravaud P (2019), J Clin Epidemiol 111:58-67;
  * Lin L (2021), R package `fragility`.
  */
@@ -84,7 +87,8 @@
     var ori = _pool(a, b, c, d, measure, v1, !v1);
     if (!ori) return { FI: null, FQ: null, dir: "undefined", pooled: { est: null, lo: null, hi: null } };
     var sig = (ori.ciHi < 0) || (ori.ciLo > 0);
-    if (!sig) return { FI: null, FQ: null, dir: "result is not significant (non-sig FI not computed)", pooled: { est: ori.mu, lo: ori.ciLo, hi: ori.ciHi, piLo: ori.piLo, piHi: ori.piHi } };
+    if (!sig && v1) return { FI: null, FQ: null, dir: "result is not significant (non-sig FI not computed)", pooled: { est: ori.mu, lo: ori.ciLo, hi: ori.ciHi, piLo: ori.piLo, piHi: ori.piHi } };
+    if (!sig) return _reverse(a, b, c, d, measure, totalN, ori);
     var less = ori.ciHi < 0; // effect below null → move CI upper up toward 0
     var mods = [], moremod = true, guard = 0;
 
@@ -125,6 +129,51 @@
       FI: FI, FQ: sig ? null : FI / totalN, dir: sig ? "significance cannot be altered" : "significance altered to non-significance",
       pooled: { est: ori.mu, lo: ori.ciLo, hi: ori.ciHi, piLo: ori.piLo, piHi: ori.piHi }, modifications: mods,
     };
+  }
+
+  // Non-significant original result: frag.ma(mod.dir = "both"). Two greedy searches, each of single-event changes in
+  // one direction only, until the pooled result becomes significant:
+  //   "left"  (pooled effect pushed below the null): control events +1 or treatment events -1; each step keeps the
+  //           change giving the smallest CI upper bound; done when that bound is < null;
+  //   "right" (pushed above the null): control events -1 or treatment events +1; largest CI lower bound; done when
+  //           it is > null.
+  // Candidates are scanned in frag.ma's order (control arm of every study, then treatment arm), the scan stops at
+  // the first change that reaches significance, and ties keep the first candidate. FI is the smaller of the two
+  // counts; with equal counts frag.ma reports the "right" search. A search that runs out of possible changes has
+  // no FI; if both do, "non-significance cannot be altered".
+  // (frag.ma caps the second search at the first one's FI + 1 steps to save time; the answer is the same.)
+  function _reverseOne(a0, b0, c0, d0, measure, left, cap) {
+    var a = a0.slice(), b = b0.slice(), c = c0.slice(), d = d0.slice(), mods = [], guard = 0;
+    while (guard++ < 100000 && mods.length <= cap) {
+      var cand = [], i;
+      for (i = 0; i < a.length; i++) if (left ? (d[i] > 0) : (c[i] > 0)) cand.push({ s: i, grp: 0 });   // control arm
+      for (i = 0; i < a.length; i++) if (left ? (a[i] > 0) : (b[i] > 0)) cand.push({ s: i, grp: 1 });   // treatment arm
+      if (!cand.length) return null;
+      var best = null;
+      for (var j = 0; j < cand.length; j++) {
+        var k = cand[j], aT = a.slice(), bT = b.slice(), cT = c.slice(), dT = d.slice();
+        if (k.grp === 0) { var m0 = left ? 1 : -1; cT[k.s] += m0; dT[k.s] -= m0; }
+        else { var m1 = left ? -1 : 1; aT[k.s] += m1; bT[k.s] -= m1; }
+        var p = _pool(aT, bT, cT, dT, measure, false);
+        var bound = left ? p.ciHi : p.ciLo;
+        var flip = left ? (p.ciHi < 0) : (p.ciLo > 0);
+        if (best === null || (left ? bound < best.bound : bound > best.bound)) best = { k: k, bound: bound, flip: flip, aT: aT, bT: bT, cT: cT, dT: dT };
+        if (flip) break;
+      }
+      a = best.aT; b = best.bT; c = best.cT; d = best.dT;
+      mods.push({ study: best.k.s + 1, arm: best.k.grp === 0 ? "control" : "treatment", dir: best.k.grp === 0 ? (left ? 1 : -1) : (left ? -1 : 1) });
+      if (best.flip) return mods;
+    }
+    return null;
+  }
+  function _reverse(a, b, c, d, measure, totalN, ori) {
+    var pooled = { est: ori.mu, lo: ori.ciLo, hi: ori.ciHi, piLo: ori.piLo, piHi: ori.piHi };
+    var L = _reverseOne(a, b, c, d, measure, true, Infinity);
+    var R = _reverseOne(a, b, c, d, measure, false, L ? L.length + 1 : Infinity);
+    if (!L && !R) return { FI: null, FQ: null, dir: "non-significance cannot be altered", pooled: pooled, modifications: [] };
+    var useLeft = L && (!R || L.length < R.length), mods = useLeft ? L : R;
+    return { FI: mods.length, FQ: mods.length / totalN, dir: "non-significance altered to significance",
+      toward: useLeft ? "below the null" : "above the null", pooled: pooled, modifications: mods };
   }
 
   var api = { fragility: fragility, _pool: _pool, _escalc: _escalc };
