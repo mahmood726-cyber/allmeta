@@ -208,6 +208,25 @@ node meta-regression/validate/check-live-script.mjs
 ```
 
 Keep `baseline-dom.json` unchanged: it was captured before the page edit.
+
+### Current-input convergence repair (P08 review)
+
+The archived corpus, manifest controls, hashes and numerical evidence above
+describe the original reference run and remain unchanged. The current-input
+`reference.R` now fits in units of `sqrt(min(vi))`, then converts estimates,
+uncertainty, predictions and likelihood statistics back to the entered units.
+Its executable copy in `plus-pins.js` is identical. Both it and the JavaScript
+engine stop when the variance step is at most
+`1e-12 * max(harmonic mean(vi), var(yi))` (in the entered units), so an
+imprecise study cannot inflate the stopping tolerance. A fixed `1e-12` in
+`sqrt(min(vi))` units was too tight: 16 corpus models failed to converge.
+
+Run `Rscript hub/shared/tests/unit/fixtures/p08-check-live-reference.R` from the
+repository root to compare the repaired current-input function with independent
+R fixtures, and to replay the original function from the archived protocol.
+This checks desktop R behavior; it is not a browser/webR execution. Run
+`node hub/shared/tests/p08-measure-derived.mjs` for the derived-output disclosure
+without overwriting the published numerical evidence.
 `baseline.mjs` is an optional browser counterpart; the stronger before/after
 evidence is the archive replay described above. `baseline-dom.mjs` loads the extras for the after comparison but
 uses a minimal validation-widget mount in the DOM emulator.
