@@ -38121,6 +38121,12 @@ function runAnalysis() {
 
 
 
+ // Codex review of PR #991: the form values written to APP.config below, as they were before this run. A run refused
+ // (or failed) after they are written restores them in the finally block, so a refused run never leaves its settings
+ // in APP.config beside the earlier results (the PR #655 rule, which covered only the checks made before the write):
+ // the exports, reports and panels that read APP.config then describe the results on screen.
+ const ipdFormConfigKeys = ['studyVar', 'treatmentVar', 'timeVar', 'eventVar', 'outcomeType', 'analysisApproach', 'effectMeasure', 'reMethod', 'confLevel', 'useHKSJ'];
+ let ipdConfigBeforeRun = null;
  // Wrap analysis body in try/finally to ensure Math.random is restored even on exception
 
  try {
@@ -38160,6 +38166,8 @@ function runAnalysis() {
  }
 
  // Save config values
+ ipdConfigBeforeRun = {};
+ ipdFormConfigKeys.forEach(function (k) { ipdConfigBeforeRun[k] = { had: Object.prototype.hasOwnProperty.call(APP.config, k), v: APP.config[k] }; });
 
  APP.config.studyVar = document.getElementById('varStudy').value;
 
@@ -38451,6 +38459,11 @@ function runAnalysis() {
 
 
  } finally {
+ if (APP.lastRunRefused && ipdConfigBeforeRun) {
+  ipdFormConfigKeys.forEach(function (k) {
+   if (ipdConfigBeforeRun[k].had) APP.config[k] = ipdConfigBeforeRun[k].v; else delete APP.config[k];
+  });
+ }
 
  // Restore non-deterministic Math.random for UI/animation code (even on exception)
 

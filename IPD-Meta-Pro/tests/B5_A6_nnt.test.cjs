@@ -176,16 +176,19 @@ test('A6: NNT at tiny baseline risks and just above whole numbers (Codex #770, #
 // time = 1, run as binary OR; then continuous MD with time as the outcome is refused (zero variance) and the binary
 // result stays on screen. Requirement: every label, scale and input of the Risk Predict and Living SR panels comes
 // from the settings of the results shown, not from the form.
-function refusedOutcomeSwitch() {
+function refusedOutcomeSwitch(extra = {}) {
   const p = page();
   p.run('confirm = function () { return true; }');
   p.analyse(DATA.binary_benefit.map(r => ({ ...r, time: 1 })), 'binary');
   const mu = p.run('APP.results.pooled.pooled');
-  for (const [id, v] of Object.entries({ outcomeType: 'continuous', effectMeasure: 'MD', varEvent: 'time' })) p.document.getElementById(id).value = v;
+  for (const [id, v] of Object.entries({ outcomeType: 'continuous', effectMeasure: 'MD', varEvent: 'time', ...extra })) {
+    if (id === 'useHKSJ') p.document.getElementById(id).checked = v; else p.document.getElementById(id).value = v;
+  }
+  assert.equal(p.run('APP.analysisSettings.outcomeType'), 'binary');
   p.run('runAnalysis()');
   assert.equal(p.run('APP.lastRunRefused'), true, 'the continuous rerun is refused');
   assert.equal(p.run('APP.results.pooled.pooled'), mu, 'the binary result stays on screen');
-  assert.equal(p.run('APP.config.outcomeType'), 'continuous', 'the form holds the refused settings');
+  assert.equal(p.document.getElementById('outcomeType').value, 'continuous', 'the form holds the refused settings');
   return { p, mu };
 }
 test('A6: after a refused outcome switch the probability is labelled by the measure it was computed for (Codex #830)', () => {
@@ -220,4 +223,48 @@ test('A6: after a refused outcome switch the CSV tables still give the odds rati
   assert.match(csv, /Study,N,Events,OR,/, 'effect column named OR');
   assert.doesNotMatch(csv, /Study,N,Events,MD,/, 'not MD');
   assert.ok(csv.includes(Math.exp(mu).toFixed(4)), 'pooled OR ' + Math.exp(mu).toFixed(4) + ' in the table');
+});
+
+// Codex review of PR #991: the exports and the reproducibility report still read the form's variable mapping and
+// model (eventVar, reMethod, useHKSJ, the whole config and its hash), so after the refused switch Study A's events
+// became 20/20 (the constant time column) beside its OR, and a REML result was reported as "continuous / MD / FE".
+// Requirement: a refused run leaves no setting of its own in APP.config (the invariant PR #655 set for the approach
+// and measure), so every reader of APP.config describes the results on screen.
+test('A6: a refused run leaves the settings of the shown results in APP.config (Codex #991)', () => {
+  const { p } = refusedOutcomeSwitch({ reMethod: 'FE', useHKSJ: true });
+  const saved = p.run('APP.analysisSettings');
+  for (const k of ['studyVar', 'treatmentVar', 'timeVar', 'eventVar', 'outcomeType', 'analysisApproach', 'effectMeasure', 'reMethod', 'confLevel', 'useHKSJ'])
+    assert.deepEqual(p.run('APP.config.' + k), saved[k], k + ' is the saved value');
+  assert.equal(p.run('APP.config.eventVar'), 'event');
+  assert.equal(p.run('APP.config.reMethod'), 'REML');
+});
+test('A6: after a refused outcome switch the CSV and publication tables count events from the analysed variable (Codex #991)', () => {
+  const { p } = refusedOutcomeSwitch();
+  const rowsA = DATA.binary_benefit.filter(r => r.study === 'A');
+  const evT = rowsA.filter(r => r.treatment === 1 && r.event === 1).length, evC = rowsA.filter(r => r.treatment === 0 && r.event === 1).length;
+  assert.ok(evT !== rowsA.filter(r => r.treatment === 1).length, 'fixture separates event from time');
+  p.run('var __csv = null; Blob = function (parts) { __csv = parts.join(""); }; URL.createObjectURL = function () { return "blob:x"; }; URL.revokeObjectURL = function () {};');
+  p.run('downloadTablesCSV()');
+  const line = String(p.run('__csv')).split(/\r?\n/).find(l => /^"?A"?,/.test(l));
+  assert.ok(line, 'study A row');
+  const cells = line.split(',').map(s => s.replace(/"/g, ''));
+  assert.deepEqual([Number(cells[3]), Number(cells[4])], [evT, evC], 'treatment/control events of study A: ' + line);
+  p.run('var __m4 = null; document.body.appendChild = function (el) { __m4 = el; return el; };');
+  p.run('exportPublicationTables()');
+  const html = String(p.run('__m4 ? __m4.innerHTML : ""'));
+  assert.ok(html.length > 0, 'tables opened');
+  assert.doesNotMatch(html, />\s*A\s*<\/td>\s*<td>\s*\d+\s*<\/td>\s*<td>\s*\d+\s*<\/td>\s*<td>\s*20\s*<\/td>\s*<td>\s*20\s*</, 'no 20/20 events (the time column)');
+});
+test('A6: after a refused rerun the reproducibility report describes the analysis that produced the results (Codex #991)', () => {
+  const { p } = refusedOutcomeSwitch({ reMethod: 'FE' });
+  p.run('var __m5 = null; document.body.appendChild = function (el) { __m5 = el; return el; };');
+  p.run('generateReproducibilityReport()');
+  const txt = String(p.run('__m5 ? __m5.innerHTML : ""'));
+  assert.match(txt, /"outcomeType": "binary"/);
+  assert.match(txt, /"reMethod": "REML"/);
+  assert.match(txt, /Random effects method: REML/);
+  assert.doesNotMatch(txt, /"outcomeType": "continuous"|"effectMeasure": "MD"|"reMethod": "FE"/);
+  const want = p.run('simpleHash(JSON.stringify(APP.analysisSettings))');
+  const got = (txt.match(/Config hash: (\w+)/) || [])[1];
+  assert.equal(got, want, 'config hash of the saved settings');
 });
