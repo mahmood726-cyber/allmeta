@@ -2215,7 +2215,7 @@ class AdvancedFeaturesUI {
 
             const grim = runGrim ? engine.grim(data, { decimals }) : null;
             const grimmer = runGrimmer ? engine.grimmer(data, { decimals }) : null;
-            const sprite = runSprite ? engine.sprite(data) : null;
+            const sprite = runSprite ? engine.sprite(data, { decimals }) : null;
             const statcheck = runStatcheck ? engine.statcheck(data) : null;
 
             const byStudy = {};

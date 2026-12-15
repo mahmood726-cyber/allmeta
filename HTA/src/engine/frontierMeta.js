@@ -1547,16 +1547,11 @@ class DataFabricationDetection {
 
             // Calculate granularity
             const granularity = 1 / (n * items);
-            const decimalPlaces = Math.pow(10, decimals);
 
-            // Check if mean is possible
-            const scaledMean = Math.round(mean * decimalPlaces);
-            const totalSum = scaledMean * n / decimalPlaces;
-            const remainder = (totalSum * items) % 1;
-
-            // Allow for rounding tolerance
-            const tolerance = 0.5 / decimalPlaces;
-            const isPossible = remainder < tolerance || remainder > (1 - tolerance);
+            // Brown & Heathers (2017): the mean is possible when some integer
+            // total divided by n*items rounds to the reported mean
+            // (same rule as rsprite2::GRIM_test).
+            const isPossible = this._grimCheck(mean, n, decimals, items);
 
             return {
                 study: id,
@@ -1592,14 +1587,15 @@ class DataFabricationDetection {
         const {
             minValue = 1,
             maxValue = 7, // Typical Likert scale
-            maxIterations = 10000
+            maxIterations = 10000,
+            decimals = 2 // decimal places the mean and SD were reported to
         } = options;
 
         const results = data.map(study => {
             const { mean, sd, n, id } = study;
 
             // Attempt to reconstruct a valid distribution
-            const reconstruction = this._spriteReconstruct(mean, sd, n, minValue, maxValue, maxIterations);
+            const reconstruction = this._spriteReconstruct(mean, sd, n, minValue, maxValue, maxIterations, decimals);
 
             return {
                 study: id,
@@ -1607,6 +1603,7 @@ class DataFabricationDetection {
                 sd,
                 n,
                 isPossible: reconstruction.found,
+                exact: reconstruction.exact,
                 reconstructedDistribution: reconstruction.distribution,
                 flag: !reconstruction.found ? 'IMPOSSIBLE' : 'POSSIBLE'
             };
@@ -1709,7 +1706,7 @@ class DataFabricationDetection {
             // Check effect size consistency
             if (study.d && study.n1 && study.n2 && study.t) {
                 const expectedT = study.d * Math.sqrt(study.n1 * study.n2 / (study.n1 + study.n2));
-                const tConsistent = Math.abs(expectedT - study.t) / study.t < 0.1;
+                const tConsistent = Math.abs(expectedT - study.t) / Math.abs(study.t) < 0.1;
                 checks.push({
                     type: 'd-to-t',
                     reported: study.t,
@@ -1743,60 +1740,154 @@ class DataFabricationDetection {
     }
 
     // Helper methods
-    _grimCheck(mean, n, decimals) {
-        const decimalPlaces = Math.pow(10, decimals);
-        const scaledMean = mean * decimalPlaces;
-        const totalSum = scaledMean * n;
-        const remainder = Math.abs(totalSum - Math.round(totalSum));
-        return remainder < 0.5;
+    /**
+     * All integer totals whose mean, over n*items values, rounds to the
+     * reported mean at the given number of decimal places (either rounding
+     * direction is accepted at an exact half, as in rsprite2).
+     */
+    _grimSums(mean, n, decimals, items = 1) {
+        const N = n * items;
+        if (!Number.isFinite(mean) || !Number.isInteger(N) || N < 1) return [];
+        const half = 0.5 / Math.pow(10, decimals) + 1e-12;
+        const lo = Math.ceil((mean - half) * N - 1e-6);
+        const hi = Math.floor((mean + half) * N + 1e-6);
+        const sums = [];
+        for (let s = lo; s <= hi; s++) {
+            if (Math.abs(s / N - mean) <= half) sums.push(s);
+        }
+        return sums;
     }
 
-    _grimmerCheck(mean, sd, n, decimals) {
-        // Check if SD is mathematically possible given mean and n
-        const decimalPlaces = Math.pow(10, decimals);
-
-        // Variance must be non-negative
-        const variance = sd * sd;
-
-        // Sum of squares must be consistent
-        const sumSquares = variance * (n - 1) + n * mean * mean;
-        const scaledSS = sumSquares * decimalPlaces * decimalPlaces;
-
-        // Check granularity
-        const remainder = Math.abs(scaledSS - Math.round(scaledSS));
-        return remainder < 0.5 * n;
+    _grimCheck(mean, n, decimals, items = 1) {
+        return this._grimSums(mean, n, decimals, items).length > 0;
     }
 
-    _spriteReconstruct(mean, sd, n, minVal, maxVal, maxIter) {
-        const targetSum = Math.round(mean * n);
-        const targetSS = sd * sd * (n - 1) + n * mean * mean;
-
-        // Generate random starting distribution
-        let distribution = new Array(n).fill(Math.round(mean));
-
-        // Adjust to match sum
-        let currentSum = distribution.reduce((a, b) => a + b, 0);
-        for (let i = 0; i < n && currentSum !== targetSum; i++) {
-            if (currentSum < targetSum && distribution[i] < maxVal) {
-                distribution[i]++;
-                currentSum++;
-            } else if (currentSum > targetSum && distribution[i] > minVal) {
-                distribution[i]--;
-                currentSum--;
+    /**
+     * GRIMMER (Anaya 2016; Allard 2018), as in rsprite2::GRIMMER_test:
+     * the SD is possible when an integer sum of squares, of the same parity
+     * as the total, gives an SD that rounds to the reported SD.
+     * Every total that passes GRIM is tried, not only the nearest one.
+     */
+    _grimmerCheck(mean, sd, n, decimals, items = 1) {
+        const sums = this._grimSums(mean, n, decimals, items);
+        if (sums.length === 0) return false;
+        if (!Number.isFinite(sd) || sd < 0) return false;
+        if (n < 2) return true; // an SD of one value cannot be tested
+        const half = 0.5 / Math.pow(10, decimals) + 1e-12;
+        const L = Math.max(0, sd - half);
+        const U = sd + half;
+        const items2 = items * items;
+        for (const S of sums) {
+            const realMean = S / (n * items);
+            const centre = n * realMean * realMean;
+            const lower = ((n - 1) * L * L + centre) * items2;
+            const upper = ((n - 1) * U * U + centre) * items2;
+            for (let X = Math.ceil(lower - 1e-7); X <= Math.floor(upper + 1e-7); X++) {
+                if (Math.abs(X - S) % 2 !== 0) continue;
+                const variance = Math.max(0, (X / items2 - centre) / (n - 1));
+                if (Math.abs(Math.sqrt(variance) - sd) <= half) return true;
             }
         }
+        return false;
+    }
 
-        // Check if we can match both mean and SD
-        const actualMean = distribution.reduce((a, b) => a + b, 0) / n;
-        const actualSD = Math.sqrt(distribution.reduce((s, x) => s + (x - actualMean) ** 2, 0) / (n - 1));
+    /**
+     * SPRITE question (Heathers et al. 2018) answered exactly: is there a set
+     * of n whole numbers between minVal and maxVal whose mean and sample SD
+     * round to the reported values?  A dynamic programme over (count, total,
+     * sum of squares) decides it and returns one such set.  When the table
+     * would be too large (maxIter caps its size) only the necessary
+     * conditions are checked and `exact` is false.
+     */
+    _spriteReconstruct(mean, sd, n, minVal, maxVal, maxIter = 10000, decimals = 2) {
+        const none = { found: false, distribution: null, exact: true };
+        if (!Number.isInteger(n) || n < 1 || !Number.isFinite(mean) || !Number.isFinite(sd) || sd < 0) return none;
+        const lowV = Math.ceil(minVal), highV = Math.floor(maxVal);
+        const R = highV - lowV;
+        if (!(R >= 0)) return none;
+        const half = 0.5 / Math.pow(10, decimals) + 1e-12;
+        const L = Math.max(0, sd - half), U = sd + half;
+        const sums = this._grimSums(mean, n, decimals).filter(S => S >= n * lowV && S <= n * highV);
+        if (sums.length === 0) return none;
+        if (n === 1) return { found: true, distribution: [sums[0]], exact: true };
 
-        const meanMatch = Math.abs(actualMean - mean) < 0.01;
-        const sdMatch = Math.abs(actualSD - sd) < 0.05;
+        let inexactHit = false;
+        const budgetWords = Math.max(1, maxIter) * 1600; // 10000 -> 16M words (64 MB)
+        for (const S of sums) {
+            const T = S - n * lowV;              // total on the 0..R scale
+            const q = Math.floor(T / n), r = T - q * n;
+            const minSS = (n - r) * q * q + r * (q + 1) * (q + 1);
+            let maxSS = T;
+            if (R > 0) {
+                const k = Math.floor(T / R), rem = T - k * R;
+                maxSS = k * R * R + rem * rem;
+            }
+            const centre = T * T / n;
+            const lo = Math.max(minSS, Math.ceil((n - 1) * L * L + centre - 1e-7));
+            const hi = Math.min(maxSS, Math.floor((n - 1) * U * U + centre + 1e-7));
+            const candidates = [];
+            for (let X = lo; X <= hi; X++) {
+                if ((X - T) % 2 !== 0) continue;
+                const sdX = Math.sqrt(Math.max(0, (X - centre) / (n - 1)));
+                if (Math.abs(sdX - sd) <= half) candidates.push(X);
+            }
+            if (candidates.length === 0) continue;
 
-        return {
-            found: meanMatch && sdMatch,
-            distribution: meanMatch && sdMatch ? distribution : null
-        };
+            const top = candidates[candidates.length - 1];
+            const W = (top >>> 5) + 1;
+            if ((n + 1) * (T + 1) * W > budgetWords) { inexactHit = true; continue; }
+
+            // layers[j][t*W ..] = bit set of sums of squares reachable with j values totalling t
+            const layers = [];
+            let prev = new Uint32Array((T + 1) * W);
+            prev[0] = 1;
+            layers.push(prev);
+            for (let j = 1; j <= n; j++) {
+                const cur = new Uint32Array((T + 1) * W);
+                const tMin = Math.max(0, T - (n - j) * R), tMax = Math.min(T, j * R);
+                for (let t = tMin; t <= tMax; t++) {
+                    const base = t * W;
+                    for (let v = 0; v <= R && v <= t; v++) {
+                        const src = (t - v) * W;
+                        const shift = v * v;
+                        const ws = shift >>> 5, bs = shift & 31;
+                        if (ws >= W) break;
+                        if (bs === 0) {
+                            for (let w = ws; w < W; w++) cur[base + w] |= prev[src + w - ws];
+                        } else {
+                            for (let w = ws; w < W; w++) {
+                                let x = prev[src + w - ws] << bs;
+                                if (w - ws - 1 >= 0) x |= prev[src + w - ws - 1] >>> (32 - bs);
+                                cur[base + w] |= x;
+                            }
+                        }
+                    }
+                }
+                layers.push(cur);
+                prev = cur;
+            }
+            const has = (j, t, X) => X >= 0 && t >= 0 && (X >>> 5) < W &&
+                ((layers[j][t * W + (X >>> 5)] >>> (X & 31)) & 1) === 1;
+            for (const X of candidates) {
+                if (!has(n, T, X)) continue;
+                const distribution = [];
+                let t = T, x = X;
+                for (let j = n; j >= 1; j--) {
+                    for (let v = Math.min(R, t); v >= 0; v--) {
+                        if (has(j - 1, t - v, x - v * v)) {
+                            distribution.push(v + lowV);
+                            t -= v; x -= v * v;
+                            break;
+                        }
+                    }
+                }
+                distribution.sort((a, b) => a - b);
+                return { found: true, distribution, exact: true };
+            }
+        }
+        // Too large to enumerate: the mean, the SD range and the parity rule all pass
+        if (inexactHit) return { found: true, distribution: null, exact: false };
+        return none;
     }
 
     _tToP(t, df) {
