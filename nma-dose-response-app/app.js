@@ -8576,18 +8576,24 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     const fixedQ = basisOf(fixedCols, []);
     const curveCols = {};
     search.forEach(t => { curveCols[t] = colsOf(t, out[t]); });
+    // Search scale per curve: log(ED50 / highest dose) within [lo, hi], and log(Hill slope) within [log 0.1, log 100].
+    const spec = {};
+    search.forEach(t => {
+      const doses = rows.filter(r => r.treatment === t && r.dose > 0).map(r => r.dose);
+      const unit = Math.max(...doses);
+      spec[t] = { unit, hill: out[t].model === "hill", lo: Math.log(Math.min(...doses) / unit) + Math.log(0.01), hi: Math.log(5) };
+    });
+    const inBounds = (t, x) => x[0] >= spec[t].lo && x[0] <= spec[t].hi && (!spec[t].hill || (x[1] >= Math.log(0.1) && x[1] <= Math.log(100)));
+    const fitOf = (t, x) => ({ ...out[t], ed50: Math.exp(x[0]) * spec[t].unit, ...(spec[t].hill ? { hill: Math.exp(x[1]) } : {}) });
     let current = Infinity;
     for (let pass = 0; pass < 40; pass += 1) {
       const before = current;
       search.forEach(t => {
-        const doses = rows.filter(r => r.treatment === t && r.dose > 0).map(r => r.dose);
-        const unit = Math.max(...doses);
-        const hill = out[t].model === "hill";
-        const lo = Math.log(Math.min(...doses) / unit) + Math.log(0.01); const hi = Math.log(5);
+        const { unit, hill, lo, hi } = spec[t];
         const base = basisOf(search.filter(u => u !== t).flatMap(u => curveCols[u]), fixedQ);
-        const fitAt = x => ({ ...out[t], ed50: Math.exp(x[0]) * unit, ...(hill ? { hill: Math.exp(x[1]) } : {}) });
+        const fitAt = x => fitOf(t, x);
         const rss = x => {
-          if (!(x[0] >= lo && x[0] <= hi) || (hill && !(x[1] >= Math.log(0.1) && x[1] <= Math.log(100)))) return Number.MAX_VALUE;
+          if (!inBounds(t, x)) return Number.MAX_VALUE;
           const v = Float64Array.from(y);
           basisOf(colsOf(t, fitAt(x)), base).forEach(q => project(v, q));
           return norm2(v);
@@ -8606,7 +8612,31 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         curveCols[t] = colsOf(t, out[t]);
         current = best.fx;
       });
-      if (search.length === 1 || before - current <= 1e-12 * before) break;
+      // the first pass has no previous objective to compare with (Infinity - x is not a small change)
+      if (search.length === 1 || (Number.isFinite(before) && before - current <= 1e-12 * before)) break;
+    }
+    if (search.length > 1) {
+      // Moving one curve at a time creeps when the curves share studies (their parameters are correlated through the
+      // study offsets): finish with a search over all the curve parameters together, restarted until it stops improving.
+      const sizes = search.map(t => (spec[t].hill ? 2 : 1));
+      const split = x => { let i = 0; return search.map((t, a) => { const part = x.slice(i, i + sizes[a]); i += sizes[a]; return part; }); };
+      const rssAll = x => {
+        const parts = split(x);
+        if (!search.every((t, a) => inBounds(t, parts[a]))) return Number.MAX_VALUE;
+        const v = Float64Array.from(y);
+        basisOf(search.flatMap((t, a) => colsOf(t, fitOf(t, parts[a]))), fixedQ).forEach(q => project(v, q));
+        return norm2(v);
+      };
+      let x = search.flatMap(t => [Math.log(out[t].ed50 / spec[t].unit)].concat(spec[t].hill ? [Math.log(out[t].hill)] : []));
+      let fx = rssAll(x);
+      for (let restart = 0; restart < 50; restart += 1) {
+        const res = nelderMead(rssAll, x, { maxIterations: 2000 * x.length, tolerance: 1e-12, initialStep: restart === 0 ? 0.05 : 0.01 });
+        const improved = res.fx < fx;
+        const small = !(fx - res.fx > 1e-12 * fx);
+        if (improved) { x = res.x; fx = res.fx; }
+        if (small) break;
+      }
+      split(x).forEach((part, a) => { out[search[a]] = fitOf(search[a], part); });
     }
     return out;
   }
@@ -8639,8 +8669,17 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         (candidates[t] = candidates[t] || {})[model] = fits[t];
       });
     });
+    const covRows = baseData.filter(r => candidates[r.treatment] && Number.isFinite(r.covariate));
+    const covW = r => (Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight);
+    const covWeight = covRows.reduce((a, r) => a + covW(r), 0);
+    // the same centring as computeCovariateEffect (it only moves the study offsets, not the fit)
+    const scoreOptions = options.useCovariate && covRows.length >= 3 && covWeight > 0
+      ? { useCovariate: true, covariateMean: covRows.reduce((a, r) => a + covW(r) * r.covariate, 0) / covWeight }
+      : {};
     const score = fits => {
-      const j = jointSolve(baseData, fits, state.freeBaseline);
+      // the joint model that fitNetwork then reports: with the covariate when it is used (its slope is counted in k);
+      // fixed-effect weights, so that every candidate is scored on the same weights
+      const j = jointSolve(baseData, fits, state.freeBaseline, scoreOptions);
       if (!j) return Infinity;
       const k = j.n - j.df;
       return j.n > k + 1 ? j.n * Math.log(Math.max(j.rss, 1e-300) / j.n) + 2 * k + (2 * k * (k + 1)) / (j.n - k - 1) : Infinity;

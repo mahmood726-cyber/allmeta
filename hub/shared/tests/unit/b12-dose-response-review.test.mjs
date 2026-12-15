@@ -81,7 +81,7 @@ const BCG = 'study,treatment,dose,effect,se\n' + BCG_Y.map((y, i) => `T${i + 1},
 
 const ANCHOR = '  init();\n})();';
 const source = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n')
-  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
+  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, jointSolve, fitNetwork, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
 const page = await load(source);
 const { __p61: api, __b12: b12 } = page.ctx;
 const el = id => page.document.getElementById(id);
@@ -267,4 +267,55 @@ test("Rosenthal's fail-safe N matches metafor (one-tailed alpha, rounded up)", (
   assert.equal(new b12.FailsafeN(BCG_Y, BCG_V.map(Math.sqrt)).rosenthal().failsafeN, 598);
   assert.equal(new b12.FailsafeN([0.3, 0.5, 0.2], [0.04, 0.09, 0.05].map(Math.sqrt)).rosenthal().failsafeN, 4);
   assert.equal(new b12.FailsafeN([0.2, 0.21, 0.19, 0.2], [0.04, 0.05, 0.04, 0.06].map(Math.sqrt)).rosenthal().failsafeN, 2);
+});
+
+// 12 studies with placebo AND both drugs, so the two curves are coupled through the study offsets (Codex review of #918)
+const C2 = 'study,treatment,dose,effect,se\n' + Array.from({ length: 12 }, (_, i) => {
+  const d = [1, 3, 10, 30][i % 4], e = [2, 20, 5, 40][i % 4], b = (i % 3 - 1) * 0.4;
+  return [`C${i},Placebo,0,${b},5`, `C${i},DrugA,${d},${b + 2 * d / (8 + d) + 0.1 * Math.sin(i)},0.1`,
+    `C${i},DrugB,${e},${b + 3 * e / (15 + e) + 0.1 * Math.cos(i)},0.1`].join('\n');
+}).join('\n');
+
+// R: optim (Nelder-Mead then BFGS, 16 starts) over log ED50A, log ED50B of
+//    deviance(lm(effect ~ 0 + factor(study) + I(A * dose/(ED50A + dose)) + I(B * dose/(ED50B + dose)), weights = 1/se^2))
+//    -> deviance 5.6349417246, ED50 6.69648252 and 13.35463120, effect at 10: 1.1741905508 and 1.2589601218
+test('Emax: curves that share studies are searched until the joint fit has converged', () => {
+  const r = fit(C2, 'emax');
+  near(r.q, 5.6349417246, 1e-7, 'Q');
+  near(r.DrugA.ed50, 6.69648252, 1e-4, 'ED50 A'); near(r.DrugB.ed50, 13.3546312, 1e-4, 'ED50 B');
+  near(r.DrugA.target, 1.1741905508, 1e-6, 'A at 10'); near(r.DrugB.target, 1.2589601218, 1e-6, 'B at 10');
+});
+
+// D3 with covariate sin(2i) (row i = 1..36) added to the effect. R: the Emax model with the covariate,
+// lm(effect ~ 0 + factor(study) + gA + gB + cov) optimised over both ED50s: deviance 18.1602014323, AICc 43.365687
+// (k = 12 + 2 + 2 + 1). Auto must compare the candidates with the covariate the user asked for, as it reports them.
+test('Auto chooses the model with the covariate in the fit and in the parameter count', () => {
+  const csv = D3.split('\n').map((l, i) => {
+    if (!i) return l + ',covariate';
+    const x = l.split(','); const c = Math.sin(2 * i); x[3] = String(Number(x[3]) + c); return x.join(',') + ',' + c;
+  }).join('\n');
+  el('covariateToggle').checked = true;
+  try {
+    fit(csv, 'auto');
+    assert.equal(api.state.useCovariate, true);
+    const data = api.state.rawData;
+    const options = { useCovariate: true, covariateMean: api.state.covariateMean };
+    const aicc = fits => {
+      const j = b12.jointSolve(data, fits, false, options);
+      const k = j.n - j.df;
+      return { j, k, v: j.n * Math.log(j.rss / j.n) + 2 * k + 2 * k * (k + 1) / (j.n - k - 1) };
+    };
+    const emax = aicc(b12.fitNetwork(data, 'emax', { useCovariate: true }, 3).fits);
+    near(emax.j.rss, 18.1602014323, 1e-6, 'Emax + covariate Q');
+    near(emax.v, 43.365687, 1e-5, 'Emax + covariate AICc');
+    const picked = aicc(Object.fromEntries(Object.entries(api.state.fits)));
+    for (const model of ['log_linear', 'emax', 'hill', 'rcs', 'fp']) {
+      const other = aicc(b12.fitNetwork(data, model, { useCovariate: true }, 3).fits);
+      if (Number.isFinite(other.v)) assert.ok(picked.v <= other.v + 1e-6, `auto AICc ${picked.v} > ${model} ${other.v}`);
+    }
+    assert.ok(picked.v <= emax.v + 1e-6);
+    assert.notDeepEqual([api.state.fits.DrugA.model, api.state.fits.DrugB.model], ['log_linear', 'log_linear']);
+  } finally {
+    el('covariateToggle').checked = false;
+  }
 });
