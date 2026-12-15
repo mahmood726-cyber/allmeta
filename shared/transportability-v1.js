@@ -149,6 +149,15 @@
     var target = input.target;
     if (!Number.isFinite(target)) return { ok: false, error: "target modifier value (x*) is required" };
 
+    // The model is fitted on the modifier centred at its plain mean (the same model: only the intercept moves).
+    // With the raw values the 2x2 normal equations cancel when the modifier is far from 0 relative to its spread:
+    // the built-in example with 1e7 added to every modifier value and to x* gave a transported effect of -1.708
+    // instead of -1.738 (hub/shared/tests/unit/transportability-r-validation.test.mjs).
+    var xc = 0, ci; for (ci = 0; ci < k; ci++) xc += xs[ci] / k;
+    var xraw = xs;
+    xs = xs.map(function (v) { return v - xc; });
+    if (Math.max.apply(null, xs) === Math.min.apply(null, xs)) xs = xraw, xc = 0;   // spread lost to rounding: keep the raw values
+    var targetRaw = target; target = target - xc;
     var y = rows.map(function (s) { return s.est; });
     var se2 = rows.map(function (s) { return s.se * s.se; });
     var tau2 = _tau2PM(y, xs, se2);
@@ -170,14 +179,14 @@
       var est = fit.beta[0] + fit.beta[1] * xstar;
       var v = q * (fit.cov[0][0] + 2 * xstar * fit.cov[0][1] + xstar * xstar * fit.cov[1][1]);
       var se = Math.sqrt(Math.max(0, v));
-      return { x: xstar, est: est, se: se, ciLo: est - tcrit * se, ciHi: est + tcrit * se };
+      return { x: xstar + xc, est: est, se: se, ciLo: est - tcrit * se, ciHi: est + tcrit * se };
     }
 
     var slopeSE = Math.sqrt(q * fit.cov[1][1]);
     var tSlope = fit.beta[1] / slopeSE;
     var pSlope = _tsf2(tSlope, df);
     var atTrial = predict(xbar);
-    var trans = predict(target);
+    var trans = predict(target); trans.x = targetRaw;
 
     // Unmeasured-modifier sensitivity: the residual transported-effect shift
     // that would move the nearer CI bound to the null (analysis scale).
@@ -188,7 +197,7 @@
     var biasToNull = (trans.ciLo > 0 || trans.ciHi < 0) ? Math.abs(nearBound) : 0;
 
     return {
-      ok: true, k: k, tau2: tau2, q: q, df: df, trialMean: xbar,
+      ok: true, k: k, tau2: tau2, q: q, df: df, trialMean: xbar + xc,
       slope: { est: fit.beta[1], se: slopeSE, ciLo: fit.beta[1] - tcrit * slopeSE, ciHi: fit.beta[1] + tcrit * slopeSE, t: tSlope, p: pSlope },
       atTrialMean: atTrial,
       transported: trans,
