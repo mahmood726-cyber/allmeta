@@ -11,7 +11,7 @@
 //            target  the same call with seTE = sei / sqrt(w / mean(w));
 //            P-scores netrank(x, small.values = "undesirable")$ranking.random.
 //            The page's 95% limits are est -/+ qt(0.975, contrasts - (treatments - 1)) * seTE.random (df = 4).
-//   SCRIPT   the page's own exported transported-nma-check.R, run in webR (metafor 4.8-0): MATCH 21/21 for
+//   SCRIPT   the page's own exported transported-nma-check.R, run in webR (metafor 4.8-0): MATCH 28/28 for
 //            the example (reference B, age = 72) and for reference C, age = 55.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -268,11 +268,14 @@ test('R script download: generated from the analysed inputs and carrying the num
   // the page values written into the script are the ones displayed (same rounding as the league)
   const vec = (n) => text.match(new RegExp(n + '\\s*<- c\\(([^)]*)\\)'))[1].split(',').map(Number);
   const eff = vec('page_eff'), lo = vec('page_lo'), hi = vec('page_hi');
-  const shown = await page.locator('#league tbody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].slice(0, 3).map(c => c.textContent)));
+  const sourceEff = vec('page_eff_src'), sourceLo = vec('page_lo_src'), sourceHi = vec('page_hi_src');
+  const shown = await page.locator('#league tbody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(c => c.textContent)));
   expect(shown.map(r => r[0])).toEqual(['C', 'B', 'A']);
   shown.forEach((r, i) => {
     expect(r[1]).toBe(eff[i].toFixed(3));
     if (i > 0) expect(r[2]).toBe(`${lo[i].toFixed(3)} to ${hi[i].toFixed(3)}`);
+    expect(r[3]).toBe(sourceEff[i].toFixed(3));
+    if (i > 0) expect(r[4]).toBe(`${sourceLo[i].toFixed(3)} to ${sourceHi[i].toFixed(3)}`);
   });
   expect(Number(text.match(/page_ess <- ([\d.]+)/)[1])).toBeCloseTo(R.ess, 5);
   await expect(page.locator('#r-status')).toContainText('Downloaded transported-nma-check.R');
@@ -284,9 +287,12 @@ test('Verify in R (WebR): the bundled R reproduces the page, and an edit clears 
   await open(page);
   await example(page);
   await page.locator('#btn-webr').click();
-  await expect(page.locator('#r-status')).toContainText(/^MATCH 21\/21/, { timeout: 180_000 });
+  await expect(page.locator('#r-status')).toContainText(/^MATCH 28\/28/, { timeout: 180_000 });
   await expect(page.locator('#r-out')).toBeVisible();
   await expect(page.locator('#r-out')).toContainText('transported effect vs B: A');
+  await expect(page.locator('#r-out')).toContainText('source effect vs B: A');
+  await expect(page.locator('#r-out')).toContainText('source 95% CI lower: A');
+  await expect(page.locator('#r-out')).toContainText('source 95% CI upper: A');
   await page.locator('#f-ref').selectOption('A');
   await expect(page.locator('#r-out')).toBeHidden();
   await expect(page.locator('#r-status')).toContainText('verdict was cleared');

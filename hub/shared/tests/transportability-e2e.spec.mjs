@@ -86,7 +86,7 @@ test('the "trials\' mean" row says it is the precision-weighted mean of the modi
   const label = page.locator('#result table tr td:first-child').filter({ hasText: 'Effect at the trials' });
   await expect(label).toContainText('weighted mean modifier');
   await expect(label).toContainText(`(${EX.wmean.toFixed(1)})`);
-  // a dataset where the two means differ in the first decimal: weighted 2.4, arithmetic 4.0
+  // a dataset where the two means differ in the first decimal: weighted approximately 1.0036, arithmetic 4.0
   await page.locator('#f-data').fill('Big, 0.10, 0.01, 1\nSmall-1, 0.30, 0.50, 5\nSmall-2, 0.50, 0.50, 6');
   await page.locator('#f-target').fill('3');
   await expect(label).toContainText('weighted mean modifier (1.0)');
