@@ -3294,7 +3294,11 @@ class FederatedMetaAnalysis {
 
         // Account for added noise in variance
         const noiseVar = 2 * (sensitivity / epsilon) ** 2;
-        const adjustedSE = Math.sqrt(se ** 2 + noiseVar / siteSummaries.length);
+        // Each site's noise enters the pooled mean with its weight share, so the
+        // added variance is noiseVar * sum(w^2) / sum(w)^2 (noiseVar / k only when
+        // all weights are equal)
+        const sumW2 = weights.reduce((sum, w) => sum + w * w, 0);
+        const adjustedSE = Math.sqrt(se ** 2 + noiseVar * sumW2 / (sumW * sumW));
 
         return {
             method: 'differentially-private-ma',
