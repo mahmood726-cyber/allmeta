@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../shared/forced-colors.css">
   <meta name="description" content="Multivariate (multi-outcome) random-effects meta-analysis with REML between-study covariance.">
   <meta name="color-scheme" content="light dark">
-  <title>Multi-outcome MA (bivariate REML)</title>
+  <title>Multi-outcome MA (multivariate REML)</title>
   <style>
     :root { --bg:#f6f4ef; --panel:#fff; --ink:#15181d; --muted:#5c6470;
             --accent:#2c5e8a; --accent-soft:#e8f0f7; --warn:#b05a1c;
@@ -60,7 +60,7 @@
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
   <header>
     <h1>Multi-outcome meta-analysis (bivariate and multivariate REML)</h1>
-    <p>Pool two correlated outcomes jointly rather than separately. The bivariate random-effects model uses REML to estimate the 2×2 between-study covariance Σ_RE (τ₁, τ₂, ρ_between), then borrows strength across outcomes via the within-study correlation ρ_within. Especially valuable when (i) outcomes are correlated, (ii) some studies report only one outcome (Riley 2008 "missing-at-random" gains), or (iii) the secondary outcome is sparse. The side-by-side panel shows per-outcome univariate REML vs the joint bivariate fit so you can see the CI tightening from borrowing.</p>
+    <p>Pool two or more correlated outcomes jointly. The multivariate random-effects model uses REML to estimate an unstructured between-study covariance matrix Σ_RE and incorporates the supplied within-study correlation ρ_within. Studies with missing outcomes contribute through their observed outcomes. The side-by-side panel compares per-outcome univariate REML with the joint fit and shows how confidence-interval widths change.</p>
   </header>
   <main>
     <section class="panel">
@@ -81,13 +81,13 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         <input id="f-rho-within" type="number" step="0.05" min="-0.99" max="0.99" value="0.5" aria-label="F rho within">
         <span style="display:block;color:var(--muted);font-size:0.78rem">Set this from IPD or a published meta-analytic estimate. Typical 0.4–0.7 for related continuous outcomes; 0 if outcomes are clinically independent.</span>
       </label>
-      <button type="button" id="btn-run" class="primary" style="width:100%">Fit bivariate REML</button>
+      <button type="button" id="btn-run" class="primary" style="width:100%">Fit multivariate REML</button>
       <div class="note">
         <strong>Borrowing-of-strength:</strong> when ρ_between is non-zero, the bivariate model uses information from outcome 2 to refine the pooled estimate of outcome 1 (and vice-versa). Studies that report only one outcome still contribute through this correlation channel — that's the Riley 2008 gain.
       </div>
     </section>
     <section class="panel">
-      <h2>Bivariate fit</h2>
+      <h2>Joint multivariate fit</h2>
       <div id="bivariate-summary" class="summary-grid"></div>
 
       <h2 style="margin-top:1rem">Between-study covariance Σ_RE</h2>
@@ -96,7 +96,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
         <tbody></tbody>
       </table>
 
-      <h2 style="margin-top:1rem">Univariate vs bivariate (per-outcome)</h2>
+      <h2 style="margin-top:1rem">Univariate vs joint fit (per-outcome)</h2>
       <table id="compare-table">
         <thead><tr><th>Outcome</th><th>Method</th><th>μ̂</th><th>SE</th><th>95% CI</th><th>CI tightening</th></tr></thead>
         <tbody></tbody>
@@ -108,7 +108,7 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
 </main>
 
   <footer>
-    Engine: <code>shared/multi-outcome-ma.js</code> (bivariate REML via Riley 2008 iteration; coarse-grid + coordinate-descent refinement on the 3-parameter τ₁/τ₂/ρ_between space, in units of each outcome's median within-study SE, so results do not depend on the units of the effects). Studies with one missing outcome enter via the marginal sub-vector — they still contribute to the pooled estimate of the observed outcome AND to the joint covariance estimate through ρ_between. Pooled estimates, SEs and Σ_RE reproduce <code>metafor::rma.mv(struct="UN")</code> to ~1e-6 when ρ_between is identified, including on the ρ_between=±1 boundary (verified — <code>hub/shared/tests/multi-outcome-ma-parity.spec.mjs</code>, <code>tests/test_multi_outcome_ma_scale.py</code>). When a between-study τ is 0, ρ_between is not identified and is shown as such. Three or more outcomes (one <code>y, se</code> pair per outcome per row) are fitted by REML with an unstructured Σ_RE and reproduce metafor::rma.mv(struct="UN") on 30 archived random 3- and 4-outcome sets (pooled μ to 1.2×10⁻⁶, −2 log L<sub>R</sub> never above metafor's: <code>hub/shared/tests/unit/multi-outcome-ma-kvariate-r-validation.R</code>). Network multi-outcome synthesis (Achana 2014) is in the <a href="../multi-outcome-nma/">multi-outcome NMA</a> app.
+    Engine: <code>shared/multi-outcome-ma.js</code> (bivariate REML via Riley 2008 iteration; coarse-grid + coordinate-descent refinement on the 3-parameter τ₁/τ₂/ρ_between space, in units of each outcome's median within-study SE, so results do not depend on the units of the effects). Studies with one missing outcome enter via the marginal sub-vector — they still contribute to the pooled estimate of the observed outcome AND to the joint covariance estimate through ρ_between. Pooled estimates, SEs and Σ_RE reproduce <code>metafor::rma.mv(struct="UN")</code> to ~1e-6 when ρ_between is identified, including on the ρ_between=±1 boundary (verified — <code>hub/shared/tests/multi-outcome-ma-parity.spec.mjs</code>, <code>tests/test_multi_outcome_ma_scale.py</code>). When a between-study τ is 0, ρ_between is not identified and is shown as such. Three or more outcomes (one <code>y, se</code> pair per outcome per row) are fitted by REML with an unstructured Σ_RE and reproduce metafor::rma.mv(struct="UN") on 30 archived random 3- and 4-outcome sets (pooled μ and SE within 2×10⁻⁶ absolute error, −2 log L<sub>R</sub> no more than 10⁻⁷ above the objective evaluated at metafor's covariance: <code>hub/shared/tests/unit/multi-outcome-ma-kvariate-r-validation.R</code>). Network multi-outcome synthesis (Achana 2014) is in the <a href="../multi-outcome-nma/">multi-outcome NMA</a> app.
   </footer>
 
   <script>
@@ -196,20 +196,52 @@ Trial 8, NA, NA, -0.42, 0.16</textarea>
       window.__almLastMultiOutcome = function () { return { studies: studies, K: K, multivariate: fit, univariate: uni }; };
     }
 
+    function reject(message) {
+      window.__almLastMultiOutcome = null;
+      document.querySelector("#sigma-table thead").innerHTML = "";
+      document.querySelector("#sigma-table tbody").innerHTML = "";
+      document.querySelector("#compare-table tbody").innerHTML = "";
+      document.getElementById("bivariate-summary").innerHTML =
+        '<div class="card" style="grid-column:1/-1;color:var(--bad)">Not fitted: ' + String(message).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }) + '.</div>';
+    }
+
     function run() {
+      reject("Fit has not completed");
+      try { fitInput(); } catch (e) { reject(e.message); }
+    }
+
+    function fitInput() {
       var rows = parse(document.getElementById("src").value);
       var rhoW = parseFloat(document.getElementById("f-rho-within").value);
-      if (!isFinite(rhoW)) rhoW = 0;
-      window.__almLastMultiOutcome = null;
       if (rows.errors.length) {
-        document.getElementById("bivariate-summary").innerHTML =
-          '<div class="card" style="grid-column:1/-1;color:var(--bad)">Not fitted: ' + rows.errors.join("; ").replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }) + '.</div>';
+        reject(rows.errors.join("; "));
         return;
       }
       if (rows.length < 2) {
-        document.getElementById("bivariate-summary").innerHTML =
-          '<div class="card" style="grid-column:1/-1;color:var(--bad)">Need ≥ 2 studies with at least one outcome each.</div>';
+        reject("Need ≥ 2 studies with at least one outcome each");
         return;
+      }
+      // Equicorrelation eigenvalues are 1-rho and 1+(K-1)*rho. Require positive
+      // definiteness before constructing V; singular endpoints are not supported.
+      var lower = -1 / (rows.K - 1);
+      if (!isFinite(rhoW) || rhoW <= lower || rhoW >= 1) {
+        reject("Within-study correlation must be greater than " + lower + " and less than 1 for " + rows.K + " outcomes (positive-definite covariance)");
+        return;
+      }
+      for (var k = 0; k < rows.K; k++) {
+        var observed = 0;
+        for (var i = 0; i < rows.length; i++) {
+          if (!isFinite(rows[i].y[k])) continue;
+          if (!isFinite(rows[i].se[k]) || rows[i].se[k] <= 0) {
+            reject('Study "' + rows[i].label + '", outcome ' + (k + 1) + " needs a positive finite SE");
+            return;
+          }
+          observed++;
+        }
+        if (observed < 2) {
+          reject("Outcome " + (k + 1) + " needs observations from at least 2 studies");
+          return;
+        }
       }
       // Build study objects with V.
       var studies = rows.map(function (r) {

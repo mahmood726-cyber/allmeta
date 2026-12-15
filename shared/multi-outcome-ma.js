@@ -536,7 +536,17 @@
       seedTaus.push(Math.log(Math.max(t, 1e-3)));
     }
     var nOff = K * (K - 1) / 2;
-    var f = function (t) { return _replObjective(studies, K, t); };
+    var f = function (t) {
+      // Extreme trial steps can overflow or make the precision numerically singular.
+      // Reject those steps without losing a finite solution from this or another start.
+      try {
+        var value = _replObjective(studies, K, t);
+        return isFinite(value) ? value : Infinity;
+      } catch (e) {
+        if (e.message !== "singular") throw e;
+        return Infinity;
+      }
+    };
 
     // Levenberg-Marquardt-damped Newton with backtracking line search. A step is taken
     // only if it LOWERS -2logL_R. When the Hessian is indefinite (e.g. at the zero-
@@ -546,10 +556,12 @@
     // walked uphill and stopped at a non-optimum (K = 3: -2logL_R 18.5 above metafor's).
     function newton(theta, iters) {
       var fCur = f(theta);
+      if (!isFinite(fCur)) return { theta: theta, f: Infinity };
       var damp = 1e-3, flat = 0;
       for (var iter = 0; iter < iters; iter++) {
         var g = _grad(f, theta);
         var H = _hessian(f, theta);
+        if (!g.every(Number.isFinite) || !H.every(function (row) { return row.every(Number.isFinite); })) break;
         var accepted = false, thetaNew = theta, fNew = fCur, stepMax = 0;
         while (damp < 1e12) {
           var Hd = H.map(function (row, a) { return row.map(function (v, b) { return a === b ? v + damp : v; }); });
@@ -589,20 +601,19 @@
     // Cholesky diagonal, a tau that drifts toward 0 has a vanishing gradient and the search
     // sticks there. Starts: the DL seed, the seed with every tau raised to at least 0.5
     // within-study SEs, unit taus, and unit taus with +/-0.5 off-diagonal Cholesky entries.
-    // The best (lowest -2logL_R) end point is kept, so the result is never worse than before.
+    // Keep the lowest finite objective after each full search, including the original seed.
     var starts = [seedTaus.concat(new Array(nOff).fill(0)),
       seedTaus.map(function (t) { return Math.max(t, Math.log(0.5)); }).concat(new Array(nOff).fill(0)),
       new Array(K).fill(0).concat(new Array(nOff).fill(0)),
       new Array(K).fill(0).concat(new Array(nOff).fill(0.5)),
       new Array(K).fill(0).concat(new Array(nOff).fill(-0.5))];
-    // Each start gets a short run; the best is then iterated to convergence (a stuck start
-    // spends most of maxIter creeping along the boundary, so full runs from all starts were slow).
+    // Early rankings can reverse: do not discard a start after a short warm-up.
     var best = null;
     starts.forEach(function (t0) {
-      var r = newton(t0.slice(), Math.min(8, maxIter));
+      var r = newton(t0.slice(), maxIter);
       if (isFinite(r.f) && (!best || r.f < best.f)) best = r;
     });
-    best = newton(best.theta, maxIter);
+    if (!best) throw new Error("K-variate REML could not find a finite solution");
     var theta = best.theta, fCur = best.f;
 
     var unpackedStd = _unpackParams(K, theta);
