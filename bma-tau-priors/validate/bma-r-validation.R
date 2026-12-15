@@ -1,6 +1,6 @@
 # Bayesian model averaging across tau priors: independent R check of shared/bma-tau.js.
 #
-# Run (base R plus metadat for four of the datasets; also runs in the repo's bundled webR):
+# Run (base R plus metadat and metafor for four of the datasets; also runs in the repo's bundled webR):
 #   Rscript bma-tau-priors/validate/bma-r-validation.R > bma-tau-priors/validate/bma-r-validation.json
 #
 # Model (as the page): y_i ~ N(mu, v_i + tau^2), flat prior on mu, a proper prior on tau, six
@@ -18,18 +18,20 @@ datasets <- list(
   list(id = "two studies, conflicting", y = c(-0.90, 0.35), v = c(0.02, 0.03)),
   list(id = "three studies, one outlier", y = c(0.10, 0.15, 1.60), v = c(0.01, 0.02, 0.015)),
   list(id = "homogeneous, k = 8", y = c(0.21, 0.19, 0.20, 0.22, 0.18, 0.20, 0.21, 0.19), v = rep(0.01, 8)),
+  list(id = "identical effects, k = 8", y = rep(0.20, 8), v = rep(0.01, 8)),
   list(id = "large scale (mmHg)", y = c(-12.1, -4.3, -9.8, -15.2, -1.0, -7.7), v = c(9.0, 16.0, 6.25, 25.0, 12.25, 4.0)),
   list(id = "small variances", y = c(0.012, 0.015, 0.009, 0.020, 0.011, 0.014), v = c(1e-6, 2e-6, 1.5e-6, 4e-6, 1e-6, 3e-6)),
   list(id = "very heterogeneous, k = 4", y = c(-2.1, 0.4, 1.9, -0.6), v = c(0.05, 0.04, 0.06, 0.05))
 )
-if (requireNamespace("metadat", quietly = TRUE) && requireNamespace("metafor", quietly = TRUE)) {
-  suppressMessages({library(metafor); library(metadat)})
-  add <- function(id, d) datasets[[length(datasets) + 1]] <<- list(id = id, y = as.numeric(d$yi), v = as.numeric(d$vi))
-  add("dat.bcg (log RR, k = 13)", escalc(measure = "RR", ai = tpos, bi = tneg, ci = cpos, di = cneg, data = dat.bcg))
-  add("dat.hackshaw1998 (log OR, k = 37)", dat.hackshaw1998)
-  add("dat.normand1999 (SMD-type, k = 9)", escalc(measure = "SMD", m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i, data = dat.normand1999))
-  add("dat.pignon2000 (Peto log HR, k = 65)", data.frame(yi = dat.pignon2000$OmE / dat.pignon2000$V, vi = 1 / dat.pignon2000$V))
-}
+required <- c("metadat", "metafor")
+missing <- required[!vapply(required, requireNamespace, logical(1), quietly = TRUE)]
+if (length(missing)) stop("Missing required R packages: ", paste(missing, collapse = ", "), call. = FALSE)
+suppressMessages({library(metafor); library(metadat)})
+add <- function(id, d) datasets[[length(datasets) + 1]] <<- list(id = id, y = as.numeric(d$yi), v = as.numeric(d$vi))
+add("dat.bcg (log RR, k = 13)", escalc(measure = "RR", ai = tpos, bi = tneg, ci = cpos, di = cneg, data = dat.bcg))
+add("dat.hackshaw1998 (log OR, k = 37)", dat.hackshaw1998)
+add("dat.normand1999 (SMD-type, k = 9)", escalc(measure = "SMD", m1i = m1i, sd1i = sd1i, n1i = n1i, m2i = m2i, sd2i = sd2i, n2i = n2i, data = dat.normand1999))
+add("dat.pignon2000 (Peto log HR, k = 65)", data.frame(yi = dat.pignon2000$OmE / dat.pignon2000$V, vi = 1 / dat.pignon2000$V))
 # log prior density of tau, as a function of u = log tau
 priors <- list(
   list(name = "halfNormal(0.5)", ld = function(u) 0.5*log(2/pi) - log(0.5) - exp(2*u)/(2*0.25), upper = Inf, at0 = TRUE),
