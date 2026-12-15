@@ -144,12 +144,11 @@
   // left every snapshot (NaN <= t is false), and a rating with such a date counted as dated
   // before every snapshot (NaN > t is false). Refuse them instead, naming the row.
   function _badDate(d) {
-    if (typeof d !== "string" || !d.trim()) return true;
+    if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return true;
     var t = new Date(d.trim()).getTime();
     if (!isFinite(t)) return true;
     // yyyy-mm-dd must be a real calendar day (no 2024-02-30 rolling into March).
-    if (/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return new Date(t).toISOString().slice(0, 10) !== d.trim();
-    return false;
+    return new Date(t).toISOString().slice(0, 10) !== d.trim();
   }
 
   function _checkDates(rows, snapshotDates) {
@@ -192,14 +191,13 @@
    * of all study publication / rob dates, spaced at `intervalDays` apart.
    */
   function defaultSnapshots(rows, intervalDays) {
+    _checkDates(rows, []);
     intervalDays = intervalDays || 90;
     var dates = [];
     rows.forEach(function (r) {
       if (r.published_date) dates.push(new Date(r.published_date).getTime());
       (r.rob_history || []).forEach(function (h) { dates.push(new Date(h.date).getTime()); });
     });
-    // Unparseable dates are left out here; poolOverTime refuses them by name.
-    dates = dates.filter(isFinite);
     if (!dates.length) return [];
     var lo = Math.min.apply(null, dates), hi = Math.max.apply(null, dates);
     var out = [];

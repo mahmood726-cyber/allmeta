@@ -89,7 +89,7 @@
   <div id="alm-cite-mount" style="margin-top:0.4rem"></div>
 </main>
   <footer>
-    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some=0.25, high=0.5, critical=0.5, unclear=0.25. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses. The (1 − bias) weights are this page's own sensitivity heuristic, not a published method; given those weights, every snapshot's μ̂, SE and τ² (Paule–Mandel) reproduce R metafor::rma to 1e-9 on 220 archived snapshots (<code>hub/shared/tests/unit/living-rob-pool-r-validation.R</code>). Dates must be yyyy-mm-dd; a date that does not parse is refused by name.
+    Engine: <code>shared/living-rob-pool.js</code>. Default RoB → bias mapping: low=0, some=0.25, high=0.5, critical=0.5, unclear=0.25. Override per project as needed. References: Elliott et al. 2017 (PLOS Med 14:e1002264) on living systematic reviews; Cochrane Handbook §10.10 on bias-adjusted sensitivity analyses. The (1 − bias) weights are this page's own sensitivity heuristic, not a published method; given those weights, every snapshot's μ̂, SE and τ² (Paule–Mandel) reproduce R metafor::rma to 1e-9 on 220 archived snapshots (<code>hub/shared/tests/unit/living-rob-pool-r-validation.R</code>). Publication, RoB rating and snapshot dates must be real calendar dates in yyyy-mm-dd format. Invalid dates are refused by name before pooling or automatic snapshot generation, and failed computations clear the previous chart.
   </footer>
   <script>
   (function () {
@@ -176,6 +176,7 @@
     }
 
     function run() {
+      document.getElementById("plot-host").innerHTML = "";
       var rows = parse(document.getElementById("src").value);
       if (rows.length < 2) {
         document.querySelector("#series tbody").innerHTML =
@@ -184,23 +185,24 @@
       }
       var snapInput = (document.getElementById("f-snaps").value || "").trim();
       var snaps;
-      if (snapInput) {
-        snaps = snapInput.split(/\s*,\s*/).filter(Boolean);
-      } else {
-        snaps = AlmLivingRoB.defaultSnapshots(rows, 90);
-      }
-      if (!snaps.length) {
-        document.querySelector("#series tbody").innerHTML =
-          '<tr><td colspan="7" style="color:var(--warn)">No snapshot dates derivable from data.</td></tr>';
-        return;
-      }
       var series;
-      try { series = AlmLivingRoB.poolOverTime(rows, snaps); }
+      try {
+        if (snapInput) {
+          snaps = snapInput.split(/\s*,\s*/).filter(Boolean);
+        } else {
+          snaps = AlmLivingRoB.defaultSnapshots(rows, 90);
+        }
+        if (!snaps.length) {
+          document.querySelector("#series tbody").innerHTML =
+            '<tr><td colspan="7" style="color:var(--warn)">No snapshot dates derivable from data.</td></tr>';
+          return;
+        }
+        series = AlmLivingRoB.poolOverTime(rows, snaps);
+      }
       catch (e) {
         var esc = String(e.message).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; });
         document.querySelector("#series tbody").innerHTML =
           '<tr><td colspan="7" style="color:var(--warn)">Not pooled: ' + esc + '.</td></tr>';
-        document.getElementById("plot-host").innerHTML = "";
         return;
       }
       var html = "";
