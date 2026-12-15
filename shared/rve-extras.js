@@ -28,17 +28,53 @@
 
   // ----- Parsing -------------------------------------------------------------
 
-  function sniffDelimiter(line) {
-    if (line.indexOf("\t") >= 0) return "\t";
-    // Count delimiters outside double quotes.
-    var inQ = false, semi = 0, comma = 0;
-    for (var i = 0; i < line.length; i++) {
-      var ch = line.charAt(i);
-      if (ch === '"') inQ = !inQ;
-      else if (!inQ && ch === ";") semi++;
-      else if (!inQ && ch === ",") comma++;
+  function sniffDelimiter(line, next) {
+    // Field starts depend on the candidate delimiter: punctuation in a TSV
+    // label must not make an embedded literal quote open a quoted field.
+    function count(delim, text) {
+      var line = text;
+      var n = 0, clean = true, inQ = false, quoted = false, atStart = true;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line.charAt(i);
+        if (inQ) {
+          if (ch === '"') {
+            if (line.charAt(i + 1) === '"') { i++; continue; }
+            inQ = false;
+          }
+          continue;
+        }
+        // Match splitLine's field-start, escaped-quote and no-reopen rules.
+        if (ch === '"' && !quoted && atStart) { inQ = true; quoted = true; continue; }
+        if (ch === delim) { n++; quoted = false; atStart = true; continue; }
+        // A quote inside a field, or text after a closing quote, is not how CSV quoting works with this delimiter.
+        if (ch === '"' || (quoted && ch.trim() !== "")) clean = false;
+        if (ch.trim() !== "") atStart = false;
+      }
+      return { delim: delim, n: n, clean: clean && !inQ };
     }
-    if (semi > 0 && semi >= comma) return ";";
+    // Prefer the delimiters under which every quote is proper quoting: the semicolons of
+    // cluster,yi,vi,"dose;mg;per;day" are text, because splitting at them would leave stray quotes.
+    // A tab outside quoting keeps main's TSV priority even when a heading holds a literal quote
+    // (cluster<TAB>yi<TAB>vi<TAB>dose; "mg"): only a tab inside a quoted field is ignored.
+    var tab = count("\t", line);
+    if (tab.n > 0) return "\t";
+    // A delimiter that gives fewer than the three required columns (cluster, yi, vi) cannot be the delimiter,
+    // so it never wins on cleanness alone: the comma of cluster,yi,vi,dose; "mg" (Codex review of b2bb8e1b).
+    var cand = [tab, count(";", line), count(",", line)];
+    var found = cand.filter(function (c) { return c.n >= 2; });
+    if (!found.length) found = cand.filter(function (c) { return c.n > 0; });
+    // The row after it settles what the first row leaves open: a delimiter that splits the next row into as many
+    // fields as this one is kept over one that does not, before cleanness is looked at. The semicolons of
+    // cluster,yi,vi,dose; "mg"; daily give three clean heading columns but none in A,0.2,0.04,1 (Codex review of bfba90e9).
+    if (typeof next === "string") {
+      var agree = found.filter(function (c) { return count(c.delim, next).n === c.n; });
+      if (agree.length) found = agree;
+    }
+    var clean = found.filter(function (c) { return c.clean; });
+    if (clean.length) found = clean;
+    var get = function (d) { var c = found.find(function (x) { return x.delim === d; }); return c ? c.n : 0; };
+    if (get("\t")) return "\t";
+    if (get(";") && get(";") >= get(",")) return ";";
     return ",";
   }
 
@@ -126,7 +162,33 @@
       data.push({ no: i + 1, text: raw });
     }
     if (!data.length) throw UserError("No data rows. Paste one row per effect: cluster, yi, vi, then any predictors.");
-    var delim = sniffDelimiter(data[0].text);
+    var delim = sniffDelimiter(data[0].text, data.length > 1 ? data[1].text : undefined);
+    // A table that the delimiter rule before this one read in full is read the same way. The newer rule decides
+    // only where the older one refuses the table, so no heading or label can turn a table that was read into a refusal
+    // (cluster,yi,vi,dose; "mg"; daily over Smith; 2020; trial 1,0.2,0.04,1).
+    var earlier = sniffDelimiterEarlier(data[0].text);
+    if (earlier !== delim) {
+      try { return parseRows(data, earlier); } catch (e) { if (!e || !e.userFacing) throw e; }
+    }
+    return parseRows(data, delim);
+  }
+
+  // The delimiter rule this file had before stray quotes were looked at: a tab anywhere, else semicolons
+  // against commas counted outside any pair of double quotes.
+  function sniffDelimiterEarlier(line) {
+    if (line.indexOf("\t") >= 0) return "\t";
+    var inQ = false, semi = 0, comma = 0;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (ch === '"') inQ = !inQ;
+      else if (!inQ && ch === ";") semi++;
+      else if (!inQ && ch === ",") comma++;
+    }
+    if (semi > 0 && semi >= comma) return ";";
+    return ",";
+  }
+
+  function parseRows(data, delim) {
     var delimName = delim === "\t" ? "tab" : (delim === ";" ? "semicolon" : "comma");
     var parsed = data.map(function (d) { return { no: d.no, f: splitLine(d.text, delim, d.no) }; });
 
