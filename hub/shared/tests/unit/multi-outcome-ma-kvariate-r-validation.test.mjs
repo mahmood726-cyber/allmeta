@@ -5,8 +5,8 @@
 // Fault found on main b7df9fca (fail-first below): fitKvariate started one Newton search from the
 // per-outcome DL taus. With the log-Cholesky parameters a tau drifting toward 0 has a vanishing
 // gradient, and on 4 of the 30 sets (kv1, kv4, kv13, kv24) the search stopped at a worse REML
-// optimum: -2 log L_R up to 3.1 above metafor's, pooled mu off by up to 0.047. It now runs short
-// searches from 5 starts and finishes the best, so it is never worse than the single start.
+// optimum: -2 log L_R up to 3.1 above metafor's, pooled mu off by up to 0.047. It now runs full
+// searches from 5 starts to their stopping criteria or iteration limit, then keeps the lowest finite objective.
 // Limitation closed: the page said "Roadmap: K >= 3"; it now fits 3 or more outcomes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,6 +18,7 @@ const require = createRequire(import.meta.url);
 require('../../../../shared/ma-core.js');
 const M = require('../../../../shared/multi-outcome-ma.js');
 const REF = JSON.parse(readFileSync(new URL('./multi-outcome-ma-kvariate-r-validation.json', import.meta.url), 'utf8'));
+const ARCHIVED_ATOL = 2e-6;
 const studiesOf = c => c.studies.map(s => {
   const y = s.y.map(v => v ?? NaN), se = s.se.map(v => v ?? NaN);
   return { y, se, V: se.map((a, i) => se.map((b, j) => (i === j ? a * a : (Number.isFinite(a) && Number.isFinite(b) ? c.rho_within * a * b : NaN)))) };
@@ -31,10 +32,17 @@ test('multi-outcome-ma K = 3/4: REML fit reaches metafor rma.mv on all 30 sets',
     const llR = M._replLogLik(st, G, M._muGivenSigma(st, G, c.K).mu);
     assert.ok(f.neg2LogLikR <= llR + 1e-7, `${c.name}: -2logL_R ${f.neg2LogLikR} vs metafor's ${llR}`);
     c.b.forEach((b, k) => {
-      assert.ok(Math.abs(f.mu[k] - b) < 1e-5, `${c.name} mu${k}: ${f.mu[k]} vs ${b}`);
-      assert.ok(Math.abs(f.se[k] - c.se[k]) < 1e-5, `${c.name} se${k}: ${f.se[k]} vs ${c.se[k]}`);
+      assert.ok(Math.abs(f.mu[k] - b) < ARCHIVED_ATOL, `${c.name} mu${k}: ${f.mu[k]} vs ${b}`);
+      assert.ok(Math.abs(f.se[k] - c.se[k]) < ARCHIVED_ATOL, `${c.name} se${k}: ${f.se[k]} vs ${c.se[k]}`);
     });
   }
+});
+
+test('multi-outcome-ma page documents the enforced archived mean and SE tolerance', () => {
+  const html = readFileSync(new URL('../../../../multi-outcome-ma/index.html', import.meta.url), 'utf8');
+  const bound = html.match(/pooled μ and SE within ([\d.]+)×10⁻⁶/);
+  assert.ok(bound, 'state an archived accuracy bound covering both pooled means and SEs');
+  assert.equal(Number(bound[1]) * 1e-6, ARCHIVED_ATOL);
 });
 
 test('multi-outcome-ma page: a 3-outcome input is fitted, not refused or truncated', () => {
