@@ -31,10 +31,21 @@
     return rows.filter(function (r) { return r.some(function (x) { return String(x).trim() !== ""; }); });
   }
   function detectSep(text) {
-    var first = String(text || "").split(/\r?\n/).find(function (l) { return l.trim() !== ""; }) || "";
-    var count = function (ch) { return first.split(ch).length - 1; };
-    if (count("\t")) return "\t";
-    if (count(";")) return ";";
+    // Inspect the first logical record; separators and newlines inside quotes are data.
+    var t = String(text || "").trimStart(), q = false, tabs = 0, semis = 0;
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i);
+      if (c === '"') {
+        if (q && t.charAt(i + 1) === '"') i++;
+        else q = !q;
+      } else if (!q) {
+        if (c === "\n" || c === "\r") break;
+        if (c === "\t") tabs++;
+        if (c === ";") semis++;
+      }
+    }
+    if (tabs) return "\t";
+    if (semis) return ";";
     return ",";
   }
   var NAMES = {
@@ -61,6 +72,7 @@
       var r = num(dec(row[col.r] == null ? "" : row[col.r])), n = num(dec(row[col.n] == null ? "" : row[col.n]));
       var label = col.label >= 0 && row[col.label] != null && String(row[col.label]).trim() ? String(row[col.label]).trim().replace(/\s+/g, " ") : "Row " + rowNo;
       if (isNaN(r) || isNaN(n)) { out.rejected.push({ row: rowNo, text: row.join(sep), reason: "r or n is missing or not a number" }); return; }
+      if (label.charAt(0) === "#") { out.rejected.push({ row: rowNo, text: row.join(sep), reason: "label begins with #, which marks a comment in the data box; rename the label" }); return; }
       out.lines.push(label + ", " + r + ", " + n);
     });
     return out;

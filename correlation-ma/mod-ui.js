@@ -28,7 +28,7 @@
     var pm = M.parseModerator(text), msgs = [];
     pm.rejected.forEach(function (x) { msgs.push("Moderator line " + x.line + " (" + x.text + "): " + x.reason + "."); });
     if (!Object.keys(pm.map).length) { note.hidden = !msgs.length; note.innerHTML = list(msgs); host.innerHTML = "<p role='status'>Enter a moderator value for each study (press List study labels to start).</p>"; return; }
-    var labels = {}, dup = [];
+    var labels = Object.create(null), dup = [];
     studies.forEach(function (s) { if (labels[s.label]) dup.push(s.label); labels[s.label] = true; });
     if (dup.length) { msgs.push("Study labels must be unique to match moderator values; repeated: " + dup.join(", ") + "."); note.hidden = false; note.innerHTML = list(msgs); host.innerHTML = ""; return; }
     Object.keys(pm.map).forEach(function (l) { if (!labels[l]) msgs.push("Moderator line for “" + l + "” matches no accepted study."); });

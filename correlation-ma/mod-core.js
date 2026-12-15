@@ -21,7 +21,7 @@
 
   // "label, value" lines; the value is everything after the last comma.
   function parseModerator(text) {
-    var map = {}, rejected = [], seen = {}, name = null;
+    var map = Object.create(null), rejected = [], seen = Object.create(null), name = null;
     String(text || "").split(/\r?\n/).forEach(function (line, i) {
       var t = line.trim(); if (!t) return;
       if (t.charAt(0) === "#") { var m = /^#\s*label\s*,\s*(.+)$/i.exec(t); if (m) name = m[1].trim(); return; }

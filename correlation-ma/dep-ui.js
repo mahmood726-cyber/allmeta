@@ -30,7 +30,7 @@
       var pm = D.parseStudyIds($("alm-dep-ids").value);
       pm.rejected.forEach(function (x) { msgs.push("Study line " + x.line + " (" + x.text + "): " + x.reason + "."); });
       if (!Object.keys(pm.map).length) { note.hidden = !msgs.length; note.innerHTML = list(msgs); host.innerHTML = "<p role='status'>Say which study each correlation comes from (press List correlation labels to start), or tick the box above if repeated labels already mark the study.</p>"; return; }
-      var labels = {}, dup = [];
+      var labels = Object.create(null), dup = [];
       studies.forEach(function (s) { if (labels[s.label]) dup.push(s.label); labels[s.label] = true; });
       if (dup.length) { msgs.push("Correlation labels must be unique to match the study list; repeated: " + dup.join(", ") + ". If repeated labels mean the same study, tick the box above."); note.hidden = false; note.innerHTML = list(msgs); host.innerHTML = ""; return; }
       Object.keys(pm.map).forEach(function (l) { if (!labels[l]) msgs.push("Study line for “" + l + "” matches no accepted correlation."); });
@@ -38,7 +38,9 @@
       var left = studies.length - used.length;
       if (left) msgs.push(left + " correlation" + (left === 1 ? " has" : "s have") + " no study and " + (left === 1 ? "is" : "are") + " left out of this analysis.");
     }
-    var test = $("alm-dep-test").value, o = D.analyse(used, { test: test });
+    var test = $("alm-dep-test").value, o;
+    try { o = D.analyse(used, { test: test }); }
+    catch (e) { o = { refused: true, reason: "Model could not be fitted: " + e.message }; }
     note.hidden = !msgs.length; note.innerHTML = list(msgs);
     if (o.refused) { host.innerHTML = "<p role='status' class='plus-refusal'>" + esc(o.reason) + "</p>"; return; }
     _last = { _schema: "corr-ma-dependent-v1", studies: used, result: o };
@@ -51,7 +53,7 @@
       "<tr><th scope='row'>Between correlations within a study</th><td>" + fmt(o.sigma2[1], 4) + "</td><td>" + fmt(o.I2[1], 1) + "%</td></tr>" +
       "<tr><th scope='row'>Sampling error</th><td>" + fmt(o.typical_v, 4) + " (typical)</td><td>" + fmt(100 - o.I2[0] - o.I2[1], 1) + "%</td></tr></tbody></table>" +
       "<p id='alm-dep-naive' class='note'>Treating all " + o.k + " correlations as independent studies would give r = " + fmt(o.naive.r) + " [" + fmt(o.naive.r_lo) + ", " + fmt(o.naive.r_hi) + "]" +
-      (o.naive.se < o.se ? ", a confidence interval narrower than the three-level one because it counts correlated results as separate evidence." : ".") + "</p>";
+      (o.naive.se < o.se ? ", a confidence interval narrower than the three-level one under the independent sampling-error assumption." : ".") + "</p>";
     host.innerHTML = html;
   }
   function download(name, text) {
@@ -63,7 +65,7 @@
   function mount() {
     var sec = $("alm-dep"); if (!sec || !D) return;
     sec.innerHTML = "<h2>Dependent correlations (several from one study)</h2>" +
-      "<p class='note'>When a study reports more than one correlation (several measures, waves or subsamples of the same people), those correlations are not independent. This fits the three-level model of metafor <code>rma.mv(yi, vi, random = ~ 1 | study/es)</code> on the Fisher z scale with REML.</p>" +
+      "<p class='note'>This panel supports correlations nested within studies only with independent sampling errors (for example, disjoint participant samples). Correlations from the same participants are not supported: sampling covariances are not modelled, and study random effects do not replace them. This fits the three-level model of metafor <code>rma.mv(yi, vi, random = ~ 1 | study/es)</code> on the Fisher z scale with REML.</p>" +
       "<p><label class='plus-inline'><input type='checkbox' id='alm-dep-same'> Rows with the same label come from the same study</label> " +
       "<label class='plus-inline'>Test and intervals <select id='alm-dep-test' aria-label='Test for the dependent-samples model'><option value='z' selected>z (metafor default)</option><option value='t'>t (df = k − 1)</option></select></label></p>" +
       "<div id='alm-dep-idbox'><label>Study of each correlation, one row per correlation: <code>label, study</code>" +
@@ -93,7 +95,7 @@
         methods: function () {
           if (!_last) return "No dependent-samples results.";
           var o = _last.result;
-          return "Correlations were transformed to Fisher's z (sampling variance 1/(n − 3)). Because " + o.clusters + " studies contributed " + o.k + " correlations, a three-level random-effects model (correlations nested in studies) was fitted by REML (metafor rma.mv, random = ~ 1 | study/es) with " +
+          return "The model assumes independent sampling errors (diagonal sampling covariance). Correlations from the same participants are not supported; study random effects do not model sampling covariance. Correlations were transformed to Fisher's z (sampling variance 1/(n − 3)). Because " + o.clusters + " studies contributed " + o.k + " correlations, a three-level random-effects model (correlations nested in studies) was fitted by REML (metafor rma.mv, random = ~ 1 | study/es) with " +
             (o.test === "t" ? "t-based (df = k − 1)" : "Wald z") + " tests and intervals; the variance was split between and within studies (multilevel I², Cheung 2014), and estimates were back-transformed to r.";
         }
       });

@@ -45,7 +45,7 @@
     sec.innerHTML = "<h3>Bring in studies from a file or from t, F or d</h3>" +
       "<p><label for='alm-conv-file'>Open a spreadsheet file (.csv, .tsv or .txt; saved from Excel, SPSS, R or Google Sheets): </label>" +
       "<input type='file' id='alm-conv-file' accept='.csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values'></p>" +
-      "<p class='note'>A header row naming the columns (for example <code>study, r, n</code> or <code>author; ri; ni</code>) lets them come in any order; without one, the first three columns are read as label, r, n. Decimal commas are read when the file uses semicolons or tabs. The file is read in this browser and is not uploaded anywhere.</p>" +
+      "<p class='note'>A header row naming the columns (for example <code>study, r, n</code> or <code>author; ri; ni</code>) lets them come in any order; without one, the first three columns are read as label, r, n. Decimal commas are read when the file uses semicolons or tabs. Labels beginning with # are rejected because # marks a comment in the data box. The file is read in this browser and is not uploaded anywhere.</p>" +
       "<div id='alm-conv-filemsg' class='note' role='status'></div>" +
       "<label>Studies that report a test statistic instead of r, one per line:<br>" +
       "<code>label, t, 2.31, 48</code> (t and its df) · <code>label, F, 5.3, 48</code> (F(1, df2); write -5.3 for a negative relation) · <code>label, d, 0.45, 30, 32</code> (d with n1, n2) · <code>label, d, 0.45, 62</code> (d with total N; equal groups assumed)" +

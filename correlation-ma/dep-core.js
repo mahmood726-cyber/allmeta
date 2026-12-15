@@ -1,5 +1,5 @@
-/* correlation-ma/dep-core.js — dependent samples: several correlations from the same study (several
- * measures, waves or subsamples of one sample). Fits the three-level model of metafor
+/* correlation-ma/dep-core.js — correlations nested in studies with independent sampling errors.
+ * Correlations from the same participants are not supported: sampling covariances are not modelled. Fits the three-level model of metafor
  *     rma.mv(yi, vi, random = ~ 1 | study/es, method = "REML")          (yi = Fisher z, vi = 1/(n−3))
  * with shared/multilevel-reml.js (AlmMultilevelREML: GLS mean, REML variance components), and adds what
  * rma.mv and predict() report: Wald z or t(k−1) test and CI, prediction interval, QE, and the multilevel
@@ -21,7 +21,7 @@
   var Z975 = 1.959963984540054;
 
   function parseStudyIds(text) {
-    var map = {}, rejected = [], seen = {};
+    var map = Object.create(null), rejected = [], seen = Object.create(null);
     String(text || "").split(/\r?\n/).forEach(function (line, i) {
       var t = line.trim(); if (!t || t.charAt(0) === "#") return;
       var cut = t.lastIndexOf(",");
@@ -57,7 +57,7 @@
 
   function analyse(studies, opts) {
     var test = opts && opts.test === "t" ? "t" : "z";
-    var ids = {}, nC = 0;
+    var ids = Object.create(null), nC = 0;
     studies.forEach(function (s) { if (!Object.prototype.hasOwnProperty.call(ids, s.study)) { ids[s.study] = 0; nC++; } ids[s.study]++; });
     if (studies.length < 3) return { refused: true, reason: "Needs at least 3 correlations." };
     if (nC < 2) return { refused: true, reason: "All correlations are from one study: the between-study variance cannot be estimated. Give at least 2 studies." };
@@ -66,7 +66,13 @@
     var m = fitYV(rows, { test: test });
     var tr = function (x) { return Math.tanh(x); };
     m.r = tr(m.mu); m.r_lo = tr(m.ci_lb); m.r_hi = tr(m.ci_ub); m.r_pi_lo = tr(m.pi_lb); m.r_pi_hi = tr(m.pi_ub);
-    var naive = MC().pool(rows.map(function (x) { return x.y; }), rows.map(function (x) { return x.v; }), { method: "REML", knha: test === "t" });
+    var naive = MC().pool(rows.map(function (x) { return x.y; }), rows.map(function (x) { return x.v; }), { method: "REML" });
+    // metafor test="t" changes the critical value, without HKSJ variance scaling.
+    if (test === "t") {
+      var naiveCrit = MC()._qt(0.975, rows.length - 1);
+      naive.ciLo = naive.mu - naiveCrit * naive.se;
+      naive.ciHi = naive.mu + naiveCrit * naive.se;
+    }
     m.naive = { mu: naive.mu, se: naive.se, r: tr(naive.mu), r_lo: tr(naive.ciLo), r_hi: tr(naive.ciHi), tau2: naive.tau2 };
     m.perStudy = Object.keys(ids).map(function (k) { return { study: k, count: ids[k] }; });
     return m;
@@ -76,6 +82,8 @@
   function rScript(studies, res) {
     return [
       "# Dependent correlations (three-level model) exported from allmeta correlation-ma (Fisher z scale).",
+      "# Assumes independent sampling errors (diagonal sampling covariance).",
+      "# Correlations from the same participants are not supported; study random effects do not model sampling covariance.",
       "suppressPackageStartupMessages(library(metafor))",
       "dat <- data.frame(",
       "  label = c(" + studies.map(function (s) { return rStr(s.label); }).join(", ") + "),",
