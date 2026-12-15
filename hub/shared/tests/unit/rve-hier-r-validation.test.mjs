@@ -65,10 +65,31 @@ test('rve-meta page: choosing HIER fits robumeta HIER and the exports say so', a
   assert.match(E.toReportMarkdown(res, '2026-12-15'), /hierarchical-effects \(HIER\) working model/);
 });
 
-test('rve-meta page: CORR is still the default and unchanged', async () => {
+test('rve-meta page: selecting CORR matches the current CORR engine', async () => {
   const p = await runPage('CORR');
   const res = p.ctx.__almLastRVE();
   const f = RVE.fitCORR(REF.cases.find(x => x.name === 'corrdat-two-moderators').rows, { rho: 0.8 });
   assert.equal(res.model.working_model, 'CORR');
   res.coefficients.forEach((c, j) => assert.ok(rel(c.estimate, f.beta[j]) < 1e-12 && rel(c.se, f.se_robust[j]) < 1e-12, c.term));
+});
+
+test('rve-meta page: switching back to a fitted CORR model restores sensitivity', async () => {
+  const p = await runPage('CORR');
+  assert.equal(p.el('btn-rho-sens').disabled, false);
+  p.el('f-model').value = 'HIER';
+  p.fire('f-model', 'change');
+  assert.equal(p.el('btn-rho-sens').disabled, true);
+  p.el('f-model').value = 'CORR';
+  p.fire('f-model', 'change');
+  assert.equal(p.el('btn-rho-sens').disabled, false);
+  p.fire('btn-rho-sens');
+  assert.equal(p.el('rho-sens').hidden, false);
+  assert.match(text(p.el('rho-sens').innerHTML), /Coefficients refitted/);
+});
+
+test('rve-meta page: switching from a fitted HIER model does not enable CORR sensitivity', async () => {
+  const p = await runPage('HIER');
+  p.el('f-model').value = 'CORR';
+  p.fire('f-model', 'change');
+  assert.equal(p.el('btn-rho-sens').disabled, true);
 });
