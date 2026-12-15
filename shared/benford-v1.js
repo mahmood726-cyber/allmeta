@@ -40,7 +40,8 @@
   // Leading digit of the number's decimal form. Scaling by repeated *10 or /10 drifts:
   // 0.0003 * 10 * 10 * 10 * 10 = 2.9999999999999996, so 0.0003 and 0.0006 were read as 2 and 5
   // (and very large values, e.g. 3e70, likewise). toExponential() gives the shortest decimal
-  // that round-trips, so its first character is the digit the user typed.
+  // that round-trips to the parsed JavaScript number, not necessarily the original token.
+  // Number conversion can change the leading digit: "0.00029999999999999999" becomes 0.0003.
   function firstDigit(v) {
     v = Math.abs(+v);
     if (!isFinite(v) || v === 0) return null;
