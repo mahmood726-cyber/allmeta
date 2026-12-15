@@ -40,13 +40,13 @@
     :root { --forest-ci:#2f6fa8; }
     @media (prefers-color-scheme:dark) { :root { --forest-ci:#6aa6d4; } }
     #forest-host svg line[stroke='#6aa6d4'] { stroke: var(--forest-ci); }
-    #alm-plus, #alm-hs { margin: 0 clamp(1rem,3vw,3rem) 1.5rem; overflow-x: auto; }
-    #alm-hs textarea { min-height: 6rem; }
+    #alm-plus, #alm-hs, #alm-mod { margin: 0 clamp(1rem,3vw,3rem) 1.5rem; overflow-x: auto; }
+    #alm-hs textarea, #alm-mod textarea { min-height: 6rem; }
     #alm-plus fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0.5rem 0; }
     #alm-plus label { display: inline-block; margin-right: 1rem; }
-    #alm-hs label { display: block; margin: 0.3rem 0; }
-    #alm-hs label.plus-inline { display: inline-block; margin-right: 0.6rem; }
-    #alm-plus .plus-table caption, #alm-hs .plus-table caption { text-align: left; color: var(--muted); font-size: 0.8rem; caption-side: top; padding-bottom: 0.3rem; }
+    #alm-hs label, #alm-mod label { display: block; margin: 0.3rem 0; }
+    #alm-hs label.plus-inline, #alm-mod label.plus-inline { display: inline-block; margin-right: 0.6rem; }
+    #alm-plus .plus-table caption, #alm-hs .plus-table caption, #alm-mod .plus-table caption { text-align: left; color: var(--muted); font-size: 0.8rem; caption-side: top; padding-bottom: 0.3rem; }
     #alm-plus tr.plus-current, #alm-hs tr.plus-current { background: var(--accent-soft); font-weight: 600; }
     #alm-plus tr.plus-flag { outline: 2px solid #b04444; }
     .plus-loo-ci { stroke: var(--forest-ci); stroke-width: 1.5; }
@@ -99,6 +99,7 @@
 </main>
 <section id="alm-plus" class="panel" aria-label="Sensitivity, leave-one-out and reporting"></section>
 <section id="alm-hs" class="panel" aria-label="Hunter–Schmidt meta-analysis"></section>
+<section id="alm-mod" class="panel" aria-label="Moderator analysis"></section>
 <footer>
   Random-effects pooling on the Fisher <em>z</em>-scale via the audited <code>shared/ma-core.js</code> (DL/PM/REML τ², t<sub>k−1</sub> prediction interval), back-transformed to <em>r</em>. Matches <code>metafor::escalc(measure="ZCOR") |&gt; rma()</code> to ~1e-6 (verified — <code>correlation-ma-parity.spec.mjs</code>). References: Fisher RA 1921; Hedges &amp; Olkin 1985, <em>Statistical Methods for Meta-Analysis</em>.
 </footer>
@@ -231,6 +232,10 @@
 <script src="plus-ui.js"></script>
 <script src="hs-core.js"></script>
 <script src="hs-ui.js"></script>
+<script src="../shared/upper-tail.js"></script>
+<script src="../meta-regression/estimator-panel.js"></script>
+<script src="mod-core.js"></script>
+<script src="mod-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/pins.js"></script>
 <script src="validate/adapter.js"></script>
