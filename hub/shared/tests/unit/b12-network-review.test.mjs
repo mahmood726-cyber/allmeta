@@ -705,8 +705,11 @@ test('nmi: distinct close levels are distinct; every cov mode survives large ori
   const r1 = NMI.interpolateStudy({ X: [[1000], [1000.0000000001]], TE: [0, 2], se: [0.1, 0.1] }, [1000], sub);
   close(r1.TE, 0, 1e-9, 'round 10 (1) TE'); close(r1.se, 0.1, 1e-9, 'round 10 (1) se');
   const r2 = NMI.interpolateStudy({ X: [[1000], [1000.000001]], TE: [0, 2], se: [0.1, 0.1] }, [1000], { points: 'subgroups', cov: 'minnorm' });
-  assert.ok(!r2.error, String(r2.error)); close(r2.TE, 0, 1e-9, 'round 10 (2) TE');
-  close(r2.se, 3.31813, 1e-4, 'round 10 (2) se: the reference construction, as at x = 1000, 1001 (main 3.31738)');
+  // Round 11: the min-norm system M2 for these levels has singular-value ratio 1.0e-12 (rows [1, 1e6, 2000] and
+  // [1, 1e6 + 0.002, 2000.000002]), at the refusal threshold; a result must be the reference construction (3.318, as
+  // at x = 1000, 1001), else a refusal.
+  if (r2.error) assert.match(r2.error, /cannot be interpolated/);
+  else { close(r2.TE, 0, 1e-9, 'round 10 (2) TE'); close(r2.se, 3.31813, 1e-4, 'round 10 (2) se'); }
   const rel = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);
   const designs = [
     { d: [[0], [1], [3]], TE: [0, 2, 3.5], se: [0.1, 0.2, 0.15], t: [[2], [1]] },
@@ -732,4 +735,114 @@ test('nmi: distinct close levels are distinct; every cov mode survives large ori
       }
     }
   }
+});
+
+// ---------------------------------------------------------------- PR 904 review round 11
+// Saturated full-rank design evaluated at an observed point: X = [[-1,-1],[1,1],[0,2e-7]], target [1,1] must give the
+// observed effect 1, SE 0.1; the normal-equation inverse (condition number squared) gave 1.0157, SE 34.38. Every solve
+// in nmi.js now uses the SVD of the unit-free design. Property: 300 seeded designs (1-3 modifiers; exact and near
+// collinearity; origins up to 2^40, scales 2^-20 to 2^10) against an exact rational solve (BigInt fractions, test only)
+// of the same doubles: effect and SE to 1e-8 relative (to max(|effect|, SE)), or a refusal; an exactly non-estimable
+// target must be refused. The decimal repros of rounds 8-11 are checked against their intended answers (R lm).
+const bgcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+class Fr {
+  constructor(n, d = 1n) { if (d < 0n) { n = -n; d = -d; } const g = bgcd(n, d) || 1n; this.n = n / g; this.d = d / g; }
+  static of(x) { let m = x, e = 0n; while (!Number.isInteger(m)) { m *= 2; e++; } return new Fr(BigInt(m), 1n << e); }
+  add(o) { return new Fr(this.n * o.d + o.n * this.d, this.d * o.d); }
+  sub(o) { return new Fr(this.n * o.d - o.n * this.d, this.d * o.d); }
+  mul(o) { return new Fr(this.n * o.n, this.d * o.d); }
+  div(o) { return new Fr(this.n * o.d, this.d * o.n); }
+  isZero() { return this.n === 0n; }
+  eq(o) { return this.n === o.n && this.d === o.d; }
+  num() {                                                                   // nearest double, via a 64-bit quotient
+    if (this.n === 0n) return 0;
+    const neg = this.n < 0n, n = neg ? -this.n : this.n, sh = BigInt(this.d.toString(2).length - n.toString(2).length + 64);
+    const q = sh >= 0n ? (n << sh) / this.d : n / (this.d << -sh);
+    return (neg ? -1 : 1) * Number(q) * Math.pow(2, -Number(sh));
+  }
+}
+const F0 = new Fr(0n), F1 = new Fr(1n);
+function frSolve(A, b) {                                                    // exact Gauss-Jordan; null if singular
+  const n = A.length, M = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < n; c++) {
+    const pr = M.findIndex((r, i) => i >= c && !r[c].isZero()); if (pr < 0) return null;
+    [M[c], M[pr]] = [M[pr], M[c]];
+    for (let i = 0; i < n; i++) if (i !== c && !M[i][c].isZero()) { const f = M[i][c].div(M[c][c]); M[i] = M[i].map((v, j) => v.sub(f.mul(M[c][j]))); }
+  }
+  return M.map((r, i) => r[n].div(r[i]));
+}
+// Exact OLS + independent sandwich at x* on the doubles given, with R lm's aliasing for exact collinearity.
+function exactInterp(X, TE, se, xt) {
+  const n = X.length, p = X[0].length, Z = X.map(r => [F1].concat(r.map(Fr.of))), xs = [F1].concat(xt.map(Fr.of));
+  const y = TE.map(Fr.of), w2 = se.map(v => Fr.of(v).mul(Fr.of(v)));
+  if (X[0].every((_, j) => X.every(r => r[j] === X[0][j]))) {                 // every modifier constant: IV pool
+    let sw = F0, swy = F0; for (let i = 0; i < n; i++) { const w = F1.div(w2[i]); sw = sw.add(w); swy = swy.add(w.mul(y[i])); }
+    return { pooled: true, TE: swy.div(sw).num(), se: Math.sqrt(F1.div(sw).num()) };
+  }
+  const G = (S, T) => S.map(a => T.map(b => Z.reduce((acc, r) => acc.add(r[a].mul(r[b])), F0)));
+  const S = [];
+  for (let j = 0; j <= p; j++) { const T = S.concat([j]); if (frSolve(G(T, T), T.map(() => F1))) S.push(j); }
+  for (let j = 0; j <= p; j++) {
+    if (S.includes(j)) continue;
+    const c = frSolve(G(S, S), G(S, [j]).map(r => r[0]));
+    if (!S.reduce((acc, s, q) => acc.add(xs[s].mul(c[q])), F0).eq(xs[j])) return { refused: true };
+  }
+  const h = frSolve(G(S, S), S.map(s => xs[s]));
+  let pt = F0, v = F0;
+  for (let i = 0; i < n; i++) { const a = S.reduce((acc, s, q) => acc.add(Z[i][s].mul(h[q])), F0); pt = pt.add(a.mul(y[i])); v = v.add(a.mul(a).mul(w2[i])); }
+  return { TE: pt.num(), se: Math.sqrt(v.num()), rankDeficient: S.length <= p };
+}
+test('nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 seeded designs + rounds 8-11)', () => {
+  const sub = { points: 'subgroups' };
+  // Repros with their intended (decimal-data) answers.
+  const R11 = NMI.interpolateStudy({ X: [[-1, -1], [1, 1], [0, 2e-7]], TE: [0, 1, 2], se: [0.1, 0.1, 0.1] }, [1, 1], sub);
+  close(R11.TE, 1, 1e-8, 'round 11 TE'); close(R11.se, 0.1, 1e-8, 'round 11 se');
+  const R8 = NMI.interpolateStudy({ X: [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7]], TE: [0, 1, 2], se: [0.1, 0.1, 0.1] }, [0.2, 0.8], sub);
+  close(R8.TE, 1, 1e-8, 'round 8 TE'); close(R8.se, 0.057735026919, 1e-8, 'round 8 se');
+  for (const X of [[[0], [1e-10]], [[1000], [1000.0000000001]]]) {
+    const r = NMI.interpolateStudy({ X, TE: [0, 2], se: [0.1, 0.1] }, X[0], sub);
+    close(r.TE, 0, 1e-8, 'rounds 9/10 TE ' + X); close(r.se, 0.1, 1e-8, 'rounds 9/10 se ' + X);
+  }
+  const R = rng(1111), pick = a => a[Math.floor(R() * a.length)];
+  let compared = 0, compInd = 0, refusedOk = 0, worst = 0; const refusedBy = {};
+  for (let t = 0; t < 300; t++) {
+    const p = 1 + Math.floor(R() * 3), n = p + Math.floor(R() * 4) + (R() < 0.15 ? 0 : 1);
+    const D = []; for (let i = 0; i < n; i++) { const r = []; for (let j = 0; j < p; j++) r.push(Math.round(R() * 128 - 64) / 16); D.push(r); }
+    const kind = pick(['free', 'exact', 'near']);
+    if (p >= 2 && kind !== 'free') {                                        // last column = dyadic combination (+ noise)
+      const c = D[0].slice(0, p - 1).map(() => Math.round(R() * 8 - 4) / 4), c0 = Math.round(R() * 8 - 4) / 4;
+      const eps = kind === 'exact' ? 0 : pick([1e-2, 1e-4, 1e-6]);
+      for (const r of D) r[p - 1] = c0 + r.slice(0, p - 1).reduce((s, v, j) => s + c[j] * v, 0) + (eps ? eps * (R() - 0.5) : 0);
+    }
+    const TE = D.map(() => Math.round(R() * 400 - 200) / 100), se = D.map(() => 0.05 + Math.round(R() * 40) / 100);
+    const tk = pick(['row', 'mix', 'free']), w = D.map(() => R()), sw = w.reduce((a, b) => a + b, 0);
+    const xt0 = tk === 'row' ? D[Math.floor(R() * n)].slice() : tk === 'mix' ? D[0].map((_, j) => Math.round(16 * D.reduce((s, r, i) => s + w[i] * r[j], 0) / sw) / 16)
+      : D[0].map(() => Math.round(R() * 128 - 64) / 16);
+    if (tk === 'mix' && kind === 'exact') for (let j = 0; j < p; j++) xt0[j] = D.reduce((s, r, i) => s + (i < 2 ? 0.5 : 0) * r[j], 0);
+    // origin and scale per column; kept so that every x = O + sc * d is an exact double (exact collinearity survives).
+    const os = D[0].map(() => { for (;;) { const O = pick([0, 2 ** 10, 2 ** 30, 2 ** 40]), sc = pick([2 ** -20, 2 ** -6, 1, 2 ** 10]); if (Math.log2(O || 1) + 12 - Math.log2(sc) <= 52 || kind === 'near') return [O, sc]; } });
+    const tf = r => r.map((v, j) => os[j][0] + os[j][1] * v), X = D.map(tf), xt = tf(xt0);
+    const ex = exactInterp(X, TE, se, xt);
+    for (const cov of ['independent', 'minnorm']) {
+      let r; assert.doesNotThrow(() => { r = NMI.interpolateStudy({ X, TE, se }, xt, { points: 'subgroups', cov }); }, `design ${t} ${cov}`);
+      const what = `design ${t} (${kind}, p ${p}, n ${n}, target ${tk}, ${cov}) ${JSON.stringify({ X, TE, se, xt })}`;
+      if (ex.refused) { assert.ok(r.error, what + ' must be refused (not estimable)'); refusedOk++; continue; }
+      if (r.error) { (refusedBy[cov] = refusedBy[cov] || []).push(what); continue; }
+      const tol = 1e-8 * Math.max(Math.abs(ex.TE), ex.se);
+      assert.ok(Math.abs(r.TE - ex.TE) <= tol, `${what} TE ${r.TE} vs exact ${ex.TE}`);
+      worst = Math.max(worst, Math.abs(r.TE - ex.TE) / Math.max(Math.abs(ex.TE), ex.se));
+      if (cov === 'independent') {
+        assert.ok(Math.abs(r.se - ex.se) <= 1e-8 * ex.se, `${what} se ${r.se} vs exact ${ex.se}`);
+        worst = Math.max(worst, Math.abs(r.se - ex.se) / ex.se); compInd++;
+      } else assert.ok(Number.isFinite(r.se) && r.se > 0, what + ' min-norm se ' + r.se);
+      compared++;
+    }
+  }
+  const mn = (refusedBy.minnorm || []).length;
+  console.log(`  exact-reference: ${compared} compared (${compInd} independent), ${refusedOk} correctly refused, min-norm refused ${mn} estimable, worst rel err ${worst.toExponential(2)}`);
+  // The independent (default) mode must never refuse an estimable design here: every one of these is well inside
+  // the 1e-12 singular-value threshold. Min-norm refuses when its raw-parameter system is rank-deficient (more design
+  // rows than unknowns) or ill-conditioned (large origins), as the reference construction is then undefined.
+  assert.equal((refusedBy.independent || []).length, 0, (refusedBy.independent || []).slice(0, 3).join('\n'));
+  assert.ok(compInd > 250, 'independent compared ' + compInd);
 });
