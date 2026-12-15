@@ -652,3 +652,40 @@ test('nmi: decimal collinear subgroups are detected as rank-deficient (R lm 1.0,
   const ok = NMI.interpolateStudy({ X: [[0.1, 0.9], [0.2, 0.7], [0.3, 0.75]], TE: [0, 1, 2], se: [0.1, 0.1, 0.1] }, [0.2, 0.8], { points: 'subgroups' });
   assert.equal(ok.degenerate, false, 'a full-rank decimal design still takes the regression path');
 });
+
+// ---------------------------------------------------------------- PR 904 review round 9
+// The round-8 rank test ran on unscaled columns, so a small but independent modifier ([0], [1e-10]) was judged
+// rank-deficient: 1, SE 0.0707 instead of 0, SE 0.1 (main and the same call with 1 in place of 1e-10 were right).
+// Rank, constancy and estimability are now decided on the design in unit-free form. Property: rescaling any modifier
+// column by 1e-10, 3.7 or 1e10, shifting it by a constant (x' = a (x + b), target likewise), or permuting the subgroups
+// leaves the effect and SE unchanged to 1e-10 relative, and a refusal stays a refusal.
+const NMI_CASES = [
+  { name: 'round 9: small independent modifier', X: [[0], [1e-10]], TE: [0, 2], se: [0.1, 0.1], x: [0], want: [0, 0.1] },
+  { name: 'round 8: decimal collinear', X: [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7]], TE: [0, 1, 2], se: [0.1, 0.1, 0.1], x: [0.2, 0.8], want: [1, 0.057735026919] },
+  { name: 'full rank, two modifiers', X: [[0.1, 0.9], [0.2, 0.7], [0.3, 0.75], [0.6, 0.2]], TE: [0, 1, 2, 0.5], se: [0.1, 0.2, 0.15, 0.3], x: [0.25, 0.5] },
+  { name: 'collinear, estimable target', X: [[0, 0], [1, 1], [0.5, 0.5], [1, 1]], TE: [0, 2, 0.7, 1.6], se: [0.1, 0.2, 0.3, 0.25], x: [0.25, 0.25] },
+  { name: 'collinear, target off the line', X: [[0, 0], [1, 1]], TE: [0, 2], se: [0.1, 0.1], x: [1, 0], refused: true },
+  { name: 'one constant modifier, target at it', X: [[0.4, 0], [0.4, 1], [0.4, 0.5]], TE: [0, 1, 0.6], se: [0.1, 0.1, 0.2], x: [0.4, 0.3] },
+  { name: 'one constant modifier, target off it', X: [[0.4, 0], [0.4, 1], [0.4, 0.5]], TE: [0, 1, 0.6], se: [0.1, 0.1, 0.2], x: [0.5, 0.3], refused: true },
+];
+test('nmi: interpolation is invariant to modifier units, shifts and subgroup order (rounds 8 and 9)', () => {
+  const sub = { points: 'subgroups' }, R = rng(909);
+  const rel = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);
+  for (const c of NMI_CASES) {
+    const base = NMI.interpolateStudy({ X: c.X, TE: c.TE, se: c.se }, c.x, sub);
+    if (c.refused) { assert.ok(base.error, c.name + ' refused'); } else assert.ok(!base.error, c.name + ': ' + base.error);
+    if (c.want) { rel(base.TE, c.want[0], c.name + ' TE'); rel(base.se, c.want[1], c.name + ' se'); }
+    for (let v = 0; v < 30; v++) {
+      const p = c.X[0].length, a = [], b = [];
+      for (let j = 0; j < p; j++) { a.push([1e-10, 3.7, 1e10, 1][Math.floor(R() * 4)]); b.push([0, 5, -2.5][Math.floor(R() * 3)]); }
+      const tf = row => row.map((x, j) => a[j] * (x + b[j]));
+      const idx = c.X.map((_, i) => i);
+      for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      const r = NMI.interpolateStudy({ X: idx.map(i => tf(c.X[i])), TE: idx.map(i => c.TE[i]), se: idx.map(i => c.se[i]) }, tf(c.x), sub);
+      const what = `${c.name} [a ${a} b ${b} order ${idx}]`;
+      if (c.refused) { assert.ok(r.error, what + ' refused'); continue; }
+      assert.ok(!r.error, what + ': ' + r.error);
+      rel(r.TE, base.TE, what + ' TE'); rel(r.se, base.se, what + ' se');
+    }
+  }
+});
