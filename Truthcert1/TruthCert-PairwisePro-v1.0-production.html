@@ -2726,13 +2726,18 @@ tau2 = max(0, (Q - df) / (np.sum(wi) - np.sum(wi**2)/np.sum(wi)))
 wi_re = 1/(vi + tau2)
 theta_re = np.sum(wi_re * yi) / np.sum(wi_re)
 se_re = np.sqrt(1/np.sum(wi_re))
+# 95% CI as on the page: ${r.hksj ? 'Hartung-Knapp-Sidik-Jonkman, t with k - 1 df and the SE scaled by sqrt(max(1, q)) (metafor test = adhoc)' : 'z'}
+hksj = ${r.hksj ? 'True' : 'False'}
+q_hk = np.sum(wi_re * (yi - theta_re)**2) / max(df, 1)
+se_ci = se_re * np.sqrt(max(1.0, q_hk)) if hksj else se_re
+crit = stats.t.ppf(0.975, df) if hksj else stats.norm.ppf(0.975)
 print(f"Pooled effect: {theta_re:.4f}")
 print(f"SE: {se_re:.4f}")
-print(f"95% CI: [{theta_re - 1.96*se_re:.4f}, {theta_re + 1.96*se_re:.4f}]")
+print(f"95% CI: [{theta_re - crit*se_ci:.4f}, {theta_re + crit*se_ci:.4f}]")
 print(f"tau2: {tau2:.4f}")
-# The pooled ${m} as the page shows it (DerSimonian-Laird, z interval)
+# The pooled ${m} as the page shows it (DerSimonian-Laird, the page's CI method)
 ${pyBt}
-print(f"${label}: {bt(theta_re):.4f}  95% CI: {bt(theta_re - 1.96*se_re):.4f} - {bt(theta_re + 1.96*se_re):.4f}")
+print(f"${label}: {bt(theta_re):.4f}  95% CI: {bt(theta_re - crit*se_ci):.4f} - {bt(theta_re + crit*se_ci):.4f}")
 `;
   // Lane pwrest3: built with the DOM, not innerHTML. The code embeds the study names, so <code>${rCode}</code>
   // ran a label like <img src=x onerror=...>; and the Copy buttons carried the whole code inside an

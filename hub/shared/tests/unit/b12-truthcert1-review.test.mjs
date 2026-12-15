@@ -474,3 +474,27 @@ test('the orchard plot shows the reported prediction interval on the scale of th
   const r = c.generateOrchardPlotData([-0.5, -0.4, -0.6], [1, 1, 1], ['a', 'b', 'c'], { theta: -0.5, ci_lower: -1, ci_upper: 0 }, 0, 'OR');
   near(r.pooled.pi_lower, Math.exp(-0.5 - 4.302653 * Math.sqrt(1 / 3)), 1e-5);
 });
+
+// Review of #926, round 8: the orchard plot back-transformed each Freeman-Tukey study at the pooled harmonic mean n,
+// so 1/10, 100/1000 and 30/300 were drawn at 12.08%, 8.71% and 8.81%. A study is drawn at its own n (each 10%); the
+// pooled values stay at the harmonic mean n.
+test('the orchard plot draws a Freeman-Tukey study at its own n', () => {
+  const ns = [10, 1000, 300], xs = [1, 100, 30], hm = 3 / (1 / 10 + 1 / 1000 + 1 / 300);
+  const c = page(['pwIpft', 'pwStudyN', 'calculateFreemanTukeyProportion', 'generateOrchardPlotData'], { pwJitter: () => 0.5, pwPftN: hm });
+  const st = xs.map((x, i) => c.calculateFreemanTukeyProportion(x, ns[i]));
+  const o = c.generateOrchardPlotData(st.map(s => s.yi), st.map(s => s.vi), ['a', 'b', 'c'], { theta: st[1].yi, ci_lower: st[1].yi - 0.01, ci_upper: st[1].yi + 0.01 }, 0, 'PFT', ns);
+  o.studies.forEach(s => near(s.x, 0.1, 1e-9));
+  o.study_cis.forEach((s, i) => assert.ok(s.lower < 0.1 && s.upper > 0.1, `study ${i}`));
+  near(o.pooled.x, c.pwIpft(st[1].yi, hm), 1e-12);
+  // both calls pass each study's n
+  assert.equal((src(A).match(/e\.tau2,e\.measure,e\.studies\.map\(\(s,j\)=>pwStudyN\(e,j\)\)\)/g) || []).length, 2);
+});
+// The code tab's Python printed a z interval whatever was chosen; it prints the page's (HKSJ: t with k - 1 df, the SE
+// scaled by sqrt(max(1, q)), = metafor test = "adhoc").
+test('the code tab\'s Python prints the interval the page chose', () => {
+  const t = fn(H, 'updateCodePanel');
+  assert.ok(t.includes("hksj = ${r.hksj ? 'True' : 'False'}"));
+  assert.ok(t.includes('se_ci = se_re * np.sqrt(max(1.0, q_hk)) if hksj else se_re'));
+  assert.ok(t.includes('crit = stats.t.ppf(0.975, df) if hksj else stats.norm.ppf(0.975)'));
+  assert.doesNotMatch(t, /1\.96\*se_re/);
+});
