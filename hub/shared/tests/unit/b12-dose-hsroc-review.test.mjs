@@ -73,6 +73,22 @@ test('dosehtml: the data preview shows only typed effects', () => {
   p.run('updateDataPreview()');
   // log(0.4/0.2) = 0.693 is a log risk ratio, but the row says case-control (log odds ratio 0.981).
   assert.doesNotMatch(p.el('dataPreview').innerHTML, /0\.693/);
+
+  // equal rates: the count-derived effect is 0, so a test on the value let it through with its SE
+  // sqrt(1/40 - 1/200 + 1/20 - 1/100) = 0.2449, neither of them typed and the SE from a risk ratio
+  const eq = pro('id,author,type,dose,cases,n,logRR,se\n1,A,cc,0,20,100,0,0\n1,A,cc,10,40,200,,\n2,B,cc,0,20,100,0,0\n2,B,cc,10,40,200,,');
+  eq.run('updateDataPreview()');
+  const cells = r => [...eq.el('dataPreview').innerHTML.split('<tr>')[r + 2].matchAll(/<td>([^<]*)<\/td>/g)].map(m => m[1]);
+  assert.doesNotMatch(eq.el('dataPreview').innerHTML, /0\.2449/);
+  for (const r of [1, 3]) assert.deepEqual(cells(r).slice(6), ['', ''], 'row ' + (r + 1));
+  for (const r of [0, 2]) assert.deepEqual(cells(r).slice(6), ['0', '0'], 'typed reference row ' + (r + 1));
+  // a reference row the page identified itself (dose 0, effect left blank) is shown as the reference, 0 and 0;
+  // without a dose-0 row the page's stand-in reference is not identified, so it is not shown as one
+  const ref = pro('id,author,type,dose,cases,n,logRR,se\n1,A,ci,0,20,100,,\n1,A,ci,10,40,200,,\n2,B,ci,5,20,100,,\n2,B,ci,10,40,200,,');
+  ref.run('updateDataPreview()');
+  const rcells = r => [...ref.el('dataPreview').innerHTML.split('<tr>')[r + 2].matchAll(/<td>([^<]*)<\/td>/g)].map(m => m[1]);
+  assert.deepEqual(rcells(0).slice(6), ['0', '0']);
+  for (const r of [1, 2, 3]) assert.deepEqual(rcells(r).slice(6), ['', ''], 'row ' + (r + 1));
 });
 
 test('dosehtml: every old copy shows only the notice (v19 printed the same made-up result for any data)', () => {

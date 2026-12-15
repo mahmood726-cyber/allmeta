@@ -941,6 +941,8 @@ function deriveMissingEffectsFromCounts(rows) {
         row.logRR = 0;
         row.se = 0;
         row._derivedFromCounts = true;
+        // a dose-0 row is the reference by definition; the fallback (the lowest dose with cases) is only a stand-in
+        row._identifiedReference = row.dose === 0;
         derivedRowsFromCounts++;
         continue;
       }
@@ -5380,8 +5382,10 @@ function updateDataPreview() {
 
   data.slice(0, 10).forEach(row => {
     html += '<tr>';
-    // Show only typed effects: a count-derived one is a risk ratio whatever the study type.
-    headers.forEach(h => html += row._derivedFromCounts && row.logRR !== 0 && (h === 'logRR' || h === 'se') ? '<td></td>' : `<td>${row[h] !== undefined && row[h] !== null ? escapeHTML(row[h]) : ''}</td>`);
+    // Show only typed effects: a count-derived one is a risk ratio whatever the study type, and that includes an
+    // equal-rate row whose derived effect is 0 (its SE is still invented). A dose-0 reference row keeps its 0 and 0.
+    const hideDerived = row._derivedFromCounts && !row._identifiedReference;
+    headers.forEach(h => html += hideDerived && (h === 'logRR' || h === 'se') ? '<td></td>' : `<td>${row[h] !== undefined && row[h] !== null ? escapeHTML(row[h]) : ''}</td>`);
     html += '</tr>';
   });
 
