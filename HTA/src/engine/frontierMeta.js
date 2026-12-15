@@ -152,8 +152,12 @@ class IPDMetaAnalysis {
         const pooled = this._remlPooling(effects, variances);
 
         // Heterogeneity statistics
+        // Cochran's Q is taken about the inverse-variance (fixed-effect) mean,
+        // not the random-effects mean (metafor QE)
+        const sumW = variances.reduce((sum, v) => sum + 1 / v, 0);
+        const fixedMean = effects.reduce((sum, yi, i) => sum + yi / variances[i], 0) / sumW;
         const Q = effects.reduce((sum, yi, i) => {
-            return sum + (1 / variances[i]) * Math.pow(yi - pooled.mu, 2);
+            return sum + (1 / variances[i]) * Math.pow(yi - fixedMean, 2);
         }, 0);
 
         const df = studies.length - 1;
