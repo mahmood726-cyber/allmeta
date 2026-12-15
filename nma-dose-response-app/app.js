@@ -8534,8 +8534,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // (A free-baseline level column, 1 at every dose, is left out: with the study offsets one level is always a
     // combination of the others, and dropping it only sets where the levels are measured from.)
     const isLevel = (t, k) => [0.37, 1, 7.3].every(d => jointDesign(fits[t], d, freeBaseline)[k] === 1);
-    const unidentified = trts.filter(t => rows.some(r => r.treatment === t && r.dose > 0)
-      && Array.from({ length: width[t] }, (_, k) => k).some(k => !isLevel(t, k) && !keep.includes(start[t] + k)));
+    // Flagged when NONE of its dose columns is left; a spline or FP term dropped as redundant with the treatment's own other
+    // terms (for example a term that is 0 at every dose given) leaves the curve fitted by the remaining terms, as in fitModel.
+    const unidentified = trts.filter(t => {
+      if (!rows.some(r => r.treatment === t && r.dose > 0)) return false;
+      const shape = Array.from({ length: width[t] }, (_, k) => k).filter(k => !isLevel(t, k));
+      return shape.length > 0 && !shape.some(k => keep.includes(start[t] + k));
+    });
     // covariateBeta is NaN when the covariate column is a combination of the others (for example, constant within every study)
     return { offsets, fits: out, n, rank: keep.length, unidentified, covariateBeta: keep.includes(covCol) ? beta[covCol] : NaN };
   }
