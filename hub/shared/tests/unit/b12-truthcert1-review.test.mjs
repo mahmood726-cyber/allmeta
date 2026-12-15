@@ -112,7 +112,7 @@ test('3 the report prints the interval and p-value in use', () => {
 
 // 4. CSV import read every file as events/N, put blank cells in as 0, and export dropped the other data types.
 test('4 CSV import keeps the columns of the file', () => {
-  const c = page(['pairwiseCsvColumns', 'pairwiseCsvCount', 'pairwiseCsvRows', 'pairwiseCsvText']);
+  const c = page(['schemaFromHeader', 'pairwiseCsvCount', 'pairwiseCsvRow', 'pairwiseCsvRows', 'pairwiseCsvText']);
   assert.equal(typeof c.pairwiseCsvRows, 'function', 'no CSV reader');
   const md = c.pairwiseCsvRows('study,mean_t,sd_t,n_t,mean_c,sd_c,n_c\r\n"Adams, 2001",128,14,40,138,14,40\r\nBell 2005,130,14,60,139,,55\r\n');
   assert.equal(md.type, 'continuous');
@@ -129,7 +129,7 @@ test('4 CSV import keeps the columns of the file', () => {
 // Review of #926: the importer read ai, n1, bi, n2 (and n1i, ci, n2i) before, and a column it could not name
 // by its place in the file. Never newly refuse what main read; say when columns were read by place.
 test('4b CSV import still reads the column names and the order main read', () => {
-  const c = page(['pairwiseCsvColumns', 'pairwiseCsvCount', 'pairwiseCsvRows', 'pairwiseCsvText']);
+  const c = page(['schemaFromHeader', 'pairwiseCsvCount', 'pairwiseCsvRow', 'pairwiseCsvRows', 'pairwiseCsvText']);
   for (const head of ['study,ai,n1,bi,n2', 'Study,ai,n1,bi,n2', 'study,ai,n1i,ci,n2i']) {
     const r = c.pairwiseCsvRows(head + '\nA,1,10,2,10\nB,2,20,4,20\n');
     assert.ok(r, head);
@@ -348,4 +348,25 @@ test('the R export shows a proportion back-transformed, in the compacted R text'
   assert.match(c.pwExportCode(code, 'MD', r), /round\(identity\(coef\(res\)\),4\)/);
   assert.equal(c.pwExportCode(code, 'OR', r), code);
   assert.equal((src(A).match(/escapeHtml\(pwExportCode\([nasi],e\.measure,e\)\)/g) || []).length, 4);
+});
+
+// Review of #906/#926, round 4: the exported code printed "P(exceeds MCID)" for a mean difference, computed at 0.15 in
+// the units of the MD (a log-ratio constant relabelled), and 0.223 as a "large benefit"; with higher better the R label
+// said a 14% reduction where the threshold is exp(0.15) = 1.162; Python and Stata used the "lower is better" tail always.
+test('exported code states no MCID the page does not have', () => {
+  const c = page(['generateRCode', 'generatePythonCode', 'generateStataCode']);
+  const r = (measure, direction) => ({ measure, direction, yi: [-0.9, -0.4, -0.7], vi: [0.1, 0.2, 0.15], names: ['a', 'b', 'c'] });
+  for (const gen of ['generateRCode', 'generatePythonCode', 'generateStataCode']) {
+    const md = c[gen](r('MD', 'lower'), { mcid: 0.15 });
+    assert.match(md, /P\(exceeds MCID\) (and P\(large benefit\) are|is) not computed/, gen);
+    assert.doesNotMatch(md, /pnorm\(-?0\.15,|cdf\(-0\.15,|normal\(\(-0\.15-|P\(exceeds MCID[^)]*\):|0\.223,mean/, gen);
+    const hi = c[gen](r('OR', 'higher'), { mcid: 0.15 });
+    assert.doesNotMatch(hi, /14% reduction|ratio below/, gen);
+    const lo = c[gen](r('OR', 'lower'), { mcid: 0.15 });
+    assert.match(lo, /P\(exceeds MCID, a ratio below 0\.861\)/, gen);
+  }
+  const hi = c.generateRCode(r('OR', 'higher'), { mcid: 0.15 });
+  assert.match(hi, /P\(exceeds MCID, a ratio above 1\.162\)/);
+  assert.match(hi, /mcid_labels<-paste0\(round\(\(exp\(mcid_values\)-1\)\*100\),"% increase"\)/);
+  assert.match(c.generateRCode(r('MD', 'lower'), { mcid: 0.15 }), /P_mcid<-NA\nP_large<-NA/);
 });
