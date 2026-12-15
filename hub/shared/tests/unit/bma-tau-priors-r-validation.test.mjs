@@ -1,6 +1,6 @@
 // bma-tau-priors: the whole engine (shared/bma-tau.js) against an independent R computation.
 // Reference: bma-tau-priors/validate/bma-r-validation.R (adaptive quadrature with stats::integrate on log tau,
-// uniroot for the quantiles; no code shared with the page). 12 datasets x 6 priors.
+// uniroot for the quantiles; no code shared with the page). 13 datasets x 6 priors.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,6 +28,19 @@ const rel = (a, b, tol, msg) => {
 };
 
 assert.ok(REF.cases.length >= 12, 'reference has all datasets');
+
+test('bma-tau R reference includes identical effects', () => {
+  const cases = REF.cases.filter(c => c.y.length > 1 && new Set(c.y).size === 1);
+  assert.ok(cases.length > 0, 'reference must cover exactly identical effects');
+  for (const c of cases) {
+    assert.equal(c.v.length, c.y.length);
+    assert.ok(c.v.every(v => Number.isFinite(v) && v > 0));
+    assert.equal(c.perModel.length, 6);
+    const r = B.fit(c.y, c.v, B.defaultModels());
+    assert.ok(Math.abs(r.muHat - c.y[0]) < 1e-12);
+    assert.ok(Math.abs((r.ci_lo + r.ci_hi) / 2 - c.y[0]) < 1e-12);
+  }
+});
 
 for (const c of REF.cases) {
   test(`bma-tau vs R: ${c.id}`, () => {
