@@ -65,9 +65,9 @@ test('every header main read the same as main; every other one only where main m
   assert.deepEqual(r.bad, [], 'headers read wrongly, or differently from main where main was right');
   assert.equal(r.n, 1395360 + 50000 + 20000);
   assert.deepEqual([...r.classes.keys()].sort(), [...MAIN_MISREADS].sort());
-  // headers read exactly as main read them: 428,076 of 1,465,360 (every field a header does not name is read as main
-  // read it; the others differ only by the listed misreads)
-  assert.ok(r.equal > 425000, String(r.equal));
+  // files whose rows are exactly the rows main read: 432,073 of 1,465,360 (every field a header does not name, and every
+  // count, is read as main read it; the others differ only by the listed misreads)
+  assert.ok(r.equal > 430000, String(r.equal));
 });
 
 test('a CI column is not a count, and does not turn bi into non-events (review of #906, round 3)', () => {
@@ -77,18 +77,27 @@ test('a CI column is not a count, and does not turn bi into non-events (review o
     assert.deepEqual(read(t).rows, mainImport(t).rows, ci);
   }
   // round 4: all four cell names are metafor's cells whatever the cells hold (round 3 asserted main's reading of bi as
-  // the control events here, which made one malformed row change the schema); a range in ci leaves the row out
-  assert.deepEqual([read('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').rows, read('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').skipped], [[], ['A']]);
+  // the control events here, which made one malformed row change the schema). Round 6: main read the range in ci as 0
+  // (parseInt), so ci is 0 and the cell is named; a cell main had no number for leaves the row out
+  const rg = read('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8');
+  assert.deepEqual([rg.rows, rg.skipped, rg.noted], [[{ name: 'A', events_t: 1, n_t: 10, events_c: 0, n_c: 8 }], [], ['A, column 4: "0.2-0.9" read as 0']]);
+  assert.deepEqual(read('Study,ai,bi,ci,di\nA,1,9,see text,8').skipped, ['A']);
   // totals given: ci is still the control events, and the totals must agree with events + non-events (round 3 asserted
   // 2/20 here, reading bi as the control events)
   assert.deepEqual(read('study,ai,bi,ci,di,n1,n2\nA,1,9,2,18,10,20').rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 20 }]);
   assert.deepEqual(read('study,ai,bi,ci,di,n1,n2\nA,1,2,3,4,10,20').skipped, ['A']);
   assert.deepEqual(read('Study,AI,Bi,CI,dI\nA,1,9,2,8').rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 10 }]);
-  const p = read('study,events_t,n_t,events_c,n_c\nA,1,10,2-3,20\nB,1,10,2,20\nC,1,12.5,2,20');
-  assert.deepEqual(p.rows.map(r => r.name), ['B']);
-  assert.deepEqual(p.skipped, ['A', 'C']);
-  // the handler names the rows it left out
-  assert.match(SRC, /Left out \$\{n\.skipped\.length\} row\(s\) with a count that is missing or not a whole number[^`]*: \$\{n\.skipped\.join\(", "\)\}/);
+  // review of #926, round 6: each count is read as main read it (parseInt): kept silently where it is that number (+10,
+  // 10.0, " 10 "), named where it is not (2-3 as 2, 12.5 as 12, 1e1 as 1, 0x10 as 16, 10abc as 10); a count main had no
+  // number for (blank, NA, text: main put 0) or a negative one leaves the row out
+  const p = read('study,events_t,n_t,events_c,n_c\nA,1,10,2-3,20\nB,+1, 10 ,2.0,20\nC,1,12.5,2,20\nD,1e1,0x10,10abc,20\nE,1,10,NA,20\nF,1,,2,20\nG,1,-10,2,20\nH,1,10,see text,20');
+  assert.deepEqual(p.rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 20 }, { name: 'B', events_t: 1, n_t: 10, events_c: 2, n_c: 20 },
+    { name: 'C', events_t: 1, n_t: 12, events_c: 2, n_c: 20 }, { name: 'D', events_t: 1, n_t: 16, events_c: 10, n_c: 20 }]);
+  assert.deepEqual(p.noted, ['A, column 4: "2-3" read as 2', 'C, column 3: "12.5" read as 12', 'D, column 2: "1e1" read as 1', 'D, column 3: "0x10" read as 16', 'D, column 4: "10abc" read as 10']);
+  assert.deepEqual(p.skipped, ['E', 'F', 'G', 'H']);
+  // the handler names the cells read as main read them, and the rows it left out
+  assert.match(SRC, /Read as earlier versions of this page read them: \$\{n\.noted\.join\("; "\)\}/);
+  assert.match(SRC, /Left out \$\{n\.skipped\.length\} row\(s\) with a count that is missing, not a number or negative[^`]*: \$\{n\.skipped\.join\(", "\)\}/);
 });
 
 test('the check fails on the round-2 resolver, which read a CI column as metafor\'s ci (control)', () => {

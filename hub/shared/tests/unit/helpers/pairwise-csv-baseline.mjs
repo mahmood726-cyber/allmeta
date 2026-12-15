@@ -30,8 +30,16 @@ export const NAMED = ['study', 'trial', 'name', 'ai', 'bi', 'ci', 'di', 'n1', 'n
 export const UNKNOWN = ['x', 'notes', 'patients', 'year'];
 const NAMES = [...NAMED, ...UNKNOWN];
 const FIELDS = ['name', 'events_t', 'n_t', 'events_c', 'n_c'];
-// a count is a whole number; a blank, NA, a range such as 0.2-0.9, text or 12.5 is not
-const isCount = v => /^\d+(\.0*)?$/.test(String(v ?? '').trim());
+// A count as main read it (review of #906, round 6: what main read as a number is kept): main's importer read a
+// cell as parseInt(cell) || 0 (cells trimmed, quotes dropped). `value` is that number; null when parseInt has no
+// number (a blank, NA, text: main put 0) or a negative one, the only cells that are never a count. `noted` when
+// the number main read is not what the cell says as a number (12.5 read as 12, 1e1 as 1, 0x10 as 16, 10abc as 10).
+const mainCell = v => {
+  const c = String(v ?? '').trim().replace(/"/g, ''), m = parseInt(c);
+  if (!(m >= 0)) return null;
+  const said = /^0x/i.test(c) ? NaN : Number(c);   // what the cell says as a decimal number
+  return { value: m || 0, noted: said !== m };
+};
 const TOTAL_T = ['n_t', 'n1', 'n1i'], TOTAL_C = ['n_c', 'n2', 'n2i'];
 
 // Where each field of the correct reading comes from: a column, or the sum of two (events + non-events).
@@ -41,7 +49,7 @@ function expected(head, cells) {
   const src = { name: mi[0] >= 0 ? mi[0] : 0, events_t: mi[1] >= 0 ? mi[1] : 1, n_t: mi[2] >= 0 ? mi[2] : 2, events_c: mi[3] >= 0 ? mi[3] : 3, n_c: mi[4] >= 0 ? mi[4] : 4 };
   const why = [], check = [];
   const fix = (cls, f, to) => { if (JSON.stringify(src[f]) !== JSON.stringify(to)) { why.push(cls); src[f] = to; } };
-  const refuse = cls => { if (M.rows.length) why.push(cls); return { rows: [], why, main: M }; };
+  const refuse = cls => { if (M.rows.length) why.push(cls); return { rows: [], noted: 0, why, main: M }; };
 
   // name: a column called "trial" is the study label; main looked only for study / name / author and read column 0
   if (mi[0] < 0 && has('trial')) fix('name: main does not know "trial" and read column 0', 'name', at('trial'));
@@ -73,20 +81,24 @@ function expected(head, cells) {
       else fix(f === 'events_c' ? 'events_c: main does not know "ci" (metafor\'s ai, n1i, ci, n2i) and read place 3' : `${f}: main does not know "${L[to]}" and read place ${place}`, f, to);
     }
   }
-  // a count that is missing or not a whole number (a blank, NA, a range such as 0.2-0.9, text, 12.5) is never read
-  // as a count; main read it as one (0, or parseInt), so the row is left out
-  const used = [...FIELDS.slice(1).flatMap(f => [].concat(src[f])), ...check.map(c => c[0])];
-  if (!used.every(j => isCount(cells[j]))) return refuse('row: main read a missing or non-whole count as a count');
-  const v = j => [].concat(j).reduce((s, x) => s + parseInt(cells[x], 10), 0);
-  if (check.some(([t, sum]) => v(t) !== v(sum))) return refuse('row: in metafor\'s cells, events + non-events differ from the total given');
-  const row = { name: cells[src.name], events_t: v(src.events_t), n_t: v(src.n_t), events_c: v(src.events_c), n_c: v(src.n_c) };
-  return { rows: row.n_t > 0 || row.n_c > 0 ? [row] : [], why, main: M };
+  // each count as main read it; a cell main had no number for (it put 0) or a negative one leaves the row out
+  const used = [...new Set(FIELDS.slice(1).flatMap(f => [].concat(src[f])))];
+  if (!used.every(j => mainCell(cells[j]))) return refuse('row: main read a blank, NA or text count as 0, or a negative count');
+  const v = j => [].concat(j).reduce((s, x) => s + mainCell(cells[x]).value, 0);
+  // a total given beside metafor's cells is checked when main could read it as a count
+  const checked = check.filter(([t]) => mainCell(cells[t]));
+  if (checked.some(([t, sum]) => v(t) !== v(sum))) return refuse('row: in metafor\'s cells, events + non-events differ from the total given');
+  const row = { name: String(cells[src.name] ?? '').trim().replace(/"/g, ''), events_t: v(src.events_t), n_t: v(src.n_t), events_c: v(src.events_c), n_c: v(src.n_c) };
+  const kept = row.n_t > 0 || row.n_c > 0, noted = kept ? [...used, ...checked.map(c => c[0])].filter(j => mainCell(cells[j]).noted).length : 0;
+  return { rows: kept ? [row] : [], noted, why, main: M };
 }
 const same = (a, b) => a.length === b.length && a.every((r, i) => FIELDS.every(f => r[f] === b[i][f]));
 
 const rng = seed => { let s = seed; return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; };
 const CASE = [h => h, h => h.toUpperCase(), h => h[0].toUpperCase() + h.slice(1)];
-const NOT_COUNT = ['0.2-0.9', 'see text', '12.5', 'NA', ''];
+// cells that are not plain counts: main read some as a number (+10, 10.0 and " 10 " as 10; 12.5 as 12, 1e1 as 1, 0x10
+// as 16, 10abc as 10, 0.2-0.9 as 0) and had none for others (blank, NA, text) or a negative one (-5)
+const NOT_COUNT = ['0.2-0.9', 'see text', '12.5', 'NA', '', '+10', ' 10 ', '10.0', '1e1', '0x10', '10abc', '-5'];
 // whole-number cells; in a file of metafor's cells the totals agree with events + non-events
 function counts(head, val) {
   const L = head.map(h => h.toLowerCase()), c = head.map((_, j) => String(val(j)));
@@ -99,7 +111,7 @@ function counts(head, val) {
 
 // Every header of five different names from NAMES in every order (1,395,360), with whole-number cells; `sample6` seeded
 // six-name headers with each name in a random case (CI, Ci, ci), some cells that are not counts (a range, text, a
-// decimal, NA, blank) and some totals that disagree with metafor's cells; and `sampleCi` six-name headers that always
+// decimal, NA, blank, +10, 1e1, 0x10, 10abc, a negative count) and some totals that disagree with metafor's cells; and `sampleCi` six-name headers that always
 // have a CI column holding a range such as 0.2-0.9. importer(text) -> {rows}. Returns the files it read differently
 // from the oracle and, by rule, how often each of main's misreads occurred.
 export function checkImporter(importer, { sample6 = 50000, sampleCi = 20000, seed = 7 } = {}) {
@@ -108,6 +120,9 @@ export function checkImporter(importer, { sample6 = 50000, sampleCi = 20000, see
     n++;
     const text = head.join(',') + '\n' + cells.join(','), E = expected(head, cells), P = importer(text), pr = (P && P.rows) || [];
     if (!same(pr, E.rows)) { bad.length < 50 && bad.push(`${text.replace('\n', ' | ')}: read ${JSON.stringify(pr)}, expected ${JSON.stringify(E.rows)} (${E.why.join('; ') || 'as main'})`); return; }
+    // every cell read as main read it but not as it says is named to the user
+    const nn = P && Array.isArray(P.noted) ? P.noted.length : -1;
+    if (nn !== E.noted) { bad.length < 50 && bad.push(`${text.replace('\n', ' | ')}: named ${nn} cell(s) read as main read them, expected ${E.noted}`); return; }
     if (!E.why.length) { equal++; return; }
     for (const cls of E.why) { const c = classes.get(cls) || { count: 0, example: text }; c.count++; classes.set(cls, c); }
   };
@@ -181,5 +196,5 @@ export const MAIN_MISREADS = [
   'n_t: main\'s substring rule took "patients"',
   'name: main does not know "trial" and read column 0',
   'row: in metafor\'s cells, events + non-events differ from the total given',
-  'row: main read a missing or non-whole count as a count',
+  'row: main read a blank, NA or text count as 0, or a negative count',
 ];
