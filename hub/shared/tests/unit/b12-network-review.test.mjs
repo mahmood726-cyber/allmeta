@@ -475,3 +475,67 @@ test('nma-global-inconsistency: a typed design label cannot merge with another c
   const per = text(p.el('per-body').innerHTML);
   assert.match(per, /AC/);
 });
+
+// ---------------------------------------------------------------- PR 904 review round 6
+// The fit must not depend on any choice that does not change the data: (a) row order, (b) the direction a row or a
+// whole study is typed in, (c) the reference treatment, (d) the order of the treatment list. Round 5 turned rows to
+// the treatment-list order, which made the fit depend on the reference (ref A: B-A 1.691393714, ref B: -1.692811210).
+// Property test on two networks with unequal SEs, a 3-arm study and complementary split rows: every pairwise contrast
+// (estimate and SE, from beta and cov), the between-outcome Sigma and the taus agree to 1e-10 over seeded variants.
+function moPairs(f) {
+  const T = f.treatments, nB = T.length - 1, out = {};
+  const idx = t => T.indexOf(t) - 1;   // -1 = reference
+  for (let k = 0; k < f.K; k++) for (const t of T) for (const u of T) {
+    if (!(t < u)) continue;
+    const it = idx(t), iu = idx(u), b = k * nB;
+    const dt = it < 0 ? 0 : f.beta[b + it], du = iu < 0 ? 0 : f.beta[b + iu];
+    const vt = it < 0 ? 0 : f.cov[b + it][b + it], vu = iu < 0 ? 0 : f.cov[b + iu][b + iu], c = it < 0 || iu < 0 ? 0 : f.cov[b + it][b + iu];
+    out[k + '|' + t + '|' + u] = [du - dt, Math.sqrt(vt + vu - 2 * c)];
+  }
+  return out;
+}
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function moStudies(rows) {
+  const by = {}, order = [];
+  for (const r of rows) { if (!by[r[0]]) { by[r[0]] = []; order.push(r[0]); } by[r[0]].push({ trtA: r[1], trtB: r[2], outcomes: [{ yi: r[3], sei: r[4] }, { yi: r[5], sei: r[6] }] }); }
+  return order.map(id => ({ id, contrasts: by[id] }));
+}
+const N_ = NaN;
+const MO_NETS = {
+  'four treatments, 3-arm hub, split rows': [['S1', 'A', 'B', 0.5, 0.10, 1.0, 0.20], ['S2', 'A', 'C', 0.9, 0.15, 1.6, 0.25], ['S3', 'B', 'C', 0.3, 0.20, 0.4, 0.12],
+    ['S4', 'C', 'D', 0.2, 0.11, 0.5, 0.30], ['S5', 'A', 'D', 1.4, 0.25, 2.2, 0.18], ['S6', 'B', 'D', 0.7, 0.19, 1.1, 0.14],
+    ['M', 'A', 'B', 0.6, 0.13, 1.2, 0.22], ['M', 'A', 'C', 1.0, 0.14, 1.8, 0.20], ['P', 'B', 'D', 0.8, 0.16, N_, N_], ['P', 'D', 'B', N_, N_, -1.5, 0.27]],
+  'chained 3-arm, shared second arm, reversed split': [['T1', 'Yv', 'Xa', 0.4, 0.12, -0.2, 0.18], ['T2', 'Zq', 'Xa', 1.1, 0.21, 0.6, 0.15], ['T3', 'Yv', 'Zq', 0.5, 0.17, 0.9, 0.26],
+    ['T4', 'Wb', 'Xa', -0.3, 0.14, 0.2, 0.11], ['T5', 'Wb', 'Zq', 0.9, 0.23, 0.1, 0.19],
+    ['C3', 'Xa', 'Yv', -0.5, 0.15, 0.3, 0.2], ['C3', 'Yv', 'Zq', 0.6, 0.18, 0.7, 0.16], ['Q', 'Zq', 'Wb', N_, N_, -0.4, 0.21], ['Q', 'Wb', 'Zq', 0.8, 0.13, N_, N_], ['T6', 'Xa', 'Yv', -0.2, 0.3, 0.4, 0.28]],
+};
+const flipRow = r => [r[0], r[2], r[1], -r[3], r[4], -r[5], r[6]];
+function moVariant(rows, seed) {
+  const R = rng(seed), out = rows.map(r => (R() < 0.5 ? flipRow(r) : r.slice()));
+  const study = out[Math.floor(R() * out.length)][0];                       // one whole study flipped
+  for (let i = 0; i < out.length; i++) if (out[i][0] === study) out[i] = flipRow(out[i]);
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  const T = [...new Set(out.flatMap(r => [r[1], r[2]]))];
+  for (let i = T.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [T[i], T[j]] = [T[j], T[i]]; }
+  return { rows: out, treatments: T };                                       // T[0] (the reference) varies too
+}
+test('multi-outcome-nma: invariant to row order, entry direction, reference and treatment-list order', () => {
+  for (const [name, rows] of Object.entries(MO_NETS)) {
+    const T0 = [...new Set(rows.flatMap(r => [r[1], r[2]]))].sort();
+    const base = MO.fit(moStudies(rows), T0, { K: 2 });
+    assert.equal(base.ok, true, name + ': ' + base.error);
+    const P0 = moPairs(base), refs = new Set();
+    for (let seed = 1; seed <= 24; seed++) {
+      const v = moVariant(rows, seed); refs.add(v.treatments[0]);
+      const f = MO.fit(moStudies(v.rows), v.treatments, { K: 2 });
+      assert.equal(f.ok, true, name + ' seed ' + seed + ': ' + f.error);
+      const P = moPairs(f);
+      for (const key of Object.keys(P0)) {
+        close(P[key][0], P0[key][0], 1e-10, name + ' seed ' + seed + ' est ' + key);
+        close(P[key][1], P0[key][1], 1e-10, name + ' seed ' + seed + ' se ' + key);
+      }
+      for (let a = 0; a < 2; a++) { close(f.taus[a], base.taus[a], 1e-10, 'tau'); for (let b = 0; b < 2; b++) close(f.Sigma_RE_outcomes[a][b], base.Sigma_RE_outcomes[a][b], 1e-10, name + ' seed ' + seed + ' Sigma'); }
+    }
+    assert.equal(refs.size, T0.length, name + ': every treatment served as the reference');
+  }
+});
