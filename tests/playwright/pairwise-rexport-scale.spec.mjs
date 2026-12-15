@@ -112,10 +112,13 @@ test('the R export back-transforms on the scale of each measure', async ({ page 
   for (const use of ['forest(bts(yi), ci.lb = bts(yi - 1.96 * sei), ci.ub = bts(yi + 1.96 * sei)',
     'addpoly(bt(coef(res)), ci.lb = bt(res$ci.lb), ci.ub = bt(res$ci.ub)',
     'forest(btc(res_cum$estimate), ci.lb = btc(res_cum$ci.lb), ci.ub = btc(res_cum$ci.ub)',
-    'forest(btl(res_loo$estimate)', 'refline = bt(coef(res)))', 'Estimate = round(btl(loo$estimate), 4)',
+    'forest(btl(res_loo$estimate)', 'ci.lb = btl(res_loo$ci.lb), ci.ub = btl(res_loo$ci.ub)', 'refline = bt(coef(res)))', 'Estimate = round(btl(loo$estimate), 4)',
     'btl <- function(x) sapply(seq_along(x), function(i) transf.ipft.hm(x[i] / 2, targs = list(ni = ni[-i])))',
     'btc <- function(x) sapply(seq_along(x), function(i) transf.ipft.hm(x[i] / 2, targs = list(ni = ni[seq_len(i)])))'])
     expect(pft.code, use).toContain(use);
   expect(pft.code).not.toContain('round(bt(loo$estimate)');
+  // the leave-one-out rows are leave1out()'s CIs, on the fit's test (review of #906, round 8: they were
+  // btl(estimate -/+ 1.96 * se), a z interval under HKSJ)
+  expect(pft.code).not.toMatch(/res_loo\$estimate [-+] 1\.96|sei = res_loo\$se/);
   expect(errors).toEqual([]);
 });

@@ -507,7 +507,8 @@ each(ALL, 'B14 the code exports are the bundle\'s', f => {
 });
 each(ALL, 'B14 the Python export defines what it calls, for every measure', f => {
   const c = page(f, ['pwExportPy']);
-  const py = 'import numpy as np\nprint(f"Effect: {theta_re:.4f} ({np.exp(theta_re):.4f})")\nprint(f"95% CI: [{theta_re - 1.96*se_re:.4f}, {theta_re + 1.96*se_re:.4f}]")\n';
+  // the lines generatePythonCode writes (round 8: the CI is crit * se_ci, the page's CI method)
+  const py = 'import numpy as np\nprint(f"Effect: {theta_re:.4f} ({np.exp(theta_re):.4f})")\nprint(f"95% CI: [{theta_re - crit*se_ci:.4f}, {theta_re + crit*se_ci:.4f}]")\n';
   const r = { measure: 'PFT', studies: [{ n: 10 }, { n: 20 }] };
   for (const m of ['OR', 'RR', 'HR']) assert.equal(c.pwExportCode(py, m, r), py, m);
   for (const m of ['MD', 'SMD', 'RD']) {
@@ -1013,4 +1014,48 @@ each(ALL, 'B29 every prediction interval is on t with k - 1 df', f => {
   near(pi.upper, 0.6084873, 1e-6);
   if (fn(f, 'calculatePredictionInterval')) assert.equal(c.calculatePredictionInterval([0, 0.1, 0.2], [0.01, 0.01, 0.01], 0).df, 2);
   assert.doesNotMatch(src(f), /qt\(\.975, ?Math\.max\(1, ?r ?- ?2\)\)|u = Math\.max\(1, r - 2\)|const df_pi = Math\.max\(1, k - 2\)|qt\(1 ?- ?alpha ?\/ ?2, ?k ?- ?2\)|c ?= ?Math\.max\(1, ?s ?- ?2\)/);
+});
+
+// Review of #906, round 8: an interval the exports print or plot follows the fit's test. The leave-one-out forest drew
+// estimate +/- 1.96 se (forest(res_loo$estimate, sei = res_loo$se), and for Freeman-Tukey btl(estimate -/+ 1.96 * se)),
+// a z interval under test = "adhoc": three studies of 10/100 as PFT, DL with HKSJ, drew 6.1-14.6% where leave1out()
+// gives 0-49.1%. It now draws leave1out()'s ci.lb / ci.ub. The example subgroup model (and the printed meta-regression
+// template) took the z test whatever was
+// chosen; the meta forest (forest options) used REML with a z interval; the Python printed a z interval. The R runs
+// with HKSJ on are in tests/playwright/pairwise-export-runs.spec.mjs.
+each(ALL, 'B30 the leave-one-out forest, the subgroup example and the meta forest follow the fit\'s test', f => {
+  const s = src(f);
+  assert.doesNotMatch(s, /sei = res_loo\$se|res_loo\$estimate [-+] 1\.96/);
+  assert.match(s, /forest\(res_loo\$estimate, \\n {7}ci\.lb = res_loo\$ci\.lb, ci\.ub = res_loo\$ci\.ub,/);
+  assert.ok(fn(f, 'rExportPftForests').includes('ci.lb = btl(res_loo$ci.lb), ci.ub = btl(res_loo$ci.ub)'));
+  assert.ok(s.includes('mods = ~ subgroup_example, test = "${a?"adhoc":"z"}")'));
+  assert.ok(s.includes(`mods = ~ year + sample_size, method = '\${n}', test = '\${a?"adhoc":"z"}')`));
+  assert.ok(fn(f, 'generateRCodeForestOptions').includes('method.tau = res$method,'));
+  assert.ok(fn(f, 'generateRCodeForestOptions').includes('method.random.ci = if (res$test == "adhoc") "HK" else "classic", adhoc.hakn.ci = if (res$test == "adhoc") "se" else ""'));
+});
+// R: rma(yi = rep(-0.2, 3), vi = rep(0.01, 3), method = "DL", test = "adhoc") CI -0.44841377118 to 0.04841377118;
+// the same with test = "z": -0.3131585734 to -0.0868414266.
+const PY = (() => { for (const c of [process.env.PYTHON, 'python', 'python3']) if (c && spawnSync(c, ['-c', 'import numpy, scipy'], { encoding: 'utf8' }).status === 0) return c; return null; })();
+each(ALL, 'B30 the Python export prints the interval the page chose', f => {
+  const c = page(f, ['generatePythonCode', 'pwExportPy']);
+  for (const [hksj, want] of [[{ ci_lower: -0.4484, ci_upper: 0.0484 }, [-0.4484, 0.0484]], [null, [-0.3132, -0.0868]]]) {
+    const e = { yi: [-0.2, -0.2, -0.2], vi: [0.01, 0.01, 0.01], names: ['a', 'b', 'c'], measure: 'MD', direction: 'lower', hksj, studies: [{}, {}, {}] };
+    const code = c.pwExportCode(c.generatePythonCode(e), 'MD', e);
+    assert.match(code, new RegExp(`^hksj = ${hksj ? 'True' : 'False'}$`, 'm'));
+    if (!PY) continue;
+    const r = spawnSync(PY, ['-I', '-c', code.replace(/^plt\.(savefig|show)\(.*$/gm, '')], { encoding: 'utf8', env: { ...process.env, MPLBACKEND: 'Agg' } });
+    assert.equal(r.status, 0, r.stderr);
+    const m = /^95% CI: \[(-?[\d.]+), (-?[\d.]+)\]/m.exec(r.stdout);
+    assert.deepEqual([+m[1], +m[2]], want);
+  }
+});
+// The code tab of Main screen and of the e156 bundle, dist and min (the R and Python it shows after a run): the page's
+// estimator and test in R, and the page's CI in Python. The e156 bundle, dist and min had rma(method = "REML") with a
+// z test whatever was chosen, and printed the analysis scale.
+each(FULL.filter(f => fn(f, 'updateCodePanel')), 'B30 the short code tab follows the page\'s estimator and CI', f => {
+  const t = fn(f, 'updateCodePanel');
+  assert.ok(t.includes('res <- rma(yi, vi, method="${rMethod}", test="${rTest}", slab=names,'));
+  assert.ok(t.includes('const rTest = r.hksj ? \'adhoc\' : \'z\';'));
+  assert.ok(t.includes("se_ci = se_re * np.sqrt(max(1.0, q_hk)) if hksj else se_re"));
+  assert.doesNotMatch(t, /1\.96\*se_re/);
 });

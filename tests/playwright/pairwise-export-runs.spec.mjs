@@ -160,3 +160,140 @@ for (const b of BUILDS) {
     await checkBuild(page, P + encodeURI(b));
   });
 }
+
+// Review of #906, round 8: with HKSJ on, every interval the exports print or plot is the one metafor gives for the
+// page's model (DerSimonian-Laird, test = "adhoc"). Defects guarded: the leave-one-out forest drew estimate +/- 1.96 se
+// (Codex: three studies of 10/100 as PFT drew 6.1-14.6% where leave1out() gives 0-49.1%); the Python printed a z
+// interval; the meta forest of the forest options used REML with a z interval; the Code tab of the e156-submission
+// bundle, dist and min fitted rma(method = "REML") with a z test whatever was chosen.
+// How it is checked: each R script (the Code tab's, and the full generateRCode one with its forest options) runs with
+// graphics::segments and graphics::polygon traced while a forest() or addpoly() call is drawing. Every horizontal line
+// and every diamond drawn must be an interval of the model: a study's 95% CI, res's CI, pred, a leave1out() or cumul()
+// CI, on the analysis scale or back-transformed (bt, bts, btl, btc). The meta forest's random-effects CI must equal
+// res's. The printed pooled CI (R and Python) must equal the page's HKSJ CI.
+const HK_CASES = [
+  // Codex's case. Three identical studies: Egger's regression (section 5) cannot be fitted, so the script stops there;
+  // sections 1 to 3 (the model, the printed CI and the forest plots) and the forest options are run.
+  { what: 'PFT 10/100 x3, DL, HKSJ', demo: 'MORTALITY_RATE', measure: 'PFT', cut: true,
+    rows: [1, 2, 3].map(i => ({ name: `S${i}`, events: 10, n: 100 })) },
+  { what: 'PFT 10/100, 12/90, 30/150, DL, HKSJ', demo: 'MORTALITY_RATE', measure: 'PFT',
+    rows: [[10, 100], [12, 90], [30, 150]].map(([x, n], i) => ({ name: `S${i + 1}`, events: x, n })) },
+  { what: 'OR, DL, HKSJ', demo: 'SGLT2_ACM', measure: 'OR',
+    // trials of different sizes: Peters' test (section 5) cannot be fitted when every trial has the same n
+    rows: [[30, 100, 32, 100], [28, 120, 30, 110], [35, 150, 33, 140], [25, 90, 30, 95]].map(([a, b, c, d], i) =>
+      ({ name: `S${i + 1}`, events_t: a, n_t: b, events_c: c, n_c: d })) },
+];
+const HK_PRELUDE = `.ivs <- list(); .lims <- list(); .inf <- 0; .fid <- 0
+.rec <- function(lo, hi, poly = FALSE) for (i in seq_along(lo)) if (is.finite(lo[i]) && is.finite(hi[i]) && lo[i] != hi[i])
+  .GlobalEnv$.ivs[[length(.GlobalEnv$.ivs) + 1]] <- c(sort(c(lo[i], hi[i])), .GlobalEnv$.fid, poly)
+invisible(trace(graphics::segments, quote(if (.GlobalEnv$.inf > 0) { n <- max(length(x0), length(y0), length(x1), length(y1))
+  a <- rep_len(x0, n); b <- rep_len(if (is.null(x1)) x0 else x1, n); h <- rep_len(y0, n) == rep_len(if (is.null(y1)) y0 else y1, n)
+  .GlobalEnv$.rec(a[h], b[h]) }), print = FALSE, where = asNamespace("graphics")))
+invisible(trace(graphics::polygon, quote(if (.GlobalEnv$.inf > 0) .GlobalEnv$.rec(min(x), max(x), TRUE)), print = FALSE, where = asNamespace("graphics")))
+# the axis of each forest: a row's CI is cut at its limits (and an arrow drawn there) when it runs past them
+invisible(trace(graphics::axis, quote(if (.GlobalEnv$.inf > 0 && side == 1 && !is.null(at)) .GlobalEnv$.lims[[as.character(.GlobalEnv$.fid)]] <- range(at)),
+  print = FALSE, where = asNamespace("graphics")))
+.wrap <- function(f, new = FALSE) function(...) { if (new) .GlobalEnv$.fid <- .GlobalEnv$.fid + 1
+  .GlobalEnv$.inf <- .GlobalEnv$.inf + 1; on.exit(.GlobalEnv$.inf <- .GlobalEnv$.inf - 1); f(...) }
+forest <- function(x, ...) if (inherits(x, "meta")) meta::forest(x, ...) else if (is.data.frame(x)) forestploter::forest(x, ...) else .wrap(metafor::forest, TRUE)(x, ...)
+addpoly <- .wrap(function(...) metafor::addpoly(...))
+`;
+const HK_EPILOGUE = `
+if (!exists("sei")) sei <- sqrt(vi)
+.al <- list()
+.add <- function(lo, hi, fs = "bt") { .al[[length(.al) + 1]] <<- cbind(lo, hi)
+  for (f in fs) if (exists(f) && is.function(get(f))) .al[[length(.al) + 1]] <<- cbind(get(f)(lo), get(f)(hi)) }
+z <- qnorm(0.975)
+.add(yi - z * sei, yi + z * sei, c("bt", "bts")); .add(yi - 1.96 * sei, yi + 1.96 * sei, c("bt", "bts"))
+.add(res$ci.lb, res$ci.ub)
+if (exists("pred")) .add(pred$pi.lb, pred$pi.ub)
+.l <- leave1out(res); .add(.l$ci.lb, .l$ci.ub, c("bt", "btl"))
+.c <- cumul(res); .add(.c$ci.lb, .c$ci.ub, c("bt", "btc"))
+.A <- do.call(rbind, .al); .A <- t(apply(.A, 1, sort))
+.near <- function(a, b) abs(a - b) <= 1e-7 * (1 + abs(b))
+for (r in .ivs) {
+  L <- .lims[[as.character(r[3])]]; lim <- function(d) !is.null(L) && any(.near(d, L))
+  # the arrow drawn where a CI runs past the axis
+  if (r[4] == 1 && (lim(r[1]) || lim(r[2])) && !is.null(L) && r[2] - r[1] < 0.05 * diff(L)) next
+  ok <- (.near(r[1], .A[, 1]) | (lim(r[1]) & .A[, 1] < r[1])) & (.near(r[2], .A[, 2]) | (lim(r[2]) & .A[, 2] > r[2]))
+  if (!any(ok)) cat("UNMATCHED", format(r[1:2], digits = 15), "in forest", r[3], "axis", format(L, digits = 6), "\\n")
+}
+cat("DRAWN", length(.ivs), "\\n")
+cat("TEST", res$test, "\\n")
+if (exists("m") && inherits(m, "meta")) cat("META", format(c(m$lower.random, m$upper.random, res$ci.lb, res$ci.ub), digits = 15), "\\n")
+`;
+
+async function hkRun(page, c) {
+  await page.evaluate(d => loadDemoDataset(d), c.demo);
+  await page.waitForTimeout(300);
+  return page.evaluate(async c => {
+    const w = ms => new Promise(r => setTimeout(r, ms));
+    document.getElementById('studyTableBody').innerHTML = '';
+    c.rows.forEach(r => addStudyRow(r));
+    updateDataSummary();
+    AppState.settings.effectMeasure = c.measure; AppState.settings.tau2Method = 'DL'; AppState.settings.hksj = true;
+    const sel = document.getElementById('effectMeasureSelect') || document.getElementById('measureSelect'); if (sel) sel.value = c.measure;
+    const t = document.getElementById('tau2MethodSelect'); if (t) t.value = 'DL';
+    const h = document.getElementById('hksjCheckbox'); if (h) h.checked = true;
+    const prev = AppState.results; runAnalysis();
+    for (let i = 0; i < 300 && (!AppState.results || AppState.results === prev || !AppState.results.pooled); i++) await w(100);
+    await w(800);
+    const e = AppState.results;
+    if (typeof updateCodePanel === 'function') updateCodePanel(); else renderCodePanel(e);
+    const tab = {};
+    for (const id of ['rCode', 'rForestCode', 'pythonCode']) { const el = document.getElementById(id); if (el) tab[id] = el.textContent; }
+    if (!tab.rCode) { const pre = [...document.querySelectorAll('#panel-code pre')]; tab.rCode = pre[0] && pre[0].textContent; tab.pythonCode = pre[1] && pre[1].textContent; }
+    const full = { rCode: pwExportCode(generateRCode(e, { method: 'DL', hksj: true }), e.measure, e),
+      rForestCode: pwExportCode(generateRCodeForestOptions(e), e.measure, e), pythonCode: pwExportCode(generatePythonCode(e), e.measure, e) };
+    const bt = x => pwBack(e.measure, x);
+    return { measure: e.measure, k: e.studies.length, hksj: !!e.hksj, ci: [e.hksj.ci_lower, e.hksj.ci_upper],
+      theta: e.pooled.theta, shown: [e.pooled.theta, e.hksj.ci_lower, e.hksj.ci_upper].map(bt), tab, full };
+  }, c);
+}
+
+const HK_BUILDS = [...BUILDS, 'e156-submission/assets/TruthCert-PairwisePro-v1.0-bundle.html', 'e156-submission/assets/TruthCert-PairwisePro-v1.0-dist.html',
+  'e156-submission/assets/TruthCert-PairwisePro-v1.0-min.html', 'e156-submission/assets/TruthCert-PairwisePro-v1.0-optimized.html',
+  'e156-submission/assets/pairwise-pro-v2_2_evalue (5).html'];
+for (const b of HK_BUILDS) {
+  test(`${b}: with HKSJ on, every interval the exports print or plot is metafor's`, async ({ page }) => {
+    test.setTimeout(1800000);
+    const R = rscript(), PY = python();
+    test.skip(!R, 'R with metafor was not found: the exported R was NOT run');
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    page.on('dialog', d => d.dismiss());
+    await page.addInitScript(() => localStorage.setItem('truthcert_visited', 'true'));
+    await page.goto(P + encodeURI(b), { waitUntil: 'load' });
+    await page.waitForFunction(() => typeof loadDemoDataset === 'function' && typeof runAnalysis === 'function');
+    const fails = [];
+    for (const c of HK_CASES) {
+      const g = await hkRun(page, c);
+      expect([g.measure, g.k, g.hksj], c.what).toEqual([c.measure, c.rows.length, true]);
+      const scripts = [['Code tab R', g.tab.rCode + (g.tab.rForestCode ? '\n#####FOREST\n' + g.tab.rForestCode : '')]];
+      if (g.full.rCode !== g.tab.rCode) scripts.push(['full R', g.full.rCode + '\n#####FOREST\n' + g.full.rForestCode]);
+      const cut = x => c.cut ? x.split(/# SECTION 4: HETEROGENEITY|# Funnel plot/)[0] : x;
+      for (const [lang, code] of scripts) {
+        const out = runScript(R, ['--vanilla'], HK_PRELUDE + code.split('\n#####FOREST\n').map(cut).join('\n') + HK_EPILOGUE, '.R'), ctx = `${c.what} ${lang}`;
+        if (out.status !== 0) { fails.push(`${ctx}: exit ${out.status}: ${(out.stderr || '').slice(-800)}`); continue; }
+        const o = out.stdout;
+        if (!/^TEST adhoc/m.test(o)) fails.push(`${ctx}: the model was not fitted with test = "adhoc"`);
+        const drawn = Number((/^DRAWN (\d+)/m.exec(o) || [])[1]);
+        if (!(drawn >= c.rows.length + 1)) fails.push(`${ctx}: ${drawn} intervals drawn`);
+        for (const u of o.match(/^UNMATCHED .*/gm) || []) fails.push(`${ctx}: drew an interval that is not the model's: ${u}`);
+        const meta = /^META (\S+) (\S+) (\S+) (\S+)/m.exec(o);
+        if (meta && !(Math.abs(meta[1] - meta[3]) < 1e-8 && Math.abs(meta[2] - meta[4]) < 1e-8)) fails.push(`${ctx}: meta forest CI ${meta[1]}, ${meta[2]}; res ${meta[3]}, ${meta[4]}`);
+        if (!same(rResult(o, g.measure), g.shown)) fails.push(`${ctx}: printed ${show(rResult(o, g.measure))}; the page's is ${show(g.shown)}`);
+      }
+      if (!PY) continue;
+      for (const [lang, code] of [['Code tab Python', g.tab.pythonCode], ['full Python', g.full.pythonCode]].filter((x, i, a) => i === 0 || x[1] !== a[0][1])) {
+        const out = runScript(PY, ['-I'], code, '.py'), ctx = `${c.what} ${lang}`;
+        if (out.status !== 0) { fails.push(`${ctx}: exit ${out.status}: ${(out.stderr || '').slice(-600)}`); continue; }
+        const p = pyResult(out.stdout, g.measure);
+        if (!same(p.analysis, [g.theta, ...g.ci])) fails.push(`${ctx}: printed ${show(p.analysis)}; the page's is ${show([g.theta, ...g.ci])}`);
+        if (PROPORTION.has(g.measure) && !same(p.shown, g.shown)) fails.push(`${ctx}: proportion ${show(p.shown)}; the page's is ${show(g.shown)}`);
+      }
+    }
+    expect(fails).toEqual([]);
+    expect(errors, 'page errors').toEqual([]);
+  });
+}
