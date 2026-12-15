@@ -70,9 +70,13 @@ test.describe(`${APP} usability`, () => {
 
   test('1b zero install: file:// with the network offline', async ({ page, context, browserName }) => {
     const w = watch(page);
-    // WebKit's page.goto fails with "internal error" in an offline context, even for file://; there the page is
-    // loaded from file:// first and the network cut before anything runs.
-    if (browserName !== 'webkit') await context.setOffline(true);
+    // WebKit rejects file:// navigation in native offline mode. Block HTTP(S) and WebSockets
+    // before navigation so startup cannot use the network, then enable native offline mode
+    // after load. During WebKit startup navigator.onLine still reports true.
+    if (browserName === 'webkit') {
+      await context.route(/^https?:\/\//, route => route.abort('internetdisconnected'));
+      await context.routeWebSocket(/.*/, socket => socket.close());
+    } else await context.setOffline(true);
     await page.goto(FILE_URL);
     if (browserName === 'webkit') await context.setOffline(true);
     await coreVisible(page);
