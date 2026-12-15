@@ -144,17 +144,18 @@
   // left every snapshot (NaN <= t is false), and a rating with such a date counted as dated
   // before every snapshot (NaN > t is false). Refuse them instead, naming the row.
   function _badDate(d) {
-    if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) return true;
-    var t = new Date(d.trim()).getTime();
+    // Validate the exact value that parsing and chronological sorting will use.
+    if (typeof d !== "string" || d.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return true;
+    var t = new Date(d).getTime();
     if (!isFinite(t)) return true;
     // yyyy-mm-dd must be a real calendar day (no 2024-02-30 rolling into March).
-    return new Date(t).toISOString().slice(0, 10) !== d.trim();
+    return new Date(t).toISOString().slice(0, 10) !== d;
   }
 
   function _checkDates(rows, snapshotDates) {
     var problems = [];
     rows.forEach(function (r, i) {
-      if (r.published_date != null && r.published_date !== "" && _badDate(String(r.published_date))) {
+      if (_badDate(r.published_date)) {
         problems.push("study " + (i + 1) + ': published date "' + r.published_date + '" is not a date (use yyyy-mm-dd)');
       }
       (r.rob_history || []).forEach(function (h) {
