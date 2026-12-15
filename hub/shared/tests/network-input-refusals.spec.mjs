@@ -84,6 +84,13 @@ test("nmi: two subgroups at the same EM level are pooled, not cut to subgroup 1 
   await expect(row).toContainText("same EM level: both subgroups pooled");
   await expect(row).toContainText("1.065");
   await expect(row).toContainText("0.213");
+  // x* = 0.5 is off that study's only level (1): the pool assumes no effect modification there, and the page says so.
+  await expect(page.locator("#nmi-warn")).toContainText(/TRIAL-2: .*outside the only effect-modifier level observed/);
+  // At its level (x* = 1) the same pool, and no warning.
+  await page.locator("#xstar").fill("1");
+  await page.locator("button", { hasText: /run|fit|interpolate/i }).first().click();
+  await expect(page.locator("#interprows tr").nth(1)).toContainText("1.065");
+  await expect(page.locator("#nmi-warn")).not.toContainText("TRIAL-2");
 });
 
 test("multi-outcome NMA: a multi-arm study whose rows share no arm or list every pair is refused, naming it", async ({ page }) => {

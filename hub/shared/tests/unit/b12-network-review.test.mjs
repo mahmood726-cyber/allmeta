@@ -367,6 +367,25 @@ test('nmi: a rank-deficient design is not pooled: observed target row, estimable
   assert.equal(f.ok, false); assert.match(f.error, /study Odd/i);
   const same = NMI.interpolateStudy({ X: [[1, 0], [1, 0]], TE: [0.3, 0.5], se: [0.1, 0.1] }, [0.5, 0.5], sub);
   assert.equal(same.pooled, true); close(same.TE, 0.4, 1e-12, 'identical rows pooled');
+  // Round 12: the target lies off the only observed level, so the pool assumes no effect modification there: a warning
+  // on the result, in both points modes (overall-first keeps row 0, the overall estimate, as main did). Main used
+  // subgroup 1 alone (0.3, SE 0.1) at any target.
+  assert.match(same.warning || '', /outside the only effect-modifier level observed/);
+  assert.match(same.warning, /assumes no effect modification/);
+  const sameFirst = NMI.interpolateStudy({ X: [[1, 0], [1, 0]], TE: [0.3, 0.5], se: [0.1, 0.1] }, [0.5, 0.5], {});
+  close(sameFirst.TE, 0.3, 1e-12, 'overall-first off level'); assert.match(sameFirst.warning || '', /assumes no effect modification/);
+  // At the observed level: the same pool, no warning, in both modes.
+  const at = NMI.interpolateStudy({ X: [[1, 0], [1, 0]], TE: [0.3, 0.5], se: [0.1, 0.1] }, [1, 0], sub);
+  assert.equal(at.pooled, true); close(at.TE, 0.4, 1e-12, 'at-level pooled'); assert.equal(at.warning, undefined);
+  assert.equal(NMI.interpolateStudy({ X: [[1, 0], [1, 0]], TE: [0.3, 0.5], se: [0.1, 0.1] }, [1, 0], {}).warning, undefined);
+  // fit(): the warning names the study and reaches the network's warning list (Codex's network).
+  const f2 = NMI.fit([st('S1', 'A', 'B', [[0], [0]], [0, 0], [0.1, 0.1]), st('S2', 'A', 'C', [[0], [1]], [0, 10], [0.1, 0.1])], [1], { ref: 'A', model: 'fe', points: 'subgroups' });
+  assert.equal(f2.ok, true); close(f2.interpolated[0].se, Math.sqrt(0.005), 1e-12, 'S1 pooled se');
+  assert.match(f2.interpolated[0].warning || '', /assumes no effect modification/);
+  assert.ok((f2.warnings || []).some(w => /^Study S1: .*outside the only effect-modifier level observed/.test(w)), JSON.stringify(f2.warnings));
+  assert.ok(!(f2.warnings || []).some(w => /^Study S2/.test(w)));
+  const f3 = NMI.fit([st('S1', 'A', 'B', [[0], [0]], [0, 0], [0.1, 0.1]), st('S2', 'A', 'C', [[0], [1]], [0, 10], [0.1, 0.1])], [0], { ref: 'A', model: 'fe', points: 'subgroups' });
+  assert.ok(!(f3.warnings || []).some(w => /outside the only/.test(w)), 'no warning at the observed level');
 });
 
 // multi-outcome-nma: complementary outcome rows of one contrast (main read them) are merged before the arm-count check.
