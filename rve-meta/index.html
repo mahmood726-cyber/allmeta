@@ -77,6 +77,8 @@
   <script src="../shared/rve-eigen.js"></script>
   <script src="../shared/rve.js"></script>
   <script src="../shared/rve-extras.js"></script>
+  <script src="../shared/upper-tail.js"></script>
+  <script src="../shared/rve-wald.js"></script>
   <script src="../shared/build-info.js"></script>
   <script src="../shared/app-flow.js"></script>
   <script src="../shared/autosave.js"></script>
@@ -314,6 +316,7 @@
         <span class="help" id="rho-sens-help">Refits at ρ = 0, 0.2, 0.4, 0.6, 0.8 and 1 (robumeta's <code>sensitivity()</code> grid) and adds df, confidence intervals and p-values, flagging any coefficient whose sign or 5% significance changes.</span>
       </div>
       <div id="rho-sens" role="region" aria-live="polite" aria-label="Working-correlation sensitivity" hidden></div>
+      <section id="wald-panel" aria-labelledby="h-wald" hidden></section>
       <div id="alm-export-mount" role="group" aria-label="Export results">
         <button type="button" class="secondary" data-action="report-md" title="Methods, results table, warnings and input data (Markdown)">Report (.md)</button>
         <button type="button" class="secondary" data-action="csv" title="One row per coefficient">Coefficients (.csv)</button>
@@ -327,7 +330,7 @@
   </main>
   <footer>
     <p>Engine: <code>shared/rve.js</code>: Hedges-Tipton-Johnson 2010 correlated-effects (CORR) working model; τ² from the CORR method-of-moments estimator; <strong>CR2 bias-reduced</strong> cluster-robust standard errors (Tipton 2015; Pustejovsky and Tipton 2018) and per-coefficient <strong>Satterthwaite degrees of freedom</strong>; Student-t confidence intervals and p-values. Reference implementation: <code>robumeta::robu(modelweights = "CORR", small = TRUE)</code>, cross-checked with <code>clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite")</code>. Designs with no more clusters than coefficients, or with collinear predictors, are refused.</p>
-    <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. The hierarchical (HIER) working model is not implemented; use <code>robumeta::robu(modelweights = "HIER")</code> in R.</p>
+    <p>Conditioning: each fit reports κ₂(XᵀWX), the condition number of the weighted cross-product matrix at the fitted weights. When κ exceeds 9.0×10⁶ (κ·u &gt; 10⁻⁹, u = 2⁻⁵³), κ·u, a heuristic indicator of rounding error rather than a certified bound, exceeds 10⁻⁹, so agreement with R to the ninth significant digit may be lost, and the app offers to centre the predictors. robumeta itself gives no such warning. Joint tests of several coefficients: <code>shared/rve-wald.js</code>, HTZ small-sample Hotelling T² (Tipton &amp; Pustejovsky 2015), as <code>clubSandwich::Wald_test(vcov = "CR2", test = "HTZ")</code>. The hierarchical (HIER) working model is not implemented; use <code>robumeta::robu(modelweights = "HIER")</code> in R.</p>
   </footer>
 
   <script>
@@ -357,6 +360,7 @@
       window.__almLastRVE = null; lastResult = null; lastState = null; lastSens = null;
       $("coef-body").innerHTML = "";
       $("rho-sens").hidden = true; $("rho-sens").innerHTML = "";
+      if (window.AlmRVEWald) AlmRVEWald.clearPanel($("wald-panel"));
       setExportsEnabled(false);
     }
 
@@ -461,6 +465,7 @@
       var frozen = lastResult;
       window.__almLastRVE = function () { return frozen; };
       setExportsEnabled(true);
+      if (window.AlmRVEWald) AlmRVEWald.renderPanel($("wald-panel"), { rows: fitRows, fit: fit, coefNames: coefNames, isStale: function () { return !$("stale-note").hidden; } });
     }
 
     function runSensitivity() {
