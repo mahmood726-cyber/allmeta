@@ -560,7 +560,7 @@ window.HTML_APPS_PROJECTS = [
     collection: "existing",
     mode: "file",
     category: "Network Meta-Analysis",
-    summary: "Contrast-based NMA under a consistency model via weighted least squares, with Monte-Carlo posterior sampling for SUCRA treatment rankings. Network diagram, forest of contrasts, SUCRA bars.",
+    summary: "Contrast-based NMA under a consistency model via weighted least squares, with SUCRA treatment rankings computed exactly from the normal approximation (equal to the netmeta P-score). Network diagram, forest of contrasts, SUCRA bars.",
     note: "Fast approximation suitable for exploration. Use MCMC software for publication.",
     tags: ["nma", "sucra", "consistency", "ranking"]
   },
