@@ -3224,7 +3224,8 @@ document.addEventListener("DOMContentLoaded", function() {
         try {
           const p = pairwiseCsvImport(String(e.target.result));
           if (!p) return void alert("CSV must have header row and at least one data row");
-          // each column is found by its name; a field without one is read by its place, as before, and the user is told
+          if (p.refused) return void alert(p.refused);
+          // the header alone decides what each column means (schemaFromHeader); rows left out, or a reading by place, are named to the user
           document.getElementById("studyTableBody").innerHTML = "", p.rows.forEach(r => addStudyRow(r)), updateDataSummary(), alert(`Imported ${p.rows.length} studies from ${t.name}` + p.note)
         } catch (e) {
           log.error("CSV import failed:", e), alert("Failed to parse CSV: " + e.message)
@@ -3466,10 +3467,16 @@ function backTransformProportion(e, t) {
   }
 }
 
-// Columns of an imported 2x2 CSV, each found on its own by its name: [study, events T, N T, events C, N C,
-// non-events T, non-events C]; -1 = not named. bi and di are the non-events only in a file of metafor's cells ai, bi, ci,
-// di (all four given as counts, and no totals); otherwise bi is the control events, as the importer always read it.
-function pairwiseCsvColumns(header, rows) {
+// The meaning of each column of a 2x2 CSV, decided from the header names alone: a cell never changes which column
+// means what, so one malformed row cannot change how the other rows are read (review of #906/#926, round 4).
+//   cells: ai, bi, ci and di all named (metafor's cells): events T = ai, N T = ai + bi, events C = ci, N C = ci + di;
+//          totals that are also named (n_t/n1/n1i, n_c/n2/n2i) are checked against them, row by row.
+//   named: each field by its own name (events_t/ai, n_t/n1/n1i, events_c/bi, n_c/n2/n2i, or names such as
+//          "Control N"); ci is the control events only in metafor's ai, n1i, ci, n2i (no bi). A field the header
+//          does not name is listed in `missing`, and the file is refused rather than read by place.
+//   place: no column is named for any field: read by place (study, events T, N T, events C, N C), as main did.
+// Fields are column indices, or two indices to add; label is the study column (-1: column 0).
+function schemaFromHeader(header) {
   const low = header.map(h => String(h).trim().toLowerCase().replace(/"/g, "")),
     tok = low.map(h => h.replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
     has = (w, re) => w.some(x => re.test(x)),
@@ -3477,55 +3484,65 @@ function pairwiseCsvColumns(header, rows) {
     C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
     E = /^(events?|deaths?|cases?)$/,
     N = /^(n|totals?|size|sample|patients|participants)$/,
-    // a column holds counts when each of its cells is a whole number or blank; a range such as 0.2-0.9, or text, is not
-    count = j => (rows || []).every(r => pairwiseCsvCount(r[j])),
-    // metafor's cells only when ai, bi, ci and di are all there, all hold counts, and the file gives no totals;
-    // otherwise bi is the control events, as the importer always read it
-    cells = ["ai", "bi", "ci", "di"].every(x => low.includes(x) && count(low.indexOf(x))) &&
-      !["n1", "n2", "n1i", "n2i", "n_t", "n_c"].some(x => low.includes(x)),
+    at = x => low.indexOf(x),
+    first = xs => low.findIndex(h => xs.includes(h)),
+    study = low.findIndex(h => /study|name|author/.test(h)),
+    label = study >= 0 ? study : at("trial");
+  if (["ai", "bi", "ci", "di"].every(x => low.includes(x)))
+    return { mode: "cells", label, et: at("ai"), nt: [at("ai"), at("bi")], ec: at("ci"), nc: [at("ci"), at("di")],
+      checkT: first(["n_t", "n1", "n1i"]), checkC: first(["n_c", "n2", "n2i"]), missing: [] };
+  const layout = !low.includes("bi") && ["ai", "n1i", "ci", "n2i"].every(x => low.includes(x)),
     // the names the importer always read come first, then metafor's other names and names such as "Control N"
-    old = { et: ["events_t", "ai"], nt: ["n_t", "n1"], ec: cells ? ["events_c"] : ["events_c", "bi"], nc: ["n_c", "n2"] },
-    // ci is the control events in metafor's cells, and in metafor's ai, n1i, ci, n2i (no bi) when it holds counts
-    named = { et: [], nt: ["n1i"], ec: cells || !low.includes("bi") && count(low.indexOf("ci")) ? ["ci"] : [], nc: ["n2i"] },
+    old = { et: ["events_t", "ai"], nt: ["n_t", "n1"], ec: ["events_c", "bi"], nc: ["n_c", "n2"] },
+    named = { et: [], nt: ["n1i"], ec: layout ? ["ci"] : [], nc: ["n2i"] },
     arm = (f, ev, a, b) => {
-      const i = low.findIndex(h => old[f].includes(h));
+      const i = first(old[f]);
       return i >= 0 ? i : low.findIndex((h, i) => named[f].includes(h) || (ev ? has(tok[i], E) && !has(tok[i], /^(non|no|without)$/) : has(tok[i], N) && !has(tok[i], E)) && has(tok[i], a) && !has(tok[i], b))
     },
-    label = low.findIndex(h => /study|name|author/.test(h));
-  return [label >= 0 ? label : low.findIndex(h => /^trial$/.test(h)), arm("et", !0, T, C), arm("nt", !1, T, C), arm("ec", !0, C, T), arm("nc", !1, C, T), cells ? low.indexOf("bi") : -1, cells ? low.indexOf("di") : -1]
+    s = { mode: "named", label, et: arm("et", !0, T, C), nt: arm("nt", !1, T, C), ec: arm("ec", !0, C, T), nc: arm("nc", !1, C, T), checkT: -1, checkC: -1 },
+    names = { et: "events T", nt: "N T", ec: "events C", nc: "N C" };
+  s.missing = Object.keys(names).filter(k => s[k] < 0).map(k => names[k]);
+  return 4 === s.missing.length ? { mode: "place", label, et: 1, nt: 2, ec: 3, nc: 4, checkT: -1, checkC: -1, missing: [] } : s
 }
 
-// A cell that can be read as a count: a whole number, or blank (read as 0, as the importer always did).
+// A cell that can be read as a count: a whole number. A blank, NA, a range such as 0.2-0.9, text or 12.5 is not.
 function pairwiseCsvCount(v) {
-  return /^(\d+(\.0*)?)?$/.test(String(null == v ? "" : v).trim().replace(/"/g, ""))
+  return /^\d+(\.0*)?$/.test(String(null == v ? "" : v).trim().replace(/"/g, ""))
 }
 
-// An imported 2x2 CSV as rows of the study table, read as the importer always read it (a row needs five cells,
-// a row with no participants is skipped), with the columns found by pairwiseCsvColumns. A field without a name is
-// read by its place (study, events T, N T, events C, N C) and byPlace says so; a total that is not given is events +
-// non-events when the file has metafor's cells. A row whose count is not a whole number (a range such as 0.2-0.9, or
-// text) is never read as counts: it is left out and named in `skipped`. `note` tells the user both.
+// One row of a 2x2 CSV under a schema: {name, events_t, n_t, events_c, n_c}, or {name, bad: true} when a count it
+// uses is missing or not a whole number, or (metafor's cells) a total named in the file differs from events +
+// non-events. Only this row's cells are read.
+function pairwiseCsvRow(s, t, at) {
+  const name = s.label >= 0 ? t[s.label] : t[0],
+    cols = [s.et, s.nt, s.ec, s.nc, s.checkT, s.checkC].flat().filter(k => k >= 0);
+  if (!cols.every(k => pairwiseCsvCount(t[k]))) return { name: name || "row " + at, bad: !0 };
+  const v = k => [].concat(k).reduce((a, j) => a + parseInt(t[j], 10), 0),
+    r = { name, events_t: v(s.et), n_t: v(s.nt), events_c: v(s.ec), n_c: v(s.nc) };
+  return s.checkT >= 0 && v(s.checkT) !== r.n_t || s.checkC >= 0 && v(s.checkC) !== r.n_c ? { name: name || "row " + at, bad: !0 } : r
+}
+
+// An imported 2x2 CSV as rows of the study table. `refused` is set (and nothing is read) when the header names some
+// fields but not all; a row that pairwiseCsvRow refuses is left out and named in `skipped`; a row with no
+// participants is skipped, as main did. `note` tells the user how the file was read.
 function pairwiseCsvImport(text) {
   const lines = text.split("\n").filter(e => e.trim());
   if (lines.length < 2) return null;
   const sep = text.includes("\t") ? "\t" : ",",
-    table = lines.slice(1).map(e => e.split(sep).map(e => e.trim().replace(/"/g, ""))).filter(t => t.length >= 5),
-    [r, o, l, d, c, b, di] = pairwiseCsvColumns(lines[0].split(sep), table),
-    sumT = l < 0 && o >= 0 && b >= 0, sumC = c < 0 && d >= 0 && di >= 0,
-    used = [o >= 0 ? o : 1, d >= 0 ? d : 3].concat(sumT ? [b] : [l >= 0 ? l : 2], sumC ? [di] : [c >= 0 ? c : 4]),
+    s = schemaFromHeader(lines[0].split(sep)),
     rows = [], skipped = [];
-  table.forEach(t => {
-    if (!used.every(k => pairwiseCsvCount(t[k]))) return void skipped.push(r >= 0 ? t[r] : t[0]);
-    const int = k => parseInt(t[k]) || 0,
-      n = int(o >= 0 ? o : 1), a = sumT ? n + int(b) : int(l >= 0 ? l : 2),
-      s = int(d >= 0 ? d : 3), i = sumC ? s + int(di) : int(c >= 0 ? c : 4);
-    (a > 0 || i > 0) && rows.push({ name: r >= 0 ? t[r] : t[0], events_t: n, n_t: a, events_c: s, n_c: i })
+  if (s.missing.length) return { rows, skipped, byPlace: !1, refused: `The header does not name a column for ${s.missing.join(", ")} (for example events_t, n_t, events_c, n_c). Nothing was imported.`, note: "" };
+  lines.slice(1).forEach((e, i) => {
+    const r = pairwiseCsvRow(s, e.split(sep).map(e => e.trim().replace(/"/g, "")), i + 2);
+    r.bad ? skipped.push(r.name) : (r.n_t > 0 || r.n_c > 0) && rows.push(r)
   });
-  const byPlace = o < 0 || l < 0 && !sumT || d < 0 || c < 0 && !sumC;
+  const byPlace = "place" === s.mode;
   return {
-    rows, byPlace, skipped,
-    note: (byPlace ? ". Some columns were not recognised by name and were read by their place (study, events T, N T, events C, N C): check the table" : "") +
-      (skipped.length ? `. Left out ${skipped.length} row(s) with a count that is not a whole number: ${skipped.join(", ")}` : "") + (byPlace || skipped.length ? "." : "")
+    rows, skipped, byPlace, refused: "",
+    note: (byPlace ? ". No column was recognised by name, so the columns were read by their place (study, events T, N T, events C, N C): check the table" : "") +
+      ("cells" === s.mode ? ". The file was read with metafor's cell names: ai and bi are the treatment events and non-events, ci and di the control events and non-events" : "") +
+      (skipped.length ? `. Left out ${skipped.length} row(s) with a count that is missing or not a whole number` + ("cells" === s.mode && (s.checkT >= 0 || s.checkC >= 0) ? ", or whose events + non-events differ from the total given" : "") + `: ${skipped.join(", ")}` : "") +
+      (byPlace || "cells" === s.mode || skipped.length ? "." : "")
   }
 }
 

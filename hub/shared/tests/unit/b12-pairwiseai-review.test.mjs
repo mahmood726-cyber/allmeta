@@ -43,7 +43,7 @@ function fn(f, name, head = new RegExp(`function\\s+${name}\\s*\\(`)) {
 }
 const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'erf', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
 // The helpers that show a value on the scale of its measure.
-const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwExportPy', 'pwNoVerdict', 'pwDdmaText',
+const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwExportPy', 'pwNoVerdict', 'pwDdmaText', 'pwMcidText', 'pwMcidMethods', 'pwDdmaReport', 'pwBayesMcid',
   'pwIpft', 'pwHm', 'pwPftN', 'pwSetPftN', 'pwStudyN'];
 function page(f, names, extra = {}) {
   const els = {}, calls = { toast: [], alert: [], rows: [], plots: [] };
@@ -117,7 +117,7 @@ each(ALL, 'B1 the headline is on the scale of the measure', f => {
 function importCsv(f, text) {
   const s = src(f), m = /getElementById\((["'])importCsvBtn\1\)\.addEventListener\((["'])click\2,\s*\(\)\s*=>\s*\{/.exec(s);
   const b = m.index + m[0].length - 1;
-  const c = page(f, ['pairwiseCsvColumns', 'pairwiseCsvCount', 'pairwiseCsvImport'], {
+  const c = page(f, ['schemaFromHeader', 'pairwiseCsvCount', 'pairwiseCsvRow', 'pairwiseCsvImport'], {
     FileReader: class { readAsText() { this.onload({ target: { result: text } }); } },
   });
   c.els.studyTableBody = { innerHTML: 'old rows' };
@@ -141,7 +141,19 @@ each(ALL, 'B2 CSV import', f => {
   assert.deepEqual(importCsv(f, 'Study,ai,n1,bi,n2,CI\nA,10,100,20,110,0.2-0.9').rows, want);
   const bad = importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110\nB,10,100,0.2-0.9,110');
   assert.deepEqual(bad.rows, want);
-  assert.match(bad.alerts[0], /Imported 1 studies[\s\S]*Left out 1 row\(s\) with a count that is not a whole number: B/);
+  assert.match(bad.alerts[0], /Imported 1 studies[\s\S]*Left out 1 row\(s\) with a count that is missing or not a whole number: B/);
+  // review of #906/#926, round 4: the schema comes from the header alone. metafor's cells with totals read ci as the
+  // control events and say so; a malformed row is left out without changing the other rows
+  const cells = importCsv(f, 'study,ai,bi,ci,di,n1,n2\nA,1,9,2,98,10,100');
+  assert.deepEqual(cells.rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 100 }]);
+  assert.match(cells.alerts[0], /read with metafor's cell names/);
+  const na = importCsv(f, 'study,n1i,ci,ai,n2i\nA,100,20,10,110\nB,100,NA,10,110');
+  assert.deepEqual(na.rows, want);
+  assert.match(na.alerts[0], /Left out 1 row\(s\)[^:]*: B/);
+  // a header that names some fields but not all is refused with the reason, and the table is left as it was
+  const part = importCsv(f, 'study,events_t,n_t,x,y\nA,10,100,20,110');
+  assert.deepEqual([part.rows, part.body], [[], 'old rows']);
+  assert.match(part.alerts[0], /does not name a column for events C, N C[\s\S]*Nothing was imported/);
 });
 
 // --- B3 -----------------------------------------------------------------------------------------------------------
@@ -775,4 +787,60 @@ each(ALL, 'B23 subsets of the studies use their own harmonic mean n', f => {
 });
 each(OLD, 'B23 the old engine has one formatEffect', f => {
   assert.equal((src(f).match(/function formatEffect\(/g) || []).length, 1);
+});
+
+// --- B25 ----------------------------------------------------------------------------------------------------------
+// Review of #906, round 4: the Extended report said "The minimum clinically important difference (MCID) threshold was
+// set at 0.150 (MD)": the page's MCID is a log-ratio constant (0.15), and the decision panel refuses it for a measure
+// that is not a ratio. For a ratio the report said 15% while the panel showed 14% (1 - exp(-0.15)), and with higher
+// better the threshold is exp(0.15) = 1.162, a 16% increase. The results paragraph read fields calculateDDMA does not
+// have (P_benefit_conf), so it printed "N/A%". R: pnorm(-10.22163/1.662) = 1; pnorm((-0.15 + 0.747392)/0.192262) = 0.99905.
+const REPORT = ALL.filter(f => !f.endsWith(`${P}bundle.html`));
+each(REPORT, 'B25 the report states no MCID the page does not have', f => {
+  const c = page(f, ['generateMethodsSection', 'generateResultsSection', 'getJournalStyleConfig', 'formatEffect', 'calculateDDMA',
+    'pwMcidText', 'pwMcidMethods', 'pwDdmaReport']);
+  const report = (m, theta, lo, hi, se, direction = 'lower') => {
+    const r = { ...shown(m, theta, lo, hi), direction, egger: null, peters: null, trimfill: null, loo: null };
+    r.pooled = { ...r.pooled, se };
+    r.ddma = c.calculateDDMA(theta, se, 0, 4, { mcid: 0.15, direction });
+    const s = { sections: { ddma: true }, length: 'extended', style: 'general' };
+    return text(c.generateMethodsSection(r, s) + ' ' + c.generateResultsSection(r, s, {}, 'extended'));
+  };
+  // Codex's case: MD
+  let h = report('MD', -10.22163, -13.48039, -6.96288, 1.662);
+  assert.doesNotMatch(h, /threshold was set|0\.150|N\/A%/, h);
+  assert.match(h, /The MCID analysis was not available for the MD: it needs a minimum clinically important difference in the units of the measure/);
+  assert.match(h, /probability of any beneficial effect \(\w+ &lt; 0\) was 100\.0%/);
+  assert.doesNotMatch(h, /probability of exceeding the minimum clinically important difference/);
+  // a ratio, lower better: the threshold the panel uses, as a ratio
+  h = report('OR', -0.747392, -1.124221, -0.370564, 0.192262);
+  assert.match(h, /MCID\) threshold was a ratio below 0\.861, a 14% relative reduction/);
+  assert.match(h, /exceeding the minimum clinically important difference \(a ratio below 0\.861, a 14% relative reduction\) was 99\.9%/);
+  assert.match(h, /probability of any beneficial effect \(\w+ &lt; 1\) was 100\.0%/);
+  assert.doesNotMatch(h, /15% relative|N\/A%/);
+  // higher better
+  h = report('OR', 0.747392, 0.370564, 1.124221, 0.192262, 'higher');
+  assert.match(h, /threshold was a ratio above 1\.162, a 16% relative increase/);
+  // a single-group proportion: nothing to compare
+  h = report('PLO', -1, -1.2, -0.8, 0.1);
+  assert.match(h, /Decision probabilities were not calculated: a single-group proportion has no comparison/);
+  assert.doesNotMatch(h, /MCID\) threshold|N\/A%/);
+});
+each(OLD.concat(FULL).filter(f => !f.endsWith(`${P}bundle.html`)), 'B25 the decision and Bayesian panels label the MCID in the direction of benefit', f => {
+  const c = page(f, ['renderDDMAPanel', 'calculateDDMA', 'calculateLaEV', 'generateDecisionRecommendation', 'mcidSensitivityAnalysis', 'formatPct',
+    'pwMcidText', 'pwBayesMcid']);
+  const r = shown('OR', 0.747392, 0.370564, 1.124221);
+  const ddma = c.calculateDDMA(0.747392, 0.192262, 0, 4, { mcid: 0.15, direction: 'higher' });
+  c.renderDDMAPanel({ ...r, direction: 'higher', pooled: { ...r.pooled, se: 0.192262 }, ddma, laev: { skipped: true }, decision: { skipped: true },
+    mcid_sens: c.mcidSensitivityAnalysis(0.747392, 0.192262, 0, { direction: 'higher' }) });
+  const h = text(c.els['panel-ddma'].innerHTML);
+  assert.match(h, /Effect beyond the MCID: a ratio above 1\.162, a 16% relative increase/, h);
+  assert.match(h, /Large benefit: a ratio above 1\.284, a 28% relative increase/);
+  assert.match(h, /0\.15 16\.2%/);                // the sensitivity table: 0.15 is a 16.2% increase
+  assert.doesNotMatch(h, /22% reduction|13\.9%/);
+  assert.equal(c.mcidSensitivityAnalysis(-0.747392, 0.192262, 0, { direction: 'lower' }).results[2].mcid_pct, '13.9');
+  // the Bayesian panel's P(>MCID | Data) counts mu < -0.15: only a ratio with lower better
+  const b = (measure, direction) => c.pwBayesMcid({ measure, direction, bayesian: { summary: { ddma: { P_mcid: 0.4321 } } } });
+  assert.deepEqual([b('OR', 'lower'), b('MD', 'lower'), b('OR', 'higher'), b('SMD', 'higher')], ['43.2%', 'N/A', 'N/A', 'N/A']);
+  assert.match(src(f), /\$\{pwBayesMcid\(\w\)\}<\/div>(\\n|\s)*<div class="stat-card__label">P\(>MCID \| Data\)/);
 });
