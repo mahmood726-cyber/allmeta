@@ -2711,7 +2711,11 @@ funnel(res)
 # Egger's test
 regtest(res)
 `;
-  const pythonCode = `# Meta-analysis in Python
+  const pythonNote = rMethod === 'DL'
+    ? 'The page also used DL; the CI method below follows the page.'
+    : `This is a separate DL analysis; the page used ${rMethod}. Use the R export to reproduce the page.`;
+  const pythonCode = `# Meta-analysis in Python (DerSimonian-Laird)
+# ${pythonNote}
 import numpy as np
 from scipy import stats
 yi = np.array([${yi}])
@@ -2726,16 +2730,18 @@ tau2 = max(0, (Q - df) / (np.sum(wi) - np.sum(wi**2)/np.sum(wi)))
 wi_re = 1/(vi + tau2)
 theta_re = np.sum(wi_re * yi) / np.sum(wi_re)
 se_re = np.sqrt(1/np.sum(wi_re))
-# 95% CI as on the page: ${r.hksj ? 'Hartung-Knapp-Sidik-Jonkman, t with k - 1 df and the SE scaled by sqrt(max(1, q)) (metafor test = adhoc)' : 'z'}
+# 95% CI for this DL analysis, using the page's CI method: ${r.hksj ? 'Hartung-Knapp-Sidik-Jonkman, t with k - 1 df and the SE scaled by sqrt(max(1, q)) (metafor test = adhoc)' : 'z'}
 hksj = ${r.hksj ? 'True' : 'False'}
 q_hk = np.sum(wi_re * (yi - theta_re)**2) / max(df, 1)
 se_ci = se_re * np.sqrt(max(1.0, q_hk)) if hksj else se_re
 crit = stats.t.ppf(0.975, df) if hksj else stats.norm.ppf(0.975)
+print("Estimator: DL (DerSimonian-Laird)")
+print("${pythonNote}")
 print(f"Pooled effect: {theta_re:.4f}")
 print(f"SE: {se_re:.4f}")
 print(f"95% CI: [{theta_re - crit*se_ci:.4f}, {theta_re + crit*se_ci:.4f}]")
 print(f"tau2: {tau2:.4f}")
-# The pooled ${m} as the page shows it (DerSimonian-Laird, the page's CI method)
+# The DL pooled ${m} on the display scale (the page's CI method)
 ${pyBt}
 print(f"${label}: {bt(theta_re):.4f}  95% CI: {bt(theta_re - crit*se_ci):.4f} - {bt(theta_re + crit*se_ci):.4f}")
 `;
@@ -2746,7 +2752,7 @@ print(f"${label}: {bt(theta_re):.4f}  95% CI: {bt(theta_re - crit*se_ci):.4f} - 
   const body = container.querySelector('.card__body');
   body.textContent = '';
   [['R Code (metafor)', rCode, 'R code copied!', 'Copy R Code'],
-   ['Python Code', pythonCode, 'Python code copied!', 'Copy Python Code']].forEach(([title, code, done, label], i) => {
+   [`Python Code (DL${rMethod === 'DL' ? '' : '; separate analysis'})`, pythonCode, 'Python code copied!', 'Copy Python Code']].forEach(([title, code, done, label], i) => {
     const wrap = document.createElement('div');
     if (i === 0) wrap.style.marginBottom = 'var(--space-3)';
     const h = document.createElement('h4');
