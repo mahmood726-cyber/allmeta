@@ -231,9 +231,13 @@
       });
       if (bad) { err.textContent = "Each study needs two treatments, both effect-modifier levels, both effects, and SEs above 0. Nothing was calculated."; return; }
 
-      var fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha, points: "subgroups" });
-      if (!fit.ok) { err.textContent = "NMI/NMA failed: " + fit.error; return; }
-      var naive = AlmNmaMultiarm.fit(naiveRows, { ref: fit.refTreat, model: model });
+      // The engines refuse with { ok:false, error }; a thrown exception is caught too, so none reaches the user.
+      var fit, naive;
+      try {
+        fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha, points: "subgroups" });
+        if (!fit.ok) { err.textContent = "NMI/NMA failed: " + fit.error; return; }
+        naive = AlmNmaMultiarm.fit(naiveRows, { ref: fit.refTreat, model: model });
+      } catch (e) { err.textContent = "NMI/NMA failed: " + (e && e.message || e) + " Nothing was calculated."; return; }
 
       document.getElementById("atpill").textContent = "x∗ = " + xstar + "  ·  " + (model === "re" ? "random" : "fixed") + "  ·  " + (100 * (1 - alpha)).toFixed(0) + "% CI";
       renderInterp(fit);

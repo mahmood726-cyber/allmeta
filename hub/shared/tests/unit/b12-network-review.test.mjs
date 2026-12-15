@@ -697,15 +697,16 @@ test('nmi: interpolation is invariant to modifier units, shifts and subgroup ord
 //     interpolateStudy threw. Every mode now solves on the unit-free design and refuses, never throws.
 // Property: data placed at an origin O (0, 1e3, 1e12, 2**40) with tiny spreads (1e-10, i/1024) gives the same effect as
 // the exactly-computed offsets x - O, in every cov mode. The point estimate (and the independent SE) must agree to
-// 1e-10 relative. The min-norm SE is the reference's origin-dependent construction (a minimum-norm solution is not
-// shift-invariant), so for it the test asserts: no exception, a finite positive SE or a refusal, and at an observed
-// design row the SE equals that row's SE (every solution of the min-norm constraints satisfies this).
+// 1e-10 relative. The min-norm SE is the reference's origin-dependent construction: a minimum-norm solution is not
+// shift-invariant, and the reference then shifts a non-PSD C's diagonal (main: x = 0, 1 gives SE 0.100005 at x* = 0;
+// x = 1000, 1001 gives 3.317). For it the test asserts no exception and a finite positive SE (or a refusal).
 test('nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing', () => {
   const sub = { points: 'subgroups' };
   const r1 = NMI.interpolateStudy({ X: [[1000], [1000.0000000001]], TE: [0, 2], se: [0.1, 0.1] }, [1000], sub);
   close(r1.TE, 0, 1e-9, 'round 10 (1) TE'); close(r1.se, 0.1, 1e-9, 'round 10 (1) se');
   const r2 = NMI.interpolateStudy({ X: [[1000], [1000.000001]], TE: [0, 2], se: [0.1, 0.1] }, [1000], { points: 'subgroups', cov: 'minnorm' });
-  assert.ok(!r2.error, String(r2.error)); close(r2.TE, 0, 1e-9, 'round 10 (2) TE'); close(r2.se, 0.1, 1e-9, 'round 10 (2) se');
+  assert.ok(!r2.error, String(r2.error)); close(r2.TE, 0, 1e-9, 'round 10 (2) TE');
+  close(r2.se, 3.31813, 1e-4, 'round 10 (2) se: the reference construction, as at x = 1000, 1001 (main 3.31738)');
   const rel = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);
   const designs = [
     { d: [[0], [1], [3]], TE: [0, 2, 3.5], se: [0.1, 0.2, 0.15], t: [[2], [1]] },
@@ -723,9 +724,11 @@ test('nmi: distinct close levels are distinct; every cov mode survives large ori
         if (a.error) { assert.equal(cov, 'minnorm', what + ' only min-norm may refuse: ' + a.error); continue; }
         assert.ok(Number.isFinite(a.se) && a.se > 0, what + ' se ' + a.se);
         rel(a.TE, b.TE, what + ' TE');
-        if (cov === 'independent') rel(a.se, b.se, what + ' se');
-        const row = Xs.findIndex(r => r.every((v, j) => v === ts[j]));
-        if (row >= 0) rel(a.se, D.se[row], what + ' se at observed row');
+        if (cov === 'independent') {
+          rel(a.se, b.se, what + ' se');
+          const row = Xs.findIndex(r => r.every((v, j) => v === ts[j]));
+          if (row >= 0 && D.d.length === D.d[0].length + 1) rel(a.se, D.se[row], what + ' se at an observed row of an exact fit');
+        }
       }
     }
   }

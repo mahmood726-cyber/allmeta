@@ -221,24 +221,45 @@
     for (a = 0; a < k; a++) { var ss = 0; for (i = 0; i < n; i++) ss += U[i][a] * U[i][a]; sv.push(Math.sqrt(ss)); }
     return sv.sort(function (x, y) { return y - x; });
   }
-  // The design in unit-free form. Each modifier column is centred at its mean and divided by its spread (max - min),
-  // and the target likewise, so every rank, constancy and estimability decision below is unchanged when a modifier is
-  // rescaled (1e-10 or 1e10), shifted by a constant, or the subgroups are reordered; the column space of [1|X], and so
-  // the fitted value at x*, is unchanged. A column whose spread is at most 1e-12 of its magnitude is constant: it
-  // becomes zeros, and its target entry is 0 when x* sits at that value (to 1e-12 relative), otherwise the relative
-  // distance (which no combination of the subgroups can reach).
+  // Minimum-norm solution of A v = b (A n x m, n <= m) from a QR factorisation of A' (modified Gram-Schmidt, twice),
+  // v = Q y with R' y = b: the conditioning of A, not of A A' as in the normal equations v = A'(A A')^-1 b. Null when a
+  // row of A is (to 1e-14 relative) a combination of the earlier rows.
+  function leastNorm(A, bvec) {
+    var n = A.length, m = A[0].length, Q = [], R = zeros(n, n), i, j, t;
+    function dot(a, b) { var s = 0; for (var q = 0; q < a.length; q++) s += a[q] * b[q]; return s; }
+    for (i = 0; i < n; i++) {
+      var v = A[i].slice(), n0 = Math.sqrt(dot(v, v));
+      for (var pass = 0; pass < 2; pass++) for (t = 0; t < Q.length; t++) {
+        var d = dot(Q[t], v); R[t][i] += d; for (j = 0; j < m; j++) v[j] -= d * Q[t][j];
+      }
+      var nv = Math.sqrt(dot(v, v));
+      if (!(nv > 1e-14 * n0)) return null;
+      R[i][i] = nv; Q.push(v.map(function (x) { return x / nv; }));
+    }
+    var y = new Array(n);
+    for (i = 0; i < n; i++) { var s = bvec[i]; for (t = 0; t < i; t++) s -= R[t][i] * y[t]; y[i] = s / R[i][i]; }
+    var out = new Array(m).fill(0);
+    for (t = 0; t < n; t++) for (j = 0; j < m; j++) out[j] += y[t] * Q[t][j];
+    return out;
+  }
+
+  // The design in unit-free form. Each modifier column has its first value subtracted (exact for close values) and is
+  // divided by its spread (max - min), and the target likewise, so every rank, constancy and estimability decision and
+  // every solve below is unchanged when a modifier is rescaled, shifted by a constant, or the subgroups are reordered;
+  // the column space of [1|X], and so the fitted value at x*, is unchanged. Two distinct doubles are distinct data: a
+  // column is constant only if all its values are exactly equal (max === min). A constant column becomes zeros, and its
+  // target entry is 0 if x* equals that value exactly, else 1 (which no combination of the subgroups can reach).
   function unitFree(X, xTarget) {
     var n = X.length, p = X[0].length, Xs = X.map(function () { return new Array(p); }), xt = new Array(p);
     var centre = new Array(p), spread = new Array(p), constant = new Array(p), i, j;
     for (j = 0; j < p; j++) {
-      var lo = Infinity, hi = -Infinity, sum = 0;
-      for (i = 0; i < n; i++) { var x = X[i][j]; if (x < lo) lo = x; if (x > hi) hi = x; sum += x; }
-      var c = sum / n, sp = hi - lo, mag = Math.max(Math.abs(lo), Math.abs(hi));
-      centre[j] = c; spread[j] = sp; constant[j] = !(sp > 1e-12 * mag);
+      var lo = Infinity, hi = -Infinity;
+      for (i = 0; i < n; i++) { var x = X[i][j]; if (x < lo) lo = x; if (x > hi) hi = x; }
+      var c = X[0][j], sp = hi - lo;
+      centre[j] = c; spread[j] = sp; constant[j] = (hi === lo);
       if (constant[j]) {
         for (i = 0; i < n; i++) Xs[i][j] = 0;
-        var dx = xTarget[j] - c, m2 = Math.max(Math.abs(c), Math.abs(xTarget[j]));
-        xt[j] = Math.abs(dx) <= 1e-12 * m2 ? 0 : dx / m2;
+        xt[j] = xTarget[j] === c ? 0 : 1;
       } else {
         for (i = 0; i < n; i++) Xs[i][j] = (X[i][j] - c) / sp;
         xt[j] = (xTarget[j] - c) / sp;
@@ -325,38 +346,45 @@
       }
       return { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true, pooled: false };
     }
-    var mode = (opts.cov || "independent");
-    var point = 0, seOut, C, ols;
+    var mode = (opts.cov || "independent"), k = p + 1, a, b, j2;
+    var refuse = { error: "its subgroups' modifier values are too close together, relative to their size, for the regression to be solved reliably, so this study cannot be interpolated." };
+    // The regression is solved on the unit-free design in every mode; beta and cov are mapped back to raw units with
+    // T (beta_raw = T beta_u: beta_0 = bu_0 - sum_j bu_j c_j / s_j, beta_j = bu_j / s_j).
+    var ols = olsBeta(U.X, TE);
+    if (!ols) return refuse;
+    var point = 0; for (i = 0; i <= p; i++) point += ols.beta[i] * xu[i];
+    var T = zeros(k, k); T[0][0] = 1;
+    for (j2 = 0; j2 < p; j2++) { T[0][j2 + 1] = -U.centre[j2] / U.spread[j2]; T[j2 + 1][j2 + 1] = 1 / U.spread[j2]; }
+    var betaRaw = matvec(T, ols.beta), seOut, C;
     if (mode === "minnorm") {
-      ols = olsBeta(X, TE);
-      for (i = 0; i <= p; i++) point += ols.beta[i] * xs[i];
-      // min-norm solve of M2 vech(C) = se^2 : vech = M2'(M2 M2')^-1 se^2
-      var M2 = designM2(X), M2t = transpose(M2), MMt = matmul(M2, M2t), MMti = invert(MMt);
-      var s2 = se.map(function (s) { return s * s; });
-      var vech = matvec(M2t, matvec(MMti, s2));
+      // The reference's min-norm reconstruction: the minimum-norm vech(C) with z_i' C z_i = se_i^2 for every design row,
+      // in the raw parametrisation (a minimum-norm solution depends on the parametrisation, so this one is defined on
+      // the raw modifier values, as in the reference, and is not shift-invariant). Solved as stated; when the raw
+      // system is too ill-conditioned for the constraints to hold (to 1e-8 relative) the study is refused.
+      var M2 = designM2(X), s2 = se.map(function (s) { return s * s; });
+      var vech = leastNorm(M2, s2);
+      if (!vech) return refuse;
+      var resid = matvec(M2, vech);
+      for (i = 0; i < s2.length; i++) if (!(Math.abs(resid[i] - s2[i]) <= 1e-8 * s2[i])) return refuse;
       C = sigmaVecToMat(vech);
       var lmin = minEig(C);
       if (lmin <= 0) for (i = 0; i < C.length; i++) C[i][i] += (-lmin + 1e-6);
-      seOut = Math.sqrt(quad(xs, C));
-      return { TE: point, se: seOut, beta: ols.beta, cov: C, degenerate: false };
+      var v = quad(xs, C);
+      if (!(v > 0) || !isFinite(v)) return refuse;
+      seOut = Math.sqrt(v);
+      return { TE: point, se: seOut, beta: betaRaw, cov: C, degenerate: false };
     }
-    // independent sandwich, computed on the unit-free design: Cu = ZtZinv Z' diag(se^2) Z ZtZinv (exact for independent
-    // points); the point and SE at x* are those of the raw design, and beta / cov are mapped back to raw units.
-    ols = olsBeta(U.X, TE);
-    for (i = 0; i <= p; i++) point += ols.beta[i] * xu[i];
-    var Z = ols.Z, ZtZinv = ols.ZtZinv, k = p + 1, a, b;
-    var mid = zeros(k, k);
+    // independent sandwich: Cu = ZtZinv Z' diag(se^2) Z ZtZinv (exact for independent points), at x* in unit-free form.
+    var Z = ols.Z, ZtZinv = ols.ZtZinv, mid = zeros(k, k);
     for (a = 0; a < k; a++) for (b = 0; b < k; b++) {
       var s = 0; for (i = 0; i < Z.length; i++) s += Z[i][a] * (se[i] * se[i]) * Z[i][b];
       mid[a][b] = s;
     }
-    var Cu = matmul(matmul(ZtZinv, mid), ZtZinv);
-    seOut = Math.sqrt(quad(xu, Cu));
-    // raw beta = T beta_u: beta_0 = bu_0 - sum_j bu_j c_j / s_j, beta_j = bu_j / s_j.
-    var T = zeros(k, k); T[0][0] = 1;
-    for (var j2 = 0; j2 < p; j2++) { T[0][j2 + 1] = -U.centre[j2] / U.spread[j2]; T[j2 + 1][j2 + 1] = 1 / U.spread[j2]; }
+    var Cu = matmul(matmul(ZtZinv, mid), ZtZinv), vu = quad(xu, Cu);
+    if (!(vu > 0) || !isFinite(vu) || !isFinite(point)) return refuse;
+    seOut = Math.sqrt(vu);
     C = matmul(matmul(T, Cu), transpose(T));
-    return { TE: point, se: seOut, beta: matvec(T, ols.beta), cov: C, degenerate: false };
+    return { TE: point, se: seOut, beta: betaRaw, cov: C, degenerate: false };
   }
 
   // Build a full design (X, TE, se) for a study from overall + subgroup summaries.
