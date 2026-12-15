@@ -8941,6 +8941,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     tau2ByTreatment = uniform(0);
     jointOptions.tau2ByTreatment = null;
     let feJoint = null;
+    let jointConverged = false;
     for (let round = 0; round < (randomEffects ? 100 : 1); round += 1) {
       const joint = jointSolve(baseData, fits, state.freeBaseline, jointOptions);
       if (!joint) break;
@@ -8960,10 +8961,29 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       tau2Info = {};
       const next = jointTau2(baseData, joint.fits, state.freeBaseline, feOptions, tau2Method, tau2Info);
       const settled = round > 0 && Number.isFinite(next) && Math.abs(next - tau2) <= 1e-10 * Math.max(next, 1e-12);
-      if (!randomEffects || !Number.isFinite(next) || settled) { tau2 = next; break; }
+      if (!randomEffects) { tau2 = next; break; }
+      // Keep the tau2 used by this solution, not the next proposed value. This also
+      // keeps the reported tau2 exactly consistent with adjustedData's weights.
+      if (settled) { jointConverged = true; break; }
+      if (!Number.isFinite(next)) {
+        // An unestimable tau2 permits only the existing sampling-weight fallback.
+        jointConverged = tau2 === 0;
+        tau2 = next;
+        break;
+      }
       tau2 = next;
       tau2ByTreatment = uniform(tau2);
       jointOptions.tau2ByTreatment = tau2 > 0 ? tau2ByTreatment : null;
+    }
+    if (randomEffects && !jointConverged) {
+      // Exhaustion or a failed joint solve is not a fitted model. Bootstrap and
+      // auto-selection also consume this result, so withhold it at the source.
+      return {
+        fits: {}, treatments, candidates: {}, adjustedData: [], offsets: new Map(), missingStudies: 0,
+        covariateBeta: NaN, covariateMean, tau2ByTreatment: {}, tau2NotEstimable: [],
+        globalTau2: NaN, globalI2: NaN, globalH2: NaN, residualDf: NaN, globalQ: NaN,
+        jointSolved: false, notIdentified, nonConverged: true
+      };
     }
     // without an estimate (no residual df, or no root) the weights stay the sampling weights, and the page says so
     tau2NotEstimable = Number.isFinite(tau2) && !tau2Info.notEstimable ? [] : treatmentsWithFits();
@@ -11496,6 +11516,16 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.globalH2 = networkResult.globalH2;
     state.residualDf = networkResult.residualDf;
     state.globalQ = networkResult.globalQ;
+    if (networkResult.nonConverged) {
+      state.validation.warnings.push("Random-effects fit did not converge; results withheld. Try another model or fixed effects.");
+      clearResults();
+      state.fitCandidates = {};
+      clearBootstrap("Fit did not converge; bootstrap cleared.");
+      renderDataQuality(state.validation);
+      refreshTau2Panel();
+      setStatus("Random-effects fit did not converge; results withheld.", "warn");
+      return;
+    }
     // the same rule (curveParamsAtBound) that holds the parameter fixed in the df and the heterogeneity design
     const atLimit = Object.keys(state.fits).filter(t => {
       const b = curveParamsAtBound(state.fits[t], state.data.filter(row => row.treatment === t).map(row => row.dose));
@@ -11636,7 +11666,9 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         for (let i = 0; i < studies.length; i += 1) {
           const pick = studies[Math.floor(rng() * studies.length)];
           const rows = studyRows.get(pick) || [];
-          rows.forEach(row => sampled.push(row));
+          // Each draw is a separate study replicate, even when its source was
+          // already sampled. Keep all its arms together without changing rawData.
+          rows.forEach(row => sampled.push({ ...row, study: `bootstrap-${i}` }));
         }
 
         const prepared = prepareData(sampled, { multiArmAdjust: state.multiArmAdjust });
