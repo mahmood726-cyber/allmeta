@@ -538,7 +538,7 @@
     $("btn-example").addEventListener("click", function () { loadExample("corrdat"); });
     $("btn-example-small").addEventListener("click", function () { loadExample("small"); });
     // HIER has no working correlation: ρ and the ρ sensitivity grid do not apply.
-    function syncModel() { var hier = $("f-model").value === "HIER"; $("f-rho").disabled = hier; if (hier) $("btn-rho-sens").disabled = true; }
+    function syncModel() { var hier = $("f-model").value === "HIER"; $("f-rho").disabled = hier; $("btn-rho-sens").disabled = hier || !lastState || lastState.model !== "CORR"; }
     $("f-model").addEventListener("change", syncModel);
     syncModel();
     ["src", "f-rho", "f-names", "f-centre", "f-model"].forEach(function (id) {

@@ -679,6 +679,18 @@
       var A2 = sumW - tr(Vi, sumXWJWX);
       var B2 = sumW - tr(Vi, sumXWWX);
       var C2 = k - p;
+      // The two variance components require independent moment equations.
+      // Singleton clusters have identical between/within covariance structures.
+      // Scale each row before testing the determinant: an absolute cutoff is
+      // unit-dependent, and exact rank loss can leave a finite roundoff residue.
+      // Include the pre-subtraction trace scales to catch cancellation to zero.
+      var scale1 = Math.max(trJJ, Math.abs(A1), Math.abs(B1));
+      var scale2 = Math.max(sumW, Math.abs(A2), Math.abs(B2));
+      var momentDet = (B1 / scale1) * (A2 / scale2) - (B2 / scale2) * (A1 / scale1);
+      var momentTol = 1e-12;
+      if (m === k || !Number.isFinite(momentDet) || Math.abs(momentDet) <= momentTol || Math.abs(A2 / scale2) <= momentTol) {
+        throw new Error("RVE: HIER variance components are not estimable: the moment equations cannot distinguish between- and within-cluster variances at numerical precision");
+      }
       var om1 = ((Qa - C1) * A2 - (Qe - C2) * A1) / (B1 * A2 - B2 * A1);
       omega2 = om1 < 0 ? 0 : om1;
       var t1 = (Qe - C2) / A2 - omega2 * (B2 / A2);
