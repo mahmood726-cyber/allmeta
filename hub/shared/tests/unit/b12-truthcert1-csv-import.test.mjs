@@ -10,7 +10,8 @@
 // malformed row changed how every other row was read. The schema now comes from the header names alone
 // (schemaFromHeader, shared with Pairwise AI): metafor's cells when ai, bi, ci and di are all named, with any named
 // totals checked row by row; ci as the control events only in metafor's ai, n1i, ci, n2i; main's reading by place only
-// when no field is named; a header that names some fields but not all is refused. A row with a missing or non-whole
+// when no field is named; a field the header does not name is read as main read it (its name rules, else its place),
+// with a note. A row with a missing or non-whole
 // count is left out and named, and the multi-row property checks that rows never change how other rows are read.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +40,11 @@ const read = text => { const p = c.pairwiseCsvRows(text); return p && JSON.parse
 
 test('the import handler reads the file with pairwiseCsvRows', () => {
   assert.equal((SRC.match(/pairwiseCsvRows\(/g) || []).length, 2);   // the definition and the handler
-  assert.doesNotMatch(SRC, /e\.includes\("n"\) ?&& ?e\.includes\("t"\)/, 'the old substring rule is still there');
+  // main's substring rules are kept only as main's reading of a field the header does not name: once, inside
+  // schemaFromHeader, never for a field the header names
+  const sub = SRC.match(/e\.includes\("n"\) ?&& ?e\.includes\("t"\)/g) || [];
+  assert.equal(sub.length, 1, 'the old substring rule is used outside schemaFromHeader');
+  assert.ok(SRC.indexOf(sub[0]) > SRC.indexOf('function schemaFromHeader') && SRC.indexOf(sub[0]) < SRC.indexOf('function pairwiseCsvRow'));
   assert.doesNotMatch(SRC, /function pairwiseCsvColumns/, 'the round-3 resolver is still there');
 });
 
@@ -60,10 +65,9 @@ test('every header main read the same as main; every other one only where main m
   assert.deepEqual(r.bad, [], 'headers read wrongly, or differently from main where main was right');
   assert.equal(r.n, 1395360 + 50000 + 20000);
   assert.deepEqual([...r.classes.keys()].sort(), [...MAIN_MISREADS].sort());
-  // headers read exactly as main read them. Round 4 refuses a header that names some fields but not all (main read the
-  // others by place, from whichever columns stood there), which is most five-name headers drawn from these names; the
-  // ones that remain equal are the fully named and the wholly unnamed headers.
-  assert.ok(r.equal > 10000, String(r.equal));
+  // headers read exactly as main read them: 428,076 of 1,465,360 (every field a header does not name is read as main
+  // read it; the others differ only by the listed misreads)
+  assert.ok(r.equal > 425000, String(r.equal));
 });
 
 test('a CI column is not a count, and does not turn bi into non-events (review of #906, round 3)', () => {
@@ -133,10 +137,13 @@ test("Codex's files: a malformed row never changes another row, totals are check
   // cells: B's NA leaves B out and A at 1/10 versus 2/100
   p = read('study,ai,bi,ci,di\nA,1,9,2,98\nB,1,9,NA,98');
   assert.deepEqual([p.rows, p.skipped], [[{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 100 }], ['B']]);
-  // a header that names some fields but not all is refused, naming the missing fields; the handler says so
+  // a header that names some fields but not all is read as main read it (never newly refused), and the handler names
+  // the fields read by place; N T comes from n_t, where main's substring rule took events_t
   p = read('study,events_t,n_t,x,y\nA,1,10,2,20');
-  assert.deepEqual([p.rows, p.missing], [[], ['events C', 'N C']]);
-  assert.match(SRC, /if\(n\.missing\.length\)return void alert\(`The header does not name a column for/);
+  assert.deepEqual([p.rows.map(r => [r.events_t, r.n_t, r.events_c, r.n_c]), p.placed, p.changed], [[[1, 10, 2, 20]], ['events C: column 4', 'N C: column 5'], ['N T: "n_t"']]);
+  assert.doesNotMatch(SRC, /does not name a column for/);
+  assert.match(SRC, /read by their place \(\$\{n\.placed\.join\(", "\)\}\), as before/);
+  assert.match(SRC, /Read from other columns than earlier versions of this page: \$\{n\.changed\.join\(", "\)\}/);
   assert.match(SRC, /read with metafor's cell names/);
 });
 

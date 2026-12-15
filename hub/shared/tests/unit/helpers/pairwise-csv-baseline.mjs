@@ -57,26 +57,21 @@ function expected(head, cells) {
     if (first(TOTAL_T) >= 0) check.push([first(TOTAL_T), src.n_t]);
     if (first(TOTAL_C) >= 0) check.push([first(TOTAL_C), src.n_c]);
   } else {
-    // events T: main's substring rule (contains "event" and "t") took a column that is not treatment events
-    if (mi[1] >= 0 && !['events_t', 'ai'].includes(L[mi[1]])) fix(`events_t: main's substring rule took "${L[mi[1]]}"`, 'events_t', first(['events_t', 'ai']));
-    // events C, metafor's ai, n1i, ci, n2i (no bi): ci is the control events; main read place 3
-    if (mi[3] < 0 && !has('bi') && ['ai', 'n1i', 'ci', 'n2i'].every(has)) fix('events_c: main does not know "ci" (metafor\'s ai, n1i, ci, n2i) and read place 3', 'events_c', at('ci'));
-    // N T and N C: the substring rule ("n" and "t" / "c") took a column that is not a total, or main did not know the name
-    for (const [f, own, nw, place, k] of [['n_t', ['n_t', 'n1'], 'n1i', 2, 2], ['n_c', ['n_c', 'n2'], 'n2i', 4, 4]]) {
-      const o = first(own), to = o >= 0 ? o : has(nw) ? at(nw) : -1;
-      if (mi[k] >= 0 && !own.includes(L[mi[k]])) fix(`${f}: main's substring rule took "${L[mi[k]]}"`, f, to);
-      else if (mi[k] < 0 && has(nw)) fix(`${f}: main does not know "${nw}" and read place ${place}`, f, at(nw));
+    // the column of each field this header names (the importer's own names first), and metafor's ai, n1i, ci, n2i
+    const pick = (...ls) => { for (const l of ls) { const i = first(l); if (i >= 0) return i; } return -1; };
+    const layout = !has('bi') && ['ai', 'n1i', 'ci', 'n2i'].every(has);
+    const nm = { events_t: pick(['events_t', 'ai']), n_t: pick(['n_t', 'n1'], ['n1i']), events_c: pick(['events_c', 'bi'], layout ? ['ci'] : []), n_c: pick(['n_c', 'n2'], ['n2i']) };
+    const mine = Object.values(nm).filter(j => j >= 0), K = { events_t: 1, n_t: 2, events_c: 3, n_c: 4 };
+    for (const f of FIELDS.slice(1)) {
+      const m = mi[K[f]], place = K[f];
+      let to = nm[f];
+      // a field the header does not name is read as main read it, unless main's column is one that another field is
+      // named by (its substring rule took events_t / events_c), or notes / patients for a total
+      if (to < 0) to = m >= 0 && !mine.includes(m) && !(f.startsWith('n_') && /^(notes|patients)$/.test(L[m])) ? m : place;
+      if (to === src[f]) continue;
+      if (m >= 0) fix(`${f}: main's substring rule took "${L[m]}"`, f, to);
+      else fix(f === 'events_c' ? 'events_c: main does not know "ci" (metafor\'s ai, n1i, ci, n2i) and read place 3' : `${f}: main does not know "${L[to]}" and read place ${place}`, f, to);
     }
-    // which fields the header names (the same names, with the layout rule for ci)
-    const named = { events_t: first(['events_t', 'ai']) >= 0, n_t: first(TOTAL_T) >= 0,
-      events_c: first(['events_c', 'bi']) >= 0 || !has('bi') && ['ai', 'n1i', 'ci', 'n2i'].every(has), n_c: first(TOTAL_C) >= 0 };
-    const k = Object.values(named).filter(x => x).length;
-    // the header names some fields but not all: main read the rest by place (or by a substring of another name), which
-    // could be any column; the file is refused and the missing fields named
-    if (k > 0 && k < 4) return refuse('file: the header names some fields but not all; main read the others by place');
-    // no field named: main's reading by place (with the user told); its substring rule could still take notes /
-    // patients as N T, fixed above to place 2
-    if (k === 0) for (const [f, p] of [['events_t', 1], ['n_t', 2], ['events_c', 3], ['n_c', 4]]) if (src[f] < 0) src[f] = p;
   }
   // a count that is missing or not a whole number (a blank, NA, a range such as 0.2-0.9, text, 12.5) is never read
   // as a count; main read it as one (0, or parseInt), so the row is left out
@@ -175,7 +170,6 @@ export const MAIN_MISREADS = [
   'events_c: main does not know "ci" (metafor\'s ai, n1i, ci, n2i) and read place 3',
   'events_t: in a file of metafor\'s cells events T is ai; main read another column',
   'events_t: main\'s substring rule took "events_c"',
-  'file: the header names some fields but not all; main read the others by place',
   'n_c: in a file of metafor\'s cells N C is ci + di; main read another column',
   'n_c: main does not know "n2i" and read place 4',
   'n_c: main\'s substring rule took "events_c"',

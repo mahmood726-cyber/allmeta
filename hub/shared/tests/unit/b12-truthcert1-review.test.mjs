@@ -370,3 +370,46 @@ test('exported code states no MCID the page does not have', () => {
   assert.match(hi, /mcid_labels<-paste0\(round\(\(exp\(mcid_values\)-1\)\*100\),"% increase"\)/);
   assert.match(c.generateRCode(r('MD', 'lower'), { mcid: 0.15 }), /P_mcid<-NA\nP_large<-NA/);
 });
+
+// Review of #926, round 5: the exported Python and Stata gave P(benefit) as P(effect < 0) whatever the direction, so
+// with "higher is better" they printed the probability of harm. R already took the direction. Pooled log OR +0.5:
+// higher is better -> P(benefit) is the upper tail (above one half), lower is better -> the lower tail.
+test('exported code gives P(benefit) in the direction of benefit', () => {
+  const c = page(['generateRCode', 'generatePythonCode', 'generateStataCode']);
+  const r = direction => ({ measure: 'OR', direction, yi: [0.4, 0.6, 0.5], vi: [0.1, 0.2, 0.15], names: ['a', 'b', 'c'] });
+  const py = d => c.generatePythonCode(r(d), {}).match(/^P_benefit=.*$/m)[0];
+  const st = d => c.generateStataCode(r(d), {}).match(/^local P_benefit=.*$/m)[0];
+  assert.match(py('higher'), /^P_benefit=stats\.norm\.sf\(0,loc=theta_re,scale=se_re\)/);
+  assert.match(py('lower'), /^P_benefit=stats\.norm\.cdf\(0,loc=theta_re,scale=se_re\)/);
+  assert.match(st('higher'), /^local P_benefit=normal\(\(`theta'-0\)\/`se'\)/);
+  assert.match(st('lower'), /^local P_benefit=normal\(\(0-`theta'\)\/`se'\)/);
+  // R: pnorm(0) for lower, pnorm(0, lower.tail = FALSE) or 1 - pnorm(0) for higher
+  const R = d => c.generateRCode(r(d), {}).match(/^P_benefit ?<- ?.*$/m)[0];
+  assert.match(R('lower'), /^P_benefit ?<- ?pnorm\(0, ?mean ?= ?theta, ?sd ?= ?se_conf\)$/);
+  assert.match(R('higher'), /^P_benefit ?<- ?(1 ?- ?pnorm\(0, ?mean ?= ?theta, ?sd ?= ?se_conf\)|pnorm\(0, ?mean ?= ?theta, ?sd ?= ?se_conf, ?lower\.tail ?= ?FALSE\))/);
+});
+
+// Review of #926, round 5: the Bayesian card's P(benefit), P(>MCID) and P(benefit | new setting) counted posterior
+// draws below 0 whatever the direction, so with "higher is better" they gave the probability of harm. Draws of mu
+// around +0.4 (sd 0.02: all above 0.25), tau2 = 0.001: higher is better -> 1, lower is better -> 0.
+test('the Bayesian probabilities of benefit follow the direction of benefit', () => {
+  let x = 7; const u = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+  const mu = Array.from({ length: 4000 }, () => 0.4 + 0.02 * Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u()));
+  const draws = { mu, tau2: mu.map(() => 0.001), tau: mu.map(() => Math.sqrt(0.001)), theta_i: mu.map(() => [0.4, 0.4, 0.4]) };
+  const c = page(['rnorm', 'computeBayesianSummary', 'computeFullBayesianSummary'], { pwRng: () => Math.random, pwSeedFor: () => 1 });
+  const runs = {
+    computeBayesianSummary: d => c.computeBayesianSummary(draws, [0.4, 0.4, 0.4], [0.01, 0.01, 0.01], d).ddma,
+    computeFullBayesianSummary: d => c.computeFullBayesianSummary(draws, [0.4, 0.4, 0.4], [0.01, 0.01, 0.01], Math.random, d).ddma,
+  };
+  for (const [n, run] of Object.entries(runs)) {
+    const hi = run('higher'), lo = run('lower');
+    assert.deepEqual([hi.P_benefit, hi.P_mcid, hi.P_large, lo.P_benefit, lo.P_mcid, lo.P_large], [1, 1, 1, 0, 0, 0], n);
+    assert.ok(hi.P_benefit_pred > 0.99 && lo.P_benefit_pred < 0.01, `${n} ${hi.P_benefit_pred} ${lo.P_benefit_pred}`);
+  }
+  // the page passes its direction in
+  const s = src(A);
+  assert.match(s, /bayesianMetaAnalysis\(r,o,\{direction:AppState\.settings\.direction,/);
+  assert.match(s, /summary:computeBayesianSummary\(f,e,t,n\.direction\)/);
+  assert.match(s, /computeFullBayesianSummary\(combined,yi,vi,rng,options\.direction\)/);
+  assert.match(s, /fullMCMCBayesianMA\(yi,vi,\{direction:results\.direction\|\|AppState\.settings\.direction,/);
+});
