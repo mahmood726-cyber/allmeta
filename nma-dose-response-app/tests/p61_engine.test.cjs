@@ -72,22 +72,39 @@ test('log-linear fixed effect: network fit equals the joint weighted least-squar
   });
 });
 
-test('random effects: the REML option returns the REML root, not the DL value', async () => {
+test('random effects: the REML option returns the root of the JOINT restricted likelihood, not the DL value', async () => {
+  // PR #918 review: tau2 is one variance for every arm of the whole-network model, with the study offsets and every
+  // treatment's curve profiled out (metafor rma(effect, se^2, mods = study dummies + curve columns, method = "REML")).
+  // A score computed for one treatment with the study offsets taken as known is not this likelihood.
   const { api } = await run({ model: 'log_linear', fb: true, tau2: 'reml' });
   const { api: apiDl } = await run({ model: 'log_linear', fb: true, tau2: 'dl' });
-  const rows = api.state.data.filter(r => r.treatment === 'A');
-  const y = rows.map(r => r.effect - r.studyOffset); const v = rows.map(r => 1 / r.baseWeight);
-  const sh = Math.min(...rows.map(r => r.dose)) / 2; const X = rows.map(r => [1, Math.log(r.dose + sh)]);
-  const t2 = api.state.tau2ByTreatment.A;
-  // REML score at the estimate: y'PPy - tr(P) = 0 (or t2 = 0 with a negative score)
-  const w = v.map(x => 1 / (x + t2)); const k = y.length;
-  const A = [[0, 0], [0, 0]]; X.forEach((x, i) => { for (let a = 0; a < 2; a++) for (let c = 0; c < 2; c++) A[a][c] += w[i] * x[a] * x[c]; });
-  const det = A[0][0] * A[1][1] - A[0][1] * A[1][0]; const Ai = [[A[1][1] / det, -A[0][1] / det], [-A[1][0] / det, A[0][0] / det]];
-  const P = [...Array(k)].map((_, i) => [...Array(k)].map((__, j) => (i === j ? w[i] : 0) - w[i] * w[j] * (X[i][0] * (Ai[0][0] * X[j][0] + Ai[0][1] * X[j][1]) + X[i][1] * (Ai[1][0] * X[j][0] + Ai[1][1] * X[j][1]))));
+  const rows = api.state.rawData;
+  const studies = [...new Set(rows.map(r => r.study))];
+  const trts = [...new Set(rows.map(r => r.treatment))];
+  const shift = t => { const pos = rows.filter(r => r.treatment === t && r.dose > 0).map(r => r.dose); return pos.length ? Math.min(...pos) / 2 : 0; };
+  // design: study dummies, then per treatment a free-baseline level and (if it has doses above 0) log(dose + shift)
+  const Xall = rows.map(r => [...studies.map(s => (r.study === s ? 1 : 0)),
+    ...trts.flatMap(t => [r.treatment === t ? 1 : 0].concat(shift(t) ? [r.treatment === t ? Math.log(r.dose + shift(t)) : 0] : []))]);
+  // keep independent columns (Gram-Schmidt), as any REML implementation must
+  const keep = []; const Q = [];
+  for (let j = 0; j < Xall[0].length; j++) {
+    const c = Xall.map(x => x[j]); const n0 = Math.hypot(...c); const r = c.slice();
+    Q.forEach(q => { const d = q.reduce((a, x, i) => a + x * r[i], 0); q.forEach((x, i) => { r[i] -= d * x; }); });
+    const nr = Math.hypot(...r); if (nr > 1e-9 * n0) { keep.push(j); Q.push(r.map(x => x / nr)); }
+  }
+  const X = Xall.map(x => keep.map(j => x[j])); const y = rows.map(r => r.effect); const v = rows.map(r => r.se ** 2);
+  const k = y.length; const p = keep.length;
+  const t2 = api.state.globalTau2;
+  assert.ok(Object.values(api.state.tau2ByTreatment).every(t => t === t2), 'one tau2 for every arm');
+  const w = v.map(x => 1 / (x + t2));
+  const A = [...Array(p)].map((_, a) => [...Array(p)].map((__, c) => X.reduce((s, x, i) => s + w[i] * x[a] * x[c], 0)));
+  const Ainv = [...Array(p)].map((_, c) => solve(A, [...Array(p)].map((__, a) => (a === c ? 1 : 0))));   // columns of A^-1
+  const H = (i, j) => { let s = 0; for (let a = 0; a < p; a++) for (let c = 0; c < p; c++) s += X[i][a] * Ainv[c][a] * X[j][c]; return s; };
+  const P = [...Array(k)].map((_, i) => [...Array(k)].map((__, j) => (i === j ? w[i] : 0) - w[i] * w[j] * H(i, j)));
   const Py = P.map(r => r.reduce((s, x, j) => s + x * y[j], 0));
   const score = Py.reduce((s, x) => s + x * x, 0) - P.reduce((s, r, i) => s + r[i], 0);
-  assert.ok(t2 > 0 ? Math.abs(score) < 1e-6 : score <= 1e-9, `REML score ${score} at tau2=${t2}`);
-  assert.notStrictEqual(t2, apiDl.state.tau2ByTreatment.A);
+  assert.ok(t2 > 0 ? Math.abs(score) < 1e-6 : score <= 1e-9, `joint REML score ${score} at tau2=${t2} (k=${k}, p=${p})`);
+  assert.ok(t2 === 0 || t2 !== apiDl.state.globalTau2);
 });
 
 test('sigmoid Emax: the reported fit is a local minimum of the weighted SSE', async () => {
@@ -205,12 +222,17 @@ test('residual heterogeneity: with k <= p the value 0 is flagged as not estimabl
   assert.ok(!info2.notEstimable, 'k > p is estimable');
 });
 
-test('network fit: a treatment whose residual heterogeneity is not estimable is named', async () => {
-  // E has two doses, so log-linear with a free baseline (intercept + slope) leaves no residual df for E
-  // (the diagnostics panel names it; the Node page stub has no #diagTau2 element, so that is checked in a browser)
+test('network fit: tau2 comes from the whole network; it is named not estimable only when the network has no residual df', async () => {
+  // E has two doses, so log-linear with a free baseline (intercept + slope) leaves no residual df for E ALONE; the arm-level
+  // tau2 is estimated from the residuals of the whole network (PR #918 review), so E gets the shared value.
   const csv = CSV + '\nS6,Placebo,0,0.00,0.10\nS6,E,10,0.30,0.12\nS7,Placebo,0,0.03,0.10\nS7,E,20,0.45,0.12';
   const { api } = await run({ model: 'log_linear', fb: true, tau2: 'reml' }, csv);
   assert.ok(api.state.fits.E, 'E must be fitted');
-  assert.deepStrictEqual(Array.from(api.state.tau2NotEstimable || []), ['E'], `tau2NotEstimable ${JSON.stringify(api.state.tau2NotEstimable)}`);
-  assert.strictEqual(api.state.tau2ByTreatment.E, 0, 'E keeps fixed-effect weights (tau2 0)');
+  assert.deepStrictEqual(Array.from(api.state.tau2NotEstimable || []), [], `tau2NotEstimable ${JSON.stringify(api.state.tau2NotEstimable)}`);
+  assert.strictEqual(api.state.tau2ByTreatment.E, api.state.globalTau2, 'E has the network tau2');
+  // a network with no residual df at all (k <= p): not estimable, named, and fixed-effect weights (tau2 0)
+  const tight = 'study,treatment,dose,effect,se\nS1,Placebo,0,0,0.1\nS1,E,10,0.3,0.12\nS2,Placebo,0,0.03,0.1\nS2,E,20,0.45,0.12';
+  const { api: none } = await run({ model: 'log_linear', fb: true, tau2: 'reml' }, tight);
+  assert.deepStrictEqual(Array.from(none.state.tau2NotEstimable).sort(), Object.keys(none.state.fits).sort());
+  assert.strictEqual(none.state.globalTau2, 0);
 });

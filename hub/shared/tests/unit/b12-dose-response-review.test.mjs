@@ -489,3 +489,88 @@ test('property: every curve shown in a random network is identified, and its ED5
   }
   assert.ok(shown > 20 && dropped > 3, `the generator must exercise both outcomes: shown ${shown}, dropped ${dropped}`);
 });
+
+// ---- Codex review round 4: heterogeneity of the whole-network model ---------------------------------------------------
+// tau2 is one variance for every arm, estimated from the joint model (study offsets, curve and covariate profiled out), as
+// metafor rma(effect, se^2, mods = <the same design>, intercept = FALSE, method = ...) -- equivalently rma.mv with
+// random = ~ 1 | arm. Q, df, p and I2 are always those of the fixed-effect joint fit.
+const het = (csv, model, { random = false, method = 'reml', fb = false } = {}) => {
+  el('tau2Method').value = method; el('baselineToggle').checked = fb;
+  try { fit(csv, model, { random }); } finally { el('baselineToggle').checked = false; el('tau2Method').value = 'reml'; }
+  const h = b12.diagnosticsHeterogeneity(api.state.lastStats);
+  return { tau2: api.state.globalTau2, perArm: { ...api.state.tau2ByTreatment }, Q: h.Q, df: h.df, p: h.Qp, I2: h.I2 };
+};
+// R (S/ci3/re.R): REML, DL and PM tau2 0.016666666667 (= 0.16 / 3 - 0.02, shared by the two arms of each contrast, so
+// 1/60 each); QE 8, df 3, QEp 0.0460117057.
+const R4 = 'study,treatment,dose,effect,se\n' + [-0.2, 0.2, -0.2, 0.2].map((e, i) => `S${i + 1},Placebo,0,0,0.1\nS${i + 1},A,10,${e},0.1`).join('\n');
+test('random effects: tau2 is the joint estimate of the whole-network model (metafor), the same for every arm', () => {
+  for (const method of ['reml', 'dl', 'pm']) {
+    for (const random of [false, true]) {
+      const r = het(R4, 'log_linear', { random, method });
+      near(r.tau2, 1 / 60, 1e-9, `${method} RE=${random} tau2`);
+      assert.ok(Object.values(r.perArm).every(t => Math.abs(t - r.tau2) < 1e-15), `${method}: one tau2 for every arm ${JSON.stringify(r.perArm)}`);
+      near(r.Q, 8, 1e-9, 'Q'); assert.equal(r.df, 3); near(r.p, 0.0460117057, 1e-9, 'p'); near(r.I2, 0.625, 1e-9, 'I2');
+    }
+  }
+});
+
+// R (re.R), D3, log-linear (shift = half the drug's lowest dose); fixed baseline: REML 0.007228786979, DL 0.006716518878,
+// PM 0.006319566513, SJ 0.019727987387, QE 31.9885802947 on 22 df; free baseline: REML / DL / PM 0, SJ 0.010196530498,
+// QE 14.6306609540 on 20 df.
+test('random effects: tau2 and Q match metafor on a network with heterogeneity, for every estimator', () => {
+  const ref = { false: { reml: 0.007228786979, dl: 0.006716518878, pm: 0.006319566513, sj: 0.019727987387, Q: 31.9885802947, df: 22 },
+    true: { reml: 0, dl: 0, pm: 0, sj: 0.010196530498, Q: 14.630660954, df: 20 } };
+  for (const fb of [false, true]) {
+    for (const method of ['reml', 'dl', 'pm', 'sj']) {
+      for (const random of [false, true]) {
+        const r = het(D3, 'log_linear', { random, method, fb });
+        near(r.tau2, ref[fb][method], 1e-6 * Math.max(ref[fb][method], 1e-3), `fb=${fb} ${method} RE=${random} tau2`);
+        near(r.Q, ref[fb].Q, 1e-7, `fb=${fb} ${method} RE=${random} Q`); assert.equal(r.df, ref[fb].df);
+      }
+    }
+  }
+});
+
+// Property: tau2 does not depend on the order of the studies or (for models that do not) on the dose unit, and Q / df / p /
+// I2 are the fixed-effect values whatever the random-effects setting.
+test('property: tau2 is invariant to study order and dose unit; Q is the fixed-effect Q under every setting', () => {
+  const R = rng(4918);
+  for (let trial = 0; trial < 12; trial += 1) {
+    const model = ['log_linear', 'emax', 'fp'][trial % 3]; const fb = model === 'log_linear';
+    const method = ['reml', 'dl', 'pm', 'sj'][trial % 4];
+    const rows = []; const nStudies = 5 + Math.floor(R() * 4);
+    for (let s = 0; s < nStudies; s += 1) {
+      const off = R() - 0.5; const u = () => 0.25 * (R() - 0.5);
+      rows.push([`T${s}`, 'Placebo', 0, (off + u()).toFixed(5), 0.1]);
+      const doses = [[2, 10], [5, 20], [10, 40], [2, 40]][s % 4];
+      doses.forEach(d => rows.push([`T${s}`, 'A', d, (off + 1.4 * d / (8 + d) + u()).toFixed(5), (0.08 + 0.05 * R()).toFixed(4)]));
+      if (R() < 0.5) rows.push([`T${s}`, 'B', 10 * (1 + (s % 3)), (off + 0.6 + u()).toFixed(5), 0.12]);
+    }
+    const csvOfRows = rs => 'study,treatment,dose,effect,se\n' + rs.map(r => r.join(',')).join('\n');
+    const base = het(csvOfRows(rows), model, { random: true, method, fb });
+    const fe = het(csvOfRows(rows), model, { random: false, method, fb });
+    const what = `trial ${trial} ${model} ${method}`;
+    assert.ok(Number.isFinite(base.tau2), `${what}: tau2 ${base.tau2}`);
+    for (const k of ['Q', 'df', 'p', 'I2']) near(base[k], fe[k], 1e-9 * Math.max(1, Math.abs(fe[k])), `${what} RE ${k} = FE ${k}`);
+    // study order reversed, rows of each study kept together
+    const byStudy = [...new Set(rows.map(r => r[0]))].reverse().flatMap(s => rows.filter(r => r[0] === s));
+    near(het(csvOfRows(byStudy), model, { random: true, method, fb }).tau2, base.tau2, 1e-8 * Math.max(base.tau2, 1e-6), `${what}: study order`);
+    const scaled = rows.map(r => [r[0], r[1], r[2] * 1000, r[3], r[4]]);
+    near(het(csvOfRows(scaled), model, { random: true, method, fb }).tau2, base.tau2, 1e-6 * Math.max(base.tau2, 1e-6), `${what}: dose unit`);
+  }
+});
+
+// The page's own example (SAMPLE_CSV in app.js), log-linear. R (re.R): fixed baseline REML / DL / PM 0, SJ 0.005754333921,
+// QE 2.2840242111 on 6 df; free baseline REML / DL / PM 0, SJ 0.000167241945, QE 0.0347085498 on 3 df.
+// rma.mv(..., random = ~ 1 | arm, method = "REML") gives the same 0 (sigma2 5e-12).
+test('random effects: the default example matches metafor', () => {
+  const sample = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n').match(/const SAMPLE_CSV = `([^`]+)`/)[1].trim();
+  const ref = { false: { reml: 0, dl: 0, pm: 0, sj: 0.005754333921, Q: 2.2840242111, df: 6 }, true: { reml: 0, dl: 0, pm: 0, sj: 0.000167241945, Q: 0.0347085498, df: 3 } };
+  for (const fb of [false, true]) {
+    for (const method of ['reml', 'dl', 'pm', 'sj']) {
+      const r = het(sample, 'log_linear', { random: true, method, fb });
+      near(r.tau2, ref[fb][method], 1e-6 * Math.max(ref[fb][method], 1e-3), `fb=${fb} ${method}`);
+      near(r.Q, ref[fb].Q, 1e-8, `fb=${fb} Q`); assert.equal(r.df, ref[fb].df);
+    }
+  }
+});

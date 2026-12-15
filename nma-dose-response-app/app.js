@@ -8733,6 +8733,30 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return curved.filter(t => !identifiedGiven(t, base.concat(...curved.filter(u => u !== t).map(u => blocks[u]))));
   }
 
+  // Residual heterogeneity of the whole-network model: one tau2 for every arm, estimated with the study offsets, the
+  // curves (their Jacobian at the fit: for Emax / Hill the ED50 and Hill slope too) and the covariate all profiled out,
+  // as metafor rma(effect, se^2, mods = that design, intercept = FALSE, method) -- equivalently rma.mv with
+  // random = ~ 1 | arm. (The per-treatment estimates of computeTau2ByTreatment treat the study offsets as known.)
+  function jointTau2(baseData, fits, freeBaseline, options, method, info) {
+    const rows = baseData.filter(r => fits[r.treatment] && jointDesign(fits[r.treatment], r.dose, freeBaseline));
+    if (!rows.length) { if (info) info.notEstimable = 'no rows'; return NaN; }
+    const studies = Array.from(new Set(rows.map(r => r.study)));
+    const trts = Array.from(new Set(rows.map(r => r.treatment)));
+    const colsOf = (fit, dose) => (["emax", "hill"].includes(fit.model)
+      ? (freeBaseline ? [1] : []).concat(curveJacobian(fit, dose, freeBaseline))
+      : jointDesign(fit, dose, freeBaseline));
+    const width = {}; trts.forEach(t => { width[t] = colsOf(fits[t], 1).length; });
+    const useCov = options.useCovariate && Number.isFinite(options.covariateMean);
+    const X = rows.map(r => {
+      const x = studies.map(s => (r.study === s ? 1 : 0));
+      trts.forEach(t => { const c = r.treatment === t ? colsOf(fits[t], r.dose) : new Array(width[t]).fill(0); x.push(...c); });
+      if (useCov) x.push(jointCovariate(r, options));
+      return x;
+    });
+    const v = rows.map(r => 1 / (Number.isFinite(r.baseWeight) ? r.baseWeight : r.weight));
+    return residualTau2(rows.map(r => r.effect), v, X, method, info);
+  }
+
   // AICc of the joint fixed-effect fit, as metafor's fitstats() for rma(..., method = "FE"): the sampling variances are
   // known (1 / weight), so -2 log L = sum(log(2 pi v)) + Q (no residual scale is estimated), and
   // AICc = -2 log L + 2 p max(n, p + 2) / (max(n, p + 2) - p - 1), with p = every estimated parameter (study offsets, curve
@@ -8816,6 +8840,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     let globalI2 = NaN;
     let globalH2 = NaN;
     let residualDf = NaN;
+    let globalQ = NaN;
 
     let autoPick = null;
     if (modelChoice === "hill") iterations = 1; // slow search; the joint solution below refines it, so one sweep is enough
@@ -8856,8 +8881,10 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       globalI2 = tau2Result.i2;
       globalH2 = tau2Result.h2;
 
+      // The sweeps only choose the curve types (FP powers, spline knots, starting values) and use the sampling weights, so
+      // the model is the same with and without random effects; tau2 is estimated for the joint model below.
       adjusted = applyStudyOffsets(baseData, offsets, {
-        randomEffects,
+        randomEffects: false,
         tau2ByTreatment,
         useCovariate,
         covariateBeta,
@@ -8868,7 +8895,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     // The sweeps only choose the curves. Replace their (unconverged) estimates by the joint solution for the whole network;
     // with random effects, repeat with the new tau2 until it settles.
     let jointSolved = false;
-    const jointOptions = { useCovariate, covariateMean, tau2ByTreatment: randomEffects ? tau2ByTreatment : null };
+    const jointOptions = { useCovariate, covariateMean, tau2ByTreatment: null };
     // Curves the whole-network fit cannot identify are dropped (and named), never reported as an estimated zero.
     const notIdentified = autoPick ? autoPick.notIdentified.slice() : [];
     fits = { ...fits };
@@ -8877,9 +8904,20 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       if (!probe || !probe.unidentified.length) break;
       probe.unidentified.forEach(t => { delete fits[t]; delete candidateFits[t]; notIdentified.push(t); });
     }
-    for (let round = 0; round < (randomEffects ? 50 : 1); round += 1) {
+    // One tau2 for every arm, from the joint model (jointTau2). With random effects the fit is repeated with weights
+    // 1 / (v + tau2) until tau2 settles (one repeat for linear curves; Emax / Hill move their ED50 with the weights).
+    const feOptions = { useCovariate, covariateMean };
+    const treatmentsWithFits = () => Object.keys(fits);
+    const uniform = t2 => Object.fromEntries(treatmentsWithFits().map(t => [t, t2]));
+    let tau2 = 0;
+    let tau2Info = {};
+    tau2ByTreatment = uniform(0);
+    jointOptions.tau2ByTreatment = null;
+    let feJoint = null;
+    for (let round = 0; round < (randomEffects ? 100 : 1); round += 1) {
       const joint = jointSolve(baseData, fits, state.freeBaseline, jointOptions);
       if (!joint) break;
+      if (round === 0) feJoint = joint;
       jointSolved = true;
       const studySet = new Set(baseData.map(r => r.study));
       offsets = new Map(); studySet.forEach(s => { if (joint.offsets.has(s)) offsets.set(s, joint.offsets.get(s)); });
@@ -8892,17 +8930,26 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         fits[t] = { ...fits[t], ...computeWeightedStats(pts, d => predictModel(fits[t], d), fits[t].k) };
         candidateFits[t] = [fits[t]]; // The selected model is now the joint solution.
       });
-      residualDf = joint.df;
-      const het = computeTau2ByTreatment(baseData, fits, offsets, { useCovariate, covariateBeta, covariateMean, tau2Method });
-      globalI2 = residualDf > 0 ? (het.totalQ > residualDf ? (het.totalQ - residualDf) / het.totalQ : 0) : NaN;
-      globalH2 = residualDf > 0 ? het.totalQ / residualDf : NaN;
-      const settled = Object.keys(het.tau2ByTreatment).every(t => Math.abs(het.tau2ByTreatment[t] - (tau2ByTreatment[t] || 0)) <= 1e-8 * Math.abs(het.tau2ByTreatment[t]));
-      if (randomEffects && settled) break;
-      tau2ByTreatment = het.tau2ByTreatment;
-      tau2NotEstimable = het.tau2NotEstimable || [];
-      globalTau2 = het.globalTau2;
-      jointOptions.tau2ByTreatment = randomEffects ? tau2ByTreatment : null;
+      tau2Info = {};
+      const next = jointTau2(baseData, joint.fits, state.freeBaseline, feOptions, tau2Method, tau2Info);
+      const settled = round > 0 && Number.isFinite(next) && Math.abs(next - tau2) <= 1e-10 * Math.max(next, 1e-12);
+      if (!randomEffects || !Number.isFinite(next) || settled) { tau2 = next; break; }
+      tau2 = next;
+      tau2ByTreatment = uniform(tau2);
+      jointOptions.tau2ByTreatment = tau2 > 0 ? tau2ByTreatment : null;
     }
+    // without an estimate (no residual df, or no root) the weights stay the sampling weights, and the page says so
+    tau2NotEstimable = Number.isFinite(tau2) && !tau2Info.notEstimable ? [] : treatmentsWithFits();
+    if (!Number.isFinite(tau2)) tau2 = 0;
+    tau2ByTreatment = uniform(tau2);
+    globalTau2 = tau2;
+    // Q, df, p and I2 are those of the fixed-effect joint fit (sampling-variance weights), whatever the random-effects
+    // setting: the heterogeneity test must not be computed after the heterogeneity was absorbed into the weights.
+    // (feJoint is round 0, fitted with the sampling weights before any tau2 was applied)
+    globalQ = feJoint ? feJoint.rss : NaN;
+    residualDf = feJoint ? feJoint.df : NaN;
+    globalI2 = residualDf > 0 ? (globalQ > residualDf ? (globalQ - residualDf) / globalQ : 0) : NaN;
+    globalH2 = residualDf > 0 ? globalQ / residualDf : NaN;
     if (autoPick && jointSolved) {        // the other candidates, for the model average, at the joint study offsets
       const others = fitAllTreatments(adjusted, "auto").candidates;
       Object.keys(others).filter(t => candidateFits[t]).forEach(t => candidateFits[t].push(...others[t].filter(c => c.model !== fits[t].model)));
@@ -8923,6 +8970,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       globalI2,
       globalH2,
       residualDf,
+      globalQ,
       jointSolved,
       notIdentified
     };
@@ -10685,7 +10733,8 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
   // never Q = 0 on df = 0 with I² = 0% or a state.globalI2 left from an earlier run (agy, #565).
   function diagnosticsHeterogeneity(stats) {
     const valid = (stats || []).filter(item => Number.isFinite(item.q));
-    const totalQ = valid.reduce((sum, item) => sum + item.q, 0);
+    // the fixed-effect Q of the joint fit (fitNetwork), not the per-treatment Qs at the random-effects weights
+    const totalQ = Number.isFinite(state.globalQ) ? state.globalQ : valid.reduce((sum, item) => sum + item.q, 0);
     // The study offsets are estimated too, so the df of the joint fit, not the sum of the per-treatment n - k.
     const totalDf = Number.isFinite(state.residualDf) ? state.residualDf
       : valid.reduce((sum, item) => sum + (Number.isFinite(item.df) ? item.df : 0), 0);
@@ -11420,6 +11469,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.globalI2 = networkResult.globalI2;
     state.globalH2 = networkResult.globalH2;
     state.residualDf = networkResult.residualDf;
+    state.globalQ = networkResult.globalQ;
     const atLimit = Object.keys(state.fits).filter(t => {
       const f = state.fits[t];
       const top = Math.max(0, ...state.data.filter(row => row.treatment === t).map(row => row.dose));
