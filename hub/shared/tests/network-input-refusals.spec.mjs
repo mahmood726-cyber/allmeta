@@ -86,9 +86,9 @@ test("nmi: two subgroups at the same EM level are pooled, not cut to subgroup 1 
   await expect(row).toContainText("0.213");
 });
 
-test("multi-outcome NMA: a multi-arm study whose rows chain or list every pair is refused, naming it", async ({ page }) => {
-  const base = "S1, A, B, -0.30, 0.10\nS2, A, C, -0.45, 0.12\nS3, B, C, -0.15, 0.11\n";
-  for (const [m, why] of [["M, A, B, -0.2, 0.12\nM, B, C, -0.3, 0.13", "do not all start with the same arm"],
+test("multi-outcome NMA: a multi-arm study whose rows share no arm or list every pair is refused, naming it", async ({ page }) => {
+  const base = "S1, A, B, -0.30, 0.10\nS2, A, C, -0.45, 0.12\nS3, B, C, -0.15, 0.11\nS4, A, D, -0.1, 0.2\n";
+  for (const [m, why] of [["M, A, B, -0.2, 0.12\nM, B, C, -0.3, 0.13\nM, C, D, 0.1, 0.13", "do not share one arm"],
     ["M, A, B, -0.2, 0.12\nM, A, C, -0.5, 0.13\nM, B, C, -0.3, 0.13", "3 rows for 3 arms"]]) {
     await set(page, "/multi-outcome-nma/index.html", "#src", base + m);
     await expect(page.locator("#meta")).toContainText(/[Ss]tudy M\b/);
@@ -142,4 +142,11 @@ test("nmi: study and treatment names with markup are shown as text, never run", 
   await page.locator("#add").click();   // re-renders the rows from their values
   await expect(page.locator("#rows tr").nth(0).locator("input").nth(0)).toHaveValue('Smith "2001"');
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
+
+test("multi-outcome NMA: rows that share their second arm fit like the same rows turned round", async ({ page }) => {
+  const base = "S1, A, B, -0.30, 0.10\nS2, A, C, -0.45, 0.12\nS3, B, C, -0.15, 0.11\n";
+  const fit = async (m) => { await set(page, "/multi-outcome-nma/index.html", "#src", base + m); return page.locator("#effects tbody").innerText(); };
+  const a = await fit("M, B, A, 0.2, 0.12\nM, C, A, 0.5, 0.13"), b = await fit("M, A, B, -0.2, 0.12\nM, A, C, -0.5, 0.13");
+  expect(a).not.toBe(""); expect(a).toBe(b);
 });

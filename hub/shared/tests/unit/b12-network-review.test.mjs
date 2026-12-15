@@ -41,11 +41,27 @@ function studies(rows) {
   return order.map(id => ({ id, contrasts: by[id] }));
 }
 
-test('multi-outcome-nma: a multi-arm study whose rows chain (A-B, B-C) is refused, naming the study', () => {
-  const f = MO.fit(studies(BASE.concat([['M', 'A', 'B', -0.20, 0.12], ['M', 'B', 'C', -0.30, 0.13]])), ['A', 'B', 'C'], { K: 1 });
-  assert.equal(f.ok, false);
-  assert.match(f.error, /study M/);
-  assert.match(f.error, /same arm/);
+// Round 4: rows that share one arm in any position are turned so the shared arm comes first (B, A is A, B with the
+// sign changed) and fitted; main accepted shared-second-arm rows. A chain A-B, B-C shares B: as B-A, B-C it gets the
+// +tau^2/2 of a shared arm, which is the correct GLS of the oracle above (-0.3533, SE 0.1048). Only rows with no single
+// common arm are refused.
+const D8 = [['S8', 'A', 'D', -0.10, 0.20]];
+test('multi-outcome-nma: multi-arm rows sharing one arm in any position fit as the shared-first entry; no common arm is refused', () => {
+  const hub = MO.fit(studies(BASE.concat([['M', 'A', 'B', -0.20, 0.12], ['M', 'A', 'C', -0.50, 0.13]])), ['A', 'B', 'C'], { K: 1 });
+  const second = MO.fit(studies(BASE.concat([['M', 'B', 'A', 0.20, 0.12], ['M', 'C', 'A', 0.50, 0.13]])), ['A', 'B', 'C'], { K: 1 });
+  const mixed = MO.fit(studies(BASE.concat([['M', 'B', 'A', 0.20, 0.12], ['M', 'A', 'C', -0.50, 0.13]])), ['A', 'B', 'C'], { K: 1 });
+  for (const f of [second, mixed]) {
+    assert.equal(f.ok, true, f.error);
+    for (const t of ['B', 'C']) { close(f.effects[0][t].estimate, hub.effects[0][t].estimate, 1e-12, t); close(f.effects[0][t].se, hub.effects[0][t].se, 1e-12, t + ' se'); }
+  }
+  const chain = MO.fit(studies(BASE.concat([['M', 'A', 'B', -0.20, 0.12], ['M', 'B', 'C', -0.30, 0.13]])), ['A', 'B', 'C'], { K: 1 });
+  const chainHub = MO.fit(studies(BASE.concat([['M', 'B', 'A', 0.20, 0.12], ['M', 'B', 'C', -0.30, 0.13]])), ['A', 'B', 'C'], { K: 1 });
+  assert.equal(chain.ok, true, chain.error);
+  close(chain.effects[0].B.estimate, chainHub.effects[0].B.estimate, 1e-12, 'chain = B-hub');
+  close(chain.effects[0].B.estimate, -0.3533, 1e-4, 'chain B = correct GLS'); close(chain.effects[0].B.se, 0.1048, 1e-4, 'chain B se');
+  const none = MO.fit(studies(BASE.concat(D8, [['M', 'A', 'B', -0.20, 0.12], ['M', 'B', 'C', -0.30, 0.13], ['M', 'C', 'D', 0.1, 0.13]])), ['A', 'B', 'C', 'D'], { K: 1 });
+  assert.equal(none.ok, false);
+  assert.match(none.error, /The rows of study M do not share one arm/);
 });
 
 test('multi-outcome-nma: a 3-arm study given as all three pairs is refused (rows >= arms)', () => {
@@ -68,22 +84,22 @@ test('multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit
 
 test('multi-outcome-nma page: shows the refusal and says how to enter a multi-arm study', () => {
   const p = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
-  assert.match(p.html, /k−1 rows with the same study name, every row starting with the same shared arm/);
-  p.el('src').value = 'study, trtA, trtB, y1, se1\n' + BASE.map(r => r.join(', ')).join('\n') + '\nM, A, B, -0.20, 0.12\nM, B, C, -0.30, 0.13';
+  assert.match(p.html, /k−1 rows with the same study name, every row containing the same shared arm/);
+  p.el('src').value = 'study, trtA, trtB, y1, se1\n' + BASE.concat(D8).map(r => r.join(', ')).join('\n') + '\nM, A, B, -0.20, 0.12\nM, B, C, -0.30, 0.13\nM, C, D, 0.10, 0.13';
   p.el('f-ref').value = 'A';
   p.fire('btn-run');
   const meta = text(p.el('meta').innerHTML);
-  assert.match(meta, /Nothing was calculated\. The rows of study M do not all start with the same arm/);
+  assert.match(meta, /Nothing was calculated\. The rows of study M do not share one arm/);
   assert.equal(text(p.ctx.document.querySelector('#effects tbody').innerHTML), '');
 });
 
 // Names come from pasted text; the page writes its messages and tables with innerHTML.
 test('multi-outcome-nma page: a study name with markup or & in a refusal is shown as text, not HTML', () => {
   const p = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
-  const rest = BASE.map(r => r.join(', ')).join('\n');
+  const rest = BASE.concat(D8).map(r => r.join(', ')).join('\n');
   for (const name of ['<img src=x onerror=alert(1)>', 'A & B <2020>']) {
     for (const extra of [
-      [[name, 'A', 'B', -0.20, 0.12], [name, 'B', 'C', -0.30, 0.13]],                                   // rows chain
+      [[name, 'A', 'B', -0.20, 0.12], [name, 'B', 'C', -0.30, 0.13], [name, 'C', 'D', 0.10, 0.13]],     // no common arm
       [[name, 'A', 'B', -0.20, 0.12], [name, 'A', 'B', -0.25, 0.12]]]) {                                // rows >= arms
       p.el('src').value = rest + '\n' + extra.map(r => r.join(', ')).join('\n');
       p.el('f-ref').value = 'A';
@@ -102,11 +118,11 @@ test('multi-outcome-nma page: a treatment name with markup is shown as text in t
   const p = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
   const T = '<b id=inj>B</b>', E = '&lt;b id=inj&gt;B&lt;/b&gt;';
   const rows = BASE.map(r => r.map(v => v === 'B' ? T : v));
-  p.el('src').value = rows.map(r => r.join(', ')).join('\n') + '\nM, ' + T + ', A, -0.20, 0.12\nM, C, A, -0.30, 0.13';
+  p.el('src').value = rows.concat(D8).map(r => r.join(', ')).join('\n') + '\nM, ' + T + ', A, -0.20, 0.12\nM, A, C, -0.30, 0.13\nM, C, D, 0.10, 0.13';
   p.el('f-ref').value = T;
   p.fire('btn-run');
   const refusal = p.el('meta').innerHTML;
-  assert.match(text(refusal), /do not all start with the same arm/);
+  assert.match(text(refusal), /do not share one arm/);
   assert.ok(refusal.includes(E) && !refusal.includes(T), refusal);
   p.el('src').value = rows.map(r => r.join(', ')).join('\n');
   p.fire('btn-run');
@@ -410,4 +426,14 @@ test('cross-design, cross-network: # lines are comments, as on main', () => {
     assert.ok(r, page);
     if (page === 'cross-design') assert.equal(r.rows.length, 3); else assert.equal(r.contrasts.A.k_rct, 2);
   }
+});
+
+// cross-design: the engine's "fewer than two RCTs" note on the power prior was computed but never shown.
+test('cross-design page: the power prior shows its fewer-than-two-RCTs warning', () => {
+  const q = loadPage('cross-design/index.html', { shared: ['shared/cross-design.js'], pick: s => s.includes('function strictNum') });
+  q.el('f-alpha').value = '0.5';
+  q.el('src').value = 'R1, -0.2, 0.01, rct\nO1, -4, 0.01, obs\nO2, 6, 0.02, obs'; q.fire('btn-run');
+  assert.match(text(q.ctx.document.querySelector('#results tbody').innerHTML), /Fewer than two RCTs: τ² comes from the observational studies/);
+  q.el('src').value = CDROWS.map(r => [r.label, r.yi, r.vi, r.design].join(', ')).join('\n'); q.fire('btn-run');
+  assert.doesNotMatch(text(q.ctx.document.querySelector('#results tbody').innerHTML), /Fewer than two RCTs/);
 });
