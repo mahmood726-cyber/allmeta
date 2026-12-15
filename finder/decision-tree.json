@@ -43,7 +43,8 @@
       "options": [
         { "label": "Yes — rare events / zero cells",   "recommend": [
             { "app": "rare-events-glmm", "why": "Unconditional binomial-normal GLMM. No continuity correction; correct frequentist properties even with zeros." },
-            { "app": "mh-peto",          "why": "Mantel-Haenszel and Peto OR — closed-form, no priors, robust for sparse data." }
+            { "app": "mh-peto",          "why": "Mantel-Haenszel and Peto OR — closed-form, no priors, robust for sparse data." },
+            { "app": "missing-outcome-ma","why": "If participants are missing an outcome: IMOR, best/worst case and Gamble-Hollis sensitivity analysis." }
         ] },
         { "label": "No — events common, no zeros", "next": "pairwise-binary-common" }
       ]
