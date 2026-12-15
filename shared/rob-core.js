@@ -82,16 +82,16 @@
       low: [
         { re: /central(?:i[sz]ed)?\s+(?:allocation|randomi[sz]ation|assignment)/i, w: 0.9, note: "central allocation", neg: true },
         { re: /(?:telephone|phone|web[\s-]?based|internet|online|pharmacy[\s-]?controlled|interactive\s+voice)\s*(?:[\s-]?(?:based|controlled))?\s*randomi[sz]/i, w: 0.9, note: "telephone/web/pharmacy randomisation", neg: true },
-        { re: /sequentially\s+numbered,?\s+opaque,?\s+sealed\s+envelope/i, w: 0.95, note: "SNOSE (opaque sealed envelopes)", neg: true },
-        { re: /opaque,?\s+sealed\s+envelope/i, w: 0.9, note: "opaque sealed envelopes", neg: true },
-        { re: /\bopaque\b/i, w: 0.78, note: "opaque envelopes", neg: true },
+        { re: /sequentially\s+numbered,?\s+opaque,?\s+sealed\s+envelope/i, w: 0.95, note: "SNOSE (opaque sealed envelopes)", neg: true, envelope: true },
+        { re: /opaque,?\s+sealed\s+envelope/i, w: 0.9, note: "opaque sealed envelopes", neg: true, envelope: true },
+        { re: /\bopaque\b/i, w: 0.78, note: "opaque envelopes", neg: true, needs: /envelope/i, envelope: true },
         { re: /sequentially\s+numbered\s+(?:drug\s+)?container/i, w: 0.85, note: "sequentially numbered containers", neg: true },
-        { re: /identical\s+(?:in\s+)?appearance/i, w: 0.7, note: "identical containers", neg: true },
-        { re: /allocation\s+(?:was\s+)?conceal/i, w: 0.82, note: "allocation concealed", neg: true },
-        { re: /conceal(?:ed|ment)\s+(?:of\s+)?(?:the\s+)?allocation/i, w: 0.82, note: "concealment of allocation", neg: true },
-        { re: /\bSNOSE\b/, w: 0.85, note: "SNOSE" },
+        { re: /identical\s+(?:in\s+)?appearance/i, w: 0.7, note: "identical containers", neg: true, needs: /container|envelope|numbered|\bpack(?:s|ets?|ages?)?\b|\bkits?\b/i },
+        { re: /allocation\s+(?:was\s+)?conceal/i, w: 0.82, note: "allocation concealed", neg: true, nounNeedsMethod: true, fromParty: true },
+        { re: /conceal(?:ed|ment)\s+(?:of\s+)?(?:the\s+)?allocation/i, w: 0.82, note: "concealment of allocation", neg: true, nounNeedsMethod: true, fromParty: true },
+        { re: /\bSNOSE\b/, w: 0.85, note: "SNOSE", neg: true, envelope: true },
         // central / off-site / independent randomisation implies concealment (Handbook)
-        { re: /central(?:ly)?\s+(?:randomi[sz]|allocat|administered)/i, w: 0.85, note: "central randomisation", neg: true },
+        { re: /central(?:ly)?\s+(?:randomi[sz]|allocat|administered)/i, w: 0.85, note: "central randomisation", neg: true, administered: true },
         { re: /(?:off[\s-]?site|remote|third[\s-]?party)\s+randomi[sz]/i, w: 0.82, note: "off-site randomisation", neg: true },
         { re: /independent\s+(?:statistician|pharmacist|pharmacy|person|researcher|party|unit|centre|center)\s+(?:who\s+)?(?:prepared|generated|held|performed|administered|randomi|kept|controlled|managed)/i, w: 0.84, note: "independent party held/prepared allocation", neg: true },
         { re: /allocation\s+(?:was\s+)?(?:performed|done|carried out|generated|managed)\s+(?:centrally|off[\s-]?site|remotely|by\s+(?:an?\s+)?independent)/i, w: 0.85, note: "allocation performed centrally/independently", neg: true },
@@ -209,30 +209,134 @@
     return NEG_RE.test(pre);
   }
 
+  // A negation in the cue's own clause also negates it: after the cue ("opaque
+  // envelopes were not used"), or further back than the 28-character window when
+  // it is neither/nor or says the method is unknown ("it could not be determined
+  // whether allocation was concealed"). A plain "not" further back is left alone:
+  // "a researcher not involved in the study ... computer-generated list" is Low.
+  // The clause ends at a sentence end, ; : or a newline, at a comma, or at a
+  // joining word, so "No, the sequence was computer-generated" and "opaque
+  // envelopes and assessors were not blinded" are not read as negated.
+  var CLAUSE_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who)\b/ig;
+  var NEG_BEFORE_RE = /\b(?:neither|nor)\b|(?:\b(?:not|never|cannot)|n't)\s+(?:been\s+|be\s+)?(?:determined|reported|stated|described|clear|known|mentioned|specified|documented|possible)\b|\bunable\s+to\s+(?:determine|tell|know|confirm)\b|\bunclear\s+(?:whether|if)\b/i;
+  // After the cue, a negation is the cue's own only when it says the method was not used, done, kept, possible or
+  // reported ("envelopes were not used", "concealment was not described"). "This double-blind trial did not show a
+  // difference" and "codes were not released until database lock" say nothing against the cue: main's reading stays.
+  var NEG_USE = "(?=(?:\\s+(?:been|be|being|ever|always|in\\s+fact|\\w+ly))*\\s+(?:used?|using|utili[sz]ed?|done|performed|applied|implemented|employed|adopted|undertaken|" +
+    "carried\\s+out|conducted|attempted|ensured|achieved|maintained|preserved|kept|possible|feasible|practicable|practical|sealed|opaque|" +
+    "concealed|blinded|masked|randomi[sz]ed|generated|adequate|reported|described|stated|mentioned|specified|documented|detailed|clear|known|" +
+    "available|successful|effective)\\b)";
+  var NEG_AFTER_RE = new RegExp("(?:\\b(?:not|never|neither|nor|cannot)\\b|n't\\b)" + NEG_USE, "i");
+  var CLAUSE_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|who)\b/ig;
+  var NEG_VERB_RE = new RegExp("(?:\\b(?:was|were|is|are|had|has|have|be|been|did|does|do)\\s*(?:,[^,.;:!?\\n]{0,40},\\s*)?(?:not|never)\\b|\\b(?:was|were|is|are|had|has|have|did|does|do)n't\\b)" + NEG_USE, "i");
+  // After the cue, a causal "as they/it ..." clause and a ", which ..." clause also end the
+  // cue's clause: "assessors were blinded as they were not involved" stays blinded.
+  var AFTER_BREAK_RE = /[;:,\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|whose|so\s+that|who|which|that)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
+  var AFTER_BREAK_NO_COMMA_RE = /[;:\n]|[.!?](?=\s|$)|\b(?:and|but|while|whereas|although|though|however|because|since|whose|so\s+that|who|which|that)\b|\bas(?=\s+(?:they|he|she|it|we|these|those|this)\b)/ig;
+
+  // "a statistician not involved in the trial", "patients not responding to metformin": the "not"
+  // describes that person, not the cue before it.
+  var NOT_OF_PERSON_RE = /\b(?:statistician|pharmacist|pharmacy|researcher|investigator|nurse|person|staff|member|personnel|coordinator|clinician|physician|individual|someone|party|those|patient|participant|subject|people)s?\s+not\s+(?:\w+\s+)?(?:involved|participating|responding|responsive|taking\s+part|engaged|connected|associated|affiliated)\b/ig;
+
+  function clauseNegated(text, idx, len) {
+    var from = Math.max(0, idx - 400), before = text.slice(from, idx), m, cut = 0;
+    CLAUSE_BREAK_RE.lastIndex = 0;
+    while ((m = CLAUSE_BREAK_RE.exec(before))) cut = m.index + m[0].length;
+    if (NEG_BEFORE_RE.test(before.slice(cut))) return true;
+    var after = text.slice(idx + len, idx + len + 400).replace(NOT_OF_PERSON_RE, " ");
+    AFTER_BREAK_RE.lastIndex = 0;
+    m = AFTER_BREAK_RE.exec(after);
+    if (NEG_AFTER_RE.test(m ? after.slice(0, m.index) : after)) return true;
+    // Commas inside the sentence do not end the cue's clause when its own verb is
+    // negated further on: "opaque envelopes, numbered sequentially, were not used".
+    // Only a negated auxiliary counts here, so "a double-blind, placebo-controlled
+    // trial in patients not responding" still reads as double-blind.
+    // ", however," is an aside here, not a new clause.
+    var rest = after.replace(/,\s*however\s*,/gi, " ");
+    AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
+    m = AFTER_BREAK_NO_COMMA_RE.exec(rest);
+    if (NEG_VERB_RE.test(m ? rest.slice(0, m.index) : rest)) return true;
+    // A who/which/that/whose clause after the cue: a "not used" inside it ("envelopes, which were not used in this
+    // trial, ...") or after it ("envelopes prepared by staff who were independent of the trial were not used")
+    // negates the cue. Any other "not" there ("which was not disclosed", "who were not involved") does not.
+    if (m && /^(?:who|which|that|whose)$/i.test(m[0])) {
+      var rel = rest.slice(m.index + m[0].length);
+      AFTER_BREAK_NO_COMMA_RE.lastIndex = 0;
+      m = AFTER_BREAK_NO_COMMA_RE.exec(rel);
+      return NEG_VERB_RE.test(m ? rel.slice(0, m.index) : rel);
+    }
+    return false;
+  }
+
+  // "allocation concealment" / "concealment of allocation" is a noun phrase: the cue matches it whatever the
+  // sentence says ("Allocation concealment was inadequate", "Allocation concealment: not reported"). It is a
+  // weak cue unless its part of the sentence (up to a semicolon) says concealment was done or names a method,
+  // and says nothing against it. "Allocation was concealed" is not the noun phrase and is not affected.
+  var CONCEAL_ADVERSE_RE = /\b(?:not|no|never|cannot|none|nor|neither|without|inadequate(?:ly)?|inappropriate(?:ly)?|unclear|uncertain|unknown|absent|absence|lack(?:s|ed|ing)?|poor(?:ly)?|insufficient(?:ly)?|unavailable|unreported|unspecified|undescribed|missing|fail(?:s|ed|ure)?|questionable|doubtful|compromised|broken|violated|high\s+risk|open[\s-]+(?:list|label|table|allocation|random))\b|n't\b/i;
+  var CONCEAL_DONE_RE = /\b(?:adequate(?:ly)?|appropriate(?:ly)?|ensured?|achieved?|maintained|guaranteed?|preserved|secured?|performed|implemented|done|yes|low\s+risk|envelopes?|central(?:ly|i[sz]ed)?|pharmac(?:y|ies|ists?)|telephone|phone|web|online|internet|interactive|ivrs|iwrs|independent(?:ly)?|third[\s-]party|off[\s-]?site|remote(?:ly)?|sealed|opaque|coded|numbered|containers?|concealed)\b/i;
+  function concealmentNounIsWeak(match, isNoun, sentence) {
+    if (!isNoun) return false;
+    var part = sentence, at = sentence.toLowerCase().indexOf(match.replace(/\s+/g, " ").toLowerCase());
+    if (at >= 0) {
+      var a = sentence.lastIndexOf(";", at), b = sentence.indexOf(";", at);
+      part = sentence.slice(a + 1, b < 0 ? sentence.length : b);
+    }
+    return CONCEAL_ADVERSE_RE.test(part) || !CONCEAL_DONE_RE.test(part);
+  }
+
+  // Three more weak readings (review of #953 @6555153d). Main gave Some concerns for each; the 1.2 answer is NI.
+  // - "centrally administered" with nothing about randomisation, allocation or assignment in the sentence is a
+  //   drug or a test given centrally, not central randomisation.
+  // - Allocation "concealed from" assessors, participants, patients or the statistician is blinding. Concealment
+  //   is from those who recruit: a party that names investigators, recruiters or enrolling staff keeps the cue.
+  // - Envelopes said to be not sealed, not opaque or not numbered in the same sentence.
+  var ADMIN_CONTEXT_RE = /randomi[sz]|allocat|assign/i;
+  var FROM_OTHERS_RE = /\b(?:assessors?|evaluators?|raters?|observers?|examiners?|outcome|participants?|patients?|subjects?|volunteers?|parents?|care(?:rs?|givers?)|famil(?:y|ies)|statisticians?|analysts?|data\s+managers?|radiologists?|pathologists?|readers?)\b/i;
+  var FROM_RECRUITERS_RE = /recruit|enrol|investigator|researcher|clinician|physician|surgeon|doctor|nurse|staff|personnel|team|site|cent(?:re|er)|everyone|all\s+parties|those\s+(?:who\s+)?(?:assign|allocat|randomi[sz])/i;
+  var ENVELOPE_NOT_RE = /(?:\b(?:not|never)|n't)\s+(?:\w+ly\s+)?(?:sealed|opaque|numbered)\b|\b(?:unsealed|unnumbered|non[\s-]?opaque|translucent|transparent)\b/i;
+  function concealedFromOthers(text, idx) {
+    var tail = text.substr(idx, 300), end = tail.search(/[.;\n]/);
+    var m = /\bconceal\w*\b[^.;]*?\bfrom\s+([^.;]*)/i.exec(end < 0 ? tail : tail.slice(0, end));
+    return !!m && FROM_OTHERS_RE.test(m[1]) && !FROM_RECRUITERS_RE.test(m[1]);
+  }
+
+  function negatedCueWarning(sentence) {
+    return "negated cue: '" + sentence + "' \u2014 check manually";
+  }
+
   // --- sentence extraction around a match ----------------------------------
   function sentenceAround(text, idx, len) {
     // find sentence boundaries (. ! ? or newline) around [idx, idx+len)
     var start = idx, end = idx + len;
+    // A newline always ends a sentence; . ! ? only when whitespace (or the end of
+    // the text) follows, so "ClinicalTrials.gov" and "p=0.05" do not.
     for (var i = idx; i > 0 && idx - i < 400; i--) {
       var c = text[i - 1];
-      if ((c === "." || c === "!" || c === "?" || c === "\n") && /\s/.test(text[i] || " ")) { start = i; break; }
+      if (c === "\n" || ((c === "." || c === "!" || c === "?") && /\s/.test(text[i] || " "))) { start = i; break; }
       start = i - 1;
     }
     for (var j = end; j < text.length && j - end < 400; j++) {
       var d = text[j];
-      if (d === "." || d === "!" || d === "?" || d === "\n") { end = j + 1; break; }
+      if (d === "\n" || ((d === "." || d === "!" || d === "?") && /\s/.test(text[j + 1] || " "))) { end = j + 1; break; }
       end = j + 1;
     }
     return text.slice(start, end).replace(/\s+/g, " ").trim();
   }
 
   // --- core: score one domain over text ------------------------------------
-  // Returns { judgment: 'low'|'high'|'unclear', confidence, sentence, cue, votes }
+  // Returns { judgment: 'low'|'high'|'unclear', confidence, sentence, cue, votes, warnings }
+  // (no warnings field when there is no text to read).
   function scoreDomain(text, domain) {
     if (!text || !domain) return { judgment: "unclear", confidence: 0, sentence: "", cue: "", votes: [] };
     var t = String(text);
     var best = { low: null, high: null };
     var votes = [];
+    var negated = [];
+
+    function skipNegated(m) {
+      var s = sentenceAround(t, m.index, m[0].length);
+      if (negated.indexOf(s) < 0) negated.push(s);
+    }
 
     function scan(cues, side) {
       for (var k = 0; k < cues.length; k++) {
@@ -240,11 +344,18 @@
         cue.re.lastIndex = 0;
         var m = cue.re.exec(t);
         if (!m) continue;
-        if (cue.neg && isNegated(t, m.index)) continue; // negated low cue -> skip
+        if (cue.neg && isNegated(t, m.index)) { skipNegated(m); continue; } // negated low cue -> skip
         // A cue whose pattern spans a gap (e.g. "participants ... blinded") can contain the
         // negation itself ("participants were not blinded"); read the matched span too.
-        if (cue.neg && NEG_IN_SPAN_RE.test(m[0])) continue;
+        if (cue.neg && NEG_IN_SPAN_RE.test(m[0])) { skipNegated(m); continue; }
+        if (cue.neg && clauseNegated(t, m.index, m[0].length)) { skipNegated(m); continue; }
         var rec = { side: side, w: cue.w, note: cue.note, idx: m.index, match: m[0] };
+        // A cue that needs a companion word ("opaque" needs envelopes) and has none in its sentence is weak.
+        if (cue.needs && !cue.needs.test(sentenceAround(t, m.index, m[0].length))) rec.weak = true;
+        if (cue.administered && /administered/i.test(m[0]) && !ADMIN_CONTEXT_RE.test(sentenceAround(t, m.index, m[0].length))) rec.weak = true;
+        if (cue.fromParty && concealedFromOthers(t, m.index)) rec.weak = true;
+        if (cue.envelope && ENVELOPE_NOT_RE.test(sentenceAround(t, m.index, m[0].length))) rec.weak = true;
+        if (cue.nounNeedsMethod && concealmentNounIsWeak(m[0], /concealment/i.test(t.substr(m.index, m[0].length + 4)), sentenceAround(t, m.index, m[0].length))) rec.weak = true;
         votes.push(rec);
         if (!best[side] || cue.w > best[side].w) best[side] = rec;
       }
@@ -258,7 +369,10 @@
       winner = hi.w >= lo.w ? hi : lo;
     } else winner = hi || lo;
 
-    if (!winner) return { judgment: "unclear", confidence: 0.2, sentence: "", cue: "", votes: votes };
+    // A skipped (negated) low cue never awards Low. When nothing else decides the
+    // domain it stays unclear; unless High won, the reviewer is told which sentence to check.
+    var warnings = (winner && winner.side === "high") ? [] : negated.map(negatedCueWarning);
+    if (!winner) return { judgment: "unclear", confidence: 0.2, sentence: negated[0] || "", cue: negated.length ? "negated cue" : "", votes: votes, warnings: warnings };
 
     var judgment = winner.side === "low" ? "low" : "high";
     // confidence: cue strength, tempered when an opposing cue of similar strength exists
@@ -266,7 +380,10 @@
     var conf = winner.w;
     if (opp) conf = Math.max(0.45, winner.w - 0.6 * opp.w);
     var sentence = sentenceAround(t, winner.idx, winner.match.length);
-    return { judgment: judgment, confidence: +conf.toFixed(2), sentence: sentence, cue: winner.note, votes: votes };
+    var out = { judgment: judgment, confidence: +conf.toFixed(2), sentence: sentence, cue: winner.note, votes: votes, warnings: warnings };
+    // weakOnly: Low rests only on weak cues. The judgment is unchanged; suggestRoB2 reads the flag for 1.2.
+    if (judgment === "low" && votes.every(function (v) { return v.side !== "low" || v.weak; })) out.weakOnly = true;
+    return out;
   }
 
   // Map RoBBR/Cochrane bias string -> canonical domain key (for benchmarking).
@@ -294,12 +411,16 @@
       },
       judge: function (a) {
         var yy = function (v) { return v === "Y" || v === "PY"; }, nn = function (v) { return v === "N" || v === "PN"; };
-        // Sterne 2019 D1 algorithm: adequate sequence + concealment, with no
-        // evidence of a baseline problem (N/PN/NI on 1.3), -> Low. Only a
-        // positive baseline-imbalance signal (Y/PY on 1.3) blocks Low.
-        if (yy(a["1.1"]) && yy(a["1.2"]) && !yy(a["1.3"])) return "low";
-        if (nn(a["1.1"]) || nn(a["1.2"]) || yy(a["1.3"])) return "high";
-        return "some";
+        // RoB 2 full guidance (2019) Tables 3 and 4 for D1:
+        //   1.2 N/PN                      -> High (not concealed)
+        //   1.2 NI: 1.3 Y/PY -> High, else -> Some concerns
+        //   1.2 Y/PY: 1.3 Y/PY or 1.1 N/PN -> Some concerns
+        //             1.1 Y/PY/NI and 1.3 N/PN/NI -> Low
+        // An unanswered 1.2 is read as NI.
+        if (nn(a["1.2"])) return "high";
+        if (!yy(a["1.2"])) return yy(a["1.3"]) ? "high" : "some";
+        if (yy(a["1.3"]) || nn(a["1.1"])) return "some";
+        return "low";
       } },
     { id: "D2", name: "Deviations from intended interventions", q: ["2.1", "2.2", "2.5"],
       questions: {
@@ -376,9 +497,27 @@
       D4: { "4.1": "PN", "4.3": det.judgment === "low" ? "PN" : (det.judgment === "high" ? "PY" : "NI") },
       D5: { "5.1": answerFromJudgment(rep.judgment, "lowIsYes"), "5.2": rep.judgment === "high" ? "PY" : "PN" },
     };
+    // Under the guidance table 1.2 Y/PY gives D1 Low without a sequence cue. "opaque capsules" or "placebo identical
+    // in appearance" describe the drug, not concealment: with no sequence cue main gave Some concerns, and that is
+    // kept (1.2 NI) with a warning naming the sentence.
+    var weakD1 = alloc.weakOnly && seq.judgment !== "low" ? ["weak concealment cue: '" + alloc.sentence + "' \u2014 check manually"] : [];
+    if (weakD1.length) answers.D1["1.2"] = "NI";
+    // A sequence cue that says the sequence was not random (odd or even day, day of the week, quasi-random, order
+    // of admission) names a method whose next allocation can be known in advance, which the guidance answers as
+    // 1.2 No. Some of these have no cue on the concealment side, so 1.2 was NI: main gave High for 1.1 PN, and the
+    // guidance table gives Some concerns for 1.2 NI. 1.2 is set to PN, which keeps High, and the sentence is named.
+    var predictableD1 = seq.judgment === "high" && answers.D1["1.2"] === "NI"
+      ? ["predictable allocation: '" + seq.sentence + "' \u2014 1.2 set to Probably no; check manually"] : [];
+    if (predictableD1.length) answers.D1["1.2"] = "PN";
     var support = { D1: seq.sentence || alloc.sentence, D2: perf.sentence, D3: attr.sentence, D4: det.sentence, D5: rep.sentence };
     var cues = { D1: seq.cue || alloc.cue, D2: perf.cue, D3: attr.cue, D4: det.cue, D5: rep.cue };
     var conf = { D1: Math.max(seq.confidence, alloc.confidence), D2: perf.confidence, D3: attr.confidence, D4: det.confidence, D5: rep.confidence };
+    var w = function () {
+      var out = [];
+      for (var a = 0; a < arguments.length; a++) (arguments[a].warnings || []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+      return out;
+    };
+    var warnings = { D1: w(seq, alloc).concat(weakD1, predictableD1), D2: w(perf, attr), D3: w(attr), D4: w(det), D5: w(rep) };
 
     var verdicts = {};
     for (var i = 0; i < ROB2_DOMAINS.length; i++) {
@@ -386,7 +525,7 @@
       verdicts[d.id] = d.judge(answers[d.id]);
     }
     verdicts.overall = overallRoB2(verdicts);
-    return { framework: "RoB2", answers: answers, verdicts: verdicts, support: support, cues: cues, confidence: conf,
+    return { framework: "RoB2", answers: answers, verdicts: verdicts, support: support, cues: cues, confidence: conf, warnings: warnings,
              raw: { sequence: seq, allocation: alloc, performance: perf, detection: det, attrition: attr, reporting: rep } };
   }
 
@@ -419,20 +558,20 @@
   ];
 
   function suggestRobinsI(text) {
-    var out = { framework: "ROBINS-I", verdicts: {}, support: {}, cues: {}, confidence: {} };
+    var out = { framework: "ROBINS-I", verdicts: {}, support: {}, cues: {}, confidence: {}, warnings: {} };
     for (var i = 0; i < ROBINSI_DOMAINS.length; i++) {
-      var d = ROBINSI_DOMAINS[i], j, sent = "", cue = "", conf = 0;
+      var d = ROBINSI_DOMAINS[i], j, sent = "", cue = "", conf = 0, warn = [];
       if (d.maps) {
         var s = scoreDomain(text, DOMAINS[d.maps]);
         j = s.judgment === "low" ? "low" : (s.judgment === "high" ? "serious" : "moderate");
-        sent = s.sentence; cue = s.cue; conf = s.confidence;
+        sent = s.sentence; cue = s.cue; conf = s.confidence; warn = s.warnings || [];
       } else {
         var lowM = d.cue.low.exec(text || ""), highM = d.cue.high.exec(text || "");
         if (highM) { j = "serious"; sent = sentenceAround(text, highM.index, highM[0].length); cue = "ROBINS-I high cue"; conf = 0.7; }
         else if (lowM) { j = "low"; sent = sentenceAround(text, lowM.index, lowM[0].length); cue = "ROBINS-I low cue"; conf = 0.7; }
         else { j = "moderate"; conf = 0.2; }
       }
-      out.verdicts[d.id] = j; out.support[d.id] = sent; out.cues[d.id] = cue; out.confidence[d.id] = conf;
+      out.verdicts[d.id] = j; out.support[d.id] = sent; out.cues[d.id] = cue; out.confidence[d.id] = conf; out.warnings[d.id] = warn;
     }
     var order = { low: 0, moderate: 1, serious: 2, critical: 3 }, worst = "low";
     for (var k in out.verdicts) if (order[out.verdicts[k]] > order[worst]) worst = out.verdicts[k];
