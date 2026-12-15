@@ -116,6 +116,13 @@ test('4: meta-regression matches R; a trial without the number is left out', () 
   // rma(yi, sei=se, mods=~x, method="REML"); "FE"; "DL"
   let r = f('REML');
   near(r.slope, 0.08445404801); near(r.seSlope, 0.05234681418); near(r.intercept, -169.87653486, 1e-2); near(r.seIntercept, 105.18384941, 1e-2); near(r.tau2, 0.10490945884, 5e-6); near(r.pValue, 0.10666718, 5e-6);
+  // plain Fisher scoring oscillates here (it returned tau2 3.4328, slope -0.3318). rma(yi, vi, mods=~x, method="REML")
+  // stops too ("did not converge"); with control=list(stepadj=.5) and optimize() on the REML likelihood: tau2 1.7226052146;
+  // rma(..., tau2=1.7226052146): slope -0.3668580699 (se 0.2957682442, z p 0.2148435558), intercept 1.8077212198 (se 1.5558255869)
+  const osc = call(`MetaAnalysis.metaRegression(__d.y, __d.v, __d.x, 'REML')`, { y: [-.04, -1.68, .18, 1.85, -.07, -.16, 1.62], v: [10, .1, 10, .1, 1, 10, 10], x: [1, 8, 4, 4, 2, 6, 1] });
+  assert.ok(!osc.error, osc.error);
+  near(osc.tau2, 1.7226052146, 1e-6, 'tau2'); near(osc.slope, -0.3668580699, 1e-6, 'slope'); near(osc.seSlope, 0.2957682442, 1e-6, 'se');
+  near(osc.pValue, 0.2148435558, 1e-6, 'p'); near(osc.intercept, 1.8077212198, 1e-6); near(osc.seIntercept, 1.5558255869, 1e-6);
   r = f('FE'); near(r.slope, 0.09051786607); near(r.seSlope, 0.03486748149); near(r.pValue, 0.00943012);
   r = f('DL'); near(r.slope, 0.0843026); near(r.seSlope, 0.05321532); near(r.tau2, 0.1113628);
   near(call('MetaAnalysis.metaRegressionR2(__d.y, __d.v, 0.10490945884)', { y: yi, v: vi }), 0.3664601, 1e-5);
@@ -195,7 +202,7 @@ test('9: IPD and published data are never split from the same trials', () => {
   setResults(yi, se);
   p.run('APP.aggregateData = []');
   assert.match(dispatch('ipdADSynthesis'), /Not computed/);
-  p.run(`var __got = null, __realSynthesis = BeyondR40.ipdADSynthesis; BeyondR40.ipdADSynthesis = (a, b) => { __got = [a, b]; return {}; }; APP.aggregateData = [{ study: 'Pub', effect: 0.3, variance: 0.04 }]`);
+  p.run(`var __got = null, __realSynthesis = BeyondR40.ipdADSynthesis; BeyondR40.ipdADSynthesis = (a, b) => { __got = [a, b]; return {}; }; APP.aggregateData = [{ study: 'Pub', effect: 0.3, se: 0.2, variance: 0.04, measure: 'HR' }]; APP.analysisSettings = { outcomeType: 'survival' }`);
   dispatch('ipdADSynthesis');
   const [ipd, ad] = call('__got');
   assert.equal(ipd.length, 6);
@@ -207,34 +214,70 @@ test('9b: a published trial that is also in the patient data is refused, unless 
   // IPD A 0 (var .04) and B .4 (var .04); published B again. Counted twice the page gave 3 studies, 0.2667 [0.0053, 0.5280].
   const ipdRes = { studies: [{ study: 'A', effect: 0, se: 0.2, variance: 0.04 }, { study: 'B', effect: 0.4, se: 0.2, variance: 0.04 }],
     pooled: { pooled: 0.2, se: 0.2, ci_lower: -0.19, ci_upper: 0.59, pValue: 0.3, tau2: 0, I2: 0, k: 2 }, outcomeType: 'binary' };
-  call('(APP.results = __d, APP.aggregateData = [], __notes = [], 1)', ipdRes);
-  p.run('addAggregateData("B", .4, .2, 100)');
+  call('(APP.results = __d, APP.aggregateData = [], __notes = [], APP.analysisSettings = { outcomeType: "binary" }, 1)', ipdRes);
+  p.run('addAggregateData("B", .4, .2, 100, null, { measure: "OR" })');
   let out = dispatch('ipdADSynthesis');
   assert.match(out, /Not computed/, out); assert.match(out, /\bB\b/); assert.doesNotMatch(out, /0\.2666|0\.267/);
   // the same identifier written differently is the same trial
-  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData(" b ", .4, .2, 100)');
+  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData(" b ", .4, .2, 100, null, { measure: "OR" })');
   assert.match(dispatch('ipdADSynthesis'), /Not computed/);
   // a published trial listed twice is refused; entering it again in the dialog replaces the earlier entry
-  call('(APP.aggregateData = [{ study: "C", effect: .1, se: .2, variance: .04 }, { study: "C", effect: .1, se: .2, variance: .04 }], 1)');
+  call('(APP.aggregateData = [{ study: "C", effect: .1, se: .2, variance: .04, measure: "OR" }, { study: "C", effect: .1, se: .2, variance: .04, measure: "OR" }], 1)');
   assert.match(dispatch('ipdADSynthesis'), /Not computed.*\bC\b/s);
-  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData("C", .1, .2, 100); addAggregateData("C", .3, .2, 100)');
+  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData("C", .1, .2, 100, null, { measure: "OR" }); addAggregateData("C", .3, .2, 100, null, { measure: "OR" })');
   assert.deepEqual(call('APP.aggregateData.map(a => [a.study, a.effect])'), [['C', 0.3]]);
   // the synthesis itself refuses an overlap whoever calls it
   assert.match(call(`BeyondR40.ipdADSynthesis([{study:'A',yi:0,vi:.04},{study:'B',yi:.4,vi:.04}], [{study:'B',yi:.4,vi:.04}]).error`), /\bB\b/);
   // as the refusal says: enter B again with the box ticked; it replaces B's patient data: A (IPD) + B (published) = 2
-  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData("B", .4, .2, 100)');
+  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData("B", .4, .2, 100, null, { measure: "OR" })');
   assert.match(dispatch('ipdADSynthesis'), /use these published numbers in place of its patient data/);
-  p.run('addAggregateData("B", .4, .2, 100, null, { replacesIPD: true })');
+  p.run('addAggregateData("B", .4, .2, 100, null, { replacesIPD: true, measure: "OR" })');
   assert.equal(call('APP.aggregateData.length'), 1);
   out = dispatch('ipdADSynthesis');
   assert.doesNotMatch(out, /Not computed/, out);
   assert.match(out, /&quot;total&quot;: 2|"total": 2/, out); assert.match(out, /&quot;ipd&quot;: 1|"ipd": 1/);
   // the yes/no button runs the same check
   p.sandbox.__d = ['A', 'B'].flatMap((study, s) => Array.from({ length: 24 }, (_, i) => ({ study, treatment: i % 2, event: Math.floor(i / 2) % 3 === 0 ? 1 : 0, time: 1 + i })));
-  p.run(`APP.data = __d; APP.aggregateData = []; __notes = []; addAggregateData("A", .1, .3, 50)`);
+  p.run(`APP.data = __d; APP.aggregateData = []; __notes = []; addAggregateData("A", .1, .3, 50, null, { measure: "OR" })`);
   for (const [id, v] of Object.entries({ varStudy: 'study', varTreatment: 'treatment', varEvent: 'event', outcomeType: 'binary' })) el(id).value = v;
   p.run('__notes = []; runCombinedIPDADAnalysis()');
   assert.ok(call('__notes').some(n => /Not computed/.test(n[0]) && /\bA\b/.test(n[0])), JSON.stringify(call('__notes')));
+});
+
+test('9c: published data on another scale, or with no usable uncertainty, are refused by name', () => {
+  const ipdRes = { studies: [{ study: 'A', effect: 0, se: 0.2, variance: 0.04 }, { study: 'B', effect: 0.4, se: 0.2, variance: 0.04 }],
+    pooled: { pooled: 0.2, se: 0.2, ci_lower: -0.19, ci_upper: 0.59, pValue: 0.3, tau2: 0, I2: 0, k: 2 }, outcomeType: 'survival' };
+  call('(APP.results = __d, APP.aggregateData = [], __notes = [], APP.analysisSettings = { outcomeType: "survival", effectMeasure: "HR" }, 1)', ipdRes);
+  // a mean difference pooled with log hazard ratios
+  p.run('addAggregateData("P", .3, .1, 100, null, { measure: "MD" })');
+  let out = dispatch('ipdADSynthesis');
+  assert.match(out, /Not computed/, out); assert.match(out, /\bP\b/); assert.match(out, /MD/); assert.match(out, /HR/);
+  // no measure recorded: not assumed
+  call('(APP.aggregateData = [{ study: "Q", effect: .3, se: .1, variance: .01 }], 1)');
+  assert.match(dispatch('ipdADSynthesis'), /Not computed.*\bQ\b/s);
+  // same measure runs
+  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData("P", .3, .1, 100, null, { measure: "HR" })');
+  assert.doesNotMatch(dispatch('ipdADSynthesis'), /Not computed/);
+  // an SE of 0, below 0 or not a number is refused when entered, and never floored to 1e-10 in the synthesis
+  for (const bad of [0, -0.1, NaN, Infinity]) {
+    call('(APP.aggregateData = [], __notes = [], 1)');
+    p.sandbox.__bad = bad;
+    p.run('addAggregateData("Z", .3, __bad, 100, null, { measure: "HR" })');
+    assert.equal(call('APP.aggregateData.length'), 0, 'accepted SE ' + bad);
+    assert.ok(call('__notes').some(n => /\bZ\b/.test(n[0]) && /standard error/i.test(n[0])), JSON.stringify(call('__notes')));
+  }
+  call('(APP.aggregateData = [{ study: "Z", effect: .3, se: 0, variance: 0, measure: "HR" }], 1)');
+  out = dispatch('ipdADSynthesis');
+  assert.match(out, /Not computed.*\bZ\b/s, out); assert.match(out, /standard error/i);
+  assert.match(call(`BeyondR40.ipdADSynthesis([{study:'A',yi:0,vi:.04},{study:'B',yi:.4,vi:.04}], [{study:'Z',yi:.3,vi:0}]).error`), /\bZ\b/);
+  // the yes/no button: its patient data give log odds ratios, so a published HR is refused
+  p.sandbox.__d = ['A', 'B'].flatMap((study, s) => Array.from({ length: 24 }, (_, i) => ({ study, treatment: i % 2, event: Math.floor(i / 2) % 3 === 0 ? 1 : 0, time: 1 + i })));
+  p.run('APP.data = __d; APP.aggregateData = []; addAggregateData("C", .1, .3, 50, null, { measure: "HR" })');
+  for (const [id, v] of Object.entries({ varStudy: 'study', varTreatment: 'treatment', varEvent: 'event', outcomeType: 'binary' })) el(id).value = v;
+  p.run('__notes = []; runCombinedIPDADAnalysis()');
+  assert.ok(call('__notes').some(n => /Not computed/.test(n[0]) && /\bC\b/.test(n[0]) && /HR/.test(n[0])), JSON.stringify(call('__notes')));
+  // the dialog asks for the measure
+  assert.match(p.run('String(showAddAggregateDataModal)'), /id="adMeasure"/);
 });
 
 test('10: model averaging uses maximum likelihood fits', () => {

@@ -32200,12 +32200,26 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  if (method !== 'FE') {
   const f0 = fit(0);
   tau2 = Math.max(0, (f0.QE - (k - 2)) / f0.trP);
-  for (let it = 0; method !== 'DL' && it < 1000; it++) {
-   const f = fit(tau2);
-   const next = Math.max(0, tau2 + (f.yPPy - f.trP) / f.trPP);
-   const done = Math.abs(next - tau2) <= 1e-12 * (1 + tau2);
-   tau2 = next;
-   if (done) break;
+  // REML: Fisher scoring, each step halved until the restricted log-likelihood
+  // -(sum log(v + tau2) + log det X'WX + y'Py) / 2 does not fall and the score (y'PPy - tr P) / 2 shrinks (damping, as
+  // metafor's control stepadj; the score test is needed because near the top the likelihood is flat to rounding).
+  // Undamped, the steps could cycle and the 1000th iterate was returned as the estimate (tau2 3.43 for an optimum of 1.72).
+  if (method !== 'DL') {
+   const ll = t2 => { const g = fit(t2); return -0.5 * (v.reduce((s, a) => s + Math.log(a + t2), 0) + Math.log(g.D) + g.QE); };
+   const sc = t2 => { const g = fit(t2); return (g.yPPy - g.trP) / 2; };
+   let converged = false;
+   for (let it = 0; it < 1000 && !converged; it++) {
+    const f = fit(tau2), l0 = ll(tau2), s0 = Math.abs(sc(tau2));
+    let step = (f.yPPy - f.trP) / f.trPP, next = Math.max(0, tau2 + step);
+    for (let h = 0; h < 60 && (ll(next) < l0 - 1e-13 * (1 + Math.abs(l0)) || Math.abs(sc(next)) > s0); h++) { step /= 2; next = Math.max(0, tau2 + step); }
+    converged = Math.abs(next - tau2) <= 1e-10 * (1 + tau2);
+    tau2 = next;
+   }
+   // at the answer the score (y'PPy - tr P) / 2 is 0, or negative with tau2 on its bound 0
+   const g = fit(tau2), score = (g.yPPy - g.trP) / 2;
+   if (!converged || !Number.isFinite(tau2) || (tau2 > 0 ? Math.abs(score) > 1e-6 * (1 + Math.abs(g.trP)) : score > 1e-6 * (1 + Math.abs(g.trP)))) {
+    return { error: 'Not computed: the REML estimate of the between-trial variance did not converge.' };
+   }
   }
  }
  const f = fit(tau2);
@@ -42530,6 +42544,26 @@ function performMultipleImputation(numImputations = 5) {
  // ignoring case). A match is refused unless the published entry says it replaces that trial's patient data
  // (replacesIPD), and then the trial's patient data are left out. A published trial added twice is refused.
  function ipdStudyKey(id) { return String(id == null ? '' : id).trim().toLowerCase(); }
+ // The scale of the per-trial effects the two-stage analysis produced: they follow the outcome type (log OR, mean
+ // difference, Cox log HR), whatever the measure drop-down said.
+ const IPD_PUBLISHED_MEASURES = { HR: 'log hazard ratio', OR: 'log odds ratio', RR: 'log risk ratio', RD: 'risk difference', MD: 'mean difference', SMD: 'standardised mean difference' };
+ function ipdFittedMeasure(settings) {
+ const t = settings && settings.outcomeType;
+ return t === 'binary' ? 'OR' : t === 'continuous' ? 'MD' : t === 'survival' ? 'HR' : null;
+ }
+ // Published entries that cannot be pooled with patient-data effects measured as ipdMeasure: another or no measure,
+ // or an SE (variance) that is not a positive finite number (it used to be floored to 1e-10 and outweighed the rest).
+ function ipdPublishedEntryProblems(published, ipdMeasure) {
+ const problems = [];
+ if (!ipdMeasure) problems.push('the measure of the patient-data analysis is not known (run the analysis first)');
+ published.forEach(s => {
+ const name = String(s.study).trim();
+ const vi = s.variance != null ? Number(s.variance) : Number(s.vi);
+ if (!(Number.isFinite(vi) && vi > 0) || (s.se != null && !(Number.isFinite(Number(s.se)) && Number(s.se) > 0))) problems.push('the published trial ' + name + ' has no usable standard error (it must be a positive number)');
+ if (ipdMeasure && s.measure !== ipdMeasure) problems.push('the published trial ' + name + (s.measure ? ' is a ' + (IPD_PUBLISHED_MEASURES[s.measure] || s.measure) + ' (' + s.measure + ')' : ' has no effect measure recorded') + ', but this synthesis pools ' + IPD_PUBLISHED_MEASURES[ipdMeasure] + 's (' + ipdMeasure + ')');
+ });
+ return problems;
+ }
  function ipdPublishedOverlap(ipdIds, published) {
  const ipdKeys = new Set(ipdIds.map(ipdStudyKey));
  const seen = new Map(), twice = [], overlap = [], replaced = [];
@@ -42544,7 +42578,10 @@ function performMultipleImputation(numImputations = 5) {
  return { problems: problems, replacedKeys: new Set(replaced.map(ipdStudyKey)) };
  }
  function addAggregateData(studyId, effect, se, n, nEvents = null, opts = {}) {
-
+ if (!(typeof se === 'number' && Number.isFinite(se) && se > 0) || !(typeof effect === 'number' && Number.isFinite(effect))) {
+ showNotification(`Not added: ${String(studyId).trim()}: ` + (Number.isFinite(effect) ? 'the standard error must be a positive number' : 'the effect must be a number'), 'error');
+ return null;
+ }
  const ci = MetaAnalysis.confidenceInterval(effect, se, 0.95);
  // the page has no remove button: entering a trial again replaces its earlier entry instead of listing it twice
  const before = APP.aggregateData.length;
@@ -42570,6 +42607,7 @@ function performMultipleImputation(numImputations = 5) {
 
  source: 'aggregate',
  replacesIPD: !!(opts && opts.replacesIPD),
+ measure: (opts && IPD_PUBLISHED_MEASURES[opts.measure]) ? opts.measure : null,
  weight: 1 / (se * se)
  });
 
@@ -42688,6 +42726,8 @@ function runCombinedIPDADAnalysis() {
 
 
  const overlap = ipdPublishedOverlap(allStudyResults.map(s => s.study).concat(droppedIPD), APP.aggregateData);
+ // this button's patient-data effects are log odds ratios; without patient data the published trials must share one measure
+ overlap.problems.push(...ipdPublishedEntryProblems(APP.aggregateData, APP.data && APP.data.length ? 'OR' : ((APP.aggregateData[0] || {}).measure || 'OR')));
  if (overlap.problems.length) {
  showNotification('Not computed: ' + overlap.problems.join('; ') + '.', 'error');
  return;
@@ -42816,6 +42856,10 @@ function showAddAggregateDataModal() {
  <input type="number" class="form-control" id="adEvents" placeholder="e.g., 120" aria-label="Number of Events (optional)">
  </div>
  <div class="form-group">
+ <label class="form-label">Effect measure</label>
+ <select class="form-select" id="adMeasure" aria-label="Effect measure">${Object.keys(IPD_PUBLISHED_MEASURES).map(m => `<option value="${m}"${m === (ipdFittedMeasure(APP.analysisSettings) || ipdFittedMeasure(ipdFormAnalysisConfig()) || 'HR') ? ' selected' : ''}>${m}: ${IPD_PUBLISHED_MEASURES[m]}</option>`).join('')}</select>
+ </div>
+ <div class="form-group">
  <label><input type="checkbox" id="adReplacesIPD"> This trial is also in the patient data: use these published numbers in place of its patient data</label>
  </div>
 
@@ -42839,9 +42883,7 @@ function showAddAggregateDataModal() {
 
  if (id && !isNaN(effect) && !isNaN(se) && !isNaN(n)) {
 
- addAggregateData(id, effect, se, n, events, { replacesIPD: document.getElementById('adReplacesIPD').checked });
-
- this.closest('.modal-overlay').remove();
+ if (addAggregateData(id, effect, se, n, events, { replacesIPD: document.getElementById('adReplacesIPD').checked, measure: document.getElementById('adMeasure').value })) this.closest('.modal-overlay').remove();
 
  } else {
 
@@ -84925,6 +84967,8 @@ function displayValidationResults(results) {
         if (!ipdStudies || !adStudies) return { error: "Need both IPD and AD studies" };
         // each trial once: a trial in both lists (or listed twice) would be counted as independent evidence
         const overlap = ipdPublishedOverlap(ipdStudies.map(s => s.study), adStudies.map(s => ({ study: s.study })));
+        const badVar = [...ipdStudies, ...adStudies].filter(s => !(Number.isFinite(Number(s.vi)) && Number(s.vi) > 0)).map(s => String(s.study).trim());
+        if (badVar.length) overlap.problems.push('no usable standard error for ' + badVar.join(', ') + ' (it must be a positive number)');
         if (overlap.problems.length) return { error: 'Not computed: ' + overlap.problems.join('; ') + '.' };
         if (ipdStudies.length + adStudies.length < 2) return { error: 'Not computed. At least 2 studies are needed.' };
 
@@ -89623,6 +89667,7 @@ function runBeyondR40(method) {
                         return;
                     }
                     const check = ipdPublishedOverlap(studies.map(s => s.study), APP.aggregateData || []);
+                    check.problems.push(...ipdPublishedEntryProblems(APP.aggregateData, ipdFittedMeasure(APP.analysisSettings)));
                     if (check.problems.length) {
                         result = { error: 'Not computed: ' + check.problems.join('; ') + '.' };
                         return;
