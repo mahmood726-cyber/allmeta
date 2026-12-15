@@ -1793,6 +1793,9 @@ class AdvancedFeaturesUI {
                 return;
             }
 
+            this.showPanel('cnma-results', false);
+            this.showPanel('cnma-prediction', false);
+
             const byStudy = {};
             nmaData.forEach(row => {
                 const key = row.study || 'Study';
@@ -1800,41 +1803,55 @@ class AdvancedFeaturesUI {
                 byStudy[key].push(row);
             });
 
+            // Offer every component label as the inactive arm (placebo / no treatment), keeping the choice made
+            const refSelect = document.getElementById('cnma-reference');
+            const labels = [...new Set(nmaData.flatMap(row => this.parseComponentLabel(row.treatment)))].sort();
+            let inactive = [];
+            if (refSelect) {
+                const chosen = refSelect.value;
+                refSelect.innerHTML = '';
+                const none = document.createElement('option');
+                none.value = 'none';
+                none.textContent = 'None (every label is a component)';
+                refSelect.appendChild(none);
+                labels.forEach(label => {
+                    const option = document.createElement('option');
+                    option.value = label;
+                    option.textContent = label;
+                    refSelect.appendChild(option);
+                });
+                refSelect.value = labels.includes(chosen) ? chosen : 'none';
+                if (refSelect.value !== 'none') inactive = [refSelect.value];
+            }
+
+            // The contrasts of a study with three or more arms are correlated; this model treats every
+            // contrast as independent, so such studies are refused rather than analysed wrongly.
+            const multiArm = Object.keys(byStudy).filter(key => byStudy[key].length > 2);
+            if (multiArm.length > 0) {
+                throw new Error(`studies with more than two arms are not supported here (${multiArm.slice(0, 5).join(', ')}). No result is shown.`);
+            }
+
             let cnmaData = [];
             Object.values(byStudy).forEach(arms => {
                 if (arms.length < 2) return;
                 const base = arms[0];
-                for (let i = 1; i < arms.length; i++) {
-                    const comp = arms[i];
-                    cnmaData.push({
-                        yi: comp.effect - base.effect,
-                        vi: Math.pow(comp.se, 2) + Math.pow(base.se, 2),
-                        treat1Components: this.parseComponentLabel(base.treatment),
-                        treat2Components: this.parseComponentLabel(comp.treatment)
-                    });
-                }
+                const comp = arms[1];
+                cnmaData.push({
+                    yi: comp.effect - base.effect,
+                    vi: Math.pow(comp.se, 2) + Math.pow(base.se, 2),
+                    treat1Components: this.parseComponentLabel(base.treatment),
+                    treat2Components: this.parseComponentLabel(comp.treatment)
+                });
             });
 
-            if (cnmaData.length === 0 && nmaData.length >= 2) {
-                const base = nmaData[0];
-                for (let i = 1; i < nmaData.length; i++) {
-                    const comp = nmaData[i];
-                    cnmaData.push({
-                        yi: comp.effect - base.effect,
-                        vi: Math.pow(comp.se, 2) + Math.pow(base.se, 2),
-                        treat1Components: this.parseComponentLabel(base.treatment),
-                        treat2Components: this.parseComponentLabel(comp.treatment)
-                    });
-                }
-            }
-
+            // Arms are never compared across studies: a study contributes only if it has two arms.
             if (cnmaData.length === 0) {
                 this.app.showToast('Need at least one study with two treatment arms for Component NMA', 'warning');
                 return;
             }
 
             const model = document.getElementById('cnma-model')?.value || 'additive';
-            const results = engine.componentNMA(cnmaData, { model });
+            const results = engine.componentNMA(cnmaData, { model, inactive });
             this.cnmaLatest = results;
             this.showPanel('cnma-results', true);
 

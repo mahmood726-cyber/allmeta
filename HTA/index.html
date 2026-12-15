@@ -3369,6 +3369,8 @@
                                 Decomposes complex interventions into individual components to estimate the contribution of each.
                                 Useful for behavioral interventions, multimodal treatments, and combination therapies.
                                 Reference: Welton et al. (2009), Rucker et al. (2020).
+                                Choose the placebo or no-treatment arm under Inactive arm; otherwise its label is fitted as a component.
+                                Studies with more than two arms are not analysed here.
                             </p>
                         </div>
 
@@ -3383,9 +3385,9 @@
                                     </select>
                                 </div>
                                 <div class="info-item">
-                                    <label>Reference</label>
-                                    <select id="cnma-reference" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Reference">
-                                        <option value="none">No active components</option>
+                                    <label>Inactive arm (placebo / no treatment)</label>
+                                    <select id="cnma-reference" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 4px;" aria-label="Inactive arm (placebo or no treatment)">
+                                        <option value="none">None (every label is a component)</option>
                                     </select>
                                 </div>
                             </div>
