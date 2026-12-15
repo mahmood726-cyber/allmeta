@@ -507,6 +507,11 @@ const MO_NETS = {
     ['S4', 'C', 'D', 0.8, 0.11, -0.2, 0.30], ['S5', 'A', 'D', 1.4, 0.25, 2.2, 0.18], ['S6', 'B', 'D', 0.1, 0.19, 1.9, 0.14],
     ['S7', 'A', 'B', 1.2, 0.12, 0.4, 0.16], ['S9', 'A', 'C', 0.2, 0.13, 2.4, 0.21],
     ['M', 'A', 'B', 0.6, 0.13, 1.2, 0.22], ['M', 'A', 'C', 1.0, 0.14, 1.8, 0.20], ['P', 'B', 'D', 0.8, 0.16, N_, N_], ['P', 'D', 'B', N_, N_, -1.5, 0.27]],
+  // round 8: outcomes missing in single studies (not split rows), so each correlation uses a different subset.
+  'missing outcomes': [['U1', 'A', 'B', 0.5, 0.10, N_, N_], ['U2', 'A', 'C', 0.9, 0.15, 1.6, 0.25], ['U3', 'B', 'C', -0.3, 0.20, 0.9, 0.12],
+    ['U4', 'C', 'D', N_, N_, -0.2, 0.30], ['U5', 'A', 'D', 1.4, 0.25, 2.2, 0.18], ['U6', 'B', 'D', 0.1, 0.19, 1.9, 0.14],
+    ['U7', 'A', 'B', 1.2, 0.12, 0.4, 0.16], ['U8', 'A', 'C', 0.2, 0.13, 2.4, 0.21], ['U9', 'B', 'D', N_, N_, 0.3, 0.2],
+    ['U10', 'A', 'D', 0.4, 0.22, N_, N_], ['M2', 'A', 'B', 0.6, 0.13, 1.2, 0.22], ['M2', 'A', 'C', 1.0, 0.14, N_, N_]],
   'chained 3-arm, shared second arm, reversed split': [['T1', 'Yv', 'Xa', 0.4, 0.12, -0.2, 0.18], ['T2', 'Zq', 'Xa', 1.1, 0.21, 0.6, 0.15], ['T3', 'Yv', 'Zq', 0.5, 0.17, 0.9, 0.26],
     ['T4', 'Wb', 'Xa', -0.3, 0.14, 0.2, 0.11], ['T5', 'Wb', 'Zq', 0.9, 0.23, 0.1, 0.19],
     ['C3', 'Xa', 'Yv', -0.5, 0.15, 0.3, 0.2], ['C3', 'Yv', 'Zq', 0.6, 0.18, 0.7, 0.16], ['Q', 'Zq', 'Wb', N_, N_, -0.4, 0.21], ['Q', 'Wb', 'Zq', 0.8, 0.13, N_, N_], ['T6', 'Xa', 'Yv', -0.2, 0.3, 0.4, 0.28]],
@@ -547,4 +552,103 @@ test('multi-outcome-nma: invariant to row order, entry direction, reference, tre
     }
     assert.equal(refs.size, T0.length, name + ': every treatment served as the reference');
   }
+});
+
+// ---------------------------------------------------------------- PR 904 review round 8
+// With outcomes missing, each pairwise correlation uses the studies reporting both, so the K x K matrix need not be a
+// correlation matrix. Codex's 12-study, 3-outcome repro: smallest eigenvalue -0.0417 (correlation scale); GLS then gave
+// outcome 3 a negative variance, clamped to 0, shown as SE 0.0000 with a zero-width CI and ok:true (main: SE 0.178713).
+// The matrix is now replaced by the nearest correlation matrix (Higham 2002, as R Matrix::nearPD(corr = TRUE)), with a
+// warning; a variance <= 0 or not finite is refused, never clamped. Oracle: R 4.6.0, lanes/mo_nearpd.R.
+const REPRO8 = `S1,A,B,NA,NA,-0.3,0.1,-1.2,0.1
+S2,A,B,NA,NA,0.4,0.1,-0.7,0.1
+S3,A,B,NA,NA,-0.8,0.1,-0.5,0.1
+S4,A,B,-0.3,0.1,NA,NA,0.4,0.1
+S5,A,B,-1.4,0.1,NA,NA,-0.4,0.1
+S6,A,B,1.7,0.1,NA,NA,-0.1,0.1
+S7,A,B,2,0.1,1.6,0.1,NA,NA
+S8,A,B,1,0.1,0.7,0.1,NA,NA
+S9,A,B,-0.2,0.1,-1,0.1,NA,NA
+S10,A,B,0.4,0.1,0,0.1,-0.7,0.1
+S11,A,B,-1.4,0.1,-1.8,0.1,-1.5,0.1
+S12,A,B,-1.2,0.1,-1.3,0.1,-1.1,0.1`;
+function csvStudies(src, K) {
+  const num = x => (x === 'NA' ? NaN : Number(x)), by = {}, order = [];
+  for (const l of src.split('\n')) {
+    const c = l.split(','), o = [];
+    for (let k = 0; k < K; k++) o.push({ yi: num(c[3 + 2 * k]), sei: num(c[4 + 2 * k]) });
+    if (!by[c[0]]) { by[c[0]] = []; order.push(c[0]); }
+    by[c[0]].push({ trtA: c[1], trtB: c[2], outcomes: o });
+  }
+  return order.map(id => ({ id, contrasts: by[id] }));
+}
+function symEig(A) {                                    // Jacobi eigenvalues of a small symmetric matrix (test helper)
+  const n = A.length, M = A.map(r => r.slice());
+  for (let sweep = 0; sweep < 100; sweep++) {
+    let off = 0;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += M[i][j] * M[i][j];
+    if (off < 1e-30) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(M[p][q]) < 1e-300) continue;
+      const th = (M[q][q] - M[p][p]) / (2 * M[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+      const c = 1 / Math.sqrt(t * t + 1), sn = t * c;
+      for (let k = 0; k < n; k++) { const a = M[k][p], b = M[k][q]; M[k][p] = c * a - sn * b; M[k][q] = sn * a + c * b; }
+      for (let k = 0; k < n; k++) { const a = M[p][k], b = M[q][k]; M[p][k] = c * a - sn * b; M[q][k] = sn * a + c * b; }
+    }
+  }
+  return M.map((r, i) => r[i]).sort((a, b) => b - a);
+}
+// Every ok:true fit: every non-reference SE finite and > 0, CI of positive width, Sigma_RE^outcomes positive semidefinite.
+function assertSound(f, what) {
+  if (!f.ok) return;
+  for (let k = 0; k < f.K; k++) for (const t of f.treatments.slice(1)) {
+    const e = f.effects[k][t];
+    assert.ok(Number.isFinite(e.se) && e.se > 0 && e.ci_hi > e.ci_lo, `${what}: outcome ${k + 1} ${t} SE ${e.se}`);
+  }
+  const ev = symEig(f.Sigma_RE_outcomes);
+  assert.ok(ev[ev.length - 1] > -1e-10, `${what}: Sigma_RE^outcomes min eigenvalue ${ev[ev.length - 1]}`);
+}
+test('multi-outcome-nma: 3 outcomes with missing data - nearest correlation matrix (R nearPD), warning, positive SE', () => {
+  const f = MO.fit(csvStudies(REPRO8, 3), ['A', 'B'], { K: 3 });
+  assert.equal(f.ok, true, f.error);
+  assertSound(f, 'repro');
+  const S = [[1.677500000000000, 1.310275855805529, 0.327085767557442],
+    [1.310275855805529, 1.136944444444445, 0.429404482416208],
+    [0.327085767557442, 0.429404482416208, 0.330277777777778]];   // diag(tau) nearPD(R, corr = TRUE) diag(tau)
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) close(f.Sigma_RE_outcomes[i][j], S[i][j], 1e-6, `Sigma[${i}][${j}]`);
+  assert.ok((f.warnings || []).some(w => /nearest valid correlation matrix/.test(w) && /-0\.04/.test(w)), JSON.stringify(f.warnings));
+  const p = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: sc => sc.includes('AlmMultiOutcomeNMA.fit') });
+  p.el('src').value = REPRO8; p.el('f-ref').value = 'A'; p.fire('btn-run');
+  assert.match(text(p.el('meta').innerHTML), /nearest valid correlation matrix/);
+  assert.doesNotMatch(text(p.ctx.document.querySelector('#effects tbody').innerHTML), /0\.0000/);
+});
+test('multi-outcome-nma: no ok:true fit has an SE of 0 or a non-PSD Sigma (seeded random 3-outcome networks, missing outcomes)', () => {
+  const R = rng(904);
+  let fits = 0, adjusted = 0;
+  for (let n = 0; n < 150; n++) {
+    const T = ['A', 'B', 'C'].slice(0, R() < 0.5 ? 2 : 3), studies = [];
+    const m = 6 + Math.floor(R() * 10);
+    for (let i = 0; i < m; i++) {
+      const a = T[Math.floor(R() * T.length)]; let b = T[Math.floor(R() * T.length)]; if (a === b) b = T[(T.indexOf(a) + 1) % T.length];
+      const miss = Math.floor(R() * 4);                                   // 3 = none missing
+      studies.push({ id: 'S' + i, contrasts: [{ trtA: a, trtB: b, outcomes: [0, 1, 2].map(k => (k === miss ? { yi: NaN, sei: NaN }
+        : { yi: Math.round((R() * 4 - 2) * 10) / 10, sei: 0.05 + Math.round(R() * 30) / 100 })) }] });
+    }
+    const f = MO.fit(studies, T, { K: 3 });
+    if (f.ok) fits++;
+    if ((f.warnings || []).length) adjusted++;
+    assertSound(f, 'network ' + n);
+  }
+  assert.ok(fits > 100, 'fits ' + fits);
+  assert.ok(adjusted > 0, 'some networks needed the adjustment: ' + adjusted);
+});
+// Codex note on shared/nmi.js: [1|X] with x1 + x2 = 1 in decimals (.1+.9, .2+.8, .3+.7) is rank-deficient, but the
+// absolute-pivot inverse found it full rank and returned 0.8 at x* = (.2, .8). R 4.6.0 lm(y ~ x1 + x2) aliases x2:
+// prediction 1.000000000000, independent-sandwich SE 0.057735026919.
+test('nmi: decimal collinear subgroups are detected as rank-deficient (R lm 1.0, SE 0.057735026919)', () => {
+  const r = NMI.interpolateStudy({ X: [[0.1, 0.9], [0.2, 0.8], [0.3, 0.7]], TE: [0, 1, 2], se: [0.1, 0.1, 0.1] }, [0.2, 0.8], { points: 'subgroups' });
+  assert.equal(r.degenerate, true); assert.equal(r.basis, 'estimable');
+  close(r.TE, 1.0, 1e-9, 'TE'); close(r.se, 0.057735026919, 1e-9, 'se');
+  const ok = NMI.interpolateStudy({ X: [[0.1, 0.9], [0.2, 0.7], [0.3, 0.75]], TE: [0, 1, 2], se: [0.1, 0.1, 0.1] }, [0.2, 0.8], { points: 'subgroups' });
+  assert.equal(ok.degenerate, false, 'a full-rank decimal design still takes the regression path');
 });
