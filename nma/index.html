@@ -547,8 +547,20 @@
     function escapeXml(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;"); }
     function fmt(x,d) { if (!isFinite(x)) return "--"; return x.toFixed(d==null?2:d); }
 
-    // Width of a bold 16px label, estimated generously (no DOM here): the canvas is sized from it so no label is cut off.
-    function labelWidth(s, perChar) { let w = 0; for (const ch of String(s)) w += ch.codePointAt(0) > 0x2E7F ? 1 : perChar; return w * 16; }
+    // Width of a bold 16px label: the canvas is sized from it so no label is cut off. The estimate per character is
+    // generous for common fonts, but fonts differ between browsers and systems (Firefox on Linux draws wider), so
+    // where a 2D canvas is available the label is measured in the font actually used and the larger value is taken.
+    let _labelCtx;
+    function labelWidth(s, perChar) {
+      let w = 0; for (const ch of String(s)) w += ch.codePointAt(0) > 0x2E7F ? 1 : perChar;
+      w *= 16;
+      if (perChar < 0.8) return w;   // the "fits on its node" test stays an estimate, so the layout choice is the same everywhere
+      try {
+        if (_labelCtx === undefined) { _labelCtx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null; if (_labelCtx) _labelCtx.font = "700 16px system-ui, sans-serif"; }
+        if (_labelCtx) w = Math.max(w, _labelCtx.measureText(String(s)).width + 4);
+      } catch (e) { _labelCtx = null; }
+      return w;
+    }
     function buildNetworkSvg(state, treatments, rows, fit) {
       const T = treatments.length;
       // Labels are written on the nodes only when every one fits there; otherwise all go outside in dark ink, beside
