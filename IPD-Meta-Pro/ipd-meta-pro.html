@@ -31878,10 +31878,20 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 <script>const MetaAnalysis = {
 
  MIN_VARIANCE: 1e-10,
+ // The floor that stops a zero variance dividing by 0, relative to the data's own variances: an absolute 1e-10
+ // replaced every variance of data in small units (y * 1e-6, v * 1e-12) and turned the weighted mean into a plain one.
+ // Relative to the smallest positive variance, so it never moves a positive variance (a mean would: one trial with
+ // vi 1e16 made it 1e5).
+ _vFloor: (variances) => {
+ let m = Infinity;
+ for (const a of variances) if (Number.isFinite(a) && a > 0 && a < m) m = a;
+ return MetaAnalysis.MIN_VARIANCE * (m < Infinity ? m : 1);
+ },
 
  _prepareFE: (effects, variances) => {
 
- const weights = variances.map(v => 1 / Math.max(v, MetaAnalysis.MIN_VARIANCE));
+ const vFloor = MetaAnalysis._vFloor(variances);
+ const weights = variances.map(v => 1 / Math.max(v, vFloor));
 
  const sumW = weights.reduce((a, b) => a + b, 0);
 
@@ -31947,7 +31957,8 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const tau2Safe = Math.max(0, Number(tau2) ?? 0);
  const fe = MetaAnalysis._prepareFE(effects, variances);
 
- const weights = variances.map(v => 1 / Math.max(v + tau2Safe, MetaAnalysis.MIN_VARIANCE));
+ const vFloor = MetaAnalysis._vFloor(variances);
+ const weights = variances.map(v => 1 / Math.max(v + tau2Safe, vFloor));
  const sumW = weights.reduce((a, b) => a + b, 0);
  const pooled = effects.reduce((sum, e, i) => sum + weights[i] * e, 0) / sumW;
  const variance = 1 / sumW;
@@ -31989,8 +32000,9 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const df = k - 1;
  if (k < 2) return 0;
 
+ const vFloor = MetaAnalysis._vFloor(variances);
  const qAt = (tau2) => {
- const weights = variances.map(v => 1 / Math.max(v + tau2, MetaAnalysis.MIN_VARIANCE));
+ const weights = variances.map(v => 1 / Math.max(v + tau2, vFloor));
  const sumW = weights.reduce((a, b) => a + b, 0);
  const pooled = effects.reduce((sum, e, i) => sum + weights[i] * e, 0) / sumW;
  let q = 0;
@@ -32022,7 +32034,8 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 
  _weightedProjectionStats: (effects, variances, tau2) => {
 
- const weights = variances.map(v => 1 / Math.max(v + tau2, MetaAnalysis.MIN_VARIANCE));
+ const vFloor = MetaAnalysis._vFloor(variances);
+ const weights = variances.map(v => 1 / Math.max(v + tau2, vFloor));
  const sumW = weights.reduce((a, b) => a + b, 0);
  const sumW2 = weights.reduce((a, b) => a + b * b, 0);
  const sumW3 = weights.reduce((a, b) => a + b * b * b, 0);
@@ -32103,8 +32116,8 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  let ll0;
  let ll;
  if (useREML) {
- ll0 = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * Math.log(Math.max(llStats0.sumW, MetaAnalysis.MIN_VARIANCE)) - 0.5 * llStats0.rss;
- ll = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * Math.log(Math.max(llStats.sumW, MetaAnalysis.MIN_VARIANCE)) - 0.5 * llStats.rss;
+ ll0 = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * Math.log(Math.max(llStats0.sumW, MetaAnalysis.MIN_VARIANCE / MetaAnalysis._vFloor(variances) * MetaAnalysis.MIN_VARIANCE)) - 0.5 * llStats0.rss;
+ ll = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * Math.log(Math.max(llStats.sumW, MetaAnalysis.MIN_VARIANCE / MetaAnalysis._vFloor(variances) * MetaAnalysis.MIN_VARIANCE)) - 0.5 * llStats.rss;
  } else {
  ll0 = -0.5 * k * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * llStats0.rss;
  ll = -0.5 * k * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * llStats.rss;
@@ -32176,9 +32189,22 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 
  // Meta-regression on one trial-level number, as metafor rma(y, v, mods = ~x): weights 1 / (v + tau2), SE from
  // (X'WX)^-1, z tests. method: 'REML', 'DL' or 'FE' (tau2 = 0).
+ // Fitted in standard units and transformed back, so no tolerance below depends on the units of y or x: y and its SE
+ // are divided by sqrt(mean v), x by its SD (not centred, so the intercept and its SE stay at x = 0). Equivalent data
+ // in other units (y * c, v * c^2; x * a + b) give the equivalent fit.
  metaRegression: (y, v, x, method) => {
  const k = y.length;
  if (k < 3) return { error: 'Meta-regression needs at least 3 trials with a number for this variable.' };
+ if (!v.every(a => Number.isFinite(a) && a > 0) || !y.every(Number.isFinite) || !x.every(Number.isFinite)) return { error: 'Not computed: every trial needs a finite effect, a positive variance and a finite value of the variable.' };
+ const xm = x.reduce((a, b) => a + b, 0) / k, sx = Math.sqrt(x.reduce((s, a) => s + (a - xm) * (a - xm), 0) / (k - 1));
+ if (!(sx > 1e-12 * Math.max(...x.map(Math.abs)))) return { error: 'The variable has the same value in every trial.' };
+ const cy = Math.sqrt(v.reduce((a, b) => a + b, 0) / k);
+ const r = MetaAnalysis._metaRegressionStd(y.map(a => a / cy), v.map(a => a / (cy * cy)), x.map(a => a / sx), method);
+ if (r.error) return r;
+ return Object.assign(r, { slope: r.slope * cy / sx, seSlope: r.seSlope * cy / sx, intercept: r.intercept * cy, seIntercept: r.seIntercept * cy, tau2: r.tau2 * cy * cy });
+ },
+ _metaRegressionStd: (y, v, x, method) => {
+ const k = y.length;
  const mx = x.reduce((a, b) => a + b, 0) / k;
  const xc = x.map(a => a - mx);
  if (!xc.some(a => Math.abs(a) > 1e-10 * (1 + Math.abs(mx)))) return { error: 'The variable has the same value in every trial.' };
@@ -42808,8 +42834,12 @@ function runCombinedIPDADAnalysis() {
 
 
 
+// What the effect box of Add Published Data asks for: ratios are entered on the log scale, differences as they are.
+function ipdPublishedEffectLabel(m) {
+ return ['HR', 'OR', 'RR'].includes(m) ? 'Log effect (log ' + m + ', e.g. -0.35 for ' + m + ' 0.70)' : 'Effect (' + m + ', as reported, not logged)';
+}
 function showAddAggregateDataModal() {
-
+ const adDefault = ipdFittedMeasure(APP.analysisSettings) || ipdFittedMeasure(ipdFormAnalysisConfig()) || 'HR';
  const modal = document.createElement('div');
 
  modal.className = 'modal-overlay active';
@@ -42844,9 +42874,8 @@ function showAddAggregateDataModal() {
 
  <div class="form-group">
 
- <label class="form-label">Log Effect (log OR, log HR, etc.)</label>
-
- <input type="number" step="0.01" class="form-control" id="adEffect" placeholder="e.g., -0.35" aria-label="Log Effect (log OR, log HR, etc.)">
+ <label class="form-label" id="adEffectLabel" for="adEffect">${ipdPublishedEffectLabel(adDefault)}</label>
+ <input type="number" step="any" class="form-control" id="adEffect" placeholder="e.g., -0.35">
 
  </div>
 
@@ -42854,7 +42883,7 @@ function showAddAggregateDataModal() {
 
  <label class="form-label">Standard Error</label>
 
- <input type="number" step="0.01" class="form-control" id="adSE" placeholder="e.g., 0.15" aria-label="Standard Error">
+ <input type="number" step="any" class="form-control" id="adSE" placeholder="e.g., 0.15" aria-label="Standard Error">
 
  </div>
 
@@ -42874,7 +42903,7 @@ function showAddAggregateDataModal() {
  </div>
  <div class="form-group">
  <label class="form-label">Effect measure</label>
- <select class="form-select" id="adMeasure" aria-label="Effect measure">${Object.keys(IPD_PUBLISHED_MEASURES).map(m => `<option value="${m}"${m === (ipdFittedMeasure(APP.analysisSettings) || ipdFittedMeasure(ipdFormAnalysisConfig()) || 'HR') ? ' selected' : ''}>${m}: ${IPD_PUBLISHED_MEASURES[m]}</option>`).join('')}</select>
+ <select class="form-select" id="adMeasure" aria-label="Effect measure" onchange="document.getElementById('adEffectLabel').textContent = ipdPublishedEffectLabel(this.value)">${Object.keys(IPD_PUBLISHED_MEASURES).map(m => `<option value="${m}"${m === adDefault ? ' selected' : ''}>${m}: ${IPD_PUBLISHED_MEASURES[m]}</option>`).join('')}</select>
  </div>
  <div class="form-group">
  <label><input type="checkbox" id="adReplacesIPD"> This trial is also in the patient data: use these published numbers in place of its patient data</label>
@@ -87995,7 +88024,8 @@ function displayValidationResults(results) {
         if (!studies || studies.length < 2) return 0;
 
         const effects = studies.map(s => Number(s.yi));
-        const variances = studies.map(s => Math.max(1e-10, Number(s.vi)));
+        const variances = studies.map(s => Number(s.vi)), vFloor = MetaAnalysis._vFloor(variances);
+        variances.forEach((v, i) => { variances[i] = Math.max(vFloor, v); }); // relative floor (was 1e-10: data in small units all became 1e-10)
         if (effects.some(v => !Number.isFinite(v)) || variances.some(v => !Number.isFinite(v))) return 0;
 
         if (typeof MetaAnalysis === 'object' && MetaAnalysis.randomEffectsREML) {
@@ -88050,7 +88080,8 @@ function displayValidationResults(results) {
         if (!studies || studies.length < 2) return { estimate: 0, se: 0, tau2: 0, I2: 0 };
 
         const effects = studies.map(s => Number(s.yi));
-        const variances = studies.map(s => Math.max(1e-10, Number(s.vi)));
+        const variances = studies.map(s => Number(s.vi)), vFloor = MetaAnalysis._vFloor(variances);
+        variances.forEach((v, i) => { variances[i] = Math.max(vFloor, v); }); // relative floor (was 1e-10: data in small units all became 1e-10)
         if (effects.some(v => !Number.isFinite(v)) || variances.some(v => !Number.isFinite(v))) {
             return { estimate: 0, se: 0, tau2: 0, I2: 0 };
         }

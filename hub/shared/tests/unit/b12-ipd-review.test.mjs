@@ -302,6 +302,10 @@ test('9c: published data on another scale, or with no usable uncertainty, are re
   assert.match(call('__notes').map(n => n[0]).join(' | '), /Pooled HR[^:]*: 1\.35 \(1\.02 to 1\.78\)/);
   // the dialog asks for the measure
   assert.match(p.run('String(showAddAggregateDataModal)'), /id="adMeasure"/);
+  // its effect box says log only for ratios
+  assert.match(call("ipdPublishedEffectLabel('HR')"), /^Log effect \(log HR/); assert.match(call("ipdPublishedEffectLabel('OR')"), /^Log effect/);
+  for (const m of ['MD', 'SMD', 'RD']) assert.match(call(`ipdPublishedEffectLabel('${m}')`), /not logged/);
+  assert.doesNotMatch(p.run('String(showAddAggregateDataModal)'), /Log Effect \(log OR, log HR, etc\.\)/);
 });
 
 test('10: model averaging uses maximum likelihood fits', () => {
@@ -349,4 +353,75 @@ test('13: the IPD and published data button runs, for yes/no outcomes only', () 
 
 test('14: unlinked toolbar buttons do not say Run analysis first', () => {
   assert.doesNotMatch(html, /analysisResults\)\s*\{\s*alert\('Run analysis first'\)/);
+});
+
+test('15: units and order do not change any result (y*c, v*c^2, x rescaled or shifted, studies permuted)', () => {
+  // Each base case is R-checked above or here; every transform must give the equivalent result.
+  const rel = (a, b, what, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b), 1e-300), `${what}: ${a} vs ${b}`);
+  const perm = [3, 0, 5, 1, 4, 2, 6, 9, 7, 8, 12, 10, 11];
+  const P = (a) => perm.filter(i => i < a.length).map(i => a[i]);
+  const C = [1e-6, 1e6];
+  const mr = (y, v, x, m) => call(`MetaAnalysis.metaRegression(__d.y, __d.v, __d.x, '${m}')`, { y, v, x });
+  // meta-regression: the six trials of test 4 (R: REML slope 0.08445404801, FE 0.09051786607, DL 0.0843026);
+  // rma(c(1,2,4,3), c(.1,.2,.15,.3), mods=~1:4, method="REML"): tau2 0.7052365703, slope 0.8395750102, se 0.4235007780, p 0.0474273423;
+  // FE with v = .1 each: slope 0.8, se 0.1414213562; and the two R-checked hard cases of test 4
+  const cases = [[yi, vi, year], [[1, 2, 4, 3], [.1, .2, .15, .3], [1, 2, 3, 4]], [[1, 2, 4, 3], [.1, .1, .1, .1], [1, 2, 3, 4]],
+    [[-.04, -1.68, .18, 1.85, -.07, -.16, 1.62], [10, .1, 10, .1, 1, 10, 10], [1, 8, 4, 4, 2, 6, 1]], [[-1.91, -1.74, .2, -1.65], [.01, .1, 1, .1], [0, 1, 2, 3]]];
+  let b = mr(...cases[1], 'REML'); near(b.tau2, 0.7052365703, 1e-6); near(b.slope, 0.8395750102, 1e-6); near(b.seSlope, 0.4235007780, 1e-6); near(b.pValue, 0.0474273423, 1e-6);
+  b = mr(...cases[2], 'FE'); near(b.slope, 0.8, 1e-9); near(b.seSlope, 0.1414213562, 1e-9);
+  for (const [y, v, x] of cases) for (const m of ['REML', 'FE', 'DL']) {
+    const base = mr(y, v, x, m);
+    assert.ok(!base.error, `${m} ${base.error}`);
+    const same = (r, cy, ax, bx, what) => {
+      assert.ok(!r.error, `${what}: ${r.error}`);
+      rel(r.slope, base.slope * cy / ax, what + ' slope'); rel(r.seSlope, base.seSlope * cy / Math.abs(ax), what + ' se');
+      rel(r.intercept, cy * (base.intercept) - r.slope * bx, what + ' intercept');
+      assert.ok(Math.abs(r.tau2 - base.tau2 * cy * cy) <= 1e-6 * cy * cy * Math.max(base.tau2, 1e-6 * Math.max(...v)), `${what} tau2 ${r.tau2} vs ${base.tau2 * cy * cy}`);
+      assert.ok(Math.abs(r.pValue - base.pValue) <= 1e-6, `${what} p ${r.pValue} vs ${base.pValue}`);
+    };
+    for (const c of C) same(mr(y.map(a => a * c), v.map(a => a * c * c), x, m), c, 1, 0, `${m} y*${c}`);
+    for (const [ax, bx] of [[1e-12, 0], [1e12, 0], [1, 1e6], [-3, 7]]) same(mr(y, v, x.map(a => a * ax + bx), m), 1, ax, bx, `${m} x*${ax}+${bx}`);
+    same(mr(P(y), P(v), P(x), m), 1, 1, 0, `${m} permuted`);
+  }
+  // trim-and-fill: BCG (test 5, R: k0 1 right, -0.6560545784) and the ten-study left case (k0 5)
+  const tfCases = [[[-0.8893, -1.5854, -1.3481, -1.4416, -0.2175, -0.7861, -1.6209, 0.0120, -0.4694, -1.3713, -0.3394, 0.4459, -0.0173], [.3256, .1946, .4154, .02, .0512, .0069, .2230, .0040, .0564, .0730, .0124, .5325, .0714]],
+    [[.1, .15, .2, .3, .45, .5, .7, .8, .9, 1.1], [.05, .08, .1, .15, .2, .25, .3, .35, .4, .5].map(s => s * s)]];
+  for (const [y, v] of tfCases) {
+    const tf = (yy, vv) => call('PublicationBias.trimAndFill(__d.y, __d.v)', { y: yy, v: vv });
+    const base = tf(y, v);
+    for (const [c, yy, vv] of [...C.map(c => [c, y.map(a => a * c), v.map(a => a * c * c)]), [1, P(y), P(v)]]) {
+      const r = tf(yy, vv);
+      assert.equal(r.k0, base.k0, 'k0 ' + c); assert.equal(r.side, base.side);
+      rel(r.adjusted.pooled, base.adjusted.pooled * c, 'tf pooled ' + c); rel(r.adjusted.se, base.adjusted.se * c, 'tf se ' + c);
+    }
+  }
+  // RMST: test 3's trials (R: 2.864791, se 3.301421); times * c, rows permuted
+  const rm = (rows) => call(`ipdStratifiedRMST(__d, { studyVar: 'study_id', treatmentVar: 'trt', timeVar: 'time', eventVar: 'event' })`, rows);
+  const rb = rm(rmstRows); near(rb.difference, 2.864790743, 1e-5); near(rb.se, 3.301421171, 1e-5);
+  for (const c of C) {
+    const r = rm(rmstRows.map(d => ({ ...d, time: d.time * c })));
+    assert.ok(!r.error, r.error); rel(r.tau, rb.tau * c, 'tau'); rel(r.difference, rb.difference * c, 'rmst ' + c); rel(r.se, rb.se * c, 'rmst se ' + c); assert.ok(Math.abs(r.pValue - rb.pValue) < 1e-6);
+  }
+  const shuffled = rmstRows.map((d, i) => [((i * 37) % 120), d]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+  const rs = rm(shuffled); rel(rs.difference, rb.difference, 'rmst permuted'); rel(rs.se, rb.se, 'rmst se permuted');
+  // IPD + published synthesis, four trials: rma(c(0,.4,.1,.7), c(.04,.04,.09,.02), method="REML"): 0.3366160995, se 0.1726213365, tau2 0.0764207096
+  const syn = (ipd, ad) => call('BeyondR40.ipdADSynthesis(__d.ipd, __d.ad)', { ipd, ad });
+  const ipd0 = [{ study: 'A', yi: 0, vi: .04 }, { study: 'B', yi: .4, vi: .04 }], ad0 = [{ study: 'P', yi: .1, vi: .09 }, { study: 'Q', yi: .7, vi: .02 }];
+  const sb = syn(ipd0, ad0);
+  near(sb.combined.estimate, 0.3366160995, 1e-6); near(sb.combined.se, 0.1726213365, 1e-6); near(sb.combined.tau2, 0.0764207096, 1e-6);
+  const sc = (s, c) => s.map(a => ({ ...a, yi: a.yi * c, vi: a.vi * c * c }));
+  for (const c of C) {
+    const r = syn(sc(ipd0, c), sc(ad0, c));
+    assert.ok(!r.error, r.error);
+    rel(r.combined.estimate, sb.combined.estimate * c, 'syn est ' + c); rel(r.combined.se, sb.combined.se * c, 'syn se ' + c); rel(r.combined.tau2, sb.combined.tau2 * c * c, 'syn tau2 ' + c);
+    rel(r.informationContribution.ipd, sb.informationContribution.ipd, 'syn share ' + c);
+  }
+  const sp = syn([ipd0[1], ipd0[0]], [ad0[1], ad0[0]]); rel(sp.combined.estimate, sb.combined.estimate, 'syn permuted'); rel(sp.combined.se, sb.combined.se, 'syn se permuted');
+  // excess significance (test 6, BCG: O 8, E 6.1121541909, p 0.1470758029)
+  const es = (y, s) => call('ipdExcessSignificance(__d.st, MetaAnalysis.fixedEffect(__d.y, __d.v).pooled)', { st: y.map((e, i) => ({ effect: e, se: s[i] })), y, v: s.map(a => a * a) });
+  const by = tfCases[0][0], bs = tfCases[0][1].map(Math.sqrt);
+  const eb = es(by, bs); assert.equal(eb.observed, 8); near(eb.expected, 6.1121541909, 1e-4); near(eb.pValue, 0.1470758029, 1e-4);
+  for (const [y, s] of [...C.map(c => [by.map(a => a * c), bs.map(a => a * c)]), [P(by), P(bs)]]) {
+    const r = es(y, s); assert.equal(r.observed, eb.observed); rel(r.expected, eb.expected, 'E'); rel(r.pValue, eb.pValue, 'p');
+  }
 });
