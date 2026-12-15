@@ -960,6 +960,42 @@
   </table>
   <details><summary>R code that reproduces this fit</summary><pre id="gb-rcode"></pre></details>
 </section>
+<!-- Single incidence rates and single means (single-arm.js; meta::metarate, meta::metamean). Own data box; nothing above changes. -->
+<section id="alm-single" data-alm-noautosave aria-labelledby="sa-title" style="margin:1rem;padding:1rem;border:1px solid #888;overflow-x:auto">
+  <h2 id="sa-title">Single rates and single means (meta::metarate, meta::metamean)</h2>
+  <p id="sa-note">For one-group outcomes that are not proportions: incidence rates (events and person-time) or means (n, mean, SD). Inverse variance pooling as <code>meta::metarate</code> and <code>meta::metamean</code> (meta 8.3): common and random effects, Q, I&sup2;, &tau;&sup2;, prediction interval, back-transformed to the natural scale. Separate from the proportions analysis above, with its own data. Checked against R on 70 data sets (see README).</p>
+  <p><label for="sa-type">Outcome</label>
+  <select id="sa-type"><option value="rate" selected>Incidence rates (events, person-time)</option><option value="mean">Means (n, mean, SD)</option></select></p>
+  <p><label for="sa-data" id="sa-data-label">Rates, one line per study: label, events, person-time</label><br>
+  <textarea id="sa-data" rows="7" spellcheck="false" aria-describedby="sa-note" style="width:100%;font-family:ui-monospace,monospace"></textarea></p>
+  <p><label for="sa-sm">Summary measure</label> <select id="sa-sm"></select>
+  <label for="sa-tau">&tau;&sup2; estimator</label>
+  <select id="sa-tau"><option value="REML" selected>REML (meta default)</option><option value="DL">DerSimonian-Laird</option><option value="PM">Paule-Mandel</option><option value="ML">Maximum likelihood</option><option value="HE">Hedges</option><option value="SJ">Sidik-Jonkman</option><option value="HS">Hunter-Schmidt</option><option value="EB">Empirical Bayes</option></select>
+  <label for="sa-ci">Random-effects interval</label>
+  <select id="sa-ci"><option value="classic" selected>Classic (z)</option><option value="HK">Hartung-Knapp (t, k&minus;1 df)</option></select>
+  <label for="sa-studyci">Study intervals</label> <select id="sa-studyci"></select>
+  <label for="sa-scale">Show rates per</label>
+  <select id="sa-scale"><option value="1" selected>1 unit of person-time</option><option value="100">100</option><option value="1000">1,000</option><option value="10000">10,000</option><option value="100000">100,000</option></select></p>
+  <button type="button" id="sa-run">Pool</button>
+  <button type="button" id="sa-example">Load example rates or means</button>
+  <button type="button" id="sa-csv" disabled>Download single-group results (CSV)</button>
+  <p id="sa-status" role="status" aria-live="polite">Not calculated.</p>
+  <ul id="sa-errors"></ul>
+  <div id="sa-out" hidden>
+    <table>
+      <caption>Pooled value on the natural scale</caption>
+      <thead><tr><th scope="col">Quantity</th><th scope="col">Estimate</th><th scope="col">95% interval</th><th scope="col">Detail</th></tr></thead>
+      <tbody id="sa-body"></tbody>
+    </table>
+    <ul id="sa-notes"></ul>
+    <table>
+      <caption id="sa-studies-cap">Per study</caption>
+      <thead><tr><th scope="col">Study</th><th scope="col" id="sa-studies-in">Data</th><th scope="col">Estimate</th><th scope="col">95% CI</th><th scope="col">Common weight</th><th scope="col">Random weight</th><th scope="col">Note</th></tr></thead>
+      <tbody id="sa-studies-body"></tbody>
+    </table>
+    <details><summary>R code that reproduces this</summary><pre id="sa-rcall"></pre></details>
+  </div>
+</section>
 <script src="../shared/webr-runner.js"></script>
 <script src="plus-core.js"></script>
 <script src="plus-parity.js"></script>
@@ -969,5 +1005,6 @@
 <script src="../shared/upper-tail.js"></script>
 <script src="glmm-browser.js"></script>
 <script src="glmm-browser-ui.js"></script>
+<script src="single-arm.js"></script>
 </body>
 </html>
