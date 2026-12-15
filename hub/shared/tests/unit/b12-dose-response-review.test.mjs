@@ -84,7 +84,7 @@ const BCG = 'study,treatment,dose,effect,se\n' + BCG_Y.map((y, i) => `T${i + 1},
 
 const ANCHOR = '  init();\n})();';
 const source = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n')
-  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, jointSolve, jointLinearSolve, fitNetwork, curveJacobian: typeof curveJacobian === "function" ? curveJacobian : null, jointAICc: typeof jointAICc === "function" ? jointAICc : null, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
+  .replace(ANCHOR, '  window.__b12 = { I2ConfidenceInterval, FailsafeN, UNVALIDATED_CONTROLS, diagnosticsHeterogeneity, jointSolve: typeof jointSolve === "function" ? jointSolve : null, jointLinearSolve, fitNetwork, curveJacobian: typeof curveJacobian === "function" ? curveJacobian : null, jointAICc: typeof jointAICc === "function" ? jointAICc : null, guardEveryRow: typeof guardEveryRow === "function" ? guardEveryRow : null, EVERY_ROW_CONTROLS: typeof EVERY_ROW_CONTROLS === "object" ? EVERY_ROW_CONTROLS : null };\n' + ANCHOR);
 const page = await load(source);
 const { __p61: api, __b12: b12 } = page.ctx;
 const el = id => page.document.getElementById(id);
