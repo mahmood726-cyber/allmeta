@@ -10,7 +10,8 @@
 // malformed row changed how every other row was read. The schema now comes from the header names alone
 // (schemaFromHeader, tested on its own): metafor's cells when ai, bi, ci and di are all named, with any named totals
 // checked row by row; ci as the control events only in metafor's ai, n1i, ci, n2i; main's reading by place only when
-// no field is named; a header that names some fields but not all is refused. A row with a missing or non-whole count
+// no field is named; a field the header does not name is read as main read it (its name rules, else its place), with
+// a note. A row with a missing or non-whole count
 // is left out and named, and the multi-row property checks that rows never change how other rows are read.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,10 +44,14 @@ test('every build reads a CSV with the same importer, and its import handler use
   for (const f of BUILDS) {
     const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.equal((s.match(/pairwiseCsvImport\(String\(/g) || []).length, 1, f);
-    // a header that names some fields but not all is refused, with the reason
-    assert.match(s, /if \((p|imp)\.refused\)/, f);
+    // main's reading is never newly refused (the owner's rule): no import is refused for its header
+    assert.doesNotMatch(s, /\.refused\)/, f);
     assert.doesNotMatch(s, /function pairwiseCsvColumns/, f + ': the round-3 resolver is still there');
-    assert.doesNotMatch(s, /e\.includes\("n"\) ?&& ?e\.includes\("t"\)/, f + ': the old substring rule is still there');
+    // main's substring rules are kept only as main's reading of a field the header does not name: once, inside
+    // schemaFromHeader, never for a field the header names
+    const sub = s.match(/e\.includes\("n"\) ?&& ?e\.includes\("t"\)/g) || [];
+    assert.equal(sub.length, 1, f + ': the old substring rule is used outside schemaFromHeader');
+    assert.ok(s.indexOf(sub[0]) > s.indexOf('function schemaFromHeader') && s.indexOf(sub[0]) < s.indexOf('function pairwiseCsvRow'), f);
   }
 });
 
@@ -90,7 +95,8 @@ test('a CI column is not a count, and does not turn bi into non-events (review o
   assert.deepEqual(p.rows.map(r => r.name), ['B']);
   assert.deepEqual(p.skipped, ['A', 'C']);
   assert.match(p.note, /Left out 2 row\(s\) with a count that is missing or not a whole number: A, C/);
-  assert.equal(rows('study,events_t,n_t,events_c,n_c\nB,1,10,2,20').note, '');
+  // main read N T from events_t and N C from events_c (its substring rule): the corrected reading is named
+  assert.equal(rows('study,events_t,n_t,events_c,n_c\nB,1,10,2,20').note, '. Read from other columns than earlier versions of this page: N T: "n_t", N C: "n_c".');
   // each build's import handler tells the user
   for (const f of BUILDS) assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /alert\(`Imported \$\{(p|imp)\.rows\.length\} studies from \$\{(t|file)\.name\}` \+ (p|imp)\.note\)/, f);
 });
@@ -102,10 +108,9 @@ test('every header main read the same as main; every other one only where main m
   assert.equal(r.n, 1395360 + 50000 + 20000);
   // every difference is one of main's misreads, and each listed class does occur
   assert.deepEqual([...r.classes.keys()].sort(), [...MAIN_MISREADS].sort());
-  // headers read exactly as main read them. Round 4 refuses a header that names some fields but not all (main read the
-  // others by place, from whichever columns stood there), which is most five-name headers drawn from these names; the
-  // ones that remain equal are the fully named and the wholly unnamed headers.
-  assert.ok(r.equal > 10000, String(r.equal));
+  // headers read exactly as main read them: 428,076 of 1,465,360 (round 4: every field a header does not name is read
+  // as main read it; the others differ only by the listed misreads)
+  assert.ok(r.equal > 425000, String(r.equal));
 });
 
 test('the check fails on the importer it replaced (control)', () => {
@@ -184,22 +189,26 @@ function pairwiseCsvImport(text) {
 
 test('schemaFromHeader: the meaning of each column comes from the header names alone (review of #906, round 4)', () => {
   const c = load(code('app.js'));
-  const S = h => { const s = JSON.parse(JSON.stringify(c.schemaFromHeader(h.split(',')))); return [s.mode, s.et, s.nt, s.ec, s.nc, s.checkT, s.checkC, s.missing.join('/')]; };
+  const S = h => { const s = JSON.parse(JSON.stringify(c.schemaFromHeader(h.split(',')))); return [s.mode, s.et, s.nt, s.ec, s.nc, s.checkT, s.checkC, s.placed.join('/'), s.changed.join('/')]; };
   // metafor's cells, with totals to check when named, in any case and any order
-  assert.deepEqual(S('study,ai,bi,ci,di'), ['cells', 1, [1, 2], 3, [3, 4], -1, -1, '']);
-  assert.deepEqual(S('study,ai,bi,ci,di,n1,n2'), ['cells', 1, [1, 2], 3, [3, 4], 5, 6, '']);
-  assert.deepEqual(S('Study,DI,CI,BI,AI,N1I,N2I'), ['cells', 4, [4, 3], 2, [2, 1], 5, 6, '']);
+  assert.deepEqual(S('study,ai,bi,ci,di'), ['cells', 1, [1, 2], 3, [3, 4], -1, -1, '', '']);
+  assert.deepEqual(S('study,ai,bi,ci,di,n1,n2'), ['cells', 1, [1, 2], 3, [3, 4], 5, 6, '', '']);
+  assert.deepEqual(S('Study,DI,CI,BI,AI,N1I,N2I'), ['cells', 4, [4, 3], 2, [2, 1], 5, 6, '', '']);
   // metafor's ai, n1i, ci, n2i: ci is the control events
-  assert.deepEqual(S('study,n1i,ci,ai,n2i'), ['named', 3, 1, 2, 4, -1, -1, '']);
+  assert.deepEqual(S('study,n1i,ci,ai,n2i'), ['named', 3, 1, 2, 4, -1, -1, '', 'N T/events C']);
   // bi without di: the control events, as main read it; a CI column is not read
-  assert.deepEqual(S('Study,ai,n1,bi,n2,CI'), ['named', 1, 2, 3, 4, -1, -1, '']);
+  assert.deepEqual(S('Study,ai,n1,bi,n2,CI'), ['named', 1, 2, 3, 4, -1, -1, '', '']);
   // main's own export header and names such as "Control N"
-  assert.deepEqual(S('Study,Events_T,N_T,Events_C,N_C'), ['named', 1, 2, 3, 4, -1, -1, '']);
-  assert.deepEqual(S('Author,Treatment Events,Treatment Total,Control Events,Control Total'), ['named', 1, 2, 3, 4, -1, -1, '']);
-  // no field named: main's reading by place; some but not all: refused, naming what is missing
-  assert.deepEqual(S('study,x,y,z,w'), ['place', 1, 2, 3, 4, -1, -1, '']);
-  assert.deepEqual(S('study,events_t,n_t,x,y'), ['named', 1, 2, -1, -1, -1, -1, 'events C/N C']);
-  assert.deepEqual(S('study,ai,n1i,ci'), ['named', 1, 2, -1, -1, -1, -1, 'events C/N C']);
+  assert.deepEqual(S('Study,Events_T,N_T,Events_C,N_C'), ['named', 1, 2, 3, 4, -1, -1, '', 'N T/N C']);
+  assert.deepEqual(S('Author,Treatment Events,Treatment Total,Control Events,Control Total'), ['named', 1, 2, 3, 4, -1, -1, '', 'N T/N C']);
+  // no field named: main's reading by place; some but not all: the others as main read them (round 4: never refused)
+  assert.deepEqual(S('study,x,y,z,w'), ['place', 1, 2, 3, 4, -1, -1, 'events T/N T/events C/N C', '']);
+  assert.deepEqual(S('study,events_t,n_t,x,y'), ['named', 1, 2, 3, 4, -1, -1, 'events C/N C', 'N T']);
+  assert.deepEqual(S('study,ai,n1i,ci'), ['named', 1, 2, 3, 4, -1, -1, 'events C/N C', '']);
+  // a name main's rules took for a field the header does not otherwise name: main's column, unless another field is
+  // named by it (events_c read as N C) or it is notes / patients for a total
+  assert.deepEqual(S('study,events_t,n_t,events_c,x'), ['named', 1, 2, 3, 4, -1, -1, 'N C', 'N T/N C']);
+  assert.deepEqual(S('study,notes,events_t,x,y'), ['named', 2, 2, 3, 4, -1, -1, 'N T/events C/N C', 'N T']);
 });
 
 test("Codex's files: a malformed row never changes another row, totals are checked (review of #906/#926, round 4)", () => {
@@ -223,10 +232,14 @@ test("Codex's files: a malformed row never changes another row, totals are check
   assert.deepEqual([p.rows, p.skipped], [[{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 100 }], ['B']]);
   // a blank count is missing: left out (main read it as 0)
   assert.deepEqual(rows('study,events_t,n_t,events_c,n_c\nA,,10,2,20').skipped, ['A']);
-  // a header that names some fields but not all is refused, with the missing fields named; main read the rest by place
+  // a header that names some fields but not all is read as main read it, and the note names the fields read by place
   p = rows('study,events_t,n_t,x,y\nA,1,10,2,20');
-  assert.deepEqual(p.rows, []);
-  assert.match(p.refused, /does not name a column for events C, N C/);
+  // events C and N C as main read them (by place); N T from n_t, where main's substring rule took events_t
+  assert.deepEqual(mainImport('study,events_t,n_t,x,y\nA,1,10,2,20').rows, [{ name: 'A', events_t: 1, n_t: 1, events_c: 2, n_c: 20 }]);
+  assert.deepEqual(p.rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 20 }]);
+  assert.match(p.note, /does not name events C, N C, so they were read by their place \(events C: column 4, N C: column 5\), as before/);
+  // a corrected reading (one of main's misreads) says so
+  assert.match(rows('study,ai,n1i,events_c,n_c\nA,1,10,2,20').note, /Read from other columns than earlier versions of this page: N T: "n1i"/);
 });
 
 test('rows are independent: removing, reordering or adding rows never changes how another row is read (round 4)', () => {

@@ -150,10 +150,11 @@ each(ALL, 'B2 CSV import', f => {
   const na = importCsv(f, 'study,n1i,ci,ai,n2i\nA,100,20,10,110\nB,100,NA,10,110');
   assert.deepEqual(na.rows, want);
   assert.match(na.alerts[0], /Left out 1 row\(s\)[^:]*: B/);
-  // a header that names some fields but not all is refused with the reason, and the table is left as it was
+  // a header that names some fields but not all is read as main read it, and the user is told which fields were read
+  // by place (the owner's rule: never newly refuse what main read)
   const part = importCsv(f, 'study,events_t,n_t,x,y\nA,10,100,20,110');
-  assert.deepEqual([part.rows, part.body], [[], 'old rows']);
-  assert.match(part.alerts[0], /does not name a column for events C, N C[\s\S]*Nothing was imported/);
+  assert.deepEqual(part.rows, want);
+  assert.match(part.alerts[0], /does not name events C, N C, so they were read by their place/);
 });
 
 // --- B3 -----------------------------------------------------------------------------------------------------------
@@ -843,4 +844,50 @@ each(OLD.concat(FULL).filter(f => !f.endsWith(`${P}bundle.html`)), 'B25 the deci
   const b = (measure, direction) => c.pwBayesMcid({ measure, direction, bayesian: { summary: { ddma: { P_mcid: 0.4321 } } } });
   assert.deepEqual([b('OR', 'lower'), b('MD', 'lower'), b('OR', 'higher'), b('SMD', 'higher')], ['43.2%', 'N/A', 'N/A', 'N/A']);
   assert.match(src(f), /\$\{pwBayesMcid\(\w\)\}<\/div>(\\n|\s)*<div class="stat-card__label">P\(>MCID \| Data\)/);
+});
+
+// --- B26 ----------------------------------------------------------------------------------------------------------
+// Review of #906, round 5: the Bayesian P(benefit), P(MCID), P(large) and P(benefit in a new setting) counted the
+// posterior draws below 0 whatever the direction, so with "higher is better" they gave the probability of harm.
+// Posterior draws of mu around +0.4 (sd 0.02: all above 0.25) with tau2 = 0.001: higher is better -> P(benefit) = 1,
+// lower is better -> 0. The page passes its direction to the summary.
+const BAYES_DRAWS = (() => {
+  let x = 7; const u = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+  const mu = Array.from({ length: 4000 }, () => 0.4 + 0.02 * Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u()));
+  return { mu, tau2: mu.map(() => 0.001), tau: mu.map(() => Math.sqrt(0.001)), theta_i: mu.map(() => [0.4, 0.4, 0.4]) };
+})();
+each(ALL, 'B26 the Bayesian probabilities of benefit follow the direction of benefit', f => {
+  const names = ['computeBayesianSummary', 'computeFullBayesianSummary'].filter(n => fn(f, n));
+  assert.ok(names.length > 0, f);
+  const c = page(f, ['rnorm', ...names].filter(n => fn(f, n)), { pwRng: () => Math.random, pwSeedFor: () => 1, pwBaseSeed: () => 1 });
+  for (const n of names) {
+    const rng = /function computeFullBayesianSummary\(combined, ?yi, ?vi, ?rng/.test(fn(f, n));
+    const run = dir => { const r = c[n](BAYES_DRAWS, [0.4, 0.4, 0.4], [0.01, 0.01, 0.01], ...(rng ? [Math.random] : []), dir); return r.ddma || r.summary?.ddma || r; };
+    const hi = run('higher'), lo = run('lower');
+    assert.equal(hi.P_benefit, 1, `${f} ${n} higher`);
+    assert.equal(lo.P_benefit, 0, `${f} ${n} lower`);
+    assert.ok(hi.P_benefit_pred > 0.99 && lo.P_benefit_pred < 0.01, `${f} ${n} new setting ${hi.P_benefit_pred} ${lo.P_benefit_pred}`);
+    if (hi.P_mcid !== undefined) assert.deepEqual([hi.P_mcid, lo.P_mcid, hi.P_large, lo.P_large], [1, 0, 1, 0], `${f} ${n}`);
+  }
+  // and the page passes its direction in
+  const s = src(f);
+  assert.match(s, /bayesianMetaAnalysis\((r, ?o|yi, ?vi), ?\{\s*direction: ?AppState\.settings\.direction,/, f);
+  assert.match(s, /computeBayesianSummary\([^()]*\b(n|options)\.direction\)/, f);
+  if (names.includes('computeFullBayesianSummary')) {
+    assert.match(s, /computeFullBayesianSummary\([^()]*options\.direction\)/, f);
+    assert.match(s, /fullMCMCBayesianMA\(yi, ?vi, ?\{\s*direction: ?results\.direction ?\|\| ?AppState\.settings\.direction,/, f);
+  }
+});
+
+// Review of #906, round 5: the exported Python and Stata gave P(benefit) as P(effect < 0) whatever the direction, so
+// with "higher is better" they printed the probability of harm (the R export already took the direction).
+each(ALL, 'B26 the exported Python and Stata give P(benefit) in the direction of benefit', f => {
+  const c = page(f, EXPORTERS.filter(n => fn(f, n)));
+  const r = direction => ({ measure: 'OR', direction, yi: [0.4, 0.6, 0.5], vi: [0.1, 0.2, 0.15], names: ['a', 'b', 'c'] });
+  const py = d => c.generatePythonCode(r(d), {}).match(/^P_benefit ?=.*$/m)[0];
+  const st = d => c.generateStataCode(r(d), {}).match(/^local P_benefit ?=.*$/m)[0];
+  assert.match(py('higher'), /^P_benefit ?= ?stats\.norm\.sf\(0, ?loc=theta_re, ?scale=se_re\)/);
+  assert.match(py('lower'), /^P_benefit ?= ?stats\.norm\.cdf\(0, ?loc=theta_re, ?scale=se_re\)/);
+  assert.match(st('higher'), /^local P_benefit ?= ?normal\(\(`theta'-0\)\/`se'\)/);
+  assert.match(st('lower'), /^local P_benefit ?= ?normal\(\(0-`theta'\)\/`se'\)/);
 });
