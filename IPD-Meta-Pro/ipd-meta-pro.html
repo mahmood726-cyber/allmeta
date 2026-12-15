@@ -31903,7 +31903,14 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  }
 
  const sumW2 = weights.reduce((a, b) => a + b * b, 0);
- const C = sumW > 0 ? (sumW - sumW2 / sumW) : 0;
+ // C = sum w - sum w^2 / sum w = sum_i w_i (sum of the OTHER weights) / sum w. Written as a difference it cancels
+ // when one weight dominates (vi 1e-16 next to vi 0.05: DL tau2 0.0804, exact 0.0797); the other weights are summed
+ // directly instead (prefix + suffix), which is the same quantity without the subtraction.
+ const suffix = new Array(weights.length + 1).fill(0);
+ for (let i = weights.length - 1; i >= 0; i--) suffix[i] = suffix[i + 1] + weights[i];
+ let prefix = 0, cNum = 0;
+ for (let i = 0; i < weights.length; i++) { cNum += weights[i] * (prefix + suffix[i + 1]); prefix += weights[i]; }
+ const C = sumW > 0 ? cNum / sumW : 0;
  const df = Math.max(0, effects.length - 1);
  const pQ = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
  // IPD-Left (review of PR #535): with one study (df = 0) I^2 and H^2 are not defined (metafor/meta: NA); they were
@@ -32051,8 +32058,20 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  yPPy += py * py;
  }
 
- const traceP = sumW - sumW2 / sumW;
- const tracePP = sumW2 - (2 * sumW3) / sumW + (sumW2 * sumW2) / (sumW * sumW);
+ // P = W - w w' / sum w. tr P and tr PP written as differences (sum w - sum w^2 / sum w, ...) cancel when one weight
+ // dominates (vi 1e-16 next to ordinary studies: the REML step went wrong and tau2 came back 0 instead of 0.0535).
+ // Exact forms without the subtraction: with o_i = sum of the other weights and o2_i = sum of the other squared weights,
+ // P_ii = w_i o_i / S and P_ij = -w_i w_j / S, so tr P = sum w_i o_i / S and tr PP = (sum (w_i o_i)^2 + sum w_i^2 o2_i) / S^2.
+ const k = weights.length, suf = new Array(k + 1).fill(0), suf2 = new Array(k + 1).fill(0);
+ for (let i = k - 1; i >= 0; i--) { suf[i] = suf[i + 1] + weights[i]; suf2[i] = suf2[i + 1] + weights[i] * weights[i]; }
+ let pre = 0, pre2 = 0, tP = 0, tPP = 0;
+ for (let i = 0; i < k; i++) {
+ const wi = weights[i], o = pre + suf[i + 1], o2 = pre2 + suf2[i + 1];
+ tP += wi * o; tPP += (wi * o) * (wi * o) + wi * wi * o2;
+ pre += wi; pre2 += wi * wi;
+ }
+ const traceP = tP / sumW;
+ const tracePP = tPP / (sumW * sumW);
 
  return { weights, sumW, sumW2, pooled, rss, yPPy, traceP, tracePP };
 
@@ -32116,8 +32135,8 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  let ll0;
  let ll;
  if (useREML) {
- ll0 = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * Math.log(Math.max(llStats0.sumW, MetaAnalysis.MIN_VARIANCE / MetaAnalysis._vFloor(variances) * MetaAnalysis.MIN_VARIANCE)) - 0.5 * llStats0.rss;
- ll = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * Math.log(Math.max(llStats.sumW, MetaAnalysis.MIN_VARIANCE / MetaAnalysis._vFloor(variances) * MetaAnalysis.MIN_VARIANCE)) - 0.5 * llStats.rss;
+ ll0 = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * Math.log(llStats0.sumW) - 0.5 * llStats0.rss;
+ ll = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * Math.log(llStats.sumW) - 0.5 * llStats.rss;
  } else {
  ll0 = -0.5 * k * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * llStats0.rss;
  ll = -0.5 * k * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * llStats.rss;
@@ -32196,31 +32215,45 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const k = y.length;
  if (k < 3) return { error: 'Meta-regression needs at least 3 trials with a number for this variable.' };
  if (!v.every(a => Number.isFinite(a) && a > 0) || !y.every(Number.isFinite) || !x.every(Number.isFinite)) return { error: 'Not computed: every trial needs a finite effect, a positive variance and a finite value of the variable.' };
- const xm = x.reduce((a, b) => a + b, 0) / k, sx = Math.sqrt(x.reduce((s, a) => s + (a - xm) * (a - xm), 0) / (k - 1));
- if (!(sx > 1e-12 * Math.max(...x.map(Math.abs)))) return { error: 'The variable has the same value in every trial.' };
+ // x is centred before it is scaled, so a shift (x + 1e12) loses no digits; it is constant only when its spread is
+ // within the rounding of numbers that size (64 eps max|x|). The intercept is then reported at x = 0.
+ const xm = x.reduce((a, b) => a + b, 0) / k, xc0 = x.map(a => a - xm);
+ const sx = Math.sqrt(xc0.reduce((s, a) => s + a * a, 0) / (k - 1));
+ if (!(sx > 64 * Number.EPSILON * Math.max(...x.map(Math.abs)))) return { error: 'The variable has the same value in every trial.' };
  const cy = Math.sqrt(v.reduce((a, b) => a + b, 0) / k);
- const r = MetaAnalysis._metaRegressionStd(y.map(a => a / cy), v.map(a => a / (cy * cy)), x.map(a => a / sx), method);
+ const r = MetaAnalysis._metaRegressionStd(y.map(a => a / cy), v.map(a => a / (cy * cy)), xc0.map(a => a / sx), method, -xm / sx);
  if (r.error) return r;
  return Object.assign(r, { slope: r.slope * cy / sx, seSlope: r.seSlope * cy / sx, intercept: r.intercept * cy, seIntercept: r.seIntercept * cy, tau2: r.tau2 * cy * cy });
  },
- _metaRegressionStd: (y, v, x, method) => {
+ _metaRegressionStd: (y, v, x, method, at = 0) => {
  const k = y.length;
  const mx = x.reduce((a, b) => a + b, 0) / k;
  const xc = x.map(a => a - mx);
  if (!xc.some(a => Math.abs(a) > 1e-10 * (1 + Math.abs(mx)))) return { error: 'The variable has the same value in every trial.' };
  const sum = f => y.reduce((s, _, i) => s + f(i), 0);
+ // Weighted least squares in the basis (1, u) with u = x - (weighted mean of x), where X'WX = diag(sum w, sum w u^2).
+ // The raw-moment forms (D = a c - b^2, tr P = sum w - ..., tr PP = ...) are differences of near-equal numbers when one
+ // trial's variance is far below the others (vi 1e-16 next to 0.04: FE slope 0.14467 for 0.14430); here no such
+ // difference is formed: P_ij = w_i [i = j] - w_i w_j (1 / sum w + u_i u_j / sum w u^2), with 1 - w_i / sum w taken as
+ // (sum of the other weights) / sum w.
  const fit = t2 => {
   const w = v.map(a => 1 / (a + t2));
-  const S = [1, 2, 3].map(q => [0, 1, 2].map(j => sum(i => Math.pow(w[i], q) * Math.pow(xc[i], j))));
-  const [a, b, c] = S[0], D = a * c - b * b;
-  const wy = sum(i => w[i] * y[i]), wxy = sum(i => w[i] * xc[i] * y[i]);
-  const b1 = (a * wxy - b * wy) / D, b0 = (wy - b1 * b) / a;
-  const r = y.map((yi, i) => yi - b0 - b1 * xc[i]);
-  // (X'WX)^-1 X'W^2X and (X'WX)^-1 X'W^3X
-  const [A, B] = [S[1], S[2]].map(s => [[(c * s[0] - b * s[1]) / D, (c * s[1] - b * s[2]) / D], [(a * s[1] - b * s[0]) / D, (a * s[2] - b * s[1]) / D]]);
-  return { b0, b1, a, b, c, D, QE: sum(i => w[i] * r[i] * r[i]), yPPy: sum(i => Math.pow(w[i] * r[i], 2)),
-   trP: a - A[0][0] - A[1][1],
-   trPP: S[1][0] - 2 * (B[0][0] + B[1][1]) + A[0][0] * A[0][0] + 2 * A[0][1] * A[1][0] + A[1][1] * A[1][1] };
+  const a = sum(i => w[i]);
+  let xw = sum(i => w[i] * xc[i]) / a; xw += sum(i => w[i] * (xc[i] - xw)) / a;
+  const u = xc.map(z => z - xw), Suu = sum(i => w[i] * u[i] * u[i]);
+  let yw = sum(i => w[i] * y[i]) / a; yw += sum(i => w[i] * (y[i] - yw)) / a;
+  const b1 = sum(i => w[i] * u[i] * (y[i] - yw)) / Suu;
+  const r = y.map((yi, i) => (yi - yw) - b1 * u[i]);
+  const suf = new Array(k + 1).fill(0);
+  for (let i = k - 1; i >= 0; i--) suf[i] = suf[i + 1] + w[i];
+  let pre = 0, trP = 0, trPP = 0;
+  for (let i = 0; i < k; i++) {
+   const others = pre + suf[i + 1]; pre += w[i];
+   const Pii = w[i] * (others / a - w[i] * u[i] * u[i] / Suu);
+   trP += Pii; trPP += Pii * Pii;
+   for (let j = 0; j < k; j++) if (j !== i) { const Pij = w[i] * w[j] * (1 / a + u[i] * u[j] / Suu); trPP += Pij * Pij; }
+  }
+  return { b0: yw, b1, xw, a, Suu, logDet: Math.log(a) + Math.log(Suu), QE: sum(i => w[i] * r[i] * r[i]), yPPy: sum(i => Math.pow(w[i] * r[i], 2)), trP, trPP };
  };
  let tau2 = 0;
  if (method !== 'FE') {
@@ -32232,7 +32265,7 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
   // a maximum at the bound tau2 = 0 it grows (-1.42 at 0.11, -4.42 at 0), and requiring it to shrink stalled there.
   // Undamped, the steps could cycle and the 1000th iterate was returned as the estimate (tau2 3.43 for an optimum of 1.72).
   if (method !== 'DL') {
-   const ll = t2 => { const g = fit(t2); return -0.5 * (v.reduce((s, a) => s + Math.log(a + t2), 0) + Math.log(g.D) + g.QE); };
+   const ll = t2 => { const g = fit(t2); return -0.5 * (v.reduce((s, a) => s + Math.log(a + t2), 0) + g.logDet + g.QE); };
    const sc = t2 => { const g = fit(t2); return (g.yPPy - g.trP) / 2; };
    let converged = false;
    for (let it = 0; it < 1000 && !converged; it++) {
@@ -32255,9 +32288,12 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
   }
  }
  const f = fit(tau2);
- const seSlope = Math.sqrt(f.a / f.D);
- return { slope: f.b1, intercept: f.b0 - f.b1 * mx, seSlope, tau2, k,
-  seIntercept: Math.sqrt((f.c + 2 * mx * f.b + mx * mx * f.a) / f.D),
+ const seSlope = Math.sqrt(1 / f.Suu);
+ // intercept: the line at x = at, b0 + d b1 with d = at - (weighted mean of x); b0 and b1 are uncorrelated in this
+ // basis, so Var = 1 / sum w + d^2 / sum w u^2
+ const d = (at - mx) - f.xw;
+ return { slope: f.b1, intercept: f.b0 + d * f.b1, seSlope, tau2, k,
+  seIntercept: Math.sqrt(1 / f.a + d * d / f.Suu),
   pValue: 2 * AlmTail.pnormUpper(Math.abs(f.b1 / seSlope)) };
  },
 

@@ -14,6 +14,7 @@ const { page } = createRequire(import.meta.url)(path.join(app, 'tests', 'lane-ha
 process.env.IPD_TEST_PAGE = file;
 const p = page();
 p.run(`var __alerts = []; alert = m => __alerts.push(String(m)); window.alert = alert;`);
+const realAvailability = p.run('getBeyondR40MethodAvailability'); // dispatch() below replaces it; test 17 puts it back
 
 const near = (a, b, tol = 1e-6, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} got ${a}, R gives ${b}`);
 const call = (code, data) => { p.sandbox.__d = data; return JSON.parse(p.run(`JSON.stringify(${code})`)); };
@@ -380,7 +381,7 @@ test('15: units and order do not change any result (y*c, v*c^2, x rescaled or sh
       assert.ok(Math.abs(r.pValue - base.pValue) <= 1e-6, `${what} p ${r.pValue} vs ${base.pValue}`);
     };
     for (const c of C) same(mr(y.map(a => a * c), v.map(a => a * c * c), x, m), c, 1, 0, `${m} y*${c}`);
-    for (const [ax, bx] of [[1e-12, 0], [1e12, 0], [1, 1e6], [-3, 7]]) same(mr(y, v, x.map(a => a * ax + bx), m), 1, ax, bx, `${m} x*${ax}+${bx}`);
+    for (const [ax, bx] of [[1e-12, 0], [1e12, 0], [1, 1e6], [1, 1e12], [-3, 7]]) same(mr(y, v, x.map(a => a * ax + bx), m), 1, ax, bx, `${m} x*${ax}+${bx}`);
     same(mr(P(y), P(v), P(x), m), 1, 1, 0, `${m} permuted`);
   }
   // trim-and-fill: BCG (test 5, R: k0 1 right, -0.6560545784) and the ten-study left case (k0 5)
@@ -424,4 +425,85 @@ test('15: units and order do not change any result (y*c, v*c^2, x rescaled or sh
   for (const [y, s] of [...C.map(c => [by.map(a => a * c), bs.map(a => a * c)]), [P(by), P(bs)]]) {
     const r = es(y, s); assert.equal(r.observed, eb.observed); rel(r.expected, eb.expected, 'E'); rel(r.pValue, eb.pValue, 'p');
   }
+});
+
+test('16: a study with a variance near 0 next to ordinary ones, and x far from 0', () => {
+  // References: R where R is stable, otherwise exact (mpmath, 60 digits; R loses the digits at vi 1e-16:
+  // C = sum w - sum w^2 / sum w cancels). R: rma(c(0,.3), c(v1,.01), method="REML"): tau2 0.04, 0.1333333333, se 0.1490711985
+  const fixed = (y, v, m) => call(`MetaAnalysis.${m}(__d.y, __d.v)`, { y, v });
+  const rel = (a, b, what, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol * Math.max(Math.abs(b), 1e-12), `${what}: ${a}, reference ${b}`);
+  const ref = {
+    '1e-16': { k2: [0.04, 0.1333333333333335, 0.14907119849998599],
+      FE: [0, 0.10000000000000311, 9.999999999999967e-09], DL: [0.0796810079901655, 0.44923236586832554, 0.15056518885633197], REML: [0.05351938558628675, 0.42607456487692136, 0.13296641963902503],
+      mr: [0.1442953861584753, 0.0397459333473623] },
+    '1e-12': { k2: [0.0399999999995, 0.133333333335, 0.1490711985001723],
+      FE: [0, 0.10000000003112301, 9.999999999677183e-07], DL: [0.07968100798576837, 0.4492323658667519, 0.15056518885391182], REML: [0.05351938558523744, 0.42607456487765033, 0.1329664196386468],
+      mr: [0.14429538615701368, 0.03974593334838027] },
+    '1e-8': { k2: [0.039999995, 0.13333335, 0.149071200363375],
+      FE: [0, 0.10000031122995778, 9.99999677182696e-05], DL: [0.079680964014412, 0.4492323501306454, 0.15056516465233377], REML: [0.05351937509213636, 0.42607457216708433, 0.13296641585640037],
+      mr: [0.14429537154085353, 0.03974594352802123] } };
+  // R agrees with these where it is stable: REML (rma, control stepadj .5) 0.0535193856 / 0.4260745629 / 0.1329664185 at 1e-12,
+  // FE 0.1 / se 1e-6 at 1e-12, DL 0.0796809123 / 0.4492323045 at 1e-12, meta-regression FE slope 0.1442953871 se 0.0397459333 at 1e-12
+  const y6 = [.1, .5, .6, .55, .7, .62], v6 = [.04, .06, .08, .07, .1, .09];
+  for (const [e, r] of Object.entries(ref)) {
+    const v1 = Number(e);
+    const k2 = fixed([0, .3], [v1, .01], 'randomEffectsREML');
+    near(k2.tau2, r.k2[0], 1e-8, 'k2 tau2 ' + e); rel(k2.pooled, r.k2[1], 'k2 ' + e); rel(k2.se, r.k2[2], 'k2 se ' + e);
+    const vv = [v1, ...v6.slice(1)];
+    for (const [m, fn] of [['FE', 'fixedEffect'], ['DL', 'randomEffectsDL'], ['REML', 'randomEffectsREML']]) {
+      const o = fixed(y6, vv, fn);
+      near(o.tau2, r[m][0], 1e-7, `${m} tau2 ${e}`); rel(o.pooled, r[m][1], `${m} ${e}`); rel(o.se, r[m][2], `${m} se ${e}`);
+    }
+    // meta-regression on x = 1..6: tau2 0 for REML and DL (exact), slope and SE as FE
+    for (const m of ['FE', 'DL', 'REML']) {
+      const o = call(`MetaAnalysis.metaRegression(__d.y, __d.v, [1, 2, 3, 4, 5, 6], '${m}')`, { y: y6, v: vv });
+      assert.ok(!o.error, `${m} ${e} ${o.error}`); near(o.tau2, 0, 1e-9, `mr ${m} tau2 ${e}`);
+      rel(o.slope, r.mr[0], `mr ${m} slope ${e}`, 1e-5); rel(o.seSlope, r.mr[1], `mr ${m} se ${e}`, 1e-5);
+    }
+    // the same with every unit change: near-zero variance times c^2
+    for (const c of [1e-6, 1e6]) {
+      const o = fixed(y6.map(a => a * c), vv.map(a => a * c * c), 'randomEffectsREML');
+      rel(o.pooled, r.REML[1] * c, `REML ${e} y*${c}`); rel(o.se, r.REML[2] * c, `REML se ${e} y*${c}`);
+    }
+  }
+  // the published MD button with SE 1e-8 and 0.1 (effects 0 and .3): 0.13 (-0.16 to 0.43), not "0.00 (-0.00 to 0.00)"
+  p.run('APP.data = []; APP.aggregateData = []; addAggregateData("N1", 0, 1e-8, 50, null, { measure: "MD" }); addAggregateData("N2", .3, .1, 50, null, { measure: "MD" }); __notes = []; runCombinedIPDADAnalysis()');
+  assert.match(call('__notes').map(n => n[0]).join(' | '), /Pooled MD[^:]*: 0\.13 \(-0\.16 to 0\.43\)/);
+  // x far from 0: x + 1e12 fits (R returns NA there); only the intercept moves. R: rma(c(1,2,4,3), rep(.1,4), mods=~1:4, method="FE"): slope 0.8, se 0.1414213562
+  const xs = call(`MetaAnalysis.metaRegression([1, 2, 4, 3], [.1, .1, .1, .1], [1e12 + 1, 1e12 + 2, 1e12 + 3, 1e12 + 4], 'FE')`);
+  assert.ok(!xs.error, xs.error); near(xs.slope, 0.8, 1e-9); near(xs.seSlope, 0.1414213562, 1e-9);
+  const x0 = call(`MetaAnalysis.metaRegression([1, 2, 4, 3], [.1, .1, .1, .1], [1, 2, 3, 4], 'FE')`);
+  rel(xs.intercept, x0.intercept - 0.8 * 1e12, 'intercept moves by slope * shift');
+  // still constant within rounding: a spread below 64 eps max|x| is refused
+  assert.match(String(call(`MetaAnalysis.metaRegression([1, 2, 4, 3], [.1, .1, .1, .1], [1e12, 1e12, 1e12, 1e12 + 1e-4], 'FE')`).error), /same value/);
+});
+
+test('17: with the page own availability check, the buttons reach the paths the dispatch tests check', () => {
+  // dispatch() above switches getBeyondR40MethodAvailability off; here it is the page's own
+  const real = (method) => {
+    const out = { style: {}, innerHTML: '' };
+    const old = p.document.getElementById;
+    p.document.getElementById = id => id === 'beyondR40Output' || id === 'beyondR40Results' ? out : old(id);
+    try { p.run(`runBeyondR40(${JSON.stringify(method)})`); runTimers(); } finally { p.document.getElementById = old; }
+    return out.innerHTML;
+  };
+  p.sandbox.__realAvail = realAvailability; p.run('getBeyondR40MethodAvailability = __realAvail');
+  assert.equal(p.run('typeof getBeyondR40MethodAvailability'), 'function');
+  assert.doesNotMatch(p.run('String(getBeyondR40MethodAvailability)'), /^\(\) => \(\{\}\)$/);
+  const avail = () => call('getBeyondR40MethodAvailability()');
+  setResults(yi, se);
+  p.run(`APP.data = [0,1,2,3,4,5].flatMap(s => Array.from({length: 20}, (_, i) => ({study_id: 'T'+s, treatment: i % 2, event: i % 3 ? 0 : 1, time: 1 + i, age: 50 + i}))); APP.analysisSettings = { outcomeType: 'survival' }; APP.aggregateData = []`);
+  for (const m of ['ipdADSynthesis', 'generatePseudoIPD', 'calibrationHierarchy', 'trialSequentialAnalysis']) {
+    const a = avail()[m];
+    assert.ok(!a || a.enabled, `${m} is switched off for the user: ${a && a.reason}`);
+  }
+  assert.match(real('generatePseudoIPD'), /Not computed/);
+  assert.match(real('calibrationHierarchy'), /Not computed/);
+  assert.match(real('trialSequentialAnalysis'), /Not computed/);
+  assert.match(real('ipdADSynthesis'), /Add Published Data/);
+  p.run('addAggregateData("T1", .2, .3, 80, null, { measure: "HR" })');
+  assert.match(real('ipdADSynthesis'), /Not computed.*\bT1\b/s);
+  p.run('APP.aggregateData = []; addAggregateData("Pub", .2, .3, 80, null, { measure: "HR" })');
+  const ok = real('ipdADSynthesis');
+  assert.doesNotMatch(ok, /Not computed|alert-warning/, ok); assert.match(ok, /&quot;total&quot;: 7|"total": 7/, ok);
 });
