@@ -18,7 +18,7 @@ test('P03 provenance: fresh native R fixture matches its generator and records p
 
 for (const job of jobs()) test(`P03 R parity: ${job.id}`, job.run);
 
-test('P03 Fagan endpoints and refusals: exact at pre-test 0 and 1, infinite LR, bad input refused', () => {
+test('P03 Fagan endpoints and refusals: defined endpoints are exact, infinite LR, bad input refused', () => {
   // shared/dta-bivariate.js and the dta-sroc page's own copy (dta-sroc/plus-bivariate.js)
   const plusCtx = vm.createContext({});
   vm.runInContext(readFileSync(new URL('../../../../dta-sroc/plus-bivariate.js', import.meta.url), 'utf8'), plusCtx);
