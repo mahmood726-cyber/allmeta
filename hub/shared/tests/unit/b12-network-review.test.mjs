@@ -517,22 +517,28 @@ function moVariant(rows, seed) {
   for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
   const T = [...new Set(out.flatMap(r => [r[1], r[2]]))];
   for (let i = T.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [T[i], T[j]] = [T[j], T[i]]; }
-  return { rows: out, treatments: T };                                       // T[0] (the reference) varies too
+  // (e) a bijective renaming of the treatments: a shuffled set of new names, so names that sorted first may sort last.
+  const NEW = ['Zz', 'a1', 'Mm', 'b', 'Q', '0x'].slice(0, T.length);
+  for (let i = NEW.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [NEW[i], NEW[j]] = [NEW[j], NEW[i]]; }
+  const name = Object.fromEntries(T.map((t, i) => [t, NEW[i]]));
+  return { rows: out.map(r => [r[0], name[r[1]], name[r[2]], r[3], r[4], r[5], r[6]]), treatments: T.map(t => name[t]), name };
 }
-test('multi-outcome-nma: invariant to row order, entry direction, reference and treatment-list order', () => {
+test('multi-outcome-nma: invariant to row order, entry direction, reference, treatment-list order and treatment names', () => {
   for (const [name, rows] of Object.entries(MO_NETS)) {
     const T0 = [...new Set(rows.flatMap(r => [r[1], r[2]]))].sort();
     const base = MO.fit(moStudies(rows), T0, { K: 2 });
     assert.equal(base.ok, true, name + ': ' + base.error);
     const P0 = moPairs(base), refs = new Set();
     for (let seed = 1; seed <= 24; seed++) {
-      const v = moVariant(rows, seed); refs.add(v.treatments[0]);
+      const v = moVariant(rows, seed); refs.add(Object.keys(v.name).find(o => v.name[o] === v.treatments[0]));
       const f = MO.fit(moStudies(v.rows), v.treatments, { K: 2 });
       assert.equal(f.ok, true, name + ' seed ' + seed + ': ' + f.error);
-      const P = moPairs(f);
-      for (const key of Object.keys(P0)) {
-        close(P[key][0], P0[key][0], 1e-10, name + ' seed ' + seed + ' est ' + key);
-        close(P[key][1], P0[key][1], 1e-10, name + ' seed ' + seed + ' se ' + key);
+      const P = moPairs(f), back = Object.fromEntries(Object.entries(v.name).map(([o, n2]) => [n2, o]));
+      for (const key of Object.keys(P)) {                                     // map renamed pairs back to the originals
+        const [k, t, u] = key.split('|'), ot = back[t], ou = back[u];
+        const k0 = ot < ou ? k + '|' + ot + '|' + ou : k + '|' + ou + '|' + ot, s = ot < ou ? 1 : -1;
+        close(s * P[key][0], P0[k0][0], 1e-10, name + ' seed ' + seed + ' est ' + key);
+        close(P[key][1], P0[k0][1], 1e-10, name + ' seed ' + seed + ' se ' + key);
       }
       for (let a = 0; a < 2; a++) { close(f.taus[a], base.taus[a], 1e-10, 'tau'); for (let b = 0; b < 2; b++) close(f.Sigma_RE_outcomes[a][b], base.Sigma_RE_outcomes[a][b], 1e-10, name + ' seed ' + seed + ' Sigma'); }
     }
