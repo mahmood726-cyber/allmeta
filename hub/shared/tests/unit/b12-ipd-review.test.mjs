@@ -574,3 +574,75 @@ test('19: trim-and-fill with equal standard errors: no automatic side (as metafo
   const ok = call('PublicationBias.trimAndFill(__d.y, __d.v)', { y, v: [.1, .1, .1, .2] });
   assert.ok(!ok.error && (ok.side === 'left' || ok.side === 'right'), JSON.stringify(ok));
 });
+
+test('20: model averaging uses the maximum likelihood tau2 (global, over the whole scale), with and without the mean', () => {
+  // _mlFit (added in this PR) searched a quadratic grid up to max (y - mean)^2 and refined only the best cell: for
+  // yi 0, 1e-5, 1 and vi 1e-12, 1e-12, 0.025 it returned tau2 0.196 (logL -1.9398) where tau2 2.4e-11 gives +2.4999694.
+  // References: exact global maxima (mpmath, 50 digits: dense log scan, every local maximum refined, tau2 = 0 included).
+  // R 4.6.0 rma(method="ML") agrees where it finds the global maximum: BCG tau2 0.280035986 mu -0.7112022526
+  // ll -12.6652362527; k6 sets tau2 0, ll 11.6170304676 / 7.0118602821 / 2.4066949388. On the repro R stops at the
+  // local peak (tau2 0.196171792, ll -1.9397606524). R cannot hold the mean at 0 (intercept=FALSE with no moderators
+  // coerces an intercept), so the null fits are exact references only.
+  const cases = [{"name": "repro", "y": [0, 1e-05, 1], "v": [1e-12, 1e-12, 0.025], "ml": [2.4000000737492544e-11, 5.00049999751402e-06, 2.4999694467230067], "null": [4.900000195000015e-11, 1.8066222761633537]}, {"name": "bcg", "y": [-0.8893, -1.5854, -1.3481, -1.4416, -0.2175, -0.7861, -1.6209, 0.012, -0.4694, -1.3713, -0.3394, 0.4459, -0.0173], "v": [0.3256, 0.1946, 0.4154, 0.02, 0.0512, 0.0069, 0.223, 0.004, 0.0564, 0.073, 0.0124, 0.5325, 0.0714], "ml": [0.2800359523611235, -0.7112022488784113, -12.665236252691722], "null": [0.8035837940590109, -18.216744036634285]}, {"name": "k6_1e-16", "y": [0.1, 0.5, 0.6, 0.55, 0.7, 0.62], "v": [1e-16, 0.06, 0.08, 0.07, 0.1, 0.09], "ml": [0.0, 0.10000000000000311, 11.617030467563744], "null": [0.19733826635982554, -4.711406520431854]}, {"name": "k6_1e-12", "y": [0.1, 0.5, 0.6, 0.55, 0.7, 0.62], "v": [1e-12, 0.06, 0.08, 0.07, 0.1, 0.09], "ml": [0.0, 0.10000000003112303, 7.011860282059926], "null": [0.19733826636012974, -4.7114065204342594]}, {"name": "k6_1e-8", "y": [0.1, 0.5, 0.6, 0.55, 0.7, 0.62], "v": [1e-08, 0.06, 0.08, 0.07, 0.1, 0.09], "ml": [0.0, 0.1000003112299578, 2.406694938794972], "null": [0.19733826940219915, -4.71140654448511]}];
+  const LL = (st, mu, t) => call('BeyondR40._logLikelihood(__d.s, __d.mu, __d.t)', { s: st, mu, t });
+  const fitOf = (st, mu) => call(`BeyondR40._mlFit(__d, ${mu === null ? 'null' : mu})`, st);
+  for (const c of cases) {
+    const st = c.y.map((yi, i) => ({ yi, vi: c.v[i] }));
+    for (const [mu, refT, refLL] of [[null, c.ml[0], c.ml[2]], [0, c.null[0], c.null[1]]]) {
+      const what = `${c.name} ${mu === null ? 'ML' : 'null'}`;
+      const f = fitOf(st, mu), l = LL(st, f.estimate, f.tau2);
+      assert.ok(Math.abs(l - refLL) <= 1e-8 * (1 + Math.abs(refLL)), `${what}: logL ${l} at tau2 ${f.tau2}, exact ${refLL} at ${refT}`);
+      assert.ok(refT === 0 ? f.tau2 <= 1e-12 * Math.max(...c.v) : Math.abs(f.tau2 - refT) <= 1e-5 * refT, `${what}: tau2 ${f.tau2}, exact ${refT}`);
+      if (mu === null) assert.ok(Math.abs(f.estimate - c.ml[1]) <= 1e-7 * (1e-12 + Math.abs(c.ml[1])), `${what}: mean ${f.estimate}, exact ${c.ml[1]}`);
+      // property: no point of a 2,000-point log grid over 1e-9 min v .. 1e4 (var y + max v), nor tau2 = 0, is higher
+      const my = c.y.reduce((a, b) => a + b, 0) / c.y.length, vy = c.y.reduce((s, a) => s + (a - my) ** 2, 0) / (c.y.length - 1);
+      const lo = Math.log(1e-9 * Math.min(...c.v)), hi = Math.log(1e4 * (vy + Math.max(...c.v)));
+      const grid = call(`(() => { const st = __d.st, out = []; for (let i = 0; i <= 2000; i++) { const t = i < 0 ? 0 : Math.exp(__d.lo + (__d.hi - __d.lo) * i / 2000);
+        const m = __d.mu === null ? st.reduce((s, x) => s + x.yi / (x.vi + t), 0) / st.reduce((s, x) => s + 1 / (x.vi + t), 0) : __d.mu;
+        out.push(BeyondR40._logLikelihood(st, m, t)); } return out; })()`, { st, lo, hi, mu });
+      const m0 = mu === null ? call('BeyondR40._mlFit(__d, null)', st.map(s => s)) : null;
+      grid.push(LL(st, mu === null ? st.reduce((s, x) => s + x.yi / x.vi, 0) / st.reduce((s, x) => s + 1 / x.vi, 0) : 0, 0));
+      const worse = grid.findIndex(g => g > l + 1e-9 * (1 + Math.abs(l)));
+      assert.equal(worse, -1, `${what}: grid point ${worse} has logL ${grid[worse]} above the fit ${l}`);
+      // order and units: permuted studies, y*c with v*c^2 (logL shifts by -k log c)
+      const perm = st.map((_, i) => st[(i * 2 + 1) % st.length]);
+      if (new Set(perm).size === st.length) { const g = fitOf(perm, mu); assert.ok(Math.abs(LL(perm, g.estimate, g.tau2) - l) <= 1e-9 * (1 + Math.abs(l)), what + ' permuted'); }
+      for (const k of [1e-3, 1e3]) {
+        const sc = st.map(s => ({ yi: s.yi * k, vi: s.vi * k * k })), g = fitOf(sc, mu === null ? null : 0);
+        assert.ok(Math.abs(g.tau2 - f.tau2 * k * k) <= 1e-5 * f.tau2 * k * k + 1e-12 * Math.max(...c.v) * k * k, `${what} x${k}: tau2 ${g.tau2} vs ${f.tau2 * k * k}`);
+        assert.ok(Math.abs(LL(sc, g.estimate, g.tau2) - (l - st.length * Math.log(k))) <= 1e-8 * (1 + Math.abs(l)), `${what} x${k}: logL`);
+      }
+    }
+  }
+  // downstream: the BIC model likelihoods use these fits (repro: H1_RE -2 ll + 2 log 3, H0_RE -2 ll + log 3)
+  const st = cases[0].y.map((yi, i) => ({ yi, vi: cases[0].v[i] }));
+  const bma = call('BeyondR40.bayesianModelAveraging(__d)', st);
+  const bic = m => bma.modelProbabilities.find(x => x.model === m).bic;
+  assert.ok(Math.abs(bic('H1_RE') - (-2 * cases[0].ml[2] + 2 * Math.log(3))) < 1e-6, 'H1_RE bic ' + bic('H1_RE'));
+  assert.ok(Math.abs(bic('H0_RE') - (-2 * cases[0].null[1] + Math.log(3))) < 1e-6, 'H0_RE bic ' + bic('H0_RE'));
+});
+
+test('21: a trim-and-fill refusal says which reason applies', () => {
+  // equal SEs (metafor stops: no slope), too few trials for the side regression, k0 alternating (no convergence)
+  const base = [3, 5, 4, 6, 5, 7, 4, 5, 6, 3, 5, 4];
+  const panel = (shifts, spread) => {
+    p.analyse(shifts.flatMap((d, k) => base.flatMap((b, i) => [{ study: 'S' + k, treatment: 0, event: b * spread[k], time: 1 }, { study: 'S' + k, treatment: 1, event: b * spread[k] + d, time: 1 }])), 'continuous');
+    runTimers();
+    return [String(p.run("document.getElementById('imputedStudies').textContent")), String(p.run("document.getElementById('adjustedEffect').textContent"))];
+  };
+  let [n, a] = panel([-1, -1, 1, 1], [1, 1, 1, 1]);
+  assert.equal(n, 'not computed'); assert.match(a, /equal standard errors/);
+  // two trials: the regression on the SE needs three
+  const two = call('PublicationBias.trimAndFill([0, 1], [.1, .2])');
+  assert.match(String(two.error), /Not computed/); assert.doesNotMatch(String(two.error), /same standard error/);
+  [n, a] = panel([0, 1], [1, 2]);
+  assert.equal(n, 'not computed'); assert.match(a, /too few trials/i); assert.doesNotMatch(a, /equal standard errors/);
+  // k0 alternating (test 5's set): "not converged"
+  const ay = [0.2, 0.3, -1.1, 2, 1.8, 0.8], av = [0.01, 10, 10, 1, 10, 0.1];
+  const keep = p.run('PublicationBias.trimAndFill');
+  p.sandbox.__ay = ay; p.sandbox.__av = av;
+  p.run('var __tfReal = PublicationBias.trimAndFill; PublicationBias.trimAndFill = (e, v, s) => __tfReal(__ay, __av, s);');
+  try { [n, a] = panel([-1, -1, 1, 1], [1, 1, 1, 1]); } finally { p.run('PublicationBias.trimAndFill = __tfReal'); }
+  assert.equal(n, 'not converged'); assert.match(a, /did not converge/); assert.doesNotMatch(a, /equal standard errors/);
+  assert.equal(p.run('PublicationBias.trimAndFill'), keep);
+});

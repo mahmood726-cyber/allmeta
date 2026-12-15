@@ -33575,9 +33575,12 @@ const Statistics = {
  // needed"); an error is not a slope, and reading .slope from it (undefined < 0 is false) chose 'left' silently.
  const mr = MetaAnalysis.metaRegression(effects, variances, variances.map(Math.sqrt), 'DL');
  if (!mr || mr.error || !Number.isFinite(mr.slope)) {
-  return { error: 'Not computed: trim-and-fill cannot choose the side of the missing studies, because ' +
-   (mr && /same value/.test(String(mr.error)) ? 'every trial has the same standard error' : 'the regression on the standard error was not computed') +
-   ' (metafor trimfill stops here too). Choose the side explicitly.', side: null };
+  // reason: 'too-few' (the regression needs 3 trials), 'equal-se' (no slope), or 'no-regression' (not computed)
+  const reason = n < 3 ? 'too-few' : (mr && /same value/.test(String(mr.error)) ? 'equal-se' : 'no-regression');
+  const why = { 'too-few': 'there are too few trials (' + n + ') for the regression on the standard error, which needs 3',
+   'equal-se': 'every trial has the same standard error', 'no-regression': 'the regression on the standard error was not computed' }[reason];
+  return { error: 'Not computed: trim-and-fill cannot choose the side of the missing studies, because ' + why +
+   ' (metafor trimfill stops here too). Choose the side explicitly.', reason, side: null };
  }
  side = mr.slope < 0 ? 'right' : 'left';
  }
@@ -33596,7 +33599,7 @@ const Statistics = {
  }
  // k0 can alternate (1, 2, 1, 2, ...); metafor's trimfill then stops ("did not converge" after maxiter 100). The last
  // iterate is not an estimate, so none is returned.
- if (!settled) return { error: 'Trim-and-fill did not converge (the number of missing studies alternates between iterations); no adjusted estimate.', side };
+ if (!settled) return { error: 'Trim-and-fill did not converge (the number of missing studies alternates between iterations); no adjusted estimate.', reason: 'no-convergence', side };
 
  const imputed = sorted.slice(n - k0).map(s => ({ effect: sign * (2 * centre - s.e), variance: s.v }));
 
@@ -39322,10 +39325,14 @@ if (forestCanvas && view.ci) {
 
 
  const tf = PublicationBias.trimAndFill(r.studies.map(s => s.effect), r.studies.map(s => s.variance));
- document.getElementById('imputedStudies').textContent = tf.error ? (/converge/.test(tf.error) ? 'not converged' : 'not computed') : tf.k0;
+ document.getElementById('imputedStudies').textContent = tf.error ? (tf.reason === 'no-convergence' ? 'not converged' : 'not computed') : tf.k0;
  if (tf.error) {
-  // no trim-and-fill result (did not converge, or no side to choose): say which, draw nothing as if adjusted
-  document.getElementById('adjustedEffect').textContent = /converge/.test(tf.error) ? 'Not computed: did not converge' : 'Not computed: equal standard errors, no side to choose';
+  // no trim-and-fill result: say which reason applies, draw nothing as if adjusted
+  document.getElementById('adjustedEffect').textContent = ({
+   'no-convergence': 'Not computed: did not converge',
+   'equal-se': 'Not computed: equal standard errors, no side to choose',
+   'too-few': 'Not computed: too few trials to choose the side (needs 3)'
+  })[tf.reason] || ('Not computed: ' + String(tf.error).replace(/^Not computed:\s*/, ''));
   const tfCanvas = document.getElementById('trimFillPlot');
   if (tfCanvas && tfCanvas.getContext) { const c = tfCanvas.getContext('2d'); if (c) c.clearRect(0, 0, tfCanvas.width, tfCanvas.height); }
  } else {
@@ -88171,34 +88178,40 @@ function displayValidationResults(results) {
 
     // Maximum likelihood tau2, with the mean held at mu, or estimated when mu is null.
 
+    // The profile likelihood in tau2 can have several peaks (a trial with vi 1e-12 next to one with 0.025 gives one at
+    // tau2 2.4e-11 and one at 0.196); a coarse grid with one refined cell found the lower one. Here: a dense scan over
+    // log tau2 from 1e-8 min(vi) to 1e4 (var(y) + max vi), every local maximum refined (golden section on log tau2),
+    // tau2 = 0 as a candidate, and the highest logL kept.
     _mlFit: function(studies, mu) {
-
         const mean = t => mu !== null ? mu : studies.reduce((s, x) => s + x.yi / (x.vi + t), 0) / studies.reduce((s, x) => s + 1 / (x.vi + t), 0);
-
         const ll = t => this._logLikelihood(studies, mean(t), t);
-
-        const top = Math.max(...studies.map(s => Math.pow(s.yi - mean(0), 2)));
-
-        const at = i => top * Math.pow(i / 400, 2);
-
-        let best = 0;
-
-        for (let i = 1; i <= 400; i++) if (ll(at(i)) > ll(at(best))) best = i;
-
-        let lo = at(Math.max(0, best - 1)), hi = at(best + 1);
-
-        for (let i = 0; i < 100; i++) {
-
-            const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;
-
-            if (ll(a) < ll(b)) lo = a; else hi = b;
-
+        const k = studies.length, vs = studies.map(s => s.vi).filter(v => v > 0 && Number.isFinite(v));
+        const vmin = vs.length ? Math.min(...vs) : 1, vmax = vs.length ? Math.max(...vs) : 1;
+        const my = studies.reduce((s, x) => s + x.yi, 0) / k;
+        const vy = k > 1 ? studies.reduce((s, x) => s + (x.yi - my) * (x.yi - my), 0) / (k - 1) : 0;
+        const spread = mu !== null ? Math.max(vy, studies.reduce((s, x) => s + (x.yi - mu) * (x.yi - mu), 0) / k) : vy;
+        const lo = Math.log(1e-8 * vmin), hi = Math.log(1e4 * (spread + vmax)), N = 4000;
+        const xs = [], ls = [];
+        for (let i = 0; i <= N; i++) { xs.push(lo + (hi - lo) * i / N); ls.push(ll(Math.exp(xs[i]))); }
+        let bestT = 0, bestL = ll(0);
+        const consider = t => { const l = ll(t); if (l > bestL) { bestL = l; bestT = t; } };
+        const golden = (a, b) => {
+            const g = (Math.sqrt(5) - 1) / 2;
+            let c = b - g * (b - a), d = a + g * (b - a), fc = ll(Math.exp(c)), fd = ll(Math.exp(d));
+            for (let it = 0; it < 200 && b - a > 1e-13 * (1 + Math.abs(a)); it++) {
+                if (fc < fd) { a = c; c = d; fc = fd; d = a + g * (b - a); fd = ll(Math.exp(d)); }
+                else { b = d; d = c; fd = fc; c = b - g * (b - a); fc = ll(Math.exp(c)); }
+            }
+            return Math.exp((a + b) / 2);
+        };
+        for (let i = 0; i <= N; i++) {
+            const left = i === 0 ? -Infinity : ls[i - 1], right = i === N ? -Infinity : ls[i + 1];
+            if (ls[i] >= left && ls[i] >= right) {
+                consider(Math.exp(xs[i]));
+                consider(golden(xs[Math.max(0, i - 1)], xs[Math.min(N, i + 1)]));
+            }
         }
-
-        const tau2 = ll(0) >= ll((lo + hi) / 2) ? 0 : (lo + hi) / 2;
-
-        return { estimate: mean(tau2), tau2: tau2 };
-
+        return { estimate: mean(bestT), tau2: bestT };
     },
 
 
