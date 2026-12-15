@@ -221,17 +221,43 @@
     for (a = 0; a < k; a++) { var ss = 0; for (i = 0; i < n; i++) ss += U[i][a] * U[i][a]; sv.push(Math.sqrt(ss)); }
     return sv.sort(function (x, y) { return y - x; });
   }
-  // Is [1|X] of full column rank? A relative-tolerance rank test: every singular value above 1e-10 x the largest.
-  // An absolute-pivot inverse is not enough: decimal modifiers that sum to 1 (.1+.9, .2+.8, .3+.7) are collinear with
-  // the intercept but leave a rounding-size pivot, and the inverse then gives a meaningless fit (0.8 for R lm's 1.0).
-  function emFullRank(X) {
-    var Z = X.map(function (r) { return [1].concat(r); });
+  // The design in unit-free form. Each modifier column is centred at its mean and divided by its spread (max - min),
+  // and the target likewise, so every rank, constancy and estimability decision below is unchanged when a modifier is
+  // rescaled (1e-10 or 1e10), shifted by a constant, or the subgroups are reordered; the column space of [1|X], and so
+  // the fitted value at x*, is unchanged. A column whose spread is at most 1e-12 of its magnitude is constant: it
+  // becomes zeros, and its target entry is 0 when x* sits at that value (to 1e-12 relative), otherwise the relative
+  // distance (which no combination of the subgroups can reach).
+  function unitFree(X, xTarget) {
+    var n = X.length, p = X[0].length, Xs = X.map(function () { return new Array(p); }), xt = new Array(p);
+    var centre = new Array(p), spread = new Array(p), constant = new Array(p), i, j;
+    for (j = 0; j < p; j++) {
+      var lo = Infinity, hi = -Infinity, sum = 0;
+      for (i = 0; i < n; i++) { var x = X[i][j]; if (x < lo) lo = x; if (x > hi) hi = x; sum += x; }
+      var c = sum / n, sp = hi - lo, mag = Math.max(Math.abs(lo), Math.abs(hi));
+      centre[j] = c; spread[j] = sp; constant[j] = !(sp > 1e-12 * mag);
+      if (constant[j]) {
+        for (i = 0; i < n; i++) Xs[i][j] = 0;
+        var dx = xTarget[j] - c, m2 = Math.max(Math.abs(c), Math.abs(xTarget[j]));
+        xt[j] = Math.abs(dx) <= 1e-12 * m2 ? 0 : dx / m2;
+      } else {
+        for (i = 0; i < n; i++) Xs[i][j] = (X[i][j] - c) / sp;
+        xt[j] = (xTarget[j] - c) / sp;
+      }
+    }
+    return { X: Xs, x: xt, centre: centre, spread: spread, constant: constant };
+  }
+  // Is [1|Xs] (unit-free form) of full column rank? No constant column, and every singular value above 1e-10 x the
+  // largest. An absolute-pivot inverse is not enough: decimal modifiers that sum to 1 (.1+.9, .2+.8, .3+.7) are
+  // collinear with the intercept but leave a rounding-size pivot (0.8 for R lm's 1.0); and singular values of the raw
+  // columns are not enough either, since a small but independent modifier ([0], [1e-10]) then looks collinear.
+  function emFullRank(U) {
+    if (U.constant.some(function (c) { return c; })) return false;
+    var Z = U.X.map(function (r) { return [1].concat(r); });
     if (Z.length < Z[0].length) return false;
     var sv = singularValues(Z);
-    return sv[0] > 0 && sv[sv.length - 1] > 1e-10 * sv[0] && !!olsBeta(X, X.map(function () { return 0; }));
+    return sv[0] > 0 && sv[sv.length - 1] > 1e-10 * sv[0] && !!olsBeta(U.X, U.X.map(function () { return 0; }));
   }
 
-  function sameRow(a, b) { for (var j = 0; j < a.length; j++) if (Math.abs(a[j] - b[j]) > 1e-12) return false; return true; }
   function ivPool(idx, TE, se) {
     var sw = 0, swy = 0;
     idx.forEach(function (i) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * TE[i]; });
@@ -240,6 +266,8 @@
   // OLS with independent-sandwich SE of xs'beta when Z = [1|X] is rank-deficient: keep a maximal set of independent
   // columns (Gram-Schmidt, intercept first), and require xs to satisfy every dependency among the columns (xs in the
   // row space of Z), else return null. xs'beta is then the same for every solution (R: lm with aliased terms; ginv).
+  // Called with the unit-free design and target, so both tolerances (column kept if its Gram-Schmidt remainder is above
+  // 1e-9 of its own norm; dependency met to 1e-9) are relative.
   function estimableFit(X, TE, se, xs) {
     var Z = X.map(function (r) { return [1].concat(r); }), k = Z[0].length, n = Z.length, keep = [], Q = [], i, j, t;
     function dot(a, b) { var s = 0; for (var q = 0; q < a.length; q++) s += a[q] * b[q]; return s; }
@@ -247,7 +275,7 @@
       var v = Z.map(function (r) { return r[j]; }), n0 = Math.sqrt(dot(v, v));
       for (t = 0; t < Q.length; t++) { var d = dot(Q[t], v); for (i = 0; i < n; i++) v[i] -= d * Q[t][i]; }
       var nv = Math.sqrt(dot(v, v));
-      if (nv > 1e-9 * Math.max(1, n0)) { keep.push(j); Q.push(v.map(function (x) { return x / nv; })); }
+      if (nv > 1e-9 * n0) { keep.push(j); Q.push(v.map(function (x) { return x / nv; })); }
     }
     var ZS = Z.map(function (r) { return keep.map(function (c) { return r[c]; }); }), ZSt = transpose(ZS);
     var G = invert(matmul(ZSt, ZS));
@@ -284,24 +312,24 @@
   function interpolateStudy(study, xTarget, opts) {
     opts = opts || {};
     var X = study.X.map(function (r) { return r.slice(); }), TE = study.TE.slice(), se = study.se.slice();
-    var p = X[0].length, xs = [1].concat(xTarget), i;
-    if (!emFullRank(X)) {
+    var p = X[0].length, xs = [1].concat(xTarget), i, U = unitFree(X, xTarget), xu = [1].concat(U.x);
+    if (!emFullRank(U)) {
       if (opts.points === "subgroups") {
-        if (X.every(function (r) { return sameRow(r, X[0]); })) {
+        if (U.constant.every(function (c) { return c; })) {
           var pa = ivPool(X.map(function (r, j) { return j; }), TE, se);
           return { TE: pa.TE, se: pa.se, beta: null, cov: null, degenerate: true, pooled: true };
         }
-        var ef = estimableFit(X, TE, se, xs);
+        var ef = estimableFit(U.X, TE, se, xu);
         if (!ef) return { error: "its effect modifiers move together (the design is rank-deficient), and the target x* is not a combination of its subgroups' modifier values, so this study cannot be interpolated to it." };
         return { TE: ef.TE, se: ef.se, beta: null, cov: null, degenerate: true, pooled: false, basis: "estimable" };
       }
       return { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true, pooled: false };
     }
-    var ols = olsBeta(X, TE);
-    var point = 0; for (i = 0; i <= p; i++) point += ols.beta[i] * xs[i];
     var mode = (opts.cov || "independent");
-    var seOut, C;
+    var point = 0, seOut, C, ols;
     if (mode === "minnorm") {
+      ols = olsBeta(X, TE);
+      for (i = 0; i <= p; i++) point += ols.beta[i] * xs[i];
       // min-norm solve of M2 vech(C) = se^2 : vech = M2'(M2 M2')^-1 se^2
       var M2 = designM2(X), M2t = transpose(M2), MMt = matmul(M2, M2t), MMti = invert(MMt);
       var s2 = se.map(function (s) { return s * s; });
@@ -310,18 +338,25 @@
       var lmin = minEig(C);
       if (lmin <= 0) for (i = 0; i < C.length; i++) C[i][i] += (-lmin + 1e-6);
       seOut = Math.sqrt(quad(xs, C));
-    } else {
-      // independent sandwich: C = ZtZinv Z' diag(se^2) Z ZtZinv  (exact for independent points)
-      var Z = ols.Z, ZtZinv = ols.ZtZinv, k = p + 1, a, b;
-      var mid = zeros(k, k);
-      for (a = 0; a < k; a++) for (b = 0; b < k; b++) {
-        var s = 0; for (i = 0; i < Z.length; i++) s += Z[i][a] * (se[i] * se[i]) * Z[i][b];
-        mid[a][b] = s;
-      }
-      C = matmul(matmul(ZtZinv, mid), ZtZinv);
-      seOut = Math.sqrt(quad(xs, C));
+      return { TE: point, se: seOut, beta: ols.beta, cov: C, degenerate: false };
     }
-    return { TE: point, se: seOut, beta: ols.beta, cov: C, degenerate: false };
+    // independent sandwich, computed on the unit-free design: Cu = ZtZinv Z' diag(se^2) Z ZtZinv (exact for independent
+    // points); the point and SE at x* are those of the raw design, and beta / cov are mapped back to raw units.
+    ols = olsBeta(U.X, TE);
+    for (i = 0; i <= p; i++) point += ols.beta[i] * xu[i];
+    var Z = ols.Z, ZtZinv = ols.ZtZinv, k = p + 1, a, b;
+    var mid = zeros(k, k);
+    for (a = 0; a < k; a++) for (b = 0; b < k; b++) {
+      var s = 0; for (i = 0; i < Z.length; i++) s += Z[i][a] * (se[i] * se[i]) * Z[i][b];
+      mid[a][b] = s;
+    }
+    var Cu = matmul(matmul(ZtZinv, mid), ZtZinv);
+    seOut = Math.sqrt(quad(xu, Cu));
+    // raw beta = T beta_u: beta_0 = bu_0 - sum_j bu_j c_j / s_j, beta_j = bu_j / s_j.
+    var T = zeros(k, k); T[0][0] = 1;
+    for (var j2 = 0; j2 < p; j2++) { T[0][j2 + 1] = -U.centre[j2] / U.spread[j2]; T[j2 + 1][j2 + 1] = 1 / U.spread[j2]; }
+    C = matmul(matmul(T, Cu), transpose(T));
+    return { TE: point, se: seOut, beta: matvec(T, ols.beta), cov: C, degenerate: false };
   }
 
   // Build a full design (X, TE, se) for a study from overall + subgroup summaries.
