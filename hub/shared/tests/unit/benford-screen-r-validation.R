@@ -1,5 +1,8 @@
 # benford-screen: archived R reference (base R only).
 # First digit from the decimal form (formatC(abs(x), format = "e", digits = 14)), zeros dropped;
+# This rounds to 15 significant digits: 9.999999999999998 formats with leading digit 1,
+# whereas JavaScript's shortest round-trip decimal has leading digit 9. The archived
+# cases are unaffected; this oracle does not validate all floating-point boundaries.
 # chi-square = chisq.test(counts, p = log10(1 + 1/(1:9)))$statistic and its p-value (df 8);
 # Nigrini MAD = mean |observed - expected| proportion.
 # Run: Rscript benford-screen-r-validation.R > benford-screen-r-validation.json
