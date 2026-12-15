@@ -74,7 +74,7 @@ S6,2024,primary,-0.42,0.012,low
 S6,2024,secondary,-0.32,0.013,low</textarea>
       </label>
       <label>
-        <span>RoB bias scale (0 = ignore RoB; >0 applies a shift per the default map)</span>
+        <span>RoB bias scale (0 = ignore RoB; >0 applies a shift per the default map: each effect is lowered by map value × scale, low 0, some/some-concerns 0.1, high 0.2, critical 0.3, i.e. the study is taken to overestimate on the effect scale. Where a lower value means benefit, this makes high-RoB effects larger, not smaller.)</span>
         <input id="f-bias-scale" type="number" step="0.05" min="0" max="1" value="0" aria-label="F bias scale">
       </label>
       <button type="button" id="btn-run" class="primary" style="width:100%">Fit everything model</button>
@@ -113,7 +113,7 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
         if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
         rows.push({
           study: parts[0], time: parts[1], outcome: parts[2],
-          yi: yi, vi: vi, rob: parts[5] || null,
+          yi: yi, vi: vi, rob: parts[5] || null, line: i + 1,
         });
       }
       return rows;
@@ -127,8 +127,16 @@ S6,2024,secondary,-0.32,0.013,low</textarea>
       // Default bias map applies only when biasScale > 0. Override here:
       var biasMap = { low: 0, "some-concerns": 0.1, "some": 0.1, high: 0.2, critical: 0.3 };
       var r = AlmEverythingModel.fit(rows, { biasMap: biasMap, biasScale: isFinite(bs) ? bs : 0 });
+      // A label outside the map is read as no shift (as before), but say so, naming the line.
+      var unknown = (isFinite(bs) && bs > 0) ? rows.filter(function (x) {
+        return x.rob && !Object.prototype.hasOwnProperty.call(biasMap, x.rob.toLowerCase().trim());
+      }) : [];
+      var robWarn = unknown.length
+        ? '<div class="card" style="grid-column:1/-1;color:var(--bad)">RoB label not in the RoB map (low, some, some-concerns, high, critical), read as no shift: ' +
+          unknown.map(function (x) { return "line " + x.line + ' ("' + esc(x.rob) + '")'; }).join(", ") + '.</div>'
+        : "";
       if (!r.ok) { document.getElementById("meta").innerHTML = '<div class="card" style="color:var(--bad)">' + (r.error || "Fit failed") + '</div>'; return; }
-      document.getElementById("meta").innerHTML =
+      document.getElementById("meta").innerHTML = robWarn +
         '<div class="card"><span class="k">τ²_δ</span><span class="v">' + fmt(r.tau2_delta, 4) + '</span></div>' +
         '<div class="card"><span class="k">Studies</span><span class="v">' + r.studies.length + '</span></div>' +
         '<div class="card"><span class="k">Time periods</span><span class="v">' + r.times.length + '</span></div>' +
