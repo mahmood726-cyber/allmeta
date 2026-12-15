@@ -1051,7 +1051,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="networkNodes">4</div>
+                            <div class="stat-value" id="networkNodes">-</div>
 
                             <div class="stat-label">Treatments</div>
 
@@ -1059,7 +1059,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="networkEdges">6</div>
+                            <div class="stat-value" id="networkEdges">-</div>
 
                             <div class="stat-label">Comparisons</div>
 
@@ -1652,7 +1652,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value badge-success" id="globalConsistency">CONSISTENT</div>
+                            <div class="stat-value" id="globalConsistency">Not computed</div>
 
                             <div class="stat-label">Global Test</div>
 
@@ -1660,7 +1660,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="consistencyQ">5.23</div>
+                            <div class="stat-value" id="consistencyQ">Not computed</div>
 
                             <div class="stat-label">Q Inconsistency</div>
 
@@ -1668,7 +1668,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="consistencyP">0.387</div>
+                            <div class="stat-value" id="consistencyP">Not computed</div>
 
                             <div class="stat-label">P-value</div>
 
@@ -1878,7 +1878,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesMean">0.71</div>
+                            <div class="stat-value" id="bayesMean">-</div>
 
                             <div class="stat-label">Posterior Mean</div>
 
@@ -1886,7 +1886,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesMedian">0.70</div>
+                            <div class="stat-value" id="bayesMedian">-</div>
 
                             <div class="stat-label">Posterior Median</div>
 
@@ -1894,7 +1894,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesCrI">0.54-0.91</div>
+                            <div class="stat-value" id="bayesCrI">-</div>
 
                             <div class="stat-label">95% CrI</div>
 
@@ -1902,7 +1902,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesProb">98.2%</div>
+                            <div class="stat-value" id="bayesProb">-</div>
 
                             <div class="stat-label">P(HR < 1)</div>
 
@@ -1916,7 +1916,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesDIC">234.5</div>
+                            <div class="stat-value" id="bayesDIC">Not computed</div>
 
                             <div class="stat-label">DIC</div>
 
@@ -1924,7 +1924,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesRhat">1.002</div>
+                            <div class="stat-value" id="bayesRhat">-</div>
 
                             <div class="stat-label">R-hat (convergence)</div>
 
@@ -1944,7 +1944,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesESS">4521</div>
+                            <div class="stat-value" id="bayesESS">-</div>
 
                             <div class="stat-label">Effective Sample Size</div>
 
@@ -1952,7 +1952,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="bayesGeweke">0.42</div>
+                            <div class="stat-value" id="bayesGeweke">-</div>
 
                             <div class="stat-label">Geweke z-score</div>
 
@@ -2266,9 +2266,9 @@
 
                             <select class="form-select" id="metaregType" aria-label="Regression Type">
 
-                                <option value="mixed">Mixed-Effects (Random slopes)</option>
+                                <option value="mixed">Mixed effects (allows for leftover differences between trials)</option>
 
-                                <option value="fixed">Fixed-Effect slopes</option>
+                                <option value="fixed">Fixed effects</option>
 
                             </select>
 
@@ -2298,7 +2298,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregR2">34.2%</div>
+                            <div class="stat-value" id="metaregR2">-</div>
 
                             <div class="stat-label">R-squared</div>
 
@@ -2306,7 +2306,7 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregTau2">0.0156</div>
+                            <div class="stat-value" id="metaregTau2">-</div>
 
                             <div class="stat-label">Residual Tau²</div>
 
@@ -2314,9 +2314,9 @@
 
                         <div class="stat-box">
 
-                            <div class="stat-value" id="metaregQM">8.45</div>
+                            <div class="stat-value" id="metaregQM">-</div>
 
-                            <div class="stat-label">QM (p=0.015)</div>
+                            <div class="stat-label">QM (p value)</div>
 
                         </div>
 
@@ -8665,6 +8665,11 @@ function displayFragilityResults(results) {
 
 function runSequentialAnalysis() {
 
+ // The required information size needs an effect chosen in advance. Taking it from the same data makes N/RIS
+ // depend only on the final z, so the result says nothing more than the p value.
+ showNotification('Not computed. Trial sequential analysis needs the effect size the trials should be able to find, and the page does not ask for it.', 'warning');
+ return;
+
  if (!APP.results || APP.results.studies.length < 3) {
 
  showNotification('Need at least 3 studies for sequential analysis', 'warning');
@@ -8689,6 +8694,18 @@ function runSequentialAnalysis() {
 
 
 
+ var full = recalculatePooledSimple(studies);
+
+ var totalN = studies.reduce(function(s, st) { return s + st.n; }, 0);
+
+ var zAlpha = jStat.normal.inv(1 - 0.05 / 2, 0, 1);
+
+ var zBeta = jStat.normal.inv(0.8, 0, 1);
+
+ var ris = Math.pow((zAlpha + zBeta) * full.se / Math.abs(full.pooled), 2) * totalN;
+
+
+
  var cumulative = [];
 
  var cumulativeN = 0;
@@ -8707,13 +8724,11 @@ function runSequentialAnalysis() {
 
 
 
- // O'Brien-Fleming alpha spending
+ // O'Brien-Fleming boundary. Information is counted against the required size, not the studies in hand.
 
- var infoFraction = k / studies.length;
+ var infoFraction = Math.min(1, cumulativeN / ris);
 
- var spentAlpha = 2 * AlmTail.pnormUpper(jStat.normal.inv(1 - 0.025, 0, 1) / Math.sqrt(infoFraction));
-
- var boundaryZ = jStat.normal.inv(1 - spentAlpha / 2, 0, 1);
+ var boundaryZ = zAlpha / Math.sqrt(infoFraction);
 
 
 
@@ -8758,24 +8773,6 @@ function runSequentialAnalysis() {
  return;
 
  }
-
- var finalEffect = cumulative[cumulative.length - 1].pooled;
-
- var finalSE = cumulative[cumulative.length - 1].se;
-
- var desiredPower = 0.8;
-
- var alpha = 0.05;
-
-
-
- var zAlpha = jStat.normal.inv(1 - alpha / 2, 0, 1);
-
- var zBeta = jStat.normal.inv(desiredPower, 0, 1);
-
- var ris = Math.pow((zAlpha + zBeta) * finalSE / Math.abs(finalEffect), 2) * cumulativeN;
-
-
 
  hideLoadingOverlay();
 
@@ -10524,7 +10521,7 @@ function computeRMSTFromRecords(rows, tau, timeVar, eventVar) {
 
  var cleaned = (rows || []).filter(function(d) {
 
- return d && Number.isFinite(Number(d[timeVar])) && Number.isFinite(Number(d[eventVar]));
+ return d && ipdTimeIsUsable(d[timeVar]) && Number.isFinite(Number(d[eventVar]));
 
  });
 
@@ -10572,9 +10569,13 @@ function computeRMSTFromRecords(rows, tau, timeVar, eventVar) {
 
  if (km.events[j] > 0 && km.atrisk[j] > km.events[j]) {
 
- var tailArea = tau - km.times[j];
+ // Greenwood: the area under the curve from this event time to tau (R: survfit se(rmean))
+ var tailArea = 0;
+ for (var m = j; m < km.times.length && km.times[m] < tau; m++) {
+ tailArea += km.survival[m] * ((m + 1 < km.times.length ? Math.min(km.times[m + 1], tau) : tau) - km.times[m]);
+ }
 
- variance += Math.pow(tailArea * km.survival[j], 2) * km.events[j] /
+ variance += Math.pow(tailArea, 2) * km.events[j] /
 
  (km.atrisk[j] * (km.atrisk[j] - km.events[j]));
 
@@ -18667,6 +18668,7 @@ function exportProtocol() {
  var html = '<div class="analysis-results">';
 
  html += '<h3>Simulation Validation Results</h3>';
+ return html + '<p>Not computed. This page has not run these simulations.</p></div>';
 
  html += '<p><em>Performance of statistical methods under controlled conditions</em></p>';
 
@@ -31825,7 +31827,7 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 
  const rSquared = 1 - ssRes / ssTot;
 
- const mse = ssRes / (sumW - 2);
+ const mse = ssRes / (n - 2);
 
  const seSlope = Math.sqrt(mse * sumW / (sumW * sumWXX - sumWX * sumWX));
 
@@ -31876,10 +31878,20 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 <script>const MetaAnalysis = {
 
  MIN_VARIANCE: 1e-10,
+ // The floor that stops a zero variance dividing by 0, relative to the data's own variances: an absolute 1e-10
+ // replaced every variance of data in small units (y * 1e-6, v * 1e-12) and turned the weighted mean into a plain one.
+ // Relative to the smallest positive variance, so it never moves a positive variance (a mean would: one trial with
+ // vi 1e16 made it 1e5).
+ _vFloor: (variances) => {
+ let m = Infinity;
+ for (const a of variances) if (Number.isFinite(a) && a > 0 && a < m) m = a;
+ return MetaAnalysis.MIN_VARIANCE * (m < Infinity ? m : 1);
+ },
 
  _prepareFE: (effects, variances) => {
 
- const weights = variances.map(v => 1 / Math.max(v, MetaAnalysis.MIN_VARIANCE));
+ const vFloor = MetaAnalysis._vFloor(variances);
+ const weights = variances.map(v => 1 / Math.max(v, vFloor));
 
  const sumW = weights.reduce((a, b) => a + b, 0);
 
@@ -31891,7 +31903,14 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  }
 
  const sumW2 = weights.reduce((a, b) => a + b * b, 0);
- const C = sumW > 0 ? (sumW - sumW2 / sumW) : 0;
+ // C = sum w - sum w^2 / sum w = sum_i w_i (sum of the OTHER weights) / sum w. Written as a difference it cancels
+ // when one weight dominates (vi 1e-16 next to vi 0.05: DL tau2 0.0804, exact 0.0797); the other weights are summed
+ // directly instead (prefix + suffix), which is the same quantity without the subtraction.
+ const suffix = new Array(weights.length + 1).fill(0);
+ for (let i = weights.length - 1; i >= 0; i--) suffix[i] = suffix[i + 1] + weights[i];
+ let prefix = 0, cNum = 0;
+ for (let i = 0; i < weights.length; i++) { cNum += weights[i] * (prefix + suffix[i + 1]); prefix += weights[i]; }
+ const C = sumW > 0 ? cNum / sumW : 0;
  const df = Math.max(0, effects.length - 1);
  const pQ = df > 0 ? AlmTail.pchisqUpper(Q, df) : 1;
  // IPD-Left (review of PR #535): with one study (df = 0) I^2 and H^2 are not defined (metafor/meta: NA); they were
@@ -31945,7 +31964,8 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const tau2Safe = Math.max(0, Number(tau2) ?? 0);
  const fe = MetaAnalysis._prepareFE(effects, variances);
 
- const weights = variances.map(v => 1 / Math.max(v + tau2Safe, MetaAnalysis.MIN_VARIANCE));
+ const vFloor = MetaAnalysis._vFloor(variances);
+ const weights = variances.map(v => 1 / Math.max(v + tau2Safe, vFloor));
  const sumW = weights.reduce((a, b) => a + b, 0);
  const pooled = effects.reduce((sum, e, i) => sum + weights[i] * e, 0) / sumW;
  const variance = 1 / sumW;
@@ -31987,8 +32007,9 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const df = k - 1;
  if (k < 2) return 0;
 
+ const vFloor = MetaAnalysis._vFloor(variances);
  const qAt = (tau2) => {
- const weights = variances.map(v => 1 / Math.max(v + tau2, MetaAnalysis.MIN_VARIANCE));
+ const weights = variances.map(v => 1 / Math.max(v + tau2, vFloor));
  const sumW = weights.reduce((a, b) => a + b, 0);
  const pooled = effects.reduce((sum, e, i) => sum + weights[i] * e, 0) / sumW;
  let q = 0;
@@ -32020,7 +32041,8 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
 
  _weightedProjectionStats: (effects, variances, tau2) => {
 
- const weights = variances.map(v => 1 / Math.max(v + tau2, MetaAnalysis.MIN_VARIANCE));
+ const vFloor = MetaAnalysis._vFloor(variances);
+ const weights = variances.map(v => 1 / Math.max(v + tau2, vFloor));
  const sumW = weights.reduce((a, b) => a + b, 0);
  const sumW2 = weights.reduce((a, b) => a + b * b, 0);
  const sumW3 = weights.reduce((a, b) => a + b * b * b, 0);
@@ -32036,8 +32058,20 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  yPPy += py * py;
  }
 
- const traceP = sumW - sumW2 / sumW;
- const tracePP = sumW2 - (2 * sumW3) / sumW + (sumW2 * sumW2) / (sumW * sumW);
+ // P = W - w w' / sum w. tr P and tr PP written as differences (sum w - sum w^2 / sum w, ...) cancel when one weight
+ // dominates (vi 1e-16 next to ordinary studies: the REML step went wrong and tau2 came back 0 instead of 0.0535).
+ // Exact forms without the subtraction: with o_i = sum of the other weights and o2_i = sum of the other squared weights,
+ // P_ii = w_i o_i / S and P_ij = -w_i w_j / S, so tr P = sum w_i o_i / S and tr PP = (sum (w_i o_i)^2 + sum w_i^2 o2_i) / S^2.
+ const k = weights.length, suf = new Array(k + 1).fill(0), suf2 = new Array(k + 1).fill(0);
+ for (let i = k - 1; i >= 0; i--) { suf[i] = suf[i + 1] + weights[i]; suf2[i] = suf2[i + 1] + weights[i] * weights[i]; }
+ let pre = 0, pre2 = 0, tP = 0, tPP = 0;
+ for (let i = 0; i < k; i++) {
+ const wi = weights[i], o = pre + suf[i + 1], o2 = pre2 + suf2[i + 1];
+ tP += wi * o; tPP += (wi * o) * (wi * o) + wi * wi * o2;
+ pre += wi; pre2 += wi * wi;
+ }
+ const traceP = tP / sumW;
+ const tracePP = tPP / (sumW * sumW);
 
  return { weights, sumW, sumW2, pooled, rss, yPPy, traceP, tracePP };
 
@@ -32101,8 +32135,8 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  let ll0;
  let ll;
  if (useREML) {
- ll0 = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * Math.log(Math.max(llStats0.sumW, MetaAnalysis.MIN_VARIANCE)) - 0.5 * llStats0.rss;
- ll = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * Math.log(Math.max(llStats.sumW, MetaAnalysis.MIN_VARIANCE)) - 0.5 * llStats.rss;
+ ll0 = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * Math.log(llStats0.sumW) - 0.5 * llStats0.rss;
+ ll = -0.5 * kEff * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * Math.log(llStats.sumW) - 0.5 * llStats.rss;
  } else {
  ll0 = -0.5 * k * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v), 0) - 0.5 * llStats0.rss;
  ll = -0.5 * k * Math.log(2 * Math.PI) - 0.5 * variances.reduce((s, v) => s + Math.log(v + tau2), 0) - 0.5 * llStats.rss;
@@ -32172,7 +32206,116 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  return MetaAnalysis._buildRandomResult(effects, variances, tau2);
  },
 
- randomEffectsREML: (effects, variances) => {
+ // Meta-regression on one trial-level number, as metafor rma(y, v, mods = ~x): weights 1 / (v + tau2), SE from
+ // (X'WX)^-1, z tests. method: 'REML', 'DL' or 'FE' (tau2 = 0).
+ // Fitted in standard units and transformed back, so no tolerance below depends on the units of y or x: y and its SE
+ // are divided by sqrt(mean v), x by its SD (not centred, so the intercept and its SE stay at x = 0). Equivalent data
+ // in other units (y * c, v * c^2; x * a + b) give the equivalent fit.
+ metaRegression: (y, v, x, method) => {
+ const k = y.length;
+ // metafor's minimums for intercept + slope (p = 2): fixed effect needs k >= p (rma method="FE" fits k = 2 exactly);
+ // a between-trial variance needs k >= p + 1 (DL / REML at k = 2: "Number of parameters to be estimated is larger
+ // than the number of observations").
+ const minK = method === 'FE' ? 2 : 3;
+ if (k < minK) return { error: 'Meta-regression needs at least ' + minK + ' trials with a number for this variable' +
+  (method === 'FE' ? '.' : ' (one more than the 2 coefficients, to estimate the between-trial variance).') };
+ if (!v.every(a => Number.isFinite(a) && a > 0) || !y.every(Number.isFinite) || !x.every(Number.isFinite)) return { error: 'Not computed: every trial needs a finite effect, a positive variance and a finite value of the variable.' };
+ // A moderator is constant only when its values are exactly equal: distinct doubles are distinct data, whatever
+ // their offset (2^40 + i/1024 is a valid moderator). Centring subtracts the minimum first (exact for values this
+ // close, Sterbenz), then the mean of the differences; the fit is on (x - centre) / spread and the intercept is
+ // reported at x = 0. An ill-conditioned solve after that is refused in _metaRegressionStd, never returned.
+ const xmin = Math.min(...x), xmax = Math.max(...x);
+ if (!(xmax > xmin)) return { error: 'The variable has the same value in every trial.' };
+ const d0 = x.map(a => a - xmin), dm = d0.reduce((a, b) => a + b, 0) / k, xc0 = d0.map(a => a - dm);
+ const sx = Math.sqrt(xc0.reduce((s, a) => s + a * a, 0) / (k - 1));
+ if (!(sx > 0 && Number.isFinite(sx))) return { error: 'Not computed: the variable cannot be centred and scaled in double precision.' };
+ const cy = Math.sqrt(v.reduce((a, b) => a + b, 0) / k);
+ const r = MetaAnalysis._metaRegressionStd(y.map(a => a / cy), v.map(a => a / (cy * cy)), xc0.map(a => a / sx), method, (-xmin - dm) / sx);
+ if (r.error) return r;
+ return Object.assign(r, { slope: r.slope * cy / sx, seSlope: r.seSlope * cy / sx, intercept: r.intercept * cy, seIntercept: r.seIntercept * cy, tau2: r.tau2 * cy * cy });
+ },
+ _metaRegressionStd: (y, v, x, method, at = 0) => {
+ const k = y.length;
+ const mx = x.reduce((a, b) => a + b, 0) / k;
+ const xc = x.map(a => a - mx);
+ if (!(Math.max(...x) > Math.min(...x))) return { error: 'The variable has the same value in every trial.' };
+ const sum = f => y.reduce((s, _, i) => s + f(i), 0);
+ // Weighted least squares in the basis (1, u) with u = x - (weighted mean of x), where X'WX = diag(sum w, sum w u^2).
+ // The raw-moment forms (D = a c - b^2, tr P = sum w - ..., tr PP = ...) are differences of near-equal numbers when one
+ // trial's variance is far below the others (vi 1e-16 next to 0.04: FE slope 0.14467 for 0.14430); here no such
+ // difference is formed: P_ij = w_i [i = j] - w_i w_j (1 / sum w + u_i u_j / sum w u^2), with 1 - w_i / sum w taken as
+ // (sum of the other weights) / sum w.
+ const fit = t2 => {
+  const w = v.map(a => 1 / (a + t2));
+  const a = sum(i => w[i]);
+  let xw = sum(i => w[i] * xc[i]) / a; xw += sum(i => w[i] * (xc[i] - xw)) / a;
+  const u = xc.map(z => z - xw), Suu = sum(i => w[i] * u[i] * u[i]);
+  let yw = sum(i => w[i] * y[i]) / a; yw += sum(i => w[i] * (y[i] - yw)) / a;
+  const b1 = sum(i => w[i] * u[i] * (y[i] - yw)) / Suu;
+  const r = y.map((yi, i) => (yi - yw) - b1 * u[i]);
+  const suf = new Array(k + 1).fill(0);
+  for (let i = k - 1; i >= 0; i--) suf[i] = suf[i + 1] + w[i];
+  let pre = 0, trP = 0, trPP = 0;
+  for (let i = 0; i < k; i++) {
+   const others = pre + suf[i + 1]; pre += w[i];
+   const Pii = w[i] * (others / a - w[i] * u[i] * u[i] / Suu);
+   trP += Pii; trPP += Pii * Pii;
+   for (let j = 0; j < k; j++) if (j !== i) { const Pij = w[i] * w[j] * (1 / a + u[i] * u[j] / Suu); trPP += Pij * Pij; }
+  }
+  return { b0: yw, b1, xw, a, Suu, logDet: Math.log(a) + Math.log(Suu), QE: sum(i => w[i] * r[i] * r[i]), yPPy: sum(i => Math.pow(w[i] * r[i], 2)), trP, trPP };
+ };
+ let tau2 = 0;
+ if (method !== 'FE') {
+  const f0 = fit(0);
+  tau2 = Math.max(0, (f0.QE - (k - 2)) / f0.trP);
+  // REML: Fisher scoring, each step halved while the restricted log-likelihood
+  // -(sum log(v + tau2) + log det X'WX + y'Py) / 2 falls (damping, as metafor's control stepadj), or while it is flat to
+  // rounding (near the top) and the score (y'PPy - tr P) / 2 grows. The score alone is no guide elsewhere: on the way to
+  // a maximum at the bound tau2 = 0 it grows (-1.42 at 0.11, -4.42 at 0), and requiring it to shrink stalled there.
+  // Undamped, the steps could cycle and the 1000th iterate was returned as the estimate (tau2 3.43 for an optimum of 1.72).
+  if (method !== 'DL') {
+   const ll = t2 => { const g = fit(t2); return -0.5 * (v.reduce((s, a) => s + Math.log(a + t2), 0) + g.logDet + g.QE); };
+   const sc = t2 => { const g = fit(t2); return (g.yPPy - g.trP) / 2; };
+   let converged = false;
+   for (let it = 0; it < 1000 && !converged; it++) {
+    const f = fit(tau2), l0 = ll(tau2), s0 = Math.abs(sc(tau2));
+    let step = (f.yPPy - f.trP) / f.trPP, next = Math.max(0, tau2 + step);
+    const tol = 1e-13 * (1 + Math.abs(l0));
+    for (let h = 0; h < 60; h++) {
+     const l1 = ll(next);
+     if (!(l1 < l0 - tol || (Math.abs(l1 - l0) <= tol && Math.abs(sc(next)) > s0))) break;
+     step /= 2; next = Math.max(0, tau2 + step);
+    }
+    converged = Math.abs(next - tau2) <= 1e-10 * (1 + tau2);
+    tau2 = next;
+   }
+   // at the answer the score (y'PPy - tr P) / 2 is 0, or negative with tau2 on its bound 0
+   const g = fit(tau2), score = (g.yPPy - g.trP) / 2;
+   if (!converged || !Number.isFinite(tau2) || (tau2 > 0 ? Math.abs(score) > 1e-6 * (1 + Math.abs(g.trP)) : score > 1e-6 * (1 + Math.abs(g.trP)))) {
+    return { error: 'Not computed: the REML estimate of the between-trial variance did not converge.' };
+   }
+  }
+ }
+ const f = fit(tau2);
+ if (!(f.Suu > 0) || !Number.isFinite(f.Suu) || !Number.isFinite(f.b1) || !Number.isFinite(f.a)) {
+  return { error: 'Not computed: the weighted design is singular in double precision (the variable is constant once weighted).' };
+ }
+ const seSlope = Math.sqrt(1 / f.Suu);
+ // intercept: the line at x = at, b0 + d b1 with d = at - (weighted mean of x); b0 and b1 are uncorrelated in this
+ // basis, so Var = 1 / sum w + d^2 / sum w u^2
+ const d = (at - mx) - f.xw;
+ return { slope: f.b1, intercept: f.b0 + d * f.b1, seSlope, tau2, k,
+  seIntercept: Math.sqrt(1 / f.a + d * d / f.Suu),
+  pValue: 2 * AlmTail.pnormUpper(Math.abs(f.b1 / seSlope)) };
+ },
+
+ // R-squared as metafor: the share of the REML tau2 that the variable explains. NaN when that tau2 is 0.
+ metaRegressionR2: (y, v, tau2) => {
+ const t0 = MetaAnalysis.randomEffectsREML(y, v).tau2;
+ return t0 > 0 ? Math.max(0, 1 - tau2 / t0) : NaN;
+ },
+
+  randomEffectsREML: (effects, variances) => {
  const tau2 = MetaAnalysis._estimateTau2Fisher(effects, variances, true);
  return MetaAnalysis._buildRandomResult(effects, variances, tau2);
  },
@@ -33425,73 +33568,51 @@ const Statistics = {
 
  trimAndFill: (effects, variances, side = 'auto') => {
 
+ // Duval & Tweedie, L0 estimator, as metafor trimfill(rma(..., method = "DL")). side = where studies are missing;
+ // 'auto' takes it from the sign of the regression of effect on its standard error.
  const n = effects.length;
 
  const fe = MetaAnalysis.fixedEffect(effects, variances);
-
-
-
- const deviations = effects.map(e => e - fe.pooled);
+ // metafor trimfill stops at k = 1 ("Stopped because k = 1") whatever the side
+ if (n < 2) return { error: 'Not computed: trim-and-fill needs at least 2 trials (metafor trimfill stops at k = 1).', reason: 'too-few', needs: 2, side: null };
 
  if (side === 'auto') {
-
- side = Stats.mean(deviations) > 0 ? 'right' : 'left';
-
+ // the side comes from the sign of the slope on sei. When there is no slope (every trial has the same standard
+ // error, or the regression is not computed) metafor's trimfill stops (beta[2] is NA: "missing value where TRUE/FALSE
+ // needed"); an error is not a slope, and reading .slope from it (undefined < 0 is false) chose 'left' silently.
+ const mr = MetaAnalysis.metaRegression(effects, variances, variances.map(Math.sqrt), 'DL');
+ if (!mr || mr.error || !Number.isFinite(mr.slope)) {
+  // reason: 'too-few' (the regression needs 3 trials), 'equal-se' (no slope), or 'no-regression' (not computed)
+  // the side regression is metafor's rma(yi, vi, mods = ~ sei, method = "DL"): it needs k >= 3 (one more than its 2
+  // coefficients); at k = 2 metafor stops too, while an explicit side still runs (below)
+  const reason = n < 3 ? 'too-few' : (mr && /same value/.test(String(mr.error)) ? 'equal-se' : 'no-regression');
+  const why = { 'too-few': 'there are too few trials (' + n + ') for the regression on the standard error, which needs 3',
+   'equal-se': 'every trial has the same standard error', 'no-regression': 'the regression on the standard error was not computed' }[reason];
+  return { error: 'Not computed: trim-and-fill cannot choose the side of the missing studies, because ' + why +
+   ' (metafor trimfill stops here too). Choose the side explicitly.', reason, needs: reason === 'too-few' ? 3 : undefined, side: null };
+ }
+ side = mr.slope < 0 ? 'right' : 'left';
  }
 
-
-
- const ranks = deviations.map(d => side === 'right' ? d : -d)
-
- .map((d, i) => ({ d: Math.abs(d), i }))
-
- .sort((a, b) => a.d - b.d)
-
- .map((x, r) => ({ ...x, rank: r + 1 }));
-
-
-
- let k0 = 0;
-
- const sortedDeviations = deviations.slice().sort((a, b) => Math.abs(a) - Math.abs(b));
-
-
-
- for (let i = n - 1; i >= 0; i--) {
-
- const extreme = side === 'right' ? sortedDeviations[i] > 0 : sortedDeviations[i] < 0;
-
- if (extreme) k0++;
-
- else break;
-
+ const sign = side === 'right' ? -1 : 1;
+ const sorted = effects.map((e, i) => ({ e: sign * e, v: variances[i] })).sort((a, b) => a.e - b.e);
+ // the L0 iteration runs from k = 2 when the side is given (metafor: trimfill(rma(c(0,1), c(.1,.2), method="DL"),
+ // side="left") gives k0 1, 0, se 0.5176206); it was skipped below k = 3
+ let k0 = 0, centre = 0, settled = false;
+ for (let iter = 0, last = -1; !settled && iter < 100; iter++) {
+ last = k0;
+ const kept = sorted.slice(0, n - k0);
+ centre = MetaAnalysis.randomEffectsDL(kept.map(s => s.e), kept.map(s => s.v)).pooled;
+ const byDistance = sorted.map(s => s.e - centre).sort((a, b) => Math.abs(a) - Math.abs(b));
+ const Sr = byDistance.reduce((sum, d, i) => sum + (d > 0 ? i + 1 : 0), 0);
+ k0 = Math.min(n - 1, Math.max(0, Math.round((4 * Sr - n * (n + 1)) / (2 * n - 1))));
+ settled = k0 === last;
  }
+ // k0 can alternate (1, 2, 1, 2, ...); metafor's trimfill then stops ("did not converge" after maxiter 100). The last
+ // iterate is not an estimate, so none is returned.
+ if (!settled) return { error: 'Trim-and-fill did not converge (the number of missing studies alternates between iterations); no adjusted estimate.', reason: 'no-convergence', side };
 
- k0 = Math.floor(k0 / 2);
-
-
-
- const imputed = [];
-
- const indices = ranks.filter(r => (side === 'right' ? deviations[r.i] > 0 : deviations[r.i] < 0))
-
- .sort((a, b) => b.d - a.d)
-
- .slice(0, k0);
-
-
-
- for (const idx of indices) {
-
- imputed.push({
-
- effect: 2 * fe.pooled - effects[idx.i],
-
- variance: variances[idx.i]
-
- });
-
- }
+ const imputed = sorted.slice(n - k0).map(s => ({ effect: sign * (2 * centre - s.e), variance: s.v }));
 
 
 
@@ -37972,6 +38093,12 @@ function ipdOneStageInputIssues(data, outcomeVar, treatmentVar, studyVar, covari
  return issues;
 }
 
+// A blank time must not be read as 0 (Number('') and Number(null) are 0). A real 0 is kept, as in R's coxph.
+function ipdTimeIsUsable(t) {
+ if (t === null || t === undefined || typeof t === 'boolean' || String(t).trim() === '') return false;
+ return Number.isFinite(Number(t)) && Number(t) >= 0;
+}
+
 function ipdMainInputIssues(rows, cfg) {
  const issues = [];
  rows.forEach((row, i) => {
@@ -37988,8 +38115,12 @@ function ipdMainInputIssues(rows, cfg) {
       row[cfg.eventVar] !== 0 && row[cfg.eventVar] !== 1) {
    issues.push('row ' + (i + 1) + ' (' + String(row[cfg.studyVar]) + '), ' + cfg.eventVar + ': expected numeric 0 or 1');
   }
+  if (cfg.outcomeType === 'survival' && cfg.timeVar && !ipdTimeIsUsable(row[cfg.timeVar])) {
+   issues.push('row ' + (i + 1) + ' (' + String(row[cfg.studyVar]) + '), ' + cfg.timeVar + ': the time is blank, negative or not a number');
+  }
  });
- return issues;
+ if (cfg.outcomeType === 'survival' && !cfg.timeVar) issues.push('choose the time column');
+ return issues.length > 8 ? issues.slice(0, 8).concat('and ' + (issues.length - 8) + ' more rows') : issues;
 }
 
 function runAnalysis() {
@@ -38333,7 +38464,9 @@ function runAnalysis() {
 
  // Edge case: Check for extreme/invalid variances with explicit study reporting
 
- const invalidStudies = studyResults.filter(s => !Number.isFinite(s.effect) || !Number.isFinite(s.variance) || s.variance < MetaAnalysis.MIN_VARIANCE);
+ // a variance is invalid when it is not finite or <= 0; any positive size is a unit choice (was < 1e-10 absolute:
+ // an outcome in units 1e-6 had every study refused)
+ const invalidStudies = studyResults.filter(s => !Number.isFinite(s.effect) || !Number.isFinite(s.variance) || !(s.variance > 0));
 
  if (invalidStudies.length > 0) {
 
@@ -39203,8 +39336,17 @@ if (forestCanvas && view.ci) {
 
 
  const tf = PublicationBias.trimAndFill(r.studies.map(s => s.effect), r.studies.map(s => s.variance));
-
- document.getElementById('imputedStudies').textContent = tf.k0;
+ document.getElementById('imputedStudies').textContent = tf.error ? (tf.reason === 'no-convergence' ? 'not converged' : 'not computed') : tf.k0;
+ if (tf.error) {
+  // no trim-and-fill result: say which reason applies, draw nothing as if adjusted
+  document.getElementById('adjustedEffect').textContent = ({
+   'no-convergence': 'Not computed: did not converge',
+   'equal-se': 'Not computed: equal standard errors, no side to choose',
+   'too-few': 'Not computed: too few trials (' + r.studies.length + '; ' + (tf.needs === 2 ? 'trim-and-fill needs 2' : 'choosing the side needs 3') + ')'
+  })[tf.reason] || ('Not computed: ' + String(tf.error).replace(/^Not computed:\s*/, ''));
+  const tfCanvas = document.getElementById('trimFillPlot');
+  if (tfCanvas && tfCanvas.getContext) { const c = tfCanvas.getContext('2d'); if (c) c.clearRect(0, 0, tfCanvas.width, tfCanvas.height); }
+ } else {
 
  // Plot the same observed and imputed effects used by the displayed adjustment.
  const trimFillCanvas = document.getElementById('trimFillPlot');
@@ -39225,6 +39367,7 @@ if (forestCanvas && view.ci) {
  const adjUpper = isLogScale ? Math.exp(tf.adjusted.pooled + Stats.normalQuantile(1 - (1 - view.level) / 2) *tf.adjusted.se) : tf.adjusted.pooled + Stats.normalQuantile(1 - (1 - view.level) / 2) *tf.adjusted.se;
 
  document.getElementById('adjustedEffect').textContent = `${adjEffect.toFixed(2)} (${adjLower.toFixed(2)}-${adjUpper.toFixed(2)})`;
+ }
 
  renderIPDFittedNarratives(r, view, egger, begg);
 
@@ -39413,6 +39556,13 @@ function runBayesian() {
 
 
 
+// The mean of a column over one trial's patients; null when the trial has no number in it.
+function ipdTrialMean(studyId, field) {
+ const values = APP.data.filter(d => d[APP.config.studyVar || 'study_id'] === studyId).map(d => d[field])
+  .filter(x => x !== null && x !== undefined && typeof x !== 'boolean' && String(x).trim() !== '').map(Number).filter(Number.isFinite);
+ return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+}
+
 function runMetaRegression(moderatorArg) {
 
  if (!APP.results) {
@@ -39443,61 +39593,32 @@ function runMetaRegression(moderatorArg) {
 
 
 
- const effects = APP.results.studies.map(s => s.effect);
+ // A trial with no number for this variable is left out, never counted as 0.
+ const used = APP.results.studies.map(s => ({ s, x: ipdTrialMean(s.study, moderator) })).filter(u => u.x !== null);
+ const effects = used.map(u => u.s.effect);
+ const variances = used.map(u => u.s.variance);
+ const modValues = used.map(u => u.x);
+ const fixedSlopes = (document.getElementById('metaregType') || {}).value === 'fixed';
 
- const variances = APP.results.studies.map(s => s.variance);
+ const reg = MetaAnalysis.metaRegression(effects, variances, modValues, fixedSlopes ? 'FE' : 'REML');
+ if (reg.error) {
+ document.getElementById('metaregResults').style.display = 'none';
+ document.getElementById('metaregPlots').style.display = 'none';
+ alert(reg.error);
+ return;
+ }
+ const nLeftOut = APP.results.studies.length - used.length;
+ if (nLeftOut) showNotification(nLeftOut + ' trial(s) left out: no number for ' + moderator, 'warning');
 
+ const R2 = fixedSlopes ? NaN : MetaAnalysis.metaRegressionR2(effects, variances, reg.tau2);
 
+ document.getElementById('metaregR2').textContent = Number.isFinite(R2) ? (100 * R2).toFixed(1) + '%' : 'Not estimable';
 
- const studies = APP.results.studies.map(s => s.study);
+ document.getElementById('metaregTau2').textContent = fixedSlopes ? 'Not used' : reg.tau2.toFixed(4);
 
- const modValues = studies.map(studyId => {
+ const z = reg.slope / reg.seSlope;
 
- const studyData = APP.data.filter(d => d[APP.config.studyVar] === studyId);
-
- const values = studyData.map(d => Number(d[moderator])).filter(v => Number.isFinite(v));
-
- return values.length > 0 ? Stats.mean(values) : 0;
-
- });
-
-
-
- const weights = variances.map(v => 1 / v);
-
- const reg = Stats.linearRegression(modValues, effects, weights);
-
-
-
- const predicted = modValues.map(x => reg.intercept + reg.slope * x);
-
- const residuals = effects.map((e, i) => e - predicted[i]);
-
- const reResult = MetaAnalysis.randomEffectsDL(residuals, variances);
-
-
-
- const origResult = MetaAnalysis.randomEffectsDL(effects, variances);
-
- const denomTau2 = Number(origResult.tau2);
- const numerTau2 = Number(reResult.tau2);
- const R2 = (Number.isFinite(denomTau2) && denomTau2 > 1e-12 && Number.isFinite(numerTau2))
- ? Math.max(0, Math.min(100, 100 * (1 - numerTau2 / denomTau2)))
- : 0;
-
-
-
- document.getElementById('metaregR2').textContent = R2.toFixed(1) + '%';
-
- document.getElementById('metaregTau2').textContent = reResult.tau2.toFixed(4);
-
-
-
- const z = (Number.isFinite(Number(reg.seSlope)) && Math.abs(Number(reg.seSlope)) > 1e-12)
- ? (reg.slope / reg.seSlope)
- : NaN;
-
- const p = Number.isFinite(z) ? (2 * AlmTail.pnormUpper(Math.abs(z))) : 1;
+ const p = reg.pValue;
 
  document.getElementById('metaregQM').textContent = `${(z * z).toFixed(2)} (p=${p.toFixed(3)})`;
 
@@ -42533,12 +42654,53 @@ function performMultipleImputation(numImputations = 5) {
 
 
 
- function addAggregateData(studyId, effect, se, n, nEvents = null) {
-
+ // A trial must enter a synthesis once. Published entries are matched to patient-data trials by identifier (trimmed,
+ // ignoring case). A match is refused unless the published entry says it replaces that trial's patient data
+ // (replacesIPD), and then the trial's patient data are left out. A published trial added twice is refused.
+ function ipdStudyKey(id) { return String(id == null ? '' : id).trim().toLowerCase(); }
+ // The scale of the per-trial effects the two-stage analysis produced: they follow the outcome type (log OR, mean
+ // difference, Cox log HR), whatever the measure drop-down said.
+ const IPD_PUBLISHED_MEASURES = { HR: 'log hazard ratio', OR: 'log odds ratio', RR: 'log risk ratio', RD: 'risk difference', MD: 'mean difference', SMD: 'standardised mean difference' };
+ function ipdFittedMeasure(settings) {
+ const t = settings && settings.outcomeType;
+ return t === 'binary' ? 'OR' : t === 'continuous' ? 'MD' : t === 'survival' ? 'HR' : null;
+ }
+ // Published entries that cannot be pooled with patient-data effects measured as ipdMeasure: another or no measure,
+ // or an SE (variance) that is not a positive finite number (it used to be floored to 1e-10 and outweighed the rest).
+ function ipdPublishedEntryProblems(published, ipdMeasure) {
+ const problems = [];
+ if (!ipdMeasure) problems.push('the measure of the patient-data analysis is not known (run the analysis first)');
+ published.forEach(s => {
+ const name = String(s.study).trim();
+ const vi = s.variance != null ? Number(s.variance) : Number(s.vi);
+ if (!(Number.isFinite(vi) && vi > 0) || (s.se != null && !(Number.isFinite(Number(s.se)) && Number(s.se) > 0))) problems.push('the published trial ' + name + ' has no usable standard error (it must be a positive number)');
+ if (ipdMeasure && s.measure !== ipdMeasure) problems.push('the published trial ' + name + (s.measure ? ' is a ' + (IPD_PUBLISHED_MEASURES[s.measure] || s.measure) + ' (' + s.measure + ')' : ' has no effect measure recorded') + ', but this synthesis pools ' + IPD_PUBLISHED_MEASURES[ipdMeasure] + 's (' + ipdMeasure + ')');
+ });
+ return problems;
+ }
+ function ipdPublishedOverlap(ipdIds, published) {
+ const ipdKeys = new Set(ipdIds.map(ipdStudyKey));
+ const seen = new Map(), twice = [], overlap = [], replaced = [];
+ published.forEach(s => {
+ const key = ipdStudyKey(s.study);
+ if (seen.has(key)) twice.push(String(s.study).trim()); else seen.set(key, true);
+ if (ipdKeys.has(key)) (s.replacesIPD ? replaced : overlap).push(String(s.study).trim());
+ });
+ const problems = [];
+ if (overlap.length) problems.push('the published ' + (overlap.length > 1 ? 'trials ' : 'trial ') + overlap.join(', ') + (overlap.length > 1 ? ' are' : ' is') + ' also in the patient data and would be counted twice (enter it again with "use these published numbers in place of its patient data" ticked)');
+ if (twice.length) problems.push('the published trial ' + [...new Set(twice)].join(', ') + ' was added more than once');
+ return { problems: problems, replacedKeys: new Set(replaced.map(ipdStudyKey)) };
+ }
+ function addAggregateData(studyId, effect, se, n, nEvents = null, opts = {}) {
+ if (!(typeof se === 'number' && Number.isFinite(se) && se > 0) || !(typeof effect === 'number' && Number.isFinite(effect))) {
+ showNotification(`Not added: ${String(studyId).trim()}: ` + (Number.isFinite(effect) ? 'the standard error must be a positive number' : 'the effect must be a number'), 'error');
+ return null;
+ }
  const ci = MetaAnalysis.confidenceInterval(effect, se, 0.95);
-
-
-
+ // the page has no remove button: entering a trial again replaces its earlier entry instead of listing it twice
+ const before = APP.aggregateData.length;
+ APP.aggregateData = APP.aggregateData.filter(a => ipdStudyKey(a.study) !== ipdStudyKey(studyId));
+ const replacing = APP.aggregateData.length < before;
  APP.aggregateData.push({
 
  study: studyId,
@@ -42558,14 +42720,14 @@ function performMultipleImputation(numImputations = 5) {
  upper: ci.upper,
 
  source: 'aggregate',
-
+ replacesIPD: !!(opts && opts.replacesIPD),
+ measure: (opts && IPD_PUBLISHED_MEASURES[opts.measure]) ? opts.measure : null,
  weight: 1 / (se * se)
-
  });
 
 
 
- showNotification(`Added aggregate data: ${studyId}`, 'success');
+ showNotification(`${replacing ? 'Replaced' : 'Added'} aggregate data: ${studyId}`, 'success');
 
  return APP.aggregateData;
 
@@ -42586,16 +42748,31 @@ function runCombinedIPDADAnalysis() {
 
 
  let allStudyResults = [];
-
-
+ var droppedIPD = [];
 
  if (APP.data && APP.data.length > 0) {
 
- const studyVar = APP.config.studyVar || 'study_id';
+ const form = ipdFormAnalysisConfig();
 
- const treatmentVar = APP.config.treatmentVar || 'treatment';
+ if (form.outcomeType !== 'binary') {
 
- const eventVar = APP.config.eventVar || 'event';
+ showNotification('Not computed. This button only combines yes/no outcomes (odds ratios).', 'warning');
+
+ return;
+
+ }
+
+ const issues = ipdMainInputIssues(APP.data, form);
+
+ if (issues.length) {
+
+ showNotification('Not computed: ' + issues.join('; '), 'error');
+
+ return;
+
+ }
+
+ const { studyVar, treatmentVar, eventVar } = form;
 
 
 
@@ -42613,7 +42790,7 @@ function runCombinedIPDADAnalysis() {
 
 
 
- if (treat1.length < 5 || treat0.length < 5) return;
+ if (treat1.length < 5 || treat0.length < 5) { droppedIPD.push(studyId); return; }
 
 
 
@@ -42662,17 +42839,23 @@ function runCombinedIPDADAnalysis() {
 
 
 
+ const overlap = ipdPublishedOverlap(allStudyResults.map(s => s.study).concat(droppedIPD), APP.aggregateData);
+ // this button's patient-data effects are log odds ratios; without patient data the published trials must share one measure
+ overlap.problems.push(...ipdPublishedEntryProblems(APP.aggregateData, APP.data && APP.data.length ? 'OR' : ((APP.aggregateData[0] || {}).measure || 'OR')));
+ if (overlap.problems.length) {
+ showNotification('Not computed: ' + overlap.problems.join('; ') + '.', 'error');
+ return;
+ }
+ allStudyResults = allStudyResults.filter(s => !overlap.replacedKeys.has(ipdStudyKey(s.study)));
  APP.aggregateData.forEach(ad => {
-
  allStudyResults.push({ ...ad });
-
  });
 
 
 
- if (allStudyResults.length === 0) {
-
- showNotification('No valid study results to pool', 'warning');
+ // metafor rma pools k = 1 (the trial itself, tau2 0); only an empty set has nothing to pool
+ if (allStudyResults.length < 1) {
+ showNotification('Not computed: no study results to pool.', 'warning');
 
  return;
 
@@ -42686,7 +42869,7 @@ function runCombinedIPDADAnalysis() {
 
 
 
- const pooled = MetaAnalysis.randomEffects(effects, variances, 'REML');
+ const pooled = MetaAnalysis.randomEffectsREML(effects, variances);
 
 
 
@@ -42704,13 +42887,16 @@ function runCombinedIPDADAnalysis() {
 
 
 
- const displayEffect = Math.exp(pooled.pooled);
-
- const displayCI = `${Math.exp(pooled.pooled - getConfZ() *pooled.se).toFixed(2)}-${Math.exp(pooled.pooled + getConfZ() *pooled.se).toFixed(2)}`;
-
-
-
- showNotification(`Combined ${APP.combinedResults.nIPD} IPD studies + ${APP.combinedResults.nAD} AD studies. Pooled OR: ${displayEffect.toFixed(2)} (${displayCI})`, 'success');
+ // the measure these effects are on (checked above): log OR with patient data, else the published trials' measure.
+ // Ratios are pooled on the log scale and shown exponentiated; MD, SMD and RD stay on their own scale.
+ const measure = APP.combinedResults.nIPD > 0 ? 'OR' : APP.aggregateData[0].measure;
+ APP.combinedResults.measure = measure;
+ const back = ['HR', 'OR', 'RR'].includes(measure) ? Math.exp : (x => x);
+ const displayEffect = back(pooled.pooled);
+ const displayCI = `${back(pooled.pooled - getConfZ() *pooled.se).toFixed(2)} to ${back(pooled.pooled + getConfZ() *pooled.se).toFixed(2)}`;
+ const measureName = 'Pooled ' + measure + ' (' + (['HR', 'OR', 'RR'].includes(measure) ? IPD_PUBLISHED_MEASURES[measure].replace(/^log /, '') : IPD_PUBLISHED_MEASURES[measure]) + ')';
+ const droppedText = droppedIPD.length ? ` Left out (fewer than 5 patients in an arm): ${droppedIPD.join(', ')}.` : '';
+ showNotification(`Combined ${APP.combinedResults.nIPD} IPD studies + ${APP.combinedResults.nAD} published studies. ${measureName}: ${displayEffect.toFixed(2)} (${displayCI}).${droppedText}`, droppedIPD.length ? 'warning' : 'success');
 
 
 
@@ -42720,8 +42906,12 @@ function runCombinedIPDADAnalysis() {
 
 
 
+// What the effect box of Add Published Data asks for: ratios are entered on the log scale, differences as they are.
+function ipdPublishedEffectLabel(m) {
+ return ['HR', 'OR', 'RR'].includes(m) ? 'Log effect (log ' + m + ', e.g. -0.35 for ' + m + ' 0.70)' : 'Effect (' + m + ', as reported, not logged)';
+}
 function showAddAggregateDataModal() {
-
+ const adDefault = ipdFittedMeasure(APP.analysisSettings) || ipdFittedMeasure(ipdFormAnalysisConfig()) || 'HR';
  const modal = document.createElement('div');
 
  modal.className = 'modal-overlay active';
@@ -42756,9 +42946,8 @@ function showAddAggregateDataModal() {
 
  <div class="form-group">
 
- <label class="form-label">Log Effect (log OR, log HR, etc.)</label>
-
- <input type="number" step="0.01" class="form-control" id="adEffect" placeholder="e.g., -0.35" aria-label="Log Effect (log OR, log HR, etc.)">
+ <label class="form-label" id="adEffectLabel" for="adEffect">${ipdPublishedEffectLabel(adDefault)}</label>
+ <input type="number" step="any" class="form-control" id="adEffect" placeholder="e.g., -0.35">
 
  </div>
 
@@ -42766,7 +42955,7 @@ function showAddAggregateDataModal() {
 
  <label class="form-label">Standard Error</label>
 
- <input type="number" step="0.01" class="form-control" id="adSE" placeholder="e.g., 0.15" aria-label="Standard Error">
+ <input type="number" step="any" class="form-control" id="adSE" placeholder="e.g., 0.15" aria-label="Standard Error">
 
  </div>
 
@@ -42783,7 +42972,13 @@ function showAddAggregateDataModal() {
  <label class="form-label">Number of Events (optional)</label>
 
  <input type="number" class="form-control" id="adEvents" placeholder="e.g., 120" aria-label="Number of Events (optional)">
-
+ </div>
+ <div class="form-group">
+ <label class="form-label">Effect measure</label>
+ <select class="form-select" id="adMeasure" aria-label="Effect measure" onchange="document.getElementById('adEffectLabel').textContent = ipdPublishedEffectLabel(this.value)">${Object.keys(IPD_PUBLISHED_MEASURES).map(m => `<option value="${m}"${m === adDefault ? ' selected' : ''}>${m}: ${IPD_PUBLISHED_MEASURES[m]}</option>`).join('')}</select>
+ </div>
+ <div class="form-group">
+ <label><input type="checkbox" id="adReplacesIPD"> This trial is also in the patient data: use these published numbers in place of its patient data</label>
  </div>
 
  </div>
@@ -42806,9 +43001,7 @@ function showAddAggregateDataModal() {
 
  if (id && !isNaN(effect) && !isNaN(se) && !isNaN(n)) {
 
- addAggregateData(id, effect, se, n, events);
-
- this.closest('.modal-overlay').remove();
+ if (addAggregateData(id, effect, se, n, events, { replacesIPD: document.getElementById('adReplacesIPD').checked, measure: document.getElementById('adMeasure').value })) this.closest('.modal-overlay').remove();
 
  } else {
 
@@ -44626,69 +44819,18 @@ function runTrimAndFill(studies) {
 
  const effects = studies.map(s => s.effect);
 
- const ses = studies.map(s => s.se);
+ const variances = studies.map(s => s.se * s.se);
 
- const median = jStat.median(effects);
-
-
-
- const leftOfMedian = effects.filter(e => e < median).length;
-
- const rightOfMedian = effects.filter(e => e >= median).length;
-
- const asymmetry = Math.abs(leftOfMedian - rightOfMedian);
-
-
-
- const k0 = Math.floor(asymmetry / 2);
-
-
-
- if (k0 === 0) {
-
+ const tf = PublicationBias.trimAndFill(effects, variances);
+ if (tf.error) return { filledStudies: null, adjustedEffect: null, originalEffect: MetaAnalysis.randomEffectsDL(effects, variances).pooled, message: tf.error };
  return {
+ filledStudies: tf.k0,
 
- filledStudies: 0,
+ adjustedEffect: tf.adjusted.pooled,
 
- adjustedEffect: jStat.mean(effects),
+ originalEffect: MetaAnalysis.randomEffectsDL(effects, variances).pooled,
 
- originalEffect: jStat.mean(effects),
-
- message: 'No asymmetry detected'
-
- };
-
- }
-
-
-
- const imputedEffects = [...effects];
-
- for (let i = 0; i < k0; i++) {
-
- const extremeIdx = leftOfMedian < rightOfMedian ?
-
- effects.indexOf(Math.max(...effects)) :
-
- effects.indexOf(Math.min(...effects));
-
- const mirrored = 2 * median - effects[extremeIdx];
-
- imputedEffects.push(mirrored);
-
- }
-
-
-
- return {
-
- filledStudies: k0,
-
- adjustedEffect: jStat.mean(imputedEffects),
-
- originalEffect: jStat.mean(effects),
-
- message: `${k0} studies imputed to correct asymmetry`
+ message: tf.k0 === 0 ? 'No missing studies found' : `${tf.k0} studies imputed to correct asymmetry`
 
  };
 
@@ -46372,11 +46514,7 @@ function runMetaRegressionWithCovariate(covariate) {
 
  const studyData = studies.map(study => {
 
- const studyIPD = APP.data.filter(d => (d.study_id || d.study) === study.study);
-
- const covValues = studyIPD.map(d => d[covariate]).filter(v => v !== undefined && v !== null && !isNaN(v));
-
- const meanCov = covValues.length > 0 ? jStat.mean(covValues) : null;
+ const meanCov = ipdTrialMean(study.study, covariate);
 
  return {
 
@@ -46404,43 +46542,15 @@ function runMetaRegressionWithCovariate(covariate) {
 
  const y = studyData.map(s => s.effect);
 
- const w = studyData.map(s => 1 / (s.se * s.se));
+ const v = studyData.map(s => s.se * s.se);
 
-
-
- const sumW = w.reduce((a, b) => a + b, 0);
-
- const sumWX = w.reduce((sum, wi, i) => sum + wi * x[i], 0);
-
- const sumWY = w.reduce((sum, wi, i) => sum + wi * y[i], 0);
-
- const sumWXX = w.reduce((sum, wi, i) => sum + wi * x[i] * x[i], 0);
-
- const sumWXY = w.reduce((sum, wi, i) => sum + wi * x[i] * y[i], 0);
-
-
-
- const slope = (sumW * sumWXY - sumWX * sumWY) / (sumW * sumWXX - sumWX * sumWX);
-
- const intercept = (sumWY - slope * sumWX) / sumW;
-
-
-
- const yMean = sumWY / sumW;
-
- const ssTot = w.reduce((sum, wi, i) => sum + wi * Math.pow(y[i] - yMean, 2), 0);
-
- const ssRes = w.reduce((sum, wi, i) => sum + wi * Math.pow(y[i] - (intercept + slope * x[i]), 2), 0);
-
- const r2 = 1 - ssRes / ssTot;
-
-
-
- const slopeSE = Math.sqrt(sumW / (sumW * sumWXX - sumWX * sumWX));
-
- const tStat = slope / slopeSE;
-
- const pValue = 2 * AlmTail.ptUpper(Math.abs(tStat), studyData.length - 2);
+ const reg = MetaAnalysis.metaRegression(y, v, x, 'REML');
+ if (reg.error) {
+ alert(reg.error);
+ return;
+ }
+ const slope = reg.slope, intercept = reg.intercept, slopeSE = reg.seSlope, pValue = reg.pValue;
+ const r2 = MetaAnalysis.metaRegressionR2(y, v, reg.tau2);
 
 
 
@@ -46518,7 +46628,7 @@ function displayMetaRegressionResults(results) {
 
  <p><strong>Intercept:</strong> ${results.intercept.toFixed(4)}</p>
 
- <p><strong>R²:</strong> ${(results.r2 * 100).toFixed(1)}%</p>
+ <p><strong>R²:</strong> ${Number.isFinite(results.r2) ? (results.r2 * 100).toFixed(1) + '%' : 'Not estimable'}</p>
 
  </div>
 
@@ -54506,7 +54616,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  if (!window.APP || !APP.analysisResults) {
 
- alert('Run analysis first');
+ alert('This button is not linked to the analysis yet, so it shows no result.');
 
  return;
 
@@ -54542,7 +54652,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  if (!window.APP || !APP.analysisResults) {
 
- alert('Run analysis first');
+ alert('This button is not linked to the analysis yet, so it shows no result.');
 
  return;
 
@@ -54584,7 +54694,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  if (!window.APP || !APP.analysisResults) {
 
- alert('Run analysis first');
+ alert('This button is not linked to the analysis yet, so it shows no result.');
 
  return;
 
@@ -54646,7 +54756,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  if (!window.APP || !APP.analysisResults) {
 
- alert('Run analysis first');
+ alert('This button is not linked to the analysis yet, so it shows no result.');
 
  return;
 
@@ -57271,7 +57381,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  window.showGalbraithPlot = function() {
 
- if (!window.APP?.analysisResults) { alert('Run analysis first'); return; }
+ if (!window.APP?.analysisResults) { alert('This button is not linked to the analysis yet, so it shows no result.'); return; }
 
  const r = APP.analysisResults;
 
@@ -57335,7 +57445,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  window.showCumulativeMeta = function() {
 
- if (!window.APP?.analysisResults) { alert('Run analysis first'); return; }
+ if (!window.APP?.analysisResults) { alert('This button is not linked to the analysis yet, so it shows no result.'); return; }
 
  const r = APP.analysisResults;
 
@@ -57371,7 +57481,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  window.showFailSafeN = function() {
 
- if (!window.APP?.analysisResults) { alert('Run analysis first'); return; }
+ if (!window.APP?.analysisResults) { alert('This button is not linked to the analysis yet, so it shows no result.'); return; }
 
  const r = APP.analysisResults;
 
@@ -57391,7 +57501,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  window.showInfluenceDiag = function() {
 
- if (!window.APP?.analysisResults) { alert('Run analysis first'); return; }
+ if (!window.APP?.analysisResults) { alert('This button is not linked to the analysis yet, so it shows no result.'); return; }
 
  const r = APP.analysisResults;
 
@@ -57425,7 +57535,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  window.showDraperyPlot = function() {
 
- if (!window.APP?.analysisResults) { alert('Run analysis first'); return; }
+ if (!window.APP?.analysisResults) { alert('This button is not linked to the analysis yet, so it shows no result.'); return; }
 
  const r = APP.analysisResults;
 
@@ -57455,7 +57565,7 @@ window.showTutorialMenu = showTutorialMenu;
 
  window.showQualityEffects = function() {
 
- if (!window.APP?.analysisResults) { alert('Run analysis first'); return; }
+ if (!window.APP?.analysisResults) { alert('This button is not linked to the analysis yet, so it shows no result.'); return; }
 
  const r = APP.analysisResults;
 
@@ -59352,6 +59462,33 @@ function calculateGroupDiff(effects, groups) {
 
 // Survival Analysis Wrappers
 
+// RMST difference in each trial, then a random-effects (REML) average of the trials. tau is the shortest of the
+// arms' longest follow-up times, so no curve is extended past its data.
+function ipdStratifiedRMST(rows, v) {
+    const bad = rows.findIndex(d => !ipdTimeIsUsable(d[v.timeVar]));
+    if (bad >= 0) return { error: 'row ' + (bad + 1) + ', ' + v.timeVar + ': the time is blank, negative or not a number' };
+    // a row without a trial would otherwise become a trial called "undefined", pooled with the other unlabelled rows
+    const noStudy = rows.map((d, i) => i).filter(i => rows[i][v.studyVar] == null || String(rows[i][v.studyVar]).trim() === '');
+    if (noStudy.length) return { error: 'row' + (noStudy.length > 1 ? 's ' : ' ') + noStudy.slice(0, 8).map(i => i + 1).join(', ') + (noStudy.length > 8 ? ' and ' + (noStudy.length - 8) + ' more' : '') + ', ' + v.studyVar + ': no study given' };
+    const trials = new Map();
+    rows.forEach(d => {
+        if (d[v.treatmentVar] !== 1 && d[v.treatmentVar] !== 0) return;
+        if (!trials.has(d[v.studyVar])) trials.set(d[v.studyVar], [[], []]);
+        trials.get(d[v.studyVar])[d[v.treatmentVar]].push(d);
+    });
+    const usable = [...trials.values()].filter(a => a[0].length > 0 && a[1].length > 0);
+    if (!usable.length) return { error: 'No trial has patients in both arms (treatment coded 1 and 0).' };
+    const tau = Math.min(...usable.flat().map(arm => arm.reduce((m, d) => Math.max(m, Number(d[v.timeVar])), 0)));
+    const fits = usable.map(a => compareRMST(a[1], a[0], tau, { timeVar: v.timeVar, eventVar: v.eventVar }))
+        .filter(r => !r.error && Number.isFinite(r.difference) && r.se > 0);
+    if (!fits.length) return { error: 'No trial gives an RMST difference with a standard error.' };
+    const one = fits.length === 1 ? fits[0] : null;
+    const p = one ? null : MetaAnalysis.randomEffectsREML(fits.map(r => r.difference), fits.map(r => r.se * r.se));
+    return { tau: tau, nTrials: fits.length, nLeftOut: trials.size - fits.length,
+        difference: one ? one.difference : p.pooled, se: (one || p).se,
+        ci_lower: (one || p).ci_lower, ci_upper: (one || p).ci_upper, pValue: (one || p).pValue };
+}
+
 function runRMSTAnalysis() {
 
     if (!APP.data || APP.data.length === 0) {
@@ -59364,29 +59501,18 @@ function runRMSTAnalysis() {
 
     try {
 
-        const timeVar = APP.config.timeVar || 'time';
-
-        const eventVar = APP.config.eventVar || 'event';
-
-        const treatmentVar = APP.config.treatmentVar || 'treatment';
-
-
-
-        const treated = APP.data.filter(d => d[treatmentVar] === 1);
-
-        const control = APP.data.filter(d => d[treatmentVar] === 0);
-
-
-
-        const maxTime = Math.max(...APP.data.map(d => d[timeVar]).filter(t => !isNaN(t)));
-
-        const tau = maxTime * 0.9; // Use 90% of max follow-up as restriction time
-
-
-
-        const result = compareRMST(treated, control, tau, { timeVar: timeVar, eventVar: eventVar });
+        // The columns chosen on the page now, as the main analysis reads them (APP.config is only refreshed by Run
+        // Analysis, so before that it can name another file's columns; reading it here merged every trial into one).
+        const form = ipdFormAnalysisConfig();
+        const missing = ['studyVar', 'treatmentVar', 'timeVar', 'eventVar'].filter(k => !form[k] || form.emptyControls.includes(k));
+        if (missing.length) throw new Error('choose the ' + missing.map(k => k.replace('Var', '')).join(', ') + ' column' + (missing.length > 1 ? 's' : ''));
+        const issues = ipdMainInputIssues(APP.data, Object.assign({}, form, { outcomeType: 'survival' }));
+        if (issues.length) throw new Error('Not computed: ' + issues.join('; '));
+        const result = ipdStratifiedRMST(APP.data, { studyVar: form.studyVar, treatmentVar: form.treatmentVar, timeVar: form.timeVar, eventVar: form.eventVar });
 
         if (result.error) throw new Error(result.error);
+
+        const tau = result.tau;
 
 
 
@@ -59402,9 +59528,11 @@ function runRMSTAnalysis() {
 
             '<div class="card"><p><strong>Restriction Time (τ):</strong> ' + tau.toFixed(1) + '</p>' +
 
+            '<p>' + (result.nTrials > 1 ? 'Average of ' + result.nTrials + ' trials, random effects' : 'One trial') + (result.nLeftOut ? '; ' + result.nLeftOut + ' left out' : '') + '</p>' +
+
             '<p><strong>RMST Difference:</strong> ' + result.difference.toFixed(3) + '</p>' +
 
-            '<p><strong>95% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
+            '<p><strong>' + Math.round(100 * (APP.config.confLevel || 0.95)) + '% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
 
             '<p><strong>P-value:</strong> ' + (result.pValue < 0.001 ? '<0.001' : result.pValue.toFixed(4)) + '</p>' +
 
@@ -59508,7 +59636,7 @@ function runAFTModel() {
 
             '<div class="card"><p><strong>Time Ratio:</strong> ' + result.timeRatio.toFixed(3) + '</p>' +
 
-            '<p><strong>95% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
+            '<p><strong>' + Math.round(100 * (APP.config.confLevel || 0.95)) + '% CI:</strong> ' + result.ci_lower.toFixed(3) + ' to ' + result.ci_upper.toFixed(3) + '</p>' +
 
             '<p><strong>Shape Parameter:</strong> ' + result.shape.toFixed(3) + '</p>' +
 
@@ -63244,9 +63372,10 @@ const SmartInterpretation = {
 
         const effect = isLogScale ? Math.exp(pooled.pooled) : pooled.pooled;
 
-        const lowerCI = isLogScale ? Math.exp(pooled.pooled - getConfZ() *pooled.se) : pooled.pooled - getConfZ() *pooled.se;
+        // the interval of the main result (HKSJ when that is on), not a fresh z interval
+        const lowerCI = isLogScale ? Math.exp(pooled.ci_lower) : pooled.ci_lower;
 
-        const upperCI = isLogScale ? Math.exp(pooled.pooled + getConfZ() *pooled.se) : pooled.pooled + getConfZ() *pooled.se;
+        const upperCI = isLogScale ? Math.exp(pooled.ci_upper) : pooled.ci_upper;
 
 
 
@@ -63518,7 +63647,7 @@ const SmartInterpretation = {
 
         // Imprecision
 
-        const ciWidth = getConfZ() * 2 * pooled.se;
+        const ciWidth = pooled.ci_upper - pooled.ci_lower;
 
         if (ciWidth > 0.5) {
 
@@ -69657,6 +69786,22 @@ function runPCurveAnalysis() {
 
 
 
+// Ioannidis & Trikalinos (2007), one-sided for an excess, as metafor tes(test = "chi2"), at a given true effect.
+function ipdExcessSignificance(studies, trueEffect) {
+    const zc = Stats.normalQuantile(0.975), n = studies.length;
+    const observed = studies.filter(s => Math.abs(s.effect / s.se) >= zc).length;
+    const expected = studies.reduce((sum, s) => sum + AlmTail.pnormUpper(zc - trueEffect / s.se) + AlmTail.pnormUpper(zc + trueEffect / s.se), 0);
+    // The chi-square test compares O with E out of n; it is undefined when E is 0 or n (metafor tes(test = "chi2")
+    // stops: "elements of 'p' must be in (0,1)"). Then 0 * Infinity made the P-value NaN and the page said "No excess".
+    if (!(expected > 0 && expected < n)) {
+        return { observed, expected, pValue: null, notComputed: 'Not computed: ' + (expected > 0 ? 'every' : 'no') + ' study is expected to be significant (expected ' + expected.toFixed(1) + ' of ' + n + '), so the test cannot tell an excess from chance' };
+    }
+    const x2 = Math.pow(observed - expected, 2) * (1 / expected + 1 / (n - expected));
+    const pValue = AlmTail.pnormUpper(Math.sign(observed - expected) * Math.sqrt(x2));
+    if (!Number.isFinite(pValue)) return { observed, expected, pValue: null, notComputed: 'Not computed: the test gave no finite P-value' };
+    return { observed, expected, pValue };
+}
+
 function runExcessSignificanceTest() {
 
     if (!APP.results) {
@@ -69671,35 +69816,20 @@ function runExcessSignificanceTest() {
 
     const studies = APP.results.studies;
 
-    const observedSig = studies.filter(s => s.p < 0.05).length;
+    // true effect: the fixed-effect estimate, as metafor tes() by default
+    const trueEffect = MetaAnalysis.fixedEffect(studies.map(s => s.effect), studies.map(s => s.se * s.se)).pooled;
+
+    const t = ipdExcessSignificance(studies, trueEffect);
+
+    const observedSig = t.observed;
 
 
 
-    // Expected significant results under true effect
+    const expectedSig = t.expected;
 
-    const pooledEffect = APP.results.pooled.pooled;
+    const excessRatio = observedSig / expectedSig;
 
-    let expectedSig = 0;
-
-
-
-    studies.forEach(s => {
-
-        const ncp = Math.abs(pooledEffect) / s.se;  // Non-centrality parameter
-
-        const power = AlmTail.pnormUpper(getConfZ() - ncp);
-
-        expectedSig += power;
-
-    });
-
-
-
-    const excessRatio = observedSig / Math.max(1, expectedSig);
-
-    const chiSq = Math.pow(observedSig - expectedSig, 2) / expectedSig;
-
-    const pValue = AlmTail.pchisqUpper(chiSq, 1);
+    const pValue = t.pValue;
 
 
 
@@ -69721,13 +69851,13 @@ function runExcessSignificanceTest() {
 
 
 
-            <div class="alert ${pValue < 0.10 ? 'alert-warning' : 'alert-success'}">
+            <div class="alert ${pValue === null ? 'alert-info' : pValue < 0.10 ? 'alert-warning' : 'alert-success'}">
 
-                ${pValue < 0.10 ?
+                ${pValue === null ? t.notComputed : pValue < 0.10 ?
 
-                    'EXCESS SIGNIFICANCE detected - possible publication bias or p-hacking' :
+                    'More significant studies than expected. This can be a sign of publication bias or p-hacking.' :
 
-                    'No excess significance detected'}
+                    'No excess of significant studies found'}
 
             </div>
 
@@ -69753,7 +69883,7 @@ function runExcessSignificanceTest() {
 
                 <div class="stat-box">
 
-                    <div class="stat-value">${excessRatio.toFixed(2)}</div>
+                    <div class="stat-value">${ipdNum(excessRatio, 2)}</div>
 
                     <div class="stat-label">O/E Ratio</div>
 
@@ -69761,7 +69891,7 @@ function runExcessSignificanceTest() {
 
                 <div class="stat-box">
 
-                    <div class="stat-value">${pValue.toFixed(3)}</div>
+                    <div class="stat-value">${pValue === null ? 'not computed' : pValue.toFixed(3)}</div>
 
                     <div class="stat-label">P-value</div>
 
@@ -69770,6 +69900,8 @@ function runExcessSignificanceTest() {
             </div>
 
 
+
+            <p style="margin-top:1rem;">True effect assumed: ${trueEffect.toFixed(3)} (fixed-effect estimate, as metafor tes)</p>
 
             <div class="alert alert-info" style="margin-top:1rem;">
 
@@ -80572,35 +80704,27 @@ function displayValidationResults(results) {
 
     // Reference: Jackson & Turner (2017) Research Synthesis Methods
 
-    heterogeneityPower: function(effectSize, se, tau2, k, alpha = 0.05) {
+    // se: random-effects SE of the pooled effect (tau2 already in it); seNoHet: its SE with tau2 = 0.
 
-        // Power for detecting effect accounting for heterogeneity
-
-        const totalVar = se * se + tau2 / k;
-
-        const z = effectSize / Math.sqrt(totalVar);
+    heterogeneityPower: function(effectSize, se, tau2, k, alpha = 0.05, seNoHet = se) {
 
         const zCrit = jStat.normal.inv(1 - alpha / 2, 0, 1);
 
+        const powerAt = s => AlmTail.pnormUpper(zCrit - Math.abs(effectSize) / s) + AlmTail.pnormUpper(zCrit + Math.abs(effectSize) / s);
 
+        const power = powerAt(se);
 
-        // Power using non-central normal approximation
-
-        const power = AlmTail.pnormUpper(zCrit - z) + jStat.normal.cdf(-zCrit - z, 0, 1);
-
-
-
-        // Power if no heterogeneity
-
-        const powerNoHet = AlmTail.pnormUpper(zCrit - effectSize / se);
+        const powerNoHet = powerAt(seNoHet);
 
 
 
-        // Studies needed for 80% power
+        // Studies like these needed: the SE shrinks with the square root of their number
 
-        const studiesFor80 = this._studiesForPower(effectSize, se, tau2, 0.80, alpha);
+        const need = p => effectSize === 0 ? 'not reachable' : Math.ceil(k * Math.pow((zCrit + jStat.normal.inv(p, 0, 1)) * se / effectSize, 2));
 
-        const studiesFor90 = this._studiesForPower(effectSize, se, tau2, 0.90, alpha);
+        const studiesFor80 = need(0.80);
+
+        const studiesFor90 = need(0.90);
 
 
 
@@ -80622,11 +80746,7 @@ function displayValidationResults(results) {
 
             heterogeneityImpact: {
 
-                tau2: tau2,
-
-                I2: tau2 / (tau2 + se * se) * 100,
-
-                effectiveN: k / (1 + tau2 / (se * se))
+                tau2: tau2
 
             },
 
@@ -82357,39 +82477,14 @@ function displayValidationResults(results) {
 
             if (!km || !km.times || km.times.length < 2) return null;
 
-            let rmst = 0;
-
-            for (let i = 0; i < km.times.length - 1; i++) {
-
-                const dt = km.times[i + 1] - km.times[i];
-
-                rmst += km.survival[i] * dt;
-
-            }
-
-            rmst += km.survival[km.survival.length - 1] * Math.max(0, tau - km.times[km.times.length - 1]);
-
-
-
-            let cumHazard = 0;
-
-            for (let i = 0; i < km.times.length; i++) {
-
-                if (km.events[i] > 0 && km.atrisk[i] > 1) {
-
-                    cumHazard += km.events[i] / Math.max(km.atrisk[i] * (km.atrisk[i] - km.events[i]), 1);
-
-                }
-
-            }
-
-            const variance = Math.max(1e-10, rmst * rmst * cumHazard);
+            const est = computeRMSTFromRecords(rows, tau, tVar, eVar);
+            if (est.error) return null;
 
             return {
 
-                rmst: rmst,
+                rmst: est.rmst,
 
-                se: Math.sqrt(variance),
+                se: est.se,
 
                 n: rows.length,
 
@@ -83712,6 +83807,10 @@ function displayValidationResults(results) {
 
     threeParamSelectionModel: function(studies, steps = [0.025, 0.05]) {
 
+        // The code below is not a selection-model likelihood (metafor selmodel gives other numbers).
+
+        return { error: 'Not computed. This page does not yet fit the selection model. In R, use metafor: selmodel(fit, type="stepfun", steps=0.025).' };
+
         const k = studies.length;
 
         if (k < 5) return { error: "Need at least 5 studies for selection model" };
@@ -83892,7 +83991,7 @@ function displayValidationResults(results) {
 
         const reBIC = -2 * reLL + 2 * Math.log(k);
 
-        const selBIC = -2 * selLL + 3 * Math.log(k);
+        const selBIC = selResult.error ? Infinity : -2 * selLL + 3 * Math.log(k);
 
 
 
@@ -83938,7 +84037,9 @@ function displayValidationResults(results) {
 
                 estimate: avgEst,
 
-                posteriorProbabilities: posteriorProbs
+                posteriorProbabilities: posteriorProbs,
+
+                note: selResult.error ? 'The selection model was not fitted, so it has no weight.' : undefined
 
             },
 
@@ -84981,6 +85082,13 @@ function displayValidationResults(results) {
 
 
         if (!ipdStudies || !adStudies) return { error: "Need both IPD and AD studies" };
+        // each trial once: a trial in both lists (or listed twice) would be counted as independent evidence
+        const overlap = ipdPublishedOverlap(ipdStudies.map(s => s.study), adStudies.map(s => ({ study: s.study })));
+        const badVar = [...ipdStudies, ...adStudies].filter(s => !(Number.isFinite(Number(s.vi)) && Number(s.vi) > 0)).map(s => String(s.study).trim());
+        if (badVar.length) overlap.problems.push('no usable standard error for ' + badVar.join(', ') + ' (it must be a positive number)');
+        if (overlap.problems.length) return { error: 'Not computed: ' + overlap.problems.join('; ') + '.' };
+        // metafor rma pools k = 1 (the trial itself, tau2 0, I2 0); only an empty set has nothing to pool
+        if (ipdStudies.length + adStudies.length < 1) return { error: 'Not computed: no studies to combine.' };
 
 
 
@@ -84999,8 +85107,8 @@ function displayValidationResults(results) {
         // Combined analysis
 
         const tau2 = this._estimateTau2REML(allStudies);
-
-        const combinedResult = this._runRE(allStudies);
+        // _runRE returns estimate 0, se 0 for one study (pre-existing, shared by ~20 methods); one study is its own estimate
+        const combinedResult = k === 1 ? { estimate: Number(allStudies[0].yi), se: Math.sqrt(Number(allStudies[0].vi)), tau2: 0, I2: 0 } : this._runRE(allStudies);
 
 
 
@@ -86972,6 +87080,14 @@ function displayValidationResults(results) {
 
         if (!results) return { error: "Need analysis results" };
 
+        // Risk of bias and indirectness are the reviewer's judgements; never fill in "Low" for them.
+
+        if (studyCharacteristics.highRiskOfBias === undefined || studyCharacteristics.indirectness === undefined) {
+
+            return { error: 'Not rated. GRADE needs your own ratings of risk of bias and indirectness, and the page does not have them here. Use the GRADE panel.' };
+
+        }
+
 
 
         let certainty = 4; // Start at HIGH
@@ -87566,6 +87682,8 @@ function displayValidationResults(results) {
 
     trialSequentialAnalysis: function(studies, targetEffect, alpha = 0.05, power = 0.80, heterogeneityCorrection = true) {
 
+        if (!(Math.abs(targetEffect) > 0)) return { error: 'Not computed. This needs the effect size the trials should be able to find, and the page does not ask for it.' };
+
         if (!studies || studies.length < 2) return { error: "Need at least 2 studies" };
 
 
@@ -87794,7 +87912,11 @@ function displayValidationResults(results) {
 
         const feResult = this._runFE(studies);
 
-        const reResult = this._runRE(studies);
+        // BIC needs the maximum likelihood fit, with tau2 estimated again when the mean is held at 0.
+
+        const reResult = this._mlFit(studies, null);
+
+        const reNull = this._mlFit(studies, 0);
 
 
 
@@ -87808,6 +87930,8 @@ function displayValidationResults(results) {
 
         const nullLL = this._logLikelihood(studies, 0, 0);
 
+        const reNullLL = this._logLikelihood(studies, 0, reNull.tau2);
+
 
 
         // BIC for each model
@@ -87818,7 +87942,7 @@ function displayValidationResults(results) {
 
             H1_FE: { ll: feLL, params: 1, description: "Effect, Fixed Effect" },
 
-            H0_RE: { ll: nullLL, params: 1, description: "Null, Random Effects" },
+            H0_RE: { ll: reNullLL, params: 1, description: "Null, Random Effects" },
 
             H1_RE: { ll: reLL, params: 2, description: "Effect, Random Effects" }
 
@@ -87973,7 +88097,8 @@ function displayValidationResults(results) {
         if (!studies || studies.length < 2) return 0;
 
         const effects = studies.map(s => Number(s.yi));
-        const variances = studies.map(s => Math.max(1e-10, Number(s.vi)));
+        const variances = studies.map(s => Number(s.vi)), vFloor = MetaAnalysis._vFloor(variances);
+        variances.forEach((v, i) => { variances[i] = Math.max(vFloor, v); }); // relative floor (was 1e-10: data in small units all became 1e-10)
         if (effects.some(v => !Number.isFinite(v)) || variances.some(v => !Number.isFinite(v))) return 0;
 
         if (typeof MetaAnalysis === 'object' && MetaAnalysis.randomEffectsREML) {
@@ -88028,7 +88153,8 @@ function displayValidationResults(results) {
         if (!studies || studies.length < 2) return { estimate: 0, se: 0, tau2: 0, I2: 0 };
 
         const effects = studies.map(s => Number(s.yi));
-        const variances = studies.map(s => Math.max(1e-10, Number(s.vi)));
+        const variances = studies.map(s => Number(s.vi)), vFloor = MetaAnalysis._vFloor(variances);
+        variances.forEach((v, i) => { variances[i] = Math.max(vFloor, v); }); // relative floor (was 1e-10: data in small units all became 1e-10)
         if (effects.some(v => !Number.isFinite(v)) || variances.some(v => !Number.isFinite(v))) {
             return { estimate: 0, se: 0, tau2: 0, I2: 0 };
         }
@@ -88058,6 +88184,46 @@ function displayValidationResults(results) {
 
         return { estimate, se, tau2, I2 };
 
+    },
+
+
+
+    // Maximum likelihood tau2, with the mean held at mu, or estimated when mu is null.
+
+    // The profile likelihood in tau2 can have several peaks (a trial with vi 1e-12 next to one with 0.025 gives one at
+    // tau2 2.4e-11 and one at 0.196); a coarse grid with one refined cell found the lower one. Here: a dense scan over
+    // log tau2 from 1e-8 min(vi) to 1e4 (var(y) + max vi), every local maximum refined (golden section on log tau2),
+    // tau2 = 0 as a candidate, and the highest logL kept.
+    _mlFit: function(studies, mu) {
+        const mean = t => mu !== null ? mu : studies.reduce((s, x) => s + x.yi / (x.vi + t), 0) / studies.reduce((s, x) => s + 1 / (x.vi + t), 0);
+        const ll = t => this._logLikelihood(studies, mean(t), t);
+        const k = studies.length, vs = studies.map(s => s.vi).filter(v => v > 0 && Number.isFinite(v));
+        const vmin = vs.length ? Math.min(...vs) : 1, vmax = vs.length ? Math.max(...vs) : 1;
+        const my = studies.reduce((s, x) => s + x.yi, 0) / k;
+        const vy = k > 1 ? studies.reduce((s, x) => s + (x.yi - my) * (x.yi - my), 0) / (k - 1) : 0;
+        const spread = mu !== null ? Math.max(vy, studies.reduce((s, x) => s + (x.yi - mu) * (x.yi - mu), 0) / k) : vy;
+        const lo = Math.log(1e-8 * vmin), hi = Math.log(1e4 * (spread + vmax)), N = 4000;
+        const xs = [], ls = [];
+        for (let i = 0; i <= N; i++) { xs.push(lo + (hi - lo) * i / N); ls.push(ll(Math.exp(xs[i]))); }
+        let bestT = 0, bestL = ll(0);
+        const consider = t => { const l = ll(t); if (l > bestL) { bestL = l; bestT = t; } };
+        const golden = (a, b) => {
+            const g = (Math.sqrt(5) - 1) / 2;
+            let c = b - g * (b - a), d = a + g * (b - a), fc = ll(Math.exp(c)), fd = ll(Math.exp(d));
+            for (let it = 0; it < 200 && b - a > 1e-13 * (1 + Math.abs(a)); it++) {
+                if (fc < fd) { a = c; c = d; fc = fd; d = a + g * (b - a); fd = ll(Math.exp(d)); }
+                else { b = d; d = c; fd = fc; c = b - g * (b - a); fc = ll(Math.exp(c)); }
+            }
+            return Math.exp((a + b) / 2);
+        };
+        for (let i = 0; i <= N; i++) {
+            const left = i === 0 ? -Infinity : ls[i - 1], right = i === N ? -Infinity : ls[i + 1];
+            if (ls[i] >= left && ls[i] >= right) {
+                consider(Math.exp(xs[i]));
+                consider(golden(xs[Math.max(0, i - 1)], xs[Math.min(N, i + 1)]));
+            }
+        }
+        return { estimate: mean(bestT), tau2: bestT };
     },
 
 
@@ -89501,13 +89667,14 @@ function runBeyondR40(method) {
                 (function() {
                     const pooled = (APP.results && APP.results.pooled) ? APP.results.pooled : {};
                     const effectSize = Number(pooled.effect ?? pooled.pooled ?? pooled.estimate ?? ((studies && studies.length) ? studies.reduce((s, x) => s + x.yi, 0) / studies.length : 0));
-                    const se = Number(pooled.se ?? pooled.standardError ?? ((studies && studies.length) ? Math.sqrt(studies.reduce((s, x) => s + x.vi, 0) / studies.length) : 0.25));
                     const tau2 = Number(pooled.tau2 ?? pooled.tauSquared ?? 0);
+                    const seAt = (t) => Math.sqrt(1 / (studies || []).reduce((s, x) => s + 1 / (x.vi + t), 0));
+                    const se = seAt(Number.isFinite(tau2) ? tau2 : 0);
                     if (!Number.isFinite(effectSize) || !Number.isFinite(se) || se <= 0) {
                         result = { error: 'Could not infer pooled effect and SE for heterogeneity-adjusted power.' };
                         return;
                     }
-                    result = BeyondR40.heterogeneityPower(effectSize, se, Number.isFinite(tau2) ? tau2 : 0, Math.max(2, (studies || []).length), 0.05);
+                    result = BeyondR40.heterogeneityPower(effectSize, se, Number.isFinite(tau2) ? tau2 : 0, Math.max(2, (studies || []).length), 0.05, seAt(0));
                 })();
 
                 break;
@@ -89620,16 +89787,19 @@ function runBeyondR40(method) {
                         result = { error: 'Run meta-analysis first to generate study-level effects.' };
                         return;
                     }
-                    let ipdStudies = studies.filter((_, i) => i % 2 === 0).map((s) => ({ study: s.study, yi: s.yi, vi: s.vi }));
-                    let adStudies = studies.filter((_, i) => i % 2 === 1).map((s) => ({ study: s.study, yi: s.yi, vi: s.vi }));
+                    const adStudies = (APP.aggregateData || []).map((s) => ({ study: s.study, yi: s.effect, vi: s.variance }));
                     if (!adStudies.length) {
-                        adStudies = ipdStudies.slice(0, Math.max(1, Math.floor(ipdStudies.length / 2))).map((s, i) => ({
-                            study: String(s.study) + '_AD',
-                            yi: s.yi + ((i % 2 === 0) ? 0.03 : -0.03),
-                            vi: s.vi * 1.15
-                        }));
+                        result = { error: 'Not computed. Every study here has patient data. First add published studies with "Add Published Data".' };
+                        return;
                     }
-                    result = BeyondR40.ipdADSynthesis(ipdStudies, adStudies);
+                    const check = ipdPublishedOverlap(studies.map(s => s.study), APP.aggregateData || []);
+                    check.problems.push(...ipdPublishedEntryProblems(APP.aggregateData, ipdFittedMeasure(APP.analysisSettings)));
+                    if (check.problems.length) {
+                        result = { error: 'Not computed: ' + check.problems.join('; ') + '.' };
+                        return;
+                    }
+                    const ipdKept = studies.filter(s => !check.replacedKeys.has(ipdStudyKey(s.study)));
+                    result = BeyondR40.ipdADSynthesis(ipdKept, adStudies);
                 })();
 
                 break;
@@ -89642,7 +89812,7 @@ function runBeyondR40(method) {
                         result = { error: 'Could not infer observed/predicted/study inputs for calibration hierarchy.' };
                         return;
                     }
-                    result = BeyondR40.calibrationHierarchy(cal.observed, cal.predicted, cal.studyGroups);
+                    result = { error: 'Not computed. Calibration needs predicted risks from a real model. This page has none.' };
                 })();
 
                 break;
@@ -89796,7 +89966,7 @@ function runBeyondR40(method) {
 
             case 'trialSequentialAnalysis':
 
-                result = BeyondR40.trialSequentialAnalysis(studies, 0.3);
+                result = BeyondR40.trialSequentialAnalysis(studies);
 
                 break;
 
@@ -89822,7 +89992,7 @@ function runBeyondR40(method) {
 
             case 'generatePseudoIPD':
 
-                result = BeyondR40.generatePseudoIPD({ n: 100, mean: 0.5, sd: 1.2, study: "Example" });
+                result = { error: 'Not computed. This page has no form for the published mean, SD and group sizes, so it would have to make them up.' };
 
                 break;
 
