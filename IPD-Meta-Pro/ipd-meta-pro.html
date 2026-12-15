@@ -32215,13 +32215,17 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const k = y.length;
  if (k < 3) return { error: 'Meta-regression needs at least 3 trials with a number for this variable.' };
  if (!v.every(a => Number.isFinite(a) && a > 0) || !y.every(Number.isFinite) || !x.every(Number.isFinite)) return { error: 'Not computed: every trial needs a finite effect, a positive variance and a finite value of the variable.' };
- // x is centred before it is scaled, so a shift (x + 1e12) loses no digits; it is constant only when its spread is
- // within the rounding of numbers that size (64 eps max|x|). The intercept is then reported at x = 0.
- const xm = x.reduce((a, b) => a + b, 0) / k, xc0 = x.map(a => a - xm);
+ // A moderator is constant only when its values are exactly equal: distinct doubles are distinct data, whatever
+ // their offset (2^40 + i/1024 is a valid moderator). Centring subtracts the minimum first (exact for values this
+ // close, Sterbenz), then the mean of the differences; the fit is on (x - centre) / spread and the intercept is
+ // reported at x = 0. An ill-conditioned solve after that is refused in _metaRegressionStd, never returned.
+ const xmin = Math.min(...x), xmax = Math.max(...x);
+ if (!(xmax > xmin)) return { error: 'The variable has the same value in every trial.' };
+ const d0 = x.map(a => a - xmin), dm = d0.reduce((a, b) => a + b, 0) / k, xc0 = d0.map(a => a - dm);
  const sx = Math.sqrt(xc0.reduce((s, a) => s + a * a, 0) / (k - 1));
- if (!(sx > 64 * Number.EPSILON * Math.max(...x.map(Math.abs)))) return { error: 'The variable has the same value in every trial.' };
+ if (!(sx > 0 && Number.isFinite(sx))) return { error: 'Not computed: the variable cannot be centred and scaled in double precision.' };
  const cy = Math.sqrt(v.reduce((a, b) => a + b, 0) / k);
- const r = MetaAnalysis._metaRegressionStd(y.map(a => a / cy), v.map(a => a / (cy * cy)), xc0.map(a => a / sx), method, -xm / sx);
+ const r = MetaAnalysis._metaRegressionStd(y.map(a => a / cy), v.map(a => a / (cy * cy)), xc0.map(a => a / sx), method, (-xmin - dm) / sx);
  if (r.error) return r;
  return Object.assign(r, { slope: r.slope * cy / sx, seSlope: r.seSlope * cy / sx, intercept: r.intercept * cy, seIntercept: r.seIntercept * cy, tau2: r.tau2 * cy * cy });
  },
@@ -32229,7 +32233,7 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
  const k = y.length;
  const mx = x.reduce((a, b) => a + b, 0) / k;
  const xc = x.map(a => a - mx);
- if (!xc.some(a => Math.abs(a) > 1e-10 * (1 + Math.abs(mx)))) return { error: 'The variable has the same value in every trial.' };
+ if (!(Math.max(...x) > Math.min(...x))) return { error: 'The variable has the same value in every trial.' };
  const sum = f => y.reduce((s, _, i) => s + f(i), 0);
  // Weighted least squares in the basis (1, u) with u = x - (weighted mean of x), where X'WX = diag(sum w, sum w u^2).
  // The raw-moment forms (D = a c - b^2, tr P = sum w - ..., tr PP = ...) are differences of near-equal numbers when one
@@ -32288,6 +32292,9 @@ sd: (arr, ddof = 0) => Math.sqrt(Stats.variance(arr, ddof)),
   }
  }
  const f = fit(tau2);
+ if (!(f.Suu > 0) || !Number.isFinite(f.Suu) || !Number.isFinite(f.b1) || !Number.isFinite(f.a)) {
+  return { error: 'Not computed: the weighted design is singular in double precision (the variable is constant once weighted).' };
+ }
  const seSlope = Math.sqrt(1 / f.Suu);
  // intercept: the line at x = at, b0 + d b1 with d = at - (weighted mean of x); b0 and b1 are uncorrelated in this
  // basis, so Var = 1 / sum w + d^2 / sum w u^2
@@ -38434,7 +38441,9 @@ function runAnalysis() {
 
  // Edge case: Check for extreme/invalid variances with explicit study reporting
 
- const invalidStudies = studyResults.filter(s => !Number.isFinite(s.effect) || !Number.isFinite(s.variance) || s.variance < MetaAnalysis.MIN_VARIANCE);
+ // a variance is invalid when it is not finite or <= 0; any positive size is a unit choice (was < 1e-10 absolute:
+ // an outcome in units 1e-6 had every study refused)
+ const invalidStudies = studyResults.filter(s => !Number.isFinite(s.effect) || !Number.isFinite(s.variance) || !(s.variance > 0));
 
  if (invalidStudies.length > 0) {
 

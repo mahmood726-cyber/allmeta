@@ -474,8 +474,24 @@ test('16: a study with a variance near 0 next to ordinary ones, and x far from 0
   assert.ok(!xs.error, xs.error); near(xs.slope, 0.8, 1e-9); near(xs.seSlope, 0.1414213562, 1e-9);
   const x0 = call(`MetaAnalysis.metaRegression([1, 2, 4, 3], [.1, .1, .1, .1], [1, 2, 3, 4], 'FE')`);
   rel(xs.intercept, x0.intercept - 0.8 * 1e12, 'intercept moves by slope * shift');
-  // still constant within rounding: a spread below 64 eps max|x| is refused
-  assert.match(String(call(`MetaAnalysis.metaRegression([1, 2, 4, 3], [.1, .1, .1, .1], [1e12, 1e12, 1e12, 1e12 + 1e-4], 'FE')`).error), /same value/);
+  // a moderator is constant only when its stored values are exactly equal; distinct doubles are data
+  assert.match(String(call(`MetaAnalysis.metaRegression([1, 2, 4, 3], [.1, .1, .1, .1], [1e12, 1e12, 1e12, 1e12], 'FE')`).error), /same value/);
+  // Codex repro: 2^40 + i/1024 (exact doubles) = the fit on i/1024: slope 819.2, se 144.81547, p 1.54173e-8
+  const b40 = call(`MetaAnalysis.metaRegression([1, 2, 4, 3], [.1, .1, .1, .1], [0, 1, 2, 3].map(i => 2 ** 40 + i / 1024), 'FE')`);
+  assert.ok(!b40.error, b40.error); near(b40.slope, 819.2, 1e-9); near(b40.seSlope, 144.81546878700493, 1e-9); near(b40.pValue, 1.5417257900279904e-8, 1e-15);
+  // property: offset + spread * i, offsets 0, 1e12, 2^40, spreads i/1024 and 1e-10; FE, DL, REML. The requirement is
+  // translation invariance on the values actually stored: the fit equals the fit on (x - offset), which is exact here
+  // (Sterbenz). Where the stored values all coincide (1e-10 at 1e12 or 2^40) the moderator is constant and refused.
+  const yP = [1, 2, 4, 3, 2.5, 5], vP = [.1, .2, .15, .1, .3, .12], iP = [0, 1, 2, 3, 4, 5];
+  for (const off of [0, 1e12, 2 ** 40]) for (const sp of [1 / 1024, 1e-10]) for (const m of ['FE', 'DL', 'REML']) {
+    const xs = iP.map(i => off + i * sp), what = `${m} offset ${off} spread ${sp}`;
+    const got = call(`MetaAnalysis.metaRegression(__d.y, __d.v, __d.x, '${m}')`, { y: yP, v: vP, x: xs });
+    if (Math.max(...xs) === Math.min(...xs)) { assert.match(String(got.error), /same value/, what); continue; }
+    const ref = call(`MetaAnalysis.metaRegression(__d.y, __d.v, __d.x, '${m}')`, { y: yP, v: vP, x: xs.map(a => a - off) });
+    assert.ok(!got.error && !ref.error, `${what}: ${got.error || ref.error}`);
+    rel(got.slope, ref.slope, what + ' slope', 1e-8); rel(got.seSlope, ref.seSlope, what + ' se', 1e-8);
+    near(got.tau2, ref.tau2, 1e-9 * (1 + ref.tau2), what + ' tau2'); rel(got.pValue, ref.pValue, what + ' p', 1e-7);
+  }
 });
 
 test('17: with the page own availability check, the buttons reach the paths the dispatch tests check', () => {
@@ -506,4 +522,22 @@ test('17: with the page own availability check, the buttons reach the paths the 
   p.run('APP.aggregateData = []; addAggregateData("Pub", .2, .3, 80, null, { measure: "HR" })');
   const ok = real('ipdADSynthesis');
   assert.doesNotMatch(ok, /Not computed|alert-warning/, ok); assert.match(ok, /&quot;total&quot;: 7|"total": 7/, ok);
+});
+
+test('18: the main analysis does not depend on the outcome unit (y*c, v*c^2)', () => {
+  // continuous IPD with the outcome in units c: every MD scales by c, its variance by c^2; tau2 by c^2; z and p unchanged.
+  // It refused any study variance below an absolute 1e-10 (c = 1e-6 gives variances ~1e-12).
+  const rel = (a, b, what, tol) => assert.ok(Math.abs(a - b) <= tol * Math.max(Math.abs(b), 1e-300), `${what}: ${a}, reference ${b}`);
+  const rowsC = c => ['A', 'B', 'C', 'D', 'E'].flatMap((study, s) => Array.from({ length: 24 + 4 * s }, (_, i) => ({
+    study, treatment: i % 2, event: c * (10 + 1.5 * (i % 2) * (1 + s / 3) + ((i * 7 + s * 5) % 11) / 2), time: 1 })));
+  const base = p.analyse(rowsC(1), 'continuous').results;
+  assert.ok(base && base.pooled, 'base analysis ran');
+  for (const c of [1e-6, 1e6]) {
+    const r = p.analyse(rowsC(c), 'continuous');
+    assert.ok(r.results && r.results.pooled, `c = ${c}: ${JSON.stringify(r.notes).slice(0, 300)}`);
+    const a = r.results.pooled, b = base.pooled;
+    rel(a.pooled, b.pooled * c, `pooled c=${c}`, 1e-7); rel(a.se, b.se * c, `se c=${c}`, 1e-7);
+    near(a.tau2, b.tau2 * c * c, 1e-7 * (b.tau2 * c * c + 1e-300), `tau2 c=${c}`);
+    r.results.studies.forEach((st, i) => { rel(st.effect, base.studies[i].effect * c, `study ${i} c=${c}`, 1e-7); rel(st.variance, base.studies[i].variance * c * c, `var ${i} c=${c}`, 1e-7); });
+  }
 });
