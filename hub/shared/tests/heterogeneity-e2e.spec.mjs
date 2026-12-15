@@ -405,6 +405,20 @@ test('spreadsheet artefacts that do not change the numbers are accepted: BOM, CR
   await expect(page.locator('#loo-table tr')).toHaveCount(9);
 });
 
+test('identical studies and tiny heterogeneity do not freeze the page (Baujat axis ticks)', async ({ page }) => {
+  // With an automatic axis that follows the data, influence values at rounding-error level (identical studies)
+  // asked for billions of axis ticks: the page froze for about 15 s in Chromium and the WebKit CI runner was lost.
+  await open(page);
+  for (const rows of ['A, 0.2, 0.1\nB, 0.2, 0.1\nC, 0.2, 0.1', 'A, 0.2, 0.1\nB, 0.2000000001, 0.1\nC, 0.2, 0.1', rowsOf(SMALL)]) {
+    const t0 = Date.now();
+    await enter(page, rows);
+    await expect(page.locator('#stats-wrap .stat').first()).toBeVisible();
+    await page.evaluate(() => 1);   // returns only when the page's script is idle again
+    expect(Date.now() - t0, 'time to analyse and draw 3 or 4 studies').toBeLessThan(3000);
+    expect(await page.locator('#svg-host svg text').count()).toBeLessThan(120);
+  }
+});
+
 test('edge cases: k = 1, k = 2, zero or negative SE, trailing separator, repeated labels, identical studies', async ({ page }) => {
   await open(page);
   await enter(page, 'A, -0.20, 0.10');
@@ -529,11 +543,14 @@ test('share link: the URL reproduces data and estimator in a fresh browser; data
   expect(await cards(p2)).toEqual(want);
   await other.close();
 
-  // 150 studies do not fit in a link. The link used to keep the PREVIOUS data, so a reload replaced the 150 studies
-  // with the 13 BCG trials.
-  const big = Array.from({ length: 150 }, (_, i) => `Study number ${i + 1}, ${(Math.sin(i) * 0.5).toFixed(4)}, ${(0.1 + 0.001 * i).toFixed(4)}`).join('\n');
+  // Data that do not fit in a link (24 studies with long registry-style labels; the limit is on bytes, not on k).
+  // The link used to keep the PREVIOUS data, so a reload replaced the pasted studies with the 13 BCG trials.
+  // (Kept to 24 studies on purpose: 150 short rows also exceed the limit, but the WebKit CI runner was lost for
+  // 47 minutes on the first version of this spec, and this was its heaviest step.)
+  const longLabel = (i) => `Study ${i + 1} ` + Array.from({ length: 30 }, (_, j) => ((i + 3) * (j + 7) * 2654435761 >>> 0).toString(36)).join(' ');
+  const big = Array.from({ length: 24 }, (_, i) => `${longLabel(i)}, ${(Math.sin(i) * 0.5).toFixed(4)}, ${(0.1 + 0.001 * i).toFixed(4)}`).join('\n');
   await enter(page, big);
-  expect((await cards(page)).k).toBe('150');
+  expect((await cards(page)).k).toBe('24');
   await expect(banner(page)).toContainText('too long for a share link');
   expect(new URL(page.url()).hash).toBe('');
   const bigCards = await cards(page);

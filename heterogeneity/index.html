@@ -472,7 +472,9 @@
       const nm=s0/m;
       let step = nm<1.5?m:(nm<3?2*m:(nm<7?5*m:10*m));
       const start=Math.ceil(lo/step)*step;
-      const t=[]; for (let v=start;v<=hi+1e-9;v+=step) t.push(v);
+      // The end tolerance is relative to the step, and the count is capped: with an absolute 1e-9 a range far
+      // below 1e-9 (rounding residue of identical studies) asked for billions of ticks and froze the page.
+      const t=[]; for (let v=start;v<=hi+step*1e-6 && t.length<50;v+=step) t.push(v);
       return t;
     }
 
@@ -506,8 +508,9 @@
       const points = (info && info.baujat) || buildBaujat(studies, summary.tau2, summary.mu, 1/(summary.se*summary.se));
       let xMax = 0, yMax = 0;
       for (const p of points) { if (p.x>xMax) xMax=p.x; if (p.y>yMax) yMax=p.y; }
-      if (xMax <= 0) xMax = 1;
-      if (yMax <= 0) yMax = 1;
+      // Both axes are dimensionless (squared standardised distances): values at rounding-error level are zero.
+      if (!(xMax > 1e-12)) xMax = 1;
+      if (!(yMax > 1e-12)) yMax = 1;
       xMax *= 1.1; yMax *= 1.15;
       const axis=window.__almAxis||{};
       function limits(key,automaticMax) {
