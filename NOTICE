@@ -50,3 +50,12 @@ Third-party libraries in shared/vendor/
 
 Libraries copied into shared/vendor/ (listed in shared/vendor/manifest.json)
 keep their own licences; for example pdf.js and SheetJS (xlsx) are Apache-2.0.
+
+----------------------------------------------------------------------------
+Bundled R runtime in r-shiny/shinylive/
+----------------------------------------------------------------------------
+
+r-shiny/shinylive/ contains webR, shinylive and the R packages they load in
+the browser. These are third-party and keep their own licences, many of them
+GPL (for example MASS is GPL-2 | GPL-3; each package's DESCRIPTION states its
+licence). They are not covered by allmeta's MIT licence.

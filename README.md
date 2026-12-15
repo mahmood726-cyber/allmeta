@@ -88,4 +88,7 @@ upstream notices are in
 [`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).
 Third-party libraries copied into [`shared/vendor/`](shared/vendor/) keep their own
 licences (for example pdf.js and SheetJS are Apache-2.0); `shared/vendor/manifest.json`
-lists their sources. Everything else is MIT. [`NOTICE`](NOTICE) lists the exceptions.
+lists their sources. The in-browser R runtime under
+[`r-shiny/shinylive/`](r-shiny/shinylive/) (webR, shinylive and the R packages they load)
+is likewise third-party and keeps its own licences, many of them GPL (for example MASS is
+GPL-2 | GPL-3). Everything else is MIT. [`NOTICE`](NOTICE) lists the exceptions.

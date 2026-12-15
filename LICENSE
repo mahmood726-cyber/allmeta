@@ -27,4 +27,5 @@ translation of the R package IPDfromKM. Its licence text is
 shared/LICENSE-GPL-2.0-km-guyot. Nor does it cover shared/rve-eigen.js, which
 embeds webR's BLAS/LAPACK binaries and is GPL-3.0 as webR distributes them
 (see shared/numerics/LICENSES-rve-eigen.md), or third-party libraries in
-shared/vendor/, which keep their own licences. See NOTICE for details.
+shared/vendor/ and the bundled R runtime in r-shiny/shinylive/, which keep
+their own licences. See NOTICE for details.
