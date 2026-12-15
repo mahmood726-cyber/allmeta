@@ -218,14 +218,19 @@
     function writeState(s) { for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el && k in s) el.value=s[k]; } }
 
     function parseStudies(text) {
-      const studies=[], warnings=[];
+      const studies=[], warnings=[], notes=[];
       const numberToken=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
       let first=true;
       const lines=String(text||"").split(/\r?\n/);
       for (let i=0;i<lines.length;i++) {
         const raw=lines[i].trim();
         if (!raw || raw.startsWith("#")) continue;
-        const parts=raw.split(/\s*[,\t]\s*/);
+        // Imported labels may contain commas; only a quoted first field can contain delimiters.
+        // Unquoted rows are split exactly as on main.
+        const quoted=lines[i].match(/^[^\S\t]*"((?:[^"]|"")*)"[^\S\t]*[,\t]/);
+        const parts=(quoted
+          ? [quoted[1].replace(/""/g,'"'), ...lines[i].slice(quoted[0].length).split(/[,\t]/)]
+          : raw.split(/\s*[,\t]\s*/)).map(part=>part.trim());
         const ys=(parts[parts.length-2]||"").trim(), ss=(parts[parts.length-1]||"").trim();
         const header=first && parts.length>=3 && /^(yi|est|effect|estimate)$/i.test(ys) && /^(se|sei|standard[ _-]?error)$/i.test(ss);
         first=false;
@@ -244,10 +249,13 @@
         if (!(se>0 && Number.isFinite(v) && v>0 && Number.isFinite(1/v) && Number.isFinite(est/v))) {
           warnings.push(row+"positive, numerically representable SE required (SE must be greater than zero)"); continue;
         }
+        // Keep main's reading of surplus fields (leading fields form the label) and say so.
+        const blankCell=!quoted && raw.split(/[,\t]/).some(cell=>!cell.trim());
+        if (parts.length>3 || blankCell) notes.push(row+(parts.length>3?"more than 3 fields":"empty field")+"; read as label \""+label+"\", estimate "+ys+", SE "+ss+". Check for a decimal comma, an unquoted comma in the label or a missing cell.");
         studies.push({label,est,se,v});
       }
       if (warnings.length) warnings.unshift("Analysis blocked: correct all study rows; no partial dataset was pooled.");
-      return {studies:warnings.length?[]:studies,warnings};
+      return {studies:warnings.length?[]:studies,warnings,notes:warnings.length?[]:notes};
     }
 
     function weightedSums(studies, tau2) {
@@ -666,7 +674,7 @@
       _lastState=JSON.stringify(state);
       if (!info) { statsWrap.innerHTML=""; looTable.innerHTML=""; }
       document.getElementById("f-data").setAttribute("aria-invalid", String(!info));
-      renderWarnings(parsed.warnings, extras);
+      renderWarnings(parsed.warnings.concat(parsed.notes||[]), extras);
       const svg = (parsed.studies.length >= 2 && info)
         ? buildSvg(parsed.studies, info.sum, info)
         : "<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-labelledby=\"baujat-empty-title baujat-empty-description\" viewBox=\"0 0 400 120\" width=\"400\" height=\"120\"><title id=\"baujat-empty-title\">No fitted analysis</title><desc id=\"baujat-empty-description\">Enter at least two valid study rows. See the study input notes for details.</desc><rect width=\"400\" height=\"120\" fill=\"#fff\"/><text x=\"200\" y=\"60\" text-anchor=\"middle\" font-family=\"system-ui\" font-size=\"13\" fill=\"#5c6470\">No fitted analysis. See input notes.</text></svg>";
@@ -798,7 +806,7 @@
       try {
         const studies = (window.MaStudies && MaStudies.read()) || [];
         if (!studies.length) { Toast.show("No shared studies yet.", "warn"); return; }
-        const lines = studies.map(s => [s.label, s.est, s.se].join(", "));
+        const lines = studies.map(s => ['"'+String(s.label).replace(/"/g,'""')+'"', s.est, s.se].join(", "));
         document.getElementById("f-data").value = lines.join("\n");
         render();
       } catch (e) { Toast.show("Could not load shared: " + e.message, "warn"); }
@@ -937,7 +945,7 @@
           const yi=number(r.yi),vi=number(r.vi);
           if (!Number.isFinite(yi) || !Number.isFinite(vi) || vi<=0 || !Number.isFinite(1/vi) || !Number.isFinite(yi/vi))
             throw new Error('CSV row '+(i+1)+': finite yi and positive, representable vi are required');
-          return String(r.study)+', '+String(yi)+', '+String(Math.sqrt(vi));
+          return '"'+String(r.study).replace(/"/g,'""')+'", '+String(yi)+', '+String(Math.sqrt(vi));
         });
         const ta=document.getElementById('f-data');ta.value=lines.join('\n');
         ta.dispatchEvent(new Event('input',{bubbles:true}));
