@@ -12,7 +12,8 @@
         { "label": "Network of ≥3 treatments (mixed direct + indirect)",            "next": "network-outcome" },
         { "label": "Diagnostic test accuracy (sensitivity / specificity per study)", "recommend": [
             { "app": "dta-sroc",  "why": "Bivariate REML pooling of (logit Se, logit Sp). Best when k ≥ 5 and threshold variation is moderate." },
-            { "app": "hsroc",     "why": "Hierarchical SROC model (Rutter & Gatsonis). Use when threshold variation dominates." }
+            { "app": "hsroc",     "why": "Hierarchical SROC model (Rutter & Gatsonis). Use when threshold variation dominates." },
+            { "app": "dta-glmm",  "why": "Bivariate binomial model with the exact within-study likelihood (Chu and Cole; glmer). No continuity correction; use with sparse data, zero cells or small studies." }
         ] },
         { "label": "Single-arm proportions / rates (no comparator)", "recommend": [
             { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." }
