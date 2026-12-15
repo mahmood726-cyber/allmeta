@@ -2,6 +2,8 @@
   const _STYLE = `.alm-export{display:inline-flex;flex-wrap:wrap;max-width:100%;gap:.5rem;font:13px/1.4 system-ui,sans-serif}.alm-export button{padding:.3rem .6rem;border:1px solid var(--border,#cbd5e1);border-radius:6px;background:var(--panel,#fff);color:var(--ink,#15181d);cursor:pointer}@media (prefers-color-scheme:dark){.alm-export button{background:var(--panel,#23272c);color:var(--ink,#e7e4dc);border-color:var(--border,#3a4048)}}`;
   let _stylesInjected = false;
   const DANGEROUS = /^[=+@\t\r]/;
+  // getResults() is null until a model is fitted, and after a refused fit; JSON exports that null as it is.
+  const NO_RESULT = { status: 'No results yet — run the analysis first, then export.' };
 
   function _ensureStyle() {
     if (_stylesInjected) return;
@@ -77,8 +79,8 @@
     return { title, desc, methods };
   }
   function _resultsBlock(obj, plain) {
-    const rows = _flatKVs(obj).filter(([k]) => k !== '_schema');
-    if (!rows.length) return '_(No results yet — run the analysis first, then export.)_';
+    const rows = _flatKVs(obj ?? {}).filter(([k]) => k !== '_schema');
+    if (!rows.length) return '_(' + NO_RESULT.status + ')_';
     if (plain) return rows.map(([k, v]) => k + ': ' + (v == null ? '' : v)).join('\n');
     return _toMD(obj);
   }
@@ -92,7 +94,7 @@
     L.push((plain ? '' : '_') + 'Generated ' + today +
       ' with allmeta — browser-only evidence synthesis (https://github.com/).' + (plain ? '' : '_'));
     L.push('');
-    const by = obj.producedBy;
+    const by = obj?.producedBy;
     if (by && (by.version || by.sha)) {
       L.push([by.version && 'Release: ' + by.version, by.sha && 'Source commit: ' + by.sha]
         .filter(Boolean).join('; ') + '.');
@@ -153,13 +155,13 @@
     });
     target.querySelector('[data-action="json"]').addEventListener('click', async () => {
       const out = await _maybeSign(getResults());
-      _download(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }), basename + '.json');
+      _download(new Blob([JSON.stringify(out ?? null, null, 2)], { type: 'application/json' }), basename + '.json');
     });
     target.querySelector('[data-action="csv"]').addEventListener('click', () => {
-      _download(new Blob([_toCSV(getResults())], { type: 'text/csv' }), basename + '.csv');
+      _download(new Blob([_toCSV(getResults() ?? NO_RESULT)], { type: 'text/csv' }), basename + '.csv');
     });
     target.querySelector('[data-action="md"]').addEventListener('click', () => {
-      _download(new Blob([_toMD(getResults())], { type: 'text/markdown' }), basename + '.md');
+      _download(new Blob([_toMD(getResults() ?? NO_RESULT)], { type: 'text/markdown' }), basename + '.md');
     });
   }
 
