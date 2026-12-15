@@ -7,7 +7,7 @@
 #            Newton steps until the gradient is at rounding level), written independently of the page;
 #   mvmeta : what mvmeta::mvmeta() reports (its optimiser stops earlier, so it sits a little off the optimum);
 #   ci     : the profile-likelihood 95% interval for the between-trial correlation, by uniroot on the
-#            profile deviance (mvmeta and metafor do not report one).
+#            profile deviance. metafor also provides correlation profile intervals via confint(fit, rho=1).
 suppressMessages(library(mvmeta))
 num <- function(x) if (is.null(x) || length(x) == 0 || is.na(x)) "null" else if (!is.finite(x)) "null" else format(x, digits = 17)
 vec <- function(x) paste0("[", paste(sapply(x, num), collapse = ","), "]")

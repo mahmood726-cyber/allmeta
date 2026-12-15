@@ -62,7 +62,7 @@
   ].join("\n");
 
   // Bivariate random-effects model (6-column rows): the page's REML and ML fits next to mvmeta's. mvmeta's optimiser
-  // stops near 1e-6, so estimates are compared to 1e-4 relative; the log likelihoods say which side is nearer the optimum.
+  // stops near 1e-6, so estimates are compared to 1e-4 relative; the log likelihoods compare the solutions found, without certifying a global optimum.
   function bivariateBlock(biv) {
     function one(m) { return "list(mu = c(" + rnum(m.mu.s) + ", " + rnum(m.mu.f) + "), se = c(" + rnum(m.mu.seS) + ", " + rnum(m.mu.seF) + "), psi = c(" + rnum(m.psi.ss) + ", " + rnum(m.psi.ff) + ", " + rnum(m.psi.sf) + "), logLik = " + rnum(m.logLik) + ")"; }
     return [
@@ -78,7 +78,7 @@
       "    .nm <- c(\"mean surrogate effect\", \"mean final effect\", \"SE mean surrogate\", \"SE mean final\", \"between-trial var surrogate\", \"between-trial var final\", \"between-trial covariance\")",
       "    for (i in seq_along(.nm)) { .o <- abs(.pp[i] - .rr[i]) <= .tol[i]; .bok <- .bok && .o",
       "      cat(sprintf(\"bivariate %-4s %-28s page=%15.10f  mvmeta=%15.10f  |diff|=%9.2e  %s\\n\", toupper(.m), .nm[i], .pp[i], .rr[i], abs(.pp[i] - .rr[i]), if (.o) \"ok\" else \"DIFFERENT\")) }",
-      "    cat(sprintf(\"bivariate %-4s log likelihood: page %.10f, mvmeta %.10f (page minus mvmeta %.2e; not below zero means the page is at least as near the optimum)\\n\", toupper(.m), .pg$logLik, as.numeric(logLik(.fit)), .pg$logLik - as.numeric(logLik(.fit))))",
+      "    cat(sprintf(\"bivariate %-4s log likelihood: page %.10f, mvmeta %.10f (page minus mvmeta %.2e; nonnegative means the page found an equal or higher likelihood; agreement does not establish a global optimum)\\n\", toupper(.m), .pg$logLik, as.numeric(logLik(.fit)), .pg$logLik - as.numeric(logLik(.fit))))",
       "  }",
       "  cat(if (.bok) \"BIVARIATE MATCH (mvmeta\" else \"BIVARIATE MISMATCH (mvmeta\", as.character(packageVersion(\"mvmeta\")), \")\\n\")",
       "} else cat(\"BIVARIATE NOT CHECKED: package mvmeta is not installed; install.packages('mvmeta') and run again\\n\")"
