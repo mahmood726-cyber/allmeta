@@ -73,7 +73,7 @@
       var yi = [], vi = [];
       studies.forEach(function (s) {
         var e = (s.est || [])[j], se = (s.se || [])[j];
-        if (isFinite(e) && isFinite(se) && se > 0) { yi.push(e); vi.push(se * se); }
+        if (Number.isFinite(e) && Number.isFinite(se) && se > 0) { yi.push(e); vi.push(se * se); }
       });
       if (yi.length < 1) return { q: q, est: null, se: null, k: 0 };
       var p = global.AlmMaCore.pool(yi, vi, { method: "DL" });

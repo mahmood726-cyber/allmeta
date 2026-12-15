@@ -88,7 +88,7 @@
     </section>
   </main>
 
-  <p class="footer-note">Stage 2: DerSimonian-Laird random-effects pooling (audited <code>shared/ma-core.js</code>) of the QTE at each quantile; multivariate Wald test on adjacent-difference contrasts of the pooled QTE vector, χ²<sub>q−1</sub> under H0 (flat profile). Cross-language validated against numpy/scipy. Method integrated from the IPD-QMA project. Everything runs on your device. Pooled QTEs, τ², I² and the Wald test reproduce R (metafor rma DL + the same Wald test) on 31 archived cases: <code>hub/shared/tests/unit/quantile-ma-r-validation.R</code>. A quantile entry or data row that cannot be read is refused by name.</p>
+  <p class="footer-note">Stage 2: DerSimonian-Laird random-effects pooling (audited <code>shared/ma-core.js</code>) of the QTE at each quantile; multivariate Wald test on adjacent-difference contrasts of the pooled QTE vector, χ²<sub>q−1</sub> under H0 (flat profile). Cross-language validated against numpy/scipy. Method integrated from the IPD-QMA project. Everything runs on your device. Pooled QTEs, τ², I² and the Wald test reproduce R (metafor rma DL + the same Wald test) on 31 archived cases; the largest observed relative difference is approximately 4.31e-13 (rand2 Wald p): <code>hub/shared/tests/unit/quantile-ma-r-validation.R</code>. A quantile entry or data row that cannot be read is refused by name.</p>
 
   <script src="../shared/toast.js"></script>
   <script>
@@ -111,7 +111,8 @@
     }
     function cell(t) {
       if (t === "" || /^na$/i.test(t)) return { v: null };
-      return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? { v: Number(t) } : { bad: true };
+      var v = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : NaN;
+      return Number.isFinite(v) ? { v: v } : { bad: true };
     }
     function parseStudies(nQ) {
       var out = [], errors = [], row = 0;
