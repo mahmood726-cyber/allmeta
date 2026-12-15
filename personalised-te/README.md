@@ -11,8 +11,9 @@ Live: https://mahmood726-cyber.github.io/allmeta/personalised-te/
 ## When to use
 
 - **Category:** Pairwise MA
-- **Data shape:** pairwise effect sizes — one row per study with `{label, est, se}` (or CI).
+- **Data shape:** subgroup-level effect sizes — one row per (study, subgroup): `study, subgroup, yi, vi` (comma-separated; `yi` = effect on an additive scale such as log-OR or SMD, `vi` = its sampling variance, > 0). Lines starting with `#` are ignored. At least 2 valid rows are needed.
 - **Purpose:** Empirical Bayes subgroup shrinkage.
+- **Method:** Paule-Mandel random-effects pool within each subgroup, a second Paule-Mandel model across the subgroup pools, and BLUP shrinkage of each subgroup toward the overall mean (weight w = σ²_between / (σ²_between + SE²)); estimates, SEs and intervals equal `metafor::blup`. For a subgroup label that was not observed, the page returns the overall mean with a 95% prediction interval for a new subgroup, μ̂ ± t_{k−1} · √(σ²_between + SE(μ̂)²), k = number of subgroups (`metafor` `predict()` of `rma(method="PM", test="t")`).
 
 ## Method papers
 

@@ -30,6 +30,13 @@
 
   // ---- Common: DL τ² + IV pool helpers ---------------------------------
 
+  // shared/ma-core.js (prediction interval): the page loads it first; in node it is required.
+  function _core() {
+    if (global.AlmMaCore) return global.AlmMaCore;
+    if (typeof require === "function") { try { return require("./ma-core.js"); } catch (e) { return null; } }
+    return null;
+  }
+
   function _tau2_DL(yi, vi) {
     var k = yi.length;
     if (k < 2) return 0;
@@ -40,9 +47,13 @@
     var muFE = swy / sw;
     var Q = 0;
     for (var j = 0; j < k; j++) Q += w[j] * (yi[j] - muFE) * (yi[j] - muFE);
-    var sw2 = w.reduce(function (a, b) { return a + b * b; }, 0);
-    var denom = sw - sw2 / sw;
-    if (denom <= 1e-12) return 0;
+    // sw - sum(w^2)/sw = sum_i w_i * (sum of the other weights) / sw: positive terms, no cancellation and no
+    // absolute cutoff (denom <= 1e-12 set tau2 = 0 whenever the variances were large, e.g. vi = 1e14; round 2).
+    var denom = 0, before = 0;
+    var suffix = new Array(k + 1); suffix[k] = 0;
+    for (var s2 = k - 1; s2 >= 0; s2--) suffix[s2] = suffix[s2 + 1] + w[s2];
+    for (var n = 0; n < k; n++) { denom += w[n] * ((before + suffix[n + 1]) / sw); before += w[n]; }
+    if (!(denom > 0)) return 0;
     return Math.max(0, (Q - (k - 1)) / denom);
   }
 
@@ -76,10 +87,15 @@
         tau2: tau2, k_rct: k_rct, k_obs: k_obs, warning: p.warning,
       };
     }
+    // 95% prediction interval of the naive RE pool: mu +/- t_{k-1} sqrt(tau2 + SE^2) (Cochrane Handbook v6.5),
+    // via shared/ma-core.js; null for k < 2 or when ma-core is not loaded.
+    var core = _core();
+    var pi = core ? core.predictionInterval({ mu: p.mu, se: p.se, tau2: tau2, k: yi.length }, 0.95) : null;
     return {
       method: "NAIVE_POOL",
       mu: p.mu, sePost: p.se,
       ci_lo: p.mu - Z975 * p.se, ci_hi: p.mu + Z975 * p.se,
+      pi_lo: pi ? pi.lo : null, pi_hi: pi ? pi.hi : null,
       tau2: tau2, k_rct: k_rct, k_obs: k_obs,
     };
   }
@@ -90,14 +106,36 @@
   //   w_eff = (design === "obs" ? α : 1) / (v_i + τ²)
   // α=1 ⇒ naive pool. α=0 ⇒ RCT-only.
 
+  // Moment (generalised Q) τ² with weights w_i = a_i / v_i (DerSimonian & Kacker
+  // 2007; metafor rma(method = "GENQ", weights = a / v)):
+  //   τ² = max(0, (Q_w − (Σw v − Σw² v / Σw)) / (Σw − Σw² / Σw)).
+  // With every a_i = 1 this is exactly DL; a_i → 0 removes study i smoothly.
+  function _tau2_weighted(yi, vi, ai) {
+    var sw = 0, swy = 0, swv = 0, sw2v = 0, sw2 = 0, i;
+    var w = new Array(yi.length);
+    for (i = 0; i < yi.length; i++) {
+      w[i] = ai[i] / vi[i];
+      sw += w[i]; swy += w[i] * yi[i]; swv += w[i] * vi[i];
+      sw2v += w[i] * w[i] * vi[i]; sw2 += w[i] * w[i];
+    }
+    if (!(sw > 0)) return 0;
+    var mu = swy / sw, Q = 0;
+    for (i = 0; i < yi.length; i++) if (w[i] > 0) Q += w[i] * (yi[i] - mu) * (yi[i] - mu);
+    var denom = sw - sw2 / sw;
+    if (denom <= 1e-12 * sw) return 0;
+    return Math.max(0, (Q - (swv - sw2v / sw)) / denom);
+  }
+
   function fit_powerPrior(rows, alpha) {
     if (!isFinite(alpha) || alpha < 0 || alpha > 1) alpha = 0.5;
-    // 2026-10-18: zero borrowing excludes obs from both DL heterogeneity
-    // and pooling. Preserve the existing estimator for every positive alpha.
+    // Observational studies are downweighted by α in τ² as well as in the
+    // pool, so the fit tends to the RCT-only fit as α → 0 (α=0 drops them)
+    // and equals the naive DL pool at α=1.
     var activeRows = alpha === 0 ? rows.filter(function (r) { return r.design === "rct"; }) : rows;
     var yi = activeRows.map(function (r) { return r.yi; });
     var vi = activeRows.map(function (r) { return r.vi; });
-    var tau2 = _tau2_DL(yi, vi);
+    var ai = activeRows.map(function (r) { return r.design === "obs" ? alpha : 1; });
+    var tau2 = alpha === 1 || alpha === 0 ? _tau2_DL(yi, vi) : _tau2_weighted(yi, vi, ai);
     var sw = 0, swy = 0;
     for (var i = 0; i < activeRows.length; i++) {
       var mult = activeRows[i].design === "obs" ? alpha : 1;
@@ -117,12 +155,19 @@
       };
     }
     var mu = swy / sw, se = Math.sqrt(1 / sw);
-    return {
+    var out = {
       method: "POWER_PRIOR",
       mu: mu, sePost: se,
       ci_lo: mu - Z975 * se, ci_hi: mu + Z975 * se,
       tau2: tau2, alpha: alpha, k_rct: k_rct, k_obs: k_obs,
     };
+    // The moment τ² is scale-free in the weights, so with fewer than two RCTs
+    // the observational studies set τ² at any α > 0 and the fit does not tend
+    // to the RCT-only fit as α → 0.
+    if (alpha > 0 && alpha < 1 && k_rct < 2 && k_obs > 0) {
+      out.warning = "Fewer than two RCTs: τ² comes from the observational studies at any α above 0.";
+    }
+    return out;
   }
 
   // ---- Method 3: DESIGN-BIAS RE (Welton 2009) --------------------------
