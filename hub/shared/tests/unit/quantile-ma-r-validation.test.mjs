@@ -64,5 +64,5 @@ test('quantile-ma: a quantile entry outside (0, 1) is refused, not dropped and t
 test('quantile-ma: a row with the wrong number of fields is named, not read against the wrong columns', () => {
   const { out, last } = page('0.25, 0.5, 0.75', DATA);
   assert.equal(last, null, 'nothing is pooled');
-  assert.match(out, /Row 1 \("A"\) has 11 fields; 3 quantiles need 7/);
+  assert.match(out, /Line 1 has 11 values\. With 3 quantiles it needs 7/);
 });

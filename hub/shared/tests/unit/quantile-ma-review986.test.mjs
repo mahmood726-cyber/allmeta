@@ -49,7 +49,7 @@ for (const token of ['1e309', '-1e309']) {
       p.fire('btn-run');
       assert.equal(p.ctx.__lastQMA, null, 'overflow must not silently remove a study');
       const out = text(p.el('result').innerHTML);
-      assert.match(out, /Not analysed: Row 1 \("A"\), quantile 1/);
+      assert.match(out, /Line 1 \("A"\), quantile 1/);
       assert.ok(out.includes(`"${token}"`));
       assert.equal(p.el('plot').innerHTML, '');
     });
