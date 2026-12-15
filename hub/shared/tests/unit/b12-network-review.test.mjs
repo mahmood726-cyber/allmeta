@@ -905,3 +905,42 @@ test('nma-global-inconsistency: treatment names holding ":", ",", "|", "\\" or s
     }
   }
 });
+
+// ---------------------------------------------------------------- PR 904 review (Gemini, b72f5fe1)
+// cross-design and cross-network allowed a header on any line before the first data or refused row, so after line 1
+// was skipped as a header, "Study 1, unavailable, unavailable, rct" on line 2 was skipped too instead of refused. Only
+// the first non-blank, non-comment line can be a header, on every page this PR touches.
+test('only the first content line can be a header, on all five text-input pages', () => {
+  const cases = [];
+  const ngi = NGI();
+  cases.push(['nma-global-inconsistency', TRI, ['A, B, unavailable, unavailable', 'treat1, treat2, logOR, seTE'], 'C, D, unavailable, unavailable',
+    src => { const o = ngiRun(ngi, src); return { ok: !!o.r, msg: o.msg }; }]);
+  for (const [page, engine, fn] of [['cross-design', 'shared/cross-design.js', '__almLastCrossDesign'], ['cross-network', 'shared/cross-network-synthesis.js', '__almLastCrossNetwork']]) {
+    const q = loadPage(page + '/index.html', { shared: [engine], pick: s => s.includes('function strictNum') });
+    cases.push([page, 'A, -0.1, 0.01, rct\nA, -0.2, 0.02, rct\nA, -0.3, 0.02, obs',
+      ['A, unavailable, unavailable, rct', page === 'cross-design' ? 'label, yi, vi, design' : 'contrast, yi, vi, design'], 'Study 1, unavailable, unavailable, rct',
+      src => { q.el('src').value = src; q.fire('btn-run'); return { ok: !!q.ctx[fn](), msg: text(q.ctx.document.querySelector('#results tbody').innerHTML) }; }]);
+  }
+  const mo = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
+  mo.el('f-ref').value = 'A';
+  cases.push(['multi-outcome-nma', BASE.map(r => r.join(', ')).join('\n'), ['S0, A, B, unavailable, unavailable', 'study, trtA, trtB, y1, se1'], 'S9, A, B, unavailable, unavailable',
+    src => { mo.el('src').value = src; mo.fire('btn-run'); return { ok: /m = \d+ studies/.test(text(mo.el('meta').innerHTML)), msg: text(mo.el('meta').innerHTML) }; }]);
+  const qm = loadPage('quantile-ma/index.html', { shared: ['shared/ma-core.js', 'shared/quantile-ma-v1.js'], pick: s => s.includes('AlmQuantileMA.analyze') });
+  qm.el('f-quantiles').value = '0.25, 0.75';
+  cases.push(['quantile-ma', 'S1, -1, 0.5, -3, 0.5\nS2, -3, 0.6, -2, 0.4\nS3, 0.5, 0.7, -4, 0.6', ['S0, unavailable, unavailable, unavailable, unavailable', 'label, est, SE, est, SE'],
+    'S9, unavailable, unavailable, unavailable, unavailable',
+    src => { qm.el('f-data').value = src; qm.fire('btn-run'); return { ok: !!qm.ctx.__lastQMA, msg: text(qm.el('result').innerHTML) }; }]);
+  for (const [page, data, firsts, words, run] of cases) {
+    for (const h of firsts) {
+      assert.ok(run(h + '\n' + data).ok, `${page}: "${h}" on line 1 is read as a header`);
+      const two = run(h + '\n' + words + '\n' + data);
+      assert.ok(!two.ok, `${page}: after "${h}", line 2 "${words}" must be refused, not skipped as a second header`);
+      assert.match(two.msg, /Line 2\b/, page + ': ' + two.msg);
+      const blank = run(h + '\n\n' + words + '\n' + data);                  // a blank line does not reopen the header slot
+      assert.ok(!blank.ok, `${page}: after "${h}" and a blank line, "${words}" must be refused`);
+      assert.match(blank.msg, /Line 3\b/, page + ': ' + blank.msg);
+    }
+    const mid = run(data + '\n' + words);
+    assert.ok(!mid.ok, `${page}: a word row after data is refused`);
+  }
+});

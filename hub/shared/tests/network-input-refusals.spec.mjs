@@ -67,6 +67,18 @@ test("nmi: a blank effect is refused, not read as 0, and the last network is cle
   await expect(page.locator("#net tr")).toHaveCount(0);
 });
 
+test("nmi: an SE of 1e309 (Infinity) is refused with the SE message, not used", async ({ page }) => {
+  await page.goto("/nmi/index.html");
+  await page.locator("button", { hasText: /run|fit|interpolate/i }).first().click();
+  await expect(page.locator("#net tr").first()).toBeVisible();
+  // a number input keeps "1e309" as typed text where the browser allows it; either way it must not be used.
+  await page.locator("#rows tr").first().locator("input").nth(5).evaluate(el => { el.type = "text"; el.value = "1e309"; });
+  await page.locator("button", { hasText: /run|fit|interpolate/i }).first().click();
+  await expect(page.locator("#err")).toContainText("SEs above 0");
+  await expect(page.locator("#err")).toContainText("Nothing was calculated");
+  await expect(page.locator("#net tr")).toHaveCount(0);
+});
+
 test("multi-outcome NMA: decimal commas, short rows and bad SEs are refused by line", async ({ page }) => {
   const ok = "S1, A, B, -0.3, 0.1, -0.35, 0.12\nS2, A, B, -0.25, 0.11, -0.32, 0.13\n";
   for (const bad of ["S3, A, C, -0,45, 0,12, -0,50, 0,15", "S3, A, C, -0.45, 0.12", "S3, A, C, -0.45, -0.1, -0.5, 0.15", "S3, A, C, -0.45, NA, -0.5, 0.15"]) {
