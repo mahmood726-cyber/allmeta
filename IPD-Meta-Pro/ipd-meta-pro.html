@@ -42526,12 +42526,30 @@ function performMultipleImputation(numImputations = 5) {
 
 
 
- function addAggregateData(studyId, effect, se, n, nEvents = null) {
+ // A trial must enter a synthesis once. Published entries are matched to patient-data trials by identifier (trimmed,
+ // ignoring case). A match is refused unless the published entry says it replaces that trial's patient data
+ // (replacesIPD), and then the trial's patient data are left out. A published trial added twice is refused.
+ function ipdStudyKey(id) { return String(id == null ? '' : id).trim().toLowerCase(); }
+ function ipdPublishedOverlap(ipdIds, published) {
+ const ipdKeys = new Set(ipdIds.map(ipdStudyKey));
+ const seen = new Map(), twice = [], overlap = [], replaced = [];
+ published.forEach(s => {
+ const key = ipdStudyKey(s.study);
+ if (seen.has(key)) twice.push(String(s.study).trim()); else seen.set(key, true);
+ if (ipdKeys.has(key)) (s.replacesIPD ? replaced : overlap).push(String(s.study).trim());
+ });
+ const problems = [];
+ if (overlap.length) problems.push('the published ' + (overlap.length > 1 ? 'trials ' : 'trial ') + overlap.join(', ') + (overlap.length > 1 ? ' are' : ' is') + ' also in the patient data and would be counted twice (enter it again with "use these published numbers in place of its patient data" ticked)');
+ if (twice.length) problems.push('the published trial ' + [...new Set(twice)].join(', ') + ' was added more than once');
+ return { problems: problems, replacedKeys: new Set(replaced.map(ipdStudyKey)) };
+ }
+ function addAggregateData(studyId, effect, se, n, nEvents = null, opts = {}) {
 
  const ci = MetaAnalysis.confidenceInterval(effect, se, 0.95);
-
-
-
+ // the page has no remove button: entering a trial again replaces its earlier entry instead of listing it twice
+ const before = APP.aggregateData.length;
+ APP.aggregateData = APP.aggregateData.filter(a => ipdStudyKey(a.study) !== ipdStudyKey(studyId));
+ const replacing = APP.aggregateData.length < before;
  APP.aggregateData.push({
 
  study: studyId,
@@ -42551,14 +42569,13 @@ function performMultipleImputation(numImputations = 5) {
  upper: ci.upper,
 
  source: 'aggregate',
-
+ replacesIPD: !!(opts && opts.replacesIPD),
  weight: 1 / (se * se)
-
  });
 
 
 
- showNotification(`Added aggregate data: ${studyId}`, 'success');
+ showNotification(`${replacing ? 'Replaced' : 'Added'} aggregate data: ${studyId}`, 'success');
 
  return APP.aggregateData;
 
@@ -42670,10 +42687,14 @@ function runCombinedIPDADAnalysis() {
 
 
 
+ const overlap = ipdPublishedOverlap(allStudyResults.map(s => s.study).concat(droppedIPD), APP.aggregateData);
+ if (overlap.problems.length) {
+ showNotification('Not computed: ' + overlap.problems.join('; ') + '.', 'error');
+ return;
+ }
+ allStudyResults = allStudyResults.filter(s => !overlap.replacedKeys.has(ipdStudyKey(s.study)));
  APP.aggregateData.forEach(ad => {
-
  allStudyResults.push({ ...ad });
-
  });
 
 
@@ -42793,7 +42814,9 @@ function showAddAggregateDataModal() {
  <label class="form-label">Number of Events (optional)</label>
 
  <input type="number" class="form-control" id="adEvents" placeholder="e.g., 120" aria-label="Number of Events (optional)">
-
+ </div>
+ <div class="form-group">
+ <label><input type="checkbox" id="adReplacesIPD"> This trial is also in the patient data: use these published numbers in place of its patient data</label>
  </div>
 
  </div>
@@ -42816,7 +42839,7 @@ function showAddAggregateDataModal() {
 
  if (id && !isNaN(effect) && !isNaN(se) && !isNaN(n)) {
 
- addAggregateData(id, effect, se, n, events);
+ addAggregateData(id, effect, se, n, events, { replacesIPD: document.getElementById('adReplacesIPD').checked });
 
  this.closest('.modal-overlay').remove();
 
@@ -59285,6 +59308,9 @@ function calculateGroupDiff(effects, groups) {
 function ipdStratifiedRMST(rows, v) {
     const bad = rows.findIndex(d => !ipdTimeIsUsable(d[v.timeVar]));
     if (bad >= 0) return { error: 'row ' + (bad + 1) + ', ' + v.timeVar + ': the time is blank, negative or not a number' };
+    // a row without a trial would otherwise become a trial called "undefined", pooled with the other unlabelled rows
+    const noStudy = rows.map((d, i) => i).filter(i => rows[i][v.studyVar] == null || String(rows[i][v.studyVar]).trim() === '');
+    if (noStudy.length) return { error: 'row' + (noStudy.length > 1 ? 's ' : ' ') + noStudy.slice(0, 8).map(i => i + 1).join(', ') + (noStudy.length > 8 ? ' and ' + (noStudy.length - 8) + ' more' : '') + ', ' + v.studyVar + ': no study given' };
     const trials = new Map();
     rows.forEach(d => {
         if (d[v.treatmentVar] !== 1 && d[v.treatmentVar] !== 0) return;
@@ -59316,15 +59342,14 @@ function runRMSTAnalysis() {
 
     try {
 
-        const timeVar = APP.config.timeVar || 'time';
-
-        const eventVar = APP.config.eventVar || 'event';
-
-        const treatmentVar = APP.config.treatmentVar || 'treatment';
-
-
-
-        const result = ipdStratifiedRMST(APP.data, { studyVar: APP.config.studyVar || 'study_id', treatmentVar: treatmentVar, timeVar: timeVar, eventVar: eventVar });
+        // The columns chosen on the page now, as the main analysis reads them (APP.config is only refreshed by Run
+        // Analysis, so before that it can name another file's columns; reading it here merged every trial into one).
+        const form = ipdFormAnalysisConfig();
+        const missing = ['studyVar', 'treatmentVar', 'timeVar', 'eventVar'].filter(k => !form[k] || form.emptyControls.includes(k));
+        if (missing.length) throw new Error('choose the ' + missing.map(k => k.replace('Var', '')).join(', ') + ' column' + (missing.length > 1 ? 's' : ''));
+        const issues = ipdMainInputIssues(APP.data, Object.assign({}, form, { outcomeType: 'survival' }));
+        if (issues.length) throw new Error('Not computed: ' + issues.join('; '));
+        const result = ipdStratifiedRMST(APP.data, { studyVar: form.studyVar, treatmentVar: form.treatmentVar, timeVar: form.timeVar, eventVar: form.eventVar });
 
         if (result.error) throw new Error(result.error);
 
@@ -69607,8 +69632,15 @@ function ipdExcessSignificance(studies, trueEffect) {
     const zc = Stats.normalQuantile(0.975), n = studies.length;
     const observed = studies.filter(s => Math.abs(s.effect / s.se) >= zc).length;
     const expected = studies.reduce((sum, s) => sum + AlmTail.pnormUpper(zc - trueEffect / s.se) + AlmTail.pnormUpper(zc + trueEffect / s.se), 0);
+    // The chi-square test compares O with E out of n; it is undefined when E is 0 or n (metafor tes(test = "chi2")
+    // stops: "elements of 'p' must be in (0,1)"). Then 0 * Infinity made the P-value NaN and the page said "No excess".
+    if (!(expected > 0 && expected < n)) {
+        return { observed, expected, pValue: null, notComputed: 'Not computed: ' + (expected > 0 ? 'every' : 'no') + ' study is expected to be significant (expected ' + expected.toFixed(1) + ' of ' + n + '), so the test cannot tell an excess from chance' };
+    }
     const x2 = Math.pow(observed - expected, 2) * (1 / expected + 1 / (n - expected));
-    return { observed, expected, pValue: AlmTail.pnormUpper(Math.sign(observed - expected) * Math.sqrt(x2)) };
+    const pValue = AlmTail.pnormUpper(Math.sign(observed - expected) * Math.sqrt(x2));
+    if (!Number.isFinite(pValue)) return { observed, expected, pValue: null, notComputed: 'Not computed: the test gave no finite P-value' };
+    return { observed, expected, pValue };
 }
 
 function runExcessSignificanceTest() {
@@ -69660,9 +69692,9 @@ function runExcessSignificanceTest() {
 
 
 
-            <div class="alert ${pValue < 0.10 ? 'alert-warning' : 'alert-success'}">
+            <div class="alert ${pValue === null ? 'alert-info' : pValue < 0.10 ? 'alert-warning' : 'alert-success'}">
 
-                ${pValue < 0.10 ?
+                ${pValue === null ? t.notComputed : pValue < 0.10 ?
 
                     'More significant studies than expected. This can be a sign of publication bias or p-hacking.' :
 
@@ -69692,7 +69724,7 @@ function runExcessSignificanceTest() {
 
                 <div class="stat-box">
 
-                    <div class="stat-value">${excessRatio.toFixed(2)}</div>
+                    <div class="stat-value">${ipdNum(excessRatio, 2)}</div>
 
                     <div class="stat-label">O/E Ratio</div>
 
@@ -69700,7 +69732,7 @@ function runExcessSignificanceTest() {
 
                 <div class="stat-box">
 
-                    <div class="stat-value">${pValue.toFixed(3)}</div>
+                    <div class="stat-value">${pValue === null ? 'not computed' : pValue.toFixed(3)}</div>
 
                     <div class="stat-label">P-value</div>
 
@@ -84891,6 +84923,10 @@ function displayValidationResults(results) {
 
 
         if (!ipdStudies || !adStudies) return { error: "Need both IPD and AD studies" };
+        // each trial once: a trial in both lists (or listed twice) would be counted as independent evidence
+        const overlap = ipdPublishedOverlap(ipdStudies.map(s => s.study), adStudies.map(s => ({ study: s.study })));
+        if (overlap.problems.length) return { error: 'Not computed: ' + overlap.problems.join('; ') + '.' };
+        if (ipdStudies.length + adStudies.length < 2) return { error: 'Not computed. At least 2 studies are needed.' };
 
 
 
@@ -89586,7 +89622,13 @@ function runBeyondR40(method) {
                         result = { error: 'Not computed. Every study here has patient data. First add published studies with "Add Published Data".' };
                         return;
                     }
-                    result = BeyondR40.ipdADSynthesis(studies, adStudies);
+                    const check = ipdPublishedOverlap(studies.map(s => s.study), APP.aggregateData || []);
+                    if (check.problems.length) {
+                        result = { error: 'Not computed: ' + check.problems.join('; ') + '.' };
+                        return;
+                    }
+                    const ipdKept = studies.filter(s => !check.replacedKeys.has(ipdStudyKey(s.study)));
+                    result = BeyondR40.ipdADSynthesis(ipdKept, adStudies);
                 })();
 
                 break;

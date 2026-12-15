@@ -91,6 +91,26 @@ test('3: RMST standard error and the average over trials match R', () => {
   assert.match(out, /2\.865/, out.slice(0, 600));
 });
 
+test('3b: RMST reads the study column chosen on the page and refuses a row with no study', () => {
+  // the PR's own rows, columns renamed, RMST clicked before the main analysis (APP.config still names the old columns)
+  // survRM2::rmst2 per trial at tau 22, then rma(diff, sei=se, method="REML"): 2.864791, se 3.301421, CI -3.605875 to 9.335457, p 0.3855
+  const renamed = rmstRows.map(d => ({ trial: d.study_id, treatment: d.trt, time: d.time, event: d.event }));
+  p.sandbox.__d = renamed;
+  p.run(`APP.data = __d; APP.config.studyVar = 'study_id'; APP.config.treatmentVar = 'trt'; APP.config.timeVar = undefined; APP.config.eventVar = undefined; __notes = []`);
+  for (const [id, v] of Object.entries({ varStudy: 'trial', varTreatment: 'treatment', varTime: 'time', varEvent: 'event' })) el(id).value = v;
+  let out = popup('runRMSTAnalysis()');
+  assert.match(out, /Average of 4 trials/, out.slice(0, 600));
+  assert.match(out, /22\.0/); assert.match(out, /2\.865/); assert.match(out, /-3\.606 to 9\.335/); assert.match(out, /0\.3855/);
+  // a row with no trial is not put into a trial called "undefined"
+  const gap = renamed.map((d, i) => i === 7 ? { ...d, trial: '' } : d);
+  p.sandbox.__d = gap;
+  p.run('APP.data = __d; __notes = []');
+  out = popup('runRMSTAnalysis()');
+  assert.doesNotMatch(out, /RMST Difference/, out.slice(0, 300));
+  assert.ok(call('__notes').some(n => /row 8\b/.test(n[0]) && /trial/.test(n[0])), JSON.stringify(call('__notes')));
+  assert.match(call(`ipdStratifiedRMST(__d, { studyVar: 'trial', treatmentVar: 'treatment', timeVar: 'time', eventVar: 'event' }).error`, gap), /row 8\b/);
+});
+
 test('4: meta-regression matches R; a trial without the number is left out', () => {
   const f = (m) => call(`MetaAnalysis.metaRegression(__d.y, __d.v, __d.x, '${m}')`, { y: yi, v: vi, x: year });
   // rma(yi, sei=se, mods=~x, method="REML"); "FE"; "DL"
@@ -121,6 +141,13 @@ test('5: trim-and-fill matches metafor', () => {
   const y = [.1, .15, .2, .3, .45, .5, .7, .8, .9, 1.1], v = [.05, .08, .1, .15, .2, .25, .3, .35, .4, .5].map(s => s * s);
   r = f(y, v); assert.equal(r.k0, 5); assert.equal(r.side, 'left'); near(r.adjusted.pooled, 0.1907149704); near(r.adjusted.se, 0.07816453478);
   r = f(y.map(a => -a), v); assert.equal(r.k0, 5); assert.equal(r.side, 'right'); near(r.adjusted.pooled, -0.1907149704);
+  // Ties: metafor sorts yi, then rank(abs(yi - beta), ties.method = "first") (metafor 5.2-1 source), so tied distances
+  // are NOT averaged. trimfill(rma(c(-1,-1,1,1), c(.1,.1,.1,.1), method="DL"), side="left"): k0 1, beta -0.3333333
+  // (same for the inputs in any order)
+  for (const yy of [[-1, -1, 1, 1], [1, 1, -1, -1], [1, -1, 1, -1]]) {
+    r = call("PublicationBias.trimAndFill(__d, [.1, .1, .1, .1], 'left')", yy);
+    assert.equal(r.k0, 1); near(r.adjusted.pooled, -1 / 3);
+  }
 });
 
 test('6: excess significance matches metafor tes', () => {
@@ -138,6 +165,14 @@ test('6: excess significance matches metafor tes', () => {
   setResults(by, bv.map(Math.sqrt), { pooled: -0.7145 });
   out = popup('runExcessSignificanceTest()');
   assert.match(out, />8</); assert.match(out, />6\.1</); assert.match(out, />0\.147</); assert.match(out, /-0\.432/);
+  // every trial is expected to be significant (E = k = 10): tes(rep(1.2,10), sei=rep(.1,10), test="chi2") stops with
+  // "elements of 'p' must be in (0,1)"; the test is undefined, so neither a P-value nor "No excess" may be shown
+  setResults(Array(10).fill(1.2), Array(10).fill(0.1), { pooled: 1.2 });
+  out = popup('runExcessSignificanceTest()');
+  assert.doesNotMatch(out, /NaN|Infinity|No excess/, out);
+  assert.match(out, /Not computed/); assert.match(out, /expected/i);
+  const t = call('ipdExcessSignificance(__d, 1.2)', Array(10).fill(0).map(() => ({ effect: 1.2, se: 0.1 })));
+  assert.equal(t.pValue, null); assert.match(t.notComputed, /expected/);
 });
 
 test('7: Smart Interpretation uses the interval of the main result', () => {
@@ -160,11 +195,46 @@ test('9: IPD and published data are never split from the same trials', () => {
   setResults(yi, se);
   p.run('APP.aggregateData = []');
   assert.match(dispatch('ipdADSynthesis'), /Not computed/);
-  p.run(`var __got = null; BeyondR40.ipdADSynthesis = (a, b) => { __got = [a, b]; return {}; }; APP.aggregateData = [{ study: 'Pub', effect: 0.3, variance: 0.04 }]`);
+  p.run(`var __got = null, __realSynthesis = BeyondR40.ipdADSynthesis; BeyondR40.ipdADSynthesis = (a, b) => { __got = [a, b]; return {}; }; APP.aggregateData = [{ study: 'Pub', effect: 0.3, variance: 0.04 }]`);
   dispatch('ipdADSynthesis');
   const [ipd, ad] = call('__got');
   assert.equal(ipd.length, 6);
   assert.deepEqual(ad, [{ study: 'Pub', yi: 0.3, vi: 0.04 }]);
+  p.run('BeyondR40.ipdADSynthesis = __realSynthesis');
+});
+
+test('9b: a published trial that is also in the patient data is refused, unless it replaces it', () => {
+  // IPD A 0 (var .04) and B .4 (var .04); published B again. Counted twice the page gave 3 studies, 0.2667 [0.0053, 0.5280].
+  const ipdRes = { studies: [{ study: 'A', effect: 0, se: 0.2, variance: 0.04 }, { study: 'B', effect: 0.4, se: 0.2, variance: 0.04 }],
+    pooled: { pooled: 0.2, se: 0.2, ci_lower: -0.19, ci_upper: 0.59, pValue: 0.3, tau2: 0, I2: 0, k: 2 }, outcomeType: 'binary' };
+  call('(APP.results = __d, APP.aggregateData = [], __notes = [], 1)', ipdRes);
+  p.run('addAggregateData("B", .4, .2, 100)');
+  let out = dispatch('ipdADSynthesis');
+  assert.match(out, /Not computed/, out); assert.match(out, /\bB\b/); assert.doesNotMatch(out, /0\.2666|0\.267/);
+  // the same identifier written differently is the same trial
+  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData(" b ", .4, .2, 100)');
+  assert.match(dispatch('ipdADSynthesis'), /Not computed/);
+  // a published trial listed twice is refused; entering it again in the dialog replaces the earlier entry
+  call('(APP.aggregateData = [{ study: "C", effect: .1, se: .2, variance: .04 }, { study: "C", effect: .1, se: .2, variance: .04 }], 1)');
+  assert.match(dispatch('ipdADSynthesis'), /Not computed.*\bC\b/s);
+  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData("C", .1, .2, 100); addAggregateData("C", .3, .2, 100)');
+  assert.deepEqual(call('APP.aggregateData.map(a => [a.study, a.effect])'), [['C', 0.3]]);
+  // the synthesis itself refuses an overlap whoever calls it
+  assert.match(call(`BeyondR40.ipdADSynthesis([{study:'A',yi:0,vi:.04},{study:'B',yi:.4,vi:.04}], [{study:'B',yi:.4,vi:.04}]).error`), /\bB\b/);
+  // as the refusal says: enter B again with the box ticked; it replaces B's patient data: A (IPD) + B (published) = 2
+  call('(APP.aggregateData = [], 1)'); p.run('addAggregateData("B", .4, .2, 100)');
+  assert.match(dispatch('ipdADSynthesis'), /use these published numbers in place of its patient data/);
+  p.run('addAggregateData("B", .4, .2, 100, null, { replacesIPD: true })');
+  assert.equal(call('APP.aggregateData.length'), 1);
+  out = dispatch('ipdADSynthesis');
+  assert.doesNotMatch(out, /Not computed/, out);
+  assert.match(out, /&quot;total&quot;: 2|"total": 2/, out); assert.match(out, /&quot;ipd&quot;: 1|"ipd": 1/);
+  // the yes/no button runs the same check
+  p.sandbox.__d = ['A', 'B'].flatMap((study, s) => Array.from({ length: 24 }, (_, i) => ({ study, treatment: i % 2, event: Math.floor(i / 2) % 3 === 0 ? 1 : 0, time: 1 + i })));
+  p.run(`APP.data = __d; APP.aggregateData = []; __notes = []; addAggregateData("A", .1, .3, 50)`);
+  for (const [id, v] of Object.entries({ varStudy: 'study', varTreatment: 'treatment', varEvent: 'event', outcomeType: 'binary' })) el(id).value = v;
+  p.run('__notes = []; runCombinedIPDADAnalysis()');
+  assert.ok(call('__notes').some(n => /Not computed/.test(n[0]) && /\bA\b/.test(n[0])), JSON.stringify(call('__notes')));
 });
 
 test('10: model averaging uses maximum likelihood fits', () => {
