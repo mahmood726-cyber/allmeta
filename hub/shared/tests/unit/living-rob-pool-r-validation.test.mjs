@@ -2,7 +2,7 @@
 // For every snapshot the R script re-pools from scratch: studies published on or before the
 // snapshot date, each with its latest RoB rating dated on or before it, Paule-Mandel tau2, then
 // metafor::rma(weights = (1 - bias) / (vi + tau2), tau2 fixed), whose sandwich SE is the engine's
-// sqrt(sum w^2 (vi + tau2)) / sum w. 13 cases (page default + 12 random networks), 220 snapshots.
+// sqrt(sum w^2 (vi + tau2)) / sum w. 13 cases (page default + 12 random networks), 227 snapshots.
 //
 // Fault found on main b7df9fca (fail-first below): a date that does not parse was used silently.
 //  - A study whose published_date is not a date ("2024-13-01", "01/02/2023") was left out of every
@@ -24,7 +24,7 @@ const toRows = rows => rows.map(([yi, vi, pub, hist]) => ({
   rob_history: hist.split(';').map(h => { const [date, rob] = h.split('|'); return { date, rob }; }),
 }));
 
-test('living-rob-pool: every snapshot matches metafor (13 cases, 220 snapshots)', () => {
+test('living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)', () => {
   let n = 0;
   for (const c of REF.cases) {
     const got = M.poolOverTime(toRows(c.rows), c.snapshots.map(s => s.date));
@@ -47,10 +47,17 @@ test('living-rob-pool: the page itself reproduces R on its default example', () 
   const p = loadPage('living-rob-pool/index.html', { shared: ['shared/ma-core.js', 'shared/living-rob-pool.js'] });
   p.el('src').value = readFileSync(new URL('../../../../living-rob-pool/index.html', import.meta.url), 'utf8').match(/<textarea[^>]*id="src"[^>]*>([\s\S]*?)<\/textarea>/)[1];
   p.fire('btn-run');
-  const body = text(p.el('qs:#series tbody').innerHTML);
+  const rendered = [...p.el('qs:#series tbody').innerHTML.matchAll(/<tr>(.*?)<\/tr>/g)]
+    .map(row => [...row[1].matchAll(/<td>(.*?)<\/td>/g)].map(cell => text(cell[1])));
   const ref = REF.cases.find(c => c.name === 'page-default');
-  const last = ref.snapshots[ref.snapshots.length - 1];
-  assert.match(body, new RegExp(last.date + '\\s+' + last.k + '\\s+' + last.mu.toFixed(4).replace('-', '\\-')));
+  assert.equal(rendered.length, ref.snapshots.length, 'archive must cover every default page snapshot');
+  ref.snapshots.forEach((s, i) => {
+    assert.equal(rendered[i][0], s.date);
+    assert.equal(rendered[i][1], String(s.k));
+    for (const [column, key] of [[2, 'mu'], [3, 'se'], [5, 'tau2']]) {
+      assert.equal(rendered[i][column], s[key] === null ? '\u2014' : s[key].toFixed(4), `${s.date} ${key}`);
+    }
+  });
 });
 
 test('living-rob-pool: a published date that is not a date is refused, not silently dropped', () => {

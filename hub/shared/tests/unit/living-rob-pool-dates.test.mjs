@@ -21,6 +21,59 @@ function pageWithChart() {
   return p;
 }
 
+for (const date of ['', null, undefined]) {
+  for (const mode of ['explicit', 'automatic']) {
+    test(`reject missing publication date ${String(date)} with ${mode} snapshots`, () => {
+      const input = rows();
+      input[2].published_date = date;
+      assert.throws(() => mode === 'explicit'
+        ? M.poolOverTime(input, ['2023-01-15'])
+        : M.defaultSnapshots(input), /study 3.*published date.*use yyyy-mm-dd/);
+    });
+  }
+}
+
+for (const snapshot of ['2023-01-15', '']) {
+  test(`page rejects blank publication date with ${snapshot || 'automatic'} snapshots`, () => {
+    const p = pageWithChart();
+    p.el('src').value = 'yi,vi,published_date,rob_history\n0,1,2023-01-01,\n2,1,2023-01-01,\n10,1,,';
+    p.el('f-snaps').value = snapshot;
+    p.fire('btn-run');
+    assert.match(text(p.el('qs:#series tbody').innerHTML), /Not pooled:.*study 3.*published date ""/);
+    assert.equal(p.el('plot-host').innerHTML, '');
+  });
+}
+
+for (const date of [' 2023-01-01', '2023-01-01 ', '\t2023-01-01\n']) {
+  for (const field of ['publication', 'rating', 'snapshot']) {
+    test(`reject padded ${field} date: ${JSON.stringify(date)}`, () => {
+      const previousTZ = process.env.TZ;
+      process.env.TZ = 'America/New_York';
+      try {
+        const input = rows();
+        let snaps = ['2023-01-01'];
+        if (field === 'publication') input[2].published_date = date;
+        if (field === 'rating') input[0].rob_history = [{ date, rob: 'high' }];
+        if (field === 'snapshot') snaps = ['2022-12-15', date];
+        assert.throws(() => M.poolOverTime(input, snaps), /use yyyy-mm-dd/);
+        if (field !== 'snapshot') {
+          assert.throws(() => M.defaultSnapshots(input), /use yyyy-mm-dd/);
+        }
+      } finally {
+        if (previousTZ === undefined) delete process.env.TZ;
+        else process.env.TZ = previousTZ;
+      }
+    });
+  }
+}
+
+test('reject padded October snapshot before it can reverse chronological drift', () => {
+  assert.throws(() => M.poolOverTime(rows(), ['2023-01-15', ' 2023-10-01']), /snapshot date.*use yyyy-mm-dd/);
+  const series = M.poolOverTime(rows(), ['2023-10-01', '2023-01-15']);
+  assert.deepEqual(series.map(s => s.date), ['2023-01-15', '2023-10-01']);
+  assert.equal(series[1].drift_vs_prev, 3);
+});
+
 for (const date of ['01/02/2023', '2023-2-30', '2023-02-01T00:00:00Z']) {
   for (const field of ['publication', 'rating', 'snapshot']) {
     test(`reject non-ISO ${field} date: ${date}`, () => {
