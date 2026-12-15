@@ -540,6 +540,7 @@ test('Check in R in the browser (WebR): pooled estimate, limits and significance
 });
 
 test('no page errors while every control is used', async ({ page }) => {
+  test.setTimeout(900_000);   // many fragility searches in one test; WebKit in CI ran out of the suite's 180 s
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error' && !BENIGN.test(m.text())) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push('PAGE: ' + e.message));
