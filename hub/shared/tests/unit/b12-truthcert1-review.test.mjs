@@ -154,6 +154,21 @@ test("5 Peters' test matches R", () => {
   near(p.p, 0.2002917923, 1e-6);
 });
 
+// Review of #906/#926, round 2: three OR studies of N = 200 each. 1/N does not vary, so the regression on 1/N has no
+// slope; it gave slope 0, SE 2.28e9, p 1 and "No significant small-study effects". It must refuse, exactly.
+test("5b Peters' test refuses studies that all have the same N", () => {
+  const c = page(['petersTest', 'pwPeters']);
+  const same = [[10, 100, 20, 100], [20, 100, 30, 100], [30, 100, 40, 100]].map(([a, n1, cc, n2]) => {
+    const vi = 1 / a + 1 / (n1 - a) + 1 / cc + 1 / (n2 - cc);
+    return { events_t: a, n_t: n1, events_c: cc, n_c: n2, yi: Math.log(a * (n2 - cc) / ((n1 - a) * cc)), vi, sei: Math.sqrt(vi) };
+  });
+  const r = c.pwPeters(same);
+  assert.equal(r.p_value, undefined);
+  assert.match(r.interpretation, /same total sample size/);
+  assert.doesNotMatch(r.interpretation, /No significant/);
+  assert.ok(Number.isFinite(c.pwPeters(same.map((s, i) => i ? s : { ...s, n_c: 101 })).p_value));
+});
+
 // 6. "Assess GRADE" read fields the results do not have, so it always said High.
 test('6 GRADE reads the results of the run', () => {
   const names = ['assessGRADEDomains', 'assessRiskOfBiasDomain', 'assessInconsistencyDomain', 'assessIndirectnessDomain',

@@ -2677,6 +2677,18 @@ function updateCodePanel() {
   const yi = r.studies.map(s => String(s.yi)).join(', ');
   const vi = r.studies.map(s => String(s.vi)).join(', ');
   const names = r.studies.map(s => JSON.stringify(String(s.name))).join(', ');
+  // The pooled value on the scale the page shows (review of #926, round 2: the scripts printed only the analysis
+  // scale, e.g. a log odds ratio or a logit proportion): exp() for a ratio, the page's back-transform for a
+  // proportion, and the value itself for a difference.
+  const m = r.measure, ratio = pwIsRatio(m), ni = r.studies.map((s, j) => pwStudyN(r, j)),
+    rBt = ratio ? 'bt <- exp' : m === 'PLO' ? 'bt <- transf.ilogit' : m === 'PAS' ? 'bt <- transf.iarcsin'
+      : m === 'PFT' ? `ni <- c(${ni.join(', ')})\nbt <- function(x) transf.ipft.hm(x / 2, targs = list(ni = ni))  # the page's yi are twice metafor's`
+      : 'bt <- identity',
+    pyBt = ratio ? 'bt = np.exp' : m === 'PLO' ? 'def bt(x):\n    return 1 / (1 + np.exp(-x))'
+      : m === 'PAS' ? 'def bt(x):\n    return np.sin(np.clip(x, 0, np.pi / 2)) ** 2'
+      : m === 'PFT' ? `ni = np.array([${ni.join(', ')}])\ndef bt(y, n=len(ni) / np.sum(1 / ni)):\n    # Miller's inverse of the Freeman-Tukey transform at the harmonic mean n; the page's yi are twice metafor's\n    t = y / 2\n    ft = lambda p: (np.arcsin(np.sqrt(p * n / (n + 1))) + np.arcsin(np.sqrt((p * n + 1) / (n + 1)))) / 2\n    if t > ft(1): return 1.0\n    if t < ft(0): return 0.0\n    s = np.sin(2 * t)\n    return (1 - np.sign(np.cos(2 * t)) * np.sqrt(1 - (s + (s - 1 / s) / n) ** 2)) / 2`
+      : 'def bt(x):\n    return x',
+    label = ['PLO', 'PAS', 'PFT'].includes(m) ? 'Proportion' : m;
   const rCode = `# Meta-analysis in R (metafor)
 library(metafor)
 yi <- c(${yi})
@@ -2687,6 +2699,9 @@ names <- c(${names})
 ${methodNote}res <- rma(yi, vi, method="${rMethod}", test="${rTest}", slab=names,
            control=list(threshold=1e-12, tol=1e-13, maxiter=10000, stepadj=0.5))
 summary(res)
+# The pooled ${m} as the page shows it
+${rBt}
+cat("${label}:", round(bt(coef(res)), 4), " 95% CI:", round(bt(res$ci.lb), 4), "-", round(bt(res$ci.ub), 4), "\\n")
 # Forest plot
 forest(res)
 # Funnel plot
@@ -2713,6 +2728,9 @@ print(f"Pooled effect: {theta_re:.4f}")
 print(f"SE: {se_re:.4f}")
 print(f"95% CI: [{theta_re - 1.96*se_re:.4f}, {theta_re + 1.96*se_re:.4f}]")
 print(f"tau2: {tau2:.4f}")
+# The pooled ${m} as the page shows it (DerSimonian-Laird, z interval)
+${pyBt}
+print(f"${label}: {bt(theta_re):.4f}  95% CI: {bt(theta_re - 1.96*se_re):.4f} - {bt(theta_re + 1.96*se_re):.4f}")
 `;
   // Lane pwrest3: built with the DOM, not innerHTML. The code embeds the study names, so <code>${rCode}</code>
   // ran a label like <img src=x onerror=...>; and the Copy buttons carried the whole code inside an
