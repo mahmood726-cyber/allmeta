@@ -4349,7 +4349,7 @@ function performSensitivityUpdate() {
 
 
 
- var isLogScale = APP.config.outcomeType !== 'continuous';
+ var isLogScale = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
  var displayEffect = isLogScale ? Math.exp(result.pooled) : result.pooled;
 
@@ -4562,7 +4562,7 @@ function drawSensitivityForest(studies, result) {
 
 
 
- var isLogScale = APP.config.outcomeType !== 'continuous';
+ var isLogScale = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
  var allEffects = studies.map(function(s) { return isLogScale ? Math.exp(s.effect) : s.effect; });
 
@@ -5364,7 +5364,7 @@ function copyInterpretation() {
 
  var studies = APP.results.studies;
 
- var isLogScale = APP.config.outcomeType !== 'continuous';
+ var isLogScale = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
 
 
@@ -6917,7 +6917,7 @@ function generateReproducibilityReport() {
 
  APP.results.studies.forEach(function(s) {
 
- var isLog = APP.config.outcomeType !== 'continuous';
+ var isLog = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
  var effect = isLog ? Math.exp(s.effect) : s.effect;
 
@@ -6939,7 +6939,7 @@ function generateReproducibilityReport() {
 
  var pooled = APP.results.pooled;
 
- var isLog = APP.config.outcomeType !== 'continuous';
+ var isLog = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
  report.push('- Pooled effect: ' + (isLog ? Math.exp(pooled.pooled) : pooled.pooled).toFixed(4));
 
@@ -8449,7 +8449,7 @@ function calculateFragilityIndex() {
 
 
  // IPD-Fed: what the display needs to say what the search does (the search above is unchanged).
- var fragType = (APP.config && APP.config.outcomeType) || '';
+ var fragType = fragSettings.outcomeType || '';   // Codex #830: the outcome the results were computed for
 
  displayFragilityResults({
 
@@ -18956,7 +18956,7 @@ function displaySensitivityDashboard() {
 
  var dashboard = createSensitivityDashboard(APP.results);
 
- var isRatio = ['HR', 'OR', 'RR'].includes(APP.config.effectMeasure);
+ var isRatio = ['HR', 'OR', 'RR'].includes(ipdSettingsOfShownResults().effectMeasure);
 
 
 
@@ -20678,9 +20678,9 @@ function displayUncertaintyReport() {
 
 
 
- var unc = communicateUncertainty(APP.results, APP.config);
+ var unc = communicateUncertainty(APP.results, ipdSettingsOfShownResults());
 
- var isRatio = ['HR', 'OR', 'RR'].includes(APP.config.effectMeasure);
+ var isRatio = ['HR', 'OR', 'RR'].includes(ipdSettingsOfShownResults().effectMeasure);
 
 
 
@@ -21932,7 +21932,7 @@ function updateMIDAssessment() {
 
  APP.results.pooled.se,
 
- APP.config.effectMeasure,
+ ipdSettingsOfShownResults().effectMeasure,
 
  scale
 
@@ -22444,7 +22444,7 @@ function applyQualityWeighting() {
 
 
 
- var isRatio = ['HR', 'OR', 'RR'].includes(APP.config.effectMeasure);
+ var isRatio = ['HR', 'OR', 'RR'].includes(ipdSettingsOfShownResults().effectMeasure);
 
  var originalPooled = isRatio ? Math.exp(APP.results.pooled.effect) : APP.results.pooled.effect;
 
@@ -38252,6 +38252,12 @@ function runAnalysis() {
 
 
 
+ // Codex review of PR #991: the form values written to APP.config below, as they were before this run. A run refused
+ // (or failed) after they are written restores them in the finally block, so a refused run never leaves its settings
+ // in APP.config beside the earlier results (the PR #655 rule, which covered only the checks made before the write):
+ // the exports, reports and panels that read APP.config then describe the results on screen.
+ const ipdFormConfigKeys = ['studyVar', 'treatmentVar', 'timeVar', 'eventVar', 'outcomeType', 'analysisApproach', 'effectMeasure', 'reMethod', 'confLevel', 'useHKSJ'];
+ let ipdConfigBeforeRun = null;
  // Wrap analysis body in try/finally to ensure Math.random is restored even on exception
 
  try {
@@ -38291,6 +38297,8 @@ function runAnalysis() {
  }
 
  // Save config values
+ ipdConfigBeforeRun = {};
+ ipdFormConfigKeys.forEach(function (k) { ipdConfigBeforeRun[k] = { had: Object.prototype.hasOwnProperty.call(APP.config, k), v: APP.config[k] }; });
 
  APP.config.studyVar = document.getElementById('varStudy').value;
 
@@ -38584,6 +38592,11 @@ function runAnalysis() {
 
 
  } finally {
+ if (APP.lastRunRefused && ipdConfigBeforeRun) {
+  ipdFormConfigKeys.forEach(function (k) {
+   if (ipdConfigBeforeRun[k].had) APP.config[k] = ipdConfigBeforeRun[k].v; else delete APP.config[k];
+  });
+ }
 
  // Restore non-deterministic Math.random for UI/animation code (even on exception)
 
@@ -65093,6 +65106,13 @@ function showMLSubgroupDiscovery() {
 
 
 
+// Codex review of PR #830: the settings of the analysis whose results are on screen. After a refused rerun the form
+// (APP.config) already holds the refused settings while APP.results is still the last successful run, so a panel that
+// reads APP.results must take its measure, scale and labels from here, not from APP.config.
+function ipdSettingsOfShownResults() {
+    return APP.results && APP.results === APP.lastResults && APP.analysisSettings ? { ...APP.config, ...APP.analysisSettings } : APP.config;
+}
+
 const IndividualRiskPredictor = {
 
 
@@ -65166,6 +65186,7 @@ const IndividualRiskPredictor = {
             predictionInterval: predictionInterval,
             confLevel: Number(config.confLevel) || 0.95,
             probabilityOfBenefit: isLogScale ? probBenefit : pGreater,
+            ratioScale: isLogScale,   // the label of probabilityOfBenefit follows this, never the form (Codex #830)
             nnt: nnt,
             nntExact: nntExact,
             nntKind: nntKind,
@@ -65287,9 +65308,9 @@ function showRiskPredictor() {
 
 
 
-    const isLogScale = APP.config.outcomeType === 'survival' ||
-
-        (APP.config.outcomeType === 'binary' && APP.config.effectMeasure !== 'RD');
+    // the outcome of the results shown, not of the form (Codex #830: after a refused continuous rerun the binary
+    // result lost its baseline-risk field)
+    const shownCfg = ipdSettingsOfShownResults();
 
 
 
@@ -65348,7 +65369,7 @@ function showRiskPredictor() {
 
                     </div>
 
-                    ${APP.config.outcomeType !== 'continuous' ? `
+                    ${shownCfg.outcomeType !== 'continuous' ? `
 
                     <div class="form-group">
 
@@ -65422,9 +65443,8 @@ function runRiskPrediction() {
 
 
 
-    const result = IndividualRiskPredictor.predict(patientData, APP.results,
-        // the settings the results on screen were computed under: after a refused rerun the form already holds newer ones
-        APP.results && APP.results === APP.lastResults && APP.analysisSettings ? { ...APP.config, ...APP.analysisSettings } : APP.config);
+    // the settings the results on screen were computed under: after a refused rerun the form already holds newer ones
+    const result = IndividualRiskPredictor.predict(patientData, APP.results, ipdSettingsOfShownResults());
 
 
 
@@ -65438,9 +65458,8 @@ function runRiskPrediction() {
 
 
 
-    const isLogScale = APP.config.outcomeType === 'survival' ||
-
-        (APP.config.outcomeType === 'binary' && APP.config.effectMeasure !== 'RD');
+    // the scale predict() computed the probability on (Codex #830: was read from the form, "P(OR > 0)" for P(OR < 1))
+    const isLogScale = result.ratioScale;
 
 
 
@@ -66292,9 +66311,12 @@ function showLivingReviewDashboard() {
 
 
 
-    const isLogScale = APP.config.outcomeType === 'survival' ||
+    // the scale of the results shown, not of the form (Codex #830: after a refused rerun a log OR was shown as "Effect")
+    const shownCfg = ipdSettingsOfShownResults();
 
-        (APP.config.outcomeType === 'binary' && APP.config.effectMeasure !== 'RD');
+    const isLogScale = shownCfg.outcomeType === 'survival' ||
+
+        (shownCfg.outcomeType === 'binary' && shownCfg.effectMeasure !== 'RD');
 
     const displayEffect = isLogScale ? Math.exp(snapshot.pooledEffect) : snapshot.pooledEffect;
 
@@ -100971,11 +100993,11 @@ function exportPublicationTables() {
 
 
 
- const effectType = APP.config.outcomeType === 'survival' ? 'HR' :
+ const effectType = ipdSettingsOfShownResults().outcomeType === 'survival' ? 'HR' :
 
- APP.config.outcomeType === 'binary' ? 'OR' : 'MD';
+ ipdSettingsOfShownResults().outcomeType === 'binary' ? 'OR' : 'MD';
 
- const isLogScale = APP.config.outcomeType !== 'continuous';
+ const isLogScale = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
 
 
@@ -101245,11 +101267,11 @@ function downloadTablesCSV() {
 
 
 
- const effectType = APP.config.outcomeType === 'survival' ? 'HR' :
+ const effectType = ipdSettingsOfShownResults().outcomeType === 'survival' ? 'HR' :
 
- APP.config.outcomeType === 'binary' ? 'OR' : 'MD';
+ ipdSettingsOfShownResults().outcomeType === 'binary' ? 'OR' : 'MD';
 
- const isLogScale = APP.config.outcomeType !== 'continuous';
+ const isLogScale = ipdSettingsOfShownResults().outcomeType !== 'continuous';
 
 
 
