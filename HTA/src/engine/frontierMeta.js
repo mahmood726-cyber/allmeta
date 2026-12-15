@@ -2317,7 +2317,14 @@ class MendelianRandomizationMA {
         const seIntercept = Math.sqrt(varIntercept);
 
         // I² for NOME assumption
-        const I2NOME = 1 - data.reduce((sum, d) => sum + d.seBetaExposure ** 2 / d.betaExposure ** 2, 0) / n;
+        // I2_GX (Bowden et al. 2016), as MendelianRandomization::mr_egger reports it:
+        // (Q - (n - 1)) / Q for the exposure associations scaled by the outcome SEs
+        const gx = x.map((xi, i) => xi / data[i].seBetaOutcome);
+        const gw = data.map(d => (d.seBetaOutcome / d.seBetaExposure) ** 2);
+        const gwSum = gw.reduce((a, b) => a + b, 0);
+        const gMean = gx.reduce((sum, g, i) => sum + gw[i] * g, 0) / gwSum;
+        const gQ = gx.reduce((sum, g, i) => sum + gw[i] * (g - gMean) ** 2, 0);
+        const I2NOME = gQ > 0 ? Math.max(0, (gQ - (n - 1)) / gQ) : 0;
 
         return {
             method: 'mr-egger',
@@ -2358,43 +2365,24 @@ class MendelianRandomizationMA {
         const sumW = weights.reduce((a, b) => a + b, 0);
         const normWeights = weights.map(w => w / sumW);
 
-        // Sort by ratio and find weighted median
-        const sorted = ratios.map((r, i) => ({ ratio: r, weight: normWeights[i] }))
-            .sort((a, b) => a.ratio - b.ratio);
+        // Bowden et al. (2016) weighted median: the 50% point of the weighted
+        // empirical distribution, interpolated between the two neighbouring ratios
+        // (MendelianRandomization::weighted.median, TwoSampleMR::weighted_median)
+        const estimate = this._weightedMedianOf(ratios, normWeights);
 
-        let cumWeight = 0;
-        let estimate = sorted[0].ratio;
-        for (const item of sorted) {
-            cumWeight += item.weight;
-            if (cumWeight >= 0.5) {
-                estimate = item.ratio;
-                break;
-            }
-        }
-
-        // Bootstrap SE
+        // Parametric bootstrap SE: the standard deviation of the bootstrap medians
         const bootstrapEstimates = [];
         for (let b = 0; b < bootstrapIterations; b++) {
-            const bootData = data.map(d => ({
-                ...d,
-                betaOutcome: d.betaOutcome + this._randomNormal() * d.seBetaOutcome,
-                betaExposure: d.betaExposure + this._randomNormal() * d.seBetaExposure
-            }));
-            const bootRatios = bootData.map(d => d.betaOutcome / d.betaExposure);
-            const bootSorted = bootRatios.map((r, i) => ({ ratio: r, weight: normWeights[i] }))
-                .sort((a, b) => a.ratio - b.ratio);
-
-            let cumW = 0;
-            for (const item of bootSorted) {
-                cumW += item.weight;
-                if (cumW >= 0.5) {
-                    bootstrapEstimates.push(item.ratio);
-                    break;
-                }
-            }
+            const bootRatios = data.map(d => {
+                const by = d.betaOutcome + this._randomNormal() * d.seBetaOutcome;
+                const bx = d.betaExposure + this._randomNormal() * d.seBetaExposure;
+                return by / bx;
+            });
+            bootstrapEstimates.push(this._weightedMedianOf(bootRatios, normWeights));
         }
-
-        const se = Math.sqrt(bootstrapEstimates.reduce((sum, e) => sum + (e - estimate) ** 2, 0) / bootstrapIterations);
+        const bootMean = bootstrapEstimates.reduce((sum, e) => sum + e, 0) / bootstrapEstimates.length;
+        const se = Math.sqrt(bootstrapEstimates.reduce((sum, e) => sum + (e - bootMean) ** 2, 0) /
+            Math.max(1, bootstrapEstimates.length - 1));
 
         return {
             method: 'weighted-median',
@@ -2404,6 +2392,24 @@ class MendelianRandomizationMA {
             pValue: 2 * AlmTail.pnormUpper(Math.abs(estimate / se)),
             robustness: 'Valid if ≥50% of weight from valid instruments'
         };
+    }
+
+    _weightedMedianOf(values, weights) {
+        const order = values.map((v, i) => i).sort((i, j) => values[i] - values[j]);
+        const total = weights.reduce((a, b) => a + b, 0);
+        const theta = order.map(i => values[i]);
+        const mid = [];
+        let running = 0;
+        for (const i of order) {
+            running += weights[i];
+            mid.push((running - 0.5 * weights[i]) / total);
+        }
+        let k = 0;
+        while (k < mid.length && mid[k] < 0.5) k++;
+        if (k === 0) return theta[0];
+        if (k >= theta.length) return theta[theta.length - 1];
+        const ratio = (0.5 - mid[k - 1]) / (mid[k] - mid[k - 1]);
+        return theta[k - 1] + (theta[k] - theta[k - 1]) * ratio;
     }
 
     /**
