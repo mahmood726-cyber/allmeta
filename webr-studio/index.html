@@ -287,7 +287,7 @@ A, B, -0.32, 0.08, S7`,
         code: () => `library(netmeta)
 d <- .allmeta.data
 res <- netmeta(TE = te, seTE = se, treat1 = A, treat2 = B, studlab = study, data = d,
-               reference.group = "A", sm = "SMD", fixed = FALSE, random = TRUE)
+               reference.group = d$A[1], sm = "SMD", common = FALSE, random = TRUE)  # reference = first treatment of the first row
 print(res)
 cat("\\nP-scores (frequentist analogue of SUCRA; Rucker & Schwarzer 2015):\\n"); print(netrank(res, small.values = "good"))`,
         parse: parseContrasts,
