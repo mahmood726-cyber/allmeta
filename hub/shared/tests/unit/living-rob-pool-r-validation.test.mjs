@@ -54,7 +54,7 @@ test('living-rob-pool: the page itself reproduces R on its default example', () 
   ref.snapshots.forEach((s, i) => {
     assert.equal(rendered[i][0], s.date);
     assert.equal(rendered[i][1], String(s.k));
-    for (const [column, key] of [[2, 'mu'], [3, 'se'], [5, 'tau2']]) {
+    for (const [column, key] of [[2, 'mu'], [3, 'se'], [6, 'tau2']]) {
       assert.equal(rendered[i][column], s[key] === null ? '\u2014' : s[key].toFixed(4), `${s.date} ${key}`);
     }
   });
