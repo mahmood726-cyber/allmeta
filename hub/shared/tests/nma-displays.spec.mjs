@@ -106,7 +106,7 @@ test('edited data, a bad funnel order and a re-run of the page all keep old disp
   await expect(page.locator('#nd-out')).toBeHidden();
 });
 
-test('the 22-treatment network: random walk contributions (R needs hours) finish and every row adds to 100', async ({ page }) => {
+test('the 22-treatment network: random walk contributions finish and every row adds to 100', async ({ page }) => {
   await page.selectOption('#f-example', 'Linde2016');
   await page.click('#btn-example');
   await page.click('#btn-run');
