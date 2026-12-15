@@ -597,10 +597,9 @@ test('20: model averaging uses the maximum likelihood tau2 (global, over the who
       // property: no point of a 2,000-point log grid over 1e-9 min v .. 1e4 (var y + max v), nor tau2 = 0, is higher
       const my = c.y.reduce((a, b) => a + b, 0) / c.y.length, vy = c.y.reduce((s, a) => s + (a - my) ** 2, 0) / (c.y.length - 1);
       const lo = Math.log(1e-9 * Math.min(...c.v)), hi = Math.log(1e4 * (vy + Math.max(...c.v)));
-      const grid = call(`(() => { const st = __d.st, out = []; for (let i = 0; i <= 2000; i++) { const t = i < 0 ? 0 : Math.exp(__d.lo + (__d.hi - __d.lo) * i / 2000);
+      const grid = call(`(() => { const st = __d.st, out = []; for (let i = 0; i <= 2000; i++) { const t = Math.exp(__d.lo + (__d.hi - __d.lo) * i / 2000);
         const m = __d.mu === null ? st.reduce((s, x) => s + x.yi / (x.vi + t), 0) / st.reduce((s, x) => s + 1 / (x.vi + t), 0) : __d.mu;
         out.push(BeyondR40._logLikelihood(st, m, t)); } return out; })()`, { st, lo, hi, mu });
-      const m0 = mu === null ? call('BeyondR40._mlFit(__d, null)', st.map(s => s)) : null;
       grid.push(LL(st, mu === null ? st.reduce((s, x) => s + x.yi / x.vi, 0) / st.reduce((s, x) => s + 1 / x.vi, 0) : 0, 0));
       const worse = grid.findIndex(g => g > l + 1e-9 * (1 + Math.abs(l)));
       assert.equal(worse, -1, `${what}: grid point ${worse} has logL ${grid[worse]} above the fit ${l}`);
@@ -667,10 +666,15 @@ test('22: minimum numbers of trials follow metafor, direct and through the butto
   // the meta-regression button with 2 trials: fixed effect fits, random effects refuses
   setResults(y2, v2.map(Math.sqrt));
   p.run(`APP.config.studyVar = 'study_id'; APP.data = [{study_id: 'T0', cov: 0}, {study_id: 'T1', cov: 1}]; __alerts.length = 0;`);
-  p.run(`document.getElementById('metaregType').value = 'fixed'; runMetaRegression('cov')`);
+  // the two options the select offers (a real browser ignores any other value)
+  const opts = [...html.match(/<select[^>]*id="metaregType"[^>]*>([\s\S]*?)<\/select>/)[1].matchAll(/value="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(opts.sort(), ['fixed', 'mixed']);
+  p.run(`document.getElementById('metaregType').value = 'fixed'`); assert.equal(p.run(`document.getElementById('metaregType').value`), 'fixed');
+  p.run(`runMetaRegression('cov')`);
   assert.equal(call('__alerts').length, 0, JSON.stringify(call('__alerts')));
   assert.match(String(p.run(`document.getElementById('metaregCoefBody').innerHTML`)), /1\.000/);
-  p.run(`document.getElementById('metaregType').value = 'random'; runMetaRegression('cov')`);
+  p.run(`document.getElementById('metaregType').value = 'mixed'`); assert.equal(p.run(`document.getElementById('metaregType').value`), 'mixed');
+  p.run(`runMetaRegression('cov')`);
   assert.match(call('__alerts').join(' | '), /at least 3 trials/);
   // trim-and-fill
   const tf = (y, v, s) => call(`PublicationBias.trimAndFill(__d.y, __d.v, '${s}')`, { y, v });
