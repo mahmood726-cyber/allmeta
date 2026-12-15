@@ -270,16 +270,22 @@
 
     function readState() { const o={}; for (const [k,id] of Object.entries(fields)) { const el=document.getElementById(id); if (el) o[k]=el.value; } return o; }
     // A state saved before the τ² choice existed was a DerSimonian–Laird analysis: restore it as one.
-    // Returns the options whose value this page does not offer; those keep their current setting (a select set to
-    // an unknown value goes blank and the analysis silently falls back to another model or scale).
+    // Returns unsupported options without assigning them. References are checked against the resulting data;
+    // the current reference is retained when it still belongs to that network.
     function writeState(s) {
       const unknown = [];
-      if (s && s.ref) _pendingRef = s.ref;
       if (s && !("tau" in s)) s = Object.assign({}, s, { tau: "DL" });
       for (const [k,id] of Object.entries(fields)) {
         const el=document.getElementById(id);
         if (!el || !(k in s)) continue;
-        if (el.tagName === "SELECT" && k !== "ref" && el.options && el.options.length && !Array.from(el.options).some(o => o.value === String(s[k]))) { unknown.push(k); continue; }
+        if (k === "ref") {
+          // data is written first; the dropdown itself is rebuilt by render().
+          const treatments = uniqueTreatments(parseContrasts(document.getElementById("f-data").value).rows);
+          if (!treatments.includes(String(s[k]))) { unknown.push(k); continue; }
+          _pendingRef = String(s[k]);
+          continue;
+        }
+        if (el.tagName === "SELECT" && el.options && el.options.length && !Array.from(el.options).some(o => o.value === String(s[k]))) { unknown.push(k); continue; }
         el.value = s[k];
       }
       return unknown;
@@ -554,7 +560,6 @@
     function labelWidth(s, perChar) {
       let w = 0; for (const ch of String(s)) w += ch.codePointAt(0) > 0x2E7F ? 1 : perChar;
       w *= 16;
-      if (perChar < 0.8) return w;   // the "fits on its node" test stays an estimate, so the layout choice is the same everywhere
       try {
         if (_labelCtx === undefined) { _labelCtx = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : null; if (_labelCtx) _labelCtx.font = "700 16px system-ui, sans-serif"; }
         if (_labelCtx) w = Math.max(w, _labelCtx.measureText(String(s)).width + 4);
@@ -811,10 +816,10 @@
       const r = new FileReader();
       r.onload = function () {
         try { const p = JSON.parse(r.result); if (p && typeof p === "object") {
-          const known = Object.keys(fields).filter(k => k in p), unknown = writeState(p);
-          render();
+          const known = Object.keys(fields).filter(k => k in p), unknown = known.length ? writeState(p) : [];
+          if (known.length) render();
           const said = !known.length ? "Imported file: none of this page's fields (data, ref, model, tau, ci, dir, scale, title) were found; nothing was changed."
-            : unknown.length ? "Imported file: the value for " + unknown.join(", ") + " is not an option on this page; the current setting was kept." : "";
+            : unknown.length ? "Imported file: the value for " + unknown.join(", ") + " is not an option on this page; unsupported values were ignored." : "";
           if (said) { const note = document.createElement("p"); note.textContent = said; warnEl.appendChild(note); warnEl.classList.add("is-visible"); }
         } }
         catch(e) { alert("Could not parse JSON: "+e.message); }
@@ -846,11 +851,11 @@
         document.getElementById("f-title").value = key + ": " + ex.title;
         document.getElementById("f-scale").value = ex.measure === "MD" ? "log" : "exp";
         document.getElementById("f-model").value = "re";
-        // Always set: a direction left over from the previous example ranked these networks backwards (placebo first).
-        document.getElementById("f-dir").value = ex.better === "larger" ? "undesirable" : "desirable";
         const trs = uniqueTreatments(parseContrasts(ex.data).rows);
         _pendingRef = trs.find((t) => /^plac/i.test(t)) || null;
       }
+      // Every example, including generic, supplies its own direction of benefit.
+      document.getElementById("f-dir").value = ex && ex.better === "larger" ? "undesirable" : "desirable";
       render();
     }
 
