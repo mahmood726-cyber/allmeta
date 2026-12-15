@@ -162,8 +162,10 @@
     ];
     var rows;
 
+    // Study and treatment names are typed text: escape them wherever they go into innerHTML or an attribute.
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function cell(v, cls, aria, step) {
-      return '<td><input class="' + (cls || "") + '" aria-label="' + aria + '" value="' + v + '"' + (step ? ' type="number" step="any"' : '') + '></td>';
+      return '<td><input class="' + (cls || "") + '" aria-label="' + aria + '" value="' + esc(v) + '"' + (step ? ' type="number" step="any"' : '') + '></td>';
     }
     function renderRows(data) {
       var tb = document.getElementById("rows");
@@ -242,8 +244,8 @@
       var tb = document.getElementById("interprows"); tb.innerHTML = "";
       fit.interpolated.forEach(function (it, i) {
         var tr = document.createElement("tr");
-        tr.innerHTML = "<td>" + it.study + "</td><td class=mono>" + it.t1 + "→" + it.t2 + "</td>" +
-          "<td class=mono>" + (it.degenerate ? (it.pooled ? "— (same EM level: both subgroups pooled)" : "— (no EM var.)") : fmt(it.slope)) + "</td>" +
+        tr.innerHTML = "<td>" + esc(it.study) + "</td><td class=mono>" + esc(it.t1) + "→" + esc(it.t2) + "</td>" +
+          "<td class=mono>" + (it.degenerate ? (it.pooled ? "— (same EM level: both subgroups pooled)" : it.basis === "observed" ? "— (x* is an observed subgroup)" : it.basis === "estimable" ? "— (modifiers collinear; x* estimable)" : "— (no EM var.)") : fmt(it.slope)) + "</td>" +
           "<td class=mono>" + fmt(it.est) + "</td><td class=mono>" + fmt(it.se) + "</td>";
         tb.appendChild(tr);
       });
@@ -271,7 +273,7 @@
         var label = c.from + "→" + c.to;
         var d = c.est - nv.est;
         var tr = document.createElement("tr");
-        tr.innerHTML = "<td class=mono>" + label + "</td>" +
+        tr.innerHTML = "<td class=mono>" + esc(label) + "</td>" +
           "<td class=mono>" + fmt(c.est) + " [" + fmt(c.lo) + ", " + fmt(c.hi) + "]</td>" +
           "<td class=mono>" + fmt(nv.est) + " [" + fmt(nv.lo) + ", " + fmt(nv.hi) + "]</td>" +
           "<td class=mono>" + (d >= 0 ? "+" : "") + fmt(d) + "</td>";
@@ -284,7 +286,7 @@
       var interp = document.getElementById("interp");
       if (moved) {
         var shift = moved.nmi.est - moved.naive.est;
-        interp.innerHTML = "Adjusting to the common population (x∗) shifts <strong>" + moved.label +
+        interp.innerHTML = "Adjusting to the common population (x∗) shifts <strong>" + esc(moved.label) +
           "</strong> by <strong>" + (shift >= 0 ? "+" : "") + fmt(shift) + "</strong> on the analysis scale versus the naive network estimate" +
           (Math.abs(shift) > moved.naive.se ? " &mdash; larger than its own standard error, so effect-modifier imbalance was materially biasing the indirect comparison." : ".");
       }
@@ -313,7 +315,7 @@
       }
       plot.forEach(function (p, i) {
         var yBase = top + i * rowH * 2 + rowH * 0.5;
-        parts.push('<text x="8" y="' + (yBase + rowH * 0.5) + '" font-size="12" fill="var(--ink)" font-weight="600">' + p.label + '</text>');
+        parts.push('<text x="8" y="' + (yBase + rowH * 0.5) + '" font-size="12" fill="var(--ink)" font-weight="600">' + esc(p.label) + '</text>');
         // NMI row (accent)
         parts.push(bar(X(p.nmi.lo), X(p.nmi.hi), X(p.nmi.est), yBase, 'var(--accent)'));
         // naive row (muted)

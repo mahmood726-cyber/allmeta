@@ -218,6 +218,32 @@
     }
     if (!rows.length) throw new Error("No contrast rows in input");
 
+    // Rows of one study for the same contrast that give different outcomes ("S1, A, B, 0.2, 0.1, NA, NA" and
+    // "S1, A, B, NA, NA, 0.4, 0.2", which main read as one record) are merged before the arm check below; B, A is the
+    // same contrast as A, B with the sign changed. An outcome given twice for one contrast is the same data counted
+    // twice: refused.
+    var merged = [], byContrast = Object.create(null);
+    for (var mi = 0; mi < rows.length; mi++) {
+      var mr = rows[mi], mkey = JSON.stringify([mr.studyId, [mr.trtA, mr.trtB].sort()]), into = byContrast[mkey];
+      if (!into) {
+        into = byContrast[mkey] = { studyId: mr.studyId, contrastIdx: mr.contrastIdx, trtA: mr.trtA, trtB: mr.trtB,
+          outcomes: (mr.outcomes || []).map(function (o) { return o ? { yi: o.yi, sei: o.sei } : o; }) };
+        merged.push(into);
+        continue;
+      }
+      var sign = mr.trtA === into.trtA ? 1 : -1;
+      for (var mk = 0; mk < K; mk++) {
+        var mo = mr.outcomes && mr.outcomes[mk];
+        if (!mo || !isFinite(mo.yi)) continue;
+        if (into.outcomes[mk] && isFinite(into.outcomes[mk].yi)) {
+          return { ok: false, error: "Nothing was calculated. Study " + mr.studyId + " gives outcome " + (mk + 1) + " for " +
+            into.trtA + " vs " + into.trtB + " more than once, so the same data would be counted twice." };
+        }
+        into.outcomes[mk] = { yi: sign * mo.yi, sei: mo.sei };
+      }
+    }
+    rows = merged;
+
     // The between-study block below gives every pair of rows of one study
     // +τ²/2, which is right only when all its rows are against one shared arm
     // (A-B, A-C, ...: k arms as k-1 rows). Rows that chain (A-B, B-C) need

@@ -206,6 +206,39 @@
     return !!ols; // ZtZ invertible <=> [1|X] full column rank
   }
 
+  function sameRow(a, b) { for (var j = 0; j < a.length; j++) if (Math.abs(a[j] - b[j]) > 1e-12) return false; return true; }
+  function ivPool(idx, TE, se) {
+    var sw = 0, swy = 0;
+    idx.forEach(function (i) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * TE[i]; });
+    return { TE: swy / sw, se: Math.sqrt(1 / sw) };
+  }
+  // OLS with independent-sandwich SE of xs'beta when Z = [1|X] is rank-deficient: keep a maximal set of independent
+  // columns (Gram-Schmidt, intercept first), and require xs to satisfy every dependency among the columns (xs in the
+  // row space of Z), else return null. xs'beta is then the same for every solution (R: lm with aliased terms; ginv).
+  function estimableFit(X, TE, se, xs) {
+    var Z = X.map(function (r) { return [1].concat(r); }), k = Z[0].length, n = Z.length, keep = [], Q = [], i, j, t;
+    function dot(a, b) { var s = 0; for (var q = 0; q < a.length; q++) s += a[q] * b[q]; return s; }
+    for (j = 0; j < k; j++) {
+      var v = Z.map(function (r) { return r[j]; }), n0 = Math.sqrt(dot(v, v));
+      for (t = 0; t < Q.length; t++) { var d = dot(Q[t], v); for (i = 0; i < n; i++) v[i] -= d * Q[t][i]; }
+      var nv = Math.sqrt(dot(v, v));
+      if (nv > 1e-9 * Math.max(1, n0)) { keep.push(j); Q.push(v.map(function (x) { return x / nv; })); }
+    }
+    var ZS = Z.map(function (r) { return keep.map(function (c) { return r[c]; }); }), ZSt = transpose(ZS);
+    var G = invert(matmul(ZSt, ZS));
+    if (!G) return null;
+    var xsS = keep.map(function (c) { return xs[c]; });
+    for (j = 0; j < k; j++) {
+      if (keep.indexOf(j) >= 0) continue;
+      var cj = matvec(G, matvec(ZSt, Z.map(function (r) { return r[j]; })));
+      if (Math.abs(dot(xsS, cj) - xs[j]) > 1e-9 * Math.max(1, Math.abs(xs[j]))) return null;
+    }
+    var beta = matvec(G, matvec(ZSt, TE)), m = keep.length, mid = zeros(m, m), a, b;
+    for (a = 0; a < m; a++) for (b = 0; b < m; b++) { var s = 0; for (i = 0; i < n; i++) s += ZS[i][a] * se[i] * se[i] * ZS[i][b]; mid[a][b] = s; }
+    var C = matmul(matmul(G, mid), G);
+    return { TE: dot(xsS, beta), se: Math.sqrt(quad(xsS, C)) };
+  }
+
   /**
    * interpolateStudy({X, TE, se}, xTarget, opts) -> { TE, se, beta, cov, degenerate }.
    *   X: n x p design (rows = the study's design points; already BLUP-imputed / full).
@@ -214,10 +247,14 @@
    *   opts.cov: "independent" (default, exact for disjoint subgroups) | "minnorm" (reference).
    *   opts.points: "overall-first" (default: row 0 is the study's overall estimate, as in
    *     the reference) | "subgroups" (every row is a disjoint subgroup, no overall row).
-   * If the EM design is rank-deficient (no EM variation) the study is a passthrough
-   * (degenerate:true): with "overall-first" it returns row 0's TE/se unchanged; with
-   * "subgroups" it returns the inverse-variance pool of all rows (pooled:true), since
-   * the subgroups together are the whole study and row 0 alone is only part of it.
+   * If the EM design is rank-deficient the study is degenerate (degenerate:true). With
+   * "overall-first" it returns row 0's TE/se unchanged (the reference convention). With
+   * "subgroups": if every design row is the same there is no EM variation, so it returns
+   * the inverse-variance pool of all rows (pooled:true), since the subgroups together are
+   * the whole study. Otherwise the modifiers are collinear, not constant: a target equal
+   * to observed rows uses those rows (basis "observed"), a target in the row space of
+   * [1|X] is estimated on a full-rank subset of the columns (basis "estimable"), and any
+   * other target returns { error } (the study cannot say anything about it).
    */
   function interpolateStudy(study, xTarget, opts) {
     opts = opts || {};
@@ -225,9 +262,19 @@
     var p = X[0].length, xs = [1].concat(xTarget), i;
     if (!emFullRank(X)) {
       if (opts.points === "subgroups") {
-        var sw = 0, swy = 0;
-        for (i = 0; i < TE.length; i++) { var w = 1 / (se[i] * se[i]); sw += w; swy += w * TE[i]; }
-        return { TE: swy / sw, se: Math.sqrt(1 / sw), beta: null, cov: null, degenerate: true, pooled: true };
+        var all = [], hit = [];
+        for (i = 0; i < X.length; i++) { all.push(i); if (sameRow(X[i], xTarget)) hit.push(i); }
+        if (X.every(function (r) { return sameRow(r, X[0]); })) {
+          var pa = ivPool(all, TE, se);
+          return { TE: pa.TE, se: pa.se, beta: null, cov: null, degenerate: true, pooled: true };
+        }
+        if (hit.length) {
+          var ph = ivPool(hit, TE, se);
+          return { TE: ph.TE, se: ph.se, beta: null, cov: null, degenerate: true, pooled: hit.length > 1, basis: "observed" };
+        }
+        var ef = estimableFit(X, TE, se, xs);
+        if (!ef) return { error: "its effect modifiers move together (the design is rank-deficient), and the target x* is not a combination of its subgroups' modifier values, so this study cannot be interpolated to it." };
+        return { TE: ef.TE, se: ef.se, beta: null, cov: null, degenerate: true, pooled: false, basis: "estimable" };
       }
       return { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true, pooled: false };
     }
@@ -301,8 +348,9 @@
       var design = _studyToDesign(st, rho);
       var r = interpolateStudy(design, xTarget, { cov: opts.cov || "independent",
         points: st.X ? opts.points : "overall-first" });
+      if (r.error) return { ok: false, error: "Nothing was calculated. Study " + st.study + ": " + r.error, interpolated: interp };
       interp.push({ study: st.study, t1: st.t1, t2: st.t2, est: r.TE, se: r.se,
-        degenerate: r.degenerate, pooled: !!r.pooled, beta: r.beta, slope: r.beta ? r.beta[1] : null });
+        degenerate: r.degenerate, pooled: !!r.pooled, basis: r.basis || null, beta: r.beta, slope: r.beta ? r.beta[1] : null });
       rows.push({ study: st.study, t1: st.t1, t2: st.t2, est: r.TE, se: r.se });
     }
     var nmaFit = NMA.fit(rows, { ref: opts.ref, model: opts.model || "fe" });

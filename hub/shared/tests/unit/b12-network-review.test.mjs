@@ -54,7 +54,7 @@ test('multi-outcome-nma: a 3-arm study given as all three pairs is refused (rows
   assert.match(f.error, /Study M has 3 rows for 3 arms/);
   const dup = MO.fit(studies(BASE.concat([['M', 'A', 'B', -0.20, 0.12], ['M', 'A', 'B', -0.25, 0.12]])), ['A', 'B', 'C'], { K: 1 });
   assert.equal(dup.ok, false);
-  assert.match(dup.error, /Study M has 2 rows for 2 arms/);
+  assert.match(dup.error, /Study M gives outcome 1 for A vs B more than once/);   // same contrast twice (round 2: merged first, overlap refused)
 });
 
 test('multi-outcome-nma: the shared-first-arm entry and 2-arm networks still fit', () => {
