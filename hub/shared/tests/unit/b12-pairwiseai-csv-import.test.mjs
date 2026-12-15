@@ -88,22 +88,33 @@ test('a CI column is not a count, and does not turn bi into non-events (review o
   // main read the range as a number, 0 (parseInt), so ci is 0 (round 6: what main read as a number is kept) and the
   // cell is named; a range main had no number for is left out
   assert.deepEqual(rows('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 0, n_c: 8 }]);
-  assert.match(rows('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').note, /Read as earlier versions of this page read them: A, column 4: "0\.2-0\.9" read as 0/);
+  assert.match(rows('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').note, /\. Row A, events C: '0\.2-0\.9' was read as 0 \(as earlier versions did\); check this cell\.$/);
   assert.deepEqual(rows('Study,ai,bi,ci,di\nA,1,9,see text,8').skipped, ['A']);
   // metafor's cells in any case
   assert.deepEqual(rows('Study,AI,Bi,CI,dI\nA,1,9,2,8').rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 10 }]);
   // review of #906, round 6: each count is read as main read it (parseInt). A count main read as a number is kept, silently
-  // where it is that number (+10, 10.0, " 10 ") and named where it is not (12.5 read as 12, 1e1 as 1, 0x10 as 16, 10abc as
-  // 10, 2-3 as 2); a count main had no number for (blank, NA, text: main put 0) or a negative one leaves the row out
-  const p = rows('study,events_t,n_t,events_c,n_c\nA,1,10,2-3,20\nB,+1, 10 ,2.0,20\nC,1,12.5,2,20\nD,1e1,0x10,10abc,20\nE,1,10,NA,20\nF,1,,2,20\nG,1,-10,2,20\nH,1,10,see text,20');
+  // where it is that number (+10, 10.0, " 10 ") and named where it is not (12.5 read as 12, 0x10 as 16, 10abc as 10, 2-3
+  // as 2), with a note that it may be wrong; a count main had no number for (blank, NA, text: main put 0) or a negative
+  // one leaves the row out. Round 7: a whole number written in another notation (1e1, 1.0e1, .5e1) is that number (10,
+  // 10, 5), where main's parseInt read 1, 1 and 0; the note says so.
+  const p = rows('study,events_t,n_t,events_c,n_c\nA,1,10,2-3,20\nB,+1, 10 ,2.0,20\nC,1,12.5,2,20\nD,1e1,0x10,10abc,20\nE,1,10,NA,20\nF,1,,2,20\nG,1,-10,2,20\nH,1,10,see text,20\nI,.5e1,1.0e1,2,20');
   assert.deepEqual(p.rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 20 }, { name: 'B', events_t: 1, n_t: 10, events_c: 2, n_c: 20 },
-    { name: 'C', events_t: 1, n_t: 12, events_c: 2, n_c: 20 }, { name: 'D', events_t: 1, n_t: 16, events_c: 10, n_c: 20 }]);
-  // main's own numbers for the same cells (its column for events T and events C is right here; parseInt of each cell)
-  assert.deepEqual(mainImport('study,events_t,n_t,events_c,n_c\nD,1e1,0x10,10abc,20').rows.map(r => [r.events_t, r.events_c]), [[1, 10]]);
-  assert.deepEqual(p.noted, ['A, column 4: "2-3" read as 2', 'C, column 3: "12.5" read as 12', 'D, column 2: "1e1" read as 1', 'D, column 3: "0x10" read as 16', 'D, column 4: "10abc" read as 10']);
+    { name: 'C', events_t: 1, n_t: 12, events_c: 2, n_c: 20 }, { name: 'D', events_t: 10, n_t: 16, events_c: 10, n_c: 20 },
+    { name: 'I', events_t: 5, n_t: 10, events_c: 2, n_c: 20 }]);
+  // main's own numbers for the same cells (parseInt of each cell; || 0)
+  assert.deepEqual(mainImport('study,events_t,n_t,events_c,n_c\nD,1e1,0x10,10abc,20\nI,.5e1,1.0e1,2,20').rows.map(r => [r.events_t, r.events_c]), [[1, 10], [0, 2]]);
+  const may = " (as earlier versions did); check this cell";
+  assert.deepEqual(p.noted, [`Row A, events C: '2-3' was read as 2${may}`, `Row C, N T: '12.5' was read as 12${may}`,
+    "Row D, events T: '1e1' was read as 10, the whole number it is written as (earlier versions read it as 1)",
+    `Row D, N T: '0x10' was read as 16${may}`, `Row D, events C: '10abc' was read as 10${may}`,
+    "Row I, events T: '.5e1' was read as 5, the whole number it is written as (earlier versions read it as 0)",
+    "Row I, N T: '1.0e1' was read as 10, the whole number it is written as (earlier versions read it as 1)"]);
   assert.deepEqual(p.skipped, ['E', 'F', 'G', 'H']);
-  assert.match(p.note, /Read as earlier versions of this page read them: A, column 4: "2-3" read as 2; C, column 3/);
+  // the alert names each of them, row and field, and says the cell may be wrong
+  assert.ok(p.note.includes(`. Row A, events C: '2-3' was read as 2${may}. Row C, N T: '12.5' was read as 12${may}. Row D, events T: '1e1'`), p.note);
   assert.match(p.note, /Left out 4 row\(s\) with a count that is missing, not a number or negative: E, F, G, H/);
+  // a row without a study name is named by its line; metafor's cells by their role
+  assert.deepEqual(rows('Study,ai,bi,ci,di\n,1,9.5,2,8').noted, ["The row on line 2, non-events T: '9.5' was read as 9 (as earlier versions did); check this cell"]);
   // main read N T from events_t and N C from events_c (its substring rule): the corrected reading is named
   assert.equal(rows('study,events_t,n_t,events_c,n_c\nB,1,10,2,20').note, '. Read from other columns than earlier versions of this page: N T: "n_t", N C: "n_c".');
   // each build's import handler tells the user
@@ -117,7 +128,7 @@ test('every header main read the same as main; every other one only where main m
   assert.equal(r.n, 1395360 + 50000 + 20000);
   // every difference is one of main's misreads, and each listed class does occur
   assert.deepEqual([...r.classes.keys()].sort(), [...MAIN_MISREADS].sort());
-  // files whose rows are exactly the rows main read: 432,073 of 1,465,360 (every field a header does not name,
+  // files whose rows are exactly the rows main read: 431,453 of 1,465,360 (every field a header does not name,
   // and every count, is read as main read it; the others differ only by the listed misreads)
   assert.ok(r.equal > 430000, String(r.equal));
 });

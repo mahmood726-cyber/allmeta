@@ -44,7 +44,7 @@ function fn(f, name, head = new RegExp(`function\\s+${name}\\s*\\(`)) {
 const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'erf', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
 // The helpers that show a value on the scale of its measure.
 const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwExportPy', 'pwNoVerdict', 'pwDdmaText', 'pwMcidText', 'pwMcidMethods', 'pwDdmaReport', 'pwBayesMcid',
-  'pwIpft', 'pwHm', 'pwPftN', 'pwSetPftN', 'pwStudyN'];
+  'pwIpft', 'pwHm', 'pwPftN', 'pwSetPftN', 'pwStudyN', 'pwSel'];
 function page(f, names, extra = {}) {
   const els = {}, calls = { toast: [], alert: [], rows: [], plots: [] };
   const el = id => els[id] ??= { id, innerHTML: '', value: '', style: {}, click() {} };
@@ -139,14 +139,15 @@ each(ALL, 'B2 CSV import', f => {
   assert.doesNotMatch(importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110').alerts[0], /read by their place/);
   // review of #906, round 3: a CI column (a range) neither turns bi into non-events nor is read as a count
   assert.deepEqual(importCsv(f, 'Study,ai,n1,bi,n2,CI\nA,10,100,20,110,0.2-0.9').rows, want);
-  // review of #906, round 6: a count is read as main read it (0.2-0.9 as 0, named to the user); one main had no number
+  // review of #906, round 6/7: a count is read as main read it (0.2-0.9 as 0), and the alert names the row and the field and
+  // says it may be wrong; one main had no number
   // for (NA, text, blank) or a negative one leaves its row out
   const ranged = importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110\nB,10,100,0.2-0.9,110');
   assert.deepEqual(ranged.rows, [...want, { name: 'B', events_t: 10, n_t: 100, events_c: 0, n_c: 110 }]);
-  assert.match(ranged.alerts[0], /Imported 2 studies[\s\S]*Read as earlier versions of this page read them: B, column 4: "0\.2-0\.9" read as 0/);
+  assert.match(ranged.alerts[0], /Imported 2 studies[\s\S]*Row B, events C: '0\.2-0\.9' was read as 0 \(as earlier versions did\); check this cell\./);
   const bad = importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,+10,100,20,110.0\nB,10,100,see text,110\nC,10,-100,20,110');
   assert.deepEqual(bad.rows, want);
-  assert.doesNotMatch(bad.alerts[0], /Read as earlier versions/);
+  assert.doesNotMatch(bad.alerts[0], /as earlier versions did|was read as/);
   assert.match(bad.alerts[0], /Imported 1 studies[\s\S]*Left out 2 row\(s\) with a count that is missing, not a number or negative: B, C/);
   // review of #906/#926, round 4: the schema comes from the header alone. metafor's cells with totals read ci as the
   // control events and say so; a malformed row is left out without changing the other rows
@@ -217,6 +218,36 @@ each(TAIL, 'B4 cumulative plot has no invented years', f => {
   c.runCumulativeAnalysis();
   assert.deepEqual(c.calls.plots.map(p => p[0]), ['cumPrecisionPlot']);
   assert.match(c.els.cumYearPlot.innerHTML, /Not run/);
+});
+// Gemini, review of #926 (the same code here): a year given as " " or a boolean was read as the year 0; the Sample Size
+// covariate was n_t + n_c, NaN for a single-group study (a proportion), so meta-regression on it refused every proportion
+// data set; and the PRISMA diagram showed records from other sources (20), databases and 10 included studies nobody entered.
+each(TAIL, 'B4 years are numbers; Sample Size is n for a single-group study', f => {
+  const c = page(f, ['pairwiseStudyYears']);
+  assert.deepEqual([...c.pairwiseStudyYears([{ name: 'Adams 2001', year: ' ' }, { name: 'Bell 2005', year: true }])], [2001, 2005]);
+  assert.deepEqual([...c.pairwiseStudyYears([{ name: 'A', year: ' 2003 ' }, { name: 'B', year: 2004 }])], [2003, 2004]);
+  assert.equal(c.pairwiseStudyYears([{ name: 'A', year: false }, { name: 'B 2001' }]), null);
+  const two = metareg(f, BCG, 'n_total'), one = metareg(f, BCG.map(s => ({ yi: s.yi, vi: s.vi, sei: s.sei, name: s.name, n: s.n_t + s.n_c })), 'n_total');
+  assert.match(two, /Sample Size -?\d/);
+  assert.equal(one, two);
+});
+each(TAIL.filter(f => /bundle|dist|min|fast|Main screen/.test(f)), 'B4 PRISMA shows only what was entered', f => {
+  const s = src(f);
+  assert.doesNotMatch(s, /id="prisma_(records|duplicates|excluded|ft_excluded)" value="\d/);
+  assert.doesNotMatch(s, /records_other: 20|databases: \[(?:'|&#39;)PubMed|AppState\.results \? AppState\.results\.k : 10/);
+  // each button that draws the diagram refuses until the four numbers and a run exist
+  const n = s.split("records_other: 'not entered'").length - 1;
+  assert.ok(n >= 1);
+  assert.equal(s.split("const pwMissing = ['prisma_records','prisma_duplicates','prisma_excluded','prisma_ft_excluded']").length - 1, n);
+  // the diagram itself (fast.html loads the engine from app.js)
+  const c = page(s.includes('function generatePRISMAData') ? f : 'app.js', ['generatePRISMAData', 'renderPRISMADiagram']);
+  const d = c.generatePRISMAData({ records_identified: 100, duplicates_removed: 10, records_after_duplicates: 90, records_screened: 90,
+    records_excluded: 60, reports_assessed: 30, reports_excluded: 20, studies_included: 10, reports_included: 10, records_other: 'not entered' });
+  c.renderPRISMADiagram(d, 'prismaContainer');
+  const out = c.els.prismaContainer.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.match(out, /Records from other sources ?\(n=not entered\)/);
+  assert.match(out, /Not specified/);
+  assert.doesNotMatch(out, /NaN|undefined/);
 });
 each(TAIL, 'B4 the power card reads tau2', f => assert.doesNotMatch(src(f), /r\.heterogeneity\?\.tau2 \|\| 0;/));
 each(ALL, 'B4 the cumulative analysis has no default year', f => assert.doesNotMatch(src(f), /parseInt\((t|match)\[0\]\)\s*:\s*2020/));
@@ -602,7 +633,8 @@ each(ALL, 'B20 NNT in the R export', f => {
 // --- B21 ----------------------------------------------------------------------------------------------------------
 each(ALL, 'B21 the report shows a risk difference as a percentage', f => {
   const c = page(f, ['generateResultsSection', 'getJournalStyleConfig']);
-  const r = { ...shown('RD', -0.0070553, -0.0101195, -0.0039911), egger: null, peters: null, trimfill: null, loo: null };
+  // (the R interval is the Wald one, so HKSJ is off here: with it on the report gives the HKSJ interval, see B27)
+  const r = { ...shown('RD', -0.0070553, -0.0101195, -0.0039911), hksj: null, egger: null, peters: null, trimfill: null, loo: null };
   const h = text(c.generateResultsSection(r, { sections: {}, length: 'standard', style: 'general' }, {}, 'standard'));
   assert.match(h, /RD = -0\.71% \(95% CI: -1\.01% to -0\.40%/);
 });
@@ -910,4 +942,75 @@ each(ALL, 'B26 the exported Python and Stata give P(benefit) in the direction of
   assert.match(py('lower'), /^P_benefit ?= ?stats\.norm\.cdf\(0, ?loc=theta_re, ?scale=se_re\)/);
   assert.match(st('higher'), /^local P_benefit ?= ?normal\(\(`theta'-0\)\/`se'\)/);
   assert.match(st('lower'), /^local P_benefit ?= ?normal\(\(0-`theta'\)\/`se'\)/);
+});
+
+// Review of #906, round 7: GRADE, the report, the forest diamond and the exports took the Wald CI from e.pooled and
+// ignored e.hksj. Three identical MD studies (n = 200 per arm, SD 1, means 0.2 and 0): yi -0.2, vi 0.01.
+// R: rma(yi = rep(-0.2, 3), vi = rep(0.01, 3), method = "DL")                -> (-0.3131586, -0.0868414), p 0.000532
+//    update(., test = "adhoc")                                                -> (-0.4484138,  0.0484138), p 0.0741799
+const GRADE_FNS = ['assessGRADEDomains', 'assessRiskOfBiasDomain', 'assessInconsistencyDomain', 'assessIndirectnessDomain', 'assessImprecisionDomain',
+  'assessPublicationBiasDomain', 'summarizeGRADEDomains', 'generateGRADESummary', 'pairwiseGRADE', 'runGRADEAssessment'];
+const HK = (measure, yi, vi, ci, hksj) => ({ measure, direction: 'lower', k: yi.length, tau2: 0, tau2Result: { method: 'DL' },
+  studies: yi.map((_, i) => ({ name: `s${i}`, n_t: 200, n_c: 200 })), yi, vi, sei: vi.map(Math.sqrt), names: yi.map((_, i) => `s${i}`),
+  pooled: { theta: ci[0], se: ci[1], ci_lower: ci[2], ci_upper: ci[3], p_value: ci[4] }, hksj,
+  het: { I2: 0, Q: 0, df: 2, p_Q: 1, interpretation: 'Low' }, egger: { p_value: 0.5 }, peters: null, trimfill: null, loo: null,
+  pi: { standard: { lower: -0.6, upper: 0.2 } } });
+const MD3 = [[-0.2, -0.2, -0.2], [0.01, 0.01, 0.01], [-0.2, Math.sqrt(0.01 / 3), -0.3131585734, -0.0868414266, 0.0005320055]];
+each(FULL, 'B27 GRADE and the report judge the interval chosen for inference (HKSJ when it is on)', f => {
+  const c = page(f, [...GRADE_FNS, 'calculateHKSJ', 'generateResultsSection', 'getJournalStyleConfig', 'formatEffect']);
+  const hk = c.calculateHKSJ(MD3[0], MD3[1], -0.2, 0);
+  near(hk.ci_lower, -0.4484137712); near(hk.ci_upper, 0.0484137712); near(hk.p_value, 0.0741799002);
+  const grade = r => { c.AppState.results = r; c.runGRADEAssessment(); return text(c.els.gradeResults.innerHTML); };
+  const on = HK('MD', ...MD3, hk), off = HK('MD', ...MD3, null);
+  assert.match(grade(on), /Confidence interval crosses null/);
+  assert.doesNotMatch(grade(off), /Confidence interval crosses null/);
+  // (raw HTML: "p=<0.001" would read as a tag to text())
+  const report = r => c.generateResultsSection(r, { sections: {}, length: 'standard', style: 'general' }, {}, 'standard').replace(/\s+/g, ' ');
+  assert.match(report(on), /MD = -0\.20(<\/strong>)? \(95% CI: -0\.45 to 0\.05; p=0\.0742\), which did not reach statistical significance/);
+  assert.match(report(off), /MD = -0\.20(<\/strong>)? \(95% CI: -0\.31 to -0\.09; p=<0\.001\), indicating a statistically significant/);
+});
+// The old engine: its GRADE table, report, forest diamond, export and verdict read the same interval.
+// R: rma(yi = c(-0.2, 0, 0.2), vi = rep(0.03, 3), method = "DL") -> (-0.2263, 0.2263); test = "adhoc" -> (-0.4968, 0.4968)
+each(OLD, 'B27 the old engine judges the interval chosen for inference', f => {
+  const c = page(f, ['generateGRADESummary', 'generateResultsSection', 'getJournalStyleConfig', 'formatEffect']);
+  const ci = [0, 0.1, -0.2263171468, 0.2263171468, 1];
+  const on = HK('OR', [-0.2, 0, 0.2], [0.03, 0.03, 0.03], ci, { ci_lower: -0.4968275424, ci_upper: 0.4968275424, p_value: 1 });
+  const off = HK('OR', [-0.2, 0, 0.2], [0.03, 0.03, 0.03], ci, null);
+  const g = r => text(c.generateGRADESummary(r));
+  assert.match(g(on), /Imprecision Serious \(-1\) CI width ratio: 2\.70/);
+  assert.match(g(off), /Imprecision Not serious CI width ratio: 1\.57/);
+  const md = HK('MD', ...MD3, { ci_lower: -0.4484137712, ci_upper: 0.0484137712, p_value: 0.0741799002 });
+  assert.match(text(c.generateResultsSection(md, { sections: {}, length: 'standard', style: 'general' }, {}, 'standard')), /95% CI: -0\.45 to 0\.05; p=0\.0742\)/);
+});
+// Every build: the forest diamond, the JSON export and the verdict read the chosen interval.
+each(ALL, 'B27 the forest diamond, the export and the verdict read the chosen interval', f => {
+  assert.match(fn(f, 'renderForestPlot'), /pwSel\((e|r)\)\.ci_lower/);
+  assert.match(fn(f, 'exportAnalysisJSON'), /ci_method: pwSel\((e|r)\)\.method/);
+  if (fn(f, 'runTruthCertAnalysis')) assert.match(fn(f, 'runTruthCertAnalysis'), /pwSel\((e|r)\)/);
+});
+
+// Review of #906, round 7: the exported forest plots drew predict(res)'s interval (forest(res, addpred = TRUE), and
+// segments() of predict(res) for Freeman-Tukey), which is z-based under test = "z" and uses the Knapp-Hartung SE under
+// test = "adhoc"; the page and the script's own 2.2 report pred (t with k - 1 df, conventional SE). The R run that
+// compares the plotted interval with the page's is tests/playwright/pairwise-export-forest-pi.spec.mjs.
+each(ALL, 'B28 the R export plots the prediction interval it reports', f => {
+  const s = src(f);
+  // forest(res, ..., addpred = TRUE) had the argument on a line of its own; pft_forest() now takes addpred = TRUE by default
+  assert.doesNotMatch(s, /\\n {7}addpred = TRUE|pr <- predict\(res\)/);
+  assert.match(s, /pft_forest <- function\(res, order = NULL, mlab = \\"RE Model\\", addpred = TRUE,/);
+  assert.match(s, /forest_pi <- function\(x, [^\n]*\\n {2}forest\(x, addfit = FALSE, [^\n]*\\n {2}addpoly\(as\.numeric\(coef\(x\)\), ci\.lb = x\$ci\.lb, ci\.ub = x\$ci\.ub, pi\.lb = pred\$pi\.lb, pi\.ub = pred\$pi\.ub,/);
+  assert.equal(s.split('forest_pi(res,').length - 1, 4);
+  assert.match(s, /if \(addpred\) segments\(bt\(pred\$pi\.lb\), -1\.6, bt\(pred\$pi\.ub\), -1\.6/);
+});
+// Found while checking the plotted interval against the page's: the e156-submission copies (bundle, dist, min, Main
+// screen, optimized, v2_2) still gave the page's prediction interval on t with k - 2 df, so their PFT case read
+// 29.5-99.7 (yi) where the root builds and R give 52.8-76.5. Every prediction interval is on t with k - 1 df.
+// R: theta 0, SE 0.1, tau2 0.01, k 3: 0 +/- qt(0.975, 2) * sqrt(0.02) = +/- 0.6084873
+each(ALL, 'B29 every prediction interval is on t with k - 1 df', f => {
+  const c = page(f, ['predictionInterval_Standard', 'calculatePredictionInterval', 'interpretPredictionInterval']);
+  const pi = c.predictionInterval_Standard(0, 0.1, 0.01, 3);
+  assert.equal(pi.df, 2);
+  near(pi.upper, 0.6084873, 1e-6);
+  if (fn(f, 'calculatePredictionInterval')) assert.equal(c.calculatePredictionInterval([0, 0.1, 0.2], [0.01, 0.01, 0.01], 0).df, 2);
+  assert.doesNotMatch(src(f), /qt\(\.975, ?Math\.max\(1, ?r ?- ?2\)\)|u = Math\.max\(1, r - 2\)|const df_pi = Math\.max\(1, k - 2\)|qt\(1 ?- ?alpha ?\/ ?2, ?k ?- ?2\)|c ?= ?Math\.max\(1, ?s ?- ?2\)/);
 });
