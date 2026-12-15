@@ -113,7 +113,7 @@
       </section>
       <section class="panel" id="r-panel" aria-label="Check in R">
         <h2>Check in R</h2>
-        <p class="hint">Recompute every number shown above in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
+        <p class="hint">Recompute and compare source and transported effects and 95% confidence limits, P-scores and their shifts, heterogeneity, ESS and its ratio, and achieved covariate means in R, from the inputs currently analysed: download a self-contained script for desktop R, or run the same script here in WebR (in-browser R, pinned and SHA-256 verified; the first run downloads the R bundle, then it is cached). Needs the metafor package. Both print each checked value next to R's and end with <code>MATCH n/n</code> or <code>MISMATCH</code>.</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button type="button" id="btn-rscript">Download R script</button><button type="button" id="btn-webr">Verify in R (WebR)</button></div>
         <p id="r-status" class="hint" role="status" aria-live="polite"></p>
         <pre id="r-out" hidden style="max-height:24rem;overflow:auto;white-space:pre;font-size:.72rem;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;padding:.5rem;margin:0"></pre>

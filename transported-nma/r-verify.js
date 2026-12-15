@@ -12,7 +12,7 @@
  *      is metafor 5.2.1); transported SEs inflated as se / sqrt(w_i / mean(w));
  *   3. league vs reference with t_{n-p} intervals and Rucker-Schwarzer P-scores
  *      (normal CDF) written out in base R.
- * Each displayed quantity is printed next to the page's value with |diff|, then MATCH n/n
+ * Each checked quantity is printed next to the page's value with |diff|, then MATCH n/n
  * or MISMATCH. The same script text is what "Verify in R" runs in WebR.
  */
 (function (global) {
@@ -60,6 +60,9 @@
     L.push("page_tau2_src <- " + rnum(r.source.tau2) + "; page_tau2_tgt <- " + rnum(r.transported.tau2));
     L.push("page_ps_src <- " + vec(trts, function (t) { return rnum(r.source.pScore[t]); }));
     L.push("page_ps_tgt <- " + vec(trts, function (t) { return rnum(r.transported.pScore[t]); }));
+    L.push("page_eff_src <- " + vec(trts, function (t) { return rnum(r.source.effects[t].estimate); }));
+    L.push("page_lo_src  <- " + vec(trts, function (t) { return rnum(r.source.effects[t].ciLo); }));
+    L.push("page_hi_src  <- " + vec(trts, function (t) { return rnum(r.source.effects[t].ciHi); }));
     L.push("page_eff <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].estimate); }));
     L.push("page_lo  <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].ciLo); }));
     L.push("page_hi  <- " + vec(trts, function (t) { return rnum(r.transported.effects[t].ciHi); }));
@@ -165,6 +168,11 @@
     "for (i in seq_along(trts)) chk(paste0(\"source P-score: \", trts[i]), page_ps_src[i], src$ps[i])",
     "for (i in seq_along(trts)) chk(paste0(\"target P-score: \", trts[i]), page_ps_tgt[i], tgt$ps[i])",
     "for (i in seq_along(trts)) chk(paste0(\"delta P-score: \", trts[i]), page_ps_tgt[i] - page_ps_src[i], tgt$ps[i] - src$ps[i])",
+    "for (i in seq_along(trts)) chk(paste0(\"source effect vs \", trts[1], \": \", trts[i]), page_eff_src[i], src$beta[i], tol_in(S_EFF))",
+    "for (i in seq_along(trts)[-1]) {",
+    "  chk(paste0(\"  source 95% CI lower: \", trts[i]), page_lo_src[i], src$lo[i], tol_in(S_EFF))",
+    "  chk(paste0(\"  source 95% CI upper: \", trts[i]), page_hi_src[i], src$hi[i], tol_in(S_EFF))",
+    "}",
     "for (i in seq_along(trts)) chk(paste0(\"transported effect vs \", trts[1], \": \", trts[i]), page_eff[i], tgt$beta[i], tol_in(S_EFF))",
     "for (i in seq_along(trts)[-1]) {",
     "  chk(paste0(\"  95% CI lower: \", trts[i]), page_lo[i], tgt$lo[i], tol_in(S_EFF))",
