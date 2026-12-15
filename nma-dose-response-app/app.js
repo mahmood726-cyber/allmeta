@@ -8641,12 +8641,31 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     return out;
   }
 
+  // ED50 / Hill parameters of an Emax / Hill curve that sit at a limit of jointCurveSearch (ED50 from 1% of the lowest
+  // positive dose to 5 times the highest, Hill slope 0.1 to 100). Such a parameter is not estimated, it is held at the
+  // limit: it gets no column in the heterogeneity design and no residual df, and the page warns about it.
+  function curveParamsAtBound(fit, doses) {
+    const out = { ed50: false, hill: false };
+    const pos = (doses || []).filter(d => d > 0);
+    if (!fit || !["emax", "hill"].includes(fit.model) || !pos.length) return out;
+    const near = (x, b) => Math.abs(Math.log(x / b)) <= 1e-4;
+    out.ed50 = near(fit.ed50, 5 * Math.max(...pos)) || near(fit.ed50, 0.01 * Math.min(...pos));
+    out.hill = fit.model === "hill" && (near(fit.hill, 100) || near(fit.hill, 0.1));
+    return out;
+  }
+  const curveFreeParams = (fit, doses) => {
+    if (!fit || !["emax", "hill"].includes(fit.model) || !(doses || []).some(d => d > 0)) return 0;
+    const b = curveParamsAtBound(fit, doses);
+    return (b.ed50 ? 0 : 1) + (fit.model === "hill" && !b.hill ? 1 : 0);
+  };
+
   // Joint weighted least-squares fit of effect = study offset + curve(dose) (+ covariate) with the curve types in fits.
   // df = rows - independent columns (study offsets included) - the ED50 / Hill parameters searched for.
   function jointSolve(baseData, fits, freeBaseline, options = {}) {
     const joint = jointLinearSolve(baseData, jointCurveSearch(baseData, fits, freeBaseline, options), freeBaseline, options);
     if (!joint) return null;
-    const curved = t => baseData.some(r => r.treatment === t && r.dose > 0) ? ({ emax: 1, hill: 2 }[joint.fits[t].model] || 0) : 0;
+    // a parameter held at a search limit is not estimated, so it uses no df (curveParamsAtBound)
+    const curved = t => curveFreeParams(joint.fits[t], baseData.filter(r => r.treatment === t).map(r => r.dose));
     joint.rss = baseData.filter(r => joint.fits[r.treatment]).reduce((a, r) => {
       const cov = Number.isFinite(joint.covariateBeta) ? joint.covariateBeta * jointCovariate(r, options) : 0;
       return a + jointWeight(r, options) * (r.effect - joint.offsets.get(r.study) - cov - predictModel(joint.fits[r.treatment], r.dose)) ** 2;
@@ -8742,14 +8761,22 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     if (!rows.length) { if (info) info.notEstimable = 'no rows'; return NaN; }
     const studies = Array.from(new Set(rows.map(r => r.study)));
     const trts = Array.from(new Set(rows.map(r => r.treatment)));
-    const colsOf = (fit, dose) => (["emax", "hill"].includes(fit.model)
-      ? (freeBaseline ? [1] : []).concat(curveJacobian(fit, dose, freeBaseline))
-      : jointDesign(fit, dose, freeBaseline));
-    const width = {}; trts.forEach(t => { width[t] = colsOf(fits[t], 1).length; });
+    // Emax / Hill: the Jacobian of the fitted curve, without the column of a parameter held at a search limit. At a limit
+    // the fitted curve is not a stationary point in that direction, so the linearised model would take up residual the
+    // bounded curve cannot (PR #918 review: tau2 0 with Q 238 on 6 df).
+    const bound = {};
+    trts.forEach(t => { bound[t] = curveParamsAtBound(fits[t], baseData.filter(r => r.treatment === t).map(r => r.dose)); });
+    const colsOf = (t, dose) => {
+      const fit = fits[t];
+      if (!["emax", "hill"].includes(fit.model)) return jointDesign(fit, dose, freeBaseline);
+      const j = curveJacobian(fit, dose, freeBaseline).filter((_, k) => !(k === 1 && bound[t].ed50) && !(k === 2 && bound[t].hill));
+      return (freeBaseline ? [1] : []).concat(j);
+    };
+    const width = {}; trts.forEach(t => { width[t] = colsOf(t, 1).length; });
     const useCov = options.useCovariate && Number.isFinite(options.covariateMean);
     const X = rows.map(r => {
       const x = studies.map(s => (r.study === s ? 1 : 0));
-      trts.forEach(t => { const c = r.treatment === t ? colsOf(fits[t], r.dose) : new Array(width[t]).fill(0); x.push(...c); });
+      trts.forEach(t => { const c = r.treatment === t ? colsOf(t, r.dose) : new Array(width[t]).fill(0); x.push(...c); });
       if (useCov) x.push(jointCovariate(r, options));
       return x;
     });
@@ -10273,8 +10300,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
         dispersion: fit.df ? fit.sse / fit.df : NaN,
         logLik: fit.logLik,
         tau2,
-        tau2Estimator: ["emax", "hill"].includes(fit.model)
-          ? (state.tau2Method === "pm" ? "pm_fixed_residuals" : "moment") : state.tau2Method,
+        tau2Estimator: state.tau2Method,   // one joint estimate for every curve type (jointTau2)
         rmse: fit.rmse,
         r2: fit.r2,
         auc,
@@ -11470,16 +11496,13 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
     state.globalH2 = networkResult.globalH2;
     state.residualDf = networkResult.residualDf;
     state.globalQ = networkResult.globalQ;
+    // the same rule (curveParamsAtBound) that holds the parameter fixed in the df and the heterogeneity design
     const atLimit = Object.keys(state.fits).filter(t => {
-      const f = state.fits[t];
-      const top = Math.max(0, ...state.data.filter(row => row.treatment === t).map(row => row.dose));
-      const low = Math.min(...state.data.filter(row => row.treatment === t && row.dose > 0).map(row => row.dose));
-      // the ED50 search runs from 1% of the lowest dose to 5 times the highest
-      return top > 0 && ["emax", "hill"].includes(f.model) && (f.ed50 >= 4.999 * top || f.ed50 <= 0.010001 * low
-        || (f.model === "hill" && (f.hill >= 99.9 || f.hill <= 0.1001)));
+      const b = curveParamsAtBound(state.fits[t], state.data.filter(row => row.treatment === t).map(row => row.dose));
+      return b.ed50 || b.hill;
     });
     if (atLimit.length) {
-      state.validation.warnings.push(`The doses do not pin down the curve for ${atLimit.join(", ")}: the ED50 or Hill slope is at its search limit.`);
+      state.validation.warnings.push(`The doses do not pin down the curve for ${atLimit.join(", ")}: the ED50 or Hill slope is at its search limit. It is held at that limit: it counts no residual df and tau2 is estimated with it fixed.`);
     }
     const notIdentified = networkResult.notIdentified || [];
     if (notIdentified.length) {
@@ -11888,9 +11911,7 @@ bootstrapSeed: document.getElementById("bootstrapSeed"),
       item.dispersion,
       NaN, // q_p per treatment: no chi-square df of its own (it shares the study offsets)
       item.tau2,
-      ["emax", "hill"].includes(item.model)
-        ? (state.tau2Method === "pm" ? "pm_fixed_residuals" : "moment")
-        : state.tau2Method,
+      state.tau2Method, // one joint estimate for every curve type (jointTau2)
       item.piLow,
       item.piHigh,
       item.rmse,

@@ -3,7 +3,10 @@
 // Runs the page's own app.js in the app's Node test harness. R values: R 4.6.0, metafor 5.2-1.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -573,4 +576,135 @@ test('random effects: the default example matches metafor', () => {
       near(r.Q, ref[fb].Q, 1e-8, `fb=${fb} Q`); assert.equal(r.df, ref[fb].df);
     }
   }
+});
+
+// ---- Codex review round 5: an ED50 / Hill slope at its search limit ---------------------------------------------------
+// At a limit the fitted curve is not stationary in that direction, so its Jacobian column must not enter the
+// heterogeneity design (it took up the residual: tau2 0 with Q 238 on 6 df). The parameter is held at the limit: no
+// column, no residual df, and the page says so.
+const B5 = [[1, 0.05], [2, 0.2], [5, 1.25], [10, 5], [1, 0.15], [2, 0.3], [5, 1.35], [10, 5.1]];
+const csvB5 = 'study,treatment,dose,effect,se\n' + B5.map(([d, e], i) => `S${i},Placebo,0,0,0.1\nS${i},A,${d},${e},0.1`).join('\n');
+const limitWarning = () => api.state.validation.warnings.find(w => /search limit/.test(w) && /held at that limit/.test(w));
+// R (S/ci3/r5.R): ED50 fixed at the limit 5 x 10 = 50, rma(effect, se^2, mods = study dummies + d / (50 + d),
+// intercept = FALSE): PM / DL / REML 0.330014936438, SJ 0.338763947308, QE 238.0104555069 on 7 df.
+test('an ED50 at its search limit is held there: tau2, Q and df match metafor with ED50 fixed', () => {
+  const ref = { pm: 0.330014936438, dl: 0.330014936438, reml: 0.330014936438, sj: 0.338763947308 };
+  for (const method of Object.keys(ref)) {
+    for (const random of [false, true]) {
+      const r = het(csvB5, 'emax', { random, method });
+      const what = `${method} RE=${random}`;
+      near(api.state.fits.A.ed50, 50, 1e-6, `${what} ED50`);
+      near(r.tau2, ref[method], 1e-6 * ref[method], `${what} tau2`);
+      near(r.Q, 238.0104555069, 1e-7, `${what} Q`); assert.equal(r.df, 7, `${what} df`);
+      assert.ok(limitWarning(), `${what}: the page says the ED50 is held at its limit`);
+      assert.equal(api.state.lastStats.find(x => x.treatment === 'A').tau2Estimator, method, `${what}: estimator named`);
+    }
+  }
+});
+
+// An interior Emax keeps its ED50 column. R (r5b.R): ED50 3.9999943579 (FE optimum), rma with mods = study dummies +
+// g + (-Emax g (1 - g)) at that fit: PM / DL / REML 0.031666666667, SJ 0.040376731153, QE 25 on 6 df. D3 and the default
+// example (Emax) give the same numbers as before this change (d70fec88): tau2 0, Q 18.427112162033552 / 20 df and
+// 0.07496839617323112 / 3 df.
+const I5 = [1, 2, 5, 10, 1, 2, 5, 10].map((d, i) => [d, +(2 * d / (4 + d) + [0.25, -0.25, 0.25, -0.25, -0.25, 0.25, -0.25, 0.25][i]).toFixed(6)]);
+const csvI5 = 'study,treatment,dose,effect,se\n' + I5.map(([d, e], i) => `S${i},Placebo,0,0,0.1\nS${i},A,${d},${e},0.1`).join('\n');
+test('an interior ED50 is unchanged: metafor on the linearised model, and D3 / the default example as before', () => {
+  const ref = { pm: 0.031666666667, dl: 0.031666666667, reml: 0.031666666667, sj: 0.040376731153 };
+  for (const method of Object.keys(ref)) {
+    const r = het(csvI5, 'emax', { random: false, method });
+    near(api.state.fits.A.ed50, 3.9999943579, 1e-5, `${method} ED50`);
+    near(r.tau2, ref[method], 1e-6 * ref[method], `${method} tau2`); near(r.Q, 25, 1e-7, 'Q'); assert.equal(r.df, 6);
+    assert.ok(!limitWarning(), 'no limit warning');
+  }
+  const sample = readFileSync(file('app.js'), 'utf8').replace(/\r\n/g, '\n').match(/const SAMPLE_CSV = `([^`]+)`/)[1].trim();
+  for (const [csv, Q, df] of [[D3, 18.427112162033552, 20], [sample, 0.07496839617323112, 3]]) {
+    for (const method of ['reml', 'pm', 'dl']) {
+      const r = het(csv, 'emax', { random: true, method });
+      assert.equal(r.tau2, 0, `${method} tau2`); near(r.Q, Q, 1e-9, `${method} Q`); assert.equal(r.df, df);
+    }
+  }
+});
+
+// Property: seeded networks whose Emax / Hill curve ends at a search limit (ED50 at either end, or the Hill slope).
+// tau2 must be the estimate for the curve with that parameter fixed (reference design built here from the doses and the
+// fitted values, never from the page's own design): DL in closed form always, and PM / REML / DL by metafor when
+// RSCRIPT is set. The page must warn.
+const solveSym = (A, b) => {        // Gaussian elimination with partial pivoting
+  const n = b.length; const M = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+  }
+  return M.map((r, i) => r[n] / r[i]);
+};
+const dlReference = (y, v, X) => {   // DerSimonian-Laird for a meta-regression (as metafor rma(method = "DL"))
+  const k = y.length; const p = X[0].length; const w = v.map(x => 1 / x);
+  const XtWX = [...Array(p)].map((_, a) => [...Array(p)].map((__, c) => X.reduce((s, x, i) => s + w[i] * x[a] * x[c], 0)));
+  const beta = solveSym(XtWX, [...Array(p)].map((_, a) => X.reduce((s, x, i) => s + w[i] * x[a] * y[i], 0)));
+  const Q = y.reduce((s, yi, i) => s + w[i] * (yi - X[i].reduce((t, x, a) => t + x * beta[a], 0)) ** 2, 0);
+  let trP = w.reduce((a, b) => a + b, 0);
+  for (let a = 0; a < p; a++) { const col = solveSym(XtWX, [...Array(p)].map((_, c) => X.reduce((s, x, i) => s + w[i] * w[i] * x[c] * x[a], 0))); trP -= col[a]; }
+  return Math.max(0, (Q - (k - p)) / trP);
+};
+test('property: a curve held at a search limit gets the tau2 of the curve with that parameter fixed', () => {
+  const R = rng(5918); const cases = [];
+  for (let trial = 0; trial < 12; trial += 1) {
+    const kind = ['upper', 'lower', 'hill'][trial % 3]; const model = kind === 'hill' ? 'hill' : 'emax';
+    // upper: convex in dose, random noise (ED50 runs to 5 x the top dose); lower: falling with dose (ED50 to 1% of the
+    // lowest); hill: exponential in dose (a Hill curve with its ED50 at 5 x the top dose and an interior slope, so the
+    // slope column stays and only the ED50 column goes). For lower and hill the heterogeneity is +-amp at each dose (pairs of
+    // studies with equal SEs), which leaves the fitted curve where it is. A Hill slope at 0.1 / 100 or a Hill ED50 at the
+    // low end flattens the curve so that the other columns vanish too, and the page then drops it as not identified.
+    const sym = kind !== 'upper'; const doses = kind === 'hill' ? [1, 2, 3, 5, 8, 10] : [1, 2, 5, 10];
+    const nStudies = sym ? 2 * doses.length : 6 + Math.floor(R() * 4); const amp = 0.1 + 0.3 * R();
+    const lines = [];
+    for (let s = 0; s < nStudies; s += 1) {
+      const d = doses[s % doses.length]; const se = sym ? 0.1 : +(0.08 + 0.07 * R()).toFixed(4);
+      const u = sym ? (s < doses.length ? amp : -amp) : 0.8 * (R() - 0.5);
+      const e = kind === 'upper' ? 0.05 * d * d + u : kind === 'lower' ? 1.2 - 0.06 * d + u : 0.02 * Math.exp(0.5 * d) + u;
+      lines.push(`T${s},Placebo,0,0,${se}`, `T${s},A,${d},${e.toFixed(5)},${se}`);
+    }
+    const csv = 'study,treatment,dose,effect,se\n' + lines.join('\n');
+    const r = het(csv, model, { random: false, method: 'dl' });
+    const what = `trial ${trial} ${kind}`; const f = api.state.fits.A;
+    assert.ok(f, `${what}: A fitted (${api.state.validation.warnings.join(' | ')})`);
+    const rows = api.state.rawData; const pos = rows.filter(x => x.treatment === 'A').map(x => x.dose);
+    const lim = (x, b) => Math.abs(Math.log(x / b)) <= 1e-4;
+    const ed50At = lim(f.ed50, 5 * Math.max(...pos)) || lim(f.ed50, 0.01 * Math.min(...pos));
+    const hillAt = model === 'hill' && (lim(f.hill, 100) || lim(f.hill, 0.1));
+    assert.ok(ed50At || hillAt, `${what}: the generator must put a parameter at a limit (ED50 ${f.ed50}, Hill ${f.hill})`);
+    assert.ok(limitWarning(), `${what}: limit warning`);
+    const studies = [...new Set(rows.map(x => x.study))]; const h = model === 'hill' ? f.hill : 1;
+    const X = rows.map(x => {
+      const g = x.dose > 0 ? 1 / (1 + Math.pow(f.ed50 / x.dose, h)) : 0;
+      const c = [g]; if (!ed50At) c.push(-f.emax * h * g * (1 - g)); if (model === 'hill' && !hillAt) c.push(x.dose > 0 ? f.emax * h * g * (1 - g) * Math.log(x.dose / f.ed50) : 0);
+      return studies.map(s => (x.study === s ? 1 : 0)).concat(x.treatment === 'A' ? c : c.map(() => 0));
+    });
+    const y = rows.map(x => x.effect); const v = rows.map(x => x.se ** 2);
+    const want = dlReference(y, v, X);
+    near(r.tau2, want, 1e-9 * Math.max(want, 1e-6), `${what}: DL tau2 with the parameter fixed`);
+    assert.equal(r.df, y.length - X[0].length, `${what}: df`);
+    for (const method of ['pm', 'reml']) cases.push({ what: `${what} ${method}`, method, y, v, X, page: het(csv, model, { random: false, method }).tau2 });
+    cases.push({ what: `${what} dl`, method: 'dl', y, v, X, page: r.tau2 });
+  }
+  const RSCRIPT = process.env.RSCRIPT;
+  if (!RSCRIPT) return;              // metafor half is opt-in, as in the b4 R checks
+  const dir = mkdtempSync(join(tmpdir(), 'b12r5-'));
+  try {
+    // each column scaled to max |x| = 1 (tau2 does not depend on the scale of a column; metafor's rank check does:
+    // a Hill curve with its ED50 at the limit has g near 1e-7 at the lowest dose and Emax in the thousands)
+    const scaled = X => { const m = X[0].map((_, j) => Math.max(...X.map(r => Math.abs(r[j])))); return X.map(r => r.map((x, j) => x / m[j])); };
+    cases.forEach((c, i) => { const X = scaled(c.X); writeFileSync(join(dir, `c${i}.csv`), ['y,v,' + X[0].map((_, j) => 'x' + j).join(',')].concat(c.y.map((yi, r) => [yi, c.v[r], ...X[r]].join(','))).join('\n')); });
+    const script = `suppressMessages(library(metafor)); for (i in 0:${cases.length - 1}) { d <- read.csv(file.path(${JSON.stringify(dir.replace(/\\/g, '/'))}, paste0("c", i, ".csv")));
+      m <- c(${cases.map(c => JSON.stringify(c.method.toUpperCase())).join(',')})[i + 1];
+      f <- tryCatch(rma(d$y, d$v, mods = as.matrix(d[, -(1:2)]), intercept = FALSE, method = m, control = list(tol = 1e-15, threshold = 1e-14, maxiter = 10000)), error = function(e) { message(i, ": ", conditionMessage(e)); NULL });
+      cat(sprintf("%d %.15g\\n", i, if (is.null(f)) NA else f$tau2)) }`;
+    writeFileSync(join(dir, 'r.R'), script);
+    const out = spawnSync(RSCRIPT, ['--vanilla', join(dir, 'r.R')], { encoding: 'utf8', timeout: 300000 });
+    assert.equal(out.status, 0, out.stderr);
+    const got = Object.fromEntries(out.stdout.trim().split('\n').map(l => l.trim().split(' ').map(Number)));
+    assert.equal(Object.keys(got).length, cases.length, 'R returned every case');
+    cases.forEach((c, i) => near(c.page, got[i], 1e-6 * Math.max(got[i], 1e-6), `${c.what}: metafor (${out.stderr.replace(/Warning message:\s*package 'metafor'[^\n]*\n/, '').trim()})`));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
