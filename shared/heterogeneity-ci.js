@@ -55,14 +55,15 @@
 
   // Generalised Q at a given τ².
   function _genQ(studies, t2) {
-    var sw = 0, swy = 0, i;
-    for (i = 0; i < studies.length; i++) { var w = 1 / (_v(studies[i]) + t2); sw += w; swy += w * studies[i].est; }
+    // Q does not depend on the origin. Measured from the first estimate, identical estimates give exactly 0.
+    var origin = studies[0].est, sw = 0, swy = 0, i;
+    for (i = 0; i < studies.length; i++) { var w = 1 / (_v(studies[i]) + t2); sw += w; swy += w * (studies[i].est - origin); }
     var mu = swy / sw, Q = 0;
-    for (i = 0; i < studies.length; i++) { var w2 = 1 / (_v(studies[i]) + t2); Q += w2 * (studies[i].est - mu) * (studies[i].est - mu); }
+    for (i = 0; i < studies.length; i++) { var w2 = 1 / (_v(studies[i]) + t2); var d = (studies[i].est - origin) - mu; Q += w2 * d * d; }
     return Q;
   }
 
-  // 95% Q-profile CI for τ² and I². Returns {tau2Lo, tau2Hi, I2Lo, I2Hi, s2} or null (k<2).
+  // Q-profile CI for τ² and I². Returns {tau2Lo, tau2Hi, I2Lo, I2Hi, s2, empty} or null (k<2).
   function qProfileCI(studies, alpha) {
     alpha = alpha || 0.05;
     var k = studies.length, df = k - 1;
@@ -85,7 +86,9 @@
     }
     var tau2Hi = solve(qLo), tau2Lo = solve(qHi);
     var i2 = function (t) { return (t + s2) > 0 ? 100 * t / (t + s2) : 0; };
-    return { tau2Lo: tau2Lo, tau2Hi: tau2Hi, I2Lo: i2(tau2Lo), I2Hi: i2(tau2Hi), s2: s2 };
+    // Q decreases with τ²: below qLo at zero, no nonnegative τ² is in the set.
+    // Keep the zero boundary limits for compatibility; they are not an interval when empty.
+    return { tau2Lo: tau2Lo, tau2Hi: tau2Hi, I2Lo: i2(tau2Lo), I2Hi: i2(tau2Hi), s2: s2, empty: Q0 < qLo };
   }
 
   var api = { qProfileCI: qProfileCI, chiSqCDF: chiSqCDF, chiSqQuantile: chiSqQuantile };
