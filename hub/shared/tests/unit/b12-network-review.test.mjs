@@ -846,3 +846,43 @@ test('nmi: every solve matches an exact rational solve to 1e-8, or refuses (300 
   assert.equal((refusedBy.independent || []).length, 0, (refusedBy.independent || []).slice(0, 3).join('\n'));
   assert.ok(compInd > 250, 'independent compared ' + compInd);
 });
+
+// ---------------------------------------------------------------- PR 904 review round 12
+// The bus wrote each study's design as its arm names joined by ":", so the two-arm studies A vs B:C and A:B vs C both
+// became "A:B:C", and the multi-arm guard refused a valid two-arm network. The bus now writes an unambiguous arm-set
+// identity (each name with "\" and ":" escaped, then ":"-joined; unchanged for names without them).
+test('nma-global-inconsistency: two-arm bus studies whose names hold ":" are not read as one multi-arm design (Codex repro)', () => {
+  const p = NGI(), M = p.ctx.MaComparisons, arm = t => ({ treatment: t, mean: 0, sd: 1, n: 100 });
+  const env = { effectMeasure: 'MD', studies: [['A', 'B:C'], ['A:B', 'C'], ['A', 'C'], ['A:B', 'B:C']].map((a, i) => ({ id: 'S' + (i + 1), arms: a.map(arm) })) };
+  const out = ngiRun(p, p.ctx.__almNgiBusText(M.toContrasts(env)));
+  assert.ok(out.r, out.msg);
+  assert.deepEqual([...out.r.trts].sort(), ['A', 'A:B', 'B:C', 'C']);
+  assert.doesNotMatch(out.msg, /multi-arm/);
+  // a real 3-arm bus study is still refused
+  const three = { effectMeasure: 'MD', studies: [{ id: 'T', arms: ['A', 'B', 'C'].map(arm) }, { id: 'U', arms: ['A', 'B'].map(arm) }] };
+  assert.match(ngiRun(p, p.ctx.__almNgiBusText(M.toContrasts(three))).msg, /multi-arm/);
+});
+test('nma-global-inconsistency: treatment names holding ":", ",", "|", "\\" or spaces never change the fit (bus import)', () => {
+  const p = NGI(), M = p.ctx.MaComparisons, R = rng(1212);
+  const arm = (t, mean) => ({ treatment: t, mean, sd: 1, n: 100 });
+  const base = ['A', 'B', 'C', 'D'];
+  const odd = [['A:B', 'B|C', 'C, D', 'D E'], ['x:', ':x', 'x\\:y', 'x:y'], ['p q', 'p:q', 'p, q', 'p|q'], ['1', '1:1', '1:1:1', '1\\1'],
+    ['A', 'B:C', 'A:B', 'C'], ['x', 'y:z', 'x:y', 'z']];   // last two: studies 0-1 and 2-3 both joined to "A:B:C" / "x:y:z" before
+  for (let n = 0; n < 12; n++) {
+    const studies = [];
+    for (let i = 0; i < 9; i++) {
+      const a = Math.floor(R() * 4); let b = Math.floor(R() * 4); if (a === b) b = (a + 1 + Math.floor(R() * 3)) % 4;
+      studies.push({ id: 'S' + i, arms: [arm(a, Math.round(R() * 100) / 100), arm(b, Math.round(R() * 100) / 100)] });
+    }
+    for (const [i, j] of [[0, 1], [1, 2], [2, 3], [0, 3]]) studies.push({ id: 'L' + i + j, arms: [arm(i, R()), arm(j, R())] });
+    const named = names => ({ effectMeasure: 'MD', studies: studies.map(s => ({ id: s.id, arms: s.arms.map(a => arm(names[a.treatment], a.mean)) })) });
+    const ref = ngiRun(p, p.ctx.__almNgiBusText(M.toContrasts(named(base))));
+    assert.ok(ref.r, ref.msg);
+    for (const names of odd) {
+      const o = ngiRun(p, p.ctx.__almNgiBusText(M.toContrasts(named(names))));
+      assert.ok(o.r, names + ': ' + o.msg);
+      for (const k of ['dQ', 'dDf', 'p']) assert.ok(Math.abs(o.r[k] - ref.r[k]) < 1e-12 || o.r[k] === ref.r[k], `${names} ${k} ${o.r[k]} vs ${ref.r[k]}`);
+      assert.equal(o.r.trts.length, 4, names.join(' / '));
+    }
+  }
+});
