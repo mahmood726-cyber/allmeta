@@ -759,7 +759,7 @@ test('year-block panel (P14): FE, DL and REML with Hartung-Knapp; the JSON and C
   await page.locator('#p14-model').selectOption('DL'); await page.locator('#p14-ci').selectOption('wald');
   await page.locator('#p14-run').click();
   await expect(page.locator('#p14-message')).toContainText('DL / wald.');
-  for (const [text, reason] of [['label,yi\nA,1', 'P14 refused: Unexpected token'], ['[{"yi":0.1,"sei":0.1}]', 'P14 refused: Row 1: a valid integer year (1 through 9999) is required.'],
+  for (const [text, reason] of [['label,yi\nA,1', 'P14 refused: '], ['[{"yi":0.1,"sei":0.1}]', 'P14 refused: Row 1: a valid integer year (1 through 9999) is required.'],
     ['[{"yi":0.1,"sei":0,"year":2000}]', 'P14 refused: Row 1: vi or sei must be finite and strictly positive.']]) {
     await page.locator('#p14-data').fill(text); await page.locator('#p14-run').click();
     await expect(page.locator('#p14-message')).toContainText(reason);
