@@ -305,10 +305,17 @@
     var point = 0, vInd = 0;
     for (i = 0; i < n; i++) { point += aw[i] * TE[i]; vInd += aw[i] * aw[i] * se[i] * se[i]; }
     if (r < k) {
+      // Every subgroup at one modifier level and x* elsewhere: the study says nothing about how the effect changes
+      // with the modifier, so its value at x* assumes no effect modification. Kept (main read these too), with a warning.
+      var allConstant = U.constant.every(function (c) { return c; });
+      var offLevel = allConstant && U.x.some(function (v) { return v !== 0; });
+      var offWarn = "The target x* lies outside the only effect-modifier level observed in this study, so its value at x* assumes no effect modification.";
       if (opts.points === "subgroups") {
-        if (U.constant.every(function (c) { return c; })) {
+        if (allConstant) {
           var pa = ivPool(X.map(function (row, jj) { return jj; }), TE, se);
-          return { TE: pa.TE, se: pa.se, beta: null, cov: null, degenerate: true, pooled: true };
+          var po = { TE: pa.TE, se: pa.se, beta: null, cov: null, degenerate: true, pooled: true };
+          if (offLevel) po.warning = offWarn;
+          return po;
         }
         // Estimable only if xu lies in the row space of Z (the span of V_r), to 1e-9 relative.
         var res = xu.slice(), nx = 0;
@@ -320,7 +327,9 @@
         if (!(vInd > 0) || !isFinite(vInd) || !isFinite(point)) return refuse;
         return { TE: point, se: Math.sqrt(vInd), beta: null, cov: null, degenerate: true, pooled: false, basis: "estimable" };
       }
-      return { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true, pooled: false };
+      var of = { TE: TE[0], se: se[0], beta: null, cov: null, degenerate: true, pooled: false };
+      if (offLevel) of.warning = offWarn;
+      return of;
     }
     // Full rank: beta_u = V diag(1/s) U' TE and B = V diag(1/s) U' (k x n), mapped back to raw units with T
     // (beta_raw = T beta_u: beta_0 = bu_0 - sum_j bu_j c_j / s_j, beta_j = bu_j / s_j).
@@ -396,7 +405,7 @@
     opts = opts || {};
     if (!NMA) return { ok: false, error: "shared/nma-multiarm-v1.js not available" };
     var rho = opts.rho || null, alpha = opts.alpha != null ? opts.alpha : 0.05;
-    var interp = [], rows = [];
+    var interp = [], rows = [], studyWarnings = [];
     for (var i = 0; i < studies.length; i++) {
       var st = studies[i];
       var design = _studyToDesign(st, rho);
@@ -404,7 +413,9 @@
         points: st.X ? opts.points : "overall-first" });
       if (r.error) return { ok: false, error: "Nothing was calculated. Study " + st.study + ": " + r.error, interpolated: interp };
       interp.push({ study: st.study, t1: st.t1, t2: st.t2, est: r.TE, se: r.se,
-        degenerate: r.degenerate, pooled: !!r.pooled, basis: r.basis || null, beta: r.beta, slope: r.beta ? r.beta[1] : null });
+        degenerate: r.degenerate, pooled: !!r.pooled, basis: r.basis || null, beta: r.beta, slope: r.beta ? r.beta[1] : null,
+        warning: r.warning || null });
+      if (r.warning) studyWarnings.push("Study " + st.study + ": " + r.warning);
       rows.push({ study: st.study, t1: st.t1, t2: st.t2, est: r.TE, se: r.se });
     }
     var nmaFit = NMA.fit(rows, { ref: opts.ref, model: opts.model || "fe" });
@@ -428,7 +439,7 @@
       ok: true, refTreat: ref, treatments: treats, nonref: nonref, d: d, cov: cov,
       tau2: nmaFit.tau2, Q: nmaFit.Q, df: nmaFit.df, model: (opts.model || "fe"),
       contrasts: contrasts, interpolated: interp, xTarget: xTarget, alpha: alpha,
-      warnings: nmaFit.warnings,
+      warnings: studyWarnings.concat(nmaFit.warnings || []),
     };
   }
 

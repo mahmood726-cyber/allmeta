@@ -119,8 +119,9 @@
           </label>
           <label><span class="lbl">&nbsp;</span><button type="button" id="run" class="primary" style="width:100%">Run NMI</button></label>
         </div>
-        <div class="note"><strong>Reduction:</strong> a single EM with two subgroup points (Independent covariance) makes each study's interpolation identical to ordinary subgroup meta-regression <code>rma(yi, vi, mods=~x)</code> evaluated at x&#42;; a network with no EM variation reduces to the plain anchored (Bucher) NMA. A study whose two subgroups have the same EM level gives no slope: its two subgroup effects are pooled by inverse variance (fixed effect) and that pool is used at any x&#42;. Both reductions are pinned in <code>tests/test_nmi.py</code>.</div>
+        <div class="note"><strong>Reduction:</strong> a single EM with two subgroup points (Independent covariance) makes each study's interpolation identical to ordinary subgroup meta-regression <code>rma(yi, vi, mods=~x)</code> evaluated at x&#42;; a network with no EM variation reduces to the plain anchored (Bucher) NMA. A study whose two subgroups have the same EM level gives no slope: its two subgroup effects are pooled by inverse variance (fixed effect) and that pool is used at any x&#42;; when x&#42; is not that level, a warning names the study, since the pool then assumes no effect modification. Both reductions are pinned in <code>tests/test_nmi.py</code>.</div>
         <p id="err" class="err"></p>
+        <p id="nmi-warn" class="err" role="status"></p>
       </div>
     </section>
     <section class="col-right">
@@ -209,6 +210,7 @@
 
     function run() {
       var err = document.getElementById("err"); err.textContent = "";
+      var warnEl = document.getElementById("nmi-warn"); warnEl.textContent = "";
       // Clear first, so a refusal never leaves the previous network on screen.
       ["interprows", "net", "forest", "interp", "atpill"].forEach(function (id) { document.getElementById(id).innerHTML = ""; });
       var data = readRows();
@@ -242,6 +244,7 @@
       document.getElementById("atpill").textContent = "x∗ = " + xstar + "  ·  " + (model === "re" ? "random" : "fixed") + "  ·  " + (100 * (1 - alpha)).toFixed(0) + "% CI";
       renderInterp(fit);
       renderNetwork(fit, naive, alpha);
+      warnEl.textContent = (fit.warnings || []).map(function (w) { return "⚠ " + w; }).join(" ");
     }
 
     function renderInterp(fit) {
