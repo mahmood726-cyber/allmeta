@@ -328,8 +328,13 @@ class NetworkMetaAnalysis {
         // Cohen's d
         const d = (m2 - m1) / sp;
 
-        // Hedges' correction
-        const J = 1 - 3 / (4 * (n1 + n2 - 2) - 1);
+        // Hedges' correction: the exact factor J(m) = Γ(m/2) / (sqrt(m/2) Γ((m−1)/2)), m = n1 + n2 − 2,
+        // as metafor::escalc("SMD"); 1 − 3/(4m − 1) is its approximation (off by about 1e-6 at m = 50)
+        // and is kept only if the shared tail library is not loaded.
+        const m = n1 + n2 - 2;
+        const J = (typeof AlmTail !== 'undefined' && AlmTail && typeof AlmTail._lgamma === 'function' && m > 1)
+            ? Math.exp(AlmTail._lgamma(m / 2) - 0.5 * Math.log(m / 2) - AlmTail._lgamma((m - 1) / 2))
+            : 1 - 3 / (4 * m - 1);
         const g = d * J;
 
         // Variance
@@ -1627,6 +1632,9 @@ class NetworkMetaAnalysis {
      * Standard normal CDF
      */
     normalCDF(z) {
+        // Exact to double precision when the shared tail library is loaded (the page loads it before the
+        // engines); the polynomial below is accurate to about 1e-7 only.
+        if (typeof AlmTail !== 'undefined' && AlmTail && typeof AlmTail.pnormUpper === 'function') return AlmTail.pnormUpper(-z);
         const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
         const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
 
