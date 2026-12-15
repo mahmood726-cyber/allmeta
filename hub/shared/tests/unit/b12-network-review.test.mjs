@@ -689,3 +689,44 @@ test('nmi: interpolation is invariant to modifier units, shifts and subgroup ord
     }
   }
 });
+
+// ---------------------------------------------------------------- PR 904 review round 10
+// (1) Constancy was magnitude-relative, so X = [[1000], [1000.0000000001]] (two distinct levels) was called constant:
+//     1, SE 0.0707 instead of 0, SE 0.1. Two distinct doubles are distinct data: a column is constant only if max === min.
+// (2) cov "minnorm" passed the unit-free rank test but solved the raw normal equations: olsBeta returned null and
+//     interpolateStudy threw. Every mode now solves on the unit-free design and refuses, never throws.
+// Property: data placed at an origin O (0, 1e3, 1e12, 2**40) with tiny spreads (1e-10, i/1024) gives the same effect as
+// the exactly-computed offsets x - O, in every cov mode. The point estimate (and the independent SE) must agree to
+// 1e-10 relative. The min-norm SE is the reference's origin-dependent construction (a minimum-norm solution is not
+// shift-invariant), so for it the test asserts: no exception, a finite positive SE or a refusal, and at an observed
+// design row the SE equals that row's SE (every solution of the min-norm constraints satisfies this).
+test('nmi: distinct close levels are distinct; every cov mode survives large origins and tiny spreads without throwing', () => {
+  const sub = { points: 'subgroups' };
+  const r1 = NMI.interpolateStudy({ X: [[1000], [1000.0000000001]], TE: [0, 2], se: [0.1, 0.1] }, [1000], sub);
+  close(r1.TE, 0, 1e-9, 'round 10 (1) TE'); close(r1.se, 0.1, 1e-9, 'round 10 (1) se');
+  const r2 = NMI.interpolateStudy({ X: [[1000], [1000.000001]], TE: [0, 2], se: [0.1, 0.1] }, [1000], { points: 'subgroups', cov: 'minnorm' });
+  assert.ok(!r2.error, String(r2.error)); close(r2.TE, 0, 1e-9, 'round 10 (2) TE'); close(r2.se, 0.1, 1e-9, 'round 10 (2) se');
+  const rel = (a, b, what) => assert.ok(Math.abs(a - b) <= 1e-10 * Math.max(1, Math.abs(b)), `${what}: ${a} vs ${b}`);
+  const designs = [
+    { d: [[0], [1], [3]], TE: [0, 2, 3.5], se: [0.1, 0.2, 0.15], t: [[2], [1]] },
+    { d: [[0, 0], [1, 2], [3, 1], [2, 2]], TE: [0, 2, 3.5, 1], se: [0.1, 0.2, 0.15, 0.3], t: [[1.5, 1], [3, 1]] },
+  ];
+  for (const O of [0, 1e3, 1e12, 2 ** 40]) for (const sp of [1e-10, 1 / 1024, 3 / 1024]) for (const D of designs) {
+    const Xs = D.d.map(r => r.map(v => O + v * sp)), off = Xs.map(r => r.map(v => v - O));       // v - O is exact
+    for (const tt of D.t) {
+      const ts = tt.map(v => O + v * sp), toff = ts.map(v => v - O);
+      for (const cov of ['independent', 'minnorm']) {
+        const what = `O ${O} spread ${sp} p ${tt.length} x* ${tt} ${cov}`;
+        let a, b;
+        assert.doesNotThrow(() => { a = NMI.interpolateStudy({ X: Xs, TE: D.TE, se: D.se }, ts, { points: 'subgroups', cov }); }, what);
+        b = NMI.interpolateStudy({ X: off, TE: D.TE, se: D.se }, toff, { points: 'subgroups', cov });
+        if (a.error) { assert.equal(cov, 'minnorm', what + ' only min-norm may refuse: ' + a.error); continue; }
+        assert.ok(Number.isFinite(a.se) && a.se > 0, what + ' se ' + a.se);
+        rel(a.TE, b.TE, what + ' TE');
+        if (cov === 'independent') rel(a.se, b.se, what + ' se');
+        const row = Xs.findIndex(r => r.every((v, j) => v === ts[j]));
+        if (row >= 0) rel(a.se, D.se[row], what + ' se at observed row');
+      }
+    }
+  }
+});
