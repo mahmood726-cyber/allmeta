@@ -15,7 +15,8 @@
             { "app": "hsroc",     "why": "Hierarchical SROC model (Rutter & Gatsonis). Use when threshold variation dominates." }
         ] },
         { "label": "Single-arm proportions / rates (no comparator)", "recommend": [
-            { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." }
+            { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." },
+            { "app": "rate-glmm",     "why": "Events over person-time: Poisson-normal mixed model for incidence rates and rate ratios, no continuity correction." }
         ] },
         { "label": "Dose-response data (continuous exposure)", "recommend": [
             { "app": "dosehtml",              "why": "Generalised least-squares dose-response with quadratic / restricted-cubic-spline models (Orsini & Greenland)." },
@@ -43,8 +44,7 @@
       "options": [
         { "label": "Yes — rare events / zero cells",   "recommend": [
             { "app": "rare-events-glmm", "why": "Unconditional binomial-normal GLMM. No continuity correction; correct frequentist properties even with zeros." },
-            { "app": "mh-peto",          "why": "Mantel-Haenszel and Peto OR — closed-form, no priors, robust for sparse data." },
-            { "app": "rate-glmm",        "why": "If the data are events over person-time: Poisson-normal mixed model for rates and rate ratios, no continuity correction." }
+            { "app": "mh-peto",          "why": "Mantel-Haenszel and Peto OR — closed-form, no priors, robust for sparse data." }
         ] },
         { "label": "No — events common, no zeros", "next": "pairwise-binary-common" }
       ]
