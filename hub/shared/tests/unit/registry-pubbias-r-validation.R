@@ -1,7 +1,7 @@
 # registry-pubbias: archived R reference (metafor).
 # Published-only and registry-complete pools: rma(method = "PM"). Egger: regtest(model = "lm",
 # predictor = "sei") on the published set (classical Egger; its sei coefficient is the Egger
-# intercept). Shift = complete mu - published mu; "meaningful" when |shift| > qnorm(.975) * SE(published).
+# intercept). Shift = complete mu - published mu; "meaningful" when |shift| > 1.96 * SE(published).
 # Classification as the page: no ghosts -> inference-only; meaningful shift -> measured-bias;
 # Egger p < 0.10 -> spurious-asymmetry; else no-bias.
 # Run: Rscript registry-pubbias-r-validation.R > registry-pubbias-r-validation.json
@@ -16,7 +16,7 @@ case <- function(name, py, ps, gy = numeric(0), gs = numeric(0)) {
   ep <- if (is.null(e)) NA else e$pval
   eb <- if (is.null(e)) NA else unname(coef(e$fit)[2])
   shift <- if (length(gy)) cc$b[1] - p$b[1] else 0
-  cls <- if (!length(gy)) "inference-only" else if (abs(shift) > qnorm(.975) * p$se) "measured-bias" else if (!is.na(ep) && ep < .1) "spurious-asymmetry" else "no-bias"
+  cls <- if (!length(gy)) "inference-only" else if (abs(shift) > 1.96 * p$se) "measured-bias" else if (!is.na(ep) && ep < .1) "spurious-asymmetry" else "no-bias"
   sprintf('{"name":"%s","published":%s,"ghosts":%s,"pub":{"mu":%s,"se":%s,"tau2":%s},"complete":{"mu":%s,"se":%s,"tau2":%s},"shift":%s,"egger":{"p":%s,"intercept":%s},"classification":"%s"}',
     name, arr(py, ps), arr(gy, gs), num(p$b[1]), num(p$se), num(p$tau2), num(cc$b[1]), num(cc$se), num(cc$tau2), num(shift), num(ep), num(eb), cls)
 }
@@ -62,4 +62,10 @@ cases <- c(cases, case("rand36", c(-0.0289, 0.1036, 0.0174, 0.0067, -0.0357, -0.
 cases <- c(cases, case("rand37", c(-1.2098, 0.5705, 0.6919, -0.7811, 0.4071, 0.1805), c(0.1493, 0.4064, 0.6386, 0.7589, 1.0085, 0.3089), c(0.4408, -0.4642), c(0.1762, 0.9361)))
 cases <- c(cases, case("rand38", c(14.263, 1.5486, 0.3332, -1.2172, -20.7109, 42.4708, 7.9947, 18.4715, 22.5281, -8.8298), c(2.0841, 15.6438, 14.7412, 15.4524, 8.2191, 15.8179, 12.7588, 10.9848, 19.475, 15.3308), c(-18.4902, 0.4667, 5.0773), c(14.877, 7.6911, 15.7466)))
 cases <- c(cases, case("rand39", c(0.0287, 0.0169, 0.0065, -0.0336, -0.0363, 0.0224, 0.0022, 0.025, 0.0153, -0.0018, 0.0746, -0.022), c(0.0458, 0.0061, 0.0234, 0.0476, 0.0096, 0.0264, 0.0399, 0.0458, 0.0097, 0.013, 0.0098, 0.0235), c(0.0213, -0.086, -0.0844, 0.023), c(0.029, 0.0244, 0.0183, 0.0111)))
+# Synthetic regression fixtures, not observed trials: the first pair lies between
+# qnorm(.975) and 1.96 times published SE; the second exceeds both thresholds.
+cases <- c(cases, case("threshold-positive", c(0, 0), c(1, 1), c(4.1577454469700283), c(1)))
+cases <- c(cases, case("threshold-negative", c(0, 0), c(1, 1), c(-4.1577454469700283), c(1)))
+cases <- c(cases, case("measured-positive", c(0, 0), c(1, 1), c(4.2), c(1)))
+cases <- c(cases, case("measured-negative", c(0, 0), c(1, 1), c(-4.2), c(1)))
 cat('{"source":"metafor::rma PM + regtest(model=lm, predictor=sei)","R_version":"', R.version.string, '","metafor_version":"', as.character(packageVersion("metafor")), '","cases":[', paste(cases, collapse = ","), ']}\n', sep = "")
