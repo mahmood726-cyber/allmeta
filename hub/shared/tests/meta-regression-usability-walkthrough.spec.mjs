@@ -18,7 +18,10 @@ const MESSAGES = ['#stats-wrap', '#warn-banner', '#svg-host'];
 function watch(page) {
   const w = { external: [], errors: [] };
   page.on('request', (r) => { if (!LOCAL.test(r.url())) w.external.push(r.url()); });
-  page.on('pageerror', (e) => w.errors.push(e.message));
+  // WebKit reports a refused file:// fetch ("Fetch API cannot load file:///.../glossary.json due to access control
+  // checks") as a page error even though tooltips.js catches the rejection and falls back. Only that exact message
+  // for a local file is ignored; any other page error, and any network request, still fails the test.
+  page.on('pageerror', (e) => { if (!/^(Fetch API cannot load )?(file:)?\/\/\/?\S*\.json due to access control checks\.$/.test(e.message)) w.errors.push(e.message); });
   return w;
 }
 async function shown(page) {
@@ -50,10 +53,14 @@ test.describe(`${APP} usability`, () => {
     expect(w.errors).toEqual([]);
   });
 
-  test('1b zero install: file:// with the network offline', async ({ page, context }) => {
+  test('1b zero install: file:// with the network offline', async ({ page, context, browserName }) => {
     const w = watch(page);
-    await context.setOffline(true);
+    // WebKit refuses any navigation, file:// included, in an offline context ("WebKit encountered an internal
+    // error"), so there the page is loaded first and the network cut before the analysis runs. w.external still
+    // fails the test if the page asks the network for anything at load or at Run, in every engine.
+    if (browserName !== 'webkit') await context.setOffline(true);
     await page.goto(FILE_URL);
+    if (browserName === 'webkit') await context.setOffline(true);
     await coreVisible(page);
     await page.locator('#btn-run').click();
     await coreVisible(page);
@@ -90,8 +97,8 @@ test.describe(`${APP} usability`, () => {
     { name: 'negative SE', text: 'A, -0.28, 0.12, 32\nB, -0.22, -0.09, 35\nC, -0.15, 0.11, 42\nD, -0.10, 0.13, 48\nE, 0.04, 0.15, 55', want: /Line 2: SE≤0/ },
     { name: 'k = 1', text: 'A, -0.28, 0.12, 32', want: /k = 1 .*needs k ≥ 4/ },
     { name: 'empty', text: '', want: /Need ≥3 studies/ },
-    { name: 'mismatched columns (too few and too many)', text: 'A, -0.28, 0.12\nB, -0.22, 0.09, 35, 9\nC, -0.15, 0.11, 42\nD, -0.10, 0.13, 48\nE, 0.04, 0.15, 55\nF, -0.05, 0.14, 51', want: /Line 1.*Line 2/s,
-      known: 'ISSUE: a five-column line "B, -0.22, 0.09, 35, 9" is read from the LAST three fields (estimate 0.09, SE 35, moderator 9) with label "B, -0.22", silently; only the short line is reported.' },
+    { name: 'mismatched columns (too few and too many)', text: 'A, -0.28, 0.12\nB, -0.22, 0.09, 35, 9\nC, -0.15, 0.11, 42\nD, -0.10, 0.13, 48\nE, 0.04, 0.15, 55\nF, -0.05, 0.14, 51', want: /Line 1.*Line 2/s },
+      // B2/B5 fixed: the five-column line is refused with a note (it was read from its last three fields, silently).
   ];
   for (const c of CASES) {
     test(`4 input error: ${c.name}`, async ({ page }, info) => {
@@ -131,6 +138,9 @@ test.describe(`${APP} usability`, () => {
     await page.goto(PAGE);
     await coreVisible(page);
     await page.evaluate(() => { const t = document.getElementById('f-data'); t.value = t.value.replace('Trial A, -0.28', 'Trial A, -0.98'); });
+    // Compare the focus and blur end states, not a frame of the button's 150 ms box-shadow transition: headless
+    // WebKit does not advance CSS transitions between these reads, so both reads returned the start value.
+    await page.locator('#btn-run').evaluate((e) => { e.style.transition = 'none'; });
     let tabsToRun = 0;
     while (tabsToRun < 25 && !(await page.evaluate(() => document.activeElement && document.activeElement.id === 'btn-run'))) { await page.keyboard.press('Tab'); tabsToRun++; }
     expect(tabsToRun).toBeLessThan(25);
