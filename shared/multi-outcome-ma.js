@@ -521,7 +521,7 @@
     var maxIter = opts.maxIter || 200;
     var nParams = K + K * (K - 1) / 2;
 
-    // Seed from per-outcome DL τ (log-scale) and zero partial corrs.
+    // Seed from per-outcome REML τ (log-scale) and zero partial corrs.
     // The Newton search runs on standardized rows (each outcome in units of its median
     // within-study SE), so its seed floors, finite-difference steps and convergence
     // tests are relative; until 2026-11-15 they were absolute and the path depended on
@@ -595,11 +595,11 @@
       return { theta: theta, f: fCur };
     }
 
-    // Multi-start. One start from the per-outcome DL taus stopped at a worse REML optimum
+    // Multi-start. One start from the per-outcome REML taus stopped at a worse REML optimum
     // on 4 of 30 random K = 3/4 sets (archived check against metafor::rma.mv struct = "UN";
     // -2logL_R up to 3.1 above metafor's, pooled mu off by up to 0.047): with the log-
     // Cholesky diagonal, a tau that drifts toward 0 has a vanishing gradient and the search
-    // sticks there. Starts: the DL seed, the seed with every tau raised to at least 0.5
+    // sticks there. Starts: the REML seed, the seed with every tau raised to at least 0.5
     // within-study SEs, unit taus, and unit taus with +/-0.5 off-diagonal Cholesky entries.
     // Keep the lowest finite objective after each full search, including the original seed.
     var starts = [seedTaus.concat(new Array(nOff).fill(0)),
