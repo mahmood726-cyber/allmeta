@@ -329,3 +329,50 @@ test('multi-outcome-nma: a treatment named __proto__ gets its own effect row', (
   assert.ok(Object.prototype.hasOwnProperty.call(f.effects[0], '__proto__'));
   close(f.effects[0]['__proto__'].estimate, -0.3941601, 1e-6, '__proto__ = B');
 });
+
+// ---------------------------------------------------------------- PR 904 review round 2
+// nmi: "no EM variation -> pool the subgroups" also fired when the design was only rank-deficient (correlated
+// modifiers). Pool only identical design rows; a target that is an observed row uses that row; an estimable target
+// (in the row space of [1|X]) is computed on a full-rank column subset; anything else is refused, naming the study.
+// R 4.6.0 (MASS::ginv sandwich and lm(y ~ x1 + x2) with x2 aliased agree):
+//   X = (0,0),(1,1),(.5,.5),(1,1), TE = 0, 2, .7, 1.6, se = .1, .2, .3, .25, target (.25,.25):
+//   est 0.386363636364, se 0.113203721867; review case X = (0,0),(1,1), TE 0, 2, target (0,0): est 0, se 0.1.
+test('nmi: a rank-deficient design is not pooled: observed target row, estimable target (R), refusal otherwise', () => {
+  const sub = { points: 'subgroups' };
+  const a = NMI.interpolateStudy({ X: [[0, 0], [1, 1]], TE: [0, 2], se: [0.1, 0.1] }, [0, 0], sub);
+  close(a.TE, 0, 1e-12, 'observed row TE'); close(a.se, 0.1, 1e-12, 'observed row se');
+  assert.equal(a.pooled, false);
+  const b = NMI.interpolateStudy({ X: [[0, 0], [1, 1], [0.5, 0.5], [1, 1]], TE: [0, 2, 0.7, 1.6], se: [0.1, 0.2, 0.3, 0.25] }, [0.25, 0.25], sub);
+  close(b.TE, 0.386363636364, 1e-9, 'estimable TE'); close(b.se, 0.113203721867, 1e-9, 'estimable se');
+  const c = NMI.interpolateStudy({ X: [[0, 0], [1, 1]], TE: [0, 2], se: [0.1, 0.1] }, [1, 0], sub);
+  assert.ok(c.error, JSON.stringify(c));
+  const st = (s, t1, t2, X, TE, se) => ({ study: s, t1, t2, X, TE, se });
+  const f = NMI.fit([st('Odd', 'A', 'B', [[0, 0], [1, 1]], [0, 2], [0.1, 0.1]), st('T2', 'A', 'C', [[0, 0], [1, 0], [0, 1]], [0.1, 0.5, 0.4], [0.1, 0.1, 0.1])], [1, 0], { ref: 'A', model: 'fe', points: 'subgroups' });
+  assert.equal(f.ok, false); assert.match(f.error, /study Odd/i);
+  const same = NMI.interpolateStudy({ X: [[1, 0], [1, 0]], TE: [0.3, 0.5], se: [0.1, 0.1] }, [0.5, 0.5], sub);
+  assert.equal(same.pooled, true); close(same.TE, 0.4, 1e-12, 'identical rows pooled');
+});
+
+// multi-outcome-nma: complementary outcome rows of one contrast (main read them) are merged before the arm-count check.
+test('multi-outcome-nma: complementary outcome rows for one contrast are merged; an outcome given twice is refused', () => {
+  const other = [['S2', 'A', 'B', -0.1, 0.12, -0.2, 0.15], ['S3', 'A', 'C', 0.3, 0.1, 0.1, 0.2], ['S4', 'B', 'C', 0.2, 0.15, 0.25, 0.2]];
+  const mk = rows => { const by = {}, order = []; for (const r of rows) { if (!by[r[0]]) { by[r[0]] = []; order.push(r[0]); } by[r[0]].push({ trtA: r[1], trtB: r[2], outcomes: [{ yi: r[3], sei: r[4] }, { yi: r[5], sei: r[6] }] }); } return order.map(id => ({ id, contrasts: by[id] })); };
+  const one = MO.fit(mk([['S1', 'A', 'B', 0.2, 0.1, 0.4, 0.2]].concat(other)), ['A', 'B', 'C'], { K: 2 });
+  assert.equal(one.ok, true);
+  for (const split of [[['S1', 'A', 'B', 0.2, 0.1, NaN, NaN], ['S1', 'A', 'B', NaN, NaN, 0.4, 0.2]],
+    [['S1', 'A', 'B', 0.2, 0.1, NaN, NaN], ['S1', 'B', 'A', NaN, NaN, -0.4, 0.2]]]) {
+    const two = MO.fit(mk(split.concat(other)), ['A', 'B', 'C'], { K: 2 });
+    assert.equal(two.ok, true, two.error);
+    for (const k of [0, 1]) for (const t of ['B', 'C']) {
+      close(two.effects[k][t].estimate, one.effects[k][t].estimate, 1e-12, 'est ' + k + t);
+      close(two.effects[k][t].se, one.effects[k][t].se, 1e-12, 'se ' + k + t);
+    }
+  }
+  const dup = MO.fit(mk([['S1', 'A', 'B', 0.2, 0.1, NaN, NaN], ['S1', 'A', 'B', 0.3, 0.1, NaN, NaN]].concat(other)), ['A', 'B', 'C'], { K: 2 });
+  assert.equal(dup.ok, false); assert.match(dup.error, /Study S1 gives outcome 1 for A vs B more than once/);
+  const p = loadPage('multi-outcome-nma/index.html', { shared: ['shared/multi-outcome-nma.js'], pick: s => s.includes('AlmMultiOutcomeNMA.fit') });
+  p.el('f-ref').value = 'A';
+  p.el('src').value = 'S1, A, B, 0.2, 0.1, NA, NA\nS1, A, B, NA, NA, 0.4, 0.2'; p.fire('btn-run');
+  const eff = text(p.ctx.document.querySelector('#effects tbody').innerHTML);
+  assert.match(eff, /B vs A Outcome 1 0\.2000 0\.1000/, eff); assert.match(eff, /B vs A Outcome 2 0\.4000 0\.2000/, eff);
+});

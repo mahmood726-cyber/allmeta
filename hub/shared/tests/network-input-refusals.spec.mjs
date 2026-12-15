@@ -125,3 +125,21 @@ test("network pages: a first line of words that does not name the columns is ski
   await page.click("#btn-run");
   await expect(page.locator("#result")).toContainText("Line 2");
 });
+
+test("nmi: study and treatment names with markup are shown as text, never run", async ({ page }) => {
+  await page.goto("/nmi/index.html");
+  const run = () => page.locator("button", { hasText: /run|fit|interpolate/i }).first().click();
+  await run();
+  await expect(page.locator("#net tr").first()).toBeVisible();
+  const N = "<img src=x onerror=window.__xss=1>", T = "<img src=y onerror=window.__xss=2>";
+  await page.locator("#rows tr").nth(0).locator("input").nth(0).fill(N);
+  for (const i of [0, 1]) await page.locator("#rows tr").nth(i).locator("input").nth(2).fill(T);
+  await run();
+  await expect(page.locator("#interprows")).toContainText(N);
+  await expect(page.locator("#net")).toContainText(T);
+  await page.locator("#rows tr").nth(0).locator("input").nth(0).fill('Smith "2001"');   // a quote must not end the value attribute
+  await run();
+  await page.locator("#add").click();   // re-renders the rows from their values
+  await expect(page.locator("#rows tr").nth(0).locator("input").nth(0)).toHaveValue('Smith "2001"');
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
