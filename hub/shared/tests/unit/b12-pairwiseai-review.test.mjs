@@ -139,9 +139,15 @@ each(ALL, 'B2 CSV import', f => {
   assert.doesNotMatch(importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110').alerts[0], /read by their place/);
   // review of #906, round 3: a CI column (a range) neither turns bi into non-events nor is read as a count
   assert.deepEqual(importCsv(f, 'Study,ai,n1,bi,n2,CI\nA,10,100,20,110,0.2-0.9').rows, want);
-  const bad = importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110\nB,10,100,0.2-0.9,110');
+  // review of #906, round 6: a count is read as main read it (0.2-0.9 as 0, named to the user); one main had no number
+  // for (NA, text, blank) or a negative one leaves its row out
+  const ranged = importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,10,100,20,110\nB,10,100,0.2-0.9,110');
+  assert.deepEqual(ranged.rows, [...want, { name: 'B', events_t: 10, n_t: 100, events_c: 0, n_c: 110 }]);
+  assert.match(ranged.alerts[0], /Imported 2 studies[\s\S]*Read as earlier versions of this page read them: B, column 4: "0\.2-0\.9" read as 0/);
+  const bad = importCsv(f, 'Study,Events_T,N_T,Events_C,N_C\nA,+10,100,20,110.0\nB,10,100,see text,110\nC,10,-100,20,110');
   assert.deepEqual(bad.rows, want);
-  assert.match(bad.alerts[0], /Imported 1 studies[\s\S]*Left out 1 row\(s\) with a count that is missing or not a whole number: B/);
+  assert.doesNotMatch(bad.alerts[0], /Read as earlier versions/);
+  assert.match(bad.alerts[0], /Imported 1 studies[\s\S]*Left out 2 row\(s\) with a count that is missing, not a number or negative: B, C/);
   // review of #906/#926, round 4: the schema comes from the header alone. metafor's cells with totals read ci as the
   // control events and say so; a malformed row is left out without changing the other rows
   const cells = importCsv(f, 'study,ai,bi,ci,di,n1,n2\nA,1,9,2,98,10,100');
@@ -500,6 +506,20 @@ each(ALL, 'B15 a failed run clears the last result', f => {
   const run = src(f);
   assert.match(run, /Analysis failed:["'], \w+\)[;,]\s*pwClearResults\(/);
   assert.match(run, /pwClearResults\(["']At least 2 valid studies/);
+});
+// Codex note on #906, round 6: a failed run left the last power, GRADE and meta-regression output (Advanced panel) and
+// the meta-regression plot on screen, with the panels above them cleared.
+each(ALL, 'B15 a failed run also clears the power, GRADE and meta-regression output', f => {
+  const purged = [];
+  const c = page(f, ['pwClearResults'], { Plotly: { purge: el => purged.push(el.id) } });
+  for (const id of ['powerResults', 'powerAnalysisResults', 'gradeResults', 'metaregResults', 'metaregPlot']) c.els[id] = { id, innerHTML: 'old ' + id, style: {} };
+  c.pwClearResults('refused');
+  for (const id of ['powerResults', 'powerAnalysisResults', 'gradeResults', 'metaregResults']) {
+    assert.doesNotMatch(c.els[id].innerHTML, /old/, id);
+    assert.match(c.els[id].innerHTML, /No results: refused/, id);
+  }
+  assert.equal(c.els.metaregPlot.innerHTML, '');
+  assert.deepEqual(purged, ['metaregPlot']);
 });
 each(OLD, 'B15 log.error does not call itself', f => {
   const m = /const log = \{[\s\S]*?\};/.exec(src(f))[0];

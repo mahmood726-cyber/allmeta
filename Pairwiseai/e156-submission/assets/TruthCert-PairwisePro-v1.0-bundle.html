@@ -3525,21 +3525,30 @@ function schemaFromHeader(header) {
   return done(s)
 }
 
-// A cell that can be read as a count: a whole number. A blank, NA, a range such as 0.2-0.9, text or 12.5 is not.
+// A count as main read it: parseInt of the cell (main: parseInt(cell) || 0), so +10, 10.0 and " 10 " are 10, 12.5 is
+// 12, 1e1 is 1, 0x10 is 16 and 10abc is 10 (review of #906, round 6: what main read as a number is kept). null when
+// main had no number for the cell (a blank, NA, text: main put 0) or a negative one: that cell is never a count.
+// exact: the cell, as a decimal number, is that value (+10, 10.0, 1e0); otherwise the page says how it was read.
 function pairwiseCsvCount(v) {
-  return /^\d+(\.0*)?$/.test(String(null == v ? "" : v).trim().replace(/"/g, ""))
+  const c = String(null == v ? "" : v).trim().replace(/"/g, ""), m = parseInt(c);
+  return m >= 0 ? { value: m || 0, exact: !/^0x/i.test(c) && Number(c) === m } : null
 }
 
-// One row of a 2x2 CSV under a schema: {name, events_t, n_t, events_c, n_c}, or {name, bad: true} when a count it
-// uses is missing or not a whole number, or (metafor's cells) a total named in the file differs from events +
-// non-events. Only this row's cells are read.
+// One row of a 2x2 CSV under a schema: {name, events_t, n_t, events_c, n_c, notes}, or {name, bad: true} when a count
+// it uses is one main could not read (blank, NA, text) or is negative, or (metafor's cells) a total named in the file
+// differs from events + non-events. notes names each cell read as main read it but not equal to what it says (12.5
+// read as 12). Only this row's cells are read.
 function pairwiseCsvRow(s, t, at) {
-  const name = s.label >= 0 ? t[s.label] : t[0],
-    cols = [s.et, s.nt, s.ec, s.nc, s.checkT, s.checkC].flat().filter(k => k >= 0);
-  if (!cols.every(k => pairwiseCsvCount(t[k]))) return { name: name || "row " + at, bad: !0 };
-  const v = k => [].concat(k).reduce((a, j) => a + parseInt(t[j], 10), 0),
-    r = { name, events_t: v(s.et), n_t: v(s.nt), events_c: v(s.ec), n_c: v(s.nc) };
-  return s.checkT >= 0 && v(s.checkT) !== r.n_t || s.checkC >= 0 && v(s.checkC) !== r.n_c ? { name: name || "row " + at, bad: !0 } : r
+  const name = s.label >= 0 ? t[s.label] : t[0], who = name || "row " + at,
+    cols = [...new Set([s.et, s.nt, s.ec, s.nc].flat())], got = {};
+  for (const k of cols) if (!(got[k] = pairwiseCsvCount(t[k]))) return { name: who, bad: !0 };
+  // a total given beside metafor's cells is checked when it holds a number
+  for (const k of [s.checkT, s.checkC]) k >= 0 && (got[k] = pairwiseCsvCount(t[k]));
+  const v = k => [].concat(k).reduce((a, j) => a + got[j].value, 0),
+    r = { name, events_t: v(s.et), n_t: v(s.nt), events_c: v(s.ec), n_c: v(s.nc), notes: [] };
+  if (s.checkT >= 0 && got[s.checkT] && v(s.checkT) !== r.n_t || s.checkC >= 0 && got[s.checkC] && v(s.checkC) !== r.n_c) return { name: who, bad: !0 };
+  for (const k of Object.keys(got).map(Number).sort((a, b) => a - b)) got[k] && !got[k].exact && r.notes.push(`${who}, column ${k + 1}: "${String(t[k]).trim()}" read as ${got[k].value}`);
+  return r
 }
 
 // An imported 2x2 CSV as rows of the study table. A row that pairwiseCsvRow refuses is left out and named in `skipped`;
@@ -3549,21 +3558,24 @@ function pairwiseCsvImport(text) {
   if (lines.length < 2) return null;
   const sep = text.includes("\t") ? "\t" : ",",
     head = lines[0].split(sep), s = schemaFromHeader(head),
-    rows = [], skipped = [];
+    rows = [], skipped = [], noted = [];
   lines.slice(1).forEach((e, i) => {
     const r = pairwiseCsvRow(s, e.split(sep).map(e => e.trim().replace(/"/g, "")), i + 2);
-    r.bad ? skipped.push(r.name) : (r.n_t > 0 || r.n_c > 0) && rows.push(r)
+    if (r.bad) return void skipped.push(r.name);
+    const { notes, ...row } = r;
+    (row.n_t > 0 || row.n_c > 0) && (rows.push(row), noted.push(...notes))
   });
   const byPlace = s.placed.length > 0, col = k => `column ${s[k] + 1}`,
     keys = { "events T": "et", "N T": "nt", "events C": "ec", "N C": "nc" };
   return {
-    rows, skipped, byPlace,
+    rows, skipped, noted, byPlace,
     note: ("place" === s.mode ? ". No column was recognised by name, so the columns were read by their place (study, events T, N T, events C, N C): check the table" :
       byPlace ? `. The header does not name ${s.placed.join(", ")}, so ${1 === s.placed.length ? "it was" : "they were"} read by their place (${s.placed.map(f => f + ": " + col(keys[f])).join(", ")}), as before: check the table` : "") +
       ("cells" === s.mode ? ". The file was read with metafor's cell names: ai and bi are the treatment events and non-events, ci and di the control events and non-events" : "") +
       ("cells" !== s.mode && s.changed.length ? `. Read from other columns than earlier versions of this page: ${s.changed.map(f => "study" === f ? "study: " + (s.label >= 0 ? `"${head[s.label].trim()}"` : "column 1") : `${f}: "${(head[s[keys[f]]] || "").trim()}"`).join(", ")}` : "") +
-      (skipped.length ? `. Left out ${skipped.length} row(s) with a count that is missing or not a whole number` + ("cells" === s.mode && (s.checkT >= 0 || s.checkC >= 0) ? ", or whose events + non-events differ from the total given" : "") + `: ${skipped.join(", ")}` : "") +
-      (byPlace || "cells" === s.mode || s.changed.length || skipped.length ? "." : "")
+      (noted.length ? `. Read as earlier versions of this page read them: ${noted.join("; ")}` : "") +
+      (skipped.length ? `. Left out ${skipped.length} row(s) with a count that is missing, not a number or negative` + ("cells" === s.mode && (s.checkT >= 0 || s.checkC >= 0) ? ", or whose events + non-events differ from the total given" : "") + `: ${skipped.join(", ")}` : "") +
+      (byPlace || "cells" === s.mode || s.changed.length || noted.length || skipped.length ? "." : "")
   }
 }
 
@@ -12211,6 +12223,9 @@ function pwClearResults(why) {
     const p = document.getElementById("panel-" + id);
     if (p) p.innerHTML = '<div class="card"><div class="card__body"><p class="text-secondary">No results: ' + sanitizeHTML(String(why)) + "</p></div></div>";
   });
+  const msg = '<p class="text-secondary">No results: ' + sanitizeHTML(String(why)) + "</p>";
+  ["powerResults", "powerAnalysisResults", "gradeResults", "metaregResults"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = msg; });
+  const plot = document.getElementById("metaregPlot"); if (plot) { if ("undefined" != typeof Plotly && Plotly.purge) Plotly.purge(plot); plot.innerHTML = ""; }
 }
 
 // Peters' test under the names the bias card reads.

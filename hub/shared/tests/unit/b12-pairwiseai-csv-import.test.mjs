@@ -84,17 +84,26 @@ test('a CI column is not a count, and does not turn bi into non-events (review o
     assert.deepEqual(rows(t).rows, [{ name: 'A', events_t: 10, n_t: 100, events_c: 20, n_c: 110 }], ci);
     assert.deepEqual(rows(t).rows, mainImport(t).rows, ci);
   }
-  // all four of ai, bi, ci, di with a range in ci: still metafor's cells (round 4: the cells never change the schema), and
-  // the row is left out rather than read another way
-  assert.deepEqual(rows('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').rows, []);
-  assert.deepEqual(rows('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').skipped, ['A']);
+  // all four of ai, bi, ci, di with a range in ci: still metafor's cells (round 4: the cells never change the schema);
+  // main read the range as a number, 0 (parseInt), so ci is 0 (round 6: what main read as a number is kept) and the
+  // cell is named; a range main had no number for is left out
+  assert.deepEqual(rows('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 0, n_c: 8 }]);
+  assert.match(rows('Study,ai,bi,ci,di\nA,1,9,0.2-0.9,8').note, /Read as earlier versions of this page read them: A, column 4: "0\.2-0\.9" read as 0/);
+  assert.deepEqual(rows('Study,ai,bi,ci,di\nA,1,9,see text,8').skipped, ['A']);
   // metafor's cells in any case
   assert.deepEqual(rows('Study,AI,Bi,CI,dI\nA,1,9,2,8').rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 10 }]);
-  // a count that is not a whole number: the row is left out and named, the others are read
-  const p = rows('study,events_t,n_t,events_c,n_c\nA,1,10,2-3,20\nB,1,10,2,20\nC,1,12.5,2,20');
-  assert.deepEqual(p.rows.map(r => r.name), ['B']);
-  assert.deepEqual(p.skipped, ['A', 'C']);
-  assert.match(p.note, /Left out 2 row\(s\) with a count that is missing or not a whole number: A, C/);
+  // review of #906, round 6: each count is read as main read it (parseInt). A count main read as a number is kept, silently
+  // where it is that number (+10, 10.0, " 10 ") and named where it is not (12.5 read as 12, 1e1 as 1, 0x10 as 16, 10abc as
+  // 10, 2-3 as 2); a count main had no number for (blank, NA, text: main put 0) or a negative one leaves the row out
+  const p = rows('study,events_t,n_t,events_c,n_c\nA,1,10,2-3,20\nB,+1, 10 ,2.0,20\nC,1,12.5,2,20\nD,1e1,0x10,10abc,20\nE,1,10,NA,20\nF,1,,2,20\nG,1,-10,2,20\nH,1,10,see text,20');
+  assert.deepEqual(p.rows, [{ name: 'A', events_t: 1, n_t: 10, events_c: 2, n_c: 20 }, { name: 'B', events_t: 1, n_t: 10, events_c: 2, n_c: 20 },
+    { name: 'C', events_t: 1, n_t: 12, events_c: 2, n_c: 20 }, { name: 'D', events_t: 1, n_t: 16, events_c: 10, n_c: 20 }]);
+  // main's own numbers for the same cells (its column for events T and events C is right here; parseInt of each cell)
+  assert.deepEqual(mainImport('study,events_t,n_t,events_c,n_c\nD,1e1,0x10,10abc,20').rows.map(r => [r.events_t, r.events_c]), [[1, 10]]);
+  assert.deepEqual(p.noted, ['A, column 4: "2-3" read as 2', 'C, column 3: "12.5" read as 12', 'D, column 2: "1e1" read as 1', 'D, column 3: "0x10" read as 16', 'D, column 4: "10abc" read as 10']);
+  assert.deepEqual(p.skipped, ['E', 'F', 'G', 'H']);
+  assert.match(p.note, /Read as earlier versions of this page read them: A, column 4: "2-3" read as 2; C, column 3/);
+  assert.match(p.note, /Left out 4 row\(s\) with a count that is missing, not a number or negative: E, F, G, H/);
   // main read N T from events_t and N C from events_c (its substring rule): the corrected reading is named
   assert.equal(rows('study,events_t,n_t,events_c,n_c\nB,1,10,2,20').note, '. Read from other columns than earlier versions of this page: N T: "n_t", N C: "n_c".');
   // each build's import handler tells the user
@@ -108,9 +117,9 @@ test('every header main read the same as main; every other one only where main m
   assert.equal(r.n, 1395360 + 50000 + 20000);
   // every difference is one of main's misreads, and each listed class does occur
   assert.deepEqual([...r.classes.keys()].sort(), [...MAIN_MISREADS].sort());
-  // headers read exactly as main read them: 428,076 of 1,465,360 (round 4: every field a header does not name is read
-  // as main read it; the others differ only by the listed misreads)
-  assert.ok(r.equal > 425000, String(r.equal));
+  // files whose rows are exactly the rows main read: 432,073 of 1,465,360 (every field a header does not name,
+  // and every count, is read as main read it; the others differ only by the listed misreads)
+  assert.ok(r.equal > 430000, String(r.equal));
 });
 
 test('the check fails on the importer it replaced (control)', () => {

@@ -3499,105 +3499,117 @@
       }
     }
     
-                // The meaning of each column of a 2x2 CSV, decided from the header names alone: a cell never changes which column
-        // means what, so one malformed row cannot change how the other rows are read (review of #906/#926, round 4).
-        //   cells: ai, bi, ci and di all named (metafor's cells): events T = ai, N T = ai + bi, events C = ci, N C = ci + di;
-        //          totals that are also named (n_t/n1/n1i, n_c/n2/n2i) are checked against them, row by row.
-        //   named: each field by its own name (events_t/ai, n_t/n1/n1i, events_c/bi, n_c/n2/n2i, or names such as
-        //          "Control N"); ci is the control events only in metafor's ai, n1i, ci, n2i (no bi). A field the header does
-        //          not name is read as main read it: the column main's name rules found, or its place (events T 1, N T 2,
-        //          events C 3, N C 4); `placed` lists the fields read by place. Main's column is not used when it is one this
-        //          schema gives to another field, or notes / patients for a total (main misread those).
-        //   place: no column is named for any field: read by place (study, events T, N T, events C, N C), as main did.
-        // Fields are column indices, or two indices to add; label is the study column (-1: column 0). `changed` lists the
-        // fields read from another column than main read.
-        function schemaFromHeader(header) {
-          const low = header.map(h => String(h).trim().toLowerCase().replace(/"/g, "")),
-            tok = low.map(h => h.replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
-            has = (w, re) => w.some(x => re.test(x)),
-            T = /^(t|tx|trt|treat.*|exp|experimental|int|interv.*|active|1)$/,
-            C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
-            E = /^(events?|deaths?|cases?)$/,
-            N = /^(n|totals?|size|sample|patients|participants)$/,
-            at = x => low.indexOf(x),
-            first = xs => low.findIndex(h => xs.includes(h)),
-            study = low.findIndex(h => /study|name|author/.test(h)),
-            label = study >= 0 ? study : at("trial"),
-            names = { et: "events T", nt: "N T", ec: "events C", nc: "N C" }, place = { et: 1, nt: 2, ec: 3, nc: 4 },
-            // the columns main's importer read (its name rules, before its place fallback)
-            main = { et: low.findIndex(e => e.includes("event") && e.includes("t") || "events_t" === e || "ai" === e),
-              nt: low.findIndex(e => e.includes("n") && e.includes("t") || "n_t" === e || "n1" === e),
-              ec: low.findIndex(e => e.includes("event") && e.includes("c") || "events_c" === e || "bi" === e),
-              nc: low.findIndex(e => e.includes("n") && e.includes("c") || "n_c" === e || "n2" === e) },
-            was = k => main[k] >= 0 ? main[k] : place[k],
-            done = s => {
-              s.changed = s.label === (study >= 0 ? study : -1) ? [] : ["study"];
-              "cells" !== s.mode && Object.keys(names).forEach(k => { s[k] !== was(k) && s.changed.push(names[k]) });
-              return s
-            };
-          if (["ai", "bi", "ci", "di"].every(x => low.includes(x)))
-            return done({ mode: "cells", label, et: at("ai"), nt: [at("ai"), at("bi")], ec: at("ci"), nc: [at("ci"), at("di")],
-              checkT: first(["n_t", "n1", "n1i"]), checkC: first(["n_c", "n2", "n2i"]), placed: [] });
-          const layout = !low.includes("bi") && ["ai", "n1i", "ci", "n2i"].every(x => low.includes(x)),
-            // the names the importer always read come first, then metafor's other names and names such as "Control N"
-            old = { et: ["events_t", "ai"], nt: ["n_t", "n1"], ec: ["events_c", "bi"], nc: ["n_c", "n2"] },
-            named = { et: [], nt: ["n1i"], ec: layout ? ["ci"] : [], nc: ["n2i"] },
-            arm = (f, ev, a, b) => {
-              const i = first(old[f]);
-              return i >= 0 ? i : low.findIndex((h, i) => named[f].includes(h) || (ev ? has(tok[i], E) && !has(tok[i], /^(non|no|without)$/) : has(tok[i], N) && !has(tok[i], E)) && has(tok[i], a) && !has(tok[i], b))
-            },
-            s = { mode: "named", label, et: arm("et", !0, T, C), nt: arm("nt", !1, T, C), ec: arm("ec", !0, C, T), nc: arm("nc", !1, C, T), checkT: -1, checkC: -1, placed: [] },
-            mine = Object.keys(names).map(k => s[k]).filter(j => j >= 0);
-          Object.keys(names).forEach(k => {
-            if (s[k] >= 0) return;
-            const j = main[k], ok = j >= 0 && !mine.includes(j) && !(("nt" === k || "nc" === k) && /^(notes|patients)$/.test(low[j]));
-            ok ? s[k] = j : (s[k] = place[k], s.placed.push(names[k]))
-          });
-          4 === s.placed.length && (s.mode = "place");
-          return done(s)
-        }
+    // The meaning of each column of a 2x2 CSV, decided from the header names alone: a cell never changes which column
+    // means what, so one malformed row cannot change how the other rows are read (review of #906/#926, round 4).
+    //   cells: ai, bi, ci and di all named (metafor's cells): events T = ai, N T = ai + bi, events C = ci, N C = ci + di;
+    //          totals that are also named (n_t/n1/n1i, n_c/n2/n2i) are checked against them, row by row.
+    //   named: each field by its own name (events_t/ai, n_t/n1/n1i, events_c/bi, n_c/n2/n2i, or names such as
+    //          "Control N"); ci is the control events only in metafor's ai, n1i, ci, n2i (no bi). A field the header does
+    //          not name is read as main read it: the column main's name rules found, or its place (events T 1, N T 2,
+    //          events C 3, N C 4); `placed` lists the fields read by place. Main's column is not used when it is one this
+    //          schema gives to another field, or notes / patients for a total (main misread those).
+    //   place: no column is named for any field: read by place (study, events T, N T, events C, N C), as main did.
+    // Fields are column indices, or two indices to add; label is the study column (-1: column 0). `changed` lists the
+    // fields read from another column than main read.
+    function schemaFromHeader(header) {
+      const low = header.map(h => String(h).trim().toLowerCase().replace(/"/g, "")),
+        tok = low.map(h => h.replace(/[^a-z0-9]+/g, "_").replace(/^(events?|n|total)(t|c|1|2)i?$/, "$1_$2").split("_").filter(x => x)),
+        has = (w, re) => w.some(x => re.test(x)),
+        T = /^(t|tx|trt|treat.*|exp|experimental|int|interv.*|active|1)$/,
+        C = /^(c|ctl|ctrl|control.*|comp.*|plac.*|2)$/,
+        E = /^(events?|deaths?|cases?)$/,
+        N = /^(n|totals?|size|sample|patients|participants)$/,
+        at = x => low.indexOf(x),
+        first = xs => low.findIndex(h => xs.includes(h)),
+        study = low.findIndex(h => /study|name|author/.test(h)),
+        label = study >= 0 ? study : at("trial"),
+        names = { et: "events T", nt: "N T", ec: "events C", nc: "N C" }, place = { et: 1, nt: 2, ec: 3, nc: 4 },
+        // the columns main's importer read (its name rules, before its place fallback)
+        main = { et: low.findIndex(e => e.includes("event") && e.includes("t") || "events_t" === e || "ai" === e),
+          nt: low.findIndex(e => e.includes("n") && e.includes("t") || "n_t" === e || "n1" === e),
+          ec: low.findIndex(e => e.includes("event") && e.includes("c") || "events_c" === e || "bi" === e),
+          nc: low.findIndex(e => e.includes("n") && e.includes("c") || "n_c" === e || "n2" === e) },
+        was = k => main[k] >= 0 ? main[k] : place[k],
+        done = s => {
+          s.changed = s.label === (study >= 0 ? study : -1) ? [] : ["study"];
+          "cells" !== s.mode && Object.keys(names).forEach(k => { s[k] !== was(k) && s.changed.push(names[k]) });
+          return s
+        };
+      if (["ai", "bi", "ci", "di"].every(x => low.includes(x)))
+        return done({ mode: "cells", label, et: at("ai"), nt: [at("ai"), at("bi")], ec: at("ci"), nc: [at("ci"), at("di")],
+          checkT: first(["n_t", "n1", "n1i"]), checkC: first(["n_c", "n2", "n2i"]), placed: [] });
+      const layout = !low.includes("bi") && ["ai", "n1i", "ci", "n2i"].every(x => low.includes(x)),
+        // the names the importer always read come first, then metafor's other names and names such as "Control N"
+        old = { et: ["events_t", "ai"], nt: ["n_t", "n1"], ec: ["events_c", "bi"], nc: ["n_c", "n2"] },
+        named = { et: [], nt: ["n1i"], ec: layout ? ["ci"] : [], nc: ["n2i"] },
+        arm = (f, ev, a, b) => {
+          const i = first(old[f]);
+          return i >= 0 ? i : low.findIndex((h, i) => named[f].includes(h) || (ev ? has(tok[i], E) && !has(tok[i], /^(non|no|without)$/) : has(tok[i], N) && !has(tok[i], E)) && has(tok[i], a) && !has(tok[i], b))
+        },
+        s = { mode: "named", label, et: arm("et", !0, T, C), nt: arm("nt", !1, T, C), ec: arm("ec", !0, C, T), nc: arm("nc", !1, C, T), checkT: -1, checkC: -1, placed: [] },
+        mine = Object.keys(names).map(k => s[k]).filter(j => j >= 0);
+      Object.keys(names).forEach(k => {
+        if (s[k] >= 0) return;
+        const j = main[k], ok = j >= 0 && !mine.includes(j) && !(("nt" === k || "nc" === k) && /^(notes|patients)$/.test(low[j]));
+        ok ? s[k] = j : (s[k] = place[k], s.placed.push(names[k]))
+      });
+      4 === s.placed.length && (s.mode = "place");
+      return done(s)
+    }
 
-        // A cell that can be read as a count: a whole number. A blank, NA, a range such as 0.2-0.9, text or 12.5 is not.
-        function pairwiseCsvCount(v) {
-          return /^\d+(\.0*)?$/.test(String(null == v ? "" : v).trim().replace(/"/g, ""))
-        }
+    // A count as main read it: parseInt of the cell (main: parseInt(cell) || 0), so +10, 10.0 and " 10 " are 10, 12.5 is
+    // 12, 1e1 is 1, 0x10 is 16 and 10abc is 10 (review of #906, round 6: what main read as a number is kept). null when
+    // main had no number for the cell (a blank, NA, text: main put 0) or a negative one: that cell is never a count.
+    // exact: the cell, as a decimal number, is that value (+10, 10.0, 1e0); otherwise the page says how it was read.
+    function pairwiseCsvCount(v) {
+      const c = String(null == v ? "" : v).trim().replace(/"/g, ""), m = parseInt(c);
+      return m >= 0 ? { value: m || 0, exact: !/^0x/i.test(c) && Number(c) === m } : null
+    }
 
-        // One row of a 2x2 CSV under a schema: {name, events_t, n_t, events_c, n_c}, or {name, bad: true} when a count it
-        // uses is missing or not a whole number, or (metafor's cells) a total named in the file differs from events +
-        // non-events. Only this row's cells are read.
-        function pairwiseCsvRow(s, t, at) {
-          const name = s.label >= 0 ? t[s.label] : t[0],
-            cols = [s.et, s.nt, s.ec, s.nc, s.checkT, s.checkC].flat().filter(k => k >= 0);
-          if (!cols.every(k => pairwiseCsvCount(t[k]))) return { name: name || "row " + at, bad: !0 };
-          const v = k => [].concat(k).reduce((a, j) => a + parseInt(t[j], 10), 0),
-            r = { name, events_t: v(s.et), n_t: v(s.nt), events_c: v(s.ec), n_c: v(s.nc) };
-          return s.checkT >= 0 && v(s.checkT) !== r.n_t || s.checkC >= 0 && v(s.checkC) !== r.n_c ? { name: name || "row " + at, bad: !0 } : r
-        }
+    // One row of a 2x2 CSV under a schema: {name, events_t, n_t, events_c, n_c, notes}, or {name, bad: true} when a count
+    // it uses is one main could not read (blank, NA, text) or is negative, or (metafor's cells) a total named in the file
+    // differs from events + non-events. notes names each cell read as main read it but not equal to what it says (12.5
+    // read as 12). Only this row's cells are read.
+    function pairwiseCsvRow(s, t, at) {
+      const name = s.label >= 0 ? t[s.label] : t[0], who = name || "row " + at,
+        cols = [...new Set([s.et, s.nt, s.ec, s.nc].flat())], got = {};
+      for (const k of cols) if (!(got[k] = pairwiseCsvCount(t[k]))) return { name: who, bad: !0 };
+      // a total given beside metafor's cells is checked when it holds a number
+      for (const k of [s.checkT, s.checkC]) k >= 0 && (got[k] = pairwiseCsvCount(t[k]));
+      const v = k => [].concat(k).reduce((a, j) => a + got[j].value, 0),
+        r = { name, events_t: v(s.et), n_t: v(s.nt), events_c: v(s.ec), n_c: v(s.nc), notes: [] };
+      if (s.checkT >= 0 && got[s.checkT] && v(s.checkT) !== r.n_t || s.checkC >= 0 && got[s.checkC] && v(s.checkC) !== r.n_c) return { name: who, bad: !0 };
+      for (const k of Object.keys(got).map(Number).sort((a, b) => a - b)) got[k] && !got[k].exact && r.notes.push(`${who}, column ${k + 1}: "${String(t[k]).trim()}" read as ${got[k].value}`);
+      return r
+    }
 
-        // An imported 2x2 CSV as rows of the study table. A row that pairwiseCsvRow refuses is left out and named in `skipped`;
-        // a row with no participants is skipped, as main did. `note` tells the user how the file was read.
-        function pairwiseCsvImport(text) {
-          const lines = text.split("\n").filter(e => e.trim());
-          if (lines.length < 2) return null;
-          const sep = text.includes("\t") ? "\t" : ",",
-            head = lines[0].split(sep), s = schemaFromHeader(head),
-            rows = [], skipped = [];
-          lines.slice(1).forEach((e, i) => {
-            const r = pairwiseCsvRow(s, e.split(sep).map(e => e.trim().replace(/"/g, "")), i + 2);
-            r.bad ? skipped.push(r.name) : (r.n_t > 0 || r.n_c > 0) && rows.push(r)
-          });
-          const byPlace = s.placed.length > 0, col = k => `column ${s[k] + 1}`,
-            keys = { "events T": "et", "N T": "nt", "events C": "ec", "N C": "nc" };
-          return {
-            rows, skipped, byPlace,
-            note: ("place" === s.mode ? ". No column was recognised by name, so the columns were read by their place (study, events T, N T, events C, N C): check the table" :
-              byPlace ? `. The header does not name ${s.placed.join(", ")}, so ${1 === s.placed.length ? "it was" : "they were"} read by their place (${s.placed.map(f => f + ": " + col(keys[f])).join(", ")}), as before: check the table` : "") +
-              ("cells" === s.mode ? ". The file was read with metafor's cell names: ai and bi are the treatment events and non-events, ci and di the control events and non-events" : "") +
-              ("cells" !== s.mode && s.changed.length ? `. Read from other columns than earlier versions of this page: ${s.changed.map(f => "study" === f ? "study: " + (s.label >= 0 ? `"${head[s.label].trim()}"` : "column 1") : `${f}: "${(head[s[keys[f]]] || "").trim()}"`).join(", ")}` : "") +
-              (skipped.length ? `. Left out ${skipped.length} row(s) with a count that is missing or not a whole number` + ("cells" === s.mode && (s.checkT >= 0 || s.checkC >= 0) ? ", or whose events + non-events differ from the total given" : "") + `: ${skipped.join(", ")}` : "") +
-              (byPlace || "cells" === s.mode || s.changed.length || skipped.length ? "." : "")
-          }
-        }
+    // An imported 2x2 CSV as rows of the study table. A row that pairwiseCsvRow refuses is left out and named in `skipped`;
+    // a row with no participants is skipped, as main did. `note` tells the user how the file was read.
+    function pairwiseCsvImport(text) {
+      const lines = text.split("\n").filter(e => e.trim());
+      if (lines.length < 2) return null;
+      const sep = text.includes("\t") ? "\t" : ",",
+        head = lines[0].split(sep), s = schemaFromHeader(head),
+        rows = [], skipped = [], noted = [];
+      lines.slice(1).forEach((e, i) => {
+        const r = pairwiseCsvRow(s, e.split(sep).map(e => e.trim().replace(/"/g, "")), i + 2);
+        if (r.bad) return void skipped.push(r.name);
+        const { notes, ...row } = r;
+        (row.n_t > 0 || row.n_c > 0) && (rows.push(row), noted.push(...notes))
+      });
+      const byPlace = s.placed.length > 0, col = k => `column ${s[k] + 1}`,
+        keys = { "events T": "et", "N T": "nt", "events C": "ec", "N C": "nc" };
+      return {
+        rows, skipped, noted, byPlace,
+        note: ("place" === s.mode ? ". No column was recognised by name, so the columns were read by their place (study, events T, N T, events C, N C): check the table" :
+          byPlace ? `. The header does not name ${s.placed.join(", ")}, so ${1 === s.placed.length ? "it was" : "they were"} read by their place (${s.placed.map(f => f + ": " + col(keys[f])).join(", ")}), as before: check the table` : "") +
+          ("cells" === s.mode ? ". The file was read with metafor's cell names: ai and bi are the treatment events and non-events, ci and di the control events and non-events" : "") +
+          ("cells" !== s.mode && s.changed.length ? `. Read from other columns than earlier versions of this page: ${s.changed.map(f => "study" === f ? "study: " + (s.label >= 0 ? `"${head[s.label].trim()}"` : "column 1") : `${f}: "${(head[s[keys[f]]] || "").trim()}"`).join(", ")}` : "") +
+          (noted.length ? `. Read as earlier versions of this page read them: ${noted.join("; ")}` : "") +
+          (skipped.length ? `. Left out ${skipped.length} row(s) with a count that is missing, not a number or negative` + ("cells" === s.mode && (s.checkT >= 0 || s.checkC >= 0) ? ", or whose events + non-events differ from the total given" : "") + `: ${skipped.join(", ")}` : "") +
+          (byPlace || "cells" === s.mode || s.changed.length || noted.length || skipped.length ? "." : "")
+      }
+    }
 
 
     // Pooled odds ratio (Mantel-Haenszel) of the studies with no zero cell, for the empirical correction.
@@ -14068,6 +14080,9 @@ function rExportBackTransform(m) {
         const p = document.getElementById("panel-" + id);
         if (p) p.innerHTML = '<div class="card"><div class="card__body"><p class="text-secondary">No results: ' + sanitizeHTML(String(why)) + "</p></div></div>";
       });
+      const msg = '<p class="text-secondary">No results: ' + sanitizeHTML(String(why)) + "</p>";
+      ["powerResults", "powerAnalysisResults", "gradeResults", "metaregResults"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = msg; });
+      const plot = document.getElementById("metaregPlot"); if (plot) { if ("undefined" != typeof Plotly && Plotly.purge) Plotly.purge(plot); plot.innerHTML = ""; }
     }
 
     // The decision panel for a measure that is not a ratio: the MCID of 0.15 and the "large" benefit of 0.25 are log-ratio constants.
