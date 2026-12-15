@@ -7015,86 +7015,54 @@ function subgroupAnalysis(e, t, n, a = "REML") {
   }
 }
 
-function metaRegression(e, t, n, a = "Covariate", s = "REML") {
-  if (e.length < 5) return {
-    available: !1,
-    warning: "At least 5 studies required for meta-regression",
-    covariate: a
-  };
-  const i = n.map((e, t) => !isNaN(e) && isFinite(e) ? t : -1).filter(e => e >= 0);
-  if (i.length < 5) return {
-    available: !1,
-    warning: "Insufficient valid covariate values",
-    covariate: a
-  };
-  const r = i.map(t => e[t]),
-    o = i.map(e => t[e]),
-    l = i.map(e => n[e]),
-    d = r.length,
-    c = estimateTau2(r, o, s).tau2,
-    u = o.map(e => 1 / (e + c)),
-    p = sum(u),
-    m = sum(l.map((e, t) => u[t] * e)) / p,
-    h = sum(r.map((e, t) => u[t] * e)) / p,
-    v = sum(l.map((e, t) => u[t] * Math.pow(e - m, 2))),
-    g = sum(l.map((e, t) => u[t] * (e - m) * (r[t] - h))) / v,
-    f = h - g * m,
-    _ = l.map(e => f + g * e),
-    y = sum(r.map((e, t) => e - _[t]).map((e, t) => u[t] * e * e)),
-    b = d - 2,
-    x = 1 - pchisq(y, b),
-    w = p - sum(u.map(e => e * e)) / p,
-    M = Math.max(0, (y - b) / w),
-    S = o.map(e => 1 / (e + M)),
-    E = (sum(S), sum(l.map((e, t) => S[t] * Math.pow(e - m, 2)))),
-    A = Math.sqrt(1 / E),
-    R = l.map(e => f + g * e),
-    I = sum(r.map((e, t) => S[t] * Math.pow(e - R[t], 2))),
-    T = Math.max(1, I / b),
-    C = A * Math.sqrt(T),
-    P = g / C,
-    k = 2 * (1 - pt(Math.abs(P), b)),
-    D = qt(.975, b),
-    $ = g - D * C,
-    N = g + D * C,
-    F = M > 0 ? (y - b) / y * 100 : 0,
-    L = estimateTau2(r, o, s).tau2,
-    O = L > 0 ? 100 * (1 - M / L) : 0,
-    B = Math.max(0, O),
-    H = O < 0;
+function metaRegression(yi, vi, xi, covariateName = "Covariate", method = "DL") {
+  if (yi.length < 5) return { available: false, warning: "At least 5 studies required for meta-regression", covariate: covariateName };
+  const indices = xi.map((x, i) => !isNaN(x) && isFinite(x) ? i : -1).filter(i => i >= 0);
+  if (indices.length < 5) return { available: false, warning: "Insufficient valid covariate values", covariate: covariateName };
+  const y = indices.map(i => yi[i]), v = indices.map(i => vi[i]), x = indices.map(i => xi[i]);
+  const k = y.length, df = k - 2;
+  // Like Advanced, this regression uses DL residual heterogeneity independently of the pooling method.
+  // Start with sampling-variance weights, and remove BOTH fitted coefficients from trace(P).
+  const w = v.map(variance => 1 / variance), W = sum(w);
+  const mx = sum(x.map((value, i) => w[i] * value)) / W;
+  const my = sum(y.map((value, i) => w[i] * value)) / W;
+  const xx = sum(x.map((value, i) => w[i] * (value - mx) ** 2));
+  if (!(xx > 0)) return { available: false, warning: "Covariate must vary between studies", covariate: covariateName };
+  const fixedSlope = sum(x.map((value, i) => w[i] * (value - mx) * (y[i] - my))) / xx;
+  const Q = sum(y.map((value, i) => w[i] * (value - my - fixedSlope * (x[i] - mx)) ** 2));
+  const trace = W - sum(w.map(weight => weight * weight)) / W
+    - sum(w.map((weight, i) => weight * weight * (x[i] - mx) ** 2)) / xx;
+  const tau2 = Math.max(0, (Q - df) / trace);
+  // Refit coefficients AND their covariance using the residual random-effects weights.
+  const weights = v.map(variance => 1 / (variance + tau2)), total = sum(weights);
+  const xBar = sum(x.map((value, i) => weights[i] * value)) / total;
+  const yBar = sum(y.map((value, i) => weights[i] * value)) / total;
+  const sxx = sum(x.map((value, i) => weights[i] * (value - xBar) ** 2));
+  const slope = sum(x.map((value, i) => weights[i] * (value - xBar) * (y[i] - yBar))) / sxx;
+  const intercept = yBar - slope * xBar;
+  const residualQ = sum(y.map((value, i) => weights[i] * (value - yBar - slope * (x[i] - xBar)) ** 2));
+  // Preserve Full Analysis's modified HKSJ inference (metafor test="adhoc").
+  const se = Math.sqrt(Math.max(1, residualQ / df) / sxx), statistic = slope / se;
+  const p = 2 * AlmTail.ptUpper(Math.abs(statistic), df), critical = qt(.975, df);
+  const nullTau2 = estimateTau2_DL(y, v).tau2;
+  const rawR2 = nullTau2 > 0 ? 100 * (1 - tau2 / nullTau2) : 0;
   return {
-    available: !0,
-    covariate: a,
-    k: d,
-    intercept: f,
-    slope: g,
-    se_slope: C,
-    t_statistic: P,
-    p_value: k,
-    ci_lower: $,
-    ci_upper: N,
-    tau2_residual: M,
-    Q_E: y,
-    df_E: b,
-    p_residual: x,
-    R2: B,
-    R2_truncated: H,
-    R2_note: H ? "RÂ² was negative (covariate did not reduce heterogeneity), truncated to 0" : null,
-    I2_residual: Math.max(0, F),
-    interpretation: k < .05 ? `Significant association (p=${k.toFixed(4)}): ${g>0?"positive":"negative"} relationship` : "No significant association with covariate",
-    bubble_data: l.map((e, t) => ({
-      x: e,
-      y: r[t],
-      weight: S[t],
-      study: i[t]
-    })),
+    available: true, covariate: covariateName, k,
+    intercept, slope, se_slope: se, t_statistic: statistic, p_value: p,
+    ci_lower: slope - critical * se, ci_upper: slope + critical * se,
+    tau2_residual: tau2, Q_E: Q, df_E: df, p_residual: AlmTail.pchisqUpper(Q, df),
+    R2: Math.max(0, rawR2), R2_truncated: rawR2 < 0,
+    R2_note: rawR2 < 0 ? "R² was negative (covariate did not reduce heterogeneity), truncated to 0" : null,
+    I2_residual: Q > 0 ? Math.max(0, (Q - df) / Q * 100) : 0,
+    interpretation: "DL residual heterogeneity; modified HKSJ inference. " + (p < .05
+      ? `Significant association (p=${p.toFixed(4)}): ${slope > 0 ? "positive" : "negative"} relationship`
+      : "No significant association with covariate"),
+    bubble_data: x.map((value, i) => ({ x: value, y: y[i], weight: weights[i], study: indices[i] })),
     regression_line: {
-      x_min: Math.min(...l),
-      x_max: Math.max(...l),
-      y_min: f + g * Math.min(...l),
-      y_max: f + g * Math.max(...l)
+      x_min: Math.min(...x), x_max: Math.max(...x),
+      y_min: intercept + slope * Math.min(...x), y_max: intercept + slope * Math.max(...x)
     }
-  }
+  };
 }
 
 function calculateNNT(e, t, n = "OR") {

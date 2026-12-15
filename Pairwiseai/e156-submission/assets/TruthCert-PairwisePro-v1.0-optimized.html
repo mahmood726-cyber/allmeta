@@ -8692,129 +8692,55 @@
      * @param {string} method - τ² estimator
      * @returns {object} Meta-regression results
      */
-    function metaRegression(yi, vi, xi, covariateName = 'Covariate', method = 'REML') {
-      const k = yi.length;
-      
-      if (k < 5) {
-        return {
-          available: false,
-          warning: 'At least 5 studies required for meta-regression',
-          covariate: covariateName
-        };
-      }
-      
-      // Check for valid covariate values
-      const validIndices = xi.map((x, i) => !isNaN(x) && isFinite(x) ? i : -1).filter(i => i >= 0);
-      if (validIndices.length < 5) {
-        return {
-          available: false,
-          warning: 'Insufficient valid covariate values',
-          covariate: covariateName
-        };
-      }
-      
-      const yi_valid = validIndices.map(i => yi[i]);
-      const vi_valid = validIndices.map(i => vi[i]);
-      const xi_valid = validIndices.map(i => xi[i]);
-      const k_valid = yi_valid.length;
-      
-      // Estimate τ² residual using method of moments
-      // Start with overall τ²
-      const tau2_init = estimateTau2(yi_valid, vi_valid, method).tau2;
-      
-      // Weighted regression with random-effects weights
-      const wi = vi_valid.map(v => 1 / (v + tau2_init));
-      const sumW = sum(wi);
-      const x_bar = sum(xi_valid.map((x, i) => wi[i] * x)) / sumW;
-      const y_bar = sum(yi_valid.map((y, i) => wi[i] * y)) / sumW;
-      
-      const sumWXX = sum(xi_valid.map((x, i) => wi[i] * Math.pow(x - x_bar, 2)));
-      const sumWXY = sum(xi_valid.map((x, i) => wi[i] * (x - x_bar) * (yi_valid[i] - y_bar)));
-      
-      const beta1 = sumWXY / sumWXX;  // Slope
-      const beta0 = y_bar - beta1 * x_bar;  // Intercept
-      
-      // Predicted values and residuals
-      const predicted = xi_valid.map(x => beta0 + beta1 * x);
-      const residuals = yi_valid.map((y, i) => y - predicted[i]);
-      
-      // Residual heterogeneity (Q_E)
-      const Q_E = sum(residuals.map((r, i) => wi[i] * r * r));
-      const df_E = k_valid - 2;  // k - p (p=2 for intercept + slope)
-      const p_E = 1 - pchisq(Q_E, df_E);
-      
-      // Update τ² residual estimate
-      const C = sumW - (sum(wi.map(w => w * w)) / sumW);
-      const tau2_res = Math.max(0, (Q_E - df_E) / C);
-      
-      // Standard errors with Knapp-Hartung adjustment
-      const wi_final = vi_valid.map(v => 1 / (v + tau2_res));
-      const sumW_final = sum(wi_final);
-      const sumWXX_final = sum(xi_valid.map((x, i) => wi_final[i] * Math.pow(x - x_bar, 2)));
-      
-      const se_beta1_naive = Math.sqrt(1 / sumWXX_final);
-      
-      // Knapp-Hartung adjustment
-      const predicted_final = xi_valid.map(x => beta0 + beta1 * x);
-      const wss = sum(yi_valid.map((y, i) => wi_final[i] * Math.pow(y - predicted_final[i], 2)));
-      const q_kh = Math.max(1, wss / df_E);
-      const se_beta1 = se_beta1_naive * Math.sqrt(q_kh);
-      
-      // t-test for slope
-      const t_stat = beta1 / se_beta1;
-      const p_slope = 2 * (1 - pt(Math.abs(t_stat), df_E));
-      
-      // CI for slope
-      const t_crit = qt(0.975, df_E);
-      const ci_lower = beta1 - t_crit * se_beta1;
-      const ci_upper = beta1 + t_crit * se_beta1;
-      
-      // R² analog (proportion of heterogeneity explained)
-      // Thompson & Higgins (2002) pseudo R² = 1 - τ²_res/τ²_total
-      // Note: Can be negative when covariate increases unexplained variance
-      // We truncate at 0 for interpretability (negative indicates poor fit)
-      const I2_unexplained = tau2_res > 0 ? ((Q_E - df_E) / Q_E) * 100 : 0;
-      const tau2_total = estimateTau2(yi_valid, vi_valid, method).tau2;
-      const R2_raw = tau2_total > 0 ? (1 - tau2_res / tau2_total) * 100 : 0;
-      const R2 = Math.max(0, R2_raw);
-      const R2_truncated = R2_raw < 0;
-      
-      return {
-        available: true,
-        covariate: covariateName,
-        k: k_valid,
-        intercept: beta0,
-        slope: beta1,
-        se_slope: se_beta1,
-        t_statistic: t_stat,
-        p_value: p_slope,
-        ci_lower,
-        ci_upper,
-        tau2_residual: tau2_res,
-        Q_E,
-        df_E,
-        p_residual: p_E,
-        R2,
-        R2_truncated,
-        R2_note: R2_truncated ? 'R² was negative (covariate did not reduce heterogeneity), truncated to 0' : null,
-        I2_residual: Math.max(0, I2_unexplained),
-        interpretation: p_slope < 0.05 
-          ? `Significant association (p=${p_slope.toFixed(4)}): ${beta1 > 0 ? 'positive' : 'negative'} relationship`
-          : 'No significant association with covariate',
-        bubble_data: xi_valid.map((x, i) => ({
-          x,
-          y: yi_valid[i],
-          weight: wi_final[i],
-          study: validIndices[i]
-        })),
-        regression_line: {
-          x_min: Math.min(...xi_valid),
-          x_max: Math.max(...xi_valid),
-          y_min: beta0 + beta1 * Math.min(...xi_valid),
-          y_max: beta0 + beta1 * Math.max(...xi_valid)
-        }
-      };
+    function metaRegression(yi, vi, xi, covariateName = "Covariate", method = "DL") {
+  if (yi.length < 5) return { available: false, warning: "At least 5 studies required for meta-regression", covariate: covariateName };
+  const indices = xi.map((x, i) => !isNaN(x) && isFinite(x) ? i : -1).filter(i => i >= 0);
+  if (indices.length < 5) return { available: false, warning: "Insufficient valid covariate values", covariate: covariateName };
+  const y = indices.map(i => yi[i]), v = indices.map(i => vi[i]), x = indices.map(i => xi[i]);
+  const k = y.length, df = k - 2;
+  // Like Advanced, this regression uses DL residual heterogeneity independently of the pooling method.
+  // Start with sampling-variance weights, and remove BOTH fitted coefficients from trace(P).
+  const w = v.map(variance => 1 / variance), W = sum(w);
+  const mx = sum(x.map((value, i) => w[i] * value)) / W;
+  const my = sum(y.map((value, i) => w[i] * value)) / W;
+  const xx = sum(x.map((value, i) => w[i] * (value - mx) ** 2));
+  if (!(xx > 0)) return { available: false, warning: "Covariate must vary between studies", covariate: covariateName };
+  const fixedSlope = sum(x.map((value, i) => w[i] * (value - mx) * (y[i] - my))) / xx;
+  const Q = sum(y.map((value, i) => w[i] * (value - my - fixedSlope * (x[i] - mx)) ** 2));
+  const trace = W - sum(w.map(weight => weight * weight)) / W
+    - sum(w.map((weight, i) => weight * weight * (x[i] - mx) ** 2)) / xx;
+  const tau2 = Math.max(0, (Q - df) / trace);
+  // Refit coefficients AND their covariance using the residual random-effects weights.
+  const weights = v.map(variance => 1 / (variance + tau2)), total = sum(weights);
+  const xBar = sum(x.map((value, i) => weights[i] * value)) / total;
+  const yBar = sum(y.map((value, i) => weights[i] * value)) / total;
+  const sxx = sum(x.map((value, i) => weights[i] * (value - xBar) ** 2));
+  const slope = sum(x.map((value, i) => weights[i] * (value - xBar) * (y[i] - yBar))) / sxx;
+  const intercept = yBar - slope * xBar;
+  const residualQ = sum(y.map((value, i) => weights[i] * (value - yBar - slope * (x[i] - xBar)) ** 2));
+  // Preserve Full Analysis's modified HKSJ inference (metafor test="adhoc").
+  const se = Math.sqrt(Math.max(1, residualQ / df) / sxx), statistic = slope / se;
+  const p = 2 * AlmTail.ptUpper(Math.abs(statistic), df), critical = qt(.975, df);
+  const nullTau2 = estimateTau2_DL(y, v).tau2;
+  const rawR2 = nullTau2 > 0 ? 100 * (1 - tau2 / nullTau2) : 0;
+  return {
+    available: true, covariate: covariateName, k,
+    intercept, slope, se_slope: se, t_statistic: statistic, p_value: p,
+    ci_lower: slope - critical * se, ci_upper: slope + critical * se,
+    tau2_residual: tau2, Q_E: Q, df_E: df, p_residual: AlmTail.pchisqUpper(Q, df),
+    R2: Math.max(0, rawR2), R2_truncated: rawR2 < 0,
+    R2_note: rawR2 < 0 ? "R² was negative (covariate did not reduce heterogeneity), truncated to 0" : null,
+    I2_residual: Q > 0 ? Math.max(0, (Q - df) / Q * 100) : 0,
+    interpretation: "DL residual heterogeneity; modified HKSJ inference. " + (p < .05
+      ? `Significant association (p=${p.toFixed(4)}): ${slope > 0 ? "positive" : "negative"} relationship`
+      : "No significant association with covariate"),
+    bubble_data: x.map((value, i) => ({ x: value, y: y[i], weight: weights[i], study: indices[i] })),
+    regression_line: {
+      x_min: Math.min(...x), x_max: Math.max(...x),
+      y_min: intercept + slope * Math.min(...x), y_max: intercept + slope * Math.max(...x)
     }
+  };
+}
     
     // =============================================
     // SECTION 11: CLINICAL TRANSLATION
