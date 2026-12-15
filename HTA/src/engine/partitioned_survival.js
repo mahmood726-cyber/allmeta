@@ -78,8 +78,9 @@ class PartitionedSurvivalEngine {
         const cPFS = parameters.c_pfs || 0;
         const cProgressed = parameters.c_progressed || 0;
         const cDeath = parameters.c_death || 0;
-        const uPFS = parameters.u_pfs || 1;
-        const uProgressed = parameters.u_progressed || 0.7;
+        // ?? (not ||): a utility of 0 is a value, not a missing entry
+        const uPFS = parameters.u_pfs ?? 1;
+        const uProgressed = parameters.u_progressed ?? 0.7;
 
         // Treatment effect waning
         const waningStart = parameters.waning_start_year || Infinity;
@@ -134,11 +135,18 @@ class PartitionedSurvivalEngine {
             trace.os.push(osProb);
 
             // Calculate outcomes (half-cycle correction)
+            // State membership is evaluated at t = 0..N; each method must cover exactly N cycles of
+            // person-time (same conventions as the Markov engine / heemod counting methods):
+            //   'trapezoidal'  weight 0.5 at t = 0 and t = N;  'end'  t = 1..N;  'start'/'none'  t = 0..N-1.
             let hccFactor = 1.0;
             if (settings.half_cycle_correction === 'trapezoidal') {
                 if (cycle === 0 || cycle === cycles) {
                     hccFactor = 0.5;
                 }
+            } else if (settings.half_cycle_correction === 'end') {
+                if (cycle === 0) hccFactor = 0;
+            } else if (cycle === cycles) {
+                hccFactor = 0;
             }
 
             // Discounting
@@ -239,11 +247,11 @@ class PartitionedSurvivalEngine {
         const logT = Math.log(t);
         const z = (logT - meanlog) / sdlog;
 
-        // Standard normal CDF approximation
-        const cdf = this.normalCDF(z);
-
-        // Survival = 1 - CDF, adjusted for HR
-        const baseSurvival = 1 - cdf;
+        // Upper tail of the standard normal, to full double precision where the shared tail library is loaded
+        // (the polynomial normalCDF below is only good to 1.5e-7, which shows in long extrapolations)
+        const baseSurvival = (typeof AlmTail !== 'undefined' && AlmTail.pnormUpper)
+            ? AlmTail.pnormUpper(z)
+            : 1 - this.normalCDF(z);
         return Math.pow(baseSurvival, hr);
     }
 
@@ -282,15 +290,20 @@ class PartitionedSurvivalEngine {
         const logT = Math.log(t);
         const w = (logT - mu) / sigma;
 
+        // Survival is taken from the upper tail directly (no 1 - cdf cancellation) where the shared tail
+        // library is loaded: S = Q(1/Q^2, u/Q^2) for Q > 0, P(1/Q^2, u/Q^2) for Q < 0, 1 - Phi(w) for Q = 0.
+        const hasTail = typeof AlmTail !== 'undefined' && AlmTail.pgammaUpper && AlmTail.pnormUpper;
         let cdf;
         if (Q > 0) {
             const u = Math.exp(gamma * w);
+            if (hasTail) return Math.pow(Math.max(0, AlmTail.pgammaUpper(u / (Q * Q), 1 / (Q * Q))), hr);
             cdf = this.gammaIncompleteCDF(1 / (Q * Q), u / (Q * Q));
         } else if (Q < 0) {
             const u = Math.exp(-gamma * w);
             cdf = AlmTail.pgammaUpper(u / (Q * Q), 1 / (Q * Q));
         } else {
             // Q = 0: log-normal
+            if (hasTail) return Math.pow(AlmTail.pnormUpper(w), hr);
             cdf = this.normalCDF(w);
         }
 
@@ -390,8 +403,9 @@ class PartitionedSurvivalEngine {
         return {
             time_horizon: s.time_horizon || 40,
             cycle_length: s.cycle_length || 1/12, // Monthly by default for oncology
-            discount_rate_costs: s.discount_rate_costs || 0.035,
-            discount_rate_qalys: s.discount_rate_qalys || 0.035,
+            // ?? (not ||): a discount rate of 0 is a setting, not a missing value
+            discount_rate_costs: s.discount_rate_costs ?? 0.035,
+            discount_rate_qalys: s.discount_rate_qalys ?? 0.035,
             half_cycle_correction: s.half_cycle_correction || 'trapezoidal',
             currency: s.currency || 'GBP',
             starting_age: s.starting_age || 60
@@ -480,11 +494,14 @@ class PartitionedSurvivalEngine {
             return null; // Median not reached within time horizon
         }
 
-        for (let i = 0; i < 50; i++) {
+        // Bisect to double precision (stopping at |S - 0.5| < 0.001 left the median off by up to
+        // 0.001 / |S'(t)|, i.e. months on a flat tail)
+        for (let i = 0; i < 200; i++) {
             const mid = (lo + hi) / 2;
+            if (mid <= lo || mid >= hi) break;
             const s = survFn(mid);
 
-            if (Math.abs(s - 0.5) < 0.001) {
+            if (s === 0.5) {
                 return mid;
             }
 
