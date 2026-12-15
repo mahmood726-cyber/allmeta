@@ -455,7 +455,7 @@
     const clear = (msg) => { last = null; out.replaceChildren(); el('p', msg, out); };
     const seed = () => { const src = doc.getElementById('src'); ta.value = src ? src.value : ''; };
     let seeded = false;
-    details.addEventListener('toggle', () => { if (details.open && !seeded) { seed(); seeded = true; } });
+    details.addEventListener('toggle', () => { if (details.open && !seeded) { if (!ta.value) seed(); seeded = true; } });
     copy.addEventListener('click', () => { seed(); clear('Inputs changed: press Fit UM.RS.'); });
     ta.addEventListener('input', () => clear('Inputs changed: press Fit UM.RS.'));
     lv.addEventListener('input', () => clear('Inputs changed: press Fit UM.RS.'));
