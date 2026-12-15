@@ -376,3 +376,38 @@ test('multi-outcome-nma: complementary outcome rows for one contrast are merged;
   const eff = text(p.ctx.document.querySelector('#effects tbody').innerHTML);
   assert.match(eff, /B vs A Outcome 1 0\.2000 0\.1000/, eff); assert.match(eff, /B vs A Outcome 2 0\.4000 0\.2000/, eff);
 });
+
+// ---------------------------------------------------------------- PR 904 review round 3
+// nmi: an observed target took that subgroup alone and dropped the others (10, SE 0.1); the estimable regression is
+// R lm(y ~ x1 + x2) with x2 aliased: 4, SE 0.057735026919 (MASS::ginv sandwich), continuous at (.499999, .499999).
+test('nmi: a rank-deficient design is fitted by regression even at an observed target (R lm)', () => {
+  const d = { X: [[0, 0], [0.5, 0.5], [1, 1]], TE: [0, 10, 2], se: [0.1, 0.1, 0.1] }, sub = { points: 'subgroups' };
+  const a = NMI.interpolateStudy(d, [0.5, 0.5], sub), b = NMI.interpolateStudy(d, [0.499999, 0.499999], sub);
+  close(a.TE, 4, 1e-9, 'observed target'); close(a.se, 0.057735026919, 1e-9, 'observed target se');
+  close(b.TE, 3.999998, 1e-9, 'near target'); close(b.se, 0.057735026919, 1e-9, 'near target se');
+});
+
+// nma-global-inconsistency: main had no comment lines; it read "#A, B, 0.1, 0.1" as a row for treatment "#A"
+// (dQ 78.84375, df 2). A # line that is a complete row is read as data, with a warning; any other # line is a note.
+test('nma-global-inconsistency: a # line that is a complete row is read as data (as main did) and warned about', () => {
+  const p = NGI();
+  const o = ngiRun(p, '#A, B, 0.1, 0.1\n#A, C, 2, 0.1\nB, C, 0.45, 0.1\nB, D, 0.5, 0.1\nC, D, 0.05, 0.1');
+  assert.ok(o.r, o.msg);
+  assert.deepEqual([...o.r.trts].sort(), ['#A', 'B', 'C', 'D']);
+  close(o.r.dQ, 78.84375, 1e-9, 'dQ'); assert.equal(o.r.dDf, 2);
+  assert.match(o.msg, /Line 1 starts with # but is a complete row, so it was read as data/);
+  assert.match(o.msg, /Line 2 starts with #/);
+  const note = ngiRun(p, '# t1, t2, logOR, se (my notes)\n' + TRI);
+  assert.ok(note.r); assert.equal(note.r.dDf, 1); assert.doesNotMatch(note.msg, /starts with #/);
+});
+
+// The other four pages skipped # lines as comments on main (startsWith("#") / ln[0] === "#") and still do (checked here for two).
+test('cross-design, cross-network: # lines are comments, as on main', () => {
+  for (const [page, engine, fn] of [['cross-design', 'shared/cross-design.js', '__almLastCrossDesign'], ['cross-network', 'shared/cross-network-synthesis.js', '__almLastCrossNetwork']]) {
+    const q = loadPage(page + '/index.html', { shared: [engine], pick: s => s.includes('function strictNum') });
+    q.el('src').value = '#A, -0.9, 0.01, rct\nA, -0.1, 0.01, rct\nA, -0.2, 0.02, rct\nA, -0.3, 0.02, obs'; q.fire('btn-run');
+    const r = q.ctx[fn]();
+    assert.ok(r, page);
+    if (page === 'cross-design') assert.equal(r.rows.length, 3); else assert.equal(r.contrasts.A.k_rct, 2);
+  }
+});
