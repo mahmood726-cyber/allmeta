@@ -101,6 +101,7 @@
 <section id="alm-plus" class="panel" aria-label="Sensitivity, leave-one-out and reporting"></section>
 <section id="alm-hs" class="panel" aria-label="Hunter–Schmidt meta-analysis"></section>
 <section id="alm-mod" class="panel" aria-label="Moderator analysis"></section>
+<section id="alm-dep" class="panel" aria-label="Dependent correlations"></section>
 <footer>
   Random-effects pooling on the Fisher <em>z</em>-scale via the audited <code>shared/ma-core.js</code> (DL/PM/REML τ², t<sub>k−1</sub> prediction interval), back-transformed to <em>r</em>. Matches <code>metafor::escalc(measure="ZCOR") |&gt; rma()</code> to ~1e-6 (verified — <code>correlation-ma-parity.spec.mjs</code>). References: Fisher RA 1921; Hedges &amp; Olkin 1985, <em>Statistical Methods for Meta-Analysis</em>.
 </footer>
@@ -239,6 +240,9 @@
 <script src="mod-ui.js"></script>
 <script src="conv-core.js"></script>
 <script src="conv-ui.js"></script>
+<script src="../shared/multilevel-reml.js"></script>
+<script src="dep-core.js"></script>
+<script src="dep-ui.js"></script>
 <script src="../shared/alm-validate.js"></script>
 <script src="validate/pins.js"></script>
 <script src="validate/adapter.js"></script>
