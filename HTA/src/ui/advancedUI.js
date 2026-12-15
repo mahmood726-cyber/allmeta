@@ -1125,8 +1125,8 @@ class AdvancedFeaturesUI {
         return this.synthesis.runMA();
     }
 
-    getMADataFromInputs() {
-        return this.synthesis ? this.synthesis.pairwiseData().map(s => ({ ...s, yi: s.effect, sei: s.se })) : [];
+    getMADataFromInputs(options) {
+        return this.synthesis ? this.synthesis.pairwiseData(options).map(s => ({ ...s, yi: s.effect, sei: s.se })) : [];
     }
 
     async runPublicationBias() {
@@ -1369,6 +1369,7 @@ class AdvancedFeaturesUI {
     }
 
     parseNumber(value, fallback = NaN) {
+        if (value === null || value === undefined || String(value).trim() === '') return fallback; // Number('') is 0
         const n = Number(value);
         return Number.isFinite(n) ? n : fallback;
     }
@@ -1381,6 +1382,38 @@ class AdvancedFeaturesUI {
         const n = Number(s);
         if (Number.isFinite(n)) return n > 0 ? 1 : 0;
         return fallback;
+    }
+
+    isMissing(value) {
+        return /^(|na|n\/a|nan|null|missing|\.|-)$/i.test(String(value ?? '').trim());
+    }
+
+    /**
+     * Decide which IPD arm is the control, never from the order of the rows.
+     * Two arms only: 0/1, or two labels of which one names a control; otherwise the first by name.
+     * @returns {{ isTreated: function(string): number, treated: string, control: string, guessed: boolean }}
+     */
+    readIPDArms(labels) {
+        const key = v => (Number.isFinite(this.parseNumber(v)) ? String(Number(v)) : String(v).trim().toLowerCase().replace(/[\s_-]+/g, ' '));
+        const shown = new Map();
+        labels.forEach(v => { if (!shown.has(key(v))) shown.set(key(v), String(v).trim()); });
+        const arms = [...shown.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+        if (arms.length !== 2) {
+            throw new Error(`exactly two treatment arms are needed. Found ${arms.length}: ${[...shown.values()].slice(0, 6).join(', ') || 'none'}.`);
+        }
+        const exact = /^(control|controls|ctrl|con|placebo|pbo|sham|standard|standard care|standard of care|standard treatment|soc|usual care|care as usual|treatment as usual|tau|comparator|reference|ref|untreated|no treatment|none)$/;
+        const loose = /\b(control|controls|placebo|sham|standard of care|standard care|usual care|as usual|comparator|untreated|no treatment)\b/;
+        let named = arms.filter(a => exact.test(a));
+        if (named.length !== 1) named = arms.filter(a => loose.test(a));
+        const zeroOne = arms[0] === '0' && arms[1] === '1';
+        const control = named.length === 1 ? named[0] : arms[0];
+        const treated = arms.find(a => a !== control);
+        return {
+            isTreated: v => (key(v) === treated ? 1 : 0),
+            treated: shown.get(treated),
+            control: shown.get(control),
+            guessed: !zeroOne && named.length !== 1
+        };
     }
 
     parseCovariateList(id) {
@@ -1662,11 +1695,16 @@ class AdvancedFeaturesUI {
         }
 
         try {
-            const maData = this.getMADataFromInputs();
+            this.showPanel('3level-results', false);
+            const maData = this.getMADataFromInputs({ allowRepeats: true });
             if (!maData || maData.length < 3) {
                 this.app.showToast('Enter at least 3 studies in Pairwise MA data before running Three-Level MA', 'warning');
                 return;
             }
+            if (new Set(maData.map(s => s.study)).size === maData.length) {
+                throw new Error('every study has only one row. Give a study more than one row (same study name), or use Pairwise MA.');
+            }
+            const level = Number(document.getElementById('3level-ci')?.value) || 0.95;
 
             const studyVar = this.normalizeHeader(document.getElementById('3level-study-var')?.value || 'study');
             const data = maData.map((s, idx) => ({
@@ -1681,12 +1719,13 @@ class AdvancedFeaturesUI {
                 effectVar: 'effect_id',
                 yiVar: 'yi',
                 viVar: 'vi',
-                method: document.getElementById('3level-method')?.value || 'REML'
+                method: document.getElementById('3level-method')?.value || 'REML',
+                alpha: 1 - level
             });
 
             this.showPanel('3level-results', true);
             this.setText('3level-pooled', this.formatNum(results.mu));
-            this.setText('3level-ci-display', `${this.formatNum(results.ci[0])} to ${this.formatNum(results.ci[1])}`);
+            this.setText('3level-ci-display', `${Math.round(level * 100)}% CI ${this.formatNum(results.ci[0])} to ${this.formatNum(results.ci[1])}`);
             this.setText('3level-tau2-between', this.formatNum(results.tau2Between, 4));
             this.setText('3level-tau2-within', this.formatNum(results.tau2Within, 4));
             this.setText('3level-i2-l2', `${this.formatNum(results.I2Level2, 1)}%`);
@@ -1718,68 +1757,8 @@ class AdvancedFeaturesUI {
                 return;
             }
 
-            const maData = this.getMADataFromInputs();
-            if (!maData || maData.length < 2) {
-                this.app.showToast('Enter pairwise study data first', 'warning');
-                return;
-            }
-
-            const byStudy = {};
-            maData.forEach(row => {
-                const key = row.study || `Study_${Object.keys(byStudy).length + 1}`;
-                if (!byStudy[key]) byStudy[key] = [];
-                byStudy[key].push(row);
-            });
-
-            const multivariateRows = [];
-            let fallbackCount = 0;
-            Object.entries(byStudy).forEach(([study, rows]) => {
-                const out = { study };
-                outcomes.forEach((outcome, idx) => {
-                    const src = rows[idx] || rows[0];
-                    if (idx >= rows.length) fallbackCount++;
-                    out[`${outcome}_yi`] = src.yi;
-                    out[`${outcome}_vi`] = Math.pow(src.sei, 2);
-                });
-                multivariateRows.push(out);
-            });
-
-            const results = engine.multivariate(multivariateRows, { outcomes });
-            this.showPanel('mv-results', true);
-
-            const body = document.getElementById('mv-effects-body');
-            if (body) {
-                body.innerHTML = (results.effects || []).map(effect => `
-                    <tr>
-                        <td>${this.escapeHTML(effect.outcome)}</td>
-                        <td>${this.formatNum(effect.estimate)}</td>
-                        <td>${this.formatNum(effect.ci[0])} to ${this.formatNum(effect.ci[1])}</td>
-                        <td>${this.formatNum(effect.zValue, 2)}</td>
-                        <td>${this.formatNum(effect.pValue, 4)}</td>
-                    </tr>
-                `).join('');
-            }
-
-            const corrDiv = document.getElementById('mv-correlation-matrix');
-            if (corrDiv) {
-                const matrix = results.betweenStudyCorrelation || [];
-                let html = '<table class="data-table"><thead><tr><th></th>';
-                html += outcomes.map(o => `<th>${this.escapeHTML(o)}</th>`).join('');
-                html += '</tr></thead><tbody>';
-                matrix.forEach((row, i) => {
-                    html += `<tr><th>${this.escapeHTML(outcomes[i] || `Outcome ${i + 1}`)}</th>`;
-                    html += row.map(v => `<td>${this.formatNum(v, 3)}</td>`).join('');
-                    html += '</tr>';
-                });
-                html += '</tbody></table>';
-                corrDiv.innerHTML = html;
-            }
-
-            if (fallbackCount > 0) {
-                this.app.showToast('Multivariate MA completed (some outcomes imputed from available study rows)', 'warning');
-            } else {
-                this.app.showToast('Multivariate MA completed', 'success');
-            }
+            this.showPanel('mv-results', false);
+            throw new Error('the data table holds one outcome only. Run Pairwise MA for each outcome instead. No result is shown.');
         } catch (e) {
             this.app.showToast(`Multivariate MA failed: ${e.message}`, 'error');
         }
@@ -1793,67 +1772,8 @@ class AdvancedFeaturesUI {
         }
 
         try {
-            const maData = this.getMADataFromInputs();
-            if (!maData || maData.length < 3) {
-                this.app.showToast('Enter at least 3 rows in Pairwise MA data for dose-response analysis', 'warning');
-                return;
-            }
-
-            const parsedRows = maData.map((row, idx) => {
-                const label = String(row.study || `Study ${idx + 1}`);
-                const match = label.match(/^(.*?)[_\s:|-]?(-?\d+(?:\.\d+)?)$/);
-                const parsedDose = match ? this.parseNumber(match[2], NaN) : NaN;
-                const parsedStudy = match && match[1].trim() ? match[1].trim() : label;
-                return {
-                    study: parsedStudy,
-                    dose: Number.isFinite(parsedDose) ? parsedDose : idx + 1,
-                    yi: row.yi,
-                    vi: Math.pow(row.sei, 2)
-                };
-            });
-
-            const groups = {};
-            parsedRows.forEach(r => {
-                if (!groups[r.study]) groups[r.study] = [];
-                groups[r.study].push(r);
-            });
-
-            let data = [];
-            const hasMultiDoseStudy = Object.values(groups).some(group => group.length > 1);
-            if (hasMultiDoseStudy) {
-                Object.values(groups).forEach(group => {
-                    group.sort((a, b) => a.dose - b.dose);
-                    group.forEach((item, idx) => data.push({ ...item, reference: idx === 0 }));
-                });
-            } else {
-                const synthetic = [...parsedRows].sort((a, b) => a.dose - b.dose);
-                data = synthetic.map((item, idx) => ({
-                    ...item,
-                    study: 'SyntheticStudy',
-                    reference: idx === 0
-                }));
-            }
-
-            const nKnots = parseInt(document.getElementById('dr-knots')?.value || '3', 10);
-            const model = document.getElementById('dr-model')?.value || 'random';
-            const results = engine.doseResponse(data, {
-                doseVar: 'dose',
-                yiVar: 'yi',
-                viVar: 'vi',
-                studyVar: 'study',
-                referenceVar: 'reference',
-                splineKnots: nKnots,
-                model
-            });
-
-            this.showPanel('dr-results', true);
-            this.setText('dr-nonlinearity', `Chi-square ${this.formatNum(results.nonLinearityTest?.statistic, 2)}`);
-            this.setText('dr-nonlin-p', this.formatNum(results.nonLinearityTest?.pValue, 4));
-            this.setText('dr-overall-p', this.formatNum(results.overallTest?.pValue, 4));
-            this.setText('dr-tau2', this.formatNum(results.tau2, 4));
-            this.renderDoseResponseChart(results.curve || []);
-
-            this.app.showToast('Dose-response MA completed', 'success');
+            this.showPanel('dr-results', false);
+            throw new Error('the Pairwise MA data table has no doses. Doses are never guessed from study names or row order. No result is shown.');
         } catch (e) {
             this.app.showToast(`Dose-response MA failed: ${e.message}`, 'error');
         }
@@ -1978,6 +1898,7 @@ class AdvancedFeaturesUI {
         }
 
         try {
+            this.setText('ipd-results', 'No result yet.');
             const rows = this.parseCSVTextArea('ipd-data-input');
             if (rows.length < 4) {
                 this.app.showToast('Enter at least 4 IPD rows', 'warning');
@@ -1987,100 +1908,94 @@ class AdvancedFeaturesUI {
             const method = document.getElementById('ipd-method')?.value || 'one-stage';
             const outcomeType = document.getElementById('ipd-outcome')?.value || 'continuous';
             const randomSlopes = (document.getElementById('ipd-random-slopes')?.value || 'no') === 'yes';
-            const covariates = this.parseCovariateList('ipd-covariates');
+            const covariates = [...new Set(this.parseCovariateList('ipd-covariates'))];
 
-            const treatmentValues = [...new Set(rows.map(r => this.getRowValue(r, ['treatment', 'arm', 'group'], '0')))];
-            const treatmentMap = new Map();
-            treatmentValues.forEach((value, idx) => {
-                const numeric = this.parseNumber(value, NaN);
-                if (Number.isFinite(numeric) && method !== 'ipd-nma') {
-                    treatmentMap.set(value, numeric > 0 ? 1 : 0);
-                } else if (method === 'ipd-nma') {
-                    treatmentMap.set(value, String(value));
-                } else {
-                    treatmentMap.set(value, idx === 0 ? 0 : 1);
-                }
-            });
-
-            const covariateMaps = {};
-            covariates.forEach(cov => {
-                const values = [...new Set(rows.map(r => this.getRowValue(r, [cov], '')))];
-                const allNumeric = values.every(v => Number.isFinite(this.parseNumber(v, NaN)));
-                if (!allNumeric) {
-                    covariateMaps[cov] = new Map(values.map((v, i) => [v, i]));
-                }
-            });
-
-            const ipdData = rows.map((row, idx) => {
-                const study = this.getRowValue(row, ['study', 'trial', 'study_id'], `Study${idx + 1}`);
-                const patient = this.getRowValue(row, ['patient', 'patient_id', 'id'], String(idx + 1));
-                const treatmentRaw = this.getRowValue(row, ['treatment', 'arm', 'group'], '0');
-                const treatment = treatmentMap.get(treatmentRaw);
-                let outcome;
-
-                if (outcomeType === 'survival') {
-                    const time = this.parseNumber(this.getRowValue(row, ['time', 'followup', 'duration', 'outcome'], ''), NaN);
-                    const event = this.parseBooleanLike(this.getRowValue(row, ['event', 'status', 'outcome_event'], ''), 0);
-                    outcome = { time, event };
-                } else if (outcomeType === 'binary') {
-                    outcome = this.parseBooleanLike(this.getRowValue(row, ['outcome', 'y', 'response'], ''), null);
-                } else {
-                    outcome = this.parseNumber(this.getRowValue(row, ['outcome', 'y', 'value'], ''), NaN);
-                }
-
-                const parsed = { study, patient, treatment, outcome };
-                covariates.forEach(cov => {
-                    const raw = this.getRowValue(row, [cov], '');
-                    parsed[cov] = covariateMaps[cov] ? (covariateMaps[cov].get(raw) || 0) : this.parseNumber(raw, 0);
-                });
-                return parsed;
-            }).filter(d => {
-                if (method !== 'ipd-nma' && !Number.isFinite(d.treatment)) return false;
-                if (outcomeType === 'survival') return Number.isFinite(d.outcome.time) && (d.outcome.event === 0 || d.outcome.event === 1);
-                if (outcomeType === 'binary') return d.outcome === 0 || d.outcome === 1;
-                return Number.isFinite(d.outcome);
-            });
-
-            if (ipdData.length < 4) {
-                this.app.showToast('Could not parse enough valid IPD rows for the selected outcome type', 'warning');
-                return;
+            if (method === 'ipd-nma') {
+                throw new Error('IPD network meta-analysis is not available here. No result is shown.');
             }
+            if (outcomeType === 'survival') {
+                throw new Error('Time-to-event IPD is not available here. No result is shown.');
+            }
+            if (method === 'two-stage' && covariates.length > 0) {
+                throw new Error('the two-stage method cannot adjust for covariates. Use the one-stage method, or clear the covariates.');
+            }
+            const columns = {
+                study: ['study', 'trial', 'study_id'],
+                treatment: ['treatment', 'arm', 'group'],
+                outcome: outcomeType === 'binary' ? ['outcome', 'y', 'response'] : ['outcome', 'y', 'value']
+            };
+            covariates.forEach(cov => { columns[`cov:${cov}`] = [cov]; });
+            Object.entries(columns).forEach(([name, keys]) => {
+                if (!rows.some(r => keys.some(k => k in r))) {
+                    throw new Error(`there is no column called "${name.replace('cov:', '')}".`);
+                }
+            });
+
+            // Complete cases only, as R lm: a row with any value missing is left out and counted.
+            const complete = [];
+            rows.forEach(row => {
+                const cell = name => {
+                    const v = this.getRowValue(row, columns[name], '');
+                    return this.isMissing(v) ? '' : v;
+                };
+                const cells = Object.fromEntries(Object.keys(columns).map(name => [name, cell(name)]));
+                if (Object.values(cells).some(v => v === '')) return;
+                const n = this.parseNumber(cells.outcome, NaN);
+                if (outcomeType === 'binary') {
+                    // A number other than 0 or 1 is not a yes/no outcome.
+                    cells.outcome = Number.isFinite(n) && n !== 0 && n !== 1 ? null : this.parseBooleanLike(cells.outcome, null);
+                } else {
+                    cells.outcome = n;
+                }
+                if (Number.isFinite(cells.outcome)) complete.push(cells);
+            });
+            const leftOut = rows.length - complete.length;
+            if (complete.length < 4) {
+                throw new Error(`fewer than 4 complete rows. ${leftOut} left out because a value is missing or not valid.`);
+            }
+
+            const arms = this.readIPDArms(complete.map(c => c.treatment));
+            const ipdData = complete.map(c => ({ study: c.study, treatment: arms.isTreated(c.treatment), outcome: c.outcome }));
+            // Numbers stay numbers; text becomes one 0/1 column per category after the first by name (R factor).
+            const terms = [];
+            covariates.forEach(cov => {
+                const raw = complete.map(c => c[`cov:${cov}`]);
+                if (raw.every(v => Number.isFinite(this.parseNumber(v, NaN)))) {
+                    terms.push(`cov:${cov}`);
+                    raw.forEach((v, i) => { ipdData[i][`cov:${cov}`] = Number(v); });
+                } else {
+                    [...new Set(raw)].sort().slice(1).forEach(level => {
+                        terms.push(`cov:${cov}=${level}`);
+                        raw.forEach((v, i) => { ipdData[i][`cov:${cov}=${level}`] = v === level ? 1 : 0; });
+                    });
+                }
+            });
 
             const options = {
                 outcome: outcomeType,
                 treatmentVar: 'treatment',
                 outcomeVar: 'outcome',
                 studyVar: 'study',
-                covariates,
+                covariates: terms,
                 randomSlopes
             };
-            let results;
-            if (method === 'two-stage') {
-                results = engine.twoStage(ipdData, options);
-            } else if (method === 'ipd-nma') {
-                results = engine.ipdNMA(ipdData, options);
-            } else {
-                results = engine.oneStage(ipdData, options);
-            }
+            const results = method === 'two-stage' ? engine.twoStage(ipdData, options) : engine.oneStage(ipdData, options);
+            const notes = [];
+            if (arms.guessed) notes.push(`No arm is named as a control, so ${arms.control} (first by name) is the reference.`);
+            if (covariates.length > 0) notes.push(`Adjusted for ${covariates.join(', ')}.`);
+            if (leftOut > 0) notes.push(`${leftOut} row${leftOut === 1 ? '' : 's'} left out: a value is missing or not valid.`);
 
             const container = document.getElementById('ipd-results');
             if (container) {
                 if (results.treatmentEffect) {
                     container.innerHTML = `
                         <div class="result-highlight">
-                            <label>Treatment Effect (${this.escapeHTML(method)})</label>
+                            <label>${this.escapeHTML(arms.treated)} vs ${this.escapeHTML(arms.control)}: ${outcomeType === 'binary' ? 'log odds ratio' : 'mean difference'} (${this.escapeHTML(method)})</label>
                             <div class="value">${this.formatNum(results.treatmentEffect.estimate)}</div>
                             <div class="unit">${this.formatNum(results.treatmentEffect.ci95?.[0])} to ${this.formatNum(results.treatmentEffect.ci95?.[1])}</div>
                         </div>
                         <p style="margin-top: 12px;">Patients: ${this.escapeHTML(results.nPatients)} | Studies: ${this.escapeHTML(results.nStudies)}</p>
-                    `;
-                } else if (results.treatmentEffects) {
-                    container.innerHTML = `
-                        <div class="result-highlight">
-                            <label>IPD-NMA Completed</label>
-                            <div class="value">${this.escapeHTML(results.nTreatments || 0)} treatments</div>
-                            <div class="unit">${this.escapeHTML(results.nStudies || 0)} studies, ${this.escapeHTML(results.nPatients || 0)} patients</div>
-                        </div>
+                        ${notes.map(n => `<p style="margin-top: 8px;">${this.escapeHTML(n)}</p>`).join('')}
                     `;
                 } else {
                     container.textContent = 'IPD analysis completed.';
@@ -2089,6 +2004,7 @@ class AdvancedFeaturesUI {
 
             this.app.showToast(`IPD ${method} analysis completed`, 'success');
         } catch (e) {
+            this.setText('ipd-results', e.message);
             this.app.showToast(`IPD analysis failed: ${e.message}`, 'error');
         }
     }
@@ -2356,6 +2272,8 @@ class AdvancedFeaturesUI {
         }
 
         try {
+            this.setText('mr-results-table', '');
+            this.destroyChart('mrScatter');
             const rows = this.parseCSVTextArea('mr-data-input');
             const data = rows.map(row => ({
                 snp: this.getRowValue(row, ['snp', 'variant', 'id'], ''),
@@ -2368,8 +2286,11 @@ class AdvancedFeaturesUI {
                 Number.isFinite(item.seBetaExposure) &&
                 Number.isFinite(item.betaOutcome) &&
                 Number.isFinite(item.seBetaOutcome) &&
+                item.seBetaExposure >= 0 &&
+                item.seBetaOutcome > 0 &&
                 Math.abs(item.betaExposure) > 1e-12
             );
+            const leftOut = rows.length - data.length;
 
             if (data.length < 3) {
                 this.app.showToast('Enter at least 3 valid SNP rows for MR analysis', 'warning');
@@ -2395,10 +2316,7 @@ class AdvancedFeaturesUI {
                 outputRows.push({
                     method: 'MR-Egger intercept',
                     estimate: result.pleiotropyTest?.intercept,
-                    ci: [
-                        (result.pleiotropyTest?.intercept || 0) - 1.96 * (result.pleiotropyTest?.se || 0),
-                        (result.pleiotropyTest?.intercept || 0) + 1.96 * (result.pleiotropyTest?.se || 0)
-                    ],
+                    ci: result.pleiotropyTest?.ci95,
                     pValue: result.pleiotropyTest?.pValue
                 });
             } else if (method === 'weighted-median') {
@@ -2442,8 +2360,12 @@ class AdvancedFeaturesUI {
                 `).join('');
             }
 
-            this.renderMRScatterChart(data, slope, intercept);
-            this.app.showToast(`MR analysis (${method}) completed`, 'success');
+            // Egger's line belongs to variants coded with a positive exposure effect: plot them that way.
+            const points = method === 'mr-egger'
+                ? data.map(d => d.betaExposure < 0 ? { ...d, betaExposure: -d.betaExposure, betaOutcome: -d.betaOutcome } : d)
+                : data;
+            this.renderMRScatterChart(points, slope, intercept);
+            this.app.showToast(`MR analysis (${method}) completed${leftOut > 0 ? `. ${leftOut} row(s) left out: a value is missing or not valid` : ''}`, 'success');
         } catch (e) {
             this.app.showToast(`MR analysis failed: ${e.message}`, 'error');
         }
@@ -2456,7 +2378,9 @@ class AdvancedFeaturesUI {
             return;
         }
 
+        const clear = () => ['hist-current-only', 'hist-with-borrowing', 'hist-effective-n'].forEach(id => this.setText(id, '-'));
         try {
+            clear();
             const method = document.getElementById('historical-method')?.value || 'power-prior';
             const currentData = {
                 n: this.parseNumber(document.getElementById('current-n')?.value, NaN),
@@ -2469,28 +2393,20 @@ class AdvancedFeaturesUI {
                 sd: this.parseNumber(document.getElementById('historical-sd')?.value, NaN)
             };
 
-            if (!Number.isFinite(currentData.n) || !Number.isFinite(currentData.mean) || !Number.isFinite(currentData.sd) ||
-                !Number.isFinite(historicalData.n) || !Number.isFinite(historicalData.mean) || !Number.isFinite(historicalData.sd)) {
-                this.app.showToast('Please enter valid current and historical summary statistics', 'warning');
+            if (![currentData, historicalData].every(d => d.n > 0 && d.sd > 0 && Number.isFinite(d.mean))) {
+                this.app.showToast('Please enter valid current and historical summary statistics: fill in every box, with sample sizes and SDs above 0', 'warning');
                 return;
             }
 
             let result;
             if (method === 'map' || method === 'robust-map') {
-                const h = historicalData;
-                const historicalStudies = [
-                    { mean: h.mean - 0.15 * h.sd, sd: h.sd * 1.05, n: Math.max(20, Math.round(h.n * 0.7)) },
-                    { mean: h.mean, sd: h.sd, n: h.n },
-                    { mean: h.mean + 0.15 * h.sd, sd: h.sd * 0.95, n: Math.max(20, Math.round(h.n * 1.2)) }
-                ];
-                result = engine.mapPrior(currentData, historicalStudies, {
-                    robustWeight: method === 'robust-map' ? 0.2 : 0
-                });
+                throw new Error('a MAP prior needs at least two historical studies, and this page takes one. Use the power prior or commensurate prior.');
             } else if (method === 'commensurate') {
                 result = engine.commensuratePrior(currentData, historicalData);
             } else {
-                const a0 = this.parseNumber(document.getElementById('historical-a0')?.value, 0.5);
-                result = engine.powerPrior(currentData, historicalData, { a0: Math.max(0, Math.min(1, a0)) });
+                const a0 = this.parseNumber(document.getElementById('historical-a0')?.value, NaN);
+                if (!(a0 >= 0 && a0 <= 1)) throw new Error('the power parameter a0 must be from 0 to 1.');
+                result = engine.powerPrior(currentData, historicalData, { a0 });
             }
 
             this.setText('hist-current-only', this.formatNum(currentData.mean, 3));
@@ -2502,6 +2418,7 @@ class AdvancedFeaturesUI {
 
             this.app.showToast(`Historical borrowing (${method}) completed`, 'success');
         } catch (e) {
+            clear();
             this.app.showToast(`Historical borrowing failed: ${e.message}`, 'error');
         }
     }

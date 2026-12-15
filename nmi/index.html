@@ -119,8 +119,9 @@
           </label>
           <label><span class="lbl">&nbsp;</span><button type="button" id="run" class="primary" style="width:100%">Run NMI</button></label>
         </div>
-        <div class="note"><strong>Reduction:</strong> a single EM with two subgroup points (Independent covariance) makes each study's interpolation identical to ordinary subgroup meta-regression <code>rma(yi, vi, mods=~x)</code> evaluated at x&#42;; a network with no EM variation reduces to the plain anchored (Bucher) NMA. Both are pinned in <code>tests/test_nmi.py</code>.</div>
+        <div class="note"><strong>Reduction:</strong> a single EM with two subgroup points (Independent covariance) makes each study's interpolation identical to ordinary subgroup meta-regression <code>rma(yi, vi, mods=~x)</code> evaluated at x&#42;; a network with no EM variation reduces to the plain anchored (Bucher) NMA. A study whose two subgroups have the same EM level gives no slope: its two subgroup effects are pooled by inverse variance (fixed effect) and that pool is used at any x&#42;; when x&#42; is not that level, a warning names the study, since the pool then assumes no effect modification. Both reductions are pinned in <code>tests/test_nmi.py</code>.</div>
         <p id="err" class="err"></p>
+        <p id="nmi-warn" class="err" role="status"></p>
       </div>
     </section>
     <section class="col-right">
@@ -162,8 +163,10 @@
     ];
     var rows;
 
+    // Study and treatment names are typed text: escape them wherever they go into innerHTML or an attribute.
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function cell(v, cls, aria, step) {
-      return '<td><input class="' + (cls || "") + '" aria-label="' + aria + '" value="' + v + '"' + (step ? ' type="number" step="any"' : '') + '></td>';
+      return '<td><input class="' + (cls || "") + '" aria-label="' + aria + '" value="' + esc(v) + '"' + (step ? ' type="number" step="any"' : '') + '></td>';
     }
     function renderRows(data) {
       var tb = document.getElementById("rows");
@@ -187,13 +190,14 @@
         b.addEventListener("click", function () { readRows(); rows.splice(i, 1); renderRows(rows); });
       });
     }
+    function cellNum(el) { return el.value.trim() === "" ? NaN : +el.value; }   // a blank cell is missing, not 0
     function readRows() {
       var out = [];
       document.querySelectorAll("#rows tr").forEach(function (tr) {
         var v = tr.querySelectorAll("input");
         out.push({ s: v[0].value, t1: v[1].value.trim(), t2: v[2].value.trim(),
-          xa: +v[3].value, ea: +v[4].value, sa: +v[5].value,
-          xb: +v[6].value, eb: +v[7].value, sb: +v[8].value });
+          xa: cellNum(v[3]), ea: cellNum(v[4]), sa: cellNum(v[5]),
+          xb: cellNum(v[6]), eb: cellNum(v[7]), sb: cellNum(v[8]) });
       });
       rows = out; return out;
     }
@@ -206,6 +210,9 @@
 
     function run() {
       var err = document.getElementById("err"); err.textContent = "";
+      var warnEl = document.getElementById("nmi-warn"); warnEl.textContent = "";
+      // Clear first, so a refusal never leaves the previous network on screen.
+      ["interprows", "net", "forest", "interp", "atpill"].forEach(function (id) { document.getElementById(id).innerHTML = ""; });
       var data = readRows();
       if (data.length < 2) { err.textContent = "Add at least two studies forming a connected network."; return; }
       var xstar = parseFloat(document.getElementById("xstar").value);
@@ -218,29 +225,34 @@
       // Build NMI studies (single EM, two subgroup points) and naive studies.
       var nmiStudies = [], naiveRows = [], bad = false;
       data.forEach(function (r) {
-        if (!(r.sa > 0) || !(r.sb > 0) || !r.t1 || !r.t2) { bad = true; return; }
+        if (!(r.sa > 0 && isFinite(r.sa)) || !(r.sb > 0 && isFinite(r.sb)) || !r.t1 || !r.t2 || ![r.xa, r.ea, r.xb, r.eb].every(isFinite)) { bad = true; return; }
         nmiStudies.push({ study: r.s, t1: r.t1, t2: r.t2,
           X: [[r.xa], [r.xb]], TE: [r.ea, r.eb], se: [r.sa, r.sb] });
         var p = poolIV(r.ea, r.sa, r.eb, r.sb);
         naiveRows.push({ study: r.s, t1: r.t1, t2: r.t2, est: p.est, se: p.se });
       });
-      if (bad) { err.textContent = "Each study needs valid treatments and positive SEs."; return; }
+      if (bad) { err.textContent = "Each study needs two treatments, both effect-modifier levels, both effects, and SEs above 0. Nothing was calculated."; return; }
 
-      var fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha });
-      if (!fit.ok) { err.textContent = "NMI/NMA failed: " + fit.error; return; }
-      var naive = AlmNmaMultiarm.fit(naiveRows, { ref: fit.refTreat, model: model });
+      // The engines refuse with { ok:false, error }; a thrown exception is caught too, so none reaches the user.
+      var fit, naive;
+      try {
+        fit = AlmNMI.fit(nmiStudies, [xstar], { ref: ref, model: model, cov: cov, alpha: alpha, points: "subgroups" });
+        if (!fit.ok) { err.textContent = "NMI/NMA failed: " + fit.error; return; }
+        naive = AlmNmaMultiarm.fit(naiveRows, { ref: fit.refTreat, model: model });
+      } catch (e) { err.textContent = "NMI/NMA failed: " + (e && e.message || e) + " Nothing was calculated."; return; }
 
       document.getElementById("atpill").textContent = "x∗ = " + xstar + "  ·  " + (model === "re" ? "random" : "fixed") + "  ·  " + (100 * (1 - alpha)).toFixed(0) + "% CI";
       renderInterp(fit);
       renderNetwork(fit, naive, alpha);
+      warnEl.textContent = (fit.warnings || []).map(function (w) { return "⚠ " + w; }).join(" ");
     }
 
     function renderInterp(fit) {
       var tb = document.getElementById("interprows"); tb.innerHTML = "";
       fit.interpolated.forEach(function (it, i) {
         var tr = document.createElement("tr");
-        tr.innerHTML = "<td>" + it.study + "</td><td class=mono>" + it.t1 + "→" + it.t2 + "</td>" +
-          "<td class=mono>" + (it.degenerate ? "— (no EM var.)" : fmt(it.slope)) + "</td>" +
+        tr.innerHTML = "<td>" + esc(it.study) + "</td><td class=mono>" + esc(it.t1) + "→" + esc(it.t2) + "</td>" +
+          "<td class=mono>" + (it.degenerate ? (it.pooled ? "— (same EM level: both subgroups pooled)" : it.basis === "estimable" ? "— (modifiers collinear; x* estimable)" : "— (no EM var.)") : fmt(it.slope)) + "</td>" +
           "<td class=mono>" + fmt(it.est) + "</td><td class=mono>" + fmt(it.se) + "</td>";
         tb.appendChild(tr);
       });
@@ -268,7 +280,7 @@
         var label = c.from + "→" + c.to;
         var d = c.est - nv.est;
         var tr = document.createElement("tr");
-        tr.innerHTML = "<td class=mono>" + label + "</td>" +
+        tr.innerHTML = "<td class=mono>" + esc(label) + "</td>" +
           "<td class=mono>" + fmt(c.est) + " [" + fmt(c.lo) + ", " + fmt(c.hi) + "]</td>" +
           "<td class=mono>" + fmt(nv.est) + " [" + fmt(nv.lo) + ", " + fmt(nv.hi) + "]</td>" +
           "<td class=mono>" + (d >= 0 ? "+" : "") + fmt(d) + "</td>";
@@ -281,7 +293,7 @@
       var interp = document.getElementById("interp");
       if (moved) {
         var shift = moved.nmi.est - moved.naive.est;
-        interp.innerHTML = "Adjusting to the common population (x∗) shifts <strong>" + moved.label +
+        interp.innerHTML = "Adjusting to the common population (x∗) shifts <strong>" + esc(moved.label) +
           "</strong> by <strong>" + (shift >= 0 ? "+" : "") + fmt(shift) + "</strong> on the analysis scale versus the naive network estimate" +
           (Math.abs(shift) > moved.naive.se ? " &mdash; larger than its own standard error, so effect-modifier imbalance was materially biasing the indirect comparison." : ".");
       }
@@ -310,7 +322,7 @@
       }
       plot.forEach(function (p, i) {
         var yBase = top + i * rowH * 2 + rowH * 0.5;
-        parts.push('<text x="8" y="' + (yBase + rowH * 0.5) + '" font-size="12" fill="var(--ink)" font-weight="600">' + p.label + '</text>');
+        parts.push('<text x="8" y="' + (yBase + rowH * 0.5) + '" font-size="12" fill="var(--ink)" font-weight="600">' + esc(p.label) + '</text>');
         // NMI row (accent)
         parts.push(bar(X(p.nmi.lo), X(p.nmi.hi), X(p.nmi.est), yBase, 'var(--accent)'));
         // naive row (muted)

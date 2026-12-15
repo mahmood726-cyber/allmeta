@@ -69,18 +69,11 @@ class AdvancedMetaAnalysis {
         const n = data.length;
         const k = Object.keys(studies).length;
 
-        // Initial estimates using method of moments
-        let tau2Between = this.estimateVarianceComponent(data, 'between');
-        let tau2Within = this.estimateVarianceComponent(data, 'within');
+        if (k < 2) throw new Error('Three-level meta-analysis needs at least two studies.');
 
-        // REML estimation using EM algorithm
-        if (opts.method === 'REML') {
-            const result = this.threeLevelREML(data, studies, tau2Between, tau2Within, opts);
-            tau2Between = result.tau2Between;
-            tau2Within = result.tau2Within;
-        }
+        const { tau2Between, tau2Within } = this.fitThreeLevel(studies, n > k, opts);
 
-        // Calculate pooled effect with three-level weights
+        // GLS estimate: effects in the same study share the between-study variance
         const weights = this.calculateThreeLevelWeights(data, studies, tau2Between, tau2Within, opts);
         const sumW = weights.reduce((a, b) => a + b, 0);
 
@@ -88,14 +81,14 @@ class AdvancedMetaAnalysis {
         const mu = weights.reduce((sum, w, i) => sum + w * yi[i], 0) / sumW;
         const seMu = Math.sqrt(1 / sumW);
 
-        // Variance decomposition
+        // I2 at each level: its share of the total variance, with the Higgins-Thompson typical sampling variance
         const totalVar = tau2Between + tau2Within;
-        const I2Level2 = totalVar > 0 ? (tau2Within / totalVar) * 100 : 0;
-        const I2Level3 = totalVar > 0 ? (tau2Between / totalVar) * 100 : 0;
-
-        // Calculate typical sampling variance for I² calculation
-        const typicalV = this.harmonicMean(data.map(d => d[opts.viVar]));
-        const I2Total = (totalVar / (totalVar + typicalV)) * 100;
+        const fw = data.map(d => 1 / d[opts.viVar]);
+        const sumFw = fw.reduce((a, b) => a + b, 0);
+        const typicalV = (n - 1) * sumFw / (sumFw * sumFw - fw.reduce((a, w) => a + w * w, 0));
+        const I2Level2 = tau2Within / (totalVar + typicalV) * 100;
+        const I2Level3 = tau2Between / (totalVar + typicalV) * 100;
+        const I2Total = I2Level2 + I2Level3;
 
         // Profile likelihood CIs for variance components
         const tau2BetweenCI = this.profileLikelihoodCI(data, studies, 'between', tau2Between, tau2Within, opts);
@@ -105,7 +98,7 @@ class AdvancedMetaAnalysis {
         const QWithin = this.calculateQWithin(data, studies, mu, opts);
         const QBetween = this.calculateQBetween(data, studies, mu, opts);
 
-        const z = this.normalQuantile(1 - this.options.alpha / 2);
+        const z = this.normalQuantile(1 - (opts.alpha ?? this.options.alpha) / 2);
 
         return {
             mu: mu,
@@ -131,79 +124,63 @@ class AdvancedMetaAnalysis {
         };
     }
 
-    threeLevelREML(data, studies, tau2BetweenInit, tau2WithinInit, opts) {
-        let tau2Between = tau2BetweenInit;
-        let tau2Within = tau2WithinInit;
+    /**
+     * REML (or ML) variance components; R metafor rma.mv(yi, vi, random = ~ 1 | study/effect).
+     * Within a study V = diag(vi + tau2Within) + tau2Between * J, inverted in closed form.
+     * With one effect per study only the sum of the two components is identified: all of it goes to 'between'.
+     */
+    fitThreeLevel(studies, identified, opts) {
+        const all = Object.values(studies).flat();
+        const centre = all.reduce((s, d) => s + d[opts.yiVar], 0) / all.length;
+        const groups = Object.values(studies).map(g => g.map(d => ({ y: d[opts.yiVar] - centre, v: d[opts.viVar] })));
+        const ys = groups.flat().map(d => d.y);
+        const top = 2 * (Math.max(...ys) - Math.min(...ys)); // tau search range
 
-        for (let iter = 0; iter < this.options.maxIterations; iter++) {
-            const oldBetween = tau2Between;
-            const oldWithin = tau2Within;
-
-            // E-step: Calculate expected values
-            const weights = this.calculateThreeLevelWeights(data, studies, tau2Between, tau2Within, opts);
-            const sumW = weights.reduce((a, b) => a + b, 0);
-            const yi = data.map(d => d[opts.yiVar]);
-            const mu = weights.reduce((sum, w, i) => sum + w * yi[i], 0) / sumW;
-
-            // M-step: Update variance components
-            let ssWithin = 0;
-            let dfWithin = 0;
-            let ssBetween = 0;
-            let dfBetween = 0;
-
-            for (const studyId in studies) {
-                const studyData = studies[studyId];
-                const nj = studyData.length;
-
-                // Within-study contribution
-                const studyMean = studyData.reduce((s, d) => s + d[opts.yiVar], 0) / nj;
-                for (const d of studyData) {
-                    const vi = d[opts.viVar];
-                    const wi = 1 / (vi + tau2Within);
-                    ssWithin += wi * Math.pow(d[opts.yiVar] - studyMean, 2);
+        const deviance = (tauB, tauW) => {
+            const tb = tauB * tauB, tw = tauW * tauW;
+            let logDet = 0, a = 0, b = 0, c = 0;
+            for (const g of groups) {
+                let W = 0, S = 0, Q = 0;
+                for (const { y, v } of g) {
+                    const w = 1 / (v + tw);
+                    W += w; S += w * y; Q += w * y * y; logDet -= Math.log(w);
                 }
-                dfWithin += nj - 1;
-
-                // Between-study contribution
-                const studyVar = studyData.reduce((s, d) => s + d[opts.viVar], 0) / nj + tau2Within / nj;
-                const wj = 1 / (studyVar + tau2Between);
-                ssBetween += wj * Math.pow(studyMean - mu, 2);
-                dfBetween += 1;
+                const D = 1 + tb * W;
+                logDet += Math.log(D);
+                a += W / D; b += S / D; c += Q - tb * S * S / D;
             }
-            dfBetween -= 1; // For estimating mu
-
-            // Update variance components
-            if (dfWithin > 0) {
-                tau2Within = Math.max(0, (ssWithin - dfWithin) / dfWithin * tau2Within);
+            return logDet + c - b * b / a + (opts.method === 'ML' ? 0 : Math.log(a));
+        };
+        // Grid, then golden section around the best grid point
+        const minimise = f => {
+            const N = 24;
+            let best = 0, fBest = f(0);
+            for (let i = 1; i <= N; i++) {
+                const v = f(top * i / N);
+                if (v < fBest) { best = i; fBest = v; }
             }
-            if (dfBetween > 0) {
-                tau2Between = Math.max(0, (ssBetween - dfBetween) / dfBetween * tau2Between);
+            let lo = top * Math.max(0, best - 1) / N, hi = top * Math.min(N, best + 1) / N;
+            const g = (Math.sqrt(5) - 1) / 2;
+            for (let i = 0; i < 45; i++) {
+                const x1 = hi - g * (hi - lo), x2 = lo + g * (hi - lo);
+                if (f(x1) <= f(x2)) hi = x2; else lo = x1;
             }
-
-            // Check convergence
-            if (Math.abs(tau2Between - oldBetween) < this.options.convergence &&
-                Math.abs(tau2Within - oldWithin) < this.options.convergence) {
-                break;
-            }
-        }
-
-        return { tau2Between, tau2Within };
+            const x = (lo + hi) / 2;
+            return f(x) < f(0) ? x : 0;
+        };
+        const between = tw => minimise(tb => deviance(tb, tw));
+        const tauW = identified ? minimise(tw => deviance(between(tw), tw)) : 0;
+        const tauB = between(tauW);
+        return { tau2Between: tauB * tauB, tau2Within: tauW * tauW };
     }
 
+    /** Row sums of the inverse covariance matrix; they add up to 1 / Var(mu). */
     calculateThreeLevelWeights(data, studies, tau2Between, tau2Within, opts) {
-        const weights = [];
-
-        for (const d of data) {
-            const studyId = d[opts.studyVar];
-            const nj = studies[studyId].length;
-            const vi = d[opts.viVar];
-
-            // Three-level weight
-            const totalVar = vi + tau2Within + tau2Between;
-            weights.push(1 / totalVar);
+        const denom = {};
+        for (const id in studies) {
+            denom[id] = 1 + tau2Between * studies[id].reduce((s, d) => s + 1 / (d[opts.viVar] + tau2Within), 0);
         }
-
-        return weights;
+        return data.map(d => 1 / ((d[opts.viVar] + tau2Within) * denom[d[opts.studyVar]]));
     }
 
     // ============================================================
@@ -212,9 +189,7 @@ class AdvancedMetaAnalysis {
     // ============================================================
 
     /**
-     * Multivariate random effects meta-analysis
-     * Handles multiple correlated outcomes per study
-     * Uses generalized least squares
+     * Multivariate random effects meta-analysis: not available, always throws
      */
     multivariate(data, options = {}) {
         const opts = {
@@ -224,62 +199,11 @@ class AdvancedMetaAnalysis {
             ...options
         };
 
-        const p = opts.outcomes.length; // Number of outcomes
-        const k = data.length; // Number of studies
-
-        // Build design matrix and response vector
-        const { X, y, V } = this.buildMultivariateSystem(data, opts);
-        const n = y.length;
-
-        // Initial between-study covariance matrix (diagonal)
-        let Sigma = this.initializeSigma(data, opts);
-
-        // Estimate using REML
-        if (this.options.method === 'REML') {
-            Sigma = this.multivariateREML(X, y, V, Sigma, opts);
-        }
-
-        // Calculate pooled effects
-        const W = this.calculateMultivariateWeights(V, Sigma);
-        const XtWX = this.matrixMultiply(this.matrixMultiply(this.transpose(X), W), X);
-        const XtWy = this.matrixMultiply(this.matrixMultiply(this.transpose(X), W), [y])[0];
-
-        const XtWXinv = this.invertMatrix(XtWX);
-        const beta = XtWXinv.map((row, i) => row.reduce((s, v, j) => s + v * XtWy[j], 0));
-
-        // Standard errors
-        const se = XtWXinv.map((row, i) => Math.sqrt(row[i]));
-
-        // Correlation between estimates
-        const corMatrix = [];
-        for (let i = 0; i < p; i++) {
-            corMatrix[i] = [];
-            for (let j = 0; j < p; j++) {
-                corMatrix[i][j] = XtWXinv[i][j] / (se[i] * se[j]);
-            }
-        }
-
-        // Heterogeneity
-        const I2 = this.calculateMultivariateI2(V, Sigma);
-
-        const z = this.normalQuantile(1 - this.options.alpha / 2);
-
-        return {
-            effects: opts.outcomes.map((outcome, i) => ({
-                outcome: outcome,
-                estimate: beta[i],
-                se: se[i],
-                ci: [beta[i] - z * se[i], beta[i] + z * se[i]],
-                zValue: beta[i] / se[i],
-                pValue: 2 * AlmTail.pnormUpper(Math.abs(beta[i] / se[i]))
-            })),
-            betweenStudyCovariance: Sigma,
-            betweenStudyCorrelation: this.covToCorr(Sigma),
-            estimateCorrelation: corMatrix,
-            I2: I2,
-            nStudies: k,
-            nOutcomes: p
-        };
+        // The former solver ignored every correlation between outcomes and gave both outcomes one
+        // wrong pooled value (0.021 and 0.021; R rma.mv 0.270 and 0.362), so no result is returned.
+        throw new Error(opts.outcomes.length < 2
+            ? 'Multivariate meta-analysis needs at least two outcomes.'
+            : 'Multivariate meta-analysis is not available here. Analyse each outcome on its own with Pairwise MA.');
     }
 
     // ============================================================
@@ -1644,127 +1568,6 @@ class AdvancedMetaAnalysis {
         }
         // df = 0 (no residual df, statistic identically 0): p = 1 as before; R pchisq(0, 0, lower.tail = FALSE) = 1, metafor QEp = 1. AlmTail (as R) gives 0 for rounding noise > 0 at df = 0, hence the guard.
         return { Q, df, pValue: df > 0 ? AlmTail.pchisqUpper(Q, df) : 1 };
-    }
-
-    buildMultivariateSystem(data, opts) {
-        const outcomes = opts.outcomes || [];
-        if (!Array.isArray(outcomes) || outcomes.length === 0) {
-            throw new Error('multivariate() requires opts.outcomes with at least one outcome');
-        }
-
-        const X = [];
-        const y = [];
-        const V = [];
-        const outcomeIndex = [];
-
-        for (const rowData of data || []) {
-            outcomes.forEach((outcome, idx) => {
-                const nested = rowData?.[outcome];
-                const yi = Number.isFinite(nested?.yi) ? nested.yi : rowData?.[`${outcome}_yi`];
-                const vi = Number.isFinite(nested?.vi) ? nested.vi : rowData?.[`${outcome}_vi`];
-                if (!Number.isFinite(yi) || !Number.isFinite(vi) || vi <= 0) return;
-
-                const row = new Array(outcomes.length).fill(0);
-                row[idx] = 1;
-                X.push(row);
-                y.push(yi);
-                V.push(vi);
-                outcomeIndex.push(idx);
-            });
-        }
-
-        if (y.length === 0) {
-            throw new Error('No valid multivariate observations found. Provide <outcome>_yi and <outcome>_vi columns.');
-        }
-
-        // Cache mapping so downstream methods can apply outcome-specific tau^2.
-        this._multivariateOutcomeIndex = outcomeIndex;
-
-        return { X, y, V };
-    }
-
-    initializeSigma(data, opts) {
-        const p = opts.outcomes.length;
-        return this.identityMatrix(p).map(row => row.map(v => v * 0.1));
-    }
-
-    multivariateREML(X, y, V, SigmaInit, opts) {
-        const p = SigmaInit.length;
-        const Sigma = this.identityMatrix(p).map(() => new Array(p).fill(0));
-
-        // Approximate REML using outcome-specific DL estimates (diagonal Sigma).
-        for (let j = 0; j < p; j++) {
-            const idxs = [];
-            for (let i = 0; i < X.length; i++) {
-                if (X[i][j] === 1) idxs.push(i);
-            }
-
-            if (idxs.length < 2) {
-                Sigma[j][j] = 0;
-                continue;
-            }
-
-            const w = idxs.map(i => 1 / Math.max(V[i], 1e-12));
-            const sumW = w.reduce((a, b) => a + b, 0);
-            const mean = idxs.reduce((s, i, k) => s + w[k] * y[i], 0) / sumW;
-
-            let Q = 0;
-            let sumWSq = 0;
-            for (let k = 0; k < idxs.length; k++) {
-                const i = idxs[k];
-                Q += w[k] * Math.pow(y[i] - mean, 2);
-                sumWSq += w[k] * w[k];
-            }
-
-            const c = sumW - (sumWSq / sumW);
-            const tau2 = c > 1e-12 ? Math.max(0, (Q - (idxs.length - 1)) / c) : 0;
-            Sigma[j][j] = tau2;
-        }
-
-        return Sigma;
-    }
-
-    calculateMultivariateWeights(V, Sigma) {
-        const n = V.length;
-        const p = Sigma.length;
-        const outcomeIndex = Array.isArray(this._multivariateOutcomeIndex) ? this._multivariateOutcomeIndex : [];
-        const W = this.identityMatrix(n).map(() => new Array(n).fill(0));
-
-        for (let i = 0; i < n; i++) {
-            const oi = outcomeIndex[i] ?? (i % p);
-            const tau2 = Number.isFinite(Sigma?.[oi]?.[oi]) ? Sigma[oi][oi] : 0;
-            W[i][i] = 1 / Math.max(V[i] + tau2, 1e-12);
-        }
-
-        return W;
-    }
-
-    calculateMultivariateI2(V, Sigma) {
-        const p = Sigma.length;
-        const outcomeIndex = Array.isArray(this._multivariateOutcomeIndex) ? this._multivariateOutcomeIndex : [];
-        const byOutcome = [];
-        let weightedI2 = 0;
-        let totalN = 0;
-
-        for (let j = 0; j < p; j++) {
-            const tau2 = Math.max(0, Sigma?.[j]?.[j] ?? 0);
-            const vars = [];
-            for (let i = 0; i < V.length; i++) {
-                if ((outcomeIndex[i] ?? (i % p)) === j) vars.push(V[i]);
-            }
-
-            const meanV = vars.length > 0 ? vars.reduce((a, b) => a + b, 0) / vars.length : 0;
-            const i2 = (tau2 + meanV) > 0 ? (tau2 / (tau2 + meanV)) * 100 : 0;
-            byOutcome.push({ outcome: j + 1, I2: i2, tau2, meanSamplingVariance: meanV });
-
-            weightedI2 += i2 * vars.length;
-            totalN += vars.length;
-        }
-
-        return {
-            overall: totalN > 0 ? weightedI2 / totalN : 0,
-            byOutcome
-        };
     }
 
     covToCorr(Sigma) {

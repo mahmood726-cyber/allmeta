@@ -1597,7 +1597,7 @@ window.LMA = window.LMA || {};
     const { method = 'REML', level = 0.95 } = options;
 
     if (method === 'FE') return LMA.metaAnalysisFE(yi, vi, level);
-    if (method === 'DL') return LMA.metaAnalysisDL(yi, vi, level);
+    if (method === 'DL') return LMA.addPredictionInterval(LMA.metaAnalysisDL(yi, vi, level), level);
 
     // REML, ML, PM, HE, SJ: each its own estimator (shared/ma-core.js)
     const tau2Result = LMA.tau2Estimate(yi, vi, method);
@@ -1620,11 +1620,27 @@ window.LMA = window.LMA || {};
       I2 = (Number.isFinite(s2) && tau2 + s2 > 0) ? 100 * tau2 / (tau2 + s2) : I2result.I2;
     }
 
-    return {
+    return LMA.addPredictionInterval({
       estimate, se, ci_lower: estimate - z * se, ci_upper: estimate + z * se,
       tau2, tau: Math.sqrt(tau2), I2, I2_Q: I2result.I2, I2_Q_ci: { lower: I2result.ci_lower, upper: I2result.ci_upper },
       Q, df, pvalue_Q: pvalue, k, method, weights: w, converged: tau2Result.converged
-    };
+    }, level);
+  };
+
+  /**
+   * Prediction interval for the true effect in a new study (Higgins, Thompson & Spiegelhalter 2009):
+   * estimate +/- t_{k-1} sqrt(tau2 + se^2), Cochrane Handbook v6.5, via shared/ma-core.js. Adds
+   * pi_lower / pi_upper (null for k < 2, with pi_note saying why) to a random-effects result.
+   */
+  LMA.addPredictionInterval = function(res, level = 0.95) {
+    if (!res) return res;
+    const core = window.AlmMaCore;
+    const pi = (core && res.k >= 2) ? core.predictionInterval({ mu: res.estimate, se: res.se, tau2: res.tau2, k: res.k }, level) : null;
+    res.pi_lower = pi ? pi.lo : null;
+    res.pi_upper = pi ? pi.hi : null;
+    res.pi_df = pi ? res.k - 1 : null;
+    if (!pi) res.pi_note = res.k < 2 ? 'not defined for fewer than 2 studies' : 'shared/ma-core.js not loaded';
+    return res;
   };
 
   /**
@@ -2897,6 +2913,7 @@ window.LMA = window.LMA || {};
           <table class="table validation-table mt-2">
             <tr><td>Pooled estimate (log RR)</td><td><strong>${reml.estimate.toFixed(4)}</strong></td></tr>
             <tr><td>95% CI</td><td>[${reml.ci_lower.toFixed(4)}, ${reml.ci_upper.toFixed(4)}]</td></tr>
+            <tr><td>95% prediction interval (t, k&minus;1 df)</td><td>${reml.pi_lower != null ? '[' + reml.pi_lower.toFixed(4) + ', ' + reml.pi_upper.toFixed(4) + ']' : '&mdash; (' + (reml.pi_note || 'not defined') + ')'}</td></tr>
             <tr><td>Standard error</td><td>${reml.se.toFixed(4)}</td></tr>
             <tr><td>τ² (between-study variance)</td><td>${reml.tau2.toFixed(4)}</td></tr>
             <tr><td>I² (heterogeneity)</td><td>${reml.I2.toFixed(1)}%</td></tr>
