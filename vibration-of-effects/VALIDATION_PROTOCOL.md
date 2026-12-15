@@ -150,3 +150,12 @@ Not claimed: the HKSJ floor (metafor has it as `test="adhoc"`; this is parity).
   which does not depend on either implementation.
 - A3 (4 Dec 2026). B2 (R errors or non-convergence) was not observed: with either control setting, `rma()` returned
   a fit for every specification with k >= 2 in the corpus (0 r_error). B2 is reported as not shown.
+- A4 (15 Dec 2026, post hoc, wider R check). `hub/shared/tests/unit/vibration-of-effects-r-validation.R` runs the same
+  R definition on 14 new seeded cases (6 of 2x2 tables, 8 of effects with variances; 4161 specifications, 2807 fitted,
+  1354 refused) with all six tau2 estimators and all three CI methods, fitted in standardised units. The page agrees
+  with R on every one of 26956 checks (estimate and SE to 2e-13 in SE units, CI bounds 1.6e-9, tau2 4e-13). Two
+  metafor limitations were seen and are recorded in the fixture rather than scored against the page: with tight
+  control `rma()` REML / ML stopped at a lower likelihood than the exact optimum in 6 specifications (in one case at
+  tau2 = 0 where the restricted likelihood is 0.05 higher at tau2 = 0.0011, the page's value), and `rma(method =
+  "PM")` did not converge in 36. For those the reference tau2 is the exact optimum / exact root, passed to
+  `rma(tau2 = .)`. No page fault was found.
