@@ -91,6 +91,7 @@
     </section>
     <section class="panel">
       <h2>Per-look decisions</h2>
+      <div id="row-warn" role="alert" style="display:none;border:1px solid var(--warn);background:var(--warn-soft);color:var(--ink);border-radius:6px;padding:0.5rem 0.7rem;margin:0 0 0.6rem;font-size:0.9rem"></div>
       <p id="overall" style="font-size:0.95rem;font-weight:600"></p>
       <table id="looks"><thead><tr><th>t</th><th>z</th><th>α spent</th><th>α boundary</th><th>Futility</th><th>Decision</th></tr></thead><tbody></tbody></table>
       <div class="plot"><svg id="plot-host" viewBox="0 0 720 340" width="100%" role="img" aria-label="α-boundary plot"></svg></div>
@@ -104,24 +105,61 @@
   <script>
   (function () {
     "use strict";
+    // Reads each row as before; a row it reads doubtfully (a field with text after the number, extra fields, e.g. a
+    // thousands separator "1,344" or a decimal comma "0,186") or leaves out is listed in parse.warnings by line
+    // number and text, and shown above the table (parser rule: keep the reading, name the row).
+    var NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
     function parse(text) {
       var lines = text.split(/\r?\n/);
       var rows = [];
+      var warnings = parse.warnings = [];
+      function warn(i, line, why) { warnings.push("line " + (i + 1) + " \u201c" + line + "\u201d: " + why); }
+      function odd(parts, k) {
+        var bad = [];
+        for (var j = 0; j < k; j++) if (!NUM.test(parts[j])) bad.push("\u201c" + parts[j] + "\u201d");
+        return bad;
+      }
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
         if (parts.length === 2) {
           var t = parseFloat(parts[0]), z = parseFloat(parts[1]);
-          if (!isFinite(t) || !isFinite(z)) continue;
+          if (!isFinite(t) || !isFinite(z)) { warn(i, line, "not read as t, z \u2014 row left out"); continue; }
+          var b2 = odd(parts, 2);
+          if (b2.length) warn(i, line, "read as t = " + t + ", z = " + z + " (" + b2.join(", ") + " is not a plain number) \u2014 check this row");
           rows.push({ kind: "tz", t: t, z: z });
         } else if (parts.length >= 3) {
           var y = parseFloat(parts[0]), se = parseFloat(parts[1]), n = parseFloat(parts[2]);
-          if (!isFinite(y) || !isFinite(se) || se <= 0 || !isFinite(n) || n <= 0) continue;
+          if (!isFinite(y) || !isFinite(se) || se <= 0 || !isFinite(n) || n <= 0) {
+            warn(i, line, "not read as y_cum, se_cum, n_cum (" + (parts.length > 3 ? parts.length + " fields; a decimal comma or thousands separator?" : "se_cum and n_cum must be positive numbers") + ") \u2014 row left out");
+            continue;
+          }
+          var b3 = odd(parts, 3), why = [];
+          if (b3.length) why.push(b3.join(", ") + " is not a plain number");
+          if (parts.length > 3) why.push("field" + (parts.length > 4 ? "s " : " ") + parts.slice(3).map(function (x) { return "\u201c" + x + "\u201d"; }).join(", ") + " ignored; a thousands separator or decimal comma?");
+          if (why.length) warn(i, line, "read as y_cum = " + y + ", se_cum = " + se + ", n_cum = " + n + " (" + why.join("; ") + ") \u2014 check this row");
           rows.push({ kind: "ysn", y_cum: y, se_cum: se, n_cum: n });
+        } else {
+          warn(i, line, "one field only, not read \u2014 row left out");
         }
       }
       return rows;
+    }
+    function showRowWarnings(list) {
+      var box = document.getElementById("row-warn");
+      if (!list || !list.length) { box.textContent = ""; box.style.display = "none"; return; }
+      box.innerHTML = "<strong>Check " + (list.length === 1 ? "this row" : "these " + list.length + " rows") + ":</strong><br>" +
+        list.map(function (w) { return w.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }).join("<br>");
+      box.style.display = "";
+    }
+    // Withdraw the table, plot, decision and exportable result (LIM-P46 F11); used by run() and on every edit of the rows.
+    function clearDisplay() {
+      lastState = null;
+      window.__almLastSequentialMA = function () { return null; };
+      document.querySelector("#looks tbody").innerHTML = "";
+      document.getElementById("plot-host").innerHTML = "";
+      document.getElementById("overall").innerHTML = "";
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
     function drawPlot(result) {
@@ -176,11 +214,8 @@
       var rowsParsed = parse(document.getElementById("src").value);
       // Every run starts from an empty display: an input that gives no result must not leave the previous table,
       // plot or exported result on screen (LIM-P46 F11).
-      lastState = null;
-      window.__almLastSequentialMA = function () { return null; };
-      document.querySelector("#looks tbody").innerHTML = "";
-      document.getElementById("plot-host").innerHTML = "";
-      document.getElementById("overall").textContent = "";
+      clearDisplay();
+      showRowWarnings(parse.warnings);
       if (!rowsParsed.length) { document.getElementById("overall").textContent = "No looks to analyse: enter t, z or y_cum, se_cum, n_cum rows."; return; }
       var looks;
       if (rowsParsed[0].kind === "tz") looks = rowsParsed.map(function (r) { return { t: r.t, z: r.z }; });
@@ -220,6 +255,12 @@
       getState: function () { run(); return lastState; },
       current: function () { return lastState; } });
     document.getElementById("btn-run").addEventListener("click", run);
+    // Edited rows: the table on screen no longer belongs to them, so withdraw it until the next run.
+    document.getElementById("src").addEventListener("input", function () {
+      clearDisplay();
+      showRowWarnings([]);
+      document.getElementById("overall").textContent = "Rows edited \u2014 press \u201cCompute boundaries\u201d for the decision on these rows.";
+    });
     document.getElementById("f-family").addEventListener("change", run);
     document.getElementById("f-alpha").addEventListener("input", run);
     document.getElementById("f-futility").addEventListener("change", run);
