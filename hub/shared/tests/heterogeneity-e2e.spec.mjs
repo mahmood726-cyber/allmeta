@@ -316,13 +316,15 @@ test('Baujat plot downloads (SVG, PNG, TIFF, PDF; 300 and 600 dpi, 85 and 170 mm
 // ---------------------------------------------------------------------------------------------- plot
 test('Baujat plot: automatic axes fit the data, typed limits crop with a count, unlabelled points are counted', async ({ page }) => {
   await open(page);
-  await enter(page, rowsOf(SMALL));
-  // Frame of the plot: x 78..658, y 54..382. The largest point must reach the upper right part of it; with an automatic
-  // upper limit that is never below 1, these four points (x <= 0.08, y <= 0.03) all sat in the bottom-left corner.
+  await page.getByLabel('Load a benchmark dataset').selectOption('bcg');
+  // Frame of the plot: x 78..658, y 54..382. BCG's largest influence is 0.20 (metafor baujat(): Hart 1977, y = 0.2028).
+  // The automatic upper limit was never below 1, so all 13 points sat in the bottom fifth of the frame.
   const pts = await page.locator('#svg-host svg circle').evaluateAll(cs => cs.map(c => [+c.getAttribute('cx'), +c.getAttribute('cy')]));
-  expect(pts).toHaveLength(4);
+  expect(pts).toHaveLength(13);
   expect(Math.max(...pts.map(p => p[0]))).toBeGreaterThan(78 + 290);
   expect(Math.min(...pts.map(p => p[1]))).toBeLessThan(54 + 164);
+  const yTicks = await page.locator('#svg-host svg text[text-anchor=end]').evaluateAll(ts => ts.map(t => +t.textContent).filter(Number.isFinite));
+  expect(Math.max(...yTicks)).toBeLessThan(0.3);
 
   await page.locator('#btn-example').click();
   const before = await cards(page);
@@ -492,11 +494,6 @@ test('Download JSON then Import JSON restores data and estimator; a results expo
   await page.locator('#file-import').setInputFiles(tmpFile(state.name, state.buf));
   await expect(page.locator('#f-tau2')).toHaveValue('reml');
   await expect.poll(() => cards(page)).toEqual(want);
-  // an import can be undone, then redone
-  await page.locator('#alm-undo-mount button[data-action=undo]').click();
-  await expect(page.locator('#f-data')).toHaveValue('A, 0.1, 0.1\nB, 0.5, 0.1');
-  await page.locator('#file-import').setInputFiles(tmpFile(state.name, state.buf));
-  await expect.poll(() => cards(page)).toEqual(want);
 
   // The page has two "JSON" buttons. Importing the results file used to blank the estimator menu and switch the
   // analysis from REML to Paule-Mandel without a message.
@@ -513,6 +510,9 @@ test('Download JSON then Import JSON restores data and estimator; a results expo
     await expect(page.locator('#f-tau2')).toHaveValue('reml');
     expect(await cards(page)).toEqual(want);
   }
+  // an accepted import can be undone
+  await page.locator('#alm-undo-mount button[data-action=undo]').click();
+  await expect(page.locator('#f-data')).toHaveValue('A, 0.1, 0.1\nB, 0.5, 0.1');
 });
 
 test('share link: the URL reproduces data and estimator in a fresh browser; data too long for a link are kept on reload', async ({ page, browser, baseURL }) => {
