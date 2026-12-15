@@ -13,11 +13,11 @@ test('random interval headings display zero tau for every estimator',()=>{
 test('random fits disclose absent residual information, but estimable zero and fixed fits do not',()=>{
   for(const method of ['DL','REML','ML']) {
     const rows=[row('s','A'),row('s','B')];
-    assert.deepEqual(S.fit(rows,{model:'re',method}).warnings,['interval 1: heterogeneity not estimable without residual information']);
+    assert.deepEqual(S.fit(rows,{model:'re',method}).warnings,['interval 1: heterogeneity not estimable without residual information; τ² set to 0 (common-effect estimates), as netmeta']);
     assert.deepEqual(S.fit(rows,{model:'fe',method}).warnings,[]);
     assert.deepEqual(S.fit([...rows,row('t','A'),row('t','B')],{model:'re',method}).warnings,[]);
     const p=page();p.nodes.data.value='s,A,1,20,100\ns,B,1,20,100';p.nodes.model.value='re';p.nodes['tau-method'].value=method;p.nodes.run.click();
     assert.equal(p.nodes.note.hidden,false);
-    assert.equal(p.nodes.note.textContent,'interval 1: heterogeneity not estimable without residual information');
+    assert.equal(p.nodes.note.textContent,'interval 1: heterogeneity not estimable without residual information; τ² set to 0 (common-effect estimates), as netmeta');
   }
 });
