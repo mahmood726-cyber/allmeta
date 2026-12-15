@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const root = new URL('../../../../', import.meta.url);
 const read = file => readFileSync(new URL(file, root), 'utf8');
-export function page() {
+export function page(extra = []) {
   const nodes = new Map(), exports = new Map(), pending = new Map();
   let timer = 0;
   function node(id) {
@@ -40,7 +40,7 @@ export function page() {
   for (const file of ['shared/upper-tail.js', 'shared/multilevel-reml.js', 'meta-regression/estimator-panel.js',
     'correlation-ma/dep-core.js', 'correlation-ma/dep-ui.js',
     'correlation-ma/mod-core.js', 'correlation-ma/mod-ui.js',
-    'correlation-ma/conv-core.js', 'correlation-ma/conv-ui.js']) load(file);
+    'correlation-ma/conv-core.js', 'correlation-ma/conv-ui.js', ...extra]) load(file);
   function flush() {
     while (pending.size) {
       const fns = [...pending.values()]; pending.clear(); fns.forEach(fn => fn());
