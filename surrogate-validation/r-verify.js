@@ -61,6 +61,30 @@
     "cat(if (length(.q) > 0 && !all(.ok)) sprintf(\"MISMATCH %d/%d\\n\", sum(.ok), length(.q)) else if (.nEst == 0) \"NOT CHECKED: no estimate (nothing was estimated from these trials)\\n\" else sprintf(\"MATCH %d/%d\\n\", sum(.ok), length(.q)))"
   ].join("\n");
 
+  // Bivariate random-effects model (6-column rows): the page's REML and ML fits next to mvmeta's. mvmeta's optimiser
+  // stops near 1e-6, so estimates are compared to 1e-4 relative; the log likelihoods say which side is nearer the optimum.
+  function bivariateBlock(biv) {
+    function one(m) { return "list(mu = c(" + rnum(m.mu.s) + ", " + rnum(m.mu.f) + "), se = c(" + rnum(m.mu.seS) + ", " + rnum(m.mu.seF) + "), psi = c(" + rnum(m.psi.ss) + ", " + rnum(m.psi.ff) + ", " + rnum(m.psi.sf) + "), logLik = " + rnum(m.logLik) + ")"; }
+    return [
+      "## ---- bivariate random-effects model (van Houwelingen): page next to mvmeta ----",
+      "biv_page <- list(reml = " + one(biv.reml) + (biv.ml ? ",\n                 ml = " + one(biv.ml) : "") + ")",
+      "if (requireNamespace(\"mvmeta\", quietly = TRUE)) {",
+      "  .S <- cbind(d$seS^2, d$rw * d$seS * d$se, d$se^2); .bok <- TRUE",
+      "  for (.m in names(biv_page)) {",
+      "    .fit <- mvmeta::mvmeta(cbind(d$s, d$f) ~ 1, S = .S, method = .m, control = list(reltol = 1e-14, maxiter = 1000))",
+      "    .pg <- biv_page[[.m]]; .scale <- c(var(d$s) + mean(d$seS^2), var(d$f) + mean(d$se^2))",
+      "    .rr <- c(coef(.fit), sqrt(diag(vcov(.fit))), .fit$Psi[1, 1], .fit$Psi[2, 2], .fit$Psi[1, 2]); .pp <- c(.pg$mu, .pg$se, .pg$psi)",
+      "    .tol <- 1e-4 * c(sqrt(.scale), sqrt(.scale), .scale, sqrt(prod(.scale)))",
+      "    .nm <- c(\"mean surrogate effect\", \"mean final effect\", \"SE mean surrogate\", \"SE mean final\", \"between-trial var surrogate\", \"between-trial var final\", \"between-trial covariance\")",
+      "    for (i in seq_along(.nm)) { .o <- abs(.pp[i] - .rr[i]) <= .tol[i]; .bok <- .bok && .o",
+      "      cat(sprintf(\"bivariate %-4s %-28s page=%15.10f  mvmeta=%15.10f  |diff|=%9.2e  %s\\n\", toupper(.m), .nm[i], .pp[i], .rr[i], abs(.pp[i] - .rr[i]), if (.o) \"ok\" else \"DIFFERENT\")) }",
+      "    cat(sprintf(\"bivariate %-4s log likelihood: page %.10f, mvmeta %.10f (page minus mvmeta %.2e; not below zero means the page is at least as near the optimum)\\n\", toupper(.m), .pg$logLik, as.numeric(logLik(.fit)), .pg$logLik - as.numeric(logLik(.fit))))",
+      "  }",
+      "  cat(if (.bok) \"BIVARIATE MATCH (mvmeta\" else \"BIVARIATE MISMATCH (mvmeta\", as.character(packageVersion(\"mvmeta\")), \")\\n\")",
+      "} else cat(\"BIVARIATE NOT CHECKED: package mvmeta is not installed; install.packages('mvmeta') and run again\\n\")"
+    ].join("\n");
+  }
+
   function buildScript() {
     var r = window.__lastSurrogate, pairs = window.__lastSurrogatePairs;
     if (!r || !pairs) throw new Error("No current result on the page (fewer than 3 valid trials): fix the trials and press Validate. No R script was made.");
@@ -77,6 +101,11 @@
     L.push("  s     = " + rvecN(pairs.map(function (p) { return p.s; })) + ",   # surrogate effect");
     L.push("  f     = " + rvecN(pairs.map(function (p) { return p.f; })) + ",   # final-outcome effect");
     L.push("  se    = " + rvecN(pairs.map(function (p) { return p.seF; })) + ",   # SE of the final effect");
+    var biv = window.__lastSurrogateBivariate;
+    if (biv && biv.reml) {
+      L.push("  seS   = " + rvecN(pairs.map(function (p) { return p.seS; })) + ",   # SE of the surrogate effect");
+      L.push("  rw    = " + rvecN(pairs.map(function (p) { return p.rho; })) + ",   # within-trial correlation of the two estimates");
+    }
     L.push("  stringsAsFactors = FALSE)");
     L.push("## ---- values the page displayed (full precision) ----");
     L.push("page <- list(k = " + rnum(r.k) + ", slope = " + rnum(r.slope) + ", intercept = " + rnum(r.intercept) +
@@ -84,6 +113,7 @@
     L.push("  r2_naive = " + rnum(r.r2_naive) + ", pearson = " + rnum(r.pearson) + ", refused = " + (r.adj_degenerate ? "TRUE" : "FALSE") +
       ", r2_adj = " + rnum(r.r2_adj) + ", ste = " + rnum(r.ste) + ",");
     L.push("  loo = " + rvecN(r.loo.map(function (l) { return l.r2; })) + ", loo_min = " + rnum(r.loo_min) + ", loo_max = " + rnum(r.loo_max) + ")");
+    if (biv && biv.reml) L.push(bivariateBlock(biv));
     L.push(R_BODY);
     return L.join("\n") + "\n";
   }
@@ -113,6 +143,8 @@
     function invalidate() { gen++; $("rv-out").hidden = true; $("rv-out").textContent = ""; $("rv-status").textContent = ""; }
     $("f-data").addEventListener("input", invalidate);
     if ($("btn-example")) $("btn-example").addEventListener("click", invalidate);
+    if ($("btn-example-biv")) $("btn-example-biv").addEventListener("click", invalidate);
+    if ($("f-format")) $("f-format").addEventListener("change", invalidate);
     $("rv-download").addEventListener("click", function () {
       try {
         // No revalidate() here: the page re-analyses on every input, so the current result is already the
@@ -134,13 +166,14 @@
       if (!window.AlmWebR || !AlmWebR.runR) { status.textContent = "WebR runner (../shared/webr-runner.js) did not load; use Download R script instead."; return; }
       btn.disabled = true; out.hidden = true; status.textContent = "Starting WebR...";
       try {
-        var r = await AlmWebR.runR({ packages: ["metafor"], script: script, onStatus: function (s) { if (my === gen) status.textContent = s; } });
+        var r = await AlmWebR.runR({ packages: window.__lastSurrogateBivariate ? ["metafor", "mvmeta"] : ["metafor"], script: script, onStatus: function (s) { if (my === gen) status.textContent = s; } });
         if (my !== gen || window.__lastSurrogate !== checked) { status.textContent = "R result discarded: the trials changed while R was running. Press Verify in R again."; return; }
         if (!r.ok) { status.textContent = "WebR could not run the check: " + r.error + " (the downloadable R script remains the check)."; return; }
         out.textContent = r.stdout; out.hidden = false;
         var lines = r.stdout.trim().split(/\r?\n/), last = lines[lines.length - 1] || "";
         var ver = Object.keys(r.versions).map(function (k) { return k + " " + r.versions[k]; }).join("; ");
-        status.textContent = (/^(MATCH|MISMATCH|NOT CHECKED)\b/.test(last) ? last : "No MATCH/MISMATCH/NOT CHECKED line in R output") + "  —  " + ver +
+        var bivLine = lines.filter(function (l) { return /^BIVARIATE (MATCH|MISMATCH|NOT CHECKED)/.test(l); })[0];
+        status.textContent = (/^(MATCH|MISMATCH|NOT CHECKED)\b/.test(last) ? last : "No MATCH/MISMATCH/NOT CHECKED line in R output") + (bivLine ? "; " + bivLine : "") + "  —  " + ver +
           "  (Surrogate, the pack's R² oracle, is not in the WebR bundle: R² values are computed with base-R weighted lm)";
       } catch (e) { status.textContent = "WebR error: " + (e.message || e); }
       finally { btn.disabled = false; }

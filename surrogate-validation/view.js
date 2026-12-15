@@ -10,9 +10,43 @@
       + r.loo.map(function (l) { return '<tr><th scope="row">' + esc(l.left_out) + '</th><td>' + value(l.r2) + '</td></tr>'; }).join("")
       + '</tbody></table></details>';
   }
-  function exportJSON(pairs, result) {
+  function exportJSON(pairs, result, bivariate) {
     if (!result || !result.ok || !pairs) throw new Error("No current analysis to export.");
-    return JSON.stringify({ schema: "surrogate-validation-result-v1", pairs: pairs, result: result }, null, 2);
+    var out = { schema: "surrogate-validation-result-v1", pairs: pairs, result: result };
+    if (bivariate) out.bivariate = bivariate;   // only with 6-column rows; the 4-column export is unchanged
+    return JSON.stringify(out, null, 2);
+  }
+  // Bivariate random-effects model panel (REML shown; ML and full precision in the details).
+  function bivariate(reml, ml) {
+    function fx(x, d) { return x == null ? "—" : x.toFixed(d); }
+    function sig(x) { return x == null ? "—" : Number(x.toPrecision(3)).toString(); }
+    function ci(c, d) { return c ? fx(c[0], d) + " to " + fx(c[1], d) : "not available"; }
+    function stat(k, v) { return '<div class="stat"><span class="k">' + esc(k) + '</span><span class="bv" style="display:block;font-size:1.1rem;font-weight:700;font-variant-numeric:tabular-nums">' + esc(v) + "</span></div>"; }
+    var h = "";
+    if (reml.boundary) h += '<div class="verdict warn">' + esc(reml.boundary) + "</div>";
+    h += '<div class="stats">'
+      + stat("Trial-level R² (REML)", fx(reml.r2, 2))
+      + stat("95% interval for R²", reml.ci ? ci(reml.ci.r2, 2) : "—")
+      + stat("Between-trial correlation", fx(reml.rho, 2))
+      + stat("95% interval", reml.ci ? ci(reml.ci.rho, 2) : "—")
+      + stat("Slope (true effects)", sig(reml.slope))
+      + stat("Intercept", sig(reml.intercept))
+      + "</div>";
+    h += '<p class="hint">Model: each trial’s pair of estimates is normal around the true pair with its own standard errors and within-trial correlation; the true pairs are bivariate normal across trials (van Houwelingen, Arends and Stijnen 2002). R² is the squared between-trial correlation of the true effects, so sampling error is removed from both sides. Intervals are profile-likelihood intervals, which stay valid when the estimate sits on the edge of its range; a wide interval means the trials cannot tell a good surrogate from a poor one. In R: <code>mvmeta(cbind(s, f) ~ 1, S = cbind(seS^2, r*seS*seF, seF^2), method = "reml")</code> gives the same estimates; it does not give the interval.</p>';
+    function row(name, a, b) { return '<tr><th scope="row">' + esc(name) + "</th><td>" + value(a) + "</td><td>" + (b === undefined ? "" : value(b)) + "</td></tr>"; }
+    var m = ml || {}, mm = m.mu || {}, mp = m.psi || {}, mc = m.ci || {};
+    h += '<details><summary>Full precision: REML and ML</summary><div style="overflow-x:auto"><table><caption>Bivariate random-effects model</caption><thead><tr><th scope="col">Quantity</th><th scope="col">REML</th><th scope="col">ML</th></tr></thead><tbody>'
+      + row("Mean surrogate effect", reml.mu.s, mm.s) + row("its SE", reml.mu.seS, mm.seS)
+      + row("Mean final effect", reml.mu.f, mm.f) + row("its SE", reml.mu.seF, mm.seF)
+      + row("Between-trial variance, surrogate", reml.psi.ss, mp.ss) + row("Between-trial variance, final", reml.psi.ff, mp.ff)
+      + row("Between-trial covariance", reml.psi.sf, mp.sf)
+      + row("Between-trial correlation", reml.rho, m.rho) + row("R²", reml.r2, m.r2)
+      + row("R² interval, lower", reml.ci ? reml.ci.r2[0] : null, mc.r2 ? mc.r2[0] : null) + row("R² interval, upper", reml.ci ? reml.ci.r2[1] : null, mc.r2 ? mc.r2[1] : null)
+      + row("Slope", reml.slope, m.slope) + row("Intercept", reml.intercept, m.intercept)
+      + row("Conditional variance of the final effect", reml.condVar, m.condVar)
+      + row("Log likelihood (restricted for REML)", reml.logLik, m.logLik)
+      + "</tbody></table></div></details>";
+    return h;
   }
     function drawScatter(pairs, r) {
       var W = 520, H = 300, m = { l: 48, r: 14, t: 12, b: 36 };
@@ -43,7 +77,7 @@
         + '</tbody></table></div>';
     }
 
-  var api = { drawScatter: drawScatter, details: details, exportJSON: exportJSON };
+  var api = { drawScatter: drawScatter, details: details, exportJSON: exportJSON, bivariate: bivariate };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.AlmSurrogateView = api;
 })(typeof window !== "undefined" ? window : globalThis);
