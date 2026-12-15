@@ -645,6 +645,7 @@ test('cross-tool actions and keyboard: bus payload is the per-study effect; main
 });
 
 test('no page errors or uncaught exceptions while every control is used', async ({ page }) => {
+  test.setTimeout(600_000);   // every control and every download in one test; WebKit in CI needs more than the suite's 120 s
   const errors = errorsOf(page);
   page.on('dialog', d => { errors.push('dialog: ' + d.message()); d.dismiss(); });
   await open(page);
