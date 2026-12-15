@@ -312,11 +312,12 @@
       // A number written with a decimal comma ("-0,22"): every comma is a column separator here, so "Trial A, -0,22, 0,14"
       // is read as est -0, SE 22 (and pooled). Not certain (the cells may be whole numbers), so the reading is kept and
       // the line is named. Seen only where the row itself shows another separator: a cell of a tab- or semicolon-separated
-      // row, or a "digits,digits" run between ", " separators. "A,1,2,2001" (plain CSV of whole numbers) is not named.
+      // row, or a "digits,digits" run between comma-plus-whitespace separators (including non-breaking spaces).
+      // "A,1,2,2001" (plain CSV of whole numbers) is not named.
       const decimalComma = raw => {
         const t = String(raw).replace(/"(?:[^"]|"")*"/g, '""');
         let m = /[\t;]/.test(t) ? /(?:^|[\t;])\s*([+-]?\d+,\d+)\s*(?=$|[\t;])/.exec(t) : null;
-        if (!m && t.indexOf(", ") !== -1) m = /(?:^|, +)([+-]?\d+,\d+)(?=, |\s*$)/.exec(t);
+        if (!m && /,\s/.test(t)) m = /(?:^|,\s+)([+-]?\d+,\d+)(?=,\s|\s*$)/.exec(t);
         return m ? m[1] : null;
       };
       // A season or range year ("2016/17", "2005-06", "2001-03", "2014 (interim)"): four digits, then something
@@ -1009,14 +1010,16 @@
         let p;
         try { p = JSON.parse(r.result); }
         catch(e) { Toast.show("Could not parse JSON: "+e.message, "warn"); return; }
-        // Only a state saved by "Download JSON" (data, view, title) is imported. The results JSON, or any other file,
-        // used to change at most the view, silently, and an unknown view left the selector blank.
-        if (!p || typeof p !== "object" || Array.isArray(p) || typeof p.data !== "string") {
+        // Only a state saved by "Download JSON" (matching schema, data string and supported view) is imported.
+        // The results JSON, or any other file, used to change at most the view, silently, and an unknown view
+        // left the selector blank.
+        if (!p || typeof p !== "object" || Array.isArray(p) || p._schema !== "cumulative-subgroup-v1" ||
+            typeof p.data !== "string" || (p.view !== "cumulative" && p.view !== "subgroup")) {
           Toast.show("\"" + String(file.name || "This file").slice(0, 60) + "\" is not a saved state of this page (use the file from Download JSON); nothing was imported.", "warn");
           return;
         }
         if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
-        writeState({ data: p.data, view: p.view === "subgroup" ? "subgroup" : "cumulative", title: p.title == null ? "" : String(p.title) });
+        writeState({ data: p.data, view: p.view, title: p.title == null ? "" : String(p.title) });
         render();
       };
       r.readAsText(file);

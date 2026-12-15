@@ -110,7 +110,7 @@
   // boundary 0 when the score there is not positive. Log grid of 400 points from 1e-14 to 1 times the upper bound.
   function likelihoodMaxima(y, v, restricted) {
     var k = y.length, i;
-    if (k < 3) return [];
+    if (k < 2) return [];
     var score = function (t) {
       var sw = 0, swy = 0, sw2 = 0, a = 0, w;
       for (i = 0; i < k; i++) { w = 1 / (v[i] + t); sw += w; swy += w * y[i]; sw2 += w * w; }
