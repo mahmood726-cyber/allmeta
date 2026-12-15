@@ -41,9 +41,29 @@ function runScript(cmd, args, code, ext) {
       env: { ...process.env, MPLBACKEND: 'Agg', PYTHONIOENCODING: 'utf-8' } });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
-// The numbers a script printed; a value of the page is found when one of them is within rounding to 4 decimals.
-const numbers = t => (t.match(/-?\d+\.\d+(?:e-?\d+)?/g) || []).map(Number);
-const printed = (out, x) => numbers(out).some(v => Math.abs(v - x) <= 5.01e-5);
+// The pooled estimate and 95% CI a script printed, read from its labelled lines (review of #906, round 3: matching a
+// number anywhere in the output could match a heterogeneity statistic or a regression line). null when a line is missing.
+//   R:      "<label>: est" then "95% CI: lo - hi" (on the same line or the next), label = the measure, or Proportion
+//   Python: "Effect: θ" or "Pooled effect: θ", then "95% CI: [lo, hi]", on the analysis scale; a proportion also as
+//           "Effect: θ (proportion p)" + "95% CI (proportion): [lo, hi]", or "Proportion: p  95% CI: lo - hi"
+const NUM = '(-?\\d+(?:\\.\\d+)?(?:e[-+]?\\d+)?)';
+const label = m => PROPORTION.has(m) ? 'Proportion' : m;
+function rResult(out, m) {
+  const x = new RegExp(`^${label(m)}:\\s+${NUM}\\s*(?:95% CI:\\s+${NUM}\\s+-\\s+${NUM})?\\s*(?:\\n\\s*95% CI:\\s+${NUM}\\s+-\\s+${NUM})?`, 'm').exec(out);
+  return x && (x[2] !== undefined ? [x[1], x[2], x[3]] : x[4] !== undefined ? [x[1], x[4], x[5]] : null)?.map(Number) || null;
+}
+function pyResult(out, m) {
+  const e = new RegExp(`^(?:Pooled effect|Effect):\\s+${NUM}`, 'm').exec(out), ci = new RegExp(`^95% CI:\\s+\\[${NUM},\\s*${NUM}\\]`, 'm').exec(out);
+  const analysis = e && ci ? [e[1], ci[1], ci[2]].map(Number) : null;
+  if (!PROPORTION.has(m)) return { analysis };
+  const p1 = new RegExp(`^Effect:\\s+${NUM}\\s+\\(proportion\\s+${NUM}\\)`, 'm').exec(out),
+    c1 = new RegExp(`^95% CI \\(proportion\\):\\s+\\[${NUM},\\s*${NUM}\\]`, 'm').exec(out),
+    p2 = new RegExp(`^Proportion:\\s+${NUM}\\s+95% CI:\\s+${NUM}\\s+-\\s+${NUM}`, 'm').exec(out);
+  return { analysis, shown: p1 && c1 ? [p1[2], c1[1], c1[2]].map(Number) : p2 ? [p2[1], p2[2], p2[3]].map(Number) : null };
+}
+// a printed value matches the page's within rounding to 4 decimals
+const same = (got, want) => got && got.length === want.length && got.every((v, i) => Math.abs(v - want[i]) <= 5.01e-5);
+const show = v => v ? v.map(x => x.toFixed(4)).join(', ') : 'no labelled estimate and 95% CI';
 
 async function pageRun(page, m, demo) {
   await page.evaluate(d => loadDemoDataset(d), demo);
@@ -112,9 +132,15 @@ async function checkBuild(page, PATH) {
       if (out.status !== 0) { fails.push(`${ctx}: exit ${out.status}: ${(out.stderr || '').slice(-600)}`); continue; }
       // R prints the pooled value and CI as the page shows them; Python (DerSimonian-Laird, z) prints them on the
       // analysis scale, and a proportion also as the proportion
-      const want = py ? [g.theta, ...g.ci, ...(PROPORTION.has(g.measure) ? g.shown : [])] : g.shown;
-      const miss = want.filter(x => !printed(out.stdout, x));
-      if (miss.length) fails.push(`${ctx}: the page's ${miss.map(x => x.toFixed(4)).join(', ')} not printed`);
+      const checks = [];
+      if (!py) checks.push(['', rResult(out.stdout, g.measure), g.shown]);
+      else {
+        const p = pyResult(out.stdout, g.measure);
+        checks.push(['analysis scale ', p.analysis, [g.theta, ...g.ci]]);
+        if (PROPORTION.has(g.measure)) checks.push(['proportion ', p.shown, g.shown]);
+      }
+      for (const [what, got, want] of checks)
+        if (!same(got, want)) fails.push(`${ctx}: ${what}printed ${show(got)}; the page's is ${show(want)}`);
     }
   }
   expect(fails).toEqual([]);

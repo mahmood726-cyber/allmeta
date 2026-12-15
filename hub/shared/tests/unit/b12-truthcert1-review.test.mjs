@@ -112,7 +112,7 @@ test('3 the report prints the interval and p-value in use', () => {
 
 // 4. CSV import read every file as events/N, put blank cells in as 0, and export dropped the other data types.
 test('4 CSV import keeps the columns of the file', () => {
-  const c = page(['pairwiseCsvColumns', 'pairwiseCsvRows', 'pairwiseCsvText']);
+  const c = page(['pairwiseCsvColumns', 'pairwiseCsvCount', 'pairwiseCsvRows', 'pairwiseCsvText']);
   assert.equal(typeof c.pairwiseCsvRows, 'function', 'no CSV reader');
   const md = c.pairwiseCsvRows('study,mean_t,sd_t,n_t,mean_c,sd_c,n_c\r\n"Adams, 2001",128,14,40,138,14,40\r\nBell 2005,130,14,60,139,,55\r\n');
   assert.equal(md.type, 'continuous');
@@ -129,7 +129,7 @@ test('4 CSV import keeps the columns of the file', () => {
 // Review of #926: the importer read ai, n1, bi, n2 (and n1i, ci, n2i) before, and a column it could not name
 // by its place in the file. Never newly refuse what main read; say when columns were read by place.
 test('4b CSV import still reads the column names and the order main read', () => {
-  const c = page(['pairwiseCsvColumns', 'pairwiseCsvRows', 'pairwiseCsvText']);
+  const c = page(['pairwiseCsvColumns', 'pairwiseCsvCount', 'pairwiseCsvRows', 'pairwiseCsvText']);
   for (const head of ['study,ai,n1,bi,n2', 'Study,ai,n1,bi,n2', 'study,ai,n1i,ci,n2i']) {
     const r = c.pairwiseCsvRows(head + '\nA,1,10,2,10\nB,2,20,4,20\n');
     assert.ok(r, head);
@@ -167,6 +167,36 @@ test("5b Peters' test refuses studies that all have the same N", () => {
   assert.match(r.interpretation, /same total sample size/);
   assert.doesNotMatch(r.interpretation, /No significant/);
   assert.ok(Number.isFinite(c.pwPeters(same.map((s, i) => i ? s : { ...s, n_c: 101 })).p_value));
+});
+
+// Review of #906/#926, round 3: PFT, A 1/10, B 10000/100000, C 10000/100000. The points were back-transformed at each
+// study's own n and the funnel at the harmonic mean n of all three, so B and C were drawn as outliers though neither is
+// outside the funnel on the analysis scale. The PFT funnel is drawn on the double-arcsine scale; outliers are judged there.
+function funnel(counts) {
+  const plots = [], c = page(['pwIpft', 'pwHm', 'pwPftN', 'pwStudyN', 'calculateFreemanTukeyProportion', 'renderFunnelPlot'], {
+    Plotly: { newPlot: (id, data, layout) => plots.push({ data, layout }), purge() {} },
+    getThemeColors: () => ({}), registerPlotCleanup() {}, showPlotError: (...a) => { throw new Error(a.join(' ')); },
+    log: { error: (...a) => { throw new Error(a.join(' ')); }, warn() {}, info() {} },
+  });
+  const studies = counts.map(([x, n]) => ({ ...c.calculateFreemanTukeyProportion(x, n), n }));
+  const w = studies.map(s => 1 / s.vi), theta = studies.reduce((a, s, i) => a + w[i] * s.yi, 0) / w.reduce((a, b) => a + b);
+  c.AppState.funnelSettings = { xAxisLabel: 'auto' };
+  const r = { measure: 'PFT', studies, yi: studies.map(s => s.yi), sei: studies.map(s => Math.sqrt(s.vi)), pooled: { theta },
+    names: counts.map((_, i) => 'ABCDEFG'[i]) };
+  c.AppState.results = r;
+  c.renderFunnelPlot(r);
+  assert.equal(plots.length, 1);
+  return { r, data: JSON.parse(JSON.stringify(plots[0].data)), layout: JSON.parse(JSON.stringify(plots[0].layout)) };
+}
+test('5c the PFT funnel judges outliers on the analysis scale', () => {
+  const { r, data, layout } = funnel([[1, 10], [10000, 100000], [10000, 100000]]);
+  assert.equal(data.find(t => t.name === 'Outliers'), undefined, 'B and C are not outliers');
+  const pts = data.find(t => t.name === 'Studies');
+  assert.deepEqual(pts.text, ['A', 'B', 'C']);
+  pts.x.forEach((x, i) => near(x, r.yi[i], 1e-12));
+  assert.match(JSON.stringify(layout.xaxis.title), /Freeman-Tukey/);
+  const out = funnel([[11, 100], [11, 100], [11, 100], [11, 100], [11, 100], [11, 100], [40, 100]]).data.find(t => t.name === 'Outliers');
+  assert.deepEqual(out && out.text, ['G']);
 });
 
 // 6. "Assess GRADE" read fields the results do not have, so it always said High.
