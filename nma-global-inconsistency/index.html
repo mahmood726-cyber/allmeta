@@ -476,8 +476,24 @@ C, D, -0.35, 0.14, CD</textarea>
     if (/[\r\n]/.test(x)) throw new Error('The name "' + x.replace(/[\r\n]+/g, " ") + '" holds a line break, so it cannot be written as one row. Nothing was loaded.');
     return /[,"]|^\s|\s$|^#/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
   }
+  // The design column is the study's arm set. The bus joins the names with ":", which is ambiguous when a name holds
+  // ":" (A vs B:C and A:B vs C both gave "A:B:C" and were refused as one multi-arm design). So the arm set is rebuilt
+  // from each study's rows, and every name has "\" and ":" escaped before the join: the identity is unambiguous, and
+  // for names without those characters it is the bus label unchanged.
+  function armSetLabel(names) {
+    return names.slice().sort().map(function (t) { return String(t).replace(/\\/g, "\\\\").replace(/:/g, "\\:"); }).join(":");
+  }
   function busText(rows) {
-    return rows.map(function (r) { return [field(r.treatment1), field(r.treatment2), r.te, r.se, field(r.design)].join(", "); }).join("\n");
+    var arms = new Map();
+    rows.forEach(function (r) {
+      var k = r.study != null ? "s" + JSON.stringify(r.study) : "d" + JSON.stringify(r.design);
+      if (!arms.has(k)) arms.set(k, new Set());
+      arms.get(k).add(String(r.treatment1)); arms.get(k).add(String(r.treatment2));
+    });
+    return rows.map(function (r) {
+      var k = r.study != null ? "s" + JSON.stringify(r.study) : "d" + JSON.stringify(r.design);
+      return [field(r.treatment1), field(r.treatment2), r.te, r.se, field(armSetLabel(Array.from(arms.get(k))))].join(", ");
+    }).join("\n");
   }
   window.__almNgiBusText = busText;
   function ready(fn) {
