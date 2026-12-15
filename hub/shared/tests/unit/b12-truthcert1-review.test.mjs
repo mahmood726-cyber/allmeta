@@ -126,6 +126,23 @@ test('4 CSV import keeps the columns of the file', () => {
   assert.doesNotMatch(src(A), /e\.key\.includes\("mean"\)\|\|"yi"===e\.key \? NaN:0/);
 });
 
+// Review of #926: the importer read ai, n1, bi, n2 (and n1i, ci, n2i) before, and a column it could not name
+// by its place in the file. Never newly refuse what main read; say when columns were read by place.
+test('4b CSV import still reads the column names and the order main read', () => {
+  const c = page(['pairwiseCsvColumns', 'pairwiseCsvRows', 'pairwiseCsvText']);
+  for (const head of ['study,ai,n1,bi,n2', 'Study,ai,n1,bi,n2', 'study,ai,n1i,ci,n2i']) {
+    const r = c.pairwiseCsvRows(head + '\nA,1,10,2,10\nB,2,20,4,20\n');
+    assert.ok(r, head);
+    assert.equal(r.rows.length, 2, head);
+    assert.deepEqual([r.rows[1].name, r.rows[1].events_t, r.rows[1].n_t, r.rows[1].events_c, r.rows[1].n_c], ['B', 2, 20, 4, 20], head);
+    assert.equal(r.byOrder, false, head);
+  }
+  const byOrder = c.pairwiseCsvRows('trial,x,y,z,w\nA,1,10,2,10\n');
+  assert.equal(byOrder.byOrder, true);
+  assert.deepEqual([byOrder.rows[0].name, byOrder.rows[0].events_t, byOrder.rows[0].n_c], ['A', 1, 10]);
+  assert.match(src(A), /were read by their place/);
+});
+
 // 5. Peters' test was unweighted. R: metabias(metabin(event.e, n.e, event.c, n.c, data=dat.bcg, sm="OR",
 //    method="Inverse"), method.bias="Peters")  ->  t = -1.362476199, p = 0.2002917923; slope -563.688, se 413.723
 test("5 Peters' test matches R", () => {
@@ -263,4 +280,27 @@ test('E-value of the interval is 1 when it includes no effect (as R EValue)', ()
 test('meta-regression says which tau2 it uses and where the intercept is', () => {
   assert.match(src(H), /Intercept \(at the mean \$\{covName\}\)/);
   assert.match(src(H), /τ² by DerSimonian-Laird/);
+});
+
+// Review of #926 (the defect #906 had in Pairwise AI): the R export applied exp() to every measure, so 10/100 as PLO
+// was printed as the odds 0.1111. A proportion is now back-transformed as the page does (bt() pooled, bts() each
+// study at its own n, btl() leave-one-out); a ratio keeps exp(); any other measure is on its own scale. The page's R
+// text is compacted ("res<-rma(", "atransf=exp,"), so the patterns allow for no spaces.
+// R check (R 4.6.0, metafor 5.2.1; lane ci1): the exported PFT, PLO and PAS scripts for 1/10, 100/1000, 30/300,
+// 12/80 print the page's pooled proportion, and with test="adhoc" (the page's HKSJ) its CI.
+test('the R export shows a proportion back-transformed, in the compacted R text', () => {
+  const c = page(['pwHmN', 'pwStudyN', 'pwExportNnt', 'pwExportBt', 'pwExportCode']);
+  const code = 'library(metafor)\nres<-rma(yi=yi,vi=vi)\ncat("PFT:",round(exp(coef(res)),4),"\\n")\nforest(res,\n atransf=exp,# Back-transform\n at=log(c(0.5,1,2)),# ticks\n header=TRUE)\nyi_exp=exp(yi),\nloo<-leave1out(res)\nx<-round(exp(loo$estimate),4)\n geom_vline(xintercept=1,linetype="dashed")+\n';
+  const r = { measure: 'PFT', studies: [{ n: 12 }, { n: 30 }] };
+  const pft = c.pwExportCode(code, 'PFT', r);
+  assert.doesNotMatch(pft, /\b(exp|identity)\(|atransf|at=log/);
+  assert.match(pft, /^ni <- c\(12, 30\)/m);
+  assert.match(pft, /cat\("Proportion:",round\(bt\(coef\(res\)\),4\)/);
+  assert.match(pft, /yi_value=bts\(yi\)/);
+  assert.match(pft, /round\(btl\(loo\$estimate\),4\)/);
+  assert.match(pft, /xintercept = bt\(coef\(res\)\)/);
+  assert.ok(c.pwExportCode(code, 'PLO', r).includes('bt <- function(x) metafor::transf.ilogit(x)'));
+  assert.match(c.pwExportCode(code, 'MD', r), /round\(identity\(coef\(res\)\),4\)/);
+  assert.equal(c.pwExportCode(code, 'OR', r), code);
+  assert.equal((src(A).match(/escapeHtml\(pwExportCode\([nasi],e\.measure,e\)\)/g) || []).length, 4);
 });
