@@ -231,3 +231,72 @@ def test_relDelta_handles_zero_denominator():
     """)
     assert out["finite"] is True
     assert abs(out["abs"] - 1e-10) < 1e-15
+
+
+def test_duplicate_study_labels_do_not_hide_changes():
+    """Two studies may share a label (e.g. two cohorts "Smith 2020"). Keyed by label alone, the second
+    overwrote the first, so a change to the first, or the removal of one, was reported as "no
+    semantic changes". Duplicates are now matched by occurrence and named in a warning."""
+    out = _run_node(f"""
+        const D = require({json.dumps(str(MODULE))});
+        const a = {{ studies: [{{label: "Smith 2020", est: -0.3, se: 0.1}}, {{label: "Smith 2020", est: -0.5, se: 0.2}}, {{label: "Lee", est: 0.1, se: 0.1}}] }};
+        const b = {{ studies: [{{label: "Smith 2020", est: -0.9, se: 0.1}}, {{label: "Smith 2020", est: -0.5, se: 0.2}}, {{label: "Lee", est: 0.1, se: 0.1}}] }};
+        const c = {{ studies: [{{label: "Smith 2020", est: -0.5, se: 0.2}}, {{label: "Lee", est: 0.1, se: 0.1}}] }};
+        const ab = D.diffJson(a, b), ac = D.diffJson(a, c);
+        console.log(JSON.stringify({{
+          ab: ab.summary, ac: ac.summary,
+          abChanged: ab.studies[0] ? ab.studies[0].studies.changed.map(x => x.key) : [],
+          html: D.renderHtml(ab),
+        }}));
+    """)
+    assert out["ab"]["studiesChanged"] == 1
+    assert out["abChanged"] == ["Smith 2020"]
+    assert out["ac"]["studiesRemoved"] + out["ac"]["studiesChanged"] >= 1
+    assert out["ab"]["duplicateLabels"] == ["Smith 2020"]
+    assert "Smith 2020" in out["html"] and "share a label" in out["html"]
+
+
+def test_unique_labels_report_no_duplicates():
+    out = _run_node(f"""
+        const D = require({json.dumps(str(MODULE))});
+        const a = {{ studies: [{{label: "A", est: 0.1, se: 0.05}}, {{label: "B", est: 0.2, se: 0.05}}] }};
+        console.log(JSON.stringify(D.diffJson(a, a).summary));
+    """)
+    assert out["duplicateLabels"] == []
+
+
+def test_duplicate_labels_pair_unchanged_studies_first():
+    """Removing the FIRST of two same-label studies, or swapping them, must not be shown as a
+    change to a study whose data did not change. Identical studies are paired before the rest
+    are paired by order."""
+    out = _run_node(f"""
+        const D = require({json.dumps(str(MODULE))});
+        const s1 = {{label: "Smith 2020", est: -0.3, se: 0.1}}, s2 = {{label: "Smith 2020", est: -0.5, se: 0.2}};
+        const lee = {{label: "Lee", est: 0.1, se: 0.1}};
+        const ac = D.diffJson({{ studies: [s1, s2, lee] }}, {{ studies: [s2, lee] }});
+        const sw = D.diffJson({{ studies: [s1, s2, lee] }}, {{ studies: [s2, s1, lee] }});
+        const ins = D.diffJson({{ studies: [s1, lee] }}, {{ studies: [s2, s1, lee] }});
+        const st = d => d.studies[0] ? d.studies[0].studies : {{ added: [], removed: [], changed: [] }};
+        console.log(JSON.stringify({{
+          ac: ac.summary, acRemoved: st(ac).removed.map(x => x.est),
+          sw: sw.summary, ins: ins.summary, insAdded: st(ins).added.map(x => x.est),
+        }}));
+    """)
+    assert out["ac"]["studiesRemoved"] == 1 and out["ac"]["studiesChanged"] == 0
+    assert out["acRemoved"] == [-0.3]
+    assert out["sw"]["studiesChanged"] == 0 and out["sw"]["studiesAdded"] == 0 and out["sw"]["studiesRemoved"] == 0
+    assert out["ins"]["studiesAdded"] == 1 and out["ins"]["studiesChanged"] == 0
+    assert out["insAdded"] == [-0.5]
+
+
+def test_labels_named_like_object_properties_are_counted():
+    out = _run_node(f"""
+        const D = require({json.dumps(str(MODULE))});
+        const a = {{ studies: [{{label: "constructor", est: 0.1, se: 0.1}}, {{label: "constructor", est: 0.2, se: 0.1}}] }};
+        const b = {{ studies: [{{label: "constructor", est: 0.1, se: 0.1}}, {{label: "constructor", est: 0.3, se: 0.1}}] }};
+        const d = D.diffJson(a, b);
+        console.log(JSON.stringify({{ s: d.summary, keys: d.studies[0].studies.changed.map(x => x.key) }}));
+    """)
+    assert out["s"]["duplicateLabels"] == ["constructor"]
+    assert out["s"]["studiesChanged"] == 1
+    assert out["keys"] == ["constructor #2"]
