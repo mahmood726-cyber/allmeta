@@ -53,9 +53,15 @@ async function fit(page, text, model) {
   if (model) await page.locator('#f-model').selectOption(model);
   await page.locator('#btn-run').click();
 }
+// Headless Chromium sometimes ignores a download that starts within a few milliseconds of the previous one (seen at
+// automation speed on the fragility page, never with 250 ms between clicks). One retry, then the test fails.
 async function download(page, locator) {
-  const [d] = await Promise.all([page.waitForEvent('download'), locator.click()]);
-  return { name: d.suggestedFilename(), text: readFileSync(await d.path(), 'utf8') };
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const [d] = await Promise.all([page.waitForEvent('download', { timeout: 15_000 }), locator.click()]);
+      return { name: d.suggestedFilename(), text: readFileSync(await d.path(), 'utf8') };
+    } catch (e) { if (attempt === 2) throw e; }
+  }
 }
 // numbers of a named R vector / list in a downloaded script: "page <- list(OR = 0.29, ...)" -> { OR: 0.29, ... }
 function rList(script, name) {
