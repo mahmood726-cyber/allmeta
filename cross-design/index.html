@@ -239,9 +239,10 @@ Obs cohort D, -0.52, 0.011, obs</textarea>
       document.querySelector("#results tbody").innerHTML =
         rowHtml(fits.naive, "Naive pool") +
         rowHtml(fits.powerPrior, "Power prior (α=" + fmt(alpha, 2) + ")") +
-        rowHtml(fits.designBias, "Design-bias RE") +
-        rows.warns.map(function (w) { return '<tr><td colspan="7" style="color:var(--warn)">' + esc(w) + "</td></tr>"; }).join("");
+        rowHtml(fits.designBias, "Design-bias RE");
       drawForest(rows, fits);
+      // A skipped first line that did not name the columns is said, never silent.
+      document.querySelector("#results tbody").innerHTML += rows.warns.map(function (w) { return '<tr><td colspan="7" style="color:var(--warn)">' + esc(w) + "</td></tr>"; }).join("");
       window.__almLastCrossDesign = function () { return { rows: rows, fits: fits, alpha: alpha }; };
     }
 
