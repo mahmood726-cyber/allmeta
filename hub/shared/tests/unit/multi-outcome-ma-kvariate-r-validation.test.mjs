@@ -3,7 +3,7 @@
 // 30 random sets: 5-16 studies, within-study correlation 0 / 0.3 / 0.6, some missing outcomes.
 //
 // Fault found on main b7df9fca (fail-first below): fitKvariate started one Newton search from the
-// per-outcome DL taus. With the log-Cholesky parameters a tau drifting toward 0 has a vanishing
+// per-outcome REML taus. With the log-Cholesky parameters a tau drifting toward 0 has a vanishing
 // gradient, and on 4 of the 30 sets (kv1, kv4, kv13, kv24) the search stopped at a worse REML
 // optimum: -2 log L_R up to 3.1 above metafor's, pooled mu off by up to 0.047. It now runs full
 // searches from 5 starts to their stopping criteria or iteration limit, then keeps the lowest finite objective.
