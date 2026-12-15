@@ -34,7 +34,7 @@ test('quantile-ma: per-quantile DL pools and the flatness Wald test match R (31 
     });
     close(r.wald.statistic, c.wald.statistic, `${c.name} W`);
     assert.equal(r.wald.df, c.wald.df);
-    assert.ok(Math.abs(r.wald.p - c.wald.p) <= 1e-9 * Math.max(c.wald.p, 1e-12), `${c.name} p ${r.wald.p} vs ${c.wald.p}`);
+    assert.ok(Math.abs(r.wald.p - c.wald.p) <= 1e-9 * c.wald.p, `${c.name} p ${r.wald.p} vs ${c.wald.p}`);
   }
 });
 
