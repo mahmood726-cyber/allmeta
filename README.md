@@ -70,7 +70,7 @@ works directly from the GitHub project page.
 
 ## Licence
 
-allmeta is released under the [MIT License](LICENSE), with one exception:
+allmeta is released under the [MIT License](LICENSE), with two exceptions.
 [`shared/km-guyot-v1.js`](shared/km-guyot-v1.js) is licensed under the
 **GNU General Public License, version 2 (GPL-2.0-only)**. It is a line-by-line
 JavaScript translation of `preprocess()` and `getIPD()` from the R package
@@ -79,5 +79,13 @@ Yanhong Zhou; GPL-2), and it is the default "Guyot 2012" method of the
 [Kaplan-Meier reconstructor](km-reconstructor/). Its full licence text is
 [`shared/LICENSE-GPL-2.0-km-guyot`](shared/LICENSE-GPL-2.0-km-guyot); the file is served
 unminified, so it is its own complete source. If you reuse or redistribute that file,
-or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it. Every
-other file is MIT. [`NOTICE`](NOTICE) lists the exception.
+or the Kaplan-Meier reconstructor together with it, the GPL-2 terms apply to it.
+
+A second file is not MIT either: [`shared/rve-eigen.js`](shared/rve-eigen.js), used by
+[rve-meta](rve-meta/), inlines webR's builds of R's BLAS and LAPACK libraries and is
+**GPL-3.0, as webR distributes them**; the wrapper around it is MIT. Details and the
+upstream notices are in
+[`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).
+Third-party libraries copied into [`shared/vendor/`](shared/vendor/) keep their own
+licences (for example pdf.js and SheetJS are Apache-2.0); `shared/vendor/manifest.json`
+lists their sources. Everything else is MIT. [`NOTICE`](NOTICE) lists the exceptions.

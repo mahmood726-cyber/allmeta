@@ -21,7 +21,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------------------------------------------
-Exception: the MIT License above does not cover shared/km-guyot-v1.js, which is
+Exceptions: the MIT License above does not cover shared/km-guyot-v1.js, which is
 licensed under the GNU General Public License, version 2 (GPL-2.0-only), as a
 translation of the R package IPDfromKM. Its licence text is
-shared/LICENSE-GPL-2.0-km-guyot. See NOTICE for details.
+shared/LICENSE-GPL-2.0-km-guyot. Nor does it cover shared/rve-eigen.js, which
+embeds webR's BLAS/LAPACK binaries and is GPL-3.0 as webR distributes them
+(see shared/numerics/LICENSES-rve-eigen.md), or third-party libraries in
+shared/vendor/, which keep their own licences. See NOTICE for details.
