@@ -43,7 +43,7 @@ function fn(f, name, head = new RegExp(`function\\s+${name}\\s*\\(`)) {
 }
 const PROB = ['lgamma', 'betainc', 'regularizedBeta', 'erf', 'dnorm', 'pnorm', 'qnorm', 'dt', 'pt', 'qt'];
 // The helpers that show a value on the scale of its measure.
-const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwNoVerdict', 'pwDdmaText',
+const SCALE = ['pooledScale', 'pooledDirection', 'pwIsRatio', 'pwBack', 'pwPlotX', 'pwNull', 'pwAxis', 'pwPad', 'pooledChange', 'pwCrossDisc', 'pwExportNnt', 'pwExportCode', 'pwExportPy', 'pwNoVerdict', 'pwDdmaText',
   'pwIpft', 'pwHm', 'pwPftN', 'pwSetPftN', 'pwStudyN'];
 function page(f, names, extra = {}) {
   const els = {}, calls = { toast: [], alert: [], rows: [], plots: [] };
@@ -117,7 +117,7 @@ each(ALL, 'B1 the headline is on the scale of the measure', f => {
 function importCsv(f, text) {
   const s = src(f), m = /getElementById\((["'])importCsvBtn\1\)\.addEventListener\((["'])click\2,\s*\(\)\s*=>\s*\{/.exec(s);
   const b = m.index + m[0].length - 1;
-  const c = page(f, ['pairwiseCsvColumns'], {
+  const c = page(f, ['pairwiseCsvColumns', 'pairwiseCsvImport'], {
     FileReader: class { readAsText() { this.onload({ target: { result: text } }); } },
   });
   c.els.studyTableBody = { innerHTML: 'old rows' };
@@ -409,6 +409,66 @@ each(FULL, 'B14 the Peters card has a result', f => {
   assert.equal(none.p_value, undefined);
   assert.match(none.interpretation, /at least 3 studies/);
   assert.match(fn(f, 'runAnalysis'), /T\s*=\s*pwPeters\(i\)/);
+});
+
+// Review of #906, round 2: three OR studies of N = 200 each. 1/N is the same for every study, so the regression on 1/N
+// has no slope; the page gave slope 0, SE 2.28e9, p 1 and "No significant small-study effects". It must refuse.
+const SAME_N = [[10, 100, 20, 100], [20, 100, 30, 100], [30, 100, 40, 100]].map(([a, n1, c, n2], i) => {
+  const b = n1 - a, d = n2 - c, vi = 1 / a + 1 / b + 1 / c + 1 / d;
+  return { events_t: a, n_t: n1, events_c: c, n_c: n2, yi: Math.log(a * d / (b * c)), vi, sei: Math.sqrt(vi), name: `S${i + 1}` };
+});
+each(FULL, 'B14 the Peters card refuses studies that all have the same N', f => {
+  const c = page(f, ['petersTest', 'pwPeters']);
+  const r = c.pwPeters(SAME_N);
+  assert.equal(r.p_value, undefined);
+  assert.equal(r.slope, undefined);
+  assert.match(r.interpretation, /same total sample size/);
+  assert.doesNotMatch(r.interpretation, /No significant/);
+  // one study of a different N is enough to identify the slope (the check is exact, not a tolerance)
+  const one = SAME_N.map((s, i) => i ? s : { ...s, n_c: 101 });
+  assert.ok(Number.isFinite(c.pwPeters(one).p_value));
+});
+each(OLD, 'B14 the old Peters test refuses studies that all have the same N', f => {
+  // (in the optimized build the engine's petersTest is the live one: {ok, reason}, shown through an adapter)
+  const r = page(f, ['petersTest']).petersTest(SAME_N);
+  assert.equal(r.p_value ?? r.p, undefined);
+  assert.match(r.interpretation ?? r.reason, /same total sample size/);
+});
+
+// Review of #906, round 2: every build writes the same exports as the bundle (tests/playwright/pairwise-export-runs
+// runs them in R and Python for every measure). The app.js builds and the older builds wrote an R script that began
+// with install.packages() without a mirror and printed exp() of every measure, and Python with np.identity / np.bt.
+const EXPORTERS = ['generateRCode', 'generateRCodeForestOptions', 'generatePythonCode', 'generateStataCode', 'rExportBackTransform',
+  'rExportNNTSection', 'rExportPetersEvents', 'rExportPftForests', 'rExportSampleSizes', 'pwExportPy', 'pwExportCode'];
+const norm = t => t.replace(/\r\n/g, '\n').replace(/^[ \t]+/gm, '');
+each(ALL, 'B14 the code exports are the bundle\'s', f => {
+  for (const n of EXPORTERS) assert.equal(norm(fn(f, n)), norm(fn(`${P}bundle.html`, n)), n);
+  assert.doesNotMatch(src(f), /install\.packages\(new_packages\)/);
+  // the page passes every export through pwExportCode, which gives Python and R their own rules
+  // (once only: run twice, the Python's own definition of bt was rewritten into a call to itself)
+  assert.equal((fn(f, 'renderCodePanel').match(/pwExportCode\(/g) || []).length, 4);
+  for (const g of ['generateRCode', 'generateRCodeForestOptions', 'generatePythonCode', 'generateStataCode'])
+    assert.doesNotMatch(src(f), new RegExp(`pwExportCode\\(${g}\\(`), g);
+});
+each(ALL, 'B14 the Python export defines what it calls, for every measure', f => {
+  const c = page(f, ['pwExportPy']);
+  const py = 'import numpy as np\nprint(f"Effect: {theta_re:.4f} ({np.exp(theta_re):.4f})")\nprint(f"95% CI: [{theta_re - 1.96*se_re:.4f}, {theta_re + 1.96*se_re:.4f}]")\n';
+  const r = { measure: 'PFT', studies: [{ n: 10 }, { n: 20 }] };
+  for (const m of ['OR', 'RR', 'HR']) assert.equal(c.pwExportCode(py, m, r), py, m);
+  for (const m of ['MD', 'SMD', 'RD']) {
+    const t = c.pwExportCode(py, m, r);
+    assert.doesNotMatch(t, /\b(exp|identity|bt)\(/, m);
+  }
+  for (const m of ['PLO', 'PAS', 'PFT']) {
+    const t = c.pwExportCode(py, m, r);
+    assert.doesNotMatch(t.split('\n').filter(l => l.startsWith('print')).join('\n'), /np\.(exp|identity|bt)\(/, m);
+    assert.doesNotMatch(t, /np\.(identity|bt)\(/, m);
+    assert.match(t, /^def bt\(/m, m);
+    assert.match(t, /95% CI \(proportion\)/, m);
+  }
+  assert.match(c.pwExportCode(py, 'PFT', r), /^ni = np\.array\(\[10, 20\]\)/m);
+  // passing a script through twice changes nothing
+  for (const m of ['PLO', 'PAS', 'PFT', 'MD']) assert.equal(c.pwExportCode(c.pwExportCode(py, m, r), m, r), c.pwExportCode(py, m, r), m);
 });
 
 // --- B15 ----------------------------------------------------------------------------------------------------------
