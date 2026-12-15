@@ -45,7 +45,7 @@ const studies = [{ tp: 80, fp: 10, fn: 20, tn: 90, se: 0.8, fpr: 0.1 }];
 const charts = [
   ['SROC without a plot title', () => main.buildSvg({ title: '' }, studies, null, null), /\bSROC\b|receiver operating characteristic/i],
   ['SROC with a plot title', () => main.buildSvg({ title: 'Diagnostic example' }, studies, null, null), /\bSROC\b|receiver operating characteristic/i],
-  ['Fagan', () => main.faganSvg({ lrPos: 4, lrNeg: 0.25 }), /\bFagan\b/i],
+  ['Fagan', () => main.faganSvg(main.window.AlmDTABivariate.fagan(4, 0.25, 0.2)), /\bFagan\b/i],
   ['Deeks', () => main.deeksSvg({ x: [0.1, 0.2], y: [1, 2], intercept: 0.5, slope: 5, p: 0.25 }), /\bDeeks\b/i]
 ];
 
