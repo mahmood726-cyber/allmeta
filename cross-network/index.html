@@ -96,29 +96,51 @@ A_vs_C, -0.62, 0.014, obs</textarea>
   <script>
   (function () {
     "use strict";
+    // A whole field that is one finite number ("0,5", "-20x" and "" are not).
+    function strictNum(s) { var x = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) ? Number(s) : NaN; return isFinite(x) ? x : NaN; }
+    // A first line is a header only if its number fields name columns ("te, se", "yi, vi", "y_o1, se_o1"); any other
+    // text there (unavailable, Not reported, NA) is a data row to refuse by line, not a header to skip.
+    var EFFECT_COL = /^(?:y|yi|te|es|est|estimate|effect|d|g|md|smd|or|rr|hr|rd|(?:log|ln)[\s_.-]?(?:or|rr|hr)|beta|b|coef|diff|q|qte)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    var VAR_COL = /^(?:[a-z]\w*[\s_.-])?(?:v|vi|var|variance)(?:\d+|[\s_.-]\w[\w.]*)?$/i;
+    // Main's header rule is kept: a first line whose number fields are all words (not missing markers such as NA or Not
+    // reported, which are data to refuse) is skipped. Unless it names the documented columns, a warning names it.
+    function wordsHeader(vals) { return vals.every(function (v) { return /^[a-z]/i.test(v) && !/^(?:n\.?\s*[ard]\.?|n\/[ard]|nan|null|none|nil|missing|unknown|not\s+(?:reported|available|applicable|stated|estimable|done)|[+-]?inf(?:inity)?)$/i.test(v); }); }
+    function headerWarning(n, line) { return "Line " + n + " was read as a column header and skipped: \u201c" + line + "\u201d. If it is data, its numbers are unreadable."; }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+    // Rows, with the lines that cannot be used in rows.bad: dropping one silently changes the pooled effect.
     function parse(text) {
       var rows = [];
-      var lines = text.split(/\r?\n/);
+      rows.bad = [];
+      rows.warns = [];
+      var lines = text.split(/\r?\n/), seen = 0;
       for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
         if (!line || line.startsWith("#")) continue;
         var parts = line.split(/\s*,\s*/);
-        if (parts.length < 4) continue;
-        var yi = parseFloat(parts[1]), vi = parseFloat(parts[2]);
-        if (!isFinite(yi) || !isFinite(vi) || vi <= 0) continue;
-        rows.push({ contrast: parts[0], yi: yi, vi: vi, design: parts[3].toLowerCase() });
+        var yi = strictNum(parts[1] || ""), vi = strictNum(parts[2] || ""), design = (parts[3] || "").toLowerCase();
+        if (seen++ === 0 && parts.length === 4) {   // only the first non-blank, non-comment line can be a header
+          if (EFFECT_COL.test(parts[1]) && VAR_COL.test(parts[2])) continue;   // header: contrast, yi, vi, design
+          if (wordsHeader([parts[1], parts[2]])) { rows.warns.push(headerWarning(i + 1, line)); continue; }
+        }
+        if (parts.length !== 4 || !parts[0] || !isFinite(yi) || !isFinite(vi) || vi <= 0 || !/^(rct|ipd|obs)$/.test(design)) { rows.bad.push(i + 1); continue; }
+        rows.push({ contrast: parts[0], yi: yi, vi: vi, design: design });
       }
       return rows;
     }
     function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d || 3) : "—"; }
     function run() {
       var rows = parse(document.getElementById("src").value);
+      if (rows.bad.length || !rows.length) {
+        window.__almLastCrossNetwork = function () { return null; };
+        document.getElementById("warnings").innerHTML = "";
+      }
+      if (rows.bad.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">Nothing was calculated. Line ' + rows.bad.join(", ") + ': expected contrast, yi, vi (above 0), and rct, ipd or obs. Use a point for decimals and no commas in names.</td></tr>'; return; }
       if (!rows.length) { document.querySelector("#results tbody").innerHTML = '<tr><td colspan="8" style="color:var(--bad)">No valid rows.</td></tr>'; return; }
       var r = AlmCrossNetwork.fit(rows);
       var html = "";
       for (var c in r.contrasts) {
         var x = r.contrasts[c];
-        html += "<tr><td>" + c + "</td>" +
+        html += "<tr><td>" + esc(c) + "</td>" +   // contrast names are pasted text
           "<td>" + fmt(x.mu_anchor, 4) + " (SE " + fmt(x.se_anchor, 3) + ")</td>" +
           // 95% prediction interval of the RCT anchor, t with k_rct - 1 df; none for fewer than 2 RCTs.
           "<td>" + (x.pi_lo != null && isFinite(x.pi_lo) ? fmt(x.pi_lo, 3) + ", " + fmt(x.pi_hi, 3) : x.k_rct < 2 ? "<small>— (needs ≥ 2 RCTs)</small>" : "<small>— (not computed: shared/ma-core.js not loaded)</small>") + "</td>" +
@@ -129,7 +151,7 @@ A_vs_C, -0.62, 0.014, obs</textarea>
           "<td>" + x.k_rct + " / " + x.k_ipd + " / " + x.k_obs + "</td></tr>";
       }
       document.querySelector("#results tbody").innerHTML = html;
-      document.getElementById("warnings").innerHTML = (r.warnings || []).map(function (w) { return "⚠ " + w; }).join("<br>");
+      document.getElementById("warnings").innerHTML = rows.warns.concat(r.warnings || []).map(function (w) { return "⚠ " + esc(w); }).join("<br>");
       window.__almLastCrossNetwork = function () { return r; };
     }
     document.getElementById("btn-run").addEventListener("click", run);
