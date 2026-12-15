@@ -15,7 +15,8 @@
             { "app": "hsroc",     "why": "Hierarchical SROC model (Rutter & Gatsonis). Use when threshold variation dominates." }
         ] },
         { "label": "Single-arm proportions / rates (no comparator)", "recommend": [
-            { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." }
+            { "app": "proportion-ma", "why": "Generalised linear mixed-model pooling of proportions on the logit scale; back-transforms to natural %." },
+            { "app": "rate-glmm",     "why": "Events over person-time: Poisson-normal mixed model for incidence rates and rate ratios, no continuity correction." }
         ] },
         { "label": "Dose-response data (continuous exposure)", "recommend": [
             { "app": "dosehtml",              "why": "Generalised least-squares dose-response with quadratic / restricted-cubic-spline models (Orsini & Greenland)." },
