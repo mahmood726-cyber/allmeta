@@ -8,7 +8,8 @@ models of `metafor::rma.glmm`: `UM.FS` (fixed study effects), `UM.RS` (random st
 `method = "GLMM"` call the same models.
 
 - Engine: `shared/rate-glmm.js` (`AlmRateGlmm`): adaptive Gauss-Hermite quadrature (1 = Laplace),
-  Newton steps on exact derivatives, study-level nuisance parameters profiled by a Schur complement.
+  Newton steps on numerical derivatives of each study's log-likelihood (Richardson-extrapolated
+  central differences), study-level nuisance parameters handled by a Schur complement.
 - Input: `study, events, person_time` or `study, events_1, time_1, events_2, time_2`.
 - Output: pooled estimate, common-effect estimate, prediction interval, tau2, I2, H2,
   likelihood-ratio and Wald heterogeneity tests, forest plot, study table; CSV, R script and JSON.
@@ -40,7 +41,7 @@ Browser checks: `hub/shared/tests/rate-glmm.spec.mjs` (9 tests) and `rate-glmm-a
    lme4's conditional deviance, which is several units away when tau2 > 0.
 2. Wald heterogeneity test: not given when a count is zero. R's value then comes from a glm fit
    whose coefficients are diverging, so it depends on where glm stopped.
-3. UM.RS: lme4's covariance matrix is up to 2% away from the exact Hessian. The page's standard
+3. UM.RS: lme4's covariance matrix is up to 2% away from the Hessian of the marginal likelihood. The page's standard
    error and Wald statistic agree with the independent R code (3e-7; Wald 3.11806 on dat.hart1999
    in both, metafor prints 3.16305). The point estimates agree.
 4. UM.RS can be fitted with more than one quadrature point (lme4 cannot for two random effects).
