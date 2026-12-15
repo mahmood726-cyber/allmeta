@@ -70,7 +70,8 @@ works directly from the GitHub project page.
 
 ## Licence
 
-allmeta is released under the [MIT License](LICENSE), with two exceptions.
+allmeta is released under the [MIT License](LICENSE), except for two files and the
+third-party material listed below.
 [`shared/km-guyot-v1.js`](shared/km-guyot-v1.js) is licensed under the
 **GNU General Public License, version 2 (GPL-2.0-only)**. It is a line-by-line
 JavaScript translation of `preprocess()` and `getIPD()` from the R package
@@ -86,9 +87,19 @@ A second file is not MIT either: [`shared/rve-eigen.js`](shared/rve-eigen.js), u
 **GPL-3.0, as webR distributes them**; the wrapper around it is MIT. Details and the
 upstream notices are in
 [`shared/numerics/LICENSES-rve-eigen.md`](shared/numerics/LICENSES-rve-eigen.md).
-Third-party libraries copied into [`shared/vendor/`](shared/vendor/) keep their own
-licences (for example pdf.js and SheetJS are Apache-2.0); `shared/vendor/manifest.json`
-lists their sources. The in-browser R runtime under
-[`r-shiny/shinylive/`](r-shiny/shinylive/) (webR, shinylive and the R packages they load)
-is likewise third-party and keeps its own licences, many of them GPL (for example MASS is
-GPL-2 | GPL-3). Everything else is MIT. [`NOTICE`](NOTICE) lists the exceptions.
+
+Third-party material in the repository keeps its own licence:
+
+- [`shared/vendor/`](shared/vendor/), [`hub/shared/vendor/`](hub/shared/vendor/) and
+  [`rct-extractor/vendor/`](rct-extractor/vendor/): bundled JavaScript libraries (for example
+  pdf.js and SheetJS are Apache-2.0); `shared/vendor/manifest.json` lists their sources.
+- [`shared/fonts/`](shared/fonts/): web fonts under the SIL Open Font License 1.1
+  (see `shared/fonts/README.md`).
+- [`r-shiny/shinylive/`](r-shiny/shinylive/): the in-browser R runtime (webR, shinylive and the
+  R packages they load), many of them GPL (for example MASS is GPL-2 | GPL-3).
+- [`benchmark/data/`](benchmark/data/) and [`screen/validate/`](screen/validate/): benchmark
+  datasets under their publishers' licences (CC-BY 4.0, and CC-BY-NC 4.0 for the RoB corpus),
+  listed in `benchmark/data/ATTRIBUTION.md`, `benchmark/data/rob/SOURCE.md` and
+  `screen/validate/SOURCE-README.md`.
+
+The code written for allmeta is MIT. [`NOTICE`](NOTICE) lists the exceptions.

@@ -45,17 +45,22 @@ shared/numerics/LICENSES-rve-eigen.md. The JavaScript wrapper
 (shared/numerics/rve-eigen-runtime.js, shared/numerics/build-rve-eigen.cjs) is MIT.
 
 ----------------------------------------------------------------------------
-Third-party libraries in shared/vendor/
+Third-party material (keeps its own licence; not covered by allmeta's MIT licence)
 ----------------------------------------------------------------------------
 
-Libraries copied into shared/vendor/ (listed in shared/vendor/manifest.json)
-keep their own licences; for example pdf.js and SheetJS (xlsx) are Apache-2.0.
+shared/vendor/, hub/shared/vendor/, rct-extractor/vendor/
+          Bundled JavaScript libraries, each under its own licence (for example
+          pdf.js and SheetJS are Apache-2.0). Sources: shared/vendor/manifest.json.
 
-----------------------------------------------------------------------------
-Bundled R runtime in r-shiny/shinylive/
-----------------------------------------------------------------------------
+shared/fonts/
+          Web fonts under the SIL Open Font License 1.1 (shared/fonts/README.md).
 
-r-shiny/shinylive/ contains webR, shinylive and the R packages they load in
-the browser. These are third-party and keep their own licences, many of them
-GPL (for example MASS is GPL-2 | GPL-3; each package's DESCRIPTION states its
-licence). They are not covered by allmeta's MIT licence.
+r-shiny/shinylive/
+          webR, shinylive and the R packages they load in the browser, each under
+          its own licence, many of them GPL (for example MASS is GPL-2 | GPL-3;
+          each package's DESCRIPTION states its licence).
+
+benchmark/data/, screen/validate/
+          Benchmark datasets under their publishers' licences (CC-BY 4.0; the RoB
+          corpus is CC-BY-NC 4.0). See benchmark/data/ATTRIBUTION.md,
+          benchmark/data/rob/SOURCE.md and screen/validate/SOURCE-README.md.
