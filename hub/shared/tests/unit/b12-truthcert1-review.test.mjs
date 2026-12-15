@@ -413,3 +413,64 @@ test('the Bayesian probabilities of benefit follow the direction of benefit', ()
   assert.match(s, /computeFullBayesianSummary\(combined,yi,vi,rng,options\.direction\)/);
   assert.match(s, /fullMCMCBayesianMA\(yi,vi,\{direction:results\.direction\|\|AppState\.settings\.direction,/);
 });
+
+// Gemini, review of #926: a year given as " " or as a boolean was read as the year 0 (isFinite(" ") and isFinite(true)
+// are true); the Sample Size covariate was n_t + n_c, NaN for a single-group study (a proportion), so meta-regression on
+// it refused every proportion data set; PRISMA's "records from other sources" is the text 'not entered', never a number.
+test('years must be numbers; Sample Size is n for a single-group study; PRISMA other records stay text', () => {
+  const c = page(['pairwiseStudyYears'], {}, H);
+  assert.deepEqual([...c.pairwiseStudyYears([{ name: 'Adams 2001', year: ' ' }, { name: 'Bell 2005', year: true }])], [2001, 2005]);
+  assert.deepEqual([...c.pairwiseStudyYears([{ name: 'A', year: ' 2003 ' }, { name: 'B', year: 2004 }])], [2003, 2004]);
+  assert.equal(c.pairwiseStudyYears([{ name: 'A', year: false }, { name: 'B 2001' }]), null);
+  // the Sample Size covariate of runMetaRegression, evaluated on two-arm, single-group and generic studies
+  const line = /covariate === 'n_total'\) \{\n[^\n]*\n? *covValues = (studies\.map\([^\n]*\));/.exec(src(H));
+  assert.ok(line, 'no Sample Size covariate');
+  const cov = vm.runInNewContext(`studies => ${line[1]}`);
+  assert.deepEqual(cov([{ n_t: 50, n_c: 60 }, { n: 120 }]), [110, 120]);
+  assert.ok(Number.isNaN(cov([{ yi: 0.1, vi: 0.01 }])[0]));
+  // 'not entered' reaches the diagram as text
+  const p = page(['generatePRISMAData', 'renderPRISMADiagram']);
+  const d = p.generatePRISMAData({ records_identified: 100, duplicates_removed: 10, records_after_duplicates: 90, records_screened: 90,
+    records_excluded: 60, reports_assessed: 30, reports_excluded: 20, studies_included: 10, reports_included: 10, records_other: 'not entered' });
+  assert.equal(d.identification.records_other, 'not entered');
+  p.renderPRISMADiagram(d, 'prismaContainer');
+  const out = text(p.els.prismaContainer.innerHTML);
+  assert.match(out, /Records from other sources ?\(n=not entered\)/);
+  assert.doesNotMatch(out, /NaN|undefined/);
+});
+
+// Review of #906, round 7, checked here too: everything that judges or shows the pooled CI must use the interval chosen
+// for inference (HKSJ when it is on). Three identical MD studies (n = 200 per arm, SD 1, means 0.2 and 0):
+// R: rma(yi = rep(-0.2, 3), vi = rep(0.01, 3), method = "DL") -> (-0.3132, -0.0868); test = "adhoc" -> (-0.4484, 0.0484), p 0.0742
+test('GRADE, the forest diamond, the export and the orchard plot use the interval chosen for inference', () => {
+  const names = ['assessGRADEDomains', 'assessRiskOfBiasDomain', 'assessInconsistencyDomain', 'assessIndirectnessDomain',
+    'assessImprecisionDomain', 'assessPublicationBiasDomain', 'generateGRADEDomainSummary', 'pairwiseGRADE', 'runGRADEAssessment'];
+  const c = page(names);
+  const grade = hk => {
+    const r = result('MD', -0.2, -0.3131585734, -0.0868414266, hk);
+    r.studies = [0, 1, 2].map(i => ({ name: `s${i}`, n_t: 200, n_c: 200 })); r.egger = { p_value: 0.5 };
+    r.pi.standard = { lower: -0.6, upper: 0.2 };
+    c.AppState.results = r; c.runGRADEAssessment();
+    return text(c.els.gradeResults.innerHTML);
+  };
+  assert.match(grade([-0.4484137712, 0.0484137712, 0.0741799002]), /Confidence interval crosses null/);
+  assert.doesNotMatch(grade(null), /Confidence interval crosses null/);
+  assert.match(fn(A, 'renderForestPlot'), /f=void 0!==\(e\.hksj\|\|e\.pooled\)\.ci_lower/);
+  assert.match(fn(A, 'exportAnalysisJSON'), /ci_lower:\(e\.hksj\|\|e\.pooled\)\.ci_lower,\s*ci_upper:\(e\.hksj\|\|e\.pooled\)\.ci_upper,\s*ci_method:/);
+  assert.doesNotMatch(src(A), /generateOrchardPlotData\(e\.yi,e\.vi,e\.studies\.map\(e=>e\.name\),e\.pooled,/);
+  assert.equal(src(A).split('generateOrchardPlotData(e.yi,e.vi,e.studies.map(e=>e.name),(e.hksj?').length - 1, 2);
+});
+
+// Checking the plots for the same mismatch: the orchard plot drew its prediction interval on t with k - 2 df (the page
+// reports k - 1) and exponentiated every measure but RD. MD -5, -4, -6 (vi 1), tau2 0:
+// R: theta -5, SE sqrt(1/3); PI -5 +/- qt(0.975, 2) * sqrt(1/3) = (-7.4841, -2.5159)
+test('the orchard plot shows the reported prediction interval on the scale of the measure', () => {
+  const c = page(['generateOrchardPlotData'], { pwJitter: () => 0.5 });
+  const o = c.generateOrchardPlotData([-5, -4, -6], [1, 1, 1], ['a', 'b', 'c'], { theta: -5, ci_lower: -6.13, ci_upper: -3.87 }, 0, 'MD');
+  near(o.pooled.x, -5);
+  near(o.pooled.pi_lower, -7.484138, 1e-5);
+  near(o.pooled.pi_upper, -2.515862, 1e-5);
+  assert.deepEqual(o.studies.map(s => s.x), [-5, -4, -6]);
+  const r = c.generateOrchardPlotData([-0.5, -0.4, -0.6], [1, 1, 1], ['a', 'b', 'c'], { theta: -0.5, ci_lower: -1, ci_upper: 0 }, 0, 'OR');
+  near(r.pooled.pi_lower, Math.exp(-0.5 - 4.302653 * Math.sqrt(1 / 3)), 1e-5);
+});

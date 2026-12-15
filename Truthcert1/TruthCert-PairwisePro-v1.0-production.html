@@ -2446,7 +2446,9 @@ function runCumulativeAnalysis() {
 // The year of each study, from its name (Smith 2001); null when a study has none.
 function pairwiseStudyYears(studies) {
   const ys = studies.map(s => {
-    if (null != s.year && "" !== s.year && isFinite(s.year)) return Number(s.year);
+    // a year given as a number, or as text holding one ("" and " " are none; a boolean is not a year)
+    const y = "number" == typeof s.year ? s.year : "string" == typeof s.year ? s.year.trim() : "";
+    if ("" !== y && Number.isFinite(Number(y))) return Number(y);
     const m = String(s.name || "").match(/(?<!\d)(19|20)\d{2}(?!\d)/g);
     return m && 1 === m.length ? Number(m[0]) : NaN
   });
@@ -2965,7 +2967,8 @@ window.runMetaRegression = function() {
     covValues = pairwiseStudyYears(studies);
     covName = 'Year';
   } else if (covariate === 'n_total') {
-    covValues = studies.map(s => s.n_t + s.n_c);
+    // a two-arm study's n_t + n_c; a single-group study (a proportion) has only n
+    covValues = studies.map(s => s.n_t > 0 && s.n_c > 0 ? s.n_t + s.n_c : s.n > 0 ? s.n : NaN);
     covName = 'Sample Size';
   } else if (covariate === 'sei') {
     covValues = studies.map(s => s.sei || Math.sqrt(s.vi));

@@ -33,11 +33,17 @@ const FIELDS = ['name', 'events_t', 'n_t', 'events_c', 'n_c'];
 // A count as main read it (review of #906, round 6: what main read as a number is kept): main's importer read a
 // cell as parseInt(cell) || 0 (cells trimmed, quotes dropped). `value` is that number; null when parseInt has no
 // number (a blank, NA, text: main put 0) or a negative one, the only cells that are never a count. `noted` when
-// the number main read is not what the cell says as a number (12.5 read as 12, 1e1 as 1, 0x10 as 16, 10abc as 10).
+// the number main read is not what the cell says as a number (12.5 read as 12, 0x10 as 16, 10abc as 10).
+// The one exception (round 7, NOTATION below): a cell that is, as a decimal number, a whole number of zero or more
+// written in another notation (1e1, 1.0e1, .5e1) has that value; main's parseInt read only its first digits (1, 1, 0).
+const NOTATION = 'cell: a whole number written in another notation (1e1) is that number (10); main\'s parseInt read only its first digits (1)';
 const mainCell = v => {
   const c = String(v ?? '').trim().replace(/"/g, ''), m = parseInt(c);
+  // what the cell says as a decimal number: Number() of it, except where Number() reads another base (0x, 0b, 0o)
+  // or a word (Infinity), or the cell is blank (Number('') is 0)
+  const said = c === '' || /^[+-]?0[xbo]|infinity/i.test(c) ? NaN : Number(c);
+  if (Number.isInteger(said) && said >= 0 && said !== m) return { value: said, noted: true, notation: true };
   if (!(m >= 0)) return null;
-  const said = /^0x/i.test(c) ? NaN : Number(c);   // what the cell says as a decimal number
   return { value: m || 0, noted: said !== m };
 };
 const TOTAL_T = ['n_t', 'n1', 'n1i'], TOTAL_C = ['n_c', 'n2', 'n2i'];
@@ -85,6 +91,7 @@ function expected(head, cells) {
   const used = [...new Set(FIELDS.slice(1).flatMap(f => [].concat(src[f])))];
   if (!used.every(j => mainCell(cells[j]))) return refuse('row: main read a blank, NA or text count as 0, or a negative count');
   const v = j => [].concat(j).reduce((s, x) => s + mainCell(cells[x]).value, 0);
+  if (used.some(j => mainCell(cells[j]).notation)) why.push(NOTATION);
   // a total given beside metafor's cells is checked when main could read it as a count
   const checked = check.filter(([t]) => mainCell(cells[t]));
   if (checked.some(([t, sum]) => v(t) !== v(sum))) return refuse('row: in metafor\'s cells, events + non-events differ from the total given');
@@ -97,8 +104,9 @@ const same = (a, b) => a.length === b.length && a.every((r, i) => FIELDS.every(f
 const rng = seed => { let s = seed; return () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648; };
 const CASE = [h => h, h => h.toUpperCase(), h => h[0].toUpperCase() + h.slice(1)];
 // cells that are not plain counts: main read some as a number (+10, 10.0 and " 10 " as 10; 12.5 as 12, 1e1 as 1, 0x10
-// as 16, 10abc as 10, 0.2-0.9 as 0) and had none for others (blank, NA, text) or a negative one (-5)
-const NOT_COUNT = ['0.2-0.9', 'see text', '12.5', 'NA', '', '+10', ' 10 ', '10.0', '1e1', '0x10', '10abc', '-5'];
+// as 16, 10abc as 10, 0.2-0.9 as 0; 1e1, 1.0e1 and .5e1, whole numbers in another notation, as 1, 1 and none) and had
+// none for others (blank, NA, text) or a negative one (-5)
+const NOT_COUNT = ['0.2-0.9', 'see text', '12.5', 'NA', '', '+10', ' 10 ', '10.0', '1e1', '1.0e1', '.5e1', '0x10', '10abc', '-5'];
 // whole-number cells; in a file of metafor's cells the totals agree with events + non-events
 function counts(head, val) {
   const L = head.map(h => h.toLowerCase()), c = head.map((_, j) => String(val(j)));
@@ -181,6 +189,7 @@ export function checkRowIndependence(importer, { files = 3000, seed = 11 } = {})
 // main's misreads, one rule each in `expected` (with why). A rewritten importer may differ from main only by these,
 // and the property must see each of them (so none of the rules is dead).
 export const MAIN_MISREADS = [
+  NOTATION,
   'events_c: in a file of metafor\'s cells events C is ci; main read bi or another column',
   'events_c: main does not know "ci" (metafor\'s ai, n1i, ci, n2i) and read place 3',
   'events_t: in a file of metafor\'s cells events T is ai; main read another column',
