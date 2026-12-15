@@ -1478,29 +1478,31 @@ window.LMA = window.LMA || {};
   };
 
   /**
-   * Calculate I² with confidence interval
-   * Uses Q-profile method matching metafor's confint()
+   * I² from Q, with the Higgins & Thompson (2002) confidence interval
+   * (test-based interval for H = sqrt(Q/df), as R meta reports lower.I2 / upper.I2):
+   *   SE(ln H) = (ln Q - ln(k-1)) / (2 (sqrt(2Q) - sqrt(2k-3)))            when Q > k
+   *            = sqrt( (1 - 1/(3 (k-2)^2)) / (2 (k-2)) )                    when Q <= k (needs k > 2)
+   *   H limits = exp(ln max(H, 1) -/+ z SE), each not below 1;  I² = (H² - 1) / H².
+   * No interval exists for k = 2 with Q <= 2 (ci_lower / ci_upper are null).
+   * (Until 2026-12-15 the interval was exp(ln H² -/+ 1.96 (ln Q - ln df) / (2 sqrt(2Q - 2df))): neither the
+   * published SE nor applied to H, and [0, 100] whenever Q <= df. dat.bcg: 90.9 to 93.2 returned, meta gives 88.3 to 94.7.)
    */
   LMA.calculateI2 = function(Q, df, k) {
     // For single study (k=1, df=0), I² is undefined
     if (k < 2 || df === 0) {
       return { I2: null, ci_lower: null, ci_upper: null, Q, df, pvalue: null, interpretation: 'undefined (k<2)' };
     }
-    // For Q=0 (perfect homogeneity), I² is 0
-    if (Q === 0) {
-      return { I2: 0, ci_lower: 0, ci_upper: 0, Q, df, pvalue: 1, interpretation: 'low' };
-    }
-    const I2 = Math.max(0, (Q - df) / Q * 100);
-    let ci_lower = 0, ci_upper = 100;
-
-    if (Q > df && k >= 2) {
-      // Higgins & Thompson (2002) CI
-      const H2 = Q / df;
-      const seLogH2 = (1 / 2) * (Math.log(Q) - Math.log(df)) / Math.sqrt(2 * Q - 2 * df);
-      const logH2_lower = Math.log(H2) - 1.96 * seLogH2;
-      const logH2_upper = Math.log(H2) + 1.96 * seLogH2;
-      ci_lower = Math.max(0, (1 - 1 / Math.exp(logH2_lower)) * 100);
-      ci_upper = Math.min(100, (1 - 1 / Math.exp(logH2_upper)) * 100);
+    const I2 = Q > 0 ? Math.max(0, (Q - df) / Q * 100) : 0;
+    let ci_lower = null, ci_upper = null;
+    let seLogH = null;
+    if (Q > k) seLogH = 0.5 * (Math.log(Q) - Math.log(k - 1)) / (Math.sqrt(2 * Q) - Math.sqrt(2 * k - 3));
+    else if (k > 2) seLogH = Math.sqrt(1 / (2 * (k - 2)) * (1 - 1 / (3 * (k - 2) * (k - 2))));
+    if (seLogH !== null && Number.isFinite(seLogH)) {
+      const z = LMA.qnorm(0.975);
+      const logH = Math.log(Math.max(Math.sqrt(Q / df), 1));
+      const hLo = Math.max(Math.exp(logH - z * seLogH), 1), hHi = Math.max(Math.exp(logH + z * seLogH), 1);
+      ci_lower = (1 - 1 / (hLo * hLo)) * 100;
+      ci_upper = (1 - 1 / (hHi * hHi)) * 100;
     }
 
     let interpretation;
@@ -1509,7 +1511,7 @@ window.LMA = window.LMA || {};
     else if (I2 < 75) interpretation = 'substantial';
     else interpretation = 'considerable';
 
-    return { I2, ci_lower, ci_upper, Q, df, pvalue: LMA.pchisqUpper(Q, df), interpretation };
+    return { I2, ci_lower, ci_upper, Q, df, pvalue: Q > 0 ? LMA.pchisqUpper(Q, df) : 1, interpretation };
   };
 
   /**
@@ -1660,17 +1662,21 @@ window.LMA = window.LMA || {};
   'use strict';
 
   /**
-   * Hedge's g (bias-corrected SMD)
+   * Hedges' g (bias-corrected SMD)
    * Reference: Hedges LV, Olkin I. Statistical Methods for Meta-Analysis. 1985.
-   * Validated: Matches R metafor escalc(measure="SMD")
+   * As metafor escalc(measure = "SMD") (default vtype = "LS"):
+   *   g = J d,  J = Gamma(m/2) / (sqrt(m/2) Gamma((m-1)/2)),  m = n1 + n2 - 2   (the exact correction factor)
+   *   Var(g) = 1/n1 + 1/n2 + g² / (2 (n1 + n2)).
+   * (Until 2026-12-15 J was the approximation 1 - 3/(4m - 1) and the variance J²(n1+n2)/(n1 n2) + g²/(2m),
+   * while the comment said it matched escalc: n1 = n2 = 2 gave a variance 67% too large.)
    */
   LMA.hedgesG = function(m1, m2, sd1, sd2, n1, n2) {
     const df = n1 + n2 - 2;
     const sp = Math.sqrt(((n1 - 1) * sd1 * sd1 + (n2 - 1) * sd2 * sd2) / df);
     const d = (m1 - m2) / sp;
-    const J = 1 - 3 / (4 * df - 1); // Hedge's correction
+    const J = df > 1 ? Math.exp(LMA.lgamma(df / 2) - 0.5 * Math.log(df / 2) - LMA.lgamma((df - 1) / 2)) : NaN;
     const g = d * J;
-    const vg = J * J * (n1 + n2) / (n1 * n2) + g * g / (2 * df);
+    const vg = 1 / n1 + 1 / n2 + g * g / (2 * (n1 + n2));
 
     return { g, variance: vg, se: Math.sqrt(vg), d, J, df, n1, n2 };
   };
@@ -1712,13 +1718,18 @@ window.LMA = window.LMA || {};
 
   /**
    * Risk difference
-   * Validated: Matches R metafor escalc(measure="RD")
+   * As metafor escalc(measure = "RD") with its defaults (add = 1/2, to = "only0"): when any of the four cells is
+   * zero, 1/2 is added to every cell before the difference and its variance are computed (so the variance is not 0
+   * when both arms have no events or all events). (Until 2026-12-15 no correction was applied, while the comment
+   * said it matched escalc: 0/5 vs 6/6 gave -1 with variance 0; escalc gives -0.845 with variance 0.0221.)
    */
-  LMA.riskDifference = function(a, n1, c, n2) {
-    const p1 = a / n1, p2 = c / n2;
+  LMA.riskDifference = function(a, n1, c, n2, correction = 0.5) {
+    const needsCorrection = a === 0 || c === 0 || a === n1 || c === n2;
+    const cc = needsCorrection ? correction : 0;
+    const p1 = (a + cc) / (n1 + 2 * cc), p2 = (c + cc) / (n2 + 2 * cc);
     const rd = p1 - p2;
-    const variance = p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2;
-    return { rd, variance, se: Math.sqrt(variance) };
+    const variance = p1 * (1 - p1) / (n1 + 2 * cc) + p2 * (1 - p2) / (n2 + 2 * cc);
+    return { rd, variance, se: Math.sqrt(variance), corrected: needsCorrection };
   };
 
   /**
@@ -1890,7 +1901,9 @@ window.LMA = window.LMA || {};
     // cor.test(method = "kendall", exact = FALSE), i.e. ranktest(..., exact = FALSE), with the
     // tie-corrected variance of S = concordant - discordant.
     const { thetaFE, sumW } = LMA.calculateQ(yi, vi);
-    const ystar = yi.map((y, i) => (y - thetaFE) / Math.sqrt(vi[i] - 1 / sumW));
+    // A deviation that is zero up to rounding (identical effects) is zero: otherwise its sign, and so tau, is noise.
+    const tinyDev = 1e-12 * (Math.max(...yi.map(Math.abs)) + Math.sqrt(Math.max(...vi)));
+    const ystar = yi.map((y, i) => (Math.abs(y - thetaFE) <= tinyDev ? 0 : (y - thetaFE) / Math.sqrt(vi[i] - 1 / sumW)));
     let S = 0, concordant = 0, discordant = 0;
     for (let i = 0; i < k; i++) {
       for (let j = i + 1; j < k; j++) {
@@ -1966,7 +1979,11 @@ window.LMA = window.LMA || {};
       k0prev = k0;
       if (++iter > maxiter) throw new LMA.AppError('Trim and fill did not converge', { category: LMA.ErrorCategory.ANALYSIS });
       beta = fit(y.slice(0, k - k0), v.slice(0, k - k0)).estimate;
-      const c = y.map(t => t - beta);
+      // Deviations that are zero up to rounding (identical effects) carry no sign: without this their signs,
+      // and so k0, were rounding noise (and the loop could fail to converge).
+      const tiny = 1e-12 * (Math.max(...y.map(Math.abs)) + Math.sqrt(Math.max(...v)));
+      const c = y.map(t => (Math.abs(t - beta) <= tiny ? 0 : t - beta));
+      if (c.every(t => t === 0)) { k0 = 0; break; }
       // rank(abs(c), ties.method = "first"), signed
       const idx = c.map((_, i) => i).sort((a, b) => Math.abs(c[a]) - Math.abs(c[b]) || a - b);
       const rank = new Array(k);
