@@ -137,6 +137,7 @@
     description: "5 looks at 20/40/60/80/100% information; cumulative log-OR + SE",
     citation: "Synthetic illustrative example (matches the trajectory used in Wetterslev et al. 2008 Fig. 2)",
     measure: "log-OR",
+    ris: 1000,          // required information size (patients): the 5 looks are at t = N / RIS = 0.2 ... 1.0
     looks_ysn: [
       { y_cum: -0.40, se_cum: 0.20, n_cum: 200 },
       { y_cum: -0.35, se_cum: 0.14, n_cum: 400 },
