@@ -793,6 +793,7 @@
 
     // Both axes are drawn on a linear scale only: do not offer a "log" box that changes nothing.
     Array.prototype.forEach.call(document.querySelectorAll ? document.querySelectorAll('#alm-axis-mount input[data-edge="log"]') : [], function (box) {
+      if (!box) return;   // a minimal test DOM may answer with an empty list-like
       box.disabled = true;
       box.title = 'Not available: the GOSH plot is drawn on a linear scale (effects are already on the analysis scale)';
     });
