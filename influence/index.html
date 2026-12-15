@@ -333,9 +333,9 @@
           // Trailing separators ("0.2, 0.1, Smith,") are not part of the label.
           const extra = parts.slice(2);
           while (extra.length && extra[extra.length - 1] === '') extra.pop();
-          // Kept reading, but flagged: a numeric third field followed by more fields is what a decimal comma
-          // ("0,25, 0,08, Smith"), a thousands separator ("1,234, 0.5, A") or an extra numeric column looks like.
-          if (extra.length >= 2 && NUM.test(extra[0])) {
+          // A numeric third field is ambiguous even without a label: it may be a decimal comma,
+          // thousands separator or extra numeric column. Keep numeric labels, but flag the interpretation.
+          if (extra.length >= 1 && NUM.test(extra[0])) {
             warnings.push(`line ${line} has ${2 + extra.length} comma-separated fields and was read as effect ${te}, SE ${se}, label "${extra.join(', ').slice(0, 40)}"`);
             misread = true;
           }
@@ -766,10 +766,11 @@
         const svg = document.getElementById("loo-plot");
         let W = 600; const H = Math.max(300, 40 + diag.length * 26 + 40);
         const __svgParts = [""];
-        // Label column: 130 px fits "Drop " plus about 15 characters at 11 px. Longer labels widen the column (up to 48
-        // characters shown, the rest elided with the full label in a <title>) so they are never cut off at the left edge.
-        const LABEL_MAX = 48, longest = diag.reduce((m, d) => Math.max(m, Math.min(Array.from(String(d.label)).length, LABEL_MAX)), 0);
-        const padL = longest <= 15 ? 130 : Math.ceil(24 + 6.6 * (longest + 5)), padR = 30;
+        // Measure the displayed labels in this SVG's font: character counts cannot bound wide glyphs.
+        // At most 48 characters are shown; the complete label remains in a <title> below.
+        const LABEL_MAX = 48;
+        svg.innerHTML = diag.map(d => `<text x="0" text-anchor="end" font-size="11">Drop ${esc(shortLabel(d.label, LABEL_MAX))}</text>`).join("");
+        const padL = Math.max(130, ...Array.from(document.querySelectorAll('#loo-plot > text'), t => Math.ceil(24 - t.getBBox().x))), padR = 30;
         const plotW = 440;
         W = padL + plotW + padR;
         svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
