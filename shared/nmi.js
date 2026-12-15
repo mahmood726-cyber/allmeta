@@ -251,10 +251,10 @@
    * "overall-first" it returns row 0's TE/se unchanged (the reference convention). With
    * "subgroups": if every design row is the same there is no EM variation, so it returns
    * the inverse-variance pool of all rows (pooled:true), since the subgroups together are
-   * the whole study. Otherwise the modifiers are collinear, not constant: a target equal
-   * to observed rows uses those rows (basis "observed"), a target in the row space of
-   * [1|X] is estimated on a full-rank subset of the columns (basis "estimable"), and any
-   * other target returns { error } (the study cannot say anything about it).
+   * the whole study. Otherwise the modifiers are collinear, not constant: a target in the
+   * row space of [1|X] is estimated by the regression on a full-rank subset of the columns
+   * (basis "estimable"; also when the target is an observed row, so the other subgroups
+   * still count), and any other target returns { error } (the study cannot speak to it).
    */
   function interpolateStudy(study, xTarget, opts) {
     opts = opts || {};
@@ -262,15 +262,9 @@
     var p = X[0].length, xs = [1].concat(xTarget), i;
     if (!emFullRank(X)) {
       if (opts.points === "subgroups") {
-        var all = [], hit = [];
-        for (i = 0; i < X.length; i++) { all.push(i); if (sameRow(X[i], xTarget)) hit.push(i); }
         if (X.every(function (r) { return sameRow(r, X[0]); })) {
-          var pa = ivPool(all, TE, se);
+          var pa = ivPool(X.map(function (r, j) { return j; }), TE, se);
           return { TE: pa.TE, se: pa.se, beta: null, cov: null, degenerate: true, pooled: true };
-        }
-        if (hit.length) {
-          var ph = ivPool(hit, TE, se);
-          return { TE: ph.TE, se: ph.se, beta: null, cov: null, degenerate: true, pooled: hit.length > 1, basis: "observed" };
         }
         var ef = estimableFit(X, TE, se, xs);
         if (!ef) return { error: "its effect modifiers move together (the design is rank-deficient), and the target x* is not a combination of its subgroups' modifier values, so this study cannot be interpolated to it." };

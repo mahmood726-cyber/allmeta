@@ -144,17 +144,24 @@ C, D, -0.35, 0.14, CD</textarea>
     function parse(text) {
       const rows = [], first = new Map();
       const lines = text.split(/\r?\n/);
-      let seen = 0, warn = null;
+      let seen = 0;
+      const warns = [];
       for (let n = 0; n < lines.length; n++) {
         const line = lines[n].trim();
-        if (!line || line[0] === "#") continue;
+        if (!line) continue;
         const bad = (why) => ({ error: `Line ${n + 1}: ${why}` });
         const parts = splitFields(line);
+        const te = parts ? strictNum(parts[2] || "") : NaN, se = parts ? strictNum(parts[3] || "") : NaN;
+        // Main had no comment lines: it read "#A, B, 0.1, 0.1" as a row for treatment "#A" and dropped any other
+        // # line unread. So a # line that is a complete row is still data (with a warning); any other is a note.
+        if (line[0] === "#") {
+          if (!parts || parts.length < 4 || parts.length > 5 || !parts[0] || !parts[1] || parts[0] === parts[1] || !Number.isFinite(te) || !(se > 0)) continue;
+          warns.push(`Line ${n + 1} starts with # but is a complete row, so it was read as data (treatment "${parts[0]}"), as before. If it is a note, delete it or make it something other than a row.`);
+        }
         if (!parts) return bad('a quoted name has no closing quote, or text follows its closing quote. Write a quote inside a quoted name as "".');
-        const te = strictNum(parts[2] || ""), se = strictNum(parts[3] || "");
         if (seen++ === 0) {
           if ((parts.length === 4 || parts.length === 5) && EFFECT_COL.test(parts[2]) && SE_COL.test(parts[3])) continue;  // header: t1, t2, te, se[, design]
-          if (wordsHeader([parts[2] || "", parts[3] || ""])) { warn = headerWarning(n + 1, line); continue; }
+          if (wordsHeader([parts[2] || "", parts[3] || ""])) { warns.push(headerWarning(n + 1, line)); continue; }
         }
         if (parts.length < 4 || parts.length > 5) return bad('expected treatment 1, treatment 2, effect, SE and an optional design. Use a point for decimals, and put a name that holds a comma in double quotes ("Drug, low").');
         if (!parts[0] || !parts[1]) return bad("a treatment name is missing.");
@@ -180,7 +187,7 @@ C, D, -0.35, 0.14, CD</textarea>
       // separate designs would turn heterogeneity into inconsistency.
       const labels = new Map();
       for (const r of rows) { if (!labels.has(r.pair)) labels.set(r.pair, r.design); r.design = labels.get(r.pair); }
-      return { rows, warn };
+      return { rows, warns };
     }
 
     function zeros(n, m) { return Array.from({ length: n }, () => Array(m).fill(0)); }
@@ -348,7 +355,7 @@ C, D, -0.35, 0.14, CD</textarea>
       lr.innerHTML = dDf <= 0
         ? `<p><span class="chip">not testable</span> The network has no closed loop of designs (Δdf = 0), so direct and indirect evidence cannot be compared. This is not evidence of consistency.</p>`
         : `<p>ΔQ = <code>${fmt(dQ, 2)}</code>, Δdf = <code>${dDf}</code>, p = <code>${fmt(p, 3)}</code>. <span class="chip ${flag}">${label}</span></p>`;
-      if (parsed.warn) lr.innerHTML = `<p style="color:var(--warn)">${escHtml(parsed.warn)}</p>` + lr.innerHTML;
+      if (parsed.warns.length) lr.innerHTML = parsed.warns.map((w) => `<p style="color:var(--warn)">${escHtml(w)}</p>`).join("") + lr.innerHTML;
 
       // Per-design residuals under consistency model
       const perBody = document.getElementById("per-body");

@@ -245,7 +245,7 @@
       fit.interpolated.forEach(function (it, i) {
         var tr = document.createElement("tr");
         tr.innerHTML = "<td>" + esc(it.study) + "</td><td class=mono>" + esc(it.t1) + "→" + esc(it.t2) + "</td>" +
-          "<td class=mono>" + (it.degenerate ? (it.pooled ? "— (same EM level: both subgroups pooled)" : it.basis === "observed" ? "— (x* is an observed subgroup)" : it.basis === "estimable" ? "— (modifiers collinear; x* estimable)" : "— (no EM var.)") : fmt(it.slope)) + "</td>" +
+          "<td class=mono>" + (it.degenerate ? (it.pooled ? "— (same EM level: both subgroups pooled)" : it.basis === "estimable" ? "— (modifiers collinear; x* estimable)" : "— (no EM var.)") : fmt(it.slope)) + "</td>" +
           "<td class=mono>" + fmt(it.est) + "</td><td class=mono>" + fmt(it.se) + "</td>";
         tb.appendChild(tr);
       });
