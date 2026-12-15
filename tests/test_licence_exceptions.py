@@ -89,3 +89,41 @@ def test_citation_cff_lists_both_licences():
     assert m, "CITATION.cff license: must be a list naming every licence in the repository"
     listed = re.findall(r"-\s+(\S+)", m.group(1))
     assert listed == ["MIT", "GPL-2.0-only", "GPL-3.0"], listed
+
+
+# Third-party material that the SPDX scanner skips or cannot see (binary archives, fonts,
+# datasets). Each location must be named in the README licence section and in NOTICE.
+THIRD_PARTY_DIRS = ("shared/vendor/", "hub/shared/vendor/", "rct-extractor/vendor/", "shared/fonts/",
+                    "r-shiny/shinylive/", "benchmark/data/", "screen/validate/")
+
+
+def test_third_party_locations_exist_and_are_named():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    section = re.search(r"^## Licen[cs]e\n(.*?)(?=^## |\Z)", readme, re.M | re.S).group(1)
+    notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
+    for d in THIRD_PARTY_DIRS:
+        assert (ROOT / d).is_dir(), d
+        assert d in section, f"README licence section does not name {d}"
+        assert d in notice, f"NOTICE does not name {d}"
+    assert "Everything else is MIT" not in " ".join(section.split())
+
+
+def _notice_blocks():
+    """NOTICE 'File: X ... Licence: Y' blocks -> {file: licence text of that block}."""
+    text = (ROOT / "NOTICE").read_text(encoding="utf-8")
+    out = {}
+    for block in re.split(r"^-{20,}\s*$", text, flags=re.M):
+        f = re.search(r"^File:\s+(\S+)", block, re.M)
+        lic = re.search(r"^Licen[cs]e:\s+(.+)", block, re.M)
+        if f and lic:
+            out[f.group(1)] = lic.group(1)
+    return out
+
+
+def test_notice_pairs_each_non_mit_file_with_its_own_licence():
+    blocks = _notice_blocks()
+    names = {"GPL-2.0-only": "version 2", "GPL-3.0": "version 3"}
+    for rel, spdx in _non_mit_spdx_files().items():
+        assert rel in blocks, f"NOTICE has no File: block for {rel}"
+        assert re.search(r"\(" + re.escape(spdx) + r"\)", blocks[rel]) and names.get(spdx, spdx) in blocks[rel], \
+            f"NOTICE gives {rel} the licence {blocks[rel]!r}, not {spdx}"
