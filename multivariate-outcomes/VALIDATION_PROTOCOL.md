@@ -150,16 +150,3 @@ separately). Failures are listed by class. Browser runs (Chromium, Firefox, WebK
   with a negative eigenvalue and mvmeta errors.
 - **A6 (not done).** The profile-likelihood CI for between-study correlations (optional in the task) is not
   implemented; no claim.
-- **A7 (15 Dec 2026, post hoc, wider R check).** Two further R references under `hub/shared/tests/unit/`, run in
-  R 4.5.1 (metafor 4.8.0, mvmeta 1.0.3):
-  `multivariate-outcomes-r-validation.R` writes the criterion and its exact matrix gradient, minimises over
-  Sigma = L L' from many starts in standardised units (BFGS, then Newton) and certifies the optimum by the
-  Kuhn-Tucker conditions of the positive-semi-definite cone. 31 datasets (mvmeta hsls, berkey98, fibrinogen, hyp,
-  p53; dat.ishak2007 under two within-study correlation models; 24 simulated with 2 to 5 outcomes, 4 to 35 studies,
-  missing outcomes, rank-deficient truths, units from 1e-3 to 1e2), REML and ML. The app agrees on 2518 of 2518
-  checks (log-likelihood 5e-13, mu 8e-9 SE, SE 6e-9, tau 1.2e-8, Sigma 1.8e-7, PI 5e-8, BoS 4e-7 points). mvmeta
-  reached the same optimum in all 62 fits. metafor `rma.mv(struct = "UN")` (BFGS, reltol 1e-14) stopped more than
-  1e-4 below the exact optimum in 23 of 62 fits (by 0.006 to 105 log-likelihood units); it never exceeded it.
-  `multivariate-outcomes-riley-r-validation.R` is our own R implementation of the Riley model for p >= 2 (no
-  package fits it for p > 2): 11 datasets, all interior, 140 of 140 checks (log-likelihood 6e-14, mu 2e-8 SE,
-  SE 1e-8, psi 4e-7, R 1e-8). No app fault was found.
