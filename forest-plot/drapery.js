@@ -62,10 +62,13 @@
   // Two-sided p-value of "true effect = x" for one curve; df null = normal.
   function pval(curve, x) {
     if (curve.adhoc === "HK-IQWiG6") return null; // Non-nested intervals have no single p-value function.
+    // With a zero HK scale, the wider HK-ci interval is always the classic interval.
+    if (curve.adhoc === "HK-ci" && curve.seHK === 0) return pval({ est: curve.est, se: curve.seClassic, df: null }, x);
     if (curve.adhoc === "HK-ci") return Math.max(
       pval({ est: curve.est, se: curve.seHK, df: curve.hkDF }, x),
       pval({ est: curve.est, se: curve.seClassic, df: null }, x));
-    if (curve.se === 0) return x === curve.est ? 1 : 0;
+    // A zero-width prediction is a point range; a zero-SE test at its estimate is undefined (0/0).
+    if (curve.se === 0) return x === curve.est ? (curve.key === "predict" ? 1 : NaN) : 0;
     var z = Math.abs(curve.est - x) / curve.se;
     return curve.df === null ? pool()._pNorm2(z) : pool()._pT2(z, curve.df);
   }
@@ -285,9 +288,13 @@
     var base = pool().rCode(studies, opts).split("\n").filter(function (l) { return l && !/^(print|forest)\(m\)/.test(l); });
     var args = ['type = "' + type + '"'];
     if (opts.studies === false) args.push("study.results = FALSE");
-    var prediction = pool().analyze(studies, opts).predict;
+    var result = pool().analyze(studies, opts), prediction = result.predict;
     if (!prediction || !finite(prediction.lo) || !finite(prediction.hi) || prediction.hi === prediction.lo) args.push("prediction = FALSE");
     if (prediction && prediction.lo !== null && prediction.hi === prediction.lo) base.push("# The page shows a zero-width prediction interval; R drapery cannot plot that degenerate range.");
+    if (result.random.se === 0) {
+      args.push("random = FALSE");
+      base.push("# The random-effects standard error is zero; omit its undefined curve from R drapery. The fitted result in m is unchanged.");
+    }
     if (finite(opts.nullValue) && opts.nullValue !== 0) base.splice(base.length, 0, "m$null.effect <- " + String(opts.nullValue) + "   # the vertical line");
     base.push("drapery(m, " + args.join(", ") + ', labels = "id")');
     if (opts.dist === "reported") base.push("# drapery() draws every curve from the normal distribution. The page was set to draw the curves of t intervals",
