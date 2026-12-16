@@ -1,7 +1,7 @@
 /* meta-regression/factor-panel.js -- categorical moderators, linear hypotheses and permutation tests, as
  * metafor 4.8 does them:
  *   rma(yi, vi, mods = ~ x + group + ...)        categorical columns are coded automatically (treatment contrasts,
- *                                                the levels in sorted order, the first one the reference), as factor()
+ *                                                explicit deterministic levels, the first one the reference)
  *   anova(res, btt = ...)                        Wald test of all coefficients of one categorical moderator
  *   anova(res, X = rbind(...), rhs = ...)        any linear combination of the coefficients, each tested, and all
  *                                                of them jointly when the rows are linearly independent
@@ -68,7 +68,8 @@
           '. A column must be all numbers, or all categories; write factor(' + h.name + ') in the header to treat every value as a category.');
       }
       cells.forEach((c, i) => { if (/["\\]/.test(c) || c.length > 60) fail('Moderators, line ' + rows[i].line + ', column ' + h.name + ': category names cannot contain quotes or backslashes, or be longer than 60 characters.'); });
-      // Levels in sorted order, as factor(): numbers by value, text alphabetically (case-insensitive first).
+      // Deterministic levels: numbers by value, text by lowercase then original code units.
+      // R's default factor() ordering depends on its locale; the export supplies explicit levels.
       let levels = Array.from(new Set(cells));
       if (levels.every(isNum)) {
         levels.sort((a, b) => Number(a) - Number(b) || (a < b ? -1 : 1));
@@ -266,6 +267,7 @@
    * AlmMetaRegEstimators.fit(input) fits. input.mods may have no columns (intercept-only model: signs of yi are
    * flipped). Returns { exact, iterations, exactIterations, failed, pval: one per coefficient, QMp }.
    * Every permutation refits the model with the same estimator and test; a refit that fails is left out, as in R.
+   * Undefined statistics are omitted separately for each test; an undefined observed statistic gives NaN.
    * p = share of permutations with |statistic| >= |observed| - sqrt(eps)  (two-sided, p2defn "abs", stat "test").
    */
   function permutest(input, opts) {
@@ -280,11 +282,20 @@
     let exact = !!opts.exact || nEx <= iter;
     if (exact && !(nEx <= EXACT_LIMIT)) fail('An exact test needs ' + (Number.isFinite(nEx) ? nEx.toLocaleString('en-US') : 'more than 10^14') + ' permutations (limit ' + EXACT_LIMIT.toLocaleString('en-US') + '). Untick "exact" to draw random permutations.');
     const n = exact ? nEx : iter;
-    const ge = new Array(p).fill(0); let geQ = 0, done = 0, failed = 0;
+    const ge = new Array(p).fill(0), valid = new Array(p).fill(0);
+    let geQ = 0, validQ = 0, done = 0, failed = 0;
+    // Infinite test statistics are defined (e.g. a nonzero coefficient with zero KH SE).
+    const defined = (v) => typeof v === 'number' && !Number.isNaN(v);
     const tally = (r) => {
       done++;
-      for (let j = 0; j < p; j++) if (Math.abs(r.coef[j].stat) >= Math.abs(zObs[j]) - COMPTOL) ge[j]++;
-      if (r.QM >= obs.QM - COMPTOL) geQ++;
+      for (let j = 0; j < p; j++) if (defined(r.coef[j].stat)) {
+        valid[j]++;
+        if (Math.abs(r.coef[j].stat) >= Math.abs(zObs[j]) - COMPTOL) ge[j]++;
+      }
+      if (defined(r.QM)) {
+        validQ++;
+        if (r.QM >= obs.QM - COMPTOL) geQ++;
+      }
     };
     const refit = (yi, mods) => { try { tally(E.fit(Object.assign({}, base, { yi, mods }))); } catch (e) { if (!e.refusal) throw e; failed++; } };
     if (q === 0) {
@@ -309,7 +320,8 @@
       }
     }
     if (!done) fail('Permutation test: no permutation could be fitted.');
-    return { exact, iterations: done, requested: n, exactIterations: nEx, failed, pval: ge.map((g) => Math.min(1, g / done)), QMp: geQ / done,
+    return { exact, iterations: done, requested: n, exactIterations: nEx, failed,
+      pval: ge.map((g, j) => defined(zObs[j]) ? g / valid[j] : NaN), QMp: defined(obs.QM) ? geQ / validQ : NaN,
       zval: zObs, QM: obs.QM, names: obs.names, seed: exact ? null : (opts.seed === undefined ? 1234 : opts.seed) };
   }
 
@@ -325,7 +337,8 @@
       else cols.push('  ' + c.name + ' = factor(c(' + c.codes.map((i) => rstr(c.levels[i])).join(', ') + '),\n    levels = c(' + c.levels.map(rstr).join(', ') + '))');
       rhsTerms.push(c.name);
     }
-    const lines = ['library(metafor)', 'dat <- data.frame(', cols.join(',\n'), ')',
+    // Pass columns as a list so names such as row.names cannot bind data.frame's formal arguments.
+    const lines = ['library(metafor)', 'dat <- data.frame(list(', cols.join(',\n'), '))',
       'res <- rma(yi, sei = sei, ' + (rhsTerms.length ? 'mods = ~ ' + rhsTerms.join(' + ') + ', ' : '') + 'data = dat, method = "' + input.method + '", test = "' + input.test + '",',
       '           control = list(' + input.control + '))', 'res'];
     (input.terms || []).forEach((t) => {
@@ -356,7 +369,7 @@
     rows.push(['heterogeneity', 'I2_percent', r.I2, '', '', '', '', '', '', '', '']);
     rows.push(['heterogeneity', 'R2_percent', r.R2, '', '', '', '', '', '', '', '']);
     for (const t of res.terms) {
-      rows.push(['moderator_test', t.name, t.QM, '', t.QM, t.QMdf[0], t.QMdf[1] === null ? '' : t.QMdf[1], t.QMp, '', '', '']);
+      rows.push(['moderator_test', t.name, t.QM, '', t.QM, t.QMdf ? t.QMdf[0] : null, t.QMdf ? (t.QMdf[1] === null ? '' : t.QMdf[1]) : null, t.QMp, '', '', '']);
       for (const h of t.pairs) rows.push(['pairwise', t.name + ': ' + h.label.replace(' − ', ' - '), h.estimate, h.se, h.stat, df, '', h.p, h.ci_lb, h.ci_ub, '']);
     }
     if (res.means) for (const m of res.means) rows.push(['level_mean', m.level, m.estimate, m.se, '', df, '', '', m.ci_lb, m.ci_ub, '']);
@@ -396,7 +409,8 @@
     mount.innerHTML =
       '<h2 id="mrfac-title">Categorical moderators, contrasts and permutation tests (metafor <code>rma</code>, <code>anova</code>, <code>permutest</code>)</h2>' +
       '<p>Refits the studies the page analysed with moderators that may be categories (for example <code>setting</code> with values <code>hospital</code>, <code>community</code>). ' +
-      'Categories are coded automatically as R\'s <code>factor()</code> does: levels in sorted order, the first is the reference. The results above do not change.</p>' +
+      'Categories use treatment coding with explicit levels: numeric codes by value, text by lowercase then original UTF-16 character order (for example, A before a). The first level is the reference. ' +
+      'R\'s default <code>factor()</code> order depends on its locale; the exported script supplies the displayed levels explicitly. The results above do not change.</p>' +
       '<div class="mrfac-row"><label for="mrfac-method">τ² estimator</label> <select id="mrfac-method">' +
       E.METHODS.map((m) => '<option value="' + m + '">' + m + '</option>').join('') + '</select> ' +
       '<label for="mrfac-test">Test</label> <select id="mrfac-test">' +
@@ -471,7 +485,8 @@
       r.coef.forEach((c, j) => { h += '<tr><th scope="row">' + esc(c.name) + '</th><td>' + fmt(c.estimate) + '</td><td>' + fmt(c.se) + '</td><td>' + fmt(c.stat, 3) + '</td><td>' + fp(c.p) + '</td>' +
         (pm ? '<td>' + fp(pm.pval[j]) + '</td>' : '') + '<td>[' + fmt(c.ci_lb) + ', ' + fmt(c.ci_ub) + ']</td></tr>'; });
       h += '</tbody></table>';
-      const qmTxt = (QM, df) => (df[1] === null ? 'QM(df = ' + df[0] + ') = ' + fmt(QM) : 'F(df1 = ' + df[0] + ', df2 = ' + df[1] + ') = ' + fmt(QM));
+      const qmTxt = (QM, df) => (!df || QM === null || Number.isNaN(QM)) ? 'Unavailable' :
+        (df[1] === null ? 'QM(df = ' + df[0] + ') = ' + fmt(QM) : 'F(df1 = ' + df[0] + ', df2 = ' + df[1] + ') = ' + fmt(QM));
       h += '<dl id="mrfac-het">' +
         '<dt>τ² (residual)</dt><dd data-mrfac="tau2">' + fmt(r.tau2) + ' (SE = ' + fmt(r.se_tau2) + ')</dd>' +
         '<dt>I² (residual)</dt><dd data-mrfac="I2">' + fmt(r.I2, 2) + '%</dd>' +
@@ -499,7 +514,7 @@
       }
       if (res.hyp) {
         h += '<table id="mrfac-hyptab"><caption>Linear hypotheses' + (res.hyp.QM !== null ? '. All rows together: ' + qmTxt(res.hyp.QM, res.hyp.QMdf) + ', p = ' + fp(res.hyp.QMp)
-          : '. No joint test: the rows are not linearly independent') + '</caption><thead><tr><th scope="col">Hypothesis</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">' + stat + '</th><th scope="col">p</th><th scope="col">95% CI</th></tr></thead><tbody>';
+          : '. No joint test: the hypothesis rows or their covariance matrix are singular') + '</caption><thead><tr><th scope="col">Hypothesis</th><th scope="col">Estimate</th><th scope="col">SE</th><th scope="col">' + stat + '</th><th scope="col">p</th><th scope="col">95% CI</th></tr></thead><tbody>';
         for (const p of res.hyp.rows) h += '<tr><th scope="row">' + esc(p.hyp) + '</th><td>' + fmt(p.estimate) + '</td><td>' + fmt(p.se) + '</td><td>' + fmt(p.stat, 3) + '</td><td>' + fp(p.p) + '</td><td>[' + fmt(p.ci_lb) + ', ' + fmt(p.ci_ub) + ']</td></tr>';
         h += '</tbody></table>';
       }
