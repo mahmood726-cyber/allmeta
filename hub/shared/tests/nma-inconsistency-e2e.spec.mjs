@@ -1,4 +1,4 @@
-// nma-inconsistency (node-splitting) end-to-end workflow suite: every control a user can touch, driven only
+// nma-inconsistency (node-splitting) end-to-end workflow suite: covered controls below, driven only
 // by real user events (typing, clicks, keyboard, selects) in the served page, with every download read back
 // and compared with what the page shows. No validation hook produces a result here; AlmIncoPlus.whenIdle()
 // is used only to wait for the leave-one-out refits to finish.
@@ -22,6 +22,7 @@
 // 631/631 (default data, FE, leave-one-out); names with hyphens, spaces, commas, " vs " and ":" gave 53/53.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { validateChartDownload } from './chart-download-reader.mjs';
 
 const APP = '/nma-inconsistency/index.html';
 
@@ -534,7 +535,7 @@ test('R scripts: the download holds the rows, model and shown numbers; the leave
   expect(r2.buf.toString('utf8')).toContain('model <- "REML"');
 });
 
-test('chart downloads: the forest SVG has one labelled row per split comparison; PNG, JPG and PDF are real files', async ({ page }) => {
+test('chart downloads: forest, network and delta-Q SVG content; all nine PNG/JPG/PDF exports decode and match', async ({ page }) => {
   await open(page);
   await enter(page, SMOKING);
   const bar = page.locator('.alm-xbar').first();
@@ -544,12 +545,6 @@ test('chart downloads: the forest SVG has one labelled row per split comparison;
   const labels = [...text.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
   expect(labels).toEqual([...Object.keys(await table(page)), 'direct', 'indirect']);
   expect((text.match(/<rect/g) || []).length).toBeGreaterThanOrEqual(14);
-  const png = await download(page, bar.locator('button[data-xfmt=png]'));
-  expect(png.buf.subarray(1, 4).toString('latin1')).toBe('PNG');
-  const jpg = await download(page, bar.locator('button[data-xfmt=jpg]'));
-  expect(jpg.buf[0]).toBe(0xff); expect(jpg.buf[1]).toBe(0xd8);
-  const pdf = await download(page, bar.locator('button[data-xfmt=pdf]'));
-  expect(pdf.buf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
   // network graph and leave-one-out chart
   const graph = await download(page, page.locator('.alm-xbar').nth(1).locator('button[data-xfmt=svg]'));
   expect(graph.name).toBe('nma-inconsistency-network.svg');
@@ -557,6 +552,13 @@ test('chart downloads: the forest SVG has one labelled row per split comparison;
   const dq = await download(page, page.locator('.alm-xbar').nth(2).locator('button[data-xfmt=svg]'));
   expect(dq.name).toBe('nma-inconsistency-loo-dq.svg');
   expect((dq.buf.toString('utf8').match(/class="plus-bar/g) || []).length).toBe(24);
+  for (const [index, reference] of [svg, graph, dq].entries()) {
+    for (const format of ['png', 'jpg', 'pdf']) {
+      const file = await download(page, page.locator('.alm-xbar').nth(index).locator(`button[data-xfmt=${format}]`));
+      expect(file.name).toBe(reference.name.replace(/\.svg$/, '.' + format));
+      await validateChartDownload(page, reference.buf.toString('utf8'), file, format);
+    }
+  }
 });
 
 test('validation panel: stored-reference replay passes; live R on a multi-arm network is refused in plain words', async ({ page, browserName }) => {
