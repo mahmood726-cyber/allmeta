@@ -1024,13 +1024,20 @@ StudyE, 4, 600, 10, 600</textarea>
       var W = 600, H = Math.max(200, 40 + (studies.length + pooled.length + 1) * 26) + AXIS_H;
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
       var parts = [];
-      // Label column: 130 px fits about 18 characters at 11 px. Longer labels widen the column (up to 48
-      // characters shown, the rest elided with the full label in a <title>), so a label is never cut off at
-      // the left edge of the picture.
-      var LABEL_FIT = 18, LABEL_MAX = 48;
-      var longest = studies.reduce(function (m, s) { return Math.max(m, String(s.label).length); }, 0);
-      var padL = longest <= LABEL_FIT ? 130 : Math.ceil(15 + 6.4 * Math.min(longest, LABEL_MAX)), padR = 30;
+      // Measure the displayed labels in the SVG's actual font, including Unicode fallback glyphs.
+      // Keep at least 130 px; elide beyond 48 characters with the full label in a <title>.
+      var LABEL_MAX = 48;
+      var padL = 130, padR = 30;
       var shownLabel = function (label) { label = String(label); return label.length > LABEL_MAX ? label.slice(0, LABEL_MAX - 1) + '\u2026' : label; };
+      svg.innerHTML = studies.map(function (s) {
+        return '<text x="0" text-anchor="end" font-size="11">' + escSvg(shownLabel(s.label)) + '</text>';
+      }).join('') + pooled.filter(Boolean).map(function (p) {
+        return '<text x="0" text-anchor="end" font-size="12" font-weight="700">' + escSvg(p.name) + '</text>';
+      }).join('');
+      // Non-rendering test DOMs have no SVG geometry API.
+      if (typeof svg.getBBox === 'function') Array.prototype.forEach.call(svg.querySelectorAll('text'), function (text) {
+        padL = Math.max(padL, Math.ceil(15 - text.getBBox().x));
+      });
       var plotW = 440;
       W = padL + plotW + padR;
       svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -1082,10 +1089,13 @@ StudyE, 4, 600, 10, 600</textarea>
           ? '<text class="forest-offscale" x="' + (xL + 9) + '" y="' + (yy - 4) + '" text-anchor="start" font-size="9" fill="currentColor">\u25C4 ' + fmt(v) + '</text>'
           : '<text class="forest-offscale" x="' + (xR - 9) + '" y="' + (yy - 4) + '" text-anchor="end" font-size="9" fill="currentColor">' + fmt(v) + ' \u25BA</text>';
       };
+      var intervalArrows = function (r, yy) {
+        return (mapFn(r.lo) < x0 ? arrow(xL, yy, -1) : '') + (mapFn(r.hi) > x1 ? arrow(xR, yy, 1) : '');
+      };
       var interval = function (r, yy) {
         if (!(mapFn(r.hi) >= x0 && mapFn(r.lo) <= x1)) return '';
         return '<line x1="' + XC(r.lo) + '" y1="' + yy + '" x2="' + XC(r.hi) + '" y2="' + yy + '" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>' +
-          (mapFn(r.lo) < x0 ? arrow(xL, yy, -1) : '') + (mapFn(r.hi) > x1 ? arrow(xR, yy, 1) : '');
+          intervalArrows(r, yy);
       };
       if (logScale) {
         [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].forEach(function (t) { var u = Math.log(t); if (u >= x0 && u <= x1) ticks.push(t); });
@@ -1129,7 +1139,7 @@ StudyE, 4, 600, 10, 600</textarea>
         var p = pooled[j];
         if (!p) continue;
         parts.push('<text x="' + (padL - 10) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="currentColor" font-weight="700">' + escSvg(p.name) + '</text>');
-        if (plottable(p.est) && plottable(p.lo) && plottable(p.hi) && mapFn(p.hi) >= x0 && mapFn(p.lo) <= x1) parts.push('<polygon points="' + XC(p.lo) + ',' + y + ' ' + XC(p.est) + ',' + (y - 7) + ' ' + XC(p.hi) + ',' + y + ' ' + XC(p.est) + ',' + (y + 7) + '" fill="var(--warn)" opacity="0.9"/>');
+        if (plottable(p.est) && plottable(p.lo) && plottable(p.hi) && mapFn(p.hi) >= x0 && mapFn(p.lo) <= x1) parts.push('<polygon points="' + XC(p.lo) + ',' + y + ' ' + XC(p.est) + ',' + (y - 7) + ' ' + XC(p.hi) + ',' + y + ' ' + XC(p.est) + ',' + (y + 7) + '" fill="var(--warn)" opacity="0.9"/>' + intervalArrows(p, y));
         parts.push(offscale(p.est, y));
         unavailable(p, y);
         y += 24;
