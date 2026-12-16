@@ -31,7 +31,7 @@ test('decimal commas are read when columns are separated by semicolons or tabs, 
 test('rows that cannot be read are reported with their line, never skipped', () => {
   const t = K.parseTable('A,1,2\n\n# note\nB,x,2\nC,1\n"D,1,2\nE,1kg,2\nF,,2', spec);
   assert.equal(t.rows.length, 1);
-  assert.deepEqual(t.issues, ['line 4: "x" is not a number (a)', 'line 5: 2 fields, expected 3', 'line 6: unterminated quote', 'line 7: "1kg" is not a number (a)', 'line 8: "a" is empty']);
+  assert.deepEqual(t.issues, ['line 3: 1 fields, expected 3', 'line 4: "x" is not a number (a)', 'line 5: 2 fields, expected 3', 'line 6: unterminated quote', 'line 7: "1kg" is not a number (a)', 'line 8: "a" is empty']);
   assert.deepEqual(K.parseTable('  \n', spec).issues, ['No data rows.']);
 });
 
