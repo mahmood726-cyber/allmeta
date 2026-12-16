@@ -302,7 +302,8 @@
       var lifecycleRun = run;
       run = function () {
         try { return lifecycleRun.apply(this, arguments); }
-        finally { _applied = { src: document.getElementById('src').value, model: document.getElementById('model').value }; }
+        // Summary/validation captures temporarily run other inputs without applying them.
+        finally { if (!_exactSuppressed) _applied = snapshot(); }
       };
     })();
 
@@ -589,6 +590,8 @@
       return {
         src:   document.getElementById('src').value,
         model: document.getElementById('model').value,
+        draws: document.getElementById('n-sample').value,
+        mode:  document.getElementById('enum-mode').value,
       };
     }
 
@@ -604,7 +607,7 @@
       if (!(window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot)) return;
       var current = snapshot();
       // Nothing changed since the last analysis: there is nothing to go back to.
-      if (_applied && _applied.src === current.src && _applied.model === current.model) return;
+      if (_applied && Object.keys(current).every(function (key) { return _applied[key] === current[key]; })) return;
       _snapshotApplied = true;
       try { window.alm.resetUndo.snapshot(); } finally { _snapshotApplied = false; }
     }
@@ -612,9 +615,16 @@
     function restore(snap) {
       if (!snap) return;
       // "Clear all" passes an empty object: empty the study box and clear the results.
-      if (Object.keys(snap).length === 0) { document.getElementById('src').value = ''; run(); return; }
-      if (snap.src   !== undefined) document.getElementById('src').value   = snap.src;
-      if (snap.model !== undefined) document.getElementById('model').value = snap.model;
+      var source = document.getElementById('src');
+      if (Object.keys(snap).length === 0) source.value = '';
+      else {
+        if (snap.src   !== undefined) source.value = snap.src;
+        if (snap.model !== undefined) document.getElementById('model').value = snap.model;
+        if (snap.draws !== undefined) document.getElementById('n-sample').value = snap.draws;
+        if (snap.mode  !== undefined) document.getElementById('enum-mode').value = snap.mode;
+      }
+      // Programmatic assignments must invalidate dependent panels just as typing does.
+      if (source.dispatchEvent) source.dispatchEvent(new Event('input', { bubbles: true }));
       run();
     }
 
