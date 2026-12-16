@@ -32,8 +32,14 @@ test('living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)'
     c.snapshots.forEach((r, i) => {
       const g = got[i];
       assert.equal(g.date, r.date);
-      if (r.mu === null) { assert.ok(!Number.isFinite(g.mu), `${c.name} ${r.date}: R has < 2 studies`); return; }
       assert.equal(g.k, r.k, `${c.name} ${r.date} k`);
+      if (r.mu === null) {
+        for (const key of ['mu', 'se', 'tau2']) {
+          assert.equal(r[key], null);
+          assert.ok(Number.isNaN(g[key]), `${c.name} ${r.date} ${key}: R has < 2 studies`);
+        }
+        return;
+      }
       for (const key of ['mu', 'se', 'tau2']) {
         assert.ok(Math.abs(g[key] - r[key]) <= 1e-9 * Math.max(1, Math.abs(r[key])), `${c.name} ${r.date} ${key}: ${g[key]} vs R ${r[key]}`);
       }
@@ -41,6 +47,13 @@ test('living-rob-pool: every snapshot matches metafor (13 cases, 227 snapshots)'
     });
   }
   assert.ok(n >= 150, `compared ${n} pooled snapshots`);
+});
+
+test('page identifies the R and metafor versions recorded in the shipped archive', () => {
+  const html = readFileSync(new URL('../../../../living-rob-pool/index.html', import.meta.url), 'utf8');
+  const rVersion = REF.R_version.match(/^R version (\S+)/)[1];
+  assert.ok(html.includes(`R ${rVersion}`), `page must identify archived R ${rVersion}`);
+  assert.ok(html.includes(`metafor ${REF.metafor_version}`), 'page must identify archived metafor version');
 });
 
 test('living-rob-pool: the page itself reproduces R on its default example', () => {
