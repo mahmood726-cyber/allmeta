@@ -128,14 +128,24 @@
   }
 
   // ---- data ----
-  function prepare(rows, rho) {
+  function prepare(rows, rho, Vfull) {
     if (!Array.isArray(rows) || rows.length < 3) fail('At least three effect sizes are needed.');
-    if (!(typeof rho === 'number' && rho >= 0 && rho < 1)) fail('The assumed correlation must be at least 0 and below 1 (for example 0.6).');
+    if (!Vfull && !(typeof rho === 'number' && rho >= 0 && rho < 1)) fail('The assumed correlation must be at least 0 and below 1 (for example 0.6).');
     var m = new Map();
     rows.forEach(function (r, i) {
       if (!finite(r.y) || !finite(r.v) || !(r.v > 0) || r.cluster === null || r.cluster === undefined || String(r.cluster) === '') fail('Row ' + (i + 1) + ' needs a study label, a finite effect and a positive variance.');
-      var key = String(r.cluster); if (!m.has(key)) m.set(key, []); m.get(key).push({ y: r.y, v: r.v });
+      var key = String(r.cluster); if (!m.has(key)) m.set(key, []); m.get(key).push({ y: r.y, v: r.v, i: i });
     });
+    if (Vfull) {
+      // a covariance matrix given in full (one row and column per effect size, as built by vcalc.js): it must be symmetric
+      // up to rounding, and zero between studies
+      if (!Array.isArray(Vfull) || Vfull.length !== rows.length || Vfull.some(function (r) { return !r || r.length !== rows.length; })) fail('The covariance matrix must have one row and one column per effect size.');
+      rows.forEach(function (r, i) { rows.forEach(function (q, j) {
+        var x = Vfull[i][j]; if (!finite(x)) fail('The covariance matrix has a value that is not a number (rows ' + (i + 1) + ' and ' + (j + 1) + ').');
+        if (String(r.cluster) !== String(q.cluster) && x !== 0) fail('The covariance matrix links rows ' + (i + 1) + ' and ' + (j + 1) + ', which belong to different studies.');
+        if (Math.abs(x - Vfull[j][i]) > 1e-9 * Math.sqrt(Math.abs(Vfull[i][i] * Vfull[j][j]))) fail('The covariance matrix is not symmetric (rows ' + (i + 1) + ' and ' + (j + 1) + ').');
+      }); });
+    }
     if (m.size < 2) fail('At least two studies are needed.');
     var sw = 0, swy = 0; rows.forEach(function (r) { sw += 1 / r.v; swy += r.y / r.v; });
     var offset = swy / sw, k = rows.length, mean = 0, vbar = 0;
@@ -143,7 +153,8 @@
     var ss = 0; rows.forEach(function (r) { ss += (r.y - offset - mean) * (r.y - offset - mean) / Math.max(1, k - 1); });
     var blocks = Array.from(m.entries()).map(function (e) {
       var a = e[1], n = a.length, V = new Float64Array(n * n), y = new Float64Array(n);
-      for (var i = 0; i < n; i++) { y[i] = a[i].y - offset; for (var j = 0; j < n; j++) V[i * n + j] = i === j ? a[i].v : rho * Math.sqrt(a[i].v * a[j].v); }
+      for (var i = 0; i < n; i++) { y[i] = a[i].y - offset; for (var j = 0; j < n; j++) V[i * n + j] = Vfull ? 0.5 * (Vfull[a[i].i][a[j].i] + Vfull[a[j].i][a[i].i]) : i === j ? a[i].v : rho * Math.sqrt(a[i].v * a[j].v); }
+      if (Vfull && !cholesky(Float64Array.from(V), n)) fail('The covariance matrix of study ' + e[0] + ' is not positive definite, so the model cannot be fitted with it.');
       return { label: e[0], n: n, V: V, y: y };
     });
     return { blocks: blocks, k: k, m: m.size, offset: offset, vbar: vbar, vary: ss, rho: rho, multi: blocks.some(function (b) { return b.n > 1; }) };
@@ -250,7 +261,8 @@
 
   /**
    * Fit the CHE (or CE) working model and report model-based and cluster-robust inference for the pooled effect.
-   * rows: [{ cluster, y, v }]. opts: rho (0.6), model ("CHE" | "CE"), method ("REML" | "ML"), level (0.95).
+   * rows: [{ cluster, y, v }]. opts: rho (0.6), model ("CHE" | "CE"), method ("REML" | "ML"), level (0.95);
+   * V: a full covariance matrix of the sampling errors (zero between studies) in place of rho.
    */
   function fit(rows, opts) {
     opts = opts || {};
@@ -258,7 +270,8 @@
     if (model !== 'CHE' && model !== 'CE') fail('The model must be "CHE" (study and effect-size random effects) or "CE" (study random effect only).');
     if (method !== 'REML' && method !== 'ML') fail('The method must be "REML" or "ML".');
     if (!(typeof level === 'number' && level > 0 && level < 1)) fail('The confidence level must be between 0 and 1.');
-    var D = prepare(rows, rho), reml = method === 'REML', notes = [];
+    var D = prepare(rows, rho, opts.V), reml = method === 'REML', notes = [];
+    if (opts.V) rho = null;
     var free = [true, model === 'CHE'];
     if (model === 'CHE' && !D.multi) fail('Every study has one effect size, so the within-study variance cannot be told apart from the between-study variance. Use the CE model, or an ordinary random-effects meta-analysis.');
     var s0 = D.vbar, vy = D.vary, starts = [[0, 0], [s0, free[1] ? s0 : 0], [vy, 0], [vy / 2, free[1] ? vy / 2 : 0]];
