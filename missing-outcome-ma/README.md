@@ -33,13 +33,19 @@ saved in `validate/metamiss-reference.json`.
   OR trials (excluded), and double-zero RD trials (retained). The original 255-run fixture
   does not cover double-zero trials. Also checks CSV export of strategies with no estimable
   trials and line-specific refusal of characters after a closing CSV quote.
+- `hub/shared/tests/unit/missing-outcome-boundaries.test.mjs`: double-all-event RR trials
+  are retained in available-case and Gamble-Hollis analyses, with metabin's special variance
+  rule; zero-Q analyses with multiple trials report I2 = 0, including exports. Boundary
+  reference values were checked with meta 8.5.0 / metasens 1.5.3; the original 255-run fixture
+  does not cover double-all-event trials.
 - `hub/shared/tests/missing-outcome-ma.spec.mjs`: the same numbers in the browser, refusals,
   decimal commas, stale results, downloads, accessible names.
 - `hub/shared/tests/missing-outcome-ma-a11y.spec.mjs`: axe-core WCAG 2.1 AA scan.
 
 ## Differences from metasens (shown on the page when they apply)
 
-1. In a trial with a zero cell metasens uses p = (events + 0.5) / (n + 0.5). An arm in which
+1. For IMOR and its fixed strategies, in a trial with a zero cell metasens uses
+   p = (events + 0.5) / (n + 0.5). For odds ratios, an arm in which
    everyone had the event then has p = 1; metasens returns NaN and drops the trial without a
    message. The page lists the trial as not estimable, and offers the standard correction
    (events + 0.5) / (n + 1), which keeps it.

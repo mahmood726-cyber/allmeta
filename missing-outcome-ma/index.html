@@ -120,7 +120,7 @@
           <select id="f-level"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
         <div class="field"><label for="f-incr">Zero-cell correction</label>
           <select id="f-incr" aria-describedby="incr-help"><option value="metasens" selected>as metasens: (events + 0.5) / (n + 0.5)</option><option value="standard">standard: (events + 0.5) / (n + 1)</option></select></div>
-        <p class="hint" id="incr-help" style="margin:.1rem 0 .5rem">Used only in trials with a zero cell. With the metasens rule an arm in which everyone had the event cannot be estimated; such a trial is listed and left out, as in R (R gives no message).</p>
+        <p class="hint" id="incr-help" style="margin:.1rem 0 .5rem">Used only in trials with a zero cell. For odds-ratio IMOR and fixed-strategy analyses, the metasens rule leaves an arm in which everyone had the event at risk 1; the trial is listed as not estimable and left out, as in R (R gives no message). Available-case and Gamble-Hollis risk ratios retain trials with only events in both arms.</p>
         <div class="field check"><input type="checkbox" id="f-hk"><label for="f-hk">Hartung-Knapp interval for the random-effects estimate</label></div>
       </div>
     </section>

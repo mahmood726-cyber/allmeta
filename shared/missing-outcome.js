@@ -200,7 +200,9 @@
       v = 1 / (ee + i) + 1 / (ne - ee + i) + 1 / (ec + i) + 1 / (nc - ec + i);
     } else if (sm === "RR") {
       te = Math.log(((ee + i) / (ne + i)) / ((ec + i) / (nc + i)));
-      v = 1 / (ee + i) - 1 / (ne + i) + 1 / (ec + i) - 1 / (nc + i);
+      // metabin omits the event-count increment in the variance when BOTH arms are all-event.
+      var eventIncr = ee === ne && ec === nc ? 0 : i;
+      v = 1 / (ee + eventIncr) - 1 / (ne + i) + 1 / (ec + eventIncr) - 1 / (nc + i);
     } else {
       te = ee / ne - ec / nc;
       v = (ee + i) * (ne - ee + i) / Math.pow(ne + 2 * i, 3) + (ec + i) * (nc - ec + i) / Math.pow(nc + 2 * i, 3);
@@ -316,7 +318,7 @@
     var fe = M.pool(y, v, { method: "FE", level: level });
     out.common = { te: fe.mu, se: fe.se, lower: fe.mu - zc * fe.se, upper: fe.mu + zc * fe.se, z: fe.mu / fe.se, p: 2 * pnormUpper(Math.abs(fe.mu / fe.se)) };
     out.Q = fe.Q; out.df = k - 1; out.pQ = k > 1 ? pchisqUpper(fe.Q, k - 1) : null;
-    out.I2 = k > 1 && fe.Q > 0 ? Math.max(0, (fe.Q - (k - 1)) / fe.Q) : null;   // Q-based, as meta reports it
+    out.I2 = k > 1 ? (fe.Q === 0 ? 0 : Math.max(0, (fe.Q - (k - 1)) / fe.Q)) : null;   // Q-based, as meta reports it
     if (k > 1) {
       var re = M.pool(y, v, { method: out.tau2Method, level: level });
       var sw = 0, swy = 0, i;
