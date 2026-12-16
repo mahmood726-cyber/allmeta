@@ -55,6 +55,8 @@
   <script src="../shared/ma-studies-v1.js"></script>
   <script src="../shared/webr-runner.js"></script>
   <script src="rcheck.js"></script>
+  <script src="metapower.js"></script>
+  <script src="metapower-ui.js" defer></script>
 </head>
 <body>
 <a id="hub-back" href="../" aria-label="Back to allmeta hub" style="position:fixed;top:12px;left:12px;z-index:99999;padding:6px 12px;background:rgba(28,31,35,0.85);color:#fff;text-decoration:none;border-radius:14px;font:600 12px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,0.18);transition:opacity .15s ease;opacity:.85" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.85'">← allmeta</a>
@@ -114,6 +116,8 @@
       <h2 style="margin-top:0.5rem">Power curve (N across possible true effects)</h2>
       <svg id="plot" viewBox="0 0 600 300" role="img" aria-label="Power curve across target effect sizes"></svg>
     </section>
+    <!-- Power of a planned meta-analysis (pooled effect, homogeneity, subgroups, moderators): R metapower. -->
+    <section id="alm-metapower" class="panel"></section>
   </main>
   <footer>
     Formula (continuous): N_per_arm = 2·(z_{1-α/2} + z_{1-β})² / (MD/SD)². For binary with RRR: effect size d = arcsin√p1 − arcsin√p0 and N_per_arm = (z_{1-α/2} + z_{1-β})² / (d²·fractional allocation). RIS = N_per_arm × 2 × (1/(1 − D²)) when D² is the diversity inflation (Wetterslev 2008); adjusted sizes are rounded up to whole participants, as in RTSA <code>ris()</code>. Note: for binary outcomes RTSA and the TSA software use the pooled-variance normal approximation, not the arcsine formula; choose <em>Pooled variance</em> under Binary formula to get their sizes (N_per_arm = (z_{1-α/2} + z_{1-β})² p̄(1 − p̄)(1 + 1/ratio)/(p0 − p1)², p̄ the allocation-weighted mean risk; equal to RTSA <code>ris()</code> on six RTSA configurations, <code>powerma/tests/test_binary_pooled_variance.py</code>). <strong>R-parity:</strong> z-quantiles use Wichura AS241; sample sizes match the formulas evaluated with R's exact <code>qnorm</code> to 1e-6 (continuous &amp; binary arcsine; <code>hub/shared/tests/powerma-parity.spec.mjs</code>).
