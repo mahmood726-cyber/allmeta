@@ -320,6 +320,105 @@
     return rhos.map(function (r) { try { return fit(rows, Object.assign({}, opts, { rho: r })); } catch (e) { if (!e.refusal) throw e; return { rho: r, error: e.message }; } });
   }
 
+  // Upper tail of the chi-square distribution: regularised incomplete gamma Q(df/2, x/2) (series below a + 1, Lentz above).
+  function pchisqUpper(x, df) {
+    if (!(x > 0)) return 1;
+    var a = df / 2, z = x / 2, lg = a * Math.log(z) - z - lgamma(a), i;
+    if (z < a + 1) {
+      var term = 1 / a, sum = term;
+      for (i = 1; i < 5000; i++) { term *= z / (a + i); sum += term; if (term < sum * 1e-17) break; }
+      return Math.max(0, 1 - Math.exp(lg) * sum);
+    }
+    var tiny = 1e-300, b = z + 1 - a, C = 1 / tiny, Dd = 1 / b, h = Dd;
+    for (i = 1; i < 5000; i++) {
+      var an = -i * (i - a); b += 2;
+      Dd = an * Dd + b; if (Math.abs(Dd) < tiny) Dd = tiny;
+      C = b + an / C; if (Math.abs(C) < tiny) C = tiny;
+      Dd = 1 / Dd; var del = Dd * C; h *= del; if (Math.abs(del - 1) < 1e-16) break;
+    }
+    return Math.exp(lg) * h;
+  }
+
+  /* Study-level case diagnostics, as metafor's cooks.distance / dfbetas / rstudent / rstandard / hatvalues for
+   * rma.mv with cluster = study (reestimate = TRUE: the variances are estimated again without the study).
+   *   cook      (mu - mu_(i))^2 / Var(mu)                                   cooks.distance.rma.mv
+   *   dfbetas   (mu - mu_(i)) / SE of mu from all data at the variances estimated without the study   dfbetas.rma.mv
+   *   deleted   r = y_i - mu_(i), Var = Sigma_i(variances without i) + Var(mu_(i)); X2 = r' Var^-1 r on n_i df   rstudent.rma.mv
+   *   internal  e = y_i - mu, Var = Sigma_i - Var(mu) 11'; X2 on n_i df                                rstandard.rma.mv
+   *   hat       sum over the study of the diagonal of the hat matrix (its share of the weight)         hatvalues.rma.mv
+   * A study whose removal leaves a model that cannot be fitted (fewer than two studies or fewer than three effect
+   * sizes) is returned with an error text instead of numbers. When it leaves no study with two effect sizes under
+   * CHE, only what does not depend on the split of the variance is returned (see `partial`). */
+  function diagnostics(rows, opts) {
+    opts = Object.assign({ rho: 0, model: 'CHE', method: 'REML' }, opts || {});
+    var full = fit(rows, opts), D = prepare(rows, opts.rho), reml = opts.method === 'REML';
+    var E = evaluate(D, full.tau2, full.omega2, reml, true), vb = 1 / E.S, m = D.m;
+    function quad(Mx, r, n) {                    // r' Mx^-1 r, NaN when Mx is not positive definite
+      var L = cholesky(Mx, n); if (!L) return NaN;
+      var z = new Float64Array(n), q = 0;
+      for (var i = 0; i < n; i++) { var s2 = r[i]; for (var j = 0; j < i; j++) s2 -= L[i * n + j] * z[j]; z[i] = s2 / L[i * n + i]; q += z[i] * z[i]; }
+      return q;
+    }
+    var studies = D.blocks.map(function (b, bi) {
+      var n = b.n, p = E.per[bi], i, j, hat = 0, e = new Float64Array(n), Ve = new Float64Array(n * n), se = [], zs = [];
+      for (i = 0; i < n; i++) { hat += vb * p.a[i]; e[i] = b.y[i] - E.mu; for (j = 0; j < n; j++) Ve[i * n + j] = p.Sig[i * n + j] - vb; }
+      for (i = 0; i < n; i++) { var v = Ve[i * n + i]; se.push(v > 0 ? Math.sqrt(v) : NaN); zs.push(v > 0 ? e[i] / Math.sqrt(v) : NaN); }
+      var x2 = quad(Ve, e, n);
+      var out = { study: b.label, n: n, hat: hat, internal: { resid: Array.from(e), se: se, z: zs, X2: x2, df: n, p: finite(x2) ? pchisqUpper(x2, n) : NaN } };
+      var rest = rows.filter(function (r) { return String(r.cluster) !== b.label; }), del;
+      // Without this study every study may have one effect size. The two variances then enter only through their
+      // sum, so the estimate without the study and Cook's distance are still determined (fitted as one variance),
+      // but nothing that needs the split is: DFBETAS and the deleted-residual test are left out.
+      var clusters = {}, repeated = false; rest.forEach(function (r) { var c = String(r.cluster); if (clusters[c]) repeated = true; clusters[c] = 1; });
+      if (opts.model === 'CHE' && !repeated && Object.keys(clusters).length >= 2 && rest.length >= 3) {
+        try { del = fit(rest, Object.assign({}, opts, { model: 'CE' })); } catch (err2) { if (!err2.refusal) throw err2; out.error = err2.message; return out; }
+        var dm = full.mu - del.mu;
+        out.deleted = { mu: del.mu, se: del.modelBased.se, lower: del.modelBased.lower, upper: del.modelBased.upper, tau2: NaN, omega2: NaN, total: del.tau2, resid: [], seResid: [], z: [], X2: NaN, df: n, p: NaN };
+        out.cook = dm * dm / vb; out.dfbetas = NaN; out.change = -dm;
+        out.partial = 'Without this study every study has one effect size, so only the sum of the two variances is determined (' + del.tau2.toPrecision(4) + '). The estimate and Cook\u2019s distance do not depend on the split; DFBETAS and the outlier test do and are not given.';
+        return out;
+      }
+      try { del = fit(rest, opts); } catch (err) { if (!err.refusal) throw err; out.error = err.message; return out; }
+      // all data at the variances estimated without this study
+      var A = evaluate(D, del.tau2, del.omega2, reml, true), pa = A.per[bi], Sdel = A.S - pa.s, vbDel = 1 / Sdel;
+      var muDel = del.mu - D.offset, r = new Float64Array(n), Vr = new Float64Array(n * n), sed = [], zd = [];
+      for (i = 0; i < n; i++) { r[i] = b.y[i] - muDel; for (j = 0; j < n; j++) Vr[i * n + j] = pa.Sig[i * n + j] + vbDel; }
+      for (i = 0; i < n; i++) { sed.push(Math.sqrt(Vr[i * n + i])); zd.push(r[i] / Math.sqrt(Vr[i * n + i])); }
+      var x2d = quad(Vr, r, n), dmu = E.mu - muDel;
+      out.deleted = { mu: del.mu, se: del.modelBased.se, lower: del.modelBased.lower, upper: del.modelBased.upper, tau2: del.tau2, omega2: del.omega2,
+        resid: Array.from(r), seResid: sed, z: zd, X2: x2d, df: n, p: finite(x2d) ? pchisqUpper(x2d, n) : NaN };
+      out.cook = dmu * dmu / vb; out.dfbetas = dmu / Math.sqrt(1 / A.S); out.change = -dmu;
+      return out;
+    });
+    var done = studies.filter(function (x) { return !x.error && !x.partial; }), alpha = 0.05 / Math.max(1, done.length);
+    studies.forEach(function (x) {
+      if (x.error) { x.flags = []; return; }
+      x.flags = [];
+      if (x.cook > 0.4549364231195725) x.flags.push('Cook');                 // qchisq(0.5, 1), the rule of influence.rma.uni
+      if (Math.abs(x.dfbetas) > 1) x.flags.push('DFBETAS');
+      if (x.deleted.p < alpha) x.flags.push('outlier');                      // Bonferroni over the studies
+    });
+    return { fit: full, studies: studies, bonferroni: alpha, m: m };
+  }
+
+  function rCallDiagnostics(rows, r) {
+    var base = rCall(rows, r).split('\n'), cut = base.indexOf('res');
+    return base.slice(0, cut + 1).filter(function (l) { return l !== 'library(clubSandwich)'; }).concat([
+      '# study-level case diagnostics (each study left out in turn, variances estimated again)',
+      'cooks.distance(res, cluster = study)', 'dfbetas(res, cluster = study)',
+      'rstudent(res, cluster = study)$cluster    # X2 on k df for each study', 'rstandard(res, cluster = study)$cluster',
+      'tapply(hatvalues(res), dat$study, sum)']).join('\n');
+  }
+  function csvDiagnostics(d) {
+    var n = function (v) { return finite(v) ? String(v) : ''; }, q = function (t) { return '"' + String(t).replace(/"/g, '""') + '"'; };
+    var L = ['study,effect_sizes,weight_share,estimate_without,se_without,ci_lower_without,ci_upper_without,tau2_without,omega2_without,cooks_distance,dfbetas,deleted_X2,deleted_df,deleted_p,internal_X2,internal_p,flags,note'];
+    d.studies.forEach(function (x) {
+      var o = x.deleted || {};
+      L.push([q(x.study), x.n, n(x.hat), n(o.mu), n(o.se), n(o.lower), n(o.upper), n(o.tau2), n(o.omega2), n(x.cook), n(x.dfbetas), n(o.X2), x.error ? '' : x.n, n(o.p), n(x.internal.X2), n(x.internal.p), q(x.flags.join(' ')), q(x.error ? 'Not estimable without this study: ' + x.error : x.partial || '')].join(','));
+    });
+    return L.join('\r\n') + '\r\n';
+  }
+
   function rCall(rows, r) {
     var num = function (a) { return 'c(' + a.join(', ') + ')'; }, esc = function (s) { return '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'; };
     return ['library(metafor)', 'library(clubSandwich)',
@@ -344,7 +443,7 @@
     return L.join('\r\n') + '\r\n';
   }
 
-  var api = { fit: fit, sensitivity: sensitivity, rCall: rCall, csv: csv, _evaluate: function (rows, rho, tau2, omega2, method) { return evaluate(prepare(rows, rho), tau2, omega2, method !== 'ML'); }, _ptUpper: ptUpper, _qtUpper: qtUpper, _jacobi: jacobi };
+  var api = { fit: fit, sensitivity: sensitivity, rCall: rCall, csv: csv, diagnostics: diagnostics, rCallDiagnostics: rCallDiagnostics, csvDiagnostics: csvDiagnostics, _pchisqUpper: pchisqUpper, _evaluate: function (rows, rho, tau2, omega2, method) { return evaluate(prepare(rows, rho), tau2, omega2, method !== 'ML'); }, _ptUpper: ptUpper, _qtUpper: qtUpper, _jacobi: jacobi };
   root.AlmCHE = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
