@@ -1444,12 +1444,25 @@ class AdvancedPublicationBias {
     }
 
     _calculateEValue(effect, se, threshold) {
-        // E-value calculation
+        // E-value (VanderWeele & Ding 2017) for a pooled log risk ratio, as
+        // EValue::evalues.RR: a ratio below 1 is inverted first; for the interval
+        // the limit nearer the null is used, and the E-value is 1 when the
+        // interval includes the null. `threshold` is the log ratio to shift to.
+        const z = this._normalQuantile(0.975);
+        const nullRR = Math.exp(Number.isFinite(threshold) ? threshold : 0);
+        const eOf = (rr) => {
+            let ratio = rr / nullRR;
+            if (ratio < 1) ratio = 1 / ratio;
+            return ratio + Math.sqrt(ratio * (ratio - 1));
+        };
         const rr = Math.exp(effect);
-        const ciLow = Math.exp(effect - this._normalQuantile(0.975) * se);
+        const ciLow = Math.exp(effect - z * se);
+        const ciHigh = Math.exp(effect + z * se);
 
-        const ePoint = rr + Math.sqrt(rr * (rr - 1));
-        const eCI = ciLow + Math.sqrt(ciLow * (ciLow - 1));
+        const ePoint = eOf(rr);
+        let eCI;
+        if (ciLow <= nullRR && ciHigh >= nullRR) eCI = 1;
+        else eCI = rr > nullRR ? eOf(ciLow) : eOf(ciHigh);
 
         return { point: ePoint, ci: eCI };
     }
