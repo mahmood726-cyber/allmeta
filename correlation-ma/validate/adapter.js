@@ -125,7 +125,7 @@ async function verified(files) {
   return [cs,rs];
 }
 async function replay(files,progress=()=>{}) {
-  const [cs,rs]=await verified(files), snap=window.__almCorrValidationSnapshot();
+  const [cs,rs]=await verified(files), snap=window.__almCorrValidationBegin();
   const controlsSaved=[$('f-data'),$('f-method')].map(e=>[e,e.disabled]);
   const result={checks:0,passed:0,failed:[],maxima:{},refusals:[]};
   try {

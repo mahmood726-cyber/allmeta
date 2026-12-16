@@ -9,14 +9,15 @@
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function fmt(x) { return typeof x === "number" && isFinite(x) ? x.toFixed(4) : "—"; }
   function list(msgs) { return msgs.length ? "<ul>" + msgs.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul>" : ""; }
+  function replaying() { return $("f-data").disabled || (window.__almCorrValidationBusy && window.__almCorrValidationBusy()); }
   function setData(text) {
-    var box = $("f-data"); if (box.disabled) return false;
+    var box = $("f-data"); if (replaying()) return false;
     box.value = text;
     box.dispatchEvent(new Event("input", { bubbles: true }));
     return true;
   }
   function fileLocked() {
-    if (!$("f-data").disabled) return false;
+    if (!replaying()) return false;
     $("alm-conv-filemsg").innerHTML = "<p>File not loaded while validation replay owns the studies. Please try again after validation finishes.</p>";
     return true;
   }

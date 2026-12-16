@@ -196,14 +196,24 @@
 
     // Observation/replay hooks only: use the same parser, calculation and renderer as input events.
     window.__almCorrValidationRun = run;
+    var replayBusy = false;
+    window.__almCorrValidationBusy = function () { return replayBusy; };
     window.__almCorrValidationSnapshot = function () {
       return { data: document.getElementById('f-data').value, method: document.getElementById('f-method').value,
         last: _last, nodes: ['headline', 'res-body', 'forest-host'].map(function (id) { return Array.from(document.getElementById(id).childNodes); }) };
+    };
+    window.__almCorrValidationBegin = function () {
+      if (replayBusy) throw Error('Validation replay already owns the studies. Please try again after validation finishes.');
+      var snapshot = window.__almCorrValidationSnapshot();
+      replayBusy = true;
+      return snapshot;
     };
     window.__almCorrValidationRestore = function (s) {
       document.getElementById('f-data').value = s.data; document.getElementById('f-method').value = s.method;
       _last = s.last;
       ['headline', 'res-body', 'forest-host'].forEach(function (id, i) { document.getElementById(id).replaceChildren.apply(document.getElementById(id), s.nodes[i]); });
+      replayBusy = false;
+      if (window.AlmCorrHSUI) window.AlmCorrHSUI.refresh();
     };
     document.getElementById("f-data").value = EXAMPLE;
     document.getElementById("f-data").addEventListener("input", run);

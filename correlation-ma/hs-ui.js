@@ -10,13 +10,16 @@
   function fmt(x, d) { return (typeof x === "number" && isFinite(x)) ? x.toFixed(d == null ? 3 : d) : "—"; }
   var _last = null;
   window._almCorrHS = function () { return _last; };
+  function replaying() { return window.__almCorrValidationBusy && window.__almCorrValidationBusy(); }
 
   function accepted() {
+    if (replaying()) return null;
     var last = window._almLastCorrMA && window._almLastCorrMA();
     return last ? last.studies.map(function (s) { return { label: s.label, r: s.r, n: s.n }; }) : null;
   }
 
   function render() {
+    if (replaying()) return;
     var host = $("alm-hs-out"), note = $("alm-hs-notice"); if (!host) return;
     var studies = accepted();
     if (!studies) { _last = null; host.innerHTML = "<p role='status'>Enter at least 2 studies (label, r, n) to see the Hunter–Schmidt analysis.</p>"; note.hidden = true; return; }
@@ -107,5 +110,6 @@
     }
     render();
   }
+  window.AlmCorrHSUI = { refresh: render };
   if (document.readyState !== "loading") mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();
