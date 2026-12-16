@@ -15,6 +15,25 @@ function pageWithChart() {
 }
 
 const prefix = 'yi,vi,published_date,rob_history\n0,1,2023-01-01,\n2,1,2023-01-01,\n';
+for (const [name, preamble] of [
+  ['leading comment', '# extracted studies\n'],
+  ['leading blank line', '\n'],
+  ['mixed leading blanks and comments', ' \t\r\n  # extracted studies\r\n\r\n# another comment\r\n'],
+]) {
+  for (const snapshot of ['2023-02-01', '']) {
+    test(`page pools a header after ${name} with ${snapshot || 'automatic'} snapshots`, () => {
+      const p = pageWithChart();
+      p.el('src').value = preamble + prefix;
+      p.el('f-snaps').value = snapshot;
+      p.fire('btn-run');
+      const rendered = p.el('qs:#series tbody').innerHTML;
+      assert.doesNotMatch(text(rendered), /Not pooled:/);
+      assert.match(rendered, /<td>2<\/td><td>1\.0000<\/td>/);
+      if (snapshot) assert.match(rendered, /<td>2023-02-01<\/td>/);
+    });
+  }
+}
+
 const invalid = [
   ['short row with missing date', prefix + '10,1,', /study 3.*4 comma-separated fields/],
   ['extra column', prefix + '10,1,2023-01-01,,extra', /study 3.*4 comma-separated fields/],
