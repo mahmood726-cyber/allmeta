@@ -26,7 +26,13 @@ jobs:
           node-version: "20"
           cache: npm
           cache-dependency-path: hub/shared/tests/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install Pillow PyMuPDF
       - run: npm ci
+      # The chart-download mutation controls launch offline Chromium.
+      - run: npx playwright install --with-deps chromium
       - name: Every Node unit test, by glob
         run: |
           ls unit/*.test.mjs | wc -l
