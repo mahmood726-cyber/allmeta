@@ -53,7 +53,7 @@
   function parseTable(text, spec) {
     var res = { rows: [], header: null, extraNames: [], delimiter: ",", decimalComma: false, issues: [], notes: [] };
     var lines = [];
-    String(text || "").split(/\r?\n/).forEach(function (l, i) { if (l.trim() && l.trim()[0] !== "#") lines.push({ n: i + 1, text: l }); });
+    String(text || "").split(/\r?\n/).forEach(function (l, i) { if (l.trim()) lines.push({ n: i + 1, text: l }); });
     if (!lines.length) { res.issues.push("No data rows."); return res; }
     var delim = detectDelimiter(lines.map(function (l) { return l.text; }));
     res.delimiter = delim;

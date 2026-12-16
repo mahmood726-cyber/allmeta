@@ -21,10 +21,13 @@ edge set with zero cells, a set with no missing data), three summary measures, e
 four between-trial variance estimators, Hartung-Knapp and three confidence levels: 255 runs,
 saved in `validate/metamiss-reference.json`.
 
-- `hub/shared/tests/unit/missing-outcome-metamiss.test.mjs`: 2,549 trial effects agree with R to
-  5e-15 (1e-6 where R replaces an infinite IMOR by 1e8); common-effect results to 1e-11;
-  random-effects results to 1e-4, which is R's stopping tolerance for REML (the test shows the
-  page's tau2 is the exact root of the restricted score).
+- `hub/shared/tests/unit/missing-outcome-metamiss.test.mjs`: 2,549 finite trial results are
+  compared with R. Tests allow 1e-12 for trial results and 1e-11
+  for common-effect results, relaxed to 1e-6 for missing = event, best case and worst case,
+  where R replaces an infinite IMOR by 1e8 and the page uses the exact limit. Random-effects
+  tests allow 5e-4 because of R's iterative stopping tolerance (the test checks that the
+  page's REML tau2 is the exact root of the restricted score). These are scaled errors:
+  `abs(page - R) / max(1, abs(R))`.
 - `hub/shared/tests/unit/missing-outcome-review.test.mjs`: regression checks for double-zero
   OR/RR trials in available-case and Gamble-Hollis analyses (excluded, as in R), double-all-event
   OR trials (excluded), and double-zero RD trials (retained). The original 255-run fixture
@@ -62,7 +65,7 @@ Series plan: bundle B1 (pairwise).
 ## Reproducibility
 
 - The R script and the saved R results this page is checked against are in `validate/`; the tests that compare the page with them are listed above.
-- **Download R script** on the page writes an R script that fits the same model to the data currently entered.
+- **Download R script** writes a metasens comparison using the entered data and assumptions. It does not reproduce the page's standard zero-cell correction: it uses the metasens correction, so trial counts and pooled results can differ. The script warns when standard correction was selected. Infinite-IMOR limits and the other differences above also apply; exact equality is not promised. CSV and JSON contain the page results.
 - This section was edited by hand: the page has no "Cite as" or "Verify in R" button.
 
 <!-- ALM-AUTO-README-END -->
