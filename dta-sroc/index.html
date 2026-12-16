@@ -672,14 +672,16 @@
       svgHost.innerHTML = svg;
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e) {}
       // Update URL state after every render so link stays shareable.
-      // Wrapped in try-catch: btoa in url-state.js rejects non-Latin1 chars
-      // (e.g. em dashes in custom titles). write() silently fails — no data loss.
+      // Oversized inputs stay in this tab's history instead of the share link.
       let linked = true;
       try {
         if (window.alm && window.alm.urlState && window.__almSnapshot) {
           linked = window.alm.urlState.write(window.__almSnapshot()) !== false || window.alm.urlState.isSuspended();
           // Too long for a link: remove the old one, which would reopen an earlier state.
-          if (!linked) window.alm.urlState.clear();
+          if (!linked) {
+            window.alm.urlState.clear();
+            window.history.replaceState(Object.assign({}, window.history.state, { dtaSroc: state }), "");
+          }
         }
         renderedHash = window.location.hash;
       } catch(e) { /* url-state unavailable for this state */ }
@@ -828,11 +830,12 @@
       });
     }
 
-    // Initial load. A share link wins over the state saved in this browser, and it has to be read
-    // before the first render, which rewrites the address from the form.
+    // Initial load. Share links and history snapshots take precedence over the last saved input.
+    // Read them before the first render, which rewrites the address from the form.
     function readLink() {
       let state = null;
       try { state = window.alm && window.alm.urlState ? window.alm.urlState.read() : null; } catch (e) { return null; }
+      if (!window.location.hash && window.history && window.history.state) state = window.history.state.dtaSroc;
       return state && typeof state.data === "string" ? state : null;
     }
     const fromLink = readLink();
