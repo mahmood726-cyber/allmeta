@@ -75,3 +75,16 @@ test('random effects with an estimated tau2 of 0 give the fixed-effect least-squ
   for (const t of DRUGS) await expect(cells(page, t).nth(COL.slope)).toHaveText(fmt(LOGLIN_SLOPE[t]));
   expect(errors).toEqual([]);
 });
+
+// "Export charts PNG" started four downloads in one task; WebKit delivered only the last (bias.png).
+test('Export charts PNG delivers all four images in every browser', async ({ page }) => {
+  const errors = [];
+  await open(page, errors);
+  await tab(page, 'advanced');
+  const names = [];
+  page.on('download', d => names.push(d.suggestedFilename()));
+  await page.locator('#exportCharts').click();
+  await expect.poll(() => names.filter(n => n.endsWith('.png')).sort(), { timeout: 15_000 })
+    .toEqual(['bias.png', 'dose-response.png', 'network.png', 'ranking.png']);
+  expect(errors).toEqual([]);
+});
