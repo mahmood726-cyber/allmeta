@@ -294,7 +294,10 @@ class ModelAveragingEngine {
         let ll = 0;
         for (const d of data) {
             const t = d.time;
-            if (!(t > 0)) { if (d.event === 1) return -Infinity; continue; }
+            if (!(t > 0)) {              // time 0: S = 1; only the Gompertz density is finite and positive there
+                if (d.event === 1) { if (dist !== 'gompertz') return -Infinity; ll += Math.log(p[0]); }
+                continue;
+            }
             const lt = Math.log(t);
             let logf, logS;
             switch (dist) {
@@ -356,6 +359,14 @@ class ModelAveragingEngine {
         const pos = data.filter(d => d.time > 0);
         const events = pos.reduce((a, d) => a + d.event, 0);
         if (events === 0) throw new Error('No events: the ' + dist + ' model cannot be fitted');
+        // An event at time 0 has density zero or infinity under these models (only the exponential and
+        // the Gompertz have a finite positive density there), so there is no maximum likelihood
+        // estimate. R refuses the same data (survreg: "Invalid survival times for this distribution").
+        const zeroEvents = data.filter(d => !(d.time > 0) && d.event === 1).length;
+        if (zeroEvents > 0 && dist !== 'gompertz') {
+            throw new Error('The ' + dist + ' model cannot be fitted: ' + zeroEvents + ' event' + (zeroEvents === 1 ? '' : 's') +
+                ' at time 0 (the density there is zero or unbounded, so there is no maximum likelihood estimate)');
+        }
         const rate = events / pos.reduce((a, d) => a + d.time, 0);
         const logs = pos.map(d => Math.log(d.time));
         const m = logs.reduce((a, b) => a + b, 0) / logs.length;

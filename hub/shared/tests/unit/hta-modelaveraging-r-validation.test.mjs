@@ -69,3 +69,18 @@ test('gamma survival function equals pgamma(lower.tail = FALSE) where the old co
     assert.ok(Math.abs(S - AlmTail.pgammaUpper(x, shape)) <= 1e-15);
   }
 });
+
+test('an event at time 0: log-time models are refused with the reason (as survreg), exponential and Gompertz are fitted', () => {
+  // R: survreg(Surv(c(0, 2, 3, 5, 8), c(1, 1, 0, 1, 1)) ~ 1, dist = "weibull")
+  //    Error: Invalid survival times for this distribution
+  const data = [[0, 1], [2, 1], [3, 0], [5, 1], [8, 1]].map(([time, event]) => ({ time, event }));
+  const res = e.fitCompare(data, ['weibull', 'lognormal', 'loglogistic', 'gamma', 'exponential', 'gompertz']);
+  for (const r of res.slice(0, 4)) {
+    assert.equal(r.params, null, r.name);
+    assert.match(r.error, /1 event at time 0/, r.name);
+  }
+  // exponential: events / total time = 4 / 18
+  assert.ok(Math.abs(res[4].params.lambda - 4 / 18) <= 1e-12);
+  // Gompertz: the time-0 event contributes log(b); the fit must be at least as good as the exponential (eta = 0)
+  assert.ok(res[5].params && Number.isFinite(res[5].logLik) && res[5].logLik >= res[4].logLik - 1e-9);
+});
