@@ -16,6 +16,8 @@
  * space (R² = 1, or a between-trial variance of 0) is an ordinary point of the search. The gradient is
  * exact; BFGS from several starts, then Newton steps on the exact gradient. Data are rescaled inside so
  * the answer does not depend on units. Both rank-one boundaries are also optimised explicitly.
+ * Better solutions discovered by the correlation profile restart the full fit before reporting results,
+ * including when intervals are disabled. This finite search does not certify a global optimum.
  *
  * Also returned: enclosing profile-likelihood 95% intervals for the correlation and R squared.
  * These use an asymptotic chi-square cutoff, including at boundaries; small-sample coverage is not guaranteed.
@@ -249,9 +251,12 @@
   // Scan the entire range, including both boundaries and the estimate. Keep scanning
   // after every crossing: a profile can re-enter the supported set. Return its enclosing
   // interval (possibly including unsupported gaps), refining each detected crossing.
-  function _profileCI(D, reml, rhoHat, nllMin, sab, cutoff) {
+  function _profileCI(D, reml, rhoHat, nllMin, sab, cutoff, scanOnly) {
     function dev(rho, warm) {
       var p = _profile(D, reml, rho, warm);
+      // A profile is a constrained full fit: it must never beat the reported optimum.
+      // Stop this scan so the caller can refit and recompute every crossing with the new minimum.
+      if (p && p.f < nllMin - 1e-12 * (1 + Math.abs(nllMin))) return { better: p, rho: rho };
       return p && isFinite(p.f) ? { d: 2 * (p.f - nllMin) - cutoff, x: p.x } : null;
     }
     var grid = [rhoHat], warm = sab, prev = null, lower = null, upper = null;
@@ -260,12 +265,14 @@
     function include(rho) { if (lower == null) lower = rho; upper = rho; }
     for (i = 0; i < grid.length; i++) {
       var rho = grid[i], e = dev(rho, warm);
-      if (!e) return [null, null];
-      if (prev && (prev.e.d <= 0) !== (e.d <= 0)) {
+      if (!e) return { ci: [null, null] };
+      if (e.better) return e;
+      if (!scanOnly && prev && (prev.e.d <= 0) !== (e.d <= 0)) {
         var lo = prev.rho, hi = rho, insideLeft = prev.e.d <= 0;
         for (var it = 0; it < 60 && hi - lo > 1e-11; it++) {
           var mid = (lo + hi) / 2, em = dev(mid, warm);
-          if (!em) return [null, null];
+          if (!em) return { ci: [null, null] };
+          if (em.better) return em;
           if ((em.d <= 0) === insideLeft) lo = mid; else hi = mid;
         }
         include((lo + hi) / 2);
@@ -273,7 +280,7 @@
       if (e.d <= 0) include(rho);
       prev = { rho: rho, e: e }; warm = e.x;
     }
-    return [lower, upper];
+    return { ci: [lower, upper] };
   }
 
   function fit(input) {
@@ -285,19 +292,33 @@
     var reml = method === "reml", D = _prep(pairs), cs = D.cs, cf = D.cf, k = D.k;
     var best = _fitScaled(D, reml);
     if (!best) return { ok: false, error: "the likelihood could not be evaluated for these data" };
-    var L = best.x, a = L[0] * L[0], c = L[0] * L[1], b = L[1] * L[1] + L[2] * L[2];
-    // Boundary: a variance or 1 − rho² that the search left at rounding level is reported as exactly 0.
-    var ZERO = 1e-12, aZero = a < ZERO, bZero = b < ZERO, rho = null, boundary = null;
-    if (aZero) { a = 0; c = 0; }
-    if (bZero) { b = 0; c = 0; }
-    if (!aZero && !bZero) {
-      rho = c / Math.sqrt(a * b);
-      if (1 - Math.abs(rho) < 1e-9) { rho = rho > 0 ? 1 : -1; c = rho * Math.sqrt(a * b); boundary = "The between-trial correlation is estimated on the edge of its range (" + (rho > 0 ? "+1" : "−1") + "), so R² = 1. This happens often with few trials and does not show a perfect surrogate; read the interval."; }
-    } else {
-      boundary = "The between-trial variance of the " + (aZero && bZero ? "surrogate and final effects is" : aZero ? "surrogate effects is" : "final effects is") + " estimated at 0, so the between-trial correlation and R² are not defined: the trials do not differ enough in their true effects to say whether one tracks the other.";
+    // Bound the refinement loop and fail closed if a stable likelihood is not found.
+    // Even ci:false scans the profile grid for better solutions before accepting the fit.
+    for (var refinement = 0; refinement < 5; refinement++) {
+      var L = best.x, a = L[0] * L[0], c = L[0] * L[1], b = L[1] * L[1] + L[2] * L[2];
+      // Boundary: a variance or 1 − rho² that the search left at rounding level is reported as exactly 0.
+      var ZERO = 1e-12, aZero = a < ZERO, bZero = b < ZERO, rho = null, boundary = null;
+      if (aZero) { a = 0; c = 0; }
+      if (bZero) { b = 0; c = 0; }
+      if (!aZero && !bZero) {
+        rho = c / Math.sqrt(a * b);
+        if (1 - Math.abs(rho) < 1e-9) { rho = rho > 0 ? 1 : -1; c = rho * Math.sqrt(a * b); boundary = "The between-trial correlation is estimated on the edge of its range (" + (rho > 0 ? "+1" : "−1") + "), so R² = 1. This happens often with few trials and does not show a perfect surrogate; read the interval."; }
+      } else {
+        boundary = "The between-trial variance of the " + (aZero && bZero ? "surrogate and final effects is" : aZero ? "surrogate effects is" : "final effects is") + " estimated at 0, so the between-trial correlation and R² are not defined: the trials do not differ enough in their true effects to say whether one tracks the other.";
+      }
+      var fin = _core(D, a, b, c, reml, true);
+      if (!fin) return { ok: false, error: "the fitted model could not be evaluated" };
+      var profile = _profileCI(D, reml, rho == null ? 0 : rho, fin.nll,
+        [Math.log(Math.max(a, ZERO)), Math.log(Math.max(b, ZERO))], CHI2_95, input.ci === false || rho == null);
+      if (!profile.better) break;
+      var pa = Math.exp(Math.max(profile.better.x[0], LOGMIN)), pb = Math.exp(Math.max(profile.better.x[1], LOGMIN));
+      var seed = [Math.sqrt(pa), profile.rho * Math.sqrt(pb), Math.sqrt(pb * (1 - profile.rho * profile.rho))];
+      var refined = _minimise(_objL(D, reml), seed);
+      if (!refined || refined.f > profile.better.f + 1e-12 * (1 + Math.abs(profile.better.f)))
+        return { ok: false, error: "the better profile solution could not be refined" };
+      best = refined;
     }
-    var fin = _core(D, a, b, c, reml, true);
-    if (!fin) return { ok: false, error: "the fitted model could not be evaluated" };
+    if (refinement === 5) return { ok: false, error: "the likelihood did not stabilise after profile refinement" };
     // back to the user's units
     var psiSS = a * cs * cs, psiFF = b * cf * cf, psiSF = c * cs * cf;
     var muS = D.ms + cs * fin.mu[0], muF = D.mf + cf * fin.mu[1];
@@ -315,8 +336,7 @@
       boundary: boundary, gradNorm: best.gnorm, ci: null
     };
     if (rho != null && input.ci !== false) {
-      var cutoff = CHI2_95;
-      var ci = _profileCI(D, reml, rho, fin.nll, [Math.log(a), Math.log(b)], cutoff);
+      var ci = profile.ci;
       if (ci[0] != null && ci[1] != null) {
         var lo2 = ci[0] * ci[0], hi2 = ci[1] * ci[1];
         out.ci = { rho: ci, r2: (ci[0] <= 0 && ci[1] >= 0) ? [0, Math.max(lo2, hi2)] : [Math.min(lo2, hi2), Math.max(lo2, hi2)], level: 0.95, note: "Intervals enclose the profile support found across the full correlation range on a 0.02 grid with refined crossings. Disconnected regions may leave unsupported gaps inside the reported correlation and R² intervals." };
