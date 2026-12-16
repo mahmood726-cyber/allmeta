@@ -16,8 +16,9 @@
  * prediction curve agrees with the prediction interval at 95% only. Option dist = "reported" draws
  *     p(x) = 2 * pt(|estimate - x| / se, df, lower.tail = FALSE)
  * for the curves whose interval is a t interval (random effects under Hartung-Knapp; the prediction interval with its
- * own df and seTE.predict), so every level read from the plot is the interval that method gives. dist = "normal"
- * (default) is drapery() exactly.
+ * own df and seTE.predict). HK-ci uses the wider of the normal and HK intervals at each level. IQWiG6 intervals
+ * need not be nested, so reported mode shows their endpoints at the tabulated levels, not a p-value curve.
+ * dist = "normal" (default) uses drapery()'s curves.
  *
  * Pooled values come from pooling-options.js (AlmForestPooling.analyze, checked against meta 8.3 metagen).
  * Browser: window.AlmDrapery. Node: module.exports (needs globalThis.AlmMaCore, AlmHetCI, AlmForestPooling).
@@ -60,13 +61,19 @@
 
   // Two-sided p-value of "true effect = x" for one curve; df null = normal.
   function pval(curve, x) {
+    if (curve.adhoc === "HK-IQWiG6") return null; // Non-nested intervals have no single p-value function.
+    if (curve.adhoc === "HK-ci") return Math.max(
+      pval({ est: curve.est, se: curve.seHK, df: curve.hkDF }, x),
+      pval({ est: curve.est, se: curve.seClassic, df: null }, x));
+    if (curve.se === 0) return x === curve.est ? 1 : 0;
     var z = Math.abs(curve.est - x) / curve.se;
     return curve.df === null ? pool()._pNorm2(z) : pool()._pT2(z, curve.df);
   }
   // The plotted value. For the normal curves the z-value is -|est - x| / se itself (drapery reaches the same number
   // through qnorm(p / 2), which loses digits far in the tail); for a t curve it is the normal score of the t p-value.
   function value(curve, x, type) {
-    if (type === "zvalue" && curve.df === null) return -Math.abs(curve.est - x) / curve.se;
+    if (curve.adhoc === "HK-IQWiG6") return null;
+    if (type === "zvalue" && curve.df === null && !curve.adhoc && curve.se > 0) return -Math.abs(curve.est - x) / curve.se;
     var p = pval(curve, x);
     if (type === "pvalue") return p;
     if (type === "zvalue") return qnorm(p / 2);
@@ -74,7 +81,15 @@
   }
   // The (1 - alpha) interval a curve gives: where it meets p = alpha.
   function crit(curve, alpha) { return curve.df === null ? -qnorm(alpha / 2) : core()._qt(1 - alpha / 2, curve.df); }
-  function interval(curve, alpha) { var c = crit(curve, alpha); return { level: 1 - alpha, lo: curve.est - c * curve.se, hi: curve.est + c * curve.se }; }
+  function interval(curve, alpha) {
+    var width = crit(curve, alpha) * curve.se;
+    if (curve.adhoc) {
+      var t = core()._qt(1 - alpha / 2, curve.hkDF), z = -qnorm(alpha / 2), hk = t * curve.seHK;
+      width = curve.adhoc === "HK-ci" ? Math.max(hk, z * curve.seClassic)
+        : hk < z * curve.seDL ? t * curve.seClassic : hk;
+    }
+    return { level: 1 - alpha, lo: curve.est - width, hi: curve.est + width };
+  }
 
   /* The curves of one pooled analysis.
    *   studies: [{label, est, se}]   opts: { method, ci, pi (as pooling-options), dist: "normal" | "reported" }
@@ -91,13 +106,23 @@
     var common = { key: "common", label: "Common effect model", est: r.common.est, se: r.common.se, df: null };
     var tRandom = dist === "reported" && r.random.dist === "t";
     var random = { key: "random", label: "Random effects model", est: r.random.est, se: r.random.se, df: tRandom ? r.random.df : null };
+    if (dist === "reported" && (r.ci === "HK-ci" || r.ci === "HK-IQWiG6")) {
+      // Keep the unmodified HK and classic scales: the ad hoc choice is level-dependent.
+      var sw = st.reduce(function (sum, s) { return sum + 1 / (s.se * s.se + r.het.tau2); }, 0);
+      random.adhoc = r.ci;
+      random.hkDF = r.k - 1;
+      random.seClassic = Math.sqrt(1 / sw);
+      random.seHK = Math.sqrt(r.het.q / sw);
+      if (r.ci === "HK-IQWiG6") random.seDL = pool().analyze(studies, { method: "DL", ci: "classic", pi: "none" }).random.se;
+      random.label += r.ci === "HK-ci" ? " (HK-ci, level-specific)" : " (IQWiG6, interval endpoints)";
+    }
     var predict = null;
     if (r.predict && r.predict.lo !== null) {
-      // meta: t.quantile = (upper.predict - lower.predict) / seTE.predict / 2
-      var tq = (r.predict.hi - r.predict.lo) / r.predict.se / 2;
+      // Algebraically equivalent to meta's t.quantile conversion, without 0/0 at zero width.
+      var normalSE = (r.predict.hi - r.predict.lo) / (2 * Z975);
       predict = dist === "reported"
         ? { key: "predict", label: "Range of prediction", est: r.random.est, se: r.predict.se, df: r.predict.df }
-        : { key: "predict", label: "Range of prediction", est: r.random.est, se: tq / Z975 * r.predict.se, df: null };
+        : { key: "predict", label: "Range of prediction", est: r.random.est, se: normalSE, df: null };
     }
     return { dist: dist, result: r, curves: { studies: st, common: common, random: random, predict: predict } };
   }
@@ -114,12 +139,17 @@
     // xlim as drapery: the studies' 95% intervals. Without study curves and for the z-value plot only, the range over
     // which the pooled curves are inside the plot (|z| <= -qnorm(5e-04), i.e. p >= 0.001); the p-value and surprisal
     // plots keep the studies' range, as drapery does.
-    var reach = function (c) { var k = crit(c, 1e-3); return [c.est - k * c.se, c.est + k * c.se]; };
+    var reach = function (c) {
+      var iv = interval(c, 1e-3), lo = iv.lo, hi = iv.hi;
+      // IQWiG6 can be wider at a lower confidence level; include every displayed endpoint.
+      if (c.adhoc === "HK-IQWiG6") alphas.forEach(function (a) { var v = interval(c, a); lo = Math.min(lo, v.lo); hi = Math.max(hi, v.hi); });
+      return [lo, hi];
+    };
     var mn = Infinity, mx = -Infinity;
     if (showStudies || type !== "zvalue") {
       C.studies.forEach(function (s) { mn = Math.min(mn, s.est - Z975 * s.se); mx = Math.max(mx, s.est + Z975 * s.se); });
     } else {
-      (C.predict ? [C.common, C.predict] : [C.common, C.random]).forEach(function (c) { var e = reach(c); mn = Math.min(mn, e[0]); mx = Math.max(mx, e[1]); });
+      [C.common, C.random].concat(C.predict ? [C.predict] : []).forEach(function (c) { var e = reach(c); mn = Math.min(mn, e[0]); mx = Math.max(mx, e[1]); });
     }
     if (!(mx > mn)) throw new RangeError("The plotting range is empty.");
     var n = opts.n || 400, grid = [], i;
@@ -127,7 +157,7 @@
     var pooled = [C.common, C.random].concat(C.predict ? [C.predict] : []);
     var nul = finite(opts.nullValue) ? opts.nullValue : 0;
     var table = pooled.map(function (c) {
-      return { key: c.key, label: c.label, est: c.est, se: c.se, df: c.df, p_null: pval(c, nul),
+      return { key: c.key, label: c.label, est: c.est, se: c.adhoc ? null : c.se, df: c.adhoc ? null : c.df, p_null: pval(c, nul),
         intervals: alphas.map(function (a) { return interval(c, a); }) };
     });
     return { type: type, ylab: YLAB[type], ylim: ylim, xlim: [mn, mx], alphas: alphas, grid: grid, showStudies: showStudies,
@@ -157,8 +187,8 @@
     function points(c) {
       var xs = L.grid.slice();
       if (c.est > x0 && c.est < x1) xs.push(c.est);
-      var edge = type === "pvalue" ? null : crit(c, type === "zvalue" ? 1e-3 : Math.pow(2, -12));
-      if (edge !== null) [c.est - edge * c.se, c.est + edge * c.se].forEach(function (x) { if (x > x0 && x < x1) xs.push(x); });
+      var edge = type === "pvalue" ? null : interval(c, type === "zvalue" ? 1e-3 : Math.pow(2, -12));
+      if (edge !== null) [edge.lo, edge.hi].forEach(function (x) { if (x > x0 && x < x1) xs.push(x); });
       xs.sort(function (a, b) { return a - b; });
       var out = [];
       xs.forEach(function (x) {
@@ -174,7 +204,8 @@
     o.push('<title id="fdrTitle">' + esc(opts.title || "Drapery plot") + "</title>");
     o.push('<desc id="fdrDesc">' + esc(L.ylab + " of the test that the true effect equals each value on the horizontal axis, for " +
       (L.showStudies ? C.studies.length + " studies, " : "") + "the common effect model and the random effects model" +
-      (C.predict ? ", with the range of prediction shaded" : "") + ". The table below the plot gives the intervals it shows.") + "</desc>");
+      (C.predict ? ", with the range of prediction shaded" : "") + ". The table below the plot gives the intervals it shows." +
+      (C.random.adhoc === "HK-IQWiG6" ? " IQWiG6 random-effects intervals are shown as endpoints at the tabulated levels, not a p-value curve." : "")) + "</desc>");
     o.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#ffffff"/>');
     if (C.predict) {
       var pp = points(C.predict);
@@ -202,7 +233,14 @@
       });
     }
     // Random effects first, the dashed common effect line over it: with tau^2 = 0 the two coincide and both still show.
-    o.push('<path class="fdr-random" d="' + path(points(C.random)) + '" fill="none" stroke="#c62828" stroke-width="2.6"/>');
+    if (C.random.adhoc === "HK-IQWiG6") {
+      L.alphas.forEach(function (a) {
+        var iv = interval(C.random, a), y = type === "pvalue" ? a : type === "zvalue" ? qnorm(a / 2) : -Math.log(a) / Math.LN2;
+        [iv.lo, iv.hi].forEach(function (x) {
+          if (x >= x0 && x <= x1 && y >= y0 && y <= y1) o.push('<circle class="fdr-interval-endpoint" cx="' + f(X(x)) + '" cy="' + f(Y(y)) + '" r="3" fill="#c62828"/>');
+        });
+      });
+    } else o.push('<path class="fdr-random" d="' + path(points(C.random)) + '" fill="none" stroke="#c62828" stroke-width="2.6"/>');
     o.push('<path class="fdr-common" d="' + path(points(C.common)) + '" fill="none" stroke="#1f4fbf" stroke-width="2.6" stroke-dasharray="9 5"/>');
     if (L.nullValue > x0 && L.nullValue < x1) o.push('<line class="fdr-null" x1="' + f(X(L.nullValue)) + '" x2="' + f(X(L.nullValue)) + '" y1="' + m.t + '" y2="' + (m.t + ph) + '" stroke="#000" stroke-width="1"/>');
     // Frame and axes.
@@ -230,7 +268,10 @@
     // Legend, under the plot.
     var ly = H - 14, lx = m.l;
     o.push('<line x1="' + lx + '" x2="' + (lx + 30) + '" y1="' + ly + '" y2="' + ly + '" stroke="#1f4fbf" stroke-width="2.6" stroke-dasharray="9 5"/><text x="' + (lx + 36) + '" y="' + (ly + 4) + '" fill="#000">Common effect model</text>');
-    o.push('<line x1="' + (lx + 190) + '" x2="' + (lx + 220) + '" y1="' + ly + '" y2="' + ly + '" stroke="#c62828" stroke-width="2.6"/><text x="' + (lx + 226) + '" y="' + (ly + 4) + '" fill="#000">Random effects model</text>');
+    o.push((C.random.adhoc === "HK-IQWiG6"
+      ? '<circle cx="' + (lx + 205) + '" cy="' + ly + '" r="3" fill="#c62828"/>'
+      : '<line x1="' + (lx + 190) + '" x2="' + (lx + 220) + '" y1="' + ly + '" y2="' + ly + '" stroke="#c62828" stroke-width="2.6"/>') +
+      '<text x="' + (lx + 226) + '" y="' + (ly + 4) + '" fill="#000">Random effects model</text>');
     if (C.predict) o.push('<rect x="' + (lx + 382) + '" y="' + (ly - 5) + '" width="30" height="10" fill="#b9d9ee"/><text x="' + (lx + 418) + '" y="' + (ly + 4) + '" fill="#000">Range of prediction</text>');
     if (L.showStudies) o.push('<line x1="' + (lx + 556) + '" x2="' + (lx + 586) + '" y1="' + ly + '" y2="' + ly + '" stroke="#777" stroke-width="1"/><text x="' + (lx + 592) + '" y="' + (ly + 4) + '" fill="#000">Studies</text>');
     o.push("</svg>");
@@ -244,12 +285,15 @@
     var base = pool().rCode(studies, opts).split("\n").filter(function (l) { return l && !/^(print|forest)\(m\)/.test(l); });
     var args = ['type = "' + type + '"'];
     if (opts.studies === false) args.push("study.results = FALSE");
-    if (!(opts.pi && opts.pi !== "none") && opts.pi === "none") args.push("prediction = FALSE");
+    var prediction = pool().analyze(studies, opts).predict;
+    if (!prediction || !finite(prediction.lo) || !finite(prediction.hi) || prediction.hi === prediction.lo) args.push("prediction = FALSE");
+    if (prediction && prediction.lo !== null && prediction.hi === prediction.lo) base.push("# The page shows a zero-width prediction interval; R drapery cannot plot that degenerate range.");
     if (finite(opts.nullValue) && opts.nullValue !== 0) base.splice(base.length, 0, "m$null.effect <- " + String(opts.nullValue) + "   # the vertical line");
     base.push("drapery(m, " + args.join(", ") + ', labels = "id")');
     if (opts.dist === "reported") base.push("# drapery() draws every curve from the normal distribution. The page was set to draw the curves of t intervals",
       "# (Hartung-Knapp, prediction) from the t distribution, so those two curves differ from this plot; the table's",
-      "# intervals are then those of print(m), at every level.");
+      "# intervals are recomputed at each confidence level (including the ad hoc HK choice).",
+      "# IQWiG6 intervals need not be nested: the page shows endpoints at the tabulated levels, with no p-value curve.");
     return base.join("\n") + "\n";
   }
   function csv(d, L) {
@@ -257,7 +301,7 @@
     var H = ["section", "curve", "id", "x", "p_value", "z_value", "surprisal_bits", "estimate", "scale_se", "df", "level", "lower", "upper", "p_at_null"];
     var rows = [H], row = function (o) { rows.push(H.map(function (c) { return o[c]; })); };
     var r = d.result;
-    [["method.tau", r.method], ["interval", r.ci], ["prediction", r.pi], ["curves", d.dist === "reported" ? "t where the interval is a t interval" : "normal (as meta drapery)"],
+    [["method.tau", r.method], ["interval", r.ci], ["prediction", r.pi], ["curves", d.dist === "reported" ? "reported intervals; level-specific ad hoc HK; IQWiG6 endpoints only" : "normal (as meta drapery)"],
       ["type", L.type], ["null value", L.nullValue]].forEach(function (s) { row({ section: "settings", curve: s[0], x: s[1] }); });
     L.table.forEach(function (t) {
       row({ section: "curve", curve: t.label, estimate: t.est, scale_se: t.se, df: t.df, p_at_null: t.p_null });
@@ -269,6 +313,7 @@
     });
     var step = Math.max(1, Math.floor(L.grid.length / 100));
     all.forEach(function (c) {
+      if (c.adhoc === "HK-IQWiG6") return; // Its endpoints are in the interval rows, not p-value points.
       for (var i = 0; i < L.grid.length; i += step) {
         var x = L.grid[i], p = pval(c, x);
         row({ section: "points", curve: c.label, id: c.id, x: x, p_value: p, z_value: value(c, x, "zvalue"), surprisal_bits: -Math.log(p) / Math.LN2 });
@@ -345,7 +390,8 @@
           el("fdr-csv").disabled = el("fdr-svg").disabled = false;
           var iv = L.table[1].intervals[L.alphas.indexOf(0.05)];
           message.textContent = "Drawn for " + d.result.k + " studies. Random effects model " + f4(d.curves.random.est) + ", 95% interval [" + f4(iv.lo) + "; " + f4(iv.hi) + "]" +
-            (d.curves.predict ? "" : "; no prediction range") + ".";
+            (d.curves.predict ? "" : "; no prediction range") + "." +
+            (d.curves.random.adhoc === "HK-IQWiG6" ? " IQWiG6 intervals need not be nested: red points show endpoints at the tabulated levels; no single p-value is defined." : "");
         } catch (error) {
           invalidate("Drapery plot refused: " + error.message);
         }

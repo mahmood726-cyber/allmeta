@@ -417,8 +417,9 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
       p = 0.01 at its 99% limits, and so on; the shaded area is the range of prediction. Effects on the analysis
       (input) scale. meta draws every curve from the normal distribution, so with Hartung-Knapp its random effects
       curve does not pass through the interval that <code>print(metagen)</code> reports, and its prediction range
-      matches the prediction interval at 95% only; the second curve option draws those two from the t distribution
-      so that every level read from the plot is the reported interval.</p>
+      matches the prediction interval at 95% only. The reported-interval option uses t distributions where appropriate
+      and recomputes the ad hoc HK choice at each level. IQWiG6 intervals can be non-nested: red points show their
+      endpoints at the tabulated levels instead of a random-effects p-value curve.</p>
     <label for="fdr-type">Plot (type)</label>
     <select id="fdr-type">
       <option value="zvalue">Test statistic, z-value scale: "zvalue" (meta default)</option>
@@ -455,7 +456,7 @@ Study C, 0.05, 0.18" aria-label="Studies"></textarea>
     <label for="fdr-dist">Curves of t-based intervals (Hartung-Knapp, prediction)</label>
     <select id="fdr-dist">
       <option value="normal">Normal curves, exactly as meta drapery() draws them</option>
-      <option value="reported">t curves: every level equals the reported interval</option>
+      <option value="reported">Reported intervals: t curves / level-specific ad hoc HK</option>
     </select>
     <label><input type="checkbox" id="fdr-studies" checked> Draw the study curves (study.results)</label>
     <div class="actions">
