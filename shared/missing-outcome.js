@@ -189,13 +189,20 @@
 
   // Study effect and standard error as meta::metabin reports them (incr = 0.5 in studies with a zero cell).
   function binaryEffect(ee, ne, ec, nc, sm) {
+    // meta::metabin excludes uninformative trials before applying continuity correction.
+    if ((sm === "OR" || sm === "RR") && ee === 0 && ec === 0)
+      return { te: NaN, se: NaN, incr: 0, reason: "neither arm has an observed event" };
+    if (sm === "OR" && ee === ne && ec === nc)
+      return { te: NaN, se: NaN, incr: 0, reason: "both arms have only observed events" };
     var i = (ee === 0 || ec === 0 || ne === ee || nc === ec) ? 0.5 : 0, te, v;
     if (sm === "OR") {
       te = Math.log((ee + i) * (nc - ec + i) / ((ne - ee + i) * (ec + i)));
       v = 1 / (ee + i) + 1 / (ne - ee + i) + 1 / (ec + i) + 1 / (nc - ec + i);
     } else if (sm === "RR") {
       te = Math.log(((ee + i) / (ne + i)) / ((ec + i) / (nc + i)));
-      v = 1 / (ee + i) - 1 / (ne + i) + 1 / (ec + i) - 1 / (nc + i);
+      // metabin omits the event-count increment in the variance when BOTH arms are all-event.
+      var eventIncr = ee === ne && ec === nc ? 0 : i;
+      v = 1 / (ee + eventIncr) - 1 / (ne + i) + 1 / (ec + eventIncr) - 1 / (nc + i);
     } else {
       te = ee / ne - ec / nc;
       v = (ee + i) * (ne - ee + i) / Math.pow(ne + 2 * i, 3) + (ec + i) * (nc - ec + i) / Math.pow(nc + 2 * i, 3);
@@ -285,7 +292,7 @@
       }
       if (!isFinite(row.te) || !(row.se > 0) || !isFinite(row.se)) {
         row.estimable = false;
-        row.reason = method === "GH" ? "the effect or its interval is not finite"
+        row.reason = method === "GH" ? (ac.reason || "the effect or its interval is not finite")
           : (opts.incr === "standard" ? "the effect is not finite under this assumption"
             : "the effect is not finite: an arm has risk 0 or 1 after the metasens zero-cell correction (metasens returns NaN and leaves the study out)");
       }
@@ -311,7 +318,7 @@
     var fe = M.pool(y, v, { method: "FE", level: level });
     out.common = { te: fe.mu, se: fe.se, lower: fe.mu - zc * fe.se, upper: fe.mu + zc * fe.se, z: fe.mu / fe.se, p: 2 * pnormUpper(Math.abs(fe.mu / fe.se)) };
     out.Q = fe.Q; out.df = k - 1; out.pQ = k > 1 ? pchisqUpper(fe.Q, k - 1) : null;
-    out.I2 = k > 1 && fe.Q > 0 ? Math.max(0, (fe.Q - (k - 1)) / fe.Q) : null;   // Q-based, as meta reports it
+    out.I2 = k > 1 ? (fe.Q === 0 ? 0 : Math.max(0, (fe.Q - (k - 1)) / fe.Q)) : null;   // Q-based, as meta reports it
     if (k > 1) {
       var re = M.pool(y, v, { method: out.tau2Method, level: level });
       var sw = 0, swy = 0, i;
@@ -350,7 +357,7 @@
     var zc = qnorm(1 - (1 - (opts.level || 0.95)) / 2);
     var rows = studies.map(function (s) {
       var b = binaryEffect(s.ee, s.ne, s.ec, s.nc, opts.sm || "OR");
-      return { label: s.label, te: b.te, se: b.se, incr: b.incr, lower: b.te - zc * b.se, upper: b.te + zc * b.se, estimable: isFinite(b.te) && b.se > 0 && isFinite(b.se) };
+      return { label: s.label, te: b.te, se: b.se, incr: b.incr, lower: b.te - zc * b.se, upper: b.te + zc * b.se, estimable: isFinite(b.te) && b.se > 0 && isFinite(b.se), reason: b.reason || "" };
     });
     var res = pool(rows, opts); res.rows = rows; res.sm = opts.sm || "OR"; res.method = "AC"; res.methodLabel = "Available cases (missing left out)";
     return res;

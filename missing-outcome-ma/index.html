@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'">
   <link rel="stylesheet" href="../shared/forced-colors.css">
-  <meta name="description" content="Sensitivity analysis for missing binary outcome data in meta-analysis: informative missingness odds ratios, best and worst case, and Gamble-Hollis uncertainty intervals. Matches the R package metasens. Runs in the browser.">
+  <meta name="description" content="Sensitivity analysis for missing binary outcome data in meta-analysis: informative missingness odds ratios, best and worst case, and Gamble-Hollis uncertainty intervals. Checked against R metasens with documented differences. Runs in the browser.">
   <meta name="color-scheme" content="light dark">
   <title>Missing outcome data — sensitivity analysis for a meta-analysis</title>
   <style>
@@ -66,7 +66,7 @@
 
   <header>
     <h1>Missing outcome data <span style="font-size:.8rem;color:var(--muted);font-weight:400">· sensitivity analysis</span></h1>
-    <p>Some randomised participants have no outcome. This page shows how far the pooled result of a two-arm, binary-outcome meta-analysis moves under different assumptions about them: an informative missingness odds ratio (IMOR) that you choose, the fixed strategies (missing = no event, missing = event, risk of either arm, best case, worst case), and Gamble-Hollis uncertainty intervals. The results match the R package metasens (function metamiss).</p>
+    <p>Some randomised participants have no outcome. This page shows how far the pooled result of a two-arm, binary-outcome meta-analysis moves under different assumptions about them: an informative missingness odds ratio (IMOR) that you choose, the fixed strategies (missing = no event, missing = event, risk of either arm, best case, worst case), and Gamble-Hollis uncertainty intervals. Results are checked against the R package metasens (function metamiss), with the validation scope and differences below.</p>
   </header>
 
   <div class="toolbar">
@@ -79,9 +79,11 @@
       <option value="edge">Zero cells and an arm with all events</option>
     </select>
     <button type="button" id="btn-csv" disabled>Download results (CSV)</button>
-    <button type="button" id="btn-r" disabled>Download R script</button>
+    <button type="button" id="btn-r" aria-describedby="r-export-help" disabled>Download R script</button>
     <button type="button" id="btn-json" disabled>Download JSON</button>
   </div>
+
+  <p id="r-export-help" class="footer-note">The R download is a metasens comparison using the entered data and assumptions. It does not reproduce the page's standard zero-cell correction; trial counts and pooled results can differ. Infinite-IMOR limits and other differences are described below. CSV and JSON contain the page results.</p>
 
   <main class="layout">
     <section aria-label="Inputs">
@@ -118,7 +120,7 @@
           <select id="f-level"><option value="0.9">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></div>
         <div class="field"><label for="f-incr">Zero-cell correction</label>
           <select id="f-incr" aria-describedby="incr-help"><option value="metasens" selected>as metasens: (events + 0.5) / (n + 0.5)</option><option value="standard">standard: (events + 0.5) / (n + 1)</option></select></div>
-        <p class="hint" id="incr-help" style="margin:.1rem 0 .5rem">Used only in trials with a zero cell. With the metasens rule an arm in which everyone had the event cannot be estimated; such a trial is listed and left out, as in R (R gives no message).</p>
+        <p class="hint" id="incr-help" style="margin:.1rem 0 .5rem">Used only in trials with a zero cell. For odds-ratio IMOR and fixed-strategy analyses, the metasens rule leaves an arm in which everyone had the event at risk 1; the trial is listed as not estimable and left out, as in R (R gives no message). Available-case and Gamble-Hollis risk ratios retain trials with only events in both arms.</p>
         <div class="field check"><input type="checkbox" id="f-hk"><label for="f-hk">Hartung-Knapp interval for the random-effects estimate</label></div>
       </div>
     </section>
@@ -147,7 +149,7 @@
     </section>
   </main>
 
-  <p class="footer-note"><strong>Method.</strong> For each arm the risk among all randomised participants is p* = p(1 − m) + m·p·IMOR / (p·IMOR + 1 − p), where p is the observed risk and m the proportion missing; its variance follows Higgins, White and Wood (Clinical Trials 2008;5:225-239), as coded in <code>metasens::metamiss</code>. The fixed strategies are special cases (IMOR 0, infinite, 1, or the value that gives the risk of the other arm). Gamble-Hollis (J Clin Epidemiol 2005;58:579-588) keeps the available-case estimate and widens its standard error to span the 95% limits of the best-case and worst-case analyses. Trial effects are pooled by inverse variance (common and random effects); the prediction interval uses t with k − 1 degrees of freedom. <strong>Checked against R:</strong> 255 saved runs of metasens 1.5-3 with meta 8.3-0 (5 data sets, 3 summary measures, every strategy, 4 variance estimators, Hartung-Knapp, 3 confidence levels): trial effects agree to 1e-12 and pooled random-effects results to 1e-4, the size of R's stopping tolerance for the between-trial variance. Three differences from metasens, each shown when it applies: R replaces an infinite IMOR by 1e8 (the page uses the exact limit); R silently drops a trial that cannot be estimated (the page lists it); and for "risk of the experimental arm" with everyone in that arm having the event R returns NaN where the limit exists (the page reports the limit). <strong>Not covered:</strong> uncertainty about the IMOR itself (White et al. 2008), continuous outcomes, and more than two arms. Everything runs on your device.</p>
+  <p class="footer-note"><strong>Method.</strong> For each arm the risk among all randomised participants is p* = p(1 − m) + m·p·IMOR / (p·IMOR + 1 − p), where p is the observed risk and m the proportion missing; its variance follows Higgins, White and Wood (Clinical Trials 2008;5:225-239), as coded in <code>metasens::metamiss</code>. The fixed strategies are special cases (IMOR 0, infinite, 1, or the value that gives the risk of the other arm). Gamble-Hollis (J Clin Epidemiol 2005;58:579-588) keeps the available-case estimate and widens its standard error to span the 95% limits of the best-case and worst-case analyses. Trial effects are pooled by inverse variance (common and random effects); the prediction interval uses t with k − 1 degrees of freedom. <strong>Checked against R:</strong> 255 saved runs of metasens 1.5-3 with meta 8.3-0 (5 data sets, 3 summary measures, every strategy, 4 variance estimators, Hartung-Knapp, 3 confidence levels): trial effects are tested at 1e-12, relaxed to 1e-6 for missing = event, best case and worst case because R approximates an infinite IMOR by 1e8 while the page uses the exact limit. Pooled random-effects results are tested at 5e-4 to allow for R's iterative stopping tolerance. Tolerances use scaled error: abs(page - R) / max(1, abs(R)). Three differences from metasens, each shown when it applies: R replaces an infinite IMOR by 1e8 (the page uses the exact limit); R silently drops a trial that cannot be estimated (the page lists it); and for "risk of the experimental arm" with everyone in that arm having the event R returns NaN where the limit exists (the page reports the limit). <strong>Not covered:</strong> uncertainty about the IMOR itself (White et al. 2008), continuous outcomes, and more than two arms. Everything runs on your device.</p>
 
   <script src="../hub/shared/analysis-lifecycle.js"></script>
   <script>
@@ -297,7 +299,8 @@
       var o = last.opts, rows = [["section", "assumption", "trial_or_model", "estimate", "se", "lower", "upper", "p_value", "tau2", "Q", "I2", "k", "scale"]];
       var scale = o.sm === "RD" ? "risk difference" : "log " + (o.sm === "OR" ? "odds ratio" : "risk ratio");
       last.list.forEach(function (r) {
-        rows.push(["pooled", r.methodLabel, "common effect", r.common.te, r.common.se, r.common.lower, r.common.upper, r.common.p, "", r.Q, r.I2 == null ? "" : r.I2, r.k, scale].map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }));
+        var common = r.common || {};
+        rows.push(["pooled", r.methodLabel, "common effect", r.common ? common.te : "not estimable", common.se, common.lower, common.upper, common.p, "", r.Q, r.I2 == null ? "" : r.I2, r.k, scale].map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }));
         if (r.random) rows.push(["pooled", r.methodLabel, "random effects", r.random.te, r.random.se, r.random.lower, r.random.upper, r.random.p, r.random.tau2, r.Q, r.I2, r.k, scale].map(function (v) { return typeof v === "number" ? K.numOut(v) : v; }));
         r.rows.forEach(function (s) { rows.push(["trial", r.methodLabel, s.label, s.estimable ? K.numOut(s.te) : "not estimable", s.estimable ? K.numOut(s.se) : "", s.estimable ? K.numOut(s.lower) : "", s.estimable ? K.numOut(s.upper) : "", "", "", "", "", "", scale]); });
       });
@@ -307,7 +310,7 @@
     function rScript() {
       var o = last.opts, s = last.studies, col = function (k) { return K.rVec(s.map(function (x) { return x[k]; })); };
       var lines = [
-        "# Sensitivity analysis for missing binary outcome data, as run on the allmeta page",
+        "# metasens comparison for missing binary outcome data entered on the allmeta page",
         "# 'Missing outcome data' (missing-outcome-ma). Needs R packages meta and metasens.",
         "library(meta)", "library(metasens)", "",
         "dat <- data.frame(", "  study = " + K.rStrVec(s.map(function (x) { return x.label; })) + ",",
@@ -317,8 +320,9 @@
         "m <- metabin(events_e, observed_e, events_c, observed_c, data = dat, studlab = study, sm = " + K.rStr(o.sm) + ",",
         "  method.tau = " + K.rStr(o.tau2Method) + ", method.random.ci = " + K.rStr(o.hk ? "HK" : "classic") + ", level = " + o.level + ", level.ma = " + o.level + ",",
         "  level.predict = " + o.level + ", prediction = TRUE)", "",
-        "# The assumption shown in detail on the page"
+        "# The selected assumption, evaluated using metasens conventions"
       ];
+      if (o.incr === "standard") lines.splice(2, 0, "warning(\"This metasens comparison does not reproduce the page's standard zero-cell correction; trial counts and pooled results can differ.\")", "");
       if (o.method === "IMOR") lines.push("res <- metamiss(m, missing_e, missing_c, IMOR.e = " + K.rNum(o.imorE) + ", IMOR.c = " + K.rNum(o.imorC) + ")");
       else lines.push("res <- metamiss(m, missing_e, missing_c, method.miss = " + K.rStr(o.method) + ", small.values = " + K.rStr(o.smallValues) + ")");
       lines.push("print(summary(res))", "", "# Every fixed strategy",
@@ -330,7 +334,9 @@
         "#   common effect  " + last.main.common.te + "  SE " + last.main.common.se);
       if (last.main.random) lines.push("#   random effects " + last.main.random.te + "  SE " + last.main.random.se + "  tau2 " + last.main.random.tau2);
       if (o.incr === "standard") lines.push("# Note: the page was set to the standard zero-cell correction (events + 0.5)/(n + 1);", "# metamiss uses (events + 0.5)/(n + 0.5), so trials with a zero cell differ.");
-      lines.push("# Note: metamiss replaces an infinite IMOR by 1e8, the page uses the exact limit (difference about 1e-8).");
+      lines.push("# Note: metamiss replaces an infinite IMOR by 1e8; the page uses the exact limit.",
+        "# Saved-reference tests allow 1e-6 scaled error for missing = event, best case and worst case.",
+        "# For risk of the experimental arm with all events, R can return NaN where the page reports a finite limit.");
       return lines.join("\n") + "\n";
     }
 
