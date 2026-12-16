@@ -77,6 +77,15 @@ def test_readme_licence_section_names_the_exception():
         assert needle in section, f"README licence section does not mention {needle}"
 
 
+def test_readme_licence_badge_discloses_exceptions():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    badge = re.search(r"\[!\[(License:[^\]]+)\]\(([^)]+)\)\]\(#licence\)", readme)
+    assert badge, "README licence badge must link to the licence section"
+    # Both the alt text and rendered badge must allow for all third-party licences.
+    for text in badge.groups():
+        assert "exceptions" in text.lower(), text
+
+
 def test_licence_file_points_to_notice():
     text = (ROOT / "LICENSE").read_text(encoding="utf-8")
     assert "NOTICE" in text and "shared/km-guyot-v1.js" in text and "GPL-2.0-only" in text
