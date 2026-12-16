@@ -82,7 +82,7 @@ async function forestGeometry(page) {
     const left = num(axis, 'x1'), right = num(axis, 'x2'), axisY = num(axis, 'y1');
     const xs = [];
     svg.querySelectorAll('line:not(.forest-axis):not(.forest-tick)').forEach(l => { if (num(l, 'y1') === num(l, 'y2')) xs.push(num(l, 'x1'), num(l, 'x2')); });
-    svg.querySelectorAll('rect').forEach(r => xs.push(num(r, 'x') + num(r, 'width') / 2));
+    svg.querySelectorAll('rect').forEach(r => xs.push(num(r, 'x'), num(r, 'x') + num(r, 'width')));
     const poly = svg.querySelector('polygon:not(.forest-arrow)');
     const pts = poly ? poly.getAttribute('points').trim().split(/\s+/).map(p => p.split(',').map(Number)) : [];
     pts.forEach(p => xs.push(p[0]));
@@ -310,18 +310,22 @@ test('CSV upload: the sample file round-trips, quoted labels survive, and a corr
 
 test('semicolon- or tab-separated uploads and pastes are refused with the reason, not loaded as blank rows', async ({ page }) => {
   await open(page);
+  const previous = await page.locator('#src').inputValue();
+  const previousResults = await page.locator('#res-body').innerHTML();
   const dir = mkdtempSync(join(tmpdir(), 'propma-'));
   const file = join(dir, 'excel-export.csv');
   writeFileSync(file, '﻿Events;Total;Label\r\n5;50;A\r\n10;60;B\r\n3;40;C\r\n');
   await page.locator('#alm-csv-mount input[type=file]').setInputFiles(file);
-  await expect(page.locator('#res-body')).toContainText('CSV rejected');
-  await expect(page.locator('#res-body')).toContainText('semicolon');
-  expect(await page.locator('#src').inputValue()).not.toMatch(/^, , /);
+  await expect(page.locator('#alm-csv-mount')).toContainText('CSV rejected');
+  await expect(page.locator('#alm-csv-mount')).toContainText('semicolon');
+  await expect(page.locator('#src')).toHaveValue(previous);
+  expect(await page.locator('#res-body').innerHTML()).toBe(previousResults);
   await page.locator('#alm-csv-mount textarea').fill('events\ttotal\tlabel\n7\t70\tP1\n9\t90\tP2');
   await page.locator('#alm-csv-mount button[data-action=parse-paste]').click();
-  await expect(page.locator('#res-body')).toContainText('CSV rejected');
-  await expect(page.locator('#res-body')).toContainText('tab');
-  expect(await page.locator('#src').inputValue()).not.toMatch(/^, , /);
+  await expect(page.locator('#alm-csv-mount')).toContainText('CSV rejected');
+  await expect(page.locator('#alm-csv-mount')).toContainText('tab');
+  await expect(page.locator('#src')).toHaveValue(previous);
+  expect(await page.locator('#res-body').innerHTML()).toBe(previousResults);
 });
 
 test('Undo after Run analysis goes back to the previous run in one press', async ({ page }) => {
