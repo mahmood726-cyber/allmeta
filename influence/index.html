@@ -220,6 +220,7 @@
         <button type="button" id="radre-run">Draw radial and Baujat plots for this model</button>
         <button type="button" id="radre-csv" disabled>Download coordinates CSV</button>
         <p id="radre-status" role="status" aria-live="polite">Not calculated.</p>
+        <div id="radre-warn" class="input-error" role="status" aria-live="polite" hidden></div>
         <p id="radre-fit"></p>
         <svg id="radre-radial" role="img" aria-label="Radial plot for the chosen model" style="display:none; max-width:640px"></svg>
         <div id="radre-ticks" class="table-wrap"></div>
@@ -292,6 +293,7 @@
         <button type="button" id="infest-run">Calculate influence for this estimator</button>
         <button type="button" id="infest-csv" disabled>Download influence CSV</button>
         <p id="infest-status" role="status" aria-live="polite">Not calculated.</p>
+        <div id="infest-warn" class="input-error" role="status" aria-live="polite" hidden></div>
         <p id="infest-full"></p>
         <div class="table-wrap">
           <table id="infest-table" class="diag" aria-labelledby="infest-h">
@@ -330,16 +332,20 @@
           const te = Number(parts[0]), se = Number(parts[1]);
           if (!Number.isFinite(te) || !Number.isFinite(se)) { errors.push({ line, reason: 'value is not finite' }); return; }
           if (!(se > 0)) { errors.push({ line, reason: 'SE must be greater than 0' }); return; }
-          // Trailing separators ("0.2, 0.1, Smith,") are not part of the label.
+          // CSV imports quote labels containing commas/quotes. Decode those labels losslessly;
+          // trailing separator cleanup applies only to unquoted native input.
+          const labelText = l.slice(l.indexOf(',', l.indexOf(',') + 1) + 1).trim();
+          const quotedLabel = parts.length > 2 && /^"((?:[^"]|"")*)"$/.exec(labelText);
           const extra = parts.slice(2);
           while (extra.length && extra[extra.length - 1] === '') extra.pop();
           // A numeric third field is ambiguous even without a label: it may be a decimal comma,
           // thousands separator or extra numeric column. Keep numeric labels, but flag the interpretation.
-          if (extra.length >= 1 && NUM.test(extra[0])) {
+          if (!quotedLabel && extra.length >= 1 && NUM.test(extra[0])) {
             warnings.push(`line ${line} has ${2 + extra.length} comma-separated fields and was read as effect ${te}, SE ${se}, label "${extra.join(', ').slice(0, 40)}"`);
             misread = true;
           }
-          rows.push({ te, se, label: extra.join(', ') || `Study ${line}`, line });
+          const label = quotedLabel ? quotedLabel[1].replace(/""/g, '"') : extra.join(', ');
+          rows.push({ te, se, label: label || `Study ${line}`, line });
         });
         if (misread) warnings.push(`if these numbers use a decimal comma or a thousands separator, or the line has another numeric column, rewrite it as "effect, SE, label" with "." as the decimal point (for example 0.25, 0.08, Smith)`);
         // Repeated labels cannot be told apart in the table, the plots or the exclusion sentence.
@@ -475,12 +481,13 @@
         el.hidden = !msg;
       }
       // Rows that were read but may not be what the user meant (results are shown; nothing is dropped).
-      function showWarnings(list) {
-        const el = document.getElementById("input-warn");
+      function showWarnings(list, id = "input-warn") {
+        const el = document.getElementById(id);
         const shown = (list || []).slice(0, 6), more = (list || []).length - shown.length;
         el.textContent = shown.length ? "Check the input: " + shown.join("; ") + (more > 0 ? `; and ${more} more` : "") + ". Results below use the reading shown." : "";
         el.hidden = !shown.length;
       }
+      window.__almInfluenceWarnings = showWarnings;
       // Invalid input must never leave a previous analysis on screen looking current.
       function clearResults() {
         _lastDiag = null; _lastFull = null; _lastStudies = []; _excluded = new Set(); _lastExclusion = null;
@@ -990,7 +997,9 @@
       // all-or-nothing validator, which reports line numbers and clears results.
       var lines = rows.map(function (r) {
         if (r.study == null) return 'Missing required CSV study column';
-        return r.yi + ', ' + Math.sqrt(r.vi) + ', ' + r.study;
+        var label = String(r.study);
+        if (/[,"]/.test(label)) label = '"' + label.replace(/"/g, '""') + '"';
+        return r.yi + ', ' + Math.sqrt(r.vi) + ', ' + label;
       });
       var ta = document.getElementById('src');
       if (!ta) return;
