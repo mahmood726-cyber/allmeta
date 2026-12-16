@@ -88,6 +88,8 @@
     </section>
   </main>
 
+  <section class="panel" id="alm-poolmed" aria-labelledby="pm-title" style="margin:0 clamp(1rem,3vw,3rem) 1.25rem"></section>
+
   <p class="footer-note">Stage 2: DerSimonian-Laird random-effects pooling (audited <code>shared/ma-core.js</code>) of the QTE at each quantile; multivariate Wald test on adjacent-difference contrasts of the pooled QTE vector, χ²<sub>q−1</sub> under H0 (flat profile). Cross-language validated against numpy/scipy. Method integrated from the IPD-QMA project. Everything runs on your device.</p>
 
   <script src="../shared/toast.js"></script>
@@ -208,6 +210,8 @@
     window.__almQuantileMA = { run: function () { run(); return window.__lastQMA || null; } };
   })();
   </script>
+  <script src="../shared/upper-tail.js"></script>
+  <script src="pool-medians.js"></script>
   <script src="../hub/shared/a11y-landmarks.js"></script>
 </body>
 </html>

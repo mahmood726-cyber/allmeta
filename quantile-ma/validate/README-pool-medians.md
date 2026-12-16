@@ -1,0 +1,65 @@
+# Pooling medians: check against R
+
+Panel "Pooling medians" on the quantile meta-analysis page (`quantile-ma/pool-medians.js`). For studies that report
+the median of an outcome it gives:
+
+| Method | What it does | R function (metamedian 1.2.2) |
+|---|---|---|
+| Median of medians | median of the study medians, or of the differences of medians between two groups | `metamedian(median_method = "mm")`, `pool.med(yi)` |
+| Weighted median of medians | the same, weighted by sample size | `metamedian(median_method = "wm")`, `pool.med(yi, wi)` |
+| Confidence distributions | pooled median from medians with quartiles, a variance, a confidence interval, or a mean and SD; fixed or random effects; jackknife variance and t interval | `metamedian(median_method = "cd")`, `cd()` |
+| Survival medians | standard errors from the confidence intervals of median survival times; median of one group, difference or ratio; inverse-variance pooling | `metamedian_survival()` with `metafor::rma.uni` |
+
+The data box takes a heading line with metamedian's column names (`med.g1`, `n.g1`, `q1.g1`, ...; ".g1" may be left
+out), so a data frame for the R package can be pasted as it is.
+
+## How it was checked
+
+`pool-medians-reference.R` runs metamedian 1.2.2 (CRAN source; `wtd.quantile` from the Hmisc 5.3-2 source) in R 4.5.1
+on the data sets shipped with the package (dat.age, dat.asat, dat.ck, dat.phq9, dat.lung) and on constructed sets:
+1 to 57 studies, ties, all values equal, one dominant weight, weights that are not whole numbers, tiny and huge units,
+every form of study summary the confidence-distribution method takes, confidence intervals whose upper limit was not
+reached. `pool-medians-reference-build.mjs` turns the output into `pool-medians-reference.json` and writes the panel's
+example data (rows of the package data) into `pool-medians.js`. The run takes about two minutes.
+
+    METAMEDIAN_SRC=/path/to/metamedian HMISC_SRC=/path/to/Hmisc Rscript pool-medians-reference.R > out.txt
+    node pool-medians-reference-build.mjs out.txt
+
+Tests: `hub/shared/tests/unit/b8-pool-medians-r.test.mjs` (9 tests) and
+`hub/shared/tests/quantile-ma-pool-medians.spec.mjs` (6 browser tests).
+
+## Result
+
+| What | R calls | Largest relative difference |
+|---|---|---|
+| `pool.med`, unweighted and weighted, both intervals, three levels | 336 (298 results, 38 refusals) | 6e-15; the 38 refusals carry R's message |
+| `metamedian()` on the package data, mm and wm | 8 | 6e-15 |
+| `cd`, RE and FE, three levels | 102 (84 results) | 6e-14 (study values, estimate, jackknife variance, interval, tau²) |
+| `metamedian_survival`, four estimands, REML / DL / EE | 24 | study values 2e-15; pooled estimate and SE 3e-12; tau² 1e-7 |
+
+## Where the page differs from the package, on purpose
+
+1. **"Exact" interval of the median of medians** (`pool.med(yi, norm.approx = FALSE)`). The sign-test interval with
+   coverage 1 − 2 P(Bin(k, ½) ≤ T) runs from the (T+1)-th smallest to the (T+1)-th largest study value. The package
+   takes `yi.sorted[n - ind]` as the upper limit, which is the (T+2)-th largest, so the interval is one study value
+   too short at the top and does not have the coverage the function reports as `cov.level`. With 9 studies and 95%
+   asked: reported 96.1%, actual 89.1% (a simulation of 20,000 samples of 9 gave 89.4%). In 45 of the 65 calls with a
+   solution the actual coverage is below the coverage asked for; the largest gap is 15.6 points (5 studies: 93.75%
+   reported, 78.1% actual). The weighted branch of the same function uses the symmetric position, so this is a slip,
+   not a choice. The page shows the sign-test interval, and next to it the upper limit metamedian returns and what
+   that interval covers.
+2. **"Exact" interval of the weighted median.** R takes weighted quantiles at the positions of the unweighted sign
+   test and reports the unweighted coverage. There is no exact interval for a weighted median; the page shows R's
+   numbers and says that the coverage is not known.
+3. **Studies that lack what a method needs.** For the weighted median, Hmisc's `wtd.quantile` drops a study with a
+   missing value without a message; the unweighted median stops with "missing values and NaN's not allowed". The
+   page refuses with the row and the reason.
+4. **One study in the confidence-distribution method.** R returns NaN with the warning "NaNs produced"; the page
+   says that the jackknife needs at least two studies.
+
+No numerical fault was found in `cd()` or `metamedian_survival()`.
+
+## Not covered
+
+The quantile-estimation method (`median_method = "qe"`, `qe()`), which fits distributions to each study's summary
+values (the same estimators as the median-to-mean page), `metamean()`, and `describe_studies()`.
