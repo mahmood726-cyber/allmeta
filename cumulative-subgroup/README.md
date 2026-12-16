@@ -10,7 +10,7 @@ Input and diagnostic safeguards:
 
 - Decimal-comma patterns separated by comma plus whitespace, including non-breaking spaces, produce line-specific warnings. The positional reading is retained; correct the decimals to points before using the analysis.
 - Import JSON requires `_schema: "cumulative-subgroup-v1"`, a string `data` field, and `view` equal to `cumulative` or `subgroup`. Invalid files leave the current data, view, title and undo history unchanged.
-- ML/REML likelihood diagnostics run from two studies onward. Detected multiple maxima are flagged in the panel, counted in CSV `lik_maxima`, and accompanied by R restart code. Detection uses the existing finite log-grid scan, not a guarantee of finding every possible maximum.
+- ML/REML likelihood diagnostics run from two studies onward. Detected multiple maxima are flagged in the panel, counted in CSV `lik_maxima`, and accompanied by R restart code. The boundary is counted only when its score and the score at the first positive grid point are both nonpositive, excluding stationary boundary minima. Detection uses the existing finite log-grid scan, not a guarantee of finding every possible maximum.
 
 <!-- ALM-AUTO-README-BEGIN (regenerate with scripts/gen_app_readmes.py) -->
 

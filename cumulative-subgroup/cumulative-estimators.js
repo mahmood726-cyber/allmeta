@@ -107,7 +107,8 @@
   // tau^2 = 0 (logLik -3.554, R's answer from its default start) and 0.0596 (logLik -3.369, the panel's; R gives it
   // with control = list(tau2.init = 0.0596)). Such a step is flagged (lik_maxima > 1) and rCode() restarts R there.
   // Score sign: sum w^2 r^2 - sum w (ML) or - (sum w - sum w^2 / sum w) (REML); a maximum is a + to - change, or the
-  // boundary 0 when the score there is not positive. Log grid of 400 points from 1e-14 to 1 times the upper bound.
+  // boundary 0 when the score is nonpositive there and immediately to its right.
+  // Log grid of 400 points from 1e-14 to 1 times the upper bound.
   function likelihoodMaxima(y, v, restricted) {
     var k = y.length, i;
     if (k < 2) return [];
@@ -121,7 +122,10 @@
     var ymin = Math.min.apply(null, y), ymax = Math.max.apply(null, y), vmax = Math.max.apply(null, v);
     var hi = 10 * ((ymax - ymin) * (ymax - ymin) + vmax), out = [], prev = 0, sPrev = score(0), n = 400;
     if (!(finite(hi) && finite(sPrev))) return [];
-    if (!(sPrev > 0)) out.push(0);
+    // A zero boundary score can be a minimum (and round slightly negative after SE^2).
+    // Check the first positive grid point too, retaining stationary boundary maxima.
+    var sRight = score(hi * 1e-14);
+    if (sPrev <= 0 && finite(sRight) && sRight <= 0) out.push(0);
     for (var j = 0; j <= n; j++) {
       var t = hi * Math.pow(10, -14 * (1 - j / n)), sc = score(t);
       if (sPrev > 0 && !(sc > 0)) {
