@@ -316,8 +316,8 @@
       // "A,1,2,2001" (plain CSV of whole numbers) is not named.
       const decimalComma = raw => {
         const t = String(raw).replace(/"(?:[^"]|"")*"/g, '""');
-        let m = /[\t;]/.test(t) ? /(?:^|[\t;])\s*([+-]?\d+,\d+)\s*(?=$|[\t;])/.exec(t) : null;
-        if (!m && /,\s/.test(t)) m = /(?:^|,\s+)([+-]?\d+,\d+)(?=,\s|\s*$)/.exec(t);
+        let m = /[\t;]/.test(t) ? /(?:^|[\t;])\s*([+-]?\d+,\d+(?:[eE][+-]?\d+)?)\s*(?=$|[\t;])/.exec(t) : null;
+        if (!m && /,\s/.test(t)) m = /(?:^|,\s+)([+-]?\d+,\d+(?:[eE][+-]?\d+)?)(?=\s*,\s|\s*$)/.exec(t);
         return m ? m[1] : null;
       };
       // A season or range year ("2016/17", "2005-06", "2001-03", "2014 (interim)"): four digits, then something
@@ -1784,9 +1784,10 @@
         message.textContent = "Computed " + r.steps.length + " cumulative steps; " + opts.method + ", " +
           (opts.ci === "HK" ? "Hartung-Knapp (t)" : "Wald (z)") + ", " + (order === "year" ? "ordered by year" : "in entered order") +
           ". Final estimate " + show(last.est) + " [" + show(last.ci_lo) + ", " + show(last.ci_hi) + "].";
-        // A step whose likelihood has two maxima: the panel reports the higher, R's default start can stop at the other.
-        const multi = r.steps.filter(s => s.lik_maxima > 1).map(s => s.step);
-        if (multi.length) message.textContent += " Step " + multi.join(", ") + ": the " + opts.method + " likelihood has two maxima. The panel reports the higher one; R started from its default can stop at the other, so the last lines of the R code refit " + (multi.length > 1 ? "those steps" : "that step") + " from the panel's tau squared.";
+        // Multiple detected maxima: R's default start can stop at a lower one.
+        const multi = r.steps.filter(s => s.lik_maxima > 1);
+        const maximaLabel = multi.every(s => s.lik_maxima === 2) ? "two" : "multiple";
+        if (multi.length) message.textContent += " Step " + multi.map(s => s.step).join(", ") + ": the " + opts.method + " likelihood has " + maximaLabel + " maxima. The panel reports the highest one; R started from its default can stop at a lower one, so the last lines of the R code refit " + (multi.length > 1 ? "those steps" : "that step") + " from the panel's tau squared.";
       } catch (error) {
         invalidate("Cumulative meta-analysis refused: " + error.message);
       }

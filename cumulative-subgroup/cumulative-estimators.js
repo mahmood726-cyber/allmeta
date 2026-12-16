@@ -107,28 +107,36 @@
   // tau^2 = 0 (logLik -3.554, R's answer from its default start) and 0.0596 (logLik -3.369, the panel's; R gives it
   // with control = list(tau2.init = 0.0596)). Such a step is flagged (lik_maxima > 1) and rCode() restarts R there.
   // Score sign: sum w^2 r^2 - sum w (ML) or - (sum w - sum w^2 / sum w) (REML); a maximum is a + to - change, or the
-  // boundary 0 when the score is nonpositive there and immediately to its right.
+  // boundary 0 when the score is nonpositive there and negative to its right beyond roundoff.
   // Log grid of 400 points from 1e-14 to 1 times the upper bound.
   function likelihoodMaxima(y, v, restricted) {
     var k = y.length, i;
     if (k < 2) return [];
+    // The profile is translation invariant. Center before averaging to avoid cancellation
+    // in y - mu when effects share a large offset relative to their differences.
+    var centered = y.map(function (x) { return x - y[0]; });
     var score = function (t) {
       var sw = 0, swy = 0, sw2 = 0, a = 0, w;
-      for (i = 0; i < k; i++) { w = 1 / (v[i] + t); sw += w; swy += w * y[i]; sw2 += w * w; }
+      for (i = 0; i < k; i++) { w = 1 / (v[i] + t); sw += w; swy += w * centered[i]; sw2 += w * w; }
       var mu = swy / sw;
-      for (i = 0; i < k; i++) { w = 1 / (v[i] + t); a += w * w * (y[i] - mu) * (y[i] - mu); }
-      return a - (restricted ? sw - sw2 / sw : sw);
+      for (i = 0; i < k; i++) { w = 1 / (v[i] + t); a += w * w * (centered[i] - mu) * (centered[i] - mu); }
+      var penalty = restricted ? sw - sw2 / sw : sw;
+      var value = a - penalty;
+      // Do not classify cancellation noise as a sign change. Scale with the terms
+      // being subtracted (and summation length), not with the units of tau^2.
+      return Math.abs(value) <= 16 * Number.EPSILON * k * (a + sw) ? 0 : value;
     };
     var ymin = Math.min.apply(null, y), ymax = Math.max.apply(null, y), vmax = Math.max.apply(null, v);
     var hi = 10 * ((ymax - ymin) * (ymax - ymin) + vmax), out = [], prev = 0, sPrev = score(0), n = 400;
     if (!(finite(hi) && finite(sPrev))) return [];
-    // A zero boundary score can be a minimum (and round slightly negative after SE^2).
-    // Check the first positive grid point too, retaining stationary boundary maxima.
-    var sRight = score(hi * 1e-14);
-    if (sPrev <= 0 && finite(sRight) && sRight <= 0) out.push(0);
+    // Resolve a stationary boundary using the first nonzero score beyond roundoff.
+    // Ignore zero-score grid points instead of treating them as extra maxima.
+    var boundaryChecked = false;
     for (var j = 0; j <= n; j++) {
       var t = hi * Math.pow(10, -14 * (1 - j / n)), sc = score(t);
-      if (sPrev > 0 && !(sc > 0)) {
+      if (!finite(sc) || sc === 0) continue;
+      if (!boundaryChecked) { if (sPrev <= 0 && sc < 0) out.push(0); boundaryChecked = true; }
+      if (sPrev > 0 && sc < 0) {
         var lo = prev, up = t;
         for (var b = 0; b < 200; b++) { var m = (lo + up) / 2; if (m <= lo || m >= up) break; if (score(m) > 0) lo = m; else up = m; }
         out.push((lo + up) / 2);
@@ -235,14 +243,14 @@
         "# metafor" + (method === "EB" ? " (EB: empirical Bayes, the Paule-Mandel root)" : ""),
         "res <- rma(yi, sei = sei, slab = study, method = \"" + method + "\", test = \"" + (hk ? "knha" : "z") + "\")",
         "cumul(res" + ord + ")");
-      // Steps whose likelihood has two maxima: R's default start can stop at the lower one. Restart R at the panel's tau^2.
-      var multi = [];
+      // Multiple detected maxima: restart R at the panel's tau^2.
+      var multi = [], maximaLabel = "two";
       if (method === "ML" || method === "REML") {
-        try { analyze(studies, opts).steps.forEach(function (s) { if (s.lik_maxima > 1) multi.push("c(" + s.step + ", " + f(s.tau2) + ")"); }); } catch (e) { multi = []; }
+        try { analyze(studies, opts).steps.forEach(function (s) { if (s.lik_maxima > 1) { multi.push("c(" + s.step + ", " + f(s.tau2) + ")"); if (s.lik_maxima !== 2) maximaLabel = "multiple"; } }); } catch (e) { multi = []; }
       }
       if (multi.length) L.push(
-        "# The " + method + " likelihood has two maxima at the step(s) below. The panel reports the higher one; R's default start",
-        "# can stop at the lower one (compare logLik). Refit those steps started at the panel's tau^2 (step, tau^2):",
+        "# The " + method + " likelihood has " + maximaLabel + " maxima at the step(s) below. The panel reports the highest one; R's default start",
+        "# can stop at a lower one (compare logLik). Refit those steps started at the panel's tau^2 (step, tau^2):",
         "o <- " + (byYear ? "order(year)" : "seq_along(yi)"),
         "for (s in list(" + multi.join(", ") + ")) { j <- o[seq_len(s[1])]",
         "  f <- rma(yi[j], sei = sei[j], method = \"" + method + "\", test = \"" + (hk ? "knha" : "z") + "\", control = list(tau2.init = s[2]))",
