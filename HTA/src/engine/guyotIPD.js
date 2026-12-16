@@ -21,7 +21,7 @@
 
 // Upper-tail probabilities (shared/upper-tail.js): index.html loads it before the engines; under Node it is required here.
 if (typeof globalThis !== 'undefined' && !globalThis.AlmTail && typeof require === 'function') {
-    try { globalThis.AlmTail = require('../../../shared/upper-tail.js'); } catch (err) { /* falls back to _normalCDF */ }
+    globalThis.AlmTail = require('../../../shared/upper-tail.js');
 }
 
 class GuyotIPDEngine {
@@ -464,8 +464,7 @@ class GuyotIPDEngine {
                 // weibull: scale = exp(a), shape = b; lognormal: mu = a, sigma = b; loglogistic: alpha = exp(a), beta = b.
                 // (The log-normal and log-logistic "fits" that stood here used the event times only and ignored
                 // censoring; the Weibull loop moved the shape by 0.1 x score and could stop short.)
-                const Tail = (typeof globalThis !== 'undefined' && globalThis.AlmTail) || null;
-                const upper = z => (Tail ? Tail.pnormUpper(z) : 1 - this._normalCDF(z));
+                const upper = z => AlmTail.pnormUpper(z);   // exact upper tail
                 const lt = times.map(Math.log);
                 const ll = u => {
                     const a = u[0], b = Math.exp(u[1]);
