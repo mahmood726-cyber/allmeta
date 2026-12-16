@@ -967,6 +967,13 @@
       restore: restore,
       capacity: 20,
     });
+    // Page-local wording: this page keeps an Undo snapshot, so the shared dialog's
+    // "cannot be undone" is not true here. Kept out of hub/shared/reset-undo.js because
+    // other pages' frozen replay manifests pin that text.
+    (function () {
+      var msg = document.querySelector('#alm-undo-mount dialog[data-role="confirm-clear"] p');
+      if (msg) msg.textContent = 'Clear all data? Use Undo to restore it before leaving this page.';
+    })();
 
     window.alm.tooltips({
       src: '../hub/shared/glossary.json',
