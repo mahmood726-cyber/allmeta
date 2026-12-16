@@ -29,7 +29,9 @@ Click **📑 Cite as** inside the app for ready-to-paste Vancouver + BibTeX cita
 ## Undo and clearing inputs
 
 Undo after Run restores the previous study text, pooling model, draw count and enumeration mode, then recomputes
-the analysis. Temporary summary captures and published-corpus replay do not change the inputs saved for Undo.
+the analysis, including completed manually requested exact enumeration. Undo after CSV import restores the inputs
+that the import replaced, including edits that had not been run. Temporary summary captures and published-corpus
+replay do not change the inputs saved for Undo.
 Clear all empties the study box and main results and invalidates dependent panels, including optional sampling;
 run those panels again after restoring or entering studies.
 

@@ -303,11 +303,16 @@
       run = function () {
         try { return lifecycleRun.apply(this, arguments); }
         // Summary/validation captures temporarily run other inputs without applying them.
-        finally { if (!_exactSuppressed) _applied = snapshot(); }
+        finally {
+          if (!_exactSuppressed) {
+            _applied = snapshot();
+            _applied.exact = !!(_lastResults && _lastResults.enumeration === 'exact-streamed');
+          }
+        }
       };
     })();
 
-    function run() {
+    function run(forceExact) {
       if (!_exactSuppressed && window.AlmGoshPlus) window.AlmGoshPlus.clear();
       document.getElementById('plot-note').textContent = '';
       document.getElementById('plot-error').textContent = '';
@@ -422,7 +427,7 @@
 
       draw(results);
       if (!_exactSuppressed && window.AlmGoshExact) window.AlmGoshExact.labelResult(_lastResults);
-      if (isSampled) exactRequest({ rows: rows, model: model, apply: applyExact, axes: function () { return _axisState; } });
+      if (isSampled) exactRequest({ rows: rows, model: model, forceExact: forceExact === true, apply: applyExact, axes: function () { return _axisState; } });
 
       // URL state
       if (window.alm && window.alm.urlState && !window.alm.urlState.isSuspended()) {
@@ -459,6 +464,9 @@
         q25_est: res.q25_est, q75_est: res.q75_est, exact: res,
       });
       window.AlmGoshExact.labelResult(_lastResults);
+      // Completion may be asynchronous or manually requested with Sample still selected.
+      // Replace the record so snapshots already in the Undo stack stay immutable.
+      if (_applied) _applied = Object.assign({}, _applied, { exact: true });
     }
 
     // Shared by the sampled scatter and exact density so distinct ticks retain distinct labels.
@@ -595,12 +603,12 @@
       };
     }
 
-    // Inputs as of the last analysis. "Run" and a CSV import store these for Undo, so that Undo returns
-    // to the analysis that was on screen before, not to the text that has just been run.
+    // Run saves the last analysis; CSV import and Clear save the inputs they overwrite.
+    // Preserve completed exact enumeration as well when those inputs are unchanged.
     var _applied = null, _snapshotApplied = false;
     function undoSnapshot() {
       var current = snapshot();
-      if (_snapshotApplied && _applied) return _applied;
+      if (_applied && (_snapshotApplied || Object.keys(current).every(function (key) { return _applied[key] === current[key]; }))) return _applied;
       return current;
     }
     function rememberForUndo() {
@@ -625,7 +633,7 @@
       }
       // Programmatic assignments must invalidate dependent panels just as typing does.
       if (source.dispatchEvent) source.dispatchEvent(new Event('input', { bubbles: true }));
-      run();
+      run(snap.exact === true);
     }
 
     function clearInputResults(message) {
@@ -767,9 +775,7 @@
       onParse: function (result) {
         // Validation observes the importer's own warning records (shown above the format table).
         window.__almGoshImportWarnings = result.warnings.slice();
-        _snapshotApplied = true;
-        try { if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot(); }
-        finally { _snapshotApplied = false; }
+        if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
         window.__almGoshLoad(result.rows);
       },
     });
