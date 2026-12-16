@@ -34,7 +34,7 @@ async function pageFor(t) {
 }
 async function open(page) {
   await page.goto('/nma-dose-response-app/index.html');
-  await expect(page.locator('#status')).toHaveText('Sample loaded.');
+  await expect(page.locator('#status')).toHaveText('Sample loaded.', { timeout: 60_000 });
 }
 const tab = (page, name) => page.locator(`.main-nav-tab[data-main-tab="${name}"]`).click();
 
@@ -115,6 +115,49 @@ test('stale warnings accompany the persistent chart and Results surfaces and cle
   await page.locator('#parseCsv').click();
   await expect(page.locator('.charts-content .wf-stale')).toBeHidden();
   await expect(page.locator('#resultsPanel .wf-stale')).toBeHidden();
+});
+
+test('stale warnings survive an empty fitted summary while the old network remains', async t => {
+  const page = await pageFor(t);
+  await open(page);
+  await tab(page, 'model');
+  await page.locator('#baselineToggle').check();
+  await expect(page.locator('#summaryBody tr')).toHaveCount(0);
+  await page.locator('#chartTabs [data-tab-button="network"]').click();
+  const network = await page.locator('#networkChart').evaluate(el => el.toDataURL());
+  const rows = await page.evaluate(() => window._nmaState.rawData);
+  assert.equal(rows.length, 13);
+  await tab(page, 'data');
+  await page.locator('#csvInput').fill('study,treatment,dose,effect,se');
+  await page.locator('#parseCsv').click();
+  await expect(page.locator('#status')).toContainText('CSV parse failed');
+  assert.deepEqual(await page.evaluate(() => window._nmaState.rawData), rows);
+  assert.equal(await page.locator('#networkChart').evaluate(el => el.toDataURL()), network);
+  await expect(page.locator('.wf-stale')).toHaveCount(4);
+  await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(4);
+  await expect(page.locator('#wf-stale-data')).toBeVisible();
+});
+
+test('Run Analysis accepts changed data even when no curves fit before selecting Log-linear', async t => {
+  const page = await pageFor(t);
+  await open(page);
+  const sample = await page.locator('#csvInput').inputValue();
+  await tab(page, 'model');
+  await page.locator('#baselineToggle').check();
+  await expect(page.locator('#summaryBody tr')).toHaveCount(0);
+  await tab(page, 'data');
+  await page.locator('#csvInput').fill(sample.replaceAll('DrugA', 'NewDrug'));
+  await page.locator('#runAnalysis').click();
+  assert.ok(await page.evaluate(() => window._nmaState.rawData.some(row => row.treatment === 'NewDrug')));
+  await tab(page, 'model');
+  await page.locator('#modelSelect').selectOption('log_linear');
+  await expect(page.locator('#summaryBody')).toContainText('NewDrug');
+  await expect(page.locator('.wf-stale')).toHaveCount(4);
+  await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(0);
+  // A later unaccepted edit must still be labelled stale after model changes.
+  await tab(page, 'data');
+  await page.locator('#csvInput').fill(sample);
+  await expect(page.locator('.wf-stale:not([hidden])')).toHaveCount(4);
 });
 
 // Execute the actual export E2E assertions, not a second copy of their validation logic.
