@@ -110,3 +110,16 @@ for (const [name, axis] of [
     }
   });
 }
+
+test('P05 comma guidance distinguishes thousands from decimal notation without guessing', () => {
+  const app = appHarness();
+  const rejected = app.run('A\t1,200\t0.10\nB\t2,400\t0.10');
+  assert.equal(rejected.info, null);
+  // Demonstrate the factor-of-1000 error in the previous suggested correction.
+  assert.equal(app.run('A\t1.200\t0.10\nB\t2.400\t0.10').info.sum.mu, 1.8);
+  assert.equal(app.run('A\t1200\t0.10\nB\t2400\t0.10').info.sum.mu, 1800);
+  assert.match(rejected.warnings, /ambiguous/i);
+  assert.match(rejected.warnings, /thousands separators/i);
+  assert.match(rejected.warnings, /decimal commas/i);
+  assert.doesNotMatch(rejected.warnings, /write 1\.200|write 2\.400/);
+});

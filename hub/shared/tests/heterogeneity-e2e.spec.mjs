@@ -1,6 +1,8 @@
 // heterogeneity end-to-end workflow suite: every control a user can touch, driven only by real user events
 // (typing, clicks, keyboard, selects, file choosers) in the served page, with every download read back and
-// compared with what the page shows. No validation hook (__almHetCompute, __almResults, ...) produces a result here.
+// compared with the displayed results or a separately rasterized copy of the live SVG (PNG/TIFF/PDF plot pixels,
+// excluding the export-only TruthCert footer). SVG checks cover study labels/count and analysis metadata.
+// No validation hook (__almHetCompute, __almResults, ...) produces a result here.
 //
 // Runs in Chromium, Firefox and WebKit via playwright.three-browsers.config.mjs.
 //
@@ -10,6 +12,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { assertPlotContent } from './plot-export-reader.mjs';
 
 // ---------------------------------------------------------------------------------------------- data
 const EX = { // the page's built-in example
@@ -71,6 +74,7 @@ const R_K2 = { tau2: 0.13905, mu: 0.071, z: [-0.4679330756, 0.6099330756], hk: [
 // ---------------------------------------------------------------------------------------------- helpers
 const f = (x, d) => x.toFixed(d);
 const ci = (a, d) => `[${f(a[0], d)}, ${f(a[1], d)}]`;
+// Mixed tolerance: absolute tol below |reference|=1, relative tol above it.
 const close = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
 
 async function open(page, hash = '') {
@@ -274,7 +278,7 @@ test('result exports (JSON, CSV, Markdown, both reports) carry the numbers, esti
   }
 });
 
-test('Baujat plot downloads (SVG, PNG, TIFF, PDF; 300 and 600 dpi, 85 and 170 mm): the SVG holds every study, the others are real images', async ({ page }) => {
+test('Baujat plot downloads (SVG, PNG, TIFF, PDF; 300 and 600 dpi, 85 and 170 mm): pixels match the live plot', async ({ page }) => {
   await open(page);
   await page.locator('#btn-example').click();
   const bar = page.locator('#alm-plot-mount');
@@ -294,20 +298,25 @@ test('Baujat plot downloads (SVG, PNG, TIFF, PDF; 300 and 600 dpi, 85 and 170 mm
   // pixel width = printed width x resolution, and the file's pHYs chunk states the resolution
   const dims = b => ({ w: b.readUInt32BE(16), ppm: b.readUInt32BE(b.indexOf('pHYs') + 4) });
   expect(dims(png)).toEqual({ w: Math.round(170 / 25.4 * 300), ppm: Math.round(300 / 0.0254) });
+  await assertPlotContent(page, png, 'png', Math.round(170 / 25.4 * 300));
   await bar.locator('select').nth(1).selectOption('600');
   await bar.getByRole('button', { name: 'Select all' }).click();
   const big = (await download(page, bar.getByRole('button', { name: 'Download selected' }))).buf;
   expect(dims(big)).toEqual({ w: Math.round(170 / 25.4 * 600), ppm: Math.round(600 / 0.0254) });
+  await assertPlotContent(page, big, 'png', Math.round(170 / 25.4 * 600));
   await bar.locator('select').nth(1).selectOption('300');
   await bar.locator('select').nth(2).selectOption('85');
   const small = (await download(page, bar.getByRole('button', { name: 'Download selected' }))).buf;
   expect(dims(small)).toEqual({ w: Math.round(85 / 25.4 * 300), ppm: Math.round(300 / 0.0254) });
+  await assertPlotContent(page, small, 'png', Math.round(85 / 25.4 * 300), 85);
   await bar.locator('select').nth(0).selectOption('tiff');
   const tiff = (await download(page, bar.getByRole('button', { name: 'Download Baujat plot' }))).buf;
   expect(['II*', 'MM\u0000']).toContain(tiff.subarray(0, 3).toString('latin1'));
+  await assertPlotContent(page, tiff, 'tiff', Math.round(85 / 25.4 * 300), 85);
   await bar.locator('select').nth(0).selectOption('pdf');
   const pdf = (await download(page, bar.getByRole('button', { name: 'Download Baujat plot' }))).buf;
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  await assertPlotContent(page, pdf, 'pdf', Math.round(85 / 25.4 * 300), 85);
   await bar.getByRole('button', { name: 'Select none' }).click();
   await bar.getByRole('button', { name: 'Download selected' }).click();
   await expect(bar.locator('[role=status]')).toHaveText('Select at least one plot.');
@@ -368,10 +377,11 @@ test('decimal commas, thousands separators and extra numeric columns are flagged
   await expect(banner(page)).toContainText('Line 1: read as label "Trial A, -0, 20", estimate 0, SE 10');
   await expect(banner(page)).toContainText('decimal comma');
   expect((await cards(page)).k).toBe('3'); // ambiguous: the reading is kept, the rows are flagged
-  // tab-separated with decimal commas is unambiguous: refused
+  // Tabs identify columns, not numeric locale: refuse comma-bearing numbers without guessing.
   await enter(page, 'Trial A\t-0,20\t0,10\nTrial B\t-0,35\t0,12\nTrial C\t0,05\t0,18');
   await expect(banner(page)).toContainText('Analysis blocked');
-  await expect(banner(page)).toContainText('Line 1 (Trial A): decimal commas are not accepted; write -0.20, 0.10');
+  await expect(banner(page)).toContainText('Line 1 (Trial A): ambiguous numeric commas');
+  await expect(banner(page)).toContainText('thousands separators');
   await expect(page.locator('#stats-wrap')).toBeEmpty();
   // thousands separator
   await enter(page, 'Big, 1,200, 0.10\nB, -0.35, 0.12\nC, 0.05, 0.18');
@@ -527,6 +537,17 @@ test('Download JSON then Import JSON restores data and estimator; a results expo
   // an accepted import can be undone
   await page.locator('#alm-undo-mount button[data-action=undo]').click();
   await expect(page.locator('#f-data')).toHaveValue('A, 0.1, 0.1\nB, 0.5, 0.1');
+});
+
+test('rejected import preserves computed CI rows and CSV export', async ({ page }) => {
+  await open(page);
+  await page.locator('#t2ci-run').click();
+  await expect(page.locator('#t2ci-out tr[data-method]')).toHaveCount(5);
+  const before = await page.locator('#t2ci-out').innerHTML();
+  await page.locator('#file-import').setInputFiles({ name: 'results.json', mimeType: 'application/json', buffer: Buffer.from('{"_schema":"heterogeneity-results-v1"}') });
+  await expect(banner(page)).toContainText('Nothing was changed');
+  expect(await page.locator('#t2ci-out').innerHTML()).toBe(before);
+  await expect(page.locator('#t2ci-csv')).toBeEnabled();
 });
 
 test('share link: the URL reproduces data and estimator in a fresh browser; data too long for a link are kept on reload', async ({ page, browser, baseURL }) => {
