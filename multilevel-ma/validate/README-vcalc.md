@@ -44,7 +44,7 @@ clubSandwich run at those exact variances. `vcalc-reference-build.mjs` writes `v
 - **The warning for a matrix that is not valid depends on the order of the rows.** `vcalc` warns when an eigenvalue of a
   study's correlation matrix is at or below 2.2e-16. For a singular matrix the smallest eigenvalue is rounding noise.
   A trial entered with all three pairwise contrasts (B−A, C−A, C−B) is singular in any order; R warns for two orders of
-  those rows and stays silent for the third (eigenvalue 2.6e-16). The page calls the block singular in every order
+  those rows and stays silent for the third (eigenvalue 2.7e-16). The page calls the block singular in every order
   (smallest eigenvalue below size × 2.2e-16 × the largest) and does not fit a model with it.
 - **A contrast of a group with itself** (`grp1` = `grp2` at the same time) gets a correlation and no message; with equal
   sizes the whole block is NaN without a message. The page refuses and names the row.
