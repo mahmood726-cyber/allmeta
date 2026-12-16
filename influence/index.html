@@ -316,6 +316,13 @@
       "use strict";
       const LS_KEY = "influence-v1";
 
+      // Every native-input writer must escape labels before the parser decodes them.
+      function encodeLabel(value) {
+        const label = String(value);
+        return /[,"]/.test(label) ? '"' + label.replace(/"/g, '""') + '"' : label;
+      }
+      window.__almInfluenceEncodeLabel = encodeLabel;
+
       // Strict parser: every non-blank line must be "effect, SE[, label]" with numeric effect and SE > 0.
       // Invalid lines are refused (reported with line numbers) instead of being silently dropped.
       const NUM = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
@@ -878,7 +885,7 @@
         if (!_lastExclusion || !_lastExclusion.kept) return;
         if (window.alm && window.alm.resetUndo && window.alm.resetUndo.snapshot) window.alm.resetUndo.snapshot();
         const ta = document.getElementById("src");
-        ta.value = _lastStudies.filter((_, i) => !_excluded.has(i)).map(r => `${r.te}, ${r.se}, ${r.label}`).join("\n");
+        ta.value = _lastStudies.filter((_, i) => !_excluded.has(i)).map(r => `${r.te}, ${r.se}, ${encodeLabel(r.label)}`).join("\n");
         ta.dispatchEvent(new Event("input", { bubbles: true }));
         run();
       });
@@ -960,7 +967,12 @@
         MaStudies.attachButtons({
           btnLoad: "#btn-bus-load", btnSave: "#btn-bus-save",
           textarea: "#src", format: "est-se-label",
-          onAfterLoad: run,
+          onAfterLoad: function (studies) {
+            const ta = document.getElementById('src');
+            ta.value = studies.map(r => `${r.est}, ${r.se}, ${encodeLabel(r.label)}`).join('\n');
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            run();
+          },
         });
       }
       run();
@@ -997,8 +1009,7 @@
       // all-or-nothing validator, which reports line numbers and clears results.
       var lines = rows.map(function (r) {
         if (r.study == null) return 'Missing required CSV study column';
-        var label = String(r.study);
-        if (/[,"]/.test(label)) label = '"' + label.replace(/"/g, '""') + '"';
+        var label = window.__almInfluenceEncodeLabel(r.study);
         return r.yi + ', ' + Math.sqrt(r.vi) + ', ' + label;
       });
       var ta = document.getElementById('src');
@@ -1181,7 +1192,7 @@
         // "effect, SE, label". Rewrite from the dataset itself (full-precision sqrt(vi)) and run.
         onAfterLoad: function (ds) {
           var ta = document.getElementById("src");
-          ta.value = ds.effect_se.map(function (s) { return s.yi + ", " + Math.sqrt(s.vi) + ", " + s.label; }).join(String.fromCharCode(10));
+          ta.value = ds.effect_se.map(function (s) { return s.yi + ", " + Math.sqrt(s.vi) + ", " + window.__almInfluenceEncodeLabel(s.label); }).join(String.fromCharCode(10));
           ta.dispatchEvent(new Event("input", { bubbles: true }));
           document.getElementById("btn-run").click();
         },
