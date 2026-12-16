@@ -8,7 +8,7 @@ const html = readFileSync(new URL('heterogeneity/index.html', root), 'utf8');
 // Run the actual main page script and numerical modules without a browser.
 // Only DOM/storage and unrelated UI hooks are stubbed; parsing, pooling and
 // rendering execute unchanged. Lifecycle scheduling is synchronous here.
-function appHarness() {
+function appHarness(saved = null, shareLinks = false) {
   const elements = new Map();
   function element(id) {
     if (!elements.has(id)) {
@@ -18,6 +18,7 @@ function appHarness() {
         value: id === 'f-tau2' ? 'pm' : '', innerHTML: '', textContent: '',
         classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
         setAttribute(name, value) { this[name] = value; },
+        querySelector() { return null; },
         addEventListener(type, fn) { listeners.set(type, fn); },
         dispatchEvent(event) { listeners.get(event.type)?.(event); }
       });
@@ -26,7 +27,10 @@ function appHarness() {
   }
   const context = vm.createContext({
     document: { getElementById: element },
-    localStorage: { getItem() { return null; }, setItem() {} },
+    localStorage: { getItem() { return saved && JSON.stringify(saved); }, setItem() {} },
+    location: { hash: '' },
+    btoa: value => Buffer.from(value, 'binary').toString('base64'),
+    console: { warn() {} },
     alm: { analysisLifecycle: render => render, plotExport() {} }
   });
   context.window = context;
@@ -37,7 +41,23 @@ function appHarness() {
     .find(([, source]) => source.includes('function parseStudies('));
   assert.ok(main, 'The production analysis script must exist');
   vm.runInContext(main[1], context, { filename: 'heterogeneity/index.html' });
+  if (shareLinks) {
+    vm.runInContext(readFileSync(new URL('hub/shared/url-state.js', root), 'utf8'), context);
+    context.__almSnapshot = () => ({ data: element('f-data').value, tau2: element('f-tau2').value });
+    context.__almRestore = state => {
+      element('f-data').value = state.data;
+      element('f-tau2').value = state.tau2;
+      element('f-data').dispatchEvent({ type: 'input' });
+    };
+    // Execute the page's URL initialization after its initial render, just as on reload.
+    const init = html.match(/    window\.alm\.urlState\(\{ version: 1 \}\);([\s\S]*?)    window\.alm\.resetUndo\(/);
+    assert.ok(init, 'URL initialization boundary must exist');
+    vm.runInContext('window.alm.urlState({ version: 1 });' + init[1], context);
+  }
   return {
+    warnings: () => element('warn-banner').innerHTML,
+    hash: () => context.location.hash,
+    studies: () => JSON.parse(JSON.stringify(context._almLastStudies())),
     run(data, axis = {}) {
       context.__almAxis = axis;
       element('f-data').value = data;
@@ -58,6 +78,7 @@ for (const [name, data] of [
   ['decimal-comma effects with integer SEs', 'A\t-0,20\t1\nB\t-0,35\t1\nC\t0,05\t1'],
   ['integer effects with decimal-comma SEs', 'A\t2\t0,10\nB\t3\t0,10\nC\t4\t0,10'],
   ['year-shaped effects with decimal-comma SEs', 'A\t2020\t0,10\nB\t2021\t0,10\nC\t2022\t0,10'],
+  ['Unicode-minus decimal-comma effects', 'A\t\u22120,20\t1\nB\t\u22120,35\t1\nC\t\u22120,05\t1'],
 ]) {
   test(`P05 parser regression: refuses ${name} and clears prior results`, () => {
     const app = appHarness();
@@ -110,6 +131,28 @@ for (const [name, axis] of [
     }
   });
 }
+
+for (const field of ['1,200,000', '\u22120,20e2', 'oops,20']) {
+  test(`P05 tab fields stay intact: refuses ${field} in either numeric column`, () => {
+    for (const row of [`A\t${field}\t1`, `A\t1\t${field}`]) {
+      const result = appHarness().run(`${row}\nB\t2\t1\nC\t3\t1`);
+      assert.equal(result.info, null);
+      assert.deepEqual(result.studies, []);
+      assert.match(result.warnings, /Analysis blocked/);
+    }
+  });
+}
+
+test('P05 share overflow warning survives restoring local data on reload', () => {
+  const data = ['A', 'B', 'C'].map((label, i) => `${label.repeat(1500)}\t${i}\t1`).join('\n');
+  const app = appHarness(null, true);
+  assert.match(app.run(data).warnings, /too long for a share link/);
+  assert.equal(app.hash(), '');
+  const reloaded = appHarness({ data, tau2: 'pm' }, true);
+  assert.deepEqual(reloaded.studies(), app.studies());
+  assert.equal(reloaded.hash(), '');
+  assert.match(reloaded.warnings(), /too long for a share link/);
+});
 
 test('P05 comma guidance distinguishes thousands from decimal notation without guessing', () => {
   const app = appHarness();
